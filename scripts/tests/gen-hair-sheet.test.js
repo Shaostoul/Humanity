@@ -11,7 +11,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const path = require("path");
 const { spawnSync } = require("child_process");
-const { COLUMNS, halves, TO_LINEAR } = require("../gen-hair-sheet.js");
+const { COLUMNS, halves, sheet, TO_LINEAR } = require("../gen-hair-sheet.js");
 
 test("the committed picture of strands matches its script", () => {
   const r = spawnSync(process.execPath, [path.join(__dirname, "..", "gen-hair-sheet.js"), "--check"], { encoding: "utf8" });
@@ -20,7 +20,8 @@ test("the committed picture of strands matches its script", () => {
 
 test("it is as light as asked, and each column covers as much as its hair should", () => {
   const px = 1024, wide = px / COLUMNS.length;
-  const { colour } = halves(px, 0.4);
+  const { coils } = sheet();
+  const { colour } = halves(px, 0.4, coils);
   let light = 0, n = 0;
   const share = COLUMNS.map((_, c) => {
     let hair = 0;
@@ -37,7 +38,7 @@ test("it is as light as asked, and each column covers as much as its hair should
   assert.ok(share[0] > 0.6 && share[1] > 0.6, `the full columns cover ${share[0]} and ${share[1]}`);
   // The other half: how far each column's hairs wind, which the shine is spread by. Coils more than waves, waves more
   // than straight hair.
-  const { winds } = halves(px, 0.4);
+  const { winds } = halves(px, 0.4, coils);
   COLUMNS.forEach(({ wind }, c) => {
     const at = TO_LINEAR[winds[(px * 4 * 500) + (c * wide + wide / 2) * 4]];
     assert.ok(Math.abs(at - wind) < 0.005, `column ${c} winds ${at}, not ${wind}`);

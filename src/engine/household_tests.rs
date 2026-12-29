@@ -884,6 +884,71 @@ fn the_cards_rows_say_where_each_permit_stands() {
     tidy(&gs);
 }
 
+/// MY ROOMS ARE SEALED TO THOSE WHO MAY COME IN: while my home is open to friends, to whoever holds a friendship pass or a permit of mine
+/// for it that works, each once; while it is open to nobody, to the holders alone. Never to somebody I blocked, whose permit ran out, was
+/// taken back or is for another plot, or whose key card this app has not checked. Open to everybody it is not sealed at all.
+/// Seen red 2026-12-25 with a blocked person left in: "nor to Cy, by the list alone".
+#[test]
+fn my_rooms_are_sealed_to_those_who_may_come_in() {
+    use humanity_core::build_permission::HomeGuests;
+    crate::config::keep_saves_off_disk();
+    let people: Vec<_> = (230..236).map(identity).collect();
+    let [me, bo, cy, di, ed, flo] = &people[..] else { panic!("six people") };
+    let friends: Vec<(&[u8], &str, &str)> = [(bo, "Bo"), (cy, "Cy"), (di, "Di")].map(|((s, k), name)| (&s.secret()[..], k.as_str(), name)).to_vec();
+    let (mut gs, _sent) = app(me.0.secret(), &me.1, "sealed-rooms", &friends);
+    // Ed is no friend any more and holds a permit; Flo's card was never seen.
+    gs.identity.peer_kyber_keys.insert(ed.1.clone(), kyber(ed.0.secret()));
+    let store = gs.chat.dm_store.as_mut().unwrap();
+    for (n, friend) in [bo, cy, di].into_iter().enumerate() {
+        store.record_pass_sent(&friend.1, crate::net::dm_store::SentPass { serial: format!("{:032x}", 100 + n), may: "invite".into(), at: 0 });
+    }
+    for (n, (to, plot, ago, state)) in [
+        (&bo.1, "r0-30-0", DAY, GivenState::Taken),
+        (&ed.1, "r0-30-0", DAY, GivenState::Unconfirmed),
+        (&flo.1, "r0-30-0", DAY, GivenState::Taken),
+        (&cy.1, "r0-38-0", DAY, GivenState::Taken),
+        (&cy.1, "r0-30-0", 31 * DAY, GivenState::Taken),
+        (&di.1, "r0-30-0", DAY, GivenState::TakenBack),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        store.record_given(given_row(to, plot, &format!("{n:032x}"), ago, 30, state), now() - 32 * DAY);
+    }
+    let names = |gs: &GuiState, who: HomeGuests| -> Option<Vec<usize>> {
+        let (keys, signs) = match seen_by(gs, "r0-30-0", who, now())? {
+            Seen::By { keys, me } => (keys, me),
+            Seen::ByEverybody => return Some(vec![99]),
+            Seen::ByNobody => return Some(vec![]),
+        };
+        assert_eq!(signs, me.0, "signed by me");
+        let of = |key: &Vec<u8>| people.iter().position(|(s, _)| s.kyber_keypair().unwrap().public_key() == *key).expect("one of them");
+        let mut found: Vec<usize> = keys.iter().map(of).collect();
+        found.sort();
+        Some(found)
+    };
+    assert_eq!(names(&gs, HomeGuests::Friends), Some(vec![1, 2, 3, 4]), "Bo, Cy and Di, and Ed by his permit");
+    assert_eq!(names(&gs, HomeGuests::Nobody), Some(vec![1, 4]), "Bo and Ed, by their permits");
+    assert_eq!(names(&gs, HomeGuests::Everybody), Some(vec![99]), "not sealed");
+    crate::engine::block::block(&mut gs, &bo.1);
+    assert_eq!(names(&gs, HomeGuests::Friends), Some(vec![2, 3, 4]), "not to Bo, whom I blocked");
+    // Blocked on another device of mine: the list says so, and this one has not taken back the pass yet.
+    gs.chat.block_list.as_mut().expect("a list since Bo").block(&cy.1, "Cy", now() * 1000);
+    assert_eq!(names(&gs, HomeGuests::Friends), Some(vec![3, 4]), "nor to Cy, by the list alone");
+    gs.identity.peer_kyber_keys.clear();
+    assert_eq!(names(&gs, HomeGuests::Friends), None, "nobody it can be sealed to yet");
+    // The last pass and the last permit are taken back: the server is to have none. As it is on an app set up to protect a person.
+    let store = gs.chat.dm_store.as_mut().unwrap();
+    for friend in &people[1..] {
+        store.withdraw_passes_to(&friend.1);
+        store.take_back_permits(&friend.1, |_| false);
+    }
+    assert_eq!(names(&gs, HomeGuests::Friends), Some(vec![]), "nobody is left");
+    gs.chat.protected.setup.on = true;
+    assert_eq!(names(&gs, HomeGuests::Everybody), Some(vec![]), "set up to protect a person");
+    tidy(&gs);
+}
+
 /// A PARKED SERVER'S PERMIT NOTE IS KEPT IN THAT SERVER'S STORE (engine/bg_connections.rs
 /// `bg_screen`, by its wiring line). I am on server A; Ada's permit for her plot on server B
 /// arrives by way of my parked connection to B: it is kept in B's store, the store of the server

@@ -45,6 +45,9 @@ fn vs_main(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4<f32> {
     return vec4<f32>(pos[vi], 0.0, 1.0);
 }
 
+// The least glow worth 40 looks, as a share of a white screen.
+const LEAST_GLOW: f32 = 0.003;
+
 @fragment
 fn fs_main(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let dims = vec2<f32>(textureDimensions(depth_tex));
@@ -58,7 +61,7 @@ fn fs_main(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     // light there is nothing to march - skip the 40 depth taps for the
     // majority of the screen away from the sun.
     let glow_gate = exp(-dist * 2.6);
-    if (glow_gate * u.intensity < 0.003) {
+    if (glow_gate * u.intensity < LEAST_GLOW) {
         return vec4<f32>(0.0);
     }
 
@@ -103,7 +106,9 @@ fn fs_main(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
 
     // Shafts live near the sun; fade with radial distance so the far half
     // of the sky never picks up a wash.
-    let a = clamp(open * glow_gate * u.intensity, 0.0, 1.0);
+    // It runs out to nothing where the gate above stops it: cut off at LEAST_GLOW as it was, thin haze (5 km up) had a pale disc about
+    // the Sun with a hard edge, for the tone curve is steepest at its foot and that little was plain to see.
+    let a = clamp(open * (glow_gate * u.intensity - LEAST_GLOW), 0.0, 1.0);
     // Additive blend (ONE, ONE): rgb IS the added light. `color * a` was chosen as what the shaft
     // adds to a black screen, so it goes through the tone curve backwards. Added as light, the
     // same shaft shows less over a bright cloud than over a dark ridge, because the curve is flat

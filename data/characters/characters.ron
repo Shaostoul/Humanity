@@ -23,7 +23,42 @@
     // The drawing tiers (plan 8.4): the nearest bodies, up to near_cap and within near_m, are
     // skinned once a frame by a compute pass; the rest skin in the vertex shader out to middle_m
     // and, until rung 4's baked far tier, beyond it. 40 m is where the crew nameplate retires too.
+    // More near_cap means finer clothes and faces farther into a crowd, 4 MB of video memory each. More than your graphics
+    // card can hold in one piece (40 on many) are not drawn as near ones, and the game's log says so.
     tiers: (near_m: 15.0, middle_m: 40.0, near_cap: 16),
+    // A FACE THAT LIVES (crates/humanity-animation/src/face.rs): what the faces of people near you do of their own.
+    // Worked out on each computer for itself; nothing of it is sent.
+    face: (
+        // From one blink to the next, seconds, on the average; how long it takes to close, stays shut and opens; and
+        // how many come twice (0 to 1).
+        blink_every_s: 4.0, blink_s: (0.08, 0.03, 0.17), twice: 0.12,
+        // How long the eyes rest on one thing, seconds, and how far off the next mostly is, sideways and up or down, degrees.
+        looks_s: 1.7, wanders_deg: (7.0, 3.5),
+        // Come this near, metres, and stand within this many degrees of straight ahead of them, and their eyes meet
+        // yours for about that share of the time (0: never).
+        meets_m: 5.0, meets_deg: 24.0, meets: 0.45,
+        // A WHOLE SMILE (2026-12-28): how far the corners of the mouth go up and out, millimetres; the cheeks up and forward; how
+        // far the lower lids come up with them, degrees round the eye (a smile that does not reach the eyes looks false); and how
+        // much more one side of it goes than the other, at the most (0.2: a fifth). People differ in how much and in what shape.
+        smile_mm: (4.2, 3.4), cheeks_mm: (2.6, 1.2), lids_deg: 5.0, uneven: 0.2,
+        // It warms to somebody who comes up or looks at them (that often, of 1), to a friend or whoever they talk with (that
+        // often); then how long until it begins, how long it takes, stays, takes to fade, and until the next, seconds: a pair is from
+        // the least to the most, drawn anew each time, so a room never smiles all at once.
+        warms: (chance: 0.7, friend: 0.95, waits_s: (0.3, 2.2), comes_s: 0.7, stays_s: (1.5, 4.5), goes_s: (2.0, 4.0), again_s: (12, 35)),
+        // MOODS. Nobody's face is blank: at rest it shows a share of a whole smile (rests: the least and the most cheerful person;
+        // 1 is a whole one) and warms to so much of one (warms).
+        //   by_day, late   how many people have this mood from 6 to 21 o'clock and at night, beside the others
+        //   open_deg       how much wider the eyes stand; blinks, looks: how often they blink and look elsewhere, beside 1
+        //   comes_s        how long the face takes to come into it, seconds
+        // The first is everybody's when no other is drawn. "busy" is whoever is at work on something, "startled" everybody
+        // where an alarm sounds. Add a mood by adding a row.
+        moods: [
+            (id: "content", by_day: 0.86, late: 0.6, rests: (0.24, 0.46), warms: 1.0, open_deg: 0, blinks: 1.0, looks: 1.0, comes_s: 3),
+            (id: "busy", by_day: 0.1, late: 0.05, rests: (0.14, 0.26), warms: 0.8, open_deg: 0, blinks: 0.8, looks: 0.8, comes_s: 3),
+            (id: "tired", by_day: 0.04, late: 0.35, rests: (0.14, 0.26), warms: 0.7, open_deg: -3.5, blinks: 1.4, looks: 0.7, comes_s: 4),
+            (id: "startled", by_day: 0, late: 0, rests: (0, 0), warms: 0, open_deg: 6, blinks: 0.5, looks: 2.2, comes_s: 0.2),
+        ],
+    ),
     // FEET ON THE WORLD (rung 2a, 2026-11-09; crates/humanity-animation/src/feet.rs): the near
     // bodies' feet go onto the ground under them (two-bone leg IK, the pelvis lowered by the larger
     // drop, the foot turned to the slope about a toe pivot, foot locking, stair footsteps on tread
@@ -169,12 +204,14 @@
             // third is their average, 40.8 10.3 15.1, the others how red and yellow their skins are at L* 27, 33 and
             // 46. Skin reflects far less than it seems to: the colours before these went up to L* 84, and people
             // looked like chalk.
+            // `often` is how often one is picked against the others, 1 when left out. As often as here the African
+            // ones average what the 147 do; how many people are how dark the article does not say (2026-12-26).
             complexions: {
                 "african": [
                     (skin: (0.080, 0.044, 0.032), hair: (0.005, 0.003, 0.003), eyes: (0.012, 0.006, 0.004)),
                     (skin: (0.118, 0.066, 0.047), hair: (0.006, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
-                    (skin: (0.190, 0.101, 0.065), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005)),
-                    (skin: (0.254, 0.130, 0.077), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006)),
+                    (skin: (0.190, 0.101, 0.065), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005), often: 3),
+                    (skin: (0.254, 0.130, 0.077), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006), often: 3),
                 ],
                 "asian": [
                     (skin: (0.419, 0.250, 0.181), hair: (0.005, 0.004, 0.003), eyes: (0.023, 0.010, 0.005)),
@@ -184,7 +221,7 @@
                 ],
                 "european": [
                     (skin: (0.431, 0.247, 0.184), hair: (0.068, 0.033, 0.016), eyes: (0.114, 0.195, 0.238)),
-                    (skin: (0.542, 0.360, 0.285), hair: (0.381, 0.202, 0.072), eyes: (0.159, 0.270, 0.352)),
+                    (skin: (0.542, 0.360, 0.285), hair: (0.346, 0.221, 0.103), eyes: (0.159, 0.270, 0.352)),
                     (skin: (0.368, 0.197, 0.136), hair: (0.012, 0.007, 0.005), eyes: (0.044, 0.019, 0.008)),
                     (skin: (0.493, 0.306, 0.236), hair: (0.195, 0.093, 0.037), eyes: (0.133, 0.168, 0.091)),
                     (skin: (0.310, 0.155, 0.098), hair: (0.012, 0.007, 0.005), eyes: (0.023, 0.010, 0.005)),
@@ -244,12 +281,14 @@
             // third is their average, 40.8 10.3 15.1, the others how red and yellow their skins are at L* 27, 33 and
             // 46. Skin reflects far less than it seems to: the colours before these went up to L* 84, and people
             // looked like chalk.
+            // `often` is how often one is picked against the others, 1 when left out. As often as here the African
+            // ones average what the 147 do; how many people are how dark the article does not say (2026-12-26).
             complexions: {
                 "african": [
                     (skin: (0.080, 0.044, 0.032), hair: (0.005, 0.003, 0.003), eyes: (0.012, 0.006, 0.004)),
                     (skin: (0.118, 0.066, 0.047), hair: (0.006, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
-                    (skin: (0.190, 0.101, 0.065), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005)),
-                    (skin: (0.254, 0.130, 0.077), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006)),
+                    (skin: (0.190, 0.101, 0.065), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005), often: 3),
+                    (skin: (0.254, 0.130, 0.077), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006), often: 3),
                 ],
                 "asian": [
                     (skin: (0.419, 0.250, 0.181), hair: (0.005, 0.004, 0.003), eyes: (0.023, 0.010, 0.005)),
@@ -259,7 +298,7 @@
                 ],
                 "european": [
                     (skin: (0.431, 0.247, 0.184), hair: (0.068, 0.033, 0.016), eyes: (0.114, 0.195, 0.238)),
-                    (skin: (0.542, 0.360, 0.285), hair: (0.381, 0.202, 0.072), eyes: (0.159, 0.270, 0.352)),
+                    (skin: (0.542, 0.360, 0.285), hair: (0.346, 0.221, 0.103), eyes: (0.159, 0.270, 0.352)),
                     (skin: (0.368, 0.197, 0.136), hair: (0.012, 0.007, 0.005), eyes: (0.044, 0.019, 0.008)),
                     (skin: (0.493, 0.306, 0.236), hair: (0.195, 0.093, 0.037), eyes: (0.133, 0.168, 0.091)),
                     (skin: (0.310, 0.155, 0.098), hair: (0.012, 0.007, 0.005), eyes: (0.023, 0.010, 0.005)),
@@ -317,12 +356,14 @@
             // third is their average, 40.8 10.3 15.1, the others how red and yellow their skins are at L* 27, 33 and
             // 46. Skin reflects far less than it seems to: the colours before these went up to L* 84, and people
             // looked like chalk.
+            // `often` is how often one is picked against the others, 1 when left out. As often as here the African
+            // ones average what the 147 do; how many people are how dark the article does not say (2026-12-26).
             complexions: {
                 "african": [
                     (skin: (0.080, 0.044, 0.032), hair: (0.005, 0.003, 0.003), eyes: (0.012, 0.006, 0.004)),
                     (skin: (0.118, 0.066, 0.047), hair: (0.006, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
-                    (skin: (0.190, 0.101, 0.065), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005)),
-                    (skin: (0.254, 0.130, 0.077), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006)),
+                    (skin: (0.190, 0.101, 0.065), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005), often: 3),
+                    (skin: (0.254, 0.130, 0.077), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006), often: 3),
                 ],
                 "asian": [
                     (skin: (0.419, 0.250, 0.181), hair: (0.005, 0.004, 0.003), eyes: (0.023, 0.010, 0.005)),
@@ -332,7 +373,7 @@
                 ],
                 "european": [
                     (skin: (0.431, 0.247, 0.184), hair: (0.068, 0.033, 0.016), eyes: (0.114, 0.195, 0.238)),
-                    (skin: (0.542, 0.360, 0.285), hair: (0.381, 0.202, 0.072), eyes: (0.159, 0.270, 0.352)),
+                    (skin: (0.542, 0.360, 0.285), hair: (0.346, 0.221, 0.103), eyes: (0.159, 0.270, 0.352)),
                     (skin: (0.368, 0.197, 0.136), hair: (0.012, 0.007, 0.005), eyes: (0.044, 0.019, 0.008)),
                     (skin: (0.493, 0.306, 0.236), hair: (0.195, 0.093, 0.037), eyes: (0.133, 0.168, 0.091)),
                     (skin: (0.310, 0.155, 0.098), hair: (0.012, 0.007, 0.005), eyes: (0.023, 0.010, 0.005)),
@@ -345,8 +386,11 @@
                     brows: ["eyebrow001", "eyebrow002", "eyebrow005", "eyebrow009"],
                     lashes: ["eyelashes01", "eyelashes02"],
                     skin: ["young", "young", "middle", "middle", "old"],
+                    hatless: ["bob01", "bob02", "hair_afro", "hair_ringlets", "hair_short_coils"],
                     outfit: {
-                        "chest": ["mh_female_casualsuit01", "mh_female_casualsuit02", "mh_female_sportsuit01", "mh_female_elegantsuit01"],
+                        // (What stands twice is worn twice as often. Their colours: dyes.ron.)
+                        "chest": ["mh_female_casualsuit01", "mh_female_casualsuit02", "mh_female_elegantsuit01", "mh_female_elegantsuit01", "mh_female_sportsuit01", "mh_male_casualsuit03", "mh_male_casualsuit05", "mh_male_worksuit01"],
+                        "head": ["none", "none", "none", "none", "none", "none", "none", "mh_fedora01", "mh_fedora_cocked"],
                         "feet": ["mh_shoes01", "mh_shoes02", "mh_shoes04", "mh_shoes05"],
                     },
                 ),
@@ -355,8 +399,10 @@
                     brows: ["eyebrow003", "eyebrow004", "eyebrow008", "eyebrow012"],
                     lashes: ["eyelashes03", "eyelashes04"],
                     skin: ["young", "young", "middle", "middle", "old"],
+                    hatless: ["bob01", "bob02", "hair_afro", "hair_ringlets", "hair_short_coils"],
                     outfit: {
-                        "chest": ["mh_male_casualsuit01", "mh_male_casualsuit02", "mh_male_casualsuit03", "mh_male_casualsuit04", "mh_male_casualsuit05", "mh_male_casualsuit06", "mh_male_elegantsuit01"],
+                        "chest": ["mh_male_casualsuit01", "mh_male_casualsuit02", "mh_male_casualsuit03", "mh_male_casualsuit04", "mh_male_casualsuit05", "mh_male_casualsuit06", "mh_male_elegantsuit01", "mh_male_worksuit01"],
+                        "head": ["none", "none", "none", "none", "none", "none", "mh_fedora01", "mh_fedora_cocked"],
                         "feet": ["mh_shoes01", "mh_shoes03", "mh_shoes05", "mh_shoes06"],
                     },
                 ),

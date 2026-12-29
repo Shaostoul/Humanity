@@ -32,7 +32,7 @@ fn the_shipped_file_reads_and_a_broken_one_says_why() {
 const RADIUS: f64 = 6_371_000.0;
 
 fn sea(mirror_steps: f32, net: f32) -> SeaHere {
-    SeaHere { centre: DVec3::new(0.0, -RADIUS, 0.0), radius: RADIUS, net, mirror_steps }
+    SeaHere { centre: DVec3::new(0.0, -RADIUS, 0.0), radius: RADIUS, net, mirror_steps, seen_m: 0.0 }
 }
 
 #[test]

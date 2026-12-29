@@ -1165,6 +1165,12 @@ what we will say about it.
   governments' travel pages or on the country's own. The pages disagree about the ambulance in Bolivia, Nicaragua and
   Paraguay, so the guide says so and leaves them out. The source for the numbers in *First Aid Until Help Arrives* and
   in `data/safety/outside_help.json`. Not legal or medical advice.
+- [`2026-12-28-emergency-numbers-22-countries-and-a-second-look.md`](2026-12-28-emergency-numbers-22-countries-and-a-second-look.md),
+  the ambulance, the fire brigade and the police in 22 countries where Filipino, Hindi, Bengali, Portuguese, Indonesian,
+  French, German, Russian and Japanese are spoken, each on a page of the country's own, and the guide's earlier rows read a
+  second time, which changed El Salvador, Honduras and Argentina. Algeria, Angola, the Democratic Republic of the Congo,
+  Haiti, Morocco and Mozambique could not be confirmed and are left out. A source of *First Aid Until Help Arrives*. Not
+  legal or medical advice.
 
 - [`2026-12-25-measured-skin-tones.md`](2026-12-25-measured-skin-tones.md),
   whether the game may set its African skin tones by the International Skin Spectra Archive (147
@@ -1175,3 +1181,8 @@ what we will say about it.
   the same question for light worked out ahead and kept in the cloud. The Microsoft patent that describes it lapsed in 2019; six
   neighbours are over too. Two live Chinese patents and an application each need a step we leave out: no sky light kept by the hour
   and blended by the clock. A search by hand on the web, not a professional one. Not legal advice.
+- [`2026-12-24-water-methods.md`](2026-12-24-water-methods.md),
+  which published ways of simulating and drawing water are free to use. The older ones are (PIC/FLIP, shallow water by
+  Kurganov and Petrova, Zhu and Bridson's surface, marching cubes). Four famous newer ones are patented in the United
+  States: position based fluids (NVIDIA, 2033), the affine step in MLS-MPM (Disney, 2037), narrow band FLIP (2034) and a
+  splash played back as changing meshes (Warner Bros., 2041). Says what we use instead. Not legal advice.

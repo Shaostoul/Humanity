@@ -38,6 +38,10 @@ pub struct PlayerArea {
     pub quests_available: Vec<GuiAvailableQuest>,
     /// Guides and how-tos opened this frame ("library:<file>", "how_to:<id>"), for Learn steps.
     pub quest_learned: Vec<String>,
+    /// What the player did since the quests were last told, for Do steps (`quests::ACTS`).
+    pub quest_acts: Vec<&'static str>,
+    /// The quest step the way was last shown for (engine/quest_hooks.rs `show_the_way`).
+    pub quest_way_shown: Option<(String, usize)>,
     /// The quest whose chain window is open (a click on its card on Avatar's Quests section), and its
     /// chain, which the quest mirror builds only while that window is open on Avatar's Quests section,
     /// the main screen's or a wall screen's (`engine::screens::page_drawn`;
@@ -109,6 +113,8 @@ impl Default for PlayerArea {
             quests: Vec::new(),
             quests_available: Vec::new(),
             quest_learned: Vec::new(),
+            quest_acts: Vec::new(),
+            quest_way_shown: None,
             quest_chain_open: None,
             quest_chain: None,
             appearance: humanity_core::ecs::components::Appearance::default(),

@@ -72,7 +72,7 @@ the name in lower case (`pages/how_to.rs`). The scroll draws each section with t
 | Section | Drawn by | What it holds |
 |---|---|---|
 | Account | `draw_account_content` (settings.rs:683) | Your data, Identity (the key, the recovery phrase behind its gate, Restore from recovery phrase), Security (passphrase, how it unlocks), addresses for tips; `settings/recovery.rs` (Recovery through trusted people), `own_fingerprint.rs`, `start_at_sign_in.rs` |
-| Basics | `draw_basics_content` | Size of everything, Reduce motion, how hints are shown, language, the tour, timestamps, Developer mode. How the app looks (the colours, sizes, corners and movement that were Appearance, Animations and Widgets) is the Theme page since 2026-12-23 ([theme-page.md](theme-page.md)); a button at the top of Settings opens it |
+| Basics | `draw_basics_content` | Size of everything, Reduce motion, Soften flashes (2026-12-25), how hints are shown, language, the tour, timestamps, Developer mode. How the app looks (the colours, sizes, corners and movement that were Appearance, Animations and Widgets) is the Theme page since 2026-12-23 ([theme-page.md](theme-page.md)); a button at the top of Settings opens it |
 | Notifications | `settings/notifications.rs` | This device's choices, synced switches, quiet hours, the muted list |
 | Wallet | `draw_wallet_content` (2840) | The Solana address derived from the key |
 | Audio | `draw_audio_content` (2931) | Volumes, voice, videos; `settings/sound_levels.rs` (each shipped sound's level), `settings/instruments.rs` (instrument packs) |

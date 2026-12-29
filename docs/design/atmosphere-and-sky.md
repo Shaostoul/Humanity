@@ -136,9 +136,10 @@ sun is released to the full colour (`released_camera_sun`).
   night. Fog reaches the sky too (v0.1060) and hides the Moon and stars by its depth
   (`key_lights::fog_share`).
 - **Light shafts**: `godrays.rs` (v0.895) marches the depth buffer toward the Sun after the
-  celestial pass. Setting: "Light shafts" (0 turns the pass off).
-- **Clouds** are their own system: [clouds-depth.md](clouds-depth.md),
-  [cloud-far-rung.md](cloud-far-rung.md), [cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md).
+  celestial pass. Setting: "Light shafts" (0 turns the pass off). They are as strong as the air above the
+  eye is hazy (`haze_above`, 2026-12-27; haze stays near the ground, a third every 1.2 km on Earth): full on the ground, under half at 1 km, next to nothing from 5 km on.
+- **Clouds** are their own system: [clouds.md](clouds.md), [clouds-depth.md](clouds-depth.md),
+  [cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md).
 
 ### 2.4 The Sun
 
@@ -205,7 +206,9 @@ by BUG-139 (v0.1452, 2026-10-04): test `polaris_stands_due_north_at_the_latitude
 Auroral ovals are regions of the environment buffer (`data/environment/region_kinds.ron`, pushed
 by `env_regions::push_auroral_ovals` from `frame_shells.rs:420`) and are drawn by the emission pass
 (`assets/shaders/pbr/95-emission-pass.wgsl`, 2026-09-27), a fullscreen additive pass for light
-emitted between 99 and 190 km. It runs at one of two points chosen by the camera's height: from
+emitted between 95 and 325 km. The curtains themselves are `31-aurora.wgsl` (2026-12-26): thin,
+folded, with rays, found where a line of sight crosses them; `src/renderer/aurora.rs` says how
+strong they are now, from calm to a storm. The pass runs at one of two points chosen by the camera's height: from
 above the emitting layer, after the cloud composite (nothing below can cover it); from below,
 before the celestial transparent pass, so the air and an overcast deck cover it as they should
 (`renderer::emission_pass`). Detail: [environment-fields.md](environment-fields.md).
@@ -221,7 +224,8 @@ before the celestial transparent pass, so the air and an overcast deck cover it 
   `scripts/build-athyg-bin.js` and `scripts/build-gaia-bin.js` build the larger tiers from their
   sources; rebuild the glow with `node scripts/build-galaxy-glow.js` after a catalogue changes.
 - `data/constellations.json`: the lines and their stories. `data/environment/region_kinds.ron`: the
-  aurora's ring angles and altitudes.
+  aurora's ring angles and altitudes, and how strong, folded and rayed it is (`aurora`, two sets of numbers:
+  `show` and `real`).
 - `ozone` in a planet's file: how much ozone, 1 for Earth's 300 Dobson units, 0 for none (the default).
 - `haze` in a planet's file: the haze's optical depth straight down, 0.065 for a clear day on Earth (the
   default), 0.02 for very clean air, 0.3 for a thick summer haze. The planet tuner has sliders for both.

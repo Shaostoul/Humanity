@@ -16,7 +16,7 @@ use humanity_ship::starts::HomeContent;
 
 /// Place a blockman avatar standing on a podium at `base` (the podium floor position),
 /// built from the player's `Appearance` (v0.440). A rudimentary humanoid from boxes +
-/// a head sphere on a podium cylinder, drawn via the static placeholder path (cleared +
+/// a head sphere on a podium cylinder, drawn in the showroom alone (cleared +
 /// re-added each load, so no duplication). The face/limbs use skin tone; later
 /// increments swap this for a skinned mesh with cosmetic slots.
 pub(crate) fn place_avatar(
@@ -33,7 +33,7 @@ pub(crate) fn place_avatar(
         let gpu = gpu!(state);
         let pm = gpu.renderer.add_mesh(Mesh::cylinder_capped(&gpu.renderer.device, 0.5, 0.15, 24));
         let pmat = gpu!(state).renderer.add_material_typed([0.45, 0.47, 0.50, 1.0], 0.3, 0.5, 0.0);
-        state.placeholder_objects.push((pm, pmat, base));
+        state.avatar_objects.push((pm, pmat, base));
         return;
     }
     let s = app.height_scale.clamp(0.5, 2.0);
@@ -57,7 +57,7 @@ pub(crate) fn place_avatar(
         let gpu = gpu!(st);
         let mi = gpu.renderer.add_mesh(Mesh::box_xyz(&gpu.renderer.device, w, h, d));
         let mat = gpu!(st).renderer.add_material_typed(c, 0.1, 0.75, 0.0);
-        st.placeholder_objects.push((mi, mat, base + Vec3::new(x, y, z)));
+        st.avatar_objects.push((mi, mat, base + Vec3::new(x, y, z)));
     };
     // Legs (pants), torso (shirt), arms (skin), at the body's standing pose.
     push_box(state, 0.16, leg_h, 0.22, pants, -0.12, leg_base, 0.0);
@@ -71,12 +71,12 @@ pub(crate) fn place_avatar(
     let gpu = gpu!(state);
     let pm = gpu.renderer.add_mesh(Mesh::cylinder_capped(&gpu.renderer.device, 0.5, podium_h, 24));
     let pmat = gpu!(state).renderer.add_material_typed(podium, 0.3, 0.5, 0.0);
-    state.placeholder_objects.push((pm, pmat, base));
+    state.avatar_objects.push((pm, pmat, base));
     // Head sphere (center-origin; place its center directly).
     let gpu = gpu!(state);
     let hm = gpu.renderer.add_mesh(Mesh::sphere(&gpu.renderer.device, head_r, 12, 14));
     let hmat = gpu!(state).renderer.add_material_typed(skin, 0.1, 0.7, 0.0);
-    state.placeholder_objects.push((hm, hmat, base + Vec3::new(0.0, head_cy, 0.0)));
+    state.avatar_objects.push((hm, hmat, base + Vec3::new(0.0, head_cy, 0.0)));
 }
 
 /// Build the star sky NOW, synchronously, with the CURRENT settings and in
@@ -212,7 +212,7 @@ pub(crate) fn load_world(state: &mut EngineState) {
     // aeroponic_tower_* types) now render the real garden towers, which move + delete with the
     // room. The static markers did not respond, showing duplicate non-responsive towers with
     // spheres (operator feedback 2026-06-24).
-    state.placeholder_objects.clear();
+    state.avatar_objects.clear();
     state.machine_objects.clear();
     state.grow_positions.clear();
 
@@ -468,9 +468,7 @@ pub(crate) fn load_world(state: &mut EngineState) {
     // ── Player avatar + character-select showroom (v0.440/441) ──
     // Place a blockman avatar on a podium in the respawner (where you wake) and OPEN the
     // showroom: hide the home, orbit the avatar against a backdrop, let the player edit
-    // appearance, then "Enter your home" to emerge into first-person. The avatar is the
-    // last thing added to placeholder_objects, so `avatar_obj_start` marks where it
-    // begins (the showroom renders + rebuilds only this range).
+    // appearance, then "Enter your home" to emerge into first-person.
     // Place the avatar + showroom assets at the "respawner" room (legacy
     // fibonacci layout) OR, when that room id does not exist, the room that
     // data/rooms.ron says is the appearance station, OR the spawn room
@@ -481,14 +479,10 @@ pub(crate) fn load_world(state: &mut EngineState) {
     // (no avatar body) and made the Play/Characters showroom orbit an empty
     // point. Falling back to the spawn room fixes both.
     //
-    // The middle step was added 2026-09-19. The avatar is DRAWN in the world,
-    // not only in the showroom, so with the acre partitioned the spawn-room
-    // fallback (the largest room) would have stood a blockman on a podium in
-    // the middle of the greenhouse. A figure on a podium is a dress form, so
-    // it belongs in the room where clothes are changed, and failing that where
-    // appearance is edited. Both are read from the room's ACTIONS in
-    // data/rooms.ron rather than from a room id, so any authored home puts it
-    // in the right place by naming a room type.
+    // The middle step was added 2026-09-19: the room where clothes are changed, and
+    // failing that where appearance is edited, both read from the room's ACTIONS in
+    // data/rooms.ron rather than from a room id. Neither the figure nor its podium is
+    // drawn in the walked-in home (2026-12-23, frame_lists_home.rs).
     let appearance_room = {
         let reg = humanity_ship::room_types::RoomTypeRegistry::load(&state.data_dir);
         let opens = |r: &humanity_ship::fibonacci::RoomInfo, page: &str| {
@@ -537,7 +531,6 @@ pub(crate) fn load_world(state: &mut EngineState) {
         state.avatar_base = base;
         state.fps_spawn = state.camera.position; // the first-person spawn set above
         state.showroom_return_pos = state.camera.position;
-        state.avatar_obj_start = state.placeholder_objects.len();
         let colors = humanity_core::cosmetics::resolve_outfit_colors(&outfit, &state.cosmetics);
         if drawing(state, "the avatar") {
             place_avatar(state, base, &app, &colors);

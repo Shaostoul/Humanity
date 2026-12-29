@@ -79,7 +79,7 @@ fn button(ui: &mut Ui, theme: &Theme, size: f32, shown: &Shown, band: Option<(Co
     // band at the window's bottom, over the bar.
     let resp = resp.called(shown.label);
     let resp = match band {
-        Some((_, _, (at, pivot))) => resp.hint_at(at, pivot, shown.hint),
+        Some((_, _, (at, pivot))) => resp.pictured("chat").hint_at(at, pivot, shown.hint),
         None => resp.hint_below(crate::gui::pages::escape_menu::rows_height(ui.ctx(), theme), shown.hint),
     };
     let band = band.map(|(c, ..)| c);

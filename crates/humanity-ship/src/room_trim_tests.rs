@@ -102,6 +102,17 @@ fn the_skirting_stops_at_the_casings_edge() {
     }
 }
 
+/// A BEAM HAS NO TRIM, and the walls it rests on keep theirs whole: under a beam right across a room there lay a skirting board on the
+/// bare floor, all across the town hall's foyer.
+#[test]
+fn a_beam_has_no_trim() {
+    let bare = box_with_stub();
+    let mut beamed = bare.clone();
+    beamed.walls.extend(home(r#"(width: 6.0, depth: 4.0, height: 3.0, walls: [(a: (0.1, 3.0), b: (5.9, 3.0), base: 2.6, height: 0.34, material: 1)])"#).walls);
+    let laid = |hs: &HomeStructure| runs(hs, &[]).iter().map(|r| (r.kind, r.a, r.b)).collect::<Vec<_>>();
+    assert_eq!(laid(&beamed), laid(&bare));
+}
+
 /// A WALL FACE'S OWN FINISH WINS OVER ITS ROOM'S, on the face it is set on and nowhere else: the
 /// parting wall's left side (walking from its a at z 0 to its b at z 4, z south, your left is east)
 /// in oak over the east room's charcoal, the west face in the west room's white enamel. Seen red

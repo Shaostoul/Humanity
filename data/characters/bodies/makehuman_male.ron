@@ -18,6 +18,9 @@
     skeleton: "humanoid",
     // Standing height at look height 1.0, as the converter measured it (the loader measures again).
     height_m: 1.73,
+    // MakeHuman's man has his upper lids 1.7 mm over the middle of the eye, across the pupil, which reads as a scowl; the
+    // woman has hers at 3.4 mm.
+    eyes_open_deg: 6.5,
     credit: Some("makehuman"),
     // Each glTF material, the tint it takes and how matte it reads (see makehuman_female.ron).
     regions: [

@@ -139,10 +139,16 @@ impl<'a> Zones<'a> {
         }
     }
 
+    /// The home of somebody else that stands as they built it (shown_home.rs), as a zone after the ship's own: its stairs, floors and
+    /// lifts are climbed as those are. It is in no list: its place is the number of the ship's zones.
+    fn shown(&self) -> Option<(usize, &'a ShipZone)> {
+        self.ship.shown.as_ref().map(|s| (self.ship.zones.len(), &s.zone))
+    }
+
     /// The zones whose footprint may hold the floor point (x, z), with their places in the list; not a home put away.
     pub fn over(&self, x: f32, z: f32) -> impl Iterator<Item = (usize, &'a ShipZone)> + 'a {
         let ship = self.ship;
-        self.near([x, z, x, z]).into_iter().filter(move |&zi| !ship.is_away_home(zi)).map(move |zi| (zi, &ship.zones[zi]))
+        self.near([x, z, x, z]).into_iter().filter(move |&zi| !ship.is_away_home(zi)).map(move |zi| (zi, &ship.zones[zi])).chain(self.shown())
     }
 
     /// The zones with a floor slab or a placed piece in them (stairs, lifts, ladders), with their places in the list; not a
@@ -153,7 +159,7 @@ impl<'a> Zones<'a> {
             Some(i) => (&i.fitted[..], 0..0),
             None => (&[][..], 0..ship.zones.len()),
         };
-        listed.iter().copied().chain(all).filter(move |&zi| !ship.is_away_home(zi)).map(move |zi| (zi, &ship.zones[zi])).filter(|(_, z)| is_fitted(z))
+        listed.iter().copied().chain(all).filter(move |&zi| !ship.is_away_home(zi)).map(move |zi| (zi, &ship.zones[zi])).chain(self.shown()).filter(|(_, z)| is_fitted(z))
     }
 
     /// Those of `rooms` that may stand over the floor point (x, z), in their order.

@@ -264,7 +264,9 @@ jobs:
     name: native lib tests (Linux)
     runs-on: ubuntu-latest
     # 51 to over 60 minutes on 2026-12-25, by how fast a machine GitHub hands out: at 60 a slow one was stopped with no test failing.
-    timeout-minutes: 90
+    # 90 was not enough either: on 2026-12-28 two runs of main were stopped there, none of the 9,381 tests that had run failing in the second,
+    # 66 of its minutes in the engine's own 7,520. To be split in two jobs; until then the limit only has to catch a hang.
+    timeout-minutes: 150
     concurrency:
       group: native-tests-${{ github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -317,6 +319,13 @@ jobs:
           kill $sampler
           echo "peak memory used: $(sort -n /tmp/mem.log | tail -1) MB of $(free -m | awk 'NR==2{print $2}') MB"
           exit $status
+
+      # Tests alone do not show that the app compiles: code that only the tests have (#[cfg(test)]) is there for
+      # them and gone in the app. On 2026-12-28 main could not be built for ten minutes that way, after a run
+      # of 128 green tests. A whole run needs no step here: its two build jobs compile the app.
+      - name: The app itself compiles, not only its tests (when only some tests are asked for)
+        if: ${{ !cancelled() && inputs.tests }}
+        run: cargo check --features native --locked
 
   # The app's rustc warnings, counted on Windows on every push (2026-12-22, operator: "Yeah, let's
   # give that a shot. Might speed up dev without problems."). Until then each session ran this count

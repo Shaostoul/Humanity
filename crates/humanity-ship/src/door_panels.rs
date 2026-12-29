@@ -122,16 +122,7 @@ impl PanelPlacement {
 pub fn ship_panel_placements(ship: &crate::ship_structure::ShipStructure) -> Vec<PanelPlacement> {
     let mut out = Vec::new();
     for zone in &ship.zones {
-        let o = zone.origin_vec();
-        out.extend(panel_placements(&zone.body).into_iter().map(|mut p| {
-            p.center += o;
-            p.hinge += o;
-            p.control_panel_pos += o;
-            for l in p.locks.iter_mut() {
-                l.pos += o;
-            }
-            p
-        }));
+        out.extend(panels_at(&zone.body, zone.origin_vec()));
     }
     // Corridor mouths get their own sliding door pair (v0.795). These are built in WORLD space
     // already (corridor geometry is world-resolved), so no zone-origin offset applies.
@@ -139,7 +130,23 @@ pub fn ship_panel_placements(ship: &crate::ship_structure::ShipStructure) -> Vec
     // The neighbours' corridor mouths last (ship homes increment 2 review, finding 8), so no
     // index above moves when a plot changes hands.
     out.extend(neighbour_panel_placements(ship));
+    // And after those the doors inside the one home that is shown as its owner built it: they come and go as you walk.
+    out.extend(ship.shown.iter().flat_map(|s| s.panels(ship)));
     out
+}
+
+/// `panel_placements` of a body that stands at `o`.
+pub(crate) fn panels_at(body: &HomeStructure, o: Vec3) -> Vec<PanelPlacement> {
+    let moved = |mut p: PanelPlacement| {
+        p.center += o;
+        p.hinge += o;
+        p.control_panel_pos += o;
+        for l in p.locks.iter_mut() {
+            l.pos += o;
+        }
+        p
+    };
+    panel_placements(body).into_iter().map(moved).collect()
 }
 
 /// A sliding door pair at each NEIGHBOUR corridor mouth, both ends (crates/humanity-ship/src/neighbours.rs
@@ -451,7 +458,7 @@ mod tests {
                 thickness: None,
                 layers: Vec::new(),
             }],
-            shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(),
+            shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default(),
         }
     }
 
@@ -608,7 +615,7 @@ mod tests {
 
     #[test]
     fn no_walls_no_panels() {
-        let home = HomeStructure { width: 10.0, depth: 10.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(), walls: vec![], shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default() };
+        let home = HomeStructure { width: 10.0, depth: 10.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(), walls: vec![], shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default() };
         assert!(panel_placements(&home).is_empty());
     }
 

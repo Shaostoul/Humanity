@@ -14,6 +14,7 @@
 //! BUDGET (stated before it was built): 0.2 to 0.4 ms on an RTX 4070 with the grid filled, 15 MB of video memory. The
 //! levels of Bounced light detail say whether it runs (`DetailLevel::things`). Nothing is saved or sent.
 
+use super::hand_in::TakesWork;
 use std::collections::HashMap;
 
 use glam::{Mat4, Vec3};
@@ -382,7 +383,7 @@ impl RoomBlocks {
 
     /// This frame's things to the graphics card. True when the buffers were made just now: whoever reads the blocks
     /// binds them again.
-    pub fn upload(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, params: &wgpu::Buffer) -> bool {
+    pub fn upload(&mut self, device: &wgpu::Device, queue: &impl TakesWork, params: &wgpu::Buffer) -> bool {
         if !self.live() {
             return false;
         }
@@ -453,8 +454,11 @@ impl RoomBlocks {
 #[cfg(feature = "native")]
 impl super::Renderer {
     /// This frame's things for the blocks, from the list of what is drawn, in render space (engine/room_gi.rs, before
-    /// the probes' update). What gives off light is left out: a lamp's glass would shade the lamp.
-    pub(crate) fn gather_room_things(&mut self, objects: &[super::RenderObject], eye: Vec3, off: Vec3) {
+    /// the probes' update). What gives off light is left out: a lamp's glass would shade the lamp. In a `hall` on a planet
+    /// they are put in the hall's own axes, as its rooms are.
+    pub(crate) fn gather_room_things(&mut self, objects: &[super::RenderObject], hall: Option<super::room_stands::Stands>, eye: Vec3, off: Vec3) {
+        let stands = hall.unwrap_or(super::room_stands::Stands::ABOARD);
+        let (eye, off) = (stands.place(eye), if hall.is_some() { Vec3::ZERO } else { off });
         let Self { room_gi, meshes, materials, mesh_serials, skinning, .. } = self;
         let blocks = &mut room_gi.blocks;
         if !blocks.live() || room_gi.off {
@@ -469,7 +473,7 @@ impl super::Renderer {
                 continue;
             }
             let [x, y, z, r] = mesh.bounds;
-            let centre = o.position + o.rotation * (o.scale * Vec3::new(x, y, z));
+            let centre = stands.place(o.position + o.rotation * (o.scale * Vec3::new(x, y, z)));
             if !blocks.holds(centre, r * o.scale.abs().max_element()) {
                 continue;
             }
@@ -479,12 +483,12 @@ impl super::Renderer {
             }
             let picture = mat.albedo_bind_group.as_ref().map_or([1.0; 3], |drawn| drawn.mean.unwrap_or([pictured.0, pictured.1, pictured.2]));
             let colour = [0, 1, 2].map(|k| (mat.base_color[k] * picture[k]).clamp(0.0, 0.95));
-            blocks.put(o.mesh, mesh_serials.get(o.mesh), &mesh.shape, (o.position, o.rotation, o.scale), colour);
+            blocks.put(o.mesh, mesh_serials.get(o.mesh), &mesh.shape, (stands.place(o.position), stands.turn.inverse() * o.rotation, o.scale), colour);
         }
         if let Some(sk) = skinning.as_ref() {
             let near = blocks.corner + Vec3::new(BLOCKS[0] as f32, BLOCKS[1] as f32, BLOCKS[2] as f32) * (BLOCK_M * 0.5);
-            let people = sk.spots_now(|at| at.distance(near) < BLOCKS[0] as f32 * BLOCK_M);
-            blocks.put_people(people.into_iter());
+            let people = sk.spots_now(|at| stands.place(at).distance(near) < BLOCKS[0] as f32 * BLOCK_M);
+            blocks.put_people(people.into_iter().map(|s| Spot { at: stands.place(s.at.into()).into(), face: stands.way(s.face.into()).into(), ..s }));
         }
     }
 }

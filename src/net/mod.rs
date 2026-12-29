@@ -189,6 +189,9 @@ pub mod protected_store;
 /// socket and no GUI. src/engine/household.rs acts on them.
 #[cfg(feature = "native")]
 pub mod household;
+/// Sending the copy of my home that visitors are shown, while it is open to everybody.
+#[cfg(feature = "native")]
+pub mod open_rooms;
 
 /// The pace of background `dm_put`s (the friendship-pass sweep): a burst of six, then one a
 /// second, under the server's limit so nothing sent in the background is refused (2026-10-10).

@@ -12,7 +12,7 @@ fn read(v: &Vertex) -> (Vec3, [f32; 4]) {
     };
     let two = |f: f32| [half(f.to_bits() & 0xffff), half(f.to_bits() >> 16)];
     let ([a, b], [c, d]) = (two(v.normal[1]), two(v.normal[2]));
-    (direction(v), [a, b, c, d])
+    (v.direction(), [a, b, c, d])
 }
 
 fn quad(v: &mut Vec<Vertex>, ix: &mut Vec<u32>, c: [Vec3; 4]) {
@@ -127,11 +127,11 @@ fn round_things_and_seams_are_left_alone() {
 #[test]
 fn a_corner_reads_back_as_it_was_told() {
     for n in [Vec3::X, Vec3::NEG_X, Vec3::Y, Vec3::NEG_Y, Vec3::Z, Vec3::NEG_Z] {
-        let v = Vertex { position: [0.0; 3], normal: [pack_normal(n), pack_two(1.0, 1.0), pack_two(1.0, 1.0)], uv: [0.0; 2] };
+        let v = Vertex { position: [0.0; 3], normal: [pack_direction(n), pack_two(1.0, 1.0), pack_two(1.0, 1.0)], uv: [0.0; 2] };
         assert_eq!(read(&v).0, n, "the six ways of a box come back exactly");
     }
     for d in [LEAST_M, 0.0123, 1.0, 37.5, NO_EDGE, -LEAST_M, -0.5] {
-        let v = Vertex { position: [0.0; 3], normal: [PACKED, pack_two(d, 1.0), pack_two(1.0, d)], uv: [0.0; 2] };
+        let v = Vertex { position: [0.0; 3], normal: [pack_direction(Vec3::X), pack_two(d, 1.0), pack_two(1.0, d)], uv: [0.0; 2] };
         let (_, got) = read(&v);
         assert!(v.normal[1].is_normal() && v.normal[2].is_normal(), "a number the card keeps: {d}");
         for g in [got[0], got[3]] {

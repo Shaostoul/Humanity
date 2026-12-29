@@ -60,7 +60,7 @@ pub(crate) fn made_starts() -> Starts {
     flat.households.push(household("family", "A family of three", "home.ron"));
     flat.shared = vec!["recreation".into()];
     flat.kit = Vec::new();
-    let starts = Starts { default: shipped.default.clone(), starts: vec![cottage, flat, homestead] };
+    let starts = Starts { default: shipped.default.clone(), guest_opening: None, starts: vec![cottage, flat, homestead] };
     starts.validate().expect("the made starts keep the rules");
     starts
 }
@@ -586,7 +586,7 @@ fn no_tier_word_on_the_choice() {
         set_active_home(active);
         drawn.extend(texts(&frame(&ctx, Vec::new(), &mut |ui| {
             draw_settings_section_with(ui, &theme, hint, &starts);
-            draw_home_line_with(ui, &theme, &starts);
+            draw_home_line_with(ui, &theme, &starts, &GuiState::default());
         })));
     }
     set_active_home(ActiveHome::offline());

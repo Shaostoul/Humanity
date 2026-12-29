@@ -2163,11 +2163,17 @@ mod tests {
     /// The two plot fields a real game puts in its `game_join`
     /// (engine/home_plot.rs `add_join_fields`): this ship's hash, and the
     /// shipped home design's door, plot-local.
+    /// Worked out once for all the tests: twenty people joining at once, each building the ship first, kept a busy computer
+    /// longer than the ten seconds a welcome may take.
     fn game_join_fields() -> Value {
-        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(std::path::Path::new("data"), None)
-            .expect("the ship assembles");
-        let (x, z) = ship.home_arrival_local().expect("the shipped home names its door");
-        serde_json::json!({ "ship_hash": ship.ship_hash(), "home_spawn": [x, z] })
+        static FIELDS: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+        let made = || {
+            let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(std::path::Path::new("data"), None)
+                .expect("the ship assembles");
+            let (x, z) = ship.home_arrival_local().expect("the shipped home names its door");
+            serde_json::json!({ "ship_hash": ship.ship_hash(), "home_spawn": [x, z] })
+        };
+        FIELDS.get_or_init(made).clone()
     }
 
     /// Send `game_join` as the game sends it (`game_join_fields`) and return
@@ -2422,12 +2428,12 @@ mod tests {
     }
 
     /// A full ship: one more player than there are homes gets no plot
-    /// (home_plot null) and arrives in the Commons as a guest.
+    /// (home_plot null) and arrives as a guest, by the map in the first town's square.
     ///
     /// Seen red 2026-10-03 on the 1a relay: "the welcome carries no home_plot
     /// field".
     #[tokio::test]
-    async fn a_full_ship_makes_the_next_player_a_guest_in_the_commons() {
+    async fn a_full_ship_makes_the_next_player_a_guest() {
         let path = plots_db("full");
         let (state, port, server) = relay_on(&path).await;
         fill_the_ship(&state).await;
@@ -2435,25 +2441,74 @@ mod tests {
         let w = welcome_after_join(&mut guest, "PlotGuest").await;
         assert_eq!(welcome_plot(&w), None, "a full ship gives home_plot null");
 
-        // The Commons: the shared zone whose purpose says so, at its spawn or
-        // its middle, at eye height (the same rule the game uses).
-        let ship = humanity_ship::ship_structure::ShipStructure::load_ship_file(std::path::Path::new("data")).unwrap();
-        let commons = ship.zones.iter().find(|z| z.purpose == "commons").expect("the ship has a Commons");
-        let (lx, lz) = commons.body.spawn.unwrap_or((commons.body.width * 0.5, commons.body.depth * 0.5));
-        let want = [commons.origin.0 + lx, commons.origin.1 + 1.7, commons.origin.2 + lz];
         let at = relay_position(&state, &guest_key).await;
-        assert!(dist(at, want) < 1e-3, "the guest spawned at {at:?}, the Commons arrival is {want:?}");
+        assert!(on_an_arrival_spot(&state, at).await, "the guest spawned at {at:?}, not by the first town's map");
 
         guest.close(None).await.ok();
         server.abort();
     }
 
-    /// The Commons arrival a guest is spawned at: the Commons' own spawn, at eye height (the rule
-    /// `ShipStructure::guest_spawn` and the game share).
-    fn commons_arrival() -> [f32; 3] {
-        let ship = humanity_ship::ship_structure::ShipStructure::load_ship_file(std::path::Path::new("data")).unwrap();
-        let g = ship.guest_spawn().expect("the ship has a Commons");
-        [g.x, g.y, g.z]
+    /// Whether `at` is one of the spots on or round the map in the first town's square that newcomers arrive on
+    /// (humanity_ship::arrivals).
+    async fn on_an_arrival_spot(state: &std::sync::Arc<crate::relay::relay::RelayState>, at: [f32; 3]) -> bool {
+        let world = state.game_world.read().await;
+        let arrivals = &world.ship_plots.arrivals;
+        arrivals.spots[..arrivals.at_the_map].iter().any(|s| dist(at, s.to_array()) < 1e-3)
+    }
+
+    /// NEWCOMERS WHILE HOMES ARE CLOSED, the way the server ships (operator, 2026-12-27: "Our main focus is getting the mmo
+    /// test without home claiming up and running"): twenty people with new keys, all joining at the same moment. Each is a
+    /// guest and is told that homes are not open yet, not that the ship is full; no home is given out; and each stands on a
+    /// spot of their own by the map in the first town's square, a clear step from everybody. Whoever comes after they have walked
+    /// off has a spot there too.
+    #[tokio::test]
+    async fn newcomers_arrive_apart_while_homes_are_closed() {
+        use crate::relay::owner_rules::OwnerRules;
+        let path = plots_db("newcomers");
+        let (state, port, server) = relay_on(&path).await;
+        let closed = serde_json::json!({ "open": false, "map": false });
+        crate::relay::handlers::homes_away::Rules::change(&state.db, closed.as_object().unwrap()).unwrap();
+        let mut people = Vec::new();
+        for k in 0..20u8 {
+            let name = format!("New{k}");
+            let (sock, key) = bind_socket_from(&state, port, [180 + k; 32], Some(&name), 1, Some(&format!("10.44.0.{}", k + 1))).await;
+            people.push((sock, key, name));
+        }
+        let welcomes = futures::future::join_all(people.iter_mut().map(|(sock, _, name)| welcome_after_join(sock, name))).await;
+        for w in &welcomes {
+            assert_eq!(welcome_plot(w), None, "no home while homes are closed: {:?}", welcome_plot(w));
+            assert_eq!((w["home_not_open"].as_bool(), w.get("home_full")), (Some(true), None), "and why");
+        }
+        let mut at = Vec::new();
+        for (_, key, name) in &people {
+            let here = relay_position(&state, key).await;
+            assert!(on_an_arrival_spot(&state, here).await, "{name} arrived at {here:?}, not by the first town's map");
+            for (other, there) in &at {
+                assert!(dist(here, *there) >= 2.5 - 0.02, "{name} at {here:?} and {other} at {there:?}");
+            }
+            at.push((name.clone(), here));
+        }
+
+        // They leave, and somebody else comes.
+        for (sock, _, _) in &mut people {
+            send_json(sock, serde_json::json!({ "type": "game_leave" })).await;
+        }
+        let gone = async {
+            while state.game_world.read().await.entities.values().any(|e| e.entity_type == "player") {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        };
+        tokio::time::timeout(std::time::Duration::from_secs(10), gone).await.expect("everybody has left");
+        let (mut late, late_key) = bind_socket_from(&state, port, [220u8; 32], Some("NewLate"), 1, Some("10.44.1.1")).await;
+        welcome_after_join(&mut late, "NewLate").await;
+        let here = relay_position(&state, &late_key).await;
+        assert!(on_an_arrival_spot(&state, here).await, "the newcomer after them arrives at {here:?}");
+
+        late.close(None).await.ok();
+        for (mut sock, ..) in people {
+            sock.close(None).await.ok();
+        }
+        server.abort();
     }
 
     /// Join `n` households, each on its own connection (`bind_socket_from`, address
@@ -2489,7 +2544,7 @@ mod tests {
     /// own door on its own plot (where the game stands its camera, `game_spawn_on`); the rest of the
     /// ship's homes are given to as many more households (`fill_the_ship`); and the
     /// next one is a guest, as a guest has always been: its welcome's home_plot is null and it
-    /// arrives in the Commons, where its game puts its home away and tells it, when it presses B,
+    /// arrives by the first town's map, where its game puts its home away and tells it, when it presses B,
     /// the guest's sentence (engine/home_plot.rs `guest_no_editor()`, which the rig's guest order
     /// checks on screen).
     ///
@@ -2512,13 +2567,13 @@ mod tests {
         }
         let columns: std::collections::HashSet<u64> = got.iter().filter_map(|id| humanity_ship::home_cells::PlotKey::of(id)).map(|k| k.out).collect();
         assert!(columns.len() >= 2, "on both sides of Main Street: {got:?}");
-        // The rest of the homes, then one household more: a guest in the Commons.
+        // The rest of the homes, then one household more: a guest.
         fill_the_ship(&state).await;
         let (mut guest, guest_key) = bind_socket_from(&state, port, [150u8; 32], Some("PlotsOneMore"), 1, Some("10.12.1.1")).await;
         let w = welcome_after_join(&mut guest, "PlotsOneMore").await;
         assert_eq!(welcome_plot(&w), None, "every home is held: home_plot null");
         let at = relay_position(&state, &guest_key).await;
-        assert!(dist(at, commons_arrival()) < 1e-3, "the guest spawned at {at:?}, the Commons arrival is {:?}", commons_arrival());
+        assert!(on_an_arrival_spot(&state, at).await, "the guest spawned at {at:?}, not by the first town's map");
 
         guest.close(None).await.ok();
         for (mut s, ..) in homes {
@@ -3463,12 +3518,11 @@ mod tests {
             .collect();
         assert!(phantom.is_empty(), "the others heard of a join that was refused: {phantom:?}");
 
-        // No ship named: a guest in the Commons, no plot claimed.
+        // No ship named: a guest, no plot claimed.
         let w = welcome_after_join_with(&mut script, "PlotScripted", serde_json::json!({ "ship_hash": null, "home_spawn": null })).await;
         assert_eq!(welcome_plot(&w), None, "a join naming no ship holds a plot: {:?}", welcome_plot(&w));
-        let g = humanity_ship::ship_structure::ShipPlots::load(std::path::Path::new("data")).unwrap().guest_spawn.unwrap();
         let at = relay_position(&state, &script_key).await;
-        assert!(dist(at, [g.x, g.y, g.z]) < 1e-3, "in the Commons, at {at:?}");
+        assert!(on_an_arrival_spot(&state, at).await, "by the first town's map, at {at:?}");
         // So the next plot is still free for a game naming this ship.
         let w = welcome_after_join(&mut right, "PlotRightShip").await;
         assert_eq!(welcome_plot(&w).as_deref(), Some(ids[1].as_str()), "the right ship gets the next plot, still free");
@@ -3480,6 +3534,34 @@ mod tests {
         for mut s in [watcher, other, script, right] {
             s.close(None).await.ok();
         }
+        server.abort();
+    }
+
+    /// WHO WAKES AFTER A DEATH IS TOLD OF AS WAKING, so whoever is near sees the burst of light
+    /// (docs/design/game-setting-and-intro.md 2.1): the join a respawn makes says so to the others, and neither a
+    /// first join nor that of somebody who only comes in where they live does.
+    #[tokio::test]
+    async fn the_others_hear_that_somebody_woke_and_not_that_somebody_came() {
+        let path = plots_db("woke");
+        let (state, port, server) = relay_on(&path).await;
+        // Guests all. Whoever comes in stands in the Commons, and whoever wakes at General Services' respawner, out of view
+        // of each other: so each has a watcher of their own, who came the same way and stands where they do. Each pair comes
+        // from an address of its own, since one address may sign up five new people an hour (`bind_socket_from`).
+        let guest = |wake: &Value| serde_json::json!({ "ship_hash": null, "home_spawn": null, "wake": wake });
+        let mut heard = Vec::new();
+        for (seed, name, wake) in [(102u8, "WokeComes", Value::Null), (103, "WokeRests", serde_json::json!({ "place": "town-centre", "rest": true })), (104, "WokeWakes", serde_json::json!({ "place": "town-centre" }))] {
+            let from = format!("203.0.113.{seed}");
+            let (mut watcher, _) = bind_socket_from(&state, port, [seed + 10; 32], Some(&format!("{name}Watcher")), 1, Some(&from)).await;
+            welcome_after_join_with(&mut watcher, &format!("{name}Watcher"), guest(&wake)).await;
+            let (mut sock, _) = bind_socket_from(&state, port, [seed; 32], Some(name), 1, Some(&from)).await;
+            welcome_after_join_with(&mut sock, name, guest(&wake)).await;
+            let told = game_messages_for(&mut watcher, 800).await;
+            let joined = told.iter().find(|g| g["type"] == "game_player_joined" && g["name"] == name);
+            heard.push((name, joined.unwrap_or_else(|| panic!("the watcher never heard of {name}: {told:?}"))["woke"].clone()));
+            sock.close(None).await.ok();
+            watcher.close(None).await.ok();
+        }
+        assert_eq!(heard, vec![("WokeComes", false.into()), ("WokeRests", false.into()), ("WokeWakes", true.into())]);
         server.abort();
     }
 
@@ -5557,7 +5639,14 @@ mod tests {
         // where it last was, shared_build.rs `LOOK_AGAIN_M`: she stands far from there).
         stand_at(&state, &j_key, [there[0] - 2.2, 1.7, -0.5]).await;
         step_applied(&mut j, there, 0).await;
-        let news = shared_build_messages_for(&mut j, 1000).await;
+        // (On a busy computer the list can take longer than a second: seen 2026-12-28 on GitHub, and it passed alone.)
+        let mut news = shared_build_messages_for(&mut j, 1000).await;
+        for _ in 0..9 {
+            if news.len() > 1 && news.iter().any(|g| g["frame"] == "plot:r0-18-0") {
+                break;
+            }
+            news.extend(shared_build_messages_for(&mut j, 1000).await);
+        }
         let p12 = news.iter().find(|g| g["frame"] == "plot:r0-18-0").expect("r0-18-0 came into view");
         assert_eq!(ids_of(p12["pieces"].as_array().unwrap()), vec![on_p12], "with its piece");
         let still = frames_within(there, 300.0);

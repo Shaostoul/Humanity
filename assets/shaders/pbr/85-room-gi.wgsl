@@ -41,7 +41,8 @@ const GI_CRUSH: f32 = 0.2;
 
 // Room table header, 64 bytes (room_probes::GiHeaderGpu).
 struct GiHeader {
-    // xyz = min corner of every room (render space), w = 1 while room GI is on.
+    // xyz = min corner of every room (in the rooms' own axes), w = 1 while room GI is on, 2 while they are also a hall's that
+    // stands on a planet (in_a_hall).
     gmin: vec4<f32>,
     // xyz = max corner of every room, w = the room grid's cells a side
     // (gi_pick_room).
@@ -55,6 +56,9 @@ struct GiHeader {
     // layer rows included (ship homes increment 7, the slab rows below; 0 for
     // a one-storey home and with the dev switch {"slab_occlusion":"0"}).
     atlas: vec4<u32>,
+    // The rows that take a point of the picture to the rooms' own axes, which every box here is square to (gi_at): a town hall on
+    // Earth stands turned in the world, renderer/room_stands.rs. Aboard they change nothing.
+    to_rooms: array<vec4<f32>, 3>,
 };
 
 // One room, 160 bytes (room_probes::GiRoomGpu).
@@ -230,6 +234,15 @@ fn gi_sample_room(ri: u32, p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
 }
 
 // The pick's distance from q to box i (0 inside it).
+// A POINT AND A WAY OF THE PICTURE IN THE ROOMS' OWN AXES (renderer/room_stands.rs). Every function below that takes `at` turns it
+// itself; the others want a point that is turned already.
+fn gi_at(p: vec3<f32>) -> vec3<f32> {
+    let q = vec4<f32>(p, 1.0);
+    return vec3<f32>(dot(room_gi.header.to_rooms[0], q), dot(room_gi.header.to_rooms[1], q), dot(room_gi.header.to_rooms[2], q));
+}
+fn gi_way(d: vec3<f32>) -> vec3<f32> {
+    return vec3<f32>(dot(room_gi.header.to_rooms[0].xyz, d), dot(room_gi.header.to_rooms[1].xyz, d), dot(room_gi.header.to_rooms[2].xyz, d));
+}
 fn gi_box_distance(i: u32, q: vec3<f32>) -> f32 {
     let bmin = room_gi.rooms[i].bmin.xyz;
     let bmax = room_gi.rooms[i].bmax.xyz;
@@ -286,7 +299,8 @@ fn gi_pick_room(p: vec3<f32>, n: vec3<f32>) -> i32 {
 // it, by up to this much into a wall it is let into: a window stands in the middle of its wall and mirrors the open air,
 // which is what is seen through it too. So does a room open to a ring's deck.
 const PANE_IN_M: f32 = 0.04;
-fn pane_room(p: vec3<f32>) -> f32 {
+fn pane_room(at: vec3<f32>) -> f32 {
+    let p = gi_at(at);
     let ri = gi_pick_room(p, vec3<f32>(0.0));
     if (ri < 0 || gi_box_distance(u32(max(ri, 0)), p) > PANE_IN_M || (room_gi.rooms[u32(max(ri, 0))].lights.z & GI_ROOM_OPEN) != 0u) {
         return 0.0;
@@ -307,7 +321,10 @@ const GI_UNSCALE: f32 = 1.0 / 2048.0;
 // light's normal `n` looks; the light itself is read along `n`. Asked along `n`, which the fine detail and
 // the soft edges lean this way and that, the spots near the middle of a wall fell now in the room
 // and now out of doors: a ragged dark edge inside every window (2026-12-25).
-fn room_gi_irradiance(p: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>) -> vec4<f32> {
+fn room_gi_irradiance(at: vec3<f32>, flat_way: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
+    let p = gi_at(at);
+    let flat_n = gi_way(flat_way);
+    let n = gi_way(way);
     let ri = gi_pick_room(p, select(-flat_n, flat_n, dot(flat_n, n) >= 0.0));
     if (ri < 0) {
         return vec4<f32>(0.0);
@@ -318,6 +335,12 @@ fn room_gi_irradiance(p: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>) -> vec4<f32
         probes = gi_sample_room(u32(ri), p, n) * (w * GI_UNSCALE);
     }
     return vec4<f32>(probes, f32(ri) + 1.0);
+}
+
+// WHETHER A PLACE UNDER A PLANET'S SKY IS IN A HALL THAT STANDS THERE (2026-12-27): then it has its room's light and not the sky's.
+// Asked half a metre out along the surface's own side, as room_gi_irradiance asks.
+fn in_a_hall(at: vec3<f32>, flat_way: vec3<f32>, way: vec3<f32>) -> bool {
+    return room_gi.header.gmin.w > 1.5 && gi_pick_room(gi_at(at), gi_way(select(-flat_way, flat_way, dot(flat_way, way) >= 0.0))) >= 0;
 }
 
 // Whether the room `tag` names (room_gi_irradiance's alpha) stands open to a ring's deck.
@@ -430,9 +453,14 @@ fn gi_room_light(ri: u32, p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     return light;
 }
 
+// The same as light, for the parts that are not this one: a room that keeps no faces is mirrored as this.
+fn gi_room_all_round(ri: u32, p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
+    return gi_room_light(ri, p, n) * GI_UNSCALE;
+}
+
 // What a pane at p mirrors along `d`, in the room `pane_room` gave it.
 fn pane_room_light(room: f32, p: vec3<f32>, d: vec3<f32>) -> vec3<f32> {
-    return gi_room_light(u32(room - 0.5), p, d) * GI_UNSCALE;
+    return gi_room_light(u32(room - 0.5), gi_at(p), gi_way(d)) * GI_UNSCALE;
 }
 
 // The room's light along `d` from a surface at p, for a lobe of GGX alpha `a`:

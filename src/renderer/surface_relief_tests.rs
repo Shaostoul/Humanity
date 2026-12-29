@@ -336,9 +336,10 @@ fn detail_fades_before_it_is_smaller_than_a_pixel() {
 /// The vertex step reads a corner back as renderer/soft_edges.rs packed it, and one that was told nothing as it is.
 #[test]
 fn the_card_reads_a_corner_as_it_was_told() {
-    use crate::renderer::soft_edges::{pack_normal, pack_two};
+    use crate::renderer::soft_edges::pack_two;
+    use humanity_core::vertex::pack_direction;
     let way = glam::Vec3::new(-0.36, -0.48, -0.8);
-    let told = [pack_normal(way), pack_two(0.0123, -2.5), pack_two(1000.0, 0.0001)].map(f32::to_bits);
+    let told = [pack_direction(way), pack_two(0.0123, -2.5), pack_two(1000.0, 0.0001)].map(f32::to_bits);
     let body = format!(
         "let c = corner_of(vec3<f32>(bitcast<f32>({}u), bitcast<f32>({}u), bitcast<f32>({}u)));
          answers[0] = vec4<f32>(c.way, 0.0);

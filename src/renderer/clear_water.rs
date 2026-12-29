@@ -92,6 +92,8 @@ pub struct SeaHere {
     pub radius: f64,
     pub net: f32,
     pub mirror_steps: f32,
+    /// How deep a white disc can be seen in it, metres (sea_clearness.rs).
+    pub seen_m: f32,
 }
 
 impl SeaHere {
@@ -101,7 +103,7 @@ impl SeaHere {
         let to = eye - self.centre;
         let r = to.length().max(1.0);
         let up = (to / r).as_vec3();
-        [[up.x, up.y, up.z, (r - self.radius) as f32], [self.net, self.mirror_steps, 1.0, 0.0]]
+        [[up.x, up.y, up.z, (r - self.radius) as f32], [self.net, self.mirror_steps, 1.0, self.seen_m]]
     }
 
     fn height(&self, eye: DVec3) -> f64 {
@@ -125,6 +127,9 @@ pub struct ClearWater {
     pub pin: Option<String>,
     /// The sea that is drawn this frame: its middle and its radius (frame_water.rs), None without one.
     pub ball: Option<(DVec3, f64)>,
+    /// How clear each sea is, and the one the eye is at, metres (sea_clearness.rs; frame_water.rs asks).
+    pub seas: super::sea_clearness::Seas,
+    pub seen_m: f32,
     /// A lake lies within reach this frame (engine/map_meshes.rs says so before the planet's pass).
     pub lake_near: bool,
     /// The planet's pass leaves the sea to this one.
@@ -143,6 +148,8 @@ impl Default for ClearWater {
             level: DEFAULT_LEVEL.to_string(),
             pin: None,
             ball: None,
+            seas: super::sea_clearness::Seas::read(),
+            seen_m: 0.0,
             lake_near: false,
             armed: Cell::new(false),
             patches: RefCell::default(),
@@ -161,12 +168,13 @@ impl ClearWater {
     /// The sea here, for the camera's block.
     pub fn here(&self) -> Option<SeaHere> {
         let l = self.now();
-        self.ball.map(|(centre, radius)| SeaHere { centre, radius, net: l.net, mirror_steps: l.mirror_steps as f32 })
+        self.ball.map(|(centre, radius)| SeaHere { centre, radius, net: l.net, mirror_steps: l.mirror_steps as f32, seen_m: self.seen_m })
     }
 
-    /// data/water/clear_water.ron was saved.
+    /// data/water/clear_water.ron or data/water/seas.ron was saved.
     pub fn reread(&mut self) {
         self.water = Water::read();
+        self.seas = super::sea_clearness::Seas::read();
     }
 
     /// Whether the planet's pass leaves the sea to this one, now.
@@ -288,9 +296,9 @@ impl Renderer {
         // binds a single white pixel there, and that is how the shader knows (`sea_has_picture`).
         let textures = self.build_albedo_group_from_view(copy, &self.albedo_sampler);
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("clear_water") });
-        w.copy.take(&device, &mut encoder, view, far, self.pass_timer("gpu.scene_copy"));
+        w.copy.take(&device, &mut encoder, view, far, None, self.pass_timer("gpu.scene_copy"));
         {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Load);
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("clear_water"),
                 timestamp_writes: self.pass_timer("gpu.clear_water"),
@@ -303,6 +311,7 @@ impl Renderer {
                     }),
                     motion,
                     near,
+                    surf,
                 ],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: depth,
@@ -336,7 +345,7 @@ impl Renderer {
                 }
             }
         }
-        self.queue.submit([encoder.finish()]);
+        self.queue.hand_in(encoder);
     }
 }
 

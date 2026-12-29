@@ -129,6 +129,8 @@ pub struct SettingsState {
     /// cross on the brightest ~50 stars, drawn additively over the star
     /// points. A plain visibility flag - applies live, no GPU state.
     pub sky_star_halos: bool,
+    /// How much of the stars is left in space beside something sunlit, 0 to 1.
+    pub sky_stars_in_light: f32,
     /// Screen-size LOD base threshold in pixels: a sky body subdivides one
     /// icosphere level each time its projected diameter doubles past this.
     /// See terrain::planet::lod_level_for_pixels.
@@ -175,6 +177,8 @@ pub struct SettingsState {
     /// GRASS DETAIL, 0.1..1.0. The performance knob: blades per tiller and
     /// segments per blade, with width compensating so cover never changes.
     pub grass_detail: f32,
+    /// How strongly plants glow after dark: 1 is as their file says, 0 not at all (engine/street_grass.rs).
+    pub plant_glow: f32,
     /// Vegetation LOD (v0.923): tree silhouette-card far cutoff in metres -
     /// the card stage's outer distance. More ladder stages follow.
     pub veg_tree_card_m: f32,
@@ -198,6 +202,8 @@ pub struct SettingsState {
     pub eyes_adapt_gradually: bool, pub eyes_adapt_colour: bool, pub night_sight: bool, pub brightness_stops: f32,
     /// Far gardens (2026-12-21, renderer/plant_impostors.rs): the gardens' trees and bushes as pictures past their 3D models.
     pub far_gardens: bool,
+    /// Surface reflections' level id (2026-12-22, data/gui/reflection_levels.json): what glossy surfaces mirror.
+    pub surface_reflections: String,
     /// How far the ship's detail is drawn (2026-12-23, engine/zone_view.rs): times data/ship/drums.ron's distances.
     pub ship_detail: f32,
     /// Surface marks' level id (2026-12-23, data/marks/levels.ron).
@@ -279,6 +285,8 @@ pub struct SettingsState {
     /// key leaves the game's interface out of them (engine/pictures.rs).
     pub picture_folder: String,
     pub picture_without_interface: bool,
+    /// How leaves and grass take the light: a level id of data/lighting/leaves.ron (renderer/leaves.rs).
+    pub leaf_light: String,
     /// How the sea near the eye is drawn: a level id of data/water/clear_water.ron (renderer/clear_water.rs).
     pub clear_water: String,
     /// Max icosphere subdivision level for sky planets (0-9; level 6 is
@@ -374,6 +382,8 @@ pub struct SettingsState {
     pub effects: String,
     /// How many people a town square holds: a level's id (data/crowd/town_day.ron).
     pub townspeople: String,
+    /// Single hairs up close: a level's id (data/characters/hair.ron `single`).
+    pub single_hairs: String,
     /// The whole picture's look: a row of data/looks.ron, or empty for the picture as it is.
     pub look: String,
     /// A line round the thing the use key would work on.
@@ -461,6 +471,9 @@ pub struct SettingsState {
     pub fp_body: bool,
     /// Reduce motion (rung 2b): the first-person eye off the drawn head (default false). AppConfig::reduce_motion.
     pub reduce_motion: bool,
+    /// Soften flashes (2026-12-25): the game's bright flashes swell gently instead (default false).
+    /// AppConfig::soft_flashes. Ask [`SettingsState::soft_light`], which Reduce motion answers too.
+    pub soft_flashes: bool,
     /// Camera shake, 0 to 1 (default 1; 2026-12-23): how much a hit moves the picture. AppConfig::camera_shake.
     pub camera_shake: f32,
     /// Press once instead of holding (2026-12-23): one press starts a hold control and another stops it
@@ -540,6 +553,14 @@ pub struct SettingsState {
     pub server_rules: Option<crate::relay::storage::GameplayRules>,
 }
 
+impl SettingsState {
+    /// Is every bright flash of the game shown as a gentle light instead: an effect's `still` version, lightning
+    /// that only swells, and one flash a second at most? For Soften flashes, and for Reduce motion, whose calm it is part of.
+    pub fn soft_light(&self) -> bool {
+        self.reduce_motion || self.soft_flashes
+    }
+}
+
 #[cfg(feature = "native")]
 impl Default for SettingsState {
     fn default() -> Self {
@@ -565,6 +586,7 @@ impl Default for SettingsState {
             star_catalog_tier: "auto".to_string(),
             world_prep: "on_play".to_string(),
             sky_star_halos: true,
+            sky_stars_in_light: 0.25,
             planet_lod_px: 10.0,
             terrain_split_px: 4.0,
             terrain_patch_budget: 2048.0,
@@ -579,11 +601,12 @@ impl Default for SettingsState {
             tree_density: 0.6,
             grass_density: 1.0,
             grass_detail: 0.6,
+            plant_glow: 1.0,
             veg_tree_card_m: humanity_core::lod_registry::category("tree").map(|c| c.card_m).unwrap_or(1500.0),
             water_detail_depth: 20.0,
             surface_marks: crate::renderer::surface_marks::DEFAULT_LEVEL.to_string(),
             lit_air: crate::renderer::lit_air::DEFAULT_LEVEL.to_string(),
-            sun_shadows: true, open_sky: true, surface_finishes: true, clear_vessels: true, local_shadows: crate::renderer::local_shadows::DEFAULT_LEVEL.to_string(), anti_aliasing: crate::renderer::taa::DEFAULT_MODE.to_string(), sharpening: crate::renderer::taa::DEFAULT_SHARPENING, film_blur: true, mirror_reflections: crate::renderer::mirror::DEFAULT_LEVEL.to_string(), far_gardens: true, ship_detail: 1.0,
+            sun_shadows: true, open_sky: true, surface_finishes: true, clear_vessels: true, surface_reflections: crate::renderer::reflect::DEFAULT_LEVEL.to_string(), local_shadows: crate::renderer::local_shadows::DEFAULT_LEVEL.to_string(), anti_aliasing: crate::renderer::taa::DEFAULT_MODE.to_string(), sharpening: crate::renderer::taa::DEFAULT_SHARPENING, film_blur: true, mirror_reflections: crate::renderer::mirror::DEFAULT_LEVEL.to_string(), far_gardens: true, ship_detail: 1.0,
             bloom_strength: crate::renderer::bloom::DEFAULT_STRENGTH, eyes_adapt_gradually: true, brightness_stops: 0.0,
             shadow_strength: 1.0,
             sun_aperture_mm: crate::renderer::sun_disc::DEFAULT_APERTURE_MM,
@@ -601,6 +624,7 @@ impl Default for SettingsState {
             godray_intensity: 0.55,
             near_shade: crate::renderer::near_shade::DEFAULT_LEVEL.to_string(),
             surface_relief: crate::renderer::surface_relief::DEFAULT_LEVEL.to_string(),
+            leaf_light: crate::renderer::leaves::DEFAULT_LEVEL.to_string(),
             clear_water: crate::renderer::clear_water::DEFAULT_LEVEL.to_string(),
             screens_light: true,
             hdr_display: true,
@@ -644,6 +668,7 @@ impl Default for SettingsState {
             fog_density: default_fog_density(),
             effects: crate::renderer::effect_levels::DEFAULT_LEVEL.to_string(),
             townspeople: humanity_ship::town_life::DEFAULT_LEVEL.to_string(),
+            single_hairs: humanity_core::hair_recipe::DEFAULT_SINGLE.to_string(),
             look: String::new(),
             outlines: true,
             label_reach: LabelReach::default(),
@@ -673,7 +698,7 @@ impl Default for SettingsState {
             language: "en".to_string(),
             gameplay: Default::default(), server_rules: None,
             vitals_drain: 1.0,
-            fp_body: true, reduce_motion: false, camera_shake: 1.0,
+            fp_body: true, reduce_motion: false, soft_flashes: false, camera_shake: 1.0,
             press_once: false,
             hear_knocks: true,
             crouch_toggle: false,

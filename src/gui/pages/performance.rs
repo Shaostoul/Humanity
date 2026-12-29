@@ -320,6 +320,20 @@ pub fn draw_content_from(ui: &mut egui::Ui, theme: &Theme, snap: &Snapshot) {
     if with_hint(ui, "performance.no_reuse_hint", |ui| widgets::toggle(ui, theme, t("performance.no_reuse"), &mut off)) {
         humanity_core::reuse::set_enabled(!off);
     }
+    // The one "use one core only" switch, for a bug that might be the other cores' (humanity_core::cores).
+    let mut one = humanity_core::cores::one_core();
+    if with_hint(ui, "performance.one_core_hint", |ui| widgets::toggle(ui, theme, t("performance.one_core"), &mut one)) {
+        humanity_core::cores::set_one_core(one);
+    }
+    // Only what is in view is drawn (renderer/in_view.rs), its twin, and how much that was.
+    let mut unseen = crate::renderer::in_view::draws_unseen();
+    if with_hint(ui, "performance.draw_unseen_hint", |ui| widgets::toggle(ui, theme, t("performance.draw_unseen"), &mut unseen)) {
+        crate::renderer::in_view::set_draws_unseen(unseen);
+    }
+    if let (Some(sent), Some(all)) = (frame_costs::count("draw.scene_sent"), frame_costs::count("draw.scene_all")) {
+        let words = tf("performance.drawn_counts", &[("sent", &sent), ("all", &all)]);
+        ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_secondary()));
+    }
     ui.add_space(theme.spacing_sm);
 
     if !snap.has_frames {

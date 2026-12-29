@@ -2647,7 +2647,7 @@ pub async fn handle_game_join(
     // With the next beat whoever has them in view is told of them (as having joined, when they did), and they of what changes
     // from this welcome on (crowd/beat.rs).
     if let Some(w) = world.walkers.get(&player_id) {
-        state.game_world.crowd.comes(w, line, &movers);
+        state.game_world.crowd.comes(w, line, &movers, join_home.wake.as_ref().is_some_and(|w| !w.rest));
     }
     // Only now let the world go: every message above went out in the order of the world it
     // describes (increment 4 review, P4).

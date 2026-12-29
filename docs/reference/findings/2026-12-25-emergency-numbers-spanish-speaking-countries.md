@@ -3,6 +3,9 @@
 **Researched 2026-12-25** (Pacific). Every page below was read that day. Numbers change: check a page's
 own date before relying on this file later.
 
+**Changed since:** the rows of El Salvador, Honduras and Argentina were read again on 2026-12-28 and changed in the guide:
+[2026-12-28-emergency-numbers-22-countries-and-a-second-look.md](2026-12-28-emergency-numbers-22-countries-and-a-second-look.md).
+
 **This is a reading of public pages by an AI working on the project. It is not legal or medical
 advice, and nobody who wrote it is a lawyer or a clinician.**
 

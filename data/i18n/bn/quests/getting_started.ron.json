@@ -1,0 +1,17 @@
+{
+  "words": {
+    "name/First Steps": "প্রথম পদক্ষেপ",
+    "description/Your first ten minutes aboard: check on yourself, eat, plant, make a tool, bring home a load of asteroid rock and make iron of it, build something, then step out of your own front door.": "জাহাজে আপনার প্রথম দশ মিনিট: নিজের শরীরের খোঁজ নিন, কিছু খান, গাছ লাগান, একটা হাতিয়ার বানান, এক বোঝাই গ্রহাণুর পাথর বাড়ি এনে তা থেকে লোহা বের করুন, একটা কিছু গড়ুন, তারপর নিজের সদর দরজা খুলে বাইরে পা রাখুন।",
+    "description/Check your vitals: press I, see Avatar > Status": "শরীরের অবস্থা দেখুন: I চাপুন, অ্যাভাটার > অবস্থা",
+    "description/Eat something: press I, click a Basic Ration, then Eat": "কিছু খান: I চাপুন, “সাধারণ রেশন” ক্লিক করুন, তারপর “খান”",
+    "description/Plant: I > Your home > Garden > Variety Greens and Beans": "গাছ লাগান: I > আপনার বাড়ি > বাগান > নানা শাক ও শিম",
+    "description/Craft a tool: I > Workshop > Carve Fishing Rod > Craft": "হাতিয়ার বানান: I > ওয়ার্কশপ > মাছ ধরার ছিপ বানানো > বানান",
+    "description/Get rock: I > Your home > Mining > M-12 > Launch drone": "পাথর আনুন: I > আপনার বাড়ি > খনন > M-12 > ড্রোন পাঠান",
+    "description/Get iron: Workshop > Refine Metallic Rock, or just wait": "লোহা পেতে: ওয়ার্কশপ > ধাতব শিলা শোধন, বা শুধু অপেক্ষা করুন",
+    "description/Build a chest: Workshop > Structures > Build, aim, then E": "বাক্স বানান: ওয়ার্কশপ > কাঠামো > নির্মাণ করুন, তাক করে E চাপুন",
+    "description/Step out your front door and look out on {front_door_opens_on}": "সদর দরজার বাইরে গিয়ে দেখুন: {front_door_opens_on}",
+    "name/Toolsmith": "হাতিয়ারের কারিগর",
+    "description/Put your metal to work, forge your first hand tool.": "ধাতু তো হাতে এল, এবার কাজে লাগান। আপনার প্রথম হাতিয়ারটি গড়ুন।",
+    "description/Forge a hammer: I > Workshop > Craft Hammer > Craft": "হাতুড়ি গড়ুন: I > ওয়ার্কশপ > হাতুড়ি বানানো > বানান"
+  }
+}

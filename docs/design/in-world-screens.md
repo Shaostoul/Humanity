@@ -1643,6 +1643,13 @@ screen's last draw time measured), so cheap pages refresh more often; both obey 
 "turn off all reuse" switch, which redraws every screen every frame as before. Memory: a 1280 x
 720 surface is 3.7 MB of texture, twelve are 44 MB.
 
+**A page nobody touches rests (2026-12-28, not measured in the game yet).** The turns still ran one page on every frame, about 8 ms of
+it in the kitchen of the first home, where no screen can be seen: "in view" asks for the lens, not for walls. Now a page in view is
+run again twice a second while nothing on it moves, at most ten times while something does (`refresh` in `data/gui/screens.json`),
+and on the very next frame when it has input to take or one of its chat videos plays (`screen_surface::look_due`). A run that comes out
+the same as the picture on the wall is not painted (`ScreenSurface::shown`). So a number that changes shows up to half a second late.
+The hovered, focused, dev-IPC and edited screens are drawn on every frame as before, and so is everything with "turn off all reuse".
+
 **Built 2026-11-27** (`engine::screens::framed_in_view`, `in_view`): every PAGE screen within
 40 m whose picture is inside the lens (the camera's own height and aspect, widened by the
 picture's size so one half in view counts) joins the turns; one off to the side takes no turn

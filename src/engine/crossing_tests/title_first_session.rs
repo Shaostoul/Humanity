@@ -165,6 +165,9 @@ fn a_relaunch_after_a_server_or_no_pairing_keeps_the_shared_world() {
     state.player.launcher_where_kind = LauncherWhere::Server;
     state.player.launcher_selected_server = Some("__connected__".to_string());
     state.record_pairing();
+    // The Avatar page then says who plays and where, never that nobody was chosen: it said so to a check that entered the world
+    // past the picker, which alone records nothing (2026-12-28).
+    assert_ne!(crate::gui::pages::avatar::next_pairing(&state), humanity_core::i18n::t("avatar.none"));
     let back = relaunch(&state);
     assert_eq!(back.player.launcher_last_world, "server:__connected__");
     assert!(!back.world_people.copresence_solo, "a server pairing comes back solo");

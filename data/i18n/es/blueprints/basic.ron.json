@@ -1,5 +1,16 @@
 {
   "words": {
+    "name/Wood Foundation": "Cimiento de madera",
+    "name/Stone Foundation": "Cimiento de piedra",
+    "name/Wood Wall": "Pared de madera",
+    "name/Stone Wall": "Pared de piedra",
+    "name/Metal Wall": "Pared de metal",
+    "name/Low Fence (1 m)": "Cerca baja (1 m)",
+    "name/Privacy Fence (1.8 m)": "Cerca de privacidad (1.8 m)",
+    "name/Wood Wall with Door": "Pared de madera con puerta",
+    "name/Wood Wall with Window": "Pared de madera con ventana",
+    "name/Wood Roof": "Techo de madera",
+    "name/Crafting Table": "Mesa de fabricación",
     "name/Furnace": "Horno de fundición",
     "name/Forge": "Forja",
     "name/Anvil Station": "Puesto de yunque",
@@ -20,6 +31,9 @@
     "name/Recycler": "Recicladora",
     "name/Rolling Mill": "Laminadora",
     "name/Water Purifier": "Purificador de agua",
-    "name/Solar Panel": "Panel solar"
+    "name/Solar Panel": "Panel solar",
+    "name/Storage Chest": "Cofre para guardar",
+    "name/Bed": "Cama",
+    "name/Campfire": "Fogata"
   }
 }

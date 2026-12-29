@@ -159,15 +159,16 @@ Rung 1 keeps nothing across frames as worked-out data: every face is drawn again
 one thing read from the frame before is which lamps were shadowed (a 1.3x preference so a lamp at
 the edge of the budget does not flicker), and it obeys `humanity_core::reuse::enabled()`
 (`HUMANITY_NO_REUSE=1`, the Dev page's "Turn off all reuse"): off, the ranking starts fresh every
-frame. The small kept maps (rung 2, 2026-12-23) are reused without a version: each is drawn again in turn, a few
-a frame, so none is older than a fraction of a second, and with the switch off all of them are drawn every
-frame.
+frame. The small kept maps (rung 2, 2026-12-23) are reused while nothing round their lamp has moved, and one of them, the
+oldest, is drawn again every frame whatever has (2026-12-25); with the switch off all of them are drawn every frame.
 
 The GPU-driven casters (2026-11-13, section 10) keep ONE thing across frames: the arena, each plain
 caster's mesh copied into shared buffers, tagged by the serial the renderer gives a mesh on every
 `add_mesh` and `replace_mesh`, so a replaced mesh is copied again. With the switch off the arena
 forgets every range at the start of each frame and every mesh drawn is copied in again
-(`ArenaBook::begin_frame`; listed in `humanity_core::reuse`). The casters, the views and every
+(`ArenaBook::begin_frame`; listed in `humanity_core::reuse`). A mesh that was emptied or replaced leaves it at once
+(`forget_replaced`), and one that has cast nothing for 300 frames when the arena is full (`let_idle_go`); before the arena grows past
+768 MB, all goes that this frame has not asked for yet (`let_all_else_go`, once in 300 frames). The casters, the views and every
 draw are worked out again every frame.
 
 Rung 1b (2026-11-12) adds no reuse. A kept recording of each view's unchanged draws (a render
@@ -452,7 +453,8 @@ the Graphics Pipeline with Compute", GDC 2016; the base virtual shadow maps buil
 - **The arena** (`renderer/shadow_gpu.rs`, `ArenaBook` and `GpuCasters`): each plain caster's mesh
   (the fast path's casters) copied once, on the GPU, from its own buffers into ONE vertex buffer and
   ONE index buffer (the terrain arena's range allocator; 1 M vertices and 4 M indices to start;
-  the one that is full grows by half, its old contents copied across). Keyed by the serial the renderer gives a mesh slot on
+  when one is full, whatever has cast nothing for 300 frames goes first, and only then it grows, by half and by 256 MB
+  at the most, its old contents copied across; until 2026-12-25 nothing ever left it, BUG-816). Keyed by the serial the renderer gives a mesh slot on
   every `add_mesh` and `replace_mesh` (`Renderer::mesh_serials`): a replaced mesh is copied into a
   new range and its old range freed. `Mesh::from_vertices` now makes its buffers `COPY_SRC` so the
   GPU may copy them; a mesh made another way stays on the per-draw loop.
@@ -860,10 +862,16 @@ stopped it (`slab_blocks_light`).
 - The lamps are the nearest, by how far the eye stands outside each one's light, none past 200 m. A lamp keeps its
   slot until another is 2 m nearer. It is known by its place in the home to the centimetre, so a home that
   moves in the frame's space (off the ship that space moves with you) keeps its maps; one that turns does not.
-- **Nothing watches for changes.** Each frame draws the 4 maps drawn longest ago again (2 on Simplified) and up to
-  three times as many that are new, nearest first. A door that shuts is in every map after 40 frames at the most,
-  a third of a second at 120 a frame. The plan had been a version bumped by whatever moves; a home has doors, lids,
-  machines, conveyors and plants, and the first one forgotten would have left a shadow standing in the air.
+- **Nothing has to say that it moved.** The plan had been a version bumped by whatever moves; a home has doors, lids,
+  machines, conveyors and plants, and the first one forgotten would have left a shadow standing in the air. So each frame
+  looks at what stands round 16 of the lamps (8 on Simplified), in turn, from the frame's own list of things: which shapes, and
+  where (`Round`, four sums whose order does not matter). A map whose surroundings are no longer what they were when it was
+  drawn is drawn again, and so is one whose lamp's light goes farther or less far; the one drawn longest ago is drawn again
+  whatever its surroundings say. In all at most 4 maps a frame (2 on Simplified), and up to three times as many that are new,
+  nearest first. A door that shuts is in every map after 10 frames. (Until 2026-12-25 the 4 drawn longest ago were drawn again
+  every frame, changed or not: 2.0 to 2.7 ms of the card's time in five places of the ship at 20:00, and 40 frames for a door,
+  two seconds at 20 a second. Showcase `kept_lamps` "turn" is that, to compare. Measured on 2026-12-26 at home 1's garden, the Commons and
+  the town square at 20:00, 2560 wide on an RTX 4070: 0.7 to 0.8 ms now, 2.0 to 2.5 ms the old way.)
 - **What is in them**: everything opaque and everything with a cut shape that stands still. Bodies are not: at 30
   pictures a second or fewer their shadow would step. They have shadows from the budgeted lamps. Glass and film are
   not: they let the light through.
@@ -918,6 +926,52 @@ the frame; 16, tried first, cost a room with eight lamps 5 ms and looked the sam
 **Tests** (`soft_shadows_tests.rs`), on a graphics card: the edge under a sheet 1 m and 3 cm up against how much of a
 round lamp a place there really sees, for a bulb and a panel; floors that lean up to 56 degrees and stay lit; and
 the shader's numbers against the Rust ones.
+
+### Built: a plainer shape where a map is coarse (2026-12-26, rung 2c)
+
+**What was wrong.** In the back garden at 20:00 the lamps' maps took 6.9 ms of the card, and their size had nothing to do with it:
+eight lamps, 36 faces of 128 to 512 points. It was triangles. A garden near you is one mesh of up to 600,000 corners and a tree
+right before your eyes has 90,000 triangles of leaves, and each face drew all of them, though its points lie 0.4 to 1.6 cm apart for
+every metre from the lamp.
+
+**What is built** (`src/renderer/plainer_shapes.rs`). Every plant and garden already has a plainer shape, the one it is drawn with from
+afar. Where a map's points are at least `coarse_from_m` apart (data/gui/shadow_levels.json, 2 cm) at the nearer half of the thing, it
+casts with that one: as much of a thing as the map can show, the rule virtual shadow maps are drawn by (Karis, Stubbe and Wihlidal,
+"A Deep Dive into Nanite Virtualized Geometry", SIGGRAPH 2021, choose their triangles by the map's own points). Close to a lamp and
+in the Sun's near view (1.6 cm) a plant casts as fine as it is; the Sun's farther views take the plain shape always. Both shapes ask
+the same question of the same sphere, so one of them casts into each view and never both, on the processor (`Shape::casts`) and on
+the card (`right_shape` in `shadow_cull.wgsl`) alike. A shape no view of this frame wants is not copied into the arena.
+
+- **Told every frame** (`tell_plainer_shapes`, `engine/home_meshes.rs`): `:near` casts as `:far`, `:close` and `:full` as `:plain`. A
+  garden of which no plain mesh is made yet casts as it is drawn.
+- **The red twin**: showcase `plainer_shapes` "0" (metres in place of the level's; "auto" the level's).
+- **Measured** (2026-12-26, RTX 4070, 2560 wide, 20:00, against the same game with the pin at "0"): in home 1's garden 3.8 ms of graphics time less (lamps 1.9, the
+  Sun's near views 1.2, its wide ones 1.2), on the Commons 0.9 (its Sun views 3.0), on the town square 0.6, which is within the scatter: no garden casts there. Plainer
+  still, at 5 or 1 cm for everything, brought nothing beyond the scatter (up to 1.8 ms either way).
+
+**Tests**: `a_thing_casts_with_one_of_its_two_shapes`, `what_has_no_plainer_shape_casts_as_it_is` (plainer_shapes.rs),
+`the_card_casts_with_the_shape_the_processor_names` (shadow_gpu_tests.rs), `each_garden_mesh_knows_its_plainer_one` (plot_gardens.rs).
+
+### Tried and left out: rays to the lamps (2026-12-27, rung 6)
+
+Built whole on a branch (a ray query from each point to up to 6 lamps past the ones with sharp maps, against a tree of boxes over the solid things
+within 60 m) and measured by turns with the maps in one running game at 20:00, 2560 x 1387, RTX 4070:
+
+| Place | Scene, rays sent | Scene, maps, rays' code in the shader | Scene the evening before, no such code |
+|---|---|---|---|
+| Home garden | 27.7 to 29.6 ms | 28.0 to 29.1 | 22.5 to 23.4 |
+| Commons | 30.1 to 31.4 | 30.0 to 30.9 | 22.7 to 24.7 |
+| Main Street | 19.7 to 19.8 | 19.5 | 13.4 to 13.5 |
+| Town square | 30.9 to 32.0 | 28.9 to 29.2 | 20.9 to 21.6 |
+
+- **It looks the same as the maps.** In all four places a picture with rays differs from one with maps about as much as two with maps differ from each
+  other (1.0 to 4.8 of 255 on average, against 1.0 to 4.3). Looked at closely, the far paving of the town square is worse: rays leave a faint pattern of dots.
+- **It saves nothing.** Leaves and people are not in the boxes, so every map is still drawn (4.4 to 5.6 ms, the same with and without rays), and the
+  processor has 0.3 to 1.2 ms more to do.
+- **The scene took 6 to 8 ms more even with no ray sent.** The ray query in the one big surface shader is the cause: a build
+  of the same week without it (film 4, 2026-12-27) takes 22.2 to 22.8 ms in the garden at 20:00, where the build with it took 27.7 to 29.6.
+
+**When to look again:** when leaves can be in the boxes at no great cost, so that the maps go; and then in a pass of its own, never in the surface shader.
 
 ## 11. Questions only the operator can answer
 

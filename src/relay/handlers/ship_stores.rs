@@ -585,7 +585,7 @@ mod tests {
             ("a store with NaN meals", "meals: 90.0", "meals: NaN"),
             ("a store starting fuller than it holds", "meals: 90.0", "meals: 301.0"),
             ("a store with negative meals", "meals: 90.0", "meals: -1.0"),
-            ("farms giving NaN a day", "ship_farms_meals_per_day: 36.0", "ship_farms_meals_per_day: NaN"),
+            ("farms giving NaN a day", "ship_farms_meals_per_day: 108.0", "ship_farms_meals_per_day: NaN"),
             ("a meal every inf hours", "meal_interval_hours: 8.0", "meal_interval_hours: inf"),
         ] {
             let bad = text.replace(from, to);

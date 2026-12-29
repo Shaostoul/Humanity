@@ -151,6 +151,8 @@ pub(crate) fn push_water_shells(
         d.radius as f32,
     ];
     state.renderer.clear_water.ball = Some((render_off, d.radius)); // the same in 64 bits (renderer/clear_water.rs)
+    let eye = humanity_terrain::osm_region::dir_to_latlon_f64(cam_local.normalize_or_zero());
+    state.renderer.clear_water.seen_m = state.renderer.clear_water.seas.seen_m(eye, cam_local.length() - d.radius, b.id == "earth");
     // base_color.xyz = planet center in render space, every frame (floating origin).
     state.renderer.update_material_full(
         wmat,

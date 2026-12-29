@@ -15,7 +15,7 @@
 //     the page on screen is lit (aria-current), and on the Menu the one its #part names.
 //  4. The clock's words are the language's form (realm.clock_format), in this computer's time or UTC
 //     as Settings > Basics > Time zone says.
-//  5. The door opens /download with the website's own hint (the world is in the desktop app).
+//  5. Where the app has its door into the world, Download stands, its word on it (13.33).
 //  7. A corner opens its realm's own page, never a submenu (13.22, 2026-12-21, the operator: "Instead
 //     of clicking on life and going to a submenu, just go to the life page with its data and what
 //     not"); with the words slanted (no row in the bar), its table of contents, or its one page.
@@ -37,7 +37,7 @@
 //     with small texture"), a choice of their own.
 // 11. A side's two columns share the window's height (hosNav.columns, the arithmetic, as the app's
 //     realm_buttons.rs `columns`, in its test's own numbers): every icon as tall as the file's
-//     realms.icon_height where they fit, less on a lower window, then each column's last place is More.
+//     realms.icon_height where they fit, less on a lower window, then each column's last place is More (in System's, More and the question mark).
 //  9. Nothing chosen, the website's own is the four corners (13.21, the operator, 2026-12-19: "The app
 //     is how the web should look"), and a phone's screen keeps the one-row bar with the realms in their
 //     colours: the page's realm colour along the screen's edges (the tint, under the bar) and on the
@@ -220,14 +220,16 @@ test('the clock says the date and time in the language\'s form, in this computer
   assert.deepStrictEqual([clock.attrs.href, clock.attrs['data-tip-desc']], ['/calendar', t('realm.clock_hint')], 'it opens the Calendar, and says so');
 });
 
-test('the door opens the download page, with the website\'s own hint', () => {
+test('Download stands beside Play, its word on it', () => {
   const shell = cornersOn();
-  const door = made(shell, 'hos-band-door')[0];
-  assert.ok(door, 'the door stands on Play\'s end');
-  assert.strictEqual(door.attrs.href, '/download', 'the world is in the desktop app');
-  assert.strictEqual(door.attrs['aria-label'], t('realm.door_label'));
-  assert.strictEqual(door.attrs['data-tip-desc'], t('realm.door_hint_web'));
-  assert.notStrictEqual(t('realm.door_hint_web'), t('realm.door_hint'), 'not the desktop\'s words, which promise the world itself');
+  const download = made(shell, 'hos-band-download')[0];
+  assert.ok(download, 'it stands on Play\'s end');
+  assert.strictEqual(download.attrs.href, '/download');
+  assert.strictEqual(download.attrs['aria-label'], t('nav.download'));
+  assert.strictEqual(download.attrs['data-tip-desc'], t('nav.download_hint'));
+  const word = made(shell, 'hos-corner-word').find((w) => inside(shell, download, w));
+  assert.strictEqual(word && word.textContent, t('nav.download'), 'its word shows');
+  assert.strictEqual(made(shell, 'hos-band-door').length, 0, 'and no door');
 });
 
 /** A click on a corner as a pointer makes it (`keys`: as Enter on the link makes it, no pointer). */
@@ -294,7 +296,7 @@ test('every realm\'s pages stand as icons in a column from its corner, More afte
     assert.ok(box, r.id + '\'s ' + pages.length + ' pages stand in its column');
     assert.deepStrictEqual([box.attrs.role, box.attrs['aria-label']], ['group', t(r.key)], r.id + ': a group named for the realm');
     const links = made(shipped, 'hos-corner-page').filter((a) => inside(shipped, box, a));
-    const pageLinks = links.filter((a) => !has(a, 'hos-corner-more'));
+    const pageLinks = links.filter((a) => !has(a, 'hos-corner-more') && !has(a, 'hos-corner-names'));
     assert.deepStrictEqual(pageLinks.map((a) => a.attrs['data-page']), Array.from(pages, (p) => p.id), r.id + ': a button for every page, in the file\'s order');
     for (const a of pageLinks) {
       const p = pages.find((x) => x.id === a.attrs['data-page']);
@@ -309,8 +311,12 @@ test('every realm\'s pages stand as icons in a column from its corner, More afte
     const chapters = NAV.menu.chapters_after.some((c) => c.realm === r.id);
     const more = links.filter((a) => has(a, 'hos-corner-more') && !a.hidden);
     assert.strictEqual(more.length, chapters ? 1 : 0, r.id + ': More only where it holds the Menu\'s chapters (every page fits here)');
+    // The question mark (13.33) ends the same column, after More.
+    const names = links.filter((a) => has(a, 'hos-corner-names'));
+    assert.strictEqual(names.length, chapters ? 1 : 0, r.id + ': the question mark ends System\'s column alone');
     if (more.length) {
-      assert.strictEqual(links[links.length - 1], more[0], r.id + ': More after its pages');
+      assert.deepStrictEqual([links[links.length - 2], links[links.length - 1]], [more[0], names[0]], r.id + ': More after its pages, then the question mark');
+      assert.deepStrictEqual([names[0].tagName, names[0].attrs['aria-label'], names[0].attrs['data-tip-desc'], names[0].attrs['aria-pressed']], ['BUTTON', t('nav.show_names'), t('nav.show_names_hint'), 'false'], 'the question mark says what it does');
       assert.deepStrictEqual([more[0].attrs.href, more[0].attrs['aria-label'], more[0].attrs['data-tip-desc']], ['/menu#' + r.id, t('nav.more'), t('realm.more_hint')], r.id + ': More opens its table of contents, named and hinted');
       const ev = press(more[0], false);
       assert.ok(ev.prevented, 'More goes to the table of contents itself');
@@ -328,12 +334,12 @@ test('every realm\'s pages stand as icons in a column from its corner, More afte
   const playBox = made(held, 'hos-col').find((b) => b.attrs['data-corner'] === 'bottom_left');
   const words = made(held, 'hos-corner-page').filter((a) => inside(held, playBox, a) && !has(a, 'hos-corner-more')).map((a) => a.attrs['data-tip']);
   assert.deepStrictEqual(words, fileOrder, 'the file\'s order: ' + words.join(', '));
-  // The door leans as Play's end does: the section ends "\\" (its top short of its bottom by its own
-  // height), and the door's left edge runs the same way, overlapping it (corners.rs sliver).
+  // Download leans as Play's end does: the section ends "\\" (its top short of its bottom by its own
+  // height), and its left edge runs the same way, overlapping it (corners.rs sliver).
   const css = require('node:fs').readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8').replace(/\r\n/g, '\n');
   const back = 'polygon(0 0, calc(100% - var(--hos-sh)) 0, 100% 100%, var(--hos-sh) 100%)';
   assert.ok(css.includes('.hos-sec[data-corner="bottom_left"] { flex: none; padding-right: var(--hos-sh); clip-path: polygon(0 0, calc(100% - var(--hos-sh)) 0, 100% 100%, 0 100%); }'), 'Play\'s section ends leaning "\\", its slant as long as it is tall');
-  assert.ok(css.includes('.hos-band-wip, .hos-band-lang, .hos-band-bell, .hos-band-door { clip-path: ' + back + '; }'), 'the door leans the same way: ' + back);
+  assert.ok(css.includes('.hos-band-wip, .hos-band-lang, .hos-band-bell, .hos-band-download { clip-path: ' + back + '; }'), 'Download leans the same way: ' + back);
   // A top corner's column runs down from it, a bottom one's up, the first page nearest the corner.
   assert.match(css, /\.hos-col\[data-corner\^="top"\] \{ top: [^}]*\}/, 'down from a top corner');
   assert.match(css, /\.hos-col\[data-corner\^="bottom"\] \{ bottom: [^}]*flex-direction: column-reverse; \}/, 'up from a bottom one');
@@ -396,17 +402,17 @@ test('a side\'s two columns share the window\'s height, then end in More', () =>
   const tall = NAV.realms.icon_height;
   const { columns } = cornersOn().ctx.hosNav;
   const side = (top, bottom, room, least = 28) => JSON.parse(JSON.stringify(columns(top, bottom, room, least)));
-  // Life's nine and Play's four; System's six and More after them, and Society's nine.
+  // Life's nine and Play's four; System's six with More and the question mark after them, and Society's nine.
   const life = { pages: 9, chapters: false }, play = { pages: 4, chapters: false };
   const system = { pages: 6, chapters: true }, society = { pages: 9, chapters: false };
   assert.deepStrictEqual(side(life, play, 13 * tall), { row: tall, shown: [9, 4] }, 'room for every icon at the file\'s height');
   assert.deepStrictEqual(side(life, play, 5000), { row: tall, shown: [9, 4] }, 'never taller');
   assert.deepStrictEqual(side(life, play, 13 * 30 + 5), { row: 30, shown: [9, 4] }, 'a lower window: every icon, less tall');
-  assert.deepStrictEqual(side(system, society, 16 * 28), { row: 28, shown: [6, 9] }, 'as low as they go, every one still');
+  assert.deepStrictEqual(side(system, society, 17 * 28), { row: 28, shown: [6, 9] }, 'as low as they go, every one still');
   // Ten places for thirteen: seven for Life, its last More; three for Play, its last More.
   assert.deepStrictEqual(side(life, play, 280), { row: 28, shown: [6, 2] }, 'lower still: each column\'s last place is More');
-  // Ten for sixteen: four for System (three pages and More), six for Society.
-  assert.deepStrictEqual(side(system, society, 280), { row: 28, shown: [3, 5] }, 'System keeps its More');
+  // Ten for seventeen: five for System (three pages, More and the question mark), five for Society.
+  assert.deepStrictEqual(side(system, society, 280), { row: 28, shown: [3, 4] }, 'System keeps its More and its question mark');
   assert.deepStrictEqual(side(life, play, 13 * 30, 44), { row: 44, shown: [5, 1] }, 'a finger\'s size on a touch screen, however low');
   assert.deepStrictEqual(side(life, null, 280), { row: 31, shown: [9, 0] }, 'a side with one column gives it all');
 });

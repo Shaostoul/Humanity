@@ -296,6 +296,22 @@
         reach_m: 1.3,
         span_m: Some(0.35),
     ),
+    // A bush in a bed (2026-12-25, the people who tend a town hall's planted roof: engine/town_life.rs). Its frame is not an
+    // object's but the person's own: they stand at the bed with their feet at its origin, and both hands go into the leaves in
+    // front of them, 0.95 m up and as far out as the shortest body's arms reach without leaning.
+    (
+        id: "bush_front",
+        kind: Station,
+        root: (0.0, 0.0, 0.0),
+        facing_deg: 0.0,
+        approach: (0.0, 0.0, 0.0),
+        contacts: [(part: Hands, at: (0.0, 0.95, 0.32), grip: Some("pinch"))],
+        enter: (pose: Some(Reach), max_s: 0.8),
+        hold: (pose: Some(Reach), max_s: 1.0),
+        exit: (pose: Some(Reach), max_s: 0.7),
+        root_driven: false,
+        reach_m: 0.5,
+    ),
     // A swing door's handle (data/blueprints/opening_styles.ron: "swing"): 7 cm from its free edge at
     // 0.95 m, the nearer hand on it while the door swings open, then let go. The door's slab draws
     // no handle yet (home_meshes draws a plain panel), so the hand rests flat where it would be, a

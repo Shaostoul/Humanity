@@ -53,7 +53,7 @@ impl Rhythm {
         self.rate > 0.0 && self.rate <= FASTEST && self.day_s > 0.0
     }
     /// How long a stop of `minutes` of the day is, seconds.
-    fn stop_s(&self, minutes: f32) -> f32 {
+    pub(super) fn stop_s(&self, minutes: f32) -> f32 {
         let whole = minutes * 60.0;
         (whole / (self.rate.max(1.0) as f32)).max(whole.min(SHORTEST_STOP_S))
     }
@@ -61,19 +61,19 @@ impl Rhythm {
 
 /// Where somebody is `t` seconds into their block.
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Key {
-    t: f32,
-    at: Vec3,
+pub(super) struct Key {
+    pub t: f32,
+    pub at: Vec3,
 }
 
 /// A while they stand, and which way they look.
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Stand {
-    from: f32,
-    to: f32,
-    face: Vec2,
+pub(super) struct Stand {
+    pub from: f32,
+    pub to: f32,
+    pub face: Vec2,
     /// A place they came to, not a wait on the way.
-    stop: bool,
+    pub stop: bool,
 }
 
 /// One person's visit.
@@ -82,8 +82,8 @@ pub struct Visit {
     pub id: u32,
     /// Which of `TownDay::errands` brings them.
     pub errand: usize,
-    keys: Vec<Key>,
-    stands: Vec<Stand>,
+    pub(super) keys: Vec<Key>,
+    pub(super) stands: Vec<Stand>,
 }
 
 /// Somebody at a moment.

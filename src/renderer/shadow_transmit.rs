@@ -36,6 +36,7 @@
 //! NOTHING KEPT ACROSS FRAMES: the atlas is cleared and drawn again every frame a sheet is in a view;
 //! the texture itself is a resource made with the depth atlas, at its level.
 
+use super::hand_in::TakesWork;
 use glam::{Mat4, Vec3};
 
 /// The transmittance atlas's texels: rgb what gets through, a the nearest sheet's distance (f16).
@@ -310,7 +311,7 @@ impl TransmitPass {
     }
 
     /// Write this frame's views and sheet instances, growing a buffer that is too small.
-    pub fn upload(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, views: &[[f32; 20]], instances: &[[f32; 20]]) {
+    pub fn upload(&mut self, device: &wgpu::Device, queue: &impl TakesWork, views: &[[f32; 20]], instances: &[[f32; 20]]) {
         if views.len() as u64 > self.view_cap {
             self.view_cap = (views.len() as u64).next_power_of_two();
             self.views = Self::buffer(device, "Shadow Transmit Views", self.view_cap * VIEW_BYTES, wgpu::BufferUsages::STORAGE);

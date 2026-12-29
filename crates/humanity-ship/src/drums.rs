@@ -32,6 +32,8 @@ pub struct PatchSettings {
     pub max_depth: u8,
     pub max_leaves: usize,
     pub max_requests: usize,
+    /// This far round you the patches are kept ready whichever way you look, metres.
+    pub round_m: f64,
     pub build_ms: f64,
     /// A patch of members draws them once each side is at most this many times their width.
     pub member_side_per_width: f64,
@@ -48,6 +50,7 @@ impl PatchSettings {
             max_depth: self.max_depth,
             max_leaves: self.max_leaves,
             max_requests: self.max_requests,
+            round_m: self.round_m,
         }
     }
 

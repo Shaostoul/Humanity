@@ -9,7 +9,7 @@
 
     // While it burns: what was built, by its blueprint (data/blueprints/).
     burning: {
-        "campfire": (effect: "campfire", from: (0.0, 0.5, 0.0)),
+        "campfire": (effect: "campfire", from: (0.0, 0.03, 0.0)),
     },
 
     // While it is being built: a blueprint's own name, or its category. The effect goes round the
@@ -23,6 +23,7 @@
     // While it is switched on: a machine, by its type (data/machines/catalog.ron).
     running: {
         "aquaponic_tank": (effect: "air_stone", from: (0.45, 0.35, 0.45)),
+        "fountain_nozzle": (effect: "fountain"),
     },
 
     // While something is being made at it: a machine that draws more power while it works, by its type.
@@ -41,8 +42,15 @@
         "teleporter": (effect: "portal"),
     },
 
-    // Once, when it happens. "wake" is you waking after a death, "leave" and "arrive" a teleporter's two
-    // ends. An ability is looked for by its own id (data/abilities.csv), then by "heal" when it heals, by
+    // While you are like this: "asleep" is from a death until you wake, "ghost" while you are outside your body, and it
+    // comes off the ghost's own skin.
+    you: {
+        "asleep": (effect: "asleep"),
+        "ghost": (effect: "star_smoke"),
+    },
+
+    // Once, when it happens. "wake" is you waking after a death, or another player waking near you; "leave"
+    // and "arrive" are a teleporter's two ends. An ability is looked for by its own id (data/abilities.csv), then by "heal" when it heals, by
     // the kind of harm it does, by its tags, by its school, and last by "ability". It plays on whom it was
     // used, or on you. An effect that goes on (a shield) goes on for as long as the ability does. "to_you"
     // ends its beams at you.

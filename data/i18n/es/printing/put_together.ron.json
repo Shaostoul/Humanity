@@ -1,0 +1,11 @@
+{
+  "words": {
+    "name/Make {item}": "Hacer {item}",
+    "about/A person cuts it to fit and puts it together at the workbench.": "Una persona corta las partes a la medida y las une en el banco de trabajo.",
+    "about/A person cuts it out and sews it together at the sewing machine.": "Una persona corta las partes y las une en la máquina de coser.",
+    "about/A person weaves it on the loom.": "Una persona hace el tejido en el telar.",
+    "about/A person fits its circuits into its case at the electronics bench.": "Una persona coloca los circuitos en su caja en el banco de electrónica.",
+    "about/A person shapes it, and the heat of the kiln sets it hard.": "Una persona le da forma, y el calor del horno de cerámica endurece la pieza.",
+    "about/A person shapes it at the anvil.": "Una persona le da forma en el yunque."
+  }
+}

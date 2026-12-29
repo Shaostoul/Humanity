@@ -130,6 +130,9 @@ pub struct Starts {
     /// The start a player who asks for nothing gets; offered.
     pub default: String,
     pub starts: Vec<Start>,
+    /// The quest (data/quests/) given to somebody who is a guest in a shared world: first steps that need no home.
+    #[serde(default)]
+    pub guest_opening: Option<String>,
 }
 
 /// True for a start id a relay accepts in `game_join`: 1 to 32 characters of a-z, 0-9, - and _.

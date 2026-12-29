@@ -36,6 +36,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Arc;
 use wgpu::util::DeviceExt;
 
+use super::rows::Rows;
 use super::Renderer;
 
 /// Views a side of a picture's grid: 8 x 8 = 64 directions over the upper half of the sphere. The
@@ -847,13 +848,11 @@ impl PlantImpostors {
         true
     }
 
-    /// The impostors' one draw, into a pass on the scene's colour, motion and depth: `camera` is the
-    /// scene passes' group 0. Nothing without pictures or instances.
-    fn draw(&self, device: &wgpu::Device, queue: &wgpu::Queue, pass: &mut wgpu::RenderPass<'_>, camera: &wgpu::BindGroup, instances: &[ImpostorInstance]) {
-        let Some(pictures) = self.pictures.as_ref() else { return };
+    /// A buffer with room for `count` instances, whose rows the caller writes before the draw is handed in.
+    fn room_for(&self, device: &wgpu::Device, count: usize) -> wgpu::Buffer {
         let mut slot = self.instances.borrow_mut();
-        if slot.as_ref().is_none_or(|(_, cap)| *cap < instances.len()) {
-            let cap = instances.len().next_power_of_two().max(256);
+        if slot.as_ref().is_none_or(|(_, cap)| *cap < count) {
+            let cap = count.next_power_of_two().max(256);
             let buffer = device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("plant_impostor_instances"),
                 size: (cap * std::mem::size_of::<ImpostorInstance>()) as u64,
@@ -862,13 +861,18 @@ impl PlantImpostors {
             });
             *slot = Some((buffer, cap));
         }
-        let Some((buffer, _)) = slot.as_ref() else { return };
-        queue.write_buffer(buffer, 0, bytemuck::cast_slice(instances));
+        slot.as_ref().map(|(buffer, _)| buffer.clone()).expect("made above")
+    }
+
+    /// The impostors' one draw, into a pass on the scene's colour, motion and depth: `camera` is the
+    /// scene passes' group 0. Nothing without pictures or instances.
+    fn draw(&self, pass: &mut wgpu::RenderPass<'_>, camera: &wgpu::BindGroup, instances: &wgpu::Buffer, count: usize) {
+        let Some(pictures) = self.pictures.as_ref() else { return };
         pass.set_pipeline(&self.pipeline);
         pass.set_bind_group(0, camera, &[]);
         pass.set_bind_group(1, &pictures.bind_group, &[]);
-        pass.set_vertex_buffer(0, buffer.slice(..));
-        pass.draw(0..4, 0..instances.len() as u32);
+        pass.set_vertex_buffer(0, instances.slice(..));
+        pass.draw(0..4, 0..count as u32);
     }
 }
 
@@ -892,17 +896,21 @@ impl Renderer {
         self.plant_impostors.finish(&self.device, &self.queue)
     }
 
-    /// Draw this frame's impostors over the scene pass (`instances` in render space), in a pass of
+    /// Draw this frame's impostors over the scene pass (in render space), in a pass of
     /// their own: colour and motion and depth loaded, one instanced draw. Call straight after
     /// `render_scene_onto`, while the camera buffer holds its uniform (the jitter, last frame's view).
-    pub fn render_impostors_onto(&self, instances: &[ImpostorInstance], view: &wgpu::TextureView) {
+    /// `cuts` and `write`: the instances in pieces, written by as many cores as there are (renderer/rows.rs).
+    pub fn render_impostors_onto(&self, cuts: &[usize], write: &(impl Fn(usize, &mut Rows<'_, ImpostorInstance>) + Sync), view: &wgpu::TextureView) {
         let imp = &self.plant_impostors;
-        if imp.off || imp.pictures.is_none() || instances.is_empty() {
+        let count = cuts.last().copied().unwrap_or(0);
+        if imp.off || imp.pictures.is_none() || count == 0 {
             return;
         }
+        let instances = imp.room_for(&self.device, count);
+        self.write_rows(&instances, cuts, write);
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("plant_impostor_encoder") });
         {
-            let [motion, near] = self.motion_attachments(super::taa::MotionLoad::Load);
+            let [motion, near, surf] = self.motion_attachments(super::taa::MotionLoad::Load);
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("plant_impostor_pass"),
                 timestamp_writes: self.pass_timer("gpu.impostors"),
@@ -913,7 +921,7 @@ impl Renderer {
                         resolve_target: None,
                         ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
                     }),
-                    motion, near,
+                    motion, near, surf,
                 ],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
@@ -922,9 +930,9 @@ impl Renderer {
                 }),
                 ..Default::default()
             });
-            imp.draw(&self.device, &self.queue, &mut pass, &self.camera_bind_group, instances);
+            imp.draw(&mut pass, &self.camera_bind_group, &instances, count);
         }
-        self.queue.submit([encoder.finish()]);
+        self.queue.hand_in(encoder);
     }
 }
 
@@ -934,7 +942,7 @@ mod tests {
 
     fn pbr() -> String {
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("assets/shaders/pbr");
-        ["00-bindings-vertex.wgsl", "10-lighting-patterns.wgsl", "50-brdf.wgsl", "80-fragment-shared.wgsl", "90-fragment-main.wgsl"]
+        ["00-bindings-vertex.wgsl", "10-lighting-patterns.wgsl", "50-brdf.wgsl", "80-fragment-shared.wgsl", "81-leaves.wgsl", "90-fragment-main.wgsl"]
             .iter()
             .map(|f| std::fs::read_to_string(dir.join(f)).expect("a megashader part").replace("\r\n", "\n"))
             .collect::<Vec<_>>()
@@ -960,9 +968,9 @@ mod tests {
     fn the_copies_are_the_megashaders() {
         let pbr = pbr();
         let mine = DRAW_WGSL.replace("\r\n", "\n");
-        let structs = [("struct CameraUniforms {", "\n};\n")];
-        let lines = ["const PI: f32 = ", "const AMBIENT_FLOOR: vec3<f32> = ", "const RING_PLANT_SEEN: f32 = ", "var<private> g_gsaa_kernel: f32 = "];
-        let fns = ["taa_jitter", "taa_hashed", "taa_hash_threshold", "taa_motion", "sun_shown", "ring_up", "key_light_dir", "key_light", "ring_env", "ring_along", "gsaa_roughness", "evaluate_light", "distribution_ggx", "geometry_schlick_ggx", "geometry_smith", "fresnel_schlick"];
+        let structs = [("struct CameraUniforms {", "\n};\n"), ("struct LeafShares {", "\n};\n")];
+        let lines = ["const PI: f32 = ", "const AMBIENT_FLOOR: vec3<f32> = ", "const RING_PLANT_SEEN: f32 = ", "const LEAF_THROUGH: u32 = ", "var<private> g_gsaa_kernel: f32 = "];
+        let fns = ["taa_jitter", "taa_hashed", "taa_hash_threshold", "taa_motion", "sun_shown", "ring_up", "key_light_dir", "key_light", "ring_env", "ring_along", "leaves_have", "leaf_green", "leaf_shares", "gsaa_roughness", "evaluate_light", "distribution_ggx", "geometry_schlick_ggx", "geometry_smith", "fresnel_schlick"];
         for (s, e) in structs {
             assert_eq!(block(&mine, s, e), block(&pbr, s, e), "the impostor's {s} is the megashader's");
         }
@@ -991,9 +999,10 @@ mod tests {
             assert!(bake.contains(line), "the bake decodes the packed colour: {line:?}");
             assert!(pbr.contains(&line.replace("in.uv", "in.pack")), "the megashader decodes it the same way: {line:?}");
         }
-        // A twig's picture is as dark in the crown as the twig itself.
-        let s = "fn crown_depth_shade(";
-        assert_eq!(block(&bake, s, "\n}\n"), block(&pbr, s, "\n}\n"), "the bake's crown_depth_shade is the megashader's");
+        // A twig's picture is as dark in the crown as the twig itself, and the bake reads what a corner is told as the near mesh does.
+        for s in ["fn crown_depth_shade(", "struct Corner {", "fn corner_of(", "struct LeafCorner {", "fn leaf_corner_of("] {
+            assert_eq!(block(&bake, s, "\n}"), block(&pbr, s, "\n}"), "the bake's {s} is the megashader's");
+        }
     }
 
     /// The shaders parse and validate (naga, as wgpu will), so a typo is a test failure and not a
@@ -1139,7 +1148,8 @@ mod tests {
         ([0.12, 0.5, -0.2], [1.0, 0.9, 0.2], [0, 0, 255]),
     ];
 
-    /// The boxes' faces, their colour packed as a recipe plant's is.
+    /// The boxes' faces, their colour packed as a recipe plant's is, and each corner told how open it stands as a plant's is
+    /// (leaf_depth.rs): 0.6 every way, which leaves the picture's colours as they are.
     #[cfg(feature = "native")]
     fn box_plant() -> (Vec<Vertex>, Vec<u32>) {
         let (mut vs, mut is) = (Vec::new(), Vec::new());
@@ -1147,7 +1157,7 @@ mod tests {
             let uv = [f32::from(rgb[0]) * 256.0 + f32::from(rgb[1]), f32::from(rgb[2]) / 255.0];
             for axis in 0..3 {
                 for (face, sign) in [(lo, -1.0), (hi, 1.0)] {
-                    let mut normal = [0.0; 3];
+                    let mut normal = [0.0f32; 3];
                     normal[axis] = sign;
                     let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
                     let base = vs.len() as u32;
@@ -1155,7 +1165,9 @@ mod tests {
                         let mut position = face;
                         position[u] = a[u];
                         position[v] = b[v];
-                        vs.push(Vertex { position, normal, uv });
+                        let mut v = Vertex { position, normal, uv };
+                        v.tell_plant([0.6; 4], Default::default());
+                        vs.push(v);
                     }
                     is.extend([0, 1, 2, 0, 2, 3].map(|k| base + k));
                 }
@@ -1250,7 +1262,7 @@ mod tests {
                 view_formats: &[],
             })
         };
-        let (colour, motion, near, depth) = (target(scene_format), target(crate::renderer::taa::MOTION_FORMAT), target(crate::renderer::near_shade::SHARE_FORMAT), target(wgpu::TextureFormat::Depth32Float));
+        let (colour, motion, near, surf, depth) = (target(scene_format), target(crate::renderer::taa::MOTION_FORMAT), target(crate::renderer::near_shade::SHARE_FORMAT), target(crate::renderer::reflect::SURF_FORMAT), target(wgpu::TextureFormat::Depth32Float));
         // The picture seen from `dir` (plant frame), 100 m off, the frame's radius `share` of half the
         // image; each pixel's (box drawn, its distance along the view) and the same by ray cast.
         type Seen = Option<(usize, f32)>;
@@ -1269,13 +1281,15 @@ mod tests {
             let sun = (to_eye + up * 0.3).normalize();
             cam.sun_direction = [sun.x, sun.y, sun.z, 3.0];
             cam.sun_color = [1.0; 4];
+            // Light as it is: at the zeroed exposure every pixel is black.
+            cam.exposure = [1.0, 1.0, 0.0, 0.0];
             let cam = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("camera"), contents: bytemuck::bytes_of(&cam), usage: wgpu::BufferUsages::UNIFORM });
             let camera = device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("camera"),
                 layout: &camera_bgl,
                 entries: &[wgpu::BindGroupEntry { binding: 0, resource: cam.as_entire_binding() }],
             });
-            let views = [&colour, &motion, &depth, &near].map(|t| t.create_view(&Default::default()));
+            let views = [&colour, &motion, &depth, &near, &surf].map(|t| t.create_view(&Default::default()));
             let clear = |view| {
                 Some(wgpu::RenderPassColorAttachment {
                     view,
@@ -1284,11 +1298,13 @@ mod tests {
                     ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store },
                 })
             };
+            let instances = imp.room_for(device, 1);
+            queue.write_buffer(&instances, 0, bytemuck::bytes_of(&instance));
             let mut encoder = device.create_command_encoder(&Default::default());
             {
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("plant impostor test"),
-                    color_attachments: &[clear(&views[0]), clear(&views[1]), clear(&views[3])],
+                    color_attachments: &[clear(&views[0]), clear(&views[1]), clear(&views[3]), clear(&views[4])],
                     depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                         view: &views[2],
                         // Reverse-Z, as the scene's: nothing is 0.
@@ -1297,7 +1313,7 @@ mod tests {
                     }),
                     ..Default::default()
                 });
-                imp.draw(device, queue, &mut pass, &camera, &[instance]);
+                imp.draw(&mut pass, &camera, &instances, 1);
             }
             let read = [&colour, &depth].map(|texture| {
                 let buffer = device.create_buffer(&wgpu::BufferDescriptor {

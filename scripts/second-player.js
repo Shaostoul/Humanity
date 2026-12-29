@@ -116,7 +116,8 @@
 // keeps a plot already held whatever is asked). On its input, `home` asks the relay where it
 // lives and what is free (`game_home_request`), `choose-home <start>` chooses a home while it holds
 // none (`game_choose_home`), `move-home <plot>` moves the home it holds (`game_move_home`), `open-home <nobody|friends|everybody>`
-// says who may come into it (`game_home_guests`), and `take-meal` takes a crew meal from the nearest food store within
+// says who may come into it (`game_home_guests`), `copy-home <plot>` shows visitors of its open home the rooms of the open home on that
+// plot (the server's copy of them, asked for and sent as its own), and `take-meal` takes a crew meal from the nearest food store within
 // 5 m. Each answer is one line, in the patterns this module exports (HOME_RE, MEAL_TAKEN_RE, ...),
 // which scripts/verify-copresence.js --starts reads.
 //
@@ -142,6 +143,7 @@ const fs = require("fs");
 const path = require("path");
 const { pathToFileURL } = require("url");
 const { performance } = require("perf_hooks");
+const zlib = require("zlib");
 
 const REPO = path.resolve(__dirname, "..");
 const BUNDLE = path.join(REPO, "web", "shared", "vendor", "noble-pq.bundle.js");
@@ -154,6 +156,7 @@ const FRIEND_PASS = require("../web/shared/friend-pass.js");
 const REACH = require("../web/shared/reach.js");
 // Key cards (2026-10-22): the website's words for a card, its check and the pin rule.
 const KEY_CARD = require("../web/shared/key-card.js");
+const PUZZLE = require("../web/shared/puzzle.js");
 const BLAKE3 = require("../web/shared/blake3.js");
 const ADD_LINK = require("../web/shared/add-link.js");
 
@@ -213,6 +216,10 @@ const EYE_HEIGHT_M = 1.7;
 const HOME_REQUEST = "game_home_request";
 const CHOOSE_HOME = "game_choose_home";
 const HOME_GUESTS = "game_home_guests";
+/** Where the copy of an open home is sent and asked for (crates/humanity-protocol/src/home_seal.rs PATH), and the header that says whose session it is
+ *  (src/relay/files.rs UPLOAD_TOKEN_HEADER); a test reads both. */
+const HOME_COPY = "/api/ship/home-copy";
+const TOKEN_HEADER = "x-upload-token";
 /** Who may come into a home (crates/humanity-core/src/build_permission.rs HomeGuests). */
 const GUESTS = ["nobody", "friends", "everybody"];
 const MOVE_HOME = "game_move_home";
@@ -267,6 +274,9 @@ second-player: a scripted second player that walks around the shared world.
                     6): a row of data/homes/starts.ron, such as cabin or homestead.
                     Without it the relay gives the default (a homestead). A plot
                     this identity already holds is kept whatever is asked.
+  --wake PLACE      come in as somebody who died and wakes there (the join a respawn
+                    sends): a shared respawner's place, such as town-centre. Whoever is
+                    near sees them wake in a burst of light.
   --look-colour R,G,B  skin and hair in this one colour (linear, 0 to 1 each), so a
                     rig can find the body in a picture by its colour: the
                     co-presence rig sends teal (0.15,0.75,0.85). Without it the
@@ -321,6 +331,9 @@ And where it lives on the ship, and a meal (ship homes increment 6):
                         "home moved: <plot> <kind>" or "home refused: <why>: <words>"
   open-home <who>       say who may come into the home held: nobody, friends or
                         everybody; logged "home open to: <who>"
+  copy-home <plot>      show visitors of the open home held the rooms of the open home on
+                        that plot; logged "home copied: <plot>, <n> bytes, <n> machines, name ..."
+                        or "home not copied: <why>"
   take-meal             take a free crew meal from the nearest food store within
                         ${INTERACT_REACH_M} m on its floor that this walker knows of; logged "meal taken: <item>"
                         or "meal refused: <why>"
@@ -332,7 +345,7 @@ function parseOptions(argv) {
   const known = new Set([
     "--server", "--name", "--seed", "--path", "--axis", "--center", "--radius",
     "--speed", "--seconds", "--chat", "--route", "--route-speed", "--home-spawn",
-    "--forwarded-for", "--as-host", "--start", "--look-colour",
+    "--forwarded-for", "--as-host", "--start", "--wake", "--look-colour",
   ]);
   const flags = new Set(["--allow-remote", "--help", "-h"]);
   const raw = {};
@@ -407,6 +420,12 @@ function parseOptions(argv) {
     start = String(raw["--start"]).trim();
     if (!START_ID_RULE.test(start)) throw new Error("--start must be a start id like cabin or homestead (a-z, 0-9, - and _, at most 32)");
   }
+  // Where a respawn's join asks to wake (2026-12-25), read as the relay reads a place's id.
+  let wake = null;
+  if (raw["--wake"] !== undefined) {
+    wake = String(raw["--wake"]).trim();
+    if (!/^[a-z0-9_-]{1,64}$/.test(wake)) throw new Error("--wake must be a place's id like town-centre (a-z, 0-9, - and _, at most 64)");
+  }
   // One colour for skin and hair (2026-11-15): since every person is a skinned, clothed body
   // (character animation rung 1, 2026-11-08) a rig cannot find the figure by the old teal box, so it
   // asks for a body whose face, hands and hair are a colour nothing else in the room is.
@@ -435,6 +454,7 @@ function parseOptions(argv) {
     forwardedFor,
     asHost,
     start,
+    wake,
     look,
     chat: raw["--chat"] === undefined ? null : String(raw["--chat"]),
     allowRemote: !!raw["--allow-remote"],
@@ -690,6 +710,8 @@ function wrapSocket(ws) {
     /** Each member of the server's list by their id: their name, their card's time, and their whole key once the
      *  server has said it (`noteKeyCards`). */
     members: new Map(),
+    /** This session's token at the server, for its web requests: our own row of its list of who is here has it. */
+    token: "",
     /** Each member's identity key by their display name in lowercase, for `befriend @<name>`. */
     named: new Map(),
     /** The key-card checks in progress (each `noteKeyCards`), so a caller can wait for them. */
@@ -730,6 +752,7 @@ function wrapSocket(ws) {
     } catch {
       return;
     }
+    if (msg && msg.type === "peer_list") client.token = ((msg.peers || []).find((p) => p && p.upload_token) || {}).upload_token || client.token;
     client.cardsChecked = client.cardsChecked.then(() => noteKeyCards(client, msg)).catch(() => {});
     let game = null;
     if (msg && msg.type === "system" && typeof msg.message === "string" && msg.message.startsWith("__game__:")) {
@@ -797,7 +820,11 @@ function signIn(serverUrl, identity, name, { timeoutMs = 20000, forwardedFor = n
         // Signed for the address this script opened (or `--as-host`), never one the relay names.
         const audience = asHost || audienceOf(serverUrl);
         const sig = identity.sign(new TextEncoder().encode(identifyPreimage(audience, msg.nonce, identity.publicKeyHex)));
-        client.send({ type: "identify_response", sig_b64: Buffer.from(sig).toString("base64"), audience });
+        const answer = { type: "identify_response", sig_b64: Buffer.from(sig).toString("base64"), audience };
+        // The sixth new account in an hour from one address is asked for a puzzle, as the game and the website are
+        // (2026-12-28: three of eight people of verify-newcomers never got in without it).
+        if (msg.puzzle) answer.puzzle = PUZZLE.solve({ seed: msg.nonce, bits: msg.puzzle.bits, parts: msg.puzzle.parts });
+        client.send(answer);
       } else if (msg.type === "peer_list") {
         // The relay sends the peer list once the socket is bound: we are in.
         finish(null);
@@ -823,12 +850,14 @@ function signIn(serverUrl, identity, name, { timeoutMs = 20000, forwardedFor = n
  *  (increment 2: the walker then walks out through its own corridor). `start`
  *  (`--start`, ship homes increment 6) is the kind of home it asks for, as the
  *  game's join names its save's start (engine/home_plot.rs `add_join_fields`);
- *  none asks for the default. Pure. */
-function joinMessage(name, look, ship, homeSpawn = null, start = null) {
+ *  none asks for the default. `wake` (`--wake`) makes it the join a respawn sends, waking at
+ *  that shared respawner (engine/wake.rs `join_field`). Pure. */
+function joinMessage(name, look, ship, homeSpawn = null, start = null, wake = null) {
   const msg = { type: "game_join", player_name: name, character_mode: "local", appearance: look };
   if (ship && ship.hash) msg.ship_hash = ship.hash;
   if (ship && ship.hash && Array.isArray(homeSpawn)) msg.home_spawn = [homeSpawn[0], homeSpawn[1]];
   if (typeof start === "string" && start) msg.start = start;
+  if (wake) msg.wake = { place: wake };
   return msg;
 }
 
@@ -836,7 +865,7 @@ function joinMessage(name, look, ship, homeSpawn = null, start = null) {
  *  (our entity id, and everyone already there). `ship`: the relay's ship
  *  (`fetchShip`), named in the join so it holds a plot; `start`: the kind of
  *  home asked for (`joinMessage`). */
-function joinWorld(client, name, { look = LOOK, timeoutMs = 15000, ship = null, homeSpawn = null, start = null } = {}) {
+function joinWorld(client, name, { look = LOOK, timeoutMs = 15000, ship = null, homeSpawn = null, start = null, wake = null } = {}) {
   return new Promise((resolve, reject) => {
     let off = () => {};
     const timer = setTimeout(() => {
@@ -855,7 +884,7 @@ function joinWorld(client, name, { look = LOOK, timeoutMs = 15000, ship = null, 
       else if (game && game.type === "game_join_denied") done(new Error(`the relay refused to let us into the world: ${game.message || game.reason}`));
       else if (msg.type === "system" && /has 'game' disabled/.test(msg.message || "")) done(new Error(msg.message));
     });
-    client.send(joinMessage(name, look, ship, homeSpawn, start));
+    client.send(joinMessage(name, look, ship, homeSpawn, start, wake));
   });
 }
 
@@ -1019,6 +1048,9 @@ const HOME_REFUSED_RE = /\bhome refused: ([a-z_]+): (.*)$/;
 const HOME_FREE_RE = /\bhome free: (.*)$/;
 /** "home open to: everybody": who may come into the home held, in every answer about it. Group: who. */
 const HOME_GUESTS_RE = /\bhome open to: ([a-z]+)$/;
+/** "home copied: r0-30-0, 17102 bytes, 88 machines, name \"\"": what `copy-home` found and now shows as its own.
+ *  Groups: the plot, the bytes, the machines, the name in it. */
+const HOME_COPIED_RE = /\bhome copied: (\S+), (\d+) bytes, (\d+) machines, name "(.*)"$/;
 /** "meal taken: ration_basic_0". Group: the item. */
 const MEAL_TAKEN_RE = /\bmeal taken: (\S+)$/;
 /** "meal refused: not_yet" (and anything after). Group: why. */
@@ -1037,6 +1069,21 @@ function chooseHomeMessage(start) {
 /** The `game_move_home` the `move-home` command sends. Pure. */
 function moveHomeMessage(plot) {
   return { type: MOVE_HOME, plot };
+}
+
+/** What the server shows of the open home on `plot`, sent back as the rooms of the home we hold, which has to be open to everybody too.
+ *  `token`: this session's at the server. Answers what the copy is. */
+async function copyHome(serverUrl, token, plot) {
+  const url = serverUrl.replace(/^ws/, "http").replace(/\/ws$/, "") + HOME_COPY;
+  const headers = { [TOKEN_HEADER]: token };
+  const ok = async (answer) => {
+    if (!answer.ok) throw new Error(`${answer.status} ${await answer.text()}`);
+    return answer;
+  };
+  const packed = Buffer.from(await (await ok(await fetch(`${url}/${plot}`, { headers }))).arrayBuffer());
+  await ok(await fetch(url, { method: "POST", headers, body: packed }));
+  const copy = JSON.parse(zlib.inflateSync(packed).toString("utf8"));
+  return { bytes: packed.length, name: String(copy.name ?? ""), machines: ((copy.machines && copy.machines.instances) || []).length };
 }
 
 /** The `game_home_guests` the `open-home` command sends. Pure. */
@@ -1502,7 +1549,8 @@ function parsePermitJson(text) {
 /** One line of the walker's input, as a command: { kind: "build", blueprint, frame, local:
  *  [x, y, z], turns, permit }, { kind: "unbuild", pieceId, permit }, { kind: "permit", plot,
  *  grantee, days, may }, { kind: "befriend", key }, { kind: "give-permit", key, plot, days, may }, { kind:
- *  "home" }, { kind: "choose-home", start }, { kind: "move-home", plot }, { kind: "open-home", who }, { kind: "take-meal" }, { kind: "stop" }, or null for
+ *  "home" }, { kind: "choose-home", start }, { kind: "move-home", plot }, { kind: "open-home", who }, { kind: "copy-home", plot },
+ *  { kind: "take-meal" }, { kind: "stop" }, or null for
  *  an empty line. Throws, saying what it wants, for anything else (see the
  *  HELP text). Pure. */
 function parseCommand(line) {
@@ -1586,11 +1634,15 @@ function parseCommand(line) {
     if (words.length !== 2 || !GUESTS.includes(words[1])) throw new Error(`open-home wants "open-home <${GUESTS.join("|")}>", got "${head.slice(0, 80)}"`);
     return { kind: "open-home", who: words[1] };
   }
+  if (verb === "copy-home" && !permit) {
+    if (words.length !== 2 || !/^[a-z0-9-]{1,32}$/.test(words[1])) throw new Error(`copy-home wants "copy-home <plot id>" (such as r0-20-1), got "${head.slice(0, 80)}"`);
+    return { kind: "copy-home", plot: words[1] };
+  }
   if (verb === "take-meal" && !permit) {
     if (words.length !== 1) throw new Error(`take-meal takes nothing after it, got "${head}"`);
     return { kind: "take-meal" };
   }
-  throw new Error(`unknown command "${head.slice(0, 80)}" (build, unbuild, permit, befriend, give-permit, home, choose-home, move-home, open-home, take-meal or stop)`);
+  throw new Error(`unknown command "${head.slice(0, 80)}" (build, unbuild, permit, befriend, give-permit, home, choose-home, move-home, open-home, copy-home, take-meal or stop)`);
 }
 
 /** The `game_build` a build command sends (shared.rs `ToRelay::Build`): the pose as given, the
@@ -2279,7 +2331,7 @@ async function main() {
 
   let welcome;
   try {
-    welcome = await joinWorld(client, opts.name, { look: opts.look, ship, homeSpawn: opts.homeSpawn, start: opts.start });
+    welcome = await joinWorld(client, opts.name, { look: opts.look, ship, homeSpawn: opts.homeSpawn, start: opts.start, wake: opts.wake });
   } catch (e) {
     client.close();
     return fail(2, e.message);
@@ -2403,6 +2455,11 @@ async function main() {
         client.send(moveHomeMessage(cmd.plot));
       } else if (cmd.kind === "open-home") {
         client.send(homeGuestsMessage(cmd.who));
+      } else if (cmd.kind === "copy-home") {
+        copyHome(opts.server, client.token, cmd.plot).then(
+          (c) => log(`home copied: ${cmd.plot}, ${c.bytes} bytes, ${c.machines} machines, name "${c.name}"`),
+          (e) => log(`home not copied: ${e.message}`)
+        );
       } else if (cmd.kind === "take-meal") {
         const here = walker.position();
         const store = nearestStore([...stores.values()], here);
@@ -2550,6 +2607,9 @@ module.exports = {
   CHOOSE_HOME,
   MOVE_HOME,
   HOME_GUESTS,
+  HOME_COPY,
+  TOKEN_HEADER,
+  HOME_COPIED_RE,
   GUESTS,
   HOME_ANSWER,
   HOME_RE,

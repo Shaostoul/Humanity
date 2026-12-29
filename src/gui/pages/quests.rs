@@ -242,7 +242,9 @@ fn active_card(ui: &mut egui::Ui, theme: &Theme, q: &crate::gui::GuiQuest, open:
     }
     ui.add_space(theme.spacing_xs);
     ui.horizontal(|ui| {
-        if q.tracked {
+        if q.waits_for_home {
+            ui.label(RichText::new(t("quests.waits_for_home")).size(theme.font_size_small).color(theme.text_muted())).hint("quests.waits_for_home_hint");
+        } else if q.tracked {
             ui.label(RichText::new(t("quests.on_hud")).size(theme.font_size_small).color(theme.text_muted())).hint("quests.on_hud_hint");
         } else if with_hint(ui, "quests.track_hint", |ui| widgets::compact_button(ui, theme, t("quests.track"), widgets::ButtonVariant::Secondary)) {
             *track = Some(q.id.clone());

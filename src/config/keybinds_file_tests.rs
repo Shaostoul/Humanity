@@ -31,7 +31,7 @@ fn does(gui: &crate::gui::GuiState, code: &str) -> Vec<GameAction> {
 /// Poll the watcher until it reports a change and then nothing more for a moment, or give up after a few seconds. One
 /// save is more than one event (on Linux the file made, then written), and the later ones are still that save's: taken
 /// for the next one's, they failed `the_watch_follows_the_key_file_...` on GitHub now and then (2026-12-24).
-fn wait_for_change(watch: &humanity_core::hot_reload::HotReloadCoordinator) -> Vec<String> {
+fn wait_for_change(watch: &mut humanity_core::hot_reload::HotReloadCoordinator) -> Vec<String> {
     let start = std::time::Instant::now();
     let (mut seen, mut last) = (Vec::new(), start);
     while start.elapsed() < std::time::Duration::from_secs(5) && (seen.is_empty() || last.elapsed() < std::time::Duration::from_millis(500)) {
@@ -61,7 +61,7 @@ fn editing_the_persons_file_while_running_changes_what_a_key_does() {
     let mut watch = humanity_core::hot_reload::HotReloadCoordinator::new(&data);
     watch.watch_file(&person, PERSON_TAG);
     save(&person, "[interaction]\ninventory = [\"T\"]\n");
-    let changes = wait_for_change(&watch);
+    let changes = wait_for_change(&mut watch);
     assert!(changes.iter().any(|c| c == PERSON_TAG), "the watcher reported {changes:?}: a save to the person's file was not seen");
 
     assert!(apply_changes_at(&mut gui, &changes, &data, &person));
@@ -236,7 +236,7 @@ fn the_watch_follows_the_key_file_when_the_storage_choice_moves_it() {
             save(&new, "[interaction]\ninventory = [\"T\"]\n");
         }
     });
-    let changes = wait_for_change(&watch);
+    let changes = wait_for_change(&mut watch);
     written.join().unwrap();
     assert!(changes.iter().any(|c| c == PERSON_TAG), "a save to the key file in its new place was not seen: {changes:?}");
     assert!(apply_changes_at(&mut gui, &changes, &data, &new));

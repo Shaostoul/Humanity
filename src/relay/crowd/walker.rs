@@ -50,6 +50,8 @@ pub struct Now {
     pub(super) stretch: Option<i32>,
     /// The beat they joined at.
     pub(super) came: u64,
+    /// They joined by waking after a death.
+    pub(super) woke: bool,
     /// Where the world was last told they are, for their quest.
     pub(in crate::relay) somewhere: Option<Somewhere>,
 }
@@ -120,6 +122,7 @@ impl Walker {
             row_at: at,
             stretch: None,
             came: 0,
+            woke: false,
             somewhere: None,
         };
         Walker { id, key: key.to_string(), key_id: key_id(key), now: Mutex::new(now), view: Default::default() }

@@ -113,7 +113,6 @@ will be the most appealing to most people."
 - **2a. The grain at the dusk line**: keep or revert the animated jitter (the operator's call).
 - **3b. 8-bit banding**: CLOSED v0.1398.0; increment 5 next.
 - **3c. The ship's rooms**: no bounce light, and the sun through shelves.
-- **4. The far-rung gates, G0(d) and G1 to G7** (cloud-far-rung.md).
 
 ### Moved to the archive, each under its own heading
 
