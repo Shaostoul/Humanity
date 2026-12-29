@@ -166,7 +166,7 @@ On the frame thread, after the workers return (`frame_sky_body.rs`):
 
 - **Upload:** `Mesh::planet_surface_vertices` turns the mesh into vertices, and
   `Renderer::patch_arena_upload` copies them into ranges of one shared vertex and index buffer (the
-  patch arena, [terrain-draw-batching.md](terrain-draw-batching.md)). If the arena is full, a
+  patch arena, [terrain-draw-batching.md](terrain-draw-batching.md)). If the arena is as large as it may be and full, a
   classic per-patch mesh is made instead. `ChunkState::insert_built` records the patch with its real
   byte count.
 - **Eviction:** `ChunkState::collect_evictions` drops the least recently used patches past
@@ -303,7 +303,7 @@ and land micro-texture in the shader), `water_detail_depth`. Defaults are in `sr
 - **One height formula.** Everything that draws ground or stands something on it goes through
   `drawn_elevation_at_depth` (directly or through `DrawnPatchSurface`). Pinned by
   `drawn_surface_pack_tests.rs` (`the_drawn_surface_is_the_drawn_mesh_inside_a_map_pack`,
-  `trees_stand_on_the_drawn_ground_beside_the_silverdale_waterfront`) and the probe rig's ground,
+  `trees_stand_on_the_drawn_ground_in_the_shore_park`) and the probe rig's ground,
   shore and bed checks.
 - **f64 at planet scale.** Positions and unit directions stay `DVec3` all the way to a sampler;
   narrowing happens only at a coarse-data boundary (the 5.5 km base grid) or last, as an
@@ -408,4 +408,4 @@ the way the map-pack purge does, with a test that reloads a planet and checks th
   `map_*_tests.rs`, `planet_chunks_reuse_tests.rs`, `crossing_tests.rs`; the simulation's
   `crates/humanity-systems/src/crossing_tests/drawn_surface_pack.rs`; the engine's
   `src/engine/crossing_tests/surface_walk_drawn_ground.rs`. In the running game: the `coast-*`,
-  `silverdale-road-slope`, `silverdale-building-slope` and `silverdale-home-marker` probe vantages.
+  `map-road-slope`, `map-building-slope` and `park-home-marker` probe vantages.

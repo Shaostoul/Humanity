@@ -2734,8 +2734,8 @@ fn snapshot_garment_textures_2k() {
 }
 
 /// The shipped library's garments as the plan sees them (2026-11-10): 24 garments made at 2048 (12
-/// outfits, 2 hats, 10 hair styles), 6 shoes at 1024, 16 brows and lashes at 512, the 12 skins at 2048
-/// (shipped whole), the suit and the 8 styles of grown hair, the near tier's cap 16. The engine's test `the_snapshot_shows_the_shipped_garment_plan` holds this equal to what it
+/// outfits, 2 hats, 10 hair styles), an outfit's second cut (drawn with the first's picture), 6 shoes at 1024, 16 brows and lashes at 512, the 12 skins at 2048
+/// (shipped whole), the suit, the 8 styles of grown hair and the suit's helmet, gloves and boots, the near tier's cap 16. The engine's test `the_snapshot_shows_the_shipped_garment_plan` holds this equal to what it
 /// reads from the shipped data, so the picture cannot drift from it.
 pub(crate) fn shipped_garment_arts() -> (Vec<crate::gui::garment_textures::GarmentArt>, usize) {
     let mut out = Vec::new();
@@ -2745,6 +2745,7 @@ pub(crate) fn shipped_garment_arts() -> (Vec<crate::gui::garment_textures::Garme
         }
     };
     add(12, "Clothes", 1024, 2048);
+    add(1, "Clothes", 1024, 1024);
     add(2, "Hat", 1024, 2048);
     add(10, "Hair", 1024, 2048);
     add(6, "Shoes", 1024, 1024);
@@ -2753,6 +2754,9 @@ pub(crate) fn shipped_garment_arts() -> (Vec<crate::gui::garment_textures::Garme
     add(12, "Skin", 2048, 2048);
     add(1, "Suit", 2048, 2048);
     add(8, "Hair", 1024, 1024);
+    add(1, "Hat", 1024, 1024);
+    add(1, "Gloves", 1024, 1024);
+    add(1, "Shoes", 1024, 1024);
     (out, 16)
 }
 
@@ -2768,11 +2772,11 @@ pub(crate) fn shipped_garment_plan(compressed: bool) -> crate::gui::garment_text
 }
 
 /// The own-mesh pool's plan for the shipped library (2026-12-25, with the space suit, a plate on every mount and hair
-/// from a recipe): 107.7 MB for the 17 people of the near tier. The engine's test
+/// from a recipe, and since 2026-12-28 the space suit's gloves and boots): 136.4 MB for the 17 people of the near tier. The engine's test
 /// `the_snapshot_shows_the_shipped_own_pool_plan` holds these equal to the plan the engine works out
 /// from the library (`engine::animation::own_pool_plan`), so the picture cannot drift from it (the
 /// GUI's tests may not reach the engine to work it out here: scripts/crate-layers.json).
-pub(crate) const SHIPPED_OWN_POOL: (u64, u32) = (112_950_960, 17);
+pub(crate) const SHIPPED_OWN_POOL: (u64, u32) = (143_065_440, 17);
 
 fn shipped_mesh_plan() -> crate::gui::garment_textures::MeshPlan {
     crate::gui::garment_textures::MeshPlan { bytes: SHIPPED_OWN_POOL.0, people: SHIPPED_OWN_POOL.1 }
@@ -3022,10 +3026,15 @@ fn snapshot_theme_icon_looks() {
 
 #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
-    fn snapshot_laws_page() {
-    render_page_png("laws_page", 1400, 1400, |ctx, theme, state| {
-        crate::gui::pages::laws::draw(ctx, theme, state);
-    });
+fn snapshot_laws_page() {
+    // As it opens for somebody who chose no place, on Earth, on a large screen as it comes and with
+    // everything twice the size; then with a town chosen.
+    for (name, percent, place) in [("laws_page_100", 100.0, ""), ("laws_page_200", 200.0, ""), ("laws_page_town", 100.0, "silverdale")] {
+        render_page_png_at(name, 2560, 1440, percent, |ctx, theme, state| {
+            state.prefs.settings.place = place.into();
+            crate::gui::pages::laws::draw(ctx, theme, state);
+        });
+    }
 }
 
 /// The How-to page (2026-10-23, docs/design/how-to.md increment 1): Test the seals on home-canned
@@ -3060,6 +3069,25 @@ fn snapshot_how_to() {
         }
         crate::gui::pages::how_to::draw(ctx, theme, state);
     });
+}
+
+/// The stop box of a guide that says to call an office (2026-12-25): `how_to_office` as a person who chose
+/// no place sees it, how to find their own, on a large screen as it comes and with everything twice the
+/// size, and `how_to_office_chosen` with Silverdale chosen.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_how_to_office() {
+    for (name, percent, place) in [("how_to_office_100", 100.0, ""), ("how_to_office_200", 200.0, ""), ("how_to_office_chosen", 100.0, "silverdale")] {
+        render_page_png_at(name, 2560, 1440, percent, |ctx, theme, state| {
+            if state.tools.how_to.lib.is_none() {
+                state.tools.how_to.store = crate::how_to::runs::RunStore::new(std::path::Path::new("target").join("no_such_how_to_runs"));
+                state.tools.how_to.load_now(std::path::Path::new("data"));
+                state.tools.how_to.open("boil_water_safe");
+                state.prefs.settings.place = place.into();
+            }
+            crate::gui::pages::how_to::draw(ctx, theme, state);
+        });
+    }
 }
 
 /// Avatar > The fleet (2026-10-04, pages/fleet_ledger.rs): a player in the shared world
@@ -3136,7 +3164,7 @@ fn snapshot_where_you_live() {
                     });
                     cols[0].add_space(theme.spacing_sm);
                     caption(&mut cols[0], theme, "The Home page");
-                    wyl::draw_home_line(&mut cols[0], theme);
+                    wyl::draw_home_line(&mut cols[0], theme, state);
                     caption(&mut cols[0], theme, "Characters (Play), a new home");
                     crate::gui::widgets::card(&mut cols[0], theme, |ui| {
                         ui.set_min_width(ui.available_width());
@@ -6762,6 +6790,57 @@ fn snapshot_construction_wall_finish() {
     });
 }
 
+/// The B editor with a garden fountain: a round pool, a bowl over it that is full, and two spouts set together.
+fn water_tools_still(name: &str, picked: crate::gui::pages::construction::water::Picked) {
+    use crate::gui::pages::construction::water::Told;
+    use humanity_ship::home_water::{HomeWater, PlacedPool, PlacedSpout};
+    render_page_png(name, 1280, 1100, |ctx, theme, state| {
+        if state.build.ship_structure.is_none() {
+            let mut ship = finishes_snapshot_ship();
+            let jet = |x: f32| PlacedSpout { at: (x, 0.45, 4.0), tip: (x, 1.65, 4.0), wide_m: 0.012, on: true, set: 1 };
+            ship.zones[0].body.water = HomeWater {
+                pools: vec![PlacedPool { at: (3.0, 0.0, 4.0), level: 0.31, round_m: Some(2.4) }, PlacedPool { at: (3.0, 0.8, 4.0), level: 1.2, round_m: None }],
+                spouts: vec![jet(2.8), jet(3.2)],
+            };
+            state.build.ship_structure = Some(ship);
+        }
+        state.build.construction_active = true;
+        state.build.water.picked = Some(picked);
+        state.build.water.told = vec![
+            Told { nth: 0, stands: Some(0.31), deep_m: 0.31, litres: 1402.0, brim: Some((0.36, glam::Vec3::new(4.2, 0.36, 4.0))), walled_in: false },
+            Told { nth: 1, stands: Some(1.1), deep_m: 0.3, litres: 46.0, brim: Some((1.1, glam::Vec3::new(3.4, 1.1, 4.0))), walled_in: false },
+        ];
+        crate::gui::pages::construction::draw(ctx, theme, state);
+    });
+}
+
+/// `just snapshot water_tools_pool`: the full bowl, which runs over.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_water_tools_pool() {
+    water_tools_still("water_tools_pool", crate::gui::pages::construction::water::Picked::Pool(1));
+}
+
+/// `just snapshot water_tools_spout`: one of two spouts that are set together.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_water_tools_spout() {
+    water_tools_still("water_tools_spout", crate::gui::pages::construction::water::Picked::Spout(0));
+}
+
+/// The flood hall's panel with the pipe burst (gui/flood_hall.rs). `just snapshot flood_panel`.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_flood_panel() {
+    render_page_png("flood_panel", 1280, 800, |ctx, theme, state| {
+        let words = [("n", &200_000 as &dyn std::fmt::Display), ("cm", &4), ("skin", &40), ("s", &30)];
+        let mut p = crate::gui::flood_hall::FloodPanel { open: true, weight: 1.0, now: 0.62, pipe: true, gpu_ms: Some(2.1), ..Default::default() };
+        p.simplified = humanity_core::i18n::tf("flood_hall.simplified", &words);
+        state.world_dev.effects_row.hall = p;
+        crate::gui::flood_hall::draw_panel(ctx, theme, &mut state.world_dev.effects_row.hall, false);
+    });
+}
+
 page_snapshot!(snapshot_tasks, "tasks", tasks, 1280, 900);
 
 /// The Tasks page's suggested cards (2026-10-30) in use: three chains already
@@ -9506,6 +9585,26 @@ fn corners_frame_on(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners() {
     render_page_png("corners", 2560, 1440, |ctx, theme, state| corners_frame(ctx, theme, state, None));
+    // With everything at twice its size.
+    render_page_png_at("corners_200", 2560, 1440, 200.0, |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// Every button's name at once (navigation-redesign.md 13.33, 2026-12-28), as the question mark at the end of System's
+/// column shows them: over Notes on the TV, and over Settings in a small window.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_every_name() {
+    render_page_png("corners_every_name", 2560, 1440, |ctx, theme, state| every_name_frame(ctx, theme, state, crate::gui::GuiPage::Notes));
+    render_page_png("corners_every_name_1280", 1280, 720, |ctx, theme, state| every_name_frame(ctx, theme, state, crate::gui::GuiPage::Settings));
+    render_page_png("corners_every_name_chat", 1280, 800, |ctx, theme, state| every_name_frame(ctx, theme, state, crate::gui::GuiPage::Chat));
+}
+
+fn every_name_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, page: crate::gui::GuiPage) {
+    use crate::gui::widgets::hint::every;
+    if !every::on(ctx) {
+        every::toggle(ctx);
+    }
+    corners_frame_on(ctx, theme, state, page, None);
 }
 
 /// Play's table of contents on the TV, opened by its corner: its groups and pages A to Z.

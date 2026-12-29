@@ -217,9 +217,10 @@ from zero.
 modes, keyboard-only navigation, and a plain-language glossary for every
 term. It runs on cheap, old, low-power hardware, not just new machines.
 Language is the honest gap. The app and the website are in English and,
-since December 2026, in Simplified Chinese, which AI translated and no
-native speaker has checked yet. Spanish, by AI too, has what somebody new
-meets first. French and Japanese are only begun: a few dozen words each.
+since December 2026, nearly whole in Simplified Chinese and Spanish, which
+AI translated and no native speaker has checked all through. Bengali,
+Filipino, Hindi, Ilocano, Indonesian and Portuguese, by AI too, have what
+somebody new meets first. French, Japanese and Turkish are only begun.
 Whatever a language does not have yet shows in English. Anyone can send a
 translation or a correction.
 

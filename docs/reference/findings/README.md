@@ -1165,8 +1165,31 @@ what we will say about it.
   governments' travel pages or on the country's own. The pages disagree about the ambulance in Bolivia, Nicaragua and
   Paraguay, so the guide says so and leaves them out. The source for the numbers in *First Aid Until Help Arrives* and
   in `data/safety/outside_help.json`. Not legal or medical advice.
+- [`2026-12-28-emergency-numbers-22-countries-and-a-second-look.md`](2026-12-28-emergency-numbers-22-countries-and-a-second-look.md),
+  the ambulance, the fire brigade and the police in 22 countries where Filipino, Hindi, Bengali, Portuguese, Indonesian,
+  French, German, Russian and Japanese are spoken, each on a page of the country's own, and the guide's earlier rows read a
+  second time, which changed El Salvador, Honduras and Argentina. Algeria, Angola, the Democratic Republic of the Congo,
+  Haiti, Morocco and Mozambique could not be confirmed and are left out. A source of *First Aid Until Help Arrives*. Not
+  legal or medical advice.
 
 - [`2026-12-25-measured-skin-tones.md`](2026-12-25-measured-skin-tones.md),
   whether the game may set its African skin tones by the International Skin Spectra Archive (147
   African people, 2025). Yes, from the article and its figures (CC BY 4.0, with credit); the
   archive's own table states no licence and is not used.
+- [`2026-12-25-what-earth-law-is.md`](2026-12-25-what-earth-law-is.md),
+  what the Laws page can say for the whole Earth, which no parliament makes laws for: eight things no country may do (the UN
+  International Law Commission's list), three treaties nearly every country has joined, with counts and dates, and the Universal
+  Declaration of Human Rights, which is no treaty. Names the treaties not read yet, which stay off the page. Not legal advice.
+- [`2026-12-26-real-landmarks-as-3d-models.md`](2026-12-26-real-landmarks-as-3d-models.md),
+  whether the game may contain our own 3D models of the Space Needle, the two Tacoma Narrows bridges and the floating bridges.
+  The bridges: yes, a bridge has no copyright. The Needle: yes with five conditions, in the scene and by name on the map, never
+  in a logo, on goods or as a file to print. Lists the published dimensions with their sources. Not legal advice.
+- [`2026-12-24-stored-cloud-light-patents.md`](2026-12-24-stored-cloud-light-patents.md),
+  the same question for light worked out ahead and kept in the cloud. The Microsoft patent that describes it lapsed in 2019; six
+  neighbours are over too. Two live Chinese patents and an application each need a step we leave out: no sky light kept by the hour
+  and blended by the clock. A search by hand on the web, not a professional one. Not legal advice.
+- [`2026-12-24-water-methods.md`](2026-12-24-water-methods.md),
+  which published ways of simulating and drawing water are free to use. The older ones are (PIC/FLIP, shallow water by
+  Kurganov and Petrova, Zhu and Bridson's surface, marching cubes). Four famous newer ones are patented in the United
+  States: position based fluids (NVIDIA, 2033), the affine step in MLS-MPM (Disney, 2037), narrow band FLIP (2034) and a
+  splash played back as changing meshes (Warner Bros., 2041). Says what we use instead. Not legal advice.

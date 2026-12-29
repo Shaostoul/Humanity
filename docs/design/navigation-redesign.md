@@ -1214,8 +1214,8 @@ Checked against the code 2026-12-17: `src/gui/pages/menu/corners.rs` (`draw_firs
 - The clock is a `<time>` on its band, ticking each second, in this computer's time or UTC as
   Settings' Time zone says; it opens the Calendar. The WIP badge opens the same popup as the app's
   (the sentence, the version, What this means), Escape or a click outside closing it.
-- The door opens the download page, its hint saying why (`realm.door_hint_web`: the world you walk
-  into is in the desktop app). Play's pages that exist only in the app list there too and link to
+- Download stands where the app has its door, its word on it (13.33; until 2026-12-28 a door that opened
+  the same page). Play's pages that exist only in the app list there too and link to
   the download page, dimmed and saying In the desktop app, as the Menu page
   already did.
 - No bell on the website's Society corner: the website's bell stays in the chat page's header, the
@@ -2293,3 +2293,90 @@ screen, each drawn since, listed the Dev pages whatever it said.
 Code: `src/gui/navigation/developer.rs` (`show_developer`, `without`, `check`, and the tests),
 `src/gui/navigation.rs` (`menu`, `Menu::whole`), `src/engine/frame_ui_run.rs` (told once a frame).
 Checked against the code 2026-12-25.
+
+### 13.33 A question mark that shows every button's name, and Download beside Play (operator, 2026-12-28)
+
+The operator: "We need a button somewhere that makes all the buttons have their tooltips. In desktop it's tab
+but, on web that doesn't work. It cycles individually." Then: "Hmm, tab cycles on the desktop too. We can add
+the button to the top right menu to the south as a darker gray section in the vertical area instead of
+horizontal or should we just fill that horizontal one with all the quick selects people would want?" The
+vertical one was picked: the bar keeps only what changes by itself (the bell, the language, WIP). In both apps:
+
+1. **The question mark ends System's column**, after More, on a part of it a step darker, the column's slanted
+   end with it. On a low window the pages give way first; More and the question mark stay.
+2. **An icon in a column** shows its line (13.25) in its own row: the name in bold, then what it does, on two
+   rows of words at most, "…" after them. A line goes a third of the way into the window, in a narrow one up to
+   460 points, leaving 260 in the middle for the bars' names.
+3. **An icon in a bar** shows its name alone, its small picture before it so it is plain whose it is: in the bar
+   where that is free, in the icons' order, else in rows past the bar's edge.
+4. **An icon on the page** shows its name alone, under it, over it or beside it; where many stand close
+   together the names go in rows, a thin line to each. One with no free place has none; resting on it still
+   names it.
+   Since issue 210 (2026-12-28: "Mute room" nine times over Chat's rooms): a name several icons have shows once,
+   at the first in sight with a place, after the names only one icon has; a name goes over empty page rather than
+   over words where it can; and a button that shows only under the pointer (a room's bell, on the website) shows
+   while its name does. An icon that a column's line lies over is named too where a place near is free, its thin
+   line coming from under the column's.
+5. **What shows its own word needs nothing**, and no name covers a button or another name.
+6. **The buttons still work**, and a press anywhere takes the names away, as do the question mark again, Escape
+   and going to another page. Nothing is kept. They show with hints off too: whoever presses it asks.
+7. **The key is ?** (Shift and /): `show_names` in `data/keybinds.toml`, "show-names" in
+   `data/keybindings/web.json`. While words are being typed it types. Tab still goes from button to button, for
+   people without a mouse.
+   One key does one thing (issue 212, 2026-12-28: on the website ? opened the names and the page's help): the help's
+   key there is F1, as in the app, "page-help" in the same file. A key does what its button does, so opening one
+   closes the other, and one Escape closes whatever is open.
+8. **A phone and a narrow window (768 wide and under) have none**: the one-row bar and its Menu show their words.
+
+**The website's door is Download** (the operator: "We should change that door to download with a text."): the
+download icon and its word, as wide as the word needs. The app keeps its door: there it does go into the world.
+
+Code: `src/gui/widgets/hint/every.rs`, `src/gui/widgets/hint.rs` (`paint_line`, `pictured`),
+`src/gui/pages/menu/realm_buttons.rs` (`Slot::Names`), `src/gui/theme/realm_shades.rs` (`end`);
+`web/shared/every-name.js` (loaded on the first press), `web/shared/shell.js` (`navColumn`, `navEveryName`).
+Tests: `src/gui/pages/menu/corners_every_name_tests.rs`, `scripts/tests/corners-layout-web.test.js` 5.
+Checked against the code 2026-12-28.
+
+### 13.34 The question mark calls for the eye, and the sky goes on into the bars (operator, 2026-12-28; built the same day)
+
+> Let's make the question mark for revealing all the button logos the animated rgb effect like the channeling.
+
+> Maybe we should also include text below it? Like "help"?
+
+> Those black bars shouldn't be there. That area should be space/stars.
+
+Checked against the code 2026-12-28: `src/gui/pages/menu/realm_buttons.rs` (`Ground::Calling`, `face`, `under`), `src/gui/pages/menu/corners.rs`
+(`column`, `lit_word`), `web/shared/shell.js` (`.hos-corner-names`, `.hos-corner-under`, `hosSpacePane`, `.hos-corners-ground`), `web/shared/ground.js`.
+
+- **The moving colours:** the question mark's icon and a ring round it take the menu's channeling colour, the one the lit corner's word has, always
+  readable on its part of the column. Under the pointer, the keyboard, or while the names show, it is a button like the others. With animations or
+  the changing colours off, the ring stays and holds still.
+- **"Help" under it** where the icons stand alone and a button is tall enough for both (about 40 points); lower, it is the icon alone. The word is the
+  Menu's own (`menu.help`), so every language that had it has it here.
+- **The website's bars** between the corners were filled with the page's black, because they cover what of the page has scrolled under them. They now
+  hold a second pane of the same sky, on the same drift and scroll, so it goes on from the page with no seam. With the sky off, in the light theme or
+  in high contrast they are the page's colour as before. The app has laid a chosen background under its bars since the Theme page's grounds.
+
+### 13.35 Life is the sunflower ship, Play the helmet (operator, 2026-12-28)
+
+The operator: "Can we set the life button to be a screenshot of the mothership straight on like the sunflower using max
+graphics while facing the sun so it's brightly illuminated? Then we have that project universe R&D logo idea for an icon
+for the game instead of the controller." In both apps:
+
+1. **Life's corner shows a small picture in its own colours**, `data/gui/icons/sunflower-ship.webp`, cut round and as large
+   as the triangle holds (28 points of its 48), in the very corner. It stands wherever Life's own icon does: the corner, the
+   Menu page, a phone's Menu. The picture there now is a stand-in, cut from a drawing of the solar sails; the photograph
+   from the game takes its place under the same name.
+2. **Play's corner shows the seal** of the operator's Project Universe, `data/gui/icons/helmet-seal.webp`, a picture as
+   large and as near the corner as Life's: a black disc in a thin orange ring, and the white helmet with its face, drawn
+   for 28 points (thicker lines, a bolder face, one ring for the ear piece, no words, which are only noise so small). Its
+   drawing is `assets/brand/project-universe/helmet-seal.svg`. The helmet in thin lines, tried first the same day, was
+   too small to tell what it was; `helmet.svg` stays among the icons for a place that wants one colour. The Avatar page
+   keeps the controller.
+3. **Any icon can be a picture**: a `.webp` or `.png` in `data/gui/icons/` goes before a drawing of the same name, square,
+   192 pixels or more, under about 40 KB. The app shows a new file at once; for the website run `node scripts/gen-icons.js`
+   when a name or an ending is new. The site publishes the folder (`scripts/sync-web-root.sh`).
+
+Code: `src/gui/widgets/icons/pictures.rs` (`is_picture`, `round_picture`), `src/gui/pages/menu/corners.rs` (`ROUND_SHARE`),
+`scripts/gen-icons.js` (`picture`), `web/shared/shell.js` (`navIcon`, `.hos-i-picture`). Tests:
+`a_picture_is_shown_round_in_its_own_colours`, `scripts/tests/web-root-retired.test.js`. Checked against the code 2026-12-28.

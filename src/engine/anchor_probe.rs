@@ -127,7 +127,14 @@ pub(crate) fn key_name(k: FigureKey) -> String {
         FigureKey::Crowd(i) => format!("crowd:{i}"),
         FigureKey::Town(n) => format!("town:{n:x}"),
         FigureKey::Posed(who) => format!("posed:{who}"),
+        FigureKey::Ghost => "ghost".to_string(),
     }
+}
+
+/// A vertex at rest, shaped by the person's shape targets; None where there is no such vertex.
+pub(crate) fn reshaped(prim: &humanity_core::skin_data::SkinnedPrimitiveData, vi: usize, weights: &[(usize, f32)]) -> Option<Vec3> {
+    let at = Vec3::from(prim.vertices.get(vi)?.position);
+    Some(weights.iter().filter_map(|&(t, w)| Some(Vec3::from(prim.morphs.get(t)?.positions[vi]) * w)).fold(at, |at, d| at + d))
 }
 
 /// The vertices `verts` (every `VERTEX_STRIDE`-th) as the GPU draws them this frame, world metres:
@@ -137,28 +144,32 @@ pub(crate) fn skinned(model: &SkinnedModelData, verts: &[(usize, usize)], weight
     let mut out = Vec::with_capacity(verts.len() / stride.max(1) + 1);
     for &(pi, vi) in verts.iter().step_by(stride.max(1)) {
         let Some(prim) = model.primitives.get(pi) else { continue };
-        let Some(v) = prim.vertices.get(vi) else { continue };
-        let mut pos = Vec3::from(v.position);
-        for &(t, w) in weights {
-            if let Some(m) = prim.morphs.get(t) {
-                pos += Vec3::from(m.positions[vi]) * w;
-            }
-        }
+        let (Some(v), Some(pos)) = (prim.vertices.get(vi), reshaped(prim, vi, weights)) else { continue };
         let mut s = Vec3::ZERO;
         for k in 0..4 {
             let w = v.weights[k] as f32 / 65535.0;
             if w <= 0.0 {
                 continue;
             }
-            let j = v.joints[k] as usize;
-            if j * 3 + 2 >= rows.len() {
-                continue;
-            }
-            s += humanity_animation::pose::apply_rows(&[rows[j * 3], rows[j * 3 + 1], rows[j * 3 + 2]], pos) * w;
+            s += moved_by(model, v.joints[k] as usize, rows, pos).unwrap_or(pos) * w;
         }
         out.push(world.transform_point3(s));
     }
     out
+}
+
+/// Where joint `j` takes a point: by its own rows, or where the rows are the body's alone, by those of what carries it (a
+/// lid goes with the head: `humanity_animation::face`; loose cloth with all the bones it hangs on:
+/// `humanity_animation::cloth_moves`).
+pub(crate) fn moved_by(model: &SkinnedModelData, j: usize, rows: &[[f32; 4]], at: Vec3) -> Option<Vec3> {
+    if let Some(r) = rows.get(j * 3..j * 3 + 3) {
+        return Some(humanity_animation::pose::apply_rows(&[r[0], r[1], r[2]], at));
+    }
+    let joint = model.joints.get(j)?;
+    if joint.rides.is_empty() {
+        return moved_by(model, joint.parent?, rows, at);
+    }
+    joint.rides.iter().try_fold(Vec3::ZERO, |sum, &(on, share)| Some(sum + moved_by(model, on, rows, at)? * share))
 }
 
 /// Every drawn vertex of a mesh (those a triangle uses) as the GPU draws them, world metres, every

@@ -202,3 +202,30 @@ fn the_car_fits_its_tunnel_and_its_doorways_are_clear() {
         assert!(!in_the_way, "the tunnel's {of:?} stands in the car's way");
     }
 }
+
+/// A RIDE IS COUNTED WHEN THE TRAM SETS OFF WITH YOU IN IT (2026-12-27, a guest's first steps): not on stepping in, not again on
+/// the way, and never for the person who stepped out before the doors shut.
+#[test]
+fn a_ride_counts_when_the_tram_sets_off_with_you_in_it() {
+    let ship = ship();
+    let tracks = ship.tram_tracks();
+    let t = &tracks[0];
+    let town = t.stands_open("town").expect("the line calls at the town");
+    let seat = Vec3::new(3.0, 0.0, 0.5);
+    let (mut was, mut rides) = (None, 0);
+    for k in 0..1200 {
+        let now = town + f64::from(k) * 0.1;
+        let aboard = in_tram(&tracks, t.car_pos(0, now).0 + seat, now);
+        rides += u32::from(sets_off(was, aboard));
+        if k == 0 {
+            assert!(aboard.is_some_and(|a| a.here.is_some()) && rides == 0, "stepped in while it stands: {aboard:?}");
+        }
+        was = aboard;
+        if rides > 0 && t.car_at(0, now).at.is_none() {
+            break;
+        }
+    }
+    assert_eq!(rides, 1, "once, as it set off");
+    let standing = in_tram(&tracks, t.car_pos(0, town).0 + seat, town);
+    assert!(!sets_off(standing, None) && !sets_off(None, None) && !sets_off(was, was), "out again, elsewhere, or already on the way");
+}

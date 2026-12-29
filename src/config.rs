@@ -452,6 +452,11 @@ pub struct AppConfig {
     /// only: never looked up from their location, never sent with a report or anywhere else.
     #[serde(default)]
     pub outside_help_country: String,
+    /// Your place (2026-12-25, gui/widgets/place_picker.rs): where the person says they live, the id of a
+    /// place in data/laws/laws.json, for the offices How-to names and the rules Laws shows. Empty until
+    /// they choose: never guessed, never looked up, kept in this file only and never sent anywhere.
+    #[serde(default)]
+    pub place: String,
     /// Settings > Privacy, Files in messages, with the attach step's remembered switch and the
     /// kept files cap of Settings > Data (docs/design/files-showcase.md, the files section,
     /// 2026-10-11). A config written before it existed reads as the defaults (Friends, Friends,
@@ -683,6 +688,9 @@ pub struct AppConfig {
     /// cross on the brightest stars, drawn additively over the star points.
     #[serde(default = "default_true")]
     pub sky_star_halos: bool,
+    /// How much of the stars is left in space beside something sunlit, 0 (what an eye sees) to 1 (a film's sky): renderer/sky_frame.rs.
+    #[serde(default = "default_sky_stars_in_light")]
+    pub sky_stars_in_light: f32,
     /// Star-catalog load CEILING (2026-07-12 dev tooling). "auto" (default,
     /// biggest installed wins -- players unchanged), "standard"/"minimal"
     /// (force the shipped 120k stars.bin for a fast boot), "extended" (cap at
@@ -758,6 +766,9 @@ pub struct AppConfig {
     /// mesh rung; see `terrain::grass::grass_layer_on`).
     #[serde(default = "default_grass_detail")]
     pub grass_detail: f32,
+    /// How strongly plants glow after dark (2026-12-24), 0.0..=2.0: 1.0 is as data/plants_visual.ron says, 0 not at all.
+    #[serde(default = "default_plant_glow")]
+    pub plant_glow: f32,
     /// Vegetation LOD (v0.923): tree silhouette-card far cutoff (m).
     #[serde(default = "default_veg_tree_card_m")]
     pub veg_tree_card_m: f32,
@@ -806,6 +817,11 @@ pub struct AppConfig {
     /// false = a garden there is its soil and beds only.
     #[serde(default = "default_true")]
     pub far_gardens: bool,
+    /// Surface reflections (2026-12-22, Settings > Graphics > Light and sky, renderer/reflect.rs): a
+    /// level id from data/gui/reflection_levels.json. An id the file does not list falls back to High
+    /// (`renderer::reflect::DEFAULT_LEVEL`).
+    #[serde(default = "default_surface_reflections")]
+    pub surface_reflections: String,
     /// How far the ship's detail is drawn (2026-12-23, Settings > Graphics > View distances,
     /// engine/zone_view.rs): times the distances of data/ship/drums.ron, 1 as they are, 0 none.
     #[serde(default = "default_ship_detail")]
@@ -933,6 +949,10 @@ pub struct AppConfig {
     pub picture_folder: String,
     #[serde(default)]
     pub picture_without_interface: bool,
+    /// Leaves and grass in the light (2026-12-25, Settings > Graphics > Light and sky, renderer/leaves.rs): a level id of
+    /// data/lighting/leaves.ron.
+    #[serde(default = "default_leaf_light")]
+    pub leaf_light: String,
     /// The sea near the eye (2026-12-23, Settings > Graphics > Light and sky, renderer/clear_water.rs): a level id
     /// of data/water/clear_water.ron.
     #[serde(default = "default_clear_water")]
@@ -1101,6 +1121,9 @@ pub struct AppConfig {
     /// How many people a town square holds: a level's id (data/crowd/town_day.ron, engine/town_life.rs).
     #[serde(default = "default_townspeople")]
     pub townspeople: String,
+    /// Single hairs up close: a level's id (data/characters/hair.ron `single`, engine/single_hairs.rs).
+    #[serde(default = "default_single_hairs")]
+    pub single_hairs: String,
     /// The whole picture's look: a row of data/looks.ron, or empty for the picture as it is.
     #[serde(default)]
     pub look: String,
@@ -1162,6 +1185,10 @@ pub struct AppConfig {
     /// Held in GuiState as `settings.reduce_motion`.
     #[serde(default)]
     pub reduce_motion: bool,
+    /// Soften flashes (2026-12-25): the bright flashes of effects and lightning swell gently instead, for
+    /// anyone they trouble. Off by default. Held in GuiState as `settings.soft_flashes`.
+    #[serde(default)]
+    pub soft_flashes: bool,
     /// Press once instead of holding (2026-12-23): one press starts any control you would hold down, and
     /// another stops it. Off by default. Held in GuiState as `settings.press_once`.
     #[serde(default)]
@@ -1440,6 +1467,7 @@ fn default_sfx_volume() -> f32 { 0.7 }
 fn default_ui_volume() -> f32 { 1.0 }
 fn default_sky_orbit_mode() -> String { "planets".to_string() }
 fn default_sky_milkyway_intensity() -> f32 { 1.0 }
+fn default_sky_stars_in_light() -> f32 { 0.25 }
 fn default_sky_glow_tier() -> String { "standard".to_string() }
 fn default_star_catalog_tier() -> String { "auto".to_string() }
 fn default_world_prep() -> String { "on_play".to_string() }
@@ -1479,6 +1507,7 @@ fn kept_level(what: &str, saved: &str, listed: bool, default: fn() -> String) ->
 
 fn default_bounced_light_detail() -> String { crate::renderer::bounced_light_detail::DEFAULT_DETAIL.to_string() }
 fn default_local_shadows() -> String { crate::renderer::local_shadows::DEFAULT_LEVEL.to_string() }
+fn default_surface_reflections() -> String { crate::renderer::reflect::DEFAULT_LEVEL.to_string() }
 fn default_lit_air() -> String { crate::renderer::lit_air::DEFAULT_LEVEL.to_string() }
 fn default_surface_marks() -> String { crate::renderer::surface_marks::DEFAULT_LEVEL.to_string() }
 fn default_mirror_reflections() -> String { crate::renderer::mirror::DEFAULT_LEVEL.to_string() }
@@ -1558,7 +1587,11 @@ fn default_tree_density() -> f32 { 0.6 }
 fn default_grass_density() -> f32 { 1.0 }
 /// 0.6 = the shipped tiller mesh, 9 blades x 3 segments.
 fn default_grass_detail() -> f32 { 0.6 }
+fn default_plant_glow() -> f32 { 1.0 }
+/// The most the glow of plants can be turned up.
+pub const PLANT_GLOW_MAX: f32 = 2.0;
 fn default_effects() -> String { crate::renderer::effect_levels::DEFAULT_LEVEL.to_string() }
+fn default_single_hairs() -> String { humanity_core::hair_recipe::DEFAULT_SINGLE.to_string() }
 fn default_townspeople() -> String { humanity_ship::town_life::DEFAULT_LEVEL.to_string() }
 fn default_veg_tree_card_m() -> f32 { 1500.0 }
 fn default_aerial_strength() -> f32 { 1.0 }
@@ -1572,6 +1605,7 @@ fn default_picture_look() -> String { crate::renderer::picture_look::NATURAL.to_
 fn default_picture_look_strength() -> f32 { crate::renderer::picture_look::DEFAULT_STRENGTH }
 fn default_camera_blur() -> String { crate::renderer::camera_blur::DEFAULT_CHOICE.to_string() }
 fn default_motion_blur_strength() -> f32 { crate::renderer::camera_blur::DEFAULT_STRENGTH }
+fn default_leaf_light() -> String { crate::renderer::leaves::DEFAULT_LEVEL.to_string() }
 fn default_clear_water() -> String { crate::renderer::clear_water::DEFAULT_LEVEL.to_string() }
 fn default_terrain_builds_per_frame() -> f32 { 64.0 }
 fn default_panel_width() -> f32 { 220.0 }
@@ -1905,6 +1939,7 @@ impl AppConfig {
             warnings_on_messages: state.prefs.settings.warnings_on_messages,
             dm_preview_lines: state.prefs.settings.dm_preview_lines,
             outside_help_country: state.prefs.settings.outside_help_country.clone(),
+            place: state.prefs.settings.place.clone(),
             files_in_messages: state.prefs.settings.files_in_messages.clone(),
             person_controls: state.prefs.settings.person_controls.clone(),
             files_unfinished_uploads: state.tools.files.unfinished.clone(),
@@ -1961,6 +1996,7 @@ impl AppConfig {
             sky_milkyway_intensity: state.prefs.settings.sky_milkyway_intensity,
             sky_glow_tier: state.prefs.settings.sky_glow_tier.clone(),
             sky_star_halos: state.prefs.settings.sky_star_halos,
+            sky_stars_in_light: state.prefs.settings.sky_stars_in_light,
             star_catalog_tier: state.prefs.settings.star_catalog_tier.clone(),
             world_prep: state.prefs.settings.world_prep.clone(),
             planet_lod_px: state.prefs.settings.planet_lod_px,
@@ -1974,6 +2010,7 @@ impl AppConfig {
             tree_density: state.prefs.settings.tree_density,
             grass_density: state.prefs.settings.grass_density,
             grass_detail: state.prefs.settings.grass_detail,
+            plant_glow: state.prefs.settings.plant_glow,
             veg_tree_card_m: state.prefs.settings.veg_tree_card_m,
             sun_shadows: state.prefs.settings.sun_shadows,
             open_sky: state.prefs.settings.open_sky,
@@ -1983,6 +2020,7 @@ impl AppConfig {
             anti_aliasing: state.prefs.settings.anti_aliasing.clone(),
             film_blur: state.prefs.settings.film_blur,
             far_gardens: state.prefs.settings.far_gardens,
+            surface_reflections: state.prefs.settings.surface_reflections.clone(),
             ship_detail: state.prefs.settings.ship_detail,
             surface_marks: state.prefs.settings.surface_marks.clone(),
             lit_air: state.prefs.settings.lit_air.clone(),
@@ -2007,6 +2045,7 @@ impl AppConfig {
             aerial_strength: state.prefs.settings.aerial_strength,
             near_shade: state.prefs.settings.near_shade.clone(),
             surface_relief: state.prefs.settings.surface_relief.clone(),
+            leaf_light: state.prefs.settings.leaf_light.clone(),
             clear_water: state.prefs.settings.clear_water.clone(),
             screens_light: state.prefs.settings.screens_light,
             hdr_display: state.prefs.settings.hdr_display,
@@ -2057,6 +2096,7 @@ impl AppConfig {
             fog_density: state.prefs.settings.fog_density,
             effects: state.prefs.settings.effects.clone(),
             townspeople: state.prefs.settings.townspeople.clone(),
+            single_hairs: state.prefs.settings.single_hairs.clone(),
             look: state.prefs.settings.look.clone(),
             outlines: state.prefs.settings.outlines,
             label_reach: state.prefs.settings.label_reach,
@@ -2071,6 +2111,7 @@ impl AppConfig {
             vitals_drain: state.prefs.settings.vitals_drain,
             fp_body: state.prefs.settings.fp_body,
             reduce_motion: state.prefs.settings.reduce_motion,
+            soft_flashes: state.prefs.settings.soft_flashes,
             press_once: state.prefs.settings.press_once,
             hear_knocks: state.prefs.settings.hear_knocks,
             camera_shake: state.prefs.settings.camera_shake,
@@ -2225,6 +2266,7 @@ impl AppConfig {
         state.prefs.settings.warnings_on_messages = self.warnings_on_messages;
         state.prefs.settings.dm_preview_lines = self.dm_preview_lines;
         state.prefs.settings.outside_help_country = self.outside_help_country.clone();
+        state.prefs.settings.place = self.place.clone();
         state.prefs.settings.files_in_messages = self.files_in_messages.clone();
         state.prefs.settings.person_controls = self.person_controls.clone();
         state.tools.files.unfinished = self.files_unfinished_uploads.clone();
@@ -2318,6 +2360,7 @@ impl AppConfig {
             "standard".to_string()
         };
         state.prefs.settings.sky_star_halos = self.sky_star_halos;
+        state.prefs.settings.sky_stars_in_light = self.sky_stars_in_light.clamp(0.0, 1.0);
         // Sanitize the star-catalog tier ceiling: known values pass through,
         // anything else (hand-edited/empty/old config) means "auto" so a player
         // who downloaded a bigger catalog is never silently downgraded.
@@ -2376,6 +2419,7 @@ impl AppConfig {
             humanity_terrain::grass::GRASS_COVER_MAX,
         );
         state.prefs.settings.grass_detail = self.grass_detail.clamp(0.0, 1.0);
+        state.prefs.settings.plant_glow = self.plant_glow.clamp(0.0, PLANT_GLOW_MAX);
         state.prefs.settings.veg_tree_card_m = self.veg_tree_card_m.clamp(100.0, TREE_CARD_MAX_M);
         state.prefs.settings.sun_shadows = self.sun_shadows;
         state.prefs.settings.open_sky = self.open_sky;
@@ -2391,6 +2435,7 @@ impl AppConfig {
         state.prefs.settings.surface_marks = kept_level("surface_marks", &self.surface_marks, listed, default_surface_marks);
         let listed = crate::renderer::lit_air::levels().iter().any(|l| l.id == self.lit_air);
         state.prefs.settings.lit_air = kept_level("lit_air", &self.lit_air, listed, default_lit_air);
+        state.prefs.settings.surface_reflections = kept_level("surface_reflections", &self.surface_reflections, crate::renderer::reflect::is_level(&self.surface_reflections), default_surface_reflections);
         state.prefs.settings.anti_aliasing = if crate::renderer::taa::is_mode(&self.anti_aliasing) {
             self.anti_aliasing.clone()
         } else {
@@ -2427,6 +2472,7 @@ impl AppConfig {
         state.prefs.settings.aerial_strength = self.aerial_strength.clamp(0.0, 2.0);
         state.prefs.settings.near_shade = self.near_shade.clone();
         state.prefs.settings.surface_relief = self.surface_relief.clone();
+        state.prefs.settings.leaf_light = self.leaf_light.clone();
         state.prefs.settings.clear_water = self.clear_water.clone();
         let nits = crate::renderer::scene_target::hdr_display::limits();
         state.prefs.settings.screens_light = self.screens_light;
@@ -2480,6 +2526,7 @@ impl AppConfig {
         state.prefs.settings.fog_density = self.fog_density;
         state.prefs.settings.effects = self.effects.clone();
         state.prefs.settings.townspeople = self.townspeople.clone();
+        state.prefs.settings.single_hairs = self.single_hairs.clone();
         state.prefs.settings.look = self.look.clone();
         state.prefs.settings.outlines = self.outlines;
         state.prefs.settings.label_reach = self.label_reach;
@@ -2522,6 +2569,7 @@ impl AppConfig {
         state.prefs.settings.vitals_drain = self.vitals_drain.clamp(0.0, 5.0);
         state.prefs.settings.fp_body = self.fp_body;
         state.prefs.settings.reduce_motion = self.reduce_motion;
+        state.prefs.settings.soft_flashes = self.soft_flashes;
         state.prefs.settings.press_once = self.press_once;
         state.prefs.settings.hear_knocks = self.hear_knocks;
         state.prefs.settings.camera_shake = self.camera_shake.clamp(0.0, 1.0);
@@ -3503,6 +3551,8 @@ mod play_mode_tests {
         assert!(state.prefs.settings.fp_body && !state.prefs.settings.reduce_motion, "the body starts shown, Reduce motion off");
         state.prefs.settings.fp_body = false;
         state.prefs.settings.reduce_motion = true;
+        assert!(!state.prefs.settings.soft_flashes, "Soften flashes starts off");
+        state.prefs.settings.soft_flashes = true;
         state.prefs.settings.camera_shake = 0.25;
         assert!(state.prefs.settings.hear_knocks, "and knocks are heard");
         state.prefs.settings.hear_knocks = false;
@@ -3511,16 +3561,18 @@ mod play_mode_tests {
         let mut fresh = crate::gui::GuiState::default();
         back.apply_to_gui_state(&mut fresh);
         assert!(!fresh.prefs.settings.fp_body && fresh.prefs.settings.reduce_motion, "both stay chosen after a restart");
+        assert!(fresh.prefs.settings.soft_flashes, "so does Soften flashes");
         assert_eq!(fresh.prefs.settings.camera_shake, 0.25, "so does Camera shake");
         assert!(!fresh.prefs.settings.hear_knocks, "and knocks stay switched off");
         let mut old: serde_json::Value = serde_json::from_str(&json).unwrap();
         old.as_object_mut().unwrap().remove("fp_body");
         old.as_object_mut().unwrap().remove("reduce_motion");
+        old.as_object_mut().unwrap().remove("soft_flashes");
         old.as_object_mut().unwrap().remove("camera_shake");
         old.as_object_mut().unwrap().remove("hear_knocks");
         let read: AppConfig = serde_json::from_value(old).expect("a settings file from before the switches reads");
         assert!(read.fp_body, "a settings file from before the switch shows the body");
-        assert!(!read.reduce_motion);
+        assert!(!read.reduce_motion && !read.soft_flashes);
         assert_eq!(read.camera_shake, 1.0, "and shakes the picture as a new one does");
         assert!(read.hear_knocks, "and hears knocks");
     }

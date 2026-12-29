@@ -10,7 +10,8 @@
     "cosmology": "Cosmology",
     "platform": "Platform & Network",
     "governance": "Governance & Accord",
-    "homestead": "Homesteading & Self-Reliance"
+    "homestead": "Homesteading & Self-Reliance",
+    "slang": "Slang & Lingo"
   },
   "terms": {
     "mechanical advantage": {
@@ -2981,6 +2982,1792 @@
       "term": "Refuge",
       "category": "space",
       "definition": "A small steel room at the foot of each home's lift, beside the home pod's roller door, where the people of that home go during a solar storm or when the air is being lost. Its door never opens by itself, only from its own control panel, so nobody lets the air out by walking past."
+    },
+    "lol": {
+      "term": "LOL (laughing out loud)",
+      "category": "slang",
+      "definition": "Something is funny. People also add it to a sentence just to sound friendly or less serious: \"I burned dinner lol\". It does not mean \"lots of love\", though people who are new to it often think so."
+    },
+    "lmao": {
+      "term": "LMAO",
+      "category": "slang",
+      "definition": "\"Laughing my ass off\": something is very funny, stronger than LOL. It holds a mildly rude word (ass, meaning your bottom), so leave it out of work and formal messages."
+    },
+    "rofl": {
+      "term": "ROFL (rolling on the floor laughing)",
+      "category": "slang",
+      "definition": "Something is very funny. Nobody is really on the floor."
+    },
+    "omg": {
+      "term": "OMG (oh my God)",
+      "category": "slang",
+      "definition": "Shows surprise, joy or shock. Some religious people dislike seeing God's name used this way, and \"oh my gosh\" or \"oh wow\" says the same without it."
+    },
+    "wtf": {
+      "term": "WTF",
+      "category": "slang",
+      "definition": "\"What the f***\": shock, anger or confusion. The F is a strong swear word, so it is rude: keep it to friends who talk that way."
+    },
+    "ffs": {
+      "term": "FFS",
+      "category": "slang",
+      "definition": "\"For f***'s sake\": the writer is annoyed or out of patience. Rude, because of the strong swear word in it."
+    },
+    "stfu": {
+      "term": "STFU",
+      "category": "slang",
+      "definition": "\"Shut the f*** up\". Very rude when it is meant. Close friends sometimes write it as a joke when a story surprises them."
+    },
+    "rtfm": {
+      "term": "RTFM",
+      "category": "slang",
+      "definition": "\"Read the f***ing manual\": the answer is in the instructions, so go and read them. Rude and unkind to a beginner; \"it is in the guide, here is the page\" does the same job. Some people say the F stands for \"fine\"."
+    },
+    "idk": {
+      "term": "IDK (I don't know)",
+      "category": "slang",
+      "definition": "A short way to say you have no answer. \"Idk, ask Sam.\""
+    },
+    "idc": {
+      "term": "IDC (I don't care)",
+      "category": "slang",
+      "definition": "It makes no difference to the writer. It can sound cold, so \"either is fine with me\" is kinder when you only mean that you have no favourite."
+    },
+    "imo": {
+      "term": "IMO, IMHO (in my opinion)",
+      "category": "slang",
+      "definition": "What follows is the writer's own view, not a fact. The H in IMHO stands for \"humble\", or for \"honest\"."
+    },
+    "tbh": {
+      "term": "TBH (to be honest)",
+      "category": "slang",
+      "definition": "Comes before or after something frank, or something the writer thinks you may not like. \"Tbh I liked the old one better.\""
+    },
+    "ngl": {
+      "term": "NGL (not gonna lie)",
+      "category": "slang",
+      "definition": "The writer is admitting something. \"Ngl, I cried at the end.\""
+    },
+    "btw": {
+      "term": "BTW (by the way)",
+      "category": "slang",
+      "definition": "Adds a small extra point, often on another subject."
+    },
+    "fyi": {
+      "term": "FYI (for your information)",
+      "category": "slang",
+      "definition": "Here is something you may want to know; you do not have to do anything about it. It can sound sharp when used to correct somebody."
+    },
+    "fwiw": {
+      "term": "FWIW (for what it's worth)",
+      "category": "slang",
+      "definition": "A modest way to offer a fact or a view: use it if it helps you, ignore it if not."
+    },
+    "tl;dr": {
+      "term": "TL;DR (too long; didn't read)",
+      "category": "slang",
+      "definition": "A short summary of a long text, often put at its top or its end. As a reply on its own it means \"I did not read all that\", which is rude."
+    },
+    "eli5": {
+      "term": "ELI5 (explain it like I'm five)",
+      "category": "slang",
+      "definition": "A request for an explanation in very simple words, with no special terms. It says nothing about anybody's age, and asking for one is nothing to be ashamed of."
+    },
+    "afaik": {
+      "term": "AFAIK (as far as I know)",
+      "category": "slang",
+      "definition": "The writer believes it but has not checked, so it may be wrong or out of date."
+    },
+    "iirc": {
+      "term": "IIRC (if I remember correctly)",
+      "category": "slang",
+      "definition": "The writer is going by memory and may be wrong. The R can also stand for \"recall\"."
+    },
+    "icymi": {
+      "term": "ICYMI (in case you missed it)",
+      "category": "slang",
+      "definition": "Comes before news that was already shared once, so that people who were away see it."
+    },
+    "nvm": {
+      "term": "NVM (never mind)",
+      "category": "slang",
+      "definition": "Forget what I just said or asked: it no longer matters, or I found the answer."
+    },
+    "np (chat)": {
+      "term": "NP (no problem)",
+      "category": "slang",
+      "definition": "A friendly answer to \"thank you\" or to \"sorry\"."
+    },
+    "ty": {
+      "term": "TY, TYSM (thank you)",
+      "category": "slang",
+      "definition": "Thanks. TYSM is \"thank you so much\". The usual answer is \"yw\" (you're welcome) or \"np\" (no problem)."
+    },
+    "yw": {
+      "term": "YW (you're welcome)",
+      "category": "slang",
+      "definition": "The answer to \"thank you\"."
+    },
+    "ttyl": {
+      "term": "TTYL (talk to you later)",
+      "category": "slang",
+      "definition": "Goodbye for now. It is a friendly ending, not a promise of a time."
+    },
+    "gtg": {
+      "term": "GTG, G2G (got to go)",
+      "category": "slang",
+      "definition": "The writer has to leave the conversation now. In a team about to start something it can also mean \"good to go\", that is, ready."
+    },
+    "omw": {
+      "term": "OMW (on my way)",
+      "category": "slang",
+      "definition": "The writer has set off and is coming. In truth people often send it just before they leave."
+    },
+    "lmk": {
+      "term": "LMK (let me know)",
+      "category": "slang",
+      "definition": "Tell me when you know or have decided."
+    },
+    "hmu": {
+      "term": "HMU (hit me up)",
+      "category": "slang",
+      "definition": "Send me a message or get in touch. Nobody gets hit."
+    },
+    "wyd": {
+      "term": "WYD (what are you doing?)",
+      "category": "slang",
+      "definition": "A casual way to ask what somebody is up to, often before inviting them to something."
+    },
+    "smh": {
+      "term": "SMH (shaking my head)",
+      "category": "slang",
+      "definition": "The writer is disappointed, or cannot believe how foolish something is."
+    },
+    "ikr": {
+      "term": "IKR (I know, right?)",
+      "category": "slang",
+      "definition": "Strong agreement: \"yes, exactly\". It is not a real question."
+    },
+    "jk": {
+      "term": "JK (just kidding)",
+      "category": "slang",
+      "definition": "What came before was a joke. Adding it does not make a hurtful remark all right."
+    },
+    "irl": {
+      "term": "IRL (in real life)",
+      "category": "slang",
+      "definition": "Away from the screen: face to face, in the physical world. \"We play together every week but have never met irl.\""
+    },
+    "rn (chat)": {
+      "term": "RN (right now)",
+      "category": "slang",
+      "definition": "At this moment. \"Can't talk rn.\" In a hospital, RN is a registered nurse."
+    },
+    "ofc": {
+      "term": "OFC (of course)",
+      "category": "slang",
+      "definition": "Yes, naturally."
+    },
+    "asap": {
+      "term": "ASAP (as soon as possible)",
+      "category": "slang",
+      "definition": "Do this quickly, before other things. It gives no exact time, so ask \"by when?\" if it matters."
+    },
+    "eta (chat)": {
+      "term": "ETA (estimated time of arrival)",
+      "category": "slang",
+      "definition": "When somebody or something is expected to arrive or be ready. \"What's your ETA?\" On forums it can also mean \"edited to add\"."
+    },
+    "tba": {
+      "term": "TBA, TBD (to be announced, to be decided)",
+      "category": "slang",
+      "definition": "The detail is not public yet (TBA), or nobody has settled it yet (TBD). \"Saturday, place TBD.\""
+    },
+    "faq": {
+      "term": "FAQ (frequently asked questions)",
+      "category": "slang",
+      "definition": "A list of the questions newcomers ask most, with their answers. Worth a look before you ask."
+    },
+    "ama": {
+      "term": "AMA (ask me anything)",
+      "category": "slang",
+      "definition": "An open invitation to put questions to one person, often somebody with an unusual job or story. They may still leave some unanswered."
+    },
+    "psa": {
+      "term": "PSA (public service announcement)",
+      "category": "slang",
+      "definition": "A message for everybody's good, such as a warning. Online it is often half joking: \"PSA: the good bread sells out by nine.\""
+    },
+    "til": {
+      "term": "TIL (today I learned)",
+      "category": "slang",
+      "definition": "Comes before a fact that is new to the writer, however old it is."
+    },
+    "tfw": {
+      "term": "TFW (that feeling when)",
+      "category": "slang",
+      "definition": "Opens a description of a feeling most people know. \"Tfw you find money in an old coat.\""
+    },
+    "tmi": {
+      "term": "TMI (too much information)",
+      "category": "slang",
+      "definition": "Somebody has shared more private detail than others wanted to hear."
+    },
+    "iykyk": {
+      "term": "IYKYK (if you know, you know)",
+      "category": "slang",
+      "definition": "A joke or hint that only some people will get. If you do not, nothing is wrong with you, and you can ask."
+    },
+    "ymmv": {
+      "term": "YMMV (your mileage may vary)",
+      "category": "slang",
+      "definition": "It worked this way for me; it may go differently for you. It comes from advertisements for cars."
+    },
+    "ootl": {
+      "term": "OOTL (out of the loop)",
+      "category": "slang",
+      "definition": "Not knowing what everybody is talking about. Writing it is a polite way to ask to be told."
+    },
+    "fomo": {
+      "term": "FOMO (fear of missing out)",
+      "category": "slang",
+      "definition": "The worry that others are enjoying or earning something without you. Sellers and swindlers use it to hurry people, so when you feel it about money, slow down.",
+      "link": "https://en.wikipedia.org/wiki/Fear_of_missing_out"
+    },
+    "yolo": {
+      "term": "YOLO (you only live once)",
+      "category": "slang",
+      "definition": "Said before or after doing something bold or a bit foolish."
+    },
+    "ftw": {
+      "term": "FTW (for the win)",
+      "category": "slang",
+      "definition": "Shows that the writer thinks something is great. \"Homemade soup ftw.\""
+    },
+    "nsfw": {
+      "term": "NSFW (not safe for work)",
+      "category": "slang",
+      "definition": "A warning that a picture, video or link holds nudity, sex, violence or strong language, so do not open it where others can see your screen."
+    },
+    "oc (chat)": {
+      "term": "OC (original content)",
+      "category": "slang",
+      "definition": "Something the person made themselves and did not copy from elsewhere. In stories and role play it is \"original character\", one the writer invented."
+    },
+    "op (chat)": {
+      "term": "OP",
+      "category": "slang",
+      "definition": "Two meanings. In a discussion: the \"original poster\", the person who started it. In a game: \"overpowered\", so strong that it is unfair."
+    },
+    "/s": {
+      "term": "/s",
+      "category": "slang",
+      "definition": "Put at the end of a sentence to show that it was sarcasm: the writer means the opposite of what the words say. Tone is hard to see in writing, so it saves misunderstandings."
+    },
+    "hth (chat)": {
+      "term": "HTH (hope this helps)",
+      "category": "slang",
+      "definition": "A friendly ending to an answer. After a sharp answer it can be meant as mockery."
+    },
+    "ianal": {
+      "term": "IANAL (I am not a lawyer)",
+      "category": "slang",
+      "definition": "The writer is about to talk about the law without being trained in it. Do not rely on it for anything that matters."
+    },
+    "wfh": {
+      "term": "WFH (working from home)",
+      "category": "slang",
+      "definition": "Doing your paid work from home and not at the workplace."
+    },
+    "diy": {
+      "term": "DIY (do it yourself)",
+      "category": "slang",
+      "definition": "Making or repairing something yourself and not paying somebody to do it."
+    },
+    "bff": {
+      "term": "BFF (best friends forever)",
+      "category": "slang",
+      "definition": "A very close friend."
+    },
+    "xoxo": {
+      "term": "XOXO",
+      "category": "slang",
+      "definition": "Hugs and kisses, at the end of a message to family, close friends or a partner. Too warm for a letter to an office."
+    },
+    "kys": {
+      "term": "KYS",
+      "category": "slang",
+      "definition": "\"Kill yourself\". This is abuse, never an ordinary joke, whatever the sender says afterwards. If somebody sends it, you owe them no answer: block them and tell a moderator. If it touches something you are already feeling, talk to somebody you trust or a crisis line today."
+    },
+    "unalive": {
+      "term": "Unalive",
+      "category": "slang",
+      "definition": "A word used online in place of \"kill\", \"die\" or \"suicide\", because some sites hide posts that use those. If somebody says it about themselves, take it seriously: ask them plainly how they are, and help them reach a person who can help."
+    },
+    "lurker (online)": {
+      "term": "Lurker",
+      "category": "slang",
+      "definition": "Somebody who reads a group's messages but does not write. There is nothing wrong with it, and it is a good way to learn how a group talks before joining in."
+    },
+    "troll (online)": {
+      "term": "Troll",
+      "category": "slang",
+      "definition": "Somebody who writes things on purpose to make others angry or upset, for fun. \"Don't feed the trolls\" means do not answer them, because your answer is what they want."
+    },
+    "flame war": {
+      "term": "Flame war",
+      "category": "slang",
+      "definition": "An argument online that has turned into people insulting each other."
+    },
+    "spam": {
+      "term": "Spam",
+      "category": "slang",
+      "definition": "Messages nobody asked for, sent to many people, usually to sell or to trick. As a verb, \"to spam\" also means to send or press the same thing over and over."
+    },
+    "bot": {
+      "term": "Bot",
+      "category": "slang",
+      "definition": "A program that acts by itself, such as one that answers questions in a chat. Some pretend to be people. \"You're a bot\" as an insult means you sound like a machine or play badly."
+    },
+    "sock puppet": {
+      "term": "Sock puppet",
+      "category": "slang",
+      "definition": "A second, false account that somebody uses to agree with themselves, or to come back after a ban. Named after a hand puppet made from a sock."
+    },
+    "alt (account)": {
+      "term": "Alt",
+      "category": "slang",
+      "definition": "Short for \"alternative account\": another account or game character of the same person. It is not always a trick; many people keep one for a hobby."
+    },
+    "catfishing": {
+      "term": "Catfishing",
+      "category": "slang",
+      "definition": "Pretending to be somebody else online, with false photos and a false life, usually to win affection or money. If a person you have never met always has a reason not to call or meet, and then needs money, stop."
+    },
+    "doxxing": {
+      "term": "Doxxing",
+      "category": "slang",
+      "definition": "Publishing somebody's private details, such as their real name, home address or workplace, without their agreement, so that others can harass them. It is dangerous, against the rules of most sites, and a crime in some places. Also written doxing.",
+      "link": "https://en.wikipedia.org/wiki/Doxing"
+    },
+    "ghosting (slang)": {
+      "term": "Ghosting",
+      "category": "slang",
+      "definition": "Ending contact with somebody by simply not answering any more, with no explanation. In games it can mean telling a team-mate what you saw of the other side while you were out."
+    },
+    "swatting": {
+      "term": "Swatting",
+      "category": "slang",
+      "definition": "Making a false emergency call so that armed police rush to somebody's home. It is a serious crime and people have died from it."
+    },
+    "clickbait": {
+      "term": "Clickbait",
+      "category": "slang",
+      "definition": "A headline or picture made to get you to open something, promising more than it gives. \"You won't believe what happened next\" is the classic kind."
+    },
+    "doomscrolling": {
+      "term": "Doomscrolling",
+      "category": "slang",
+      "definition": "Reading one piece of bad news after another on a screen, long after it has stopped doing you any good."
+    },
+    "copypasta": {
+      "term": "Copypasta",
+      "category": "slang",
+      "definition": "A block of text that people copy and paste again and again, often as a joke. The name plays on \"copy, paste\". Check a warning or an appeal in one before you pass it on."
+    },
+    "meme": {
+      "term": "Meme",
+      "category": "slang",
+      "definition": "A joke, picture or phrase that spreads from person to person online, changed a little each time. It rhymes with \"team\"."
+    },
+    "viral (online)": {
+      "term": "Viral",
+      "category": "slang",
+      "definition": "Spread to a huge number of people in a short time, as an illness does. \"Her video went viral.\""
+    },
+    "hot take": {
+      "term": "Hot take",
+      "category": "slang",
+      "definition": "A strong opinion given quickly, often to surprise people or start an argument."
+    },
+    "bump (online)": {
+      "term": "Bump",
+      "category": "slang",
+      "definition": "A message with nothing new in it, sent to lift an old discussion back to the top so that people see it again."
+    },
+    "cringe": {
+      "term": "Cringe",
+      "category": "slang",
+      "definition": "So awkward that it is uncomfortable to watch. \"That speech was cringe.\" Used of a person, it is unkind."
+    },
+    "ragebait": {
+      "term": "Ragebait",
+      "category": "slang",
+      "definition": "Something posted to make people angry, because angry people answer and share. The best reply is none."
+    },
+    "echo chamber": {
+      "term": "Echo chamber",
+      "category": "slang",
+      "definition": "A group where everybody already agrees, so people hear only their own views coming back and take them for everybody's."
+    },
+    "rabbit hole": {
+      "term": "Rabbit hole",
+      "category": "slang",
+      "definition": "A subject that leads you from one thing to the next until hours have gone. From Alice in Wonderland, where Alice follows a rabbit down its hole."
+    },
+    "netiquette": {
+      "term": "Netiquette",
+      "category": "slang",
+      "definition": "Good manners online: \"net\" and \"etiquette\" together. For example, reading back a little before you ask, and not writing in capitals, which reads as shouting."
+    },
+    "normie": {
+      "term": "Normie",
+      "category": "slang",
+      "definition": "A slightly mocking word for a person with ordinary tastes, or one who does not know some group's habits."
+    },
+    "glhf": {
+      "term": "GLHF (good luck, have fun)",
+      "category": "slang",
+      "definition": "A friendly greeting before a game starts."
+    },
+    "gg": {
+      "term": "GG (good game)",
+      "category": "slang",
+      "definition": "Said when a game ends, win or lose, as a handshake would be. Said by the winning side before the end, or with \"ez\" (easy), it is an insult."
+    },
+    "noob": {
+      "term": "Noob, newbie",
+      "category": "slang",
+      "definition": "A beginner. \"Newbie\" is friendly or neutral. \"Noob\" is often an insult, meaning you play badly."
+    },
+    "nerf": {
+      "term": "Nerf",
+      "category": "slang",
+      "definition": "To make something in a game weaker, so that it is fairer. The opposite is to buff it. Named after Nerf, the soft foam toys.",
+      "link": "https://en.wikipedia.org/wiki/Game_balance"
+    },
+    "buff (gaming)": {
+      "term": "Buff",
+      "category": "slang",
+      "definition": "To make something in a game stronger, for a while or for good; also the bonus itself. The opposite is a nerf or a debuff. Outside games, a \"buff\" person has big muscles."
+    },
+    "debuff": {
+      "term": "Debuff",
+      "category": "slang",
+      "definition": "An effect that makes a character weaker for a while, such as poison or being slowed down.",
+      "link": "https://en.wikipedia.org/wiki/Status_effect"
+    },
+    "grinding (gaming)": {
+      "term": "Grinding",
+      "category": "slang",
+      "definition": "Doing the same task in a game over and over to earn something, such as a level. Outside games, \"the grind\" is hard, dull daily work."
+    },
+    "farming (gaming)": {
+      "term": "Farming",
+      "category": "slang",
+      "definition": "In a game, collecting something again and again from the same place, such as coins or materials. It need not have anything to do with crops."
+    },
+    "loot": {
+      "term": "Loot",
+      "category": "slang",
+      "definition": "The things you collect in a game, from chests, for tasks or from beaten enemies. Outside games it means stolen goods."
+    },
+    "loot box": {
+      "term": "Loot box",
+      "category": "slang",
+      "definition": "A box in some games that you open, often for real money, without knowing what is inside. It works much like gambling, and some countries restrict it.",
+      "link": "https://en.wikipedia.org/wiki/Loot_box"
+    },
+    "mob (gaming)": {
+      "term": "Mob",
+      "category": "slang",
+      "definition": "A creature or enemy that the game controls. It is short for \"mobile\", because it moves."
+    },
+    "boss (gaming)": {
+      "term": "Boss",
+      "category": "slang",
+      "definition": "A very strong enemy, usually at the end of a stage. You are expected to lose to it a few times first."
+    },
+    "raid (gaming)": {
+      "term": "Raid",
+      "category": "slang",
+      "definition": "A long, hard challenge that a large team of players takes on together. On streaming sites, a raid is when one streamer sends all their viewers to another's show, which is friendly."
+    },
+    "pvp": {
+      "term": "PvP (player versus player)",
+      "category": "slang",
+      "definition": "Playing against other people."
+    },
+    "pve": {
+      "term": "PvE (player versus environment)",
+      "category": "slang",
+      "definition": "Playing against the game itself, not against other people."
+    },
+    "co-op": {
+      "term": "Co-op",
+      "category": "slang",
+      "definition": "Short for \"cooperative\". In a game, playing together on the same side. In daily life, a shop, farm or housing block owned and run by its own members."
+    },
+    "mmo": {
+      "term": "MMO (massively multiplayer online game)",
+      "category": "slang",
+      "definition": "A game in which a very large number of people share one world at the same time."
+    },
+    "rpg": {
+      "term": "RPG (role-playing game)",
+      "category": "slang",
+      "definition": "A game where you play a character who grows and makes choices in a story. In the news, RPG usually means a weapon, a rocket-propelled grenade."
+    },
+    "rng": {
+      "term": "RNG (random number generator)",
+      "category": "slang",
+      "definition": "Luck in a game: the part decided as if by dice. \"Bad RNG\" means bad luck."
+    },
+    "hp": {
+      "term": "HP (hit points)",
+      "category": "slang",
+      "definition": "How much harm a character can take before it dies. Also called health. Of an engine, HP is horsepower."
+    },
+    "dps": {
+      "term": "DPS (damage per second)",
+      "category": "slang",
+      "definition": "How fast a character or weapon does harm in a game; also the player whose job in the team is to do it."
+    },
+    "aoe": {
+      "term": "AoE (area of effect)",
+      "category": "slang",
+      "definition": "A power that touches everything inside an area and not one target only."
+    },
+    "aggro": {
+      "term": "Aggro",
+      "category": "slang",
+      "definition": "The attention of an enemy: the one it has decided to attack \"has aggro\". In British everyday talk, aggro is trouble or fighting."
+    },
+    "tank (gaming)": {
+      "term": "Tank",
+      "category": "slang",
+      "definition": "In a team game, the player who takes the blows so that the others are safe."
+    },
+    "healer (gaming)": {
+      "term": "Healer",
+      "category": "slang",
+      "definition": "In a team game, the player whose job is to keep the others alive."
+    },
+    "glass cannon": {
+      "term": "Glass cannon",
+      "category": "slang",
+      "definition": "Something that hits very hard but breaks at the first blow."
+    },
+    "camping (gaming)": {
+      "term": "Camping",
+      "category": "slang",
+      "definition": "Waiting in one good hiding place to catch other players as they pass. Allowed in most games, and disliked in most of them."
+    },
+    "griefing": {
+      "term": "Griefing",
+      "category": "slang",
+      "definition": "Spoiling a game for other people on purpose, for instance by wrecking what they built."
+    },
+    "gank": {
+      "term": "Gank",
+      "category": "slang",
+      "definition": "To attack a player by surprise, usually with several against one."
+    },
+    "smurf (gaming)": {
+      "term": "Smurf",
+      "category": "slang",
+      "definition": "A skilled player using a new account to look like a beginner and win easily. Unfair to the real beginners.",
+      "link": "https://en.wikipedia.org/wiki/Smurfing"
+    },
+    "carry (gaming)": {
+      "term": "Carry",
+      "category": "slang",
+      "definition": "To be so good that your team wins because of you. \"She carried us.\""
+    },
+    "cheese (gaming)": {
+      "term": "Cheese",
+      "category": "slang",
+      "definition": "To win with a cheap trick and not with skill. It often makes use of a gap in the rules."
+    },
+    "exploit": {
+      "term": "Exploit",
+      "category": "slang",
+      "definition": "A mistake in a game or program that people use for an advantage; also the act of using it. In security, a way to break in through such a mistake. If you find one, report it."
+    },
+    "glitch": {
+      "term": "Glitch",
+      "category": "slang",
+      "definition": "A small, sudden fault in a machine or program, often one that passes by itself."
+    },
+    "lag": {
+      "term": "Lag",
+      "category": "slang",
+      "definition": "A delay between what you do and what you see, usually because of a slow connection."
+    },
+    "ping (network)": {
+      "term": "Ping",
+      "category": "slang",
+      "definition": "The time a message takes to reach the other computer and come back, in thousandths of a second. Lower is better. \"Ping me\" means send me a short message."
+    },
+    "meta (gaming)": {
+      "term": "Meta",
+      "category": "slang",
+      "definition": "The ways of playing that most people think work best just now. About other things, \"meta\" means about itself, such as a film about making films."
+    },
+    "speedrun": {
+      "term": "Speedrun",
+      "category": "slang",
+      "definition": "Finishing a game as fast as you can, often racing others for the record."
+    },
+    "rage quit": {
+      "term": "Rage quit",
+      "category": "slang",
+      "definition": "To leave a game suddenly because you are angry at losing."
+    },
+    "tilted (slang)": {
+      "term": "Tilted",
+      "category": "slang",
+      "definition": "So annoyed by losing that you start to play worse. The cure is a break."
+    },
+    "sweaty (gaming)": {
+      "term": "Sweaty",
+      "category": "slang",
+      "definition": "Trying very hard at a game that others are playing for fun. Usually a tease or a complaint."
+    },
+    "easter egg": {
+      "term": "Easter egg",
+      "category": "slang",
+      "definition": "A small secret or joke that the makers hid in a game, film or program for people to find."
+    },
+    "mod": {
+      "term": "Mod",
+      "category": "slang",
+      "definition": "A change to a game made by its players and not by its makers. In a chat, \"mod\" is short for moderator, a person who keeps order."
+    },
+    "vanilla (slang)": {
+      "term": "Vanilla",
+      "category": "slang",
+      "definition": "The plain, original version of something, with nothing added. From the ice cream that many people think of as the plain one."
+    },
+    "skin (gaming)": {
+      "term": "Skin",
+      "category": "slang",
+      "definition": "A different look for a character or tool in a game that does not change what it can do."
+    },
+    "sandbox": {
+      "term": "Sandbox",
+      "category": "slang",
+      "definition": "A game with no fixed goal, where you make your own fun. In computing, a closed-off place to run something so that it cannot harm anything else."
+    },
+    "permadeath": {
+      "term": "Permadeath",
+      "category": "slang",
+      "definition": "A rule in some games: when your character dies it is gone for good, and you start again from the beginning."
+    },
+    "cooldown": {
+      "term": "Cooldown",
+      "category": "slang",
+      "definition": "The wait before you can use something in a game again."
+    },
+    "pay-to-win": {
+      "term": "Pay-to-win",
+      "category": "slang",
+      "definition": "Said of a game where people who spend real money get an advantage over those who do not. A complaint."
+    },
+    "clutch (slang)": {
+      "term": "Clutch",
+      "category": "slang",
+      "definition": "Done at the last moment, when everything depended on it. \"That was a clutch save.\""
+    },
+    "rekt": {
+      "term": "Rekt",
+      "category": "slang",
+      "definition": "\"Wrecked\", spelled as it sounds: beaten badly in a game, or having lost a lot of money."
+    },
+    "goat (slang)": {
+      "term": "GOAT (greatest of all time)",
+      "category": "slang",
+      "definition": "High praise: the best there has ever been at something. \"She's the GOAT.\" In older sports talk, \"the goat\" was the player blamed for losing."
+    },
+    "sus (slang)": {
+      "term": "Sus",
+      "category": "slang",
+      "definition": "Short for \"suspicious\" or \"suspect\": something about it does not seem right. The game Among Us made it popular."
+    },
+    "no cap (slang)": {
+      "term": "Cap, no cap",
+      "category": "slang",
+      "definition": "\"Cap\" is a lie, and \"no cap\" means \"no lie, I mean it\". \"That's cap\" says you do not believe it. From African American English."
+    },
+    "bet (slang)": {
+      "term": "Bet",
+      "category": "slang",
+      "definition": "As an answer on its own: \"yes, agreed, will do\". No money is involved."
+    },
+    "slay (slang)": {
+      "term": "Slay",
+      "category": "slang",
+      "definition": "To do something extremely well, or to look wonderful. It spread from Black, Latino and gay ballroom culture in the United States.",
+      "link": "https://en.wikipedia.org/wiki/Slay_(slang)"
+    },
+    "lit (slang)": {
+      "term": "Lit",
+      "category": "slang",
+      "definition": "Exciting, a lot of fun. \"The party was lit.\" An older use means drunk."
+    },
+    "fire (slang)": {
+      "term": "Fire",
+      "category": "slang",
+      "definition": "Very good. \"This soup is fire.\" If somebody shouts it by itself, there is a real fire."
+    },
+    "sick (slang)": {
+      "term": "Sick",
+      "category": "slang",
+      "definition": "Among young people it can mean very good: \"That's sick!\" It can also mean ill, or disgusting, so go by the tone of voice."
+    },
+    "dope (slang)": {
+      "term": "Dope",
+      "category": "slang",
+      "definition": "Very good. It is also an old word for illegal drugs, and for a stupid person."
+    },
+    "mid (slang)": {
+      "term": "Mid",
+      "category": "slang",
+      "definition": "Not bad, not good: disappointing. It is short for \"middle\" and is meant as a put-down."
+    },
+    "salty (slang)": {
+      "term": "Salty",
+      "category": "slang",
+      "definition": "Bitter or annoyed about a small thing, such as losing a game."
+    },
+    "shade (slang)": {
+      "term": "Shade",
+      "category": "slang",
+      "definition": "A quiet, clever insult that is not said straight out. \"To throw shade\" is to give one. It comes from Black and gay ballroom culture in the United States."
+    },
+    "tea (slang)": {
+      "term": "Tea",
+      "category": "slang",
+      "definition": "Gossip or news. \"Spill the tea\" means tell us what happened."
+    },
+    "flex (slang)": {
+      "term": "Flex",
+      "category": "slang",
+      "definition": "To show off something you have or can do, as if tightening a muscle to be admired. \"Weird flex\" means that it is an odd thing to boast about."
+    },
+    "drip (slang)": {
+      "term": "Drip",
+      "category": "slang",
+      "definition": "Stylish clothes and the confidence to wear them."
+    },
+    "fit (slang)": {
+      "term": "Fit",
+      "category": "slang",
+      "definition": "Short for \"outfit\", the clothes somebody has on. In Britain, \"fit\" also means good-looking."
+    },
+    "vibe": {
+      "term": "Vibe",
+      "category": "slang",
+      "definition": "The feeling that a person or place gives you. \"This cafe has a nice vibe.\" \"To vibe\" with somebody is to get on easily with them."
+    },
+    "lowkey": {
+      "term": "Lowkey",
+      "category": "slang",
+      "definition": "A little, or quietly, without wanting to make much of it: \"I lowkey want to go home.\" The opposite is highkey, openly and strongly."
+    },
+    "rizz": {
+      "term": "Rizz",
+      "category": "slang",
+      "definition": "Charm, above all the skill of winning somebody's romantic interest by talking. It is usually explained as the middle of the word \"charisma\".",
+      "link": "https://en.wikipedia.org/wiki/Rizz"
+    },
+    "simp": {
+      "term": "Simp",
+      "category": "slang",
+      "definition": "A mocking word for somebody who does far too much for a person they are attracted to and gets nothing back. It is often thrown at men who are only being kind."
+    },
+    "stan (slang)": {
+      "term": "Stan",
+      "category": "slang",
+      "definition": "A very devoted fan; also, to be one. \"I stan her.\" From Eminem's song \"Stan\", about a fan who goes too far."
+    },
+    "ship (slang)": {
+      "term": "Ship",
+      "category": "slang",
+      "definition": "To want two people or characters to become a couple. Short for \"relationship\". It has nothing to do with boats."
+    },
+    "situationship": {
+      "term": "Situationship",
+      "category": "slang",
+      "definition": "More than friends but not agreed to be a couple: a romance nobody has given a name."
+    },
+    "the ick": {
+      "term": "The ick",
+      "category": "slang",
+      "definition": "A sudden feeling of being put off somebody you liked, often over something tiny."
+    },
+    "delulu": {
+      "term": "Delulu",
+      "category": "slang",
+      "definition": "Playful form of \"delusional\": believing something because you wish it were so."
+    },
+    "based (slang)": {
+      "term": "Based",
+      "category": "slang",
+      "definition": "Praise for somebody who says what they think without caring who minds. Often it just means \"I agree\". Outside slang, \"based on\" means built from."
+    },
+    "bussin": {
+      "term": "Bussin",
+      "category": "slang",
+      "definition": "Extremely good, most often said of food. From African American English."
+    },
+    "finna": {
+      "term": "Finna",
+      "category": "slang",
+      "definition": "About to do something: \"I'm finna leave.\" From \"fixing to\", in African American English and the southern United States."
+    },
+    "yeet": {
+      "term": "Yeet",
+      "category": "slang",
+      "definition": "To throw something hard and without much care; also a shout of excitement."
+    },
+    "yap": {
+      "term": "Yap",
+      "category": "slang",
+      "definition": "To talk a lot about nothing much. It is what small dogs do."
+    },
+    "cooked (slang)": {
+      "term": "Cooked",
+      "category": "slang",
+      "definition": "In serious trouble, or finished. \"The test is tomorrow? We're cooked.\" But \"let him cook\" means let him get on with it, he is doing well."
+    },
+    "crash out": {
+      "term": "Crash out",
+      "category": "slang",
+      "definition": "To lose control of your temper and do something you will regret. In older use it means to fall asleep from tiredness."
+    },
+    "locked in (slang)": {
+      "term": "Locked in",
+      "category": "slang",
+      "definition": "Giving something your whole attention. It can still mean that the door will not open."
+    },
+    "w (slang)": {
+      "term": "W",
+      "category": "slang",
+      "definition": "A win: something good. \"Free lunch, big W.\" Also said \"dub\"."
+    },
+    "l (slang)": {
+      "term": "L",
+      "category": "slang",
+      "definition": "A loss: something bad or a failure. \"Take the L\" means accept that you lost and move on."
+    },
+    "ratio (slang)": {
+      "term": "Ratio",
+      "category": "slang",
+      "definition": "When an answer to a post gets more approval than the post itself, or a post gets far more angry replies than likes. A sign that people disagree with it."
+    },
+    "brainrot": {
+      "term": "Brainrot",
+      "category": "slang",
+      "definition": "Silly, endless online content, and the dull feeling after too much of it. Said half in jest."
+    },
+    "skibidi": {
+      "term": "Skibidi",
+      "category": "slang",
+      "definition": "A nonsense word from a series of animated videos, Skibidi Toilet. Children use it to mean good, bad or nothing at all."
+    },
+    "6-7 (slang)": {
+      "term": "6-7 (six seven)",
+      "category": "slang",
+      "definition": "A joke with no meaning, from a 2024 rap song. Children call it out when the numbers six and seven come up. If you do not see what is funny, you have understood it."
+    },
+    "aura (slang)": {
+      "term": "Aura",
+      "category": "slang",
+      "definition": "How impressive or cool somebody seems, counted in joke points. Tripping over in public \"costs you aura\"."
+    },
+    "sigma (slang)": {
+      "term": "Sigma",
+      "category": "slang",
+      "definition": "In youth slang, a cool person who goes their own way. It comes from sites that rank men by how dominant they are, so some people dislike it. For most children it is only a joke word for \"good\"."
+    },
+    "glow up": {
+      "term": "Glow up",
+      "category": "slang",
+      "definition": "A big change for the better in how somebody looks, lives or feels."
+    },
+    "touch grass": {
+      "term": "Touch grass",
+      "category": "slang",
+      "definition": "\"Go outside\": told to somebody who has spent too long online and lost their sense of what matters. Usually an insult."
+    },
+    "rent free": {
+      "term": "Living rent free (in your head)",
+      "category": "slang",
+      "definition": "Said of something or somebody you cannot stop thinking about."
+    },
+    "main character": {
+      "term": "Main character",
+      "category": "slang",
+      "definition": "Somebody who acts as if life were a film about them. It can be praise for enjoying your own life, or a complaint about selfishness."
+    },
+    "hits different": {
+      "term": "Hits different",
+      "category": "slang",
+      "definition": "Feels better, or stronger, than usual in a way that is hard to explain. \"Cold water hits different after work.\""
+    },
+    "red flag (slang)": {
+      "term": "Red flag",
+      "category": "slang",
+      "definition": "A warning sign about a person, job or offer. A \"green flag\" is a good sign. \"Asks for money before you have met: red flag.\""
+    },
+    "gaslighting": {
+      "term": "Gaslighting",
+      "category": "slang",
+      "definition": "Making somebody doubt their own memory or mind, for instance by insisting that something they saw never happened. It is a form of abuse. People also use it loosely for any lie. From the play Gas Light.",
+      "link": "https://en.wikipedia.org/wiki/Gaslighting"
+    },
+    "love bombing": {
+      "term": "Love bombing",
+      "category": "slang",
+      "definition": "Flooding somebody with attention, gifts and promises very early, to gain a hold over them. A warning sign when it comes with pressure to hurry."
+    },
+    "karen (slang)": {
+      "term": "Karen",
+      "category": "slang",
+      "definition": "A mocking name for a woman who complains rudely and expects special treatment, as in \"asks for the manager\". It is unkind, some find it unfair to women, and it is hard on people whose name really is Karen."
+    },
+    "ok boomer": {
+      "term": "OK boomer",
+      "category": "slang",
+      "definition": "A dismissive reply from a younger person, meaning that your views are old-fashioned. A \"baby boomer\" was born between about 1946 and 1964. Rude to older people."
+    },
+    "gen z": {
+      "term": "Gen Z, Gen Alpha",
+      "category": "slang",
+      "definition": "Names for age groups. Gen Z were born from about 1997 to 2012, Gen Alpha after them. Before them came millennials (about 1981 to 1996) and Gen X (about 1965 to 1980). The years are rough.",
+      "link": "https://en.wikipedia.org/wiki/Generation_Z"
+    },
+    "nepo baby": {
+      "term": "Nepo baby",
+      "category": "slang",
+      "definition": "Somebody whose success was helped by famous or powerful parents. From \"nepotism\", giving jobs to your own family."
+    },
+    "extra (slang)": {
+      "term": "Extra",
+      "category": "slang",
+      "definition": "Too much: more dramatic or showy than the moment needs. \"A cake with fireworks? So extra.\""
+    },
+    "basic (slang)": {
+      "term": "Basic",
+      "category": "slang",
+      "definition": "Liking only what everybody else likes. An unkind word when said of a person."
+    },
+    "slaps (slang)": {
+      "term": "Slaps",
+      "category": "slang",
+      "definition": "Is very good, said above all of music. \"This song slaps.\" Nobody is hit."
+    },
+    "bro": {
+      "term": "Bro, bruh",
+      "category": "slang",
+      "definition": "\"Brother\": a friendly way to speak to a friend. \"Bruh\" on its own mostly shows disbelief or disappointment."
+    },
+    "hook up (slang)": {
+      "term": "Hook up",
+      "category": "slang",
+      "definition": "To have a casual sexual meeting with somebody. It can also be quite innocent: to connect a machine, or to help somebody get something, so listen to the rest of the sentence."
+    },
+    "netflix and chill": {
+      "term": "Netflix and chill",
+      "category": "slang",
+      "definition": "It sounds like watching a film together, but as an invitation it usually means sex. If you want only the film, say so."
+    },
+    "gonna": {
+      "term": "Gonna, wanna, gotta",
+      "category": "slang",
+      "definition": "How \"going to\", \"want to\" and \"have got to\" sound in quick speech. Fine in messages to friends; write the full words in letters and at school."
+    },
+    "ain't": {
+      "term": "Ain't",
+      "category": "slang",
+      "definition": "\"Is not\", \"are not\" or \"have not\". Very common in speech and songs, but many people count it as bad English, so avoid it in exams and formal writing."
+    },
+    "y'all": {
+      "term": "Y'all",
+      "category": "slang",
+      "definition": "\"You all\": speaking to more than one person. From the southern United States, and now heard far beyond it."
+    },
+    "dunno": {
+      "term": "Dunno",
+      "category": "slang",
+      "definition": "\"Don't know\", as it sounds in quick speech. \"Lemme\" (let me), \"gimme\" (give me) and \"kinda\" (kind of) are made the same way."
+    },
+    "nah": {
+      "term": "Nah, nope, yep",
+      "category": "slang",
+      "definition": "Casual ways to say no (nah, nope) and yes (yep, yeah). Too casual for a judge or an examiner."
+    },
+    "what's up": {
+      "term": "What's up?",
+      "category": "slang",
+      "definition": "\"Hello, how are you?\" In the United States, \"not much\" is a normal answer. It can also mean \"what is wrong?\" if you look worried. Also \"sup\" and \"wassup\"."
+    },
+    "my bad": {
+      "term": "My bad",
+      "category": "slang",
+      "definition": "\"That was my mistake, sorry.\" For small things only; it sounds careless after real harm."
+    },
+    "no worries": {
+      "term": "No worries",
+      "category": "slang",
+      "definition": "\"It is all right\", or \"you are welcome\"."
+    },
+    "hang out": {
+      "term": "Hang out",
+      "category": "slang",
+      "definition": "To spend relaxed time with somebody, with nothing special planned."
+    },
+    "chill (slang)": {
+      "term": "Chill",
+      "category": "slang",
+      "definition": "Relaxed, or to relax: \"a chill evening\". \"Chill!\" or \"chill out\" tells somebody to calm down, which seldom helps an angry person."
+    },
+    "cool (slang)": {
+      "term": "Cool",
+      "category": "slang",
+      "definition": "Good, fashionable, or simply \"all right\": \"Is seven o'clock cool?\""
+    },
+    "dude": {
+      "term": "Dude",
+      "category": "slang",
+      "definition": "A man, or a casual way to speak to a friend, now often of any gender. Too casual for a stranger in authority."
+    },
+    "guys": {
+      "term": "Guys, you guys",
+      "category": "slang",
+      "definition": "Men; but \"you guys\" in the United States usually means everybody present. Some people prefer \"everyone\", \"folks\" or \"y'all\"."
+    },
+    "broke (slang)": {
+      "term": "Broke",
+      "category": "slang",
+      "definition": "Having no money. \"I can't, I'm broke.\" The British word is skint."
+    },
+    "buck (slang)": {
+      "term": "Buck",
+      "category": "slang",
+      "definition": "One dollar, in the United States, Canada and Australia. \"Ten bucks\" is ten dollars. \"To pass the buck\" is to push your duty onto somebody else."
+    },
+    "grand (money)": {
+      "term": "Grand",
+      "category": "slang",
+      "definition": "A thousand dollars or pounds. \"Five grand\" is 5,000. It is never \"five grands\"."
+    },
+    "quid": {
+      "term": "Quid",
+      "category": "slang",
+      "definition": "One British pound. \"Ten quid\" is ten pounds, with no s."
+    },
+    "ripoff": {
+      "term": "Rip-off",
+      "category": "slang",
+      "definition": "Something that costs far more than it is worth, or a cheat. \"To be ripped off\" is to be charged too much."
+    },
+    "freebie": {
+      "term": "Freebie",
+      "category": "slang",
+      "definition": "Something you are given free."
+    },
+    "legit": {
+      "term": "Legit",
+      "category": "slang",
+      "definition": "Short for \"legitimate\": real, honest, allowed. \"Is this shop legit?\" is a good thing to ask before you pay."
+    },
+    "sketchy": {
+      "term": "Sketchy, dodgy",
+      "category": "slang",
+      "definition": "Not to be trusted, or not safe. \"Sketchy\" is mostly American and \"dodgy\" mostly British."
+    },
+    "awesome": {
+      "term": "Awesome",
+      "category": "slang",
+      "definition": "Very good. It once meant \"filling you with awe\", but now a sandwich can be awesome."
+    },
+    "gross (slang)": {
+      "term": "Gross",
+      "category": "slang",
+      "definition": "Disgusting. On a payslip, \"gross pay\" is something else: your pay before tax is taken off."
+    },
+    "nuts (slang)": {
+      "term": "Nuts",
+      "category": "slang",
+      "definition": "Crazy: \"That's nuts.\" \"Nuts about\" something means very fond of it. In the plural it can also be a rude word for testicles."
+    },
+    "pissed": {
+      "term": "Pissed",
+      "category": "slang",
+      "definition": "In the United States, angry. In Britain and Ireland, drunk; \"pissed off\" is angry there. Mildly rude everywhere."
+    },
+    "wasted (slang)": {
+      "term": "Wasted",
+      "category": "slang",
+      "definition": "Very drunk, or strongly affected by drugs."
+    },
+    "hangover": {
+      "term": "Hangover",
+      "category": "slang",
+      "definition": "The headache and sickness on the day after drinking too much alcohol."
+    },
+    "crap (slang)": {
+      "term": "Crap",
+      "category": "slang",
+      "definition": "Rubbish, or something of bad quality. It is a mildly rude word for faeces."
+    },
+    "badass": {
+      "term": "Badass",
+      "category": "slang",
+      "definition": "Tough and impressive, usually as praise. A little rude, because of the word \"ass\"."
+    },
+    "suck (slang)": {
+      "term": "Sucks",
+      "category": "slang",
+      "definition": "Is bad or disappointing. \"That sucks\" also shows sympathy: \"I'm sorry that happened\". Slightly rude to some ears."
+    },
+    "screw up (slang)": {
+      "term": "Screw up, mess up",
+      "category": "slang",
+      "definition": "To make a mistake or spoil something. \"Mess up\" is the more polite of the two."
+    },
+    "freak out (slang)": {
+      "term": "Freak out",
+      "category": "slang",
+      "definition": "To lose your calm suddenly, from fear, anger or joy."
+    },
+    "crush (slang)": {
+      "term": "Crush",
+      "category": "slang",
+      "definition": "Romantic feelings for somebody, often kept secret; also the person they are for."
+    },
+    "bail (slang)": {
+      "term": "Bail",
+      "category": "slang",
+      "definition": "To leave early or drop a plan. \"He bailed on us.\" In law, bail lets somebody wait for their trial at home, often against a sum of money."
+    },
+    "swag (slang)": {
+      "term": "Swag",
+      "category": "slang",
+      "definition": "Free things given out at an event, often with a company's name on them. Also a confident style."
+    },
+    "gig": {
+      "term": "Gig",
+      "category": "slang",
+      "definition": "A single paid job, above all a musician's show. \"Gig work\" is paid by the task, usually without holidays, sick pay or a promise of more."
+    },
+    "side hustle": {
+      "term": "Side hustle",
+      "category": "slang",
+      "definition": "Work you do for extra money beside your main job."
+    },
+    "couch surfing": {
+      "term": "Couch surfing",
+      "category": "slang",
+      "definition": "Sleeping on friends' sofas, one after another. It can be a cheap way to travel, or a hidden kind of homelessness."
+    },
+    "dumpster diving": {
+      "term": "Dumpster diving",
+      "category": "slang",
+      "definition": "Looking through shops' or neighbours' rubbish for food or things that are still good. Rules differ from place to place."
+    },
+    "hood (slang)": {
+      "term": "The hood",
+      "category": "slang",
+      "definition": "Short for \"neighbourhood\": a poor part of a city, often one where Black Americans live. Fine from people who live there; from outsiders it can offend."
+    },
+    "cheers": {
+      "term": "Cheers",
+      "category": "slang",
+      "definition": "Said when people raise their glasses to drink. In Britain and Australia it is also an everyday \"thank you\" or \"goodbye\"."
+    },
+    "mate (slang)": {
+      "term": "Mate",
+      "category": "slang",
+      "definition": "In Britain, Australia and New Zealand, a friend, or a friendly way to speak to a stranger. In an angry voice it is a warning. For animals, and for some Americans, a mate is a partner."
+    },
+    "pants": {
+      "term": "Pants",
+      "category": "slang",
+      "definition": "In the United States, trousers. In Britain, underwear, or slang for \"rubbish\". A compliment on somebody's pants may surprise them in London."
+    },
+    "fanny (slang)": {
+      "term": "Fanny",
+      "category": "slang",
+      "definition": "In the United States, a mild word for your bottom, as in \"fanny pack\", a small bag on a belt. In Britain, Ireland and Australia it is a rude word for a woman's genitals; the bag there is a bum bag."
+    },
+    "thongs": {
+      "term": "Thongs",
+      "category": "slang",
+      "definition": "In Australia, light rubber sandals, called flip-flops elsewhere. In most other countries, very small underwear."
+    },
+    "rubber (slang)": {
+      "term": "Rubber (eraser or condom)",
+      "category": "slang",
+      "definition": "In Britain, the thing that removes pencil marks. In the United States, a condom; there you ask for an eraser."
+    },
+    "chips (food)": {
+      "term": "Chips",
+      "category": "slang",
+      "definition": "In Britain, thick fried potatoes served hot. In the United States, thin crunchy slices from a bag, which the British call crisps. In computing, the tiny circuits inside a machine."
+    },
+    "football": {
+      "term": "Football",
+      "category": "slang",
+      "definition": "In most of the world, the game played with the feet, which Americans call soccer. In the United States, American football. Australia has a football of its own too."
+    },
+    "first floor": {
+      "term": "First floor",
+      "category": "slang",
+      "definition": "In the United States, the floor at street level. In Britain and much of Europe, the floor above that one. It matters when you are meeting somebody or carrying a sofa."
+    },
+    "to table": {
+      "term": "To table (something)",
+      "category": "slang",
+      "definition": "In Britain, to bring a matter up for discussion now. In the United States, to put it off until later: the opposite. In a meeting with both, say which you mean."
+    },
+    "knock up (slang)": {
+      "term": "Knock up",
+      "category": "slang",
+      "definition": "In Britain it can mean to make something quickly, or to wake somebody by knocking. In the United States it is a rough way to say \"make pregnant\"."
+    },
+    "restroom": {
+      "term": "Bathroom, restroom, loo",
+      "category": "slang",
+      "definition": "All can mean the toilet. \"Restroom\" is American, \"washroom\" Canadian, \"loo\" and \"toilet\" British. In a house, a bathroom is also the room with the bath."
+    },
+    "rubbish": {
+      "term": "Rubbish",
+      "category": "slang",
+      "definition": "The British word for trash or garbage; also \"nonsense\" or \"very bad\"."
+    },
+    "root (slang)": {
+      "term": "Root",
+      "category": "slang",
+      "definition": "In the United States, \"to root for\" a team is to cheer for it. In Australia and New Zealand, \"root\" is a rude word for sex, so say \"barrack for\" or \"support\"."
+    },
+    "bugger": {
+      "term": "Bugger",
+      "category": "slang",
+      "definition": "In Britain, Australia and New Zealand, a common word of annoyance, or for a person: \"poor bugger\". Mildly rude; its first meaning is a sexual act."
+    },
+    "bloody (slang)": {
+      "term": "Bloody",
+      "category": "slang",
+      "definition": "In Britain and Australia, a word that makes the next one stronger: \"bloody good\". Mildly rude, so not for the office or somebody's grandmother."
+    },
+    "knackered": {
+      "term": "Knackered",
+      "category": "slang",
+      "definition": "British: very tired, or, of a thing, worn out. \"My bike's knackered.\""
+    },
+    "gutted (slang)": {
+      "term": "Gutted",
+      "category": "slang",
+      "definition": "British: bitterly disappointed."
+    },
+    "chuffed": {
+      "term": "Chuffed",
+      "category": "slang",
+      "definition": "British: very pleased, often a little proud."
+    },
+    "gobsmacked": {
+      "term": "Gobsmacked",
+      "category": "slang",
+      "definition": "British: so surprised that you cannot speak. \"Gob\" is slang for mouth."
+    },
+    "cheeky": {
+      "term": "Cheeky",
+      "category": "slang",
+      "definition": "British: a little rude, but in a playful way. \"A cheeky biscuit\" is a small treat you should perhaps not have."
+    },
+    "arvo": {
+      "term": "Arvo",
+      "category": "slang",
+      "definition": "Australian: afternoon. Australians shorten many words this way, such as \"brekkie\" (breakfast) and \"barbie\" (barbecue).",
+      "link": "https://en.wikipedia.org/wiki/Diminutives_in_Australian_English"
+    },
+    "piece of cake": {
+      "term": "Piece of cake",
+      "category": "slang",
+      "definition": "Something very easy. No cake is offered."
+    },
+    "break a leg": {
+      "term": "Break a leg",
+      "category": "slang",
+      "definition": "\"Good luck\", said to somebody about to go on stage. Performers think that saying \"good luck\" brings bad luck."
+    },
+    "under the weather": {
+      "term": "Under the weather",
+      "category": "slang",
+      "definition": "Slightly ill."
+    },
+    "rain check": {
+      "term": "Rain check",
+      "category": "slang",
+      "definition": "\"Can I take a rain check?\" means not today, but please ask me another time. From tickets to ball games stopped by rain."
+    },
+    "ballpark figure": {
+      "term": "Ballpark figure",
+      "category": "slang",
+      "definition": "A rough number, near enough to plan with. \"What's your ballpark?\" asks for a guess, not a promise."
+    },
+    "rule of thumb": {
+      "term": "Rule of thumb",
+      "category": "slang",
+      "definition": "A simple rule that is right most of the time, learned by doing and not exact."
+    },
+    "heads-up": {
+      "term": "Heads-up",
+      "category": "slang",
+      "definition": "A warning or a word in advance. \"Thanks for the heads-up.\" Shouted as \"heads up!\", it means something is about to hit you: look out."
+    },
+    "no-brainer": {
+      "term": "No-brainer",
+      "category": "slang",
+      "definition": "A choice so clear that it needs no thought."
+    },
+    "cut corners": {
+      "term": "Cut corners",
+      "category": "slang",
+      "definition": "To do a job quickly or cheaply by leaving out things that matter. With wiring, food or ladders, it is how people get hurt."
+    },
+    "arm and a leg": {
+      "term": "Cost an arm and a leg",
+      "category": "slang",
+      "definition": "To be very expensive."
+    },
+    "call it a day": {
+      "term": "Call it a day",
+      "category": "slang",
+      "definition": "To stop working for now, because enough has been done or because it is late."
+    },
+    "hit the sack": {
+      "term": "Hit the sack, hit the hay",
+      "category": "slang",
+      "definition": "To go to bed."
+    },
+    "hit the road": {
+      "term": "Hit the road",
+      "category": "slang",
+      "definition": "To leave, or to start a journey."
+    },
+    "play it by ear": {
+      "term": "Play it by ear",
+      "category": "slang",
+      "definition": "To decide as you go and not plan ahead, as a musician plays without written music."
+    },
+    "on the same page": {
+      "term": "On the same page",
+      "category": "slang",
+      "definition": "Understanding a plan in the same way. \"Let's make sure we're on the same page.\""
+    },
+    "ball is in your court": {
+      "term": "The ball is in your court",
+      "category": "slang",
+      "definition": "It is your turn to act or decide. From tennis."
+    },
+    "get the hang of": {
+      "term": "Get the hang of (something)",
+      "category": "slang",
+      "definition": "To learn how to do something after some practice."
+    },
+    "beat around the bush": {
+      "term": "Beat around the bush",
+      "category": "slang",
+      "definition": "To talk about everything but the point, usually because the point is awkward."
+    },
+    "spill the beans": {
+      "term": "Spill the beans, let the cat out of the bag",
+      "category": "slang",
+      "definition": "To tell a secret, often by accident."
+    },
+    "bite the bullet": {
+      "term": "Bite the bullet",
+      "category": "slang",
+      "definition": "To make yourself do something hard or unpleasant that you have been putting off."
+    },
+    "back to square one": {
+      "term": "Back to square one, back to the drawing board",
+      "category": "slang",
+      "definition": "Starting again from the beginning, because the last try did not work."
+    },
+    "long story short": {
+      "term": "Long story short",
+      "category": "slang",
+      "definition": "\"I will leave out the details and tell you how it ended.\""
+    },
+    "sleep on it": {
+      "term": "Sleep on it",
+      "category": "slang",
+      "definition": "To wait until tomorrow before you decide. Good advice when somebody is hurrying you."
+    },
+    "once in a blue moon": {
+      "term": "Once in a blue moon",
+      "category": "slang",
+      "definition": "Very seldom."
+    },
+    "pull your leg": {
+      "term": "Pull somebody's leg",
+      "category": "slang",
+      "definition": "To tease somebody by telling them something untrue, as a joke."
+    },
+    "grain of salt": {
+      "term": "Take it with a grain of salt",
+      "category": "slang",
+      "definition": "Do not believe all of it. The British say \"a pinch of salt\"."
+    },
+    "elephant in the room": {
+      "term": "The elephant in the room",
+      "category": "slang",
+      "definition": "A big, awkward problem that everybody sees and nobody mentions."
+    },
+    "throw under the bus": {
+      "term": "Throw somebody under the bus",
+      "category": "slang",
+      "definition": "To let somebody else take the blame in order to save yourself."
+    },
+    "hold your horses": {
+      "term": "Hold your horses",
+      "category": "slang",
+      "definition": "Wait; slow down."
+    },
+    "cold feet": {
+      "term": "Get cold feet",
+      "category": "slang",
+      "definition": "To become too nervous to do something you had agreed to do."
+    },
+    "raining cats and dogs": {
+      "term": "Raining cats and dogs",
+      "category": "slang",
+      "definition": "Raining very hard. People know this one from lessons more than they say it; \"it's pouring\" is commoner."
+    },
+    "kick the bucket": {
+      "term": "Kick the bucket",
+      "category": "slang",
+      "definition": "To die. Joking and disrespectful, so never say it to somebody who is grieving; \"passed away\" is the gentle form."
+    },
+    "jump the gun": {
+      "term": "Jump the gun",
+      "category": "slang",
+      "definition": "To start too early, before you should. From runners who set off before the starting shot."
+    },
+    "keep me posted": {
+      "term": "Keep me posted",
+      "category": "slang",
+      "definition": "Send me news as things happen."
+    },
+    "two cents": {
+      "term": "My two cents",
+      "category": "slang",
+      "definition": "My opinion, offered modestly. \"Just my two cents.\""
+    },
+    "low-hanging fruit": {
+      "term": "Low-hanging fruit",
+      "category": "slang",
+      "definition": "The easy part of a job, which gives results with little effort. Do it first."
+    },
+    "silver bullet": {
+      "term": "Silver bullet",
+      "category": "slang",
+      "definition": "One simple thing that solves a hard problem at once. Mostly used to say that there isn't one."
+    },
+    "snake oil": {
+      "term": "Snake oil",
+      "category": "slang",
+      "definition": "A product sold with big promises that does nothing, above all a false cure. The seller is a \"snake oil salesman\"."
+    },
+    "hodl": {
+      "term": "HODL",
+      "category": "slang",
+      "definition": "To keep your coins and not sell, whatever the price does. It began as a misspelling of \"hold\" in a 2013 forum post; \"hold on for dear life\" was made up for it afterwards."
+    },
+    "to the moon": {
+      "term": "To the moon",
+      "category": "slang",
+      "definition": "A cheer that a coin's price will rise enormously. It is a hope or a sales pitch, never a fact. \"Wen moon?\" is a joke about asking when."
+    },
+    "rug pull": {
+      "term": "Rug pull",
+      "category": "slang",
+      "definition": "A swindle in which the people behind a coin take the money that others put in and disappear, leaving a coin worth nothing. As if the rug you stood on were pulled away. \"Rugged\" is what it leaves you."
+    },
+    "pump and dump": {
+      "term": "Pump and dump",
+      "category": "slang",
+      "definition": "A fraud: a group buys a cheap coin or share, praises it loudly so that others buy and the price climbs, then sells everything. The late buyers lose their money."
+    },
+    "diamond hands": {
+      "term": "Diamond hands, paper hands",
+      "category": "slang",
+      "definition": "\"Diamond hands\" keep a coin or share however far it falls. \"Paper hands\" sell at the first fright. Both are used to make people ashamed of selling, and that is no reason to hold on."
+    },
+    "whale (slang)": {
+      "term": "Whale",
+      "category": "slang",
+      "definition": "Somebody who holds so much of a coin that one sale by them moves its price. In games, a player who spends huge sums."
+    },
+    "shill": {
+      "term": "Shill",
+      "category": "slang",
+      "definition": "Somebody who praises a coin or product without saying that they are paid for it or gain by it. \"To shill\" is to do that."
+    },
+    "dyor": {
+      "term": "DYOR (do your own research)",
+      "category": "slang",
+      "definition": "Check it yourself before you put money in. Good advice, but sellers also write it so that they can blame you afterwards."
+    },
+    "nfa (chat)": {
+      "term": "NFA (not financial advice)",
+      "category": "slang",
+      "definition": "The writer does not want to be blamed if you lose money on what they said. The words do not make the tip any safer."
+    },
+    "fud": {
+      "term": "FUD (fear, uncertainty and doubt)",
+      "category": "slang",
+      "definition": "Bad news spread to frighten people. Among coin holders it is also used to wave away fair questions, so look at the question itself."
+    },
+    "degen": {
+      "term": "Degen",
+      "category": "slang",
+      "definition": "Short for \"degenerate\": somebody who bets money on very risky coins. Many say it of themselves, half proudly."
+    },
+    "ape in": {
+      "term": "Ape in",
+      "category": "slang",
+      "definition": "To put in a lot of money at once without checking first. It is how many people lose it."
+    },
+    "bagholder": {
+      "term": "Bagholder",
+      "category": "slang",
+      "definition": "Somebody still holding a coin or share after its price has collapsed. \"Left holding the bag.\""
+    },
+    "exit liquidity": {
+      "term": "Exit liquidity",
+      "category": "slang",
+      "definition": "The late buyers whose money lets the early holders sell and leave. If strangers are eager for you to buy, it may be you."
+    },
+    "wagmi": {
+      "term": "WAGMI, NGMI",
+      "category": "slang",
+      "definition": "\"We're all going to make it\" and \"not going to make it\": cheers and jeers about getting rich from coins. Neither knows."
+    },
+    "gm (greeting)": {
+      "term": "GM (good morning)",
+      "category": "slang",
+      "definition": "A friendly greeting in coin and online art groups at any hour. GN is good night. In a tabletop game, the GM is the game master, who runs the story."
+    },
+    "airdrop (coins)": {
+      "term": "Airdrop",
+      "category": "slang",
+      "definition": "Free coins sent to many wallets, usually as advertising. Swindlers send them too: a coin or message you did not expect may lead to a site that empties your wallet. On Apple devices, AirDrop sends files to somebody nearby."
+    },
+    "memecoin": {
+      "term": "Memecoin",
+      "category": "slang",
+      "definition": "A coin made from a joke or a trend, with no purpose of its own. Its price rests only on attention, and many fall to almost nothing."
+    },
+    "jury-rig": {
+      "term": "Jury-rig",
+      "category": "slang",
+      "definition": "To make a quick repair with whatever is at hand. Good for getting home; do the proper repair after that. Also heard as \"jerry-rigged\"."
+    },
+    "bodge": {
+      "term": "Bodge",
+      "category": "slang",
+      "definition": "British: to make or repair something roughly. A \"bodge job\" may work, but do not trust your weight or your wiring to it."
+    },
+    "eyeball it": {
+      "term": "Eyeball it",
+      "category": "slang",
+      "definition": "To judge a size or an amount by looking and not measuring. Fine for soup. Not for medicine, wiring or a beam."
+    },
+    "elbow grease": {
+      "term": "Elbow grease",
+      "category": "slang",
+      "definition": "Hard physical work, above all scrubbing. You cannot buy it, though new workers have been sent to the shop for some."
+    },
+    "righty tighty": {
+      "term": "Righty tighty, lefty loosey",
+      "category": "slang",
+      "definition": "A rhyme for screws, bolts and taps: turn the top to the right to tighten and to the left to loosen. A few turn the other way on purpose, such as those on many fuel-gas bottles and on a bicycle's left pedal."
+    },
+    "measure twice": {
+      "term": "Measure twice, cut once",
+      "category": "slang",
+      "definition": "Check before you do something you cannot undo."
+    },
+    "green thumb": {
+      "term": "Green thumb",
+      "category": "slang",
+      "definition": "A gift for growing plants. The British say \"green fingers\". It is mostly practice."
+    },
+    "macgyver": {
+      "term": "MacGyver",
+      "category": "slang",
+      "definition": "To solve a problem cleverly with everyday objects. From a television hero who did it every week."
+    },
+    "snafu": {
+      "term": "SNAFU",
+      "category": "slang",
+      "definition": "A confused mess, or a plan gone wrong. A soldiers' word from the Second World War: \"situation normal, all f***ed up\". Many people use it without knowing that it holds a swear word.",
+      "link": "https://en.wikipedia.org/wiki/SNAFU"
+    },
+    "frankenstein (slang)": {
+      "term": "Frankenstein",
+      "category": "slang",
+      "definition": "To build one working thing out of parts of several broken ones; also the thing itself. After the scientist in Mary Shelley's novel."
+    },
+    "bricked": {
+      "term": "Bricked",
+      "category": "slang",
+      "definition": "Said of a phone or other device that will not start at all, often after a failed update. It is now as useful as a brick."
+    },
+    "percussive maintenance": {
+      "term": "Percussive maintenance",
+      "category": "slang",
+      "definition": "A joking name for hitting a machine to make it work."
+    },
+    "bug (software)": {
+      "term": "Bug",
+      "category": "slang",
+      "definition": "A mistake in a program that makes it do something wrong. Telling the makers what you did and what you saw is a real help."
+    },
+    "wip": {
+      "term": "WIP (work in progress)",
+      "category": "slang",
+      "definition": "Not finished yet: expect gaps and changes."
+    },
+    "lgtm": {
+      "term": "LGTM (looks good to me)",
+      "category": "slang",
+      "definition": "\"I have looked at it and I agree.\" Said when checking somebody's work, above all code."
+    },
+    "nitpick": {
+      "term": "Nitpick",
+      "category": "slang",
+      "definition": "A very small complaint. \"Nit:\" before a remark on somebody's work means \"tiny thing, feel free to ignore it\". Nits are the eggs of head lice."
+    },
+    "spaghetti code": {
+      "term": "Spaghetti code",
+      "category": "slang",
+      "definition": "A program so tangled that nobody can follow it from one end to the other."
+    },
+    "rubber duck": {
+      "term": "Rubber duck debugging",
+      "category": "slang",
+      "definition": "Explaining your problem aloud, step by step, to a toy duck. Saying it out loud often shows you the mistake. A patient friend works too.",
+      "link": "https://en.wikipedia.org/wiki/Rubber_duck_debugging"
+    },
+    "yak shaving": {
+      "term": "Yak shaving",
+      "category": "slang",
+      "definition": "A row of small jobs, each needed before the next, that takes you far from what you set out to do. To hang a shelf you need the drill, the drill needs a part, and the part is in the shed whose lock is stuck.",
+      "link": "https://en.wiktionary.org/wiki/yak_shaving"
+    },
+    "bikeshedding": {
+      "term": "Bikeshedding",
+      "category": "slang",
+      "definition": "Arguing at length about something small and easy, such as the colour of a bicycle shed, while the big, hard question gets no time.",
+      "link": "https://en.wikipedia.org/wiki/Law_of_triviality"
+    },
+    "dogfooding": {
+      "term": "Dogfooding",
+      "category": "slang",
+      "definition": "Using the thing you make yourself, so that you find its faults before others do. From \"eating your own dog food\"."
+    },
+    "kludge": {
+      "term": "Kludge",
+      "category": "slang",
+      "definition": "A clumsy answer to a problem that works for now. Some say it to rhyme with \"judge\", others with \"stooge\".",
+      "link": "https://en.wikipedia.org/wiki/Kludge"
+    },
+    "hotfix": {
+      "term": "Hotfix",
+      "category": "slang",
+      "definition": "A small, urgent repair to a program, sent out at once and not with the next planned update."
+    },
+    "beta (software)": {
+      "term": "Beta",
+      "category": "slang",
+      "definition": "A version given out for testing before it is finished. \"Alpha\" is earlier and rougher still."
+    },
+    "vaporware": {
+      "term": "Vaporware",
+      "category": "slang",
+      "definition": "Something announced with great excitement that never comes out."
+    },
+    "foss": {
+      "term": "FOSS (free and open-source software)",
+      "category": "slang",
+      "definition": "Programs that anybody may use, read, change and share. \"Free\" here is about freedom, though most cost nothing too."
+    },
+    "sneakernet": {
+      "term": "Sneakernet",
+      "category": "slang",
+      "definition": "Moving files by carrying them on a stick or disk and not sending them over a network. Sneakers are running shoes."
+    },
+    "roger (radio)": {
+      "term": "Roger",
+      "category": "slang",
+      "definition": "On the radio: \"I received all of your last message.\" It does not mean yes, and it does not mean that you will do it; that is \"wilco\".",
+      "link": "https://en.wikipedia.org/wiki/Procedure_word"
+    },
+    "wilco": {
+      "term": "Wilco",
+      "category": "slang",
+      "definition": "On the radio: \"I have received your message, I understand it and I will do it.\" Short for \"will comply\".",
+      "link": "https://en.wikipedia.org/wiki/Procedure_word"
+    },
+    "over and out": {
+      "term": "Over, out",
+      "category": "slang",
+      "definition": "On the radio, \"over\" means I have finished and am waiting for your answer. \"Out\" means I have finished and need no answer. Films say \"over and out\", but the two contradict each other.",
+      "link": "https://en.wikipedia.org/wiki/Procedure_word"
+    },
+    "copy that": {
+      "term": "Copy that",
+      "category": "slang",
+      "definition": "\"I heard you and I understand.\" From the radio, and now said face to face as well."
+    },
+    "mayday": {
+      "term": "Mayday",
+      "category": "slang",
+      "definition": "The call for help when lives are in immediate danger, said three times: \"Mayday, mayday, mayday.\" It takes priority over everything on the channel. Never say it on a real radio as a joke; false calls are a crime in many places. From the French \"m'aider\", help me.",
+      "link": "https://en.wikipedia.org/wiki/Mayday"
+    },
+    "pan-pan": {
+      "term": "Pan-pan",
+      "category": "slang",
+      "definition": "The radio call for a problem that is urgent but not yet a danger to life, said three times. One step below Mayday.",
+      "link": "https://en.wikipedia.org/wiki/Pan-pan"
+    },
+    "nominal (spaceflight)": {
+      "term": "Nominal",
+      "category": "slang",
+      "definition": "In spaceflight: normal, just as planned. \"All systems nominal\" is good news. Elsewhere, \"nominal\" means in name only, or a very small amount."
+    },
+    "scrub (launch)": {
+      "term": "Scrub",
+      "category": "slang",
+      "definition": "To call off a rocket launch for today. As an insult in games, a \"scrub\" is a poor player."
+    },
+    "go no-go": {
+      "term": "Go / no-go",
+      "category": "slang",
+      "definition": "The last check before something that cannot be undone, such as a launch: each person in turn says \"go\" or \"no-go\", and one no-go stops it."
+    },
+    "eva": {
+      "term": "EVA (extravehicular activity)",
+      "category": "slang",
+      "definition": "Work outside a spacecraft in a space suit; a spacewalk."
     }
   }
 }

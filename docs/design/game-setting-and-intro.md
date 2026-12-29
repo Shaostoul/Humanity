@@ -262,6 +262,20 @@ the light is the mind arriving, not the body being made.
   in moments stays item 4.
 - **Flashes:** one burst a respawn stays under the usual limit of three flashes a second. Even so,
   it gets a softer setting for people sensitive to bright flashes.
+- **How it is built** (checked against the code 2026-12-25):
+  - *At death* the picture dims over a second and a half to about a fifth of its light and stays so, never black; the
+    shade behind the death card comes in with it. `data/effects/asleep.ron`, started by the group `you` in
+    `data/effects_when.ron` for as long as you are dead (`src/engine/effects.rs`, `lasting`).
+  - *On waking* white lies over the whole picture and clears in 1.6 s, with a ball and a column of light, sparkle, a lamp
+    and a sound: `data/effects/awakening.ron`. How white, and how dim before, are the looks `waking` and `asleep` under
+    `moments` in `data/looks.ron` (`veil` is how much white). Save any of the three files and the game has it at once.
+  - *Others near by* see the same ball and column at the person who woke, and their own picture stays as it is, however
+    close they stand (`own: true` on the file's look). Nothing new is sent:
+    the message that somebody joined, which the server sends to whoever has them in view, says `woke` when it was after a
+    death (`src/relay/handlers/msg_handlers.rs`, `src/net/sync.rs`). Somebody you blocked shows no light.
+  - *Soften flashes* (Settings, Basics; off at first), or Reduce motion: no burst. The picture comes back from the dim in 2.4 s
+    and the light swells once, gently. The same switch calms lightning and every other effect, and lets one flash a second
+    through instead of two.
 
 The teleporter's problem is a feed that ends here while another begins there. Under these rules no
 feed ever begins, because none ever ended. And rule 3 is what makes a final death possible

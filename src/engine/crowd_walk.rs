@@ -109,8 +109,10 @@ pub(crate) fn door_actors(state: &EngineState) -> impl Iterator<Item = (Vec3, f3
 /// (`Footprint::of_placed`), a chair drawn off its placement where it is drawn (`moved`: each
 /// machine id and its offset, `interact::InteractRuntime::chairs`).
 fn furniture_of(state: &EngineState, moved: &[(String, Vec3)]) -> Vec<Footprint> {
+    // What stands in an open home you may walk into stops you as your own does.
+    let theirs = crate::engine::shown_home::footprints(state);
     let Some(placed) = crate::engine::home_meshes::placements_now(state) else {
-        return Vec::new();
+        return theirs;
     };
     placed
         .iter()
@@ -121,6 +123,7 @@ fn furniture_of(state: &EngineState, moved: &[(String, Vec3)]) -> Vec<Footprint>
                 None => f,
             }
         })
+        .chain(theirs)
         .collect()
 }
 

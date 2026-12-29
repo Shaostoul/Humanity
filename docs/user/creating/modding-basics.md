@@ -248,6 +248,7 @@ changed since it last read them. With nothing changed, it reads nothing.
 | `crowd/town_day.ron` and `crowd/townspeople.ron` | the people on the town square through the day, and their names | [tuning-numbers.md](tuning-numbers.md) |
 | `social/sites.json` | the websites your Profile's links recognise | |
 | `effects/<name>.ron`, `particles.ron`, `effects_when.ron`, `looks.ron`, the pictures in `effects/pictures/` and `gui/effect_levels.json` | how fire, welding, spells and every other effect look, what starts each, and the looks for the whole picture | [effects.md](effects.md) |
+| `player_suns.ron` | the kinds of small suns the players are on the town square's floor map: how hot, how big, how spotted | |
 | the files in `lighting/`, `water/`, `marks/`, `air/` and `materials/` | how light, water, stains, dust and surfaces look | [tuning-numbers.md](tuning-numbers.md), "How the picture looks", with the few that need a restart |
 | `weather/lightning.ron`, `weather/ground_cover.ron` | lightning and thunder, and what rain and snow leave on the ground | [weather-and-climate.md](weather-and-climate.md) |
 | anything under `characters/` | bodies, the way they walk, their colours, the poses of photo mode | [characters.md](characters.md) |

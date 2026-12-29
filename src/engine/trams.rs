@@ -143,6 +143,9 @@ pub(crate) fn tick(state: &mut EngineState) {
         None => (None, None, None),
     };
     state.gui_state.world.tram_card = card;
+    if sets_off(state.gui_state.world.in_tram, aboard) {
+        state.gui_state.player.quest_acts.push(humanity_systems::quests::ACT_TRAM);
+    }
     state.gui_state.world.in_tram = aboard;
     let Some(put) = put else { return };
     let moved = put.feet - feet;
@@ -177,6 +180,11 @@ fn put(tracks: &[Track<'_>], feet: Vec3, before: Option<f64>, now: f64) -> Optio
     }
     let off = tracks.iter().find_map(|t| t.off_the_track(to, now));
     (off.is_some() || to != feet).then_some(Put { feet: off.unwrap_or(to), off_the_track: off.is_some() })
+}
+
+/// Whether the tram the player is in has just set off: they were in it while it stood, and its doors let nobody out now.
+fn sets_off(was: Option<InTram>, now: Option<InTram>) -> bool {
+    was.is_some_and(|t| t.here.is_some()) && now.is_some_and(|t| t.here.is_none())
 }
 
 /// The tram a body with its feet at `feet` is in: where it lets them out, by the door nearest to them.
@@ -245,8 +253,9 @@ impl Rides {
     }
 }
 
-/// The words for stop `stop`: `tram_stops.<id>`.
+/// The words for stop `stop`: `tram_stops.<id>`, the same in every town centre, whose trams call at its own stops only.
 fn stop_words(stop: &str) -> String {
+    let stop = humanity_ship::ring_plots::centre_of(stop).0;
     humanity_core::i18n::t_dyn(&format!("tram_stops.{}", stop.replace('-', "_"))).to_string()
 }
 
@@ -316,13 +325,14 @@ impl Drawn {
         let up = |r: &mut Renderer, p: Parts| -> Vec<(Stuff, usize)> {
             p.0.into_iter()
                 .map(|(of, (v, ix))| {
-                    let m = Mesh::from_vertices(&r.device, &v, &ix);
+                    let made = if of == Stuff::Glass { Mesh::from_vertices } else { Mesh::soft_edged };
+                    let m = made(&r.device, &v, &ix);
                     (of, r.add_mesh(m))
                 })
                 .collect()
         };
         let (body, leaf, module) = (up(r, tram_look::car(car)), up(r, tram_look::leaf(car)), up(r, tram_look::module(car, GAP_M)));
-        let unit = Mesh::box_xyz(&r.device, 1.0, 1.0, 1.0);
+        let unit = Mesh::soft_box(&r.device, 1.0, 1.0, 1.0);
         let unit = r.add_mesh(unit);
         let all = [Stuff::Paint, Stuff::Dark, Stuff::Floor, Stuff::Seat, Stuff::Metal, Stuff::Lamp, Stuff::Glass, Stuff::Concrete];
         let paint = all

@@ -138,7 +138,8 @@ pub fn respawners_in(ship: &ShipStructure, home: &MachineHome) -> Vec<Respawner>
             machine_id: p.id.clone(),
             zone: zone.id.clone(),
             place_name: match zone.body.zones.iter().find(|r| r.id == inst.room) {
-                Some(room) => crate::room_types::room_words(&zone.id, &room.id, &room.label),
+                // One by this name stands in each town centre, so it says which.
+                Some(room) => crate::room_types::in_its_centre(&zone.id, crate::room_types::room_words(&zone.id, &room.id, &room.label)),
                 None => crate::room_types::zone_words(&zone.id, &zone.label),
             },
             access,

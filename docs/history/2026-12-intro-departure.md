@@ -789,8 +789,8 @@ theta = 45 degrees, target 2,500 kg/m3.
   residuals +0.04, -0.11, -0.01 and +0.10). Pinatubo's 0.5 °C falls
   at 16.7 Tg, a 256 m body.
 
-**The places** (computed with haversine from rounded coordinates; the strike at 47.6447 N,
-122.6947 W):
+**The places** (computed with haversine from rounded coordinates; the strike at the
+town's published centre, 47.6445 N, 122.6949 W):
 
 | Place | Distance |
 |---|---|
@@ -800,11 +800,11 @@ theta = 45 degrees, target 2,500 kg/m3.
 | Bainbridge Island (Winslow) | 13.2 km |
 | Seattle downtown | 27.5 km |
 | Gig Harbor | 36.1 km |
-| Tacoma | 47.5 km |
+| Tacoma | 47.4 km |
 | Everett | 52.3 km |
-| Port Townsend | 52.7 km |
+| Port Townsend | 52.8 km |
 | Olympia | 69.2 km |
-| Port Angeles | 76.0 km |
+| Port Angeles | 76.1 km |
 | Mount Vernon | 90.2 km |
 | The pad (Tolmie Peak's summit, 46.9582 N, 121.8773 W, 1.81 km) | 98.1 km |
 | Victoria, British Columbia | 100.4 km |
@@ -837,7 +837,7 @@ file.
   0.85 and 0.83 degrees below level, so the dome's top stands 1.06 degrees above the higher of
   them. The Brothers (bearing 309.6, 0.42 degrees below level) and Mount Constance (bearing 314.4,
   0.34 degrees below) are 11.8 and 7.0 degrees left of the strike's 321.4, outside the dome's
-  bearings of 319.7 to 323.1.
+  bearings of 319.6 to 323.1.
 - **A stone's terminal speed:** sqrt((8/3) r rho_s g / (rho_air C_d)), with rho_s = 2,500 kg/m3,
   rho_air = 1.0 kg/m3 near 1.8 km and C_d = 0.5. That gives 26 m/s for 1 cm, 36 m/s for 2 cm,
   42 m/s for 2.7 cm and 44 m/s for 3 cm.

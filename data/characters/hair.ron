@@ -14,12 +14,99 @@
 
     // The head hair grows on, in metres on the base body (1.67 m to the crown).
     //   line     the hairline: degrees round the head (0 the middle of the forehead, 180 the nape) and its height there
+    //            (the ear is at 77 to 104 degrees and its top at 1.555: the line passes 8 mm over it, a test says so)
     //   axis_z   how far to the front the middle of the head is, for those degrees
-    //   ears     no hair where it is further out than `out`, below `below`, and between `from` and `to` front to back
     head: (
-        line: [(0, 1.619), (20, 1.622), (34, 1.621), (46, 1.608), (56, 1.592), (62, 1.572), (68, 1.552), (76, 1.556), (82, 1.603), (95, 1.608), (105, 1.600), (112, 1.572), (122, 1.538), (142, 1.508), (180, 1.492)],
+        line: [(0, 1.619), (20, 1.622), (34, 1.621), (46, 1.607), (54, 1.590), (60, 1.566), (64, 1.540), (69, 1.531), (73, 1.533), (79, 1.560), (85, 1.563), (95, 1.563), (101, 1.556), (105, 1.537), (110, 1.514), (117, 1.501), (130, 1.494), (180, 1.492)],
         axis_z: 0.045, crown: 1.667, nape: 1.492, front: 0.133, back: -0.039,
-        ears: (out: 0.074, below: 1.604, from: 0.028, to: 0.064),
+    ),
+
+    // SINGLE HAIRS, for whoever stands close: every strip is then drawn as hairs of their own (Settings, Graphics).
+    //   near_m, gone_m   all of the hair is single hairs to this far from the eye, none of it from there on; metres as a
+    //                    plain view shows it (zoomed in twice, they come at twice as far)
+    //   hair, lashes,
+    //   brows            what the hairs of the head are like, the lashes and the brows:
+    //   cover            how much of a strip its hairs cover, side by side: more hairs the nearer one is
+    //   thick_mm         a hair's thickness, where a pixel is no wider
+    //   locks            how many locks a strip falls into; gather: how far its hairs draw together in them
+    //   deep_mm          how far a lock's hairs lie over and under one another; stray_mm: how far each goes its own way
+    //   loose            the share of hairs that stray much more, and how many times as much
+    //   ends, point      how much shorter than the strip the shortest is, and over how much of its length a hair narrows to
+    //                    its point (shares of 1)
+    //   full             how full of hairs each of the picture's columns is, for the strips that show it
+    //   springs          TIGHT COILS are springs a few millimetres wide, too small for a strip's own line: they are in the
+    //                    picture's last columns, and up close in the single hairs, over the same strips:
+    //       from         the picture's first column of springs; those after it are of springs too
+    //       tall_mm      how much hair the picture's whole height shows: a spring is as tight in short hair as in long
+    //       turns        how often one winds over that height (after a change: node scripts/gen-hair-sheet.js)
+    //       round        how wide it winds: its radius, as a share of a strip's width (the same)
+    //       side         how many lie side by side in a strip, for each of those columns (the same)
+    //       each         the most single hairs one spring is drawn with, and thick_mm how thick those are at the least
+    //       tip_mm       they are drawn over the last millimetres of a strip: what lies further in, the strip itself fills
+    //   levels           what Settings offers: the most hairs in a strip (0: none), and in all heads in view together, in
+    //                    thousands of triangles; past that every head has fewer, thicker ones
+    single: (
+        near_m: 1.6, gone_m: 2.4,
+        hair: (cover: 0.8, thick_mm: 0.09, locks: 4, gather: 0.6, deep_mm: 2.5, stray_mm: 0.8, loose: (0.065, 5.0), ends: 0.25, point: 0.25),
+        lashes: (cover: 0.35, thick_mm: 0.09, locks: 2, gather: 0.55, deep_mm: 0.3, stray_mm: 0.3, loose: (0, 1), ends: 0.3, point: 0.65),
+        brows: (cover: 0.8, thick_mm: 0.08, locks: 1, gather: 0.05, deep_mm: 0.3, stray_mm: 0.5, loose: (0.1, 2.0), ends: 0.4, point: 0.7),
+        full: [1, 1, 0.6, 0.2, 1, 0.5, 1, 0.6],
+        springs: (from: 6, tall_mm: 170, turns: 28, round: 0.095, side: [5, 3], each: 2, thick_mm: 0.2, tip_mm: 40),
+        levels: [(id: "off", most: 0, thousand: 0), (id: "some", most: 24, thousand: 900), (id: "full", most: 64, thousand: 3000)],
+    ),
+
+    // HAIR THAT MOVES. Some fifty strips of a head are guides that swing, fall and trail by themselves; every other strip
+    // goes with the two nearest.
+    //   on             true or false: hair stands still on the head
+    //   from_cm        strips shorter than this do not move by themselves
+    //   guides         how many a head has; piece_mm: how far apart the points of one are, and it has no more than `most`
+    //   held           how fast hair that lies on the head goes back to where it was combed, times a second
+    //   stiff          how much stiffer hair is that stands by itself (an afro) than hair that hangs
+    //   rub            how soon it stops swinging: 0 never, 1 at once
+    //   air            how much the air holds it back when it moves, times a second
+    //   stir           how much the air stirs it when all is still, metres per second each second
+    moves: (on: true, from_cm: 7, guides: 48, piece_mm: 40, most: 10, held: 32, stiff: 14, rub: 0.45, air: 2.5, stir: 0.08),
+
+    // LASHES as single hairs: they grow in a row out of each lid's edge, for whoever stands as close as above; from
+    // further off a card with a picture of them does (garments.ron).
+    //   long_mm        for each kind of lashes, how long the longest upper and the longest lower ones are, millimetres
+    //   strips         how many strips the row is made of
+    //   from, to       where it begins by the temple and ends by the nose, as shares of the way from the pupil to each corner
+    //   in_lid         how far outside the eye's opening they grow, radians round the eyeball
+    //   turn           how far from level they point at the root and at the tip, degrees: up for the upper lid, down for
+    //                  the lower
+    //   short          how much shorter than the longest those at the far ends are; fan: how far they spread to the sides
+    lashes: (
+        long_mm: [("eyelashes01", 7.5, 4.5), ("eyelashes02", 10.5, 5.0), ("eyelashes03", 10.0, 5.5), ("eyelashes04", 9.5, 5.5)],
+        upper: (strips: 14, from: 0.96, to: 0.82, in_lid: 0.045, turn: (-12, 42), short: 0.55, fan: 0.35),
+        lower: (strips: 12, from: 0.96, to: 0.70, in_lid: 0.045, turn: (20, 45), short: 0.6, fan: 0.35),
+    ),
+
+    // BROWS as single hairs, out of the skin where the card's picture (garments.ron) has its brow, for whoever stands as close.
+    //   along, rows    how many strips one brow is made of, from the nose to the temple and one above the other
+    //   wide_mm        how wide a strip is; long_mm: how long its hairs are by the nose and further out (6 to 10 mm on a real face)
+    //   up_deg, up_to  by the nose they stand up from the brow's own line by so many degrees, less and less up to this share of it
+    //   meet_deg       further out those of the lower edge point up by so much and those of the upper edge down: they meet
+    //   stray_deg      how far one points its own way; lift_mm: how far their tips stand off the skin
+    //   shapes         each brow, measured off its picture: its name; where it begins by the nose and ends by the temple, as shares
+    //                  of the picture's width; the same of the other side's, and how much lower down that lies; and from the nose to
+    //                  the temple its lower edge, its upper edge (shares of the height, from the top) and how full of hair it is
+    brows: (
+        along: 16, rows: 2, wide_mm: 4.0, long_mm: (6.5, 9), up_deg: 62, up_to: 0.35, meet_deg: 22, stray_deg: 14, lift_mm: 1.2,
+        shapes: [
+            ("eyebrow001", (0.041, 0.910), (0.938, 0.068, 0.268), [(0.459, 0.357, 0.36), (0.428, 0.344, 0.45), (0.406, 0.334, 0.48), (0.391, 0.328, 0.49), (0.379, 0.328, 0.46), (0.373, 0.326, 0.45), (0.375, 0.328, 0.44), (0.381, 0.336, 0.36), (0.395, 0.348, 0.34), (0.410, 0.369, 0.29), (0.436, 0.395, 0.21), (0.469, 0.426, 0.16)]),
+            ("eyebrow002", (0.039, 0.932), (0.949, 0.057, 0.350), [(0.457, 0.363, 0.46), (0.432, 0.346, 0.60), (0.414, 0.334, 0.59), (0.396, 0.324, 0.58), (0.381, 0.314, 0.54), (0.373, 0.307, 0.54), (0.365, 0.299, 0.53), (0.365, 0.303, 0.48), (0.379, 0.318, 0.47), (0.406, 0.348, 0.40), (0.441, 0.383, 0.31), (0.477, 0.426, 0.25)]),
+            ("eyebrow003", (0.037, 0.932), (0.951, 0.057, 0.369), [(0.488, 0.387, 0.47), (0.479, 0.381, 0.62), (0.473, 0.387, 0.61), (0.461, 0.385, 0.59), (0.439, 0.375, 0.56), (0.422, 0.352, 0.52), (0.402, 0.326, 0.49), (0.387, 0.330, 0.53), (0.404, 0.340, 0.43), (0.434, 0.371, 0.36), (0.469, 0.410, 0.32), (0.510, 0.453, 0.24)]),
+            ("eyebrow004", (0.047, 0.943), (0.947, 0.051, 0.334), [(0.531, 0.426, 0.44), (0.504, 0.408, 0.53), (0.484, 0.404, 0.58), (0.477, 0.402, 0.56), (0.471, 0.406, 0.53), (0.467, 0.410, 0.56), (0.469, 0.416, 0.54), (0.471, 0.422, 0.51), (0.475, 0.430, 0.52), (0.480, 0.441, 0.44), (0.490, 0.455, 0.41), (0.508, 0.473, 0.29)]),
+            ("eyebrow005", (0.051, 0.934), (0.959, 0.076, 0.328), [(0.424, 0.383, 0.50), (0.424, 0.379, 0.47), (0.420, 0.373, 0.48), (0.420, 0.369, 0.48), (0.424, 0.363, 0.45), (0.428, 0.365, 0.43), (0.428, 0.365, 0.40), (0.430, 0.369, 0.41), (0.434, 0.365, 0.38), (0.441, 0.375, 0.38), (0.453, 0.393, 0.43), (0.500, 0.426, 0.21)]),
+            ("eyebrow006", (0.066, 0.895), (0.920, 0.092, 0.350), [(0.461, 0.402, 0.22), (0.410, 0.365, 0.20), (0.373, 0.336, 0.23), (0.348, 0.318, 0.29), (0.330, 0.303, 0.29), (0.314, 0.293, 0.33), (0.307, 0.291, 0.40), (0.314, 0.293, 0.35), (0.328, 0.305, 0.28), (0.352, 0.322, 0.21), (0.387, 0.346, 0.13), (0.432, 0.387, 0.05)]),
+            ("eyebrow007", (0.059, 0.811), (0.906, 0.154, 0.234), [(0.516, 0.459, 0.41), (0.498, 0.459, 0.56), (0.490, 0.459, 0.63), (0.488, 0.457, 0.48), (0.486, 0.459, 0.46), (0.492, 0.461, 0.34), (0.490, 0.463, 0.41), (0.486, 0.463, 0.46), (0.482, 0.459, 0.40), (0.479, 0.461, 0.43), (0.479, 0.469, 0.48), (0.480, 0.469, 0.28)]),
+            ("eyebrow008", (0.078, 0.930), (0.938, 0.086, 0.255), [(0.543, 0.443, 0.37), (0.537, 0.424, 0.48), (0.523, 0.416, 0.56), (0.521, 0.418, 0.57), (0.520, 0.420, 0.52), (0.518, 0.428, 0.47), (0.516, 0.439, 0.44), (0.510, 0.453, 0.38), (0.518, 0.471, 0.33), (0.541, 0.496, 0.31), (0.574, 0.523, 0.22), (0.611, 0.563, 0.17)]),
+            ("eyebrow009", (0.078, 0.922), (0.895, 0.053, 0.365), [(0.520, 0.418, 0.30), (0.521, 0.340, 0.33), (0.521, 0.303, 0.43), (0.512, 0.287, 0.47), (0.500, 0.311, 0.56), (0.490, 0.322, 0.63), (0.484, 0.318, 0.63), (0.500, 0.322, 0.55), (0.508, 0.340, 0.55), (0.521, 0.361, 0.44), (0.531, 0.385, 0.42), (0.553, 0.408, 0.29)]),
+            ("eyebrow010", (0.061, 0.869), (0.895, 0.064, 0.264), [(0.695, 0.600, 0.24), (0.676, 0.570, 0.34), (0.654, 0.561, 0.39), (0.625, 0.545, 0.43), (0.602, 0.523, 0.51), (0.594, 0.514, 0.55), (0.584, 0.506, 0.51), (0.574, 0.510, 0.49), (0.584, 0.516, 0.35), (0.590, 0.516, 0.33), (0.598, 0.533, 0.31), (0.625, 0.568, 0.17)]),
+            ("eyebrow011", (0.082, 0.828), (0.889, 0.133, 0.256), [(0.678, 0.613, 0.35), (0.650, 0.592, 0.42), (0.635, 0.568, 0.47), (0.627, 0.549, 0.50), (0.621, 0.539, 0.48), (0.600, 0.533, 0.57), (0.586, 0.525, 0.50), (0.568, 0.518, 0.44), (0.555, 0.518, 0.46), (0.551, 0.520, 0.40), (0.555, 0.523, 0.33), (0.580, 0.545, 0.23)]),
+            ("eyebrow012", (0.035, 0.852), (0.939, 0.158, -0.283), [(0.930, 0.828, 0.49), (0.928, 0.813, 0.55), (0.918, 0.801, 0.61), (0.900, 0.789, 0.60), (0.898, 0.777, 0.56), (0.887, 0.762, 0.61), (0.879, 0.752, 0.63), (0.869, 0.758, 0.61), (0.861, 0.781, 0.55), (0.875, 0.791, 0.37), (0.871, 0.811, 0.27), (0.871, 0.822, 0.17)]),
+        ],
     ),
 
     // What the character page's sliders do at their ends. In the middle a style is as written below.
@@ -34,14 +121,15 @@
     //   rise          how far the uppermost hair lies off the head              width  of one strip of hair
     //   turn          how far a strip turns with its curl                       per    how many pieces a curl is drawn with
     //   columns       of the picture, one picked for each strip; coat and fine: for the short coat and the hairline
+    //   wound         how many times shorter its springs make the hair (left out: 1, no springs)
     curls: [
         (at: 0.00, coil: 0.0, pitch: 120, wave: 1, stand: 0.00, lift: 0.25, frizz: 0.04, soft: 0.030, rise: 14, width: 25, turn: 0.15, per: 5.0, columns: [1, 1, 2, 2, 3], coat: 0, fine: 3),
-        (at: 0.15, coil: 4.0, pitch: 110, wave: 1, stand: 0.00, lift: 0.25, frizz: 0.05, soft: 0.032, rise: 16, width: 24, turn: 0.15, per: 6.0, columns: [1, 2, 4, 5], coat: 0, fine: 3),
-        (at: 0.35, coil: 9.0, pitch: 80, wave: 1, stand: 0.00, lift: 0.28, frizz: 0.08, soft: 0.038, rise: 21, width: 23, turn: 0.20, per: 6.0, columns: [4, 4, 5, 2], coat: 0, fine: 3),
-        (at: 0.55, coil: 9.0, pitch: 38, wave: 0, stand: 0.08, lift: 0.45, frizz: 0.14, soft: 0.045, rise: 28, width: 16, turn: 0.60, per: 5.0, columns: [4, 4, 5], coat: 0, fine: 3),
-        (at: 0.70, coil: 8.0, pitch: 27, wave: 0, stand: 0.20, lift: 0.55, frizz: 0.18, soft: 0.055, rise: 36, width: 14, turn: 0.70, per: 4.5, columns: [4, 4, 5], coat: 0, fine: 7),
-        (at: 0.85, coil: 6.0, pitch: 18, wave: 0, stand: 0.60, lift: 0.85, frizz: 0.30, soft: 0.080, rise: 44, width: 22, turn: 0.50, per: 3.0, columns: [6, 6, 7, 4], coat: 6, fine: 7),
-        (at: 1.00, coil: 5.0, pitch: 15, wave: 0, stand: 0.96, lift: 1.00, frizz: 0.45, soft: 0.100, rise: 50, width: 34, turn: 0.30, per: 2.2, columns: [6, 6, 7], coat: 6, fine: 7),
+        (at: 0.15, coil: 4.0, pitch: 110, wave: 1, stand: 0.00, lift: 0.25, frizz: 0.05, soft: 0.032, rise: 16, width: 24, turn: 0.15, per: 8.0, columns: [1, 2, 4, 5], coat: 0, fine: 3),
+        (at: 0.35, coil: 9.0, pitch: 80, wave: 1, stand: 0.00, lift: 0.28, frizz: 0.08, soft: 0.038, rise: 21, width: 23, turn: 0.20, per: 9.0, columns: [4, 4, 5, 2], coat: 0, fine: 3),
+        (at: 0.55, coil: 9.0, pitch: 38, wave: 0, stand: 0.08, lift: 0.45, frizz: 0.14, soft: 0.045, rise: 28, width: 16, turn: 0.60, per: 8.0, columns: [4, 4, 5], coat: 0, fine: 3),
+        (at: 0.70, coil: 8.0, pitch: 27, wave: 0, stand: 0.20, lift: 0.55, frizz: 0.18, soft: 0.055, rise: 36, width: 14, turn: 0.70, per: 8.0, columns: [4, 4, 5], coat: 0, fine: 7),
+        (at: 0.85, coil: 5.0, pitch: 30, wave: 0, stand: 0.60, lift: 0.85, frizz: 0.30, soft: 0.080, rise: 44, width: 24, turn: 0.40, per: 6.0, columns: [6, 6, 7, 4], coat: 6, fine: 7, wound: 1.7),
+        (at: 1.00, coil: 3.0, pitch: 45, wave: 0, stand: 0.96, lift: 1.00, frizz: 0.35, soft: 0.100, rise: 50, width: 26, turn: 0.30, per: 5.0, columns: [6, 6, 7], coat: 6, fine: 7, wound: 2.4),
     ],
 
     // The styles, in the order the character page shows them.
@@ -52,14 +140,18 @@
     //   flat         how close the sides are combed to the head, 0 to 1
     //   round_cm     cut to a ball instead: its radius, and its middle up and forward from the middle of the head
     //   level_m      cut straight across at this height on the base body
+    //   past_mm      trimmed as a barber does, this far past the hairline: round the ears and at the nape (left out: not)
+    //   locks        long hair falls in locks so wide where they grow; they gather toward the tips (0 to 1), the shortest is so much
+    //                shorter than the longest; behind: the share of the front ones that fall behind the shoulder; before: of the
+    //                back ones that come to lie in front of it
     //   strips, coat how many strips of hair, and of the short coat close to the scalp
     styles: [
-        (id: "hair_long_straight", top_cm: 52, sides_cm: 46, nape_cm: 40, part_cm: Some(0), curl: 0.0, strips: 330),
-        (id: "hair_wavy", top_cm: 44, sides_cm: 40, nape_cm: 34, part_cm: Some(2.5), curl: 0.35, strips: 330),
-        (id: "hair_ringlets", top_cm: 34, sides_cm: 30, nape_cm: 26, part_cm: Some(-2.0), curl: 0.68, strips: 360),
-        (id: "hair_afro", top_cm: 32, sides_cm: 30, nape_cm: 26, curl: 1.0, round_cm: Some((17.5, 1.5, -1.0)), strips: 560),
-        (id: "hair_short_coils", top_cm: 5.0, sides_cm: 2.2, nape_cm: 1.4, curl: 1.0, strips: 520, coat: 260),
-        (id: "hair_side_part", top_cm: 9.5, sides_cm: 3.2, nape_cm: 2.0, part_cm: Some(3.6), curl: 0.0, flat: 0.92, strips: 420, coat: 260),
+        (id: "hair_long_straight", top_cm: 52, sides_cm: 46, nape_cm: 40, part_cm: Some(0), curl: 0.0, locks: Some((wide_cm: 3.0, gather: 0.55, uneven: 0.3, behind: 0.4, before: 0.3)), strips: 330),
+        (id: "hair_wavy", top_cm: 44, sides_cm: 40, nape_cm: 34, part_cm: Some(2.5), curl: 0.35, locks: Some((wide_cm: 2.8, gather: 0.4, uneven: 0.25, behind: 0.4, before: 0.3)), strips: 330),
+        (id: "hair_ringlets", top_cm: 34, sides_cm: 30, nape_cm: 26, part_cm: Some(-2.0), curl: 0.68, locks: Some((wide_cm: 2.4, gather: 0.3, uneven: 0.25, behind: 0.4, before: 0.3)), strips: 360),
+        (id: "hair_afro", top_cm: 32, sides_cm: 30, nape_cm: 26, curl: 1.0, round_cm: Some((17.5, 1.5, -1.0)), strips: 1000),
+        (id: "hair_short_coils", top_cm: 6.0, sides_cm: 2.6, nape_cm: 1.7, curl: 1.0, strips: 700, coat: 260),
+        (id: "hair_side_part", top_cm: 8.0, sides_cm: 4.4, nape_cm: 1.0, part_cm: Some(3.6), curl: 0.0, flat: 0.92, past_mm: Some(4), strips: 420, coat: 260),
         (id: "hair_bob", top_cm: 30, sides_cm: 25, nape_cm: 16, part_cm: Some(3.0), curl: 0.05, level_m: Some(1.44), strips: 320),
         (id: "hair_fringe", top_cm: 30, sides_cm: 24, nape_cm: 18, part_cm: Some(0), fringe_cm: Some(8.5), curl: 0.03, level_m: Some(1.44), strips: 340),
     ],

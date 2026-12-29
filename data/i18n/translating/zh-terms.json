@@ -505,6 +505,9 @@
     "payment in the books (paid or received)": { "zh": "款项", "note": "付款 only for money that goes out" },
     "paid promotion": { "zh": "付费推广", "note": "never 付费的帖子, which reads as a post you pay to open" },
     "heat view": { "zh": "热成像" },
-    "Flood Day": { "zh": "人潮日", "note": "the day people are invited: a flood of people, never 洪水" }
+    "Flood Day": { "zh": "人潮日", "note": "the day people are invited: a flood of people, never 洪水" },
+    "lye": { "zh": "烧碱", "note": "first time in a guide: 烧碱（氢氧化钠）" },
+    "bleach (for laundry)": { "zh": "漂白水" },
+    "coming later": { "zh": "稍后推出", "note": "never 即将推出, which promises soon" }
   }
 }

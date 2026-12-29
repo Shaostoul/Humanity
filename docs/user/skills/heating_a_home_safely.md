@@ -58,8 +58,8 @@ rather than a published rule, the text says so.
 **911 is the number in the United States.** Anywhere else, wherever this
 guide says 911, call your own number for the ambulance, the fire service
 or the police. [First Aid Until Help
-Arrives](first_aid_until_help_arrives.md) lists them for Hong Kong, Macao,
-mainland China, Singapore, Taiwan and most Spanish-speaking countries.
+Arrives](first_aid_until_help_arrives.md) lists them for more than 40
+countries and places.
 
 ## First: the rules for every heater
 
@@ -840,8 +840,8 @@ carbon monoxide this guide is about.
   the tools of the Dev play mode take you onto a planet (Settings >
   Gameplay > Play mode; the game starts in Normal). The Cheats page's Land
   and Travel buttons leave fly mode on, and the line
-  under the compass says so ("FLY x1 - gravity on [F9 to hover]"); press
-  F9 twice, or switch Fly mode off on the Cheats page, and the weather reaches
+  under the compass says so ("FLY x1 - gravity on [F9 to walk]"); press
+  F9, or switch Fly mode off on the Cheats page, and the weather reaches
   you. Under the default Body heat setting, Forgiving, cold does much less
   harm than under Realistic, and Hypothermia halves your movement
   (`data/status_effects.csv`).

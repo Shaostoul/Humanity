@@ -28,6 +28,12 @@
         kind: Stairs, shape: Steps, size: (1.422, 3.0, 4.743), color: (0.62, 0.62, 0.60), steps: 17,
         note: "One flight of a public stair, climbing 3.0 m: 17 risers of 176 mm on 279 mm treads, 1.42 m wide, inside the building code's exit stair (riser at most 178 mm, tread at least 279 mm).",
     ),
+    // The way up to a roof 3.5 m over the ground that people walk on (2026-12-25, home-grid.md section 11.11: the town hall's).
+    (
+        id: "stairs_roof", label: "Roof stairs", category: "Structure",
+        kind: Stairs, shape: Steps, size: (1.8, 3.5, 5.58), color: (0.62, 0.62, 0.60), steps: 20,
+        note: "A public stair up to a roof, climbing 3.5 m: 20 risers of 175 mm on 279 mm treads, 1.8 m wide, inside the building code's exit stair (riser at most 178 mm, tread at least 279 mm).",
+    ),
     // Where two flights of a public stair meet: as wide as both, a wide turn deep.
     (
         id: "stair_landing", label: "Stair landing", category: "Structure",
@@ -70,6 +76,13 @@
         kind: Elevator, shape: Frame, size: (1.4, 20.4, 2.4), color: (0.55, 0.57, 0.6), steps: 0,
         note: "A public lift between the topside and the lower deck, 18 m in under 12 seconds. Step into the car: Space goes up a stop, Shift down; at a landing it comes to you.",
         speed_m_s: Some(1.6),
+    ),
+    // The lift beside a roof's stair (2026-12-25): 3.5 m of travel and the car's 2.4 m.
+    (
+        id: "roof_lift", label: "Roof lift", category: "Structure",
+        kind: Elevator, shape: Frame, size: (1.4, 5.9, 2.0), color: (0.55, 0.57, 0.6), steps: 0,
+        note: "A lift from the ground to a roof 3.5 m up, for a gardener's cart and for whoever takes no stairs. Step into the car: Space goes up, Shift down; at a landing it comes to you.",
+        speed_m_s: Some(0.6),
     ),
     (
         id: "teleporter", label: "Teleporter", category: "Structure",

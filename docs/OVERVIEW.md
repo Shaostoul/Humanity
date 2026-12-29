@@ -155,9 +155,9 @@ More: [What Is Protected, and What Is Not](user/what_is_protected.md),
   there. More: [infinite-of-x.md](design/infinite-of-x.md).
 - **One source of words.** The words on every screen come from one file, `data/i18n/en.json`, and the
   longer texts (the dictionary, the how-tos, the Library) from data files beside it, so the app can
-  be translated. AI has translated all of the app into Simplified Chinese, and into Spanish what
-  somebody new meets first (the first start, chat, settings, the home, first aid); a line a language
-  does not have yet shows in English. What a server answers ("You are muted") is still written in its own code. Every
+  be translated. AI has translated nearly all of the app into Simplified Chinese and Spanish, and what
+  somebody new meets first (the first start, chat, settings) into Bengali, Filipino, Hindi,
+  Ilocano, Indonesian and Portuguese; a line a language does not have yet shows in English. What a server answers ("You are muted") is still written in its own code. Every
   control explains itself in plain words, and jargon is linked to the dictionary.
 - **Open licences.** Code under the GNU AGPL 3.0 or later, the Library and documents under CC BY-SA
   4.0, the game data and the Accord in the public domain (CC0 1.0). More:

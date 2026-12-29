@@ -70,7 +70,9 @@ One entry looks like this:
 - `id`: the entry's name in this file, unique.
 - `label` and `hint`: not words, but **keys** that name words in `i18n/en.json` (the button's
   name, and what it says when you rest the pointer on it). See [Translating HumanityOS](/library#translations).
-- `icon`: the picture's name, a file in `data/gui/icons/` without its `.svg`.
+- `icon`: the picture's name, a file in `data/gui/icons/` without its `.svg`. It can be a photograph or a
+  painting too: a square `.webp` or `.png` of that name, 192 pixels wide or more, shows round and in its own colours, as
+  Life's `sunflower-ship.webp` does. Put a file of your own in its place to change it.
 - `page`: the desktop page it opens (`null` when the desktop has none). `section`: a part of that
   page, used only for the Dev page's parts and the world's character picker.
 - `web`: the website's address for it, or `null`.

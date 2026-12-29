@@ -30,6 +30,7 @@
             ("seed_pepper_0", 5),
         ],
         after: Quest("tutorial_farming_basics"),
+        needs_home: true,
     ),
 
     (
@@ -54,5 +55,6 @@
             ("fertilizer_0", 20),
         ],
         after: Quest("farming_greenhouse"),
+        needs_home: true,
     ),
 ]

@@ -106,6 +106,22 @@ pub struct Complexion {
     pub skin: [f32; 3],
     pub hair: [f32; 3],
     pub eyes: [f32; 3],
+    /// How often it is picked against the others of its list.
+    #[serde(default = "once")]
+    pub often: f32,
+}
+
+fn once() -> f32 {
+    1.0
+}
+
+/// The row of a list that `at`, 0 to 1, falls on, each as wide as it is picked often.
+fn picked(list: &[Complexion], at: f32) -> Option<&Complexion> {
+    let mut left = at * list.iter().map(|c| c.often).sum::<f32>();
+    list.iter().find(|c| {
+        left -= c.often;
+        left < 0.0
+    }).or(list.last())
 }
 
 /// A wearer kind's default dress on one body: garment ids for the hair, brows and lashes
@@ -125,6 +141,9 @@ pub struct DressDef {
     pub skin: Vec<String>,
     #[serde(default)]
     pub outfit: BTreeMap<String, Vec<String>>,
+    /// Hairstyles no hat goes over: whoever has one is dealt none (one they chose they wear).
+    #[serde(default)]
+    pub hatless: Vec<String>,
 }
 
 /// What a person's look says they wear, by id (None: their wearer kind's default; the id
@@ -170,8 +189,8 @@ impl Wearer {
     /// The colours of a person of this kind with no look of their own (`complexions`).
     pub fn varied_complexion(&self, seed: u64) -> Complexion {
         let most = self.complexions.iter().max_by(|a, b| self.varied(seed, a.0).unwrap_or(0.0).total_cmp(&self.varied(seed, b.0).unwrap_or(0.0)));
-        let one = most.and_then(|(_, list)| list.get((stable_unit(seed, "complexion") * list.len() as f32) as usize));
-        one.copied().unwrap_or(Complexion { skin: self.skin, hair: self.hair, eyes: self.eyes })
+        let one = most.and_then(|(_, list)| picked(list, stable_unit(seed, "complexion")));
+        one.copied().unwrap_or(Complexion { skin: self.skin, hair: self.hair, eyes: self.eyes, often: 1.0 })
     }
 
     /// The look height of a person of this kind with no look of their own.
@@ -201,6 +220,9 @@ pub struct CharactersDef {
     /// the shipped values.
     #[serde(default)]
     pub feet: crate::feet::FeetDef,
+    /// What a near person's face does of its own (2026-12-25, `face`): blinks, glances, a small smile.
+    #[serde(default)]
+    pub face: crate::face::FaceDef,
     /// The look (2026-11-09): the base mesh both MakeHuman bodies share (`makehuman_base.bin`),
     /// beside which `details.ron` and `garments.ron` are read. None draws every body as made, with
     /// its shape on the GPU and its clothes as tinted regions.
@@ -379,6 +401,10 @@ pub struct BodyDef {
     /// body converter): what a person's own mesh is built from. None draws the body as made.
     #[serde(default)]
     pub base: Option<String>,
+    /// How much wider open the eyes of people with this body stand than its mesh has them, degrees round the eyeball (the
+    /// upper lid; a near person's own mesh, `face`).
+    #[serde(default)]
+    pub eyes_open_deg: f32,
 }
 
 /// One row of `data/characters/clips.ron`.
@@ -590,6 +616,8 @@ pub struct CharacterLibrary {
     pub gestures: crate::Gestures,
     /// Ways to stand for a photograph (`data/characters/poses.ron`).
     pub poses: crate::Poses,
+    /// One's own see-through body (`data/characters/ghost.ron`); None when it could not be read, and none is drawn.
+    pub ghost: Option<crate::ghost::GhostDef>,
     /// How people stand when they do nothing (`data/characters/standing.ron`); None when it could not be read, and
     /// everybody stands on guard.
     pub standing: Option<crate::Standing>,
@@ -837,6 +865,9 @@ impl CharacterLibrary {
             }
         }
         for (choice, w) in &characters.wearers {
+            if let Some((of, c)) = w.complexions.iter().flat_map(|(of, l)| l.iter().map(move |c| (of, c))).find(|(_, c)| !(c.often > 0.0 && c.often.is_finite())) {
+                return Err(format!("data/characters/characters.ron: wearer {choice}'s complexions, {of}: often is {}, not above 0", c.often));
+            }
             for b in &w.bodies {
                 if !characters.bodies.contains_key(b) {
                     return Err(format!("data/characters/characters.ron: wearer {choice} names body {b}, which is not one of its bodies"));
@@ -868,23 +899,27 @@ impl CharacterLibrary {
             warnings.push(format!("nobody can be posed for a photograph: {e}"));
             Default::default()
         });
-        Ok(CharacterLibrary { characters, humanoid, bodies, graph, warnings, look, anchors, grips, gestures, poses, standing })
+        let ghost = read("ghost.ron").and_then(|text| crate::ghost::GhostDef::parse(&text)).and_then(|g| g.check(&humanoid, &bodies[0].clips, &grips).map(|()| g));
+        let ghost = ghost.map_err(|e| warnings.push(format!("nobody has a ghost: {e}"))).ok();
+        Ok(CharacterLibrary { characters, humanoid, bodies, graph, warnings, look, anchors, grips, gestures, poses, ghost, standing })
     }
 
     /// The largest own mesh `look::build_person` can make (2026-11-10, the own-mesh pool): the
     /// largest body that carries the look's base file, whole (covers hide triangles, never add
     /// any), and the largest garment of every kind, its vertices and its indices each the most any
     /// garment of that kind has (`Garment::built_size`: a two-sided garment's twice), and the largest
-    /// plate on every mount; and the painted scalp twice, which a hairline cuts in two. A person wears one garment of a kind (an outfit's slot each, then hair,
+    /// plate on every mount; and the painted scalp's points three times: a hairline cuts it and the skin round it in two (at
+    /// most 533 points more than the scalp's 514). A person wears one garment of a kind (an outfit's slot each, then hair,
     /// brows and lashes), so this is the largest dressed person; the engine plans the own-mesh pool for it, and a mesh past it
     /// (two garments of one kind, which nothing offers today) is drawn with the shared body and
     /// logged. (vertices, indices); None without the look.
     pub fn largest_own_mesh(&self) -> Option<(u32, u32)> {
         let look = self.look.as_ref()?;
         let scalp = |b: &LoadedBody| b.model.primitives.iter().filter(|p| p.material == "hair").fold((0, 0), |s, p| (s.0 + p.vertices.len(), s.1 + p.indices.len()));
-        let body = self.bodies.iter().filter(|b| b.base.is_some()).map(|b| (b.model.vertex_count() + scalp(b).0, b.model.primitives.iter().map(|p| p.indices.len()).sum::<usize>() + scalp(b).1)).fold(None, |m: Option<(usize, usize)>, (v, i)| Some(m.map_or((v, i), |(mv, mi)| (mv.max(v), mi.max(i)))))?;
+        let body = self.bodies.iter().filter(|b| b.base.is_some()).map(|b| (b.model.vertex_count() + 2 * scalp(b).0, b.model.primitives.iter().map(|p| p.indices.len()).sum::<usize>() + scalp(b).1)).fold(None, |m: Option<(usize, usize)>, (v, i)| Some(m.map_or((v, i), |(mv, mi)| (mv.max(v), mi.max(i)))))?;
         let mut kinds: Vec<(crate::look::GarmentKind, usize, usize)> = Vec::new();
-        for g in &look.garments {
+        // (A closed helmet is not counted: whoever wears one has no hair, brows or lashes drawn, and those are more.)
+        for g in look.garments.iter().filter(|g| !g.closes_the_head()) {
             let (v, i) = g.built_size();
             match kinds.iter_mut().find(|(k, _, _)| *k == g.def.kind) {
                 Some(row) => {
@@ -935,7 +970,10 @@ impl CharacterLibrary {
         let mut slots: Vec<&String> = def.outfit.keys().chain(choice.outfit.keys()).collect();
         slots.sort();
         slots.dedup();
-        for slot in slots {
+        // A hat somebody did not choose stays off hair it does not go over.
+        let hair = choice.hair.clone().or_else(|| pick(&def.hair, "hair"));
+        let hatless = hair.is_some_and(|h| def.hatless.contains(&h));
+        for slot in slots.into_iter().filter(|s| !(hatless && *s == "head" && !choice.outfit.contains_key("head"))) {
             // The look names this slot: its cosmetic's garment, or none when it has no model (or
             // reads "none"); an id nothing knows falls through to the default.
             let named = choice.outfit.get(slot).and_then(|id| if id == WEAR_NONE { Some(None) } else { model_of(id) });

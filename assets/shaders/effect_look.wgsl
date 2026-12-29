@@ -16,6 +16,10 @@ struct Look {
     tint: vec4<f32>,
     // vignette, scan, heat, streaks
     c: vec4<f32>,
+    // veil_color, veil
+    veil: vec4<f32>,
+    // dark_tone, wash; zw spare
+    d: vec4<f32>,
     // spare, the clock of what moves in it, how many warm things, 1 = the screen stores
     // light (an *Srgb one) and not what is shown
     how: vec4<f32>,
@@ -69,14 +73,24 @@ fn away(at: vec2<f32>) -> f32 {
 }
 
 // Where one thing ends and another begins: the distance breaks, or the surface turns (what a flat one
-// would have halfway between two dots is not there), or the brightness does.
+// would have halfway between two dots is not there), or the brightness does. Smoke, flames and shields have
+// no distance of their own, so what is behind them counts only where the picture itself changes. And a line
+// lies on the darker side of its edge, or thin bright things (words, wires, a roof's bars) would be all line.
 fn edge(at: vec2<f32>, far: f32) -> f32 {
     let x = vec2<f32>(far, 0.0);
     let y = vec2<f32>(0.0, far);
     let z = away(at);
     let bend = max(abs(away(at - x) + away(at + x) - 2.0 * z), abs(away(at - y) + away(at + y) - 2.0 * z)) / z;
-    let gray = abs(luma(seen(at - x)) - luma(seen(at + x))) + abs(luma(seen(at - y)) - luma(seen(at + y)));
-    return max(smoothstep(0.012, 0.05, bend), smoothstep(0.22, 0.5, gray));
+    let a = seen(at - x);
+    let b = seen(at + x);
+    let c = seen(at - y);
+    let d = seen(at + y);
+    let here = seen(at);
+    let changes = max(max(length(a - here), length(b - here)), max(length(c - here), length(d - here)));
+    let gray = abs(luma(a) - luma(b)) + abs(luma(c) - luma(d));
+    let line = max(smoothstep(0.012, 0.05, bend) * smoothstep(0.02, 0.06, changes), smoothstep(0.22, 0.5, gray));
+    let about = min(luma(a) + luma(b), luma(c) + luma(d)) * 0.5;
+    return line * (1.0 - smoothstep(0.02, 0.10, luma(here) - about));
 }
 
 fn speck(p: vec2<f32>) -> f32 {
@@ -136,10 +150,29 @@ fn heat_color(t: f32) -> vec3<f32> {
     return mix(c, vec3<f32>(1.0, 1.0, 0.86), smoothstep(0.74, 1.0, t));
 }
 
-// A stroke of the pencil every so many dots, along one way: how much of it is on this dot.
-fn stroke(at: vec2<f32>, way: vec2<f32>, apart: f32) -> f32 {
-    let wander = (speck(floor(at / 23.0)) - 0.5) * 1.4;
-    let far = abs(fract((dot(at, way) + wander) / apart) - 0.5) * apart;
+// The pencil goes over the paper in small patches, and turns a little from one to the next: which patch this dot is in,
+// 0 to 1. Even strokes over the whole picture would be a pattern of stripes, and still stripes as strong as these can
+// bring on a seizure (docs/reference/findings/2026-12-23-flash-and-pattern-limits.md); a patch holds four or five.
+fn hand(at: vec2<f32>) -> f32 {
+    let about = floor(at / 26.0);
+    var least = 1.0e9;
+    var which = 0.0;
+    for (var i = 0; i < 9; i = i + 1) {
+        let q = about + vec2<f32>(f32(i % 3), f32(i / 3)) - 1.0;
+        let to = at - (q + 0.15 + 0.7 * vec2<f32>(speck(q), speck(q + 17.0))) * 26.0;
+        let far = dot(to, to);
+        if (far < least) {
+            least = far;
+            which = speck(q + vec2<f32>(3.0, 9.0));
+        }
+    }
+    return which;
+}
+
+// A stroke of the pencil every so many dots, about one way: how much of it is on this dot.
+fn stroke(at: vec2<f32>, about: f32, apart: f32, hand: f32) -> f32 {
+    let way = about + (hand - 0.5) * 0.9;
+    let far = abs(fract(dot(at, vec2<f32>(cos(way), sin(way))) / apart + fract(hand * 37.0)) - 0.5) * apart;
     return smoothstep(1.1, 0.35, far);
 }
 
@@ -169,20 +202,29 @@ fn fs_look(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     }
     // The dark is lifted, the bright stays.
     c = vec3<f32>(1.0) - pow(max(vec3<f32>(1.0) - c, vec3<f32>(0.0)), vec3<f32>(1.0 + look.paper.w));
+    // Dark places keep some tone: only they are opened up, in their own colour.
+    c = c * (1.0 + look.d.x * pow(1.0 - min(luma(c), 1.0), 3.0));
     c = mix(vec3<f32>(luma(c)), c, look.b.z);
     c = max((c - 0.5) * look.b.w + 0.5, vec3<f32>(0.0)) * look.line.w * look.tint.rgb;
     if (look.a.z > 1.5) {
         let was = max(luma(c), 1.0e-3);
-        // Up to the next step at its middle, so black stays black and white stays white.
-        let now = floor(min(was, 1.0) * (look.a.z - 1.0) + 0.5) / (look.a.z - 1.0);
-        c = c * mix(now, was, 0.12) / was;
+        let most = look.a.z - 1.0;
+        // Up to the next step at its middle, so black stays black and white stays white; a little of the way there
+        // is a slope, or a soft shade would be cut into specks; and what is under the first step is dark, not black.
+        let t = min(was, 1.0) * most + 0.5;
+        let step_up = (floor(t) - 1.0 + smoothstep(0.0, 0.18, fract(t))) / most;
+        let now = max(step_up, 0.38 / most * smoothstep(0.0, 0.05, was));
+        c = c * min(mix(now, was, 0.12) / was, 4.0);
     }
     if (look.b.y > 0.001) {
         let shade = luma(c);
         var ink = 0.0;
-        ink = max(ink, stroke(pos.xy, vec2<f32>(0.707, 0.707), 7.0) * smoothstep(0.62, 0.42, shade));
-        ink = max(ink, stroke(pos.xy, vec2<f32>(0.707, -0.707), 7.0) * smoothstep(0.38, 0.22, shade));
-        ink = max(ink, stroke(pos.xy, vec2<f32>(0.0, 1.0), 5.0) * smoothstep(0.20, 0.08, shade));
+        let turn = hand(pos.xy);
+        ink = max(ink, 0.65 * stroke(pos.xy, 0.785, 7.0, turn) * smoothstep(0.62, 0.42, shade));
+        ink = max(ink, stroke(pos.xy, -0.785, 7.0, fract(turn * 7.3)) * smoothstep(0.38, 0.22, shade));
+        ink = max(ink, stroke(pos.xy, 1.571, 5.0, fract(turn * 13.7)) * smoothstep(0.20, 0.08, shade));
+        // Flat shade under the strokes, so that light words on a dark board are light still.
+        ink = max(ink, look.d.y * (1.0 - smoothstep(0.06, 0.30, shade)));
         let sheet = look.paper.rgb * (0.97 + 0.03 * speck(floor(pos.xy * 0.5)));
         c = mix(c, mix(sheet, look.line.rgb, ink * 0.8), look.b.y);
     }
@@ -190,11 +232,17 @@ fn fs_look(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         c = mix(c, look.line.rgb, clamp(edge(at, max(look.a.y, 1.0)) * look.a.x, 0.0, 1.0));
     }
     if (look.c.y > 0.001) {
-        c = c * (1.0 - look.c.y * step(0.5, fract(pos.y / 4.0)));
+        // The lines run together where the picture is bright, as on such a screen: none takes more than 7% of white
+        // away. Still stripes stronger than that over the whole picture can bring on a seizure.
+        let bare = decode(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)));
+        let lined = decode(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)) * (1.0 - look.c.y * step(0.5, fract(pos.y / 4.0))));
+        c = encode(mix(bare, lined, min(1.0, 0.07 / max(luma(bare) - luma(lined), 1.0e-4))));
     }
     c = c + (speck(pos.xy + fract(look.how.y * 7.13) * 911.0) - 0.5) * look.tint.w;
     let from_middle = length((pos.xy / size - 0.5) * vec2<f32>(1.0, 0.85)) * 1.6;
     c = c * (1.0 - look.c.x * smoothstep(0.55, 1.2, from_middle));
+    // Over all of it, so that a dark room goes white as a bright one does.
+    c = mix(c, look.veil.rgb, clamp(look.veil.w, 0.0, 1.0));
     let shown = clamp(c, vec3<f32>(0.0), vec3<f32>(1.0));
     return vec4<f32>(select(shown, decode(shown), look.how.w > 0.5), 1.0);
 }

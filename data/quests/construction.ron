@@ -24,6 +24,7 @@
             ("welding_torch_0", 1),
         ],
         after: Quest("tutorial_first_habitat"),
+        needs_home: true,
     ),
 
     (
@@ -48,5 +49,6 @@
             ("steel_beads_g", 70000),
         ],
         after: Quest("construction_advanced_habitat"),
+        needs_home: true,
     ),
 ]

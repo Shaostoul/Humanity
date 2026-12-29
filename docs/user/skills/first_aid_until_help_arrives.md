@@ -10,35 +10,77 @@ the ambulance's.
 | Where you are | Ambulance | Fire | Police |
 | --- | --- | --- | --- |
 | United States | 911 | 911 | 911 |
-| Argentina | 107 or 911 | 100 or 911 | 911 or 101 |
+| Argentina | 911 or 107 | 100 or 911 | 911 or 101 |
+| Austria | 144 or 112 | 122 or 112 | 133 or 112 |
+| Bangladesh | 999 | 999 | 999 |
+| Belarus | 103 | 101 or 112 | 102 |
+| Belgium | 112 | 112 | 101 |
+| Brazil | 192 | 193 | 190 |
+| Cameroon | 119 | 118 | 117 |
+| Canada, but not Nunavut | 911 | 911 | 911 |
 | Chile | 131 | 132 | 133 |
 | Colombia | 123 | 123 or 119 | 123 |
 | Costa Rica | 911 | 911 | 911 |
+| Côte d'Ivoire | 185 | 180 | 100 |
 | Cuba | 104 | 105 | 106 |
 | Dominican Republic | 911 | 911 | 911 |
 | Ecuador | 911 | 911 | 911 |
-| El Salvador | 911 | 911 | 911 |
+| El Salvador | 132 or 911 | 913 or 911 | 911 |
+| France | 15 or 112 | 18 or 112 | 17 or 112 |
+| Germany | 112 | 112 | 110 |
 | Guatemala | 122 or 123 | 122 or 123 | 110 |
-| Honduras | 911 | 911 | 911 |
+| Honduras | 911 or 195 | 911 or 198 | 911 |
 | Hong Kong | 999 | 999 | 999 |
+| India | 112 or 108 | 112 or 101 | 112 or 100 |
+| Indonesia | 119 or 112 | 113 or 112 | 110 |
+| Japan | 119 | 119 | 110 |
+| Kazakhstan | 103 or 112 | 101 or 112 | 102 or 112 |
 | Macao | 119 or 120 | 119 or 120 | 999 |
 | Mainland China | 120 | 119 | 110 |
 | Mexico | 911 | 911 | 911 |
+| Nepal | 102 | 101 | 100 |
 | Panama | 911 | 103 | 104 |
 | Peru | 106 or 116 | 116 | 105 |
+| Philippines | 911 | 911 | 911 |
+| Portugal | 112 | 112 | 112 |
+| Russia | 103 or 112 | 101 or 112 | 102 or 112 |
+| Senegal | 1515 | 18 | 17 |
 | Singapore | 995 | 995 | 999 |
 | Spain | 112 | 112 | 112 |
+| Switzerland | 144 or 112 | 118 or 112 | 117 or 112 |
 | Taiwan | 119 | 119 | 110 |
+| Tunisia | 190 | 198 | 197 |
+| Ukraine | 103 or 112 | 101 or 112 | 102 or 112 |
 | Uruguay | 105 or 911 | 104 or 911 | 911 |
 | Venezuela | 911 | 911 | 911 |
 
-In the Dominican Republic, 911 does not reach every part of the country. For
-Bolivia, Nicaragua and Paraguay, the official pages we read disagree about
-the ambulance, so they are not in the table.
+Where a box has two numbers, call the first, and if nobody answers, the
+other (general practice). Some places need a word more:
 
-**Somewhere else, or one of those four?** Look the number up today, before you
-need it, and save it in your phone (general practice). A clinic near you will
-know it.
+- **Argentina:** 107 is for the city of Buenos Aires and parts of its
+  province.
+- **Cameroon:** these numbers are for a mobile phone. From a fixed line they
+  are 19, 18 and 17.
+- **Canada:** Nunavut has no 911. There, dial the first three digits of the
+  local phone number and then 1111 for the police, and ask them if you do not
+  know the number of the ambulance or the fire brigade.
+- **Dominican Republic:** 911 does not reach every part of the country.
+- **India:** 112 is the one number for all three. We could not confirm that it
+  sends an ambulance in every State, so the ambulance's own number, 108,
+  stands beside it.
+- **Indonesia:** 112 works only in some places. Some pages still print 118 for
+  the ambulance; the Ministry of Health says 119.
+- **Tunisia:** outside the towns, call the National Guard, 193, in place of the
+  police.
+
+Nine countries are not in the table. For Bolivia, Nicaragua and Paraguay, the
+official pages we read disagree about the ambulance. For Algeria, Angola, the
+Democratic Republic of the Congo, Haiti, Morocco and Mozambique, we could not
+confirm the numbers on the country's own pages.
+
+**Somewhere else, or in one of those nine?** Look the number up today, before
+you need it, and save it in your phone (general practice). A clinic near you
+will know it.
 
 **A possible poisoning, in someone awake and breathing normally.** The
 United States has Poison Help, 1-800-222-1222. Taiwan has the poison line of
@@ -50,8 +92,9 @@ hours it keeps. We found no poison line for the public in Hong Kong, Macao
 or Singapore, and we have not looked for one in the other countries of the
 table: call the ambulance number.
 
-The numbers outside the United States were read on official pages on 23 and
-25 December 2026, and any of these numbers can change. The lines to call for a crisis of the mind are in [Mental Health Under
+The numbers outside the United States were read between 23 and 28 December
+2026, nearly all of them on the country's own official pages, and any of these
+numbers can change. The lines to call for a crisis of the mind are in [Mental Health Under
 Strain](mental_health_under_strain.md).
 
 ## What this guide is, and what it is not
@@ -1228,6 +1271,10 @@ were read on 4 October 2026 and are cited with the date they carry.
   each read on the travel pages of the British and the Canadian government,
   and some on the country's own, on 25 December 2026:
   `docs/reference/findings/2026-12-25-emergency-numbers-spanish-speaking-countries.md`.
+- The numbers for 22 more countries, from Austria to Ukraine, each read on a
+  page of the country's own, and the rows above read again on 28 December 2026,
+  which changed El Salvador, Honduras and Argentina:
+  `docs/reference/findings/2026-12-28-emergency-numbers-22-countries-and-a-second-look.md`.
 
 ### Inside this project
 

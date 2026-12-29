@@ -35,9 +35,9 @@ practice or our reading, the text says so.
 **911 is the number in the United States,** and what this guide says about
 calling it without service, and about texting it, is true there. Anywhere
 else, call your own emergency number: [First Aid Until Help
-Arrives](first_aid_until_help_arrives.md) lists them for Hong Kong, Macao,
-mainland China, Singapore, Taiwan and most Spanish-speaking countries.
-Find out before a walk whether you can text it (general practice).
+Arrives](first_aid_until_help_arrives.md) lists them for more than 40
+countries and places. Find out before a walk whether you can text it
+(general practice).
 
 ## If you think you are lost, right now
 
@@ -518,11 +518,9 @@ worth saying why.
   get the Cheats page's Travel buttons, and Return home, which takes you
   back aboard your ship. Its buttons that take you
   to a planet, both the Teleport row and the Land on the surface row, leave
-  fly mode on,
-  and the line under the compass says so: "FLY x1 - gravity on [F9 to
-  hover]". Press F9 twice (the first press turns the hover on, the
-  second turns both off and the line reads "WALK x1 [F9 to fly]"), or
-  switch Fly mode off on the Cheats page, and you are really walking.
+  fly mode on, and the line under the compass says so: "FLY x1 - gravity on
+  [F9 to walk]". Press F9 (the line then reads "WALK x1 (fly mode off)"),
+  or switch Fly mode off on the Cheats page, and you are really walking.
 - **Waiting does cost something.** Hunger, thirst and energy fall over
   time (Settings > Gameplay > Vitals drain: at 1.0, with time at its
   default Realistic speed, thirst comes in about two days and hunger in

@@ -58,6 +58,21 @@ pub fn code_of(fp: &Fingerprint) -> String {
     bs58::encode(fp).into_string()
 }
 
+/// Somebody as a server names them to others who only see them (2026-12-26): their id ([`code_of`]) and how their key begins, by
+/// which an app knows at once that somebody is none of those it blocked (net/block_list.rs). Whoever needs the whole key
+/// asks for it by the id.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct WhoIs {
+    pub id: String,
+    pub starts: String,
+}
+
+impl WhoIs {
+    pub fn of(key: &str) -> Self {
+        WhoIs { id: code_of(&fingerprint_of_text(key)), starts: key.chars().take(8).collect() }
+    }
+}
+
 /// The fingerprint `code` stands for, None when it is no code.
 pub fn parse_code(code: &str) -> Option<Fingerprint> {
     bs58::decode(code).into_vec().ok()?.try_into().ok()

@@ -31,6 +31,8 @@ pub struct GuiQuest {
     /// The one the HUD shows (P2: the tracked quest, else the most recently accepted;
     /// `QuestTracker::hud_quest`).
     pub tracked: bool,
+    /// Its steps are done at home and the player is a guest with none aboard: off the HUD until they have one.
+    pub waits_for_home: bool,
     /// For a Keep step, the reading now, its band and how long it has held (`keep_line`), shown
     /// under the step on its card: the meter to watch.
     pub keep_line: Option<String>,
@@ -71,6 +73,12 @@ pub fn keep_line(
 }
 
 impl GuiQuest {
+    /// The quests that wait for a home after the ones that can be done now, each in the order they were taken: somebody new to a
+    /// server whose homes are closed read First Steps, which waits, before their own first steps (BUG-848, 2026-12-28).
+    pub fn waiting_last(quests: &mut [GuiQuest]) {
+        quests.sort_by_key(|q| q.waits_for_home);
+    }
+
     /// A quest under way, as its card shows it: the current step as the player reads it
     /// (`words.step`, the own front door named; `chain::with_store_words` in the game), its
     /// chain and its rewards.
@@ -92,6 +100,7 @@ impl GuiQuest {
             rewards,
             xp_rewards,
             tracked: false,
+            waits_for_home: false,
             keep_line: None,
         }
     }

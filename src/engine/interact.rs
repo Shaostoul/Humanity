@@ -52,6 +52,8 @@ pub(crate) struct Placed {
 pub(crate) enum ObjectRef {
     /// A placed machine (an index into the frame's machine labels).
     Machine(usize),
+    /// A piece of furniture of the home shown near you (engine/shown_home.rs): to sit on, and it stays where it stands.
+    Shown,
     /// A ladder piece: its height, rung count and width (its own size, structure_types.ron).
     Ladder { height: f32, rungs: u32, width: f32 },
     /// A door panel (an index into `EngineState::door_panels`), and whether it is swinging open now
@@ -398,9 +400,16 @@ pub(crate) fn machine_anchor_near(state: &EngineState, lib: &CharacterLibrary, a
     let def = lib.anchors.anchors.get(anchor)?;
     let home = state.gui_state.homes.home_machines.as_ref()?;
     let types = home.instance_types();
+    let own = state.gui_state.build.machine_labels.iter().zip(&state.machine_objects).enumerate().filter_map(|(i, (l, obj))| {
+        let mdef = types.get(&l.machine_id).and_then(|t| home.catalog.get(t))?;
+        Some((mdef, obj.2, obj.3 + mdef.model_yaw, ObjectRef::Machine(i)))
+    });
+    // And those of the home shown near you, where somebody else may be sitting too.
+    let theirs = crate::engine::shown_home::furniture(state).iter().filter_map(|f| {
+        Some((home.catalog.get(&f.kind)?, Vec3::from(f.placed.pos), f.placed.anchor_yaw_deg(), ObjectRef::Shown))
+    });
     let mut best: Option<(f32, Placed)> = None;
-    for (i, (l, obj)) in state.gui_state.build.machine_labels.iter().zip(&state.machine_objects).enumerate() {
-        let Some(mdef) = types.get(&l.machine_id).and_then(|t| home.catalog.get(t)) else { continue };
+    for (mdef, origin, yaw, object) in own.chain(theirs) {
         if !mdef.anchors.iter().any(|a| a == &def.id) {
             continue;
         }
@@ -409,7 +418,7 @@ pub(crate) fn machine_anchor_near(state: &EngineState, lib: &CharacterLibrary, a
             if flip != 0.0 && def.kind != AnchorKind::Station {
                 continue;
             }
-            let p = Placed { anchor, origin: obj.2, yaw: (obj.3 + mdef.model_yaw).to_radians() + flip, object: ObjectRef::Machine(i) };
+            let p = Placed { anchor, origin, yaw: yaw.to_radians() + flip, object };
             let (root, _) = p.root(def);
             let d = horizontal(root - at).length().min(horizontal(p.approach(def) - at).length());
             if (root.y - at.y).abs() < 1.0 && d <= reach && best.is_none_or(|(b, _)| d < b) {
@@ -640,8 +649,14 @@ pub(crate) fn press_e(state: &mut EngineState) -> bool {
         return false;
     }
     let Some(lib) = state.animation.library() else { return false };
-    let Some(label) = state.gui_state.homes.targeted_machine else { return false };
     let feet = state.camera.position - Vec3::Y * state.controller.eye_height();
+    let Some(label) = state.gui_state.homes.targeted_machine else {
+        // Or a seat in somebody else's open home.
+        let Some(placed) = state.shown_homes.seat() else { return false };
+        let facing = crate::engine::animation::facing_for_camera_yaw(state.camera.yaw);
+        grant(state, placed, feet, facing);
+        return true;
+    };
     let mut best: Option<(f32, Placed)> = None;
     for p in machine_anchors(state, &lib, label) {
         let def = &lib.anchors.anchors[p.anchor];
@@ -668,6 +683,10 @@ pub(crate) fn grant(state: &mut EngineState, placed: Placed, feet: Vec3, facing:
     // A seat among the furniture: pulled out from the desk or table it is tucked under, and a
     // stand-here point clear of every piece (BUG-298).
     let mut seat = SeatPlan::default();
+    if let (AnchorKind::Sit, ObjectRef::Shown) = (def.kind, placed.object) {
+        crate::engine::crowd_walk::refresh_furniture(state);
+        seat = seat_plan_now(state, &AnchorDef { pull_out_m: 0.0, ..def.clone() }, &placed);
+    }
     if let (AnchorKind::Sit, ObjectRef::Machine(label)) = (def.kind, placed.object) {
         crate::engine::crowd_walk::refresh_furniture(state);
         seat = seat_plan_now(state, def, &placed);

@@ -226,12 +226,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         crate::engine::home_meshes::push_shell(state, true, &mut f.transparent_objects);
     }
 
-    // Placeholder objects: the whole home normally; ONLY the avatar (its
-    // parts are the tail, from avatar_obj_start) during the showroom.
-    let pstart = if showroom { state.avatar_obj_start } else { 0 };
-    for &(mesh_idx, mat_idx, pos) in
-        state.placeholder_objects.get(pstart..).unwrap_or(&[])
-    {
+    // The stand the character stands on, on the Characters screen alone (2026-12-23): the home had it too,
+    // from the time a figure stood on it there, an empty grey drum in the middle of the living room.
+    let stand = if showroom { state.avatar_objects.as_slice() } else { &[] };
+    for &(mesh_idx, mat_idx, pos) in stand {
         f.all_objects.push(RenderObject { fade: 0.0,
             position: pos,
             rotation: Quat::IDENTITY,
@@ -257,6 +255,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // editor's cut-away leaves out are not drawn
         // (home_meshes `push_home_plants`).
         crate::engine::home_meshes::push_home_plants(state, &mut f.all_objects);
+        crate::engine::home_meshes::tell_plainer_shapes(state);
         // Grow enclosures (2026-09-27): each mushroom rack's
         // fruiting tent (its fitted cover since 2026-11-13: film and seams in the
         // transparent pass, its zips and ties with the opaque objects).
@@ -448,7 +447,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // height, so you see + stand on the lift. Cached unit box, scaled/posed per car.
         if state.elevator_car_mesh.is_none() {
             let gpu = gpu!(state);
-            let m = gpu.renderer.add_mesh(Mesh::box_xyz(&gpu.renderer.device, 1.0, 1.0, 1.0));
+            let m = gpu.renderer.add_mesh(Mesh::soft_box(&gpu.renderer.device, 1.0, 1.0, 1.0));
             state.elevator_car_mesh = Some(m);
         }
         if state.elevator_car_mat.is_none() {

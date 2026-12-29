@@ -210,7 +210,7 @@ amber, yours is pink. Click a free one, or find it without the map under **Find 
 from the list. Then press **Live here**. Everything in your home comes along.
 
 - In a world of your own you can do this at once. On a server, its owner opens the homes first. Until then nobody can pick
-  one there, and you walk round the ship as a guest. After that you can move once a minute.
+  one there, unless the owner holds one for them, and you walk round the ship as a guest. After that you can move once a minute.
 - When every home on a server is taken, the page offers you a bunk in the barracks, if the ship has one free, or a place on
   the list for the next ship.
 - The same map is on the website, on [its Your home page](https://united-humanity.us/your-home). You need no app for it, only
@@ -232,8 +232,9 @@ An address such as **3 Street 16** is a house number and a street.
 
 So to find 3 Street 16 on foot, walk along Main Street until you come to Street 16. The name of the street you stand in is at the
 bottom left of your screen. Number 3 is the first house on one side of Main Street, across from number 4; numbers 1 and 2 are on
-Main Street's other side. The houses carry no numbers yet, so the easy way is to let the app lead you: on the Maps page, type
-"Home 3, Street 16" in **Find aboard**, choose it, and press **Guide me**.
+Main Street's other side. A small board beside each front walk shows the home's number on the ring, large, and
+its address under it. The easy way is to let the app lead you: on the Maps page, type
+"3 Street 16" in **Find aboard**, choose it, and press **Guide me**.
 
 ## The icon beside the clock (computers)
 
@@ -388,7 +389,7 @@ Then please tell us which version it was, on the Bugs page, so that it can be he
 
 - Find your way around: **[every page of HumanityOS](every-page.md)**, what each is for and where
   it is. Each page's own guide stands beside it on a computer, and is in the Menu, under Help (with the
-  four corners, under **More**, the last icon in the column under System).
+  four corners, under **More**, the icon above the question mark in the column under System).
 - Read the fuller story in **[ONBOARDING.md](ONBOARDING.md)**.
 - See what is coming in **[the roadmap](../ROADMAP.md)**. The Roadmap page (`/roadmap` on the website) shows it as a
   path through space with a world for each thing: press a world to read what it is, or press **As a list** for plain

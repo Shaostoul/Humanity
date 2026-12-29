@@ -19,8 +19,7 @@ use humanity_core::frame_costs::*;
 
 /// How many render/compute passes can be timed per frame. Each takes two
 /// timestamp slots (begin + end). A world frame with the cloud caches uses
-/// ~22 passes, the far rung's calibration frame 2 more and its mip burst 6
-/// more; the in-world screens add one egui pass PER FRAMED SCREEN (up to six
+/// ~22 passes; the in-world screens add one egui pass PER FRAMED SCREEN (up to six
 /// in the great room's screens den) plus the camera screen's sky, scene and transparent
 /// passes, and the particle sim and sky-view LUT passes are timed too since
 /// the 2026-09-18 instrumentation pass. 64 leaves room for all of that at
@@ -51,7 +50,12 @@ pub enum SceneView {
     /// view, its passes under `gpu.mirror_*` so the Performance page and Settings > Graphics > Mirror
     /// reflections show what it costs on its own.
     Mirror,
+    /// One face of a room's picture for the glossy things in it (renderer/room_capture.rs, 2026-12-22):
+    /// the opaque scene alone, so it has the one pair of keys.
+    Room,
 }
+
+const ROOM_IDS: (&str, &str) = ("gpu.room_pictures", "cpu.room_pictures_pass");
 
 impl SceneView {
     /// (GPU pass id, CPU stage id) for the opaque scene pass.
@@ -61,6 +65,7 @@ impl SceneView {
             SceneView::Screen => ("gpu.screen_scene", "cpu.screen_scene"),
             SceneView::MapTile => ("gpu.map_tile_scene", "cpu.map_tile_scene"),
             SceneView::Mirror => ("gpu.mirror_scene", "cpu.mirror_scene"),
+            SceneView::Room => ROOM_IDS,
         }
     }
 
@@ -71,6 +76,7 @@ impl SceneView {
             SceneView::Screen => ("gpu.screen_transparent", "cpu.screen_transparent"),
             SceneView::MapTile => ("gpu.map_tile_transparent", "cpu.map_tile_transparent"),
             SceneView::Mirror => ("gpu.mirror_transparent", "cpu.mirror_transparent"),
+            SceneView::Room => ROOM_IDS,
         }
     }
 
@@ -83,6 +89,7 @@ impl SceneView {
             SceneView::Screen => ("gpu.screen_sky", "cpu.screen_sky"),
             SceneView::MapTile => ("gpu.map_tile_clear", "cpu.map_tile_clear"),
             SceneView::Mirror => ("gpu.mirror_clear", "cpu.mirror_clear"),
+            SceneView::Room => ROOM_IDS,
         }
     }
 
@@ -95,6 +102,7 @@ impl SceneView {
             SceneView::Screen => ("gpu.screen_overlay", "cpu.screen_overlay"),
             SceneView::MapTile => ("gpu.map_tile_overlay", "cpu.map_tile_overlay"),
             SceneView::Mirror => ("gpu.mirror_overlay", "cpu.mirror_overlay"),
+            SceneView::Room => ROOM_IDS,
         }
     }
 
@@ -105,6 +113,7 @@ impl SceneView {
             SceneView::Screen => ("gpu.screen_lines", "cpu.screen_lines"),
             SceneView::MapTile => ("gpu.map_tile_lines", "cpu.map_tile_lines"),
             SceneView::Mirror => ("gpu.mirror_lines", "cpu.mirror_lines"),
+            SceneView::Room => ROOM_IDS,
         }
     }
 
@@ -118,6 +127,7 @@ impl SceneView {
             SceneView::Screen => ("gpu.screen_present", "cpu.screen_present"),
             SceneView::MapTile => ("gpu.map_tile_present", "cpu.map_tile_present"),
             SceneView::Mirror => ("gpu.mirror_present", "cpu.mirror_present"),
+            SceneView::Room => ROOM_IDS,
         }
     }
 }
@@ -461,6 +471,14 @@ impl Renderer {
         self.gpu_timers.as_ref().and_then(|t| t.writes(id))
     }
 
+    /// `pass_timer` over a pass that is cut into several (renderer/scene_share.rs): what the first of them carries, which
+    /// starts the clock, and what the last one does, which stops it.
+    pub(crate) fn pass_timer_over(&self, id: &'static str) -> [Option<wgpu::RenderPassTimestampWrites<'_>>; 2] {
+        let whole = self.pass_timer(id);
+        let first = whole.clone().map(|t| wgpu::RenderPassTimestampWrites { end_of_pass_write_index: None, ..t });
+        [first, whole.map(|t| wgpu::RenderPassTimestampWrites { beginning_of_pass_write_index: None, ..t })]
+    }
+
     /// The compute-pass twin of `pass_timer`, for a `ComputePassDescriptor`.
     pub(crate) fn compute_pass_timer(
         &self,
@@ -502,6 +520,7 @@ impl Renderer {
         } else {
             discard_frame();
         }
+        self.queue.count_frame();
         if let Some(t) = self.gpu_timers.as_ref() {
             t.begin_frame(&self.device, &self.queue, world);
         }
@@ -538,8 +557,7 @@ impl Renderer {
     /// untracked remainder is visible. Runs at most once a second and only
     /// while somebody is looking at the numbers.
     fn sample_memory_inventory(&self) {
-        // Terrain patch arena: the mega-buffers are allocated at full size, so
-        // report both what is RESERVED and what is actually in use.
+        // Terrain patch arena: both what is reserved (it grows in steps, patch_arena.rs `take`) and what is actually in use.
         let (arena_used, arena_reserved) = match self.patch_arena.as_ref() {
             Some(a) => {
                 let vstride = std::mem::size_of::<humanity_core::vertex::Vertex>() as u64;
@@ -585,8 +603,9 @@ impl Renderer {
         // Engine-global textures and render targets.
         let targets = self.scene_target_bytes()
             + texture_bytes(&self.depth_texture)
-            // The motion and near shade targets beside the depth (renderer/taa.rs).
+            // The targets beside the depth (renderer/taa.rs), and the sky cube.
             + self.beside.bytes()
+            + self.reflect.vram_bytes()
             + texture_bytes(&self.tree_atlas_texture)
             + texture_bytes(&self.weather_map_tex)
             + self.sky_view.vram_bytes()
@@ -640,6 +659,35 @@ impl Renderer {
 
         sample_process_memory();
     }
+
+    /// The driver's whole list of what the card's memory is held under (showcase `vram_names`): each name its buffers and textures were
+    /// made with, largest first, so what none of the buckets above counts has a name as well. None where the driver gives no list.
+    pub fn vram_names(&self) -> Option<serde_json::Value> {
+        let rep = self.device.generate_allocator_report()?;
+        let names = by_name(rep.allocations.iter().map(|a| (a.name.as_str(), a.size)));
+        Some(serde_json::json!({
+            "allocated_bytes": rep.total_allocated_bytes, "reserved_bytes": rep.total_reserved_bytes, "blocks": rep.blocks.len(),
+            "names": names.into_iter().map(|(name, bytes, many)| serde_json::json!({ "name": name, "bytes": bytes, "many": many })).collect::<Vec<_>>(),
+        }))
+    }
+}
+
+/// Allocations added up by name, largest first: (name, bytes, how many). Numbers in a name count as one, so a thousand patches are one line.
+fn by_name<'a>(allocations: impl Iterator<Item = (&'a str, u64)>) -> Vec<(String, u64, usize)> {
+    let mut sums: std::collections::HashMap<String, (u64, usize)> = Default::default();
+    for (name, bytes) in allocations {
+        let mut plain = String::with_capacity(name.len());
+        for c in name.chars().map(|c| if c.is_ascii_digit() { '#' } else { c }) {
+            if c != '#' || !plain.ends_with('#') {
+                plain.push(c);
+            }
+        }
+        let sum = sums.entry(plain).or_default();
+        *sum = (sum.0 + bytes, sum.1 + 1);
+    }
+    let mut all: Vec<_> = sums.into_iter().map(|(name, (bytes, many))| (name, bytes, many)).collect();
+    all.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    all
 }
 
 #[cfg(test)]
@@ -918,5 +966,13 @@ mod tests {
             "a UI-only frame's own pass must not be published either"
         );
         reset_for_test();
+    }
+
+    /// The card's list adds up by name, whatever number a name carries, the largest first.
+    #[test]
+    fn the_cards_memory_is_listed_by_name() {
+        let all = by_name([("patch 12", 5), ("sky", 9), ("patch 7", 6), ("tile 3 of 40", 1)].into_iter());
+        let want = [("patch #", 11, 2), ("sky", 9, 1), ("tile # of #", 1, 1)].map(|(n, b, m)| (n.to_string(), b, m));
+        assert_eq!(all, want);
     }
 }

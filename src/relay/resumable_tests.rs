@@ -95,7 +95,7 @@ fn bytes(n: usize) -> Vec<u8> {
 /// APP1 segment with the coordinates, and the start of the image data (all the metadata strip
 /// reads).
 fn jpeg_with_location() -> Vec<u8> {
-    let exif = b"Exif\0\0GPS-LATITUDE-47.6553,-122.6870";
+    let exif = b"Exif\0\0GPS-LATITUDE-40.6892,-074.0445";
     let mut out = vec![0xFF, 0xD8];
     out.extend_from_slice(&[0xFF, 0xE1]);
     out.extend_from_slice(&((exif.len() + 2) as u16).to_be_bytes());
@@ -641,7 +641,7 @@ fn mp4_box(name: &[u8; 4], payload: &[u8]) -> Vec<u8> {
 /// `©xyz` place it was filmed (as Android and others write it), then the picture data.
 fn phone_video() -> Vec<u8> {
     let mut xyz = vec![0x00, 0x12, 0x15, 0xC7]; // text length, language
-    xyz.extend_from_slice(b"+47.6553-122.6870/");
+    xyz.extend_from_slice(b"+40.6892-074.0445/");
     let udta = mp4_box(b"udta", &mp4_box(b"\xA9xyz", &xyz));
     let moov = mp4_box(b"moov", &[mp4_box(b"mvhd", &[0u8; 100]), udta].concat());
     [mp4_box(b"ftyp", b"isom\0\0\x02\0isomiso2mp41"), moov, mp4_box(b"mdat", &bytes(3000))].concat()
@@ -659,12 +659,12 @@ async fn a_videos_location_is_removed_at_finish() {
     let r = rig("resume_video");
     r.person("ann", "tok_ann").await;
     let video = phone_video();
-    assert!(contains(&video, b"+47.6553-122.6870"), "test setup: the place is in the video");
+    assert!(contains(&video, b"+40.6892-074.0445"), "test setup: the place is in the video");
     let id = r.start("tok_ann", file("walk.mp4", video.len() as u64, "video/mp4")).await.unwrap();
     r.send(&id, "tok_ann", 0, &video[..100]).await.unwrap();
     let done = r.send(&id, "tok_ann", 100, &video[100..]).await.unwrap();
     let stored = std::fs::read(r.waiting.join(done["filename"].as_str().unwrap())).unwrap();
-    assert!(!contains(&stored, b"+47.6553-122.6870"), "the place it was filmed is gone from the stored video");
+    assert!(!contains(&stored, b"+40.6892-074.0445"), "the place it was filmed is gone from the stored video");
     assert_eq!(stored.len(), video.len(), "nothing moved: the same size");
     assert_eq!(&stored[stored.len() - 3000..], &video[video.len() - 3000..], "the picture data is untouched");
     assert_eq!(done["type"], "video");

@@ -494,11 +494,9 @@ practising and several things that are not what they look like.
   Dev, the Cheats page's Land on the surface buttons put you on the ground, and
   its travel buttons take you to a planet's orbit. Both leave fly
   mode on, and the line under the compass says so: "FLY x1 - gravity on
-  [F9 to hover]". Press F9 twice (the first press turns the hover on, the
-  second turns both off and the line reads "WALK x1 [F9 to fly]"), or
-  switch Fly mode off on the Cheats page, and you are really walking. Until you
-  do, there are
-  no footsteps, and the mouse wheel can raise your speed far past the
+  [F9 to walk]". Press F9 (the line then reads "WALK x1 (fly mode off)"),
+  or switch Fly mode off on the Cheats page, and you are really walking.
+  Until you do, there are no footsteps, and the mouse wheel can raise your speed far past the
   fifty-times limit that holds while walking.
 - **Footsteps you can count.** Walking on the ground of a planet, or on
   foot aboard the ship in first-person view, with fly mode off, the game

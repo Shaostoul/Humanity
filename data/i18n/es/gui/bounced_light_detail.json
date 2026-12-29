@@ -1,0 +1,26 @@
+{
+  "words": {
+    "levels/ambient/name": "Ambiental",
+    "levels/ambient/note": "Un color por habitación, que sale de sus propias lámparas y ventanas: sigue a las lámparas y mantiene separadas las habitaciones, pero es uniforme dentro de cada una.",
+    "levels/low/name": "Bajo",
+    "levels/low/note": "Sondas cada 2 m: luz reflejada suave y amplia.",
+    "levels/medium/name": "Medio",
+    "levels/medium/note": "Sondas cada 1.5 m.",
+    "levels/high/name": "Alto",
+    "levels/high/note": "Sondas cada 1 m: es lo previsto en el diseño. Los muebles y las personas bloquean la luz y le dan color.",
+    "levels/ultra/name": "Ultra",
+    "levels/ultra/note": "Sondas cada 0.75 m: lo más fino, y todavía más fino en las habitaciones cercanas. Los muebles y las personas bloquean la luz y le dan color."
+  },
+  "made_from": {
+    "levels/ambient/name": "f267b8",
+    "levels/ambient/note": "812ce8",
+    "levels/low/name": "dd9590",
+    "levels/low/note": "291146",
+    "levels/medium/name": "be5f9f",
+    "levels/medium/note": "239ecd",
+    "levels/high/name": "0a06a3",
+    "levels/high/note": "1d9f60",
+    "levels/ultra/name": "6be32b",
+    "levels/ultra/note": "8e3c58"
+  }
+}

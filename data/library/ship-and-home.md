@@ -24,13 +24,13 @@ to see every number.
 Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
 
 - **The ship** is the shared part, and it is generated: the steel ship, two steel rings 4.6 km
-  across holding 16,577 homes each and a belt of grass for the ring's animals, whose first ring's floor is a grid of **plots** (34 metres
+  across holding 16,005 homes each and a belt of grass for the ring's animals, whose first ring's floor is a grid of **plots** (34 metres
   along the ship by 55 round it) with numbered streets between
   them ("Street N") and **Main Street**, the cross path at the floor's lowest point. Homes stand along
   both sides of every street and face each other across it, and the streets go on to both sides of Main
   Street. [Getting started](/library#getting-started) says how the house numbers
-  run. People can live in the 112 homes beside Main Street so far (`data/ship/homes.ron`, Part 4). Four plots
-  there are **parks**, each with an orchard round an open lawn: nobody
+  run. People can live in the 3,003 homes nearest Main Street so far (`data/ship/homes.ron`, Part 4). Some plots
+  among them are **parks**, each with an orchard round an open lawn: nobody
   lives in one or can claim it. Which ship stands
   in the world is `world_ship` in `data/ship/drums.ron` (one of the order files in
   `data/ship/orders/`, built by the rules in `data/ship/gen_rules.ron`). The corner of the first plot is
@@ -213,7 +213,8 @@ text file in `data/homes/gardens/`: `kitchen_garden.ron`, `market_garden.ron`, `
 `lawn_and_beds.ron` and `wild_garden.ron` (the homesteads), `park_orchard.ron` (a park), `commons_green.ron` (a commons), and
 `town_square.ron`, `mall_arcade.ron`, `commons_court.ron`, `south_orchard.ron`, `fore_green.ron` and
 `hub_green.ron` (the town centre's square, the mall, the two Commons and the greens at the ring's two ends; their
-`place` line names the shared place they belong to). Each file's
+`place` line names the shared place they belong to). `street_cherries.ron` and `street_maples.ron` are the trees along the streets
+with a town centre: one stretch of 74 m, planted over and over, and every such file's trees take the next town's street in turn. Each file's
 header says where its garden lies and which walks must stay clear; read it first.
 
 Every homestead nobody gardens has its four greenhouses planted too, each from a plan of its own:
@@ -359,17 +360,18 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   the glass roof's ribs, gutters and columns (`structure`), the hubs, the spine and the bow mast, the
   loads, power and air. A change here changes every ship that uses the rule.
 - **`data/ship/homes.ron`**: which homes people can live in, and how many stand whole. `columns` is how
-  many columns of plots are open, the nearest to Main Street first: 2, as shipped, is one on each side of
-  it, and 252 is the whole ring. With more of them open, the cross paths they reach get names too
-  (Avenue 1, Avenue 2 and on). Each column makes the ship slower to read. `stand` (12) is how many homes
-  stand with their rooms, lamps, doors and gardens, the nearest to where you are; the others are copies you
-  see from outside. More of them cost more each frame.
-- **`data/ship/street_lamps.ron`**: the lamp posts along every street and Main Street, which burn from the
+  many columns of plots are open, the nearest to Main Street first: 48, as shipped, is 24 on each side of
+  it, and 256 is the whole ring. The cross paths they reach have names too
+  (Avenue 1, Avenue 2 and on). Each column makes the ship slower to read. `stand` is how many homes (`homes`, 12) and
+  how many parks and commons (`shared`, 6) stand whole, with their rooms, lamps, doors and gardens, the nearest to where
+  you are; the others are copies you see from outside. More of them cost more each frame.
+- **`data/ship/street_lamps.ron`**: the lamp posts along every street and avenue, Main Street among them, which burn from the
   evening to dawn. `light` has the light's `colour`, its `lumens` (how much light one lamp gives, the number on a
   lamp's box: 4,800) and `reach_m`, past which it gives nothing. `post` has the post's height and sizes, its
   paint (`look`, a row of `looks.ron`) and how far off it is still drawn (`drawn_m`). `streets` and
-  `main_streets` hold up to two rows of lamps each: how far across the street the row stands
-  (`across_m`), where its first lamp is (`first_m`) and how many there are (`count`). To make the streets
+  `avenues` hold up to two rows of lamps each: how far across the street the row stands
+  (`across_m`, and `in_town_m` in the eight wider avenues with a town centre), where its first lamp is (`first_m`) and
+  how many there are (`count`). To make the streets
   brighter, raise `lumens`, save while the game runs, and look at them after dark.
 - **`data/ship/lamps.ron`**: the lamps under the roof's bars, which make the day while the ship rests between
   two stars. To see them, choose the Dev play mode, and on the **Dev** page set **Where the ship stands** to
@@ -390,11 +392,24 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   (plates, a grid of panes, mottled patches, smooth, or not drawn), its colours, the plate or panel
   size, the seam width, roughness and metallic. The roof's steel is `dark_bronze_steel`, and its
   bars are `roof_bar_steel`. The running game reads it again when you save.
+- **`data/ship/streets.ron`**: what lies across a street, band by band from one edge to the other: `to_m` is
+  where a band ends, in metres, and `look` is its row of `looks.ron` (leave it out and grass shows).
+  `town_avenues` are the eight streets along the ring that have a town centre, Main Street among them, `avenues` the
+  other 56 along it, and `streets` the ones round it. Up to nine bands to a street and four looks in the file.
+  `open` is what lies in a planted strip where it stands open, and `openings_m` says where that is.
+- **`data/marks/paths.ron`**: what lies on those streets: the glowing stones, the painted lines, the colored lines that
+  show the way, the grass and the chalk drawings. Its places are metres across the same streets, so when you make a
+  sidewalk or a road wider, move them with it.
+- **`data/marks/living.ron`**: what lives on those lines: every part of the little trains and their track, of the vine, the stream, the
+  coils and the houses, how many there are and how fast they go. The railroad is in the meters of a real one, and `scale` makes it
+  small; everything else is in centimeters.
+- **`data/ship/house_sign.ron`**: the board with the house number by every gate: where it stands, how big it is, what
+  its two lines say, and the shapes of its letters, stroke by stroke. Add a letter and the lines can use it.
 
 The world ship's order, `gen_rules.ron`, `world_ship` in `drums.ron` and `columns` in `homes.ron` make the ship
 itself, so the warning in Part 3 holds for them: a changed ship cannot join a server whose ship is
-different. How the ship is drawn (`looks.ron`, the two lamp files, `sunline.ron`, `stand` in `homes.ron`, and
-`drums.ron`'s `lineup`, `patches`, `far_plots`, `members` and `materials`) is not part of that check.
+different. How the ship is drawn (`looks.ron`, `streets.ron`, the two lamp files, `sunline.ron`, `house_sign.ron`, `stand` in
+`homes.ron`, and `drums.ron`'s `lineup`, `patches`, `far_plots`, `members` and `materials`) is not part of that check.
 
 ## Seeing it in the game
 
@@ -411,9 +426,9 @@ different. How the ship is drawn (`looks.ron`, the two lamp files, `sunline.ron`
 A server's ship is the server's. When you play in a shared world:
 
 - **The ship must match.** If your ship file differs from the server's, the game does not join and
-  says: "Not joining the shared world: this server has a different ship from yours, and positions
-  only agree when everyone has the same ship, so update whichever of the app and the server is older
-  and reconnect." If the server runs the app's own ship and yours came from your data folder, the
+  says: "Not joining the shared world yet: this server's ship is not the one your version of
+  HumanityOS has, so look for a newer version in Settings, under Updates, while your own world goes
+  on here; if yours is the newest, it is the server that still has to be updated." If the server runs the app's own ship and yours came from your data folder, the
   message says so instead and names your file: move that file aside (or use **Use the game's copy**,
   below) and reconnect.
 - **The ship cannot be edited there.** Even in the Dev mode, the build editor leaves the ship alone
@@ -620,7 +635,7 @@ on the Maps page's **Compare ships** view. Its sections:
   long each hangar under the homes is along the ship, 55 m: one under each pair of facing homes,
   0 for one open hall).
 - `trams`: the tram lines along the big rings, under the floor. `from_radius_m` (1,000 m): rings this
-  wide and wider have them. `every_cross_paths` (3): a line under every third cross path, Main
+  wide and wider have them. `every_cross_paths` (4): a line under every fourth cross path, Main
   Street's first; 0 for no tram. `stop_every_pairs` (4): each line stops under the middle of the ring
   and every fourth pair of rows outward. `width_m` (5.9 m): a line's two tracks. A public stair
   stands over each stop: the kind in `shared_cells` that says `at_tram_stops: true`.
@@ -629,8 +644,8 @@ on the Maps page's **Compare ships** view. Its sections:
   of the middle hall that the one tram line round the ring takes. `hall_road_m` (7.3) and
   `hall_road_kmh` (25): the road through every hall and its speed limit; faster than that round the
   ring and you grow noticeably heavier one way and lighter the other. `axis_lane_m` (3.66),
-  `axis_footway_m` (4) and `axis_lane_kmh` (40): the one-way lane under each path without a tram, the
-  footway beside it and its limit; the two widths together must fit under a path, about 8 m.
+  `axis_footway_m` (3.8) and `axis_lane_kmh` (40): the one-way lane under each path without a tram, the
+  footway beside it and its limit; the two widths together must fit under the narrower paths, 7.5 m.
   `edge_lift_m` (3): how wide the lift shafts up the end wall are, one beside each lift to the axis.
 - `hull_materials`: what a hull can be made of, each with the stress it is allowed to take
   (`working_mpa`) and its weight (`density_kg_m3`). An order picks one by its `id`.
@@ -724,7 +739,7 @@ dark lines in the glass no longer sit under the ribs.
   are 97 m).
   Most people leave `patches` alone.
 - `far_plots`: every home past the nearest dozen, which are drawn as themselves (the dozen change as you walk; how many
-  is `stand` in `data/ship/homes.ron`, Part 4). A ring has 18,144
+  is `stand` in `data/ship/homes.ron`, Part 4). A ring has 18,432
   plots; the ground under every other one shows its home and garden as a picture taken from straight
   above, so looking up at the ring's far side you see a town, and the ones near enough to you stand
   on that picture. A greenhouse's bars are drawn one by one to `bars_m` (120) metres from you, and past

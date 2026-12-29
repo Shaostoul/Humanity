@@ -149,13 +149,17 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
             ) {
                 let name = v.get("name").and_then(|x| x.as_str()).unwrap_or("Player").to_string();
                 let look = v.get("appearance").and_then(humanity_core::player_look::PlayerLook::from_json);
-                let key = v.get("key").and_then(|k| k.as_str()).map(str::to_string);
+                let who = v.get("who").and_then(who_is);
+                // Someone we blocked is not drawn, and neither is their light (engine/block.rs).
+                let hidden = who.as_ref().is_some_and(|w| crate::engine::block::may_be_blocked(&state.gui_state, w));
+                let woke = !hidden && v.get("woke").and_then(|w| w.as_bool()).unwrap_or(false);
                 state.net_sync.queue_messages(vec![NetMessage::PlayerJoined {
                     player_id: id as u32,
                     name,
                     position: pos,
                     look,
-                    key,
+                    who,
+                    woke,
                 }]);
             }
         }
@@ -330,13 +334,14 @@ pub(crate) fn snapshot_entry_messages(e: &serde_json::Value, own_id: Option<u32>
             .get("components")
             .and_then(|c| c.get("appearance"))
             .and_then(humanity_core::player_look::PlayerLook::from_json);
-        let key = e.get("components").and_then(|c| c.get("key")).and_then(|k| k.as_str()).map(str::to_string);
+        let who = e.get("components").and_then(|c| c.get("who")).and_then(who_is);
         msgs.push(NetMessage::PlayerJoined {
             player_id: eid as u32,
             name,
             position: pos,
             look,
-            key,
+            who,
+            woke: false,
         });
         return msgs;
     }
@@ -420,8 +425,13 @@ pub(crate) fn on_moves(state: &mut EngineState, messages: &[Vec<u8>]) {
     }
 }
 
+/// Who somebody is, as the relay names them.
+fn who_is(v: &serde_json::Value) -> Option<humanity_protocol::did::WhoIs> {
+    serde::Deserialize::deserialize(v).ok()
+}
+
 /// The movement in one message (one a beat, a row for each player who moved: the relay's
-/// handlers/game_moves.rs, humanity_core::move_row) as somebody at `me` reads it, ready to queue
+/// src/relay/crowd/, humanity_core::move_row) as somebody at `me` reads it, ready to queue
 /// for `net_sync` when this player is in the shared world; none in a message of another kind.
 ///
 /// Only while joined (2026-10-02, round two): net_sync only ticks once we have joined. Before this,
@@ -1642,6 +1652,7 @@ mod tests {
                 posture: Default::default(),
                 doing: Default::default(),
                 look: None,
+                who: None,
                 key: None,
             },
         ));
@@ -1661,6 +1672,7 @@ mod tests {
                 posture: Default::default(),
                 doing: Default::default(),
                 look: Some(tallest.clone()),
+                who: None,
                 key: None,
             },
         ));

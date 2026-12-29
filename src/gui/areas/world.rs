@@ -277,6 +277,9 @@ pub struct WorldArea {
     /// Whether the world ran this frame (gui/world_entry.rs `note_world_frame`): it runs once the
     /// person has entered it, except while the character picker is open.
     pub world_running: bool,
+    /// Since when the person stands in a world whose server has yet to say whether their home stands
+    /// in it; None once that is known (gui/world_entry.rs).
+    pub home_asked_since: Option<std::time::Instant>,
     /// Station types WHERE THE PLAYER IS (engine/built_uses.rs
     /// publish_stations): aboard the home's machines and its built stations,
     /// at a planet site that site's; the same set CraftingSystem gates on.
@@ -357,11 +360,15 @@ pub struct WorldArea {
     /// How far the homes on the ship's far plots stand at a ship detail of 1 (data/ship/drums.ron's
     /// `far_plots`), for Settings > Graphics to say what the setting comes to; None before a ship is drawn.
     pub homes_reach: Option<humanity_ship::plot_copies::Reach>,
+    /// How many heads stand close enough for single hairs, and their triangles, for Settings > Graphics to say.
+    pub single_hairs: (u32, u32),
     /// A showcase pin over drums.ron's world ship (`zone_view_ship`): a rig's vantage per size.
     pub zone_view_ship: Option<String>,
     /// F11 live weather panel (v0.1050). Permanent operator tooling: the
     /// ocean's character is wind-driven, so this is how the sea gets reviewed.
     pub show_weather_panel: bool,
+    /// Out of the body (pages/astral.rs, engine/astral.rs).
+    pub astral: crate::gui::pages::astral::AstralState,
     /// Photo mode's knobs (pages/photo.rs, engine/photo_mode.rs).
     pub photo: crate::gui::pages::photo::PhotoState,
     /// The screenshot key was pressed: this frame is a picture (engine/pictures.rs).
@@ -509,6 +516,7 @@ impl Default for WorldArea {
             compass_north_yaw: Some(0.0),
             world_entered: false,
             world_running: false,
+            home_asked_since: None,
             stations_here: std::collections::HashSet::new(),
             stations_where: Default::default(),
             surface_altitude_m: None,
@@ -552,8 +560,10 @@ impl Default for WorldArea {
             ship_stands: Default::default(),
             ship_stands_ask: None,
             homes_reach: None,
+            single_hairs: (0, 0),
             zone_view_ship: None,
             show_weather_panel: false,
+            astral: Default::default(),
             photo: Default::default(),
             picture_asked: false,
             weather_manual: false,

@@ -158,10 +158,11 @@ No promises, only honest possibilities. Substantial support could mean:
 - faster development, including additional paid contributors
 - translation that people have checked. Every word the apps show comes
   from one file of words for each language, so a translation needs no
-  change to the code. AI has translated all of the app into Simplified
-  Chinese, and into Spanish what somebody new meets first; no native
-  speaker has checked either all through, most of the Library is in English
-  only, and other languages have barely begun. Paying people to check and
+  change to the code. AI has translated nearly all of the app into Simplified
+  Chinese and Spanish, and what somebody new meets first into Bengali,
+  Filipino, Hindi, Ilocano, Indonesian and Portuguese; no native speaker has
+  checked any of them all through, most of the Library is in English only,
+  and other languages have barely begun or not at all. Paying people to check and
   finish a language is one of the clearest things money would buy, because
   language is one of the biggest barriers between these tools and the
   people who need them most

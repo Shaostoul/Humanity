@@ -46,10 +46,10 @@ something is general practice or our reading, the text says so.
 **911, 988 and the National Domestic Violence Hotline are numbers in the
 United States.** Anywhere else, wherever this guide says 911, call your
 own number for the police or the ambulance. [First Aid Until Help
-Arrives](first_aid_until_help_arrives.md) lists them for Hong Kong, Macao,
-mainland China, Singapore, Taiwan and most Spanish-speaking countries, and
-[Mental Health Under Strain](mental_health_under_strain.md) has crisis
-lines for the first five.
+Arrives](first_aid_until_help_arrives.md) lists them for more than 40
+countries and places, and [Mental Health Under
+Strain](mental_health_under_strain.md) has crisis lines for Hong Kong,
+Macao, mainland China, Singapore and Taiwan.
 
 ## First, when it is not a disagreement any more
 

@@ -218,7 +218,7 @@ async fn is_shut_to(state: &RelayState, key: &str, eye: Option<Vec3>, at: [f32; 
     let Some((player, _)) = world.entities.iter().find(|(_, e)| e.entity_type == "player" && e.owner.as_deref() == Some(key)) else { return true };
     // As high as the eyes of somebody who stands there: the floor itself is the edge of the home's box.
     let at = Vec3::from_array(at) + Vec3::Y * humanity_core::ecs::components::EYE_HEIGHT_M as f32;
-    let inside = eye.is_some_and(|eye| world.at_home_of(eye, at));
+    let inside = eye.is_some_and(|eye| world.ground().at_home_of(eye, at));
     world.shut_home(*player, at, inside, super::move_check::relay_now_s()).is_some()
 }
 

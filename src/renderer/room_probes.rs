@@ -1798,12 +1798,13 @@ impl Residency {
 
 // ── GPU records (the WGSL structs in 85-room-gi.wgsl and the update shader) ──
 
-/// `GiHeader`, 64 bytes, at the start of the room table.
+/// `GiHeader`, 112 bytes, at the start of the room table.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct GiHeaderGpu {
-    /// xyz = min corner of every room (render space), w = 1 when room GI is
-    /// on (the dev switch writes 0 and every fragment keeps the old floor).
+    /// xyz = min corner of every room (in the rooms' own axes), w = 1 when room GI is
+    /// on (the dev switch writes 0 and every fragment keeps the old floor), 2 when
+    /// they are also a hall's that stands on a planet, under its sky.
     pub gmin: [f32; 4],
     /// xyz = max corner of every room, w = the room grid's squares a side (`RoomGrid::side`).
     pub gmax: [f32; 4],
@@ -1813,6 +1814,8 @@ pub struct GiHeaderGpu {
     /// x = atlas width, y = atlas height (its last row is the ambient row),
     /// z = first texel row of the depth region.
     pub atlas: [u32; 4],
+    /// The rows that take a point of the picture to the rooms' own axes (room_stands.rs `Stands::rows`).
+    pub to_rooms: [[f32; 4]; 3],
 }
 
 /// `GiRoom`, 160 bytes, one per room after the header.
@@ -3288,7 +3291,7 @@ mod tests {
     /// against the shader text in `room_probes_gpu`'s tests.
     #[test]
     fn gpu_record_sizes() {
-        assert_eq!(HEADER_BYTES, 64);
+        assert_eq!(HEADER_BYTES, 112);
         assert_eq!(ROOM_BYTES, 160);
         // 224 since 2026-12-23: what is outside a window, above and below, and what stands in the rooms.
         assert_eq!(std::mem::size_of::<GiParamsGpu>(), 224);
@@ -3434,6 +3437,10 @@ mod tests {
         assert_eq!((run[13] as u32, run[14] as u32), (5, 7), "the run rides in cone_inner.yz");
         assert_eq!(run[15], 2.875, "and its one layer's plane in cone_inner.w");
         assert_eq!(run[12], lamp.cos_inner);
+        // In the open the run stays what it was, and a lamp with none still has none (the shader asks for over a half).
+        let open = super::super::light::in_the_open(run);
+        assert_eq!((open[13], open[14] as u32, open[14].fract()), (run[13], 7, 0.25));
+        assert!(super::super::light::in_the_open(super::super::light::gpu_packed(&lamp))[14] < 0.5);
     }
 
     /// WHICH SLABS A LIGHT'S RUN HOLDS: every slab its range reaches, nearest

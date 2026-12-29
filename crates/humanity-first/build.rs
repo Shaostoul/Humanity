@@ -32,6 +32,11 @@ fn main() {
     words();
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=fingerprint.rs");
+    // The big part's game runs on this program's first thread, so its stack is this program's to ask for: as much as the
+    // program that is one file asks for (the root build.rs, BUG-806). Without it the game ended at start (BUG-852).
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        println!("cargo:rustc-link-arg-bins=/STACK:8388608");
+    }
     // Only for the program: see the `program` feature.
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") && std::env::var_os("CARGO_FEATURE_PROGRAM").is_some() {
         println!("cargo:rerun-if-changed=../../assets/icon.ico");

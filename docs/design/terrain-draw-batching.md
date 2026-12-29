@@ -21,12 +21,14 @@ the 77 ms frame the operator measured (13 FPS in an EMPTY desert, no trees).
 
 One mega-buffer arena for all batched patches:
 
-- `src/renderer/patch_arena.rs`: one shared vertex buffer (~1.28 GB) + one
-  shared index buffer (~192 MB), range-allocated (first-fit free list with
-  merge on free) because patch sizes VARY (the base grid is a fixed 1056
+- `src/renderer/patch_arena.rs`: one shared vertex buffer + one shared index
+  buffer (256 + 128 MB to begin with since 2026-12-26, growing by half as patches come,
+  to 1,050 + 420 MB at the most; until then made that large at once), range-allocated
+  (first-fit free list with merge on free) because patch sizes VARY (the base grid is a fixed 1056
   vertices, but vegetation cards are appended into the same patch mesh).
   Patch builds upload with `queue.write_buffer` into their ranges, so patch
-  streaming no longer creates or destroys ANY GPU buffer.
+  streaming creates a GPU buffer only when one of the two has to grow. Once less than a third of a buffer is in use (a planet left
+  behind) the patches are packed together into smaller ones (`patch_pack.rs`, 2026-12-26), so the card has the memory back.
 - Per-patch data (anchor translation + LOD crossfade) rides a storage array
   (`PatchInstance`, 16 bytes each) indexed by `@builtin(instance_index)`.
   The shared planet rotation is one batch uniform.

@@ -67,10 +67,11 @@ const LOOK_AGAIN_S: f64 = 3600.0;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Level {
+    /// The one to start with, as levels.json has it (operator, 2026-12-28: "No drill on the peaceful ring").
+    #[default]
     Off,
     /// Practice, and nothing real.
     Drills,
-    #[default]
     Few,
     Normal,
 }

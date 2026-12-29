@@ -239,7 +239,7 @@ apply live.
 - **The hide radius is the nearest uncovered tree**, never a proxy (BUG-068):
   `the_card_hide_radius_never_outruns_the_models`, `a_culled_tree_with_no_mesh_still_shrinks_the_hide_radius`.
 - **Everything stands on the drawn ground**, through `DrawnPatchSurface` and the one height formula
-  (BUG-156): `trees_stand_on_the_drawn_ground_beside_the_silverdale_waterfront` and the rig's
+  (BUG-156): `trees_stand_on_the_drawn_ground_in_the_shore_park` and the rig's
   ground check (`scripts/tests/tree-ground-check.test.js`).
 - **The card stage exists without the tile tier** (BUG-301):
   `a_game_without_the_tile_tier_still_has_a_card_stage`.
@@ -308,4 +308,4 @@ global 1,700 m.
   (`GrassInstance`): the renderer side.
 - Tests: `just test-lib --crate humanity-terrain`, plus `just test-lib renderer::tree_mesh::` after
   a change to `tree_registry` or `plant_mesh` (the crate card says why); in the running game the
-  `fuji-forest-ground` and `silverdale-home-marker` probe vantages.
+  `fuji-forest-ground` and `park-home-marker` probe vantages.

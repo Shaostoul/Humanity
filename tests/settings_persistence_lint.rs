@@ -102,6 +102,9 @@ const SETTINGS_FILES: &[&str] = &[
     // load leg removed from config.rs: "roadmap_list: never read by apply_to_state".
     "src/gui/pages/roadmap/fly.rs",
     "src/gui/pages/roadmap/list.rs",
+    // The person's one saved place (`place`, 2026-12-25, widgets/place_picker.rs), chosen on Laws or How-to.
+    "src/gui/pages/laws.rs",
+    "src/gui/pages/how_to/view.rs",
     // Settings > Privacy's "Calls and voice rooms" (10p, 2026-10-22): how calls connect
     // (`call_connection`) and the public service the third mode asks (`call_public_stun`), drawn
     // by settings/calls.rs. Seen red 2026-10-22 with the load leg of `call_connection` removed

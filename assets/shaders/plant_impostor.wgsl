@@ -86,7 +86,9 @@ struct CameraUniforms {
     // HASHED ALPHA (renderer roadmap rung 1b, renderer/hashed_alpha.rs): x = the jitter phase (0 to
     // 7), y = 1 while hashed alpha replaces the hard cutouts and the hair's blended fringe (the
     // main view's colour passes under Temporal; 0 in the shadow passes and the off-screen views),
-    // z = how much finer than the pixels it is drawn in the world is shown (render_scale.rs; 0 at Native).
+    // z = how much finer than the pixels it is drawn in the world is shown (render_scale.rs; 0 at Native),
+    // w = 1 while the reflections pass follows this one (renderer/reflect.rs): the main view with
+    // Reflections on, under every Anti-aliasing choice.
     taa_hash: vec4<f32>,
     // THE SUNLINE (ship generator rung 3, 2026-12-19; renderer/camera.rs `ring_light`): row 0 = the
     // point of a ring's axis nearest the camera (render frame), w = 1 while the camera is inside a
@@ -107,7 +109,7 @@ struct CameraUniforms {
     // THE STREETS' LAMPS ON A RING (ship generator rung 3g, 2026-12-23): the light, w = its reach (0 by
     // day and off the ring); straight down at the camera, w = the lamps' height; then where the lines of
     // lamps lie from the camera. 87-street-lamps.wgsl reads them.
-    street_lamps: array<vec4<f32>, 6>,
+    street_lamps: array<vec4<f32>, 8>,
     // THE ROOF'S FRAME FROM AFAR (ship generator rung 3h, 2026-12-22; engine/zone_view.rs `ship_lines`):
     // row 0 = the point of the world ship's axis nearest the camera, w = how far a round bar is drawn
     // as itself for each metre of its width (0: no ship); row 1 = the axis's direction, w = the deep
@@ -144,6 +146,10 @@ struct CameraUniforms {
     // are the camera's own side's); row 1 = what of the ship its own light is on: the deck's radius (0: no ring near),
     // from where to where along the axis from ring_light's point, the hull's radius. 80-fragment-shared.wgsl `ring_up`.
     ring_key: array<vec4<f32>, 2>,
+    // LEAVES AND GRASS (2026-12-25, renderer/leaves.rs; 81-leaves.wgsl): what a green leaf passes on of the light behind it,
+    // by colour, w = which of the three parts of their light are on; the roughness of a leaf's skin and of a blade's, what a
+    // petal passes on.
+    leaves: array<vec4<f32>, 2>,
 };
 
 @group(0) @binding(0) var<uniform> camera: CameraUniforms;
@@ -289,6 +295,8 @@ struct ImpostorOut {
     @location(1) motion: vec4<f32>,
     // Too far off for the near shade (near_shade.wgsl).
     @location(2) near: vec2<u32>,
+    // The surface target (00-bindings-vertex.wgsl `Surf`): a leaf leaves the reflections nothing to add.
+    @location(3) surf: vec2<u32>,
     @builtin(frag_depth) depth: f32,
 };
 
@@ -380,6 +388,11 @@ fn fs_impostor(in: VsOut) -> ImpostorOut {
         normal, view_dir, albedo, metallic, roughness, f0);
     let shade = ring_env(surface, normal, vec4<f32>(RING_PLANT_SEEN)) + ring_along(surface, normal, key.rgb * sun_shown(key.w)) * RING_PLANT_SEEN;
     var color = albedo * max(shade, AMBIENT_FLOOR * camera.exposure.y) + lo;
+    // What of the light round it comes through the leaves from behind, as frag_tail has it; of the green only, for a picture does
+    // not say which of it is a leaf. The key light's is left out: in a plant that far off nearly all of it falls in its own shade.
+    if (leaves_have(LEAF_THROUGH) && albedo.g > max(albedo.r, albedo.b)) {
+        color = color + leaf_shares(albedo, 1.0).passes * ring_env(surface, -normal, vec4<f32>(RING_PLANT_SEEN));
+    }
     // Light, as frag_tail writes it (07-tone-curve.wgsl, compiled in front of this file).
     var out: ImpostorOut;
     out.color = vec4<f32>(light_out(color * camera.exposure.x), 1.0);
@@ -388,12 +401,31 @@ fn fs_impostor(in: VsOut) -> ImpostorOut {
     // The mark, as frag_tail sets it: 5 where the sunlight was held back.
     let held = sun_shown(key.w) < key.w && dot(lo, vec3<f32>(1.0)) > dot(color - lo, vec3<f32>(1.0));
     out.motion = vec4<f32>(taa_motion(cur.xyw, prev.xyw), 0.0, select(1.0, 5.0, held));
+    out.surf = vec2<u32>(0u);
     out.depth = clamp(cur.z / max(cur.w, 1.0e-6), 0.0, 1.0);
     return out;
 }
 
 // ── COPIED from the megashader, verbatim (`the_copies_are_the_megashaders`) ──
 const PI: f32 = 3.14159265359;
+const LEAF_THROUGH: u32 = 1u;
+fn leaves_have(part: u32) -> bool {
+    return (u32(camera.leaves[0].w) & part) != 0u;
+}
+fn leaf_green(albedo: vec3<f32>) -> f32 {
+    return clamp((albedo.g / max(max(albedo.r, albedo.b), 1.0e-4) - 1.0) * 5.0, 0.0, 1.0);
+}
+struct LeafShares {
+    sends: vec3<f32>,
+    passes: vec3<f32>,
+};
+fn leaf_shares(albedo: vec3<f32>, thick: f32) -> LeafShares {
+    let one = albedo * mix(vec3<f32>(camera.leaves[1].z), camera.leaves[0].rgb, leaf_green(albedo));
+    let both = albedo + one;
+    let share = min(1.0, 0.95 / max(max(both.r, max(both.g, both.b)), 1.0e-4));
+    let passes = one * share * pow(clamp(one, vec3<f32>(1.0e-3), vec3<f32>(0.9)), vec3<f32>(thick - 1.0));
+    return LeafShares(albedo * share, min(passes, vec3<f32>(0.95) - albedo * share));
+}
 const AMBIENT_FLOOR: vec3<f32> = vec3<f32>(0.005, 0.005, 0.006);
 const RING_PLANT_SEEN: f32 = 0.6;
 var<private> g_gsaa_kernel: f32 = 0.0;

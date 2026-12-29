@@ -31,13 +31,31 @@ pub struct Numbers {
     pub at_once: f32,
     /// Seconds in which half of the rest comes.
     pub half_life_s: f32,
+    /// Degrees the Sun stands over the horizon: from the first down to the second, less and less of an evening's colour is taken for
+    /// white, until the third none, and from there to the fourth it comes back ([`Numbers::evening_at`]).
+    pub evening: (f32, f32, f32, f32),
 }
 
 impl Numbers {
     /// What is wrong with them.
     pub fn check(&self) -> Result<(), String> {
         let share = |v: f32| (0.0..=1.0).contains(&v);
+        let (a, b, c, d) = self.evening;
+        if !(a > b && b > c && c > d && a <= 90.0 && d >= -90.0) {
+            return Err("white: evening is four falling numbers of degrees".into());
+        }
         if share(self.share) && share(self.at_once) && self.half_life_s >= 0.0 { Ok(()) } else { Err("white: share and at_once are 0 to 1, and half_life_s is not negative".into()) }
+    }
+}
+
+impl Numbers {
+    /// NOBODY TAKES A SUNSET FOR WHITE (2026-12-26). How much of the Sun's and the sky's light counts as plain white with the Sun `high` (the
+    /// sine of its height), 0 to 1. An eye gets used to a lamp's yellow in a room it stays in; an evening's colours change faster than that
+    /// and fill the sky, and a camera is set for daylight there. Whitened, violet clouds over the sea were a brown gray.
+    pub fn evening_at(&self, high: f32) -> f32 {
+        let (a, b, c, d) = self.evening;
+        let h = high.clamp(-1.0, 1.0).asin().to_degrees();
+        ((a - h) / (a - b)).min((h - d) / (c - d)).clamp(0.0, 1.0)
     }
 }
 
@@ -132,7 +150,7 @@ impl White {
 mod tests {
     use super::*;
 
-    const N: Numbers = Numbers { share: 0.64, at_once: 0.6, half_life_s: 20.0 };
+    const N: Numbers = Numbers { share: 0.64, at_once: 0.6, half_life_s: 20.0, evening: (12.0, 4.0, -8.0, -14.0) };
     /// The light of a lamp of 2,700 K.
     const LAMP: Vec3 = Vec3::new(1.0, 0.54, 0.16);
 
@@ -198,5 +216,14 @@ mod tests {
         let kept = w;
         w.step(Vec3::splat(f32::NAN), 1.0, &N, false);
         assert_eq!(w, kept, "a reading that is no number changes nothing");
+    }
+
+    /// The evening's colours stay, by day and at night an eye gets used to the light as ever, and between it goes gently.
+    #[test]
+    fn nobody_takes_a_sunset_for_white() {
+        let at = |degrees: f32| (N.evening_at(degrees.to_radians().sin()) * 100.0).round();
+        assert_eq!([90.0, 30.0, 12.0, 8.0, 4.0, 0.0, -8.0, -11.0, -14.0, -60.0].map(at), [0.0, 0.0, 0.0, 50.0, 100.0, 100.0, 100.0, 50.0, 0.0, 0.0]);
+        assert!(N.check().is_ok());
+        assert!(Numbers { evening: (4.0, 12.0, -8.0, -14.0), ..N }.check().is_err());
     }
 }

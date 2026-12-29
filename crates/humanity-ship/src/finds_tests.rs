@@ -1,9 +1,7 @@
 //! Find aboard on the shipped ship (Maps increment 4, rungs 1 and 2; finds.rs).
 
 use super::*;
-use crate::drums::Drums;
 use crate::route::{Goal, Ways};
-use crate::ship_gen::{self, GenData};
 
 fn data() -> std::path::PathBuf {
     std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
@@ -25,7 +23,8 @@ struct Shipped {
 }
 
 fn shipped() -> Shipped {
-    let ship = ShipStructure::load_and_assemble_shipped(&data(), Some("r0-32-0")).expect("the shipped ship assembles at r0-32-0");
+    let home = crate::ship_structure::HomeDesign::built_in("homestead").expect("the homestead is built in");
+    let ship = crate::test_homes::ship_with_columns(2).assemble(home, "r0-32-0").expect("the shipped ship assembles at r0-32-0");
     let rooms = crate::room_types::RoomTypeRegistry::load(&data()).room_bounds(&ship.generate_meshes().room_info);
     let (things, prints) = things_of(&household(), &ship);
     let hangars = hangars(&data()).expect("the world ship's plan has hangars");
@@ -70,7 +69,7 @@ fn every_find_comes_from_the_ships_data() {
     assert_eq!(find(&l, "home:r0-32-0").name, humanity_core::i18n::t("maps.find.your_home"));
     let p3 = s.ship.plots.iter().find(|p| p.id == "r0-38-0").unwrap();
     let street = s.ship.zones.iter().find(|z| z.id == p3.door.zone).unwrap();
-    assert_eq!(find(&l, "home:r0-38-0").name, humanity_core::i18n::tf("maps.find.home_n", &[("n", &1), ("street", &zone_words(&street.id, &street.label))]));
+    assert_eq!(find(&l, "home:r0-38-0").name, humanity_core::i18n::tf("maps.find.address", &[("n", &1), ("street", &zone_words(&street.id, &street.label))]));
     let pods: Vec<&str> = l.iter().filter(|f| f.kind == FindKind::Pod).map(|f| f.id.as_str()).collect();
     assert_eq!(pods, ["pod:r0-32-0"], "your pod alone");
     assert!(!s.hangars.is_empty());
@@ -123,52 +122,28 @@ fn a_neighbours_home_is_walked_to_its_gate_and_yours_to_your_front_door() {
     assert!(r.legs.iter().all(|l| l.place != plot3), "the walk never enters home 3");
 }
 
-/// The world ship with a made-up design for every shared cell kind that names one, its door in the
-/// middle of its wall facing Main Street (as ring_plots' own test has it, until the homestead lane's
-/// park.ron and commons.ron are built in), and your home on r0-32-0.
-fn with_parks() -> Shipped {
-    let dir = data();
-    let drums = Drums::load(&dir).expect("drums.ron");
-    let gen = GenData::load(&dir).expect("the generator's data");
-    let order = &gen.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the world ship's order").1;
-    let plan = ship_gen::generate(&drums.world_ship, order, &gen.rules, &gen.bow);
-    let home = crate::ship_structure::HomeDesign::built_in(ring_plots::PLOT_KIND).expect("the homestead is built in");
-    let shared = ring_plots::SharedPlaces::load(&dir).expect("shared_places.ron");
-    let pod = ring_plots::HomePod::load(&dir).expect("home_pod.ron");
-    let (along, around) = (gen.rules.grid.cell_along_m as f32, gen.rules.grid.cell_around_m as f32);
-    let designs: Vec<Option<ring_plots::CellDesign>> =
-        gen.rules.shared_cells.iter().map(|c| c.design.as_ref().map(|k| ring_plots::CellDesign { kind: k.clone(), door: (along / 2.0, around), depth: around })).collect();
-    let ship = ring_plots::of_plan(&plan, &gen.rules, home.door, &shared, &crate::home_cells::Homes::load(&dir).expect("homes.ron"), &pod, &designs).expect("the ship with its parks");
-    let ship = ship.assemble(home, "r0-32-0").expect("your home on r0-32-0");
-    let rooms = crate::room_types::RoomTypeRegistry::load(&dir).room_bounds(&ship.generate_meshes().room_info);
-    let (things, prints) = ship_things(&dir, &ship);
-    let hangars = hangars(&dir).expect("the world ship's plan has hangars");
-    Shipped { ship, rooms, things, prints, hangars }
-}
-
-/// A PARK OR A COMMONS ACROSS MAIN STREET IS FOUND BY ITS KIND, NEVER AS A HOME (home-grid.md rung
+/// A PARK OR A COMMONS IS FOUND BY ITS KIND, NEVER AS A HOME (home-grid.md rung
 /// 9's plots, `ring_plots::shared_cell_plot`): each is a place, named by its kind's words
-/// (`ship_gen.shared.<kind>`, the generator's), numbered fore first among its kind, and the street
-/// its door opens on ("Park 1, Main Street"); a walk goes into it; the places' words a walk's legs
+/// (`ship_gen.shared.<kind>`, the generator's) and the address a home on its cell would have ("Park, 3 Street
+/// 13"), and found by the way it is open on too; a walk goes into it; the places' words a walk's legs
 /// read name it the same; the homes are the plots that are homes, and no home is named for a park.
 ///
 /// Seen red 2026-12-20 before the parks were told from the homes, every one listed as one
 /// ("home:park-r23" to "home:park-r47"): "no find plot:park-r23: ["zone:commons", ...]".
 #[test]
 fn a_park_or_a_commons_is_found_by_its_kind_never_as_a_home() {
-    let s = with_parks();
+    let s = shipped();
     let l = list(&s);
     let parks: Vec<&crate::ship_structure::Plot> = s.ship.plots.iter().filter(|p| ring_plots::shared_cell_plot(&p.id).is_some()).collect();
-    assert!(parks.len() >= 2, "the steel ship has parks across Main Street: {:?}", s.ship.plots.iter().map(|p| &p.id).collect::<Vec<_>>());
+    assert!(parks.len() >= 5, "the steel ship has parks and commons beside Main Street: {:?}", s.ship.plots.iter().map(|p| &p.id).collect::<Vec<_>>());
     let spine = s.ship.zones.iter().find(|z| z.id == ring_plots::SPINE_ID).expect("Main Street");
     let main_street = zone_words(&spine.id, &spine.label);
-    let mut seen: HashMap<&str, u64> = HashMap::new();
+    let mut names = std::collections::BTreeSet::new();
     for p in &parks {
-        let (kind, _) = ring_plots::shared_cell_plot(&p.id).unwrap();
-        let n = seen.entry(kind).or_insert(0);
-        *n += 1;
+        let (kind, key) = ring_plots::shared_cell_plot(&p.id).unwrap();
         let words = humanity_core::i18n::t_dyn(&format!("ship_gen.shared.{kind}"));
-        let want = humanity_core::i18n::tf("maps.find.shared_n", &[("kind", &words), ("n", n), ("street", &main_street)]);
+        let want = humanity_core::i18n::tf("maps.find.shared_at", &[("kind", &words), ("address", &crate::home_cells::address_of(key))]);
+        assert!(names.insert(want.clone()), "two places are called {want}");
         let place = format!("plot:{}", p.id);
         let f = find(&l, &place);
         assert_eq!(f.name, want, "{} by its kind", p.id);
@@ -178,7 +153,9 @@ fn a_park_or_a_commons_is_found_by_its_kind_never_as_a_home() {
         assert_eq!(words_of_place(&s, &place), want, "a walk's legs name {} the same", p.id);
         assert!(!l.iter().any(|f| f.id == format!("home:{}", p.id)), "{} is no home", p.id);
     }
-    assert_eq!((seen.get("park"), seen.get("commons")), (Some(&4), Some(&2)), "the steel ship's parks and commons across Main Street");
+    let on_main = parks.iter().filter(|p| p.door.zone == ring_plots::SPINE_ID).count();
+    let asked = format!("{} {main_street}", humanity_core::i18n::t_dyn("ship_gen.shared.park"));
+    assert_eq!((on_main, search(&l, &asked, None, 50).iter().filter(|f| f.id.starts_with("plot:")).count()), (6, 4), "six places open on Main Street, and {asked} finds the four parks of them");
     let homes = l.iter().filter(|f| f.kind == FindKind::Home).count();
     assert_eq!(homes, s.ship.plots.len() - parks.len(), "one home a home's plot");
     let park_word = humanity_core::i18n::t_dyn("ship_gen.shared.park").to_lowercase();
@@ -211,16 +188,19 @@ fn every_find_but_a_hangar_is_reached_from_your_front_door() {
     let in_place = |p: &str| goals.iter().filter(|f| matches!(f.kind, FindKind::Thing | FindKind::Store) && f.goal.as_ref().is_some_and(|g| g.0 == p)).count();
     assert!(in_place("zone:commons") > 5 && in_place("plot:r0-32-0") > 5 && in_place("zone:pod-r0-32-0") > 5, "the Commons, your home and your pod hold things to find");
     let door = find(&l, "home:r0-32-0").goal.clone().unwrap();
-    let mut points = vec![door];
-    points.extend(goals.iter().map(|f| f.goal.clone().unwrap()));
-    let (ways, nodes) = Ways::build(&s.ship, &s.prints, &points);
+    let (mut ways, nodes) = Ways::build(&s.ship, &s.prints, &[door]);
     let start = nodes[0].unwrap();
-    let lost: Vec<String> = goals
-        .iter()
-        .zip(&nodes[1..])
-        .filter(|(_, n)| ways.route(start, Goal::Node(n.expect("its place is a place of the ship"))).is_none())
-        .map(|(f, _)| format!("{} ({})", f.name, f.id))
-        .collect();
+    // One at a time, as the app asks: every two finds of a place joined would be a hundred thousand walks.
+    let mut lost: Vec<String> = Vec::new();
+    for f in &goals {
+        let (place, at) = f.goal.clone().unwrap();
+        let mark = ways.mark();
+        let n = ways.add_point(ways.place_index(&place).expect("its place is a place of the ship"), at);
+        if ways.route(start, Goal::Node(n)).is_none() {
+            lost.push(format!("{} ({})", f.name, f.id));
+        }
+        ways.rewind(mark);
+    }
     assert!(lost.is_empty(), "no way reaches {} of {}: {lost:?}", lost.len(), goals.len());
 }
 
@@ -259,13 +239,13 @@ fn your_own_things_are_found_where_they_stand() {
     assert!(guest.iter().any(|f| f.kind == FindKind::Thing), "the ship's still are");
 }
 
-/// THE SEARCH FINDS BY NAME, KIND AND PLACE, BEST FIRST: "commons" puts the Commons first, before the two
-/// numbered ones across Main Street; "street
+/// THE SEARCH FINDS BY NAME, KIND AND PLACE, BEST FIRST: "commons" puts the Commons first, before the
+/// ones among the homes; "street
 /// 17" puts Street 17 first; "hangar" finds only hangars, the nearest to where you stand first;
 /// "store" finds every store aboard and the hatches of the ship's stores, nothing else; a query of two words needs both; an empty query finds nothing; and no
 /// search gives more than it is asked for.
 ///
-/// Seen red 2026-12-23 when the first commons across Main Street came: "left: "plot:commons-r7", right:
+/// Seen red 2026-12-23 when the first commons among the homes came: "left: "plot:commons-r7", right:
 /// "zone:commons"" ("Commons 1, Main Street" starts with the word, "The Commons" does not). And
 /// 2026-12-20 with the distance left out of the order: "the nearest hangar first: left:
 /// "hangar:1-1", right: "hangar:1-17"".

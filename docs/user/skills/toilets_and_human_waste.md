@@ -54,8 +54,8 @@ text says so.
 **911 is the number in the United States.** Anywhere else, wherever this
 guide says 911, call your own number for the ambulance, the fire service
 or the police. [First Aid Until Help
-Arrives](first_aid_until_help_arrives.md) lists them for Hong Kong, Macao,
-mainland China, Singapore, Taiwan and most Spanish-speaking countries.
+Arrives](first_aid_until_help_arrives.md) lists them for more than 40
+countries and places.
 
 ## The day the toilet stops
 

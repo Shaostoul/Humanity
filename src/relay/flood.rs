@@ -19,14 +19,14 @@
 //!    sign-in gives its address's token back, so it never spends its neighbours' allowance; a failed
 //!    proof never touches the key's own allowance.
 //! 3. Room for known members: `Slots`. Signed-in sockets (newcomers and known members) and sockets
-//!    still signing in in the open share hold at most `max_connections`; newcomers and sockets
-//!    signing in hold at most the open share. Past the open share, a socket may still open into a
-//!    small PROVING pool (an overdraft beyond `max_connections`) and has 10 seconds to prove a known
-//!    key (a puzzle's 60 once one is asked); and a known member's verified sign-in at capacity
+//!    still signing in in the open share hold at most the server's places ([`Flood::most`]:
+//!    what it found room for, or the owner's own number); newcomers and sockets signing in hold at
+//!    most the open share. Past the open share, a socket may still open into a small PROVING pool
+//!    (an overdraft beyond them) and has 10 seconds to prove a known key (a puzzle's 60 once one is asked); and a known member's verified sign-in at capacity
 //!    CLOSES the oldest socket that has not signed in rather than ever being refused for one. An
 //!    unsigned socket can therefore never take a known member's place. A socket closed to make room
 //!    is closed without a word, and can no longer sign in even if its proof was already on its way.
-//!    The relay's sockets in all: at most `max_connections` + the pool + [`DOOR_MAX`] + peer relays.
+//!    The relay's sockets in all: at most the places + the pool + [`DOOR_MAX`] + peer relays.
 //! 4. The attack state and the puzzle: every sign-in claim a minute (`attempts`) and the open
 //!    share's fill turn it on; then a newcomer's challenge carries a puzzle (humanity_protocol::
 //!    puzzle), checked before the Dilithium3 signature.
@@ -51,6 +51,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use tokio::sync::Notify;
 
+use crate::relay::connections::Found;
 use crate::relay::relay::RelayState;
 use crate::relay::storage::Storage;
 
@@ -367,7 +368,10 @@ impl AttackSwitch {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct FloodSettings {
-    /// The share of `max_connections` kept for known members, in percent (0 to 90).
+    /// The most connections, fixed by the owner: exactly that many, more than the server found room for if they say so.
+    /// 0: it goes by what it finds (connections.rs).
+    pub connections: u32,
+    /// The share of the places kept for known members, in percent (0 to 90).
     pub reserved_percent: u32,
     /// Sockets one address may have opening (not signed in yet) at once. Past it nothing is
     /// refused: the address's own oldest is closed to make room (a shared address is many people).
@@ -394,6 +398,7 @@ pub struct FloodSettings {
 impl Default for FloodSettings {
     fn default() -> Self {
         FloodSettings {
+            connections: 0,
             reserved_percent: 20,
             opening_per_address: 8,
             sign_ins_per_minute_per_address: 30,
@@ -409,6 +414,9 @@ impl Default for FloodSettings {
     }
 }
 
+/// The fewest connections an owner may fix: with one or two they could not get in to change it back.
+pub const FEWEST: u32 = 10;
+
 /// The highest number an allowance or a threshold may be set to.
 pub const LIMIT_MAX: u32 = 1_000_000;
 
@@ -417,6 +425,9 @@ impl FloodSettings {
     /// can store a number the relay would not use).
     pub fn in_range(&self) -> FloodSettings {
         let mut s = self.clone();
+        if s.connections > 0 {
+            s.connections = s.connections.clamp(FEWEST, LIMIT_MAX);
+        }
         s.reserved_percent = s.reserved_percent.min(90);
         s.opening_per_address = s.opening_per_address.clamp(1, 1_000);
         s.sign_ins_per_minute_per_address = s.sign_ins_per_minute_per_address.clamp(1, LIMIT_MAX);
@@ -724,12 +735,14 @@ pub fn sign_in_window(lane: Lane, busy: bool, normal: Duration) -> Duration {
 #[derive(Debug)]
 pub struct Flood {
     settings: RwLock<FloodSettings>,
+    /// What the last look found room for (connections.rs).
+    found: RwLock<Found>,
     live: Mutex<Live>,
 }
 
 impl Default for Flood {
     fn default() -> Self {
-        Flood { settings: RwLock::new(FloodSettings::default()), live: Mutex::new(Live::default()) }
+        Flood { settings: RwLock::new(FloodSettings::default()), found: Default::default(), live: Mutex::new(Live::default()) }
     }
 }
 
@@ -741,6 +754,29 @@ impl Flood {
 
     pub fn settings(&self) -> FloodSettings {
         self.settings.read().unwrap_or_else(|poisoned| poisoned.into_inner()).clone()
+    }
+
+    /// The places this server has: the owner's own number where they fixed one, else what it found room for.
+    pub fn most(&self) -> usize {
+        let fixed = self.settings.read().unwrap_or_else(|poisoned| poisoned.into_inner()).connections as usize;
+        if fixed > 0 { fixed } else { self.room().places }
+    }
+
+    /// What the last look found room for, whatever the owner fixed.
+    pub fn room(&self) -> Found {
+        *self.found.read().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// There is room for that many (connections.rs, every second). Nobody is put out when it is fewer than there are.
+    pub fn found(&self, room: Found) {
+        *self.found.write().unwrap_or_else(|poisoned| poisoned.into_inner()) = room;
+    }
+
+    /// Every socket that holds a place now, the owner's door and those still signing in included.
+    pub fn connected(&self) -> usize {
+        let live = self.live();
+        let s = &live.slots;
+        s.unsigned.len() + s.newcomers + s.known + s.doors
     }
 
     /// The live tables. A poisoned lock (a panic elsewhere while it was held) is recovered, not
@@ -874,7 +910,7 @@ impl Flood {
         }
         // The open share: its own cap, and with the signed-in members inside `max` (the third
         // review, finding 6: without the second, members past the room kept let the sockets reach
-        // nearly twice `max_connections`).
+        // nearly twice `max`).
         let slots = &live.slots;
         // Never more than half of it kept for the world: the chat is for everybody.
         let open_here = open_cap - live.world.kept.min(open_cap / 2);
@@ -1191,9 +1227,9 @@ impl Flood {
         Ok(Lane::Known)
     }
 
-    /// May `key`, of `tier`, send one more message now? Err(Some(wait)) the first time a wait
+    /// May `id` ([`key_id`], worked out once for the connection: this is asked for every message), of `tier`, send one more now? Err(Some(wait)) the first time a wait
     /// starts (the caller tells the person), Err(None) for the rest of that wait.
-    pub fn take_message(&self, key: &str, tier: Tier, now: Instant) -> Result<(), Option<u64>> {
+    pub fn take_message(&self, id: &KeyId, tier: Tier, now: Instant) -> Result<(), Option<u64>> {
         let per_minute = self.settings().allowances.of(tier).messages_per_minute;
         if per_minute == 0 {
             return Ok(());
@@ -1202,8 +1238,7 @@ impl Flood {
         let live = &mut *live;
         let per_sec = f64::from(per_minute) / 60.0;
         let burst = (f64::from(per_minute) / 10.0).max(60.0);
-        let kid = key_id(key);
-        let k = live.key_messages.place(&kid, &OVERFLOW_KEY, now, |b: &Bucket| b.quiet(now));
+        let k = live.key_messages.place(id, &OVERFLOW_KEY, now, |b: &Bucket| b.quiet(now));
         let b = live.key_messages.map.entry(k).or_insert_with(|| Bucket::full(burst, now));
         b.refill(now, burst, per_sec);
         if b.tokens >= 1.0 {
@@ -1223,6 +1258,8 @@ impl Flood {
     pub fn status(&self, max: usize, now: Instant) -> serde_json::Value {
         let s = self.settings();
         let (reserve, open_cap, proving_cap) = Self::shares(&s, max);
+        let room = self.room();
+        let connected = self.connected();
         let mut live = self.live();
         let bits = self.attack_bits(&s, &mut live, max, now);
         let rate = live.attempts_last_minute(now);
@@ -1242,6 +1279,7 @@ impl Flood {
                 "proving": live.slots.proving,
                 "newcomers": live.slots.newcomers, "known": live.slots.known, "door": live.slots.doors,
             },
+            "room": { "connected": connected, "found": super::connections::about(room.places), "by": room.by },
             "marked_addresses": marked,
             "counts": live.counts.clone(),
         })
@@ -1263,7 +1301,7 @@ pub struct Slot {
 impl Slot {
     /// Open a slot for a new socket from `address`, or the words it is refused in.
     pub fn open(state: &Arc<RelayState>, address: &str) -> Result<Slot, &'static str> {
-        let opened = state.flood.open(address, state.max_connections, Instant::now())?;
+        let opened = state.flood.open(address, state.flood.most(), Instant::now())?;
         Ok(Slot { state: state.clone(), address: address.to_string(), id: opened.id, lane: opened.lane, busy: opened.busy, tier: Tier::New, kick: opened.kick })
     }
 
@@ -1289,7 +1327,7 @@ impl Slot {
     /// `key` of `tier` proved itself on this socket. The refusal: `Some(words)`, or `None` when
     /// the socket was closed to make room meanwhile (close it without a word).
     pub fn signed_in(&mut self, key: &str, tier: Tier) -> Result<(), Option<String>> {
-        let after = self.state.flood.signed_in(&self.address, key, tier, self.id, self.lane, self.state.max_connections, Instant::now())?;
+        let after = self.state.flood.signed_in(&self.address, key, tier, self.id, self.lane, self.state.flood.most(), Instant::now())?;
         self.lane = after;
         self.tier = tier;
         Ok(())

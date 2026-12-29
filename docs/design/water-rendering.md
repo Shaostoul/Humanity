@@ -125,8 +125,14 @@ weather (rung 3) is not built.
   `WAVE1..6` in `20-surface-detail.wgsl:170-193` (2000/850/360/150/80/50 m), mirrored in
   `src/renderer/water.rs` as `WAVE_OCTAVES`, of which only the first three are summed today.
 - **Colour.** Deep water is a dark blue; seen from afar, water shallower than about 9 m turns
-  turquoise, read from the baked depth (near the eye the bottom itself shows, 2.7); the shore is de-terraced where cells are coarse; a regional hue varies the open
-  sea.
+  turquoise, read from the baked depth (near the eye the bottom itself shows, 2.7); the shore is de-terraced where cells are coarse. Green
+  patches 3 to 24 km wide stand for what lives in the water: strong over the shelves and in the cold seas, faint over the deep warm ocean (2026-12-26).
+- **The sea's face in the glitter** (`sea_face`, 2026-12-26). Gusts and lulls (`g_sea_gust`) widen and narrow the glint: patches 7, 2.1 and
+  0.6 km apart (`SEA_STREAKS`), five times as long from west to east, as the great winds blow, and wound up because the green's two widest patches push
+  them about by kilometres. Between them lie slicks (`g_sea_slick`, `SEA_SLICKS`): lines of film, 13, 4.6 and 1.3 km apart and 100 to 900 m
+  wide, under which the smallest waves are gone (Munk, Armi, Fischer and Zachariasen 2000, "Spirals on the sea"), so the glint is brighter in its
+  middle and darker at its edge there; how much smoother is Cox and Munk's law for slicks (1954). A wind of 7 to 11 m/s tears them up. All of
+  it is worked out only where the sea has slopes that mirror the Sun. Seen in the game 2026-12-26 from 20, 40, 110, 150, 200 and 400 km.
 - **Sea state.** Storm cells from the live weather map (or the wind pad and pins) raise the slopes
   and whitecaps locally; the real waves' foam follows Monahan's whitecap coverage law.
 - **Light.** `water_parts` (`20-surface-detail.wgsl`), whose parts `water_shade` adds up: per-facet diffuse (v0.1054), the sun
@@ -192,6 +198,16 @@ The water has a depth picture of its own, in which waves hide each other. Height
 in 64 bits on the processor and handed over as one number (`camera.sea`): two lengths of 6,400 km taken from
 each other in 32 bits are half a metre out.
 
+**How clear each sea is (2026-12-27).** Until then every sea was the open ocean, where a white disc can be seen 40 m
+down, so the bay at Silverdale showed its sand and weed like a lagoon. `data/water/seas.ron` names the murkier seas with
+the depth measured there (the Puget Sound's Main Basin 6 m, its Whidbey Basin 3 m, the Baltic 4.5 m, the North Sea 12 m)
+and how far they reach. `src/renderer/sea_clearness.rs` finds the one under the eye and hands over one number,
+`camera.sea_more.w`; `sea_loss` (what the water takes of each colour, by the lakes' law) and `sea_hue` (blue ocean,
+green bay) in `92-clear-water.wgsl` do the rest, seen from above, from below and from the shore. One picture has one
+clearness, so between 5 and 30 km up it goes to the ocean's. **Next:** the real thing is a map of the whole world.
+Satellites have measured how fast light fades in every sea since 1997 (Kd at 490 nm, NASA's ocean color archive); shrunk to
+a quarter of a degree it is about 1 MB, and the list then only holds bays too small for it.
+
 **Settings.** Settings > Graphics > Water surface: Full, Simplified (bends, and mirrors only the sky; no net)
 and Off (the veil it was). The levels are `data/water/clear_water.ron`. The dev request
 `{"clear_water":"off"}` is the red twin.
@@ -234,6 +250,7 @@ brightness against sums by hand.
 
 - `data/planets/<world>.ron`: `has_water` turns on the clamped sea of 2.6. The water shells need an
   ocean mask, and the code loads only Earth's.
+- `data/water/seas.ron`: how clear the open ocean is, and the seas and bays that are murkier. Reloads live.
 - `data/water/lakes.ron`: how clear lakes and rivers are, measured lakes by name, and their colour. Saved while the
   game runs, the lakes near you are built again.
 - `data/planets/earth_ocean_mask.bin`: rebuild with `node scripts/build-ocean-mask.js` after changing

@@ -16,7 +16,7 @@ four corners (on a computer; the website starts with them) there is no Menu butt
 a page of its own: Life your Profile, System Settings, Play Avatar and Society Humanity. Its other
 pages are icons in a column along the side of the window, and pages that belong together share one icon,
 with tabs in the top bar, after Back and Forward, to go between them (Planner, then Notes; Profile, then
-Wallet). Help and How buttons show are under **More**, the last icon in the column under System, top right.
+Wallet). Help and How buttons show are under **More**, the icon above the question mark in the column under System, top right.
 
 Rest the pointer on any button or box and a short hint says what it does. On the website, reaching
 it with the Tab key shows the hint too, and a click or a tap closes it. A word underlined in colour
@@ -75,7 +75,7 @@ so it always matches the app. (Contributors: `node scripts/gen-every-page.js` af
 | Mission | Why HumanityOS exists, how it protects you, and how the work is going. | Desktop and website | `/mission` |
 | People | The people on this server, who looks after it, and the people who build HumanityOS. | Desktop and website | `/people` |
 | Governance | Shows Governance: the proposals people put forward, and where you vote on them. | Desktop and website | `/governance` |
-| Laws | Shows the rules that apply where you live, from HumanityOS down to your town. | Desktop and website | `/laws` |
+| Laws | Shows the rules that apply where you live, from the whole Earth down to your town. | Desktop and website | `/laws` |
 | Rules | This server's rules, who moderates it, and how to report a problem or appeal a decision. | Desktop and website | `/rules` |
 | Donate | Shows the ways to support HumanityOS: with money, or with something you made. | Desktop and website | `/donate` |
 | Roadmap | What is being built next, and what changed lately. | Desktop and website | `/roadmap` |
@@ -156,7 +156,7 @@ Pages you reach another way than the two rows.
 
 - **Help on each page**: on a computer each page's guide stands beside it, at the right (**Fold** puts it
   away, the **Guide** tab at the page's edge brings it back). It is also in the Menu's Help chapter (with
-  the four corners, under **More**, the last icon in the column under System), and that is where a phone has
+  the four corners, under **More**, the icon above the question mark in the column under System), and that is where a phone has
   it. The words are in `data/help/topics.json`, one file both apps read.
 - **New here?** [Getting started](getting-started.md) answers who, what, when, where, why and how.
 - **Your privacy on calls**: [privacy.md](privacy.md).

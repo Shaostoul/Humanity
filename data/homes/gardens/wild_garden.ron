@@ -36,7 +36,7 @@
         (plant: "palm", at: (5.8, 5.1), growth: Some(0.9)),
         (plant: "banana", at: (6.1, 9.0), growth: Some(0.9)),
         (plant: "banana", at: (6.0, 1.1), growth: Some(0.85)),
-        (plant: "banana", at: (10.3, 9.9), growth: Some(0.8)),
+        (plant: "banana", at: (10.3, 9.9), growth: Some(0.85)),
         (plant: "banana", at: (1.5, 8.5), growth: Some(0.9)),
         (plant: "banana", at: (10.7, 7.4), growth: Some(0.85)),
         (plant: "coffee", at: (3.9, 3.4), growth: Some(0.9)),

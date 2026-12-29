@@ -57,19 +57,18 @@ before you need them:
   judgment-free support for mental health, substance use, and more", by
   text, call or chat.
 
-**These three are American numbers.** Anywhere else, wherever this guide
-says 911, call the ambulance for the place you are in. [First Aid Until
-Help Arrives](first_aid_until_help_arrives.md) has the emergency numbers
-for Hong Kong, Macao, mainland China, Singapore, Taiwan and most
-Spanish-speaking countries, with the poison lines we could confirm, and
-[Mental Health Under Strain](mental_health_under_strain.md) has crisis
-lines for the first five. Somewhere else, find yours today, before you need
-it. Where this guide says to call a
-doctor and you have none to ring, go to a hospital, and at night to its
-emergency department (general practice). And take a first-aid and CPR class if you can. The CDC notes that
-bystanders trained in CPR or in using a defibrillator may be able to help
-someone whose heart has stopped until emergency medical personnel arrive.
-A class is where you learn the hands-on part; no page can teach it.
+**These three are American numbers.** Anywhere else, wherever this guide says
+911, call the ambulance for the place you are in. [First Aid Until Help
+Arrives](first_aid_until_help_arrives.md) has the emergency numbers for more
+than 40 countries and places, with the poison lines we could confirm, and
+[Mental Health Under Strain](mental_health_under_strain.md) has crisis lines for
+Hong Kong, Macao, mainland China, Singapore and Taiwan. Somewhere else, find
+yours today, before you need it. Where this guide says to call a doctor and you
+have none to ring, go to a hospital, and at night to its emergency department
+(general practice). And take a first-aid and CPR class if you can. The CDC notes
+that bystanders trained in CPR or in using a defibrillator may be able to help
+someone whose heart has stopped until emergency medical personnel arrive. A
+class is where you learn the hands-on part; no page can teach it.
 
 ## One body, many systems
 

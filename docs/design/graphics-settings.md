@@ -107,7 +107,7 @@ it costs; "Now" is how its cost is known since this audit.
 | Scattering atmosphere | yes | none | Shares (world surface, sky table), measured |
 | Cloud layer | yes | vague ("very old GPUs") | Gpu (cloud passes), measured |
 | Lightning in storms (new 2026-12-23, engine/lightning.rs) | yes, with the flash limit and Reduce motion | (new) | Gpu (one pass, while there is a flash), measured |
-| Live weather | yes | "needs internet once" | Free, with the download worked out from the code: 1440 by 720 pixels a session, capped at 16 MB |
+| Live weather | yes | "needs internet once" | Free, with the download: about 0.4 MB once a day (measured 2026-12-26), capped at 16 MB |
 | Cloud quality | yes, each level | none per level | Gpu (cloud passes), measured at the chosen level |
 | Surface detail | yes | vague ("very old GPUs") | Shares (world surface, water), measured |
 | Underwater clarity | yes | none | Free |

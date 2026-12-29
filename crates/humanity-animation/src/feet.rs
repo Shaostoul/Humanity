@@ -398,6 +398,15 @@ impl FootRig {
         (self, lift)
     }
 
+    /// This rig in shoes: each foot's ankle and ball stand this much higher over the sole.
+    pub fn in_shoes(mut self, heel: [f32; 2], ball: [f32; 2]) -> Self {
+        for i in 0..2 {
+            self.heel_h[i] += heel[i];
+            self.ball_h[i] += ball[i];
+        }
+        self
+    }
+
     /// This rig (a person's own, on their reshaped skeleton) with what `with_extents` measured from
     /// the body's mesh copied from `body`'s rig: the feet's reach, toe cap and heel counter. Every
     /// field measured from the mesh is copied here, so a new one cannot be forgotten at a call site
@@ -647,6 +656,24 @@ impl FootPlacer {
     /// Forget the locks and the pelvis (a teleport, a respawn, a figure coming back into view).
     pub fn reset(&mut self) {
         *self = FootPlacer::default();
+    }
+
+    /// The ground went `by` since the last frame (on a planet it goes by under a body that stays put): what is kept in its place on it goes along.
+    pub fn carried(&mut self, by: Vec3) {
+        for st in &mut self.feet {
+            if let Some(lock) = st.lock.as_mut() {
+                *lock += by;
+            }
+            if let Some((prev, _)) = st.prev.as_mut() {
+                *prev += by;
+            }
+            if let Some((axis, middle, _)) = st.plan.as_mut() {
+                *middle += by.dot(*axis);
+            }
+            if let Some(Some((axis, middle, _))) = st.landing.as_mut() {
+                *middle += by.dot(*axis);
+            }
+        }
     }
 
     /// The pelvis offset now applied, world metres.

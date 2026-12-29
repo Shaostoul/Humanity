@@ -18,6 +18,8 @@
 //!    of whichever plot the home stands on, read off the ship the game runs
 //!    (`systems::quests::publish_front_door`). A guest's home is put away and
 //!    has no door aboard, so nothing is published then.
+//! 3. The way to where a step sends you (2026-12-27, `show_the_way`), for a quest that says so
+//!    (`QuestDef::shows_way`): the guide a crew member's "Show me the way" starts, once a step.
 
 use crate::engine::state::EngineState;
 
@@ -28,7 +30,7 @@ pub(crate) fn frame(state: &mut EngineState) {
     use humanity_systems::quests::{publish_front_door, publish_ship_places, SHIP_PLACES_KEY};
     let build = &state.gui_state.build;
     let ship = build.ship_structure.as_ref();
-    publish_front_door(&mut state.data_store, ship);
+    publish_front_door(&mut state.data_store, build.ship_zones());
     let now = ship.map(|_| build.ship_rev);
     // A data store made anew (another world) has none yet.
     let there = state.data_store.contains(SHIP_PLACES_KEY) == ship.is_some();
@@ -36,17 +38,53 @@ pub(crate) fn frame(state: &mut EngineState) {
         publish_ship_places(&mut state.data_store, ship);
         state.quest_places = Some(now);
     }
+    let step = way_step(state);
+    show_the_way(&mut state.gui_state, step);
+}
+
+/// The step the HUD's quest is on, and the place it sends the player to by its id and label, when that quest shows the way.
+fn way_step(state: &EngineState) -> Option<((String, usize), Option<(String, String)>)> {
+    use humanity_systems::quests::{DestinationList, QuestObjective, QuestRegistry};
+    let gui = &state.gui_state;
+    let quest = crate::gui::pages::hud::hud_quest(&gui.player.quests).filter(|_| gui.world.world_running)?;
+    let def = state.data_store.get::<QuestRegistry>("quest_registry")?.get(&quest.id).filter(|d| d.shows_way)?;
+    let place = match &def.steps.get(quest.step_index)?.objective {
+        QuestObjective::Travel { destination } => state
+            .data_store
+            .get::<DestinationList>("quest_destinations")
+            .and_then(|l| l.destinations.iter().find(|d| d.id == *destination))
+            .map(|d| (d.id.clone(), d.label.clone())),
+        _ => None,
+    };
+    Some(((quest.id.clone(), quest.step_index), place))
+}
+
+/// Start the guide to where a step sends the player, once for each step (a guide they stop stays stopped), and never
+/// in place of one they chose.
+pub(crate) fn show_the_way(gui: &mut crate::gui::GuiState, step: Option<((String, usize), Option<(String, String)>)>) {
+    use crate::gui::{Guide, GuideTo};
+    let Some((key, place)) = step else { return };
+    if gui.player.quest_way_shown.as_ref() == Some(&key) {
+        return;
+    }
+    gui.player.quest_way_shown = Some(key);
+    if gui.world.guide.is_none() {
+        gui.world.guide = place.map(|(id, label)| Guide::to(GuideTo::Place(id), label));
+    }
 }
 
 /// Once a step (`frame_sim::bridges_slice`, the windowed frame's and the soak's): the views that
 /// came on screen and the guides and how-tos opened, as quest events.
 pub(crate) fn report(gui: &mut crate::gui::GuiState, data: &humanity_core::hot_reload::data_store::DataStore) {
-    use humanity_systems::quests::{learn_event_key, push_quest_event, view_event_key};
+    use humanity_systems::quests::{do_event_key, learn_event_key, push_quest_event, view_event_key};
     for view in views_that_came_on_screen(gui) {
         push_quest_event(data, view_event_key(view));
     }
     for page in learned(gui) {
         push_quest_event(data, learn_event_key(&page));
+    }
+    for act in std::mem::take(&mut gui.player.quest_acts) {
+        push_quest_event(data, do_event_key(act));
     }
 }
 

@@ -295,22 +295,22 @@ https://creativecommons.org/publicdomain/zero/1.0/legalcode
 ## What was made
 
 - `makehuman_details.bin`: 585 detail targets driven by 238 sliders (`data/characters/details.ron`).
-- 46 garments (`data/characters/garments.ron`): 12 clothes, 6 shoes, 2 hat, 10 hair, 12 brows, 4 lashes; 210 files, 264.8 MB in all.
+- 46 garments (`data/characters/garments.ron`): 12 clothes, 6 shoes, 2 hat, 10 hair, 12 brows, 4 lashes; 216 files, 270.1 MB in all.
 - Each garment's texture as the game draws it (`<id>.dds`, 90.7 MB for the 46): the colour (times its ambient occlusion map) beside the normal map, every level down to 4 texels a half, each half at most 1024 texels, BC7 (sRGB) by our own encoder (`scripts/lib/bc7.js`; the scan: `docs/reference/research/2026-11-10-bc7-encoders/`). The source PNGs beside them stay whole. Level 0 against the packed source, peak signal-to-noise ratio (dB; higher is closer, about 40 and over is hard to tell apart; a card's colour where its alpha is at least a half, where it shows):
 
   - `fedora01`: colour 43.86, normal map 50.08
   - `fedora_cocked`: colour 43.86, normal map 50.08
-  - `female_casualsuit01`: colour 48.84, normal map 48.88
-  - `female_casualsuit02`: colour 41.3, normal map 50.31
+  - `female_casualsuit01`: colour 48.8, normal map 48.29
+  - `female_casualsuit02`: colour 41.29, normal map 49.33
   - `female_elegantsuit01`: colour 43.18, normal map 54.53
-  - `female_sportsuit01`: colour 53.32, normal map 61.73
+  - `female_sportsuit01`: colour 53.43, normal map 50.96
   - `male_casualsuit01`: colour 49.41, normal map 48.42
-  - `male_casualsuit02`: colour 47.9, normal map 48.81
+  - `male_casualsuit02`: colour 47.88, normal map 48.4
   - `male_casualsuit03`: colour 42.36, normal map 48.06
-  - `male_casualsuit04`: colour 48.99, normal map 48.78
+  - `male_casualsuit04`: colour 48.94, normal map 48.47
   - `male_casualsuit05`: colour 47.41, normal map 49.2
   - `male_casualsuit06`: colour 50.43, normal map 48.91
-  - `male_elegantsuit01`: colour 50.46, normal map (flat)
+  - `male_elegantsuit01`: colour 50.58, normal map 48.78
   - `male_worksuit01`: colour 44.37, normal map 50.48
   - `shoes01`: colour 45.99, normal map 48.97
   - `shoes02`: colour 42.75, normal map (flat)
@@ -344,6 +344,10 @@ https://creativecommons.org/publicdomain/zero/1.0/legalcode
   - `eyelashes02`: colour 50, normal map (flat), alpha 45.09
   - `eyelashes03`: colour 49.96, normal map (flat), alpha 45.07
   - `eyelashes04`: colour 68.14, normal map (flat), alpha 48.02
+
+## Folds of our own
+
+MakeHuman made these with no folds in their normal maps, so ours are laid over them (`<id>_folds.png`, worked out by `scripts/gen-cloth-folds.js` from the garment and the body it was made for, 2026-12-25; CC0 like the rest): `female_casualsuit01`, `female_casualsuit02`, `female_sportsuit01`, `male_casualsuit02`, `male_casualsuit04`, `male_elegantsuit01`.
 
 ## Source picture sizes (measured 2026-11-10)
 
@@ -424,14 +428,16 @@ on the machine.
 - `assets/models/characters/makehuman/garments/female_casualsuit01/female_casualsuit01_diffuse.png` `414d46afa55fba09ad0913484d57df2ba6b597dc8193595a13a12436137dc21b`
 - `assets/models/characters/makehuman/garments/female_casualsuit01/female_casualsuit01_normal.png` `7bff7afbbc3f068e06f69abcddc8c2c9ce667ec181e0f2a918f8af78eba12610`
 - `assets/models/characters/makehuman/garments/female_casualsuit01/female_casualsuit01_ao.png` `f97a31fb02b5f36802a08bfe22bffb1961240d4ecb20059540eec6516d753424`
+- `assets/models/characters/makehuman/garments/female_casualsuit01/female_casualsuit01_folds.png` `5fe598b4633d1304eb1eb25afc4f1ed50f030074c771a506f7a3e4db1436fc2d`
 - `assets/models/characters/makehuman/garments/female_casualsuit01/female_casualsuit01.thumb.png` `138a4bfb756f0cdfc8116d3f0ebcc14e1e20472bb225ead986b0cc3a8b291212`
-- `assets/models/characters/makehuman/garments/female_casualsuit01/female_casualsuit01.dds` `de7cd6d5b6188d149e07c05bacfbbf42d0a59f4cd1bed364b63986f7b586dcc4`
+- `assets/models/characters/makehuman/garments/female_casualsuit01/female_casualsuit01.dds` `3186c03291b3fb173fc9d239f256f2d01da0c178ed042de0525df391fb796f59`
 - `assets/models/characters/makehuman/garments/female_casualsuit02/female_casualsuit02.bin` `9b9c292222f45b16a468ca5a4b9f5952d988db4007896f2077ed3b5624ee1043`
 - `assets/models/characters/makehuman/garments/female_casualsuit02/female_casualsuit02_diffuse.png` `23bd3c8e4df3993fe3bdb849daba7a4dd0476f3a28fd8402cd28abbb26666f49`
 - `assets/models/characters/makehuman/garments/female_casualsuit02/female_casualsuit02_normal.png` `37143dabd78647ca37689f0b65d969c958a962d728dffd94e60c9beacf76a3df`
 - `assets/models/characters/makehuman/garments/female_casualsuit02/female_casualsuit02_ao.png` `8605b461e6179447908906352f7678bef914d7c48bbdbe2cf92af1791416ada4`
+- `assets/models/characters/makehuman/garments/female_casualsuit02/female_casualsuit02_folds.png` `a8a881c6fec80d5246491f904b667b60127ff7190e1df880a96fe28ca194ae92`
 - `assets/models/characters/makehuman/garments/female_casualsuit02/female_casualsuit02.thumb.png` `2a1e6d7c47961d3e8a3471ae7322d920f0265d91a54c2d43d518392414f1ad4c`
-- `assets/models/characters/makehuman/garments/female_casualsuit02/female_casualsuit02.dds` `96bd06aac273832d0c5ef03304a6ae0169ab6f070ff536da5b343d6d9a21ef9b`
+- `assets/models/characters/makehuman/garments/female_casualsuit02/female_casualsuit02.dds` `24ac93ea2a0cc41218cc13bcd4914f4f3d523635bb899c2af4b499dae972da51`
 - `assets/models/characters/makehuman/garments/female_elegantsuit01/female_elegantsuit01.bin` `e731c8fdaa7e804245b5d61c9eb4ae9ef1de476eb9d5015f4af8df9168097c49`
 - `assets/models/characters/makehuman/garments/female_elegantsuit01/female_elegantsuit01_diffuse.png` `ebe6f2afcbaadbe56d5cee6e00bab45e97ce482f0be0e34491d16ca5f98b38ac`
 - `assets/models/characters/makehuman/garments/female_elegantsuit01/female_elegantsuit01_normal.png` `ae3650bce6678cd67d025ab70e68b22683176aeaabc06d8e5b2129af99c762e9`
@@ -442,8 +448,9 @@ on the machine.
 - `assets/models/characters/makehuman/garments/female_sportsuit01/female_sportsuit01_diffuse.png` `00910e3e85b3dcf48d1aa827b4c075cdc77689989423ff4f75bc67f2e86cc588`
 - `assets/models/characters/makehuman/garments/female_sportsuit01/female_sportsuit01_normal.png` `2bc78509fc4e74b2346dbb54f7f627644125a41573ee458d624246e337f1d28f`
 - `assets/models/characters/makehuman/garments/female_sportsuit01/female_sportsuit01_ao.png` `6faffbb99e3d20faeaf87cdddece43fee7d6b7262de3e55817545809f0368524`
+- `assets/models/characters/makehuman/garments/female_sportsuit01/female_sportsuit01_folds.png` `283c52d57fd12b3f451e4579078b4cd77b41a0bd947d3c36a13cedec1aed36d2`
 - `assets/models/characters/makehuman/garments/female_sportsuit01/female_sportsuit01.thumb.png` `79169157b274530aae1fa0a6bc61c5a60bc92a96ba9070df062923f3857e3d12`
-- `assets/models/characters/makehuman/garments/female_sportsuit01/female_sportsuit01.dds` `7308e49090cfbbd24b5d682b370dec1e497e92d4c5d21271da281063bebdbc36`
+- `assets/models/characters/makehuman/garments/female_sportsuit01/female_sportsuit01.dds` `d7563aa23ad81086ccbca8fa3898c42534f2bf49bd0bccfac21e1a151af5ceea`
 - `assets/models/characters/makehuman/garments/male_casualsuit01/male_casualsuit01.bin` `3587f1e038bbb2d972e6945a3433a859f89ae79104e9ef0bc6fcc41acc1cb303`
 - `assets/models/characters/makehuman/garments/male_casualsuit01/male_casualsuit01_diffuse.png` `3fd0bba5dcbdea0ac427f644a6c7c298938f7369b8f96626621ce1e88989394e`
 - `assets/models/characters/makehuman/garments/male_casualsuit01/male_casualsuit01_normal.png` `ff029fc5a3350ebc72813cdf050afcffd23064c7701d99e664572713cfa98a5f`
@@ -454,8 +461,9 @@ on the machine.
 - `assets/models/characters/makehuman/garments/male_casualsuit02/male_casualsuit02_diffuse.png` `8e1e63c471a8eb6ea8be48f2d540c15c81d2e7744ff80c8fdac86a6e6fde3179`
 - `assets/models/characters/makehuman/garments/male_casualsuit02/male_casualsuit02_normal.png` `1c31a7a5fbbef1ee40176114295038703f370d163a3cf040f55b60c85369d12c`
 - `assets/models/characters/makehuman/garments/male_casualsuit02/male_casualsuit02_ao.png` `ef7f75de0868fdbe01c05e3c8ac3ec2a59a35247b501473b3aba79e7901dfbd9`
+- `assets/models/characters/makehuman/garments/male_casualsuit02/male_casualsuit02_folds.png` `fa5bced460ddf1aec1b3e7d78e1702a3c11ce87a3fe95b891cedaf41319a2ca9`
 - `assets/models/characters/makehuman/garments/male_casualsuit02/male_casualsuit02.thumb.png` `e994394780be666443e70349b7f9e55704895e699054a45b4113037fdbab8e68`
-- `assets/models/characters/makehuman/garments/male_casualsuit02/male_casualsuit02.dds` `a9b38f304ca258bf0eba8883681108361792c208d6e670b9350594abc9d241c5`
+- `assets/models/characters/makehuman/garments/male_casualsuit02/male_casualsuit02.dds` `33f9b0f6c14272d673a4dc46187a18541b6f7ae313680fe3cb909cefcfec5328`
 - `assets/models/characters/makehuman/garments/male_casualsuit03/male_casualsuit03.bin` `0f236d28689d5caddf5f6ac42d393645975f0b311832008289bc4ea2efd6a888`
 - `assets/models/characters/makehuman/garments/male_casualsuit03/male_casualsuit03_diffuse.png` `d9079ed2e52d23e1ccce53ddc3d4397e48883729f9324c97c2737f4f79af5153`
 - `assets/models/characters/makehuman/garments/male_casualsuit03/male_casualsuit03_normal.png` `412c4610d3b2ea1cb04aa3c0715e747a7c9f61d865133b7d69f70eaa738cf99b`
@@ -466,8 +474,9 @@ on the machine.
 - `assets/models/characters/makehuman/garments/male_casualsuit04/male_casualsuit04_diffuse.png` `eb33337f43b006159773ab2fdff1293f51f72c3d0d24c132c2272b4deff9bcbe`
 - `assets/models/characters/makehuman/garments/male_casualsuit04/male_casualsuit04_normal.png` `006c0c0dfecaeda1a749f737ac15bfc228ebb76dbbcbf9871993e267a545ca69`
 - `assets/models/characters/makehuman/garments/male_casualsuit04/male_casualsuit04_ao.png` `0776e137bc8f37647c949b12384067d311df5fc7504d15af736e0647713c2754`
+- `assets/models/characters/makehuman/garments/male_casualsuit04/male_casualsuit04_folds.png` `bad079b47da4c92176ef39193ea2da2c30303ce57000a49b8a52e11b35d8df9a`
 - `assets/models/characters/makehuman/garments/male_casualsuit04/male_casualsuit04.thumb.png` `1424bac2dc95c2d6906bc0435b8de77ce71c25a35c97eece9c6c589944a2c683`
-- `assets/models/characters/makehuman/garments/male_casualsuit04/male_casualsuit04.dds` `542ced6cc2dde0ee20c052c7acb70c79607af91e0aa42832d206d5cdb6ea4153`
+- `assets/models/characters/makehuman/garments/male_casualsuit04/male_casualsuit04.dds` `51aa91e3d0f8591a3fbe65347f42dee6ebcde63da7372c224b099d3e08d782e5`
 - `assets/models/characters/makehuman/garments/male_casualsuit05/male_casualsuit05.bin` `ecd31959b5131528939cd92dcec54b42bc28d389479f4e8ffc5355b85b6a5cfd`
 - `assets/models/characters/makehuman/garments/male_casualsuit05/male_casualsuit05_diffuse.png` `d4345efe9332c23e9302f5a3bca8c895004be841b5ebea593c96189870e3852a`
 - `assets/models/characters/makehuman/garments/male_casualsuit05/male_casualsuit05_normal.png` `aec19a8fa1988aa178e7ead9f9c0b290fc441ed62ce47d5c4dd611a0037a796c`
@@ -482,8 +491,9 @@ on the machine.
 - `assets/models/characters/makehuman/garments/male_casualsuit06/male_casualsuit06.dds` `c634c24b0942945670fac294842ed87f865ca4fa5c962e8f2f46e9e8f80b9471`
 - `assets/models/characters/makehuman/garments/male_elegantsuit01/male_elegantsuit01.bin` `b20c0ac6bc80f6785e316f652ed76085b03c4810e140e07d85820cd10bec328b`
 - `assets/models/characters/makehuman/garments/male_elegantsuit01/male_elegantsuit01_diffuse.png` `eba3c9b662a35f145f28c8932fe96c01db258080daf1a1c09807def5497e3420`
+- `assets/models/characters/makehuman/garments/male_elegantsuit01/male_elegantsuit01_folds.png` `a36512623e8e94fb221f3df1da1557d12887c9bec7e6bd8522ca097b91fdd17c`
 - `assets/models/characters/makehuman/garments/male_elegantsuit01/male_elegantsuit01.thumb.png` `8e3d5053b45c8bf55a8d452ce944ef7128c41bf4318e3f4de6752f25aaf972a3`
-- `assets/models/characters/makehuman/garments/male_elegantsuit01/male_elegantsuit01.dds` `fa80bbea153d0f335f4424e7e7569935be36ec918d07f988ad52542f8a1a838b`
+- `assets/models/characters/makehuman/garments/male_elegantsuit01/male_elegantsuit01.dds` `a882d474e76ddd30ba5e9fcb945793d8d0634c80dcd4cb8c0e8d94512822eb87`
 - `assets/models/characters/makehuman/garments/male_worksuit01/male_worksuit01.bin` `29602b02f518e6fd0222cc19c2e60a4a59f15896fc21673efaaea1e2c55d7c57`
 - `assets/models/characters/makehuman/garments/male_worksuit01/male_worksuit01_diffuse.png` `4b59b50f7a8a0325c33e86e29f160f59b2385a6f413fccc88287a1c951c39901`
 - `assets/models/characters/makehuman/garments/male_worksuit01/male_worksuit01_normal.png` `53f51fd31ec6760c26d377b250bfcdde84be46953f4c72821892b76d13055073`
@@ -620,4 +630,4 @@ on the machine.
 - `assets/models/characters/makehuman/garments/eyelashes04/eyelashes04.png` `e08c934091e227b38239f993427062f9006c7cf8f2f62cbef10076bd345dcb4a`
 - `assets/models/characters/makehuman/garments/eyelashes04/eyelashes04.thumb.png` `50eaa038e01c24849d17ff9b2d4e7011101c0cf23a4fc5a64763f9414ff06796`
 - `assets/models/characters/makehuman/garments/eyelashes04/eyelashes04.dds` `76f20a363db7b00c58d36913c50ff6275380749030f3f0c78a06b881b43a2cd6`
-- `data/characters/garments.ron` `e1d8c0c3e877daf44fa347c7b6cd63d536e8b8274b1df9e699d1c3eb1724adb0`
+- `data/characters/garments.ron` `779570922f495b99ad5d697676579c5a6992e1e21a4e881823108bc25bcde398`

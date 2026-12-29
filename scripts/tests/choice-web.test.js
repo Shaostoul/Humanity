@@ -323,6 +323,7 @@ async function loadDevice(opts = {}) {
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
   for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
+  run("shared/keys-once.js");
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
@@ -1021,7 +1022,7 @@ test("10o O1: a live DM during a fetch of more than one page makes it skip no ro
 
 // ── BUG-466: a live DM past the next number ─────────────────────────────
 // A socket that falls behind the relay's broadcast channel skips the live DMs it missed
-// (src/relay/relay.rs recv_skipping_lag). Until 2026-12-08 handleDmNew moved the read position to a
+// (src/relay/post.rs). Until 2026-12-08 handleDmNew moved the read position to a
 // live DM's own number once the page's fetch was done, so when row N was skipped and N+1 came, N was
 // never fetched, not even on the next connection. Now a live DM moves it only to the very next
 // number, and one past that fetches the mailbox again from the read position (the desktop's

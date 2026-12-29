@@ -32,7 +32,7 @@
 //! their food's own oxygen balance is not modelled), so it closes as exactly.
 //!
 //! COST. Areas and heads are counted, never plants: a step is a few sums a ring,
-//! the same for 16,577 gardens as for one. `a_step_is_cheap` measures it. Only
+//! the same for 16,005 gardens as for one. `a_step_is_cheap` measures it. Only
 //! gameplay state; nothing is drawn.
 //!
 //! TWO PLAYERS AGREE WITH NOTHING SENT. Every game steps the air on the same quarter

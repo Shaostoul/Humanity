@@ -599,6 +599,10 @@ that screen, and on the mess hall's wall under its camera. The cables are rows o
 ceiling, and a square has none. What shows is the box and the short ends that come up out of the floor. The same
 test that keeps the cameras off gardens holds that each has its cable.
 
+**In every town centre.** Each of the ring's eight has these cameras, boxes and screens again (home-grid.md 11.2): a
+screen there shows its own centre's camera, and the cog lists it with its avenue ("The town square, from above,
+Avenue 15").
+
 | Camera | Where | What it sees | State |
 |---|---|---|---|
 | `camera_square` | a mast at the square's end by the homes, 14 m up, looking down 48 degrees | the whole floor map, the town hall's side, the tram's stop, Main Street | placed |
@@ -984,8 +988,8 @@ The three verbs a rig needs so it never guesses a pixel:
   an exact match wins, then a text that starts with the query, then one
   that contains it, first in drawing order within a tier; text clipped
   out of a scroll area is skipped. `found: false` is an answer, not an
-  error. On the inventory, `"Home"` lands on the container header "Home
-  (Silverdale, WA ...)", not the person row "You  (Home)".
+  error. On the inventory, `"Home"` lands on the container header "Home"
+  (with a chosen place after it, "Home  (<place>)"), not the person row "You  (Home)".
 - **`link`** clicks the Nth link the provider drew last frame: the rect is
   clipped to the surface, its centre becomes the uv, and the hover, press
   and release go through the surface on three frames like any click. No
@@ -1036,8 +1040,8 @@ the world through autopilot, parks facing `wall_screen_6`, and then:
    section 10): scroll until "Home" is drawn in the wall's upper half (until
    that day the wall showed the Avatar page, and the rig first collapsed its
    Status section, `find` "Status" and `click` its title, because the Status
-   cards pushed the container header below the fold). Then `find` "Home  ("
-   (the container header, by its words up to its place),
+   cards pushed the container header below the fold). Then `find` "Home"
+   (the container header, that word and no more: the rig's person chose no place),
    `hover` at the answer, `find` "Garage" (the child container that is
    drawn only while Home is open), snapshot, `click` at the answer, `find`
    "Garage" again, snapshot. The hover comes FIRST so both snapshots carry
@@ -1638,6 +1642,16 @@ refinement spends a time budget instead of a count (about 3 ms of page draws a f
 screen's last draw time measured), so cheap pages refresh more often; both obey the Dev page's
 "turn off all reuse" switch, which redraws every screen every frame as before. Memory: a 1280 x
 720 surface is 3.7 MB of texture, twelve are 44 MB.
+
+**A page nobody touches rests (2026-12-28).** The turns still ran one page on every frame, about 8 ms of
+it in the kitchen of the first home, where no screen can be seen: "in view" asks for the lens, not for walls. Now a page in view is
+run again twice a second while nothing on it moves, at most ten times while something does (`refresh` in `data/gui/screens.json`),
+and on the very next frame when it has input to take or one of its chat videos plays (`screen_surface::look_due`). A run that comes out
+the same as the picture on the wall is not painted (`ScreenSurface::shown`). So a number that changes shows up to half a second late.
+The hovered, focused, dev-IPC and edited screens are drawn on every frame as before, and so is everything with "turn off all reuse".
+**Measured 2026-12-28** in the kitchen of the first home, second reading at the place: the screens' stage 2.8 ms in place of 11.3, the
+page draws 0.5 in place of 7.9, a picture in 42.1 ms (23.7 a second) in place of 53 (18.8). The two builds differ in more than this. In
+the command centre the pages are drawn and the one aimed at gets its outline; a page that changes by itself was not watched there.
 
 **Built 2026-11-27** (`engine::screens::framed_in_view`, `in_view`): every PAGE screen within
 40 m whose picture is inside the lens (the camera's own height and aspect, widened by the

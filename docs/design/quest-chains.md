@@ -93,7 +93,11 @@ ordered `steps`, item `rewards`, `xp_rewards`, `after` (what must be finished fi
 (which starts it is offered to, empty for all). Each step has a `description` (the HUD line) and one
 `QuestObjective` (`objectives.rs`): `Gather`, `Craft`, `Make`, `Harvest`, `Build`, `Travel`, `Talk`,
 `Eat`, `Plant`, `View`, and since 2026-11-20 `Drink`, `Keep` and `Learn` (2.10), `Cook`
-([cooking.md](cooking.md)) and `Preserve` ([preserving.md](preserving.md)).
+([cooking.md](cooking.md)) and `Preserve` ([preserving.md](preserving.md)), and since 2026-12-27 `Do`
+(something the game notices by itself, one of `quests::ACTS`: a line in chat, a ride on the tram). Two
+marks came with a guest's first steps ("Around the Ship"): `needs_home` (it waits, no step done and nothing said, off the HUD and not
+offered, while the player is a guest with no home aboard) and `shows_way` (the game leads the player to
+each place a `Travel` step names, once a step: `engine/quest_hooks.rs` `show_the_way`).
 
 When a quest completes, `QuestSystem::tick` accepts **every** quest whose `after` names it and is now
 met, and that is not already active or done, and posts one notice: "New quests: A, B and C." A quest

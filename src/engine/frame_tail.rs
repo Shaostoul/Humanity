@@ -37,6 +37,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
         }
     }
     poll_screenshot_request(state, &picture, &scene_lists);
+    crate::engine::same_picture::poll(state, &scene_lists);
     crate::engine::play_journal_frame::take_mark(state, &picture);
     // The play journal's page, frame, world and net kinds: what changed
     // this frame (engine/play_journal_frame.rs `note_frame`).
@@ -48,16 +49,20 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     // held the rigs' input and their timed key holds still.
 
     // Live weather (v0.874): upload any freshly
-    // fetched NASA cloud grid. Rare event (cache at
-    // boot + one fetch per 30 min); latest wins if
+    // fetched NASA cloud grid. Rare event (the kept one at
+    // the start + one a day); latest wins if
     // several queued. Toggle off = stop uploading
     // (the last real map stays until restart).
     if state.gui_state.prefs.settings.live_weather {
         let mut latest: Option<Vec<u8>> = None;
-        if let Some(rx) = &state.weather_rx {
-            while let Ok(grid) = rx.try_recv() {
-                latest = Some(grid);
-            }
+        // Turned on while the game runs: the looking begins now, not at the next start.
+        let rx = state.weather_rx.get_or_insert_with(|| {
+            let (tx, rx) = std::sync::mpsc::channel();
+            crate::net::live_weather::spawn(tx);
+            rx
+        });
+        while let Ok(map) = rx.try_recv() {
+            latest = Some(map.grid);
         }
         if let Some(grid) = latest {
             let gpu = gpu!(state);

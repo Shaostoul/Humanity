@@ -509,7 +509,7 @@ impl Renderer {
         let Some(l) = &hdr.live else { return };
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("HDR Menus") });
         l.encode_menus(&mut encoder, &screen, hdr.world_on_screen.get(), self.pass_timer("gpu.hdr_display"));
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
     }
 
     /// The window's picture in 8 bits, for whatever copies it: a screenshot, a recording, a stream.

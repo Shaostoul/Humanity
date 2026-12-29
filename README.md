@@ -23,7 +23,7 @@ A free app where people chat, plan, trade, and build together. No sign-up, no ow
 
 Add the desktop app and the 3D world runs fully offline with local saves. The collaboration tools (chat, market, tasks, voting) are server-backed by design and pick back up when you reconnect.
 
-It is written in English. AI has translated all of the app into Simplified Chinese, and into Spanish what somebody new meets first; [a correction from someone who speaks the language is welcome](docs/user/creating/translations.md).
+It is written in English. AI has translated nearly all of the app into Simplified Chinese and Spanish, and what somebody new meets first into Bengali, Filipino, Hindi, Ilocano, Indonesian and Portuguese; [a correction from someone who speaks the language is welcome](docs/user/creating/translations.md).
 
 ---
 
@@ -308,6 +308,7 @@ Anything less is a path toward pain, suffering, despair, and eventually extincti
 | 💬 **Show up** | [united-humanity.us/chat](https://united-humanity.us/chat) - no sign-up needed |
 | 💜 **Discord** | [discord.gg/9XxmmeQnWC](https://discord.gg/9XxmmeQnWC) |
 | 𝕏 **HumanityOS on X** | [@FOSSHumanityOS](https://x.com/FOSSHumanityOS) |
+| 👥 **X group** | [Ask to join](https://x.com/i/chat/group_join/g2135092216540651589/W5IO65NIZ5) - somebody lets each person in |
 | 🐛 **Report bugs** | [united-humanity.us/bugs](https://united-humanity.us/bugs) or open a GitHub issue |
 | 📖 **Contributing** | [CONTRIBUTING.md](CONTRIBUTING.md) - start here if you want to write code |
 | 💸 **Donate** | To the maintainer directly on [Patreon](https://www.patreon.com/Shaostoul): he receives it personally, so it is not tax-deductible. More ways: [united-humanity.us/donate](https://united-humanity.us/donate) |

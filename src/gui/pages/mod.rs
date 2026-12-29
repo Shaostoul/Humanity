@@ -30,6 +30,7 @@ pub mod keymap;
 pub mod diagnostics;
 pub mod weather_panel;
 pub mod photo;
+pub mod astral;
 pub mod cloud_dev;
 pub mod tasks;
 pub mod privacy;

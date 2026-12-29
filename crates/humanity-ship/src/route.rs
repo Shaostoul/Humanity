@@ -10,7 +10,7 @@
 //! between every two nodes of the same place. Across an OPEN place (a street, Main Street: no wall
 //! and no furniture in it) that edge is a straight line. Inside a WALLED place (a home, the Commons)
 //! it is the crowd's own walk: the shortest path over the place's navigation mesh, built from the
-//! walls and furniture the walk collides with (`crowd_nav`: Recast-style cells, A* and the funnel),
+//! walls and furniture the walk collides with (`crowd_nav`: Recast-style cells and Polyanya),
 //! so a route never goes through a wall or a table.
 //!
 //! FROM ONE LEVEL TO ANOTHER (rung 2, 2026-12-22). A place has its FLOORS (its body's storeys), and
@@ -165,6 +165,10 @@ pub struct Ways {
     walls: Vec<WallSegment>,
     /// Which walls are where.
     wall_near: Near,
+    /// Which places are where: a whole ring has 27,000, and every home's lift asks for its own (`place_at`).
+    place_near: Near,
+    /// Which of the furniture is where.
+    print_near: Near,
     /// How far it is right round the ring's floor (`ShipStructure::round_m`), whose numbers start again half way round.
     pub round_m: Option<f32>,
     footprints: Vec<Footprint>,
@@ -324,15 +328,21 @@ fn floor_heights(zones: Zones, own: Option<&str>, id: &str, base: f32) -> Vec<f3
     zone.map(|i| &zones.ship.zones[i]).map(|z| z.body.storeys().iter().map(|s| z.origin.1 + s.floor).collect()).unwrap_or_else(|| vec![base])
 }
 
-/// Which of `walls` are where (`walls_round`).
+/// Which of `walls` are where (`round_place`).
 fn walls_near(walls: &[WallSegment]) -> Near {
     Near::of(walls.iter().map(|w| [w.a.0, w.a.1, w.b.0, w.b.1]))
 }
 
-/// Those of `walls` that may stand in a place or within a stride of it, in their order (`NavInput::walls_here` looks at each).
-fn walls_round(walls: &[WallSegment], near: &Near, min: Vec3, max: Vec3) -> Vec<WallSegment> {
+/// Which of `footprints` are where (`round_place`).
+fn footprints_near(footprints: &[Footprint]) -> Near {
+    Near::of(footprints.iter().map(|f| f.bounds().into()))
+}
+
+/// Those of `all` that may stand in a place or within a stride of it, in their order (`NavInput::walls_here` and
+/// `footprints_here` look at each). A whole ring has 27,000 places and 6,600 machines.
+fn round_place<T: Clone>(all: &[T], near: &Near, min: Vec3, max: Vec3) -> Vec<T> {
     const STRIDE_M: f32 = 3.0;
-    near.around([min.x - STRIDE_M, min.z - STRIDE_M, max.x + STRIDE_M, max.z + STRIDE_M]).into_iter().map(|i| walls[i]).collect()
+    near.around([min.x - STRIDE_M, min.z - STRIDE_M, max.x + STRIDE_M, max.z + STRIDE_M]).into_iter().map(|i| all[i].clone()).collect()
 }
 
 /// The length of a line, metres.
@@ -347,7 +357,7 @@ impl Ways {
     pub fn build(ship: &ShipStructure, footprints: &[Footprint], points: &[(String, Vec3)]) -> (Ways, Vec<Option<usize>>) {
         let report = door_points(ship);
         let walls = everyones_walls(ship);
-        let wall_near = walls_near(&walls);
+        let (wall_near, print_near) = (walls_near(&walls), footprints_near(footprints));
         let index = ZoneIndex::of(ship);
         let own = ship.home_plot().map(|p| p.id.as_str());
         let mut places: Vec<WayPlace> = Vec::new();
@@ -369,8 +379,8 @@ impl Ways {
             // own box (a neighbour's plot is no zone, yet its garden is floor).
             let mut floor = decks_of(min, max, min.y);
             floor.push(FloorRect { min: (min.x, min.z), max: (max.x, max.z) });
-            let here = walls_round(&walls, &wall_near, min, max);
-            let input = NavInput { min: (min.x, min.z), max: (max.x, max.z), feet_y: min.y, walls: &here, footprints, floor: &floor, radius: crate::crowd_nav::BODY_RADIUS_M };
+            let (here, prints) = (round_place(&walls, &wall_near, min, max), round_place(footprints, &print_near, min, max));
+            let input = NavInput { min: (min.x, min.z), max: (max.x, max.z), feet_y: min.y, walls: &here, footprints: &prints, floor: &floor, radius: crate::crowd_nav::BODY_RADIUS_M };
             // Open when nothing that stops a body stands INSIDE the box: a wall along its edge (a
             // garden's wall beside a street) leaves every straight line inside the box clear.
             let inner = (Vec2::new(min.x, min.z) + Vec2::splat(OPEN_EDGE_M), Vec2::new(max.x, max.z) - Vec2::splat(OPEN_EDGE_M));
@@ -395,7 +405,8 @@ impl Ways {
             by_id.entry(p.id.clone()).or_insert(i);
         }
         let of_place = vec![Vec::new(); places.len()];
-        let mut ways = Ways { meshes, places, nodes: Vec::new(), edges: Vec::new(), of_place, by_id, walls, wall_near, round_m: ship.round_m(), footprints: footprints.to_vec(), ground };
+        let place_near = Near::of(places.iter().map(|p| [p.min.x, p.min.z, p.max.x, p.max.z]));
+        let mut ways = Ways { meshes, places, nodes: Vec::new(), edges: Vec::new(), of_place, by_id, walls, wall_near, place_near, print_near, round_m: ship.round_m(), footprints: footprints.to_vec(), ground };
         // Through every door: a step a metre inside each end, on the floor, and the line between them
         // through the door's two mouths. The line is counted on from the first end, where the far one may be past
         // half way round and stand among its own place's numbers.
@@ -486,7 +497,7 @@ impl Ways {
 
     /// The place `p` stands in (the smallest holding it), if any.
     pub fn place_at(&self, p: Vec3) -> Option<usize> {
-        (0..self.places.len()).filter(|&i| self.places[i].holds(p)).min_by(|&a, &b| self.places[a].area().total_cmp(&self.places[b].area()))
+        self.place_near.around([p.x, p.z, p.x, p.z]).into_iter().filter(|&i| self.places[i].holds(p)).min_by(|&a, &b| self.places[a].area().total_cmp(&self.places[b].area()))
     }
 
     /// Whether feet at `p` stand on a floor of the place they are in, not on a stair, in a lift's moving
@@ -590,8 +601,9 @@ impl Ways {
         let y = self.places[place].floors[floor].y;
         if self.meshes[place][floor].is_none() {
             let p = &self.places[place];
-            let walls = walls_round(&self.walls, &self.wall_near, p.min, p.max);
-            let input = NavInput { min: (p.min.x, p.min.z), max: (p.max.x, p.max.z), feet_y: y, walls: &walls, footprints: &self.footprints, floor: &self.ground[place][floor], radius: crate::crowd_nav::BODY_RADIUS_M };
+            let walls = round_place(&self.walls, &self.wall_near, p.min, p.max);
+            let footprints = round_place(&self.footprints, &self.print_near, p.min, p.max);
+            let input = NavInput { min: (p.min.x, p.min.z), max: (p.max.x, p.max.z), feet_y: y, walls: &walls, footprints: &footprints, floor: &self.ground[place][floor], radius: crate::crowd_nav::BODY_RADIUS_M };
             self.meshes[place][floor] = Some(NavMesh::build(&input));
         }
         let mesh = self.meshes[place][floor].as_ref()?;

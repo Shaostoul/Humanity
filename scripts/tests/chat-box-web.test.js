@@ -151,7 +151,7 @@ test('4. with the four corners the button stands on its band, outside Society\'s
   assert.strictEqual(says(band), t('chat_box.button') + ', ' + t('chat_box.unread_conversations', { count: '2' }), 'a conversation unread: the chat button\'s');
   const css = fs.readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8');
   assert.match(css, /:root\[data-topbar="corners"\] #hos-chat-button[^{]*\{ display: none !important; \}/, 'the rows\' button gives way to the band');
-  assert.match(css, /\.hos-band-clock, \.hos-band-door, \.hos-band-chat \{ --hos-band: var\(--realm\);/, 'the band in its corner\'s colour, Society\'s');
+  assert.match(css, /\.hos-band-clock, \.hos-band-download, \.hos-band-chat \{ --hos-band: var\(--realm\);/, 'the band in its corner\'s colour, Society\'s');
   // The box's edge and its inward tint: the chat's own realm, Society's blue (corners.rs chat_colour).
   assert.strictEqual(shell.rootStyle['--hos-chat-realm'], 'var(--realm-society)', 'the chat\'s realm colour, for the box');
   assert.match(css, /:root\[data-topbar="corners"\] \.hos-chat-box \{ border: [^;]*var\(--hos-chat-realm/, 'the box edged in it');

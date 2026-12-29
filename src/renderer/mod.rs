@@ -33,6 +33,10 @@ pub mod atmo_luts;
 /// Sky-view LUT offscreen pass (sky arc stage 3b-2).
 pub mod cloud_shade;
 pub mod sky_view;
+pub mod sky_cube;
+pub mod reflect;
+pub mod room_capture;
+pub mod side_view;
 /// CPU twin + calibration of the megashader's indirect-light terms (v0.1104).
 /// Pure math, no wgpu, so it compiles and tests under the relay feature too.
 pub mod sky_ambient;
@@ -52,6 +56,7 @@ pub mod light_tiles;
 pub mod env_regions;
 /// Light that lives ABOVE the cloud deck, drawn after the cloud composite.
 pub mod emission_pass;
+pub mod aurora;
 pub mod bloom;
 pub mod exposure;
 pub mod godrays;
@@ -60,6 +65,7 @@ pub mod camera;
 /// shells and the cloud march. Extracted from mod.rs in v0.1319 - see the
 /// file's header for why this cluster and what its byte-offset pokes need.
 pub mod celestial;
+mod grass_draw;
 pub mod celestial_order;
 /// Frame + texture readback to PNG (screenshot command, hi-res capture, the
 /// probe rig). Extracted from mod.rs in v0.1108 - see the file's header for
@@ -74,7 +80,7 @@ pub mod capture;
 #[cfg(feature = "native")]
 pub mod stream_capture;
 pub mod cloud_noise;
-pub mod cloud_primitives;
+pub mod cloud_bodies;
 pub mod cloud_composite;
 pub mod cloud_resolve;
 pub mod cloud_reference;
@@ -87,6 +93,7 @@ pub mod deferred_build;
 /// per-view pass ids and the VRAM walk, publishing into the core's `humanity_core::frame_costs` store
 /// (the two were `renderer::frame_costs` until the crate split's rung 0).
 pub mod gpu_costs;
+pub mod ground_look;
 pub mod ground_textures;
 pub mod hologram;
 /// The megashader's shared 2D lattice value noise and its CPU twin (BUG-103: corners hashed from
@@ -100,12 +107,19 @@ pub mod picture_look;
 pub mod see_through;
 pub mod clear_water;
 pub mod clear_vessels;
+pub mod moving_water;
 mod scene_copy;
 pub mod surface_relief;
+pub mod soft_edges;
+pub mod leaf_depth;
+pub mod leaf_pictures;
+pub mod leaves;
 pub mod open_sky;
 /// The light in the shade on a ring's open deck (ship generator rung 3f).
 pub mod ring_shade;
-mod street_light;
+/// The shade the ship's outside throws on itself.
+pub mod ship_shade;
+pub(crate) mod street_light;
 pub mod line;
 pub mod material_bind_groups;
 /// A model's own colour, metal, gloss and relief on the GPU: material type 30 (2026-12-22).
@@ -128,33 +142,54 @@ pub mod effect_bend;
 pub mod effect_levels;
 pub mod effect_looks;
 pub mod effect_player;
+#[cfg(feature = "native")]
+pub mod floor_map;
 pub mod effect_pictures;
+/// What a built campfire looks like: its stones, its logs and its ash.
+#[cfg(feature = "native")]
+pub mod campfire;
+pub mod effect_flames;
 pub mod effect_shapes;
+pub mod ghost_pass;
 pub mod flash_guard;
 pub mod particle_defs;
 pub mod particle_pool;
 pub mod particles;
+pub mod player_suns;
 pub mod pipeline;
 /// Room GI rung 1 (2026-09-27): per-room DDGI irradiance probes. The layout,
 /// the math and the CPU twin, then the atlas, the room table and the update.
 pub mod room_openings;
+/// NATIVE-GATED: humanity-art draws the pictures, and the server never compiles that.
+#[cfg(feature = "native")]
+pub mod surface_art;
 pub mod surface_marks;
 pub mod lit_air;
+pub mod cloud_dice;
+pub mod smoke;
+/// A smoke with the shape of a body, or of a ball round a star.
+pub mod smoke_form;
+/// What is soft and dear, drawn at half size and brought up: the star smoke, the aurora.
+pub mod half_up;
 /// The dark close to things: corners, under tables, the foot of a cup (docs/design/near-shade.md).
 pub mod near_shade;
 pub mod screen_light;
 pub mod sea_borders;
+pub mod sea_clearness;
 pub mod sea_waves;
 /// How far off the thing in each pixel is, for the two above.
 pub mod view_distance;
 pub mod room_probes;
 pub mod room_probes_gpu;
+pub mod room_stands;
 /// What stands in a room, for the probes' rays (rung 2, 2026-12-23).
 pub mod room_blocks;
 pub mod bounced_light_detail;
 /// The near-world draw loops: opaque, transparent, overlay, god rays, and the whole-frame
 /// wrappers around them. Extracted from mod.rs in v0.1319 - see the file's header for why this cluster.
 pub mod scene_draw;
+/// The clothes of everybody past the near tier, each once behind the shared body (2026-12-25).
+pub mod skin_wardrobe;
 /// Skinned bodies (character animation rung 1, 2026-11-08): compute skinning for near bodies,
 /// vertex-shader skinning for middle ones, and the pose palette both read.
 pub mod skinning;
@@ -168,6 +203,7 @@ pub mod shader_loader;
 pub mod shadow_cutout;
 /// The one way a test gets a GPU device: the game's backend, one shared adapter, one test at a time (2026-11-14).
 #[cfg(all(test, feature = "native"))] pub(crate) mod test_gpu;
+#[cfg(all(test, feature = "native"))] pub(crate) mod test_pictures;
 /// Shadows from the room lights and the sun near you (2026-11-10, docs/design/local-light-shadows.md).
 pub mod local_shadows;
 pub mod kept_lamps;
@@ -179,6 +215,17 @@ pub mod mirror;
 pub mod plant_impostors;
 /// One mesh drawn at many places: the homes standing on the ship's far plots (ship generator rung 3c).
 pub mod copies;
+/// The plainer shapes that plants and gardens cast into a coarse shadow map with.
+pub mod plainer_shapes;
+/// Which things each view draws: only what is in it (2026-12-25, docs/design/concurrency-roadmap.md).
+pub mod in_view;
+/// The frame's writes and passes, kept in order, finished on other cores and sent together (2026-12-25).
+pub mod hand_in;
+/// A buffer of the card's written by several cores at once (2026-12-25).
+pub mod rows;
+/// The scene's solid things, handed to the graphics card from as many cores as there are (2026-12-25).
+pub(crate) mod scene_share;
+pub(crate) mod triangles;
 /// Where the stars are (the catalogue's sky turned into the world by the date) and how much of them twilight leaves (2026-10-04, BUG-139).
 pub mod sky_frame;
 pub mod stars;
@@ -327,7 +374,9 @@ pub struct Material {
     /// What the shader's `material.finish` holds (renderer/surface_finishes.rs).
     finish: surface_finishes::Packed,
     /// What the shader's `material.relief` holds (renderer/surface_relief.rs).
-    relief: [f32; 4],
+    relief: surface_relief::Rows,
+    /// A ground streets lie on, drawn by the one pipeline that has their stones and drawings (pipeline.rs `PAVED`).
+    paved: bool,
     buffer: wgpu::Buffer,
     bind_group: wgpu::BindGroup,
     /// Group-3 texture bind groups for materials that carry real imagery
@@ -365,6 +414,11 @@ impl Material {
     fn casts_cutout_shadow(&self) -> bool {
         shadow_cutout::type_casts_cutout_shadow(self.material_type)
     }
+
+    /// Whether it is somebody's hair, brows or lashes, on strips or cards.
+    fn is_hair(&self) -> bool {
+        (self.material_type - materials::MATERIAL_TYPE_HAIR).abs() < 0.5
+    }
 }
 
 /// Core renderer state wrapping wgpu device, queue, and surface.
@@ -378,7 +432,8 @@ pub const WEATHER_MAP_MIPS: u32 = 10;
 
 pub struct Renderer {
     pub device: wgpu::Device,
-    pub queue: wgpu::Queue,
+    /// The one queue, in the frame's own order (hand_in.rs): what is handed in goes to the card together.
+    pub queue: hand_in::FrameQueue,
     surface: Option<wgpu::Surface<'static>>, // None while a phone app is away (surface.rs)
     config: wgpu::SurfaceConfiguration,
     /// A present-mode change waiting for the start of the next frame (see
@@ -393,11 +448,17 @@ pub struct Renderer {
     /// `view_depth::ViewDepth` and `begin_view_depth` / `end_view_depth`.
     view_depth: view_depth::ViewDepth,
     /// What every scene pass writes beside the colour (renderer/taa.rs): where each surface was on screen last
-    /// frame, and how much of its light the near shade may dim; at the size of the current depth buffer (swapped
-    /// with it for an off-screen view, `begin_view_depth`).
+    /// frame, how much of its light the near shade may dim, and its normal, gloss and mirror colour for the
+    /// reflections; at the size of the current depth buffer (swapped with it for an off-screen view,
+    /// `begin_view_depth`).
     beside: taa::SceneBuffers,
-    /// The off-screen views' pair, parked or active exactly as `view_depth` is.
+    /// The off-screen views' three, parked or active exactly as `view_depth` is.
     view_beside: Option<taa::SceneBuffers>,
+    /// What glossy surfaces reflect (renderer/reflect.rs): the setting, the sky cube, the rooms' pictures,
+    /// the pass.
+    pub reflect: reflect::Reflect,
+    /// The window's depth buffer and what goes beside it while a side view is drawn (renderer/side_view.rs).
+    side_parked: Option<side_view::SideBuffers>,
     /// Temporal anti-aliasing (renderer/taa.rs): the setting, the history, this frame's jitter.
     pub taa: taa::Taa,
     pipeline: Pipeline,
@@ -416,6 +477,8 @@ pub struct Renderer {
     particle_pool: particle_pool::ParticlePool,
     /// Its surfaces, beams and trails, drawn among them (renderer/effect_shapes.rs).
     shape_pass: effect_shapes::ShapePass,
+    /// Your own see-through body, drawn after everything that glows (renderer/ghost_pass.rs).
+    ghost_pass: ghost_pass::GhostPass,
     /// What bends the picture behind it (renderer/effect_bend.rs).
     bend_pass: effect_bend::BendPass,
     /// The finished picture's look and the line round what can be used, made when first wanted
@@ -441,15 +504,19 @@ pub struct Renderer {
     /// Near sun cascades (renderer/sun_cascades.rs).
     pub sun_cascades: sun_cascades::SunCascades,
     /// The shadow atlas (renderer/local_shadows.rs), group 0 bindings 8-11 (11 its transmittance atlas); the film blur (renderer/film_blur.rs), 12-13.
-    pub local_shadows: local_shadows::LocalShadows, pub film_blur: film_blur::FilmBlur,
+    pub local_shadows: local_shadows::LocalShadows, pub ship_shade: ship_shade::ShipShade, pub film_blur: film_blur::FilmBlur,
     /// Skin, cloth, clear coats and eyes (renderer/surface_finishes.rs), and which material has which.
     pub surface_finishes: surface_finishes::FinishTable,
     /// How raised the ground, bark, bricks and boards are (renderer/surface_relief.rs), and the level that shows.
     pub surface_relief: surface_relief::SurfaceRelief,
+    /// How leaves and grass take the light (renderer/leaves.rs).
+    pub leaf_light: leaves::LeafLight,
     /// The sea near the eye, drawn over a picture of what it bends and mirrors (renderer/clear_water.rs).
     pub clear_water: clear_water::ClearWater,
     /// The liquids in clear tanks and pipes (renderer/clear_vessels.rs).
     pub clear_vessels: clear_vessels::ClearVessels,
+    /// Fountains, splashes and their pools (renderer/moving_water/).
+    pub moving_water: moving_water::MovingWater,
     /// What is out of focus and what moved (renderer/camera_blur.rs); off until a person turns it on.
     pub camera_blur: camera_blur::CameraBlur,
     /// How the finished picture is shown (renderer/picture_look.rs); as it is until a person picks a look.
@@ -460,6 +527,7 @@ pub struct Renderer {
     pub surface_marks: surface_marks::SurfaceMarks,
     /// Dust, fog and smoke that hold light (renderer/lit_air.rs).
     pub lit_air: lit_air::LitAir,
+    smoke: smoke::Smokes,
     pub near_shade: near_shade::NearShade,
     /// What the screens send into the room (screen_light.rs).
     pub screen_light: screen_light::ScreenLight,
@@ -579,6 +647,7 @@ pub struct Renderer {
     /// can include them in every bind group it makes.
     cloud_shape_view: wgpu::TextureView,
     cloud_detail_view: wgpu::TextureView,
+    cloud_bodies_view: wgpu::TextureView,
     cloud_tile_sampler: wgpu::Sampler,
     /// Live weather map (v0.874): RG8 equirect, R = NASA cloud fraction,
     /// G = validity. Zero = procedural sky; update_weather_map overwrites.
@@ -627,32 +696,7 @@ pub struct Renderer {
     pub shadow_strength: f32,
     cloud_composite: cloud_composite::CloudCompositePass,
     cloud_resolve: cloud_resolve::CloudResolvePass,
-    /// The temporal cloud map's basis anchor: the camera direction in the
-    /// PLANET's local frame, re-anchored by lib.rs only when the camera
-    /// drifts past a hysteresis threshold (Wave D fix 2: the first cut
-    /// snapped STATELESSLY to a 0.03 rad grid in-shader, and a camera
-    /// hovering near a cell boundary flip-flopped the whole map's basis
-    /// frame to frame - the operator's "weird left/right flicking that
-    /// gets worse the longer we stay"). Unit vector; pushed to the shader
-    /// octahedrally through pads 496 + 556.
-    pub cloud_map_anchor_local: [f32; 3],
-    /// cos(theta_max) of the cloud map's extent (12c): -1 = full sphere
-    /// (the pre-12c mapping), larger = the map concentrates its texels
-    /// within theta_max of the anchor (orbit: just the planet disc).
-    /// Frozen between re-anchors, LOCKSTEP with the anchor above; pushed
-    /// through the light3_cone_inner.x pad (offset 512).
-    pub cloud_map_cmax: f32,
-    /// One-frame resample order (12c): Some((old_anchor_local, old_cmax))
-    /// on the frame lib.rs re-anchored the map. The octa pass then looks
-    /// history up through the OLD mapping so the re-anchor is invisible.
-    /// Rides the legacy camera.light3 position vec4 (offset 128). A Cell
-    /// consumed (take) at the pad write, because render_celestial_onto
-    /// can run TWICE in one frame (hi-res capture re-render) and a second
-    /// octa pass with the flag still up would warp the already-resampled
-    /// history a second time (adversarial review finding 4).
-    pub cloud_map_resample: std::cell::Cell<Option<([f32; 3], f32)>>,
-    /// Per-frame camera translation baseline for the octa pass's history
-    /// reprojection (slice B): the camera's PLANET-LOCAL displacement
+    /// How far the camera moved against the clouds since the last picture, for the resolve: its PLANET-LOCAL displacement
     /// since last frame, rotated to current world axes, set by lib.rs at
     /// the cloud fill site. Planet-local is the frame the cloud content
     /// lives in - a world-frame baseline slides at orbital speed even
@@ -660,14 +704,8 @@ pub struct Renderer {
     /// Cell + take(): consumed once per celestial render, so the hi-res
     /// double render reprojects by zero on its second pass.
     pub cloud_reproj_delta: std::cell::Cell<Option<[f32; 3]>>,
-    /// v0.1246: dispatch the octa pass even at near_mix == 1.0 (the CPU gate
-    /// used to skip it entirely, freezing the map while the v0.1244
-    /// per-pixel composite still displayed it in every horizon-band pixel -
-    /// the operator's stale-daylight night band). Set by lib.rs when the
-    /// camera is UNDER the deck (12c regime 3).
-    pub cloud_octa_force: bool,
     /// Rosette-bisect channel (0 = off; showcase map_diag) - poked into
-    /// light7_color.z for the octa pass's EMA-bypassed diagnostic render.
+    /// light7_color.z for the screen march's diagnostic render.
     pub cloud_map_diag: f32,
     /// Freeze the cloud advection clock at this many seconds (negative =
     /// live). Dev/measurement only.
@@ -680,24 +718,8 @@ pub struct Renderer {
     /// is why fixes kept "measuring" as improvements and then failed in
     /// flight. Pinning this makes a capture a function of the build alone.
     pub cloud_clock_pin: f32,
-    /// Frames since the octa pass last dispatched (resume-drop bookkeeping).
-    pub cloud_octa_idle: std::cell::Cell<u32>,
-    /// EMA alpha-floor boost handed to the octa pass via light7_color.y:
-    /// 1.0 on resume-after-idle (the map is stale - a fade would replay it),
-    /// decaying over a few dispatched frames; also driven by the sun having
-    /// moved since the map's content epoch (there was NO sun-delta
-    /// invalidation at all - a 20-minute day guarantees stale lighting).
-    pub cloud_octa_boost: std::cell::Cell<f32>,
-    /// Previous frame's squared reprojection delta, for the EDGE-TRIGGERED
-    /// teleport sentinel (v0.1246): the old LEVEL trigger fired every frame
-    /// under the planet-spin content sweep (37 km/s at a 20-minute day),
-    /// suspending cadence into a full-rate 16.7M-march death spiral that
-    /// was itself the operator's 7 FPS. A teleport is a delta SPIKE; a
-    /// sweep is a steady level the reprojection handles geometrically.
-    pub cloud_prev_delta2: std::cell::Cell<f32>,
-    /// Octa-pass march cadence counter (quarter-rate marching over the
-    /// 4096 map): increments per celestial render, phase = counter % 4.
-    pub cloud_octa_phase: std::cell::Cell<u32>,
+    /// A count of the pictures, for the march's jitter.
+    pub cloud_pictures: std::cell::Cell<u32>,
     /// NEAR cloud regime flag (12d): true = the half-res screen pass
     /// replaces the octa map entirely (per-pixel march + screen
     /// reprojection; the whole direction-cache ghost family is
@@ -732,14 +754,6 @@ pub struct Renderer {
     /// is the "solid pixels" look and the binary opaque/clear edges.
     /// 2 = half, 1 = full. The accumulation pair follows at half this.
     pub cloud_res_div: u32,
-    /// F10 A/B: disable the per-cloud shape frame (squash + wind stretch),
-    /// rendering the old isotropic ball cluster. Pad light7_color.w bit 1.
-    pub cloud_shape_off: bool,
-    /// Restore the pre-v0.1268 detail scale: freeze the body scale once per
-    /// ray from the slab CHORD (a function of viewing angle) instead of
-    /// tracking each sample own footprint. Comparison switch only - it turns
-    /// the sun-channel rosette back on, which is the point of having it.
-    pub cloud_chord_foot: bool,
     /// Evaluate the SHAPE-defining cloud fields (domain warp, displacement
     /// octaves) at a fixed WORLD level of detail instead of one chosen from
     /// camera distance. The invariant is already written above
@@ -767,8 +781,6 @@ pub struct Renderer {
     pub cloud_wide_edge: bool,
     /// Runtime edge-width multiplier on the carve hinge (0 = shader constant).
     pub cloud_edge_mul: f32,
-    /// Runtime wide rind in metres for the constructed bodies (0 = constant).
-    pub cloud_rind_wide_m: f32,
     /// Fixed march step in metres for the estimator test (0 = off).
     pub cloud_step_m: f32,
     /// Uniform eastward lean, metres per metre of height above the deck
@@ -780,8 +792,6 @@ pub struct Renderer {
     pub cloud_sigma_mul: f32,
     /// Dev pad bit 7: the sample-anchored march (v0.1272).
     pub cloud_est: bool,
-    /// Dev pad bit 8: warp band-limited to its own tile + rind/4 refine.
-    pub cloud_warp_bl: bool,
     /// Dev pad bit 10: carve normaliser floor (design item 2A, v0.1273).
     pub cloud_norm_floor: bool,
     /// Dev pad bit 9: isotropic near step + bounded far angle term (v0.1274).
@@ -810,9 +820,6 @@ pub struct Renderer {
     /// Dev pad bit 23 (the last exact f32 bit): increment B 2.1, the
     /// three-octave domain warp on the noise path.
     pub cloud_field: bool,
-    /// reuse: kept within one ray: Dev pad bit 17 (perf increment 3, v0.1287), the per-ray
-    /// body cluster cache in cloud_v2_body (cell weather + built lobes kept per ray).
-    pub cloud_body_cache: bool,
     /// Perf increment 2 (v0.1288): step-economy strength 0..1 in
     /// light7_color.y (footprint step floors + deep relaxation).
     pub cloud_step_eco: f32,
@@ -831,45 +838,8 @@ pub struct Renderer {
     /// This frame's ground point / sun / planet constants from the cloud
     /// fill block (None = no cloud body armed this frame, the pass skips).
     pub(crate) cloud_light_frame: Option<cloud_temporal::CloudLightFrame>,
-    /// The cloud PROFILE knob (perf increment 4, the far rung; pad
-    /// light2_color.z): 0 = off (the point-sampled field, bit-identical,
-    /// the A/B twin), 1 = on (automatic level by footprint), 2..7 = level
-    /// 0..5 forced, 8 = hard switch (the prove-red), 9 = the reference
-    /// bake. Mirrored from GuiState.world_dev.cloud_dev_profile_knob by lib.rs.
-    pub cloud_profile_knob: i32,
-    /// D3 dev bit (2026-09-06; flags-pad bit 12 of light2_color.w, see
-    /// `cloud_temporal::CLOUD_FR_FLAG_TOP_BOUND`): the BUILT-BODY TOP
-    /// BOUND. On = the body publishes a from-above SDF lower bound so the
-    /// march's stride finds thin built clouds under the 928 m comb, and
-    /// the step economy's in-cloud floor is capped at a quarter of the
-    /// found cloud's height. Off (default) = today's comb, the A/B twin.
-    /// Independent of the profile knob and of the atlas: the pad carries
-    /// it every frame, atlas or not. Mirrored from
-    /// GuiState.world_dev.cloud_dev_top_bound by lib.rs; showcase key
-    /// `cloud_top_bound`.
-    pub cloud_top_bound: bool,
-    /// reuse: site: the profile atlas, its views / groups and planning state (`ensure_cloud_profile`);
-    /// with the switch off it steps aside (`cloud_temporal::cloud_fr_knob_with_reuse`).
-    pub(crate) cloud_profile_cache: Option<cloud_temporal::CloudProfileCache>,
-    /// This frame's ground cell / altitude / clock / coverage inputs from
-    /// the cloud fill block on EVERY tier (None = no cloud shell this frame).
-    pub(crate) cloud_profile_frame: Option<cloud_temporal::CloudProfileFrame>,
-    /// The cloud SHELL material this frame on every tier (set by lib.rs
-    /// unconditionally beside the temporal arming, cleared at the top of
-    /// every frame): the far-rung passes find the shell's object slot by
-    /// it, and the transparent shell draw binds the profile group by it.
-    pub(crate) cloud_shell_mat: Option<usize>,
-    /// The MARCH texture's pixel angle `2 tan(fov/2) / (height / div)`,
-    /// stored beside the screen pix_ang write each celestial pass and read
-    /// by lib.rs for the profile's active-level range (the temporal march
-    /// derives its footprint from its own rasterizer, not the screen's).
-    pub cloud_pix_ang_march: std::cell::Cell<f32>,
-    /// Bumped at every weather-map upload (`update_weather_map`): the
-    /// profile's global map re-references on it.
-    pub weather_map_gen: std::cell::Cell<u32>,
     /// The 1x1 white fallback albedo view (group-3 binding 0 of every
-    /// untextured draw); kept as a field so the profile's bind groups can
-    /// put it at binding 0 while the atlas rides binding 14.
+    /// untextured draw); the lightning stands it in when no clouds are drawn.
     pub(crate) white_view: wgpu::TextureView,
     /// Gain on the in-scattered source (light5_color.z); 0 = 1.0.
     pub cloud_ms_gain: f32,
@@ -916,7 +886,7 @@ pub struct Renderer {
     pub ring_ground: Option<ring_shade::GroundSquares>,
     /// The streets' lamps' rows (`CameraUniforms::street_lamps`), set beside `ring_light`; all zeros by day
     /// and off the ring.
-    pub street_lamps: [[f32; 4]; 6],
+    pub street_lamps: [[f32; 4]; 8],
     /// Showcase pin `street_lamps` "0": the streets without their lamps' light (the red twin).
     pub street_lamps_off: bool,
     /// Showcase pin `ring_env` "0": the deck's shade on the old fixed floor, and the sunline's shadows
@@ -949,12 +919,8 @@ pub struct Renderer {
     /// excluded: it is undisplaced and sits below the troughs, so it could only
     /// shadow the seabed.
     pub water_caster_mats: Vec<usize>,
-    /// Temporal cloud accumulation state (clouds phase 4): the octa map
-    /// pair + their group-3 bind groups. None until the first frame that
-    /// activates the path (see cloud_temporal::set_cloud_temporal).
-    pub(crate) cloud_temporal: Option<cloud_temporal::CloudTemporal>,
-    /// The cloud MATERIAL index whose type-15 draw composites from the
-    /// octa map this frame (None = direct march everywhere). Set per
+    /// The cloud MATERIAL whose clouds are marched at the screen's own points
+    /// this frame (None = direct march everywhere). Set per
     /// frame by lib.rs alongside the params2.w temporal flag.
     pub(crate) cloud_temporal_mat: Option<usize>,
     /// Draw the water shell on the DEPTH-WRITING pipeline (v0.1060). Set by
@@ -1007,6 +973,8 @@ pub struct Renderer {
     grass_instance_buf: Option<wgpu::Buffer>,
     grass_instance_cap: usize,
     grass_n: u32,
+    /// They stand beside the ship's streets, so the scene pass draws them (grass_draw.rs).
+    grass_aboard: bool,
     /// This frame's batched patch draws, set by the engine before the
     /// celestial render and consumed by it. Instance i in the storage
     /// buffer is draws[i]; the shadow pass reuses the SAME indices, so a
@@ -1376,6 +1344,7 @@ impl Renderer {
         let t_unit = std::time::Instant::now();
         let sky_view_pass = sky_view::SkyViewPass::new(&device);
         let particle_pool = particle_pool::ParticlePool::new(&device, &queue, scene_format, &pipeline.camera_bind_group_layout, &sky_view_pass.target_view);
+        let ghost_pass = ghost_pass::GhostPass::new(&device, scene_format, &pipeline.texture_bind_group_layout);
         let shape_pass = effect_shapes::ShapePass::new(&device, &queue, scene_format, &pipeline.camera_bind_group_layout, particle_pool.seen_layout());
         let bend_pass = effect_bend::BendPass::new(&device, scene_format, &pipeline.camera_bind_group_layout, particle_pool.seen_layout());
         // The far gardens' impostors (renderer/plant_impostors.rs): their own pipeline over the same
@@ -1411,10 +1380,10 @@ impl Renderer {
                 ring_light: [[0.0; 4]; 2],
                 lamp_reach: [[0.0; 4]; 2],
                 ring_shade: [[0.0; 4]; 3],
-                street_lamps: [[0.0; 4]; 6],
+                street_lamps: [[0.0; 4]; 8],
                 ship_lines: [[0.0; 4]; 4],
                 exposure: camera::exposure_row(1.0, 0.0),
-                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
+                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], leaves: [[0.0; 4]; 2], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
         });
@@ -1453,6 +1422,7 @@ impl Renderer {
         });
 
         let surface_marks = surface_marks::SurfaceMarks::new(&device);
+        let ship_shade = ship_shade::ShipShade::new(&device);
         let (local_shadows, film_blur) = (local_shadows::LocalShadows::new(&device, downlevel, &pipeline.texture_bind_group_layout), film_blur::FilmBlur::new(&device)); // before the camera groups bind them
         let camera_bind_group = pipeline::camera_bind_group(
             &device,
@@ -1659,6 +1629,7 @@ impl Renderer {
             make_volume("Cloud Shape Noise", cloud_noise::SHAPE_SIZE, shape_chain);
         let cloud_detail_view =
             make_volume("Cloud Detail Noise", cloud_noise::DETAIL_SIZE, detail_chain);
+        let cloud_bodies_view = cloud_bodies::load(&device, &queue);
         let cloud_tile_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("Cloud Noise Tile Sampler"),
             address_mode_u: wgpu::AddressMode::Repeat,
@@ -1735,7 +1706,7 @@ impl Renderer {
         log::info!("[BootPhase] ground_textures_upload: {:.0} ms", t_phase.elapsed().as_secs_f32() * 1000.0);
         let t_phase = std::time::Instant::now();
         progress.mark(world_build::Step::Sky);
-
+        let reflect = reflect::Reflect::new(&device, &sky_view_pass.target_view);
         // Tree-card sprite atlas (v0.961): fixed-size, zero-filled (alpha 0 =
         // sprite branch discards until the bake lands), swapchain format so
         // bake targets copy_texture_to_texture straight in.
@@ -1846,6 +1817,10 @@ impl Renderer {
                     resource: wgpu::BindingResource::TextureView(&ground_textures.view),
                 },
                 wgpu::BindGroupEntry {
+                    binding: 12,
+                    resource: wgpu::BindingResource::TextureView(&cloud_bodies_view),
+                },
+                wgpu::BindGroupEntry {
                     binding: 13,
                     resource: wgpu::BindingResource::TextureView(&sky_view_pass.target_view),
                 },
@@ -1913,6 +1888,10 @@ impl Renderer {
                     resource: wgpu::BindingResource::TextureView(&ground_textures.view),
                 },
                 wgpu::BindGroupEntry {
+                    binding: 12,
+                    resource: wgpu::BindingResource::TextureView(&cloud_bodies_view),
+                },
+                wgpu::BindGroupEntry {
                     binding: 13,
                     resource: wgpu::BindingResource::TextureView(&sky_view_pass.target_view),
                 },
@@ -1932,8 +1911,8 @@ impl Renderer {
 
         let eyes = exposure::Eyes::new(&device, meter_pass);
         Self {
+            queue: hand_in::FrameQueue::new(&device, queue),
             device,
-            queue,
             surface,
             config,
             depth_texture,
@@ -1941,6 +1920,8 @@ impl Renderer {
             view_depth: view_depth::ViewDepth::None,
             beside,
             view_beside: None,
+            reflect,
+            side_parked: None,
             taa: taa::Taa::default(),
             pipeline,
             #[cfg(feature = "native")]
@@ -1950,6 +1931,7 @@ impl Renderer {
             line_pipeline,
             particle_pool,
             shape_pass,
+            ghost_pass,
             bend_pass,
             look_pass: None,
             camera_buffer,
@@ -1960,7 +1942,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), clear_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
+            local_shadows, film_blur, ship_shade, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), leaf_light: Default::default(), clear_water: Default::default(), moving_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), smoke: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),
@@ -1996,17 +1978,10 @@ impl Renderer {
             cloud_composite: cloud_composite_pass,
             cloud_resolve: cloud_resolve_pass,
             cloud_composite_frame: None,
-            cloud_map_anchor_local: [0.0, 1.0, 0.0],
-            cloud_map_cmax: -1.0,
-            cloud_map_resample: std::cell::Cell::new(None),
             cloud_reproj_delta: std::cell::Cell::new(None),
-            cloud_octa_force: false,
             cloud_map_diag: 0.0,
             cloud_clock_pin: -1.0,
-            cloud_octa_idle: std::cell::Cell::new(0),
-            cloud_octa_boost: std::cell::Cell::new(0.0),
-            cloud_prev_delta2: std::cell::Cell::new(0.0),
-            cloud_octa_phase: std::cell::Cell::new(0),
+            cloud_pictures: std::cell::Cell::new(0),
             cloud_mode_near: false,
             cloud_near_mix: 0.0,
             cloud_screen: None,
@@ -2016,20 +1991,16 @@ impl Renderer {
             cloud_temporal_off: false,
             cloud_dither_off: false,
             cloud_res_div: 4,
-            cloud_shape_off: false,
-            cloud_chord_foot: false,
             cloud_world_shape_lod: false,
             cloud_ring_cure_off: true,
             cloud_uniform_step: false,
             cloud_wide_edge: false,
             cloud_edge_mul: 0.0,
-            cloud_rind_wide_m: 0.0,
             cloud_step_m: 0.0,
             cloud_shear: 0.0,
             cloud_hv_km: 0.0,
             cloud_sigma_mul: 0.0,
             cloud_est: true,
-            cloud_warp_bl: true,
             cloud_norm_floor: false,
             cloud_iso_step: false,
             cloud_thin_deck: false,
@@ -2045,23 +2016,11 @@ impl Renderer {
             cloud_checker: false,
             cloud_ms: true,
             cloud_field: false,
-            cloud_body_cache: true,
             cloud_step_eco: 1.0,
             cloud_light: true,
             cloud_shade: true,
             cloud_light_cache: None,
             cloud_light_frame: None,
-            // Default 0 (off) until gates G0..G6 of the far-rung contract
-            // pass; the orchestrator flips it to 1.
-            cloud_profile_knob: 0,
-            // D3 dev bit, default OFF until its gate (prof-vert-250/60-r1
-            // fix vs ref) passes; the orchestrator flips it.
-            cloud_top_bound: false,
-            cloud_profile_cache: None,
-            cloud_profile_frame: None,
-            cloud_shell_mat: None,
-            cloud_pix_ang_march: std::cell::Cell::new(0.0),
-            weather_map_gen: std::cell::Cell::new(0),
             white_view,
             cloud_ms_gain: 1.8, // overwritten each frame from gui_state; kept equal to its default (gui/mod.rs, 2026-09-25)
             cloud_int_sat: 0.0,
@@ -2074,7 +2033,7 @@ impl Renderer {
             ring_shade: None,
             ship_lines: [[0.0; 4]; 4],
             ring_ground: None,
-            street_lamps: [[0.0; 4]; 6],
+            street_lamps: [[0.0; 4]; 8],
             street_lamps_off: false,
             ring_shade_off: false,
             ring_wide_off: false,
@@ -2085,7 +2044,6 @@ impl Renderer {
             lamp_slabs_off: false,
             underwater_ext: 0.0,
             water_caster_mats: Vec::new(),
-            cloud_temporal: None,
             cloud_temporal_mat: None,
             water_depth_write: false,
             sea_sphere: [0.0, 0.0, 0.0, 0.0],
@@ -2104,6 +2062,7 @@ impl Renderer {
             grass_instance_buf: None,
             grass_instance_cap: 0,
             grass_n: 0,
+            grass_aboard: false,
             patch_draws: Vec::new(),
             patch_batch_rot: Mat4::IDENTITY,
             patch_batch_material: 0,
@@ -2136,6 +2095,7 @@ impl Renderer {
             default_texture_bind_group,
             cloud_shape_view,
             cloud_detail_view,
+            cloud_bodies_view,
             cloud_tile_sampler,
             weather_map_tex,
             weather_map_view,
@@ -2213,7 +2173,7 @@ impl Renderer {
             .device
             .create_shader_module(wgpu::ShaderModuleDescriptor {
                 label: Some("pbr megashader (hot-reload)"),
-                source: wgpu::ShaderSource::Wgsl(source.into()),
+                source: wgpu::ShaderSource::Wgsl(source.as_str().into()),
             });
         let batch_module = self
             .device
@@ -2230,12 +2190,14 @@ impl Renderer {
         let rebuilt = self
             .pipeline
             .recreate_pipelines(&self.device, scene_format, &module, &batch_module);
+        self.strands_reread(source);
         log::info!(
-            "[HotReload] megashader reassembled + {} PSOs rebuilt ({} megashader + {} cloud + {} emission) in {:.1}s",
+            "[HotReload] megashader reassembled + {} PSOs rebuilt ({} megashader + {} cloud + {} emission + {} reflections) in {:.1}s",
             rebuilt.total(),
             rebuilt.megashader,
             rebuilt.cloud,
             rebuilt.emission,
+            rebuilt.reflect,
             t0.elapsed().as_secs_f32()
         );
     }
@@ -2269,6 +2231,7 @@ impl Renderer {
         if self.patch_arena.is_none() {
             self.patch_arena = Some(patch_arena::PatchArena::new(
                 &self.device,
+                &self.queue,
                 &self.pipeline.patch_bind_group_layout,
             ));
         }
@@ -2343,6 +2306,7 @@ impl Renderer {
     pub fn set_grass_instances(&mut self, inst: &[mesh::GrassInstance]) {
         let _cost = frame_costs::stage("cpu.grass_upload");
         self.grass_n = inst.len() as u32;
+        self.grass_aboard = false;
         if inst.is_empty() {
             return;
         }
@@ -2383,9 +2347,6 @@ impl Renderer {
             log::warn!("[Weather] bad grid size {} - ignored", rg.len());
             return;
         }
-        // The cloud profile's global map is baked from this map: count the
-        // upload so the next plan re-references it (a fast 2 s pass).
-        self.weather_map_gen.set(self.weather_map_gen.get().wrapping_add(1));
         // Upload the base + a CPU box-filtered mip chain (increment 11b).
         // ~1.4 MB of filtering per refresh (every few minutes) - noise.
         let mut level: Vec<u8> = rg.to_vec();

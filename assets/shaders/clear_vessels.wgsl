@@ -228,6 +228,8 @@ struct Drawn {
     @location(0) color: vec4<f32>,
     @location(1) motion: vec4<f32>,
     @location(2) near: vec2<u32>,
+    // The surface target (00-bindings-vertex.wgsl `Surf`): the reflections are drawn already.
+    @location(3) surf: vec2<u32>,
 };
 
 @fragment
@@ -260,5 +262,6 @@ fn fs_tube(s: Seen) -> Drawn {
     o.color = vec4<f32>(light, 1.0);
     o.motion = vec4<f32>(taa_motion(s.now, s.before), 0.0, 1.0);
     o.near = vec2<u32>(0u);
+    o.surf = vec2<u32>(0u);
     return o;
 }

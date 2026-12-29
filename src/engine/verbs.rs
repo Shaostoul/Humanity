@@ -176,6 +176,7 @@ impl Verb {
     pub(crate) fn apply(self, state: &mut EngineState) -> Option<String> {
         match self {
             Verb::ReloadData => {
+                crate::engine::registry_reload::look(state);
                 let registries = crate::engine::registry_reload::reload(state, crate::engine::registry_reload::Trigger::ByHand);
                 let home = crate::engine::home_reload::reload_now(state);
                 Some(format!("reload_data -> {registries} || home: {home}"))

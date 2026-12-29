@@ -40,10 +40,11 @@ pictures others send wait until the person taps to load them; a message
 written with no signal waits and goes when the connection comes back; and
 the website is sent compressed. Every word the apps show is kept in one
 file apart from the code, so a translation into a local language is a file
-of words, not a rewrite. English comes first. AI has translated all of
-the app into Simplified Chinese, and into Spanish what somebody new meets
-first; no native speaker has checked either all through, and a line that
-is not translated yet shows in English.
+of words, not a rewrite. English comes first. AI has translated nearly
+all of the app into Simplified Chinese and Spanish, and what somebody new
+meets first into Bengali, Filipino, Hindi, Ilocano, Indonesian and
+Portuguese; no native speaker has checked any of them all through, and a
+line that is not translated yet shows in English.
 
 A club, a council or a cooperative can keep its own record of members and
 roles as an organisation, held on its members' devices rather than on any

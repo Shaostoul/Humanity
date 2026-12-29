@@ -1,0 +1,17 @@
+{
+  "words": {
+    "name/First Steps": "Langkah pertama",
+    "description/Your first ten minutes aboard: check on yourself, eat, plant, make a tool, bring home a load of asteroid rock and make iron of it, build something, then step out of your own front door.": "Sepuluh menit pertama Anda di kapal: periksa keadaan diri, makan, menanam, membuat alat, membawa pulang semuatan batu asteroid dan mengolahnya menjadi besi, membangun sesuatu, lalu melangkah keluar dari pintu depan rumah sendiri.",
+    "description/Check your vitals: press I, see Avatar > Status": "Periksa kondisi tubuh Anda: tekan I, lihat Avatar > Status",
+    "description/Eat something: press I, click a Basic Ration, then Eat": "Makan sesuatu: tekan I, klik Ransum dasar, lalu Makan",
+    "description/Plant: I > Your home > Garden > Variety Greens and Beans": "Tanam: I > Rumah Anda > Kebun > Sayuran daun campur dan Kacang buncis",
+    "description/Craft a tool: I > Workshop > Carve Fishing Rod > Craft": "Buat alat: I > Bengkel > Buat joran pancing > Buat",
+    "description/Get rock: I > Your home > Mining > M-12 > Launch drone": "Ambil batu: I > Rumah Anda > Penambangan > M-12 > Luncurkan drone",
+    "description/Get iron: Workshop > Refine Metallic Rock, or just wait": "Dapatkan besi: Bengkel > Olah batuan logam, atau tunggu saja",
+    "description/Build a chest: Workshop > Structures > Build, aim, then E": "Buat peti: Bengkel > Bangunan > Bangun, arahkan, lalu E",
+    "description/Step out your front door and look out on {front_door_opens_on}": "Keluar dari pintu depan rumah Anda dan pandang {front_door_opens_on}",
+    "name/Toolsmith": "Pembuat perkakas",
+    "description/Put your metal to work, forge your first hand tool.": "Manfaatkan logam Anda, tempa alat tangan pertama Anda.",
+    "description/Forge a hammer: I > Workshop > Craft Hammer > Craft": "Tempa palu: I > Bengkel > Buat palu > Buat"
+  }
+}

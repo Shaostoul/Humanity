@@ -50,22 +50,29 @@ people connected at once need more memory):
   small Pi or a 1 GB server runs a node it could never compile.
 
 **For a crowd in the shared world.** What costs is people who walk about together in one place, because each of
-them is told of all the others. Measured on a computer with 4 cores, everybody in one town square (2026-12-24;
-the row for 100 people is from the day before, when each movement still took more bytes):
+them is told of all the others: twice the crowd costs almost four times as much. Measured with everybody in one town
+square (2026-12-26):
 
-| People in one square | The server sends, all together | Processor | Memory (the relay alone) |
-|---|---|---|---|
-| 50 | 2.7 Mbit/s | less than a tenth of a core | 98 MB |
-| 100 | 40 Mbit/s or less | 0.15 to 0.24 of a core | 123 MB |
-| 200 | 17 Mbit/s | about a third of a core | 309 MB |
-| 400 | 52 Mbit/s | one core | 793 MB |
+| People in one square | The server sends, all together |
+|---|---|
+| 200 | about 15 Mbit/s |
+| 400 | about 50 Mbit/s |
+| 800 | about 160 Mbit/s |
 
-People who only chat cost next to nothing: 400 of them took a hundredth of a core. The test ran without a real
-network, nginx or calls, so leave some room above these figures. At most 500 connections are open at once
-(`max_connections` in `data/server-config.json`, read when the server starts), a fifth of them kept for members the
-server knows. What a crowd costs depends most on `others_every_s` in `data/ship/shared_world.ron`, how often each person
-is sent the people farther off; the file explains its numbers, and the server reads it when it starts. How it was
-measured: `docs/design/flood-defense.md`, sections 14 and 16. To measure your own
+The server uses every processor core it finds. One core carried about 1,100 people in one square before anybody new had to
+wait, and three cores about 2,000; on a line of 100 Mbit/s it was 435, so the connection is often full first. People who are
+spread over the ship cost far less, and people who only chat next to nothing. The people in these tests were
+played by a program, on rented computers and with nobody in a call, so leave some room above these figures.
+
+**How many can be connected at once**, people who only chat included, the server works out by itself from the memory that is
+free: it counts half a megabyte for each, and leaves 1 GB (on a small computer a quarter of its memory) for everything
+else. To fix a number of your own,
+open **Server Settings > ADMIN > Flood defense**, **How many can be connected**. Some of the places are kept for people the
+server knows. In `data/server-config.json`, `cores_held_back` leaves that many processor cores to the other programs on the
+computer (0 as shipped; 1 or 2 is right for a computer you also work on). What a crowd costs depends most on
+`others_every_s` in `data/ship/shared_world.ron`, how often each person is sent the people farther off; the file explains
+its numbers. The server reads both files when it starts. How it was measured: `docs/design/flood-defense.md`, sections 16 and
+21 to 24. To measure your own
 computer, run `just load-test 25,50,100` in a copy of the repository: it starts a server of its own there, and never
 touches a live one. How the server handles more people than fit: "When a crowd comes", below.
 
@@ -538,12 +545,13 @@ Four parts of **Server Settings > ADMIN**, in the desktop app and on the website
 once. You do not have to set anything: each works with the numbers it comes with. The chat and the website never
 have a line.
 
-**The line for the shared world.** At most 200 people are in the shared world at once. Whoever comes next stands in a
+**The line for the shared world.** The server finds by itself how many people the shared world has room for: it lets more in
+as long as everybody sees the others move on time. When it is full, whoever comes next stands in a
 line, sees their place and about how long it takes, and plays in their own world meanwhile; at their turn they press
-**Go in**.
+**Go in**. The page says how many it has room for now.
 
-- **People at once** is that number; 0 means no limit. A smaller number puts nobody out. The table under Requirements says
-  what more people cost.
+- **The most people at once** is a limit of your own; 0, as shipped, means you set none. A smaller number puts nobody out. The
+  table under Requirements says what more people cost.
 - **From one internet address (%)**: the most of the places that people behind one address may hold (10%, never fewer
   than 5 people). Raise it for a school or an office where everybody shares one address.
 - **Moderators and admins do not wait** (on), and **Members go before newcomers** (off).
@@ -577,7 +585,7 @@ how many times somebody missed some in the last hour. If it stays near zero, the
 All of these but the new accounts are files too: `data/server/world_line.ron`, `data/server/traffic.ron` and
 `data/server/homes.ron`, each number explained beside it. The server reads a change within ten seconds, with no
 restart. A number changed in Server Settings wins over the file. How it works: `docs/design/flood-defense.md`, sections 15
-to 20. (Checked against the code, 2026-12-26.)
+to 24. (Checked against the code, 2026-12-26; the line, the number connected and the homes again on 2026-12-29.)
 
 ## Your server's books (what it costs, and what comes in)
 
@@ -946,8 +954,8 @@ PrivateTmp=true
 UMask=0077
 # Every socket is an open file, beside the database, the log and the uploads. The default
 # soft limit (1024) would refuse sockets before the relay's own limits decide; the relay
-# holds at most max_connections plus a small pool, its owner's door and its peer relays
-# (docs/design/flood-defense.md, section 3).
+# goes by this number too when it works out how many people it has room for
+# (docs/design/flood-defense.md, section 24).
 LimitNOFILE=65536
 
 [Install]
@@ -1036,8 +1044,12 @@ which is what `scripts/provision-vps.sh` does and what the live node runs:
 sudo cp scripts/nginx/humanity.conf /etc/nginx/sites-available/humanity
 sudo sed -i 's/united-humanity\.us/your-domain.com/g' /etc/nginx/sites-available/humanity
 sudo ln -sf /etc/nginx/sites-available/humanity /etc/nginx/sites-enabled/humanity
+sudo bash /opt/Humanity/scripts/nginx/room.sh
 sudo nginx -t && sudo systemctl restart nginx
 ```
+
+The script in the middle raises how many connections nginx itself takes, so that it is not full before
+the relay is (a server set up before 2026-12-26 needs it once; nobody is disconnected by it).
 
 The annotated version below explains what that config does. Two things in it are
 easy to get wrong by hand, and both have bitten this project:

@@ -17,13 +17,13 @@ a file safely.
 ## What an effect is
 
 An effect is one text file in `effects/` in your data folder. `effects/campfire.ron` is the
-campfire: a list of what it does, called its *layers*. This one has flames, smoke, a few sparks, a
-light that falls on the ground around it, and hot air that makes what is behind it waver.
+campfire: a list of what it does, called its *layers*. This one has flames with
+their smoke, a few sparks, a light that falls on the ground around it, and hot air that makes what is behind it waver.
 
 | File (in your data folder) | What it holds |
 |---|---|
 | `effects/<name>.ron` | One effect. `effects/README.md` beside them says what every line means. |
-| `particles.ron` | The kinds of particle: how flames, smoke, sparks or snow come out, move and look. An effect sends them out by name. |
+| `particles.ron` | The kinds of particle: how smoke, sparks or snow come out, move and look. An effect sends them out by name. |
 | `effects/pictures/<name>.png` | The picture a particle wears. |
 | `effects_when.ron` | What in the game starts which effect. |
 | `looks.ron` | Looks for the whole picture, such as Cartoon and Night glasses (Settings > Graphics > Look), and the line round what you can use. |
@@ -53,23 +53,27 @@ If all you want is a bigger campfire, that panel is enough. The rest of this gui
    blue, each 0 to 1.
 3. **Change it to `color: (0.3, 1.0, 0.4),`** and save. The ground round every campfire turns green
    at once.
-4. **Tint the flames too:** on the line that starts `Particles(effect: "fire"`, add
-   `tint: (0.3, 1.0, 0.4)` before the closing bracket, with a comma before it. Save.
+4. **Color the flames too:** under the line `Flames(`, add a line
+   `hot: (0.65, 1.0, 0.75), cool: (0.03, 0.8, 0.25),` and save. `hot` is the color of the flames
+   where they are hottest, `cool` the color of their tips. Copper burns like this.
+
+The two lines `show` and `real` are the same fire twice: livelier than life, and as it would be.
+`uses: Show,` picks the first. Write `Real` there to see the other.
 
 ## Make one of your own
 
 1. **Copy `effects/campfire.ron`** in the same folder and name the copy `green_fire.ron`. Use small
    letters, numbers and `_`. The name may not be one that `particles.ron` already has.
-2. **Change it.** Take layers out, add others: `effects/README.md` lists all eight kinds
-   (particles, light, sound, surface, beam, trail, bend and look) and what each of their lines does.
+2. **Change it.** Take layers out, add others: `effects/README.md` lists all eleven kinds
+   (particles, light, sound, surface, beam, trail, bend, smoke, flames, wave and look) and what each of their lines does.
 3. **Save it.** It has a stand of its own on the street right away.
 
 Two lines matter in every effect:
 
 - **`lasts_s`** is how long it lasts, in seconds. `0.0` goes on until what started it stops, which is right
   for a fire. An explosion has a number, such as `2.5`.
-- **`still`** is what people see who have Reduce motion on (Settings), because moving pictures make
-  some people ill. `AsItIs` says the effect is calm enough as it stands. `Instead([...])` gives other
+- **`still`** is what people see who have Reduce motion or Soften flashes on (Settings, Basics), because
+  moving pictures make some people ill and bright flashes trouble others. `AsItIs` says the effect is calm enough as it stands. `Instead([...])` gives other
   layers to play in its place, for example only the light. A file without this line is not used.
 
 ## More that a file can do
@@ -103,7 +107,7 @@ like smoke, or only add light, like a spark. `burst` sends that many out at once
 line in it:
 
 ```
-"campfire": (effect: "campfire", from: (0.0, 0.5, 0.0)),
+"campfire": (effect: "campfire", from: (0.0, 0.03, 0.0)),
 ```
 
 and change the second `campfire` to `green_fire`. The first is the thing that burns, the second is the
@@ -138,7 +142,7 @@ Put it in `effects/pictures/`, then name it in `particles.ron`, without `.png`: 
   people. The flash that would be the fourth is left out, and its sound still comes.
 - **Nothing that flickers.** Lines, patches and beads go past a point at most three times a second, however fast a
   file sends them, and a bolt goes over into its new way in no less than a third of a second.
-- **No bending and no streaks with Reduce motion on.**
+- **No bending with Reduce motion or Soften flashes on, and no streaks with Reduce motion on.**
 - **No fewer controls for a weaker computer:** Settings > Graphics > Effects has a Light level that draws every
   effect more simply, so you do not need to make a second version.
 

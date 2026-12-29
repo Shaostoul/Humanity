@@ -921,7 +921,8 @@ pub mod build {
 
     /// Where the test pictures were "taken", as an iPhone's EXIF and XMP
     /// would carry it (in text, so a test can look for it).
-    pub const PLACE: &[u8] = b"GPSLatitude=47.6553N GPSLongitude=122.6870W";
+    /// The Statue of Liberty.
+    pub const PLACE: &[u8] = b"GPSLatitude=40.6892N GPSLongitude=074.0445W";
 
     /// One box with an ordinary 32-bit size.
     pub fn bx(name: &[u8; 4], payload: &[u8]) -> Vec<u8> {
@@ -1587,7 +1588,7 @@ mod tests {
     #[test]
     fn an_mp4_video_and_a_jpeg_are_left_untouched() {
         // A phone video: ftyp, moov with a location, mdat.
-        let video = [bx(b"ftyp", b"isom\0\0\x02\0isomiso2mp41"), bx(b"moov", &bx(b"udta", &bx(b"\xA9xyz", b"+47.6553-122.6870/"))), bx(b"mdat", &filler(400, 1))].concat();
+        let video = [bx(b"ftyp", b"isom\0\0\x02\0isomiso2mp41"), bx(b"moov", &bx(b"udta", &bx(b"\xA9xyz", b"+40.6892-074.0445/"))), bx(b"mdat", &filler(400, 1))].concat();
         let (r, after) = strip_read_only(&video);
         assert_eq!(r.expect("never opened for writing").kind, HeifKind::NotHeif);
         assert_eq!(after, video);

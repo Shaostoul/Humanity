@@ -223,6 +223,7 @@ fn frag_setup(in: VertexOutput) -> FragSetup {
 
 // Leaves out of a fragment's mesh what its fade says. Asks `g_inst_data`, which `frag_setup` sets.
 fn dissolve(in: VertexOutput) {
+    if (!HAS_HOLES) { return; }
     // LOD crossfade (v0.920): model[0].w carries the per-object fade (see
     // RenderObject::fade). 0 = normal. Positive f = fading IN: keep pixels
     // whose 4x4 Bayer threshold is below f. Negative -f = fading OUT: keep
@@ -335,6 +336,8 @@ fn body_sun() -> vec4<f32> {
 // strength), its day and night coming from its own per-sample geometry. The
 // cloud deck needs this route because its params2 carries the slab. Rust twin:
 // key_lights::layer_sun_for.
+// (Since 2026-12-26 clouds take the Sun before any air on every body and ask for the air at their own place,
+// cloud_sun_at in 40-clouds.wgsl; only by night do the frame body's take the camera's light, the Moon's.)
 fn is_frame_layer() -> bool {
     let frame = camera.light2_spot;
     if (frame.w <= 0.0) {
@@ -502,8 +505,8 @@ fn stand_at(p: vec3<f32>) {
 // error does, and stays short of the hull 5 m under it, which you see from outside.
 //
 // How much a surface sees where nothing measures it: past the wide view and on Simplified, whatever
-// it is; and always a plant, whose leaves shade each other, mesh and far picture
-// (plant_impostor.wgsl) alike.
+// it is; and a plant, whose leaves shade each other, that was not told how much (81-leaves.wgsl) and its far picture
+// (plant_impostor.wgsl).
 const RING_FAR_SEEN: f32 = 0.7;
 const RING_PLANT_SEEN: f32 = 0.6;
 // How squarely the sunline's light falls on a surface, 0 to 1, where its shade starts to be left
@@ -598,7 +601,7 @@ fn ring_gloss(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, f0: vec3<f32>, roughness
     let dir = normalize(mix(reflect(-v, n), n, roughness * roughness));
     let r = roughness * vec4<f32>(-1.0, -0.0275, -0.572, 0.022) + vec4<f32>(1.0, 0.0425, 1.04, -0.04);
     let a = min(r.x * r.x, exp2(-9.28 * max(dot(n, v), 0.0))) * r.x + r.y;
-    return ring_env(p, dir, seen) * (f0 * (r.z - 1.04 * a) + vec3<f32>(max(r.w + 1.04 * a, 0.0)));
+    return (ring_env(p, dir, seen) + street_back(p, dir, seen.yzw)) * (f0 * (r.z - 1.04 * a) + vec3<f32>(max(r.w + 1.04 * a, 0.0)));
 }
 
 // ── A CLEAR PANE (2026-12-22) ──
@@ -642,6 +645,11 @@ var<private> g_pictured: f32 = 0.0;
 var<private> g_bar: f32 = 0.0;
 var<private> g_bar_way: vec3<f32> = vec3<f32>(0.0);
 var<private> g_bar_colour: vec3<f32> = vec3<f32>(0.0);
+// How much of those bars is deep arches, 0 to 1. An arch is a box: from any slant you see its side, which the light
+// from straight over it never touches, so lit as a round bar it was pale where it is all but black (BUG-804). The
+// way that side faces, and how much of what you see of an arch it is.
+var<private> g_arch: f32 = 0.0;
+var<private> g_arch_side: vec4<f32> = vec4<f32>(0.0);
 // How rough their coat is: the look they have as themselves (data/ship/looks.ron, dark_bronze_steel).
 const SHIP_BAR_ROUGH: f32 = 0.5;
 
@@ -722,18 +730,30 @@ const RING_OUT_M: f32 = 3.0;
 // stood up to 1.06 m over the round deck then (2026-12-23), so the columns were told they see none of
 // the ground they stand on.
 const RING_GROUND_M: f32 = 1.5;
-fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec4<f32> {
+// The two shares it last found by themselves, overhead and ground, before the ground's own colour: the
+// reflections pass brings that colour itself (96-reflect.wgsl).
+var<private> g_deck_open: vec2<f32> = vec2<f32>(1.0);
+// The wide view's first row in the shadow table, 0 without one (its head's second row names it, renderer/local_shadows.rs). The
+// reflections pass asks here too: it had the old place of its own, and mirrored whatever numbers lay there in bright red
+// (2026-12-25).
+fn ring_wide_view() -> u32 {
+    if (!(HAS_SHADOW_ATLAS && shadow_table[0].z > 0.5) || shadow_table[1].x < 0.5) {
+        return 0u;
+    }
+    return u32(shadow_table[0].y + 0.5) + (u32(shadow_table[1].x + 0.5) - 1u) * SHADOW_VIEW_ROWS;
+}
+// Where the squares of ground under it begin in the table, 0 without them (`ring_ground`).
+fn ring_ground_first(v: u32) -> u32 {
+    return u32(shadow_table[v + 6u].z + 0.5);
+}
+// Grass asks two of the eight (`every` 4), others from picture to picture.
+fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>, every: u32) -> vec4<f32> {
     let unmeasured = vec4<f32>(RING_FAR_SEEN);
-    let atlas = HAS_SHADOW_ATLAS && shadow_table[0].z > 0.5;
-    if (!atlas) {
+    g_deck_open = unmeasured.xy;
+    let v = ring_wide_view();
+    if (v == 0u) {
         return unmeasured;
     }
-    let first = u32(shadow_table[0].y + 0.5);
-    let wide = shadow_table[1].x;
-    if (wide < 0.5) {
-        return unmeasured;
-    }
-    let v = first + (u32(wide + 0.5) - 1u) * SHADOW_VIEW_ROWS;
     let rect = shadow_table[v + 4u];
     let at = shadow_table[v].xyz * p.x + shadow_table[v + 1u].xyz * p.y + shadow_table[v + 2u].xyz * p.z + shadow_table[v + 3u].xyz;
     let past = smoothstep(0.87, 0.97, max(abs(at.x), abs(at.y)));
@@ -749,8 +769,11 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec4<f32> 
     let faces_up = dot(n, up);
     let lean = n - up * faces_up;
     var turn = 0.0;
+    var start = every / 4u;
     if (taa_hashed()) {
-        turn = taa_hash_threshold(frag_xy) * 6.2831853;
+        let h = taa_hash_threshold(frag_xy);
+        turn = h * 6.2831853;
+        start = u32(h * f32(every));
     }
     let border = rect.w + 1.0 / f32(textureDimensions(shadow_atlas).x);
     let lo = rect.xy + vec2<f32>(border);
@@ -770,7 +793,7 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec4<f32> 
         }
         var open = 0.0;
         var spots = 0.0;
-        for (var k = 0u; k < 8u; k = k + 1u) {
+        for (var k = start; k < 8u; k = k + every) {
             let a = f32(k) * 2.3999632 + turn;
             let d = sqrt((f32(k) + 0.5) / 8.0) * RING_DISC_M;
             let o = centre + along * (cos(a) * d) + across * (sin(a) * d);
@@ -785,9 +808,10 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec4<f32> 
         }
         seen[side] = open / max(spots, 1.0);
     }
+    g_deck_open = mix(seen, unmeasured.xy, past);
     var ground = vec3<f32>(seen.y);
     if (faces_up <= 0.96) {
-        ground = ground * ring_ground(u32(shadow_table[v + 6u].z + 0.5), p, along, -across, lean, camera.ring_shade[0].w - r);
+        ground = ground * ring_ground(ring_ground_first(v), p, along, -across, lean, camera.ring_shade[0].w - r);
     }
     return mix(vec4<f32>(seen.x, ground), unmeasured, past);
 }
@@ -817,7 +841,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     let pane = is_clear_pane(material_type, s.out_alpha, s.metallic, s.roughness);
     let base = select(s.albedo, vec3<f32>(0.0), pane);
     let sun_gate = s.sun_gate;
-    let ao = s.ao;
+    var ao = s.ao;
     let frag_up = s.frag_up;
     let proc_emissive = s.proc_emissive;
     let screen_emitter = s.screen_emitter;
@@ -831,19 +855,33 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     if (HAS_FINISHES && material.finish[0].x > 0.5) {
         // How tightly the surface bends, for light that spreads inside it.
         g_bend = sqrt(g_turns / max(dot(s.wp_dx, s.wp_dx) + dot(s.wp_dy, s.wp_dy), 1.0e-12));
+        // (A head's skin and eyes are told what they see of the world: 88-surface-finishes.wgsl, "Light on a face".)
+        let own_shade = in.edges.x > 0.25 && skin_told(in.edges - vec4<f32>(2.0));
         look = finish_look(in.uv, s.uv_dx, s.uv_dy, s.wp_dx, s.wp_dy, s.normal, view_dir, base, s.roughness);
+        if (own_shade) {
+            let open = skin_open(s.normal);
+            g_fold = skin_fold(open, look.albedo);
+            ao = ao * open;
+        }
     }
     var on_it = Covered(look.albedo, look.normal, s.metallic, look.roughness, 1.0, mix(vec3<f32>(look.back), look.albedo, s.metallic));
     let holds = cover_holds(material_type, out_alpha, screen_emitter);
     let footprint = max(length(s.wp_dx), length(s.wp_dy));
-    // The stains and prints on it (87-marks.wgsl): not on people, who move over them.
-    var marked = Marked(on_it, 0.0, vec3<f32>(0.0));
+    // The stones of a sidewalk (87-path-stones.wgsl), then the stains and prints on it (87-marks.wgsl): not on people, who
+    // move over them.
+    var path = PathLaid(on_it, vec3<f32>(0.0), vec3<f32>(0.0), 0.0);
+    var marked = Marked(on_it, 0.0, vec3<f32>(0.0), vec3<f32>(0.0));
     if (holds > 0.0 && holds < 1.5) {
-        marked = marks_on(in.world_position, normalize(in.world_normal), footprint, on_it);
+        // (Nor on what is no ground of a street: HAS_PAVING.)
+        if (HAS_PAVING) {
+            path = path_stones(in.world_position, normalize(in.world_normal), view_dir, s.wp_dx, s.wp_dy, on_it);
+        }
+        marked = marks_on(in.world_position, normalize(in.world_normal), s.wp_dx, s.wp_dy, path.on);
+        marked.lean = marked.lean + path.lean;
         on_it = marked.on;
     }
     // As the rain and the snow leave it (84-ground-cover.wgsl).
-    if (camera.cover_place.w > 0.5 && dot(frag_up, frag_up) >= 0.5) {
+    if ((camera.cover_place.w > 0.5 || g_on_planet.w > 0.0) && dot(frag_up, frag_up) >= 0.5) {
         on_it = ground_cover(in.world_position, normalize(in.world_normal), normalize(frag_up), in.clip_position.xy, footprint, holds, marked.trodden, on_it);
     }
     // A print is pressed into the snow as into the mud, so it leans the surface last.
@@ -887,7 +925,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     let sun_ndl = dot(normal, normalize(key_dir));
     // Where its shade is looked up: itself, but for what takes
     // light in past the edge of its own shade (g_soft_out, 88-surface-finishes.wgsl).
-    let shade_at = in.world_position + normalize(in.world_normal) * g_soft_out;
+    // (Under the strip of a ring a face knows its own shade: 88-surface-finishes.wgsl, "Light on a face". The Sun's has an edge, and stays a picture's.)
+    let on_face = HAS_FINISHES && g_cone.w > 0.0 && ring_up(in.world_position).w > 0.5;
+    let shade_at = in.world_position + normalize(in.world_normal) * g_soft_out + normalize(key_dir) * max(g_through_out, select(0.0, g_self_out, on_face));
     // A body in the sky takes its own sun (body_sun above), never the
     // camera's, which is shut at night.
     let bsun = body_sun();
@@ -907,9 +947,36 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     } else {
         lo = evaluate_light(key_dir, bsun.rgb, bsun.w, normal, view_dir, albedo, metallic, roughness, f0);
     }
+    if (on_face) {
+        lo = mix(lo, skin_strip(in.world_position, bsun.rgb * bsun.w, normal, view_dir, albedo, roughness, f0), g_cone.w);
+    }
     lo = lo * sun_seen * sun_gate * g_relief_lit;
     if (g_bar > 0.0) {
-        lo = mix(lo, ship_bar_lit(g_bar_way, view_dir, normalize(key_dir), g_bar_colour, SHIP_BAR_ROUGH, f0) * bsun.rgb * (bsun.w * select(1.0, sun_seen, sun_ndl > 0.0) * sun_gate), g_bar);
+        var bars = ship_bar_lit(g_bar_way, view_dir, normalize(key_dir), g_bar_colour, SHIP_BAR_ROUGH, f0);
+        if (g_arch > 0.0) {
+            let top = normal * select(-1.0, 1.0, dot(normal, view_dir) >= 0.0);
+            let one = vec3<f32>(1.0);
+            let box = mix(evaluate_light(key_dir, one, 1.0, top, view_dir, g_bar_colour, 0.0, SHIP_BAR_ROUGH, f0),
+                evaluate_light(key_dir, one, 1.0, g_arch_side.xyz, view_dir, g_bar_colour, 0.0, SHIP_BAR_ROUGH, f0), g_arch_side.w);
+            bars = mix(bars, box, g_arch);
+        }
+        lo = mix(lo, bars * bsun.rgb * (bsun.w * select(1.0, sun_seen, sun_ndl > 0.0) * sun_gate), g_bar);
+    }
+    // What comes through a leaf from behind (81-leaves.wgsl). Its shade is looked up from there, once for a leaf whichever side is
+    // lit; a blade of a lawn, which is lit as the ground is, has it already.
+    let leaf = g_leaf_through.g > 0.0;
+    if (leaf) {
+        let behind = -dot(g_leaf_n, normalize(key_dir));
+        if (behind > 0.0) {
+            var gets = sun_seen;
+            if (sun_lit <= 0.0) {
+                gets = sun_shadow_offset(in.world_position, behind, -g_leaf_n);
+            }
+            lo = lo + thin_transmit(key_dir, bsun.rgb, bsun.w, g_leaf_n, g_leaf_through, 1.0) * gets * sun_gate;
+        }
+    }
+    if (g_blade > 0.0 && sun_seen > 0.0) {
+        lo = lo + blade_shine(key_dir, bsun.rgb, bsun.w, view_dir, f0) * sun_seen * sun_gate;
     }
     // What comes through an ear or a finger from behind.
     if (HAS_FINISHES && g_finish && HAS_SHADOW_ATLAS && shadow_table[0].z > 0.5) {
@@ -979,6 +1046,11 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     }
     var slab_word = 0u;
     var slab_bits = 0u;
+    // How high over a ring's deck, while its ground shows what its lamps send it (lamp_back, 87-street-lamps.wgsl).
+    var over = vec4<f32>(0.0, 0.0, 0.0, -9.0);
+    if (HAS_ROOM_GI && loop_n > 0 && camera.street_lamps[0].w > 0.0) {
+        over = over_deck(in.world_position);
+    }
     for (var j = 0; j < loop_n; j = j + 1) {
         var i = j;
         if (use_slabs) {
@@ -1068,11 +1140,19 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             let cos_angle = dot(normalize(spot.xyz), -light_dir);
             attenuation = attenuation * smoothstep(cos_outer, cos_inner, cos_angle);
         }
+        // A lamp in the open lights the ground too, and that lights whatever is turned from the lamp.
+        if (HAS_ROOM_GI && over.w > -1.0 && fract(scene_lights[i].cone_inner.z) > 0.1) {
+            var down = 1.0;
+            if (cos_outer > -1.0) {
+                down = smoothstep(cos_outer, min(scene_lights[i].cone_inner.x, 1.0), -dot(normalize(spot.xyz), over.xyz));
+            }
+            lamp_back(to_light, over, light_color * (intensity * down), radius);
+        }
 
         // Under a thousandth of what shows as mid grey it adds nothing anybody could see. Nor does a lamp behind the
         // surface, but for what shines through a film and a glossy thing that shows the lamp's own shape: asking for
         // its shadow cost a room full of lamps 1 to 3 ms a frame (2026-12-23).
-        let faces = dot(normal, light_dir) > 0.0 || film_t > 0.0 || (HAS_ROOM_SPECULAR && g_shiny) || (HAS_FINISHES && g_finish);
+        let faces = dot(normal, light_dir) > 0.0 || film_t > 0.0 || leaf || (HAS_ROOM_SPECULAR && g_shiny) || (HAS_FINISHES && g_finish);
         if (faces && attenuation * camera.exposure.x > 1.0e-4) {
             // THE ROOM LIGHT'S SHADOW (2026-11-10, the shadow atlas,
             // docs/design/local-light-shadows.md): a light the budget shadowed
@@ -1082,12 +1162,21 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             // Its light coloured by the glass or film between (the partial casters,
             // renderer/shadow_transmit.rs; the visibility carries how much).
             var shadowed_color = light_color;
+            // A leaf with the lamp behind it is asked about from its far side.
+            let from_side = select(normal, -normal, leaf && dot(normal, light_dir) < 0.0);
             if (HAS_SHADOW_ATLAS && f32(i) < shadow_table[0].x) {
-                attenuation = attenuation * local_light_visibility(u32(i), in.world_position + normalize(in.world_normal) * g_soft_out,
-                    normal, max(dot(normal, light_dir), g_soft_low));
+                attenuation = attenuation * local_light_visibility(u32(i), in.world_position + normalize(in.world_normal) * g_soft_out + light_dir * min(max(g_through_out, g_self_out), dist * 0.5),
+                    from_side, max(dot(from_side, light_dir), g_soft_low));
                 shadowed_color = light_color * g_shadow_tint;
             }
+            if (HAS_FINISHES && g_finish) {
+                shadowed_color = shadowed_color * skin_sees(light_dir);
+            }
             let before = lo;
+            // A road's reflector sends a lamp's light back the way it came (87-road-paint.wgsl).
+            if (path.gives_back > 0.0) {
+                lo = lo + shadowed_color * (attenuation * path.gives_back * road_returns(light_dir, view_dir));
+            }
             // The lamp's shape, for what is smooth enough to show it (86-shiny.wgsl): a ceiling panel faces down.
             var panel = vec4<f32>(0.0, -1.0, 0.0, select(0.0, scene_lights[i].cone_inner.x, sent > -1.5 && sent <= -1.0));
             if (sent == 0.0 && scene_lights[i].cone_inner.x >= 2.0) {
@@ -1106,6 +1195,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             // A frosted film passes on what falls on its far side (the sun's note above).
             if (film_t > 0.0) {
                 lo = lo + thin_transmit(light_dir, shadowed_color, attenuation, normal, albedo, film_t);
+            }
+            if (leaf) {
+                lo = lo + thin_transmit(light_dir, shadowed_color, attenuation, g_leaf_n, g_leaf_through, 1.0);
             }
             let adds = dot(lo - before, vec3<f32>(0.2126, 0.7152, 0.0722));
             if (adds > most) {
@@ -1148,17 +1240,27 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // carries it. Keying off the returned VALUE does not work, since a night sky
     // legitimately returns exactly zero and is then indistinguishable from having
     // no sky at all (measured 2026-09-21: that version changed nothing).
-    let under_sky = dot(frag_up, frag_up) >= 0.5;
+    // In a hall that stands on a planet it is the room's light, as in the rooms aboard (in_a_hall, 85-room-gi.wgsl).
+    let on_a_planet = dot(frag_up, frag_up) >= 0.5;
+    let under_sky = on_a_planet && !(HAS_ROOM_GI && in_a_hall(in.world_position, normalize(in.world_normal), normal));
     // As much of the sky as this place sees, and what the ground sends back up (83-open-sky.wgsl).
     // The looks are shared among the four pixels shaded together.
     var sees = OPEN_FAR;
     if (under_sky) {
         sees = sees_in_the_open(shade_at, normal, frag_up, in.clip_position.xy, material_type);
     }
-    sees = quad_mean(sees, in.clip_position.xy);
+    sees = quad_mean(sees, in.clip_position.xy) * g_deep.xyy;
     var sky = vec3<f32>(0.0);
+    // The light from everywhere on a leaf's far side, which comes through it. Not on a lawn: its colour is what the whole of it
+    // sends back, through its blades too, and it would end in a ring where they do.
+    let grass = is_grass(material_type);
+    let lets_in = leaf && (!grass || g_planted);
+    var behind_it = vec3<f32>(0.0);
     if (under_sky) {
         sky = light_in_the_open(normal, frag_up, sees, material_type);
+        if (lets_in) {
+            behind_it = light_in_the_open(-g_leaf_n, frag_up, sees, material_type);
+        }
     }
     // (The floor is a level on the SCREEN, whatever the exposure: an unlit hull never quite vanishes.)
     let floor_light = AMBIENT_FLOOR * camera.exposure.y;
@@ -1186,6 +1288,11 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // that stands open to it: the first takes the deck's light, the second that and its own
     // lamps'. Off the ring both terms are zero and the floor stands, bit for bit.
     var gloss = vec3<f32>(0.0);
+    // The reflections pass adds what a glossy surface mirrors, the deck's shine with it (96-reflect.wgsl).
+    // Skin, a coat and an eye leave it their own upper layer (`finish_ambient`); a far roof's painted bars
+    // have a shine of their own above.
+    let follows = camera.taa_hash.w > 0.5 && out_alpha >= 0.999 && !screen_emitter && !is_sky_body() && !pane && g_blade <= 0.0 && g_bar <= 0.0;
+    let by_pass = follows && !(HAS_FINISHES && g_finish);
     var room_row = -1;
     // How much of the overhead (x) and of the sunlit ground (yzw) this spot sees, where that was measured.
     var deck = vec4<f32>(1.0);
@@ -1204,13 +1311,24 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             indirect = indirect + ring_along(in.world_position, n, bsun_open) * (seen.x * 0.5);
             gloss = gloss + ring_gloss(in.world_position, n, view_dir, f0, SHIP_BAR_ROUGH, seen) * 0.5;
         }
+        if (g_arch > 0.0) {
+            // A deep arch's two faces, as above.
+            let top = normal * select(-1.0, 1.0, dot(normal, view_dir) >= 0.0);
+            let faces = g_arch_side;
+            let box = mix(ring_env(in.world_position, top, seen), ring_env(in.world_position, faces.xyz, seen), faces.w);
+            let shine = mix(ring_gloss(in.world_position, top, view_dir, f0, SHIP_BAR_ROUGH, seen),
+                ring_gloss(in.world_position, faces.xyz, view_dir, f0, SHIP_BAR_ROUGH, seen), faces.w);
+            indirect = mix(indirect, box, g_arch);
+            gloss = mix(gloss, shine, g_arch);
+        }
         indirect = max(indirect, floor_light);
         gloss = gloss * g_bar;
     // A model's clear glass (a shower's panel) mirrors its room too, so it has to know which one.
     } else if (HAS_ROOM_GI && !under_sky && !screen_emitter && (out_alpha >= 0.999 || film_t > 0.0 || (HAS_ROOM_SPECULAR && g_shiny))) {
-        let room_light = room_gi_irradiance(in.world_position, normal);
+        let room_light = room_gi_irradiance(in.world_position, normalize(in.world_normal), normal);
         room_row = i32(room_light.a) - 1;
-        var room_rgb = room_light.rgb;
+        // Deep in a plant there is less of a room's light, from every side alike.
+        var room_rgb = room_light.rgb * (0.5 * (g_deep.x + g_deep.y));
         var open_air = true;
         if (room_light.a > 0.5) {
             // THE ROOM'S AMBIENT COLOUR (2026-10-21, 85-room-gi.wgsl
@@ -1225,30 +1343,77 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             }
             open_air = room_gi_open(room_light.a);
         }
+        // A room's light is about the same on both sides of a leaf.
+        behind_it = room_rgb;
+        // The streets' lamps, and what the ground sends back of them: before the deck's shine, which mirrors that ground.
+        if (open_air && camera.street_lamps[0].w > 0.0) {
+            lo = lo + street_lamps(in.world_position, normalize(in.world_normal), normal, view_dir, albedo, metallic, roughness, f0, ao);
+            if (room_light.a < 0.5) {
+                g_street_back = g_street_back + g_lamps_back;
+            }
+        }
         if (open_air && camera.ring_shade[0].w >= 1.0) {
-            var seen = vec4<f32>(RING_PLANT_SEEN);
-            if (material_type < 18.5 || material_type >= 23.5) {
+            // A plant's leaves shade each other (81-leaves.wgsl). Grass looks up, a quarter of the looks the ground takes.
+            var seen = g_open;
+            let plant = material_type >= 18.5 && material_type < 23.5;
+            if (!plant || (grass && leaves_have(LEAF_SHADE))) {
                 // Nothing is looked up where it could not be told: on the pictures, which bring their
                 // own shade, and in the sunline's own light, over ten times all of this together. A
                 // spot it reaches has open air over it, and is taken as open.
                 let unseen = max(g_pictured, smoothstep(RING_LIT_FROM, RING_LIT_WHOLE, sun_seen * sun_ndl));
                 seen = vec4<f32>(1.0);
                 if (unseen < 0.999) {
-                    seen = mix(ring_visibility(in.world_position, normal, in.clip_position.xy), seen, unseen);
+                    let looks = select(normal, ring_up(in.world_position).xyz, grass);
+                    seen = mix(ring_visibility(in.world_position, looks, in.clip_position.xy, select(1u, 4u, grass)), seen, unseen);
+                    g_deck_open = mix(g_deck_open, vec2<f32>(1.0), unseen);
                 }
-                gloss = ring_gloss(in.world_position, normal, view_dir, f0, roughness, seen);
+                if (g_planted) {
+                    // A plant of a bed stands under what the grass round it stands under, and in its own shade.
+                    g_open_back.x = g_open_back.x * seen.x;
+                    seen = vec4<f32>(seen.x * g_open.x, g_open.yzw);
+                } else if (grass) {
+                    seen = vec4<f32>(seen.x, g_open.yzw);
+                    g_open_back = seen;
+                }
+            } else {
+                g_deck_open = seen.xy;
+            }
+            // A blade of a lawn shines by the way its own face looks, and nothing else of a plant that is no leaf.
+            let blade = g_blade > 0.0;
+            if (!plant || blade || (leaves_have(LEAF_SHEEN) && dot(g_leaf_n, g_leaf_n) > 0.0)) {
+                if (!by_pass) {
+                    gloss = ring_gloss(in.world_position, select(normal, g_leaf_n, blade), view_dir, f0, select(roughness, g_blade, blade), seen);
+                }
             }
             deck = seen;
             on_deck = true;
-            room_rgb = room_rgb + ring_env(in.world_position, normal, seen) + ring_along(in.world_position, normal, bsun_open) * seen.x;
+            var looks_to = normal;
+            var not_yet = 1.0;
+            if (HAS_FINISHES && g_cone.w > 0.0) {
+                // A face has had the strip's length with its light, and looks past itself.
+                looks_to = skin_looks(normal);
+                not_yet = 1.0 - g_cone.w;
+            }
+            room_rgb = room_rgb + ring_env(in.world_position, looks_to, seen) + ring_along(in.world_position, normal, bsun_open) * (seen.x * not_yet);
+            if (lets_in) {
+                behind_it = behind_it + ring_env(in.world_position, -g_leaf_n, g_open_back)
+                    + ring_along(in.world_position, -g_leaf_n, bsun_open) * g_open_back.x;
+            }
         }
         if (open_air && camera.street_lamps[0].w > 0.0) {
-            lo = lo + street_lamps(in.world_position, normal, view_dir, albedo, metallic, roughness, f0);
+            room_rgb = room_rgb + street_back(in.world_position, normal, deck.yzw);
+            if (lets_in) {
+                behind_it = behind_it + street_back(in.world_position, -g_leaf_n, g_open_back.yzw);
+            }
         }
         indirect = max(room_rgb, floor_light);
     }
     var ambient = mix(albedo, g_bar_colour, g_bar) * indirect * ao;
-    if (HAS_ROOM_SPECULAR && g_shiny) {
+    if (by_pass) {
+        // This leaves the pass the surface, and lights the rest.
+        ambient = surf_ambient(in.world_position, normalize(in.world_normal), normal, view_dir, albedo, metallic,
+            roughness, f0, ao, indirect, under_sky, room_row, deck);
+    } else if (HAS_ROOM_SPECULAR && g_shiny) {
         // Chalk and mirror both, for a model that says which it is where (86-shiny.wgsl).
         ambient = shiny_ambient(in.world_position, normalize(in.world_normal), normal, view_dir, albedo, metallic,
             roughness, f0, ao, indirect, room_row, deck);
@@ -1257,21 +1422,29 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     }
     if (HAS_FINISHES && g_finish) {
         ambient = finish_ambient(ambient, in.world_position, normalize(in.world_normal), normal, view_dir, roughness,
-            f0, ao, indirect, room_row, deck);
+            f0, ao, indirect, under_sky, room_row, deck, follows);
         gloss = vec3<f32>(0.0);
     }
 
+    if (lets_in) {
+        ambient = ambient + g_leaf_through * behind_it * ao;
+    }
+
     ambient = ambient * under.sky;
+    // What the pass adds reached this place through the same water.
+    g_surf_seen = g_surf_seen * dot(under.sky, vec3<f32>(1.0 / 3.0));
 
     var color = ambient + lo + gloss * ao;
     if (pane) {
         // Its mirror and its glints (all `lo` holds), as the one colour and one alpha that blend so.
         let dir = reflect(-view_dir, normal);
         var before = ring_env(in.world_position, dir, vec4<f32>(RING_FAR_SEEN));
-        if (under_sky) {
+        // A hall's window too: it stands in its wall and mirrors what is outside.
+        if (on_a_planet) {
             before = sky_ambient(dir, frag_up);
         }
-        if (HAS_ROOM_GI && in.inst_data.y > 0.5) {
+        // Not on a copy (x over 0): there y is its shade, about 1, and every far home's glass mirrored room 1 (BUG-799).
+        if (HAS_ROOM_GI && in.inst_data.x <= 0.0 && in.inst_data.y > 0.5) {
             before = pane_room_light(in.inst_data.y, in.world_position, dir);
         }
         let back = pane_mirror(normal, view_dir);
@@ -1298,6 +1471,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     } else if (emissive_strength < 0.0) {
         color = color - s.albedo * emissive_strength * camera.exposure.y;
     }
+
+    // What glowing stones send, as much of it as snow or a stain over them lets through, and glowing chalk under the snow.
+    color = color + path.sends * on_it.shows + marked.sends * (on_it.shows / max(marked.on.shows, 1.0e-4));
 
     // Procedural emissive (e.g. lava cracks) -- additive, independent of params.w
     color = color + proc_emissive;
@@ -1346,7 +1522,11 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         let here = clamp(1.0 - dot(own, vec3<f32>(0.2126, 0.7152, 0.0722)) / shown, 0.0, 1.0) / at_it;
         // Flesh carries light in from the lit skin beside: a shade 3 mm wide keeps 31% of it, 6 mm 18%, 10 mm 11%
         // (worked out from skin's own numbers in surface_finishes.ron). Without it closed lips stood over a black gap.
-        let kept = select(1.0, 0.8, g_spread.x > 0.0);
+        // The pass takes the hairs beside a hair for a wall. They let light by between them and through them, the more the
+        // lighter they are, and a hair deep in its lock is already darker (90, type 26): taken whole, fair hair in the Sun
+        // was dark and striped.
+        let hair_kept = 0.4 * (1.0 - sqrt(clamp(dot(base, vec3<f32>(0.2126, 0.7152, 0.0722)), 0.0, 1.0)));
+        let kept = select(select(1.0, 0.8, g_spread.x > 0.0), hair_kept, g_strand_wide.x > 0.0);
         let parts = vec2<f32>(dot(ambient, vec3<f32>(0.2126, 0.7152, 0.0722)), most) * here * kept;
         let bytes = vec2<u32>(clamp(parts, vec2<f32>(0.0), vec2<f32>(1.0)) * 255.0 + 0.5);
         g_near = vec2<u32>(bytes.x | (bytes.y << 8u), min(most_is, 65535u));

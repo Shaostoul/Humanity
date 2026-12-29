@@ -1,0 +1,85 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+//
+// From inside the cloud: dark billows all round, and before you a doorway of white light that holds them off.
+// The stars under `steady` keep their places in it, and will each stand for a page of the app (`id`).
+
+(
+    lasts_s: 0.0,
+    layers: [
+        Smoke(
+            shape: Inside,                    // Trail: only what trails; Body: you; Star: a ball round one star; Inside: all round the eye
+            bulges_m: 0.38,                   // how far its billows bulge, metres
+            color: (0.26, 0.10, 0.46),        // the smoke itself, as light shows it
+            edge_color: (0.34, 0.10, 0.90),   // the glow of its thin edges, and how bright
+            edge_light: 0.10,
+            behind_light: 0.0,
+            thick: 9.0,                       // 2 is a haze, 8 dense, 20 black
+            lasts_s: 1.8,                     // how long a puff stays: the length of the trail
+            wide_m: 0.24,
+            widens_m: 0.40,
+            wisps: 0.0,                       // how much comes off it in thin wisps, 0 is none
+            own_hides: 1.0,                   // how much of the view it may hide
+            stars: 9000,
+            star_color: (0.74, 0.78, 1.0),    // their light; each star leans to a color of its own
+            star_light: 9.0,
+            star_m: 0.0060,
+            flows: 1.0,                       // how fast the stars run in their streams
+            inner_light: 1.0,                 // how brightly they light the smoke
+            room_light: 0.0,                  // and the walls and the floor: 1 is a lamp of 240 lumens for each of the eight
+            heart: 40.0,                      // how bright the doorway is beside one gathering of stars
+            steady: [
+                (id: "play", height: 0.60, round: 0.045, size: 1.5, color: (1.00, 0.98, 0.92)),
+                (id: "chat", height: 0.66, round: 0.085, size: 1.1, color: (0.55, 0.80, 1.35)),
+                (id: "maps", height: 0.55, round: 0.115, size: 1.0, color: (0.45, 1.05, 0.95)),
+                (id: "home", height: 0.44, round: 0.075, size: 1.2, color: (1.40, 0.88, 0.40)),
+                (id: "people", height: 0.50, round: 0.155, size: 1.0, color: (1.30, 0.62, 0.95)),
+                (id: "tasks", height: 0.60, round: 0.955, size: 0.9, color: (0.90, 1.00, 1.10)),
+                (id: "library", height: 0.67, round: 0.915, size: 1.1, color: (0.80, 0.55, 1.45)),
+                (id: "market", height: 0.54, round: 0.885, size: 0.9, color: (1.45, 0.70, 0.30)),
+                (id: "inventory", height: 0.43, round: 0.925, size: 0.9, color: (0.60, 1.15, 0.65)),
+                (id: "settings", height: 0.50, round: 0.845, size: 0.8, color: (0.75, 0.85, 1.20)),
+            ],
+        ),
+    ],
+    // With Reduce motion on it hangs still, and its stars nearly.
+    still: Instead([
+        Smoke(
+            shape: Inside,
+            bulges_m: 0.38,
+            color: (0.26, 0.10, 0.46),
+            edge_color: (0.34, 0.10, 0.90),
+            edge_light: 0.10,
+            behind_light: 0.0,
+            thick: 9.0,
+            lasts_s: 1.8,
+            wide_m: 0.24,
+            widens_m: 0.40,
+            streams: 1.2,
+            curls: 0.3,
+            turns: 0.0,
+            wisps: 0.0,
+            own_hides: 1.0,
+            stars: 6000,
+            star_color: (0.74, 0.78, 1.0),
+            star_light: 7.0,
+            star_m: 0.0060,
+            flows: 0.15,
+            inner_light: 1.0,
+            room_light: 0.0,
+            heart: 40.0,
+            steady: [
+                (id: "play", height: 0.60, round: 0.045, size: 1.5, color: (1.00, 0.98, 0.92)),
+                (id: "chat", height: 0.66, round: 0.085, size: 1.1, color: (0.55, 0.80, 1.35)),
+                (id: "maps", height: 0.55, round: 0.115, size: 1.0, color: (0.45, 1.05, 0.95)),
+                (id: "home", height: 0.44, round: 0.075, size: 1.2, color: (1.40, 0.88, 0.40)),
+                (id: "people", height: 0.50, round: 0.155, size: 1.0, color: (1.30, 0.62, 0.95)),
+                (id: "tasks", height: 0.60, round: 0.955, size: 0.9, color: (0.90, 1.00, 1.10)),
+                (id: "library", height: 0.67, round: 0.915, size: 1.1, color: (0.80, 0.55, 1.45)),
+                (id: "market", height: 0.54, round: 0.885, size: 0.9, color: (1.45, 0.70, 0.30)),
+                (id: "inventory", height: 0.43, round: 0.925, size: 0.9, color: (0.60, 1.15, 0.65)),
+                (id: "settings", height: 0.50, round: 0.845, size: 0.8, color: (0.75, 0.85, 1.20)),
+            ],
+        ),
+    ]),
+)
