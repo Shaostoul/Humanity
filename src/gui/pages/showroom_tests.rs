@@ -650,6 +650,36 @@ fn a_height_is_typed_in_edit_look() {
     assert!(gs.player.appearance_dirty, "and the body is made again");
 }
 
+/// BOTH ENDS OF A SLIDER STAND ON ITS LINE (2026-12-29). In the operator's window (about 1240 x 1030 points) "longer",
+/// "curlier" and "fuller" had dropped under their sliders: the number box beside each had not been taken off the row.
+#[test]
+fn both_ends_of_a_slider_stand_on_its_line() {
+    for w in [1240.0, 1024.0, 2048.0] {
+        let h = 4000.0; // Tall, so that nothing is scrolled out of the picture.
+        let (ctx, theme, mut gs) = operator_picker(w, h);
+        gs.build.showroom_mode = 1;
+        gs.build.showroom_return_to_picker = true;
+        gs.player.appearance.detail.insert("hair_length".into(), 1.0); // Its group opens by itself.
+        picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+        let out = picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+        let at = |words: &str| {
+            let mut found = None;
+            for cs in &out.shapes {
+                visit(&cs.shape, &mut |x| {
+                    if x.galley.text() == words {
+                        found = Some(egui::Rect::from_min_size(x.pos, x.galley.size()));
+                    }
+                });
+            }
+            found.unwrap_or_else(|| panic!("{words:?} is not drawn at {w}: {:?}", texts(&out)))
+        };
+        for (low, high) in [("shorter", "longer"), ("straighter", "curlier"), ("flatter", "fuller"), ("lighter", "heavier"), ("shorter legs", "longer legs")] {
+            let (l, r) = (at(low), at(high));
+            assert!((l.center().y - r.center().y).abs() < 2.0 && r.left() > l.right() && r.right() <= w, "at {w}: {low} {l:?}, {high} {r:?}");
+        }
+    }
+}
+
 /// THE CHARACTER STANDS IN THE MIDDLE OF THE STAGE: with the columns of the operator's 2000 x 1125
 /// (400 and 880 points), the stage between them is centred 240 points left of the window's middle,
 /// and the camera's lens shift (`stage_shift`, which lib.rs gives the camera each frame) draws the
