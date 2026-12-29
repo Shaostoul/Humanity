@@ -170,7 +170,9 @@ fn a_longer_list_of_languages_stands_in_rows() {
             assert!(a.left() >= place.left() && a.right() <= place.right(), "{width} wide: {} at {a:?} runs past the sides of {place:?}", names[i]);
             assert!(drawn[i + 1..].iter().all(|b| !a.intersects(*b)), "{width} wide: {} lies over another", names[i]);
         }
-        let in_first_row = drawn.iter().filter(|r| (r.top() - drawn[0].top()).abs() < 1.0).count();
+        // Level with the first, give or take a point: the chosen button has no edge line, so its
+        // words stand one point higher than its neighbours'.
+        let in_first_row = drawn.iter().filter(|r| (r.top() - drawn[0].top()).abs() < r.height() / 2.0).count();
         assert!(in_first_row >= at_least, "{width} wide: {in_first_row} to a row, {at_least} fit");
     }
 }
