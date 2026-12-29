@@ -595,9 +595,12 @@
     const storage = opts.storage || null;
     const win = opts.window || null;
     const icon = typeof opts.icon === 'function' ? opts.icon : null;
+    // /apps#tools (the front page's "See the tools") opens on that part, as its chip does; the address's part is not
+    // kept for the next visit.
+    const asked = sectionOf(String((win && win.location && win.location.hash) || '').slice(1));
     const st = {
       entries: null, tools: null, failedCatalog: false, failedTools: false,
-      view: readView(storage), search: '', selected: null,
+      view: Object.assign(readView(storage), asked ? { section: asked.id } : null), search: '', selected: null,
       // The List on a phone: which of its columns is on the screen ('list', 'details' or 'device').
       column: 'list',
     };
@@ -689,7 +692,7 @@
 
     function setView(patch) {
       st.view = Object.assign({}, st.view, patch);
-      writeView(storage, st.view);
+      writeView(storage, asked && !('section' in patch) ? Object.assign({}, st.view, { section: readView(storage).section }) : st.view);
       render();
     }
 
