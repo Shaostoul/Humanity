@@ -75,8 +75,8 @@ fn soft_light_is_the_published_profile_laid_over_a_ball() {
 }
 
 /// THE RED AT THE EDGE OF THE SUN'S LIGHT ON A BROW (2026-12-28): where skin bends tightly the spread is up to a third of what it bends
-/// round, and the short formula with the bent spread keeps to the profile there too. Red with the spread cut off at 0.15 (0.12 off in
-/// the full light, 0.04 in the shade).
+/// round, and the short formula with the bent spread keeps to the profile there too. By the same sums the spread
+/// cut off at 0.15 is 0.09 off in the full light and 0.04 in the shade.
 #[test]
 fn a_tight_bend_glows_as_the_profile_does() {
     for s in [0.05f64, 0.1, 0.15, 0.2, 0.25, 0.3] {
