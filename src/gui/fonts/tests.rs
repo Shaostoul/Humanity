@@ -261,14 +261,77 @@ fn full_width_marks_are_as_wide_as_the_characters_round_them() {
     });
 }
 
+/// The characters of `text` that nothing in `ctx` draws, each once.
+///
+/// ASKED IN THE ORDER THEY STAND IN THE TEXT, never sorted (2026-12-28). A mark that sits on a letter
+/// (an accent, a vowel sign) is drawn by the letter's own font, so egui never looks for a font for a
+/// mark alone (vendor/epaint font_provider.rs `discover`), and it remembers the answer. Sorted by
+/// number, Hindi's ँ and ं (U+0901, U+0902) come before every Hindi letter, so they were asked about
+/// before the letters had brought their font, and were called missing. In a text a mark follows its
+/// letter, and that is the order the app asks in.
+fn undrawn(ctx: &egui::Context, text: &str) -> String {
+    let font_id = egui::FontId::proportional(14.0);
+    let mut asked = std::collections::HashSet::new();
+    ctx.fonts_mut(|f| text.chars().filter(|c| !c.is_control() && asked.insert(*c) && !f.has_glyph(&font_id, *c)).collect())
+}
+
+/// THE CHECK BELOW STILL FINDS A MARK NOTHING DRAWS. Without the bundle a Hindi word is all missing,
+/// its marks too; and with it, the mark on a letter of a font that lacks the mark (a Latin a) is
+/// missing though the letter is there, as it is on the screen.
+#[test]
+fn a_mark_nothing_draws_is_found_missing() {
+    let word = "ह\u{942}\u{901}"; // हूँ, "am"
+    assert_eq!(undrawn(&context_with(Vec::new()), word), word, "without the bundle, all of the word is missing");
+    assert_eq!(undrawn(&bundled_only(), word), "", "with it, none of the word is");
+    assert_eq!(undrawn(&bundled_only(), "a\u{901}"), "\u{901}", "a mark its letter's font lacks is missing");
+}
+
+/// A HINDI READER SEES THE MARKS OVER THE LETTERS (2026-12-28). The dot (anusvara, U+0902) and the
+/// moon with a dot (candrabindu, U+0901) stand in very common words, and a mark nothing draws is
+/// left out with no box to show it, so what is compared is the ink: each word has more of it with
+/// its mark than without. By the font's outlines the dot is about 17 pixels at 40 points and the
+/// moon about 67. Each word has a context of its own, so nothing asked before it helps.
+#[test]
+fn hindi_marks_are_drawn_over_their_letters() {
+    let ink = |word: &str| -> f32 {
+        let ctx = bundled_only();
+        ctx.fonts_mut(|f| {
+            let g = f.layout_no_wrap(word.to_owned(), egui::FontId::proportional(40.0), egui::Color32::WHITE);
+            let atlas = f.image();
+            let mut ink = 0.0;
+            for glyph in g.rows.iter().flat_map(|r| r.row.glyphs.iter()) {
+                let uv = glyph.uv_rect;
+                for y in uv.min[1]..uv.max[1] {
+                    for x in uv.min[0]..uv.max[0] {
+                        ink += f32::from(atlas[(usize::from(x), usize::from(y))].a()) / 255.0;
+                    }
+                }
+            }
+            ink
+        })
+    };
+    // में "in", हैं "are", हूँ "am", पाँच "five": each with its mark, and without.
+    for (with, without) in [
+        ("म\u{947}\u{902}", "म\u{947}"),
+        ("ह\u{948}\u{902}", "ह\u{948}"),
+        ("ह\u{942}\u{901}", "ह\u{942}"),
+        ("प\u{93E}\u{901}च", "प\u{93E}च"),
+    ] {
+        let (marked, bare) = (ink(with), ink(without));
+        assert!(bare > 50.0, "{without} is drawn ({bare} pixels of ink)");
+        assert!(marked > bare + 8.0, "{with} has {marked} pixels of ink and {without} {bare}: the mark is not drawn");
+    }
+}
+
 /// EVERY WORD THE APP SHIPS DRAWS WITH THE APP'S OWN FONTS (2026-12-06, on any machine since
 /// 2026-12-13). The configured faces and the bundle, no computer font, draw every character of
 /// every translation in data/i18n/. Seen red 2026-12-06 with the old single-face reading (Yu
 /// Gothic alone left 26 of zh.json's 76 distinct hanzi as boxes), and on CI's Linux runner on
 /// 2026-12-12, which had no CJK font, before the collection was bundled.
+/// Each language in a context of its own (2026-12-28), as a person has it who uses the app in it:
+/// one file's letters never bring a font another file's marks need, whatever order they are read in.
 #[test]
 fn every_translation_draws_with_the_apps_own_fonts() {
-    let ctx = bundled_only();
     let dir = concat!(env!("HUMANITY_REPO_ROOT"), "/data/i18n");
     let mut checked = 0;
     for entry in std::fs::read_dir(dir).expect("data/i18n is in the repo") {
@@ -277,10 +340,7 @@ fn every_translation_draws_with_the_apps_own_fonts() {
             continue;
         }
         let text = std::fs::read_to_string(&path).expect("a translation reads");
-        let mut chars: Vec<char> = text.chars().filter(|c| !c.is_control()).collect();
-        chars.sort_unstable();
-        chars.dedup();
-        let missing: String = ctx.fonts_mut(|f| chars.iter().filter(|c| !f.has_glyph(&egui::FontId::proportional(14.0), **c)).collect());
+        let missing = undrawn(&bundled_only(), &text);
         assert!(missing.is_empty(), "{}: {} characters have no glyph in the app's own fonts: {missing}", path.display(), missing.chars().count());
         checked += 1;
     }

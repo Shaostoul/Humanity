@@ -13333,3 +13333,23 @@ page, and what stands below a wide thing takes its width.
 - **Fix**: on a light page the accent is laid at a quarter over the row's own light ground, in both.
 - **Held by**: `gui::pages::chat::channel_row_tests::the_open_room_can_be_read_in_every_theme` and
   `scripts/tests/person-colors-web.test.js` (the website's row, worked out in every ready-made theme).
+
+## BUG-NEW: the first start's language list lay over the warning under it (FIXED 2026-12-28, found 2026-12-28)
+
+**Symptom**: on the first screen, in a window of 1280 x 720 points and in Spanish, the last language ("Türkçe") was written over the
+words of the unfinished-software warning. In a window of 960 x 540 the list had to be scrolled to reach Continue.
+**Root cause**: the languages stood one under another, and with the twelfth the step was as tall as the window. The setup's card was
+centred on the whole window, not on the room above the warning, so any step that tall lay over it.
+**Fix**: the card keeps to `bottom_strip::room_above` (`draw_onboarding` in `src/gui/pages/title.rs`), and the languages stand in rows, as
+many to a row as the longest name lets fit (`language_list` in `src/gui/pages/title_language.rs`; the website's step likewise).
+Tests: `every_language_and_continue_show_above_the_warning`, `a_longer_list_of_languages_stands_in_rows`; found by
+`translation_fit_tests::a_page_holds_in_spanish_as_in_english`.
+
+## BUG-NEW-2: a test called two Hindi marks missing that the app draws (FIXED 2026-12-28, found 2026-12-28)
+
+**Symptom**: `every_translation_draws_with_the_apps_own_fonts` said no font of the app has ँ and ं (U+0901, U+0902). The app draws both.
+**Root cause**: the test asked about each file's characters sorted by number. These two come before every Hindi letter, and egui never
+looks for a font for a mark alone: a mark is drawn by the font of the letter it sits on, and no letter had been asked about yet.
+**Fix**: the test asks in the order the characters stand in the text, each language in a context of its own (`undrawn` in
+`src/gui/fonts/tests.rs`). Tests: `hindi_marks_are_drawn_over_their_letters` compares the ink of four words with and without their mark,
+and `a_mark_nothing_draws_is_found_missing` holds that a mark no font draws is still reported.
