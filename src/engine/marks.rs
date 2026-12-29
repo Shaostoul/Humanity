@@ -530,7 +530,7 @@ fn along_the_lines(state: &mut EngineState, ship: &Pose, now_s: f64) {
     let (eye, plan, up, ahead) = seen_from(state, ship);
     let rings = state.zone_view.streets();
     // What lives on the lines goes by the trams' clock, real seconds and the same for everybody, not by the world's: at a day in
-    // twenty minutes the little trains shot past at 24 m/s and left no steam (BUG-NEW, 2026-12-28).
+    // twenty minutes the little trains shot past at 24 m/s and left no steam (BUG-886, 2026-12-28).
     let lines_s = state.trams.now_s().rem_euclid(1.0e7);
     let m = &state.marks;
     match m.files.as_ref().and_then(|f| Some((f, f.paths.ways.as_ref()?))) {

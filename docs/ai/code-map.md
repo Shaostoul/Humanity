@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2925 Rust files (1,264,036 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,392 lines) under `web/`.
+2925 Rust files (1,264,041 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,392 lines) under `web/`.
 
 ## Folders
 
@@ -1144,7 +1144,7 @@
 - `map_suns.rs` (248): THE PEOPLE ON THE TOWN SQUARE'S FLOOR MAP, each a small sun over it (docs/design/ship-homes-and-logistics.md section 10.4, 2026-12-23). Main items: MapSuns, hear, tick.
 - `map_tiles.rs` (375): PLAN TILES (Maps increment 3, docs/design/maps-zoom-to-anything.md 5.7, "Plan tiles for multi-kilometre ships"): the Maps page's straight-down plan of a level is drawn from tiles rendered once from... Main items: PlanItem, MapTilesGpu, plan_items, dirty_rects, touched, to_evict, frame, tile_to_bake (+3 more).
 - `map_view.rs` (316): The Maps page's WORLD layer (Maps increment 1, docs/design/maps-zoom-to-anything.md 5.2 and 5.6): the real world rendered from the map's camera, so the ship on the map is the real ship, every mesh... Main items: Target, MapViewGpu, render_camera, frame, world_layer_due.
-- `marks.rs` (641): WHAT MARKS A SURFACE (2026-12-23, docs/design/surface-marks.md): the prints people leave, the scorch under a fire, the wear a place has by its data, the glowing stones in the ship's sidewalks and t... Main items: FeetRules, Step, Lies, Marks, Frames, run, days, FOLDER (+3 more).
+- `marks.rs` (644): WHAT MARKS A SURFACE (2026-12-23, docs/design/surface-marks.md): the prints people leave, the scorch under a fire, the wear a place has by its data, the glowing stones in the ship's sidewalks and t... Main items: FeetRules, Step, Lies, Marks, Frames, run, days, FOLDER (+3 more).
 - `medbay.rs` (26): The medbay's engine half (2026-11-21, the operator's call on botulism; systems::medbay). Main items: is_medbay, publish, PAGE.
 - `member_rows.rs` (743): Who is on the server, as far as this app asked (2026-12-24, relay/handlers/member_list.rs, docs/design/flood-defense.md section 19). Main items: Row, For, Members, Unnamed, id_of, signed_in, on_members, on_members_of (+20 more).
 - `mess_hall.rs` (219): THE MESS HALL SERVES (ship homes increment 6, lane 1D, docs/design/ship-homes-increment-6-plan.md 3.8): E at the mess hall's serving counter opens its card, which offers a free crew meal and drinki... Main items: Counter, Meal, walk_to_counter, card_offers_meal, nearest_counter_m, take_meal, fill_bottles, take_meal_at (+3 more).

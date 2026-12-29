@@ -350,7 +350,7 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
-## BUG-NEW: The little trains on the sidewalks shot past when the shared world's clock ran fast (fixed 2026-12-28)
+## BUG-886: The little trains on the sidewalks shot past when the shared world's clock ran fast (fixed 2026-12-28)
 
 **Symptom** (operator, in the shared world at 72 times the speed): "The train is zooming by super fast the steam never has a chance to form."
 **Cause**: what lives on the lines (trains, koi, the glass on its strings) was moved by the world's clock, which an owner may
