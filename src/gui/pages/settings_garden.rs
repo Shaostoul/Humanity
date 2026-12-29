@@ -22,7 +22,7 @@ use humanity_systems::farming::clock;
 
 /// Draw the Garden updates choice. Marks the settings dirty when it changes.
 pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
-    ui.label(RichText::new(t("settings.garden_updates.title")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::named_rows::heading(ui, theme, t("settings.garden_updates.title"));
     ui.add_space(theme.spacing_xs);
     widgets::setting_hint(ui, theme, hint, t("settings.garden_updates.hint"));
     ui.horizontal_wrapped(|ui| {

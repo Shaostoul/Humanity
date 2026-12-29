@@ -38,6 +38,32 @@ What a person sees:
 Docs: any guide that describes the ship from outside, that says its hull is painted, or that lists the graphics settings; `docs/STATUS.md`.
 Not in it: the petals' power is not counted yet, and nothing in the game opens or folds them.
 
+### 2026-12-25, the top right corner is four slanted bands: bell, language, size, WIP (docs/design/navigation-redesign.md 13.32)
+
+What a person sees, in the app and on the website: before System, four narrow bands of one width, everything on them along
+the slant. The bell has two numbers, above it what came from people and real life, below it what came from the game; none
+for nothing, 9+ past nine. The Notices in the chat stand in the same two groups. The language's band shows its short name
+(EN, 中文, ES); the list still names every language in its own words. The new band shows how large everything is ("150%"): a
+press opens a small panel with four sizes, plus and minus, the same setting as Settings, Basics, Size of everything. It
+stays on the screen and usable at the largest size, on a phone too. The website keeps that size in percent now, as the app
+does, not in pixels.
+- Done in the same change: navigation-redesign.md, notifications.md, ui-system.md, FEATURES.md, and the guides top-menu.md,
+  translations.md and getting-started.md in English.
+- Out of date: the Chinese and Spanish copies of those three guides; any guide, post draft or picture that shows the corner
+  with three bands, the language as a symbol, or the bell with one number; any that tells a person to change the website's
+  text size in pixels.
+
+### 2026-12-25, people's names in the chat are in color (docs/design/chat-layout.md, "Each person's own color")
+
+What a person sees: every name and round picture in the chat has a color of its own, the same in the app and on the
+website. It comes from the person's account, so a new name keeps it. Two sliders set how strong and how light the colors
+are: Theme, Colors, People's names and pictures. A person's role badge stands after their name on their messages in the
+app too, and the small check beside one's own message is green: it means the server has it, not that somebody is verified.
+- Done in the same change: chat-layout.md, chat-data-saving.md, web-native-parity.md, FEATURES.md.
+- Out of date: any guide or post draft that shows the chat with white names, or that calls the check gray; the Theme page's
+  guide does not name the two sliders yet. A color is a help to the eye and no proof of who somebody is: say so where a
+  guide speaks of telling people apart.
+
 ### 2026-12-28, the evening: what is merged, and what waits for the Duet (branch claude/small-land)
 
 - **Merged today:** Spanish whole (143, 148 to 180), Bengali, Indonesian, Portuguese, Hindi, Filipino and Ilocano but for their first aid
@@ -104,6 +130,14 @@ Most of it has entries of its own further down (street art, the cloud of stars, 
   home 1's (`data/homes/gardens/lawn_and_beds.ron`), with a brick walk; cherries or maples along a town's streets (`street_*.ron`).
 - Docs: `docs/user/` where it shows or tells of a home's garden and of the town square (new pictures: home 1's borders, the apple tree);
   `docs/user/creating/` where it lists the garden files, for `data/ship/lawns.ron` and `data/homes/gardens/street_*.ron`.
+
+### 2026-12-28, each name under its icon in the four corners' columns (branch claude/names-under-icons)
+
+Updated in the commit: `navigation-redesign.md` (13.36), `FEATURES.md`, `docs/user/creating/top-menu.md`, `docs/user/getting-started.md`.
+Out of date: any guide that says the corners' icons have no names or that "How buttons show" is a choice of the corners' own,
+and pictures of the menu. The button to Organisations says Orgs (`nav.orgs`); the page is still Organisations.
+For the Duet, English changed, to translate again: `nav.orgs` (a short form where the language has one, else its own word; long
+ones are drawn smaller), `nav.orgs_hint` (the full word first), `nav.display_both_hint`.
 
 ### 2026-12-28, Life's corner is the sunflower ship, Play's the helmet (branch claude/corner-pictures)
 

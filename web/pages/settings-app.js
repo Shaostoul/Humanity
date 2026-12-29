@@ -82,10 +82,18 @@ function applyPrefs() {
 
 /** The size of everything beside its slider (also on the Theme page, in Text). */
 function showTextSize() {
-  const slider = document.getElementById('pref-fontSizePx');
-  document.getElementById('font-size-val').textContent = slider.value + 'px'; // i18n-exempt: a unit
+  const slider = document.getElementById('pref-sizePercent');
+  document.getElementById('font-size-val').textContent = slider.value + '%';
 }
 function saveTextSize() { savePref(); showTextSize(); }
+// Chosen on the top bar's size button, or in another tab: the slider goes along (shared/settings.js).
+window.addEventListener('hos-size', (e) => {
+  const slider = document.getElementById('pref-sizePercent');
+  if (!slider || Number(slider.value) === e.detail.percent) return;
+  slider.value = prefs.sizePercent = e.detail.percent;
+  if (window.HosWidgets) window.HosWidgets.fillAll();
+  showTextSize();
+});
 
 function showSection(id) {
   document.querySelectorAll('.settings-section').forEach(el => el.classList.remove('active'));

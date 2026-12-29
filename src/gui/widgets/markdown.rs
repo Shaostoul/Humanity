@@ -605,9 +605,8 @@ fn render_markdown_impl(
                     for h in header.iter() {
                         ui.scope(|ui| {
                             ui.set_max_width(col_w);
-                            ui.label(
-                                RichText::new(h).size(theme.font_size_small).strong().color(theme.text_primary()),
-                            );
+                            // A cell stands side by side with the next, where a plain label does not wrap (flush_quote).
+                            ui.add(Label::new(RichText::new(h).size(theme.font_size_small).strong().color(theme.text_primary())).wrap());
                         });
                     }
                     ui.end_row();
@@ -616,11 +615,7 @@ fn render_markdown_impl(
                             ui.scope(|ui| {
                                 ui.set_max_width(col_w);
                                 let cell = row.get(c).map(String::as_str).unwrap_or("");
-                                ui.label(
-                                    RichText::new(cell)
-                                        .size(theme.font_size_small)
-                                        .color(theme.text_secondary()),
-                                );
+                                ui.add(Label::new(RichText::new(cell).size(theme.font_size_small).color(theme.text_secondary())).wrap());
                             });
                         }
                         ui.end_row();
@@ -984,6 +979,35 @@ mod tests {
         // Native's own behaviour, stated so a future reader does not assume it
         // shares web's failure mode: a marker with no partner is simply gone.
         assert_eq!(strip_md(wrapped[0]), "Use it carefully. Rule of thumb, not a sourced");
+    }
+
+    /// A long cell of a table takes several lines, and what stands below the table stays in the page (BUG-NEW-3).
+    #[test]
+    fn a_long_cell_of_a_table_stays_in_the_page() {
+        fn rights(shape: &egui::Shape, out: &mut Vec<(String, f32)>) {
+            match shape {
+                egui::Shape::Text(t) => out.push((t.galley.text().chars().take(40).collect(), t.visual_bounding_rect().right())),
+                egui::Shape::Vec(v) => v.iter().for_each(|s| rights(s, out)),
+                _ => {}
+            }
+        }
+        let long = "words that go on and on in one cell ".repeat(12);
+        let md = format!("| Part | What it is |\n|---|---|\n| Talk | {long} |\n\n{long}\n");
+        let (ctx, theme) = (crate::gui::headless::context(), Theme::as_shipped());
+        let input = || egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(600.0, 2000.0))), ..Default::default() };
+        let mut texts = Vec::new();
+        for _ in 0..3 {
+            texts.clear();
+            let page = |c: &egui::Context| {
+                egui::Area::new(egui::Id::unique("page")).fixed_pos(egui::Pos2::ZERO).show(c, |ui| {
+                    ui.set_max_width(600.0);
+                    render_markdown(ui, &theme, &md);
+                });
+            };
+            ctx.run_pass(input(), |c| page(c)).shapes.iter().for_each(|s| rights(&s.shape, &mut texts));
+        }
+        assert!(texts.len() >= 5, "a heading row, a row and a paragraph: {texts:?}");
+        assert!(texts.iter().all(|(_, right)| *right <= 601.0), "nothing runs off the right: {texts:?}");
     }
 
     /// An HTML comment never reaches the reader.

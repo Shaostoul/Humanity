@@ -27,7 +27,7 @@ use humanity_core::input::key_names;
 pub(crate) fn draw_keys(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let hint = state.prefs.settings.hint_display;
     ui.add_space(theme.spacing_md);
-    ui.label(RichText::new(t("controls.keybinds_title")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::named_rows::heading(ui, theme, t("controls.keybinds_title"));
     ui.add_space(theme.spacing_xs);
     let back = state.prefs.keybinds.key_words(GameAction::MenuBack);
     widgets::setting_hint(ui, theme, hint, &tf("controls.keybinds_hint", &[("back", &back)]));
@@ -207,7 +207,7 @@ fn problems(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
 pub(crate) fn draw_file_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if humanity_core::platform::device::phone() {
         widgets::card(ui, theme, |ui| {
-            ui.label(RichText::new(t("controls.file_title")).color(theme.text_secondary()).strong());
+            crate::gui::widgets::named_rows::heading(ui, theme, t("controls.file_title"));
             ui.add_space(theme.spacing_xs);
             ui.add(egui::Label::new(RichText::new(t("controls.phone_no_editor")).color(theme.text_primary())).wrap());
         });
@@ -217,7 +217,7 @@ pub(crate) fn draw_file_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
     let person = keybinds_file::person_path();
     let defaults = keybinds_file::defaults_path(&humanity_core::storage::data_dir());
     widgets::card(ui, theme, |ui| {
-        ui.label(RichText::new(t("controls.file_title")).color(theme.text_secondary()).strong());
+        crate::gui::widgets::named_rows::heading(ui, theme, t("controls.file_title"));
         ui.add_space(theme.spacing_xs);
         ui.label(RichText::new(t("controls.file_intro")).color(theme.text_primary()));
         ui.add_space(theme.spacing_xs);
@@ -253,7 +253,7 @@ pub(crate) fn draw_file_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
 pub(crate) fn draw_reserved_card(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     let hint = state.prefs.settings.hint_display;
     widgets::card(ui, theme, |ui| {
-        ui.label(RichText::new(t("controls.reserved_title")).color(theme.text_secondary()).strong());
+        crate::gui::widgets::named_rows::heading(ui, theme, t("controls.reserved_title"));
         ui.add_space(theme.spacing_xs);
         widgets::setting_hint(ui, theme, hint, t("controls.reserved_intro"));
         let mut rows: Vec<(&'static str, Vec<String>)> = Vec::new();

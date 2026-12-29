@@ -27,11 +27,11 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/shared/theme.css?v=2026122508">
+  <link rel="stylesheet" href="/shared/theme.css?v=2026122511">
   <link rel="stylesheet" href="/chat/base.css?v=5">
-  <link rel="stylesheet" href="/chat/layout.css?v=13">
-  <link rel="stylesheet" href="/chat/sidebar.css?v=13">
-  <link rel="stylesheet" href="/chat/messages.css?v=2026122301">
+  <link rel="stylesheet" href="/chat/layout.css?v=14">
+  <link rel="stylesheet" href="/chat/sidebar.css?v=14">
+  <link rel="stylesheet" href="/chat/messages.css?v=2026122501">
   <!-- A file's type, always shown just before its name (2026-10-17): the badge /shared/file-risk.js draws. -->
   <link rel="stylesheet" href="/shared/file-badge.css?v=2026122102">
   <!-- The attach step's parts in the chat sidebar's colours, darker (2026-10-17). -->
@@ -85,13 +85,13 @@
   <script src="/shared/notices.js?v=3"></script>
   <script src="/shared/events.js?v=1"></script>
   <script src="/shared/hold-confirm.js?v=2026122451"></script>
-  <script src="/shared/shell.js?v=2026122821" data-active="chat"></script>
+  <script src="/shared/shell.js?v=2026122823" data-active="chat"></script>
   <!-- Which server this page is on, held under the nav (media-round-5-plan.md 3.11). Needs nothing
        from the chat scripts; asks Chat's protectedHidesRooms only when Switch opens, long after load. -->
   <script src="/shared/server-strip.js?v=2026122306"></script>
   <script src="/shared/defaults.js"></script>
-  <script src="/shared/theme-values.js?v=2026122508"></script>
-  <script src="/shared/settings.js?v=25"></script>
+  <script src="/shared/theme-values.js?v=2026122823"></script>
+  <script src="/shared/settings.js?v=26"></script>
   <!-- What volume a video posted in chat starts at (Settings > Audio & Video > Videos, 2026-11-06). -->
   <script src="/shared/video-volume.js?v=1"></script>
   <!-- No video or moving picture flashes more than about once in a second (2026-12-23). -->
@@ -861,20 +861,22 @@
   <script src="/shared/chat-commands.js?v=1"></script>
   <!-- Who is on the server, as far as this page asked (2026-12-24): ids are the codes of add links. -->
   <script src="/shared/add-link.js?v=2"></script>
+  <!-- Each person's own colour, from their key (2026-12-25): needs blake3.js, add-link.js and theme-values.js. -->
+  <script src="/shared/person-color.js?v=2"></script>
   <script src="/shared/keys-once.js?v=2026122701"></script>
   <script src="/chat/chat-members.js?v=2026122506"></script>
-  <script src="/chat/app.js?v=2026122701"></script>
+  <script src="/chat/app.js?v=2026122823"></script>
   <!-- Who I am here, and what a typed command does (2026-12-21), sharing app.js's name and socket. -->
   <script src="/chat/chat-my-name.js?v=2026122302"></script>
   <!-- The text pinned at a room's top; chat-messages.js draws it with the room's pins. -->
   <script src="/chat/pinned-text.js?v=2026122402"></script>
-  <script src="/chat/chat-messages.js?v=2026122507"></script>
+  <script src="/chat/chat-messages.js?v=2026122508"></script>
   <!-- The open room read again when the relay says this socket fell behind, or on a new socket
        (BUG-466, 2026-12-08). After app.js and chat-messages.js, whose functions it calls. -->
   <script src="/chat/chat-room-history.js?v=2026122301"></script>
   <!-- chat-keep-time.js: lines past their room's keep time leave the screen (2026-12-24). -->
   <script src="/chat/chat-keep-time.js?v=2026122401"></script>
-  <script src="/chat/chat-dms.js?v=2026122506"></script>
+  <script src="/chat/chat-dms.js?v=2026122507"></script>
   <script src="/chat/chat-social.js?v=2026122506"></script>
   <script src="/chat/chat-groups-p2p.js?v=2026122501"></script>
   <!-- Organisations rung 3g: each organisation's chat and announcements in this Chat. The engine
@@ -890,13 +892,13 @@
        src/notifications/decide.rs (2026-10-30, docs/design/notifications.md); chat-notify.js: the
        chat's use of it and the server row's Mute bell. Both before chat-ui.js, whose
        notifyNewMessage and renderServerList ask them. -->
-  <script src="/shared/notify-rules.js?v=2026122251"></script>
+  <script src="/shared/notify-rules.js?v=2026122501"></script>
   <!-- sound-levels.js (2026-11-06): each notification sound at the person's level for it, set in
        Settings > Audio & Video > Sound levels; chat-notify.js plays through it. -->
   <!-- widgets.js (2026-12-20): the shared sliders' filled part (the sound levels' sliders). -->
   <script src="/shared/widgets.js?v=1"></script>
   <script src="/shared/sound-levels.js?v=2"></script>
-  <script src="/chat/chat-notify.js?v=2026122506"></script>
+  <script src="/chat/chat-notify.js?v=2026122507"></script>
   <!-- The Calendar's reminders (organisations rung 3f, 2026-12-14): this tab rings them, one Chat tab
        at a time (chat-reminders.js). My events' sealed record (calendar-event.js, calendar-remind.js,
        calendar-mine.js); the identity's keys as the Calendar page reads them (pq-relay-auth.js) and the
@@ -911,8 +913,8 @@
        calls them. -->
   <script src="/shared/text-find.js?v=1"></script>
   <script src="/chat/chat-local-search.js?v=1"></script>
-  <script src="/chat/chat-ui.js?v=2026122507"></script>
-  <script src="/chat/chat-voice-rooms.js?v=2026122401"></script>
+  <script src="/chat/chat-ui.js?v=2026122508"></script>
+  <script src="/chat/chat-voice-rooms.js?v=2026122501"></script>
   <script src="/chat/chat-voice-calls.js?v=2026122250"></script>
   <script src="/chat/chat-voice-webrtc.js?v=3"></script>
   <script src="/chat/chat-voice-streaming.js?v=11"></script>
@@ -922,7 +924,7 @@
   <script src="/chat/chat-voice-modal.js?v=6"></script>
   <!-- What this device is, for the System Info window: before chat-profile.js. -->
   <script src="/shared/this-device.js?v=2"></script>
-  <script src="/chat/chat-profile.js?v=2026122507"></script>
+  <script src="/chat/chat-profile.js?v=2026122508"></script>
   <!-- chat-privacy.js: privacy tiers (2026-08-23) — first-connect chooser
        (default: maximum privacy) + tier application. Needs chat-profile.js
        (profile privacy merge) and /shared/privacy-tiers.js loaded first. -->

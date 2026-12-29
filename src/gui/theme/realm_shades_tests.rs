@@ -203,11 +203,13 @@ fn a_persons_own_colours_keep_the_order() {
     }
 }
 
-/// THE THREE YELLOWS BESIDE SYSTEM STEP DOWN FROM THE BADGE (13.28, the operator, 2026-12-23: "a darker
-/// yellow background ... an even dark yellow background"): whatever warning colour a theme has, the language
-/// button's is plainly darker than the badge's and the bell's than that, and black or white reads on each.
+/// THE YELLOWS BESIDE SYSTEM STEP DOWN FROM THE BADGE (13.28, the operator, 2026-12-23: "a darker
+/// yellow background ... an even dark yellow background"; 13.32, a gold between the badge's and the
+/// language's for the size): whatever warning colour a theme has, each is plainly darker than the one before,
+/// black or white reads on each, and the bell's two numbers read on its yellow and on the bar's black.
+/// Seen red 2026-12-25 with the size's gold as light as the badge.
 #[test]
-fn the_two_darker_yellows_step_down_from_the_badges() {
+fn the_darker_yellows_step_down_from_the_badges() {
     let mut themes = vec![("the shipped theme", load_theme()), ("the defaults", default_theme())];
     for (name, c) in [("a pale one", (1.0, 0.95, 0.7, 1.0)), ("a dark one", (0.55, 0.42, 0.0, 1.0))] {
         let mut theme = load_theme();
@@ -215,14 +217,30 @@ fn the_two_darker_yellows_step_down_from_the_badges() {
         themes.push((name, theme));
     }
     for (whose, theme) in &themes {
-        let [dark, deep] = theme.warning_steps();
-        for (a, b, what) in [(theme.warning(), dark, "the badge's over the language button's"), (dark, deep, "the language button's over the bell's")] {
+        let y = theme.warning_steps();
+        // Darkened a twentieth at a time, the first half step may go a little past its half and leave less for
+        // the second: over every colour a badge could have, never less than this.
+        let half = RealmShades::STEP.sqrt();
+        for (a, b, least, what) in [
+            (theme.warning(), y.gold, half, "the badge's over the size's"),
+            (y.gold, y.dark, 1.2, "the size's over the language's"),
+            (theme.warning(), y.dark, RealmShades::STEP, "the badge's over the language's"),
+            (y.dark, y.deep, RealmShades::STEP, "the language's over the line round the bell"),
+            (y.deep, y.low, 1.05, "that line over the bell's ground"),
+        ] {
             let r = Theme::contrast(a, b);
-            assert!(r >= RealmShades::STEP && Theme::luminance(a) > Theme::luminance(b), "{whose}: {what} is {r:.2} to 1");
+            assert!(r >= least && Theme::luminance(a) > Theme::luminance(b), "{whose}: {what} is {r:.2} to 1");
         }
-        for fill in [dark, deep] {
+        for fill in [y.gold, y.dark, y.low] {
             let r = Theme::contrast(Theme::ink_on(fill), fill);
-            assert!(r >= 4.5, "{whose}: the picture on {fill:?} is {r:.2} to 1");
+            assert!(r >= 4.5, "{whose}: the word on {fill:?} is {r:.2} to 1");
+        }
+        for realm in ["realm_life", "realm_play"] {
+            let shades = crate::gui::navigation::realm_shades_of(realm).expect("a corner's colour")(theme);
+            for ground in [y.low, theme.bg_primary()] {
+                let r = Theme::contrast(theme.number_on(shades.middle, ground), ground);
+                assert!(r >= 4.5, "{whose}: {realm}'s number on {ground:?} is {r:.2} to 1");
+            }
         }
     }
 }

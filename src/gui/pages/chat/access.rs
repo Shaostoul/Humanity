@@ -34,6 +34,16 @@ pub(crate) fn rank_of(state: &GuiState, key: &str) -> Rank {
     access::rank_for_member(&user.role, trust)
 }
 
+/// The badge of `msg`'s writer's role on the active server, beside their name as in the list of members. None for
+/// a line from another server, whose roles are its own.
+pub(crate) fn badge_of(state: &GuiState, theme: &Theme, msg: &ChatMessage) -> Option<widgets::role_badge::RoleBadge> {
+    if !msg.origin.is_network() || !msg.origin_server.is_empty() {
+        return None;
+    }
+    let user = state.chat.chat_users.iter().find(|u| u.public_key == msg.sender_key)?;
+    widgets::role_badge::of(theme, &state.chat.chat_roles, &user.role)
+}
+
 /// Whether `msg`'s links and picture and file addresses are drawn as links, pictures and files:
 /// its poster is Verified or above on this server. In a direct message, a group or the scratchpad
 /// (not channels) they are, as before.

@@ -37,12 +37,13 @@ corner and up from a bottom one. Resting the pointer on an icon shows its name a
 (**Theme**, **Menu and corners**, **How the buttons show** can keep the names in view). Pages that belong
 together share one icon, and slanted tabs in the top bar, right of Back and Forward, go between them:
 Planner holds Tasks, Calendar and Notes (in a narrow window, and on a phone, they are a row under the
-bar). Beside System, from the right: the yellow WIP badge, the language button, and the bell, which is
-yellow while a notice waits. System's column ends with More, which opens
+bar). Beside System, from the right: the yellow WIP badge, how large everything is ("100%"), the language
+in short ("EN"), and the bell, which is yellow while a notice waits, with a number above it for notices from
+people and one below it for the game's. System's column ends with More, which opens
 the list of its pages, ending with Help and How buttons show. Which part and group each page sits
 in, which page each corner opens, the order of the icons and how tall they stand (`icon_height`)
-come from the same file too, under `realms` (below). The language button and the bell do not: they are
-always there.
+come from the same file too, under `realms` (below). The size, the language and the bell do not: they are
+always there. The sizes the size button offers are in the file, under `sizes`.
 
 ## Where the file lives
 
@@ -57,6 +58,7 @@ The file starts with a `_comment` that explains every field. The parts:
 | `outside` | Pages a person can reach that the rows leave out (the world itself, the title screen, the Menu page), each with `why`. |
 | `timings` | How long the pointer rests on another category before its pages are previewed, and how long the preview stays, in milliseconds. |
 | `breadcrumb` | The one-row bar's path: which category the H button opens (`home`), and the characters you can choose between the levels (`separators`). |
+| `sizes` | The sizes the size button's panel offers (`offered`), in percent: one to six of them, the smallest first, each from 100 to 200. |
 | `menu` | The Menu page's chapters after the categories (Help, How buttons show), which corner's list each closes (`realm`), and how many columns its title area uses. |
 | `realms` | The four corners: each part's words, picture, colour, corner and groups, and which pages each group holds. |
 | `today_row` | What the **website's** single row shows. The desktop app does not draw it. |
@@ -133,6 +135,11 @@ Each of the four parts looks like this (shortened):
   of all the part's pages. Any number from 28 to 96: try `56` for bigger targets, `32` to keep them
   close to their corners. With `label_style` set to `diagonal` there are no columns of icons, so a
   corner opens the list of its pages instead. Save, and the corners change at once.
+- `names_width`, beside it (84 as it comes): the widest a corner's column may be with each page's name under its icon. A
+  column is only as wide as its longest name asks, and a name longer than this stands on two rows or is drawn smaller, never cut. Any number
+  from 48 to 200: try `110` if your names are long. Where the window is too low for the names, the icons stand alone.
+- `names_from`, below it (1000 as it comes): the narrowest window whose columns have the names. A narrower one shows the icons alone, so
+  its page keeps the room. Any number from 0 (always the names) to 8000.
 
 ## Step by step: put Browser first under Apps
 
@@ -218,7 +225,7 @@ entry. The usual causes:
 - A `colour` not among the ten, or an `icon` with no file in `data/gui/icons/`.
 - In `realms`: a category or item in no group, or in two; two parts in one corner; an `items` or `parts` id
   that is no entry of the file; an `icon` with no file; a group with nothing in it; a `page` that is not in one of that part's
-  own groups; `icon_height` below 28 or above 96.
+  own groups; `icon_height` below 28 or above 96; `names_width` below 48 or above 200; `names_from` above 8000.
 - A timing outside its range.
 
 When the file is read, the log says `data/gui/navigation.json was saved: the top menu was read again`.

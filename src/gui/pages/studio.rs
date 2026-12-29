@@ -1028,13 +1028,14 @@ fn draw_studio_chat(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 );
             }
             let start = state.chat.chat_messages.len().saturating_sub(200);
+            let colors = theme.people();
             for msg in &state.chat.chat_messages[start..] {
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing.x = 5.0;
                     crate::gui::widgets::emoji::label(ui,
                         RichText::new(&msg.sender_name)
                             .size(theme.font_size_small)
-                            .color(crate::gui::pages::chat::name_color(&msg.sender_name))
+                            .color(crate::gui::pages::chat::person_color::hue_of_line(msg).map_or(theme.text_primary(), |h| colors.name(h)))
                             .strong(),
                     );
                     ui.label(

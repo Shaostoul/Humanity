@@ -134,6 +134,11 @@ fn at(out: &egui::FullOutput, words: &str) -> egui::Pos2 {
     texts(out).into_iter().find(|(s, _)| s == words).unwrap_or_else(|| panic!("{words:?} is drawn: {:?}", texts(out).iter().map(|(s, _)| s.as_str()).collect::<Vec<_>>())).1.center()
 }
 
+/// What the row's own two buttons before the Aa switch show: the language, and the size of everything.
+fn own_words(percent: f32) -> [String; 2] {
+    [humanity_core::i18n::short().to_string(), crate::gui::font_size::written(percent)]
+}
+
 fn words_of(b: &NavButton) -> String {
     t_dyn(&b.label).to_string()
 }
@@ -146,7 +151,8 @@ const TV: Vec2 = Vec2::new(2560.0, 1440.0);
 
 /// THE ROWS ARE THE FILE'S (the parity pair's desktop half; the website's half is
 /// scripts/tests/navigation-web.test.js): the primary row shows the eight categories' words in the
-/// file's order between Back and Forward's arrows and the Aa switch, and the second row the words
+/// file's order between Back and Forward's arrows and the language, the size of everything (13.32) and the
+/// Aa switch, and the second row the words
 /// of the docked category's items (Chat's, on the Chat page), read from the file here, not through
 /// the module's resolved rows.
 ///
@@ -161,6 +167,7 @@ fn the_two_rows_are_drawn_from_the_file() {
     let out = r.frame(Vec::new());
     let file = &crate::gui::navigation::menu().file;
     let mut want: Vec<String> = file.categories.iter().map(|c| t_dyn(&c.label).to_string()).collect();
+    want.extend(own_words(crate::gui::font_size::DEFAULT_PERCENT));
     want.push(NavDisplayMode::TextOnly.glyph().to_string());
     assert_eq!(primary(&out, &r.theme), want, "the primary row is the file's categories");
     let chat = file.categories.iter().find(|c| c.id == "chat").unwrap();
@@ -409,8 +416,9 @@ fn more_takes_what_does_not_fit_never_a_third_row() {
             assert!(right <= width + 0.5, "at {percent}% in {}x{} px a word ends at {right:.0} points, past the window's {width:.0}", px.x, px.y);
             // In order, the first ones drawn; the rest under More.
             let want_top: Vec<String> = menu.desktop.iter().take(cats_in_row).map(|c| words_of(&c.button)).collect();
-            // (Leaving out More, the Aa switch, and Humanity's icon, which is the letter H.)
-            let words: Vec<String> = top.iter().filter(|w| **w != more && **w != NavDisplayMode::Both.glyph() && *w != "H").cloned().collect();
+            // (Leaving out More, the language, the size, the Aa switch, and Humanity's icon, which is the letter H.)
+            let own = own_words(percent);
+            let words: Vec<String> = top.iter().filter(|w| **w != more && !own.contains(w) && **w != NavDisplayMode::Both.glyph() && *w != "H").cloned().collect();
             assert_eq!(words, want_top, "the categories that fit, in order");
             assert_eq!(cats_in_row < menu.desktop.len(), top.contains(&more), "More is there exactly when a category does not fit");
             assert_eq!(items_in_row < cat.items.len(), second.contains(&more), "the second row's More is there exactly when a page does not fit");

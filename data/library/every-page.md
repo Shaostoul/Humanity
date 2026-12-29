@@ -63,7 +63,7 @@ so it always matches the app. (Contributors: `node scripts/gen-every-page.js` af
 | **Chat** (the category's own page) | Messages with people, groups and servers, and what people share and stream. | Desktop and website | `/chat` |
 | Watch | Live streams on a server, to watch here. | Desktop and website | `/watch` |
 | Studio | Stream live from this computer. | Desktop only |  |
-| Organisations | Groups you run or belong to: members, roles, invitations and a record of every change. | Desktop and website | `/orgs` |
+| Orgs | Organisations you run or belong to: their members, roles, invitations and a record of every change. | Desktop and website | `/orgs` |
 
 ### Humanity
 

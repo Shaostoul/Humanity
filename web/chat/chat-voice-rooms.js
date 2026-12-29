@@ -1244,8 +1244,11 @@ function renderUnifiedRightSidebar() {
       : way === 'both' ? T('chat.right_panel.friends_tip')
       : way === 'right' ? T('chat.right_panel.you_follow_tip')
       : way === 'left' ? T('chat.right_panel.follows_you_tip') : '';
+    // Their own colour by their id, all the list has of a key (/shared/person-color.js): nearly grey while they
+    // are offline, and none, so muted, for someone blocked.
+    const color = blocked || /^bot_/.test(pk || '') ? '' : HosPersonColor.style(u.id ? HosPersonColor.hueOf(u.id) : HosPersonColor.hueOfKey(pk), presence === 'offline' ? 'away' : '');
     const cls = 'unified-row peer' + (presence === 'offline' ? ' offline' : '') + (blocked ? ' blocked' : '');
-    return `<div class="${cls}" data-username="${esc(name)}" data-id="${esc(u.id)}" data-pubkey="${esc(pk)}"${tip ? ` title="${esc(tip)}"` : ''}>${dot}<span class="peer-name">${esc(name)}</span>${role}${live}${follow}${badges}</div>`;
+    return `<div class="${cls}" data-username="${esc(name)}" data-id="${esc(u.id)}" data-pubkey="${esc(pk)}"${tip ? ` title="${esc(tip)}"` : ''}>${dot}<span class="peer-name"${color}>${esc(name)}</span>${role}${live}${follow}${badges}</div>`;
   }
 
   // A section as the desktop's chat.rs section_header and the list under it: its name and count

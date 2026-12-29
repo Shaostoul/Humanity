@@ -125,10 +125,10 @@
       // The window's side, its whole height: the columns' alone.
       free.reserveExact({ x0: c.x0, y0: 0, x1: c.x1, y1: high });
       Array.prototype.filter.call(col.children, showing).forEach(function (b) {
-        // The word under the question mark says what it is for; its name still gets its line (13.34).
-        if (!b.querySelector('.hos-corner-under') && WORDS.test(b.innerText || '')) return;
+        // Its name first, unless it stands on the button already (13.36): the line then says what the button does.
+        var word = b.querySelector('.hos-corner-page-word'), said = word && word.offsetWidth > 1;
         var line = el('hos-tip-line hos-tip-col' + (right ? ' hos-tip-right' : '')), at = rect(b);
-        line.appendChild(document.createElement('b')).textContent = nameOf(b);
+        if (!said) line.appendChild(document.createElement('b')).textContent = nameOf(b);
         var says = line.appendChild(document.createElement('span'));
         says.textContent = b.getAttribute('data-tip-desc') || '';
         line.style.top = at.y0 + 'px';
@@ -136,11 +136,17 @@
         line.style.maxWidth = 'calc(var(--hos-tip-reach) - ' + Math.round(c.w) + 'px)';
         holder.appendChild(line);
         if (says.scrollHeight > 0 && says.clientWidth < FEW && says.scrollHeight > says.clientHeight) says.remove();
+        if (!line.textContent) { line.remove(); return; }
         lines.push(rect(line));
         free.reserveExact(rect(line));
       });
     });
 
+    var pictureOf = function (icon) {
+      var i = el('hos-i', '');
+      if (window.hosIcon) i.innerHTML = hosIcon(icon, 16);
+      return i;
+    };
     var put = function (name, places, pictured) {
       var n = el('hos-tip-name', name);
       if (pictured) {
@@ -162,11 +168,12 @@
       });
       held.forEach(function (e) { free.reserveExact(rect(e)); });
       // From the bar's ends inward, so the names read in the order of their icons.
-      var wordless = held.filter(function (e) { return e.matches('a, button') && e.querySelector('.hos-i') && nameOf(e) && !WORDS.test(e.innerText || ''); });
+      // The language's own short word ("EN") does not say what its button is for.
+      var wordless = held.filter(function (e) { return e.matches('.hos-band-lang') || e.matches('a, button') && e.querySelector('.hos-i') && nameOf(e) && !WORDS.test(e.innerText || ''); });
       var left = wordless.filter(function (e) { return rect(e).cx < wide / 2; });
       left.concat(wordless.slice(left.length).reverse()).forEach(function (e) {
         var at = rect(e);
-        put(nameOf(e), function (w, h) { return free.place(alongABar(wide, at, b, w, h, at.cx < wide / 2)); }, e.querySelector('.hos-i'));
+        put(nameOf(e), function (w, h) { return free.place(alongABar(wide, at, b, w, h, at.cx < wide / 2)); }, e.querySelector('.hos-i') || pictureOf('translate'));
       });
     });
     var empty = function (r) { return !words.some(function (t) { return t.x0 < r.x1 && r.x0 < t.x1 && t.y0 < r.y1 && r.y0 < t.y1; }); };

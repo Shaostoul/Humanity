@@ -49,7 +49,7 @@ test('the frame and the controls are the shared ones, and Settings leads there a
     assert.match(m[0], /data-i18n-tip=/, 'with a hint: ' + m[0].slice(0, 90));
   }
   assert.match(SETTINGS, /href="\/theme"/, 'Settings leads to the page');
-  assert.match(SETTINGS, /id="pref-fontSizePx"/, 'the text size stays in Settings too');
+  assert.match(SETTINGS, /id="pref-sizePercent"/, 'the text size stays in Settings too');
   assert.match(SETTINGS, /id="[^"]*reduced?-motion[^"]*"/, 'and so does Reduce Motion');
   assert.match(SETTINGS, /href="\/theme#charts"/, 'and what is for color-blind eyes is a press away');
   assert.doesNotMatch(SETTINGS, /sec-appearance|type="color"|data-hos-bar-choices/, 'what moved is gone from Settings');
@@ -156,9 +156,9 @@ test('every choice shows at once, is kept, and is dropped when it is what the we
     if (c.said !== undefined) assert.match(c.said, /\d|#/, c.key + ': says what it is: ' + c.said);
   }
   // BUG-711: a chosen text size was gone at the next page, set back by a second script.
-  await run(() => { for (const [id, v] of [['look-color_accent', '#44cc66'], ['look-fontSizePx', 22]]) { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } });
+  await run(() => { for (const [id, v] of [['look-color_accent', '#44cc66'], ['look-sizePercent', 140]]) { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } });
   await run.goTo('/tasks');
-  assert.deepEqual(await run(() => { const s = getComputedStyle(document.documentElement); return [s.getPropertyValue('--accent').trim(), s.fontSize]; }), ['#44cc66', '22px'], 'it holds on another page');
+  assert.deepEqual(await run(() => { const s = getComputedStyle(document.documentElement); return [s.getPropertyValue('--accent').trim(), s.fontSize]; }), ['#44cc66', '22.4px'], 'it holds on another page');
 });
 
 // The operator, 2026-12-22: "Maybe someone wants a hard black 3px border around sharp white icons. Maybe

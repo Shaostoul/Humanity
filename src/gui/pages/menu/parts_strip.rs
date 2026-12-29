@@ -213,7 +213,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, page: GuiP
                     let rect = Rect::from_min_size(egui::pos2(x, room.top()), Vec2::new(w * squeeze, h));
                     let icon = crate::gui::widgets::icons::named(&b.icon);
                     let here = marked == Some(b.id.as_str());
-                    let resp = rb::paint_button(ui, theme, b, part_id(&b.id), rect, icon, names, here, rb::Ground::Page(colour), &font, None);
+                    let resp = rb::paint_button(ui, theme, b, part_id(&b.id), rect, icon, names, None, here, rb::Ground::Page(colour), &font, None);
                     // Sliding: the page on screen is in view as it opens (at once: egui's own slide took a
                     // third of a second, so the strip opened on the wrong end first), and a button the
                     // keyboard reaches does.

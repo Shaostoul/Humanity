@@ -2,6 +2,7 @@
   "meta": {
     "language": "简体中文",
     "code": "zh",
+    "short": "中文",
     "tag": "zh-Hans",
     "direction": "ltr",
     "made_by": "ai",
@@ -3716,7 +3717,9 @@
       "result_hint": "去到那里。设置会被标出来一会儿，让你看到它在哪里。",
       "words": {
         "brightness": "亮度, 暗, 太暗, 亮, 伽马, 曝光",
+        "crowd": "人群, 人, 人数, 广场",
         "developer": "调试, 开发者, 开发工具",
+        "edges": "AA, TAA, MSAA, 锯齿, 边缘, 平滑, 闪烁",
         "effects": "音效, 游戏声音",
         "field_of_view": "FOV, 镜头, 广角",
         "frame_rate": "FPS, 帧率, 帧数, 每秒帧数, 帧率上限",
@@ -3751,8 +3754,10 @@
         "motion": "动画, 动态, 晃动, 晕, 静止",
         "mouse_flip": "上下颠倒, 反转, 反向",
         "mouse_speed": "鼠标速度, 视角速度, 转动速度",
+        "resolution": "分辨率, 模糊, 清晰, 放大, 性能",
         "size": "缩放, 界面缩放, 放大, 缩小, 字体, 字号, 文字大小, 大一点, 小一点, scale, GUI scale, UI scale, zoom, DPI",
-        "vsync": "垂直同步, 画面撕裂"
+        "vsync": "垂直同步, 画面撕裂",
+        "window": "全屏, 窗口化, 无边框, 最大化"
       }
     },
     "font_size": "整体大小",
@@ -5443,6 +5448,16 @@
     "cur_to_label": "你想要的货币，填代码",
     "rate_line": "1 {{from}} 等于多少 {{to}}",
     "cur_from_label": "你手上的货币，填代码"
+  },
+  "size_button": {
+    "at_once": "立刻改变，每个页面都一样。",
+    "hint": "让所有内容变大或变小：文字、按钮和图片。数字是现在的大小，和设置里的是同一个。",
+    "larger": "大一些",
+    "larger_hint": "把所有内容放大一级，更容易看清。",
+    "sample": "字",
+    "size_hint": "把每个页面上的所有内容都变成这个大小。",
+    "smaller": "小一些",
+    "smaller_hint": "把所有内容缩小一级，屏幕上能放下更多。"
   },
   "tank": {
     "fill": "装满 {{n}} 个 {{name}}（{{litres}} L）",
@@ -12703,10 +12718,14 @@
     "when_held": "时钟重新运行后"
   },
   "notifications": {
+    "count_game": "{{count}} 条来自游戏",
+    "count_people": "{{count}} 条来自他人",
     "device_heading": "在这台电脑上",
     "device_note": "这些选择保存在这台设备上。",
     "desktop": "桌面通知",
     "desktop_hint": "HumanityOS 在后台时，有消息到达就在屏幕角落显示一条通知。",
+    "group_game": "游戏",
+    "group_people": "他人与现实生活",
     "show": "通知显示的内容",
     "show_hint": "通知里透露多少内容。你屏幕旁的任何人都能看到通知，你的电脑也会保留一份，所以除非你选择显示，否则通知里不含消息本身。",
     "show_nothing": "只说有新内容",
@@ -12804,7 +12823,7 @@
     "web_ios_note": "在 iPhone 或 iPad 上，只有添加到主屏幕的网站才能收到通知：这是苹果的规定。",
     "dm_title": "{{name}} 发来的消息",
     "dm_title_hidden": "新消息",
-    "bell_hint": "在聊天里打开你的通知：发给你的消息、提到你的内容和回复。有通知在等着时是黄色并显示数量，没有时是黑色。",
+    "bell_hint": "在聊天里打开你的通知。铃铛上方的数字来自他人和你的现实生活：消息、提及、回复、通话、任务和提醒。下方的数字来自游戏。有通知在等着时是黄色，没有时是黑色。",
     "body_hidden": "打开 HumanityOS 阅读。",
     "lock_screen_line": "在锁屏上显示一行提示",
     "lock_screen_line_hint": "默认打开，除非你关掉它。打开时：如果手机设有屏幕锁（PIN 码、图案或密码），并且设为在锁屏上隐藏敏感内容（“隐藏敏感内容”，或在较新的 Android 上关闭了“锁定时显示敏感内容”），锁屏上只显示 HumanityOS 有新内容到达，不显示是谁发的，也不显示消息。如果你的手机会在锁屏上显示敏感内容，锁屏上就会显示完整的通知，内容多少以上面“通知显示的内容”允许的为准。关闭时：锁屏上完全不显示消息通知，解锁后才能看到。只靠滑动解锁的手机，在 Android 看来并没有上锁，所以无论你在这里怎么选，它的锁屏都会显示完整的通知。",
@@ -27054,6 +27073,12 @@
       "groups_note": "用来区分长页面各个部分的几种颜色。",
       "panels": "面板和聊天",
       "panels_note": "侧边面板，以及聊天列表里的私信、群组和服务器。",
+      "people_note": "每个人都有自己的一种颜色，用在头像和名字上。颜色由账号决定，所以改了名字颜色也不变。名字会自动变亮或变暗，直到在页面上容易看清。",
+      "people_title": "每个人的名字和头像",
+      "person_light": "颜色有多亮",
+      "person_light_hint": "头像有多亮。名字和头像一样亮，看不清时才会变亮或变暗。",
+      "person_strength": "颜色有多浓",
+      "person_strength_hint": "0% 会让所有名字都变成灰色。数字越大，每个人的颜色越浓。",
       "studio": "直播台来源颜色",
       "studio_note": "直播台的节目 / 预览画布上各类来源的填充颜色，以及来源的轮廓和标签、离开计时器和音量表底槽的颜色。",
       "swatch_hint": "打开这种颜色的取色器。改动会立刻显示在每一页上；想长期保留，就点“保存主题”。",
@@ -27635,7 +27660,7 @@
       "font_hint": "输入这台设备上安装的任何字体的名称，或者从列表里选一个。留空就用网站自带的字体。",
       "font_not_here": "这台设备上没有叫 {{font}} 的字体，所以文字使用网站自带的字体。",
       "font_own": "网站自带的字体",
-      "font_size_hint": "网站上所有内容显示得多大：文字、按钮和它们之间的空隙。数字是文字的高度，从 10 到 55 像素。",
+      "font_size_hint": "网站上所有内容显示得多大：文字、按钮和它们之间的空隙。100% 是一开始的大小。",
       "icon_file": "它的文件是桌面应用文件夹里的 {{file}}。用绘图程序或文本编辑器在那里修改它，应用会立刻显示出来。",
       "icon_size": "在顶栏里的大小",
       "icon_size_hint": "顶栏的图标有多大，以像素为单位。",
@@ -31722,7 +31747,9 @@
         "result_hint": "849cd6",
         "words": {
           "brightness": "a8b7a3",
+          "crowd": "8afd24",
           "developer": "9903da",
+          "edges": "29767e",
           "effects": "3ead4b",
           "field_of_view": "f70ad4",
           "frame_rate": "eb693b",
@@ -31757,8 +31784,10 @@
           "motion": "60d6da",
           "mouse_flip": "eda04c",
           "mouse_speed": "408b2c",
+          "resolution": "e764e6",
           "size": "56f83e",
-          "vsync": "be957b"
+          "vsync": "be957b",
+          "window": "f16610"
         }
       },
       "font_size": "bfa2b8",
@@ -33449,6 +33478,16 @@
       "cur_to_label": "4ad1e5",
       "rate_line": "8ab84f",
       "cur_from_label": "32e409"
+    },
+    "size_button": {
+      "at_once": "7a8cf2",
+      "hint": "57c45a",
+      "larger": "cb88b6",
+      "larger_hint": "7ce89d",
+      "sample": "d5521c",
+      "size_hint": "ec682d",
+      "smaller": "fa3ce6",
+      "smaller_hint": "5028a7"
     },
     "tank": {
       "fill": "357208",
@@ -40716,10 +40755,14 @@
       "when_held": "4164d4"
     },
     "notifications": {
+      "count_game": "dd878f",
+      "count_people": "182614",
       "device_heading": "238db9",
       "device_note": "1ab816",
       "desktop": "a81289",
       "desktop_hint": "ef2c6f",
+      "group_game": "40e936",
+      "group_people": "1b5ee2",
       "show": "6d9551",
       "show_hint": "31ae3f",
       "show_nothing": "6050f9",
@@ -40817,7 +40860,7 @@
       "web_ios_note": "3b708b",
       "dm_title": "fe03af",
       "dm_title_hidden": "7f0fca",
-      "bell_hint": "f94c16",
+      "bell_hint": "7a4af7",
       "body_hidden": "e518bf",
       "lock_screen_line": "9d5daa",
       "lock_screen_line_hint": "c09c55",
@@ -55068,6 +55111,12 @@
         "groups_note": "9b1fcd",
         "panels": "7c8d97",
         "panels_note": "0a0bab",
+        "people_note": "0c7478",
+        "people_title": "0088cc",
+        "person_light": "78af2f",
+        "person_light_hint": "d8b8f0",
+        "person_strength": "0264d3",
+        "person_strength_hint": "0742fe",
         "studio": "70a854",
         "studio_note": "801bc8",
         "swatch_hint": "6a938d",
@@ -55649,7 +55698,7 @@
         "font_hint": "413c11",
         "font_not_here": "d4235a",
         "font_own": "a1b7b6",
-        "font_size_hint": "5cba3e",
+        "font_size_hint": "6c7462",
         "icon_file": "6c2277",
         "icon_size": "977a34",
         "icon_size_hint": "0c011c",

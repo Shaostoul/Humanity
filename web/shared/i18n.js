@@ -47,7 +47,7 @@
  *   i18n.fill(el, 'notes.eli5_simple')             // words with [[term]] marks as [data-term] spans
  *   i18n.html('market.contact_note')               // the same as escaped HTML, for string-built markup
  *   i18n.apply(container)                          // translate [data-i18n*] inside
- *   i18n.languages()                               // [{code, name}], each by its own name
+ *   i18n.languages()                               // [{code, name, short}], each by its own name, "EN" for short
  *   i18n.deviceChoice()                            // the file that fits the browser's language, or null
  */
 (function () {
@@ -518,8 +518,8 @@
      *  humanity_core::i18n::languages. */
     languages() {
       var list = typeof window !== 'undefined' && window.HOS_I18N_LANGUAGES;
-      if (Array.isArray(list) && list.length) return list.map(function (l) { return { code: l.code, name: l.name }; });
-      return [{ code: DEFAULT_LANG, name: (fallback.meta && fallback.meta.language) || 'English' }];
+      if (Array.isArray(list) && list.length) return list.map(function (l) { return { code: l.code, name: l.name, short: l.short || l.code.toUpperCase() }; });
+      return [{ code: DEFAULT_LANG, name: (fallback.meta && fallback.meta.language) || 'English', short: (fallback.meta && fallback.meta.short) || 'EN' }];
     },
 
     matchLanguage: matchLanguage,

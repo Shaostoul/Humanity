@@ -284,10 +284,10 @@ function addDmMessage(author, body, timestamp, fromKey, toKey, isEncrypted) {
 
   const isBotMsg2 = fromKey && fromKey.startsWith('bot_');
   const identiconSrc = (!isBotMsg2 && fromKey) ? generateIdenticon(fromKey, 32) : '';
-  const identiconHtml = isBotMsg2 ? '<span class="identicon" style="font-size:calc(var(--avatar-size) * 0.75);line-height:var(--avatar-size);text-align:center;">🤖</span>' : (identiconSrc ? `<img src="${identiconSrc}" class="identicon" alt="">` : '');
+  const identiconHtml = isBotMsg2 ? '<span class="identicon" style="font-size:calc(var(--avatar-size) * 0.75);line-height:var(--avatar-size);text-align:center;">🤖</span>' : (identiconSrc ? `<img src="${identiconSrc}" class="identicon"${HosPersonColor.style(HosPersonColor.hueOfKey(fromKey), 'picture')} alt="">` : '');
   const e2eeBadge = isEncrypted ? '<span class="dm-e2ee" title="' + esc(i18n.t('chat.dm_web.encrypted')) + '" style="opacity:0.6;margin-left:var(--space-xs);">' + hosIcon('lock', 12) + '</span>' : '';
 
-  const metaHtml = `<div class="meta"><span class="author${isMe ? ' you' : ''}">${esc(author)}</span></div>`;
+  const metaHtml = `<div class="meta"><span class="author${isMe ? ' you' : ''}"${HosPersonColor.style(HosPersonColor.hueOfKey(fromKey))}>${esc(author)}</span></div>`;
 
   // Encrypted attachment (2026-08-24): a [[hum:file:v1]] marker renders as a
   // card, never as its text (the text holds the file's key). The file's
@@ -936,7 +936,7 @@ function renderDmList() {
     // Unread, its name in the primary text colour, as the desktop's (sidebar.css; left_panel.rs).
     const rowClass = isActive ? 'dm-item active' : 'dm-item'; // i18n-exempt: a CSS class, not words
     return `<div class="${rowClass}" data-unread="${c.unread_count > 0 ? 1 : 0}" data-dm-key="${esc(c.partner_key)}" ${hosOn.attr('click', `openDmConversation(${hosArg(c.partner_key)}, ${hosArg(c.partner_name)})`)}>
-      <span class="dm-name">${esc(c.partner_name)} ${unread}</span>
+      <span class="dm-name"${HosPersonColor.style(HosPersonColor.hueOfKey(c.partner_key), 'dm')}>${esc(c.partner_name)} ${unread}</span>
       <span class="dm-time">${timeStr}</span>${dmBell}
     </div>`;
   }).join('');

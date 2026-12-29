@@ -546,7 +546,11 @@
   // bell that opened a panel of them became the shell's chat button (shell.js), which opens the
   // chat; its pill and the row's count the ones not opened yet.
   var list = [];
-  var unseen = 0;
+  // Those not opened yet, for each of the two groups the bell counts apart (notify-rules.js groupOf: from
+  // people, from the game; navigation-redesign.md 13.32).
+  var unseen = [0, 0];
+  function count(e, by) { var R = rules(); unseen[R ? R.groupOf(e.kind) : 0] += by; }
+  function unseenAll() { return unseen[0] + unseen[1]; }
   var noticesOpen = false;
 
   /** Add the notice `c` (what was said kept only when the person's setting shows it); a later
@@ -569,11 +573,11 @@
         return;
       }
     }
+    if (!noticesShown()) count(c, 1);
     list.unshift({ kind: c.kind, server: c.server, room: c.room || null, conversation: c.conversation, sender: c.sender, room_name: c.room_name || '', text: text, at: now, seen: noticesShown(), variant: c.variant || '' });
-    if (!noticesShown()) unseen++;
     while (list.length > LIST_KEPT) {
       var old = list.pop();
-      if (!old.seen) unseen--;
+      if (!old.seen) count(old, -1);
     }
     refreshList();
   }
@@ -590,7 +594,7 @@
   function markSeen() {
     if (!noticesShown()) return;
     list.forEach(function (e) { e.seen = true; });
-    unseen = 0;
+    unseen = [0, 0];
   }
 
   function refreshList() {
@@ -630,7 +634,7 @@
    *  the conversations unread and whether the Notices are what shows, told to this page's shell and, inside the chat box's frame
    *  (/chat/?box=1), to the page around it; and the Notices row's count. */
   function renderCounts() {
-    var counts = { unseen: unseen, chats: unreadChats(), notices: noticesOpen };
+    var counts = { unseen: unseenAll(), groups: unseen.slice(), chats: unreadChats(), notices: noticesOpen };
     try { window.dispatchEvent(new CustomEvent('hos-chat-counts', { detail: counts })); } catch (e) { /* no CustomEvent: no pill */ }
     if (window.parent && window.parent !== window) {
       try { window.parent.postMessage(Object.assign({ type: 'hos-chat-counts' }, counts), location.origin); } catch (e) { /* no page around it */ }
@@ -661,11 +665,12 @@
   function renderRow() {
     var row = document.getElementById('unified-notices-row');
     if (!row) return;
-    var n = countText(unseen);
+    var n = countText(unseenAll());
     var name = T('notifications.channel');
     row.classList.toggle('active', noticesOpen);
     row.setAttribute('aria-current', noticesOpen ? 'true' : 'false');
-    row.setAttribute('aria-label', n ? T('common.label_value', { label: name, value: T('notifications.unseen_count', { count: n }) }) : name);
+    var R = rules(), each = R ? R.groups().map(function (g, i) { return unseen[i] ? T(g.count, { count: unseen[i] }) : ''; }).filter(Boolean) : [];
+    row.setAttribute('aria-label', n ? T('common.label_value', { label: name, value: each.length ? each.join(T('common.clause_separator')) : T('notifications.unseen_count', { count: n }) }) : name);
     row.innerHTML = '<span class="notices-row-name">' + esc(name) + '</span>' + (n ? '<span class="notice-count">' + esc(n) + '</span>' : '');
   }
 
@@ -713,8 +718,8 @@
     renderCounts();
   }
 
-  /** The list: its name, Clear, the note that it is kept only for this tab, and the entries newest
-   *  first, each opening its conversation. */
+  /** The list: its name, Clear, the note that it is kept only for this tab, and the entries, each opening its
+   *  conversation: the two groups the bell counts apart, each under its heading, newest first. */
   function renderNotices() {
     var p = document.getElementById('notices-view');
     var R = rules();
@@ -732,7 +737,7 @@
       clear.className = 'notice-clear';
       clear.textContent = T('notifications.list_clear');
       if (window.i18n) window.i18n.hint(clear, 'notifications.list_clear_hint');
-      clear.addEventListener('click', function (e) { e.stopPropagation(); list = []; unseen = 0; refreshList(); });
+      clear.addEventListener('click', function (e) { e.stopPropagation(); list = []; unseen = [0, 0]; refreshList(); });
       head.appendChild(clear);
     }
     p.appendChild(head);
@@ -750,7 +755,19 @@
     // The entries' words need the data file; until it is here, the note alone (rerender draws them).
     if (!R) return;
     var showChoice = show();
-    list.forEach(function (e) {
+    var heads = R.groups().length ? R.groups() : [null];
+    heads.forEach(function (g, i) {
+      var own = list.filter(function (e) { return R.groupOf(e.kind) === i; });
+      if (!own.length) return;
+      if (g) {
+        var h = document.createElement('h3');
+        h.className = 'notice-group';
+        h.textContent = T(g.label);
+        p.appendChild(h);
+      }
+      own.forEach(draw);
+    });
+    function draw(e) {
       var row = document.createElement('button');
       row.type = 'button';
       row.className = 'notice-entry';
@@ -772,7 +789,7 @@
       row.appendChild(when);
       row.addEventListener('click', function (ev) { ev.stopPropagation(); closeNotices(); openEntry(e); });
       p.appendChild(row);
-    });
+    }
   }
 
   /** Open the conversation an entry came from: the DM, or the room (this tab is one server). */
@@ -1154,7 +1171,7 @@
     toggleDm: toggleDm,
     // The in-app list, for the Notices and for tests.
     list: function () { return list.slice(); },
-    unseen: function () { return unseen; },
+    unseen: unseenAll,
     unreadChats: unreadChats,
     // The counts told again, after chat-ui.js marks a room read or unread and chat-dms.js redraws
     // its DM list (the chat button's dot).

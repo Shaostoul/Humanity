@@ -44,8 +44,8 @@ Each step is its own increment + its own version bump; the web chat is usable af
 Compared at 1280 x 900 against the native snapshot `tests/snapshots/chat.png` (rendered 2026-09-27; `src/gui/widgets/row.rs` has not changed since; a fresh `just snapshot chat` was tried twice that day and the compiler ran out of memory both times, the machine at 1.5 GB free under other sessions' builds) and `tests/snapshots/nav_bar_wrapped.png`, and in a browser against a local relay, dark and light, at 1280 and 375 px wide. Screenshots of each step were kept with the work's report.
 
 On purpose (the web is richer where the DOM allows, or the feature is web only):
-- The avatar is the sender's identicon; native draws a coloured circle with their initial.
-- A row shows the sender's role badge and the signature check (✓) after the name; native shows neither in the row.
+- The avatar is the sender's identicon; native draws a coloured circle with their initial. Both are in the person's own colour since 2026-12-25 (`docs/design/chat-layout.md`, "Each person's own color").
+- A row shows the signature check (✓) after the name; native does not. (The sender's role badge is in both since 2026-12-25.)
 - A date line between days and "N earlier messages"; native has neither (its pill's full time carries the date).
 - Threads (a reply count under a message and the thread panel) are web only.
 - The composer's + (command palette) is web only, and its bottom keeps room for the site footer's tab (on a phone only where the tab reaches up over the page, with the warning strip muted: `--hos-tab-over`, `web/shared/shell.js`).

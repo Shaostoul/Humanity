@@ -212,10 +212,14 @@ Real-time text chat with channels, threads, and message history.
   again; "Not confirmed by the server yet" after 20 s. The relay names each refusal to its sender
   (`chat_refused`, `src/relay/handlers/chat_gate.rs`, the checks a line meets). Web
   `web/chat/app.js` `markLineSending`; desktop `src/gui/pages/chat/line_limit.rs`.
+- **Each person's own color in the chat (2026-12-25, `docs/design/chat-layout.md`):** a name and its
+  picture have a color worked out from the person's key, the same in the app and on the website, made
+  lighter or darker until it reads in every theme. How strong and how light: Theme, Colors. Desktop
+  `src/gui/theme/people.rs`, `src/gui/pages/chat/person_color.rs`; web `web/shared/person-color.js`.
 - **Chat that respects prepaid data (2026-11-30, `docs/design/chat-data-saving.md`):** pictures go
   at phone size (longest side 1600, JPEG quality 80, hidden details gone, "Send the original" to
   send it as picked); "Pictures on mobile data: Load them / Tap to load" (default Tap: on a metered
-  connection each picture shows its name, size and Load); a quiet sent mark on each message of
+  connection each picture shows its name, size and Load); a small green sent mark on each message of
   mine the server has (a DM's `dm_put_ok`, a room line's echo); an outbox: a message written
   offline reads "Waiting to send" and goes when the connection returns, in order, once (a DM kept
   only sealed, across restarts; a room line in memory). Desktop `src/gui/pages/chat/attach_shrink.rs`,
@@ -3524,6 +3528,19 @@ keeps text size, Reduce motion, hints, language, times and Developer mode, under
   `src/gui/theme/eyes_tests.rs`, `src/gui/pages/hud_look_tests.rs`, `scripts/tests/theme-page-web.test.js`,
   `scripts/tests/theme-share-web.test.js`
 
+### The size of everything, the language and the bell's two numbers in the top right corner (2026-12-25, both apps; navigation-redesign.md 13.32)
+The operator: "Let's add the UI scale button to the right of the language button at the to right to the left of wip."
+Four narrow bands of one width beside System, everything on them along the slant: the bell, the language in short
+("EN"), the size of everything ("100%") and WIP. The size opens a small panel (minus, plus, four sizes) that changes the
+one setting at once, stays where it is while everything else grows, and can always be reached to go back. The bell has a
+number above it for what comes from people and one below it for the game's, and the Notices in the chat stand under the
+same two headings; which group a kind is in is a field of its row in `data/notifications/notifications.json`. The
+website's text size is the app's percent now.
+- Native: `src/gui/pages/menu/size_button.rs`, `word_button.rs`, `bell.rs`, `language_button.rs`, `src/notifications/data.rs`
+- Web: `web/shared/shell.js` (`navSizeButton`), `web/shared/settings.js` (`sizePercent`), `web/shared/notify-rules.js`
+- Data: `data/gui/navigation.json` (`sizes`), `data/notifications/notifications.json` (`groups`), `meta.short` in `data/i18n/`
+- Tests: `size_button_tests.rs`, `scripts/tests/size-button-web.test.js`
+
 ### The page's tabs, the bell and the language button in the top bar (2026-12-23, both apps; navigation-redesign.md 13.28)
 The operator: "Let's move the other pages to the top to the right of the back/forward arrows. Make sure to put a
 diagnol border between those." and "add the language selector to the left of the WIP button with a darker yellow
@@ -3609,13 +3626,12 @@ How-to), Apps (and Calculator, Music, Websites), Profile (and Wallet), Dev (and 
 Performance, Planet Tuner, Testing), Servers (the ones you run, and Server settings), Humanity (and
 Mission), Roadmap (and Devlog), Rules (and Laws), Watch (and Studio). On each, tabs in the top bar (13.28;
 on a phone a strip under it, a finger tall) have a button for every one of them, the page on screen marked. The
-corners' buttons are their icons alone unless "How buttons show" says otherwise, a choice of their own
-(`corner_display_mode`). The two rows and the one-row bar are unchanged: they list every page.
+corners' buttons have each name under its icon (13.36, below). The two rows and the one-row bar are unchanged: they list every page.
 - Data: an item's `parts` and `icon` in `data/gui/navigation.json` `realms`; words `realm.planner`, `realm.servers`, `realm.parts_label` and the folded buttons' hints; modder guide `docs/user/creating/top-menu.md`
 - Native: `src/gui/pages/menu/parts_strip.rs`, `src/gui/navigation.rs` (`NavButton::parts`), `src/gui/pages/menu/realm_buttons.rs` (`set_display`), `src/gui/pages/menu/mod.rs` (`bar_choices`)
-- Web: `web/shared/shell.js` (`navPartsStrip`, `navButtonOfPath`, `navCornerDisplay`), `web/shared/bar-choices.js`
+- Web: `web/shared/shell.js` (`navPartsStrip`, `navButtonOfPath`, `navDisplay`), `web/shared/bar-choices.js`
 - Tests: `src/gui/pages/menu/parts_strip_tests.rs`, `scripts/tests/corners-web.test.js`
-- Snapshots: `tests/snapshots/corners.png`, `corners_dev.png`, `corners_names.png`, `corners_phone.png`
+- Snapshots: `tests/snapshots/corners.png`, `corners_dev.png`, `corners_phone.png`
 
 ### The corners' icons down the sides, the name and what it does beside each, and a language button (2026-12-22, both apps; navigation-redesign.md 13.24 and 13.25)
 The operator: "Same 4 corners. Icons go vertical from their corner icon with its label. Icons can be by
@@ -3644,6 +3660,16 @@ and on the Menu page for a phone.
 Life's corner shows a small round picture of the mothership in its own colours, Play's the helmet's seal of Project
 Universe, in the app and on the website. Any icon can be a picture: a `.webp` or `.png` of its name in `data/gui/icons/`.
 `docs/design/navigation-redesign.md` 13.35.
+
+### Each name under its icon in the four corners' columns (2026-12-28, both apps; navigation-redesign.md 13.36)
+
+Every icon in the four columns has its name centred under it, whole, a long one on two rows or a little smaller. On a low window the
+buttons stand closer together, then the columns' slanted ends get shorter; under 621 points of height or 1000 of width the icons stand
+alone. "Button style" is one choice for every bar: icon and text, icon only or text only.
+- Data: `data/gui/navigation.json` `realms.names_width`; modder guide `docs/user/creating/top-menu.md`
+- Native: `src/gui/pages/menu/realm_buttons.rs` (`named`, `word_under`), `src/gui/pages/menu/corners.rs`
+- Web: `web/shared/shell.js` (`navNamed`, `navUnderFit`), `web/shared/every-name.js`
+- Snapshots: `corners.png`, `corners_names_*.png`, `corners_icons.png`, `corners_words.png`
 
 ### Every button's name at once (2026-12-28, both apps; navigation-redesign.md 13.33)
 The operator: "We need a button somewhere that makes all the buttons have their tooltips." A question mark at the

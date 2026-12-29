@@ -84,6 +84,9 @@
     const who = document.createElement('span');
     who.className = 'read-who';
     who.textContent = String(msg.from_name || msg.server_name || '');
+    // Each name in one colour of its own. A visitor is given no keys (chat_access.rs `for_visitors`), so here it
+    // goes by the name's letters, and in the chat itself by the person's key: the two are not the same colour.
+    who.style.color = HosPersonColor.ink(HosPersonColor.hueOf(who.textContent));
     const when = document.createElement('span');
     when.className = 'read-when';
     const ts = Number(msg.timestamp) || 0;

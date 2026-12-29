@@ -8,6 +8,7 @@
 use super::super::super::realm_buttons as rb;
 use super::*;
 use crate::gui::widgets::hint::{self, every, Hint};
+use crate::gui::NavDisplayMode;
 use humanity_core::i18n::{t, t_dyn};
 
 const SIZES: [Vec2; 4] = [TV, egui::vec2(1920.0, 1080.0), egui::vec2(1280.0, 720.0), egui::vec2(1024.0, 768.0)];
@@ -42,17 +43,20 @@ fn over(a: Rect, b: Rect) -> f32 {
 #[test]
 fn the_question_mark_shows_every_name() {
     let _pin = Pinned::at(PINNED);
-    for size in SIZES {
-        let who = format!("{} x {}", size.x, size.y);
+    for (size, display) in SIZES.into_iter().flat_map(|s| [(s, NavDisplayMode::Both), (s, NavDisplayMode::IconOnly)]) {
+        let who = format!("{} x {}, {display:?}", size.x, size.y);
         let (ctx, mut theme, _p) = app();
         hint::set_mode(&ctx, crate::gui::HintDisplay::Off);
         let mut state = on_notes_from_apps();
+        state.shell.nav.display = display;
         asked(&ctx, &mut theme, &mut state, size);
         let went = every::went(&ctx);
         let of = |button: Rect| went.iter().find(|(b, ..)| *b == button).map(|(_, n, r)| (n.as_str(), *r));
 
         let menu = navigation::menu();
-        for (r, p) in menu.realms.iter().zip(&layout(&ctx, &theme, &menu).placed) {
+        let l = layout(&ctx, &theme, &menu);
+        assert_eq!(l.show, if display == NavDisplayMode::Both { rb::Show::Under } else { rb::Show::Icons }, "{who}");
+        for (r, p) in menu.realms.iter().zip(&l.placed) {
             for (slot, at) in &p.spots {
                 let name = match slot {
                     rb::Slot::Page(i) => t_dyn(&rb::pages(r)[*i].label),
@@ -60,12 +64,15 @@ fn the_question_mark_shows_every_name() {
                     rb::Slot::Names => t("nav.show_names"),
                 };
                 let (said, line) = of(*at).unwrap_or_else(|| panic!("{who}: {name} has its line"));
-                assert_eq!(said, name, "{who}: the name beside {name}");
+                // Its name on it already: the line says only what it does (13.36).
+                let shown = l.show == rb::Show::Under && *slot != rb::Slot::Names;
+                assert_eq!(said, if shown { "" } else { name }, "{who}: the name beside {name}");
                 let beside = if r.corner.left() { line.left() - at.right() } else { at.left() - line.right() };
                 assert!(beside.abs() < 1.0 && line.height() <= at.height() + 1.5 && (line.center().y - at.center().y).abs() < 1.0, "{who}: {name}'s line goes on from its icon: {line:?}, {at:?}");
             }
         }
-        let mut bars = vec![(t("nav.back"), "nav_back"), (t("nav.forward"), "nav_forward"), (t("nav.language"), "nav_language"), (t("realm.door_label"), "nav_door")];
+        let language = crate::gui::pages::menu::language_button::name();
+        let mut bars = vec![(t("nav.back"), "nav_back"), (t("nav.forward"), "nav_forward"), (language.as_str(), "nav_language"), (t("realm.door_label"), "nav_door")];
         bars.retain(|(_, id)| drawn(&ctx, Id::unique(*id)).is_some());
         assert_eq!(bars.len(), 4, "{who}: the bars' icons");
         for (name, id) in bars {

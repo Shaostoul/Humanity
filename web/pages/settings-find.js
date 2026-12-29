@@ -26,13 +26,14 @@
       .catch((e) => console.warn('Settings: the other words for settings could not be read:', e));
   }
 
-  /** How well `name` or its `also` words are meant by `typed`: 0 best, 2 least, -1 not. The section's name
-   *  may give some of the words, never all of them. */
+  /** How well `name` or its `also` words are meant by `typed`: 0 best (it starts so, or people call the setting
+   *  exactly that), 2 least, -1 not. The section's name may give some of the words, never all of them. */
   function rank(typed, name, also, section) {
     const words = typed.split(/\s+/);
     [name, also, section] = [name, also, section].map((w) => w.toLowerCase());
     const here = (w) => name.includes(w) || also.includes(w);
-    if (name.startsWith(typed)) return 0;
+    const called = section !== '' && also.split(',').some((w) => w.trim() === typed);
+    if (called || name.startsWith(typed)) return 0;
     if (words.every((w) => name.includes(w))) return 1;
     if (words.some(here) && words.every((w) => here(w) || section.includes(w))) return 2;
     return -1;
