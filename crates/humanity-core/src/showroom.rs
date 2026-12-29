@@ -20,6 +20,55 @@ pub struct Backdrop {
     pub sphere: bool,
 }
 
+/// One lamp of the little photo studio round the figure (`Stage`). It goes round with the camera.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StageLamp {
+    /// Degrees round the figure from where the person looks: 0 at their back, positive to their left.
+    pub round: f32,
+    /// Metres over the stand's top, and from the figure's middle.
+    pub up: f32,
+    pub away: f32,
+    pub lumens: f32,
+    /// Red, green, blue, 0 to 1.
+    pub colour: (f32, f32, f32),
+}
+
+/// The Characters screen's lamps and how its camera moves: `data/showroom/stage.ron`.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Stage {
+    pub lamps: Vec<StageLamp>,
+    /// How far a lamp's light goes, metres.
+    pub reach_m: f32,
+    /// How far from the figure the camera starts, and how near and how far the wheel takes it, metres.
+    pub opens_m: f32,
+    pub nearest_m: f32,
+    pub farthest_m: f32,
+    /// What the camera looks at, as a share of the figure's height: from `opens_m` and farther, and at the nearest.
+    pub looks_at_far: f32,
+    pub looks_at_near: f32,
+}
+
+/// The stage's file under the data folder.
+pub const STAGE_FILE: &str = "showroom/stage.ron";
+
+impl Stage {
+    /// The person's own `data/showroom/stage.ron`, or the one built into the exe when theirs is absent or does not read.
+    pub fn read(data_dir: &Path) -> Self {
+        crate::embedded_data::load_data_or_embedded(data_dir, STAGE_FILE, crate::data_parse::parse_ron::<Stage>).expect("the built-in stage.ron reads (a test reads it)")
+    }
+
+    /// How high the camera looks, metres over the stand, at a figure `height_m` tall from `away_m`: the whole of it from
+    /// where the screen opens, and the nearer the camera, the nearer to the face.
+    pub fn looks_at(&self, height_m: f32, away_m: f32) -> f32 {
+        let near = ((self.opens_m - away_m) / (self.opens_m - self.nearest_m).max(0.01)).clamp(0.0, 1.0);
+        // Most of the way up by half the way in: what a person comes nearer for is the face.
+        let up = near * (2.0 - near);
+        height_m * (self.looks_at_far + (self.looks_at_near - self.looks_at_far) * up)
+    }
+}
+
 /// Load the backdrop list from `data/showroom/backdrops.ron`, or the copy built into the exe when
 /// the file is absent or does not read. A list with none in it gives a single neutral one, so the
 /// showroom always has at least one.
@@ -37,6 +86,14 @@ fn fallback() -> Vec<Backdrop> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The stage built into the exe reads, and the one in the data folder is the same.
+    #[test]
+    fn the_shipped_stage_reads() {
+        let shipped = Stage::read(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
+        assert_eq!(shipped, Stage::read(std::path::Path::new("no such folder")));
+        assert!(!shipped.lamps.is_empty() && shipped.nearest_m < shipped.opens_m && shipped.opens_m < shipped.farthest_m);
+    }
 
     #[test]
     fn parses_shipped_backdrops() {

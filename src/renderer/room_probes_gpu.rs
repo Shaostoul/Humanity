@@ -102,6 +102,9 @@ pub struct RoomGi {
     /// every fragment keeps the old ambient floor, and nothing is dispatched,
     /// so a same-boot A/B measures exactly what room GI costs and adds.
     pub off: bool,
+    /// The Characters screen is open: the figure stands in the hidden home, whose rooms light nothing meanwhile
+    /// (engine/showroom_stage.rs).
+    pub on_stage: bool,
     /// The second dev switch (showcase `{"room_gi_vis":"1"}`): every room runs
     /// DDGI's Chebyshev visibility test in its fragments and its update, which
     /// rung 1 skips because inside a box it is an identity. For A/B of the
@@ -410,6 +413,7 @@ impl RoomGi {
         });
         Self {
             off: false,
+            on_stage: false,
             force_visibility: false,
             neighbours_off: false,
             own_count: 0,
@@ -985,7 +989,7 @@ impl Renderer {
         let (gmin, gmax) = render_rooms.iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(a, b), r| {
             (a.min(r.min), b.max(r.max))
         });
-        let on = !gi.off && !gi.rooms.is_empty();
+        let on = !gi.off && !gi.on_stage && !gi.rooms.is_empty();
         let near = render_rooms.iter().any(|r| r.contains(eye, UPDATE_REACH_M));
         gi.near = near;
         // The camera's room: the smallest box holding the eye.

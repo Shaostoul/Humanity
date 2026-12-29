@@ -13773,7 +13773,7 @@ window.HOS_I18N_EN = {
     "another_star": "Another star",
     "another_star_hint": "Deals you another sun at random: its colour, its size, its spots and how fast it turns.",
     "appearance": "Appearance",
-    "orbit_line": "Drag the center to orbit. Wheel to zoom.",
+    "orbit_line": "Drag to turn. Use the wheel to come closer, right up to the face. Drag with the right mouse button to look higher or lower.",
     "done": "Done",
     "done_hint": "Keeps this look. From the picker it goes back there; in the world it closes the mirror.",
     "skin": "Skin",

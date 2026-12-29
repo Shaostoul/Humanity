@@ -85,6 +85,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // section 5): the camera's lens is shifted by the stage's offset, from the
     // panel's last frame; 0 whenever the showroom is closed.
     state.camera.lens_shift_x = if state.gui_state.build.showroom_active { crate::gui::pages::showroom::stage_shift() } else { 0.0 };
+    crate::engine::showroom_stage::look(state);
     // ── Character-select showroom sync (v0.441): apply the panel's edits ──
     // Rebuild the avatar when appearance changed.
     if state.gui_state.player.appearance_dirty || state.gui_state.player.outfit_dirty {
@@ -98,8 +99,6 @@ pub(crate) fn run(state: &mut EngineState) {
             &state.cosmetics,
         );
         place_avatar(state, base, &app, &colors);
-        state.camera.orbit_target =
-            base + Vec3::new(0.0, 0.9 * app.height_scale, 0.0);
     }
     // Rebuild the ground material when the backdrop changed.
     if state.gui_state.build.showroom_active
