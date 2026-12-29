@@ -131,8 +131,8 @@ column with the gap right of it.
 | Colony | `Colony` | `colony` | widgets placed across the page |
 | Dev | `Dev` | `dev` | a list beside the tool it opens; the website's are wide tables |
 | Files | `Files` | `files` | three panes: the list, the files, the chosen one |
-| Front door | `Title` | `index` | a title screen with its own block of choices in the middle |
-| Hi | none | `hi` | one small card for a phone's screen, narrower than the column |
+| Front page | none | `index` | the introduction, centred: two pictures side by side, narrower than the column |
+| Hi | none | `hi` | only an address: it opens the front page, and nothing of its own is seen |
 | Home plans | `Homes` | `home` | a plan with its rooms and loops in cards across the page |
 | How-to | `HowTo` | `how-to` | three panes: subjects, guides, the one being read |
 | Library | `Library` | `library` | a list beside the page being read |
@@ -145,6 +145,7 @@ column with the gap right of it.
 | Roadmap | `Roadmap` | `roadmap` | a path of worlds across the page; its plain list is one column |
 | Servers you run | `RelayControl` | none | a list of servers beside the chosen one |
 | Settings | `Settings` | `settings` | a list of its parts beside the chosen one |
+| Start page | `Title` | `start` | a title screen with its own block of choices in the middle |
 | Studio | `Studio` | none | scenes, the picture and its settings side by side |
 | Tasks | `Tasks` | `tasks` | a board, four columns across |
 | Theme | `Theme` | `theme` | its parts across the top, then tiles, icons and colors side by side |
