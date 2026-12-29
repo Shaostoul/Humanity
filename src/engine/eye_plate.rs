@@ -200,12 +200,9 @@ impl EngineState {
         }
     }
 
-    /// Where your eye is, ship metres. While the build editor's camera is about, or a camera flight is under way, it is where you
-    /// stood when it began.
+    /// Where your eye is, ship metres. While the build editor's camera is about, it is where you stood when it began.
     pub(crate) fn eye_home(&self) -> Vec3 {
-        if let Some(f) = &self.flying {
-            f.body
-        } else if self.construction_cam_active && self.station_ride {
+        if self.construction_cam_active && self.station_ride {
             self.construction_return_pos
         } else {
             self.home_frame().to_home(self.camera.position)

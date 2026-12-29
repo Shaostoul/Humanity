@@ -296,7 +296,7 @@ mod tests {
     #[test]
     fn frame_floor_hair_stands_where_the_body_does() {
         let (_, _, floor) = humanity_ship::ring_plots::world_plan(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data"))).expect("the world ship");
-        let away = HomeFrame { rot: Quat::from_rotation_x(0.7), off: Vec3::new(3.0, -20.0, 9.0), on: Some((floor, 1)) };
+        let away = HomeFrame { rot: Quat::from_rotation_x(0.7), off: Vec3::new(3.0, -20.0, 9.0), on: Some((floor, 1)), ..HomeFrame::at(Vec3::ZERO) };
         let mut moved_by = 0.0_f32;
         for home in [HomeFrame { on: Some((floor, 1)), ..HomeFrame::at(Vec3::ZERO) }, away] {
             for z in [20.0, 0.0, -0.746, -40.0, 140.0] {

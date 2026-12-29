@@ -643,7 +643,7 @@ fn painted(b: &Built, scene: &Scene, ground: &[[f32; 4]], how: &[[f32; 4]; 3], (
 fn living_lines_steam_is_let_go_in_the_ships_own_frame() {
     let stands = Vec3::new(14.0, 0.1, -1.5);
     let seen_from = |turned: f32, off: Vec3| {
-        let home = humanity_ship::home_frame::HomeFrame { rot: Quat::from_rotation_x(turned), off, on: None };
+        let home = humanity_ship::home_frame::HomeFrame { rot: Quat::from_rotation_x(turned), ..humanity_ship::home_frame::HomeFrame::at(off) };
         aboard(&home, home.to_render(stands), home.rot * Vec3::Y, home.rot * Vec3::X)
     };
     let (one, two) = (seen_from(0.0, Vec3::ZERO), seen_from(0.3, Vec3::new(0.0, 250.0, -130.0)));

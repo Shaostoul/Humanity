@@ -529,8 +529,8 @@ mod tests {
         let c = CacheParams { reuse: true, cap: 4000, idle_frames: 60 };
         let mut cache = PatchCache::<()>::default();
         let look = |cache: &mut PatchCache<()>, to: f64| {
-            let ahead = |m: DVec3, r: f64| (m.x - cam.x) * to > -r;
-            cache.step(&Flat, cam, &ahead, &p, &c, &mut |_| true, &mut |_, _| Some(()), &mut |_| {}).sel
+            let ahead = |_: u32, m: DVec3, r: f64| (m.x - cam.x) * to > -r;
+            cache.step(&Flat, &|_| cam, &ahead, &p, &c, &mut |_| true, &mut |_, _| Some(()), &mut |_| {}).sel
         };
         let near = |sel: &Selection| {
             let mut of: Vec<PatchKey> = sel.draws.iter().copied().filter(|k| { let (m, r) = Flat.bound(k); (m - cam).length() - r < 90.0 }).collect();
