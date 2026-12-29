@@ -87,21 +87,23 @@ test('the page in a browser: the guess on top, a hostile address as text, and th
     const ready = () => {
       const asked = document.getElementById('nf-asked');
       return location.protocol === 'http:' && !!document.querySelector('.hub-nav') && !!document.getElementById('hos-rich-tooltip')
-        && window.i18n.getLanguage() === localStorage.getItem('humanity_language') && (!asked || !!asked.textContent);
+        && window.i18n.getLanguage() === window.wantedLanguage && (!asked || !!asked.textContent);
     };
     const look = async (address, fn, lang = 'en') => {
-      const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+      // A profile of its own: the page before it, still closing, wrote its language over this one's.
+      const { browserContextId } = await browser.cdp('Target.createBrowserContext');
+      const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank', browserContextId });
       const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
       await browser.cdp('Page.enable', {}, sessionId);
       // The reader's language.
-      await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('humanity_language', '${lang}');` }, sessionId);
+      await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.wantedLanguage = '${lang}'; localStorage.setItem('humanity_language', '${lang}');` }, sessionId);
       await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${address}` }, sessionId);
       for (let i = 0; i < 100; i++) {
         try { if (await PW.run(browser.cdp, sessionId, ready)) break; } catch (e) { /* on its way */ }
         await new Promise((r) => setTimeout(r, 100));
       }
       const seen = await PW.run(browser.cdp, sessionId, fn);
-      await browser.cdp('Target.closeTarget', { targetId });
+      await browser.cdp('Target.disposeBrowserContext', { browserContextId });
       return seen;
     };
     const page = () => {
@@ -117,7 +119,7 @@ test('the page in a browser: the guess on top, a hostile address as text, and th
     assert.strictEqual(guess.wraps, 'normal', 'its words go on a second line on a phone with large text');
     assert.strictEqual(guess.broke, undefined, 'nothing failed on the page');
     const spanish = await look('/bibloteca', page, 'es');
-    assert.deepStrictEqual([spanish.best && spanish.best.href, spanish.broke], ['/library', undefined], 'in Spanish');
+    assert.deepStrictEqual([spanish.best && spanish.best.href, spanish.broke], ['/library', undefined], 'in Spanish, where the page said: ' + spanish.asked);
     const hostile = await look('/%3Cimg%20src=x%20onerror=alert(1)%3E', page);
     assert.strictEqual(hostile.images, 0, 'the address is text');
     assert.match(hostile.asked, /<img%20src=x%20onerror=alert\(1\)>$/);
