@@ -14214,6 +14214,8 @@ window.HOS_I18N_EN = {
     "github": "GitHub",
     "github_hint": "Opens the project's releases on GitHub, with the full notes of each.",
     "x": "X",
+    "x_group": "X group",
+    "x_group_hint": "Opens the project's group chat on X, where you can ask to join. Somebody lets each person in.",
     "x_hint": "Opens the project's account on X.",
     "discord": "Discord",
     "discord_hint": "Opens the project's Discord server.",
