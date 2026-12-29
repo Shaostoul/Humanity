@@ -3637,6 +3637,12 @@ and on the Menu page for a phone.
 - Web: `web/shared/shell.js` (`navColumn`, `navLayoutCorners`, `cornerLine`, `navLanguageButton`), `web/pages/menu-app.js`
 - Tests: `src/gui/pages/menu/corners_tests.rs`, `src/gui/pages/menu/language_button_tests.rs`, `src/gui/widgets/hint_tests.rs`, `scripts/tests/corners-web.test.js`, `scripts/tests/corners-layout-web.test.js`
 
+### Life's corner is the sunflower ship, Play's the helmet (2026-12-28)
+
+Life's corner shows a small round picture of the mothership in its own colours, Play's the helmet of the Project Universe
+seal, in the app and on the website. Any icon can be a picture: a `.webp` or `.png` of its name in `data/gui/icons/`.
+`docs/design/navigation-redesign.md` 13.35.
+
 ### Every button's name at once (2026-12-28, both apps; navigation-redesign.md 13.33)
 The operator: "We need a button somewhere that makes all the buttons have their tooltips." A question mark at the
 end of System's column, on a darker part of it, and the ? key (`show_names`, moddable) show every name at once:

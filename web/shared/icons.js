@@ -119,6 +119,7 @@
     steps: '<polyline points="6,40 6,32 16,32 16,23 26,23 26,14 36,14 36,40 6,40"/>',
     storage: '<rect class="f c" x="6" y="8" width="36" height="12" rx="2"/><rect class="f c" x="6" y="24" width="36" height="12" rx="2"/><circle cx="34" cy="14" r="2" fill="currentColor" stroke="none"/><circle cx="34" cy="30" r="2" fill="currentColor" stroke="none"/>',
     storefront: '<rect class="f c" x="4" y="22" width="40" height="22" rx="1"/><polyline points="4,22 4,10 44,10 44,22"/><path d="M4,10 Q12,20 20,10 Q28,20 36,10 Q44,20 44,22" fill="none"/><rect class="f c" x="16" y="30" width="16" height="14" rx="1"/><line x1="24" y1="30" x2="24" y2="44"/>',
+    'sunflower-ship': '<image href="/data/gui/icons/sunflower-ship.webp" width="48" height="48" preserveAspectRatio="xMidYMid slice" clip-path="circle(24px at 24px 24px)"/>',
     tasklist: '<rect class="f c" x="8" y="7" width="32" height="37" rx="3"/><path d="M18,7 V6 A3,3 0 0 1 21,3 H27 A3,3 0 0 1 30,6 V7"/><polyline points="14,18 17,21 22,16"/><line x1="26" y1="19" x2="36" y2="19"/><polyline points="14,28 17,31 22,26"/><line x1="26" y1="29" x2="36" y2="29"/><line x1="14" y1="38" x2="22" y2="38"/><line x1="26" y1="38" x2="34" y2="38"/>',
     tool: '<path class="f" d="M7,35 L19,23 L25,29 L13,41 A4.24,4.24 0 0 1 7,35 Z"/><line x1="22" y1="26" x2="36" y2="12"/><path d="M34,10 L39,5 L43,9 L38,14 Z" fill="currentColor"/>',
     translate: '<path d="M15,4 V10 M3,10 H27 M22,10 L18.5,18 L12.5,25 L4,30 M8,10 L11.5,18 L16,24 L21,28"/><path d="M22,45 L32.5,19 L43,45 M25.5,36.5 H39.5"/>',
