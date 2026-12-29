@@ -350,6 +350,14 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-NEW: The little trains on the sidewalks shot past when the shared world's clock ran fast (fixed 2026-12-28)
+
+**Symptom** (operator, in the shared world at 72 times the speed): "The train is zooming by super fast the steam never has a chance to form."
+**Cause**: what lives on the lines (trains, koi, the glass on its strings) was moved by the world's clock, which an owner may
+speed up, so a train that goes 0.34 m a second went 24.
+**Fix**: it goes by the trams' clock (`Trams::now_s`): real seconds, the same for everybody. Its steam lasts 6 to 11 seconds
+now, not 3 to 5, and grows twice as wide. (`along_the_lines` in src/engine/marks.rs, `little_puffs` in data/particles.ron.)
+
 ## BUG-868: "Live weather" got no new clouds after 1 December 2026, and nobody was told (FIXED 2026-12-26, found 2026-12-26)
 
 **Found** by the Orchestrator session while measuring live feeds.

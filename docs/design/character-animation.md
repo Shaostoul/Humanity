@@ -8,6 +8,10 @@ face, clothes and hair, feet that stand on the real floor, and sitting, lying, c
 a bench and opening a door anchored to the things themselves. Rung 3 (motion matching) and on are
 design. Every question in section 12 is decided.
 
+**Gathering speed (2026-12-28).** Aboard, a body no longer goes at full speed in the frame the key goes down: it gathers it
+over `walk_gathers_s` and stops over `walk_stops_s` (data/game.csv; `gathered` in src/renderer/camera.rs), and the gaits
+follow the speed. Not yet: clips for starting and stopping, a lean into them, and the walk on a planet.
+
 **Code:** the pure part (skeletons, poses, clips, the state machine, the feet, the interactions, a
 person's own mesh) is the crate `crates/humanity-animation/`; its card,
 [humanity-animation.md](../crates/humanity-animation.md), lists every rule and every test. In the

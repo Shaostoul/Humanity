@@ -1006,6 +1006,12 @@ pub struct CameraController {
     /// flight band, swimming and ladders never read it. Set each frame by
     /// `engine::carry_load`.
     pub carry_speed_factor: f32,
+    /// How long a body aboard takes to gather its speed and to come to a stop, seconds; 0 is at once, as it was until
+    /// 2026-12-28 (data/game.csv `walk_gathers_s` and `walk_stops_s`, set by engine/walk_pace.rs).
+    pub walk_gathers_s: f32,
+    pub walk_stops_s: f32,
+    /// How fast the body goes over the floor now, metres a second (`gathered`).
+    walk_velocity: Vec3,
     pub mouse_sensitivity: f32,
     /// Invert vertical mouse look (v0.909 - wired from Settings > Controls).
     pub invert_y: bool,
@@ -1158,6 +1164,9 @@ impl CameraController {
             speed_multiplier: 1.0,
             jump_scale: 1.0,
             carry_speed_factor: 1.0,
+            walk_gathers_s: 0.0,
+            walk_stops_s: 0.0,
+            walk_velocity: Vec3::ZERO,
             mouse_sensitivity: sensitivity,
             invert_y: false,
             forward: false,
@@ -1851,6 +1860,7 @@ impl CameraController {
         let move_speed = self.speed * sprint * crouch * self.speed_multiplier * self.carry_speed_factor;
         // The way the keys point, unit length; None when they point nowhere.
         let wish = if velocity.length_squared() > 0.0 { Some(velocity.normalize()) } else { None };
+        let (wish, move_speed) = self.gathered(wish, move_speed, dt);
 
         // ── Substeps (BUG-207, 2026-10-20) ── A frame that would carry the body further than
         // WALK_SUBSTEP_M is walked as that many shorter steps, with the floor under the body asked
@@ -1884,6 +1894,26 @@ impl CameraController {
             }
             self.walk_step(camera, wish, move_speed, step_dt);
         }
+    }
+
+    /// A BODY GATHERS SPEED AND COMES TO A STOP (operator, 2026-12-28: "movement looks unnatural/sudden. No like windup or
+    /// anything"). The keys say where to and how fast; the body's own speed follows them, quickly at first and then ever less,
+    /// so that nineteen parts in twenty are there after `walk_gathers_s`, or gone after `walk_stops_s`. The way it goes and how
+    /// fast, now. The stride is read from how the body really moves, so the first steps are slow ones by themselves.
+    fn gathered(&mut self, wish: Option<Vec3>, speed: f32, dt: f32) -> (Option<Vec3>, f32) {
+        let want = wish.map_or(Vec3::ZERO, |w| w * speed);
+        let takes = if want.length() >= self.walk_velocity.length() { self.walk_gathers_s } else { self.walk_stops_s };
+        if takes <= 0.0 {
+            self.walk_velocity = want;
+            return (wish, speed);
+        }
+        self.walk_velocity = want + (self.walk_velocity - want) * (-3.0 * dt / takes).exp();
+        let now = self.walk_velocity.length();
+        if wish.is_none() && now < 0.05 {
+            self.walk_velocity = Vec3::ZERO;
+            return (None, 0.0);
+        }
+        (self.walk_velocity.try_normalize().or(wish), now)
     }
 
     /// One step of the aboard walk, `dt` seconds of it: a whole frame, or a share of a long one
@@ -2229,6 +2259,37 @@ mod liftoff_tests {
         // Launch speed scales the peak by its square (h = v^2 / 2g).
         let half = peak(0.5);
         assert!((half / full - 0.25).abs() < 0.03, "half the launch speed, a quarter the height: {half:.3} of {full:.3}");
+    }
+
+    /// A BODY GATHERS SPEED AND COMES TO A STOP (`gathered`; operator, 2026-12-28), and as far at 20 frames a second as at 100.
+    #[test]
+    fn a_walk_gathers_speed_and_comes_to_a_stop() {
+        let walk = |dt: f32| {
+            let mut cam = Camera::new();
+            cam.mode = CameraMode::FirstPerson;
+            let mut ctl = CameraController::new(5.0, 1.0);
+            ctl.set_ground_floor(0.0);
+            cam.position = Vec3::new(0.0, ctl.ground_floor() + ctl.eye_height(), 0.0);
+            (ctl.walk_gathers_s, ctl.walk_stops_s) = (0.45, 0.25);
+            ctl.forward = true;
+            let mut far = |ctl: &mut CameraController, seconds: f32| {
+                let from = cam.position;
+                for _ in 0..(seconds / dt).round() as u32 {
+                    ctl.update_camera(&mut cam, dt);
+                }
+                glam::Vec2::new(cam.position.x - from.x, cam.position.z - from.z).length()
+            };
+            let (first, rest) = (far(&mut ctl, 0.05) / 0.05, far(&mut ctl, 0.95));
+            let full = far(&mut ctl, 0.1) / 0.1;
+            ctl.forward = false;
+            (first, first * 0.05 + rest, full, far(&mut ctl, 0.5), far(&mut ctl, 0.5))
+        };
+        let (first, second, full, slid, then) = walk(0.01);
+        assert!(first < 1.5, "the first twentieth of a second goes at {first:.2} m/s of 5");
+        assert!((full - 5.0).abs() < 0.05, "after a second it walks at {full:.2} m/s");
+        assert!((0.1..0.6).contains(&slid) && then == 0.0, "let go, it comes to a stop: {slid:.2} m, then {then:.2} m");
+        let slow = walk(0.05).1;
+        assert!((slow - second).abs() < 0.05 * second, "a second's walk is {slow:.2} m at 20 frames a second and {second:.2} m at 100");
     }
 
     /// BUG-136, the homestead walk: the carried load's factor slows WALKING

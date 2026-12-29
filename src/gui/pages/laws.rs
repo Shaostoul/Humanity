@@ -407,7 +407,7 @@ mod tests {
             for _ in 0..2 {
                 let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(960.0, 2_000.0))), ..Default::default() };
                 shapes = ctx.run_pass(input, |ctx| {
-                    egui::Area::new(egui::Id::new(("one law", &r.id))).fixed_pos(egui::pos2(20.0, 20.0)).show(ctx, |ui| {
+                    egui::Area::new(egui::Id::unique(("one law", &r.id))).fixed_pos(egui::pos2(20.0, 20.0)).show(ctx, |ui| {
                         ui.set_width(800.0);
                         let id = ui.make_persistent_id(("law", r.id.as_str()));
                         let mut row = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, false);

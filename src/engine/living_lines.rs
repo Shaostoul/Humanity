@@ -610,7 +610,7 @@ pub(crate) struct Seen<'a> {
     pub to_render: &'a Pose,
     /// The ship's own frame, which what flies off a thing is played in.
     pub home: humanity_ship::home_frame::HomeFrame,
-    /// The ship's clock, seconds; None: whoever looks asked for less motion.
+    /// The trams' clock, real seconds; None: whoever looks asked for less motion.
     pub now_s: Option<f64>,
     /// How far over grass at a place in render space leans from somebody's feet, 0 to 1, by the ground's up.
     pub walked: &'a dyn Fn(Vec3, Vec3) -> f32,

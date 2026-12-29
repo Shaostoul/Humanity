@@ -73,7 +73,7 @@ fn painted(shape: &egui::Shape, clip: Rect, found: &mut Vec<Painted>) {
 pub(in crate::gui) fn preview(line: &egui::Response) {
     let now = line.ctx.cumulative_pass_nr();
     line.ctx.data_mut(|d| {
-        let marked = d.get_temp_mut_or_default::<(u64, Vec<Rect>)>(egui::Id::new("fit test previews"));
+        let marked = d.get_temp_mut_or_default::<(u64, Vec<Rect>)>(egui::Id::unique("fit test previews"));
         if marked.0 != now {
             *marked = (now, Vec::new());
         }
@@ -118,7 +118,7 @@ fn faults(page: &Page, size: egui::Vec2, also: &dyn Fn(&egui::Context)) -> Vec<S
     }
     let mut texts = Vec::new();
     out.expect("a frame").shapes.iter().for_each(|c| painted(&c.shape, c.clip_rect, &mut texts));
-    let previews = ctx.data(|d| d.get_temp::<(u64, Vec<Rect>)>(egui::Id::new("fit test previews"))).unwrap_or_default().1;
+    let previews = ctx.data(|d| d.get_temp::<(u64, Vec<Rect>)>(egui::Id::unique("fit test previews"))).unwrap_or_default().1;
     let say = |w: &str| w.chars().take(70).collect::<String>().replace('\n', " ");
     let mut wrong = Vec::new();
     let mut seen: Vec<&Painted> = Vec::new();
@@ -187,7 +187,7 @@ fn a_shortened_line_on_the_laws_page_is_a_fault_unless_it_is_marked() {
         assert!(humanity_core::i18n::set_language(code));
         let words = if code == "es" { "Una ley que no cabe en un sitio tan estrecho" } else { "A law" };
         let found = faults(&page, vec2(1280.0, 720.0), &|c| {
-            egui::Area::new(egui::Id::new("a line")).order(egui::Order::Foreground).fixed_pos(egui::pos2(500.0, 300.0)).show(c, |ui| {
+            egui::Area::new(egui::Id::unique("a line")).order(egui::Order::Foreground).fixed_pos(egui::pos2(500.0, 300.0)).show(c, |ui| {
                 ui.set_max_width(120.0);
                 let line = ui.add(egui::Label::new(words).truncate());
                 if marked {
