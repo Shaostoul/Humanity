@@ -27,6 +27,20 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-28, the evening: what is merged, and what waits for the Duet (branch claude/small-land)
+
+- **Merged today:** Spanish whole (143, 148 to 180), Bengali, Indonesian, Portuguese, Hindi, Filipino and Ilocano but for their first aid
+  parts (142, 144, 145, 181 to 183, 186 to 188, 194 to 196, 198 to 200, 202 to 204), the emergency numbers (193), the slang dictionary
+  (185), the shorter release doc (141). GitHub shows some of them as closed: their base was another branch, all their work is in main.
+- **Please first: the docs pull requests 135 to 140.** They are finished, and main has moved under them: 135 collides in 2 files, 140 in
+  more than ten (`docs/PAGES.md`, `data/help/topics.json`, `docs/FEATURES.md`, `docs/user/creating/`). Join 140, the top of the stack,
+  with main, keep main's words where the game changed, and say in the pull request that it holds 135 to 139 too.
+- **First aid in five languages (146, 184, 189, 197, 201)** still waits for a speaker. Their base is main now. Ilocano's needs the new
+  table of emergency numbers.
+- **The ship's spec sheet said "fusion".** `sheets.ship.reactors_hint` says nuclear and helium-cooled now; Spanish and Chinese still say fusion.
+- **Live weather** has a satellite that still flies (NASA's Aqua), and its words say how old the clouds are (`live_weather_hint` and its neighbours).
+- **Screens on walls** nobody uses rest, and are painted again when something on them changes (`docs/design/in-world-screens.md`).
+
 ### 2026-12-28, light, clouds and sea (branch claude/light-ready)
 
 What a person sees:
