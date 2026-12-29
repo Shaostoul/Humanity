@@ -43,7 +43,7 @@ just test-lib --crate humanity-core
 | Item | References | From |
 |---|---:|---|
 | `i18n::t` | 424 | gui 360, engine 45, net 10, ship 5, base 4 |
-| `i18n` | 382 | gui 327, engine 39, net 15, renderer 1 |
+| `i18n` | 383 | gui 328, engine 39, net 15, renderer 1 |
 | `i18n::tf` | 270 | gui 206, engine 38, ship 18, net 7, renderer 1 |
 | `storage::data_dir` | 224 | gui 111, engine 37, systems 28, renderer 21, relay 11, ship 11, net 3, base 1, terrain 1 |
 | `hot_reload::data_store::DataStore` | 197 | systems 110, engine 80, gui 4, net 1, relay 1, ship 1 |
@@ -51,7 +51,7 @@ just test-lib --crate humanity-core
 | `ecs::components` | 107 | systems 71, engine 33, net 1, relay 1, ship 1 |
 | `embedded_data::load_data_or_embedded` | 92 | systems 25, engine 20, renderer 17, gui 15, net 6, relay 4, ship 4, terrain 1 |
 | `text::prefix` | 92 | gui 62, relay 15, net 11, base 2, engine 1, systems 1 |
-| `i18n::t_dyn` | 88 | gui 63, engine 17, ship 5, net 1, relay 1, systems 1 |
+| `i18n::t_dyn` | 87 | gui 62, engine 17, ship 5, net 1, relay 1, systems 1 |
 | `vertex::Vertex` | 84 | engine 39, renderer 22, ship 21, terrain 2 |
 | `frame_costs::stage` | 82 | engine 45, renderer 17, systems 16, gui 4 |
 | `debug::push_debug` | 79 | gui 44, net 25, engine 10 |

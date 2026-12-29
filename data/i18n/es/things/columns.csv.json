@@ -1,0 +1,27 @@
+{
+  "words": {
+    "unit/days": "días",
+    "unit/L/day": "L/día",
+    "unit/°C": "°C",
+    "unit/m²": "m²",
+    "unit/mol/m²/day": "mol/m²/día",
+    "unit/g/kg": "g/kg",
+    "unit/kg": "kg",
+    "unit/m/s": "m/s",
+    "unit/L": "L",
+    "unit/clo": "clo",
+    "unit/m": "m",
+    "unit/W": "W",
+    "unit/s": "s",
+    "unit/kg/m³": "kg/m³",
+    "unit/MPa": "MPa",
+    "unit/W/(m·K)": "W/(m·K)",
+    "unit/u": "u",
+    "unit/g/cm³": "g/cm³",
+    "unit/K": "K",
+    "unit/ppm": "ppm",
+    "unit/g/mol": "g/mol",
+    "unit/mg/kg": "mg/kg",
+    "unit/min": "min"
+  }
+}

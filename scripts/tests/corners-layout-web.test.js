@@ -184,6 +184,69 @@ test('with the hints off an icon still says its name', { skip }, async () => {
   for (const p of (await lines('off')).filter((q) => q.column)) assert.deepEqual([p.bold, p.rest], [p.name, null], p.name);
 });
 
+// 13.34 (2026-12-28, the operator: "Let's make the question mark ... the animated rgb effect like the channeling", "Maybe we
+// should also include text below it? Like \"help\"?" and "Those black bars shouldn't be there. That area should be space/stars").
+// LIFE'S AND PLAY'S CORNERS ARE PICTURES (2026-12-28, navigation-redesign.md 13.35): the sunflower ship and the helmet's
+// seal. Each is really fetched, stands in the very corner and is as large as the triangle holds. Seen red the same day on
+// the web as it was (a house), and with Play's the helmet in lines.
+test("Life's and Play's corners are round pictures as large as their triangles hold", { skip }, async () => {
+  if (!server) server = await PW.serve();
+  if (!browser) browser = await PW.openBrowser();
+  const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+  await browser.cdp('Page.enable', {}, sessionId);
+  await browser.cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false }, sessionId);
+  await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/tasks` }, sessionId);
+  await PW.settled(browser.cdp, sessionId);
+  const seen = await PW.run(browser.cdp, sessionId, async () => {
+    const tri = (c) => document.querySelector('.hos-corner[data-corner="' + c + '"] > .hos-corner-tri');
+    const look = async (corner) => {
+      const pic = tri(corner).querySelector('image');
+      if (!pic) return null;
+      const at = pic.getBoundingClientRect(), side = tri(corner).getBoundingClientRect(), name = pic.getAttribute('href');
+      const file = await fetch(name).then((r) => r.ok && r.blob()).then((b) => createImageBitmap(b));
+      return { name: name.split('/').pop(), left: at.left, off: corner === 'top_left' ? at.top : Math.round(side.bottom - at.bottom), share: at.width / side.width, square: file.width === file.height && file.width >= 192 };
+    };
+    return [await look('top_left'), await look('bottom_left')];
+  });
+  for (const [k, name] of ['sunflower-ship.webp', 'helmet-seal.webp'].entries()) {
+    const p = seen[k];
+    assert.ok(p, name + ': its corner has a picture: ' + JSON.stringify(seen));
+    assert.deepEqual([p.name, p.left, p.off, p.square], [name, 0, 0, true], 'in the corner itself: ' + JSON.stringify(p));
+    assert.ok(p.share > 0.57 && p.share <= 2 - Math.SQRT2 + 0.001, name + ': as large as the triangle holds: ' + p.share);
+  }
+});
+
+test('the question mark calls in moving colours with its word, and the sky goes on into the bars', { skip }, async () => {
+  if (!server) server = await PW.serve();
+  if (!browser) browser = await PW.openBrowser();
+  const look = async (height, motion) => {
+    const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+    await browser.cdp('Page.enable', {}, sessionId);
+    await browser.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: motion }] }, sessionId);
+    await browser.cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/tasks` }, sessionId);
+    return PW.run(browser.cdp, sessionId, async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 80 && !(document.querySelector('.hos-corner-names') && document.querySelector('#hos-corners-ground .hos-space img')); i++) await wait(100);
+      await wait(500);
+      const mark = document.querySelector('.hos-corner-names'), word = mark.querySelector('.hos-corner-under'), box = (e) => e.getBoundingClientRect();
+      const m = box(mark), w = box(word), bar = document.getElementById('hos-corners-ground');
+      const pic = (q) => { const all = [...document.querySelectorAll(q + ' .hos-space-img img')]; return all.length && all[all.length - 1].getAttribute('src'); };
+      const drift = (e) => { const a = e.getAnimations()[0]; return a ? a.startTime : null; };
+      return { moves: getComputedStyle(mark).animationName, ring: getComputedStyle(mark).boxShadow, word: w.height ? word.textContent : '', inside: w.left >= m.left && w.right <= m.right && w.top >= m.top && w.bottom <= m.bottom,
+        sky: pic('#hos-space-bg'), bars: pic('#hos-corners-ground'), cut: getComputedStyle(bar).clipPath.startsWith('polygon(evenodd'), together: drift(document.getElementById('hos-space-bg')) === drift(bar.querySelector('.hos-space')) };
+    });
+  };
+  const [tall, low, still] = await Promise.all([look(1080, 'no-preference'), look(600, 'no-preference'), look(1080, 'reduce')]);
+  assert.equal(tall.moves, 'hos-lit-word', 'its colour moves');
+  assert.equal(still.moves, 'none', 'with less motion asked for it holds still');
+  for (const p of [tall, low, still]) assert.match(p.ring, /inset/, 'its ring is there');
+  assert.deepEqual([tall.word, tall.inside, low.word], ['Help', true, ''], 'the word stands inside the button, and is left out where a button is low');
+  for (const p of [tall, low, still]) assert.ok(p.sky && p.bars === p.sky && p.cut && p.together, 'the bars show the same sky, cut to the bars, in step with the page\'s: ' + JSON.stringify(p));
+});
+
 test('the question mark shows every name at once, none over another', { skip }, async () => {
   if (!server) server = await PW.serve();
   if (!browser) browser = await PW.openBrowser();

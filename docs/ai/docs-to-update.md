@@ -75,6 +75,11 @@ Most of it has entries of its own further down (street art, the cloud of stars, 
 - Docs: `docs/user/` where it shows or tells of a home's garden and of the town square (new pictures: home 1's borders, the apple tree);
   `docs/user/creating/` where it lists the garden files, for `data/ship/lawns.ron` and `data/homes/gardens/street_*.ron`.
 
+### 2026-12-28, Life's corner is the sunflower ship, Play's the helmet (branch claude/corner-pictures)
+
+Updated in the commit: `navigation-redesign.md` (13.35), `FEATURES.md`, `docs/user/creating/top-menu.md`. Out of date: any
+guide that says Life's corner is a house or Play's a controller, and pictures that show them.
+
 ### 2026-12-28, a question mark that shows every button's name, and Download on the website (branch claude/every-name)
 
 At the end of System's column (top right), after More, a question mark on a darker part shows the name of every
@@ -1223,3 +1228,10 @@ Single hairs (Off, Some, Full; Full as it ships).
   about modding effects the lines `cloud`, `billows`, `glow` and `moves` (`data/effects/README.md` has them all), and `data/cloud_dice.ron`, from which "Surprise me" deals.
 - **Snow caps** (2026-12-27, docs/design/snow.md): the same page's table of files gets `data/weather/lasting_snow.ron`, where snow lies for weeks
   on mountains and winter plains. A user page about the Earth may say that it is worked out from thirty years of measured air and rain.
+- **Turkish has begun** (2026-12-28, pull request 211 by hamitarsln, the first translation from outside): the language list has a sixth entry,
+  Türkçe, with 238 lines (the menus and the first choice of a language). `docs/FEATURES.md` (languages), `docs/ROADMAP.md` ("Localization in
+  5 languages") and `docs/design/how-to.md` ("the app's five languages") still say five.
+- **Spanish is almost whole** (2026-12-28, pull requests 143 and 148 to 180): 98% of the lines and all 167 guides. Still missing: 431 lines written
+  after 25 December and 22 whose English changed (`node scripts/i18n-translate.js status es --list`). `docs/FEATURES.md` (languages) still says 12,400
+  of 41,700. An example address in the Spanish, tusitio.com, belongs to somebody: example.com is the safe one.
+- 2026-12-28, /hi is new (web/pages/hi.html, `hi_page.*` in data/i18n/en.json, 41 new words): it needs translating in every language that is in the app; the outreach texts and printed-card notes that call /hi "one short growing guide" are out of date. The question mark in System's column has "Help" under it and moving colours, and the website's bars show the sky (navigation-redesign.md 13.34): the guides to the menu may say so.

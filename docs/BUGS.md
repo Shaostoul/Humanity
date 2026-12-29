@@ -13166,7 +13166,7 @@ the ground: each cloud has its shadow beside it, with a soft edge. Cost near Ear
 **Mended:** it is held back the same way (08-sky-light.wgsl, 83-open-sky.wgsl). Seen in the game from the same two heights.
 Test: the Moon's in key_lights.rs, which reads both files.
 
-## BUG-NEW: the ring's roof and far walls went one flat blue and teal, and nothing said why (FIXED 2026-12-28, found 2026-12-28)
+## BUG-853: the ring's roof and far walls went one flat blue and teal, and nothing said why (FIXED 2026-12-28, found 2026-12-28)
 
 **Symptom**: on a night walk the roof was one bright blue with thin green lines and the far floor flat teal, unlit, while the ground stayed
 black. An explosion burned in both pictures and was suspected first.
@@ -13176,7 +13176,7 @@ and C, and pressing it said nothing.
 **Fix**: X and Z say on the screen what they did and which key goes on (`graphics.zone_look_now`, `graphics.zone_view_now`,
 `src/engine/frame_keys.rs`). The view itself stays.
 
-## BUG-NEW-2: after a quick turn the grass was gone for half a second (FIXED 2026-12-28, found 2026-12-28)
+## BUG-854: after a quick turn the grass was gone for half a second (FIXED 2026-12-28, found 2026-12-28)
 
 **Symptom**: turning fast on a lawn aboard showed bare brown ground, and then the grass came back.
 **Root cause**: not the grass, which was drawn all along. The ship's floor is a tree of patches, fine near the eye and coarse far off, and
@@ -13186,7 +13186,7 @@ inside of a ring lies higher than the floor: a hand's breadth or more, over ever
 **Fix**: `round_m` in `data/ship/drums.ron` (`patches`): that far round the eye the patches are split and built whichever way it looks, and
 only what is in view is drawn. Test: `surface_patches_round_the_eye_are_ready_for_a_turn`.
 
-## BUG-NEW-3: the little trains on the sidewalks had no steam (FIXED 2026-12-28, found 2026-12-28)
+## BUG-855: the little trains on the sidewalks had no steam (FIXED 2026-12-28, found 2026-12-28)
 
 **Symptom**: the engines on the glowing rails ran with no steam to be seen, by day or by night.
 **Root cause**: two things. The puffs were given out in render space, and the street turns with its ring under render space, so each was swept

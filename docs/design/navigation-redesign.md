@@ -2336,3 +2336,47 @@ Code: `src/gui/widgets/hint/every.rs`, `src/gui/widgets/hint.rs` (`paint_line`, 
 `web/shared/every-name.js` (loaded on the first press), `web/shared/shell.js` (`navColumn`, `navEveryName`).
 Tests: `src/gui/pages/menu/corners_every_name_tests.rs`, `scripts/tests/corners-layout-web.test.js` 5.
 Checked against the code 2026-12-28.
+
+### 13.34 The question mark calls for the eye, and the sky goes on into the bars (operator, 2026-12-28; built the same day)
+
+> Let's make the question mark for revealing all the button logos the animated rgb effect like the channeling.
+
+> Maybe we should also include text below it? Like "help"?
+
+> Those black bars shouldn't be there. That area should be space/stars.
+
+Checked against the code 2026-12-28: `src/gui/pages/menu/realm_buttons.rs` (`Ground::Calling`, `face`, `under`), `src/gui/pages/menu/corners.rs`
+(`column`, `lit_word`), `web/shared/shell.js` (`.hos-corner-names`, `.hos-corner-under`, `hosSpacePane`, `.hos-corners-ground`), `web/shared/ground.js`.
+
+- **The moving colours:** the question mark's icon and a ring round it take the menu's channeling colour, the one the lit corner's word has, always
+  readable on its part of the column. Under the pointer, the keyboard, or while the names show, it is a button like the others. With animations or
+  the changing colours off, the ring stays and holds still.
+- **"Help" under it** where the icons stand alone and a button is tall enough for both (about 40 points); lower, it is the icon alone. The word is the
+  Menu's own (`menu.help`), so every language that had it has it here.
+- **The website's bars** between the corners were filled with the page's black, because they cover what of the page has scrolled under them. They now
+  hold a second pane of the same sky, on the same drift and scroll, so it goes on from the page with no seam. With the sky off, in the light theme or
+  in high contrast they are the page's colour as before. The app has laid a chosen background under its bars since the Theme page's grounds.
+
+### 13.35 Life is the sunflower ship, Play the helmet (operator, 2026-12-28)
+
+The operator: "Can we set the life button to be a screenshot of the mothership straight on like the sunflower using max
+graphics while facing the sun so it's brightly illuminated? Then we have that project universe R&D logo idea for an icon
+for the game instead of the controller." In both apps:
+
+1. **Life's corner shows a small picture in its own colours**, `data/gui/icons/sunflower-ship.webp`, cut round and as large
+   as the triangle holds (28 points of its 48), in the very corner. It stands wherever Life's own icon does: the corner, the
+   Menu page, a phone's Menu. The picture there now is a stand-in, cut from a drawing of the solar sails; the photograph
+   from the game takes its place under the same name.
+2. **Play's corner shows the seal** of the operator's Project Universe, `data/gui/icons/helmet-seal.webp`, a picture as
+   large and as near the corner as Life's: a black disc in a thin orange ring, and the white helmet with its face, drawn
+   for 28 points (thicker lines, a bolder face, one ring for the ear piece, no words, which are only noise so small). Its
+   drawing is `assets/brand/project-universe/helmet-seal.svg`. The helmet in thin lines, tried first the same day, was
+   too small to tell what it was; `helmet.svg` stays among the icons for a place that wants one colour. The Avatar page
+   keeps the controller.
+3. **Any icon can be a picture**: a `.webp` or `.png` in `data/gui/icons/` goes before a drawing of the same name, square,
+   192 pixels or more, under about 40 KB. The app shows a new file at once; for the website run `node scripts/gen-icons.js`
+   when a name or an ending is new. The site publishes the folder (`scripts/sync-web-root.sh`).
+
+Code: `src/gui/widgets/icons/pictures.rs` (`is_picture`, `round_picture`), `src/gui/pages/menu/corners.rs` (`ROUND_SHARE`),
+`scripts/gen-icons.js` (`picture`), `web/shared/shell.js` (`navIcon`, `.hos-i-picture`). Tests:
+`a_picture_is_shown_round_in_its_own_colours`, `scripts/tests/web-root-retired.test.js`. Checked against the code 2026-12-28.

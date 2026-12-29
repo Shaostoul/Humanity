@@ -355,35 +355,37 @@
     var css = document.createElement('style');
     css.id = 'hos-space-bg-style';
     css.textContent =
-      '#hos-space-bg{position:fixed;top:0;left:0;right:0;bottom:0;z-index:calc(var(--z-page) - 1);overflow:hidden;pointer-events:none;}' +
+      '.hos-space{position:absolute;top:0;left:0;right:0;bottom:0;overflow:hidden;pointer-events:none;}' +
+      '#hos-space-bg{position:fixed;z-index:calc(var(--z-page) - 1);}' +
       // The image layer is 60vh taller than the viewport (30vh headroom above
       // and below) so the scroll parallax has real travel room.
-      '#hos-space-bg .hos-space-img{position:absolute;left:0;right:0;top:-30vh;height:160vh;' +
+      '.hos-space .hos-space-img{position:absolute;left:0;right:0;top:-30vh;height:160vh;' +
         'opacity:0.34;will-change:transform;}' +
       // Every picture of the ladder fills the layer the way the old CSS
       // background did (cover, centred, 35% down), stacked newest on top.
-      '#hos-space-bg img{position:absolute;top:0;left:0;width:100%;height:100%;' +
+      '.hos-space img{position:absolute;top:0;left:0;width:100%;height:100%;' +
         'object-fit:cover;object-position:center 35%;}' +
       // The tiny copy is blurred so its few dozen pixels read as a soft glow,
       // and reaches past the edges so the blur does not darken them.
-      '#hos-space-bg .hos-space-tiny{top:-60px;left:-60px;width:calc(100% + 120px);height:calc(100% + 120px);filter:blur(24px);}' +
+      '.hos-space .hos-space-tiny{top:-60px;left:-60px;width:calc(100% + 120px);height:calc(100% + 120px);filter:blur(24px);}' +
       // Pages that WANT the galaxy loud (the landing) set data-space-bright on
       // <html>; everything else stays faint for readability.
-      '[data-space-bright] #hos-space-bg .hos-space-img{opacity:0.6;}' +
+      '[data-space-bright] .hos-space .hos-space-img{opacity:0.6;}' +
       // Each sharper step fades in over the last; with reduced motion it just
       // appears (none under the attribute, below).
-      '#hos-space-bg{animation:hos-space-drift 240s ease-in-out infinite alternate;}' +
-      '#hos-space-bg .hos-space-step{animation:hos-space-in 0.8s ease-out both;}' +
+      '.hos-space{animation:hos-space-drift 240s ease-in-out infinite alternate;}' +
+      '.hos-space .hos-space-step{animation:hos-space-in 0.8s ease-out both;}' +
       '@keyframes hos-space-drift{from{transform:scale(1);}to{transform:scale(1.06);}}' +
       '@keyframes hos-space-in{from{opacity:0;}to{opacity:1;}}' +
-      '[data-reduced-motion] #hos-space-bg,[data-reduced-motion] #hos-space-bg *{animation:none !important;}' +
-      '[data-high-contrast] #hos-space-bg,' +
-      '[data-space-bg-off] #hos-space-bg,' +
-      '[data-theme="light"] #hos-space-bg{display:none;}';
+      '[data-reduced-motion] .hos-space,[data-reduced-motion] .hos-space *{animation:none !important;}' +
+      '[data-high-contrast] .hos-space,' +
+      '[data-space-bg-off] .hos-space,' +
+      '[data-theme="light"] .hos-space{display:none;}';
     document.head.appendChild(css);
 
     var bg = document.createElement('div');
     bg.id = 'hos-space-bg';
+    bg.className = 'hos-space';
     bg.setAttribute('aria-hidden', 'true');
     var img = document.createElement('div');
     img.className = 'hos-space-img';
@@ -394,6 +396,26 @@
     img.appendChild(tiny);
     bg.appendChild(img);
     document.body.insertBefore(bg, document.body.firstChild);
+
+    // THE SAME SKY IN THE BARS between the corners (13.34, 2026-12-28, the operator: "Those black bars shouldn't
+    // be there. That area should be space/stars"). The bars cover what of the page has scrolled under them, so they
+    // cannot simply be see-through: `host`, which stands over the page, gets a second pane of this sky, as large as
+    // the window, on the same picture, drift and scroll, so its picture goes on into the page's with no seam.
+    var panes = [img];
+    window.hosSpacePane = function (host) {
+      var pane = document.createElement('div');
+      pane.className = 'hos-space';
+      var layer = img.cloneNode(false);
+      layer.appendChild(img.lastChild.cloneNode(false));
+      pane.appendChild(layer);
+      host.appendChild(pane);
+      panes = panes.filter(function (p) { return p.isConnected; }).concat(layer);
+      var drift = function (e) { return e.getAnimations ? e.getAnimations()[0] : null; };
+      requestAnimationFrame(function () {
+        var mine = drift(pane), its = drift(bg);
+        if (mine && its) mine.startTime = its.startTime;
+      });
+    };
 
     // Climb the ladder: fetch a step only after the one before it has arrived,
     // so on a slow connection the small step never shares the line with a big
@@ -408,8 +430,9 @@
       pic.src = urls[0];
       function show() {
         img.appendChild(pic);
+        var shown = panes.slice(1).map(function (p) { return p.appendChild(pic.cloneNode(false)); }).concat(pic);
         function dropBelow() {
-          while (pic.previousSibling) img.removeChild(pic.previousSibling);
+          shown.forEach(function (p) { while (p.previousSibling) p.parentNode.removeChild(p.previousSibling); });
         }
         // With no fade (reduced motion) the pictures beneath go at once; with
         // one, when it has finished. Not on a timer: a tab in the background
@@ -452,10 +475,10 @@
       ticking = true;
       requestAnimationFrame(function () {
         ticking = false;
-        if (reducedMotion()) { img.style.transform = ''; return; }
+        if (reducedMotion()) { panes.forEach(function (p) { p.style.transform = ''; }); return; }
         var max = window.innerHeight * 0.28;
         var y = Math.min(max, window.scrollY * 0.28);
-        img.style.transform = 'translate3d(0,' + (-y) + 'px,0)';
+        panes.forEach(function (p) { p.style.transform = 'translate3d(0,' + (-y) + 'px,0)'; });
       });
     }
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -1174,11 +1197,10 @@
     .hos-corners-ground, .hos-corners-tint { position: fixed; inset: 0; pointer-events: none; }
     /* The ground and the tint are the page layer's top: over the page, under everything that floats. */
     .hos-corners-ground {
-      z-index: calc(var(--z-page) + 98);
-      background: linear-gradient(var(--bg), var(--bg)) top / 100% var(--hos-cb-h) no-repeat,
-                  linear-gradient(var(--bg), var(--bg)) bottom / 100% var(--hos-cb-h) no-repeat,
-                  linear-gradient(var(--bg), var(--bg)) left / var(--hos-side-l) 100% no-repeat,
-                  linear-gradient(var(--bg), var(--bg)) right / var(--hos-side-r) 100% no-repeat;
+      z-index: calc(var(--z-page) + 98); background: var(--bg);
+      /* The window less the page's own part of it: the four bars, the sky going on in them (hosSpacePane). */
+      --hos-in-r: calc(100% - var(--hos-side-r)); --hos-in-b: calc(100% - var(--hos-cb-h));
+      clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--hos-side-l) var(--hos-cb-h), var(--hos-in-r) var(--hos-cb-h), var(--hos-in-r) var(--hos-in-b), var(--hos-side-l) var(--hos-in-b), var(--hos-side-l) var(--hos-cb-h));
     }
     /* The window's edges in the colour of the realm you are in (corners.rs vignette): strongest at
        the edge, gone a share of the window's shorter side in; under the sections, which hide it. */
@@ -1246,6 +1268,9 @@
     .hos-corner[data-corner="bottom_left"] > .hos-corner-tri .hos-i { left: 7%; bottom: 7%; }
     .hos-corner[data-corner="bottom_right"] > .hos-corner-tri { right: 0; bottom: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
     .hos-corner[data-corner="bottom_right"] > .hos-corner-tri .hos-i { right: 7%; bottom: 7%; }
+    /* A picture is round, so it goes in the corner itself, as large as the triangle holds (corners.rs ROUND_SHARE). */
+    .hos-corner[data-corner] > .hos-corner-tri .hos-i-picture { width: 58.6%; height: 58.6%; margin: -7%; }
+    .hos-corner-tri .hos-i-picture svg { display: block; width: 100%; height: 100%; }
     /* EVERY REALM'S PAGES IN A COLUMN FROM ITS CORNER (realm_buttons.rs column; 13.25, 2026-12-22, the
        operator: "Icons go vertical from their corner icon with its label. Icons can be by themselves"):
        down the window's side from the top corners, up it from the bottom ones, the first page nearest
@@ -1286,6 +1311,15 @@
     .hos-col-names { --hos-col-end: color-mix(in srgb, var(--realm-column) 60%, black) calc(var(--hos-col-s) + var(--hos-row-h)), var(--realm-column) 0; } /* theme-exempt: the corners' shades are the same in both themes */
     .hos-col-names[data-corner^="top"]::before { background: linear-gradient(to top, var(--hos-col-end)); }
     .hos-col-names[data-corner^="bottom"]::before { background: linear-gradient(to bottom, var(--hos-col-end)); }
+    /* The question mark calls for the eye (13.34, 2026-12-28): the menu's moving colours on its icon and in a ring
+       round it, the ones an active button and the lit corner's word take; under the pointer or the keyboard it is a
+       button like the others. Held still ([data-no-rgb], Reduce Motion) it keeps its ink and a quiet ring. */
+    .hos-corner-names { box-shadow: inset 0 0 0 2px currentColor; }
+    .hos-corner-names:not(:hover):not(:focus-visible):not([aria-pressed="true"]) { animation: hos-lit-word 3s linear infinite; }
+    [data-no-rgb] .hos-corner-names, [data-reduced-motion] .hos-corner-names { animation: none !important; }
+    .hos-corner-under { display: none; }
+    .hos-col.hos-icons.hos-tall .hos-corner-names { flex-direction: column; gap: 0; padding: 0 2px; }
+    .hos-col.hos-icons.hos-tall .hos-corner-under { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 14px; }
     .hos-corner-page[hidden] { display: none; }
     .hos-lang .hos-w, .hos-col.hos-icons .hos-corner-page-word { display: none; }
     /* The names chosen too ("How buttons show"): the icon at the window's side, its name inward. */
@@ -1678,6 +1712,7 @@
     "nav.download_hint": "Opens the Download page: the HumanityOS app for a computer or an Android phone, where the game and every tool work.", // i18n-exempt: en.json's words for its key
     "nav.show_names": "Show every name", // i18n-exempt: en.json's words for its key
     "nav.show_names_hint": "Shows every button's name at once. A press anywhere takes them away.", // i18n-exempt: en.json's words for its key
+    "menu.help": "Help", // i18n-exempt: en.json's words for its key
     "realm.clock_format": "{{year}}:{{month}}:{{day}}:{{hour}}:{{minute}}:{{second}}", // i18n-exempt: en.json's words for its key
     "realm.clock_utc": "{{time}} UTC", // i18n-exempt: en.json's words for its key
     "realm.clock_label": "The date and time, {{time}}", // i18n-exempt: en.json's words for its key
@@ -1745,7 +1780,7 @@
   var NAV_REALM_STYLE = "level";
   var NAV_REALM_ICON_HEIGHT = 44; // how tall a page's icon stands in its corner's column, where there is room (13.25)
   var NAV_REALMS = [
-    { id: "life", label: "Life", key: "realm.life", hint: "Your real life: your things and money, your home plans, notes, calendar and what you are learning. Opens everything in Life.", hintKey: "realm.life_hint", cornerHint: "Opens your Profile: who you are, your wallet, your market and your organisations. Life's pages are the icons below it.", cornerHintKey: "realm.life_corner_hint", page: "profile", icon: "home", corner: "top_left", colour: "--realm-life", groups: [ // i18n-exempt: en.json's words for its key
+    { id: "life", label: "Life", key: "realm.life", hint: "Your real life: your things and money, your home plans, notes, calendar and what you are learning. Opens everything in Life.", hintKey: "realm.life_hint", cornerHint: "Opens your Profile: who you are, your wallet, your market and your organisations. Life's pages are the icons below it.", cornerHintKey: "realm.life_corner_hint", page: "profile", icon: "sunflower-ship", corner: "top_left", colour: "--realm-life", groups: [ // i18n-exempt: en.json's words for its key
       { id: "belongings", label: "Belongings", key: "realm.group_belongings", items: [ // i18n-exempt: en.json's words for its key
         { id: "files", href: "/files", icon: "image", label: "Files", key: "nav.files", hint: "What people share on this server, the app's own folder, and your folders.", hintKey: "nav.files_hint" }, // i18n-exempt: en.json's words for its key
         { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Buy, sell or give away real things: look through what people have listed, and message the seller.", hintKey: "nav.market_hint" }, // i18n-exempt: en.json's words for its key
@@ -1810,7 +1845,7 @@
         { id: "theme", href: "/theme", icon: "palette", label: "Theme", key: "nav.theme", hint: "How the whole app looks: its colors, icons, sizes, the four corners and what moves.", hintKey: "nav.theme_hint" } // i18n-exempt: en.json's words for its key
       ] }
     ] },
-    { id: "play", label: "Play", key: "realm.play", hint: "The game: Avatar (you, what you wear and carry, your quests and skills), your home, the Workshop and Colony. Opens everything in Play.", hintKey: "realm.play_hint", cornerHint: "Opens Avatar: you, what you wear and carry, your quests and skills. Play's pages are the icons above it.", cornerHintKey: "realm.play_corner_hint", page: "play", icon: "games", corner: "bottom_left", colour: "--realm-play", groups: [ // i18n-exempt: en.json's words for its key
+    { id: "play", label: "Play", key: "realm.play", hint: "The game: Avatar (you, what you wear and carry, your quests and skills), your home, the Workshop and Colony. Opens everything in Play.", hintKey: "realm.play_hint", cornerHint: "Opens Avatar: you, what you wear and carry, your quests and skills. Play's pages are the icons above it.", cornerHintKey: "realm.play_corner_hint", page: "play", icon: "helmet-seal", corner: "bottom_left", colour: "--realm-play", groups: [ // i18n-exempt: en.json's words for its key
       { id: "start", label: "Start", key: "realm.group_start", items: [ // i18n-exempt: en.json's words for its key
         { id: "play", href: "/avatar", icon: "games", label: "Avatar", key: "nav.avatar", hint: "You in the game: your characters, what you wear and carry, your quests and skills, and the way into the world.", hintKey: "nav.avatar_hint" } // i18n-exempt: en.json's words for its key
       ] },
@@ -2039,6 +2074,8 @@
     var span = navEl('span', 'hos-i', { 'aria-hidden': 'true' });
     if (name === 'humanity') { span.className = 'hos-i hos-h'; span.textContent = 'H'; } // i18n-exempt: the brand mark, not a word
     else if (name && window.hosIcon) span.innerHTML = hosIcon(name, size || 16);
+    // A picture, in its own colours (Life's sunflower ship): a corner shows it larger.
+    if (span.querySelector && span.querySelector('image')) span.className += ' hos-i-picture';
     return span;
   }
   function navWords(text, cls) { var s = navEl('span', 'hos-w' + (cls ? ' ' + cls : '')); s.textContent = text; return s; }
@@ -2427,6 +2464,8 @@
       });
       every.appendChild(navIcon('question', 20));
       every.appendChild(navWords(navWord('nav.show_names'), 'hos-corner-page-word'));
+      // With the icons alone, what it is for stands under it where a button is tall enough (13.34; realm_buttons.rs `under`).
+      every.appendChild(navWords(navWord('menu.help'), 'hos-corner-under'));
       every.addEventListener('click', navEveryName);
       col.className += ' hos-col-names';
       col.appendChild(every);
@@ -2447,7 +2486,7 @@
   // file says (NAV_REALM_ICON_HEIGHT) where they fit, less as the window asks, down to NAV_COL.least (a
   // finger's on a touch screen); where even that is too tall, each column has its share by its count of buttons and its
   // last place is More (System's, which holds the chapters, ends in More and the question mark). Returns the height and how many pages each shows.
-  var NAV_COL = { least: 28, touch: 44, gap: 8 };
+  var NAV_COL = { least: 28, touch: 44, gap: 8, word: 40 };
   function navColumns(top, bottom, room, least) {
     var both = [top, bottom];
     var count = function (c) { return c ? c.pages + (c.chapters ? 2 : 0) : 0; };
@@ -2481,13 +2520,15 @@
       return { cols: cols, fit: fit, width: s[2] };
     });
     // One height for both sides, so their icons stand level.
-    root.setProperty('--hos-row-h', Math.min(sides[0].fit.row, sides[1].fit.row) + 'px');
+    var row = Math.min(sides[0].fit.row, sides[1].fit.row);
+    root.setProperty('--hos-row-h', row + 'px');
     sides.forEach(function (s) {
       var wide = 0;
       s.cols.forEach(function (c, k) {
         if (!c) return;
         c.links.forEach(function (a, i) { a.hidden = i >= s.fit.shown[k]; });
         c.more.hidden = !c.chapters && s.fit.shown[k] >= c.links.length;
+        c.el.classList.toggle('hos-tall', row >= NAV_COL.word); // room for the word under the question mark
         wide = Math.max(wide, tall);
         if (!c.names) return;
         // The names chosen too: as wide as the longest.
@@ -2749,6 +2790,7 @@
     if (!ground) {
       ground = navEl('div', 'hos-corners-ground', { id: 'hos-corners-ground', 'aria-hidden': 'true' });
       document.body.appendChild(ground);
+      if (window.hosSpacePane) window.hosSpacePane(ground);
     }
     // The chat's own realm colour (Society's blue): the chat box's edge and its inward tint
     // (corners.rs chat_colour).

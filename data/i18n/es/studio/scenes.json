@@ -1,0 +1,22 @@
+{
+  "words": {
+    "scenes/0/name": "Principal",
+    "scenes/1/name": "Empezamos pronto",
+    "scenes/2/name": "Ya vuelvo",
+    "scenes/3/name": "Intermedio",
+    "scenes/4/name": "Final",
+    "scenes/5/name": "Compartir pantalla",
+    "scenes/6/name": "Solo cámara",
+    "scenes/7/name": "Solo chat"
+  },
+  "made_from": {
+    "scenes/0/name": "707979",
+    "scenes/1/name": "246b2f",
+    "scenes/2/name": "9c5f68",
+    "scenes/3/name": "ba9382",
+    "scenes/4/name": "28d0ed",
+    "scenes/5/name": "6c2786",
+    "scenes/6/name": "620723",
+    "scenes/7/name": "60cd4c"
+  }
+}
