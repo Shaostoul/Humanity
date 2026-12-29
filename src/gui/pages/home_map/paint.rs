@@ -301,6 +301,8 @@ impl Map<'_> {
         } else if !tall && m.x > at.left() + 30.0 && m.x < at.right() - 30.0 {
             self.label(main, pos2(m.x, at.top() + 11.0), Align2::CENTER_CENTER, 13.0, gold, false);
         }
+        let box_of = |words: &str, at: Pos2, size: f32| Align2::CENTER_CENTER.anchor_size(at, self.paint.layout_no_wrap(words.to_string(), FontId::proportional(size), gold).size());
+        let main_box = box_of(main, pos2(m.x, at.top() + 11.0), 13.0);
         // Far off: which end is the ship's glass front, and every ninth street down the side.
         if dots > 0.2 {
             // A town square that stands at the box's edge leaves no room there for its street's name.
@@ -332,7 +334,8 @@ impl Map<'_> {
             let words = tf("ship_zones.street_n", &[("n", &n)]);
             for b in 0..self.p.blocks {
                 let q = self.to((b as f64 + 0.5) * self.p.pitch_s, self.p.street_x(n));
-                if at.shrink(8.0).contains(q) {
+                // Not over Main Street's name, which is longer in some languages ("Calle Principal").
+                if at.shrink(8.0).contains(q) && (tall || !box_of(&words, q, size as f32).intersects(main_box)) {
                     self.label(&words, q, Align2::CENTER_CENTER, size, fade(gold, near), tall);
                 }
             }
