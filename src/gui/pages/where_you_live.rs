@@ -42,7 +42,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use egui::{Color32, RichText};
-use humanity_core::i18n::{t, tf, tn};
+use humanity_core::i18n::{add_sentence, t, tf, tn};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards, Button, Hint};
@@ -576,6 +576,12 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
                     say(ui, theme, t("where_you_live.refused_not_open"), theme.warning());
                     ui.add_space(theme.spacing_xs);
                 }
+                // Read before one is picked (data/server/homes.ron `may_reset`): the short words, since the picker's column has room for no more
+                // (showroom_tests.rs `the_picker_reads_evenly_at_the_operators_size`). All of it stands on Your home (home_map.rs).
+                if a.may_reset && (a.open != Some(false) || a.held_for_you.is_some()) {
+                    say(ui, theme, t("home_map.may_reset_short"), theme.text_primary());
+                    ui.add_space(theme.spacing_xs);
+                }
                 heading(ui, theme);
                 if a.starts.is_empty() && a.refused.is_none() {
                     say(ui, theme, t("where_you_live.none_offered"), theme.text_secondary());
@@ -631,7 +637,11 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
                 say(ui, theme, &line, theme.warning());
             } else if a.chose && a.plot.is_some() {
                 ui.add_space(theme.spacing_xs);
-                say(ui, theme, t("where_you_live.chosen"), theme.success());
+                let mut line = t("where_you_live.chosen").to_string();
+                if a.may_reset {
+                    add_sentence(&mut line, t("home_map.may_reset_short"));
+                }
+                say(ui, theme, &line, theme.success());
             }
             if asking {
                 say(ui, theme, t("where_you_live.asking"), theme.text_secondary());
