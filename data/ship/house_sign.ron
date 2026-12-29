@@ -1,0 +1,51 @@
+// HumanityOS A HOUSE NUMBER BY EVERY GATE (2026-12-25; docs/design/ship-homes-and-logistics.md question 19, 9): a small board on
+// a post beside each home's front walk, with the home's number on it and its address under that. Read by
+// crates/humanity-ship/src/house_sign.rs; the running game reads it again when you save it.
+(
+    // Where the post stands: metres along the street from the middle of the front walk, to your right as you go in (below 0:
+    // to your left, between the walk and the home's parking space), and metres out from the plot's edge into the grass.
+    beside_m: -2.0,
+    out_m: 0.3,
+    // How far off a sign is still drawn, metres.
+    drawn_m: 60.0,
+    // The post's width and how high it stands, which is the board's top too.
+    post_m: (0.07, 1.35),
+    // The board: how wide, how high and how thick.
+    board_m: (0.52, 0.32, 0.03),
+    // The two lines of words: how tall they are, and how high over the ground they stand. A line too long for the board
+    // is made smaller.
+    number: (tall_m: 0.15, up_m: 1.15),
+    address: (tall_m: 0.05, up_m: 1.07),
+    // What each line says. {number} is the home's number on its ring, {house} and {street} are its address.
+    number_says: "{number}",
+    address_says: "{house} Street {street}",
+    // Their paint, rows of data/ship/looks.ron: the post and the board, and the letters. The letters glow a little at night, so
+    // that a number is read from the street.
+    board_look: "dark_bronze_steel",
+    letters_look: "marking_white",
+    glow: 0.4,
+    // How thick a stroke is, as a share of the letter's height; and the room between two letters.
+    stroke: 0.13,
+    apart: 0.12,
+    // THE LETTERS, as strokes. Each has its width, then its strokes, in a box 1 high whose lower left corner is (0, 0).
+    //   Line([...])                              straight from point to point
+    //   Round(middle, (to the side, up), (from, to))   round a middle, in whole turns to the left from its right-hand side
+    // Add a letter by adding a row; the two lines above can then use it.
+    letters: {
+        ' ': (0.28, []),
+        '0': (0.60, [Round((0.30, 0.50), (0.23, 0.43), (0.0, 1.0))]),
+        '1': (0.38, [Line([(0.07, 0.72), (0.25, 0.93), (0.25, 0.07)])]),
+        '2': (0.60, [Round((0.30, 0.68), (0.23, 0.25), (0.47, -0.12)), Line([(0.468, 0.509), (0.08, 0.07), (0.53, 0.07)])]),
+        '3': (0.58, [Round((0.28, 0.715), (0.20, 0.215), (0.42, -0.25)), Round((0.28, 0.285), (0.23, 0.215), (0.25, -0.42))]),
+        '4': (0.64, [Line([(0.44, 0.07), (0.44, 0.93), (0.07, 0.30), (0.57, 0.30)])]),
+        '5': (0.58, [Line([(0.50, 0.93), (0.13, 0.93), (0.11, 0.53)]), Round((0.28, 0.335), (0.23, 0.265), (0.37, -0.40))]),
+        '6': (0.60, [Round((0.30, 0.325), (0.23, 0.255), (0.0, 1.0)), Round((0.62, 0.325), (0.55, 0.605), (0.5, 0.31))]),
+        '7': (0.58, [Line([(0.07, 0.93), (0.51, 0.93), (0.21, 0.07)])]),
+        '8': (0.58, [Round((0.29, 0.715), (0.19, 0.215), (0.0, 1.0)), Round((0.29, 0.285), (0.22, 0.215), (0.0, 1.0))]),
+        '9': (0.60, [Round((0.30, 0.675), (0.23, 0.255), (0.0, 1.0)), Round((-0.02, 0.675), (0.55, 0.605), (0.0, -0.19))]),
+        'S': (0.58, [Round((0.29, 0.715), (0.21, 0.215), (0.08, 0.75)), Round((0.29, 0.285), (0.22, 0.215), (0.25, -0.42))]),
+        'e': (0.52, [Line([(0.07, 0.36), (0.45, 0.36)]), Round((0.26, 0.36), (0.19, 0.29), (0.0, 0.87))]),
+        'r': (0.40, [Line([(0.09, 0.65), (0.09, 0.07)]), Round((0.28, 0.43), (0.19, 0.22), (0.5, 0.20))]),
+        't': (0.38, [Line([(0.17, 0.88), (0.17, 0.07), (0.31, 0.07)]), Line([(0.07, 0.64), (0.31, 0.64)])]),
+    },
+)

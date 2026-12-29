@@ -193,6 +193,8 @@ pub struct RegionKind {
 /// The whole table.
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct RegionKinds {
+    /// How strong, folded and rayed the auroras are.
+    pub aurora: super::aurora::Aurora,
     pub kinds: Vec<RegionKind>,
 }
 
@@ -323,23 +325,25 @@ pub fn push_weather_region<C: Copy + PartialEq>(
 /// nothing with a storm except having a place and a size, and it needed no new
 /// uniform channel and no change to the record.
 ///
-/// The direction is the spin axis. Bodies spin about +Y, so the pole is the one
-/// direction that reads the same in the body frame and the world frame, which is
-/// why the atmosphere shader can compare against it without undoing the spin
-/// first. Any NON-polar region consumed there would have to, and would fail
-/// quietly if it did not.
+/// `north` is the way to the planet's MAGNETIC north pole
+/// (`PlanetDef::magnetic_north`), turned with the planet as it stands now: the
+/// emission pass, the only reader of band 2, works in the world frame. (The
+/// weather's regions are in the body's own frame, undone in the cloud shader.)
+/// Until 2026-12-26 it was the spin axis, 9 degrees from it on Earth.
 ///
-/// Geometry (ring angles, emitting altitudes) lives in the kind table, because
+/// Geometry (emitting altitudes) lives in the kind table, because
 /// where the oval sits and how high it glows are exactly the numbers someone
-/// will want to tune while looking at the sky. Read the altitude note there
-/// before changing the last two payload floats: they are fractions of the
-/// atmosphere shell, and the first version put the curtain at 15 to 149 km.
-pub fn push_auroral_ovals(regions: &mut Vec<EnvRegion>, kinds: Option<&RegionKinds>, body_km: f32) {
+/// will want to tune while looking at the sky, and how far the ring is from the
+/// pole, how strong it is, how folded and how rayed is `aurora` at that table's head (`super::aurora`). Read the
+/// altitude note there before changing the last two payload floats: they are
+/// fractions of the atmosphere shell, and the first version put the curtain at
+/// 15 to 149 km.
+pub fn push_auroral_ovals(regions: &mut Vec<EnvRegion>, kinds: Option<&RegionKinds>, body_km: f32, north: glam::Vec3) {
     let Some(kind) = kinds.and_then(|t| t.by_id("aurora")) else {
         return;
     };
-    for axis in [1.0_f32, -1.0] {
-        regions.push(kind.region_at([0.0, axis, 0.0], body_km, 1.0));
+    for pole in [north, -north] {
+        regions.push(kind.region_at(pole.to_array(), body_km, 1.0));
     }
 }
 

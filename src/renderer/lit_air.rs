@@ -589,7 +589,7 @@ impl Renderer {
             pass.set_bind_group(0, &over, &[]);
             pass.draw(0..3, 0..1);
         }
-        self.queue.submit([encoder.finish()]);
+        self.queue.hand_in(encoder);
         self.lit_air.before = keeps;
     }
 }

@@ -1,0 +1,19 @@
+{
+  "_comment": "Which garments' folds scripts/gen-cloth-folds.js works out, and of what cloth. MakeHuman made most of its clothes with folds in their relief picture; these have none there. A cloth: cut = how many pieces a triangle's side is cut into (about 4 mm each); round and long = how much more cloth there is round the body and along it than the garment's smooth surface (shares: 0.06 is 6% more); weight = how heavily it hangs; stiff = how much it stands up to being bent, 0 to 1 (stiffer cloth has fewer, larger folds); inside_mm, room_mm, slide_mm = how far a point may go in, out and along; steps = how long it is let hang. arms_deg = how far the arms come down from the pose the clothes were made in.",
+  "px": 1024,
+  "arms_deg": 36,
+  "cloths": {
+    "jersey": { "cut": 6, "round": 0.06, "long": 0.02, "weight": 1, "stiff": 0.35, "inside_mm": 5, "room_mm": 20, "slide_mm": 22, "steps": 1200 },
+    "sweatpants": { "cut": 6, "round": 0.05, "long": 0.012, "weight": 5, "stiff": 0.2, "inside_mm": 3, "room_mm": 22, "slide_mm": 30, "steps": 1600 },
+    "jacket": { "cut": 3, "round": 0.025, "long": 0.015, "weight": 1, "stiff": 0.6, "inside_mm": 2, "room_mm": 12, "slide_mm": 22, "steps": 1200 },
+    "suit trousers": { "cut": 6, "round": 0.03, "long": 0.004, "weight": 6, "stiff": 0.6, "inside_mm": 3, "room_mm": 20, "slide_mm": 30, "steps": 1600 }
+  },
+  "garments": [
+    { "id": "female_casualsuit01", "body": "makehuman_female", "upper": "jersey" },
+    { "id": "female_casualsuit02", "body": "makehuman_female", "upper": "jersey" },
+    { "id": "female_sportsuit01", "body": "makehuman_female", "upper": "jersey", "lower": "sweatpants" },
+    { "id": "male_casualsuit02", "body": "makehuman_male", "upper": "jersey" },
+    { "id": "male_casualsuit04", "body": "makehuman_male", "upper": "jersey" },
+    { "id": "male_elegantsuit01", "body": "makehuman_male", "upper": "jacket", "lower": "suit trousers" }
+  ]
+}

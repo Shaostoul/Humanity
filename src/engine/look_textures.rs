@@ -96,6 +96,8 @@ mod tests {
     /// THE CLOTHES' SIZES ARE KNOWN BEFORE THE SETTINGS ARE READ: Everything at its best weighs each level against the
     /// graphics card's memory at the start (gui/graphics_presets.rs), and with no sizes it would take the highest on
     /// any card. They were read on the first frame, after the settings (the critic, 2026-12-23).
+    ///
+    /// Seen red 2026-12-23 with the boot's read left out: "note_garments( is not in the boot".
     #[test]
     fn the_clothes_sizes_come_before_the_settings() {
         let boot = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/engine/engine_boot.rs"));

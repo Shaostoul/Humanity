@@ -126,6 +126,8 @@ const SLOPE_GAP: f32 = 4.0;
 /// How many strips a slanted corner's triangle is cut into; all but the tip's take its clicks
 /// ([`steps`], diagonal).
 const STEPS: usize = 6;
+/// The largest circle a corner's triangle holds, of its side (2 less the root of 2): a round picture's width there.
+const ROUND_SHARE: f32 = 2.0 - std::f32::consts::SQRT_2;
 /// Inside a band, beside what stands on it (the chat button's band; the WIP band has its own, wip_badge.rs).
 const BAND_PAD: f32 = 4.0;
 /// The vignette's paint-only layer, by egui id.
@@ -899,7 +901,18 @@ fn luminance(c: Color32) -> f32 {
 /// corners_tests.rs `tab_reads_the_bars_left_to_right`). escape_menu.rs `draw_nav_bar` calls it when
 /// [`on`], then bar.rs, then [`draw`].
 pub fn draw_first(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    names_key(ctx, state);
     draw_corners(ctx, theme, state, |c| c == Corner::TopLeft);
+}
+
+/// The key that presses the question mark (13.33; `show_names` in data/keybinds.toml). While words are being typed it
+/// types.
+fn names_key(ctx: &egui::Context, state: &GuiState) {
+    let keys = &state.prefs.keybinds;
+    let pressed = ctx.input(|i| i.events.iter().any(|e| keys.egui_pressed(humanity_core::input::bindings::GameAction::ShowNames, e)));
+    if pressed && !ctx.text_edit_focused() {
+        crate::gui::widgets::hint::every::toggle(ctx);
+    }
 }
 
 /// Draw the rest of the corners for this frame, after the top bar (bar.rs, between the top two):
@@ -1003,8 +1016,9 @@ fn phone_vignette(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
 
 /// Draw the corners `which` picks, each with its column after it (so Tab goes from the corner along its
 /// pages), and do what the one pressed does (realm_buttons.rs `opens`): open its realm's own page, its
-/// one page or its table of contents; and what was pressed in its column: a page, or More, its table of
-/// contents. The lit word's colour is worked out only when the lit corner is among them.
+/// one page or its table of contents; and what was pressed in its column: a page, More, its table of
+/// contents, or the question mark, every button's name (widgets/hint/every.rs). The lit word's colour is
+/// worked out only when the lit corner is among them.
 fn draw_corners(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, which: impl Fn(Corner) -> bool) {
     let menu = navigation::menu();
     let lit = lit(&menu, state);
@@ -1016,9 +1030,10 @@ fn draw_corners(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, which:
         let p = &placed.placed[i];
         let word = (lit == Some(i)).then(|| lit_word(ctx, theme, state.acting.attack_pulse_active, shades(theme, r).deep));
         let (pressed, stop) = corner(ctx, theme, &menu, r, p.own, word);
-        match column(ctx, theme, r, p, placed.icons, here.as_deref()) {
+        match column(ctx, theme, r, p, placed.icons, here.as_deref(), state.acting.attack_pulse_active) {
             Some(rb::Pressed::Page(b)) => page = Some(b),
             Some(rb::Pressed::More) => chosen = Some(r.id.clone()),
+            Some(rb::Pressed::Names) => crate::gui::widgets::hint::every::toggle(ctx),
             None => {}
         }
         // The realm's table of contents closed while the keyboard was in it: what opened it takes the
@@ -1074,7 +1089,7 @@ fn bottom_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 /// One realm's column (13.25) where the layout put it (`p`): its ground, a step darker than its corner's word, edged in its realm's colour down
 /// its inner side and along its slanted end, and its buttons (realm_buttons.rs `column`), on the corners'
 /// own layer. What was pressed in it, if anything.
-fn column(ctx: &egui::Context, theme: &Theme, r: &NavRealm, p: &Placed, icons: bool, here: Option<&str>) -> Option<rb::Pressed> {
+fn column(ctx: &egui::Context, theme: &Theme, r: &NavRealm, p: &Placed, icons: bool, here: Option<&str>, attack_pulse: bool) -> Option<rb::Pressed> {
     let rect = p.column?;
     let shape = column_shape(r.corner, rect, row_height(ctx, theme));
     layers::area(ctx, Id::unique(("nav_corner_column", r.id.as_str())), Layer::Primary)
@@ -1087,8 +1102,15 @@ fn column(ctx: &egui::Context, theme: &Theme, r: &NavRealm, p: &Placed, icons: b
             let turn = shape[1] + Vec2::new(inward(r.corner).x * line.width, 0.0);
             let along = std::iter::once(turn).chain(shape[1..].iter().copied()).collect();
             ui.painter().add(Shape::convex_polygon(shape, shades(theme, r).column(), Stroke::NONE));
+            if let Some((_, at)) = p.spots.iter().find(|(s, _)| *s == rb::Slot::Names) {
+                // The question mark's part, its slanted end included, a step darker (13.33).
+                let end = if r.corner.top() { rect.with_min_y(at.top()) } else { rect.with_max_y(at.bottom()) };
+                ui.painter().add(Shape::convex_polygon(column_shape(r.corner, end, row_height(ctx, theme)), shades(theme, r).end(), Stroke::NONE));
+            }
             ui.painter().add(Shape::line(along, line));
-            rb::column(ui, theme, r, &p.spots, rect, icons, here)
+            // The question mark in the menu's moving colours (13.34), read on its own darker part.
+            let call = lit_word(ctx, theme, attack_pulse, shades(theme, r).end());
+            rb::column(ui, theme, r, &p.spots, rect, icons, here, call)
         })
         .inner
 }
@@ -1213,8 +1235,12 @@ fn paint_triangle(p: &egui::Painter, theme: &Theme, r: &NavRealm, screen: Rect, 
     };
     let off = s * 0.07;
     let near = tri[0] + Vec2::new(d.x * off, d.y * off);
+    let named = crate::gui::widgets::icons::named(&r.icon);
+    // A picture is round, so it goes in the corner itself, as large as the triangle holds.
+    let round = style == LabelStyle::Level && named.as_ref().is_some_and(|i| i.is_picture());
+    let (near, icon) = if round { (tri[0], s * ROUND_SHARE) } else { (near, icon) };
     let ir = Rect::from_two_pos(near, near + Vec2::new(d.x * icon, d.y * icon));
-    if let Some(icon) = crate::gui::widgets::icons::named(&r.icon) {
+    if let Some(icon) = named {
         icon.paint_as(p, ir, theme.realm_ink_on(fill), here);
     }
     tri

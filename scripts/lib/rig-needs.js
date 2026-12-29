@@ -75,6 +75,11 @@ const RIGS = Object.freeze({
     lowImpact: "fps=30,window=keep",
     why: "where the game drew the other player frame by frame, what the relay accepted, and whether the figure is in the picture at all (--build, --starts, --household: the same rig)",
   },
+  "verify-newcomers": {
+    kind: "behaviour",
+    lowImpact: "1",
+    why: "who the server let in, where they stand and what they were told, read from the game itself; its two pictures are for a person, never judged",
+  },
   "verify-screens": {
     kind: "behaviour",
     lowImpact: "1",

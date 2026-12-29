@@ -11,7 +11,7 @@
 // frozen-jitter baseline 14.99, a plain 3x3 box blur of that same capture
 // 2.81, and the animated-jitter fix that actually removes the noise 5.35: it
 // ranks the blur first. It is still a fair
-// comparison between two renders that are equally sharp (the far-rung G5 gate
+// comparison between two renders that are equally sharp (the G5 gate
 // compares Ultra with High at one camera), but for any arm that filters
 // spatially or changes softness, use scripts/terminator-grain.js: noise over
 // real cloud detail at ~15 px, credited only when the detail is kept, with a

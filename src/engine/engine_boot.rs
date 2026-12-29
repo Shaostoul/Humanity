@@ -411,8 +411,9 @@ impl EngineState {
             solar_orbit_paths_at: None,
             shells: Default::default(),
             surroundings: Default::default(),
+            arriving: Default::default(),
             quest_places: None,
-            placeholder_objects: Vec::new(),
+            avatar_objects: Vec::new(),
             machine_objects: Vec::new(),
             decoration_objects: Vec::new(),
             hero_plant_missing: std::collections::HashSet::new(),
@@ -441,6 +442,7 @@ impl EngineState {
             machine_pick: Vec::new(),
             port_pick: Vec::new(),
             wall_colliders: Vec::new(),
+            walls_near: Default::default(),
             shut_doors: Vec::new(),
             pending_sfx: Vec::new(),
             pending_notice_sfx: Vec::new(),
@@ -492,17 +494,20 @@ impl EngineState {
             own_eye: None,
             attack_said: Default::default(),
             carried_light: Default::default(),
+            tried_lamps: Vec::new(),
             marks: Default::default(),
             air: Default::default(),
             lightning: Default::default(),
             clear_vessels: Default::default(),
+            water_sound: Default::default(),
+            home_waters: Default::default(),
+            water_tools: Default::default(),
             klaxon_s: 0.0,
             hit_feel: Default::default(),
             pending_hit_sfx: Vec::new(),
             swung: false,
             swings_a_thing: false,
             door_anim_time: 0.0,
-            avatar_obj_start: 0,
             avatar_base: Vec3::ZERO,
             fps_spawn: Vec3::new(0.0, 1.7, 0.0),
             showroom_backdrops: Vec::new(),
@@ -525,6 +530,7 @@ impl EngineState {
             elevator_state: std::collections::HashMap::new(),
             trams: Default::default(),
             town_life: Default::default(),
+            floor_map: Default::default(),
             closed_rooms_off: false,
             elevator_car_mesh: None,
             elevator_car_mat: None,
@@ -588,12 +594,14 @@ impl EngineState {
             aboard_bounds: None,
             zone_view: Default::default(),
             ground_now: Default::default(),
+            snow: Default::default(),
             moves: Default::default(),
             map_view: Default::default(),
             shared_build: Default::default(),
             death_packs: Default::default(),
             giving: Default::default(),
             home_signs: Default::default(),
+            shown_homes: Default::default(),
             screenshot_counter: 0,
             ship_world_pos: glam::DVec3::ZERO,
             cheat_travel_home: None,
@@ -605,10 +613,7 @@ impl EngineState {
             draw_bufs: Default::default(),
             probe_descend_mps: 0.0,
             cloud_ref_frame: None,
-            cloud_map_anchor: None,
-            cloud_map_reanchors: 0,
             weather_anchor: None,
-            cloud_map_regime: 0,
             cloud_prev_cam_local: None,
             cloud_prev_rot: None,
             sea_state_override: None,
@@ -663,8 +668,10 @@ impl EngineState {
             construction_history: ConstructionHistory::default(),
             live_publisher: None,
             movie: None,
+            astral: None,
             photo: None,
             photo_things: Default::default(),
+            ghost: Default::default(),
             pictures: Default::default(),
             stream_capture: crate::renderer::stream_capture::StreamCapture::new(),
         };
@@ -681,5 +688,22 @@ impl EngineState {
         // The world built before the pages: its star sky and planet surfaces start now (world_prep.rs).
         crate::engine::world_prep::at_boot(&mut state);
         state
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// THE FIRST THREAD HAS ROOM FOR THE APP (BUG-806): `boot` builds the app's whole state there and hands it on by value, several
+    /// copies deep, and each new field makes every one of them longer. So the stack build.rs asks Windows for is sixteen times that state.
+    #[test]
+    fn the_first_thread_has_room_for_the_app() {
+        let build = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("build.rs")).expect("build.rs");
+        let asked = build.split("rustc-link-arg-bins=/STACK:").nth(1).expect("build.rs asks for no stack");
+        let stack: usize = asked.split('"').next().and_then(|n| n.parse().ok()).expect("the stack's bytes");
+        let state = std::mem::size_of::<EngineState>().max(std::mem::size_of::<GuiState>());
+        eprintln!("the app's state is {state} bytes, the first thread's stack {stack}");
+        assert!(state * 16 <= stack, "the app's state is {state} bytes: a stack of {stack} is soon too short");
     }
 }

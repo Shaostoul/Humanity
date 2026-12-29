@@ -26,6 +26,8 @@ pub struct HomesArea {
     /// Index into machine_labels of the machine the player is currently looking at
     /// within interact range (walk-up interaction, v0.431). Recomputed each frame.
     pub targeted_machine: Option<usize>,
+    /// The crosshair prompt for a seat in somebody else's open home (engine/shown_home.rs). Empty: none is looked at.
+    pub seat_prompt: String,
     /// Crosshair prompt for the vehicle the player faces ("[E] drive Rover") or
     /// "[E] exit vehicle" while driving. Precomputed in lib.rs like the door prompt.
     pub vehicle_prompt: String,
@@ -66,6 +68,18 @@ pub struct HomesArea {
     /// The plot the person asked to move their home to, by its id, until the engine takes it
     /// (engine/home_address.rs).
     pub move_house: Option<String>,
+    /// The ship's rings as this world last said which homes on them are free, the person's own plot there, and until when
+    /// they may not move again: what the town square's floor map shows (engine/home_address.rs keeps them).
+    pub rings: Vec<humanity_ship::home_cells::RingMap>,
+    pub rings_mine: Option<humanity_ship::home_cells::PlotKey>,
+    pub move_wait_until: Option<std::time::Instant>,
+    /// Its homes are not open yet (data/server/homes.ron `open`): the map can be seen, and none of them chosen.
+    pub homes_not_open: bool,
+    /// `rings` is the ship's own, and nobody has said which homes on it are free: the server has not answered yet, or it
+    /// keeps its map of homes to itself.
+    pub rings_unsaid: bool,
+    /// What somebody at that map reads (engine/floor_map.rs).
+    pub floor_map: crate::gui::floor_map::FloorMapHud,
     /// When a server was asked to move it, until it answers.
     pub move_house_asked: Option<std::time::Instant>,
     /// The world the map of Your home (`home_map`) is of, and the plot it shows as theirs.
@@ -167,6 +181,16 @@ pub struct HomesArea {
     pub private_kinds: std::collections::BTreeSet<String>,
     /// The copy of a home looked round, and the way back (gui/home_look.rs, engine/home_look.rs). Never saved.
     pub look: crate::gui::home_look::HomeLook,
+    /// The sending of my home's copy while it is open to everybody (engine/open_rooms.rs). Never saved.
+    pub open_rooms: crate::net::open_rooms::OpenRooms,
+}
+
+impl HomesArea {
+    /// The plot of my home on this server, when that home is the one standing in the world I am in.
+    pub fn my_home_stands(&self) -> Option<&str> {
+        let held = self.home_answer.as_ref()?.plot.as_ref()?;
+        (self.household.my_plot.as_ref() == Some(&held.id) && self.look.now.is_none()).then_some(held.id.as_str())
+    }
 }
 
 impl Default for HomesArea {
@@ -178,6 +202,7 @@ impl Default for HomesArea {
             trees_start_collapsed: true,
             mine_tasks: None,
             targeted_machine: None,
+            seat_prompt: String::new(),
             vehicle_prompt: String::new(),
             home_view: None,
             home_tiles: Vec::new(),
@@ -192,6 +217,12 @@ impl Default for HomesArea {
             move_into: None,
             shared_room: None,
             move_house: None,
+            rings: Vec::new(),
+            rings_mine: None,
+            move_wait_until: None,
+            homes_not_open: false,
+            rings_unsaid: false,
+            floor_map: Default::default(),
             move_house_asked: None,
             home_map_of: None,
             home_map_asked: None,
@@ -227,6 +258,7 @@ impl Default for HomesArea {
             closed_to_visitors: Default::default(),
             private_kinds: Default::default(),
             look: Default::default(),
+            open_rooms: Default::default(),
         }
     }
 }

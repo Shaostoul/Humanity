@@ -66,7 +66,7 @@ fn drawn(way: &[Vec3], pace: f64, seed: u64) -> Drawn {
             sends.push(((n + 1) as f64 * FRAME + 0.02 + 0.03 * chance.next(), row.pack(None)));
         }
     }
-    // The relay (handlers/game_moves.rs): on each beat the newest move, once the pace allows it.
+    // The relay (src/relay/crowd/beat.rs): on each beat the newest move, once the pace allows it.
     let wait = (pace / BEAT).round() as i64;
     let (mut newest, mut sent_beat, mut said) = (None::<Vec<u8>>, i64::MIN / 2, Vec::new());
     let mut next = 0;

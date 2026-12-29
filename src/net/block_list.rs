@@ -198,6 +198,11 @@ impl BlockList {
         self.blocked_at(key).is_some()
     }
 
+    /// Whether a key that begins with `starts` may be a blocked one.
+    pub fn may_have(&self, starts: &str) -> bool {
+        lead_of(starts).is_some_and(|lead| self.marks.range(lead.clone()..).take_while(|(id, _)| id.starts_with(&lead)).any(|(_, m)| m.blocked()))
+    }
+
     /// When `key` was blocked, if it is.
     pub fn blocked_at(&self, key: &str) -> Option<u64> {
         if let Some(lead) = lead_of(key) {

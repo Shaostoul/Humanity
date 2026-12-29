@@ -584,10 +584,13 @@ server's shared world the server's rules decide both, as they do today.
 
 | Level | What it means |
 |---|---|
-| Off | None, on the ship or at a base. Nothing in the game needs an attack to be finished |
+| **Off (the one to start with since 2026-12-28)** | None, on the ship or at a base. Nothing in the game needs an attack to be finished |
 | Drills only | Practice, when you join one |
-| **Few (the one to start with, decided)** | The ship seldom, with a long warning. The base on its schedule, small |
+| Few (the one to start with until 2026-12-28) | The ship seldom, with a long warning. The base on its schedule, small |
 | Normal | The ship now and then, the base often |
+
+The operator, 2026-12-28: "The mothership has two rings. Ring 1 peaceful mode. Ring 2 combat mode. Ring 1 is what we're working on." and "No drill on the peaceful
+ring". Attacks are therefore off to start with, in one's own world and on a new server. Next: they follow the ring one stands on, so that ring 2 has them and ring 1 never does.
 
 **Fighting**: Forgiving (the one to start with) or Realistic.
 

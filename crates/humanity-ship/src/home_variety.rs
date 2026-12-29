@@ -426,7 +426,7 @@ pub fn finish_edits() -> u64 {
 
 /// Whether a save of `file` (a path under data/) changes how homes are finished; if so it is counted.
 pub fn note_edit(file: &str) -> bool {
-    let ours = [FINISHES_FILE, crate::ship_looks::LOOKS_FILE, crate::greenhouse::GREENHOUSES_FILE, crate::stones::STONES_FILE, crate::lawns::LAWNS_FILE].contains(&file) || file.strip_prefix(VARIETY_DIR).is_some_and(|f| f.starts_with('/'));
+    let ours = [FINISHES_FILE, crate::ship_looks::LOOKS_FILE, crate::greenhouse::GREENHOUSES_FILE, crate::stones::STONES_FILE, crate::streets::STREETS_FILE, crate::lawns::LAWNS_FILE].contains(&file) || file.strip_prefix(VARIETY_DIR).is_some_and(|f| f.starts_with('/'));
     if ours {
         EDITS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     }
@@ -751,27 +751,27 @@ mod tests {
 
     /// A PLOT IS THE SAME HOME WHOEVER ASKS, AND NO TWO THAT TOUCH ARE ALIKE (2026-12-23, ship-generator.md
     /// section 11, F3). A plot asked for alone is the model it is among a thousand; no home stands beside,
-    /// behind or across from its own model, the floor's two ends included (column 251 is next to column 0
+    /// behind or across from its own model, the floor's two ends included (column 255 is next to column 0
     /// over Main Street); and over the ring every model is as common as any other, to a tenth.
     #[test]
     fn a_plot_is_one_model_and_no_two_that_touch_are_alike() {
         let n = Recipe::load(&data(), "homestead").expect("data/homes/variety/homestead.ron").models;
-        let model = |row: u64, col: u64| model_of("steel_ship", &PlotKey::at(0, row, col, 252).to_string(), n);
+        let model = |row: u64, col: u64| model_of("steel_ship", &PlotKey::at(0, row, col, 256).to_string(), n);
         let mut each = vec![0u32; n];
         for row in 0..72 {
-            for col in 0..252 {
+            for col in 0..256 {
                 let mine = model(row, col);
                 each[mine] += 1;
-                assert_ne!(mine, model(row, (col + 1) % 252), "row {row}, columns {col} and the next");
+                assert_ne!(mine, model(row, (col + 1) % 256), "row {row}, columns {col} and the next");
                 assert!(row == 71 || mine != model(row + 1, col), "rows {row} and the next, column {col}");
             }
         }
-        let share = 72.0 * 252.0 / n as f32;
+        let share = 72.0 * 256.0 / n as f32;
         assert!(each.iter().all(|&k| (k as f32 / share - 1.0).abs() < 0.1), "{each:?} homes of each model, {share:.0} apiece");
-        let all = looks_of_plots(&data(), "steel_ship", [("r0-32-0", "homestead"), ("r0-33-0", "homestead"), ("park-r23", "park")].into_iter());
+        let all = looks_of_plots(&data(), "steel_ship", [("r0-32-0", "homestead"), ("r0-33-0", "homestead"), ("park-r0-24-1", "park")].into_iter());
         let alone = looks_of_plots(&data(), "steel_ship", [("r0-32-0", "homestead")].into_iter());
         assert_eq!(all.get("r0-32-0"), alone.get("r0-32-0"));
-        assert!(alone.contains_key("r0-32-0") && !all.contains_key("park-r23"), "a kind with no recipe is dealt nothing");
+        assert!(alone.contains_key("r0-32-0") && !all.contains_key("park-r0-24-1"), "a kind with no recipe is dealt nothing");
     }
 
     /// NO COB HOUSE UNDER STEEL, AND EVERY OPTION KEEPS ITS SHARE (2026-12-22, home-grid.md 13.1's
@@ -845,13 +845,13 @@ mod tests {
     #[test]
     fn homes_side_by_side_seldom_share_walls_and_roof() {
         let f = Finishes::load(&data()).expect("data/homes/finishes.ron");
-        let homes = ring(20, 252);
+        let homes = ring(20, 256);
         let finish = |s: usize, k: usize| plot_finish(&homes[s][k], &f).expect("every homestead is finished");
         let (mut pairs, mut walls_and_roof, mut whole) = (0, 0, 0);
         for s in 0..20 {
-            for k in 0..252 {
+            for k in 0..256 {
                 let a = finish(s, k);
-                for (s2, k2) in [(s + 1, k), (s, (k + 1) % 252)] {
+                for (s2, k2) in [(s + 1, k), (s, (k + 1) % 256)] {
                     if s2 < 20 {
                         let b = finish(s2, k2);
                         pairs += 1;
@@ -895,7 +895,9 @@ mod tests {
     /// NO ROOF ON THE RING IS A BARE SLAB (the operator, 2026-12-22, of the homes seen from outside: "They
     /// just kind of look like cement slabs for houses."): every solid slab open to the sky, in the
     /// shared places and in each kind of plot's design, is covered whole by the roof its design names,
-    /// a row of the finishes file. The player's own home names none: it changes only when they pick.
+    /// a row of the finishes file. The player's own home names none: it changes only when they pick. A roof people walk on
+    /// (a room of its own stands on it: the town hall's garden, home-grid.md 11.11) wears what lies in that room instead,
+    /// whose paths and beds fill it (`GardenPlan::floor`).
     ///
     /// Seen red 2026-12-22 with the mark taken off one slab: "mall: The market's roof is a bare slab", and
     /// with a roof misspelled: "mall: the roof steel_barell is no row of homes/finishes.ron".
@@ -908,14 +910,21 @@ mod tests {
         let mut bodies: Vec<(String, &HomeStructure)> = ship.zones.iter().filter(|z| z.id != home && !below(&z.id)).map(|z| (z.id.clone(), &z.body)).collect();
         // And the design of every kind of shared cell the generator lays out, seen from outside the ring.
         let cells = crate::ring_plots::cell_designs(&crate::ship_gen::GenData::load(&data()).expect("the generator reads").rules);
-        bodies.extend(cells.iter().flatten().filter_map(|c| Some((format!("a {}", c.kind), &crate::ship_structure::HomeDesign::built_in_ref(&c.kind)?.body))));
-        let mut roofs = 0;
+        bodies.extend(cells.iter().flatten().flatten().filter_map(|c| Some((format!("a {}", c.kind), &crate::ship_structure::HomeDesign::built_in_ref(&c.kind)?.body))));
+        let (mut roofs, mut walked) = (0, 0);
         for (id, body) in &bodies {
             let over = |s: &crate::home_structure::FloorSlab| body.floors.iter().any(|o| o.top > s.top + 1.0 && o.rect() == s.rect());
+            let gardens = crate::gardens::GardenPlan::for_place(&data(), crate::ring_plots::centre_of(id).0);
             for s in body.floors.iter().filter(|s| !s.passes_light() && !over(s)) {
                 roofs += 1;
                 let name = s.label.clone().unwrap_or_default();
                 assert!(s.roof_eaves.is_some(), "{id}: {name} is a bare slab");
+                if body.walked_on(s) {
+                    walked += 1;
+                    let laid = |z: &crate::home_structure::Zone| gardens.iter().any(|(_, g)| g.floor.is_some() && z.id.starts_with(&g.zone));
+                    assert!(body.zones.iter().filter(|z| (z.origin.1 - s.top).abs() < 0.01).all(laid), "{id}: people walk on {name}, and nothing is laid there");
+                    continue;
+                }
                 let pick = body.finishes.get(ROOF_CHOICE).unwrap_or_else(|| panic!("{id}: {name} names no roof"));
                 assert!(f.finishes.roofs.iter().any(|r| &r.id == pick), "{id}: the roof {pick} is no row of {FINISHES_FILE}");
                 assert!(body.finishes.get(TINT_CHOICE).is_none_or(|t| f.finishes.tint(t).is_some()), "{id}: its paint is no row of {FINISHES_FILE}");
@@ -923,7 +932,7 @@ mod tests {
             // Its roofs as drawn, from above: the covering's faces over each slab add up to its area.
             let slate = f.of_design(body).and_then(|p| Some(f.look(p.roof.as_ref()?).as_group()));
             let drawn = f.own_outside(body, &[], &[]);
-            for s in body.floors.iter().filter(|s| s.roof_eaves.is_some()) {
+            for s in body.floors.iter().filter(|s| s.roof_eaves.is_some() && !body.walked_on(s)) {
                 let (x0, z0, x1, z1) = s.rect();
                 let mut area = 0.0;
                 for g in drawn.iter().filter(|g| Some(&g.look) == slate.as_ref()) {
@@ -940,6 +949,7 @@ mod tests {
             }
         }
         assert!(roofs >= 5, "the town hall's two roofs, the mall's two and a commons' hall, not {roofs}");
+        assert!(walked >= 2 && walked % 2 == 0, "each town hall's two roofs are walked on, and no other: {walked}");
     }
 
     /// A HOME WEARS WHAT ITS PERSON PICKS (home-grid.md 13.6, rung 5). The shipped homestead with brick,

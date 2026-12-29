@@ -1,0 +1,36 @@
+// ASTRAL PROJECTION (F9 in the world): your body stays where it is, and you fly out of it as a ghost.
+// docs/design/astral-projection.md. Read by src/engine/astral.rs each time you leave your body.
+(
+    // How far from your body you may fly, metres, in a world of your own. From 1 to 100000.
+    leash_m: 10000.0,
+
+    // How fast you fly, metres a second, and how many times faster with the sprint key held.
+    speed_mps: 4.0,
+    fast: 5.0,
+    // A notch of the mouse wheel makes you this many times faster or slower, and the wheel stops at these two, metres a second.
+    notch: 1.5,
+    slowest_mps: 0.5,
+    fastest_mps: 400.0,
+    // How long you take to be up to speed, and to come to rest, seconds.
+    gathers_s: 0.35,
+
+    // As you leave you rise out of your body by yourself: this far back and up, metres, in this many seconds. With "Reduce motion"
+    // on you are there at once.
+    rises: (back_m: 1.6, up_m: 0.45, over_s: 1.8),
+
+    // Being pulled back: how long the way home takes, seconds, however far you are. With "Reduce motion" on the picture dims and
+    // you are back, in dims_s.
+    back_s: 1.7,
+    dims_s: 0.7,
+
+    // The thread of light from you to your body: how wide, metres, and how bright (0 to 1; 0 and there is none), how far it hangs
+    // down and sways, metres, and the beads of light that run along it to your body: one every so many metres, how fast, metres a
+    // second. With "Reduce motion" on it hangs still.
+    thread: (wide_m: 0.007, bright: 0.5, sags_m: 0.5, sways_m: 0.12, beads_m: 4.0, beads_mps: 1.4),
+
+    // What pulls you back at once: your body has lost this much health since you left it (of 100), has less than this share of its
+    // air left (0 to 1), or was moved this far from one moment to the next, metres (riding a tram is not that).
+    hurt: 5.0,
+    air_left: 0.5,
+    moved_m: 3.0,
+)

@@ -1,0 +1,23 @@
+// HOW OFTEN EACH KIND OF WEATHER COMES, by season (2026-12-26, crates/humanity-systems/src/weather_seasons.rs). A weather stays for 6 to 18 hours
+// of the game's time, then the next is drawn: a kind with twice the number comes twice as often. The numbers need not add up to 100.
+// Kinds: Clear, Cloudy, Rain, Storm, Snow, Fog, Sandstorm. Whether rain falls as rain or as snow is up to the air where it falls.
+// A world without air has none of this, and one without water no rain (body_environment.rs).
+//
+// Two sets: `Show` has clear nights often enough to see the stars and the northern lights, about one in three even in winter; `Real` is as
+// gray as a real winter by the sea. Save this file and the next weather is drawn by it.
+(
+    uses: Show,
+    show: (
+        spring: [(Clear, 40), (Cloudy, 27), (Rain, 23), (Fog, 5), (Storm, 5)],
+        summer: [(Clear, 55), (Cloudy, 25), (Rain, 10), (Sandstorm, 5), (Storm, 5)],
+        autumn: [(Clear, 35), (Cloudy, 22), (Rain, 25), (Fog, 8), (Storm, 10)],
+        winter: [(Clear, 32), (Cloudy, 18), (Snow, 28), (Fog, 7), (Rain, 10), (Storm, 5)],
+    ),
+    // Until 2026-12-26 the only set, written in the code: a game's guess at a cool, wet coast, not measured.
+    real: (
+        spring: [(Clear, 35), (Cloudy, 30), (Rain, 25), (Fog, 5), (Storm, 5)],
+        summer: [(Clear, 55), (Cloudy, 25), (Rain, 10), (Sandstorm, 5), (Storm, 5)],
+        autumn: [(Clear, 20), (Cloudy, 25), (Rain, 30), (Fog, 15), (Storm, 10)],
+        winter: [(Clear, 10), (Cloudy, 25), (Snow, 30), (Fog, 20), (Rain, 10), (Storm, 5)],
+    ),
+)

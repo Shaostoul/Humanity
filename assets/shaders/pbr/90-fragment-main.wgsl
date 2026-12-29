@@ -280,7 +280,7 @@ fn underwater_apply(color_in: vec3<f32>, world_pos: vec3<f32>, on_surface: bool)
     if (d <= 0.01) {
         return color_in;
     }
-    let sigma = vec3<f32>(WATER_EXT_R, WATER_EXT_G, WATER_EXT_B) * ext;
+    let sigma = sea_loss() * ext;
     let t = exp(-sigma * d);
     // In-scattered ambient of the water column: what remains once everything
     // else is absorbed. Blue-green and dark - what a distant seabed dissolves
@@ -359,6 +359,13 @@ fn water_shore_feather_top(cell_m: f32) -> f32 {
     return 1.0 + cell_m * 0.05;
 }
 
+// How much of the ground under it the sea covers when it is painted over it (from afar, and with clear water off): straight down over the sand a
+// hint shows, at a grazing sight none, and in deep water none, since light has to go down there and come back up. Until 2026-12-26 a floor 1,400 m
+// down shone through, with the square edge of the Sun's shadow map on it.
+fn sea_covers(fres: f32, depth_m: f32) -> f32 {
+    return 1.0 - 0.07 * clamp(1.0 - fres, 0.0, 1.0) * exp(-2.0 * sea_loss().g * depth_m);
+}
+
 fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     if (is_lake()) { return lake_shell(in); }
     // The calm layer under the waves, painted for a rig to find gaps by ({"sea_gaps":"1"}).
@@ -406,14 +413,15 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     }
     // Deep open-ocean body color (linear). The seabed under the shell keeps
     // the graded bathymetry albedo; this is only the water column's own hue.
-    var deep = vec3<f32>(0.013, 0.055, 0.11);
+    // A murky bay's is green (sea_hue, 92-clear-water.wgsl), and no sand shines through its shallows.
+    var deep = sea_hue(vec3<f32>(0.013, 0.055, 0.11), vec3<f32>(0.016, 0.050, 0.042));
     // Shallow water is turquoise: the column is too thin to absorb the
     // seabed's warmth, so mix toward a bright green-blue over the first
     // ~9 m of depth.
     // Near the eye the sea is clear and its bottom is seen, lit through the water, so it needs no such colour
     // (`open`, 92-clear-water.wgsl).
     var open = deep;
-    deep = mix(vec3<f32>(0.075, 0.30, 0.30), deep, smoothstep(0.4, 9.0, depth_m));
+    deep = mix(sea_hue(vec3<f32>(0.075, 0.30, 0.30), vec3<f32>(0.030, 0.075, 0.055)), deep, smoothstep(0.4, 9.0, depth_m));
     let from_below = dot(n_geo, view_dir) < 0.0;
     if (sea_has_picture()) {
         // Something stands in front of this piece of sea: the ground, a hull, a swimmer.
@@ -473,7 +481,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         // Same alpha law and same light tail as the wave shell below, so a
         // backstop pixel and a sea pixel composite identically.
         let balpha =
-            clamp(0.93 + 0.07 * bfres, 0.0, 1.0) * smoothstep(0.02, feather_top, depth_m);
+            sea_covers(bfres, depth_m) * smoothstep(0.02, feather_top, depth_m);
         // The BACKSTOP needs the haze too (v0.1054): v0.1053 gave it to the wave
         // shell only, so wherever the coarse deep layer showed through it stayed
         // at full contrast against a hazed sea around it.
@@ -508,17 +516,16 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // below), so the re-centering is the brightness-preservation half of
     // the fix. Near field (fades = 1) is bit-identical to the old sum.
     var sea_var = 0.5;
+    var bend = vec2<f32>(0.0);
     let sv_f1 = detail_octave_fade(24000.0, footprint);
     if (sv_f1 > 0.001) {
-        sea_var = sea_var
-            + (surface_detail_noise(dir, r_render / 24000.0, 611.0) - 0.5)
-            * 0.40 * sv_f1;
+        bend.x = (surface_detail_noise(dir, r_render / 24000.0, 611.0) - 0.5) * sv_f1;
+        sea_var = sea_var + bend.x * 0.40;
     }
     let sv_f2 = detail_octave_fade(9200.0, footprint);
     if (sv_f2 > 0.001) {
-        sea_var = sea_var
-            + (surface_detail_noise(dir_r1, r_render / 9200.0, 733.0) - 0.5)
-            * 0.30 * sv_f2;
+        bend.y = (surface_detail_noise(dir_r1, r_render / 9200.0, 733.0) - 0.5) * sv_f2;
+        sea_var = sea_var + bend.y * 0.30;
     }
     let sv_f3 = detail_octave_fade(3100.0, footprint);
     if (sv_f3 > 0.001) {
@@ -529,9 +536,18 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     let greener = vec3<f32>(0.016, 0.085, 0.105);
     // Wider blend band (0.35..0.85) so hue patches feather instead of
     // stepping.
-    deep = mix(deep, greener, smoothstep(0.35, 0.85, sea_var));
-    deep = deep * (0.9 + 0.25 * sea_var);
-    open = mix(open, greener, smoothstep(0.35, 0.85, sea_var)) * (0.9 + 0.25 * sea_var);
+    // Green is what lives in it: over the shelves, where rivers and tides feed it, and in the cold seas. The deep warm ocean is a
+    // desert, blue all over.
+    let fed = clamp(0.08 + 0.7 * (1.0 - smoothstep(120.0, 2500.0, depth_m)) + 0.6 * smoothstep(0.62, 0.88, abs(dir.y)), 0.0, 1.0);
+    let hue = fed * smoothstep(0.30, 0.80, sea_var);
+    let bright = 0.96 + 0.08 * sea_var;
+    deep = mix(deep, greener, hue) * bright;
+    open = mix(open, greener, hue) * bright;
+    // Gusts, lulls and slicks show in the Sun's glitter alone (20-surface-detail.wgsl), so only where the sea has slopes that mirror it.
+    // `n_geo`, not `dir`: that one turns with the planet.
+    if (dot(n_geo, normalize(view_dir + normalize(camera.sun_direction.xyz))) > 0.89) {
+        sea_face(dir, r_render, bend, 0.5 + (bend.x * 0.40 + bend.y * 0.30) * 0.6, footprint);
+    }
     // STORM SEAS (v0.906, operator: "let's see how very stormy seas would
     // look, white caps if possible"): the same live MODIS weather field
     // the sky draws doubles as sea state - under real storm cloud the
@@ -583,7 +599,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         // Long-swell analytic shading (2000/360/150 m trains only, v0.922).
         var grad = vec3<f32>(0.0);
         if (!sea_waves_on()) {
-            grad = water_wave_gradient(p_local, dir, t, footprint) * gscale;
+            grad = water_wave_gradient(p_local, dir, t, footprint) * gscale * 0.3;
         }
         // Near-field detail from the tiling wave TEXTURE (v0.922 rework,
         // operator: "the ocean texture still doesn't look good up close...
@@ -684,6 +700,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         // whatever foam the sea state painted (ABYSSAL's calm * 0.9).
         foam = max(foam, event_crest * presence);
         foam = foam * (1.0 - event_calm * 0.9);
+        // (The real waves' foam has its own strands, 94-sea-waves.wgsl.)
         // Foam LACEWORK (v0.1018, operator: "the foam texture is very
         // simple that it just kind of looks like white paper"): real foam
         // is strands and holes, not a solid sheet. A second wave-texture
@@ -691,7 +708,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         // foam into advecting lace: crest-channel strands modulate the
         // alpha so patches read as froth riding the water. One extra
         // textured sample, only where foam actually shows.
-        if (foam > 0.01) {
+        if (foam > 0.01 && !sea_waves_on()) {
             let lace_det = ocean_tex_gradient(
                 ptw * 2.83 + vec3<f32>(17.0, 3.0, 41.0), dir, t * 1.6, footprint);
             let lace = smoothstep(0.28, 0.72, lace_det.w);
@@ -752,9 +769,11 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         let breathe = 0.5 + 0.5 * sin(6.2831853 * (t * 0.5 + depth_m * 0.65));
         let surf_line = band * (0.35 + 0.65 * breathe) * (0.4 + 0.6 * along)
             * (0.55 + 0.45 * sea_state) * surf_reach;
-        foam = max(foam, surf_line);
+        foam = max(foam, min(surf_line, 0.5));
     }
-    rgb = mix(rgb, foam_col, clamp(foam, 0.0, 0.5));
+    // The real waves' foam is white where it is; the simple sea's is spread, and never more than half.
+    foam = clamp(foam, 0.0, select(0.5, 0.85, sea_waves_on()));
+    rgb = mix(rgb, foam_col, foam);
     // Alpha: deep water is near-opaque looking straight down and fully
     // reflective at grazing (Fresnel). A touch under 1.0 near nadir keeps a
     // hint of shallow seabed visible along coasts.
@@ -782,7 +801,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // Waterline feather (v0.917): the shell fades to fully transparent
     // over the last metre of depth, so the sea EDGE dissolves onto the
     // sand instead of cutting a hard polygon line against the beach.
-    let alpha = clamp(0.93 + 0.07 * fres, 0.0, 1.0) * smoothstep(0.02, feather_top, depth_m);
+    let alpha = sea_covers(fres, depth_m) * smoothstep(0.02, feather_top, depth_m);
     // Aerial perspective on the light, exactly as the main tail does it
     // (v0.1053) - this is the branch that was missing it entirely.
     // `true`: same rule as the backstop above - the wave shell IS the interface.
@@ -790,7 +809,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         underwater_apply(aerial_apply(rgb, in.world_position), in.world_position, true);
     if (pictured) {
         return vec4<f32>(sea_surface(in.world_position, in.clip_position.xy, n_geo, n_pert, view_dir, parts,
-            open / max(deep, vec3<f32>(1.0e-4)), clamp(foam, 0.0, 0.5), foam_col, light_seen(rgb_aer), alpha), 1.0);
+            open / max(deep, vec3<f32>(1.0e-4)), foam, foam_col, light_seen(rgb_aer), alpha), 1.0);
     }
     return vec4<f32>(light_seen(rgb_aer), alpha);
 }
@@ -821,6 +840,7 @@ const TERRAIN_TERMINATOR_HI: f32 = 0.004;
 //   fs_surface     0..11 the procedural surfaces, 17 the Sun (its disc, corona),
 //                  18 gas giant bands, 19 textured meshes, 24 screens, and
 //                  the default look for any type nothing else claims
+//   fs_people      25 people's skin, eyes and clothes, 26 their hair
 //   fs_terrain     12 planet surface: terrain patches, the sprite tree cards
 //                  baked into them, the far canopy sheet, orbital water
 //   fs_vegetation  20 procedural plant, 21 cluster card, 22 baked bark
@@ -949,6 +969,29 @@ fn ship_arch_line(arch: vec3<f32>, slope: f32) -> vec2<f32> {
     return vec2<f32>(min(near, far) - 0.5 * arch.x, max(near, far) + 0.5 * arch.x);
 }
 
+// How much of what you see of a deep arch is its side; the rest is its top or its underside. LOCKSTEP with BoxBars::side.
+fn ship_arch_side(arch: vec3<f32>, slope: f32) -> f32 {
+    let deep = arch.y * abs(slope);
+    return deep / max(deep + arch.x, 1.0e-6);
+}
+
+// The way uv.y grows along a pane at `p`, from what a pixel's step does to it (`dv`; the cotangent frame, Schueler
+// 2013). That paper's screen y runs up and dpdy's runs down, which turns the frame about: without `turned` every
+// painted arch lay before its real one, never behind it (BUG-804). The strip that hangs from a patch's edge
+// stands square to the pane, so nothing of the pane's ways can be read there (it was 0 / 0, a black dot): it
+// takes the way round the ring. LOCKSTEP with humanity_ship::roof_lines `across`.
+fn ship_pane_across(p: vec3<f32>, n: vec3<f32>, wp_dx: vec3<f32>, wp_dy: vec3<f32>, dv: vec2<f32>) -> vec3<f32> {
+    let square = cross(wp_dx, wp_dy);
+    let turned = dot(n, square);
+    let grows = (cross(wp_dy, n) * dv.x + cross(n, wp_dx) * dv.y) * sign(turned);
+    if (abs(turned) > 0.5 * length(square) && dot(grows, grows) > 0.0) {
+        return normalize(grows);
+    }
+    let about = cross(p - camera.ship_lines[0].xyz, camera.ship_lines[1].xyz);
+    let spare = cross(n, select(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), abs(n.y) > 0.9));
+    return normalize(select(spare, about, dot(about, about) > 1.0e-6));
+}
+
 // How whole a painted bar is, 0 to 1, where the bar itself is drawn to `gone_m` from the eye: it grows
 // from its seat between half and three quarters of that way, behind the bar, which starts to fade at
 // four fifths (RenderObject::fade). 1 where no bar is drawn at all.
@@ -976,12 +1019,14 @@ struct ShipFrameAt {
     // The way the bars run, and how much of the pixel deep arches cover.
     way: vec3<f32>,
     arch: f32,
+    // The way the side of an arch that you see faces, and how much of what you see of it that side is.
+    side: vec4<f32>,
 }
 
 // The bars of a pane at `p` (type 29, a see-through look with bars): sets g_ship_bar for `ship_look`, and gives
 // what a deep arch covers. `across` is the way uv.y grows along the glass.
 fn ship_frame_at(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, across: vec3<f32>, wide: f32, packed: f32, seat_m: f32) -> ShipFrameAt {
-    var out = ShipFrameAt(normalize(cross(n, across)), 0.0);
+    var out = ShipFrameAt(normalize(cross(n, across)), 0.0, vec4<f32>(0.0));
     let axis = camera.ship_lines[0];
     let along = camera.ship_lines[1].xyz;
     let dist = length(p - camera.view_pos.xyz);
@@ -1006,6 +1051,7 @@ fn ship_frame_at(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, across: vec3<f32>, wi
         // Which arch, from straight down round the ring the way uv.y grows.
         let turn = (atan2(dot(q, cross(down.xyz, along)), dot(q, down.xyz)) - down.w) / 6.2831853 * count;
         let hides = ship_arch_line(arch.xyz, slope);
+        out.side = vec4<f32>(across * select(-1.0, 1.0, dot(v, across) >= 0.0), ship_arch_side(arch.xyz, slope));
         let half_m = 0.5 * (hides.y - hides.x) * ship_bar_painted(arch.x * arch.w, dist);
         let mid = 0.5 * (hides.x + hides.y);
         if (half_m > 0.0) {
@@ -1156,10 +1202,20 @@ fn plot_head(i: i32) -> f32 {
 struct PlotSpot {
     // The cell, column and row (row -1: on a path).
     cell: vec2<i32>,
-    // How far across its design: along the axis from its street's wall, and round the ring.
+    // How far across it, 0 to 1: along the axis, and round the ring.
     at: vec2<f32>,
-    // -1 where the design stands half round, so both of those run the other way, else 1.
-    turned: f32,
+}
+
+// Where a spot `round` metres round the floor from its lowest point is among the avenues, the ways along the ring between
+// two blocks of cells: x = that far EVENED, counted with what the town centres' avenues are wider than the others taken out
+// of their middles, so avenue k's middle is k blocks along and every block is as long as the next; y = how far it is from
+// the middle of the nearest town centre's avenue. LOCKSTEP with `WaysRound::evened` in crates/humanity-ship/src/ship_gen/sizing.rs.
+fn ring_evened(round: f32) -> vec2<f32> {
+    let half = 0.5 * (plot_head(10) - plot_head(1));
+    let long = f32(plot_table(11, 0).x) * plot_head(0);
+    let group = floor(round / (long + 2.0 * half) + 0.5);
+    let u = round - group * (long + 2.0 * half);
+    return vec2<f32>(group * long + u - clamp(u, -half, half), u);
 }
 
 // Which cell the spot `uv` (metres round the floor from its lowest point, and along the axis) is
@@ -1169,7 +1225,7 @@ fn plot_spot(uv: vec2<f32>) -> PlotSpot {
     let block = plot_head(0);
     let pair = plot_head(4);
     let per = f32(plot_table(7, 0).x);
-    let s = uv.x - plot_head(1) * 0.5;
+    let s = ring_evened(uv.x).x - plot_head(1) * 0.5;
     let b = floor(s / block);
     let across = (s - b * block) / plot_head(2);
     let a = uv.y - plot_head(6) - plot_head(5);
@@ -1179,30 +1235,75 @@ fn plot_spot(uv: vec2<f32>) -> PlotSpot {
     let row = p * 2.0 + floor(along);
     let size = vec2<f32>(textureDimensions(albedo_texture));
     if (across >= per || along >= 2.0 || col < 0.0 || row < 0.0 || col >= size.x || row >= size.y - 1.0) {
-        return PlotSpot(vec2<i32>(0, -1), vec2<f32>(0.0), 1.0);
+        return PlotSpot(vec2<i32>(0, -1), vec2<f32>(0.0));
     }
-    let f = vec2<f32>(fract(along), fract(across));
-    let odd = along >= 1.0;
-    return PlotSpot(vec2<i32>(i32(col), i32(row)), select(f, 1.0 - f, odd), select(1.0, -1.0, odd));
+    return PlotSpot(vec2<i32>(i32(col), i32(row)), vec2<f32>(fract(along), fract(across)));
 }
 
-// How much of the pixel at `uv` a street's paving covers, on a spot that is on no cell (rung 3c): the
-// ways between the cells, all but the verges: along one side of a cross path and along both of a street round the
-// ring, which has homes on both. LOCKSTEP with `PlotFloor::paved`.
-fn plot_paved(uv: vec2<f32>, fw: vec2<f32>) -> f32 {
+// How many metres of the planted strips stand open from a street's fore edge to `along` past it, over as many of the
+// pairs of rows (`pair` metres each) as lie between: the head's six openings, from and to in centimetres.
+fn plot_open(along: f32, pair: f32) -> f32 {
+    let pairs = floor(along / pair);
+    let into = along - pairs * pair;
+    var each = 0.0;
+    var before = 0.0;
+    for (var i = 0; i < 6; i = i + 1) {
+        let t = plot_table(39 + i, 0);
+        let ends = vec2<f32>(vec2<u32>(t.x | (t.y << 8u), t.z | (t.w << 8u))) * 0.01;
+        each = each + ends.y - ends.x;
+        before = before + clamp(into - ends.x, 0.0, ends.y - ends.x);
+    }
+    return pairs * each + before;
+}
+
+// How much of a stretch `half` metres to each side of `at` each of the streets' four looks covers, `at` metres into
+// a street whose bands begin at texel `first` of the head: where a band ends in millimetres, its look's number
+// from 1 (0: the grass), and that of its look where the strips stand open, which `open` of the stretch does. LOCKSTEP with
+// `PlotFloor::bands`.
+fn plot_bands(first: i32, at: f32, half: f32, open: f32) -> vec4<f32> {
+    var out = vec4<f32>(0.0);
+    var begins = 0.0;
+    for (var i = 0; i < 9; i = i + 1) {
+        let t = plot_table(first + i, 0);
+        let ends = f32(t.x | (t.y << 8u) | (t.z << 16u)) * 0.001;
+        if (ends <= begins) {
+            break;
+        }
+        let share = clamp((min(at + half, ends) - max(at - half, begins)) / (2.0 * half), 0.0, 1.0);
+        let which = vec4<u32>(1u, 2u, 3u, 4u);
+        out = out + share * mix(vec4<f32>(vec4<u32>(t.w & 15u) == which), vec4<f32>(vec4<u32>(t.w >> 4u) == which), open);
+        begins = ends;
+    }
+    return out;
+}
+
+// How much of the pixel at `uv` each of the streets' looks covers, on a spot that is on no cell (rung 3c, the bands
+// since 2026-12-24): the ways between the cells, whose bands are data/ship/streets.ron. An avenue, a way along the ring, goes
+// over the streets that cross it. LOCKSTEP with `PlotFloor::street`.
+fn plot_street(uv: vec2<f32>, fw: vec2<f32>) -> vec4<f32> {
     let block = plot_head(0);
-    let way = plot_head(1);
     let pair = plot_head(4);
-    let s = uv.x - way * 0.5;
+    let at = ring_evened(uv.x);
+    // The avenue nearest the spot, whether it is a town centre's, and how far into it the spot is.
+    let k = floor(at.x / block + 0.5);
+    let every = f32(plot_table(11, 0).x);
+    let town = plot_head(10) > plot_head(1) && k - floor(k / every) * every < 0.5;
+    let way = select(plot_head(1), plot_head(10), town);
+    let across = select(at.x - k * block, at.y, town) + way * 0.5;
     let a = uv.y - plot_head(6) - plot_head(5);
-    let across = s - floor(s / block) * block - (block - way);
     let along = a - floor(a / pair) * pair - 2.0 * plot_head(3);
-    let verge = pair - 2.0 * plot_head(3) - plot_head(10);
-    // The share of the pixel's own width between the two edges.
     let half_px = max(fw, vec2<f32>(1.0e-4)) * 0.5;
-    let x = clamp((min(across + half_px.x, way) - max(across - half_px.x, way - plot_head(11))) / (2.0 * half_px.x), 0.0, 1.0);
-    let y = clamp((min(along + half_px.y, plot_head(10)) - max(along - half_px.y, verge)) / (2.0 * half_px.y), 0.0, 1.0);
-    return 1.0 - (1.0 - x) * (1.0 - y);
+    // The share of the pixel's own width that is on the path.
+    let path = clamp((min(across + half_px.x, way) - max(across - half_px.x, 0.0)) / (2.0 * half_px.x), 0.0, 1.0);
+    var out = vec4<f32>(0.0);
+    if (path > 0.0) {
+        let open = (plot_open(along + half_px.y, pair) - plot_open(along - half_px.y, pair)) / (2.0 * half_px.y);
+        out = plot_bands(select(21, 12, town), across, half_px.x, open);
+    }
+    if (path < 1.0) {
+        out = out + (1.0 - path) * plot_bands(30, along, half_px.y, 0.0);
+    }
+    return out;
 }
 
 // A number of its head that is a float's own bits.
@@ -1242,16 +1343,28 @@ fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> S
     let shown = smoothstep(plot_head(8), plot_head(9), dist);
     let spot = plot_spot(uv);
     if (spot.cell.y < 0) {
-        // A street, in the look the streets that stand as themselves have; underfoot too, since
-        // paving is flat.
-        let paved = plot_paved(uv, abs(uv_dx) + abs(uv_dy));
+        // A street, in the looks the streets that stand as themselves have; underfoot too, since a street is flat.
+        // The looks are five texels each from the head's texel 45 on, as many as `plot_bands` has numbers for.
+        let bands = plot_street(uv, abs(uv_dx) + abs(uv_dy));
+        let paved = min(dot(bands, vec4<f32>(1.0)), 1.0);
         if (paved > 0.0) {
-            let c = plot_table(16, 0);
-            let base = vec3<f32>(ship_srgb(f32(c.x) / 255.0), ship_srgb(f32(c.y) / 255.0), ship_srgb(f32(c.z) / 255.0));
-            let p2 = vec4<f32>(plot_head_float(12), plot_head_float(13), plot_head_float(14), plot_head_float(15));
-            let look = ship_look(uv, uv_dx, uv_dy, base, p2, f32(c.w) / 255.0);
-            out.albedo = look.albedo;
-            out.rough = look.rough;
+            var albedo = vec3<f32>(0.0);
+            var rough = 0.0;
+            for (var i = 0; i < 4; i = i + 1) {
+                let share = dot(bands, vec4<f32>(vec4<i32>(i) == vec4<i32>(0, 1, 2, 3)));
+                if (share <= 0.0) {
+                    continue;
+                }
+                let first = 45 + i * 5;
+                let c = plot_table(first + 4, 0);
+                let base = vec3<f32>(ship_srgb(f32(c.x) / 255.0), ship_srgb(f32(c.y) / 255.0), ship_srgb(f32(c.z) / 255.0));
+                let p2 = vec4<f32>(plot_head_float(first), plot_head_float(first + 1), plot_head_float(first + 2), plot_head_float(first + 3));
+                let look = ship_look(uv, uv_dx, uv_dy, base, p2, f32(c.w) / 255.0);
+                albedo = albedo + look.albedo * share;
+                rough = rough + look.rough * share;
+            }
+            out.albedo = albedo / paved;
+            out.rough = rough / paved;
             out.shown = paved;
             out.paved = true;
         }
@@ -1265,13 +1378,17 @@ fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> S
         return out;
     }
     let layer = i32(cell.x - 1u) * 3;
+    // Where the table says it stands turned half round, both ways across the picture run back.
+    let half_round = cell.z == 1u;
+    let at = select(spot.at, 1.0 - spot.at, half_round);
+    let turned = select(1.0, -1.0, half_round);
     // The picture's own steps a pixel: along first, then round.
-    let per_m = spot.turned / vec2<f32>(plot_head(3), plot_head(2));
+    let per_m = turned / vec2<f32>(plot_head(3), plot_head(2));
     let gx = uv_dx.yx * per_m;
     let gy = uv_dy.yx * per_m;
-    let c = textureSampleGrad(plot_pictures, albedo_sampler, spot.at, layer, gx, gy);
-    let s = textureSampleGrad(plot_pictures, albedo_sampler, spot.at, layer + 1, gx, gy);
-    let l = textureSampleGrad(plot_pictures, albedo_sampler, spot.at, layer + 2, gx, gy);
+    let c = textureSampleGrad(plot_pictures, albedo_sampler, at, layer, gx, gy);
+    let s = textureSampleGrad(plot_pictures, albedo_sampler, at, layer + 1, gx, gy);
+    let l = textureSampleGrad(plot_pictures, albedo_sampler, at, layer + 2, gx, gy);
     // Neighbours differ a little in tone, lighter or darker and warmer or cooler; but not near the eye,
     // where the home itself stands in its own colours (plot_copies.rs `tint_at`, the same metres).
     let far = clamp((dist - 130.0) / 170.0, 0.0, 1.0);
@@ -1283,7 +1400,7 @@ fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> S
     out.sky = c.a;
     out.light = l.rgb * l.rgb * tint * LIT_UNITS;
     let lean = s.rg * 2.0 - 1.0;
-    out.lean = lean.yx * spot.turned;
+    out.lean = lean.yx * turned;
     out.shown = shown;
     return out;
 }
@@ -1318,6 +1435,8 @@ fn fs_surface(in: VertexOutput) -> FragOut {
     var screen_emitter = s.screen_emitter;
     var out_alpha = s.out_alpha;
     var emissive_strength = s.emissive_strength;
+    // Its own place and its edges, and how they change to the next pixel (taken before any branch).
+    let near = Near(in.edges, dpdx(in.edges), dpdy(in.edges), in.own, dpdx(in.own), dpdy(in.own), wp_dx, wp_dy, is_stretched(obj_model()));
 
     if (material_type >= 18.5 && material_type < 19.5) {
         // Type 19: TEXTURED MESH (v0.909, the photoscanned-plant path):
@@ -1334,7 +1453,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         let mesh_tex = textureSampleGrad(
             albedo_texture, albedo_sampler, in.uv, uv_dx, uv_dy);
         if (mesh_tex.a < 0.35) {
-            discard;
+            if (HAS_HOLES) { discard; }
         }
         albedo = albedo * mesh_tex.rgb;
         emissive_strength = 0.0;
@@ -1370,16 +1489,10 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // below - see the BUG-060 note there for why the coefficients are
         // what they are and why NO sun-derived term may skip the shadow map.
         if (abs(material.params.w) > 0.5) {
-            let t19_sun = normalize(body_sun_dir());
-            let t19_lt = normalize(t19_sun + normal * 0.4);
-            let t19_trans = pow(max(dot(view_dir, -t19_lt), 0.0), 1.6);
-            let t19_backlit = max(-dot(normal, t19_sun), 0.0);
-            let t19_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
-            let t19_shadow = sun_shadow(in.world_position, dot(normal, t19_sun));
-            proc_emissive = proc_emissive
-                + albedo * g_key.rgb
-                    * (t19_trans * 0.15 + t19_backlit * 0.06)
-                    * t19_day * t19_shadow;
+            albedo = leaf_is(normal, albedo, 1.0, vec4<f32>(0.0));
+            if (!leaves_have(LEAF_THROUGH)) {
+                proc_emissive = proc_emissive + leaf_glow(in.world_position, normal, view_dir, albedo, 0.15, 0.06);
+            }
         }
     }
     if (material_type >= 29.5 && material_type < 30.5) {
@@ -1424,6 +1537,15 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         }
         g_shiny = true;
     }
+    if (material_type >= 30.5 && material_type < 31.5) {
+        // Type 31: THE FLOOR MAP of the town square (2026-12-23, 87-floor-map.wgsl, renderer/floor_map.rs): dark stone,
+        // and the light of every plot's lines in it. Its params.x and params.w are the map's own, not a metal's or a lamp's.
+        let map = floor_map(in.uv, uv_dx, uv_dy);
+        albedo = map.stone;
+        metallic = 0.0;
+        emissive_strength = 0.0;
+        proc_emissive = proc_emissive + map.light;
+    }
     if (material_type >= 23.5 && material_type < 24.5) {
         // Type 24: IN-WORLD SCREEN (rung 1, docs/design/in-world-screens.md).
         // The albedo texture is a ScreenSurface's render target (an egui page
@@ -1463,32 +1585,31 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // its frames solid.
         // Glass has no metalness: there it says how thick the pane's bars are (`RoundBars::packed`).
         let barred = material.base_color.a < 0.999 && material.params.x > 1000.0;
-        var frame = ShipFrameAt(vec3<f32>(0.0), 0.0);
+        var frame = ShipFrameAt(vec3<f32>(0.0), 0.0, vec4<f32>(0.0));
         if (barred) {
             metallic = 0.0;
-            // The way uv.y grows along the glass (the cotangent frame, Schueler 2013).
-            let across = normalize(cross(wp_dy, normal) * uv_dx.y + cross(normal, wp_dx) * uv_dy.y);
+            let across = ship_pane_across(in.world_position, normal, wp_dx, wp_dy, vec2<f32>(uv_dx.y, uv_dy.y));
             let seat_m = f32(u32(material.params2.z) % 1000u) * 0.001;
             frame = ship_frame_at(in.world_position, normal, view_dir, across, abs(uv_dx.y) + abs(uv_dy.y), material.params.x, seat_m);
         }
         // Its bricks, boards and slabs stand out of their joints, and plaster and earth have a grain
         // (89-surface-relief.wgsl). Its coordinates are metres along its two ways.
         var look_at = in.uv;
-        if (relief_on() && dot(material.relief, material.relief) > 0.0) {
+        if (relief_on() && dot(material.relief[0], material.relief[0]) > 0.0) {
             let ways = picture_ways(normal, wp_dx, wp_dy, uv_dx, uv_dy);
             let wide = max(length(wp_dx), length(wp_dy));
             if (material.params2.x >= 1000.0 && material.params2.x < 3000.0) {
                 let sizes = ship_sizes(material.params2);
-                let plates = Plates(max(sizes.xy, vec2<f32>(0.01)), sizes.zw, select(0.0, 1.0, material.params2.x < 2000.0), max(material.relief.y, 0.0005));
+                let plates = Plates(max(sizes.xy, vec2<f32>(0.01)), sizes.zw, select(0.0, 1.0, material.params2.x < 2000.0), max(material.relief[0].y, 0.0005));
                 let sight = sight_at(in.world_position, normal, view_dir, wide, in.clip_position.xy);
-                let raised = plates_relief(in.uv, ways, plates, material.relief, sight, normal);
+                let raised = plates_relief(in.uv, ways, plates, material.relief[0], sight, normal);
                 look_at = raised.uv;
                 normal = raised.normal;
                 ao = ao * raised.sky;
                 g_relief_lit = raised.lit;
             }
-            if (material.relief.w > 0.0) {
-                let lean = grain_lean(look_at, material.relief.w, vec2<f32>(1.0), wide);
+            if (material.relief[0].w > 0.0) {
+                let lean = grain_lean(look_at, material.relief[0].w, vec2<f32>(1.0), wide);
                 normal = normalize(normal - ways.u * lean.x - ways.v * lean.y);
             }
         }
@@ -1510,6 +1631,8 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             // between them only as much as it stops. Their light is a round bar's (g_bar).
             g_bar = cover / max(out_alpha, 1.0e-3);
             g_bar_way = frame.way;
+            g_arch = frame.arch / max(cover, 1.0e-4);
+            g_arch_side = frame.side;
             g_bar_colour = look.line;
             albedo = look.between;
             roughness = look.between_rough;
@@ -1529,10 +1652,11 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             // Its lamps burn day and night, as the near homes' do; by day the sunline drowns them.
             proc_emissive = proc_emissive + home.light * home.shown;
             // Its roofs lean as they do, on the floor's own two ways: uv.x runs round it and uv.y
-            // along the axis (the cotangent frame, Schueler 2013).
+            // along the axis (the cotangent frame, Schueler 2013, turned as `ship_pane_across` says).
             let lean = home.lean * home.shown;
-            let hp1 = cross(wp_dy, normal);
-            let hp2 = cross(normal, wp_dx);
+            let turned = sign(dot(normal, cross(wp_dx, wp_dy)));
+            let hp1 = cross(wp_dy, normal) * turned;
+            let hp2 = cross(normal, wp_dx) * turned;
             let ht = hp1 * uv_dx.x + hp2 * uv_dy.x;
             let hb = hp1 * uv_dx.y + hp2 * uv_dy.y;
             let hinv = inverseSqrt(max(max(dot(ht, ht), dot(hb, hb)), 1.0e-24));
@@ -1543,123 +1667,13 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // One of many copies of a mesh (renderer/copies.rs), its colours its own shade of the
         // mesh's; every other draw of this class carries zeros here.
         albedo = albedo * in.inst_data.xyz;
-        if (material.base_color.a > 0.998) {
+        if (material_type < 1.5 && material.params2.z > 0.5) {
             // A far home's walls, and its glass where it is drawn solid, carry what its own lamps send
             // them or the rooms behind them, red and blue in nits, where a plain colour has no use for texture
             // coordinates (humanity_ship::plot_copies::lit): its rooms are lit at night, and by day the
-            // sunline drowns them, as the pictures' lamps.
+            // sunline drowns them, as the pictures' lamps. Its material says so (engine/plot_copies.rs LIT_CORNERS):
+            // a dry wall's stones are copies too, and their coordinates are metres.
             proc_emissive = proc_emissive + albedo * max(vec3<f32>(in.uv.x, dot(in.uv, LAMP_GREEN), in.uv.y), vec3<f32>(0.0)) * NIT_UNITS;
-        }
-    }
-    if (material_type >= 24.5 && material_type < 26.5 && material.params2.x > 0.5) {
-        // Types 25 and 26 with a CHARACTER PACK (2026-11-09, character animation's "the look";
-        // engine/look_textures.rs, renderer/materials.rs): one texture with the garment's colour
-        // (and alpha) in its left half and its normal map in its right, mipmapped half by half.
-        // textureSampleGrad with the prologue's gradients (taken in uniform control flow), halved
-        // in u for the half-width halves.
-        let ch_dx = vec2<f32>(uv_dx.x * 0.5, uv_dx.y);
-        let ch_dy = vec2<f32>(uv_dy.x * 0.5, uv_dy.y);
-        let ch_uv = vec2<f32>(clamp(fract(in.uv.x), 0.002, 0.998) * 0.5, in.uv.y);
-        let ch_col = textureSampleGrad(albedo_texture, albedo_sampler, ch_uv, ch_dx, ch_dy);
-        // The cotangent frame from the screen derivatives (Schueler 2013, "Normal Mapping Without
-        // Precomputed Tangents"): the skinned vertices carry no tangent.
-        let ch_p1 = cross(wp_dy, normal);
-        let ch_p2 = cross(normal, wp_dx);
-        let ch_t = ch_p1 * uv_dx.x + ch_p2 * uv_dy.x;
-        let ch_b = ch_p1 * uv_dx.y + ch_p2 * uv_dy.y;
-        let ch_inv = inverseSqrt(max(max(dot(ch_t, ch_t), dot(ch_b, ch_b)), 1.0e-24));
-        if (material.params2.y > 0.5 && material.params2.y < 1.5) {
-            let ch_nm = textureSampleGrad(albedo_texture, albedo_sampler, ch_uv + vec2<f32>(0.5, 0.0), ch_dx, ch_dy).xyz * 2.0 - 1.0;
-            // The texture's v runs down the image (the converter's flip of the .obj's v), so the
-            // map's +y (up the image) is minus the frame's v direction.
-            normal = normalize(ch_t * ch_inv * ch_nm.x - ch_b * ch_inv * ch_nm.y + normal * ch_nm.z);
-        }
-        if (material_type < 25.5) {
-            // Type 25: cloth, shoes, hats. The colour times the texture (base_color white).
-            albedo = albedo * ch_col.rgb;
-            metallic = 0.0;
-        } else {
-            // Type 26: CARD HAIR, brows and lashes (renderer/materials.rs MATERIAL_TYPE_HAIR).
-            // Scheuermann's two passes: params2.z > 0 is the opaque core (alpha at or over the cut),
-            // < 0 the blended fringe in the transparent list (only the alpha under the cut, and only
-            // the card face toward the eye: the build gave every card both faces and the transparent
-            // pipeline culls neither).
-            let ch_cut = material.params2.z;
-            if (ch_cut >= 0.0) {
-                // Under temporal anti-aliasing (renderer roadmap rung 1b, renderer/hashed_alpha.rs
-                // `hair_kept`) this ONE pass draws the fringe too, by hashed alpha: under the cut a
-                // fragment is kept where its alpha beats this pixel's threshold this frame, which the
-                // resolve averages into the soft edge the blended pass drew; the fringe then writes
-                // depth and motion, needs no sorting, and shows on the player's own body on a planet.
-                // The fringe pass below is left out of that view (`Renderer::hashed_skips`).
-                if (taa_hashed()) {
-                    if (ch_col.a < ch_cut && (ch_col.a < 0.03 || ch_col.a <= taa_hash_threshold(in.clip_position.xy))) {
-                        discard;
-                    }
-                } else if (ch_col.a < ch_cut) {
-                    discard;
-                }
-                out_alpha = 1.0;
-            } else {
-                if (ch_col.a >= -ch_cut || ch_col.a < 0.03 || dot(normal, view_dir) < 0.0) {
-                    discard;
-                }
-                out_alpha = ch_col.a;
-            }
-            // The person's hair colour laid over the strands' light and dark (params2.w is the
-            // texture's mean luminance, so the average is the colour chosen).
-            let ch_luma = dot(ch_col.rgb, vec3<f32>(0.2126, 0.7152, 0.0722));
-            albedo = material.base_color.rgb * clamp(ch_luma / max(material.params2.w, 0.02), 0.0, 3.0);
-            metallic = 0.0;
-            // The plain PBR's highlight off (a rough surface); the strand's own lobes below.
-            roughness = 0.95;
-            // Hair from the recipe winds within its strip, every way at once in a coil: the picture's right half says
-            // how far (radians). The lobes below are that much wider: with one way for a whole piece of a strip an
-            // afro was a heap of flat shards in the sun (seen 2026-12-25). And hair that coils (0.75; waves are at 0.55)
-            // stands off the head, so towards its root it lies in among the rest and sees less of the sky.
-            var ch_wind = 0.0;
-            if (material.params2.y > 1.5) {
-                ch_wind = textureSampleGrad(albedo_texture, albedo_sampler, ch_uv + vec2<f32>(0.5, 0.0), ch_dx, ch_dy).r;
-                ao = ao * (1.0 - 0.8 * clamp((ch_wind - 0.5) * 4.0, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.9, in.uv.y)));
-            }
-            // KARIS 2016, "Physically Based Hair Shading in Unreal" (Marschner 2003 in closed
-            // form): the reflection R off the cuticle, shifted toward the root by the scales' tilt;
-            // the transmission TT through the strand (the glow of backlit hair); the second
-            // reflection TRT, shifted the other way and tinted by the hair. The strand runs along
-            // the texture's V (MakeHuman's cards run their strands down the texture).
-            let ch_det = uv_dx.x * uv_dy.y - uv_dx.y * uv_dy.x;
-            var ch_strand = (wp_dy * uv_dx.x - wp_dx * uv_dy.x) * sign(ch_det);
-            ch_strand = ch_strand - normal * dot(normal, ch_strand);
-            let ch_sl = dot(ch_strand, ch_strand);
-            if (ch_sl > 1.0e-20) {
-                let ch_T = ch_strand * inverseSqrt(ch_sl);
-                let ch_L = normalize(body_sun_dir());
-                let ch_sin_i = clamp(dot(ch_L, ch_T), -1.0, 1.0);
-                let ch_sin_o = clamp(dot(view_dir, ch_T), -1.0, 1.0);
-                let ch_th = 0.5 * (asin(ch_sin_i) + asin(ch_sin_o));
-                let ch_shift = 0.06; // about 3.5 degrees: the cuticle scales' tilt
-                let ch_beta = 0.18; // the lobes' width (radians) at a typical strand roughness
-                let ch_narrow = vec3<f32>(ch_beta, 0.5 * ch_beta, 2.0 * ch_beta);
-                let ch_wide = sqrt(ch_narrow * ch_narrow + ch_wind * ch_wind);
-                let ch_m = (vec3<f32>(ch_th, ch_th, ch_th) - vec3<f32>(-ch_shift, 0.5 * ch_shift, 1.5 * ch_shift))
-                    / ch_wide;
-                let ch_M = exp(-0.5 * ch_m * ch_m) / (ch_wide * 2.5066);
-                // The azimuth between the light and the eye across the strand.
-                let ch_lp = ch_L - ch_T * ch_sin_i;
-                let ch_vp = view_dir - ch_T * ch_sin_o;
-                let ch_cos_phi = dot(ch_lp, ch_vp) * inverseSqrt(max(dot(ch_lp, ch_lp) * dot(ch_vp, ch_vp), 1.0e-12));
-                let ch_cos_half = sqrt(clamp(0.5 + 0.5 * ch_cos_phi, 0.0, 1.0));
-                let ch_fresnel = 0.0465 + 0.9535 * pow(1.0 - clamp(sqrt(clamp(0.5 + 0.5 * dot(ch_L, view_dir), 0.0, 1.0)), 0.0, 1.0), 5.0);
-                let ch_NR = 0.25 * ch_cos_half * ch_fresnel;
-                let ch_NTT = exp(-3.65 * ch_cos_phi - 3.98);
-                let ch_NTRT = exp(17.0 * ch_cos_phi - 16.78);
-                let ch_tint = albedo;
-                let ch_spec = vec3<f32>(ch_M.x * ch_NR) + ch_M.y * ch_NTT * ch_tint + ch_M.z * ch_NTRT * ch_tint * ch_tint;
-                let ch_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
-                let ch_shadow = sun_shadow(in.world_position, max(abs(dot(normal, ch_L)), 0.05));
-                let ch_cos_i = sqrt(max(1.0 - ch_sin_i * ch_sin_i, 0.0));
-                proc_emissive = proc_emissive + ch_spec * g_key.rgb * ch_cos_i * ch_day * ch_shadow;
-            }
         }
     }
     if (material_type >= 17.5 && material_type < 18.5) {
@@ -1726,7 +1740,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // not cull); keep the hemisphere facing the camera so no ray is
         // blended twice.
         if (dot(in.world_position - center, cam - center) < 0.0) {
-            discard;
+            if (HAS_HOLES) { discard; }
         }
         let vdir = normalize(in.world_position - cam);
         let air = material.base_color.rgb;
@@ -1741,7 +1755,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         let a = max(d.a, 0.002);
         let rgb = light_seen((disc * d.a + corona * (1.0 - d.a)) / a);
         if (d.a <= 0.0 && max(corona.r, max(corona.g, corona.b)) < 5.0e-5) {
-            discard;
+            if (HAS_HOLES) { discard; }
         }
         let fo_c = vec4<f32>(rgb, a);
         return frag_out(in, fo_c, surface_cover(fo_c.a));
@@ -1770,7 +1784,14 @@ fn fs_surface(in: VertexOutput) -> FragOut {
     // drops the other half here; mode 0 draws the whole film as before.
     let film_mode = film_blur_mode(material_type, out_alpha);
     if (film_mode > 0u && (dot(normal, view_dir) >= 0.0) == (film_mode == 1u)) {
-        discard;
+        if (HAS_HOLES) { discard; }
+    }
+    // Type 32: THE SURFACE OF DEEP SNOW (2026-12-26, engine/snow.rs) has none under a roof. (Here and not in the shared end,
+    // which the grass and every solid surface run too: those drop no pixel.)
+    if (material_type >= 31.5 && material_type < 32.5) {
+        if (under_a_roof(in.world_position, normalize(frag_up))) {
+            if (HAS_HOLES) { discard; }
+        }
     }
     if ((material_type < 11.5 || is_film(material_type)) && out_alpha < 0.999 && dot(normal, view_dir) < 0.0) {
         normal = -normal;
@@ -1788,23 +1809,23 @@ fn fs_surface(in: VertexOutput) -> FragOut {
     // mesh is. The panels have joints; plaster, stone, leather and wood a grain.
     var at = in.world_position;
     let face = normal;
-    if (material_type < 11.5 && relief_on() && dot(material.relief, material.relief) > 0.0) {
+    if (material_type < 11.5 && relief_on() && dot(material.relief[0], material.relief[0]) > 0.0) {
         let ways = axis_ways(face);
         let wide = max(length(wp_dx), length(wp_dy));
         let there = triplanar_uv(at, face);
         if (material_type < 0.5 && metallic < 0.1 && roughness > 0.3) {
             let sight = sight_at(at, face, view_dir, wide, in.clip_position.xy);
             // The panels are a metre, as grid_pattern lays them.
-            let raised = plates_relief(there, ways, Plates(vec2<f32>(1.0), vec2<f32>(PANEL_JOINT_M), 0.0, max(material.relief.y, 0.0005)), material.relief, sight, face);
+            let raised = plates_relief(there, ways, Plates(vec2<f32>(1.0), vec2<f32>(PANEL_JOINT_M), 0.0, max(material.relief[0].y, 0.0005)), material.relief[0], sight, face);
             at = at + ways.u * (raised.uv.x - there.x) + ways.v * (raised.uv.y - there.y);
             normal = raised.normal;
             ao = ao * raised.sky;
             g_relief_lit = raised.lit;
         }
-        if (material.relief.w > 0.0) {
+        if (material.relief[0].w > 0.0) {
             // Wood's grain runs along the board, as wood_pattern draws it.
             let wood = material_type > 2.5 && material_type < 3.5;
-            let lean = grain_lean(triplanar_uv(at, face), material.relief.w, select(vec2<f32>(1.0), vec2<f32>(20.0, 1.0), wood), wide);
+            let lean = grain_lean(triplanar_uv(at, face), material.relief[0].w, select(vec2<f32>(1.0), vec2<f32>(20.0, 1.0), wood), wide);
             normal = normalize(normal - ways.u * lean.x - ways.v * lean.y);
         }
     }
@@ -1917,6 +1938,20 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         out_alpha = 1.0 - pow(1.0 - out_alpha, 1.0 / mu);
     }
 
+    // What it has up close: soft edges, and bumps of every size.
+    if (near_on()) {
+        let fine = near_look(near, normalize(in.world_normal), normal, albedo, roughness);
+        normal = fine.normal;
+        albedo = fine.albedo;
+        roughness = fine.roughness;
+        if (lived_on()) {
+            let aged = lived_here(near, in.world_position, normalize(in.world_normal), frag_up, in.clip_position.xy, fine);
+            normal = aged.normal;
+            albedo = aged.albedo;
+            roughness = aged.roughness;
+        }
+    }
+
     // Hand the class's result to the shared tail.
     s.normal = normal;
     s.albedo = albedo;
@@ -1935,6 +1970,225 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         fo_c = film_frost(in.clip_position.xy, in.world_position, fo_c);
     }
     return frag_out(in, fo_c, surface_cover(fo_c.a));
+}
+
+// ── PEOPLE (2026-12-25): their skin, eyes, hair and clothes, types 25 and 26 ──
+// An entry and pipelines of their own (ShaderClass::People), the only ones that keep HAS_FINISHES. While people were drawn by
+// fs_surface, every wall carried their skin, cloth and hair, and an empty square took 2.4 ms longer for it.
+
+// Where a character pack's colour lies for a place on the garment: its left half.
+fn character_uv(uv: vec2<f32>) -> vec2<f32> {
+    return vec2<f32>(clamp(fract(uv.x), 0.002, 0.998) * 0.5, uv.y);
+}
+
+// A garment in another colour than its picture's (data/characters/dyes.ron; renderer/surface_finishes.rs `Dyed`). What has the
+// cloth's own hue takes the dye and stays as much lighter or darker as it was; a pale cloth shows less of its wear than a dark
+// one. What has another hue, or is far lighter than the cloth, is trim: a stripe, a badge, a shirt under overalls. A striped
+// picture goes from the one colour to the other by how light it is.
+fn dyed(seen: vec3<f32>) -> vec3<f32> {
+    let weigh = vec3<f32>(0.2126, 0.7152, 0.0722);
+    let cloth = material.finish[3];
+    let own = material.finish[4].rgb;
+    let trim = material.finish[5];
+    let light = max(dot(seen, weigh), 1.0e-4);
+    if (cloth.w > 1.5 && cloth.w < 2.5) {
+        return mix(cloth.rgb, trim.rgb, smoothstep(0.12, 0.65, sqrt(light)));
+    }
+    let hue = seen / max(seen.r + seen.g + seen.b, 1.0e-4) - 1.0 / 3.0;
+    let own_hue = own / max(own.r + own.g + own.b, 1.0e-4) - 1.0 / 3.0;
+    let strong = dot(own_hue, own_hue);
+    let times = light / max(dot(own, weigh), 1.0e-4);
+    var is_cloth = 1.0 - smoothstep(6.0, 12.0, times);
+    if (cloth.w > 2.5) {
+        is_cloth = 1.0;
+    } else if (strong > 0.004) {
+        is_cloth = is_cloth * smoothstep(0.25, 0.6, dot(hue, own_hue) / strong);
+    }
+    let shown = pow(times, mix(1.0, 0.35, smoothstep(0.02, 0.4, dot(cloth.rgb, weigh))));
+    let other = select(seen, trim.rgb * min(0.6 + light, 1.0), trim.w > 0.5);
+    return mix(other, min(cloth.rgb * shown, vec3<f32>(0.9)), is_cloth);
+}
+
+// Whether the pass that draws the solid core of card hair leaves this pixel out, by its alpha and the cut.
+fn hair_core_drops(alpha: f32, cut: f32, px: vec2<f32>) -> bool {
+    if (taa_hashed()) {
+        return alpha < cut && (alpha < 0.03 || alpha <= taa_hash_threshold(px));
+    }
+    return alpha < cut;
+}
+
+@fragment
+fn fs_people(in: VertexOutput) -> FragOut {
+    var s = frag_prologue(in);
+    let wp_dx = s.wp_dx;
+    let wp_dy = s.wp_dy;
+    let uv_dx = s.uv_dx;
+    let uv_dy = s.uv_dy;
+    var normal = s.normal;
+    let view_dir = s.view_dir;
+    var albedo = s.albedo;
+    var metallic = s.metallic;
+    var roughness = s.roughness;
+    let material_type = s.material_type;
+    var ao = s.ao;
+    var out_alpha = s.out_alpha;
+
+    if (material_type >= 24.5 && material_type < 26.5 && material.params2.x > 0.5) {
+        // With a CHARACTER PACK (2026-11-09, character animation's "the look";
+        // engine/look_textures.rs, renderer/materials.rs): one texture with the garment's colour
+        // (and alpha) in its left half and its normal map in its right, mipmapped half by half.
+        // textureSampleGrad with the prologue's gradients (taken in uniform control flow), halved
+        // in u for the half-width halves.
+        let ch_dx = vec2<f32>(uv_dx.x * 0.5, uv_dx.y);
+        let ch_dy = vec2<f32>(uv_dy.x * 0.5, uv_dy.y);
+        let ch_uv = character_uv(in.uv);
+        let ch_col = textureSampleGrad(albedo_texture, albedo_sampler, ch_uv, ch_dx, ch_dy);
+        // The cotangent frame from the screen derivatives (Schueler 2013, "Normal Mapping Without
+        // Precomputed Tangents"): the skinned vertices carry no tangent.
+        let ch_p1 = cross(wp_dy, normal);
+        let ch_p2 = cross(normal, wp_dx);
+        let ch_t = ch_p1 * uv_dx.x + ch_p2 * uv_dy.x;
+        let ch_b = ch_p1 * uv_dx.y + ch_p2 * uv_dy.y;
+        let ch_inv = inverseSqrt(max(max(dot(ch_t, ch_t), dot(ch_b, ch_b)), 1.0e-24));
+        if (material.params2.y > 0.5 && material.params2.y < 1.5) {
+            let ch_nm = textureSampleGrad(albedo_texture, albedo_sampler, ch_uv + vec2<f32>(0.5, 0.0), ch_dx, ch_dy).xyz * 2.0 - 1.0;
+            // The texture's v runs down the image (the converter's flip of the .obj's v), so the
+            // map's +y (up the image) is minus the frame's v direction.
+            normal = normalize(ch_t * ch_inv * ch_nm.x - ch_b * ch_inv * ch_nm.y + normal * ch_nm.z);
+        }
+        if (material_type < 25.5) {
+            // Type 25: cloth, shoes, hats. The colour times the texture (base_color white).
+            albedo = albedo * ch_col.rgb;
+            // (A skin keeps its pores in the same rows.)
+            // (A picture that says how each place shines is dyed where that is read, `finish_look`.)
+            let ch_pictured = material.finish[0].x == FINISH_COAT && material.finish[1].x > 0.5;
+            if (material.finish[3].w > 0.5 && material.finish[0].x != FINISH_SKIN && material.finish[0].x != FINISH_EYE && !ch_pictured) {
+                albedo = dyed(ch_col.rgb);
+            }
+            if (material.params2.w > 0.0 && in.edges.x > 0.25) {
+                // THE SCALP under grown hair (engine/animation.rs `scalp_material`): how far inside the hairline, metres. Hair
+                // thins out toward its edge, so the skin there darkens over a centimetre and not along a line.
+                let deep = skin_inside(in.edges - vec4<f32>(2.0));
+                let grain = fract(sin(dot(floor(in.uv * 1400.0), vec2<f32>(12.9898, 78.233))) * 43758.5453);
+                albedo = albedo * mix(1.0, material.params2.w, smoothstep(0.0, 0.013, deep + 0.003 * (grain - 0.5) * smoothstep(0.0, 0.003, deep)));
+            }
+            metallic = 0.0;
+        } else if (in.pack.x > 7.5) {
+            // Type 26, A SINGLE HAIR of somebody close (assets/shaders/strands_vs.wgsl): no picture. It runs its own way
+            // and has its own tone; deep in its lock it sees less of the sky, and among coils less still towards its root,
+            // as a strip of them does below.
+            albedo = material.base_color.rgb * (0.65 + 0.7 * fract(in.pack.x));
+            if (in.edges.x > 0.25) {
+                albedo = hair_tone(albedo, in.uv.y, fract(in.pack.x * 7.31));
+            }
+            metallic = 0.0;
+            roughness = 0.95;
+            out_alpha = 1.0;
+            if (in.edges.x > 0.25) {
+                hair_told(in.edges - 2.0);
+                ao = ao * hair_open() * (0.85 + 0.15 * in.pack.y);
+            } else if (in.pack.x > 15.5) {
+                ao = ao * (0.65 + 0.35 * in.pack.y) * (1.0 - 0.8 * (1.0 - smoothstep(0.0, 0.9, in.uv.y)));
+            } else {
+                ao = ao * (0.775 + 0.225 * in.pack.y);
+            }
+            g_strand = normalize(in.wind_offset);
+            normal = normalize(normal - g_strand * dot(normal, g_strand));
+            g_strand_wide = vec3<f32>(0.36, 0.18, 0.72);
+            g_finish = true;
+            g_soft_low = 0.05;
+        } else {
+            // Type 26: CARD HAIR, brows and lashes (renderer/materials.rs MATERIAL_TYPE_HAIR).
+            // Scheuermann's two passes: params2.z > 0 is the opaque core (alpha at or over the cut),
+            // < 0 the blended fringe in the transparent list (only the alpha under the cut, and only
+            // the card face toward the eye: the build gave every card both faces and the transparent
+            // pipeline culls neither).
+            let ch_cut = material.params2.z;
+            if (ch_cut >= 0.0) {
+                // Under temporal anti-aliasing (renderer roadmap rung 1b, renderer/hashed_alpha.rs
+                // `hair_kept`) this ONE pass draws the fringe too, by hashed alpha: under the cut a
+                // fragment is kept where its alpha beats this pixel's threshold this frame, which the
+                // resolve averages into the soft edge the blended pass drew; the fringe then writes
+                // depth and motion, needs no sorting, and shows on the player's own body on a planet.
+                // The fringe pass below is left out of that view (`Renderer::hashed_skips`).
+                if (hair_core_drops(ch_col.a, ch_cut, in.clip_position.xy)) {
+                    discard;
+                }
+                out_alpha = 1.0;
+            } else {
+                if (ch_col.a >= -ch_cut || ch_col.a < 0.03 || dot(normal, view_dir) < 0.0) {
+                    discard;
+                }
+                out_alpha = ch_col.a;
+            }
+            // The person's hair colour laid over the strands' light and dark (params2.w is the
+            // texture's mean luminance, so the average is the colour chosen).
+            let ch_luma = dot(ch_col.rgb, vec3<f32>(0.2126, 0.7152, 0.0722));
+            albedo = material.base_color.rgb * clamp(ch_luma / max(material.params2.w, 0.005), 0.0, 3.0);
+            if (in.edges.x > 0.25) {
+                albedo = hair_tone(albedo, in.uv.y, 0.5);
+            }
+            metallic = 0.0;
+            // The plain PBR's highlight off (a rough surface); the strand's own lobes below.
+            roughness = 0.95;
+            // Hair from the recipe winds within its strip, every way at once in a coil: the picture's right half says
+            // how far (radians). The lobes below are that much wider: with one way for a whole piece of a strip an
+            // afro was a heap of flat shards in the sun (seen 2026-12-25). And hair that coils (0.75; waves are at 0.55)
+            // stands off the head, so towards its root it lies in among the rest and sees less of the sky.
+            var ch_wind = 0.0;
+            if (material.params2.y > 1.5) {
+                ch_wind = textureSampleGrad(albedo_texture, albedo_sampler, ch_uv + vec2<f32>(0.5, 0.0), ch_dx, ch_dy).r;
+                if (in.edges.x <= 0.25) {
+                    ao = ao * (1.0 - 0.8 * clamp((ch_wind - 0.5) * 4.0, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.9, in.uv.y)));
+                }
+            }
+            // Which way the strands run: along the picture's V (MakeHuman's cards run theirs down it too). Every light
+            // on them, the Sun's, the lamps' and what comes from all round, is 88-surface-finishes.wgsl's (`hair_light`,
+            // `finish_ambient`). The lobes' widths are of the light's and the eye's lean added: 0.36 is a usual strand.
+            let ch_det = uv_dx.x * uv_dy.y - uv_dx.y * uv_dy.x;
+            var ch_strand = (wp_dy * uv_dx.x - wp_dx * uv_dy.x) * sign(ch_det);
+            ch_strand = ch_strand - normal * dot(normal, ch_strand);
+            let ch_sl = dot(ch_strand, ch_strand);
+            if (ch_sl > 1.0e-20) {
+                g_strand = ch_strand * inverseSqrt(ch_sl);
+                let ch_narrow = vec3<f32>(0.36, 0.18, 0.72);
+                g_strand_wide = sqrt(ch_narrow * ch_narrow + 4.0 * ch_wind * ch_wind);
+                g_finish = true;
+                // Its shade is looked up past the edge of the light too, for what shines through its outermost strands.
+                g_soft_low = 0.05;
+                if (in.edges.x > 0.25) {
+                    let on = obj_model();
+                    hair_told(vec4<f32>(in.edges.x - 2.0, (on * vec4<f32>(in.edges.yzw - 2.0, 0.0)).xyz / length(on[0].xyz)));
+                    ao = ao * hair_open();
+                }
+            }
+        }
+    }
+
+    // Without a pack: the plain look of its base_color.
+    s.normal = normal;
+    s.albedo = albedo;
+    s.metallic = metallic;
+    s.roughness = roughness;
+    s.ao = ao;
+    s.out_alpha = out_alpha;
+    let fo_c = frag_tail(in, s);
+    return frag_out(in, fo_c, surface_cover(fo_c.a));
+}
+
+// The strips and cards of somebody's hair, drawn first for how near they are and nothing else (`Pipeline::hair_depth`), with
+// the pixels that fs_people leaves out left out here too. An afro is a dozen strips deep, and each of them was lit.
+@fragment
+fn fs_hair_depth(in: VertexOutput) -> FragOut {
+    let s = frag_prologue(in);
+    if (material.params2.x > 0.5) {
+        let alpha = textureSampleGrad(albedo_texture, albedo_sampler, character_uv(in.uv), vec2<f32>(s.uv_dx.x * 0.5, s.uv_dx.y), vec2<f32>(s.uv_dy.x * 0.5, s.uv_dy.y)).a;
+        if (hair_core_drops(alpha, material.params2.z, in.clip_position.xy)) {
+            discard;
+        }
+    }
+    var out: FragOut;
+    return out;
 }
 
 // ── THE BLUR BEHIND A FROSTED FILM (2026-11-13, renderer/film_blur.rs) ──
@@ -2130,8 +2384,13 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
                     discard;
                 }
                 albedo = spr.rgb;
+                if (camera.cover_place.w > 0.5) {
+                    let above = textureSampleLevel(tree_atlas_tex, albedo_sampler, tuv - vec2<f32>(0.0, min(0.025, 1.0 - v01) / 8.0), 0.0).a;
+                    g_snow_kept = snow_on_card(vec2<f32>(u01, v01), above * step(v01, 0.975));
+                }
             } else {
                 albedo = vec3<f32>(0.10, 0.16, 0.07);
+                g_snow_kept = 0.45;
             }
             roughness = 0.9;
             metallic = 0.0;
@@ -2259,6 +2518,14 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
         let dist_frag = length(camera.view_pos.xyz - in.world_position);
         let footprint = max(dist_frag * PLANET_PIXEL_ANGLE, 0.001);
         let is_water = (packed & 65536u) != 0u;
+        // Where it is, for the snow that lies for weeks (84-lasting-snow.wgsl): on land and its trees, not on water.
+        if (has_tex) {
+            g_on_planet = vec4<f32>(dir, select(r_render, -1.0, is_water));
+            g_on_planet_n = normalize((transpose(obj_normal_matrix()) * vec4<f32>(normalize(in.world_normal), 0.0)).xyz);
+            if (!is_canopy_card) {
+                g_snow_kept = lasting_snow_in_wood(albedo, footprint);
+            }
+        }
         // Land close-range detail (v0.816): multiplicative luminance
         // variation under the photo -- orbit view identical (every octave
         // fades to zero there), descent keeps revealing structure instead
@@ -2275,7 +2542,7 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
             // classifier below reads the photo's own color, not the
             // noise-modulated result.
             // Under the sea the picture of the Earth from space shows the water, not the floor.
-            albedo = sea_floor(albedo, in.world_position, pt_far(in.world_position), footprint);
+            albedo = sea_floor(albedo, in.world_position, pt_far(in.world_position), dir * r_render, footprint);
             let img = albedo;
             albedo = albedo * land_detail_factor(dir, r_render, footprint);
             // Sub-8 m micro texture (v0.902, operator: "textures for the
@@ -2347,8 +2614,10 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
         // 48 km, and all of it from orbit. It takes the same three things a
         // cloud does to light: less Sun, less blue sky, a grey light of its own.
         if (has_tex && camera.light_count.w > 0.5 && g_shade.w < 1.0) {
-            let cw = cloud_weather(dir, camera.sun_color.w, camera.light_count.y);
-            let ca = cloud_alpha_from_field(cw, camera.light_count.z) * (1.0 - g_shade.w);
+            let planet_km = 0.001 * length(in.world_position - material.base_color.xyz);
+            let sun_here = normalize((transpose(obj_normal_matrix()) * vec4<f32>(body_sun_dir(), 0.0)).xyz);
+            let ca = cloud_far_shade(dir, sun_here, camera.sun_color.w, camera.light_count.y, camera.light_count.z,
+                0.001 * footprint, planet_km) * (1.0 - g_shade.w);
             g_shade = vec4<f32>(g_shade.x * (1.0 - CLOUD_FAR_STOPS * ca), g_shade.y + ca, g_shade.z + CLOUD_FAR_GLOW * ca, g_shade.w);
         }
         // Ocean sun glint (v0.810): every orbital photo has a bright specular
@@ -2384,7 +2653,8 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
             // Fresnel and bounded denominator: a broad, dim, wind-widened
             // ellipse (spec_p ~149 calm -> ~23 storm), physically right
             // for a pixel that spans kilometres of sea.
-            let u10_g = 2.0 + 13.0 * water_sea_state01();
+            // Out where a pixel is kilometres of sea the wind here is not the wind there: the oceans' mean, 7 m/s.
+            let u10_g = mix(2.0 + 13.0 * water_sea_state01(), 7.0, smoothstep(2000.0, 15000.0, footprint));
             let mss_g = 0.003 + 0.00512 * u10_g;
             let p_g = max(2.0 / max(mss_g, 1.0e-4) - 2.0, 8.0);
             let f_h_g = WATER_F0 + (1.0 - WATER_F0)
@@ -2395,18 +2665,13 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
             );
             let spec = ((p_g + 2.0) / (2.0 * PI))
                 * pow(max(dot(normal, half_v), 0.0), p_g) / denom_g;
-            // 5.0: artistic gain restoring the old lobe's approved calm-sea
-            // peak scale (~1.65 vs the old 1.75 pre-tonemap) - the
-            // normalized physical lobe alone peaks ~0.33 because our sun
-            // "intensity" is an illuminance-scale constant, not the sun's
-            // true radiance (real glint radiance is sun radiance x Fresnel,
-            // ~1000x sky). Wind still redistributes: storm peaks ~0.28,
-            // wide and dim, which is what storm glitter does from orbit.
+            // No gain on it (2026-12-26): it had 5.5, from when the Sun was a number chosen by eye,
+            // and from the ship the sea was a hard white disc brighter than any cloud.
             // The camera's sun, or this body's own when it is in the sky
             // (body_sun, 80-fragment-shared.wgsl).
             let glint_sun = body_sun();
             let old_glint = glint_sun.rgb * glint_sun.w
-                * WATER_SPEC_GAIN * 5.0 * f_h_g * spec * day;
+                * f_h_g * spec * day;
             var presence = 0.0;
             if (has_tex && detail_on) {
                 presence = wave_presence(footprint);
@@ -2453,6 +2718,8 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
             let vc = canopy_card_shading(normal, camera.sun_direction.xyz, view_dir);
             sun_gate = sun_gate * vc.sun_gain;
             ao = vc.sky_frac;
+            // Many crowns in one: the share of snow a wood shows from afar, each patch a little its own.
+            g_snow_kept = select(0.45, clamp(0.4 + 1.6 * (canopy_card_shade(packed) - 1.0), 0.15, 0.65), is_canopy_card);
         }
         } // close the sprite-card / packed-color split (v0.961)
     }
@@ -2520,7 +2787,7 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
             albedo_texture, albedo_sampler,
             vec2<f32>(cc_u, in.uv.y), uv_dx, uv_dy);
         if (cc_tex.a < 0.5) {
-            discard;
+            if (HAS_HOLES) { discard; }
         }
         // SUN LEAVES VERSUS SHADE LEAVES (v0.1109). A crown grows two
         // different leaves: the outer, sun-exposed ones are smaller, thicker
@@ -2573,13 +2840,15 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // and shaded crowns glowed. Two of three is how a fix looks when it
         // is applied by search-and-edit instead of by enumerating the term's
         // every occurrence.
-        let cc_sun = normalize(body_sun_dir());
-        let cc_backlit = max(-dot(normal, cc_sun), 0.0);
-        let cc_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
-        let cc_shadow = sun_shadow(in.world_position, dot(normal, cc_sun));
-        proc_emissive = proc_emissive
-            + albedo * g_key.rgb
-                * (cc_backlit * 0.30) * cc_day * cc_shadow * (0.3 + 0.7 * cc_ao);
+        // (With 81-leaves.wgsl's LEAF_THROUGH the same rule holds: the key light through a card asks its shade.)
+        // A card stands for a cluster of leaves and looks outward from it, so what comes through one leaf falls on the next: three
+        // tenths of a single leaf's, and less in the core, as it always was.
+        albedo = leaf_is(normal, albedo, 1.0, vec4<f32>(0.0));
+        let cc_through = 0.30 * (0.3 + 0.7 * cc_ao);
+        g_leaf_through = g_leaf_through * cc_through;
+        if (!leaves_have(LEAF_THROUGH)) {
+            proc_emissive = proc_emissive + leaf_glow(in.world_position, normal, view_dir, albedo, 0.0, cc_through);
+        }
     }
     if (material_type >= 21.5 && material_type < 22.5) {
         // ── Type 22: BAKED BARK (v0.1089) ───────────────────────────────
@@ -2608,9 +2877,9 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // Its plates stand out of its cracks (89-surface-relief.wgsl): from here on the bark is looked up
         // where the line of sight meets it.
         var bk_uv = in.uv;
-        if (relief_on() && material.relief.x > 0.0) {
+        if (relief_on() && material.relief[0].x > 0.0) {
             let sight = sight_at(in.world_position, normal, view_dir, max(length(wp_dx), length(wp_dy)), in.clip_position.xy);
-            let raised = picture_relief(in.uv, uv_dx, uv_dy, picture_ways(normal, wp_dx, wp_dy, uv_dx, uv_dy), sight, material.relief.x);
+            let raised = picture_relief(in.uv, uv_dx, uv_dy, picture_ways(normal, wp_dx, wp_dy, uv_dx, uv_dy), sight, material.relief[0].x);
             bk_uv = raised.uv;
             g_relief_lit = raised.lit;
         }
@@ -2746,7 +3015,21 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
             * vec4<f32>(in.world_position - in.wind_offset - obj_model()[3].xyz, 0.0)).xyz;
         let obj_n = normalize((obj_inv * vec4<f32>(normal, 0.0)).xyz);
 
-        if (is_leaf && detail > 0.001) {
+        // Its kind's own ribs and veins, where its corners were told a kind (81-leaves.wgsl); until then the net below.
+        let look = leaf_look(in.own, in.world_position, normal);
+        var thick = look.thick;
+
+        if (is_leaf && look.told) {
+            normal = look.n;
+            albedo = leaf_vein(albedo, thick);
+            // What lies between the veins is never one flat green, and smoother than they are: the wax is scuffed along them.
+            if (detail > 0.001) {
+                albedo = albedo * (1.0 + (fbm(triplanar_uv(obj_p, obj_n) * 70.0) - 0.5) * 0.26 * detail);
+            }
+            roughness = mix(0.9, mix(0.30, 0.55, leaf_rib(thick)), detail);
+            // After dark it glows by its kind's own pattern (88-leaf-light.wgsl), a sick plant less.
+            proc_emissive = proc_emissive + leaf_sends(in.own, look, in.world_position, albedo, leaf_number(packed), leaf_health(packed));
+        } else if (is_leaf && detail > 0.001) {
             // A leaf-plane coordinate. There is no per-leaf UV to sample, so
             // this projects world position onto the face's dominant axis pair.
             // It is NOT aligned to the midrib -- which is precisely why the
@@ -2767,6 +3050,11 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
                 vein = vein + smoothstep(0.10, 0.015, voronoi_edge(lp * 170.0)) * 0.45 * micro;
             }
             vein = clamp(vein, 0.0, 1.0);
+
+            // A vein lets less light through than what lies between: about as much as two leaves, one on the other.
+            if (leaves_have(LEAF_VEINS)) {
+                thick = 1.0 + vein * detail;
+            }
 
             // Veins are paler and a little yellower than the lamina between
             // them, and the lamina itself is never one flat green.
@@ -2825,50 +3113,15 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
                 normal = normalize(normal + (t1 * mx + t2 * my) * 0.25 * micro);
             }
             roughness = mix(0.9, 0.8, detail);
-        } else if (!is_leaf && !is_fruit && detail > 0.001) {
-            // ── BARK (v0.1067) ──
-            // Stems previously got NO treatment: one flat colour per face, on a
-            // 4-to-8-sided cylinder. Even with smooth normals that reads as
-            // plastic tubing. Bark is the other half of making a tree look like
-            // a tree, and it is the cheapest half, because bark is essentially
-            // vertical fissures at two scales.
-            //
-            // Coordinates are deliberately ANISOTROPIC: bark runs ALONG the
-            // trunk, so the pattern is stretched ~6x vertically. Using the
-            // world Y directly (rather than a triplanar pair) is what keeps the
-            // fissures vertical no matter which way a branch leans.
-            // 2.4:1, not 6:1. A very high ratio drew unbroken floor-to-crown
-            // streaks that read as sawn plywood; real bark fissures are
-            // elongated but they branch, merge and terminate.
-            let bp = vec2<f32>(
-                (obj_p.x + obj_p.z) * 2.4,
-                obj_p.y * 1.0,
-            );
-            // Deep fissures: voronoi_edge borders again, stretched into long
-            // vertical cracks by the coordinate scaling above.
-            let crack = 1.0 - smoothstep(0.0, 0.22, voronoi_edge(bp * 1.6));
-            // Fine grain riding on top so the flat areas are not flat.
-            let grain = fbm(bp * 7.0);
-
-            // Crevices are darker and rougher; ridges catch a little more light.
-            albedo = albedo * (0.72 + 0.42 * grain) * detail + albedo * (1.0 - detail);
-            albedo = mix(albedo, albedo * 0.42, crack * 0.75 * detail);
-            roughness = mix(0.9, mix(0.78, 0.96, crack), detail);
-
-            // Relief. Bark is genuinely rough, so this pushes harder than the
-            // leaf pucker does, and the cracks read as grooves rather than
-            // painted lines.
-            if (micro > 0.001) {
-                let ref_a = select(
-                    vec3<f32>(0.0, 1.0, 0.0),
-                    vec3<f32>(1.0, 0.0, 0.0),
-                    abs(normal.y) > 0.9,
-                );
-                let t1 = normalize(cross(normal, ref_a));
-                let t2 = cross(normal, t1);
-                let gx = fbm(bp * 9.0) - 0.5;
-                let gy = fbm(bp * 9.0 + vec2<f32>(23.0, 5.0)) - 0.5;
-                normal = normalize(normal + (t1 * gx + t2 * gy) * 0.55 * micro);
+        } else if (!is_leaf && !is_fruit && !is_plain) {
+            // Wood has its bark (81-leaves.wgsl `bark_at`); a green stem has none.
+            let wood = 1.0 - leaf_green(albedo);
+            if (wood > 0.0) {
+                let bark = bark_at(obj_p, obj_n, max(length(wp_dx), length(wp_dy)));
+                albedo = albedo * mix(1.0, bark.shade, wood);
+                roughness = mix(0.9, mix(0.96, 0.78, bark.high), wood);
+                let steep = (obj_normal_matrix() * vec4<f32>(bark.slope * wood, 0.0)).xyz;
+                normal = normalize(normal - (steep - normal * dot(steep, normal)));
             }
         } else if (is_fruit && detail > 0.001) {
             // Fruit skin is a taut, waxy surface, not paper: far smoother than
@@ -2907,27 +3160,30 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // and the fade was a large part of why the Fuji canopy measured at 6%
         // of sky luminance where a real backlit crown holds 10-50%. Venation,
         // mottle, pucker, wax and `micro` stay gated - those ARE detail.
+        // (2026-12-25: that glow is what Leaves and grass on Simplified keeps, 81-leaves.wgsl `leaf_glow`. Now what falls on a leaf's
+        // far side comes through it, from every light there is.)
+        // BUG-060 (v0.1095): the glow's lobe was SIGN-INVERTED - it computed
+        // dot(V, L - N*d), which peaks FRONT-lit, the opposite of the
+        // standard Barre-Brisebois transmission dot(V, -(L + N*d)) that
+        // peaks when the sun is BEHIND the leaf. And the coefficient
+        // (1.05) exceeded the leaf's own maximum diffuse response by
+        // 1.32x - a leaf cannot out-emit its own lit face. Measured: the
+        // term supplied 73% of grass luminance and made swards glow over
+        // dark dawn terrain. Now: correct lobe, physical coefficient
+        // (~0.19x peak diffuse), and MULTIPLIED BY THE SHADOW MAP - a
+        // blade in shadow receives no sun to transmit.
         if (is_leaf) {
-            let sun_l = normalize(body_sun_dir());
-            // BUG-060 (v0.1095): this lobe was SIGN-INVERTED - it computed
-            // dot(V, L - N*d), which peaks FRONT-lit, the opposite of the
-            // standard Barre-Brisebois transmission dot(V, -(L + N*d)) that
-            // peaks when the sun is BEHIND the leaf. And the coefficient
-            // (1.05) exceeded the leaf's own maximum diffuse response by
-            // 1.32x - a leaf cannot out-emit its own lit face. Measured: the
-            // term supplied 73% of grass luminance and made swards glow over
-            // dark dawn terrain. Now: correct lobe, physical coefficient
-            // (~0.19x peak diffuse), and MULTIPLIED BY THE SHADOW MAP - a
-            // blade in shadow receives no sun to transmit.
-            let lt = normalize(sun_l + normal * 0.4);
-            let trans = pow(max(dot(view_dir, -lt), 0.0), 1.6);
-            let backlit = max(-dot(normal, sun_l), 0.0);
-            let leaf_sun_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
-            let leaf_sun_ndl = dot(normal, sun_l);
-            let leaf_shadow = sun_shadow(in.world_position, leaf_sun_ndl);
-            proc_emissive = proc_emissive
-                + albedo * g_key.rgb
-                    * (trans * 0.15 + backlit * 0.06) * leaf_sun_day * leaf_shadow;
+            albedo = leaf_is(normal, albedo, thick, in.edges);
+            if (leaves_have(LEAF_SHEEN)) {
+                roughness = min(roughness, camera.leaves[1].x);
+            }
+            if (!leaves_have(LEAF_THROUGH)) {
+                proc_emissive = proc_emissive + leaf_glow(in.world_position, normal, view_dir, albedo, 0.15, 0.06);
+            }
+        } else if (in.edges.x > 0.0 && leaves_have(LEAF_SHADE)) {
+            // A stem or a fruit in it sees as little of the light round the plant.
+            g_open = in.edges.xyyy;
+            g_deep = in.edges.xy;
         }
     }
 
@@ -2946,7 +3202,7 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
     return frag_out(in, frag_tail(in, s), 0.0);
 }
 
-// How light the foot of a lawn's blade is beside its tip (engine/lawns.rs `LIGHTER` makes up for it).
+// How light the foot of a lawn's blade is beside its tip (`light` in data/ship/lawns.ron makes up for it).
 const LAWN_FOOT: f32 = 0.35;
 
 // GRASS (2026-12-25), in an entry of its own because NOT ONE PIXEL OF IT IS EVER DROPPED: no `dissolve`, and nothing cut out
@@ -2982,21 +3238,36 @@ fn fs_grass(in: VertexOutput) -> FragOut {
         let packed = u32(round(max(in.pack.x, 0.0)));
         var shade = vec3<f32>(f32((packed >> 8u) & 255u) / 255.0);
         if (is_lawn()) {
-            // A patch's blades and petals have colours of their own, and are darker toward the foot, where less light
+            // A patch's blades and what is planted there have colours of their own, and are darker toward the foot, where less light
             // comes down to them.
             shade = vec3<f32>(shade.r, f32(packed & 255u) / 255.0, in.pack.y);
-            if ((packed & 524288u) != 0u) {
+            if ((packed & GROWS) != 0u) {
                 shade = shade * mix(LAWN_FOOT, 1.0, clamp(in.uv.y, 0.0, 1.0));
             } else {
-                // The ground between them (no leaf): how dark it is here, at the next distance and at the one before, from
+                // The ground between them (no part of a plant): how dark it is here, at the next distance and at the one before, from
                 // one to the other while the patch comes or goes (`lawn_stands`), so that two that overlap are alike.
                 shade = vec3<f32>(select(mix(shade.r, shade.g, -in.uv.x), mix(shade.b, shade.r, in.uv.x), in.uv.x > 0.0));
             }
         }
         albedo = clamp(in.inst_data.rgb, vec3<f32>(0.0), vec3<f32>(1.0)) * shade;
+        // What is planted in a bed, and a flower among the blades, is lit as any other plant is, by the way each of its faces looks,
+        // and has its kind's ribs and veins.
+        g_planted = is_lawn() && (packed & GROWS) != 0u && in.own.z < 254.5;
+        var look = LeafLook(1.0, normal, 0.25, false);
+        if (is_lawn()) {
+            look = leaf_look(in.own, in.world_position, normal);
+        }
         metallic = 0.0;
         roughness = 0.92;
         emissive_strength = 0.0;
+        // A plant's leaves and petals glow by their kind's own pattern (88-leaf-light.wgsl). Lawns and strips are always well.
+        if (is_lawn()) {
+            let glows = leaf_sends(in.own, look, in.world_position, albedo, fract(dot(in.inst_data.rgb, vec3<f32>(917.3, 613.7, 421.1)) + leaf_number(packed)), 1.0);
+            proc_emissive = proc_emissive + select(vec3<f32>(0.0), glows, g_planted);
+        }
+        // Its edges and its rib glow in its own color (2026-12-26, engine/street_grass.rs): the material holds how strongly.
+        let told = floor(in.pack.y * 0.5);
+        proc_emissive = proc_emissive + material.base_color.rgb * grass_tint(told) * grass_glow(is_lawn(), in.pack.y - 2.0 * told, in.uv, abs(s.uv_dx.x) + abs(s.uv_dy.x));
         // The mesh sets the LEAF organ bit on every face, so a backlit sward
         // glows exactly the way a backlit canopy does. This is the same
         // transmission term the type-20 branch uses; grass is thin tissue
@@ -3008,16 +3279,24 @@ fn fs_grass(in: VertexOutput) -> FragOut {
             // physical coefficient (1.05 supplied 73% of all grass luminance
             // and made dawn swards glow over dark ground - measured), and the
             // shadow map multiplied in so shaded blades do not transmit.
-            let sun_l = normalize(body_sun_dir());
-            let lt = normalize(sun_l + normal * 0.4);
-            let trans = pow(max(dot(view_dir, -lt), 0.0), 1.6);
-            let backlit = max(-dot(normal, sun_l), 0.0);
-            let leaf_sun_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
-            let through = (trans * 0.15 + backlit * 0.06) * leaf_sun_day;
-            // Nothing comes through a blade with the sun behind the eye, so its shadow is not asked for.
-            if (through > 0.0) {
-                proc_emissive = albedo * g_key.rgb * through * sun_shadow(in.world_position, dot(normal, sun_l));
+            // (The planet's grass keeps that glow: nothing yet says how much light comes down between its blades when the Sun is low,
+            // and a sward that let all of it through would glow over a dark ground again.)
+            if (g_planted) {
+                s.normal = look.n;
+                albedo = leaf_is(look.n, leaf_vein(albedo, look.thick), look.thick, in.edges);
+                if (leaves_have(LEAF_SHEEN)) {
+                    roughness = min(roughness, camera.leaves[1].x);
+                }
+            } else if (is_lawn()) {
+                albedo = blade_is(normal, in.edges, albedo);
             }
+            if (!is_lawn() || !leaves_have(LEAF_THROUGH)) {
+                proc_emissive = leaf_glow(in.world_position, normal, view_dir, albedo, 0.15, 0.06);
+            }
+        } else if (g_planted && in.edges.x > 0.0 && leaves_have(LEAF_SHADE)) {
+            // A stem or a flower's middle sees as little of the light round the plant.
+            g_open = in.edges.xyyy;
+            g_deep = in.edges.xy;
         }
     }
 
@@ -3207,8 +3486,9 @@ fn fs_shadow(in: VertexOutput) {
     // half-faded caster occludes half its shadow texels either way and the
     // PCF filter resolves that to a half-strength shadow that fades with it.
     var lod_fade = obj_lod_fade();
-    // A distance from the eye (RenderObject::fade): its shadow is whole.
-    lod_fade = select(lod_fade, 0.0, lod_fade > 1.5);
+    // A distance from the eye (RenderObject::fade): its shadow is whole. So is that of hair, whose strips give way to
+    // single hairs that cast none (renderer/strands.rs).
+    lod_fade = select(lod_fade, 0.0, lod_fade > 1.5 || abs(material.params.z - 26.0) < 0.5);
     if (lod_fade != 0.0) {
         let px = vec2<u32>(u32(in.clip_position.x), u32(in.clip_position.y));
         let bx = px.x % 4u;
@@ -3251,7 +3531,7 @@ fn fs_shadow(in: VertexOutput) {
         }
     }
     // Type 26, card hair (the look, 2026-11-09): the opaque core's cut, from the character pack's
-    // colour half (fs_surface's type 26 branch). The fringe materials are never shadow casters (the
+    // colour half (fs_people's type 26 branch). The fringe materials are never shadow casters (the
     // transparent list casts no sun shadow), so only the core's cut is mirrored here.
     if (material_type >= 25.5 && material_type < 26.5) {
         let hair_uv = vec2<f32>(clamp(fract(in.uv.x), 0.002, 0.998) * 0.5, in.uv.y);

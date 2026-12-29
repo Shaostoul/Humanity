@@ -149,7 +149,7 @@ impl Hedges {
             return Some(m);
         }
         let looks = ShipLooks::load(&humanity_core::storage::data_dir()).map_err(|e| log::warn!("hedges: their leaves are not drawn: {e}")).ok()?;
-        let m = in_look(renderer, have.map(|(m, _)| m), looks.of(look));
+        let m = in_look(renderer, have.map(|(m, _)| m), looks.of(look), false);
         self.looks.insert(look.to_string(), (m, edits));
         Some(m)
     }

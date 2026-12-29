@@ -12,6 +12,22 @@ use serde::Deserialize;
 
 // ── Species data (deserialized from data/vegetation/trees.ron) ───────────
 
+/// A crown kept round and closed, as that of a street's cherry in flower, which has blossom all along its limbs (2026-12-28;
+/// data/plants_visual.ron, `round_crown`). A tree of the woods has seven limbs and is in leaf at their ends alone: from a few steps
+/// away a young one is tufts on bare sticks.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct RoundCrown {
+    /// How many limbs leave the trunk, the one at its top among them.
+    pub limbs: u32,
+    /// How much of a limb is bare from the trunk on, 0 to 1. The rest is in leaf and in flower.
+    pub bare: f32,
+    /// How much hangs on it for its width: 1 as much as on one of the woods.
+    pub fill: f32,
+    /// How wide it is as a share of the tree's height, the recipe's `spread_m` by its `height_m`.
+    #[serde(skip)]
+    pub wide: f32,
+}
+
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct TreeDef {
     pub id: String,
@@ -49,14 +65,13 @@ pub struct TreeDef {
     /// stand read as a stand rather than as one tree at four scales.
     #[serde(default)]
     pub slenderness: f32,
-    /// How long one drawn leaf is, metres, and how wide as a share of that, for a broadleaf whose leaves are
-    /// not what its height says (2026-12-25, a garden's small trees). None: by the tree's height.
+    /// A broadleaf whose lower branches were sawn off, as a street's trees are, so that people walk and drive under it:
+    /// how much of its height is bare trunk, 0 to 1 (2026-12-25). None: as it grew.
     #[serde(default)]
-    pub leaf: Option<(f32, f32)>,
-    /// How much of a broadleaf's height is bare trunk under its lowest branch, 0 to 1 (2026-12-25). None: a tree's, a
-    /// quarter to a third. Near 0 it is a bush, in leaf from the ground up.
-    #[serde(default)]
-    pub bole: Option<f32>,
+    pub pruned: Option<f32>,
+    /// The round, closed crown a garden's tree is kept in. None: as it grew.
+    #[serde(skip)]
+    pub round: Option<RoundCrown>,
     /// Cluster-card foliage (v0.1088). Absent = this species carries only the
     /// geometric blade layer, exactly as it did through v0.1087.
     #[serde(default)]

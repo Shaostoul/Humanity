@@ -3,8 +3,9 @@
 //! how much light they pass on.
 //!
 //! The clouds' own sun atlas (`cloud_temporal.rs`) already knows how much cloud lies between any place
-//! among them and the Sun; its lowest slice is the shadow they throw. `fs_cloud_shade`
-//! (45-cloud-temporal.wgsl) lays that out as 256 x 256 texels, 150 m each at the middle and wider outward,
+//! among them and the Sun, and the map asks it for the light from overhead. The shadow itself is looked for
+//! along the Sun's own rays (`shade_ray`, since 2026-12-26): the atlas is too coarse near the ground.
+//! `fs_cloud_shade` (45-cloud-temporal.wgsl) lays it out as 256 x 256 texels, 150 m each at the middle and wider outward,
 //! 48 km to each side, and the map is copied beside the sky's picture (`sky_view.rs`), which every surface
 //! already reads. `cloud_shade` in 08-sky-light.wgsl reads it back. Drawn every frame, nothing kept.
 //!

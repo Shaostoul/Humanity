@@ -65,11 +65,14 @@ struct Caster {
     model: mat4x4<f32>,
     // xyz the bounding sphere's centre in render space, w its radius (below 0 = unbounded)
     sphere: vec4<f32>,
-    // x the batch (arena mesh), y 1 for a celestial piece that casts into the near sun view only
+    // x the batch (arena mesh), y 1 for a celestial piece that casts into the near sun view only, z which of its thing's two
+    // shapes it is (0 it has one, 1 the fine, 2 the plain) and w from where on the plain one casts, metres
     tag: vec4<u32>,
     // what the set's pipeline reads beside the matrix: a sheet's transmittance (shadow_transmit),
     // a cutout's material type and alpha threshold; zeros for a plain caster
     extra: vec4<f32>,
+    // the middle of its thing and how far that reaches, for one of two shapes
+    shape: vec4<f32>,
 };
 
 struct Batch {
@@ -159,6 +162,20 @@ fn shadow_reaches_view(light: vec3<f32>, c: vec3<f32>, r: f32, reach: f32, pad: 
     return true;
 }
 
+// plainer_shapes::Shape::casts: whether it is this shape of its thing that casts into view vi.
+fn right_shape(ci: u32, vi: u32) -> bool {
+    let tag = casters[ci].tag;
+    if (tag.z == 0u) {
+        return true;
+    }
+    let s = casters[ci].shape;
+    var apart = views[vi].origin.w;
+    if (views[vi].info.y <= 0.5) {
+        apart = apart * max(distance(s.xyz, views[vi].origin.xyz) - s.w * 0.5, 0.05);
+    }
+    return (apart >= bitcast<f32>(tag.w)) == (tag.z == 2u);
+}
+
 // Whether caster ci is drawn into view vi: local_shadows::sun_keeps for the near
 // sun view, face_keeps (with the light's reach first) for a light's face.
 fn keeps(ci: u32, vi: u32) -> bool {
@@ -167,6 +184,9 @@ fn keeps(ci: u32, vi: u32) -> bool {
     let r = s.w;
     let o = views[vi].origin;
     let info = views[vi].info;
+    if (!right_shape(ci, vi)) {
+        return false;
+    }
     if (info.y > 0.5) {
         return view_sphere_in(vi, c, r) && big_enough(c, r, o.xyz, o.w, true);
     }

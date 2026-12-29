@@ -170,7 +170,7 @@
     "icon_height": 44,
     "list": [
       {
-        "id": "life", "label": "realm.life", "hint": "realm.life_hint", "icon": "home", "colour": "realm_life", "corner": "top_left", "page": "profile", "corner_hint": "realm.life_corner_hint",
+        "id": "life", "label": "realm.life", "hint": "realm.life_hint", "icon": "sunflower-ship", "colour": "realm_life", "corner": "top_left", "page": "profile", "corner_hint": "realm.life_corner_hint",
         "groups": [
           { "id": "belongings", "label": "realm.group_belongings", "items": ["files", "market", "stuff"] },
           { "id": "learning", "label": "realm.group_learning", "items": [{ "id": "library", "label": "nav.library", "hint": "nav.library_hint", "parts": ["how_to"] }] },
@@ -192,7 +192,7 @@
         ]
       },
       {
-        "id": "play", "label": "realm.play", "hint": "realm.play_hint", "icon": "games", "colour": "realm_play", "corner": "bottom_left", "page": "play", "corner_hint": "realm.play_corner_hint",
+        "id": "play", "label": "realm.play", "hint": "realm.play_hint", "icon": "helmet-seal", "colour": "realm_play", "corner": "bottom_left", "page": "play", "corner_hint": "realm.play_corner_hint",
         "groups": [
           { "id": "start", "label": "realm.group_start", "items": [{ "id": "play", "label": "nav.avatar", "hint": "nav.avatar_hint" }, "servers", "worlds"] },
           { "id": "your_place", "label": "realm.group_your_place", "items": ["your_home", "workshop", "colony"] }

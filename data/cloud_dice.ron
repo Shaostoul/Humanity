@@ -1,0 +1,45 @@
+// What "Surprise me" deals: a cloud of stars at random (F5 in the world, then the button). Save this file while the game runs, and the next
+// press draws from it.
+//
+// One number makes a whole cloud: the same number gives the same cloud on every computer, as long as this file is the same. Each line below
+// says from where to where a number may fall. They are narrower than the sliders on purpose: every cloud drawn from here should look good.
+(
+    // How much cloud there is. 1 is as the cloud's own file has it (data/effects/). Under 0.8 it looks empty.
+    cloud: (0.85, 1.45),
+    // How big its billows are. 1 is as its file has it. Over 2 they are so big that it looks flat.
+    billows: (0.7, 1.8),
+    // How many small stars there are.
+    stars: (4000.0, 12000.0),
+    // How big the biggest of the small stars are, in millimetres.
+    star_mm: (3.6, 6.0),
+    // How brightly they shine. They never blink.
+    star_light: (7.0, 12.0),
+    // How much all of it glows. 1 is as its file has it.
+    glow: (0.9, 1.8),
+    // How fast it all moves. 1 is as its file has it.
+    moves: (0.55, 1.25),
+
+    // How far a cloud may lean away from the colors below, a tenth being 0.1: no two violet ones are quite the same.
+    leans: 0.12,
+
+    // The colors that belong together, as (red, green, blue): the smoke, which stays dark; the glow of its edges; the light of its stars.
+    // Each cloud takes one line. Add a line of your own for more.
+    colors: [
+        (smoke: (0.26, 0.10, 0.46), glow: (0.34, 0.10, 0.90), stars: (0.74, 0.78, 1.00)), // violet night
+        (smoke: (0.06, 0.18, 0.42), glow: (0.05, 0.34, 0.95), stars: (0.70, 0.88, 1.00)), // deep sea
+        (smoke: (0.05, 0.27, 0.26), glow: (0.06, 0.72, 0.55), stars: (0.80, 1.00, 0.92)), // northern lights
+        (smoke: (0.34, 0.11, 0.06), glow: (0.95, 0.28, 0.05), stars: (1.00, 0.84, 0.62)), // embers
+        (smoke: (0.38, 0.08, 0.22), glow: (0.95, 0.12, 0.42), stars: (1.00, 0.80, 0.90)), // rose
+        (smoke: (0.30, 0.19, 0.07), glow: (0.90, 0.52, 0.10), stars: (1.00, 0.92, 0.70)), // gold dust
+        (smoke: (0.20, 0.23, 0.30), glow: (0.42, 0.55, 0.85), stars: (0.90, 0.95, 1.00)), // moonlight
+        (smoke: (0.10, 0.25, 0.09), glow: (0.25, 0.78, 0.18), stars: (0.92, 1.00, 0.76)), // deep forest
+        (smoke: (0.30, 0.10, 0.34), glow: (0.95, 0.30, 0.35), stars: (1.00, 0.86, 0.76)), // dusk
+        (smoke: (0.08, 0.24, 0.34), glow: (0.20, 0.75, 0.95), stars: (0.85, 0.97, 1.00)), // ice
+    ],
+
+    // The most of somebody else's cloud that your computer draws, however much of it they chose for themselves.
+    others: (
+        cloud: 1.2,
+        stars: 1500,
+    ),
+)

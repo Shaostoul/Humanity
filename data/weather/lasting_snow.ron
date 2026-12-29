@@ -1,0 +1,40 @@
+// WHERE SNOW LIES FOR WEEKS (2026-12-26, docs/design/snow.md, "Snow caps"): the white on mountains and winter plains, by height, place and
+// time of the year. How cold and how wet each place of the Earth is comes from measurements (data/environment/earth_climate_grid.csv);
+// here is what snow makes of it. Edit and save, the game picks it up. Today's snowfall is in ground_cover.ron, beside this file.
+(
+    // The numbers down to showers_from_c were found by trying some thousands of sets against measurements: the height glaciers live by on 18
+    // ranges from the equator to Svalbard, the snow at Paradise on Mount Rainier through the year, and which cities lie white in January.
+
+    // How far the days of a month lie from its mean, degrees C, two of three of them. A wide spread thaws in cold months too.
+    day_spread_c: 3.6,
+    // Half of what falls is snow in air this warm, C. Jennings and others 2018 (Nature Communications 9:1148): about 1.
+    snow_below_c: 1.1,
+    // Snow that thaws in a day for each degree over freezing, mm of water: with the Sun on the horizon at noon, and how much more with it
+    // overhead. Together 2 to 7 (Hock 1999, Journal of Glaciology 45, 149).
+    melt_mm_per_c_day: 2.4,
+    melt_by_sun_mm: 3.4,
+    // A mountain's slopes are so much colder than the free air at their height, degrees C, from 1,500 m on up.
+    slopes_colder_c: 1.2,
+    // Mountains catch more: so many times more for each kilometre of height, up to this one, and beyond it less with each kilometre (0.5: four
+    // tenths less). That is much, as the table's rain is the mean of 250 km of land and a range stands in the wettest part of it.
+    wetter_per_km: 1.6,
+    wettest_at_km: 2.2,
+    drier_per_km: 0.5,
+    // Where the air at the sea's height is warmer than this, C, rain comes more and more from showers, and they leave no more on the heights.
+    showers_from_c: 15.0,
+
+    // So much snow, mm of water, begins to show as patches, and so much covers everything.
+    shows_mm: 8.0,
+    covers_mm: 60.0,
+    // How heavy snow is that has lain for weeks, kg a cubic metre (fresh 100, water 1000). It makes the depth.
+    settled_kg_m3: 350.0,
+    // The deepest that is drawn, metres.
+    deepest_m: 3.0,
+
+    // How ragged its lower edge is: up and down by so many metres of height.
+    ragged_m: 140.0,
+    // On slopes that face away from the Sun it comes down so much lower, metres, and on sunny ones it stays so much higher.
+    shady_m: 160.0,
+    // Seen from afar a snowy wood is darker than a field: so much of the white shows between and on its trees, 0 to 1.
+    wood_keeps: 0.4,
+)

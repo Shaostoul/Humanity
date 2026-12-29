@@ -382,6 +382,53 @@ fn the_hands_rest_on_the_work_surface() {
     }
 }
 
+/// LOOKING STRAIGHT DOWN SHOWS ONE'S OWN SHOULDERS, with the head nodded as far as it goes: nothing of the folded body that
+/// a wide picture holds is nearer than the camera draws. Looking level, the eye is within 3 cm of the drawn eyes.
+#[test]
+fn looking_down_cuts_nothing_of_ones_own_body() {
+    let lib = read_library(&repo_data()).unwrap();
+    for choice in ["female", "male"] {
+        let b = body(&lib, choice);
+        let (skel, h) = (&b.skeleton, b.hands.as_ref().unwrap());
+        let mut loco = Pose::default();
+        b.clips.get(b.clips.index("stand").unwrap()).sample(skel, 0.0, &mut loco);
+        let mut model = Vec::new();
+        pose::model_matrices(skel, &loco, &mut model);
+        let [Some(l), Some(r)] = h.eyes else { panic!("the body has eyes") };
+        let drawn = |m: &[Mat4]| (m[l].w_axis.truncate() + m[r].w_axis.truncate()) * 0.5;
+        let eye = |m: &[Mat4]| humanity_animation::interact::first_person_eye(skel, m, h).unwrap();
+        let off = eye(&model).distance(drawn(&model));
+        assert!(off < 0.03, "{choice}: looking level the eye is {off:.3} m from the drawn eyes");
+        // A nod of 60 degrees, half in the neck and half in the head.
+        for joint in [h.neck.unwrap(), h.head.unwrap()] {
+            let about = model[joint].w_axis.truncate();
+            let nod = Mat4::from_translation(about) * Mat4::from_rotation_x(30.0_f32.to_radians()) * Mat4::from_translation(-about);
+            for k in 0..model.len() {
+                let mut up = Some(k);
+                while up.is_some_and(|j| j != joint) {
+                    up = skel.parents[up.unwrap()];
+                }
+                if up.is_some() {
+                    model[k] = nod * model[k];
+                }
+            }
+        }
+        let nearest = |eye: Vec3| {
+            let mut m = model.clone();
+            humanity_animation::interact::collapse_subtree(skel, &mut m, first_person_fold(h).unwrap());
+            let mut rows = Vec::new();
+            pose::palette_rows(skel, &m, &mut rows);
+            let pts = crate::engine::anchor_probe::skinned_drawn(&b.model, &[], &rows, &Mat4::IDENTITY, 1);
+            // What a picture 90 degrees high and 16 to 9 holds, straight down.
+            pts.iter().map(|p| eye - *p).filter(|d| d.y > 0.0 && d.x.abs() < 1.78 * d.y && d.z.abs() < d.y).map(|d| d.y).fold(f32::MAX, f32::min)
+        };
+        let (now, with_the_nod) = (nearest(eye(&model)), nearest(drawn(&model)));
+        eprintln!("{choice}: straight down the body begins {now:.3} m under the eye, {with_the_nod:.3} m if it went along with the whole nod; level {off:.3} m off");
+        assert!(now > 0.105, "{choice}: the body begins {now:.3} m under the eye, and the camera cuts what is nearer than 0.1 m");
+        assert!(with_the_nod < now, "{choice}: the whole nod brings it to {with_the_nod:.3} m");
+    }
+}
+
 /// THE FIRST-PERSON HEAD IS FOLDED AWAY: with the neck's subtree collapsed, no drawn vertex of the
 /// body is within 10 cm of the eyes (the camera's near plane), while the body under them (the
 /// shoulders, the legs) is drawn; with it drawn (the red twin), the head's vertices are within a few

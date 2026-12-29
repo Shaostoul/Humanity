@@ -86,12 +86,11 @@ pub(crate) fn run(state: &mut EngineState) {
     // panel's last frame; 0 whenever the showroom is closed.
     state.camera.lens_shift_x = if state.gui_state.build.showroom_active { crate::gui::pages::showroom::stage_shift() } else { 0.0 };
     // ── Character-select showroom sync (v0.441): apply the panel's edits ──
-    // Rebuild the avatar when appearance changed (it is the tail of
-    // placeholder_objects, so truncate to its start + re-place).
+    // Rebuild the avatar when appearance changed.
     if state.gui_state.player.appearance_dirty || state.gui_state.player.outfit_dirty {
         state.gui_state.player.appearance_dirty = false;
         state.gui_state.player.outfit_dirty = false;
-        state.placeholder_objects.truncate(state.avatar_obj_start);
+        state.avatar_objects.clear();
         let base = state.avatar_base;
         let app = state.gui_state.player.appearance.clone();
         let colors = humanity_core::cosmetics::resolve_outfit_colors(
@@ -352,7 +351,8 @@ pub(crate) fn run(state: &mut EngineState) {
     // rebuild blocks below consume the flags. Coalesces a drag into one undo step.
     {
         let edited = state.gui_state.build.construction_structure_dirty
-            || state.gui_state.build.construction_machines_dirty;
+            || state.gui_state.build.construction_machines_dirty
+            || std::mem::take(&mut state.gui_state.build.water.edited);
         construction_history_tick(state, edited);
         // Arm the autosave (v0.791): any structure/machine edit means there
         // is unsaved ship state. The 60 s autosave + window-close flush

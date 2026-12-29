@@ -1,5 +1,10 @@
 {
   "words": {
-    "name/Hoe": "Azadón"
+    "name/Hoe": "Azadón",
+    "note/Hoe weeds while they are small: shallow, just below the surface, so no buried seed is brought up. Big weeds survive a hoe far more often, and weeds left to flower fill the soil with seed.": "Pasa el azadón mientras las malezas son pequeñas: poco hondo, justo bajo la superficie, para no sacar arriba semillas enterradas. Las malezas grandes sobreviven al azadón mucho más a menudo, y las que se dejan florecer llenan la tierra de semillas.",
+    "name/Mulch with sawdust": "Acolchar con aserrín",
+    "note/About an inch (2.5 cm) of sawdust (2.4 kg a square metre) stops most new weeds for a season. It takes nitrogen from the soil as it rots, so feed the bed: Oklahoma State adds a pound of nitrogen for every 50 pounds of sawdust (20 g for every kilogram). Hoe first.": "Cerca de una pulgada (2.5 cm) de aserrín (2.4 kg por metro cuadrado) frena la mayoría de las malezas nuevas durante una temporada. Al pudrirse le quita nitrógeno a la tierra, así que fertiliza el cantero: Oklahoma State agrega una libra de nitrógeno por cada 50 libras de aserrín (20 g por cada kilogramo). Primero pasa el azadón.",
+    "name/Mulch with bark": "Acolchar con corteza",
+    "note/Two to three inches (5 to 7.5 cm) of bark (about 19 kg a square metre) stops most new weeds for two to four years. It is the lasting mulch for paths and perennial beds; Cornell does not recommend it for vegetable beds because it takes nitrogen from the soil as it rots. Hoe first.": "De dos a tres pulgadas (5 a 7.5 cm) de corteza (unos 19 kg por metro cuadrado) frenan la mayoría de las malezas nuevas durante dos a cuatro años. Es el acolchado duradero para senderos y canteros de plantas perennes; Cornell no lo recomienda para canteros de verduras porque al pudrirse le quita nitrógeno a la tierra. Primero pasa el azadón."
   }
 }

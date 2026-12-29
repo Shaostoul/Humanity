@@ -1,0 +1,13 @@
+// CLOTHES THAT MOVE (docs/design/bodies-from-bones.md, "Clothes that move"). Where a garment stands off the body it swings a
+// little after whoever wears it and settles again; where it lies on the skin it goes with the skin. Change the file while the
+// game runs; whoever is dressed next has it.
+//   on           true or false: clothes go with the body alone
+//   from_mm      cloth nearer to the skin than this goes with the skin
+//   apart_mm     how far apart the points are that move by themselves (the cloth between goes with those round it), and no
+//                garment set has more of them than `most`
+//   swing        how far a point may swing, as a share of how far it stands off the skin; no further than most_mm
+//   held         how fast cloth comes back to where it was tailored to hang, times a second: close to the body, and 10 cm off it
+//   rub          how soon it stops swinging: 0 never, 1 at once
+//   air          how much the air holds it back when it moves, times a second
+//   stir         how much the air stirs it when all is still, metres per second each second
+(on: true, from_mm: 11, apart_mm: 48, most: 280, swing: 1.6, most_mm: 160, held: (15, 6.5), rub: 0.32, air: 1.6, stir: 0.15)

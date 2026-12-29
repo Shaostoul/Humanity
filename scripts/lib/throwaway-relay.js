@@ -445,6 +445,8 @@ function openHomes(destData) {
  *                 recorded no hash cannot pass one by accident (2026-10-03: a
  *                 null used to skip the check without a word).
  *   prefix     the temp folder's name prefix, e.g. "second-player-relay-test-".
+ *   homesAsShipped  leave data/server/homes.ron as the tree ships it (closed since 2026-12-24)
+ *              instead of opening the homes (verify-newcomers).
  *   config     written as data/server-config.json in its folder (optional).
  *   dataFrom   the data/ folder to mirror into it (default: this tree's data/;
  *              see mirrorData). null: none (the relay then reads built-in
@@ -482,10 +484,12 @@ async function startRelay({
   config = null,
   expectSha256 = null,
   dataFrom = REPO_DATA,
+  homesAsShipped = false,
   healthTimeoutMs = 60000,
   checkListening = assertLoopbackOnly,
   spawnProcess = spawn,
   env = null,
+  port = null, // a free one, unless a web server in front is set up for this one
 } = {}) {
   if (!sourceExe || !fs.existsSync(sourceExe)) throw new Error(`no relay exe to copy: ${sourceExe}`);
   // Before anything is made: an env naming the throwaway's own settings starts nothing.
@@ -555,7 +559,7 @@ async function startRelay({
   // the caller's config, which mirrorData never copies from the tree.
   if (dataFrom) {
     h.data = mirrorData(dataFrom, path.join(dir, "data"));
-    openHomes(path.join(dir, "data"));
+    if (!homesAsShipped) openHomes(path.join(dir, "data"));
   }
   else fs.mkdirSync(path.join(dir, "data"));
   if (config) fs.writeFileSync(path.join(dir, "data", "server-config.json"), JSON.stringify(config));
@@ -569,7 +573,7 @@ async function startRelay({
     );
   }
 
-  h.port = await freePort();
+  h.port = port || (await freePort());
   h.url = `ws://127.0.0.1:${h.port}/ws`;
   h.httpUrl = `http://127.0.0.1:${h.port}`;
   const log = fs.openSync(h.logPath, "w");

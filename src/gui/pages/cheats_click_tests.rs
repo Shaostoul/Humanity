@@ -136,6 +136,7 @@ fn an_attack_is_started_stepped_and_called_off_from_the_cheats_page() {
     state.prefs.settings.play_mode = PlayMode::Dev;
     let (ctx, mut theme) = crate::gui::pages::apps::tests::ctx_and_theme();
     theme.cheats_enabled = true;
+    state.prefs.settings.set_level("attacks", "few");
     assert!(drawn(&ctx, &mut theme, &mut state, t("cheats.attack_none")), "it says none is on");
     for (key, ask) in [("cheats.attack_start", Ask::Start), ("cheats.attack_next", Ask::Next), ("cheats.attack_stop", Ask::Stop)] {
         click(&ctx, &mut theme, &mut state, t(key));

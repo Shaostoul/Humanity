@@ -91,9 +91,9 @@ gameplay." Asked which house goes with it, he chose "34 x 55 house (Recommended)
 along the axis and 55 m round the ring; the 21 x 34 m cell below, turned a quarter, fills its 21 m
 strip, and the 34 x 34 m square beside it is the garden. A row pair is 74 m along the axis (two
 34 m rows back to back and a 6 m street), and under it the hangar is 55 m and the strip under the
-backs 19 m. The steel ship has 252 plots round each ring and 36 row pairs: 17,055 plots for homes a
-ring. The herds' pasture has 478 of them since 2026-12-23 ([ship-animals.md](ship-animals.md)), so 16,577 homes a
-ring and 33,154 on the ship (section 8).
+backs 19 m. The steel ship has 256 plots round each ring (252 until 2026-12-23) and 36 row pairs: 17,326 plots for homes a
+ring. The herds' pasture has 485 of them ([ship-animals.md](ship-animals.md)), the eight town centres 92, and three rows kept free for
+a race track, a sea and a stream 744 (2026-12-24), so 16,005 homes a ring and 32,010 on the ship (section 8).
 
 ## 0. In short
 
@@ -116,8 +116,8 @@ ring and 33,154 on the ship (section 8).
   the person's own data at home (section 6).
 - **The underside is 13 m clear** (section 7), the tallest a store can be with sprinklers at the
   ceiling alone; its floor is 18 m below topside, at 1.008 g on the steel ship.
-- **The grid** (section 8): a ring unrolls to a flat sheet, 14,363 m round by 2,670 m along, so plots
-  tile it exactly: 17,055 plots for homes a ring and 1,089 shared cells, 496 of the two now the herds' pasture.
+- **The grid** (section 8): a ring unrolls to a flat sheet, 14,592 m round by 2,670 m along, so plots
+  tile it exactly: 17,326 plots for homes a ring and 1,106 shared cells, 504 of the two now the herds' pasture.
 - **What goes where** (section 10): homes, gardens, parks and commons topside; pods, yards, hangars,
   freight and trams underneath.
 - **Eight towns a ring** (section 11), each with a centre on the middle street: a square, a town hall,
@@ -137,10 +137,10 @@ Settled the same day by this lane (one concept, one word):
 
 | Word | What it is | Radius on the steel ship | Gravity |
 |---|---|---|---|
-| **topside** | the ring's floor and everything standing on it under the band roof: homes, gardens, paths, parks, commons, the town centre | the floor at 2,286 m | 1.000 g |
-| **the deck** | the 5 m structure under topside: 1.2 m of soil and drainage, the deck plate, 3.5 m of trusses carrying every main line | 2,286 to 2,291 m | |
-| **underside** | the 13 m clear level under the deck: home pods, yards, hangars and their halls, freight lanes, the trams' lines and stations, the ring's air and water plants | its floor at 2,304 m, 18 m below topside | 1.002 g at its ceiling, 1.008 g at its floor (derived: radius over 2,286) |
-| **the floor zone** | the 2 m double bottom over the hull, with tanks (5 m if master plan question 43 is a yes) | 2,304 to 2,306 m | |
+| **topside** | the ring's floor and everything standing on it under the band roof: homes, gardens, paths, parks, commons, the town centre | the floor at 2,322 m | 1.000 g |
+| **the deck** | the 5 m structure under topside: 1.2 m of soil and drainage, the deck plate, 3.5 m of trusses carrying every main line | 2,322 to 2,327 m | |
+| **underside** | the 13 m clear level under the deck: home pods, yards, hangars and their halls, freight lanes, the trams' lines and stations, the ring's air and water plants | its floor at 2,340 m, 18 m below topside | 1.002 g at its ceiling, 1.008 g at its floor (derived: radius over 2,286) |
+| **the floor zone** | the 2 m double bottom over the hull, with tanks (5 m if master plan question 43 is a yes) | 2,340 to 2,342 m | |
 
 **Why these two.** They are the operator's own "top side" and "bottom side", each made one word, and
 a matched pair. "Underside" was already the word most used for the bottom side (61 documents, 44
@@ -417,8 +417,8 @@ the 5 m deck and the 2 m floor zone are judgement, `gen_rules.ron`'s `stack`):
 
 ```
  radius    what                                                gravity
- 2,286     topside: grass, homes, greenhouses, paths           1.000 g
- 2,286-91  the deck, 5 m: 1.2 m of soil and drainage, the deck
+ 2,322     topside: grass, homes, greenhouses, paths           1.000 g
+ 2,322-27  the deck, 5 m: 1.2 m of soil and drainage, the deck
            plate, 3.5 m of trusses with every main line in them
  2,291     the underside's ceiling                             1.002 g
  2,291-304 the underside, 13 m clear
@@ -453,7 +453,7 @@ grass or eating the underside's height.
 
 **Spin does not carry the steel ship's deck by itself.** On Drum 1 a deck spinning with the drum
 could carry its load in pure tension with about 4.3 cm of steel plate (derived in the scan). Tension
-grows with the radius: at 2,286 m it would take about 35 cm (derived: 31 kN/m2 x 2,286 m at 200
+grows with the radius: at 2,322 m it would take about 36 cm (derived: 31 kN/m2 x 2,322 m at 200
 MPa), so the deck stands on its columns and the hull carries it, as master plan 1.14's hull does
 (the floor and the roof, 4.27 t/m2).
 
@@ -462,44 +462,43 @@ MPa), so the deck stands on its columns and the hull carries it, as master plan 
 ## 8. The grid over the ring
 
 **A ring unrolls flat.** A cylinder is the one curved surface that lays out on a flat sheet without
-stretching. A steel ship ring's floor is a sheet 14,363.4 m round by 2,670 m along (master plan
+stretching. A steel ship ring's floor is a sheet 14,592.1 m round by 2,670 m along (master plan
 1.14), so a square grid of plots covers it with every cell the same size and every corner a right
 angle. A sphere cannot do that, which is why the planet is an icosahedron of triangles; the ring
 needs none. The ring's ends are its edge walls, not part of the grid; the spoke lifts stand on the
 hub end's (section 12.7).
 
 **The circle must close.** Going round the ring, the cells and paths must add up to exactly
-14,363.4 m. 252 cells of 55 m take 13,860 m; the 503.4 m left is shared among the 63 cross paths,
-7.99 m each, wider than the 6 m minimum (`RingGrid`, derived).
+14,592.1 m. 256 cells of 55 m take 14,080 m; the 512.1 m left is shared among the 64 cross paths,
+8.00 m each, wider than the 6 m minimum (`RingGrid`, derived).
 
-**The ring gets 64 cross paths, so it divides by eight** (decided 2026-12-23, not built: the generator still makes 63).
+**The ring gets 64 cross paths, so it divides by eight** (decided 2026-12-23, built 2026-12-24).
 The operator, choosing eight town centres a ring (11.5): "Let's do 8. That way the drum divides evenly easily." 63 divides by 3, 7 and 9;
 64 divides by 2, 4, 8, 16 and 32, so whatever stands on one side of a ring can have its twin exactly opposite.
 
-| | Until now | Decided |
+| | Before | Now |
 |---|---|---|
 | Cross paths, and plots round | 63, 252 | 64, 256 |
 | Round the ring | 14,363 m | 14,592 m |
 | The floor's radius | 2,286 m | 2,322.4 m, 1.6% more |
 | A block, a cross path, a plot | 228 m, 8 m, 34 x 55 m | the same |
 | Along the ship | 2,670 m, 36 row pairs | the same |
-| Homes a ring | 16,577 | 16,841, by a trial of the generator |
+| Homes a ring | 16,577 | 16,005, with the eight centres and the three rows kept for the race track, the sea and the stream taken out |
 
-Every sum on this page and its neighbours that names 252 plots, 14,363 m or 16,577 homes is for the 63 the generator still makes. They change
-with it, by about 1.6%.
+A sum on this page or its neighbours that names 252 plots, 14,363 m or 16,577 homes is for the 63 it had before; it changes by about 1.6%.
 
-**The curve is small at a home's size** (derived, the sag of a chord on a 2,286 m radius):
+**The curve is small at a home's size** (derived, the sag of a chord on a 2,322 m radius):
 
 | Across | The floor sags below a straight line by |
 |---|---|
-| the 8 m house | 3.5 mm |
+| the 8 m house | 3.4 mm |
 | a plot's 34 m along | none: along the axis the floor is straight |
-| a plot's 55 m round | 165 mm |
-| a block, 228 m round | 2.84 m |
+| a plot's 55 m round | 163 mm |
+| a block, 228 m round | 2.80 m |
 
 So the house is built flat and sits on the curve like any building on gentle ground; the plot's
 ground follows the curve; the deck under it is rolled like the hull. Each plot stands level at the
-highest point under it (`ring_plots.rs`: 76 cm over the lowest point at column 0's far edge).
+highest point under it (`ring_plots.rs`: 75 cm over the lowest point at column 0's far edge).
 
 **How many homes a ring holds** (derived, `gen_rules.ron`'s grid). Plots stand back to back in
 pairs with a 6 m street between each pair, and in blocks of four round the ring with a cross path
@@ -507,13 +506,15 @@ between blocks:
 
 | | Round | Along | Cells |
 |---|---|---|---|
-| A ring | 252 (63 blocks of 4) | 72 rows (36 pairs) | 18,144 |
-| Shared, 6% (`shared_fraction`) | | | 1,089 |
-| Plots for homes | | | 17,055 |
-| The herds' pasture, the last row pair (2026-12-23) | 252 | 2 rows | 496: 478 homes' plots, 12 parks, 6 commons |
-| **Homes** | | | **16,577 a ring, 33,154 the ship** |
+| A ring | 256 (64 blocks of 4) | 72 rows (36 pairs) | 18,432 |
+| Shared, 6% (`shared_fraction`) | | | 1,106 |
+| Plots for homes | | | 17,326 |
+| The herds' pasture, the last row pair (2026-12-23) | 256 | 2 rows | 504: 485 homes' plots, 19 parks and commons (484 and 20 once the three rows below are kept free, whose shared cells go to the other rows) |
+| Eight town centres (2026-12-24, section 11.2) | every 32nd column | 12 rows each | 96: 92 homes' plots, 4 shared cells |
+| Three rows kept free (2026-12-24): a race track, a sea, a stream (`kept_rows` in `data/ship/gen_rules.ron`) | 256 | 3 rows | 747: 744 homes' plots, 3 parks and commons |
+| **Homes** | | | **16,005 a ring, 32,010 the ship** |
 
-That is 2,313 m2 of floor a home, shared places and the pasture included. The shared cells take turns by the
+That is 2,434 m2 of floor a home, shared places and the pasture included. The shared cells take turns by the
 generator's weights (commons 2, park 4, stair 2, ramp 1, shaft 1), about 218 commons, 436 parks,
 218 stairs, 109 ramps and 109 shafts a ring, spread evenly over the grid (`RingGrid::cell_kind`;
 section 10.1). Today the Maps page draws them all. In the world, the homes stand in column 0 only
@@ -573,19 +574,19 @@ never a lorry or a craft (section 8's "paths, not streets for lorries"); everyth
 
 | What | Share of a ring | Each | Where |
 |---|---|---|---|
-| Homes | 16,577 plots, 91% of cells | 34 x 55 m (1,870 m2): the house, its lift, four glass houses, the coop and grass, the 34 x 34 m garden | every row but the last pair, in pairs back to back |
-| The herds' pasture | the last pair of rows, 496 cells | 68 m deep and right round the ring, fenced, the stairs, ramps and shafts in it kept | at the disc's end ([ship-animals.md](ship-animals.md)) |
-| Parks | about 436 cells (weight 4 of the 6% shared) | one plot: lawn, trees, a pond, play; designed 2026-12-20 as `data/homes/shipped/park.ron` (a community orchard round an open lawn, two blocks of allotment beds, low walls; the pond and play equipment wait for a water surface and a play machine). Four stand in the world today, across Main Street from the homes | spread evenly, about one per 39 homes |
-| Neighbourhood commons | about 218 cells (weight 2) | one plot: the mess hall, laundry, parcel lockers, a first-aid room, a tool shed, the notice board; designed 2026-12-20 as `data/homes/shipped/commons.ron` (a 23 x 12 m hall facing Main Street, its mess hall 156 m2 for 78 seated at the IBC's 1.39 m2 a person, on a green of fruit trees and kitchen beds). None stands in the world yet: no commons cell falls beside the drawn homes on the steel ship | spread evenly, about one per 78 homes, each within 420 m (5 minutes) of every home it serves (section 11.2) |
-| Stair cells | about 218 cells (weight 2) | one plot: a protected public stair and two lifts down to the underside (section 12.3) | 210 of them over the tram stops (section 12.6), the rest spread evenly |
-| Ramp cells | about 109 cells (weight 1) | one plot: a helix ramp 33 m across to the underside, for carts, small vehicles and animals (section 12.3) | spread evenly |
-| Shaft cells | about 109 cells (weight 1) | one plot: the ring's air intakes and returns, a small park over them | spread evenly |
-| The eight town centres | 40 cells and the middle street between them | six of 142 x 55 m and two of 142 x 110 m: what each holds is in section 11.5 | the ring's middle, on Main Street and every 1,824 m round from there |
-| Paths | the rest | streets 6 m round the ring between pairs; cross paths about 8 m along it between blocks; Main Street, the cross path at column 0 | section 9 |
+| Homes | 16,005 plots, 87% of cells | 34 x 55 m (1,870 m2): the house, its lift, four glass houses, the coop and grass, the 34 x 34 m garden | every row but the last pair and the three kept free, in pairs back to back |
+| The herds' pasture | the last pair of rows, 504 cells | 68 m deep and right round the ring, fenced, the stairs, ramps and shafts in it kept | at the disc's end ([ship-animals.md](ship-animals.md)) |
+| Parks | about 442 cells (weight 4 of the 6% shared) | one plot: lawn, trees, a pond, play; designed 2026-12-20 as `data/homes/shipped/park.ron` (a community orchard round an open lawn, two blocks of allotment beds, low walls; the pond and play equipment wait for a water surface and a play machine). Three stand in the world today, across Main Street from the homes | spread evenly, about one per 38 homes |
+| Neighbourhood commons | about 221 cells (weight 2) | one plot: the mess hall, laundry, parcel lockers, a first-aid room, a tool shed, the notice board; designed 2026-12-20 as `data/homes/shipped/commons.ron` (a 23 x 12 m hall facing Main Street, its mess hall 156 m2 for 78 seated at the IBC's 1.39 m2 a person, on a green of fruit trees and kitchen beds). None stands in the world yet: no commons cell falls beside the drawn homes on the steel ship | spread evenly, about one per 76 homes, each within 420 m (5 minutes) of every home it serves (section 11.2) |
+| Stair cells | about 221 cells (weight 2) | one plot: a protected public stair and two lifts down to the underside (section 12.3) | 160 of them over the tram stops (section 12.6), the rest spread evenly |
+| Ramp cells | about 111 cells (weight 1) | one plot: a helix ramp 33 m across to the underside, for carts, small vehicles and animals (section 12.3) | spread evenly |
+| Shaft cells | about 111 cells (weight 1) | one plot: the ring's air intakes and returns, a small park over them | spread evenly |
+| The eight town centres | 96 cells, 12 each, and the middle street between them | the plan needs 4 plots at six of them and 8 at two: what each holds is in section 11.5 | the ring's middle, on Main Street and every 1,824 m round from there |
+| Paths | the rest | streets 6 m round the ring between pairs; cross paths along it between blocks, 11.5 m at the eight town centres and 7.5 m elsewhere (`data/ship/streets.ron`); Main Street, the cross path at column 0 | section 9 |
 
 The shared cells' counts are the generator's (`gen_rules.ron`'s `shared_fraction` 0.06 and the
 `shared_cells` weights 2:4:2:1:1, spread evenly by `RingGrid::cell_kind`), worked for the steel ship
-(derived: 18,144 cells, 6% shared).
+(derived: 18,432 cells, 6% shared).
 
 ### 10.2 Underside: where the work is
 
@@ -597,9 +598,9 @@ sound).
 | Home pods | under each plot's back, the lift landing inside | 8 x 8 x 3 m (data/ship/home_pod.ron) |
 | Yards | in the works strip under each pair's backs, between one pair of pods and the next round the floor | 47 m round by 19 m along, the two back-to-back homes' loading yard (9.5 m along under each), opening onto the hangar halls on both sides |
 | Hangars and hangar halls | under every street, 55 m along the axis | each pair of facing homes' 55 x 55 m hangar, open to the hall round the ring (master plan 3.22.16) |
-| Freight lanes along | under the 42 cross paths that carry no tram | 8 m, the ring's length, crossing each hangar band on the level |
+| Freight lanes along | under the 48 cross paths that carry no tram | 7.5 m, the ring's length, crossing each hangar band on the level |
 | Freight round the ring | in the hangar halls, with the taxiing craft, on signals | two pods back to back take 16 m of the works strip's 19, so no lane runs round the ring in a strip |
-| The trams | the round line in a 14 m strip of the middle hangar band; 21 along lines under every third cross path, their stops in the works strips | section 12.6 |
+| The trams | the round line in a 14 m strip of the middle hangar band; 16 along lines under every fourth cross path, their stops in the works strips | section 12.6 |
 | The ring's air and water plants, batteries | under the shaft cells and the town centre (this page's proposal; where exactly is the generator's) | master plan 3.18.8 sizes them for a ring of 496 homes (about 2,000 m2 of water plant, 500 of air plant); a steel ship ring has 34 times the homes, about 69,000 and 17,000 m2 (derived), together less than half the 204,000 m2 under its 109 shaft cells |
 | Refuges, for a storm or lost air | under every home, in the yard against its pod's aft wall, one door from the lift's landing | 3.5 x 2.6 m, 2.75 m tall inside, 25 m3, steel (built 2026-12-22, data/ship/home_pod.ron) |
 | Feet of the stairs, lifts and ramps | under their cells | section 12 |
@@ -623,9 +624,9 @@ town hall." Sized by the [town centre scan](../reference/research/2026-12-20-tow
 
 ### 11.1 Two tiers, because nobody walks to one centre
 
-A ring of 16,577 people over 38.4 km2 is a small town spread thin: 2,313 m2 of floor a person. From
-one centre at its middle the farthest home is 7,182 m round and 1,335 m along, 8.5 km by the paths
-and 101 minutes on foot, and only about 8% of homes lie within the planning rules' 15-minute walk
+(Written for one centre a ring; section 11.2 has the eight decided since.) A ring of 16,005 people over 39.0 km2 is a small town spread thin: 2,434 m2 of floor a person. From
+one centre at its middle the farthest home is 7,296 m round and 1,335 m along, 8.6 km by the paths
+and 102 minutes on foot, and only about 8% of homes lie within the planning rules' 15-minute walk
 (the scan, section 7, derived). So the ring has two tiers:
 
 | Tier | Serves | Where | Holds | How far |
@@ -642,7 +643,32 @@ square about 420 m a side, so no home is more than about 420 m by the paths from
 (derived). The master plan's 167-person neighbourhood node (3.5) comes back as these cells, with no
 new kind of place. The Commons and the South Commons stay as two of them, the larger (section 11.6).
 
-### 11.2 Where the town centre stands, and why
+### 11.2 Where the town centres stand, and why
+
+**Eight round a ring, evenly spaced (decided 2026-12-23, built 2026-12-24).** The operator: "If it's a real problem we could
+put 8 on one ring, 16 for a two ring ship. Spaced evenly.", then "Let's do 8. That way the drum divides evenly easily." So a
+centre stands past every eighth cross path, 1,824 m from the next, in the first column past it: Main Street's, then the ones past
+Avenues 15, 31, 47, 63, 48, 32 and 16. Every home is then within 912 m of a centre's path round the ring, where one centre left
+the far side 7,296 m. Each is a village of about 2,100 homes ("copies now and variety later").
+
+- **How many is data:** `centres` in `data/ship/shared_places.ron` (`round_a_ring: 8`). A ring whose cross paths 8 does not
+  divide has the largest number under it that does, and a ring under 2,302 m in radius has none.
+- **The ring keeps their cells** (`CellKind::Centre`), 12 a centre and 96 a ring, whether they stand yet or not, so no home is ever given an
+  address a centre will want. They took 92 homes' plots, a stair, a ramp, an air shaft and a park.
+- **All eight hold the same places for now**, the file's: the two Commons, the town square and hall, the mall, the two greens with
+  their stops, their gardens and their machines. A place in a further centre is named by its avenue ("The mall, Avenue 15"), and
+  its id ends in it (`mall-avenue-15`, `ring_plots::centre_of`). What points at something of its own centre points there in each:
+  a screen shows its own square's camera, on a cable of its own, and a tram calls at its own stops.
+- **A place can name the centres that have it** (`centres: [1, 5]` in its row: Main Street's and the one opposite). In the others its
+  cells are the ring's again, homes and all, no machine of it stands there and no tram calls. Main Street's has every place.
+- **One stands once its column can be lived in** (`columns` in `data/ship/homes.ron`), so with 48 columns
+  open there is one: the next stand 32 columns round. Until then its cells are a picture seen from across the ring and bare ground from beside them.
+- **Each feeds its own people:** its counters have food stores of their own on the server (`mess-hall-stores-avenue-15`), with
+  its own farms filling them.
+- **Main Street's is the first:** a guest arrives there, the crew work there, the attackers come in there, and the first quest
+  asks for its places alone.
+
+What the page said of the one centre holds for each:
 
 - **At the ring's middle along the axis**, on the middle street, Street 19: the farthest home is then
   1,335 m along from it instead of 2,670 m.
@@ -658,9 +684,9 @@ new kind of place. The Commons and the South Commons stay as two of them, the la
   (derived).
 - **Built one cell round at a time** (corrected 2026-12-22; this page first called each block one
   place four cells round). A shared place has one flat floor, and the ring's curves up under it. A
-  cell's floor stands at the path's height at its far edge, so the four cells round stand 0.76,
-  2.84, 6.24 and 10.97 m over the ring's lowest point (the generator's own rule, from the 2,286 m
-  radius): 2.08 m from the first to the second. So each cell round is a place of its own at its
+  cell's floor stands at the path's height at its far edge, so the four cells round stand 0.75,
+  2.80, 6.15 and 10.80 m over the ring's lowest point (the generator's own rule, from the 2,322 m
+  radius): 2.05 m from the first to the second. So each cell round is a place of its own at its
   own level, joined to the next by steps and a ramp, and column 0, the cell on Main Street, comes
   first. A pair holds one place today (`ring_plots.rs`); the ship generator's lane takes on several
   to a pair, each at its own column and height, with the stretch of street between them.
@@ -911,6 +937,70 @@ The operator: ""fake windows" that let people see space from within the ship."
   a newcomer sees. Its owner can have the sky turn with the ship, see the square above, or make it dark. Shared windows never
   turn, and "reduce motion" keeps a bed's own still.
 
+### 11.11 The town hall's planted roof (built 2026-12-25)
+
+The operator, 2026-12-23: "I feel like we should just have dense vegetation throughout. With walkways/driveways for
+repair crews of course." The town hall's two roofs, 1,744 m2 in one L 3.5 m up, are the first to get it. From the edge on the
+square's side one looks down on the [floor map](ship-homes-and-logistics.md#104-the-floor-map). All eight town centres have the same.
+
+**What lies where** (x along the ship, z round the floor, from the hall's corner; the soil and the plants are
+`data/homes/gardens/town_roof.ron`, the boards, rails, posts and beams walls of the hall in `data/ship/shared_places.ron`):
+
+| Part | Size | What grows or lies there |
+|---|---|---|
+| The beds | about 1,360 m2, 36 cm of soil behind low boards | herbs and grasses to the knee with drifts of allium, cornflower, marigold, oxeye daisy, poppy and violet all over (`roof_garden` in `data/ship/lawns.ron`) |
+| Bushes | 145, in lines of one or two kinds along the paths, and two rings round the middle | lavender, rosemary, sage, coffee, raspberry, rose |
+| Small trees | 18, farther in, over a post, a beam or a wall | lemon, fig, olive |
+| The round place | 8.8 m across, where the paths cross in the middle of the west roof | beds on a curve all round it, a round bed of 2.4 m with a lemon tree in it, four benches that look at it |
+| The paths | 1.8 m wide, for a gardener's cart: up the west roof, across at both ends and the middle, back along the square's side | the streets' slabs; no plant stands more than ten metres from one |
+| The terrace | 26 x 2.5 m on the square's side, z 14 to 40 | slabs, four benches, a rail 1.1 m high |
+| The edge | a low wall 0.45 m high, painted as the hall is | the hall's own flowers hang over it, up to 0.8 m down and clear of the windows, in stretches with gaps between |
+
+**What is picked and what is not.** Every tree and bush keeps its leaves in a place without winter, and whoever passes may pick from it.
+Tea, jasmine and pomegranate were on the first list and are left out until they have a shape of their own; so are the strips of round pebbles
+round lamps and along the edge, and the stepping slabs into the beds.
+
+**The people up there** (2026-12-25). By day there are two to five: two of the crew tending the roses and the raspberries, hands in the
+leaves, somebody on a bench in the round place, somebody on one over the square, somebody walking all round. They come out of the medbay, up the
+stair and go down it again. The square's walking map does not reach the roof, so their rounds are written out in `data/crowd/town_day.ron`
+([crowd-simulation.md](crowd-simulation.md#one-towns-day-2026-12-24), "Rounds written out").
+
+**What carries it.** Wet soil weighs about 13.5 kg/m2 for each centimetre (Iowa's rule of 7 lb/ft2 an inch), so the beds weigh 0.49 t/m2
+and all their soil about 660 t (derived). The ship's deck has that to spare: it is sized for 2.6 t/m2 of soil and buildings
+everywhere (section 7), and under the hall lies no soil. The roof's own slab has not: it spanned 18 m over the medbay, the barracks and
+General Services with nothing between. So a row of steel posts stands down the middle of each wide room, nine posts in all, under a
+beam from wall to wall, with cross beams every 2.3 to 3.5 m from it to the walls, and the small rooms have beams only. They are 0.34 m deep and leave 2.9 m
+under them. The sizes are rough sums, not an engineer's: two spans of 9 m or one of 10 m, carrying 11 kN/m2 with a crowd on it.
+
+**The way up** is on the green behind General Services, which now has a way in from its street: a public stair of 20 steps, and beside it an open
+lift, 1.4 x 2.0 m, for the cart and for whoever takes no stairs. A ramp would need 42 m at 1 in 12. Both come out on the long path, the lift behind a
+gate that opens when the car is there. The way is open to everybody, day and night; twelve low lamps stand by the paths.
+
+**Nobody walks off it.** Where people stand at the edge there is a rail of 1.1 m; everywhere else a bed more than a metre deep, its boards and the
+low wall lie between a path and the edge, which stop a walker and not somebody who means to jump. A test walks every path and presses against the edges.
+
+**What is drawn when.** The bushes and trees go by how far you are from the roof itself, not from the town centre. From
+the square you have the light making of them, as only their tops show over the edge; in the rooms right under them none is drawn; on the way up the stair the
+near ones come in (`Site::garden_away` in `src/engine/plot_gardens.rs`). The herbs are drawn as every lawn is, and not at all from under their
+floor. What hangs over the edge is part of the hall's walls, about 100,000 triangles, most of them leaves on the part that hangs. The budget, stated before it was built and not measured yet: 0.3 ms a frame
+from the square, 1.5 ms standing among it. Nothing of it is sent over the network.
+
+**The measures' sources.** Shrubs want 30 to 50 cm of soil and trees 80 to 130 cm
+([Oregon State University Extension, EM 9202](https://extension.oregonstate.edu/sites/default/files/documents/em9202.pdf)); others
+let small trees stand in 30 to 90 cm ([University of British Columbia](https://blogs.ubc.ca/livingroofs/types-of-living-roofs/)): these trees are 1.4 to 2.6 m tall, bushes in
+size. The weight an inch: [Iowa DNR](https://www.iowadnr.gov/media/7403). Paths of 1.5 m at least, and 1.8 m where two wheelchairs
+meet: [Helsinki's SuRaKu cards](https://www.hel.fi/static/hki4all/ohjeet/2022/en/suraku-card-8.pdf). A
+barrier of 1.1 m wherever people can walk to a drop of 0.6 m or more, with no gap a 100 mm ball passes:
+[Scotland's technical handbook 4.4](https://www.gov.scot/publications/building-standards-technical-handbook-2022-non-domestic/4-safety/4-4-pedestrian-protective-barriers/), read
+2026-12-23; the others were read as search extracts.
+
+**The other shared roofs, next.** The tram stairs' glass heads keep their covering of sedum (a roof with a room on it has none:
+`HomeStructure::walked_on`), and may get real thyme and stonecrop on 10 cm of soil, 0.14 t/m2, which their slabs carry. The
+mall's flat parts (30 x 18 and 24 x 55 m) would take the same beds, with posts under them and a stair of their
+own, and wait for its second storey. The commons' halls are 8 to 11 m wide under shingles and solar tiles, which is what
+tells the two apart; they stay. Homes keep the roof each was dealt: the flat green one is one of five. The roof's plants also still
+wait to be counted in the ring's air and water.
+
 ## 12. The ways around the ship
 
 The operator, 2026-12-20: "We need to figure out the ramps, walls, ladders, elevators, train rails
@@ -920,8 +1010,8 @@ S38, kept below).
 
 ### 12.1 The spin decides which way is fast
 
-A ring at 1 g turns its floor at 149.6 m/s (derived: 2 pi x 2,286 m / 96 s; the master plan's
-"151 m/s" is the hull's). Anything moving round the floor adds to that speed or takes from it, and
+A ring at 1 g turns its floor at 150.9 m/s (derived: the square root of 9.81 m/s2 x 2,322 m; 149.6 on the
+2,286 m floor this section was worked out for, before 2026-12-23). Anything moving round the floor adds to that speed or takes from it, and
 its weight goes as the square, (149.6 + v)^2 / 149.6^2 (the scan, 1.2). Moving along the axis
 changes nothing: it feels no Coriolis force at all (the scan, 1.3).
 
@@ -943,21 +1033,55 @@ the change on every rider; simplified mode shows none (the dual-mode rule).
 ### 12.2 On foot and by bicycle, topside
 
 - **Streets** round the ring between row pairs, 6 m (the generator's `path_min_m`); **cross paths**
-  along it between blocks, 7.99 m. A 6 m street carries 14,400 people an hour two ways at the
-  station planners' comfortable density, a cross path 19,200: even a whole ring walking at once
+  along it between blocks, 64 of them, 11.5 m at a town centre and 7.5 m elsewhere. A 6 m street carries 14,400 people an hour two ways at the
+  station planners' comfortable density, and the narrowest cross path more: even a whole ring walking at once
   would not fill them (Network Rail, S26).
 - **Who shares a street.** A 6 m street holds one car-width lane and a 1.8 m footway, or two narrow
   cart lanes and no footway (the scan, section 2, from S18 and S19). So topside's carts are narrow,
-  about 1.2 m (judgement), two passing in the street's middle 2.4 m with a 1.8 m footway each side,
-  and the one emergency vehicle takes the middle; anything car-sized moves on the underside.
-  Section 8's "two carts pass and a small emergency vehicle" holds only with carts that narrow.
+  about 1.2 m (judgement), and the one emergency vehicle takes the middle; anything car-sized moves on
+  the underside. Section 8's "two carts pass and a small emergency vehicle" holds only with carts that
+  narrow.
+- **What lies across a street** (built 2026-12-24, not seen in the game yet; the bands are
+  `data/ship/streets.ron`, a text file anybody can change). The operator: "the sidewalks would look one
+  way and then the roads that vehicles can travel on look another with clear markings like the side
+  lines and center line."
+
+  | Street | Its bands, from edge to edge |
+  |---|---|
+  | The eight with a town centre, Main Street among them, 11.5 m | sidewalk 2 m, planted strip 0.85 m, curb 0.15 m, road 5.5 m (two lanes), curb, planted strip, sidewalk 2 m |
+  | The other 56 along the ring, 7.5 m | sidewalk 1.5 m, planted strip 0.35 m, curb 0.15 m, road 3.5 m (two narrow lanes), curb, planted strip, sidewalk 1.5 m |
+  | A street round the ring, 6 m | grass 1 m, one shared lane 4 m, grass 1 m |
+
+  - **A sidewalk on both sides**, because the parks' and commons' gates open onto a path from the homes'
+    side and the town centres' doors from the other. A sidewalk on one side alone would leave the gates of
+    56 of the 64 paths opening onto the road.
+  - **Two widths of path.** The ring's 64 paths along it had 8.00 m each, 512 m of its round. The eight with a town
+    centre take 11.5 m, where the most people walk (`path_m` of the `centres` in `data/ship/shared_places.ron`), and the
+    other 56 share what is left, 7.5 m each. No home is lost by it.
+  - **The planted strips** hold flowers, the glowing plants and the lamps (`openings_m` in the same file): they stand open for at
+    least 4.5 m at every crossing, before every gate of a park or commons and before the town centres' doors, so that two
+    wheelchairs can pass one another there and nobody walks round a bed.
+  - **Everything is flush**, with no kerb to trip on or to lift a wheelchair over; the look alone tells a
+    sidewalk (warm sand slabs) from a road (middle gray). The curbs are pale stone. The
+    lines and arrows on a road are painted on it and are no band (the Orchestrator, 2026-12-24): Visual effects draws them.
+  - **A round street's lane is shared**, walkers and carts, so nothing divides it. Where it meets a path
+    along the ring the path goes on over it, its sidewalks with it.
+  - **The lamps stand in the planted strips**, 18.5 m apart, and in the grass of a round street.
+  - **Trees along the eight wide streets** (written 2026-12-25, not seen in the game yet): cherries in blossom on both sides of
+    Main Street and maples along the next town's, the towns taking the two in turn. A garden plan is one stretch of 74 m, planted over and
+    over (`place: Some("town-street")` in `data/homes/gardens/street_cherries.ron` and `street_maples.ron`; crates/humanity-ship/src/street_trees.rs), eight trees to
+    a stretch, each across from another, between the lamps and clear of the strips' openings. They are drawn as a garden's trees: themselves within
+    30 m, one mesh a stretch to 72 m and pictures to 600 m, so the budget is the gardens' own, under 0.3 ms a frame (estimate). Their lower
+    branches are taken off (`pruned` in `data/plants_visual.ron`: how much of a tree's height is bare trunk, half of a cherry's and 52 % of a maple's). A test holds
+    them 2.9 m up over the road, 2.2 m over a sidewalk, half a metre off every lamp and inside the street. The 7.5 m streets have
+    none: their strips are 0.35 m wide.
 - **Level everywhere.** Gravity on a ring points straight out from the axis, square to the floor, so
   a street round the ring is as level as a path along it; only the flat-built houses and plots sit
   on the curve (section 8). The ADA's 915 mm clear width and its passing spaces every 61 m are far
   exceeded (S1).
 - **How far on foot.** Planning walks at 1.2 m/s for mixed groups (the scan's judgement on S26's
-  0.6 to 2.0 m/s): a ring's length along the axis is 37 minutes, halfway round 100, a whole lap 3 h
-  19 min. Nobody walks round the ring; the trams do that (12.6).
+  0.6 to 2.0 m/s): a ring's length along the axis is 37 minutes, halfway round 101, a whole lap 3 h
+  23 min. Nobody walks round the ring; the trams do that (12.6).
 - **Main Street**, the cross path at the floor's lowest point, the ring's whole length, is its one
   named way along: the town centre stands on it (section 11) and an along line runs under it (12.6).
 - **Fences and walls topside**: a garden is open to its street and to Main Street, the plot's line a
@@ -1012,8 +1136,8 @@ cross only the ways that run along the axis, so:
 - a horizontal-exit door every 40 m along each wall, so no point of a hangar band is more than
   27.5 m from a wall and 20 m along it from a door (derived), well inside 122 m; a horizontal exit
   counts as an exit, never the only one (IBC 1025, S3);
-- the openings in each 14,363 m wall: 359 doors, 21 tram crossings and 42 freight lanes, about 900 m
-  in all against the 3,590 m allowed (derived; with 64 cross paths, 16 crossings and 48 lanes in 14,592 m, about 920 of 3,648), each crossing closed by a fire shutter;
+- the openings in each 14,592 m wall: 365 doors, 16 tram crossings and 48 freight lanes, about 920 m
+  in all against the 3,648 m allowed (derived), each crossing closed by a fire shutter;
 - **inside a hangar band**, smoke and fire curtains across it every block (228 m), dropping round
   the taxiway when the alarm sounds: the aircraft-hangar standard (NFPA 409) governs a hall of
   craft and was not read (a later scan).
@@ -1049,13 +1173,13 @@ crosses the whole 14.4 km at 7 m/s:
 
 | | The along lines | The round line |
 |---|---|---|
-| How many | 16 a ring (decided 2026-12-23 with the 64 cross paths; the generator still makes 21) | 1 a ring |
+| How many | 16 a ring (21, 684 m apart, until 2026-12-23) | 1 a ring |
 | Route | along the axis the ring's whole 2,670 m, under every fourth cross path (912 m apart round the ring), Main Street's first; every second line runs under a town centre | round the ring, 14,592 m a loop, in a 14 m strip of the middle hangar band (under Street 19) given over to it |
 | Stops | in the works strips, at pairs 0 and +1 and every fourth pair outward: 10 a line, 160 a ring, a stair cell over each | at each along line, 16, 912 m apart, one under each of the eight town centres |
 | The car | a short low-floor car of two modules, about 18 m, so a stop fits the works strip's 19 m (judgement: the Avenio is four modules of about 9 m, each on its own bogie, S28), about 116 riders at 4 a m2 (derived); driverless, every 3 minutes | a four-module low-floor tram like the Avenio: 35 m, 2.55 m wide, 232 riders with 64 seats, a 350 mm floor (S28), every 5 minutes, express cars stopping at every second station, the eight town centres |
 | Speed | 12 m/s between stops, the car's 1.2 m/s2 to start and stop (S28): the ring's length in about 9 minutes with stops (derived) | cruise 7 m/s, never above 10: halfway round, 7.3 km, in 22 minutes stopping everywhere, 20 by express (derived) |
 
-- **Gauge** 1,435 mm, the standard (S27). The track round the ring is a vertical curve of 2,286 m
+- **Gauge** 1,435 mm, the standard (S27). The track round the ring is a vertical curve of 2,340 m
   radius, far gentler than mainline rail's 900 m minimum hollow (S27); the junctions between the
   round line and an along line need curves of 25 m or more (S28). Power by battery or from the
   ground, with no wire under the deck (the scan, 9.6, judgement), in a 4.5 m clear tram way.
@@ -1116,7 +1240,7 @@ crosses the whole 14.4 km at 7 m/s:
   platforms), so its berths are 41 m along instead of 55: two F-22s nose to tail still fit (18.9 m
   each, master plan 1.12).
 - **Freight** moves by truck, tow tractor and automated cart round the ring in the hangar halls and
-  along the axis in the lanes under the other 42 cross paths. A haul truck as wide as a Liebherr T
+  along the axis in the lanes under the other 48 cross paths. A haul truck as wide as a Liebherr T
   284 (9.68 m) needs 19.4 m for one lane by MSHA's rule (S24 and S25): the biggest trucks run one
   way at a time, on the lanes' signals.
 - **Capacity is not the limit.** An along line at 3 minutes carries about 2,300 an hour each way,
@@ -1199,7 +1323,7 @@ around them, never a road. The roads are on the underside, where the freight alr
 | Road | Where | Lanes | Speed | Carries |
 |---|---|---|---|---|
 | **Hall roads**, round the ring | along the edge of every hangar hall, beside the craft's taxiway, 37 a ring | two of 3.66 m (TxDOT's industrial street), 7.3 m in all: the 7.0 m a walking mech takes fits, closing the road to others while it passes | 25 km/h (7 m/s), the spin's limit (12.1) | cars, trucks, carts, mechs walking, craft under tow |
-| **Lanes along the axis** | under the 42 cross paths without a tram, the ring's whole 2,670 m (12.6) | one lane one way, 3.66 m, beside a 4 m footway, in the 7.99 m under the cross path; the direction alternates lane by lane | 40 km/h (TxDOT designs urban local streets for 25 to 30 mph; stopping takes 47 m at 25 mph) | everything; a mech takes the whole 7.99 m, footway included, one at a time (judgement) |
+| **Lanes along the axis** | under the 48 cross paths without a tram, the ring's whole 2,670 m (12.6) | one lane one way, 3.66 m, beside a 3.8 m footway, in the 7.5 m under the cross path; the direction alternates lane by lane | 40 km/h (TxDOT designs urban local streets for 25 to 30 mph; stopping takes 47 m at 25 mph) | everything; a mech takes the whole 7.5 m, footway included, one at a time (judgement) |
 | **Works-strip yards** | the 47 x 19 m yards between pods (10.2) | none: a yard | walking pace | a pod's deliveries, a parked car |
 
 **Grades and clearances.** The underside's floor is level, so its roads have no grade. Where a
@@ -1311,6 +1435,43 @@ ring ship. Spaced evenly." And, after the sums: "Let's do 8. That way the drum d
   centres there are. Every town has a town hall of its own (11.5).
 - **A newcomer is offered the free home nearest a centre first.** 1,108 plots lie within 15 minutes on foot of the first centre.
 - **In the simplified walking pace a person runs at 9.5 m/s,** faster than any of this, so there the bicycle needs a speed of its own.
+
+#### Small rides besides the bicycle (proposed 2026-12-25, not decided)
+
+The operator, 2026-12-25: "Let's consider what other stuff we could consider other than a bike. We'll want to add a few fast travel options. Bike can be
+default but, what about those one/two wheel hover boards, e-skateboards, etc. What makes sense in a colony spaceship ring?"
+
+A ring suits them better than any town on Earth: every street is level and smooth, no car is on it, and no trip is long. The longest to a town centre is 2.2 km.
+`trips.js` works the times out; its README holds the sources.
+
+| Ride | Speed on the street | Longest trip to a town centre, and the average | Where it goes when you arrive | Why have it |
+|---|---|---|---|---|
+| **Bicycle, with a motor or without** (the default) | 20 or 15 km/h | 8 or 10 minutes, 4 or 5 | a stand | sits, carries shopping and a child, rides on soft ground |
+| **Electric skateboard** | 19 | **7, 3.5** | under your arm | the quickest from door to door: nothing to park |
+| **Electric scooter** | 19 | 7, 3.5 | folds | the easiest to stand on |
+| **One-wheel board** | 19, held to 25 | 7, 3.5 | carried, 15 kg | grass, park paths and the farm; the most fun |
+| **Balance board** (two wheels side by side, sold as a "hoverboard") | 14 | 10, 5 | carried, 13 kg | indoors: the mall, the halls below, the long corridors |
+| **Skates** | 16 | 8, 4 | on your feet, or a bag | no battery, and good for you |
+| **Three wheels, a powered chair, a cargo bicycle** | 15 to 20 | as the bicycle | a stand | for whoever cannot balance, and for loads. They come with the first rides, not after them |
+| **A board that really floats** | slow | none | stays at its park | play: see below |
+
+- **Boards and trams together.** For what there is only one of on a ring, the farthest home is 39 minutes away by tram on foot and 29 with a board under your arm
+  (average 24 and 14). A bicycle does not go on a tram.
+- **The limit is the spin's, not the motor's.** At 25 km/h round the ring you weigh 9% more or less, so no ride goes faster on the streets (12.1). A one-wheel board
+  can do 40 km/h: that is for the race track, where 40 means 15% more weight one way and 14% less the other. Along the ship nothing changes at all.
+- **On a town square and in a mall: at walking pace.** A person on foot always goes first. Helmets hang with the rides.
+- **They cost the ship nothing.** About 6 to 8 Wh a kilometre, since nothing goes uphill. If everybody on a ring rode 10 km a day that would be 80 kW, against 176 MW
+  for an ordinary day.
+- **A real hover board is a toy for a park.** Magnets over sheet metal do float: the Hendo of 2014 floated about 2.5 cm over copper for some 15 minutes, weighed 41 kg and
+  screamed. Metal under a street would be no trouble (a lane 2 m wide round the ring is 950 t of aluminum), the drag is: over 12 mm of aluminum at 25 km/h it holds the board
+  back with about half its weight, 5 kW where a skateboard needs a tenth of one in the wheels (our own estimate, for magnets that stand still in the board). So one hover park,
+  a bowl lined with metal, in a commons near a town.
+- **Left out:** motorcycles, cars on the streets above, and anything that flies people about under the glass. The noise, the speed and the fall are the reasons.
+- **In the game** a ride is a vehicle that exists already in kind: a row in `data/vehicles/kits.ron` with its speed, and you take it with the use key. New are four ways of
+  standing or sitting on one: seated with pedals, facing forward (scooter, balance board), sideways (skateboard, one-wheel) and skating. With those four, each further ride is a
+  row in a file. A ride you can carry goes into the backpack and is under your feet at one press. The simplified pace, where a person runs at 10 m/s, gets a second speed in the
+  same row, about 15 m/s; the weight does not change there.
+- **Order, if he agrees:** the bicycle, then the electric skateboard (its pose serves the one-wheel board too), then the scooter and the balance board, then skates, then the hover park.
 
 **Rungs, each checked before the next:** (1) a bicycle you can ride, standing at your house; (2) homes offered nearest first; (3) one cab, from one pod to
 the stand and back, once the roads below can be walked; (4) cabs for a ring; (5) the other seven centres, one at a time, as people fill them. The generator's ring of 64 cross paths comes before any of them stands.
@@ -1530,7 +1691,7 @@ Checked against the code 2026-12-22.
    them too, a finish a garden, and so do the homes standing on them past the near plots (ship
    generator rung 3c, built the same day). **The shared buildings' roofs, the same day**: a
    design can name a finish of its own (`HomeStructure::finishes`), and the neighbourhood commons' hall wears
-   solar tiles on a gable, the town hall sedum, the mall steel vaults. The same field is where rung 5's
+   solar tiles on a gable, the town hall sedum (planted for real since 2026-12-25: 11.11), the mall steel vaults. The same field is where rung 5's
    own picks go. The two big Commons got theirs on 2026-12-23 (section 11.6).
    *Cost*, on the graphics card, measured 2026-12-22 at six spots in the release build (2560 x 1387, RTX
    4070), against the same homes in their designs' plain materials: 0 to 0.4 ms of the scene pass. The
@@ -1623,6 +1784,10 @@ The lawns were a flat sheet in browns and greens, on the Commons at noon a brown
 operator: "We're living our entire lives on here so we want it to be fun lively beautiful and morale boosting.
 Hence all the plants and art and animals."
 
+- **The strips along the streets are planted (2026-12-25)**: `street_strip` in the same file, low leaves with alliums, tulips,
+  marigolds, violets, daisies and cornflowers in drifts of 5 to 9 m, so the colours change as you walk. Leaves to 60 m, flowers to
+  30 m; a street costs at most a third of a lawn's triangles (a test counts them; the time is not measured yet). Farther off the
+  strip's own ground has their green.
 - **Three grounds that things grow on**, rows of `data/ship/looks.ron` a garden plan names: `mown_lawn`, to sit and
   play on; `meadow`, long grass and wild flowers, under the fruit trees; `flower_bed`, in the planters of the
   town square, the mall and the courtyards. Every homestead's own ground is mown near the
@@ -1630,24 +1795,29 @@ Hence all the plants and art and animals."
   the street and by the fences (2026-12-25; two of its four gardens were all soil, so many a home had no blade of
   grass). A market garden's long beds stand on `soil_on_steel_deck`.
 - **What grows on each is `data/ship/lawns.ron`**: how tall the blades are, how many to a square metre at each
-  distance, which flowers and how thick, and the flowers themselves, eleven kinds in their real sizes. It is
-  read again when it is saved.
+  distance, which flowers and how thick, and what is planted in rows of its own. It is read again when it is saved.
 - **It is the Earth's grass (2026-12-25).** The operator, of these lawns: "The Earth has grass". Settings > Graphics' four
   grass settings are the ship's too: how far (22 m as shipped, 80 m at Ultra, 250 m at most), how thick (up to three
   times), how fine, and the most there may be. A meadow is as high as the planet's (24 to 52 cm), has as much leaf to a
   square metre and as many dry blades, and stands in the planet's own clumps, thin places and high stands
-  (`grass_fields.rs`); a mown lawn is the same grass cut to 4 to 9 cm, as thick everywhere.
+  (`grass_fields.rs`); a mown lawn is the same grass cut to 4.5 to 8 cm, as thick everywhere.
 - **Blades, not the planet's tufts** (`crates/humanity-ship/src/lawns.rs`, `src/engine/lawns.rs`). One of the planet's tufts is
   ninety triangles whatever its height, and a lawn cut to 6 cm would want eight hundred of them to a square metre.
   So a ground is cut into squares, half a metre wide near you and up to four metres far off, and each is a copy of one of
-  a few patches of blades, turned, stretched to its height and coloured as the ground is there: on a lawn 2,800 blades to a
-  square metre within 3 m of you, 1,100 wider ones to 9 m, 220 to 24 m, 32 to 60 m and 9 beyond, each row dissolving
+  a few patches of blades, turned, stretched to its height and coloured as the ground is there: on a lawn 3,800 blades to a
+  square metre within 3 m of you, 1,700 wider ones to 9 m, 300 to 24 m, 32 to 60 m and 9 beyond, each row dissolving
   into the next. The wind bends them. A lawn ends where its ground does.
+- **Light blades over the dark (2026-12-25).** The first mown lawn looked painted: the ground between its blades was lighter than
+  their feet, so it was a flat green with dark ticks. A real lawn is the other way round. The ground between them is now
+  half as light as the lawn near you and gets lighter with the distance (`between`), the blades are made lighter to match (`light`), and
+  a mown blade is cut off, as wide at the top as below (`cut`), where it was a point. The numbers were worked out together on a drawing
+  of the same blades, so that the lawn gets evenly lighter from your feet out, 0.75 to 0.9 of its ground's own colour, with no ring
+  where one row gives way to the next. The thin places of a meadow are short turf with as many blades as the rest, where they
+  were bare ground with a few long hairs.
 - **Farther off, the ground** (`Pattern::Lawn`): the same two greens in patches of metres, and over them tufts from
   32 cm down to 4, each size left out where it would be smaller than a pixel.
 - **Flowers grow in drifts**, a few metres of one kind and then of another, and thicker along the edges. Where each
-  stands is worked out from its place on the ship, so it is the same for everyone and nothing is saved. To 9 m a
-  flower has its petals, to 34 m it is a dot of its colour.
+  stands is worked out from its place on the ship, so it is the same for everyone and nothing is saved.
 - **What it costs, measured 2026-12-25** at Ultra's grass on an RTX 4070 at 2560 by 1387: **3.2 ms a frame in the Commons'
   meadow** at noon, and 2.0 ms at most on the Fore Green's mown lawn of 68 m (measured before the change that follows).
   The meadow took 10.2 ms that morning, because of tall blades one before another each was lit before the next was drawn
@@ -1655,16 +1825,88 @@ Hence all the plants and art and animals."
   nearest is lit: the same picture. What is left is that light. The budget, stated before it was built: at 2.3 ns a triangle (frame-cost-arc.md), in the
   middle of a lawn with no end, with the settings as shipped 0.8 ms a frame at most (about 270,000 triangles in view on a
   mown lawn, 0.6 ms); at Ultra 1.5 ms (580,000, 1.3 ms); at Ultra with three times the ground cover 4 ms (1,680,000,
-  3.9 ms). Each is a sum over the file's numbers, held by a test that counts the triangles, and not a time from the
+  3.9 ms). With the closer blades of that afternoon and its daisies and clover 1.2, 2.1 and 6 ms at most (530,000, 900,000 and 2,600,000 triangles). Each is a sum over the file's numbers, held by a test that counts the triangles, and not a time from the
   game. Ground cover or blade detail at 0 leaves it
   out. The showcase switch `lawns` "0" does too, to compare.
-- **Left**: the plants of a bed and a tree's fallen leaves in it, blades that bend under feet, the grass in mirrors
+- **Flowers with real petals (2026-12-25).** They were flat dots on a thread, four kinds, all as tall as the grass. A flower is now
+  a row of `crops` in `data/plants_visual.ron`, as a vegetable is: petals with a shape, a curl and another colour at their tip, a
+  middle with depth, buds and half open ones, leaves on its stem, each kind as tall as it grows. Whole to 3.5 m, plain to 11 m, a dot
+  of its colour to 30 m (`flowers_to_m`).
+- **A tree's leaves are leaves too (2026-12-25).** Each crown in `data/plants_visual.ron` names the shape of its leaves (`shape`, a row of `leaf_shapes`): an
+  apple's is a toothed oval, a fig's cut into lobes. Until then every tree and bush had the same six-cornered leaf. With your eye within 3.2 m of
+  its foot they have up to eight pieces and a middle rib that bows, no two alike. Cherries, maples and birches have theirs since 2026-12-27 (`planet_leaf`: a
+  shape, a width, and for a maple the seven lobes its leaf is cut into), and a cherry's blossom near you is flowers of five notched petals, where all of
+  it was flat triangles 9 cm long. A lavender, a rose or a sage that stands alone is as fine within
+  2.4 m (`Finely` in `src/engine/plot_gardens.rs`).
+- **What you brush past gives way (2026-12-25).** The flowers of a lawn and the plants of a border lean away from your legs, swing back once
+  you are past and stand still again within about a second (`src/engine/brushed.rs`; `brush` in `data/ship/lawns.ron`); a tall one gives less.
+  Only yours, and only in your own picture. The blades of the lawns stay as they are: a patch of them is one copy, which only the shader could
+  part; and a lavender, a rose or a sage that stands alone does not lean yet.
+- **Grass that bows (2026-12-25).** A blade is of as many pieces as its row in `data/ship/lawns.ron` says (`pieces`, where it bent once or not at all
+  before): the meadow's within 2.6 m of your eye have four, along one curve that falls over more and more. Reckoned, not measured: 25,000
+  triangles more in view in the middle of a meadow, 0.06 ms.
+- **A round bed under a tree (2026-12-25).** A ground area on a garden's floor may be a round, `shape: Round((x, z), r)`, in the plan's file: then it is
+  a bed heaped on the lawn by a hand's breadth (`Mound` in `crates/humanity-ship/src/gardens.rs`). The lawn goes on under it and its own blades
+  close over the edge; what is planted stands on its soil, tall in the middle and low all round. The first is under home 1's apple tree.
+- **A bed's plants keep to it (2026-12-25).** `over_cm` in `data/ship/lawns.ron` is how far leaves may hang over a bed's open edge: 10 cm in a border, so
+  that a path stays free, 22 under a tree. A plant a little too wide for its place stands a step farther in; one much too wide leaves the place to
+  what covers the soil (`under`).
+- **Leaves and petals from numbers (2026-12-25).** The operator: "How can we do leaf and flower/petal and plant shapes using simple math?
+  ... Then leafs have veins and stuff in them. They're not all perfectly opaque, many are translucent." and "Then instead of blocky leaves, as we get
+  close their subsurface division goes up so they look more real." A row of `leaf_shapes` in `data/plants_visual.ron` is about eight numbers:
+  where a leaf is widest, how sharp its tip and its foot are, the heart at its foot, the bay in a petal's tip, lobes, teeth, how many ribs leave the
+  middle one and how they climb. From them come its outline, along which the blade is built, and one small picture of how thick it is and how its
+  face rises between the ribs, for the light through it (`crates/humanity-terrain/src/leaf_shape.rs`). Teeth are only in the picture. Nearer than
+  `close_to_m` in `data/ship/lawns.ron`, 2.4 m from your eye to its foot and so two steps ahead of you, a blade has a piece for every 16 mm of its length and width together, 12 at most.
+  Farther off it has as many as it takes that no corner of it stands out by a thousandth of the way to your eyes, a dot of a 1,440 line screen (2026-12-27,
+  `smooth` in `crates/humanity-terrain/src/crop_mesh.rs`): a hosta's leaf six pieces from 2.4 m on, where it had four.
+- **Nothing grows through a raised bed (2026-12-25).** A garden's lawn or meadow is laid under its beds, and a meadow's blades and flowers are
+  higher than a bed, so they stood in its soil. The beds near the eye, the neighbours' and those you place, are told to the lawns each frame
+  (`lawns::Block`), and where one stands nothing of a lawn is drawn.
+- **Borders, planted as a gardener plants them (2026-12-25).** No soil lies bare: one of the kinds, `under`, covers it where a group leaves a place
+  open. A border seen from both sides is two halves, back to back. A plant keeps off the wall behind it by all it reaches, so that no flower comes
+  out on the other side (2026-12-27). `planted` in a lawn's row names the kinds, how deep in the bed each stands
+  (0 its front, 1 its back) and how many: groups of a kind, low in front and tall at the back. A garden plan's area says which side its
+  `back` is. Home 1's garden (`lawn_and_beds.ron`) has them along its wall, its walk and the street, sixteen kinds from thyme to hollyhocks,
+  a brick walk with an edging from the gate to the door, and an apple tree over ferns, hostas and violets.
+  Hollyhocks and not foxgloves, whose deadly leaves are mistaken for comfrey.
+- **The strip along every way (2026-12-25).** The metre between a street or a cross path and what stands along it belonged to nobody: the
+  ship's own floor showed there a few centimetres lower, bare, and as a black line under every fence and at the foot of the town hall. It is
+  laid at the homes' height now, before homes, parks and shared places and round their corners (`plot_gardens::verges`), and planted low
+  (`home_verge`). Only what stands near you has it: the far homes' floor is painted.
+- **A lawn's edge is clean**: the squares along it have blades that lean over no edge (`AT_THE_EDGE`), so none comes through a wall or lies
+  on a path. A mown lawn has a mower's faint `stripes`, and a meadow grass in ear (`ears`).
+- **Butterflies and bees by day (2026-12-25)**: `visitors` in the same file says which kinds, how large, between which hours and
+  to how many of the flowers near you. Each sits on its flower, flies a round and comes back, over the ground its flower stands
+  on (`src/engine/small_life.rs`). Forty at most, by its triangles 0.02 ms; where one is follows from the clock and the flower, so
+  nothing is simulated or sent.
+- **Petals under a tree in flower (2026-12-25)**: they lie in the grass round its trunk, in its own flowers' colour, and now and then one
+  comes down (`src/engine/petals.rs`). Not yet on the paving beside it, whose height the lawns do not know.
+- **Left**: a tree's fallen leaves in it, blades that bend under feet, the grass in mirrors
   and camera screens (they show the ground, as no copies are drawn there).
+- **A bed is boards round soil (2026-12-25).** Every raised bed was one plain block, olive in the light of the lawns. Near you it is now
+  two courses of rough larch 20 cm high nailed to a post in each corner, standing 3 cm over the soil, splashed and a little mossy at
+  the foot (`bed_boards` in `data/ship/looks.ron`; `bed_frame` and `boards_mesh` in `src/engine/plot_gardens.rs`). A garden's trained rows
+  hang on posts of the same wood, and the beds, trays and fields you place yourself are built so too. From far off a bed is still a box, in the
+  boards' colour. 96 triangles a bed, so 4,000 a garden, one draw as before.
+- **The crops in the beds have real leaves** (`crates/humanity-terrain/src/crop_mesh.rs`, `crops` in `data/plants_visual.ron`).
+  The kitchen garden's beds were drawn with low-polygon models, a lettuce a metre across. Each of the 23 crops that the
+  gardens are planned with is now built out of its parts, at a garden plant's own size: stems, vines over the soil,
+  leaves that are curved blades or leaflets along a stalk, flowers, fruit. So are 26 more vegetables and herbs people
+  plant (onions, cabbages, aubergines, rosemary and so on). Each plant of a bed is its own, turned and
+  grown a little otherwise than the next, and what lies on the ground stays on the soil of its bed.
+  - *What it may cost*: the same budget as before, 65,536 corners a plot. A lettuce is about 1,400 corners where its
+    model had 2,900, and stands fourteen to the square metre; a tomato 5,200, two to the square metre. A garden farther
+    off is built plain, with fewer and broader leaves and a quarter of the plants. The time a frame takes is not
+    measured yet.
+  - *Left*: about a hundred of the 189 plants still have one of three general forms (no garden is planned with any of
+    them), and the cereals their models; both could be entries of the same list. Peanut, chard, bok choy, rocket, mint and rosemary have no
+    `area_per_plant_m2` in `data/plants.csv`, so a whole plot of them is a single plant.
 
 **The trees have full crowns (2026-12-25).** They were five sticks with a dozen leaves, or a low-polygon apple;
 the orchestrator's note on the Commons at noon: "thin small trees". Now:
 
-- **They grow as the planet's trees do** (`src/renderer/tree_garden.rs`, on `tree_species.rs`'s trunk and branches),
+- **They grow branch by branch** (`src/renderer/tree_garden.rs`),
   two to three metres tall, with leaves of their own size instead of a forest tree's pictures of twigs, flowers while
   they flower and fruit once they bear. Which trees, and how many leaves and fruits, is `crown` in
   `data/plants_visual.ron`: apple, orange, lemon, fig and olive (which had no look at all and was drawn as a herb).
@@ -1678,31 +1920,54 @@ the orchestrator's note on the Commons at noon: "thin small trees". Now:
   slim young one of 8 m: every other tree along the walk across the Fore Green, where the Hub Green has cherries. **The maple** is the
   third: two on every park's lawn, to sit under. An oak is a line in the same file away, and only for soil deeper than the
   deck's 1.2 m. **None of their branches is in the way** of a street, a lamp or a window: a test holds every plan to it.
+- **Lavenders, roses, sages and what else is built from its parts** and stands alone is drawn by itself near by, as the trees are: whole within
+  6 m, plain past it, three plants of a kind for all of them, each turned its own way. For an afternoon they were part of their garden's one
+  mesh, all of them whole. The planted roof of the town hall was 450,000 triangles then, every lamp whose light reached it drew them all for
+  its shadows, and the lamps' shadows at home 1's gate went from 4.6 to 6.0 ms. Now 120,000 to 136,000 (counted), each in the shadows of the
+  lamps that reach it.
 - **Near you each tree is drawn by itself**, whole within 14 m and plain beyond, a leaf in four twice as large;
   farther off it is part of its garden's one mesh, and then a picture, as before. Every one is turned its own way
   and up to 7% taller or shorter, the same at each distance.
 - **The town square's planters**: in the middle of each row a cherry in blossom, between the oranges and the apples. On the
   Commons one stands on each side of the walk to the mess hall and in the middle of each long side of the playing field, and
   on a neighbourhood's commons one on each side of its door to Main Street.
-- **What it costs, stated before it was built** and not measured yet: 0.3 million triangles at most in an orchard
-  set five metres apart, 0.7 ms a frame and their shadows; 1.3 MB a kind of tree. One of the planet's keeps to the same, 8,600
+- **A leaf has a leaf's shape (2026-12-25).** The operator's picture of that day had "low polygon trees behind a photographed face".
+  It was of an older version, with the old crowns; but in the newer ones each leaf was still a triangle, a splinter at eye height. Now it has
+  a foot, a widest part and a tip, its halves folded up from the midrib, and its light goes round the crown as well as over the leaf, so
+  that a crown is round and not a heap of bright and dark flakes (`shaped`, `OUTLINE`, `ROUND` in `src/renderer/tree_garden.rs`).
+- **Their wood grows by a few numbers (2026-12-25; not seen in the game yet).** The operator: "we need to think about the roots,
+  stems, trunks, how the branches come off in predictable pattern, things like suckers, and trimming." An apple was a thin straight stem with
+  three bare arms and its fruit in the air beside them. Now `wood` in a crown's line says how its kind grows
+  (`crates/humanity-terrain/src/tree_wood.rs` reckons the lines, `src/renderer/tree_limbs.rs` draws the bark). Branches come from where
+  leaves sat, one after the other round the stem (apple, orange, lemon, fig) or two facing each other (olive); a stem is as thick, across, as
+  all together that it carries, so only the trunk's foot is given; apple, olive and fig are pruned to an open middle, orange and lemon keep
+  their leader, with the longer limbs below; the foot runs out into its roots, a branch has a collar where it leaves the bark, and the bare
+  trunk shows its healed cuts. Leaves sit on this year's shoots and fruit hangs from the shoots' feet on a stalk. An apple flowers as its leaves unfold.
+  **For the pruning game** (later): `suckers` and `sprouts` are what a gardener cuts away each winter. No tree aboard has any; with 5 and 8
+  the same apple is a neglected one. The planet's own trees grow as before.
+- **What it costs, stated before it was built** and not measured yet: 0.7 million triangles at most in an orchard
+  set five metres apart, 1.6 ms a frame and their shadows; 3 MB a kind of tree. One of the planet's has 8,600
   triangles at most within 14 m and 3,000 beyond; its leaves are cut out of pictures a pixel at a time, which only a
   measured frame can tell.
-- **Left**: a real banana.
+- **A banana is a banana (2026-12-25).** It was five sticks with small leaves, and nine gardens are planted with it, the Commons' and the
+  parks' among them. Now it is a false stem under twelve great leaves, split along their veins by the wind, with a bunch of green
+  fruit on its bent stalk and a purple bud below (`torn` and `Bunch` in `crates/humanity-terrain/src/crop_mesh.rs`, its numbers
+  in `crops` of `data/plants_visual.ron`, the dwarf's size from the sources there). The wild garden's palms and dandelions are
+  built from their parts too; its four prickly pears still have a model whose joints are round where theirs are flat.
 
 **The bushes are round (2026-12-25).** A raspberry, a gooseberry and a coffee bush were one low-polygon lump with
 red berries. Now each has a look of its own, and there are two more to plant for their flowers:
 
-- **A bush is the same tree without a trunk** (`bush` in a crown's line, how much of its height is bare): twelve
-  branches from the ground up, the lowest nearly along it, so that it is in leaf to its foot. Raspberry, gooseberry and
-  coffee bear their own fruit; a rose and a lavender flower whenever they are grown.
+- **A bush is the same tree with little trunk or none** (`bare` in its `wood`), each kind as it is grown: a gooseberry's nine
+  branches leave a short leg, a coffee bush keeps its leader with pairs of level branches facing each other, and a raspberry's
+  canes come out of the soil side by side. They bear their own fruit; a rose and a lavender flower whenever they are grown.
 - **A garden plan may have `borders`**: a line of small plants from one point to another, its kinds in turn. Every
   home's walk from the gate to the door has one on each side, roses with lavender between them.
 - **Flower beds along the lawns**, with roses and lavender in them: beside the walks of the Commons' court and round its
   playing field, open in the middle of each side so that people can walk on; and along the street before every
   neighbourhood's commons and park. A plan's `floor` now lies round the areas on it, so no grass grows through them.
-- **What it costs, stated before it was built** and not measured yet: 4,000 to 5,000 triangles a bush within 14 m, about
-  1,200 beyond; a home's thirteen by its walk 60,000 close by, 0.14 ms.
+- **What it costs, stated before it was built** and not measured yet: 17,000 to 23,000 triangles a bush within 14 m since its leaves have
+  a leaf's shape, about 2,500 beyond.
 
 **Flowers at the windows (2026-12-25).** By day a home was a bare wall over its garden. The operator: "fun lively
 beautiful and morale boosting". Now a box of flowers hangs under every window that looks out, a tub stands on each side
@@ -1714,6 +1979,7 @@ of every outside door, and the shared places' lamp posts carry a ring of them, 2
 - **Where they stand follows from the house's own walls** (`crates/humanity-ship/src/window_flowers.rs`), so a new house has
   them too: never under a roof, among the hens or over the line into the next plot. The town hall, the mall, the commons' halls
   and every neighbourhood's commons have them along their fronts, 40 to 70 m each.
+- **Over the edge of a planted roof** (11.11) the same flowers hang, from the low wall round it.
 - **They are only seen**: nobody bumps into them, and they need no care. Growing your own in a box is a later thing.
 - **What it costs, stated before it was built** and not measured yet: about 1,700 triangles a metre of box, so 5,000 to
   8,000 a home near you and a third of that on the homes that stand as copies, none once their frames are left out; the town
@@ -1752,21 +2018,31 @@ and rows of `data/machines/catalog.ron`, so a home can have them too:
 - **Left**: the same in the other seven town centres, which stand as copies; the neighbourhoods' commons and parks; people of the
   crew sitting on them through their day (crew with lives); a stall you can really put things on.
 
-**Murals (planned 2026-12-25, not built).** The big bare pieces of wall get paintings. What draws them is what draws the chalk
-and the paint on the streets (`crates/humanity-art` (planned) and `data/art/drawings.ron` (planned), by Visual effects, not on main yet), so there
-is one kind of drawing, one file of them and one way to add your own.
+**Murals (planned 2026-12-25, built and seen in the game 2026-12-26).** The big bare pieces of wall have paintings. What
+draws them is what draws the chalk and the paint on the streets (`crates/humanity-art`), from a file of their own,
+`data/art/murals.ron`: one kind of drawing, one way to add your own.
 
-- **Which walls are free** follows from the buildings, as the flowers do: a stretch of outside wall 1.8 m wide or more with no
-  opening in it, no plant bed or bench against it and no sign or screen on it. The largest: the mall's wall along the back
-  street (24 m), its passage (23 m by 4.5 m) and its yard's side (15 m); 5 m beside the town hall's doors on its own street; six
-  pieces of 2 to 3 m looking on the town square; 4.5 m of each mess hall on Main Street. A home has one, its back wall, 3 m each side of
-  the window.
-- **What is on them**: nature, the ship's life, patterns that need no language; kind words only, nobody's likeness, nobody's
-  brand. A town deals them from its seed, never the same on two walls in sight of each other, and after four weeks another
-  takes a wall's place, as the paint on the roads does.
-- **A home's own wall is its person's**: a pick on the Home page beside the flowers, "no painting" among them.
-- **The budget, before it is built**: one quad a painting, a dot a centimetre, 0.6 MB for one of 5 by 3 m and its smaller
-  copies, 12 MB for the twenty of a town centre; under 0.05 ms.
+- **Which walls are free** follows from the buildings, as the flowers do (`HomeStructure::bare_walls`,
+  `crates/humanity-ship/src/wall_paintings.rs`): a stretch of outside wall 1.8 m wide or more with no opening in it, no wall across it,
+  a roof behind it and open ground before it. A home's is its back wall, on its plot's edge, which the garden behind looks at. They
+  begin 0.8 m up, so a bench or a tub may stand before one.
+- **What is on them**: eight to begin with. Koi among lotus flowers, a sunrise over the hills, whales among the stars, a tree full of
+  birds, what grows under the ground, cranes over the mountains, a hummingbird at its flower, a wheel of leaves and suns. Nature, the
+  ship's life and patterns that need no language; nobody's likeness, nobody's brand.
+- **Who hangs where** is dealt (`hang`): a town's halls choose together, and the same painting hangs as far from its like as there are
+  others to hang between; a wall of 24 m takes a row. None hangs behind a flower border (`no_painting_hangs_behind_a_flower_border`). Not quite every second home has one. After four weeks others take their places,
+  the halls' all on one day and each home's on its own. Everybody sees the same ones, and nothing is sent.
+- **On the wall** each is a sheet cut along its own painted edge, 2 cm before the wall, with a surface: the plaster under the paint and
+  where one paint lies over another (`src/engine/wall_art.rs`, material type 30). No shader was added.
+- **A home's own wall is its person's**: a pick on the Home page beside the flowers, "no painting" among them. What there is to choose from
+  is `wall_art::ids`, the file's own names; `WallArt::pick(plot, id or none)` is the one place that is told (built 2026-12-26), and the
+  painting hangs in the middle of the wall where it is the largest (`hang_picked`, which says none where no wall takes it). The page's own
+  row is not built yet: your own home has none until then.
+- **The budget, before it was built**: a dot every 6 mm, 25 MB of video memory for the eight with their surfaces and smaller copies,
+  shared by every wall they hang on; at most 60 in view in 8 draws of 240 triangles each, 0.05 ms of processor time and 0.1 ms of
+  graphics time. In the game a frame before the town hall's tree painting took 51.3 ms where Main Street took 51.2 (2026-12-26): too little to
+  see in the whole. **Alone** (2026-12-27, the same place with the paintings and without): 31.2 to 31.6 ms of the scene with them and 31.4
+  without, so 0.1 to 0.2 ms at most of the graphics card, less than one run differs from the next; and nothing to be seen on the processor.
 
 ## 14. What this changes elsewhere
 
@@ -1779,8 +2055,8 @@ Each in its own lane's files, sent through the orchestrator (2026-12-20):
     centre's first cell on 2026-12-22 (rung 6; one place on pair 0, so the generator changed
     nothing). The mall's first cell took pair +1 the same day (p1 stayed, the other homes moved out by
     the generator's own rule). Still asked: a second cell round on a pair that has one;
-  - tram stops (section 12.6): a stair cell over each of the 210 stops (in the works strips beside
-    every third cross path (every fourth once the ring has 64, 12.6), at pairs 0 and +1 and every fourth pair outward) instead of evenly spread
+  - tram stops (section 12.6): a stair cell over each of the 160 stops (in the works strips beside
+    every fourth cross path, at pairs 0 and +1 and every fourth pair outward) instead of evenly spread
     (built 2026-12-22, `RingGrid::stop_cells`: the last plot before the path, on the pair's fore
     row);
     a 14 m strip of the middle hangar band (under Street 19) for the round line, its berths 41 m
@@ -1932,7 +2208,7 @@ working before many"):
    twin.
    Still to do: the verges planted, the beds' tall crops past 72 m
    ([plant-impostors.md](plant-impostors.md) rung 2), the gardens past 600 m (rung 3b), and the
-   trees as procedural trees, a real banana form among them.
+   trees as procedural trees (done near you 2026-12-25, a real banana form among them: 13.7).
 
 ## 16. Open questions for the operator
 

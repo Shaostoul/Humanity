@@ -401,3 +401,142 @@ fn a_persons_own_rig_carries_what_the_body_measured() {
         assert!(old.is_some_and(|r| r.toe_ahead != made.toe_ahead && r.heel_behind != made.heel_behind), "{choice}: the control should lose the toe cap and the heel counter");
     }
 }
+
+/// NO STEP IS MISSED: at a walk, a jog, a run and between them, at 22 to 240 frames a second, left and right come down in turn, and as often at few
+/// frames a second as at many.
+/// Seen red (run 52094513651) with a foot's mark looked for in half of what was walked: "female, 1.2 m/s, 22 frames a second: the same foot twice in
+/// [1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 0, ...".
+#[test]
+fn every_step_counts_at_any_frame_rate() {
+    let lib = read_library(&repo_data()).unwrap();
+    for choice in ["female", "male"] {
+        let b = body(&lib, choice);
+        for speed in [1.2f32, 2.0, 2.8, 3.6, 4.4, 5.2, 6.0] {
+            let mut often = Vec::new();
+            for fps in [22.0f32, 31.0, 60.0, 240.0] {
+                let mut animator = Animator::new(&lib.graph);
+                let input = humanity_animation::LocomotionInput { speed, ..Default::default() };
+                let (mut pose, mut steps) = (Pose::default(), Vec::new());
+                for k in 0..(20.0 * fps) as usize {
+                    animator.update(&lib.graph, &b.clips, &b.skeleton, &lib.humanoid, &input, 1.0 / fps, &mut pose);
+                    if let Some(s) = animator.steps().filter(|_| k as f32 > fps) {
+                        steps.extend((0..2).filter(|i| s[*i]));
+                    }
+                }
+                assert!(steps.windows(2).all(|w| w[0] != w[1]), "{choice}, {speed} m/s, {fps} frames a second: the same foot twice in {steps:?}");
+                often.push(steps.len());
+            }
+            let (few, many) = (often.iter().min().unwrap(), often.iter().max().unwrap());
+            assert!(*few > 25 && many - few <= 1, "{choice}, {speed} m/s: {often:?} steps at 22, 31, 60 and 240 frames a second");
+        }
+    }
+}
+
+/// A WALK ON A PLANET IS A WALK: the body stays put there and the ground goes by under it, on a globe turned any way up. Its speed is read
+/// all the same, straight ahead and nothing to the side; it lands on the same foot at the same moment as one who walks through a ship, and
+/// its feet are where that one's are.
+/// Seen red (run 52050443850) with the ground's own way not taken off: "a walk at 0.88291365 m/s is read as 0 m/s"
+#[test]
+fn a_walk_on_a_planet_is_a_walk() {
+    use glam::DQuat;
+    let lib = read_library(&repo_data()).unwrap();
+    let b = body(&lib, "female");
+    let (skel, rig) = (&b.skeleton, b.feet.as_ref().expect("the body has legs"));
+    let clip = b.clips.get(b.clips.index("walk").expect("they can walk"));
+    let (dt, facing) = (1.0 / 60.0, 0.7f32);
+    // The planet's turn, and up where they are: neither is the ship's.
+    let rot = DQuat::from_euler(glam::EulerRot::YXZ, 1.1, -0.6, 2.0);
+    let up = Vec3::new(0.3, 0.8, -0.5).normalize();
+    let ahead = body_rotation(up, facing) * Vec3::Z;
+    let p = Person { key: FigureKey::Me, feet: Vec3::new(3.0, -1.6, 2.0), facing, up, ..super::tests::person("player") };
+    let place = |t: f32| GroundPlace { body: "earth".into(), anchor: rot.inverse() * (up.as_dvec3() * 6.371e6 + (ahead * clip.speed_mps * t).as_dvec3()), camera: Vec3::new(3.0, 0.0, 2.0), rot };
+    let mut read = MotionTracker::default();
+    let mut on_planet = (FootPlacer::default(), Vec::new());
+    let mut aboard = (FootPlacer::default(), Vec::new());
+    let floor = TestGround { floor: 0.0, stair: None, slope: 0.0 };
+    let mut input = Default::default();
+    let mut apart = 0.0f32;
+    for k in 0..240 {
+        let t = k as f32 * dt;
+        let went = ground_went(Some(&place(t - dt)), Some(&place(t)));
+        input = own_motion(&mut read, &mut FootPlacer::default(), &p, went, dt, &lib.graph);
+        // The feet, on a level floor: one body goes over it, and under the other it goes by.
+        let along = Vec3::new(facing.sin(), 0.0, facing.cos()) * clip.speed_mps;
+        on_planet.0.carried(-along * dt);
+        let mut ankles = [[Vec3::ZERO; 2]; 2];
+        for (n, ((placer, landed), at)) in [(&mut on_planet, Vec3::ZERO), (&mut aboard, along * t)].into_iter().enumerate() {
+            let (mut pose, mut model) = (Pose::default(), Vec::new());
+            clip.sample(skel, t, &mut pose);
+            humanity_animation::retarget::apply_twists(skel, &lib.humanoid, &mut pose);
+            pose::model_matrices(skel, &pose, &mut model);
+            let world = Mat4::from_rotation_translation(Quat::from_rotation_y(facing), at);
+            let frame = FootFrame { world, contacts: clip.contacts_at(t), airborne: false, dt, pelvis_fixed: false, seat_plant: false };
+            let r = placer.place(rig, skel, &lib.humanoid, &mut pose, &mut model, &frame, &floor, FootMode::Full, &lib.characters.feet);
+            for i in 0..2 {
+                ankles[n][i] = r.feet[i].ankle - at;
+                if r.feet[i].landed {
+                    landed.push((k, i));
+                }
+            }
+        }
+        apart = (0..2).map(|i| ankles[0][i].distance(ankles[1][i])).fold(apart, f32::max);
+    }
+    assert!((input.speed - clip.speed_mps).abs() < 0.03, "a walk at {} m/s is read as {} m/s", clip.speed_mps, input.speed);
+    assert!(input.side.abs() < 0.03 && input.vertical.abs() < 0.03, "and as {} m/s to the side, {} up", input.side, input.vertical);
+    assert!(on_planet.1.len() >= 4 && on_planet.1 == aboard.1, "steps on the planet {:?}, aboard {:?}", on_planet.1, aboard.1);
+    assert!(apart < 0.002, "a foot is {apart} m from where it is aboard");
+    // Another planet is no ground that went.
+    assert_eq!(ground_went(Some(&GroundPlace { body: "mars".into(), ..place(0.0) }), Some(&place(9.0))), Vec3::ZERO);
+}
+
+/// A WALK ROUND THE INSIDE OF A DRUM IS A WALK: up turns with every step there, and only the way they went is read, not the turn of the
+/// place they are at.
+/// Seen red (run 52096176181) with the whole place turned upright: "a walk at 1.4 m/s is read as 0.0000022651645 m/s".
+#[test]
+fn a_walk_round_a_drum_is_a_walk() {
+    let lib = read_library(&repo_data()).unwrap();
+    let (dt, speed, radius) = (1.0 / 60.0, 1.4f32, 300.0f32);
+    let (mut read, mut input) = (MotionTracker::default(), Default::default());
+    for k in 0..240 {
+        let (s, c) = (k as f32 * dt * speed / radius).sin_cos();
+        // The axis is the world's middle: up points at it, and they go round it, looking where they go.
+        let up = Vec3::new(-s, c, 0.0);
+        let p = Person { feet: up * -radius, facing: facing_about(up, Vec3::new(c, s, 0.0)), up, ..super::tests::person("player") };
+        input = own_motion(&mut read, &mut FootPlacer::default(), &p, Vec3::ZERO, dt, &lib.graph);
+    }
+    assert!((input.speed - speed).abs() < 0.03, "a walk at {speed} m/s is read as {} m/s", input.speed);
+    assert!(input.side.abs() < 0.03 && input.vertical.abs() < 0.03, "and as {} m/s to the side, {} up", input.side, input.vertical);
+}
+
+/// FEET STAND STILL ON A TRAM'S FLOOR: somebody standing in a car under way does not walk, and their feet are where they are on a platform.
+/// Seen red (run 52096176181) with the feet left out of the ride: "in the car a foot is 0.20000002 m from where it is on a platform".
+#[test]
+fn feet_in_a_tram_stand_as_they_do_on_a_platform() {
+    let lib = read_library(&repo_data()).unwrap();
+    let b = body(&lib, "female");
+    let (skel, rig) = (&b.skeleton, b.feet.as_ref().expect("the body has legs"));
+    let clip = b.clips.get(b.clips.index("stand").expect("they can stand"));
+    let (dt, car) = (1.0 / 60.0, Vec3::new(12.0, 0.0, 0.0));
+    let floor = TestGround { floor: 0.0, stair: None, slope: 0.0 };
+    let mut read = [MotionTracker::default(); 2];
+    let mut placers = [FootPlacer::default(), FootPlacer::default()];
+    let mut apart = 0.0f32;
+    for k in 0..240 {
+        let t = k as f32 * dt;
+        let mut ankles = [[Vec3::ZERO; 2]; 2];
+        for (n, going) in [Vec3::ZERO, car].into_iter().enumerate() {
+            let p = Person { feet: going * t, facing: 0.0, up: Vec3::Y, ..super::tests::person("player") };
+            let input = own_motion(&mut read[n], &mut placers[n], &p, going * dt, dt, &lib.graph);
+            assert!(input.speed.hypot(input.side) < 0.01, "standing still they walk at {} m/s", input.speed.hypot(input.side));
+            let (mut pose, mut model) = (Pose::default(), Vec::new());
+            clip.sample(skel, t, &mut pose);
+            humanity_animation::retarget::apply_twists(skel, &lib.humanoid, &mut pose);
+            pose::model_matrices(skel, &pose, &mut model);
+            let frame = FootFrame { world: Mat4::from_translation(p.feet), contacts: clip.contacts_at(t), airborne: false, dt, pelvis_fixed: false, seat_plant: false };
+            let r = placers[n].place(rig, skel, &lib.humanoid, &mut pose, &mut model, &frame, &floor, FootMode::Full, &lib.characters.feet);
+            ankles[n] = [0, 1].map(|i| r.feet[i].ankle - p.feet);
+        }
+        apart = (0..2).map(|i| ankles[0][i].distance(ankles[1][i])).fold(apart, f32::max);
+    }
+    assert!(apart < 0.002, "in the car a foot is {apart} m from where it is on a platform");
+}

@@ -1525,22 +1525,31 @@ mod storey_tests {
         let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles on r0-32-0");
         let floor = ship.floor.expect("the ship has a floor");
         let w = Aboard::of(ship);
+        // Of the thousands of walls of every open home, those that come near one of the two ways: half a metre a step round 14.4 km is
+        // 29,000 looks at them.
+        let near = |x: [f32; 2], z: [f32; 2]| -> Vec<WallSegment> {
+            let within = |a: f32, b: f32, r: [f32; 2]| a.min(b) < r[1] && a.max(b) > r[0];
+            w.walls.iter().filter(|s| within(s.a.0, s.b.0, x) && within(s.a.1, s.b.1, z)).copied().collect()
+        };
+        let all = [f32::MIN, f32::MAX];
         let mut at = Vec3::new(-3.0, EYE, 20.0);
-        let step = |at: Vec3, by: Vec3| {
-            let to = wall_collision::resolve(at, at + by, wall_collision::PLAYER_RADIUS, &w.walls, &[]);
+        let step = |at: Vec3, by: Vec3, walls: &[WallSegment]| {
+            let to = wall_collision::resolve(at, at + by, wall_collision::PLAYER_RADIUS, walls, &[]);
             assert!((to - at - by).length() < 1e-2, "something is in the way at {at}");
             let under = w.footing().floor_under(to, to.y - EYE).unwrap_or_else(|| panic!("no floor at {to}"));
             assert!(under.abs() < 0.0101, "the floor at {to} is {under}");
             Vec3::new(to.x, under + EYE, to.z)
         };
+        let beside = near([-5.0, -1.0], all);
         for _ in 0..(floor.round_m() * 2.0) as usize {
-            at = step(at, Vec3::new(0.0, 0.0, 0.5));
+            at = step(at, Vec3::new(0.0, 0.0, 0.5), &beside);
             at.z = floor.nearest_z(f64::from(at.z)) as f32;
         }
         assert!((at - Vec3::new(-3.0, EYE, 20.0)).length() < 0.5, "the walk ends at {at}");
         at = Vec3::new(floor.ends_x[0] as f32 + 1.0, EYE, -4.0);
+        let beside = near(all, [-6.0, -2.0]);
         while f64::from(at.x) < floor.ends_x[1] - 1.0 {
-            at = step(at, Vec3::new(0.5, 0.0, 0.0));
+            at = step(at, Vec3::new(0.5, 0.0, 0.0), &beside);
         }
     }
 
@@ -1592,6 +1601,90 @@ mod storey_tests {
         walk(&way, "down the public stair");
     }
 
+    /// THE TOWN HALL'S PLANTED ROOF IS WALKED (2026-12-25, home-grid.md section 11.11). From the street across the green behind it, up
+    /// the stair, round every path between the beds, along the terrace, round the bed in the middle and to the bench at the west end,
+    /// to the lift's landing, and all the way back down, with no drop on the way (`frames` fails on one). Its lift stops at the green
+    /// and the roof. And whoever walks at its edges stays on it: over the terrace's rail, at the landing's and into the beds along
+    /// the street, a body pressing on for three seconds, walking or jumping at the rails, is still up there.
+    #[test]
+    fn the_town_halls_roof_is_walked_and_nobody_falls_off_it() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles on r0-32-0");
+        let o = Vec3::from(ship.zones.iter().find(|z| z.id == "town-centre").expect("the town centre").origin);
+        let stops: Vec<Vec<f32>> = lifts(&ship).into_iter().filter(|l| l.key.0 == "town-centre").map(|l| l.stops).collect();
+        assert_eq!(stops, vec![vec![0.0, 3.5]], "one lift, from the green to the roof");
+        // The place's own metres: (x, z, the feet's height there).
+        const UP: f32 = 3.5;
+        let mut way = vec![(1.0, 51.2, 0.0), (8.6, 51.2, 0.0), (8.6, 54.2, 0.0), (10.8, 54.2, 0.0)];
+        let paths = [
+            (10.8, 47.0),
+            (10.8, 5.9),
+            (21.3, 5.9),
+            (21.3, 44.9),
+            (31.7, 44.9),
+            (31.7, 5.9),
+            (21.3, 5.9),
+            // Into the round place in the middle, and all the way round the bed in it.
+            (21.3, 23.75),
+            (24.05, 26.5),
+            (31.7, 26.5),
+            (24.05, 26.5),
+            (21.3, 29.25),
+            (18.55, 26.5),
+            (21.3, 23.75),
+            (18.55, 26.5),
+            (6.4, 26.5),
+            (10.8, 26.5),
+            (10.8, 44.9),
+            (21.3, 44.9),
+            (10.8, 44.9),
+            (10.8, 46.9),
+            (6.7, 46.9),
+            (10.8, 46.9),
+        ];
+        way.extend(paths.map(|(x, z)| (x, z, UP)));
+        let mut w = Aboard::of(ship);
+        let (mut ctl, mut cam) = body_at(o + Vec3::new(1.0, EYE, 51.2));
+        let mut walk = |way: &[(f32, f32, f32)], what: &str| {
+            ctl.apply_action(A::MoveForward, true);
+            for (x, z, up) in way {
+                let near = |cam: &Camera| (o.x + x - cam.position.x).hypot(o.z + z - cam.position.z) < 0.12;
+                let mut n = 0;
+                while !near(&cam) {
+                    cam.yaw = (o.x + x - cam.position.x).atan2(-(o.z + z - cam.position.z));
+                    frames(&mut ctl, &mut cam, &mut w, 1, what);
+                    n += 1;
+                    assert!(n < 2400, "{what}: 40 s on the way to ({x}, {z}) at {up} m, stuck at {:?}", cam.position - o);
+                }
+                let f = feet(&ctl, &cam) - o.y;
+                assert!((f - up).abs() < 0.02, "{what}: the feet are {f:.3} m over the square at ({x}, {z}), not {up}");
+            }
+        };
+        walk(&way, "up to the roof and round it");
+        way.reverse();
+        walk(&way, "back down");
+        // At its edges: where the body stands, the way it presses on, and whether it jumps at it.
+        for ((x, z), yaw, jump) in [
+            ((32.8, 20.0), EAST, true),
+            ((32.8, 34.0), EAST, true),
+            ((8.8, 47.2), SOUTH, true),
+            ((10.8, 5.6), NORTH, false),
+            ((31.7, 9.0), EAST, false),
+            ((21.3, 45.3), SOUTH, false),
+            ((6.2, 26.5), WEST, false),
+        ] {
+            let (mut ctl, mut cam) = body_at(o + Vec3::new(x, UP + EYE, z));
+            cam.yaw = yaw;
+            ctl.apply_action(A::MoveForward, true);
+            for k in 0..180 {
+                ctl.apply_action(A::Jump, jump && k % 60 < 4);
+                live_frame(&mut ctl, &mut cam, DT, &mut w);
+            }
+            let f = feet(&ctl, &cam) - o.y;
+            assert!(f > UP - 0.01, "from ({x}, {z}) a body ends {f:.2} m over the square, at {:?}", cam.position - o);
+        }
+    }
+
     /// A BODY STANDING IN A DOORWAY STANDS ON ITS OWN DECK, NOT ON THE POD UNDER IT (2026-12-18).
     /// A doorway's cells belong to no room, so the rooms over the point there are the ones under
     /// it: in the house over the home pod, the pod's own rooms 18 m down and its ceiling slabs at
@@ -1635,6 +1728,37 @@ mod storey_tests {
                 at.z,
                 at.y
             );
+        }
+    }
+
+    /// THE STAIR IN SOMEBODY ELSE'S HOME IS CLIMBED: a tower house, two storeys, shown on a neighbour's plot, in an even row and in an odd
+    /// one, where it stands turned half round. Its upstairs is a floor to stand on, its stair a tread to step up to, and its
+    /// ground floor's ceiling stops a jump; with the home shown no more there is no such floor.
+    /// Seen red 2026-12-25 with its rooms unknown to the feet: "r0-32-0: the floor upstairs, left: Some(0.0), right: Some(3.0)".
+    #[test]
+    fn the_stairs_of_a_shown_home_are_climbed() {
+        use humanity_ship::ship_structure::HomeDesign;
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let mine = humanity_systems::grow_machines::load_home(&data.join("machines/home.ron")).expect("the household's machines");
+        let tower = HomeDesign::built_in_ref("homestead_tower").expect("the tower house");
+        for plot in ["r0-32-0", "r0-33-0"] {
+            let mut ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-30-0")).expect("the shipped ship assembles");
+            let shown = humanity_ship::shown_home::ShownHome::on(&ship, plot, tower, Default::default(), &mine).expect("it fits");
+            ship.shown = Some(std::sync::Arc::new(shown));
+            let mut w = Aboard::of(ship);
+            let zone = w.ship.shown.as_ref().expect("shown").zone.clone();
+            let (o, stair) = (zone.origin_vec(), &zone.body.structures[0]);
+            let slab = zone.body.floors.iter().find(|s| s.label.as_deref() == Some("Upstairs")).expect("upstairs");
+            let up = o + Vec3::new((slab.a.0 + slab.b.0) * 0.5, slab.top + EYE_HEIGHT_M, (slab.a.1 + slab.b.1) * 0.5);
+            let foot = o + Vec3::new(stair.pos.0, stair.pos.1 + EYE_HEIGHT_M, stair.pos.2);
+            assert_eq!(w.footing().floor_under(up, o.y + slab.top), Some(o.y + slab.top), "{plot}: the floor upstairs");
+            let below = up - Vec3::Y * slab.top;
+            assert_eq!(w.footing().floor_under(below, o.y), Some(o.y), "{plot}: under it, the ground floor");
+            assert_eq!(w.footing().ceiling_over(below), Some(o.y + slab.underside()), "{plot}: a jump stops under it");
+            let halfway = w.footing().floor_under(foot + Vec3::Y * slab.top * 0.5, o.y + slab.top * 0.5).expect("a tread");
+            assert!((halfway - o.y - slab.top * 0.5).abs() < 0.3, "{plot}: halfway up the stair a tread {:.2} m up", halfway - o.y);
+            w.ship.shown = None;
+            assert_ne!(w.footing().floor_under(up, o.y + slab.top), Some(o.y + slab.top), "{plot}: a plain home has no upstairs to stand on");
         }
     }
 

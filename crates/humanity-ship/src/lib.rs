@@ -18,6 +18,9 @@
 /// the rest as the same bits on every platform. Re-exported so this crate calls `crate::det_math::exp(x)`
 /// as the core does; tests/det_math_lint.rs refuses the std methods in this crate's non-test code.
 pub(crate) use humanity_core::det_math;
+/// Where newcomers arrive in a shared world while they have no home aboard: each on a free spot by the map in the
+/// first town's square (data/ship/newcomers.ron).
+pub mod arrivals;
 pub mod assembly;
 /// Where the homes are on a ship: a plot and what is under it.
 pub mod at_home;
@@ -46,6 +49,7 @@ pub mod pipe_marking;
 pub mod door_panels;
 pub mod door_points;
 pub mod fibonacci;
+pub mod floor_map;
 pub mod gardens;
 /// A home's outside as its plot finishes it: the roof coverings and the frames round its doors and
 /// windows.
@@ -60,6 +64,8 @@ pub mod home_fence;
 pub mod hedge_leaves;
 /// The boxes of flowers under a house's windows and the tubs beside its doors.
 pub mod window_flowers;
+/// Which outside walls are bare, and the paintings that hang there.
+pub mod wall_paintings;
 /// Stones made from a recipe: blocks with round edges, breaks and dents (data/homes/stones.ron).
 pub mod stones;
 /// A dry-stone wall laid of them, stone by stone.
@@ -70,9 +76,12 @@ pub mod home_structure;
 /// Every home of a kind its own: a kind's recipe (data/homes/variety/<kind>.ron) and the picks each
 /// plot is dealt (`plot_looks`; docs/design/home-grid.md section 13).
 pub mod home_variety;
+pub mod home_water;
 pub mod house_move;
 /// The room two homes back to back share (data/homes/joined.ron).
 pub mod joined;
+/// Somebody's own home on their plot, as a visitor sees it.
+pub mod shown_home;
 /// The ship's levels (its distinct storey floors), and the ship cut away at one (Maps increment 3:
 /// the Maps page's level picker, cutaway, room plan and plan tiles read one list).
 pub mod levels;
@@ -145,15 +154,21 @@ pub mod drums;
 /// data/ship/looks.ron: how each material of the generated ships is drawn in the zone view's
 /// materials look (goal 2, 2026-12-18: welded plates, glass panes, grass and soil, water).
 pub mod ship_looks;
+/// data/ship/streets.ron: what lies across a street, its sidewalks, its road and its grass (home-grid.md 12.2).
+pub mod streets;
+/// The trees along the towns' streets: which garden plans, and where they stand.
+pub mod street_trees;
 /// The whole generated ship as one small model file, for its spec sheet's picture
 /// (docs/design/spec-sheets.md, rung 1).
 pub mod ship_model;
+/// data/ship/house_sign.ron: the house number by every gate (docs/design/ship-homes-and-logistics.md question 19).
+pub mod house_sign;
 /// data/ship/street_lamps.ron: the lamps along every street of a ring (ship generator rung 3g).
 pub mod street_lamps;
-/// data/ship/pasture_fence.ron: the fence and gates round the herds' grass (docs/design/ship-animals.md, rung 3).
-pub mod pasture_fence;
 /// data/ship/barracks.ron: bunks for good and in an emergency (docs/design/home-grid.md section 11.7).
 pub mod barracks;
+/// data/ship/pasture_fence.ron: the fence and gates round the herds' grass (docs/design/ship-animals.md, rung 3).
+pub mod pasture_fence;
 /// data/ship/sunline.ron: the generated ship's own light, one shared day from each ring's axis
 /// (master plan 3.2 and 3.13; ship generator rung 3).
 pub mod sunline;

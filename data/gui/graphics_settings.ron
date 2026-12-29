@@ -39,6 +39,7 @@
         "gpu.shadow_local": "graphics.pass.shadow_local",
         "gpu.shadow_partial": "graphics.pass.shadow_partial",
         "gpu.shadow_wide": "graphics.pass.shadow_wide",
+        "gpu.shadow_ship": "graphics.pass.shadow_ship",
         "gpu.shadow_kept": "graphics.pass.shadow_kept",
         "gpu.open_sky": "graphics.pass.open_sky",
         "cpu.shadow_local": "graphics.pass.shadow_local_cpu",
@@ -64,7 +65,11 @@
         "cpu.grass_harvest": "graphics.pass.grass_harvest",
         "cpu.animation": "graphics.pass.animation",
         "gpu.particles_sim": "graphics.pass.particles_sim",
+        "gpu.smoke": "graphics.pass.smoke",
+        "gpu.smoke_cells": "graphics.pass.smoke",
         "gpu.bends": "graphics.pass.bends",
+        "gpu.ghost": "graphics.pass.ghost",
+        "cpu.ghost": "graphics.pass.ghost",
         "gpu.look": "graphics.pass.look",
         "gpu.outline": "graphics.pass.outline",
         "vram.patch_arena": "graphics.pass.patch_arena",
@@ -73,6 +78,13 @@
         "vram.meshes": "graphics.pass.meshes",
         "vram.grass": "graphics.pass.grass",
         "vram.particles": "graphics.pass.particles_memory",
+        "gpu.reflect": "graphics.pass.reflect",
+        "cpu.reflect": "graphics.pass.reflect_cpu",
+        "gpu.sky_cube": "graphics.pass.sky_cube",
+        "gpu.room_pictures": "graphics.pass.room_pictures",
+        "gpu.room_pictures_filter": "graphics.pass.room_pictures_filter",
+        "cpu.room_pictures": "graphics.pass.room_pictures_cpu",
+        "vram.room_pictures": "graphics.pass.room_pictures_memory",
         "gpu.taa": "graphics.pass.taa",
         "vram.taa_history": "graphics.pass.taa_history",
         "vram.render_scale": "graphics.pass.render_scale",
@@ -86,6 +98,12 @@
         "gpu.view_distance": "graphics.pass.view_distance",
         "vram.view_distance": "graphics.pass.view_distance",
         "gpu.scene_copy": "graphics.pass.scene_copy",
+        "gpu.water_copy": "graphics.pass.water_copy",
+        "gpu.water_look": "graphics.pass.water_look",
+        "gpu.water_pool": "graphics.pass.water_pool",
+        "gpu.water_skin": "graphics.pass.water_skin",
+        "gpu.water_thrown": "graphics.pass.water_thrown",
+        "vram.moving_water": "graphics.pass.moving_water",
         "gpu.clear_water": "graphics.pass.clear_water",
         "vram.clear_water": "graphics.pass.clear_water",
         "gpu.vessels_copy": "graphics.pass.vessels_copy",
@@ -110,6 +128,7 @@
         "vram.bloom": "graphics.pass.bloom_memory",
         "gpu.mirror_scene": "graphics.pass.mirror_scene",
         "gpu.mirror_transparent": "graphics.pass.mirror_transparent",
+        "gpu.mirror_effects": "graphics.pass.mirror_effects",
         "cpu.mirror_scene": "graphics.pass.mirror_scene_cpu",
         "cpu.mirror_cull": "graphics.pass.mirror_cull",
         "vram.mirror": "graphics.pass.mirror_memory",
@@ -165,6 +184,8 @@
         (id: "grass_harvest_cap", cost: [Memory(["vram.grass"]), Cpu(["cpu.grass_harvest"])]),
         (id: "grass_density", cost: [Shares(["gpu.scene"]), Memory(["vram.grass"])]),
         (id: "grass_detail", cost: [Shares(["gpu.scene"])]),
+        // Plants that glow (2026-12-24, data/plants_visual.ron `glows`): a number in the shader.
+        (id: "plant_glow", cost: [Free("graphics.free.shader_number")]),
         (id: "water_detail_depth", cost: [Shares(["gpu.celestial_t"])]),
         // ── Image (2026-11-13, renderer/taa.rs) ──
         // Brightness and eyes that adapt (2026-12-22, renderer/exposure.rs): counting the picture's light.
@@ -191,7 +212,7 @@
         // The glow round bright lights (2026-12-22, renderer/bloom.rs): its passes and its pictures.
         (id: "bloom_strength", cost: [Gpu(["gpu.bloom"]), Memory(["vram.bloom"])]),
         // ── Light and sky ──
-        (id: "sun_shadows", cost: [Gpu(["gpu.shadow", "gpu.shadow_near", "gpu.shadow_wide"])]),
+        (id: "sun_shadows", cost: [Gpu(["gpu.shadow", "gpu.shadow_near", "gpu.shadow_wide", "gpu.shadow_ship"])]),
         // Shade under roofs and trees (2026-12-22, renderer/open_sky.rs): its views, and the looks at them
         // in the shading.
         (id: "open_sky", cost: [Gpu(["gpu.open_sky"]), Shares(["gpu.celestial", "gpu.scene"])]),
@@ -205,11 +226,18 @@
         (id: "local_shadows", cost: [Gpu(["gpu.shadow_local", "gpu.shadow_kept", "gpu.shadow_near", "gpu.shadow_partial", "gpu.shadow_wide"]), Cpu(["cpu.shadow_local", "cpu.shadow_near"]), Memory(["vram.shadow_atlas"]), Shares(["gpu.scene"]), Computed]),
         (id: "lights_tiled", cost: [Cpu(["cpu.light_tiles"]), Shares(["gpu.scene"])]),
         (id: "bounced_light_detail", cost: [Computed, Gpu(["gpu.room_probes"])]),
+        // Surface reflections (2026-12-22, renderer/reflect.rs): the pass that adds what glossy surfaces
+        // mirror (gpu.reflect) and the sky they mirror outdoors (gpu.sky_cube), both measured, and
+        // sending them (cpu.reflect). The surface target the scene passes write is there either way. And
+        // the rooms' pictures (renderer/room_capture.rs): a face in turn, its filter, and their memory,
+        // each level's most worked out beside it.
+        (id: "surface_reflections", cost: [Gpu(["gpu.reflect", "gpu.sky_cube", "gpu.room_pictures", "gpu.room_pictures_filter"]), Cpu(["cpu.reflect", "cpu.room_pictures"]), Memory(["vram.room_pictures"]), Computed]),
         // Mirror reflections (2026-11-21, renderer/mirror.rs, docs/design/mirrors.md): the room drawn
-        // again for the nearest mirror in view (gpu.mirror_scene, gpu.mirror_transparent, measured,
+        // again for the nearest mirror in view (gpu.mirror_scene, gpu.mirror_transparent and the
+        // effects over them, gpu.mirror_effects, measured,
         // nothing while no mirror is in view), preparing it (cpu.mirror_scene), the reflection's
         // memory (vram.mirror), and each level's most memory worked out beside it.
-        (id: "mirror_reflections", cost: [Gpu(["gpu.mirror_scene", "gpu.mirror_transparent"]), Cpu(["cpu.mirror_scene", "cpu.mirror_cull"]), Memory(["vram.mirror"]), Computed]),
+        (id: "mirror_reflections", cost: [Gpu(["gpu.mirror_scene", "gpu.mirror_transparent", "gpu.mirror_effects"]), Cpu(["cpu.mirror_scene", "cpu.mirror_cull"]), Memory(["vram.mirror"]), Computed]),
         // Screens light the room (2026-12-23, renderer/screen_light.rs): what each shows, averaged, and a lamp for each.
         (id: "screens_light", cost: [Gpu(["gpu.screen_light"]), Shares(["gpu.scene", "gpu.shadow_local"])]),
         // The near shade (2026-12-23, renderer/near_shade.rs): how far off everything is, the answers and laying them
@@ -238,6 +266,8 @@
         // Surface relief (2026-12-23, renderer/surface_relief.rs): worked out inside the ground's and the scene's own
         // shading.
         (id: "surface_relief", cost: [Shares(["gpu.celestial", "gpu.scene"])]),
+        // Leaves and grass in the light (2026-12-25, renderer/leaves.rs): worked out inside the scene's own shading.
+        (id: "leaf_light", cost: [Shares(["gpu.scene"])]),
         // Light in the air (2026-12-23, renderer/lit_air.rs): the distances, the cells, the sums and
         // laying them over the picture, all measured; nothing while there is nothing in the air.
         (id: "lit_air", cost: [Gpu(["gpu.view_distance", "gpu.lit_air", "gpu.lit_air_sums", "gpu.lit_air_over"]), Memory(["vram.lit_air"])]),
@@ -259,11 +289,14 @@
         (id: "water_clarity", cost: [Free("graphics.free.shader_number")]),
         // Effects (2026-12-22, renderer/particle_pool.rs): the step that moves every particle and the
         // passes that draw them, measured, what bends the picture (renderer/effect_bend.rs, nothing
-        // while nothing bends it), and the pool with its pictures.
-        (id: "effects", cost: [Gpu(["gpu.particles", "gpu.particles_one", "gpu.particles_sim", "gpu.bends"]), Memory(["vram.particles"])]),
+        // while nothing bends it), and the pool with its pictures; and fountains (renderer/moving_water/), nothing
+        // while none is in sight.
+        (id: "effects", cost: [Gpu(["gpu.particles", "gpu.particles_one", "gpu.particles_sim", "gpu.smoke", "gpu.smoke_cells", "gpu.bends", "gpu.water_copy", "gpu.water_look", "gpu.water_pool", "gpu.water_skin", "gpu.water_thrown"]), Memory(["vram.particles"])]),
         // Townspeople (2026-12-24, engine/town_life.rs): who is on a town square and drawing them. Planning
         // their day is a thread's own work, a moment every half hour.
         (id: "townspeople", cost: [Cpu(["cpu.animation"]), Shares(["gpu.scene"])]),
+        // Single hairs (2026-12-25, renderer/strands.rs): drawn with everything solid; where each lies is 1 MB.
+        (id: "single_hairs", cost: [Shares(["gpu.scene", "gpu.mirror_scene"])]),
         // Look (2026-12-22, renderer/effect_looks.rs): one pass over the finished picture, none with no
         // look chosen; and the mask and the line round what can be used, none while nothing is.
         (id: "look", cost: [Gpu(["gpu.look"])]),
@@ -274,6 +307,7 @@
         (id: "sky_milkyway_glow", cost: [Shares(["gpu.stars"]), Computed]),
         (id: "sky_glow_tier", cost: [Computed, Download]),
         (id: "sky_star_halos", cost: [Shares(["gpu.stars"])]),
+        (id: "sky_stars_in_light", cost: [Shares(["gpu.stars"])]),
         // ── Star catalog ──
         (id: "star_catalog_tier", cost: [Shares(["gpu.stars"]), Computed]),
         (id: "star_catalog_download", cost: [Download, Computed]),

@@ -13,7 +13,8 @@
 //
 // Same metres as the homestead (data/homes/shipped/homestead.ron): x runs ALONG the ship's axis (the
 // cell's 34 m), z runs ROUND the floor (its 55 m). A commons' front is its z = 55 side, on Main
-// Street, as a park's is (data/homes/shipped/park.ron): the door at (17, 55).
+// Street or an avenue, as a park's is (data/homes/shipped/park.ron): the door at (17, 55). Away from
+// one it is open on its own street instead, along x = 0, as a park is.
 //
 //                         MAIN STREET
 //   z=55 +----------------- door (17, 55) ------------------+

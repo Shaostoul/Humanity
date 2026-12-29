@@ -1,0 +1,10 @@
+{
+  "words": {
+    "loops/nutrients/requirements/0/item": "Pagkompostan",
+    "loops/shelter/requirements/7/item": "Recycler"
+  },
+  "made_from": {
+    "loops/nutrients/requirements/0/item": "f797bd",
+    "loops/shelter/requirements/7/item": "2a8b52"
+  }
+}

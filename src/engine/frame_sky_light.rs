@@ -173,7 +173,7 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
     let ground = inside.filter(|_| gi).and_then(|r| crate::engine::far_plots::ground_squares(&mut state.zone_view.far, r.at, eye));
     gpu!(state).renderer.ring_shade = ring.filter(|_| gi).map(|r| r.shade);
     gpu!(state).renderer.ring_ground = ground;
-    gpu!(state).renderer.street_lamps = ring.filter(|_| gi).map_or([[0.0; 4]; 6], |r| r.lamps);
+    gpu!(state).renderer.street_lamps = ring.filter(|_| gi).map_or([[0.0; 4]; 8], |r| r.lamps);
     state.zone_view.lamps_lit = ring.map_or(0.0, |r| r.lamps_lit);
     // On a world's ground: which way is up there and how high the camera is, for how much of the sky each
     // place sees (renderer/open_sky.rs).

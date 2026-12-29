@@ -29,17 +29,54 @@ on:
         default: '0'
         type: string
       world_people:
-        description: 'How many the shared world takes at once (0: no limit; empty: the shipped number)'
+        description: 'The most the shared world takes at once (empty, or 0: as many as the relay finds it carries; 100000: no limit)'
+        default: ''
+        type: string
+      homes:
+        description: 'How many of the walkers ask for a home and walk in it, round the ring; the others are in the square'
+        default: '0'
+        type: string
+      columns:
+        description: 'Open that many columns of homes for this run, some 70 each (empty: the shipped number, data/ship/homes.ron)'
+        default: ''
+        type: string
+      cores:
+        description: 'Give the relay only so many of the four cores (empty: all of them, shared with the crowd)'
+        default: ''
+        type: string
+      line:
+        description: 'The line of the relay to everybody carries so many megabits a second (empty: as much as it can)'
         default: ''
         type: string
       slow:
         description: 'How many walkers have a line that stops for 5, 10 and 20 seconds, as a phone in a lift'
         default: '0'
         type: string
-      max_connections:
-        description: 'The max_connections setting to try (empty: the shipped one)'
+      front:
+        description: 'Everybody comes through nginx, set up by the lines a new server is set up with (scripts/provision-vps.sh)'
+        default: false
+        type: boolean
+      pages:
+        description: 'With front: everybody opens the website first, as whoever follows a link does'
+        default: false
+        type: boolean
+      standing:
+        description: 'The share of those in the square who stand still, 0 to 1'
+        default: '0'
+        type: string
+      memory_left:
+        description: 'Only so many megabytes of memory are free when it begins (empty: all there is), to see the relay go by it'
         default: ''
         type: string
+
+      crowd_threads:
+        description: 'Threads the crowd runs on'
+        default: '2'
+        type: string
+      profile:
+        description: 'Also note where the relay spends its processor time'
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -71,8 +108,13 @@ jobs:
           key: deploy-relay-2204-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: deploy-relay-2204-${{ runner.arch }}-
 
+      # For a profile with frame pointers, which is how perf finds out who called whom (a full build, some 15 minutes longer).
       - name: Build the relay
-        run: cargo build --release --features relay --no-default-features
+        env:
+          PROFILE: ${{ inputs.profile }}
+        run: |
+          if [ "$PROFILE" = true ]; then export RUSTFLAGS="-C force-frame-pointers=yes"; fi
+          cargo build --release --features relay --no-default-features
 
       - uses: actions/upload-artifact@v4
         with:
@@ -105,15 +147,40 @@ jobs:
           name: relay
           path: target/release
 
+      - name: nginx in front, as a new server has it
+        if: inputs.front
+        run: |
+          sudo apt-get update -q > /dev/null; sudo apt-get install -y -q nginx libnginx-mod-stream > /dev/null; sudo systemctl stop nginx
+          L=/etc/letsencrypt/live/crowd.example; sudo mkdir -p $L
+          sudo openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 -subj /CN=crowd.example -keyout $L/privkey.pem -out $L/fullchain.pem 2> /dev/null
+          # The part of the set-up that is about nginx, from its first line to its last, room.sh.
+          F=scripts/provision-vps.sh; A=$(grep -n '^if \[ ! -f /etc/letsencrypt/options-ssl-nginx.conf' $F | cut -d: -f1); Z=$(grep -n 'nginx/room.sh" /etc/nginx/nginx.conf' $F | cut -d: -f1)
+          { echo "set -e; REPO=$PWD; DOMAIN=crowd.example; CHAT_DOMAIN=chat.crowd.example; TURN_TLS_DOMAIN=; CALL_PORT=3478"; sed -n "${A:?},${Z:?}p" $F; } > front-set-up.sh
+          sudo bash front-set-up.sh; sudo bash scripts/sync-web-root.sh "$PWD" /var/www/humanity | tail -1
+          # Some of these computers have a program of GitHub's on port 443 of another of their own addresses.
+          sudo sed -i 's/listen 443/listen 127.0.0.1:443/' /etc/nginx/humanity-stream.conf; grep -n 'listen.*443' /etc/nginx/humanity-stream.conf
+          sudo nginx -t; sudo systemctl start nginx || { echo "::error::nginx did not start, so this run stops here. Who has its ports: $(sudo ss -ltnp | grep -E ':(80|443|8443) ' | tr -s ' ' | cut -d' ' -f4,6 | tr '\n' ' ')"; sudo journalctl -u nginx -n 8 --no-pager -o cat; exit 1; }
+          # Each person has an address of their own, all of them this computer's.
+          sudo ip route add local 198.18.0.0/15 dev lo
+          curl -skf --interface 198.18.0.9 --resolve crowd.example:443:127.0.0.1 https://crowd.example/ -o /dev/null -w "the website: %{http_code}, %{size_download} bytes\n"
+
       - name: Bring in the crowd
         env:
+          FRONT: ${{ inputs.front && '--front' || '' }} ${{ inputs.front && inputs.pages && '--pages' || '' }}
+          STANDING: ${{ inputs.standing || '0' }}
           STEPS: ${{ inputs.steps || '25,50,100,200,400,600' }}
           RATE: ${{ inputs.rate || '10' }}
-          MAX: ${{ inputs.max_connections }}
+          LEFT: ${{ inputs.memory_left }}
           WORLD: ${{ matrix.world }}
           WAITING: ${{ matrix.world != '0' && inputs.waiting || '0' }}
           PEOPLE: ${{ inputs.world_people }}
           SLOW: ${{ matrix.world != '0' && inputs.slow || '0' }}
+          HOMES: ${{ matrix.world != '0' && inputs.homes || '0' }}
+          CORES: ${{ inputs.cores }}
+          LINE: ${{ inputs.line }}
+          HOME_COLUMNS: ${{ inputs.columns }}
+          THREADS: ${{ inputs.crowd_threads || '2' }}
+          PROFILE: ${{ inputs.profile && '--profile' || '' }}
         run: |
           chmod +x target/release/HumanityOS
           # A socket is an open file, for the relay and for the crowd.
@@ -124,8 +191,19 @@ jobs:
           if [ "$SLOW" != "0" ]; then
             sudo sysctl -w net.ipv4.tcp_rmem="4096 16384 65536" net.ipv4.tcp_wmem="4096 16384 65536"
           fi
+          if [ -n "$PROFILE" ]; then sudo apt-get install -y -q "linux-tools-$(uname -r)" > /dev/null; fi
           mkdir -p load
-          node scripts/load-test.js "$STEPS" --rate "$RATE" --world "$WORLD" ${MAX:+--max-connections "$MAX"} ${PEOPLE:+--world-people "$PEOPLE"} --waiting "$WAITING" --slow "$SLOW" --out "load/${{ matrix.crowd }}.json"
+          # The rest of the memory is held by a file in it: nothing may be written out to the disk to make room.
+          if [ -n "$LEFT" ]; then
+            sudo swapoff -a
+            sudo mkdir -p /mnt/held
+            sudo mount -t tmpfs -o size=95% held /mnt/held
+            FREE=$(awk '/MemAvailable/ { print int($2 / 1024) }' /proc/meminfo)
+            sudo sh -c "head -c $((FREE - LEFT))M /dev/zero > /mnt/held/rest"
+            grep MemAvailable /proc/meminfo
+          fi
+          if [ -n "$HOME_COLUMNS" ]; then sed -i "s/^    columns: [0-9]*,/    columns: $HOME_COLUMNS,/" data/ship/homes.ron; fi
+          node scripts/load-test.js "$STEPS" --rate "$RATE" --world "$WORLD" ${PEOPLE:+--world-people "$PEOPLE"} --waiting "$WAITING" --homes "$HOMES" ${CORES:+--cores "$CORES"} ${LINE:+--line "$LINE"} --slow "$SLOW" --standing "$STANDING" $FRONT --crowd-threads "$THREADS" $PROFILE --out "load/${{ matrix.crowd }}.json"
 
       - name: Show the table
         if: always()

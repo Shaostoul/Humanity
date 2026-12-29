@@ -1,0 +1,22 @@
+{
+  "words": {
+    "label/Sun-Earth": "Sol-Tierra",
+    "notable/SOHO solar observatory": "Observatorio solar SOHO",
+    "notable/JWST + Euclid": "JWST + Euclid",
+    "notable/Trojan asteroid 2010 TK7": "Asteroide troyano 2010 TK7",
+    "label/Earth-Moon": "Tierra-Luna",
+    "notable/Future lunar gateway candidate": "Posible sitio para una futura estación lunar",
+    "notable/Lunar far-side relay (Queqiao)": "Retransmisor de la cara oculta de la Luna (Queqiao)",
+    "label/Sun-Mars": "Sol-Marte",
+    "notable/Eureka Trojan asteroid": "Asteroide troyano Eureka",
+    "label/Sun-Jupiter": "Sol-Júpiter",
+    "notable/Greek Trojan asteroids (~10,000 known)": "Asteroides troyanos del grupo griego (~10 000 conocidos)",
+    "notable/Trojan asteroids (Patroclus, Hektor)": "Asteroides troyanos (Patroclo, Héctor)",
+    "label/Sun-Saturn": "Sol-Saturno",
+    "points/Between the two bodies, unstable, needs station-keeping. Good for solar wind observatories looking 'between' the parent and child.": "Entre los dos cuerpos, inestable, hay que corregir la posición. Bueno para observatorios del viento solar que miran “entre” el cuerpo principal y el secundario.",
+    "points/Past the child along the parent-child line, unstable but a low-station-keeping shadow zone. Telescope heaven.": "Más allá del cuerpo secundario, en la línea que lo une con el principal; inestable, pero es una zona de sombra donde hay que corregir poco la posición. El paraíso de los telescopios.",
+    "points/On the opposite side of the parent from the child, too far + occluded to be very useful.": "Del lado del cuerpo principal opuesto al secundario, demasiado lejos + tapado para ser muy útil.",
+    "points/60° ahead of the child in its orbit, stable for μ < 0.0385. Trojan asteroids accumulate here.": "60° por delante del cuerpo secundario en su órbita, estable para μ < 0.0385. Aquí se acumulan asteroides troyanos.",
+    "points/60° behind the child in its orbit, stable for μ < 0.0385. Mirror of L4.": "60° por detrás del cuerpo secundario en su órbita, estable para μ < 0.0385. El reflejo de L4."
+  }
+}

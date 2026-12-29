@@ -411,7 +411,7 @@ pub(crate) fn frame(state: &mut EngineState, data: &ClearVessels, dt: f32) -> Ve
             pipes.wait = EVERY_S;
             work_out(state, data, &mut pipes.runs);
         }
-        let (eye, home) = (state.eye_home(), state.home_frame());
+        let (eye, home) = (state.seen_from_home(), state.home_frame());
         let still = state.gui_state.prefs.settings.reduce_motion;
         for (k, run) in pipes.runs.iter_mut().enumerate() {
             let Some(look) = data.pipe(&run.kind) else { continue };

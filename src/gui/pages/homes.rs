@@ -238,9 +238,14 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         if i == 0 {
             super::household::draw_card(ui, theme, state);
         } else {
-            super::where_you_live::draw_home_line(ui, theme);
+            super::where_you_live::draw_home_line(ui, theme, state);
         }
     });
+    // A guest in a shared world has no home aboard: its look, its animals and its loops are of the home that is put
+    // away, and come back with it (2026-12-27).
+    if state.home_put_away() {
+        return;
+    }
     // Home > How your house looks (2026-12-22, home_outside.rs): your own roof, walls, fence and paint.
     super::home_outside::draw_card(ui, theme, state);
     // Home > Animals (2026-10-12, herd.rs): the farm animals, fed and watered or not.

@@ -44,6 +44,9 @@
 //! SOMEBODY ELSE'S HOME is no place to step into without a permit, however slowly (home_doors.rs): such a step is
 //! corrected like one that is too fast, and whoever is in one when their permit stops is stood on the street.
 
+use super::game_state::GameWorld;
+use crate::relay::crowd::ground::Ground;
+use crate::relay::crowd::walker::{Now, Walker};
 use humanity_ship::moves::{floor_distance, MoveDecl, MovingRules, FAR_FROM_HELD_M};
 use humanity_ship::ship_space::Aabb;
 use humanity_ship::transit::TransitLink;
@@ -70,7 +73,7 @@ const RIDE_LATE_S: f64 = 30.0;
 /// that line, and a little.
 const PAST_HALF_WAY_M: f32 = 60.0;
 
-/// One player's allowance and corrections (kept by entity id on `GameWorld::moves`, never
+/// One player's allowance and corrections (kept in their own cell, crowd/walker.rs, never
 /// saved: a restart reaps every player, and their next join starts afresh).
 #[derive(Debug, Clone, PartialEq)]
 pub struct MoveState {
@@ -185,7 +188,7 @@ fn pad_reach_m() -> f32 {
 }
 
 /// True when `p` stands on the box across the floor (x and z, 10 cm of slack).
-fn on_plot(b: &Aabb, p: Vec3) -> bool {
+pub(crate) fn on_plot(b: &Aabb, p: Vec3) -> bool {
     p.x >= b.0.x - 0.1 && p.x <= b.1.x + 0.1 && p.z >= b.0.z - 0.1 && p.z <= b.1.z + 0.1
 }
 
@@ -411,18 +414,6 @@ pub fn correction_sentence(reason: &str) -> &'static str {
     }
 }
 
-/// The box of the plot the relay holds for a player, from their entity (`home_plot`, set on every
-/// join by ship_world.rs `set_home_plot`). None for a guest.
-pub fn own_plot_of(e: &super::game_state::GameEntity) -> Option<Aabb> {
-    let hp = e.components.get("home_plot")?;
-    let v3 = |k: &str| -> Option<Vec3> {
-        let a = hp.get(k)?.as_array()?;
-        Some(Vec3::new(a.first()?.as_f64()? as f32, a.get(1)?.as_f64()? as f32, a.get(2)?.as_f64()? as f32))
-    };
-    let o = v3("origin")?;
-    Some((o, o + v3("size")?))
-}
-
 /// How a `game_join` found the player (handle_game_join), for the speed check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JoinKind {
@@ -452,73 +443,70 @@ impl JoinKind {
     }
 }
 
-impl super::game_state::GameWorld {
+impl GameWorld {
     /// A player was just spawned (a first join, Respawn, stepping back in) where the relay put
     /// them: a fresh allowance. Or they reconnected and the relay still held them: one move as
     /// far as they could have gone while away. Or they joined again on the socket already
     /// holding their seat: nothing changes. handle_game_join calls it on every join.
-    pub fn moves_on_join(&mut self, player_id: u64, join: JoinKind) {
-        let now = relay_now_s();
-        let rules = self.rules.moving.clone();
-        match (self.moves.get_mut(&player_id), join) {
-            (Some(m), JoinKind::Reconnect) => m.rejoin(now, &rules),
-            (Some(_), JoinKind::Resync) => {}
-            _ => {
-                self.moves.insert(player_id, MoveState::fresh(now, &rules));
-            }
+    pub fn moves_on_join(&self, player_id: u64, join: JoinKind) {
+        let (now_s, rules) = (relay_now_s(), &self.rules.moving);
+        let Some(w) = self.walkers.get(&player_id) else { return };
+        let mut now = w.now();
+        match join {
+            JoinKind::Reconnect => now.moving.rejoin(now_s, rules),
+            JoinKind::Resync => {}
+            JoinKind::Fresh => now.moving = MoveState::fresh(now_s, rules),
         }
     }
 
     /// The home of `player_id` is about to move to another plot (home_plots.rs `move_house`, before their
     /// figure is told of the new one): when they stand on the old one, stepping off it is free for a moment.
-    pub fn moves_on_house_gone(&mut self, player_id: u64) {
-        let Some(e) = self.entities.get(&player_id) else { return };
-        let Some(plot) = own_plot_of(e).filter(|b| on_plot(b, Vec3::from(e.position))) else { return };
-        if let Some(m) = self.moves.get_mut(&player_id) {
-            m.house_gone = Some((plot, relay_now_s() + HOUSE_GONE_S));
+    pub fn moves_on_house_gone(&self, player_id: u64) {
+        let Some(w) = self.walkers.get(&player_id) else { return };
+        let mut now = w.now();
+        let at = Vec3::from(now.at);
+        if let Some(plot) = now.own_plot.as_ref().map(|(_, plot)| *plot).filter(|b| on_plot(b, at)) {
+            now.moving.house_gone = Some((plot, relay_now_s() + HOUSE_GONE_S));
         }
     }
+}
 
-    /// Judge one `game_position_update` of `player_id` to `to` (`raw` is the whole message, for
+impl Ground {
+    /// Judge one `game_position_update` of `who`, of whom `now` is so, to `to` (`raw` is the whole message, for
     /// its `moved` and `correction`). Returns what to do, and for a correction (or its resend) the
-    /// message to send the player. The player's position is NOT changed here, but for one stood outside a home
+    /// message to send the player. Where they are is NOT changed here, but for one stood outside a home
     /// (home_doors.rs): whoever sees them has to be told.
-    pub fn judge_move(&mut self, player_id: u64, to: [f32; 3], raw: &serde_json::Value) -> (Verdict, Option<serde_json::Value>) {
-        let Some(e) = self.entities.get(&player_id) else { return (Verdict::Drop, None) };
-        let mut held = Vec3::from(e.position);
-        let own_plot = own_plot_of(e);
+    pub fn judge(&self, who: &Walker, now: &mut Now, to: [f32; 3], raw: &serde_json::Value) -> (Verdict, Option<serde_json::Value>) {
+        let mut held = Vec3::from(now.at);
+        let own_plot = now.own_plot.as_ref().map(|(_, plot)| *plot);
         let declared = raw.get("moved").and_then(MoveDecl::from_json);
         let applied = raw.get("correction").and_then(|v| v.as_u64()).unwrap_or(0);
         let vehicle_mps = match &declared {
             Some(MoveDecl::Vehicle { vehicle }) => self.vehicle_speeds.get(vehicle).copied(),
             _ => None,
         };
-        let now = relay_now_s();
-        let rules = self.rules.moving.clone();
-        let links = std::mem::take(&mut self.transit);
-        let ctx = MoveContext { tracks: &self.tracks, unix_s: relay_unix_s(), rules: &rules, held, to: Vec3::from(to), declared: declared.as_ref(), applied, own_plot, links: &links, vehicle_mps, round_m: self.round_m };
-        let state = self.moves.entry(player_id).or_insert_with(|| MoveState::fresh(now, &rules));
-        let mut verdict = state.check(now, &ctx);
-        self.transit = links;
+        let (now_s, rules) = (relay_now_s(), &self.rules.moving);
+        let ctx = MoveContext { tracks: &self.tracks, unix_s: relay_unix_s(), rules, held, to: Vec3::from(to), declared: declared.as_ref(), applied, own_plot, links: &self.transit, vehicle_mps, round_m: self.round_m };
+        let mut verdict = now.moving.check(now_s, &ctx);
         // Whose home it is: where they stand first, so nobody is put back into one.
-        let over = self.shut_home(player_id, held, true, now).map(|home| {
-            let shown_out = self.entities.get(&player_id).is_some_and(|e| self.shown_out(e, &home, now));
+        let over = self.shut_home(who, now, held, true, now_s).map(|home| {
+            let shown_out = self.shown_out(&who.key, &home, now_s);
             (home, if shown_out { SHOWN_OUT } else { VISIT_OVER })
         });
         let to = Vec3::from(to);
-        let into = if over.is_none() && verdict == Verdict::Accept { self.shut_home(player_id, to, self.at_home_of(held, to), now) } else { None };
+        let into = if over.is_none() && verdict == Verdict::Accept { self.shut_home(who, now, to, self.at_home_of(held, to), now_s) } else { None };
         // Down into it from over its roof: held up there they would only fall in again.
         let outside = over.or_else(|| into.clone().filter(|_| self.at_home_of(held, to)).map(|home| (home, NOT_LET_IN)));
         let stood = outside.map(|(home, reason)| (self.outside_of(&home, held), reason));
-        if let (Some((at, _)), Some(e)) = (stood, self.entities.get_mut(&player_id)) {
-            e.position = at;
+        if let Some((at, _)) = stood {
+            now.at = at;
             held = Vec3::from(at);
         }
-        let state = self.moves.entry(player_id).or_insert_with(|| MoveState::fresh(now, &rules));
+        let state = &mut now.moving;
         if let Some((_, reason)) = stood {
-            verdict = state.stood_elsewhere(now, reason);
+            verdict = state.stood_elsewhere(now_s, reason);
         } else if into.is_some() {
-            verdict = state.correct(now, rules.correction_gap_s, NOT_LET_IN);
+            verdict = state.correct(now_s, rules.correction_gap_s, NOT_LET_IN);
         }
         let (seq, last_reason) = (state.seq, state.last_reason);
         let reason = match &verdict {
@@ -528,13 +516,27 @@ impl super::game_state::GameWorld {
         };
         let msg = serde_json::json!({
             "type": "game_position_correction",
-            "player_id": player_id,
+            "player_id": who.id,
             "position": [held.x, held.y, held.z],
             "seq": seq,
             "reason": reason,
             "message": correction_sentence(reason),
         });
         (verdict, Some(msg))
+    }
+}
+
+#[cfg(test)]
+impl GameWorld {
+    /// [`Ground::judge`] for `player_id`; whoever is stood on the street is there in the world's book too.
+    pub fn judge_move(&mut self, player_id: u64, to: [f32; 3], raw: &serde_json::Value) -> (Verdict, Option<serde_json::Value>) {
+        let (w, ground) = (self.walkers[&player_id].clone(), self.ground());
+        let mut now = w.now();
+        let judged = ground.judge(&w, &mut now, to, raw);
+        if let Some(e) = self.entities.get_mut(&player_id) {
+            e.position = now.at;
+        }
+        judged
     }
 }
 
@@ -1052,7 +1054,7 @@ mod tests {
         assert!(world.restore_from_db(&db), "the stored world restores");
         assert_eq!(world.player_count(), 0, "its player was reaped as a ghost");
         assert!(db.load_player_progress("e11e0002").expect("query").is_some(), "and kept their progress");
-        assert!(world.moves.is_empty(), "nothing of the speed check is stored");
+        assert!(world.walkers.is_empty(), "nothing of the speed check is stored");
         let door = world.default_spawn_position();
         let step = [door[0], door[1], door[2] + 0.5];
         let id = world.spawn_player("e11e0002", door);

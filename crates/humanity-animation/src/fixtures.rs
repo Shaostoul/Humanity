@@ -80,6 +80,7 @@ fn skin(names: &[String], pos: &[Vec3], rot: &[Quat], joint_scale: f32, outer: M
                 scale: s.to_array(),
                 inverse_bind: model[i].inverse().to_cols_array_2d(),
                 outer: if parent.is_none() && outer != Mat4::IDENTITY { Some(outer.to_cols_array_2d()) } else { None },
+                rides: Vec::new(),
             }
         })
         .collect()

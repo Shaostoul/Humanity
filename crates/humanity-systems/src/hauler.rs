@@ -175,7 +175,7 @@ pub fn tick(data: &DataStore, secs: f64) {
     for (_, load) in advance(data, secs, |id| stored(data, id)) {
         land(data, &load);
         if let Some((h, rock)) = data.get::<Hauler>(HAULER_KEY).zip(rock_words(data)) {
-            crate::notices::world(data, words::tf("mining.share.came", &[("t", &tonnes(h)), ("rock", &rock)]));
+            crate::notices::home(data, words::tf("mining.share.came", &[("t", &tonnes(h)), ("rock", &rock)]));
         }
     }
 }

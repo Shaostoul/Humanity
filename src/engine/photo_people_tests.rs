@@ -146,8 +146,8 @@ fn hands_are_where_their_picture_needs_them() {
             assert!((off.y + half).abs() < 0.03, "body {n}: a palm is {:.3} m from the crate's underside", off.y + half);
             assert!(off.x.abs() < half && off.z.abs() < half, "body {n}: a palm misses the crate: {off}");
         }
-        let inside = s.skin.iter().filter(|v| (**v - *middle).abs().max_element() < half - 0.02).count();
-        assert_eq!(inside, 0, "body {n}: the crate goes through them");
+        let deep = s.skin.iter().map(|v| half - (*v - *middle).abs().max_element()).fold(0.0, f32::max);
+        assert!(deep < 0.02, "body {n}: the crate goes {deep:.3} m into them");
     }
 }
 

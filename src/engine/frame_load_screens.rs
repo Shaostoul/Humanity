@@ -110,6 +110,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     if !page_active {
         open_eyes(state);
         crate::engine::screens::update(state);
+        // The town square's floor map, when it or a word on it changed (engine/floor_map.rs).
+        crate::engine::floor_map::ready(state);
         // The effects row's signs, one picture painted when a word on it changes.
         crate::engine::effects_row::paint_signs(state);
         // The boards at the gates of the open houses near you.
@@ -134,6 +136,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // A mirror's reflection (2026-11-21, engine/mirrors.rs), from the same lists in the same
         // frame: drawn before the live scene pass, so the glass shows this frame's room.
         crate::engine::mirrors::render(state, &screen_lists);
+        // A face of the room pictures glossy things mirror (2026-12-22, renderer/room_capture.rs), from
+        // the same lists.
+        let eye = crate::engine::mirrors::eye_home(state);
+        let lamps: Vec<usize> = [state.light_fixture_sphere, state.light_fixture_panel, state.light_fixture_tube].into_iter().flatten().collect();
+        gpu!(state).renderer.draw_room_pictures(&f.all_objects, eye, &lamps, dt);
         crate::engine::ipc::complete_screen_request(state);
     } else {
         // No wall screen is framed under a page: none draws its page this tick.

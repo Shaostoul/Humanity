@@ -165,6 +165,12 @@ see a page: `gh workflow run pictures.yml --ref <your branch> -f names="corners 
 folder>`. A software driver draws them, so they show where things stand and what they say, never exact
 colours on a real GPU or frame time.
 
+**A test that needs a graphics card runs there too, and nowhere else on GitHub (2026-12-24).** Verify's
+machines have no driver: there every test that opens a device through `src/renderer/test_gpu.rs` only
+prints that it was not run, and counts as passed. So a green Verify says nothing about them. Name them:
+`gh workflow run pictures.yml --ref <your branch> -f tests="moving_water ground_look"` (with `-f names=`
+beside it if you want pictures as well). That run fails when one of them did not run.
+
 ## BUG numbers are given at the push, not at the start (2026-12-20)
 
 <!-- bug-numbers:off (this passage explains the placeholder; scripts/bug-numbers.js leaves it alone) -->
@@ -203,7 +209,7 @@ waiting compile says so on the build's output, with the numbers and what is runn
 
 ```bash
 just build-slot-status            # who is compiling, who waits and why, the memory, the learned peaks
-HUMANITY_BUILD_SLOT=off cargo ... # skip the wait for one command (you then compete for memory)
+HUMANITY_BUILD_SLOT=off cargo ... # skip the wait for memory for one command (you then compete for it)
 just build-slot-check             # exit 1, naming the fix, if the wrapper is missing or stale
 just build-slot                   # install or rebuild it: in the main checkout, once per machine and
                                   # again after its source changes
@@ -232,9 +238,37 @@ other settings):
    that.
 5. **After 60 minutes** a compile gives up waiting and compiles anyway, saying so loudly.
 
+**The operator's games keep their room (2026-12-25).** While a game is open, a compile starts only
+when its expected peak fits in the free physical memory with 6 GB left over for the game. A 3 GB
+compile passes beside almost anything; a 19 GB one says "waiting: Fortnite is open, 9 GB free, this
+build needs 19 and leaves 6 for it" and starts by itself. Leave it: `HUMANITY_BUILD_SLOT=off`
+counts for nothing while a game is open.
+
+- **A game** is a program in `scripts/lib/operator-apps.json` (the rigs' list), or the one whose window
+  in front fills its screen, unless it is in that file's `not_games` (browsers, players, Windows'
+  own). Finding it by its window works on Windows only.
+- **A recording or a film being cut** (that file's `also_make_way`: OBS, DaVinci Resolve) has the same
+  claim while it is open. That list is for the builds alone; the rigs go by `apps`.
+- **It counts as closed 2 minutes after it was last seen,** and until then the free memory counts as
+  what it was beside the game, so a restart between two matches starts nothing big.
+- **Beside a game all compiles share 2 processors** (the last two below the operator's own core) with
+  the lowest disk priority, also one that ran before the game opened (Windows only). It is not
+  stopped: a release build would lose up to its whole 16 minutes and need them again. It keeps its
+  memory, about 9 GB.
+- The 10 and 60 minutes above do not count the time a game is open. A compile that could not start
+  beside the game even with none of ours running holds nobody up, and keeps its place for later.
+- **The numbers** (`builds` in that file) are first guesses. Every decision is a line in
+  `%LOCALAPPDATA%\HumanityOS\build-slot\beside-games.txt`, with the free memory before (`free_mb`) and
+  the least of it during (`free_low_mb`), to set them by. The slot reads the file in the main checkout
+  (`C:\Humanity`), again every 10 seconds; one that is missing or broken makes nothing wait.
+- **The switch is the operator's alone, never an agent's:** `"make_way": false` there, and builds look
+  for no game, those already waiting included.
+- `just build-slot-status` says which game is open and what each compile may use;
+  `hos-build-slot.exe --games` says what the slot sees now.
+
 **It compiles again when memory ran out.** A compile that died of memory (exit 0xC0000409, "memory
-allocation of N bytes failed", "LLVM ERROR: out of memory", Win32 error 1455, E0786) gets up to three
-attempts, asking for more room each time. The dead attempt's error lines are not passed to cargo, so
+allocation of N bytes failed", "LLVM ERROR: out of memory", "only metadata stub found", Win32 error
+1455, E0786) gets up to three attempts, asking for more room each time. The dead attempt's error lines are not passed to cargo, so
 a compile that succeeded on its second try shows no errors; each retry is a line in
 `%LOCALAPPDATA%\HumanityOS\build-slot\oom-retries.txt`.
 
