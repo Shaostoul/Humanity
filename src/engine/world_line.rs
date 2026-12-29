@@ -278,7 +278,7 @@ fn act(state: &mut EngineState, ask: Ask) {
             line.ticket.clear();
             line.wait = Some(Wait::Out(Why::Left));
         }
-        Ask::Chat => state.gui_state.shell.active_page = GuiPage::Chat,
+        Ask::Chat => state.gui_state.go(GuiPage::Chat, crate::gui::How::From),
         // The place is theirs meanwhile: in, as soon as there is a connection.
         Ask::GoIn if !state.gui_state.chat.ws_identified => state.gui_state.world_people.line.asked = Some(Ask::GoIn),
         Ask::GoIn | Ask::Join => {
