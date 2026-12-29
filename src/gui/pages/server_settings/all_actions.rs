@@ -113,7 +113,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         } else {
                             (t("server_settings.all_actions.open"), "server_settings.all_actions.open_hint")
                         };
-                        if widgets::Button::ghost(words).hint(hint).show(ui, theme) {
+                        if widgets::Button::secondary(words).hint(hint).show(ui, theme) {
                             state.servers.admin_console.open_action = if open { None } else { Some(a.id.clone()) };
                             state.servers.admin_console.confirm_typed.clear();
                         }
