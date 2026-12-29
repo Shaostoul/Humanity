@@ -23,6 +23,17 @@
   } catch (e) { HOS_IN_CHAT_BOX = false; }
   if (HOS_IN_CHAT_BOX) document.documentElement.setAttribute('data-in-chat-box', '');
 
+  // ── The front page's old parts ──
+  // The search, "What brought you here?" (/#start) and the chat's welcome step (/?welcome=1) stood on the front
+  // page until 2026-12-28; they are at /start. Links to them are out in the world, so the front page, a server's
+  // own one too, sends them on.
+  function toStartPage() {
+    if (location.pathname !== '/' || !(location.hash === '#start' || /[?&]welcome=1(?:&|$)/.test(location.search))) return;
+    location.replace('/start' + location.search + location.hash);
+  }
+  toStartPage();
+  window.addEventListener('hashchange', toStartPage);
+
   // ── Mirror awareness (site-resilience layer, 2026-08-13) ──
   // The full site is auto-published to shaostoul.github.io so it stays
   // reachable when the primary server is down. On the mirror, live features
@@ -495,7 +506,7 @@
     const p = location.pathname;
     // Active keys mirror the native app's top-nav tabs (v0.469.1): the web header is an
     // exact mirror of the app header. Web-only pages still light up where sensible.
-    if (p === '/') active = 'humanity';
+    if (p === '/' || p === '/start') active = 'humanity';
     else if (p.startsWith('/chat'))      active = 'chat';
     // Watch and Files have their own tabs beside Chat, as in the app (2026-10-12). Files was the
     // Media page at /media until 2026-10-19, when the data browser and Shared Files joined it.

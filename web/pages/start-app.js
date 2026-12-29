@@ -1,5 +1,5 @@
-/* The front door (web/pages/index.html, docs/design/front-door.md, adopted by the operator on
-   2026-11-02: "Let's do it."). A title screen with tools in it: the mission in a line, what
+/* The start page, /start (web/pages/start.html, docs/design/front-door.md, adopted by the operator on
+   2026-11-02: "Let's do it."; it was the front page until 2026-12-28). A title screen with tools in it: the mission in a line, what
    HumanityOS is, one search, one question ("What brought you here?", its choices shown at once), the
    buttons to the in-depth areas and one row of update cards from this server (a signed release's
    card dressed its own way). No chat on this page (the operator, 2026-11-02: "Let's exclude it from the front
@@ -445,7 +445,7 @@
         }
       });
       doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'visible') page.visible(); });
-      // Going to /#start with this page already open loads nothing: only the address's end changes.
+      // Going to /start#start with this page already open loads nothing: only the address's end changes.
       win.addEventListener('hashchange', function () { page.startByAddress(); });
       page.start().catch(function (e) { if (win.console) win.console.error('front door:', e); });
     };

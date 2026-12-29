@@ -2217,7 +2217,16 @@ page's Where we stand on both apps (see Mission, under Web Tools and Utilities);
 
 ## Web Tools and Utilities
 
-### The front door (the website's front page, 2026-11-02)
+### The front page (2026-12-28)
+The introduction made as the one address to share, at the website's root since the operator's "I feel like the hi page
+should be the default homepage": what HumanityOS is, one thing to do now, its two halves in pictures, why both, what it is
+for, and every place to find us. Its words show before any script comes (1.4 s on a slow phone, 6.3 before). `/hi`, the
+printed cards' address, forwards to it.
+- Web: `web/pages/index.html`, `web/pages/hi.html` (the forward); the old addresses `/#start` and `/?welcome=1`:
+  `toStartPage` in `web/shared/shell.js`
+- Tests: `scripts/tests/small-pages-look-web.test.js`, `scripts/tests/front-door-look-web.test.js`
+
+### The start page, /start (2026-11-02; the front page until 2026-12-28)
 A title screen with tools in it, adopted by the operator on 2026-11-02 ("Let's do it"), in place of the
 seven-screen picture-book page: the mission in a line, what HumanityOS is (the tools and the game), one
 search box that reads plain words, one question, "What brought you here?", its seven choices shown at once
@@ -2231,7 +2240,7 @@ visitor the chat sent here (`?welcome=1`) is part of it, and follows only a `?re
 - A signed release's card is dressed its own way: the theme's verified colour on its band, a faint wash,
   and a "Signed" mark with its hint (the operator: "when I sign its widget dressing is slightly
   different"). The server decides "signed" by checking the release's signatures itself.
-- Web: `web/pages/index.html`, `web/pages/index-app.js`; the rules and the card: `web/shared/front-door.js`,
+- Web: `web/pages/start.html`, `web/pages/start-app.js`; the rules and the card: `web/shared/front-door.js`,
   `web/shared/update-card.css`
 - Data (rows, not code): `data/front_door/config.json` (the card rule's numbers), `destinations.json` (the
   buttons, each with the desktop page it opens), `goals.json` (the choices), `search_words.json` (words
@@ -9444,7 +9453,7 @@ The Real/Sim toggle was removed (operator, 2026-07-16: "do NOT bring it back";
 Six short chains of real-life steps (First Steps, Water Independence, ...), shown as the Tasks page's suggested cards. Progress is kept on the device, per step. On the website they show with no account too, under the words that say My tasks need one (2026-12-22, when its Onboarding page was folded in).
 - Data: `data/onboarding/quests.json` (version 5: six chains, 26 steps; each chain has a one-line `purpose`, a step may name its written `how_to`)
 - Native: `src/gui/pages/tasks.rs`
-- Web: `web/pages/tasks.html`, `tasks-app.js`; the front door's "What brought you here?" shows the matching chain's progress (`web/pages/index-app.js`)
+- Web: `web/pages/tasks.html`, `tasks-app.js`; the start page's "What brought you here?" shows the matching chain's progress (`web/pages/start-app.js`)
 
 ### Universal Spreadsheet / Nested-Row Widgets (v0.400 - v0.517)
 The one-panel inventory redesign's reusable primitives: a nested expandable row, a fixed-width row cell,

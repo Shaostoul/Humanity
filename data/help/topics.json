@@ -548,6 +548,9 @@
     "/": [
       "onboarding"
     ],
+    "/start": [
+      "onboarding"
+    ],
     "/accord": [
       "humanity-accord"
     ],

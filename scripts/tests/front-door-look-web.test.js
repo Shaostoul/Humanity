@@ -1,4 +1,4 @@
-// The front door looks like the app's title screen (2026-12-22, docs/design/web-native-parity.md, rung 4).
+// The start page, /start (the front page until 2026-12-28), looks like the app's title screen (2026-12-22, docs/design/web-native-parity.md, rung 4).
 //
 // Run: node --test scripts/tests/front-door-look-web.test.js
 //
@@ -12,7 +12,8 @@
 //     The eight buttons under them have a heading of their own and more room over it (2026-12-22).
 //  3. A phone holds the page and the welcome step, whose name box does not cover its own Join button.
 //  4. A tile's hint is titled by the tile's name, not its two lines run together.
-//  5. The address united-humanity.us/#start stops at the question, loaded fresh or typed with the page already open.
+//  5. The address united-humanity.us/start#start stops at the question, loaded fresh or typed with the page already open.
+//     Its old one, /#start, and the welcome step's, /?welcome=1, still arrive, since the front page sends them on (shell.js).
 //
 // Seen red 2026-12-22 on the front door before it (HOS_WEB_DIR): 1 "the name comes first", 3 "the hint covers Join",
 // 4 "Grow foodOn a balcony or a doorstep", 5 (BUG-668) "typed with the page open: the question is open". And on the
@@ -38,7 +39,7 @@ let server = null, browser = null, last = null;
 test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
 
 /** The page at `at` in a window `width` x `height`, its menu drawn. Returns run(fn, arg) in the page. */
-async function open(width, height, at = '/') {
+async function open(width, height, at = '/start') {
   if (!server) server = await PW.serve();
   if (!browser) browser = await PW.openBrowser();
   if (last) await browser.cdp('Target.closeTarget', { targetId: last });
@@ -138,6 +139,7 @@ test('on a phone the choices are short, a finger\'s height each, and a press sho
   assert.ok(!d.welcomed, 'a fresh choice is not welcomed back');
 });
 
+// The welcome step's old address is the next test's own. Seen red 2026-12-28 without shell.js's toStartPage: "the front door never drew".
 test('the address /#start stops at the question, its heading clear of the menu', { skip }, async () => {
   const look = async () => {
     await new Promise((r) => setTimeout(r, 1200)); // the smooth scroll
@@ -154,6 +156,7 @@ test('the address /#start stops at the question, its heading clear of the menu',
     await run(() => { location.hash = '#start'; });
     const typed = await run(look);
     assert.ok(typed.clear, w + ' typed with the page open: ' + JSON.stringify(typed));
+    assert.equal(await run(() => location.pathname), '/start');
   }
 });
 
