@@ -133,7 +133,10 @@ does not have either. May we use the numbers:
 ## The space suit everybody wears (built 2026-12-24)
 
 The operator: "We'll just have everyone wearing a skin tight spacesuit without a helmet." It is the lowest layer, always on
-and under everything else. No body is ever drawn bare from the neck to the wrists and the ankles, in no page, picture or test.
+and under everything else. Nobody is ever drawn barer than in a swimsuit, in no page, picture or test, and a child is always in
+ordinary clothes. (Until 2026-12-29 the rule was: bare nowhere from the neck to the wrists and the ankles. The operator: "We're not
+making porn. A swim suit is acceptable attire. If we see the skin and it looks right then we know anything we put on top should
+look right too." The swimsuit is not built yet.)
 
 - **What it stands for:** a suit that presses with stretch cloth in place of air, which is real research (sources below).
   From the skin out: a soft knit with flat seams; pads where the body curves inward; the squeeze layer, a stretch net with
@@ -590,7 +593,7 @@ Checked against the code 2026-12-24:
 
 - Nothing is worked out each frame that can be worked out once when the body changes. Reuse obeys the off switch.
 - Sent to others: only the changed numbers, clamped by the relay.
-- No bare body below the neck, in the game, a picture or a test: the suit is under everything.
+- Nobody barer than in a swimsuit, in the game, a picture or a test; a child in ordinary clothes. The suit is under every outfit.
 - Works without any AI. No download is needed.
 - Made-up people only: never a real person's face or name.
 - Children, when they come: only ordinary clothed figures, with no body sliders beyond age and height.

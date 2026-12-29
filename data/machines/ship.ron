@@ -756,6 +756,17 @@
             rotation: 0.0,
             zone: "town-centre",
         ),
+        // THE SQUARE'S MIRROR (operator, 2026-12-29: "we need to add a character customizer to the town square near
+        // the map", "Can we just reuse the mirror at the player home and put it on a wall out there?"): on the town
+        // hall's wall between two windows, across from the fountain. E opens Edit look on the spot, for guests too.
+        (
+            id: "square_mirror",
+            machine: "standing_mirror",
+            room: "town-square",
+            offset: (34.06, 0.0, 34.0),
+            rotation: 270.0,
+            zone: "town-centre",
+        ),
         // THE FOUNTAIN at eye height, from the town hall's wall by its main door: the whole jet, leaning to
         // the right as the ring's turning makes it, and behind it the tram's stop, the map and Main Street.
         (

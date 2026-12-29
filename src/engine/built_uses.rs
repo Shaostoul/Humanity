@@ -308,6 +308,12 @@ mod tests {
         let asked = data.get::<Mutex<Option<String>>>(humanity_systems::sleep::REQUEST_SLOT).unwrap().lock().unwrap().clone();
         assert_eq!(asked.as_deref(), Some("Bed"), "the sleep request, by the bed's name");
 
+        // A mirror opens Edit look: each in a home, and the one on the town square's wall.
+        for mirror in ["mirror", "standing_mirror"] {
+            assert_eq!(machine_use(&home.catalog[mirror]), Some(uses::StructureUse::Look), "{mirror}");
+        }
+        assert!(home.all_instances().iter().any(|i| i.id == "square_mirror" && i.machine == "standing_mirror"), "a mirror hangs by the square's map");
+
         // Any other machine still opens and closes its card.
         let nightstand = label("nightstand", "Nightstand");
         *data.get::<Mutex<Option<String>>>(humanity_systems::sleep::REQUEST_SLOT).unwrap().lock().unwrap() = None;
@@ -413,11 +419,15 @@ pub(crate) fn refresh_shut_doors(state: &mut EngineState) {
 /// A RESPAWNER is the second (2026-11-21, docs/design/game-setting-and-intro.md 5.6): its
 /// `provides: Some("respawn")` makes E choose it as the place you wake after a death
 /// (`use_machine`, engine/wake.rs `choose_here`).
+///
+/// A MIRROR is the third (operator, 2026-12-29: "Can we just reuse the mirror at the player home and put it on a
+/// wall out there?"): its `provides: Some("look")` makes E open Edit look on the spot, in whatever room it hangs,
+/// so the one on the town square's wall works as the bedroom's does.
 pub(crate) fn machine_use(def: &humanity_ship::machines::MachineDef) -> Option<uses::StructureUse> {
     def.provides
         .as_deref()
         .and_then(uses::StructureUse::from_provides)
-        .filter(|u| matches!(u, uses::StructureUse::Sleep | uses::StructureUse::Wake))
+        .filter(|u| matches!(u, uses::StructureUse::Sleep | uses::StructureUse::Wake | uses::StructureUse::Look))
 }
 
 /// The E press at the home machine the player looks at, when it is one that is used (the
@@ -431,6 +441,11 @@ pub(crate) fn use_machine(state: &mut EngineState) -> bool {
     if label.on_use == Some(uses::StructureUse::Wake) {
         let id = label.machine_id.clone();
         crate::engine::wake::choose_here(state, &id);
+        return true;
+    }
+    // A mirror: Edit look, with the figure where the player stands.
+    if label.on_use == Some(uses::StructureUse::Look) {
+        crate::native_app::open_showroom(state, 1);
         return true;
     }
     use_machine_label(&state.data_store, label)
@@ -478,6 +493,8 @@ pub(crate) fn activate(state: &mut EngineState) -> bool {
         uses::StructureUse::Sleep => humanity_systems::sleep::request(&state.data_store, &name),
         // Only a machine is a respawner (engine/wake.rs), never a built piece, so nothing here.
         uses::StructureUse::Wake => {}
+        // Only a machine is a mirror (`use_machine`).
+        uses::StructureUse::Look => {}
         // A fire (BUG-153): put a log from the pack on it, or say why not.
         uses::StructureUse::Tend => {
             let msg = humanity_systems::construction::fires::add_fuel(

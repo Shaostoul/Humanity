@@ -84,9 +84,11 @@ test('the page in a browser: the guess on top, a hostile address as text, and th
     // The page is ready once its frame is up, the reader's language is on, and it has said which address was asked for,
     // the last thing it writes. Before 2026-12-29 only the frame was waited for, and on a slow machine the test read the
     // page too early: "in Spanish" found no guess, or the address was still empty.
+    // The frame can be up while the rest of the page is still being read, with no `nf-asked` in it yet, so the document
+    // must be complete too.
     const ready = () => {
       const asked = document.getElementById('nf-asked');
-      return location.protocol === 'http:' && !!document.querySelector('.hub-nav') && !!document.getElementById('hos-rich-tooltip')
+      return location.protocol === 'http:' && document.readyState === 'complete' && !!document.querySelector('.hub-nav') && !!document.getElementById('hos-rich-tooltip')
         && window.i18n.getLanguage() === window.wantedLanguage && (!asked || !!asked.textContent);
     };
     const look = async (address, fn, lang = 'en') => {

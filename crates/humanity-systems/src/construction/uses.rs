@@ -59,6 +59,8 @@ pub enum StructureUse {
     /// E makes it the place you wake after a death (engine/wake.rs `choose_here`). Only a
     /// machine is one today (data/machines/*.ron's `respawn_pod`).
     Wake,
+    /// A mirror (`provides: "look"`): E opens Edit look where you stand (engine/built_uses.rs `use_machine`).
+    Look,
 }
 
 impl StructureUse {
@@ -70,6 +72,7 @@ impl StructureUse {
             "rest" => Some(Self::Sleep),
             "storage" => Some(Self::Store),
             "respawn" => Some(Self::Wake),
+            "look" => Some(Self::Look),
             _ => None,
         }
     }
@@ -84,6 +87,7 @@ impl StructureUse {
             // the fuel and how the fire is burning (engine::built_uses).
             Self::Tend => words::tf("hud.use_fuel", &[("name", &name)]),
             Self::Wake => words::tf("hud.wake_here_prompt", &[("name", &name.to_lowercase())]),
+            Self::Look => words::t("hud.use_mirror").to_string(),
         }
     }
 }
