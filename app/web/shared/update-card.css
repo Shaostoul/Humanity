@@ -1,5 +1,5 @@
 /* The update card (docs/design/front-door.md, section 3): one release, built by
-   web/shared/front-door.js updateCard, on the front page's row (web/pages/index.html) and the
+   web/shared/front-door.js updateCard, on the front page's row (web/pages/start.html) and the
    Devlog's list (web/pages/devlog.html). Theme tokens only; no colour is written here.
    The desktop twin is src/gui/widgets/update_card.rs (2026-12-17), on its Devlog and Roadmap
    pages; the design's rung 5 puts it on the Humanity overview too.
@@ -8,7 +8,7 @@
    the narrowest card, none of the last 100 real headlines is cut), Release notes. */
 .update-card {
   display: flex; flex-direction: column; gap: 6px; padding: 12px 14px;
-  background: var(--bg-card); border: var(--line); border-top: 3px solid var(--accent);
+  background: var(--card-ground); border: var(--line); border-top: 3px solid var(--accent);
   border-radius: var(--radius-lg); min-width: 0;
 }
 .update-card-head { display: flex; justify-content: space-between; gap: 8px; font-size: var(--text-sm); }

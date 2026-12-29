@@ -76,9 +76,11 @@
   function longLines(keeps) {
     var k = keeps || {};
     var out = [t('server_operator.long_private', { days: k.private_message_days })];
-    out.push(k.room_message_days > 0
-      ? t('server_operator.long_rooms_days', { days: k.room_message_days })
-      : t('server_operator.long_rooms_kept'));
+    if (Number.isInteger(k.room_message_minutes)) {
+      out.push(k.room_message_minutes > 0
+        ? t('server_operator.long_rooms_for', { time: window.HosKeepTime.words(k.room_message_minutes) })
+        : t('server_operator.long_rooms_kept'));
+    }
     out.push(t('server_operator.long_logs'));
     out.push(t('server_operator.long_erased', { days: k.erased_account_days }));
     out.push(t('server_operator.long_reports', { days: k.report_days_after_decision }));

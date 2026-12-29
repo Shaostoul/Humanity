@@ -91,7 +91,7 @@
   /** What a box filled with `color` is filled with; `held`: to the window, and not to the box. */
   const layers = (color, held) => ['var(--ground-tint)', 'linear-gradient(color-mix(in srgb, ' + color + ' var(--ground-veil), transparent) 0 0)', 'var(--ground-file) var(--ground-at) / var(--ground-size) var(--ground-repeat)']
     .map((l) => l + (held ? ' fixed' : '')).join(', ') + ', ' + color;
-  const PLAIN = { '--ground-tint': 'none', '--ground-file': 'none', '--bg-card': 'var(--bg-card-solid)' };
+  const PLAIN = { '--ground-tint': 'none', '--ground-file': 'none', '--bg-card': 'var(--bg-card-solid)', '--card-ground': 'var(--bg-card-solid)' };
   /** The variables the layers are made of. */
   function variables(look, it) {
     const url = it && 'url("' + it.url(look.color) + '")';
@@ -136,7 +136,8 @@
   // attribute of its own, or by being in the browser's top layer.
   const own = document.createElement('style');
   own.textContent = ':root[data-ground]::before { content: ""; position: fixed; inset: 0; z-index: calc(var(--z-page) - 1); pointer-events: none; background: ' + layers('var(--bg)') + '; }'
-    + ' :root[data-ground="file"] #hos-space-bg { display: none; }'
+    + ' :root[data-ground] .hos-corners-ground::after { content: ""; position: absolute; inset: 0; background: ' + layers('var(--bg)') + '; }'
+    + ' :root[data-ground="file"] .hos-space { display: none; }'
     + ' :root[data-ground] :is(dialog, [popover], [role="dialog"], [style*="--z-"]) { ' + Object.keys(PLAIN).map((name) => name + ': ' + PLAIN[name]).join('; ') + '; }';
 
   const NAMES = ['--ground-tint', '--ground-veil', '--ground-file', '--ground-at', '--ground-size', '--ground-repeat', '--bg-card-solid'];

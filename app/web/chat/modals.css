@@ -294,26 +294,7 @@
   margin: var(--space-lg) 0;
 }
 
-/* ── Pin Bar ── */
-#pin-bar {
-  background: var(--bg-secondary);
-  border-bottom: var(--line);
-  padding: var(--space-sm) var(--space-lg);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  display: none;
-  user-select: none;
-}
-#pin-bar:hover { background: var(--bg-hover); }
-#pin-bar .pin-summary {
-  color: var(--text-muted);
-}
-#pin-bar .pin-summary .pin-icon { color: var(--accent); }
-/* Wider than a phone the composer's pin button carries the count and opens the
-   list (native's composer); the bar is for a phone, whose composer has no room. */
-@media (min-width: 641px) {
-  #pin-bar { display: none !important; }
-}
+/* ── The pinned messages' list ── */
 #pins-empty { font-size: var(--text-sm); color: var(--text-muted); }
 
 #pin-list {
@@ -377,7 +358,7 @@
   padding: 0 var(--space-sm);
   border-radius: var(--radius-sm);
 }
-.pin-card .pin-unpin:hover { color: var(--error, #e55); background: rgba(255,255,255,0.05); }
+.pin-card .pin-unpin:hover { color: var(--danger); background: rgba(255,255,255,0.05); }
 .pin-section-header {
   font-size: var(--text-xs);
   font-weight: 600;

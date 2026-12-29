@@ -13,7 +13,10 @@
 // the Map (the website's own Map page), what things cost in a colony that keeps a market (Earth's is
 // the real world's, drawn by colony-market.js), and the spaces for the captain, the crew and the
 // hangars, which say what will be there. The figures come from data/game_example.json
-// (scripts/gen-game-example.js `colonies`, `colony_layout` and `colony_plant`). It saves nothing.
+// (scripts/gen-game-example.js `colonies`, `colony_layout` and `colony_plant`). /colony#market opens the page
+// at that card (any card's id does the same).
+//
+// A ship colony's Spec sheet button opens the ship's sheet (/shared/spec-sheet.js), as the desktop's does.
 (function () {
   'use strict';
 
@@ -21,6 +24,7 @@
   var cardsEl = document.getElementById('game-cards');
   var switchEl = document.getElementById('colony-switch');
   var aboutEl = document.getElementById('colony-about');
+  var sheetEl = document.getElementById('colony-sheet');
 
   // Each widget's tint, the desktop's (colony.rs `widget`).
   var TINT = { where: 'green', planet: 'magenta', power: 'red', air: 'cyan', yard: 'magenta', ways: 'blue', captain: 'yellow', crew: 'yellow', hangars: 'cyan', market: 'yellow' };
@@ -96,11 +100,19 @@
       switchEl.appendChild(i18n.hint(b, c.about));
     });
     aboutEl.textContent = i18n.t(chosen.about);
+    sheetEl.hidden = chosen.kind !== 'ship';
+    sheetEl.firstElementChild.onclick = function () { HosSpecSheet.open('ship', chosen.name); };
     cardsEl.textContent = '';
     chosen.widgets.forEach(function (id) {
       var d = card(id, lay, data, chosen);
       if (d) cardsEl.appendChild(d);
     });
+  }
+
+  /** /colony#<card>: bring that card into view. */
+  function goToHash() {
+    var at = location.hash.length > 1 && document.getElementById('sec-' + location.hash.slice(1));
+    if (at) at.scrollIntoView({ block: 'start' });
   }
 
   G.load()
@@ -109,6 +121,10 @@
       cardsEl.style.setProperty('--card-least', data.colony_layout.card_width + 'px');
       if (!data.colonies.length) throw new Error('no colonies');
       show(data, data.colonies[0]);
+      goToHash();
+      window.addEventListener('hashchange', goToHash);
     })
-    .catch(function () { G.failed(cardsEl); });
+    .catch(function () {
+      G.failed(cardsEl);
+    });
 })();

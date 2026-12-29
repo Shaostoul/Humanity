@@ -179,7 +179,7 @@
     get notThisServer() { return wordsOf('files.web.page.not_this_server'); },
     get waitingToken() { return wordsOf('files.web.page.waiting_sign_in'); },
     get loadingFile() { return wordsOf('common.loading'); },
-    get noIdentity() { return wordsOf('market.trades.sign_in_no_identity'); },
+    get noIdentity() { return wordsOf('signin.no_identity'); },
     get signingIn() { return wordsOf('files.web.page.signing_in'); },
     get cannotSign() { return wordsOf('files.web.cannot_sign'); },
     get notSignedInUpload() { return wordsOf('files.web.page.not_signed_in_upload'); },
@@ -1012,8 +1012,8 @@
       if (!myKey) return { words: FILES_WORDS.noIdentity, retry: env.retryIdentity || null };
       if (s) {
         if (s.status === 'connecting' || s.status === 'idle') return { words: FILES_WORDS.signingIn, retry: null };
-        if (s.status === 'refused') return { words: wordsOf('market.trades.sign_in_refused', { why: s.refusal }), retry: () => session.retry() };
-        if (s.status === 'closed') return { words: wordsOf('market.trades.lost_connection', { n: s.retryInSeconds || 5 }), retry: null };
+        if (s.status === 'refused') return { words: wordsOf('signin.refused', { why: s.refusal }), retry: () => session.retry() };
+        if (s.status === 'closed') return { words: wordsOf('signin.lost_connection', { n: s.retryInSeconds || 5 }), retry: null };
         if (s.status === 'no_identity') return { words: FILES_WORDS.noIdentity, retry: env.retryIdentity || null };
       }
       return { words: '', retry: null };
@@ -1854,12 +1854,12 @@
     function outsideHelpBlock(r) {
       const v = R.outsideHelpView(r.help, r.reason, r.country);
       if (!v) return null;
-      const select = h('select', { className: 'hos-text files-select', id: 'files-report-country', attrs: { 'aria-label': wordsOf('files.web.page.country') } },
+      const select = h('select', { className: 'hos-text files-select', id: 'files-report-country', attrs: { 'aria-label': wordsOf('chat.report_web.country') } },
         v.choices.map((c) => h('option', { value: c.code, text: c.name, selected: c.code === v.code })));
       select.addEventListener('change', () => { r.country = select.value; saveCountry(select.value); renderReport(); });
       const kids = [
         h('strong', { text: v.title }),
-        h('label', { className: 'files-field' }, [wordsOf('files.web.page.country'), select]),
+        h('label', { className: 'files-field' }, [wordsOf('chat.report_web.country'), select]),
         v.emergency ? h('p', { className: 'files-report-emergency', text: wordsOf('outside_help.emergency', { number: v.emergency }) }) : h('p', { className: 'files-report-emergency', text: v.emergencyText }),
       ];
       for (const a of v.also) kids.push(h('p', { className: 'files-hint', text: a.for ? wordsOf('files.web.named_line', { name: a.number, words: a.for }) : a.number }));

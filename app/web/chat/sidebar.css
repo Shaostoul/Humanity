@@ -113,6 +113,17 @@
   margin-right: 5px;
   vertical-align: middle;
 }
+/* A heading over the rooms that stand under it (/shared/room-headings.js), its words where their names start. */
+.room-heading {
+  padding: var(--space-xs) 4px 0 calc(var(--item-padding) + 7px + var(--icon-small));
+  background: var(--server-row-bg);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .channel-item .ch-mic:hover { color: var(--text); opacity: 1; }
 .channel-item.active .ch-mic { color: var(--text); opacity: 0.95; }
 .channel-item .ch-mic.joined { color: var(--accent); opacity: 1; }
@@ -362,6 +373,8 @@
   background: rgb(from var(--accent) calc(r / 5 + 15) calc(g / 5 + 15) calc(b / 5 + 15));
   box-shadow: inset var(--row-accent-width) 0 0 var(--accent);
 }
+/* On a light page the wash lies on the row's own light ground (channel_row.rs open_fill; BUG-880). */
+:root[data-theme="light"] .sidebar-unified-left #tab-servers .channel-item.active { background: color-mix(in srgb, var(--accent) 25%, var(--server-row-bg)); }
 .sidebar-unified-left .dm-item { background: var(--dm-row-bg); }
 .sidebar-unified-left .dm-item:hover,
 .sidebar-unified-left .dm-item.active { background: var(--dm-row-hover); }
@@ -375,7 +388,7 @@
 .sidebar-unified-left #tab-groups .channel-item.active { background: rgb(from var(--group-bg) calc(r + 40) calc(g + 40) calc(b + 40)); color: var(--accent); }
 /* While the Notices show, the open row is drawn at rest, its section's own rest colour and no bar
    (the Notices' row is the lit one; layout.css, chat-notify.js). */
-body.notices-open .sidebar-unified-left #tab-servers .channel-item.active { background: var(--server-row-bg); box-shadow: none; color: var(--text-secondary); }
+:root body.notices-open .sidebar-unified-left #tab-servers .channel-item.active { background: var(--server-row-bg); box-shadow: none; color: var(--text-secondary); }
 body.notices-open .sidebar-unified-left .dm-item.active { background: var(--dm-row-bg); box-shadow: none; color: var(--text-secondary); }
 body.notices-open .sidebar-unified-left #tab-groups .channel-item.active { background: var(--group-bg); color: var(--text-secondary); }
 body.notices-open .sidebar-unified-left .unified-scratch-row.active { background: var(--bg-card); box-shadow: none; color: var(--text-secondary); }
@@ -630,6 +643,7 @@ body.notices-open .sidebar-unified-left .unified-scratch-row.active { background
   line-height: 1.4;
   letter-spacing: 0.02em;
 }
+.role-owner { background: var(--badge-owner); color: #fff; }
 .role-admin { background: var(--badge-admin); color: #fff; }
 .role-mod { background: var(--badge-mod); color: #fff; }
 .role-verified { background: var(--badge-verified); color: #fff; }

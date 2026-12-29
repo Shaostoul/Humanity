@@ -396,20 +396,29 @@ async function ftSendNote(peer, text, opts) {
   return true;
 }
 
-/** Send a note now, or keep it to send when the connection is back. */
+/** Send a note now, or keep it to send when the connection is back. Nothing is said to somebody blocked, nor kept
+ *  to say once they are not (docs/design/blocking-and-safe-mode.md 10d). */
 async function ftNote(t, text, opts) {
   if (await ftSendNote(t.peer, text, opts)) return true;
-  t.pendingNotes.push({ text, opts: opts || {} });
+  const store = ftStore();
+  if (store && store.isBlocked(t.peer)) return false;
+  t.pendingNotes.push({ text, opts: opts || {}, at: store ? store.dateFor(t.peer) : Date.now() });
   ftSave(t); // kept with the record, so a note that could not go survives the page closing
   return false;
 }
 
-/** Notes that could not go (no connection), sent now. */
+/** Notes that could not go (no connection), sent now; one for somebody blocked since it was made is dropped. */
 async function ftFlushNotes() {
+  const store = ftStore();
   for (const t of ftTransfers.values()) {
     while (t.pendingNotes.length) {
       const n = t.pendingNotes[0];
-      if (!(await ftSendNote(t.peer, n.text, n.opts))) return;
+      if (store && store.blockedSince(t.peer, n.at || 0)) {
+        t.pendingNotes.shift();
+        ftSave(t);
+        continue;
+      }
+      if (!(await ftSendNote(t.peer, n.text, n.opts))) break; // the next person's may go
       t.pendingNotes.shift();
     }
   }

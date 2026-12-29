@@ -26,6 +26,7 @@
 .game-banner-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); }
 .game-get { display: inline-block; padding: var(--space-xs) var(--space-md); border-radius: var(--radius); background: var(--accent); color: var(--text-on-accent); text-decoration: none; font-weight: 600; }
 .game-get:hover, .game-get:focus-visible { background: var(--accent-hover); }
+@media (pointer: coarse) { .game-get { display: inline-flex; align-items: center; min-height: var(--touch-target); box-sizing: border-box; } }
 .game-stuff { color: var(--text-secondary); font-size: var(--text-sm); }
 .game-stuff a { color: var(--accent); }
 

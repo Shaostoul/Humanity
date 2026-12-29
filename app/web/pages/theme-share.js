@@ -38,7 +38,7 @@
     if (/^(nav|realm)_/.test(name)) return 'corners';
     if (/^map_/.test(name)) return 'charts';
     if (/^border_radius|^(badge|pill)_radius$/.test(name)) return 'lines';
-    return name === 'emoji_outline_width' ? 'colors' : 'controls';
+    return name === 'emoji_outline_width' || /^person_/.test(name) ? 'colors' : 'controls';
   }
 
   // ── The looks a theme holds as a set: a theme's name for each, the name its choices are kept by, its values ──

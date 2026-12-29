@@ -167,8 +167,8 @@
       const s = state();
       if (!s || s.status === 'no_identity') return WORDS.noIdentity;
       if (s.status === 'connecting' || s.status === 'idle') return WORDS.signingIn;
-      if (s.status === 'refused') return word('market.trades.sign_in_refused', { why: s.refusal });
-      if (s.status === 'closed') return word('market.trades.lost_connection', { n: s.retryInSeconds || 5 });
+      if (s.status === 'refused') return word('signin.refused', { why: s.refusal });
+      if (s.status === 'closed') return word('signin.lost_connection', { n: s.retryInSeconds || 5 });
       if (!s.role) return WORDS.cannotUpload;
       const def = roleDef();
       if (def && def.can_upload !== true) return WORDS.cannotUpload;

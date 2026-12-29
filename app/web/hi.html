@@ -1,61 +1,31 @@
 <!DOCTYPE html>
-<html lang=en>
+<html lang="en">
 <head>
-  <meta charset=UTF-8>
-  <meta name=viewport content="width=device-width,initial-scale=1.0">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title data-i18n="page_titles.hi">Hi, HumanityOS</title>
   <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
-  <meta name="description" data-i18n-content="page_meta.hi" content="Free, practical guides for growing food, collecting water and making power. Start with one.">
+  <meta name="description" data-i18n-content="page_meta.hi" content="One free app with two halves: everyday tools for real life, and a space game that teaches the same skills. Start here.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HumanityOS">
   <meta property="og:title" data-i18n-content="page_titles.hi" content="Hi, HumanityOS">
-  <meta property="og:description" data-i18n-content="page_meta.hi" content="Free, practical guides for growing food, collecting water and making power. Start with one.">
-  <meta property="og:url" content="https://united-humanity.us/hi">
+  <meta property="og:description" data-i18n-content="page_meta.hi" content="One free app with two halves: everyday tools for real life, and a space game that teaches the same skills. Start here.">
+  <meta property="og:url" content="https://united-humanity.us/">
   <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" data-i18n-content="page_meta.image_alt" content="HumanityOS: software to unite humanity in peaceful harmony.">
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
+  <!-- The address on the printed cards, on X and in the groups: it goes to the front page, which is that introduction since
+       2026-12-28. A page and not a server rule, so it works on every server and in the preview without anybody setting it up.
+       It keeps its title, words and share picture for the sites that show a card of a link without following it. -->
+  <meta http-equiv="refresh" content="0; url=/">
+  <link rel="canonical" href="https://united-humanity.us/">
   <link rel="stylesheet" href="/shared/theme.css">
-  <style>
-    /* Phone first: what the QR code on a printed card opens, read once, standing up, by someone who knows
-       nothing about any of this. The greeting, the sentence and the button show without scrolling on a
-       375x667 phone, the smallest common screen (scripts/tests/small-pages-look-web.test.js). */
-    .hi { display: flex; flex-direction: column; align-items: center; gap: var(--space-lg); max-width: 32rem; margin: 0 auto; padding: var(--space-xl) var(--space-lg) var(--space-2xl); box-sizing: border-box; text-align: center; }
-    .hi h1 { margin: 0; font-size: calc(var(--text-3xl) + 8px); color: var(--text); }
-    .hi p { margin: 0; }
-    .hi .lede { font-size: var(--text-xl); }
-    .hi .sub { color: var(--text-secondary); }
-    .hi .hos-button { width: 100%; justify-content: center; text-align: center; }
-    .hi .more { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-xs) var(--space-md); }
-    .hi a:not(.hos-button) { color: var(--accent); }
-    @media (pointer: coarse) { .hi a:not(.hos-button) { display: inline-flex; align-items: center; min-height: var(--touch-target); } }
-  </style>
-<script src="/shared/safe-markup.js"></script>
 </head>
 <body>
-<script src="/shared/events.js?v=1"></script>
-<script src="/shared/i18n-en.js"></script>
-<script src="/shared/i18n.js"></script>
-<script src="/shared/icons.js"></script>
-<script src="/shared/shell.js" data-active="hi"></script>
-<script src="/shared/defaults.js"></script>
-<script src="/shared/theme-values.js"></script>
-<script src="/shared/settings.js"></script>
-
-<main class="hi" id="page-app">
-  <h1 data-i18n="hi_page.hi">Hi.</h1>
-  <p class="lede" data-i18n="hi_page.lede">This is a free library of plain, practical guides for growing food, collecting water and making power.</p>
-  <p class="sub" data-i18n="hi_page.free">Nothing to buy, nothing to sign up for, no advertising. It is public and it stays free.</p>
-  <a class="hos-button primary" href="/library#your-first-tomato" data-i18n="hi_page.tomato" data-i18n-tip="hi_page.tomato_hint" data-tip-desc="Opens a short guide to growing your first tomato, on a windowsill.">Grow one tomato</a>
-  <p class="sub" data-i18n="hi_page.tomato_small">A short guide. Start today, on a windowsill.</p>
-  <p><span data-i18n="hi_page.come_back">Come back any time at</span><br><a href="/" data-i18n-tip="hi_page.front_door_hint" data-tip-desc="Opens this site's front door.">united-humanity.us</a></p>
-  <p class="more">
-    <a href="/library#collecting-rainwater" data-i18n="hi_page.rainwater" data-i18n-tip="hi_page.rainwater_hint" data-tip-desc="Opens the guide to collecting and using rainwater.">Collecting rainwater</a>
-    <a href="/library" data-i18n="hi_page.guides" data-i18n-tip="hi_page.guides_hint" data-tip-desc="Opens the Library, where every guide is.">All the guides</a>
-    <a href="/humanity" data-i18n="hi_page.why" data-i18n-tip="hi_page.why_hint" data-tip-desc="Opens the Humanity page: what this is for and who it is for.">Why this exists</a>
-  </p>
-</main>
+  <!-- For a browser told not to follow. -->
+  <main class="hos-page" id="page-app"><a href="/" data-i18n="hi_page.title" data-i18n-tip="not_found.front_door_hint" data-tip-desc="Opens the main page of HumanityOS, where everything on the site starts.">Hi. This is HumanityOS.</a></main>
 </body>
 </html>

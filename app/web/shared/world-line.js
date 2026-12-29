@@ -11,17 +11,23 @@
 
   const KEPT = 'humanity_world_line';
 
-  /** What the server says of a place: { kind: 'line' | 'turn' | 'in' | 'full' | 'closed', ... }, or null for words this page
+  /** What the server says of a place: { kind: 'line' | 'turn' | 'in' | 'full' | 'closed' | 'verified', ... }, or null for words this page
    *  does not know. */
   function read(v) {
     if (!v) return null;
     if (v.in === true) return { kind: 'in' };
     if (v.full === true) return { kind: 'full' };
     if (v.closed === true) return { kind: 'closed', until: String(v.until || '') };
+    if (v.verified_only === true) return { kind: 'verified', owner: String(v.owner || '') };
     if (v.turn === true) return { kind: 'turn', seconds: Number(v.seconds) || 0, again: Math.min(Number(v.seconds) || 0, 10) + 1 };
     if (!Number.isInteger(v.place) || !Number.isInteger(v.of)) return null;
     const m = Array.isArray(v.minutes) && v.minutes.length === 2 ? v.minutes : null;
     return { kind: 'line', place: v.place, of: v.of, minutes: m, address: v.why === 'address', friend: typeof v.friend === 'boolean' ? v.friend : null, again: Math.min(Math.max(Number(v.again_s) || 10, 2), 600) };
+  }
+
+  /** Whom to write to, on a server whose shared world is for verified people only. */
+  function verifiedWords(i18n, owner) {
+    return owner ? i18n.t('line.verified_only', { owner: owner }) : i18n.t('line.verified_only_nameless');
   }
 
   /** "You are number 1,356 of 4,210 in line". */
@@ -78,6 +84,8 @@
       } else if (kind === 'turn') {
         const s = Math.max(Math.round((until - Date.now()) / 1000), 0);
         parts.push(el('strong', '', t('line.turn_title')), el('p', '', t('line.turn_left', { time: Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') })), el('p', '', t('line.web_turn')), button('line.leave', leave));
+      } else if (kind === 'verified') {
+        parts.push(el('p', '', verifiedWords(i18n, now.owner)), button('line.open_chat', function () { location.href = '/chat'; }), button('line.try_again', stand));
       } else {
         parts.push(el('p', '', t(kind === 'in' ? 'line.web_in' : 'line.web_intro')));
         if (said) parts.push(el('p', '', said));
@@ -94,6 +102,8 @@
         keep('');
         said = !now ? '' : now.kind === 'full' ? t('line.out_full') : t('line.out_closed', { date: dateWords(i18n, now.until) });
         now = null;
+      } else if (now.kind === 'verified') {
+        keep('');
       } else if (now.kind === 'turn') {
         until = Date.now() + now.seconds * 1000;
         if (was !== 'turn') ring();
@@ -155,5 +165,5 @@
     setInterval(function () { if (now && now.kind === 'turn') draw(); }, 1000);
   }
 
-  window.HosWorldLine = { read: read, placeWords: placeWords, timeWords: timeWords, dateWords: dateWords, start: start };
+  window.HosWorldLine = { read: read, placeWords: placeWords, timeWords: timeWords, verifiedWords: verifiedWords, dateWords: dateWords, start: start };
 })();

@@ -903,6 +903,8 @@
       return [h('div', { className: 'files-viewer-file files-face-file' }, [
         coverImg || h('div', { className: 'files-face-mark' }, [ED.fileBadge(h, env.document, ownName)]),
         h('div', { className: 'files-face-kind', text: kind }),
+        // The desktop's window has Walk through on it (gui/home_look.rs).
+        item.kind === 'home' ? h('p', { className: 'files-face-walk', text: words('home_look.walk_in_app') }) : null,
         h('div', { className: 'files-viewer-name', text: words('files.web.name_size', { name: ownName, size: lib.sizeWords(own.size_bytes || item.size_bytes) }) }),
         risk ? h('p', { className: 'file-caution' + (risk.disguised ? ' disguised' : ''), id: 'files-face-caution', text: risk.words }) : null,
         h('div', { className: 'files-form-buttons files-face-buttons' }, buttons),

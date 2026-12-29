@@ -17,11 +17,11 @@
  * A MOVING PICTURE (a GIF, or a WebP or PNG that moves) is played by the browser with no word to the page. So a GIF is shown at
  * a third of its light until all of its pictures were looked at: one that flashes more than once in a second then stands
  * still and says why, and any other plays as it is. With Reduce Motion on every one stands still, and so does every GIF in a
- * browser that shows a page no single pictures (it has no ImageDecoder). A GIF this page may not read, another site's, stays
- * at a third of its light.
+ * browser that shows a page no single pictures (it has no ImageDecoder), and every WebP or PNG whose own first bytes say that it
+ * moves. A GIF or a WebP this page may not read, another site's, stays at a third of its light.
  *
- * NOT seen by it: stripes and patterns; a video, a WebP or a PNG of another site that does not let this page read it; a WebP or
- * PNG while it is still coming in; and a video in the browser's own small window outside the page.
+ * NOT seen by it: stripes and patterns; a video or a PNG of another site that does not let this page read it (nearly every PNG
+ * stands still, so those are left as they are); a WebP or PNG while it is still coming in; and a video in the browser's own small window outside the page.
  *
  * Loaded by every page that shows videos or people's pictures. Pure enough to test in node.
  */
@@ -408,6 +408,21 @@
     }
   }
 
+  /** Does a picture of these bytes move, by what its file says of itself? Every GIF is taken for one that does. */
+  function saysItMoves(bytes, type) {
+    var b = new Uint8Array(bytes);
+    function word(at) { return String.fromCharCode(b[at], b[at + 1], b[at + 2], b[at + 3]); }
+    if (type === 'image/gif') return true;
+    // A WebP that moves has the long kind of head, with the second bit of its flags set.
+    if (type === 'image/webp') return word(12) === 'VP8X' && (b[20] & 2) !== 0;
+    // A PNG that moves says so in a piece of its own, before the first of its picture.
+    for (var at = 8; at + 8 <= b.length; at += 12 + ((b[at] << 24 | b[at + 1] << 16 | b[at + 2] << 8 | b[at + 3]) >>> 0)) {
+      if (word(at + 4) === 'acTL') return true;
+      if (word(at + 4) === 'IDAT') return false;
+    }
+    return false;
+  }
+
   var DIM = filterOf({ light: THIRD, color: 256 });
   // A GIF of this address, before it was looked at: from its first dot on, long before it has all come in.
   var UNSEEN = 'img[src*=".gif" i]:not([data-flash-seen]) { filter: ' + DIM + '; }';
@@ -423,9 +438,10 @@
       // It is here already: from the browser's own store, not the server again.
       var got = await (await page.fetch(url, { cache: 'force-cache' })).blob();
       if (!/^image\/(gif|webp|a?png)$/.test(got.type)) return { moves: false, flashes: false };
-      if (!page.ImageDecoder) return { moves: got.type === 'image/gif', flashes: true };
+      var bytes = await got.arrayBuffer();
+      if (!page.ImageDecoder) return { moves: saysItMoves(bytes, got.type), flashes: true };
       var paper = page.getComputedStyle(page.document.body).backgroundColor;
-      return await judge(await got.arrayBuffer(), got.type, page.ImageDecoder, function (p) { return pointsOf(p, page.document, paper); });
+      return await judge(bytes, got.type, page.ImageDecoder, function (p) { return pointsOf(p, page.document, paper); });
     } catch (e) {
       return null;
     }
@@ -434,7 +450,7 @@
   /** A picture came: it may move, or it stands still. */
   async function pictureCame(el, page) {
     var url = el.currentSrc || el.src || '';
-    var name = MAY_MOVE.exec(url), gif = !!name && name[1].toLowerCase() === 'gif';
+    var name = MAY_MOVE.exec(url), oftenMoves = !!name && !/^png$/i.test(name[1]);
     // One this page made itself (a private message's) has no name that says what it is.
     var own = url.indexOf('blob:') === 0;
     if (el.hosStandsStill === url || !(name || own)) return;
@@ -442,7 +458,10 @@
     var what = await (judged[url] = judged[url] || lookAt(url, page));
     if ((el.currentSrc || el.src) !== url) return;
     var asked = page.document.documentElement.hasAttribute('data-reduced-motion');
-    if (what === null && gif) return say(el, 'chat.message.picture_dark', page);
+    if (what === null && oftenMoves) {
+      el.style.filter = DIM;
+      return say(el, 'chat.message.picture_dark', page);
+    }
     if (what && what.moves && (what.flashes || asked)) {
       await standStill(el, page);
       say(el, what.flashes ? 'chat.message.picture_still' : 'chat.message.picture_still_asked', page);

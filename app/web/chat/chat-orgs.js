@@ -273,10 +273,10 @@
     if (!may) ag.tick = false;
   }
 
-  /** Send what was typed: an announcement when the tick is on (a signed `announce` entry), else a
-   *  line of the chat (a reply names the line it answers). True when it went. */
-  async function sendToOrgChat(text) {
-    const ag = window.activeOrgChat;
+  /** Send what was typed, to the organisation on screen or to `ag`, the one that was as Send was pressed
+   *  (BUG-749): an announcement when the tick is on (a signed `announce` entry), else a line of the chat
+   *  (a reply names the line it answers). True when it went. */
+  async function sendToOrgChat(text, ag = window.activeOrgChat) {
     const E = eng();
     if (!ag || !E || !text) return false;
     try {
@@ -339,7 +339,8 @@
   if (typeof sendMessage === 'function') {
     const origSend = sendMessage;
     sendMessage = async function () { // eslint-disable-line no-global-assign
-      if (!window.activeOrgChat) return origSend.apply(this, arguments);
+      const ag = window.activeOrgChat;
+      if (!ag) return origSend.apply(this, arguments);
       const input = document.getElementById('msg-input');
       const text = input ? (input.value || '').trim() : '';
       if (!text) return;
@@ -348,7 +349,7 @@
       if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(text)) return;
       input.disabled = true;
       try {
-        if (await sendToOrgChat(text)) { input.value = ''; input.style.height = 'auto'; }
+        if (await sendToOrgChat(text, ag) && input.value.trim() === text) { input.value = ''; input.style.height = 'auto'; }
       } finally {
         input.disabled = false;
         try { input.focus(); } catch (_e) { /* gone */ }

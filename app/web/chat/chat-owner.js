@@ -19,9 +19,11 @@
 //      false. The relay prints a one-time claim code to its own log (and data/owner-claim-code.txt
 //      on the server machine), so only someone with access to that machine can claim. The code is
 //      pasted here and sent as `owner_claim`; the relay's `owner_reply` (kind claim) words are
-//      shown marked as the server's. A line in the chat with a "Claim ownership" button opens it,
-//      and so do `/claim` alone and the command palette. `/claim <code>` typed in the chat goes to
-//      the server alone as `owner_claim` with `typed: true` (app.js `takeTypedClaim`).
+//      shown marked as the server's. The Server settings page offers it (a link to
+//      /chat#owner=claim), and `/claim` alone and the command palette open it. Nothing is written in
+//      the chat about it: whoever signs in would read it, and only one person can act on it
+//      (BUG-771). `/claim <code>` typed in the chat goes to the server alone as `owner_claim` with
+//      `typed: true` (app.js `takeTypedClaim`).
 //   2. READ ONLY, in Held copies (chat-held.js draws what `ownerHeldNodes` returns): who the owner
 //      is (you, or the name the member list gives, when an honest relay could have listed it), who
 //      the successor is, the owner log, and, for the owner, why the controls are not here: in words,
@@ -57,7 +59,7 @@
     claimOpen: false,     // the Claim ownership window
     code: '',             // the claim code being pasted
     claimStatus: '',      // our words on the last claim, or the relay's marked as the server's
-    notice: null,         // the button of the chat line saying the server has no owner
+    asked: typeof location !== 'undefined' && location.hash === '#owner=claim', // came here to claim
     checkLines: 0,        // check lines drawn (one per round asked), for the tests
     checkRounds: new Set(), // rounds already told about (only ever compared, never drawn)
   };
@@ -251,17 +253,6 @@
     card.appendChild(claimNodes());
   }
 
-  /** The chat line on a server with no owner, with its "Claim ownership" button. */
-  function showNotice() {
-    if (owner.notice || typeof appLine !== 'function' || typeof document === 'undefined') return;
-    // The app's own voice, by key: app.js `appLine`, the one way to the app's mark (the eighth review).
-    const el = appLine('chat_owner.notice', null, { className: 'owner-unclaimed' });
-    el.style.padding = 'var(--space-sm) var(--space-md)';
-    const b = button('chat_owner.claim_title', 'chat_owner.open_hint', () => openClaimView());
-    el.appendChild(b);
-    owner.notice = b;
-  }
-
   // ── A recipient's check: the desktop app's (the seventh review, M2) ──
 
   /** `owner_change_check`: one line per round in the app's own words, that the desktop app does
@@ -357,8 +348,11 @@
   handleMessage = function (msg) {
     if (msg && msg.type === 'owner_state') {
       owner.hasOwner = !!msg.has_owner;
-      if (owner.hasOwner === false) showNotice();
-      else if (owner.notice) owner.notice.disabled = true;
+      if (owner.asked) {
+        owner.asked = false;
+        history.replaceState(null, '', location.pathname);
+        openClaimView();
+      }
       renderAll();
       return;
     }

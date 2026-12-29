@@ -49,7 +49,7 @@
       .powers thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       .powers, .powers tbody, .powers tr, .powers td { display: block; }
       .powers td { padding: 0; }
-      #page-app .powers tr { margin-bottom: var(--space-xs); padding: var(--card-padding); border: var(--line); border-radius: var(--radius); background: var(--bg-card); }
+      #page-app .powers tr { margin-bottom: var(--space-xs); padding: var(--card-padding); border: var(--line); border-radius: var(--radius); background: var(--card-ground); }
       .powers-action { font-size: var(--text-base); }
       .powers-who { color: var(--text-muted); }
       .powers-head { display: inline; }
@@ -57,7 +57,7 @@
     /* The public takedown log (2026-10-13), drawn by /pages/files-takedown.js. The app opens it on
        its Files page; the website's page holds it, so a person who is banned can read it too. */
     #page-app .takedown-log-list { list-style: none; padding-left: 0; }
-    #page-app .takedown-log-row { margin-bottom: var(--space-sm); padding: var(--card-padding); border: var(--line); border-radius: var(--radius); background: var(--bg-card); }
+    #page-app .takedown-log-row { margin-bottom: var(--space-sm); padding: var(--card-padding); border: var(--line); border-radius: var(--radius); background: var(--card-ground); }
     .takedown-log-removed { color: var(--danger); }
     .takedown-log-kept { color: var(--accent); }
     .takedown-log-when, #page-app .takedown-log-empty { color: var(--text-muted); }
@@ -172,6 +172,7 @@
 </main>
 <!-- rules:end -->
 <script src="/pages/files-takedown.js?v=2026122220"></script>
-<script src="/shared/server-operator.js?v=3"></script>
+<script src="/shared/keep-time.js?v=2026122401"></script>
+<script src="/shared/server-operator.js?v=5"></script>
 </body>
 </html>
