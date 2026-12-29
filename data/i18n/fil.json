@@ -1733,6 +1733,7 @@
     "theme": "Tema",
     "notifications": "Mga notification",
     "privacy": "Privacy",
+    "language_correct": "Itama ang isang salin",
     "sections": {
       "account": "Account",
       "ai": "AI",
@@ -4868,6 +4869,11 @@
     "you": "{{level}}  · ikaw",
     "you_hint": "{{level}} (nandito ka sa palapag na ito)"
   },
+  "library": {
+    "not_translated": "Wala pa sa wika mo ang dokumentong ito, kaya ipinapakita ito sa Ingles.",
+    "translated_by_ai": "AI ang nagsalin ng dokumentong ito, at wala pang taong lumaki sa wikang ito ang nakasuri sa kabuuan nito. Kung may pagkakaiba ito sa orihinal na Ingles, ang Ingles ang masusunod.",
+    "translation_not_loaded": "Mayroon din ng dokumentong ito sa wika mo, pero hindi ma-load ang salin, kaya ito ang Ingles. I-reload ang page para subukan ulit."
+  },
   "unavailable": {
     "playground_button_hint": "Hindi magagamit dito. Itapat dito ang pointer, i-tap ito o abutin gamit ang keyboard para mabasa kung bakit, at kung ano ang gumagana sa halip nito.",
     "playground_title": "Kulay-abong button na nagsasabi kung bakit",
@@ -7978,6 +7984,7 @@
       "theme": "af7cdc",
       "notifications": "1d1937",
       "privacy": "fa870c",
+      "language_correct": "4bb12b",
       "sections": {
         "account": "f8a2a5",
         "ai": "d5137c",
@@ -11112,6 +11119,11 @@
       "whole_hint": "6350a6",
       "you": "3d14d0",
       "you_hint": "bb5280"
+    },
+    "library": {
+      "not_translated": "d78579",
+      "translated_by_ai": "0e645e",
+      "translation_not_loaded": "362854"
     },
     "unavailable": {
       "playground_button_hint": "53a641",
