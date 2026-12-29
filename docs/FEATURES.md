@@ -2367,6 +2367,18 @@ commands in BUG-277). The desktop app has no addresses, so no 404.
 - Web: `web/pages/404.html`; `scripts/nginx/humanity.conf` (`error_page 404`, `server_tokens off`)
 - Test: `scripts/tests/not-found-web.test.js`
 
+### The page for an address that is not here (2026-11-07; "Did you mean?" since 2026-12-28)
+A misspelled address offers the page that was meant: "Did you mean Donate?" on a large button, with up to two more, found
+through missing, extra, swapped or wrong letters, in the address's own words or the page's name in the reader's language.
+The same page written another way (/Library/, /library.html, /pages/library.html) opens at once, with its ?part and #part.
+Nothing close: the ways on, the search ("What do you need?") among them. It never jumps on a guess. The address is shown as
+text only, cut short, and every link and jump is one of our own addresses; nothing about it is sent or stored, and the
+server still answers 404.
+- Web: `web/pages/404.html`, `web/pages/not-found-app.js`; served by `error_page 404` in `scripts/nginx/humanity.conf`
+- The list of pages: `web/shared/site-pages.js`, written by `scripts/gen-page-meta.js` from `data/site/page_meta.json`
+  and the menu's `data/gui/navigation.json`; the operators' pages are left out
+- Tests: `scripts/tests/did-you-mean-web.test.js`, `scripts/tests/not-found-web.test.js`
+
 ### The privacy policy (2026-11-07)
 What the server keeps about a visitor or a member, why, for how long, who can see it and how to
 erase it, true to an inventory read from the code, with the known gaps named (BUG-278 to BUG-284).

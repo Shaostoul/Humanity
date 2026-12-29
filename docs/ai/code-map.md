@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2924 Rust files (1,262,655 lines) under `src/` and `crates/*/src/`; 263 JavaScript files (153,138 lines) under `web/`.
+2924 Rust files (1,262,655 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,344 lines) under `web/`.
 
 ## Folders
 
@@ -136,8 +136,8 @@
 - `web/` (1 files)
 - `web/chat/` (48 files)
 - `web/chat/view/` (4 files)
-- `web/pages/` (80 files)
-- `web/shared/` (130 files)
+- `web/pages/` (81 files)
+- `web/shared/` (131 files)
 
 ## Files
 
@@ -2872,6 +2872,7 @@
 - `mission-app.js` (155): The Mission page's live numbers (web/pages/mission.html, 2026-12-17): this server's GET Main items: num, read, tiles, activity, createMission, bootInBrowser.
 - `money-app.js` (8): /money is an address to share, not a page of its own (2026-12-22, docs/design/money-page.md): what running
 - `music-app.js` (386): The Music page's web mirror (docs/design/music-page.md section 19), version 2: the desktop page's Main items: b32decode, check16, read, words, tempoWords, catalogue, genreCards, moodCards (+2 more).
+- `not-found-app.js` (148): The page shown for an address that is not here (web/pages/404.html): it works out which page was meant Main items: decoded, bare, sameButFor, letters, mistakes, allowed, near, shown (+1 more).
 - `notes-app.js` (724): ══════════════════════════════════════════════ Main items: switchTab, aesEncrypt, aesDecrypt, saveNotes, showStoreProblem, uid, getNote, whenChanged (+37 more).
 - `ops-app.js` (96): The website's Ops (/ops, docs/design/dev-pages.md section 2.5): what this server and this browser Main items: el, read, runningFor, drawFacts, ask, fold.
 - `orgs-app.js` (625): Organisations on the website (rung 1, 2026-11-14, docs/design/organisations.md): the mirror of Main items: deps, el, btn, field, check, choose, textInput, say (+23 more).
@@ -2949,7 +2950,7 @@
 - `home-map.js` (587): THE MAP OF THE SHIP'S HOMES (2026-12-23): a ring of the ship laid flat, every plot on it free or taken, Main items: makePlan, plotOfId, address, plotAt, round, numbered, nearestFreeNumber, walkMetres (+28 more).
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (28435): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (28437): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (288): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.
@@ -3018,6 +3019,7 @@
 - `shell.js` (5189): HumanityOS Shared Shell, Nav + Footer Main items: toStartPage, errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl (+114 more).
 - `ship-find.js` (291): FIND AND DIRECTIONS ABOARD for the web Maps page's ship plan (Maps increment 4, rungs 1 and 2, Main items: dist3, search, quickest, directions, distanceWords, walkWords, legWords, legsWords (+6 more).
 - `ship-plan.js` (187): The ship's PLAN for the web Maps page (Maps increment 3, "into the ship, deck by deck", Main items: storeyIndex, wallInStorey, bodyOnLevel, levelAt, resolve, wallsAt, roomsOn, roomIsNamed (+4 more).
+- `site-pages.js` (56): Written by scripts/gen-page-meta.js from data/site/page_meta.json and data/gui/navigation.json; edit those, not this file.
 - `sol-orbits.js` (236): The Sun's family for the web Maps page (Maps increment 2, "a solar system Main items: secondsSinceJ2000, kepler, perifocal, precessionDegPerSec, bodyOrbit, eccentricAnomalyAt, orbitPoint, positionAU (+8 more).
 - `sound-levels.js` (266): shared/sound-levels.js: the person's own level for each sound the website plays (2026-11-06), Main items: keptDb, load, save, levelDb, setLevel, reset, resetAll, gain (+5 more).
 - `space.js` (59): SPACE BEHIND A PAGE, and the worlds in it (2026-12-25; the Roadmap, docs/design/roadmap-flight.md): gas and Main items: pick, stars, star, world.

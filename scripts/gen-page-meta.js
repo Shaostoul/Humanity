@@ -34,6 +34,38 @@ const ROOT = path.resolve(__dirname, '..');
 const DATA = path.join(ROOT, 'data', 'site', 'page_meta.json');
 const EN = path.join(ROOT, 'data', 'i18n', 'en.json');
 
+// The website's own list of its pages, for the page shown when an address is not here (web/pages/not-found-app.js, 2026-12-28): each
+// page's address, its name and icon (the menu's, data/gui/navigation.json, unless the row says its own; a page with no
+// name is never suggested) and its description. Left out: the 404 page, a page that only forwards, another site's page
+// and the pages for whoever runs a server or builds the app ("for": "operators").
+const NAV = path.join(ROOT, 'data', 'gui', 'navigation.json');
+const LIST = path.join(ROOT, 'web', 'shared', 'site-pages.js');
+
+function sitePages(data, nav) {
+  const menu = new Map();
+  for (const e of nav.categories.flatMap((c) => [c, ...c.items]).concat(nav.outside)) if (e.web && e.label) menu.set(e.web, e);
+  return data.pages.filter((r) => !r.origin && !r.forwards && !r.for && r.path !== '/404').map((r) => {
+    const m = menu.get(r.path) || {};
+    return { path: r.path, name: r.name || m.label, icon: r.icon || m.icon, about: r.description };
+  });
+}
+
+function listText(data, nav) {
+  return '// Written by scripts/gen-page-meta.js from data/site/page_meta.json and data/gui/navigation.json; edit those, not this file.\n' +
+    '// Every page of the site that is open to everybody: its address, and its name, icon and description (words by key).\n' +
+    '(function (root) {\n  const pages = [\n' + sitePages(data, nav).map((p) => '    ' + JSON.stringify(p) + ',\n').join('') + '  ];\n' +
+    "  if (typeof module === 'object' && module && module.exports) module.exports = pages;\n  else root.HOS_SITE_PAGES = pages;\n})(typeof window !== 'undefined' ? window : globalThis);\n";
+}
+
+/** The list as it is and as it should be: { have, want, problems }. */
+function planList() {
+  const { data, en } = load();
+  const nav = JSON.parse(fs.readFileSync(NAV, 'utf8'));
+  const problems = sitePages(data, nav).filter((p) => p.name && word(en, p.name) === undefined).map((p) => p.path + ': its name ' + p.name + ' is not in en.json');
+  const have = fs.existsSync(LIST) ? fs.readFileSync(LIST, 'utf8').replace(/\r\n/g, '\n') : '';
+  return { have, want: listText(data, nav), problems };
+}
+
 const OPEN = '<!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->';
 const CLOSE = '<!-- /page-meta -->';
 
@@ -158,7 +190,8 @@ function plan() {
 if (require.main === module) {
   const check = process.argv.includes('--check');
   const results = plan();
-  const problems = results.flatMap((r) => r.problems);
+  const list = planList();
+  const problems = results.flatMap((r) => r.problems).concat(list.problems);
   if (problems.length) {
     console.error(problems.join('\n'));
     process.exit(1);
@@ -169,11 +202,16 @@ if (require.main === module) {
       console.error('page meta out of date (run node scripts/gen-page-meta.js):\n  ' + stale.map((r) => r.row.file).join('\n  '));
       process.exit(1);
     }
+    if (list.have !== list.want) {
+      console.error('web/shared/site-pages.js is out of date (run node scripts/gen-page-meta.js)');
+      process.exit(1);
+    }
     console.log('page meta current on ' + results.length + ' pages');
   } else {
     for (const r of stale) fs.writeFileSync(path.join(ROOT, r.row.file), r.want);
+    if (list.have !== list.want) fs.writeFileSync(LIST, list.want);
     console.log('wrote page meta on ' + stale.length + ' of ' + results.length + ' pages');
   }
 }
 
-module.exports = { plan, render, blockLines, titleOf, word, DATA, EN, OPEN, CLOSE };
+module.exports = { plan, planList, sitePages, render, blockLines, titleOf, word, DATA, EN, OPEN, CLOSE };
