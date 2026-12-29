@@ -4,8 +4,8 @@
 //!
 //! - Nobody loses a home while any is free. Only when somebody without one asks ([`make_room`]: a join of the shared
 //!   world, or a choice in "Where you live") and no home of any kind on offer is free does the server look for homes
-//!   of the kind they ask for whose holder has been away longer than `away_days`; the one away longest goes to them,
-//!   one for each person who asks.
+//!   of the kind they ask for whose holder has been away longer than `away_days`; the one away longest is free for them
+//!   to pick, one for each person who asks.
 //! - A holder is here on any signed sign-in to this server ([`holder_here`]), and all the while they stay connected
 //!   ([`run`]). Nobody who stands in the shared world loses a home.
 //! - What stood on the plot is packed for them, whoever built it, and put back when they have a home of that kind again
@@ -20,7 +20,7 @@
 //! is freed for somebody else; but whoever a home is held for may have that one.
 //!
 //! A HOME HELD FOR ONE PERSON (2026-12-24; the operator: "I want to be the first home in the list closest to the town hall"): the server's
-//! owner names a home and whose it is ([`HeldFor`]). It is the first given to that person, and to nobody else, by a join, a choice or a
+//! owner names a home and whose it is ([`HeldFor`]). It is the first given to that person, and to nobody else, by a choice or a
 //! move, while homes are not open too, on a full ship or not, however long they stay away; to the rest it reads as lived in. Whoever lives
 //! on it when it is named keeps it.
 //!
@@ -341,8 +341,8 @@ fn try_make_room(state: &RelayState, world: &mut GameWorld, key: &str, kind: &st
     Ok(())
 }
 
-/// Before a join is given a home (`GameWorld::assign_home`): somebody whose home went while they were away asks for
-/// one of the kind they had, and there is room on a full ship when a home there stands empty.
+/// Before a join (`GameWorld::assign_home`): somebody whose home went while they were away asks for one of the kind they had, and on a
+/// full ship there is one for them to pick when a home there stands empty.
 pub fn before_join(state: &RelayState, world: &mut GameWorld, key: &str, join: &mut JoinHome) {
     if !is_this_ship(&world.ship_plots, join) {
         return;
@@ -352,6 +352,18 @@ pub fn before_join(state: &RelayState, world: &mut GameWorld, key: &str, join: &
     }
     let kind = world.start_asked(join).plot_kind.clone();
     make_room(state, world, key, &kind);
+}
+
+/// Tests: the person with `key` picks the first home of the kind `join` asks for, as on a server's card (home_plots.rs `answer_home`), and
+/// comes in. Whoever holds one keeps it, and one naming no ship picks none.
+#[cfg(test)]
+pub fn picks_and_joins(world: &GameWorld, db: &Storage, key: &str, join: &JoinHome) -> crate::relay::handlers::game_state::HomeAssignment {
+    let ship = &world.ship_plots;
+    if is_this_ship(ship, join) {
+        let all: Vec<&str> = ship.plots.iter().map(|p| p.id.as_str()).collect();
+        db.claim_plot(&ship.ship_id, &plot_owner_id(key), &all, &homes_for(world, db, &world.start_asked(join).plot_kind, key)).unwrap();
+    }
+    world.assign_home(db, key, join)
 }
 
 fn let_go(db: &Storage, ship: &ShipPlots, key: &str) -> Option<crate::relay::storage::homes_away::LetGo> {

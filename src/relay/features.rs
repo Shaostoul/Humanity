@@ -2307,8 +2307,13 @@ mod tests {
     }
 
     /// `welcome_after_join` with fields of `extra` added to or replacing the
-    /// game's; a field set to null in `extra` is left out of the join.
+    /// game's; a field set to null in `extra` is left out of the join. Coming in gives nobody a home, so whoever
+    /// names this ship picks the first one of their kind before, as on the game's Where you live card.
     async fn welcome_after_join_with(sock: &mut TestSocket, name: &str, extra: Value) -> Value {
+        if extra.get("ship_hash").is_none() {
+            let start = extra["start"].as_str().unwrap_or("homestead");
+            send_json(sock, serde_json::json!({ "type": "game_choose_home", "start": start })).await;
+        }
         let (g, seen) = game_reply_after_join(sock, name, extra, "game_welcome").await;
         g.unwrap_or_else(|| panic!("no game_welcome for {name}; game messages seen: {seen:?}"))
     }
@@ -2530,15 +2535,15 @@ mod tests {
         assert_eq!(got[1], (Some(ids[1].clone()), Some(ids[0].clone())), "67 first: the plots swap");
     }
 
-    /// Give the homes of the ship nobody holds yet to made-up households, as each one's join would
-    /// (`GameWorld::assign_home`): the ship is full after it, without a connection a household (56 homes
+    /// Give the homes of the ship nobody holds yet to made-up households, who pick one and come in
+    /// (homes_away.rs `picks_and_joins`): the ship is full after it, without a connection a household (56 homes
     /// since 2026-12-23). Each gets a home of their own and arrives on it.
     async fn fill_the_ship(state: &std::sync::Arc<crate::relay::relay::RelayState>) {
         let world = state.game_world.read().await;
         let join = crate::relay::handlers::game_state::JoinHome { ship_hash: Some(world.ship_plots.ship_hash.clone()), ..Default::default() };
         let mut given = std::collections::HashSet::new();
         for n in 0.. {
-            let got = world.assign_home(&state.db, &format!("f111{n:04x}"), &join);
+            let got = crate::relay::handlers::homes_away::picks_and_joins(&world, &state.db, &format!("f111{n:04x}"), &join);
             let Some(plot) = got.plot else { break };
             let [x, _, z] = got.spawn;
             let on = |v: f32, from: f32, size: f32| v >= from && v <= from + size;
@@ -6204,13 +6209,14 @@ mod tests {
 
     /// THE HOME OF SOMEBODY AWAY GOES TO WHOEVER ASKS ON A FULL SHIP, AND THEIR THINGS COME BACK (2026-12-24, question
     /// 19 of ship-homes-and-logistics.md), over real connections: Ann builds a foundation and is away for forty days;
-    /// the ship fills up; Bo joins and is given her plot, with nothing on it; Ann signs in, joins, and her welcome says
-    /// that her home went and that one piece is kept; a home comes free, and her next welcome gives it to her, with
+    /// the ship fills up; Bo picks a home and has her plot, with nothing on it; Ann signs in, joins, and her welcome says
+    /// that her home went and that one piece is kept; a home comes free, she picks it, and her next welcome has it, with
     /// her foundation on it and nothing left packed. Bo's welcome says nothing of any of it.
     #[tokio::test]
     async fn a_home_of_somebody_away_goes_and_their_things_come_back() {
         let path = plots_db("sb_away");
         let (state, port, server) = relay_on(&path).await;
+        let clock = limit_clock(&state);
         let (mut ann, ann_key, ann_plot) = joiner(&state, port, 80, "AwayAnn").await;
         let ann_plot = ann_plot.expect("Ann has a home");
         send_json(&mut ann, build_msg(1, &format!("plot:{ann_plot}"), "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
@@ -6237,12 +6243,14 @@ mod tests {
         assert!(rows_in(&state, &format!("plot:{ann_plot}")).is_empty(), "with nothing on it");
 
         let (mut ann, _) = bind_socket_from(&state, port, [80u8; 32], Some("AwayAnn"), 1, Some("10.55.0.80")).await;
+        later(&clock);
         let w = welcome_after_join(&mut ann, "AwayAnn").await;
         assert_eq!((welcome_plot(&w), &w["home_went"]), (None, &serde_json::json!({ "days": 30, "kept": 1 })), "no home is free, and Ann is told what happened: {w}");
         send_json(&mut ann, serde_json::json!({ "type": "game_leave" })).await;
         assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&ann_key).is_none() }).await);
         let freed = plots.iter().rev().find(|p| **p != ann_plot).unwrap();
         assert!(state.db.release_plot_by_id(&ship, freed).unwrap());
+        later(&clock);
         let w = welcome_after_join(&mut ann, "AwayAnn").await;
         assert_eq!(welcome_plot(&w).as_ref(), Some(freed), "the next free home is hers: {w}");
         assert_eq!(w["home_went"], serde_json::json!({ "days": 30, "kept": 0 }), "{w}");

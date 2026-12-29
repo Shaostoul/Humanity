@@ -215,6 +215,8 @@ const EYE_HEIGHT_M = 1.7;
 // The game_home wire (crates/humanity-ship/src/starts.rs HOME_REQUEST, CHOOSE_HOME, MOVE_HOME, HOME_GUESTS, HOME_ANSWER; a test reads them).
 const HOME_REQUEST = "game_home_request";
 const CHOOSE_HOME = "game_choose_home";
+/** The kind of home a person who names none has (data/homes/starts.ron `default`; a test reads it). */
+const DEFAULT_START = "homestead";
 const HOME_GUESTS = "game_home_guests";
 /** Where the copy of an open home is sent and asked for (crates/humanity-protocol/src/home_seal.rs PATH), and the header that says whose session it is
  *  (src/relay/files.rs UPLOAD_TOKEN_HEADER); a test reads both. */
@@ -863,7 +865,7 @@ function joinMessage(name, look, ship, homeSpawn = null, start = null, wake = nu
 
 /** Step into the shared world. Resolves with the relay's `game_welcome`
  *  (our entity id, and everyone already there). `ship`: the relay's ship
- *  (`fetchShip`), named in the join so it holds a plot; `start`: the kind of
+ *  (`fetchShip`), named in the join, with a home picked on it first; `start`: the kind of
  *  home asked for (`joinMessage`). */
 function joinWorld(client, name, { look = LOOK, timeoutMs = 15000, ship = null, homeSpawn = null, start = null, wake = null } = {}) {
   return new Promise((resolve, reject) => {
@@ -884,6 +886,8 @@ function joinWorld(client, name, { look = LOOK, timeoutMs = 15000, ship = null, 
       else if (game && game.type === "game_join_denied") done(new Error(`the relay refused to let us into the world: ${game.message || game.reason}`));
       else if (msg.type === "system" && /has 'game' disabled/.test(msg.message || "")) done(new Error(msg.message));
     });
+    // Coming in gives nobody a home: whoever names the ship picks the first free one of their kind before, as on the game's Where you live card.
+    if (ship) client.send(chooseHomeMessage(start || DEFAULT_START));
     client.send(joinMessage(name, look, ship, homeSpawn, start, wake));
   });
 }
@@ -2608,6 +2612,7 @@ module.exports = {
   onMyStorey,
   HOME_REQUEST,
   CHOOSE_HOME,
+  DEFAULT_START,
   MOVE_HOME,
   HOME_GUESTS,
   HOME_COPY,

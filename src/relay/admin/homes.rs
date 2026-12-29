@@ -23,6 +23,18 @@ pub const SWITCHES: [&str; 3] = ["open", "may_reset", "map"];
 
 /// `homes.set`: what is left out keeps what it has.
 pub async fn set(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> Result<Ran, Refusal> {
+    let changes = changes(&inputs);
+    let rules = Rules::change(&state.db, &changes).map_err(Refusal::failed)?;
+    let mut world = state.game_world.write().await;
+    // The first time homes are open their numbers are written down; and the map is told anew at the next look, not a minute later.
+    homes_away::numbers_stay(&mut world, &state.db);
+    world.lived_in.read_again();
+    drop(world);
+    Ok(Ran::said(said(&rules)).logged_as(said(&rules)).with_data(view(&state, &rules).await))
+}
+
+/// What `homes.set` changes. Opening homes shows the map of them too, since that is where people pick one, unless the same change says otherwise.
+fn changes(inputs: &Inputs) -> Map<String, serde_json::Value> {
     let mut changes = Map::new();
     if let Some(days) = inputs.number("away_days") {
         changes.insert("away_days".into(), json!(days.max(0)));
@@ -32,13 +44,10 @@ pub async fn set(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> Res
             changes.insert(name.into(), json!(on));
         }
     }
-    let rules = Rules::change(&state.db, &changes).map_err(Refusal::failed)?;
-    let mut world = state.game_world.write().await;
-    // The first time homes are open their numbers are written down; and the map is told anew at the next look, not a minute later.
-    homes_away::numbers_stay(&mut world, &state.db);
-    world.lived_in.read_again();
-    drop(world);
-    Ok(Ran::said(said(&rules)).logged_as(said(&rules)).with_data(view(&state, &rules).await))
+    if changes.get("open") == Some(&json!(true)) && !changes.contains_key("map") {
+        changes.insert("map".into(), json!(true));
+    }
+    changes
 }
 
 /// `homes.hold`: a home of the ship is held for one person, or, with nobody named, for nobody any more. One home for one person: the
@@ -199,6 +208,15 @@ fn said(rules: &Rules) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Opening homes shows the map people pick one on; closing them leaves it as it is.
+    #[test]
+    fn opening_homes_shows_the_map_of_them() {
+        let changes = |v: serde_json::Value| json!(changes(&Inputs(v.as_object().unwrap().clone())));
+        assert_eq!(changes(json!({ "open": true })), json!({ "open": true, "map": true }));
+        assert_eq!(changes(json!({ "open": true, "map": false })), json!({ "open": true, "map": false }));
+        assert_eq!(changes(json!({ "open": false })), json!({ "open": false }));
+    }
 
     /// The list as a person types it, or pastes it; and what is no home number is said, not left out.
     #[test]

@@ -564,7 +564,7 @@
     {
       "id": "homes.set",
       "label": "Open homes, show the map, set how long a home is kept",
-      "description": "Whether people may have a home on this server's ship yet (while they may not, nobody is given one, whether they choose it, move house or join the world; whoever has one keeps it), whether people are told where they pick one that homes may still be reset (it resets nothing by itself), whether the map of which homes are free is shown in the app and on the website, and how many days somebody may stay away before their home may go to somebody who asks for one while every home is taken. Any signed sign-in to this server counts as being here. A field left empty keeps what it has. The same settings are in data/server/homes.ron.",
+      "description": "Whether people may have a home on this server's ship yet (joining gives nobody one: people pick it themselves, so opening homes shows the map too; while homes are not open nobody can pick one or move house, and whoever has one keeps it), whether people are told where they pick one that homes may still be reset (it resets nothing by itself), whether the map of which homes are free is shown in the app and on the website, and how many days somebody may stay away before their home may go to somebody who asks for one while every home is taken. Any signed sign-in to this server counts as being here. A field left empty keeps what it has. The same settings are in data/server/homes.ron.",
       "category": "homes",
       "role": "admin",
       "danger": "safe",
@@ -579,7 +579,7 @@
     {
       "id": "homes.hold",
       "label": "Hold a home for somebody",
-      "description": "That home on the ship is this person's to take at any time, before homes are open too, and nobody else's, however long they stay away: they get it the next time they join without a home here, or move there on the map of homes. With nobody named, anybody may have it again. Whoever lives there now keeps it.",
+      "description": "That home on the ship is this person's to take at any time, before homes are open too, and nobody else's, however long they stay away: they pick it on the map of homes. With nobody named, anybody may have it again. Whoever lives there now keeps it.",
       "category": "homes",
       "role": "admin",
       "danger": "safe",

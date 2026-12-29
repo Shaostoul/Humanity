@@ -251,9 +251,12 @@ pub(crate) const GUEST_ARRIVAL_START: &str = "This server has no home plot free 
 pub(crate) fn guest_arrival(welcome: &serde_json::Value, starts: &Starts) -> String {
     let id_of = |v: &serde_json::Value| v.as_str().filter(|s| humanity_ship::starts::is_start_id(s)).map(str::to_string);
     let name = |id: &str| starts.get(id).map(|s| s.name.to_lowercase()).unwrap_or_else(|| id.replace(['_', '-'], " "));
+    let any = welcome.get("home_free").and_then(|f| f.as_object()).is_some_and(|f| f.values().any(|n| n.as_u64().is_some_and(|n| n > 0)));
     let mut said = match welcome.get("home_full").and_then(id_of) {
         Some(full) => i18n::tf("shared_world.guest_arrival_full", &[("home", &name(&full))]),
         None if welcome.get("home_not_open").and_then(|v| v.as_bool()) == Some(true) => i18n::t("shared_world.guest_arrival_not_open").to_string(),
+        // Nobody is given a home by coming in (the operator, 2026-12-24): where they pick one, and no list, for that is where it stands.
+        None if any => return i18n::t("shared_world.guest_arrival_pick").to_string(),
         None => i18n::t("shared_world.guest_arrival").to_string(),
     };
     // The kinds still free, in the starts file's order, then any this game does not know.
@@ -3530,6 +3533,10 @@ mod tests {
         // Homes there are not open yet: that, and not that every one is taken.
         let closed = guest_arrival(&serde_json::json!({ "home_not_open": true, "home_free": { "homestead": 0 } }), &starts);
         assert_eq!(closed, i18n::t("shared_world.guest_arrival_not_open"));
+        // They can pick one: how, and nothing of a server with none free.
+        let pick = guest_arrival(&serde_json::json!({ "home_free": { "homestead": 3 } }), &starts);
+        assert_eq!(pick, i18n::t("shared_world.guest_arrival_pick"));
+        assert!(pick.contains("pick a home") && pick.contains("Your home") && pick.contains("cannot build"), "{pick}");
     }
 
     /// WHOEVER COMES BACK AFTER A LONG TIME IS TOLD WHAT BECAME OF THEIR HOME, ONCE (2026-12-24): with a new home from
@@ -3546,8 +3553,8 @@ mod tests {
         // 0 days: nobody was given it, the ship changed.
         let left = serde_json::json!({ "type": "game_welcome", "home_went": { "days": 0, "kept": 0 } });
         assert!(home_went(&left, &stay, false).unwrap().starts_with("The ship was rebuilt"));
-        assert!(home_went(&left, &guest, true).unwrap().contains("you get a home again as soon as one can be had"));
-        assert!(home_went(&welcome(2), &guest, true).unwrap().contains("you get a home again as soon as one can be had"));
+        assert!(home_went(&left, &guest, true).unwrap().contains("kept for you until you have a home again"));
+        assert!(home_went(&welcome(2), &guest, true).unwrap().contains("kept for you until you have a home again"));
         assert_eq!(home_went(&welcome(2), &guest, false), None, "a guest who was told is not told again");
         assert_eq!(home_went(&welcome(2), &refuse, false), None);
         assert_eq!(home_went(&serde_json::json!({ "type": "game_welcome" }), &stay, false), None);

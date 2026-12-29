@@ -133,7 +133,7 @@ Each of these explains its own numbers in notes at its top. Open it and read tho
 | `printing/recycler.ron` | the recycler: what comes back from each material and how much the melt loses | a moment after you save |
 | `feedstock/forms.ron` | rod, strip and wire: what the rolling mill makes, and which things a smith makes from each on Realistic | a moment after you save |
 | `ship/shared_world.ron` | a server's rules for moving aboard: the fastest walk it allows, who counts as in view, how long between two moves of one home | when the server starts (for people who run a server) |
-| `server/homes.ron` | whether people may have a home on your server's ship yet (`open`), whether the map of homes is shown (`map`), and how many days a home is kept for somebody who does not sign in, once the ship is full (`away_days`; 0 is for good). What you change in Server Settings > Homes on the ship wins over this file | the next time somebody asks for a home, no restart (for people who run a server) |
+| `server/homes.ron` | whether people may pick a home on your server's ship yet (`open`), whether the map they pick it on is shown (`map`), and how many days a home is kept for somebody who does not sign in, once the ship is full (`away_days`; 0 is for good). What you change in Server Settings > Homes on the ship wins over this file | the next time somebody asks for a home, no restart (for people who run a server) |
 
 "A moment after you save" means these files are among the game's lists, which the running game
 reads again about a third of a second after you save one, with a message on the screen

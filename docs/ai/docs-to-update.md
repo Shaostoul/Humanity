@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-28, nobody is given a home by joining: people pick their first one (branch claude/claim-your-home)
+- Whoever has no home comes into the shared world as a guest, at the map in Town 1's square, and picks a home there (look at a free one and hold the key
+  for 3 seconds), on Your home ("Live here") or under Where you live. The message on arriving says so. A home held for somebody waits until they
+  pick it. Whoever has a home arrives at it as before.
+- Turning on "Homes are open" in Server Settings turns on "Show the map of homes" too. For `docs/FEATURES.md`, data/help on homes and the shared world, and
+  the hosting guides.
+
 ### 2026-12-28, the shared world is for verified people only (branch claude/verified-only)
 On a new server, and on the official one, only people with the verified badge enter the shared world, and moderators, admins and the owner. Everybody else plays in
 their own world and reads whom to write to in the chat. An owner turns it off in Server Settings > The line for the shared world >
@@ -36,7 +43,7 @@ on verifying members, data/help on the shared world, docs/STATUS.md. Design: doc
 ### 2026-12-28, homes: the note that homes may still be reset (branch claude/homes-note)
 - Server Settings > Homes on the ship has a second switch, "Homes may still be reset" (`may_reset` in `data/server/homes.ron`, on by default, the
   signed action `homes.set`). While it is on, the app and the website say so above "Live here", the map in the town square says it under a free home,
-  and so do the words after somebody moved in. For the server owner's guide, `docs/design/ship-homes-and-logistics.md` (question 20) and `docs/FEATURES.md`.
+  and so do the "Where you live" window and the words after somebody moved in. For the server owner's guide, `docs/design/ship-homes-and-logistics.md` (question 20) and `docs/FEATURES.md`.
 
 ### 2026-12-28, the sunflower: the ship as one sees it from outside (branch claude/sunflower-land)
 

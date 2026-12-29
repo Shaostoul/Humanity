@@ -116,6 +116,8 @@ pub(crate) fn operator_answer(starts: &Starts) -> HomeAnswer {
             _ => 0,
         };
     }
+    // As a server says it while the ship is still being built: one line more in the picker.
+    (a.open, a.may_reset) = (Some(true), true);
     a
 }
 

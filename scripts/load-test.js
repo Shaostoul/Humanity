@@ -572,6 +572,8 @@ async function crowdThread({ index, threads }) {
 
   function join(p) {
     p.joinedAt = performance.now();
+    // Coming in gives nobody a home: they pick the first free one before.
+    if (p.home) p.sock.send(JSON.stringify(SP.chooseHomeMessage(SP.DEFAULT_START)));
     p.sock.send(JSON.stringify(SP.joinMessage(p.name, { skin: [0.72, 0.53, 0.42], hair: [0.12, 0.08, 0.05], height: 1.0 }, p.home ? step.ship : null)));
   }
 

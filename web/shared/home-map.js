@@ -487,9 +487,9 @@
     // Far off: which end is the ship's glass front, and every ninth street down the side.
     if (dots > 0.2) {
       g.globalAlpha = dots; g.textAlign = v.tall ? 'center' : 'left';
-      // A town square that stands at the box's edge leaves no room there for its street's name.
+      // A town square that stands at the box's edge leaves no room there for its street's name, nor does its own name, over it or under it.
       const squares = p.squares.map(([row, col]) => { const m = middle(p, index(p, row, col)); return toBox(p, v, k, m.s, m.x); });
-      const full = (x, y) => squares.some((q) => Math.abs(q[0] - x) < 40 && Math.abs(q[1] - y) < 12);
+      const full = (x, y) => squares.some((q) => Math.abs(q[0] - x) < 60 && Math.abs(q[1] - y) < 32);
       for (let n = 1; n <= p.streets; n += 9) {
         const q = toBox(p, v, k, 0, streetX(p, n)), words = n === 1 ? say.front : say.street(n);
         if (v.tall ? full(q[0], 8) : full(31, q[1])) continue;

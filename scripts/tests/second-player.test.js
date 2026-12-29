@@ -1427,6 +1427,7 @@ test("--start, home, choose-home and take-meal parse, and the join carries the s
 
   // The messages are the contract's (starts.rs HOME_REQUEST, CHOOSE_HOME; the answer HOME_ANSWER).
   assert.deepEqual(sp.homeRequestMessage(), { type: startsConst("HOME_REQUEST") });
+  assert.match(fs.readFileSync(path.join(REPO, "data", "homes", "starts.ron"), "utf8"), new RegExp(`^\\s*default: "${sp.DEFAULT_START}"`, "m"));
   assert.deepEqual(sp.chooseHomeMessage("cabin"), { type: startsConst("CHOOSE_HOME"), start: "cabin" });
   assert.deepEqual(sp.moveHomeMessage("r0-20-1"), { type: startsConst("MOVE_HOME"), plot: "r0-20-1" });
   assert.deepEqual(sp.homeGuestsMessage("friends"), { type: startsConst("HOME_GUESTS"), who: "friends" });

@@ -169,7 +169,8 @@ fn a_page_holds_in_spanish_as_in_english() {
             let kinds = |list: &[String]| ["gone", "cut", "over", "broken", "short"].map(|k| list.iter().filter(|l| l.starts_with(k)).count());
             let (en, es) = (kinds(&english), kinds(&spanish));
             if es.iter().zip(en).any(|(s, e)| *s > e) {
-                let more: Vec<&String> = spanish.iter().filter(|l| !english.contains(l)).take(14).collect();
+                // Each once: words over a drawing are drawn five times, for their dark edge.
+                let more: std::collections::BTreeSet<&String> = spanish.iter().filter(|l| !english.contains(l)).collect();
                 report.push(format!("\n{} at {}x{}: gone, cut, over, broken, short {en:?} in English, {es:?} in Spanish\n  {}", page.0, size.x, size.y, more.iter().map(|l| l.as_str()).collect::<Vec<_>>().join("\n  ")));
             }
         }
