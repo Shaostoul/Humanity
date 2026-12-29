@@ -386,6 +386,7 @@ mod tests {
             coated: true,
             milky: true,
             lamps: false,
+            glows_cd_m2: 0.0,
         };
         let relief = look.shader_relief();
         let under = f32::from(120_u8) * 65536.0 + f32::from(98_u8) * 256.0 + 70.0;
