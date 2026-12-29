@@ -1028,7 +1028,7 @@ fn draw_corners(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, which:
         let p = &placed.placed[i];
         let word = (lit == Some(i)).then(|| lit_word(ctx, theme, state.acting.attack_pulse_active, shades(theme, r).deep));
         let (pressed, stop) = corner(ctx, theme, &menu, r, p.own, word);
-        match column(ctx, theme, r, p, placed.icons, here.as_deref()) {
+        match column(ctx, theme, r, p, placed.icons, here.as_deref(), state.acting.attack_pulse_active) {
             Some(rb::Pressed::Page(b)) => page = Some(b),
             Some(rb::Pressed::More) => chosen = Some(r.id.clone()),
             Some(rb::Pressed::Names) => crate::gui::widgets::hint::every::toggle(ctx),
@@ -1087,7 +1087,7 @@ fn bottom_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 /// One realm's column (13.25) where the layout put it (`p`): its ground, a step darker than its corner's word, edged in its realm's colour down
 /// its inner side and along its slanted end, and its buttons (realm_buttons.rs `column`), on the corners'
 /// own layer. What was pressed in it, if anything.
-fn column(ctx: &egui::Context, theme: &Theme, r: &NavRealm, p: &Placed, icons: bool, here: Option<&str>) -> Option<rb::Pressed> {
+fn column(ctx: &egui::Context, theme: &Theme, r: &NavRealm, p: &Placed, icons: bool, here: Option<&str>, attack_pulse: bool) -> Option<rb::Pressed> {
     let rect = p.column?;
     let shape = column_shape(r.corner, rect, row_height(ctx, theme));
     layers::area(ctx, Id::unique(("nav_corner_column", r.id.as_str())), Layer::Primary)
@@ -1106,7 +1106,9 @@ fn column(ctx: &egui::Context, theme: &Theme, r: &NavRealm, p: &Placed, icons: b
                 ui.painter().add(Shape::convex_polygon(column_shape(r.corner, end, row_height(ctx, theme)), shades(theme, r).end(), Stroke::NONE));
             }
             ui.painter().add(Shape::line(along, line));
-            rb::column(ui, theme, r, &p.spots, rect, icons, here)
+            // The question mark in the menu's moving colours (13.34), read on its own darker part.
+            let call = lit_word(ctx, theme, attack_pulse, shades(theme, r).end());
+            rb::column(ui, theme, r, &p.spots, rect, icons, here, call)
         })
         .inner
 }
