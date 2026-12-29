@@ -5451,16 +5451,6 @@
     "rate_line": "1 {{from}} 等于多少 {{to}}",
     "cur_from_label": "你手上的货币，填代码"
   },
-  "size_button": {
-    "at_once": "立刻改变，每个页面都一样。",
-    "hint": "让所有内容变大或变小：文字、按钮和图片。数字是现在的大小，和设置里的是同一个。",
-    "larger": "大一些",
-    "larger_hint": "把所有内容放大一级，更容易看清。",
-    "sample": "字",
-    "size_hint": "把每个页面上的所有内容都变成这个大小。",
-    "smaller": "小一些",
-    "smaller_hint": "把所有内容缩小一级，屏幕上能放下更多。"
-  },
   "tank": {
     "fill": "装满 {{n}} 个 {{name}}（{{litres}} L）",
     "fill_hint": "用这个水箱里的水装满你带着的空 {{name}}。",
@@ -12722,14 +12712,12 @@
     "when_held": "时钟重新运行后"
   },
   "notifications": {
-    "count_game": "{{count}} 条来自游戏",
-    "count_people": "{{count}} 条来自他人",
     "device_heading": "在这台电脑上",
     "device_note": "这些选择保存在这台设备上。",
+    "count_game": "{{count}} 条来自游戏",
+    "count_people": "{{count}} 条来自他人",
     "desktop": "桌面通知",
     "desktop_hint": "HumanityOS 在后台时，有消息到达就在屏幕角落显示一条通知。",
-    "group_game": "游戏",
-    "group_people": "他人与现实生活",
     "show": "通知显示的内容",
     "show_hint": "通知里透露多少内容。你屏幕旁的任何人都能看到通知，你的电脑也会保留一份，所以除非你选择显示，否则通知里不含消息本身。",
     "show_nothing": "只说有新内容",
@@ -12770,6 +12758,8 @@
     "kind_contact_request_hint": "有人请求联系你时通知你。",
     "kind_task": "任务更新",
     "kind_task_hint": "有人把任务交给你，或你的任务有变动时通知你。",
+    "group_game": "游戏",
+    "group_people": "他人与现实生活",
     "ios_home_dismiss": "知道了",
     "ios_home_dismiss_hint": "隐藏这张卡片。它不会在这个浏览器中再次显示。",
     "ios_home_step1": "在 Safari 中，点“共享”按钮（带向上箭头的方框）。",
@@ -20485,6 +20475,16 @@
     "signing_in": "正在登录服务器……",
     "try_again": "重试",
     "try_again_hint": "让这个页面重新登录服务器。"
+  },
+  "size_button": {
+    "at_once": "立刻改变，每个页面都一样。",
+    "hint": "让所有内容变大或变小：文字、按钮和图片。数字是现在的大小，和设置里的是同一个。",
+    "larger": "大一些",
+    "larger_hint": "把所有内容放大一级，更容易看清。",
+    "sample": "字",
+    "size_hint": "把每个页面上的所有内容都变成这个大小。",
+    "smaller": "小一些",
+    "smaller_hint": "把所有内容缩小一级，屏幕上能放下更多。"
   },
   "skill_families": {
     "arts": {
@@ -28287,8 +28287,6 @@
       "ch_direct_sun": "e90998",
       "ch_entry": "787250",
       "ch_off": "c6b4a7",
-      "ch_profile_fraction": "d8dc98",
-      "ch_profile_share": "971502",
       "ch_steps": "d5071d",
       "ch_sun_source": "2733fa",
       "channel": "bd4ae8",
@@ -28304,7 +28302,6 @@
       "edge_width": "8cd99b",
       "expand_hint": "7ccc01",
       "extinction": "c3c09f",
-      "far_profile": "8c5933",
       "field_walls": "77d367",
       "fixed_step": "a6d294",
       "freeze": "28da23",
@@ -28323,10 +28320,6 @@
       "no_detail": "7042af",
       "no_fray": "752678",
       "no_puff": "862601",
-      "profile_auto": "6befa4",
-      "profile_hard": "efa798",
-      "profile_level": "e1ad8d",
-      "profile_ref": "7f1b07",
       "relief_fade": "5e0cd6",
       "res_full": "a5ff23",
       "res_half": "eb1492",
@@ -28343,7 +28336,6 @@
       "temporal": "614b13",
       "test_tag": "d73957",
       "thin_deck": "58b490",
-      "top_bound": "930068",
       "uniform_step": "8dd0db",
       "wall_wander": "dd83da",
       "wide_edge": "a0c1dc",
@@ -33494,16 +33486,6 @@
       "cur_to_label": "4ad1e5",
       "rate_line": "8ab84f",
       "cur_from_label": "32e409"
-    },
-    "size_button": {
-      "at_once": "7a8cf2",
-      "hint": "57c45a",
-      "larger": "cb88b6",
-      "larger_hint": "7ce89d",
-      "sample": "d5521c",
-      "size_hint": "ec682d",
-      "smaller": "fa3ce6",
-      "smaller_hint": "5028a7"
     },
     "tank": {
       "fill": "357208",
@@ -39979,16 +39961,9 @@
       "wizard_messages_privacy": "f64d24"
     },
     "hi_page": {
-      "come_back": "006ea7",
       "lede": "b20506",
-      "rainwater": "bd408f",
       "tomato": "8f8852",
       "free": "573990",
-      "front_door_hint": "a9f5e0",
-      "guides": "4eb5a5",
-      "guides_hint": "1d8221",
-      "hi": "5cf4d7",
-      "rainwater_hint": "f7844b",
       "tomato_hint": "a842f9",
       "tomato_small": "55bf0d",
       "why": "64768d",
@@ -40405,7 +40380,7 @@
         "done": "0ec092",
         "effects": "2e4087",
         "ground": "89e885",
-        "pipelines": "425695",
+        "pipelines": "40471a",
         "planets": "646da8",
         "shaders": "36859b",
         "sky": "79012f",
@@ -40773,14 +40748,12 @@
       "when_held": "4164d4"
     },
     "notifications": {
-      "count_game": "dd878f",
-      "count_people": "182614",
       "device_heading": "238db9",
       "device_note": "1ab816",
+      "count_game": "dd878f",
+      "count_people": "182614",
       "desktop": "a81289",
       "desktop_hint": "ef2c6f",
-      "group_game": "40e936",
-      "group_people": "1b5ee2",
       "show": "6d9551",
       "show_hint": "31ae3f",
       "show_nothing": "6050f9",
@@ -40821,6 +40794,8 @@
       "kind_contact_request_hint": "62ce8b",
       "kind_task": "6e79ce",
       "kind_task_hint": "5bb1c8",
+      "group_game": "40e936",
+      "group_people": "1b5ee2",
       "ios_home_dismiss": "891c26",
       "ios_home_dismiss_hint": "545da1",
       "ios_home_step1": "750cdf",
@@ -45248,7 +45223,6 @@
       "button_hint": "36ad06",
       "got_it": "891c26",
       "key_close": "984205",
-      "key_toggle": "ffaa59",
       "keyboard": "d1a733",
       "look_up_word": "360652",
       "no_guide": "09df78",
@@ -48537,6 +48511,16 @@
       "signing_in": "b3b99a",
       "try_again": "3e90db",
       "try_again_hint": "e11578"
+    },
+    "size_button": {
+      "at_once": "7a8cf2",
+      "hint": "57c45a",
+      "larger": "cb88b6",
+      "larger_hint": "7ce89d",
+      "sample": "d5521c",
+      "size_hint": "ec682d",
+      "smaller": "fa3ce6",
+      "smaller_hint": "5028a7"
     },
     "skill_families": {
       "arts": {
