@@ -13252,3 +13252,15 @@ little light of their own. Test: `living_lines_steam_is_let_go_in_the_ships_own_
   `silverdale-road-slope` is `map-road-slope`, `silverdale-building-slope` is `map-building-slope`.
 - **Held by**: `scripts/tests/chosen-place-web.test.js`, `scripts/tests/exact-places.test.js` and
   `gui::screen_surface::tests::find_text_locates_the_home_header_and_a_click_there_toggles_it`.
+
+## BUG-NEW: in the Earth's shadow the ship's hull stood in full sun (FIXED 2026-12-28, found 2026-12-28)
+
+**Seen:** in the game, behind the ship in the planet's shadow: the big petals glowed as by night, and the piers, tanks and cooling blades on the
+disc's back were as bright as at noon on their side toward the Earth. The camera closed for them, so that all that glows looked dimmer than it is.
+
+**Cause:** `src/engine/frame_sky_light.rs`. Over a planet the Sun's light goes with how much of its disc stands over the horizon. Farther out no
+planet counts as below (`frame_lock_body` is None), and there the light was simply whole. The petals and the hull's own lamps asked
+`frame_lock::sun_occlusion_factor`, which knows which body stands before the Sun.
+
+**Fix:** out there the light that falls on what flies beside the camera takes that factor too (`hull_light`). The planets' own pass keeps the whole
+Sun, so the Earth's thin lit edge stays. Test: `a_ship_behind_the_earth_has_no_sun_on_her_hull`.

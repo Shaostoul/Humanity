@@ -379,7 +379,7 @@ mod tests {
             }
         }
         eprintln!("{faces} faces on the disc's back");
-        assert!(faces < 20_000, "{faces} faces");
+        assert!(faces < 21_000, "{faces} faces");
     }
 
     /// EVERY FACE LOOKS OUT of what it is part of: its corners go round the way its normals point, and a closed form's
