@@ -1,7 +1,7 @@
 {
   "words": {
     "title": "Cocinar carne, pescado y huevos sin peligro",
-    "summary": "Usa un termómetro de cocina para saber que la carne y las aves están lo bastante cocidas para comerlas sin peligro, porque el color y la textura no te lo pueden decir. El pescado también se puede juzgar por su carne, y los huevos, por la yema y la clara firmes.",
+    "summary": "Usa un termómetro de cocina para saber que la carne y las aves están lo bastante cocidas para comerlas sin peligro, porque el color y la textura no te lo pueden decir. El pescado también se puede juzgar por su carne, y los huevos, por la yema y la clara firmes. (Una IA tradujo esta guía y todavía no la ha revisado nadie que hable español.)",
     "for": "Cualquier persona que cocina carne, aves, pescado, huevos o sobras para sí misma o para otras.",
     "tools/0/note": "Un termómetro de cocina que mida la temperatura dentro de la comida. Lavado entre un uso y otro.",
     "stop_and_call/0/when": "Después de comer, alguien tiene diarrea con sangre, diarrea durante más de 3 días, fiebre de más de 38.9 °C (102 °F), vómitos tan seguidos que no puede retener los líquidos, o señales de deshidratación: orinar poco, boca y garganta secas, o mareo al ponerse de pie.",

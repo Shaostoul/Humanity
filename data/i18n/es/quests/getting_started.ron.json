@@ -10,6 +10,13 @@
     "description/Get iron: Workshop > Refine Metallic Rock, or just wait": "Consigue hierro: Taller > Refinar roca metálica, o solo espera",
     "description/Build a chest: Workshop > Structures > Build, aim, then E": "Construye un cofre: Taller > Estructuras > Construir, apunta y presiona E",
     "description/Step out your front door and look out on {front_door_opens_on}": "Sal por tu puerta principal y contempla {front_door_opens_on}",
+    "name/Around the Ship": "Una vuelta por la nave",
+    "description/A first look round the ship, home or no home: a word to the others aboard, a free meal, the town hall, and a ride on the tram.": "Una primera mirada a la nave, tengas casa o no: unas palabras a quienes están a bordo, una comida gratis, el ayuntamiento y un viaje en tranvía.",
+    "description/Say hello: Alt+C, write a line, Enter. Esc closes it": "Saluda: Alt+C, escribe algo, Enter. Esc lo cierra",
+    "description/Walk to a free meal: follow the line on the floor": "Camina hasta una comida gratis: sigue la línea del piso",
+    "description/Press E at the serving counter, then Take a meal": "Presiona E en el mostrador de comida y luego Tomar una comida",
+    "description/Walk to the town hall: follow the line on the floor": "Camina hasta el ayuntamiento: sigue la línea del piso",
+    "description/Ride the tram by the town hall when its doors open": "Sube al tranvía junto al ayuntamiento cuando se abran las puertas",
     "name/Toolsmith": "Forja de herramientas",
     "description/Put your metal to work, forge your first hand tool.": "Pon a trabajar tu metal: forja tu primera herramienta de mano.",
     "description/Forge a hammer: I > Workshop > Craft Hammer > Craft": "Forja un martillo: I > Taller > Fabricar martillo > Fabricar"
