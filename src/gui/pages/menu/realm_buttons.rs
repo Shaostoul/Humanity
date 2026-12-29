@@ -35,7 +35,7 @@
 //! where the names are chosen to show), and the buttons themselves on frames the app draws anyway.
 
 use egui::{CornerRadius, FontId, Id, Painter, Rect, Response, Sense, Stroke, Vec2};
-use humanity_core::i18n::t_dyn;
+use humanity_core::i18n::{t, t_dyn};
 
 use super::corners;
 use crate::gui::navigation::{LabelStyle, Menu, NavButton, NavRealm};
@@ -252,8 +252,12 @@ pub enum Pressed {
 /// names or the `icons` alone; `here`: the page on screen's button, marked. What was pressed, if
 /// anything. Made in order, so Tab goes along them from the corner.
 #[allow(clippy::too_many_arguments)]
-pub fn column(ui: &mut egui::Ui, theme: &Theme, r: &NavRealm, spots: &[(Slot, Rect)], rect: Rect, icons: bool, here: Option<&str>) -> Option<Pressed> {
-    let ground = Ground::Corner(corners::shades(theme, r));
+///
+/// `call`: the colour the question mark calls with (13.34), the menu's channeling colour as it reads on its part of the
+/// column (corners.rs `lit_word`): its ink at rest and a ring round it.
+#[allow(clippy::too_many_arguments)]
+pub fn column(ui: &mut egui::Ui, theme: &Theme, r: &NavRealm, spots: &[(Slot, Rect)], rect: Rect, icons: bool, here: Option<&str>, call: egui::Color32) -> Option<Pressed> {
+    let shades = corners::shades(theme, r);
     let font = FontId::proportional(theme.font_size_body);
     let (all, more, every) = (pages(r), more_button(), names_button());
     let pictures = icons || display(ui.ctx()).show_icon();
@@ -273,6 +277,7 @@ pub fn column(ui: &mut egui::Ui, theme: &Theme, r: &NavRealm, spots: &[(Slot, Re
             Slot::More => false,
             Slot::Names => crate::gui::widgets::hint::every::on(ui.ctx()),
         };
+        let ground = if *slot == Slot::Names { Ground::Calling(shades, call) } else { Ground::Corner(shades) };
         if paint_button(ui, theme, b, id, *at, icon.filter(|_| pictures), !icons, marked, ground, &font, Some(side)).clicked() {
             pressed = Some(match slot {
                 Slot::More => Pressed::More,
@@ -312,6 +317,9 @@ pub(crate) enum Ground {
     /// A corner's column, its deep shade (13.26): the mark is the corner's own colour and a bar of its
     /// bright one, and what is written keeps to the corner's ink, in a light theme too.
     Corner(RealmShades),
+    /// A corner's column, for a button that calls for the eye (the question mark, 13.34): as [`Ground::Corner`], with this
+    /// colour for its ink at rest and for a ring round it whenever the pointer and the keyboard are elsewhere.
+    Calling(RealmShades, egui::Color32),
 }
 
 /// A page's button in a corner's column, by egui id.
@@ -357,7 +365,10 @@ pub(super) fn face(p: &Painter, theme: &Theme, rect: Rect, resp: &Response, icon
     // and at rest.
     let (fill, bar, lit, ink, quiet) = match ground {
         Ground::Page(colour) => (em::tint(colour, 40), colour, theme.hover_fill(), theme.text_strong(), theme.text_secondary()),
-        Ground::Corner(s) => (s.middle, s.bright, s.under(), theme.realm_ink_on(if marked { s.middle } else { s.under() }), theme.realm_quiet_on(s.column())),
+        Ground::Corner(s) | Ground::Calling(s, _) => {
+            let quiet = if let Ground::Calling(_, call) = ground { call } else { theme.realm_quiet_on(s.column()) };
+            (s.middle, s.bright, s.under(), theme.realm_ink_on(if marked { s.middle } else { s.under() }), quiet)
+        }
     };
     if marked {
         p.rect_filled(rect, CornerRadius::same(5), fill);
@@ -371,10 +382,12 @@ pub(super) fn face(p: &Painter, theme: &Theme, rect: Rect, resp: &Response, icon
         let edge = match (ground, resp.has_focus()) {
             (Ground::Page(_), true) => Stroke::new(2.0, theme.border_focus()),
             (Ground::Page(_), false) => theme.hover_stroke(),
-            (Ground::Corner(s), true) => theme.focus_stroke_on(if marked { s.middle } else { s.under() }),
-            (Ground::Corner(s), false) => theme.hover_stroke_on(if marked { s.middle } else { s.under() }),
+            (Ground::Corner(s) | Ground::Calling(s, _), true) => theme.focus_stroke_on(if marked { s.middle } else { s.under() }),
+            (Ground::Corner(s) | Ground::Calling(s, _), false) => theme.hover_stroke_on(if marked { s.middle } else { s.under() }),
         };
         p.rect_stroke(rect, CornerRadius::same(5), edge, egui::StrokeKind::Inside);
+    } else if let Ground::Calling(_, call) = ground {
+        p.rect_stroke(rect, CornerRadius::same(5), Stroke::new(2.0, call), egui::StrokeKind::Inside);
     }
     let ink = if marked || under { ink } else { quiet };
     let size = theme.nav_icon_size;
@@ -385,8 +398,14 @@ pub(super) fn face(p: &Painter, theme: &Theme, rect: Rect, resp: &Response, icon
         (true, true) => rect.right() - PAD - size,
     };
     let pictured = icon.is_some();
+    // The word under a button that calls for the eye, its icon alone and room for both (13.34).
+    let word = matches!(ground, Ground::Calling(..)).then(|| under(p, theme, rect, size, ink)).flatten().filter(|_| pictured && name.is_none());
+    let top = rect.center().y - 0.5 * (size + word.as_ref().map_or(0.0, |g| g.size().y));
     if let Some(icon) = icon {
-        icon.paint_as(p, Rect::from_min_size(egui::pos2(ix, rect.center().y - size * 0.5), Vec2::splat(size)), ink, marked);
+        icon.paint_as(p, Rect::from_min_size(egui::pos2(ix, top), Vec2::splat(size)), ink, marked);
+    }
+    if let Some(g) = word {
+        p.galley(egui::pos2(rect.center().x - 0.5 * g.size().x, top + size), g, ink);
     }
     if let Some((words, font)) = name {
         let g = p.layout_no_wrap(words.to_string(), font.clone(), ink);
@@ -394,6 +413,17 @@ pub(super) fn face(p: &Painter, theme: &Theme, rect: Rect, resp: &Response, icon
         let x = if right { rect.right() - after - g.size().x } else { rect.left() + after };
         p.galley(egui::pos2(x, rect.center().y - g.size().y * 0.5), g, ink);
     }
+}
+
+/// What the question mark is for, small, to stand under its icon (`size`) in `rect` (13.34, the operator, 2026-12-28: "Maybe
+/// we should also include text below it? Like "help"?"), a long word of another language smaller still; None where the button
+/// is too low for both, its name and hint beside it then as ever.
+fn under(p: &Painter, theme: &Theme, rect: Rect, size: f32, ink: egui::Color32) -> Option<std::sync::Arc<egui::Galley>> {
+    let word = |font: f32| p.layout_no_wrap(t("menu.help").to_string(), FontId::proportional(font), ink);
+    let g = word(theme.font_size_small);
+    let room = rect.width() - 6.0;
+    let g = if g.size().x > room { word(theme.font_size_small * room / g.size().x) } else { g };
+    (size + g.size().y + 4.0 <= rect.height()).then_some(g)
 }
 
 /// The shipped menu with the bottom-left corner's realm (Play) holding exactly `n` pages, for a test
