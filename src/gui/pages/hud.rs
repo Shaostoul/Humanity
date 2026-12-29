@@ -1228,7 +1228,8 @@ pub(crate) const ROOM_EDGE_SLACK_M: f32 = 0.75;
 /// clip is HUD. (2026-10-04: it sat over the sky of the landing page's
 /// night-to-sunrise clip.)
 pub fn crosshair_visible(state: &GuiState) -> bool {
-    state.shell.active_page == crate::gui::GuiPage::None && state.world.show_hud
+    // (Nor over the look editor, which a mirror opens in the world: seen 2026-12-29 on the figure's chest.)
+    state.shell.active_page == crate::gui::GuiPage::None && state.world.show_hud && !state.build.showroom_active
 }
 
 fn normalize_angle(a: f32) -> f32 {

@@ -10,7 +10,7 @@ use egui::{DragValue, Ui};
 
 use crate::gui::widgets::hint::Hint;
 
-/// The room a row's number takes, points; the editor's column is this much wider than the picker's.
+/// The room a row's number takes, points.
 pub(super) const WIDTH: f32 = 58.0;
 
 /// The number of a slider standing at `v`: true when it was changed. `middle` is the slider's value

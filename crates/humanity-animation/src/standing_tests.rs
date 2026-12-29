@@ -22,7 +22,7 @@ fn a_mistake_in_the_file_is_named() {
     assert_eq!(said(&text), Ok(()));
     for (from, to, names) in [
         ("apart_m: 0.18", "apart_m: 18.0", "apart_m"),
-        ("weight_left: 0.08", "weight_left: 8.0", "weight_left"),
+        ("weight_left: 0.2", "weight_left: 8.0", "weight_left"),
         ("keep_s: (25.0, 70.0)", "keep_s: (70.0, 25.0)", "keep_s"),
         ("id: \"arms_folded\"", "id: \"at_ease\"", "listed twice"),
         ("id: \"at_ease\", often: 3.0,", "id: \"at_ease\", often: 3.0, when: WithSomebody,", "first"),

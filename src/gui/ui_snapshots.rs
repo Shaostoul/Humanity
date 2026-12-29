@@ -7293,7 +7293,7 @@ fn snapshot_character_shape() {
             crate::gui::pages::showroom::draw(ctx, theme, state);
         },
         |_, out| {
-            for want in ["Body shape", "Build", "Muscle", "heavier", "longer legs", "Ancestry", "European", "50%", "Reset body shape"] {
+            for want in ["Body shape", "Build", "Muscle", "heavier", "longer legs", "Ancestry", "European", "50", "Reset body shape"] {
                 if crate::gui::screen_surface::find_text_in_shapes(&out.shapes, want).is_none() {
                     return Err(format!("the editor drew no {want:?}"));
                 }
