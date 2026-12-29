@@ -545,11 +545,7 @@ pub(crate) fn run(state: &mut EngineState) {
             .and_then(|i| state.gui_state.build.machine_labels.get(i))
             .map(|l| l.machine_id.clone())
             .and_then(|mid| {
-                state.gui_state.homes.home_machines.as_ref().map(|hm| {
-                    hm.instances
-                        .iter()
-                        .any(|inst| inst.id == mid && inst.machine == "stores_hatch")
-                })
+                state.gui_state.homes.home_machines.as_ref().map(|hm| hm.kind_of(&mid) == Some("stores_hatch"))
             })
             .unwrap_or(false);
         // The mess hall's serving counter (ship homes increment 6): its card's

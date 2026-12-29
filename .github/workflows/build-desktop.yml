@@ -492,6 +492,7 @@ jobs:
           PAYLOAD="$(jq -cn --arg c "$TEXT" '{channel:"announcements",content:$c,from_name:"Deploy Bot"}')"
           echo "$PAYLOAD"
           echo "b64=$(printf '%s' "$PAYLOAD" | base64 -w0)" >> "$GITHUB_OUTPUT"
+          echo "plain=🚀 **HumanityOS ${TAG}** is out: ${TITLE} https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}" >> "$GITHUB_OUTPUT"
 
       - name: Post it to #announcements
         uses: appleboy/ssh-action@v1
@@ -510,3 +511,13 @@ jobs:
               -H "Authorization: Bearer ${SECRET}" \
               --data-binary @/tmp/announce-payload.json || true
             rm -f /tmp/announce-payload.json
+
+      # The same news in our Telegram group (operator, 2026-12-27), only once the repository has the bot's token.
+      - name: Post it to Telegram and Discord
+        if: always() && steps.post.outcome == 'success'
+        continue-on-error: true
+        env:
+          TEXT: ${{ steps.post.outputs.plain }}
+          TELEGRAM_BOT: ${{ secrets.TELEGRAM_BOT }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: node scripts/post-news.js --text "$TEXT"

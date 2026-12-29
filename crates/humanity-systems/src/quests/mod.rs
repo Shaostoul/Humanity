@@ -56,6 +56,13 @@ pub struct QuestDef {
     /// whose home lacks what its steps use is never given it (design 1.7: a cabin has no garden).
     #[serde(default)]
     pub starts: Vec<String>,
+    /// Its steps are done in the player's own home (2026-12-27): it waits, off the HUD and not
+    /// offered, while they are a guest in a shared world and have no home aboard.
+    #[serde(default)]
+    pub needs_home: bool,
+    /// The game shows the way to each place its steps send the player to (the line on the floor).
+    #[serde(default)]
+    pub shows_way: bool,
 }
 
 impl QuestDef {
@@ -597,16 +604,22 @@ impl FrontDoor {
 /// The DataStore key of the published `FrontDoor`.
 pub const FRONT_DOOR_KEY: &str = "own_front_door";
 
+/// The DataStore key of a `bool`: the player's home is put away, they are a guest (`publish_front_door`). What is done at
+/// home (`QuestDef::needs_home`) then waits: it goes no step on and says nothing.
+pub const HOME_AWAY_KEY: &str = "own_home_away";
+
 /// The front door of the home `ship` was assembled with: its plot's door
 /// corridor, from the home (`ShipStructure::assemble` checks that the
 /// corridor leaves through the design's door) to the zone it opens on. None
 /// for a ship with no home on a plot: a guest's home put away, the ship file
 /// on its own, or a corridor that does not resolve.
-pub fn front_door_of(ship: &humanity_ship::ship_structure::ShipStructure) -> Option<FrontDoor> {
+pub fn front_door_of<'a>(ship: impl Into<humanity_ship::zone_finder::Zones<'a>>) -> Option<FrontDoor> {
     use humanity_ship::ship_structure::HOME_ZONE_ID;
+    let at = ship.into();
+    let ship = at.ship;
     ship.home_plot()?;
     let row = ship.corridors.iter().find(|c| c.from_zone == HOME_ZONE_ID)?;
-    let g = ship.corridor_geometry(row).ok()?;
+    let g = ship.corridor_geometry_by(&at, row).ok()?;
     let out = glam::Vec2::new(g.end_to.x - g.end_from.x, g.end_to.z - g.end_from.z).normalize_or_zero();
     if out == glam::Vec2::ZERO {
         return None;
@@ -616,8 +629,14 @@ pub fn front_door_of(ship: &humanity_ship::ship_structure::ShipStructure) -> Opt
 }
 
 /// Publish the player's own front door (`FRONT_DOOR_KEY`) from the ship the game runs, which does it every frame
-/// (engine::quest_hooks). It is taken away when there is none: no ship, or a guest whose home is put away.
-pub fn publish_front_door(data: &mut DataStore, ship: Option<&humanity_ship::ship_structure::ShipStructure>) {
+/// (engine::quest_hooks). It is taken away when there is none: no ship, or a guest whose home is put away, which is told
+/// too (`HOME_AWAY_KEY`).
+pub fn publish_front_door<'a>(data: &mut DataStore, ship: Option<impl Into<humanity_ship::zone_finder::Zones<'a>>>) {
+    let ship: Option<humanity_ship::zone_finder::Zones<'a>> = ship.map(Into::into);
+    let away = ship.as_ref().is_some_and(|at| at.ship.home_is_away());
+    if data.get::<bool>(HOME_AWAY_KEY).copied().unwrap_or(false) != away {
+        data.insert(HOME_AWAY_KEY, away);
+    }
     match ship.and_then(front_door_of) {
         Some(door) => {
             if data.get::<FrontDoor>(FRONT_DOOR_KEY) != Some(&door) {
@@ -737,6 +756,18 @@ pub fn plant_event_key(plant_id: &str) -> String {
 /// the game's frame), read by `View` objectives (2026-10-04).
 pub fn view_event_key(view: &str) -> String {
     format!("view_{view}")
+}
+
+/// A public line sent in the chat (gui/pages/chat.rs).
+pub const ACT_CHAT: &str = "say_in_chat";
+/// A tram set off with the player in it (engine/trams.rs).
+pub const ACT_TRAM: &str = "ride_tram";
+/// Everything a `Do` step may name.
+pub const ACTS: [&str; 2] = [ACT_CHAT, ACT_TRAM];
+
+/// The quest event one of `ACTS` reports when the player does it, read by `Do` objectives.
+pub fn do_event_key(act: &str) -> String {
+    format!("do_{act}")
 }
 
 /// The quest event one `item_id` drunk reports (FoodSystem), read by `Drink`
@@ -1044,6 +1075,7 @@ impl QuestSystem {
             QuestObjective::Eat { item_id, quantity } => counted(progress, EAT_EVENT, item_id.as_deref()) >= *quantity,
             QuestObjective::Plant { crop_id, quantity } => counted(progress, PLANT_EVENT, crop_id.as_deref()) >= *quantity,
             QuestObjective::View { view } => progress.get(&view_event_key(view)).copied().unwrap_or(0) >= 1,
+            QuestObjective::Do { act } => progress.get(&do_event_key(act)).copied().unwrap_or(0) >= 1,
             // What the player drank and opened (2026-11-20, E1 and E3).
             QuestObjective::Drink { item_id, quantity } => counted(progress, DRINK_EVENT, item_id.as_deref()) >= *quantity,
             QuestObjective::Learn { page } => progress.get(&learn_event_key(page)).copied().unwrap_or(0) >= 1,
@@ -1144,6 +1176,11 @@ impl System for QuestSystem {
             stored + landed
         };
 
+        // What is done at home waits while they are a guest with none aboard (2026-12-28: a guest's meal moved First Steps
+        // on, and its message sent them to the garden of a home they do not have).
+        let away = data.get::<bool>(HOME_AWAY_KEY).copied().unwrap_or(false);
+        let waits = |def: &QuestDef| away && def.needs_home;
+
         // Collect entities with QuestTracker to process. Completed tuples carry
         // (quest_id, item rewards, xp rewards).
         #[allow(clippy::type_complexity)]
@@ -1170,6 +1207,9 @@ impl System for QuestSystem {
             let events_applied = !events.is_empty() && !tracker.active_quests.is_empty();
             if events_applied {
                 for active in tracker.active_quests.iter_mut() {
+                    if registry.get(&active.quest_id).is_some_and(waits) {
+                        continue;
+                    }
                     for (key, count) in &events {
                         let seen = active.progress.entry(key.clone()).or_insert(0);
                         *seen = seen.saturating_add(*count);
@@ -1186,6 +1226,9 @@ impl System for QuestSystem {
                     Some(def) => def,
                     None => continue, // Quest definition not found
                 };
+                if waits(quest_def) {
+                    continue;
+                }
 
                 // Check if current step is within bounds
                 if active.current_step >= quest_def.steps.len() {
@@ -1267,7 +1310,9 @@ impl System for QuestSystem {
                         && !tracker.is_completed(&def.id)
                     {
                         tracker.accept_quest(&def.id);
-                        started.push(def);
+                        if !waits(def) {
+                            started.push(def);
+                        }
                     }
                 }
             }
@@ -1350,6 +1395,8 @@ mod quest_tests {
             xp_rewards: Vec::new(),
             after: prereq.map_or(After::None, |s| After::Quest(s.to_string())),
             starts: Vec::new(),
+            needs_home: false,
+            shows_way: false,
         }
     }
 
@@ -1727,6 +1774,7 @@ mod quest_tests {
                             assert!(plants.contains(id), "quest {}: Plant names unknown crop {id}", q.id);
                         }
                     }
+                    QuestObjective::Do { act } => assert!(ACTS.contains(&act.as_str()), "quest {}: Do names {act}, which nothing reports", q.id),
                     // The views the interface reports (GuiState::on_screen).
                     QuestObjective::View { view } => assert!(
                         ["vitals"].contains(&view.as_str()),

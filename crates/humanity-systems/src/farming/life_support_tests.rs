@@ -895,7 +895,9 @@ mod shipped {
     fn no_guide_or_data_comment_quotes_a_shipped_rooms_volume() {
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
         let data_dir = root.join("data");
-        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data_dir, None).expect("the shipped ship assembles");
+        // Two columns of homes have every room there is; thousands of streets alike are the same volume over and over.
+        let shipped = humanity_ship::ship_structure::HomeDesign::built_in("homestead").expect("the shipped homestead");
+        let ship = humanity_ship::test_homes::ship_with_columns(2).assemble(shipped.clone(), "r0-32-0").expect("the shipped ship assembles");
         let room_types = humanity_ship::room_types::RoomTypeRegistry::load(&data_dir);
         let mut volumes: Vec<(String, f64)> = room_types
             .room_bounds(&ship.generate_meshes().room_info)
@@ -908,7 +910,6 @@ mod shipped {
             // small number that turns up in prose for other reasons.
             .filter(|(_, v)| *v >= 100.0)
             .collect();
-        let shipped = humanity_ship::ship_structure::HomeDesign::built_in("homestead").expect("the shipped homestead");
         volumes.push(("the home's own air".into(), f64::from(humanity_ship::ship_space::home_air_volume_m3(&shipped.body))));
         // The scan can fail: a sentence quoting one of the home's rooms as computed is caught.
         let (_, room) = volumes.iter().find(|(id, _)| id.starts_with("room-")).unwrap_or_else(|| panic!("the ship publishes the home's rooms: {volumes:?}"));

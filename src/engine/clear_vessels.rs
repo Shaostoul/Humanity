@@ -118,7 +118,7 @@ fn filled(state: &EngineState) -> Vec<Filled> {
     if build.showroom_active || build.construction_hidden_types.contains("Machine") {
         return Vec::new();
     }
-    let eye = state.eye_home();
+    let eye = state.seen_from_home();
     let cut = &state.home_draw.cut;
     let near = |foot: Vec3| foot.distance(eye) < REACH_M && !cut.hides(foot);
     let mut out: Vec<Filled> = Vec::new();
@@ -157,7 +157,7 @@ fn bump(foot: Vec3, r: f32, tall: f32, before: Vec3, eye: Vec3, dt: f32) -> Opti
 /// placed and before the scene is drawn.
 pub(crate) fn frame(state: &mut EngineState, dt: f32) {
     let filled = filled(state);
-    let eye = state.eye_home();
+    let eye = state.seen_from_home();
     let g = state.controller.interior_gravity();
     let flat = state.gui_state.prefs.settings.reduce_motion;
     let before = state.clear_vessels.eye.replace(eye).unwrap_or(eye);

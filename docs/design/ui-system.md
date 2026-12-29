@@ -281,7 +281,9 @@ the corners' bars opens the same line past its bar, between the columns. A line 
 wraps under itself, never past the window. In the app that is `.hint_at(spot, pivot, key)`
 (`src/gui/widgets/hint.rs`), on the website `cornerLine` (`web/shared/shell.js`); a new control in the
 corners uses it, and anything on a page keeps the ordinary hint. navigation-redesign.md 13.25 has the
-rest.
+rest. **Every name at once** (13.33): the question mark at the end of System's column shows them all; a
+control that shows no words takes part by saying its name (`.called(name)` before its hint in the app, an
+`aria-label` or `data-tip` on the website), and one in a bar its picture too (`.pictured(icon)`).
 
 **The hint modes** are the person's (Settings > Basics in the desktop app, Settings > Basics >
 Page Hints on the website, the same three): **Full** shows each setting's description under it

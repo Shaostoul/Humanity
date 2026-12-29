@@ -81,11 +81,11 @@
        visitor it sends on to /chat/read does not fetch every word first. -->
   <script src="/shared/i18n-en.js"></script>
   <script src="/shared/i18n.js"></script>
-  <script src="/shared/icons.js?v=2026122312"></script>
+  <script src="/shared/icons.js?v=2026122802"></script>
   <script src="/shared/notices.js?v=3"></script>
   <script src="/shared/events.js?v=1"></script>
   <script src="/shared/hold-confirm.js?v=2026122451"></script>
-  <script src="/shared/shell.js?v=2026122421" data-active="chat"></script>
+  <script src="/shared/shell.js?v=2026122806" data-active="chat"></script>
   <!-- Which server this page is on, held under the nav (media-round-5-plan.md 3.11). Needs nothing
        from the chat scripts; asks Chat's protectedHidesRooms only when Switch opens, long after load. -->
   <script src="/shared/server-strip.js?v=2026122306"></script>
@@ -95,7 +95,7 @@
   <!-- What volume a video posted in chat starts at (Settings > Audio & Video > Videos, 2026-11-06). -->
   <script src="/shared/video-volume.js?v=1"></script>
   <!-- No video or moving picture flashes more than about once in a second (2026-12-23). -->
-  <script src="/shared/flash-limit.js?v=2026122301"></script>
+  <script src="/shared/flash-limit.js?v=2026122601"></script>
 
   <!-- Login Screen -->
   <div id="login-screen">
@@ -861,8 +861,9 @@
   <script src="/shared/chat-commands.js?v=1"></script>
   <!-- Who is on the server, as far as this page asked (2026-12-24): ids are the codes of add links. -->
   <script src="/shared/add-link.js?v=2"></script>
+  <script src="/shared/keys-once.js?v=2026122701"></script>
   <script src="/chat/chat-members.js?v=2026122506"></script>
-  <script src="/chat/app.js?v=2026122507"></script>
+  <script src="/chat/app.js?v=2026122701"></script>
   <!-- Who I am here, and what a typed command does (2026-12-21), sharing app.js's name and socket. -->
   <script src="/chat/chat-my-name.js?v=2026122302"></script>
   <!-- The text pinned at a room's top; chat-messages.js draws it with the room's pins. -->
@@ -958,9 +959,9 @@
   <!-- Where you live (ship homes increment 6): your own home on this server's ship, or the kinds of
        home it offers with how many are free and a Choose for each; every name and sentence is the
        server's own (command palette). Like chat-fleet.js, it builds its window when first opened. -->
-  <script src="/chat/chat-home.js?v=9"></script>
+  <script src="/chat/chat-home.js?v=11"></script>
   <!-- Onboarding wizard: first-time user guide (ELI5 identity + recovery phrase) -->
-  <script src="/chat/chat-onboarding.js?v=2026122306"></script>
+  <script src="/chat/chat-onboarding.js?v=2026122801"></script>
   <!-- qrcode-generator (public domain, ~18 KB), used by chat-p2p.js (the device link) and chat-people.js (My code) -->
   <script src="/shared/qrcode.js?v=4"></script>
   <script src="/chat/chat-p2p.js?v=2026122506"></script>

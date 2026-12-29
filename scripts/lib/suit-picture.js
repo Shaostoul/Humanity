@@ -13,7 +13,7 @@
 'use strict';
 const texture = require('./garment-texture.js');
 const { fillGaps } = require('./skin-texture.js');
-const { pack, unpack, sub, add, mul, dot, len, norm, cross } = require('./suit-shape.js');
+const { pack, unpack, insideHem, sub, add, mul, dot, len, norm, cross } = require('./suit-shape.js');
 
 /** The picture's side in texels: a texel is 0.4 to 0.8 mm of cloth. */
 const SIZE = 2048;
@@ -166,7 +166,7 @@ function paint(suit, size = SIZE) {
     seam = Math.min(seam, sewn(p));
     const own = edge < 0;
     let hem = 9;
-    for (const h of hems) if (h.side >= 0 && (h.id === 'neck' ? p[0] < 0.13 && p[1] > 1.3 : h.id === 'ankle' ? p[1] < 0.4 : sleeve > 0.1)) hem = Math.min(hem, Math.abs(dot(sub(p, h.at), h.n)));
+    for (const h of hems) if (h.side >= 0 && (h.id === 'neck' ? p[0] < 0.13 && p[1] > 1.3 : h.id === 'ankle' ? p[1] < 0.4 : sleeve > 0.1)) hem = Math.min(hem, Math.abs(insideHem(h, p)));
 
     let H = 0, T = own ? 1 : DARK;
     if (hem < 0.022) {

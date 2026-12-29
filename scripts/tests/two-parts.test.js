@@ -12,7 +12,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { join } = require('../join-program.js');
-const { inTwoParts, changeOver } = require('../lib/two-parts.js');
+const { inTwoParts, changeOver, stackAsked, sameStack } = require('../lib/two-parts.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -68,4 +68,35 @@ test('the one function the small program calls has the same name on both sides',
   const read = (...at) => fs.readFileSync(path.join(ROOT, 'crates', ...at), 'utf8');
   const called = /GetProcAddress\(library, c"(\w+)"/.exec(read('humanity-first', 'src', 'first.rs'))[1];
   assert.match(read('humanity-big-part', 'src', 'lib.rs'), new RegExp(`#\\[no_mangle\\]\\r?\\npub extern "C" fn ${called}\\(\\) -> i32`));
+});
+
+/** A Windows program's header that asks for `stack` bytes. */
+function header(stack) {
+  const b = Buffer.alloc(4096);
+  b.write('MZ', 0, 'latin1');
+  b.writeUInt32LE(0x80, 0x3c);
+  b.write('PE\0\0', 0x80, 'latin1');
+  b.writeBigUInt64LE(BigInt(stack), 0x80 + 24 + 72);
+  return b;
+}
+
+test('a small program with less stack than the whole one is refused: the game runs on its first thread (BUG-852)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'two-parts-stack-'));
+  try {
+    const [small, whole] = [path.join(dir, 'HumanityFirst.exe'), path.join(dir, 'HumanityOS.exe')];
+    fs.writeFileSync(whole, header(8 << 20));
+    fs.writeFileSync(small, header(1 << 20));
+    assert.strictEqual(stackAsked(small), 1 << 20);
+    assert.throws(() => sameStack(small, whole), /BUG-852/);
+    fs.writeFileSync(small, header(8 << 20));
+    sameStack(small, whole);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('both build scripts ask for the same stack, so a release made on GitHub has it too (BUG-852)', () => {
+  const asks = (file) => (fs.readFileSync(path.join(ROOT, file), 'utf8').match(/rustc-link-arg-bins=\/STACK:(\d+)/) || [])[1];
+  assert.ok(Number(asks('build.rs')) >= 8 << 20);
+  assert.strictEqual(asks('crates/humanity-first/build.rs'), asks('build.rs'));
 });

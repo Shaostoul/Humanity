@@ -267,3 +267,10 @@ and that a cab which stops at every hall is slower than a bicycle. Those are cha
   repository.tudelft.nl/record/uuid:d9d1b156-28c2-47d1-80d9-42902c5ac9ab. Twelve commuters on bicycles and 14 on electric ones, two weeks each
 - **S8** Heathrow's press release of 19 September 2011 (21 pods, 40 km/h, four passengers), mediacentre.heathrow.com/pressrelease/detail/4048; and the maker's
   managing director Fraser Brown's slides (the waiting times), zemo.org.uk/assets/presentations/Heathrow Airport PRT - Fraser Brown.pdf
+- **S9** Micah Toll, "Electric bicycles vs scooters vs skateboards", 27 June 2018, electrek.co/2018/06/27/electric-bicycles-vs-scooters-vs-skateboards: one ride of
+  5.2 km through Tel Aviv on each. Averages: scooter 18.4 km/h, skateboard 19.3, folding electric bicycle 20.4. Read 2026-12-25
+- **S10** Wikipedia, "Inline skating": people who skate for fitness average 16 to 24 km/h. An encyclopedia, no study found; seen in a search 2026-12-25, not read in full
+- **S11** Segway's page of the Ninebot S, store.segway.com/ninebot-s: 16 km/h, 12.8 kg. Seen in a search 2026-12-25
+- **S12** Onewheel's page of the GT S-Series, onewheel.com/pages/onewheel-gt-s-series: 25 miles an hour (40 km/h), 16 to 25 miles, 33 pounds (15 kg). Read 2026-12-25
+- **S13** Martha Mendoza, Associated Press, "Startup working to turn hoverboards into reality", 12 November 2014, phys.org/news/2014-11-startup-hoverboards-reality.html: 90 pounds,
+  about an inch over copper, about 15 minutes, and aluminum under concrete works too. Read 2026-12-25

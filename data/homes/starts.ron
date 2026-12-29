@@ -50,6 +50,9 @@
 
 (
     default: "homestead",
+    // The quest given to somebody who comes into a shared world as a guest, with no home aboard (homes not
+    // open yet, or none free): first steps that need no home (data/quests/getting_started.ron). None: no quest.
+    guest_opening: Some("gs_aboard"),
     starts: [
         (
             id: "homestead",

@@ -51,6 +51,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         ));
         // The trams' sides, doors and seats (engine/trams.rs).
         doors.extend(crate::engine::trams::walls(state));
+        // The glass of the flood hall (engine/flood_hall.rs).
+        doors.extend(crate::engine::flood_hall::walls(state));
         // Built pieces are solid too (2026-09-28, build_place::built_piece_segments).
         doors.extend(crate::engine::build_place::built_piece_segments(
             &state.game_world.world,
@@ -69,11 +71,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             state.camera.position,
             state.interact.me.is_some(),
         ));
+        state.walls_near.gather(&state.wall_colliders, state.gui_state.build.ship_rev, state.camera.position);
         let resolved = humanity_ship::wall_collision::resolve(
             prev_cam_pos,
             state.camera.position,
             humanity_ship::wall_collision::PLAYER_RADIUS,
-            &state.wall_colliders,
+            state.walls_near.here(),
             &doors,
         );
         state.camera.position = resolved;

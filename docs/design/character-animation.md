@@ -101,7 +101,7 @@ record.
 8. **Creatures** with their own skeletons and gaits from real gait data.
 9. **Secondary motion and physics**: hair and clothes swing, ragdoll on death and hard falls, hit
    reactions; all client-local.
-10. **Faces**: blinks, gaze and lip movement from the person's own voice, client-local.
+10. **Faces**: blinks, gaze (both built 2026-12-25, section 20) and lip movement from the person's own voice, client-local.
 11. **VR**: the body driven from a headset and two hands through the same IK.
 12. **Dev tooling**: a skeleton overlay, motion matching's candidates, contact and IK markers, an
     Animation section on the Dev page, rig vantages for every interaction, and the frame costs
@@ -406,8 +406,9 @@ that obeys the switch, 8.7).
 
 **Who wears what they really wear**: the near tier draws each person's own built mesh (their shape
 and face and body detail in its vertices, their garments and hair fitted to it); the middle tier
-keeps the shared body with its macro shape on the GPU and the clothes as tinted regions in the
-garments' mean colours. Decided by measurement (2026-11-09); MakeHuman's proxy meshes are not used.
+keeps the shared body with its macro shape on the GPU, dressed in the same garments, each sewn once
+for that body with the body's own shape targets (2026-12-25, section 16, "The shared wardrobe"; until
+then the clothes were tinted regions). MakeHuman's proxy meshes are not used.
 
 ### 8.5 What crosses the network
 
@@ -541,7 +542,7 @@ world (`just verify-runtime`), plus the rig vantage it adds.
    (question 1), as an optional pack.
 8. **Physics and secondary motion**: ragdoll on death and hard falls (Rapier's joints), hit
    reactions, spring bones for hair and loose clothes, cloth later; all client-local, never networked.
-9. **Faces and VR**: blinks, gaze, lip movement from voice; full body from a headset and two hands
+9. **Faces and VR**: blinks and gaze (built 2026-12-25, section 20), lip movement from voice; full body from a headset and two hands
    through the same IK ([`vr-tracking.md`](vr-tracking.md)).
 
 ## 11. Recommendation per rung
@@ -630,7 +631,8 @@ landed. The questions as asked, with the recommendation each carried, are sectio
   showroom figure (the look and outfit live) and the dev crowd.
 - **Cosmetics as tinted regions**: each body material takes the person's skin, hair or a cosmetic
   slot's colour, else the wearer kind's default (players a teal top that says "a player", crew an amber
-  one). The middle tier still wears its clothes this way.
+  one). A cosmetic without a garment is still worn this way, and any clothes until the shared wardrobe
+  has them.
 - **Rung 0's baseline**: the same scenes with the old box figures, a same-boot pair (showcase
   `figures`, the vantages' `-boxes` twins).
 
@@ -652,7 +654,7 @@ landed. The questions as asked, with the recommendation each carried, are sectio
   not siblings of the driver as `apply_twists` expects, so the converter merges them for now).
 - **Dressed as regions**: the dominant bone of each face picks skin, a long-sleeved shirt, trousers,
   shoes or hands; the scalp is hair-coloured with a thin shell; the eyes and brows are generated. This is
-  what a middle body shows, and a near one where nothing is worn.
+  what a middle body shows outside its clothes, and a near one where nothing is worn.
 - **Shape targets on the GPU**: 15 per body as glTF morph targets (height, proportions, the
   muscle-and-weight grid's edges and corners, the three ancestries), each with its joints' movement as
   an accessor `joint_deltas:<target>`. The look's height drives the height targets and the rest as a
@@ -739,6 +741,9 @@ player sees the shape you chose, and a crew is no longer one body copied.
   5. A **two-bone analytic IK** per leg (`feet::two_bone`, the method of D. Holden's "Simple Two Joint
      IK") puts each ankle exactly on its target, the knee bending the way the clip bends it, or over the
      toes when the leg is nearly straight.
+- **A step** (dust, prints, holes in snow) comes from the stride (2026-12-27, `Animator::steps`): each foot that comes down between the
+  phase of the last frame and this one, in the clip that counts for more. A run has a foot on the ground for some 60 thousandths of a
+  second, which two frames can straddle. A foot that comes to rest without a stride counts when it lands, as before.
 - **Foot locking** keeps a planted foot's CONTACT POINT where it touched down (the heel's at a heel
   strike, then the ball's as the foot rolls onto it), never the ankle, which rises and travels forward as
   a foot rolls. It holds from the frame the foot plants, lets go over 0.15 s, and breaks at once when the
@@ -878,8 +883,8 @@ modified client flooding them, and from flicker harassment.
 - **Cloth** is material type 25 with a pack: the colour times the texture, and the normal map through a
   cotangent frame from the screen derivatives (Schueler 2013; skinned vertices carry no tangent).
 - **Hair, brows and lashes** are type 26, in Scheuermann's two passes (2004): an opaque pass keeping the
-  cards' solid core (alpha 0.8 or more) and a blended pass for the fringe, shaded after Karis 2016 and coloured
-  by the look's hair colour. The engine has no MSAA, so alpha-to-coverage is impossible. With temporal
+  cards' solid core (alpha 0.8 or more) and a blended pass for the fringe, shaded after Karis 2016 under every light
+  ([surface finishes](surface-finishes.md)) and coloured by the look's hair colour. The engine has no MSAA, so alpha-to-coverage is impossible. With temporal
   anti-aliasing on, the core pass draws the fringe by hashed alpha instead (`renderer/hashed_alpha.rs`).
 
 ### The two pools
@@ -900,8 +905,40 @@ written whole, and both are planned again whenever the library is read again.
   `pack_step`). A mesh bigger than the plan is refused, logged, and drawn with the shared body. One upload a
   frame at most.
 
+### The shared wardrobe: everybody past the near tier (2026-12-25)
+
+An own mesh is about 6 MB of video memory a person, so only the nearest sixteen have one. Everybody else had
+their clothes painted on the shared body, and a shoe past fifteen metres was a bare foot with its toes, in the
+colour of the shoe. A garment need not be made for each person, though: the shared body carries its shape as
+targets the GPU adds, and so can a garment on it.
+
+- **Each garment is sewn ONCE for a body** (`look::wardrobe::shared_garment`): on the body as made, and how each
+  of its 15 shape targets moves every point. The same code that dresses a near person places it (`Sewn`, with
+  the skirt's hang), so somebody walking up keeps their clothes. Everybody who wears it draws the same points,
+  shaped and moved by their own rows of the palette.
+- **What shows is worked out once for an outfit** (`look::wardrobe::outfit`): the body's triangles left out under
+  its garments by the near person's rules, the shoes' under the trousers, and how much the shoes raise the
+  wearer (`FootRig::in_shoes`). Skin under cloth is not drawn at all.
+- **On the GPU a garment is more vertices behind the body's own** in the same three buffers
+  (`renderer/skin_wardrobe.rs`), and an outfit a few ranges of the index buffer: nothing new to bind, no
+  skinning of its own. The room is allocated with the body, for every garment of the library once and the
+  outfits' lists. The shape targets are therefore laid out vertex by vertex, as six half floats (12 bytes a
+  target, not 32). Memory: about 15 MB a body (59,638 points for every outfit, shoe and hat, and the lists), of which the
+  packing gives back 6.
+- **What it draws**: the ship's outfits are up to 48,056 triangles a person on the man's body and 36,908 on the woman's,
+  where the painted body was 27,860. For the shadows up to 27,005 points a person are skinned, before 19,158.
+- **Sewn off the frame** the first time anybody wears an outfit (`engine/shared_clothes.rs`), at most two at once,
+  one onto the GPU a frame. Until then its wearers are painted, as before. The library read again (every few
+  seconds with the reuse switch off) empties the wardrobe.
+- **Pictures**: the garment texture pools' own, when the pools planned for the near tier hold every garment's
+  picture at once (they do at every level offered today); else each garment in its mean colour, so nobody far
+  off takes a picture from somebody near.
+- **Somebody near whose own mesh is still being built** is drawn this way too.
+
 ### Garment texture levels
 
+- **Eight pieces of clothing have folds of our own** (2026-12-25), because MakeHuman made them with none: how, in
+  [bodies-from-bones.md](bodies-from-bones.md), "Folds in cloth". The 2K pack is version 2 for it.
 - **The levels are data** (`data/gui/garment_textures.json`: 512, 1K, 2K, 4K; 1K the default), and **a garment
   is never drawn larger than its own colour map was made** (`garments.ron`'s `art_px`). 24 garments were made at
   2048 (the 12 outfits, 2 hats and 10 hair styles), the 6 shoes at 1024, the 16 brows and lashes at 512. No
@@ -918,7 +955,8 @@ written whole, and both are planned again whenever the library is read again.
 
 ### Known limits
 
-- Middle bodies wear tinted regions, not garments, so a person changes look at 15 m.
+- Past the near tier hair is painted on the head, the suit on the body, and the detail sliders do not show, so a
+  person still changes a little at 15 m. Plates are not drawn there.
 - With anti-aliasing Off, the player's own hair fringe is not blended on a planet (their body stands in render
   space there, which has no transparent list; the solid core is drawn).
 - Hair has no strand-depth occlusion or deep shadow map (next rungs: Yuksel and Keyser 2008, then strands).
@@ -985,6 +1023,12 @@ player sees their own body in first person; other players see where someone look
   staff, two_handed, flat), curls each finger's joints, **blended per finger**: a finger a grip does not name keeps
   the clip's own pose. Held things sit in `grip_r` and `grip_l` (`data/equipment.csv`'s `grip`); one whose grip has a
   second hand puts both hands on one shaft carried in front (`two_handed_limbs`).
+- **On a planet the ground moves (2026-12-26).** Whoever walks there stays where they are in the picture's own space and the ground goes by
+  under them. Read as standing still, they glided with still legs and left no track in the snow. Each frame says how far the ground went
+  (`feet_ground::ground_went`): the motion is read without it (`own_motion`, upright whatever way up is there) and a foot held to the
+  ground goes along with it (`FootPlacer::carried`). A walk there is, foot for foot, the walk aboard (`a_walk_on_a_planet_is_a_walk`).
+  A tram's floor is the same case (`Rides::took`, `feet_in_a_tram_stand_as_they_do_on_a_platform`). Where up turns with every step, only
+  the way since the last frame is turned upright, never the place itself (`a_walk_round_a_drum_is_a_walk`).
 - **Look-at.** The neck, upper neck and head turn toward a point (shares 0.3, 0.3, 0.4, within 70 degrees of yaw,
   40 up and 55 down), then the eyes take what is left (25 and 20 degrees), at a person's turn rate
   (`turning::LOOK`, 150 degrees a second). The player's head follows the camera's aim, another player's their yaw
@@ -1087,6 +1131,44 @@ than any face. Now everybody stands at ease, each in a way of their own, and the
 - **Not built:** leaning on a wall or a rail, sitting down on what is near, shifting the weight from one leg to the other,
   and gestures that go with what is said. A hand on the hip is put there from the joints, so on somebody much heavier than
   the body as made it can go into them.
+
+## 20. A face that lives (2026-12-25)
+
+People near you blink, look about, and now and then meet your eye; they look content and now and then smile. The operator, of two people on a
+street: they look "very outside graphics wise compared to the rest of the ship"; a face that never moves was part of it.
+
+- **Eight joints more, in a near person's own mesh alone** (`crates/humanity-animation/src/face.rs`): one for each lid,
+  turning about the middle of its eyeball, one for each corner of the mouth and one for each cheek. They hang on the head, and their
+  palette rows follow the body's. The body's own skeleton, its clips and everybody further off know nothing of them.
+- **What goes with a lid is measured on the face as shaped** (`FaceRig::new`, `hang`): the opening between the lids as
+  the eye's own look has it (`eyes::Opening`), and from it how far each lid has to go at every place along it. So eyes of every
+  size and slant shut over their whole width, the lashes with them. Shutting is seven eighths the upper lid's work.
+- **The eyes** rest on one thing for a second or two, jump (21 ms and 2.2 ms a degree) and rest again, mostly near straight ahead.
+  When you stand within 5 m and nearly in front of somebody, about two of five rests are on you: each eye is aimed by itself, so up
+  close they turn in. The upper lid follows four fifths of a look up or down, the lower a third.
+- **Blinks** come about every four seconds, each person in their own time, a few of them twice. Someone lying down has their eyes shut.
+- **Nobody's face is blank** (2026-12-28; the operator: "Can we have them be happy/glad/pleased?"). At rest it shows a share of a whole
+  smile, each person's own, by their mood: content for most, busy at a workplace, tired for some late in the evening, startled in an
+  alarm. Moods are rows in `characters.ron` (`face`, `moods`).
+- **A whole smile** takes the corners of the mouth up 4.2 mm and out 3.4 mm, the cheeks up 2.6 mm and the lower lids up 5 degrees: a mouth
+  that smiles alone looks false. Each person's goes more up or more out, and one side a little further.
+- **It is meant for somebody.** When somebody comes up to them or looks at them, when they talk with you or are your friend, or when
+  somebody else stands before them, it mostly warms into a whole smile after a moment of their own, stays some seconds and fades
+  over two to four (`Feeling` in `face.rs`, `warms` in the file). They look at whom they smile at. So a room never smiles all at once.
+- **To look at it:** showcase `smile`: `0` everybody at rest, `1` a whole smile, `auto` as they feel.
+- **Not there yet:** the fold from nose to mouth and the small lines by the eyes that a smile deepens, and lips that move in talk.
+- **Nothing is sent.** What a face does is worked out from the clock, whose it is (`moves`) and who has come up to them, on each
+  person's own computer, so two people beside each other may each find that somebody is looking at them. Your own eyes go where you
+  look and blink; you see it in a mirror. Somebody posed for a photograph holds still, content or smiling.
+- **The man's eyes stand 6.5 degrees wider open** than MakeHuman made them (`eyes_open_deg` in his body's file). His upper lids lay
+  across the pupils, which read as a scowl.
+- **The numbers** are `face` in `data/characters/characters.ron`.
+- **The checks:** `people_blink_each_in_their_own_time`, `eyes_now_and_then_meet_whoever_stands_in_front`,
+  `a_face_rests_content_and_warms_to_whoever_comes_up` and `a_mood_shows` (`face.rs`), and
+  `a_face_blinks_looks_and_smiles` (`src/engine/animation_look_tests.rs`): rays from the middle of each eyeball against the skin as
+  the rows move it, on both bodies.
+
+Not yet: lips that move with a person's voice, brows, and a head that turns to whoever it meets (a crew member's does, section 17).
 
 ## References
 

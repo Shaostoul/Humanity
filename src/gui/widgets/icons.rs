@@ -35,6 +35,11 @@ impl Icon {
             own(painter, rect, color);
         }
     }
+
+    /// Is it a picture, round and in its own colours ([`pictures::is_picture`])? A corner shows one larger.
+    pub fn is_picture(&self) -> bool {
+        self.file.as_deref().is_some_and(pictures::is_picture)
+    }
 }
 
 impl From<Painter> for Icon {
@@ -777,6 +782,16 @@ pub fn paint_apps(painter: &egui::Painter, rect: Rect, color: Color32) {
     }
 }
 
+/// A sunflower: twelve petals round a ring, for Life's picture where its file is not there.
+pub fn paint_sunflower(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let (c, r) = (rect.center(), rect.width().min(rect.height()) / 2.0);
+    for k in 0..12 {
+        let out = Vec2::angled(k as f32 * std::f32::consts::TAU / 12.0);
+        painter.line_segment([c + out * r * 0.5, c + out * r * 0.92], Stroke::new(r * 0.2, color));
+    }
+    painter.circle_stroke(c, r * 0.36, Stroke::new(r * 0.14, color));
+}
+
 /// Play — a right-pointing filled triangle (the universal "play / start"
 /// glyph). Marks the dedicated nav button that drops into the 3D first-person
 /// game world (operator 2026-06-07: "add a dedicated button for the FPS game
@@ -1195,7 +1210,8 @@ pub(crate) fn names_in_source() -> Vec<String> {
 pub fn painted(name: &str) -> Option<Painter> {
     Some(match name {
         "humanity" => paint_humanity,
-        "games" => paint_play,
+        "games" | "helmet" | "helmet-seal" => paint_play,
+        "sunflower-ship" => paint_sunflower,
         "chat" => paint_chat,
         "home" => paint_house,
         "apps" => paint_apps,

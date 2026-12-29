@@ -398,7 +398,7 @@ mod tests {
             .expect("a World context must exist - it is what the FPS view shows");
         assert!(world.binds.len() > 10, "the World keymap lost most of its rows");
         // Every developer key the key handler owns is DESCRIBED here, since this list is the only
-        // place a player can discover them (v0.1109 added F9 = dev flight).
+        // place a player can discover them (F9 leaves your body).
         let developer = humanity_core::input::bindings::Keymap::shipped();
         for action in developer.in_group("developer").chain([GameAction::KeymapOverlay]) {
             let wanted = format!("{{{}}}", action.id());

@@ -15,6 +15,7 @@
 //! reprojection basis arrives through this pass's own uniform, not the
 //! megashader camera pads).
 
+use super::hand_in::TakesWork;
 use wgpu::util::DeviceExt;
 
 /// Per-frame camera state the resolve needs, stashed by the pad-poke
@@ -211,7 +212,7 @@ impl CloudResolvePass {
     pub fn render(
         &self,
         device: &wgpu::Device,
-        queue: &wgpu::Queue,
+        queue: &impl TakesWork,
         encoder: &mut wgpu::CommandEncoder,
         march_color: &wgpu::TextureView,
         march_dist: &wgpu::TextureView,

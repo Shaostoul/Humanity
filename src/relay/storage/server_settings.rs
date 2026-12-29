@@ -417,7 +417,7 @@ impl Storage {
     /// row is missing for some reason (defensive — the migration
     /// inserts the row at startup).
     pub fn get_server_settings(&self) -> Result<ServerSettings, rusqlite::Error> {
-        self.with_conn(|conn| {
+        self.look_up(|conn| {
             match conn.query_row(
                 "SELECT max_chars_unverified, max_chars_verified, max_chars_mod, max_chars_admin,
                         image_sharing_enabled, file_sharing_enabled, max_upload_mb,

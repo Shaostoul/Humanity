@@ -394,7 +394,10 @@ impl Taa {
 /// and a blended one leaves as it is. `writes_depth` decides the motion: an opaque or depth-writing PSO writes all of
 /// it (REPLACE), a blended one writes only the responsive mask (z), as the larger of what is there
 /// and its own coverage. EVERY scene PSO takes its targets from here (`pipeline.rs` tests).
-pub fn scene_targets(scene_format: wgpu::TextureFormat, blend: wgpu::BlendState, writes_depth: bool) -> [Option<wgpu::ColorTargetState>; 3] {
+///
+/// The fourth is the SURFACE target (renderer/reflect.rs): what the reflections pass must know of the
+/// surface in each pixel, written and left as the near shade's is.
+pub fn scene_targets(scene_format: wgpu::TextureFormat, blend: wgpu::BlendState, writes_depth: bool) -> [Option<wgpu::ColorTargetState>; 4] {
     let motion = if writes_depth {
         wgpu::ColorTargetState { format: MOTION_FORMAT, blend: None, write_mask: wgpu::ColorWrites::ALL }
     } else {
@@ -406,10 +409,11 @@ pub fn scene_targets(scene_format: wgpu::TextureFormat, blend: wgpu::BlendState,
         blend: None,
         write_mask: if writes_depth { wgpu::ColorWrites::ALL } else { wgpu::ColorWrites::empty() },
     };
-    [Some(wgpu::ColorTargetState { format: scene_format, blend: Some(blend), write_mask: wgpu::ColorWrites::ALL }), Some(motion), Some(near)]
+    let surf = wgpu::ColorTargetState { format: super::reflect::SURF_FORMAT, ..near.clone() };
+    [Some(wgpu::ColorTargetState { format: scene_format, blend: Some(blend), write_mask: wgpu::ColorWrites::ALL }), Some(motion), Some(near), Some(surf)]
 }
 
-/// How a scene pass opens the motion and near shade targets (`Renderer::motion_attachments`).
+/// How a scene pass opens what goes beside the colour (`Renderer::motion_attachments`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MotionLoad {
     Clear,
@@ -418,14 +422,16 @@ pub enum MotionLoad {
 }
 
 /// What every scene pass writes beside its colour, at the size of the depth buffer it goes with (the window's, or an
-/// off-screen view's scratch): the motion target and the near shade's word on each surface's light. One value, so the
-/// two are always made, swapped and dropped together.
+/// off-screen view's scratch): the motion target, the near shade's word on each surface's light, and the surface
+/// target (renderer/reflect.rs). One value, so the three are always made, swapped and dropped together.
 #[derive(Clone)]
 pub(super) struct SceneBuffers {
     pub motion: wgpu::Texture,
     pub motion_view: wgpu::TextureView,
     pub near: wgpu::Texture,
     pub near_view: wgpu::TextureView,
+    pub surf: wgpu::Texture,
+    pub surf_view: wgpu::TextureView,
 }
 
 impl SceneBuffers {
@@ -446,7 +452,8 @@ impl SceneBuffers {
         };
         let (motion, motion_view) = make("TAA Motion Target", MOTION_FORMAT);
         let (near, near_view) = make("Near Shade Target", super::near_shade::SHARE_FORMAT);
-        Self { motion, motion_view, near, near_view }
+        let (surf, surf_view) = make("Surface Target", super::reflect::SURF_FORMAT);
+        Self { motion, motion_view, near, near_view, surf, surf_view }
     }
 
     pub(super) fn fits(&self, width: u32, height: u32) -> bool {
@@ -454,7 +461,7 @@ impl SceneBuffers {
     }
 
     pub(super) fn bytes(&self) -> u64 {
-        crate::renderer::gpu_costs::texture_bytes(&self.motion) + crate::renderer::gpu_costs::texture_bytes(&self.near)
+        [&self.motion, &self.near, &self.surf].map(crate::renderer::gpu_costs::texture_bytes).iter().sum()
     }
 }
 
@@ -580,6 +587,7 @@ impl Renderer {
             self.eyes.cut();
         }
         self.taa.motion_cleared.set(false);
+        self.reflect_begin_frame();
         self.taa.last = Some(LastFrame { scene: cur_scene, cel: cur_cel, eye, size });
         self.taa.body_last = self.taa.body_now.take();
         self.taa.reset_asked = false;
@@ -623,7 +631,9 @@ impl Renderer {
         let f = self.taa.now.get();
         u.prev_view_proj = u.view_proj;
         u.taa = [0.0, 0.0, 0.0, u.sun_color[3]];
-        u.taa_hash = [0.0; 4];
+        // The reflections pass follows this one: glossy surfaces leave it their mirror half.
+        let mirrored = if self.reflections_follow() { 1.0 } else { 0.0 };
+        u.taa_hash = [0.0, 0.0, 0.0, mirrored];
         if !f.moves {
             return;
         }
@@ -635,7 +645,7 @@ impl Renderer {
                 return;
             }
             u.taa = [j[0], j[1], 2.0, u.sun_color[3]];
-            u.taa_hash = [f.phase as f32, if f.hashed { 1.0 } else { 0.0 }, 0.0, 0.0];
+            u.taa_hash = [f.phase as f32, if f.hashed { 1.0 } else { 0.0 }, 0.0, mirrored];
             return;
         }
         if self.offscreen_view_active() {
@@ -645,7 +655,7 @@ impl Renderer {
         u.taa = [j[0], j[1], if f.live { 2.0 } else { 1.0 }, u.sun_color[3]];
         // Hashed alpha (rung 1b): the phase picks the threshold's stratum; the flag is the same one
         // `hashed_skips` reads, so the hair's core draws the fringe exactly when its pass is left out.
-        u.taa_hash = [f.phase as f32, if f.hashed { 1.0 } else { 0.0 }, f.finer, 0.0];
+        u.taa_hash = [f.phase as f32, if f.hashed { 1.0 } else { 0.0 }, f.finer, mirrored];
     }
 
     /// The celestial pass's colour uniform (`render_celestial_onto`): the celestial camera with this
@@ -687,11 +697,11 @@ impl Renderer {
         }
     }
 
-    /// The motion and near shade attachments a scene pass adds beside its colour, in that order. `Clear` (the
+    /// The motion, near shade and surface attachments a scene pass adds beside its colour, in that order. `Clear` (the
     /// celestial opaque pass, the first of every view) clears them to the sky sentinel and to nothing;
     /// `ClearIfFirst` (the scene opaque pass) clears them only when no pass did yet this view (a frame with no
     /// celestial pass); `Load` keeps what is there.
-    pub(super) fn motion_attachments(&self, how: MotionLoad) -> [Option<wgpu::RenderPassColorAttachment<'_>>; 2] {
+    pub(super) fn motion_attachments(&self, how: MotionLoad) -> [Option<wgpu::RenderPassColorAttachment<'_>>; 3] {
         let clear = match how {
             MotionLoad::Clear => {
                 self.taa.motion_cleared.set(true);
@@ -700,7 +710,7 @@ impl Renderer {
             MotionLoad::ClearIfFirst => !self.taa.motion_cleared.replace(true),
             MotionLoad::Load => false,
         };
-        [&self.beside.motion_view, &self.beside.near_view].map(|view| {
+        [&self.beside.motion_view, &self.beside.near_view, &self.beside.surf_view].map(|view| {
             Some(wgpu::RenderPassColorAttachment {
                 view, depth_slice: None,
                 resolve_target: None,
@@ -880,7 +890,7 @@ impl Renderer {
             pass.set_bind_group(0, &sharpen_bg, &[]);
             pass.draw(0..3, 0..1);
         }
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
         self.taa.cur.set(write);
         self.taa.settled.set(self.taa.settled.get().saturating_add(1));
     }

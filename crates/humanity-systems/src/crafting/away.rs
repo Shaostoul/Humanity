@@ -308,9 +308,7 @@ impl CraftingSystem {
     ) -> AwayReport {
         let report = self.run_away_machines(world, data, work, player, recipes, items, kits, fluids);
         if let Some(msg) = notice(&report, items) {
-            if let Some(Ok(mut n)) = data.get::<Mutex<Vec<String>>>("player_notices").map(|m| m.lock()) {
-                n.push(msg);
-            }
+            crate::notices::home(data, msg);
         }
         log::info!(
             "Offline catch-up: the machines ran {} batches in {:.0} s away ({:?})",
@@ -440,7 +438,7 @@ impl CraftingSystem {
                 if let Some(recipe) = recipes.running(&rid) {
                     let full = crate::refining::goods_of(data, recipe, |id| ledger.in_store(id));
                     let recipe = full.as_ref();
-                    Self::deliver_goods(world, data, recipe, player, m.pad, items, kits, true, false, crate::notices::world, self.draws.rng(data), None, None);
+                    Self::deliver_goods(world, data, recipe, player, m.pad, items, kits, true, false, crate::notices::home, self.draws.rng(data), None, None);
                     ledger.collect_filed(data);
                     Self::credit_craft(data, recipe, None);
                     for (id, q) in &recipe.outputs {

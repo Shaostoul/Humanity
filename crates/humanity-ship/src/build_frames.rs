@@ -116,6 +116,11 @@ pub fn plot_frame_id(plot_id: &str) -> String {
     format!("{PLOT_PREFIX}{plot_id}")
 }
 
+/// The plot a frame's id names, whether it is aboard or not: `r0-38-0` of `plot:r0-38-0`. None for a shared space's.
+pub fn plot_of_frame(frame: &str) -> Option<&str> {
+    parse_frame_id(frame).and_then(|(kind, place)| (kind == FrameKind::Plot).then_some(place))
+}
+
 /// The frame id of the shared space `zone_id`: `zone:commons`.
 pub fn zone_frame_id(zone_id: &str) -> String {
     format!("{ZONE_PREFIX}{zone_id}")

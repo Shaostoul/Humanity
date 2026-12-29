@@ -212,7 +212,8 @@ pub use tree::{tree_node, tree_leaf, tree_leaf_colored, TreeState, TreeNodeRespo
 /// How deep the camera is under the sea. (Until 2026-12-23 a wash of colour over the whole screen stood in for
 /// the water; the water itself takes the light now, `underwater_apply` and `day_under` in the shaders.)
 pub fn draw_depth_readout(ctx: &egui::Context, state: &super::GuiState) {
-    if !state.world.underwater {
+    // With the display off it is off too: a film of a dive has no number in it.
+    if !state.world.underwater || !state.world.show_hud {
         return;
     }
     let painter = crate::gui::layers::painter(ctx, egui::Id::unique("underwater_depth"), crate::gui::layers::Layer::Page);
@@ -619,6 +620,25 @@ pub fn hold_to_confirm_at(
     let tooltip = hold_tooltip(ui.ctx(), tooltip);
     resp.on_hover_text(tooltip);
     fired
+}
+
+/// THE RING THAT FILLS while something is held: a faint whole circle, and over it an arc from 12 o'clock, clockwise,
+/// `share` of the way round. Its colour runs through the rainbow in 0.8 s, faster than anything else on screen, so
+/// that people see something is happening; with no `time_s` (Reduce motion) it keeps the accent colour. The hold
+/// button of the chat (pages/chat.rs) and the town square's map (gui/floor_map.rs) draw it.
+pub fn fill_ring(painter: &egui::Painter, theme: &Theme, center: egui::Pos2, r: f32, wide: f32, share: f32, time_s: Option<f64>) {
+    painter.circle_stroke(center, r, egui::Stroke::new(wide, theme.border()));
+    if share <= 0.0 {
+        return;
+    }
+    let color = time_s.map_or(theme.accent(), |s| row::rgb_from_time(s * 15.0));
+    let n = 48usize;
+    let filled = ((n as f32 * share).ceil() as usize).clamp(1, n);
+    let at = |k: usize| {
+        let a = std::f32::consts::TAU * (k as f32 / n as f32) - std::f32::consts::FRAC_PI_2;
+        center + r * egui::vec2(a.cos(), a.sin())
+    };
+    painter.add(egui::Shape::line((0..=filled).map(at).collect(), egui::Stroke::new(wide, color)));
 }
 
 /// Emit a per-setting DESCRIPTION — the muted help line that sits under one
@@ -2263,6 +2283,30 @@ pub fn rgb_section_divider(ui: &mut Ui, theme: &Theme) {
 #[cfg(test)]
 #[path = "settings_row_tests.rs"]
 mod settings_row_tests;
+
+#[cfg(test)]
+mod depth_readout_tests {
+    use crate::gui::GuiState;
+
+    /// THE DEPTH IS PART OF THE DISPLAY: it shows under water, and not with the display off (a picture of a dive had "12 m" in it).
+    ///
+    /// Seen red (2026-12-26) before the display was asked: "1 drawn with the display on, 1 with it off"
+    #[test]
+    fn the_depth_shows_under_water_and_goes_with_the_display() {
+        let drawn = |s: &GuiState| {
+            let ctx = crate::gui::headless::context();
+            crate::gui::fonts::install_font_fallbacks(&ctx);
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 900.0))), ..Default::default() };
+            ctx.run_pass(input, |ctx| super::draw_depth_readout(ctx, s)).shapes.len()
+        };
+        let mut s = GuiState::default();
+        (s.world.underwater, s.world.underwater_depth_m) = (true, 12.0);
+        let shown = drawn(&s);
+        s.world.show_hud = false;
+        let hidden = drawn(&s);
+        assert!(shown == 1 && hidden == 0, "{shown} drawn with the display on, {hidden} with it off");
+    }
+}
 
 #[cfg(test)]
 mod slider_snap_tests {

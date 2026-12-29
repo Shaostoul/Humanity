@@ -1,6 +1,26 @@
 {
   "words": {
+    "name/Steel": "Acero",
+    "note/Strong structural metal, the usual choice aboard the ship. High strength, conducts heat.": "Metal estructural resistente, la elección habitual a bordo de la nave. Muy fuerte, conduce el calor.",
+    "name/Concrete": "Concreto",
+    "note/Cheap + fire-resistant; very strong in compression, weak in tension (so it is reinforced).": "Barato + resistente al fuego; muy fuerte a la compresión, débil a la tracción (por eso se refuerza).",
     "name/Oak": "Roble",
-    "name/Pine": "Pino"
+    "note/Dense renewable hardwood; warm, workable, good along the grain.": "Madera dura, densa y renovable; cálida, fácil de trabajar, buena a lo largo de la veta.",
+    "name/Tempered glass": "Vidrio templado",
+    "note/Clear safety glass; lets daylight through, shatters into blunt pieces.": "Vidrio de seguridad transparente; deja pasar la luz del día y se rompe en trozos sin filo.",
+    "name/Aluminum": "Aluminio",
+    "note/Light, corrosion-resistant metal; a third the density of steel.": "Metal ligero y resistente a la corrosión; un tercio de la densidad del acero.",
+    "name/Pine": "Pino",
+    "note/Light, cheap, fast-growing softwood; common framing timber.": "Madera blanda, ligera, barata y de crecimiento rápido; común en armazones.",
+    "name/Granite": "Granito",
+    "note/Hard igneous stone; very durable + decorative, heavy to move.": "Piedra ígnea dura; muy durable + decorativa, pesada de mover.",
+    "name/HDPE plastic": "Plástico HDPE",
+    "note/Tough, recyclable, food-safe polymer; floats, resists chemicals.": "Polímero resistente, reciclable y apto para alimentos; flota y resiste productos químicos.",
+    "name/Steel balustrade": "Balaustrada de acero",
+    "note/A guard, not a solid wall: steel posts, balusters under 100 mm apart and a top rail (the guard structure type). Make the wall as tall as the guard, 1.0 m in the homestead.": "Una baranda, no una pared maciza: postes de acero, balaustres separados menos de 100 mm y una barra superior (el tipo de estructura baranda). Haz la pared tan alta como la baranda, 1.0 m en la casa autosuficiente.",
+    "name/Oak balustrade": "Balaustrada de roble",
+    "note/A guard in oak: posts, balusters under 100 mm apart and a top rail (the guard structure type). Make the wall as tall as the guard, 1.0 m in the homestead.": "Una baranda de roble: postes, balaustres separados menos de 100 mm y una barra superior (el tipo de estructura baranda). Haz la pared tan alta como la baranda, 1.0 m en la casa autosuficiente.",
+    "name/Greenhouse glass": "Vidrio de invernadero",
+    "note/Tempered panes in an aluminium frame on a low solid wall. The wall keeps soil and barrows off the glass; the frame is painted as your home's trim.": "Paneles templados en un marco de aluminio sobre un muro bajo y macizo. El muro protege el vidrio de la tierra y de las carretillas; el marco va pintado como las molduras de tu casa."
   }
 }

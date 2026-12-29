@@ -1,0 +1,17 @@
+{
+  "words": {
+    "name/First Steps": "Mga unang hakbang",
+    "description/Your first ten minutes aboard: check on yourself, eat, plant, make a tool, bring home a load of asteroid rock and make iron of it, build something, then step out of your own front door.": "Ang unang sampung minuto mo sa barko: tingnan ang lagay mo, kumain, magtanim, gumawa ng gamit, mag-uwi ng isang kargang bato mula sa asteroid at gawin itong bakal, magtayo ng isang bagay, tapos lumabas sa sarili mong pinto sa harap.",
+    "description/Check your vitals: press I, see Avatar > Status": "Tingnan ang lagay ng katawan mo: pindutin ang I, tapos Avatar > Status",
+    "description/Eat something: press I, click a Basic Ration, then Eat": "Kumain: pindutin ang I, i-click ang Simpleng rasyon, tapos Kainin",
+    "description/Plant: I > Your home > Garden > Variety Greens and Beans": "Magtanim: I > Bahay mo > Taniman > Iba't ibang madahong gulay at Beans",
+    "description/Craft a tool: I > Workshop > Carve Fishing Rod > Craft": "Gumawa ng gamit: I > Pagawaan > Umukit ng pamingwit > Gawin",
+    "description/Get rock: I > Your home > Mining > M-12 > Launch drone": "Kumuha ng bato: I > Bahay mo > Pagmimina > M-12 > Paliparin ang drone",
+    "description/Get iron: Workshop > Refine Metallic Rock, or just wait": "Kumuha ng bakal: Pagawaan > I-refine ang batong may metal, o maghintay lang",
+    "description/Build a chest: Workshop > Structures > Build, aim, then E": "Gumawa ng baul: Pagawaan > Mga istruktura > Itayo, itutok, tapos E",
+    "description/Step out your front door and look out on {front_door_opens_on}": "Lumabas sa pinto sa harap ng bahay mo at tumanaw sa labas: {front_door_opens_on}",
+    "name/Toolsmith": "Panday ng mga gamit",
+    "description/Put your metal to work, forge your first hand tool.": "Gamitin na ang metal mo: pandayin ang una mong kasangkapan.",
+    "description/Forge a hammer: I > Workshop > Craft Hammer > Craft": "Magpanday ng martilyo: I > Pagawaan > Gumawa ng martilyo > Gawin"
+  }
+}

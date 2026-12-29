@@ -409,6 +409,7 @@ impl<'a> Button<'a> {
         };
         let response = match self.tooltip_above {
             Some(bar_top) => {
+                super::hint::tell_every(&response);
                 show_tip_above(ui, &response, self.name, &tip, bar_top);
                 response
             }

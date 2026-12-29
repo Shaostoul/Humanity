@@ -30,16 +30,21 @@ fn in_the_cloud() -> Flash {
 
 /// The red it draws, row by row: land everywhere `land_m` off (None: sky), cloud everywhere `cloud_m` off.
 fn drawn(gpu: &crate::renderer::test_gpu::Gpu, flash: &Flash, seen: &Seen, land_m: Option<f32>, cloud_m: f32) -> Vec<Vec<f32>> {
+    drawn_with(gpu, flash, seen, land_m, (1, 1), &[cloud_m])
+}
+
+/// The same, with a picture of how far off the cloud begins, its rows from the top.
+fn drawn_with(gpu: &crate::renderer::test_gpu::Gpu, flash: &Flash, seen: &Seen, land_m: Option<f32>, wide_tall: (u32, u32), cloud_m: &[f32]) -> Vec<Vec<f32>> {
     use wgpu::util::DeviceExt;
     let (device, queue) = (&gpu.device, &gpu.queue);
     let size = wgpu::Extent3d { width: SIZE.0, height: SIZE.1, depth_or_array_layers: 1 };
     let texture = |size, format, usage| {
         device.create_texture(&wgpu::TextureDescriptor { label: None, size, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage, view_formats: &[] })
     };
-    let texel = |format, bytes: &[u8]| {
+    let texel = |format, (width, height): (u32, u32), bytes: &[u8]| {
         let d = wgpu::TextureDescriptor {
             label: None,
-            size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
+            size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
             mip_level_count: 1,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
@@ -54,7 +59,8 @@ fn drawn(gpu: &crate::renderer::test_gpu::Gpu, flash: &Flash, seen: &Seen, land_
     let out = texture(size, SCENE_FORMAT, U::RENDER_ATTACHMENT | U::COPY_SRC);
     let view = out.create_view(&Default::default());
     let half: Vec<u8> = [0.0, 0.0, 0.0, 1.0].iter().flat_map(|v| f32_to_f16_bits(*v).to_le_bytes()).collect();
-    let clouds = [texel(SCENE_FORMAT, &half), texel(wgpu::TextureFormat::R32Float, &(cloud_m / 1000.0).to_le_bytes())];
+    let away: Vec<u8> = cloud_m.iter().flat_map(|m| (m / 1000.0).to_le_bytes()).collect();
+    let clouds = [texel(SCENE_FORMAT, (1, 1), &half), texel(wgpu::TextureFormat::R32Float, wide_tall, &away)];
     let p = seen.projection.to_cols_array_2d();
     // (View depth is m32 / (depth + m22).)
     let clear = land_m.map_or(0.0, |m| p[3][2] / m - p[2][2]);
@@ -106,6 +112,24 @@ fn a_cloud_glows_round_its_channel() {
     assert!(hill.iter().flatten().all(|v| *v == 0.0), "seen through a hill");
     let far_land = drawn(&gpu, &flash, &s, Some(9000.0), 2500.0);
     assert!(far_land[y][SIZE.0 as usize / 2] > 0.0, "land behind the cloud hid it");
+}
+
+/// A WISP IN FRONT OF THE LIT CLOUD IS NO SHADOW ON IT (the tour of 2026-12-25 found a dark hand round a near bolt): where a shred hangs a
+/// kilometre and a half before it, the cloud's light still comes through.
+/// Seen red (2026-12-26) with the one place looked at alone: "the shreds stand dark before the cloud: 0.08 of its light is left"
+#[test]
+fn a_wisp_before_the_cloud_is_no_shadow() {
+    let Some(gpu) = open(Ask::new("a wisp before a flash")) else { return println!("no graphics card that may be used: not run") };
+    let (s, flash) = (seen(75.0, 1.0), in_the_cloud());
+    let bare = drawn(&gpu, &flash, &s, None, 2500.0);
+    // Two shreds, three pixels wide, over the whole height.
+    let shred = |x: u32| (79..82).contains(&x) || (100..103).contains(&x);
+    let away: Vec<f32> = (0..SIZE.0 * SIZE.1).map(|i| if shred(i % SIZE.0) { 1000.0 } else { 2500.0 }).collect();
+    let with = drawn_with(&gpu, &flash, &s, None, SIZE, &away);
+    let y = ((0.5 - 0.5 * (1.0_f32 / 3.0) / (37.5_f32.to_radians()).tan()) * SIZE.1 as f32) as usize;
+    let least = (70..110).map(|x| with[y][x] / bare[y][x]).fold(f32::MAX, f32::min);
+    println!("behind the shreds {least:.2} of the light is left");
+    assert!(least > 0.85, "the shreds stand dark before the cloud: {least:.2} of its light is left");
 }
 
 /// A BOLT IS SEEN HOWEVER FAR, every row of it, gives the light its width and brightness say, and is behind the hills.

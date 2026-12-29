@@ -101,7 +101,9 @@ pub mod new_packs;
 pub mod server_rules;
 /// When the 3D world is prepared (Settings > Graphics, 2026-11-20); the engine's half is engine/world_prep.rs.
 pub mod world_prep_choice;
+#[cfg(feature = "native")] pub mod floor_map; // what a person at the town square's floor map reads (engine/floor_map.rs)
 #[cfg(feature = "native")] pub mod effects_row; // the effects row's panel and Dev page card (engine/effects_row.rs)
+#[cfg(feature = "native")] pub mod flood_hall; // the flood hall's panel (engine/flood_hall.rs)
 pub mod layers;
 pub mod kept_json; // a data file a page reads, read again when it changes (the Humanity row's pages)
 #[cfg(feature = "native")] pub mod home_door; // a knock at a home, as the two people see it (engine/home_door.rs)
@@ -876,8 +878,9 @@ impl GuiState {
         self.acting.stores_open
             || self.profile.privacy_tier_prompt_open
             || self.build.selected_machine.is_some_and(|i| i < self.build.machine_labels.len())
-            || self.world_dev.effects_row.open.is_some()
+            || self.world_dev.effects_row.is_open()
             || self.world_people.line.asks()
+            || self.world.astral.asks
     }
 
     /// A page shows `view` this frame (2026-10-04): a quest step that asks
@@ -904,7 +907,7 @@ impl GuiState {
     /// THE cheats gate (task #50; named for the Cheats page since 2026-12-11): the play mode
     /// must grant Cheats (mode == Dev) AND the cheats switch (on the Cheats page) must be on.
     /// Every cheat funnels through this one predicate -- the Cheats page (spawn, travel, fly,
-    /// stock up), the G walk-up creature editor, the F9 fly key and the fly/FTL per-frame sync --
+    /// stock up), the G walk-up creature editor, bringing your body to your ghost and the fly/FTL per-frame sync --
     /// so the surfaces can't drift apart. Both flags stay independently togglable (forever-dev
     /// norm: the mode is the master, cheats_enabled the extra kill-switch for demos).
     pub fn cheats_active(&self, theme: &theme::Theme) -> bool {

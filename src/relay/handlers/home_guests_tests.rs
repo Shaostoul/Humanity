@@ -58,15 +58,22 @@ impl Relay {
     async fn at_home(&self, key: &str, plot: &str) {
         self.lives_at(key, plot).await;
         let me = self.joins(key).await;
-        self.state.game_world.write().await.entities.get_mut(&me).expect("in the world").components["home_plot"] = json!({ "id": plot });
+        self.now_at_home(me, plot).await;
+    }
+
+    /// The home of `player` is at `plot` from now on.
+    async fn now_at_home(&self, player: u64, plot: &str) {
+        let mut world = self.state.game_world.write().await;
+        let plot = world.ship_plots.plot(plot).cloned().expect("a home of the ship");
+        world.set_home_plot(player, Some(&plot));
     }
 
     /// `player` stands on the street before the home on `plot`.
     async fn stands_before(&self, player: u64, plot: &str) {
         let mut world = self.state.game_world.write().await;
         let p = world.ship_plots.plot(plot).expect("a home of the ship");
-        let at = world.outside_of(plot, Vec3::from(p.origin) + Vec3::from(p.size) * 0.5);
-        world.entities.get_mut(&player).expect("in the world").position = at;
+        let at = world.ground().outside_of(plot, Vec3::from(p.origin) + Vec3::from(p.size) * 0.5);
+        world.update_position(player, at, [0.0, 0.0, 0.0, 1.0]);
     }
 
     /// `player` stands in the garden of the home on `plot`.
@@ -74,7 +81,7 @@ impl Relay {
         let mut world = self.state.game_world.write().await;
         let p = world.ship_plots.plot(plot).expect("a home of the ship");
         let at = Vec3::from(p.origin) + Vec3::new(p.size.0 * 0.5, 1.7, p.size.2 * 0.5);
-        world.entities.get_mut(&player).expect("in the world").position = at.to_array();
+        world.update_position(player, at.to_array(), [0.0, 0.0, 0.0, 1.0]);
     }
 
     /// Where `player` stands, as the server holds them.
@@ -204,15 +211,15 @@ async fn a_guest_whose_game_says_nothing_is_put_out_as_well() {
     let (inside, home) = (r.place(guest).await, r.place(hers).await);
     for (ago_s, out) in [(1.0, false), (LEAVE_S + 1.0, true)] {
         {
-            let mut world = r.state.game_world.write().await;
-            world.home_doors.open_to_everybody([ANNS.to_string()].into(), relay_now_s() - ago_s - 5.0);
-            world.home_doors.open_to_everybody(Default::default(), relay_now_s() - ago_s);
+            let world = r.state.game_world.read().await;
+            world.home_doors.change().open_to_everybody([ANNS.to_string()].into(), relay_now_s() - ago_s - 5.0);
+            world.home_doors.change().open_to_everybody(Default::default(), relay_now_s() - ago_s);
         }
         r.round().await;
         assert_eq!(r.place(guest).await != inside, out, "{ago_s} s after it shut");
     }
     let stands = r.place(guest).await;
-    assert!(!r.state.game_world.read().await.beside_home(Vec3::from(stands), ANNS, 0.0), "outside");
+    assert!(!r.state.game_world.read().await.ground().beside_home(Vec3::from(stands), ANNS, 0.0), "outside");
     r.round().await;
     let told = r.told(bo, "game_position_correction");
     assert_eq!(told.iter().map(|v| (v["reason"].clone(), v["position"].clone())).collect::<Vec<_>>(), [(json!("visit_over"), json!(stands))]);
@@ -232,7 +239,7 @@ async fn a_permit_made_up_for_my_own_plot_is_no_leave_for_who_comes_after_me() {
     crate::relay::handlers::shared_build::handle(&r.state, bo, "game_permit_check", &check).await;
     assert_eq!(r.told(bo, "game_permit_status").iter().map(|v| v["ok"].clone()).collect::<Vec<_>>(), [json!(true)], "his own home is open to him");
     let me = r.state.game_world.read().await.find_player_entity(bo).expect("he is in the world");
-    r.state.game_world.write().await.entities.get_mut(&me).expect("in the world").components["home_plot"] = json!({ "id": NEXT });
+    r.now_at_home(me, NEXT).await;
     assert!(r.shut(me, ANNS, false, 0.0).await && r.shut(me, ANNS, true, 0.0).await, "it is not his home any more");
 }
 
@@ -382,14 +389,14 @@ fn an_hour_after_a_knock_is_an_hour() {
     let garden = Vec3::from(p.origin) + Vec3::new(p.size.0 * 0.5, 1.7, p.size.2 * 0.5);
 
     let now = relay_now_s();
-    assert!(world.home_doors.knock(bo, ANNS, now - LET_IN_FOR_S - 1.0));
-    assert!(!world.home_doors.knock(bo, NEXT, now - LET_IN_FOR_S), "at whichever door");
-    assert!(world.home_doors.opens_after_knock(bo, ANNS, "a11ce0", now - LET_IN_FOR_S));
-    world.reread_let_in(bo, garden.to_array(), &db);
+    assert!(world.home_doors.change().knock(bo, ANNS, now - LET_IN_FOR_S - 1.0));
+    assert!(!world.home_doors.change().knock(bo, NEXT, now - LET_IN_FOR_S), "at whichever door");
+    assert!(world.home_doors.change().opens_after_knock(bo, ANNS, "a11ce0", now - LET_IN_FOR_S));
+    world.ground().reread_let_in(bo, garden.to_array(), &db);
     assert_eq!(world.shut_home(bo, garden, true, now), None, "a minute to go");
     assert!(world.shut_home(bo, garden, false, now).is_some(), "and not to come back in");
-    assert!(world.home_doors.knock(bo, ANNS, now - LET_IN_FOR_S + KNOCK_AGAIN_S), "he may knock again");
-    assert!(!world.home_doors.opens_after_knock(bo, ANNS, "a11ce0", now), "which she has to hear in time");
+    assert!(world.home_doors.change().knock(bo, ANNS, now - LET_IN_FOR_S + KNOCK_AGAIN_S), "he may knock again");
+    assert!(!world.home_doors.change().opens_after_knock(bo, ANNS, "a11ce0", now), "which she has to hear in time");
 }
 
 /// SHOWING SOMEBODY OUT of a home that is open to everybody: they stand on the street at once, though they never move; the
@@ -426,7 +433,7 @@ async fn whoever_is_shown_out_stands_on_the_street_and_stays_out() {
     assert_eq!(to_bo.first(), Some(&json!({ "type": SHOW_OUT, "plot": ANNS, "out": true })), "his door shuts");
     assert_eq!(to_bo.iter().map(|v| v["reason"].clone()).collect::<Vec<_>>(), [json!(null), json!("shown_out")]);
     assert_eq!(to_bo[1]["position"], json!(at), "and he is told where he stands now");
-    assert!(!r.state.game_world.read().await.beside_home(Vec3::from(at), ANNS, 0.0), "outside");
+    assert!(!r.state.game_world.read().await.ground().beside_home(Vec3::from(at), ANNS, 0.0), "outside");
     for inside in [false, true] {
         assert!(r.shut(guest, ANNS, inside, 0.0).await && !r.shut(other, ANNS, inside, 0.0).await, "shut to him alone");
     }
@@ -441,7 +448,7 @@ async fn whoever_is_shown_out_stands_on_the_street_and_stays_out() {
     r.moves_to(ann, NEXT).await;
     let tells = |plot: &str, out: bool| vec![json!({ "type": SHOW_OUT, "plot": plot, "out": out })];
     assert_eq!(r.told(bo, SHOW_OUT), tells(ANNS, false), "whoever lives there next has nothing against him");
-    let known = |r: &Relay| r.state.game_world.try_read().expect("nobody writes").home_doors.known_shown_out_of(bo, relay_now_s()).len();
+    let known = |r: &Relay| r.state.game_world.try_read().expect("nobody writes").home_doors.now().known_shown_out_of(bo, relay_now_s()).len();
     assert_eq!(known(&r), 0, "nor is he told where she went");
     r.round().await;
     assert_eq!(r.told(bo, SHOW_OUT), tells(NEXT, true), "but that a home everybody may come into is shut to him");
@@ -449,7 +456,7 @@ async fn whoever_is_shown_out_stands_on_the_street_and_stays_out() {
     r.round().await;
     assert!(r.told(bo, SHOW_OUT).is_empty(), "once");
     assert!(r.shut(guest, NEXT, false, 0.0).await && !r.shut(other, NEXT, false, 0.0).await, "nor does her moving house");
-    assert_eq!(r.state.game_world.read().await.home_doors.shown_out_of(bo, relay_now_s()), [NEXT]);
+    assert_eq!(r.state.game_world.read().await.home_doors.now().shown_out_of(bo, relay_now_s()), [NEXT]);
     assert!(r.shut(guest, NEXT, false, SHOWN_OUT_FOR_S - 60.0).await && !r.shut(guest, NEXT, false, SHOWN_OUT_FOR_S + 60.0).await, "for a day");
 
     r.shows_out(cy, bo, false).await;

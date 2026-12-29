@@ -1545,7 +1545,7 @@ pub fn after_resume(gui: &mut crate::gui::GuiState, save: &WorldSave, r: &Resume
     // said while held was about a world that is gone.
     gui.drop_held_world_notices();
     if let Some(msg) = away_notice(r) {
-        gui.world_notice(msg);
+        gui.home_notice(msg);
     }
     gui.homes.auto_mine_enabled = save.keep_mining.is_some();
     gui.homes.prev_auto_mine_enabled = gui.homes.auto_mine_enabled;

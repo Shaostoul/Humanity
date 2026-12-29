@@ -130,17 +130,23 @@ pub async fn forget_upload_token(state: &RelayState, token: Option<&str>) {
 /// reconnecting together could then both be sent the second one's token, and closing that socket
 /// (`forget_upload_token`) broke the other's uploads. Each socket's own token is the one it was
 /// given and the one its close forgets.
+///
+/// Who is here is read and let go before the statuses are asked for (BUG-795).
 pub async fn peer_list_for(state: &RelayState, public_key: &str, own_token: &str) -> Vec<crate::relay::relay::PeerInfo> {
     let owners = state.db.owner_keys().unwrap_or_default();
-    let keys = std::iter::once(public_key.to_string()).chain(owners.into_iter().filter(|k| k != public_key));
+    let keys: Vec<String> = std::iter::once(public_key.to_string()).chain(owners.into_iter().filter(|k| k != public_key)).collect();
+    // The name each goes by, of those who are here.
+    let here: Vec<Option<Option<String>>> = {
+        let peers = state.peers.read().await;
+        keys.iter().map(|key| peers.get(key).map(|p| p.display_name.clone())).collect()
+    };
     let statuses = state.user_statuses.read().await;
-    let peers = state.peers.read().await;
-    keys.map(|key| {
+    keys.into_iter().zip(here).map(|(key, here)| {
         let role = state.db.get_role(&key).unwrap_or_default();
         let own = key == public_key;
         let own_role = own.then(|| state.db.role_def(&role));
-        let here = peers.get(&key).filter(|_| own || !state.db.presence_hidden(&key));
-        let display_name = peers.get(&key).filter(|_| own).and_then(|p| p.display_name.clone()).or_else(|| state.db.current_name_for_key(&key).ok().flatten());
+        let here = here.filter(|_| own || !state.db.presence_hidden(&key));
+        let display_name = here.clone().filter(|_| own).flatten().or_else(|| state.db.current_name_for_key(&key).ok().flatten());
         let name_lower = display_name.as_ref().map(|n| n.to_lowercase()).unwrap_or_default();
         let said = statuses.get(&name_lower).cloned().unwrap_or(("online".to_string(), String::new()));
         let (status, status_text) = if here.is_some() { said } else { ("offline".to_string(), String::new()) };

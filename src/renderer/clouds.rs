@@ -189,6 +189,17 @@ pub fn cloud_sky_hue(level: [f32; 3]) -> [f32; 3] {
     let peak = l[0].max(l[1]).max(l[2]);
     l.map(|x| x / peak)
 }
+/// A planet's air as its clouds ask for the Sun through it (`cloud_sun_air`, 40-clouds.wgsl): what it takes from light coming straight
+/// down in red, green and blue, and the height in km by which it thins out; what its haze takes, that one's height, how much
+/// ozone there is, and how high in km. Zeros for a planet without air: the Sun fades out there by a plain curve.
+pub fn air_rows(def: &humanity_terrain::planet::PlanetDef) -> [[f32; 4]; 2] {
+    use super::atmo_luts::{MIE_EXT, MIE_H_RATIO, OZONE_ALT_H};
+    let Some(c) = def.atmosphere_color else { return [[0.0; 4]; 2] };
+    let km = def.scale_height_or_default() / 1000.0;
+    let down = super::atmosphere::TAU_RAYLEIGH * c[3];
+    [[c[0] * down, c[1] * down, c[2] * down, km], [def.haze * MIE_EXT, km * MIE_H_RATIO, def.ozone, km * OZONE_ALT_H]]
+}
+
 /// Mirrors `CLOUD_AMB_BOUNCE` (clouds depth increment): ground-bounce
 /// ambient lighting cloud undersides from below, fading to zero at the top.
 pub const CLOUD_AMB_BOUNCE: f32 = 0.05;
@@ -225,6 +236,14 @@ pub const CLOUD_BAND_STRETCH: f32 = 1.75;
 /// the two octave sets. Different axes + different speeds = the summed
 /// field morphs rather than rotating as one piece.
 pub const CLOUD_DRIFT_ZONAL: f32 = 0.00002;
+/// How fast the places of the clouds drift, all as one, in radians a second: 8 m/s at the equator.
+pub const CLOUD_PLACE_DRIFT: f32 = 0.000_001_255_7;
+
+/// Mirrors `cloud_place_ang`: how far the clouds' places have drifted by `t` seconds.
+pub fn cloud_place_ang(t: f32) -> f32 {
+    t * CLOUD_PLACE_DRIFT
+}
+
 pub const CLOUD_DRIFT_CROSS: f32 = -0.000012;
 /// Mirrors `CLOUD_SHADOW_STEP` / `CLOUD_SHADOW_STRENGTH` /
 /// `CLOUD_SHADOW_SHARP`: the one-tap self-shadow lookup toward the sun.
@@ -379,6 +398,27 @@ pub fn cloud_noise(dir: [f32; 3], freq: f32, seed: f32) -> f32 {
     mix(mix(x00, x10, u[1]), mix(x01, x11, u[1]), u[2])
 }
 
+/// Mirrors `cloud_noise_slope`: how fast [`cloud_noise`] grows along each axis, for each of its cells.
+pub fn cloud_noise_slope(dir: [f32; 3], freq: f32, seed: f32) -> [f32; 3] {
+    let p = [dir[0] * freq + seed, dir[1] * freq + seed * 0.617, dir[2] * freq + seed * 0.317];
+    let i = p.map(f32::floor);
+    let f = p.map(|v| v.fract_pos());
+    let u = f.map(|v| v * v * v * (v * (v * 6.0 - 15.0) + 10.0));
+    let du = f.map(|v| 30.0 * v * v * (v * (v - 2.0) + 1.0));
+    let i1 = i.map(|v| (v as i32).wrapping_add(1) as f32);
+    let (a, b) = (hash13(i), hash13([i1[0], i[1], i[2]]));
+    let (c, d) = (hash13([i[0], i1[1], i[2]]), hash13([i1[0], i1[1], i[2]]));
+    let (e, g) = (hash13([i[0], i[1], i1[2]]), hash13([i1[0], i[1], i1[2]]));
+    let (h, k) = (hash13([i[0], i1[1], i1[2]]), hash13(i1));
+    let (xy, yz, zx) = (a - b - c + d, a - c - e + h, a - b - e + g);
+    let xyz = b + c - a - d + e - g - h + k;
+    [
+        du[0] * (b - a + xy * u[1] + zx * u[2] + xyz * u[1] * u[2]),
+        du[1] * (c - a + yz * u[2] + xy * u[0] + xyz * u[2] * u[0]),
+        du[2] * (e - a + zx * u[0] + yz * u[1] + xyz * u[0] * u[1]),
+    ]
+}
+
 /// Mirrors `cloud_field`: the 5-octave, two-set drifting density field.
 /// Pure in (dir, t, seed). Set A is band-stretched (see
 /// `CLOUD_BAND_STRETCH`) and carries four octaves down to filigree scale;
@@ -502,31 +542,6 @@ pub fn cloud_phase(cos_t: f32) -> f32 {
     )
 }
 
-/// Mirrors `cloud_weather`: increment 1's cloud_field minus its two finest
-/// octaves (the 3D volumes own sub-50 km detail at High), renormalized
-/// (0.5 + 0.25 + 0.35 = 1.10) through the same contrast window.
-/// STALE MIRROR (noted at increment 8, 2026-08-21): this is the pre-v0.874
-/// THREE-octave weather field. The shipped WGSL cloud_weather_adv is a
-/// FIVE-octave macro/meso split with MODIS blending and pin bypass - see
-/// cloud_reference::CloudRefCtx::weather_pinned for the current pinned-path
-/// mirror. Only module-local smoke tests consume this fn; do not use
-/// it for anything that must match the rendered sky.
-pub fn cloud_weather(dir: [f32; 3], t: f32, seed: f32) -> f32 {
-    let da0 = cloud_rot_y(dir, t * CLOUD_DRIFT_ZONAL);
-    let stretched = [da0[0], da0[1] * CLOUD_BAND_STRETCH, da0[2]];
-    let len = (stretched[0] * stretched[0]
-        + stretched[1] * stretched[1]
-        + stretched[2] * stretched[2])
-        .sqrt()
-        .max(1e-9);
-    let da = [stretched[0] / len, stretched[1] / len, stretched[2] / len];
-    let db = cloud_rot_x(dir, t * CLOUD_DRIFT_CROSS);
-    let mut f = 0.5 * cloud_noise(da, 9.0, seed);
-    f += 0.25 * cloud_noise(da, 19.0, seed + 19.0);
-    f += 0.35 * cloud_noise(db, 13.0, seed + 101.0);
-    smoothstep(CLOUD_FIELD_LO, CLOUD_FIELD_HI, f / 1.10)
-}
-
 /// Mirrors the WGSL `CloudRegime` struct: the blended per-regime parameters
 /// for one ray. Order everywhere is cirrus / cumulus / stratus / stratocumulus.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -557,13 +572,6 @@ pub struct CloudRegime {
     /// (stratocumulus/nimbostratus), near zero for flat-based convective
     /// families whose base is the lifting condensation level.
     pub base_drop: f32,
-    /// Per-family wind at the band bottom, m/s (phase 7 motion): stratus
-    /// ambles at 3, cirrus rides the jet at 28. Replaces the single
-    /// solid-body CLOUD_DRIFT_ZONAL (127 m/s equatorial) on the High path.
-    pub wind_lo: f32,
-    /// Wind at the band top, m/s - the carve mixes lo..hi by the sample's
-    /// band height, so tower tops outrun their bases (shear skew).
-    pub wind_hi: f32,
 }
 
 /// Dot of a 7-weight vector with a per-regime parameter table (v0.893).
@@ -627,8 +635,6 @@ pub fn cloud_regime(tc: f32) -> CloudRegime {
         ext_km: dot7(w, [1.2, 8.0, 45.0, 60.0, 22.0, 30.0, 20.0]),
         base_drop: dot7(w, [0.0, 0.50, 0.10, 0.20, 0.30, 0.80, 1.00]),
         // Phase 7 motion: keep byte-identical with the WGSL t_wlo / t_whi.
-        wind_lo: dot7(w, [28.0, 11.0, 5.0, 8.0, 3.0, 8.0, 6.0]),
-        wind_hi: dot7(w, [60.0, 22.0, 10.0, 20.0, 7.0, 16.0, 11.0]),
     }
 }
 
@@ -645,9 +651,35 @@ pub const CLOUD_JET_LAT: f32 = 0.70;
 pub const CLOUD_JET_WIDTH: f32 = 0.25;
 pub const CLOUD_JET_SHEAR: f32 = 0.35;
 
-/// Mirrors `cloud_synoptic_warp`: storm twists plus jet shear, rotations only,
-/// so the field's statistics over the sphere are unchanged.
+/// The four curls of the flow, coarse to fine: how many cells of its noise lie on the planet's radius, what is added to the seed, and
+/// how many cells a place is carried. Mirrors the calls in `cloud_flow`.
+pub const CLOUD_FLOW_CURLS: [(f32, f32, f32); 4] = [(3.1, 500.0, 0.30), (8.0, 520.0, 0.25), (21.0, 540.0, 0.20), (55.0, 560.0, 0.15)];
+
+/// Mirrors `cloud_synoptic_warp`: storm twists plus jet shear, then the flow that draws the pattern out into bands and winds their ends
+/// in. Rotations and steps along curls only, so the field's statistics over the sphere are unchanged.
 pub fn cloud_synoptic_warp(dir: [f32; 3], drift_ang: f32, seed: f32) -> [f32; 3] {
+    let mut v = cloud_rot_y(cloud_storms(dir, drift_ang, seed), drift_ang);
+    for (freq, more, cells) in CLOUD_FLOW_CURLS {
+        v = cloud_curl(v, freq, seed + more, cells);
+    }
+    cloud_rot_y(v, -drift_ang)
+}
+
+/// Mirrors `cloud_curl`: a direction carried `cells` of a noise's cells along the contour of that noise.
+fn cloud_curl(v: [f32; 3], freq: f32, seed: f32, cells: f32) -> [f32; 3] {
+    let g = cloud_noise_slope(v, freq, seed);
+    let k = cells / freq;
+    let w = [
+        v[0] + (v[1] * g[2] - v[2] * g[1]) * k,
+        v[1] + (v[2] * g[0] - v[0] * g[2]) * k,
+        v[2] + (v[0] * g[1] - v[1] * g[0]) * k,
+    ];
+    let len = (w[0] * w[0] + w[1] * w[1] + w[2] * w[2]).sqrt();
+    [w[0] / len, w[1] / len, w[2] / len]
+}
+
+/// Mirrors `cloud_storms` at its full turning.
+fn cloud_storms(dir: [f32; 3], drift_ang: f32, seed: f32) -> [f32; 3] {
     let mut v = dir;
     for k in 0..2 * CLOUD_STORMS_PER_HEMI {
         let fk = k as f32;
@@ -685,10 +717,7 @@ pub fn cloud_synoptic_warp(dir: [f32; 3], drift_ang: f32, seed: f32) -> [f32; 3]
 /// Mirrors `cloud_type_coord`: two low-frequency octaves -> the [0,1] type
 /// coordinate that selects the cloud family at a planet-fixed direction.
 pub fn cloud_type_coord(dir: [f32; 3], t: f32, seed: f32) -> f32 {
-    let d = cloud_rot_y(
-        cloud_synoptic_warp(dir, t * CLOUD_DRIFT_ZONAL, seed),
-        t * CLOUD_DRIFT_ZONAL,
-    );
+    let d = cloud_rot_y(cloud_synoptic_warp(dir, cloud_place_ang(t), seed), cloud_place_ang(t));
     let a = cloud_noise(d, CLOUD_TYPE_FREQ, seed + 211.0);
     let b = cloud_noise(d, CLOUD_TYPE_FREQ2, seed + 331.0);
     (0.62 * a + 0.38 * b).clamp(0.0, 1.0)
@@ -814,9 +843,29 @@ pub fn cloud_step_back_frac(dtau: f32) -> f32 {
     (1.0 - u_mean / dtau).clamp(0.0, 1.0)
 }
 
+/// Which planet the frame's one cloud pass draws. `temporal`: this planet takes the pass, which wants a quality above Low, a
+/// disc of 160 pixels, and that no planet took it before. `owns`: it may write what the pass keeps from frame to frame. A second
+/// planet far off, a dot of nine pixels, wrote there after Earth did, and Earth had no clouds from 12,000 km up (2026-12-26).
+pub fn cloud_pass_for(quality: f32, px: f32, taken: bool) -> (bool, bool) {
+    (quality > 0.5 && px >= 160.0 && !taken, !taken)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Seen red 2026-12-26 with every planet writing the state, taken or not: "left: (false, true), right: (false, false)".
+    #[test]
+    fn a_dot_of_a_planet_leaves_the_near_ones_clouds_alone() {
+        // Earth fills the picture and takes the pass; the dot drawn after it draws its own and writes nothing.
+        assert_eq!(cloud_pass_for(2.0, 954.0, false), (true, true));
+        assert_eq!(cloud_pass_for(2.0, 9.0, true), (false, false));
+        // Nor does a second large one take it away.
+        assert_eq!(cloud_pass_for(2.0, 400.0, true), (false, false));
+        // Alone, a small planet, or any on Low, keeps the state in step and draws its own shell.
+        assert_eq!(cloud_pass_for(2.0, 9.0, false), (false, true));
+        assert_eq!(cloud_pass_for(0.0, 954.0, false), (false, true));
+    }
 
     /// Deterministic direction sampler: a spherical Fibonacci-ish spiral, so
     /// tests cover the whole sphere (both hemispheres, all octants) without
@@ -1039,6 +1088,7 @@ mod tests {
             ("CLOUD_JET_WIDTH", CLOUD_JET_WIDTH),
             ("CLOUD_JET_SHEAR", CLOUD_JET_SHEAR),
             ("CLOUD_DRIFT_ZONAL", CLOUD_DRIFT_ZONAL),
+            ("CLOUD_PLACE_DRIFT", CLOUD_PLACE_DRIFT),
             ("CLOUD_DRIFT_CROSS", CLOUD_DRIFT_CROSS),
             ("CLOUD_SHADOW_STEP", CLOUD_SHADOW_STEP),
             ("CLOUD_SHADOW_STRENGTH", CLOUD_SHADOW_STRENGTH),
@@ -1359,6 +1409,51 @@ mod tests {
         }
     }
 
+    /// The slope the flow follows is the noise's own, or the steps along it would bunch the clouds in some places and thin them in others.
+    ///
+    /// Seen red 2026-12-26 with 20 for the formula's 30: "-0.200835 by the formula, -0.3014151 by two looks".
+    #[test]
+    fn the_flow_follows_the_noise_it_is_made_of() {
+        let (freq, seed, step) = (8.0f32, 42.0f32, 0.004f32);
+        for d in sample_dirs(200) {
+            let slope = cloud_noise_slope(d, freq, seed);
+            for axis in 0..3 {
+                let (mut on, mut back) = (d, d);
+                on[axis] += step;
+                back[axis] -= step;
+                let measured = (cloud_noise(on, freq, seed) - cloud_noise(back, freq, seed)) / (2.0 * step * freq);
+                assert!((slope[axis] - measured).abs() < 0.02, "axis {axis} at {d:?}: {} by the formula, {measured} by two looks", slope[axis]);
+            }
+        }
+        let shader = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/40-clouds.wgsl")).expect("the clouds' shader");
+        for (freq, more, cells) in CLOUD_FLOW_CURLS {
+            let call = format!(", {freq:.1}, seed + {more:.1}, {cells:.2});");
+            assert!(shader.lines().any(|l| l.contains("cloud_curl(") && l.ends_with(&call)), "the shader has no curl{call}");
+        }
+    }
+
+    /// From far away (`CLOUD_FAR_ALONE_KM`) most clouds are smaller than a pixel or two: the march is not asked there, or its largest cells are seen, white
+    /// balls 45 km wide. Shadows on far ground read the same cover, or they lie where no cloud is.
+    ///
+    /// Seen red 2026-12-26 with the march added to the far view: "the far view alone".
+    #[test]
+    fn from_far_away_clouds_are_a_cover_and_not_a_march() {
+        let part = |f: &str| std::fs::read_to_string(format!("{}/assets/shaders/pbr/{f}", env!("HUMANITY_REPO_ROOT"))).expect("a shader part").replace("\r\n", "\n");
+        let clouds = part("40-clouds.wgsl");
+        let core = clouds.split_once("fn cloud_march_core(").expect("the clouds' one way in").1;
+        let (far, near) = (core.find("return far.look;").expect("the far view alone"), core.find("cloud_march_near(").expect("the march"));
+        assert!(far < near, "the far view is asked first and spares the march");
+        let ground = part("90-fragment-main.wgsl");
+        assert!(ground.contains("cloud_far_shade(") && !ground.contains("cloud_weather("), "far ground is shaded by the cover that is seen");
+        let near = part("08-sky-light.wgsl");
+        assert!(near.contains("let seen = 1.0 - cloud_far_share(") && near.contains("let under = seen * "), "and not by near clouds that are not drawn");
+        let view = part("42-cloud-far.wgsl");
+        assert!(view.contains("cloud_weather_wound("), "both read one weather");
+        // Where the march and the far view are both drawn the picture costs both, and evenly spread balls are seen.
+        let km = |name: &str| view.split_once(&format!("const {name}: f32 = ")).expect(name).1.split_once(';').expect("its end").0.parse::<f32>().expect("a number");
+        assert!(km("CLOUD_FAR_FROM_KM") >= 30.0 && km("CLOUD_FAR_ALONE_KM") <= 200.0, "where the far view takes over");
+    }
+
     #[test]
     fn type_coord_is_deterministic_and_in_range() {
         for dir in sample_dirs(200) {
@@ -1417,17 +1512,17 @@ mod tests {
     #[test]
     fn weather_is_deterministic_in_range_and_tracks_coverage() {
         let dirs = sample_dirs(400);
+        let drawn = |d, t| super::super::cloud_reference::weather_pinned_field(d, t, 42.0, cloud_place_ang(t));
         for &d in dirs.iter().take(50) {
-            let a = cloud_weather(d, 123.0, 42.0);
-            assert_eq!(a, cloud_weather(d, 123.0, 42.0));
+            let a = drawn(d, 123.0);
+            assert_eq!(a, drawn(d, 123.0));
             assert!((0.0..=1.0).contains(&a), "weather out of range: {a}");
         }
-        // The coverage knob must still map monotonically through the
-        // 3-octave weather variant (same guard as the 5-octave field).
+        // The coverage knob must still map monotonically through the weather (same guard as the field above).
         let mean_alpha = |cov: f32| -> f32 {
             let sum: f32 = dirs
                 .iter()
-                .map(|&d| cloud_alpha_from_field(cloud_weather(d, 33.0, 42.0), cov))
+                .map(|&d| cloud_alpha_from_field(drawn(d, 33.0), cov))
                 .sum();
             sum / dirs.len() as f32
         };
@@ -1440,59 +1535,22 @@ mod tests {
         assert!((0.15..0.8).contains(&earth), "earth band off: {earth}");
     }
 
+    /// The clouds' places, their families and the shadows they throw on far ground all drift by one angle, so a shadow stays under its
+    /// cloud however long the game runs. Each is asked in the shader with `cloud_place_ang` and nothing else.
+    ///
+    /// Seen red 2026-12-26 with one of them three times as fast: "let wind_ang = 3.0 * cloud_place_ang(t);".
     #[test]
-    fn wgsl_map_pixel_angle_matches_the_octa_size() {
-        // The temporal map's LOD footprint is a FUNCTION of the extent:
-        // pix_ang = sqrt(2 k) * (2 / N), whose k = 2 (full sphere) value
-        // is the classic 4/N Lambert texel. Since the 4096-map brute
-        // force, N is a deliberate FOOTPRINT constant (the 2048-map
-        // angular size), decoupled from CLOUD_OCTA_SIZE: the stored map
-        // spatially supersamples the band-limited field at quarter-march
-        // cadence, and the march footprint must NOT shrink with storage
-        // (it would multiply per-ray step counts). The lock here: the
-        // denominator stays 2048 AND the stored map is at least that -
-        // shrinking the map below the footprint grid would silently
-        // undersample.
-        let wgsl = crate::renderer::shader_loader::assembled_pbr_source();
-        let needle = "sqrt(2.0 * cloud_map_k()) * (2.0 / ";
-        let start = wgsl
-            .find(needle)
-            .expect("cloud_pix_ang_map extent expression missing");
-        let rest = &wgsl[start + needle.len()..];
-        let end = rest.find(')').expect("unterminated expression");
-        let d: f32 = rest[..end].trim().parse().expect("unparseable denominator");
-        assert!(
-            (d - 2048.0).abs() < 0.5,
-            "cloud_pix_ang_map footprint denominator {d} != 2048"
-        );
-        assert!(
-            crate::renderer::cloud_temporal::CLOUD_OCTA_SIZE as f32 >= d,
-            "octa map ({}) smaller than the footprint grid ({d})",
-            crate::renderer::cloud_temporal::CLOUD_OCTA_SIZE
-        );
-    }
-
-    #[test]
-    fn regime_winds_follow_the_real_ladder() {
-        // Phase 7 motion: family winds must sit in the real bands -
-        // cirrus rides the jet, low decks amble - and every blend must
-        // carry positive shear (tops outrun bases). The old single
-        // CLOUD_DRIFT_ZONAL was 127 m/s at the equator for everything.
-        let cirrus = cloud_regime(0.0);
-        let cumulus = cloud_regime(0.33);
-        let stratus = cloud_regime(0.67);
-        assert!(cirrus.wind_lo > 20.0, "cirrus too slow: {}", cirrus.wind_lo);
-        assert!(
-            cumulus.wind_lo > 2.0 && cumulus.wind_lo < 10.0,
-            "cumulus base wind off: {}",
-            cumulus.wind_lo
-        );
-        assert!(stratus.wind_lo < 6.0, "stratus too fast: {}", stratus.wind_lo);
-        assert!(stratus.wind_hi < 20.0, "stratus top too fast: {}", stratus.wind_hi);
-        for tc in [0.0f32, 0.17, 0.33, 0.5, 0.67, 0.83, 1.0] {
-            let r = cloud_regime(tc);
-            assert!(r.wind_hi > r.wind_lo, "no wind shear at tc {tc}");
-            assert!(r.wind_hi < 70.0, "unphysical wind at tc {tc}: {}", r.wind_hi);
+    fn clouds_and_their_shadows_drift_as_one() {
+        let (t, seed) = (36_000.0, 42.0);
+        for d in sample_dirs(60) {
+            let (later, there) = (cloud_type_coord(d, t, seed), cloud_type_coord(cloud_rot_y(d, cloud_place_ang(t)), 0.0, seed));
+            assert!((later - there).abs() < 2.0e-3, "after ten hours the family is what it was where the cloud came from: {later} and {there}");
+        }
+        let shader = |f: &str| std::fs::read_to_string(format!("{}/assets/shaders/pbr/{f}", env!("HUMANITY_REPO_ROOT"))).expect("the clouds' shader");
+        for f in ["40-clouds.wgsl", "45-cloud-temporal.wgsl"] {
+            let s = shader(f);
+            let other: Vec<&str> = s.lines().map(str::trim).filter(|l| l.starts_with("let wind_ang = ") && *l != "let wind_ang = cloud_place_ang(t);").collect();
+            assert!(other.is_empty() && s.contains("let wind_ang = cloud_place_ang(t);"), "{f}: {other:?}");
         }
     }
 
@@ -2332,3 +2390,7 @@ mod cloud_noise_lattice_kat {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "cloud_sun_tests.rs"]
+mod sun_tests;

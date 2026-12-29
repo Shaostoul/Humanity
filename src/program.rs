@@ -222,7 +222,7 @@ pub fn main() {
         // Server-only mode: run the relay without any GPU/window
         #[cfg(feature = "relay")]
         {
-            let rt = tokio::runtime::Runtime::new().expect("Failed to create tokio runtime");
+            let rt = humanity_engine::relay::cores::runtime().expect("Failed to create tokio runtime");
             rt.block_on(humanity_engine::relay::run_relay());
         }
         #[cfg(not(feature = "relay"))]

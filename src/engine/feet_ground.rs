@@ -136,6 +136,25 @@ pub(crate) struct PersonGround<'g, 's, 'a, 'b> {
     pub reference: f32,
 }
 
+/// Where a planet's ground is in render space this frame. Whoever walks there stays where they are in that space, and the ground goes by
+/// under them (2026-12-26: read as standing still, a walk had still legs, and left no track in the snow).
+#[derive(Clone, PartialEq, Debug)]
+pub(crate) struct GroundPlace {
+    pub body: String,
+    /// `PlanetGround`'s.
+    pub anchor: DVec3,
+    pub camera: Vec3,
+    pub rot: DQuat,
+}
+
+/// How far the ground under one's feet went in render space between two frames, metres: nowhere where it is another planet's.
+pub(crate) fn ground_went(last: Option<&GroundPlace>, now: Option<&GroundPlace>) -> Vec3 {
+    match last.zip(now) {
+        Some((a, b)) if a.body == b.body => (b.rot * (a.anchor - b.anchor)).as_vec3() + (b.camera - a.camera),
+        _ => Vec3::ZERO,
+    }
+}
+
 impl Ground for PersonGround<'_, '_, '_, '_> {
     fn ground(&self, at: Vec3) -> Option<GroundHit> {
         match self.world {

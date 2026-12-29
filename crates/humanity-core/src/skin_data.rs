@@ -33,6 +33,9 @@ pub struct SkinJointData {
     /// model-space matrix includes it. None means identity (the joint has no non-joint ancestor
     /// with a transform). Ignored for a joint with a joint parent.
     pub outer: Option<[[f32; 4]; 4]>,
+    /// For a joint that no skeleton poses and that rides on several of its joints at once (loose cloth): on which, and by
+    /// what share of each. Empty for every other.
+    pub rides: Vec<(usize, f32)>,
 }
 
 /// One drawable part of a skinned model: the glTF primitive and the name of its material, which

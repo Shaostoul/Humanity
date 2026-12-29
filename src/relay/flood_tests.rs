@@ -16,6 +16,7 @@ use tokio_tungstenite::tungstenite::Message as WsMsg;
 use humanity_protocol::pq_crypto::{derive_dilithium_seed, DilithiumKeypair};
 
 use super::*;
+use crate::relay::connections::By;
 use crate::relay::relay::RelayState;
 use crate::relay::storage::Storage;
 
@@ -33,8 +34,8 @@ struct Relay {
 
 /// A relay on loopback with `max` connection slots and `settings` in force.
 async fn relay(tag: &str, max: usize, settings: FloodSettings) -> Relay {
-    let mut state = RelayState::new(Storage::open_temp(&format!("flood_{tag}")));
-    state.max_connections = max;
+    let state = RelayState::new(Storage::open_temp(&format!("flood_{tag}")));
+    state.flood.found(Found { places: max, by: By::Memory });
     state.flood.set_for_test(settings);
     let state = Arc::new(state);
     let app = crate::relay::build_router(state.clone());
@@ -183,7 +184,7 @@ async fn tally(socks: &mut [Sock], ms: u64) -> (usize, Vec<String>) {
 async fn wait_for_opening(r: &Relay, n: u64) {
     let until = Instant::now() + BOUND;
     while Instant::now() < until {
-        if r.state.flood.status(r.state.max_connections, Instant::now())["slots"]["opening"].as_u64() == Some(n) {
+        if r.state.flood.status(r.state.flood.most(), Instant::now())["slots"]["opening"].as_u64() == Some(n) {
             return;
         }
         tokio::time::sleep(Duration::from_millis(20)).await;
@@ -344,7 +345,7 @@ async fn a_pool_socket_that_runs_out_its_window_marks_nothing() {
     let mut idle = open_from(&r, "198.51.100.91").await;
     let end = heard(&mut idle, PROVE_WINDOW.as_millis() as u64 + 2_000).await;
     assert_eq!(end.as_deref(), Some("closed"), "the pool's window closed it");
-    let status = r.state.flood.status(r.state.max_connections, Instant::now());
+    let status = r.state.flood.status(r.state.flood.most(), Instant::now());
     assert_eq!(status["marked_addresses"], 0, "a socket that ran out the pool's window marks nothing");
 }
 
@@ -632,15 +633,15 @@ fn the_message_allowance_is_by_key_and_told_once() {
     let t = Instant::now();
     // New: 1,800 a minute, a burst of 180.
     for i in 0..180 {
-        assert_eq!(flood.take_message("alice", Tier::New, t), Ok(()), "message {i}");
+        assert_eq!(flood.take_message(&key_id("alice"), Tier::New, t), Ok(()), "message {i}");
     }
-    let held = flood.take_message("alice", Tier::New, t);
+    let held = flood.take_message(&key_id("alice"), Tier::New, t);
     assert!(matches!(held, Err(Some(_))), "the 181st message is held, and the person told: {held:?}");
-    assert_eq!(flood.take_message("alice", Tier::New, t), Err(None), "told once per wait");
-    assert_eq!(flood.take_message("bob", Tier::New, t), Ok(()), "another key has its own");
-    assert_eq!(flood.take_message("alice", Tier::New, t + Duration::from_secs(1)), Ok(()), "it refills");
+    assert_eq!(flood.take_message(&key_id("alice"), Tier::New, t), Err(None), "told once per wait");
+    assert_eq!(flood.take_message(&key_id("bob"), Tier::New, t), Ok(()), "another key has its own");
+    assert_eq!(flood.take_message(&key_id("alice"), Tier::New, t + Duration::from_secs(1)), Ok(()), "it refills");
     for _ in 0..100_000 {
-        assert_eq!(flood.take_message("owner", Tier::Owner, t), Ok(()), "the owner is not limited");
+        assert_eq!(flood.take_message(&key_id("owner"), Tier::Owner, t), Ok(()), "the owner is not limited");
     }
 }
 
@@ -1026,8 +1027,8 @@ fn a_socket_closed_to_make_room_cannot_sign_in() {
 /// forgotten socket as it did): "a peer relay's socket closed to make room is not counted".
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_peer_relays_socket_closed_to_make_room_is_not_counted() {
-    let mut state = RelayState::new(Storage::open_temp("flood_peer_closed"));
-    state.max_connections = 20;
+    let state = RelayState::new(Storage::open_temp("flood_peer_closed"));
+    state.flood.found(Found { places: 20, by: By::Memory });
     let state = Arc::new(state);
     // 20 slots: open share 16, pool 4.
     for a in 0..2 {
@@ -1044,13 +1045,13 @@ async fn a_peer_relays_socket_closed_to_make_room_is_not_counted() {
     assert_eq!(state.flood.status(20, Instant::now())["slots"]["known"], 0, "and the known are as they were");
 }
 
-/// `max_connections` caps the sockets again (third round, finding 6): the open share's places are
+/// The server's places cap the sockets again (third round, finding 6): the open share's are
 /// also bounded by the signed-in members, so newcomers, members and sockets signing in in the open
-/// share hold at most `max_connections`; past it a socket goes only to the proving pool.
-/// Red evidence (2026-11-28, the code before this round): "past max_connections a socket goes only
+/// share hold at most that many; past it a socket goes only to the proving pool.
+/// Red evidence (2026-11-28, the code before this round): "past the places a socket goes only
 /// to the proving pool: left: Open, right: Proving".
 #[test]
-fn max_connections_caps_the_sockets_again() {
+fn the_places_cap_the_sockets_again() {
     let flood = Flood::default();
     let t = Instant::now();
     // 10 slots: open share 8, room kept 2, pool 2. Nine known members signed in.
@@ -1060,7 +1061,7 @@ fn max_connections_caps_the_sockets_again() {
         flood.signed_in(&addr, &fake_key(700 + n), Tier::Verified, o.id, o.lane, 10, t).unwrap();
     }
     assert_eq!(flood.open("10.10.1.1", 10, t).unwrap().lane, Lane::Open, "the tenth place");
-    assert_eq!(flood.open("10.10.1.2", 10, t).unwrap().lane, Lane::Proving, "past max_connections a socket goes only to the proving pool");
+    assert_eq!(flood.open("10.10.1.2", 10, t).unwrap().lane, Lane::Proving, "past the places a socket goes only to the proving pool");
 }
 
 /// A poisoned lock (a panic elsewhere while holding it) never shuts anyone out, the owner's door
@@ -1215,7 +1216,7 @@ async fn past_the_live_ceiling_a_socket_is_refused() {
 }
 
 /// The live ceiling never refuses the owner's door (it has its own cap of 32), and is the counted
-/// ceiling (`max_connections`, the pool, the door) plus half `max_connections` again for sockets
+/// ceiling (the places, the pool, the door) plus half the places again for sockets
 /// in their last seconds of closing and peer relays.
 /// Red evidence (2026-11-28, `over_live_ceiling` refusing nothing): "a socket past the live ceiling".
 #[test]
@@ -1242,4 +1243,49 @@ fn a_puzzle_never_keeps_a_socket_past_ninety_seconds() {
     assert_eq!(deadline_with_puzzle(t0, s(10), s(9)), s(69), "in the proving pool too");
     let late = deadline_with_puzzle(t0, s(89), s(80));
     assert_eq!(late - t0, SIGN_IN_AT_MOST, "never past 90 seconds from opening");
+}
+
+/// What the server found room for holds until the owner fixes a number: then exactly theirs, fewer or more, at once and
+/// after a restart, until they give it back (operator, 2026-12-26). Too few to get in themselves is never one of them.
+#[test]
+fn the_owners_number_wins_over_the_one_found() {
+    let db = Storage::open_temp("flood_owners_number");
+    let flood = Flood::load(&db);
+    flood.found(Found { places: 4_030, by: By::Memory });
+    assert_eq!(flood.most(), 4_030, "nothing fixed: what it found");
+    let fix = |connections: u32| flood.save(&db, &FloodSettings { connections, ..flood.settings() }).unwrap();
+    for number in [300, 9_000] {
+        fix(number);
+        assert_eq!(flood.most(), number as usize);
+        flood.found(Found { places: 4_100, by: By::Memory });
+        assert_eq!(flood.most(), number as usize, "and the next look changes nothing");
+        assert_eq!(Flood::load(&db).most(), number as usize, "nor does a restart");
+    }
+    assert_eq!(fix(3).connections, FEWEST);
+    fix(0);
+    assert_eq!(flood.most(), 4_100, "given back");
+}
+
+/// The room shrinks under the people who are here (something else took the memory): nobody is put out, nobody new gets in,
+/// and it opens again by itself.
+#[test]
+fn less_room_puts_nobody_out() {
+    let state = Arc::new(RelayState::new(Storage::open_temp("flood_less_room")));
+    let room = |places: usize| state.flood.found(Found { places, by: By::Memory });
+    room(100);
+    let mut here: Vec<Slot> = Vec::new();
+    for n in 0..60 {
+        let mut slot = Slot::open(&state, &format!("10.20.{n}.1")).unwrap();
+        slot.signed_in(&format!("person-{n}"), Tier::New).unwrap();
+        here.push(slot);
+    }
+    assert_eq!(state.flood.connected(), 60);
+    room(50);
+    let mut late = Slot::open(&state, "10.21.0.1").unwrap();
+    assert_eq!(late.signed_in("late", Tier::New), Err(Some(NO_ROOM.to_string())));
+    drop(late);
+    assert_eq!(state.flood.connected(), 60, "everybody is still here");
+    room(100);
+    let mut again = Slot::open(&state, "10.21.0.1").unwrap();
+    assert_eq!(again.signed_in("late", Tier::New), Ok(()));
 }

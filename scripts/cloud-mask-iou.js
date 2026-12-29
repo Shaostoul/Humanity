@@ -1,4 +1,4 @@
-// Silhouette IoU between coverage masks (the far rung's G3 descent-ladder gate).
+// Silhouette IoU between coverage masks (a gate for a descent).
 // Feed map_diag 1 renders (coverage as opaque greyscale): each is thresholded
 // on LUMINANCE (> T, default 128; the diag's alpha is always 255, never use it),
 // cubic-resized to S x S (default 512) so rungs at different altitudes compare

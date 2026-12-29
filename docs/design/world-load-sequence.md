@@ -139,7 +139,7 @@ pages-first too"), the measurements and the causes of slow page frames in
    prebuild, or baked here if the prebuild thread died or a hot reload made it stale.
 6. **The station**: `data/stations/home.ron` (`station::load_all`, `home`), the orbit propagated at
    time zero, its attitude, `ship_world_pos` set to it, and the longitude the home hangs over stored
-   for the farm and the clock. Logged as "station: UHS Mothership on a N km orbit of earth, ...".
+   for the farm and the clock. Logged as "station: UHS Kintsugi on a N km orbit of earth, ...".
 7. The Sun's placeholder position, the bodies' materials, the orbit paths ("Map-sync: cached N FPS
    orbit paths"), the data registries read a second time (`load_data_registries`, after the read at
    start), which picks up an edit saved before the first entry. `load_world` runs at the first world

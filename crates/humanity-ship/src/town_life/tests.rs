@@ -6,7 +6,7 @@
 
 use super::aside::{Aside, Planned};
 use super::ground::{sites, Ground, Parts, MORE_M, SHOULDER_HIGH_M, SHOULDER_M};
-use super::people::{person, residents, Folk};
+use super::people::{person, residents, within, Folk};
 use super::plan::{block_of, people_at, Block, Here, Rhythm, Town, BLOCK_S};
 use super::{seed_of, TownDay, DEFAULT_LEVEL, FILE, FOLK_FILE};
 use crate::crowd_nav::{Footprint, BODY_RADIUS_M};
@@ -18,6 +18,9 @@ use glam::{Vec2, Vec3};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
+
+#[path = "written_tests.rs"]
+mod written_tests;
 
 fn data() -> PathBuf {
     Path::new(env!("HUMANITY_REPO_ROOT")).join("data")

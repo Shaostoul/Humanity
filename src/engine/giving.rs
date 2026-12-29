@@ -277,6 +277,13 @@ fn is_near(world: &hecs::World, key: &str, eye: Vec3) -> bool {
     world.query::<(&Transform, &RemotePlayer)>().iter().any(|(t, p)| p.key.as_deref() == Some(key) && beside(eye, t.position, CARD_M))
 }
 
+/// Whoever this person faces, near enough for their card.
+pub(crate) fn faced(state: &EngineState) -> Option<hecs::Entity> {
+    let faced = state.targeted_person?;
+    let at = state.game_world.world.get::<&Transform>(faced).ok()?.position;
+    beside(eye(state), at, CARD_M).then_some(faced)
+}
+
 /// The person this one faces and could hold something out to: their key and their name. Nobody who is blocked, and nobody
 /// while the Use key belongs to something else.
 fn person(state: &EngineState) -> Option<(String, String)> {
