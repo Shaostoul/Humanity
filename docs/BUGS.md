@@ -13117,7 +13117,7 @@ rightly shows it. The depth is the map packs' (ETOPO, some 450 m between soundin
 **Mended:** `sea_weed` (92-clear-water.wgsl): meadows some 90 m wide, ragged near the eye; each size of the pattern goes to its middle as a pixel nears it, and an edge
 is never sharper than a pixel. Seen in the game 2026-12-27 from 500 m and 1,200 m, before and after in one running game; the water's time on the card stayed the same (1.7 to 3.1 ms).
 
-## BUG-NEW: tall clouds bend like bananas, and thin curved shells stand near the Sun (OPEN, cause known; found 2026-12-28)
+## BUG-871: tall clouds bend like bananas, and thin curved shells stand near the Sun (OPEN, cause known; found 2026-12-28)
 
 **Found** by session "Light and surfaces" and the orchestrator in the ground picture for BUG-867.
 **Cause:** not the wind; nothing in the made clouds leans by it. How big a cloud is drawn goes by the weather's cover and by how near its
