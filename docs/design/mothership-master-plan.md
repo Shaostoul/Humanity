@@ -1612,7 +1612,7 @@ The operator: "a 3 second fly in from a far distance to the front of the undeplo
 | 36 | 4.2 km | The second sunrise, 4 degrees to the right of Mount Rainier. As you sink, the skyline rises with the Sun and holds it half a degree up |
 | 45 to 48 | 1.5 km | Behind Rainier's summit, 120 km off, over the bend of Hood Canal at 47.505 N, 123.045 W. A long lens (17 degrees) shows the Sun 45 pixels wide and the mountain 95 high |
 | 48 | 1.1 km | Out again on the summit's left: the third sunrise. The lens opens |
-| 49 to 61 | 970 to 2 m | Northeast over the Kitsap Peninsula and Dyes Inlet to the water's edge, 47.6445 N, 122.691 W. The Sun over the water, Rainier to its right |
+| 49 to 61 | 970 to 2 m | Northeast over the Kitsap Peninsula and Dyes Inlet to the water's edge, 47.645 N, 122.691 W. The Sun over the water, Rainier to its right |
 
 - **The spiral is a true one,** 1.618 times nearer each quarter. Its middle lies 37 km northwest of the waterfront, which is the point on it where you stop: so the last arc still turns, and does not run straight in. From the ship to 400 km it is a fall, else it would take 20 quarters.
 - **The ghost flies it** (written 2026-12-26, `ghost` in the flight's file, `flights::tell_ghost`; not yet seen in the game). It is ahead of the camera for the first seconds, with the ship beyond it; at 4.6 the camera is in its head. Its hands spread wide through the northern lights, sink out of the way at 20.5, and one reaches out at the water's edge. Any flight can have it: where it is from the camera, how fast it feels, and marks out of `data/characters/ghost.ron`.
