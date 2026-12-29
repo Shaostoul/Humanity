@@ -199,9 +199,10 @@ automating the real thing.
   come from. Nearly every topic we planned has something to read by now. Still to do: the last few,
   mostly about finding wild food, and a second careful check of most of the others.
 - `[planned]` <!-- first_day steps --> A new player already gets first steps to follow: look after
-  yourself, eat, plant something, send out the drone, make iron and build a chest. If you die, you wake
-  up again aboard the ship, and you still have your things unless you chose the realistic way. Still to
-  do: arriving on the ship as a story.
+  yourself, eat, plant something, send out the drone, make iron and build a chest. On a server homes are
+  not open yet, so there you begin as a guest in the first town's square. If you die, you wake up again
+  aboard the ship, and you still have your things unless you chose the realistic way. Still to do:
+  arriving on the ship as a story.
 - `[future]` <!-- real_home home --> One day this app should help you look after a real home, its solar
   panels, its water and its plants, as it does in the game. Nothing of this is built yet. What you can
   use today are the plans, the lists of parts and the guides in the Library.
@@ -494,10 +495,10 @@ The game teaches the homestead; the homestead is real.
   to machine. A cable that is too thin for the job is pointed out to you. When the power fails, the
   pumps stop and the tank runs empty. Still to do: in your first home many machines still work without
   their lines. (v0.604 to v0.628)
-- `[building]` <!-- mothership rocket --> You live aboard a ship more than five kilometres long. Two
-  great rings turn, and that holds you to the floor as the Earth does. There is room for more than
-  30,000 homes. You can walk the streets, ride the tram under Main Street, or fly round the outside and
-  come back. Still to do: more places to visit, and a way across to the other ring.
+- `[building]` <!-- mothership rocket --> You live aboard a ship nearly seven kilometres long. Two great
+  rings turn, and that holds you to the floor as the Earth does. There is room for more than 30,000
+  homes. You can walk the streets, ride the tram under Main Street, or fly round the outside and come
+  back. Still to do: more places to visit, and a way across to the other ring.
 - `[next]` <!-- together users --> Play on a server and you meet the other people who are there. You see
   them walk about, and it is the same time of day for everyone. For now everybody sees your name over
   your head. Still to do: choosing who sees your name, trying it with many people at once, and mending
@@ -552,12 +553,13 @@ This layer is not optional.
   maps and charts that stay apart. You find these on the Theme page and in Settings, in the app and on
   the website.
 - `[done]` <!-- word_list info --> A hard word on the website is underlined. Point at it and a small
-  card says in plain words what it means. More than 500 words are explained, and the Library has them
+  card says in plain words what it means. More than 850 words are explained, and the Library has them
   all as a dictionary. Not every hard word is marked yet.
-- `[done]` <!-- languages translate --> The app speaks English and Chinese, and about a third of it
-  speaks Spanish. In French and Japanese there are only a few words so far. What is missing shows in
-  English. An AI made these translations, and people who grew up with the languages have not checked
-  them all yet, so tell us when something sounds wrong.
+- `[done]` <!-- languages translate --> The app speaks English, and nearly all of it Chinese and
+  Spanish. In Bengali, Filipino, Hindi, Ilocano, Indonesian and Portuguese it has the parts you meet
+  first, about a fifth of everything. French, Japanese and Turkish have only begun. What is missing
+  shows in English. An AI made these translations, and people who grew up with the languages have not
+  checked them all yet, so tell us when something sounds wrong.
 - `[done]` <!-- big_picture clipboard --> The Mission page says in a minute what HumanityOS is for, what
   it protects and how we want to get there. It has buttons to begin with, and it shows how many people
   are on this server and what gets done.
@@ -570,9 +572,9 @@ This layer is not optional.
 - `[done]` <!-- first_minutes play --> The first time you open the app, a short tour takes you along:
   write down your 24 words, say hello, take your first steps in the world, and see where to find help.
   You can stop at any time and go on later. On the website you start it yourself. (v0.1544.0)
-- `[planned]` <!-- more_languages translate --> Next come Arabic, Hindi, Portuguese, Russian, German and
-  Swahili, and then many more. For each one we begin with a small set of the words that matter most. If
-  you speak one of them, you can help.
+- `[planned]` <!-- more_languages translate --> Next come the rest of the languages that have begun,
+  then Arabic, Russian, German and Swahili, and then many more. For each new one we begin with a small
+  set of the words that matter most. If you speak one of them, you can help.
 - `[done]` <!-- app_words search --> A hard word in the app is underlined. Point at it and a small card
   says in plain words what it means, the same as on the website. Not every hard word is marked yet.
   (v0.1544.0)

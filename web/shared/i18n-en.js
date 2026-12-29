@@ -18271,8 +18271,8 @@ window.HOS_I18N_EN = {
         "name": "On iPhone"
       },
       "languages": {
-        "line": "English, Spanish, French, Japanese and Chinese, some only in part.",
-        "name": "Five languages"
+        "line": "English, Chinese and Spanish, and nine more in part.",
+        "name": "The first languages"
       },
       "learning_paths": {
         "line": "Learn one thing, have someone confirm it, go on to the next.",
@@ -18323,7 +18323,7 @@ window.HOS_I18N_EN = {
         "name": "How we are doing"
       },
       "more_languages": {
-        "line": "Arabic, Hindi, Portuguese, Russian, German, Swahili and others.",
+        "line": "Arabic, Russian, German, Swahili and others.",
         "name": "More languages"
       },
       "more_shops": {

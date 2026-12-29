@@ -174,7 +174,7 @@
           "id": "first_day",
           "icon": "steps",
           "version": null,
-          "text": "A new player already gets first steps to follow: look after yourself, eat, plant something, send out the drone, make iron and build a chest. If you die, you wake up again aboard the ship, and you still have your things unless you chose the realistic way. Still to do: arriving on the ship as a story."
+          "text": "A new player already gets first steps to follow: look after yourself, eat, plant something, send out the drone, make iron and build a chest. On a server homes are not open yet, so there you begin as a guest in the first town's square. If you die, you wake up again aboard the ship, and you still have your things unless you chose the realistic way. Still to do: arriving on the ship as a story."
         },
         {
           "status": "future",
@@ -704,7 +704,7 @@
           "id": "mothership",
           "icon": "rocket",
           "version": null,
-          "text": "You live aboard a ship more than five kilometres long. Two great rings turn, and that holds you to the floor as the Earth does. There is room for more than 30,000 homes. You can walk the streets, ride the tram under Main Street, or fly round the outside and come back. Still to do: more places to visit, and a way across to the other ring."
+          "text": "You live aboard a ship nearly seven kilometres long. Two great rings turn, and that holds you to the floor as the Earth does. There is room for more than 30,000 homes. You can walk the streets, ride the tram under Main Street, or fly round the outside and come back. Still to do: more places to visit, and a way across to the other ring."
         },
         {
           "status": "next",
@@ -817,14 +817,14 @@
           "id": "word_list",
           "icon": "info",
           "version": null,
-          "text": "A hard word on the website is underlined. Point at it and a small card says in plain words what it means. More than 500 words are explained, and the Library has them all as a dictionary. Not every hard word is marked yet."
+          "text": "A hard word on the website is underlined. Point at it and a small card says in plain words what it means. More than 850 words are explained, and the Library has them all as a dictionary. Not every hard word is marked yet."
         },
         {
           "status": "done",
           "id": "languages",
           "icon": "translate",
           "version": null,
-          "text": "The app speaks English and Chinese, and about a third of it speaks Spanish. In French and Japanese there are only a few words so far. What is missing shows in English. An AI made these translations, and people who grew up with the languages have not checked them all yet, so tell us when something sounds wrong."
+          "text": "The app speaks English, and nearly all of it Chinese and Spanish. In Bengali, Filipino, Hindi, Ilocano, Indonesian and Portuguese it has the parts you meet first, about a fifth of everything. French, Japanese and Turkish have only begun. What is missing shows in English. An AI made these translations, and people who grew up with the languages have not checked them all yet, so tell us when something sounds wrong."
         },
         {
           "status": "done",
@@ -859,7 +859,7 @@
           "id": "more_languages",
           "icon": "translate",
           "version": null,
-          "text": "Next come Arabic, Hindi, Portuguese, Russian, German and Swahili, and then many more. For each one we begin with a small set of the words that matter most. If you speak one of them, you can help."
+          "text": "Next come the rest of the languages that have begun, then Arabic, Russian, German and Swahili, and then many more. For each new one we begin with a small set of the words that matter most. If you speak one of them, you can help."
         },
         {
           "status": "done",
