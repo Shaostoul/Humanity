@@ -11930,16 +11930,9 @@
     "wizard_messages_privacy": "Tus mensajes directos van cifrados: solo tú y la persona a quien le escribes pueden leerlos. Cada canal dice, encima del cuadro donde escribes, quién puede leerlo: algunos son para las personas de este servidor, y otros los puede leer cualquiera, incluso sin registrarse."
   },
   "hi_page": {
-    "come_back": "Vuelve cuando quieras a",
     "lede": "Esta es una biblioteca gratis de guías sencillas y prácticas para cultivar alimentos, recolectar agua y generar electricidad.",
-    "rainwater": "Recolectar agua de lluvia",
     "tomato": "Cultiva un tomate",
     "free": "No hay nada que comprar, ningún registro que hacer ni publicidad. Es pública y seguirá siendo gratis.",
-    "front_door_hint": "Abre la portada de este sitio.",
-    "guides": "Todas las guías",
-    "guides_hint": "Abre la Biblioteca, donde están todas las guías.",
-    "hi": "Hola.",
-    "rainwater_hint": "Abre la guía para recolectar y usar agua de lluvia.",
     "tomato_hint": "Abre una guía corta para cultivar tu primer tomate junto a una ventana.",
     "tomato_small": "Una guía corta. Empieza hoy, junto a una ventana.",
     "why": "Por qué existe esto",

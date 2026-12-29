@@ -184,6 +184,38 @@ test('with the hints off an icon still says its name', { skip }, async () => {
   for (const p of (await lines('off')).filter((q) => q.column)) assert.deepEqual([p.bold, p.rest], [p.name, null], p.name);
 });
 
+// 13.34 (2026-12-28, the operator: "Let's make the question mark ... the animated rgb effect like the channeling", "Maybe we
+// should also include text below it? Like \"help\"?" and "Those black bars shouldn't be there. That area should be space/stars").
+test('the question mark calls in moving colours with its word, and the sky goes on into the bars', { skip }, async () => {
+  if (!server) server = await PW.serve();
+  if (!browser) browser = await PW.openBrowser();
+  const look = async (height, motion) => {
+    const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+    await browser.cdp('Page.enable', {}, sessionId);
+    await browser.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: motion }] }, sessionId);
+    await browser.cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/tasks` }, sessionId);
+    return PW.run(browser.cdp, sessionId, async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 80 && !(document.querySelector('.hos-corner-names') && document.querySelector('#hos-corners-ground .hos-space img')); i++) await wait(100);
+      await wait(500);
+      const mark = document.querySelector('.hos-corner-names'), word = mark.querySelector('.hos-corner-under'), box = (e) => e.getBoundingClientRect();
+      const m = box(mark), w = box(word), bar = document.getElementById('hos-corners-ground');
+      const pic = (q) => { const all = [...document.querySelectorAll(q + ' .hos-space-img img')]; return all.length && all[all.length - 1].getAttribute('src'); };
+      const drift = (e) => { const a = e.getAnimations()[0]; return a ? a.startTime : null; };
+      return { moves: getComputedStyle(mark).animationName, ring: getComputedStyle(mark).boxShadow, word: w.height ? word.textContent : '', inside: w.left >= m.left && w.right <= m.right && w.top >= m.top && w.bottom <= m.bottom,
+        sky: pic('#hos-space-bg'), bars: pic('#hos-corners-ground'), cut: getComputedStyle(bar).clipPath.startsWith('polygon(evenodd'), together: drift(document.getElementById('hos-space-bg')) === drift(bar.querySelector('.hos-space')) };
+    });
+  };
+  const [tall, low, still] = await Promise.all([look(1080, 'no-preference'), look(600, 'no-preference'), look(1080, 'reduce')]);
+  assert.equal(tall.moves, 'hos-lit-word', 'its colour moves');
+  assert.equal(still.moves, 'none', 'with less motion asked for it holds still');
+  for (const p of [tall, low, still]) assert.match(p.ring, /inset/, 'its ring is there');
+  assert.deepEqual([tall.word, tall.inside, low.word], ['Help', true, ''], 'the word stands inside the button, and is left out where a button is low');
+  for (const p of [tall, low, still]) assert.ok(p.sky && p.bars === p.sky && p.cut && p.together, 'the bars show the same sky, cut to the bars, in step with the page\'s: ' + JSON.stringify(p));
+});
+
 test('the question mark shows every name at once, none over another', { skip }, async () => {
   if (!server) server = await PW.serve();
   if (!browser) browser = await PW.openBrowser();

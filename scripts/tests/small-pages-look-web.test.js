@@ -37,6 +37,18 @@ test('each small page is on the shared widgets, with nothing bold', () => {
   }
 });
 
+// 2026-12-28: /hi is the one address that introduces everything, so every place to follow HumanityOS is on it, at the
+// address data/devlog/follow.json has (the Devlog's list; its feed is for a feed reader, and GitHub here is the project's home).
+test('/hi has every place to follow HumanityOS, and its pictures are there', () => {
+  const html = read('pages', 'hi.html');
+  for (const l of JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'devlog', 'follow.json'), 'utf8')).links) {
+    if (l.id !== 'rss') assert.ok(html.includes('href="' + l.url.replace(/\/releases$/, '') + '"'), l.id + ' is on /hi: ' + l.url);
+  }
+  const pictures = [...html.matchAll(/<img src="\/shared\/(hi\/[^"]+)"[^>]*alt="[^"]+"[^>]*data-i18n-alt=/g)].map((m) => m[1]);
+  assert.equal(pictures.length, 2, 'both halves have a picture, said in words too');
+  for (const p of pictures) assert.ok(fs.statSync(path.join(WEB, 'shared', p)).size < 220 * 1024, p + ' is small enough for a phone away from home');
+});
+
 // Seen red 2026-12-22 on the website before it (HOS_WEB_DIR): "no such file ... document.css".
 test("a document's look is document.css's alone", () => {
   assert.match(read('shared', 'document.css'), /\.md-viewer \{[^}]*font-size:var\(--text-sm\)/, "a document's text: the small size");
