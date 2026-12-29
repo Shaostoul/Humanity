@@ -78,16 +78,13 @@ pub(super) fn draw_pins_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
             crate::net::roles::is_staff_role(&vr) // the owner too (BUG-332)
         };
         let mut unpin_index: Option<usize> = None;
+        let colors = theme.people();
         ScrollArea::vertical().max_height(380.0).show(ui, |ui| {
             for (pi, p) in pins.iter().enumerate() {
                 widgets::card(ui, theme, |ui| {
                     ui.horizontal(|ui| {
-                        crate::gui::widgets::emoji::label(ui,
-                            RichText::new(&p.from_name)
-                                .size(theme.font_size_body)
-                                .color(theme.text_primary())
-                                .strong(),
-                        );
+                        let own = person_color::hue_of_key(&p.from_key).map_or(theme.text_primary(), |h| colors.name(h));
+                        crate::gui::widgets::emoji::label(ui, RichText::new(&p.from_name).size(theme.font_size_body).color(own));
                         ui.label(
                             RichText::new(format_timestamp(p.original_timestamp))
                                 .size(theme.font_size_small)
@@ -193,9 +190,9 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
 
         // ── Identity header (avatar, name, status), all centered ──
         ui.vertical_centered(|ui| {
-            // Avatar: filled disc in the name's hash color, wrapped in a soft
+            // Avatar: filled disc in the person's own colour (person_color.rs), wrapped in a soft
             // ring of the same hue so it reads as an intentional badge.
-            let icon_color = name_color(&name);
+            let icon_color = person_color::hue_of_key(&key).map_or(theme.text_muted(), |h| theme.people().picture(h));
             let (rect, _) = ui.allocate_exact_size(Vec2::splat(80.0), egui::Sense::hover());
             ui.painter().circle_filled(rect.center(), 38.0, icon_color.gamma_multiply(0.30));
             ui.painter().circle_filled(rect.center(), 32.0, icon_color);
@@ -205,7 +202,7 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                 egui::Align2::CENTER_CENTER,
                 &initial,
                 egui::FontId::proportional(32.0),
-                Color32::WHITE,
+                Theme::ink_on(icon_color),
             );
 
             ui.add_space(theme.spacing_sm);

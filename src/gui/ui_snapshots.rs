@@ -278,14 +278,14 @@ pub(crate) fn demo_state() -> GuiState {
     // covered by the chat snapshot.
     s.chat.chat_channels[2].unread = true;
     s.chat.chat_messages = vec![
-        ChatMessage { sender_name: "Shaostoul".into(), content: "Welcome to HumanityOS!".into(), timestamp: "12:30".into(), channel: "global".into(), ..Default::default() },
-        ChatMessage { sender_name: "Ada".into(), content: "The garden towers are looking great today.".into(), timestamp: "12:32".into(), channel: "global".into(), ..Default::default() },
-        ChatMessage { sender_name: "Shaostoul".into(), content: "Shipping the Laws page next.".into(), timestamp: "12:35".into(), channel: "global".into(), ..Default::default() },
+        ChatMessage { sender_key: "dlth3:9a41c2abc".into(), sender_name: "Shaostoul".into(), content: "Welcome to HumanityOS!".into(), timestamp: "12:30".into(), channel: "global".into(), ..Default::default() },
+        ChatMessage { sender_key: "dlth3:5f77e0def".into(), sender_name: "Ada".into(), content: "The garden towers are looking great today.".into(), timestamp: "12:32".into(), channel: "global".into(), ..Default::default() },
+        ChatMessage { sender_key: "dlth3:9a41c2abc".into(), sender_name: "Shaostoul".into(), content: "Shipping the Laws page next.".into(), timestamp: "12:35".into(), channel: "global".into(), ..Default::default() },
         // Formatting-parity coverage (v0.1208): a blockquote + __bold__, a
         // bullet list, and a fenced code block, so the snapshot proves the
         // native renderer draws them (muted quote, real bullets, code panel).
-        ChatMessage { sender_name: "Ada".into(), content: "> from the design notes\nWe should try __two towers__ per plot:\n- more light\n- easier harvest".into(), timestamp: "12:36".into(), channel: "global".into(), ..Default::default() },
-        ChatMessage { sender_name: "Shaostoul".into(), content: "Here's the tick loop:\n```rust\nfor sys in systems {\n    sys.tick(dt);\n}\n```\nLooks good to me.".into(), timestamp: "12:37".into(), channel: "global".into(), ..Default::default() },
+        ChatMessage { sender_key: "dlth3:5f77e0def".into(), sender_name: "Ada".into(), content: "> from the design notes\nWe should try __two towers__ per plot:\n- more light\n- easier harvest".into(), timestamp: "12:36".into(), channel: "global".into(), ..Default::default() },
+        ChatMessage { sender_key: "dlth3:9a41c2abc".into(), sender_name: "Shaostoul".into(), content: "Here's the tick loop:\n```rust\nfor sys in systems {\n    sys.tick(dt);\n}\n```\nLooks good to me.".into(), timestamp: "12:37".into(), channel: "global".into(), ..Default::default() },
     ];
     s.chat.chat_users = vec![
         ChatUser { name: "Shaostoul".into(), public_key: "dlth3:9a41c2abc".into(), role: "owner".into(), status: "online".into() },
@@ -5307,6 +5307,63 @@ fn snapshot_roadmap_list() {
 }
 page_snapshot!(snapshot_chat, "chat", chat, 1280, 900);
 
+/// Each person's own colour (chat/person_color.rs, 2026-12-25): a room with an owner, a moderator, a verified person
+/// and somebody new, two under names alike, one of them quoted, a bot, and my own line with its sent mark; the list
+/// beside it with two people offline.
+fn a_room_of_people(state: &mut GuiState) {
+    let person = |name: &str, role: &str, status: &str| ChatUser { name: name.into(), public_key: format!("key_{name}"), role: role.into(), status: status.into() };
+    let line = |name: &str, time: &str, words: &str| ChatMessage {
+        sender_key: format!("key_{name}"), sender_name: name.into(), content: words.into(), timestamp: time.into(), timestamp_ms: 1_000, channel: "global".into(), ..Default::default()
+    };
+    state.profile.profile_public_key = "key_Robin".into();
+    state.chat.chat_users = vec![
+        person("Robin", "owner", "online"), person("Okoro", "mod", "online"), person("Maren", "verified", "online"), person("Marren", "", "online"), person("Lin", "", "away"),
+        person("Tomas", "verified", "offline"), person("Iris", "", "offline"),
+    ];
+    let mut mine = line("Robin", "12:31", "Look at the water garden by the square.");
+    mine.send_state = crate::gui::pages::chat::line_limit::LineSend::Posted;
+    let mut answer = line("Marren", "12:36", "I am new here. Where is that?");
+    answer.reply_to = Some(crate::gui::ReplyContext { sender_key: "key_Maren".into(), sender_name: "Maren".into(), preview: "The ferry leaves from the hangar below the green.".into(), ..Default::default() });
+    let mut bot = line("Ship log", "12:37", "The ferry to the disc has docked.");
+    bot.sender_key = "bot_ship_log".into();
+    state.chat.chat_messages = vec![
+        mine, line("Okoro", "12:32", "The new street has its benches."), line("Maren", "12:34", "The ferry leaves from the hangar below the green."),
+        line("Maren", "12:35", "It holds seventy-two."), answer, bot, line("Lin", "12:39", "Good morning, everybody."), line("Tomas", "12:41", "See you at the market."),
+    ];
+}
+
+/// That room in the look the app comes with and in the light one.
+fn names_in_color(name: &str, worn: &str) {
+    render_page_png(name, 1280, 900, |ctx, theme, state| {
+        let made = crate::gui::theme::share::all();
+        theme.wear(&made.iter().find(|t| t.id == worn).expect("a ready-made theme").worn.values);
+        theme.apply_to_egui(ctx);
+        a_room_of_people(state);
+        crate::gui::pages::chat::draw(ctx, theme, state);
+    });
+}
+/// That room under the four corners with their bands (navigation-redesign.md 13.32), at 100% and at 200%.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_names_under_the_corners() {
+    for (name, percent) in [("names_under_the_corners", 100.0), ("names_under_the_corners_200", 200.0)] {
+        render_page_png_at(name, 2560, 1440, percent, |ctx, theme, state| {
+            state.prefs.settings.font_size = percent;
+            if state.shell.history.is_empty() {
+                notices_waiting(state, 3, 2);
+                a_room_of_people(state);
+            }
+            corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Chat, None);
+        });
+    }
+}
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_names_in_color() { names_in_color("names_in_color", "plain"); }
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_names_in_color_light() { names_in_color("names_in_color_light", "light"); }
+
 /// The channels as every server makes them (2026-11-02, docs/design/chat-channels.md), from their own
 /// file, on the operator's 2560 x 1440 screen: under the server the app is on, the default rooms, each
 /// with its level badge, a room of the server's own with an unread mark, and the ship's rooms under
@@ -9580,7 +9637,7 @@ fn corners_frame_on(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState
 /// The four corners on the TV over Notes, every page of each realm an icon in a column from its corner
 /// (navigation-redesign.md 13.25, 2026-12-22): Life lit top left, Planner marked, with the clock on its
 /// end, then Back and Forward and Planner's three tabs; System top right, More last, with the WIP badge, the
-/// language button and the bell; Play bottom left with the door; Society bottom right with the chat button.
+/// size, the language and the bell; Play bottom left with the door; Society bottom right with the chat button.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners() {
@@ -9865,7 +9922,7 @@ fn snapshot_corners_tabs() {
     for (name, w, h, dev) in [("corners_tabs", 2560, 1440, false), ("corners_tabs_dev", 2560, 1440, true), ("corners_tabs_1280", 1280, 720, true), ("corners_tabs_720", 720, 720, true)] {
         render_page_png(name, w, h, |ctx, theme, state| {
             if state.shell.history.is_empty() {
-                notices_waiting(state, 2);
+                notices_waiting(state, 3, 2);
             }
             corners_frame_on(ctx, theme, state, if dev { crate::gui::GuiPage::Testing } else { crate::gui::GuiPage::Profile }, None);
         });
@@ -9877,14 +9934,49 @@ fn snapshot_corners_tabs() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_tab_hint() {
     render_page_png_pointer("corners_tab_hint", 2560, 1440, egui::pos2(682.0, 24.0), |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Profile, None));
-    render_page_png_pointer("corners_bell_hint", 2560, 1440, egui::pos2(2289.0, 24.0), |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Profile, None));
+    render_page_png_pointer("corners_bell_hint", 2560, 1440, egui::pos2(2272.0, 24.0), |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Profile, None));
 }
 
-/// `n` notices not opened yet, for the bell.
-fn notices_waiting(state: &mut GuiState, n: usize) {
-    for i in 0..n {
-        let c = crate::notifications::Candidate { kind: "mention".into(), sender: "Ada".into(), conversation: format!("garden {i}"), ..Default::default() };
+/// `people` notices from people and `game` from the game not opened yet, for the bell.
+fn notices_waiting(state: &mut GuiState, people: usize, game: usize) {
+    for (i, kind) in std::iter::repeat_n("mention", people).chain(std::iter::repeat_n("game_event", game)).enumerate() {
+        let c = crate::notifications::Candidate { kind: kind.into(), sender: "Ada".into(), conversation: format!("garden {i}"), ..Default::default() };
         state.updates.notify.list.add(&c, crate::notifications::Show::Name, 1_797_343_000 + i as i64);
+    }
+}
+
+/// The size button's panel open (13.32) under its band with the corners, at 100% and at 200%, and in the two
+/// rows; the bell with its two numbers beside it.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_size() {
+    use crate::gui::pages::menu::{prefs::TopBar, size_button::PANEL_ID};
+    for (name, percent, bar) in [("corners_size", 100.0, TopBar::Corners), ("corners_size_200", 200.0, TopBar::Corners), ("corners_size_rows", 100.0, TopBar::Rows)] {
+        render_page_png_at(name, 2560, 1440, percent, |ctx, theme, state| {
+            egui::Popup::open_id(ctx, egui::Id::unique(PANEL_ID));
+            state.prefs.settings.font_size = percent;
+            if state.shell.history.is_empty() {
+                notices_waiting(state, 3, 2);
+            } else {
+                state.shell.nav.top_bar = Some(bar);
+            }
+            corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Profile, None);
+        });
+    }
+}
+
+/// The same panel on a phone, in the Menu page's header, at 100% and at 200%.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_corners_size_phone() {
+    humanity_core::platform::device::set_phone_preview(true);
+    let _off = NavPhonePreviewOff;
+    for (name, percent) in [("corners_size_phone", 100.0), ("corners_size_phone_200", 200.0)] {
+        render_page_png_at(name, 412, 892, percent, |ctx, theme, state| {
+            egui::Popup::open_id(ctx, egui::Id::unique(crate::gui::pages::menu::size_button::PANEL_ID));
+            state.prefs.settings.font_size = percent;
+            phone_realms_frame(ctx, theme, state, true);
+        });
     }
 }
 

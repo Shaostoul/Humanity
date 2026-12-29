@@ -7,8 +7,9 @@
 
 const vm = require("node:vm");
 
-/** What the member list needs beside /shared/names.js, in the order the page loads it. */
-const MEMBER_SCRIPTS = ["shared/blake3.js", "shared/add-link.js", "chat/chat-members.js"];
+/** What the member list needs beside /shared/names.js, in the order the page loads it (person-color.js: each
+ *  person's own colour, by their id, 2026-12-25). */
+const MEMBER_SCRIPTS = ["shared/blake3.js", "shared/add-link.js", "shared/theme-values.js", "shared/person-color.js", "chat/chat-members.js"];
 
 /**
  * The `members` frame about `users` ({public_key, name, role, online, live, key_card_at, kyber_public}), as though the

@@ -157,6 +157,11 @@ sound is a row.
    again, beside the language button (13.28, the operator: "an even dark yellow background while there's
    a new notification. Black background while no new notification"): it has the count and opens the chat
    at the Notices, in the box or on the Chat page. No panel came back.
+   - **Two counts since 2026-12-25** (13.32; the operator: "we can now have two numbers. One above and below
+     which could symbolize different types of notifications? Real vs game?"): above the bell what comes from
+     people and real life, below it what comes from the game. A kind's `group` in
+     `data/notifications/notifications.json` says which, and the Notices stand under the same two headings,
+     newest first in each. The chat button and the icon beside the clock keep one count, both together.
    - **What goes in it:** whatever THE rule lets through. The rule answers a third thing beside
      the notice and the sound, `list`, true exactly when it answers `notify`: also with the
      window in front (the focused-window case of 4.9), and also with desktop notices and the

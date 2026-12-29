@@ -106,7 +106,7 @@ fn small(ui: &mut egui::Ui, theme: &Theme, text: &str, color: egui::Color32) {
 /// the drawing, so a test can draw any state of the folder.
 fn draw_view(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay, view: &View, not_used: &[UnusedFile]) -> Option<Asked> {
     let mut asked = None;
-    ui.label(RichText::new(t("settings.data_folder.title")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::named_rows::heading(ui, theme, t("settings.data_folder.title"));
     ui.add_space(theme.spacing_xs);
     widgets::setting_hint(ui, theme, hint, t("settings.data_folder.intro"));
 

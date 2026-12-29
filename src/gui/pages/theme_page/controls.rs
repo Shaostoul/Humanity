@@ -133,7 +133,7 @@ fn sizes(ui: &mut egui::Ui, theme: &mut Theme) -> bool {
 fn sample(ui: &mut egui::Ui, theme: &Theme) {
     let (label_color, text_color, preview_offline) = (theme.text_muted(), theme.text_primary(), theme.text_muted());
     let (spacing_sm, spacing_md, heading_sz) = (theme.spacing_sm, theme.spacing_md, theme.font_size_heading);
-    let preview_avatar = widgets::swatch_color("Alice");
+    let alice = widgets::row::Sender { letter: 'A', picture: theme.people().picture(214), name: "Alice", ink: theme.people().name(214), badge: None }; // i18n-exempt: a sample person's name
     let (preview_row_bg, preview_row_bg_alt) = (theme.bg_card(), theme.bg_tertiary());
     egui::ScrollArea::horizontal().id_salt("theme_sizes_sample").show(ui, |ui| {
         egui::Frame::NONE
@@ -151,9 +151,7 @@ fn sample(ui: &mut egui::Ui, theme: &Theme) {
                 crate::gui::widgets::row::message_row(
                     ui,
                     theme,
-                    'A',
-                    preview_avatar,
-                    "Alice", // i18n-exempt: a sample person's name
+                    &alice,
                     "12:34 PM", // i18n-exempt: a sample time
                     t("theme_page.controls.preview_message"),
                     true,
@@ -168,9 +166,7 @@ fn sample(ui: &mut egui::Ui, theme: &Theme) {
                 crate::gui::widgets::row::message_row(
                     ui,
                     theme,
-                    'A',
-                    preview_avatar,
-                    "Alice", // i18n-exempt: a sample person's name
+                    &alice,
                     "",
                     t("theme_page.controls.preview_continuation"),
                     false,

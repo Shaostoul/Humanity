@@ -81,6 +81,8 @@ pub struct Kind {
     /// Whether anything raises it yet.
     #[serde(default)]
     pub built: bool,
+    /// Which of the file's two `groups` it counts to, by id.
+    pub group: String,
     /// The synced switch that turns it on or off: "dm", "mentions", "tasks", or none.
     #[serde(default)]
     pub server_flag: Option<String>,
@@ -116,6 +118,24 @@ pub struct Kind {
     /// The body when a notice does not show the message.
     pub body_hidden: String,
 }
+
+/// One of the two groups the notices stand in (docs/design/notifications.md section 3, 2026-12-25, the
+/// operator: "for the notification bell we can now have two numbers. One above and below which could
+/// symbolize different types of notifications? Real vs game?"): its count on the bell, and its heading in
+/// the Notices. Which kind is in which is the kind's own `group`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Group {
+    pub id: String,
+    /// The corner's colour its number wears, a theme token (`gui::navigation::realm_shades_of`).
+    pub colour: String,
+    /// Its heading in the Notices, a key.
+    pub label: String,
+    /// How many of it wait, in words, a key with `{{count}}`: "3 from people".
+    pub count: String,
+}
+
+/// How many groups there are: the bell has a place above it and one below.
+pub const GROUPS: usize = 2;
 
 /// One length something can be muted for.
 #[derive(Debug, Clone, Deserialize)]
@@ -172,6 +192,9 @@ pub struct LevelChoice {
 /// The whole file.
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct File {
+    /// The two groups: the first one's number stands above the bell, the second's below it.
+    #[serde(default)]
+    pub groups: Vec<Group>,
     #[serde(default)]
     pub kinds: Vec<Kind>,
     #[serde(default)]
@@ -199,6 +222,13 @@ impl File {
 
     pub fn kind(&self, id: &str) -> Option<&Kind> {
         self.kinds.iter().find(|k| k.id == id)
+    }
+
+    /// Which of the two groups the kind `id` counts to, by its place in `groups`; the first for a kind the
+    /// file does not have, so nothing goes uncounted.
+    pub fn group_of(&self, id: &str) -> usize {
+        let group = self.kind(id).map(|k| k.group.as_str());
+        self.groups.iter().position(|g| Some(g.id.as_str()) == group).unwrap_or(0).min(GROUPS - 1)
     }
 
     /// The game event `id`, if the file has it.

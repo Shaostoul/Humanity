@@ -109,6 +109,34 @@ fn the_row_sits_under_the_scratch_pad_and_opens_the_notices() {
     }
 }
 
+/// THE NOTICES STAND IN THE BELL'S TWO GROUPS, EACH UNDER ITS HEADING (the Orchestrator, 2026-12-25: "the
+/// Notices, which get the same two groups with a heading each"): people first though the game's is newer,
+/// and a group with nothing in it has no heading.
+/// Seen red 2026-12-25 with each group filled with the other's notices.
+#[test]
+fn the_notices_stand_in_two_groups_each_under_its_heading() {
+    let (ctx, theme) = ctx_theme();
+    let mut s = state_on(GuiPage::Chat);
+    s.chat.chat_active_channel = CHANNEL.into();
+    let show = |s: &mut GuiState| {
+        for _ in 0..3 {
+            frame(&ctx, &theme, s, Vec::new());
+        }
+        frame(&ctx, &theme, s, Vec::new())
+    };
+    let out = show(&mut s);
+    let people = drawn_text(&out, t("notifications.group_people")).expect("the first group's heading");
+    assert!(drawn_text(&out, t("notifications.group_game")).is_none(), "nothing from the game: no heading for it");
+    let event = n::data::get().game_events.first().expect("a game event").id.clone();
+    let c = n::Candidate { kind: "game_event".into(), event, conversation: "game".into(), ..Default::default() };
+    s.updates.notify.list.add(&c, n::Show::Name, 1_800_000_500);
+    let out = show(&mut s);
+    let game = drawn_text(&out, t("notifications.group_game")).expect("the second group's heading");
+    let title = |s: &GuiState, kind: &str| s.updates.notify.list.entries().find(|e| e.kind == kind).map(|e| n::decide::words(n::data::get(), &e.candidate(), n::Show::Name).0).expect("an entry");
+    let (mention, home) = (drawn_text(&out, &title(&s, "mention")).expect("a mention"), drawn_text(&out, &title(&s, "game_event")).expect("the game's"));
+    assert!(people.bottom() <= mention.top() && mention.bottom() <= game.top() && game.bottom() <= home.top(), "people's heading and notices, then the game's: {people:?} {mention:?} {game:?} {home:?}");
+}
+
 /// AN ENTRY OPENS ITS CONVERSATION: from the chat box it opens there, on the page you are on; from
 /// the Chat page, a click on a notice of the operating system or a link (`open_entry`), on the Chat
 /// page.

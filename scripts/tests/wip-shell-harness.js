@@ -159,7 +159,7 @@ function loadShell(opts = {}) {
     dispatchEvent: (e) => { events.push(e && e.type); return true; },
     Event: class { constructor(type) { this.type = type; } },
     Date: FixedDate,
-    i18n: { t, load: () => Promise.resolve(), getStoredLanguage: () => 'en', hint() {} },
+    i18n: { t, load: () => Promise.resolve(), getStoredLanguage: () => 'en', languages: () => [{ code: 'en', name: EN.meta.language, short: EN.meta.short }], hint() {} },
   };
   ctx.window = ctx;
   ctx.self = ctx;

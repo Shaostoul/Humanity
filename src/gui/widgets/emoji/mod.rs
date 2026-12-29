@@ -52,7 +52,7 @@ mod warm_tests;
 use std::collections::HashMap;
 use std::ops::Range;
 
-pub use inline::{drawn_as_nothing, install, layout, layout_singleline, pack_installed, paint, picture_rects, source, text, with_pictures, EmojiPictures, EmojiSource, Placed};
+pub use inline::{drawn_as_nothing, install, job, layout, layout_singleline, pack_installed, paint, picture_rects, source, text, with_pictures, EmojiPictures, EmojiSource, Placed};
 pub use label::{label, selectable_label, Label};
 pub use pack::install_pack;
 

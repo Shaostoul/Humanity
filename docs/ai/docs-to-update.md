@@ -27,6 +27,32 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-25, the top right corner is four slanted bands: bell, language, size, WIP (docs/design/navigation-redesign.md 13.32)
+
+What a person sees, in the app and on the website: before System, four narrow bands of one width, everything on them along
+the slant. The bell has two numbers, above it what came from people and real life, below it what came from the game; none
+for nothing, 9+ past nine. The Notices in the chat stand in the same two groups. The language's band shows its short name
+(EN, 中文, ES); the list still names every language in its own words. The new band shows how large everything is ("150%"): a
+press opens a small panel with four sizes, plus and minus, the same setting as Settings, Basics, Size of everything. It
+stays on the screen and usable at the largest size, on a phone too. The website keeps that size in percent now, as the app
+does, not in pixels.
+- Done in the same change: navigation-redesign.md, notifications.md, ui-system.md, FEATURES.md, and the guides top-menu.md,
+  translations.md and getting-started.md in English.
+- Out of date: the Chinese and Spanish copies of those three guides; any guide, post draft or picture that shows the corner
+  with three bands, the language as a symbol, or the bell with one number; any that tells a person to change the website's
+  text size in pixels.
+
+### 2026-12-25, people's names in the chat are in color (docs/design/chat-layout.md, "Each person's own color")
+
+What a person sees: every name and round picture in the chat has a color of its own, the same in the app and on the
+website. It comes from the person's account, so a new name keeps it. Two sliders set how strong and how light the colors
+are: Theme, Colors, People's names and pictures. A person's role badge stands after their name on their messages in the
+app too, and the small check beside one's own message is green: it means the server has it, not that somebody is verified.
+- Done in the same change: chat-layout.md, chat-data-saving.md, web-native-parity.md, FEATURES.md.
+- Out of date: any guide or post draft that shows the chat with white names, or that calls the check gray; the Theme page's
+  guide does not name the two sliders yet. A color is a help to the eye and no proof of who somebody is: say so where a
+  guide speaks of telling people apart.
+
 ### 2026-12-28, the evening: what is merged, and what waits for the Duet (branch claude/small-land)
 
 - **Merged today:** Spanish whole (143, 148 to 180), Bengali, Indonesian, Portuguese, Hindi, Filipino and Ilocano but for their first aid

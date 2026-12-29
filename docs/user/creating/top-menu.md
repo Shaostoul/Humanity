@@ -37,12 +37,13 @@ corner and up from a bottom one. Resting the pointer on an icon shows its name a
 (**Theme**, **Menu and corners**, **How the buttons show** can keep the names in view). Pages that belong
 together share one icon, and slanted tabs in the top bar, right of Back and Forward, go between them:
 Planner holds Tasks, Calendar and Notes (in a narrow window, and on a phone, they are a row under the
-bar). Beside System, from the right: the yellow WIP badge, the language button, and the bell, which is
-yellow while a notice waits. System's column ends with More, which opens
+bar). Beside System, from the right: the yellow WIP badge, how large everything is ("100%"), the language
+in short ("EN"), and the bell, which is yellow while a notice waits, with a number above it for notices from
+people and one below it for the game's. System's column ends with More, which opens
 the list of its pages, ending with Help and How buttons show. Which part and group each page sits
 in, which page each corner opens, the order of the icons and how tall they stand (`icon_height`)
-come from the same file too, under `realms` (below). The language button and the bell do not: they are
-always there.
+come from the same file too, under `realms` (below). The size, the language and the bell do not: they are
+always there. The sizes the size button offers are in the file, under `sizes`.
 
 ## Where the file lives
 
@@ -57,6 +58,7 @@ The file starts with a `_comment` that explains every field. The parts:
 | `outside` | Pages a person can reach that the rows leave out (the world itself, the title screen, the Menu page), each with `why`. |
 | `timings` | How long the pointer rests on another category before its pages are previewed, and how long the preview stays, in milliseconds. |
 | `breadcrumb` | The one-row bar's path: which category the H button opens (`home`), and the characters you can choose between the levels (`separators`). |
+| `sizes` | The sizes the size button's panel offers (`offered`), in percent: one to six of them, the smallest first, each from 100 to 200. |
 | `menu` | The Menu page's chapters after the categories (Help, How buttons show), which corner's list each closes (`realm`), and how many columns its title area uses. |
 | `realms` | The four corners: each part's words, picture, colour, corner and groups, and which pages each group holds. |
 | `today_row` | What the **website's** single row shows. The desktop app does not draw it. |

@@ -4,6 +4,7 @@
     "code": "es",
     "direction": "ltr",
     "made_by": "ai",
+    "short": "ES",
     "voice": "tú",
     "voice_why": "Warm and respectful across Latin America and the United States, and how most everyday apps speak there; usted reads as distant on every button, vos and vosotros as one region."
   },
@@ -3728,7 +3729,9 @@
       "result_hint": "Va ahí. El ajuste queda marcado un momento, para que veas dónde está.",
       "words": {
         "brightness": "brillo, oscuro, más oscuro, claro, luz, gamma, exposición",
+        "crowd": "gente, multitud, personas, población, plaza",
         "developer": "depurar, modo desarrollador, herramientas de desarrollo, debug",
+        "edges": "AA, TAA, MSAA, bordes dentados, dientes de sierra, suavizado, parpadeo",
         "effects": "efectos de sonido, sonidos del juego",
         "field_of_view": "FOV, cámara, ancho, ángulo, zoom",
         "frame_rate": "FPS, cuadros por segundo, límite de cuadros, límite de FPS, fotogramas",
@@ -3763,8 +3766,10 @@
         "motion": "animación, movimiento, mareo, quieto",
         "mouse_flip": "ratón al revés, mouse al revés, invertir, invertido",
         "mouse_speed": "velocidad de la vista, velocidad de la cámara, velocidad al apuntar, velocidad del ratón, velocidad del mouse, sensibilidad",
+        "resolution": "resolución, borroso, nítido, escalado, rendimiento",
         "size": "escala, escala de la interfaz, zoom, letra, tamaño de letra, tamaño del texto, fuente, más grande, más pequeño, agrandar, lupa, DPI",
-        "vsync": "sincronización vertical, imagen cortada, tearing"
+        "vsync": "sincronización vertical, imagen cortada, tearing",
+        "window": "pantalla completa, en ventana, sin bordes, maximizada"
       }
     },
     "font_size": "Tamaño de todo",
@@ -5455,6 +5460,16 @@
     "cur_to_label": "El dinero que quieres, como código",
     "rate_line": "1 {{from}} en {{to}}",
     "cur_from_label": "El dinero que tienes, como código"
+  },
+  "size_button": {
+    "at_once": "Cambia al momento, en todas las páginas.",
+    "hint": "Hace todo más grande o más pequeño: las palabras, los botones y las imágenes. El número es el tamaño de ahora, el mismo que en Ajustes.",
+    "larger": "Más grande",
+    "larger_hint": "Hace todo un paso más grande, para que se lea mejor.",
+    "sample": "Aa",
+    "size_hint": "Pone todo de este tamaño, en todas las páginas.",
+    "smaller": "Más pequeño",
+    "smaller_hint": "Hace todo un paso más pequeño, para que quepa más en la pantalla."
   },
   "tank": {
     "fill": "Llenar {{n}} x {{name}} ({{litres}} L)",
@@ -12711,10 +12726,14 @@
     "when_held": "cuando el reloj vuelva a andar"
   },
   "notifications": {
+    "count_game": "{{count}} del juego",
+    "count_people": "{{count}} de personas",
     "device_heading": "En esta computadora",
     "device_note": "Estas opciones se quedan en este dispositivo.",
     "desktop": "Notificaciones de escritorio",
     "desktop_hint": "Muestra un aviso en una esquina de la pantalla cuando llega un mensaje mientras HumanityOS está en segundo plano.",
+    "group_game": "El juego",
+    "group_people": "Personas y vida real",
     "show": "Un aviso muestra",
     "show_hint": "Cuánto dice un aviso. Cualquiera que esté cerca de tu pantalla puede leerlo, y tu computadora guarda una copia, así que no incluye el mensaje en sí, a menos que lo elijas.",
     "show_nothing": "Solo que llegó algo",
@@ -12812,7 +12831,7 @@
     "web_ios_note": "En un iPhone o iPad, los avisos solo llegan de un sitio agregado a la pantalla principal: es una regla de Apple.",
     "dm_title": "Mensaje de {{name}}",
     "dm_title_hidden": "Mensaje nuevo",
-    "bell_hint": "Abre tus avisos en el chat: mensajes para ti, menciones y respuestas. Amarillo con un número mientras hay algunos esperando, negro cuando no hay ninguno.",
+    "bell_hint": "Abre tus avisos en el chat. El número de arriba de la campana es lo que llegó de personas y de tu vida real: mensajes, menciones, respuestas, llamadas, tareas y recordatorios. El de abajo es lo que llegó del juego. Amarillo mientras algo espera, negro cuando no hay nada.",
     "body_hidden": "Abre HumanityOS para leerlo.",
     "lock_screen_line": "Mostrar una línea en la pantalla bloqueada",
     "lock_screen_line_hint": "Activado, a menos que lo desactives. Activado: en un teléfono con bloqueo de pantalla (un PIN, un patrón o una contraseña), la pantalla bloqueada muestra solo que llegó algo nuevo a HumanityOS, no de quién es ni el mensaje, si tu teléfono oculta el contenido sensible en la pantalla de bloqueo (“Ocultar contenido sensible” o, en Android más nuevos, “Mostrar contenido sensible cuando está bloqueado” desactivado). Si tu teléfono muestra allí el contenido sensible, la pantalla bloqueada muestra el aviso completo, hasta donde lo permite “Un aviso muestra”, más arriba. Desactivado: la pantalla bloqueada no muestra nada de un aviso de mensaje, y lo ves cuando desbloqueas. Para Android, un teléfono que se abre con solo deslizar no está bloqueado, así que su pantalla de bloqueo muestra el aviso completo, elijas lo que elijas aquí.",
@@ -27484,7 +27503,7 @@
       "font_hint": "Escribe el nombre de cualquier fuente instalada en este dispositivo, o elige una de la lista. Si lo dejas vacío, se usa la del sitio web.",
       "font_not_here": "Este dispositivo no tiene ninguna fuente llamada {{font}}, así que las palabras están en la fuente propia del sitio web.",
       "font_own": "La del sitio web",
-      "font_size_hint": "Qué tan grande es todo en el sitio web: las palabras, los botones y el espacio entre ellos. El número es la altura de las palabras, de 10 a 55 píxeles.",
+      "font_size_hint": "Qué tan grande es todo en el sitio web: las palabras, los botones y el espacio entre ellos. 100 % es el tamaño con el que viene.",
       "icon_file": "Su archivo es {{file}} en la carpeta de la app de escritorio. Cámbialo ahí con un programa de dibujo o un editor de texto, y la app lo muestra enseguida.",
       "icon_size": "Tamaño en el menú superior",
       "icon_size_hint": "Qué tan grandes son los íconos del menú superior, en píxeles",
@@ -31561,7 +31580,9 @@
         "result_hint": "849cd6",
         "words": {
           "brightness": "a8b7a3",
+          "crowd": "8afd24",
           "developer": "9903da",
+          "edges": "29767e",
           "effects": "3ead4b",
           "field_of_view": "f70ad4",
           "frame_rate": "eb693b",
@@ -31596,8 +31617,10 @@
           "motion": "60d6da",
           "mouse_flip": "eda04c",
           "mouse_speed": "408b2c",
+          "resolution": "e764e6",
           "size": "56f83e",
-          "vsync": "be957b"
+          "vsync": "be957b",
+          "window": "f16610"
         }
       },
       "font_size": "bfa2b8",
@@ -33288,6 +33311,16 @@
       "cur_to_label": "4ad1e5",
       "rate_line": "8ab84f",
       "cur_from_label": "32e409"
+    },
+    "size_button": {
+      "at_once": "7a8cf2",
+      "hint": "57c45a",
+      "larger": "cb88b6",
+      "larger_hint": "7ce89d",
+      "sample": "d5521c",
+      "size_hint": "ec682d",
+      "smaller": "fa3ce6",
+      "smaller_hint": "5028a7"
     },
     "tank": {
       "fill": "357208",
@@ -40551,10 +40584,14 @@
       "when_held": "4164d4"
     },
     "notifications": {
+      "count_game": "dd878f",
+      "count_people": "182614",
       "device_heading": "238db9",
       "device_note": "1ab816",
       "desktop": "a81289",
       "desktop_hint": "ef2c6f",
+      "group_game": "40e936",
+      "group_people": "1b5ee2",
       "show": "6d9551",
       "show_hint": "31ae3f",
       "show_nothing": "6050f9",
@@ -40652,7 +40689,7 @@
       "web_ios_note": "3b708b",
       "dm_title": "fe03af",
       "dm_title_hidden": "7f0fca",
-      "bell_hint": "f94c16",
+      "bell_hint": "7a4af7",
       "body_hidden": "e518bf",
       "lock_screen_line": "9d5daa",
       "lock_screen_line_hint": "c09c55",
@@ -55325,7 +55362,7 @@
         "font_hint": "413c11",
         "font_not_here": "d4235a",
         "font_own": "a1b7b6",
-        "font_size_hint": "5cba3e",
+        "font_size_hint": "6c7462",
         "icon_file": "6c2277",
         "icon_size": "977a34",
         "icon_size_hint": "0c011c",

@@ -233,7 +233,7 @@ pub(crate) fn draw_kept_files(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
     let hint = state.prefs.settings.hint_display;
     let dir = crate::net::kept_files::kept_dir();
     let size_words = crate::gui::widgets::file_browser::human_size;
-    ui.label(RichText::new(t("files.in_messages.kept_files")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::named_rows::heading(ui, theme, t("files.in_messages.kept_files"));
     ui.add_space(theme.spacing_xs);
     widgets::setting_hint(ui, theme, hint, t("files.in_messages.kept_about"));
     let cap_mb = state.prefs.settings.files_in_messages.kept_cap_mb;

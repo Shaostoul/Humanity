@@ -1,5 +1,5 @@
 {
-  "meta": { "language": "日本語", "code": "ja", "direction": "ltr" },
+  "meta": { "language": "日本語", "short": "日本語", "code": "ja", "direction": "ltr" },
   "nav": {
     "home": "ホーム",
     "chat": "チャット",

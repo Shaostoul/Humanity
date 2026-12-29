@@ -15,8 +15,9 @@
 //     with nowhere to go still stands on its red, unlit under the pointer.
 //  2. A narrower window shows them by their icons, a narrower one still the strip under the bar; the clock
 //     is there or not whatever page is open; nothing runs past the bar.
-//  3. The bell, the language button and WIP stand in that order, each a darker yellow than the one after it;
-//     the bell black while nothing waits. The language list opens under its button.
+//  3. The bell, the language, the size and WIP stand in that order, each a darker yellow than the one after it;
+//     the bell black while nothing waits. The language list opens under its button (13.32, 2026-12-25: "Let's
+//     add the UI scale button to the right of the language button at the to right to the left of wip").
 //  4. The bell opens the chat box at the Notices, and closes it; a notice that comes while the box is closed
 //     waits, and is seen as the box opens. For a visitor, whose chat has none, it opens and closes the box.
 //  5. On the Chat page it opens the Notices in the page, also when pressed before the chat has loaded, and
@@ -130,25 +131,40 @@ test('narrower, they are icons, then the strip under the bar, and the clock is n
   assert.deepEqual(how, ['names', 'icons', 'strip', 'strip']);
 });
 
-test('the bell, the language button and WIP, each a darker yellow than the next, the bell black with nothing new', { skip }, async () => {
+// Seen red 2026-12-25 five ways: the size left out, the bell level ("everything along the slant"), its numbers against the
+// band's end, a zero drawn, the size as light as WIP.
+test('the bell, the language, the size and WIP, each a darker yellow than the next, the bell black with nothing new', { skip }, async () => {
   const { run } = await open('/notes', 1600);
   const d = await run(async () => {
     const seen = (e, part) => getComputedStyle(e, part).backgroundColor.match(/\d+/g).slice(0, 3).map(Number);
-    const all = () => ['bell', 'lang', 'wip'].map((k) => { const e = B.one('.hos-band-' + k); return Object.assign(B.at('.hos-band-' + k), { ground: seen(e, '::before'), edge: seen(e), waits: e.textContent.trim() }); });
+    const all = () => ['bell', 'lang', 'size', 'wip'].map((k) => { const e = B.one('.hos-band-' + k); return Object.assign(B.at('.hos-band-' + k), { ground: seen(e, '::before'), edge: seen(e), waits: e.textContent.trim() }); });
     const none = all();
-    window.dispatchEvent(new CustomEvent('hos-chat-counts', { detail: { unseen: 4, chats: 0 } }));
+    window.dispatchEvent(new CustomEvent('hos-chat-counts', { detail: { unseen: 7, groups: [3, 4], chats: 0 } }));
     const some = all(), chat = B.one('.hos-band-chat').textContent.trim();
+    // Along the slant: what stands on each band is turned to it, the numbers on either side of the bell.
+    const turned = ['.hos-band-wip .hos-slant', '.hos-band-size .hos-slant', '.hos-band-lang .hos-slant', '.hos-band-bell .hos-chat-mark', '.hos-bell-n[data-place="above"]', '.hos-bell-n[data-place="below"]'].map((q) => { const m = new DOMMatrix(getComputedStyle(B.one(q)).transform); return Math.round(Math.atan2(m.b, m.a) * 180 / Math.PI); });
+    const mid = (q) => { const r = B.one(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+    const places = ['.hos-bell-n[data-place="above"]', '.hos-band-bell .hos-chat-mark', '.hos-bell-n[data-place="below"]'].map(mid);
+    // Nothing on a band past its edges: every corner of its words is a point of the band itself.
+    const held = ['.hos-band-size .hos-slant', '.hos-band-lang .hos-slant', '.hos-bell-n[data-place="above"]', '.hos-bell-n[data-place="below"]'].map((q) => {
+      const e = B.one(q), band = e.closest('.hos-band'), b = band.getBoundingClientRect(), [x, y] = mid(q), s = Math.SQRT1_2, w = e.offsetWidth / 2, h = e.offsetHeight / 2 * 0.62;
+      return [[-w, -h], [w, -h], [w, h], [-w, h]].every(([u, v]) => { const px = x + (u - v) * s, py = y + (u + v) * s, off = py - b.top; return off >= 0 && off <= b.height && px >= b.left + off && px <= b.right - b.height + off; });
+    });
     B.one('.hos-band-lang').click();
     const list = B.at('#hos-lang-list'), names = [...document.querySelectorAll('#hos-lang-list button')].map((b) => b.textContent.trim());
     B.one('.hos-band-lang').click();
-    return { none, some, chat, list, names, shut: B.at('#hos-lang-list'), bg: getComputedStyle(document.body).getPropertyValue('--bg').trim() };
+    return { none, some, chat, turned, places, held, list, names, shut: B.at('#hos-lang-list'), bg: getComputedStyle(document.body).getPropertyValue('--bg').trim() };
   });
   const light = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  for (const row of [d.none, d.some]) assert.ok(row[0].x < row[1].x && row[1].x < row[2].x && row[0].right > row[1].x, 'the bell, the language button, WIP, leaning into each other');
-  const [bell, lang, wip] = d.some;
-  assert.ok(light(bell.ground) < light(lang.ground) && light(lang.ground) < light(wip.ground), 'darker each time: ' + JSON.stringify([bell.ground, lang.ground, wip.ground]));
+  for (const row of [d.none, d.some]) row.slice(1).forEach((b, k) => assert.ok(row[k].x < b.x && row[k].right > b.x && Math.abs((row[k].right - row[k].x) - (b.right - b.x)) <= 0.5, 'the bell, the language, the size, WIP, as wide as each other, each leaning into the next: ' + JSON.stringify(row)));
+  assert.deepEqual(d.turned, [45, 45, 45, 45, 45, 45], 'everything along the slant');
+  assert.ok(d.places.every(([x, y], k) => !k || (x > d.places[k - 1][0] + 6 && y > d.places[k - 1][1] + 6)), 'one number above the bell, one below: ' + JSON.stringify(d.places));
+  assert.deepEqual(d.held, [true, true, true, true], 'and none past its band\'s edges');
+  const [bell, lang, size, wip] = d.some;
+  assert.ok(light(bell.ground) < light(lang.ground) && light(lang.ground) < light(size.ground) && light(size.ground) < light(wip.ground), 'darker each time: ' + JSON.stringify([bell.ground, lang.ground, size.ground, wip.ground]));
   assert.ok(bell.ground[0] > bell.ground[2] + 40, 'the bell a yellow while a notice waits: ' + bell.ground);
-  assert.deepEqual([bell.waits, d.none[0].waits, d.chat], ['4', '', ''], 'the number on the bell, and there alone');
+  assert.deepEqual([bell.waits, d.none[0].waits, d.chat], ['34', '', ''], 'the numbers on the bell, and there alone');
+  assert.deepEqual([lang.waits, size.waits], ['EN', '100%'], 'each its own choice in short');
   assert.ok(Math.max(...d.none[0].ground) <= 16, 'black with none: ' + d.none[0].ground);
   assert.deepEqual(d.none[0].edge, bell.edge, 'edged in its yellow all the same');
   assert.ok(d.list && d.list.y >= lang.bottom && d.names.length >= 5, 'the languages open under it: ' + d.names);

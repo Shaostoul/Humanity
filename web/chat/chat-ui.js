@@ -2986,7 +2986,7 @@ function renderSearchResults(data) {
     // Truncate content preview
     const preview = highlighted.length > 300 ? highlighted.substring(0, 300) + '…' : highlighted;
     return '<div class="search-result" data-channel="' + esc(r.channel || '') + '" data-timestamp="' + esc(r.timestamp) + '">' +
-      '<div class="sr-meta"><span class="sr-author">' + esc(r.from_name || i18n.t('chat.message.author_unknown')) + '</span>' +
+      '<div class="sr-meta"><span class="sr-author"' + HosPersonColor.style(HosPersonColor.hueOfKey(r.from)) + '>' + esc(r.from_name || i18n.t('chat.message.author_unknown')) + '</span>' +
       '<span class="sr-channel">#' + esc(r.channel || '?') + '</span>' +
       '<span class="sr-time">' + time + '</span></div>' +
       '<div class="sr-body">' + preview + '</div></div>';

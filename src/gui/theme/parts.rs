@@ -39,7 +39,7 @@ pub fn part_of(name: &str, color: bool) -> Option<&'static str> {
         Some("text")
     } else if starts(&["realm_", "nav_cat_"]) || (!color && name.starts_with("nav_")) {
         Some("corners")
-    } else if !starts(&["hover_", "pressed_"]) && (color || name == "emoji_outline_width") {
+    } else if !starts(&["hover_", "pressed_"]) && (color || name == "emoji_outline_width" || name.starts_with("person_")) {
         Some("colors")
     } else {
         Some("controls")

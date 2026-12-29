@@ -462,9 +462,10 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
             let icon = mode.show_icon().then_some(theme.nav_icon_size);
             let widths: Vec<f32> = menu.desktop.iter().map(|c| button_width(ui, t_dyn(&c.button.label), size, icon, mode.show_label()).max(least)).collect();
             let more_w = button_width(ui, t("nav.more"), size, None, true).max(least) + GAP;
-            // The language button before it (menu/language_button.rs).
-            let lang_w = super::menu::language_button::width(theme).max(least);
-            let lang = Rect::from_min_size(egui::pos2(aa.left() - 3.0 - lang_w, aa.top()), Vec2::new(lang_w, bh));
+            // The language and the size of everything before it (menu/language_button.rs, size_button.rs).
+            let before = |r: Rect, w: f32| Rect::from_min_size(egui::pos2(r.left() - 3.0 - w, aa.top()), Vec2::new(w, bh));
+            let scale = before(aa, super::menu::size_button::width(ctx, theme));
+            let lang = before(scale, super::menu::language_button::width(ctx, theme));
             let fit = fitting(&widths, (lang.left() - 10.0 - x).max(0.0), more_w);
             for (ci, cat) in menu.desktop.iter().enumerate().take(fit) {
                 let r = Rect::from_min_size(egui::pos2(x, cy - bh / 2.0), Vec2::new(widths[ci], bh));
@@ -491,7 +492,9 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
                 out.clicked |= more_button(ui, theme, state, r, Id::unique(PRIMARY_MORE), active.then_some(col), &rest, size);
             }
 
-            super::menu::language_button::draw(ui, theme, state, lang, super::menu::language_button::At::Bar(rows_height(ctx, theme)));
+            let foot = super::menu::language_button::At::Bar(rows_height(ctx, theme));
+            super::menu::language_button::draw(ui, theme, state, lang, foot);
+            super::menu::size_button::draw(ui, theme, state, scale, foot);
 
             let aa_resp = named(ui.interact(aa, Id::unique("nav_display_mode"), Sense::click()), true, None, t("nav.display_mode"));
             let fill = if aa_resp.hovered() { theme.hover_over(theme.bg_secondary()) } else { theme.bg_secondary() };

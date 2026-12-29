@@ -1409,7 +1409,7 @@ fn the_tint_runs_to_the_windows_edges_and_round_the_corners() {
         let top_right = TopRightBands::of(&ctx, &theme, &[Pos2::new(TV.x, 0.0), system.0[2], system.0[1], system.0[0]]);
         bands.push(top_right.bell);
         // The bands another lies on, and the tabs of the pages folded together (Notes' Planner): nothing on them.
-        for b in top_right.wip.iter().chain([&top_right.language]).chain(&top_left.clock).chain([&top_left.back, &top_left.forward]) {
+        for b in top_right.wip.iter().chain([&top_right.size, &top_right.language]).chain(&top_left.clock).chain([&top_left.back, &top_left.forward]) {
             clear(b[0] + (b[2] - b[0]) * 0.5, "a band");
         }
         let tabs: Vec<(String, Rect)> = tabs_drawn(&ctx, &theme);
@@ -1715,7 +1715,7 @@ fn frame_at(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: 
 
 /// Every control of the corners by name, with the id it takes clicks and the keyboard by, in the order
 /// they read: each corner and its column from it (System's to the question mark); after Life's the clock, Back and Forward, the tabs of
-/// the pages folded together ("tab <page>"), the bell, the language button and the WIP badge; the door
+/// the pages folded together ("tab <page>"), the bell, the language, the size and the WIP badge; the door
 /// after Play's. The chat button is beside these ([`bar_rects`]).
 fn bar_controls(ctx: &egui::Context, theme: &Theme) -> Vec<(String, Id)> {
     use super::super::realm_buttons as rb;
@@ -1736,7 +1736,7 @@ fn bar_controls(ctx: &egui::Context, theme: &Theme) -> Vec<(String, Id)> {
     let mut out = corner("life");
     out.extend([named("clock", "nav_clock"), named("back", "nav_back"), named("forward", "nav_forward")]);
     out.extend(tabs_drawn(ctx, theme).into_iter().map(|(id, _)| (format!("tab {id}"), super::super::parts_strip::part_id(&id))));
-    out.extend([named("bell", "nav_bell"), named("language", "nav_language"), named("wip", "nav_wip_badge")]);
+    out.extend([named("bell", "nav_bell"), named("language", "nav_language"), named("size", "nav_size"), named("wip", "nav_wip_badge")]);
     out.extend(corner("system"));
     out.extend(corner("play"));
     out.push(named("door", "nav_door"));
@@ -1772,13 +1772,14 @@ fn on_notes_from_apps() -> GuiState {
 
 /// THE KEYBOARD READS THE CORNERS IN ORDER, THE TOP BAR FIRST (13.6 item 7: the corners named in a
 /// fixed order): from nothing held, Tab reaches Life and its pages, the clock, Back (Forward rests:
-/// nothing to go forward to), Planner's three tabs, the bell, the language button, the WIP badge, System
+/// nothing to go forward to), Planner's three tabs, the bell, the language, the size, the WIP badge, System
 /// and its pages, then Play and
 /// its pages, the door, Society and its pages, and the chat button (the bell until 2026-12-18), and then the page; each with its name for a screen reader, the corners "selected"
 /// when lit, and each showing its hint while it holds the keyboard. Seen red 2026-12-17 (the audit
 /// before corners.rs `draw_first`): the four corners after the door, "back, menu, crumb_home,
 /// crumb_parent, clock, wip, door, life, system, play, society, bell". Each realm's
 /// pages follow its corner in the file's order, System's ending in More.
+/// Seen red 2026-12-25 with the size drawn before the language.
 #[test]
 fn tab_reads_each_corner_then_its_pages() {
     let _pin = Pinned::at(PINNED);
@@ -1849,7 +1850,7 @@ fn nothing_in_the_bars_overlaps_at_any_width() {
             }
             let rects = bar_rects(&ctx, &theme);
             let names: Vec<&str> = rects.iter().map(|(n, _)| n.as_str()).collect();
-            for must in ["life", "system", "play", "society", "back", "forward", "bell", "wip", "language", "door", "chat"] {
+            for must in ["life", "system", "play", "society", "back", "forward", "bell", "wip", "language", "size", "door", "chat"] {
                 assert!(names.contains(&must), "{w}x{h}: {must} is drawn: {names:?}");
             }
             for (i, (a, ra)) in rects.iter().enumerate() {

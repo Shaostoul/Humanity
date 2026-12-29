@@ -59,6 +59,8 @@
     "nav_separator_height": [1, 10],
     "off_solid": [0.2, 0.8],
     "panel_margin": [0, 24],
+    "person_light": [0.3, 0.95],
+    "person_strength": [0, 0.6],
     "pill_radius": [0, 20],
     "realm_area_alpha": [0, 0.6],
     "realm_area_depth": [0, 0.5],

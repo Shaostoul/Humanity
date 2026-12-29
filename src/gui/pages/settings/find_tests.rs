@@ -79,7 +79,8 @@ fn size_of_everything() -> Found {
 
 /// THE SIZE IS FOUND BY EVERY WORD PEOPLE HAVE FOR IT (the operator, 2026-12-24: "Where's the GUI
 /// scale slider?"), first in the list, and by its own name.
-// Seen red 2026-12-25 with the other words left out: "scale" found nothing.
+// Seen red 2026-12-25 with the other words left out: "scale" found nothing; and with a name that has the word
+// before a setting called exactly that: "scale" found Render scale first.
 #[test]
 fn the_size_is_found_by_every_word_for_it() {
     let mut p = page(DESKTOP);
@@ -195,7 +196,8 @@ fn every_section_listed_is_on_the_page() {
 
 /// THE DATA FILE NAMES REAL THINGS: every setting in it is a row the page draws, every section has
 /// other words and every id is one of ours or the website's, and every key has words.
-// Seen red 2026-12-25 with a setting misspelt in the file: "graphics.vsink has words".
+// Seen red 2026-12-25 with a setting misspelt in the file: "graphics.vsink has words"; and with headings that
+// do not say their names (named_rows::heading): "graphics.anti_aliasing is a setting on the page".
 #[test]
 fn the_other_words_are_for_real_settings() {
     let p = page(DESKTOP);
