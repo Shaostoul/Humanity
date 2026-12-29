@@ -35,7 +35,7 @@ pub(crate) fn finish(state: &EngineState, frames: &Frames) -> Finish {
 /// What to draw the line round.
 fn outlined(state: &EngineState) -> Vec<Outlined> {
     let g = &state.gui_state;
-    if g.shell.active_page != crate::gui::GuiPage::None || g.build.construction_active || g.build.build_placing.is_some() || state.driving_vehicle.is_some() {
+    if g.shell.active_page != crate::gui::GuiPage::None || g.build.showroom_active || g.build.construction_active || g.build.build_placing.is_some() || state.driving_vehicle.is_some() {
         return Vec::new();
     }
     let home = state.home_frame();

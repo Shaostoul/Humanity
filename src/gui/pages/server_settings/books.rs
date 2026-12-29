@@ -323,7 +323,7 @@ fn pick_book(ui: &mut egui::Ui, theme: &Theme, b: &Books, ed: &mut Editor) {
                 ed.lines = 0;
             }
         }
-        if widgets::Button::ghost(t("books_admin.add_book")).hint("books_admin.add_book_hint").show(ui, theme) {
+        if widgets::Button::secondary(t("books_admin.add_book")).hint("books_admin.add_book_hint").show(ui, theme) {
             // The first book is nearly always what running the server costs.
             let first = b.books.is_empty();
             ed.picked = String::new();

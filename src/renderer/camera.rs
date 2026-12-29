@@ -1056,6 +1056,9 @@ pub struct CameraController {
     /// Character-showroom lock (v0.443): when true the orbit camera is FIXED on the avatar
     /// -- only a mouse drag spins it and the wheel zooms; WASD and panning are disabled.
     pub showroom_lock: bool,
+    /// How much higher the Characters screen's camera looks than by itself, metres: the right mouse button dragged up
+    /// and down (engine/showroom_stage.rs).
+    pub showroom_raise: f32,
     /// Dev fly mode (v0.791.x, Platform > Dev > Travel): free flight in first
     /// person -- full-3D movement along the look direction, Space up / Shift
     /// down, no gravity, no ground snap (lib.rs also skips wall collision +
@@ -1183,6 +1186,7 @@ impl CameraController {
             held_drop: 0.0,
             view_from_head: false,
             showroom_lock: false,
+            showroom_raise: 0.0,
             fly_mode: false,
             fly_speed_mult: 1.0,
             roll_left: false,
@@ -2043,10 +2047,12 @@ impl CameraController {
         mouse_dy: f64,
         scroll: f32,
     ) {
-        // Character showroom: the camera is FIXED on the avatar. A mouse drag (middle, or
-        // left/right) spins it; the wheel zooms. No WASD, no panning. (v0.443)
+        // Character showroom: the camera is FIXED on the avatar. A drag with the left or middle button spins it, with
+        // the right one it looks higher or lower, and the wheel zooms. No WASD, no panning. (v0.443, 2026-12-28)
         if self.showroom_lock {
-            if self.mouse_middle || self.mouse_left || self.mouse_right {
+            if self.mouse_right {
+                self.showroom_raise += mouse_dy as f32 * camera.orbit_distance * 0.0015;
+            } else if self.mouse_middle || self.mouse_left {
                 camera.yaw += mouse_dx as f32 * self.mouse_sensitivity * 0.01;
                 camera.pitch -= mouse_dy as f32 * self.mouse_sensitivity * 0.01;
                 let max_pitch = std::f32::consts::FRAC_PI_2 - 0.01;

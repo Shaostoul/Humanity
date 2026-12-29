@@ -177,7 +177,8 @@ pub(crate) fn run(state: &mut EngineState) {
     // The nearest ones, when there are more than can be drawn.
     plumes.sort_by(|a, b| a.base.distance_squared(frames.eye).total_cmp(&b.base.distance_squared(frames.eye)));
     plumes.truncate(PLUMES);
-    let rooms = g.renderer.room_gi.near;
+    // None round the figure of the Characters screen (engine/showroom_stage.rs).
+    let rooms = g.renderer.room_gi.near && !state.gui_state.build.showroom_active;
     g.renderer.lit_air.level = chosen;
     g.renderer.lit_air.now = AirNow {
         dust: rooms.then(|| kinds.room_dust.haze(kinds.room_dust_mg_m3 / 1000.0)),

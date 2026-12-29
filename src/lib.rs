@@ -370,7 +370,7 @@ mod native_app {
             .map(|(n, a, o, _)| (n.0.clone(), a.clone(), o.clone()))
             .unwrap_or_else(|| ("Wanderer".to_string(), Default::default(), Default::default()));
         state.gui_state.player.character_name = name;
-        state.gui_state.player.appearance = app.clone();
+        state.gui_state.player.appearance = app;
         state.gui_state.player.outfit = outfit;
         state.gui_state.build.showroom_mode = mode;
         state.gui_state.build.showroom_active = true;
@@ -378,10 +378,7 @@ mod native_app {
         state.gui_state.player.outfit_dirty = true;
         state.showroom_return_pos = state.camera.position;
         state.camera.switch_mode(crate::renderer::camera::CameraMode::Orbit);
-        state.camera.orbit_target = state.avatar_base + Vec3::new(0.0, 0.9 * app.height_scale, 0.0);
-        state.camera.orbit_distance = 3.2;
-        state.camera.orbit_distance_min = 1.5;
-        state.camera.orbit_distance_max = 8.0;
+        crate::engine::showroom_stage::open(state);
         state.controller.showroom_lock = true;
         // (cursor freed by the per-frame reconciliation in the update loop)
     }

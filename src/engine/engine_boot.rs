@@ -513,6 +513,7 @@ impl EngineState {
             avatar_base: Vec3::ZERO,
             fps_spawn: Vec3::new(0.0, 1.7, 0.0),
             showroom_backdrops: Vec::new(),
+            showroom_stage: None,
             showroom_ground: None,
             showroom_body: None,
             showroom_last_backdrop: usize::MAX,

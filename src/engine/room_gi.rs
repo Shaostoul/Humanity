@@ -412,6 +412,7 @@ pub(crate) fn before_scene(state: &mut EngineState, drawn: &[RenderObject]) {
     // The level first, so the rooms are laid out once, at the chosen detail.
     apply_detail(state);
     give_rooms(state);
+    gpu!(state).renderer.room_gi.on_stage = state.gui_state.build.showroom_active;
     // The neighbours near the eye, their rooms and lamps (2026-11-14, Row Street's open green).
     crate::engine::neighbour_rooms::before_scene(state);
     // The sky table's up is the celestial pass's (`aerial_up`, world frame);

@@ -46,7 +46,7 @@ const COMPUTE_FALLBACK_CAP: usize = 64;
 /// (`net_route`'s figure, net/sync.rs `NPC_LOCAL_STANDING_Y`).
 pub(crate) const CREW_POSITION_OVER_FEET_M: f32 = 1.0;
 /// The showroom's podium height (`world_load::place_avatar`).
-const SHOWROOM_PODIUM_M: f32 = 0.15;
+pub(crate) const SHOWROOM_PODIUM_M: f32 = 0.15;
 
 /// Who a figure is, so its state machine and smoothed motion follow it from frame to frame.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

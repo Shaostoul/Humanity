@@ -457,6 +457,7 @@ pub const CANNOT_CLOSE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT
 pub const CROP_NUTRITION_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/food/crop_nutrition.ron"));
 pub const TRIM_PROFILES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/trim_profiles.ron"));
 pub const SHOWROOM_BACKDROPS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/showroom/backdrops.ron"));
+pub const SHOWROOM_STAGE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/showroom/stage.ron"));
 pub const SHIP_FLIGHT_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/flight.ron"));
 pub const ROUTING_RULES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/routing_rules.ron"));
 pub const GROW_MEDIA_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/garden/grow_media.ron"));
@@ -950,6 +951,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "food/crop_nutrition.ron" => Some(CROP_NUTRITION_RON),
         "blueprints/trim_profiles.ron" => Some(TRIM_PROFILES_RON),
         "showroom/backdrops.ron" => Some(SHOWROOM_BACKDROPS_RON),
+        "showroom/stage.ron" => Some(SHOWROOM_STAGE_RON),
         "ship/flight.ron" => Some(SHIP_FLIGHT_RON),
         "routing_rules.ron" => Some(ROUTING_RULES_RON),
 
@@ -1669,6 +1671,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "food/crop_nutrition.ron",
     "blueprints/trim_profiles.ron",
     "showroom/backdrops.ron",
+    "showroom/stage.ron",
     "ship/flight.ron",
     "routing_rules.ron",
     "notifications/notifications.json",

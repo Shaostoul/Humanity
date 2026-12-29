@@ -556,6 +556,13 @@ fn seen_from(state: &EngineState, ship: &Pose) -> (Vec3, DVec3, Vec3, Vec3) {
 /// The grass beside the ship's streets, handed to the renderer.
 fn beside_the_streets(state: &mut EngineState, ship: &Pose, now: &GrassNow, now_s: f64) {
     let (eye, plan, up, ahead) = seen_from(state, ship);
+    if state.gui_state.build.showroom_active {
+        // The ship is not drawn round the figure of the Characters screen.
+        if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
+            g.renderer.set_grass_aboard(&[], [0.0; 3]);
+        }
+        return;
+    }
     let (rings, open) = (state.zone_view.streets(), state.zone_view.open_strips());
     let m = &mut state.marks;
     let Some(files) = &m.files else { return };
