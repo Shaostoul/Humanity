@@ -493,6 +493,8 @@ pub struct ScreenCore {
     /// After the last run: did it take no events, with nothing of a wheel scroll left to apply?
     /// See [`input_settled`](Self::input_settled).
     settled: bool,
+    /// After the last run: how soon egui wants the next one, `Duration::MAX` when nothing on the page moves.
+    again_in: Duration,
 }
 
 impl ScreenCore {
@@ -532,6 +534,7 @@ impl ScreenCore {
             find_query: None,
             find_result: None,
             settled: true,
+            again_in: Duration::ZERO,
         }
     }
 
@@ -758,6 +761,11 @@ impl ScreenCore {
         self.settled
     }
 
+    /// Something on it waits for the next frame: input to take, a wheel's scroll to finish, a chat video that plays.
+    fn in_use(&self) -> bool {
+        !self.events.is_empty() || !self.settled || self.textures.chat_video.playing().is_some()
+    }
+
     /// Keyboard-focus flag, owned by the engine's `Screens` (the last screen
     /// clicked holds focus until Escape or a click elsewhere).
     pub fn set_focus(&mut self, focus: bool) {
@@ -867,6 +875,7 @@ impl ScreenCore {
         // The input state of the run just finished: not settled while this run took events or
         // applied part of a wheel scroll (see `input_settled`).
         self.settled = !scrolled && self.ctx.input(|i| i.events.is_empty());
+        self.again_in = out.viewport_output.get(&egui::ViewportId::ROOT).map_or(Duration::MAX, |v| v.repaint_delay);
         // A pending text lookup is answered from THIS run's shapes, before
         // the GPU half tessellates them away, and answered again by every
         // later run until it is read back, so the LAST run of a frame wins
@@ -939,6 +948,25 @@ pub struct ScreenSurface {
     /// The dev IPC works this screen this frame (`engine::screens::frame_surfaces`): its first
     /// frame is not spread.
     pub ipc_target: bool,
+    /// This run is the page's own (`frame`), not a provider's, which may write its picture some other way too.
+    own_page: bool,
+    /// When its page was last run for a picture (`page_due`).
+    /// reuse: site: a page nobody touches is looked at again a few times a second; with the switch off on every frame.
+    looked_at: Option<Instant>,
+    /// What its picture was painted from, and the colour behind it.
+    /// reuse: site: a run that comes out the same is not painted again; with the switch off every run is.
+    shown: Vec<egui::epaint::ClippedShape>,
+    shown_bg: egui::Color32,
+}
+
+/// Whether a page screen in view is run again now (2026-12-28: one page took 8 ms of every frame in the kitchen, where no screen can be
+/// seen at all). `since`: how long ago it last was, None for never; `wants`: how soon egui asks for the next run; `in_use`: it waits for
+/// this very frame. Pure, so it is tested; `reuse` off: always.
+pub fn look_due(since: Option<Duration>, wants: Duration, in_use: bool, refresh: &super::screen_tuning::RefreshTuning, reuse: bool) -> bool {
+    let Some(since) = since else { return true };
+    let quiet = 1.0 / refresh.quiet_per_s.max(0.01);
+    let moving = 1.0 / refresh.moving_per_s.max(0.01);
+    !reuse || in_use || since.as_secs_f32() >= wants.as_secs_f32().clamp(moving.min(quiet), quiet)
 }
 
 /// What a surface does on its turn (stutter survey 2, 2026-10-31). A page screen's first sight was
@@ -1036,7 +1064,17 @@ impl ScreenSurface {
             painted: false,
             spread_first: false,
             ipc_target: false,
+            own_page: false,
+            looked_at: None,
+            shown: Vec::new(),
+            shown_bg: egui::Color32::TRANSPARENT,
         }
+    }
+
+    /// Whether its page is run again now (`look_due`).
+    pub fn page_due(&self, now: Instant) -> bool {
+        let since = self.looked_at.map(|t| now.saturating_duration_since(t));
+        look_due(since, self.core.again_in, self.core.in_use(), &super::screen_tuning::tuning().refresh, humanity_core::reuse::enabled())
     }
 
     /// Hand the surface the renderer's frame-cost timers so its egui pass is
@@ -1179,6 +1217,7 @@ impl ScreenSurface {
         self.texture = texture;
         self.view = view;
         self.core.set_size(w, h);
+        self.shown.clear();
         self.view_changed = true;
     }
 
@@ -1246,7 +1285,9 @@ impl ScreenSurface {
         // Nor while the dev IPC works the screen (a snapshot or a click on it reads this frame's
         // picture): `ipc_target`, set by `engine::screens::frame_surfaces`.
         self.spread_first = !self.ipc_target;
+        self.own_page = true;
         self.run_and_render(device, queue, theme, gui_state, |core, theme, state| core.run(theme, state));
+        self.own_page = false;
         self.spread_first = false;
     }
 
@@ -1303,6 +1344,7 @@ impl ScreenSurface {
         let mut atlas_px: usize = 0;
         let t_first = std::time::Instant::now();
         let mut last: Option<egui::FullOutput> = None;
+        let mut new_textures = false;
         for _ in 0..runs {
             let t_run = std::time::Instant::now();
             let mut out = draw(&mut self.core, theme, gui_state);
@@ -1310,6 +1352,7 @@ impl ScreenSurface {
             // Taken as they are applied (and the frees below as they are freed): since egui 0.36 a
             // debug build checks that no texture change is dropped unapplied.
             for (id, deltas) in out.textures_delta.set.drain() {
+                new_textures = true;
                 for delta in deltas {
                     if first {
                         atlas_px += delta.image.width() * delta.image.height();
@@ -1337,6 +1380,15 @@ impl ScreenSurface {
             }
             return;
         }
+        let bg = theme.bg_primary();
+        let keeps = self.own_page && humanity_core::reuse::enabled();
+        self.looked_at = keeps.then(Instant::now);
+        // The same picture as the one on the wall: nothing to paint.
+        if keeps && self.painted && !new_textures && out.textures_delta.free.is_empty() && self.shown_bg == bg && self.shown == out.shapes {
+            return;
+        }
+        self.shown = if keeps { out.shapes.clone() } else { Vec::new() };
+        self.shown_bg = bg;
         let t_paint = std::time::Instant::now();
         let _first_paint = first.then(|| humanity_core::frame_costs::stage("cpu.screen_first.paint"));
         let (w, h) = self.core.size();
@@ -1347,7 +1399,6 @@ impl ScreenSurface {
             label: Some("Screen Surface Encoder"),
         });
         let user_cmds = self.renderer.update_buffers(device, queue, &mut encoder, &clipped, &screen);
-        let bg = theme.bg_primary();
         {
             let mut rpass = encoder
                 .begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -1557,6 +1608,43 @@ mod tests {
         assert_eq!((drawn, presses), (2, 1), "drawn twice, pressed once");
         assert!(find_text_in_shapes(&out.shapes, "in its place").is_some(), "the wall shows the second drawing");
         assert!(find_text_in_shapes(&out.shapes, "too high").is_none(), "and not the first");
+    }
+
+    /// A page nobody touches asks for nothing after a while, and then comes out the same run for run: it is neither run on every frame
+    /// nor painted again (2026-12-28). One changed word is another picture.
+    #[test]
+    fn a_page_nobody_touches_comes_to_rest_and_stays_the_same_picture() {
+        let mut theme = load_theme();
+        let mut state = GuiState::default();
+        let mut core = ScreenCore::new_headless("test_screen", "tasks", 640, 360, &theme);
+        let mut last = core.run(&mut theme, &mut state);
+        for _ in 0..60 {
+            last = core.run(&mut theme, &mut state);
+        }
+        assert!(core.again_in >= Duration::from_millis(500), "it still asks for the next run in {:?}", core.again_in);
+        assert!(!core.in_use());
+        let again = core.run(&mut theme, &mut state);
+        assert!(!again.shapes.is_empty() && again.shapes == last.shapes, "the same page, another picture");
+        core.pointer_moved((0.5, 0.5));
+        assert!(core.in_use(), "a pointer is answered on the next frame");
+        let mut say = |text: &str| core.run_with(&mut state, |ctx, _| notice(ctx, text)).shapes;
+        say("first");
+        let first = say("first");
+        assert!(first == say("first") && first != say("other"), "a word that changes is seen");
+    }
+
+    /// How often it is looked at: twice a second at rest, ten times at most while something moves, at once when it is in use or never
+    /// was drawn, and on every frame with the reuse switch off.
+    #[test]
+    fn a_page_is_looked_at_again_as_often_as_it_needs() {
+        let refresh = crate::gui::screen_tuning::RefreshTuning::default();
+        let due = |ms: u64, wants: Duration| look_due(Some(Duration::from_millis(ms)), wants, false, &refresh, true);
+        assert!(!due(480, Duration::MAX) && due(501, Duration::MAX), "at rest");
+        assert!(!due(90, Duration::ZERO) && due(101, Duration::ZERO), "while something moves");
+        assert!(!due(240, Duration::from_millis(250)) && due(251, Duration::from_millis(250)), "when it asks to be");
+        assert!(look_due(None, Duration::MAX, false, &refresh, true), "never drawn");
+        assert!(look_due(Some(Duration::ZERO), Duration::MAX, true, &refresh, true), "in use");
+        assert!(look_due(Some(Duration::ZERO), Duration::MAX, false, &refresh, false), "all reuse off");
     }
 
     /// THE DEV IPC's `find` VERB, END TO END ON A REAL PAGE: ask the core
