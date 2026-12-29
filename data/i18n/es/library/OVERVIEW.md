@@ -1,12 +1,12 @@
-<!-- made_from e6654b top -->
+<!-- made_from ad27e9 top -->
 # HumanityOS en una página
 
 **Todo el proyecto en una sola lectura: qué es, por qué existe, cada parte y cómo encajan entre sí, y
 en qué punto está.** Está escrito para cualquiera que quiera ver el conjunto antes que los detalles:
 quien acaba de llegar, quien quiere aliarse con el proyecto, quien lo evalúa, quien colabora o una IA.
 Cada sección termina con el documento que tiene los detalles. Comprobado con el repositorio el 17 de
-diciembre de 2026; cuando una parte cambie tanto que una línea de aquí deje de ser correcta, corrige
-la línea en el mismo cambio.
+diciembre de 2026 (el almacén de la nave y los idiomas, el 26 de diciembre de 2026); cuando una parte
+cambie tanto que una línea de aquí deje de ser correcta, corrige la línea en el mismo cambio.
 
 <!-- made_from 902f05 In one paragraph -->
 ## En un párrafo
@@ -75,7 +75,7 @@ identidad, silenciar todo por un tiempo o salir. Más:
 
 Más: [Todas las páginas de HumanityOS](/library#every-page), y la lista [PAGES.md](https://github.com/Shaostoul/Humanity/blob/main/docs/PAGES.md).
 
-<!-- made_from 8a9868 The game: a home aboard a colony ship -->
+<!-- made_from 2aecbc The game: a home aboard a colony ship -->
 ## El juego: una casa a bordo de una nave colonia
 
 **El escenario.** Dentro de varios siglos, la humanidad es un solo pueblo y una flota de naves nodriza
@@ -87,11 +87,12 @@ como más te guste. Más: [La flota](/library#the-fleet) y
 
 **Qué haces.** Unas noventa actividades, cada una con una manera práctica de cubrir una necesidad: la
 agricultura (un solo modelo hace crecer todos los cultivos), criar animales, cocinar, fabricar,
-intercambiar, construir una casa e instalar sus cables y su plomería, manejar vehículos terrestres,
+construir una casa e instalar sus cables y su plomería, manejar vehículos terrestres,
 cuidar tu cuerpo (con sus signos vitales en medidores a escala real), entrenar 90 habilidades de 11
 familias, y misiones de supervivencia que enseñan el procedimiento real. Ninguna es obligatoria:
-puedes comprar el resultado en lugar de hacerlo, automatizarlo, compartirlo con un grupo o dejar que
-funcione en segundo plano.
+puedes tomar lo que necesites del almacén de la nave en lugar de hacerlo, automatizarlo, compartirlo
+con un grupo o dejar que funcione en segundo plano. En el juego no hay dinero: nada tiene precio, y lo
+que no necesitas lo devuelves.
 Más: [activities.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/activities.md).
 
 **El mundo.** Un sistema solar real con cada astro en su verdadera posición, y la Tierra a escala real
@@ -160,7 +161,7 @@ Más: [Qué está protegido y qué no](/library#what-is-protected),
   pendientes. Las IA que participan siguen las mismas reglas que las personas, sin ninguna autoridad
   adicional, y cualquiera puede negarse a tratar con una IA.
 
-<!-- made_from 511969 How it is built -->
+<!-- made_from 5c6784 How it is built -->
 ## Cómo está construido
 
 - **Un solo programa.** Un espacio de trabajo de Rust se compila en un único ejecutable que es a la vez
@@ -174,7 +175,10 @@ Más: [Qué está protegido y qué no](/library#what-is-protected),
   texto, y un mod es una edición hecha ahí. Más: [infinite-of-x.md](/library#infinite-of-x).
 - **Una sola fuente para las palabras.** Las palabras de todas las pantallas vienen de un solo archivo,
   `data/i18n/en.json`, y los textos más largos (el diccionario, las guías paso a paso, la Biblioteca) de
-  archivos de datos que están a su lado, así que la app se puede traducir. Lo que responde un servidor
+  archivos de datos que están a su lado, así que la app se puede traducir. Una IA ha
+  traducido casi toda la app al chino simplificado y al español, y lo que una persona nueva encuentra
+  primero (el primer inicio, el chat, la configuración) al bengalí, al filipino, al hindi, al ilocano, al
+  indonesio y al portugués; una línea que un idioma todavía no tiene aparece en inglés. Lo que responde un servidor
   (“You are muted”, es decir, te silenciaron) todavía está escrito en su propio código. Cada control se
   explica solo con palabras sencillas, y la jerga lleva un enlace al diccionario.
 - **Licencias abiertas.** El código, bajo la GNU AGPL 3.0 o posterior; la Biblioteca y los documentos,

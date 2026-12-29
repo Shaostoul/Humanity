@@ -1,16 +1,17 @@
-<!-- made_from 5a3748 top -->
+<!-- made_from f4c908 top -->
 # Qué está protegido y qué no
 
 *Comprobado con el código de la app, y con la configuración de united-humanity.us, el 9
 de diciembre de 2026; lo que se quita de las fotos y los videos, otra vez el 23 de
-diciembre de 2026. La versión larga es [Cómo está hecha tu
+diciembre de 2026; los bloqueos, las amistades, cuánto tiempo guardan mensajes las salas y la
+copia de una casa, otra vez el 26 de diciembre de 2026. La versión larga es [Cómo está hecha tu
 privacidad](/library#how-your-privacy-is-built).*
 
 Esta página es para cualquier persona nueva en HumanityOS. Dice, en palabras sencillas,
 qué mantiene privado la app, qué no, y qué no puede proteger nadie por ti. Donde la
 verdad es incómoda, lo dice.
 
-<!-- made_from 6b642a What is kept private -->
+<!-- made_from 2cf006 What is kept private -->
 ## Qué se mantiene privado
 
 - **Tus mensajes directos y tus chats de grupo están cifrados.** Tu teléfono o tu
@@ -38,7 +39,14 @@ verdad es incómoda, lo dice.
 - **Las personas desconocidas preguntan primero.** Quien no está entre tus amistades no
   puede enviarte un mensaje. Solo puede pedir estar en contacto, y tú eliges. Puedes cambiar
   quién puede comunicarse contigo en Configuración, Seguridad en la app, o con el botón
-  Seguridad que está debajo de tu nombre en el chat del sitio web.
+  Seguridad que está debajo de tu nombre en el chat del sitio web. Dos personas que se siguen
+  una a la otra son amistades de inmediato, sin que nadie tenga que aceptar nada.
+- **A quien bloqueas se queda bloqueado, en todos tus dispositivos.** No ves nada más de esa
+  persona, y no se le avisa. También la bloquean todos los dispositivos que usas con la misma
+  frase de recuperación, incluso uno que configures más adelante. Para eso, tus servidores
+  guardan la lista, cifrada: no pueden leer a quién bloqueaste. (Un dispositivo que agregaste con
+  un código de vinculación tiene su propia lista, así que bloquea a esa persona también ahí.)
+  Bloquear no puede impedir que alguien lea lo que publicas en público.
 - **La mayoría de las fotos y los videos pierden el lugar donde se tomaron.** Antes de que
   una foto o un video salga de tu dispositivo, la app le quita los datos ocultos, como dónde
   y cuándo se tomó y la cámara. Lo hace con los tipos habituales de foto (JPEG, PNG, WebP,
@@ -54,8 +62,15 @@ verdad es incómoda, lo dice.
     número de una casa, una cara.
   - Quitar los datos es un interruptor, activado al principio. Si lo desactivas, la app lo
     recuerda, y las fotos posteriores se envían con sus datos hasta que lo vuelvas a activar.
+- **Una casa que muestras es solo una copia.** En el juego puedes poner una copia de tu casa en
+  la sala #showcase, para que otras personas la recorran. Lleva la casa, sus máquinas y lo que
+  crece ahí. Nunca lleva tu nombre, en qué parte de la nave vives, lo que guardas ni nada que
+  hayas escrito, y una habitación que cierras está cerrada y vacía en ella. La tarjeta en la sala
+  va con tu nombre, como cualquier mensaje, y todas las personas que pueden abrir la sala pueden
+  recorrer la copia, también alguien a quien bloqueaste. Mientras la configuración protegida está
+  activada (Configuración, Seguridad), ninguna copia de una casa sale del dispositivo.
 
-<!-- made_from baeb3e What is not private -->
+<!-- made_from dc5088 What is not private -->
 ## Qué no es privado
 
 - **Las salas no están cifradas.** Las personas que administran un servidor pueden leer todos
@@ -63,8 +78,13 @@ verdad es incómoda, lo dice.
   personas que nunca se unieron, y sus mensajes nuevos se copian a los servidores con los que
   está vinculada. Cada sala dice, encima del cuadro en el que escribes, quién puede leerla. Un
   servidor elimina los mensajes de las salas después de un año, a menos que su titular haya
-  elegido otro plazo; los mensajes fijados, y todo lo que hay en #announcements, se quedan. La
-  misma línea de encima del cuadro dice cuánto tiempo. Di ahí solo lo que dirías en un lugar
+  elegido otro plazo, para todo el servidor o para una sala, desde un minuto hasta para siempre.
+  La misma línea de encima del cuadro dice cuánto tiempo. Los mensajes fijados se quedan, y
+  #announcements lo guarda todo a menos que el titular lo haya cambiado. Cuando el titular elige
+  un plazo más corto, los mensajes más viejos se eliminan de inmediato. Pero una copia de
+  seguridad hecha antes todavía los tiene hasta que se elimine, un servidor vinculado conserva sus
+  copias durante el tiempo que elija, y cualquiera que haya leído un mensaje puede haberlo
+  guardado. Di ahí solo lo que dirías en un lugar
   público.
 - **El servidor sabe quién eres y al buzón de quién escribes.** Ve quién eres cada vez que inicias
   sesión, pero desde el 8 de diciembre de 2026 su registro no anota tu llave ni tu nombre (con

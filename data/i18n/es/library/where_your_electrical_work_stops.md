@@ -54,7 +54,7 @@ trabajan con ellos; aquí se citan porque explican en detalle lo que mantiene vi
 cerca del cableado, no porque obliguen a una casa (interpretación nuestra). Donde algo es
 práctica general o interpretación nuestra, y no una regla publicada, el texto lo dice.
 
-<!-- made_from 2a3b00 First: the rules for every job -->
+<!-- made_from 8ad2a4 First: the rules for every job -->
 ## Primero: las reglas para cualquier trabajo
 
 Valen sea cual sea el trabajo, y no se negocian.
@@ -138,8 +138,7 @@ Valen sea cual sea el trabajo, y no se negocian.
    State Grid como Southern Grid, atienden en el 95598; si hay alguien herido, llama a la
    ambulancia al 120, y llama al 119 por un incendio o un rescate. [Primeros auxilios hasta que
    llegue la ayuda](/library#first-aid-until-help-arrives) tiene los números de emergencias de
-   España, de la mayoría de los países de América donde se habla español, y de Hong Kong, Macao,
-   China continental, Singapur y Taiwán. Los detalles están en [La electricidad y cómo
+   más de 40 países y lugares. Los detalles están en [La electricidad y cómo
    circula](/library#electricity-and-how-it-flows) y en [Cómo tratar quemaduras](/library#treating-burns).
 
 El manual de NIOSH hace dos preguntas antes de cualquier tarea eléctrica, y son toda esta guía

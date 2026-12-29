@@ -1,7 +1,7 @@
-<!-- made_from 6de81a top -->
+<!-- made_from ac04bf top -->
 # Privacidad: lo que este servidor guarda sobre ti
 
-*Último cambio: 24 de diciembre de 2026. Esta página trata del servidor que está en united-humanity.us y
+*Último cambio: 26 de diciembre de 2026. Esta página trata del servidor que está en united-humanity.us y
 de su sitio web.*
 
 HumanityOS es software gratis y de código abierto. Cualquiera puede operar un servidor propio, y quien
@@ -12,7 +12,8 @@ paga por tus datos, y no hay scripts de analítica ni de rastreo.
 
 Lo que lees aquí se comprobó con el código del servidor y su configuración el 7 de noviembre de 2026, y
 las correcciones hechas desde entonces, con el código el 8 de noviembre, el 1 de diciembre, el 8 de
-diciembre y el 24 de diciembre; no se escribió de memoria. Donde el servidor hace algo que preferiríamos
+diciembre, el 24 de diciembre y el 26 de diciembre; no se escribió de memoria. Donde el servidor hace algo
+que preferiríamos
 que no hiciera, esta página lo dice (mira “Lo que todavía no está bien”).
 
 **Cada servidor dice quién lo opera.** Al comienzo de su propia página de privacidad (`/privacy`), cada
@@ -71,7 +72,7 @@ sale de tu frase de recuperación, y el sitio web guarda su perfil privado en tu
 cifrado, así que cualquiera que use ese navegador puede verlo). Nada de eso se envía al servidor. Por
 favor, no publiques datos de salud en salas públicas.
 
-<!-- made_from 3ed98a Who can see it -->
+<!-- made_from 1c6040 Who can see it -->
 ## Quién puede verlo
 
 - **Cualquiera:** lo que publicas en público: el nombre que elegiste, tu perfil (excepto los campos solo
@@ -86,10 +87,13 @@ favor, no publiques datos de salud en salas públicas.
   recibe copias de las partes públicas: los mensajes de las salas compartidas, los perfiles públicos, las
   tarjetas de llaves, los baneos, y nuestras copias de seguridad cifradas. Cuando borras tu cuenta, se les
   pide a los servidores vinculados que quiten tus mensajes y tu perfil.
-- **Los servicios con los que tu navegador se comunica en algunas páginas:** la billetera les pregunta los
-  saldos y los precios a un servidor de Solana y a CoinGecko; los botones de descarga traen la app desde
+- **Los servicios con los que tu navegador se comunica en algunas páginas:** la billetera le pregunta
+  el precio de SOL a CoinGecko; los botones de descarga traen la app desde
   GitHub, solo cuando presionas uno. Cada uno de ellos ve tu dirección IP cuando tu navegador le hace una
-  solicitud. Las imágenes de los emojis vienen de este mismo servidor, así que ningún otro servicio ve que
+  solicitud. Las otras preguntas de la billetera, como tu saldo, van a este servidor, que se las hace a un
+  servidor de Solana: Solana ve la dirección de este servidor y no la tuya, y este servidor no guarda ningún
+  registro de lo que se preguntó. Las imágenes de los emojis vienen de este mismo servidor, así que ningún
+  otro servicio ve que
   las cargas. Si activas las notificaciones, la empresa que hace tu navegador (Google, Mozilla o Apple) las
   lleva cifradas: ve cuándo llega una, no lo que dice. La app de Android, si activas “Mantener la conexión
   con HumanityOS cerrado”, mantiene en su lugar su propia conexión con este servidor, así que ninguna otra

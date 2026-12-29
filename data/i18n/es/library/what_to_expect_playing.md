@@ -9,18 +9,19 @@ común, cómo son los grandes momentos y qué es exactamente lo que ya funciona 
 Si lees hasta el final y piensas “quiero estar ahí cuando abra”, nos encantaría tenerte con
 nosotros.
 
-<!-- made_from 585474 Where you live -->
+<!-- made_from 23c297 Where you live -->
 ## Dónde vives
 
 Tu hogar es una casa autosuficiente a bordo de una gran nave. No es un dormitorio común ni un
 punto de reaparición: es un lugar tuyo. Un huerto que te alimenta, agua y electricidad que tú
 administras, una cocina, un taller y espacio para crecer.
 
-Nadie te reparte raciones y nadie te manda una factura. La nave te da tierra, luz y agua. Lo que
-hagas con eso depende de ti. Tus días son tuyos: cuida el huerto, cocina lo que cosechaste,
+En el juego no hay dinero, y nadie te manda una factura. La nave te da tierra, luz y agua, y tiene
+un almacén donde tomas lo que te falta y devuelves lo que no necesitas. Lo que hagas con todo eso
+depende de ti. Tus días son tuyos: cuida el huerto, cocina lo que cosechaste,
 fabrica y repara lo que necesitas, y aprende lo que te llame la atención después.
 
-<!-- made_from 9da158 The shape of a day -->
+<!-- made_from 0baa1d The shape of a day -->
 ## La forma de un día
 
 Este es el ritmo hacia el que estamos construyendo.
@@ -36,7 +37,7 @@ ha hecho falta. Cada una enseña de la forma en que se haría de verdad, porque 
 de todo el juego. Lo que aprende tu personaje, lo aprendes tú. El huerto del juego funciona como
 funciona un huerto.
 
-En la tarde, los intercambios. Tu invernadero dio más de lo que puedes comer, y alguien del
+En la tarde, compartir. Tu invernadero dio más de lo que puedes comer, y alguien del
 vecindario cultivó algo que tú no. Lo que sobra y pasa de vecino a vecino es la manera en que
 una calle se convierte en comunidad, en el juego y fuera de él.
 
@@ -47,11 +48,11 @@ Luego las luces del pasillo se atenúan, y mañana el invernadero te necesitará
 Sin cronómetros que te apuren y sin tareas diarias diseñadas por otra persona. Ese ciclo
 tranquilo es el juego.
 
-<!-- made_from 67d67e Playing together -->
+<!-- made_from e0137b Playing together -->
 ## Jugar en compañía
 
 Tendrás vecinos. Personas reales, que cuidan sus propias casas autosuficientes y aprenden las
-mismas habilidades a su propio ritmo. Haces intercambios con ellas, construyes a su lado y les
+mismas habilidades a su propio ritmo. Compartes con ellas, construyes a su lado y les
 preguntas cómo lograron que sus chiles se dieran así.
 
 El chat está presente en todo, y ya funciona hoy. El mismo chat del sitio web, con mensajes

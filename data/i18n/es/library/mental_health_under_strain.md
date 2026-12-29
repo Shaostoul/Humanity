@@ -5,7 +5,7 @@
 emergencia, haz lo que te diga la persona que atiende tu llamada. Si encuentras un error,
 avísanos: en Configuración, junto al idioma, elige “Corregir una traducción”.
 
-<!-- made_from 119972 If someone may be in danger now -->
+<!-- made_from 143e47 If someone may be in danger now -->
 ## Si alguien puede estar en peligro ahora
 
 Esta parte va primero porque es la que salva vidas.
@@ -27,7 +27,9 @@ que está pasando:
 Los números vienen de páginas oficiales; qué número corresponde a cada peligro es interpretación
 nuestra de lo que dice cada página sobre para qué sirve el suyo. Si una línea de crisis no
 contesta y alguien está en peligro, no la esperes: llama al número que corresponde a ese peligro.
-¿Estás en otro lugar? Busca hoy los números de la ambulancia, de la policía y de una línea de
+[Primeros auxilios hasta que llegue la ayuda](/library#first-aid-until-help-arrives) tiene los números
+de la ambulancia y de la policía de más de 40 países y lugares; líneas de crisis solo tenemos las de
+los lugares de arriba. ¿Estás en otro lugar? Busca hoy los números de la ambulancia, de la policía y de una línea de
 crisis, y guárdalos en tu teléfono (las dos cosas son práctica general). Los números de fuera de
 Estados Unidos se leyeron el 23 de diciembre de 2026, y cualquiera de estos números puede cambiar.
 
