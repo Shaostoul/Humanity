@@ -1,7 +1,7 @@
 //! THE NAMES ON THE LINES THAT SHOW THE WAY (2026-12-24, docs/design/surface-marks.md): "Park 公园" and the others, each word
 //! drawn once from the app's own fonts as a small picture of 16 shades and sent with the lines (engine/way_lines.rs),
-//! so they take no place among the shader's pictures. The words are the app's (data/i18n), the languages are `languages`
-//! in data/marks/paths.ron, one after the other for everybody: they are paint on a street, not a page.
+//! so they take no place among the shader's pictures. The words are the app's (data/i18n), in the languages
+//! `i18n::on_signs` says: English, and beside it the one the person has chosen.
 //!
 //! Drawn letter by letter, so a language whose letters join (Arabic, those of India) or that reads from the right is left
 //! out until they are laid out as the app's pages are.
@@ -86,13 +86,11 @@ fn picture(words: &[(&str, &str)], fonts: &BundledFonts) -> Option<Name> {
     Some(Name { wide, dots: (0..wide).flat_map(|x| (0..NAME_DOTS).map(move |y| (x, y))).map(|(x, y)| ((u32::from(shade(x, y)) * 15 + 127) / 255) as u8).collect() })
 }
 
-/// The names of `ways`' lines, in the same order, in the fonts under `data_dir`. A language that lacks a word is left out of that
-/// name.
-pub(crate) fn drawn(ways: &Ways, data_dir: &std::path::Path) -> Vec<Option<Name>> {
+/// The names of `ways`' lines, in the same order, in the fonts under `data_dir`, for somebody who has chosen `language`.
+pub(crate) fn drawn(ways: &Ways, data_dir: &std::path::Path, language: &'static str) -> Vec<Option<Name>> {
     // Not shared with the pages: its own copy of the fonts, let go again after this: the one with Chinese is 19 MB.
     let fonts = BundledFonts::new(&data_dir.join("fonts"), false);
-    let in_all = |key: &str| ways.languages.iter().filter_map(|l| Some((l.as_str(), humanity_core::i18n::t_in(l, key)?))).collect::<Vec<_>>();
-    ways.lines.iter().map(|l| picture(&in_all(&l.name), &fonts)).collect()
+    ways.lines.iter().map(|l| picture(&humanity_core::i18n::on_signs_in(language, &l.name), &fonts)).collect()
 }
 
 #[cfg(test)]
@@ -147,5 +145,22 @@ mod tests {
             assert!(edge(0) && edge(NAME_DOTS - 1), "nothing is cut off");
         }
         assert!(picture(&[], &fonts).is_none());
+    }
+
+    /// ENGLISH ALONE FOR WHO CHOSE ENGLISH, BOTH FOR WHO CHOSE ANOTHER (the operator, 2026-12-28): a second word makes a name longer, and one
+    /// that has no translation is English alone.
+    #[test]
+    fn a_name_is_in_english_and_in_the_language_chosen() {
+        use humanity_core::i18n::{on_signs_in, t_in};
+        let ways = shipped();
+        for l in &ways.lines {
+            let english = t_in("en", &l.name).expect("English has every word");
+            assert_eq!(on_signs_in("en", &l.name), [("en", english)]);
+            let chinese = t_in("zh", &l.name).expect("Chinese has the words on the streets");
+            assert_eq!(on_signs_in("zh", &l.name), [("en", english), ("zh", chinese)]);
+            assert_eq!(on_signs_in("xx", &l.name), [("en", english)], "a language without the word");
+        }
+        let wide = |language| drawn(&ways, &std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), language).iter().flatten().map(|n| n.wide).sum::<u32>();
+        assert!(wide("zh") > wide("en") + 200, "{} dots with Chinese and {} without", wide("zh"), wide("en"));
     }
 }

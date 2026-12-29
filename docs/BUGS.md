@@ -13067,3 +13067,31 @@ program that is one file (`v0.1600.0_HumanityOS.exe`), so none of them met it; a
 
 Fixed: `crates/humanity-first/build.rs` asks for the same 8 MB, and `scripts/lib/two-parts.js` (`sameStack`) refuses to join a small program
 that asks for less than the whole one. Tests: `scripts/tests/two-parts.test.js`. A delivered version is started from the taskbar's own file.
+
+## BUG-NEW: the ring's roof and far walls went one flat blue and teal, and nothing said why (FIXED 2026-12-28, found 2026-12-28)
+
+**Symptom**: on a night walk the roof was one bright blue with thin green lines and the far floor flat teal, unlit, while the ground stayed
+black. An explosion burned in both pictures and was suspected first.
+**Root cause**: the X key ("Ship look"), which swaps the ship's shell between its materials and the flat colors of its zones
+(`data/ship/zone_kinds.ron`: the blue is "hull", 0 114 178, and the teal "homes", 0 158 115). It is a developer's view, X lies between Z
+and C, and pressing it said nothing.
+**Fix**: X and Z say on the screen what they did and which key goes on (`graphics.zone_look_now`, `graphics.zone_view_now`,
+`src/engine/frame_keys.rs`). The view itself stays.
+
+## BUG-NEW-2: after a quick turn the grass was gone for half a second (FIXED 2026-12-28, found 2026-12-28)
+
+**Symptom**: turning fast on a lawn aboard showed bare brown ground, and then the grass came back.
+**Root cause**: not the grass, which was drawn all along. The ship's floor is a tree of patches, fine near the eye and coarse far off, and
+only what the eye looked at was split and built (`crates/humanity-core/src/surface_patches.rs`). Behind you stood one coarse patch of
+some hundred metres. A turn showed that one until the finer ones were built, a level or two a frame, and a flat plate across the
+inside of a ring lies higher than the floor: a hand's breadth or more, over every blade of a short lawn and over the foot of the trees.
+**Fix**: `round_m` in `data/ship/drums.ron` (`patches`): that far round the eye the patches are split and built whichever way it looks, and
+only what is in view is drawn. Test: `surface_patches_round_the_eye_are_ready_for_a_turn`.
+
+## BUG-NEW-3: the little trains on the sidewalks had no steam (FIXED 2026-12-28, found 2026-12-28)
+
+**Symptom**: the engines on the glowing rails ran with no steam to be seen, by day or by night.
+**Root cause**: two things. The puffs were given out in render space, and the street turns with its ring under render space, so each was swept
+off in its first frame. And nothing but a room's lamps and the sky lights a puff, so at night it would have been black.
+**Fix**: they are given out in the ship's own frame (`aboard` in `src/engine/living_lines.rs`), and `little_puffs` in `data/particles.ron` hold a
+little light of their own. Test: `living_lines_steam_is_let_go_in_the_ships_own_frame`.

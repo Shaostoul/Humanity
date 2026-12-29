@@ -22,6 +22,7 @@ pub(crate) fn table(all: &PlantVisualRegistry) -> Result<Vec<[f32; 4]>, String> 
         return Err(format!("{} kinds glow: at most {MOST} can", lights.kinds.len()));
     }
     let mut out = vec![[0.0; 4]; 1 + KINDS];
+    out[0] = [0.0, lights.from_afar, lights.town_m, lights.away];
     for (nth, (name, l)) in lights.now().enumerate() {
         // A kind's number is the place of its name, from 1 (`LeafSpot::kind`), and only 254 have one.
         let Some(kind) = all.leaf_shapes.keys().take(254).position(|k| k == name) else { continue };
