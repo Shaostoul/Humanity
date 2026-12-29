@@ -119,6 +119,16 @@ impl SoundCatalog {
             .unwrap_or_else(|| fallback.to_string())
     }
 
+    /// The file for the `n`th time a sound plays: its own and its `variations` in turn, so a step never sounds twice
+    /// running as it did just before (2026-12-29). The one file where the row names no other.
+    pub fn take(&self, id: &str, fallback: &str, n: u32) -> String {
+        let Some(e) = self.entries.get(id) else { return fallback.to_string() };
+        // Every other one, then the ones between: not simply round and round.
+        let all = e.variations.len() + 1;
+        let i = (n as usize * 2 + n as usize / all) % all;
+        if i == 0 { e.path.clone() } else { e.variations[i - 1].clone() }
+    }
+
     /// The catalog volume for a sound ID (0.5 when the id is unknown - the
     /// same default the TOML parser applies). Feed this to
     /// `AudioManager::play_sound_vol` so authored volumes actually apply.
@@ -217,14 +227,14 @@ pub enum SurfaceType {
 }
 
 impl SurfaceType {
-    /// Get the footstep sound path from the catalog, falling back to hardcoded constants.
-    pub fn footstep_sound_from(&self, catalog: &SoundCatalog) -> String {
+    /// The file of the `n`th step on this surface ([`SoundCatalog::take`]), falling back to hardcoded constants.
+    pub fn footstep_sound_from(&self, catalog: &SoundCatalog, n: u32) -> String {
         match self {
-            SurfaceType::Grass => catalog.path_or("sfx.footstep_grass", FOOTSTEP_GRASS),
-            SurfaceType::Stone => catalog.path_or("sfx.footstep_stone", FOOTSTEP_STONE),
-            SurfaceType::Metal => catalog.path_or("sfx.footstep_metal", FOOTSTEP_METAL),
-            SurfaceType::Dirt => catalog.path_or("sfx.footstep_dirt", FOOTSTEP_DIRT),
-            SurfaceType::Wood => catalog.path_or("sfx.footstep_wood", FOOTSTEP_WOOD),
+            SurfaceType::Grass => catalog.take("sfx.footstep_grass", FOOTSTEP_GRASS, n),
+            SurfaceType::Stone => catalog.take("sfx.footstep_stone", FOOTSTEP_STONE, n),
+            SurfaceType::Metal => catalog.take("sfx.footstep_metal", FOOTSTEP_METAL, n),
+            SurfaceType::Dirt => catalog.take("sfx.footstep_dirt", FOOTSTEP_DIRT, n),
+            SurfaceType::Wood => catalog.take("sfx.footstep_wood", FOOTSTEP_WOOD, n),
         }
     }
 

@@ -600,6 +600,55 @@ fn every_control_on_the_picker_answers_a_click() {
     assert!(gs.build.showroom_return_to_picker, "whose Done comes back here");
 }
 
+/// CLOTHES CHANGE IN "EDIT LOOK" (2026-12-29). The operator, there: "Can I not change my clothes? I
+/// don't see any way to try different clothes on. Can I some how see how the base suit looks without
+/// the tshirt and daisy duke shorts?" The wardrobe is a tab beside the appearance, None takes a
+/// piece off down to the space suit, and Done still goes back to the picker.
+#[test]
+fn clothes_change_in_edit_look() {
+    let (w, h) = (2560.0 / 2.5, 1440.0 / 2.5);
+    let (ctx, theme, mut gs) = operator_picker(w, h);
+    gs.prefs.equipment_slots = vec![("chest".to_string(), "Chest".to_string())];
+    gs.player.cosmetics_list = vec![("mh_female_casualsuit01".to_string(), "Test top".to_string(), "chest".to_string())];
+    gs.player.outfit = Default::default();
+    gs.player.characters.dressed_slots = ["chest".to_string()].into();
+    gs.build.showroom_mode = 1;
+    gs.build.showroom_return_to_picker = true;
+
+    click_at_size(&ctx, &theme, &mut gs, w, h, t("characters.wardrobe"), 0);
+    assert_eq!(gs.build.showroom_mode, 2, "the wardrobe is one press from the appearance");
+    click_at_size(&ctx, &theme, &mut gs, w, h, "Test top", 0);
+    assert_eq!(gs.player.outfit.equipped.get("chest").map(String::as_str), Some("mh_female_casualsuit01"), "a press puts it on");
+    click_at_size(&ctx, &theme, &mut gs, w, h, t("characters.none"), 0);
+    assert_eq!(gs.player.outfit.equipped.get("chest").map(String::as_str), Some("none"), "None wears nothing there, not the default top");
+    click_at_size(&ctx, &theme, &mut gs, w, h, t("characters.wear_default"), 0);
+    assert_eq!(gs.player.outfit.equipped.get("chest"), None, "Default leaves it to the game");
+    click_at_size(&ctx, &theme, &mut gs, w, h, t("characters.appearance"), 0);
+    assert_eq!(gs.build.showroom_mode, 1, "and back to the body");
+    assert!(gs.build.showroom_return_to_picker, "Done still goes back to the picker");
+}
+
+/// A HEIGHT IS TYPED (2026-12-29). The operator, in "Edit look": "can we allow typing in the height
+/// number and other values?" Press the number, type the height, press Enter: the body is that tall.
+#[test]
+fn a_height_is_typed_in_edit_look() {
+    let (w, h) = (2560.0 / 2.5, 1440.0 / 2.5);
+    let (ctx, theme, mut gs) = operator_picker(w, h);
+    gs.build.showroom_mode = 1;
+    gs.build.showroom_return_to_picker = true;
+    gs.player.appearance.height_scale = 1.0;
+    gs.player.characters.my_height_m = Some(1.60);
+
+    click_at_size(&ctx, &theme, &mut gs, w, h, "1.60 m", 0);
+    let key = |key: egui::Key| egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::default() };
+    picker_at(&ctx, &theme, &mut gs, w, h, vec![egui::Event::Text("172 cm".into())]);
+    picker_at(&ctx, &theme, &mut gs, w, h, vec![key(egui::Key::Enter)]);
+    picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+    let scale = gs.player.appearance.height_scale;
+    assert!((scale - 1.72 / 1.60).abs() < 1e-3, "172 cm of a body 1.60 m tall is a scale of 1.075, not {scale}");
+    assert!(gs.player.appearance_dirty, "and the body is made again");
+}
+
 /// THE CHARACTER STANDS IN THE MIDDLE OF THE STAGE: with the columns of the operator's 2000 x 1125
 /// (400 and 880 points), the stage between them is centred 240 points left of the window's middle,
 /// and the camera's lens shift (`stage_shift`, which lib.rs gives the camera each frame) draws the

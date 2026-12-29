@@ -63,8 +63,8 @@ pub(crate) fn tick(state: &mut EngineState) {
     // &mut on door_panels (a disjoint-field borrow the checker won't always see through).
     let manual = state.door_manual_open.clone();
     // Local SFX buffer: the panel loop holds &mut door_panels, so edge sounds
-    // collect here and land on state.pending_sfx after the borrow ends.
-    let mut sfx: Vec<(&'static str, &'static str)> = Vec::new();
+    // collect here, each with how far off it is, and play after the borrow ends.
+    let mut sfx: Vec<((&'static str, &'static str), f32)> = Vec::new();
     let state_cam = state.camera.position;
     let locks_live = state.door_locks.clone();
     // The elevators' landing doors (ship homes increment 7 review): one at a landing opens only
@@ -91,9 +91,10 @@ pub(crate) fn tick(state: &mut EngineState) {
             *open = humanity_systems::attacks::held_open(*hold, *open, now_s, dt);
             continue;
         }
-        let within_earshot = state.aboard_station && (p.center - state_cam).length_squared() < 25.0 * 25.0;
+        // How far off its sound is; None where nobody aboard hears it.
+        let away = state.aboard_station.then(|| (p.center - state_cam).length());
         if let Some(stands) = tracks.iter().find_map(|t| t.door(p.center, tram_s)) {
-            sfx.extend(edge_sound(*open, stands).filter(|_| within_earshot));
+            sfx.extend(edge_sound(*open, stands).zip(away));
             *open = stands;
             continue;
         }
@@ -156,14 +157,16 @@ pub(crate) fn tick(state: &mut EngineState) {
         // Door SFX (v0.983): fire on the swing's START edges - rising off
         // fully-closed plays the open sound, dropping off fully-open plays
         // the close. Mid-swing reversals stay quiet (no re-trigger spam when
-        // a player hovers at an auto-door's radius), and doors beyond
-        // earshot stay silent (a REMOTE actor can open doors far from you;
-        // play_sound is non-spatial, so gate by distance until the spatial
-        // path is wired).
-        sfx.extend(edge_sound(open_before, *open).filter(|_| within_earshot));
+        // a player hovers at an auto-door's radius). The farther the door,
+        // the softer, and nothing from its row's `falloff_max` on
+        // (sounds.toml): a town's neighbours open doors all day, and until
+        // 2026-12-29 each one within 25 m was as loud as your own (BUG-NEW).
+        sfx.extend(edge_sound(open_before, *open).zip(away));
     }
     state.door_swing = swings;
-    state.pending_sfx.extend(sfx);
+    for ((id, _), away) in sfx {
+        crate::engine::sfx::play_from(state, id, away);
+    }
     crate::engine::refuge::door_stands(state);
 }
 

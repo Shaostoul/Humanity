@@ -3,7 +3,8 @@
 //!       bar along the bottom that states the pairing it commits.
 //!   1 = appearance editor: the in-world wetroom mirror, and the picker's
 //!       "Edit look" (whose Done returns to the picker, not the world).
-//!   2 = wardrobe (bedroom): equip cosmetics per slot, "Done".
+//!   2 = wardrobe: equip cosmetics per slot, "Done". A home's wardrobe opens it, and so does the
+//!       tab beside the appearance editor's, wherever that was opened from (2026-12-29).
 //! The panel only edits `gui_state` (appearance / outfit / backdrop / selection /
 //! confirm); the main loop applies it to the avatar mesh, camera, backdrop, and
 //! save (edit-buffer-then-sync). Structure spec: docs/design/play-characters.md.
@@ -43,6 +44,7 @@ use crate::gui::widgets::{self, cards, Hint};
 use crate::gui::{GuiState, LauncherWhere};
 
 mod faces;
+mod typed;
 
 // Wardrobe slots come from data/inventory/equipment_slots.json (v0.942
 // infinite-of-x: was a hardcoded array duplicating that registry). The
@@ -961,7 +963,7 @@ fn draw_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
 
     let right = ctx.root_ui(|root| egui::Panel::right("showroom_details")
         .resizable(false)
-        .exact_size(who_w.max(310.0))
+        .exact_size(who_w.max(310.0) + typed::WIDTH)
         .show(root, |ui| {
             ui.add_space(theme.spacing_md);
             ui.label(
@@ -971,6 +973,17 @@ fn draw_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     .color(theme.text_primary()),
             );
             hint(ui, theme, t("characters.orbit_line"));
+            ui.add_space(theme.spacing_sm);
+            // The body and its clothes, one press apart (2026-12-29): the clothes were only at the
+            // wardrobe in a home, and the operator, in "Edit look", found no way to try any on.
+            ui.horizontal(|ui| {
+                if widgets::Button::tab(t("characters.appearance"), !wardrobe).hint("characters.appearance_tab_hint").show(ui, theme) {
+                    state.build.showroom_mode = 1;
+                }
+                if widgets::Button::tab(t("characters.wardrobe"), wardrobe).hint("characters.wardrobe_tab_hint").show(ui, theme) {
+                    state.build.showroom_mode = 2;
+                }
+            });
             ui.add_space(theme.spacing_sm);
 
             // Scrolls (2026-11-09): with the body shape sliders the editor is taller than a small
@@ -1221,11 +1234,12 @@ fn draw_appearance(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let metres = state.player.characters.my_height_m;
     let mut height_changed = false;
     widgets::settings_row(ui, theme, t("characters.height"), |ui| {
-        height_changed = widgets::with_hint(ui, "characters.height_hint", |ui| widgets::custom_slider_capped(ui, theme, &mut state.player.appearance.height_scale, 0.8..=1.2, 64.0));
-        if let Some(m) = metres {
-            let words = humanity_core::i18n::tf("characters.height_metres", &[("m", &format!("{m:.2}"))]);
-            ui.label(RichText::new(words).color(theme.text_muted()).size(theme.font_size_small)).hint("characters.height_metres_hint");
+        const SCALES: std::ops::RangeInclusive<f32> = 0.8..=1.2;
+        if let Some(scale) = metres.and_then(|m| typed::height(ui, m, state.player.appearance.height_scale, SCALES)) {
+            state.player.appearance.height_scale = scale;
+            height_changed = true;
         }
+        height_changed |= widgets::with_hint(ui, "characters.height_hint", |ui| widgets::custom_slider_capped(ui, theme, &mut state.player.appearance.height_scale, SCALES, 0.0));
     });
     if height_changed {
         state.player.appearance_dirty = true;
@@ -1233,11 +1247,6 @@ fn draw_appearance(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     draw_body_shape(ui, theme, state);
     draw_wearables(ui, theme, state);
     draw_details(ui, theme, state);
-    // Reached from the picker there is no bedroom to walk to, so say where
-    // outfits actually live.
-    if state.build.showroom_return_to_picker {
-        hint(ui, theme, t("characters.outfits_where"));
-    }
 }
 
 /// THE BODY'S SHAPE (2026-11-09; docs/design/character-animation.md section 14, the sliders): the chosen body's
@@ -1283,9 +1292,8 @@ fn draw_body_shape(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
 }
 
-/// The id a look uses for "wears none" (humanity_animation::library::WEAR_NONE's value; a data id,
-/// not words).
-const WEAR_NONE: &str = "none";
+/// The id a look uses for "wears none" (a data id, not words).
+const WEAR_NONE: &str = humanity_core::cosmetics::NOTHING;
 
 /// THE HAIR, BROWS, LASHES AND THE SKIN'S AGE (2026-11-09, the look; docs/design/character-animation.md section 16):
 /// MakeHuman's own, fitted to the body whatever its shape, chosen by id (data/characters/garments.ron)
@@ -1438,6 +1446,7 @@ fn draw_detail_slider(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, s:
     let mut v = state.player.appearance.detail.get(&ids[0]).copied().unwrap_or(0.0);
     let mut changed = false;
     widgets::settings_row(ui, theme, name, |ui| {
+        changed = typed::number(ui, &mut v, range.clone(), 0.0, 0.01, "");
         let gap = ui.spacing().item_spacing.x;
         let avail = ui.available_width();
         let end = (avail * 0.22).min(theme.settings_label_width * 0.45);
@@ -1447,7 +1456,7 @@ fn draw_detail_slider(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, s:
             ui.add(egui::Label::new(RichText::new(t_dyn(&format!("characters.detail_end_{}", s.low))).size(theme.font_size_small).color(theme.text_muted())).truncate());
         });
         ui.spacing_mut().slider_width = (avail - 2.0 * end - 3.0 * gap).max(40.0);
-        changed = widgets::slider(ui, theme, egui::Slider::new(&mut v, range).show_value(false)).hint_dyn(hint_key).changed();
+        changed |= widgets::slider(ui, theme, egui::Slider::new(&mut v, range).show_value(false)).hint_dyn(hint_key).changed();
         ui.add(egui::Label::new(RichText::new(t_dyn(&format!("characters.detail_end_{}", s.high))).size(theme.font_size_small).color(theme.text_muted())).truncate());
     });
     if changed {
@@ -1463,7 +1472,8 @@ fn draw_shape_range(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: 
     let mut v = state.player.appearance.shape.get(id).copied().unwrap_or(humanity_core::player_look::SHAPE_MIDDLE);
     let mut changed = false;
     widgets::settings_row(ui, theme, t_dyn(&key), |ui| {
-        changed = shape_track(ui, theme, Some(t_dyn(&format!("{key}_low"))), &mut v, &format!("{key}_hint"));
+        changed = typed::number(ui, &mut v, 0.0..=1.0, humanity_core::player_look::SHAPE_MIDDLE, 0.005, "");
+        changed |= shape_track(ui, theme, Some(t_dyn(&format!("{key}_low"))), &mut v, &format!("{key}_hint"));
         ui.add(egui::Label::new(RichText::new(t_dyn(&format!("{key}_high"))).size(theme.font_size_small).color(theme.text_muted())).truncate());
     });
     if changed {
@@ -1502,11 +1512,10 @@ fn draw_shape_shares(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, par
         let key = format!("characters.shape_{id}");
         let mut v = shares[k];
         widgets::settings_row(ui, theme, t_dyn(&key), |ui| {
-            if shape_track(ui, theme, None, &mut v, &format!("{key}_hint")) {
+            let by_number = typed::number(ui, &mut v, 0.0..=1.0, 0.0, 0.01, "%");
+            if shape_track(ui, theme, None, &mut v, &format!("{key}_hint")) || by_number {
                 moved = Some((k, v.clamp(0.0, 1.0)));
             }
-            let pct = (v * 100.0).round() as i64;
-            ui.label(RichText::new(tf("characters.shape_share", &[("n", &pct)])).size(theme.font_size_small).color(theme.text_muted()));
         });
     }
     if let Some((k, v)) = moved {
@@ -1573,7 +1582,8 @@ fn draw_wardrobe(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .filter(|(_, _, s)| s == slot)
             .map(|(id, name, _)| (id.clone(), name.clone()))
             .collect();
-        if items.is_empty() {
+        // Nothing to offer here: only what is still worn there keeps its row, so it can come off.
+        if items.is_empty() && current.is_none() {
             continue;
         }
         if mount && !armor && slot != humanity_core::cosmetics::UNDERSUIT {
@@ -1592,8 +1602,15 @@ fn draw_wardrobe(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             continue;
         }
         ui.horizontal_wrapped(|ui| {
-            if ui.selectable_label(current.is_none(), t("characters.none")).hint("characters.take_off_hint").clicked() {
+            // A place the game dresses by itself (the top and the shoes) has Default, no choice made, beside None, nothing worn.
+            let dressed = state.player.characters.dressed_slots.contains(slot);
+            if dressed && ui.selectable_label(current.is_none(), t("characters.wear_default")).hint("characters.wear_default_hint").clicked() {
                 state.player.outfit.take_off(slot);
+                state.player.outfit_dirty = true;
+            }
+            let none = current.as_deref() == Some(WEAR_NONE) || (!dressed && current.is_none());
+            if ui.selectable_label(none, t("characters.none")).hint("characters.take_off_hint").clicked() {
+                state.player.outfit.put_on(slot, WEAR_NONE.to_string(), 0, 0);
                 state.player.outfit_dirty = true;
             }
             for (id, name) in &items {

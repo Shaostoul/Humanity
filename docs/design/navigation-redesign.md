@@ -2494,3 +2494,12 @@ Code: `src/gui/pages/menu/realm_buttons.rs` (`Show`, `named`, `named_least`, `un
 (`navNamed`, `navLayoutCorners`, `navUnderFit`), `web/shared/every-name.js`, `data/gui/navigation.json` (`names_width`). Tests:
 `the_names_ask_for_lower_buttons_then_shorter_ends`, `each_name_stands_under_its_icon_whole`, `scripts/tests/corners-web.test.js`,
 `scripts/tests/corners-layout-web.test.js` (8). Checked against the code 2026-12-28.
+
+### 13.37 The 3D world gets ready in Play's corner (operator, 2026-12-29; built the same day)
+
+"Can we make this preparing 3D world gui in the center of the screen part of the green menu at the bottom left?" While Play
+waits for the 3D world, a band in Play's dark green stands after the door's along the bottom of the window
+(`src/gui/pages/menu/prep_band.rs`): what is getting ready, a bar, the step under way in words, and "Stay on the pages". The
+page behind it is no longer covered. The band is as wide as the longest step's words from the first step on, so its button
+stands still; in a narrow window or with large text the title goes first, then the step's words are cut with an ellipsis.
+Where the corners do not show, `src/engine/world_prep.rs` still draws its card in the middle.

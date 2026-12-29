@@ -3235,8 +3235,9 @@ steps). In testing on the operator's phone (2026-12-01: BUG-444 was found holdin
   from `WorldInputs` without the surface, `adopt_surface` hands it over, `Worker`, eight named steps);
   beside the pages it is polite (every thread it starts below normal priority, the cloud volumes sent a
   slab at a time). The frame's share (looking, installing) is timed against a 2 ms budget
-  (`[WorldPrep] on-frame work ...`). Play before it is ready keeps the page with a progress card (the
-  step in words, n of 10, a bar, "Stay on the pages") and opens the world by itself when ready. The dev
+  (`[WorldPrep] on-frame work ...`). Play before it is ready keeps the page with its progress in the
+  green Play corner at the bottom left (2026-12-29, `src/gui/pages/menu/prep_band.rs`; a card in the middle where the four
+  corners do not show): the step in words, n of 10, a bar, "Stay on the pages", and opens the world by itself when ready. The dev
   autopilot's entry answers once the world has loaded (`waited_for_world_ms`), so rigs wait for the
   world, never a sleep; rigs take the first frame as their boot signal.
 - Drawing only on change on a phone (2026-11-20): `src/engine/redraw.rs` (input, egui's repaint
@@ -7029,7 +7030,9 @@ from the person's own mesh with their shoes on (a shoe's sole lifts them). Cloth
 texture, ambient occlusion and normal map; hair, brows and lashes as alpha cards in two passes (a
 solid core and a blended fringe) with Karis's hair shading, coloured by the look's hair colour. The
 character page gains the detail sliders (folded by group, a reset per group and for all) and choosers
-for hair style, brows and lashes; the wardrobe lists the MakeHuman garments. The look reaches other
+for hair style, brows and lashes; the wardrobe lists the MakeHuman garments, and only pieces that have a shape. Since 2026-12-29 "Edit look" has two tabs, Appearance
+and Wardrobe, so clothes can be tried on without walking home (src/gui/pages/showroom.rs), and every slider starts with its number,
+which can be typed (src/gui/pages/showroom/typed.rs: the height as 1.72, 172 cm or 5'8). The look reaches other
 players when Done is pressed, at most once every 10 seconds, read through one clamping reader at
 the relay and in the app (unknown sliders, garments and cosmetics dropped, values clamped, counts
 capped), and passed only to players who can see you. Middle bodies keep the shared body with its shape
