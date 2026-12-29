@@ -39,7 +39,7 @@ trata la comida; y [Lavado de manos e higiene](/library#handwashing-and-hygiene)
 más barata que existe contra las infecciones. Las mismas ideas, aplicadas a los animales de
 granja, están en [Cómo funcionan los animales](/library#how-animals-work).
 
-<!-- made_from 463072 What this guide is, and what it is not -->
+<!-- made_from fe084f What this guide is, and what it is not -->
 ## Qué es esta guía y qué no es
 
 Esta guía te ayudará a notar que algo anda mal, a medirlo, a anotarlo y a conseguir la ayuda
@@ -61,10 +61,11 @@ los necesites:
 
 **Estos tres son números de Estados Unidos.** En cualquier otro lugar, donde esta guía diga 911,
 llama a la ambulancia del lugar en el que estás. [Primeros auxilios hasta que llegue la
-ayuda](/library#first-aid-until-help-arrives) tiene los números de emergencias de España, de la
-mayoría de los países de América donde se habla español, y de Hong Kong, Macao, China continental,
-Singapur y Taiwán, con las líneas de intoxicaciones que pudimos confirmar, y [Salud mental en momentos difíciles](/library#mental-health-under-strain) tiene líneas de crisis, pero solo las de esos
-cinco últimos lugares. Busca hoy los números que te falten, antes de necesitarlos. Donde esta
+ayuda](/library#first-aid-until-help-arrives) tiene los números de emergencias de más de 40 países y
+lugares, con las líneas de intoxicaciones que pudimos confirmar, y [Salud mental en momentos
+difíciles](/library#mental-health-under-strain) tiene líneas de crisis de Hong Kong, Macao, China
+continental,
+Singapur y Taiwán. En cualquier otro lugar, busca hoy los tuyos, antes de necesitarlos. Donde esta
 guía dice que llames a un médico y no tienes a ninguno a quien llamar, ve a un hospital, y de
 noche a su servicio de emergencias (urgencias) (práctica general). Y toma una clase de primeros
 auxilios y RCP (reanimación cardiopulmonar) si puedes. Los CDC señalan que las personas presentes
@@ -105,7 +106,7 @@ Otros dos puntos del curso que vale la pena llevar contigo:
   vejez. Los bebés y las personas mayores merecen la vigilancia más atenta, y que se pida ayuda
   por ellos ante la menor señal. (Esa conclusión es interpretación nuestra del curso.)
 
-<!-- made_from 0135a3 What each system does, and how it tells you it is failing -->
+<!-- made_from 74bb79 What each system does, and how it tells you it is failing -->
 ## Qué hace cada sistema y cómo te avisa de que está fallando
 
 Las descripciones de lo que hace cada sistema vienen del curso SEER. Las señales de advertencia
@@ -228,6 +229,11 @@ en la médula ósea roja fabrican las células de la sangre. Los músculos hacen
 mantienen tu postura, dan estabilidad a las articulaciones y producen calor: casi el 85 % del
 calor que produce el cuerpo viene de la contracción de los músculos, y por eso tiritar (temblar de
 frío) te calienta.
+
+Para ver dónde están los músculos grandes, abre el editor de apariencia del juego (en la página
+Avatar, **Elegir quién y dónde** y luego **Editar apariencia**) y despliega **Músculos** en Detalles
+de cara y cuerpo. Tiene un control deslizante para cada uno de trece músculos. Deja el puntero sobre
+uno para leer qué hace ese músculo, y muévelo para ver cómo el músculo crece o se encoge.
 
 **Cómo falla:** las lesiones se tratan en sus propias guías. La debilidad o el entumecimiento
 repentinos, sobre todo en un lado del cuerpo, no son un problema muscular; son una señal de
@@ -637,7 +643,7 @@ corresponde a un profesional:
   casa donde algo quema combustible, lo primero que hay que preguntarse es si es monóxido de
   carbono.
 
-<!-- made_from 2b3f66 How the game models it -->
+<!-- made_from a3e16c How the game models it -->
 ## Cómo lo representa el juego
 
 El juego le da a tu personaje un cuerpo sencillo que funciona con los tiempos del mundo real, y
@@ -699,7 +705,7 @@ deja fuera casi todo lo que puede fallar dentro de uno.
   mantiene a salvo: mientras dura la enfermedad, el suero de rehidratación oral devuelve toda el
   agua de la bebida, el agua sola tres cuartas partes, y las bebidas con azúcar o con cafeína la
   mitad. Empiezas con cuatro sobres de Sales de rehidratación oral: mezcla un sobre entero en cada
-  litro de agua (Fabricación, Mezclar suero de rehidratación oral), y con cualquier otro sobre usa
+  litro de agua (en la página Taller, Mezclar suero de rehidratación oral), y con cualquier otro sobre usa
   exactamente la cantidad de agua que indique. Los antibióticos no sirven contra ella, y ningún objeto
   médico le pone fin. El juego te dice cuándo empieza, qué ayuda y cuándo se ha pasado. Volver a
   comer algo echado a perder mientras todavía dura la enfermedad no la hace empezar de nuevo: se

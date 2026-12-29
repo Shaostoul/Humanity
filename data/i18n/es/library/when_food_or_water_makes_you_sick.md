@@ -45,7 +45,7 @@ la Salud, OMS) aparece solo en la sección sobre cómo lo representa el juego. D
 práctica general o interpretación nuestra, el texto lo dice. Nada de esto sustituye a un médico, y
 la primera sección dice cuándo necesitas uno.
 
-<!-- made_from 53616e First, the signs that mean a doctor -->
+<!-- made_from be38e5 First, the signs that mean a doctor -->
 ## Primero, las señales que indican que hace falta un médico
 
 La mayoría de estas enfermedades se pasan en un día o en unos pocos días con descanso y líquidos.
@@ -136,8 +136,7 @@ lo habitual”.
   alimentaria entre los motivos para llamar, así que allí puedes llamar al 120 por cualquier señal
   de esta lista (interpretación nuestra). [Primeros auxilios hasta que llegue la
   ayuda](/library#first-aid-until-help-arrives) explica qué hacer mientras esperas, y tiene los
-  números de Hong Kong, Macao, China continental, Singapur y Taiwán, y también los de muchos
-  países donde se habla español.
+  números de más de 40 países y lugares.
 
 <!-- made_from 6bf4ad What these illnesses are -->
 ## Qué son estas enfermedades
@@ -333,7 +332,7 @@ graves”.
 **Cuando los líquidos no alcanzan a reponer lo que se pierde,** la persona necesita un médico. Los
 CDC dicen que una deshidratación grave puede necesitar líquidos por una vena en el hospital.
 
-<!-- made_from 5a8616 Stopping it spreading at home -->
+<!-- made_from 11d578 Stopping it spreading at home -->
 ## Impedir que se extienda por la casa
 
 El norovirus es el que más probabilidades tiene de recorrer una casa entera, y las reglas de los
@@ -383,9 +382,9 @@ teléfono mientras enjuagas, o haz que llame otra persona (interpretación nuest
 tragó un poco, pide ayuda por teléfono de inmediato, y no le provoques el vómito (práctica
 general). En Estados Unidos se llama a Poison Help (la línea de intoxicaciones), 1-800-222-1222, o
 al 911 si la persona está inconsciente, respira con mucha dificultad o tiene una convulsión; en
-China continental, al 120 ante cualquier intoxicación; en cualquier otro lugar, llama a tu propio número de ambulancia. [Primeros auxilios hasta que llegue la
-ayuda](/library#first-aid-until-help-arrives) tiene también los números de Hong Kong, Macao,
-Singapur y Taiwán, y los de muchos países donde se habla español.
+China continental, al 120 ante cualquier intoxicación; en cualquier otro lugar, llama a tu propio número de
+ambulancia. [Primeros auxilios hasta que llegue la
+ayuda](/library#first-aid-until-help-arrives) tiene los números de más de 40 países y lugares.
 
 **La ropa.** Los CDC: quita y lava de inmediato la ropa y la ropa de cama sucias, con guantes
 puestos; manéjalas sin sacudirlas; lávalas con detergente y agua caliente en el ciclo más largo

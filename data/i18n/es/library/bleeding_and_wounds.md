@@ -1,4 +1,4 @@
-<!-- made_from 3b58cb top -->
+<!-- made_from 96798e top -->
 # Sangrado y heridas
 
 **Esta guía la tradujo una IA y todavía no la ha revisado nadie que hable español.** En una
@@ -38,8 +38,7 @@ Si es el primero, haz esto ahora y lee el resto después:
    esté controlado.
 
 [Primeros auxilios hasta que llegue la ayuda](/library#first-aid-until-help-arrives) tiene los
-números de la ambulancia de la mayoría de los países de América Latina, España, Hong Kong, Macao,
-China continental, Singapur y Taiwán. Todo lo que viene después de esto es la explicación.
+números de la ambulancia de más de 40 países y lugares. Todo lo que viene después de esto es la explicación.
 
 <!-- made_from a91736 What this guide is, and what it is not -->
 ## Qué es esta guía y qué no es

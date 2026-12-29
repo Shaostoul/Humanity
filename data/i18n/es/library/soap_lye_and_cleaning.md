@@ -1,4 +1,4 @@
-<!-- made_from a76e23 top -->
+<!-- made_from db083a top -->
 # Jabón, soda cáustica y limpieza
 
 **Esta guía la tradujo una IA y todavía no la ha revisado nadie que hable español.** En una
@@ -50,8 +50,7 @@ donde esta guía los nombre, llama a tu propio número de la ambulancia, los bom
 y a tu propia línea de intoxicaciones, o a la ambulancia si no hay ninguna. En China continental,
 llama al 120 por cualquier intoxicación, también por soda cáustica en la piel o en un ojo.
 [Primeros auxilios hasta que llegue la ayuda](/library#first-aid-until-help-arrives) tiene la
-lista de los que pudimos confirmar para España, la mayoría de los países de América donde se habla
-español, Hong Kong, Macao, China continental, Singapur y Taiwán.
+lista de los que pudimos confirmar para más de 40 países y lugares.
 
 <!-- made_from 6f3a38 First: lye, and the other cleaners that burn -->
 ## Primero: la soda cáustica y los otros limpiadores que queman

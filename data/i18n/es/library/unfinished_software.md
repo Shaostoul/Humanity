@@ -1,21 +1,22 @@
-<!-- made_from 6c9f9b top -->
+<!-- made_from 385f45 top -->
 # Programa sin terminar: qué significa y por qué está ahí la advertencia
 
 Al pie de cada página, en la app de escritorio y en el sitio web, hay una delgada línea ámbar:
 
-> Programa sin terminar: puede equivocarse, fallar o hacerte perder lo que hiciste. No dependas de
-> él para la salud, la seguridad, los alimentos o el agua. Se entrega tal como está, sin garantía.
+> Programa sin terminar: puede equivocarse, fallar o perder tu trabajo. No dependas de él para
+> salud, seguridad, comida o agua. Se entrega tal cual, sin garantía.
 
-En la app de escritorio, si elegiste las cuatro esquinas como menú superior, la línea es una
+Con las cuatro esquinas como menú superior (el sitio web empieza con ellas en una computadora),
+la línea es una
 pequeña marca amarilla con las letras WIP (“trabajo en curso”, por sus siglas en inglés) arriba
 a la derecha, junto a la esquina Sistema. Deja el puntero encima para leer la misma línea, o
-presiónala para abrir la línea con un botón que lleva a esta página. La pantalla de inicio sigue
-mostrando la línea completa cada vez que abres HumanityOS.
+presiónala para abrir la línea con un botón que lleva a esta página. En la app de
+escritorio, la pantalla de inicio sigue mostrando la línea completa cada vez que abres HumanityOS.
 
 *Comprobado con la app el 2026-12-16: las palabras de la línea, la marca WIP y las tres opciones
 para silenciarla (`wip` en `data/i18n/en.json`), y los 30 días predeterminados para los mensajes
 que esperan (`dm_mailbox_ttl_days` en la configuración de servidor del retransmisor). Otra vez
-el 2026-12-22: dónde está la página Errores.*
+el 2026-12-26: dónde están la marca WIP, la página Errores y la página Hoja de ruta.*
 
 Esta página dice qué significa esa línea para ti: qué quiere decir aquí “sin terminar”, qué
 puede salir mal, qué sigue siendo tuyo de todos modos, qué no se promete, por qué está ahí la
@@ -220,22 +221,25 @@ ni desactivarla para siempre. La versión que estás usando aparece al final de 
 La versión 1.0 no querrá decir perfecta. Lo que promete, y lo que todavía no, se dirá con
 claridad cuando llegue.
 
-<!-- made_from 83c785 How to tell us about a problem -->
+<!-- made_from 61ad7b How to tell us about a problem -->
 ## Cómo contarnos de un problema
 
 La página **Errores** envía un reporte al servidor que usas. Está en Desarrollo o, con las
-cuatro esquinas (el sitio web empieza con ellas), es un botón propio junto a Sistema. Los
+cuatro esquinas (el sitio web empieza con ellas), tiene un ícono propio en la columna que
+está debajo de Sistema, arriba a la derecha. Los
 reportes enviados en united-humanity.us les llegan a las personas que construyen HumanityOS. Di
 qué hiciste, qué esperabas y qué pasó en vez de eso. Un dato equivocado sobre alimentos, agua,
 salud o seguridad es el reporte más útil de todos.
 
-<!-- made_from 2a93a4 What comes next, and the road to 1.0 -->
+<!-- made_from bc083d What comes next, and the road to 1.0 -->
 ## Qué viene después, y el camino hacia la 1.0
 
 - **La hoja de ruta** dice qué está construido, qué se está construyendo ahora y qué falta
   todavía antes de la 1.0: la página Hoja de ruta en la app de escritorio (en la fila Humanidad,
-  con las actualizaciones más nuevas arriba), la [Hoja de ruta](/library#roadmap) en la
-  Biblioteca y [united-humanity.us/roadmap](https://united-humanity.us/roadmap) en el sitio web.
+  o un ícono encima de Sociedad) y [united-humanity.us/roadmap](https://united-humanity.us/roadmap)
+  en el sitio web. Las dos muestran un camino con un mundo para cada cosa: presiona uno para leer
+  sobre él, o presiona **Como lista** para ver palabras sencillas y las actualizaciones más nuevas.
+  La misma [Hoja de ruta](/library#roadmap) está en la Biblioteca.
 - **Todo es público.** El código, los planes y cada cambio están en
   [GitHub](https://github.com/Shaostoul/Humanity), y la copia propia del proyecto está en
   git.united-humanity.us.
