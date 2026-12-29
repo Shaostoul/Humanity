@@ -282,7 +282,7 @@ mod tests {
         }
     }
 
-    /// Clouds grow small before they are gone (BUG-NEW-65), and still cover as much of the sky as the weather says.
+    /// Clouds grow small before they are gone (BUG-867), and still cover as much of the sky as the weather says.
     #[test]
     fn small_clouds_at_the_edge_leave_the_sky_as_full() {
         let shader = part("41-cloud-bodies.wgsl");

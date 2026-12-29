@@ -13105,7 +13105,7 @@ rightly shows it. The depth is the map packs' (ETOPO, some 450 m between soundin
 **Mended:** `sea_weed` (92-clear-water.wgsl): meadows some 90 m wide, ragged near the eye; each size of the pattern goes to its middle as a pixel nears it, and an edge
 is never sharper than a pixel. Seen in the game 2026-12-27 from 500 m and 1,200 m, before and after in one running game; the water's time on the card stayed the same (1.7 to 3.1 ms).
 
-## BUG-NEW-65: some clouds were cut off in a straight line on one side (FIXED 2026-12-28, found 2026-12-28)
+## BUG-867: some clouds were cut off in a straight line on one side (FIXED 2026-12-28, found 2026-12-28)
 
 **Found** by session "Light and surfaces" over Silverdale, 30 m up at 8:36 with a cover of 0.35, looking to the Sun: four clouds end in a
 straight line, all on their right side.

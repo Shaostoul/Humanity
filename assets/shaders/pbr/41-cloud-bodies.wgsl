@@ -102,7 +102,7 @@ fn cv2_fill_frac(idx: i32) -> f32 {
 const CLOUD_V2_MAX_CELL_SPAN: f32 = 1.2;
 // How many times as wide as it was drawn a cloud grows where they stand thick.
 const CLOUD_V2_GROWS: f32 = 1.8;
-// A cloud whose chance is nearly used up is small, and gone where it is used up (BUG-NEW-65). The chance goes by the weather where the
+// A cloud whose chance is nearly used up is small, and gone where it is used up (BUG-867). The chance goes by the weather where the
 // ray is, so it changes from one end of a cloud to the other: a cloud there or not at all was cut off straight where it ran out. How
 // much of the chance it grows over; what is left of the clouds' ground over that stretch, the mean of (x (2 - x)) squared; and the
 // power that gives a small chance its ground back. The three together leave the sky as full as the weather says (a test holds them to it).
