@@ -155,6 +155,8 @@ const BAR_KEYS = [
   'nav.language', 'nav.language_hint',
   // Download, beside Play, and the question mark at the end of System's column (13.33, 2026-12-28).
   'nav.download', 'nav.download_hint', 'nav.show_names', 'nav.show_names_hint', 'menu.help',
+  // The button to Organisations, by its short name (13.36).
+  'nav.orgs',
   // The four corners' (web/shared/shell.js navCorners, 2026-12-17): the clock, the bottom
   // bar's name, the Menu's realm notes and the WIP badge with the warning it opens.
   'realm.clock_format', 'realm.clock_utc', 'realm.clock_label', 'realm.clock_hint',

@@ -1723,6 +1723,7 @@
     "nav.show_names": "Show every name", // i18n-exempt: en.json's words for its key
     "nav.show_names_hint": "Shows every button's name at once. A press anywhere takes them away.", // i18n-exempt: en.json's words for its key
     "menu.help": "Help", // i18n-exempt: en.json's words for its key
+    "nav.orgs": "Orgs", // i18n-exempt: en.json's words for its key
     "realm.clock_format": "{{year}}:{{month}}:{{day}}:{{hour}}:{{minute}}:{{second}}", // i18n-exempt: en.json's words for its key
     "realm.clock_utc": "{{time}} UTC", // i18n-exempt: en.json's words for its key
     "realm.clock_label": "The date and time, {{time}}", // i18n-exempt: en.json's words for its key
