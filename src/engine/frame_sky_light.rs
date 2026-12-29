@@ -128,7 +128,7 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
         None => (sun_dir.as_vec3(), sun_colour, crate::renderer::key_lights::CELESTIAL_SUN_I * sun_day),
     };
     gpu!(state).renderer.celestial_light = sky_light;
-    // BUG-NEW: what flies beside the camera, a ship's hull and what stands on it, is dark in a planet's shadow. The planets' own pass keeps the
+    // BUG-883: what flies beside the camera, a ship's hull and what stands on it, is dark in a planet's shadow. The planets' own pass keeps the
     // whole Sun: the thin lit edge of the planet that hides it is in sight from there.
     let beside = if stand.is_some() { 1.0 } else { crate::engine::frame_lock::sun_occlusion_factor(state) };
     let hull_light = (sky_light.0, sky_light.1, sky_light.2 * beside);

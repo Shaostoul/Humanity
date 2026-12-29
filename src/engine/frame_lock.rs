@@ -961,7 +961,7 @@ mod hull_in_the_planets_shadow_tests {
     use crate::renderer::godrays::segment_sphere_visibility;
     use glam::DVec3;
 
-    /// BUG-NEW: a ship on her one-day orbit is dark behind the Earth and in full sun beside its shadow, and the hull's light is the one
+    /// BUG-883: a ship on her one-day orbit is dark behind the Earth and in full sun beside its shadow, and the hull's light is the one
     /// that asks for it (the whole Sun shone through the Earth onto piers and tanks while the petals knew it was night).
     #[test]
     fn a_ship_behind_the_earth_has_no_sun_on_her_hull() {

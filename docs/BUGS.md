@@ -13354,7 +13354,7 @@ looks for a font for a mark alone: a mark is drawn by the font of the letter it 
 `src/gui/fonts/tests.rs`). Tests: `hindi_marks_are_drawn_over_their_letters` compares the ink of four words with and without their mark,
 and `a_mark_nothing_draws_is_found_missing` holds that a mark no font draws is still reported.
 
-## BUG-NEW: in the Earth's shadow the ship's hull stood in full sun (FIXED 2026-12-28, found 2026-12-28)
+## BUG-883: in the Earth's shadow the ship's hull stood in full sun (FIXED 2026-12-28, found 2026-12-28)
 
 **Seen:** in the game, behind the ship in the planet's shadow: the big petals glowed as by night, and the piers, tanks and cooling blades on the
 disc's back were as bright as at noon on their side toward the Earth. The camera closed for them, so that all that glows looked dimmer than it is.
