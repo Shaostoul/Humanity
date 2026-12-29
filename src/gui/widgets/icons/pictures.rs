@@ -8,6 +8,11 @@
 //! keeps them. Its lines are never thinner than [`THINNEST_PX`], so a small icon does not fade. The look a
 //! person chose for the icons (thicker lines, a border, a glow, a shadow) is look.rs.
 //!
+//! A PICTURE FOR AN ICON (the operator, 2026-12-28: Life's is the mothership, a sunflower facing the sun): a
+//! `<name>.webp` or `<name>.png` in the folder is shown as it is, cut round, with its own colours and no look
+//! laid on, before a drawing of the same name. So anybody can put a picture of their own in its place: a square one,
+//! 192 pixels or more; one that is not square is cut to its middle.
+//!
 //! REUSE (CLAUDE.md, the no-caches rule): a drawn icon is kept in memory, one for each pixel size,
 //! tagged with [`VERSION`], which a saved change anywhere in the folder bumps
 //! (engine/hot_reload_gates.rs), and with the look's own version, so an edit in Notepad or on the Theme
@@ -79,9 +84,19 @@ struct Drawings(Arc<Mutex<HashMap<(String, u32), Kept>>>);
 /// More sizes than a window shows at once: past this the lot is dropped and what is on screen drawn again.
 const KEEP_MAX: usize = 1024;
 
-/// The folder's list of names, A to Z, and the version of the folder it was read at.
+/// The files a picture may be, the first there is taken.
+pub const PICTURES: [&str; 2] = ["webp", "png"];
+
+/// The folder's names, A to Z: every icon's, and with its file those that are pictures.
+#[derive(Clone, Default)]
+struct Names {
+    all: Arc<Vec<String>>,
+    pictures: Arc<Vec<(String, &'static str)>>,
+}
+
+/// The folder's names, and the version of the folder they were read at.
 // reuse: site: the folder's list of names, tagged with VERSION; with the switch off it is read each time.
-static NAMES: Mutex<Option<(u64, Arc<Vec<String>>)>> = Mutex::new(None);
+static NAMES: Mutex<Option<(u64, Names)>> = Mutex::new(None);
 
 /// Is there a file for `name`?
 pub fn has(name: &str) -> bool {
@@ -90,29 +105,51 @@ pub fn has(name: &str) -> bool {
 
 /// The folder's icons, A to Z.
 pub fn names() -> Arc<Vec<String>> {
+    kept_names().all
+}
+
+/// The file ending of `name`'s picture; None when it is a drawing, or nothing.
+fn picture_ending(name: &str) -> Option<&'static str> {
+    let pictures = kept_names().pictures;
+    pictures.binary_search_by(|(n, _)| n.as_str().cmp(name)).ok().map(|i| pictures[i].1)
+}
+
+/// Is `name` a picture, shown round and in its own colours, and not a drawing in lines?
+pub fn is_picture(name: &str) -> bool {
+    picture_ending(name).is_some()
+}
+
+fn kept_names() -> Names {
     let version = VERSION.load(Ordering::Relaxed);
     let mut kept = NAMES.lock().unwrap_or_else(|e| e.into_inner());
     match kept.as_ref() {
         Some(k) if reuse::keeps(Some(k.0), version, reuse::enabled()) => k.1.clone(),
         _ => {
-            let all = Arc::new(read_names());
+            let all = read_names();
             *kept = Some((version, all.clone()));
             all
         }
     }
 }
 
-fn read_names() -> Vec<String> {
-    let Ok(dir) = std::fs::read_dir(folder()) else { return Vec::new() };
-    let mut all: Vec<String> =
-        dir.flatten().filter_map(|f| f.file_name().to_str()?.strip_suffix(".svg").map(str::to_string)).collect();
+fn read_names() -> Names {
+    let Ok(dir) = std::fs::read_dir(folder()) else { return Names::default() };
+    let files: Vec<String> = dir.flatten().filter_map(|f| f.file_name().to_str().map(str::to_string)).collect();
+    let ending = |end: &str| files.iter().filter_map(|f| f.strip_suffix(end)?.strip_suffix('.').map(str::to_string)).collect::<Vec<_>>();
+    // Sorted with the endings in their order, so of two pictures with one name the first ending's stays.
+    let mut pictures: Vec<(String, usize)> = PICTURES.iter().enumerate().flat_map(|(k, end)| ending(end).into_iter().map(move |n| (n, k))).collect();
+    pictures.sort();
+    pictures.dedup_by(|b, a| a.0 == b.0);
+    let mut all = ending("svg");
+    all.extend(pictures.iter().map(|(n, _)| n.clone()));
     all.sort();
-    all
+    all.dedup();
+    Names { all: Arc::new(all), pictures: Arc::new(pictures.into_iter().map(|(n, k)| (n, PICTURES[k])).collect()) }
 }
 
 /// Where `name`'s file is: what the Theme page shows and opens.
 pub fn file(name: &str) -> PathBuf {
-    folder().join(format!("{name}.svg"))
+    folder().join(format!("{name}.{}", picture_ending(name).unwrap_or("svg")))
 }
 
 /// While it lives, no icon on this thread has a file, so a test sees the app's own drawings.
@@ -180,9 +217,19 @@ impl Drawings {
                 return k.picture.clone();
             }
         }
+        let shown = is_picture(name).then(|| std::fs::read(file(name)).map_err(|e| e.to_string()).and_then(|bytes| round_picture(&bytes, px)));
         let chosen = looks.of(name);
         let drawn = |svg: &str| Ok::<_, String>((draw(svg, px, chosen)?, look::under(svg, px, chosen, ctx.pixels_per_point())?));
-        let picture = read(name).and_then(|svg| match drawn(&svg) {
+        let picture = match shown {
+            Some(Ok(image)) => {
+                let texture = ctx.load_texture(format!("icon {name} {px}px"), image, TextureOptions::LINEAR);
+                Some(Picture { texture, own_colours: true, under: None })
+            }
+            Some(Err(e)) => {
+                log::warn!("Icons: {} is no picture ({e}); the app's own drawing stands in", file(name).display());
+                None
+            }
+            None => read(name).and_then(|svg| match drawn(&svg) {
             Ok(((image, own_colours), under)) => {
                 let texture = ctx.load_texture(format!("icon {name} {px}px"), image, TextureOptions::LINEAR);
                 let under = under.map(|(image, past)| (ctx.load_texture(format!("under icon {name} {px}px"), image, TextureOptions::LINEAR), past));
@@ -192,7 +239,8 @@ impl Drawings {
                 log::warn!("Icons: data/{FOLDER}/{name}.svg could not be drawn ({e}); the app's own drawing stands in");
                 None
             }
-        });
+            }),
+        };
         if kept.len() >= KEEP_MAX {
             kept.clear();
         }
@@ -208,7 +256,24 @@ fn read(name: &str) -> Option<String> {
     if !plain {
         return None;
     }
-    std::fs::read_to_string(file(name)).ok()
+    std::fs::read_to_string(folder().join(format!("{name}.svg"))).ok()
+}
+
+/// A picture's middle square `px` pixels wide, cut round with a soft edge.
+fn round_picture(bytes: &[u8], px: u32) -> Result<egui::ColorImage, String> {
+    let mut whole = image::load_from_memory(bytes).map_err(|e| e.to_string())?.to_rgba8();
+    let side = whole.width().min(whole.height());
+    let (x, y) = ((whole.width() - side) / 2, (whole.height() - side) / 2);
+    // By its share of light, so what is see-through does not darken an edge as it is made smaller.
+    whole.pixels_mut().for_each(|p| (0..3).for_each(|c| p[c] = (p[c] as u32 * p[3] as u32 / 255) as u8));
+    let square = image::imageops::crop_imm(&whole, x, y, side, side).to_image();
+    let mut small = image::imageops::resize(&square, px, px, image::imageops::FilterType::Triangle);
+    let r = px as f32 / 2.0;
+    for (x, y, p) in small.enumerate_pixels_mut() {
+        let edge = (r - (x as f32 + 0.5 - r).hypot(y as f32 + 0.5 - r) + 0.5).clamp(0.0, 1.0);
+        (0..4).for_each(|c| p[c] = (p[c] as f32 * edge).round() as u8);
+    }
+    Ok(egui::ColorImage::from_rgba_premultiplied([px as usize; 2], small.as_raw()))
 }
 
 /// The drawing `px` pixels square as `look` has it, its `currentColor` in white, and whether it has colours

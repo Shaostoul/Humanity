@@ -63,6 +63,11 @@ Most of it has entries of its own further down (street art, the cloud of stars, 
 - Docs: `docs/user/` where it shows or tells of a home's garden and of the town square (new pictures: home 1's borders, the apple tree);
   `docs/user/creating/` where it lists the garden files, for `data/ship/lawns.ron` and `data/homes/gardens/street_*.ron`.
 
+### 2026-12-28, Life's corner is the sunflower ship, Play's the helmet (branch claude/corner-pictures)
+
+Updated in the commit: `navigation-redesign.md` (13.35), `FEATURES.md`, `docs/user/creating/top-menu.md`. Out of date: any
+guide that says Life's corner is a house or Play's a controller, and pictures that show them.
+
 ### 2026-12-28, a question mark that shows every button's name, and Download on the website (branch claude/every-name)
 
 At the end of System's column (top right), after More, a question mark on a darker part shows the name of every

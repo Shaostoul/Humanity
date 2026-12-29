@@ -186,6 +186,37 @@ test('with the hints off an icon still says its name', { skip }, async () => {
 
 // 13.34 (2026-12-28, the operator: "Let's make the question mark ... the animated rgb effect like the channeling", "Maybe we
 // should also include text below it? Like \"help\"?" and "Those black bars shouldn't be there. That area should be space/stars").
+// LIFE'S AND PLAY'S CORNERS ARE PICTURES (2026-12-28, navigation-redesign.md 13.35): the sunflower ship and the helmet's
+// seal. Each is really fetched, stands in the very corner and is as large as the triangle holds. Seen red the same day on
+// the web as it was (a house), and with Play's the helmet in lines.
+test("Life's and Play's corners are round pictures as large as their triangles hold", { skip }, async () => {
+  if (!server) server = await PW.serve();
+  if (!browser) browser = await PW.openBrowser();
+  const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+  await browser.cdp('Page.enable', {}, sessionId);
+  await browser.cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false }, sessionId);
+  await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/tasks` }, sessionId);
+  await PW.settled(browser.cdp, sessionId);
+  const seen = await PW.run(browser.cdp, sessionId, async () => {
+    const tri = (c) => document.querySelector('.hos-corner[data-corner="' + c + '"] > .hos-corner-tri');
+    const look = async (corner) => {
+      const pic = tri(corner).querySelector('image');
+      if (!pic) return null;
+      const at = pic.getBoundingClientRect(), side = tri(corner).getBoundingClientRect(), name = pic.getAttribute('href');
+      const file = await fetch(name).then((r) => r.ok && r.blob()).then((b) => createImageBitmap(b));
+      return { name: name.split('/').pop(), left: at.left, off: corner === 'top_left' ? at.top : Math.round(side.bottom - at.bottom), share: at.width / side.width, square: file.width === file.height && file.width >= 192 };
+    };
+    return [await look('top_left'), await look('bottom_left')];
+  });
+  for (const [k, name] of ['sunflower-ship.webp', 'helmet-seal.webp'].entries()) {
+    const p = seen[k];
+    assert.ok(p, name + ': its corner has a picture: ' + JSON.stringify(seen));
+    assert.deepEqual([p.name, p.left, p.off, p.square], [name, 0, 0, true], 'in the corner itself: ' + JSON.stringify(p));
+    assert.ok(p.share > 0.57 && p.share <= 2 - Math.SQRT2 + 0.001, name + ': as large as the triangle holds: ' + p.share);
+  }
+});
+
 test('the question mark calls in moving colours with its word, and the sky goes on into the bars', { skip }, async () => {
   if (!server) server = await PW.serve();
   if (!browser) browser = await PW.openBrowser();

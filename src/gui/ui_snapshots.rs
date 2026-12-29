@@ -9561,6 +9561,8 @@ fn corners_frame_on(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners() {
     render_page_png("corners", 2560, 1440, |ctx, theme, state| corners_frame(ctx, theme, state, None));
+    // With everything at twice its size.
+    render_page_png_at("corners_200", 2560, 1440, 200.0, |ctx, theme, state| corners_frame(ctx, theme, state, None));
 }
 
 /// Every button's name at once (navigation-redesign.md 13.33, 2026-12-28), as the question mark at the end of System's

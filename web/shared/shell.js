@@ -1268,6 +1268,9 @@
     .hos-corner[data-corner="bottom_left"] > .hos-corner-tri .hos-i { left: 7%; bottom: 7%; }
     .hos-corner[data-corner="bottom_right"] > .hos-corner-tri { right: 0; bottom: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
     .hos-corner[data-corner="bottom_right"] > .hos-corner-tri .hos-i { right: 7%; bottom: 7%; }
+    /* A picture is round, so it goes in the corner itself, as large as the triangle holds (corners.rs ROUND_SHARE). */
+    .hos-corner[data-corner] > .hos-corner-tri .hos-i-picture { width: 58.6%; height: 58.6%; margin: -7%; }
+    .hos-corner-tri .hos-i-picture svg { display: block; width: 100%; height: 100%; }
     /* EVERY REALM'S PAGES IN A COLUMN FROM ITS CORNER (realm_buttons.rs column; 13.25, 2026-12-22, the
        operator: "Icons go vertical from their corner icon with its label. Icons can be by themselves"):
        down the window's side from the top corners, up it from the bottom ones, the first page nearest
@@ -1777,7 +1780,7 @@
   var NAV_REALM_STYLE = "level";
   var NAV_REALM_ICON_HEIGHT = 44; // how tall a page's icon stands in its corner's column, where there is room (13.25)
   var NAV_REALMS = [
-    { id: "life", label: "Life", key: "realm.life", hint: "Your real life: your things and money, your home plans, notes, calendar and what you are learning. Opens everything in Life.", hintKey: "realm.life_hint", cornerHint: "Opens your Profile: who you are, your wallet, your market and your organisations. Life's pages are the icons below it.", cornerHintKey: "realm.life_corner_hint", page: "profile", icon: "home", corner: "top_left", colour: "--realm-life", groups: [ // i18n-exempt: en.json's words for its key
+    { id: "life", label: "Life", key: "realm.life", hint: "Your real life: your things and money, your home plans, notes, calendar and what you are learning. Opens everything in Life.", hintKey: "realm.life_hint", cornerHint: "Opens your Profile: who you are, your wallet, your market and your organisations. Life's pages are the icons below it.", cornerHintKey: "realm.life_corner_hint", page: "profile", icon: "sunflower-ship", corner: "top_left", colour: "--realm-life", groups: [ // i18n-exempt: en.json's words for its key
       { id: "belongings", label: "Belongings", key: "realm.group_belongings", items: [ // i18n-exempt: en.json's words for its key
         { id: "files", href: "/files", icon: "image", label: "Files", key: "nav.files", hint: "What people share on this server, the app's own folder, and your folders.", hintKey: "nav.files_hint" }, // i18n-exempt: en.json's words for its key
         { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Buy, sell or give away real things: look through what people have listed, and message the seller.", hintKey: "nav.market_hint" }, // i18n-exempt: en.json's words for its key
@@ -1842,7 +1845,7 @@
         { id: "theme", href: "/theme", icon: "palette", label: "Theme", key: "nav.theme", hint: "How the whole app looks: its colors, icons, sizes, the four corners and what moves.", hintKey: "nav.theme_hint" } // i18n-exempt: en.json's words for its key
       ] }
     ] },
-    { id: "play", label: "Play", key: "realm.play", hint: "The game: Avatar (you, what you wear and carry, your quests and skills), your home, the Workshop and Colony. Opens everything in Play.", hintKey: "realm.play_hint", cornerHint: "Opens Avatar: you, what you wear and carry, your quests and skills. Play's pages are the icons above it.", cornerHintKey: "realm.play_corner_hint", page: "play", icon: "games", corner: "bottom_left", colour: "--realm-play", groups: [ // i18n-exempt: en.json's words for its key
+    { id: "play", label: "Play", key: "realm.play", hint: "The game: Avatar (you, what you wear and carry, your quests and skills), your home, the Workshop and Colony. Opens everything in Play.", hintKey: "realm.play_hint", cornerHint: "Opens Avatar: you, what you wear and carry, your quests and skills. Play's pages are the icons above it.", cornerHintKey: "realm.play_corner_hint", page: "play", icon: "helmet-seal", corner: "bottom_left", colour: "--realm-play", groups: [ // i18n-exempt: en.json's words for its key
       { id: "start", label: "Start", key: "realm.group_start", items: [ // i18n-exempt: en.json's words for its key
         { id: "play", href: "/avatar", icon: "games", label: "Avatar", key: "nav.avatar", hint: "You in the game: your characters, what you wear and carry, your quests and skills, and the way into the world.", hintKey: "nav.avatar_hint" } // i18n-exempt: en.json's words for its key
       ] },
@@ -2071,6 +2074,8 @@
     var span = navEl('span', 'hos-i', { 'aria-hidden': 'true' });
     if (name === 'humanity') { span.className = 'hos-i hos-h'; span.textContent = 'H'; } // i18n-exempt: the brand mark, not a word
     else if (name && window.hosIcon) span.innerHTML = hosIcon(name, size || 16);
+    // A picture, in its own colours (Life's sunflower ship): a corner shows it larger.
+    if (span.querySelector && span.querySelector('image')) span.className += ' hos-i-picture';
     return span;
   }
   function navWords(text, cls) { var s = navEl('span', 'hos-w' + (cls ? ' ' + cls : '')); s.textContent = text; return s; }

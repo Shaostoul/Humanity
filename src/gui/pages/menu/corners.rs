@@ -126,6 +126,8 @@ const SLOPE_GAP: f32 = 4.0;
 /// How many strips a slanted corner's triangle is cut into; all but the tip's take its clicks
 /// ([`steps`], diagonal).
 const STEPS: usize = 6;
+/// The largest circle a corner's triangle holds, of its side (2 less the root of 2): a round picture's width there.
+const ROUND_SHARE: f32 = 2.0 - std::f32::consts::SQRT_2;
 /// Inside a band, beside what stands on it (the chat button's band; the WIP band has its own, wip_badge.rs).
 const BAND_PAD: f32 = 4.0;
 /// The vignette's paint-only layer, by egui id.
@@ -1233,8 +1235,12 @@ fn paint_triangle(p: &egui::Painter, theme: &Theme, r: &NavRealm, screen: Rect, 
     };
     let off = s * 0.07;
     let near = tri[0] + Vec2::new(d.x * off, d.y * off);
+    let named = crate::gui::widgets::icons::named(&r.icon);
+    // A picture is round, so it goes in the corner itself, as large as the triangle holds.
+    let round = style == LabelStyle::Level && named.as_ref().is_some_and(|i| i.is_picture());
+    let (near, icon) = if round { (tri[0], s * ROUND_SHARE) } else { (near, icon) };
     let ir = Rect::from_two_pos(near, near + Vec2::new(d.x * icon, d.y * icon));
-    if let Some(icon) = crate::gui::widgets::icons::named(&r.icon) {
+    if let Some(icon) = named {
         icon.paint_as(p, ir, theme.realm_ink_on(fill), here);
     }
     tri
