@@ -309,6 +309,16 @@ its top, in Spanish and in Chinese, that no person who speaks the language has c
 - Done in the same change: translations.md, words-i18n.md, FEATURES.md.
 - Out of date: the overview and the outreach notes, where they say which languages there are (as in the entry below).
 
+### 2026-12-28, emergency numbers for 22 more countries (findings/2026-12-28-emergency-numbers-22-countries-and-a-second-look.md)
+
+What a person sees: the table at the top of *First Aid Until Help Arrives* has 44 places, India, the Philippines, Brazil,
+Indonesia and Germany among them. El Salvador gives 132 for the ambulance, Honduras has a second number, and nine countries are
+named as not confirmed.
+
+- Done in the same change: the guide, the finding, the Spanish and Chinese guides.
+- Out of date: `data/safety/outside_help.json` (it lacks 15 of the 22 countries, and El Salvador's 132 and 913); the eight guides
+  named in the entry of 2026-12-25 below.
+
 ### 2026-12-25, emergency numbers for the Spanish-speaking countries (findings/2026-12-25-emergency-numbers-spanish-speaking-countries.md)
 
 What a person sees: *First Aid Until Help Arrives* opens with a table that has Spain and 15 Spanish-speaking countries of the

@@ -1165,6 +1165,12 @@ what we will say about it.
   governments' travel pages or on the country's own. The pages disagree about the ambulance in Bolivia, Nicaragua and
   Paraguay, so the guide says so and leaves them out. The source for the numbers in *First Aid Until Help Arrives* and
   in `data/safety/outside_help.json`. Not legal or medical advice.
+- [`2026-12-28-emergency-numbers-22-countries-and-a-second-look.md`](2026-12-28-emergency-numbers-22-countries-and-a-second-look.md),
+  the ambulance, the fire brigade and the police in 22 countries where Filipino, Hindi, Bengali, Portuguese, Indonesian,
+  French, German, Russian and Japanese are spoken, each on a page of the country's own, and the guide's earlier rows read a
+  second time, which changed El Salvador, Honduras and Argentina. Algeria, Angola, the Democratic Republic of the Congo,
+  Haiti, Morocco and Mozambique could not be confirmed and are left out. A source of *First Aid Until Help Arrives*. Not
+  legal or medical advice.
 
 - [`2026-12-25-measured-skin-tones.md`](2026-12-25-measured-skin-tones.md),
   whether the game may set its African skin tones by the International Skin Spectra Archive (147
