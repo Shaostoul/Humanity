@@ -1,4 +1,4 @@
-<!-- made_from 2e16f2 top -->
+<!-- made_from d9196a top -->
 # Primeros pasos con HumanityOS
 
 Esta guía es para todo el mundo. No hacen falta conocimientos técnicos. Responde las seis preguntas
@@ -10,9 +10,9 @@ móviles, en Configuración > Privacidad; Mantener la conexión con HumanityOS c
 Notificaciones) están donde dice.*
 
 (Cómo orientarte y el ícono junto al reloj se comprobaron con el código el 16 de diciembre de 2026, y
-las cuatro esquinas otra vez el 23 de diciembre de 2026: la página que abre cada esquina, los íconos en
+las cuatro esquinas otra vez el 25 de diciembre de 2026: la página que abre cada esquina, los íconos en
 una columna que sale de ella por el costado, las pestañas de las páginas que comparten un botón, el
-botón de idioma y la campana junto a la insignia WIP, y la entrada **Más** de Sistema, con la ayuda de
+tamaño, el idioma y la campana junto a la insignia WIP, y la entrada **Más** de Sistema, con la ayuda de
 cada página y la elección de la barra superior (`data/gui/navigation.json`, `src/gui/pages/menu/`,
 `web/shared/shell.js`). Las palabras vienen de la lista de palabras de la propia app, `data/i18n/en.json`.)
 
@@ -125,7 +125,7 @@ Eso es todo. Ya estás dentro, y es tuyo.
 
 ---
 
-<!-- made_from 1116c4 Finding your way around -->
+<!-- made_from 8ea1e0 Finding your way around -->
 ## Cómo orientarte
 
 Todo en HumanityOS está en uno de cuatro grupos:
@@ -157,8 +157,9 @@ arriba a la derecha, y lo encuentras al final de la lista que se abre):
   hora), y luego Atrás y Adelante. Cada esquina abre una página propia: Vida abre tu Perfil, Sistema abre
   Configuración, Jugar abre Avatar y Sociedad abre Humanidad. Las otras páginas de esa parte son íconos en
   una columna por el costado de la ventana, hacia abajo desde una esquina de arriba y hacia arriba desde
-  una de abajo. Deja el puntero sobre un ícono para leer su nombre y para qué sirve, o haz que vuelvan los
-  nombres en **Cómo se muestran los botones**. Las páginas que van juntas comparten un ícono, y para pasar
+  una de abajo. Cada ícono tiene su nombre debajo (en una ventana pequeña los íconos están solos). Deja el
+  puntero sobre uno para leer para qué sirve. Si prefieres solo los íconos, o solo los nombres, elígelo en
+  **Cómo se muestran los botones**. Las páginas que van juntas comparten un ícono, y para pasar
   de una a otra hay pestañas inclinadas en la barra superior, después de Atrás y Adelante (en una ventana
   angosta son una fila debajo de la barra): para tus notas presiona Agenda y luego Notas; para tu
   billetera, Perfil y luego Billetera. En una ventana demasiado baja para que quepan todos los íconos de
@@ -166,23 +167,29 @@ arriba a la derecha, y lo encuentras al final de la lista que se abre):
   una puerta te lleva directo al mundo, con el último personaje que usaste (en el sitio web abre la página
   Descargar). Junto a Sociedad, el botón de chat abre el chat en un cuadro en la parte de abajo a la
   derecha de la página en la que estés (Alt+C hace lo mismo), y un puntito sobre él significa que hay una
-  conversación sin leer. La **campana**, arriba a la derecha, está amarilla y con un número mientras haya
-  avisos que no has abierto, y negra cuando no hay ninguno: presiónala para leerlos en el chat. Los botones
+  conversación sin leer. La **campana**, arriba a la derecha, está amarilla mientras haya avisos que no
+  has abierto, y negra cuando no hay ninguno. El número de arriba cuenta los de las personas, y el de
+  abajo, los del juego. Presiónala para leerlos en el chat. Los botones
   se iluminan con un contorno cuando tienen el puntero encima, y la tecla Tab va de cada esquina a lo largo
   de su columna. La pequeña banda amarilla **WIP** que está junto a Sistema es la advertencia de programa
-  sin terminar: presiónala para leer qué significa. A su lado, sobre un amarillo más oscuro, está el botón
-  de idioma (abajo se explica). La columna de Sistema siempre termina en **Más**: al final de su lista
+  sin terminar: presiónala para leer qué significa. A su lado están el tamaño de todo y el idioma en uso
+  (abajo se explican los dos). La columna de Sistema siempre termina en **Más**: al final de su lista
   están **Ayuda**, para la página en la que estabas, y **Cómo se muestran los botones**, donde puedes
   elegir otra barra superior. En un teléfono (la app o el sitio web) la barra sigue siendo una sola fila,
   pero cada parte conserva su color: el Menú se abre con cuatro botones grandes, Vida, Sistema, Jugar y
   Sociedad, colocados igual que las esquinas en una computadora, y cada página muestra el color de su parte
   en los bordes de la pantalla.
 
-**Para cambiar el idioma**, presiona el botón que muestra dos escrituras, una junto a la otra. Con las
-cuatro esquinas está en el amarillo oscuro junto a la banda WIP, arriba a la derecha; con las dos filas
-está cerca del extremo derecho de la barra; en un teléfono, o con Menú y ruta, está arriba a la derecha en
-la página Menú. Su lista da cada idioma con su propio nombre, y las palabras cambian en cuanto eliges uno.
-La misma opción está en Configuración > Básico > Idioma (en el sitio web, Configuración > App).
+**Para hacer todo más grande o más pequeño**, presiona el botón que muestra un número como **100%**. Con
+las cuatro esquinas está junto a la banda WIP, arriba a la derecha; con las dos filas está cerca del
+extremo derecho de la barra; en un teléfono, o con Menú y ruta, está arriba a la derecha en la página
+Menú. Presiona menos, más o uno de los tamaños: el cambio se ve al instante, en todas las páginas. La
+misma opción está en Configuración > Básico > Tamaño de todo.
+
+**Para cambiar el idioma**, presiona el botón que está justo a su izquierda, que muestra en corto el
+idioma en uso (**EN** para inglés). Su lista da cada idioma con su propio nombre, y las palabras cambian
+en cuanto eliges uno. La misma opción está en Configuración > Básico > Idioma (en el sitio web,
+Configuración > App).
 
 <!-- made_from 6fc4e5 The icon beside the clock (computers) -->
 ## El ícono junto al reloj (computadoras)

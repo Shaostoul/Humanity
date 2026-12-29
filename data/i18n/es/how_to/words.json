@@ -101,7 +101,9 @@
     "words/review_stub": "Todavía sin comprobar",
     "words/review_changed": "Cambió después de comprobarse",
     "words/review_translated": "traducida por IA, traducción sin comprobar",
-    "words/also_in_game": "También en el juego"
+    "words/also_in_game": "También en el juego",
+    "roles/local-health-jurisdiction/name": "La oficina de salud de tu localidad",
+    "roles/local-health-jurisdiction/find": "Para encontrar la oficina de salud de tu localidad, busca en internet el nombre de tu ciudad o distrito y “departamento de salud” o “salud pública”, o pregunta en una clínica, en una farmacia o a un médico cerca de ti."
   },
   "made_from": {
     "words/title": "99ec4d",
@@ -205,6 +207,8 @@
     "words/review_stub": "7749b1",
     "words/review_changed": "29dec1",
     "words/review_translated": "64cbcb",
-    "words/also_in_game": "ec30eb"
+    "words/also_in_game": "ec30eb",
+    "roles/local-health-jurisdiction/name": "c1a819",
+    "roles/local-health-jurisdiction/find": "830774"
   }
 }
