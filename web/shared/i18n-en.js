@@ -4743,7 +4743,7 @@ window.HOS_I18N_EN = {
       "withdrawn": "Taken back: the server no longer keeps any piece of your recovery phrase."
     },
     "reduce_motion": "Reduce motion",
-    "reduce_motion_hint": "Keeps your first-person view steady at your standing eye height instead of moving with your body's head as you walk, sit or climb. A list you flick also stops where your finger lifts, instead of gliding on. Helps if moving views make you feel unwell.",
+    "reduce_motion_hint": "Keeps your first-person view steady at your standing eye height instead of moving with your body's head as you walk, sit or climb. A list you flick also stops where your finger lifts, instead of gliding on, and the ship's rings stand still, and with them the stars you see from one. Helps if moving views make you feel unwell.",
     "reduce_motion_note": "With it off, your view rides your body's head, smoothed so a step does not shake it. With it on, sitting and lying still lower your view, gently.",
     "link_device_how": "Show a code another device of yours can scan to become this same account: on a new phone, the HumanityOS app's first screen has Scan the code from my other device; in a browser, the website chat's Link this device to me scans it. The code carries your account (its recovery phrase can be worked out from it), so unlocking is required.",
     "media": {
@@ -24783,6 +24783,7 @@ window.HOS_I18N_EN = {
       "water_thrown": "the flight of a fountain's drops",
       "zone_view": "the zone view's choosing and building of the ships' pieces",
       "zone_view_memory": "the zone view's pieces of the ships",
+      "big_leaves": "the ship's big leaves",
       "bloom": "the glow pass",
       "bloom_memory": "the glow's pictures",
       "camera_blur": "the blur's pictures",
@@ -24790,7 +24791,9 @@ window.HOS_I18N_EN = {
       "celestial": "the world surface pass (ground, planets, sky and water)",
       "celestial_t": "the water pass",
       "shadow_ship": "the shadow pass for the outside of the ship",
+      "shadow_ship_leaves": "the shadow pass for one big leaf on the next",
       "shadow_wide": "the shadow pass over the ship's open deck",
+      "ship_outside": "the ship's painted hull, still rings, armor and lamps",
       "sky_cube": "the sky that glossy surfaces reflect",
       "sky_view": "the sky's lookup table",
       "scene_copy": "a copy of the picture for the water",
@@ -25118,6 +25121,19 @@ window.HOS_I18N_EN = {
       "simplified": "Looks one way in larger steps: faster and a little rougher."
     },
     "near_shade_level_hint": "Choose how finely the shade is worked out. The line below says what it takes on this computer now.",
+    "outside_detail": "The ship's outside",
+    "outside_detail_choice": {
+      "detailed": "Detailed",
+      "full": "Full",
+      "simplified": "Simplified"
+    },
+    "outside_detail_hint": "The ship's outside is steel, aluminum and clear amber film, with hardly any paint. It opens 39 petals of that film, up to 14 kilometers long. This says how much of the fine work is drawn when you are near. From far away all three look the same.",
+    "outside_detail_level": {
+      "detailed": "Also each pane of film, its finer folds, every single steel plate, and the colors that welding leaves beside a seam.",
+      "full": "Also the creases in each pane, the hair lines of the solar cells, and the fine lines that rolling leaves in steel, seen from close by.",
+      "simplified": "The film with its ribs, wide folds and numbers, the solar cells, and the steel in large blocks between its frames."
+    },
+    "outside_detail_level_hint": "Choose how finely the ship's outside is drawn. The line below says what it takes on this computer now.",
     "photo_mode": "Take a photograph ({{key}})",
     "photo_mode_hint": "Goes back into the world with a camera beside you: choose the lens, the focus and the brightness, and save a picture without the interface on it.",
     "picture_look": "Colour look",

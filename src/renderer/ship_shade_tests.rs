@@ -66,6 +66,26 @@ fn a_leaf_and_a_place_measure_alike() {
     assert!(ask.half_m * 1.5 < 65_504.0, "past what a half float holds");
 }
 
+/// What the star sees is drawn by the same text as the picture, with three lines said otherwise: each stands there once, and both
+/// shaders are right after it. (The server's build has no shader checker.)
+#[cfg(feature = "native")]
+#[test]
+fn the_star_stands_in_the_eyes_place() {
+    use crate::renderer::{big_leaves, ship_outside, shader_loader::check_any};
+    for (name, text) in [("the leaves", big_leaves::source()), ("the outside", ship_outside::source())] {
+        for (eye, _) in big_leaves::EYE_AND_STAR {
+            assert_eq!(text.matches(eye).count(), 1, "{name}: {eye}");
+        }
+    }
+    for (name, text, want) in [("the leaves", big_leaves::shade_source(), "fs_through"), ("the outside", ship_outside::shade_source(), "vs_hoop")] {
+        let entries = check_any(&text, &[]).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert!(entries.iter().any(|e| format!("{e:?}").contains(want)), "{name} have no {want}: {entries:?}");
+        for eye in ["camera.view_proj * world", "taa_jitter(clip)"] {
+            assert!(!text.contains(eye), "{name} still ask for {eye}");
+        }
+    }
+}
+
 /// The numbers the shaders have of their own are these, and the megashader asks for a place outside the rings, both where the eye's
 /// views answer and where they do not.
 #[test]

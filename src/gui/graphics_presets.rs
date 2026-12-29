@@ -145,6 +145,7 @@ pub fn levels_of(key: &str) -> Vec<Level> {
             .collect(),
         "surface_relief" => crate::renderer::surface_relief::levels().iter().map(|l| level(&l.id, named(&l.id), f64::from(l.most) + f64::from(l.shade), 0)).collect(),
         "surface_marks" => crate::renderer::surface_marks::levels().iter().map(|l| level(&l.id, named(&l.id), f64::from(l.reach_m) * l.most as f64, 0)).collect(),
+        "outside_detail" => crate::renderer::big_leaves::OUTSIDE_LEVELS.iter().zip(0..).map(|(id, n)| level(id, named(id), f64::from(n), 0)).collect(),
         "leaf_light" => crate::renderer::leaves::levels().iter().map(|l| level(&l.id, named(&l.id), f64::from(l.parts()), 0)).collect(),
         "clear_water" => crate::renderer::clear_water::levels()
             .iter()

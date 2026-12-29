@@ -1,0 +1,45 @@
+// THE STILL RING: one part for every joint of a ship (master plan 1.31, chosen 2026-12-26;
+// docs/design/outside-spec-sheet.md). It never turns. It holds a drum beside it with magnets, without touching it, or a
+// disc with clamps. Read by crates/humanity-ship/src/leaves_and_armor/; change a number, save, and it changes.
+(
+    // THE PART. Its cut is the same at every size. It fills a gap of `gap_m` between two neighbours but for the room it
+    // needs to turn in; its inner and its outer edge stand so far from the floor of the drums, minus inward.
+    gap_m: 80.0,
+    wide_m: 70.0,
+    from_floor_m: (-22.39, 26.0),
+    // The slot for a neighbour's plate: how clear of the magnets it turns, and how many clamps can shut on it.
+    clear_m: 0.30,
+    clamps: 64,
+    // Where that slot is: from the drums' floor, plus outward, and how deep. A disc has none, it is clamped.
+    slot: (from_floor_m: (8.0, 14.0), deep_m: 15.0),
+    // The two rims of its outer face, where its lamps stand.
+    rim: (wide_m: 8.0, tall_m: 2.0),
+
+    // THE POSTS that carry the big leaves and the petals of armor. Two legs stand on each side of a hinge, `feet_m` ahead of the
+    // ring's middle and as far behind it; for a leaf they are `apart_m` from its middle at their feet and at the hinge. Half as
+    // wide as this at their feet and at the hinge; half as thick is the axle.
+    posts: (feet_m: 26.0, apart_m: (82.0, 56.0), leg_half_m: (9.0, 5.0), axle_half_m: 11.0),
+
+    // THE FOUR SIZES, and no other. `turns`: such a drum turns so many times while one of the largest turns so many times.
+    // A smaller pair of drums stands inside a larger one, never behind it.
+    sizes: [
+        (blocks: 64, turns: (1, 1)),
+        (blocks: 48, turns: (15, 13)),
+        (blocks: 32, turns: (17, 12)),
+        (blocks: 16, turns: (2, 1)),
+    ],
+
+    // OUR SHIP as a list from bow to stern. `inside`: the sizes of the smaller pairs that stand within, none for now.
+    ours: (
+        blocks: 64,
+        bow_to_stern: [
+            StillRing(carries: ArmorLotus),
+            Drum(turns: Left),
+            StillRing(carries: GreatWheels),
+            Drum(turns: Right),
+            StillRing(carries: BigLeaves),
+            Disc,
+        ],
+        inside: [],
+    ),
+)

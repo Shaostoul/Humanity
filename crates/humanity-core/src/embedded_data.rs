@@ -391,6 +391,13 @@ pub const ART_LETTERS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"
 pub const LIGHTING_HELD_LIGHTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/held_lights.ron"));
 /// The floor map in the town square (humanity-ship `floor_map::FloorMapFile`, 2026-12-23).
 pub const SHIP_FLOOR_MAP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/floor_map.ron"));
+// What the world ship wears outside (humanity_ship::leaves_and_armor): the big leaves, the armor, the still rings, colors, lamps.
+pub const SHIP_FLOWER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/flower.ron"));
+pub const SHIP_ARMOR_LOTUS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/armor_lotus.ron"));
+pub const SHIP_STILL_RING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/still_ring.ron"));
+pub const SHIP_OUTSIDE_LOOK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/outside_look.ron"));
+pub const SHIP_OUTSIDE_LAMPS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/outside_lamps.ron"));
+pub const SHIP_LETTERS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/letters.ron"));
 pub const SHIP_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/looks.ron"));
 pub const SHIP_ORDER_SECTOR_CAR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/sector_car.ron"));
 pub const SHIP_ORDER_DRUM1_TRAIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/drum1_train.ron"));
@@ -820,6 +827,12 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "homes/homestead.ron" => Some(own_home_text(HOME_HOMESTEAD_RON)),
         "homes/starts.ron" => Some(STARTS_RON),
         "ship/drums.ron" => Some(SHIP_DRUMS_RON),
+        "ship/flower.ron" => Some(SHIP_FLOWER_RON),
+        "ship/armor_lotus.ron" => Some(SHIP_ARMOR_LOTUS_RON),
+        "ship/still_ring.ron" => Some(SHIP_STILL_RING_RON),
+        "ship/outside_look.ron" => Some(SHIP_OUTSIDE_LOOK_RON),
+        "ship/outside_lamps.ron" => Some(SHIP_OUTSIDE_LAMPS_RON),
+        "ship/letters.ron" => Some(SHIP_LETTERS_RON),
         "ship/gen_rules.ron" => Some(SHIP_GEN_RULES_RON),
         "ship/zone_kinds.ron" => Some(SHIP_ZONE_KINDS_RON),
         "ship/space_program.toml" => Some(SHIP_SPACE_PROGRAM_TOML),
@@ -1542,6 +1555,12 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "homes/homestead.ron",
     "homes/starts.ron",
     "ship/drums.ron",
+    "ship/flower.ron",
+    "ship/armor_lotus.ron",
+    "ship/still_ring.ron",
+    "ship/outside_look.ron",
+    "ship/outside_lamps.ron",
+    "ship/letters.ron",
     "ship/gen_rules.ron",
     "ship/zone_kinds.ron",
     "ship/space_program.toml",

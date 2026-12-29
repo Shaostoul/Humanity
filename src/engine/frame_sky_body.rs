@@ -42,7 +42,14 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
     // showroom; the sky bodies themselves are hidden
     // there (a dark Earth limb would fill the view).
     // Nor between two stars, where there are none (zone_view::at_a_stop).
-    if showroom || crate::engine::zone_view::at_a_stop(state) { return; }
+    if crate::engine::zone_view::at_a_stop(state) {
+        // Nor any ground to come down to: Earth's map packs go too.
+        if let (true, Some(gpu)) = (b.id == "earth", state.gpu.as_mut()) {
+            state.map_meshes.let_go(&mut gpu.renderer);
+        }
+        return;
+    }
+    if showroom { return; }
     // HULL FRAME (v0.1225), site 1 of 3. Aboard the station the
     // render frame is the hull's body frame, so every external
     // body has to be counter-rotated into it. This is the single

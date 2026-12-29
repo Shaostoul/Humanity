@@ -1,0 +1,38 @@
+// THE LOTUS OF ARMOR: petals of steel round the ship's open bow, on the still ring there (master plan 1.31, chosen
+// 2026-12-26; docs/design/outside-spec-sheet.md). Open in peace, shut under threat. Read by
+// crates/humanity-ship/src/leaves_and_armor/; change a number, save, and it changes.
+//
+// The sums are docs/reference/research/2026-12-23-mothership-family/cup.js: that shut petals leave no hole, that no petal
+// goes through another on the way, and what a petal stops. Lengths are metres for a ship of `for_blocks` blocks.
+(
+    for_blocks: 64,
+
+    petals: 13,
+    // Where the first one stands, in petals' places round the ring. Each row stands a third of a place on from the last.
+    first: 0.17,
+
+    // THE ROWS, the outer first. `leans_deg`: how far a petal leans toward the bow at its foot when it is open, from
+    // straight out. Its foot stands `out_m` from the middle line and `ahead_m` ahead of the middle of the still ring.
+    rows: [
+        (long_m: 2720.0, leans_deg: 4.0, out_m: 2404.0, ahead_m: 44.0),
+        (long_m: 2670.0, leans_deg: 24.0, out_m: 2364.0, ahead_m: 12.0),
+        (long_m: 2620.0, leans_deg: 44.0, out_m: 2324.0, ahead_m: -20.0),
+    ],
+    // How much a petal bends on toward the bow, from its foot to its point.
+    bends_deg: 50.0,
+    // Shut, its point comes this near to the middle line. How far it has to turn for that follows.
+    point_m: 24.0,
+
+    // THE OUTLINE: this wide where it is widest, which is `widest_at` of the way along; `foot` of that at its foot; and
+    // it narrows to a point by this power (1 is a cosine, less is rounder).
+    outline: (wide_m: 1000.0, foot: 0.44, widest_at: 0.36, narrows: 0.72),
+    // Its edges curl to the inside, so much for each metre of half the width; shut, one edge lies this far over the next
+    // petal's and the other this far under it.
+    curls: 0.34,
+    overlaps_m: 16.0,
+
+    steel_m: 0.025,
+    // THE SHUTTING: all of it takes so many minutes. The inner row goes first, each next one `later` of that time after.
+    shuts_min: 45.0,
+    later: 0.12,
+)

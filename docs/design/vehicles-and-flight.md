@@ -9,7 +9,7 @@ frame and wired to harm the body and the crops, but **dormant in play**: nothing
 changes the fleet's thrust or spin, so it always reads a parked ship. Also dormant: the mech code
 (torso twist, heat, jump jets) and the enter/exit commands in `VehicleSystem`, which nothing in
 the engine sends. Not built: vehicle physics, collision, terrain following, fuel, flying craft,
-a way down to a planet in Normal play.
+a way down to a planet in Normal play. Proposed 2026-12-26: a shuttle for every player (section 8).
 **Code:** `crates/humanity-systems/src/vehicles/mod.rs`, `crates/humanity-systems/src/flight.rs`,
 `src/engine/frame_keys.rs` (enter and leave), `src/engine/frame_collide_drive.rs` (driving and the
 follow camera), `src/engine/frame_look_env.rs` (which vehicle you face).
@@ -266,7 +266,93 @@ Suggestions (this writer's, not decided): wire the dampener's draw as the power 
 file describes before any burn is authored, so a burn is a power crisis from its first day; and
 either use `MechState` or remove it under the KISS rule once a mech design exists or is declined.
 
-## 8. Where to look
+## 8. A shuttle for every player (a proposal, 2026-12-26)
+
+<!-- planned files: data/ships/kinds/shuttle.ron -->
+
+The operator, 2026-12-25: "This is also a good opportunity to figure out a personal transport craft for each player. Like a shuttle. Combat
+worthy but, no teleportation."
+
+Everything below follows from one list of numbers, `SHUTTLE` in
+[shuttle.js](../reference/research/2026-12-23-mothership-family/shuttle.js), which also draws the sheet (`node shuttle.js <folder>`: from
+the side, from above, cut open with four people in it). Nothing is built. Sources and judgements are in
+[the study's README](../reference/research/2026-12-23-mothership-family/README.md).
+
+**What it is.** One to four people, a cabin you can stand up in, a lock with a door on each side and a docking ring on the roof, one bay
+for whatever the trip needs. It drops out of the hatch under your home, flies round the fleet, lands on a planet and comes back.
+
+| | | Why so |
+|---|---|---|
+| Size | 17 x 10.9 m, 8.5 m high on its legs | An F-22's size: it stands in the 55 x 55 m hangar (13 m high) with room to walk round it, fits a visitors' berth (19 x 13.6 m), and the arm under the ring can catch it |
+| Weight | 20 t empty, 3 t in the bay, 85 t of fuel | An eighth is kept in hand for what a first sketch forgets |
+| Main engines | 4 x 230 kN, methane and oxygen, two on each side of the ramp | Real engines of today's kind, with no reactor: one that has just run is deadly to stand near for days, and this craft lives under a home. If one fails, its opposite shuts off too |
+| Landing engines | 8 x 45 kN in the flanks, tipped outward | As on the Dragon capsule: no holes in the heat shield. Six still hold it up |
+| Speed it can gain or lose | 5.6 km/s with a full bay | Enough to go down to Mars and come up again without help |
+| Push | 0.9 g with full tanks, 4 g nearly empty | 4 g is what a rested person bears for minutes, chest first |
+| Air and food | four people for 7 days, or one for four weeks | |
+
+**Where it goes, in real time.** It has no jump. Between the stars it rides in its hangar while the ship's disc jumps.
+
+| Trip | Speed changes | Fuel | How long, and what it needs |
+|---|---|---|---|
+| Round the fleet, 60 m/s out and back | 120 m/s | 0.9 t | Minutes to hours. Dropped from the hatch it leaves at the rim's 152 m/s for nothing |
+| Ship to Earth's ground, slowed by the air | 2.8 km/s | 27 t | 5 hours down, then 6 passes through the thin top of the air: 27 hours in all. The shield reaches 1,500 °C |
+| The same, slowed by its engines | 5.2 km/s | 75 t | 8 hours, and it lands with nearly empty tanks |
+| Low orbit to the Moon's ground and up | 3.7 km/s | 42 t | By itself |
+| Low orbit to Mars's ground and up | 4.9 km/s | 68 t | By itself |
+| Earth's ground to the ship | 9.4, then 5.1 km/s | two fillings | **Not by itself.** A booster gives the first 3.8 km/s and flies back; the shuttle does the rest to low orbit, fills up there and climbs to the ship |
+
+- **Earth is the honest exception.** No craft of this size with real engines climbs from Earth to an orbit 35,870 km up alone ([leaving-the-ship.md](leaving-the-ship.md) 2.4).
+  So the way home from Earth is a place you go to: a pad with a booster, and a filling station in low orbit. Both are things for players to build, run and defend.
+  **Simplified mode:** fuel lasts, and it flies up from anywhere by itself. The screen says that this part is not real.
+- **Fuel is worth something.** Making one full tank takes 655 MWh, 3.7 hours of all the power the ship uses on an ordinary day. A hop round the fleet takes a hundredth of that.
+
+**The seats turn with the push,** by themselves. Under main engines you are pressed into the backrest. When it hovers you sit upright. On the way into a planet's air the belly
+brakes at 1.5 g, and the seat tips back until you lie on your back. A small arrow shows where the push comes from, and "less movement" keeps the view level.
+
+**Fit to fight,** by real rules:
+- **Point defense:** two turrets, on the back and at the tail, each a 50 kW beam of light, the class the Army has put on a truck. At 10 km it burns through 3 mm of aluminum in 4 seconds, at 50 km in a minute and a half. So near things die fast, and distance protects.
+- **Heat is the limit.** Two thirds of that power stay aboard as warmth, 200 kW, nearly forty times what the craft's coolers can shed. So water boils away instead: 40 minutes of fire, and the battery lasts 10 without a pause. A heat gauge tells you when to stop and turn away.
+- **The bay** (3.4 x 2.4 x 2.2 m, 3 t) holds one thing at a time: a cargo box, a launcher with eight missiles, a rescue room with two beds, mining drones, a grapple for salvage. It opens to the tail as a ramp and to the roof as doors, and swapping takes minutes in a hangar.
+- **Armor:** 35 kg/m2 round the cabin alone, behind an outer skin that breaks up grit first. The tanks behind the seats are the thickest shield there is. The rest of the hull may be holed and still get you home.
+- **What it may fire at** stays as decided: things that are not people, and sport by consent. On a Peaceful server the launcher stays in the hangar and point defense shoots only at debris.
+
+**One file, one craft, everywhere.** The hull is nine cross sections. Change them, the fins or the colors and the picture, the weight, the reach and the heat follow:
+
+```ron
+// data/ships/kinds/shuttle.ron (planned): the sizes in metres, x from the tail to the nose
+(
+    name: "Shuttle", people: 4, long: 17.0, legs: 0.95, nose_radius: 2.0,
+    //      x,   half width, belly, top, how square
+    hull: [(0.0, 3.70, 0.75, 3.50, 0.60), (1.2, 4.15, 0.45, 3.95, 0.60), (5.0, 4.45, 0.10, 4.30, 0.65), /* six more */],
+    fins: (foot: (0.1, 4.6), root: 3.6, up: 3.9, out: 2.0, tip: (0.0, 1.7)),
+    main: (count: 4, push_kn: 230, burn_s: 370), lift: (count: 8, push_kn: 45, burn_s: 320, tipped_deg: 12),
+    fuel_t: 85, days: 7, point_defense: (count: 2, light_kw: 50, water_kg: 200),
+    bay: (size: (3.4, 2.4, 2.2), most_t: 3.0, takes: ["cargo_box", "launcher", "rescue_room", "drones", "grapple"]),
+    paint: (hull: "#eceae4", belly: "#2c313a", band: "#b4442c"),
+)
+```
+
+A second kind is a second file: the four-seater the size of a small helicopter that a hangar spot starts with ([master plan](mothership-master-plan.md), "Private craft") flies round the
+fleet but lands nowhere with air, and the 12-seat craft comes after the shuttle. The same file draws it in the line round the ship, in the
+arrival film's traffic, in the hangar under a home and in a fight ([master plan 1.33](mothership-master-plan.md)).
+
+**What it costs to run.** Near you about 6,000 triangles, far away a few hundred, past 2.5 km a point of light. Each game works out a coasting shuttle's place from its last burn and the clock,
+so only burns are sent, about 60 bytes each; hovering, docking and fighting send 10 small updates a second to those within sight; a walking person sends 15 today. Flames and glow are never sent.
+
+| Rung | What is built | Checked by |
+|---|---|---|
+| 1 | The file, the model made from it, and one parked in the hangar under your home. You can walk in, sit down, change its colors | Standing in the hangar |
+| 2 | The same model in the line round the ship and in the arrival film | The film's own rungs |
+| 3 | It flies: out of the hatch, round the ship, back to the arm or the harbor. Pilot helps on by default | A round trip, by hand and by itself |
+| 4 | The bay, the box and the rescue room; fuel and air that run down | A delivery between two rings |
+| 5 | Point defense, heat, the launcher | A drill against drones |
+| 6 | Down to a planet: passes, glow, landing; the booster and the filling station for the way up from Earth | Silverdale and back |
+
+**What this changes.** "Small craft jump" (2026-11-03) no longer holds for the players' own craft. Open: whether the ride that brings a newcomer
+([game-setting-and-intro.md](game-setting-and-intro.md), the arrival's first step) still comes out of a jump. Recommended: no, it comes from the line round the ship, as everybody's does.
+
+## 9. Where to look
 
 - `crates/humanity-systems/src/vehicles/mod.rs`: kits, deploy, summon, transit, the dormant
   enter/exit and mech code; tests `deploy_tests`, `transit_tests`.

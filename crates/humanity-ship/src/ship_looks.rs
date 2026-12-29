@@ -317,6 +317,7 @@ mod tests {
         let drums = Drums::load(&data_dir()).expect("data/ship/drums.ron parses");
         let d = GenData::load(&data_dir()).expect("the generator's data loads");
         let mut used: Vec<String> = drums.materials.iter().map(|m| m.material.clone()).filter(|m| m != "hull").collect();
+        used.extend(drums.materials.iter().flat_map(|m| [&m.skin, &m.natural]).flatten().filter(|m| *m != "hull").cloned());
         used.push(drums.other_material.clone());
         used.extend(d.orders.iter().map(|(_, o)| o.hull_material.clone()));
         for m in used {

@@ -40,6 +40,7 @@
         "gpu.shadow_partial": "graphics.pass.shadow_partial",
         "gpu.shadow_wide": "graphics.pass.shadow_wide",
         "gpu.shadow_ship": "graphics.pass.shadow_ship",
+        "gpu.shadow_ship_leaves": "graphics.pass.shadow_ship_leaves",
         "gpu.shadow_kept": "graphics.pass.shadow_kept",
         "gpu.open_sky": "graphics.pass.open_sky",
         "cpu.shadow_local": "graphics.pass.shadow_local_cpu",
@@ -109,6 +110,8 @@
         "gpu.vessels_copy": "graphics.pass.vessels_copy",
         "gpu.clear_vessels": "graphics.pass.clear_vessels",
         "vram.clear_vessels": "graphics.pass.clear_vessels",
+        "gpu.big_leaves": "graphics.pass.big_leaves",
+        "gpu.ship_outside": "graphics.pass.ship_outside",
         "gpu.sea_waves": "graphics.pass.sea_waves",
         "vram.sea_waves": "graphics.pass.sea_waves",
         "gpu.depth_of_field": "graphics.pass.depth_of_field",
@@ -212,7 +215,7 @@
         // The glow round bright lights (2026-12-22, renderer/bloom.rs): its passes and its pictures.
         (id: "bloom_strength", cost: [Gpu(["gpu.bloom"]), Memory(["vram.bloom"])]),
         // ── Light and sky ──
-        (id: "sun_shadows", cost: [Gpu(["gpu.shadow", "gpu.shadow_near", "gpu.shadow_wide", "gpu.shadow_ship"])]),
+        (id: "sun_shadows", cost: [Gpu(["gpu.shadow", "gpu.shadow_near", "gpu.shadow_wide", "gpu.shadow_ship", "gpu.shadow_ship_leaves"])]),
         // Shade under roofs and trees (2026-12-22, renderer/open_sky.rs): its views, and the looks at them
         // in the shading.
         (id: "open_sky", cost: [Gpu(["gpu.open_sky"]), Shares(["gpu.celestial", "gpu.scene"])]),
@@ -268,6 +271,8 @@
         (id: "surface_relief", cost: [Shares(["gpu.celestial", "gpu.scene"])]),
         // Leaves and grass in the light (2026-12-25, renderer/leaves.rs): worked out inside the scene's own shading.
         (id: "leaf_light", cost: [Shares(["gpu.scene"])]),
+        // The ship's outside (2026-12-26, engine/big_leaves.rs): its petals and its metal, a pass each.
+        (id: "outside_detail", cost: [Gpu(["gpu.big_leaves", "gpu.ship_outside"])]),
         // Light in the air (2026-12-23, renderer/lit_air.rs): the distances, the cells, the sums and
         // laying them over the picture, all measured; nothing while there is nothing in the air.
         (id: "lit_air", cost: [Gpu(["gpu.view_distance", "gpu.lit_air", "gpu.lit_air_sums", "gpu.lit_air_over"]), Memory(["vram.lit_air"])]),

@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-28, the sunflower: the ship as one sees it from outside (branch claude/sunflower-land)
+
+What a person sees:
+- From outside the ship has 39 big petals of clear amber film with their numbers, brown solar cells at their feet, a lotus of steel armor round
+  its open bow, still rings beside the turning ones, and a hull of bare steel and aluminum. The two rings turn against each other.
+- Through the glass roof the petals and the stars go round, once in 97 seconds. With Reduce motion they stand still.
+- Settings > Graphics has a new row, "The ship's outside" (Simplified, Detailed, Full), with what it takes on this computer.
+
+Docs: any guide that describes the ship from outside, that says its hull is painted, or that lists the graphics settings; `docs/STATUS.md`.
+Not in it: the petals' power is not counted yet, and nothing in the game opens or folds them.
+
 ### 2026-12-28, light, clouds and sea (branch claude/light-ready)
 
 What a person sees:

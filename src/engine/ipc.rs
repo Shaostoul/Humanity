@@ -2515,6 +2515,23 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: clear_vessels -> {t}");
     }
+    // {"big_leaves":"0.4"}: the ship's leaves so far open, 0 in their sleeves to 1 cupped; "out", "back" or "cup" in that
+    // position, "off" none, "auto" as they stand by themselves (engine/big_leaves.rs).
+    if let Some(t) = grab("big_leaves") {
+        state.big_leaves.pin = crate::engine::big_leaves::Pin::of(&t);
+        log::info!("Showcase: big_leaves -> {t}");
+    }
+    // {"outside_detail":"simplified"}: how finely the ship's outside is drawn, a level's id; "auto" is Settings.
+    if let Some(t) = grab("outside_detail") {
+        state.big_leaves.detail = (t != "auto").then(|| crate::engine::big_leaves::outside_level(&t));
+        log::info!("Showcase: outside_detail -> {t}");
+    }
+    // {"ship_outside":"0.4"}: its armor so far shut, 1 closed over the bow; "off" shows no still ring, armor, hull nor lamp,
+    // "auto" the armor open.
+    if let Some(t) = grab("ship_outside") {
+        state.big_leaves.outside = crate::engine::big_leaves::Outside::of(&t);
+        log::info!("Showcase: ship_outside -> {t}");
+    }
     // {"sea_gaps":"1"}: the calm layer under the waves in magenta, so that any gap in the sea shows; "0" is off.
     if let Some(t) = grab("sea_gaps") {
         gpu!(state).renderer.sea_gaps = t == "1";

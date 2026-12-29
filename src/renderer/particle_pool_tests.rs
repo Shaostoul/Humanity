@@ -163,7 +163,7 @@ fn source(run: Run) -> Source {
 
 /// On a real card (never on GitHub's, which has none).
 #[cfg(feature = "native")]
-pub(in crate::renderer) mod on_the_card {
+pub(crate) mod on_the_card {
     use super::*;
     use crate::renderer::test_gpu::{open, Ask, Gpu};
     use glam::Quat;
@@ -171,7 +171,7 @@ pub(in crate::renderer) mod on_the_card {
     /// A dot of a picture: red, green, blue, and how solid.
     pub(in crate::renderer) type Dot = [f32; 4];
 
-    pub(in crate::renderer) fn read(gpu: &Gpu, from: &wgpu::Buffer) -> Vec<u8> {
+    pub(crate) fn read(gpu: &Gpu, from: &wgpu::Buffer) -> Vec<u8> {
         let back = buffer(&gpu.device, "back", from.size(), wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST);
         let mut enc = gpu.device.create_command_encoder(&Default::default());
         enc.copy_buffer_to_buffer(from, 0, &back, 0, from.size());
@@ -195,7 +195,7 @@ pub(in crate::renderer) mod on_the_card {
         crate::renderer::scene_target::SCENE_FORMAT
     }
 
-    pub(in crate::renderer) fn camera_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
+    pub(crate) fn camera_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
         device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: None, entries: &[entry(0, wgpu::ShaderStages::VERTEX_FRAGMENT, whole(wgpu::BufferBindingType::Uniform))] })
     }
 
@@ -384,7 +384,7 @@ pub(in crate::renderer) mod on_the_card {
     }
 
     /// A half-precision number that is not below nothing, and neither tiny nor endless.
-    pub(in crate::renderer) fn half(bits: u16) -> f32 {
+    pub(crate) fn half(bits: u16) -> f32 {
         if bits == 0 { 0.0 } else { (1.0 + f32::from(bits & 0x3ff) / 1024.0) * (f32::from(bits >> 10 & 0x1f) - 15.0).exp2() }
     }
 
