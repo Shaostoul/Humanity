@@ -374,6 +374,8 @@ specifications).
   more for the shared bodies' near places made with it, 82.5 MB in all; 90.8 MB since everybody wears
   the space suit (2026-12-24). Typical people fill about
   half; the rest keeps meshes for people who just left the near tier.
+- **The shared wardrobes** (section 16): room for every garment and, since 2026-12-28, every head of hair and four of somebody's own, on
+  both bodies: at most 84 MB, 48 for the clothes and 36 for the hair (a test holds it). Each point carries fifteen shapes of the body.
 - **Garment textures**, in pools allocated once and sized for the near tier's worst case, never more
   than the library: 30.7 MB at 512, 90.7 MB at 1K (the default), 282.7 MB at 2K, and four times each on
   a GPU without block compression. A garment is 2.67 MB in its slot at 1K, shared by everyone wearing

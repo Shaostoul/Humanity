@@ -318,6 +318,8 @@ same roots into the same locks, and thinned afterwards, so outline and color sta
 (`shared_hair` in `wardrobe.rs`, `Wardrobe::hair` in `src/engine/shared_clothes.rs`); somebody's own slider values make a copy of
 their own, in quarters. MakeHuman's ten models are there as they are. Under it lies the scalp, in place of the painted shell that stands
 6 mm off it, with the recipe's hairline. `far: (on: false, …)` brings the paint back.
+Cost, thirty people 18 m off in Town 1 (2026-12-28): 38 to 39 ms a picture, 37 with the paint, 35 with nobody there;
+were more than twice as dear with `share` 0.45 and `most` 300.
 
 ## Single hairs up close (built 2026-12-25)
 
