@@ -13105,6 +13105,20 @@ rightly shows it. The depth is the map packs' (ETOPO, some 450 m between soundin
 **Mended:** `sea_weed` (92-clear-water.wgsl): meadows some 90 m wide, ragged near the eye; each size of the pattern goes to its middle as a pixel nears it, and an edge
 is never sharper than a pixel. Seen in the game 2026-12-27 from 500 m and 1,200 m, before and after in one running game; the water's time on the card stayed the same (1.7 to 3.1 ms).
 
+## BUG-NEW-65: some clouds were cut off in a straight line on one side (MENDED 2026-12-28 by reading, not seen in the game yet; found 2026-12-28)
+
+**Found** by session "Light and surfaces" over Silverdale, 30 m up at 8:36 with a cover of 0.35, looking to the Sun: four clouds end in a
+straight line, all on their right side.
+**Cause:** each cell of the clouds' grid holds one cloud with a chance that follows the weather's cover, and that cover was taken where
+the ray stood, not at the cloud. Over the width of one cloud the chance changes by a tenth to a quarter, in live weather more. Where it
+ran out in the middle of a cloud, one ray still met the cloud and the next did not: a cut along a line of equal weather, so all cuts of
+a neighbourhood lie on the same side. The same happened where one kind of cloud ends and the next begins.
+**Not the cause:** the end of a map's tile or the march's box. The nine cells looked at are enough: in a model of the grid they miss 0.2 %
+of the places in storm clouds and none in the other kinds.
+**Mended:** a cloud whose chance is nearly used up is small, and gone where it is used up; the same near the line between two kinds. The
+cover is taken where the ray passes the cell's middle. In the model 0.3 to 4 % of the clouds are still cut, in place of 1 to 30 %, and the sky
+stays as full to within 3 %. **What would end it for good:** one small map of the weather round the eye, so every ray asks at the cloud itself.
+
 ## BUG-NEW-64: a pale disc with a hard edge around a low Sun at 5 km (FIXED 2026-12-27, found 2026-12-27)
 
 **Found** by session "Light and surfaces" in the pictures for BUG-NEW-60, 23 degrees from the Sun all round.

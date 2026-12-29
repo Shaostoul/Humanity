@@ -271,6 +271,26 @@ mod tests {
         assert!(shader.contains("let half_cells = select(0.0, 0.5 * left_m / small_m, along);"), "the cells lie round its middle");
     }
 
+    /// Clouds grow small before they are gone (BUG-NEW-65), and still cover as much of the sky as the weather says.
+    #[test]
+    fn small_clouds_at_the_edge_leave_the_sky_as_full() {
+        let shader = part("41-cloud-bodies.wgsl");
+        let of = |name| number(&shader, name);
+        let (ramp, power) = (of("CLOUD_V2_RAMP"), of("CLOUD_V2_RAMP_POWER"));
+        let full = ramp * of("CLOUD_V2_RAMP_KEEPS");
+        for wanted in [0.02, 0.05, 0.1, 0.16, 0.3, 0.5, 0.8] {
+            let chance = if wanted < full { ramp * (wanted / full).powf(power) } else { wanted + ramp - full };
+            // Every draw from 0 to 1, and the ground its cloud has of a whole one's.
+            let ground = |k: i32| {
+                let x = ((chance - (k as f32 + 0.5) / 4000.0) / ramp).clamp(0.0, 1.0);
+                (x * (2.0 - x)).powi(2)
+            };
+            let got = (0..4000).map(ground).sum::<f32>() / 4000.0;
+            assert!((got - wanted).abs() < 0.01, "{wanted} of the sky wanted, {got} got");
+        }
+        assert!(shader.contains("arch_g.width_m = arch_g.width_m * whole;"), "a cloud there or not at all is cut off straight");
+    }
+
     /// To eyes that have got used to a violet evening white looks green: with the Sun down a cloud's shade has the sky's colour whole.
     #[test]
     fn with_the_sun_down_clouds_have_the_skys_colour() {

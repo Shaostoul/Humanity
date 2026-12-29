@@ -100,6 +100,16 @@ fn cv2_fill_frac(idx: i32) -> f32 {
 const CLOUD_V2_MAX_CELL_SPAN: f32 = 1.5;
 // How many times as wide as it was drawn a cloud grows where they stand thick.
 const CLOUD_V2_GROWS: f32 = 1.8;
+// A cloud whose chance is nearly used up is small, and gone where it is used up (BUG-NEW-65). The chance goes by the weather where the
+// ray is, so it changes from one end of a cloud to the other: a cloud there or not at all was cut off straight where it ran out. How
+// much of the chance it grows over; what is left of the clouds' ground over that stretch, the mean of (x (2 - x)) squared; and the
+// power that gives a small chance its ground back. The three together leave the sky as full as the weather says (a test holds them to it).
+const CLOUD_V2_RAMP: f32 = 0.30;
+const CLOUD_V2_RAMP_KEEPS: f32 = 0.533;
+const CLOUD_V2_RAMP_POWER: f32 = 0.42;
+// Within this much of the weather's family where one kind of cloud ends and the next begins they are small too: each kind has a grid of
+// its own, so at that line both were cut off. Some three to six kilometres.
+const CLOUD_V2_KIND_EDGE: f32 = 0.004;
 // How far the clouds gathered round a place are all there are, in cells: the next ones out reach no nearer.
 const CLOUD_V2_STRETCH: f32 = 0.55;
 // The middle of a clump also holds clouds this many times as wide, one to a cell that many times as wide, and how much they cover of it.
@@ -231,6 +241,20 @@ fn cv2_arch_index(tc: f32) -> i32 {
 // occupancy law + hash test), how big it grew (the coverage growth cap), where
 // its centre sits (jitter, brick stagger, row wander), which way the wind
 // frame points and how far it is drawn out.
+/// How much of their width clouds have so near the line where their kind ends, 0 to 1. A closed sky keeps them whole: a gap would show.
+fn cv2_kind_room(tc: f32) -> f32 {
+    let closing = cv2_closing();
+    let first = 0.50 - 0.25 * closing;
+    var off = min(min(abs(tc - first), abs(tc - 0.50)), abs(tc - 0.58));
+    if (first > 0.40) {
+        off = min(off, abs(tc - 0.40));
+    }
+    return max(smoothstep(0.0, CLOUD_V2_KIND_EDGE, off), closing);
+}
+// That, where the clouds are gathered; and how much the weather's cover changes along the ray, per metre.
+var<private> g_cv2_room: f32 = 1.0;
+var<private> g_cv2_wa_m: f32 = 0.0;
+
 struct Cv2Placement {
     // false = the cell is clear sky (the hash test failed the occupancy law).
     present: bool,
@@ -309,9 +333,14 @@ fn cv2_place(ci: f32, cj: f32, arch_i: i32, wa: f32, small_km: f32, size: f32) -
             * clamp(sqrt(demand), 1.0, min(CLOUD_V2_GROWS, max(cap, 1.0)));
     }
     let p_cell = clamp(demand, 0.0, 1.0);
-    if (cv2_hash(cell, 3.0) > p_cell) {
+    let full = CLOUD_V2_RAMP * CLOUD_V2_RAMP_KEEPS;
+    let chance = select(p_cell + CLOUD_V2_RAMP - full, CLOUD_V2_RAMP * pow(p_cell / full, CLOUD_V2_RAMP_POWER), p_cell < full);
+    let part = clamp((chance - cv2_hash(cell, 3.0)) / CLOUD_V2_RAMP, 0.0, 1.0);
+    let whole = part * (2.0 - part) * g_cv2_room;
+    if (whole <= 0.03) {
         return pl;
     }
+    arch_g.width_m = arch_g.width_m * whole;
     // Cell centre + jitter, in cell units.
     let jx = (cv2_hash(cell, 17.0) - 0.5) * CLOUD_V2_JITTER;
     let jy = (cv2_hash(cell, 19.0) - 0.5) * CLOUD_V2_JITTER;
@@ -561,7 +590,11 @@ fn cv2_gather(mid: vec2<f32>, round_at: f32, small_row: f32, small_rad: f32, sma
         let i = floor(mid.x * columns - stagger) + f32(k % 3 - 1);
         let lat = (j + 0.5) * cell_rad;
         let lon = (i + 0.5 + stagger) / columns * 6.2831853;
-        var thick = cv2_cover(vec3<f32>(cos(lat) * cos(lon), sin(lat), -cos(lat) * sin(lon)), wa);
+        // The weather's cover where the ray passes the cell's middle, not where it stands now: else a cloud changes from look to look.
+        let aside = (vec2<f32>(round_at * columns, row_at) - vec2<f32>(i + 0.5 + stagger, j + 0.5)) * (small_km * 1000.0 * size);
+        let ahead_m = clamp(-dot(aside, g_cv2_way.xy) / max(dot(g_cv2_way.xy, g_cv2_way.xy), 1.0e-4), -6000.0, 6000.0);
+        let wa_there = clamp(wa + g_cv2_wa_m * ahead_m, 0.0, 1.0);
+        var thick = cv2_cover(vec3<f32>(cos(lat) * cos(lon), sin(lat), -cos(lat) * sin(lon)), wa_there);
         if (size > 1.0) {
             thick = mix(CLOUD_V2_BIG_SHARE, CLOUD_V2_BIG_CLOSED, cv2_closing()) * smoothstep(0.45, 1.0, thick);
         }
@@ -647,6 +680,7 @@ fn cloud_v2_body(p: vec3<f32>, wa: f32, tc: f32, lodb: f32) -> f32 {
         // Round the middle of it, or a wide cloud that reaches in from two cells off is cut off straight.
         let half_cells = select(0.0, 0.5 * left_m / small_m, along);
         let mid = vec2<f32>(round_at + g_cv2_way.x * half_cells * small_rad * 0.15915494 / max(sqrt(1.0 - d.y * d.y), 0.02), small_row + g_cv2_way.y * half_cells);
+        g_cv2_room = cv2_kind_room(tc);
         left_m = cv2_gather(mid, round_at, small_row, small_rad, cell_km, up_m, wa, arch_i, fringe_m, left_m, 0.12 * small_m);
         g_cv2_list_at = p;
         g_cv2_list_m = left_m;
@@ -779,9 +813,11 @@ fn cloud_made_march(ro: vec3<f32>, rd: vec3<f32>, m0: f32, m1: f32, jitter: f32,
             }
             wx_b = cloud_weather_and_type(normalize(ro + rd * ((knot + 1.0) * wx_step)), t, seed, wlod, coverage);
             wx_knot = knot;
+            g_cv2_wa_m = (wx_b.x - wx_a.x) / (CLOUD_WEATHER_KNOT_KM * 1000.0);
             if (min(wx_a.y, wx_b.y) < CLOUD_MADE_FROM) {
                 o.whole = false;
                 g_cv2_way = vec3<f32>(0.0);
+                g_cv2_wa_m = 0.0;
                 return o;
             }
         }
@@ -847,6 +883,7 @@ fn cloud_made_march(ro: vec3<f32>, rd: vec3<f32>, m0: f32, m1: f32, jitter: f32,
         at = at + max(max(0.5 * edge_m, step_m), max(0.5 * foot_m, least * g_cv2_list[g_cv2_near].width_m)) * to_draw * (0.7 + 0.6 * jitter);
     }
     g_cv2_way = vec3<f32>(0.0);
+    g_cv2_wa_m = 0.0;
     g_cv2_own = false;
     if (o.first_t < 0.0) {
         // Next to nothing met, and no place for it.
