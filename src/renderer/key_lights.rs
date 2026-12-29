@@ -892,7 +892,7 @@ mod sky_dome_tests {
         for line in ["sun_shown(material.params2.w)", "sun_shown(camera.light3_spot.w)", "sun_shown(camera.sun_direction.w)", "let white = sun_i / PI * camera.exposure.x;", "return sun_i * camera.exposure.w / white;"] {
             assert!(shared.contains(line), "80-fragment-shared.wgsl has no {line:?}");
         }
-        // The light the clouds pass on is held back with the sunlight beside it (BUG-NEW-53).
+        // The light the clouds pass on is held back with the sunlight beside it (BUG-866).
         for part in ["08-sky-light.wgsl", "83-open-sky.wgsl"] {
             let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("assets/shaders/pbr").join(part)).expect("a part");
             assert!(text.contains("sun_shown(camera.sun_direction.w)") && !text.contains("(camera.sun_direction.w *"), "{part} lights something with a Sun that is not held back");

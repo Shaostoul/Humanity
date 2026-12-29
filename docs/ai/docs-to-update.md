@@ -37,7 +37,7 @@ What a person sees:
 - Aboard, the picture is the same and the graphics card has at least a quarter less to do for the scene (`docs/design/render-frame.md`, last section).
 
 Docs: any guide or help text that says what each cloud level draws, or that clouds are flat up close; `docs/FEATURES.md` and
-`docs/STATUS.md` where they list the clouds, the sea and the light shafts. Gone: `docs/design/cloud-far-rung.md` and its two scripts.
+`docs/STATUS.md` where they list the clouds, the sea and the light shafts. Gone: `docs/design/cloud-far-rung.md` (gone) and its two scripts.
 
 ### 2026-12-28, gloves, boots and the whole sealed suit (branch claude/people-gloves)
 
