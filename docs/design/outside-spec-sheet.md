@@ -107,6 +107,17 @@ So that she is seen from far away, and which way she points (master plan 1.36). 
 | White, steady | the middle of the disc's back | the 135 degrees behind | 10,000 km |
 | White flash of 0.2 s | the ends of all 39 leaves, one row a second | everywhere | 3,200 km |
 
+## The disc's back by night
+
+The paint takes light from the star and gives it back, green, without power. It is for a pilot near by; from far away the lamps do the work.
+
+|  |  |
+|---|---|
+| Glows | a field behind every number, lines in to every pier and along its edges, a square round every hatch, a ring at the rim |
+| How bright | 0.09 candela a square meter an hour after dark, as the markers on the International Space Station. The big leaves glow a hundred times as bright |
+| To fly in by | green lamps every 40 m along both sides of each of the 16 berths, seen from 50 km; four red ones round each engine |
+| By day | dark numbers on pale paint; orange and near-black stripes on the piers' edges |
+
 ## What nobody has proved
 
 |  |  |

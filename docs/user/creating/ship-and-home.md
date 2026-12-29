@@ -381,7 +381,8 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   position, and how they open; `armor_lotus.ron`, the steel petals round the bow; `still_ring.ron`, the one part that every joint is made of, its four
   sizes, and our ship as a list from bow to stern; `outside_look.ron`, the colors by day, how the hull is painted, and what glows on the dark side;
   `outside_lamps.ron`, the lamps that show the way in four colors and the edges they hang on, and the ship's own lights, with the arc each shines
-  into and the beat of those that flash (a file that would flash more than once a second is refused); and `letters.ron`, the strokes of the letters that the
+  into and the beat of those that flash (a file that would flash more than once a second is refused), and rows of lamps on the disc's back
+  (`DiscRows`, placed as `gen_rules.ron` places what stands there); and `letters.ron`, the strokes of the letters that the
   ship's name on the hull is painted with. One with a slip in it will be
   left out and the built-in one used, with a line in the log that says what is wrong.
 
@@ -738,13 +739,16 @@ materials look draws; the zone colours come from `zone_kinds.ron` instead. The f
   along, with seams between), `Grid` (panels in a straight grid with lines between, like glass in
   frames), `Mottle` (two colours in soft patches, like grass and soil), `Lawn` (a `Mottle` with tufts of grass
   over it, for a ground that `data/ship/lawns.ron` has a row for), `Homes` (a `Mottle` with the
-  far homes' pictures over it, for the ring's ground: `drums.ron`'s `far_plots`), `Smooth` (one
+  far homes' pictures over it, for the ring's ground: `drums.ron`'s `far_plots`), `Stripes` (slanted, half in each
+  colour, a pair `size_m`'s first number along the edge: the mark of what one could run into), `Smooth` (one
   colour, like water or painted steel) or `Void` (not drawn at all, like air). The `fallback` cannot be `Void`.
 - `colour`: red, green and blue, each 0 to 255, for example `(226, 228, 226)`. `second`: the lines'
   colour (or the second colour of a `Mottle`), written `Some((150, 152, 150))`; left out, it is the
   same as `colour`.
 - `roughness`: 0 is a mirror, 1 is chalk. `metallic`: 0 painted, 1 bare metal; left out, 0.
   `variation`: 0 to 1, how much the colour wanders from plate to plate. Each must be 0 to 1.
+- `glows_cd_m2`, for a `Smooth` look with a `second` colour: paint that glows in the dark in that second colour, so many
+  candela a square metre, 0 to 100. Real paint of this kind has about 0.09 left after an hour, the big petals glow at 10. Left out: 0.
 - `size_m`: a plate's or panel's size, round the ship and along it, in metres (for `Mottle`, the
   biggest patch and 0), in whole centimetres up to 167.76. Each must divide 3,000 evenly (0.5, 1,
   2, 2.5, 3, 4, 5, 6, 10, 12 and so on), or a seam shows every 3 km (the file's header has the

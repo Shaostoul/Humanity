@@ -1781,7 +1781,15 @@ The distances are the sea's rule with no air in between: the square root of the 
 1. **Found and read from every side:** the backs glow; port, starboard and stern lights; the flashes. Two new things in the lamps' data: an arc a lamp shines into, with a soft edge of 5 degrees, and a beat (`every_s`, `lasts_s`, `starts_s`). At most one flash a second over the whole ship, held by a test. With "reduce motion" on, the flashes burn steadily. A far lamp is drawn as a point already, its light by candela and distance, so it never falls under a pixel. This adds some 45 lamps to 6,400; the cost of a frame is read before and after and written here.
 2. **The whole ship as one star**, past the distance where she is drawn: one point with the sum of her lights toward the watcher, in their color, and with the sun's light on her by day.
 3. **Soft floodlights** on the hull, the drums' outer walls and the disc's back.
-4. **Docking lights.**
+4. **Docking lights.** The berths' green rows and the engines' red ones came with the paint below.
+
+**Paint that glows, asked for the same day:** "Okay, now I want to see this backside at night time with the highviz stuff. Like glow in the dark and lights?" On the disc's back (`data/ship/gen_rules.ron` `discs.back`, roles `disc_glow` and `disc_edge`; the looks `glow_paint`, `hazard_stripes` and `marking_dark` in `data/ship/looks.ron`):
+
+- **What glows:** a field behind each of the 16 numbers, two lines in to each pier and one along each of its edges, a square round each hatch, a ring at the disc's rim.
+- **How bright:** 0.09 candela a square meter, what is left an hour after dark. Strontium aluminate paint takes light from the star and gives it back blue-green, without power. NASA's markers for the way out of the space station are rated 600 millicandela a square meter after 10 minutes in the dark and 90 after 60 ([J. C. Maida, NASA Johnson Space Center, 20 March 2014](https://ntrs.nasa.gov/api/citations/20140013117/downloads/20140013117.pdf), page 11, read 2026-12-28). The ship is at most some 70 minutes in the Earth's shadow. The game holds the hour's value all night; fading from the first minute on is a later step.
+- **What it is for:** a pilot near by, with eyes used to the dark. The petals glow at 10 candela a square meter, a hundred times as bright, so beside them the paint hardly shows. From afar the lamps do the work.
+- **By day:** the numbers are near black on pale paint, and both sides and the outer end of each pier wear stripes of orange and near black, 6 m a pair.
+- **To fly in by:** green lamps every 40 m along both sides of each berth, 500 candela, seen from 50 km; four red ones round each engine (`Edge::DiscRows` in `data/ship/outside_lamps.ron`).
 
 **Two rules change.** The lamps' file says "Steady, never flashing": that stays true for the lamps that show the way, and only the petals' ends flash. And red means "keep away" and green "an open dock" there: the ship's own side lights are single lamps 100,000 times as bright, the others stand four in a square and in two rows. A captain can put every light out at once: `lights_out`, for a ship that hides.
 
