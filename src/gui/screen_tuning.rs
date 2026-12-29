@@ -96,9 +96,26 @@ impl Default for SizeTuning {
     }
 }
 
+/// `refresh`: how often a page screen nobody touches is looked at again (2026-12-28).
+#[derive(Debug, Clone, Deserialize)]
+pub struct RefreshTuning {
+    /// Times a second while the page asks for nothing.
+    pub quiet_per_s: f32,
+    /// At most this often while something on it moves.
+    pub moving_per_s: f32,
+}
+
+impl Default for RefreshTuning {
+    fn default() -> Self {
+        Self { quiet_per_s: 2.0, moving_per_s: 10.0 }
+    }
+}
+
 /// The whole file.
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct ScreensTuning {
+    #[serde(default)]
+    pub refresh: RefreshTuning,
     #[serde(default)]
     pub aim: AimTuning,
     #[serde(default)]
@@ -115,6 +132,10 @@ pub fn parse(text: &str) -> Result<ScreensTuning, String> {
     }
     if !(a.exit_scale >= 1.0 && a.switch_ratio > 0.0 && a.switch_ratio <= 1.0) {
         return Err("aim: exit_scale must be at least 1 and switch_ratio in (0, 1]".into());
+    }
+    let r = &t.refresh;
+    if !(r.quiet_per_s > 0.0 && r.quiet_per_s <= r.moving_per_s) {
+        return Err("refresh: quiet_per_s must be above 0 and no more than moving_per_s".into());
     }
     let s = &t.sizes;
     if !(s.min_m.0 > 0.0 && s.min_m.1 > 0.0 && s.min_m.0 <= s.max_m.0 && s.min_m.1 <= s.max_m.1) {

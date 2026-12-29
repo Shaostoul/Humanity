@@ -1083,29 +1083,12 @@ pub(crate) struct EngineState {
     /// screenshot rig appends camera + sun + clock and writes
     /// debug/cloud_ref_dump.json beside every capture.
     pub(crate) cloud_ref_frame: Option<String>,
-    /// The temporal cloud map's frozen params with HYSTERESIS (Wave D
-    /// fix 2 + 12c): the anchor direction in the planet's local frame
-    /// plus theta_max (the map extent's angular radius, radians).
-    /// Re-anchored only when the ideal anchor drifts > ~0.02 rad or the
-    /// ideal extent drifts > 2 deg - never oscillating at a boundary the
-    /// way the first cut's stateless in-shader snap did. Every re-anchor
-    /// orders a one-frame history resample through the old mapping.
-    pub(crate) cloud_map_anchor: Option<(glam::Vec3, f32)>,
-    /// How many times the cloud map has re-anchored this session. A high
-    /// RATE is the re-anchor thrash that makes the sky regenerate while
-    /// flying; see the re-anchor test in lib.rs.
-    pub(crate) cloud_map_reanchors: u32,
     /// Where the current weather system SITS, as a planet-local unit direction,
     /// plus the condition it was placed for (v0.1329). Re-anchored only when the
     /// condition CHANGES, so a storm stays where it appeared instead of following
     /// the player. Before this the weather had no position at all, which is the
     /// root of BUG-080.
     pub(crate) weather_anchor: Option<(glam::Vec3, humanity_systems::weather::WeatherCondition)>,
-    /// Which extent regime the frozen params came from (12c): 0 = unset,
-    /// 1 = above the deck (nadir anchor, shell-disc extent), 2 = inside
-    /// the slab (zenith, full sphere), 3 = under the deck (zenith,
-    /// 115 deg). Carries the slab-boundary hysteresis band.
-    pub(crate) cloud_map_regime: u8,
     /// Previous frame's camera position in the cloud planet's LOCAL frame
     /// (slice B translation reprojection). The cloud field lives in the
     /// planet-local frame (position AND spin), so this is the only

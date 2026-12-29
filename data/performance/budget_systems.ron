@@ -68,11 +68,10 @@
         // (cloud_light), the map of their shade on the ground that is read
         // out of it (cloud_shade), the per-ray screen march (cloud_screen), the
         // temporal resolve (cloud_resolve) and the composite over the scene
-        // (cloud_composite); cloud_profile / cloud_profile_calib are the far
-        // rung's calibration-table passes, which run only when it is armed.
+        // (cloud_composite).
         sources: [
             "gpu.cloud_light", "gpu.cloud_shade", "gpu.cloud_screen", "gpu.cloud_resolve",
-            "gpu.cloud_composite", "gpu.cloud_profile", "gpu.cloud_profile_calib",
+            "gpu.cloud_composite",
         ],
         locked: false,
         base_frac: 0.10,
@@ -126,8 +125,8 @@
         display: "Shadows",
         category: "gpu",
         // gpu.shadow_near and gpu.shadow_local: the shadow atlas (2026-11-10, renderer/local_shadows.rs),
-        // the near sun view and the room lights' faces; gpu.shadow_wide: its view over a ring's deck.
-        sources: ["gpu.shadow", "gpu.shadow_near", "gpu.shadow_wide", "gpu.open_sky", "gpu.shadow_local", "gpu.shadow_kept", "gpu.shadow_partial"],
+        // the near sun view and the room lights' faces; gpu.shadow_wide: its view over a ring's deck; gpu.shadow_ship: over the whole ship.
+        sources: ["gpu.shadow", "gpu.shadow_near", "gpu.shadow_wide", "gpu.shadow_ship", "gpu.open_sky", "gpu.shadow_local", "gpu.shadow_kept", "gpu.shadow_partial"],
         locked: false,
         base_frac: 0.12,
         color: "chart_5",

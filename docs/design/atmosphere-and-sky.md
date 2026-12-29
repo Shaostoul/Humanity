@@ -136,9 +136,10 @@ sun is released to the full colour (`released_camera_sun`).
   night. Fog reaches the sky too (v0.1060) and hides the Moon and stars by its depth
   (`key_lights::fog_share`).
 - **Light shafts**: `godrays.rs` (v0.895) marches the depth buffer toward the Sun after the
-  celestial pass. Setting: "Light shafts" (0 turns the pass off).
-- **Clouds** are their own system: [clouds-depth.md](clouds-depth.md),
-  [cloud-far-rung.md](cloud-far-rung.md), [cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md).
+  celestial pass. Setting: "Light shafts" (0 turns the pass off). They are as strong as the air above the
+  eye is hazy (`haze_above`, 2026-12-27; haze stays near the ground, a third every 1.2 km on Earth): full on the ground, under half at 1 km, next to nothing from 5 km on.
+- **Clouds** are their own system: [clouds.md](clouds.md), [clouds-depth.md](clouds-depth.md),
+  [cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md).
 
 ### 2.4 The Sun
 

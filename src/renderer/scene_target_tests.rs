@@ -733,8 +733,9 @@ fn the_sea_has_no_circle_inside_earths_edge() {
     let sunlit = shown(2_000.0, eye);
     println!("beside space {}, far from it {}", sunlit[0], sunlit[60]);
     assert!(sunlit.iter().all(|&v| v == sunlit[60]), "a circle in the sea: {sunlit:?}");
-    let (shade, camera) = (shown(300.0, eye), shown(300.0, [0.0; 4]));
-    assert!(shade[0] > camera[0] + 10 && shade.iter().all(|&v| v.abs_diff(shade[60]) <= 2), "a shaded sea: {shade:?} from {}", camera[0]);
+    let (shade, camera) = (shown(600.0, eye), shown(600.0, [0.0; 4]));
+    println!("shaded {} -> {}", camera[0], shade[0]);
+    assert!(f32::from(shade[0]) > f32::from(camera[0]) * 1.15 && shade.iter().all(|&v| v.abs_diff(shade[60]) <= 2), "a shaded sea: {shade:?} from {}", camera[0]);
 }
 
 /// WHAT STANDS IN A LIT ROOM IS SEEN FROM THE STREET (2026-12-24, renderer/eye_own.rs) on a real device: behind a window two hundred

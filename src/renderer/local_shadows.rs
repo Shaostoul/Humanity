@@ -54,6 +54,7 @@ mod shadow_pool;
 /// The Sun's shadows between the near view and the far map.
 #[path = "sun_steps.rs"]
 mod sun_steps;
+pub use sun_steps::Step;
 /// The Sun's shadows on a face close by.
 #[path = "head_shade.rs"]
 pub mod head_shade;
@@ -72,7 +73,7 @@ pub const DEFAULT_LEVEL: &str = "full";
 /// (`table_constants_match_the_shader`).
 pub const VIEW_ROWS: usize = 7;
 /// Rows before the lookup. LOCKSTEP with `SHADOW_HEAD_ROWS` in the shader.
-pub const HEAD_ROWS: usize = 2;
+pub const HEAD_ROWS: usize = 3;
 /// A shadowed light's lookup code is `kind * KIND_STRIDE + first view + 1` (0 = unshadowed), as an
 /// f32 (exact well below 2^24). LOCKSTEP with `SHADOW_KIND_STRIDE` in the shader.
 pub const KIND_STRIDE: u32 = 4096;
@@ -244,6 +245,7 @@ fn built_in_level() -> ShadowLevel {
         face: 512,
         face_min: 128,
         least_lux: least_lux(),
+        coarse_from_m: 0.02,
         kept_lights: 160,
         kept_redraw: 4,
         kept_least_lux: 0.1,
@@ -264,7 +266,6 @@ fn built_in_level() -> ShadowLevel {
         sky_extent_m: 64.0,
         taps: 16,
         soft: true,
-        coarse_from_m: 0.02,
     }
 }
 
@@ -756,6 +757,7 @@ pub struct FromAbove {
 /// - row 0: lights the lookup covers, the first view row, the near sun view + 1 (0 = none), the taps;
 /// - row 1: `FromAbove`: the view straight down + 1, the first of the sky's views + 1 (0 = none), how
 ///   many, and how far each looks round;
+/// - row 2: the view over the whole ship (`ship_shade::row`), 0 without one;
 /// - then the lookup, four lights a row: `kind * KIND_STRIDE + first view + 1`, 0 = unshadowed;
 /// - then `kept`, the kept lamps' rows (`KeptLamps::rows`), which the shader counts back from the views;
 /// - then `VIEW_ROWS` rows per view (see `VIEW_ROWS`), the last [a lamp's shadow reach, or the Sun's `spread`;
@@ -1230,9 +1232,9 @@ impl LocalShadows {
         }
         LocalShadows {
             pin: None,
-            plainer: Default::default(),
             near_pin: None,
             steps_off: false,
+            plainer: Default::default(),
             heads: Default::default(),
             level: DEFAULT_LEVEL.to_string(),
             twin_off: false,
@@ -1428,6 +1430,7 @@ impl Renderer {
     /// list rides the station: `station_off`).
     pub fn render_shadow_atlas(&mut self, camera: &Camera, lists: &[(&[RenderObject], Vec3, CasterList)]) {
         let level = self.shadow_level_now();
+        let ship_ask = self.ship_shade.ask.take().filter(|_| !self.ship_shade.off && self.sun_cascades.shadows_on(self.sun_shadows));
         // Off compiles the lookups out of the shading (shadows rung 1b, `pipeline::ATLAS_TWINS`): the
         // variant follows the level, built in the background when it crosses Off. Showcase
         // `atlas_code` "1" keeps them in at Off, as rung 1 did (its red twin).
@@ -1495,6 +1498,8 @@ impl Renderer {
         let open = ground.map(|g| open_sky::views(level, &g, eye)).unwrap_or_default();
         let open_planes: Vec<[Vec4; 6]> = open.iter().map(|v| frustum_planes(&v.view_proj)).collect();
         let wide_planes = wide_view.as_ref().map(frustum_planes);
+        // THE WHOLE SHIP from the star, for its outside (ship_shade.rs): the one view that goes with the ship.
+        let ship = ship_ask.and_then(|ask| ship_shade::view(level, &ask, eye, deck.is_some()));
         let sun_planes = sun_view.as_ref().map(frustum_planes);
         let sun_texel = level.sun_extent_m * 2.0 / level.sun_tile.max(1) as f32;
         drop(near_cost);
@@ -1565,7 +1570,7 @@ impl Renderer {
                 let in_sun = sun_planes.as_ref().is_some_and(|p| sphere_in(p, centre, radius));
                 // Deep snow shades its own holes, but is no roof over the grass that stands in it.
                 let snow = sun_only && self.materials.get(o.material).is_some_and(|m| m.material_type == super::materials::MATERIAL_TYPE_SNOW);
-                let in_wide = !snow && (wide_planes.iter().chain(&open_planes).any(|p| sun_keeps(p, WIDE_LEAST_M, centre, radius)) || steps.iter().any(|s| sun_keeps(&s.planes, s.least_m(), centre, radius)));
+                let in_wide = !snow && (wide_planes.iter().chain(&open_planes).any(|p| sun_keeps(p, WIDE_LEAST_M, centre, radius)) || steps.iter().chain(&ship).any(|s| sun_keeps(&s.planes, s.least_m(), centre, radius)));
                 let in_light = !sun_only && picked.iter().zip(&reaches).any(|(&li, &reach)| !radius.is_finite() || centre.distance(lights[li].pos) < reach + radius);
                 // A kept map holds what stands still: no body skinned this frame.
                 let in_kept = !sun_only && mesh.prev_vertex_buffer.is_none() && fresh.iter().any(|f| !radius.is_finite() || centre.distance(f.pos) < f.reach + radius);
@@ -1574,8 +1579,8 @@ impl Renderer {
                 }
                 // As fine as it is only where a map is fine enough to show it.
                 if let Some(fine) = shape.filter(|s| !s.plain) {
-                    let flat = sun_texel;
-                    let wide = steps.iter().fold(WIDE_LEAST_M, |least, s| least.min(s.least_m()));
+                    let flat = if heads.is_empty() { sun_texel } else { 0.0 };
+                    let wide = steps.iter().chain(&ship).fold(WIDE_LEAST_M, |least, s| least.min(s.least_m()));
                     let in_lamps = || picked.iter().zip(&points).any(|(&li, &p)| fine.casts(Some(lights[li].pos), p)) || fresh.iter().any(|f| fine.casts(Some(f.pos), kept_lamps::Fresh::texel_m()));
                     if !(in_sun && fine.casts(None, flat) || in_wide && fine.casts(None, wide) || (in_light || in_kept) && in_lamps()) {
                         continue;
@@ -1773,6 +1778,8 @@ impl Renderer {
         let above = above.chain(steps.iter().map(|s| (&s.view, &s.planes, s.least_m(), false)));
         let above = above.chain(wide.iter().zip(&wide_planes).map(|(v, p)| (v, p, WIDE_LEAST_M, false)));
         let above = above.chain(open.iter().zip(&open_planes).map(|(v, p)| (v, p, WIDE_LEAST_M, false)));
+        // The whole ship's is the last of them.
+        let above = above.chain(ship.iter().map(|s| (&s.view, &s.planes, s.least_m(), false)));
         // The near view, its steps and the wide view hand a place on, each to the next.
         let sun_only = heads.len() + near.iter().count() + steps.len();
         let handed_on = sun_only + wide.iter().count();
@@ -1822,8 +1829,9 @@ impl Renderer {
         // Every view from above, and those of them past the Sun's own.
         let sun_views = views.len();
         let past_near = sun_only..sun_views;
+        let ship_at = ship.as_ref().map(|_| sun_views - 1);
         let from_above = FromAbove {
-            over: (!past_near.is_empty()).then_some(past_near.start),
+            over: (wide.is_some() || !open.is_empty()).then_some(past_near.start),
             first_sky: (!open.is_empty()).then_some(past_near.start + 1),
             skies: open.len().saturating_sub(1) as u32,
             look_round: open_sky::look_round(level.sky_views),
@@ -2057,6 +2065,12 @@ impl Renderer {
             let first = rows[0][1] as usize;
             ground.append(&mut rows, first + w * VIEW_ROWS);
         }
+        // The whole ship's view, once it has its place, and what the ship's outside needs to draw into it.
+        let mut ship_groups = None;
+        if let (Some(ask), Some(s), Some(k)) = (ship_ask, &ship, ship_at.filter(|&k| views[k].tile.2 > 0)) {
+            rows[2] = ship_shade::row(rows[0][1] as usize + k * VIEW_ROWS, &s.view, ask.middle);
+            ship_groups = Some(self.ship_shade.groups(&self.device, &self.queue, &ship_shade::told(&views[k], ask.middle), &self.local_shadows.dummy_view, self.local_shadows.atlas_view()));
+        }
         self.write_shadow_table(&rows);
         let drawn: Vec<usize> = (0..views.len()).filter(|&k| views[k].tile.2 > 0).collect();
         // Which drawn views have classic work: a caster the fast path does not take, or a skinned body
@@ -2107,6 +2121,28 @@ impl Renderer {
             })
             .collect();
         self.local_shadows.fast.upload(&self.device, &self.queue, &fast_views, &instances);
+        if super::triangles::asked(super::triangles::SHADOWS) {
+            let mut sum = super::triangles::Tally::default();
+            for &k in &drawn {
+                let v = &views[k];
+                let kind = match k {
+                    _ if k >= kept_from => "kept maps",
+                    _ if k >= sun_views => "lamps",
+                    _ if k < past_near.start => "near Sun",
+                    _ => "wide Sun",
+                };
+                for c in &casters {
+                    let kept = if v.ortho { sun_keeps(&view_planes[k], view_least[k], c.centre, c.radius) } else { !c.sun_only && face_keeps(&view_planes[k], &cam_planes, v.origin, v.range, v.texel_m, margin, cull_off || k >= kept_from, c.centre, c.radius) };
+                    let of = self.materials.get(c.obj.material).map_or(0.0, |m| m.material_type);
+                    let n = c.pool.map_or_else(|| self.meshes.get(c.obj.mesh).map_or(0, |m| m.index_count), |b| b.index_count) as u64 / 3;
+                    let one = if v.ortho { c.casts(None, view_least[k]) } else { c.casts(Some(v.origin), v.texel_m) };
+                    if kept && one && n > 0 {
+                        sum.add(&format!("{kind} type {of}"), format!("mesh {} (type {of}, {:.1} m)", c.obj.mesh, c.radius), n);
+                    }
+                }
+            }
+            log::info!("[Triangles] {} shadow maps: {}", drawn.len(), sum.said());
+        }
         // The GPU-driven casters: every plain caster in the arena once, every drawn view that has
         // one, and the instance buffer sized for every candidate pair (a face's casters within its
         // light's reach, every caster for the sun tile), so the cull can never run past it.
@@ -2208,9 +2244,11 @@ impl Renderer {
         // over a ring's deck or a planet's views of the sky, the room lights' faces, then the kept lamps' small
         // ones in the second layer, which is never cleared whole: each face is emptied as its turn comes.
         let (past_label, past_timer) = if open.is_empty() { ("Wide Shadow Pass", "gpu.shadow_wide") } else { ("Open Sky Pass", "gpu.open_sky") };
-        let groups: [(&'static str, &'static str, Vec<usize>); 4] = [
+        let of_the_ship = |k: usize| ship_at == Some(k);
+        let groups: [(&'static str, &'static str, Vec<usize>); 5] = [
             ("Near Sun Shadow Pass", "gpu.shadow_near", drawn.iter().copied().filter(|&k| k < past_near.start).collect()),
-            (past_label, past_timer, drawn.iter().copied().filter(|k| past_near.contains(k)).collect()),
+            (past_label, past_timer, drawn.iter().copied().filter(|&k| past_near.contains(&k) && !of_the_ship(k)).collect()),
+            ("Ship Shadow Pass", "gpu.shadow_ship", drawn.iter().copied().filter(|&k| of_the_ship(k)).collect()),
             ("Room Light Shadow Pass", "gpu.shadow_local", drawn.iter().copied().filter(|&k| k >= sun_views && k < kept_from).collect()),
             ("Kept Lamp Shadow Pass", "gpu.shadow_kept", drawn.iter().copied().filter(|&k| k >= kept_from).collect()),
         ];
@@ -2372,12 +2410,19 @@ impl Renderer {
                 let bodies_drawn = self.draw_skinned_shadow(&mut pass, |c, r| !past_near.contains(&k) && k < kept_from && body_in(k, c, r));
                 draws += bodies_drawn;
                 skinned_draws += bodies_drawn;
+                // What the ship's outside draws by itself.
+                if let Some([solids, _]) = ship_groups.as_ref().filter(|_| of_the_ship(k)) {
+                    self.shade_solids(&mut pass, solids);
+                }
             }
+        }
+        if let Some([_, leaves]) = &ship_groups {
+            self.shade_nearest(&mut encoder, leaves);
         }
         // ── 7. The partial casters into the transmittance atlas (cleared to "nothing here" first):
         //       each sheet into its view's tile at half the side, the per-draw loop (few sheets). ──
         let mut partial_draws = 0u32;
-        if let (false, Some((_, tview, _))) = (transmit_draws.is_empty(), self.local_shadows.transmit.atlas.as_ref()) {
+        if let (false, Some((_, tview, _))) = (transmit_draws.is_empty() && ship_groups.is_none(), self.local_shadows.transmit.atlas.as_ref()) {
             let tp = &self.local_shadows.transmit;
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Partial Caster Shadow Pass"),
@@ -2428,6 +2473,13 @@ impl Renderer {
                         gpu_commands += 1;
                     }
                 }
+            }
+            // The ship's leaves let through what their film does.
+            if let (Some([_, leaves]), Some(k)) = (&ship_groups, ship_at) {
+                let (x, y, s) = shadow_transmit::transmit_tile(views[k].tile);
+                pass.set_viewport(x as f32, y as f32, s as f32, s as f32, 0.0, 1.0);
+                pass.set_scissor_rect(x, y, s, s);
+                self.shade_leaves(&mut pass, leaves);
             }
         }
         draws += partial_draws;
@@ -2713,19 +2765,20 @@ mod tests {
         let s = AtlasView { ortho: true, tile: (0, 0, 2048), origin: Vec3::Y, texel_m: 0.015, partial: true, beyond: None, deep_m: 84.0, ..v };
         let above = FromAbove { over: Some(0), first_sky: Some(1), skies: 12, look_round: 0.5 };
         let rows = pack_table(&[(5, KIND_CUBE * KIND_STRIDE + 2)], &[], &[s, v], Some(0), above, 4096, 1.75, 16);
-        // Covers lights 0..=5: two lookup rows; views from row 4.
-        assert_eq!(rows[0], [6.0, 4.0, 1.0, 16.0]);
+        // Covers lights 0..=5: two lookup rows; views from row 5.
+        assert_eq!(rows[0], [6.0, 5.0, 1.0, 16.0]);
         assert_eq!(rows[1], [1.0, 2.0, 12.0, 0.5], "the views from above");
-        assert_eq!(rows[3][1], (KIND_CUBE * KIND_STRIDE + 2) as f32);
-        assert_eq!(rows[2], [0.0; 4]);
-        let b = 4 + VIEW_ROWS;
+        assert_eq!(rows[2], [0.0; 4], "no view over the whole ship");
+        assert_eq!(rows[4][1], (KIND_CUBE * KIND_STRIDE + 2) as f32);
+        assert_eq!(rows[3], [0.0; 4]);
+        let b = 5 + VIEW_ROWS;
         assert_eq!(rows[b], [1.0, 0.0, 0.0, 0.0]);
         assert_eq!(rows[b + 4], [512.0 / 4096.0, 1024.0 / 4096.0, 256.0 / 4096.0, 1.75 / 4096.0]);
         assert_eq!(rows[b + 5], [1.0, 2.0, 3.0, 0.01]);
-        assert_eq!(rows[4 + 5][3], -0.015, "an orthographic view's texel is negated");
+        assert_eq!(rows[5 + 5][3], -0.015, "an orthographic view's texel is negated");
         assert_eq!(rows[b + 6], [7.0, 0.0, 2.0, 0.0], "a perspective view's shadow reach, and the view after it that carries it on");
-        assert_eq!(rows[4 + 6], [0.0, 1.0, 0.0, 84.0], "an orthographic view has no reach to fade over, and says how deep it is; this one holds a sheet of glass or film (renderer/shadow_transmit.rs)");
-        assert_eq!(rows.len(), 4 + 2 * VIEW_ROWS);
+        assert_eq!(rows[5 + 6], [0.0, 1.0, 0.0, 84.0], "an orthographic view has no reach to fade over, and says how deep it is; this one holds a sheet of glass or film (renderer/shadow_transmit.rs)");
+        assert_eq!(rows.len(), 5 + 2 * VIEW_ROWS);
         // How large the light is sits in the one of the two places its kind of view leaves free.
         let soft = pack_table(&[], &[], &[AtlasView { light: SUN_SLOPE, ..s }, AtlasView { light: 0.3, ..v }], None, above, 4096, 1.75, 16);
         let (sun, lamp) = (soft[HEAD_ROWS + 6], soft[HEAD_ROWS + VIEW_ROWS + 6]);

@@ -126,29 +126,9 @@ impl Renderer {
         view: &wgpu::TextureView,
         sampler: &wgpu::Sampler,
     ) -> AlbedoBindGroup {
-        // The one-line wrapper (far rung, A8): the entry list is written
-        // ONCE, in the b14 variant below, with the tree atlas at binding 14.
-        self.build_albedo_group_from_view_b14(view, sampler, &self.tree_atlas_view)
-    }
-
-    /// The same two group-3 bind groups with binding 14 OVERRIDDEN: `b14`
-    /// takes the slot the tree atlas normally rides (`tree_atlas_tex`,
-    /// read only by the vegetation branches). The cloud profile atlas
-    /// (perf increment 4, the far rung) rides here for every cloud-side
-    /// group - the march, the shell, the Low sheet, the bake's calibration
-    /// source and the mip passes - so the profile needed NO bind-group-
-    /// layout change (every entry at every site, the v0.1029 rule). Every
-    /// other caller goes through `build_albedo_group_from_view`, which
-    /// passes the tree atlas.
-    pub(super) fn build_albedo_group_from_view_b14(
-        &self,
-        view: &wgpu::TextureView,
-        sampler: &wgpu::Sampler,
-        b14: &wgpu::TextureView,
-    ) -> AlbedoBindGroup {
         // Binding 11 is the far homes' pictures, which only the ring floors' materials have: the
         // ground array stands in, unread.
-        self.build_albedo_group_with(view, sampler, b14, &self.ground_textures.view)
+        self.build_albedo_group_with(view, sampler, &self.tree_atlas_view, &self.ground_textures.view)
     }
 
     /// THE ONE ENTRY LIST, with the two bindings a caller may set: `b14` (above) and `pictures`, the

@@ -1,6 +1,6 @@
 // Rotation-invariant radial luminance profile about the nadir pixel: mean in
 // concentric annuli. Usage: node scripts/cloud-radial-profile.js CX CY [--step=N] [--srgb] a.png b.png ...
-// Default annuli 0/150/300/450/600/800/1000 px; --step=N (far rung, G0b) uses
+// Default annuli 0/150/300/450/600/800/1000 px; --step=N uses
 // N-px annuli out to the frame corner, and prints each annulus's ratio to the
 // median annulus (an annulus above 3x the median inside the predicted band is
 // the HARD-vs-auto ring the prove-red looks for).

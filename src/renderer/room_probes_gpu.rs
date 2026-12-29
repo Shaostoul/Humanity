@@ -59,6 +59,7 @@ use super::room_probes::{
     ResidencyStep, RoomBox, Sun, FACE_ROOMS, FACE_TILE, HEADER_BYTES, MAX_AMBIENT_ROOMS, MAX_SEEDS_PER_FRAME, NORMAL_BIAS_M,
     ROOM_BYTES, ROOM_UNLIT_SHIFT, SKY_LIGHT_UNITS, GI_SCALE, GROUND_ALBEDO, settled_hysteresis, RoomGrid, LISTED_AT, ROOMS_AT,
 };
+use super::room_stands::Stands;
 use super::{pipeline, Renderer};
 
 /// Probes the update refreshes per frame, at most.
@@ -215,6 +216,8 @@ pub struct RoomGi {
     eye_lamps: Vec<usize>,
     /// Whether the eye is under the open air: in no room, or in one with no lid (a yard, a street on a ring).
     eye_outside: bool,
+    /// The rooms are a hall's that stands on a planet (`update_room_gi`).
+    pub(super) on_a_planet: bool,
     /// When the dev drop (`debug/room_gi.json`) was last written.
     dumped_at: Option<std::time::Instant>,
 }
@@ -470,6 +473,7 @@ impl RoomGi {
             at_eye: None,
             eye_lamps: Vec::new(),
             eye_outside: true,
+            on_a_planet: false,
             dumped_at: None,
         }
     }
@@ -967,9 +971,16 @@ impl Renderer {
     /// far plate of the ring's floor is as near as a box can be), `eye` is the render camera, and `sky_up` is the local
     /// up in the hull frame when this frame has a sky-view table (None aboard
     /// a station in orbit, where the glass lid looks out at space).
-    pub fn update_room_gi(&mut self, shift: &dyn Fn(Vec3) -> Vec3, eye: Vec3, sky_up: Option<Vec3>) {
+    ///
+    /// `hall`: the rooms are a hall's that stands on a planet, and where (room_stands.rs). Then all below is in the
+    /// hall's own axes, and `shift` moves nothing. A hall has one storey: no floor of the ship's is between its lamps.
+    pub fn update_room_gi(&mut self, shift: &dyn Fn(Vec3) -> Vec3, hall: Option<Stands>, eye: Vec3, sky_up: Option<Vec3>) {
         let _cost = humanity_core::frame_costs::stage("cpu.room_probes");
+        let stands = hall.unwrap_or(Stands::ABOARD);
+        let eye = stands.place(eye);
+        let turned: Option<Vec<RoomLight>> = hall.map(|h| self.cur_lights.iter().map(|l| h.lamp(l)).collect());
         let gi = &mut self.room_gi;
+        gi.on_a_planet = hall.is_some();
         let render_rooms: Vec<RoomBox> = gi.rooms.iter().map(|r| r.shifted(shift((r.min + r.max) * 0.5))).collect();
         let (gmin, gmax) = render_rooms.iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(a, b), r| {
             (a.min(r.min), b.max(r.max))
@@ -1012,7 +1023,7 @@ impl Renderer {
         for (slot, &i) in order.iter().enumerate() {
             slot_of[i] = slot as u32;
         }
-        let owned = assign_lights(&render_rooms, &self.cur_lights);
+        let owned = assign_lights(&render_rooms, turned.as_deref().unwrap_or(&self.cur_lights));
         // The lamps in the open: in no room that is closed.
         let mut outside = vec![true; self.cur_lights.len()];
         for (_, lamps) in render_rooms.iter().zip(&owned).filter(|(room, _)| !room.open) {
@@ -1042,7 +1053,7 @@ impl Renderer {
         let mut table: Vec<GiRoomGpu> = Vec::with_capacity(render_rooms.len().max(1));
         for &i in &order {
             let first_light = packed_lights.len() as u32;
-            packed_lights.extend(owned[i].iter().map(|&k| gpu_packed(&self.cur_lights[k])));
+            packed_lights.extend(owned[i].iter().map(|&k| gpu_packed(&turned.as_deref().unwrap_or(&self.cur_lights)[k])));
             packed_lights.extend(unlit_of(i).iter().map(|&k| gpu_packed(&render_unlit[k])));
             let unlit = unlit_of(i).len() as u32;
             // Where only each room's box is traced DDGI's visibility test is an
@@ -1063,7 +1074,7 @@ impl Renderer {
         // offset by it before `set_point_lights` earlier this frame. Written
         // whether or not room GI is on: a floor is lighting, not bounce.
         let render_slabs: Vec<OccluderSlab> =
-            if gi.slabs_off { Vec::new() } else { gi.slabs.iter().filter_map(|s| s.laid(shift)).collect() };
+            if gi.slabs_off || hall.is_some() { Vec::new() } else { gi.slabs.iter().filter_map(|s| s.laid(shift)).collect() };
         // The sun's list (`room_probes::layered_rows`): the slabs grouped into
         // layers behind a layer row each, so a fragment crosses each layer's
         // plane once and skips a layer its path misses (a low sun's), and
@@ -1131,10 +1142,11 @@ impl Renderer {
         let rewrite_lights = !runs.is_empty() || gi.slab_runs_live || outside.contains(&true);
         gi.slab_runs_live = runs.iter().any(|r| r.1 > 0);
         let header = GiHeaderGpu {
-            gmin: [gmin.x, gmin.y, gmin.z, if on { 1.0 } else { 0.0 }],
+            gmin: [gmin.x, gmin.y, gmin.z, if !on { 0.0 } else if hall.is_some() { 2.0 } else { 1.0 }],
             gmax: [gmax.x, gmax.y, gmax.z, gi.grid.side as f32],
             info: [render_rooms.len() as u32, gi.residency.resident_probes(), gi.layout.irr_per_row, gi.layout.depth_per_row],
             atlas: [gi.layout.width, gi.layout.height, gi.layout.depth_y0, sun_list.len() as u32],
+            to_rooms: stands.rows(),
         };
         if grew {
             self.rebuild_camera_bind_groups();
@@ -1203,8 +1215,8 @@ impl Renderer {
         gi.frame = gi.frame.wrapping_add(1);
         let [blocks, things] = gi.blocks.params(gi.frame);
         let (sd, sc, si) = near_light;
-        let sun_dir = Vec3::from(sd).normalize_or_zero();
-        let up = sky_up.unwrap_or(Vec3::Y).normalize_or_zero();
+        let sun_dir = stands.way(Vec3::from(sd).normalize_or_zero());
+        let up = sky_up.map_or(Vec3::Y, |up| stands.way(up)).normalize_or_zero();
         let params = GiParamsGpu {
             rot: [rot.row(0).extend(0.0).to_array(), rot.row(1).extend(0.0).to_array(), rot.row(2).extend(0.0).to_array()],
             sun_dir: [sun_dir.x, sun_dir.y, sun_dir.z, si * GI_SCALE],
@@ -1214,7 +1226,7 @@ impl Renderer {
             // estimate whole (room_probes::settled_hysteresis).
             misc: [settled_hysteresis(reuse), 0.0, NORMAL_BIAS_M, 0.0],
             counts: [traced, gi.scratch_layout.irr_per_row, gi.scratch_layout.depth_per_row, gi.scratch_layout.depth_y0],
-            true_sun: self.true_sun.extend(if self.moon.is_some() { 1.0 } else { 0.0 }).to_array(),
+            true_sun: stands.way(self.true_sun).extend(if self.moon.is_some() { 1.0 } else { 0.0 }).to_array(),
             moonlight: self.moon.map_or([0.0; 4], |m| (Vec3::from(m.above) * GI_SCALE).extend(0.0).to_array()),
             outside_above: deck.map_or([0.0; 4], |r| (Vec3::from(r.from_above) * GI_SCALE).extend(1.0).to_array()),
             outside_below: deck.map_or([0.0, 0.0, 0.0, GROUND_ALBEDO], |r| (Vec3::from(r.from_below) * GI_SCALE).extend(0.0).to_array()),
@@ -1230,7 +1242,7 @@ impl Renderer {
             gi.dumped_at = Some(std::time::Instant::now());
             let sun = Sun { dir: sun_dir, color: sc, intensity: si };
             let lights: Vec<Vec<super::light::RoomLight>> =
-                owned.iter().map(|o| o.iter().map(|&k| self.cur_lights[k]).collect()).collect();
+                owned.iter().map(|o| o.iter().map(|&k| turned.as_deref().unwrap_or(&self.cur_lights)[k]).collect()).collect();
             write_dev_drop(gi, &render_rooms, &lights, sun, eye, cam_room);
         }
         if gi.rebind {
@@ -1619,6 +1631,7 @@ mod tests {
             gmax: [58.0, 4.0, 40.0, 1.0],
             info: [2, n, gi.layout.irr_per_row, gi.layout.depth_per_row],
             atlas: [gi.layout.width, gi.layout.height, gi.layout.depth_y0, 0],
+            to_rooms: Stands::ABOARD.rows(),
         };
         let table = [
             pack_room(&hall, 0, gi.counts[0], Placement { first_probe: first, weight: 1.0 }, 0, 1, false),

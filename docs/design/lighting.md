@@ -218,6 +218,8 @@ Leaves and grass in the light, whose Simplified has none of them; showcase `leaf
   others 2005). Each blade of a lawn is told the way its own face looks, turned to its two sides so that it shines as a hollow one
   does; it is still lit by mostly the sky's direction, as the ground under it is, so a lawn stays as light where its blades end. The
   wind turns the shine as it bends the blade (`blade_ways`), so a gust runs over a lawn as light.
+- **What it costs**, all of it together, on an RTX 4070 at 2560 wide (2026-12-26): 0.2 to 0.8 ms in most views of home 1's garden,
+  its gate and its trees at noon and at 20:00, 1.7 at most.
 - **Ribs and veins** (`renderer/leaf_pictures.rs`, `leaf_look`). The operator, 2026-12-25: "Then leafs have veins and stuff in them. They're
   not all perfectly opaque, many are translucent." Each kind of leaf or petal can have one picture of 256 by 256 dots, shared by all of its
   leaves: how thick it is at each place, against an ordinary leaf, and how its upper face rises and falls. Light comes through by
@@ -258,8 +260,8 @@ video memory (`max_probes x 3,392 B + 712,800 B`) are `data/gui/bounced_light_de
   Setting: "Room light shadows" (Off, Simplified, Full). Plans: [local-light-shadows.md](local-light-shadows.md)
   and [sun-cascades.md](sun-cascades.md).
 - **Clouds** dim the leading light over everything under them, and grey the sky's (2026-12-22,
-  `cloud_shade.rs`): each frame a 256 x 256 map of the land to 48 km round the camera is worked out from the
-  clouds' own atlas ([cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md)), and every surface, the haze and
+  `cloud_shade.rs`): each frame a 256 x 256 map of the land to 48 km round the camera is worked out along the
+  Sun's rays, the light from overhead from the clouds' own atlas ([cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md)), and every surface, the haze and
   the light shafts read it (`cloud_shade`, `08-sky-light.wgsl`): how much of the Sun gets through toward this
   place, how much of the sky is cloud, and how much daylight the clouds pass on. Until then only textured
   ground darkened, by up to 35%. Not yet shaded: the rooms' bounced light.
@@ -345,7 +347,16 @@ roof have opened. So by day what is under `own.dark.below` (0.25) times what the
 (`keeps` 0.5 of every halving is left), at most 2.5 times (`most`). It goes by the dark things round a spot, as above, so the sky beside a
 beam puts no rim on it and a rib stays darker than its plate. Black space is no dark thing: it counts for nothing, and a spot is lifted
 the less the brighter it is itself, not at all at three times where it begins (2026-12-26). It begins where the eye is used to 300 nits and is in full from 1,500
-(`by_day`): out of doors by day. In rooms and at night nothing is lifted, nor are the stars. Showcase `{"eye_own":"bright"}` leaves only the
+(`by_day`): out of doors by day. In rooms and under the stars nothing is lifted, nor are the stars.
+
+**And under a street's lamps** (`at_night`, 2026-12-26). In a lit square at 20:00 the palest face in a row sent back five times the light of the
+darkest, which is what their skins differ by, and the screen showed it twelve times as bright: near black the tone curve makes a tenth as much light
+a thirtieth as bright. So a very dark face three metres off had hardly any eyes or mouth. The opening of the day put on there did nothing for it (tried 2026-12-26):
+a face under lamps is a fifth of what the eye is used to, just where the day's rule begins, and the dark roof over it, a tenth, came out twice as
+bright. So the night has numbers of its own: it begins sooner, at `below` 0.6, and does less (`keeps` 0.6, `most` 1.8), from 0.4 nits, in full
+from 1 to 8, and gone at 30, where a lit room begins. The meter does not follow it: `by_day` alone tells the meter that it is day.
+Seen in the game that evening with these numbers: the darkest of five faces is shown at 0.58 percent of white in place of 0.31, the others up to a third
+brighter, paving and garden as before. Beginning at 1.0 lifted that face to 0.84, but pale ghosts of the clothes lay on the asphalt round them. Showcase `{"eye_own":"bright"}` leaves only the
 first half on.
 
 **Stars beside something sunlit** (2026-12-26). In space they were drawn as if nothing else were in view. Now they step back by what the eye is used
@@ -381,6 +392,17 @@ and its yellow and red walls, which stand in the lamps' much whiter light, came 
 stand in no list, so the processor does the shader's own sum for them (`street_light.rs`, the copy of `pbr/87-street-lamps.wgsl`); and on a
 ring's deck the places are half a metre over the deck however high the eye is, so from a balcony the street's lamps still count. The compute pass that counts the brightness reads the sky's and the room's
 colour on its way, and the processor reads them with the counts. In next to no light it drifts back to white.
+
+**A low Sun is not white** (2026-12-26, `on_level_ground` in `exposure.rs`). Under a sky the Sun counts as much as level ground gets of it: in full
+from 30 degrees up, a fourteenth at two degrees, nothing when it sets. The ground and an eye get the sky's light then, so that is the
+evening's white, and what still faces the Sun is golden and then red. Counted in full, eyes took the sunset's own orange for white, and
+clouds were gray before a green sky.
+
+**Nobody takes a sunset for white** (2026-12-26, `Numbers::evening_at`). Seen in the game with the rule above alone, clouds at sunset were a brown
+gray and the sky from 5 km up olive: the eye got used to the blue of the sky and to the violet after it, and took both away. With the Sun low
+the light under a sky now counts as strongly as ever and has no colour for the eye: from 12 degrees over the horizon down to 4 by and by, whole until
+8 under it, and back at 14 under it (`evening`, `data/lighting/exposure.ron`). Lamps keep their colour for the eye, so a lamp-lit street at dusk is
+as white as at night. By day nothing changes.
 
 **Only what that light lights** (`White::shown`, `as_used_to` in `present.wgsl`). Each part of an eye gets used to what it looks at, so a lit
 window across an amber street is the colour it is; while the whole picture was whitened for the amber, every such window and glasshouse at night

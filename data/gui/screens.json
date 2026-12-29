@@ -11,6 +11,11 @@
     "reach_per_diagonal": 1.75,
     "reach_max_m": 25.0
   },
+  "refresh": {
+    "_comment": "How many times a second a page on a wall is looked at again while nobody points at it: quiet_per_s while nothing on it moves, moving_per_s at most while something does. A page in use and a playing video are drawn every frame.",
+    "quiet_per_s": 2.0,
+    "moving_per_s": 10.0
+  },
   "sizes": {
     "min_m": [0.2, 0.12],
     "max_m": [8.0, 5.0],

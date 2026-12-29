@@ -114,15 +114,13 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     "gpu.shadow",
     "gpu.sky_view",
     // The whole cloud deck is encoded inside `render_celestial_onto`, under
-    // `cpu.celestial`; its five (plus two calibration) passes have no
+    // `cpu.celestial`; its five passes have no
     // per-pass CPU twin.
     "gpu.cloud_light",
     "gpu.cloud_shade",
     "gpu.cloud_screen",
     "gpu.cloud_resolve",
     "gpu.cloud_composite",
-    "gpu.cloud_profile",
-    "gpu.cloud_profile_calib",
     // The fullscreen emission pass (the aurora above the cloud deck), also
     // encoded inside `render_celestial_onto` with no per-pass CPU twin.
     "gpu.aurora",
@@ -165,6 +163,8 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     // The wide view over a ring's deck (2026-12-22, renderer/local_shadows.rs): drawn inside
     // `cpu.shadow_near`'s stages with the near sun view, so no per-pass CPU twin.
     "gpu.shadow_wide",
+    // The view over the whole ship (2026-12-26, renderer/ship_shade.rs): drawn in the same stage.
+    "gpu.shadow_ship",
     // The small maps kept for every near lamp (2026-12-23, renderer/kept_lamps.rs): drawn inside `cpu.shadow_local`.
     "gpu.shadow_kept",
     // What stands over each place on a planet (2026-12-22, renderer/open_sky.rs): drawn in the same stage.

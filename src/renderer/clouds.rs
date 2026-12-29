@@ -189,6 +189,17 @@ pub fn cloud_sky_hue(level: [f32; 3]) -> [f32; 3] {
     let peak = l[0].max(l[1]).max(l[2]);
     l.map(|x| x / peak)
 }
+/// A planet's air as its clouds ask for the Sun through it (`cloud_sun_air`, 40-clouds.wgsl): what it takes from light coming straight
+/// down in red, green and blue, and the height in km by which it thins out; what its haze takes, that one's height, how much
+/// ozone there is, and how high in km. Zeros for a planet without air: the Sun fades out there by a plain curve.
+pub fn air_rows(def: &humanity_terrain::planet::PlanetDef) -> [[f32; 4]; 2] {
+    use super::atmo_luts::{MIE_EXT, MIE_H_RATIO, OZONE_ALT_H};
+    let Some(c) = def.atmosphere_color else { return [[0.0; 4]; 2] };
+    let km = def.scale_height_or_default() / 1000.0;
+    let down = super::atmosphere::TAU_RAYLEIGH * c[3];
+    [[c[0] * down, c[1] * down, c[2] * down, km], [def.haze * MIE_EXT, km * MIE_H_RATIO, def.ozone, km * OZONE_ALT_H]]
+}
+
 /// Mirrors `CLOUD_AMB_BOUNCE` (clouds depth increment): ground-bounce
 /// ambient lighting cloud undersides from below, fading to zero at the top.
 pub const CLOUD_AMB_BOUNCE: f32 = 0.05;
@@ -1421,8 +1432,8 @@ mod tests {
         }
     }
 
-    /// From 700 km and more most clouds are smaller than a pixel or two: the march is not asked there, or its largest cells are seen, white balls 45 km
-    /// wide. Shadows on far ground read the same cover, or they lie where no cloud is.
+    /// From far away (`CLOUD_FAR_ALONE_KM`) most clouds are smaller than a pixel or two: the march is not asked there, or its largest cells are seen, white
+    /// balls 45 km wide. Shadows on far ground read the same cover, or they lie where no cloud is.
     ///
     /// Seen red 2026-12-26 with the march added to the far view: "the far view alone".
     #[test]
@@ -1434,7 +1445,13 @@ mod tests {
         assert!(far < near, "the far view is asked first and spares the march");
         let ground = part("90-fragment-main.wgsl");
         assert!(ground.contains("cloud_far_shade(") && !ground.contains("cloud_weather("), "far ground is shaded by the cover that is seen");
-        assert!(part("42-cloud-far.wgsl").contains("cloud_weather_wound("), "both read one weather");
+        let near = part("08-sky-light.wgsl");
+        assert!(near.contains("let seen = 1.0 - cloud_far_share(") && near.contains("let under = seen * "), "and not by near clouds that are not drawn");
+        let view = part("42-cloud-far.wgsl");
+        assert!(view.contains("cloud_weather_wound("), "both read one weather");
+        // Where the march and the far view are both drawn the picture costs both, and evenly spread balls are seen.
+        let km = |name: &str| view.split_once(&format!("const {name}: f32 = ")).expect(name).1.split_once(';').expect("its end").0.parse::<f32>().expect("a number");
+        assert!(km("CLOUD_FAR_FROM_KM") >= 30.0 && km("CLOUD_FAR_ALONE_KM") <= 200.0, "where the far view takes over");
     }
 
     #[test]
@@ -1516,38 +1533,6 @@ mod tests {
         assert!(clear < earth && earth < overcast, "not monotonic");
         assert!(overcast > 0.6, "coverage 1 should blanket: {overcast}");
         assert!((0.15..0.8).contains(&earth), "earth band off: {earth}");
-    }
-
-    #[test]
-    fn wgsl_map_pixel_angle_matches_the_octa_size() {
-        // The temporal map's LOD footprint is a FUNCTION of the extent:
-        // pix_ang = sqrt(2 k) * (2 / N), whose k = 2 (full sphere) value
-        // is the classic 4/N Lambert texel. Since the 4096-map brute
-        // force, N is a deliberate FOOTPRINT constant (the 2048-map
-        // angular size), decoupled from CLOUD_OCTA_SIZE: the stored map
-        // spatially supersamples the band-limited field at quarter-march
-        // cadence, and the march footprint must NOT shrink with storage
-        // (it would multiply per-ray step counts). The lock here: the
-        // denominator stays 2048 AND the stored map is at least that -
-        // shrinking the map below the footprint grid would silently
-        // undersample.
-        let wgsl = crate::renderer::shader_loader::assembled_pbr_source();
-        let needle = "sqrt(2.0 * cloud_map_k()) * (2.0 / ";
-        let start = wgsl
-            .find(needle)
-            .expect("cloud_pix_ang_map extent expression missing");
-        let rest = &wgsl[start + needle.len()..];
-        let end = rest.find(')').expect("unterminated expression");
-        let d: f32 = rest[..end].trim().parse().expect("unparseable denominator");
-        assert!(
-            (d - 2048.0).abs() < 0.5,
-            "cloud_pix_ang_map footprint denominator {d} != 2048"
-        );
-        assert!(
-            crate::renderer::cloud_temporal::CLOUD_OCTA_SIZE as f32 >= d,
-            "octa map ({}) smaller than the footprint grid ({d})",
-            crate::renderer::cloud_temporal::CLOUD_OCTA_SIZE
-        );
     }
 
     /// The clouds' places, their families and the shadows they throw on far ground all drift by one angle, so a shadow stays under its
@@ -2405,3 +2390,7 @@ mod cloud_noise_lattice_kat {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "cloud_sun_tests.rs"]
+mod sun_tests;

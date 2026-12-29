@@ -44,14 +44,16 @@ pub(crate) fn hold_fault(on: bool) {
 }
 
 /// Which solid things are drawn for their depth first (`hold_first`), and the check's own fault: what is cut out by a picture too.
-static FIRST: AtomicU8 = AtomicU8::new(NONE_FIRST);
+static FIRST: AtomicU8 = AtomicU8::new(PLAYED);
 static CUT_OUTS_TOO: AtomicBool = AtomicBool::new(false);
 pub(crate) const NONE_FIRST: u8 = 0;
-#[cfg(feature = "native")]
 pub(crate) const ALL_FIRST: u8 = 1;
 pub(crate) const LARGE_FIRST: u8 = 2;
 /// Nobody's depth first, but the solid pipeline for what is solid.
 pub(crate) const SOLID_ALONE: u8 = 3;
+/// What everyone plays with: the picture is the same dot for dot, and the square's scene at 20:00 took 20 ms of the card in place of 37
+/// (RTX 4070, 2560x1387, 2026-12-26; docs/design/render-frame.md).
+pub(crate) const PLAYED: u8 = ALL_FIRST;
 /// A large thing: this much from its middle to its farthest corner, metres.
 const LARGE_M: f32 = 1.0;
 
@@ -85,7 +87,7 @@ pub(crate) fn set_nearest(how: u8) {
     NEAREST.store(how, Ordering::Relaxed);
 }
 
-/// MEASURING ONLY: whether the scene is drawn as one pass for each kind of thing, each with a time of its own.
+/// For measuring: whether the scene is drawn as one pass for each kind of thing, each with a time of its own (the showcase's `by_kind`).
 static BY_KIND: AtomicBool = AtomicBool::new(false);
 
 #[cfg(feature = "native")]
@@ -355,6 +357,22 @@ impl Renderer {
         }
     }
 
+    /// The scene's triangles by kind, in the log (triangles.rs).
+    fn say_triangles(&self, things: &[Thing<'_>], first: usize) {
+        let mut sum = super::triangles::Tally::default();
+        for t in things {
+            let [_, _, _, radius] = t.shape.bounds;
+            let of = self.materials.get(t.material).map_or(0.0, |m| m.material_type);
+            sum.add(KINDS[self.kind_of(t)].rsplit('_').next().unwrap_or_default(), format!("mesh {} (type {of}, {radius:.1} m)", t.mesh), t.shape.index_count as u64 / 3);
+        }
+        for d in self.copies.drawn() {
+            if let Some(m) = self.meshes.get(d.mesh) {
+                sum.add("copies", format!("copies of mesh {} ({:.1} m)", d.mesh, m.bounds[3]), m.index_count as u64 / 3 * d.at.len() as u64);
+            }
+        }
+        log::info!("[Triangles] the main scene ({first} things for their depth before it): {}", sum.said());
+    }
+
     /// MEASURING ONLY: the scene as one pass for each kind, each with a time of its own (after the solid things' depth, where that goes first).
     fn hand_over_by_kind<const N: usize>(&self, targets: &Targets<'_, N>, shared: &Shared<'_>, solid: &[Thing<'_>], things: &[Thing<'_>], copies: Option<(usize, usize)>, grass: Option<usize>, strands: &[strands::Shown]) {
         let mut encoder = new_encoder(&self.device);
@@ -414,6 +432,9 @@ impl Renderer {
         let targets = Targets { first: [colour(), motion, near, surf], then: [colour(), motion_then, near_then, surf_then], depth: &self.depth_view };
         let shared = self.shared_by_draws();
         let solid: Vec<Thing<'_>> = things.iter().copied().filter(|t| t.first).collect();
+        if gpu_id == "gpu.scene" && super::triangles::asked(super::triangles::SCENE) {
+            self.say_triangles(things, solid.len());
+        }
         if BY_KIND.load(Ordering::Relaxed) && gpu_id == "gpu.scene" {
             return self.hand_over_by_kind(&targets, &shared, &solid, things, copies, grass, strands);
         }
@@ -592,6 +613,13 @@ mod tests {
             assert!(!goes_first(NONE_FIRST, true, radius) && !goes_first(SOLID_ALONE, true, radius) && goes_first(ALL_FIRST, true, radius));
             assert_eq!(goes_first(LARGE_FIRST, true, radius), !(radius < 1.0), "{radius} m");
         }
+    }
+
+    /// What everyone plays with leaves out what is hidden before it is lit.
+    #[test]
+    fn what_is_hidden_is_not_lit() {
+        assert!(goes_first(PLAYED, true, 5.0) && !goes_first(PLAYED, false, 5.0));
+        assert_eq!(FIRST.load(Ordering::Relaxed), PLAYED, "and the switch starts there");
     }
 
     /// As many pieces as hands where there is enough to draw, as even as they come; few things stay in one.

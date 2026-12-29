@@ -10,7 +10,6 @@
 > `docs/PRIORITIES.md`). Every mechanism below was re-read in the tree.
 > Numbers are measured or arithmetic on measured numbers; a hypothesis says
 > so and carries the experiment that kills it. Companions:
-> `docs/design/cloud-far-rung.md` (the contract style this follows),
 > `docs/design/cloud-sun-shadow-cache.md` (the increment pattern that
 > worked), the v0.1282 to v0.1288 blocks of `docs/PRIORITIES.md`.
 
@@ -105,10 +104,7 @@ zero-initialisation), dynamically indexed at lines 654, 659, 679, 698, 700,
 `g_bc_width` (36 B) at 612 and 617, plus the `var<private>` `GROUND_*` tables
 at `20-surface-detail.wgsl:396` to `409`. It is reachable from `fs_main`
 through `cloud_layer` (`90-fragment-main.wgsl:927`), so a backend cannot
-dead-strip it from that entry point. It is NOT reachable from `fs_shadow`, and
-the far-rung arrays (`45-cloud-temporal.wgsl:671` to `1012`, up to about
-1.3 KB) live in `fs_cloud_profile_bake`, a separate entry point, so those do
-not bear on `fs_main`.
+dead-strip it from that entry point. It is NOT reachable from `fs_shadow`.
 
 `docs/PRIORITIES.md:1297` already recorded the mechanism in the pass it was
 built for: "the per-invocation slot arrays spill to local memory and a ray

@@ -60,7 +60,6 @@ When a page covers the world, `frame_world_passes::run` only clears the swapchai
 | 5a | Tree card cull (compute) | `celestial.rs:692`, `tree_card_cull.rs` | compact card index ranges, indirect draws | patch arena, camera and light uniforms | `gpu.card_cull` |
 | 5b | Sun Shadow Pass | `celestial.rs:727` | the far sun map, 4096 x 4096 depth, standard Z (cleared to 1.0) | the celestial list | `gpu.shadow` |
 | 5c | Sky-view table | `celestial.rs:939`, `sky_view.rs` | the sky-view table (group 3 binding 13) | atmosphere tables | `gpu.sky_view` |
-| 5d | Cloud far-rung calibration, profile bake and mips | `celestial.rs:1179` onward | the cloud profile atlas | cloud noise volumes, weather map | `gpu.cloud_profile_calib`, `gpu.cloud_profile` |
 | 5e | Cloud Light Bake, Cloud Shade, Cloud March, cloud resolve | `celestial.rs:1335` to `:1480`, `cloud_shade.rs`, `cloud_resolve.rs` | cloud sun-shadow atlas; the map of the clouds' shade, copied beside the sky's table; the quarter-size march pair; the half-size accumulation pair | noise, weather, last frame's accumulation | `gpu.cloud_light`, `gpu.cloud_shade`, `gpu.cloud_screen`, `gpu.cloud_resolve` |
 | 5f | Celestial Pass | `celestial.rs:1507` | scene colour (loaded), motion (**cleared**), depth (**cleared**) | far sun map, shadow atlas, every group 0 and 3 texture | `gpu.celestial` |
 | 5g | Cloud composite (camera outside the air) | `celestial.rs:1682`, `cloud_composite.rs` | scene colour, premultiplied over | depth, the accumulation | `gpu.cloud_composite` |
@@ -73,7 +72,7 @@ When a page covers the world, `frame_world_passes::run` only clears the swapchai
 | 8 | God rays | `scene_draw.rs:596`, `godrays.rs` | scene colour, screen blend | the celestial depth | `gpu.godrays` |
 | 9 | The ground's distance (compute, 2026-12-23), while the near shade is on or there is something in the air | `view_distance.rs` `read_ground_distance`, `view_distance.wgsl` | how far off a planet's ground is, metres | the celestial depth, before row 11 clears it | `gpu.view_distance` |
 | 10 | Room probe update (compute) | `engine/room_gi.rs` `before_scene`, `room_probes_gpu.rs` | the room probe atlas (group 0 binding 5) | the room table | `gpu.room_probes` |
-| 11 | Scene Overlay Pass (despite the label, the opaque near scene) | `scene_draw.rs` `render_scene_onto`, `scene_share.rs` `hand_over_scene` | scene colour (loaded), motion (cleared only if no celestial pass ran), depth (**cleared**) | everything group 0 and 3 hold; compute-skins near bodies first. Since 2026-12-25 only what can be in view (`in_view.rs`), and cut into up to five passes after each other, written down and finished on as many cores; all are timed as one | `gpu.skinning`, `gpu.scene` |
+| 11 | Scene Overlay Pass (despite the label, the opaque near scene) | `scene_draw.rs` `render_scene_onto`, `scene_share.rs` `hand_over_scene` | scene colour (loaded), motion (cleared only if no celestial pass ran), depth (**cleared**) | everything group 0 and 3 hold; compute-skins near bodies first. Since 2026-12-25 only what can be in view (`in_view.rs`), and cut into up to five passes after each other, written down and finished on as many cores; all are timed as one. Since 2026-12-26 a pass without colours goes before them, with every solid thing for its depth, so that what is hidden is never lit: the same picture dot for dot, and at 20:00 the scene took 22 ms in place of 36 in home 1's garden and 20 in place of 36 on the square (RTX 4070, 2560x1387, everything at its best). Showcase `depth_first` "0" leaves it out | `gpu.skinning`, `gpu.scene` |
 | 11b | The far gardens' pictures (2026-12-21) | `frame_world_passes.rs` after `render_scene_onto`, `plant_impostors.rs` `render_impostors_onto` | scene colour, motion and depth (all loaded; depth written) | the picture arrays (its own group 1), the camera (group 0); its instances from `plot_gardens::impostor_instances`. Skipped when none are in reach or Far gardens is off | `gpu.impostors` |
 | 11c | The near shade (2026-12-23): the scene's distances joined to the ground's (compute), the answers, then multiplied over | `view_distance.rs` `view_distance_scene`, `near_shade.rs` `render_near_shade_onto`, `near_shade.wgsl` | the distances and four smaller copies; a picture of answers; then scene colour, multiplied | the scene depth, each surface's word on its light (row 11's third target), the lamps | `gpu.view_distance`, `gpu.near_shade`, `gpu.near_shade_over` |
 | 11c2 | Sky Cube (compute), then Reflections (2026-12-22) | `frame_world_passes.rs` after the near shade, `reflect.rs` `render_reflections_onto`, `sky_cube.rs` | the sky cube (only on a planet); then scene colour, added | the sky's picture; the surface target, motion, depth, the rooms and the ring (group 0), the sky cube, the rooms' pictures. Skipped with Surface reflections off | `gpu.sky_cube`, `gpu.reflect` |
@@ -111,8 +110,8 @@ multi-draw indirect carrying each patch's ground and then its kept tree cards
 (`draw_patches_main`); and the instanced grass sward in one draw. Step 5i draws the atmosphere
 shells, the cloud shell, the sea and the Sun's blended core, grouped by planet layer band
 (`renderer/celestial_order.rs`, never by class), with the sea last whenever the camera is inside the
-air or under water. Its cloud passes are summarised here only; their contracts are in
-[cloud-far-rung.md](cloud-far-rung.md) and [cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md).
+air or under water. Its cloud passes are summarised here only; the sun cache's contract is in
+[cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md).
 
 ### 2.3 Shadows: two maps
 
@@ -216,7 +215,6 @@ The order of the passes is code, not data, and is not something to mod.
 | Shadow atlas caster arena | `local_shadows.rs:1265`, `shadow_gpu.rs:459` | every mesh copied in again |
 | Cloud accumulation | `celestial.rs:448`, `cloud_resolve.rs:44` | dropped every frame |
 | Cloud sun-shadow atlas | `cloud_temporal.rs:755`, `:496` | baked whole every frame |
-| Cloud far-rung profile | `cloud_temporal.rs:2206`, `:1377` | steps aside |
 | Film blur bind groups | `film_blur.rs:646` | made again every frame |
 | The rooms' pictures | `room_capture.rs` `draw_room_pictures` | only the room you stand in has one, drawn whole every frame |
 | Room probe residency | `room_probes_gpu.rs:882`, `room_probes.rs:1537` | every room re-seeded |
@@ -293,3 +291,24 @@ were recorded each frame, so this table can be checked against the code mechanic
 - `src/engine/frame_ui_paint.rs`, `frame_tail.rs`: egui and the present to the screen.
 - Tests: `tests/scene_format_lint.rs`, `tests/bind_group_entry_lint.rs`, `tests/reuse_switch_lint.rs`,
   `tests/rig_pin_lint.rs`, `src/renderer/scene_target_tests.rs`, `pipeline.rs` `taa_motion_tests`.
+
+## Measured before the light's landing (2026-12-28)
+
+RTX 4070 and i7-8700K, 2560x1387, High clouds, background window; the night walk's build (aa0848027d) against the light's (183d7c0eba),
+same places, one game after the other. Every place was read twice in a row; the second reading of each is given here.
+
+| Place | Frame before, ms | Frame after, ms | Scene on the card before, ms | After, ms |
+|---|---|---|---|---|
+| Kitchen, noon | 51.5 | 53.2 | 28.3 | 11.3 |
+| Upstairs bedroom, noon | 55.9 | 45.9 | 35.7 | 26.6 |
+| Main Street, 20:00 | 50.6 | 45.4 | 31.3 | 22.0 |
+| Garden, 20:00 | 58.8 | 48.8 | 39.1 | 28.3 |
+| Town square, 20:00, busy | 59.5 | 53.5 | 39.2 | 28.8 |
+| Silverdale from 30 m, 9:00 | 73.6 | 71.3 | 1.7 | 2.9 |
+
+- The processor now sets the pace at all six: it no longer waits for the card (`present_wait` 7 to 12 ms before, 0.2 to 0.4 after, at the
+  four places where it waited). That is why the kitchen's 17 ms less on the card give no more frames.
+- **What costs more:** over Silverdale the clouds took 12.1 ms of the card before and 20.3 after (`cloud_screen`, `cloud_shade`,
+  `cloud_light`). The sky was not the same: the older build showed gray haze there and no cloud at all.
+- **Silverdale's ground was still loading** in all four readings: 6,400 to 11,300 pieces of it were drawn, about 12,000 once it stands
+  (the game's log, 25 seconds). Loaded whole it is no faster: 79 ms a picture two minutes later, at 8:36 and under more cloud.

@@ -27,6 +27,18 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-28, light, clouds and sea (branch claude/light-ready)
+
+What a person sees:
+- Clouds: Medium, High and Ultra all draw heaped clouds one can fly up to, with whole, soft shadows on land and sea. Low stays the
+  flat painted deck. The hint of Settings > Graphics > Clouds has new words (`cloud_quality_hint`), so the translations need them too.
+- The sea: deep water is blue, a bay is as murky as it is, weed grows in meadows with soft edges, and the Sun's glitter has streaks.
+- Evening: a low Sun keeps its colour. Light shafts follow the haze near the ground and thin out with height.
+- Aboard, the picture is the same and the graphics card has at least a quarter less to do for the scene (`docs/design/render-frame.md`, last section).
+
+Docs: any guide or help text that says what each cloud level draws, or that clouds are flat up close; `docs/FEATURES.md` and
+`docs/STATUS.md` where they list the clouds, the sea and the light shafts. Gone: `docs/design/cloud-far-rung.md` (gone) and its two scripts.
+
 ### 2026-12-28, gloves, boots and the whole sealed suit (branch claude/people-gloves)
 
 What a person sees: in the wardrobe, new "Suit gloves" (hands) and "Suit boots" (feet), and above the slots a new row Whole sets whose

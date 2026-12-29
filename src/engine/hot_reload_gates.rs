@@ -129,8 +129,9 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::camera_blur::FILE)) {
         gpu!(state).renderer.camera_blur.reread();
     }
-    // The sea near the eye (2026-12-23): the same for data/water/clear_water.ron.
-    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::clear_water::FILE)) {
+    // The sea near the eye (2026-12-23): the same for data/water/clear_water.ron, and for how clear each sea is.
+    let sea = [crate::renderer::clear_water::FILE, crate::renderer::sea_clearness::FILE];
+    if changes.iter().any(|c| sea.iter().any(|f| c.replace('\\', "/").contains(f))) {
         gpu!(state).renderer.clear_water.reread();
     }
     // Leaves and grass in the light (2026-12-25): the same for data/lighting/leaves.ron.

@@ -63,7 +63,7 @@ test("a view's people leave with it, and stand in poses there are", () => {
 // The clouds' pins (2026-12-23): orbit-terminator-3000km holds Ultra at the full size, and the seventeen
 // views after it in one sweep ran on it: rain clouds "cost" 304 ms a frame.
 test("a view on Ultra clouds hands the clouds back", () => {
-  for (const [k, v] of Object.entries({ cloud_quality: "high", cloud_res: "4", cloud_profile: "0", cloud_cover: "auto", cloud_type: "auto", cloud_clock: "-1" })) {
+  for (const [k, v] of Object.entries({ cloud_quality: "high", cloud_res: "4", cloud_cover: "auto", cloud_type: "auto", cloud_clock: "-1" })) {
     assert.strictEqual(STICKY_PIN_RESETS[k], v, `${k} goes back to ${v}: ${STICKY_PIN_RESETS[k]}`);
   }
   assert.strictEqual(holdsStickyPin({ cloud_quality: "ultra" }), true);

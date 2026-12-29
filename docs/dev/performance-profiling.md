@@ -138,7 +138,6 @@ reason), or the test names the orphan.
 | `gpu.celestial_t` | the transparent celestial pass: ocean shells + water depth prepass | |
 | `gpu.sky_view` | the distant-sky lookup table refresh (near an atmosphere only) | 2026-09-18 |
 | `gpu.cloud_light`, `gpu.cloud_shade`, `gpu.cloud_screen`, `gpu.cloud_resolve`, `gpu.cloud_composite` | the cloud deck in frame order: the light inside the clouds, their shade on the ground, the march, its smoothing, the composite | 2026-12-22 (`gpu.cloud_shade`) |
-| `gpu.cloud_profile`, `gpu.cloud_profile_calib` | the far rung's calibration passes (only when armed) | |
 | `gpu.shadow` | the sun shadow depth pass | |
 | `gpu.scene`, `gpu.transparent`, `gpu.overlay`, `gpu.instanced` | the live frame's homestead/prop passes | |
 | `gpu.screen_ui` | the in-world screens' egui-to-texture pass, one per framed screen, summed | 2026-09-18 |
@@ -179,7 +178,7 @@ the same list in prose (as of 2026-09-18, after the review).
 | `gpu.celestial` | `gpu.celestial_t`, `gpu.sky_view` (encoded inside `render_celestial_onto`, under `cpu.celestial`) |
 | `gpu.scene`, `gpu.transparent`, `gpu.overlay`, `gpu.lines` | `gpu.instanced` |
 | `gpu.screen_ui`, `gpu.screen_sky`, `gpu.screen_scene`, `gpu.screen_transparent`, `gpu.screen_overlay`, `gpu.screen_lines` | `gpu.shadow` |
-| `gpu.particles`, `gpu.particles_sim` | `gpu.cloud_light`, `gpu.cloud_screen`, `gpu.cloud_resolve`, `gpu.cloud_composite`, `gpu.cloud_profile`, `gpu.cloud_profile_calib` (all inside `cpu.celestial`) |
+| `gpu.particles`, `gpu.particles_sim` | `gpu.cloud_light`, `gpu.cloud_screen`, `gpu.cloud_resolve`, `gpu.cloud_composite` (all inside `cpu.celestial`) |
 | `gpu.godrays`, `gpu.near_shade`, `gpu.celestial_lines` | `gpu.view_distance`, `gpu.near_shade_over`, `gpu.bloom`, `gpu.exposure` |
 
 So in the fallback the Clouds, Sun shadows and Interface rows are wholly

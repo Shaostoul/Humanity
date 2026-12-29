@@ -32,20 +32,11 @@ pub struct CloudCompositeFrame {
     /// Slab bounds as planet-radius ratios.
     pub rb: f32,
     pub rt: f32,
-    /// cos(theta_max) of the map extent (12c). -1 = full sphere. LOCKSTEP
-    /// with the light3_cone_inner.x pad the octa pass reads.
-    pub cmax: f32,
     /// True when the atmosphere dome must draw OVER the composited deck
     /// (camera outside the atmosphere - the v0.997 shell ordering rule).
     /// Positions the composite pass before vs after the transparent
     /// celestial pass (12c order fix, adversarial review finding 3).
     pub atmo_over: bool,
-    /// True when the planet is large enough on screen (>= ~700 px) that
-    /// the march-all cadence sentinel is worth its cost. On a small disc
-    /// the sub-pixel ghosting cadence might cause is invisible, while
-    /// full-rate marching 16.7M texels for a few hundred pixels of cloud
-    /// is the deep-space lag the operator reported (v0.1195 round).
-    pub sentinel_ok: bool,
 }
 
 #[repr(C)]
@@ -243,9 +234,7 @@ impl CloudCompositePass {
             // direction-indexed octa map (0) with the half-res SCREEN
             // accumulation sampled at the fragment's own uv (1).
             cam_right: [cam_right[0], cam_right[1], cam_right[2], near_mix],
-            // cam_up.w USED to carry the octa map's extent (cmax). The map
-            // is gone (v0.1261), so the slot now carries the DISCARD-REASON
-            // diagnostic flag: 0 = normal, 1 = paint why each pixel's cloud
+            // cam_up.w: the DISCARD-REASON diagnostic flag: 0 = normal, 1 = paint why each pixel's cloud
             // was killed instead of discarding it.
             cam_up: [cam_up[0], cam_up[1], cam_up[2], discard_diag],
             center: [frame.center[0], frame.center[1], frame.center[2], frame.planet_r],

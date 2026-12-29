@@ -139,8 +139,7 @@ spatial model will not fix that, and fixing that will not fix this.
 
 ## Related
 
-- `docs/design/cloud-far-rung.md`: the coverage-vs-distance work, a third and
-  also separate defect (Ultra renders 0.9 percent coverage where High renders 31).
+- How much a kind of cloud covers from any distance is a third and separate thing: [clouds.md](clouds.md), the far view.
 - Fixtures: `covladder-*` pins coverage and type so only the RENDERER varies, and
   `stormfade-*` (added 2026-09-21) pins a storm and leaves coverage unpinned so
   the altitude ramp applies. Together they separate the two.

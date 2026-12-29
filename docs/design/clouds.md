@@ -8,10 +8,9 @@ raymarch (v0.815), the volumetric High tier, the physical slab (v0.1156), tempor
 (after the v0.1158 physical-medium rewrite), the march/resolve split (environment program 12e), ONE
 renderer at every altitude (v0.1250; the direction-indexed "octa" map retired, its texture deleted by
 v0.1260), the sun-shadow cache (v0.1286, on by default), footprint-widened edges (v0.1326, BUG-079
-partly fixed) and weather as a positioned region (v0.1329, BUG-080 fixed in v0.1330). Built but OFF:
-the far rung (a prefiltered cloud profile for orbit; dev knob 0). In development: "Ultra", cloud
-bodies constructed from shapes instead of carved from noise. Planned: environment program increments
-13 to 18, including making the constructed bodies the default.
+partly fixed) and weather as a positioned region (v0.1329, BUG-080 fixed in v0.1330). Since 2026-12-26 the heaped clouds of High and
+Ultra are made bodies with a march of their own (section 2.1), and from 100 km on nothing is marched. Planned: environment
+program increments 13, 17 and 18.
 **Code:** `src/renderer/clouds.rs`, `cloud_temporal.rs`, `cloud_resolve.rs`, `cloud_composite.rs`,
 `cloud_noise.rs`, `cloud_bodies.rs`, `cloud_reference.rs`, `env_regions.rs`; the shaders
 `assets/shaders/pbr/40-clouds.wgsl`, `41-cloud-bodies.wgsl`, `45-cloud-temporal.wgsl`,
@@ -22,11 +21,11 @@ bodies constructed from shapes instead of carved from noise. Planned: environmen
 `data/environment/region_kinds.ron`, `data/weather/events.ron`, `data/clouds/archetypes.ron` (see
 section 3: the renderer does not read it).
 **Related:** [environment-program.md](environment-program.md), [clouds-depth.md](clouds-depth.md),
-[cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md), [cloud-far-rung.md](cloud-far-rung.md),
+[cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md),
 [environment-fields.md](environment-fields.md), [weather-spatial-extent.md](weather-spatial-extent.md),
 [renderer.md](../ai/renderer.md), [the renderer crate card](../crates/humanity-renderer.md).
 
-This document is the map. Four older documents hold the depth on their parts:
+This document is the map. Three older documents hold the depth on their parts:
 
 - [environment-program.md](environment-program.md): the plan of record (2026-08-20) for clouds,
   water and atmosphere, 18 increments plus 12d/12e/12w. Read it for WHY the architecture is what it
@@ -36,9 +35,10 @@ This document is the map. Four older documents hold the depth on their parts:
   slab to real altitudes and real extinction.
 - [cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md): the contract of record for the sun-shadow
   cache (v0.1286): two nested 3D windows of baked sun optical depth around the camera's ground point.
-- [cloud-far-rung.md](cloud-far-rung.md): contract v2 (2026-09-05) for the far rung, a planet-fixed
-  cloud profile that prefilters the constructed bodies for orbit views. Built, still off pending its
-  gates.
+
+The far rung (2026-09-05: a cloud profile fixed to the planet, for views from orbit) was built, never switched on, and taken
+out on 2026-12-26: from 100 km on `42-cloud-far.wgsl` draws the cover (section 2.7), and nearer, the made bodies need no
+prefilter. Its contract is in git history (removed 2026-12-26).
 
 ## 1. What it is for
 
@@ -65,29 +65,46 @@ the machinery below exists to get a converged, stable picture without paying for
   wind of its own, and hours of play tore them apart). After the storms and the jet, a flow of four
   curls, coarse to fine, draws the pattern out into bands and winds their ends in (`cloud_flow`); a step
   along a curl neither bunches nor thins, so the amount of cloud stays.
-- **From far away.** From 700 km on most clouds are smaller than a pixel or two, and nothing is marched: the
+- **From far away.** From 100 km on most clouds are smaller than a pixel or two, and nothing is marched: the
   cover is worked out for one place a ray, how thick it is and how high its top stands, and lit as the
   thin sheet it is (`42-cloud-far.wgsl`). Grain down to a pixel follows the same flow, streaked in high
-  thin cloud, broken in low cloud. Between 700 and 250 km the march takes over by degrees. Every
+  thin cloud, broken in low cloud. Between 100 and 30 km the march takes over by degrees (until the evening
+  of 2026-12-26 170 and 50: clumps of round white balls stood among the cover from 60 to 150 km up). Every
   quality uses it, and so do Low and planets smaller than 160 px at any distance. The clouds' shadows
-  on far ground read the same cover, moved aside by the slant of the Sun.
+  on far ground read the same cover, moved aside by the slant of the Sun; the near clouds' own map of shade gives way to it as the
+  march does (until the evening of 2026-12-26 it did not, and from 110 km up small black shadows lay on the sea with no cloud above).
 - **Seven families, blended.** A low-frequency type field picks the family at each place. Seven
   overlapping weights (cirrus, altocumulus, cumulus, cumulonimbus, stratus, nimbostratus,
   stratocumulus; `clouds::cloud_regime_weights`, `clouds.rs:570`) blend per-family tables
   (`CloudRegime`, `:520`): height band, opacity, coverage bias, edge fray, stretch, filaments, tint,
   physical extinction per km (cumulus 45, cirrus 1.2), base undulation
   and top. The tables are code, mirrored byte for byte between `clouds.rs` and `40-clouds.wgsl`.
-- **The body.** At High, a cloud's shape is carved out of two noise volumes baked at startup by
+- **The body.** For the thin high families, a cloud's shape is carved out of two noise volumes baked at startup by
   `cloud_noise.rs`: SHAPE 384 cubed (Perlin-Worley plus Worley octaves) and DETAIL 256 cubed
   (Worley erosion plus a ridged filament channel), tiling on every axis, with variance-renormalized
   mips, about 320 MiB of video memory. They are generated each run from integer hashes, identical on
-  every machine, never stored on disk. At Ultra, cumulus-type families are instead CONSTRUCTED per
-  planet-fixed cell (`41-cloud-bodies.wgsl`): a flat condensation base, smoothly unioned lobes with
-  power-law sizes, per-genus proportions, with the noise demoted to eroding the surface.
+  every machine, never stored on disk.
+- **Heaped clouds are bodies made ahead** (at every quality but Low, `41-cloud-bodies.wgsl`; until 2026-12-26 at Ultra alone): cumulus, towering
+  cumulus, stratocumulus and storm clouds, each from our own simulation of rising damp air (`tools/cloud-bodies`, `data/clouds/`), with a
+  skin of billows that get finer as you come near. They stand in cells of two sizes, the big ones 2.7 times as wide, in rows with whole
+  numbers of cells round the planet, so nothing leans or splits at the date line. Which cells hold one follows the same shape volume
+  the thin clouds are carved from (`cv2_cover`): they stand in clumps with open sea between, the biggest in the middle, small ones at the rim.
+  Under a closing sky they turn into stratocumulus that lies over one another (`cv2_closing`).
+- **Their march** (`cloud_made_march`): a stretch of the ray gathers the at most five clouds it can meet, once, from the cells round its
+  middle; more than five end the stretch where the sixth begins. It steps to each one's box in one go, by its depth beside it, and never
+  finer than half a picture point or a sixtieth of its width; 44 steps at most. Ultra: twice as many steps, half as long, four toward the
+  Sun for two. Medium: 29 steps, twice as long beside a skin, one toward the Sun. Where a ray meets another family the noise march takes over.
 - **Light.** A per-sample sun optical depth (a geometric ladder of taps toward the sun, or one tap
   into the sun-shadow cache), a dual-lobe Henyey-Greenstein phase (forward g 0.80), a multiple
   scattering floor and Beer-powder edges; aerial perspective is applied at the cloud's first-hit
   distance inside the march.
+- **The Sun's colour is asked for at the cloud** (`cloud_sun_at`, since 2026-12-26): each lit place takes the Sun as it is above the air,
+  through the air between it and the Sun, the same air the sky is made of (`clouds::air_rows`). So a low Sun turns clouds orange and then red,
+  the high ones stay lit when the low ones are dark, and their shaded sides take the sky's colour. Until then they took the Sun as it was at
+  the camera and faded it out by a curve without a colour, so an evening's clouds were an even gray. By night the Moon lights them, as it is
+  at the camera. Seen in the game on 2026-12-26
+  from the sea and from 5 km up: gold, orange, pink and then violet. The eye must not take that orange for white, or it is gray again
+  (lighting.md section 2.9).
 
 ### 2.2 The quality ladder
 
@@ -97,9 +114,9 @@ cloud material through `clouds::quality_param` (`clouds.rs:247`); an unknown str
 | Tier | What draws |
 |---|---|
 | Low (0) | `cloud_layer_flat`: one field sample per shell fragment, a painted deck. Never temporal. |
-| Medium (1) | its own 10-sample march on the shell (`cloud_layer_march`) when the screen march is not armed; when it is armed, the same screen march as High (section 6) |
-| High (2) | the volumetric march (`cloud_march_core`), noise body |
-| Ultra (3) | the same march with constructed bodies for the cumulus-type families (`params.y >= 2.5`) |
+| Medium (1) | its own 10-sample march on the shell (`cloud_layer_march`) for a planet under 160 px; else the same as High, half as fine (`cloud_made_fine`) |
+| High (2) | made bodies for the heaped families, with a march of their own (`cloud_are_made`, `cloud_made_march`); the noise march for the thin ones |
+| Ultra (3) | the same, twice as fine |
 
 ### 2.3 One frame of clouds
 
@@ -117,20 +134,19 @@ cloud material through `clouds::quality_param` (`clouds.rs:247`); an unknown str
 4. Keep the slab regime and the map anchor (section 2.4), and compute the reprojection inputs in f64:
    the camera's planet-local delta and the spin-aware motion split (`CloudResolveMotion`), cast to
    f32 only as small deltas (the v0.1238 lesson: never subtract planet-scale positions in f32).
-5. Feed the far rung's planner (`cloud_profile_plan`; with the knob off its atlas is never allocated)
-   and, when armed, the sun-shadow cache's planner (`cloud_light_plan`).
+5. Feed the sun-shadow cache's planner when it is armed (`cloud_light_plan`).
 6. Stash the composite's frame and push the shell objects into the transparent celestial list (dome
    then deck from inside the atmosphere, deck then dome from outside).
 
 **The renderer** (`src/renderer/celestial.rs`, inside `render_celestial_onto`), when armed and once
 the screen-march pipeline has finished compiling in the background:
 
-1. Far-rung profile bake passes (only with the knob on; `gpu.cloud_profile`).
-2. **Cloud Light Bake Pass** (`gpu.cloud_light`): refreshes one eighth of the sun-shadow atlas slices,
+1. **Cloud Light Bake Pass** (`gpu.cloud_light`): refreshes one eighth of the sun-shadow atlas slices,
    or all of them after a re-anchor.
 3. **Cloud Shade** (`gpu.cloud_shade`, `cloud_shade.rs`, `fs_cloud_shade` in `45-cloud-temporal.wgsl`):
-   the map of what the clouds do to the light on the land to 48 km round the camera, 256 x 256, from the
-   atlas of step 2, copied beside the sky's picture for every surface to read (2026-12-22).
+   the map of what the clouds do to the light on the land to 48 km round the camera, 256 x 256: the shadow
+   along four of the Sun's rays a texel (`shade_ray`, 2026-12-26; near Earth 1.0 ms at Ultra, 1.6 at High on an
+   RTX 4070), the light from overhead from the atlas of step 2; copied beside the sky's picture for every surface to read (2026-12-22).
 4. **Cloud March Pass** (`gpu.cloud_screen`): `fs_cloud_screen` (`45-cloud-temporal.wgsl:147`) marches
    every pixel of a reduced-resolution grid (the divisor `cloud_res_div`: 4 = quarter, the default,
    2 = half, 1 = full), writing premultiplied colour and the first-hit distance.
@@ -151,7 +167,7 @@ The shade on the ground, the sea and everything on them is the map of step 3 (20
 reach, seen from high up, still reads the coverage field straight down, as all textured ground did before
 (v0.898, fed by `cloud_ground_params`).
 
-### 2.4 Three things the code calls a "regime"
+### 2.4 Two things the code calls a "regime"
 
 1. **Cloud families** (`CloudRegime`): the seven blended families of section 2.1.
 2. **Near and far rendering.** Environment program 12d split the sky into a FAR regime (the octa map,
@@ -160,11 +176,6 @@ reach, seen from high up, still reads the coverage field straight down, as all t
    releases of artifacts v0.1250 made the screen march the only renderer at every altitude:
    `near_mix` is 1.0 whenever the march is armed (`frame_shells.rs:580`). The `[CloudRegime]` log line
    (1 Hz) still prints `px`, `mix`, altitude, coverage and the slab.
-3. **Above, inside or below the slab** (`cloud_map_regime`, `frame_shells.rs:684-701`): chosen from the
-   camera's radius with hysteresis bands (2.5 km at the top, half the base altitude at the bottom), it
-   sets the map anchor and extent: the nadir and the visible disc from above, the whole sphere inside,
-   the sky down to 25 degrees below the horizon from underneath. Re-anchoring is counted
-   (`cloud_map_reanchors`). This came from the octa map's era; see section 6.
 
 ### 2.5 The weather that drives them
 
@@ -196,7 +207,6 @@ Every piece of cloud data kept across frames obeys `humanity_core::reuse::enable
 |---|---|---|
 | The resolve's accumulated history | dropped every frame: the raw jittered march | `cloud_resolve::drops_history` |
 | The sun-shadow atlas (rolling eighths, anchor hysteresis) | re-anchored and baked whole every frame (3.0 ms became 24.0 ms of `gpu.cloud_light`, 2026-11-13) | `CloudLightState::plan` |
-| The far rung's profile (takes 8 frames to 60 s to build) | steps aside: the knob runs as off | `cloud_fr_knob_with_reuse` |
 
 Not reuse that can go stale: the noise volumes (a pure function of the code, built once per run), the
 shell mesh (a pure function of its subdivision level), the per-body material (rewritten every frame).
@@ -207,10 +217,13 @@ The live weather map's last good copy on disk is a different case (section 6).
 The Settings rows for "Cloud layer" and "Cloud quality" print the live cost from the four pass timers
 (`gpu.cloud_light`, `gpu.cloud_screen`, `gpu.cloud_resolve`, `gpu.cloud_composite`;
 `data/gui/graphics_settings.ron`). Dated readings on the operator's RTX 4070: at 873 km, `gpu.cloud_screen`
-High 7.11 ms at half resolution and 1.84 ms at quarter, Ultra 10.95 and 3.13 ms (2026-09-05,
-cloud-far-rung.md baseline); a rolling sun-cache refresh 3.0 ms (2026-11-13). The environment
+High 7.11 ms at half resolution and 1.84 ms at quarter, Ultra 10.95 and 3.13 ms (2026-09-05); a rolling sun-cache refresh 3.0 ms (2026-11-13). The environment
 program's per-vantage frame budgets on that card are 55 ms flight, 66 ms Ultra, 40 ms blue marble.
 The march resolution is the largest single lever: half resolution costs about four times quarter.
+
+Since 2026-12-26 (RTX 4070, 2560 x 1387, `gpu.cloud_screen` in ms; the version of that morning in brackets): among a clump from 6 km up High 15
+(18), Ultra 26; from the sea under it 15 (10) and 28; closed stratocumulus from below 15 to 24 (11) and 51; 40 km up 4; 150 km up 9;
+from 200 km on 1.5 to 2 (10 at 300 km). Before that day Ultra took 74 to 132 in and round large clouds.
 
 ## 3. Data and modding
 
@@ -238,14 +251,12 @@ The march resolution is the largest single lever: half resolution costs about fo
 - **Settings** (`src/config.rs`): `planet_clouds` (on), `cloud_quality` ("high"), `live_weather`
   (off), `cloud_res_div` (4; set on the F10 panel and persisted).
 - **The F10 cloud dev panel** (`src/gui/pages/cloud_dev.rs`): every bisect toggle the showcase IPC can
-  pin (sun cache on/off, far-rung knob and level, march resolution, component bisects), as buttons.
-- **Dev IPC:** the showcase pins `cloud_cover` and `cloud_type` (coverage and family overrides) and
-  `cloud_profile` (the far-rung knob), and the profile dump (`debug/cloud_profile_dump_request.json`);
-  see `src/engine/ipc.rs`. The octa-map dump (`debug/cloudmap_request.json`) still exists but can only
-  answer "cloud temporal map not active" (section 6).
+  pin (sun cache on/off, march resolution, component bisects), as buttons.
+- **Dev IPC:** the showcase pins `cloud_cover` and `cloud_type` (coverage and family overrides);
+  see `src/engine/ipc.rs`.
 - **Renderer fields the frame stage writes:** `cloud_mode_near`, `cloud_near_mix`,
   `cloud_temporal_mat`, `cloud_reproj_delta`, `cloud_resolve_motion`, `cloud_composite_frame`,
-  `cloud_advect`, `cloud_light_frame`, `cloud_profile_frame`, `cloud_shell_mat`.
+  `cloud_advect`, `cloud_light_frame`.
 - **Log lines:** `[CloudRegime]` and `[CloudArm]` (1 Hz), `Cloud deck material built`, `[Weather]`.
 - **The CPU reference march** (`cloud_reference.rs`): a brute-force, metre-step, no-jitter march of the
   same field, the "lighting arbiter" every integrator change is judged against. Its heavy runs are
@@ -254,13 +265,14 @@ The march resolution is the largest single lever: half resolution costs about fo
 ## 5. Rules that must stay true
 
 - **Rust and WGSL agree.** Every constant both sides share is pinned by a test that parses the shader:
-  `wgsl_cloud_constants_stay_in_sync` (`clouds.rs`), `wgsl_cloud_light_constants_stay_in_sync` and
-  `wgsl_cloud_profile_constants_stay_in_sync` (`cloud_temporal.rs`),
+  `wgsl_cloud_constants_stay_in_sync` (`clouds.rs`), `wgsl_cloud_light_constants_stay_in_sync` (`cloud_temporal.rs`),
   `wgsl_reference_constants_stay_in_sync` (`cloud_reference.rs`).
 - **The shell sits between the peaks and the atmosphere:** `cloud_shell_sits_between_peaks_and_atmosphere`.
 - **Nothing reads camera altitude to decide weather.** A region's weight is a function of the point it
   is evaluated at (BUG-080; the rule is written at the top of `region_kinds.ron`).
-- **Nothing view-dependent enters a bake.** The sun cache and the far rung evaluate each lattice point
+- **No cloud takes the Sun from the camera.** Its colour and strength belong to the cloud's own height and place
+  (`every_cloud_asks_for_the_sun_at_its_own_place`, `cloud_sun_tests.rs`).
+- **Nothing view-dependent enters a bake.** The sun cache evaluates each lattice point
   at its OWN direction (BUG-074).
 - **f64 for every planet-scale subtraction** in the reprojection and the cache anchors (v0.1238).
 - **Every cross-frame store obeys the reuse switch** (section 2.6); tests:
@@ -285,27 +297,21 @@ The march resolution is the largest single lever: half resolution costs about fo
 ## 6. Limits and known gaps
 
 - **BUG-079 (reopened 2026-09-20):** from orbit the deck could read as black-and-white static. Since
-  2026-12-26 nothing is marched from 700 km on, so there is no static there; below that the edges
-  widened in v0.1326 are what there is, and the far rung is off. Not seen in the game yet.
-- **Medium may cost what High costs on a planet you are near.** With the screen march armed, the
-  shell fragment discards for both, and the screen march calls `cloud_march_core`, whose only quality
-  test I found is the Ultra one (`params.y >= 2.5`). So the "lighter march" the Settings hint
-  promises for Medium applies only below 160 px. Not measured for this document.
-- **Ultra is unfinished:** the Settings hint says "in development"; the promotion to High waits on the
-  program's increments 14 to 16. Cumulonimbus width is capped at 8 km by the cell grid's reach (the
+  2026-12-26 nothing is marched from 100 km on, so there is no static there; below that the edges
+  widened in v0.1326 are what there is. Seen in the game from 200 to 42,000 km: clean.
+- **Medium** (seen and measured 2026-12-26): the made clouds, a little softer than High's; from 6 km up 9.7 ms and High's 12.9, a closed
+  sheet 10.6 and 15.3. Where a ray meets a thin family its march is
+  High's own.
+- **Made clouds from 40 to 80 km up are rather round:** their billows are smaller than a picture point there, and only the bodies are left. The
+  far view covers more of them the farther they are.
+  Cumulonimbus width is capped at 8 km by the cell grid's reach (the
   `cv2_arch` comment logs the permanent fix as a coarse storm-scale grid).
 - **The archetype file is not read by the renderer** (section 3).
-- **Octa-era machinery is still running.** The slab regime, the map anchor and its re-anchor counter
-  are computed every frame and written into camera pads for an octa pass that no longer exists
-  (`celestial.rs:223-236`); `CloudTemporal` (`cloud_temporal.rs:52`) is defined and never constructed
-  (`cloud_temporal: None`), so the octa-map dump (`ipc::poll_cloudmap_request`, through
-  `capture.rs` `dump_cloud_map_png`) always reports "cloud temporal map not active". I did not trace
-  every shader reader of the pads, so the anchor is a candidate for removal, not a proven dead path.
 - **The live weather map's disk copy** (`earth_weather.rg` in the OS cache folder) is read at boot so an
   offline start shows yesterday's weather. It is kept across runs and does not consult the reuse
   switch; whether that offline fallback counts as a cache under the no-caches rule is the operator's
   call.
-- **One cloud body per frame** gets the sun cache and the far rung (the first body wins) and the
+- **One cloud body per frame** gets the sun cache (the first body wins) and the
   environment regions (the last one uploaded wins, `frame_shells.rs:401-403`).
 - **Live weather is Earth only**, and the sun dim (`sun_cloud_alpha`) is Earth only.
 
@@ -313,39 +319,29 @@ The march resolution is the largest single lever: half resolution costs about fo
 
 Written plans:
 
-- **Clouds that hold together up close** (approved 2026-12-23, "Clouds need a lot of work"): at High the body is noise whose
-  finest cells are 0.5 to 1.8 km, so from a few hundred metres one cell fills the view and is a ball. Next come bodies from our own simulation of
-  rising moist air, light worked out ahead inside each, and a skin whose billows go down to about a metre. One cloud right first, then the family. It takes the
-  place of increments 14 to 16 below.
-  Built at Ultra: the simulated bodies, and since 2026-12-26 a light law of their own (`cloud_made_light`), with shaded billows and
-  blue-gray hollows. Next is their cost, 142 ms for the pass among large clouds at half resolution on an RTX 4070 (aim: near High's 7
-  to 11), then High takes them over.
+- **Clouds that hold together up close** (approved 2026-12-23, "Clouds need a lot of work"): built 2026-12-24 to 26, at Ultra and since the 26th
+  at High (section 2.1). It took the place of increments 14 to 16 below. Left: billows that hold their shape from 60 to 150 km up; more shape on
+  their tops under a high Sun. Medium has the same bodies since that day, so the noise's shape of the heaped families can go.
 - **Environment program increments 13 to 18** ([environment-program.md](environment-program.md)):
-  cloud streets (13), the constructed-body segment march with a hard cost gate (14), the far-field
-  crossfade and an operator acceptance sitting (15), promotion of constructed bodies to High and
-  deletion of the noise body (16), one composite order and one light space (17), a strided refresh
-  (18; written for the octa map, which no longer exists).
-- **The far rung's gates** ([cloud-far-rung.md](cloud-far-rung.md)): default 1 "once gates G1 to G6
-  pass, else 0".
+  cloud streets (13), one composite order and one light space (17), a strided refresh
+  (18; written for the octa map, which no longer exists). 14 to 16 are done or replaced by the above.
 - **Sky in every band** ([sky-spectrum-and-senses.md](sky-spectrum-and-senses.md)), unbuilt.
 
 Suggestions (mine, not plans): load `archetypes.ron` into the shader's table or delete the file
-(Infinite-of-X says load it); remove the octa-era anchor, pads and `CloudTemporal` once their readers
-are confirmed gone; measure Medium against High at a ground vantage and fix either the march or the
-Settings words.
+(Infinite-of-X says load it).
 
 ## 8. Where to look
 
 - `src/engine/frame_shells.rs`: the per-frame cloud stage (material, regions, arming, regime, motion, feeds, push order).
 - `src/renderer/clouds.rs`: the Rust mirrors of the shader math, the family tables, quality, advection; 37 tests.
-- `src/renderer/cloud_temporal.rs`: the screen buffers, the sun-shadow cache, the far rung; 26 tests.
+- `src/renderer/cloud_temporal.rs`: the screen buffers, the sun-shadow cache, and their tests.
 - `src/renderer/cloud_resolve.rs`, `cloud_composite.rs`: the resolve and composite passes.
 - `src/renderer/cloud_noise.rs`: the baked noise volumes; 13 tests.
 - `src/renderer/cloud_bodies.rs`: the made bodies' picture, and the tests of the shader's tables against `archetypes.ron`.
 - `src/renderer/cloud_reference.rs`: the converged CPU reference march.
 - `src/renderer/env_regions.rs`: environment regions; `data/environment/region_kinds.ron`.
 - `src/renderer/celestial.rs`: the cloud passes inside the celestial render.
-- `assets/shaders/pbr/40-clouds.wgsl` (the march), `41-cloud-bodies.wgsl` (constructed bodies), `45-cloud-temporal.wgsl` (screen march, cache and profile bakes), `assets/shaders/cloud_resolve.wgsl`, `cloud_composite.wgsl`.
+- `assets/shaders/pbr/40-clouds.wgsl` (the march), `41-cloud-bodies.wgsl` (constructed bodies), `45-cloud-temporal.wgsl` (screen march, cache bake), `assets/shaders/cloud_resolve.wgsl`, `cloud_composite.wgsl`.
 - `src/engine/frame_lock.rs`: `cloud_ground_params`, `sun_cloud_alpha`.
 - `src/net/live_weather.rs`: the MODIS fetcher.
 - `src/gui/pages/cloud_dev.rs`: the F10 panel.
