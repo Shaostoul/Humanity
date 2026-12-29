@@ -18,7 +18,7 @@ pub(crate) fn open(state: &mut EngineState) {
     let stage = Stage::read(&state.data_dir);
     state.camera.orbit_distance = stage.opens_m;
     (state.camera.orbit_distance_min, state.camera.orbit_distance_max) = (stage.nearest_m, stage.farthest_m);
-    state.controller.showroom_raise = 0.0;
+    state.camera.showroom_raise = 0.0;
     state.showroom_stage = Some(stage);
     look(state);
 }
@@ -28,8 +28,8 @@ pub(crate) fn open(state: &mut EngineState) {
 pub(crate) fn look(state: &mut EngineState) {
     let Some(stage) = state.showroom_stage.as_ref().filter(|_| state.gui_state.build.showroom_active) else { return };
     let tall = state.gui_state.player.characters.my_height_m.unwrap_or(1.7 * state.gui_state.player.appearance.height_scale);
-    let (at, raise) = looks_at(stage, tall, state.camera.orbit_distance, state.controller.showroom_raise);
-    state.controller.showroom_raise = raise;
+    let (at, raise) = looks_at(stage, tall, state.camera.orbit_distance, state.camera.showroom_raise);
+    state.camera.showroom_raise = raise;
     state.camera.orbit_target = stand(state) + Vec3::Y * at;
 }
 

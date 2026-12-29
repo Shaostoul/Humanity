@@ -482,6 +482,9 @@ pub struct Camera {
     pub orbit_distance: f32,
     pub orbit_distance_min: f32,
     pub orbit_distance_max: f32,
+    /// How much higher the Characters screen's camera looks than by itself, metres: the right mouse button dragged up
+    /// and down (engine/showroom_stage.rs).
+    pub showroom_raise: f32,
     /// Orthographic half-extent (used when projection == Orthographic).
     pub ortho_size: f32,
 
@@ -533,6 +536,7 @@ impl Camera {
             orbit_distance: 10.0,
             orbit_distance_min: 1.0,
             orbit_distance_max: 1000.0,
+            showroom_raise: 0.0,
             ortho_size: 10.0,
 
             world_position: DVec3::ZERO,
@@ -1056,9 +1060,6 @@ pub struct CameraController {
     /// Character-showroom lock (v0.443): when true the orbit camera is FIXED on the avatar
     /// -- only a mouse drag spins it and the wheel zooms; WASD and panning are disabled.
     pub showroom_lock: bool,
-    /// How much higher the Characters screen's camera looks than by itself, metres: the right mouse button dragged up
-    /// and down (engine/showroom_stage.rs).
-    pub showroom_raise: f32,
     /// Dev fly mode (v0.791.x, Platform > Dev > Travel): free flight in first
     /// person -- full-3D movement along the look direction, Space up / Shift
     /// down, no gravity, no ground snap (lib.rs also skips wall collision +
@@ -1186,7 +1187,6 @@ impl CameraController {
             held_drop: 0.0,
             view_from_head: false,
             showroom_lock: false,
-            showroom_raise: 0.0,
             fly_mode: false,
             fly_speed_mult: 1.0,
             roll_left: false,
@@ -2051,7 +2051,7 @@ impl CameraController {
         // the right one it looks higher or lower, and the wheel zooms. No WASD, no panning. (v0.443, 2026-12-28)
         if self.showroom_lock {
             if self.mouse_right {
-                self.showroom_raise += mouse_dy as f32 * camera.orbit_distance * 0.0015;
+                camera.showroom_raise += mouse_dy as f32 * camera.orbit_distance * 0.0015;
             } else if self.mouse_middle || self.mouse_left {
                 camera.yaw += mouse_dx as f32 * self.mouse_sensitivity * 0.01;
                 camera.pitch -= mouse_dy as f32 * self.mouse_sensitivity * 0.01;
