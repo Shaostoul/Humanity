@@ -156,6 +156,8 @@ const BAR_KEYS = [
   'nav.language', 'nav.language_hint', 'common.label_value', 'common.clause_separator',
   // Download, beside Play, and the question mark at the end of System's column (13.33, 2026-12-28).
   'nav.download', 'nav.download_hint', 'nav.show_names', 'nav.show_names_hint', 'menu.help',
+  // The button to Organisations, by its short name (13.36).
+  'nav.orgs',
   // The size button and its panel (shell.js navSizeButton, 13.32, 2026-12-25).
   'settings.font_size', 'size_button.hint', 'size_button.smaller', 'size_button.smaller_hint', 'size_button.larger',
   'size_button.larger_hint', 'size_button.size_hint', 'size_button.at_once', 'size_button.sample',

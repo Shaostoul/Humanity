@@ -1774,6 +1774,7 @@
     "nav.show_names": "Show every name", // i18n-exempt: en.json's words for its key
     "nav.show_names_hint": "Shows every button's name at once. A press anywhere takes them away.", // i18n-exempt: en.json's words for its key
     "menu.help": "Help", // i18n-exempt: en.json's words for its key
+    "nav.orgs": "Orgs", // i18n-exempt: en.json's words for its key
     "settings.font_size": "Size of everything", // i18n-exempt: en.json's words for its key
     "size_button.hint": "Makes everything larger or smaller: the words, the buttons and the pictures. The number is the size now, the same one as in Settings.", // i18n-exempt: en.json's words for its key
     "size_button.smaller": "Smaller", // i18n-exempt: en.json's words for its key
