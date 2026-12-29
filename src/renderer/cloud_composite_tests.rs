@@ -93,9 +93,7 @@ fn clouds(gpu: &Gpu, ground: f32, drawn: [f32; 2], told: [f32; 2]) -> Vec<bool> 
         basis: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
         rb: CLOUDS.0,
         rt: CLOUDS.1,
-        cmax: -1.0,
         atmo_over: false,
-        sentinel_ok: false,
     };
     let scene_format = SCENE_FORMAT;
     let pass = CloudCompositePass::new(device, scene_format);

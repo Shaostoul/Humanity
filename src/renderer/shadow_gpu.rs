@@ -53,7 +53,7 @@
 //! twin, whose picture must equal this path's.
 
 use super::hand_in::TakesWork;
-use super::patch_arena::RangeAlloc;
+use super::patch_arena::{RangeAlloc, MOST_GROWN};
 use glam::{Vec3, Vec4};
 
 /// The shader (its own module, not the megashader: no `PSO_REGISTRY` row).
@@ -477,8 +477,6 @@ pub struct ArenaBook {
 /// How many frames a mesh may cast nothing before a full arena lets go of it. More than a round of the lamps' kept maps, which asks
 /// for what stands round a lamp once in as many frames as there are maps (data/gui/shadow_levels.json `kept_lights`, 160).
 pub const IDLE_FRAMES: u32 = 300;
-/// The most either half grows by at once, bytes: while it grows, the old buffer and the new one both take the card's memory.
-const MOST_GROWN: u64 = 256 << 20;
 /// Past this many bytes in both halves it first lets go of all that this frame has not asked for, before it grows any more. What the
 /// town square and all round it cast fits in it.
 const ROOMY: u64 = 768 << 20;
@@ -599,15 +597,7 @@ impl ArenaBook {
     /// held 768 MB of video memory for 2,354 meshes. Returns the new caps, or None past `max` elements of
     /// either (the caller leaves that mesh on the old loop).
     pub fn grow_for(&mut self, vneed: u32, ineed: u32, max_v: u32, max_i: u32) -> Option<(u32, u32)> {
-        let grown = |a: &RangeAlloc, need: u32, max: u32, each: u64| {
-            if a.largest_free() >= need {
-                return Some(a.cap());
-            }
-            // The room past the old end is one free run, so the mesh fits there however the rest is broken up.
-            let least = a.cap().checked_add(need).filter(|&c| c <= max)?;
-            let step = (a.cap() / 2).min((MOST_GROWN / each) as u32);
-            Some(least.max(a.cap().saturating_add(step)).min(max))
-        };
+        let grown = |a: &RangeAlloc, need: u32, max: u32, each: u64| a.cap_for(need, max, (MOST_GROWN / each) as u32);
         let (v, i) = (grown(&self.valloc, vneed, max_v, VERTEX_BYTES)?, grown(&self.ialloc, ineed, max_i, 4)?);
         self.valloc.grow_to(v);
         self.ialloc.grow_to(i);

@@ -188,14 +188,15 @@ test("each language's How-to list is made from its how-tos (node scripts/gen-i18
   assert.ok(n >= 1, 'Chinese has one');
 });
 
-test("each language's Laws page can be filtered: every rule is in a category of the list", () => {
-  // The page and the app compare the two words, so a category reworded in one place only
-  // (data/i18n/<code>/laws/laws.json) would leave its button showing nothing.
+test("each language's Laws page can be filtered: every rule is in a category of the list", async () => {
+  // The page and the app compare the two words, so a rule takes its category's word from the translated
+  // list: one nobody has translated yet (2026-12-25, Earth's twelve) stood under no button at all.
+  const { inLanguage } = require(path.join(ROOT, 'web', 'shared', 'laws-logic.js'));
   const english = fs.readFileSync(path.join(ROOT, 'data', 'laws', 'laws.json'), 'utf8');
   for (const code of fs.readdirSync(path.join(ROOT, 'data', 'i18n')).filter((d) => d !== 'translating')) {
     const file = path.join(ROOT, 'data', 'i18n', code, 'laws', 'laws.json');
     const laws = JSON.parse(english);
-    const shown = fs.existsSync(file) ? i18n.layJson(JSON.parse(fs.readFileSync(file, 'utf8')), laws) : laws;
+    const shown = await inLanguage(laws, (d) => (fs.existsSync(file) ? i18n.layJson(JSON.parse(fs.readFileSync(file, 'utf8')), d) : d));
     assert.deepStrictEqual(shown.rules.filter((r) => !shown.categories.includes(r.category)).map((r) => r.id + ': ' + r.category), [], code);
   }
 });

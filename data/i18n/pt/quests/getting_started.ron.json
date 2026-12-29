@@ -1,0 +1,17 @@
+{
+  "words": {
+    "name/First Steps": "Primeiros passos",
+    "description/Your first ten minutes aboard: check on yourself, eat, plant, make a tool, bring home a load of asteroid rock and make iron of it, build something, then step out of your own front door.": "Seus primeiros dez minutos a bordo: veja como você está, coma, plante, faça uma ferramenta, traga para casa uma carga de rocha de asteroide e tire ferro dela, construa alguma coisa e depois saia pela porta da frente da sua casa.",
+    "description/Check your vitals: press I, see Avatar > Status": "Veja seus sinais vitais: pressione I e vá a Avatar > Status",
+    "description/Eat something: press I, click a Basic Ration, then Eat": "Coma alguma coisa: pressione I, clique em uma Ração básica e depois em Comer",
+    "description/Plant: I > Your home > Garden > Variety Greens and Beans": "Plante: I > Sua casa > Horta > Folhas variadas e feijões",
+    "description/Craft a tool: I > Workshop > Carve Fishing Rod > Craft": "Fabrique uma ferramenta: I > Oficina > Entalhar vara de pesca > Fabricar",
+    "description/Get rock: I > Your home > Mining > M-12 > Launch drone": "Busque rocha: I > Sua casa > Mineração > M-12 > Lançar drone",
+    "description/Get iron: Workshop > Refine Metallic Rock, or just wait": "Consiga ferro: Oficina > Refinar rocha metálica, ou só espere",
+    "description/Build a chest: Workshop > Structures > Build, aim, then E": "Construa um baú: Oficina > Estruturas > Construir, mire e pressione E",
+    "description/Step out your front door and look out on {front_door_opens_on}": "Saia pela sua porta da frente e veja {front_door_opens_on}",
+    "name/Toolsmith": "Forja de ferramentas",
+    "description/Put your metal to work, forge your first hand tool.": "Ponha seu metal para trabalhar: forje sua primeira ferramenta de mão.",
+    "description/Forge a hammer: I > Workshop > Craft Hammer > Craft": "Forje um martelo: I > Oficina > Fabricar martelo > Fabricar"
+  }
+}

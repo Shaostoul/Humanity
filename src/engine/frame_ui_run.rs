@@ -516,9 +516,6 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             r.cloud_field = state.gui_state.world_dev.cloud_dev_field;
             r.cloud_step_eco = state.gui_state.world_dev.cloud_dev_step_eco;
             r.cloud_light = state.gui_state.world_dev.cloud_dev_light;
-            r.cloud_profile_knob = state.gui_state.world_dev.cloud_dev_profile_knob;
-            // D3 dev bit (the built-body top bound): flags-pad bit 12, A/B'd by the rig.
-            r.cloud_top_bound = state.gui_state.world_dev.cloud_dev_top_bound;
             r.cloud_int_sat = state.gui_state.world_dev.cloud_dev_int_sat;
             r.cloud_ms_gain = state.gui_state.world_dev.cloud_dev_ms_gain;
             r.cloud_res_div =

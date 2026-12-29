@@ -1,0 +1,36 @@
+{
+  "words": {
+    "warnings/money/title": "টাকা চাওয়া",
+    "warnings/money/explain": "প্রতারণা প্রায় সব সময়ই টাকা চাওয়ায় গিয়ে শেষ হয়: গিফট কার্ড, ব্যাংকের মাধ্যমে টাকা পাঠানো, ক্রিপ্টো, বা এমন বিনিয়োগ যাতে নাকি লোকসান হতে পারে না।",
+    "warnings/money/advice": "যাঁর সঙ্গে সামনাসামনি দেখা হয়নি, তাঁকে টাকা বা গিফট কার্ডের কোড পাঠাবেন না। কোনো বন্ধু চাইলে আগে অন্য উপায়ে তাঁর কাছে যাচাই করুন।",
+    "warnings/recovery_phrase/title": "আপনার পুনরুদ্ধার বাক্য বা চাবি চাওয়া",
+    "warnings/recovery_phrase/explain": "আপনার পুনরুদ্ধার বাক্যই আপনার পরিচয়। যাঁর কাছে এটি আছে, আপনার অ্যাকাউন্ট আর তাতে থাকা সবকিছুর মালিক তিনি।",
+    "warnings/recovery_phrase/advice": "HumanityOS বা কোনো সার্ভারের কেউ কখনোই আপনার পুনরুদ্ধার বাক্য চাইবেন না। এটি কখনোই কোনো মেসেজে টাইপ করবেন না।",
+    "warnings/staff_claim/title": "কর্মী বলে দাবি করা",
+    "warnings/staff_claim/explain": "কেউ নিজেকে HumanityOS-এর কর্মী, সাপোর্টের লোক বা সার্ভারের অ্যাডমিন বললেও তিনি তা না-ও হতে পারেন। সার্ভারে কার আসল ভূমিকা কী, তা সদস্যদের তালিকায় নামের পাশে দেখায়।",
+    "warnings/staff_claim/advice": "সদস্যদের তালিকায় তাঁর ভূমিকা দেখে নিন। আসল অ্যাডমিনদের কখনোই আপনার পুনরুদ্ধার বাক্য, পাসওয়ার্ড বা টাকা লাগে না।",
+    "warnings/move_elsewhere/title": "আলাপ অন্য কোথাও নিয়ে যাওয়া",
+    "warnings/move_elsewhere/explain": "অন্য অ্যাপে, ফোনে বা ব্যক্তিগত ভিডিও কলে কথা চালাতে বলা মানে এখানে যা আপনাকে সুরক্ষা দেয় তা থেকে আপনাকে সরিয়ে নেওয়া: ব্লক, রিপোর্ট, আর আপনার নিরাপত্তার সেটিংস।",
+    "warnings/move_elsewhere/advice": "আপনি না বলতে পারেন। তিনি কে তা না জানা পর্যন্ত এখানেই থাকুন।",
+    "warnings/urgency_secrecy/title": "চাপ দেওয়া বা গোপন রাখতে বলা",
+    "warnings/urgency_secrecy/explain": "এখনই কিছু করার চাপ, আপনার অ্যাকাউন্ট নিয়ে হুমকি, বা কিছু গোপন রাখতে বলা: মানুষ যাতে দুবার না ভাবেন বা বিশ্বস্ত কাউকে জিজ্ঞাসা না করেন, সে জন্য এগুলো প্রচলিত উপায়।",
+    "warnings/urgency_secrecy/advice": "সময় নিন। কিছু করার আগে বিশ্বস্ত কারও সঙ্গে কথা বলা সব সময়ই ঠিক আছে।"
+  },
+  "made_from": {
+    "warnings/money/title": "d97e33",
+    "warnings/money/explain": "e49db0",
+    "warnings/money/advice": "48a276",
+    "warnings/recovery_phrase/title": "c4a656",
+    "warnings/recovery_phrase/explain": "41906b",
+    "warnings/recovery_phrase/advice": "ae2118",
+    "warnings/staff_claim/title": "f3beee",
+    "warnings/staff_claim/explain": "2b2b9f",
+    "warnings/staff_claim/advice": "5b59ae",
+    "warnings/move_elsewhere/title": "0fc497",
+    "warnings/move_elsewhere/explain": "46770b",
+    "warnings/move_elsewhere/advice": "4a41e7",
+    "warnings/urgency_secrecy/title": "523f09",
+    "warnings/urgency_secrecy/explain": "5ab791",
+    "warnings/urgency_secrecy/advice": "656616"
+  }
+}

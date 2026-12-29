@@ -58,6 +58,10 @@ function howToIndex(dir, code) {
     put(at + 'search', Object.keys(words).filter((k) => /^(title|summary|for|steps\/[^/]+\/text|problems\/[^/]+\/(sign|fix))$/.test(k)).map((k) => words[k]).join(' ').toLowerCase());
   }
   if (!Object.keys(out.words).length) return null;
+  const laws = own('laws/laws.json');
+  for (const [at, words] of Object.entries(laws.words || {})) {
+    if (/^jurisdictions\/[^/]+\/(name|level)$/.test(at)) put(at.replace('jurisdictions', 'places'), words, (laws.made_from || {})[at]);
+  }
   const names = read(path.join(dir, '..', 'how_to', 'index.json')).names || {};
   const items = own('items.csv.json').words || {};
   const skills = read(path.join(dir, code + '.json')).skills || {};

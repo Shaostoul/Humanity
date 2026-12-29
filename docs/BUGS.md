@@ -350,6 +350,18 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-868: "Live weather" got no new clouds after 1 December 2026, and nobody was told (FIXED 2026-12-26, found 2026-12-26)
+
+**Found** by the Orchestrator session while measuring live feeds.
+**Cause:** the map came from NASA's Terra satellite, which stopped observing on 2026-12-01. GIBS goes on answering for it, with an empty picture. The game
+refused the empty map, as it should, and kept an old one or made its clouds up, with one line in the log and none on the screen.
+**Mended:** the map is Aqua's, Terra's sister with the same instrument. Its layer names the same color table, and every dot of its maps is one of the table's
+colors (2026-11-20, 12-24 and 12-25: 94 to 96 percent of the world covered, the rest see-through). On 2026-11-20, when both flew, the two maps are more
+alike (0.44) than Terra's own from one day to the next (0.34). The settings page now says whose clouds these are and how many days old, and says so when none
+came. Two more mended with it: turning the setting on works at once, not at the next start, and a day's map is fetched once, not every half hour.
+Tests: `an_empty_map_is_no_map`, `the_page_says_how_old_the_clouds_are`, `only_a_newer_map_is_asked_for`, `a_kept_map_knows_its_day`. **Not seen in the
+game yet.** NASA plans Aqua's end for about September 2027; the lasting source is in docs/design/clouds.md.
+
 ## BUG-049: Storm weather rendered as screen-filling rings/lattice (v0.1069.0-v0.1069.1)
 
 **Found**: 2026-07-31, by the operator LIVE (users were on the signed v0.1069.1). Weather
@@ -12728,7 +12740,7 @@ lamps' light on the paving was never sent back.
 
 **Fix:** a surface with a finish takes the street lamps through `finish_light`, as it takes a room's; and each lamp's pool of light on the
 ground sends one bounce back up, in the ground's own colour (87-street-lamps.wgsl, docs/design/lighting.md 2.4d). Tests:
-`the_light_a_lit_street_sends_back_is_its_pool_added_up`, `a_colour_in_one_number_comes_back`. Not seen in the game yet.
+`the_light_a_lit_street_sends_back_is_its_pool_added_up`, `a_colour_in_one_number_comes_back`. Seen in the game 2026-12-26 on the square and Main Street at 20:00: faces are round and lit from below too.
 
 ## BUG-819: hair and dark skin turned from the square's lamps were flat black at night (FIXED 2026-12-26, found 2026-12-25)
 
@@ -12740,7 +12752,7 @@ hair sends back more by its shine than by its colour, and it mirrored a black de
 
 **Fix:** each lamp that hangs in no closed room adds its pool to what the ground sends back, and what shines mirrors that ground (docs/design/lighting.md
 2.4d). Tests: `the_light_a_lit_street_sends_back_is_its_pool_added_up` for lamps of three heights and reaches, `a_home_with_no_floor_slabs_is_lit_exactly_as_before`.
-Not seen in the game yet.
+Seen in the game 2026-12-26 on the square at 20:00: hair has its curls and dark skin its shape; the darkest skin is still rather dark there.
 
 ## BUG-820: the shade of a nose lay on the cheek in steps (FIXED 2026-12-26, found 2026-12-25)
 
@@ -12749,7 +12761,7 @@ Not seen in the game yet.
 **Cause:** the Sun's near shadow view has 1.6 cm a texel, and a place is looked up 2 to 5 cm off it, so as not to shade itself. A nose is no larger.
 
 **Fix:** the three heads nearest you within 5 m have a view of their own, 1.6 mm a texel (`renderer/head_shade.rs`, docs/design/sun-cascades.md section 5).
-Tests: `the_nearest_heads_in_sight_have_a_view_each`, `a_face_has_its_brim_from_its_own_view_and_the_awning_from_the_near_one`. Not seen in the game yet.
+Tests: `the_nearest_heads_in_sight_have_a_view_each`, `a_face_has_its_brim_from_its_own_view_and_the_awning_from_the_near_one`. Seen in the game 2026-12-26, a head at arm's length at noon and at 20:00: no steps.
 
 ## BUG-821: a dozen dark copies of the Sun round the Sun (FIXED 2026-12-26, found 2026-12-26)
 
@@ -12763,7 +12775,7 @@ twelve times. And the Sun's glare counted in the pixel but not in what is round 
 Seen in the game on 2026-12-26 from 42,000 km over Earth: no copies. The test has not run on a card yet.
 
 **Beside it:** the glow round the Sun then lay there as a flat disc with an edge, where the eye's rule sets in with a kink. For the
-glare alone it is rounded off over two doublings of light. Not seen in the game yet.
+glare alone it is rounded off over two doublings of light. Seen in the game 2026-12-26 from beside the ship: one Sun.
 
 ## BUG-822: Earth had no clouds from 12,000 km up, only their shadows (FIXED 2026-12-26, found 2026-12-26)
 
@@ -12774,7 +12786,7 @@ pass: Agartha, nine pixels wide in that part of the sky, came after Earth and se
 the pass keeps from one frame to the next.
 
 **Fix:** `clouds::cloud_pass_for`: the first planet large enough takes the pass, and only its planet writes to what the pass keeps. Test:
-`a_dot_of_a_planet_leaves_the_near_ones_clouds_alone`. Not seen in the game yet.
+`a_dot_of_a_planet_leaves_the_near_ones_clouds_alone`. Seen in the game 2026-12-26 from 700 to 42,000 km.
 
 ## BUG-823: a sharp circle inside Earth's edge, and an evening side too bright (FIXED 2026-12-26, found 2026-12-26)
 
@@ -12847,7 +12859,7 @@ that is `vram.zone_view`. Whatever is made while the card is that full can end u
 **Cause:** the reflection is worked out from the waves' slopes (Cox and Munk) and was then multiplied by 5.5, a gain from when the Sun's strength was
 chosen by eye. In real light units that is brighter than any cloud.
 
-**Fix:** no gain, and where a pixel is kilometers of sea its waves are those of the oceans' mean wind, 7 m/s. Not seen in the game yet.
+**Fix:** no gain, and where a pixel is kilometers of sea its waves are those of the oceans' mean wind, 7 m/s. Seen in the game 2026-12-26 from 6 to 700 km: a streaked glitter on deep blue.
 
 ## BUG-829: dark specks on the Milky Way and in the Sun's glow, and stars as red as signal lamps (FIXED 2026-12-26, found 2026-12-26)
 
@@ -13068,6 +13080,123 @@ program that is one file (`v0.1600.0_HumanityOS.exe`), so none of them met it; a
 Fixed: `crates/humanity-first/build.rs` asks for the same 8 MB, and `scripts/lib/two-parts.js` (`sameStack`) refuses to join a small program
 that asks for less than the whole one. Tests: `scripts/tests/two-parts.test.js`. A delivered version is started from the taskbar's own file.
 
+## BUG-856: at High, clouds turned into white balls when you came near (FIXED 2026-12-26, found 2026-12-23)
+
+**Found** by the operator, in a video of a landing: "Clouds need a lot of work. In the video you can see they turned to spheres when I
+approached."
+**Cause:** at High a cloud was carved out of noise whose finest cells are half a kilometre wide and more: near by one cell filled the view.
+Ultra had made clouds, at 74 to 132 ms, and those stood alone in a slanting grid.
+**Mended:** High and Ultra both draw bodies made ahead by the physics of rising damp air, in clumps of all sizes, with a march of their own
+(`cloud_made_march`, 41-cloud-bodies.wgsl): 15 to 24 ms at High where the noise took 10 to 18, 26 to 51 at Ultra. Seen in the game at both, from the sea, from
+5 to 150 km up, at noon, dusk and night, and in every heaped family. Tests: `every_quality_but_low_draws_the_made_clouds`,
+`no_cloud_reaches_in_from_beyond_the_cells_looked_at`.
+
+## BUG-857: the deep sea had turquoise blotches, and the Sun's glitter was an even white ball with ribs (FIXED 2026-12-26, found 2026-12-26)
+
+**Found** by session "Light and surfaces" from 40 to 300 km over the middle of the Atlantic, where it is 5 km deep.
+**Cause:** the green of living water was laid out by noise alone, everywhere and strongly. The glitter was as wide in every place, and three
+made-up long waves, one of them 2 km long, ribbed it.
+**Mended** (90-fragment-main.wgsl, 20-surface-detail.wgsl): green over the shelves and in the cold seas, faint elsewhere; the wind blows in gusts and lulls
+kilometres wide (`g_sea_gust`), which draws streaks through the glitter; the long waves are a third as steep. Seen in the game from the same places.
+
+## BUG-858: black patches with hard edges on the water at Silverdale by night (FIXED 2026-12-27, found 2026-12-27)
+
+**Found** by session "Effects and street art" 50 m over the bay at Silverdale (47.645, -122.69). They stay without clouds, without waves and without the
+bent light of clear water, and at noon one sees what they are: beds of weed on the sand of the bottom.
+**Cause:** every sea was as clear as the open ocean, where a white disc is seen 40 m down. In Puget Sound's Main Basin it is typically about 6 m.
+**Mended:** `data/water/seas.ron` names murkier seas with the depth measured there; the water takes light accordingly and is green instead of blue
+(`sea_clearness.rs`, `sea_loss` in 92-clear-water.wgsl). Tests: `a_bay_is_murky_and_the_ocean_is_clear`, `the_shader_has_the_same_ocean`.
+**Seen in the game 2026-12-27, and it cures little here:** the picture at Silverdale changes by 2.7 of 255. The murk works (at 1 m of sight the bottom goes brown,
+and the same number written into the shader gives the same picture), but the bottom of the inlet lies 2 to 3 m down in the game, where water that shows a disc at 6 m
+rightly shows it. The depth is the map packs' (ETOPO, some 450 m between soundings, laid to zero at the shore). The hard edges are BUG-859.
+
+## BUG-859: the beds of weed in shallow water ended from one pixel to the next (FIXED 2026-12-27, found 2026-12-27)
+
+**Found** by sessions "Effects and street art" and "Play pages and map" from 50 m, 500 m and 1,200 m over Dyes Inlet: the same dark blocks everywhere, over bright sand.
+**Cause:** the pattern was made of pieces 16 m and 4 m wide that came round every 64 m, drawn as sharp from 1,200 m as from 20 m.
+**Mended:** `sea_weed` (92-clear-water.wgsl): meadows some 90 m wide, ragged near the eye; each size of the pattern goes to its middle as a pixel nears it, and an edge
+is never sharper than a pixel. Seen in the game 2026-12-27 from 500 m and 1,200 m, before and after in one running game; the water's time on the card stayed the same (1.7 to 3.1 ms).
+
+## BUG-867: some clouds were cut off in a straight line on one side (FIXED 2026-12-28, found 2026-12-28)
+
+**Found** by session "Light and surfaces" over Silverdale, 30 m up at 8:36 with a cover of 0.35, looking to the Sun: four clouds end in a
+straight line, all on their right side.
+**Two causes. The first:** each cell of the clouds' grid holds one cloud with a chance that follows the weather's cover, and that cover was taken where
+the ray stood, not at the cloud. Over the width of one cloud the chance changes by a tenth to a quarter, in live weather more. Where it
+ran out in the middle of a cloud, one ray still met the cloud and the next did not: a cut along a line of equal weather, so all cuts of
+a neighbourhood lie on the same side. The same happened where one kind of cloud ends and the next begins.
+**The second**, found in the game after the first was mended (two straight edges were left in the view from 6 km): a ray looks for clouds
+in nine cells, and storm clouds were up to 2.5 cells wide, so the rim of a wide one lay outside. A model had put that at 0.2 % of the
+places in such clouds, and it was passed over as too rare to matter; from close by one is enough to see.
+**Mended:** a cloud whose chance is nearly used up is small, and gone where it is used up; the same near the line between two kinds. The
+cover is taken where the ray passes the cell's middle. In the model 0.3 to 4 % of the clouds are still cut, in place of 1 to 30 %, and the sky
+stays as full to within 3 %. And the wide kinds have wider cells (2.5, 5.0 and 6.7 km in place of 2.2, 3.2 and 3.2), so no cloud is wider than
+1.2 of them; `no_cloud_reaches_in_from_beyond_the_cells_looked_at` now asks for that too. The clouds stand elsewhere than before.
+**Seen** in one running game with the old and the new shader: no straight edge in the three views taken again (30 m up under two covers,
+and from 6 km). **Still wrong there, and older than this:** tall clouds lean and bend like bananas, and some are smeared out along the
+bend. **What would end it for good:** one small map of the weather round the eye, so every ray asks at the cloud itself.
+
+## BUG-860: a pale disc with a hard edge around a low Sun at 5 km (FIXED 2026-12-27, found 2026-12-27)
+
+**Found** by session "Light and surfaces" in the pictures for BUG-861, 23 degrees from the Sun all round.
+**Cause:** the light shafts (godrays.wgsl) were left out where they would add under 0.003 of a white screen, but not brought down to nothing there. The tone curve is
+steepest at its foot, so that little is a step of 3 to 4 of 255. In thick haze it drowned; up there the haze is thin.
+**Mended:** they run out to nothing at that edge. Seen in the game on 2026-12-28 at the same place, 5 km up: the disc is gone.
+
+## BUG-861: a low Sun filled the sky at 20 km with brown light (FIXED 2026-12-26, found 2026-12-26)
+
+**Found** by session "Light and surfaces" in a picture of the glint from 20 km: a round glow over half the sky, where next to no air is left to scatter light.
+**Cause:** the light shafts ran at full strength up to 100 km. Measured in the picture, the glow falls off exactly as they do (0.65, 0.49, 0.34 and 0.29 of
+white at 240, 400, 600 and 680 dots from the Sun; `exp(-2.6 d)` gives 0.64, 0.47, 0.32, 0.28).
+**Mended:** their strength follows the haze above the eye (`godrays::haze_above`, each world's own): on the ground as before, under half at 1 km, next to nothing from
+5 km on. Test: `shafts_thin_out_with_the_haze`. Seen in the game 2026-12-27 with the air's height in place of the haze's: the ground the same, from 60 km a black
+sky over a blue rim, at 20 km still a little gray round the Sun, so it is the haze's now. Seen in the game 2026-12-27: at 5, 20 and 60 km a small Sun in a clear sky.
+
+## BUG-862: the floor of a sea 1,400 m deep shone through (FIXED 2026-12-26, found 2026-12-26)
+
+**Found** by session "Light and surfaces" from 900 m over Monterey Bay: a dark corner with a hard edge on the water. False colors showed it was not the
+water's own light, its mirror, its foam or its patches, but what lay behind.
+**Cause:** farther than a kilometer off, and everywhere with clear water off, the sea is painted over the ground at 93 percent, so a hint of the sand shows at a
+shore. The depth had no say, so the sunlit floor of a canyon showed as well, with the rim of the Sun's shadow map on it.
+**Mended:** `sea_covers` (90-fragment-main.wgsl) lets through what light would do down there and back up: at 1 m as before, at 100 m next to nothing. Test:
+`a_deep_seas_floor_does_not_show`. Seen in the game the same night from the same place: the corner is gone.
+
+## BUG-863: a sunset's clouds were gray before a green sky (FIXED 2026-12-26, found 2026-12-26)
+
+**Found** by the orchestrator's session in two pictures, 24 minutes before sunset and after it.
+**Cause:** clouds took the Sun's light as it was at the camera, and eyes that get used to a light's color counted the low Sun in full, so they took its
+orange for white. **Mended:** each cloud asks for the Sun at its own height and place (`cloud_sun_at`), and the Sun counts as much as level ground gets
+of it (`on_level_ground`, exposure.rs). Tests: `cloud_sun_tests.rs`, `a_setting_sun_is_not_taken_for_white`. Both seen in the game
+the same evening: gone was the green, but the eye now took the sky's blue and violet away, and clouds at sunset were a brown gray. So under a low Sun the
+light of the sky has no colour for the eye at all (`Numbers::evening_at`, test `nobody_takes_a_sunset_for_white`): the look of the pictures the
+orchestrator chose, taken with the eye's white switched off. Seen in the game the same night from 5 km at sunset, with
+nothing pinned: blue violet above, orange at the horizon, clouds a dusky pink.
+
+## BUG-864: after sunset clouds were olive green, the haze below glowed, and white specks stood at clouds' edges (FIXED 2026-12-26, found 2026-12-26)
+
+**Found** by session "Light and surfaces", half an hour after sunset, from the sea and from 5 km up.
+**Cause:** eyes that have got used to a violet evening take violet for white, so what is white looks green to them, and a cloud's shade was 45% white. The
+haze in front of far things had the glow of the sky over the horizon though the low air lay in the Earth's shadow. A ray that met next to nothing of a cloud
+had no distance for it, and the haze was reckoned with less than none.
+**Mended:** with the Sun down a cloud's shade has the sky's colour whole (`cloud_sky_alone`), the low air is lit by the whole sky and not by the glow
+(`haze_light`, 08-sky-light.wgsl), and such a ray sees no cloud. Seen in the game from the same places. Test: `with_the_sun_down_clouds_have_the_skys_colour`.
+
+## BUG-865: clouds' shadows on the ground were small black squares (FIXED 2026-12-26, found 2026-12-26)
+
+**Found** by session "Light and surfaces" over the Sahara: clouds a kilometre wide with a few black squares of 150 m between them.
+**Cause:** the map of their shade asked the clouds' stored light at its lowest slice. That one goes up toward the Sun in steps that
+double, through clouds made simpler, each blurred by 260 m: a cloud 600 m wide was a speck or nothing.
+**Mended:** the map follows the Sun's rays itself, eight even steps through the layer that kind of cloud fills, through the clouds as
+the eye sees them, four rays a place (`shade_ray`, 45-cloud-temporal.wgsl). Seen in the game from 40 and 150 km, from above and from
+the ground: each cloud has its shadow beside it, with a soft edge. Cost near Earth 1.0 ms at Ultra, 1.6 at High (0.02 before).
+
+## BUG-866: the sea shone cyan under and round the clouds (FIXED 2026-12-26, found 2026-12-26)
+
+**Found** by session "Light and surfaces" from 40 and 150 km up. An eye that has opened up sees sunlit things held back
+(`sun_shown`), but the daylight the clouds pass on was not: up to several times brighter than the sunlit sea beside it.
+**Mended:** it is held back the same way (08-sky-light.wgsl, 83-open-sky.wgsl). Seen in the game from the same two heights.
+Test: the Moon's in key_lights.rs, which reads both files.
+
 ## BUG-853: the ring's roof and far walls went one flat blue and teal, and nothing said why (FIXED 2026-12-28, found 2026-12-28)
 
 **Symptom**: on a night walk the roof was one bright blue with thin green lines and the far floor flat teal, unlit, while the ground stayed
@@ -13095,6 +13224,34 @@ only what is in view is drawn. Test: `surface_patches_round_the_eye_are_ready_fo
 off in its first frame. And nothing but a room's lamps and the sky lights a puff, so at night it would have been black.
 **Fix**: they are given out in the ship's own frame (`aboard` in `src/engine/living_lines.rs`), and `little_puffs` in `data/particles.ron` hold a
 little light of their own. Test: `living_lines_steam_is_let_go_in_the_ships_own_frame`.
+
+## BUG-869: guides and Laws told every reader in the world they were in Silverdale (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: on the live website as a guest, taking pictures for a post: `/how-to#boil_water_safe` said "Where you are
+  (Silverdale, Washington): Kitsap Public Health District", with that office's telephone number, in every language. Laws opened on
+  Silverdale's rules the same way. The desktop app did both. Somebody whose water may be poisoned was sent to a wrong office.
+- **Cause**: with no saved place, each page took one from the data: the first folder of `data/locales/`
+  (`scripts/build-how-to.js`, `src/how_to/library.rs`) and the last entry of `data/laws/laws.json`.
+- **Fix**: one saved place, chosen by the person on either page and kept on their device (`src/gui/widgets/place_picker.rs`,
+  `web/shared/place.js`). Until then a guide names the kind of office and how to find it anywhere, and Laws shows the rules everyone
+  shares. Each office says which place it serves, so choosing the state does not name one county's office.
+- **Held by**: `scripts/tests/chosen-place-web.test.js`, `gui::pages::how_to::tests::an_office_shows_only_to_somebody_who_chose_its_place`
+  and `gui::pages::laws::tests::no_place_is_anyones_until_they_choose_it`.
+
+## BUG-870: every new home said it stood in one real town (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: beside BUG-869, looking for other places taken from the data. Your home's storage, on the desktop and in the
+  website's example, named a real town for every new player, and the desktop added a point on the map.
+- **Cause**: `data/places/seed.json` gave the starting home a `location` and a `coordinate`. Nothing but that label read the
+  coordinate.
+- **Fix**: the home says it stands where the person lives (`where_you_live`), and its header names the place they chose on
+  How-to or Laws, or no place. The `coordinate` field is gone (`src/gui/loaders.rs`, `src/gui/pages/inventory.rs`,
+  `web/shared/game-example.js`).
+- **With it**: tests, camera spots and guides no longer carry exact points near a town unless they are public ground, public
+  water or a published centre. Three camera spots moved and were renamed: `silverdale-home-marker` is `park-home-marker`,
+  `silverdale-road-slope` is `map-road-slope`, `silverdale-building-slope` is `map-building-slope`.
+- **Held by**: `scripts/tests/chosen-place-web.test.js`, `scripts/tests/exact-places.test.js` and
+  `gui::screen_surface::tests::find_text_locates_the_home_header_and_a_click_there_toggles_it`.
 
 ## BUG-NEW: "Something went wrong. Try refreshing." on a website page where nothing had failed (FIXED 2026-12-28, found 2026-12-28)
 

@@ -179,9 +179,7 @@ mod tests {
         let sizes: [(&str, Of); 4] = [("w_lo", |k| k.width_m.0), ("w_hi", |k| k.width_m.1), ("a_lo", |k| k.aspect_h_over_w.0), ("a_hi", |k| k.aspect_h_over_w.1)];
         for (name, of) in sizes {
             let own: Vec<f32> = kinds.archetypes.iter().map(of).collect();
-            for function in ["cv2_arch", "cv2_elem_table_m"] {
-                assert_eq!(table(function, name), own, "{name} in {function}");
-            }
+            assert_eq!(table("cv2_arch", name), own, "{name}");
         }
         let made: Vec<f32> = kinds.archetypes.iter().map(|k| k.body_aspect).collect();
         assert_eq!(table("cv2_body_aspect", "t"), made, "the height the bodies are made with");
@@ -236,6 +234,85 @@ mod tests {
                 assert!(worst < 1.2, "{} {n}: the depth changes by {worst} times the way", kind.name);
             }
         }
+    }
+
+    fn part(file: &str) -> String {
+        std::fs::read_to_string(format!("{}/assets/shaders/pbr/{file}", env!("HUMANITY_REPO_ROOT"))).expect("a shader part").replace("\r\n", "\n")
+    }
+
+    fn number(shader: &str, name: &str) -> f32 {
+        let from = shader.split_once(&format!("const {name}: f32 = ")).unwrap_or_else(|| panic!("no {name}")).1;
+        from.split_once(';').expect("its end").0.parse().expect("a number")
+    }
+
+    /// Until 2026-12-26 only Ultra drew these; High and Medium carved their clouds out of noise, white balls from near by.
+    #[test]
+    fn every_quality_but_low_draws_the_made_clouds() {
+        let bodies = part("41-cloud-bodies.wgsl");
+        let own = bodies.split_once("fn cloud_are_made() -> bool {").expect("who draws them").1;
+        let least: f32 = own.split_once("material.params.y >= ").expect("by the quality").1.split_once(';').expect("its end").0.parse().expect("a number");
+        for (quality, made) in [("low", false), ("medium", true), ("high", true), ("ultra", true)] {
+            assert_eq!(crate::renderer::clouds::quality_param(quality) >= least, made, "{quality}");
+        }
+        for file in ["40-clouds.wgsl", "45-cloud-temporal.wgsl"] {
+            assert!(!part(file).contains("material.params.y >= 2.5"), "{file} asks for Ultra by itself");
+        }
+    }
+
+    /// A ray gathers the clouds of nine cells round the middle of a stretch. One that reached into the stretch from a cell farther off would be
+    /// cut off straight, as was seen in the game on 2026-12-26.
+    #[test]
+    fn no_cloud_reaches_in_from_beyond_the_cells_looked_at() {
+        let shader = part("41-cloud-bodies.wgsl");
+        let of = |name| number(&shader, name);
+        // From the middle to the nearest such cell's middle is a cell and a half; it may stand aside from there, and be this wide.
+        let nearest = 1.5 - 0.5 * of("CLOUD_V2_JITTER") - of("CLOUD_V2_ROW_WANDER") - 0.5 * of("CLOUD_V2_MAX_CELL_SPAN");
+        assert!(0.5 * of("CLOUD_V2_STRETCH") <= nearest, "a stretch may be {} cells long", 2.0 * nearest);
+        assert!(shader.contains("let half_cells = select(0.0, 0.5 * left_m / small_m, along);"), "the cells lie round its middle");
+        // And no kind's widest is wider than that: storm clouds stood 2.5 cells wide until 2026-12-28, and lost their rims in straight lines.
+        let four = |after: &str, name: &str| -> Vec<f32> {
+            let own = shader.split_once(after).unwrap_or_else(|| panic!("no {after}")).1;
+            let list = own.split_once(&format!("var {name} = array<f32, 4>(")).expect("its list").1.split_once(')').expect("its end").0;
+            list.split(',').map(|n| n.trim().parse().expect("a number")).collect()
+        };
+        let (cells_km, widest_m) = (four("fn cv2_cell_km(", "t"), four("fn cv2_highest_m(", "w"));
+        for (kind, (cell, wide)) in cells_km.iter().zip(&widest_m).enumerate() {
+            let cells = wide / (cell * 1000.0);
+            assert!(cells <= of("CLOUD_V2_MAX_CELL_SPAN") + 1e-3, "kind {kind}: its widest cloud is {cells} cells wide");
+        }
+    }
+
+    /// Clouds grow small before they are gone (BUG-867), and still cover as much of the sky as the weather says.
+    #[test]
+    fn small_clouds_at_the_edge_leave_the_sky_as_full() {
+        let shader = part("41-cloud-bodies.wgsl");
+        let of = |name| number(&shader, name);
+        let (ramp, power) = (of("CLOUD_V2_RAMP"), of("CLOUD_V2_RAMP_POWER"));
+        let full = ramp * of("CLOUD_V2_RAMP_KEEPS");
+        for wanted in [0.02, 0.05, 0.1, 0.16, 0.3, 0.5, 0.8] {
+            let chance = if wanted < full { ramp * (wanted / full).powf(power) } else { wanted + ramp - full };
+            // Every draw from 0 to 1, and the ground its cloud has of a whole one's.
+            let ground = |k: i32| {
+                let x = ((chance - (k as f32 + 0.5) / 4000.0) / ramp).clamp(0.0, 1.0);
+                (x * (2.0 - x)).powi(2)
+            };
+            let got = (0..4000).map(ground).sum::<f32>() / 4000.0;
+            assert!((got - wanted).abs() < 0.01, "{wanted} of the sky wanted, {got} got");
+        }
+        assert!(shader.contains("arch_g.width_m = arch_g.width_m * whole;"), "a cloud there or not at all is cut off straight");
+    }
+
+    /// To eyes that have got used to a violet evening white looks green: with the Sun down a cloud's shade has the sky's colour whole.
+    #[test]
+    fn with_the_sun_down_clouds_have_the_skys_colour() {
+        let lit = part("40-clouds.wgsl");
+        assert!(lit.contains("return mix(own, hue * whole, 0.55 + 0.45 * alone);"), "the shade");
+        assert!(lit.contains("hue * whole, alone);"), "what the ground sends up");
+        for file in ["40-clouds.wgsl", "41-cloud-bodies.wgsl"] {
+            let shader = part(file);
+            assert!(shader.contains("own_hue, whole, alone)"), "{file}: takes neither");
+        }
+        assert!(part("08-sky-light.wgsl").contains("let shadowed = 1.0 - smoothstep(-0.07, -0.005, dot(up, true_sun()));"), "low air lies in the Earth's shadow");
     }
 
     #[test]

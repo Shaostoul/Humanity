@@ -124,7 +124,6 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Environment fields: giving the world's effects a place and a size](environment-fields.md)
 - [Cloud Depth: why the deck reads flat, and the fenced fix](clouds-depth.md)
 - [The cloud sun-shadow cache (perf arc increment 1), interface contract](cloud-sun-shadow-cache.md)
-- [The cloud far rung (perf arc increment 4), interface contract v2](cloud-far-rung.md)
 - [Weather needs spatial extent](weather-spatial-extent.md)
 - [Weather + water: the hyper-realism roadmap](weather-water-roadmap.md)
 - [Real oceans (design, 2026-07-17)](ocean.md)

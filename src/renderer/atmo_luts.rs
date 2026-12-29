@@ -51,7 +51,7 @@ pub const SUN_UNITS: f32 = 2.5;
 /// (1.2 km against 8.5 km on Earth). Mirrors the shader's `MIE_H_RATIO`.
 pub const MIE_H_RATIO: f32 = 0.141;
 /// Haze takes a little more light than it scatters.
-const MIE_EXT: f32 = 1.11;
+pub(crate) const MIE_EXT: f32 = 1.11;
 
 /// The ozone layer's middle and half its thickness, in scale heights of the air (25 km and 15 km on
 /// Earth), as a tent (Bruneton 2017). Mirror the shader's `OZONE_ALT_H`, `OZONE_HALF_H`.

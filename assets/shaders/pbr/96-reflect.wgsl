@@ -132,24 +132,25 @@ fn fs_reflect(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
         let z = reflect_u.cam_up.w / (textureLoad(reflect_depth, px, 0) + reflect_u.cam_right.w);
         let p = reflect_u.cam_pos.xyz + ray * z;
         let ring = camera.ring_shade[0].w >= 1.0 && ring_on_deck(p);
-        let room = gi_pick_room(p, n);
+        let in_room = gi_at(p);
+        let room = gi_pick_room(in_room, gi_way(n));
         // How much of the way out of the room, or all of it outside every room.
         var out = select(0.0, 1.0, room < 0);
         if (room >= 0) {
             if (room_gi.rooms[room].lights.w < GI_FACE_ROOMS) {
-                let faces = gi_room_seen(u32(room), p, d, a, 0.0);
+                let faces = gi_room_seen(u32(room), in_room, gi_way(d), a, 0.0);
                 seen = faces.rgb;
                 out = faces.w;
                 let picture = room_pictures[room_gi.rooms[room].lights.w];
                 if (picture.x >= 0.0) {
-                    let c = room_picture(i32(floor(picture.x)), u32(room), p, d, r);
+                    let c = room_picture(i32(floor(picture.x)), u32(room), in_room, gi_way(d), r);
                     let k = fract(picture.x) / 0.999;
                     seen = mix(seen, c.rgb * picture.y, k);
                     out = mix(out, 1.0 - c.a, k);
                 }
             } else {
                 // A neighbour's room keeps no faces: its light all round.
-                seen = gi_room_all_round(u32(room), p, d);
+                seen = gi_room_all_round(u32(room), in_room, gi_way(d));
             }
         }
         if (out > 0.0) {

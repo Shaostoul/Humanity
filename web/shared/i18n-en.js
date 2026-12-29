@@ -252,8 +252,6 @@ window.HOS_I18N_EN = {
     "ch_direct_sun": "Direct sun",
     "ch_entry": "Entry depth",
     "ch_off": "Off",
-    "ch_profile_fraction": "Profile fraction",
-    "ch_profile_share": "Profile share",
     "ch_steps": "March steps",
     "ch_sun_source": "Sun source",
     "channel": "Bisect channel (grayscale forensics)",
@@ -269,7 +267,6 @@ window.HOS_I18N_EN = {
     "edge_width": "edge width x (hinge)",
     "expand_hint": "Expand the Cloud dev sidebar (F10 also expands it)",
     "extinction": "extinction x (0 = off; the transparency test)",
-    "far_profile": "Cloud profile, the far rung (off = point-sampled bodies at every footprint, for A/B)",
     "field_walls": "Field walls (three-octave warp: sinuous walls, turbulent 100-500 m band)",
     "fixed_step": "fixed step m (0 = off)",
     "freeze": "Freeze cloud drift (for before/after comparisons)",
@@ -288,10 +285,6 @@ window.HOS_I18N_EN = {
     "no_detail": "detail erosion off",
     "no_fray": "fray off",
     "no_puff": "puff erosion off",
-    "profile_auto": "Auto",
-    "profile_hard": "Hard",
-    "profile_level": "Profile level",
-    "profile_ref": "Ref",
     "relief_fade": "interior relief fade (no lobe shading deep inside cloud)",
     "res_full": "Full",
     "res_half": "Half",
@@ -308,7 +301,6 @@ window.HOS_I18N_EN = {
     "temporal": "Temporal accumulation (off = raw march, sharp per-frame noise)",
     "test_tag": "TEST",
     "thin_deck": "Thin deck (band height x0.3: the prism-wall test for the rosette)",
-    "top_bound": "Built-body top bound (D3: the march finds thin built clouds from above; off = today's 928 m comb, for A/B)",
     "uniform_step": "Uniform march step (distance-only; no verticality term)",
     "wall_wander": "wall wander km per 1.3 km of height",
     "wide_edge": "Wide cloud edge (~300 m ramp, radiative smoothing scale)",
@@ -756,7 +748,7 @@ window.HOS_I18N_EN = {
       "ring_1": "For everybody along the first ring: its streets, parks and gardens, and the trams below them. Later, the people of each ring will vote on its name, its climate and its paint. Writing here does not tell anybody which home is yours.",
       "ring_2": "The second ring turns the other way, which keeps the ship steady. Nobody lives there yet, so now is the time to dream. A warm ring for bananas and coffee, beside a cool one for apples? Tell us what you would grow and build.",
       "ship": "Everybody aboard, this room is yours. The ship has two great rings that turn to give us weight, with streets, homes and gardens inside. Talk about the whole ship here. What should it be called? Where should it fly? Voting on that is planned. Writing here does not tell anybody where you live.",
-      "showcase": "Show what you made! A home or a machine in the game, a garden, a meal, a repair, a drawing. Say how you made it, so others can try. Post your own work, or say whose it is. Before you post a photo, check that it does not show your address, or a person who did not say yes.",
+      "showcase": "Show what you made! A home or a machine in the game, a garden, a meal, a repair, a drawing. Say how you made it, so others can try. When somebody shares a home, press Walk through on its card to look around inside, in the app on a computer. To share yours, open the Your home page. Post your own work, or say whose it is. Before you post a photo, check that it does not show your address, or a person who did not say yes.",
       "town_1": "The first town on the ship. Meet at the square, under the fruit trees, with the town hall beside it and the mall close by. Planning something? Say the day, the time and your time zone. Later, the people of each town will vote on its name and its look. Writing here does not tell anybody which home is yours."
     },
     "rows": {
@@ -5222,11 +5214,8 @@ window.HOS_I18N_EN = {
   "laws": {
     "title": "Laws and rights",
     "page_title": "Laws, HumanityOS",
-    "intro": "The rules that apply where you live, nested from Humanity down to your town. Two kinds: the HumanityOS base set (our framework, from the [[Humanity Accord|humanity_accord]]) and real laws (plain-language summaries with a source to verify).",
+    "intro": "The rules that apply where you live, in folders: the whole Earth, then your country, down to your town. Each is a short summary in plain words, with a source to check. Apart from them stands the HumanityOS base set, the rules we want to reach (our framework, from the [[Humanity Accord|humanity_accord]]).",
     "disclaimer_fallback": "This is a worked example, not the law. Entries may be incomplete, out of date, or wrong, and most have never been checked by a person. Not legal advice. Always read the cited source.",
-    "where_you_are": "Where you are",
-    "location_label": "Choose your jurisdiction",
-    "location_hint": "Choose the place you live. The page then shows the rules for that place and for every larger place it sits in.",
     "location_option": "{{name}} ({{level}})",
     "location_option_hint": "Shows the rules for this place and the larger places around it.",
     "kind_label": "Rule kind",
@@ -5244,6 +5233,16 @@ window.HOS_I18N_EN = {
     "search_hint": "Type a word to show only the rules that mention it.",
     "badge_base": "BASE",
     "badge_real": "REAL",
+    "place_none": "No place chosen, so this opens on the whole Earth. Choose your place, or open the next folder down.",
+    "real_title": "Where we are: real laws",
+    "base_title": "Where we want to go: the HumanityOS base set",
+    "base_about": "These are our own rules, the same for everyone. They are not the law of any government.",
+    "place_count": "{{name}} ({{level}}): {{count}}",
+    "folder_count": "{{name}}: {{count}}",
+    "level_hint": "Opens this place to show its rules and the places inside it. Press again to close it.",
+    "folder_hint": "Opens this folder to show the rules in it. Press again to close it.",
+    "level_empty": "No rules of its own are written down here yet.",
+    "more_places": "Not every country, state, county and town is here yet. Until yours is, open the nearest one around it.",
     "row_hint": "Opens this rule to show all of it, where it comes from, and how far it has been checked. Press again to close it.",
     "gated_preview": "Not shown: this one can cost you your liberty and nobody has checked it. Read the source.",
     "gated_lead": "We are not going to summarise this one.",
@@ -5257,7 +5256,7 @@ window.HOS_I18N_EN = {
     "loading": "Loading laws...",
     "no_data": "No laws data is available on this server yet.",
     "load_failed": "Could not load the laws data. Try refreshing.",
-    "meta_description": "The rules that apply where you live, nested from Humanity down to your town. HumanityOS base set plus plain-language summaries of real laws with sources.",
+    "meta_description": "The rules that apply where you live, from the whole Earth down to your town: plain-language summaries of real laws with sources, and apart from them the HumanityOS base set.",
     "category_label": "Category"
   },
   "building": {
@@ -6270,7 +6269,7 @@ window.HOS_I18N_EN = {
     "fund_work_hint": "Opens Donate, where you can give money to support this work if you choose to. Giving is never required.",
     "shape_rules_hint": "Opens Governance, where people suggest new rules and vote on them together.",
     "nav_governance_hint": "Shows Governance: the proposals people put forward, and where you vote on them.",
-    "nav_laws_hint": "Shows the rules that apply where you live, from HumanityOS down to your town.",
+    "nav_laws_hint": "Shows the rules that apply where you live, from the whole Earth down to your town.",
     "nav_donate_hint": "Shows the ways to support HumanityOS: with money, or with something you made.",
     "card_governance_desc": "Propose, discuss and vote. Proposals for this server stay here; proposals for everyone reach every server.",
     "card_laws_desc": "HumanityOS base rules and real-world laws, filterable by jurisdiction.",
@@ -6417,7 +6416,7 @@ window.HOS_I18N_EN = {
     "situation_language": "Whatever your language or ability",
     "situation_language_body": "It speaks several languages, with high-contrast, colorblind, and reduced-motion modes, keyboard-only navigation, and a plain-language glossary for every term. It runs on cheap, old, low-power hardware, not just new machines.",
     "situation_disaster": "When disaster strikes",
-    "situation_disaster_body": "Off-site backups survive a fire, a flood, or a seizure, so a community can rebuild from nothing. Radio links that need no internet (in progress) aim to carry the essentials, calls for help, recovery, coordination, even when the [[grid]] and the network are down.",
+    "situation_disaster_body": "Off-site backups survive a fire, a flood, or a seizure, so a community can rebuild from nothing. Radio links that need no internet (not built yet) are meant to carry the essentials, calls for help, recovery, coordination, even when the [[grid]] and the network are down.",
     "get_there": "How we get there",
     "get_there_civ": "Civilization",
     "get_there_civ_body": "All of us, human and AI, pointed at the same horizon, with a shared agreement on how we treat one another.",
@@ -10218,7 +10217,7 @@ window.HOS_I18N_EN = {
     "reach_nobody": "No one.",
     "reimport_body": " An offering is identified by provider plus your own stable SKU, so a repeat import publishes a fresh revision instead of a duplicate. Offerings expire on a time to live, 30 days by default, so the directory does not fill with ghosts.",
     "reimport_lead": "Re-running the import is the workflow.",
-    "replication_body": "Servers gossip signed profiles and refuse an unsigned one, but no app signs its profile yet, so profiles do not replicate today (BUG-191).",
+    "replication_body": "The app signs a copy of a person's public profile when they choose to be in the public member directory, and linked servers keep it. A copy without the person's own signature is refused, and leaving the directory takes the copies away.",
     "replication_lead": "Profile replication.",
     "reports_a": "The reporter signs",
     "reports_b": ". A direct message attached as evidence is the signed payload the reporter's app already opened; the relay re-checks the reported person's signature with itself and the reporter as the facts, and marks the item checked only then. That proves the reported person wrote exactly that text to the reporter. It does not prove the time, or that nothing was left out. Moderators are never shown who reported; admins are. Decided reports are deleted 90 days after the decision.",
@@ -14509,6 +14508,12 @@ window.HOS_I18N_EN = {
     "usual": "Use the usual folder",
     "usual_hint": "Goes back to a HumanityOS folder inside your Pictures folder."
   },
+  "place": {
+    "hint": "Choose the place you live. How-to then names the offices to call there, and Laws shows its rules.",
+    "kept": "Kept on this device only, and never sent anywhere. If your place is not in the list yet, leave it at Not chosen.",
+    "label": "Your place",
+    "not_chosen": "Not chosen"
+  },
   "planet_tuner": {
     "air_bad": "not breathable (suit rules)",
     "air_outside": "Air outside",
@@ -18119,7 +18124,7 @@ window.HOS_I18N_EN = {
         "name": "Big files"
       },
       "big_picture": {
-        "line": "What you are doing, and what we are doing together.",
+        "line": "What HumanityOS is for, and how this server is doing.",
         "name": "The big picture"
       },
       "body_heat": {
@@ -18151,7 +18156,7 @@ window.HOS_I18N_EN = {
         "name": "Cooking"
       },
       "crafting": {
-        "line": "Dig up ore, melt it down and make things from it.",
+        "line": "Turn ore into metal, and metal into the things you need.",
         "name": "Crafting"
       },
       "deep_gardening": {
@@ -18163,7 +18168,7 @@ window.HOS_I18N_EN = {
         "name": "Ready for disasters"
       },
       "earned_trust": {
-        "line": "People who know your work can sign for your skills.",
+        "line": "People who know your work can speak up for your skills.",
         "name": "Earned trust"
       },
       "easy_eyes": {
@@ -18209,6 +18214,10 @@ window.HOS_I18N_EN = {
       "give_and_take": {
         "line": "See what everyone aboard makes and what they use.",
         "name": "Giving and taking"
+      },
+      "giving": {
+        "line": "Put a thing down, or hold it out to somebody.",
+        "name": "Giving by hand"
       },
       "group_reports": {
         "line": "A group's creator sees reports and can remove someone.",
@@ -18275,8 +18284,8 @@ window.HOS_I18N_EN = {
         "name": "On iPhone"
       },
       "languages": {
-        "line": "English, Spanish, French, Japanese and Chinese, some only in part.",
-        "name": "Five languages"
+        "line": "English, Chinese and Spanish, and nine more in part.",
+        "name": "The first languages"
       },
       "learning_paths": {
         "line": "Learn one thing, have someone confirm it, go on to the next.",
@@ -18303,7 +18312,7 @@ window.HOS_I18N_EN = {
         "name": "Live shows"
       },
       "locked_keys": {
-        "line": "Your keys are locked on your device until you open them.",
+        "line": "Set a passphrase, and your key is locked until you type it.",
         "name": "Keys kept locked"
       },
       "looks_real": {
@@ -18319,7 +18328,7 @@ window.HOS_I18N_EN = {
         "name": "Many websites"
       },
       "market": {
-        "line": "Offer and find things, with pictures and reviews.",
+        "line": "Offer and find things, and say how it went.",
         "name": "Market"
       },
       "mission_pulse": {
@@ -18327,7 +18336,7 @@ window.HOS_I18N_EN = {
         "name": "How we are doing"
       },
       "more_languages": {
-        "line": "Arabic, Hindi, Portuguese, Russian, German, Swahili and others.",
+        "line": "Arabic, Russian, German, Swahili and others.",
         "name": "More languages"
       },
       "more_shops": {
@@ -18423,7 +18432,7 @@ window.HOS_I18N_EN = {
         "name": "Private messages"
       },
       "profile_copies": {
-        "line": "Linked servers each hold a copy, so you never depend on one.",
+        "line": "Linked servers can each keep a copy, so you never depend on one.",
         "name": "Your profile, kept"
       },
       "proof": {
@@ -18507,7 +18516,7 @@ window.HOS_I18N_EN = {
         "name": "Air and water"
       },
       "signed_updates": {
-        "line": "The app only takes updates that carry our signature.",
+        "line": "On a computer, the app only takes updates that carry our signature.",
         "name": "Safe updates"
       },
       "skill_passport": {
@@ -18554,10 +18563,6 @@ window.HOS_I18N_EN = {
         "line": "Meet other people in the same world.",
         "name": "Playing together"
       },
-      "trading": {
-        "line": "Offer something you carry, agree, and swap.",
-        "name": "Trading"
-      },
       "trusted_people": {
         "line": "A few friends you choose can help you get back in.",
         "name": "Trusted people"
@@ -18599,7 +18604,7 @@ window.HOS_I18N_EN = {
         "name": "Words explained"
       },
       "worlds": {
-        "line": "Whole worlds to see and visit from the ship.",
+        "line": "The Sun, the planets and their moons, seen from the ship.",
         "name": "Planets and asteroids"
       },
       "write_together": {
@@ -20237,7 +20242,7 @@ window.HOS_I18N_EN = {
       "reactor": "One reactor makes",
       "reactor_hint": "What one reactor gives when it runs flat out. An MW is a million watts, enough for about a thousand houses on Earth.",
       "reactors": "Reactors",
-      "reactors_hint": "How many fusion reactors stand in each ring.",
+      "reactors_hint": "How many nuclear reactors stand in each ring. They split atoms for heat, and helium gas carries that heat to the turbines.",
       "ring": "Each ring",
       "ring_floor": "Across, floor to floor",
       "ring_floor_hint": "From where you stand, straight up through the middle, to the floor on the far side.",
@@ -22689,7 +22694,7 @@ window.HOS_I18N_EN = {
     "paste": "The text",
     "paste_hint": "Paste the whole text someone sent you. Words around it are ignored.",
     "perm": {
-      "announce_post": "Post announcements (coming later)",
+      "announce_post": "Post announcements",
       "bookings_manage": "Run bookings (coming later)",
       "calendar_edit": "Edit the calendar",
       "directory_see_all": "See every member's name",
@@ -24778,7 +24783,7 @@ window.HOS_I18N_EN = {
       "presets": "What the controls it sets cost: each says so under it.",
       "fps_background": "It only matters while the game is behind other windows: the lower the cap, the more of your graphics card and processor go to what you switched to.",
       "shader_number": "Nothing measurable: it changes a number the shading already uses, with no extra pass.",
-      "live_weather": "It downloads NASA's cloud map, 1440 by 720 pixels, once a session (each download is capped at 16 MB) and keeps the last one for offline play."
+      "live_weather": "It downloads NASA's cloud map once a day, about 0.4 MB (never more than 16 MB), and keeps the last one for offline play."
     },
     "pass": {
       "scene": "the scene pass (the home, objects, people and plants)",
@@ -24797,6 +24802,7 @@ window.HOS_I18N_EN = {
       "card_cull": "the far tree cards' cull (it picks the cards that can show before any is drawn)",
       "celestial": "the world surface pass (ground, planets, sky and water)",
       "celestial_t": "the water pass",
+      "shadow_ship": "the shadow pass for the outside of the ship",
       "shadow_wide": "the shadow pass over the ship's open deck",
       "sky_cube": "the sky that glossy surfaces reflect",
       "sky_view": "the sky's lookup table",
@@ -25156,7 +25162,7 @@ window.HOS_I18N_EN = {
     "lit_air_level_hint": "Choose how finely the air is worked out. The line beside each level says how far off it reaches and the video memory it holds.",
     "lit_air_level_off": "The air stays empty: no time and no memory.",
     "live_weather": "Live weather (Earth)",
-    "live_weather_hint": "Puts the game's clouds where real clouds are right now, from NASA's daily satellite cloud map. Off (the default): made-up skies, one pattern at every height. On: the real map owns the view from space and hands over to the made-up sky on the way down, which can visibly reshuffle the clouds mid-descent.",
+    "live_weather_hint": "Puts the game's clouds where real clouds were on the last full day, from NASA's daily satellite map. Off (the default): made-up skies, one pattern at every height. On: the real map owns the view from space and hands over to the made-up sky on the way down, which can visibly reshuffle the clouds mid-descent.",
     "brightness_stops": "Brightness",
     "brightness_stops_hint": "Makes the whole picture brighter or darker. 0 is as it was made, 1 is twice the light, -1 is half.",
     "camera_blur_choice_hint": "Choose when this happens. The line below says what it takes on this computer now.",
@@ -25182,7 +25188,7 @@ window.HOS_I18N_EN = {
       "high": "High",
       "ultra": "Ultra"
     },
-    "cloud_quality_hint": "Low: a flat painted cloud deck, for weak graphics cards. Medium: a lighter layered march through the clouds. High: 3D cloud shapes marched with sunlight scattering through them ([[raymarching]]). Ultra: heaped clouds whose shapes were worked out ahead by the physics of rising damp air, with billows that get finer as you come near; in development. Each step up costs more of the cloud passes' time.",
+    "cloud_quality_hint": "Low: a flat painted cloud deck, for weak graphics cards. Medium, High and Ultra: heaped clouds whose shapes were worked out ahead by the physics of rising damp air, with billows that get finer as you come near; you can fly up to them and through them ([[raymarching]]). Medium looks at them half as finely as High, so their edges are softer; Ultra twice as finely, for about twice the time. Each step up costs more of the cloud passes' time.",
     "planet_surface_detail": "Surface detail",
     "planet_surface_detail_hint": "Up close, oceans get moving waves and sun sparkle, and land keeps showing finer texture as you descend. The view from orbit looks the same either way.",
     "water_clarity": "Underwater clarity",
@@ -25307,6 +25313,16 @@ window.HOS_I18N_EN = {
     "show_roof": "Show roof (R)",
     "show_roof_hint": "Off: the sky (stars and the real solar system) shows through the open top; on: the home is sealed, for an indoor look.",
     "trees": "Trees",
+    "live_weather_looking": "Looking for NASA's cloud map. Until it comes, the clouds are made up.",
+    "live_weather_newest": {
+      "one": "These clouds: NASA's Aqua satellite, {{n}} day ago. A new map comes once a day.",
+      "other": "These clouds: NASA's Aqua satellite, {{n}} days ago. A new map comes once a day."
+    },
+    "live_weather_nothing": "No cloud map came, so these clouds are made up. The app looks again every half hour.",
+    "live_weather_old": {
+      "one": "No newer cloud map has come. These clouds are {{n}} day old, from NASA's Aqua satellite.",
+      "other": "No newer cloud map has come. These clouds are {{n}} days old, from NASA's Aqua satellite."
+    },
     "local_shadows": "Room light shadows",
     "local_shadows_hint": "Shadows cast by people, furniture and walls from the room lights, and from the sun near you (through a glass roof, or outdoors on a planet). The lights that matter most where you look cast sharp ones, of people too. Every other lamp near you has a small, coarser map of the walls, doors and furniture round it, so its light stays in its own room. Glass and frosted plastic let part of the light through, so they cast a faint shadow tinted by their colour: a fruiting tent's cover takes about a fifth of a lamp's light from the shelves inside, a window under a tenth. Off: no room light shadows, and the people and furniture near you cast no sun shadow. Simplified: four lights with sharp shadows and 40 with small maps, the same hard edge everywhere. Full: eight and 160, each shadow sharp where a thing stands and softer the farther it falls, people and furniture in the sun cast shadows out to 240 m on a planet and 128 m on the ship's open deck (48 m on Simplified), and a wall under deep eaves is darker than one in the open (one to two and a half milliseconds of graphics time a frame there). Works on every graphics card the game runs on: it needs only depth textures, which all of them have.",
     "local_shadows_choice": {
@@ -28357,4 +28373,4 @@ window.HOS_I18N_EN = {
   }
 };
 // The languages there are, each by its own name, English first (data/i18n/*.json).
-window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/publish_your_servers_books.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","wallet/guide.json","web/sites.json"]},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"tr","name":"Türkçe"},{"code":"zh","name":"简体中文","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/publish_your_servers_books.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","wallet/guide.json","web/sites.json"]}];
+window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"bn","name":"বাংলা","texts":["creatures.csv.json","help/topics.json","items.csv.json","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"es","name":"Español","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/publish_your_servers_books.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","wallet/guide.json","web/sites.json"]},{"code":"fil","name":"Filipino","texts":["creatures.csv.json","help/topics.json","items.csv.json","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"fr","name":"Français"},{"code":"hi","name":"हिन्दी","texts":["creatures.csv.json","help/topics.json","items.csv.json","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"id","name":"Bahasa Indonesia","texts":["creatures.csv.json","help/topics.json","items.csv.json","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"ilo","name":"Ilokano","texts":["components.csv.json","creatures.csv.json","game_example.json","help/topics.json","home_outline.json","items.csv.json","machines/catalog.ron.json","maps/ship_find.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","web/sites.json"]},{"code":"ja","name":"日本語"},{"code":"pt","name":"Português (Brasil)","texts":["creatures.csv.json","help/topics.json","items.csv.json","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"tr","name":"Türkçe"},{"code":"zh","name":"简体中文","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/publish_your_servers_books.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","wallet/guide.json","web/sites.json"]}];

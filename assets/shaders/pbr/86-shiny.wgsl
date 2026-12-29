@@ -79,7 +79,7 @@ fn shiny_ambient(
     let w = gi_lobe_probes(a);
     var seen = indirect;
     if (room >= 0 && room_gi.rooms[room].lights.w < GI_FACE_ROOMS) {
-        let s = gi_room_seen(u32(room), p, d, a, w);
+        let s = gi_room_seen(u32(room), gi_at(p), gi_way(d), a, w);
         seen = s.rgb;
         if (ring) {
             seen = seen + s.w * ring_seen(p, d, a, deck);

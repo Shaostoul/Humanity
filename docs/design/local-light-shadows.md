@@ -870,7 +870,8 @@ stopped it (`slab_blocks_light`).
   whatever its surroundings say. In all at most 4 maps a frame (2 on Simplified), and up to three times as many that are new,
   nearest first. A door that shuts is in every map after 10 frames. (Until 2026-12-25 the 4 drawn longest ago were drawn again
   every frame, changed or not: 2.0 to 2.7 ms of the card's time in five places of the ship at 20:00, and 40 frames for a door,
-  two seconds at 20 a second. Showcase `kept_lamps` "turn" is that, to compare. What the new way costs has not been measured yet.)
+  two seconds at 20 a second. Showcase `kept_lamps` "turn" is that, to compare. Measured on 2026-12-26 at home 1's garden, the Commons and
+  the town square at 20:00, 2560 wide on an RTX 4070: 0.7 to 0.8 ms now, 2.0 to 2.5 ms the old way.)
 - **What is in them**: everything opaque and everything with a cut shape that stands still. Bodies are not: at 30
   pictures a second or fewer their shadow would step. They have shadows from the budgeted lamps. Glass and film are
   not: they let the light through.
@@ -944,10 +945,33 @@ the card (`right_shape` in `shadow_cull.wgsl`) alike. A shape no view of this fr
 - **Told every frame** (`tell_plainer_shapes`, `engine/home_meshes.rs`): `:near` casts as `:far`, `:close` and `:full` as `:plain`. A
   garden of which no plain mesh is made yet casts as it is drawn.
 - **The red twin**: showcase `plainer_shapes` "0" (metres in place of the level's; "auto" the level's).
-- **Not measured yet**, nor seen in the game.
+- **Measured** (2026-12-26, RTX 4070, 2560 wide, 20:00, against the same game with the pin at "0"): in home 1's garden 3.8 ms of graphics time less (lamps 1.9, the
+  Sun's near views 1.2, its wide ones 1.2), on the Commons 0.9 (its Sun views 3.0), on the town square 0.6, which is within the scatter: no garden casts there. Plainer
+  still, at 5 or 1 cm for everything, brought nothing beyond the scatter (up to 1.8 ms either way).
 
 **Tests**: `a_thing_casts_with_one_of_its_two_shapes`, `what_has_no_plainer_shape_casts_as_it_is` (plainer_shapes.rs),
 `the_card_casts_with_the_shape_the_processor_names` (shadow_gpu_tests.rs), `each_garden_mesh_knows_its_plainer_one` (plot_gardens.rs).
+
+### Tried and left out: rays to the lamps (2026-12-27, rung 6)
+
+Built whole on a branch (a ray query from each point to up to 6 lamps past the ones with sharp maps, against a tree of boxes over the solid things
+within 60 m) and measured by turns with the maps in one running game at 20:00, 2560 x 1387, RTX 4070:
+
+| Place | Scene, rays sent | Scene, maps, rays' code in the shader | Scene the evening before, no such code |
+|---|---|---|---|
+| Home garden | 27.7 to 29.6 ms | 28.0 to 29.1 | 22.5 to 23.4 |
+| Commons | 30.1 to 31.4 | 30.0 to 30.9 | 22.7 to 24.7 |
+| Main Street | 19.7 to 19.8 | 19.5 | 13.4 to 13.5 |
+| Town square | 30.9 to 32.0 | 28.9 to 29.2 | 20.9 to 21.6 |
+
+- **It looks the same as the maps.** In all four places a picture with rays differs from one with maps about as much as two with maps differ from each
+  other (1.0 to 4.8 of 255 on average, against 1.0 to 4.3). Looked at closely, the far paving of the town square is worse: rays leave a faint pattern of dots.
+- **It saves nothing.** Leaves and people are not in the boxes, so every map is still drawn (4.4 to 5.6 ms, the same with and without rays), and the
+  processor has 0.3 to 1.2 ms more to do.
+- **The scene took 6 to 8 ms more even with no ray sent.** The ray query in the one big surface shader is the cause: a build
+  of the same week without it (film 4, 2026-12-27) takes 22.2 to 22.8 ms in the garden at 20:00, where the build with it took 27.7 to 29.6.
+
+**When to look again:** when leaves can be in the boxes at no great cost, so that the maps go; and then in a pass of its own, never in the surface shader.
 
 ## 11. Questions only the operator can answer
 

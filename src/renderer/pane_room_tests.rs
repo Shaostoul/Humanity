@@ -5,10 +5,12 @@
 
 const WGSL: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/85-room-gi.wgsl"));
 
+use super::super::room_stands::Stands;
+
 /// One room of the table: its box and whether its lid stands open to the ring's deck.
 struct Room([f32; 3], [f32; 3], bool);
 
-fn ask(rooms: &[Room], places: &[[f32; 3]]) -> Option<Vec<f32>> {
+fn ask(rooms: &[Room], stands: Stands, places: &[[f32; 3]]) -> Option<Vec<f32>> {
     use wgpu::util::DeviceExt;
     let gpu = crate::renderer::test_gpu::open(crate::renderer::test_gpu::Ask::new("pane room test"))?;
     let text = WGSL.replace('\r', "");
@@ -24,7 +26,7 @@ fn ask(rooms: &[Room], places: &[[f32; 3]]) -> Option<Vec<f32>> {
 @group(0) @binding(1) var<storage, read> asked: array<vec4<f32>>;
 @group(0) @binding(2) var<storage, read_write> told: array<f32>;
 ";
-    src += &["fn gi_box_distance(", "fn gi_pick_room(", "fn pane_room("].map(|f| whole(f).replace("};\n", "}\n")).concat();
+    src += &["fn gi_at(", "fn gi_box_distance(", "fn gi_pick_room(", "fn pane_room("].map(|f| whole(f).replace("};\n", "}\n")).concat();
     src += "@compute @workgroup_size(1)
 fn ask(@builtin(global_invocation_id) id: vec3<u32>) { told[id.x] = pane_room(asked[id.x].xyz); }
 ";
@@ -38,6 +40,7 @@ fn ask(@builtin(global_invocation_id) id: vec3<u32>) { told[id.x] = pane_room(as
         [rooms.len() as u32, 0, 0, 0],
         [0; 4],
     ];
+    table.extend(stands.rows().map(|r| r.map(f32::to_bits)));
     let half = |head: &str| -> usize {
         let l = line(head);
         l.split_once("u32, ").and_then(|(_, n)| n.trim_end().trim_end_matches(">,").parse().ok()).unwrap_or_else(|| panic!("how many {l} has"))
@@ -56,7 +59,8 @@ fn ask(@builtin(global_invocation_id) id: vec3<u32>) { told[id.x] = pane_room(as
         table.push([0, 0, if r.2 { open } else { 0 }, i as u32]);
         table.extend([[0; 4]; 6]);
     }
-    let asked: Vec<[f32; 4]> = places.iter().map(|p| [p[0], p[1], p[2], 1.0]).collect();
+    // Each place as the picture has it.
+    let asked: Vec<[f32; 4]> = places.iter().map(|&p| (stands.turn * glam::Vec3::from(p) + stands.at).extend(1.0).to_array()).collect();
     let (device, queue) = (&gpu.device, &gpu.queue);
     let init = |contents: &[u8]| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("pane room test"), contents, usage: wgpu::BufferUsages::STORAGE });
     let (table, asked) = (init(bytemuck::cast_slice(&table)), init(bytemuck::cast_slice(&asked)));
@@ -113,11 +117,14 @@ fn glass_inside_a_room_knows_which_and_a_window_does_not() {
         ([3.0, 2.0, 8.0], 0.0, "glass in a greenhouse, which sees the ring as the open air does"),
         ([20.0, 1.0, 2.0], 0.0, "a street lamp's glass"),
     ];
-    let Some(told) = ask(&rooms, &cases.map(|c| c.0)) else {
-        println!("no graphics card here: skipped");
-        return;
-    };
-    for ((_, want, what), told) in cases.iter().zip(told) {
-        assert_eq!(told, *want, "{what}");
+    // Aboard, and in the same home standing turned on a planet.
+    for stands in [Stands::ABOARD, super::super::room_stands::tests::a_hall()] {
+        let Some(told) = ask(&rooms, stands, &cases.map(|c| c.0)) else {
+            println!("no graphics card here: skipped");
+            return;
+        };
+        for ((_, want, what), told) in cases.iter().zip(told) {
+            assert_eq!(told, *want, "{what}, the home standing as {stands:?}");
+        }
     }
 }

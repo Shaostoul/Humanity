@@ -165,8 +165,6 @@ pub fn cloud_dev_flag(gui: &GuiState, name: &str) -> Option<serde_json::Value> {
         "cloud_dev_field" => json!(gui.world_dev.cloud_dev_field),
         "cloud_dev_step_eco" => json!(gui.world_dev.cloud_dev_step_eco),
         "cloud_dev_light" => json!(gui.world_dev.cloud_dev_light),
-        "cloud_dev_profile_knob" => json!(gui.world_dev.cloud_dev_profile_knob),
-        "cloud_dev_top_bound" => json!(gui.world_dev.cloud_dev_top_bound),
         "cloud_dev_ms_gain" => json!(gui.world_dev.cloud_dev_ms_gain),
         "cloud_dev_int_sat" => json!(gui.world_dev.cloud_dev_int_sat),
         "cloud_dev_res_div" => json!(gui.world_dev.cloud_dev_res_div),

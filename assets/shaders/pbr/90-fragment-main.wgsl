@@ -280,7 +280,7 @@ fn underwater_apply(color_in: vec3<f32>, world_pos: vec3<f32>, on_surface: bool)
     if (d <= 0.01) {
         return color_in;
     }
-    let sigma = vec3<f32>(WATER_EXT_R, WATER_EXT_G, WATER_EXT_B) * ext;
+    let sigma = sea_loss() * ext;
     let t = exp(-sigma * d);
     // In-scattered ambient of the water column: what remains once everything
     // else is absorbed. Blue-green and dark - what a distant seabed dissolves
@@ -359,6 +359,13 @@ fn water_shore_feather_top(cell_m: f32) -> f32 {
     return 1.0 + cell_m * 0.05;
 }
 
+// How much of the ground under it the sea covers when it is painted over it (from afar, and with clear water off): straight down over the sand a
+// hint shows, at a grazing sight none, and in deep water none, since light has to go down there and come back up. Until 2026-12-26 a floor 1,400 m
+// down shone through, with the square edge of the Sun's shadow map on it.
+fn sea_covers(fres: f32, depth_m: f32) -> f32 {
+    return 1.0 - 0.07 * clamp(1.0 - fres, 0.0, 1.0) * exp(-2.0 * sea_loss().g * depth_m);
+}
+
 fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     if (is_lake()) { return lake_shell(in); }
     // The calm layer under the waves, painted for a rig to find gaps by ({"sea_gaps":"1"}).
@@ -406,14 +413,15 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     }
     // Deep open-ocean body color (linear). The seabed under the shell keeps
     // the graded bathymetry albedo; this is only the water column's own hue.
-    var deep = vec3<f32>(0.013, 0.055, 0.11);
+    // A murky bay's is green (sea_hue, 92-clear-water.wgsl), and no sand shines through its shallows.
+    var deep = sea_hue(vec3<f32>(0.013, 0.055, 0.11), vec3<f32>(0.016, 0.050, 0.042));
     // Shallow water is turquoise: the column is too thin to absorb the
     // seabed's warmth, so mix toward a bright green-blue over the first
     // ~9 m of depth.
     // Near the eye the sea is clear and its bottom is seen, lit through the water, so it needs no such colour
     // (`open`, 92-clear-water.wgsl).
     var open = deep;
-    deep = mix(vec3<f32>(0.075, 0.30, 0.30), deep, smoothstep(0.4, 9.0, depth_m));
+    deep = mix(sea_hue(vec3<f32>(0.075, 0.30, 0.30), vec3<f32>(0.030, 0.075, 0.055)), deep, smoothstep(0.4, 9.0, depth_m));
     let from_below = dot(n_geo, view_dir) < 0.0;
     if (sea_has_picture()) {
         // Something stands in front of this piece of sea: the ground, a hull, a swimmer.
@@ -473,7 +481,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         // Same alpha law and same light tail as the wave shell below, so a
         // backstop pixel and a sea pixel composite identically.
         let balpha =
-            clamp(0.93 + 0.07 * bfres, 0.0, 1.0) * smoothstep(0.02, feather_top, depth_m);
+            sea_covers(bfres, depth_m) * smoothstep(0.02, feather_top, depth_m);
         // The BACKSTOP needs the haze too (v0.1054): v0.1053 gave it to the wave
         // shell only, so wherever the coarse deep layer showed through it stayed
         // at full contrast against a hazed sea around it.
@@ -508,17 +516,16 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // below), so the re-centering is the brightness-preservation half of
     // the fix. Near field (fades = 1) is bit-identical to the old sum.
     var sea_var = 0.5;
+    var bend = vec2<f32>(0.0);
     let sv_f1 = detail_octave_fade(24000.0, footprint);
     if (sv_f1 > 0.001) {
-        sea_var = sea_var
-            + (surface_detail_noise(dir, r_render / 24000.0, 611.0) - 0.5)
-            * 0.40 * sv_f1;
+        bend.x = (surface_detail_noise(dir, r_render / 24000.0, 611.0) - 0.5) * sv_f1;
+        sea_var = sea_var + bend.x * 0.40;
     }
     let sv_f2 = detail_octave_fade(9200.0, footprint);
     if (sv_f2 > 0.001) {
-        sea_var = sea_var
-            + (surface_detail_noise(dir_r1, r_render / 9200.0, 733.0) - 0.5)
-            * 0.30 * sv_f2;
+        bend.y = (surface_detail_noise(dir_r1, r_render / 9200.0, 733.0) - 0.5) * sv_f2;
+        sea_var = sea_var + bend.y * 0.30;
     }
     let sv_f3 = detail_octave_fade(3100.0, footprint);
     if (sv_f3 > 0.001) {
@@ -529,9 +536,18 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     let greener = vec3<f32>(0.016, 0.085, 0.105);
     // Wider blend band (0.35..0.85) so hue patches feather instead of
     // stepping.
-    deep = mix(deep, greener, smoothstep(0.35, 0.85, sea_var));
-    deep = deep * (0.9 + 0.25 * sea_var);
-    open = mix(open, greener, smoothstep(0.35, 0.85, sea_var)) * (0.9 + 0.25 * sea_var);
+    // Green is what lives in it: over the shelves, where rivers and tides feed it, and in the cold seas. The deep warm ocean is a
+    // desert, blue all over.
+    let fed = clamp(0.08 + 0.7 * (1.0 - smoothstep(120.0, 2500.0, depth_m)) + 0.6 * smoothstep(0.62, 0.88, abs(dir.y)), 0.0, 1.0);
+    let hue = fed * smoothstep(0.30, 0.80, sea_var);
+    let bright = 0.96 + 0.08 * sea_var;
+    deep = mix(deep, greener, hue) * bright;
+    open = mix(open, greener, hue) * bright;
+    // Gusts, lulls and slicks show in the Sun's glitter alone (20-surface-detail.wgsl), so only where the sea has slopes that mirror it.
+    // `n_geo`, not `dir`: that one turns with the planet.
+    if (dot(n_geo, normalize(view_dir + normalize(camera.sun_direction.xyz))) > 0.89) {
+        sea_face(dir, r_render, bend, 0.5 + (bend.x * 0.40 + bend.y * 0.30) * 0.6, footprint);
+    }
     // STORM SEAS (v0.906, operator: "let's see how very stormy seas would
     // look, white caps if possible"): the same live MODIS weather field
     // the sky draws doubles as sea state - under real storm cloud the
@@ -583,7 +599,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         // Long-swell analytic shading (2000/360/150 m trains only, v0.922).
         var grad = vec3<f32>(0.0);
         if (!sea_waves_on()) {
-            grad = water_wave_gradient(p_local, dir, t, footprint) * gscale;
+            grad = water_wave_gradient(p_local, dir, t, footprint) * gscale * 0.3;
         }
         // Near-field detail from the tiling wave TEXTURE (v0.922 rework,
         // operator: "the ocean texture still doesn't look good up close...
@@ -785,7 +801,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // Waterline feather (v0.917): the shell fades to fully transparent
     // over the last metre of depth, so the sea EDGE dissolves onto the
     // sand instead of cutting a hard polygon line against the beach.
-    let alpha = clamp(0.93 + 0.07 * fres, 0.0, 1.0) * smoothstep(0.02, feather_top, depth_m);
+    let alpha = sea_covers(fres, depth_m) * smoothstep(0.02, feather_top, depth_m);
     // Aerial perspective on the light, exactly as the main tail does it
     // (v0.1053) - this is the branch that was missing it entirely.
     // `true`: same rule as the backstop above - the wave shell IS the interface.
@@ -2526,7 +2542,7 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
             // classifier below reads the photo's own color, not the
             // noise-modulated result.
             // Under the sea the picture of the Earth from space shows the water, not the floor.
-            albedo = sea_floor(albedo, in.world_position, pt_far(in.world_position), footprint);
+            albedo = sea_floor(albedo, in.world_position, pt_far(in.world_position), dir * r_render, footprint);
             let img = albedo;
             albedo = albedo * land_detail_factor(dir, r_render, footprint);
             // Sub-8 m micro texture (v0.902, operator: "textures for the

@@ -17,7 +17,7 @@ use super::*;
 
 use crate::gui::widgets::{with_hint, Hint};
 use humanity_core::frame_costs::{self, GpuTiming, Snapshot};
-use humanity_core::i18n::{t, t_dyn, t_marked_dyn, tf};
+use humanity_core::i18n::{t, t_dyn, t_marked_dyn, tf, tn};
 
 /// How one control's cost is known (data/gui/graphics_settings.ron's `cost`).
 #[derive(Debug, Clone, serde::Deserialize, PartialEq)]
@@ -1301,6 +1301,16 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
                 state.prefs.settings_dirty = true;
             }
             graphics_hint(ui, theme, hint, "live_weather");
+            // Whose clouds they are and how old, or that none came.
+            if state.prefs.settings.live_weather {
+                use crate::net::live_weather::{news, News};
+                muted(ui, theme, match news() {
+                    News::Looking => t("graphics.live_weather_looking").to_string(),
+                    News::Nothing => t("graphics.live_weather_nothing").to_string(),
+                    News::Newest(days) => tn("graphics.live_weather_newest", days, &[]),
+                    News::Old(days) => tn("graphics.live_weather_old", days, &[]),
+                });
+            }
         }
         // Lightning and thunder in storms (2026-12-23, engine/lightning.rs).
         if widgets::toggle(ui, theme, t("graphics.lightning"), &mut state.prefs.settings.lightning) {

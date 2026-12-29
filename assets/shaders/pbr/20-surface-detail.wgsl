@@ -122,6 +122,52 @@ const WATER_F0: f32 = 0.02;
 // 0.85 measured a 47% contrast loss at the storm-glitter golden (the lobe
 // concentrated into too few pixels). At 0.5 the resolved-out share matches
 // the physically unresolvable share.
+// THE SEA'S FACE IN THE SUN'S GLITTER (2026-12-26). How hard the wind blows on this piece of sea, 1 on average, and how much of it lies under
+// a slick, 0 to 1. In a light wind a film a molecule thick gathers in lines a hundred metres wide and many kilometres long, which eddies wind
+// into spirals (Munk, Armi, Fischer and Zachariasen 2000, "Spirals on the sea"; seen from orbit in the glitter since 1984), and under it
+// the smallest waves are gone.
+var<private> g_sea_gust: f32 = 1.0;
+var<private> g_sea_slick: f32 = 0.0;
+// `bend`: the sea's two widest patches (-0.5 to 0.5). They push everything finer about by kilometres, and so wind it up. All of it is drawn
+// out from west to east, as the great winds blow. `patches`: the patches' own part of the gusts.
+fn sea_face(dir: vec3<f32>, r: f32, bend: vec2<f32>, patches: f32, footprint: f32) {
+    let east = normalize(cross(vec3<f32>(0.0, 1.0, 0.001), dir));
+    let north = cross(dir, east);
+    let push = (east * bend.x + north * bend.y) / r;
+    let streaked = dir + push * 16000.0;
+    var gust = patches;
+    for (var i = 0; i < 3; i = i + 1) {
+        let apart = SEA_STREAKS[i].x;
+        gust = gust + (sea_drawn_out(streaked, 0.2, r / apart, 857.0 + 54.0 * f32(i)) - 0.5) * SEA_STREAKS[i].y * detail_octave_fade(apart, footprint);
+    }
+    g_sea_gust = mix(0.6, 1.4, smoothstep(0.3, 0.7, gust));
+    // How far apart the lines are, metres, and how wide, as a share of that. One thinner than some pixels is spread over them, no lighter in all.
+    let wound = dir + push * 26000.0;
+    var free = 1.0;
+    for (var i = 0; i < 3; i = i + 1) {
+        let apart = SEA_SLICKS[i].x;
+        let wide = SEA_SLICKS[i].y;
+        let drawn = max(wide, 5.0 * footprint / apart);
+        if (drawn < 6.0 * wide) {
+            let off = abs(2.0 * sea_drawn_out(wound, 0.4, r / apart, 419.0 + 97.0 * f32(i)) - 1.0);
+            free = free * (1.0 - (1.0 - smoothstep(0.0, drawn, off)) * wide / drawn);
+        }
+    }
+    g_sea_slick = 1.0 - free;
+}
+const SEA_STREAKS: array<vec2<f32>, 3> = array<vec2<f32>, 3>(vec2<f32>(7000.0, 0.45), vec2<f32>(2100.0, 0.3), vec2<f32>(600.0, 0.2));
+const SEA_SLICKS: array<vec2<f32>, 3> = array<vec2<f32>, 3>(vec2<f32>(13000.0, 0.07), vec2<f32>(4600.0, 0.1), vec2<f32>(1300.0, 0.12));
+// surface_detail_noise with patches `short` as high as they are long, long from west to east; toward the poles they are round.
+fn sea_drawn_out(at: vec3<f32>, short: f32, freq: f32, seed: f32) -> f32 {
+    var w = at * at;
+    w = w * w;
+    let p = at * freq;
+    let o = vec2<f32>(seed, seed * 0.713);
+    let x = value_noise(vec2<f32>(p.y, p.z * short) + o);
+    let y = value_noise(p.zx + o * 1.31);
+    let z = value_noise(vec2<f32>(p.x * short, p.y) + o * 1.73);
+    return dot(vec3<f32>(x, y, z), w) / (w.x + w.y + w.z);
+}
 const WATER_MSS_RESOLVED_FRAC: f32 = 0.5;
 
 // Sea state 0..1 from the moonlight.w pad, DECODING the pin convention:
@@ -1401,8 +1447,10 @@ fn water_parts(albedo: vec3<f32>, n_geo: vec3<f32>, n_pert: vec3<f32>, view_dir:
     // any real wind. Widening it to the physical value removes the slivers AND
     // makes the glitter path spread with the wind the way it does on a real sea.
     // Wind comes from the sea state already in the uniform - no new plumbing.
-    let u10 = 2.0 + 13.0 * water_sea_state01();
-    let mss = 0.003 + 0.00512 * u10;
+    let u10 = (2.0 + 13.0 * water_sea_state01()) * g_sea_gust;
+    // Cox and Munk (1954) measured slicks too: half as rough in a breeze, and past 7 to 11 m/s they are torn up.
+    let slick = g_sea_slick * (1.0 - smoothstep(7.0, 11.0, u10));
+    let mss = mix(0.003 + 0.00512 * u10, 0.008 + 0.00156 * u10, slick);
     // SUBTRACTION FORM (increment 7a): Cox-Munk is the TOTAL slope
     // variance, and n_pert already resolves the swell + texture part of it
     // near the camera - so the lobe carries only what the normal does NOT

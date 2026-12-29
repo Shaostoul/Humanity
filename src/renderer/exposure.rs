@@ -255,6 +255,15 @@ fn light_before(eye: Vec3, right: Vec3, up: Vec3, lamps: &[super::light::RoomLig
     sum / (1 + 3 * BEFORE_M.len()) as f32
 }
 
+/// How much of the Sun's light counts for what an eye under a sky takes for white: as much as level ground gets of it, so all of it
+/// (the half [`super::Renderer::open_light`] takes) from 30 degrees up, and next to nothing when it sets. A low Sun lights only what
+/// stands facing it; the ground, and an eye, get the sky's light. So the sky is the evening's white, and what the Sun
+/// still reaches is golden, then red. Counted whole, eyes took the sunset's own orange for white: gray clouds before a
+/// green sky (seen in the game 2026-12-26).
+fn on_level_ground(up: Vec3, sun: Vec3) -> f32 {
+    (2.0 * up.dot(sun.normalize_or_zero())).clamp(0.0, 1.0)
+}
+
 /// THE LIGHT THAT FALLS WHERE THE WINDOW'S EYE IS, for what it takes for white: the part the processor knows, taken as
 /// the frame is counted. The sky's own light and what a room's walls send back come with the readings.
 #[derive(Debug, Clone, Copy, Default)]
@@ -266,6 +275,13 @@ struct Falls {
     /// The Moon's light while it leads; none where no sky is overhead. A room with a lid has the sky's light in what
     /// it sends back.
     sky: Option<Vec3>,
+    /// How much of the sky's light counts as plain white (`eye_white.rs` `evening_at`); in `here` the Sun's does already.
+    plain: f32,
+}
+
+/// `light` with so much of its colour gone, as bright as before.
+fn plainer(light: Vec3, plain: f32) -> Vec3 {
+    light.lerp(Vec3::splat(super::light::luminance(light.to_array())), plain)
 }
 
 impl Falls {
@@ -274,7 +290,8 @@ impl Falls {
         // Each sum is kept as its fourth root (`sky_term` in pbr/08-sky-light.wgsl).
         let sum = |c: Vec3| { let c = c.max(Vec3::ZERO); c * c * c * c };
         let sent_back = if self.room { room.max(Vec3::ZERO) / super::room_probes::GI_SCALE } else { Vec3::ZERO };
-        self.here + sent_back + self.sky.map_or(Vec3::ZERO, |m| sum(sun) * super::atmo_luts::SUN_UNITS + sum(moon) * m + super::atmo_luts::NIGHT_SKY)
+        let sky = self.sky.map_or(Vec3::ZERO, |m| sum(sun) * super::atmo_luts::SUN_UNITS + sum(moon) * m + super::atmo_luts::NIGHT_SKY);
+        self.here + sent_back + plainer(sky, self.plain)
     }
 }
 
@@ -487,7 +504,14 @@ impl Renderer {
     pub fn count_light(&mut self, camera: &Camera) {
         let (room, outside, [sky, moon @ ..]) = (self.room_gi.eye_texel().is_some(), self.room_gi.eye_outside(), self.sky_told(1.0));
         let lamps: Vec<_> = self.room_gi.eye_lamps().iter().filter_map(|&i| self.cur_lights.get(i).copied()).collect();
-        let open = if outside { self.open_light() } else { [0.0; 3] };
+        let mut open = if outside { self.open_light() } else { [0.0; 3] };
+        // A ring's light comes from all along it, and in empty space there is no ground.
+        let mut plain = 0.0;
+        if sky > 0.0 && self.ring_shade_now().is_none() {
+            let sun = Vec3::from_array(self.cur_sun.0);
+            plain = self.eyes.look.white.evening_at(camera.up.dot(sun.normalize_or_zero()));
+            open = plainer(Vec3::from_array(open) * on_level_ground(camera.up, sun), plain).to_array();
+        }
         let eye = camera.drawn_from();
         let here = if outside {
             let under = self.ring_shade.map_or(UNDER_M, |s| (s.eye_m - 0.5).max(0.0));
@@ -495,7 +519,7 @@ impl Renderer {
         } else {
             Vec3::from_array(super::particle_pool::light_at(eye, &lamps, open))
         };
-        self.eyes.falls = Falls { here, room, sky: (outside && sky > 0.0).then(|| Vec3::from_array(moon)) };
+        self.eyes.falls = Falls { here, room, sky: (outside && sky > 0.0).then(|| Vec3::from_array(moon)), plain };
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Exposure Encoder") });
         // How much of the Sun the finished world leaves in sight, for the glare the eye counts.
         self.encode_sun_vis_scene(&mut encoder);

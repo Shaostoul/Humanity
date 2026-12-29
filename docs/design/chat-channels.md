@@ -337,6 +337,8 @@ the look comes next: a small widget of the room's own between its text and its m
   so does a text an admin took away. The server keeps the English; an app that sees a text that is
   still ours shows it in the reader's language, with its glossary words
   (`src/relay/default_channels.rs` `pinned_key`; the website's `keyFor`).
+- **#showcase says how to walk through a home** (2026-12-25): the button on a home's card, that it takes the app on a
+  computer, and where to share your own (home-showcase.md).
 - **A room without a text** shows its newest pinned message there, with who wrote it. The other
   pinned messages open from a button beside it, as from the pin beside the text box.
 - **Folding.** A press folds it to one line, another opens it. That is kept on the device for this

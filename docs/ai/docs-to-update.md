@@ -27,6 +27,32 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-28, the evening: what is merged, and what waits for the Duet (branch claude/small-land)
+
+- **Merged today:** Spanish whole (143, 148 to 180), Bengali, Indonesian, Portuguese, Hindi, Filipino and Ilocano but for their first aid
+  parts (142, 144, 145, 181 to 183, 186 to 188, 194 to 196, 198 to 200, 202 to 204), the emergency numbers (193), the slang dictionary
+  (185), the shorter release doc (141). GitHub shows some of them as closed: their base was another branch, all their work is in main.
+- **Please first: the docs pull requests 135 to 140.** They are finished, and main has moved under them: 135 collides in 2 files, 140 in
+  more than ten (`docs/PAGES.md`, `data/help/topics.json`, `docs/FEATURES.md`, `docs/user/creating/`). Join 140, the top of the stack,
+  with main, keep main's words where the game changed, and say in the pull request that it holds 135 to 139 too.
+- **First aid in five languages (146, 184, 189, 197, 201)** still waits for a speaker. Their base is main now. Ilocano's needs the new
+  table of emergency numbers.
+- **The ship's spec sheet said "fusion".** `sheets.ship.reactors_hint` says nuclear and helium-cooled now; Spanish and Chinese still say fusion.
+- **Live weather** has a satellite that still flies (NASA's Aqua), and its words say how old the clouds are (`live_weather_hint` and its neighbours).
+- **Screens on walls** nobody uses rest, and are painted again when something on them changes (`docs/design/in-world-screens.md`).
+
+### 2026-12-28, light, clouds and sea (branch claude/light-ready)
+
+What a person sees:
+- Clouds: Medium, High and Ultra all draw heaped clouds one can fly up to, with whole, soft shadows on land and sea. Low stays the
+  flat painted deck. The hint of Settings > Graphics > Clouds has new words (`cloud_quality_hint`), so the translations need them too.
+- The sea: deep water is blue, a bay is as murky as it is, weed grows in meadows with soft edges, and the Sun's glitter has streaks.
+- Evening: a low Sun keeps its colour. Light shafts follow the haze near the ground and thin out with height.
+- Aboard, the picture is the same and the graphics card has at least a quarter less to do for the scene (`docs/design/render-frame.md`, last section).
+
+Docs: any guide or help text that says what each cloud level draws, or that clouds are flat up close; `docs/FEATURES.md` and
+`docs/STATUS.md` where they list the clouds, the sea and the light shafts. Gone: `docs/design/cloud-far-rung.md` (gone) and its two scripts.
+
 ### 2026-12-28, gloves, boots and the whole sealed suit (branch claude/people-gloves)
 
 What a person sees: in the wardrobe, new "Suit gloves" (hands) and "Suit boots" (feet), and above the slots a new row Whole sets whose
@@ -304,6 +330,16 @@ its top, in Spanish and in Chinese, that no person who speaks the language has c
 
 - Done in the same change: translations.md, words-i18n.md, FEATURES.md.
 - Out of date: the overview and the outreach notes, where they say which languages there are (as in the entry below).
+
+### 2026-12-28, emergency numbers for 22 more countries (findings/2026-12-28-emergency-numbers-22-countries-and-a-second-look.md)
+
+What a person sees: the table at the top of *First Aid Until Help Arrives* has 44 places, India, the Philippines, Brazil,
+Indonesia and Germany among them. El Salvador gives 132 for the ambulance, Honduras has a second number, and nine countries are
+named as not confirmed.
+
+- Done in the same change: the guide, the finding, the Spanish and Chinese guides.
+- Out of date: `data/safety/outside_help.json` (it lacks 15 of the 22 countries, and El Salvador's 132 and 913); the eight guides
+  named in the entry of 2026-12-25 below.
 
 ### 2026-12-25, emergency numbers for the Spanish-speaking countries (findings/2026-12-25-emergency-numbers-spanish-speaking-countries.md)
 
@@ -1112,10 +1148,9 @@ branch, landing after review). The rest is yours, ranked by how often it is read
 1. **`docs/PRIORITIES.md` TIER 0:** done 2026-12-19 (144 KB to about 6 KB, and the fenced arcs to a
    line each; the old text word for word in `docs/history/priorities-archive-2026-12.md`).
 2. **The agent docs local sessions read on every compile or release:** done 2026-12-22 for
-   `docs/ai/builds.md` and `docs/ai/orchestrator.md` (the stories and measurements word for word at
-   the end of `docs/history/gotcha-incidents.md`). Left: `docs/ai/release.md` (41 KB), the same way:
-   cut repetition and move incident stories to that file, keeping every command, path, number and
-   rule.
+   `docs/ai/builds.md` and `docs/ai/orchestrator.md`, and 2026-12-26 for `docs/ai/release.md` (42.1 KB
+   to 37.5 KB; its first 11 KB are what every release needs). The stories and measurements are word for word
+   at the end of `docs/history/gotcha-incidents.md`.
 3. **Superseded design docs:** done 2026-12-19 for the twelve `docs/design/README.md` listed as
    superseded (each successor ends with "Earlier documents this replaces" and the commit). Then 29 more
    outside docs/design (docs/game, network, native, contributor, reference), the same way. Left
