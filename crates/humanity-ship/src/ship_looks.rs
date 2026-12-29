@@ -104,6 +104,15 @@ pub struct Look {
     pub uneven_mm: f32,
     #[serde(default)]
     pub grain_mm: f32,
+    /// How wide its hard edges are rounded, millimetres (2026-12-24). Left out: a machined part's.
+    #[serde(default = "machined")]
+    pub edge_mm: f32,
+    /// Bumps of every size, seen up close. Left out: none.
+    #[serde(default)]
+    pub detail: Option<humanity_core::surface_fineness::Detail>,
+    /// What years of use and weather have left on it. Left out: nothing.
+    #[serde(default)]
+    pub lived: Option<humanity_core::surface_fineness::Lived>,
     /// How much plate to plate or patch to patch the colour and roughness wander, 0 to 1.
     #[serde(default)]
     pub variation: f32,
@@ -121,6 +130,10 @@ pub struct Look {
     /// bare glass reflects 16%.
     #[serde(default)]
     pub coated: bool,
+    /// Whether its panes are a little milky, as greenhouse glass is: over a ring's deck they send part of the day's light on in
+    /// every direction, a sky (how much, and its colour: `sky` in data/ship/sunline.ron).
+    #[serde(default)]
+    pub milky: bool,
     /// For a Smooth look: a strip of lamps hangs under it, dark while the ship stands by a star, and seen to shine only from
     /// within its beam while it stands between two (data/ship/lamps.ron, docs/design/ship-lamps.md).
     #[serde(default)]
@@ -131,6 +144,10 @@ fn solid() -> f32 {
     1.0
 }
 
+fn machined() -> f32 {
+    1.5
+}
+
 /// The shader's material type for a look (assets/shaders/pbr/90-fragment-main.wgsl, type 29).
 pub const MATERIAL_TYPE: f32 = 29.0;
 
@@ -139,22 +156,23 @@ pub const MAX_SIZE_M: f64 = 167.76;
 
 impl Look {
     /// The shader's `material.params2` for this look (material type 29): x the pattern's code times
-    /// 1,000, plus the glass's surfaces times 10 and 1 if they are coated, plus 0.9 times the
+    /// 1,000, plus the glass's surfaces times 10, 1 if they are coated and 2 if they are milky, plus 0.9 times the
     /// variation (its fraction); y and z each way's size in centimetres times 1,000 plus that way's
     /// line width in millimetres; w the second colour as one 24-bit sRGB number. An f32 holds every
     /// integer to 2^24 exactly, so a size up to `MAX_SIZE_M` packs whole.
     pub fn shader_params2(&self) -> [f32; 4] {
         let second = self.second.unwrap_or(self.colour);
         let packed = (second.0 as u32) << 16 | (second.1 as u32) << 8 | second.2 as u32;
-        let glass = self.surfaces.min(99) * 10 + self.coated as u32;
+        let glass = self.surfaces.min(99) * 10 + self.coated as u32 + 2 * self.milky as u32;
         let x = self.pattern.code() as f32 * 1000.0 + glass as f32 + 0.9 * self.variation.clamp(0.0, 1.0);
         let way = |size: f64, line: u32| ((size * 100.0).round() as u32 * 1000 + line.min(999)) as f32;
         [x, way(self.size_m.0, self.line_mm.0), way(self.size_m.1, self.line_mm.1), packed as f32]
     }
 
-    /// The shader's `material.relief` for this look: how raised it is, metres.
-    pub fn shader_relief(&self) -> [f32; 4] {
-        [self.joint_mm, self.round_mm, self.uneven_mm, self.grain_mm].map(|mm| mm * 0.001)
+    /// The shader's `material.relief` for this look: how raised it is, metres, and how fine up close.
+    pub fn shader_relief(&self) -> humanity_core::surface_fineness::Rows {
+        let raised = [self.joint_mm, self.round_mm, self.uneven_mm, self.grain_mm];
+        humanity_core::surface_fineness::rows(raised, self.edge_mm, self.detail.as_ref(), self.lived.as_ref())
     }
 
     /// This look in another paint, sRGB 0 to 255: the pattern stays, its lines (or other patches) as
@@ -209,6 +227,10 @@ impl ShipLooks {
             if look.line_mm.0 > 999 || look.line_mm.1 > 999 {
                 return Err(format!("{LOOKS_FILE}: {name}'s line_mm must each be under 1000"));
             }
+            look.detail
+                .map_or(Ok(()), |d| d.check())
+                .and_then(|()| look.lived.map_or(Ok(()), |l| l.check()))
+                .map_err(|e| format!("{LOOKS_FILE}: {name}'s {e}"))?;
             if look.surfaces > 99 {
                 return Err(format!("{LOOKS_FILE}: {name}'s surfaces must be under 100"));
             }
@@ -344,19 +366,31 @@ mod tests {
             round_mm: 4.0,
             uneven_mm: 1.5,
             grain_mm: 0.5,
+            edge_mm: 2.0,
+            detail: Some(humanity_core::surface_fineness::Detail { high_mm: 6.0, widest_mm: 80.0, falls: 0.5, worn: 0.25, colour: 0.75, gloss: 0.125 }),
+            lived: Some(humanity_core::surface_fineness::Lived { moss: 0.5, lichen: 0.25, splash: 1.0, streaks: 0.75, worn: 0.1, dust: 0.2, under: (120, 98, 70) }),
             variation: 0.35,
             alpha: 1.0,
             surfaces: 4,
             coated: true,
+            milky: true,
             lamps: false,
         };
+        let relief = look.shader_relief();
+        let under = f32::from(120_u8) * 65536.0 + f32::from(98_u8) * 256.0 + 70.0;
+        let told = [[-0.025, 0.004, 0.0015, 0.0005], [0.002, 0.006, 0.08, 0.5], [0.25, 0.75, 0.125, 0.0], [0.5, 0.25, 1.0, 0.75], [0.1, 0.2, under, 0.0]];
+        assert_eq!(relief.len(), told.len());
+        for (i, (got, want)) in relief.iter().flatten().zip(told.iter().flatten()).enumerate() {
+            assert!((got - want).abs() < 1.0e-6, "number {i}: {got} for {want}");
+        }
         let p = look.shader_params2();
         let code = (p[0] / 1000.0).floor();
         let variation = (p[0] - p[0].floor()) / 0.9;
         assert_eq!(code, 1.0);
-        // The glass's surfaces and coating, as the shader takes them apart (`ship_glass_pass`).
+        // The glass's surfaces, coating and milkiness, as the shader takes them apart (`ship_glass_pass`, `ship_glass_milky`).
         let glass = (p[0] - code * 1000.0).floor();
-        assert_eq!(((glass / 10.0).floor(), glass - (glass / 10.0).floor() * 10.0), (4.0, 1.0));
+        assert_eq!(((glass / 10.0).floor(), glass - (glass / 10.0).floor() * 10.0), (4.0, 3.0));
+        assert_eq!((Look { milky: false, ..look }.shader_params2()[0] - code * 1000.0).floor(), 41.0);
         assert!((variation - 0.35).abs() < 0.002, "{variation}");
         // Each way as the shader takes it apart, in whole numbers (a float division near 2^24 could
         // round up into the next centimetre): u32(v) / 1000 centimetres, u32(v) % 1000 millimetres.
@@ -383,6 +417,9 @@ mod tests {
         assert!(ShipLooks::from_ron(&sized("(2.005, 2.0)")).unwrap_err().contains("whole centimetres"));
         assert!(ShipLooks::from_ron(&sized("(200.0, 2.0)")).unwrap_err().contains("whole centimetres"));
         assert!(ShipLooks::from_ron(&row(", variation: 2.0")).unwrap_err().contains("0 to 1"));
+        assert!(ShipLooks::from_ron(&row(", lived: Some((moss: 0.4, dust: 0.2))")).is_ok());
+        let too_old = ShipLooks::from_ron(&row(", lived: Some((moss: 1.4))")).unwrap_err();
+        assert!(too_old.contains("a's") && too_old.contains("moss"), "{too_old}");
         assert!(ShipLooks::from_ron("(looks: [(material: \"a\", pattern: Grid, colour: (1, 2, 3), roughness: 0.5)], fallback: (pattern: Smooth, colour: (1, 1, 1), roughness: 0.5))").unwrap_err().contains("size_m"));
         assert!(ShipLooks::from_ron("(looks: [], fallback: (pattern: Void, colour: (1, 1, 1), roughness: 0.5))").unwrap_err().contains("fallback"));
     }

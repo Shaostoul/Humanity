@@ -1,0 +1,20 @@
+{
+  "_comment": "What the Apps page's This computer column leaves out (src/this_computer/mod.rs, 2026-12-24). not_printers: regular expressions, letter case ignored, for a printer's name or the port it prints to; Windows lists a few that print to a file or a note instead of paper. two_in_one: words in the name of one thing that is a keyboard and a mouse, so it is listed as both; anything else that Windows lists as both is listed as what its first part is. controllers: words in the name of a game controller, whose own buttons are no keyboard. Change it in Notepad: a line taken out shows those again after Refresh.",
+  "not_printers": [
+    "^fax$",
+    "\\bprint to pdf\\b",
+    "\\bxps document writer\\b",
+    "\\bonenote\\b",
+    "^root print queue$",
+    "^(nul|file|portprompt|shrfax|xpsport):",
+    "\\.pdf$"
+  ],
+  "two_in_one": [
+    "\\b(receiver|dongle|combo|set)\\b",
+    "keyboard.*\\b(mouse|mice|track ?pad|touch ?pad)\\b",
+    "\\b(mouse|mice|track ?pad|touch ?pad)\\b.*keyboard"
+  ],
+  "controllers": [
+    "\\b(controller|game ?pad|joystick)\\b"
+  ]
+}

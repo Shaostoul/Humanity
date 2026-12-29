@@ -47,6 +47,7 @@
 //! (an orchestrator decision): every tree there has its 3D model, which casts its own shadow, so
 //! the card's was a second, board-shaped one. Showcase `card_sun_hide` "0" is that rule's red twin.
 
+use super::hand_in::TakesWork;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -223,7 +224,7 @@ impl CardRecords {
     }
 
     /// Take `n` records, growing the buffer when no free range fits.
-    fn take(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, n: u32) -> Option<u32> {
+    fn take(&mut self, device: &wgpu::Device, queue: &impl TakesWork, n: u32) -> Option<u32> {
         loop {
             if let Some(at) = self.alloc.alloc(n) {
                 return Some(at);
@@ -240,7 +241,7 @@ impl CardRecords {
             let buf = Self::buffer(device, grown);
             let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Tree Card Records Grow") });
             enc.copy_buffer_to_buffer(&self.buf, 0, &buf, 0, cap as u64 * RECORD_BYTES);
-            queue.submit(Some(enc.finish()));
+            queue.hand_in(enc);
             self.buf = buf;
             self.alloc.grow_to(grown);
             self.generation += 1;
@@ -267,6 +268,13 @@ impl CardRecords {
             self.alloc.free(t.rec, t.faces);
             self.card_bytes -= Self::tail_bytes(&t);
         }
+    }
+
+    /// The arena's patches stand elsewhere now (patch_pack.rs): each pair is a patch's first vertex before and after.
+    pub fn moved(&mut self, places: &[(u32, u32)]) {
+        let mut old = std::mem::take(&mut self.tails);
+        self.tails = places.iter().filter_map(|(a, b)| Some((*b, old.remove(a)?))).collect();
+        self.generation += 1;
     }
 
     /// Patch arena memory a patch's cards take: `verts` vertices and `6 (verts - 2)` indices a face.
@@ -368,8 +376,9 @@ struct Frame {
     sun_args: Option<wgpu::Buffer>,
     sun_idx: Option<wgpu::Buffer>,
     group: Option<wgpu::BindGroup>,
-    /// What the bind group was made for: the records' generation and the reserved region.
-    group_key: (u64, u32, u32),
+    /// What the bind group was made for: the records' generation (packing the arena counts too, `CardRecords::moved`), the reserved
+    /// region, and the arena's buffer by its size, which another has when the arena grew (patch_arena.rs `take`).
+    group_key: (u64, u32, u32, u64),
     n_jobs: u32,
     n_main: u32,
     ground: Vec<u32>,
@@ -428,7 +437,7 @@ impl CardCull {
     /// showcase pin, or a device without multi-draw indirect) leaves every patch drawing whole.
     /// `timer` is asked only when the pass is recorded (a timer pair taken and never written reads
     /// as an unrecorded pass).
-    pub fn dispatch<'t>(&self, device: &wgpu::Device, queue: &wgpu::Queue, inputs: &Inputs<'_>, draws: &[PatchDraw], on: bool, timer: impl FnOnce() -> Option<wgpu::ComputePassTimestampWrites<'t>>) {
+    pub fn dispatch<'t>(&self, device: &wgpu::Device, queue: &impl TakesWork, inputs: &Inputs<'_>, draws: &[PatchDraw], on: bool, timer: impl FnOnce() -> Option<wgpu::ComputePassTimestampWrites<'t>>) {
         let flags = if sun_hide() { JOB_SUN_HIDE } else { 0 };
         let p = plan(draws, on, inputs.region, flags, |v| self.records.tail(v));
         if on {
@@ -447,7 +456,7 @@ impl CardCull {
         }
         use wgpu::BufferUsages as U;
         let args = std::mem::size_of::<IndirectArgs>() as u64;
-        let key = (self.records.generation, inputs.region.0, inputs.region.1);
+        let key = (self.records.generation, inputs.region.0, inputs.region.1, inputs.index.size());
         let mut remade = f.group_key != key;
         remade |= ensure(device, &mut f.jobs, (p.jobs.len() * std::mem::size_of::<CullJob>()) as u64, "Tree Card Cull Jobs", U::STORAGE | U::COPY_DST);
         remade |= ensure(device, &mut f.main_args, p.main_args.len() as u64 * args, "Tree Card Main Draws", U::STORAGE | U::INDIRECT | U::COPY_DST | U::COPY_SRC);
@@ -488,7 +497,7 @@ impl CardCull {
             pass.set_bind_group(0, f.group.as_ref(), &[]);
             pass.dispatch_workgroups(f.n_jobs, 1, 1);
         }
-        queue.submit(Some(enc.finish()));
+        queue.hand_in(enc);
     }
 
     /// Patch draw `i`'s ground index count this frame: its ground only when its cards are culled,

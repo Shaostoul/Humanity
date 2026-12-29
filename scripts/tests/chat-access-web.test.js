@@ -130,6 +130,7 @@ test("2. a visitor without a name reads the channels anyone may read, as plain w
   for (const u of asked) assert.ok(u.startsWith("/api/"), "only this server: " + u);
   const rows = all(doc.getElementById("read-list")).filter((e) => e.className === "read-line");
   assert.strictEqual(rows.length, 2);
+  rows.reverse(); // the page has the newest first
   assert.ok(rows[0].textContent.startsWith("ann"), "the poster's name");
   assert.ok(rows[0].textContent.includes("see https://a.example and /uploads/1_cat.png"), "the words as written");
   assert.ok(rows[1].textContent.includes("<b>not markup</b>"), "words from the server stay words");
@@ -198,6 +199,7 @@ function loadChat() {
   run("shared/names.js"); // the name rules (2026-12-22), the same way
   run("shared/key-store.js");
   for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
+  run("shared/keys-once.js");
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   ctx.hosIcon = () => "";

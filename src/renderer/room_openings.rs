@@ -53,8 +53,8 @@ pub struct RoomOpening {
     /// Share of the light that gets through, 0 to 1.
     pub passes: f32,
     pub beyond: Beyond,
-    /// Its place in the home's list of doors and windows, whose doors open and shut.
-    pub panel: usize,
+    /// Its place in the home's list of doors and windows, whose doors open and shut. None: a side no wall stands on.
+    pub panel: Option<usize>,
 }
 
 /// How far off an opening's rectangle a point on the wall may be and still count, metres: rounding.
@@ -204,7 +204,7 @@ mod tests {
 
     /// A window 1.5 by 1.2 m in the -x wall, its sill 0.9 m up.
     fn window(passes: f32, beyond: Beyond) -> RoomOpening {
-        RoomOpening { room: 0, min: Vec3::new(0.0, 0.9, 1.5), max: Vec3::new(0.0, 2.1, 3.0), face: FACE_NEG_X, passes, beyond, panel: 0 }
+        RoomOpening { room: 0, min: Vec3::new(0.0, 0.9, 1.5), max: Vec3::new(0.0, 2.1, 3.0), face: FACE_NEG_X, passes, beyond, panel: Some(0) }
     }
 
     const DARK: DirectSource = DirectSource::Scene { lights: Vec::new(), sun: None };
@@ -263,7 +263,7 @@ mod tests {
     #[test]
     fn an_open_door_shares_the_light() {
         let room = kitchen();
-        let door = |passes| RoomOpening { room: 0, min: Vec3::new(1.0, 0.0, 0.0), max: Vec3::new(1.9, 2.1, 0.0), face: FACE_NEG_Z, passes, beyond: Beyond::Room(1), panel: 0 };
+        let door = |passes| RoomOpening { room: 0, min: Vec3::new(1.0, 0.0, 0.0), max: Vec3::new(1.9, 2.1, 0.0), face: FACE_NEG_Z, passes, beyond: Beyond::Room(1), panel: Some(0) };
         let lit = Vec3::splat(0.01);
         let by = |o: RoomOpening| room_ambient_open(&room, &[o], &Outside::default(), &[Vec3::ZERO, lit], &DARK, &[], |_| Vec3::ZERO);
         let open = by(door(1.0));

@@ -1221,6 +1221,7 @@ mod park_unpark_tests {
                 things_asked: p1(),
                 things_next_at: Some(60.0),
                 walkable: p1(),
+                not_open: true,
                 lit: Some("r0-32-0".into()),
                 open_homes: p1(),
                 friends_homes: [("ada".to_string(), "r0-34-0".to_string())].into_iter().collect(),

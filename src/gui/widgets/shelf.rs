@@ -30,9 +30,9 @@ use crate::gui::theme::Theme;
 #[serde(rename_all = "lowercase")]
 pub enum Layout {
     /// A tile per thing.
-    #[default]
     Grid,
-    /// A row per thing, its facts in columns.
+    /// One list like a table of contents, the picked thing's details beside it.
+    #[default]
     List,
 }
 
@@ -50,8 +50,7 @@ pub struct Picked<S> {
 pub fn toolbar<S: Copy + PartialEq>(ui: &mut Ui, theme: &Theme, search: &mut String, hint: &str, sorts: &[(S, &str, &str)], sort: S, layout: Layout, layout_tips: [&str; 2]) -> Picked<S> {
     let mut picked = Picked { sort: None, layout: None };
     ui.horizontal_wrapped(|ui| {
-        // A finger tall on a phone (phone_path_tests.rs: 22 points was too short to tap).
-        ui.add(egui::TextEdit::singleline(search).hint_text(hint).desired_width(220.0).min_size(super::touch::min(ui)));
+        search_box(ui, search, hint);
         ui.add_space(theme.spacing_md);
         ui.label(RichText::new(t("shelf.sort")).size(theme.font_size_small).color(theme.text_secondary()));
         let words: Vec<String> = sorts.iter().map(|(_, w, _)| w.to_string()).collect();
@@ -61,15 +60,29 @@ pub fn toolbar<S: Copy + PartialEq>(ui: &mut Ui, theme: &Theme, search: &mut Str
             picked.sort = Some(sorts[i].0);
         }
         ui.add_space(theme.spacing_md);
-        ui.label(RichText::new(t("shelf.show")).size(theme.font_size_small).color(theme.text_secondary()));
-        let layouts = [Layout::Grid, Layout::List];
-        let names = vec![t("shelf.grid").to_string(), t("shelf.list").to_string()];
-        let chosen = layouts.iter().position(|l| *l == layout).unwrap_or(0);
-        if let Some(i) = cover_tile::choice_pills(ui, theme, &names, chosen, &layout_tips) {
-            picked.layout = Some(layouts[i]);
-        }
+        picked.layout = layout_pills(ui, theme, layout, layout_tips);
     });
     picked
+}
+
+/// The search field's own id, so a page can tell whether it is being typed in.
+pub fn search_id() -> egui::Id {
+    egui::Id::unique("shelf_search")
+}
+
+/// The search field, `hint` in it while it is empty.
+pub fn search_box(ui: &mut Ui, search: &mut String, hint: &str) -> egui::Response {
+    // A finger tall on a phone (phone_path_tests.rs: 22 points was too short to tap).
+    ui.add(egui::TextEdit::singleline(search).id(search_id()).hint_text(hint).desired_width(220.0).min_size(super::touch::min(ui)))
+}
+
+/// "Show" and the List and Grid pills (`tips`: List's hover words, then Grid's).
+pub fn layout_pills(ui: &mut Ui, theme: &Theme, layout: Layout, tips: [&str; 2]) -> Option<Layout> {
+    ui.label(RichText::new(t("shelf.show")).size(theme.font_size_small).color(theme.text_secondary()));
+    let layouts = [Layout::List, Layout::Grid];
+    let names = vec![t("shelf.list").to_string(), t("shelf.grid").to_string()];
+    let chosen = layouts.iter().position(|l| *l == layout).unwrap_or(0);
+    cover_tile::choice_pills(ui, theme, &names, chosen, &tips).map(|i| layouts[i])
 }
 
 /// The grid: `items` (whatever the page indexes by) as many to a row as fit at `min_tile_w` or

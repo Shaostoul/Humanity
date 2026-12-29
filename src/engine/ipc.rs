@@ -552,7 +552,11 @@ fn capture_waits(state: &EngineState) -> bool {
 fn capture_settled(state: &EngineState) -> bool {
     let Some(r) = state.gpu.as_ref().map(|g| &g.renderer) else { return true };
     // And for the homes round you when others are on their way (engine/surroundings.rs).
-    if state.surroundings.on_their_way() {
+    if state.surroundings.on_their_way() || state.shown_homes.on_its_way() {
+        return false;
+    }
+    // And for the picture of coming aboard to be gone (engine/arriving.rs).
+    if state.arriving.waits_for().is_some() {
         return false;
     }
     let taa = r.taa_settled() || !capture_waits_for_taa(r.taa_on(), humanity_core::reuse::enabled());
@@ -754,7 +758,7 @@ fn request_may_exist(path: &std::path::Path, now: std::time::Instant) -> bool {
 /// reads EMPTY (or only whitespace) is left where it is for `REQUEST_EMPTY_GRACE`, because a
 /// writer may have created it and not yet filled it; text that arrives inside the grace is taken
 /// whole the frame it is seen. Once the grace has passed, the file is taken empty and the text is
-/// `""`: for a request whose content is optional (screenshot, cloudmap, cloud profile dump, door
+/// `""`: for a request whose content is optional (screenshot, cloud profile dump, door
 /// points, record cancel) an empty file still means "do it", and a reader that needs its JSON
 /// fails to parse `""` and answers exactly as it answers malformed JSON today.
 ///
@@ -1025,7 +1029,8 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         log::info!("Showcase: drop_link -> the connection dropped (no game_leave); reconnecting in {hold} s");
     }
     // {"effects_row":"go:fire"} (2026-12-22): the row of effects along the first street, for the rigs
-    // and for pictures (engine/effects_row.rs `dev_verb` lists the verbs). Permanent dev tooling.
+    // and for pictures (engine/effects_row.rs `dev_verb` lists the verbs; "flood:go", "flood:weight:1",
+    // "flood:pipe", "flood:drain", "flood:again", "flood:alone" and "flood:open" are the flood hall's). Permanent dev tooling.
     if let Some(name) = grab("effect") {
         let did = crate::engine::effects::dev_verb(state, &name);
         log::info!("Showcase: effect -> {did}");
@@ -1289,10 +1294,15 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // tooling, each a same-boot A/B, released between vantages (scripts/lib/showcase-pins.js).
     // {"own_mesh":"0"}: everyone drawn with the shared body as main did (shape on the GPU, clothes
     // as tinted regions); "1" builds each near person's own shaped and dressed mesh again.
+    // {"smile":"0"}: everybody's face at rest; "1" in a whole smile, or anything between; "auto" gives them back their own.
+    if let Some(v) = grab("smile") {
+        state.animation.smile_pin = v.parse::<f32>().ok().filter(|v| v.is_finite()).map(|v| v.clamp(0.0, 1.0));
+    }
     // {"covers":"0"}: garments hide nothing under them (the poke-through check's red arm).
     // {"soles":"0"}: a shod person's soles measured as the body as made (the foot probe's red arm).
     // {"garment_textures":"0"}: garments in their mean colour (the textures' cost A/B).
-    for (verb, slot) in [("own_mesh", 0usize), ("covers", 1), ("soles", 2), ("garment_textures", 3)] {
+    // {"shared_clothes":"0"}: past the near tier clothes painted on the shared body, as until 2026-12-25.
+    for (verb, slot) in [("own_mesh", 0usize), ("covers", 1), ("soles", 2), ("garment_textures", 3), ("shared_clothes", 4)] {
         if let Some(v) = grab(verb) {
             let on = v != "0";
             let rt = &mut state.animation;
@@ -1300,10 +1310,16 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
                 0 => rt.look_on = on,
                 1 => rt.covers_on = on,
                 2 => rt.soles_on = on,
-                _ => rt.textures_on = on,
+                3 => rt.textures_on = on,
+                _ => rt.clothes_on = on,
             }
             log::info!("Showcase: {verb} -> {on}");
         }
+    }
+    // {"single_hairs":"off"}: a level's id pins it, "auto" is Settings (engine/single_hairs.rs).
+    if let Some(t) = grab("single_hairs") {
+        log::info!("Showcase: single_hairs -> {t}");
+        state.animation.hairs_pin = (t != "auto").then(|| t.to_string());
     }
     // {"look_detail":"nose_hump=1,chin_width=-0.5"} (or "-" for none): the player's own detail
     // sliders, as the character page sets them; {"look_wear":"hair=bob01,brows=eyebrow002,
@@ -1444,13 +1460,13 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             log::info!("Showcase: {verb} -> {on}");
         }
     }
-    // {"fp_body":"0"} / {"reduce_motion":"1"}: Settings' "Show my body in first person" and "Reduce
-    // motion" (rung 2b).
-    for (verb, slot) in [("fp_body", 0usize), ("reduce_motion", 1)] {
+    // {"fp_body":"0"} / {"reduce_motion":"1"} / {"soft_flashes":"1"}: Settings' "Show my body in first
+    // person", "Reduce motion" (rung 2b) and "Soften flashes".
+    for (verb, slot) in [("fp_body", 0usize), ("reduce_motion", 1), ("soft_flashes", 2)] {
         if let Some(v) = grab(verb) {
             let on = v != "0";
             let s = &mut state.gui_state.prefs.settings;
-            let field = if slot == 0 { &mut s.fp_body } else { &mut s.reduce_motion };
+            let field = [&mut s.fp_body, &mut s.reduce_motion, &mut s.soft_flashes].into_iter().nth(slot).expect("three of them");
             if *field != on {
                 *field = on;
                 state.gui_state.prefs.settings_dirty = true;
@@ -1592,10 +1608,27 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(id) = grab("move_into") {
         state.gui_state.homes.move_into = Some(id);
     }
+    // {"move_house":"r0-33-0"} (2026-12-25): moving house to that address, as a press on the map of homes asks for
+    // it (engine/home_address.rs, its one way in). Permanent dev tooling.
+    if let Some(plot) = grab("move_house") {
+        state.gui_state.homes.move_house = Some(plot);
+    }
     // {"shared_room":"build"} or "down" (2026-12-25): the Home page's room shared with the home behind, built or taken
     // down (engine/shared_room.rs), as its buttons ask for it. Permanent dev tooling.
     if let Some(what) = grab("shared_room") {
         state.gui_state.homes.shared_room = Some(what == "build");
+    }
+    // {"shown_home":"r0-34-0"}, or "" to take it away (2026-12-25): the home you stand in, but for its closed rooms, on that plot as
+    // an open home there is shown (engine/shown_home.rs), in any world. Permanent dev tooling.
+    if let Some(plot) = grab("shown_home") {
+        crate::engine::shown_home::show(state, &plot);
+    }
+    // {"home_guests":"everybody"}, "friends" or "nobody" (2026-12-25): who may come into my home on the server, as the Household card's
+    // choice says it (engine/household.rs). Permanent dev tooling.
+    if let Some(who) = grab("home_guests").and_then(|w| humanity_core::build_permission::HomeGuests::read(&w)) {
+        if let Err(why) = crate::engine::household::let_in(&mut state.gui_state, who) {
+            log::warn!("Showcase: home_guests: {why}");
+        }
     }
     // {"dev_home":"own"} or "shared" (2026-12-23): in the Dev mode, which home stands on the plot, as the
     // Home page's two buttons ask for it (engine/own_home.rs). Permanent dev tooling.
@@ -1838,17 +1871,16 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // 0.5 = ripples, 1 = storm chop + breaking crests) for dev shots;
     // "sea":"auto" returns control to the game weather's wind.
     // Rosette-bisect diagnostic (v0.1249): {"map_diag":"1|2|3|0"} renders a
-    // raw march channel into the octa map with the EMA bypassed (1 = first
+    // raw march channel with nothing gathered over time (1 = first
     // hit t, 2 = direct-sun luminance, 3 = ambient luminance; 0 = normal).
-    // Pair with debug/cloudmap_request.json dumps. Dev forensics, permanent.
+    // Dev forensics, permanent.
     // The cloud dev toggles write the GUI-STATE fields (v0.1254.4): the
     // F10 panel edits the same fields and lib.rs mirrors them into the
     // renderer every frame - one source of truth, so buttons and file
     // drops can never disagree.
     if let Some(d) = grab("map_diag").and_then(|t| t.parse::<f32>().ok()) {
-        // 0..12: channels 10/11/12 are the far rung's profile share / level /
-        // fraction (increment 4); the F10 panel clamps to the same range.
-        state.gui_state.world_dev.cloud_dev_map_diag = (d as i32).clamp(0, 12);
+        // 0..9, the same range as the F10 panel's.
+        state.gui_state.world_dev.cloud_dev_map_diag = (d as i32).clamp(0, 9);
     }
     // {"cloud_clock":"120"} freezes the cloud advection clock at that many
     // seconds; "-1" returns it live. The clock is app-start-relative, so
@@ -1949,6 +1981,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             None => log::warn!("Showcase: zone_look \"{t}\" is not zones or materials - left as it is"),
         }
     }
+    // {"ship_roof":"pale_sky"} holds the ship's roof by day at that row of data/ship/sunline.ron's `roofs`, "auto" is Settings.
+    if let Some(t) = grab("ship_roof") {
+        log::info!("Showcase: ship_roof -> {t}");
+        state.zone_view.roof_pin = (t != "auto").then_some(t);
+    }
     // {"tram":"town"} holds the trams where a car stands at that stop with its doors open, {"tram":"70"}
     // 70 s into its round (engine/trams.rs `hold`); "auto" lets them run.
     if let Some(t) = grab("tram") {
@@ -1960,6 +1997,39 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("closed_rooms") {
         state.closed_rooms_off = t.trim() == "0";
         log::info!("Showcase: closed_rooms -> {}", !state.closed_rooms_off);
+    }
+    // {"depth_first":"1"} draws every solid thing for its depth before anything is lit, "2" the large ones alone, "3" none but lights
+    // what is solid by the pipeline that leaves no dot out, as the first two do, "0" none of it; "auto" is what is played
+    // (renderer/scene_share.rs `hold_first`).
+    if let Some(t) = grab("depth_first") {
+        crate::renderer::scene_share::hold_first(t.trim().parse().unwrap_or(crate::renderer::scene_share::PLAYED), false);
+        log::info!("Showcase: depth_first -> {}", crate::renderer::scene_share::first());
+    }
+    // MEASURING ONLY: {"cores_off":"0".."7"} (humanity_core::cores::off).
+    if let Some(t) = grab("cores_off") {
+        humanity_core::cores::OFF.store(t.trim().parse().unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
+    }
+    // {"triangles":"1"}: the next picture says in the log whose the triangles are, once (renderer/triangles.rs).
+    if grab("triangles").is_some_and(|t| t.trim() == "1") {
+        crate::renderer::triangles::ask();
+    }
+    // MEASURING ONLY: {"by_kind":"0"|"1"} (renderer/scene_share.rs).
+    if let Some(t) = grab("by_kind") {
+        crate::renderer::scene_share::set_by_kind(t.trim() == "1");
+    }
+    // MEASURING ONLY: {"nearest":"0"|"1"|"2"} (renderer/scene_share.rs).
+    if let Some(t) = grab("nearest") {
+        crate::renderer::scene_share::set_nearest(t.trim().parse().unwrap_or(0));
+    }
+    // {"one_core":"1"} shares nothing with another core (humanity_core::cores, the twin a picture and a time are held against);
+    // anything else uses them all.
+    if let Some(t) = grab("one_core") {
+        humanity_core::cores::set_one_core(t.trim() == "1");
+    }
+    // {"draw_unseen":"1"} sends the graphics card everything, in view or not (renderer/in_view.rs, the twin a picture is held
+    // against); anything else only what is in view.
+    if let Some(t) = grab("draw_unseen") {
+        crate::renderer::in_view::set_draws_unseen(t.trim() == "1");
     }
     if let Some(t) = grab("zone_view_ship") {
         let t = t.trim();
@@ -2029,6 +2099,17 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             }
         };
         log::info!("Showcase: taa -> {:?} (None = Settings > Graphics)", gpu!(state).renderer.taa.pin);
+    }
+    // {"reflections":"off"} draws without the reflections pass (2026-12-22, renderer/reflect.rs), the red
+    // twin; another level's id (data/gui/reflection_levels.json) pins that one, "auto" hands it back to
+    // Settings > Graphics > Surface reflections.
+    if let Some(r) = grab("reflections") {
+        if r == "auto" || crate::renderer::reflect::is_level(&r) {
+            gpu!(state).renderer.reflect.pin = (r != "auto").then_some(r);
+        } else {
+            log::warn!("Showcase: no surface reflections level {r:?}");
+        }
+        log::info!("Showcase: reflections -> {:?} (None = Settings > Graphics)", gpu!(state).renderer.reflect.pin);
     }
     if let Some(t) = grab("taa_view") {
         crate::renderer::taa::set_dev_view(t.parse().unwrap_or(0));
@@ -2131,6 +2212,19 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.local_shadows.gpu_off = t == "0";
         log::info!("Showcase: shadow_gpu -> {}", !gpu!(state).renderer.local_shadows.gpu_off);
     }
+    // {"vram_names":"1"}: once, what the graphics card's memory is held under goes to debug/vram_names.json, by name, largest first.
+    if grab("vram_names").is_some_and(|t| t.trim() == "1") {
+        match gpu!(state).renderer.vram_names() {
+            Some(list) => log::info!("Showcase: vram_names written: {:?}", std::fs::write("debug/vram_names.json", list.to_string()).is_ok()),
+            None => log::warn!("Showcase: vram_names: this driver gives no list"),
+        }
+    }
+    // {"plainer_shapes":"0"}: plants cast as fine as they are drawn into every shadow map; metres: with their plainer shape where
+    // a map's points are that far apart; "auto": the level's (renderer/plainer_shapes.rs).
+    if let Some(t) = grab("plainer_shapes") {
+        gpu!(state).renderer.local_shadows.plainer.pin = t.trim().parse().ok();
+        log::info!("Showcase: plainer_shapes -> {:?}", gpu!(state).renderer.local_shadows.plainer.pin);
+    }
     // {"shadow_gpu_more":"0"}: only the plain casters copied into the arena are culled and drawn by
     // the device, as merged on 2026-11-13; the skinned bodies, the card hair and the see-through
     // sheets go back to the per-draw loop (the red twin of carrying the GPU-driven path to them,
@@ -2228,6 +2322,17 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.local_shadows.steps_off = t.trim() == "0";
         log::info!("Showcase: sun_steps -> {t}");
     }
+    // {"face_shade":"0"}: no head near you has a view of the Sun's shadows to itself, as before 2026-12-26 (renderer/head_shade.rs,
+    // the red twin); "1" or "auto" gives each its own.
+    if let Some(t) = grab("face_shade") {
+        gpu!(state).renderer.local_shadows.heads.off = t.trim() == "0";
+        log::info!("Showcase: face_shade -> {t}");
+    }
+    // {"ship_shade":"0"}: the ship's outside throws no shade on itself, as before 2026-12-26 (renderer/ship_shade.rs, the red twin).
+    if let Some(t) = grab("ship_shade") {
+        gpu!(state).renderer.ship_shade.off = t.trim() == "0";
+        log::info!("Showcase: ship_shade -> {t}");
+    }
     // {"soft_shadows":"0"}: a shadow is as sharp far from a thing as beside it, as before 2026-12-23 (the red twin);
     // "1" or "auto" lets each blur by how large its lamp is.
     if let Some(t) = grab("soft_shadows") {
@@ -2235,9 +2340,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         log::info!("Showcase: soft_shadows -> {t}");
     }
     // {"kept_lamps":"0"}: only the few lamps that matter most have shadows and every other one shines through the
-    // walls, as before 2026-12-23 (renderer/kept_lamps.rs, the red twin); "1" or "auto" puts the kept maps back.
+    // walls, as before 2026-12-23 (renderer/kept_lamps.rs, the red twin); "1" or "auto" puts the kept maps back,
+    // "turn" draws some of them again each frame whether or not anything round them changed, as before 2026-12-25.
     if let Some(t) = grab("kept_lamps") {
-        gpu!(state).renderer.local_shadows.kept.off = t == "0";
+        let kept = &mut gpu!(state).renderer.local_shadows.kept;
+        (kept.off, kept.in_turn) = (t == "0", t == "turn");
         log::info!("Showcase: kept_lamps -> {t}");
     }
     // {"ring_env":"0"}: the shade on a ring's deck has the old fixed floor and the sunline's shadows end
@@ -2334,6 +2441,22 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: surface_finishes -> {t}");
     }
+    // {"skin_pores":"0"}: faces without pores, fine lines and creases; {"own_eyes":"0"}: eyes in one colour, as with no
+    // finish; "1" is both as they are. Each alone, to see it and to time it.
+    if let Some(t) = grab("skin_pores") {
+        gpu!(state).renderer.leave_out(|l| l.pores = t == "0");
+        log::info!("Showcase: skin_pores -> {t}");
+    }
+    // {"skin_light":"0"}: a face's own shade comes from the shadow pictures alone, as before 2026-12-28 (the red twin of
+    // `humanity_animation::skin_light`); "1" gives it back what each place knows.
+    if let Some(t) = grab("skin_light") {
+        gpu!(state).renderer.leave_out(|l| l.light = t == "0");
+        log::info!("Showcase: skin_light -> {t}");
+    }
+    if let Some(t) = grab("own_eyes") {
+        gpu!(state).renderer.leave_out(|l| l.eyes = t == "0");
+        log::info!("Showcase: own_eyes -> {t}");
+    }
     // {"see_through":"listed"}: glass and film drawn in the order they were listed, the red twin of farthest
     // first (renderer/see_through.rs); "auto" is farthest first.
     if let Some(t) = grab("see_through") {
@@ -2402,10 +2525,33 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.clear_water.pin = (t != "auto").then(|| t.clone());
         log::info!("Showcase: clear_water -> {t}");
     }
+    // {"leaf_light":"none"}, "through", "shade+sheen", a level's id; "auto" is Settings (renderer/leaves.rs `Pin`).
+    if let Some(t) = grab("leaf_light") {
+        gpu!(state).renderer.leaf_light.pin = crate::renderer::leaves::Pin::parse(&t);
+        log::info!("Showcase: leaf_light -> {t}");
+    }
     // {"surface_relief":"off"}: a level's id pins it, "auto" is Settings (renderer/surface_relief.rs).
     if let Some(t) = grab("surface_relief") {
         gpu!(state).renderer.surface_relief.pin = (t != "auto").then(|| t.clone());
         log::info!("Showcase: surface_relief -> {t}");
+    }
+    // {"soft_edges":"0"}, {"fine_detail":"0"}, {"lived_in":"0"} or "1": without it or with it, whatever the level; "auto" is
+    // the level's own.
+    if let Some(t) = grab("soft_edges") {
+        gpu!(state).renderer.surface_relief.no_edges = t == "0";
+        log::info!("Showcase: soft_edges -> {t}");
+    }
+    if let Some(t) = grab("fine_detail") {
+        gpu!(state).renderer.surface_relief.no_detail = t == "0";
+        log::info!("Showcase: fine_detail -> {t}");
+    }
+    if let Some(t) = grab("lived_in") {
+        gpu!(state).renderer.surface_relief.lived = match t.as_str() {
+            "0" => Some(false),
+            "1" => Some(true),
+            _ => None,
+        };
+        log::info!("Showcase: lived_in -> {t}");
     }
     // {"room_things":"0"}: the bounced light sees bare rooms, as before 2026-12-23 (the red twin); "1" or "auto" puts
     // furniture and people back in it (renderer/room_blocks.rs).
@@ -2417,6 +2563,31 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("screen_light") {
         gpu!(state).renderer.screen_light.pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
         log::info!("Showcase: screen_light -> {t}");
+    }
+    // {"ghost":"enter=0,touch=4@5.2"}: your own see-through body, its marks at their seconds, held at 5.2 s (without the @
+    // it runs on); "off" takes it away. {"ghost_away":"3"} sees it from outside, {"ghost_glass":"0.5"} puts a pane before
+    // its hands (engine/ghost.rs).
+    if let Some(t) = grab("ghost") {
+        state.ghost.try_marks(&t);
+        log::info!("Showcase: ghost -> {t}");
+    }
+    // {"astral":"leave"}: out of your body as its key does; "pulled", "back" and "bring" answer its question (engine/astral.rs).
+    if let Some(t) = grab("astral") {
+        log::info!("Showcase: astral -> {t}: {}", crate::engine::astral::told(state, &t));
+    }
+    // {"ghost_effect":"own_shape"}: another effect than the file's for being a ghost; "" is the file's again.
+    if let Some(t) = grab("ghost_effect") {
+        log::info!("Showcase: ghost_effect -> {t}");
+        state.ghost.tried_effect = (!t.trim().is_empty()).then(|| t.trim().to_string());
+    }
+    if let Some(m) = grab("ghost_away").and_then(|t| t.trim().parse().ok()) {
+        state.ghost.try_away(m);
+    }
+    if let Some(t) = grab("ghost_goes") {
+        state.ghost.try_goes(t.trim().parse().ok());
+    }
+    if let Some(m) = grab("ghost_glass").and_then(|t| t.trim().parse().ok()) {
+        state.ghost.try_glass(m);
     }
     // {"near_shade":"off"}: a level's id pins it, "auto" is Settings (renderer/near_shade.rs).
     if let Some(t) = grab("near_shade") {
@@ -2431,6 +2602,14 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("held_light") {
         state.carried_light.on = t.trim() == "1";
         log::info!("Showcase: held_light -> {}", state.carried_light.on);
+    }
+    // {"try_lamps":"x,y,z,lumens,reach,r,g,b;..."}: lamps to see and to measure, "0" none (engine/tried_lamps.rs).
+    if let Some(t) = grab("try_lamps") {
+        match crate::engine::tried_lamps::read(&t) {
+            Ok(lamps) => state.tried_lamps = lamps,
+            Err(e) => log::warn!("Showcase: try_lamps: {e}"),
+        }
+        log::info!("Showcase: try_lamps -> {}", state.tried_lamps.len());
     }
     if let Some(t) = grab("windows_light") {
         gpu!(state).renderer.room_gi.openings_off = t.trim() == "0";
@@ -2469,11 +2648,6 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         }
         log::info!("Showcase: room_trim -> {}", humanity_ship::room_trim::trim_drawn());
     }
-    // {"cloud_chord_foot":"1"} restores the pre-v0.1268 chord-frozen
-    // detail scale, so one run can capture both sides of that change.
-    if let Some(t) = grab("cloud_chord_foot") {
-        state.gui_state.world_dev.cloud_dev_chord_foot = t == "1";
-    }
     // {"cloud_world_shape":"1"} evaluates the shape fields at a fixed
     // world level of detail instead of one keyed on camera distance.
     if let Some(t) = grab("cloud_world_shape") {
@@ -2492,13 +2666,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("cloud_wide_edge") {
         state.gui_state.world_dev.cloud_dev_wide_edge = t == "1";
     }
-    // {"cloud_edge_mul":"40"} / {"cloud_rind_wide":"600"}: runtime values
-    // for the wide-edge experiment (0 = shader constants).
+    // {"cloud_edge_mul":"40"}: the wide-edge experiment's own number (0 = the shader's).
     if let Some(m) = grab("cloud_edge_mul").and_then(|t| t.parse::<f32>().ok()) {
         state.gui_state.world_dev.cloud_dev_edge_mul = m;
-    }
-    if let Some(m) = grab("cloud_rind_wide").and_then(|t| t.parse::<f32>().ok()) {
-        state.gui_state.world_dev.cloud_dev_rind_wide_m = m;
     }
     // {"cloud_step_m":"60"}: fixed march step in metres (needs
     // cloud_uniform_step=1); 0 = off. The estimator-bias test.
@@ -2518,13 +2688,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(m) = grab("cloud_sigma_mul").and_then(|t| t.parse::<f32>().ok()) {
         state.gui_state.world_dev.cloud_dev_sigma_mul = m;
     }
-    // {"cloud_est":"1"}: the sample-anchored march; {"cloud_warp_bl":"1"}:
-    // warp band-limited to its own tile + rind/4 refine (v0.1272).
+    // {"cloud_est":"1"}: the sample-anchored march (v0.1272).
     if let Some(t) = grab("cloud_est") {
         state.gui_state.world_dev.cloud_dev_est = t == "1";
-    }
-    if let Some(t) = grab("cloud_warp_bl") {
-        state.gui_state.world_dev.cloud_dev_warp_bl = t == "1";
     }
     // {"cloud_norm_floor":"1"}: carve normaliser floor (design 2A).
     if let Some(t) = grab("cloud_norm_floor") {
@@ -2579,10 +2745,6 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(m) = grab("cloud_step_eco").and_then(|t| t.parse::<f32>().ok()) {
         state.gui_state.world_dev.cloud_dev_step_eco = m.clamp(0.0, 1.0);
     }
-    // {"cloud_body_cache":"1"}: perf increment 3, the per-ray body cluster cache.
-    if let Some(t) = grab("cloud_body_cache") {
-        state.gui_state.world_dev.cloud_dev_body_cache = t == "1";
-    }
     // {"cloud_field":"1"}: increment B 2.1, the three-octave domain warp.
     if let Some(t) = grab("cloud_field") {
         state.gui_state.world_dev.cloud_dev_field = t == "1";
@@ -2598,56 +2760,6 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("cloud_shade") {
         gpu!(state).renderer.cloud_shade = t.trim() != "0";
         log::info!("Showcase: cloud_shade -> {}", gpu!(state).renderer.cloud_shade);
-    }
-    // {"cloud_profile":"0|1|hard|ref|L0".."L5"}: performance plan increment
-    // 4, the far rung (the planet-fixed cloud PROFILE read beyond the
-    // footprint band). "0" = the point-sampled field, bit-identical (the
-    // A/B twin); "1" = automatic level by footprint, blended; "hard" = the
-    // hard-switch prove-red (knob 8); "ref" = the slow reference bake (knob
-    // 9); "L0".."L5" = that level forced on every sample (knobs 2..7).
-    if let Some(t) = grab("cloud_profile") {
-        let knob = match t.trim().to_ascii_lowercase().as_str() {
-            "0" | "off" => 0,
-            "1" | "on" => 1,
-            "hard" | "8" => 8,
-            "ref" | "9" => 9,
-            s if s.starts_with('l') && s.len() == 2 && s["l".len()..].parse::<i32>().ok().is_some_and(|l| (0..=5).contains(&l)) => {
-                2 + s["l".len()..].parse::<i32>().unwrap_or(0)
-            }
-            s if s.parse::<i32>().ok().is_some_and(|k| (0..=9).contains(&k)) => s.parse::<i32>().unwrap_or(0),
-            // An unknown value ("L6", "auto", a typo in a fixture) must be
-            // LOUD: silently landing on knob 0 would run the A/B twin while
-            // the sweep manifest says the cell was a profile cell (a gate
-            // that cannot fail). The knob stays 0 and the log says so.
-            s => {
-                log::warn!("[showcase] cloud_profile: unknown value {s:?} (want 0|1|hard|ref|L0..L5), knob stays 0");
-                0
-            }
-        };
-        state.gui_state.world_dev.cloud_dev_profile_knob = knob;
-    }
-    // {"cloud_top_bound":"0|1"}: D3 (2026-09-06), the built-body TOP BOUND
-    // dev bit (flags-pad bit 12 of light2_color.w). "1" = the march finds
-    // thin built clouds from above (the body publishes the vertical gap to
-    // its admitted density region as a from-above SDF bound, and the step
-    // economy's in-cloud floor is capped at a quarter of the found cloud's
-    // height); "0" = today's 928 m comb, the A/B twin. Independent of
-    // `cloud_profile`: the gate cells prof-vert-250/60-r1-{prod,ref,fix}
-    // run it at knob 0. Sticky across cells like every showcase pin, so
-    // every far-rung cell pins it explicitly.
-    if let Some(t) = grab("cloud_top_bound") {
-        // This bit is the ARM SELECTOR of the D3 gate, so an unknown value
-        // ("true", "on", a typo in a fixture) must be LOUD, exactly like
-        // `cloud_profile` above: silently landing on OFF would run the prod
-        // arm while the sweep manifest says the cell was the fix arm (a gate
-        // that cannot fail). The bit stays off and the log says so; the 1 Hz
-        // `[CloudProfile] ... top_bound=` line in game.log records the arm.
-        let t = t.trim();
-        let on = t == "1";
-        if !on && t != "0" {
-            log::warn!("[showcase] cloud_top_bound: unknown value {t:?} (want 0|1), staying off");
-        }
-        state.gui_state.world_dev.cloud_dev_top_bound = on;
     }
     if let Some(m) = grab("cloud_ms_gain").and_then(|t| t.parse::<f32>().ok()) {
         state.gui_state.world_dev.cloud_dev_ms_gain = m;
@@ -2718,10 +2830,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.eyes.white_pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
         log::info!("Showcase: eye_white -> {:?} (None: what Settings says)", gpu!(state).renderer.eyes.white_pin);
     }
-    // {"eye_own":"0"}: a thing much brighter than the rest is shown as a camera does, "1": the eye closes down on it by itself
-    // (renderer/eye_own.rs), which is what "auto" does.
+    // {"eye_own":"0"}: a thing much brighter or darker than the rest is shown as a camera does, "1": the eye closes down on it, or
+    // opens for it, by itself (renderer/eye_own.rs), which is what "auto" does; "bright": only the first.
     if let Some(t) = grab("eye_own") {
-        gpu!(state).renderer.eyes.own_pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
+        gpu!(state).renderer.eyes.own_pin = match t.trim() { "0" => Some([false; 2]), "1" => Some([true; 2]), "bright" => Some([true, false]), _ => None };
         log::info!("Showcase: eye_own -> {:?} (None: on)", gpu!(state).renderer.eyes.own_pin);
     }
     // {"night_sight":"0"}: colours stay however dark it is, "1": they fade (renderer/eye_night.rs), whatever
@@ -2743,10 +2855,6 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // (4 = quarter, the historical default; 1 = full screen resolution).
     if let Some(r) = grab("cloud_res").and_then(|t| t.parse::<u32>().ok()) {
         state.gui_state.world_dev.cloud_dev_res_div = r.clamp(1, 4);
-    }
-    // {"cloud_shape":"0"} renders the pre-v0.1256 isotropic ball cluster.
-    if let Some(t) = grab("cloud_shape") {
-        state.gui_state.world_dev.cloud_dev_shape_off = t == "0";
     }
     // {"cloud_discard":"1"} paints the composite's discard reasons.
     if let Some(t) = grab("cloud_discard") {
@@ -3195,6 +3303,8 @@ pub(crate) fn execute_screenshot_capture(
         obj.insert("aboard_station".to_string(), serde_json::json!(state.aboard_station));
         // The tree card stage at this frame (BUG-301): probe-sweep's `min_tree_cards` gate reads it.
         obj.insert("tree_cards".to_string(), crate::engine::tree_card_stage::done_json());
+        // The ring's own hour and light at this frame (BUG-782): probe-sweep's `ring_clock` gate reads it.
+        obj.insert("ring_light".to_string(), crate::engine::zone_view::ring_json(state));
         if let Some(settled) = settled {
             obj.insert("settled".to_string(), serde_json::json!(settled));
         }
@@ -3354,6 +3464,9 @@ pub(crate) enum ViewPasses {
     /// The star pass depends only on the camera's direction, so it is exact
     /// from any distance; nothing after it runs.
     SkyOnly,
+    /// `SceneOnly` as the player's own view draws it (the homes on the far plots, the blur behind a frosted film): the picture
+    /// the dev check draws several ways within one frame (engine/same_picture.rs).
+    Own,
     /// The scene objects alone on black, NO sky: a Maps plan tile (Maps
     /// increment 3, engine/map_tiles.rs), a level's floor seen from straight
     /// above, where stars between the zones would be noise on a plan. Timed
@@ -3373,6 +3486,10 @@ pub(crate) enum ViewPasses {
 /// state fields whichever caller asks, so the live frame and a camera can
 /// never disagree about whether it is day.
 pub(crate) fn sky_daylight(state: &EngineState) -> bool {
+    // Aboard, the roof's milky panes are the sky (data/ship/sunline.ron `sky`).
+    if let Some(light) = state.zone_view.sunline_now.filter(|l| l.sky_lux > 0.0) {
+        return crate::renderer::sky_frame::under_panes(light.sky_lux).gone();
+    }
     state
         .frame_lock_body
         .as_deref()
@@ -3418,6 +3535,12 @@ pub(crate) fn sun_over_anchor(anchor_local: glam::DVec3, rot: glam::DQuat, radiu
 /// sun comes up. Read from the same state as [`sky_daylight`], so the fades
 /// and the gate always agree about the sun.
 pub(crate) fn star_fades(state: &EngineState) -> crate::renderer::sky_frame::SkyFades {
+    if let Some(light) = state.zone_view.sunline_now {
+        // Aboard, clear panes at night show the stars as they always did.
+        return if light.sky_lux > 0.0 { crate::renderer::sky_frame::under_panes(light.sky_lux) } else { crate::renderer::sky_frame::SkyFades::FULL };
+    }
+    // Out in space the eye closes down beside a sunlit hull or Earth, and the stars step back.
+    let used_to = state.gpu.as_ref().and_then(|g| g.renderer.world()).map_or(0.0, |r| r.eyes.used_to());
     state
         .frame_lock_body
         .as_deref()
@@ -3437,6 +3560,7 @@ pub(crate) fn star_fades(state: &EngineState) -> crate::renderer::sky_frame::Sky
             crate::renderer::sky_frame::twilight_fades(sun_up.clamp(-1.0, 1.0).asin().to_degrees().max(moonlit), alt)
         })
         .unwrap_or(crate::renderer::sky_frame::SkyFades::FULL)
+        .beside_light(used_to, state.gui_state.prefs.settings.sky_stars_in_light)
 }
 
 /// The star camera's turn (`StarRenderer::update_camera`'s `sky_rot`): render
@@ -3570,7 +3694,7 @@ pub(crate) fn render_view_onto_kept(
     // keying it as a "screen" would misattribute a screenshot to the
     // camera wall.
     let who = match passes {
-        ViewPasses::Everything | ViewPasses::SkyOnly => crate::renderer::gpu_costs::SceneView::Main,
+        ViewPasses::Everything | ViewPasses::Own | ViewPasses::SkyOnly => crate::renderer::gpu_costs::SceneView::Main,
         ViewPasses::SceneOnly => crate::renderer::gpu_costs::SceneView::Screen,
         ViewPasses::Plan => crate::renderer::gpu_costs::SceneView::MapTile,
     };
@@ -3629,7 +3753,14 @@ pub(crate) fn render_view_onto_kept(
                 star_r.render_pass(&mut pass, daylight);
             }
         }
-        gpu!(state).renderer.queue.submit(std::iter::once(encoder.finish()));
+        gpu!(state).renderer.queue.hand_in(encoder);
+    }
+
+    // The view the player sees, drawn big or sent out, reflects as the window does (renderer/reflect.rs);
+    // a camera screen and a map tile draw without the pass.
+    let reflecting = (passes == ViewPasses::Everything).then(|| celestial_sun_dir(state));
+    if reflecting.is_some() {
+        gpu!(state).renderer.reflect_begin_view();
     }
 
     if passes == ViewPasses::Everything {
@@ -3673,6 +3804,9 @@ pub(crate) fn render_view_onto_kept(
         if passes == ViewPasses::Everything {
             gpu!(state).renderer.view_distance_scene(camera);
             gpu!(state).renderer.render_near_shade_onto(camera, target);
+        }
+        if let Some(sun_dir) = reflecting {
+            gpu!(state).renderer.render_reflections_onto(camera, sun_dir, target);
         }
         gpu!(state).renderer.render_transparent_onto(camera, lists.transparent, target, who);
         if passes == ViewPasses::Everything {
@@ -3740,83 +3874,6 @@ fn apply_far_frame(state: &mut EngineState, v: &serde_json::Value) {
         "Camera request: far-frame split applied ({d_km:.0} km into camera.position; cam x = {:.0} m)",
         state.camera.position.x
     );
-}
-
-/// Octa cloud-map dump (v0.1246 dev forensics): drop
-/// `debug/cloudmap_request.json` (any content) while the game runs and the
-/// CURRENT accumulated 4096^2 map is written to `debug/cloudmap_N.png` as a
-/// double-wide rgb|alpha panel, with `debug/cloudmap_done.json` reporting
-/// the path. The starburst discriminator: fibres in this file = content
-/// side; clean file = sampling/display side.
-pub(crate) fn poll_cloudmap_request(state: &mut EngineState) {
-    const REQUEST_PATH: &str = "debug/cloudmap_request.json";
-    const DONE_PATH: &str = "debug/cloudmap_done.json";
-    // Any content, an empty file included (once its grace has passed).
-    if take_request_text(std::path::Path::new(REQUEST_PATH)).is_none() {
-        return;
-    }
-    state.screenshot_counter += 1;
-    let out = format!("debug/cloudmap_{}.png", state.screenshot_counter);
-    let done = match gpu!(state)
-        .renderer
-        .dump_cloud_map_png(std::path::Path::new(&out))
-    {
-        Ok((w, h)) => serde_json::json!({"ok": true, "path": out, "w": w, "h": h}),
-        Err(e) => serde_json::json!({"ok": false, "error": e}),
-    };
-    let _ = std::fs::create_dir_all("debug");
-    let _ = std::fs::write(DONE_PATH, done.to_string());
-}
-
-/// Cloud PROFILE atlas dump (increment 4, the far rung, dev forensics):
-/// drop `debug/cloud_profile_dump_request.json` (any content) while the
-/// game runs and every slice of the profile atlas is written as raw RGBA8
-/// PNGs under `debug/`: the 54 window slices
-/// (`cloud_profile_L<level>_s<slice>.png`), the three global slices
-/// (`cloud_profile_global_<0|1|c>.png`) and the calibration table
-/// (`cloud_profile_calib.png`), then `debug/cloud_profile_done.json`
-/// reports the count (or the error). `scripts/cloud-profile-compare.js`
-/// diffs two dumps (the reference bake against the analytic one, G1/G4).
-pub(crate) fn poll_cloud_profile_dump_request(state: &mut EngineState) {
-    const REQUEST_PATH: &str = "debug/cloud_profile_dump_request.json";
-    const DONE_PATH: &str = "debug/cloud_profile_done.json";
-    // Any content, an empty file included (once its grace has passed).
-    if take_request_text(std::path::Path::new(REQUEST_PATH)).is_none() {
-        return;
-    }
-    let dir = std::path::Path::new("debug");
-    let done = match gpu!(state).renderer.dump_cloud_profile_pngs(dir) {
-        Ok(files) => {
-            let pads = gpu!(state)
-                .renderer
-                .cloud_profile_cache
-                .as_ref()
-                .map(|pc| pc.state.pads())
-                .unwrap_or([0.0; 4]);
-            serde_json::json!({
-                "ok": true,
-                "dir": "debug",
-                "files": files,
-                "knob": gpu!(state).renderer.cloud_profile_knob,
-                // D3 dev bit, so a dump records which arm it came from.
-                "top_bound": gpu!(state).renderer.cloud_top_bound,
-                "ground_i0": pads[0],
-                "ground_j0": pads[1],
-                // D3: the flags the SHADER saw, i.e. the cache's validity
-                // bits with the top-bound bit ORed in exactly as the upload
-                // site (renderer/mod.rs, the pad write at offset 240) does
-                // it. The raw cache value would read 0 for a frame whose pad
-                // carried 4096, and a dump must not disagree with the GPU.
-                "flags": crate::renderer::cloud_temporal::cloud_fr_flags_with_top_bound(
-                    pads[3] as u32,
-                    gpu!(state).renderer.cloud_top_bound,
-                ),
-            })
-        }
-        Err(e) => serde_json::json!({"ok": false, "error": e}),
-    };
-    let _ = std::fs::create_dir_all("debug");
-    let _ = std::fs::write(DONE_PATH, done.to_string());
 }
 
 /// In-world screen dev IPC (in-world screens rung 1; permanent tooling, the
@@ -5770,12 +5827,16 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
         // "refused"), and whether the home is put away (a guest) (engine/home_plot.rs).
         "boot_plot": state.boot_plot,
         "last_welcome": state.last_welcome,
+        // What the picture of coming aboard waits for while it covers the world, else null (engine/arriving.rs).
+        "arriving": state.arriving.waits_for().map(|s| s.words()),
         // The last welcome's `rejoin` (the relay found us still in the world: a reconnect inside
         // its grace), and the notices on screen now (each toast's text): verify-copresence's
         // guest leg judges its dropped connection and the build editor's refusal by them.
         "last_welcome_rejoin": state.last_welcome_rejoin,
         "notices": state.gui_state.shell.toasts.iter().map(|t| t.text.as_str()).collect::<Vec<_>>(),
-        "home_away": state.gui_state.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away()),
+        "home_away": state.gui_state.home_put_away(),
+        // The quest the HUD shows (scripts/verify-newcomers.js: a guest's first steps).
+        "quest_on_hud": crate::gui::pages::hud::hud_quest(&state.gui_state.player.quests).map(|q| serde_json::json!({ "id": q.id, "step": q.step_index })),
         "copresence_refused": state.copresence_refused.is_some(),
         // The sentence the HUD shows while it holds (home_plot.rs `refuse_shared_world`), so a
         // rig can name the refusal it hit.
@@ -6104,6 +6165,7 @@ mod remote_player_recorder_tests {
                 name: "TestBotWalker".to_string(),
                 look: None,
                 key: None,
+                who: None,
                 last_position: drawn,
                 target_position: target,
                 last_rotation: Quat::IDENTITY,
@@ -6335,7 +6397,7 @@ mod request_take_tests {
     #[test]
     fn an_empty_any_content_request_is_taken_after_the_grace() {
         let root = scratch("after");
-        let p = root.join("debug").join("cloudmap_request.json");
+        let p = root.join("debug").join("door_points_request.json");
         let t0 = Instant::now();
         std::fs::write(&p, "").unwrap();
         assert_eq!(take_request_text_at(&p, t0), None, "first seen empty: left for its text");
@@ -6483,8 +6545,8 @@ mod request_take_tests {
     /// Seen red 2026-10-20 before the readers were converted: "request readers not on the shared
     /// helper:", naming all ten readers in this file ("ipc.rs poll_camera_request does not call
     /// take_request_text(", "... deletes its request itself: let _ =
-    /// std::fs::remove_file(REQUEST_PATH);", and the same for screenshot, cloudmap,
-    /// cloud_profile_dump, screen, ui, autopilot, remote_players and door_points) and movie.rs
+    /// std::fs::remove_file(REQUEST_PATH);", and the same for screenshot,
+    /// screen, ui, autopilot, remote_players and door_points) and movie.rs
     /// take_requests (`remove_file(&cancel)`, `remove_file(&request)`).
     #[test]
     fn every_request_reader_takes_its_file_through_take_request_text() {
@@ -6495,11 +6557,9 @@ mod request_take_tests {
             src.find(&format!("pub(crate) fn {name}(")).unwrap_or_else(|| panic!("fn {name}"))
         };
         // (file, reader, the helper it must call)
-        let readers: [(&str, &str, &str); 12] = [
+        let readers: [(&str, &str, &str); 10] = [
             ("ipc", "poll_screenshot_request", "take_screenshot_request("),
             ("ipc", "poll_showcase_request", "take_request_text("),
-            ("ipc", "poll_cloudmap_request", "take_request_text("),
-            ("ipc", "poll_cloud_profile_dump_request", "take_request_text("),
             ("ipc", "poll_screen_request", "take_request_text("),
             ("ipc", "poll_ui_request", "take_request_text("),
             ("ipc", "poll_camera_request", "take_request_text("),

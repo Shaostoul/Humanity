@@ -275,6 +275,11 @@ pub fn purpose_words(id: &str, def: &RoomTypeDef) -> String {
 pub fn zone_words(id: &str, label: &str) -> String {
     #[cfg(feature = "native")]
     {
+        // Another town centre's: its name in the first, and the avenue it stands past.
+        let (place, centre) = crate::ring_plots::centre_of(id);
+        if !centre.is_empty() {
+            return in_its_centre(id, zone_words(place, label));
+        }
         let key = format!("ship_zones.{}", id.replace('-', "_"));
         if humanity_core::i18n::has(&key) {
             return humanity_core::i18n::t_dyn(&key).to_string();
@@ -293,15 +298,26 @@ pub fn zone_words(id: &str, label: &str) -> String {
     label.to_string()
 }
 
+/// `name` of something in the shared zone `zone`, with the avenue it stands past when that is in another town centre than Main
+/// Street's: "Mess Hall, Avenue 15". The server build has no words, and there it is `name`.
+pub fn in_its_centre(zone: &str, name: String) -> String {
+    #[cfg(feature = "native")]
+    if let Some(avenue) = crate::ring_plots::centre_of(zone).1.strip_prefix('-') {
+        return humanity_core::i18n::tf("ship_zones.at_avenue", &[("place", &name), ("avenue", &zone_words(avenue, ""))]);
+    }
+    let _ = zone;
+    name
+}
+
 /// The key of the name of room `room` (an inner zone's id) in the ship's shared zone `zone`:
 /// `ship_rooms.<zone>.<room>`, hyphens as underscores (`ship_rooms.town_centre.gs_medbay`).
 /// Keyed by both, because an inner zone's id is only unique within its zone. Every home pod is the
 /// same room under every plot (`ring_plots::HomePod`), so the pods share one set of words:
 /// `ship_rooms.home_pod.<room>` (2026-12-18). A room's further parts ("commons-green-part-2") are the
-/// same room, by the same words (2026-12-23).
+/// same room, by the same words (2026-12-23); and so is one in another town centre.
 pub fn room_key(zone: &str, room: &str) -> String {
     let room = whole_room(room);
-    let zone = if crate::ring_plots::pod_plot(zone).is_some() { "home_pod" } else { zone };
+    let zone = if crate::ring_plots::pod_plot(zone).is_some() { "home_pod" } else { crate::ring_plots::centre_of(zone).0 };
     format!("ship_rooms.{}.{}", zone.replace('-', "_"), room.replace('-', "_"))
 }
 
@@ -454,18 +470,19 @@ mod tests {
         // "Medical Bay" and "Crew Quarters" (seen red 2026-11-21 before the keys and `room_words`:
         // `left: "Medical Bay"`, `right: "ship_rooms.general_services_1.gs_medbay"`).
         let place = ship.zones.iter().find(|z| z.id == "town-centre").expect("the town centre");
-        let at = |x: f32, z: f32| {
+        let on = |x: f32, y: f32, z: f32| {
             let (x, z) = (place.origin.0 + x, place.origin.2 + z);
             let size = |r: &RoomBounds| (r.max - r.min).element_product();
             rooms
                 .iter()
-                .filter(|r| r.id.starts_with("town-centre") && x >= r.min.x && x <= r.max.x && z >= r.min.z && z <= r.max.z && r.min.y < place.origin.1 + 1.0)
+                .filter(|r| r.id.starts_with("town-centre") && x >= r.min.x && x <= r.max.x && z >= r.min.z && z <= r.max.z && (r.min.y - place.origin.1 - y).abs() < 1.0)
                 .min_by(|a, b| size(a).total_cmp(&size(b)))
-                .unwrap_or_else(|| panic!("a room of the town centre at ({x}, {z})"))
+                .unwrap_or_else(|| panic!("a room of the town centre at ({x}, {z}), {y} m up"))
         };
+        let at = |x: f32, z: f32| on(x, 0.0, z);
         for r in &place.body.zones {
             let (x, z) = (r.origin.0 + r.size.0 * 0.5, r.origin.2 + r.size.2 * 0.5);
-            assert_eq!(at(x, z).display_name, humanity_core::i18n::t_dyn(&room_key("town-centre", &r.id)), "{}, by key", r.id);
+            assert_eq!(on(x, r.origin.1, z).display_name, humanity_core::i18n::t_dyn(&room_key("town-centre", &r.id)), "{}, by key", r.id);
         }
         assert_eq!(at(9.0, 41.0).display_name, "General Services", "the hall with the public respawner");
         assert_eq!(at(9.0, 9.0).display_name, "Medbay");

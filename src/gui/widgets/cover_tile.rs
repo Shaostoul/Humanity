@@ -59,6 +59,13 @@ pub fn paint_cover_without_letter(painter: &Painter, theme: &Theme, rect: Rect, 
     paint(painter, theme, rect, None, None, title, seed, title_size, radius, false);
 }
 
+/// A picture with its name on a band along the bottom: for a picture that does not hold the name
+/// itself, with nowhere else on the tile to say it (the Apps page's own game).
+pub fn paint_named_picture(painter: &Painter, theme: &Theme, rect: Rect, picture: (TextureId, Vec2), title: &str, title_size: f32, radius: f32) {
+    paint_cover(painter, theme, rect, Some(picture), None, "", "", title_size, radius);
+    name_band(&painter.with_clip_rect(rect.intersect(painter.clip_rect())), theme, rect, title, title_size, radius);
+}
+
 #[allow(clippy::too_many_arguments)]
 fn paint(painter: &Painter, theme: &Theme, rect: Rect, picture: Option<(TextureId, Vec2)>, mark: Option<(TextureId, Vec2)>, title: &str, seed: &str, title_size: f32, radius: f32, letter: bool) {
     let painter = painter.with_clip_rect(rect.intersect(painter.clip_rect()));
@@ -102,7 +109,14 @@ fn paint(painter: &Painter, theme: &Theme, rect: Rect, picture: Option<(TextureI
         painter.rect_stroke(rect, corners, Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Inside);
         return;
     }
-    // A darker band along the bottom holding the name.
+    name_band(&painter, theme, rect, title, title_size, radius);
+}
+
+/// The darker band along a cover's bottom holding the name, and the cover's edge over it. `painter` is
+/// clipped to the cover.
+fn name_band(painter: &Painter, theme: &Theme, rect: Rect, title: &str, title_size: f32, radius: f32) {
+    let corners = CornerRadius::same(radius.round().clamp(0.0, 255.0) as u8);
+    let pad = (rect.height() * 0.09).clamp(theme.spacing_xs, theme.spacing_md);
     let galley = painter.layout(title.to_string(), FontId::proportional(title_size), theme.text_strong(), rect.width() - 2.0 * pad);
     let lines = galley.rows.len().min(2) as f32;
     let row_h = galley.size().y / galley.rows.len().max(1) as f32;
@@ -113,6 +127,13 @@ fn paint(painter: &Painter, theme: &Theme, rect: Rect, picture: Option<(TextureI
     // At most two lines of the name: the band's clip cuts a third.
     painter.with_clip_rect(band.intersect(painter.clip_rect())).galley(egui::pos2(band.min.x + pad, band.min.y + pad), galley, theme.text_strong());
     painter.rect_stroke(rect, corners, Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Inside);
+}
+
+/// A small square standing in for an icon: `name`'s first letter on a panel of its own hue.
+pub fn paint_letter(painter: &Painter, theme: &Theme, rect: Rect, name: &str) {
+    let base = theme.bg_tertiary().lerp_to_gamma(super::swatch_color(name), 0.6);
+    painter.rect_filled(rect, CornerRadius::same(theme.border_radius.round().clamp(0.0, 255.0) as u8), base);
+    painter.text(rect.center(), Align2::CENTER_CENTER, monogram(name), FontId::proportional(rect.height() * 0.62), theme.text_strong());
 }
 
 /// A slim progress line `width` wide: `fraction` (0 to 1) of it in the accent colour.

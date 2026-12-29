@@ -151,7 +151,7 @@ impl Renderer {
         // and read by no shader. The v0.1271 wide-edge experiment needs a
         // runtime slider, not a rebuild per value.
         self.queue.write_buffer(
-            &self.camera_buffer, 304, bytemuck::cast_slice(&[self.cloud_edge_mul, self.cloud_rind_wide_m, self.cloud_step_m, self.cloud_shear]));
+            &self.camera_buffer, 304, bytemuck::cast_slice(&[self.cloud_edge_mul, 0.0, self.cloud_step_m, self.cloud_shear]));
         // light5_color.x (offset 288; zero readers, zero-filled): hv-warp amplitude km.
         self.queue.write_buffer(&self.camera_buffer, 288, bytemuck::cast_slice(&[self.cloud_hv_km, self.cloud_sigma_mul, self.cloud_ms_gain, self.cloud_int_sat]));
         // light7_color.y (offset 324): the step-economy strength of perf
@@ -181,186 +181,15 @@ impl Renderer {
             / (self.world_size().1 as f32);
         self.queue
             .write_buffer(&self.camera_buffer, 552, bytemuck::bytes_of(&pix_ang));
-        // The MARCH texture's own pixel angle (far rung): the temporal
-        // march passes `ndc_step.y * tanf` to cloud_march_core, i.e. the
-        // angle of one march-texture row (`config.height / cloud_res_div`),
-        // and that is the footprint the profile's active-level range must
-        // use. lib.rs reads it back for CloudProfileFrame.pix_ang_march.
-        self.cloud_pix_ang_march.set(
-            cloud_temporal::CloudProfileFrame::pix_ang_march(
-                camera.fov_degrees as f64,
-                self.world_size().1,
-                self.cloud_res_div,
-            ) as f32,
-        );
-        // Cloud-map basis anchor, octahedrally encoded into two spare pads
-        // (496 = light2_cone_inner.x, 556 = light5_cone_inner.w). The
-        // shell/octa shaders decode it in cloud_map_axis_world; the
-        // composite pass receives the raw vector through its own uniform.
-        // LOCKSTEP: the decode in 40-clouds.wgsl must mirror this encode.
-        fn octa_encode(a: [f32; 3]) -> (f32, f32) {
-            let denom = a[0].abs() + a[1].abs() + a[2].abs();
-            let (mut ox, mut oz) = (a[0] / denom.max(1e-9), a[2] / denom.max(1e-9));
-            if a[1] < 0.0 {
-                let (fx, fz) = (ox, oz);
-                ox = (1.0 - fz.abs()) * if fx >= 0.0 { 1.0 } else { -1.0 };
-                oz = (1.0 - fx.abs()) * if fz >= 0.0 { 1.0 } else { -1.0 };
-            }
-            (ox, oz)
-        }
-        let (ox, oz) = octa_encode(self.cloud_map_anchor_local);
-        self.queue
-            .write_buffer(&self.camera_buffer, 496, bytemuck::bytes_of(&ox));
-        self.queue
-            .write_buffer(&self.camera_buffer, 556, bytemuck::bytes_of(&oz));
-        // 12c extent: the frozen cos(theta_max) in light3_cone_inner.x
-        // (offset 512), and the OLD params + resample flag in the legacy
-        // (unused since the storage-buffer light list) camera.light3
-        // position vec4 at offset 128: x/y = old anchor octa pair, z = old
-        // cos(theta_max), w = 1 on the single frame after a re-anchor. The
-        // octa pass reprojects its history through the old mapping on that
-        // frame, which is what makes a re-anchor invisible.
-        self.queue
-            .write_buffer(&self.camera_buffer, 512, bytemuck::bytes_of(&self.cloud_map_cmax));
-        // take() consumes the order: a second render_celestial_onto call in
-        // the same frame (hi-res capture) must run its octa pass with the
-        // flag DOWN - the history is already in the new mapping by then.
-        let old_pads: [f32; 4] = match self.cloud_map_resample.take() {
-            Some((a, cm)) => {
-                let (oox, ooz) = octa_encode(a);
-                [oox, ooz, cm, 1.0]
-            }
-            None => [0.0, 0.0, -1.0, 0.0],
-        };
-        self.queue
-            .write_buffer(&self.camera_buffer, 128, bytemuck::cast_slice(&old_pads));
-        // Slice B translation reprojection: this frame's PLANET-LOCAL
-        // camera displacement (from lib.rs, rotated to world axes) + flag
-        // in the legacy camera.light4 position vec4 (offset 144). take():
-        // one octa reprojection per delivered delta - the hi-res double
-        // render reprojects by zero on its second pass. Parked cameras
-        // deliver ~0 by construction (planet-local frame), so statics
-        // stay converged; only real content-relative motion reprojects.
-        // w encodes flag + march cadence phase: 0 = reprojection off (no
-        // baseline), 1..4.9 = on with quarter-cadence phase (w - 1) - the
-        // octa pass marches only the 2x2 cell matching the phase each
-        // frame (4096-map brute force at the old 2048 per-frame cost).
-        let phase = {
-            let p = self.cloud_octa_phase.get();
-            self.cloud_octa_phase.set(p.wrapping_add(1));
-            (p % 4) as f32
-        };
-        // True-TELEPORT test for the 12e resolve (adversarial review of the
-        // march/resolve split, finding 1): the resolve's screen history is
-        // translation-exact via per-pixel first-hit distances, so sustained
-        // fast flight does NOT invalidate it - only a jump large enough
-        // that the reprojection itself is meaningless (~15 degrees of
-        // parallax at the slab distance, mirroring the octa pass's own
-        // per-texel teleport guard). Coupling snap to the CADENCE sentinel
-        // below (threshold ~2 screen pixels of parallax, ~8 m/frame near
-        // the deck) would drop the history on EVERY frame of an ordinary
-        // approach flight and hand the operator raw unconverged march
-        // static - the exact regression 12e exists to cure.
-        let mut resolve_teleport = false;
-        let delta_pads: [f32; 4] = match self.cloud_reproj_delta.take() {
-            Some(d) if self.cloud_temporal_mat.is_some() => {
-                let d2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
-                if let Some(f) = self.cloud_composite_frame.as_ref() {
-                    let eye = camera.drawn_from();
-                    let dc = ((eye.x - f.center[0]).powi(2)
-                        + (eye.y - f.center[1]).powi(2)
-                        + (eye.z - f.center[2]).powi(2))
-                    .sqrt()
-                        - f.rt * f.planet_r;
-                    let d_slab = dc.max(3.0e3);
-                    let tele = 0.25 * d_slab;
-                    resolve_teleport = d2 > tele * tele;
-                }
-                // Cadence-suspension threshold, ANGULAR not absolute
-                // (ghost-echo round 6): a cadence-skipped block re-warps
-                // its own already-warped content for up to 3 frames, and
-                // iterated bilinear warping at more than ~2 map texels of
-                // shift per frame smears block-wise ghost terraces (the
-                // operator's fading "old mirrors" during sustained
-                // sub-teleport flight - the old flat 2 km threshold let
-                // 10-60-texel shifts through). Suspend cadence (sentinel
-                // w = 9: march everything) whenever the frame delta
-                // exceeds ~2 texels of parallax at the cloud slab's
-                // distance; correctness costs frames only while moving
-                // that fast.
-                // SCREEN-RELATIVE threshold + small-disc veto (the
-                // deep-space lag report): ghosting only matters at the
-                // scale a SCREEN pixel can show, so the shift budget is
-                // 2x the larger of the map texel and the screen pixel
-                // angle - at orbit that is ~9x more headroom than the
-                // map-texel form, which had the sentinel firing on every
-                // frame of ordinary space cruising and full-rate
-                // marching 16.7M texels for a few-hundred-px disc. And
-                // when the planet is small on screen (sentinel_ok false,
-                // px < 700), the sentinel never fires at all: cadence
-                // ghosting on a small disc is sub-pixel, while the
-                // march-all cost is the lag.
-                let sentinel = self
-                    .cloud_composite_frame
-                    .as_ref()
-                    .map(|f| {
-                        if !f.sentinel_ok {
-                            return false;
-                        }
-                        let eye = camera.drawn_from();
-                        let dc = ((eye.x - f.center[0]).powi(2)
-                            + (eye.y - f.center[1]).powi(2)
-                            + (eye.z - f.center[2]).powi(2))
-                        .sqrt()
-                            - f.rt * f.planet_r;
-                        let d_slab = dc.max(3.0e3);
-                        let k = (1.0 - f.cmax).clamp(1.0e-3, 2.0);
-                        let texel_ang = (2.0 * k).sqrt() / 4096.0;
-                        let screen_ang = 2.0
-                            * (camera.fov_degrees.to_radians() * 0.5).tan()
-                            / (self.world_size().1 as f32);
-                        let thresh = 2.0 * texel_ang.max(screen_ang) * d_slab;
-                        // EDGE-TRIGGERED (v0.1246): require the level AND a
-                        // spike vs last frame. Under the sustained planet-
-                        // spin content sweep (km-scale delta EVERY frame on
-                        // the 20-minute day) the old level trigger fired
-                        // continuously: cadence suspended, 16.7M marches per
-                        // frame, FPS pinned ~7 - and the low FPS made each
-                        // per-frame delta bigger, locking the spiral. A
-                        // sweep's reprojection is geometrically valid (a
-                        // coherent fetch N texels away); only a genuine JUMP
-                        // (teleport/re-park) invalidates history, and a jump
-                        // is a spike: delta far above the running level.
-                        let prev2 = self.cloud_prev_delta2.replace(d2);
-                        d2 > thresh * thresh && d2 > prev2 * 16.0 + 1.0
-                    })
-                    .unwrap_or(false);
-                if sentinel {
-                    [d[0], d[1], d[2], 9.0]
-                } else {
-                    [d[0], d[1], d[2], 1.0 + phase]
-                }
-            }
-            _ => [0.0, 0.0, 0.0, 0.0],
-        };
-        // Reprojection diagnostics (slice B bring-up): a parked camera must
-        // read ~0 here. Throttled ~2 s; drop after the operator confirms
-        // the smear is dead.
-        {
-            let d2 = delta_pads[0] * delta_pads[0]
-                + delta_pads[1] * delta_pads[1]
-                + delta_pads[2] * delta_pads[2];
-            static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-            let now_s = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_secs())
-                .unwrap_or(0);
-            if now_s != LAST.swap(now_s, std::sync::atomic::Ordering::Relaxed) {
-                log::info!("[CloudReproj] frame delta {:.3} m", d2.sqrt());
-            }
-        }
-        self.queue
-            .write_buffer(&self.camera_buffer, 144, bytemuck::cast_slice(&delta_pads));
+        // How far the camera moved against the clouds since the last picture (`cloud_reproj_delta`: measured on the planet, so its turning
+        // is no motion), for the resolve. What was drawn before is looked up exactly however fast one flies; only after a jump of about
+        // 15 degrees at the clouds' distance is there nothing to look up.
+        let moved = self.cloud_reproj_delta.take().filter(|_| self.cloud_temporal_mat.is_some()).unwrap_or([0.0; 3]);
+        let jumped = self.cloud_composite_frame.as_ref().is_some_and(|f| {
+            let height = camera.drawn_from().distance(glam::Vec3::from(f.center)) - f.rt * f.planet_r;
+            glam::Vec3::from(moved).length() > 0.25 * height.max(3.0e3)
+        });
+        self.cloud_pictures.set(self.cloud_pictures.get().wrapping_add(1));
         // 12d near-regime screen reprojection: the PREVIOUS frame's camera
         // basis in the legacy light5/6/7 position vec4s (offsets 160/176/
         // 192, unused since the storage-buffer light list). light5.xyz =
@@ -418,7 +247,7 @@ impl Renderer {
             let p6: [f32; 4] = [prev[1][0], prev[1][1], prev[1][2], aspect];
             // light7.w = frame counter for the march's subpixel-jitter
             // sequence (12e). Wrapped so the f32 stays exact.
-            let fidx = (self.cloud_octa_phase.get() % 2048) as f32;
+            let fidx = (self.cloud_pictures.get() % 2048) as f32;
             let p7: [f32; 4] = [prev[2][0], prev[2][1], prev[2][2], fidx];
             self.queue
                 .write_buffer(&self.camera_buffer, 160, bytemuck::cast_slice(&p5));
@@ -426,29 +255,17 @@ impl Renderer {
                 .write_buffer(&self.camera_buffer, 176, bytemuck::cast_slice(&p6));
             self.queue
                 .write_buffer(&self.camera_buffer, 192, bytemuck::cast_slice(&p7));
-            // Stash the resolve pass's camera state (12e): the SAME motion
-            // delta the octa pads carry + the prev basis, consumed by
-            // run_cloud_screen_passes this frame. Snap on the teleport
-            // sentinel (w = 9) and every frame reuse is off (`drops_history`).
+            // Stash the resolve pass's camera state (12e), consumed by
+            // run_cloud_screen_passes this frame. Snap after a jump and every
+            // frame reuse is off (`drops_history`).
             self.cloud_resolve_frame.set(cloud_resolve::CloudResolveFrame {
-                prev_dpos: [delta_pads[0], delta_pads[1], delta_pads[2]],
+                prev_dpos: moved,
                 prev_basis: prev,
-                snap: cloud_resolve::drops_history(resolve_teleport, self.cloud_temporal_off, humanity_core::reuse::enabled()),
+                snap: cloud_resolve::drops_history(jumped, self.cloud_temporal_off, humanity_core::reuse::enabled()),
                 exposure_ratio: 1.0, // set where the history is read, below
                 motion: self.cloud_resolve_motion.take(),
             });
         }
-        // Near-regime arming mix in light7_color.x (offset 320; the whole
-        // light*_color block is legacy-unread, v0.1245): the octa pass
-        // gates its full-rate cadence on the map actually being the
-        // visible renderer - inside/under the deck the near arm owns the
-        // sky and full-rate marching the occluded map was most of the
-        // in-layer frame cost.
-        self.queue
-            .write_buffer(&self.camera_buffer, 320, bytemuck::bytes_of(&self.cloud_near_mix));
-        // Underwater extinction in light5_cone_inner.y (offset 548), v0.1054.
-        self.queue
-            .write_buffer(&self.camera_buffer, 548, bytemuck::bytes_of(&self.underwater_ext));
         // Sea sphere in light6_cone_inner.xyzw (offset 560), v0.1061.
         self.queue
             .write_buffer(&self.camera_buffer, 560, bytemuck::cast_slice(&self.sea_sphere));
@@ -888,7 +705,7 @@ impl Renderer {
                     self.draw_patch_cards_sun(&mut pass);
                 }
             }
-            self.queue.submit(std::iter::once(senc.finish()));
+            self.queue.hand_in(senc);
         }
 
         let mut encoder = self
@@ -905,45 +722,19 @@ impl Renderer {
             self.sky_view.encode(&self.queue, &mut encoder, &u, self.moon.map(|m| m.mu), self.pass_timer("gpu.sky_view"));
         }
 
-        // ── Temporal cloud octa pass (clouds phase 4) ── re-march + EMA the
-        // direction-indexed cloud map BEFORE the main pass so this frame's
-        // composite samples this frame's accumulation. The object uniforms
-        // were staged above (shells continue the index range after the
-        // opaque list); the pass binds the cloud SHELL's slot so obj_model()
-        // gives the march its planet frame, and the group-3 with the
-        // ping-pong PARTNER in the albedo slot supplies the history.
-        // FAR side (12d/12g): runs whenever the crossfade still gives the
-        // octa map any weight (mix < 1) - fully near, the half-res screen
-        // pass replaces it entirely (marching 16.7M map texels for a
-        // full-screen planet was the near-planet lag, and the direction
-        // cache is the ghost family).
-        // ONE RENDERER (v0.1250): the octa map is DORMANT - the per-pixel
-        // screen march owns the whole sky at every altitude (see the
-        // near_mix note in lib.rs). The pass machinery stays in the tree
-        // for reference but never dispatches; its texture remains
-        // zero-initialized, so the composite's map backdrop contributes
-        // nothing.
-        // ── THE OCTA PASS IS DELETED (v0.1261) ──
-        // It stopped dispatching in v0.1250 and its texture stopped being
-        // composited in v0.1260; the operator still saw the artifact, so
-        // the subsystem is gone entirely - no pass, no allocation, no
-        // binding. Nothing that never runs can contribute to a pixel.
         // light7_color.z (offset 328): the rosette-bisect diagnostic channel
         // (v0.1249; showcase map_diag - EMA-bypassed raw-quantity render).
         self.queue
             .write_buffer(&self.camera_buffer, 328, bytemuck::bytes_of(&self.cloud_map_diag));
         // light7_color.w (offset 332): the operator's dither taste toggle
         // (v0.1254.3; showcase cloud_dither - 1.0 = dither OFF).
-        // Bit 0 (1.0) = dither off, bit 1 (2.0) = shape frame off.
+        // Bit 0 (1.0) = dither off; bits 1, 2, 8 and 17 are free.
         let dith = (if self.cloud_dither_off { 1.0f32 } else { 0.0 })
-            + (if self.cloud_shape_off { 2.0f32 } else { 0.0 })
-            + (if self.cloud_chord_foot { 4.0f32 } else { 0.0 })
             + (if self.cloud_world_shape_lod { 8.0f32 } else { 0.0 })
             + (if self.cloud_ring_cure_off { 16.0f32 } else { 0.0 })
             + (if self.cloud_uniform_step { 32.0f32 } else { 0.0 })
             + (if self.cloud_wide_edge { 64.0f32 } else { 0.0 })
             + (if self.cloud_est { 128.0f32 } else { 0.0 })
-            + (if self.cloud_warp_bl { 256.0f32 } else { 0.0 })
             + (if self.cloud_norm_floor { 1024.0f32 } else { 0.0 })
             + (if self.cloud_iso_step { 512.0f32 } else { 0.0 })
             + (if self.cloud_thin_deck { 2048.0f32 } else { 0.0 })
@@ -965,8 +756,7 @@ impl Renderer {
             + (if self.cloud_deep_rung { 1048576.0f32 } else { 0.0 })
             + (if self.cloud_checker { 2097152.0f32 } else { 0.0 })
             + (if self.cloud_ms { 4194304.0f32 } else { 0.0 })
-            + (if self.cloud_field { 8388608.0f32 } else { 0.0 })
-            + (if self.cloud_body_cache { 131072.0f32 } else { 0.0 });
+            + (if self.cloud_field { 8388608.0f32 } else { 0.0 });
         self.queue
             .write_buffer(&self.camera_buffer, 332, bytemuck::bytes_of(&dith));
         // light3_color (offset 256) and light4_color (offset 272), both
@@ -987,32 +777,6 @@ impl Renderer {
             self.queue
                 .write_buffer(&self.camera_buffer, 272, bytemuck::cast_slice(&coarse));
         }
-        // light2_color (offset 240; unread by every shader until the far
-        // rung): the cloud PROFILE pad `(ground_I_0, ground_J_0, knob,
-        // flags)`, all exact integers in f32, f64 all the way in
-        // CloudProfileState (the ground cell) and narrowed only here.
-        // Written EVERY frame after the bulk camera upload (which lands
-        // zeros there first); the ground and knob lanes are zeros when no
-        // atlas exists, so the shader's knob branch is never taken without
-        // an atlas at binding 14.
-        // D3 (2026-09-06): the flags lane ALSO carries the built-body
-        // top-bound dev bit (bit 12 = 4096, `CLOUD_FR_FLAG_TOP_BOUND`),
-        // atlas or not: without the atlas the pad is (0, 0, 0, 4096) when
-        // the bit is on. The bit is what `cloud_top_bound_on()` reads in
-        // the body and the step law; it never touches the validity bits
-        // 0..8 (unit test `top_bound_bit_decodes_as_bit_12_...`), and the
-        // gate's cells run it at knob 0 where no atlas is ever created.
-        {
-            let mut pad = self
-                .cloud_profile_cache
-                .as_ref()
-                .map(|pc| pc.state.pads())
-                .unwrap_or([0.0; 4]);
-            pad[3] = cloud_temporal::cloud_fr_flags_with_top_bound(pad[3] as u32, self.cloud_top_bound) as f32;
-            self.queue
-                .write_buffer(&self.camera_buffer, 240, bytemuck::cast_slice(&pad));
-        }
-
         // ── 12e NEAR march + resolve ── two passes replace 12d's single
         // cadence+history hybrid (whose one blend constant could not both
         // converge the jittered march AND kill stale history - the
@@ -1077,221 +841,6 @@ impl Renderer {
                             self.cloud_light,
                             self.cloud_light_frame.is_some(),
                         );
-                    }
-                }
-                // [CloudProfile] (increment 4, the far rung): the profile's
-                // state at 1 Hz - knob, ground cell, per-level valid / fill
-                // cursor / scroll count, the global's cursor and mode, the
-                // calibration, the truncation estimate and the atlas size.
-                // Read this before believing any profile-on capture: active
-                // must be true and the valid bits must be up.
-                match self.cloud_profile_cache.as_ref() {
-                    Some(pc) => {
-                        let st = &pc.state;
-                        let pad = st.pads();
-                        let mut lv = String::new();
-                        for (l, s) in st.levels.iter().enumerate() {
-                            if !s.active.get() {
-                                continue;
-                            }
-                            let fill = match s.fill_cursor.get() {
-                                Some(c) => format!("fill@{c}"),
-                                None => format!("rf@{:.0}", s.refresh_cursor.get()),
-                            };
-                            lv.push_str(&format!(
-                                " L{l}:{}{}/{}/scr{}",
-                                if s.valid.get() { "valid" } else { "FILLING" },
-                                if s.valid.get() { format!("/{fill}") } else { String::new() },
-                                s.fills.get(),
-                                s.scrolled.replace(0),
-                            ));
-                        }
-                        log::info!(
-                            "[CloudProfile] knob={} top_bound={} active={} ground=({},{}) flags={}{} global={}{}@{:.0}/passes={} calib={} trunc={} mb={:.1}",
-                            self.cloud_profile_knob_now(),
-                            // D3 dev bit: printed so a capture's log proves which arm ran.
-                            self.cloud_top_bound,
-                            self.cloud_profile_active().is_some(),
-                            pad[0],
-                            pad[1],
-                            pad[3],
-                            lv,
-                            if st.global_valid.get() { "valid/" } else { "PENDING/" },
-                            if st.global_pass_fast.get() { "fast" } else { "rolling" },
-                            st.global_pass_cursor.get(),
-                            st.global_passes.get(),
-                            st.calib_valid.get(),
-                            st.truncated_texels_estimate(),
-                            (cloud_temporal::CLOUD_FR_ATLAS_W as f64
-                                * cloud_temporal::CLOUD_FR_ATLAS_H as f64
-                                * 4.0
-                                * 4.0
-                                / 3.0)
-                                / 1.0e6,
-                        );
-                    }
-                    None => {
-                        log::info!(
-                            "[CloudProfile] knob={} top_bound={} active=false (no atlas) fed={}",
-                            self.cloud_profile_knob_now(),
-                            // D3 dev bit: the gate runs it at knob 0, so THIS branch is the one that logs it.
-                            self.cloud_top_bound,
-                            self.cloud_profile_frame.is_some(),
-                        );
-                    }
-                }
-            }
-        }
-        // ── THE FAR RUNG PASSES (perf increment 4) ── hoisted OUT of the
-        // near block below and keyed on the cloud SHELL material, which
-        // lib.rs sets on EVERY tier (the Low sheet reads the global map, so
-        // the atlas must be baked even when no screen march runs). Bound
-        // like the sun bake: camera, the shell's object slot (the same
-        // planet frame), the cloud material; group 3 = whichever atlas mip
-        // the fragment reads at binding 14. Order: the calibration (two
-        // stages, on their own timer so the bake gate's MAX never counts
-        // them), the bake (LoadOp::Load, scissored to the frame's rects),
-        // the six mip passes when a global pass just completed.
-        if let (Some(mat_idx), Some(pc)) = (self.cloud_shell_mat, self.cloud_profile_cache.as_ref()) {
-            if let (Some(i), Some(material)) = (
-                transparent.iter().position(|o| o.material == mat_idx),
-                self.materials.get(mat_idx),
-            ) {
-                let slot = objects.len() + i;
-                if slot < MAX_OBJECTS
-                    && self.cloud_profile_knob_now() != cloud_temporal::CLOUD_FR_KNOB_OFF
-                    && self.cloud_profile_frame.is_some()
-                {
-                    self.upload_object_uniforms(objects.iter().chain(transparent.iter()));
-                    let uniform_align = 256_u64;
-                    let dyn_off = (uniform_align as u32) * (slot as u32);
-                    // One fullscreen pass over one mip view, scissored: the
-                    // shape every far-rung pass shares.
-                    let run = |encoder: &mut wgpu::CommandEncoder,
-                               label: &'static str,
-                               timer: Option<&'static str>,
-                               pipeline: &wgpu::RenderPipeline,
-                               target: &wgpu::TextureView,
-                               group3: &wgpu::BindGroup,
-                               rects: &[(u32, u32, u32, u32)]| {
-                        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                            label: Some(label),
-                            // None = untimed (the mip burst; see below).
-                            timestamp_writes: timer.and_then(|t| self.pass_timer(t)),
-                            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                                view: target, depth_slice: None,
-                                resolve_target: None,
-                                ops: wgpu::Operations {
-                                    // Load: every pass touches only its
-                                    // rects; the rest of the mip (other
-                                    // windows, the calibration areas in
-                                    // mips 1 and 2) must survive.
-                                    load: wgpu::LoadOp::Load,
-                                    store: wgpu::StoreOp::Store,
-                                },
-                            })],
-                            depth_stencil_attachment: None,
-                            ..Default::default()
-                        });
-                        pass.set_pipeline(pipeline);
-                        pass.set_bind_group(0, &self.camera_bind_group, &[]);
-                        pass.set_bind_group(1, &self.object_bind_group, &[dyn_off]);
-                        pass.set_bind_group(2, &material.bind_group, &[]);
-                        pass.set_bind_group(3, group3, &[]);
-                        for &(x, y, w, h) in rects {
-                            if w == 0 || h == 0 {
-                                continue;
-                            }
-                            pass.set_scissor_rect(x, y, w, h);
-                            pass.draw(0..3, 0..1);
-                        }
-                    };
-                    // The calibration (A1): stage 1 reads only the noise
-                    // volumes (group 3 = the 1x1 fallback), stage 2 reads
-                    // the mip-2 staging through binding 14.
-                    if pc.state.take_calib() {
-                        run(
-                            &mut encoder,
-                            "Cloud Profile Calib Pass",
-                            Some("gpu.cloud_profile_calib"),
-                            &self.pipeline.cloud_profile_calib_pipeline,
-                            &pc.view_mip[2],
-                            &self.default_texture_bind_group,
-                            &[(
-                                cloud_temporal::CLOUD_FR_CALIB_STAGE_X0,
-                                cloud_temporal::CLOUD_FR_CALIB_STAGE_Y0,
-                                cloud_temporal::CLOUD_FR_CALIB_STAGE_W,
-                                cloud_temporal::CLOUD_FR_CALIB_STAGE_H,
-                            )],
-                        );
-                        run(
-                            &mut encoder,
-                            "Cloud Profile Calib Reduce Pass",
-                            Some("gpu.cloud_profile_calib"),
-                            &self.pipeline.cloud_profile_calib_reduce_pipeline,
-                            &pc.view_mip[1],
-                            &pc.group_mip_src[2].colour,
-                            &[(
-                                cloud_temporal::CLOUD_FR_CALIB_X0,
-                                cloud_temporal::CLOUD_FR_CALIB_Y0,
-                                cloud_temporal::CLOUD_FR_CALIB_W,
-                                cloud_temporal::CLOUD_FR_CALIB_H,
-                            )],
-                        );
-                    }
-                    // The bake: wall-clock dt drives the time-based cadence
-                    // (the cloud clock may be pinned; the refresh must not
-                    // stop with it). Group 3 = mip 1 (the calibration table)
-                    // at binding 14; mip 0 is the attachment.
-                    let now = std::time::Instant::now();
-                    let dt_s = pc
-                        .state
-                        .last_bake
-                        .replace(Some(now))
-                        .map(|t| now.duration_since(t).as_secs_f64())
-                        .unwrap_or(1.0 / 60.0);
-                    let rects = pc.state.take_bake_rects(dt_s);
-                    if !rects.is_empty() {
-                        run(
-                            &mut encoder,
-                            "Cloud Profile Bake Pass",
-                            Some("gpu.cloud_profile"),
-                            &self.pipeline.cloud_profile_bake_pipeline,
-                            &pc.view_mip[0],
-                            &pc.group_mip_src[1].colour,
-                            &rects,
-                        );
-                    }
-                    // The global's mip chain, once per completed pass: mip
-                    // m from mip m - 1, scissored to the global region at
-                    // mip m (origin (0, 2560 >> m), size (6144 >> m,
-                    // 1024 >> m)). Six passes, UNTIMED: the frame timer
-                    // ring holds 32 passes and a world frame already uses
-                    // about 22; six more on the (60 s cadence) mip frame
-                    // would push the cloud passes recorded after this block
-                    // (gpu.cloud_screen, the G6 bar) past the cap, where
-                    // they silently read as zero. The chain over the
-                    // 6144 x 1024 global region is a few tenths of a
-                    // millisecond once a minute; gpu.cloud_profile is the
-                    // bake alone (a deviation from the contract's "bake +
-                    // mips", recorded in the far-rung report).
-                    if pc.state.mips_pending.replace(false) {
-                        for m in 1..cloud_temporal::CLOUD_FR_GLOBAL_MIPS {
-                            run(
-                                &mut encoder,
-                                "Cloud Profile Mip Pass",
-                                Some("gpu.cloud_profile"),
-                                &self.pipeline.cloud_profile_mip_pipeline,
-                                &pc.view_mip[m as usize],
-                                &pc.group_mip_src[(m - 1) as usize].colour,
-                                &[(
-                                    0,
-                                    cloud_temporal::CLOUD_FR_GLOBAL_Y0 >> m,
-                                    cloud_temporal::CLOUD_FR_ATLAS_W >> m,
-                                    cloud_temporal::CLOUD_FR_GLOBAL_H >> m,
-                                )],
-                            );
-                        }
                     }
                 }
             }
@@ -1409,22 +958,7 @@ impl Renderer {
                         // albedo slot while the cache is on (v0.1286; the
                         // same predicate raised pad bit 16 above), else
                         // the 1x1 fallback the shared layout requires.
-                        // Far rung (increment 4): when the profile is
-                        // active too, the profile atlas rides binding 14 of
-                        // the same group - `group_sun` (b0 = the sun atlas)
-                        // when both caches are active, `group_plain` (b0 =
-                        // white) when only the profile is; today's rule
-                        // otherwise. The bit-16 predicate is unchanged.
-                        let g3 = match (self.cloud_light_active(), self.cloud_profile_active()) {
-                            (Some(lc), Some(pc)) => pc
-                                .group_sun
-                                .as_ref()
-                                .map(|g| &g.colour)
-                                .unwrap_or(&lc.group.colour),
-                            (None, Some(pc)) => &pc.group_plain.colour,
-                            (Some(lc), None) => &lc.group.colour,
-                            (None, None) => &self.default_texture_bind_group,
-                        };
+                        let g3 = self.cloud_light_active().map_or(&self.default_texture_bind_group, |lc| &lc.group.colour);
                         pass.set_bind_group(3, g3, &[]);
                         pass.draw(0..3, 0..1);
                         drop(pass);
@@ -1472,7 +1006,7 @@ impl Renderer {
         }
 
         {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::Clear);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Clear);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Celestial Pass"),
                 timestamp_writes: self.pass_timer("gpu.celestial"),
@@ -1483,7 +1017,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Load, // preserve the star background
                         store: wgpu::StoreOp::Store,
                     },
-                }), motion, near],
+                }), motion, near, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -1584,37 +1118,11 @@ impl Renderer {
             // each other and against the ground by depth, in any order, and
             // drawing after the ground means most buried fragments are
             // already z-rejected.
-            if self.grass_n > 0 {
-                if let (Some(gm), Some(gbuf)) =
-                    (self.grass_mesh.as_ref(), self.grass_instance_buf.as_ref())
-                {
-                    if let Some(material) = self.materials.get(self.grass_material) {
-                        // The grass material is a strand (type 23), so this
-                        // is the vegetation class's opaque PSO (P3), picked
-                        // by class like every other draw.
-                        render_pass.set_pipeline(
-                            self.pipeline.opaque_for(pipeline::shader_class(material.material_type)),
-                        );
-                        // Object uniform slot 0 is the identity model matrix
-                        // staged by upload_object_uniforms for every frame
-                        // that draws anything; grass ignores it (the vertex
-                        // stage builds its own matrix from the instance) but
-                        // the shared pipeline layout requires group 1 bound.
-                        render_pass.set_bind_group(1, &self.object_bind_group, &[0]);
-                        render_pass.set_bind_group(2, &material.bind_group, &[]);
-                        render_pass.set_bind_group(3, &self.default_texture_bind_group, &[]);
-                        render_pass.set_vertex_buffer(0, gm.vertex_buffer.slice(..));
-                        render_pass.set_vertex_buffer(2, gm.vertex_buffer.slice(..));
-                        render_pass.set_vertex_buffer(1, gbuf.slice(..));
-                        render_pass.set_index_buffer(
-                            gm.index_buffer.slice(..),
-                            wgpu::IndexFormat::Uint32,
-                        );
-                        render_pass.draw_indexed(gm.indices(), gm.base_vertex, 0..self.grass_n);
-                    }
-                }
+            // Object uniform slot 0 is the identity model matrix staged by
+            // upload_object_uniforms for every frame that draws anything.
+            if !self.grass_aboard {
+                self.draw_grass(&mut render_pass, 0);
             }
-
         }
 
         // 12c ORDER FIX (adversarial review finding 3): when the camera is
@@ -1665,7 +1173,7 @@ impl Renderer {
         // The sea near the eye is drawn after the scene, over a picture of it (renderer/clear_water.rs).
         let sea_later = self.keep_for_clear_water(&mut encoder, objects.len(), transparent);
         {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Load);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Celestial Transparent Pass"),
                 timestamp_writes: self.pass_timer("gpu.celestial_t"),
@@ -1676,7 +1184,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Load,
                         store: wgpu::StoreOp::Store,
                     },
-                }), motion, near],
+                }), motion, near, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -1777,19 +1285,8 @@ impl Renderer {
                         bound_material = obj.material;
                         render_pass.set_bind_group(2, &material.bind_group, &[]);
                         // Group 3 fallback/texture -- same rule as the opaque
-                        // loop. Cloud SHELL override (far rung, increment 4,
-                        // replacing the dead octa-map override: `cloud_temporal`
-                        // has been None since v0.1261): the shell's fragment
-                        // (the direct path when the temporal map is not armed,
-                        // and the Low sheet) reads the profile atlas at
-                        // binding 14 through `group_plain`, on every tier.
-                        let g3 = if Some(obj.material) == self.cloud_shell_mat {
-                            self.cloud_profile_active()
-                                .map(|pc| &pc.group_plain.colour)
-                                .or_else(|| material.albedo_group())
-                        } else {
-                            material.albedo_group()
-                        };
+                        // loop.
+                        let g3 = material.albedo_group();
                         render_pass.set_bind_group(
                             3,
                             g3.unwrap_or(&self.default_texture_bind_group),
@@ -1825,7 +1322,7 @@ impl Renderer {
             self.run_emission_pass(&mut encoder, view, f);
         }
 
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
     }
 
     /// The fullscreen depth-aware cloud composite draw (Wave D slice 1b).
@@ -1853,8 +1350,7 @@ impl Renderer {
                 .unwrap_or(0);
             if s_now != LAST.swap(s_now, Ordering::Relaxed) {
                 log::info!(
-                    "[CloudPasses] invoked; ct={} frame={} tmat={} near_pair={} mix={:.2}",
-                    self.cloud_temporal.is_some(),
+                    "[CloudPasses] invoked; frame={} tmat={} near_pair={} mix={:.2}",
                     self.cloud_composite_frame.is_some(),
                     self.cloud_temporal_mat.is_some(),
                     self.cloud_screen.is_some() && self.cloud_mode_near,

@@ -32,6 +32,7 @@ pub mod aside;
 pub mod ground;
 pub mod people;
 pub mod plan;
+pub mod written;
 
 #[cfg(test)]
 mod tests;
@@ -97,6 +98,8 @@ pub struct TownDay {
     pub ways_in: Vec<WayIn>,
     pub places: Vec<Place>,
     pub errands: Vec<Errand>,
+    #[serde(default)]
+    pub elsewhere: written::Elsewhere,
 }
 
 /// A level of Settings > Graphics > Townspeople: how many are shown, times "as in life".
@@ -226,7 +229,11 @@ impl TownDay {
                 }
             }
         }
-        Ok(())
+        let (from, to) = self.elsewhere.hours;
+        if ![from, to].iter().all(|h| (0.0..=24.0).contains(h)) || !good(self.elsewhere.break_min) {
+            return Err("elsewhere: `hours` are from 0 to 24, and `break_min` is minutes".into());
+        }
+        self.elsewhere.rounds.iter().try_for_each(written::Round::check)
     }
 
     /// The people in the order they are planned: from so many times "as in life" to so many, the fewest

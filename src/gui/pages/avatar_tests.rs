@@ -314,7 +314,7 @@ fn broken_word(galley: &egui::Galley) -> Option<String> {
 }
 
 /// AN ABILITY'S NAME IS NEVER BROKEN INSIDE A WORD (BUG-695), and no line of the list runs out of its column, in a
-/// window of any width: a phone at the largest Font Size (412 points at 200%), a small phone, a phone, a tablet,
+/// window of any width: a phone at the largest size of everything (412 points at 200%), a small phone, a phone, a tablet,
 /// every way his TV shows it, and twice his TV.
 ///
 /// Seen red 2026-12-23 on the old table ("320 wide: Caute / rize", 1,037 lines), and on rows as wide as a column

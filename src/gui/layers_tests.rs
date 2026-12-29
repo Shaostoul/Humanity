@@ -296,6 +296,8 @@ fn the_plan_settles_any_order_in_one_frame_or_two() {
     assert_eq!(plan(&[drop, a, page], &[], key), (vec![drop, a], true));
     // A popup opened again keeps its old place in egui's list; egui raises it, and it alone.
     assert_eq!(plan(&[b, page, drop, a], &[b], key), (vec![b], true));
+    // Of two of one kind, the one opened again or pressed goes over the other. RED 2026-12-25 with one kind keeps its old order (BUG-778).
+    assert_eq!(plan(&[a, b], &[a], |_| (0, 0)), (vec![a], true));
 }
 
 // ---- Back and Escape close every popup, through the one close path ---------------------------

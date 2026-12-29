@@ -100,8 +100,8 @@ pub struct GuiGameTime {
     pub day_count: u32,
     pub season: String,
     pub is_daytime: bool,
-    /// LOCAL mean solar time at the frame-locked surface site (global
-    /// hour + lon/15), None when not standing on a planet. This is what
+    /// LOCAL mean solar time where you stand (global hour + lon/15): the home's aboard the
+    /// ship and adrift outside it, None while no home hangs anywhere. This is what
     /// the HUD clock shows: before it existed the HUD printed the global
     /// hour as if it were local, which at Silverdale (lon -122.7) put
     /// "20:04" beside a noon sun - the clock ran exactly lon/15 = 8.2 h

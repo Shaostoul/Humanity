@@ -375,8 +375,8 @@ pub(crate) fn painted_button(out: &egui::FullOutput, words: &str) -> Option<(egu
     frame
 }
 
-/// Screens a window can be (in pixels) and Font Sizes, as the tests of BUG-251 go through them: the
-/// screen in points at each, and the Font Size.
+/// Screens a window can be (in pixels) and sizes of everything, as the tests of BUG-251 go through them: the
+/// screen in points at each, and the size of everything.
 pub(crate) fn screens_and_font_sizes() -> Vec<(egui::Vec2, f32)> {
     let mut all = Vec::new();
     for px in [egui::vec2(1024.0, 640.0), egui::vec2(1280.0, 720.0), egui::vec2(1920.0, 1080.0), egui::vec2(2560.0, 1440.0)] {
@@ -388,7 +388,7 @@ pub(crate) fn screens_and_font_sizes() -> Vec<(egui::Vec2, f32)> {
 }
 
 /// A window `px` pixels big as egui-winit hands it to the next pass: in points at the scale the
-/// context has when the input is taken, before the Font Size is set (`font_size::before_frame`).
+/// context has when the input is taken, before the size of everything is set (`font_size::before_frame`).
 /// Before the first pass that is 100%, and egui (since 0.38) scales the first pass's rectangle by
 /// the size set before it; handing it the screen already scaled would scale it twice (a quarter of
 /// the screen at 200%, for the pass that sizes a window).
@@ -406,8 +406,8 @@ pub(crate) fn inside(outer: egui::Rect, inner: egui::Rect) -> bool {
 /// lower half cut off by the panel's bottom edge: "The close 3D view button at the bottom left of
 /// the file upload is pushed offscreen a bit."). The window as the chat draws it
 /// (`chat::draw_model_window`), with a model whose long name makes the help line wrap, on screens
-/// of 1024x640 to 2560x1440 at Font Size 100% to 200% (the screen in points is the pixels over the
-/// Font Size): the window stays on the screen, and Close the 3D view lies inside the window and
+/// of 1024x640 to 2560x1440 at size 100% to 200% (the screen in points is the pixels over the
+/// size of everything): the window stays on the screen, and Close the 3D view lies inside the window and
 /// inside what of it can be seen.
 ///
 /// Seen red 2026-11-06 with the window as it was (the view sized from the width alone, the help

@@ -209,6 +209,26 @@ impl Clip {
         self.contacts_at(phase.rem_euclid(1.0) * self.duration)
     }
 
+    /// Which feet come down (left, right) on the way from `phase`, 0 to 1, to `moved` farther, a share of the clip; backwards when it is negative,
+    /// where a foot comes down as it otherwise leaves the ground. However few frames a second there are, no step is missed.
+    pub fn comes_down(&self, phase: f32, moved: f32) -> [bool; 2] {
+        let (n, mut feet) = (self.contacts.len(), [false; 2]);
+        let all = self.fps * self.duration;
+        if !self.looped || n < 2 || all <= 0.0 || moved == 0.0 {
+            return feet;
+        }
+        for f in 0..n {
+            let (before, after) = (self.contacts[f], self.contacts[(f + 1) % n]);
+            // Between two frames the contact is a straight blend, so it is half where the foot comes down.
+            let on = (((f as f32 + 0.5) / all - phase) * moved.signum()).rem_euclid(1.0);
+            for (i, foot) in feet.iter_mut().enumerate() {
+                let (from, to) = if moved > 0.0 { (before[i], after[i]) } else { (after[i], before[i]) };
+                *foot |= from <= 0.5 && to > 0.5 && on > 0.0 && on <= moved.abs();
+            }
+        }
+        feet
+    }
+
     /// The pose at time `t`: looped clips wrap, others hold their last frame.
     pub fn sample(&self, skel: &Skeleton, t: f32, out: &mut Pose) {
         out.joints.clear();

@@ -101,3 +101,51 @@ fn with_nothing_it_says_so() {
     let out = frame(&ctx, &theme, &mut gs, Vec::new());
     assert!(find_text_in_shapes(&out.shapes, t("giving.card.nothing")).is_some() && find_text_in_shapes(&out.shapes, t("giving.card.give")).is_none_or(|f| f.text != t("giving.card.give")));
 }
+
+/// A LIST THAT GOES ON SHOWS IT: its bar has a place beside the buttons, and a higher window shows more of the things.
+///
+/// RED 2026-12-25 with each of: the bar lies on the buttons; as high in every window.
+#[test]
+fn a_long_list_shows_that_it_goes_on() {
+    let seen = |things: usize, high: f32| {
+        let (ctx, theme, mut gs) = adas();
+        gs.player.outfit = Default::default();
+        gs.world.inventory_items = (0..things).map(|i| Some(GuiItemSlot { item_id: format!("thing_{i}"), name: format!("Thing {i}"), quantity: 1, wear: 0, quality: 0, age_s: 0.0 })).collect();
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, high))), ..Default::default() };
+        // Long enough for the bar to have come in.
+        for _ in 0..30 {
+            let _ = ctx.run_pass(input.clone(), |ctx| draw(ctx, &theme, &mut gs));
+        }
+        let out = ctx.run_pass(input, |ctx| draw(ctx, &theme, &mut gs));
+        let find = |w: &str| find_text_in_shapes(&out.shapes, w).unwrap_or_else(|| panic!("{w} is drawn"));
+        (find("Thing").matches, find(t("giving.card.give")).rect.right())
+    };
+    let ((few, edge), (many, beside), (more, _)) = (seen(3, 900.0), seen(60, 900.0), seen(60, 1400.0));
+    assert_eq!(few, 3);
+    assert!(edge - beside >= 4.0, "the bar has a place beside the buttons: they end at {beside}, and at {edge} without it");
+    assert!(many > 3 && more > many && more < 60, "{many} of 60 things are seen, and {more} in a higher window");
+}
+
+/// IT LIES OVER THE NAMES IN THE WORLD when it is opened again too: the HUD draws them in a layer of the same kind.
+///
+/// RED 2026-12-25 with one kind keeps its old order.
+#[test]
+fn it_lies_over_the_names_in_the_world() {
+    let (ctx, theme, mut gs) = adas();
+    let hud = egui::Id::unique("hud_layer");
+    let world = |gs: &mut GuiState| {
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, 900.0))), ..Default::default() };
+        let _ = ctx.run_pass(input, |ctx| {
+            layers::area(ctx, hud, layers::Layer::PageFloat).fixed_pos(Pos2::ZERO).interactable(false).show(ctx, |ui| ui.label("Ada"));
+            draw(ctx, &theme, gs);
+            layers::arrange(ctx);
+        });
+        let at = |id: egui::Id| ctx.memory(|m| m.layer_ids().position(|l| l.id == id)).expect("it is drawn");
+        at(egui::Id::unique("person_card")) > at(hud)
+    };
+    gs.world.giving.person = None;
+    world(&mut gs);
+    world(&mut gs);
+    gs.world.giving.person = Some(PersonCard { key: "ada".into(), name: "Ada".into(), ..Default::default() });
+    assert!([world(&mut gs), world(&mut gs)][1], "the card is over the names");
+}

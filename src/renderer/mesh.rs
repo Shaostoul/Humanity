@@ -115,13 +115,14 @@ pub const INSTANCE_STRIDE: wgpu::BufferAddress = 48;
 /// inside the shared layout; 8 bits per channel is exactly what an albedo
 /// texture would carry anyway.
 #[repr(C)]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug, PartialEq, Pod, Zeroable)]
 pub struct GrassInstance {
     /// xyz = render-space base position, w = how far it leans along the first of [`Self::axes`], radians (0 stands).
     pub pos_fade: [f32; 4],
     /// xyz = render-space local radial UP (unit), w = drawn height in metres.
     pub up_scale: [f32; 4],
-    /// x = yaw about up (radians), y = wind phase, z = packed rgb, w = the lean along the second axis.
+    /// x = yaw about up (radians) and 8 for each 255th of its tips' glow, y = wind phase and 8 times the color of that, z = packed rgb, w = the lean along
+    /// the second axis.
     pub grass: [f32; 4],
 }
 
@@ -139,6 +140,16 @@ impl GrassInstance {
         let [a, b] = Self::axes(glam::Vec3::new(self.up_scale[0], self.up_scale[1], self.up_scale[2]));
         self.pos_fade[3] = lean.dot(a);
         self.grass[3] = lean.dot(b);
+        self
+    }
+
+    /// Light its tips: `glow` of what the grass's material sends (0 to 1). The number goes with the yaw, which stays
+    /// under 8.
+    pub fn glowing(mut self, glow: f32, color: [f32; 3]) -> Self {
+        self.grass[0] = self.grass[0].rem_euclid(std::f32::consts::TAU) + 8.0 * (glow.clamp(0.0, 1.0) * 255.0).round();
+        // Four bits each, of the root: `grass_tint` in 87-road-paint.wgsl.
+        let code = color.iter().fold(0.0, |n, c| n * 16.0 + (c.clamp(0.0, 1.0).sqrt() * 15.0).round());
+        self.grass[1] = self.grass[1].rem_euclid(std::f32::consts::TAU) + 8.0 * code;
         self
     }
 
@@ -164,7 +175,9 @@ impl GrassInstance {
     }
 }
 
-/// GPU-resident mesh with vertex and index buffers.
+/// GPU-resident mesh with vertex and index buffers. A clone draws from the same buffers, which stay on the card until the last
+/// of them is gone.
+#[derive(Clone)]
 pub struct Mesh {
     pub vertex_buffer: wgpu::Buffer,
     /// The same vertices LAST frame, in the same layout, for the motion target of temporal
@@ -257,6 +270,12 @@ impl Mesh {
             shape: super::room_blocks::shape_of(vertices, indices, bounds),
             told: 0.0,
         }
+    }
+
+    /// The same, with its hard edges soft where the light meets them (renderer/soft_edges.rs).
+    pub fn soft_edged(device: &wgpu::Device, vertices: &[Vertex], indices: &[u32]) -> Self {
+        let (told, turned) = super::soft_edges::mark(vertices, indices);
+        Self::from_vertices(device, &told, &turned)
     }
 
     /// Unit cube centered at origin (side length 1).
@@ -600,6 +619,12 @@ impl Mesh {
     pub fn box_xyz(device: &wgpu::Device, w: f32, h: f32, d: f32) -> Self {
         let (v, idx) = Self::box_xyz_data(w, h, d);
         Self::from_vertices(device, &v, &idx)
+    }
+
+    /// The same box with soft edges (`soft_edged`).
+    pub fn soft_box(device: &wgpu::Device, w: f32, h: f32, d: f32) -> Self {
+        let (v, idx) = Self::box_xyz_data(w, h, d);
+        Self::soft_edged(device, &v, &idx)
     }
 
     /// The vertices and indices `box_xyz` uploads.
@@ -1096,6 +1121,12 @@ mod tests {
             "min(6.0e-3 * v2, 0.85)",
             // fragment: the type-23 branch
             "material_type >= 22.5 && material_type < 23.5",
+            // vertex: the glow and its color come off the yaw and the phase as `glowing` puts them there, and where on the blade a spot is off the mesh
+            "let yaw = vertex.inst_grass.x - 8.0 * floor(vertex.inst_grass.x / 8.0);",
+            "out.pack.y = floor(vertex.inst_grass.x / 8.0) / 255.0 + 2.0 * floor(vertex.inst_grass.y / 8.0);",
+            "out.uv = vec2<f32>(vertex.uv.y, vertex.position.y);",
+            // fragment: and lights its edges and its rib
+            "material.base_color.rgb * grass_tint(told) * grass_glow(is_lawn(), in.pack.y - 2.0 * told, in.uv, abs(s.uv_dx.x) + abs(s.uv_dy.x))",
         ] {
             assert!(
                 wgsl.contains(want),

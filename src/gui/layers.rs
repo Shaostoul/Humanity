@@ -495,10 +495,11 @@ pub fn arrange(ctx: &Context) {
 /// Which of `current` (egui's order, back to front) to raise so that egui's one sort this frame
 /// (the raised ones, in their order, after the rest) leaves them sorted by `key`, when `forced`
 /// are raised by egui whatever we do; true when that settles it this frame. Otherwise everything
-/// above the page's floats is raised now and the rest settles on the next frame.
+/// above the page's floats is raised now and the rest settles on the next frame. Of one `key`, the
+/// `forced` come nearest: a card that opens again, or a window that is pressed (BUG-778).
 fn plan(current: &[LayerId], forced: &[LayerId], key: impl Fn(LayerId) -> (u8, usize)) -> (Vec<LayerId>, bool) {
     let mut want = current.to_vec();
-    want.sort_by_key(|l| key(*l));
+    want.sort_by_key(|l| (key(*l), forced.contains(l)));
     let pos: HashMap<LayerId, usize> = current.iter().enumerate().map(|(i, l)| (*l, i)).collect();
     let in_order = |s: &[LayerId]| s.windows(2).all(|w| pos[&w[0]] < pos[&w[1]]);
     for k in (0..=want.len()).rev() {

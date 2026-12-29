@@ -562,9 +562,9 @@ opened the video in a window of its own. Now the player sits inside the message,
 - **Full window keeps Close on the screen.** Its body is held to the room a dialog has
   (`widgets::dialog::body_room`, BUG-251's rule) and laid out from the bottom up: Close the window
   and the controls (with any words under them) are measured first and the picture's box gets the
-  height they leave, so Close sits inside the window at every window size and Font Size (BUG-258:
+  height they leave, so Close sits inside the window at every window size and size of everything (BUG-258:
   the picture was 0.72 of the screen's height with everything under it, so on a screen under about
-  620 points tall (1280x720 at Font Size 125%, 1920x1080 at 175%), with a video's words under its
+  620 points tall (1280x720 at size 125%, 1920x1080 at 175%), with a video's words under its
   picture, Close fell off).
 
 **The website** (`web/chat/app.js` `fileCardHtml`): the browser's own `<video controls>` inline in
@@ -689,8 +689,8 @@ away, a channel or server switched (the rows go), or the chat page left.
 menu and the strip elsewhere), between 240 and 420 points and never wider than the room; the
 picture keeps the video's shape (16:9 until it says its own); the parts round the picture are
 measured, and the whole is held inside the room. When the picture would be under 72 points tall
-there (a small window, Font Size 200% on 1280x720), the dock starts as the slim tab. Every size is
-in points, so Font Size 100% to 200% scales it like the rest of the app. Theme tokens only.
+there (a small window, size 200% on 1280x720), the dock starts as the slim tab. Every size is
+in points, so size 100% to 200% scales it like the rest of the app. Theme tokens only.
 
 **What it shows.** A line saying where the video came from ("From #global on united-humanity.us")
 with Minimize and Close; the picture (pressed, it plays or pauses, as in a row); then Play or

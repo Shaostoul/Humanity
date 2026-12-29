@@ -135,7 +135,7 @@ mod tests {
 
     /// THE CARD HOLDS EVERY BUTTON, "Whole" at its foot among them, however long the ship's name is.
     ///
-    /// Seen red 2026-12-22 with the card 165 points tall whatever is in it: "UHS Mothership", the last
+    /// Seen red 2026-12-22 with the card 165 points tall whatever is in it: "UHS Kintsugi", the last
     /// button 200 to 228 points down, the card ending at 225.
     #[test]
     fn every_level_and_whole_are_inside_the_card() {
@@ -145,7 +145,7 @@ mod tests {
         theme.apply_to_egui(&ctx);
         let screen = egui::Rect::from_min_size(Pos2::ZERO, egui::vec2(700.0, 700.0));
         let rows = picker_rows(&[level(-1), level(0), level(1)], Some(0), Some(0));
-        for title in ["UHS Mothership", "A ship with a name of three lines"] {
+        for title in ["UHS Kintsugi", "A ship with a name of three lines"] {
             let out = ctx.run_pass(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ctx| {
                 ctx.root_ui(|ui| { show(ui, &theme, Pos2::new(690.0, 60.0), title, &rows, true); });
             });

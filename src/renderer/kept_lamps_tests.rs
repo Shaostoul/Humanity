@@ -21,33 +21,104 @@ fn at(lights: &[RoomLight], f: &Fresh) -> usize {
     lights.iter().position(|l| l.pos.distance(f.pos) < 0.01).expect("a lamp of the street")
 }
 
+/// What stands round the lamps where nothing ever moves.
+fn still(asked: &[(Vec3, f32)]) -> Vec<Round> {
+    vec![Round::default(); asked.len()]
+}
+
 #[test]
 fn the_nearest_lamps_have_maps_and_each_is_drawn_again_in_turn() {
     let (lights, level) = (street(12), level(8, 2));
     let mut kept = KeptLamps::default();
     let eye = Vec3::new(1.0, 1.7, 1.0);
-    let first: Vec<usize> = kept.choose(&lights, eye, &level, true).iter().map(|f| at(&lights, f)).collect();
+    let first: Vec<usize> = kept.choose(&lights, eye, &level, true, still).iter().map(|f| at(&lights, f)).collect();
     assert_eq!(first, [0, 1, 2, 3, 4, 5], "the nearest first, three new ones for each one drawn again");
     assert_eq!(kept.lookups().count(), 6, "a lamp whose map was never drawn has nothing to look up");
-    let second: Vec<usize> = kept.choose(&lights, eye, &level, true).iter().map(|f| at(&lights, f)).collect();
-    assert_eq!(second, [6, 7, 0, 1], "the rest, and the two drawn longest ago");
+    let second: Vec<usize> = kept.choose(&lights, eye, &level, true, still).iter().map(|f| at(&lights, f)).collect();
+    assert_eq!(second, [6, 7, 0], "the rest, and the one drawn longest ago");
     let mut last = [0u32; 8];
     for frame in 1..=40u32 {
-        for f in kept.choose(&lights, eye, &level, true) {
+        for f in kept.choose(&lights, eye, &level, true, still) {
             last[at(&lights, &f)] = frame;
         }
-        assert!(frame < 4 || last.iter().all(|&l| frame - l < 4), "frame {frame}: a map older than four frames: {last:?}");
+        assert!(frame < 8 || last.iter().all(|&l| frame - l < 8), "frame {frame}: a map older than eight frames: {last:?}");
     }
     let mut have: Vec<usize> = kept.lookups().map(|(i, _)| i).collect();
     have.sort_unstable();
     assert_eq!(have, [0, 1, 2, 3, 4, 5, 6, 7]);
     // Walking to the other end: the near ones there take the places of the far ones here.
     for _ in 0..3 {
-        kept.choose(&lights, Vec3::new(55.0, 1.7, 1.0), &level, true);
+        kept.choose(&lights, Vec3::new(55.0, 1.7, 1.0), &level, true, still);
     }
     let mut have: Vec<usize> = kept.lookups().map(|(i, _)| i).collect();
     have.sort_unstable();
     assert_eq!(have, [4, 5, 6, 7, 8, 9, 10, 11]);
+}
+
+/// A MAP IS DRAWN AGAIN WHEN SOMETHING ROUND ITS LAMP MOVED, and otherwise only when its turn comes: eight lamps, two maps a
+/// frame at the most. A door by the lamp in the middle shuts; then every lamp's surroundings change at once.
+#[test]
+fn a_map_is_drawn_again_when_something_round_its_lamp_moved() {
+    let (lights, level) = (street(8), level(8, 2));
+    let mut kept = KeptLamps::default();
+    let door = std::cell::Cell::new(0.0f32);
+    let look = |asked: &[(Vec3, f32)]| {
+        let door = Thing { shape: 7, centre: Vec3::new(21.0, 1.0, 1.0 + door.get()), radius: 1.0, turn: Quat::IDENTITY, scale: Vec3::ONE };
+        rounds(&asked.iter().map(|a| (a.0, 3.0)).collect::<Vec<_>>(), [door].into_iter())
+    };
+    for _ in 0..12 {
+        kept.choose(&lights, Vec3::ZERO, &level, true, look);
+    }
+    let mut run = |frames: usize| -> Vec<Vec<usize>> { (0..frames).map(|_| kept.choose(&lights, Vec3::ZERO, &level, true, look).iter().map(|f| at(&lights, f)).collect()).collect() };
+    let quiet = run(16);
+    assert!(quiet.iter().all(|f| f.len() == 1), "nothing moves, so one map a frame: {quiet:?}");
+    // Its own turn has just been, so what draws it now is the door.
+    assert!((0..8).any(|_| run(1) == [[4]]), "its turn comes");
+    door.set(0.8);
+    let shut = run(2);
+    assert!(shut[0].len() == 2 && shut[0][1] == 4 && shut[1].len() == 1, "the lamp by the door, at once and once: {shut:?}");
+    assert!(run(8).iter().all(|f| f.len() == 1), "and it is quiet again");
+    // The kept maps drawn in turn, as they were.
+    kept.in_turn = true;
+    assert_eq!(kept.choose(&lights, Vec3::ZERO, &level, true, |_: &[(Vec3, f32)]| Vec::new()).len(), 2);
+    kept.in_turn = false;
+    // A lamp whose light goes less far has another map; and never more are drawn than may be.
+    let shorter: Vec<RoomLight> = lights.iter().map(|l| RoomLight { range: l.range * 0.5, ..*l }).collect();
+    let mut seen = std::collections::HashSet::new();
+    for _ in 0..4 {
+        let now = kept.choose(&shorter, Vec3::ZERO, &level, true, look);
+        assert!(now.len() <= 2, "{} drawn", now.len());
+        seen.extend(now.iter().map(|f| at(&shorter, f)));
+    }
+    assert_eq!(seen.len(), 8, "all of them, two a frame");
+}
+
+/// WHAT STANDS ROUND A LAMP is the same in any order and with rough numbers, and another when a thing moved, turned about its own
+/// middle, got another shape, came or went; and two like doors that slide apart are not the same as before. What is too far
+/// or too small to be in the map is not counted.
+#[test]
+fn a_lamps_surroundings_are_known_again() {
+    let lamp = Vec3::new(100.0, 3.0, -40.0);
+    let thing = |shape: u64, x: f32, z: f32| Thing { shape, centre: lamp + Vec3::new(x, -1.0, z), radius: 0.8, turn: Quat::IDENTITY, scale: Vec3::ONE };
+    let round = |things: Vec<Thing>| rounds(&[(lamp, 9.0)], things.into_iter())[0];
+    let room: Vec<Thing> = (0..200).map(|i| thing(1 + i % 9, (i % 14) as f32 * 0.8 - 5.0, (i / 14) as f32 * 0.7 - 5.0)).collect();
+    let was = round(room.clone());
+    let with = |change: &dyn Fn(&mut Vec<Thing>)| {
+        let mut r = room.clone();
+        change(&mut r);
+        was.same(&round(r))
+    };
+    assert!(with(&|r| r.reverse()), "in another order");
+    assert!(with(&|r| r.iter_mut().enumerate().for_each(|(i, t)| t.centre.x += if i % 2 == 0 { 5.0e-5 } else { -5.0e-5 })), "with rough numbers");
+    assert!(with(&|r| r.push(thing(3, 30.0, 0.0))), "with something far off");
+    assert!(with(&|r| r.push(Thing { radius: 0.01, ..thing(3, 4.0, 0.0) })), "with something smaller than a texel");
+    assert!(!with(&|r| r[60].centre.z += 0.05), "one 5 cm on");
+    assert!(!with(&|r| r[60].turn = Quat::from_rotation_y(0.3)), "one turned about its middle");
+    assert!(!with(&|r| r[60].shape += 20), "one of another shape");
+    assert!(!with(&|r| { r.pop(); }), "one gone");
+    assert!(!with(&|r| r.push(thing(3, 1.0, 0.0))), "one more");
+    let doors = |open: f32| round(vec![thing(5, -0.5 - open, 2.0), thing(5, 0.5 + open, 2.0)]);
+    assert!(doors(0.0).same(&doors(0.0)) && !doors(0.0).same(&doors(0.6)), "two like doors slide apart");
 }
 
 #[test]
@@ -55,23 +126,23 @@ fn nothing_is_reused_when_reuse_is_off_and_nothing_is_kept_when_it_is_switched_o
     let (lights, level) = (street(12), level(8, 2));
     let mut kept = KeptLamps::default();
     for _ in 0..3 {
-        assert_eq!(kept.choose(&lights, Vec3::ZERO, &level, false).len(), 8, "every map drawn every frame");
+        assert_eq!(kept.choose(&lights, Vec3::ZERO, &level, false, still).len(), 8, "every map drawn every frame");
     }
     kept.off = true;
-    assert!(kept.choose(&lights, Vec3::ZERO, &level, true).is_empty() && kept.lookups().next().is_none() && kept.rows(4096).is_empty());
+    assert!(kept.choose(&lights, Vec3::ZERO, &level, true, still).is_empty() && kept.lookups().next().is_none() && kept.rows(4096).is_empty());
 }
 
 #[test]
 fn a_home_that_moves_past_keeps_its_maps_and_one_that_turns_does_not() {
     let (lights, level) = (street(6), level(8, 2));
     let mut kept = KeptLamps::default();
-    kept.choose(&lights, Vec3::ZERO, &level, true);
+    kept.choose(&lights, Vec3::ZERO, &level, true, still);
     let moved = |turn: Quat, by: Vec3| -> Vec<RoomLight> { lights.iter().map(|l| RoomLight { pos: turn * l.pos + by, ..*l }).collect() };
     for step in 1..20 {
         let by = Vec3::new(0.337, -0.021, 1.713) * step as f32;
         kept.home = (Quat::IDENTITY, by);
         let there = moved(Quat::IDENTITY, by);
-        assert_eq!(kept.choose(&there, by, &level, true).len(), 2, "step {step}: only the two whose turn it is");
+        assert_eq!(kept.choose(&there, by, &level, true, still).len(), 1, "step {step}: only the one whose turn it is");
         let rows = kept.rows(4096);
         for (lamp, code) in kept.lookups() {
             let slot = (code - KIND_KEPT * KIND_STRIDE - 1) as usize;
@@ -81,7 +152,7 @@ fn a_home_that_moves_past_keeps_its_maps_and_one_that_turns_does_not() {
     }
     let turn = Quat::from_rotation_y(0.02);
     kept.home = (turn, Vec3::ZERO);
-    assert_eq!(kept.choose(&moved(turn, Vec3::ZERO), Vec3::ZERO, &level, true).len(), 6, "all of them anew");
+    assert_eq!(kept.choose(&moved(turn, Vec3::ZERO), Vec3::ZERO, &level, true, still).len(), 6, "all of them anew");
 }
 
 #[test]
@@ -92,7 +163,7 @@ fn lamps_in_one_place_share_a_map_and_a_long_strip_has_none() {
     let long = RoomLight::line(Vec3::ZERO, Vec3::X * 6.0, [1.0; 3], 0.1, 5.0);
     let short = RoomLight::line(Vec3::new(5.0, 0.0, 4.0), Vec3::new(5.0, 0.0, 5.0), [1.0; 3], 0.1, 5.0);
     let mut kept = KeptLamps::default();
-    let fresh = kept.choose(&[one, far, long, short], Vec3::ZERO, &level, true);
+    let fresh = kept.choose(&[one, far, long, short], Vec3::ZERO, &level, true, still);
     assert_eq!(fresh.len(), 2);
     assert!(fresh.iter().any(|f| f.pos == Vec3::new(5.0, 0.0, 4.5)), "a short strip's from its middle");
     let shared = fresh.iter().find(|f| f.pos == Vec3::Y).expect("the two lamps' map");
@@ -215,7 +286,7 @@ fn a_plate_shades_what_is_behind_it_on_all_six_sides() {
 
     // The table as the renderer packs it: the lamp in slot 3, asked for as light 5.
     kept.slots = vec![None; 4];
-    kept.slots[3] = Some(Kept { at: lamp, pos: lamp, reach: fresh.reach, drawn: 1 });
+    kept.slots[3] = Some(Kept { at: lamp, pos: lamp, reach: fresh.reach, drawn: 1, ..Default::default() });
     kept.of_lamp = vec![(5, 3)];
     let lookups: Vec<(usize, u32)> = kept.lookups().collect();
     let table = local_shadows::pack_table(&lookups, &kept.rows(ATLAS), &[], None, Default::default(), ATLAS, 1.75, 16);

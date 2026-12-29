@@ -260,7 +260,7 @@ async fn what_lies_in_a_shut_home_is_for_whoever_may_come_in() {
         let mut w = s.state.game_world.write().await;
         let p = w.ship_plots.plot(home).expect("the ship has it").clone();
         let mid = Vec3::from(p.origin) + Vec3::new(p.size.0 * 0.5, 0.0, p.size.2 * 0.5);
-        let street = Vec3::from(w.outside_of(home, mid)) - Vec3::Y * humanity_core::ecs::components::EYE_HEIGHT_M as f32;
+        let street = Vec3::from(w.ground().outside_of(home, mid)) - Vec3::Y * humanity_core::ecs::components::EYE_HEIGHT_M as f32;
         for key in ["ada", "ben"] {
             w.despawn_player(key);
         }
@@ -283,11 +283,11 @@ async fn what_lies_in_a_shut_home_is_for_whoever_may_come_in() {
     assert_eq!(told[0].1["gone"], json!([first]), "{told:?}");
     // The home is open to everybody now.
     let second = lies(&s.says("ada", put("d2", at)).await);
-    s.state.game_world.write().await.home_doors.open_to_everybody([home.to_string()].into(), super::super::move_check::relay_now_s());
+    s.state.game_world.write().await.home_doors.change().open_to_everybody([home.to_string()].into(), super::super::move_check::relay_now_s());
     let told = s.says("ben", up(&second, "h-ben")).await;
     assert_eq!(told[0].1["gone"], json!([second]), "{told:?}");
     // It is shut again, and what lies on the street outside it is anybody's.
-    s.state.game_world.write().await.home_doors.open_to_everybody(Default::default(), super::super::move_check::relay_now_s() - 3600.0);
+    s.state.game_world.write().await.home_doors.change().open_to_everybody(Default::default(), super::super::move_check::relay_now_s() - 3600.0);
     {
         let mut w = s.state.game_world.write().await;
         for key in ["ada", "ben"] {

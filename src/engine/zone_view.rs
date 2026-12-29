@@ -51,6 +51,7 @@ use humanity_ship::pasture_fence::PastureFence;
 use humanity_ship::plot_copies::Reach;
 use humanity_ship::floor::{Floor, Pose, HOME};
 use humanity_ship::home_frame::HomeFrame;
+use humanity_ship::house_sign::{HouseSign, Signs, HOUSE_SIGN_FILE};
 use humanity_ship::ring_shade::{lit_by, FarShare, Ring, RoofGlass};
 use humanity_ship::roof_lines::{BoxBars, RoundBars};
 use humanity_ship::ship_gen::shafts::{tall_walls, TallWall};
@@ -154,6 +155,15 @@ fn reach_far_plane(state: &mut EngineState, (lo, hi): humanity_ship::ship_space:
     state.camera.far = setting.max((reach * 1.01 + 100.0) as f32);
 }
 
+/// The ring's own light this frame, which every screenshot's done file carries (`ring_light`): the ship's
+/// hour, the light in lux, how far up the street lamps are and which side of the glass the eye is on. A rig's
+/// `ring_clock` holds inside and outside to one clock by it (scripts/lib/ring-clock-check.js, BUG-782).
+pub(crate) fn ring_json(state: &EngineState) -> serde_json::Value {
+    state.zone_view.ring_now.map_or(serde_json::Value::Null, |(inside, hour, light)| {
+        serde_json::json!({ "inside": inside, "hour": hour, "lux": light.lux, "street_lamps": state.zone_view.lamps_lit })
+    })
+}
+
 /// What the zone view did last frame, for the dev IPC's status (`zone_view`).
 pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
     let r = &state.zone_view.report;
@@ -209,11 +219,16 @@ pub struct ZoneViewState {
     /// The sunline's light this frame while the camera is inside a ring (set by
     /// engine/frame_sky_light.rs from `ring_light`), for the probe report; None under the Sun.
     pub(crate) sunline_now: Option<humanity_ship::sunline::Light>,
+    /// What lit the ring this frame, for the eye inside or outside it (`ring_json`): whether it is inside, the
+    /// hour and the light.
+    pub(crate) ring_now: Option<(bool, f32, humanity_ship::sunline::Light)>,
     /// Where the ship stands (`take_stands`): what this frame's sky and the bars' lamps are drawn for.
     pub(crate) stands: ShipStands,
     /// Earth's clouds are worked out behind the deck too, as before 2026-12-23 (the `behind_deck`
     /// showcase: the red twin of `ring_hides`).
     pub(crate) behind_deck: bool,
+    /// The rigs' own roof by day (the `ship_roof` showcase), None for the player's.
+    pub(crate) roof_pin: Option<String>,
     /// The rigs' own ship detail (the `ship_detail` showcase), None for the player's.
     pub(crate) detail_pin: Option<f64>,
     /// How far up the streets' lamps are, 0 to 1 (set beside `sunline_now`).
@@ -289,6 +304,8 @@ struct World {
     arches: Option<(BoxBars, u64, f64)>,
     /// Where the disc at its stern faces them, along the ship's axis.
     disc_x: Option<f64>,
+    /// Where along the avenues the planted strips are paved (`Streets::openings_m`, data/ship/streets.ron).
+    open_strips: Vec<(f32, f32)>,
     /// data/ship/sunline.ron, or why it did not read (the light is then the Sun's, as before the
     /// sunline, and the log says why once a read).
     sunline: Result<Sunline, String>,
@@ -298,6 +315,9 @@ struct World {
     /// The fence round the herds' grass and where it stands on each ring, or why data/ship/pasture_fence.ron did not
     /// read (the grass is then open, and the log says why once a read).
     fence: Result<Arc<Fences>, String>,
+    /// The house numbers by the gates, or why data/ship/house_sign.ron did not read (no sign then stands, and the log says why
+    /// once a read).
+    signs: Result<Arc<Signs>, String>,
     /// The strips of lamps under the roof's bars, as they look while the ship stands between the stars
     /// (data/ship/lamps.ron), or why the file did not read (the bars are then dark there).
     strip: Result<Strip, String>,
@@ -312,11 +332,16 @@ pub(crate) struct RingSpace {
     /// The deck's radius from the axis, and the lowest of the roof over it.
     pub floor_radius_m: f64,
     pub roof_m: f64,
+    /// Which way it turns (the sign of `RingPlan::spin_rad_s`): 1.0 with the lowest of its floor going to +z, the way `round` grows;
+    /// -1.0 the other way.
+    pub spin: f64,
     /// How much of the far side's light reaches the deck, along the ring (the light in the shade).
     pub far_side: FarShare,
     /// Its homes' grid, which its streets' lamps stand by, and the flat plates of its floor.
     pub grid: RingGrid,
     pub floor: Option<Floor>,
+    /// Where the doors of its places are on its streets (engine/street_ways.rs).
+    pub doors: crate::engine::way_lines::Places,
 }
 
 impl RingSpace {
@@ -369,6 +394,11 @@ impl RingSpace {
             })
     }
 
+    /// How it turns when things weigh `pull` m/s2 on its floor: the axis, as long as the turn is quick, radians a second.
+    pub fn turn(&self, pull: f64) -> DVec3 {
+        DVec3::NEG_X * (self.spin * (pull / self.floor_radius_m).sqrt())
+    }
+
     /// The ring's up at `p`: from `p` straight toward the axis (zero on the axis itself).
     pub fn up_at(&self, p: DVec3) -> DVec3 {
         DVec3::new(0.0, -p.y, -p.z).normalize_or_zero()
@@ -410,6 +440,11 @@ pub(crate) struct RingLight {
     /// Where the ship's own light is.
     pub place: RingPlace,
     pub light: humanity_ship::sunline::Light,
+    /// What of it comes straight down from the axis: its colour, the brightest channel 1, and its strength. The rest is the
+    /// panes', in `shade`.
+    pub down: ([f32; 3], f32),
+    /// The ship's own hour it was read at, on a 24-hour dial.
+    pub hour: f32,
     /// Toward the axis from the camera, the render frame.
     pub up_at_camera: Vec3,
     /// The light in the shade on the deck at this hour (renderer/ring_shade.rs).
@@ -418,19 +453,22 @@ pub(crate) struct RingLight {
     /// round its floor from the lowest point and how far along from its fore end the eye is, metres.
     pub at: (usize, f64, f64),
     /// The camera uniform's `street_lamps` rows, and how far up the lamps are at this hour, 0 to 1.
-    pub lamps: [[f32; 4]; 6],
+    pub lamps: [[f32; 4]; 8],
     pub lamps_lit: f32,
 }
 
 /// The camera uniform's rows for the streets' lamps, `lit` of the way up: their light and its reach,
-/// `down` (straight down at the camera) and their height, and the `lines` they stand in.
-fn lamp_rows(l: &StreetLamps, lit: f32, down: Vec3, lines: [[f32; 4]; 4]) -> [[f32; 4]; 6] {
+/// `down` (straight down at the camera) and their height, and the `lines` they stand in, with what the `ground` under
+/// them sends back of their light and how large a lamp's light looks in what mirrors it.
+fn lamp_rows(l: &StreetLamps, lit: f32, down: Vec3, ground: [f32; 3], lines: [[f32; 4]; humanity_ship::street_lamps::ROWS]) -> [[f32; 4]; 8] {
     let c = l.light.colour;
     let k = crate::renderer::light::units(l.light.candela(), [c.0, c.1, c.2]) * lit;
-    let mut out = [[0.0; 4]; 6];
+    let mut out = [[0.0; 4]; 8];
     out[0] = [c.0 * k, c.1 * k, c.2 * k, l.light.reach_m];
     out[1] = down.extend(l.post.height_m).to_array();
     out[2..].copy_from_slice(&lines);
+    out[6][3] = crate::renderer::street_light::packed(ground);
+    out[7][2] = l.post.light_half_m();
     out
 }
 
@@ -467,15 +505,27 @@ pub(crate) fn ring_hides(state: &EngineState, middle: DVec3, radius_m: f64) -> b
     world.rings.iter().any(|r| r.hides(eye, to, half))
 }
 
-/// The sunline's light at `hour` (a 24-hour dial) in the world ship's ring the camera is inside, or in
+/// How the ring turns (`RingSpace::turn`, in render space) that holds `at`; None outside every ring. What is thrown
+/// in one falls along a curve (renderer/moving_water/flight.rs).
+pub(crate) fn turning(state: &EngineState, at: Vec3, pull: f32) -> Option<Vec3> {
+    let world = state.zone_view.loaded.as_ref()?.result.as_ref().ok()?;
+    let stands = Stands::of(&state.home_frame(), world).render;
+    let there = stands.back().point(at.as_dvec3());
+    let ring = world.rings.iter().find(|r| r.holds(there))?;
+    Some((stands.turn * ring.turn(f64::from(pull))).as_vec3())
+}
+
+/// The sunline's light at the ship's own hour (`time::ship_hour`, never the clock of whoever looks: BUG-782)
+/// in the world ship's ring the camera is inside, or in
 /// the nearest one when it is outside them all; None far from them, and while the zone view has no ship or no sunline, when the Sun
 /// lights everything as before.
-pub(crate) fn ring_light(state: &EngineState, hour: f32) -> Option<RingLight> {
+pub(crate) fn ring_light(state: &EngineState) -> Option<RingLight> {
+    let hour = humanity_systems::time::ship_hour(&state.data_store);
     let world = state.zone_view.loaded.as_ref()?.result.as_ref().ok()?;
     let sunline = world.sunline.as_ref().ok()?;
     let stands = Stands::of(&state.home_frame(), world).render;
     let to_plan = stands.back();
-    let cam = to_plan.point(state.camera.position.as_dvec3());
+    let cam = to_plan.point(state.camera.seen_from().as_dvec3());
     let (nth, inside) = ring_seen_from(&world.rings, cam)?;
     let ring = &world.rings[nth];
     // On the axis itself any way is up.
@@ -485,17 +535,25 @@ pub(crate) fn ring_light(state: &EngineState, hour: f32) -> Option<RingLight> {
     let point = stands.point(DVec3::new(cam.x, 0.0, 0.0));
     let along = stands.turn * DVec3::X;
     let up_r = (stands.turn * up).as_vec3();
-    let light = sunline.light_at(hour);
-    let (from_above, from_below) = lit_by(
-        light.colour.map(|c| c * crate::renderer::light::units(light.lux, light.colour)),
-        crate::engine::far_plots::ground(&state.zone_view.far, nth, &world.looks),
-        ring.far_side.at(cam.x - ring.x0),
-    );
+    let roof = state.zone_view.roof_pin.as_deref().unwrap_or(&state.gui_state.prefs.settings.ship_roof);
+    let light = sunline.light_under(roof, hour);
+    let in_units = |lux: [f32; 3]| lux.map(|v| v / crate::renderer::light::LUX_PER_UNIT);
+    let (down, sky) = light.parts();
+    let (down, sky) = (in_units(down), in_units(sky));
+    let ground = crate::engine::far_plots::ground(&state.zone_view.far, nth, &world.looks);
+    let (far_side, from_below) = lit_by(std::array::from_fn(|c| down[c] + sky[c]), ground, ring.far_side.at(cam.x - ring.x0));
+    // As bright as a whole sky that gives the floor so much.
+    let panes = sky.map(|v| v * std::f32::consts::FRAC_1_PI);
+    let strongest = down[0].max(down[1]).max(down[2]);
     let shade = RingShade {
-        from_above,
+        from_above: std::array::from_fn(|c| far_side[c] + panes[c]),
         from_below,
+        panes,
+        key: strongest,
         floor_radius_m: ring.floor_radius_m as f32,
         ends_m,
+        along: sunline.along,
+        strip_half_m: sunline.strip_half_m,
         eye_m: (ring.floor_radius_m - cam.y.hypot(cam.z)) as f32,
         roof_m: ring.roof_m as f32,
     };
@@ -505,14 +563,16 @@ pub(crate) fn ring_light(state: &EngineState, hour: f32) -> Option<RingLight> {
     let round = round_of(eye);
     // The lamps' rows are measured from the axis' point nearest the camera and from straight down there.
     let lamps_lit = sunline.lamps_at(hour);
-    let lamps = world.lamps.as_ref().ok().filter(|_| lamps_lit > 0.0).map_or([[0.0; 4]; 6], |l| {
-        lamp_rows(l, lamps_lit, -up_r, l.rows(&ring.grid, cam.x - ring.x0, round_of(cam)))
+    let lamps = world.lamps.as_ref().ok().filter(|_| lamps_lit > 0.0).map_or([[0.0; 4]; 8], |l| {
+        lamp_rows(l, lamps_lit, -up_r, ground, l.rows(&ring.grid, cam.x - ring.x0, round_of(cam)))
     });
     Some(RingLight {
         lamps,
         lamps_lit,
         inside,
+        hour,
         light,
+        down: (down.map(|c| c / strongest.max(1.0e-20)), strongest),
         shade,
         at: (nth, round, eye.x - ring.x0),
         up_at_camera: up_r,
@@ -525,6 +585,33 @@ pub(crate) fn ring_light(state: &EngineState, hour: f32) -> Option<RingLight> {
             inside,
             viewed: inside || ring.off_m(cam) < VIEWED_AHEAD_M && ring.faces(cam),
         },
+    })
+}
+
+/// Where the eye is among the world ship's rings, for the stones in their sidewalks (engine/path_stones.rs): the one
+/// it is in and those it sees from outside. None far from the ship, as the rings' own light is.
+pub(crate) fn sidewalks_here(state: &EngineState) -> Option<crate::engine::path_stones::Here<'_>> {
+    let world = state.zone_view.loaded.as_ref()?.result.as_ref().ok()?;
+    let day = world.sunline.as_ref().ok()?;
+    let stands = Stands::of(&state.home_frame(), world).render;
+    let render_eye = state.camera.effective_position();
+    let eye = stands.back().point(render_eye.as_dvec3());
+    ring_seen_from(&world.rings, eye)?;
+    let out_m = eye.y.hypot(eye.z);
+    // On the axis itself any way is down.
+    let down = if out_m > 1.0e-3 { DVec3::new(0.0, eye.y, eye.z) / out_m } else { DVec3::NEG_Y };
+    let rings = world.rings.iter().filter(|r| r.floor.is_some() && r.grid.blocks > 0);
+    Some(crate::engine::path_stones::Here {
+        eye: render_eye,
+        along: (stands.turn * DVec3::X).as_vec3(),
+        down: (stands.turn * down).as_vec3(),
+        out_m,
+        rings: rings.map(|r| crate::engine::path_stones::RingHere { from_m: r.x0 - eye.x, round_m: r.grid.radius_m * down.z.atan2(-down.y), grid: &r.grid, doors: &r.doors }).collect(),
+        lux: day.light_at(humanity_systems::time::ship_hour(&state.data_store)).lux,
+        layers: &[],
+        open: &world.open_strips,
+        // The computer's own clock: the game's can run a thousand times as fast.
+        now_s: (!state.gui_state.prefs.settings.reduce_motion).then(|| state.start_time.elapsed().as_secs_f64()),
     })
 }
 
@@ -545,7 +632,7 @@ pub(crate) fn ship_lines(state: &EngineState) -> [[f32; 4]; 4] {
         return none;
     }
     let stands = Stands::of(&state.home_frame(), world).render;
-    let cam = stands.back().point(state.camera.position.as_dvec3());
+    let cam = stands.back().point(state.camera.seen_from().as_dvec3());
     let axis = stands.point(DVec3::new(cam.x, 0.0, 0.0)).as_vec3();
     let (along, down) = ((stands.turn * DVec3::X).as_vec3(), (stands.turn * DVec3::NEG_Y).as_vec3());
     let ppr = px_per_rad(state);
@@ -584,7 +671,7 @@ fn files_stamp(data_dir: &std::path::Path) -> u64 {
             }
         }
     };
-    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::home_cells::HOMES_FILE, humanity_ship::sunline::SUNLINE_FILE, humanity_ship::street_lamps::STREET_LAMPS_FILE, humanity_ship::ship_lamps::SHIP_LAMPS_FILE, ship_gen::SECTIONS_FILE, humanity_ship::pasture_fence::PASTURE_FENCE_FILE] {
+    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::home_cells::HOMES_FILE, humanity_ship::sunline::SUNLINE_FILE, humanity_ship::street_lamps::STREET_LAMPS_FILE, humanity_ship::streets::STREETS_FILE, humanity_ship::ship_lamps::SHIP_LAMPS_FILE, ship_gen::SECTIONS_FILE, humanity_ship::pasture_fence::PASTURE_FENCE_FILE, HOUSE_SIGN_FILE] {
         note(&data_dir.join(rel));
     }
     if let Ok(entries) = std::fs::read_dir(data_dir.join(ship_gen::ORDERS_DIR)) {
@@ -600,7 +687,7 @@ fn files_stamp(data_dir: &std::path::Path) -> u64 {
 /// Read the ship files and make the shell: the world ship (or `want_ship`) standing where the home
 /// stands on it (its first plot's corner at zero), and with the view past `Ship`, every order side by side,
 /// smallest first (drums.ron's `lineup`: the operator's first goal, 2026-12-18, every size at full
-/// scale to fly round with F9).
+/// scale to fly round as a ghost, F9).
 fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look: ZoneLook, walls: &[TallWall]) -> Result<World, String> {
     let drums = Drums::load(data_dir)?;
     let data = GenData::load(data_dir)?;
@@ -636,9 +723,11 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
                 hull_radius_m: r.hull_radius_m,
                 floor_radius_m: r.radius_m,
                 roof_m: vaults.map_or(DRUM_CLEAR_M, |v| v.spring_m),
+                spin: r.spin_rad_s.signum(),
                 far_side: FarShare::new(&floor, glass.as_ref()),
                 grid: r.grid.clone(),
                 floor: Floor::new(r, r.x0),
+                doors: crate::engine::street_ways::places(&r.grid, &data.rules, &shared),
             }
         })
         .collect();
@@ -657,6 +746,14 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
     let fence = PastureFence::load(data_dir).map(|f| Arc::new(Fences::new(&f, &plan, &data.rules, |l| far_plots::from_afar(looks.of(l)))));
     if let Err(why) = &fence {
         log::warn!("zone view: the herds' grass has no fence: {why}");
+    }
+    let door = humanity_ship::ship_structure::HomeDesign::built_in_ref(humanity_ship::ring_plots::PLOT_KIND).map(|d| d.door);
+    let signs = HouseSign::load(data_dir).and_then(|s| {
+        let door = door.ok_or("no home's design to stand them by")?;
+        Ok(Arc::new(Signs::new(s, &data.rules, door, |l| far_plots::from_afar(looks.of(l)))))
+    });
+    if let Err(why) = &signs {
+        log::warn!("zone view: no house has its number by the gate: {why}");
     }
     let glass_of = |role: &str| drums.face_material(role, 0.0, "", Face::Inner).0;
     let bars = plan
@@ -722,7 +819,9 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
         let (x0, x1, r) = plan.extent();
         ships.push(Stood { order: plan.order_id.clone(), middle: *at + DVec3::X * ((x0 + x1) / 2.0), half_m: (x1 - x0) / 2.0, radius_m: r });
     }
-    Ok(World { shell, at, drums, kinds: data.kinds, looks, surface_material, ships, rings, disc_x, bars, arches, sunline, lamps, fence, strip })
+    // Read for the streets themselves too (far_plots.rs), which says so when it does not read.
+    let open_strips = humanity_ship::streets::Streets::load(data_dir).map_or_else(|_| Vec::new(), |s| s.openings_m.iter().map(|o| (o.0 as f32, o.1 as f32)).collect());
+    Ok(World { shell, at, drums, kinds: data.kinds, looks, surface_material, ships, rings, open_strips, disc_x, bars, arches, sunline, lamps, fence, signs, strip })
 }
 
 impl ZoneViewState {
@@ -743,9 +842,35 @@ impl ZoneViewState {
         Some((l, paint, w.rings.iter().filter_map(|r| Some((r.grid.clone(), r.floor?))).collect()))
     }
 
+    /// The streets' lamps, for what hangs from them.
+    pub(crate) fn street_lamps(&self) -> Option<&StreetLamps> {
+        self.loaded.as_ref()?.result.as_ref().ok()?.lamps.as_ref().ok()
+    }
+
+    /// A number that changes when the ship is read again.
+    pub(crate) fn read_as(&self) -> u64 {
+        self.loaded.as_ref().map_or(0, |l| l.stamp)
+    }
+
+    /// Where along the avenues the planted strips are paved.
+    pub(crate) fn open_strips(&self) -> &[(f32, f32)] {
+        self.loaded.as_ref().and_then(|l| l.result.as_ref().ok()).map_or(&[], |w| &w.open_strips)
+    }
+
+    /// Every ring's streets and the floor they lie on.
+    pub(crate) fn streets(&self) -> Vec<(&RingGrid, &Floor)> {
+        let world = self.loaded.as_ref().and_then(|l| l.result.as_ref().ok());
+        world.into_iter().flat_map(|w| &w.rings).filter_map(|r| Some((&r.grid, r.floor.as_ref()?))).collect()
+    }
+
     /// The fence round the herds' grass; None while there is no ship or its file did not read.
     pub(crate) fn world_fence(&self) -> Option<Arc<Fences>> {
         self.loaded.as_ref()?.result.as_ref().ok()?.fence.as_ref().ok().cloned()
+    }
+
+    /// The house numbers by the gates; None while there is no ship or their file did not read.
+    pub(crate) fn world_signs(&self) -> Option<Arc<Signs>> {
+        self.loaded.as_ref()?.result.as_ref().ok()?.signs.as_ref().ok().cloned()
     }
 
     /// Let every mesh go (switched off, or the shell changed with reuse off).
@@ -835,7 +960,13 @@ fn set_look(renderer: &mut crate::renderer::Renderer, m: usize, world: &World, m
         (params2[1], params2[2]) = (strip.gain, strip.cos_beam);
     }
     renderer.update_material_params2(m, params2);
+    renderer.set_paved(m, is_ground(look.pattern));
     renderer.set_relief(m, look.shader_relief());
+}
+
+/// Whether a street can lie on what looks so: the rings' floor, soil and lawns, and no plate, pane or water.
+fn is_ground(pattern: Pattern) -> bool {
+    matches!(pattern, Pattern::Homes | Pattern::Mottle | Pattern::Lawn)
 }
 
 /// A zone kind's colour as linear light (a kind the file does not know is grey).
@@ -954,7 +1085,7 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
     // The camera and its frustum in the plan's metres, where the shell is made.
     let home = state.home_frame();
     let at = Stands::of(&home, world);
-    let cam = at.render.back().point(state.camera.position.as_dvec3());
+    let cam = at.render.back().point(state.camera.seen_from().as_dvec3());
     let fov = state.camera.fov_degrees.max(1.0) as f64;
     let proj = humanity_terrain::celestial_projection::celestial_projection_f64(fov, state.camera.aspect.max(0.01) as f64);
     let frustum = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&(proj * state.camera.view_matrix().as_dmat4()))
@@ -1074,6 +1205,19 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
 mod tests {
     use super::*;
 
+    /// THE RINGS' FLOOR IS A GROUND THE STREETS LIE ON, and the hull is none: only a ground's pipeline has the streets' stones in it.
+    ///
+    /// Seen red (2026-12-26) with the homes' own floor left out: 'assertion failed: ["homes_from_above", "mown_lawn", "meadow"]
+    /// .into_iter().all(ground)'.
+    #[test]
+    fn the_rings_floor_is_ground() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let looks = ShipLooks::load(&data).expect("data/ship/looks.ron");
+        let ground = |id: &str| is_ground(looks.of(id).pattern);
+        assert!(["homes_from_above", "mown_lawn", "meadow"].into_iter().all(ground));
+        assert!(!["steel_panel", "glass_laminated"].into_iter().any(ground), "a plate or a pane is no ground");
+    }
+
     /// A ring of the steel ship's size, its fore end at `x0`.
     fn ring_at(x0: f64) -> RingSpace {
         let floor = Ring { radius_m: 2286.0, length_m: 2670.0, roof_m: 30.0 };
@@ -1084,9 +1228,11 @@ mod tests {
             hull_radius_m: 2291.0,
             floor_radius_m: 2286.0,
             roof_m: 30.0,
+            spin: 1.0,
             far_side: FarShare::new(&floor, None),
             grid: RingGrid::new(&data.rules, 2286.0, 2670.0),
             floor: None,
+            doors: Default::default(),
         }
     }
 
@@ -1148,5 +1294,18 @@ mod tests {
         assert_eq!(lit_from_to(&rings, 0, None, false), (0.0, 5370.0), "no disc: to the last ring's end");
         assert!(rings[0].faces(DVec3::new(-50.0, 2.0 - 2286.0, 0.0)) && !rings[0].faces(DVec3::new(-50.0, -40.0 - 2286.0, 0.0)), "in front of the glass, and under the hull");
         assert!((rings[0].off_m(DVec3::new(-30.0, -45.0 - 2286.0, 0.0)) - 50.0).abs() < 1e-9, "past the end and the hull");
+    }
+
+    /// A RING TURNS THE WAY ITS PLAN SAYS (2026-12-24): the first one's floor goes to +z under the axis, once in 95.9 s,
+    /// and its neighbour's the other way.
+    #[test]
+    fn zone_view_a_ring_turns_the_way_its_plan_says() {
+        for spin in [1.0, -1.0] {
+            let ring = RingSpace { spin, ..ring_at(0.0) };
+            let turn = ring.turn(9.80665);
+            let goes = turn.cross(DVec3::new(0.0, -2286.0, 0.0));
+            assert!((goes.z * spin - 149.7).abs() < 0.1 && goes.x == 0.0 && goes.y == 0.0, "the floor goes to {goes:?}");
+            assert!((std::f64::consts::TAU / turn.length() - 95.9).abs() < 0.1);
+        }
     }
 }

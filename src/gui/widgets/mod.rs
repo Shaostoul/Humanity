@@ -27,6 +27,8 @@ pub mod dialog;
 pub mod drawing;
 // A list that drops down under (or up over) the button that opens it (egui 0.32's `Popup`).
 pub mod drop_down;
+// The settings a page draws, by name, for the Settings page's search (2026-12-24).
+pub mod named_rows;
 // Every window fits the visible area: a phone's, above its keyboard (2026-11-23).
 pub mod window_fit;
 // A finger's controls on a phone: the small button, text boxes and short buttons at the touch
@@ -82,6 +84,8 @@ pub mod coin_facts;
 // A library shelf (2026-10-19): the toolbar, the Grid and its tiles, the List, and the details panel
 // the Apps page's parts share.
 pub mod shelf;
+// One long list under headings that never leave it, like a table of contents (2026-12-24): the Apps page.
+pub mod contents_list;
 // Cards that use the width (2026-10-30): a grid of cards in rows that fill the window, and a card's
 // parts (a status pill, a have-of-need gauge, a fold for the long words). The Home page first.
 pub mod cards;
@@ -208,7 +212,8 @@ pub use tree::{tree_node, tree_leaf, tree_leaf_colored, TreeState, TreeNodeRespo
 /// How deep the camera is under the sea. (Until 2026-12-23 a wash of colour over the whole screen stood in for
 /// the water; the water itself takes the light now, `underwater_apply` and `day_under` in the shaders.)
 pub fn draw_depth_readout(ctx: &egui::Context, state: &super::GuiState) {
-    if !state.world.underwater {
+    // With the display off it is off too: a film of a dive has no number in it.
+    if !state.world.underwater || !state.world.show_hud {
         return;
     }
     let painter = crate::gui::layers::painter(ctx, egui::Id::unique("underwater_depth"), crate::gui::layers::Layer::Page);
@@ -617,6 +622,25 @@ pub fn hold_to_confirm_at(
     fired
 }
 
+/// THE RING THAT FILLS while something is held: a faint whole circle, and over it an arc from 12 o'clock, clockwise,
+/// `share` of the way round. Its colour runs through the rainbow in 0.8 s, faster than anything else on screen, so
+/// that people see something is happening; with no `time_s` (Reduce motion) it keeps the accent colour. The hold
+/// button of the chat (pages/chat.rs) and the town square's map (gui/floor_map.rs) draw it.
+pub fn fill_ring(painter: &egui::Painter, theme: &Theme, center: egui::Pos2, r: f32, wide: f32, share: f32, time_s: Option<f64>) {
+    painter.circle_stroke(center, r, egui::Stroke::new(wide, theme.border()));
+    if share <= 0.0 {
+        return;
+    }
+    let color = time_s.map_or(theme.accent(), |s| row::rgb_from_time(s * 15.0));
+    let n = 48usize;
+    let filled = ((n as f32 * share).ceil() as usize).clamp(1, n);
+    let at = |k: usize| {
+        let a = std::f32::consts::TAU * (k as f32 / n as f32) - std::f32::consts::FRAC_PI_2;
+        center + r * egui::vec2(a.cos(), a.sin())
+    };
+    painter.add(egui::Shape::line((0..=filled).map(at).collect(), egui::Stroke::new(wide, color)));
+}
+
 /// Emit a per-setting DESCRIPTION — the muted help line that sits under one
 /// control on the Settings page — grouped to the control above it (v0.1116,
 /// operator 2026-08-12).
@@ -800,11 +824,12 @@ fn labelled_row(ui: &mut Ui, theme: &Theme, label: &str, switch: bool, add_contr
     // was laid out that much wider).
     if settings_row_stacks(ui, theme) {
         let words = row_words(ui, theme, label, switch);
-        ui.horizontal_wrapped(|ui| hint::with_name(ui, label, add_control));
+        let control = ui.horizontal_wrapped(|ui| hint::with_name(ui, label, add_control)).response.rect;
+        named_rows::note(ui, label, words.rect.union(control));
         return words;
     }
     let mut words = None;
-    ui.horizontal_top(|ui| {
+    let row = ui.horizontal_top(|ui| {
         ui.allocate_ui_with_layout(
             Vec2::new(theme.settings_label_width, ui.spacing().interact_size.y),
             egui::Layout::left_to_right(egui::Align::Center),
@@ -830,6 +855,7 @@ fn labelled_row(ui: &mut Ui, theme: &Theme, label: &str, switch: bool, add_contr
             ui.allocate_ui_with_layout(row, egui::Layout::left_to_right(egui::Align::Min).with_main_wrap(true), add_control);
         });
     });
+    named_rows::note(ui, label, row.response.rect);
     words.expect("the row drew its words")
 }
 
@@ -1250,7 +1276,7 @@ pub fn toggle(ui: &mut Ui, theme: &Theme, label: &str, value: &mut bool) -> bool
     wrap_before(ui, room + box_w);
     let label_w = room.max(40.0);
     let mut changed = false;
-    ui.horizontal_top(|ui| {
+    let row = ui.horizontal_top(|ui| {
         ui.allocate_ui_with_layout(
             Vec2::new(label_w, ui.spacing().interact_size.y),
             egui::Layout::left_to_right(egui::Align::Center),
@@ -1265,6 +1291,7 @@ pub fn toggle(ui: &mut Ui, theme: &Theme, label: &str, value: &mut bool) -> bool
         );
         changed |= custom_checkbox(ui, theme, value);
     });
+    named_rows::note(ui, label, row.response.rect);
     changed
 }
 
@@ -2256,6 +2283,30 @@ pub fn rgb_section_divider(ui: &mut Ui, theme: &Theme) {
 #[cfg(test)]
 #[path = "settings_row_tests.rs"]
 mod settings_row_tests;
+
+#[cfg(test)]
+mod depth_readout_tests {
+    use crate::gui::GuiState;
+
+    /// THE DEPTH IS PART OF THE DISPLAY: it shows under water, and not with the display off (a picture of a dive had "12 m" in it).
+    ///
+    /// Seen red (2026-12-26) before the display was asked: "1 drawn with the display on, 1 with it off"
+    #[test]
+    fn the_depth_shows_under_water_and_goes_with_the_display() {
+        let drawn = |s: &GuiState| {
+            let ctx = crate::gui::headless::context();
+            crate::gui::fonts::install_font_fallbacks(&ctx);
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 900.0))), ..Default::default() };
+            ctx.run_pass(input, |ctx| super::draw_depth_readout(ctx, s)).shapes.len()
+        };
+        let mut s = GuiState::default();
+        (s.world.underwater, s.world.underwater_depth_m) = (true, 12.0);
+        let shown = drawn(&s);
+        s.world.show_hud = false;
+        let hidden = drawn(&s);
+        assert!(shown == 1 && hidden == 0, "{shown} drawn with the display on, {hidden} with it off");
+    }
+}
 
 #[cfg(test)]
 mod slider_snap_tests {

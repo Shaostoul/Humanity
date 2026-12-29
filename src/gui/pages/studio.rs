@@ -1290,7 +1290,7 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
         ui.add_space(theme.section_gap);
 
-        ui.label(RichText::new(t("settings.font_size")).size(theme.font_size_small).color(theme.text_secondary()));
+        ui.label(RichText::new(t("studio.overlay_font")).size(theme.font_size_small).color(theme.text_secondary()));
         widgets::slider(ui, theme, egui::Slider::new(&mut state.world_dev.studio.chat_overlay_font_size, 8.0..=32.0).step_by(1.0).show_value(true))
             .hint("studio.overlay_font_hint");
 

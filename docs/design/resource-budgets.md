@@ -37,6 +37,8 @@ You cannot allocate what you cannot measure. Per-system live cost:
 - VRAM: an allocation inventory - patch arena (exact), texture pools (sum of
   known uploads), particle pool, mesh buffers. Not driver-perfect; honest
   about being "tracked allocations", displayed with a "driver overhead" slice.
+  What none of the slices counts can be named since 2026-12-26: showcase `{"vram_names":"1"}` writes the driver's whole list to
+  `debug/vram_names.json`, by the name each buffer and texture was made with, the largest first.
 - RAM: process working set (sysinfo-free: read from the OS directly).
 
 Surface: a PIE WIDGET (new universal widget, src/gui/widgets/pie.rs) on the

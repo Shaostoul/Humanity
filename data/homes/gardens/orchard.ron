@@ -24,6 +24,12 @@
     default_for: [],
     zone: "room-garden",
     floor: Some("mown_lawn"),
+    // Tall grass and flowers under the first row, along the street and by the fence behind.
+    ground: [
+        (look: "meadow", from: (0.0, 0.0), to: (34.0, 4.6)),
+        (look: "meadow", from: (0.0, 4.6), to: (1.6, 28.4)),
+        (look: "meadow", from: (32.4, 4.6), to: (34.0, 28.4)),
+    ],
     beds: [
         // Salad and strawberries by the walk to the door.
         (machine: "grow_bed", crops: ["strawberry", "lettuce"], origin: (8.0, 27.5), rows: 1, cols: 8, spacing: (2.8, 1.7)),
@@ -47,11 +53,11 @@
         // The third row: bananas, a mat.
         (plant: "banana", at: (3.0, 12.5), growth: Some(0.9)),
         (plant: "banana", at: (7.5, 12.5), growth: Some(0.85)),
-        (plant: "banana", at: (12.0, 12.5), growth: Some(0.8)),
+        (plant: "banana", at: (12.0, 12.5), growth: Some(0.85)),
         (plant: "banana", at: (16.5, 12.5), growth: Some(0.9)),
         (plant: "banana", at: (21.0, 12.5), growth: Some(0.85)),
         (plant: "banana", at: (25.5, 12.5), growth: Some(0.9)),
-        (plant: "banana", at: (30.0, 12.5), growth: Some(0.8)),
+        (plant: "banana", at: (30.0, 12.5), growth: Some(0.85)),
         // The fourth row: lemons.
         (plant: "lemon", at: (5.25, 17.5), growth: Some(0.9)),
         (plant: "lemon", at: (9.75, 17.5), growth: Some(0.85)),

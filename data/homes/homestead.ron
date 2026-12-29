@@ -422,6 +422,11 @@
                 layers: [],
                 part: Fence,
             ),
+            // Its lamp posts, each lamp at its head (`lights`).
+            (a: (16.95, 36.5), b: (17.05, 36.5), height: 2.3, material: 1, thickness: Some(0.1)),
+            (a: (6.95, 37.6), b: (7.05, 37.6), height: 2.3, material: 1, thickness: Some(0.1)),
+            (a: (2.95, 29.0), b: (3.05, 29.0), height: 2.3, material: 1, thickness: Some(0.1)),
+            (a: (23.95, 29.6), b: (24.05, 29.6), height: 2.3, material: 1, thickness: Some(0.1)),
         ],
         floors: [
             // The house's ceiling: 3 m over its floor, its own roof.
@@ -500,7 +505,7 @@
             (type_id: "warm_lamp", pos: (7.0, 2.4, 37.6), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
             // The garden's, by its gate and by the walk to the front door.
             (type_id: "warm_lamp", pos: (3.0, 2.4, 29.0), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
-            (type_id: "warm_lamp", pos: (24.0, 2.4, 31.0), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "warm_lamp", pos: (24.0, 2.4, 29.6), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
         ],
         spawn: Some((31.675, 35.3)),
         structures: [],

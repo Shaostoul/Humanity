@@ -288,7 +288,7 @@ impl Renderer {
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("sea_waves"), timestamp_writes: self.compute_pass_timer("gpu.sea_waves") });
             encode(&mut pass, steps, water, shares);
         }
-        self.queue.submit([encoder.finish()]);
+        self.queue.hand_in(encoder);
         w.before = true;
         Some(w.turn)
     }

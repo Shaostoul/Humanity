@@ -318,6 +318,9 @@ pub struct ShellGroup {
     pub vertices: Vec<Vertex>,
     pub indices: Vec<u32>,
     pub colour: [f32; 3],
+    /// A floor's or a ceiling's pattern, as `HomesteadMeshes::floors` has it: near you it is drawn in that, as your own home's are.
+    /// None for all else, and for a roof with no floor in it.
+    pub floor: Option<u32>,
 }
 
 /// An interior wall: a straight segment in the floor plan, from corner node `a` to `b` (each is
@@ -719,6 +722,9 @@ pub struct HomeStructure {
     /// before.
     #[serde(default, skip_serializing_if = "crate::room_finishes::ShellFinish::is_empty")]
     pub shell_finish: crate::room_finishes::ShellFinish,
+    /// Its fountains, taps and pools (docs/design/water-effects.md, section 5). Left out of the file while there are none.
+    #[serde(default, skip_serializing_if = "crate::home_water::HomeWater::is_empty")]
+    pub water: crate::home_water::HomeWater,
     /// PLACED LIGHTS (v0.571): real local lights the home carries, so a room is lit even with the
     /// sun / global illumination turned OFF. Each references a `light_types.ron` type. Empty -> the
     /// renderer falls back to its auto one-light-per-room synthesis (no regression).
@@ -1334,6 +1340,8 @@ impl HomeStructure {
         out.structures.retain(|p| p.pos.1 < cut - STOREY_EPS);
         out.lights.retain(|l| l.pos.1 < cut - STOREY_EPS);
         out.zones.retain(|z| z.origin.1 < cut - STOREY_EPS);
+        out.water.pools.retain(|p| p.at.1 < cut - STOREY_EPS);
+        out.water.spouts.retain(|s| s.at.1 < cut - STOREY_EPS);
         Some(out)
     }
 
@@ -1364,8 +1372,9 @@ impl HomeStructure {
     /// (`lifts::floor_openings`, home-grid.md section 12.3). With none the floor is the one quad it
     /// always was. With `finishing` the body wears the finish it names for itself (`finishes`): the
     /// outside faces of the house's walls, its fences and its painted frames in their looks, and its
-    /// roof, all in the trim's groups; a part it names no finish for is drawn as the design is.
-    pub fn generate_meshes_open(&self, shell_cuts: &[ShellCut], open: &[(f32, f32, f32, f32)], finishing: Option<&crate::home_variety::Finishing>) -> HomesteadMeshes {
+    /// roof, all in the trim's groups; a part it names no finish for is drawn as the design is. Beside `finishing`,
+    /// where the next homes' houses stand on this one's edges (`home_fence::Lines::taken`): no hedge goes there.
+    pub fn generate_meshes_open(&self, shell_cuts: &[ShellCut], open: &[(f32, f32, f32, f32)], finishing: Option<(&crate::home_variety::Finishing, &[crate::home_fence::Stretch])>) -> HomesteadMeshes {
         self.meshes_with_cuts(shell_cuts, open, Some(crate::room_trim::TrimDetail::Full), finishing)
     }
 
@@ -1547,10 +1556,11 @@ impl HomeStructure {
         shell_cuts: &[ShellCut],
         open: &[(f32, f32, f32, f32)],
         trim: Option<crate::room_trim::TrimDetail>,
-        finishing: Option<&crate::home_variety::Finishing>,
+        finishing: Option<(&crate::home_variety::Finishing, &[crate::home_fence::Stretch])>,
     ) -> HomesteadMeshes {
         let mut trims = trim.map_or_else(Vec::new, |detail| crate::room_trim::bake_trim(self, shell_cuts, detail));
-        let finish = finishing.and_then(|f| Some((f, f.of_design(self)?)));
+        let walled = finishing.map_or(&[][..], |f| f.1);
+        let finish = finishing.and_then(|(f, _)| Some((f, f.of_design(self)?)));
         let roofs: Vec<&FloorSlab> = self.floors.iter().filter(|s| s.roof_eaves.is_some()).collect();
         // One group a material, whatever part each piece is, but for the parts the body finishes itself.
         let mut by_mat: std::collections::BTreeMap<u32, (Vec<Vertex>, Vec<u32>)> = std::collections::BTreeMap::new();
@@ -1572,9 +1582,9 @@ impl HomeStructure {
             }
         }
         if let Some((f, _)) = &finish {
-            trims.extend(f.own_outside(self, shell_cuts));
+            trims.extend(f.own_outside(self, shell_cuts, walled));
         }
-        let fences = finish.as_ref().map_or_else(Vec::new, |(f, finish)| f.fence_runs(finish, self, shell_cuts));
+        let fences = finish.as_ref().map_or_else(Vec::new, |(f, finish)| f.fence_runs(finish, self, shell_cuts, walled));
         HomesteadMeshes { fences, ..self.meshes_around(by_mat, open, trims) }
     }
 
@@ -1811,6 +1821,12 @@ impl HomeStructure {
             material_walls.push((tie_geo.0, tie_geo.1, Self::material_color(3))); // oak ties
         }
 
+        // The rims of the round pools, concrete as the town square's.
+        let rims = self.water.rims();
+        if !rims.1.is_empty() {
+            material_walls.push((rims.0, rims.1, Self::material_color(2)));
+        }
+
         // ZONE INTERIOR POPULATION (v0.638, superstructure M2c -- the operator's "so the mothership
         // looks filled out"): every zone type but residential gets a generic box filler from
         // `zone_filler.ron`, tinted by the zone type's own colour so each district reads as visually
@@ -2010,11 +2026,11 @@ impl HomeStructure {
             road_edges: Vec::new(),
             zones: Vec::new(),
             rail_nodes: Vec::new(),
-            rail_edges: Vec::new(), shell_finish: Default::default(),
+            rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default(),
         };
         // The parts a plot finishes its own way are kept apart, a group a part and material; the rest
         // go with the floors and the placed pieces, a group a material.
-        let opaque = |vertices, indices, c: [f32; 4], part| ShellGroup { part, vertices, indices, colour: [c[0], c[1], c[2]] };
+        let opaque = |vertices, indices, c: [f32; 4], part| ShellGroup { part, vertices, indices, colour: [c[0], c[1], c[2]], floor: None };
         let mut fixed = std::collections::BTreeMap::new();
         let mut groups: Vec<ShellGroup> = Vec::new();
         let mut glass_walls: Vec<(Vec<Vertex>, Vec<u32>, [f32; 4])> = Vec::new();
@@ -2047,14 +2063,14 @@ impl HomeStructure {
             }
         }
         groups.extend(self.outside_frames());
-        // Floors: per room (vertices, indices, rgba, material_type). The alpha and the material
-        // type are dropped: a shell is drawn as flat colour buckets with no per-group material slot.
+        // Floors: per room (vertices, indices, rgba, material_type). The alpha is dropped; the type is kept beside
+        // the group (`ShellGroup::floor`), for who draws a home near enough to see a pattern.
         // A glass slab's faces (the glass roof's type, alpha under 1: `generate_meshes`) are kept
         // apart when the glass is kept; any other see-through floor is left out, as before.
         let mut glass_slabs: (Vec<Vertex>, Vec<u32>) = (Vec::new(), Vec::new());
         for (v, i, c, material_type) in meshes.floors {
             if c[3] >= 0.999 {
-                groups.push(opaque(v, i, c, ShellPart::Fixed));
+                groups.push(ShellGroup { floor: Some(material_type), ..opaque(v, i, c, ShellPart::Fixed) });
             } else if keep_glass && material_type == GLASS_ROOF_TYPE {
                 if c[..3] == GLASS_ROOF_RGBA[..3] && c[3] == glass_slab_face_alpha() {
                     merge(&mut glass_slabs, (v, i));
@@ -2653,7 +2669,7 @@ impl HomeStructure {
     }
 }
 
-fn point_seg_dist(px: f32, pz: f32, a: (f32, f32), b: (f32, f32)) -> f32 {
+pub(crate) fn point_seg_dist(px: f32, pz: f32, a: (f32, f32), b: (f32, f32)) -> f32 {
     let (abx, abz) = (b.0 - a.0, b.1 - a.1);
     let (apx, apz) = (px - a.0, pz - a.1);
     let len2 = abx * abx + abz * abz;
@@ -2981,7 +2997,7 @@ fn corner_column(cx: f32, cz: f32, radius: f32, base: f32, height: f32, segments
 /// do not overlap: `whole` itself where there is no hole. Each hole splits every piece it touches
 /// into at most four: the strips before and after it along x, whole across, and what is left of its
 /// own span either side of it.
-pub(crate) fn rect_without(whole: (f32, f32, f32, f32), holes: &[(f32, f32, f32, f32)]) -> Vec<(f32, f32, f32, f32)> {
+pub fn rect_without(whole: (f32, f32, f32, f32), holes: &[(f32, f32, f32, f32)]) -> Vec<(f32, f32, f32, f32)> {
     let mut pieces = vec![whole];
     for &(hx0, hz0, hx1, hz1) in holes {
         let mut next = Vec::new();
@@ -3263,7 +3279,7 @@ mod tests {
     use super::*;
 
     fn box_only() -> HomeStructure {
-        HomeStructure { width: 55.0, depth: 89.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(), walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default() }
+        HomeStructure { width: 55.0, depth: 89.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(), walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default() }
     }
 
     /// v0.631 superstructure M1: zones add/remove with unique ids, the zone_types registry parses, and a
@@ -3338,7 +3354,7 @@ mod tests {
             road_edges: Vec::new(),
             zones: Vec::new(),
             rail_nodes: Vec::new(),
-            rail_edges: Vec::new(), shell_finish: Default::default(),
+            rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default(),
         };
         // Baseline: no zones -> generate_meshes still works (existing behavior unchanged).
         let base = hs.generate_meshes();
@@ -3548,7 +3564,7 @@ mod tests {
         let mut h = HomeStructure {
             width: 30.0, depth: 30.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(),
             walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None,
-            structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(),
+            structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default(),
         };
         // A right-angle chain A(0,0) - B(10,0) - C(10,10): B is a degree-2 through-node.
         h.road_nodes.push(RoadNode { id: 1, pos: (0.0, 0.0) });
@@ -3577,7 +3593,7 @@ mod tests {
         let mut h = HomeStructure {
             width: 40.0, depth: 40.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(),
             walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None,
-            structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(),
+            structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default(),
         };
         let base = wall_vcount(&h.generate_meshes());
         // Two train platforms; unpaired -> no track yet.
@@ -3599,7 +3615,7 @@ mod tests {
         let mut h = HomeStructure {
             width: 20.0, depth: 20.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(),
             walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None,
-            structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(),
+            structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default(),
         };
         let n1 = h.unique_road_node_id();
         h.road_nodes.push(RoadNode { id: n1, pos: (2.0, 2.0) });
@@ -3746,7 +3762,7 @@ mod tests {
                     Opening { kind: OpeningKind::Window, at: 10.0, width: 1.5, sill: 1.0, height: 1.2, style: "fixed".into(), open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: Vec::new() },
                 ],
             )],
-            shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(),
+            shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default(),
         };
         let tmp = std::env::temp_dir().join(format!("humanity_home_structure_rt_{}.ron", std::process::id()));
         h.save(&tmp).expect("save");
@@ -3784,7 +3800,7 @@ mod tests {
     fn locks_round_trip_through_save() {
         use crate::lock_types::LockState;
         let h = HomeStructure {
-            width: 20.0, depth: 20.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(),
+            width: 20.0, depth: 20.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default(),
             walls: vec![wall((2.0, 2.0), (2.0, 12.0), vec![
                 Opening { kind: OpeningKind::Door, at: 2.0, width: 1.0, sill: 0.0, height: 2.1, style: "swing".into(), open_dist: 2.6, locked: false, auto_open: false, control_panel: true,
                     locks: vec![

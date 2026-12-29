@@ -106,7 +106,7 @@ where a ring has 34.
    floor's own table deals them (`plot_floor.rs`), the drawn homes' as they stand, your own garden's as you planted it, with each
    greenhouse's own beds. A lamp counts as over a bed if any of the bed is in its 2 x 2 m (lamps.js's rule). Then
    blur it by the beam's patch. When a garden changes, only the squares round it are written again.
-3. **Its size:** the floor is 14,363 m round and 2,670 m long, so 7,182 x 1,335 squares, inside the 8,192 every card must take. Two
+3. **Its size:** the floor is 14,592 m round and 2,670 m long, so 7,296 x 1,335 squares, inside the 8,192 every card must take. Two
    bytes a square and its smaller copies come to 26 MB. It joins up with itself round the ring, so sample it with repeat that way.
 4. **Every surface looks up where it stands,** one look, evened out by the card between squares. A person walks out of a lit garden into
    a dim street, and light spills over a fence into the road as it should. Far gardens take the smaller copies, so nothing shimmers.

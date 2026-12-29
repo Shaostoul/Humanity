@@ -730,7 +730,7 @@ fn a_piece_grows_from_when_the_relay_took_it() {
 /// A LOST MESSAGE IS PUT RIGHT BY THE NEXT CHECK, WITHOUT A REJOIN (review of increment 5,
 /// finding 1, case A, and the same loss of a whole list or of a frame leaving the view). The
 /// relay skips what a socket that fell behind missed and keeps the connection open (relay.rs
-/// `recv_skipping_lag`), so a game can lose any message without a word. The home on r0-30-0: r0-32-0's
+/// post.rs), so a game can lose any message without a word. The home on r0-30-0: r0-32-0's
 /// list holds a neighbour's walls 7 and 8 (seq 4), the Commons' a wall 3 (seq 2), r0-30-0's nothing.
 /// Then three messages are lost: r0-32-0's take-down of wall 7 (seq 5), First Street's whole list, and
 /// the word that the Commons left the view. Nothing else changes on r0-32-0, so no gap in its seq ever
@@ -1883,6 +1883,24 @@ fn a_home_open_to_everybody_opens_when_i_am_near_it() {
     assert!(g.gui.homes.household.open_homes.is_empty(), "another server has other homes");
     household_glue::heard_open_homes(&mut g.gui, &serde_json::json!({ "open": ["r0-32-0"], "shut": [] }));
     assert!(g.gui.homes.household.open_homes.is_empty(), "told as I left: no home opens outside the shared world");
+    g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
+}
+
+/// TWO OPEN HOMES ACROSS ONE STREET (BUG-817): whichever gate I come to is the open one, though I come from the other's; and along the
+/// middle of the street neither takes over from the other.
+/// Seen red 2026-12-25 with a home kept 8 m past where you left it: "second 2, 0 of the way to hers".
+#[test]
+fn the_open_home_across_the_street_opens_as_i_come_to_its_gate() {
+    let mut g = Game::at("r0-30-0");
+    g.holding(Vec::new());
+    g.welcome(serde_json::json!({ "type": "game_welcome", "player_id": 3, "home_plot": { "id": "r0-30-0" }, "open_homes": ["r0-31-0", "r0-32-0"] }));
+    let (hers, his) = (in_plot("r0-32-0", -1.0, 17.0), in_plot("r0-31-0", 35.0, 17.0));
+    let street = hers.x - his.x;
+    assert!((1.0..12.0).contains(&street), "the test's own: a street is between the two gates, not {street} m");
+    let at = |along: f32| Some(his + Vec3::X * street * along);
+    for (second, along, plot) in [(1, 1.0, "r0-32-0"), (2, 0.0, "r0-31-0"), (3, 1.0, "r0-32-0"), (4, 0.55, "r0-32-0"), (5, 0.45, "r0-32-0"), (6, 0.0, "r0-31-0"), (7, 0.55, "r0-31-0")] {
+        assert_eq!(g.open_at(at(along), second).plots, BTreeSet::from([plot.to_string()]), "second {second}, {along} of the way to hers");
+    }
     g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 }
 

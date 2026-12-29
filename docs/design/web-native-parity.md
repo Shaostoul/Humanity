@@ -579,7 +579,7 @@ here and built in rungs, each checked side by side before the next: the app's sn
      key (`apps_page`), held to the app's own in the Rust. The app reads its words from the code still:
      those keys are ready for it. The fold of "How this page works" lost its bold on every page that has
      one. Tests: `scripts/tests/apps-look-web.test.js`, three: one seen red on main at b14c3e8c8, two with
-     the rule for each taken out.
+     the rule for each taken out. A fourth since 2026-12-24 holds the List's columns and headings.
    - **Calculator, 2026-12-22.** One pad as the app's (`calculator.rs`), its functions over its keys and the
      history beside it, where the website had two pads down the middle, one with the functions and one
      without. Its Converter and Currency are only here, and the app's Pulleys only there: Converter would

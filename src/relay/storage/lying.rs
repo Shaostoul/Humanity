@@ -224,7 +224,7 @@ impl Storage {
 
     /// Everything that lies there for anybody, oldest first.
     pub fn all_lying(&self) -> Result<Vec<Lying>, rusqlite::Error> {
-        self.with_conn(|conn| {
+        self.look_up(|conn| {
             let mut all = conn.prepare(&format!("SELECT {COLUMNS} FROM lying_things WHERE to_key IS NULL ORDER BY since_s, id"))?;
             let rows = all.query_map([], |r| Ok(row(r)?.lying))?;
             rows.collect()

@@ -28,10 +28,10 @@ pub const WORDS: usize = 8;
 /// The most lamps the slices hold: with one more there are none, and every pixel asks every lamp.
 pub const MOST: usize = WORDS * 32;
 
-/// Keeps the `most` lamps nearest to `eye`, by how far outside each one's reach it stands, so that a
-/// big lamp far off comes before a small one a little nearer.
-pub fn keep_nearest(lights: &mut Vec<RoomLight>, eye: Vec3, most: usize) {
-    let outside = |l: &RoomLight| ((l.pos - eye).length() - l.range).max(0.0);
+/// Keeps the `most` lamps nearest to one of `eyes` (yours, and where it would be beyond the portal you look through), by
+/// how far outside each one's reach it stands, so that a big lamp far off comes before a small one a little nearer.
+pub fn keep_nearest(lights: &mut Vec<RoomLight>, eyes: &[Vec3], most: usize) {
+    let outside = |l: &RoomLight| eyes.iter().map(|eye| ((l.pos - *eye).length() - l.range).max(0.0)).fold(f32::INFINITY, f32::min);
     lights.sort_by(|a, b| outside(a).total_cmp(&outside(b)));
     lights.truncate(most);
 }
@@ -131,17 +131,27 @@ mod tests {
     }
 
     /// A LAMP MORE THAN THEY HOLD TAKES THE FARTHEST ONE'S PLACE, and the slices stay: the lamps of a
-    /// portal by the eye, last in the list, are kept. Seen red 2026-12-23 with nothing cut: 258 lamps for 256.
+    /// portal by the eye, last in the list, are kept. Seen red 2026-12-23 with nothing cut: 258 lamps for 256;
+    /// and with the own eye asked alone, for the lamp beside the eye beyond a portal: "left: 0, right: 1".
     #[test]
     fn lamp_slabs_hold_a_full_street_and_an_effects_lamps() {
         let mut lights = street();
         let eye = Vec3::new(20.0, -12.0, 10.0);
         let portal = RoomLight::point(eye + Vec3::X * 2.0, [0.4, 0.7, 1.0], 1.5, 3.5);
         lights.extend([portal, portal]);
-        keep_nearest(&mut lights, eye, MOST);
+        keep_nearest(&mut lights, &[eye], MOST);
         assert_eq!(lights.len(), MOST);
         assert_eq!(lights.iter().filter(|l| l.pos == portal.pos).count(), 2, "both of the portal's are kept");
         assert!(bits(&lights, &reach_rows(&lights)).is_some(), "and the slices hold them all");
+        // One by where you would stand beyond a portal is as near as one by you.
+        let beyond = eye + Vec3::X * 2000.0;
+        let far = RoomLight::point(beyond, [1.0; 3], 1.5, 3.5);
+        for (eyes, kept) in [(vec![eye], 0), (vec![eye, beyond], 1)] {
+            let mut lights = [street(), vec![portal, far]].concat();
+            keep_nearest(&mut lights, &eyes, MOST);
+            assert_eq!(lights.iter().filter(|l| l.pos == beyond).count(), kept);
+            assert!(lights.iter().any(|l| l.pos == portal.pos), "yours is kept with it");
+        }
     }
 
     /// The shader cuts the box as this does.

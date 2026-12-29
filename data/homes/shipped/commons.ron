@@ -13,7 +13,8 @@
 //
 // Same metres as the homestead (data/homes/shipped/homestead.ron): x runs ALONG the ship's axis (the
 // cell's 34 m), z runs ROUND the floor (its 55 m). A commons' front is its z = 55 side, on Main
-// Street, as a park's is (data/homes/shipped/park.ron): the door at (17, 55).
+// Street or an avenue, as a park's is (data/homes/shipped/park.ron): the door at (17, 55). Away from
+// one it is open on its own street instead, along x = 0, as a park is.
 //
 //                         MAIN STREET
 //   z=55 +----------------- door (17, 55) ------------------+
@@ -169,6 +170,10 @@
                 layers: [],
             ),
             (a: (23.55, 10.0), b: (28.35, 10.0), height: 3.5, material: 3, openings: [], thickness: Some(0.1), layers: []),
+            // Its lamp posts, each lamp at its head (`lights`).
+            (a: (11.95, 17.0), b: (12.05, 17.0), height: 2.3, material: 1, thickness: Some(0.1)),
+            (a: (21.45, 17.0), b: (21.55, 17.0), height: 2.3, material: 1, thickness: Some(0.1)),
+            (a: (29.45, 6.6), b: (29.55, 6.6), height: 2.3, material: 1, thickness: Some(0.1)),
         ],
         floors: [
             // The hall's roof, 3.5 m over its floor: `finishes` says what lies on it.

@@ -15,7 +15,8 @@
 // small orchards either side of the walks.
 (
     name: "The commons' green",
-    default_for: ["commons"],
+    // The commons with its front on Main Street or an avenue, and the one open on its street.
+    default_for: ["commons", "commons_street"],
     zone: "commons-green",
     // The whole green in mown grass (data/ship/looks.ron, data/ship/lawns.ron), and on round the hall's two ends and its
     // back (the green's further parts in commons.ron).

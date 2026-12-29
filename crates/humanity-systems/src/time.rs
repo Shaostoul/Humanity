@@ -309,6 +309,14 @@ pub fn home_longitude_deg(data: &DataStore) -> f64 {
     data.get::<f64>(HOME_LONGITUDE_KEY).copied().unwrap_or(0.0)
 }
 
+/// THE SHIP'S OWN HOUR on a 24-hour dial (noon at 12): the home's local time, the one clock its daylight,
+/// its street lamps and its lit windows go by, wherever the one who looks at them stands. Noon while no
+/// clock runs.
+pub fn ship_hour(data: &DataStore) -> f32 {
+    let clock = data.get::<std::sync::Mutex<GameTime>>("game_time").and_then(|m| m.lock().ok().map(|g| (f64::from(g.hour), g.hours_per_day)));
+    clock.map_or(12.0, |(hour, day)| (local_hour(hour, home_longitude_deg(data), day) * 24.0 / f64::from(clamp_hours_per_day(day))) as f32)
+}
+
 /// The local hour at longitude `lon_deg` when it is `global_hour` at
 /// longitude 0, on a day of `hours_per_day`: the day's hours are spread
 /// round the planet, so each degree east is `hours_per_day / 360` later.
@@ -1007,6 +1015,30 @@ mod one_clock_tests {
         short.set_elapsed(60.0 * EARTH_DAY_S);
         assert!((short.year_fraction() - 0.5).abs() < 1e-9);
         assert_eq!(short.season, Season::Autumn);
+    }
+
+    /// THE SHIP KEEPS ITS OWN HOUR (BUG-782, 2026-12-24): over Silverdale its noon is 20:10 and its midnight
+    /// 8:10 by the clock of longitude 0, whoever looks; on a longer day its dial still has noon at 12. Seen
+    /// red with that clock's own hour, which the ring's daylight went by for whoever stood outside.
+    #[test]
+    fn the_ship_keeps_its_own_hour() {
+        let at = |hour: f64, day: u32, home: Option<f64>| {
+            let mut data = DataStore::new();
+            let mut clock = GameTime { hours_per_day: day, ..Default::default() };
+            clock.hour = hour as f32;
+            data.insert("game_time", std::sync::Mutex::new(clock));
+            if let Some(lon) = home {
+                data.insert(HOME_LONGITUDE_KEY, lon);
+            }
+            ship_hour(&data)
+        };
+        for (hour, there) in [(20.1667, 12.0), (8.1667, 0.0), (14.1667, 6.0), (2.1667, 18.0)] {
+            let read = at(hour, 24, Some(-122.5));
+            assert!((read - there).abs() < 0.01, "at {hour} the ship reads {read}, not {there}");
+        }
+        assert!((at(18.0, 36, Some(-120.0)) - 4.0).abs() < 0.01, "a day of 36 hours, on a dial of 24");
+        assert_eq!(at(9.5, 24, None), 9.5, "no home hangs anywhere");
+        assert_eq!(ship_hour(&DataStore::new()), 12.0, "no clock runs");
     }
 
     /// The local hour spreads the day's hours round the planet: 15 degrees

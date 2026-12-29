@@ -21,6 +21,7 @@
 //     the language as it was.
 //  5. Settings' language list (web/pages/settings-app.js reflectLanguagePref) holds every language
 //     file by its own name, and the page's markup no list of its own.
+//  6. Each held phone check in phone-path.json reaches the guide step its name promises.
 //
 // RED FIRST (2026-12-08), against web/ as it was before (HOS_WEB_DIR on a copy of it):
 // "i18n.js has no matchLanguage", "i18n-en.js lists no languages", "the guide does not open on the
@@ -88,7 +89,7 @@ function overlay() {
     querySelector(sel) {
       const id = sel.replace(/^#/, '');
       if (!new RegExp('id="' + id + '"').test(el.innerHTML)) return null;
-      return { addEventListener: (type, f) => { clicks[id] = f; } };
+      return { style: {}, removeAttribute() {}, addEventListener: (type, f) => { clicks[id] = f; } };
     },
     querySelectorAll(sel) {
       if (sel !== '.ob-lang') return [];
@@ -108,6 +109,7 @@ async function guide(languages, how) {
   const shown = [];
   p.ctx.document.createElement = () => { const o = overlay(); shown.push(o); return o; };
   Object.assign(p.ctx, {
+    hosOn: require(path.join(WEB, 'shared', 'safe-markup.js')),
     protectedActionLocked: () => false,
     protectedCurrent: () => null,
     generateMnemonic: async () => 'abandon '.repeat(23) + 'art',
@@ -187,6 +189,29 @@ test('the guide opens on the language step; a tap uses the language and keeps it
   assert.strictEqual(g.i18n.getLanguage(), 'es', 'and the language stays');
   g.o.clicks['ob-prev']();
   assert.ok(g.o.innerHTML.includes(es.onboarding.language_title), 'Back returns to the language');
+});
+
+test('each phone check opens the named step of the first-run guide', async () => {
+  const { pages } = require('../lib/phone-path.json');
+  const g = await guide(['en']);
+  const w = en.onboarding.wizard;
+  const titles = {
+    first_run_language: en.onboarding.language_title,
+    first_run_key: w.welcome,
+    first_run_phrase: w.phrase_title,
+    first_run_what: w.what,
+    first_run_people: w.people,
+    first_run_ready: w.ready,
+  };
+  const count = g.ctx.onboardSteps().length;
+  for (let i = 0; i < count; i++) {
+    if (i) g.o.clicks['ob-next']();
+    const page = pages.find((p) => p.then === 'wizard:' + i);
+    assert.ok(page && page.held, 'missing phone check for step ' + (i + 1));
+    assert.ok(titles[page.name] && unescape(g.o.innerHTML).includes(titles[page.name]),
+      page.name + ' opens the wrong step (' + (i + 1) + ')');
+    assert.strictEqual(g.o.innerHTML.includes('id="ob-skip"'), i < count - 1, 'Skip only before the last step');
+  }
 });
 
 test('a browser naming French opens a first run in French; a reopened guide keeps the language', async () => {

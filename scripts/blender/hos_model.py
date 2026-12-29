@@ -28,7 +28,7 @@ import time
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(HERE, "surfaces.json"), encoding="utf-8") as f:
@@ -357,6 +357,36 @@ class Model:
         bpy.context.view_layer.objects.active = o
         bpy.ops.object.convert(target="MESH")
         return self._finish(surface)
+
+    def sheet(self, surface, rows, thick=0.004):
+        """Cloth, or a thin board that is no box: `rows` of points, each row as long as the next, joined into
+        a skin `thick` metres through, so that it is there from both sides (an awning, a parasol, a gable)."""
+        n = len(rows[0])
+        mesh = bpy.data.meshes.new("sheet")
+        mesh.from_pydata([p for row in rows for p in row], [],
+                         [(i * n + k, i * n + k + 1, (i + 1) * n + k + 1, (i + 1) * n + k) for i in range(len(rows) - 1) for k in range(n - 1)])
+        o = bpy.data.objects.new("sheet", mesh)
+        self.scene.collection.objects.link(o)
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.mesh.remove_doubles(threshold=1e-5)
+        bpy.ops.mesh.normals_make_consistent(inside=False)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        s = o.modifiers.new("skin", "SOLIDIFY")
+        s.thickness, s.offset = thick, 0.0
+        bpy.ops.object.modifier_apply(modifier="skin")
+        return self._finish(surface)
+
+    def lean(self, o, degrees, along="x", about=None):
+        """Turn the finished part `o` about a line `along` x, y or z, through its own middle (a leg that
+        stands at a slant) or through the point `about` (a crate and all that is in it, tipped forward)."""
+        co = [v.co for v in o.data.vertices]
+        mid = Vector(about or [(min(c[k] for c in co) + max(c[k] for c in co)) / 2 for k in range(3)])
+        o.data.transform(Matrix.Translation(mid) @ Matrix.Rotation(math.radians(degrees), 4, along.upper()) @ Matrix.Translation(-mid))
+        return o
 
     # ---- Done -----------------------------------------------------------------------------------
 

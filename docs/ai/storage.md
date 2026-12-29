@@ -74,13 +74,15 @@ reports_v2     (id, reporter_key, target_key, context, reason, note, evidence, e
                -- a report with a held item (below) is kept while the item is.
                -- REPLACED the old name-and-reason `reports` table, which is dropped at start.
 game_home_guests (world_id, plot_id, owner_did, who)   -- whose home is open to 'friends' or 'everybody'; no row: nobody. Counts only while owner_did holds plot_id (home_guests.rs, 2026-12-25)
+game_home_copies (world_id, owner_did, copy)           -- the copy of a home that visitors are shown (home_copies.rs, 2026-12-25): open to 'everybody', zlib of a HomeCopy the
+               -- server read and wrote anew, without its name; otherwise sealed to those who may come in (home_seal.rs), which it cannot read. Exported as its size, erased. Deleted when `who` changes and at the app's word; trigger game_home_copies_go deletes it with the game_plots row
 game_plots     (world_id, plot_id, owner_did, assigned_at, last_here_day (alter))
                -- who holds which home of the ship (storage/plots.rs). last_here_day: the day the holder was last here, in days
                -- since 1970, for homes_away.rs (2026-12-24); 0 = not known, never "long ago"; read by nothing else, sent to nobody
 world_pieces   (piece_id, world_id, frame, blueprint_id, pos_x.., rot_x.., scale_x.., owner_did, placed_at, state_json, packed_for (alter))
                -- what is built on the ship (storage/world_pieces.rs). packed_for: whose home it stood on when that home went to
                -- somebody else; such a row stands nowhere: a query for what STANDS says packed_for IS NULL
-homes_let_go   (world_id, owner_did, kind, days)  -- whose home went while they were away, until they have one again; WITHOUT ROWID; exported and erased
+homes_let_go   (world_id, owner_did, kind, days)  -- whose home went while they were away (or whose plot left the ship: kind "", days 0), until they have one again; WITHOUT ROWID; exported and erased
 held_items     (id, package, report_id, author_key, stamp, channel, file_count, parts, sealed_bytes, sealed_to, card_at,
                 name_hashes, held_by, held_at, delete_after, legal_hold_until, exported_count)
                -- hide and keep (2026-11-20, storage/held.rs): one row per hidden post, its sealed package in data/held/<package>/;

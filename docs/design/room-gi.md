@@ -303,6 +303,9 @@ A solid floor slab stops lamp light and sunlight, in the lighting and in the roo
   and an unlisted slab leaks.
 - **Lamps.** In frag_tail's light loop, after the range reject, a light with a run skips the
   fragment when the line to it crosses a slab of the run.
+- **On a ring** (2026-12-24, BUG-785): the floor is laid in flat plates, each turned a little to the next, and a slab on
+  another plate than the eye's is turned with what is drawn there (`OccluderSlab::laid`). A layer row carries its plane,
+  how much it leans and its height where z is 0, in the w of its two corners. A light's one-layer shortcut is for level layers only.
 - **The sun.** `sun_shadow_offset` asks the floors first (then the map, now `sun_map_offset`),
   ahead of the map's shadows-off return, so a floor stops the sun with sun shadows off; the tail's
   sun term and the four in-entry `sun_shadow` sites all go through it (the BUG-060 rule by
@@ -570,6 +573,13 @@ than the colour's own). The next rung for a near neighbour is its lamps in the
 fragment loop once its party wall's shadow is assured, and then its rooms
 resident, when the probes would need the unlit lamps' first arrival the same way.
 
+**The open home you are in** (2026-12-25, `ShipRooms::aboard`) is no neighbour to the light any more: while you
+are in it (`OpenPlots::lit`, which already puts its lamps in the fragment loop) its rooms are given with the
+ship's own, first in the list, so they hold probes, have windows, and their floors keep a lamp's light on its
+storey. Before, a visitor saw one colour a room, and the lamps upstairs shone through the ceiling. It costs no
+more probes: the budget goes to the rooms round you, as in your own home. The other half of two homes with a room
+between them is lit so too, from either half.
+
 ### The room grid (the pick's cost, 2026-12-23)
 
 A pixel in no room (the street, a
@@ -617,6 +627,15 @@ building stands along them (`walls_of`). The dev request `{"windows_light":"0"}`
 Left out: what stands outside a window (the house next door) does not hide the sky from it; a wall that
 is not square to the room has no openings; nor do a neighbour's rooms, or walls that are glass from end
 to end.
+
+**A hall that stands open to a garden** (2026-12-24): the Commons' mess hall has no wall over 6.8 m of its south side. The
+walk that finds a ship's rooms goes on through the gap, so hall and court were one room, over half of it under the open air. A
+room under the open air takes the ring's own light by how much open air lies within 4 m of a spot: at noon the hall's walls and
+the middle of its ceiling were black, and the ceiling's edges white. `humanity-ship`'s `open_halls.rs` finds such a hall by its
+roof instead, and `engine/room_gi.rs` `hall_boxes` gives the room light a closed box for it, with an opening from floor to
+ceiling where no wall stands. Being the smaller box it is the one its walls, floor and tables pick. A roof with more than 0.4 of its edge
+open, a porch or a market's awning, stays part of the open air. A home's half of the room it shares with the home behind
+(joined-homes.md) is left out too: what is past its open side is the other half, not a garden.
 
 It costs nothing that can be told from the noise: the rays are the same number, and what a wall's opening lets in is worked
 out once a frame (measured 2026-12-23 in the kitchen and in the hut, on and off).
@@ -768,3 +787,18 @@ world with 0 panics.
    (JCGT 2021), so a probe that lands inside a cupboard moves out of it and is of use.
 3. **Portals.** Windows and doorways pass the next room's one colour since 2026-12-23
    (section 3); glass walls, and the neighbouring room's own probes read at the opening, are next.
+
+## A hall that stands on a planet (2026-12-27)
+
+Every room is a box square to the rooms' axes, and all the room light's sums count on that. Aboard, those are the picture's own axes. A town hall
+on Earth stands turned in the world, so its rooms keep the hall's own metres and only what goes in is turned (`src/renderer/room_stands.rs`):
+
+- **On the processor**, once a frame in `update_room_gi(shift, hall, eye, sky_up)`: the eye, the lamps, the Sun and the sky's up, and in
+  `gather_room_things` what stands in the rooms, people included.
+- **On the graphics card**, by three rows in the room table's header (`GiHeader.to_rooms`): `gi_at` turns a point, `gi_way` a direction. Whoever asks for
+  a room with a point of the picture goes by them; `every_way_into_a_room_is_turned` reads the shaders and holds them to it. Aboard the rows change nothing.
+- **Under a planet's sky** a place in such a hall has its room's light and not the sky's (`in_a_hall`). Outdoors it is the 16 looks round
+  (83-open-sky.wgsl); indoors those gave bands, and they are not asked there any more. The hall's windows still mirror the sky.
+- **Who says so:** `engine/room_gi.rs` `stand_in`, on every frame, with the hall's rooms, openings and where it stands. While there is a hall it alone has room light.
+- **Not yet:** pictures of its rooms for mirrors (shiny things take the room's six faces, as on Medium), and its roof as a floor slab (the
+  Sun's shadow maps keep the Sun out). **Not seen in the game yet, and the graphics card's own test (`pane_room_tests`) not run.**

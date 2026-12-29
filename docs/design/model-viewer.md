@@ -54,7 +54,7 @@ view takes the height they leave, so Close always sits inside its panel. The cha
 (`widgets::dialog::body_room`); the Files page's middle pane fits it to the pane. Held by
 `the_chat_3d_window_keeps_its_close_button_inside_it_at_every_size` and
 `the_files_3d_view_keeps_its_close_button_inside_its_pane_at_every_size` (screens of 1024x640 to
-2560x1440, Font Size 100% to 200%). The website puts Close at the top of the view, so it has no twin
+2560x1440, size 100% to 200%). The website puts Close at the top of the view, so it has no twin
 of the defect.
 
 ## Words (both apps, exactly)

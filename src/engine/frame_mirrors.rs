@@ -106,6 +106,8 @@ pub(crate) fn run(state: &mut EngineState) {
         let quest_reg =
             state.data_store.get::<QuestRegistry>("quest_registry");
         state.gui_state.player.quests.clear();
+        // A guest has no home aboard: what is done at home waits (`QuestDef::needs_home`).
+        let away = state.gui_state.home_put_away();
         let now_s = humanity_systems::time::elapsed_now(&state.data_store);
         for (tracker, _ctrl, vitals, intake) in state
             .game_world
@@ -122,7 +124,8 @@ pub(crate) fn run(state: &mut EngineState) {
                 let hud = tracker.hud_quest().map(|a| a.quest_id.as_str());
                 for active in &tracker.active_quests {
                     let mut q = crate::gui::GuiQuest::active(quest_reg, active, w);
-                    q.tracked = hud == Some(active.quest_id.as_str());
+                    q.waits_for_home = away && quest_reg.and_then(|r| r.get(&active.quest_id)).is_some_and(|d| d.needs_home);
+                    q.tracked = hud == Some(active.quest_id.as_str()) && !q.waits_for_home;
                     q.keep_line = quest_reg
                         .and_then(|r| r.get(&active.quest_id))
                         .and_then(|d| d.steps.get(active.current_step))
@@ -130,6 +133,8 @@ pub(crate) fn run(state: &mut EngineState) {
                     state.gui_state.player.quests.push(q);
                 }
             });
+            // What a guest can do comes before what waits for a home (BUG-848).
+            crate::gui::GuiQuest::waiting_last(&mut state.gui_state.player.quests);
             for cid in &tracker.completed_quests {
                 state.gui_state.player.quests.push(crate::gui::GuiQuest::completed(quest_reg, cid));
             }
@@ -158,7 +163,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     .values()
                     .filter(|d| !openings.iter().any(|(start, quest)| *quest == d.id && *start != my_start))
                     // Never one whose home lacks what its steps use (`QuestDef::starts`).
-                    .filter(|d| d.offered_to(&my_start))
+                    .filter(|d| d.offered_to(&my_start) && !(away && d.needs_home))
                     .filter(|d| {
                         !tracker.is_active(&d.id)
                             && !tracker.is_completed(&d.id)

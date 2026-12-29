@@ -16,6 +16,9 @@
 //! FILL YOUR BOTTLES fills every empty water vessel the backpack holds from the ship's water,
 //! the same online and offline, and counts the litres on the same meter.
 //!
+//! IN THE MALL TOO (2026-12-28): the cafe's counter and the food hall's six each have a store in reach
+//! (data/food/ship_stores.ron), so a newcomer's first meal is beside the square they arrive in.
+//!
 //! Both are done at the counter: within the reach of every interaction (5 m, the walk-up
 //! card's own reach) of a serving counter ON YOUR FLOOR (ship homes increment 7: a counter on the
 //! floor above, right over your head, is not in reach; crates/humanity-ship/src/moves.rs `on_my_storey`, the one
@@ -48,7 +51,7 @@ pub fn walk_to_counter() -> &'static str {
 /// a meal and water. Nothing else does, however much it looks like furniture.
 pub fn card_offers_meal(machines: Option<&humanity_ship::machines::MachineHome>, selected_id: Option<&str>) -> bool {
     let (Some(m), Some(id)) = (machines, selected_id) else { return false };
-    m.instances.iter().any(|i| i.id == id && i.machine == COUNTER_TYPE)
+    m.kind_of(id) == Some(COUNTER_TYPE)
 }
 
 /// How far `from` (the player's eyes) is from the nearest serving counter's walk-up label ON
@@ -60,7 +63,7 @@ pub fn nearest_counter_m(machines: Option<&humanity_ship::machines::MachineHome>
     let m = machines?;
     labels
         .iter()
-        .filter(|l| m.instances.iter().any(|i| i.id == l.machine_id && i.machine == COUNTER_TYPE))
+        .filter(|l| m.kind_of(&l.machine_id) == Some(COUNTER_TYPE))
         .filter(|l| humanity_ship::moves::on_my_storey(from.y, l.pos.y))
         .map(|l| l.pos.distance(from))
         .min_by(|a, b| a.total_cmp(b))

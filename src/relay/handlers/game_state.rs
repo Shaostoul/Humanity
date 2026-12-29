@@ -8,8 +8,12 @@
 //! headless clients) can perceive the world through structured data instead of
 //! rendered frames.
 
+use crate::relay::crowd::ground::Ground;
+use crate::relay::crowd::walker::Walker;
+use crate::relay::crowd::Crowd;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::sync::Arc;
 
 // ── Snapshot / entity types ──
 
@@ -357,9 +361,9 @@ pub struct GameWorld {
     pub tick_rate: f32,
     /// The ship's rooms: its shared zones and the labelled volumes in them, from the ship file
     /// (ship_world.rs `shared_rooms`; increment 3, until which these were the Pioneer's).
-    pub rooms: Vec<ShipRoom>,
+    pub rooms: Arc<Vec<ShipRoom>>,
     /// Where each of them is (ship_world.rs).
-    pub room_finder: super::ship_world::RoomFinder,
+    pub room_finder: Arc<super::ship_world::RoomFinder>,
     /// The ship file's id ("mothership-1").
     pub ship_name: String,
     /// Crew chore catalog from data/npc/chores.ron. Empty when the file is
@@ -402,33 +406,35 @@ pub struct GameWorld {
     /// a game, which names its ship, is then refused at the join with its own reason
     /// ("no_ship", home_plots.rs `refused_join`), and a join naming no ship (a scripted
     /// player) spawns where `default_spawn_position` says, with no plot.
-    pub ship_plots: humanity_ship::ship_structure::ShipPlots,
+    pub ship_plots: Arc<humanity_ship::ship_structure::ShipPlots>,
     /// How fast a person may move aboard and who is in view of whom (increment 4,
     /// data/ship/shared_world.ron; crates/humanity-ship/src/moves.rs).
     pub rules: humanity_ship::moves::SharedWorldRules,
-    /// Each player's allowance and corrections, by entity id (move_check.rs). Never saved.
-    pub moves: HashMap<u64, super::move_check::MoveState>,
+    /// Each player's own cell, by entity id (crowd/walker.rs): where they are, their allowance and corrections, their newest
+    /// move, whom they see. Never saved.
+    pub walkers: HashMap<u64, Arc<Walker>>,
+    /// Everybody who walks here, apart from the world's lock (crowd/mod.rs). Never saved.
+    pub crowd: Arc<Crowd>,
+    /// How many times somebody had stepped when `entities` were last brought up to date (`places_now`).
+    pub(crate) places_at: u64,
     /// Which homes each player was let into, by entity id (home_doors.rs). Never saved.
-    pub home_doors: super::home_doors::HomeDoors,
+    pub home_doors: super::home_doors::Doors,
     /// The ship file's transit links in its shared zones (crates/humanity-ship/src/transit.rs), what a declared
     /// jump there is checked against. Empty on today's ship, which has no teleporter aboard.
-    pub transit: Vec<humanity_ship::transit::TransitLink>,
+    pub transit: Arc<Vec<humanity_ship::transit::TransitLink>>,
     /// How far it is right round the ship's floor, metres (`Floor::round_m`): the speed check measures the shorter way.
     pub round_m: Option<f32>,
     /// The ship's tram tracks: by their timetable the relay knows a ride from a leap (move_check.rs).
-    pub tracks: Vec<humanity_ship::tram::KeptTrack>,
+    pub tracks: Arc<Vec<humanity_ship::tram::KeptTrack>>,
     /// Each vehicle's own speed, metres a second, by its item id (data/vehicles/kits.ron): what a
     /// move declared as driving may go at, when faster than on foot.
-    pub vehicle_speeds: HashMap<String, f32>,
+    pub vehicle_speeds: Arc<HashMap<String, f32>>,
     /// The bunks that stand on the ship for people no home is free for (data/ship/barracks.ron).
     pub bunks: u32,
     /// Which homes are lived in, as everyone is told it (home_plots.rs). Never saved.
     pub lived_in: super::home_plots::LivedIn,
-    /// Who is in view of whom (game_interest.rs): a player's moves go to the players in view of
-    /// them, not to every socket. Never saved.
-    pub interest: super::game_interest::Interest,
-    /// The newest move of each player, on its way to them (game_moves.rs). Never saved.
-    pub moves_out: super::game_moves::MovesOut,
+    /// Who is which sun over the town square's floor map (map_suns.rs). Never saved.
+    pub map_suns: super::map_suns::MapSuns,
     /// The building pieces kept in the shared world, and which frames each player has in view
     /// (ship homes increment 5, shared_build.rs). Each piece is its own database row.
     pub pieces: super::shared_build::PieceBook,
@@ -451,7 +457,7 @@ pub struct HomeAssignment {
     /// The start asked for when no plot of its kind was free and the player held none: why they
     /// are a guest. None for a player with a plot, and for a guest whose join named no ship.
     pub full: Option<String>,
-    /// They are a guest because homes on this server are not open yet (homes_away.rs `may_have_one`).
+    /// They are a guest because homes on this server are not open yet and none is held for them (homes_away.rs `homes_for`).
     pub not_open: bool,
     /// For a guest: every offered start with how many homes of its kind can be had now (homes_away.rs
     /// `to_be_had`), in the starts file's order. Empty for a player with a plot. Counts only: never who holds the
@@ -517,7 +523,7 @@ pub fn start_of_kind(starts: &humanity_ship::starts::Starts, kind: &str) -> Stri
 ///                an EMPTY ship (a game whose own ship did not load; round 4 of the 1b
 ///                review: "" was refused as another ship, or, on a relay with no ship,
 ///                taken as this one). One without the field (a scripted player or an AI
-///                agent that has not asked /api/server-info) is a guest in the Commons (the
+///                agent that has not asked /api/server-info) is a guest (the
 ///                second review of 1b: such a join used to claim a plot for good, so two
 ///                quick test bots filled the ship).
 ///   `home_spawn` [x, z], the player's own home's door, plot-local metres: they arrive there
@@ -671,13 +677,14 @@ impl GameWorld {
     /// docs/design/ship-homes-and-logistics.md): its plots and rooms from the ship file, then
     /// the crew's chores, the ship's stores, and the crew, furniture and stores in the rooms.
     pub fn new() -> Self {
+        let rules = humanity_ship::moves::SharedWorldRules::load(std::path::Path::new("data"));
         let mut world = Self {
             entities: HashMap::new(),
             next_entity_id: 1,
             game_time: 0.0,
             time_scale: crate::relay::storage::default_world_time_scale(),
             tick_rate: 20.0,
-            rooms: Vec::new(),
+            rooms: Default::default(),
             room_finder: Default::default(),
             ship_name: String::new(),
             chores: Vec::new(),
@@ -692,13 +699,15 @@ impl GameWorld {
             air_holes: Vec::new(),
             unread_at_start: None,
             ship_plots: Default::default(),
-            rules: humanity_ship::moves::SharedWorldRules::load(std::path::Path::new("data")),
-            moves: HashMap::new(),
+            crowd: Arc::new(Crowd::new(Ground::bare(rules.clone()))),
+            rules,
+            walkers: HashMap::new(),
+            places_at: 0,
             home_doors: Default::default(),
-            transit: Vec::new(),
+            transit: Default::default(),
             round_m: None,
-            tracks: Vec::new(),
-            vehicle_speeds: super::move_check::vehicle_speeds(std::path::Path::new("data")),
+            tracks: Default::default(),
+            vehicle_speeds: Arc::new(super::move_check::vehicle_speeds(std::path::Path::new("data"))),
             bunks: humanity_ship::barracks::Barracks::load(std::path::Path::new("data")).map_or_else(
                 |e| {
                     tracing::error!("Game: no bunks to give: {e}");
@@ -707,8 +716,7 @@ impl GameWorld {
                 |b| b.bunks_standing(),
             ),
             lived_in: Default::default(),
-            interest: Default::default(),
-            moves_out: Default::default(),
+            map_suns: Default::default(),
             pieces: Default::default(),
             // Before the ship, whose load counts each start's plots (increment 6).
             starts: humanity_ship::starts::Starts::load(std::path::Path::new("data")),
@@ -716,6 +724,8 @@ impl GameWorld {
         world.load_ship();
         world.load_chores();
         world.populate_ship_entities();
+        world.crowd.follow(&world);
+        world.crowd.crew_is(world.crew());
         world
     }
 
@@ -770,9 +780,10 @@ impl GameWorld {
             Ok(ship) => {
                 let mut p = humanity_ship::ship_structure::ShipPlots::of_ship(&ship);
                 // Its respawners (a cabin block's, General Services'), from the ship's machine
-                // rows: where a respawn's join may ask to wake (game-setting-and-intro.md rung 2).
-                p.read_wake(&ship, std::path::Path::new("data"));
-                tracing::info!("Game: ship {} ({}) has {} plot(s) and {} respawner(s) of its own", p.ship_id, p.ship_hash, p.plots.len(), p.wake.len());
+                // rows: where a respawn's join may ask to wake (game-setting-and-intro.md rung 2);
+                // and the spots newcomers arrive on.
+                p.read_rows(&ship, std::path::Path::new("data"));
+                tracing::info!("Game: ship {} ({}) has {} plot(s), {} respawner(s) of its own and {} spots to arrive on", p.ship_id, p.ship_hash, p.plots.len(), p.wake.len(), p.arrivals.spots.len());
                 // Each start a player may ask for, and how many plots of its kind the ship has
                 // (increment 6): a start whose kind has no plot here can never be given.
                 for s in self.starts.offered() {
@@ -781,13 +792,13 @@ impl GameWorld {
                         n => tracing::info!("Game: the {} start has {n} {} plot(s)", s.id, s.plot_kind),
                     }
                 }
-                self.home_doors = super::home_doors::HomeDoors::of(&p);
-                self.ship_plots = p;
+                self.home_doors = super::home_doors::Doors::of(&p);
+                self.ship_plots = Arc::new(p);
                 self.load_ship_rooms(&ship);
                 // Its transit links, by id (increment 4): a declared jump in a shared zone must be one.
-                self.transit = ship.transit_links();
+                self.transit = Arc::new(ship.transit_links());
                 self.round_m = ship.round_m();
-                self.tracks = ship.tram_tracks().iter().map(|t| t.kept()).collect();
+                self.tracks = Arc::new(ship.tram_tracks().iter().map(|t| t.kept()).collect());
                 // Where pieces may be built, and what they may be (increment 5, shared_build.rs).
                 self.pieces.set_ship(&ship);
             }
@@ -810,7 +821,9 @@ impl GameWorld {
     /// Furnish each room (data/ships/room_equipment.ron, by room type; one in several parts, as a street is, in its first), stand the ship's food
     /// stores (ship_stores.rs), and put each crew member (data/npc/crew.ron) at work.
     fn populate_ship_entities(&mut self) {
-        let rooms: Vec<ShipRoom> = self.rooms.iter().filter(|r| humanity_ship::room_types::whole_room(&r.id) == r.id).cloned().collect();
+        // The town centre beside Main Street is the one with a crew and with furniture an AI agent is told of.
+        let ours = |r: &&ShipRoom| humanity_ship::room_types::whole_room(&r.id) == r.id && super::ship_world::beside_main_street(r);
+        let rooms: Vec<ShipRoom> = self.rooms.iter().filter(ours).cloned().collect();
         for room in &rooms {
             let room_center = super::ship_world::room_point(room, None);
             // Spread the room's furniture (data/ships/room_equipment.ron, by room type) on a
@@ -968,6 +981,7 @@ impl GameWorld {
             last_update: self.game_time,
         };
         self.entities.insert(id, entity);
+        self.walkers.insert(id, Arc::new(Walker::new(id, owner_key, spawn_pos, &self.rules.moving)));
         id
     }
 
@@ -1260,7 +1274,8 @@ impl GameWorld {
     /// for a start nobody may choose, `Starts::resolve`), claimed now (`Storage::claim_plot`,
     /// one plot per player and one player per plot, enforced by the table), arriving at their
     /// own home's door on it, else in its middle. With no plot of that kind free, or for a join
-    /// naming no ship, they are a guest in the Commons, and a guest's welcome says which kinds
+    /// naming no ship, they are a guest, at a free spot by the map in the first town's square
+    /// (`humanity_ship::arrivals`), and a guest's welcome says which kinds
     /// are free (`add_to_welcome`). A join naming ANOTHER ship never gets here (refused at the
     /// join). A storage error makes them a guest too (logged): a join is never refused over a
     /// plot.
@@ -1269,9 +1284,6 @@ impl GameWorld {
         let asked = self.start_asked(join);
         let all: Vec<&str> = sp.plots.iter().map(|p| p.id.as_str()).collect();
         let owner = plot_owner_id(owner_key);
-        // Whoever holds one keeps it; while homes are not open nobody else is given any.
-        let may = super::homes_away::may_have_one(db, owner_key);
-        let of_kind = if may { self.plot_ids_of_kind(&asked.plot_kind) } else { Vec::new() };
         let (mut full, mut not_open) = (None, false);
         let held = if all.is_empty() {
             None
@@ -1279,10 +1291,11 @@ impl GameWorld {
             tracing::info!("Game: a player names no ship (or not ours, {}); a guest, no plot claimed", sp.ship_hash);
             None
         } else {
-            match db.claim_plot(&sp.ship_id, &owner, &all, &of_kind) {
+            // Whoever holds one keeps it; while homes are not open a new one goes only to the person it is held for.
+            match db.claim_plot(&sp.ship_id, &owner, &all, &super::homes_away::homes_for(self, db, &asked.plot_kind, owner_key)) {
                 Ok(None) => {
-                    full = may.then(|| asked.id.clone());
-                    not_open = !may;
+                    not_open = !<super::homes_away::Rules as crate::relay::owner_rules::OwnerRules>::load(db).open;
+                    full = (!not_open).then(|| asked.id.clone());
                     None
                 }
                 Ok(id) => id,
@@ -1306,21 +1319,30 @@ impl GameWorld {
         let spawn = match (woke, &plot, sp.guest_spawn) {
             (Some(at), _, _) => at,
             (None, Some(p), _) => p.arrival(join.door),
-            (None, None, Some(g)) => g,
+            (None, None, Some(g)) => sp.arrivals.free(self.people_but(owner_key), rand::random()).unwrap_or(g),
             (None, None, None) => {
                 let d = self.default_spawn_position();
                 glam::Vec3::new(d[0], d[1], d[2])
             }
         };
         let start = plot.as_ref().map(|p| start_of_kind(&self.starts, &p.kind)).unwrap_or_default();
-        let free = if plot.is_none() && !all.is_empty() { super::homes_away::to_be_had(self, db) } else { Vec::new() };
+        let free = if plot.is_none() && !all.is_empty() { super::homes_away::to_be_had(self, db, owner_key) } else { Vec::new() };
         HomeAssignment { plot, spawn: [spawn.x, spawn.y, spawn.z], start, full, not_open, free }
     }
 
-    /// The ids of this ship's plots of `kind`, in the ship file's order: where a start of that
-    /// kind is claimed from.
+    /// Where everybody aboard but `owner_key` is, players and crew (their eyes, ship metres).
+    fn people_but<'a>(&'a self, owner_key: &'a str) -> impl Iterator<Item = glam::Vec3> + 'a {
+        let person = move |e: &&GameEntity| match e.entity_type.as_str() {
+            "player" => e.owner.as_deref() != Some(owner_key),
+            _ => e.components.get("role").is_some(),
+        };
+        self.entities.values().filter(person).map(|e| glam::Vec3::from(e.position))
+    }
+
+    /// The ids of this ship's plots of `kind`, in the order they are given out (`ShipPlots::nearest_first`): where a start of that
+    /// kind is claimed from, but for the ones held for somebody (homes_away.rs `homes_for`).
     pub fn plot_ids_of_kind(&self, kind: &str) -> Vec<&str> {
-        self.ship_plots.plots.iter().filter(|p| p.kind == kind).map(|p| p.id.as_str()).collect()
+        self.ship_plots.nearest_first().filter(|p| p.kind == kind).map(|p| p.id.as_str()).collect()
     }
 
     /// The start a join asks for. A server never makes a draft for developers (`Start::dev`): asked for one, it gives
@@ -1354,12 +1376,12 @@ impl GameWorld {
             .map(|(id, _)| *id);
         if let Some(id) = id {
             self.entities.remove(&id);
-            // Their allowance and who saw them go with them (increment 4), and the frames they
-            // had in view (increment 5).
-            self.moves.remove(&id);
-            self.home_doors.forget(id);
-            self.interest.forget(id);
-            self.moves_out.forget(id);
+            // Whoever saw them is told so with the next beat (crowd/mod.rs), and the frames they had in view are forgotten
+            // (increment 5).
+            if let Some(w) = self.walkers.remove(&id) {
+                self.crowd.leaves(&w);
+            }
+            self.home_doors.change().forget(id);
             self.pieces.forget(id);
         }
         id
@@ -1372,8 +1394,12 @@ impl GameWorld {
             .map(|(id, _)| *id)
     }
 
-    /// Update an entity's position and rotation. Returns false if entity not found.
+    /// Put an entity somewhere: a player stands there from now on, whatever their game last said (their steps go another
+    /// way, crowd/walker.rs). Returns false if entity not found.
     pub fn update_position(&mut self, id: u64, position: [f32; 3], rotation: [f32; 4]) -> bool {
+        if let Some(w) = self.walkers.get(&id) {
+            w.is_put(&self.crowd, &self.crowd.ground(), position, rotation);
+        }
         if let Some(entity) = self.entities.get_mut(&id) {
             entity.position = position;
             entity.rotation = rotation;
@@ -1466,6 +1492,7 @@ impl GameWorld {
             entity.position[2] = (entity.position[2] + dz).clamp(min_z, max_z);
             entity.last_update = self.game_time;
         }
+        self.crowd.crew_is(self.crew());
         events
     }
 
@@ -2002,7 +2029,7 @@ pub(crate) const SECOND_KIND: &str = "cottage";
 #[cfg(test)]
 pub(crate) fn with_a_second_kind(world: &mut GameWorld, n: usize) {
     let first = world.starts.default_start().plot_kind.clone();
-    let mut homes: Vec<_> = world.ship_plots.plots.iter_mut().filter(|p| p.kind == first).collect();
+    let mut homes: Vec<_> = Arc::make_mut(&mut world.ship_plots).plots.iter_mut().filter(|p| p.kind == first).collect();
     assert!(n < homes.len(), "a second kind of {n} plots leaves the homestead some of the {}", homes.len());
     for p in homes.iter_mut().rev().take(n) {
         p.kind = SECOND_KIND.to_string();
@@ -2072,19 +2099,18 @@ mod tests {
     /// middle of her plot, the usual arrival). The ledger's assertions after it were not reached in
     /// that run. A first run failed earlier, at "General Services' pod": the relay's world read its
     /// plots with `ShipPlots::of_ship` and never the ship's machine rows, which `load_ship` now
-    /// reads (`ShipPlots::read_wake`).
+    /// reads (`ShipPlots::read_rows`).
     #[test]
     fn a_respawn_wakes_at_the_chosen_respawner_and_a_guest_in_general_services() {
         let mut world = GameWorld::new();
         let db = crate::relay::storage::Storage::open_temp("gs_wake");
-        // Ann is given the first homestead (r0-32-0) and Bo the second, across Main Street, each on
-        // a street's part of its own; a residents' pod stands in the middle of Bo's.
+        // Ann is given the first homestead and Bo the second, each on a street's part of its own; a residents' pod stands in the middle of Bo's.
         let street_of = |w: &GameWorld, plot: &str| w.ship_plots.door_zones.iter().find(|(p, _)| p == plot).map(|(_, z)| z.clone()).unwrap_or_else(|| panic!("{plot}'s street"));
-        let second = world.plot_ids_of_kind("homestead")[1].to_string();
-        let (ann_street, bo_street) = (street_of(&world, "r0-32-0"), street_of(&world, &second));
+        let [first, second] = [0, 1].map(|i| world.plot_ids_of_kind("homestead")[i].to_string());
+        let (ann_street, bo_street) = (street_of(&world, &first), street_of(&world, &second));
         assert_ne!(ann_street, bo_street, "every plot has a street of its own");
         let pod_eye = super::super::ship_world::room_point(world.rooms.iter().find(|r| r.id == bo_street).expect("Bo's street is a room"), None);
-        world.ship_plots.wake.push(humanity_ship::respawners::ShipWake { zone: bo_street.clone(), eye: glam::Vec3::from(pod_eye), residents: true });
+        Arc::make_mut(&mut world.ship_plots).wake.push(humanity_ship::respawners::ShipWake { zone: bo_street.clone(), eye: glam::Vec3::from(pod_eye), residents: true });
         let respawn = |key: &str, start: Option<&str>, wake: serde_json::Value| {
             let mut raw = serde_json::json!({ "type": "game_join", "ship_hash": world.ship_plots.ship_hash, "wake": wake });
             if let Some(s) = start {
@@ -2097,8 +2123,8 @@ mod tests {
 
         let ann = respawn("a11ce0", Some("homestead"), serde_json::json!({ "place": "home", "at": [10.0, 3.0, 20.0] }));
         let plot = ann.plot.clone().expect("Ann holds a homestead");
-        assert_eq!(plot.id, "r0-32-0", "Ann is given the first homestead");
-        let want = glam::Vec3::new(plot.origin.0 + 10.0, plot.origin.1 + 3.0 + humanity_ship::ship_structure::SPAWN_EYE_HEIGHT_M, plot.origin.2 + 20.0);
+        assert_eq!(plot.id, first, "Ann is given the first homestead");
+        let want = plot.home_to_ship(glam::Vec3::new(10.0, 3.0 + humanity_ship::ship_structure::SPAWN_EYE_HEIGHT_M, 20.0));
         assert!(near(ann.spawn, want), "Ann wakes upstairs at her pod: left: {:?} right: {want:?}", ann.spawn);
         let gone = respawn("a11ce0", None, serde_json::json!({ "place": "home", "at": [10.0, 3.0, 300.0] }));
         assert!(near(gone.spawn, plot.arrival(None)), "a pod outside her plot is not hers, so she arrives as usual: {:?}", gone.spawn);
@@ -2108,7 +2134,7 @@ mod tests {
         assert!(near(ann_gs.spawn, gs), "anyone may wake in General Services: {:?}", ann_gs.spawn);
 
         let bo = respawn("b0b0b0", None, serde_json::json!({ "place": bo_street }));
-        assert_eq!(bo.plot.as_ref().map(|p| p.id.as_str()), Some(second.as_str()), "Bo is given the second homestead, across Main Street");
+        assert_eq!(bo.plot.as_ref().map(|p| p.id.as_str()), Some(second.as_str()), "Bo is given the second homestead");
         let pod = world.ship_plots.wake_eye(&bo_street, bo.plot.as_ref().map(|p| p.id.as_str())).expect("his street's pod is Bo's");
         assert!(near(bo.spawn, pod), "Bo wakes at his street's pod: {:?}", bo.spawn);
 
@@ -2117,7 +2143,7 @@ mod tests {
         assert!(guest.plot.is_none());
         assert!(near(guest.spawn, gs), "a guest wakes in General Services: {:?}", guest.spawn);
         let arrives = world.assign_home(&db, "e8e8e8", &JoinHome::from_join(&serde_json::json!({ "type": "game_join" })));
-        assert!(near(arrives.spawn, world.ship_plots.guest_spawn.unwrap()), "a guest still ARRIVES in the Commons");
+        assert!(world.ship_plots.arrivals.spots.iter().any(|s| near(arrives.spawn, *s)), "a guest still ARRIVES at the first town's map: {:?}", arrives.spawn);
 
         // The ledger: a line per respawn; none for a plain join.
         let bodies = |key: &str| {
@@ -2221,7 +2247,8 @@ mod tests {
         let (mut world, db) = world_with_two_kinds("full_kind");
         with_a_start_not_offered(&mut world);
         let seconds = world.plot_ids_of_kind(SECOND_KIND).len() as u64;
-        let homesteads = world.plot_ids_of_kind("homestead").len() as u64;
+        // Those somebody can have: with more columns open the hens' is one of the ship's homes, and nobody's.
+        let homesteads = crate::relay::handlers::homes_away::homes_for(&world, &db, "homestead", "").len() as u64;
         for n in 0..seconds {
             let got = world.assign_home(&db, &format!("ca{n:04x}"), &join_asking(&world, Some(SECOND_KIND)));
             assert_eq!(got.plot.map(|p| p.kind), Some(SECOND_KIND.into()), "second-kind holder {n}");
@@ -2234,7 +2261,7 @@ mod tests {
 
         let eve = world.assign_home(&db, "e7e7e7", &join_asking(&world, Some(SECOND_KIND)));
         assert_eq!(eve.plot, None, "no plot of the second kind free: a guest, not a homestead in its place");
-        assert_eq!(eve.spawn, { let g = world.ship_plots.guest_spawn.unwrap(); [g.x, g.y, g.z] }, "in the Commons");
+        assert!(world.ship_plots.arrivals.spots.contains(&glam::Vec3::from(eve.spawn)), "at the first town's map: {:?}", eve.spawn);
         let w = welcome_of(&eve);
         assert_eq!(w["home_full"], SECOND_KIND, "a guest's welcome says which kind was full: {w}");
         assert_eq!(w["home_free"], serde_json::json!({ SECOND_KIND: 0, "homestead": homesteads }), "and how many of each offered kind are free: {w}");
@@ -2279,7 +2306,7 @@ mod tests {
     fn rooms_have_non_zero_size() {
         let world = GameWorld::new();
         assert!(!world.rooms.is_empty(), "the ship's rooms loaded");
-        for room in &world.rooms {
+        for room in world.rooms.iter() {
             assert!(room.size[0] > 0.0, "{} has zero width", room.id);
             assert!(room.size[1] > 0.0, "{} has zero height", room.id);
             assert!(room.size[2] > 0.0, "{} has zero depth", room.id);
@@ -2705,7 +2732,7 @@ mod tests {
                 assert!(!line.contains('—'), "{}'s line has an em dash: {line}", c.name);
             }
         }
-        for r in &world.rooms {
+        for r in world.rooms.iter() {
             let e = equip.iter().find(|e| e.room_type == r.room_type);
             assert!(e.is_some_and(|e| !e.items.is_empty()), "no equipment for room type {} ({})", r.room_type, r.id);
         }

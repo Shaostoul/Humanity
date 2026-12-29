@@ -28,15 +28,19 @@
 
 use glam::{DVec3, Vec3};
 
+use crate::engine::neighbour_rooms::{self, Entered};
 use crate::engine::state::EngineState;
 use crate::renderer::room_openings::{Beyond, RoomOpening};
+use crate::renderer::room_stands::Stands;
 use crate::renderer::RenderObject;
 use crate::renderer::room_probes::{
     merge_slabs, OccluderSlab, RoomBox, FACE_FLOOR, FACE_LID, FACE_NEG_X, FACE_NEG_Z, FACE_POS_X, FACE_POS_Z,
 };
 use humanity_ship::door_panels::PanelPlacement;
 use humanity_ship::fibonacci::RoomInfo;
+use humanity_ship::open_halls::CELL;
 use humanity_ship::home_structure::{perimeter_pieces, FloorSlab, HomeStructure, OPAQUE_CEILING_RGBA, ROOM_DIVIDER_MIN_M, STOREY_EPS};
+use humanity_ship::joined;
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_ship::zone_finder::{Near, ZoneIndex, Zones};
 
@@ -78,10 +82,24 @@ pub(crate) fn rooms_changed(state: &mut EngineState, room_info: &[RoomInfo]) {
     }
     // The level first, so the rooms are laid out once, at the chosen detail.
     apply_detail(state);
-    state.ship_rooms = ShipRooms::of(boxes);
+    lay_rooms(state, boxes);
+}
+
+/// You are in another open home than before, or in none, or it stands as another now (`home_meshes::open_plots_changed`): the
+/// ship's rooms stay, and those of the one you are in come or go.
+pub(crate) fn other_home_entered(state: &mut EngineState) {
+    let own = std::mem::take(&mut state.ship_rooms.own);
+    lay_rooms(state, own);
+}
+
+/// `own`: the ship's rooms (`room_boxes`).
+fn lay_rooms(state: &mut EngineState, own: Vec<RoomBox>) {
+    let ship = state.gui_state.build.ship_structure.as_ref();
+    let rooms = ShipRooms::aboard(ship, own);
     // The floors between storeys: the same build, so a slab added or removed
     // in the editor changes what it blocks on the next frame.
-    let slabs = occluder_slabs(state.gui_state.build.ship_structure.as_ref());
+    let slabs = occluder_slabs(ship);
+    state.ship_rooms = rooms;
     gpu!(state).renderer.set_room_gi_slabs(slabs);
 }
 
@@ -97,33 +115,96 @@ const ROOMS_AGAIN_M: f32 = 25.0;
 /// ground they lie on is cut into the same few squares (`room_probes::RoomGrid`), so a pixel would ask more of them too.
 #[derive(Default)]
 pub(crate) struct ShipRooms {
+    /// The ship's own (`rooms_changed`).
+    own: Vec<RoomBox>,
+    /// The rooms of the open home you are in, the ship's own, then the halls that stand open to a garden (`hall_boxes`).
     boxes: Vec<RoomBox>,
+    /// Those halls' open sides, by their places in `boxes`.
+    ways: Vec<RoomOpening>,
     near: Near,
     /// Where the eye was when the rooms were last chosen. None: not since they changed.
     at: Option<Vec3>,
+    /// The hall on a planet you are at (`stand_in`), and whether the room light has its rooms already.
+    hall: Option<Hall>,
+    hall_given: bool,
+}
+
+/// A HALL THAT STANDS ON A PLANET (2026-12-27), its rooms and their windows and doorways in the hall's own metres, up along +y, and
+/// where that is in the picture this frame. While there is one it alone has room light: the ship is out of sight from there.
+#[allow(dead_code)]
+pub(crate) struct Hall {
+    pub rooms: Vec<RoomBox>,
+    pub openings: Vec<RoomOpening>,
+    pub stands: Stands,
+}
+
+/// You are at `hall`, or at none any more. To be said on every frame, since the picture's zero goes with the eye; the rooms are only
+/// handed on when they are others.
+// Its caller is the town halls' (engine/town_halls.rs `rooms_near`, on claude/earth-town-halls until the two are joined).
+#[allow(dead_code)]
+pub(crate) fn stand_in(state: &mut EngineState, hall: Option<Hall>) {
+    let rooms = &mut state.ship_rooms;
+    let same = match (&rooms.hall, &hall) {
+        (Some(was), Some(now)) => was.rooms == now.rooms && was.openings == now.openings,
+        (None, None) => return,
+        _ => false,
+    };
+    // The ship's are chosen again once the hall is left.
+    rooms.at = rooms.at.filter(|_| same);
+    rooms.hall_given &= same;
+    rooms.hall = hall;
 }
 
 impl ShipRooms {
-    fn of(boxes: Vec<RoomBox>) -> Self {
+    /// `own`, the ship's rooms, with what else `ship` has. THE OPEN HOME YOU ARE IN (2026-12-25) has rooms as yours has: with
+    /// probes, windows and floors that keep a lamp's light on its storey. Until then it was a neighbour to the light, seen from
+    /// the street: one colour a room, and the lamps upstairs shone through the ceiling. Its rooms come first: only the first
+    /// few keep what a shiny thing sees of them (`room_probes::FACE_ROOMS`).
+    fn aboard(ship: Option<&ShipStructure>, own: Vec<RoomBox>) -> Self {
+        let within = ship.map(neighbour_rooms::rooms_you_are_in).unwrap_or_default();
+        let (halls, ways) = hall_boxes(ship);
+        let all = within.into_iter().chain(own.iter().cloned()).collect();
+        Self { own, ..Self::of(all, halls, ways) }
+    }
+
+    fn of(mut boxes: Vec<RoomBox>, halls: Vec<RoomBox>, ways: Vec<RoomOpening>) -> Self {
+        let first = boxes.len();
+        boxes.extend(halls);
+        let ways = ways.into_iter().map(|w| RoomOpening { room: first + w.room, ..w }).collect();
         let near = Near::of(boxes.iter().map(|b| [b.min.x, b.min.z, b.max.x, b.max.z]));
-        Self { boxes, near, at: None }
+        Self { own: Vec::new(), boxes, ways, near, at: None, hall: None, hall_given: false }
     }
 
     /// Those within `ROOMS_NEAR_M` of `eye` (ship metres), in the ship's order; on a ring `round_m` round, those over the line
-    /// half way round it too, where its numbers start again, counted on from the eye.
-    fn round(&self, eye: Vec3, round_m: Option<f32>) -> Vec<RoomBox> {
+    /// half way round it too, where its numbers start again, counted on from the eye. With them their open sides.
+    fn round(&self, eye: Vec3, round_m: Option<f32>) -> (Vec<RoomBox>, Vec<RoomOpening>) {
         let r = ROOMS_NEAR_M;
         let near = |at: Vec3| {
             let away = move |b: &RoomBox| (b.min.x - at.x).max(at.x - b.max.x).max(b.min.z - at.z).max(at.z - b.max.z);
             let there = self.near.around([at.x - r, at.z - r, at.x + r, at.z + r]);
-            there.into_iter().map(|i| &self.boxes[i]).filter(move |b| away(b) <= r).map(move |b| b.shifted(eye - at)).collect::<Vec<_>>()
+            there.into_iter().filter(|&i| away(&self.boxes[i]) <= r).map(move |i| (i, eye - at)).collect::<Vec<_>>()
         };
-        humanity_core::round_the_ring::counted_both_ways(eye, r, round_m).flat_map(near).collect()
+        let rows: Vec<(usize, Vec3)> = humanity_core::round_the_ring::counted_both_ways(eye, r, round_m).flat_map(near).collect();
+        let of = |(room, &(i, off)): (usize, &(usize, Vec3))| {
+            self.ways.iter().filter(move |w| w.room == i).map(move |w| RoomOpening { room, min: w.min + off, max: w.max + off, ..*w }).collect::<Vec<_>>()
+        };
+        let ways = rows.iter().enumerate().flat_map(of).collect();
+        (rows.iter().map(|&(i, off)| self.boxes[i].shifted(off)).collect(), ways)
     }
 }
 
 /// Give the room light the ship's rooms near the eye, when they changed or the eye has gone `ROOMS_AGAIN_M` since.
 fn give_rooms(state: &mut EngineState) {
+    // reuse: site: a hall's rooms are handed on once; with the switch off on every frame.
+    if let Some(hall) = &state.ship_rooms.hall {
+        if !(state.ship_rooms.hall_given && humanity_core::reuse::enabled()) {
+            let (rooms, openings) = (hall.rooms.clone(), hall.openings.clone());
+            state.ship_rooms.hall_given = true;
+            gpu!(state).renderer.set_room_gi_rooms(rooms);
+            gpu!(state).renderer.set_room_gi_openings(openings);
+        }
+        return;
+    }
     let eye = state.home_frame().to_home(state.camera.effective_position());
     // reuse: site: the rooms chosen from here; with the switch off they are chosen again every frame.
     let still = |at: Vec3| (at - eye).length_squared() < ROOMS_AGAIN_M * ROOMS_AGAIN_M;
@@ -132,12 +213,63 @@ fn give_rooms(state: &mut EngineState) {
     }
     state.ship_rooms.at = Some(eye);
     let round_m = state.gui_state.build.ship_structure.as_ref().and_then(|s| s.round_m());
-    let near = state.ship_rooms.round(eye, round_m);
+    let (near, ways) = state.ship_rooms.round(eye, round_m);
     // Their windows and doorways, by the rooms' numbers in this list, each door by its number among the ship's
     // (engine/home_meshes.rs `rebuild_door_panels`), so each frame each door says how far it stands open.
-    let openings = room_openings(state.gui_state.build.ship_structure.as_ref(), &near);
+    let mut openings = room_openings(state.gui_state.build.ship_structure.as_ref(), &near);
+    openings.extend(ways);
     gpu!(state).renderer.set_room_gi_rooms(near);
     gpu!(state).renderer.set_room_gi_openings(openings);
+}
+
+/// The bodies whose rooms the light is given, each with where it stands: the ship's zones and the open home you are in.
+fn bodies<'a>(ship: &'a ShipStructure, entered: &'a Option<Entered>) -> impl Iterator<Item = (&'a HomeStructure, Vec3)> {
+    let zones = ship.zones.iter().map(|z| (&z.body, z.origin_vec()));
+    zones.chain(entered.iter().map(|e| (&e.home().design.body, e.home().plot.origin.into())))
+}
+
+/// THE HALLS THAT STAND OPEN TO A GARDEN (2026-12-24, humanity-ship's open_halls.rs), as closed rooms with an opening for each
+/// side no wall stands on, from the floor to the ceiling. The walk that finds the rooms takes such a hall and its garden for one
+/// room under the open air; its own box is the smaller, so whatever stands in the hall picks the hall. The openings' rooms are
+/// places in the list beside them.
+pub fn hall_boxes(ship: Option<&ShipStructure>) -> (Vec<RoomBox>, Vec<RoomOpening>) {
+    let (mut halls, mut ways) = (Vec::new(), Vec::new());
+    let Some(ship) = ship else { return (halls, ways) };
+    let entered = neighbour_rooms::entered(ship);
+    for (body, o) in bodies(ship, &entered) {
+        for mut hall in body.open_halls() {
+            hall.room.center += o;
+            let b = room_box_in(body, o, &hall.room);
+            let segs = walls_of(body, o, b.min.y, b.max.y);
+            for (side, from, to) in hall.open {
+                let (face, plane, along) = match side {
+                    0 => (FACE_NEG_X, b.min.x, Vec3::Z),
+                    1 => (FACE_POS_X, b.max.x, Vec3::Z),
+                    2 => (FACE_NEG_Z, b.min.z, Vec3::X),
+                    _ => (FACE_POS_Z, b.max.z, Vec3::X),
+                };
+                // The squares it was found by stop short of the walls at its ends: it goes on to those, or to the room's corners.
+                let across = Vec3::X + Vec3::Z - along;
+                let (mut lo, mut hi) = ((from + o.dot(along) - CELL).max(b.min.dot(along)), (to + o.dot(along) + CELL).min(b.max.dot(along)));
+                let mid = (lo + hi) * 0.5;
+                for s in &segs {
+                    let (p, q) = (Vec3::new(s.a.0, 0.0, s.a.1), Vec3::new(s.b.0, 0.0, s.b.1));
+                    let (l0, l1) = (p.dot(along).min(q.dot(along)), p.dot(along).max(q.dot(along)));
+                    let near = (p.dot(across) - plane).abs().min((q.dot(across) - plane).abs()) <= SNAP_REACH_M + s.half;
+                    let runs_along = (p - q).dot(across).abs() < 0.02;
+                    if near && runs_along {
+                        if l1 < mid { lo = lo.max(l1) } else if l0 > mid { hi = hi.min(l0) }
+                    }
+                }
+                if hi - lo > 0.05 {
+                    let at = |t: f32, y: f32| along * t + across * plane + Vec3::Y * y;
+                    ways.push(RoomOpening { room: halls.len(), min: at(lo, b.min.y), max: at(hi, b.max.y), face, passes: 1.0, beyond: Beyond::OpenAir, panel: None });
+                }
+            }
+            halls.push(b);
+        }
+    }
+    (halls, ways)
 }
 
 /// How far beyond a wall the other side is looked at, metres past the wall's own face: over the
@@ -152,6 +284,7 @@ pub fn room_openings(ship: Option<&ShipStructure>, boxes: &[RoomBox]) -> Vec<Roo
         return Vec::new();
     };
     let mut out = Vec::new();
+    let entered = neighbour_rooms::entered(ship);
     for (panel, p) in humanity_ship::door_panels::ship_panel_placements(ship).iter().enumerate() {
         let normal = p.rotation * Vec3::Z;
         let axis = if normal.x.abs() > 0.999 {
@@ -180,7 +313,7 @@ pub fn room_openings(ship: Option<&ShipStructure>, boxes: &[RoomBox]) -> Vec<Roo
                 Some(o) if !boxes[o].open => Beyond::Room(o),
                 // A garden with no roof is the open air; so is wherever no roofed body stands. A room
                 // that is open itself has that light already (renderer/ring_shade.rs).
-                _ if b.open || !in_the_open(ship, at) => continue,
+                _ if b.open || !in_the_open(bodies(ship, &entered), at) => continue,
                 _ => Beyond::OpenAir,
             };
             // The side the wall is on: the first room has it on its far side along the axis.
@@ -196,8 +329,23 @@ pub fn room_openings(ship: Option<&ShipStructure>, boxes: &[RoomBox]) -> Vec<Roo
             if (mid.dot(axis) - plane).abs() > SNAP_REACH_M + p.size.z || size.y < 0.05 || size.dot(along) < 0.05 {
                 continue;
             }
-            out.push(RoomOpening { room, min, max, face, passes: light_through(p, 0.0), beyond, panel });
+            out.push(RoomOpening { room, min, max, face, passes: light_through(p, 0.0), beyond, panel: Some(panel) });
         }
+    }
+    // The other half of a shared room has the same windows onto its own garden, turned half round. They are the home behind's
+    // and in no list of this ship's, so each goes by the one it is the copy of.
+    if let Some(middle) = shared_middle(ship) {
+        let at = |v: Vec3| (v.x - middle.x).abs() + (v.z - middle.z).abs() < 0.05;
+        let whole = |b: &RoomBox| !b.open && at((b.min + b.max) * 0.5);
+        let theirs: Vec<RoomOpening> = out
+            .iter()
+            .filter(|o| o.beyond == Beyond::OpenAir && whole(&boxes[o.room]))
+            .map(|o| {
+                let (p, q) = (half_round(o.min, middle), half_round(o.max, middle));
+                RoomOpening { min: p.min(q), max: p.max(q), face: o.face ^ 1, ..*o }
+            })
+            .collect();
+        out.extend(theirs);
     }
     out
 }
@@ -205,12 +353,11 @@ pub fn room_openings(ship: Option<&ShipStructure>, boxes: &[RoomBox]) -> Vec<Roo
 /// How far past a side of open ground a building is looked for, metres: the verge's own step before a house.
 const BESIDE_M: f32 = 1.5;
 
-/// Whether `at` (ship metres) stands under the open air: in no body, or in one without a roof.
-fn in_the_open(ship: &ShipStructure, at: Vec3) -> bool {
-    ship.zones.iter().all(|z| {
-        let o = z.origin_vec();
-        let top = o + Vec3::new(z.body.width, z.body.height, z.body.depth);
-        z.body.open_roof || !(at.cmpge(o).all() && at.cmple(top).all())
+/// Whether `at` (ship metres) stands under the open air: in none of `bodies`, or in one without a roof.
+fn in_the_open<'a>(mut bodies: impl Iterator<Item = (&'a HomeStructure, Vec3)>, at: Vec3) -> bool {
+    bodies.all(|(body, o)| {
+        let top = o + Vec3::new(body.width, body.height, body.depth);
+        body.open_roof || !(at.cmpge(o).all() && at.cmple(top).all())
     })
 }
 
@@ -237,15 +384,15 @@ pub fn occluder_slabs(ship: Option<&ShipStructure>) -> Vec<OccluderSlab> {
         return Vec::new();
     };
     let mut out = Vec::new();
-    for z in &ship.zones {
-        let o = z.origin_vec();
-        for s in z.body.floors.iter().filter(|s| !s.passes_light()) {
+    let entered = neighbour_rooms::entered(ship);
+    for (body, o) in bodies(ship, &entered) {
+        for s in body.floors.iter().filter(|s| !s.passes_light()) {
             let (x0, z0, x1, z1) = s.rect();
             let (y0, y1) = s.y_range();
             if x1 - x0 <= 0.0 || z1 - z0 <= 0.0 || y1 <= y0 {
                 continue;
             }
-            out.push(OccluderSlab { min: o + Vec3::new(x0, y0, z0), max: o + Vec3::new(x1, y1, z1) });
+            out.push(OccluderSlab::level(o + Vec3::new(x0, y0, z0), o + Vec3::new(x1, y1, z1)));
         }
     }
     merge_slabs(out)
@@ -276,12 +423,15 @@ pub(crate) fn before_scene(state: &mut EngineState, drawn: &[RenderObject]) {
     });
     // How far each door stands open this frame.
     for o in &mut gpu!(state).renderer.room_gi.openings {
-        o.passes = state.door_panels.get(o.panel).map_or(0.0, |(p, open)| light_through(p, *open));
+        let Some(panel) = o.panel else { continue };
+        o.passes = state.door_panels.get(panel).map_or(0.0, |(p, open)| light_through(p, *open));
     }
     let eye = state.camera.effective_position();
     let home = state.home_frame();
-    gpu!(state).renderer.gather_room_things(drawn, eye, home.off);
-    gpu!(state).renderer.update_room_gi(&|p| home.laid(p) - p + home.off, eye, sky_up);
+    let hall = state.ship_rooms.hall.as_ref().map(|h| h.stands);
+    gpu!(state).renderer.gather_room_things(drawn, hall, eye, home.off);
+    let shift = |p| if hall.is_some() { Vec3::ZERO } else { home.laid(p) - p + home.off };
+    gpu!(state).renderer.update_room_gi(&shift, hall, eye, sky_up);
 }
 
 fn luma(c: [f32; 3]) -> f32 {
@@ -309,7 +459,42 @@ struct Seg {
 pub fn room_boxes(ship: Option<&ShipStructure>, rooms: &[RoomInfo]) -> Vec<RoomBox> {
     let index = ship.map(ZoneIndex::of);
     let zones = ship.zip(index.as_ref()).map(|(s, i)| i.on(s));
-    rooms.iter().map(|r| room_box(zones, r)).collect()
+    let mut boxes: Vec<RoomBox> = rooms.iter().map(|r| room_box(zones, r)).collect();
+    // The home's own half of a room it shares with the home behind is lit as the whole room.
+    let own = rooms.iter().position(|r| r.id == joined::ROOM);
+    if let Some((middle, i)) = ship.and_then(shared_middle).zip(own) {
+        boxes[i] = with_its_turned_half(&boxes[i], middle);
+    }
+    boxes
+}
+
+/// The middle of the floor of the room the player's home shares with the home behind, ship metres: turned half round
+/// there, one home's half of it is the other's (`joined`). None for a home that shares none.
+fn shared_middle(ship: &ShipStructure) -> Option<Vec3> {
+    let (lo, hi) = joined::own_ground(ship)?;
+    Some(Vec3::new((lo.0 + hi.0) * 0.5, 0.0, (lo.1 + hi.1) * 0.5))
+}
+
+/// `a` turned half round about the upright line through `middle`, its height kept.
+fn half_round(a: Vec3, middle: Vec3) -> Vec3 {
+    Vec3::new(2.0 * middle.x - a.x, a.y, 2.0 * middle.z - a.z)
+}
+
+/// ONE BOX FOR TWO HALVES. The player's home has rooms of its own and the home behind has them by its plot
+/// (engine/neighbour_rooms.rs), so a room over the line between the two was two rooms: the player's half ended in a wall
+/// where there is none, and what stood past it took no light from this side. `b` is the player's half: the whole room is
+/// `b` and `b` turned half round. Of its four sides two are one half's whole wall, and two are half the one's and half the
+/// other's, their middle.
+fn with_its_turned_half(b: &RoomBox, middle: Vec3) -> RoomBox {
+    let (p, q) = (half_round(b.min, middle), half_round(b.max, middle));
+    let mean = |a: [f32; 3], b: [f32; 3]| std::array::from_fn(|k| (a[k] + b[k]) * 0.5);
+    let mut out = RoomBox { min: b.min.min(p.min(q)), max: b.max.max(p.max(q)), ..b.clone() };
+    // Which way the home lies on the ship says which of the two is its own garden's side; the other is the line's.
+    let (own, line) = if (b.min.x + b.max.x) * 0.5 < middle.x { (FACE_NEG_X, FACE_POS_X) } else { (FACE_POS_X, FACE_NEG_X) };
+    out.refl[line] = b.refl[own];
+    out.refl[FACE_NEG_Z] = mean(b.refl[FACE_NEG_Z], b.refl[FACE_POS_Z]);
+    out.refl[FACE_POS_Z] = out.refl[FACE_NEG_Z];
+    out
 }
 
 fn room_box(ship: Option<Zones>, r: &RoomInfo) -> RoomBox {
@@ -587,19 +772,108 @@ mod tests {
         let home: Vec<&RoomBox> = info.iter().zip(&boxes).filter(|(r, _)| !r.id.contains(':') && !r.id.starts_with("corridor")).map(|(_, b)| b).collect();
         assert!(home.len() > 10, "the home has rooms");
         let door = ship.home_plot().map(|p| Vec3::new(p.origin.0, p.origin.1 + 1.7, p.origin.2 + 10.0)).expect("a home stands");
-        let all = ShipRooms::of(boxes.clone());
-        let near = all.round(door, None);
+        let all = ShipRooms::of(boxes.clone(), Vec::new(), Vec::new());
+        let near = all.round(door, None).0;
         assert!(near.len() < boxes.len(), "{} of {}", near.len(), boxes.len());
         assert!(home.iter().all(|b| near.contains(b)), "the whole home is among them");
         let off = |b: &RoomBox, eye: Vec3| (b.min.x - eye.x).max(eye.x - b.max.x).max(b.min.z - eye.z).max(eye.z - b.max.z);
         assert!(boxes.iter().filter(|b| off(b, door) <= ROOMS_NEAR_M).count() == near.len(), "every one that near, and no other");
-        let far = all.round(door + Vec3::X * 900.0, None);
+        let far = all.round(door + Vec3::X * 900.0, None).0;
         assert!(!far.is_empty() && !home.iter().any(|b| far.contains(b)), "900 m along the ship its rooms are others: {}", far.len());
         // On a ring that comes round again 60 m past the farthest wall of your home, the home stands on its other side too.
         let round_m = 2.0 * (door.z + 60.0);
-        let past = all.round(Vec3::new(door.x, door.y, -round_m / 2.0), Some(round_m));
+        let past = all.round(Vec3::new(door.x, door.y, -round_m / 2.0), Some(round_m)).0;
         let over = |b: &&RoomBox| past.contains(&b.shifted(Vec3::NEG_Z * round_m));
         assert!(home.iter().all(|b| over(b)), "over the line half way round, {} of the home's {} rooms", home.iter().filter(|b| over(*b)).count(), home.len());
+    }
+
+    /// A ROOM TWO HOMES SHARE IS LIT AS ONE (docs/design/joined-homes.md, rung 2), whichever of the two is the player's: one box
+    /// of light from house to house over the line at x 34, with each half's windows, and no room of the home behind's in it.
+    ///
+    /// Seen red 2026-12-25 with the player's half taken for a hall open to a garden: "r0-32-0: what stands at [29.5, 1.7, 27.5] is lit by another room".
+    #[test]
+    fn a_shared_room_is_one_box_of_light() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let file = joined::Joined::load(&data).expect("data/homes/joined.ron");
+        for (mine, theirs) in [("r0-32-0", "r0-33-0"), ("r0-33-0", "r0-32-0")] {
+            let ship = ShipStructure::load_and_assemble_shipped(&data, Some(mine)).expect("the shipped ship");
+            let mut design = ship.home_design().expect("a home");
+            joined::build(&mut design, &mut Default::default(), file.room_for(2).expect("a room for two")).expect("the room fits");
+            let ship = ship.ship_file().assemble(design, mine).expect("the home with its room");
+            let rooms = ship.generate_meshes().room_info;
+            let boxes = room_boxes(Some(&ship), &rooms);
+            let at = rooms.iter().position(|r| r.id == joined::ROOM).expect("the ship's rooms name it");
+            let one = &boxes[at];
+            let spots = [29.5, 33.9, 34.1, 38.5].map(|x| Vec3::new(x, 1.7, 27.5));
+            assert!(spots.iter().all(|p| one.contains(*p, 0.0)), "{mine}: the light's box is {one:?}");
+            let s = one.size();
+            assert!((s.x - 10.0).abs() < 0.6 && (s.z - 13.0).abs() < 0.6, "{mine}: 10 m by 13 m, not {s:?}");
+            let windows: Vec<RoomOpening> = room_openings(Some(&ship), &boxes).into_iter().filter(|o| o.room == at && o.beyond == Beyond::OpenAir).collect();
+            let on = |face: usize| windows.iter().filter(|o| o.face == face).count();
+            assert!(on(FACE_NEG_X) > 0 && on(FACE_NEG_X) == on(FACE_POS_X), "{mine}: windows onto both gardens: {windows:?}");
+            for o in &windows {
+                let plane = [one.min.x, one.max.x, 0.0, 0.0, one.min.z, one.max.z][o.face];
+                let (lo, hi) = if o.face < 2 { (o.min.x, o.max.x) } else { (o.min.z, o.max.z) };
+                assert!((lo - plane).abs() < 0.01 && (hi - plane).abs() < 0.01 && o.area() > 0.0, "{mine}: {o:?} is off its wall at {plane}");
+            }
+            // As the game hands them over, with the halls that stand open: whatever stands in the room picks that one box, from
+            // whichever half, and the box has its windows still.
+            let (halls, ways) = hall_boxes(Some(&ship));
+            let near = ShipRooms::of(boxes.clone(), halls, ways).round(spots[1], None).0;
+            for p in spots {
+                let picked = crate::renderer::room_probes::pick_order(&near).into_iter().map(|i| &near[i]).find(|b| b.contains(p, 0.0));
+                assert_eq!(picked, Some(one), "{mine}: what stands at {p} is lit by another room");
+            }
+            let given = room_openings(Some(&ship), &near).iter().filter(|o| near[o.room] == *one && o.beyond == Beyond::OpenAir).count();
+            assert_eq!(given, windows.len(), "{mine}: its windows light another room");
+            let next = crate::engine::neighbour_rooms::neighbour_light(&ship, Vec3::new(34.0, 1.7, 10.0), &[]);
+            assert!(next.plots.iter().any(|p| p == theirs), "{mine}: the home behind is lit: {:?}", next.plots);
+            let over = next.boxes.iter().filter(|b| !b.open && spots.iter().any(|p| b.contains(*p, 0.0))).count();
+            assert_eq!(over, 0, "{mine}: rooms of the home behind's in the shared one");
+        }
+    }
+
+    /// THE OPEN HOME YOU ARE IN IS LIT AS YOUR OWN: a tower house shown on a neighbour's plot, in an even row and in an odd one,
+    /// where it stands turned half round. While you are in it its rooms come first among those the room light is given, and each
+    /// of them once; its windows let the day into them, and the floor of its upstairs keeps a lamp's light on its storey. From
+    /// the street it is a neighbour, whose rooms have one colour each.
+    #[test]
+    fn the_open_home_you_are_in_is_lit_as_your_own() {
+        use crate::engine::neighbour_rooms::{neighbour_light, rooms_you_are_in};
+        use humanity_ship::ship_structure::{HomeDesign, OpenPlots};
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let mine = humanity_systems::grow_machines::load_home(&data.join("machines/home.ron")).expect("the household's machines");
+        let tower = HomeDesign::built_in_ref("homestead_tower").expect("the tower house");
+        for plot in ["r0-32-0", "r0-33-0"] {
+            let mut ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-30-0")).expect("the shipped ship assembles");
+            let shown = humanity_ship::shown_home::ShownHome::on(&ship, plot, tower, Default::default(), &mine).expect("it fits");
+            let (body, o) = (shown.design.body.clone(), shown.zone.origin_vec());
+            ship.shown = Some(std::sync::Arc::new(shown));
+            ship.open = OpenPlots { plots: [plot.to_string()].into_iter().collect(), lit: Some(plot.to_string()) };
+            let own = room_boxes(Some(&ship), &ship.generate_meshes().room_info);
+            let eye = o + Vec3::new(body.width * 0.5, 1.7, body.depth * 0.5);
+            let slab = body.floors.iter().find(|s| s.label.as_deref() == Some("Upstairs")).expect("upstairs");
+            let in_it = o + Vec3::new((slab.a.0 + slab.b.0) * 0.5, (slab.top + slab.underside()) * 0.5, (slab.a.1 + slab.b.1) * 0.5);
+            let stops_light = |ship: &ShipStructure| occluder_slabs(Some(ship)).iter().any(|s| in_it.cmpge(s.min).all() && in_it.cmple(s.max).all());
+
+            let theirs = rooms_you_are_in(&ship);
+            assert!(theirs.len() > 10, "{plot}: its rooms: {}", theirs.len());
+            let inside = ShipRooms::aboard(Some(&ship), own.clone());
+            assert!(inside.boxes[..theirs.len()] == theirs[..], "{plot}: its rooms come first");
+            let next = neighbour_light(&ship, eye, &[]);
+            assert!(!next.boxes.iter().any(|b| theirs.contains(b)), "{plot}: a room of it is given twice");
+            let (near, _) = inside.round(eye, None);
+            let windows = room_openings(Some(&ship), &near).iter().filter(|w| w.beyond == Beyond::OpenAir && theirs.contains(&near[w.room])).count();
+            assert!(windows > 0, "{plot}: no window lets the day in");
+            assert!(stops_light(&ship), "{plot}: the floor upstairs lets a lamp's light through");
+
+            ship.open.lit = None;
+            let outside = ShipRooms::aboard(Some(&ship), own);
+            assert!(!outside.boxes.iter().any(|b| theirs.contains(b)), "{plot}: from the street its rooms are not the ship's");
+            let next = neighbour_light(&ship, eye, &[]);
+            assert!(theirs.iter().all(|b| next.boxes.contains(b)), "{plot}: from the street a neighbour's");
+            assert!(!stops_light(&ship), "{plot}: from the street");
+        }
     }
 
     /// The home's windows and doorways: each lies on its room's own wall and inside it, a doorway
@@ -616,7 +890,7 @@ mod tests {
         println!("{} openings of {} doors and windows, {out} onto the open air", openings.len(), panels.len());
         assert!(out > 0 && out < openings.len(), "{out} of {}", openings.len());
         for o in &openings {
-            let (b, what) = (&boxes[o.room], &panels[o.panel]);
+            let (b, what) = (&boxes[o.room], &panels[o.panel.expect("a door or window")]);
             let wall = [b.min.x, b.max.x, 0.0, 0.0, b.min.z, b.max.z][o.face];
             let (lo, hi) = if o.face < 2 { (o.min.x, o.max.x) } else { (o.min.z, o.max.z) };
             assert!(lo == wall && hi == wall, "{o:?} is off its wall at {wall}");
@@ -709,6 +983,68 @@ mod tests {
             walks += usize::from(ground);
         }
         assert!(walks > 0, "the shipped ship has walks over open ground");
+    }
+
+    /// THE COMMONS' MESS HALL IS A ROOM (2026-12-24): with one side open to its court for 6.8 m it was one garden with it, its walls
+    /// black at noon. What stands in it picks a closed box, whose open side is where the walls end, and its ceiling a lid.
+    #[test]
+    fn a_hall_open_to_its_court_is_a_room_with_a_side_missing() {
+        use crate::renderer::room_probes::{pick_order, pick_room};
+        let ship = shipped_ship();
+        let zone = ship.zones.iter().find(|z| z.id == "commons").expect("the Commons");
+        let o = zone.origin_vec();
+        let (halls, ways) = hall_boxes(Some(&ship));
+        let all = ShipRooms::of(shipped_rooms().1, halls, ways);
+        let (near, ways) = all.round(o + Vec3::new(12.0, 1.7, 4.0), None);
+        let table: Vec<RoomBox> = pick_order(&near).into_iter().map(|i| near[i].clone()).collect();
+        let pick = |x: f32, y: f32, z: f32, n: Vec3| table[pick_room(&table, o + Vec3::new(x, y, z), n).expect("a room")].clone();
+        // A wall, the middle of the ceiling and the floor by the open side, then the court.
+        let hall = pick(6.0, 1.5, 0.2, Vec3::Z);
+        assert!(!hall.open && hall.size().x > 30.0 && (hall.size().y - 3.25).abs() < 0.01 && hall.refl[FACE_LID][1] > 0.1, "{hall:?}");
+        assert_eq!(pick(15.0, 3.25, 4.0, Vec3::NEG_Y), hall);
+        assert_eq!(pick(26.0, 0.0, 7.0, Vec3::Y), hall);
+        assert!(pick(26.0, 0.0, 10.0, Vec3::Y).open, "the court is under the open air");
+        let sides: Vec<&RoomOpening> = ways.iter().filter(|w| near[w.room] == hall).collect();
+        assert!(matches!(sides[..], [w] if w.passes == 1.0 && w.beyond == Beyond::OpenAir && w.min.z == hall.max.z && w.face == FACE_POS_Z), "{sides:?}");
+        let (from, to) = (sides[0].min.x - o.x, sides[0].max.x - o.x);
+        assert!((from - 23.0).abs() < 0.01 && (to - 29.8).abs() < 0.01, "open from {from} to {to}");
+        // Its windows open into the hall as well.
+        let windows = room_openings(Some(&ship), &near).iter().filter(|w| near[w.room] == hall).count();
+        assert!(windows >= 12, "{windows} windows and doors");
+    }
+
+    /// A ROOF ON ANOTHER PLATE OF THE RING IS NOT IN ITS OWN SHADE (BUG-785): the town hall's two roofs, 48 and 55 m along the
+    /// ring's curve, seen from the cross street beside them, from their own plate and from two plates on. All over them the
+    /// light from straight up falls on the roof and not on what is under it, and a lamp under the ceiling lights the floor under
+    /// it and not the roof. They and the station's roofs on the square lie in one plane, so they are one layer to walk.
+    #[test]
+    fn a_roof_on_another_plate_is_not_in_its_own_shade() {
+        use crate::renderer::room_probes::{layered_rows, run_blocks, run_plane, sun_walk};
+        use humanity_ship::home_frame::HomeFrame;
+        let ship = shipped_ship();
+        let floor = ship.floor.expect("the ring's floor");
+        let zone = ship.zones.iter().find(|z| z.id == "town-centre").expect("the town centre");
+        let o = zone.origin_vec();
+        let town = ShipStructure { zones: vec![zone.clone()], ..ship.clone() };
+        let everywhere = (Vec3::splat(-1.0e6), Vec3::splat(1.0e6));
+        for eye_z in [o.z - 4.0, o.z + 20.0, o.z + 130.0, o.z - 130.0] {
+            let home = HomeFrame { on: Some((floor, floor.plate_at(f64::from(eye_z)))), ..HomeFrame::at(Vec3::new(3.0, -2.0, 5.0)) };
+            let slabs: Vec<OccluderSlab> = occluder_slabs(Some(&town)).iter().filter_map(|s| s.laid(&|p| home.laid(p) - p + home.off)).collect();
+            let rows = layered_rows(&slabs, home.to_render(o));
+            assert!(slabs.len() >= 2 && rows.len() == slabs.len() + 1, "{} roofs in one layer, not {} rows, seen from {eye_z}", slabs.len(), rows.len());
+            for (x0, x1, long) in [(0.0, 18.0, 48.0), (18.0, 34.0, 55.0)] {
+                for k in 0..=20 {
+                    let (x, z) = (x0 + 0.5 + (x1 - x0 - 1.0) * (k % 3) as f32 / 2.0, 0.5 + (long - 1.0) * k as f32 / 20.0);
+                    let at = |y: f32| home.to_render(o + Vec3::new(x, y, z));
+                    let up = home.turn_at(o.z + z) * Vec3::Y;
+                    let shaded = |y: f32| sun_walk(&rows, everywhere, at(y), up).0;
+                    assert!(!shaded(3.6), "the roof is in its own shade at {x}, {z}, seen from {eye_z}");
+                    assert!(shaded(3.0), "the light comes through the roof at {x}, {z}, seen from {eye_z}");
+                    let lamp = |y: f32| run_blocks(&rows, run_plane(&rows), at(y), at(3.2)).0;
+                    assert!(!lamp(0.0) && lamp(3.6), "a lamp under the ceiling at {x}, {z}, seen from {eye_z}");
+                }
+            }
+        }
     }
 
     /// WHERE NO WALL STANDS NOTHING COMES BACK (2026-12-23): a yard open on two sides beside a hall. Its box
@@ -1041,7 +1377,7 @@ mod tests {
     fn a_glass_floor_passes_lamp_light_and_sunlight() {
         let ship = two_storey_ship();
         let slabs = occluder_slabs(Some(&ship));
-        assert_eq!(slabs, vec![OccluderSlab { min: Vec3::new(0.0, 2.75, 0.0), max: Vec3::new(10.0, 3.0, 5.0) }], "only the solid slab occludes");
+        assert_eq!(slabs, vec![OccluderSlab::level(Vec3::new(0.0, 2.75, 0.0), Vec3::new(10.0, 3.0, 5.0))], "only the solid slab occludes");
         let run = |l: &RoomLight| slabs_touched(l, &slabs).iter().map(|&i| slabs[i]).collect::<Vec<_>>();
         // A lamp over the glass, 0.4 m under the roof.
         let over_glass = RoomLight::point(Vec3::new(7.5, 5.6, 7.5), [1.0, 0.95, 0.85], 9.0, 7.0);

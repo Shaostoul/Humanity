@@ -13,8 +13,9 @@
 //!   (the dated findings 2026-10-13-game-stores-and-a-games-library.md and
 //!   2026-10-19-games-page-art-stats-and-links.md). Epic's covers can be fetched from Epic's
 //!   servers, only when the person turns that on (apps/covers.rs).
-//! - GREEN, HumanityOS tools (apps/own_tools.rs): the app's own pages a person uses (Maps, Tasks,
-//!   Crafting...), from data/gui/humanityos_tools.json, each opening its page here.
+//! - GREEN, HumanityOS tools (apps/own_tools.rs): the game first (its details: apps/own_game.rs),
+//!   then the app's own pages a person uses (Maps, Tasks, Crafting...), from
+//!   data/gui/humanityos_tools.json, each opening its page here.
 //! - BLUE, Other programs (apps/programs.rs): the free programs of the external catalog
 //!   (data/external/catalog.json, "software"): which are installed (Windows' records, the Start
 //!   menu's shortcuts and Steam's, read only), Launch, Show in folder, and Install through winget
@@ -36,9 +37,13 @@
 //! other programs' safety line, Help's line (in danger, call the local emergency number first),
 //! Epic's covers switch with its words, and the two short not-affiliated lines.
 //!
-//! The toolbar (apps/library.rs) searches, sorts, shows a Grid or a List, and narrows to one part
-//! (a chip each) or to what is on this computer, across the parts; the choices are kept in the
-//! settings (config.json `apps_view`). A tile is short: its cover (the name on it when there is no
+//! TWO LOOKS (2026-12-24, docs/design/apps-page.md): the List, which the page opens as, is three
+//! columns (apps/contents.rs): one list A to Z under four headings, the picked one's details, and
+//! this computer (apps/computer.rs). The Grid is the six parts below as covers.
+//!
+//! The toolbar (apps/library.rs) searches, sorts the Grid, shows the List or the Grid, and narrows
+//! to one part (a chip each) or to what is on this computer; the choices are kept in the settings
+//! (config.json `apps_view`). A tile is short: its cover (the name on it when there is no
 //! picture, or one small name line under a picture), one line of where it is from and one fact,
 //! and its button. An item clicked opens its details at the right (apps/game_detail.rs,
 //! apps/entry_detail.rs, apps/detail.rs).
@@ -48,7 +53,7 @@
 //! `games::launch`, only on a click.
 //!
 //! DESKTOP ONLY as a whole: a web page cannot read or start what is installed on its computer. The
-//! website's Tools page shows the catalog.
+//! website's Apps page (web/pages/apps-app.js) shows the rest.
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -65,12 +70,15 @@ use crate::gui::{GuiPage, GuiState};
 
 pub use crate::gui::widgets::shelf::Layout;
 
+pub mod computer;
+mod contents;
 pub mod covers;
 mod detail;
 mod entry_detail;
 mod game_detail;
 pub mod games;
 mod library;
+mod own_game;
 pub mod own_tools;
 pub mod programs;
 
@@ -199,13 +207,19 @@ impl SortBy {
     }
 }
 
-/// How the page is shown, kept in the settings (config.json `apps_view`, 2026-10-19): Grid or
-/// List, the order, the part narrowed to, only what is on this computer, and the category each
-/// catalog part is narrowed to (`None`: every one).
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// How the page is shown, kept in the settings (config.json `apps_view`, 2026-10-19): List or
+/// Grid, the Grid's order, the part narrowed to, only what is on this computer, the category each
+/// catalog part of the Grid is narrowed to (`None`: every one), and the List's columns.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct View {
-    pub layout: Layout,
+    pub shown_as: Layout,
+    /// The List's headings folded away.
+    pub folded: Vec<contents::Heading>,
+    /// The List's column with this computer is closed.
+    pub computer_closed: bool,
+    /// Each of the List's columns' part of the width (widgets/panes.rs); empty: as it opens.
+    pub columns: Vec<f32>,
     pub sort: SortBy,
     /// The one part shown (`None`: all six).
     pub section: Option<Section>,
@@ -218,6 +232,25 @@ pub struct View {
     pub help_category: Option<String>,
     /// Services' category, by id ("water").
     pub services_category: Option<String>,
+}
+
+impl Default for View {
+    /// Everything, as the List, with the websites folded: they are not apps, and their heading
+    /// stays in sight.
+    fn default() -> Self {
+        View {
+            shown_as: Layout::default(),
+            folded: vec![contents::Heading::Websites],
+            computer_closed: false,
+            columns: Vec::new(),
+            sort: SortBy::default(),
+            section: None,
+            installed_only: false,
+            programs_category: None,
+            help_category: None,
+            services_category: None,
+        }
+    }
 }
 
 impl View {
@@ -258,6 +291,8 @@ pub enum Picked {
     Game(Store, String),
     Entry(usize),
     Tool(usize),
+    /// Another app Windows lists, by the id it starts it by.
+    App(String),
 }
 
 /// The page's state, kept in `GuiState.tools.apps`.
@@ -269,8 +304,14 @@ pub struct AppsState {
     pub programs: programs::ProgramsPart,
     /// HumanityOS's own tools, read from data/gui/humanityos_tools.json at startup.
     pub own_tools: Vec<own_tools::OwnTool>,
+    /// How much of the disk HumanityOS takes, for the game's details.
+    pub own_size: own_game::OwnSize,
     /// Epic's covers, fetched only when the person turns that on.
     pub covers: covers::EpicCovers,
+    /// This computer, for the List's right column.
+    pub computer: computer::ComputerPart,
+    /// The List has one column (a narrow window or a phone), as last drawn.
+    pub(crate) one_column: bool,
     /// What the search field holds.
     pub search: String,
     /// What is open in the details at the right.
@@ -319,6 +360,8 @@ pub(crate) enum Act {
     Web(String),
     Select(Picked),
     CloseDetails,
+    /// "How this page works", opened or closed.
+    HowItWorks,
     Rename(PathBuf, String),
     StartRename(PathBuf, String),
     CancelRename,
@@ -338,6 +381,14 @@ pub(crate) enum Act {
     CancelInstall,
     /// One of HumanityOS's own tools: go to its page.
     OpenPage(GuiPage),
+    /// The game's Play: into the world, as Enter the world does.
+    EnterWorld,
+    /// Launch, for another app Windows lists.
+    StartApp(String),
+    /// The List's one column: back from the details, or from this computer.
+    BackToList,
+    /// One of the List's headings, folded away or brought back.
+    FoldHeading(contents::Heading),
     /// A new view (kept in the settings).
     View(View),
     /// The games narrowed to one store (`None`: every store).
@@ -361,6 +412,10 @@ fn apply(ctx: &egui::Context, state: &mut GuiState, act: Act) {
             state.tools.apps.selected = None;
             state.tools.apps.games.viewer = None;
         }
+        Act::HowItWorks => {
+            state.prefs.settings.apps_how_open = !state.prefs.settings.apps_how_open;
+            state.prefs.settings_dirty = true;
+        }
         Act::StartRename(p, n) => state.tools.apps.games.renaming = Some((p, n)),
         Act::Rename(p, n) => games::rename_added(state, &p, &n),
         Act::CancelRename => state.tools.apps.games.renaming = None,
@@ -374,6 +429,21 @@ fn apply(ctx: &egui::Context, state: &mut GuiState, act: Act) {
         Act::Agree(i) => programs::agree(state, i),
         Act::CancelInstall => programs::cancel_install(state),
         Act::OpenPage(page) => state.go(page, crate::gui::How::From),
+        Act::EnterWorld => crate::gui::pages::avatar::enter_world(state, false),
+        Act::StartApp(id) => programs::launch_listed(state, &id),
+        Act::BackToList => {
+            state.tools.apps.selected = None;
+            state.tools.apps.computer.alone = false;
+        }
+        Act::FoldHeading(h) => {
+            let mut view = state.prefs.settings.apps_view.clone();
+            if view.folded.contains(&h) {
+                view.folded.retain(|x| *x != h);
+            } else {
+                view.folded.push(h);
+            }
+            keep_view(state, view);
+        }
         Act::View(view) => keep_view(state, view),
         Act::Store(store) => state.tools.apps.games.store = store,
         Act::Add => games::open_picker(state),
@@ -396,6 +466,7 @@ fn fix_selection(state: &mut GuiState) {
         Some(Picked::Game(store, id)) => state.tools.apps.games.find(*store, id).is_none(),
         Some(Picked::Entry(i)) => *i >= state.tools.external_catalog.len(),
         Some(Picked::Tool(i)) => *i >= state.tools.apps.own_tools.len(),
+        Some(Picked::App(id)) => state.tools.apps.programs.found.is_some() && state.tools.apps.programs.other(id).is_none(),
         None => false,
     };
     if gone {
@@ -410,6 +481,7 @@ fn fix_selection(state: &mut GuiState) {
 pub(crate) fn read_now(state: &mut GuiState) {
     games::read_now(state);
     programs::read_now(state);
+    computer::read_now(state);
     state.tools.apps.last_drawn = Some(Instant::now());
 }
 
@@ -418,20 +490,50 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let opened = state.tools.apps.last_drawn.is_none_or(|t| now.duration_since(t) > OPEN_GAP);
     state.tools.apps.last_drawn = Some(now);
     if opened {
-        games::start_reading(state);
-        programs::start_reading(state);
+        refresh(state);
     } else if state.tools.apps.games.added_from.as_ref() != Some(&state.prefs.settings.apps_added) {
         games::recheck_added(state);
     }
     games::poll(ctx, state);
     programs::poll(ctx, state);
+    computer::poll(ctx, state);
     programs::poll_install(ctx, state);
+    own_game::poll(ctx, state);
     games::ensure_icons(ctx, &mut state.tools.apps.games);
     programs::ensure_icons(ctx, &mut state.tools.apps.programs);
     covers::update(ctx, state);
     widgets::thumbnails::next_frame();
     fix_selection(state);
 
+    let mut acts = if state.prefs.settings.apps_view.shown_as == Layout::List { contents::draw(ctx, theme, state) } else { draw_grid(ctx, theme, state) };
+    acts.extend(game_detail::viewer(ctx, theme, state));
+    for act in acts {
+        apply(ctx, state, act);
+    }
+    games::draw_picker(ctx, theme, state);
+}
+
+/// Read everything again: the stores, the programs, this computer and, once its details are shown, the
+/// game's own size, each on its own worker.
+fn refresh(state: &mut GuiState) {
+    state.tools.apps.status = None;
+    games::start_reading(state);
+    programs::start_reading(state);
+    computer::start_reading(state);
+    own_game::forget(state);
+}
+
+/// A phone app may start only its own code (Android rung A1): said where the Launch and Install
+/// buttons are, before a press finds out.
+fn cannot_start_notice(ui: &mut egui::Ui, theme: &Theme) {
+    use humanity_core::platform::device::{has, notice_key, Capability};
+    if !has(Capability::LaunchPrograms) {
+        widgets::alert(ui, theme, widgets::AlertKind::Info, &humanity_core::i18n::t(notice_key(Capability::LaunchPrograms)));
+    }
+}
+
+/// The page as covers: its six parts one under another, the picked one's details at the right.
+fn draw_grid(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> Vec<Act> {
     // The details first, so the parts take the room that is left.
     let mut acts = detail::panel(ctx, theme, state);
     ctx.root_ui(|root| egui::CentralPanel::default()
@@ -439,24 +541,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         .show(root, |ui| {
             egui::ScrollArea::vertical().id_salt("apps_page").auto_shrink([false, false]).show(ui, |ui| {
                 acts.extend(draw_head(ui, theme, state));
-                // A phone app may start only its own code (Android rung A1): say so where the
-                // Launch and Install buttons are, before a press finds out.
-                {
-                    use humanity_core::platform::device::{has, notice_key, Capability};
-                    if !has(Capability::LaunchPrograms) {
-                        widgets::alert(ui, theme, widgets::AlertKind::Info, &humanity_core::i18n::t(notice_key(Capability::LaunchPrograms)));
-                    }
-                }
+                cannot_start_notice(ui, theme);
                 acts.extend(library::toolbar(ui, theme, state));
                 library::ensure_orders(state);
                 acts.extend(library::parts(ui, theme, state));
             });
         }));
-    acts.extend(game_detail::viewer(ctx, theme, state));
-    for act in acts {
-        apply(ctx, state, act);
-    }
-    games::draw_picker(ctx, theme, state);
+    acts
 }
 
 /// The heading, Refresh and "How this page works" (2026-10-20: the parts' explanations, with their
@@ -484,15 +575,16 @@ fn draw_head(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> Vec<Act>
     }
     ui.add_space(theme.spacing_xs);
     if refresh {
-        state.tools.apps.status = None;
-        games::start_reading(state);
-        programs::start_reading(state);
+        self::refresh(state);
     }
     acts
 }
 
 #[cfg(test)]
 pub(crate) mod tests;
+
+#[cfg(test)]
+mod contents_tests;
 
 #[cfg(test)]
 mod games_tests;

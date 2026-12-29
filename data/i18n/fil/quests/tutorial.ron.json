@@ -1,0 +1,20 @@
+{
+  "words": {
+    "name/Build First Habitat": "Itayo ang unang tirahan",
+    "description/Welcome! Start by building your first living space to establish a basic habitat for survival.": "Tuloy ka! Simulan mo sa pagtatayo ng una mong matitirhan, para may simple kang tirahang mabubuhayan.",
+    "description/Lay a wood foundation for the floor": "Maglatag ng pundasyong kahoy para sa sahig",
+    "description/Raise a wood wall": "Magtayo ng dingding na kahoy",
+    "description/Build a wall with a door in it for an entrance": "Magtayo ng dingding na may pinto para may pasukan",
+    "description/Build a wall with a window in it": "Magtayo ng dingding na may bintana",
+    "name/Start Farming": "Magsimulang magsaka",
+    "description/Establish a sustainable food source by learning the basics of farming and growing your first crops.": "Magkaroon ng tuloy-tuloy na mapagkukunan ng pagkain: aralin ang mga batayan ng pagsasaka at palaguin ang mga una mong tanim.",
+    "description/Gather bags of soil for planting beds (3)": "Mag-ipon ng mga sako ng lupa para sa mga kamang taniman (3)",
+    "description/Grow and harvest your first potatoes (3)": "Magtanim at umani ng mga una mong patatas (3)",
+    "description/Stock 6 potatoes in your inventory": "Mag-ipon ng 6 na patatas sa imbentaryo mo",
+    "name/Power Systems": "Sistema ng kuryente",
+    "description/Learn to generate and distribute power throughout your habitat using basic electrical systems.": "Matutong gumawa ng kuryente at paabutin ito sa buong tirahan mo gamit ang simpleng sistema ng kuryente.",
+    "description/Build a solar panel": "Bumuo ng solar panel",
+    "description/Draw copper wire to connect systems (10 spools)": "Gumawa ng kableng tanso para pagdugtungin ang mga sistema (10 rolyo)",
+    "description/Assemble a battery pack for energy storage": "Bumuo ng battery pack na mag-iimbak ng kuryente"
+  }
+}

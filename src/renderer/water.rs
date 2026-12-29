@@ -387,6 +387,43 @@ pub fn submerged_path_m(h_cam: f32, h_frag_in: f32, seg_m: f32, on_surface: bool
 mod tests {
     use super::*;
 
+    /// A slick thinner than a pixel is spread over some and as much fainter, so from any height as much of the sea lies under slicks; and
+    /// the sea's face is worked out only in the glitter, where `water_parts` reads it.
+    #[test]
+    fn slicks_cover_as_much_sea_from_every_height() {
+        let part = |f: &str| std::fs::read_to_string(format!("{}/assets/shaders/pbr/{f}", env!("HUMANITY_REPO_ROOT"))).expect(f).replace('\r', "");
+        let sea = part("20-surface-detail.wgsl");
+        assert!(sea.contains("let drawn = max(wide, 5.0 * footprint / apart);"), "the law below is the shader's");
+        assert!(sea.contains("free = free * (1.0 - (1.0 - smoothstep(0.0, drawn, off)) * wide / drawn);"));
+        // How much of a set's sea lies under it, where every distance from the nearest line is as common as any other.
+        let under = |wide: f32, drawn: f32| {
+            let steps = 4000;
+            let sum: f32 = (0..steps).map(|i| ((i as f32 + 0.5) / steps as f32 / drawn).min(1.0)).map(|t| 1.0 - t * t * (3.0 - 2.0 * t)).sum();
+            sum / steps as f32 * wide / drawn
+        };
+        let near = under(0.07, 0.07);
+        for drawn in [0.1, 0.2, 0.4] {
+            assert!((under(0.07, drawn) / near - 1.0).abs() < 0.01, "{drawn}: {} in place of {near}", under(0.07, drawn));
+        }
+        assert!(sea.contains("mix(0.003 + 0.00512 * u10, 0.008 + 0.00156 * u10, slick)"), "Cox and Munk's two laws");
+        let main = part("90-fragment-main.wgsl");
+        let at = main.find("sea_face(").expect("the sea has a face");
+        // Seen in the game 2026-12-26 with the planet's own `dir` there: nowhere, and the glitter smooth.
+        assert!(main[..at].trim_end().ends_with("if (dot(n_geo, normalize(view_dir + normalize(camera.sun_direction.xyz))) > 0.89) {"), "only where a slope mirrors the Sun, in the world's frame");
+    }
+
+    /// THE FLOOR OF A DEEP SEA DOES NOT SHOW, from the air or from orbit; the sand of a shore does, a little. Seen 2026-12-26 from 900 m over 1,400 m of
+    /// water: a dark corner with a hard edge, the rim of the Sun's shadow map on the floor.
+    #[test]
+    fn a_deep_seas_floor_does_not_show() {
+        let main = std::fs::read_to_string(format!("{}/assets/shaders/pbr/90-fragment-main.wgsl", env!("HUMANITY_REPO_ROOT"))).expect("the sea's part").replace('\r', "");
+        assert!(main.contains("return 1.0 - 0.07 * clamp(1.0 - fres, 0.0, 1.0) * exp(-2.0 * sea_loss().g * depth_m);"), "the law below is the shader's");
+        assert_eq!((main.matches("sea_covers(bfres, depth_m)").count(), main.matches("sea_covers(fres, depth_m)").count()), (1, 1), "both layers of the sea");
+        let green: f32 = main.split("const WATER_EXT_G: f32 = ").nth(1).and_then(|t| t.split(';').next()).and_then(|n| n.parse().ok()).expect("how water takes green");
+        let shows = |depth: f32| 0.07 * (-2.0 * green * depth).exp();
+        assert!(shows(1.0) > 0.06 && shows(100.0) < 0.001 && shows(1400.0) < 1.0e-6, "{} {} {}", shows(1.0), shows(100.0), shows(1400.0));
+    }
+
     /// Deterministic whole-sphere direction sampler (same spiral as the
     /// clouds tests).
     fn sample_dirs(n: usize) -> Vec<[f32; 3]> {
@@ -1019,17 +1056,19 @@ mod tests {
 
         // The `on_surface` flag is a per-CALL-SITE claim, so a constant check
         // cannot protect it: the whole defect was the ocean shell passing its
-        // own surface fragments down the submerged path. Pin the seven sites -
+        // own surface fragments down the submerged path. Pin the nine sites -
         // the two ocean_shell ones say TRUE (this fragment is the interface),
         // the shared frag_tail's two say FALSE (terrain, seabed, props are seen
         // THROUGH the water; the second time is for the light the water adds by
-        // itself, which the near shade must not take: renderer/near_shade.rs),
+        // itself, which the near shade must not take: renderer/near_shade.rs), and
+        // so do the two of `surf_ambient` (86-shiny.wgsl), which ask how much of a
+        // reflection comes through the same water,
         // and the three of the surface seen from below (92-clear-water.wgsl)
         // say TRUE. A new call site fails this until it is classified.
         let defs = wgsl.matches("fn underwater_apply(").count();
         let calls = wgsl.matches("underwater_apply(").count() - defs;
         assert_eq!(defs, 1, "underwater_apply should be defined exactly once");
-        assert_eq!(calls, 7, "underwater_apply call-site count changed: {calls}");
+        assert_eq!(calls, 9, "underwater_apply call-site count changed: {calls}");
         assert_eq!(wgsl.matches(", p, true)").count(), 3, "the surface from below must pass on_surface = true");
         assert_eq!(
             wgsl.matches("in.world_position, true)").count(),
@@ -1041,5 +1080,6 @@ mod tests {
             2,
             "the shared frag_tail must pass on_surface = false"
         );
+        assert_eq!(wgsl.matches(", p), p, false)").count(), 2, "surf_ambient's two must pass on_surface = false");
     }
 }

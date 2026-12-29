@@ -253,7 +253,8 @@ fn a_members_channel_is_read_only_by_members_and_a_verified_one_only_by_the_veri
 /// #feedback) and not #lounge.
 /// 
 /// Seen red 2026-11-02 with GET /api/messages reading from 0 instead of `anyone_since`: "only what
-/// was posted after it opened" (left: ["before it opened", "after it opened"]).
+/// was posted after it opened" (left: ["before it opened", "after it opened"]). And 2026-12-25 with a
+/// list that says no heading: "#announcements's heading" (Null).
 #[test]
 fn a_visitor_reads_an_anyone_channel_since_it_opened_without_keys() {
     on_a_big_stack(|| async {
@@ -278,6 +279,13 @@ fn a_visitor_reads_an_anyone_channel_since_it_opened_without_keys() {
         let listed = humanity_protocol::http_client::client().get(format!("{}/api/channels", r.base())).send().await.unwrap().json::<Value>().await.unwrap();
         let ids: Vec<&str> = listed["channels"].as_array().unwrap().iter().map(|c| c["id"].as_str().unwrap()).collect();
         assert_eq!(ids, for_anyone(), "only the Anyone channels, in the sidebar's order");
+        // Each with what its room shows: the text at its top, and the heading it stands under.
+        for c in listed["channels"].as_array().unwrap() {
+            let id = c["id"].as_str().unwrap();
+            assert_eq!(c["pinned_text"], r.state.db.channel_pinned_text(id), "#{id}'s text");
+            assert_eq!(c["heading"], r.state.db.channel_heading(id), "#{id}'s heading");
+        }
+        assert!(listed["channels"].as_array().unwrap().iter().any(|c| c["heading"] == "The ship"), "the ship's rooms under theirs");
     });
 }
 

@@ -200,6 +200,10 @@ pub struct ZoneType {
     pub purpose: String,
     /// Default (width X, height Y, depth Z) metres for a newly placed zone of this type.
     pub default_size: (f32, f32, f32),
+    /// What its floor is laid in out of doors, a material of data/ship/looks.ron; None: its shell's. Only the
+    /// streets' is read so far (`paved_ways::street_look`).
+    #[serde(default)]
+    pub floor: Option<String>,
 }
 
 /// The zone-type registry, parsed once + embedded (same pattern as structure_types).

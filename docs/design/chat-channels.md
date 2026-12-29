@@ -252,7 +252,7 @@ voice column too (`web/chat/chat-ui.js` `renderServerList`, `.ch-voice-slot` in 
 
 Held by `src/gui/pages/chat/channel_row_tests.rs`
 `a_room_row_is_the_same_under_the_active_server_and_another` (the same left edge with and without
-voice, height and steps, at 100% and 200% Font Size, whichever server is active) and the website's
+voice, height and steps, at 100% and 200% size, whichever server is active) and the website's
 `every room keeps the voice column, so a voice mark moves no name`
 (`scripts/tests/chat-channels-web.test.js`), each seen red first; the pictures are the
 `chat_rooms_home_active` and `chat_rooms_second_active` snapshots.

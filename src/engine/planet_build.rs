@@ -525,6 +525,7 @@ struct Piece<'a> {
     tf: Transform,
     scale: Vec3,
     site: Option<&'a PlanetSite>,
+    mesh: usize,
     material: usize,
     fade: f32,
     ghost: bool,
@@ -558,10 +559,10 @@ struct Drawn {
 /// in front of it, and it must cast no shadow, which the celestial list
 /// would give it. A site piece with no body frame this frame (the loop did
 /// not place its body) or past [`DRAW_RANGE_M`] is not drawn.
-fn route<'a>(pieces: impl Iterator<Item = Piece<'a>>, body_frame: Option<&BodyFrame>, cam: Vec3, mesh: usize) -> Drawn {
+fn route<'a>(pieces: impl Iterator<Item = Piece<'a>>, body_frame: Option<&BodyFrame>, cam: Vec3) -> Drawn {
     let mut out = Drawn::default();
     for p in pieces {
-        let obj = |position, rotation| RenderObject { fade: p.fade, position, rotation, scale: p.scale, mesh, material: p.material };
+        let obj = |position, rotation| RenderObject { fade: p.fade, position, rotation, scale: p.scale, mesh: p.mesh, material: p.material };
         let Some(site) = p.site else {
             if p.glass {
                 out.home_glass.push(obj(p.tf.position, p.tf.rotation));
@@ -605,7 +606,11 @@ pub(crate) fn push_render_objects(
 ) {
     if state.structure_mesh.is_none() {
         let mesh = crate::renderer::mesh::Mesh::box_xyz(&gpu!(state).renderer.device, 1.0, 1.0, 1.0);
-        state.structure_mesh = Some(gpu!(state).renderer.add_mesh(mesh));
+        let campfire = [crate::renderer::campfire::stones(), crate::renderer::campfire::logs()].map(|(corners, faces)| {
+            let mesh = crate::renderer::mesh::Mesh::from_vertices(&gpu!(state).renderer.device, &corners, &faces);
+            gpu!(state).renderer.add_mesh(mesh)
+        });
+        state.structure_mesh = Some([gpu!(state).renderer.add_mesh(mesh), campfire[0], campfire[1]]);
     }
     if state.structure_mats.is_none() {
         // World-object placeholder palette (scaffold amber, wood, stone, metal).
@@ -617,16 +622,18 @@ pub(crate) fn push_render_objects(
         let door = gpu!(state).renderer.add_material_typed([0.30, 0.19, 0.11, 1.0], 0.0, 0.75, 0.0); // theme-exempt: world material, not UI
         // Window glass: the home's own window glass (door panels), transparent pass. Gives off no light.
         let glass = gpu!(state).renderer.add_material_full([0.55, 0.78, 0.92, 0.34], 0.0, 0.08, 1.0, 0.0); // theme-exempt: world material, not UI
-        state.structure_mats = Some([scaffold, wood, stone, metal, door, glass]);
+        // The logs of a campfire, burnt black outside.
+        let burnt = gpu!(state).renderer.add_material_typed([0.075, 0.06, 0.05, 1.0], 0.0, 0.95, 0.0); // theme-exempt: world material, not UI
+        state.structure_mats = Some([scaffold, wood, stone, metal, door, glass, burnt]);
     }
-    let (Some(unit_box), Some([scaffold_mat, wood_mat, stone_mat, metal_mat, door_mat, glass_mat])) = (state.structure_mesh, state.structure_mats) else {
+    let (Some([unit_box, stones, logs]), Some([scaffold_mat, wood_mat, stone_mat, metal_mat, door_mat, glass_mat, burnt_mat])) = (state.structure_mesh, state.structure_mats) else {
         return;
     };
     let body_frame = state.planet_body_frame.take();
     let registry = state.data_store.get::<BlueprintRegistry>("blueprint_registry");
+    let kind = |bp_id: &str| registry.and_then(|r| r.get(bp_id)).map(|bp| bp.category.as_str()).unwrap_or("");
     let mat_for = |bp_id: &str| -> usize {
-        match registry.and_then(|r| r.get(bp_id)).map(|bp| bp.category.as_str()).unwrap_or("") {
-            // A campfire is a ring of stones (BUG-153).
+        match kind(bp_id) {
             "foundation" | "fire" => stone_mat,
             "wall" | "roof" | "door" | "window" | "furniture" => wood_mat,
             _ => metal_mat,
@@ -638,13 +645,14 @@ pub(crate) fn push_render_objects(
     // A scaffold rises from 15% to full height with progress.
     let rising = scaffolds.iter().map(|(_e, (c, tf, site))| {
         let frac = (c.progress / c.build_time.max(0.01)).clamp(0.0, 1.0) * 0.85 + 0.15;
-        Piece { tf: tf.clone(), scale: Vec3::new(tf.scale.x, tf.scale.y * frac, tf.scale.z), site, material: scaffold_mat, fade: 0.0, ghost: false, glass: false }
+        Piece { tf: tf.clone(), scale: Vec3::new(tf.scale.x, tf.scale.y * frac, tf.scale.z), site, mesh: unit_box, material: scaffold_mat, fade: 0.0, ghost: false, glass: false }
     });
     // A wall with a door in it is drawn as its parts (`doorway::parts`), the
     // same boxes that block the walk.
     let standing = finished.iter().flat_map(|(_e, (s, tf, site, open))| {
         let material = mat_for(&s.blueprint_id);
         use humanity_systems::construction::doorway::{piece_parts, Part};
+        let campfire = kind(&s.blueprint_id) == "fire";
         let parts: Vec<(Transform, usize, bool)> = match registry.and_then(|r| r.get(&s.blueprint_id)).and_then(|bp| piece_parts(bp, tf, open.is_some())) {
             Some(parts) => parts
                 .into_iter()
@@ -654,16 +662,27 @@ pub(crate) fn push_render_objects(
                     Part::Wall => (p, material, false),
                 })
                 .collect(),
+            // A campfire is a ring of stones (BUG-153) round its logs (engine/campfire.rs, in metres already).
+            None if campfire => [stone_mat, burnt_mat].map(|m| (Transform { scale: Vec3::ONE, ..tf.clone() }, m, false)).into(),
             None => vec![(tf.clone(), material, false)],
         };
-        parts.into_iter().map(move |(p, material, glass)| Piece { scale: p.scale, tf: p, site, material, fade: 0.0, ghost: false, glass })
+        parts.into_iter().map(move |(p, material, glass)| {
+            let mesh = if !campfire {
+                unit_box
+            } else if material == burnt_mat {
+                logs
+            } else {
+                stones
+            };
+            Piece { scale: p.scale, tf: p, site, mesh, material, fade: 0.0, ghost: false, glass }
+        })
     });
     // The piece in hand (engine/build_place.rs): a half-dithered scaffold where it would go.
     let in_hand = state.gui_state.build.build_placing.as_ref().and_then(|p| {
         let g = p.ghost.as_ref()?;
-        Some(Piece { tf: g.clone(), scale: g.scale, site: p.site.as_ref(), material: scaffold_mat, fade: 0.5, ghost: true, glass: false })
+        Some(Piece { tf: g.clone(), scale: g.scale, site: p.site.as_ref(), mesh: unit_box, material: scaffold_mat, fade: 0.5, ghost: true, glass: false })
     });
-    let drawn = route(rising.chain(standing).chain(in_hand), body_frame.as_ref(), state.camera.position, unit_box);
+    let drawn = route(rising.chain(standing).chain(in_hand), body_frame.as_ref(), state.camera.seen_from());
     home.extend(drawn.home);
     celestial.extend(drawn.celestial);
     ghost_out.extend(drawn.ghost);
@@ -1165,9 +1184,9 @@ mod tests {
         let pieces: Vec<(String, Transform)> = q.iter().map(|(_e, (s, tf, _))| (s.blueprint_id.clone(), tf.clone())).collect();
         let items = pieces
             .iter()
-            .map(|(_, tf)| Piece { tf: tf.clone(), scale: tf.scale, site: Some(&site), material: 1, fade: 0.0, ghost: false, glass: false })
-            .chain(std::iter::once(Piece { tf: ghost_tf.clone(), scale: Vec3::ONE, site: Some(&site), material: 0, fade: 0.5, ghost: true, glass: false }));
-        let drawn = route(items, Some(&bf), Vec3::ZERO, 0);
+            .map(|(_, tf)| Piece { tf: tf.clone(), scale: tf.scale, site: Some(&site), mesh: 0, material: 1, fade: 0.0, ghost: false, glass: false })
+            .chain(std::iter::once(Piece { tf: ghost_tf.clone(), scale: Vec3::ONE, site: Some(&site), mesh: 0, material: 0, fade: 0.5, ghost: true, glass: false }));
+        let drawn = route(items, Some(&bf), Vec3::ZERO);
         assert_eq!(drawn.celestial.len(), pieces.len(), "every site piece is in the celestial pass");
         assert!(drawn.home.is_empty());
         assert_eq!(drawn.ghost.len(), 1, "only the ghost goes to the scene pass");
@@ -1194,7 +1213,7 @@ mod body_rot_tests {
     use humanity_ship::station::orbit;
 
     /// FROM THE SHIP, EARTH FACES IT WITH ITS EQUATOR (2026-10-21). Aboard the
-    /// UHS Mothership (data/stations/home.ron: synchronous, equatorial, over
+    /// UHS Kintsugi (data/stations/home.ron: synchronous, equatorial, over
     /// -122.3) the point of Earth nearest the ship must be drawn at latitude 0,
     /// longitude -122.3, and Earth's north pole must point where the world's
     /// north does, turned into the hull's axes. Driven through the engine's

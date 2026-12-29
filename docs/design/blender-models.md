@@ -40,6 +40,11 @@ files are committed, CC0 like the rest of our own media (`assets/models/machines
 `scripts/tests/blender-models.test.js` runs without Blender and refuses a script or a surface changed
 without a rebuild, a model over its budget, and a row whose size is not the script's.
 
+**After a change to a home's rows** (`data/machines/home*.ron`), two files made from them are made again, or
+the full test run refuses them: `node scripts/gen-game-example.js` (the website's example of the game), and
+`HUMANITY_WRITE_SHIP_PLAN=1 node scripts/lib-tests.js the_web_ship_plan` (the ship map's finds; it compiles, so
+on a busy computer let GitHub run it). `scripts/tests/home-chairs.test.js` refuses a chair with its back to its table.
+
 **No maker's name, mark or design.** Proportions come from the common sizes of the real thing.
 
 ### Why this way and not an AI inside Blender
@@ -89,10 +94,10 @@ palettes, every plant) draws as type 19, whose clear parts are cut away.
     pinprick. `panel_m` in `data/lighting/light_types.ron` says how wide a panel is, and it is reflected so;
   - **the open deck of the world ship**, where there is no room round it.
 
-**What it cannot show yet:** other furniture, and you. The room is reflected as an empty box. That is
-rungs 3b and 3c of the [renderer roadmap](renderer-roadmap.md) (a picture of each room with its furniture,
-then reflections of what is on the screen), which fall back to exactly this where they have no answer. Walls and floors do not reflect yet:
-polishing them waits for those rungs, or a polished floor would show a room with nothing in it.
+**What it shows of the room:** since rungs 3a and 3b of the [renderer roadmap](renderer-roadmap.md)
+(2026-12-22) every opaque surface reflects, walls and floors too, and a room is reflected with its
+furniture, from a picture taken again and again from its middle. **What it cannot show yet:** you, and
+anyone else. That is rung 3c (reflections of what is on the screen).
 
 **The simplified mode** is Settings > Graphics > Furniture detail: Simple halves each side of a model's
 pictures, Boxes draws the plain boxes and none of this.
@@ -154,6 +159,8 @@ things fill the picture. The rest of the difference is every model in the home, 
    `model_yaw` of 180 and no home had to turn its furniture; the bed, the chair and the couch are built facing the way
    Kenney's did, because the places a person sits and lies (`data/characters/interactions.ron`) are written
    in the model's own frame. The rug and the mirrors are left as they were (a mirror's glass is live).
+   Built with them in mind, seven for the squares and the greens (2026-12-25, home-grid.md 13.7): a bench, a café table, its
+   parasol, a café chair, a picnic table, a box of books and a market stall.
 4. **Smaller pictures on the card.** Block compression (BC7) would take a model from 7 MB to under 2, and
    let the surface picture keep all its detail. Our own encoder (`scripts/lib/bc7.js`) and reader
    (`src/renderer/bc7.rs`) are there since the characters' pictures, so the files are encoded when they are built.
@@ -164,7 +171,8 @@ first: some of those are better than a model.
 
 **The shapes a script has** (`hos_model.py`): `box`, `cyl`, `ring`, `dome`; `pipe` (a tube along
 points, its corners bent), `turned` (an outline spun round an axis, for a tank or a knob), `cushion` (a
-stuffed thing) and `cut` (a hole through a part, for a window or a drain). The front is the side facing
+stuffed thing), `sheet` (cloth or a thin board, from rows of points), `cut` (a hole through a part, for a window or a
+drain) and `lean` (turns a part about a line, for a slanted leg). The front is the side facing
 -Y, which a placement's `rotation` turns: 0 faces +z in the room, 90 +x, 180 -z, 270 -x. **A borrowed
 model may face another way** (the SimReady toilet and basin face the other way about, the tap's spout points
 to +x): look at it in the game before trusting its row, and where it lies across its box give the row a

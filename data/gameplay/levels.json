@@ -30,7 +30,7 @@
       ]
     },
     {
-      "id": "attacks", "words": "gameplay.attacks", "note": "gameplay.attacks_note", "default": "few",
+      "id": "attacks", "words": "gameplay.attacks", "note": "gameplay.attacks_note", "default": "off",
       "levels": [
         { "id": "off", "words": "gameplay.level.off", "says": "gameplay.attacks_off" },
         { "id": "drills", "words": "gameplay.level.drills", "says": "gameplay.attacks_drills" },

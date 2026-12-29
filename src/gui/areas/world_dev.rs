@@ -54,7 +54,7 @@ pub struct WorldDevArea {
     /// CameraController.fly_mode each frame; forced off when cheats are off or
     /// a shared world is joined.
     pub cheat_fly_mode: bool,
-    /// TRUE HOVER: no gravity, no ground clamp, altitude held (F9, v0.1109.2).
+    /// TRUE HOVER: no gravity, no ground clamp, altitude held (the Cheats page's Fly mode, v0.1109.2).
     ///
     /// Deliberately NOT `cheat_fly_mode`. That flag is also set by every dev
     /// TELEPORT - camera bookmarks, the showcase IPC, the probe rig's autopilot
@@ -100,8 +100,6 @@ pub struct WorldDevArea {
     /// Cloud advection clock pin in seconds (negative = live). Makes a rig
     /// capture a function of the build alone; see Renderer::cloud_clock_pin.
     pub cloud_dev_clock_pin: f32,
-    /// Comparison switch: put the chord back in the detail scale (v0.1268).
-    pub cloud_dev_chord_foot: bool,
     /// Shape fields at a fixed world level of detail (v0.1269 test).
     pub cloud_dev_world_shape_lod: bool,
     /// Disable the mip ring cure (default false - the cure runs).
@@ -112,8 +110,6 @@ pub struct WorldDevArea {
     pub cloud_dev_wide_edge: bool,
     /// Edge-width multiplier (0 = shader default), v0.1271.
     pub cloud_dev_edge_mul: f32,
-    /// Wide rind metres (0 = shader default), v0.1271.
-    pub cloud_dev_rind_wide_m: f32,
     /// Fixed march step metres (0 = off), v0.1271.
     pub cloud_dev_step_m: f32,
     /// Uniform eastward lean (v0.1275), 0 = off.
@@ -124,8 +120,6 @@ pub struct WorldDevArea {
     pub cloud_dev_sigma_mul: f32,
     /// Sample-anchored march (v0.1272).
     pub cloud_dev_est: bool,
-    /// Warp band-limit + rind/4 refine (v0.1272).
-    pub cloud_dev_warp_bl: bool,
     /// Carve normaliser floor (v0.1273).
     pub cloud_dev_norm_floor: bool,
     /// Isotropic near step (v0.1274).
@@ -152,33 +146,17 @@ pub struct WorldDevArea {
     pub cloud_dev_ms: bool,
     /// Increment B 2.1: the three-octave domain warp (v0.1281).
     pub cloud_dev_field: bool,
-    /// reuse: kept within one ray: perf increment 3 (v0.1287), the per-ray body cluster cache.
-    pub cloud_dev_body_cache: bool,
     /// Perf increment 2 (v0.1288): step-economy strength 0..1.
     pub cloud_dev_step_eco: f32,
     /// Performance plan increment 1 (v0.1286): the sun-shadow cache. Off =
     /// the 12-rung sun ladder per pixel, the A/B twin.
     pub cloud_dev_light: bool,
-    /// Performance plan increment 4, the far rung: the cloud PROFILE knob
-    /// (0 off = the point-sampled field, bit-identical; 1 on = automatic
-    /// level; 2..7 = level 0..5 forced; 8 = hard switch; 9 = reference
-    /// bake). Showcase key `cloud_profile`.
-    pub cloud_dev_profile_knob: i32,
-    /// D3 dev bit (2026-09-06): the built-body TOP BOUND. On = the march
-    /// finds thin built clouds from above (a from-above SDF lower bound
-    /// plus an in-cloud step floor capped at a quarter of the found
-    /// cloud's height); off = today's 928 m comb, the A/B twin. Flags-pad
-    /// bit 12 of light2_color.w, independent of the profile knob. Showcase
-    /// key `cloud_top_bound`.
-    pub cloud_dev_top_bound: bool,
     /// Gain on the in-scattered source, 0 = default.
     pub cloud_dev_ms_gain: f32,
     /// Increment C (v0.1282): interior saturation of the built bodies, 0..1.
     pub cloud_dev_int_sat: f32,
     /// Cloud march resolution divisor: 4 quarter (default), 2 half, 1 full.
     pub cloud_dev_res_div: u32,
-    /// F10: disable the per-cloud shape frame (A/B the squash + stretch).
-    pub cloud_dev_shape_off: bool,
     /// F10 bisect channel: composite discard reasons.
     pub cloud_dev_discard_diag: bool,
     pub show_network_overlay: bool,
@@ -258,19 +236,16 @@ impl Default for WorldDevArea {
             cloud_dev_temporal_off: false,
             cloud_dev_map_diag: 0,
             cloud_dev_clock_pin: -1.0,
-            cloud_dev_chord_foot: false,
             cloud_dev_world_shape_lod: false,
             cloud_dev_ring_cure_off: true,
             cloud_dev_uniform_step: false,
             cloud_dev_wide_edge: false,
             cloud_dev_edge_mul: 0.0,
-            cloud_dev_rind_wide_m: 0.0,
             cloud_dev_step_m: 0.0,
             cloud_dev_shear: 0.0,
             cloud_dev_hv_km: 0.0,
             cloud_dev_sigma_mul: 0.0,
             cloud_dev_est: true,
-            cloud_dev_warp_bl: true,
             cloud_dev_norm_floor: false,
             cloud_dev_iso_step: false,
             cloud_dev_thin_deck: false,
@@ -323,30 +298,11 @@ impl Default for WorldDevArea {
             // (tau 13 against 27), so the rest is field density work.
             cloud_dev_ms: true,
             cloud_dev_field: false,
-            cloud_dev_body_cache: true,
             cloud_dev_step_eco: 1.0,
             cloud_dev_light: true,
-            cloud_dev_profile_knob: 0,
-            cloud_dev_top_bound: false,
-            // 1.8 (was 1.0), operator 2026-09-25: clouds "still kind of gray
-            // while in high orbit". The unit gain was chosen because it matched
-            // the Low tier's cloud-to-terrain ratio (1.07 against 1.08), but the
-            // Low tier is only another path, not a physical reference, so
-            // matching it proved consistency and nothing about brightness. The
-            // physical reference is reflectance: a thick sunlit cloud about 0.8,
-            // desert sand 0.35-0.4, so thick cloud should be roughly twice the
-            // sand in linear light, which in this tonemap is about 215-225
-            // against sand near 180 (the 2026-09-25 fidelity review's estimate).
-            // Measured on approach-2000-ms* (Sahara, 2000 km, noon, High), thick
-            // cloud p50 / p90 against sand 181: gain 1.0 199 / 219, 1.6 213 /
-            // 226, 1.8 223 / 232, 2.2 221 / 232 (the ms arms leave the cloud
-            // clock free, so sweeps differ slightly). 1.8 sits in the target;
-            // at 2.2 the surface texture starts to wash out, and at 55 km
-            // (deck-55-oblique-ms18) 1.8 keeps the cauliflower texture intact.
             cloud_dev_ms_gain: 1.8,
             cloud_dev_int_sat: 0.0,
             cloud_dev_res_div: 4,
-            cloud_dev_shape_off: false,
             cloud_dev_discard_diag: false,
             show_network_overlay: false,
             show_system_overlay: false,

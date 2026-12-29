@@ -1,0 +1,10 @@
+{
+  "words": {
+    "label/Meal from the ship's stores": "Comida del almacén de la nave",
+    "label/Given to the fleet": "Se dio a la flota",
+    "label/Given in Creative mode (not counted)": "Se dio en modo Creativo (no cuenta)",
+    "label/Power from the ship's reactor": "Electricidad del reactor de la nave",
+    "label/Power returned to the ship": "Electricidad devuelta a la nave",
+    "label/A new body after a death": "Un cuerpo nuevo después de una muerte"
+  }
+}

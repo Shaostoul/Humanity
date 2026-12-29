@@ -8,12 +8,15 @@ use crate::relay::relay::RelayMessage;
 use crate::relay::storage::gameplay_rules::CUSTOM;
 use humanity_systems::attacks::{Ask, Outcome, Schedule, Stage};
 
+/// The shipped ship, with attacks on: they are off unless a server's owner turns them on.
 fn ship() -> ShipAttacks {
-    ShipAttacks::new(&humanity_core::storage::data_dir(), shipped())
+    let mut s = ShipAttacks::new(&humanity_core::storage::data_dir(), shipped());
+    s.level = Level::Few;
+    s
 }
 
 fn someone(n: u64) -> Here {
-    Here { key: format!("key{n}"), who: n, eye: in_the_mall((20.0, 40.0)) + Vec3::Y * EYE_HEIGHT_M, away: false }
+    Here { key: format!("key{n}").into(), who: n, eye: in_the_mall((20.0, 40.0)) + Vec3::Y * EYE_HEIGHT_M, away: false }
 }
 
 /// The rules of a server that is in Combat.
@@ -162,9 +165,18 @@ fn a_place_that_is_held_is_somebody_away() {
     for key in ["ada", "ben"] {
         world.spawn_player(key, [0.0, 2.0, 0.0]);
     }
-    let mut here = everybody(&world, &HashMap::from([("ben".to_string(), ())]));
+    let mut keys = HashMap::new();
+    let mut here = everybody(&world, &HashMap::from([("ben".to_string(), ())]), &mut keys);
     here.sort_by(|a, b| a.key.cmp(&b.key));
-    assert_eq!(here.iter().map(|h| (h.key.as_str(), h.away)).collect::<Vec<_>>(), [("ada", false), ("ben", true)]);
+    assert_eq!(here.iter().map(|h| (&*h.key, h.away)).collect::<Vec<_>>(), [("ada", false), ("ben", true)]);
+
+    // A key is copied once, and let go with whoever has it.
+    let ben = here[1].who;
+    let again = everybody(&world, &HashMap::<String, ()>::new(), &mut keys);
+    assert!(again.iter().all(|h| here.iter().any(|b| Arc::ptr_eq(&h.key, &b.key))), "a key was copied again");
+    world.entities.remove(&ben);
+    let left = everybody(&world, &HashMap::<String, ()>::new(), &mut keys);
+    assert_eq!((left.len(), keys.len(), keys.contains_key(&ben)), (1, 1, false), "the key of somebody who left is kept");
 }
 
 /// NONE COMES BY ITSELF while fewer people are on than the file as shipped says, two, and its clock does not run;
@@ -247,6 +259,12 @@ async fn an_owner_holds_a_drill() {
     use crate::relay::admin::{attacks as actions, Caller, Inputs};
     let state = Arc::new(RelayState::new(Storage::open_temp("attack_drill")));
     let who = || Caller { key: "op".into(), role: "admin".into() };
+    let rules = |level: &str| {
+        let mut settings = state.db.get_server_settings().unwrap_or_default();
+        settings.gameplay_rules = GameplayRules { preset: CUSTOM.into(), levels: [("attacks".to_string(), level.to_string())].into() };
+        state.db.set_server_settings(&settings, "op").expect("the rules are set");
+    };
+    rules("few");
     assert!(actions::drill(state.clone(), who(), Inputs::default()).await.is_err(), "before the world runs");
     let running = tokio::spawn(run(state.clone()));
     while state.attacks.lock().await.is_none() {
@@ -268,11 +286,6 @@ async fn an_owner_holds_a_drill() {
     next(&mut rx, "ada", Value::Null).await;
     assert!(actions::stop(state.clone(), who(), Inputs::default()).await.is_err(), "nothing is under way");
 
-    let rules = |level: &str| {
-        let mut settings = state.db.get_server_settings().unwrap_or_default();
-        settings.gameplay_rules = GameplayRules { preset: CUSTOM.into(), levels: [("attacks".to_string(), level.to_string())].into() };
-        state.db.set_server_settings(&settings, "op").expect("the rules are set");
-    };
     rules("drills");
     let no = actions::start(state.clone(), who(), Inputs::default()).await.expect_err("drills only");
     assert!(no.message.contains("drills only"), "{}", no.message);

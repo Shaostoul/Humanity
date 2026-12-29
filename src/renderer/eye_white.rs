@@ -5,14 +5,17 @@
 //! Without that a picture of a lamp-lit street is orange all over, which is how a camera set for daylight shows
 //! it and how nobody standing there does.
 //!
-//! Von Kries' rule in the cones of CAT16 (Li and others, 2017), but only part of the way, since real eyes
-//! never get all the way there: the white settled on lies between the light's and the screen's own, on the
-//! geometric mean weighted by [`Numbers::share`] (Shen and Fairchild, 2023; how far, CIECAM02 says: 0.83 to 0.87
-//! from a lamp-lit street to a room). More than half of it is there at once and the rest comes with a half-life of about 20 seconds
-//! (Rinner and Gegenfurtner, 2000).
+//! Von Kries' rule, but only part of the way, since real eyes never get all the way there: the white settled on lies
+//! between the light's and the screen's own, on the geometric mean weighted by [`Numbers::share`] (Shen and Fairchild,
+//! 2023; how far, CIECAM02 says: 0.83 to 0.87 from a lamp-lit street to a room). More than half of it is there at once
+//! and the rest comes with a half-life of about 20 seconds (Rinner and Gegenfurtner, 2000).
 //!
-//! The light is the light that falls where the eye is (`exposure.rs` `Falls`), not the colour of what is in
-//! view: a forest stays green and a desert stays red. And it is white only for what it lights ([`White::shown`]): before that a
+//! Red, green and blue each by itself, and not the cones of CAT16 as until 2026-12-25: the renderer lights a paint channel by
+//! channel, so only this gives every paint its own colour back. The cones' answers overlap, and what they give a strong
+//! colour too much of is blue: under a deep amber lamp a yellow wall came out grey and a red one purple.
+//!
+//! The light is the light that falls round the eye and on the ground before it (`exposure.rs` `Falls`), not the colour of what
+//! is in view: a forest stays green and a desert stays red. And it is white only for what it lights ([`White::shown`]): before that a
 //! lit window across an amber street was bright blue.
 
 use glam::{Mat3, Vec3};
@@ -28,13 +31,31 @@ pub struct Numbers {
     pub at_once: f32,
     /// Seconds in which half of the rest comes.
     pub half_life_s: f32,
+    /// Degrees the Sun stands over the horizon: from the first down to the second, less and less of an evening's colour is taken for
+    /// white, until the third none, and from there to the fourth it comes back ([`Numbers::evening_at`]).
+    pub evening: (f32, f32, f32, f32),
 }
 
 impl Numbers {
     /// What is wrong with them.
     pub fn check(&self) -> Result<(), String> {
         let share = |v: f32| (0.0..=1.0).contains(&v);
+        let (a, b, c, d) = self.evening;
+        if !(a > b && b > c && c > d && a <= 90.0 && d >= -90.0) {
+            return Err("white: evening is four falling numbers of degrees".into());
+        }
         if share(self.share) && share(self.at_once) && self.half_life_s >= 0.0 { Ok(()) } else { Err("white: share and at_once are 0 to 1, and half_life_s is not negative".into()) }
+    }
+}
+
+impl Numbers {
+    /// NOBODY TAKES A SUNSET FOR WHITE (2026-12-26). How much of the Sun's and the sky's light counts as plain white with the Sun `high` (the
+    /// sine of its height), 0 to 1. An eye gets used to a lamp's yellow in a room it stays in; an evening's colours change faster than that
+    /// and fill the sky, and a camera is set for daylight there. Whitened, violet clouds over the sea were a brown gray.
+    pub fn evening_at(&self, high: f32) -> f32 {
+        let (a, b, c, d) = self.evening;
+        let h = high.clamp(-1.0, 1.0).asin().to_degrees();
+        ((a - h) / (a - b)).min((h - d) / (c - d)).clamp(0.0, 1.0)
     }
 }
 
@@ -43,24 +64,16 @@ const AT_ONCE_S: f32 = 0.06;
 /// Where next to nothing falls an eye goes back to the screen's white: a tenth of a starry sky's light, in the scene's units.
 const HARDLY_ANY: f32 = 4.0e-10;
 
-/// Red, green and blue as a screen has them, to X, Y and Z.
-fn xyz() -> Mat3 {
-    Mat3::from_cols_array(&[0.412_456_4, 0.212_672_9, 0.019_333_9, 0.357_576_1, 0.715_152_2, 0.119_192, 0.180_437_5, 0.072_175, 0.950_304_1])
-}
-
-/// The three cones' answers to a colour of light: CAT16's matrix after [`xyz`].
-fn cones() -> Mat3 {
-    let cat16 = Mat3::from_cols_array(&[0.401_288, -0.250_268, -0.002_079, 0.650_173, 1.204_414, 0.048_952, -0.051_461, 0.045_854, 0.953_127]);
-    cat16 * xyz()
-}
+/// The least of a colour a light is taken to hold, of its brightness: a pure red lamp has no blue at all.
+const LEAST: f32 = 0.01;
 
 fn luminance(c: Vec3) -> f32 {
     c.dot(Vec3::new(0.212_672_9, 0.715_152_2, 0.072_175))
 }
 
-/// The cones' answers to a light of this colour and a brightness of one, as powers of e.
+/// A light of this colour and a brightness of one, as powers of e.
 fn answers(light: Vec3) -> Vec3 {
-    let c = cones() * (light / luminance(light));
+    let c = (light / luminance(light)).max(Vec3::splat(LEAST));
     Vec3::new(c.x.ln(), c.y.ln(), c.z.ln())
 }
 
@@ -115,9 +128,8 @@ impl White {
     pub fn matrix(&self, n: &Numbers) -> Mat3 {
         let white = self.slow.lerp(self.quick, n.at_once);
         let turned = (answers(Vec3::ONE) - white) * n.share;
-        let (to, back) = (cones(), cones().inverse());
-        let m = back * Mat3::from_diagonal(turned.exp()) * to;
-        m * (1.0 / luminance(m * (back * white.exp())))
+        let m = Mat3::from_diagonal(turned.exp());
+        m * (1.0 / luminance(m * white.exp()))
     }
 }
 
@@ -125,7 +137,7 @@ impl White {
     /// How a picture multiplied by `exposure` is shown to it. Only what this light can light is seen by it: a thing with a
     /// lamp of its own keeps that lamp's colour, since each part of an eye gets used to what it looks at.
     pub fn shown(&self, n: &Numbers, exposure: f32) -> Shown {
-        let colour = cones().inverse() * self.slow.lerp(self.quick, n.at_once).exp();
+        let colour = self.slow.lerp(self.quick, n.at_once).exp();
         let page = (colour.max(Vec3::splat(1.0e-3)) * (self.bright + HARDLY_ANY) * exposure.max(1.0e-9)).recip();
         let log = Vec3::new(page.x.log2(), page.y.log2(), page.z.log2());
         let far = (log - (log.x + log.y + log.z) / 3.0).length_squared();
@@ -138,7 +150,7 @@ impl White {
 mod tests {
     use super::*;
 
-    const N: Numbers = Numbers { share: 0.64, at_once: 0.6, half_life_s: 20.0 };
+    const N: Numbers = Numbers { share: 0.64, at_once: 0.6, half_life_s: 20.0, evening: (12.0, 4.0, -8.0, -14.0) };
     /// The light of a lamp of 2,700 K.
     const LAMP: Vec3 = Vec3::new(1.0, 0.54, 0.16);
 
@@ -162,6 +174,19 @@ mod tests {
         assert!((all / luminance(all) - Vec3::ONE).abs().max_element() < 1e-3, "a share of one goes all the way: {all}");
         let none = used_to(LAMP).matrix(&Numbers { share: 0.0, ..N }) * LAMP;
         assert!((none - LAMP).abs().max_element() < 1e-4, "a share of none leaves it as it is: {none}");
+    }
+
+    /// A PAINT KEEPS ITS OWN COLOUR UNDER A LAMP: beside a white page it sends back of each colour what it does by day.
+    /// Seen red 2026-12-25 with CAT16's cones: the yellow was seen as (0.84, 0.43, 0.15), eleven times its blue.
+    #[test]
+    fn a_paint_is_its_own_colour_beside_the_page() {
+        for light in [LAMP, Vec3::new(1.0, 0.312, 0.033)] {
+            let m = used_to(light).matrix(&Numbers { share: 0.85, ..N });
+            for paint in [Vec3::new(0.73, 0.40, 0.013), Vec3::new(0.61, 0.071, 0.026), Vec3::new(0.045, 0.133, 0.017)] {
+                let beside = (m * (paint * light)) / (m * light);
+                assert!((beside - paint).abs().max_element() < 1.0e-3, "{paint} is seen as {beside}");
+            }
+        }
     }
 
     /// A red alarm lamp still makes a red room, and no light gives a colour that is not one.
@@ -191,5 +216,14 @@ mod tests {
         let kept = w;
         w.step(Vec3::splat(f32::NAN), 1.0, &N, false);
         assert_eq!(w, kept, "a reading that is no number changes nothing");
+    }
+
+    /// The evening's colours stay, by day and at night an eye gets used to the light as ever, and between it goes gently.
+    #[test]
+    fn nobody_takes_a_sunset_for_white() {
+        let at = |degrees: f32| (N.evening_at(degrees.to_radians().sin()) * 100.0).round();
+        assert_eq!([90.0, 30.0, 12.0, 8.0, 4.0, 0.0, -8.0, -11.0, -14.0, -60.0].map(at), [0.0, 0.0, 0.0, 50.0, 100.0, 100.0, 100.0, 50.0, 0.0, 0.0]);
+        assert!(N.check().is_ok());
+        assert!(Numbers { evening: (4.0, 12.0, -8.0, -14.0), ..N }.check().is_err());
     }
 }

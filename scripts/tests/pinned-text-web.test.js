@@ -148,7 +148,7 @@ test("5. every page that shows a room shows it: the chat and the visitors' read-
   const header = app.slice(app.indexOf("function updateChannelHeader()"), app.indexOf("function updateRulesBanner()"));
   assert.ok(header.includes("renderPinnedText()"), "drawn when a room opens and when the channel list comes");
   const visitors = read("chat/read.html");
-  assert.ok(visitors.indexOf('id="read-tabs"') < visitors.indexOf('id="read-pinned"') && visitors.indexOf('id="read-pinned"') < visitors.indexOf('id="read-list"'), "above the posts");
+  assert.ok(visitors.indexOf('id="read-tabs"') < visitors.indexOf('id="read-pinned"') && visitors.indexOf('id="read-pinned"') < visitors.indexOf('id="read-status"') && visitors.indexOf('id="read-status"') < visitors.indexOf('id="read-list"'), "above the posts, and what the page has to say too");
   assert.ok(visitors.indexOf('src="/chat/pinned-text.js') > 0 && visitors.indexOf('src="/chat/pinned-text.js') < visitors.indexOf('src="/chat/read.js'));
 });
 

@@ -344,6 +344,8 @@ pub struct Household {
     /// This session's welcome has arrived, with a plot or without one (2026-10-12): until it
     /// does, the Household card says it is joining rather than that the player is a guest.
     pub welcomed: bool,
+    /// The server gives nobody a home yet (the welcome's `home_not_open`): why this guest has none.
+    pub not_open: bool,
     /// What the relay said of each held permit this session.
     pub verdicts: BTreeMap<PermitKey, Judged>,
     /// Plots whose homes I may walk into by a permit now: [`Household::usable_plots`].

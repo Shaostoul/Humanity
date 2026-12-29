@@ -121,10 +121,18 @@ pub struct RingShade {
     /// Mean radiance (irradiance over pi) from overhead and from the ground.
     pub from_above: [f32; 3],
     pub from_below: [f32; 3],
+    /// How much of `from_above` the roof's own panes send, a sky by day (data/ship/sunline.ron `sky`).
+    pub panes: [f32; 3],
+    /// How strong the light straight down is, which the shader may hold back (`rows`).
+    pub key: f32,
     /// The deck's radius from the axis, and the two ends of the rings along the axis from the point
     /// nearest the camera (`RingPlace::ends_m`), metres.
     pub floor_radius_m: f32,
     pub ends_m: [f32; 2],
+    /// How much of the strip's light goes out along the ship, 0 to 1, and half its width in metres
+    /// (`humanity_ship::sunline::Sunline`): what lights a wall that faces fore or aft.
+    pub along: f32,
+    pub strip_half_m: f32,
     /// How far the camera is over the deck, and the lowest of the roof over it.
     pub eye_m: f32,
     pub roof_m: f32,
@@ -132,15 +140,30 @@ pub struct RingShade {
 
 impl RingShade {
     /// `CameraUniforms::ring_shade`: from above, with the deck's radius (0 while there is none);
-    /// from below; the ring's ends.
-    pub fn rows(&self) -> [[f32; 4]; 3] {
-        let (a, b) = (self.from_above, self.from_below);
-        [[a[0], a[1], a[2], self.floor_radius_m], [b[0], b[1], b[2], 0.0], [self.ends_m[0], self.ends_m[1], 0.0, 0.0]]
+    /// from below, with the panes' part of the first, 8 bits a colour in one whole number; the ring's ends, and the strip's
+    /// share along the ship and half width.
+    ///
+    /// `exposure` is the view's (`CameraUniforms::exposure`). From a dim room the light straight down is held back so that the garden
+    /// is no white hole (80-fragment-shared.wgsl `sun_shown`), and all that comes of it is held back as much (2026-12-25): when it was
+    /// not, the shade outside a window was brighter than the sunlit ground, and all of it one pale sheet.
+    pub fn rows(&self, exposure: [f32; 4]) -> [[f32; 4]; 3] {
+        let white = self.key * std::f32::consts::FRAC_1_PI * exposure[0];
+        let held = if exposure[3] <= 0.0 || white <= exposure[3] { 1.0 } else { exposure[3] / white };
+        let (a, b) = (self.from_above.map(|v| v * held), self.from_below.map(|v| v * held));
+        let part = |i: usize| (self.panes[i] / self.from_above[i].max(1.0e-20) * 255.0).round().clamp(0.0, 255.0);
+        let panes = part(0) * 65536.0 + part(1) * 256.0 + part(2);
+        [[a[0], a[1], a[2], self.floor_radius_m], [b[0], b[1], b[2], panes], [self.ends_m[0], self.ends_m[1], self.along, self.strip_half_m]]
     }
 
     /// The point of the deck under `eye`, `up` its up.
     pub fn deck_under(&self, eye: Vec3, up: Vec3) -> Vec3 {
         eye - up * self.eye_m
+    }
+
+    /// How far the edge of the strip of light is from its middle, seen from the deck, as a slope: what its shadows blur by for
+    /// each metre between a thing and what its shadow falls on.
+    pub fn strip_slope(&self) -> f32 {
+        self.strip_half_m / self.floor_radius_m.max(1.0)
     }
 
     /// How far over the deck the views of what stands on it look from: a little under the roof, whose

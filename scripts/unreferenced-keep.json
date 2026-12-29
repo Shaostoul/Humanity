@@ -38,7 +38,6 @@
     "src/gui/widgets/mod.rs::sidebar_frame": "kiss-pass: shared widget named by docs/design/ui-system.md, used by no page",
     "src/gui/widgets/mod.rs::sidebar_dark_frame": "kiss-pass: see sidebar_frame",
     "src/gui/widgets/mod.rs::rgb_section_divider": "kiss-pass: the operator's 2026-06-08 RGB divider, drawn by no page now",
-    "src/renderer/mesh.rs::UNBOUNDED": "kiss-pass: names the 'unknown bounds' convention (radius -1) the shadow culling honours",
     "crates/humanity-core/src/ecs/components.rs::Renderable": "kiss-pass: ECS component nothing attaches",
     "crates/humanity-core/src/ecs/components.rs::Hardpoints": "kiss-pass: ECS component nothing attaches (named by progression-skills-gear.md)",
     "crates/humanity-core/src/ecs/components.rs::VoxelBody": "kiss-pass: ECS component nothing attaches",

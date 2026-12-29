@@ -11,8 +11,8 @@ Section 13 lists what the review found and how each was fixed.
 
 ## 1. What it protects, in one paragraph
 
-A relay has three things a flood can use up: **connection slots** (`max_connections`, 500 by
-default), **sign-in work** (each sign-in costs a Dilithium3 signature check, 214 microseconds
+A relay has three things a flood can use up: **connection slots** (as many as the
+server has room for, or the owner's own number: section 24; called `max` below), **sign-in work** (each sign-in costs a Dilithium3 signature check, 214 microseconds
 measured, about four hundred times a puzzle check, and up to two database reads), and **what a
 signed-in person may send** (until this, nothing limited how fast a signed-in socket sent anything
 but chat lines). The defense keeps a flood of strangers from using up any of the three for the
@@ -37,12 +37,12 @@ neighbour.
    moderator's allowance: a failed proof never costs the key anything.
 3. **Room kept for known members.** Newcomers and sockets that have not signed in yet hold at most
    the open share (80% by default). Signed-in sockets (newcomers and known members) and the open
-   share's sockets still signing in hold at most `max_connections`; the rest is kept for known
+   share's sockets still signing in hold at most `max`; the rest is kept for known
    members. Two rules make that hold against a flood from any number of addresses:
    - **Nothing is refused for capacity before the defense decides.** When the open share is full
-     (or its sockets and every signed-in person together reach `max_connections`), a new socket
-     may still open into a small **proving pool** (a twentieth of `max_connections`, at least 4,
-     never more than the room kept: 25 by default), an overdraft past `max_connections`, and has
+     (or its sockets and every signed-in person together reach `max`), a new socket
+     may still open into a small **proving pool** (a twentieth of `max`, at least 4,
+     never more than the room kept: 25 of 500), an overdraft past `max`, and has
      10 seconds to prove a known key (60 once it is asked a puzzle). When the pool is full its
      OLDEST socket is closed to make room, whoever holds it. An address may hold two sockets there
      at once; past that, its own oldest there is closed instead. A mark on the address (section 4)
@@ -54,9 +54,9 @@ neighbour.
 
    A socket closed to make room is closed without a word, and cannot sign in afterwards even if its
    proof was already being checked. So a socket that never signs in can never take a known member's
-   place. In all the relay holds at most `max_connections` sockets plus the proving pool (25 by
-   default), the owner's door (32) and its peer relays (a backstop refuses new sockets past that plus
-  half `max_connections` again, section 3), and the relay's systemd unit allows it 65,536
+   place. In all the relay holds at most `max` sockets plus the proving pool (25 of
+   500), the owner's door (32) and its peer relays (a backstop refuses new sockets past that plus
+  half `max` again, section 3), and the relay's systemd unit allows it 65,536
    open files for them and its database (`LimitNOFILE`, scripts/systemd-dropins/
    humanity-relay-open-files.conf; systemd's default of 1,024 would refuse sockets first). With no
    room kept (0%) there is no pool, and a socket past a full open share is told the server is full.
@@ -136,12 +136,12 @@ leaves every count at once, so its task must really end: one stuck sending to a 
 reads would otherwise keep its socket, its buffers and its file handle for ever, uncounted. An
 answer sent with no challenge waiting counts as one of the socket's 5 sign-in attempts. And a
 backstop counts every socket the relay holds, those still closing included: past the counted ceiling
-(`max_connections`, the proving pool, the owner's door's 32) plus half of `max_connections` again
-(807 with the defaults), a new socket is told "This server is full right now"; the owner's door
+(`max`, the proving pool, the owner's door's 32) plus half of `max` again
+(807 of 500), a new socket is told "This server is full right now"; the owner's door
 never is.
 
-**The room kept:** 20% of `max_connections` (100 of the default 500), from 0% to 90%. **The
-proving pool:** a twentieth of `max_connections`, at least 4, at most the room kept (25 of 500); 0
+**The room kept:** 20% of `max` (100 of 500), from 0% to 90%. **The
+proving pool:** a twentieth of `max`, at least 4, at most the room kept (25 of 500); 0
 when no room is kept.
 
 **The attack state.** On automatically (the "Auto" setting) when either
@@ -331,8 +331,8 @@ Honestly, and so nobody mistakes this for more than it is:
   addresses in all, then, can keep members out while they keep it up; a member's app keeps trying.
   The earlier figure here, about 750 addresses, held only while each address could start just two
   pool sockets a minute, and that limit refused shared addresses, so it was dropped (the review's
-  third round). Against an attacker of that size the remedies are a larger `max_connections` or a
-  larger share kept (the pool is a twentieth of `max_connections`, up to the room kept, and grows
+  third round). Against an attacker of that size the remedies are a larger `max` (more memory) or a
+  larger share kept (the pool is a twentieth of `max`, up to the room kept, and grows
   with both) or an outer defense.
 - **Keep the members behind one shared address out**, for as long as it is kept up (section 5): at
   an ordinary shared address one bad neighbour opening 2 sockets a second (and asking its members
@@ -423,7 +423,7 @@ newcomers" and a minute after "full" before connecting again.
 
 | Step | Cost |
 |---|---|
-| A socket opening (the slot table: one lock, counters; when its address is busy or the pool is full, one pass over the sockets still signing in, at most `max_connections` plus the pool, to find the oldest) | microseconds |
+| A socket opening (the slot table: one lock, counters; when its address is busy or the pool is full, one pass over the sockets still signing in, at most `max` plus the pool, to find the oldest) | microseconds |
 | A sign-in's tier (up to two indexed database reads: role, account age), after the key's shape is checked | tens of microseconds (the same reads chat already does) |
 | Checking a puzzle answer, eight parts | 0.49 to 0.77 us good, 0.08 us wrong (release, `puzzle_tests.rs`) |
 | What it stands in front of: one Dilithium3 check | 214 us (measured beside it, the same test) |
@@ -439,7 +439,7 @@ newcomers" and a minute after "full" before connecting again.
   the server; the count stays for the stats.
 - **Kept as is:** the HTTP edge (ip_limit.rs, per address, every route), the new-account cap per
   address an hour (sign_ups.rs), the chat send limiter, the DM limiter, the owner's door,
-  `max_connections` in `data/server-config.json`.
+  `max_connections` in `data/server-config.json` (which went on 2026-12-26: section 24).
 - **The older per-message stamp design** (it was `docs/reference/proof_of_work_stamps.md` (removed), a puzzle on
   every post, never built): **removed**. A stamp per message makes every honest person pay for
   every line, all the time, to slow a spammer that the per-key allowance and the chat limiter
@@ -690,7 +690,7 @@ long after somebody moved another person's app was told.
 chat hold easily.
 
 Of 600, 400 get in, and since the fixes the other 200 are all told "This server has no room for
-newcomers right now": `max_connections` (500) less the 20% kept for known members (section 3).
+newcomers right now": 500, the fixed number of that day, less the 20% kept for known members (section 3).
 
 1. **The member list, at about 100 people.** Every sign-in and sign-out sent the whole list, about
    4 KB a member, to everyone: 1.4 GB while 100 people arrived who only used the chat, 97 GB for 400.
@@ -700,7 +700,7 @@ newcomers right now": `max_connections` (500) less the 20% kept for known member
    bytes, to everyone within 250 m, so the traffic grew with the square of the crowd. At 200 everyone
    was drawn where they had been 23 seconds before. **Now** each person is sent one message about 30
    times a second with a row of about 67 bytes for each mover: the 30 nearest whenever they moved, the
-   others at most four times a second (`handlers/game_moves.rs`; the numbers are in
+   others at most four times a second (`src/relay/crowd/beat.rs` since section 21; the numbers are in
    `data/ship/shared_world.ron`). The price is the 12 to 20 ms more that a move waits for the next message.
 3. **The relay's queue, past 256 people in the world.** Every socket reads one queue of 256 messages.
    The building check every 5 seconds put in a message a player, so past 256 players everybody skipped
@@ -709,7 +709,7 @@ newcomers right now": `max_connections` (500) less the 20% kept for known member
    made this worse, which only the run with 400 showed: it answered each skip with the whole list, and
    that made the socket skip again. It comes ten to twenty seconds after a skip now, and once.
 
-**What gives way next: one thing at a time in the relay, between 200 and 400 people in one square.** At 400
+**What gave way next: one thing at a time in the relay, between 200 and 400 people in one square** (mended 2026-12-26, section 21). At 400
 it sent 23 of its 30 messages a second to each person in the better run and 15 in the other, where the
 chat was 4 seconds late too, with only 1.2 of the 4 cores busy. So it is not short of processor: something
 that only one task may do at once is full. Most likely it is what is done while the world is locked (400
@@ -732,8 +732,8 @@ in any of it: nobody had a slow phone line, there was no TLS and no nginx in fro
 call.
 
 **Settings that help on the day** (no new build): `others_every_s` up to 0.35 and `nearest` down to
-15 in `data/ship/shared_world.ron` lower the traffic of a crowd; `max_connections` in
-`data/server-config.json` sets how many get in at all. Both are read when the relay starts.
+15 in `data/ship/shared_world.ron` lower the traffic of a crowd (read when the relay starts); the
+most connections in Server Settings > Flood defense sets how many get in at all, at once (section 24).
 
 **Two limits that are not the machine.** One address could make five new identities an hour
 (`handlers/sign_ups.rs`), and a phone company or a school can put hundreds of people behind one
@@ -749,12 +749,12 @@ the size of the files after compression. A thousand visitors who open both are a
 
 **Proposed that day, the most useful first**, and what became of it by 2026-12-24:
 
-1. Measure the live server's line, and choose `max_connections` from it. *The month's traffic is counted and kept
+1. Measure the live server's line, and choose the most connections from it. *The server finds that number itself since 2026-12-26 (section 24). The month's traffic is counted and kept
    within what the host allows (section 17); the line's speed is not measured.*
 2. *Built, section 15.* A limit of about 200 on people in the shared world, apart from the one on connections, with the chat open
    to the rest: a person walking in a crowd of 400 is sent eighty times what one who chats is, and past 200
    nobody has seen it hold twice.
-3. *Not done; section 16 took most of the messages away, and 400 walked with 0 skipped after it.* Find what fills up between 200 and 400 (a profile of the relay with 400 walking) and do less of it while
+3. *Done 2026-12-26, section 21.* Find what fills up between 200 and 400 (a profile of the relay with 400 walking) and do less of it while
    the world is locked. The cheapest thing to try is `batch_every_s` at 0.066, half as many messages.
 4. *Built, section 15.* A queue with a place number instead of "no room for newcomers", so that nobody has to guess when to
    try again.
@@ -768,11 +768,12 @@ the size of the files after compression. A thousand visitors who open both are a
 
 The operator, 2026-12-23: "Can we add a join queue where people can sit and wait for their spot in line to
 join? So they could see like I'm spot 1,356 in line and it might take X minutes to join." Section 14 says
-why there has to be one: past about 200 people in one crowd the server falls behind. Files:
+why there has to be one: every server carries only so many people in one crowd. Files:
 `data/server/world_line.ron` (every number and time), `src/relay/world_line.rs` (the line),
 `src/relay/world_line_api.rs` (its requests), `src/relay/admin/world_line.rs` (the owner's settings).
 
-**What it is for.** The shared world alone: 200 people at once as shipped. The chat, the website and the map
+**What it is for.** The shared world alone, when more people come than the server carries; how many that is it finds by itself
+(section 22; until 2026-12-26 it was 200, set by hand), and an owner may set the most there may ever be. The chat, the website and the map
 of the ship never have a line, and playing in your own world goes on meanwhile.
 
 **The order.** One place a person, by the key they prove. Fair by address: each address's first person
@@ -891,11 +892,10 @@ walks. Ten walks of a minute each, with 20 to 50 ms of internet on either side.
 | 7.5 a second (the middle distance) | (0.15 m; 7.7 m/s) | 0.20 m; 5.4 m/s |
 | The rest: 4 a second before, 1.7 now | 0.95 m; 15.3 m/s | 0.90 m; 5.4 m/s |
 
-**What an arrival still costs.** Whoever comes into the world is sent everybody in view with their whole key, and all of
-them are sent the newcomer's: with 200 in view that is about 950 KB for the newcomer (`game_welcome`: 85 KB and 4.35 KB for
-each person, worked out from the runs at 50 and 200) and 850 KB for the others together (`game_player_joined`, 4.27 KB each).
-The key is 3.9 KB of each. The short id of section 19 in its place, and the whole key asked for when somebody is opened,
-would make 1,800 KB about 260. **Next**, once this work is on main, as main has changed the same messages meanwhile.
+**What an arrival costs.** Until 2026-12-26 whoever came into the world was sent everybody in view with their whole key, and all
+of them were sent the newcomer's: with 200 in view 950 KB for the newcomer and 850 KB for the others together, 3.9 KB of each
+person being the key. *Now the short id of section 19 stands in its place*, with the first 8 letters of the key (`WhoIs`,
+section 21).
 
 **On the ring** the floor's numbers run half way round each way and then start again (`humanity_core::round_the_ring`), some
 14,364 m on the shipped ship. A packed place says only where in a stretch of 1,024 m it is, so every message of movement
@@ -1092,17 +1092,24 @@ run of 2026-12-24 (51548917872) broke the member list, the packed movement and t
 were caught. The one that was not (a relay telling of each arrival at once) was a test that could not fail, and is
 mended.
 
-## 20. One queue for everybody, and a phone with a slow line (built 2026-12-24, not yet measured)
+## 20. A mailbox for every connection, and a phone with a slow line (built 2026-12-24, mailboxes 2026-12-26)
 
-Everything the relay sends goes into one queue of 256 messages (`broadcast_capacity` in
-`data/server-config.json`), and every connection reads all of it and picks out its own. A connection that
-is more than 256 messages behind skips to the newest and is told so (`resync`).
+What the relay says goes into the mailbox of whoever it is for (`src/relay/post.rs`): a chat line for everybody into all of
+them, somebody's welcome or a private answer into theirs alone. One mailbox holds 256 messages, and 2 MB of what is for that
+person alone (`waiting_messages` and `waiting_mb` in `data/server-config.json`). When more waits the oldest goes, and the app
+is told so (`resync`) and asks for what it missed.
 
-**How fast that queue fills.** Read from the code, with 15 moves a second from everyone who walks; the crew's
+**Until 2026-12-26 it was one queue for everybody**, which every connection read whole to pick out its own. With 1,600 people
+coming, 20 a second, the answers each of them gets while signing in (some 15) went past all the others: 300 a second, each
+copied 1,600 times. Whoever was a second behind missed 256 of them, and their welcome with them: 162 of 1,600 stood before a
+world that never opened. Being told of the skip made it worse, since every app then asked for its lists again. Now what others
+are told never costs anyone anything.
+
+**How fast that one queue filled.** Read from the code, with 15 moves a second from everyone who walks; the crew's
 share is from the load test. The run in section 16 with 200 and with 400 people skipped nothing, but every
 reader in it was a fast one, on the same machine.
 
-| Messages a second in the queue | main, before | With sections 14 and 16 |
+| Messages a second in the one queue | Before section 14 | With sections 14 and 16 |
 |---|---|---|
 | Moves, 200 walking | 3,000 (each move one message) | 30 (each beat one message, with everybody's rows in it) |
 | Moves, 400 walking | 6,000 | 30 |
@@ -1113,9 +1120,9 @@ reader in it was a fast one, on the same machine.
 | **Together, 200 / 400** | **about 3,050 / 6,100** | **about 33, whatever the crowd** |
 | **256 messages are** | **0.08 s / 0.04 s** | **about 8 s** |
 
-So a crowd no longer overruns it. What is left is one connection whose own line stops for longer than that:
-its frames wait in the system's buffers first (tens of KB, some seconds of a crowd), then in the queue for 8
-seconds, and then it skips.
+So the walkers no longer overran it, and since the mailboxes the arrivals do not either. What is left is one connection whose own line stops for longer than that:
+its frames wait in the system's buffers first (tens of KB, some seconds of a crowd), then in its mailbox,
+and past 256 messages it skips.
 
 **What a phone on a slow line loses then.**
 
@@ -1137,12 +1144,273 @@ seconds, and then it skips.
 1. *Seen by the owner (built)*: how many messages the slowest connection is behind, of how many, and how many times in the last
    hour one missed some, in Server Settings, System health (the website) and Servers you run, Health (the app). It is the
    first figure to look at when a crowd says the server is slow (`queue_watch.rs`).
-2. *Measurable (built, not run yet)*: `scripts/load-test.js --slow N` gives N of the walkers a line that stops for 5, 10 and
+2. *Measurable (built)*: `scripts/load-test.js --slow N` gives N of the walkers a line that stops for 5, 10 and
    20 seconds, as a phone's does in a lift, and says how long after it they are told of the present again, how often the
    relay skipped, and how many comings and goings that had cost them.
-3. *Not built: a queue for each connection, holding only what is meant for that person*. It waits for the
-   measurement: it is worth its code if there are skips at 400 or slow readers holding the rest up. One task then reads the shared queue, decides once for whom
+3. *Built 2026-12-26 for the shared world's movement, comings and goings (section 21); not built for the rest*: a queue for each
+   connection, holding only what is meant for that person. For the rest it is worth its code if there are skips at 400 or slow readers holding the rest up. One task then reads the shared queue, decides once for whom
    a message is (the conditions that now stand in every connection's loop, some thirty of them), writes it out
    as text once instead of once a reader, and puts it in those queues. Two things come with it: 400 connections are
    no longer woken 33 times a second each for what is not theirs, and a full queue is that person's alone. It goes in
    the place of "what the one busy task does at 400" and before invite day.
+
+## 21. A crowd on every core (built 2026-12-26)
+
+The operator, on a server that stood still past 400 people in one square: "We need to fix that. We need to use all cores on CPU
+and GPU." And on a first plan that named four cores and a thousand people: "Why not max on 1 core on all cores? Why set an
+arbitrary value like 4 and 1,000?" So there is no number of cores and no number of people in the code or in what it is held
+to: the server uses every core it finds, and what counts is what each added one carries.
+
+**What was wrong**, measured that day on 4 cores with everybody walking in the square:
+
+| People | Position age, middle | World locked, of each second | Steps let through a second (15 a person are walked) | Cores busy |
+|---|---|---|---|---|
+| 300 | 48 ms | | 4,500, all | 1.2 |
+| 400 | 1,774 ms | 0.81 s | 6,314 | 1.2 |
+| 800 | 5,902 ms | 0.87 s | 2,624 | 1.1 |
+| 1,200 | 6,276 ms | 0.88 s | 1,310 | 1.2 |
+
+One lock stood round the whole world. Every step took it alone, and under it looked at every other person to see who came into
+view, so a step cost more the more people there were (0.08 ms with 400, 0.57 with 1,200). Every beat took it too and wrote
+everybody's message under it. Two or three of the four cores had nothing to do.
+
+**How it is now** (`src/relay/crowd/`):
+
+1. *A step takes no lock that anybody else needs.* Each person has a cell of their own (`walker.rs`: where they are, how far they
+   may still go, their newest row). The task of their own connection judges the step there, by what is the same for everybody
+   and hardly ever changes (`ground.rs`: the ship, the rules, the doors of the homes). It looks at nobody else.
+2. *The ring is cut into stretches* of 300 m (`stretch_m`), each with a beat of its own, 30 a second. A beat copies where the people in
+   its stretch and the two beside it are, some tenths of a millisecond, and works from the copy without a lock (`beat.rs`): who
+   came into each person's view and who left it, the rows that are due, the news about those they see.
+3. *As many workers as the server uses cores* do that, 32 people at a time, the stretches in turn (`turns.rs`). So a crowd in one
+   stretch never slows another, and a private message waits for a core no longer than 32 people take.
+4. *What a person is sent goes to their own connection* on a line of its own, beside their mailbox (section 20). When their
+   line has no room they are not looked at until it has, and are then sent what is true at that moment, so nothing is lost
+   and nothing old is sent.
+5. *A welcome lists the 64 nearest people and crew*, and the next beat brings everybody else in view, in messages that are made once
+   for all who see them (`game_interest.rs` `movers_to_welcome`). With everybody in it a welcome was 740 KB for each of 2,000 people,
+   made while the world stood still.
+6. *Whatever else happens in the world* (the crew, building, trading, joining and leaving) still takes the world's lock, but not one
+   step and not one beat waits for it.
+
+**Order and fairness** are as they were: nobody is skipped, whoever has the longest to go is not put behind, and nothing about
+somebody reaches a person after that one went out of their view, since the beat of the stretch they are in is the only
+writer of it. What was put into their mailbox before a beat (the welcome, above all) arrives before what that beat says.
+
+**How many cores.** All there are. Whoever runs a server on the computer they also use holds some back
+(`cores_held_back` in `data/server-config.json`, 0 as shipped; `src/relay/cores.rs`), read when the server starts.
+
+**Short names in place of whole keys.** A person comes into view as `who`: their id (some 22 letters, section 19) and the first 8 letters of their
+key, where the whole key's 3,904 letters stood. An app asks for the whole key (`member_key`) only of whoever needs one: the
+person you face near by, whoever stands in your home, and somebody whose key begins like that of a person you blocked, who
+is not drawn until the key has said whether it is them (`src/engine/whose_key.rs`). The app checks that a key is the id's before it uses it.
+Nobody learns more about anybody than before: the id and those letters can be worked out from the key that was sent until then.
+
+**What each core carries** (2026-12-26, GitHub run 51938329652: the relay held to 1, 2 and 3 cores one after the other on the same
+computer, 20 people arriving a second, everybody walking; "late" is how old the latest 1 of 100 positions is when it arrives):
+
+| Everybody in one square | 1 core | 2 cores | 3 cores |
+|---|---|---|---|
+| People with the latest 1 of 100 under 100 ms, quick computer (AMD EPYC 9V45) | 720 | 1,035 | 1,260 |
+| Pairs of people each core carries then | 520,000 | 535,000 | 530,000 |
+| The same people on a slow one (EPYC 7763) | about 560 | 760 | 830 |
+| 1,400 people, quick computer: middle / late | 77 / 256 ms | 57 / 135 ms | 50 / 116 ms |
+| 1,400 people, slow computer: middle / late | 153 / 447 ms | 75 / 215 ms | 74 / 198 ms |
+
+In one square everybody sees everybody, so the work grows with the square of the people, and four cores carry twice as many people as one.
+Counted in pairs an added core carries what the first does. (On the slow computer less: GitHub's four cores are threads, two to a real
+core as far as we can tell, and the people of the test run on the same ones, so 3 is more than half of what there is.)
+
+| Spread over their homes, 2 km of the ring, slow computer | 1 core | 2 cores | 3 cores |
+|---|---|---|---|
+| 1,000 people: middle / late | 51 / 199 ms | 43 / 117 ms | |
+| 1,400, 1,600, 1,600 people | 77 / 325 ms | 49 / 178 ms | 57 / 183 ms |
+| 2,200 people | | 77 / 275 ms | 91 / 282 ms (the test's own computer full) |
+
+**Where it ends, and why.** It does not break any more, it slows: with every core full (1 core from about 1,200 people in one square) positions
+come later, and still everybody got in, up to 2,800 people, nobody missed a message and nobody was put out. Until that day 162
+of 1,600 were never answered (section 20). What a full core does with 1,000 people in one square, before the three savings below: 28% who sees whom, 24%
+handing messages to the network, 19% reading what people's apps send, 9% the attacks' step.
+
+**The next limit is the line to the internet**, not the processor: 1,000 people in one square are 256 Mbit/s, 1,800 are 741 (32 to 52 KB/s
+a person); spread over their homes 7 KB/s a person, 157 Mbit/s for 2,800. Two things would lower it: showing the people further off more seldom in a
+large crowd (most of what is sent are the positions of people past the 24 nearest, every 0.6 s; every 1.2 s would nearly halve
+it), and fewer of them (the nearest few hundred). And the arrival: everybody who comes is told of everybody there and they of them,
+some 400 bytes each time, 1.7 GB for 1,200 people in a minute (6.3 GB before the short names).
+
+**Three savings the profile showed** (`--profile` of the load test names whose function the time is): the WebSocket library cleared a
+buffer of 128 KB before every read (4 KB now, which also is 120 MB less memory for 1,000 people); the attacks' step compared everybody with
+everybody by their whole keys ten times a second, with no attack on; and whoever walked 2 m was looked at again against every home
+within 300 m (10 m now). Together, on the same kind of computer: 1,400 people over their homes on 1 core late by 325 ms where it was 568,
+and 2,200 on 2 cores by 275 where it was 560.
+
+**Could a graphics card help the server?** Hardly: the sums that a card is good at are the smaller part of the work, the rest is handing
+each person's message to the network, and carrying a crowd's places to a card and the answers back 30 times a second would cost
+about as much as working them out.
+
+**Held by** `relay::crowd::tests` (each seen red once, with the fault named in it), among them `nobodys_step_waits_for_the_world`,
+`a_step_looks_at_nobody_else` (a step's cost may not grow with how many people there are),
+`a_crowd_in_one_place_holds_up_nobody_in_another`, `nobody_vanishes_where_one_stretch_ends`,
+`a_slow_line_loses_nothing_and_holds_up_nobody`; `relay::cores::tests`; `engine::whose_key::tests`.
+
+## 22. The world finds its own limit (built 2026-12-26)
+
+The operator, on a number set by hand: "Why set an arbitrary value like 4 and 1,000?" So no number of people is shipped
+(`people: 0` in `data/server/world_line.ron`). The server lets people in as long as movement reaches them on time and the month's
+traffic lasts (section 17), and holds the others in the line (section 15). An owner's own number, when they set one, is the most it
+ever takes.
+
+**What it goes by** (`src/relay/world_room.rs`, `Trip`). While somebody is sent movement, a WebSocket ping goes out to them every
+two seconds, behind what the crowd's beat had for them, and their app's answer comes back by itself, in every browser and in the desktop app. How much longer
+that takes than the quickest there ever was on that connection is how late they see the others. It counts whatever made it late: a
+full processor, a full line to the internet, the web server in between. Somebody far away is not late, they are far away. Where
+nobody moves nobody is asked, and an answer older than ten seconds says nothing: an app that is sent nothing looks at its
+connection only every 100 ms, and that wait would be taken for the server's.
+
+**When it is too much** (`Room`). More than 25 of 100 people are over 100 ms late at one look. One phone in a lift says nothing about
+the server, a quarter of everybody at once does. Then nobody new goes in; nobody is put out. After 10 seconds on time the places that
+come free are given again, two at first and twice as many at every look. More people than it was too much with come only after a
+wait: 10 seconds the first time, because a rush of sign-ins is over soon and says little about how many it carries afterwards; twice
+as long each time about the same number is too much again, at most 10 minutes. So one late moment costs seconds, and a server that is
+truly full is not made late every minute to find that out again. While all is well it takes 10 of 100
+more than are inside, and at least 50, every 3 seconds, so a rush of 600 is in within a minute and never far past what it carries.
+The server's log says when it was full, with how many inside and how many of them late, and when it had room again.
+
+**What made it late with the processor idle** (found with the clock of section 21 on the database's lock too). A change counts only when it is safely on
+the disk, up to 157 ms for one chat line where this was measured, and the processor core that waited for the disk did nothing else
+meanwhile: with as many threads as cores, everybody's movement on that core stood still. And some 250 times a second somebody's role
+or the server's settings were looked up on the same connection, in line behind that line of chat; whoever entered the world looked up their home there with the whole
+world in their hand. Now whoever waits for the database hands the rest of their core's work to another thread
+(`src/relay/storage/conn_lock.rs`, `aside`), and what is looked up all the time or under the world's lock is read beside whoever writes
+(`Storage::look_up`). A change is written down as safely as before.
+
+**Held by** `relay::world_room::tests`, `the_world_takes_as_many_as_the_server_has_room_for` and
+`the_server_measures_whether_people_are_on_time`, each seen red once with its own fault.
+
+**What nobody can do with it.** Each app answers only for its own connection, and an answer without a ping on its way is ignored. To
+shut the world a quarter of everybody in it would have to answer late on purpose, and one address holds at most 10 of 100 of the places
+(at least 20 people while the world fills).
+
+**Where it ended, measured** (2026-12-26, GitHub's machines, everybody in ONE square and moving, the dearest place there is; more people
+came than fit, and nobody told the server a number):
+
+| The server | Came | It let in | Others seen moving, middle / latest 5% / latest 1% | What was full |
+|---|---|---|---|---|
+| 1 core (EPYC 9V74) | 2,000 | 1,118 | 85 / 256 / 349 ms | the core, 93% |
+| 3 cores (EPYC 9V74) | 2,500 | 2,003 | 109 / 229 / 290 ms | the cores, 85%; the crowd's own computer 88% |
+| 2 cores with a line of 100 Mbit/s | 1,000 | 435 | 41 / 231 / 508 ms | the line, at 51 Mbit/s on average |
+
+The first try, with a minute's wait after every late moment and the database holding cores up, let in 296 and 908 on the same processor.
+The line of 100 Mbit/s is full in moments long before its average is: whoever comes in is sent some 280 KB at once. A server with one
+core still had one gap of 1.3 seconds between two beats in four minutes. What comes next after these: memory, up to 1 MB for each
+person connected (2.5 GB with 2,500). The world does not look at it; the room for connections does (section 24).
+
+## 23. A person's whole key goes over a connection once (built 2026-12-26)
+
+Found while the world looked for its own limit (section 22) over a line of 100 Mbit/s: with 148 people walking and 1,000 in the
+chat, movement came 384 ms late at the latest 5%, though the line was a third full. Every chat line named its writer by their whole
+key, 3,904 letters, so ten words were 4 KB to each person there: 4 MB to a thousand, a third of a second of that line, with
+movement behind it. Of all the relay sent in that minute, three quarters was chat, and nearly all of that was keys.
+
+**What is sent now** (`crates/humanity-protocol/src/keys_once.rs`, the website's side `web/shared/keys-once.js`). The first time a
+connection is sent somebody's whole key it comes with a number, and after that the number stands for it, in every kind of message.
+It is done to the finished text on its way out (the one place in `relay.rs` every message of a signed-in connection passes) and
+undone where it comes in, so no message, and nothing that reads one, knows of it.
+
+**Who gets it.** An app that says so when it signs in (`identify`, `keys_once: true`): the desktop app and the website's chat. A
+small program that does not say so gets every key whole, as before.
+
+**What nobody can do with it.** The marks around a number are a control character that JSON never holds as it is, so nothing a person
+writes can be taken for one. A number that never came with a key makes the message unreadable and it is dropped, and a key can never
+take the place of another. Nobody learns more than before: the same keys go to the same people. At most 2,000 keys get a number on one
+connection; the rest go whole.
+
+**What it saves** depends on who talks. A line from somebody this connection has not heard yet still brings their whole key, because the
+app needs it once to check who wrote it: 4 KB. Every further line of theirs is some 300 letters. So a room where a few talk and
+many read gets less than a tenth of what it did, and one where every line comes from somebody new saves nothing.
+
+**Measured** (2026-12-26, one in a hundred talks every twelve seconds): a chat line was 291 letters on average with 2,500 people on the
+server, the first ones with their whole key counted in, and 463 with 1,000. Before, or when every line has a new writer, it is 4,063.
+
+**Held by** `keys_once::tests` and `scripts/tests/keys-once.test.js` (both on `crates/humanity-protocol/tests/keys_once.json`) and
+`a_writers_whole_key_comes_once` on a real relay, each seen red once with its own fault.
+
+## 24. How many can be connected: the server finds it, or the owner fixes it (built 2026-12-26)
+
+Until now a number in `data/server-config.json` said how many connections a server takes: `max_connections`, 500, on a computer that
+holds thousands as on one that does not hold 500, read once at the start. Asked for by the operator: "Yes, make it automatic", and
+"Once it figures out what the hardware can handle then the server own could be like I want this number."
+
+**What it goes by** (`src/relay/connections.rs`). Once a second: everybody who is connected now, and as many more as fit in the memory
+that is still free, less what is kept free for the rest of the computer. Two numbers in `data/server-config.json` say how much that is:
+
+| Setting | As shipped | What it means |
+|---|---|---|
+| `memory_a_person_mb` | 0.5 | What somebody connected ends up taking. Measured: 0.49 MB with 2,500 people in one square of the shared world, 0.24 at most where people only chat |
+| `memory_kept_free_mb` | 1024 | What stays free: the database's own cache, the backup, everything else that runs there. On a computer with less than 4 GB a quarter of its memory |
+
+Somebody who has just come takes little, and more while they are here. So everybody counts with what a person ends up taking, also
+while they do not take it yet: otherwise a crowd that arrives within a minute would be let in on memory it needs a minute later. If
+people take more than that, they leave less memory free, the next look finds less room, and when only what is kept free is left, nobody
+new fits. So the number moves a little, and it is shown in two figures ("about 4,000").
+
+Two things besides memory. Each connection is an open file, and the system lets a program have only so many open (65,536 as
+`provision-vps.sh` sets it up): five eighths of those, so that the sockets closing at that moment fit too. And 50 people always get in,
+25 MB, however little memory is free: a few friends on a computer that is busy with something else. Where the computer does not say how
+much memory is free (a Mac), it takes 500.
+
+**The owner's own number** (Server Settings > Flood defense, the desktop's and the website's; the action `flood.connections`). It holds
+exactly as typed, fewer than the server found or more, at once and after a restart, until they let the server work it out again. Beside
+it stays what the server found and why, and past that it says plainly what happens if so many come: the memory runs out and everybody
+is disconnected. One button fixes the number that was found. The fewest is 10: with one or two the owner might not get in to change it.
+
+**What stays as it was.** The room kept for known members, the proving pool and the attack state all go by the number in force, whoever
+set it (section 3). When there is less room than people, nobody is put out: nobody new gets in until some leave or memory is free
+again. The shared world has its own limit (section 22), which goes by whether people see each other move on time.
+
+**What nobody can do with it.** A flood of sockets takes memory, and that is counted as it is taken, so it ends where the number says,
+with the memory kept free still free. It cannot talk the server into a higher number: sockets that hold no place are not counted as
+people who are here. And people who are in and then stop reading cannot fill the memory with what waits for them (section 20: at
+most 2 MB each, which was 1 GB when 500 could be here, and more than a server has with thousands). When it gets short, less waits for
+each: half of what is free, shared among everybody here, so all of it together never takes more than a third of what was free. Whoever
+loses the oldest of it is told and asks again, as before.
+
+**nginx in front has a limit of its own**, and it has to be the higher one. A person takes four connections there: in at the front door on port 443 and out of it, in at the website's own door
+and out to the relay. `scripts/nginx/room.sh` sets both of its numbers (connections and open files for each process);
+`provision-vps.sh` runs it on a new server, and an older one needs it once by hand.
+
+**Measured** (2026-12-26, GitHub, 4 cores, the crowd's own program on the same computer; run 52065632620):
+
+| Free at the start | Who came | Let in | The server at its largest | Never less free than |
+|---|---|---|---|---|
+| 2,600 MB | 4,000, all walking in one square | 2,526 | 1,238 MB | 1,261 MB |
+| 2,600 MB | 4,000 who chat | 2,592 | 341 MB | 2,017 MB |
+| 5,000 MB | 5,000 who chat | all | 594 MB | 3,648 MB |
+
+Whoever was not let in was told that there is no room for newcomers; known members still had theirs, a fifth of all places. A server where
+people only chat could take twice as many. It does not count on that: the same people can walk into the shared world a minute later.
+
+**What a person takes was three times as much until that day:** 2,256 MB for 2,000 people walking in one square, 942 MB since. A profile of
+the memory (jemalloc's, run 52062358277) named one cause for two thirds of it. The WebSocket library writes what it sends into a buffer of the
+connection's own, which grows to its longest message and keeps that size until the connection ends, and the longest was the welcome
+(section 21, point 5). Now welcomes are short, and what is sent at once is written in pieces of 16 KB.
+
+**Held by** `connections::tests`, `memory::tests` (humanity-core), `the_owners_number_wins_over_the_one_found`, `less_room_puts_nobody_out`,
+`the_owner_fixes_the_most_connections` and `scripts/tests/nginx-room.test.js`, each seen red once with its own fault.
+
+**Measured with nginx in front** (`scripts/load-test.js --front`, or `front` in the Load test on GitHub: nginx set up by the lines of
+`provision-vps.sh`, everybody from an address of their own), 2026-12-27, guests in the town square, 3 in 10 standing still, 1 in 20
+talking, 4 cores shared by the relay, nginx and the crowd itself:
+
+| | People let in | Position age, ms (middle / latest 5% / latest 1%) | Relay, cores | nginx, cores | nginx, MB | Processor left |
+|---|---|---|---|---|---|---|
+| 1,000, no nginx | 1,000 | 40 / 75 / 114 | 1.1 | - | - | 37% |
+| 1,000 through nginx | 1,000 | 47 / 100 / 177 | 1.2 | 0.9 | 191 | 31% |
+| 2,000 through nginx | 2,000 (59 in line for the world) | 172 / 647 / 925 | 1.6 | 1.25 | 314 | 2% |
+| 300 in one minute, each opening the website first | 300 | 32 / 69 / 76 | 0.3 | 0.5 | 223 | 78% |
+| 300 in ten seconds, the same | 300 | 31 / 69 / 75 | 0.3 | 0.5 | 244 | 78% |
+
+nginx takes nearly as much processor as the relay, since everything passes it twice (the front door, the website's own door) and is encrypted
+there, and some 0.13 MB a person, which the relay sees as memory that is no longer free. At 2,000 the processor is what is full.
+Whoever opens the website held up to 22 of nginx's connections for a minute in this test: six of the browser's, three of nginx's to each,
+and the four of the chat. Over HTTP/2 a browser opens one and not six, which makes seven (counted, not measured).

@@ -140,7 +140,8 @@ pub mod games;
 // records, the Start menu and Steam's, read only), the catalog's entries, and the install seam.
 #[cfg(feature = "native")]
 pub mod software;
-
+#[cfg(feature = "native")]
+pub mod this_computer;
 
 #[cfg(feature = "native")]
 pub mod updater;

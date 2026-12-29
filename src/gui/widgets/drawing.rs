@@ -159,7 +159,7 @@ mod tests {
         for file in std::fs::read_dir(&folder).unwrap().flatten() {
             let bytes = std::fs::read(file.path()).unwrap();
             assert!(!String::from_utf8_lossy(&bytes).contains("<text"), "{file:?} holds words");
-            let pixels = file.path().extension().is_some_and(|e| e == "webp");
+            let pixels = file.path().extension().is_none_or(|e| e != "svg");
             let image = if pixels { read(&bytes) } else { draw(&bytes, [200, 120], Fit::Stand) }.unwrap_or_else(|e| panic!("{file:?}: {e}"));
             assert!(image.pixels().iter().any(|p| p.a() > 200), "{file:?} draws nothing");
             seen += 1;

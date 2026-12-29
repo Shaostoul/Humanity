@@ -29,7 +29,7 @@
 // Which pipeline sets what lives in ONE place, `PSO_REGISTRY` in
 // src/renderer/pipeline.rs, and tests there pin these declarations, the
 // guards and that table against each other. The table is organised by
-// MATERIAL CLASS (`shader_class` there, six classes since increment P3, each
+// MATERIAL CLASS (`shader_class` there, seven classes, each
 // with its OWN fragment entry in 90-fragment-main.wgsl): the surface,
 // terrain and vegetation pipelines compile all three switches off and their
 // entries contain no shell dispatch at all, the water pipelines keep the
@@ -100,8 +100,17 @@ override HAS_SHADOW_ATLAS: bool = true;
 // class that draws such a model.
 override HAS_ROOM_SPECULAR: bool = true;
 
-// HAS_FINISHES (2026-12-23, 88-surface-finishes.wgsl): skin, cloth, clear coats and eyes. Guards in frag_tail, each
-// also behind the material's own word that it has one. Live in the surface PSOs only, the one class that
-// draws people and what they wear.
+// HAS_HOLES (2026-12-25): whether a surface or a plant may leave a dot out. Off in the pipelines that draw what is solid (`pipeline::SOLID`),
+// and every `discard` the two can come to asks it: a graphics card that may still drop a dot cannot leave the hidden ones out before
+// they are worked out, and most of the scene drops none. Neither a branch nor a feature: every other pipeline keeps it on.
+override HAS_HOLES: bool = true;
+
+// HAS_PAVING (2026-12-26): the streets' stones, lines, paint and drawings (87-path-stones.wgsl, 87-art.wgsl). On in one pipeline alone
+// (`pipeline::PAVED`), which draws the grounds a street can lie on; no wall, thing or plant carries them. Like HAS_HOLES it is no class's.
+override HAS_PAVING: bool = true;
+
+// HAS_FINISHES (2026-12-23, 88-surface-finishes.wgsl): skin, cloth, clear coats, eyes and hair. Guards in frag_tail, each
+// also behind the material's own word that it has one. Live in the people PSOs only (fs_people):
+// in every wall's shader it cost 2.4 ms with nobody in sight.
 override HAS_FINISHES: bool = true;
 

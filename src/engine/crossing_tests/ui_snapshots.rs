@@ -70,7 +70,7 @@ fn snapshot_first_steps_notices() {
 /// Maps increment 1: the page as opening it from the game leaves it, with a
 /// fixed feed (the shipped home at game hour 1, 2026-09-27 12:00 UTC on the
 /// sky clock) and no 3D world (a snapshot has no engine): following you, the
-/// UHS Mothership's outline and icon at the centre on its synchronous ring,
+/// UHS Kintsugi's outline and icon at the centre on its synchronous ring,
 /// labelled with its real height, the page saying why the ship is not drawn
 /// for real, and no "400 km LEO" anywhere.
 #[test]
@@ -389,7 +389,7 @@ fn your_home_state() -> std::cell::RefCell<Option<GuiState>> {
 }
 
 /// The homestead's page state put in place of the snapshot's, keeping the snapshot's settings (its
-/// Font Size above all: a phone snapshot is drawn at 200%, and the homestead's state says 100%).
+/// size of everything above all: a phone snapshot is drawn at 200%, and the homestead's state says 100%).
 fn take_home(state: &mut GuiState, mut home: GuiState) {
     std::mem::swap(&mut home.prefs.settings, &mut state.prefs.settings);
     *state = home;

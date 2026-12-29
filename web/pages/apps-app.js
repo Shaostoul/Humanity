@@ -4,7 +4,18 @@
    this page on 2026-10-20, under the Apps name everywhere: its files, its address and the view
    it keeps (there are no users yet, so nothing points at the old ones).
 
-   SIX PARTS, in the app's order, each under a band in its colour AND its name (a colour is never
+   A LIST FIRST (2026-12-24, the app's apps/contents.rs): one list like a book's table of contents at
+   the left, its headings always in sight, A to Z under each; the picked one's details in the middle;
+   this device at the right. The game stands first of all (2026-12-24; the operator: "Let's add Project
+   Universe as the game into the HOS apps section. At the top of the list so it's always easy to find."):
+   its details have its picture, its line, Play greyed with what it needs, and a button to each of its
+   pages the website has. The headings are cyan, magenta and yellow, the last gray ("we could try CMY").
+   A web page cannot see what is installed, so "On this computer" says the
+   desktop app lists it, and what the app calls "Not installed yet" is called Other programs here:
+   the page does not know. What it can say of the device is little (/shared/this-device.js); it is read here,
+   shown to this person and sent nowhere. On a phone one column shows at a time, with Back.
+
+   THE GRID, its other look: SIX PARTS, in the app's order, each under a band in its colour AND its name (a colour is never
    the only way to tell them apart), the colours the theme's (web/shared/theme.css, generated from
    data/gui/theme.ron):
      - RED, Games: a web page cannot see a computer's games, so one line says the desktop app
@@ -17,12 +28,12 @@
        category's "section" ("help" or "services"), as the app splits them.
      - YELLOW, Added by you: desktop only; one line says so.
 
-   One toolbar as the app's: search (every word, across the parts), Sort (Name, and Category when
-   a catalog part is shown: the app's sorts that mean something on a web page), Grid or List, and
+   One toolbar as the app's: search (every word, across the parts), Sort (the Grid's: Name, and Category
+   when a catalog part is shown: the app's sorts that mean something on a web page), List or Grid, and
    a chip per part with its count (the parts the website cannot list carry their name alone).
    Tiles as short as the app's: a name drawn once, on the plain cover; one line under it; a small
    button with one fact at its right. Clicking a cover opens its details at the right (under the
-   parts on a phone). The view (Grid or List, the sort, the part chosen and each catalog part's
+   parts on a phone). The view (List or Grid, the sort, the headings folded, the part chosen and each catalog part's
    category) is kept in this browser (localStorage `hos_apps_view`, the app's config.json
    `apps_view`), read and written inside try/catch: with storage refused the page still works.
 
@@ -57,6 +68,8 @@
   const NODE = typeof module === 'object' && module && module.exports;
   /** "How this page works": the toggle and its fold (/shared/how-it-works.js). */
   const HOW = NODE ? require('../shared/how-it-works.js') : root.HosHowItWorks;
+  /** What a browser says of the device (/shared/this-device.js), for the List's right column. */
+  const DEVICE = NODE ? require('../shared/this-device.js') : root.HosThisDevice;
 
   /** A key's words (data/i18n/en.json), its {{name}}s filled: the page's i18n (/shared/i18n.js)
       when it has it, else English (window.HOS_I18N_EN, or under Node en.json itself). The words the
@@ -118,6 +131,8 @@
     // The app's `apps_shelf.where_from` up to its Install, which a web page does not have (the line above says
     // what the desktop app does).
     get whereFrom() { return say('apps_shelf.web.where_from'); },
+    // web: Play is greyed here, and this says what it needs and what works instead.
+    get gameNeeds() { return say('apps_shelf.web.game_needs'); },
     get toolOpensHere() { return say('apps_shelf.web.tool_opens_here'); },
     get toolDesktopOnly() { return say('apps_shelf.web.tool_desktop_only'); },
     get tipOpen() { return say('apps_shelf.web.open_hint'); },
@@ -125,7 +140,6 @@
     get tipDownload() { return say('apps_shelf.download_page_hint'); },
     get tipWebsite() { return say('apps_shelf.website_hint'); },
     get tipClose() { return say('apps_shelf.close_hint'); },
-    get tipSortBy() { return say('shelf.sort_hint'); },
     get tipAll() { return say('apps_shelf.every_part'); },
   };
 
@@ -167,35 +181,46 @@
     { id: 'name', words: say('things.col_name'), tip: say('apps_shelf.sort_name_hint') },
     { id: 'category', words: say('market.form_category'), tip: say('apps_shelf.sort_category_hint') },
   ];
-  /** Grid or List (the app's shelf::Layout), with their hover words. */
+  /** List or Grid (the app's shelf::Layout), with their hover words. */
   const LAYOUTS = [
-    { id: 'grid', words: say('shelf.grid'), tip: say('apps_shelf.grid_hint') },
     { id: 'list', words: say('shelf.list'), tip: say('apps_shelf.list_hint') },
+    { id: 'grid', words: say('shelf.grid'), tip: say('apps_shelf.grid_hint') },
+  ];
+  /** The List's headings, in the app's order (its contents::Heading) and its colours. `desktop`: the
+      website cannot see what is under it. */
+  const HEADINGS = [
+    { id: 'ours', words: say('apps_shelf.list_ours'), section: 'tools', tint: 'cyan' },
+    { id: 'here', words: say('apps_shelf.list_here'), desktop: true, tint: 'magenta' },
+    { id: 'programs', words: say('apps_shelf.part_programs'), section: 'programs', tint: 'yellow' },
+    { id: 'websites', words: say('apps_shelf.list_websites') },
   ];
 
   /** The website's page for each of HumanityOS's own tools, by the page id the data file gives it
       (data/gui/humanityos_tools.json "page", the id the app's gui/dispatch.rs gives the page), and
-      the nav icon (/shared/icons.js) its cover carries, as the app's covers carry its page's nav
-      icon (none: the large first letter, as the app draws for a page without one). `href` null:
+      its icon (/shared/icons.js), the one the menu file gives that page (data/gui/navigation.json;
+      apps-web.test.js holds them together). `href` null:
       the website has no page for it, and the tile says "In the desktop app". A tool the data file
-      gains and this table lacks is shown the same way until its web page is added here. */
+      gains and this table lacks is shown the same way until its web page is added here. `none` is the
+      game's 3D world, which only the desktop app has; your_home is one of the game's own buttons. */
   const TOOL_PAGES = {
+    none: { href: null, icon: null },
+    your_home: { href: '/your-home', icon: 'home' },
     maps: { href: '/maps', icon: 'map' },
     tasks: { href: '/tasks', icon: 'tasklist' },
     avatar: { href: '/avatar', icon: 'games' },
     homes: { href: '/home', icon: 'home' },
     library: { href: '/library', icon: 'journal' },
     how_to: { href: '/how-to', icon: 'steps' },
-    notes: { href: '/notes', icon: null },
-    calendar: { href: '/calendar', icon: null },
-    calculator: { href: '/calculator', icon: null },
+    notes: { href: '/notes', icon: 'edit' },
+    calendar: { href: '/calendar', icon: 'calendar' },
+    calculator: { href: '/calculator', icon: 'grid' },
     chat: { href: '/chat', icon: 'chat' },
-    studio: { href: null, icon: null },
+    studio: { href: null, icon: 'monitor' },
     watch: { href: '/watch', icon: 'video' },
     files: { href: '/files', icon: 'image' },
     market: { href: '/market', icon: 'market' },
     wallet: { href: '/wallet', icon: 'coin' },
-    websites: { href: '/websites', icon: 'globe' },
+    websites: { href: '/websites', icon: 'website' },
   };
 
   // ── The data ──────────────────────────────────────────────────────────
@@ -221,6 +246,7 @@
           download: e.download ? String(e.download) : null,
           winget: e.winget ? String(e.winget) : null,
           websiteOnly: e.website_only ? String(e.website_only) : null,
+          needs: e.needs && typeof e.needs === 'object' ? e.needs : null,
           category: name,
           categoryId: id,
           extensions,
@@ -232,20 +258,29 @@
     return out;
   }
 
+  const pageOf = (id) => (Object.prototype.hasOwnProperty.call(TOOL_PAGES, id) ? TOOL_PAGES[id] : null);
+  /** Where one of data/gui/pictures/ is served; null for a name that would leave that folder. */
+  const pictureUrl = (name) => (/^[\w-]+\.(?:jpg|png|webp)$/.test(String(name || '')) ? '/data/gui/pictures/' + name : null);
+
   /** HumanityOS's own tools in the data file's order (the app's own_tools::parse), each with its
-      web page and icon (TOOL_PAGES). `i` is its place in the list. */
+      web page and icon (TOOL_PAGES, or the icon the file gives it). `i` is its place in the list;
+      `game`: it opens the 3D world; `first`: it stands above the others. */
   function toolsOf(file) {
     const list = (file && Array.isArray(file.tools)) ? file.tools : [];
     return list.map((t, i) => {
       const page = String((t && t.page) || '');
-      const known = Object.prototype.hasOwnProperty.call(TOOL_PAGES, page) ? TOOL_PAGES[page] : null;
+      const known = pageOf(page);
       return {
         i,
         name: String((t && t.name) || ''),
         page,
         line: String((t && t.line) || ''),
         href: known ? known.href : null,
-        icon: known ? known.icon : null,
+        icon: t && t.icon ? String(t.icon) : known ? known.icon : null,
+        first: !!(t && t.first === true),
+        game: page === 'none',
+        picture: pictureUrl(t && t.picture),
+        pages: t && Array.isArray(t.pages) ? t.pages.map(String).filter((id) => (pageOf(id) || {}).href) : [],
       };
     });
   }
@@ -339,7 +374,7 @@
   }
 
   /** HumanityOS's own tools' order (the app's own_tools::order_of): those whose name or line
-      holds every word of `search`, by name. */
+      holds every word of `search`, by name, after the ones that stand first. */
   function toolsOrder(tools, search) {
     const words = wordsOf(search);
     return tools
@@ -348,7 +383,53 @@
         return words.every((w) => text.indexOf(w) >= 0);
       })
       .map((t) => t.i)
-      .sort((a, b) => cmp(tools[a].name.toLowerCase(), tools[b].name.toLowerCase()) || a - b);
+      .sort((a, b) => (tools[b].first ? 1 : 0) - (tools[a].first ? 1 : 0) || cmp(tools[a].name.toLowerCase(), tools[b].name.toLowerCase()) || a - b);
+  }
+
+  /** The List's rows under each heading, A to Z after what stands first (the app's contents::gather), narrowed to `search`
+      and to the part a chip chose (null: every one). A heading the website cannot see into has
+      none. `narrowed`: a search or a chip is on, so only the headings with a find are shown, open. */
+  function contentsOf(tools, entries, search, section) {
+    const words = wordsOf(search);
+    const narrowed = words.length > 0 || section != null;
+    const byName = (a, b) => cmp(a.name.toLowerCase(), b.name.toLowerCase()) || cmp(a.key, b.key);
+    const mine = section == null || section === 'tools' ? toolsOrder(tools, search).map((i) => ({ key: 't' + i, name: tools[i].name, icon: tools[i].icon, seed: tools[i].page, mark: null, words: say('apps_shelf.kind_ours') })) : [];
+    const programs = [];
+    const websites = [];
+    for (const e of entries) {
+      if (section != null && !inPart(e, sectionOf(section) || {})) continue;
+      const text = (e.name + '\n' + e.category + '\n' + e.description).toLowerCase();
+      if (!words.every((w) => text.indexOf(w) >= 0)) continue;
+      const site = !isSoftware(e) || webOnly(e);
+      (site ? websites : programs).push({ key: 'e' + e.i, name: e.name, icon: null, seed: e.categoryId, mark: site ? 'website' : 'window', words: say(site ? 'apps_shelf.kind_website' : 'apps_shelf.kind_program') });
+    }
+    const rows = { ours: mine, here: [], programs: programs.sort(byName), websites: websites.sort(byName) };
+    const desktopChip = section != null && !!(sectionOf(section) || {}).desktop && !words.length;
+    return HEADINGS
+      .filter((h) => !narrowed || rows[h.id].length > 0 || (h.desktop && desktopChip))
+      .map((h) => ({ heading: h, rows: rows[h.id], narrowed }));
+  }
+
+  /** This device's parts for the right column, [name, what, line, enough]: what the browser says,
+      and beside a part whether it is enough for a program whose maker says what it needs (`wanted`:
+      its name and its catalog `needs`). A browser never says more than 8 GB of memory in some, so
+      a need above what it says is left unsaid there, never called short. It counts threads, of
+      which a core has one or two: enough when half of them are, short when all of them are not. */
+  function deviceParts(d, wanted) {
+    const needs = (wanted && wanted.needs) || {};
+    const enough = (need, have, words) => (need && have ? { ok: have >= need, words: say(have >= need ? 'apps_computer.enough' : 'apps_computer.short', { name: wanted.name, need: words(need) }) } : null);
+    const gb = (mb) => say('apps_computer.gb', { n: Math.round(mb / 102.4) / 10 });
+    const cores = (n) => say('apps_computer.cores', { n });
+    const sure = needs.cores <= d.threads / 2 || needs.cores > d.threads;
+    const memory = d.memoryGB ? enough(needs.memory_mb, d.memoryGB * 1024, gb) : null;
+    return [
+      d.threads && [say('apps_computer.processor'), say('apps_computer.threads', { n: d.threads }), null, sure ? enough(needs.cores, d.threads, cores) : null],
+      d.memoryGB && [say('apps_computer.memory'), say('apps_computer.gb', { n: d.memoryGB }), null, memory && (memory.ok || d.memoryGB < 8) ? memory : null],
+      d.graphics && [say('apps_computer.graphics'), d.graphics, null, null],
+      d.width && d.height && [say('apps_computer.screen'), say('apps_computer.screen_size', { width: d.width, height: d.height }), null, null],
+      d.system && [say('apps_computer.system'), d.system, null, null],
+      d.browser && [say('apps_computer.browser'), d.browser, null, null],
+    ].filter(Boolean);
   }
 
   /** `order` cut into runs of one category each, for the Grid sorted by category. */
@@ -429,12 +510,15 @@
   const CATEGORY_KEYS = { programs: 'programs_category', help: 'help_category', services: 'services_category' };
   const str = (v) => (typeof v === 'string' && v ? v : null);
 
-  /** A view with every field known: Grid by name, every part and category, unless it says. The
+  /** A view with every field known: the List, or the Grid by name, every part and category, unless it says. The
       fields are the app's `apps_view`, less what needs the computer. */
   function normalView(v) {
     const o = v && typeof v === 'object' ? v : {};
     return {
-      layout: LAYOUTS.some((l) => l.id === o.layout) ? o.layout : 'grid',
+      shown_as: LAYOUTS.some((l) => l.id === o.shown_as) ? o.shown_as : 'list',
+      // The websites wait folded, as in the app: they are the longest and the least asked for.
+      folded: Array.isArray(o.folded) ? HEADINGS.map((h) => h.id).filter((id) => o.folded.indexOf(id) >= 0) : ['websites'],
+      computer_closed: o.computer_closed === true,
       sort: SORTS.some((s) => s.id === o.sort) ? o.sort : 'name',
       section: sectionOf(o.section) ? o.section : null,
       programs_category: str(o.programs_category),
@@ -514,6 +598,8 @@
     const st = {
       entries: null, tools: null, failedCatalog: false, failedTools: false,
       view: readView(storage), search: '', selected: null,
+      // The List on a phone: which of its columns is on the screen ('list', 'details' or 'device').
+      column: 'list',
     };
 
     function el(tag, attrs, kids) {
@@ -545,15 +631,24 @@
     });
     const sortGroup = el('div', { class: 'apps-pills', role: 'group', 'aria-labelledby': 'apps-sort-label' });
     const layoutGroup = el('div', { class: 'apps-pills', role: 'group', 'aria-labelledby': 'apps-show-label' });
+    const sortLabel = el('span', { class: 'apps-label', id: 'apps-sort-label', text: WORDS.sort });
     const toolbar = el('div', { class: 'apps-toolbar' }, [
       search,
-      el('span', { class: 'apps-label', id: 'apps-sort-label', text: WORDS.sort }), sortGroup,
+      sortLabel, sortGroup,
       el('span', { class: 'apps-label', id: 'apps-show-label', text: WORDS.show }), layoutGroup,
     ]);
     const chipsRow = el('div', { class: 'apps-pills apps-chips', id: 'apps-chips', role: 'group', 'aria-label': say('apps_shelf.web.parts') });
     const status = el('p', { class: 'sr-only', id: 'apps-status', role: 'status' });
     const parts = el('div', { class: 'apps-parts', id: 'apps-parts' });
     const main = el('div', { class: 'apps-main' }, [toolbar, chipsRow, status, parts]);
+    const device = el('aside', { class: 'apps-device', id: 'apps-device', 'aria-labelledby': 'apps-device-title', hidden: true });
+    const deviceButton = el('button', { type: 'button', class: 'apps-pill', id: 'apps-device-toggle', 'aria-controls': 'apps-device', title: say('apps_computer.show_hint'), text: say('apps_computer.title') });
+    deviceButton.addEventListener('click', () => {
+      if (isNarrow()) { st.column = st.column === 'device' ? 'list' : 'device'; render(); } else setView({ computer_closed: !st.view.computer_closed });
+    });
+    toolbar.appendChild(deviceButton);
+    /** What the browser said of the device, asked once. */
+    let deviceRead = null;
     const details = el('aside', { class: 'apps-details', id: DETAILS_ID, 'aria-labelledby': DETAILS_TITLE_ID, tabindex: '-1', hidden: true });
 
     // "How this page works": the toggle and its fold, the parts' explanations drawn in it while it
@@ -602,13 +697,20 @@
       const v = st.view;
       const sorts = sortsFor(v);
       // A sort not offered shows as Name, and stays kept for when it is offered again.
+      // The List is always A to Z.
+      const list = v.shown_as === 'list';
+      sortGroup.hidden = list;
+      sortLabel.hidden = list;
+      deviceButton.hidden = !list;
+      deviceButton.setAttribute('aria-pressed', (isNarrow() ? st.column === 'device' : !v.computer_closed) ? 'true' : 'false');
       pills(sortGroup, sorts, Math.max(0, sorts.findIndex((s) => s.id === v.sort)), (n) => setView({ sort: sorts[n].id }));
-      pills(layoutGroup, LAYOUTS, Math.max(0, LAYOUTS.findIndex((l) => l.id === v.layout)), (n) => setView({ layout: LAYOUTS[n].id }));
+      pills(layoutGroup, LAYOUTS, Math.max(0, LAYOUTS.findIndex((l) => l.id === v.shown_as)), (n) => setView({ shown_as: LAYOUTS[n].id }));
       // The chips: All, and a part each in its colour with its name and how many.
       const counts = SECTIONS.map((s) => countOf(st, s));
       const total = counts.reduce((n, c) => n + (c || 0), 0);
+      // The parts' colours are the Grid's: the List's headings have colours of their own.
       const options = [{ part: null, words: WORDS.all + ' ' + total, tip: WORDS.tipAll }]
-        .concat(SECTIONS.map((s, k) => ({ part: s.id, tint: s.tint, words: counts[k] == null ? s.words : s.words + ' ' + counts[k], tip: s.tip })));
+        .concat(SECTIONS.map((s, k) => ({ part: s.id, tint: list ? null : s.tint, words: counts[k] == null ? s.words : s.words + ' ' + counts[k], tip: s.tip })));
       pills(chipsRow, options, Math.max(0, options.findIndex((o) => o.part === v.section)), (n) => {
         const id = options[n].part;
         // A chip pressed again lets go of its part, as the app's does.
@@ -638,7 +740,11 @@
       return el('a', { class: 'apps-why', href: '/library#' + WHY.slug, title: WHY.tip, text: WHY.words });
     }
 
-    function cover(name, seed, cls, iconName) {
+    /** A picture of data/gui/pictures/: what is beside it says what it is of. */
+    const pictureEl = (url, cls) => el('img', { class: cls, src: url, alt: '', loading: 'lazy', decoding: 'async' });
+
+    function cover(name, seed, cls, iconName, picture) {
+      if (picture) return el('span', { class: cls, 'aria-hidden': 'true' }, [pictureEl(picture, 'app-cover-picture'), el('span', { class: 'app-cover-band', text: name })]);
       const img = iconImage(icon, iconName);
       const c = el('span', { class: cls + (img ? ' has-icon' : ''), 'aria-hidden': 'true' }, [
         img ? el('span', { class: 'app-cover-icon' }) : el('span', { class: 'app-cover-letter', text: monogram(name) }),
@@ -676,12 +782,12 @@
 
     /** A tile: its cover, a button that opens the details (named by its name, then its line); its
         line; and its button row (the button at the left, one fact at the right). */
-    function tile(key, name, seed, meta, iconName, button, fact) {
+    function tile(key, name, seed, meta, iconName, button, fact, picture) {
       const chosen = st.selected === key;
       const open = el('button', {
         type: 'button', class: 'app-open', 'data-open': key, 'aria-controls': DETAILS_ID,
         'aria-expanded': chosen ? 'true' : 'false', 'aria-label': name + ', ' + meta + (fact ? ', ' + fact : ''),
-      }, [cover(name, seed, 'app-cover', iconName)]);
+      }, [cover(name, seed, 'app-cover', iconName, picture)]);
       open.addEventListener('click', () => select(key));
       return el('article', { class: 'app-tile' + (chosen ? ' selected' : ''), 'data-key': key }, [
         open,
@@ -695,40 +801,117 @@
     }
 
     function toolTile(tool) {
-      return tile('t' + tool.i, tool.name, tool.page, tool.line, tool.icon, toolButton(tool, ' sm'), null);
+      return tile('t' + tool.i, tool.name, tool.page, tool.line, tool.icon, toolButton(tool, ' sm'), null, tool.picture);
     }
 
     function grid(nodes) {
       return el('div', { class: 'apps-grid' }, nodes);
     }
 
-    /** A name in a List row: a button that opens the details. */
-    function rowName(key, name) {
-      const chosen = st.selected === key;
-      const b = el('button', { type: 'button', class: 'app-row-name', 'data-open': key, 'aria-controls': DETAILS_ID, 'aria-expanded': chosen ? 'true' : 'false', text: name });
-      b.addEventListener('click', () => select(key));
-      return b;
+    // ── The List
+
+    /** The List's headings and rows, flat in one box so each heading can wait at its edge: one
+        scrolled past at the top, one still to come at the bottom (the app's contents_list.rs). */
+    function contents(groups) {
+      const box = el('div', { class: 'contents-list', id: 'apps-contents', role: 'group', 'aria-label': say('nav.apps') });
+      groups.forEach((g, n) => {
+        const h = g.heading;
+        const open = g.narrowed || st.view.folded.indexOf(h.id) < 0;
+        const count = h.desktop ? null : g.rows.length;
+        const b = el('button', { type: 'button', class: 'contents-heading', 'data-heading': h.id, 'data-focus': 'heading:' + h.id, 'aria-expanded': open ? 'true' : 'false', title: say(g.narrowed ? 'contents_list.go_hint' : open ? 'contents_list.fold_hint' : 'contents_list.unfold_hint') }, [
+          g.narrowed ? null : el('span', { class: 'contents-arrow', 'aria-hidden': 'true' }), el('span', { class: 'contents-title', text: h.words }), count == null ? null : el('span', { class: 'contents-count', text: String(count) }),
+        ]);
+        const tint = h.tint ? ' apps-tint-' + h.tint : '';
+        const head = el('h2', { class: 'contents-head' + tint }, [b]);
+        setVar(head, '--before', n);
+        setVar(head, '--after', groups.length - 1 - n);
+        box.appendChild(head);
+        const under = el('ul', { class: 'contents-rows' + tint, 'data-rows': h.id, hidden: !open });
+        if (h.desktop) under.appendChild(el('li', { class: 'contents-line' }, [desktopLine(say('apps_shelf.web.here_line'))]));
+        else if (h.section === 'programs' && !st.entries) under.appendChild(el('li', { class: 'contents-line', text: st.failedCatalog ? WORDS.loadFailed : WORDS.loading }));
+        else if (h.section === 'tools' && !st.tools) under.appendChild(el('li', { class: 'contents-line', text: st.failedTools ? WORDS.loadFailed : WORDS.loading }));
+        for (const r of (open ? g.rows : [])) under.appendChild(contentsRow(r));
+        box.appendChild(under);
+        b.addEventListener('click', () => pressHeading(h.id, open, head, under, box, g.narrowed));
+      });
+      return box;
     }
 
-    /** A List: a table whose sortable headings sort the parts. `cols`: [words, class, sort id]. */
-    function table(caption, cols, rows) {
-      const v = st.view;
-      const head = (words, cls, sortId) => {
-        if (!sortId) return el('th', { scope: 'col', class: cls, text: words });
-        const on = v.sort === sortId;
-        const b = el('button', { type: 'button', class: 'apps-sort' + (on ? ' on' : ''), 'data-sort': sortId, 'data-focus': caption + ':' + sortId, title: WORDS.tipSortBy, text: words });
-        b.addEventListener('click', () => setView({ sort: sortId }));
-        return el('th', { scope: 'col', class: cls, 'aria-sort': on ? 'ascending' : null }, [b]);
-      };
-      const thead = el('thead', null, [el('tr', null, [el('th', { scope: 'col', class: 'col-act' }, [el('span', { class: 'sr-only', text: say('apps_shelf.web.link') })])]
-        .concat(cols.map((c) => head(c[0], c[1], c[2]))))]);
-      return el('div', { class: 'apps-table-wrap' }, [
-        el('table', { class: 'apps-table' }, [el('caption', { class: 'sr-only', text: caption }), thead, el('tbody', null, rows)]),
-      ]);
+    /** A row: its icon, its name, and its kind's mark with the kind in words for a hover and a
+        screen reader. A press shows it; a double press, or Enter on the one shown, opens its page. */
+    function contentsRow(r) {
+      const chosen = st.selected === r.key;
+      const img = iconImage(icon, r.icon);
+      const badge = el('span', { class: 'contents-icon' + (img ? ' has-icon' : ''), 'aria-hidden': 'true', text: img ? null : monogram(r.name) });
+      setVar(badge, '--app-hue', hueOf(r.seed));
+      if (img) setVar(badge, '--app-icon', img);
+      const mark = r.mark ? el('span', { class: 'contents-mark', 'aria-hidden': 'true' }) : null;
+      const markImg = r.mark ? iconImage(icon, r.mark) : null;
+      if (mark && markImg) setVar(mark, '--app-icon', markImg);
+      const b = el('button', { type: 'button', class: 'contents-row' + (chosen ? ' selected' : ''), 'data-open': r.key, 'data-focus': 'row:' + r.key, 'aria-controls': DETAILS_ID, 'aria-pressed': chosen ? 'true' : 'false', title: r.words, 'aria-label': r.name + ', ' + r.words },
+        [badge, el('span', { class: 'contents-name', text: r.name }), mark]);
+      b.addEventListener('click', (ev) => {
+        // The keyboard's press (no pointer behind it) on the one already shown.
+        if (ev && ev.detail === 0 && st.selected === r.key && st.byKeys) openPicked();
+        else select(r.key);
+      });
+      b.addEventListener('dblclick', () => { select(r.key); openPicked(); });
+      return el('li', null, [b]);
     }
 
-    function row(key, cells) {
-      return el('tr', { class: st.selected === key ? 'selected' : null, 'data-key': key }, cells);
+    /** A heading waiting at an edge goes to its rows; at its own place it folds or unfolds. */
+    function pressHeading(id, open, head, under, box, narrowed) {
+      const place = under.offsetTop - head.offsetHeight - (Number(head.style && head.style.getPropertyValue ? head.style.getPropertyValue('--before') : 0) || 0) * head.offsetHeight;
+      const waits = open && box.scrollHeight > box.clientHeight && Math.abs(head.offsetTop - (under.offsetTop - head.offsetHeight)) > 1;
+      if (waits) { box.scrollTo({ top: Math.max(0, place) }); return; }
+      if (narrowed) return;
+      const folded = HEADINGS.map((h) => h.id).filter((h) => (h === id ? open : st.view.folded.indexOf(h) >= 0));
+      setView({ folded });
+      if (!open) {
+        const rows = parts.querySelector('[data-rows="' + id + '"]');
+        const inBox = rows && rows.parentNode;
+        if (inBox && inBox.scrollTo) inBox.scrollTo({ top: Math.max(0, rows.offsetTop - (HEADINGS.findIndex((h) => h.id === id) + 1) * head.offsetHeight) });
+      }
+    }
+
+    /** Open the page of the one shown: what its details' first button does. */
+    function openPicked() {
+      const links = details.querySelector('.app-links');
+      const a = links && links.querySelector('a');
+      if (a && a.click) a.click();
+    }
+
+    /** The arrow keys and Enter, from the search field, a row or the details. */
+    function listKey(ev) {
+      if (st.view.shown_as !== 'list' || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+      const at = doc.activeElement;
+      const inList = !!(at && parts.contains && parts.contains(at));
+      if (at && at !== doc.body && at !== search && !inList && at !== details) return;
+      const rows = Array.prototype.slice.call(parts.querySelectorAll('.contents-row'));
+      if (!rows.length) return;
+      const now = rows.findIndex((r) => r.getAttribute('data-open') === st.selected);
+      let to = -1;
+      if (ev.key === 'ArrowDown') to = now < 0 ? 0 : Math.min(rows.length - 1, now + 1);
+      else if (ev.key === 'ArrowUp') to = now < 0 ? 0 : Math.max(0, now - 1);
+      else if (ev.key === 'Enter' && at === search) to = now < 0 ? 0 : -1;
+      else return;
+      if (ev.preventDefault) ev.preventDefault();
+      // Held down, Enter opens a page once.
+      if (ev.key === 'Enter' && ev.repeat) return;
+      if (to < 0) { openPicked(); return; }
+      st.byKeys = true;
+      pick(rows[to].getAttribute('data-open'), at === search);
+    }
+
+    /** Show `key` and keep the keyboard in the list (or in the search field, `typing`). */
+    function pick(key, typing) {
+      st.selected = key;
+      renderParts();
+      renderDetails();
+      const row = parts.querySelector('[data-open="' + key + '"]');
+      if (!row) return;
+      if (!typing) row.focus({ preventScroll: true });
+      if (row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
     }
 
     // ── The parts
@@ -749,17 +932,6 @@
       shown.n += order.length;
       shown.of += st.tools.length;
       if (!order.length) return out.concat(line(say('apps_shelf.no_tool_holds', { search: st.search.trim() }), 'apps-muted'));
-      if (st.view.layout === 'list') {
-        const rows = order.map((i) => {
-          const tool = st.tools[i];
-          return row('t' + i, [
-            el('td', { class: 'col-act' }, [toolButton(tool, '')]),
-            el('td', { class: 'col-name' }, [rowName('t' + i, tool.name)]),
-            el('td', { class: 'col-line', text: tool.line }),
-          ]);
-        });
-        return out.concat(table(section.words, [[say('things.col_name'), 'col-name'], [say('apps_shelf.what_it_is'), 'col-line']], rows));
-      }
       return out.concat(grid(order.map((i) => toolTile(st.tools[i]))));
     }
 
@@ -788,21 +960,6 @@
       if (!order.length) {
         const q = st.search.trim();
         out.push(line(q ? say('apps_shelf.none_match', { search: q }) : WORDS.nothingMatches, 'apps-muted'));
-      } else if (v.layout === 'list') {
-        const programs = section.id === 'programs';
-        const name = say('things.col_name');
-        const category = say('market.form_category');
-        const cols = programs
-          ? [[name, 'col-name', 'name'], [category, 'col-cat', 'category'], [say('files.edit.licence'), 'col-lic'], [say('apps_shelf.runs_on'), 'col-plat'], [say('apps_shelf.size'), 'col-size']]
-          : [[name, 'col-name', 'name'], [category, 'col-cat', 'category'], [WORDS.website, 'col-web']];
-        const rows = order.map((i) => {
-          const e = st.entries[i];
-          const cells = [el('td', { class: 'col-act' }, [entryButton(e, '')]), el('td', { class: 'col-name' }, [rowName('e' + i, e.name)]), el('td', { class: 'col-cat', text: e.category })];
-          if (programs) cells.push(el('td', { class: 'col-lic', text: e.license }), el('td', { class: 'col-plat', text: platformsWords(e) }), el('td', { class: 'col-size', text: webOnly(e) ? '' : e.size }));
-          else cells.push(el('td', { class: 'col-web', text: hostOf(e) }));
-          return row('e' + i, cells);
-        });
-        out.push(table(section.words, cols, rows));
       } else if (sort === 'category') {
         // Each category under its name, with how many.
         for (const g of groupsOf(st.entries, order)) {
@@ -829,11 +986,32 @@
     const shown = { n: 0, of: 0 };
 
     function renderParts() {
-      // The pill, heading or chip that had the focus, to give it back once the parts are redrawn.
+      // The pill, heading or row that had the focus, to give it back once the parts are redrawn.
       const had = doc.activeElement && parts.contains && parts.contains(doc.activeElement) && doc.activeElement.getAttribute
         ? doc.activeElement.getAttribute('data-focus') : null;
       shown.n = 0;
       shown.of = 0;
+      if (st.view.shown_as === 'list') renderList();
+      else renderGrid();
+      status.textContent = st.entries || st.tools ? say('apps_shelf.web.showing', { n: shown.n, total: shown.of }) : '';
+      if (had) {
+        const again = parts.querySelector('[data-focus="' + had + '"]');
+        if (again) again.focus({ preventScroll: true });
+      }
+    }
+
+    /** The List, scrolled where it was. */
+    function renderList() {
+      const groups = contentsOf(st.tools || [], st.entries || [], st.search, st.view.section);
+      shown.n = groups.reduce((n, g) => n + g.rows.length, 0);
+      shown.of = (st.tools || []).length + (st.entries || []).length;
+      const was = parts.firstChild && parts.firstChild.scrollTop;
+      const box = groups.length ? contents(groups) : line(say('apps_shelf.list_none_match'), 'apps-muted');
+      parts.replaceChildren(box);
+      if (was) box.scrollTop = was;
+    }
+
+    function renderGrid() {
       const nodes = [];
       for (const s of SECTIONS) {
         if (!shows(st.view, s.id)) continue;
@@ -845,11 +1023,6 @@
         nodes.push(el('section', { class: 'apps-part', 'data-part': s.id, 'aria-labelledby': 'apps-band-' + s.id }, kids));
       }
       parts.replaceChildren(...nodes);
-      status.textContent = st.entries || st.tools ? say('apps_shelf.web.showing', { n: shown.n, total: shown.of }) : '';
-      if (had) {
-        const again = parts.querySelector('[data-focus="' + had + '"]');
-        if (again) again.focus();
-      }
     }
 
     // ── The details
@@ -886,7 +1059,30 @@
       ]);
     }
 
+    /** The game's own details (the app's apps/own_game.rs): its picture, its name with its icon, what
+        it is, Play greyed with what it needs, and its pages. Those are no `.app-links`: Enter on the
+        row starts the thing picked, and here nothing can start it. */
+    function gameDetails(game) {
+      const img = iconImage(icon, game.icon);
+      const mark = img ? el('span', { class: 'app-game-mark', 'aria-hidden': 'true' }) : null;
+      if (mark) setVar(mark, '--app-icon', img);
+      const closeBtn = el('button', { type: 'button', class: 'app-close hos-button ghost sm', title: WORDS.tipClose, 'aria-label': WORDS.close + ' ' + game.name, text: WORDS.close });
+      closeBtn.addEventListener('click', close);
+      const needs = desktopLine(WORDS.gameNeeds);
+      needs.setAttribute('id', 'apps-game-needs');
+      return [
+        game.picture ? pictureEl(game.picture, 'app-game-picture') : null,
+        el('div', { class: 'app-game-head' }, [mark, el('h2', { id: DETAILS_TITLE_ID, text: game.name }), closeBtn]),
+        el('p', { class: 'app-desc', text: game.line }),
+        needs,
+        el('div', { class: 'app-pages' }, [
+          el('button', { type: 'button', class: 'app-btn hos-button primary app-large', disabled: true, 'aria-describedby': 'apps-game-needs', text: say('apps_shelf.play') }),
+        ].concat(game.pages.map((id) => el('a', { class: 'app-btn hos-button secondary app-large', href: pageOf(id).href, title: say(`nav.${id}_hint`), 'data-page': id, text: say(`nav.${id}`) })))),
+      ];
+    }
+
     function toolDetails(tool) {
+      if (tool.game) return gameDetails(tool);
       const tools = sectionOf('tools');
       return detailsHead(tool.name, tool.page, tool.icon, tools.words, null).concat([
         el('p', { class: 'app-desc', text: tool.line }),
@@ -907,13 +1103,82 @@
     }
 
     function renderDetails() {
+      const list = st.view.shown_as === 'list';
       const it = itemOf(st.selected);
-      if (host.classList) host.classList.toggle('has-details', !!it);
+      if (host.classList) {
+        host.classList.toggle('as-list', list);
+        host.classList.toggle('has-details', !list && !!it);
+        host.classList.toggle('has-device', list && !st.view.computer_closed);
+      }
+      // On a phone the List shows one column at a time.
+      host.setAttribute('data-column', list ? st.column : '');
       details.replaceChildren();
-      details.hidden = !it;
-      if (!it) return;
+      details.hidden = !list && !it;
+      renderDevice(list, it);
+      if (details.hidden) return;
       // Only nodes: a browser's append() writes a null as the word "null".
-      details.append(...(it.kind === 'entry' ? entryDetails(it.item) : toolDetails(it.item)).filter(Boolean));
+      const kids = !it ? welcome() : (it.kind === 'entry' ? entryDetails(it.item) : toolDetails(it.item));
+      details.append(...(list ? [backButton()].concat(aroundEntry(it, kids)) : kids).filter(Boolean));
+    }
+
+    /** Nothing picked in the List: what to do. */
+    function welcome() {
+      return [
+        el('h2', { class: 'app-section', id: DETAILS_TITLE_ID, text: say('apps_shelf.list_pick') }),
+        el('p', { class: 'app-desc', text: say('apps_shelf.web.pick_line') }),
+        line(LINES.gamesNotAffiliated, 'apps-muted'),
+        line(LINES.notAffiliated, 'apps-muted'),
+      ];
+    }
+
+    /** The List has no parts to carry their lines, so an entry's details do: in danger, the emergency
+        number first; before a download, the safety line. */
+    function aroundEntry(it, kids) {
+      if (!it || it.kind !== 'entry') return kids;
+      const e = it.item;
+      const before = e.section === 'help' ? [line(LINES.help)] : [];
+      const after = isSoftware(e) ? [webOnly(e) ? null : line(LINES.safety, 'apps-safety'), line(LINES.notAffiliated, 'apps-muted')] : [];
+      return before.concat(kids, after);
+    }
+
+    /** Back to the List, on a phone. */
+    function backButton() {
+      const b = el('button', { type: 'button', class: 'apps-back hos-button secondary sm', title: say('apps_shelf.back_to_list_hint'), text: say('nav.back') });
+      b.addEventListener('click', () => {
+        st.column = 'list';
+        render();
+        const row = parts.querySelector('[data-open="' + st.selected + '"]');
+        if (row) row.focus(); else search.focus();
+      });
+      return b;
+    }
+
+    /** This device, at the List's right (the app's computer.rs). */
+    function renderDevice(list, it) {
+      const shownNow = list && (isNarrow() ? st.column === 'device' : !st.view.computer_closed);
+      device.replaceChildren();
+      device.hidden = !shownNow;
+      if (!shownNow || !DEVICE) return;
+      if (!deviceRead) deviceRead = DEVICE.read(win || root);
+      const closeBtn = el('button', { type: 'button', class: 'app-close hos-button ghost sm', title: say('apps_computer.close_hint'), text: WORDS.close });
+      closeBtn.addEventListener('click', () => { setView({ computer_closed: true }); deviceButton.focus(); });
+      const wanted = it && it.kind === 'entry' ? it.item : null;
+      const facts = el('dl', { class: 'device-parts' });
+      for (const [name, what, small, enough] of deviceParts(deviceRead, wanted)) {
+        facts.append(el('dt', { text: name }), el('dd', null, [
+          el('span', { class: 'device-what', text: what }),
+          small ? el('span', { class: 'device-line', text: small }) : null,
+          enough ? el('span', { class: 'device-enough ' + (enough.ok ? 'ok' : 'short'), text: (enough.ok ? '✓ ' : '! ') + enough.words }) : null,
+        ]));
+      }
+      device.append(...[
+        backButton(),
+        el('div', { class: 'device-head' }, [el('h2', { id: 'apps-device-title', text: say('apps_computer.title') }), closeBtn]),
+        line(say('apps_computer.private_line'), 'apps-muted'),
+        facts,
+        wanted && wanted.needs && wanted.needs.from ? line(say('apps_computer.needs_from', { name: wanted.name, from: wanted.needs.from }), 'apps-muted') : null,
+        el('p', { class: 'apps-line apps-desktop' }, [say('apps_computer.web_line') + ' ', el('a', { href: DOWNLOAD_URL, text: WORDS.getDesktopApp })]),
+      ].filter(Boolean));
     }
 
     function render() {
@@ -931,6 +1196,13 @@
     /** Open `key`'s details, and move to them (on a phone they are under the parts). */
     function select(key) {
       if (!itemOf(key)) return;
+      if (st.view.shown_as === 'list') {
+        st.byKeys = false;
+        st.column = 'details';
+        pick(key, false);
+        if (isNarrow()) details.focus();
+        return;
+      }
       st.selected = key;
       renderParts();
       renderDetails();
@@ -944,6 +1216,7 @@
       if (st.selected == null) return;
       const key = st.selected;
       st.selected = null;
+      st.column = 'list';
       renderParts();
       renderDetails();
       const back = parts.querySelector('[data-open="' + key + '"]');
@@ -954,7 +1227,9 @@
       if (ev.key === 'Escape' && st.selected != null) {
         if (ev.preventDefault) ev.preventDefault();
         close();
+        return;
       }
+      listKey(ev);
     }
 
     /** Fetch `url` as JSON. */
@@ -983,7 +1258,7 @@
     }
 
     function start() {
-      host.replaceChildren(main, details);
+      host.replaceChildren(main, details, device);
       placeHow();
       search.addEventListener('input', () => { st.search = search.value; renderParts(); });
       doc.addEventListener('keydown', onKey);
@@ -1002,7 +1277,7 @@
       ]).then(() => render());
     }
 
-    return { start, select, close, setView, state: st, how, parts: { search, parts, details, sortGroup, layoutGroup, chipsRow, status } };
+    return { start, select, close, setView, state: st, how, parts: { search, parts, details, device, deviceButton, sortGroup, layoutGroup, chipsRow, status } };
   }
 
   // ── In the browser ──
@@ -1023,7 +1298,7 @@
   const api = {
     CATALOG_URL, TOOLS_URL, VIEW_KEY, HOW_KEY, HOW_PARTS, DOWNLOAD_URL, WORDS, LINES, WHY, SECTIONS, SORTS, LAYOUTS, TOOL_PAGES,
     entriesOf, toolsOf, inPart, isSoftware, webOnly, downloadPage, safeUrl, hostOf, platformWords, platformsWords,
-    metaLine, entryFact, mainLink, categoriesOf, catalogOrder, toolsOrder, groupsOf, detailsOf, hueOf, monogram,
+    metaLine, entryFact, mainLink, categoriesOf, catalogOrder, toolsOrder, HEADINGS, contentsOf, deviceParts, groupsOf, detailsOf, hueOf, monogram,
     iconImage, normalView, readView, writeView, fitView, sortsFor, howPartsShown, createAppsPage,
   };
   if (NODE) module.exports = api;

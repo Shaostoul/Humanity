@@ -83,8 +83,7 @@ the order (PRIORITIES TIER 0, "NOW"). Synced from PRIORITIES on 2026-12-18.
    temperature, pressure and wind as fields); cloud structure (a baked weather field and
    a realistic mix of cloud types); cloud grain at the dusk line; a high-dynamic-range
    scene target to end the banding in dark gradients; light in the ship's rooms (bounce
-   light, and the home casting sun shadows); then the far-rung gates, the deeper cloud
-   work that is merged but not yet switched on. After those, from the frame-cost arc: a
+   light, and the home casting sun shadows). After those, from the frame-cost arc: a
    pipeline cache, a near-tree level-of-detail ladder, and light clustering.
 3. `[building]` <!-- now_screens monitor --> **In-world screens: the app's pages as touchscreens in the 3D world.**
    SHIPPED (v0.1313 to v0.1325): a wall screen draws the real inventory or tasks page

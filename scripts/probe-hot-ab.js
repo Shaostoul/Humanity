@@ -16,8 +16,8 @@
 //
 // plan = { pins: {showcase pins applied to every vantage},
 //          vantages: ["id from tests/visual/vantages.json" | {id, camera, showcase, settle_s, hold_altitude}],
-//          arms: [{name, patches: [{file, find, replace, count?}], showcase?: {pins for this arm only}, settle_s?}],
-//          shot?: {width, height}, same_park?: true }
+//          arms: [{name, patches: [{file (a shader, or data the game reads again), find, replace, count?}], showcase?: {pins for this arm only}, settle_s?}],
+//          shot?: {width, height}, same_park?: true, same_picture?: {looks} }
 // An arm's `showcase` is merged LAST, so it wins over the plan and vantage
 // pins: it is how an arm flips a runtime switch instead of a shader (such
 // as `present_dither`). An arm with no patches
@@ -34,6 +34,9 @@
 // and `settle_s` (default 2.5) is how long to wait after it before the
 // capture: the frame-cost EMA needs a few seconds of frames at the new
 // setting, so a cost A/B asks for about 8.
+// `same_picture` (with `same_park`): at each vantage, before the arms, the game draws one moment several ways within one frame
+// and holds the pictures against each other itself, one direction a frame (src/engine/same_picture.rs); the answer is
+// same__<id>.json. scripts/same-picture.js uses it.
 // Every arm starts from the ORIGINAL file text captured at start, applies its
 // patches (each `find` must occur exactly `count` (default 1) times, or the
 // arm is refused: a patch that silently did not apply is the classic null
@@ -108,12 +111,15 @@ function armText(arm) {
 }
 
 async function applyAndReload(texts, label) {
-  let changed = false;
-  for (const f of files) {
-    const cur = fs.readFileSync(path.join(REPO, f), "utf8");
-    if (cur !== texts[f]) changed = true;
+  const changed = [...files].filter((f) => fs.readFileSync(path.join(REPO, f), "utf8") !== texts[f]);
+  if (!changed.length) { log(`${label}: shader unchanged, no reload needed`); return; }
+  // A data file the game reads again when it is saved (data/ship/sunline.ron, data/lighting/) says nothing in the
+  // log that is the same for all of them: the arm's settle_s is the wait.
+  if (!changed.some((f) => f.endsWith(".wgsl"))) {
+    for (const f of changed) fs.writeFileSync(path.join(REPO, f), texts[f]);
+    log(`${label}: ${changed.join(", ")} saved`);
+    return;
   }
-  if (!changed) { log(`${label}: shader unchanged, no reload needed`); return; }
   const before = logText();
   const ok0 = count(before, /\[HotReload\] megashader reassembled/g);
   const bad0 = count(before, /\[HotReload\].*(REJECTED|failed|missing)/g);
@@ -180,6 +186,17 @@ async function park(v, armShowcase) {
   }
 }
 
+/** The game's own check that one moment is the same picture drawn several ways, kept as same__<id>.json. */
+async function samePicture(v) {
+  clearDone("same_picture_done.json");
+  req("same_picture_request.json", plan.same_picture);
+  const done = await waitFile("same_picture_done.json", 180000);
+  if (!done || done.ok !== true) throw new Error(`same picture: ${JSON.stringify(done)}`);
+  for (const p of done.pictures) fs.copyFileSync(path.join(RIG, p), path.join(OUT, `${v.id}__${path.basename(p)}`));
+  fs.writeFileSync(path.join(OUT, `same__${v.id}.json`), JSON.stringify(done, null, 1));
+  log(`  ${v.id}: ${done.verdict} (${done.looks.length} looks)`);
+}
+
 async function shoot(v, arm) {
   clearDone("screenshot_done.json");
   req("screenshot_request.json", plan.shot || {});
@@ -211,6 +228,15 @@ async function shoot(v, arm) {
           log(`  FAILED park ${v.id}: ${e.message}`);
           for (const arm of plan.arms) results.push({ arm: arm.name, id: v.id, ok: false, error: e.message });
           continue;
+        }
+        if (plan.same_picture) {
+          try {
+            await samePicture(v);
+            results.push({ arm: "same_picture", id: v.id, ok: true });
+          } catch (e) {
+            log(`  FAILED same picture ${v.id}: ${e.message}`);
+            results.push({ arm: "same_picture", id: v.id, ok: false, error: e.message });
+          }
         }
         for (let i = 0; i < plan.arms.length; i++) {
           const arm = plan.arms[i];

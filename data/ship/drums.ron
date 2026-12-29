@@ -17,8 +17,8 @@
 //                unless one ship is asked for (the `zone_view_ship` showcase verb), smallest first,
 //                axes along x, each ship's floor lowest at start's y, centred along x at start's x,
 //                the first one's hull starting at start's z, then gap_m between hulls along +z.
-//                (0, 0, 3000) starts past the world ship's hull (the steel ship, its first ring
-//                2,306 m round its axis, a few metres from p1's corner), with every floor about level
+//                (0, 0, 3100) starts past the world ship (the steel ship, 2,533 m from its axis to the
+//                edge of its disc's dishes, a few metres from p1's corner), with every floor about level
 //                with the home's. A new order file joins the row by itself.
 //   patches      the patch tree that draws every surface (crates/humanity-core/src/surface_patches.rs):
 //     grid           lines each way in one patch's mesh (16: 289 points, about 550 triangles)
@@ -32,6 +32,8 @@
 //     max_leaves     at most this many patches drawn a frame (each is one draw); 2000 leaves the
 //                    lineup's roots (about 780, every size whole) more than half for splitting near the eye
 //     max_requests   at most this many patch builds asked for a frame
+//     round_m        this far round you, metres, the patches are kept ready whichever way you look: 0 builds
+//                    only what you look at, and after a quick turn a coarse floor buries the grass a moment
 //     build_ms       the time a frame may spend building patches
 //     member_side_per_width  a patch of members draws them once each side is at most this many
 //                    times their width, and nothing before (its error is their width, so it splits
@@ -52,7 +54,7 @@
 (
     world_ship: "steel_ship",
     lineup: (
-        start: (0.0, 0.0, 3000.0),
+        start: (0.0, 0.0, 3100.0),
         gap_m: 500.0,
     ),
     patches: (
@@ -63,13 +65,14 @@
         max_depth: 22,
         max_leaves: 2000,
         max_requests: 48,
+        round_m: 100.0,
         build_ms: 2.0,
         // A patch of members (the roof's ribs, gutters and columns) draws them once each side is at
         // most this many times their width: a 0.3 m rib's patches are 77 m, a 2 m gutter's 512 m.
         // Fewer means more patches each holding fewer members.
         member_side_per_width: 256.0,
     ),
-    // THE FAR HOMES (ship-generator.md rungs 3b and 3c): a ring holds 18,144 plots and draws about a
+    // THE FAR HOMES (ship-generator.md rungs 3b and 3c): a ring holds 18,432 plots and draws about a
     // dozen as themselves. Every other one stands a copy of its home while it is near enough to you,
     // and the floor under it shows its home and garden from straight above.
     //   px        each picture is this many texels a side, a power of two: 512 is 7 cm along and 11 cm
@@ -125,6 +128,30 @@
         (role: "skirt", material: "water", skin: Some("painted_tank_wall")),
         (role: "collar", material: "water", skin: Some("painted_tank_wall")),
         (role: "disc_frame", material: "steel_panel"),
+        // What stands on the disc's back (gen_rules.ron's discs.back).
+        (role: "disc_hub", material: "painted_tank_wall"),
+        (role: "disc_hub_dome", material: "glass_dome", thickness_m: Some(0.06)),
+        (role: "disc_pier", material: "dock_steel"),
+        (role: "disc_figure", material: "marking_white"),
+        (role: "disc_crane", material: "crane_yellow"),
+        (role: "disc_cradle", material: "dark_bronze_steel"),
+        (role: "disc_water_tank", material: "tank_blue"),
+        (role: "disc_air_tank", material: "painted_tank_wall"),
+        (role: "disc_pipe", material: "dark_bronze_steel"),
+        (role: "disc_engine", material: "dark_bronze_steel"),
+        (role: "disc_engine_face", material: "engine_bank"),
+        (role: "disc_bay", material: "painted_tank_wall"),
+        (role: "disc_bay_door", material: "crane_yellow"),
+        (role: "disc_homes", material: "window_wall"),
+        (role: "disc_blade", material: "radiator_panel"),
+        (role: "disc_thruster", material: "dock_steel"),
+        (role: "disc_nozzle", material: "dark_bronze_steel"),
+        (role: "disc_barrier", material: "marking_red"),
+        (role: "disc_dish_mast", material: "steel_panel"),
+        (role: "disc_dish", material: "painted_tank_wall"),
+        (role: "disc_rail", material: "crane_yellow"),
+        (role: "disc_hatch", material: "marking_red"),
+        (role: "disc_yard_arm", material: "dark_bronze_steel"),
         // The still tube down the axis: polished, for the light that glances along it (master plan 1.26).
         (role: "spine", material: "mirror_steel"),
         (role: "spine_end", material: "steel_panel"),

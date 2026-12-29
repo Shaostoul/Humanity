@@ -7,6 +7,6 @@
     // The one everybody wears (an id below).
     worn: "skinsuit",
     suits: [
-        (id: "skinsuit", file: "assets/models/characters/suit/skinsuit.bin", texture: "assets/models/characters/suit/skinsuit.dds", texture_px: 2048, top_tone: 0.5397, legs_tone: 0.2337, covers: ["neck","torso","hips","upper_arms","forearms","thighs","shins"]),
+        (id: "skinsuit", file: "assets/models/characters/suit/skinsuit.bin", texture: "assets/models/characters/suit/skinsuit.dds", texture_px: 2048, top_tone: 0.4983, legs_tone: 0.2337, covers: ["torso","hips","upper_arms","forearms","thighs","shins"]),
     ],
 )

@@ -47,6 +47,11 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let small = |words: String| RichText::new(words).size(theme.font_size_small).color(theme.text_secondary());
         let n = |name: &str| view[name].as_u64().unwrap_or(0);
         ui.label(RichText::new(tf("line_admin.now", &[("inside", &n("in_world")), ("waiting", &n("waiting"))])).size(theme.font_size_body).color(theme.text_primary()));
+        if view["full"] == true {
+            widgets::body_hint(ui, theme, t("line_admin.room_full"));
+        } else if let Some(people) = view["room_now"].as_u64() {
+            widgets::body_hint(ui, theme, &tf("line_admin.room", &[("people", &people)]));
+        }
         if let Some(people) = view["people_now"].as_u64() {
             widgets::body_hint(ui, theme, &tf("line_admin.traffic_fewer", &[("people", &people)]));
         }

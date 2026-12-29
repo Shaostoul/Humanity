@@ -25,11 +25,13 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     // The home's view, built only on a frame that draws Your home, at most once a second
     // (engine/home_view.rs).
     crate::engine::home_view::build_for_this_frame(state);
+    // A world that loaded on this frame shows no open space before the picture of coming aboard (engine/arriving.rs).
+    crate::engine::arriving::before_the_first_look(state);
 
     // Run egui frame
     let gpu = gpu!(state);
     let mut raw_input = gpu.egui_state.take_egui_input(&gpu.window);
-    // The Font Size is the whole app's zoom, set before the pass measures
+    // The size of everything is the whole app's zoom, set before the pass measures
     // anything; Ctrl and + / - / 0 change it here (gui/font_size.rs, BUG-225).
     if crate::gui::font_size::before_frame(&state.egui_ctx, &mut raw_input, &mut state.gui_state.prefs.settings.font_size, &state.gui_state.prefs.keybinds) {
         state.gui_state.prefs.settings_dirty = true;
@@ -45,6 +47,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     crate::gui::text_input::before_frame(&state.egui_ctx, &mut raw_input);
     // The card while Play waits for the 3D world to be ready (engine/world_prep.rs).
     let world_prep_view = crate::engine::world_prep::view(state);
+    // The picture over the world while you come aboard a shared one (engine/arriving.rs).
+    let arriving = state.arriving.waits_for().filter(|_| state.gui_state.in_a_world(state.world_loaded));
     // The attack alert's look this frame, on a page while a hit (or Settings' test) is under 3 s
     // old (gui/attack_alert.rs, BUG-569): the theme's `border` answers its colour for the pass, so
     // every line our widgets draw takes it; egui's own strokes take it in the pass's first step.
@@ -55,6 +59,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     state.gui_state.world.home_frame = state.home_frame();
     // Settings > Basics > Developer mode: whether this frame's menus list the developer's pages.
     crate::gui::navigation::show_developer(state.theme.nav_dev_visible);
+    // What the pool or spout one builds holds or gives, beside its handle (engine/water_tools.rs).
+    let water_label = crate::engine::water_tools::label(state);
     let full_output = state.egui_ctx.run_pass(raw_input, |ctx| {
         crate::gui::attack_alert::begin(ctx, alert);
         // (The `GuiPage::Profile` alias that forwarded to the Real page was normalised here until
@@ -188,7 +194,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // clicks -- the real cause of "panel shows but won't click".
         // (v0.461; the showroom already skipped it, which is why it
         // worked and the editor did not.)
-        if state.gui_state.shell.active_page == GuiPage::None
+        if let Some(step) = arriving {
+            crate::engine::arriving::draw(ctx, &state.theme, &state.station_def.name, step);
+        } else if state.gui_state.shell.active_page == GuiPage::None
             && state.gui_state.world.show_hud
             && !state.gui_state.build.showroom_active
             && !state.gui_state.build.construction_active
@@ -268,10 +276,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
 
         // Death screen (v0.745, loop-map rung 1): overlays
         // EVERYTHING while the player is dead; its Respawn
-        // button is handled in the frame bridge above.
-        if state.gui_state.world.player_death_cause.is_some() {
-            crate::gui::pages::hud::draw_death_screen(ctx, &state.theme, &mut state.gui_state);
-        }
+        // button is handled in the frame bridge above. Asked while they live too: it draws
+        // nothing then, and its shade starts from clear at the next death.
+        crate::gui::pages::hud::draw_death_screen(ctx, &state.theme, &mut state.gui_state);
 
         // Construction editor panel (v0.455): per-wall kinds + height,
         // rebuilds the home live. Toggled with B.
@@ -294,6 +301,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 state.construction_object_grab.as_ref(),
                 state.gui_state.build.construction_machine_selected.as_deref(),
             );
+            if let Some(l) = water_label.clone() {
+                crate::engine::water_tools::draw_label(ctx, &state.theme, &state.camera, l);
+            }
             crate::gui::pages::screen_settings::draw(ctx, &state.theme, &mut state.gui_state);
         }
 
@@ -337,6 +347,10 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // The panel of a stand on the effects row (engine/effects_row.rs), in Developer mode.
         if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world_dev.effects_row.open.is_some() {
             crate::gui::effects_row::draw_panel(ctx, &state.theme, &mut state.gui_state);
+        }
+        if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world_dev.effects_row.hall.open {
+            let still = state.gui_state.prefs.settings.reduce_motion;
+            crate::gui::flood_hall::draw_panel(ctx, &state.theme, &mut state.gui_state.world_dev.effects_row.hall, still);
         }
 
         // Their turn in the line for the shared world, or "are you still there?" (gui/world_line.rs).
@@ -431,6 +445,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // Photo mode's knobs (P): over the world, after the picture is taken.
         if state.gui_state.shell.active_page == GuiPage::None {
             crate::gui::pages::photo::draw(ctx, &state.theme, &mut state.gui_state);
+            crate::gui::pages::astral::draw(ctx, &state.theme, &mut state.gui_state);
         }
         // F11 weather panel (v0.1050). Publishes into
         // the DataStore slot on any change, so the
@@ -460,8 +475,6 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 state.gui_state.world_dev.cloud_dev_map_diag as f32;
             r.cloud_clock_pin =
                 state.gui_state.world_dev.cloud_dev_clock_pin;
-            r.cloud_chord_foot =
-                state.gui_state.world_dev.cloud_dev_chord_foot;
             r.cloud_world_shape_lod =
                 state.gui_state.world_dev.cloud_dev_world_shape_lod;
             r.cloud_ring_cure_off =
@@ -472,8 +485,6 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 state.gui_state.world_dev.cloud_dev_wide_edge;
             r.cloud_edge_mul =
                 state.gui_state.world_dev.cloud_dev_edge_mul;
-            r.cloud_rind_wide_m =
-                state.gui_state.world_dev.cloud_dev_rind_wide_m;
             r.cloud_step_m =
                 state.gui_state.world_dev.cloud_dev_step_m;
             r.cloud_shear =
@@ -484,8 +495,6 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 state.gui_state.world_dev.cloud_dev_sigma_mul;
             r.cloud_est =
                 state.gui_state.world_dev.cloud_dev_est;
-            r.cloud_warp_bl =
-                state.gui_state.world_dev.cloud_dev_warp_bl;
             r.cloud_norm_floor =
                 state.gui_state.world_dev.cloud_dev_norm_floor;
             r.cloud_iso_step =
@@ -505,18 +514,12 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             r.cloud_checker = state.gui_state.world_dev.cloud_dev_checker;
             r.cloud_ms = state.gui_state.world_dev.cloud_dev_ms;
             r.cloud_field = state.gui_state.world_dev.cloud_dev_field;
-            r.cloud_body_cache = state.gui_state.world_dev.cloud_dev_body_cache;
             r.cloud_step_eco = state.gui_state.world_dev.cloud_dev_step_eco;
             r.cloud_light = state.gui_state.world_dev.cloud_dev_light;
-            r.cloud_profile_knob = state.gui_state.world_dev.cloud_dev_profile_knob;
-            // D3 dev bit (the built-body top bound): flags-pad bit 12, A/B'd by the rig.
-            r.cloud_top_bound = state.gui_state.world_dev.cloud_dev_top_bound;
             r.cloud_int_sat = state.gui_state.world_dev.cloud_dev_int_sat;
             r.cloud_ms_gain = state.gui_state.world_dev.cloud_dev_ms_gain;
             r.cloud_res_div =
                 state.gui_state.world_dev.cloud_dev_res_div;
-            r.cloud_shape_off =
-                state.gui_state.world_dev.cloud_dev_shape_off;
             r.cloud_discard_diag =
                 state.gui_state.world_dev.cloud_dev_discard_diag;
         }

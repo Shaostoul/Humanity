@@ -68,7 +68,7 @@ impl Storage {
 
     /// Get a server state value by key.
     pub fn get_state(&self, key: &str) -> Result<Option<String>, rusqlite::Error> {
-        self.with_conn(|conn| {
+        self.look_up(|conn| {
             match conn.query_row(
                 "SELECT value FROM server_state WHERE key = ?1",
                 params![key],
@@ -91,6 +91,11 @@ impl Storage {
             )?;
             Ok(())
         })
+    }
+
+    /// Forget a server state value.
+    pub fn clear_state(&self, key: &str) -> Result<(), rusqlite::Error> {
+        self.with_conn(|conn| conn.execute("DELETE FROM server_state WHERE key = ?1", params![key])).map(|_| ())
     }
 
     // ── User data sync methods ──

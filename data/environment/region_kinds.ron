@@ -37,6 +37,35 @@
 //                  kind; each group below documents its own layout.
 
 (
+    // THE AURORAS OF EVERY PLANET WITH AIR (2026-12-26, src/renderer/aurora.rs). Two sets of numbers: `Show` is bigger and livelier than
+    // real, `Real` as it would be. Save this file and the sky follows at once.
+    //   calm, storm   how strong it is most of the time and in the greatest storm, 0 to 1. A stronger one is brighter, reaches higher with
+    //                 red and lower with violet, and has more curtains side by side, from one to three
+    //   minutes       from one storm to the next. A storm comes over a fifth of that time and leaves over half of it
+    //   folds         how the curtains fold: 0 straight, 1.3 the most
+    //   rays          how much they are made of upright rays: 0 smooth, 1 the most
+    //   light         1: as bright as `aurora` in data/lighting/exposure.ron
+    //   ring_deg      how far from the magnetic pole the ring of curtains stands: on a calm night, and in the greatest storm. The pole is
+    //                 magnetic_pole_deg in the planet's file. Silverdale in Washington is 37.0 degrees from the Earth's, London 36.7
+    //   apart_km      how far apart the curtains hang, one behind the other
+    //   grown         how many times as high as real they reach
+    //   pink, red     how much pink and violet lies along the lower edge, and how much red on top; 1 is real
+    //   from_space    how bright it is at least when you look at the planet from far out, as from the ship: 1 as on a dark night. 0 is real: an
+    //                 eye used to the sunlit side sees none of it
+    //   keeps_color   how much of its color you see however dark the night is: 1 all of it. 0 is real: an eye in the dark sees faint lights
+    //                 nearly gray, and it is cameras that show them green and pink
+    // Everybody sees the same aurora: it goes by the clock on the wall.
+    aurora: (
+        uses: Show,
+        // Big, and far from the pole, so that people who live halfway to the equator have it in their sky (the operator, 2026-12-26: "I really
+        // want to be able to see them down in Silverdale, WA"). At 33.5 degrees the nearest curtains stand 390 km north of Silverdale, their
+        // feet 12 degrees up and their tops 25 to 35; a storm brings them overhead. In the real world a strong storm does this (Kp 5 and 7).
+        show: ( calm: 0.5, storm: 1.0, minutes: 20.0, folds: 1.05, rays: 0.8, light: 2.5, ring_deg: (33.5, 37.5), apart_km: 62.0, grown: 1.5, pink: 2.2, red: 1.8, from_space: 0.7, keeps_color: 0.9 ),
+        // Storms like this come every two to three hours on an active night, and the common ones are a few thousandths of a nit. The ring's
+        // outer edge is 24 degrees from the pole when all is calm, and 2 more for each step of the Kp index (NOAA's Space Weather Prediction
+        // Center, "Tips on viewing the aurora", read 2026-12-26).
+        real: ( calm: 0.12, storm: 0.75, minutes: 160.0, folds: 0.7, rays: 0.65, light: 0.25, ring_deg: (22.7, 31.0), apart_km: 52.0, grown: 1.0, pink: 1.0, red: 1.0, from_space: 0.0, keeps_color: 0.0 ),
+    ),
     kinds: [
         // ── band 0: the cloud slab ────────────────────────────────────────
         // params = (coverage floor, placement weight, unused, unused)
@@ -106,11 +135,9 @@
         ),
 
         // ── band 2: high, above the weather ───────────────────────────────
-        // params = (ring inner angle, ring outer angle, altitude lo, altitude hi)
-        //   [0] inner edge of the oval, RADIANS from the region's direction
-        //   [1] outer edge, radians. An aurora is a RING around the magnetic
-        //       pole, not a cap, which is why it needs two angles rather than
-        //       the single radius the weather kinds use.
+        // params = (unused, unused, altitude lo, altitude hi)
+        //   An aurora is a RING around the magnetic pole, not a cap: how far
+        //   from the pole is ring_deg in `aurora` above, for each look its own.
         //   [2] bottom of the emitting layer, as a fraction of the atmosphere
         //       shell's thickness above the surface
         //   [3] top of it, same units
@@ -128,38 +155,9 @@
         // "laying on its side instead of vertical", which is exactly what a
         // layer looks like when you are above all of it.
         //
-        // 0.52 to 0.995 is 99 km to 190 km. 99 km is the real sharp lower
-        // border of the green, and the curtain now stands up off the surface
-        // instead of lying on it.
-        //
-        // THE TOP IS NOW ONLY DATA (2026-09-27). The real red cap reaches 300
-        // to 400 km. Until this date the layer could not pass 191 km, because
-        // the aurora was drawn on the atmosphere shell mesh, which ends there.
-        // It is drawn by a fullscreen pass with analytic rays now
-        // (renderer/emission_pass.rs) that reads its rejection radius from the
-        // top given here, so nothing but this number caps it any more: 300 km
-        // is about 1.57, 400 km about 2.09 (one unit = the 191 km shell). Not
-        // yet rendered above 1.0, so treat the first raise as its own measured
-        // step. Left at 0.995 because raising it is a LOOK change for the
-        // operator to judge, not a passenger on a compositing fix. See
-        // docs/design/environment-fields.md.
-        //
-        // The real oval sits around 65 to 70 degrees magnetic latitude, so 20 to
-        // 25 degrees from the pole. The BRIGHT DISCRETE ARC inside it is much
-        // narrower than the oval as a whole: 0.385 to 0.408 rad is about 1.3
-        // degrees, roughly 150 km across, which is what reads as a ribbon rather
-        // than a band. The shader fans a dimmer DIFFUSE glow several times wider
-        // than this on its own (AURORA_DIFFUSE_SPREAD).
-        //
-        // The layer is deliberately TALL relative to its width: a real curtain
-        // runs from about 100 km to 300 km and higher for the red, so from orbit
-        // it stands off the limb as a wall rather than lying flat. Far above the
-        // 12 km cloud slab, hence band 2. It widens and brightens with solar
-        // activity, which is what the region INTENSITY carries.
-        //
-        // The paragraph above states the INTENT. See the altitude note in the
-        // params key for what the numbers below actually deliver and why the
-        // top is capped short of the real one.
+        // 0.497 to 1.7 is 95 km to 325 km: the green's sharp lower border near 100 km, and the red above it. The top may lie above the
+        // air's shell, because a fullscreen pass draws the aurora along its own rays (renderer/emission_pass.rs). Whatever two heights
+        // stand here, the light between them is laid out as Earth's between those two.
         //
         // default_radius_km here is the outer extent of the whole oval rather
         // than a system size, and softness fades the outer rim.
@@ -169,7 +167,7 @@
             default_radius_km: 2800.0,
             softness: 0.5,
             band: 2,
-            params: (0.385, 0.408, 0.52, 0.995),
+            params: (0.0, 0.0, 0.497, 1.7),
         ),
     ],
 )

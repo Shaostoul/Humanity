@@ -87,12 +87,15 @@ pub(crate) fn death_screen_lines(
 /// its hint.
 pub fn draw_death_screen(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::{fill, t_marked};
+    // Never a gap (docs/design/game-setting-and-intro.md 2.1): the picture dims as at the edge of sleep
+    // (data/effects/asleep.ron) and the shade comes over it in the same time; neither puts it out.
+    let dims = ctx.animate_bool_with_time(egui::Id::unique("death_dims"), state.world.player_death_cause.is_some(), 1.6);
     let Some(cause) = state.world.player_death_cause.clone() else { return };
     let key = humanity_core::input::bindings::pretty_key_name(state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
     let lines = death_screen_lines(state.world.death_pack.note.as_ref(), &state.world.death_pack.rules, &key);
     // A popup asking for a decision (gui/layers.rs): its shade dims the world so the moment reads
     // instantly, and Back and Escape leave it alone; only Respawn ends it.
-    let shade = layers::shade(ctx, egui::Id::unique("death_card"), layers::Close::Decide, Color32::from_black_alpha(190));
+    let shade = layers::shade(ctx, egui::Id::unique("death_card"), layers::Close::Decide, Color32::from_black_alpha((90.0 * dims) as u8));
     // Centered card with the cause + the one action, seated on the shade.
     let card = layers::area(ctx, egui::Id::unique("death_card"), layers::Layer::PopupWindow)
         .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
@@ -371,7 +374,8 @@ pub fn draw(
 
             // ── Power balance (live home electrical sim, below weather) ──
             // Generation climbs at noon, falls to zero at night; net flips green->red.
-            if state.world.power_generation > 0.0 || state.world.power_consumption > 0.0 {
+            // A guest has no home aboard to read (2026-12-27).
+            if (state.world.power_generation > 0.0 || state.world.power_consumption > 0.0) && !state.home_put_away() {
                 // On the ship's reactor (Station-supplied) a deficit is covered, not a fault.
                 let ship = state.world.power_ship;
                 let col = if state.world.power_balance >= 0.0 || ship.fed { theme.success() } else { theme.danger() };
@@ -668,6 +672,10 @@ pub fn draw(
                     }
                 }
             }
+            // A seat in somebody else's open home (engine/shown_home.rs).
+            if !state.homes.seat_prompt.is_empty() && state.world_people.npc_prompt.is_empty() && !e_taken {
+                text_shadowed(painter, Pos2::new(center.x, center.y + 22.0), Align2::CENTER_TOP, &state.homes.seat_prompt, 13.0, theme.accent());
+            }
             // A built piece in hand (2026-09-27, engine/build_place.rs): what
             // it is, how it is turned, and its keys. Placing owns E, so the
             // bed / chest prompt below is empty meanwhile.
@@ -701,6 +709,10 @@ pub fn draw(
             }
             // Something that was put down, and the ring while one is (engine/giving.rs, 2026-12-23).
             giving::paint(painter, theme, screen, &state.world.giving, e_taken);
+            // The town square's floor map: the plot looked at, and the ring while the key is held (gui/floor_map.rs).
+            if !state.homes.floor_map.words.is_empty() && !e_taken {
+                crate::gui::floor_map::draw(painter, theme, center, &state.homes.floor_map, ctx.input(|i| i.time), state.prefs.settings.reduce_motion);
+            }
             // A stand of the effects row (engine/effects_row.rs), after everything the E chain tries first.
             if !state.world_dev.effects_row.prompt.is_empty() && !e_builds {
                 text_shadowed(painter, Pos2::new(center.x, center.y + 22.0), Align2::CENTER_TOP, &state.world_dev.effects_row.prompt, 13.0, theme.accent());
@@ -1397,7 +1409,8 @@ fn crew_label_lines(name: &str, activity: &str, cam_dist: f32) -> Option<(String
 /// mirror marks it), else the last one under way. It used to be the FIRST under way, so once a
 /// quest started its branches the HUD kept showing whichever began first.
 pub(crate) fn hud_quest(quests: &[crate::gui::GuiQuest]) -> Option<&crate::gui::GuiQuest> {
-    quests.iter().find(|q| q.tracked && !q.completed).or_else(|| quests.iter().rev().find(|q| !q.completed))
+    let under_way = |q: &&crate::gui::GuiQuest| !q.completed && !q.waits_for_home;
+    quests.iter().filter(under_way).find(|q| q.tracked).or_else(|| quests.iter().rev().find(under_way))
 }
 
 /// The most characters of the quest line the HUD shows under the quest's name;
@@ -1450,15 +1463,14 @@ fn world_to_screen(world: Vec3, view_proj: Mat4, screen: Rect) -> Option<Pos2> {
 /// follows: lib.rs copies it into `CameraController::fly_mode` every frame,
 /// and with it on, walls and built pieces stop no one, there are no
 /// footsteps, the weather does not reach the body and the speed gear is not
-/// capped. `hover` (`GuiState.world_dev.cheat_hover`, F9) is the no-gravity law on a
-/// planet (`surface_move::MoveMode`). F9 sets both. The Dev page's Land and
+/// capped. `hover` (`GuiState.world_dev.cheat_hover`) is the no-gravity law on a
+/// planet (`surface_move::MoveMode`). The Cheats page's Fly mode sets both. Its Land and
 /// Travel, and every dev teleport, set only `fly_mode`, which leaves the
 /// player under gravity but flying, and this line used to read the hover bit
 /// alone and say WALK. So: FLY whenever fly mode is on, or the hover is on
 /// while on a planet (off a planet the hover law does not run), and the note
-/// says which, and what F9 does from there (lib.rs's F9 flips both bits to
-/// the opposite of the hover bit: from fly mode without the hover, F9 turns
-/// the hover on).
+/// says which. F9 ends both (engine/frame_keys.rs); without them it leaves the body
+/// (engine/astral.rs), so walking says only that fly mode is off.
 pub(crate) fn movement_line(
     fly_mode: bool,
     hover: bool,
@@ -1481,10 +1493,10 @@ pub(crate) fn movement_line(
     let mut label = format!("{word} {}", humanity_core::dev_travel::format_multiplier(speed_mult));
     if !flying {
         // On a planet this is the real walking model (gravity, the ground
-        // clamp, walls, footsteps), so say how to leave it. Off a planet the
-        // line only shows for a raised speed gear.
+        // clamp, walls, footsteps). Off a planet the line only shows for a
+        // raised speed gear.
         label.push(' ');
-        label.push_str(if on_surface { t("hud.move_f9_fly") } else { t("hud.move_fly_off") });
+        label.push_str(t("hud.move_fly_off"));
     } else {
         if on_surface {
             label.push(' ');
@@ -1493,7 +1505,7 @@ pub(crate) fn movement_line(
             } else {
                 // Land, Travel, a dev teleport: fly mode without the hover.
                 // Gravity and the ground clamp still hold (MoveMode::Walk),
-                // so this is not hovering, and F9 turns the hover on.
+                // so this is not hovering.
                 t("hud.move_gravity")
             });
         }
@@ -1634,7 +1646,7 @@ pub(crate) fn text_shadowed(
 }
 
 /// The chat feed's line pitch, the width of its lines, and their inset from the screen's left
-/// edge (points; the Font Size scales points, gui/font_size.rs).
+/// edge (points; the size of everything scales points, gui/font_size.rs).
 const CHAT_FEED_LINE_H: f32 = 15.0;
 const CHAT_FEED_WIDTH: f32 = 420.0;
 const CHAT_FEED_X: f32 = 14.0;
@@ -1645,7 +1657,7 @@ const ROOM_CARD_GAP: f32 = 8.0;
 /// THE BOTTOM-LEFT STACK (BUG-236, 2026-11-03). The HUD's bottom-left corner holds two blocks:
 /// the in-game chat feed and the room purpose card. Both stood at fixed offsets from the bottom of
 /// the screen, so a room's name, its purpose and its "Here: ..." line were painted across the
-/// feed's status line and messages, at every Font Size (both are in points). They stack now: the
+/// feed's status line and messages, at every size of everything (both are in points). They stack now: the
 /// feed is laid out first, in the corner, because its height is the one that changes (one to
 /// seven lines, or switched off), and the card stands on its block.
 ///
@@ -2872,13 +2884,13 @@ mod marker_and_mode_tests {
         shapes
     }
 
-    /// Track the UHS Mothership at `pos` (render space, metres), as lib.rs
+    /// Track the UHS Kintsugi at `pos` (render space, metres), as lib.rs
     /// does from the station's orbit each frame.
     fn track(state: &mut GuiState, pos: Vec3) {
-        state.world.target_markers = vec![("UHS Mothership".to_string(), pos, pos.length() as f64)];
+        state.world.target_markers = vec![("UHS Kintsugi".to_string(), pos, pos.length() as f64)];
     }
 
-    /// BUG-148: the tracked UHS Mothership, 36,000 km straight ahead of a
+    /// BUG-148: the tracked UHS Kintsugi, 36,000 km straight ahead of a
     /// player standing on the ground, draws its ring and its label with the
     /// distance, at the middle of the screen. The marker was projected
     /// through the camera's depth range, whose far plane is the Render
@@ -2892,9 +2904,9 @@ mod marker_and_mode_tests {
         let cam = ground_camera();
         let mut state = GuiState::default();
         track(&mut state, cam.forward() * 3.6e7);
-        let found = find_text_in_shapes(&hud_shapes(&state, &cam), "UHS Mothership")
+        let found = find_text_in_shapes(&hud_shapes(&state, &cam), "UHS Kintsugi")
             .expect("the tracked station draws its label: none was drawn");
-        assert_eq!(found.text, "UHS Mothership · 36,000 km", "the label says how far it is");
+        assert_eq!(found.text, "UHS Kintsugi · 36,000 km", "the label says how far it is");
         // The label sits just right of the ring, which is at the screen's
         // middle because the station is dead ahead.
         let mid = SCREEN * 0.5;
@@ -3015,7 +3027,7 @@ mod marker_and_mode_tests {
         let mut state = GuiState::default();
         let behind_right = (-cam.forward() * 3.0 + cam.right()).normalize();
         track(&mut state, behind_right * 3.6e7);
-        let found = find_text_in_shapes(&hud_shapes(&state, &cam), "UHS Mothership")
+        let found = find_text_in_shapes(&hud_shapes(&state, &cam), "UHS Kintsugi")
             .expect("a station behind the player still draws its marker: none was drawn");
         let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN);
         assert!(screen.contains_rect(found.rect), "the label is on screen: {:?}", found.rect);
@@ -3042,8 +3054,8 @@ mod marker_and_mode_tests {
     /// and hover off, which is what the Dev page's Land and Travel leave
     /// behind, the line reads FLY: walls do not stop the player, there are
     /// no footsteps and the weather does not reach the body, although
-    /// gravity still holds them down, and F9 turns hover on. Walking reads
-    /// WALK, and F9's hover reads FLY with its own note.
+    /// gravity still holds them down. Walking reads WALK, and the hover of
+    /// the Cheats page's Fly mode reads FLY with its own note.
     ///
     /// Seen red before the fix: "fly mode on (Land, Travel): left:
     /// Some(\"WALK x1 [F9 to fly]\"), right: Some(\"FLY x1 - gravity on [F9
@@ -3058,19 +3070,19 @@ mod marker_and_mode_tests {
         state.world_dev.cheat_hover = false;
         assert_eq!(
             movement_text(&state, &cam).as_deref(),
-            Some("FLY x1 - gravity on [F9 to hover]"),
+            Some("FLY x1 - gravity on [F9 to walk]"),
             "fly mode on (Land, Travel)"
         );
         // Both off: walking for real.
         state.world_dev.cheat_fly_mode = false;
-        assert_eq!(movement_text(&state, &cam).as_deref(), Some("WALK x1 [F9 to fly]"), "walking");
-        // F9: hover, both bits on.
+        assert_eq!(movement_text(&state, &cam).as_deref(), Some("WALK x1 (fly mode off)"), "walking");
+        // The Cheats page's Fly mode: hover, both bits on.
         state.world_dev.cheat_fly_mode = true;
         state.world_dev.cheat_hover = true;
         assert_eq!(
             movement_text(&state, &cam).as_deref(),
             Some("FLY x1 - hover, no gravity [F9 to walk]"),
-            "F9 hover"
+            "hover"
         );
     }
 }
@@ -3089,13 +3101,13 @@ mod movement_line_tests {
     fn the_movement_line_says_what_is_true_in_every_state() {
         let line = |fly, hover, surface| movement_line(fly, hover, 1.0, surface, false);
         // On a planet.
-        assert_eq!(line(false, false, true), Some(("WALK x1 [F9 to fly]".to_string(), false)));
-        assert_eq!(line(true, false, true), Some(("FLY x1 - gravity on [F9 to hover]".to_string(), true)), "Land, Travel");
-        assert_eq!(line(true, true, true), Some(("FLY x1 - hover, no gravity [F9 to walk]".to_string(), true)), "F9");
+        assert_eq!(line(false, false, true), Some(("WALK x1 (fly mode off)".to_string(), false)));
+        assert_eq!(line(true, false, true), Some(("FLY x1 - gravity on [F9 to walk]".to_string(), true)), "Land, Travel");
+        assert_eq!(line(true, true, true), Some(("FLY x1 - hover, no gravity [F9 to walk]".to_string(), true)), "the Cheats page's Fly mode");
         assert_eq!(
             line(false, true, true),
             Some(("FLY x1 - hover, no gravity [F9 to walk]".to_string(), true)),
-            "the Dev page's Fly mode box unticked under F9's hover: still no gravity"
+            "the hover without the fly mode: still no gravity"
         );
         // Off a planet.
         assert_eq!(line(false, false, false), None, "walking aboard needs no line");

@@ -86,7 +86,7 @@ pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
 
 /// `resync` (BUG-466, 2026-12-08; engine/mailbox.rs `on_resync`, which also fetches the mailbox
 /// again): this socket fell behind the relay's broadcast channel and the relay skipped what it
-/// missed (relay.rs `recv_skipping_lag`), a `dm_put_ok` / `dm_put_refused` perhaps among it. So
+/// missed (post.rs), a `dm_put_ok` / `dm_put_refused` perhaps among it. So
 /// every send still waiting for an answer counts as unanswered now, as 30 seconds of silence would
 /// make it: a pass or a household permit is not taken ([`expire`]), a direct message the person
 /// wrote goes again (the outbox's rule for a closed connection; the recipient keeps it once), and

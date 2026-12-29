@@ -48,16 +48,18 @@
 //! writes no slab row and leaves the light buffer as `set_point_lights` wrote
 //! it, so nothing changes for it.
 
+use super::hand_in::TakesWork;
 use glam::Vec3;
 
 use super::bounced_light_detail::{mb_words, probe_memory_bytes};
-use super::light::{gpu_packed, gpu_packed_with_slabs, RoomLight};
+use super::light::{gpu_packed, gpu_packed_with_slabs, in_the_open, RoomLight};
 use super::room_probes::{
     assign_lights, lattice_for, layered_rows, light_anchor, pack_room, pick_order, ray_rotation, room_ambient, run_plane,
     slabs_touched, AtlasLayout, DirectSource, GiHeaderGpu, GiParamsGpu, GiRoomGpu, OccluderSlab, ProbeBudget, Residency,
     ResidencyStep, RoomBox, Sun, FACE_ROOMS, FACE_TILE, HEADER_BYTES, MAX_AMBIENT_ROOMS, MAX_SEEDS_PER_FRAME, NORMAL_BIAS_M,
     ROOM_BYTES, ROOM_UNLIT_SHIFT, SKY_LIGHT_UNITS, GI_SCALE, GROUND_ALBEDO, settled_hysteresis, RoomGrid, LISTED_AT, ROOMS_AT,
 };
+use super::room_stands::Stands;
 use super::{pipeline, Renderer};
 
 /// Probes the update refreshes per frame, at most.
@@ -209,9 +211,13 @@ pub struct RoomGi {
     pub last_slab_rows: u32,
     pub last_run_rows: u32,
     /// The room the eye is in and its lamps (indices into the scene's), while the rooms are kept up to date.
-    at_eye: Option<(usize, Vec<usize>)>,
+    at_eye: Option<usize>,
+    /// The lamps the light round the eye is counted from ([`Self::eye_lamps`]), of the frame's own list.
+    eye_lamps: Vec<usize>,
     /// Whether the eye is under the open air: in no room, or in one with no lid (a yard, a street on a ring).
     eye_outside: bool,
+    /// The rooms are a hall's that stands on a planet (`update_room_gi`).
+    pub(super) on_a_planet: bool,
     /// When the dev drop (`debug/room_gi.json`) was last written.
     dumped_at: Option<std::time::Instant>,
 }
@@ -321,6 +327,12 @@ pub struct PassWork {
 }
 
 impl RoomGi {
+    /// This game's own rooms, the ship's zones and the home, in the home frame: the first rows of the
+    /// probes' list, so a room's place here is its row's `lights.w` in the table.
+    pub fn own_rooms(&self) -> &[RoomBox] {
+        &self.rooms[..self.own_count.min(self.rooms.len())]
+    }
+
     pub fn new(device: &wgpu::Device) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Room Probe Update"),
@@ -459,7 +471,9 @@ impl RoomGi {
             last_slab_rows: 0,
             last_run_rows: 0,
             at_eye: None,
+            eye_lamps: Vec::new(),
             eye_outside: true,
+            on_a_planet: false,
             dumped_at: None,
         }
     }
@@ -493,7 +507,7 @@ impl RoomGi {
 
     /// Where the atlas holds the colour of the light in the eye's room (exposure_meter.wgsl).
     pub(super) fn eye_texel(&self) -> Option<[u32; 2]> {
-        self.at_eye.as_ref().map(|(i, _)| [*i as u32, self.layout.amb_y0])
+        self.at_eye.map(|i| [i as u32, self.layout.amb_y0])
     }
 
     /// Whether the open air's light falls where the eye is.
@@ -501,9 +515,9 @@ impl RoomGi {
         self.eye_outside
     }
 
-    /// The lamps in the eye's room.
-    pub(super) fn eye_lamps(&self) -> Option<&[usize]> {
-        self.at_eye.as_ref().map(|(_, l)| l.as_slice())
+    /// The lamps in the eye's room, or in the open every lamp that stands in no closed one.
+    pub(super) fn eye_lamps(&self) -> &[usize] {
+        &self.eye_lamps
     }
 
     /// The Bounced light detail level's budget, as last set.
@@ -674,7 +688,7 @@ impl RoomGi {
     }
 
     /// Write this frame's windows and doorways, each moved as its room is (`shift`, `update_room_gi`'s).
-    fn write_openings(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, shift: &dyn Fn(Vec3) -> Vec3) {
+    fn write_openings(&mut self, device: &wgpu::Device, queue: &impl TakesWork, shift: &dyn Fn(Vec3) -> Vec3) {
         let none = Vec::new();
         let rows = super::room_openings::pack_openings(if self.openings_off { &none } else { &self.openings }, self.rooms.len(), |i| shift((self.rooms[i].min + self.rooms[i].max) * 0.5));
         if rows.len() > self.openings_cap {
@@ -957,9 +971,16 @@ impl Renderer {
     /// far plate of the ring's floor is as near as a box can be), `eye` is the render camera, and `sky_up` is the local
     /// up in the hull frame when this frame has a sky-view table (None aboard
     /// a station in orbit, where the glass lid looks out at space).
-    pub fn update_room_gi(&mut self, shift: &dyn Fn(Vec3) -> Vec3, eye: Vec3, sky_up: Option<Vec3>) {
+    ///
+    /// `hall`: the rooms are a hall's that stands on a planet, and where (room_stands.rs). Then all below is in the
+    /// hall's own axes, and `shift` moves nothing. A hall has one storey: no floor of the ship's is between its lamps.
+    pub fn update_room_gi(&mut self, shift: &dyn Fn(Vec3) -> Vec3, hall: Option<Stands>, eye: Vec3, sky_up: Option<Vec3>) {
         let _cost = humanity_core::frame_costs::stage("cpu.room_probes");
+        let stands = hall.unwrap_or(Stands::ABOARD);
+        let eye = stands.place(eye);
+        let turned: Option<Vec<RoomLight>> = hall.map(|h| self.cur_lights.iter().map(|l| h.lamp(l)).collect());
         let gi = &mut self.room_gi;
+        gi.on_a_planet = hall.is_some();
         let render_rooms: Vec<RoomBox> = gi.rooms.iter().map(|r| r.shifted(shift((r.min + r.max) * 0.5))).collect();
         let (gmin, gmax) = render_rooms.iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(a, b), r| {
             (a.min(r.min), b.max(r.max))
@@ -1002,9 +1023,25 @@ impl Renderer {
         for (slot, &i) in order.iter().enumerate() {
             slot_of[i] = slot as u32;
         }
-        let owned = assign_lights(&render_rooms, &self.cur_lights);
-        gi.at_eye = cam_room.filter(|&i| on && i < MAX_AMBIENT_ROOMS).map(|i| (i, owned[i].clone()));
+        let owned = assign_lights(&render_rooms, turned.as_deref().unwrap_or(&self.cur_lights));
+        // The lamps in the open: in no room that is closed.
+        let mut outside = vec![true; self.cur_lights.len()];
+        for (_, lamps) in render_rooms.iter().zip(&owned).filter(|(room, _)| !room.open) {
+            lamps.iter().for_each(|&i| outside[i] = false);
+        }
+        gi.at_eye = cam_room.filter(|&i| on && i < MAX_AMBIENT_ROOMS);
         gi.eye_outside = cam_room.map_or(true, |i| render_rooms[i].open);
+        gi.eye_lamps = match cam_room.filter(|_| !gi.eye_outside) {
+            Some(i) => owned[i].clone(),
+            None => {
+                // Every lamp that stands in no closed room.
+                let mut indoors = vec![false; self.cur_lights.len()];
+                for (room, lamps) in render_rooms.iter().zip(&owned) {
+                    lamps.iter().filter(|_| !room.open).for_each(|&k| indoors[k] = true);
+                }
+                (0..indoors.len()).filter(|&k| !indoors[k]).collect()
+            }
+        };
         // The neighbours' lamps (2026-11-14), in render space, each to the room it stands in; they
         // go LAST in that room's run and their count into its flags, so cs_ambient adds their first
         // arrival (the fragment loop never lights them).
@@ -1016,7 +1053,7 @@ impl Renderer {
         let mut table: Vec<GiRoomGpu> = Vec::with_capacity(render_rooms.len().max(1));
         for &i in &order {
             let first_light = packed_lights.len() as u32;
-            packed_lights.extend(owned[i].iter().map(|&k| gpu_packed(&self.cur_lights[k])));
+            packed_lights.extend(owned[i].iter().map(|&k| gpu_packed(&turned.as_deref().unwrap_or(&self.cur_lights)[k])));
             packed_lights.extend(unlit_of(i).iter().map(|&k| gpu_packed(&render_unlit[k])));
             let unlit = unlit_of(i).len() as u32;
             // Where only each room's box is traced DDGI's visibility test is an
@@ -1037,7 +1074,7 @@ impl Renderer {
         // offset by it before `set_point_lights` earlier this frame. Written
         // whether or not room GI is on: a floor is lighting, not bounce.
         let render_slabs: Vec<OccluderSlab> =
-            if gi.slabs_off { Vec::new() } else { gi.slabs.iter().map(|s| s.shifted(shift((s.min + s.max) * 0.5))).collect() };
+            if gi.slabs_off || hall.is_some() { Vec::new() } else { gi.slabs.iter().filter_map(|s| s.laid(shift)).collect() };
         // The sun's list (`room_probes::layered_rows`): the slabs grouped into
         // layers behind a layer row each, so a fragment crosses each layer's
         // plane once and skips a layer its path misses (a low sun's), and
@@ -1102,13 +1139,14 @@ impl Renderer {
         // The scene lights' runs: rewrite the buffer `set_point_lights` filled
         // when any light names one, or when one did last frame (so no stale run
         // survives). A home with no slabs never rewrites it.
-        let rewrite_lights = !runs.is_empty() || gi.slab_runs_live;
+        let rewrite_lights = !runs.is_empty() || gi.slab_runs_live || outside.contains(&true);
         gi.slab_runs_live = runs.iter().any(|r| r.1 > 0);
         let header = GiHeaderGpu {
-            gmin: [gmin.x, gmin.y, gmin.z, if on { 1.0 } else { 0.0 }],
+            gmin: [gmin.x, gmin.y, gmin.z, if !on { 0.0 } else if hall.is_some() { 2.0 } else { 1.0 }],
             gmax: [gmax.x, gmax.y, gmax.z, gi.grid.side as f32],
             info: [render_rooms.len() as u32, gi.residency.resident_probes(), gi.layout.irr_per_row, gi.layout.depth_per_row],
             atlas: [gi.layout.width, gi.layout.height, gi.layout.depth_y0, sun_list.len() as u32],
+            to_rooms: stands.rows(),
         };
         if grew {
             self.rebuild_camera_bind_groups();
@@ -1129,7 +1167,8 @@ impl Renderer {
                 .enumerate()
                 .map(|(i, l)| {
                     let (first, count, plane) = runs.get(i).copied().unwrap_or((0, 0, 0.0));
-                    gpu_packed_with_slabs(l, first, count, plane)
+                    let packed = gpu_packed_with_slabs(l, first, count, plane);
+                    if outside[i] { in_the_open(packed) } else { packed }
                 })
                 .collect();
             self.queue.write_buffer(&self.lights_buffer, 0, bytemuck::cast_slice(&packed));
@@ -1176,8 +1215,8 @@ impl Renderer {
         gi.frame = gi.frame.wrapping_add(1);
         let [blocks, things] = gi.blocks.params(gi.frame);
         let (sd, sc, si) = near_light;
-        let sun_dir = Vec3::from(sd).normalize_or_zero();
-        let up = sky_up.unwrap_or(Vec3::Y).normalize_or_zero();
+        let sun_dir = stands.way(Vec3::from(sd).normalize_or_zero());
+        let up = sky_up.map_or(Vec3::Y, |up| stands.way(up)).normalize_or_zero();
         let params = GiParamsGpu {
             rot: [rot.row(0).extend(0.0).to_array(), rot.row(1).extend(0.0).to_array(), rot.row(2).extend(0.0).to_array()],
             sun_dir: [sun_dir.x, sun_dir.y, sun_dir.z, si * GI_SCALE],
@@ -1187,7 +1226,7 @@ impl Renderer {
             // estimate whole (room_probes::settled_hysteresis).
             misc: [settled_hysteresis(reuse), 0.0, NORMAL_BIAS_M, 0.0],
             counts: [traced, gi.scratch_layout.irr_per_row, gi.scratch_layout.depth_per_row, gi.scratch_layout.depth_y0],
-            true_sun: self.true_sun.extend(if self.moon.is_some() { 1.0 } else { 0.0 }).to_array(),
+            true_sun: stands.way(self.true_sun).extend(if self.moon.is_some() { 1.0 } else { 0.0 }).to_array(),
             moonlight: self.moon.map_or([0.0; 4], |m| (Vec3::from(m.above) * GI_SCALE).extend(0.0).to_array()),
             outside_above: deck.map_or([0.0; 4], |r| (Vec3::from(r.from_above) * GI_SCALE).extend(1.0).to_array()),
             outside_below: deck.map_or([0.0, 0.0, 0.0, GROUND_ALBEDO], |r| (Vec3::from(r.from_below) * GI_SCALE).extend(0.0).to_array()),
@@ -1203,7 +1242,7 @@ impl Renderer {
             gi.dumped_at = Some(std::time::Instant::now());
             let sun = Sun { dir: sun_dir, color: sc, intensity: si };
             let lights: Vec<Vec<super::light::RoomLight>> =
-                owned.iter().map(|o| o.iter().map(|&k| self.cur_lights[k]).collect()).collect();
+                owned.iter().map(|o| o.iter().map(|&k| turned.as_deref().unwrap_or(&self.cur_lights)[k]).collect()).collect();
             write_dev_drop(gi, &render_rooms, &lights, sun, eye, cam_room);
         }
         if gi.rebind {
@@ -1228,7 +1267,7 @@ impl Renderer {
         // pass writes would be read back as a stale sample (particles_gpu's
         // note).
         gi.encode(&mut enc, bgs, work, self.compute_pass_timer("gpu.room_probes"));
-        self.queue.submit(std::iter::once(enc.finish()));
+        self.queue.hand_in(enc);
     }
 }
 
@@ -1592,6 +1631,7 @@ mod tests {
             gmax: [58.0, 4.0, 40.0, 1.0],
             info: [2, n, gi.layout.irr_per_row, gi.layout.depth_per_row],
             atlas: [gi.layout.width, gi.layout.height, gi.layout.depth_y0, 0],
+            to_rooms: Stands::ABOARD.rows(),
         };
         let table = [
             pack_room(&hall, 0, gi.counts[0], Placement { first_probe: first, weight: 1.0 }, 0, 1, false),
@@ -1603,7 +1643,7 @@ mod tests {
         // The glass room has a window onto a ring's deck in its -x wall and an open door to the hall in
         // its -z one (renderer/room_openings.rs).
         let (a, b) = (glass_room.min, glass_room.max);
-        let way = |min: Vec3, max: Vec3, face, passes, beyond| RoomOpening { room: 1, min, max, face, passes, beyond, panel: 0 };
+        let way = |min: Vec3, max: Vec3, face, passes, beyond| RoomOpening { room: 1, min, max, face, passes, beyond, panel: Some(0) };
         let ways = [
             way(Vec3::new(a.x, a.y + 0.9, a.z + 1.0), Vec3::new(a.x, a.y + 2.1, a.z + 3.0), 0, 0.65, Beyond::OpenAir),
             way(Vec3::new(a.x + 1.0, a.y, a.z), Vec3::new(a.x + 2.0, a.y + 2.1, a.z), 4, 1.0, Beyond::Room(0)),

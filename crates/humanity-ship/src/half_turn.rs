@@ -33,16 +33,10 @@ pub fn point(size: (f32, f32), (x, z): (f32, f32)) -> (f32, f32) {
     (tenth_mm(f64::from(size.0) - f64::from(x)), tenth_mm(f64::from(size.1) - f64::from(z)))
 }
 
-/// Whether what stands on the plot `id` is turned half round: a home of an odd row (home_cells.rs). A park or a
-/// commons is made for the row it stands in and is never turned.
-pub fn turns(id: &str) -> bool {
-    crate::home_cells::PlotKey::of(id).is_some_and(|k| k.row % 2 == 1)
-}
-
-/// Metres from the corner of the plot `id` of `size` for the point `p` of the home on it, in the metres of the
-/// home's own file; and the other way, a half turn undoing itself.
-pub fn on_plot(id: &str, size: (f32, f32, f32), p: Vec3) -> Vec3 {
-    if turns(id) { Vec3::new(size.0 - p.x, p.y, size.2 - p.z) } else { p }
+/// Metres from the corner of a plot of `size` for the point `p` of the home on it, `turned` half round or not, in the metres of
+/// the home's own file; and the other way, a half turn undoing itself.
+pub fn on_plot(turned: bool, size: (f32, f32, f32), p: Vec3) -> Vec3 {
+    if turned { Vec3::new(size.0 - p.x, p.y, size.2 - p.z) } else { p }
 }
 
 /// The rooms of a body of `size` (along x, along z) turned half round, each still named by its low corner.
@@ -141,19 +135,19 @@ impl HomeDesign {
 }
 
 impl Plot {
-    /// Whether what stands here is turned half round (`turns`).
+    /// Whether what stands here is turned half round.
     pub fn half_turn(&self) -> bool {
-        turns(&self.id)
+        self.turned
     }
 
     /// Ship metres of the point `p` of the home here, its metres as its file has them.
     pub fn home_to_ship(&self, p: Vec3) -> Vec3 {
-        Vec3::from(self.origin) + on_plot(&self.id, self.size, p)
+        Vec3::from(self.origin) + on_plot(self.turned, self.size, p)
     }
 
     /// The other way: a point of the ship in the metres of the home here, as its file has them.
     pub fn ship_to_home(&self, p: Vec3) -> Vec3 {
-        on_plot(&self.id, self.size, p - Vec3::from(self.origin))
+        on_plot(self.turned, self.size, p - Vec3::from(self.origin))
     }
 }
 
@@ -283,9 +277,9 @@ mod tests {
         }
     }
 
-    /// An odd row's plot turns what stands on it, an even row's and a park's do not, and a point goes there and back.
+    /// A turned plot (ring_plots.rs turns every odd row's home) turns what stands on it, and a point goes there and back.
     #[test]
-    fn a_plot_of_an_odd_row_turns_its_home() {
+    fn a_turned_plot_turns_its_home() {
         let plot = |id: &str| Plot {
             id: id.into(),
             parent: None,
@@ -294,14 +288,14 @@ mod tests {
             size: (34.0, 6.0, 55.0),
             door: serde::Deserialize::deserialize(&mut ron::Deserializer::from_str("(zone: \"street-1\", lat: 0.0)").unwrap()).unwrap(),
             neighbourhood: String::new(),
+            turned: id == "r0-33-0",
         };
-        assert!(plot("r0-33-0").half_turn() && !plot("r0-32-0").half_turn() && !plot("park-r23").half_turn());
         let p = Vec3::new(1.0, 2.0, 3.0);
         assert_eq!(plot("r0-32-0").home_to_ship(p), Vec3::new(101.0, 2.0, -60.0));
         assert_eq!(plot("r0-33-0").home_to_ship(p), Vec3::new(133.0, 2.0, -11.0));
         assert_eq!(plot("r0-33-0").ship_to_home(Vec3::new(133.0, 2.0, -11.0)), p);
         let d = HomeDesign::built_in_ref("homestead").expect("the shipped homestead");
-        assert!(std::ptr::eq(&*d.on(&plot("r0-32-0")), d), "an even row's is the home itself");
+        assert!(std::ptr::eq(&*d.on(&plot("r0-32-0")), d), "one that is not turned is the home itself");
         assert!(std::ptr::eq(&*d.on(&plot("r0-33-0")), HomeDesign::built_in_turned("homestead").unwrap()), "a shipped home's turned copy is made once");
         assert_eq!(ron_of(&*d.clone().on(&plot("r0-33-0"))), ron_of(&d.half_turned()), "any other's is made as it is asked for");
     }

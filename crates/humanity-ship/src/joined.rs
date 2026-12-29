@@ -411,6 +411,17 @@ pub fn ground(ship: &ShipStructure, half: &Half) -> Option<FloorBox> {
     Some(((a.x.min(b.x), a.z.min(b.z)), (a.x.max(b.x), a.z.max(b.z))))
 }
 
+/// The same of the room that stands: the player's half as it lies on the ship, and as much again past the line. None for a home
+/// that shares none. (`ground` asks for a half as its file has it; one taken off a home that stands turned half round is not.)
+pub fn own_ground(ship: &ShipStructure) -> Option<FloorBox> {
+    let (body, home) = (own_body(ship)?, ship.zones[ship.home_zone_index()].origin_vec());
+    let z = room_of(body)?;
+    let (x0, x1) = (home.x + z.origin.0, home.x + z.origin.0 + z.size.0);
+    let (a, b) = if line_at_high_x(body, z) { (x0, x1 + z.size.0) } else { (x0 - z.size.0, x1) };
+    let z0 = home.z + z.origin.2;
+    Some(((a, z0), (b, z0 + z.size.2)))
+}
+
 /// Which of the `placed` machines and furniture (a home's own, not its pod's) have their middle on `ground`.
 pub fn in_the_way<'a>(placed: impl IntoIterator<Item = &'a PlacedMachine>, ground: FloorBox) -> Vec<&'a PlacedMachine> {
     placed.into_iter().filter(|p| on_ground(ground, (p.pos.0, p.pos.2))).collect()

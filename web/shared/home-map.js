@@ -19,13 +19,13 @@
   'use strict';
 
   /** What a plot is to the person looking. */
-  const SHARED = 0, FREE = 1, TAKEN = 2, MINE = 3, SHUT = 4;
-  /** What the server's letter says of a home: free, lived in, or not ready for anybody yet. */
-  const HOMES = { h: FREE, t: TAKEN, x: SHUT };
+  const SHARED = 0, FREE = 1, TAKEN = 2, MINE = 3, SHUT = 4, PRIZE = 5, NEVER = 6;
+  /** What the server's letter says of a home: free, lived in, not ready for anybody yet, kept for a prize, or never given (the hens'). */
+  const HOMES = { h: FREE, t: TAKEN, x: SHUT, g: PRIZE, n: NEVER };
   /** The kinds a shared plot can be, by its letter. */
-  const KINDS = { c: 'commons', p: 'park', s: 'stair', r: 'ramp', l: 'shaft', a: 'pasture' };
+  const KINDS = { c: 'commons', p: 'park', s: 'stair', r: 'ramp', l: 'shaft', a: 'pasture', m: 'meadow' };
   /** The colour token each shared kind is drawn in. */
-  const KIND_COLOUR = { c: 'commons', p: 'green', a: 'green', s: 'way', r: 'quiet', l: 'quiet' };
+  const KIND_COLOUR = { c: 'commons', p: 'green', a: 'green', m: 'green', s: 'way', r: 'quiet', l: 'quiet' };
   /** A person's walking pace, metres a second (data/ship/space_program.toml, walk_m_per_s). */
   const WALK_M_S = 1.4;
   /** The map's three stops: the whole ring, the streets round a place, one home. */
@@ -43,7 +43,7 @@
     const cross = m.cross_m, pitchS = per * m.around_m + cross;
     return {
       ring: m.ring || 0, rows, cols, per, pairs, blocks, along: m.along_m, around: m.around_m, path: m.path_m,
-      cross, pitchX, pitchS, margin: m.margin_m || 0, kinds: m.kinds, squares: m.squares, line: m.line_every || 0,
+      cross, pitchX, pitchS, margin: m.margin_m || 0, kinds: m.kinds, squares: m.squares, line: m.line_every || 0, hall: m.hall_m, written: m.written || null, fixed: m.fixed === true,
       C: blocks * pitchS, L: 2 * (m.margin_m || 0) + pairs * pitchX + m.path_m, streets: pairs + 1, numbers: cols * 2,
     };
   }
@@ -85,6 +85,39 @@
   function round(p, d) {
     const m = ((d % p.C) + p.C) % p.C;
     return m > p.C / 2 ? m - p.C : m;
+  }
+
+  /** EVERY HOME'S NUMBER on the ring's list, plot by plot, 0 for one that is no home: the home nearest the middle of the first town
+   *  hall is number 1, straight across the floor the shorter way round, to the whole square metre; of two as near, the one first in
+   *  the map. All of the ring's homes count, free or not, as the ship counts them (humanity_ship::home_cells::numbered). Or as the
+   *  server wrote them down, on a ship that has changed since. */
+  function numbered(p) {
+    if (p.nth) return p.nth;
+    if (p.written) return (p.nth = p.written);
+    const far = [];
+    for (let i = 0; i < p.kinds.length; i++) {
+      if (HOMES[p.kinds[i]] === undefined) continue;
+      const m = middle(p, i), a = round(p, m.s - p.hall[0]), b = m.x - p.hall[1];
+      far.push([Math.round(a * a + b * b), i]);
+    }
+    far.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    p.nth = new Uint32Array(p.kinds.length);
+    far.forEach(([, i], n) => { p.nth[i] = n + 1; });
+    return p.nth;
+  }
+  const homeNumber = (p, i) => numbered(p)[i];
+  /** The home of that number, or -1 when this ring has none. */
+  const homeNumbered = (p, n) => (n > 0 ? numbered(p).indexOf(n) : -1);
+
+  /** The free home whose number is nearest to `n`, the lower of two as near, or -1. */
+  function nearestFreeNumber(p, st, n) {
+    const nth = numbered(p);
+    let best = -1;
+    const off = (i) => Math.abs(nth[i] - n);
+    for (let i = 0; i < st.length; i++) {
+      if (st[i] === FREE && (best < 0 || off(i) < off(best) || (off(i) === off(best) && nth[i] < nth[best]))) best = i;
+    }
+    return best;
   }
 
   /** Metres on foot from a plot to the nearest town square: along its street to the cross path the square stands on, then along that. */
@@ -172,11 +205,13 @@
    * then the emergency transport list for the next mothership (the operator's order and his name for it,
    * 2026-12-23), so there is always a next step. `room` is what the server says: {bunks, bunks_free, waiting,
    * bunk (this person has one), number (theirs on the list, or 0)}, or null on a server with neither; `home`:
-   * they have a home here; `free`: how many homes are free. The answer is words by key: `says`, `better` (something has come free) and `note`,
+   * they have a home here; `free`: how many homes are free; `held`: another is held for them. Until homes are open
+   * the page asks this only for somebody with a home or one held for them. The answer is words by key: `says`, `better` (something has come free) and `note`,
    * each a key or null, and `can`, the buttons.
    */
-  function offer(room, home, free) {
-    if (home) return { says: 'you_live', better: null, note: null, can: [] };
+  function offer(room, home, free, held) {
+    if (home) return { says: 'you_live', better: held ? 'held_for_you' : null, note: null, can: [] };
+    if (held) return { says: 'held_for_you', better: null, note: null, can: [] };
     if (!room) return { says: free > 0 ? 'no_home' : 'none_free', better: null, note: null, can: [] };
     const bunk = room.bunks_free > 0;
     if (room.bunk) return { says: 'bunk_mine', better: free > 0 ? 'home_free_now' : null, note: free > 0 ? null : 'bunk_note', can: [] };
@@ -338,12 +373,13 @@
   /** Far off: a point of light a plot. A taken one is larger and square, so it reads without its colour. */
   function paintDots(g, p, st, k, look, seen, dots) {
     const w = p.around * k.s, h = p.along * k.x, m = Math.min(w, h), r = Math.max(0.6, 0.24 * m), q = Math.max(1.1, 0.34 * m);
-    const sets = { dim: [], free: [], bright: [], taken: [], shut: [], green: [], commons: [], way: [], quiet: [] };
+    const sets = { dim: [], free: [], bright: [], taken: [], prize: [], shut: [], green: [], commons: [], way: [], quiet: [] };
     for (const [i, row, col, x, y] of seen) {
       const s = st[i];
       // Free homes shine like stars do, not all alike.
       if (s === FREE) { const b = grain(row, col); sets[b < 0.45 ? 'dim' : b < 0.85 ? 'free' : 'bright'].push(x, y); }
-      else if (s === TAKEN) sets.taken.push(x, y);
+      else if (s === TAKEN || s === NEVER) sets.taken.push(x, y);
+      else if (s === PRIZE) sets.prize.push(x, y);
       else if (s === SHUT) sets.shut.push(x, y);
       else if (s === SHARED) sets[KIND_COLOUR[p.kinds[i]] || 'quiet'].push(x, y);
     }
@@ -363,6 +399,14 @@
     lay(sets.dim, look.free, 0.42, r * 0.95); lay(sets.free, look.free, 0.72, r);
     lay(sets.bright, look.free, 0.20, r * 2.2); lay(sets.bright, look.free, 1, r * 1.12);
     lay(sets.taken, look.taken, 0.22, q * 1.7); lay(sets.taken, look.taken, 1, q, true);
+    // Not to be had either, and nobody there: the same colour, standing on its corner.
+    const d = q * Math.SQRT2;
+    g.fillStyle = look.taken; g.globalAlpha = dots; g.beginPath();
+    for (let n = 0; n < sets.prize.length; n += 2) {
+      const x = sets.prize[n], y = sets.prize[n + 1];
+      g.moveTo(x, y - d); g.lineTo(x + d, y); g.lineTo(x, y + d); g.lineTo(x - d, y); g.closePath();
+    }
+    g.fill();
     g.globalAlpha = 1;
   }
 
@@ -374,13 +418,13 @@
       return v.tall ? [a[0], a[1], h, w] : [a[0], a[1], w, h];
     };
     for (const [i, r, c] of seen) {
-      const s = st[i], shared = s === SHARED, kind = p.kinds[i];
-      const colour = shared ? look[KIND_COLOUR[kind] || 'quiet'] : s === FREE ? look.free : s === TAKEN ? look.taken : s === MINE ? look.mine : look.quiet;
+      const s = st[i] === NEVER ? TAKEN : st[i], shared = s === SHARED, kind = p.kinds[i];
+      const colour = shared ? look[KIND_COLOUR[kind] || 'quiet'] : s === FREE ? look.free : s === TAKEN || s === PRIZE ? look.taken : s === MINE ? look.mine : look.quiet;
       const s0 = colS(p, c), x1 = rowX(p, r), edge = [s0 + 0.9, x1 + 0.9, p.around - 1.8, p.along - 1.8];
       const [bx, by, bw, bh] = box(edge[0], edge[1], edge[2], edge[3]);
       if (shared && names > 0.01 && !p.squares.some(([row, col]) => i === index(p, row, col))) named.push([say.kind(kind), bx + bw / 2, by + bh / 2, colour]);
-      const fill = shared ? 0.18 : s === FREE ? 0.05 : s === TAKEN ? 0.20 : s === MINE ? 0.30 : 0.02;
-      const line = shared ? 0.55 : s === FREE ? 0.55 : s === TAKEN ? 0.8 : s === MINE ? 1 : 0.22;
+      const fill = shared ? 0.18 : s === FREE || s === PRIZE ? 0.05 : s === TAKEN ? 0.20 : s === MINE ? 0.30 : 0.02;
+      const line = shared ? 0.55 : s === FREE ? 0.55 : s === TAKEN || s === PRIZE ? 0.8 : s === MINE ? 1 : 0.22;
       const round_ = Math.min(6, 0.08 * cell);
       g.beginPath(); g.roundRect(bx, by, bw, bh, round_);
       g.fillStyle = colour; g.globalAlpha = fill * plots; g.fill();
@@ -388,12 +432,12 @@
       if (homes < 0.01) continue;
       // Metres from the plot's own street: the aft row's is on its far side.
       const X = (d, deep) => (r % 2 === 1 ? x1 + p.along - d - deep : x1 + d);
-      if (kind === 'p' || kind === 'a') { paintTrees(g, look, p, v, k, r, c, s0, x1, homes); continue; }
+      if (kind === 'p' || kind === 'a' || kind === 'm') { paintTrees(g, look, p, v, k, r, c, s0, x1, homes); continue; }
       if (shared) continue;
       const parts = houseParts(r, c), dim = s === SHUT ? 0.35 : 1, on = homes * dim;
       const rect = (q, a, f) => { const [ax, ay, aw, ah] = box(s0 + q[1], X(q[0], q[2]), q[3], q[2]); g.globalAlpha = a; if (f) g.fillRect(ax, ay, aw, ah); else g.strokeRect(ax, ay, aw, ah); };
       g.fillStyle = colour; g.strokeStyle = colour; g.lineWidth = 1.2;
-      rect(parts.house, (s === FREE ? 0.22 : 0.65) * on, true); rect(parts.house, 0.9 * on, false);
+      rect(parts.house, (s === FREE || s === PRIZE ? 0.22 : 0.65) * on, true); rect(parts.house, 0.9 * on, false);
       g.lineWidth = 0.8; rect(parts.glass, 0.6 * on, false);
       g.fillStyle = look.green;
       for (const b of parts.beds) rect(b, 0.45 * on, true);
@@ -533,8 +577,8 @@
   }
 
   const api = {
-    SHARED, FREE, TAKEN, MINE, SHUT, WHOLE, STREETS, ONE, KINDS, WALK_M_S,
-    makePlan, address, plotAt, idOf, plotOfId, middle, round, walkMetres, walkMinutes, states, count, nextFree, freeOnStreet, nearestFree, nearestSquare, step, offer,
+    SHARED, FREE, TAKEN, MINE, SHUT, PRIZE, NEVER, WHOLE, STREETS, ONE, KINDS, WALK_M_S,
+    makePlan, address, plotAt, homeNumber, homeNumbered, nearestFreeNumber, idOf, plotOfId, middle, round, walkMetres, walkMinutes, states, count, nextFree, freeOnStreet, nearestFree, nearestSquare, step, offer,
     makeView, scales, toBox, toRing, plotUnder, settle, houseParts, grain, cloud, draw,
   };
   if (typeof module === 'object' && module && module.exports) module.exports = api;

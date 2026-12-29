@@ -1390,6 +1390,8 @@ function openSocket(opts) {
 
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(`${proto}//${location.host}/ws`);
+  // The people's keys this connection has brought: each comes whole once (shared/keys-once.js).
+  const keys = HosKeysOnce.connection();
   // My own copy of a message (and every other `dm_put` to my own mailbox but
   // the notes that pair with nothing) leaves a random 20 s to 2 min later, so
   // it never lands beside the recipient's copy on the server (BUG-259,
@@ -1409,6 +1411,7 @@ function openSocket(opts) {
       type: 'identify',
       public_key: myKey,
       display_name: myName,
+      keys_once: true,
     };
     // Full-PQ DM: send my key card (2026-10-22): my Kyber768 (ML-KEM-768)
     // key, deterministic from the BIP39 seed (identical on web and native),
@@ -1436,8 +1439,9 @@ function openSocket(opts) {
 
   ws.onmessage = (event) => {
     try {
-      const msg = JSON.parse(event.data);
-      handleMessage(msg);
+      const text = keys.whole(event.data);
+      if (text === null) return console.warn('A message that names somebody by a number this connection never brought; not read');
+      handleMessage(JSON.parse(text));
     } catch (e) {
       console.error('Message handler error:', e, event.data?.slice?.(0, 200));
     }

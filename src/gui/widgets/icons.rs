@@ -35,6 +35,11 @@ impl Icon {
             own(painter, rect, color);
         }
     }
+
+    /// Is it a picture, round and in its own colours ([`pictures::is_picture`])? A corner shows one larger.
+    pub fn is_picture(&self) -> bool {
+        self.file.as_deref().is_some_and(pictures::is_picture)
+    }
 }
 
 impl From<Painter> for Icon {
@@ -777,6 +782,16 @@ pub fn paint_apps(painter: &egui::Painter, rect: Rect, color: Color32) {
     }
 }
 
+/// A sunflower: twelve petals round a ring, for Life's picture where its file is not there.
+pub fn paint_sunflower(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let (c, r) = (rect.center(), rect.width().min(rect.height()) / 2.0);
+    for k in 0..12 {
+        let out = Vec2::angled(k as f32 * std::f32::consts::TAU / 12.0);
+        painter.line_segment([c + out * r * 0.5, c + out * r * 0.92], Stroke::new(r * 0.2, color));
+    }
+    painter.circle_stroke(c, r * 0.36, Stroke::new(r * 0.14, color));
+}
+
 /// Play — a right-pointing filled triangle (the universal "play / start"
 /// glyph). Marks the dedicated nav button that drops into the 3D first-person
 /// game world (operator 2026-06-07: "add a dedicated button for the FPS game
@@ -1159,44 +1174,18 @@ pub fn paint_server(painter: &egui::Painter, rect: Rect, color: Color32) {
     }
 }
 
-/// `page`'s icon, by the name the menu file gives it (2026-10-19: the Apps page's HumanityOS tools
-/// draw it on their covers, and leave out the large first letter when there is one).
+/// `page`'s icon, by the name the menu file (data/gui/navigation.json) gives its button: the Apps
+/// page draws it for HumanityOS's own tools. (Until 2026-12-24 a list here copied the menu's names,
+/// and Calculator, Calendar and Notes, added to the menu since, had none.)
 pub fn nav_icon(page: crate::gui::GuiPage) -> Option<Icon> {
-    use crate::gui::GuiPage as P;
-    named(match page {
-        P::Chat => "chat",
-        P::Wallet => "coin",
-        P::Donate => "heart",
-        P::Profile => "profile",
-        P::People => "users",
-        P::Governance => "check",
-        P::Tasks => "tasklist",
-        P::Maps => "map",
-        P::Market => "market",
-        P::Studio => "monitor",
-        P::Watch => "video",
-        P::Files => "image",
-        P::Apps => "apps",
-        P::Settings => "settings",
-        P::RelayControl => "server",
-        P::BugReport => "bug",
-        P::Testing => "clipboard",
-        P::Websites => "website",
-        // The brand "H" is the icon, "Humanity" the label (operator: "only have a single H/Humanity page").
-        P::Humanity => "humanity",
-        P::Dev => "wrench",
-        P::Cheats => "unlock",
-        P::Library => "journal",
-        P::HowTo => "steps",
-        // None is the game itself; Avatar is the page the Play button opens.
-        P::None | P::Avatar => "games",
-        P::Homes => "home",
-        P::Devlog => "refresh",
-        P::Roadmap => "rocket",
-        P::Rules => "info",
-        P::Mission => "star",
-        _ => return None,
-    })
+    let menu = crate::gui::navigation::menu();
+    let mut buttons = menu.desktop.iter().flat_map(|c| std::iter::once(&c.button).chain(&c.items)).chain(&menu.outside);
+    match buttons.find(|b| b.page == page && b.section.is_none()) {
+        Some(b) => named(&b.icon),
+        // You in the game: the rows hold the world itself, not this page of it.
+        None if page == crate::gui::GuiPage::Avatar => named("games"),
+        None => None,
+    }
 }
 
 /// Every icon name [`painted`] draws, read from this file's own arms of it (the tests), so a name
@@ -1221,7 +1210,8 @@ pub(crate) fn names_in_source() -> Vec<String> {
 pub fn painted(name: &str) -> Option<Painter> {
     Some(match name {
         "humanity" => paint_humanity,
-        "games" => paint_play,
+        "games" | "helmet" | "helmet-seal" => paint_play,
+        "sunflower-ship" => paint_sunflower,
         "chat" => paint_chat,
         "home" => paint_house,
         "apps" => paint_apps,
