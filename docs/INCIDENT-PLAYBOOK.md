@@ -275,8 +275,11 @@ ssh humanity-vps "humanity-mirror-release v0.X.Y"
 - Exit 4 (not ready): a build or the data bundle did not finish uploading to the release; fix the
   release first.
 - Exit 5 (rate limit): wait until the time it names.
-- Exit 7 (a published folder that does not match): look at the files it names, move the folder
-  out (`mv /var/www/humanity/releases/v0.X.Y /root/v0.X.Y.old`) and run it again.
+- Exit 7 (a published folder that does not match): look at the files it names. After a retried release run
+  (BUG-656) build a whole copy beside the live one and swap it in, so the downloads never go offline: the four
+  steps are in `docs/ai/release.md`, under its exit codes. Only when the folder itself is bad, move it out
+  (`mv /var/www/humanity/releases/v0.X.Y /root/v0.X.Y.old`) and run it again: until that is done, that version's
+  files cannot be downloaded from the server.
 - A leftover `/var/www/humanity/releases/.v0.X.Y.partial/` is a run that did not finish; running
   the command for that tag finishes it (or delete the folder: nothing reads it).
 

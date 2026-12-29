@@ -219,7 +219,7 @@ mod tests {
         let adams = g.peak(46.2024, -121.4909, 6).unwrap().expect("Adams is inside the window");
         assert!((4380.0..4420.0).contains(&rainier), "Mount Rainier reads {rainier:.1} m");
         assert!((3720.0..3750.0).contains(&adams), "Mount Adams reads {adams:.1} m");
-        let dyes = g.bilinear(47.6230, -122.6870).unwrap().expect("Dyes Inlet is inside the window");
+        let dyes = g.bilinear(47.623, -122.687).unwrap().expect("Dyes Inlet is inside the window");
         println!("[gedtm30] Rainier {rainier:.1} m, Adams {adams:.1} m, Dyes Inlet {dyes:.2} m");
         assert!(dyes.abs() < 1.0, "Dyes Inlet reads {dyes:.2} m");
         assert_eq!(g.bilinear(50.0, -122.0).unwrap(), None, "north of the window is no source, not sea");

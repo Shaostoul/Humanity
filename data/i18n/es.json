@@ -5219,11 +5219,7 @@
   "laws": {
     "title": "Leyes y derechos",
     "page_title": "Leyes, HumanityOS",
-    "intro": "Las reglas que se aplican donde vives, unas dentro de otras, desde la Humanidad hasta tu localidad. Hay dos tipos: la base de HumanityOS (nuestro propio marco, tomado del [[Acuerdo de la Humanidad|humanity_accord]]) y las leyes reales (resúmenes en palabras sencillas, con una fuente para comprobarlos).",
     "disclaimer_fallback": "Esto es un ejemplo, no la ley. Las entradas pueden estar incompletas, desactualizadas o equivocadas, y la mayoría nunca las ha comprobado una persona. No es asesoría legal. Lee siempre la fuente citada.",
-    "where_you_are": "Dónde estás",
-    "location_label": "Elige tu jurisdicción",
-    "location_hint": "Elige el lugar donde vives. La página muestra entonces las reglas de ese lugar y de cada lugar más grande del que forma parte.",
     "location_option": "{{name}} ({{level}})",
     "location_option_hint": "Muestra las reglas de este lugar y de los lugares más grandes que lo rodean.",
     "kind_label": "Tipo de regla",
@@ -5254,7 +5250,6 @@
     "loading": "Cargando las leyes...",
     "no_data": "Este servidor todavía no tiene datos de leyes.",
     "load_failed": "No se pudieron cargar los datos de las leyes. Prueba a recargar la página.",
-    "meta_description": "Las reglas que se aplican donde vives, unas dentro de otras, desde la Humanidad hasta tu localidad. La base de HumanityOS y resúmenes de leyes reales en palabras sencillas, con sus fuentes.",
     "category_label": "Categoría"
   },
   "building": {
@@ -6265,7 +6260,6 @@
     "fund_work_hint": "Abre Donar, donde puedes dar dinero para apoyar este trabajo si así lo decides. Nunca es obligatorio dar.",
     "shape_rules_hint": "Abre Gobernanza, donde la gente propone reglas nuevas y las vota en conjunto.",
     "nav_governance_hint": "Muestra Gobernanza: las propuestas que presenta la gente, y dónde votas por ellas o en contra.",
-    "nav_laws_hint": "Muestra las reglas que se aplican donde vives, desde HumanityOS hasta tu localidad.",
     "nav_donate_hint": "Muestra las maneras de apoyar a HumanityOS: con dinero o con algo que hiciste.",
     "card_governance_desc": "Propón, debate y vota. Las propuestas para este servidor se quedan aquí; las propuestas para todo el mundo llegan a todos los servidores.",
     "card_laws_desc": "Las reglas básicas de HumanityOS y las leyes del mundo real, que puedes filtrar por jurisdicción.",
@@ -33058,11 +33052,7 @@
     "laws": {
       "title": "b65c95",
       "page_title": "d090b4",
-      "intro": "c3e2a6",
       "disclaimer_fallback": "c4cbf5",
-      "where_you_are": "63884a",
-      "location_label": "1590ca",
-      "location_hint": "8cf18d",
       "location_option": "ffbc46",
       "location_option_hint": "11128b",
       "kind_label": "6dc095",
@@ -33093,7 +33083,6 @@
       "loading": "207ef0",
       "no_data": "31cca6",
       "load_failed": "0bffcc",
-      "meta_description": "01ad43",
       "category_label": "b3e53e"
     },
     "building": {
@@ -34104,7 +34093,6 @@
       "fund_work_hint": "218e18",
       "shape_rules_hint": "65a3f4",
       "nav_governance_hint": "ffa4b5",
-      "nav_laws_hint": "be807e",
       "nav_donate_hint": "629298",
       "card_governance_desc": "0ace75",
       "card_laws_desc": "a34e89",

@@ -1,0 +1,36 @@
+{
+  "words": {
+    "warnings/money/title": "Dumawdawat iti kuarta",
+    "warnings/money/explain": "Dandani kanayon nga agngudo ti allilaw iti panagdawat iti kuarta: gift card, wire transfer, crypto, wenno puonan (investment) a kunada a saan a mabalin a malugi.",
+    "warnings/money/advice": "Dika mangipatulod iti kuarta wenno kodigo ti gift card iti tao a saanmo pay a nakasarak iti personal. No gayyem ti agdawat, pasingkedam nga umuna kenkuana iti sabali a wagas.",
+    "warnings/recovery_phrase/title": "Dumawdawat kadagiti balikasmo a pangisubli (recovery phrase) wenno tulbekmo",
+    "warnings/recovery_phrase/explain": "Dagiti balikasmo a pangisubli (recovery phrase) ti identidadmo. Ti asinoman nga addaan kadagitoy ti akinkukua iti account-mo ken iti amin nga adda iti dayta.",
+    "warnings/recovery_phrase/advice": "Awanto pulos ti taga-HumanityOS wenno taga-aniaman a server a mangdawat kadagiti balikasmo a pangisubli (recovery phrase). Dimo pulos isurat dagitoy iti mensahe.",
+    "warnings/staff_claim/title": "Agkunkuna a staff isuna",
+    "warnings/staff_claim/explain": "No adda agkuna a staff wenno support isuna ti HumanityOS, wenno admin ti server, mabalin a saan a pudno. Agparang dagiti pudno nga akem iti server iti abay dagiti nagan iti listaan dagiti kameng.",
+    "warnings/staff_claim/advice": "Kitaem ti akemna iti listaan dagiti kameng. Saan pulos a masapul dagiti pudno nga admin dagiti balikasmo a pangisubli (recovery phrase), dagiti password-mo wenno ti kuartam.",
+    "warnings/move_elsewhere/title": "Iyak-akarna ti saritaan iti sabali a lugar",
+    "warnings/move_elsewhere/explain": "No kiddawenna nga ituloyyo iti sabali nga app, iti telepono wenno iti pribado a video call, iyadayonaka kadagiti ramit ditoy a mangsalaknib kenka: I-block, Ireport, ken dagiti settings-mo iti kinatalged.",
+    "warnings/move_elsewhere/advice": "Mabalinmo ti agkuna iti saan. Agtalinaedka ditoy agingga a maammuam no siasino isuna.",
+    "warnings/urgency_secrecy/title": "Panangpilit wenno panaglimed",
+    "warnings/urgency_secrecy/explain": "Ti panangpilit nga agtignayka a dagus, dagiti pangta maipapan iti account-mo, wenno ti panangkiddaw nga ilimedmo ti maysa a banag: kadawyan dagitoy a wagas a mangpasardeng kadagiti tattao nga agpanunot manen wenno agsaludsod iti maysa a tao a mapagtalkanda.",
+    "warnings/urgency_secrecy/advice": "Saanka nga agdardaras. Kanayon a nasayaat ti makisarita iti tao a mapagtalkam sakbay nga agaramidka iti aniaman."
+  },
+  "made_from": {
+    "warnings/money/title": "d97e33",
+    "warnings/money/explain": "e49db0",
+    "warnings/money/advice": "48a276",
+    "warnings/recovery_phrase/title": "c4a656",
+    "warnings/recovery_phrase/explain": "41906b",
+    "warnings/recovery_phrase/advice": "ae2118",
+    "warnings/staff_claim/title": "f3beee",
+    "warnings/staff_claim/explain": "2b2b9f",
+    "warnings/staff_claim/advice": "5b59ae",
+    "warnings/move_elsewhere/title": "0fc497",
+    "warnings/move_elsewhere/explain": "46770b",
+    "warnings/move_elsewhere/advice": "4a41e7",
+    "warnings/urgency_secrecy/title": "523f09",
+    "warnings/urgency_secrecy/explain": "5ab791",
+    "warnings/urgency_secrecy/advice": "656616"
+  }
+}

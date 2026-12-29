@@ -320,6 +320,13 @@ jobs:
           echo "peak memory used: $(sort -n /tmp/mem.log | tail -1) MB of $(free -m | awk 'NR==2{print $2}') MB"
           exit $status
 
+      # Tests alone do not show that the app compiles: code that only the tests have (#[cfg(test)]) is there for
+      # them and gone in the app. On 2026-12-28 main could not be built for ten minutes that way, after a run
+      # of 128 green tests. A whole run needs no step here: its two build jobs compile the app.
+      - name: The app itself compiles, not only its tests (when only some tests are asked for)
+        if: ${{ !cancelled() && inputs.tests }}
+        run: cargo check --features native --locked
+
   # The app's rustc warnings, counted on Windows on every push (2026-12-22, operator: "Yeah, let's
   # give that a shot. Might speed up dev without problems."). Until then each session ran this count
   # on his PC before every Rust push, two compiles of about 9.5 GB, and ten builds stood waiting for

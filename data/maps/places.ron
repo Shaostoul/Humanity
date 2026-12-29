@@ -22,8 +22,8 @@
                 water_named_any: ["Island Lake"],
                 // Mid Dyes Inlet's north lobe is sea; central Silverdale (the shore probe's land
                 // end) is land; Island Lake's middle is lake.
-                sea_at: [(47.6230, -122.6870), (47.6400, -122.6950)],
-                land_at: [(47.6450, -122.6950)],
+                sea_at: [(47.623, -122.687), (47.64, -122.695)],
+                land_at: [(47.645, -122.695)],
                 lake_at: [],
             ),
         ),

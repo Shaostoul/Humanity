@@ -350,6 +350,18 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-868: "Live weather" got no new clouds after 1 December 2026, and nobody was told (FIXED 2026-12-26, found 2026-12-26)
+
+**Found** by the Orchestrator session while measuring live feeds.
+**Cause:** the map came from NASA's Terra satellite, which stopped observing on 2026-12-01. GIBS goes on answering for it, with an empty picture. The game
+refused the empty map, as it should, and kept an old one or made its clouds up, with one line in the log and none on the screen.
+**Mended:** the map is Aqua's, Terra's sister with the same instrument. Its layer names the same color table, and every dot of its maps is one of the table's
+colors (2026-11-20, 12-24 and 12-25: 94 to 96 percent of the world covered, the rest see-through). On 2026-11-20, when both flew, the two maps are more
+alike (0.44) than Terra's own from one day to the next (0.34). The settings page now says whose clouds these are and how many days old, and says so when none
+came. Two more mended with it: turning the setting on works at once, not at the next start, and a day's map is fetched once, not every half hour.
+Tests: `an_empty_map_is_no_map`, `the_page_says_how_old_the_clouds_are`, `only_a_newer_map_is_asked_for`, `a_kept_map_knows_its_day`. **Not seen in the
+game yet.** NASA plans Aqua's end for about September 2027; the lasting source is in docs/design/clouds.md.
+
 ## BUG-049: Storm weather rendered as screen-filling rings/lattice (v0.1069.0-v0.1069.1)
 
 **Found**: 2026-07-31, by the operator LIVE (users were on the signed v0.1069.1). Weather
@@ -13212,3 +13224,31 @@ only what is in view is drawn. Test: `surface_patches_round_the_eye_are_ready_fo
 off in its first frame. And nothing but a room's lamps and the sky lights a puff, so at night it would have been black.
 **Fix**: they are given out in the ship's own frame (`aboard` in `src/engine/living_lines.rs`), and `little_puffs` in `data/particles.ron` hold a
 little light of their own. Test: `living_lines_steam_is_let_go_in_the_ships_own_frame`.
+
+## BUG-869: guides and Laws told every reader in the world they were in Silverdale (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: on the live website as a guest, taking pictures for a post: `/how-to#boil_water_safe` said "Where you are
+  (Silverdale, Washington): Kitsap Public Health District", with that office's telephone number, in every language. Laws opened on
+  Silverdale's rules the same way. The desktop app did both. Somebody whose water may be poisoned was sent to a wrong office.
+- **Cause**: with no saved place, each page took one from the data: the first folder of `data/locales/`
+  (`scripts/build-how-to.js`, `src/how_to/library.rs`) and the last entry of `data/laws/laws.json`.
+- **Fix**: one saved place, chosen by the person on either page and kept on their device (`src/gui/widgets/place_picker.rs`,
+  `web/shared/place.js`). Until then a guide names the kind of office and how to find it anywhere, and Laws shows the rules everyone
+  shares. Each office says which place it serves, so choosing the state does not name one county's office.
+- **Held by**: `scripts/tests/chosen-place-web.test.js`, `gui::pages::how_to::tests::an_office_shows_only_to_somebody_who_chose_its_place`
+  and `gui::pages::laws::tests::no_place_is_anyones_until_they_choose_it`.
+
+## BUG-870: every new home said it stood in one real town (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: beside BUG-869, looking for other places taken from the data. Your home's storage, on the desktop and in the
+  website's example, named a real town for every new player, and the desktop added a point on the map.
+- **Cause**: `data/places/seed.json` gave the starting home a `location` and a `coordinate`. Nothing but that label read the
+  coordinate.
+- **Fix**: the home says it stands where the person lives (`where_you_live`), and its header names the place they chose on
+  How-to or Laws, or no place. The `coordinate` field is gone (`src/gui/loaders.rs`, `src/gui/pages/inventory.rs`,
+  `web/shared/game-example.js`).
+- **With it**: tests, camera spots and guides no longer carry exact points near a town unless they are public ground, public
+  water or a published centre. Three camera spots moved and were renamed: `silverdale-home-marker` is `park-home-marker`,
+  `silverdale-road-slope` is `map-road-slope`, `silverdale-building-slope` is `map-building-slope`.
+- **Held by**: `scripts/tests/chosen-place-web.test.js`, `scripts/tests/exact-places.test.js` and
+  `gui::screen_surface::tests::find_text_locates_the_home_header_and_a_click_there_toggles_it`.

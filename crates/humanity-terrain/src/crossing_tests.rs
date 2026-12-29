@@ -64,7 +64,7 @@ fn spin_puts_the_subsolar_longitude_where_the_clock_says() {
 /// (latlon_to_dir -> Ry(planet_spin_from_time) -> dot with the sun)
 /// at 4 latitudes x 4 local hours and demands the astronomical
 /// elevation. Feeding the local hour straight in as global (the old
-/// HUD/pin behavior) fails the Silverdale-noon cell by ~62 degrees -
+/// HUD/pin behavior) fails the Seattle-noon cell by ~63 degrees -
 /// the test is unfakeable. Tolerance 2 degrees is headroom for a
 /// future axial-tilt term; today the model is eternal equinox
 /// (dec = 0: sol.json Earth inclination 0, spin a bare Ry).
@@ -74,10 +74,10 @@ fn local_solar_time_puts_the_sun_at_the_astronomical_elevation() {
     let sun_world = DVec3::new(0.6, 0.0, 0.75).normalize();
     let sun_az = (-sun_world.z).atan2(sun_world.x);
     for (lat, lon) in [
-        (47.645f64, -122.6925f64), // Silverdale (the incident site)
-        (0.0, 0.0),                // null island
-        (-33.9, 151.2),            // Sydney
-        (65.0, -18.4),             // Iceland
+        (47.6205f64, -122.3493f64), // Seattle (the Space Needle)
+        (0.0, 0.0),                 // null island
+        (-33.9, 151.2),             // Sydney
+        (65.0, -18.4),              // Iceland
     ] {
         for t_local in [6.0f64, 9.0, 12.0, 16.0] {
             // The ipc conversion under test.

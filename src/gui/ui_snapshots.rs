@@ -3026,10 +3026,15 @@ fn snapshot_theme_icon_looks() {
 
 #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
-    fn snapshot_laws_page() {
-    render_page_png("laws_page", 1400, 1400, |ctx, theme, state| {
-        crate::gui::pages::laws::draw(ctx, theme, state);
-    });
+fn snapshot_laws_page() {
+    // As it opens for somebody who chose no place, on Earth, on a large screen as it comes and with
+    // everything twice the size; then with a town chosen.
+    for (name, percent, place) in [("laws_page_100", 100.0, ""), ("laws_page_200", 200.0, ""), ("laws_page_town", 100.0, "silverdale")] {
+        render_page_png_at(name, 2560, 1440, percent, |ctx, theme, state| {
+            state.prefs.settings.place = place.into();
+            crate::gui::pages::laws::draw(ctx, theme, state);
+        });
+    }
 }
 
 /// The How-to page (2026-10-23, docs/design/how-to.md increment 1): Test the seals on home-canned
@@ -3064,6 +3069,25 @@ fn snapshot_how_to() {
         }
         crate::gui::pages::how_to::draw(ctx, theme, state);
     });
+}
+
+/// The stop box of a guide that says to call an office (2026-12-25): `how_to_office` as a person who chose
+/// no place sees it, how to find their own, on a large screen as it comes and with everything twice the
+/// size, and `how_to_office_chosen` with Silverdale chosen.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_how_to_office() {
+    for (name, percent, place) in [("how_to_office_100", 100.0, ""), ("how_to_office_200", 200.0, ""), ("how_to_office_chosen", 100.0, "silverdale")] {
+        render_page_png_at(name, 2560, 1440, percent, |ctx, theme, state| {
+            if state.tools.how_to.lib.is_none() {
+                state.tools.how_to.store = crate::how_to::runs::RunStore::new(std::path::Path::new("target").join("no_such_how_to_runs"));
+                state.tools.how_to.load_now(std::path::Path::new("data"));
+                state.tools.how_to.open("boil_water_safe");
+                state.prefs.settings.place = place.into();
+            }
+            crate::gui::pages::how_to::draw(ctx, theme, state);
+        });
+    }
 }
 
 /// Avatar > The fleet (2026-10-04, pages/fleet_ledger.rs): a player in the shared world

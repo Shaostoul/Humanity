@@ -26,6 +26,7 @@ const HOW = require(path.join(WEB, "shared", "how-it-works.js"));
 const PAGE = require(path.join(WEB, "pages", "how-to-app.js"));
 const PW = require(path.join(WEB, "shared", "plain-words.js"));
 const FD = require(path.join(WEB, "shared", "front-door.js"));
+const PLACE = require(path.join(WEB, "shared", "place.js"));
 
 const data = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, "data", rel), "utf8"));
 const INDEX = data("how_to/index.json");
@@ -67,7 +68,7 @@ async function boot(o) {
   const location = { hash: o.hash || "" };
   const page = PAGE.createHowToPage({
     document: doc, root, announce, fetch: slow(net.fetch), storage: H.fakeStorage(), runs,
-    now: () => clock, location, history: null, setInterval: null, logic: L, pw: PW, fd: FD, panes: PANES, how: HOW, win: null,
+    now: () => clock, location, history: null, setInterval: null, logic: L, pw: PW, fd: FD, place: PLACE, panes: PANES, how: HOW, win: null,
     copy: () => {},
   });
   const started = page.start();

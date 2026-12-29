@@ -592,11 +592,15 @@ HumanityOS has a page for exactly this question: the Laws page, in the
 Humanity row of the menu and as a card on the Humanity page. With the four
 corners (the website starts with them), press Rules beside Society, then
 Laws (checked against the code on 2026-12-22: Laws is its own page, no
-longer a section of the Humanity page). It shows the rules that apply where you are, nested from the HumanityOS base set, the rights and limits
-drawn from the Humanity Accord, down through the United States,
-Washington and Kitsap County to Silverdale, which it shows by default.
-You can filter between the base set and real laws, by category, or by
-searching. Every real law is a plain-language summary with its source
+longer a section of the Humanity page). It shows real laws as folders
+inside folders, and opens on Earth: what no country may do, what almost
+every country has signed, and what the world has declared. Inside Earth
+are the countries, inside a country its states, and so on down to a town
+(so far the United States, Washington, Kitsap County and Silverdale).
+Choose your place at the top and every folder down to it opens. Below,
+apart from the laws, stands the HumanityOS base set, the rights and
+limits drawn from the Humanity Accord, which is no government's law. You
+can filter between the two, by category, or by searching. Every real law is a plain-language summary with its source
 named, and every entry carries a line saying when it was checked, if
 ever, and whether a person has reviewed it (`data/laws/laws.json`,
 `src/gui/pages/laws.rs`, `src/gui/laws.rs`).
@@ -853,8 +857,8 @@ facts are used here and the wording is not.
 
 ### Inside this project
 
-- The Laws page: `src/gui/pages/laws.rs` (the "Where you are" picker,
-  defaulting to the last place in the data, Silverdale; the kind tabs,
+- The Laws page: `src/gui/pages/laws.rs` (the "Your place" picker, which
+  starts at "Not chosen"; the folders from Earth down; the kind tabs,
   category chips and search; the summary withheld for an unchecked
   liberty-or-life entry) and `src/gui/laws.rs` (the provenance line on
   every entry, giving the date checked and whether a person reviewed it;
