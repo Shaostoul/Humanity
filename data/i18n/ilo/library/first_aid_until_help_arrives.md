@@ -14,17 +14,18 @@ lugar nga ayanmo: no adda nadangran wenno masakit, ti numero ti ambulansia.
 
 | Ayanmo | Ambulansia | Bombero | Polis |
 | --- | --- | --- | --- |
+| Pilipinas | 911 | 911 | 911 |
 | Estados Unidos | 911 | 911 | 911 |
-| Argentina | 107 wenno 911 | 100 wenno 911 | 911 wenno 101 |
+| Argentina | 911 wenno 107 | 100 wenno 911 | 911 wenno 101 |
 | Chile | 131 | 132 | 133 |
 | Colombia | 123 | 123 wenno 119 | 123 |
 | Costa Rica | 911 | 911 | 911 |
 | Cuba | 104 | 105 | 106 |
 | Dominican Republic | 911 | 911 | 911 |
 | Ecuador | 911 | 911 | 911 |
-| El Salvador | 911 | 911 | 911 |
+| El Salvador | 132 wenno 911 | 913 wenno 911 | 911 |
 | Guatemala | 122 wenno 123 | 122 wenno 123 | 110 |
-| Honduras | 911 | 911 | 911 |
+| Honduras | 911 wenno 195 | 911 wenno 198 | 911 |
 | Hong Kong | 999 | 999 | 999 |
 | Macao | 119 wenno 120 | 119 wenno 120 | 999 |
 | Tsina (mainland) | 120 | 119 | 110 |
