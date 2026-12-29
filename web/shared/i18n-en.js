@@ -20229,7 +20229,7 @@ window.HOS_I18N_EN = {
       "reactor": "One reactor makes",
       "reactor_hint": "What one reactor gives when it runs flat out. An MW is a million watts, enough for about a thousand houses on Earth.",
       "reactors": "Reactors",
-      "reactors_hint": "How many fusion reactors stand in each ring.",
+      "reactors_hint": "How many nuclear reactors stand in each ring. They split atoms for heat, and helium gas carries that heat to the turbines.",
       "ring": "Each ring",
       "ring_floor": "Across, floor to floor",
       "ring_floor_hint": "From where you stand, straight up through the middle, to the floor on the far side.",
