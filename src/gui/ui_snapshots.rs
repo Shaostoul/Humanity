@@ -4672,7 +4672,7 @@ fn snapshot_first_run_language() {
 }
 
 /// The same on a phone held upright (412 x 915 points, drawn at 2x, its bars painted grey): each
-/// language a finger-sized button across the card.
+/// language a finger-sized button, two to a row.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_first_run_language_phone() {

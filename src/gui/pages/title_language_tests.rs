@@ -24,15 +24,19 @@ fn headless() -> (egui::Context, Theme) {
 
 /// One headless frame of the title screen at a phone's size, the strip under it as on the screen.
 fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
-    let input = egui::RawInput {
-        screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(412.0, 915.0))),
-        events,
-        ..Default::default()
-    };
-    ctx.run_pass(input, |ctx| {
+    frame_at(egui::vec2(412.0, 915.0), ctx, theme, state, events).0
+}
+
+/// One headless frame in a window of `size` points, and the room the strip left over it.
+fn frame_at(size: egui::Vec2, ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> (egui::FullOutput, egui::Rect) {
+    let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), events, ..Default::default() };
+    let mut room = egui::Rect::NOTHING;
+    let out = ctx.run_pass(input, |ctx| {
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-test");
+        room = crate::gui::bottom_strip::room_above(ctx);
         crate::gui::pages::title::draw(ctx, theme, state);
-    })
+    });
+    (out, room)
 }
 
 /// Where the text drawn is exactly `text`.
@@ -47,6 +51,11 @@ fn exactly(shapes: &[egui::epaint::ClippedShape], text: &str) -> Option<egui::Re
     let mut found = None;
     shapes.iter().for_each(|cs| walk(&cs.shape, text, &mut found));
     found
+}
+
+/// Is the text `text` drawn with all of it showing: inside the part its place shows, and in `room`?
+fn wholly_shown(shapes: &[egui::epaint::ClippedShape], text: &str, room: egui::Rect) -> bool {
+    shapes.iter().any(|cs| exactly(std::slice::from_ref(cs), text).is_some_and(|r| cs.clip_rect.intersect(room).expand(1.0).contains_rect(r)))
 }
 
 /// Press and release the pointer at `pos`, the way a finger taps.
@@ -98,6 +107,74 @@ fn every_language_file_is_offered_by_its_own_name() {
         assert!(exactly(&out.shapes, name).is_some(), "{code} is not offered as {name:?}");
     }
     assert!(langs.iter().any(|(_, n)| *n == "Español") && langs.iter().any(|(_, n)| *n == "日本語"), "the names are the languages' own");
+}
+
+/// EVERY LANGUAGE AND CONTINUE SHOW, AND THE WARNING UNDER THEM (2026-12-28). In each language, in a
+/// window of 1280 x 720 points, one of 960 x 540 (1920 x 1080 with everything at 200%) and on a
+/// phone, the card stands above the unfinished-software warning, and every language's name and
+/// Continue show in full with nothing scrolled. Before, one language stood under another and the
+/// card was centred on the whole window: with twelve of them it lay over the warning's words
+/// (translation_fit_tests.rs: "Türkçe" over "Programa sin terminar").
+#[test]
+fn every_language_and_continue_show_above_the_warning() {
+    let mut wrong = Vec::new();
+    for size in [egui::vec2(1280.0, 720.0), egui::vec2(960.0, 540.0), egui::vec2(412.0, 915.0)] {
+        for (code, _) in humanity_core::i18n::languages() {
+            let mut state = first_run();
+            assert!(humanity_core::i18n::set_language(code));
+            state.prefs.settings.language = code.to_string();
+            let (ctx, theme) = headless();
+            // The card's height is the frame before's, so a few frames until it stands still.
+            let (mut out, mut room) = frame_at(size, &ctx, &theme, &mut state, Vec::new());
+            for _ in 0..3 {
+                (out, room) = frame_at(size, &ctx, &theme, &mut state, Vec::new());
+            }
+            let at = format!("{code} at {}x{}", size.x, size.y);
+            assert!(room.bottom() < size.y - 5.0, "{at}: no warning is drawn, so this proves nothing");
+            let card = ctx.memory(|m| m.area_rect(egui::Id::unique("onboarding"))).expect("the setup's card is drawn");
+            if !room.expand(0.5).contains_rect(card) {
+                wrong.push(format!("{at}: the card {card:?} leaves the room above the warning {room:?}"));
+            }
+            let names = humanity_core::i18n::languages().into_iter().map(|(_, name)| name);
+            for words in names.chain([t("onboarding.language_continue")]) {
+                if !wholly_shown(&out.shapes, words, room.intersect(card)) {
+                    wrong.push(format!("{at}: {words:?} is not all shown"));
+                }
+            }
+        }
+    }
+    humanity_core::i18n::set_language("en");
+    assert!(wrong.is_empty(), "{} faults:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+/// More languages will come: forty of them stand in rows, several to a row where there is room,
+/// none over another and none past the sides.
+#[test]
+fn a_longer_list_of_languages_stands_in_rows() {
+    let names: Vec<String> = (1..=40).map(|i| format!("Language {i}")).collect();
+    let list: Vec<(&str, &str)> = names.iter().map(|n| (n.as_str(), n.as_str())).collect();
+    for (width, at_least) in [(150.0, 1), (380.0, 2), (CARD_WIDTH, 4)] {
+        let (ctx, theme) = headless();
+        let mut place = egui::Rect::NOTHING;
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 4000.0))), ..Default::default() };
+        let out = ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|ui| {
+                ui.allocate_ui(egui::vec2(width, 0.0), |ui| {
+                    place = ui.max_rect();
+                    language_list(ui, &theme, &list, "Language 1");
+                });
+            });
+        });
+        let drawn: Vec<egui::Rect> = names.iter().map(|n| exactly(&out.shapes, n).unwrap_or_else(|| panic!("{n} is not drawn"))).collect();
+        for (i, a) in drawn.iter().enumerate() {
+            assert!(a.left() >= place.left() && a.right() <= place.right(), "{width} wide: {} at {a:?} runs past the sides of {place:?}", names[i]);
+            assert!(drawn[i + 1..].iter().all(|b| !a.intersects(*b)), "{width} wide: {} lies over another", names[i]);
+        }
+        // Level with the first, give or take a point: the chosen button has no edge line, so its
+        // words stand one point higher than its neighbours'.
+        let in_first_row = drawn.iter().filter(|r| (r.top() - drawn[0].top()).abs() < r.height() / 2.0).count();
+        assert!(in_first_row >= at_least, "{width} wide: {in_first_row} to a row, {at_least} fit");
+    }
 }
 
 /// A tap applies the language at once (the step's own words change with it), and Continue keeps

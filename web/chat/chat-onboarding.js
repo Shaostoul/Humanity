@@ -100,6 +100,7 @@ function obEsc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+/** The languages stand in rows, as many to a row as fit (one on a phone), as in the app's step. */
 function stepLanguage() {
   const i = window.i18n;
   const now = i.getLanguage();
@@ -108,7 +109,7 @@ function stepLanguage() {
     const on = l.code === now;
     return `<button type="button" class="ob-lang" data-lang="${obEsc(l.code)}" lang="${obEsc(l.code)}" aria-pressed="${on}"
         data-i18n-tip="onboarding.language_option_hint" data-tip-desc="${hint}"
-        style="display:block;width:100%;min-height:var(--touch-target);margin:0 0 var(--space-sm);padding:var(--space-md) var(--space-xl);
+        style="display:block;width:100%;min-height:var(--touch-target);margin:0;padding:var(--space-md) var(--space-xl);
                border-radius:var(--radius);font-size:1rem;cursor:pointer;text-align:center;
                background:${on ? 'var(--accent)' : 'var(--bg)'};color:${on ? 'var(--text-on-accent)' : 'var(--text)'};
                border:1px solid ${on ? 'var(--accent)' : 'var(--border)'};font-weight:${on ? '700' : '400'}">${obEsc(l.name)}</button>`;
@@ -117,7 +118,7 @@ function stepLanguage() {
     <h2 data-i18n="onboarding.language_title" style="font-size:1.4rem;font-weight:800;color:var(--accent);margin:0 0 var(--space-md)">${obEsc(i.t("onboarding.language_title"))}</h2>
     <p data-i18n="onboarding.language_untranslated" style="font-size:.9rem;line-height:1.65;color:var(--text-secondary);margin:0 0 var(--space-xl)">${i.html("onboarding.language_untranslated")}</p>
     ${i.madeBy() === 'ai' ? `<p data-i18n="settings.language_by_ai" style="font-size:.9rem;line-height:1.65;color:var(--text-secondary);margin:0 0 var(--space-xl)">${i.html("settings.language_by_ai")}</p>` : ''}
-    <div role="group" aria-label="${obEsc(i.t("onboarding.language_title"))}" style="max-width:320px;margin:0 auto">${buttons}</div>
+    <div role="group" aria-label="${obEsc(i.t("onboarding.language_title"))}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:var(--space-sm);margin:0 0 var(--space-sm)">${buttons}</div>
   `;
 }
 
