@@ -13,6 +13,10 @@ fn soft_edge(c: f64, s: f64) -> f64 {
     c.max(0.0) * (1.0 - 7.0 * s * s) + s * (0.1565 * (-x / 0.71).exp() + 0.6393 * (-x / 2.55).exp())
 }
 
+fn bent_spread(s: f64) -> f64 {
+    s / (1.0 + (s / 0.21).powi(3)).cbrt()
+}
+
 fn soft_through(t: f64, d: f64) -> f64 {
     0.25 * (-t / d).exp() + 0.75 * (-t / d / 3.0).exp()
 }
@@ -27,6 +31,7 @@ fn the_shader_uses_the_formulas_tested_here() {
     for text in [
         "0.1565 * exp(-x / 0.71) + 0.6393 * exp(-x / 2.55)",
         "max(c, 0.0) * (vec3<f32>(1.0) - 7.0 * s * s) + s * past",
+        "let k = s / 0.21;\n    return s / pow(vec3<f32>(1.0) + k * k * k, vec3<f32>(1.0 / 3.0));",
         "0.25 * exp(-x) + 0.75 * exp(-x / 3.0)",
         "0.5504 - 0.2761 * q - 0.0982 * nv + (0.124 - 0.2793 * q + 0.113 * nv) / a",
         "(2.0 + 1.0 / a) * pow(sin2, 0.5 / a) / (2.0 * PI) / (4.0 * max(nl + nv - nl * nv, 0.001))",
@@ -65,6 +70,32 @@ fn soft_light_is_the_published_profile_laid_over_a_ball() {
             }
             let (short, off) = (soft_edge(c, s), 0.002 + s * s);
             assert!((short - out).abs() < off, "spread {s}, facing {c}: {short:.4}, the profile gives {out:.4}");
+        }
+    }
+}
+
+/// THE RED AT THE EDGE OF THE SUN'S LIGHT ON A BROW (2026-12-28): where skin bends tightly the spread is up to a third of what it bends
+/// round, and the short formula with the bent spread keeps to the profile there too. By the same sums the spread
+/// cut off at 0.15 is 0.09 off in the full light and 0.04 in the shade.
+#[test]
+fn a_tight_bend_glows_as_the_profile_does() {
+    for s in [0.05f64, 0.1, 0.15, 0.2, 0.25, 0.3] {
+        for k in -10..=10 {
+            let c = f64::from(k) / 10.0;
+            let (rings, round) = (900, 60);
+            let (mut out, mut all) = (0.0, 0.0);
+            for i in 0..rings {
+                let r = (f64::from(i) + 0.5) / f64::from(rings) * 2.0;
+                let (down, across) = (1.0 - r * r / 2.0, r * (1.0 - r * r / 4.0).sqrt());
+                for j in 0..round {
+                    let a = (f64::from(j) + 0.5) / f64::from(round) * PI;
+                    let share = profile(r, s) * r;
+                    out += share * (c * down + (1.0 - c * c).sqrt() * across * a.cos()).max(0.0);
+                    all += share;
+                }
+            }
+            let (short, exact) = (soft_edge(c, bent_spread(s)), out / all);
+            assert!((short - exact).abs() < 0.024, "spread {s}, facing {c}: {short:.4}, the profile gives {exact:.4}");
         }
     }
 }

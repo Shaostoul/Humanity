@@ -233,7 +233,26 @@ fn a_bodys_wardrobe_holds_the_whole_towns_clothes() {
         println!("{}: room for {} points and {} indices, {:.1} MB; every garment {all}, the town's outfits {indices} indices in {} lists; at the most {most} triangles a person, {skinned} points in the shadow pool", b.choice, room.0, room.1, (room.0 * a_vertex + room.1 * 4) as f64 / 1_048_576.0, lists.len());
         assert!(room.0 >= all && room.1 >= indices, "{}: room for {room:?}, wanted {all} points and {indices} indices", b.choice);
     }
-    assert!(bytes < 48 << 20, "the wardrobes take {:.1} MB", bytes as f64 / 1_048_576.0);
+    // (48 MB for the clothes, and since 2026-12-28 36 MB for the hair: eighteen styles and four of somebody's own, on both bodies. Seen
+    // red at 99.7 MB with the two sides of a hair model kept apart.)
+    assert!(bytes < 84 << 20, "the wardrobes take {:.1} MB", bytes as f64 / 1_048_576.0);
+}
+
+/// EVERY HEAD OF HAIR FITS the room that is kept for it, scalp and all: or the last ones of a full town would be painted.
+#[test]
+fn every_far_hair_fits_its_room() {
+    let lib = library();
+    let look = lib.look.as_ref().unwrap();
+    let b = lib.bodies.iter().find(|b| b.base.is_some()).unwrap();
+    for (g, gar) in look.garments.iter().enumerate().filter(|(_, g)| g.def.kind == GarmentKind::Hair) {
+        let room = wardrobe::shared_hair_size(b, look, gar);
+        let made = wardrobe::shared_hair(b, b.base.as_ref().unwrap(), look, &lib.humanoid, g, &Default::default()).expect("every style is made for everybody");
+        let takes = (made.made.vertices.len(), made.hair.len() + made.scalp.len() + made.skin.len());
+        println!("{}: {takes:?} of {room:?}", gar.def.id);
+        assert!(takes.0 <= room.0 && takes.1 <= room.1, "{} takes {takes:?} points and indices, the room is {room:?}", gar.def.id);
+        assert!(!made.hair.is_empty() && !made.scalp.is_empty(), "{}: no hair or no scalp", gar.def.id);
+        assert!(made.made.morphs.iter().all(|m| m.positions.len() == takes.0 && m.normals.len() == takes.0), "{}: a shape of the body does not reach all its points", gar.def.id);
+    }
 }
 
 /// Clothes past the near tier have their pictures at every level the setting offers, with and without the graphics card's

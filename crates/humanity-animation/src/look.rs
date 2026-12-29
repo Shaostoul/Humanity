@@ -1642,7 +1642,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     for (gi, &g) in inputs.garments.iter().enumerate() {
         let Some(gar) = look.garments.get(g) else { continue };
         if let Some(style) = gar.grown {
-            let (hair, head, under, middles) = grow_hair(look, humanoid, &skeleton, inputs, style, (&shaped, &skin_at, &skin_tris), &hidden, &placed, &left_out);
+            let (hair, head, under, middles) = grow_hair(look, humanoid, &skeleton, (inputs.detail, inputs.garments), style, (&shaped, &skin_at, &skin_tris), &hidden, &placed, &left_out, None);
             let size = (middles[0].y / look.layers.head_m).max(0.1);
             let ([on_head, on_chest, ..], _) = head(Vec3::ZERO);
             let chest = |p: Vec3| f32::from(head(p).1[1]) / f32::from(u16::MAX);
@@ -2001,10 +2001,11 @@ pub const HAIRED_M: f32 = 0.003;
 const HAIR_LEAVES_M: (f32, f32) = (0.02, 0.16);
 
 /// Grow a hair style on this person (`crate::hair`) over their skin and what they wear, with the joints that move
-/// each point of it: the head, and the chest lower down.
+/// each point of it: the head, and the chest lower down. `far`: as it is drawn from far off, over clothes it does not know.
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-fn grow_hair(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton, inputs: &PersonInputs<'_>, style: usize, skin: (&[Vec3], &[Vec3], &[[u32; 3]]), hidden: &[bool], placed: &[Vec<[f32; 3]>], left_out: &[Vec<bool>]) -> (crate::hair::Hair, impl Fn(Vec3) -> ([u16; 4], [u16; 4]), Vec<Vec3>, [Vec3; 2]) {
+fn grow_hair(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton, wears: (&BTreeMap<String, f32>, &[usize]), style: usize, skin: (&[Vec3], &[Vec3], &[[u32; 3]]), hidden: &[bool], placed: &[Vec<[f32; 3]>], left_out: &[Vec<bool>], far: Option<&hair_recipe::Far>) -> (crate::hair::Hair, impl Fn(Vec3) -> ([u16; 4], [u16; 4]), Vec<Vec3>, [Vec3; 2]) {
     let (shaped, skin_at, skin_tris) = skin;
+    let (detail, garments) = wears;
     let joint = |role: &str| skeleton.joint_by_role(humanoid, role);
     let head_joint = joint("head").unwrap_or(0);
     let chest_joint = joint("upperChest").or_else(|| joint("chest")).unwrap_or(head_joint);
@@ -2016,8 +2017,13 @@ fn grow_hair(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton, in
     let scalp: Vec<[u32; 3]> = skin_tris.iter().filter(|t| t.iter().all(|&v| grows.contains(&region(v)))).copied().collect();
     // What it lies on: the skin that shows and the clothes over the rest.
     let out = outward(skin_at, skin_tris);
-    let mut under: Vec<(Vec3, Vec3)> = (0..skin_at.len()).filter(|&v| lies.contains(&region(v as u32)) && !hidden[v] && out[v] != Vec3::ZERO).map(|v| (skin_at[v], out[v].normalize_or_zero())).collect();
-    for (gi, (&g, pts)) in inputs.garments.iter().zip(placed).enumerate() {
+    let clothes = |v: u32| far.filter(|_| !grows.contains(&region(v))).map_or(0.0, |f| f.clothes_mm * 0.001 * scale);
+    let raised = |v: usize| {
+        let n = out[v].normalize_or_zero();
+        (skin_at[v] + n * clothes(v as u32), n)
+    };
+    let mut under: Vec<(Vec3, Vec3)> = (0..skin_at.len()).filter(|&v| lies.contains(&region(v as u32)) && !hidden[v] && out[v] != Vec3::ZERO).map(raised).collect();
+    for (gi, (&g, pts)) in garments.iter().zip(placed).enumerate() {
         let Some(gar) = look.garments.get(g).filter(|x| matches!(x.def.kind, GarmentKind::Clothes | GarmentKind::Suit)) else { continue };
         let at: Vec<Vec3> = pts.iter().map(|&p| Vec3::from(p)).collect();
         let out = outward(&at, &gar.cloth());
@@ -2027,7 +2033,7 @@ fn grow_hair(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton, in
     under.retain(|(p, _)| p.y > head.y - 0.9 * scale);
     let lies_on: Vec<Vec3> = under.iter().map(|(p, _)| *p).collect();
     let who = crate::hair::Wearer { raw: &look.shared.raw, at: shaped, scalp: &scalp, under: &crate::hair::Under::new(under), head, scale };
-    let hair = crate::hair::grow(&look.hair, &look.hair.styles[style], &hair_recipe::HairValues::of(inputs.detail), &who);
+    let hair = crate::hair::grow(&look.hair, &look.hair.styles[style], &hair_recipe::HairValues::of(detail), &who, far);
     let moves = move |p: Vec3| {
         let t = ((head.y - HAIR_LEAVES_M.0 * scale - p.y) / (HAIR_LEAVES_M.1 * scale)).clamp(0.0, 1.0);
         let chest = (t * t * (3.0 - 2.0 * t) * u16::MAX as f32).round() as u16;

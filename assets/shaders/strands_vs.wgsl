@@ -34,7 +34,7 @@ struct StrandDraw {
     // over how much of its length a hair narrows to its point
     loose: vec4<f32>,
     // Tight coils: x how often one winds over the whole height of the picture, y how wide it winds, as a share of the
-    // strip's width, z how much hair that height shows, metres
+    // strip's width, z how much hair that height shows, metres. (w, of all hair: how unlike its locks and hairs are, 0 to 1)
     springs: vec4<f32>,
 };
 
@@ -147,11 +147,17 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
 
     // Its place across the strip, by the golden ratio: one more hair moves none of the others. Then the lock it is in,
     // drawing it in the more the further along. (In tight coils: the spring it is in, one after another.)
-    let locks = select(max(floor(strand_draw.locks.x), 1.0), f32(springs), springs > 0u);
+    // No two are alike (`uneven`): strips have more locks or fewer, one lock draws together early and closely, the next
+    // late and hardly, and some hairs keep to none and lie between them. All alike, they hung as a row of strings.
+    let uneven = strand_draw.springs.w;
+    let locks = select(max(round(strand_draw.locks.x * (1.0 + uneven * (strand_hash(run.z * 11u + 2u) - 0.6))), 1.0), f32(springs), springs > 0u);
     let place = select(fract(strand_hash(run.z * 13u + 5u) + f32(hair) * 0.6180339887), (f32(hair % max(springs, 1u)) + 0.5) / locks, springs > 0u);
     let lock = min(floor(place * locks), locks - 1.0);
     let middle = (lock + 0.5 + 0.5 * (strand_hash(run.z * 7u + u32(lock)) - 0.5)) / locks;
-    let across = mix(place, middle, select(strand_draw.locks.y * smoothstep(0.0, 0.6, t), 1.0, springs > 0u));
+    let lock_id = run.z * 23u + u32(lock) * 3u + 1u;
+    let late = 0.4 * uneven * strand_hash(lock_id);
+    let close = strand_draw.locks.y * (1.0 + uneven * (1.2 * strand_hash(lock_id + 1u) - 0.6)) * step(0.35 * uneven, strand_hash(id + 9u));
+    let across = mix(place, middle, select(clamp(close, 0.0, 0.95) * smoothstep(late, late + 0.6, t), 1.0, springs > 0u));
 
     // Along the strip as one smooth curve through its rings (Catmull and Rom's).
     let ring = array<u32, 4>(max(i, 1u) - 1u, i, i + 1u, min(i + 2u, pieces));
@@ -194,7 +200,9 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
     // the strip's; hair cut straight across ends together.
     let down = mix(bitcast<f32>(strand_word(a, 7u)), bitcast<f32>(strand_word(a + 2u, 7u)), f);
     let blunt = (run.w & 256u) != 0u;
-    let ends = 1.0 - strand_hash(id + 8u) * select(strand_draw.loose.z, 0.04, blunt);
+    // (A lock's hairs end near one another, some sooner: a brush, and no two brushes at one height.)
+    let sooner = mix(strand_hash(id + 8u), 0.5 * strand_hash(lock_id + 2u) + 0.5 * strand_hash(id + 8u), uneven);
+    let ends = 1.0 - sooner * select(strand_draw.loose.z, 0.04, blunt);
     var taper = 1.0 - smoothstep(ends - select(strand_draw.loose.w, 0.08, blunt), ends, t);
     if (springs > 0u) {
         // Round the middle of its spring, which has a width, a tightness, a hand and an end of its own; its hairs lie side
@@ -229,7 +237,15 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
     let row = vec3<f32>(camera.view_proj[0].y, camera.view_proj[1].y, camera.view_proj[2].y);
     let mid_clip = camera.view_proj * vec4<f32>(world, 1.0);
     let pixel = 2.0 * max(mid_clip.w, 0.0) / (length(row) * strand_draw.hairs.w);
-    let half_wide = 0.5 * max(strand_draw.hairs.y * strand_draw.hairs.z, pixel * strand_draw.hairs.z) * here * taper;
+    // (Some hairs are twice as thick as others.)
+    let thick = strand_draw.hairs.z * (1.0 + uneven * (1.2 * strand_hash(id + 10u) - 0.4));
+    // (What would be thinner than a pixel is a pixel wide or not there, as often as makes up for it: made thinner, thin hairs and the
+    // points of all broke up into dashes, seen 2026-12-28.)
+    var full_wide = max(strand_draw.hairs.y, pixel) * thick * here * taper;
+    if (full_wide < pixel) {
+        full_wide = select(0.0, pixel, full_wide > pixel * (0.05 + 0.95 * strand_hash(id + 11u)));
+    }
+    let half_wide = 0.5 * full_wide;
     let to_eye = camera.view_pos.xyz - world;
     let sideways = cross(runs_to, to_eye);
     let ribbon = sideways / max(length(sideways), 1.0e-6) * (half_wide * (f32(corner & 1u) * 2.0 - 1.0));
@@ -244,7 +260,7 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
     let round_way = faces - runs_to * dot(faces, runs_to);
     out.world_normal = round_way / max(length(round_way), 1.0e-6);
     out.uv = vec2<f32>(across, down);
-    out.pack = vec2<f32>(select(8.0, 16.0, springs > 0u) + 0.999 * strand_hash(id + 7u), deep);
+    out.pack = vec2<f32>(select(8.0, 16.0, springs > 0u) + 0.999 * mix(strand_hash(id + 7u), strand_hash(lock_id + 3u), 0.5 * uneven), deep);
     out.wind_offset = runs_to;
     return out;
 }

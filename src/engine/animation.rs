@@ -3011,6 +3011,8 @@ pub(crate) fn draw_people(
         let listed = matches!(p.key, FigureKey::Me | FigureKey::Showroom | FigureKey::Ghost) || (me_in_render_space && matches!(p.key, FigureKey::Posed(_)));
         let shares = vs_ready && rt.look_on && rt.clothes_on && body.base.is_some() && !p.mirror_only && !listed;
         let dressed = if shares { rt.wardrobe.dressed(lib, bi, &crate::engine::shared_clothes::Wardrobe::shared(lib, &worn)) } else { None };
+        // (Their hair too, in place of the hair painted on that body: `far` in data/characters/hair.ron.)
+        let haired = if shares { rt.wardrobe.hair(lib, bi, &worn, &p.detail).zip(humanity_animation::look::wardrobe::painted_hair(body)) } else { None };
         // The person's own skeleton and legs: from their own mesh, else reshaped for their shape,
         // else the body's as made. In shoes from the wardrobe their legs end in those shoes' soles.
         let shod = |r: &humanity_animation::FootRig| dressed.as_ref().map(|d| r.clone().in_shoes(d.heel, d.ball));
@@ -3646,6 +3648,7 @@ pub(crate) fn draw_people(
         let pieces: Option<Vec<(usize, usize)>> = dressed.as_ref().zip(lib.look.as_ref()).map(|(d, look)| {
             d.pieces
                 .iter()
+                .filter(|(piece, _)| !haired.is_some_and(|(_, (painted, _))| *piece == crate::engine::shared_clothes::Piece::Body(painted)))
                 .map(|&(piece, region)| {
                     let material = match piece {
                         crate::engine::shared_clothes::Piece::Body(k) => materials[k],
@@ -3749,8 +3752,32 @@ pub(crate) fn draw_people(
         } else if vs_ready {
             report.middle += 1;
             report.middle_dressed += usize::from(pieces.is_some());
-            for (region, material) in pieces.unwrap_or_else(|| materials.iter().copied().enumerate().collect()) {
+            let painted = haired.map(|(_, (painted, _))| painted);
+            for (region, material) in pieces.unwrap_or_else(|| materials.iter().copied().enumerate().filter(|&(k, _)| Some(k) != painted).collect()) {
                 renderer.skin_middle(gpu_body, region, material, index);
+            }
+            if let Some((((g, hair), (painted, skin)), look)) = haired.zip(lib.look.as_ref()) {
+                let g = look.picture_of(g);
+                let def = &look.garments[g].def;
+                let c = garment_colour(lib, def, p, false);
+                let picture = if pictures_fit { garment_texture(&mut rt.garment_tex, &rt.garment_materials, &mut rt.pools, renderer, &data_dir, look, &rt.garment_arts, near_cap, g, tex_size, rt.clock, &mut texture_uploads) } else { None };
+                let material = match picture {
+                    Some((template, hn, luma)) => {
+                        use crate::renderer::materials::{HAIR_CUTOFF, MATERIAL_TYPE_HAIR};
+                        *rt.garment_materials.entry((g, colour_key(c), 0)).or_insert_with(|| {
+                            renderer.add_material_like(template, [c[0], c[1], c[2], 1.0], def.roughness, MATERIAL_TYPE_HAIR, [1.0, hn, HAIR_CUTOFF, luma]).unwrap_or(template)
+                        })
+                    }
+                    None => {
+                        let finish = garment_finish(renderer, def);
+                        tinted_material(&mut rt.materials, renderer, c, def.roughness, (finish, [1.0; 3]))
+                    }
+                };
+                for (region, material) in [(Some(hair.hair), material), (hair.scalp, materials[painted]), (hair.skin, materials[skin])] {
+                    if let Some(region) = region {
+                        renderer.skin_middle(gpu_body, region, material, index);
+                    }
+                }
             }
         }
         // The first-person body's unfolded twin (pushed above): for the shadow maps, and for a

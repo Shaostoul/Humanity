@@ -16,9 +16,11 @@
     //   line     the hairline: degrees round the head (0 the middle of the forehead, 180 the nape) and its height there
     //            (the ear is at 77 to 104 degrees and its top at 1.555: the line passes 8 mm over it, a test says so)
     //   axis_z   how far to the front the middle of the head is, for those degrees
+    //   whorl    how many strips fan out backward from the end of a parting on the crown: without them the hair of both sides and
+    //            that behind left a spot of bare skin there
     head: (
         line: [(0, 1.619), (20, 1.622), (34, 1.621), (46, 1.607), (54, 1.590), (60, 1.566), (64, 1.540), (69, 1.531), (73, 1.533), (79, 1.560), (85, 1.563), (95, 1.563), (101, 1.556), (105, 1.537), (110, 1.514), (117, 1.501), (130, 1.494), (180, 1.492)],
-        axis_z: 0.045, crown: 1.667, nape: 1.492, front: 0.133, back: -0.039,
+        axis_z: 0.045, crown: 1.667, nape: 1.492, front: 0.133, back: -0.039, whorl: 10,
     ),
 
     // SINGLE HAIRS, for whoever stands close: every strip is then drawn as hairs of their own (Settings, Graphics).
@@ -34,6 +36,9 @@
     //   ends, point      how much shorter than the strip the shortest is, and over how much of its length a hair narrows to
     //                    its point (shares of 1)
     //   full             how full of hairs each of the picture's columns is, for the strips that show it
+    //   uneven           how unlike one another the locks and the hairs are, 0 all alike to 1: how many locks a strip has, where
+    //                    each begins to draw together and how closely, how soon it ends, its tone, how many hairs lie between the
+    //                    locks, and how thick each hair is
     //   springs          TIGHT COILS are springs a few millimetres wide, too small for a strip's own line: they are in the
     //                    picture's last columns, and up close in the single hairs, over the same strips:
     //       from         the picture's first column of springs; those after it are of springs too
@@ -47,13 +52,23 @@
     //                    thousands of triangles; past that every head has fewer, thicker ones
     single: (
         near_m: 1.6, gone_m: 2.4,
-        hair: (cover: 0.8, thick_mm: 0.09, locks: 4, gather: 0.6, deep_mm: 2.5, stray_mm: 0.8, loose: (0.065, 5.0), ends: 0.25, point: 0.25),
-        lashes: (cover: 0.35, thick_mm: 0.09, locks: 2, gather: 0.55, deep_mm: 0.3, stray_mm: 0.3, loose: (0, 1), ends: 0.3, point: 0.65),
-        brows: (cover: 0.8, thick_mm: 0.08, locks: 1, gather: 0.05, deep_mm: 0.3, stray_mm: 0.5, loose: (0.1, 2.0), ends: 0.4, point: 0.7),
+        hair: (cover: 0.8, thick_mm: 0.09, locks: 3, gather: 0.35, deep_mm: 4, stray_mm: 1.1, loose: (0.07, 4.0), ends: 0.4, point: 0.3, uneven: 0.9),
+        lashes: (cover: 0.35, thick_mm: 0.09, locks: 2, gather: 0.55, deep_mm: 0.3, stray_mm: 0.3, loose: (0, 1), ends: 0.3, point: 0.65, uneven: 0),
+        brows: (cover: 0.8, thick_mm: 0.08, locks: 1, gather: 0.05, deep_mm: 0.3, stray_mm: 0.5, loose: (0.1, 2.0), ends: 0.4, point: 0.7, uneven: 0),
         full: [1, 1, 0.6, 0.2, 1, 0.5, 1, 0.6],
         springs: (from: 6, tall_mm: 170, turns: 28, round: 0.095, side: [5, 3], each: 2, thick_mm: 0.2, tip_mm: 40),
         levels: [(id: "off", most: 0, thousand: 0), (id: "some", most: 24, thousand: 900), (id: "full", most: 64, thousand: 3000)],
     ),
+
+    // FARTHER OFF than people have bodies of their own (`tiers` in characters.ron: past 15 m, or behind the nearest 16) their
+    // hair is the same hair with fewer and wider strips, so that its outline and its color stay as somebody walks up. One copy
+    // on the graphics card serves everybody who wears that style on that body.
+    //   on           false: only the painted scalp is drawn there
+    //   share, most  how many of a head's strips are kept, as a share of them, and never more than this many
+    //   spread       how much wider those are: 0 as they were, 1 so wide that together they cover as much as all did
+    //   pieces       how many pieces a strip is drawn with, root to tip; curls finer than that are a wider strip instead
+    //   clothes_mm   how far off the shoulders it lies, for the clothes under it
+    far: (on: true, share: 0.35, most: 220, spread: 0.8, pieces: 6, clothes_mm: 9),
 
     // HAIR THAT MOVES. Some fifty strips of a head are guides that swing, fall and trail by themselves; every other strip
     // goes with the two nearest.

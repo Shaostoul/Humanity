@@ -99,7 +99,7 @@ impl StrandDraw {
             hairs: [0.0; 4],
             locks: [s.locks, s.gather, s.deep_mm * 0.001, s.stray_mm * 0.001],
             loose: [s.loose.0, s.loose.1, s.ends, s.point],
-            springs: [c.turns, c.round, c.tall_mm * 0.001, 0.0],
+            springs: [c.turns, c.round, c.tall_mm * 0.001, s.uneven],
         }
     }
 }

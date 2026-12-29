@@ -13264,3 +13264,40 @@ little light of their own. Test: `living_lines_steam_is_let_go_in_the_ships_own_
   `silverdale-road-slope` is `map-road-slope`, `silverdale-building-slope` is `map-building-slope`.
 - **Held by**: `scripts/tests/chosen-place-web.test.js`, `scripts/tests/exact-places.test.js` and
   `gui::screen_surface::tests::find_text_locates_the_home_header_and_a_click_there_toggles_it`.
+
+## BUG-NEW: somebody with long hair was shorn from 15 metres on (FIXED 2026-12-28, found 2026-12-28)
+
+**Symptom**: hair to the waist at 14 m, a painted cap at 16; a crowd at 18 m looked shorn, all thirty of them.
+**Root cause**: past the near tier one body serves everybody, and it had its hair painted on. The clothes got a shared wardrobe on 2026-12-25,
+the hair did not.
+**Fix**: the shared wardrobe has hair (`shared_hair` in `crates/humanity-animation/src/wardrobe.rs`): the same roots and locks with fewer, wider
+strips, `far` in `data/characters/hair.ron`. Tests: `far_hair_has_the_outline_of_the_near`, `every_far_hair_fits_its_room`.
+
+## BUG-NEW-2: thin hairs broke up into dashes, and locks hung as strings (FIXED 2026-12-28, found 2026-12-28)
+
+**Symptom**: from a metre off the ends of long hair were rows of dots, and each strip was four equal cords with gaps between them.
+**Root cause**: a hair was made a pixel wide at the least and then thinned again by its own thickness and its point, below a pixel. And all
+locks drew together from the same height, equally closely.
+**Fix**: what would be thinner than a pixel is a pixel wide or not there, as often as makes up for it, and locks differ (`uneven` in
+`hair.ron`): `assets/shaders/strands_vs.wgsl`.
+
+## BUG-NEW-3: a bare spot at the crown, where a parting ends (FIXED 2026-12-28, found 2026-12-28)
+
+**Symptom**: from behind, reddish skin showed at the top of the head of whoever wears a parting.
+**Root cause**: the hair of both sides leaves a parting to its side and the hair behind it goes back, so nothing lay over its end.
+**Fix**: `whorl` in `data/characters/hair.ron`, strips that fan out over the end of a parting.
+
+## BUG-NEW-4: the space suit comes through the helmet's collar on raised shoulders (OPEN, found 2026-12-28)
+
+**Symptom**: yellow specks and points in the black collar, most with the arms crossed.
+**Root cause**: whatever lies under a garment within 4 cm of its edge stays drawn, a little deeper (`OPENING_M` in
+`crates/humanity-animation/src/look.rs`), and the collar is hardly wider than that. A wider list of what the helmet hides
+(`scripts/gen-helmet.js`) does not help by itself, tried 2026-12-28: what a closed helmet lists has to stay hidden near its edge too.
+
+## BUG-NEW-5: a dark olive band above the brows in the Sun (OPEN, softer since 2026-12-28)
+
+**Symptom**: in light from above a band lies across the forehead just over the brows, plainest on pale skin.
+**Root cause, in part**: it is the edge of the Sun's light on the brow's ridge. The red that skin carries on into the shade was cut off at a
+spread of 0.15, and a brow bends tighter than that; `bent_spread` in `88-surface-finishes.wgsl` lets it go on (test
+`a_tight_bend_glows_as_the_profile_does`). The band is softer and warmer, and still there. Not looked
+into yet: the color of the light from the street, which is all that skin gets below that edge.

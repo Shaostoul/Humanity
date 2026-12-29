@@ -78,7 +78,7 @@ fn finish_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, wp_dx: vec3<f3
         g_spread = material.finish[1].xyz;
         g_oil = vec2<f32>(material.finish[1].w, material.finish[2].x);
         out.back = material.finish[2].y;
-        g_soft = min(g_spread * g_bend, vec3<f32>(0.15));
+        g_soft = bent_spread(g_spread * g_bend);
         g_soft_out = 0.004;
         g_soft_low = 0.05;
         out = skin_look(uv, uv_dx, uv_dy, wp_dx, wp_dy, out);
@@ -94,6 +94,14 @@ fn soft_edge(c: f32, s: vec3<f32>) -> vec3<f32> {
     let x = abs(c) / max(s, vec3<f32>(1.0e-5));
     let past = 0.1565 * exp(-x / 0.71) + 0.6393 * exp(-x / 2.55);
     return max(c, 0.0) * (vec3<f32>(1.0) - 7.0 * s * s) + s * past;
+}
+
+// `soft_edge` holds for a spread up to 0.15 of what the skin bends round. A brow's ridge, a lid and the wings of a nose bend tighter
+// than that for red: with this in its place it stays within 0.02 of the profile up to 0.3. (Cut off at 0.15, the red stopped at the
+// edge of the Sun's light over the brows, and what lay below looked like a dark olive smear, seen 2026-12-28.)
+fn bent_spread(s: vec3<f32>) -> vec3<f32> {
+    let k = s / 0.21;
+    return s / pow(vec3<f32>(1.0) + k * k * k, vec3<f32>(1.0 / 3.0));
 }
 
 // What part of the light that goes in on the far side of something `t` metres thick comes out on this one:
@@ -674,7 +682,7 @@ fn eye_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, wp_dx: vec3<f32>,
     }
 
     g_spread = material.finish[1].xyz * (1.0 - on);
-    g_soft = min(g_spread * g_bend, vec3<f32>(0.15));
+    g_soft = bent_spread(g_spread * g_bend);
     g_soft_out = 0.004;
     g_soft_low = 0.05;
     return Finished(colour, facing, 0.6, 0.0);
