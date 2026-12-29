@@ -469,13 +469,13 @@ fn where_you_live_in_words() {
     assert!(said(&held_answer(&starts)).contains(rule) && !said(&guest_answer(&starts)).contains(rule));
     assert!(!said(&HomeAnswer { away_days: 0, ..held_answer(&starts) }).contains("away for more than"));
     // That homes may still be reset, where the server says so: before one is picked, by whoever can pick one, and once more when they chose.
-    let note = t("home_map.may_reset_short");
+    let reset = t("home_map.may_reset_short");
     let pick = HomeAnswer { open: Some(true), may_reset: true, ..guest_answer(&starts) };
-    assert!(said(&pick).contains(note) && !said(&HomeAnswer { may_reset: false, ..pick.clone() }).contains(note));
+    assert!(said(&pick).contains(reset) && !said(&HomeAnswer { may_reset: false, ..pick.clone() }).contains(reset));
     let shut = HomeAnswer { open: Some(false), ..pick };
-    assert!(!said(&shut).contains(note) && said(&HomeAnswer { held_for_you: Some("r0-33-0".into()), ..shut }).contains(note));
+    assert!(!said(&shut).contains(reset) && said(&HomeAnswer { held_for_you: Some("r0-33-0".into()), ..shut }).contains(reset));
     let chose = HomeAnswer { chose: true, may_reset: true, ..held_answer(&starts) };
-    assert!(said(&chose).contains(note) && !said(&HomeAnswer { may_reset: false, ..chose }).contains(note));
+    assert!(said(&chose).contains(reset) && !said(&HomeAnswer { may_reset: false, ..chose }).contains(reset));
     let went = |a: HomeAnswer, kept: u32| said(&HomeAnswer { went: Some(HomeWent { days: 45, kept }), ..a });
     let none = went(guest_answer(&starts), 3);
     assert!(none.contains("You were away for more than 45 days") && none.contains("Your things are safe and kept for you"), "{none}");

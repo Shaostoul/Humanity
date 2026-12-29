@@ -305,9 +305,9 @@ impl Map<'_> {
         let main_box = box_of(main, pos2(m.x, at.top() + 11.0), 13.0);
         // Far off: which end is the ship's glass front, and every ninth street down the side.
         if dots > 0.2 {
-            // A town square that stands at the box's edge leaves no room there for its street's name.
+            // A town square that stands at the box's edge leaves no room there for its street's name, nor does its own name, over it or under it.
             let squares: Vec<Pos2> = self.p.squares().map(|i| self.middle(i)).collect();
-            let full = |x: f32, y: f32| squares.iter().any(|q| (q.x - x).abs() < 40.0 && (q.y - y).abs() < 12.0);
+            let full = |x: f32, y: f32| squares.iter().any(|q| (q.x - x).abs() < 60.0 && (q.y - y).abs() < 32.0);
             for n in (1..=self.p.streets).step_by(9) {
                 let q = self.to(0.0, self.p.street_x(n));
                 let (x, y) = if tall { (q.x, at.top() + 8.0) } else { (at.left() + 31.0, q.y) };
