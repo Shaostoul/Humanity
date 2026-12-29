@@ -287,7 +287,7 @@ const REALM_COLOURS = ['realm_life', 'realm_system', 'realm_play', 'realm_societ
  */
 function webRealms(nav, en, entry, need) {
   const r0 = nav.realms;
-  if (!r0) return { style: 'level', list: [], iconHeight: 44 };
+  if (!r0) return { style: 'level', list: [], iconHeight: 44, namesWidth: 84 };
   const byId = new Map(places(nav).map((p) => [p.id, p]));
   const style = r0.label_style || 'level';
   if (style !== 'level' && style !== 'diagonal') throw new Error('realms: label_style `' + style + '` is neither level nor diagonal');
@@ -339,7 +339,10 @@ function webRealms(nav, en, entry, need) {
   // 13.25: how tall each icon stands in a corner's column where the window has the room.
   const tall = r0.icon_height === undefined ? 44 : r0.icon_height;
   if (!(tall >= 28 && tall <= 96)) throw new Error('realms: icon_height `' + r0.icon_height + '` is not a height from 28 to 96');
-  return { style, list, iconHeight: tall };
+  // 13.36: the widest a column stands with each page's name under its icon.
+  const names = r0.names_width === undefined ? 84 : r0.names_width;
+  if (!(names >= 48 && names <= 200)) throw new Error('realms: names_width `' + r0.names_width + '` is not a width from 48 to 200');
+  return { style, list, iconHeight: tall, namesWidth: names };
 }
 
 /** The generated block, its BEGIN and END lines included. */
@@ -390,10 +393,11 @@ function block(row, web) {
     const keys = Object.keys(web.words);
     keys.forEach((k, i) => lines.push('    ' + q(k) + ': ' + q(web.words[k]) + (i < keys.length - 1 ? ',' : '') + EX));
     lines.push('  };');
-    const realms = web.realms || { style: 'level', list: [], iconHeight: 44 };
+    const realms = web.realms || { style: 'level', list: [], iconHeight: 44, namesWidth: 84 };
     lines.push('  // The four corners (docs/design/navigation-redesign.md 13.8, rung 8): each realm, its corner, colour and groups.');
     lines.push('  var NAV_REALM_STYLE = ' + q(realms.style) + ';');
     lines.push('  var NAV_REALM_ICON_HEIGHT = ' + Number(realms.iconHeight) + '; // how tall a page\'s icon stands in its corner\'s column, where there is room (13.25)');
+    lines.push('  var NAV_REALM_NAMES_WIDTH = ' + Number(realms.namesWidth) + '; // the widest a corner\'s column stands with each name under its icon (13.36)');
     lines.push('  var NAV_REALMS = [');
     realms.list.forEach((r, ri) => {
       lines.push('    { id: ' + q(r.id) + ', label: ' + q(r.label) + ', key: ' + q(r.key) + ', hint: ' + q(r.hint) + ', hintKey: ' + q(r.hintKey) +

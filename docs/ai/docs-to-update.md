@@ -63,6 +63,12 @@ Most of it has entries of its own further down (street art, the cloud of stars, 
 - Docs: `docs/user/` where it shows or tells of a home's garden and of the town square (new pictures: home 1's borders, the apple tree);
   `docs/user/creating/` where it lists the garden files, for `data/ship/lawns.ron` and `data/homes/gardens/street_*.ron`.
 
+### 2026-12-28, each name under its icon in the four corners' columns (branch claude/names-under-icons)
+
+Updated in the commit: `navigation-redesign.md` (13.36), `FEATURES.md`, `docs/user/creating/top-menu.md`, `docs/user/getting-started.md`.
+Out of date: any guide that says the corners' icons have no names or that "How buttons show" is a choice of the corners' own,
+and pictures of the menu.
+
 ### 2026-12-28, Life's corner is the sunflower ship, Play's the helmet (branch claude/corner-pictures)
 
 Updated in the commit: `navigation-redesign.md` (13.35), `FEATURES.md`, `docs/user/creating/top-menu.md`. Out of date: any

@@ -1941,7 +1941,7 @@ any of these pages?" Asked whether to fold the app's 45 corner buttons down to 2
    their own, `corner_display_mode`, the icons alone while nothing is chosen, so a person's choice for
    the other bars does not change it; **How buttons show** sets it while the corners are on, and
    "Icon and text" brings the names back. With 27 buttons as icons, both bars are one row tall on his
-   TV and at 1920 wide.
+   TV and at 1920 wide. (Since 13.36 there is one choice for every bar, and each name stands under its icon.)
 5. **An icon for each**: with no names, two pages of one corner may not share a picture. Organisations
    has a building (it had People's two heads), Home plans a house on a sheet (it had Your home's
    house), Servers a server (the website's `network` is two speech bubbles, Chat's sign), Planner the
@@ -2039,7 +2039,8 @@ What a corner opens, which pages it holds and in what order, the folds and their
    (a finger's 44 on a touch screen, on the website); below that each column has its share by its count
    of icons and its last place is **More**, which opens the realm's table of contents. On his TV and at
    1080 tall every icon stands at 44.
-5. **"How buttons show"** still sets the corners' buttons (13.23 item 4): icons alone unless chosen.
+5. **"How buttons show"** still sets the corners' buttons (13.23 item 4): icons alone unless chosen (since 13.36 each name
+   under its icon unless chosen otherwise; what follows is "Text only").
    With the names chosen a column is as wide as its longest name; in the app only while the two
    columns take at most two fifths of the window, else the icons alone.
 6. **Phones are unchanged, either way up**: the one-row bar and the Menu page. A phone held sideways on
@@ -2380,3 +2381,38 @@ for the game instead of the controller." In both apps:
 Code: `src/gui/widgets/icons/pictures.rs` (`is_picture`, `round_picture`), `src/gui/pages/menu/corners.rs` (`ROUND_SHARE`),
 `scripts/gen-icons.js` (`picture`), `web/shared/shell.js` (`navIcon`, `.hos-i-picture`). Tests:
 `a_picture_is_shown_round_in_its_own_colours`, `scripts/tests/web-root-retired.test.js`. Checked against the code 2026-12-28.
+
+### 13.36 Each name under its icon (operator, 2026-12-28)
+
+The operator: "What would it look like to write the text title under the vertical gui button sections? Like profile button
+icon with profile text below it", and on the picture of it: "Yes, make it normal". In both apps, in all four columns:
+
+1. **Each icon has its name centred under it.** A column is as wide as its longest name asks, at least a bar's 48 and at most
+   `realms.names_width` (84 as shipped; on the website it grows with the text size). The page starts where the column ends.
+   A name too long for that is drawn a little smaller, whole, never with dots: "Organisations" at 11 points instead of 12,
+   Spanish "Organizaciones" at 10.
+2. **On a lower window** the buttons stand less tall, all alike, down to 29 points (an icon of 15 over a name at 11 points);
+   then the columns' slanted ends get shorter, from 48 down to 12. Where not even that leaves room for every page, all four
+   columns show their icons alone, as in 13.25. No name is ever cut.
+
+   | Window | What it shows |
+   |---|---|
+   | 948 tall and more (1920 x 1080, 2560 x 1440, half the TV at 1280 x 1290) | names, buttons 44 tall |
+   | 1536 x 730 | names, buttons 31 tall |
+   | 1366 x 650 | names, buttons 29 tall, slanted ends 26 |
+   | 621 tall | names, the slanted ends at their shortest |
+   | 620 tall and less | icons alone |
+
+   On the website with the text twice as large, 1920 x 1080 has the names and 1536 x 730 the icons. On a touch screen every
+   button keeps a finger's 44, which has room for its name, and the last place is More as before.
+3. **One choice for every bar.** "Button style" (Icon and text, Icon only, Text only) sets the bars and the columns
+   together, icon and text unless chosen; the corners' own choice (13.23 item 4, `corner_display_mode`) is gone.
+4. **The line beside a button** (under the pointer, and every line at once from the question mark) says only what the button
+   does where its name stands on it. The question mark keeps its colours and "Help" under it, and its line says its name.
+5. **Phones are unchanged.**
+
+Code: `src/gui/pages/menu/realm_buttons.rs` (`Show`, `named`, `named_least`, `under_width`, `word_under`),
+`src/gui/pages/menu/corners.rs` (`work_out`, `Layout::slant`), `src/gui/widgets/hint/every.rs` (`finish`), `web/shared/shell.js`
+(`navNamed`, `navLayoutCorners`, `navUnderFit`), `web/shared/every-name.js`, `data/gui/navigation.json` (`names_width`). Tests:
+`the_names_ask_for_lower_buttons_then_shorter_ends`, `each_name_stands_under_its_icon_whole`, `scripts/tests/corners-web.test.js`,
+`scripts/tests/corners-layout-web.test.js` (8). Checked against the code 2026-12-28.

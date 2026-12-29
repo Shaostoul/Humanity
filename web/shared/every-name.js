@@ -125,10 +125,10 @@
       // The window's side, its whole height: the columns' alone.
       free.reserveExact({ x0: c.x0, y0: 0, x1: c.x1, y1: high });
       Array.prototype.filter.call(col.children, showing).forEach(function (b) {
-        // The word under the question mark says what it is for; its name still gets its line (13.34).
-        if (!b.querySelector('.hos-corner-under') && WORDS.test(b.innerText || '')) return;
+        // Its name first, unless it stands on the button already (13.36): the line then says what the button does.
+        var word = b.querySelector('.hos-corner-page-word'), said = word && word.offsetWidth > 1;
         var line = el('hos-tip-line hos-tip-col' + (right ? ' hos-tip-right' : '')), at = rect(b);
-        line.appendChild(document.createElement('b')).textContent = nameOf(b);
+        if (!said) line.appendChild(document.createElement('b')).textContent = nameOf(b);
         var says = line.appendChild(document.createElement('span'));
         says.textContent = b.getAttribute('data-tip-desc') || '';
         line.style.top = at.y0 + 'px';
@@ -136,6 +136,7 @@
         line.style.maxWidth = 'calc(var(--hos-tip-reach) - ' + Math.round(c.w) + 'px)';
         holder.appendChild(line);
         if (says.scrollHeight > 0 && says.clientWidth < FEW && says.scrollHeight > says.clientHeight) says.remove();
+        if (!line.textContent) { line.remove(); return; }
         lines.push(rect(line));
         free.reserveExact(rect(line));
       });

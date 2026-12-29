@@ -266,6 +266,10 @@ pub struct Realms {
     /// (pages/menu/realm_buttons.rs `columns`).
     #[serde(default = "icon_height")]
     pub icon_height: f32,
+    /// The widest a corner's column stands with each page's name under its icon (13.36), in points: as wide as its longest
+    /// name asks up to this, and a longer name is drawn smaller.
+    #[serde(default = "names_width")]
+    pub names_width: f32,
     /// In the operator's order (Life, System, Play, Society): the order screen readers meet them.
     #[serde(default)]
     pub list: Vec<Realm>,
@@ -275,6 +279,14 @@ pub struct Realms {
 fn icon_height() -> f32 {
     44.0
 }
+
+/// [`Realms::names_width`] where the file says nothing.
+fn names_width() -> f32 {
+    84.0
+}
+
+/// The least and the most [`Realms::names_width`] may be.
+const NAMES_WIDTH: std::ops::RangeInclusive<f32> = 48.0..=200.0;
 
 /// The least a page's icon stands in its corner's column, and the most the file may ask for.
 pub const ICON_LEAST: f32 = 28.0;
@@ -704,6 +716,9 @@ fn check_realms(file: &File) -> Result<(), String> {
     }
     if !(ICON_LEAST..=ICON_MOST).contains(&r.icon_height) {
         return Err(format!("realms: `icon_height` is {ICON_LEAST} to {ICON_MOST} (how tall a page's icon stands in its corner's column)"));
+    }
+    if !NAMES_WIDTH.contains(&r.names_width) {
+        return Err(format!("realms: `names_width` is {} to {} (how wide a column with names under its icons may be)", NAMES_WIDTH.start(), NAMES_WIDTH.end()));
     }
     let places = file.places();
     let kinds: BTreeMap<&str, Kind> = places.iter().map(|p| (p.id, p.kind)).collect();

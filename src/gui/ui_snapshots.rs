@@ -9619,16 +9619,31 @@ fn snapshot_corners_dev() {
     render_page_png("corners_dev", 1280, 720, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Dev, None));
 }
 
-/// The four corners on the TV with "Icon and text" chosen for their buttons (13.23): the columns as wide
-/// as the longest name on their side, the right side's icons at the window's edge. The icons alone are
-/// the look with nothing chosen, `corners.png`.
+/// Each name under its icon (navigation-redesign.md 13.36; the TV's is `corners.png`): on a full HD screen, half the TV
+/// and two laptops, in Spanish and Chinese on the smaller; the lowest window, which has the icons alone; and "Icon only"
+/// and "Text only" chosen.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_names() {
-    render_page_png("corners_names", 2560, 1440, |ctx, theme, state| {
-        state.shell.nav.corner_display = Some(crate::gui::NavDisplayMode::Both);
-        corners_frame(ctx, theme, state, None);
-    });
+    use crate::gui::NavDisplayMode::{Both, IconOnly, TextOnly};
+    let shot = |name: &str, w: u32, h: u32, lang: &str, show: crate::gui::NavDisplayMode| {
+        humanity_core::i18n::set_language(lang);
+        render_page_png(name, w, h, |ctx, theme, state| {
+            state.shell.nav.display = show;
+            corners_frame(ctx, theme, state, None);
+        });
+        humanity_core::i18n::set_language("en");
+    };
+    shot("corners_names_1920", 1920, 1080, "en", Both);
+    shot("corners_names_half", 1280, 1290, "en", Both);
+    shot("corners_names_1536", 1536, 730, "en", Both);
+    shot("corners_names_1366", 1366, 650, "en", Both);
+    shot("corners_names_1366_es", 1366, 650, "es", Both);
+    shot("corners_names_1366_zh", 1366, 650, "zh", Both);
+    shot("corners_names_1920_es", 1920, 1080, "es", Both);
+    shot("corners_names_low", 1366, 600, "en", Both);
+    shot("corners_icons", 1920, 1080, "en", IconOnly);
+    shot("corners_words", 1920, 1080, "en", TextOnly);
 }
 
 /// Play's corner and its pages up the window's side from it (navigation-redesign.md 13.25), over the

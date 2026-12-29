@@ -383,15 +383,31 @@ test('a page others are folded into has a link for each of them (tabs in the bar
   assert.strictEqual(cornersOn({ path: '/calendar', local: { [SETTINGS]: { nav_top_bar: 'rows' } } }).html.attrs['data-parts'], undefined, 'the two rows have none');
 });
 
-test('the corners\' buttons are their icons alone unless chosen otherwise', () => {
-  const boxes = (shell) => made(shell, 'hos-col').map((b) => String(b.className).split(/\s+/).filter((c) => /^hos-(icons|texts)$/.test(c)).join());
-  const kept = (mode, more) => cornersOn({ local: { [SETTINGS]: Object.assign({ nav_top_bar: 'Corners', corner_display_mode: mode }, more) } });
+test('the corners\' buttons have their names under their icons unless chosen otherwise, one choice for every bar', () => {
+  const boxes = (shell) => made(shell, 'hos-col').map((b) => String(b.className).split(/\s+/).filter((c) => /^hos-(icons|named|texts)$/.test(c)).join());
+  const kept = (mode) => cornersOn({ local: { [SETTINGS]: { nav_top_bar: 'Corners', nav_display_mode: mode } } });
+  const four = (c) => [c, c, c, c];
   const none = cornersOn();
-  assert.strictEqual(none.ctx.hosNav.cornerDisplay(), 'icon', 'nothing chosen: the icons alone');
-  assert.deepStrictEqual(boxes(none), ['hos-icons', 'hos-icons', 'hos-icons', 'hos-icons'], 'in every corner');
-  assert.deepStrictEqual(boxes(kept('both')), ['', '', '', ''], 'icon and text chosen');
-  assert.deepStrictEqual(boxes(kept('text')), ['hos-texts', 'hos-texts', 'hos-texts', 'hos-texts'], 'text only chosen');
-  assert.deepStrictEqual(boxes(kept(undefined, { nav_display_mode: 'both' })), ['hos-icons', 'hos-icons', 'hos-icons', 'hos-icons'], 'the other bars\' choice is not theirs');
+  assert.strictEqual(none.ctx.hosNav.display(), 'both', 'nothing chosen: icon and name');
+  assert.deepStrictEqual(boxes(none), four('hos-named'), 'in every corner');
+  assert.deepStrictEqual(boxes(kept('both')), four('hos-named'), 'icon and text chosen');
+  assert.deepStrictEqual(boxes(kept('icon')), four('hos-icons'), 'icon only chosen');
+  assert.deepStrictEqual(boxes(kept('text')), four('hos-texts'), 'text only chosen');
+});
+
+/**
+ * ROOM FOR EACH NAME UNDER ITS ICON (13.36; the app's realm_buttons.rs `named`, whose test holds these same numbers): the
+ * sides' thirteen and seventeen buttons, two slanted ends each, in what a window leaves between its bars.
+ */
+test('on a lower window the named buttons stand less tall, then the slanted ends get shorter, then the names go', () => {
+  const tall = NAV.realms.icon_height, { named } = cornersOn().ctx.hosNav;
+  const at = (high, least = 29) => JSON.parse(JSON.stringify(named([13, 17].map((n) => ({ buttons: n, columns: 2, room: high - 2 * 48 - 8 })), 48, least)));
+  assert.deepStrictEqual([at(1440), at(1080)], [{ slant: 48, row: tall }, { slant: 48, row: tall }], 'room: as tall as the file says');
+  assert.deepStrictEqual(at(730), { slant: 48, row: 31 }, 'a laptop: less tall, the ends whole');
+  assert.deepStrictEqual(at(650), { slant: 26, row: 29 }, 'a smaller one: as low as a name can be read, the ends shorter');
+  assert.deepStrictEqual(at(621), { slant: 12, row: 29 }, 'the lowest window with the names');
+  assert.strictEqual(at(620), null, 'one point lower: the icons alone');
+  assert.strictEqual(at(730, 44), null, 'a finger\'s buttons do not fit there');
 });
 
 /**

@@ -3607,13 +3607,12 @@ How-to), Apps (and Calculator, Music, Websites), Profile (and Wallet), Dev (and 
 Performance, Planet Tuner, Testing), Servers (the ones you run, and Server settings), Humanity (and
 Mission), Roadmap (and Devlog), Rules (and Laws), Watch (and Studio). On each, tabs in the top bar (13.28;
 on a phone a strip under it, a finger tall) have a button for every one of them, the page on screen marked. The
-corners' buttons are their icons alone unless "How buttons show" says otherwise, a choice of their own
-(`corner_display_mode`). The two rows and the one-row bar are unchanged: they list every page.
+corners' buttons have each name under its icon (13.36, below). The two rows and the one-row bar are unchanged: they list every page.
 - Data: an item's `parts` and `icon` in `data/gui/navigation.json` `realms`; words `realm.planner`, `realm.servers`, `realm.parts_label` and the folded buttons' hints; modder guide `docs/user/creating/top-menu.md`
 - Native: `src/gui/pages/menu/parts_strip.rs`, `src/gui/navigation.rs` (`NavButton::parts`), `src/gui/pages/menu/realm_buttons.rs` (`set_display`), `src/gui/pages/menu/mod.rs` (`bar_choices`)
-- Web: `web/shared/shell.js` (`navPartsStrip`, `navButtonOfPath`, `navCornerDisplay`), `web/shared/bar-choices.js`
+- Web: `web/shared/shell.js` (`navPartsStrip`, `navButtonOfPath`, `navDisplay`), `web/shared/bar-choices.js`
 - Tests: `src/gui/pages/menu/parts_strip_tests.rs`, `scripts/tests/corners-web.test.js`
-- Snapshots: `tests/snapshots/corners.png`, `corners_dev.png`, `corners_names.png`, `corners_phone.png`
+- Snapshots: `tests/snapshots/corners.png`, `corners_dev.png`, `corners_phone.png`
 
 ### The corners' icons down the sides, the name and what it does beside each, and a language button (2026-12-22, both apps; navigation-redesign.md 13.24 and 13.25)
 The operator: "Same 4 corners. Icons go vertical from their corner icon with its label. Icons can be by
@@ -3642,6 +3641,16 @@ and on the Menu page for a phone.
 Life's corner shows a small round picture of the mothership in its own colours, Play's the helmet's seal of Project
 Universe, in the app and on the website. Any icon can be a picture: a `.webp` or `.png` of its name in `data/gui/icons/`.
 `docs/design/navigation-redesign.md` 13.35.
+
+### Each name under its icon in the four corners' columns (2026-12-28, both apps; navigation-redesign.md 13.36)
+
+Every icon in the four columns has its name centred under it, whole, a long one a little smaller. On a low window the
+buttons stand closer together, then the columns' slanted ends get shorter; under 621 points of height the icons stand
+alone. "Button style" is one choice for every bar: icon and text, icon only or text only.
+- Data: `data/gui/navigation.json` `realms.names_width`; modder guide `docs/user/creating/top-menu.md`
+- Native: `src/gui/pages/menu/realm_buttons.rs` (`named`, `word_under`), `src/gui/pages/menu/corners.rs`
+- Web: `web/shared/shell.js` (`navNamed`, `navUnderFit`), `web/shared/every-name.js`
+- Snapshots: `corners.png`, `corners_names_*.png`, `corners_icons.png`, `corners_words.png`
 
 ### Every button's name at once (2026-12-28, both apps; navigation-redesign.md 13.33)
 The operator: "We need a button somewhere that makes all the buttons have their tooltips." A question mark at the

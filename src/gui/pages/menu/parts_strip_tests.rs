@@ -305,13 +305,11 @@ fn the_strip_shows_only_where_the_realms_do() {
     }
 }
 
-/// "HOW BUTTONS SHOW" SETS THE CORNERS' OWN CHOICE WHILE THE CORNERS ARE ON (13.23), and the other
-/// bars' while they are not, so neither changes the other: the corners' icons alone stay the look for
-/// someone who had icon and text in the two rows.
-/// Seen red 2026-12-22 with `bar_choices` setting `display` always: "the corners' own choice".
+/// "HOW BUTTONS SHOW" IS ONE CHOICE (13.36, 2026-12-28; the corners had their own before, 13.23): pressed with the
+/// corners or with the two rows, it sets how the buttons show in every bar and in the corners' columns.
 #[test]
-fn how_buttons_show_sets_the_bar_in_force() {
-    for (bar, corners) in [(TopBar::Corners, true), (TopBar::Rows, false)] {
+fn how_buttons_show_is_one_choice_for_every_bar() {
+    for bar in [TopBar::Corners, TopBar::Rows] {
         let (ctx, theme, _p) = app(false);
         let mut state = GuiState::default();
         state.shell.nav.top_bar = Some(bar);
@@ -333,8 +331,7 @@ fn how_buttons_show_sets_the_bar_in_force() {
         for e in [egui::Event::PointerMoved(at), press(true), press(false)] {
             run(&mut state, vec![e]);
         }
-        let want = if corners { (Some(NavDisplayMode::TextOnly), NavDisplayMode::default()) } else { (None, NavDisplayMode::TextOnly) };
-        assert_eq!((state.shell.nav.corner_display, state.shell.nav.display), want, "{bar:?}: {}", if corners { "the corners' own choice" } else { "the other bars'" });
+        assert_eq!(state.shell.nav.display, NavDisplayMode::TextOnly, "{bar:?}: the one choice, for every bar");
     }
 }
 

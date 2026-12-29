@@ -76,7 +76,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect:
     };
     let foot = match at {
         At::Bar(foot) => {
-            rb::face(ui.painter(), theme, rect, &resp, icons::named("translate"), None, was_open, rb::Ground::Page(theme.accent()), false);
+            rb::face(ui.painter(), theme, rect, &resp, icons::named("translate"), None, None, was_open, rb::Ground::Page(theme.accent()), false);
             foot
         }
         At::Band(band) => {
@@ -113,7 +113,7 @@ fn rows(ui: &mut egui::Ui, theme: &Theme, chosen: &str) -> Option<String> {
         let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), tall), Sense::hover());
         let resp = ui.interact(rect, row_id(code), Sense::click()); // hint-exempt: a language's own name says it, and a hint would lie over the list
         resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::RadioButton, true, on, name));
-        rb::face(ui.painter(), theme, rect, &resp, None, Some((name, &font)), on, rb::Ground::Page(theme.accent()), false);
+        rb::face(ui.painter(), theme, rect, &resp, None, Some((name, &font)), None, on, rb::Ground::Page(theme.accent()), false);
         if resp.clicked() {
             picked = (!on).then(|| code.to_string());
         }

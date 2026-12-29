@@ -2,14 +2,14 @@
 //! button somewhere that makes all the buttons have their tooltips."). The question mark at the end of System's
 //! column (pages/menu/realm_buttons.rs `Slot::Names`) and the key `show_names` (data/keybinds.toml) turn it on:
 //! - an icon in a column shows its own line, as under the pointer ([`super::line`]), on two rows at most, so none
-//!   lies on the next;
+//!   lies on the next; one whose name stands on it (13.36) a line with only what it does;
 //! - an icon in a bar (Back, Forward, a tab without its word, the bell, the language, the door, the chat) shows its
 //!   name alone with its picture before it, in the bar where that is free, else past the bar's edge;
 //! - an icon on the page itself shows its name alone beside it, over empty page where there is a choice, and one with
 //!   no free place beside it shows none. A name several of them have (Mute room, on every room's row) shows once, at
 //!   the first in sight with a place, after the names only one has: those are never left out for it (issue 210).
 //!
-//! What shows its own word needs nothing. The names cover no button, so every button can still be pressed. A press
+//! What shows its own word in a bar or on the page needs nothing. The names cover no button, so every button can still be pressed. A press
 //! anywhere, the button or the key again, Escape (engine/frame_keys.rs) or another page takes them away; nothing
 //! is kept. Whoever turns it on asks for the words, so they show in the Off hint mode too. The website's twin is
 //! web/shared/every-name.js.
@@ -192,16 +192,19 @@ pub fn finish(ctx: &Context, page: impl std::hash::Hash + std::fmt::Debug) {
     #[cfg(test)]
     let mut went: Went = Vec::new();
     for t in &told {
-        // One that shows its own word ("Icon and text") was called nothing.
-        let (Spot::Column(at, pivot), Some(name)) = (t.spot, &t.name) else { continue };
+        // One that shows its own name was called nothing: its line says only what it does.
+        let Spot::Column(at, pivot) = t.spot else { continue };
+        if t.name.is_none() && t.words.is_empty() {
+            continue;
+        }
         let past = if pivot.x() == Align::RIGHT { screen.right() - at.x } else { at.x - screen.left() };
-        let r = super::paint_line(ctx, line_id(lines.len()), t.button, at, pivot, Some(name.clone()), &t.words, Some(reach - past));
+        let r = super::paint_line(ctx, line_id(lines.len()), t.button, at, pivot, t.name.clone(), &t.words, Some(reach - past));
         free.reserve_exact(r);
         // The window's side, its whole height: the columns' alone.
         free.reserve_exact(Rect::from_x_y_ranges(t.button.x_range(), screen.y_range()));
         lines.push(r);
         #[cfg(test)]
-        went.push((t.button, name.clone(), r));
+        went.push((t.button, t.name.clone().unwrap_or_default(), r));
     }
 
     // A bar's from its end inward, so they read in the order of their icons.

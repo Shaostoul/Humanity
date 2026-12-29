@@ -261,7 +261,7 @@ Promise.all(['ranges', 'charts'].map(function (file) {
 
   // ── The ways back ──
   // Which top bar and how its buttons show are kept by the shell (window.hosNav) in the same place.
-  var BAR = ['nav_display_mode', 'corner_display_mode', 'nav_separator', 'nav_top_bar'];
+  var BAR = ['nav_display_mode', 'nav_separator', 'nav_top_bar'];
   var opened = kept(), openedStill = motion();
   /** The part of the page a kept choice belongs to; undefined for one that is none of this page's. */
   function partOfKey(key) {

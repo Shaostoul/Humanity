@@ -413,7 +413,8 @@
       var drift = function (e) { return e.getAnimations ? e.getAnimations()[0] : null; };
       requestAnimationFrame(function () {
         var mine = drift(pane), its = drift(bg);
-        if (mine && its) mine.startTime = its.startTime;
+        // Once the page's has begun: until then it has no start to share (a first visit, its picture still on the way).
+        if (mine && its) its.ready.then(function () { mine.startTime = its.startTime; }, function () {});
       });
     };
 
@@ -1146,8 +1147,7 @@
     .hos-crumbs .hos-crumb-home .hos-crumb-face, .hos-crumbs .hos-crumb-more .hos-crumb-face { min-width: var(--touch-target); justify-content: center; }
     .hos-crumbs .hos-crumb-current .hos-crumb-face { cursor: default; font-weight: 600; overflow: hidden; }
     .hos-crumbs .hos-crumb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-    /* How the one-row bar's buttons show (the Aa choice, nav_display_mode; the corners have their own,
-       navCornerDisplay): the H is its icon alone wherever icons show. */
+    /* How the one-row bar's buttons show (the Aa choice, nav_display_mode; the corners' columns: navColumn): the H is its icon alone wherever icons show. */
     .hos-bar .hos-w-home { display: none; }
     :root[data-topbar="menu"] .hub-nav[data-navmode="icon"] .hos-bar .hos-w:not(.hos-w-keep) { display: none; }
     :root[data-topbar="menu"] .hub-nav[data-navmode="text"] .hos-bar .hos-i { display: none; }
@@ -1280,7 +1280,7 @@
        window's side. Where not every icon fits, the
        last is More (navLayoutCorners). */
     .hos-col {
-      --hos-col-s: var(--hos-cb-h); position: fixed; isolation: isolate; box-sizing: border-box; width: var(--hos-side); pointer-events: auto;
+      --hos-col-s: var(--hos-slant, var(--hos-cb-h)); position: fixed; isolation: isolate; box-sizing: border-box; width: var(--hos-side); pointer-events: auto;
       display: flex; flex-direction: column; align-items: stretch; background: var(--realm); font-size: 15px; white-space: nowrap;
     }
     .hos-col::before { content: ''; position: absolute; inset: 0; z-index: calc(var(--z-page) - 1); background: var(--realm-column); }
@@ -1318,13 +1318,18 @@
     .hos-corner-names:not(:hover):not(:focus-visible):not([aria-pressed="true"]) { animation: hos-lit-word 3s linear infinite; }
     [data-no-rgb] .hos-corner-names, [data-reduced-motion] .hos-corner-names { animation: none !important; }
     .hos-corner-under { display: none; }
-    .hos-col.hos-icons.hos-tall .hos-corner-names { flex-direction: column; gap: 0; padding: 0 2px; }
-    .hos-col.hos-icons.hos-tall .hos-corner-under { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 14px; }
+    /* EACH NAME UNDER ITS ICON (13.36, 2026-12-28, the operator: "Like profile button icon with profile text below it",
+       "Yes, make it normal"; realm_buttons.rs word_under), and with the icons alone the question mark's word (13.34).
+       navLayoutCorners gives the sizes, and a long word its smaller one. */
+    .hos-col.hos-named .hos-corner-page, .hos-col.hos-icons.hos-tall .hos-corner-names { flex-direction: column; justify-content: center; gap: 0; padding: 0 5px; }
+    .hos-col.hos-named .hos-corner-page-word, .hos-col.hos-named .hos-corner-under, .hos-col.hos-icons.hos-tall .hos-corner-under { display: block; font-size: var(--hos-under-f); line-height: var(--hos-under-l); white-space: nowrap; }
+    .hos-col.hos-named .hos-corner-names .hos-corner-page-word { display: none; }
+    .hos-col.hos-named .hos-corner-page .hos-i, .hos-col.hos-named .hos-corner-page .hos-i svg { width: var(--hos-under-i); height: var(--hos-under-i); }
     .hos-corner-page[hidden] { display: none; }
     .hos-lang .hos-w, .hos-col.hos-icons .hos-corner-page-word { display: none; }
-    /* The names chosen too ("How buttons show"): the icon at the window's side, its name inward. */
-    .hos-col:not(.hos-icons) .hos-corner-page { justify-content: flex-start; }
-    .hos-col[data-corner$="right"]:not(.hos-icons) .hos-corner-page { flex-direction: row-reverse; }
+    /* The names alone ("How buttons show"), from the window's side inward. */
+    .hos-col.hos-texts .hos-corner-page { justify-content: flex-start; }
+    .hos-col[data-corner$="right"].hos-texts .hos-corner-page { flex-direction: row-reverse; }
     .hos-col.hos-texts .hos-corner-page .hos-i { display: none; }
     /* What a column's icon is, beside it (cornerLine; widgets/hint.rs line): its name in bold, then
        what it does, as one line with it; on the right the same from the right, the name nearest its
@@ -1779,6 +1784,7 @@
   // The four corners (docs/design/navigation-redesign.md 13.8, rung 8): each realm, its corner, colour and groups.
   var NAV_REALM_STYLE = "level";
   var NAV_REALM_ICON_HEIGHT = 44; // how tall a page's icon stands in its corner's column, where there is room (13.25)
+  var NAV_REALM_NAMES_WIDTH = 84; // the widest a corner's column stands with each name under its icon (13.36)
   var NAV_REALMS = [
     { id: "life", label: "Life", key: "realm.life", hint: "Your real life: your things and money, your home plans, notes, calendar and what you are learning. Opens everything in Life.", hintKey: "realm.life_hint", cornerHint: "Opens your Profile: who you are, your wallet, your market and your organisations. Life's pages are the icons below it.", cornerHintKey: "realm.life_corner_hint", page: "profile", icon: "sunflower-ship", corner: "top_left", colour: "--realm-life", groups: [ // i18n-exempt: en.json's words for its key
       { id: "belongings", label: "Belongings", key: "realm.group_belongings", items: [ // i18n-exempt: en.json's words for its key
@@ -2047,18 +2053,17 @@
     var c = String(navPrefs().nav_top_bar || '').toLowerCase();
     return c !== 'menu' && c !== 'rows';
   }
-  // How the corners' own buttons show (13.23, prefs.rs `corner_display`): `both`, `icon` or `text`,
-  // kept under the app's config name; their icons alone while nothing is chosen (the operator's pick
-  // of the two pictures, 2026-12-21).
-  function navCornerDisplay() {
-    var m = String(navPrefs().corner_display_mode || '');
-    return m === 'both' || m === 'text' ? m : 'icon';
+  // How the buttons show, in every bar and the corners' columns (prefs.rs `display`): `both`, `icon` or `text`, kept under
+  // the app's config name.
+  function navDisplay() {
+    var m = String(navPrefs().nav_display_mode || '');
+    return m === 'icon' || m === 'text' ? m : 'both';
   }
   // What the Menu page reads (web/pages/menu-app.js): the same data and rules, never a second copy.
   window.hosNav = {
     tree: NAV_TREE, outside: NAV_OUTSIDE, separators: NAV_SEPARATORS, crumb: NAV_CRUMB, chapters: NAV_CHAPTERS,
     crumbs: navCrumbs, pathWords: navPathWords, separator: navSeparator, normPath: navNormPath,
-    prefs: navPrefs, setPref: navSetPref, topBar: navTopBar, realmsOn: navRealmsOn, isPhone: navIsPhone, cornerDisplay: navCornerDisplay, buttonOf: navButtonOfPath, word: navEntryWord, hint: navEntryHint,
+    prefs: navPrefs, setPref: navSetPref, topBar: navTopBar, realmsOn: navRealmsOn, isPhone: navIsPhone, display: navDisplay, layout: function () { navLayoutCorners(); }, buttonOf: navButtonOfPath, word: navEntryWord, hint: navEntryHint,
     phoneWidth: NAV_PHONE_WIDTH, realms: NAV_REALMS, realmStyle: NAV_REALM_STYLE, inColumn: function (r) { return navInColumn(r); }, paintRealm: navPaintRealm,
   };
 
@@ -2426,9 +2431,9 @@
     var pages = navInColumn(r);
     NAV_COLUMNS[r.corner] = null;
     if (!pages) return null;
-    // How the buttons show (13.23): their icons alone unless chosen otherwise ("How buttons show").
-    var show = navCornerDisplay();
-    var col = navEl('div', 'hos-col' + ({ icon: ' hos-icons', text: ' hos-texts' }[show] || ''), { 'data-corner': r.corner, 'data-realm': r.id, role: 'group', 'aria-label': navEntryWord(r) });
+    // How the buttons show: each name under its icon where the window has the room (13.36, navLayoutCorners).
+    var show = navDisplay();
+    var col = navEl('div', 'hos-col' + { both: ' hos-named', icon: ' hos-icons', text: ' hos-texts' }[show], { 'data-corner': r.corner, 'data-realm': r.id, role: 'group', 'aria-label': navEntryWord(r) });
     navPaintRealm(col, r);
     var at = navButtonOfPath(navNormPath(location.pathname), String(location.hash || ''));
     var links = pages.map(function (e) {
@@ -2464,13 +2469,13 @@
       });
       every.appendChild(navIcon('question', 20));
       every.appendChild(navWords(navWord('nav.show_names'), 'hos-corner-page-word'));
-      // With the icons alone, what it is for stands under it where a button is tall enough (13.34; realm_buttons.rs `under`).
+      // What it is for stands under it, with the icons alone too where a button is tall enough (13.34).
       every.appendChild(navWords(navWord('menu.help'), 'hos-corner-under'));
       every.addEventListener('click', navEveryName);
       col.className += ' hos-col-names';
       col.appendChild(every);
     }
-    NAV_COLUMNS[r.corner] = { el: col, links: links, more: more, chapters: !more.hidden, names: show !== 'icon' };
+    NAV_COLUMNS[r.corner] = { el: col, links: links, more: more, chapters: !more.hidden, show: show };
     return col;
   }
   // Show every button's name, or take the names away (web/shared/every-name.js, loaded on the first press).
@@ -2487,6 +2492,16 @@
   // finger's on a touch screen); where even that is too tall, each column has its share by its count of buttons and its
   // last place is More (System's, which holds the chapters, ends in More and the question mark). Returns the height and how many pages each shows.
   var NAV_COL = { least: 28, touch: 44, gap: 8, word: 40 };
+  // ROOM FOR EACH NAME UNDER ITS ICON (13.36; realm_buttons.rs `named`): `sides` are `{ buttons, columns, room }`, the room
+  // with the slanted ends in it. On a lower window the buttons stand less tall, down to `least`, then the ends (`slant`)
+  // shorter, down to NAV_UNDER.slant. Null where not even that leaves room for every button.
+  var NAV_UNDER = { font: 12, low: 11, line: 1.1, icon: 20, iconLeast: 15, free: 2, pad: 5, slant: 12 };
+  function navNamed(sides, slant, least) {
+    var held = sides.filter(function (s) { return s.buttons > 0; });
+    var end = held.reduce(function (e, s) { return Math.min(e, Math.floor((s.room - s.buttons * least) / s.columns)); }, slant);
+    if (end < Math.min(NAV_UNDER.slant, slant)) return null;
+    return { slant: end, row: held.reduce(function (r, s) { return Math.min(r, Math.floor((s.room - s.columns * end) / s.buttons)); }, NAV_REALM_ICON_HEIGHT) };
+  }
   function navColumns(top, bottom, room, least) {
     var both = [top, bottom];
     var count = function (c) { return c ? c.pages + (c.chapters ? 2 : 0) : 0; };
@@ -2503,6 +2518,20 @@
       return share[k] >= count(c) ? c.pages : Math.max(0, share[k] - (c.chapters ? 2 : 1));
     }) };
   }
+  // The words under a column's icons, the shown ones; the width they ask for at their own size, their room beside them; and
+  // each longer than `room` drawn as much smaller as it takes, never cut.
+  function navUnders(col) {
+    return Array.prototype.filter.call(col.querySelectorAll('.hos-corner-page-word, .hos-corner-under'), function (e) { e.style.fontSize = ''; return e.offsetWidth > 0; });
+  }
+  function navUnderWidth(col) {
+    return navUnders(col).reduce(function (w, e) { return Math.max(w, Math.ceil(e.getBoundingClientRect().width) + 2 * NAV_UNDER.pad); }, 0);
+  }
+  function navUnderFit(col, room, font) {
+    navUnders(col).forEach(function (e) {
+      var w = e.getBoundingClientRect().width;
+      if (w > room) e.style.fontSize = font * room / w + 'px';
+    });
+  }
   // The columns laid out (built by navColumn). The harness lays nothing out: every height reads 0,
   // so every page stands in its column.
   var NAV_COLUMNS = {};
@@ -2514,14 +2543,31 @@
     var least = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? NAV_COL.touch : NAV_COL.least;
     var sides = [['top_left', 'bottom_left', '--hos-side-l'], ['top_right', 'bottom_right', '--hos-side-r']].map(function (s) {
       var cols = [NAV_COLUMNS[s[0]], NAV_COLUMNS[s[1]]].map(function (c) { return c && c.el.isConnected ? c : null; });
-      var ends = cols.filter(Boolean).length;
+      var ends = cols.filter(Boolean).length, room = window.innerHeight - 2 * tall - (ends === 2 ? NAV_COL.gap : 0);
       var fit = navColumns.apply(null, cols.map(function (c) { return c && { pages: c.links.length, chapters: c.chapters }; })
-        .concat([window.innerHeight - 2 * tall - ends * tall - (ends === 2 ? NAV_COL.gap : 0), least]));
-      return { cols: cols, fit: fit, width: s[2] };
+        .concat([room - ends * tall, least]));
+      var buttons = cols.reduce(function (n, c) { return n + (c ? c.links.length + (c.chapters ? 2 : 0) : 0); }, 0);
+      return { cols: cols, fit: fit, width: s[2], buttons: buttons, columns: ends, room: room };
     });
     // One height for both sides, so their icons stand level.
-    var row = Math.min(sides[0].fit.row, sides[1].fit.row);
+    var row = Math.min(sides[0].fit.row, sides[1].fit.row), slant = tall;
+    // Each name under its icon (13.36), its words as large as the reader's text size asks. On a touch screen a finger's
+    // button has room for its name however few of them fit.
+    var u = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16, W = NAV_UNDER;
+    var low = Math.max(least, Math.ceil(W.iconLeast + W.low * W.line * u) + 1);
+    var named = navDisplay() === 'both' && navNamed(sides, tall, low);
+    if (named) {
+      row = named.row;
+      slant = named.slant;
+      sides.forEach(function (s) { s.fit = { row: row, shown: s.cols.map(function (c) { return c ? c.links.length : 0; }) }; });
+    }
+    var under = !!named || navDisplay() === 'both' && row >= low;
+    var font = (row >= NAV_COL.word ? W.font : W.low) * u, line = Math.round(font * W.line);
     root.setProperty('--hos-row-h', row + 'px');
+    root.setProperty('--hos-slant', slant + 'px');
+    root.setProperty('--hos-under-f', font + 'px');
+    root.setProperty('--hos-under-l', line + 'px');
+    root.setProperty('--hos-under-i', Math.min(W.icon, row - line - W.free) + 'px');
     sides.forEach(function (s) {
       var wide = 0;
       s.cols.forEach(function (c, k) {
@@ -2529,14 +2575,18 @@
         c.links.forEach(function (a, i) { a.hidden = i >= s.fit.shown[k]; });
         c.more.hidden = !c.chapters && s.fit.shown[k] >= c.links.length;
         c.el.classList.toggle('hos-tall', row >= NAV_COL.word); // room for the word under the question mark
+        c.el.classList.toggle('hos-named', under);
+        c.el.classList.toggle('hos-icons', !under && c.show !== 'text');
         wide = Math.max(wide, tall);
-        if (!c.names) return;
-        // The names chosen too: as wide as the longest.
+        if (under) wide = Math.max(wide, Math.min(NAV_REALM_NAMES_WIDTH * u, navUnderWidth(c.el)));
+        if (c.show !== 'text') return;
+        // The names alone: as wide as the longest.
         c.el.style.width = 'max-content';
         wide = Math.max(wide, Math.ceil(c.el.getBoundingClientRect().width));
         c.el.style.width = '';
       });
       root.setProperty(s.width, wide + 'px');
+      s.cols.forEach(function (c) { if (c && (under || c.chapters)) navUnderFit(c.el, wide - 2 * W.pad, font); });
     });
     // The clock gives way where the bar has no room for it (clock.rs `fits`), the tabs left out.
     var clock = bar.querySelector('.hos-band-clock'), tabs = navPartsTabs();
@@ -2760,6 +2810,7 @@
   window.hosNav.litRealm = navLitRealm;
   window.hosNav.realmOpens = navRealmOpens;
   window.hosNav.columns = navColumns;
+  window.hosNav.named = navNamed;
   window.hosNav.clockWords = navClockWords;
   function navCornersApply(lit) {
     var on = navTopBar() === 'corners';

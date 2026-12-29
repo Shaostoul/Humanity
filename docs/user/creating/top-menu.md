@@ -133,6 +133,9 @@ Each of the four parts looks like this (shortened):
   of all the part's pages. Any number from 28 to 96: try `56` for bigger targets, `32` to keep them
   close to their corners. With `label_style` set to `diagonal` there are no columns of icons, so a
   corner opens the list of its pages instead. Save, and the corners change at once.
+- `names_width`, beside it (84 as it comes): the widest a corner's column may be with each page's name under its icon. A
+  column is only as wide as its longest name asks, and a name longer than this is drawn smaller, never cut. Any number
+  from 48 to 200: try `110` if your names are long. Where the window is too low for the names, the icons stand alone.
 
 ## Step by step: put Browser first under Apps
 
@@ -218,7 +221,7 @@ entry. The usual causes:
 - A `colour` not among the ten, or an `icon` with no file in `data/gui/icons/`.
 - In `realms`: a category or item in no group, or in two; two parts in one corner; an `items` or `parts` id
   that is no entry of the file; an `icon` with no file; a group with nothing in it; a `page` that is not in one of that part's
-  own groups; `icon_height` below 28 or above 96.
+  own groups; `icon_height` below 28 or above 96; `names_width` below 48 or above 200.
 - A timing outside its range.
 
 When the file is read, the log says `data/gui/navigation.json was saved: the top menu was read again`.

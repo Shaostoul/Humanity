@@ -16,11 +16,15 @@
 //!   the eyes."), with the words level: down the window's side from the top corners, up it from the
 //!   bottom ones, the first page nearest the corner, in the file's order, the realm's own (2026-12-20,
 //!   the operator's for Play's: "Avatar · Home · Colony · Market"; the table of contents keeps A to Z).
-//!   Where the pointer rests or the keyboard lands, its name and what it does open beside it as one line
+//!   Each has its name under its icon (13.36, 2026-12-28, the operator: "Like profile button icon with profile text
+//!   below it", "Yes, make it normal"), a long one a little smaller ([`word_under`]), unless "How buttons show" says otherwise.
+//!   Where the pointer rests or the keyboard lands, what it does opens beside it as one line, its name first where it is not on it
 //!   (widgets/hint.rs `hint_at`). The page on screen is marked in the realm's colour and said
 //!   "selected" to a screen reader. Each button comes with its page: the realm counts the pages this
 //!   app has, so a page not built yet has none.
-//! - **As tall as the window lets them be, then More** ([`columns`]): the two columns on a side of the
+//! - **Room for the names** ([`named`]): on a lower window the buttons stand less tall, down to [`named_least`], then the
+//!   columns' slanted ends get shorter; where not even that leaves room, all four columns show their icons alone.
+//! - **The icons alone, as tall as the window lets them be, then More** ([`columns`]): the two columns on a side of the
 //!   window share its height, every icon as tall as the file's `realms.icon_height` (44 as shipped)
 //!   where they fit, less on a lower window, down to [`ROW_LEAST`]; where even that is too tall, the last place in each column is More, which opens
 //!   the realm's table of contents. A realm whose table of contents ends in the Menu's chapters
@@ -51,11 +55,24 @@ const BUTTON_ID: &str = "nav_realm_buttons";
 const PAD: f32 = 10.0;
 /// The least an icon's button stands tall in a column before More takes the last places ([`columns`]).
 pub const ROW_LEAST: f32 = crate::gui::navigation::ICON_LEAST;
+/// The least a column's slanted end is long with the names under the icons, and the least an icon is tall over its name.
+pub const SLANT_LEAST: f32 = 12.0;
+pub const UNDER_ICON: f32 = 15.0;
+/// From here up a name under an icon is written in the theme's small size, under it a size less; and with the icons alone
+/// the question mark has its word (13.34).
+const UNDER_FULL: f32 = 40.0;
+const UNDER_LOW: f32 = 11.0 / 12.0;
+/// Beside a name under its icon, at each side; the line it stands on, of its size; and the free room over and under both.
+const UNDER_PAD: f32 = 5.0;
+const UNDER_LINE: f32 = 1.1;
+const UNDER_FREE: f32 = 2.0;
 /// More's words and hint (en.json): the Menu's own word, and what More opens.
 const MORE_WORDS: &str = "nav.more";
 const MORE_HINT: &str = "realm.more_hint";
+/// The word under the question mark: what it is for (13.34).
+const HELP_WORDS: &str = "menu.help";
 
-/// How the corners' buttons show this frame (prefs.rs `corner_display`, 13.23), kept in egui's memory
+/// How the corners' buttons show this frame (prefs.rs `display`), kept in egui's memory
 /// for the layout's callers, which have no `GuiState`: set each frame before the corners are drawn
 /// (escape_menu.rs `draw_nav_bar`), so it is the choice itself, never an old copy of it.
 const DISPLAY_KEY: &str = "nav_corner_display";
@@ -67,7 +84,43 @@ pub fn set_display(ctx: &egui::Context, mode: NavDisplayMode) {
 
 /// How the corners' buttons show ([`set_display`]), else their default.
 pub fn display(ctx: &egui::Context) -> NavDisplayMode {
-    ctx.data(|d| d.get_temp(Id::unique(DISPLAY_KEY))).unwrap_or(super::prefs::corner_display(None))
+    ctx.data(|d| d.get_temp(Id::unique(DISPLAY_KEY))).unwrap_or_default()
+}
+
+/// How the four columns' buttons show, all alike, this pass (corners.rs `layout`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Show {
+    /// Their icons alone.
+    #[default]
+    Icons,
+    /// Each with its name under it.
+    Under,
+    /// Their names alone.
+    Words,
+}
+
+/// One side of the window for [`named`]: how many buttons its columns hold, how many columns that is, and the height
+/// they share, their slanted ends included.
+#[derive(Clone, Copy, Debug)]
+pub struct Side {
+    pub buttons: usize,
+    pub columns: f32,
+    pub room: f32,
+}
+
+/// How tall every button stands with its name under its icon, and how long the slanted ends are, both alike on both sides:
+/// `most` and `slant` where they fit; on a lower window the buttons less tall, down to `least`, then the ends
+/// shorter, down to [`SLANT_LEAST`]. None where not even that leaves room for every button.
+pub fn named(sides: &[Side], slant: f32, least: f32, most: f32) -> Option<(f32, f32)> {
+    let held = || sides.iter().filter(|s| s.buttons > 0);
+    let end = held().map(|s| ((s.room - s.buttons as f32 * least) / s.columns).floor()).fold(slant, f32::min);
+    let row = held().map(|s| ((s.room - s.columns * end) / s.buttons as f32).floor()).fold(most, f32::min);
+    (end >= SLANT_LEAST.min(slant)).then_some((row, end))
+}
+
+/// The least a button stands tall with its name under its icon, in the theme's own text sizes: 29 as shipped.
+pub fn named_least(theme: &Theme) -> f32 {
+    (UNDER_ICON + theme.font_size_small * UNDER_LOW * UNDER_LINE + UNDER_FREE).ceil().max(ROW_LEAST)
 }
 
 /// What a press on a realm's corner does.
@@ -193,15 +246,35 @@ pub fn columns(top: Holds, bottom: Holds, room: f32, most: f32) -> (f32, [usize;
     (ROW_LEAST, [shown(top, share[0]), shown(bottom, share[1])])
 }
 
-/// The width `r`'s column asks for with its names showing ([`display`]): its widest button's.
+/// The width `r`'s column asks for with each name under its icon, its buttons `row` tall: its longest name's.
+pub fn under_width(ctx: &egui::Context, theme: &Theme, r: &NavRealm, slots: &[Slot], row: f32) -> f32 {
+    let all = pages(r);
+    let font = FontId::proportional(under_size(theme, row));
+    let wide = |s: &Slot| {
+        let words = match s {
+            Slot::Page(i) => all.get(*i).map_or("", |b| t_dyn(&b.label)),
+            Slot::More => t(MORE_WORDS),
+            Slot::Names => t(HELP_WORDS),
+        };
+        ctx.fonts_mut(|f| f.layout_no_wrap(words.to_string(), font.clone(), egui::Color32::PLACEHOLDER)).size().x
+    };
+    (slots.iter().map(wide).fold(0.0, f32::max) + 2.0 * UNDER_PAD).ceil()
+}
+
+/// The size of a name under its icon in a button `row` tall.
+fn under_size(theme: &Theme, row: f32) -> f32 {
+    theme.font_size_small * if row >= UNDER_FULL { 1.0 } else { UNDER_LOW }
+}
+
+/// The width `r`'s column asks for with its names alone: its widest button's.
 pub fn names_width(ctx: &egui::Context, theme: &Theme, r: &NavRealm, slots: &[Slot]) -> f32 {
-    let (all, more, every, icon) = (pages(r), more_button(), names_button(), display(ctx).show_icon());
+    let (all, more, every) = (pages(r), more_button(), names_button());
     slots
         .iter()
         .map(|s| match s {
-            Slot::Page(i) => all.get(*i).map_or(0.0, |b| button_width(ctx, theme, b, true, icon)),
-            Slot::More => button_width(ctx, theme, &more, true, icon),
-            Slot::Names => button_width(ctx, theme, &every, true, icon),
+            Slot::Page(i) => all.get(*i).map_or(0.0, |b| button_width(ctx, theme, b, true, false)),
+            Slot::More => button_width(ctx, theme, &more, true, false),
+            Slot::Names => button_width(ctx, theme, &every, true, false),
         })
         .fold(0.0, f32::max)
 }
@@ -249,18 +322,17 @@ pub enum Pressed {
 }
 
 /// The realm's buttons where `spots` puts them in its column `rect` (corners.rs `layout`), with their
-/// names or the `icons` alone; `here`: the page on screen's button, marked. What was pressed, if
+/// names and icons as `show` says; `here`: the page on screen's button, marked. What was pressed, if
 /// anything. Made in order, so Tab goes along them from the corner.
 #[allow(clippy::too_many_arguments)]
 ///
 /// `call`: the colour the question mark calls with (13.34), the menu's channeling colour as it reads on its part of the
 /// column (corners.rs `lit_word`): its ink at rest and a ring round it.
 #[allow(clippy::too_many_arguments)]
-pub fn column(ui: &mut egui::Ui, theme: &Theme, r: &NavRealm, spots: &[(Slot, Rect)], rect: Rect, icons: bool, here: Option<&str>, call: egui::Color32) -> Option<Pressed> {
+pub fn column(ui: &mut egui::Ui, theme: &Theme, r: &NavRealm, spots: &[(Slot, Rect)], rect: Rect, show: Show, here: Option<&str>, call: egui::Color32) -> Option<Pressed> {
     let shades = corners::shades(theme, r);
     let font = FontId::proportional(theme.font_size_body);
     let (all, more, every) = (pages(r), more_button(), names_button());
-    let pictures = icons || display(ui.ctx()).show_icon();
     let side = Beside { column: rect, right: !r.corner.left() };
     let mut pressed = None;
     for (slot, at) in spots {
@@ -278,7 +350,14 @@ pub fn column(ui: &mut egui::Ui, theme: &Theme, r: &NavRealm, spots: &[(Slot, Re
             Slot::Names => crate::gui::widgets::hint::every::on(ui.ctx()),
         };
         let ground = if *slot == Slot::Names { Ground::Calling(shades, call) } else { Ground::Corner(shades) };
-        if paint_button(ui, theme, b, id, *at, icon.filter(|_| pictures), !icons, marked, ground, &font, Some(side)).clicked() {
+        // The question mark says what it is for under it, with the icons alone too where there is room (13.34).
+        let under = match slot {
+            Slot::Names if show == Show::Under || show == Show::Icons && at.height() >= UNDER_FULL => Some(t(HELP_WORDS)),
+            _ if show == Show::Under => Some(t_dyn(&b.label)),
+            _ => None,
+        };
+        let words = show == Show::Words;
+        if paint_button(ui, theme, b, id, *at, icon.filter(|_| !words), words, under, marked, ground, &font, Some(side)).clicked() {
             pressed = Some(match slot {
                 Slot::More => Pressed::More,
                 Slot::Names => Pressed::Names,
@@ -337,29 +416,30 @@ pub(crate) fn names_id() -> Id {
     Id::unique((BUTTON_ID, "names"))
 }
 
-/// One button in `rect`: its icon (`icon`, its painter; None with the names alone), its name (`name`), its hint; marked in the
+/// One button in `rect`: its icon (`icon`, its painter; None with the names alone), its name after it (`name`) or the word
+/// `under` it, its hint, which says its name first where neither does; marked in the
 /// realm's colour when it is the page on screen (`here`; `ground` says how). Its screen-reader name is its words either
 /// way. `side`: the column it stands in, beside which its hint opens; None for one in a strip.
 #[allow(clippy::too_many_arguments)]
-pub(super) fn paint_button(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, id: Id, rect: Rect, icon: Option<Icon>, name: bool, here: bool, ground: Ground, font: &FontId, side: Option<Beside>) -> Response {
+pub(super) fn paint_button(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, id: Id, rect: Rect, icon: Option<Icon>, name: bool, under: Option<&str>, here: bool, ground: Ground, font: &FontId, side: Option<Beside>) -> Response {
     let words = t_dyn(&b.label);
     let resp = em::named(ui.interact(rect, id, Sense::click()), true, Some(here), words);
-    let resp = if name { resp } else { resp.called(words) };
+    let resp = if name || under == Some(words) { resp } else { resp.called(words) };
     let resp = match side.map(|s| s.spot(rect)) {
         Some((at, pivot)) => resp.hint_at(at, pivot, &b.hint),
         None => resp.hint_dyn(&b.hint),
     };
-    face(ui.painter(), theme, rect, &resp, icon, name.then_some((words, font)), here, ground, side.is_some_and(|s| s.right));
+    face(ui.painter(), theme, rect, &resp, icon, name.then_some((words, font)), under, here, ground, side.is_some_and(|s| s.right));
     resp
 }
 
-/// How a button in a column or a strip looks in `rect`: its icon, its name after it (with its font),
+/// How a button in a column or a strip looks in `rect`: its icon, its name after it (with its font) or the word `below` it,
 /// `marked` when it is the one on screen (or open), as its `ground` says, lit under the pointer and ringed
 /// while it holds the keyboard. From the right end leftward where `right` (a column at the window's
 /// right side: the icon and the mark at the window's edge). The language button and its list look so
 /// too (language_button.rs).
 #[allow(clippy::too_many_arguments)]
-pub(super) fn face(p: &Painter, theme: &Theme, rect: Rect, resp: &Response, icon: Option<Icon>, name: Option<(&str, &FontId)>, marked: bool, ground: Ground, right: bool) {
+pub(super) fn face(p: &Painter, theme: &Theme, rect: Rect, resp: &Response, icon: Option<Icon>, name: Option<(&str, &FontId)>, below: Option<&str>, marked: bool, ground: Ground, right: bool) {
     let under = resp.hovered() || resp.has_focus();
     // The mark's fill and its bar at the window's edge; the fill under the pointer; the ink on either,
     // and at rest.
@@ -390,7 +470,8 @@ pub(super) fn face(p: &Painter, theme: &Theme, rect: Rect, resp: &Response, icon
         p.rect_stroke(rect, CornerRadius::same(5), Stroke::new(2.0, call), egui::StrokeKind::Inside);
     }
     let ink = if marked || under { ink } else { quiet };
-    let size = theme.nav_icon_size;
+    let word = below.filter(|_| icon.is_some()).map(|w| word_under(p, theme, rect, w, ink));
+    let size = word.as_ref().map_or(theme.nav_icon_size, |w| w.icon);
     // Alone it stands in the middle; with its name, at the end the button starts from.
     let ix = match (name.is_some(), right) {
         (false, _) => rect.center().x - size * 0.5,
@@ -398,14 +479,12 @@ pub(super) fn face(p: &Painter, theme: &Theme, rect: Rect, resp: &Response, icon
         (true, true) => rect.right() - PAD - size,
     };
     let pictured = icon.is_some();
-    // The word under a button that calls for the eye, its icon alone and room for both (13.34).
-    let word = matches!(ground, Ground::Calling(..)).then(|| word_under(p, theme, rect, size, ink)).flatten().filter(|_| pictured && name.is_none());
-    let top = rect.center().y - 0.5 * (size + word.as_ref().map_or(0.0, |g| g.size().y));
+    let top = rect.center().y - 0.5 * (size + word.as_ref().map_or(0.0, |w| w.line));
     if let Some(icon) = icon {
         icon.paint_as(p, Rect::from_min_size(egui::pos2(ix, top), Vec2::splat(size)), ink, marked);
     }
-    if let Some(g) = word {
-        p.galley(egui::pos2(rect.center().x - 0.5 * g.size().x, top + size), g, ink);
+    if let Some(w) = word {
+        p.galley(egui::pos2(rect.center().x - 0.5 * w.words.size().x, top + size + 0.5 * (w.line - w.words.size().y)), w.words, ink);
     }
     if let Some((words, font)) = name {
         let g = p.layout_no_wrap(words.to_string(), font.clone(), ink);
@@ -415,15 +494,22 @@ pub(super) fn face(p: &Painter, theme: &Theme, rect: Rect, resp: &Response, icon
     }
 }
 
-/// What the question mark is for, small, to stand under its icon (`size`) in `rect` (13.34, the operator, 2026-12-28: "Maybe
-/// we should also include text below it? Like "help"?"), a long word of another language smaller still; None where the button
-/// is too low for both, its name and hint beside it then as ever.
-fn word_under(p: &Painter, theme: &Theme, rect: Rect, size: f32, ink: egui::Color32) -> Option<std::sync::Arc<egui::Galley>> {
-    let word = |font: f32| p.layout_no_wrap(t("menu.help").to_string(), FontId::proportional(font), ink);
-    let g = word(theme.font_size_small);
-    let room = rect.width() - 6.0;
-    let g = if g.size().x > room { word(theme.font_size_small * room / g.size().x) } else { g };
-    (size + g.size().y + 4.0 <= rect.height()).then_some(g)
+/// A word under a button's icon ([`word_under`]): the icon's size, the word laid out, and the height it stands on.
+struct Under {
+    icon: f32,
+    words: std::sync::Arc<egui::Galley>,
+    line: f32,
+}
+
+/// `words` to stand under the icon in `rect` (13.36), whole: a long one drawn as much smaller as the button's width asks,
+/// never cut. The icon has the height the word leaves it, up to the theme's own size.
+fn word_under(p: &Painter, theme: &Theme, rect: Rect, words: &str, ink: egui::Color32) -> Under {
+    let laid = |font: f32| p.layout_no_wrap(words.to_string(), FontId::proportional(font), ink);
+    let font = under_size(theme, rect.height());
+    let (g, room) = (laid(font), rect.width() - 2.0 * UNDER_PAD);
+    let words = if g.size().x > room { laid(font * room / g.size().x) } else { g };
+    let line = font * UNDER_LINE;
+    Under { icon: (rect.height() - line - UNDER_FREE).min(theme.nav_icon_size), words, line }
 }
 
 /// The shipped menu with the bottom-left corner's realm (Play) holding exactly `n` pages, for a test

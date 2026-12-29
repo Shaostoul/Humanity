@@ -271,13 +271,14 @@ pub struct Placed {
 }
 
 /// Every realm's [`Placed`] this pass, in the file's order, the two side bars' widths (0 for a side
-/// with no column), and whether the icons stand alone.
+/// with no column), how the columns' buttons show, and how long each column's slanted end is.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Layout {
     pub placed: Vec<Placed>,
     pub left: f32,
     pub right: f32,
-    pub icons: bool,
+    pub show: rb::Show,
+    pub slant: f32,
 }
 
 /// The corners' layout this pass (13.25): each side's two columns share the window's height
@@ -300,20 +301,26 @@ pub fn layout(ctx: &egui::Context, theme: &Theme, menu: &Menu) -> Arc<Layout> {
 }
 
 /// [`layout`], worked out: the buttons' height both sides share, so their icons stand level; how many
-/// pages each column shows; and each side bar's width, the bars' height for the icons alone.
+/// pages each column shows; and each side bar's width, the bars' height for the icons alone. With each name under its
+/// icon chosen (13.36) every page shows and the slanted ends give way first (realm_buttons.rs `named`); where the window
+/// is too low for that, all four go back to the icons alone.
 fn work_out(ctx: &egui::Context, theme: &Theme, menu: &Menu, screen: Rect, h: f32) -> Layout {
     // A column starts past its corner's triangle, which is the bar's height with the words level.
     let start = side(ctx, theme, menu.file.realms.label_style);
     let held: Vec<rb::Holds> = menu.realms.iter().map(|r| rb::holds(menu, r)).collect();
     let most = menu.file.realms.icon_height;
+    let chosen = rb::display(ctx);
     let mut row = most;
     let mut slots: Vec<Vec<rb::Slot>> = vec![Vec::new(); menu.realms.len()];
+    let mut sides = Vec::new();
     for (top, bottom) in [(Corner::TopLeft, Corner::BottomLeft), (Corner::TopRight, Corner::BottomRight)] {
         let ends = [top, bottom].map(|c| menu.realms.iter().position(|r| r.corner == c));
         let two = ends.map(|i| i.map_or(rb::Holds::default(), |i| held[i]));
         let columns = two.iter().filter(|c| c.count() > 0).count() as f32;
         let gap = if columns > 1.0 { COLUMN_GAP } else { 0.0 };
-        let (tall, shown) = rb::columns(two[0], two[1], screen.height() - 2.0 * start - columns * h - gap, most);
+        let room = screen.height() - 2.0 * start - gap;
+        sides.push(rb::Side { buttons: two[0].count() + two[1].count(), columns, room });
+        let (tall, shown) = rb::columns(two[0], two[1], room - columns * h, most);
         row = row.min(tall);
         for (i, shown) in ends.into_iter().zip(shown) {
             if let Some(i) = i {
@@ -321,13 +328,31 @@ fn work_out(ctx: &egui::Context, theme: &Theme, menu: &Menu, screen: Rect, h: f3
             }
         }
     }
-    // One side bar's width, with the names or the icons alone.
-    let width = |left: bool, names: bool| {
-        let mine = menu.realms.iter().zip(&slots).filter(|(r, s)| r.corner.left() == left && !s.is_empty());
-        mine.map(|(r, s)| if names { rb::names_width(ctx, theme, r, s).max(h) } else { h }).fold(0.0, f32::max)
+    let mut slant = h;
+    let mut show = match chosen {
+        crate::gui::NavDisplayMode::TextOnly => rb::Show::Words,
+        _ => rb::Show::Icons,
     };
-    let names = rb::display(ctx).show_label() && width(true, true) + width(false, true) <= screen.width() * NAMES_SHARE;
-    let (left, right) = (width(true, names), width(false, names));
+    let widest = menu.file.realms.names_width.max(h);
+    let both = chosen == crate::gui::NavDisplayMode::Both && 2.0 * widest <= screen.width() * NAMES_SHARE;
+    if let Some((tall, end)) = both.then(|| rb::named(&sides, h, rb::named_least(theme), most)).flatten() {
+        (row, slant, show) = (tall, end, rb::Show::Under);
+        slots = held.iter().map(|c| c.slots(c.pages)).collect();
+    }
+    // One side bar's width: the icons' own, or what the names ask.
+    let width = |left: bool, show: rb::Show| {
+        let mine = menu.realms.iter().zip(&slots).filter(|(r, s)| r.corner.left() == left && !s.is_empty());
+        let one = |r: &NavRealm, s: &[rb::Slot]| match show {
+            rb::Show::Icons => h,
+            rb::Show::Words => rb::names_width(ctx, theme, r, s).max(h),
+            rb::Show::Under => rb::under_width(ctx, theme, r, s, row).clamp(h, widest),
+        };
+        mine.map(|(r, s)| one(r, s)).fold(0.0, f32::max)
+    };
+    if width(true, show) + width(false, show) > screen.width() * NAMES_SHARE {
+        show = rb::Show::Icons;
+    }
+    let (left, right) = (width(true, show), width(false, show));
     let placed = menu
         .realms
         .iter()
@@ -342,12 +367,12 @@ fn work_out(ctx: &egui::Context, theme: &Theme, menu: &Menu, screen: Rect, h: f3
                 }
             };
             let at = |from: f32, to: f32| Rect::from_x_y_ranges(xs.clone(), ys(from, to));
-            let column = (!slots.is_empty()).then(|| at(0.0, slots.len() as f32 * row + h));
+            let column = (!slots.is_empty()).then(|| at(0.0, slots.len() as f32 * row + slant));
             let spots = slots.into_iter().enumerate().map(|(k, s)| (s, at(k as f32 * row, (k + 1) as f32 * row))).collect();
             Placed { own: own_cell(ctx, theme, menu, r), spots, column }
         })
         .collect();
-    Layout { placed, left, right, icons: !names }
+    Layout { placed, left, right, show, slant }
 }
 
 /// One realm's corner alone ([`cell`], its word measured): its click area with the words level.
@@ -785,9 +810,8 @@ fn sections<'m>(ctx: &egui::Context, theme: &Theme, menu: &'m Menu) -> Vec<(&'m 
 
 /// Every corner's column this frame with its realm ([`column_shape`]).
 fn column_shapes<'m>(ctx: &egui::Context, theme: &Theme, menu: &'m Menu) -> Vec<(&'m NavRealm, Vec<Pos2>)> {
-    let h = row_height(ctx, theme);
     let l = layout(ctx, theme, menu);
-    menu.realms.iter().zip(&l.placed).filter_map(|(r, p)| p.column.map(|c| (r, column_shape(r.corner, c, h)))).collect()
+    menu.realms.iter().zip(&l.placed).filter_map(|(r, p)| p.column.map(|c| (r, column_shape(r.corner, c, l.slant)))).collect()
 }
 
 /// The sections of the corners in one bar (the top one, or the bottom), painted on that bar's painter
@@ -1030,7 +1054,7 @@ fn draw_corners(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, which:
         let p = &placed.placed[i];
         let word = (lit == Some(i)).then(|| lit_word(ctx, theme, state.acting.attack_pulse_active, shades(theme, r).deep));
         let (pressed, stop) = corner(ctx, theme, &menu, r, p.own, word);
-        match column(ctx, theme, r, p, placed.icons, here.as_deref(), state.acting.attack_pulse_active) {
+        match column(ctx, theme, r, p, &placed, here.as_deref(), state.acting.attack_pulse_active) {
             Some(rb::Pressed::Page(b)) => page = Some(b),
             Some(rb::Pressed::More) => chosen = Some(r.id.clone()),
             Some(rb::Pressed::Names) => crate::gui::widgets::hint::every::toggle(ctx),
@@ -1089,9 +1113,9 @@ fn bottom_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 /// One realm's column (13.25) where the layout put it (`p`): its ground, a step darker than its corner's word, edged in its realm's colour down
 /// its inner side and along its slanted end, and its buttons (realm_buttons.rs `column`), on the corners'
 /// own layer. What was pressed in it, if anything.
-fn column(ctx: &egui::Context, theme: &Theme, r: &NavRealm, p: &Placed, icons: bool, here: Option<&str>, attack_pulse: bool) -> Option<rb::Pressed> {
+fn column(ctx: &egui::Context, theme: &Theme, r: &NavRealm, p: &Placed, all: &Layout, here: Option<&str>, attack_pulse: bool) -> Option<rb::Pressed> {
     let rect = p.column?;
-    let shape = column_shape(r.corner, rect, row_height(ctx, theme));
+    let shape = column_shape(r.corner, rect, all.slant);
     layers::area(ctx, Id::unique(("nav_corner_column", r.id.as_str())), Layer::Primary)
         .fixed_pos(rect.min)
         .sense(Sense::hover())
@@ -1105,12 +1129,12 @@ fn column(ctx: &egui::Context, theme: &Theme, r: &NavRealm, p: &Placed, icons: b
             if let Some((_, at)) = p.spots.iter().find(|(s, _)| *s == rb::Slot::Names) {
                 // The question mark's part, its slanted end included, a step darker (13.33).
                 let end = if r.corner.top() { rect.with_min_y(at.top()) } else { rect.with_max_y(at.bottom()) };
-                ui.painter().add(Shape::convex_polygon(column_shape(r.corner, end, row_height(ctx, theme)), shades(theme, r).end(), Stroke::NONE));
+                ui.painter().add(Shape::convex_polygon(column_shape(r.corner, end, all.slant), shades(theme, r).end(), Stroke::NONE));
             }
             ui.painter().add(Shape::line(along, line));
             // The question mark in the menu's moving colours (13.34), read on its own darker part.
             let call = lit_word(ctx, theme, attack_pulse, shades(theme, r).end());
-            rb::column(ui, theme, r, &p.spots, rect, icons, here, call)
+            rb::column(ui, theme, r, &p.spots, rect, all.show, here, call)
         })
         .inner
 }
