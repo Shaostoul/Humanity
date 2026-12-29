@@ -269,6 +269,37 @@ mod tests {
         let nearest = 1.5 - 0.5 * of("CLOUD_V2_JITTER") - of("CLOUD_V2_ROW_WANDER") - 0.5 * of("CLOUD_V2_MAX_CELL_SPAN");
         assert!(0.5 * of("CLOUD_V2_STRETCH") <= nearest, "a stretch may be {} cells long", 2.0 * nearest);
         assert!(shader.contains("let half_cells = select(0.0, 0.5 * left_m / small_m, along);"), "the cells lie round its middle");
+        // And no kind's widest is wider than that: storm clouds stood 2.5 cells wide until 2026-12-28, and lost their rims in straight lines.
+        let four = |after: &str, name: &str| -> Vec<f32> {
+            let own = shader.split_once(after).unwrap_or_else(|| panic!("no {after}")).1;
+            let list = own.split_once(&format!("var {name} = array<f32, 4>(")).expect("its list").1.split_once(')').expect("its end").0;
+            list.split(',').map(|n| n.trim().parse().expect("a number")).collect()
+        };
+        let (cells_km, widest_m) = (four("fn cv2_cell_km(", "t"), four("fn cv2_highest_m(", "w"));
+        for (kind, (cell, wide)) in cells_km.iter().zip(&widest_m).enumerate() {
+            let cells = wide / (cell * 1000.0);
+            assert!(cells <= of("CLOUD_V2_MAX_CELL_SPAN") + 1e-3, "kind {kind}: its widest cloud is {cells} cells wide");
+        }
+    }
+
+    /// Clouds grow small before they are gone (BUG-867), and still cover as much of the sky as the weather says.
+    #[test]
+    fn small_clouds_at_the_edge_leave_the_sky_as_full() {
+        let shader = part("41-cloud-bodies.wgsl");
+        let of = |name| number(&shader, name);
+        let (ramp, power) = (of("CLOUD_V2_RAMP"), of("CLOUD_V2_RAMP_POWER"));
+        let full = ramp * of("CLOUD_V2_RAMP_KEEPS");
+        for wanted in [0.02, 0.05, 0.1, 0.16, 0.3, 0.5, 0.8] {
+            let chance = if wanted < full { ramp * (wanted / full).powf(power) } else { wanted + ramp - full };
+            // Every draw from 0 to 1, and the ground its cloud has of a whole one's.
+            let ground = |k: i32| {
+                let x = ((chance - (k as f32 + 0.5) / 4000.0) / ramp).clamp(0.0, 1.0);
+                (x * (2.0 - x)).powi(2)
+            };
+            let got = (0..4000).map(ground).sum::<f32>() / 4000.0;
+            assert!((got - wanted).abs() < 0.01, "{wanted} of the sky wanted, {got} got");
+        }
+        assert!(shader.contains("arch_g.width_m = arch_g.width_m * whole;"), "a cloud there or not at all is cut off straight");
     }
 
     /// To eyes that have got used to a violet evening white looks green: with the Sun down a cloud's shade has the sky's colour whole.
