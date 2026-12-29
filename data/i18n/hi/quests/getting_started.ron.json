@@ -1,0 +1,17 @@
+{
+  "words": {
+    "name/First Steps": "पहले कदम",
+    "description/Your first ten minutes aboard: check on yourself, eat, plant, make a tool, bring home a load of asteroid rock and make iron of it, build something, then step out of your own front door.": "जहाज़ पर आपके पहले दस मिनट: अपना हाल देखें, कुछ खाएँ, कुछ बोएँ, एक औज़ार बनाएँ, क्षुद्रग्रह की चट्टान की एक खेप घर लाएँ और उससे लोहा बनाएँ, कोई चीज़ खड़ी करें, फिर अपने घर के मुख्य दरवाज़े से बाहर कदम रखें।",
+    "description/Check your vitals: press I, see Avatar > Status": "अपने शरीर की हालत देखें: I दबाएँ, अवतार > स्टेटस पर जाएँ",
+    "description/Eat something: press I, click a Basic Ration, then Eat": "कुछ खाएँ: I दबाएँ, “सादा राशन” पर क्लिक करें, फिर “खाएँ” पर",
+    "description/Plant: I > Your home > Garden > Variety Greens and Beans": "कुछ बोएँ: I > आपका घर > बगीचा > मिले-जुले साग और बीन्स",
+    "description/Craft a tool: I > Workshop > Carve Fishing Rod > Craft": "एक औज़ार बनाएँ: I > वर्कशॉप > मछली पकड़ने की छड़ी तराशना > बनाएँ",
+    "description/Get rock: I > Your home > Mining > M-12 > Launch drone": "चट्टान लाएँ: I > आपका घर > खुदाई > M-12 > ड्रोन भेजें",
+    "description/Get iron: Workshop > Refine Metallic Rock, or just wait": "लोहा पाएँ: वर्कशॉप > धातु वाली चट्टान साफ़ करना, या बस इंतज़ार करें",
+    "description/Build a chest: Workshop > Structures > Build, aim, then E": "संदूक बनाएँ: वर्कशॉप > ढाँचे > बनाएँ, जगह पर निशाना रखें, फिर E",
+    "description/Step out your front door and look out on {front_door_opens_on}": "अपने मुख्य दरवाज़े से बाहर कदम रखें और सामने देखें: {front_door_opens_on}",
+    "name/Toolsmith": "औज़ार गढ़ना",
+    "description/Put your metal to work, forge your first hand tool.": "अपनी धातु को काम में लगाएँ, अपने हाथ का पहला औज़ार गढ़ें।",
+    "description/Forge a hammer: I > Workshop > Craft Hammer > Craft": "हथौड़ा गढ़ें: I > वर्कशॉप > हथौड़ा बनाना > बनाएँ"
+  }
+}
