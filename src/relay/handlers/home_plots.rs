@@ -996,6 +996,28 @@ mod tests {
         let a = go("dee0de", homes[6].clone()).await;
         assert_eq!((a.chose, a.moved, a.refused, a.plot, lives("dee0de")), (false, false, Some(HomeRefusal::Taken), None, None));
 
+        // Coming in gives nobody a home (the operator, 2026-12-24: "We'll have people go through the in-game sign-up process to claim their
+        // first home"): Eve is a guest at the first town's map, told that there are homes to pick, until she picks one; then it is hers, and
+        // she arrives there every time.
+        {
+            let w = state.game_world.read().await;
+            let eve = JoinHome { ship_hash: Some(w.ship_plots.ship_hash.clone()), ..Default::default() };
+            let comes = |key: &str| w.assign_home(&state.db, key, &eve);
+            let (first, mut welcome) = (comes("e7e7e7"), serde_json::json!({}));
+            first.add_to_welcome(&mut welcome);
+            assert_eq!((first.plot, lives("e7e7e7")), (None, None), "given a home by coming in");
+            assert!(w.ship_plots.arrivals.spots.contains(&glam::Vec3::from(first.spawn)), "at the map: {:?}", first.spawn);
+            assert!(welcome["home_free"]["homestead"].as_u64() > Some(0) && welcome.get("home_full").is_none() && welcome.get("home_not_open").is_none(), "{welcome}");
+            let cy = comes("c1c1c1").plot.expect("whoever has one arrives there");
+            assert_eq!(cy.id, homes[6]);
+            drop(w);
+            let last = homes.last().unwrap();
+            let a = go("e7e7e7", last.clone()).await;
+            assert_eq!((a.chose, a.plot.map(|p| p.id)), (true, Some(last.clone())));
+            let w = state.game_world.read().await;
+            assert_eq!(w.assign_home(&state.db, "e7e7e7", &eve).plot.map(|p| p.id).as_ref(), Some(last), "hers now");
+        }
+
         // Ann and Bo live in the first two homes; Ann stands aboard with a wall on her plot.
         let entity = {
             let mut w = state.game_world.write().await;

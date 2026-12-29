@@ -2464,10 +2464,10 @@ pub async fn handle_game_join(
     if !crate::relay::world_line::let_in(state, &world, my_key, from) {
         return;
     }
-    // Their home on the ship (increment 1b): for a join naming this ship, the plot they hold,
-    // else the first free one; else a guest spot in the Commons; at their own door
-    // (game_state.rs JoinHome). Asked on a rejoin too, so every welcome names it. On a full ship a home whose holder
-    // stays away goes to them, and whoever comes back finds their things again (homes_away.rs).
+    // Their home on the ship (increment 1b): for a join naming this ship, the plot they hold, at
+    // their own door; else a guest's spot by the map in the first town's square, where they pick one
+    // (game_state.rs `assign_home`). Asked on a rejoin too, so every welcome names it. On a full ship a home whose holder
+    // stays away is free for them, and whoever comes back finds their things again (homes_away.rs).
     super::homes_away::before_join(state, &mut world, my_key, &mut join_home);
     super::home_shared::lives_there(state, &world, my_key, &mut join_home); // or they stand in a home they share (2026-12-25)
     let home = world.assign_home(&state.db, my_key, &join_home);

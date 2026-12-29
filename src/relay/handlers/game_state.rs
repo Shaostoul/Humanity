@@ -1269,14 +1269,14 @@ impl GameWorld {
     }
 
     /// Where a joining player lives and arrives (increment 1b): for a join naming this ship
-    /// (`JoinHome`), the plot they hold on it, whatever its kind, else the first free plot of the
-    /// kind their `start` asks for (increment 6: a cabin for "cabin", a homestead for nothing or
-    /// for a start nobody may choose, `Starts::resolve`), claimed now (`Storage::claim_plot`,
-    /// one plot per player and one player per plot, enforced by the table), arriving at their
-    /// own home's door on it, else in its middle. With no plot of that kind free, or for a join
-    /// naming no ship, they are a guest, at a free spot by the map in the first town's square
-    /// (`humanity_ship::arrivals`), and a guest's welcome says which kinds
-    /// are free (`add_to_welcome`). A join naming ANOTHER ship never gets here (refused at the
+    /// (`JoinHome`), the plot they hold on it, whatever its kind, arriving at their own home's door on
+    /// it, else in its middle. NOBODY IS GIVEN A HOME BY COMING IN (the operator, 2026-12-24: "We'll have
+    /// people go through the in-game sign-up process to claim their first home"): whoever has none, or
+    /// names no ship, is a guest, at a free spot by the map in the first town's square
+    /// (`humanity_ship::arrivals`; the operator, 2026-12-27: "Let's have people spawn randomly at the town
+    /// square at the map of the ring. Town 1."), and picks one there, on Your home or under Where you live
+    /// (home_plots.rs `answer_home`, `move_house`). A guest's welcome says which kinds are free
+    /// (`add_to_welcome`). A join naming ANOTHER ship never gets here (refused at the
     /// join). A storage error makes them a guest too (logged): a join is never refused over a
     /// plot.
     pub fn assign_home(&self, db: &crate::relay::storage::Storage, owner_key: &str, join: &JoinHome) -> HomeAssignment {
@@ -1284,26 +1284,15 @@ impl GameWorld {
         let asked = self.start_asked(join);
         let all: Vec<&str> = sp.plots.iter().map(|p| p.id.as_str()).collect();
         let owner = plot_owner_id(owner_key);
-        let (mut full, mut not_open) = (None, false);
-        let held = if all.is_empty() {
-            None
-        } else if !is_this_ship(sp, join) {
-            tracing::info!("Game: a player names no ship (or not ours, {}); a guest, no plot claimed", sp.ship_hash);
-            None
+        let aboard = !all.is_empty() && is_this_ship(sp, join);
+        let held = if aboard {
+            db.held_by(&sp.ship_id, &owner).unwrap_or_else(|e| {
+                tracing::warn!("Game: could not read who lives where: {e}; joining as a guest");
+                None
+            })
         } else {
-            // Whoever holds one keeps it; while homes are not open a new one goes only to the person it is held for.
-            match db.claim_plot(&sp.ship_id, &owner, &all, &super::homes_away::homes_for(self, db, &asked.plot_kind, owner_key)) {
-                Ok(None) => {
-                    not_open = !<super::homes_away::Rules as crate::relay::owner_rules::OwnerRules>::load(db).open;
-                    full = (!not_open).then(|| asked.id.clone());
-                    None
-                }
-                Ok(id) => id,
-                Err(e) => {
-                    tracing::warn!("Game: could not claim a plot: {e}; joining as a guest");
-                    None
-                }
-            }
+            tracing::info!("Game: a player names no ship (or not ours, {}); a guest", sp.ship_hash);
+            None
         };
         let plot = held.and_then(|id| sp.plot(&id).cloned());
         // A respawn's join wakes them at the respawner they chose, when this relay agrees it is
@@ -1327,6 +1316,11 @@ impl GameWorld {
         };
         let start = plot.as_ref().map(|p| start_of_kind(&self.starts, &p.kind)).unwrap_or_default();
         let free = if plot.is_none() && !all.is_empty() { super::homes_away::to_be_had(self, db, owner_key) } else { Vec::new() };
+        // Why a guest can pick none, where that is so: homes are not open (and none is held for them), or none of the kind they ask for is free.
+        let open = <super::homes_away::Rules as crate::relay::owner_rules::OwnerRules>::load(db).open;
+        let guest = aboard && plot.is_none();
+        let not_open = guest && !open && free.iter().all(|(_, n)| *n == 0);
+        let full = (guest && open && !free.iter().any(|(id, n)| *id == asked.id && *n > 0)).then(|| asked.id.clone());
         HomeAssignment { plot, spawn: [spawn.x, spawn.y, spawn.z], start, full, not_open, free }
     }
 
@@ -2068,6 +2062,7 @@ pub(crate) fn with_a_start_not_offered(world: &mut GameWorld) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::relay::handlers::homes_away::picks_and_joins;
 
     /// The world and a fresh plot table of the tests below: the shipped ship with a second kind of
     /// home on its last six plots (`with_a_second_kind`). Until 2026-12-18 this was the shipped
@@ -2117,7 +2112,7 @@ mod tests {
             if let Some(s) = start {
                 raw["start"] = serde_json::json!(s);
             }
-            world.assign_home(&db, key, &JoinHome::from_join(&raw))
+            picks_and_joins(&world, &db, key, &JoinHome::from_join(&raw))
         };
         let near = |a: [f32; 3], b: glam::Vec3| (glam::Vec3::from(a) - b).length() < 1e-3;
         let gs = world.ship_plots.wake_eye("town-centre", None).expect("General Services' pod");
@@ -2140,10 +2135,10 @@ mod tests {
         assert!(near(bo.spawn, pod), "Bo wakes at his street's pod: {:?}", bo.spawn);
 
         // A guest: a join naming no ship holds no plot.
-        let guest = world.assign_home(&db, "e7e7e7", &JoinHome::from_join(&serde_json::json!({ "type": "game_join", "wake": { "place": "home", "at": [1.0, 0.0, 1.0] } })));
+        let guest = picks_and_joins(&world, &db, "e7e7e7", &JoinHome::from_join(&serde_json::json!({ "type": "game_join", "wake": { "place": "home", "at": [1.0, 0.0, 1.0] } })));
         assert!(guest.plot.is_none());
         assert!(near(guest.spawn, gs), "a guest wakes in General Services: {:?}", guest.spawn);
-        let arrives = world.assign_home(&db, "e8e8e8", &JoinHome::from_join(&serde_json::json!({ "type": "game_join" })));
+        let arrives = picks_and_joins(&world, &db, "e8e8e8", &JoinHome::from_join(&serde_json::json!({ "type": "game_join" })));
         assert!(world.ship_plots.arrivals.spots.iter().any(|s| near(arrives.spawn, *s)), "a guest still ARRIVES at the first town's map: {:?}", arrives.spawn);
 
         // The ledger: a line per respawn; none for a plain join.
@@ -2199,7 +2194,7 @@ mod tests {
         let homesteads = world.plot_ids_of_kind("homestead").iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert!(seconds.len() >= 1 && homesteads.len() >= 3, "{seconds:?} {homesteads:?}");
 
-        let ann = world.assign_home(&db, "a11ce0", &join_asking(&world, Some(SECOND_KIND)));
+        let ann = picks_and_joins(&world, &db, "a11ce0", &join_asking(&world, Some(SECOND_KIND)));
         let got = ann.plot.as_ref().map(|p| (p.id.clone(), p.kind.clone()));
         assert_eq!(
             got.as_ref().map(|(_, k)| k.as_str()),
@@ -2215,12 +2210,12 @@ mod tests {
         assert!(spawn.origin.0 <= ann.spawn[0] && ann.spawn[0] <= spawn.origin.0 + spawn.size.0, "she arrives on her plot: {:?}", ann.spawn);
 
         for (key, start, want) in [("b0b0b0", None, &homesteads[0]), ("c1c1c1", Some("palace"), &homesteads[1]), ("deedee", Some(NOT_OFFERED), &homesteads[2])] {
-            let got = world.assign_home(&db, key, &join_asking(&world, start));
+            let got = picks_and_joins(&world, &db, key, &join_asking(&world, start));
             let p = got.plot.as_ref().unwrap_or_else(|| panic!("asking for {start:?} gave no plot"));
             assert_eq!((&p.id, p.kind.as_str(), got.start.as_str()), (want, "homestead", "homestead"), "asking for {start:?}: the default, a homestead");
         }
         // Ann's next join asks for a homestead: she keeps her plot.
-        let again = world.assign_home(&db, "a11ce0", &join_asking(&world, Some("homestead")));
+        let again = picks_and_joins(&world, &db, "a11ce0", &join_asking(&world, Some("homestead")));
         assert_eq!(again.plot.map(|p| p.id), Some(seconds[0].clone()), "a held plot is kept whatever is asked");
 
         // A `start` is read only when it is a start id.
@@ -2251,7 +2246,7 @@ mod tests {
         // Those somebody can have: with more columns open the hens' is one of the ship's homes, and nobody's.
         let homesteads = crate::relay::handlers::homes_away::homes_for(&world, &db, "homestead", "").len() as u64;
         for n in 0..seconds {
-            let got = world.assign_home(&db, &format!("ca{n:04x}"), &join_asking(&world, Some(SECOND_KIND)));
+            let got = picks_and_joins(&world, &db, &format!("ca{n:04x}"), &join_asking(&world, Some(SECOND_KIND)));
             assert_eq!(got.plot.map(|p| p.kind), Some(SECOND_KIND.into()), "second-kind holder {n}");
         }
         let welcome_of = |a: &HomeAssignment| {
@@ -2260,7 +2255,7 @@ mod tests {
             w
         };
 
-        let eve = world.assign_home(&db, "e7e7e7", &join_asking(&world, Some(SECOND_KIND)));
+        let eve = picks_and_joins(&world, &db, "e7e7e7", &join_asking(&world, Some(SECOND_KIND)));
         assert_eq!(eve.plot, None, "no plot of the second kind free: a guest, not a homestead in its place");
         assert!(world.ship_plots.arrivals.spots.contains(&glam::Vec3::from(eve.spawn)), "at the first town's map: {:?}", eve.spawn);
         let w = welcome_of(&eve);
@@ -2269,13 +2264,13 @@ mod tests {
         assert!(w["home_free"].get(NOT_OFFERED).is_none(), "a start not offered is not counted");
 
         // A homestead holder: none of it.
-        let bo = world.assign_home(&db, "b0b0b0", &join_asking(&world, None));
+        let bo = picks_and_joins(&world, &db, "b0b0b0", &join_asking(&world, None));
         let w = welcome_of(&bo);
         assert!(w.get("home_full").is_none() && w.get("home_free").is_none(), "a player with a plot: {w}");
-        let w = welcome_of(&world.assign_home(&db, "b0b0b0", &join_asking(&world, Some(SECOND_KIND))));
+        let w = welcome_of(&picks_and_joins(&world, &db, "b0b0b0", &join_asking(&world, Some(SECOND_KIND))));
         assert!(w.get("home_full").is_none(), "Bo asking for the second kind keeps his homestead and is not told one was full: {w}");
         // A guest whose join named no ship (a scripted player): the counts, no full kind.
-        let w = welcome_of(&world.assign_home(&db, "f00f00", &JoinHome::from_join(&serde_json::json!({ "start": SECOND_KIND }))));
+        let w = welcome_of(&picks_and_joins(&world, &db, "f00f00", &JoinHome::from_join(&serde_json::json!({ "start": SECOND_KIND }))));
         assert!(w.get("home_full").is_none(), "{w}");
         assert_eq!(w["home_free"]["homestead"], homesteads - 1, "Bo's homestead counted as held: {w}");
     }

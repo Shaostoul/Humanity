@@ -2307,8 +2307,13 @@ mod tests {
     }
 
     /// `welcome_after_join` with fields of `extra` added to or replacing the
-    /// game's; a field set to null in `extra` is left out of the join.
+    /// game's; a field set to null in `extra` is left out of the join. Coming in gives nobody a home, so whoever
+    /// names this ship picks the first one of their kind before, as on the game's Where you live card.
     async fn welcome_after_join_with(sock: &mut TestSocket, name: &str, extra: Value) -> Value {
+        if extra.get("ship_hash").is_none() {
+            let start = extra["start"].as_str().unwrap_or("homestead");
+            send_json(sock, serde_json::json!({ "type": "game_choose_home", "start": start })).await;
+        }
         let (g, seen) = game_reply_after_join(sock, name, extra, "game_welcome").await;
         g.unwrap_or_else(|| panic!("no game_welcome for {name}; game messages seen: {seen:?}"))
     }
@@ -2530,15 +2535,15 @@ mod tests {
         assert_eq!(got[1], (Some(ids[1].clone()), Some(ids[0].clone())), "67 first: the plots swap");
     }
 
-    /// Give the homes of the ship nobody holds yet to made-up households, as each one's join would
-    /// (`GameWorld::assign_home`): the ship is full after it, without a connection a household (56 homes
+    /// Give the homes of the ship nobody holds yet to made-up households, who pick one and come in
+    /// (homes_away.rs `picks_and_joins`): the ship is full after it, without a connection a household (56 homes
     /// since 2026-12-23). Each gets a home of their own and arrives on it.
     async fn fill_the_ship(state: &std::sync::Arc<crate::relay::relay::RelayState>) {
         let world = state.game_world.read().await;
         let join = crate::relay::handlers::game_state::JoinHome { ship_hash: Some(world.ship_plots.ship_hash.clone()), ..Default::default() };
         let mut given = std::collections::HashSet::new();
         for n in 0.. {
-            let got = world.assign_home(&state.db, &format!("f111{n:04x}"), &join);
+            let got = crate::relay::handlers::homes_away::picks_and_joins(&world, &state.db, &format!("f111{n:04x}"), &join);
             let Some(plot) = got.plot else { break };
             let [x, _, z] = got.spawn;
             let on = |v: f32, from: f32, size: f32| v >= from && v <= from + size;

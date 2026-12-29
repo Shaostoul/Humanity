@@ -118,9 +118,9 @@ ws.addEventListener('message', (ev) => {
     log('Identify ack', `Server welcomed us (${msg.peers?.length || 0} peers online)`);
     state = 'awaiting_game_welcome';
     // Name the relay's ship in the join, the way the desktop app does: only a
-    // join naming this relay's ship holds a plot of it (ship homes increment 1b,
-    // docs/design/ship-homes-and-logistics.md); one naming none is a guest in
-    // the Commons. The ship is public in /api/server-info.
+    // join naming this relay's ship arrives at the home its player picked there
+    // (docs/design/ship-homes-and-logistics.md); whoever picked none, or names no ship,
+    // is a guest in the first town's square. The ship is public in /api/server-info.
     fetchShip().then((ship) => {
       console.log(ship ? `→ Sending game_join for ship ${ship.id} (${ship.hash})` : '→ Sending game_join as a guest (the relay names no ship)');
       send(ship ? { type: 'game_join', player_name: NAME, ship_hash: ship.hash } : { type: 'game_join', player_name: NAME });

@@ -570,8 +570,8 @@ keep the rest. Staff are told at 50, 75, 90 and 95%. With 0 (as shipped) it only
 **Homes on the ship.** **Days a home is kept** is 30. Nobody loses a home while any is free. Once every home is taken and
 somebody asks for one, the home of the person away longest goes to them, if that person has not signed in here
 for more than 30 days. What they had built is packed and kept, and is put up again on their next home. 0 keeps every
-home for good. **Homes are open** and **Show the map of homes** are off on a new server: until you turn on the first,
-people who join are guests.
+home for good. **Homes are open** and **Show the map of homes** are off on a new server. Joining gives nobody a home: people
+come in as guests and pick one themselves, on that map, once you turn on the first (which turns on the map too).
 
 **New accounts**, under **Flood defense**. When many people sign up from one address in the same hour (a class, a
 village behind one phone mast), the first 5 get in as usual and each further one's device does a short calculation
