@@ -325,7 +325,7 @@ here and built in rungs, each checked side by side before the next: the app's sn
    - `.hos-rows > .hos-row`: shelf.rs list_row, striped, the chosen row the accent at 16 percent.
    - `.hos-section-header`: section_header.
    All are on the website's Widget Playground (`/widgets`), whose buttons and toggle are now the shared
-   ones (its own slide switch, which the app never had, is gone), beside the app's Settings > Widgets.
+   ones (its own slide switch, which the app never had, is gone), beside the app's Theme page (Buttons and sizes).
    The pages move onto them in rung 4.
 
    **Rung 3, third part: the page frame (built 2026-12-20).** `.hos-page`: the whole width with the
@@ -335,7 +335,7 @@ here and built in rungs, each checked side by side before the next: the app's sn
    pages use the whole window, so a page moved onto `.hos-page` in rung 4 does too. It paints no
    ground of its own: the app paints its panel colour (black), and painting that here would hide the
    galaxy, which is the operator's to turn off. The Widget Playground is the first: a page frame
-   whose cards are the shared card (as Settings > Widgets draws its own), its inline hold the shared
+   whose cards are the shared card (as Theme > Buttons and sizes draws its own), its inline hold the shared
    press-and-hold row.
    Tests: `scripts/tests/shared-widgets-web.test.js` (six).
 4. **The pages, in order of use**, each moved onto the widgets of rung 3 and checked side by side: the
@@ -564,7 +564,7 @@ here and built in rungs, each checked side by side before the next: the app's sn
      lists are a data file held to the justfile: three it listed were gone, and two opened the live
      server's database, which is never done. It says how many are online (it said 0 whatever the server
      answered, BUG-641). Its sample buttons went to the Widget Playground, which says the words of the
-     app's Settings > Widgets test bench. The version is the shell's, so a release stamps one file less.
+     app's test bench (Theme > Buttons and sizes). The version is the shell's, so a release stamps one file less.
      Tests: `scripts/tests/ops-look-web.test.js`, five: one seen red on main at b14c3e8c8, four with the
      rule for each taken out.
    - **Server settings, 2026-12-22.** The ADMIN section of the app's page (`server_settings.rs`), its panels in

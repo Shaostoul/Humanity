@@ -632,7 +632,7 @@ For the most nutrition, CSU suggests eating dried food within a year.
 Drying is a procedure in the game since preserving rung 1 (2026-11-21,
 `docs/design/preserving.md`), with a right way and wrong ways.
 
-- **Dry Apples and Dry Carrots** (Avatar > Crafting, at the home's Oven, a utility
+- **Dry Apples and Dry Carrots** (on the Workshop page, at the home's Oven, a utility
   knife in the backpack) dry on a model of water leaving the food: apples
   start at USDA's 85.6% water, carrots at 88.3%, and they are dry at this
   guide's 20% for fruit and 10% for vegetables (`data/food_system.ron`,

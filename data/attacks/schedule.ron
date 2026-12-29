@@ -1,7 +1,8 @@
 // WHEN THE SHIP IS ATTACKED, AND BY WHAT (alien invasions rung 2, 2026-12-22;
 // docs/design/alien-invasions.md, sections 3 and 10). Read by
 // crates/humanity-systems/src/attacks.rs, from this file first and else from the copy in the program.
-// Change it with a text editor: the game reads it again while it runs.
+// Change it with a text editor: the game reads it again a moment after you save. A server reads it only when it
+// starts, for the world everybody shares, so restart the server after a change.
 //
 // How often, how many and whether at all is each person's own: Settings > Gameplay > Attacks. Every
 // time here is time PLAYED, in the world, so nothing starts or goes on while the game is closed.
@@ -9,7 +10,7 @@
 //   first_after_h   hours a new character plays before the first attack can come.
 //   enough_on       on a server: how many people have to be on before one can come, and before the time
 //                   until the next one goes by. In your own world you are enough. 0: none comes there by
-//                   itself, and only the server's owner can start one or hold a drill (Admin).
+//                   itself, and only an admin can start one or hold a drill (Server Settings > Every admin action).
 //   drill           practice, with crew as the attackers: a row of `attacks` that harms nobody and leaves
 //                   everything as it was.
 //     first_after_h   hours a new character plays before the ship holds the first one. Nobody meets a

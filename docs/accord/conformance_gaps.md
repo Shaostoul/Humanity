@@ -18,7 +18,7 @@ the code. Until it closes, a reader is entitled to know.
 **Do not read a silence here as conformance.** This list contains what an audit
 has found. It is not proof that nothing else is missing.
 
-Last reviewed: 2026-12-17 (both governance gaps re-checked in the code: still open, file
+Last reviewed: 2026-12-26 (the block list and who can reach me, below, only); 2026-12-17 (both governance gaps re-checked in the code: still open, file
 references and the trust-score weights unchanged; the contact-consent limits corrected below, since
 blocking now hides a person in the game and the block list covers every server); 2026-12-01 (both governance gaps re-checked in the code: still open, file
 references unchanged); 2026-10-09 (the contact-consent gap closed); before that 2026-09-14, from the library documentation audit recorded in
@@ -97,10 +97,10 @@ the pathway, and nobody could block anyone.
 - **Withdrawable friendship passes** (v0.1466.0): each pass carries a serial and
   what the friend may do; Unfollow and Block withdraw it at once (`cert_revoke`,
   checked by `friend_pass` in `src/relay/handlers/friend_passes.rs`).
-- **Who can reach me** (v0.1467.0): for messages, calls, voice messages and trades, each person
+- **Who can reach me** (v0.1467.0): for messages, calls, voice messages and things held out in the game, each person
   chooses Nobody, People I choose, Friends, Friends and people in my groups, or
   Anyone, and the relay enforces it for everyone, admins included
-  (`src/relay/handlers/reach.rs`). By default only friends can message or trade
+  (`src/relay/handlers/reach.rs`). By default only friends can message or hold something out
   and only chosen people can call.
 - **Block** (v0.1468.0), on both clients, without asking a moderator: it withdraws
   the passes you gave, hides everything from that person, and tells them nothing.
@@ -115,8 +115,10 @@ the pathway, and nobody could block anyone.
   name (since 2026-10-10, `hides_player` in `src/engine/block.rs`), but they still
   stand there and can see you.
 - The block list itself is yours across every server: it is kept encrypted on your
-  own devices and carried to your other devices in notes to yourself
-  (`src/net/block_list.rs`). Who can reach me and the friendship passes are still
+  own devices, and each server you use keeps a copy it cannot read, sealed with a key from your
+  recovery phrase, so every device with that phrase has it, a new one included
+  (`src/net/block_list.rs`, `src/relay/handlers/block_lists.rs`; since 2026-12-24). A device
+  added with a link code has a key of its own, and so a list of its own. Who can reach me and the friendship passes are still
   kept per server; sharing them across federated servers comes with the federation
   work.
 

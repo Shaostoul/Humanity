@@ -1,7 +1,7 @@
 // The effects row: every effect in the game on a stand of its own, along the first street
 // outside your home, so they can all be seen running at once and changed on the spot.
 //
-// It shows while Developer mode is on (Settings, Play mode) and nobody else ever sees it. Save
+// It shows in the Dev play mode (Settings > Gameplay > Play mode) and nobody else ever sees it. Save
 // this file while the game runs and the row moves; a file that does not read is refused, and the
 // row stays as it was. What each effect IS stands in data/particles.ron or in its own file in
 // data/effects/, never here: this file says only where the stands go and how an effect is shown on

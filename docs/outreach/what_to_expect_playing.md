@@ -15,9 +15,10 @@ Your home is a homestead aboard a great ship. Not a barracks, not a
 respawn point: a place that is yours. A garden that feeds you, water and
 power you manage yourself, a kitchen, a workshop, and room to grow.
 
-Nobody hands you rations and nobody sends you a bill. The ship gives you
-ground, light, and water. What you make of them is up to you. Your days
-are your own: tend the garden, cook what you harvested, craft and repair
+There is no money in the game, and nobody sends you a bill. The ship gives
+you ground, light, and water, and it keeps stores where you take what you
+lack and give back what you do not need. What you make of it all is up to
+you. Your days are your own: tend the garden, cook what you harvested, craft and repair
 what you need, and learn whatever pulls at you next.
 
 ## The shape of a day
@@ -36,7 +37,7 @@ really be done, because that is the point of the whole game. What your
 character learns, you learn. The garden in the game works the way a
 garden works.
 
-Afternoon, trade. Your greenhouse made more than you can eat, and a
+Afternoon, share. Your greenhouse made more than you can eat, and a
 neighbor grew something you did not. Surplus moving between neighbors is
 how a street becomes a community, in the game and outside it.
 
@@ -51,7 +52,7 @@ quiet loop is the game.
 ## Playing together
 
 You will have neighbors. Real people, keeping their own homesteads,
-learning the same skills at their own pace. You trade with them, build
+learning the same skills at their own pace. You share with them, build
 alongside them, and ask them how they got their peppers to do that.
 
 Chat is woven through all of it, and it already works today. The same

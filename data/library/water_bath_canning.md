@@ -565,7 +565,7 @@ sugar and whether to sieve.
 Water-bath canning is a procedure in the game since preserving rung 1
 (2026-11-21, `docs/design/preserving.md`).
 
-- **Can Applesauce** (Avatar > Crafting, at the home's Stove, a boiling-water
+- **Can Applesauce** (on the Workshop page, at the home's Stove, a boiling-water
   canner, a canning jar and a utility knife) follows the USDA guide's table
   as NCHFP prints it: pints 15 minutes up to 1,000 ft, 20 to 6,000 ft, 25
   above; quarts 20 to 35 (`data/food_system.ron`, `preserving`). Apples are
