@@ -142,6 +142,11 @@
       });
     });
 
+    var pictureOf = function (icon) {
+      var i = el('hos-i', '');
+      if (window.hosIcon) i.innerHTML = window.hosIcon(icon, 16);
+      return i;
+    };
     var put = function (name, places, pictured) {
       var n = el('hos-tip-name', name);
       if (pictured) {
@@ -163,11 +168,12 @@
       });
       held.forEach(function (e) { free.reserveExact(rect(e)); });
       // From the bar's ends inward, so the names read in the order of their icons.
-      var wordless = held.filter(function (e) { return e.matches('a, button') && e.querySelector('.hos-i') && nameOf(e) && !WORDS.test(e.innerText || ''); });
+      // The language's own short word ("EN") does not say what its button is for.
+      var wordless = held.filter(function (e) { return e.matches('.hos-band-lang') || e.matches('a, button') && e.querySelector('.hos-i') && nameOf(e) && !WORDS.test(e.innerText || ''); });
       var left = wordless.filter(function (e) { return rect(e).cx < wide / 2; });
       left.concat(wordless.slice(left.length).reverse()).forEach(function (e) {
         var at = rect(e);
-        put(nameOf(e), function (w, h) { return free.place(alongABar(wide, at, b, w, h, at.cx < wide / 2)); }, e.querySelector('.hos-i'));
+        put(nameOf(e), function (w, h) { return free.place(alongABar(wide, at, b, w, h, at.cx < wide / 2)); }, e.querySelector('.hos-i') || pictureOf('translate'));
       });
     });
     var empty = function (r) { return !words.some(function (t) { return t.x0 < r.x1 && r.x0 < t.x1 && t.y0 < r.y1 && r.y0 < t.y1; }); };

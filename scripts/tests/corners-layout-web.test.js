@@ -241,7 +241,7 @@ async function named(lang, sizes) {
   const out = [];
   for (const [width, height, px] of sizes) {
     await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
-    const { identifier } = await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('humanity_language', '${lang}'); localStorage.setItem('humanity_settings', JSON.stringify({ fontSizePx: ${px} }))` }, sessionId);
+    const { identifier } = await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('humanity_language', '${lang}'); localStorage.setItem('humanity_settings', JSON.stringify({ sizePercent: ${px * 6.25} }))` }, sessionId);
     await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/profile` }, sessionId);
     await PW.settled(browser.cdp, sessionId);
     out.push(Object.assign({ who: [lang, width, height, px].join(' ') }, await PW.run(browser.cdp, sessionId, async () => {
@@ -367,7 +367,7 @@ test('the question mark shows every name at once, none over another', { skip }, 
       // Its name on it already: the line says what the button does (13.36).
       assert.ok(l && l.says && i.says.startsWith(l.says) && l.at[3] <= i.at[3] + 1, p.who + ': ' + i.name + ' has its line in its own row: ' + JSON.stringify([i.at, l]));
     }
-    for (const n of ['Back', 'Forward', 'Language', 'Notices', 'Chat']) assert.ok(p.seen.some((s) => !s.line && s.name === n), p.who + ': ' + n + ' is named');
+    for (const n of ['Back', 'Forward', 'Language', 'Notices', 'Chat']) assert.ok(p.seen.some((s) => !s.line && (s.name === n || s.name.startsWith(n + ': '))), p.who + ': ' + n + ' is named');
     assert.ok(!p.seen.some((s) => !s.line && s.name === 'Download'), p.who + ': Download shows its own word');
     p.seen.forEach((a, k) => {
       assert.ok(a.at[0] >= 0 && a.at[1] >= 0 && a.at[2] <= p.wide + 0.5 && a.at[3] <= p.high, p.who + ': ' + a.name + ' is in the window');

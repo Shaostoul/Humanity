@@ -71,7 +71,8 @@ fn the_question_mark_shows_every_name() {
                 assert!(beside.abs() < 1.0 && line.height() <= at.height() + 1.5 && (line.center().y - at.center().y).abs() < 1.0, "{who}: {name}'s line goes on from its icon: {line:?}, {at:?}");
             }
         }
-        let mut bars = vec![(t("nav.back"), "nav_back"), (t("nav.forward"), "nav_forward"), (t("nav.language"), "nav_language"), (t("realm.door_label"), "nav_door")];
+        let language = crate::gui::pages::menu::language_button::name();
+        let mut bars = vec![(t("nav.back"), "nav_back"), (t("nav.forward"), "nav_forward"), (language.as_str(), "nav_language"), (t("realm.door_label"), "nav_door")];
         bars.retain(|(_, id)| drawn(&ctx, Id::unique(*id)).is_some());
         assert_eq!(bars.len(), 4, "{who}: the bars' icons");
         for (name, id) in bars {
