@@ -278,7 +278,7 @@
   // twin is src/gui/pages/server_settings/world_line.rs, the same fields in the same order) ──
 
   const LINE_NUMBERS = ['people', 'address_share_percent', 'friends_share_percent', 'turn_seconds', 'kept_minutes', 'idle_minutes_in_line', 'idle_minutes_always'];
-  const LINE_SWITCHES = ['staff_go_ahead', 'members_go_ahead'];
+  const LINE_SWITCHES = ['verified_only', 'staff_go_ahead', 'members_go_ahead'];
 
   function renderLine(view) {
     const box = document.getElementById('line-view');

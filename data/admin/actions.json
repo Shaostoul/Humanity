@@ -520,6 +520,7 @@
         { "name": "kept_minutes", "label": "How long a place is kept for somebody who dropped out (minutes)", "kind": "number", "required": false, "min": 1, "max": 60, "hint": "5" },
         { "name": "idle_minutes_in_line", "label": "Ask whoever does nothing for this long, while others wait (minutes, 0 = never)", "kind": "number", "required": false, "min": 0, "max": 1440, "hint": "15" },
         { "name": "idle_minutes_always", "label": "Ask whoever does nothing for this long, always (minutes, 0 = never)", "kind": "number", "required": false, "min": 0, "max": 1440, "hint": "0" },
+        { "name": "verified_only", "label": "Only verified people may enter the shared world (off = everybody)", "kind": "bool", "required": false },
         { "name": "staff_go_ahead", "label": "Moderators and admins go in without waiting", "kind": "bool", "required": false },
         { "name": "members_go_ahead", "label": "Members stand before newcomers", "kind": "bool", "required": false }
       ],

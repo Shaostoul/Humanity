@@ -6,6 +6,11 @@
 //
 // Chat, the website and playing in your own world are never in this line: it is only for the world everybody shares.
 (
+    // WHO MAY ENTER THE SHARED WORLD. true: verified people only, and moderators, admins and the owner; you give somebody the badge
+    // in Server Settings > Members ("Mark verified"). false: everybody with an account here, for a server you host for friends. Whoever
+    // loses the badge while inside leaves within ten seconds. The chat and the website are open as before either way.
+    verified_only: true,
+
     // The most people who may ever be in the shared world at once. 0: you set none, and the server goes by what it carries:
     // it looks every few seconds whether people see each other move on time, lets more in while they do, and holds the others in
     // the line while they do not. That covers the processor, the connection to the internet and whatever else is slow. How many

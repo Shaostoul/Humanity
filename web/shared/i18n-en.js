@@ -23586,6 +23586,8 @@ window.HOS_I18N_EN = {
     "leave_hint": "Give up your place in line and stay in your own world. You can stand in line again later, at the end.",
     "meanwhile": "You are playing in your own world while you wait. Chat works too.",
     "number": "You are number {{place}} of {{of}} in line",
+    "open_chat": "Open the chat",
+    "open_chat_hint": "Go to the chat. Choose a name there if you have none yet, then write in a channel.",
     "out_closed": "The shared world takes nobody new until {{date}}: this server has nearly used up its traffic for the month and keeps the rest for the chat and the website.",
     "out_full": "The line for the shared world is full right now. Try again in a few minutes.",
     "out_left": "You left the line for the shared world.",
@@ -23598,9 +23600,13 @@ window.HOS_I18N_EN = {
     "stand_hint": "Get a place in line for the shared world on this server, kept under your account.",
     "time_unknown": "We can't tell yet how long it will take: nobody has left the shared world lately.",
     "title": "In line for the shared world",
+    "try_again": "Try again",
+    "try_again_hint": "Asks the server once more whether you may come in. Press it when you have been verified.",
     "turn_left": "There is a place for you in the shared world. It is held for {{time}} more, then the next person gets it.",
     "turn_notice": "It is your turn: there is a place for you in the shared world.",
     "turn_title": "It is your turn",
+    "verified_only": "The shared world here is open to verified people for now. Open the chat, write to {{owner}} in any channel and say where you found us, for example X, Reddit, YouTube or Pump.fun. Everybody can read what you write there. Until then your own world is yours to play in.",
+    "verified_only_nameless": "The shared world here is open to verified people for now. Open the chat, write in any channel to whoever runs this server and say where you found it. Everybody can read what you write there. Until then your own world is yours to play in.",
     "web_gone": "Your place in line is gone, because this page did not ask for it for a while. You can take a new one.",
     "web_in": "You have a place in the shared world. Open the desktop app and enter the world.",
     "web_intro": "Only so many people fit into the shared world at once. When it is full you can take a place in line here, while the app downloads. Your place belongs to your account: when it is your turn, open the app and go in.",
@@ -23641,7 +23647,9 @@ window.HOS_I18N_EN = {
     "title": "The line for the shared world",
     "traffic_fewer": "For now the shared world takes {{people}} at once, so that this month's traffic lasts. See Traffic this month, below.",
     "turn_seconds": "A turn is held for (seconds)",
-    "turn_seconds_hint": "When somebody's turn comes, how long they have to say yes before the next person gets the place."
+    "turn_seconds_hint": "When somebody's turn comes, how long they have to say yes before the next person gets the place.",
+    "verified_only": "Only verified people may enter",
+    "verified_only_hint": "While this is on, only people you marked verified come into the shared world, and moderators, admins and you. Whoever loses the badge leaves within ten seconds. Turn it off to let everybody in, for example on a server you host for friends. The chat and the website stay open to all."
   },
   "links": {
     "join_address": "Address: {{address}}",

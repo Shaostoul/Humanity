@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-28, the shared world is for verified people only (branch claude/verified-only)
+On a new server, and on the official one, only people with the verified badge enter the shared world, and moderators, admins and the owner. Everybody else plays in
+their own world and reads whom to write to in the chat. An owner turns it off in Server Settings > The line for the shared world >
+"Only verified people may enter". Out of date: docs/user/getting-started.md (joining the shared world), the admin guides on hosting for friends and
+on verifying members, data/help on the shared world, docs/STATUS.md. Design: docs/design/flood-defense.md section 15.
+
 ### 2026-12-28, the sunflower: the ship as one sees it from outside (branch claude/sunflower-land)
 
 What a person sees:

@@ -60,6 +60,11 @@ pub async fn stand(State(state): State<Arc<RelayState>>, headers: HeaderMap, Jso
     if banned || state.db.erased_account_remembered(&ask.key) {
         return Err((StatusCode::FORBIDDEN, "This account may not go into the shared world here.".to_string()));
     }
+    // Nobody waits in line for a world that is not open to them (`verified_only`).
+    if let Some(why) = world_line::locked_out(&state, &ask.key) {
+        state.line().leave(&ask.key);
+        return Ok(Json(why.json()));
+    }
     let tier = Tier::of_key(&state.db, &ask.key, state.flood.settings().known_after_days);
     let answer = state.line().ask(&ask.key, &files_counts::address_of(&headers), tier, Instant::now());
     match answer {

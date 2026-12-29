@@ -36,6 +36,7 @@ test("a place and a time are said as the desktop app says them", () => {
   assert.equal(L.read({ place: 2, of: 3, minutes: null, why: 'address' }).address, true);
   assert.deepEqual(L.read({ turn: true, seconds: 120 }), { kind: 'turn', seconds: 120, again: 11 });
   assert.deepEqual(L.read({ closed: true, until: '2027-01-01' }), { kind: 'closed', until: '2027-01-01' });
+  assert.deepEqual(L.read({ verified_only: true, owner: 'Olive', message: '...' }), { kind: 'verified', owner: 'Olive' });
   assert.equal(L.read({ something: 'new' }), null);
 });
 
@@ -108,4 +109,8 @@ test('a place is taken, moves, and becomes a turn; a missed turn and leaving are
   // The month's traffic is nearly used up (src/relay/traffic.rs): nobody new, and until when.
   await press(EN.stand, [[200, { closed: true, until: '2027-01-01', message: '...' }]]);
   await until(fill(EN.out_closed, { date: '1 January 2027' }));
+  // For verified people only: whom to write to, by the name the server gives, and a way to the chat.
+  await press(EN.stand, [[200, { verified_only: true, owner: 'Olive', message: '...' }]]);
+  await until(fill(EN.verified_only, { owner: 'Olive' }));
+  await until(EN.open_chat);
 });
