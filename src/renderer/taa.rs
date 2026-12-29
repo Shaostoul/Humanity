@@ -166,13 +166,6 @@ pub fn camera_cut(eye: Vec3, eye_then: Vec3, home_moved: Mat4, body_moved: Optio
     least > CUT_JUMP_M
 }
 
-/// Whether what was drawn before says nothing of this view: it was cut, and not `carried` here along a flight, which goes 180 m
-/// between two pictures and more. Taken for cuts, those began the exposure anew at every picture: the Sun's glare had two sizes in
-/// turn, thirty times a second, and no edge was smoothed (film 2, 2026-12-26).
-pub fn view_jumped(cut: bool, carried: bool, body_changed: bool) -> bool {
-    (cut && !carried) || body_changed
-}
-
 /// The transform that takes a point in THIS frame's render space to LAST frame's, for a world
 /// placed by a body frame (`render = rot * body + render_off`, the celestial loop's placement):
 /// `old = T(off_old) * R_old * R_new^-1 * T(-off_new) * new`. In f64 (the offsets are planet radii)
@@ -327,8 +320,6 @@ pub struct Taa {
     /// Last frame's home transform, home to render (`taa_begin_frame`).
     home_last: Option<DMat4>,
     reset_asked: bool,
-    /// The view goes along a flight (engine/flights.rs), one unbroken way: however far it came since the last frame is no cut.
-    carried: bool,
     was_on: bool,
     pub(super) now: Cell<FrameNow>,
     /// The celestial clock this frame (recorded by the celestial pass, rotated at the next begin).
@@ -366,7 +357,6 @@ impl Default for Taa {
             body_last: None,
             home_last: None,
             reset_asked: true,
-            carried: false,
             was_on: false,
             now: Cell::new(FrameNow::default()),
             clock_now: Cell::new(None),
@@ -517,11 +507,6 @@ impl Renderer {
         self.taa.body_now = Some((render_off, rot));
     }
 
-    /// Before a frame: the view comes along a flight's way from where the last one was ([`view_jumped`]).
-    pub fn view_carried(&mut self) {
-        self.taa.carried = true;
-    }
-
     /// Start a frame: this frame's jitter, last frame's matrices in this frame's render space, and
     /// whether the history survives. `home` is where the ship stands in render space this
     /// frame, ship to render (the engine's `HomeFrame::ship`: the scene list is the home's contents put
@@ -556,7 +541,7 @@ impl Renderer {
         let cur_cel = camera.celestial_projection() * camera.view_matrix();
         let eye = camera.drawn_from();
         let cut = self.taa.last.is_some_and(|l| camera_cut(eye, l.eye, scene_old_from_new.inverse(), delta.map(|d| d.inverse())));
-        let jumped = view_jumped(cut, std::mem::take(&mut self.taa.carried), body_changed);
+        let jumped = cut || body_changed;
         let kept = history_kept(
             reuse,
             self.taa.last.is_some() && (self.taa.history.is_some() || !on),
@@ -954,8 +939,6 @@ mod tests {
         assert!(!camera_cut(eye, eye, home_flies, body_moved(p)), "parked over the planet");
         assert!(camera_cut(eye, eye, home_flies, body_moved(p + DVec3::X * 1_000.0)), "a jump over the ground");
         assert!(camera_cut(eye, eye, home_flies, None), "a jump with no planet about");
-        assert!(view_jumped(true, false, false) && !view_jumped(true, true, false), "along a flight's way the same step is no cut");
-        assert!(view_jumped(true, true, true), "another body under the view is one all the same");
         // Aboard, over a planet turning under the ship: still against the home, so no cut either.
         assert!(!camera_cut(eye, eye, Mat4::IDENTITY, body_moved(p + DVec3::X * 1_000.0)), "riding the home");
         assert!(!camera_cut(eye, eye - Vec3::X * 49.0, Mat4::IDENTITY, None), "a fast move is no cut");
