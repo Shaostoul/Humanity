@@ -35,8 +35,13 @@ make sure you inform the duet to update docs as you develop them."
 - **Please first: the docs pull requests 135 to 140.** They are finished, and main has moved under them: 135 collides in 2 files, 140 in
   more than ten (`docs/PAGES.md`, `data/help/topics.json`, `docs/FEATURES.md`, `docs/user/creating/`). Join 140, the top of the stack,
   with main, keep main's words where the game changed, and say in the pull request that it holds 135 to 139 too.
-- **First aid in five languages (146, 184, 189, 197, 201)** still waits for a speaker. Their base is main now. Ilocano's needs the new
-  table of emergency numbers.
+- **First aid in five languages (146, 184, 189, 197, 201) is in main now** (the operator, 2026-12-28: "We should finish adding the languages
+  we have written."), with its note that AI translated it and no speaker has checked it all. When a speaker writes, their corrections come
+  first. Ilocano's table of emergency numbers is still the short one (23 rows of 45): the new rows need their countries' names.
+- **Still English in Bengali, Filipino, Hindi, Indonesian, Ilocano and Portuguese,** and seen by everybody at once: `humanity.mission`
+  ("End poverty. Unite humanity."), a few of the corner menus' names, and the yellow warning strip on phones.
+- **One line of the Laws page changed** (issue 217): `rules/base-vision/summary` in `data/laws/laws.json` no longer says where on the page
+  the real laws stand. Spanish still says "más abajo"; look at Chinese too.
 - **The ship's spec sheet said "fusion".** `sheets.ship.reactors_hint` says nuclear and helium-cooled now; Spanish and Chinese still say fusion.
 - **Live weather** has a satellite that still flies (NASA's Aqua), and its words say how old the clouds are (`live_weather_hint` and its neighbours).
 - **Screens on walls** nobody uses rest, and are painted again when something on them changes (`docs/design/in-world-screens.md`).
