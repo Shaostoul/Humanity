@@ -1733,6 +1733,7 @@
     "theme": "Tema",
     "notifications": "Notifikasi",
     "privacy": "Privasi",
+    "language_correct": "Perbaiki terjemahan",
     "sections": {
       "account": "Akun",
       "ai": "AI",
@@ -4871,6 +4872,11 @@
     "you": "{{level}}  · Anda",
     "you_hint": "{{level}} (Anda ada di lantai ini)"
   },
+  "library": {
+    "not_translated": "Dokumen ini belum ada dalam bahasa Anda, jadi ditampilkan dalam bahasa Inggris.",
+    "translated_by_ai": "AI menerjemahkan dokumen ini, dan belum ada penutur asli yang memeriksa seluruhnya. Kalau isinya berbeda dari aslinya yang berbahasa Inggris, yang berlaku adalah bahasa Inggrisnya.",
+    "translation_not_loaded": "Dokumen ini juga ada dalam bahasa Anda, tetapi terjemahannya tidak bisa dimuat, jadi yang tampil ini bahasa Inggris. Muat ulang halaman untuk mencoba lagi."
+  },
   "unavailable": {
     "playground_button_hint": "Tidak bisa dipakai di sini. Arahkan penunjuk ke sini, ketuk, atau capai dengan keyboard untuk membaca alasannya, dan apa yang bisa dipakai sebagai gantinya.",
     "playground_title": "Tombol abu-abu yang mengatakan alasannya",
@@ -7981,6 +7987,7 @@
       "theme": "af7cdc",
       "notifications": "1d1937",
       "privacy": "fa870c",
+      "language_correct": "4bb12b",
       "sections": {
         "account": "f8a2a5",
         "ai": "d5137c",
@@ -11118,6 +11125,11 @@
       "whole_hint": "6350a6",
       "you": "3d14d0",
       "you_hint": "bb5280"
+    },
+    "library": {
+      "not_translated": "d78579",
+      "translated_by_ai": "0e645e",
+      "translation_not_loaded": "362854"
     },
     "unavailable": {
       "playground_button_hint": "53a641",
