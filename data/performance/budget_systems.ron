@@ -125,8 +125,9 @@
         display: "Shadows",
         category: "gpu",
         // gpu.shadow_near and gpu.shadow_local: the shadow atlas (2026-11-10, renderer/local_shadows.rs),
-        // the near sun view and the room lights' faces; gpu.shadow_wide: its view over a ring's deck; gpu.shadow_ship: over the whole ship.
-        sources: ["gpu.shadow", "gpu.shadow_near", "gpu.shadow_wide", "gpu.shadow_ship", "gpu.open_sky", "gpu.shadow_local", "gpu.shadow_kept", "gpu.shadow_partial"],
+        // the near sun view and the room lights' faces; gpu.shadow_wide: its view over a ring's deck; gpu.shadow_ship: over the whole ship, and gpu.shadow_ship_leaves: its
+        // nearest leaves.
+        sources: ["gpu.shadow", "gpu.shadow_near", "gpu.shadow_wide", "gpu.shadow_ship", "gpu.shadow_ship_leaves", "gpu.open_sky", "gpu.shadow_local", "gpu.shadow_kept", "gpu.shadow_partial"],
         locked: false,
         base_frac: 0.12,
         color: "chart_5",
@@ -144,7 +145,7 @@
         // the scene that they bend (renderer/clear_vessels.rs, 2026-12-24).
         // gpu.kind_*: gpu.scene taken apart by kinds of things, only while the showcase asks for it
         // (`by_kind`, renderer/scene_share.rs); gpu.scene itself is not recorded then.
-        sources: ["gpu.scene", "gpu.transparent", "gpu.film_far", "gpu.overlay", "gpu.room_probes", "gpu.impostors", "gpu.clear_vessels", "gpu.vessels_copy",
+        sources: ["gpu.scene", "gpu.transparent", "gpu.film_far", "gpu.overlay", "gpu.room_probes", "gpu.impostors", "gpu.clear_vessels", "gpu.vessels_copy", "gpu.big_leaves", "gpu.ship_outside",
             "gpu.kind_depth", "gpu.kind_ship", "gpu.kind_models", "gpu.kind_plain", "gpu.kind_people", "gpu.kind_leaves", "gpu.kind_lawns",
             "gpu.kind_ground", "gpu.kind_copies", "gpu.kind_bodies"],
         locked: true,
@@ -393,7 +394,7 @@
         id: "cpu_post",
         display: "Post-process submit",
         category: "cpu",
-        sources: ["cpu.godrays", "cpu.near_shade", "cpu.clear_water", "cpu.clear_vessels", "cpu.moving_water", "cpu.sea_waves", "cpu.lightning", "cpu.camera_blur", "cpu.sun_vis", "cpu.taa", "cpu.edges_only"],
+        sources: ["cpu.godrays", "cpu.near_shade", "cpu.clear_water", "cpu.clear_vessels", "cpu.big_leaves", "cpu.ship_outside", "cpu.sea_waves", "cpu.lightning", "cpu.camera_blur", "cpu.sun_vis", "cpu.taa", "cpu.edges_only", "cpu.moving_water"],
         locked: false,
         base_frac: 0.05,
         color: "chart_1",

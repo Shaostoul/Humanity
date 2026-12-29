@@ -2515,6 +2515,23 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: clear_vessels -> {t}");
     }
+    // {"big_leaves":"0.4"}: the ship's leaves so far open, 0 in their sleeves to 1 cupped; "out", "back" or "cup" in that
+    // position, "off" none, "auto" as they stand by themselves (engine/big_leaves.rs).
+    if let Some(t) = grab("big_leaves") {
+        state.big_leaves.pin = crate::engine::big_leaves::Pin::of(&t);
+        log::info!("Showcase: big_leaves -> {t}");
+    }
+    // {"outside_detail":"simplified"}: how finely the ship's outside is drawn, a level's id; "auto" is Settings.
+    if let Some(t) = grab("outside_detail") {
+        state.big_leaves.detail = (t != "auto").then(|| crate::engine::big_leaves::outside_level(&t));
+        log::info!("Showcase: outside_detail -> {t}");
+    }
+    // {"ship_outside":"0.4"}: its armor so far shut, 1 closed over the bow; "off" shows no still ring, armor, hull nor lamp,
+    // "auto" the armor open.
+    if let Some(t) = grab("ship_outside") {
+        state.big_leaves.outside = crate::engine::big_leaves::Outside::of(&t);
+        log::info!("Showcase: ship_outside -> {t}");
+    }
     // {"sea_gaps":"1"}: the calm layer under the waves in magenta, so that any gap in the sea shows; "0" is off.
     if let Some(t) = grab("sea_gaps") {
         gpu!(state).renderer.sea_gaps = t == "1";
@@ -3801,12 +3818,21 @@ pub(crate) fn render_view_onto_kept(
     }
     if !sky_only {
         gpu!(state).renderer.render_scene_onto(camera, lists.opaque, target, who);
+        // The ship's outside and its petals stand where the player's own eye has them this frame, so only the picture of that
+        // eye draws them (2026-12-28: a large picture showed the galaxy where 39 petals were); the map's view is another's.
+        let own_eye = passes == ViewPasses::Everything && !keep;
+        if own_eye {
+            gpu!(state).renderer.render_ship_outside_onto(target);
+        }
         if passes == ViewPasses::Everything {
             gpu!(state).renderer.view_distance_scene(camera);
             gpu!(state).renderer.render_near_shade_onto(camera, target);
         }
         if let Some(sun_dir) = reflecting {
             gpu!(state).renderer.render_reflections_onto(camera, sun_dir, target);
+        }
+        if own_eye {
+            gpu!(state).renderer.render_big_leaves_onto(target);
         }
         gpu!(state).renderer.render_transparent_onto(camera, lists.transparent, target, who);
         if passes == ViewPasses::Everything {

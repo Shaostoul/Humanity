@@ -211,23 +211,24 @@ pub fn select(
     is_built: &dyn Fn(&PatchKey) -> bool,
     p: &SelectParams,
 ) -> Selection {
-    choose(s.root_count(), &mut |k| Measure::of(s, k), cam, visible, was_split, is_built, p)
+    choose(s.root_count(), &mut |k| Measure::of(s, k), &|_| cam, &|_, c, r| visible(c, r), was_split, is_built, p)
 }
 
-/// `select`, with each patch's measure from `measure`, asked for once a patch.
+/// `select`, with each patch's measure from `measure`, asked for once a patch, and the camera and what it sees asked for by
+/// the root: parts of one surface may be turned against each other (a ship's rings), and each is chosen in its own numbers.
 fn choose(
     roots: u32,
     measure: &mut dyn FnMut(&PatchKey) -> Measure,
-    cam: DVec3,
-    visible: &dyn Fn(DVec3, f64) -> bool,
+    cam: &dyn Fn(u32) -> DVec3,
+    visible: &dyn Fn(u32, DVec3, f64) -> bool,
     was_split: &HashSet<PatchKey>,
     is_built: &dyn Fn(&PatchKey) -> bool,
     p: &SelectParams,
 ) -> Selection {
     let ready = |k: &PatchKey, m: &Measure| !m.draws || is_built(k);
     let looked_at = visible;
-    let near = |c: DVec3, r: f64| p.round_m > 0.0 && (c - cam).length() - r < p.round_m;
-    let visible = |c: DVec3, r: f64| looked_at(c, r) || near(c, r);
+    let near = |root: u32, c: DVec3, r: f64| p.round_m > 0.0 && (c - cam(root)).length() - r < p.round_m;
+    let visible = |root: u32, c: DVec3, r: f64| looked_at(root, c, r) || near(root, c, r);
     let mut sel = Selection::default();
     let mut heap = BinaryHeap::new();
     // What to build: true for a patch with nothing drawn in its place (missing), which goes before
@@ -236,7 +237,7 @@ fn choose(
     for root in 0..roots {
         let key = PatchKey::root(root);
         let m = measure(&key);
-        if !visible(m.centre, m.radius) {
+        if !visible(root, m.centre, m.radius) {
             sel.culled += 1;
             continue;
         }
@@ -245,7 +246,7 @@ fn choose(
             wanted.push((true, Ranked(f64::INFINITY, key, m.draws)));
             continue;
         }
-        heap.push(Ranked(want(&m, cam, p), key, m.draws));
+        heap.push(Ranked(want(&m, cam(root), p), key, m.draws));
     }
     // The leaves that draw: the budget counts draws, so a patch with nothing to draw is not one.
     let mut leaves: usize = heap.iter().map(|r| r.2 as usize).sum();
@@ -261,8 +262,8 @@ fn choose(
             });
             // A patch splits only once every child in view is built. So of one that reaches round the eye all four are, the far
             // ones as they are: else a turn brings one into view that is not, and the whole patch is drawn in place of them all.
-            let round = kids.iter().any(|(_, m)| near(m.centre, m.radius));
-            let seen: Vec<&(PatchKey, Measure)> = kids.iter().filter(|(_, m)| round || visible(m.centre, m.radius)).collect();
+            let round = kids.iter().any(|(_, m)| near(key.root, m.centre, m.radius));
+            let seen: Vec<&(PatchKey, Measure)> = kids.iter().filter(|(_, m)| round || visible(key.root, m.centre, m.radius)).collect();
             let after = leaves + seen.iter().filter(|(_, m)| m.draws).count() - draws as usize;
             if after > p.max_leaves {
                 // Over the budget: drawn as it is.
@@ -272,10 +273,10 @@ fn choose(
                 sel.culled += 4 - seen.len();
                 leaves = after;
                 for (k, m) in seen {
-                    if !visible(m.centre, m.radius) && ready(k, m) {
+                    if !visible(key.root, m.centre, m.radius) && ready(k, m) {
                         sel.beside.push(*k);
                     } else if ready(k, m) {
-                        heap.push(Ranked(want(m, cam, p), *k, m.draws));
+                        heap.push(Ranked(want(m, cam(key.root), p), *k, m.draws));
                     } else {
                         // Under a patch that draws nothing: missing, its place in the budget kept,
                         // and its brothers drawn without it.
@@ -292,7 +293,7 @@ fn choose(
         }
         if !split {
             let m = measure(&key);
-            let to = if looked_at(m.centre, m.radius) { &mut sel.draws } else { &mut sel.beside };
+            let to = if looked_at(key.root, m.centre, m.radius) { &mut sel.draws } else { &mut sel.beside };
             to.push(key);
         }
     }
@@ -376,7 +377,7 @@ impl<T> PatchCache<T> {
         self.measured.clear();
     }
 
-    /// One frame for a camera at `cam` (the surface's frame), `visible` and `p` as `select`'s.
+    /// One frame for a camera at `cam`, `visible` and `p` as `select`'s, the first two for each root in its own numbers.
     /// `more(builds)` says whether the frame has time for another build after `builds` (the first
     /// is always made, so builds never stall); `build(key, old)` builds a patch, given what was
     /// built for it before (to reuse or free), and returns None when the patch has nothing to
@@ -385,8 +386,8 @@ impl<T> PatchCache<T> {
     pub fn step(
         &mut self,
         s: &dyn PatchSurface,
-        cam: DVec3,
-        visible: &dyn Fn(DVec3, f64) -> bool,
+        cam: &dyn Fn(u32) -> DVec3,
+        visible: &dyn Fn(u32, DVec3, f64) -> bool,
         p: &SelectParams,
         c: &CacheParams,
         more: &mut dyn FnMut(usize) -> bool,
@@ -528,8 +529,8 @@ mod tests {
         let c = CacheParams { reuse: true, cap: 4000, idle_frames: 60 };
         let mut cache = PatchCache::<()>::default();
         let look = |cache: &mut PatchCache<()>, to: f64| {
-            let ahead = |m: DVec3, r: f64| (m.x - cam.x) * to > -r;
-            cache.step(&Flat, cam, &ahead, &p, &c, &mut |_| true, &mut |_, _| Some(()), &mut |_| {}).sel
+            let ahead = |_: u32, m: DVec3, r: f64| (m.x - cam.x) * to > -r;
+            cache.step(&Flat, &|_| cam, &ahead, &p, &c, &mut |_| true, &mut |_, _| Some(()), &mut |_| {}).sel
         };
         let near = |sel: &Selection| {
             let mut of: Vec<PatchKey> = sel.draws.iter().copied().filter(|k| { let (m, r) = Flat.bound(k); (m - cam).length() - r < 90.0 }).collect();
@@ -673,6 +674,32 @@ mod tests {
         assert!(sel.requests[..members].iter().all(|k| k.root == 1), "the {members} members come first: {:?}", sel.requests);
     }
 
+    /// Parts turned against each other are each chosen from where the camera is for them (a ship's rings, 2026-12-26): the square
+    /// near its own camera is split, the other, whose camera is far off, is not, and one that is not seen is left out.
+    #[test]
+    fn surface_patches_are_chosen_from_each_roots_own_camera() {
+        struct Two;
+        impl PatchSurface for Two {
+            fn root_count(&self) -> u32 {
+                2
+            }
+            fn bound(&self, key: &PatchKey) -> (DVec3, f64) {
+                Flat.bound(key)
+            }
+            fn error_m(&self, key: &PatchKey) -> f64 {
+                Flat.error_m(key)
+            }
+        }
+        let near = DVec3::new(10.0, 2.0, 10.0);
+        let cam = |root: u32| if root == 0 { near } else { DVec3::Y * 1.0e7 };
+        let mut measure = |k: &PatchKey| Measure::of(&Two, k);
+        let sel = choose(2, &mut measure, &cam, &|_, _, _| true, &HashSet::new(), &|_| true, &params());
+        let of = |n: u32| sel.draws.iter().filter(|k| k.root == n).count();
+        assert!(of(0) > 1 && of(1) == 1, "{} near, {} far", of(0), of(1));
+        let sel = choose(2, &mut measure, &cam, &|root, _, _| root == 1, &HashSet::new(), &|_| true, &params());
+        assert!(sel.draws.iter().all(|k| k.root == 1), "{:?}", sel.draws);
+    }
+
     /// The leaf budget holds, and a patch the camera cannot see is neither drawn nor split.
     #[test]
     fn surface_patches_keep_to_the_budget_and_cull() {
@@ -718,7 +745,7 @@ mod tests {
                 let before = s.0.get();
                 let was = cache.split.clone();
                 let built: HashSet<PatchKey> = cache.built.keys().copied().collect();
-                let f = cache.step(&s, cam, &|_, _| true, &p, &keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {});
+                let f = cache.step(&s, &|_| cam, &|_, _, _| true, &p, &keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {});
                 let asked = s.0.get() - before;
                 assert_eq!(f.sel, select(&Flat, cam, &|_, _| true, &was, &|k| built.contains(k), &p), "the choice a fresh measure makes");
                 asked
@@ -748,14 +775,14 @@ mod tests {
         for by_clear in [true, false] {
             let mut cache: PatchCache<()> = PatchCache::default();
             for _ in 0..30 {
-                cache.step(&Flat, cam, &|_, _| true, &p, &keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {});
+                cache.step(&Flat, &|_| cam, &|_, _, _| true, &p, &keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {});
             }
             if by_clear {
                 cache.clear(&mut |_| {});
             } else {
                 cache.rekey(HashMap::new());
             }
-            let f = cache.step(&Members, cam, &|_, _| true, &p, &keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {});
+            let f = cache.step(&Members, &|_| cam, &|_, _, _| true, &p, &keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {});
             assert_eq!(f.sel, fresh, "cleared {by_clear}");
         }
     }
@@ -772,7 +799,7 @@ mod tests {
         let p = params();
         let keep = CacheParams { reuse: true, cap: 40, idle_frames: 3 };
         let mut cache: PatchCache<()> = PatchCache::default();
-        let run = |cache: &mut PatchCache<()>, cam: DVec3| cache.step(&Flat, cam, &|_, _| true, &p, &keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {});
+        let run = |cache: &mut PatchCache<()>, cam: DVec3| cache.step(&Flat, &|_| cam, &|_, _, _| true, &p, &keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {});
         for _ in 0..30 {
             run(&mut cache, DVec3::new(990.0, 2.0, 990.0));
         }

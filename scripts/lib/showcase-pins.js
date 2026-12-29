@@ -124,6 +124,10 @@ const STICKY_PIN_RESETS = Object.freeze({
   real_waves: "auto",
   // The water in clear tanks (2026-12-24, src/engine/clear_vessels.rs): "0" is solid walls.
   clear_vessels: "auto",
+  // The ship's big leaves (2026-12-26, src/engine/big_leaves.rs): how far open, 0 to 1, or "back", "out", "cup"; "off" none.
+  big_leaves: "auto",
+  // How finely the ship's outside is drawn: "simplified", "detailed", "full".
+  outside_detail: "auto",
   // Lightning (2026-12-23, src/engine/lightning.rs): "hold bolt 1500 20" holds one, "off" is the red twin.
   lightning: "auto",
   // Skin, cloth, clear coats and eyes (2026-12-23, renderer/surface_finishes.rs): "0" is the red twin.

@@ -50,9 +50,15 @@
 //                on every face of the part but a cut, where the material itself shows, and the
 //                faces `shows` lists. shows: those faces, of Inner (towards the axis: a deck's
 //                top, where the grass is), Outer, Side (across the axis, at either end).
+//                natural: what its faces are, all but a cut, while `wears` is Natural: bare metal instead of
+//                the paint `material` or `skin` names. Left out: the same as painted.
 //   other_material   the rest's material.
 (
     world_ship: "steel_ship",
+    // Natural: what is seen from outside shows its bare metal, the row's `natural` (2026-12-27; the drums, the still rings and the armor
+    // have the same choice in data/ship/outside_look.ron, `wears`). Painted: its paint, as each row's `material` or `skin` has it. Paint
+    // that does a job has no `natural` and stays: radiators, cranes, barriers and hatches.
+    wears: Natural,
     lineup: (
         start: (0.0, 0.0, 3100.0),
         gap_m: 500.0,
@@ -116,45 +122,45 @@
         (role: "edge_wall", material: "hull"),
         // The radiation shield: water, 10 t a square metre (master plan 1.5), held in tanks whose
         // outer wall is the ship's outside (the water shows only where a cut opens them).
-        (role: "shield", material: "water", skin: Some("painted_tank_wall")),
-        (role: "end_cap_shield", material: "water", skin: Some("painted_tank_wall")),
-        (role: "edge_wall_shield", material: "water", skin: Some("painted_tank_wall")),
-        (role: "still_shield", material: "water", skin: Some("painted_tank_wall")),
-        (role: "still_shield_fore", material: "water", skin: Some("painted_tank_wall")),
-        (role: "still_shield_aft", material: "water", skin: Some("painted_tank_wall")),
+        (role: "shield", material: "water", skin: Some("painted_tank_wall"), natural: Some("bare_steel")),
+        (role: "end_cap_shield", material: "water", skin: Some("painted_tank_wall"), natural: Some("bare_steel")),
+        (role: "edge_wall_shield", material: "water", skin: Some("painted_tank_wall"), natural: Some("bare_steel")),
+        (role: "still_shield", material: "water", skin: Some("painted_tank_wall"), natural: Some("bare_steel")),
+        (role: "still_shield_fore", material: "water", skin: Some("painted_tank_wall"), natural: Some("bare_steel")),
+        (role: "still_shield_aft", material: "water", skin: Some("painted_tank_wall"), natural: Some("bare_steel")),
         // The disc's clear water, its skirt and the collars (master plan 3.22.5; none while
         // gen_rules.ron's discs.water_m is 0, as since 1.16), and the disc's steel frame.
-        (role: "disc_water", material: "water", skin: Some("painted_tank_wall")),
-        (role: "skirt", material: "water", skin: Some("painted_tank_wall")),
-        (role: "collar", material: "water", skin: Some("painted_tank_wall")),
-        (role: "disc_frame", material: "steel_panel"),
+        (role: "disc_water", material: "water", skin: Some("painted_tank_wall"), natural: Some("bare_steel")),
+        (role: "skirt", material: "water", skin: Some("painted_tank_wall"), natural: Some("bare_steel")),
+        (role: "collar", material: "water", skin: Some("painted_tank_wall"), natural: Some("bare_steel")),
+        (role: "disc_frame", material: "steel_panel", natural: Some("bare_steel")),
         // What stands on the disc's back (gen_rules.ron's discs.back).
-        (role: "disc_hub", material: "painted_tank_wall"),
+        (role: "disc_hub", material: "painted_tank_wall", natural: Some("bare_steel")),
         (role: "disc_hub_dome", material: "glass_dome", thickness_m: Some(0.06)),
-        (role: "disc_pier", material: "dock_steel"),
-        (role: "disc_figure", material: "marking_white"),
+        (role: "disc_pier", material: "dock_steel", natural: Some("bare_steel")),
+        (role: "disc_figure", material: "marking_white", natural: Some("bare_aluminum")),
         (role: "disc_crane", material: "crane_yellow"),
-        (role: "disc_cradle", material: "dark_bronze_steel"),
-        (role: "disc_water_tank", material: "tank_blue"),
-        (role: "disc_air_tank", material: "painted_tank_wall"),
-        (role: "disc_pipe", material: "dark_bronze_steel"),
-        (role: "disc_engine", material: "dark_bronze_steel"),
+        (role: "disc_cradle", material: "dark_bronze_steel", natural: Some("bare_steel")),
+        (role: "disc_water_tank", material: "tank_blue", natural: Some("bare_aluminum")),
+        (role: "disc_air_tank", material: "painted_tank_wall", natural: Some("bare_aluminum")),
+        (role: "disc_pipe", material: "dark_bronze_steel", natural: Some("bare_aluminum")),
+        (role: "disc_engine", material: "dark_bronze_steel", natural: Some("bare_steel")),
         (role: "disc_engine_face", material: "engine_bank"),
-        (role: "disc_bay", material: "painted_tank_wall"),
-        (role: "disc_bay_door", material: "crane_yellow"),
-        (role: "disc_homes", material: "window_wall"),
+        (role: "disc_bay", material: "painted_tank_wall", natural: Some("bare_steel")),
+        (role: "disc_bay_door", material: "crane_yellow", natural: Some("bare_aluminum")),
+        (role: "disc_homes", material: "window_wall", natural: Some("window_wall_aluminum")),
         (role: "disc_blade", material: "radiator_panel"),
-        (role: "disc_thruster", material: "dock_steel"),
-        (role: "disc_nozzle", material: "dark_bronze_steel"),
+        (role: "disc_thruster", material: "dock_steel", natural: Some("bare_steel")),
+        (role: "disc_nozzle", material: "dark_bronze_steel", natural: Some("bare_steel")),
         (role: "disc_barrier", material: "marking_red"),
-        (role: "disc_dish_mast", material: "steel_panel"),
-        (role: "disc_dish", material: "painted_tank_wall"),
-        (role: "disc_rail", material: "crane_yellow"),
+        (role: "disc_dish_mast", material: "steel_panel", natural: Some("bare_aluminum")),
+        (role: "disc_dish", material: "painted_tank_wall", natural: Some("bare_aluminum")),
+        (role: "disc_rail", material: "crane_yellow", natural: Some("bare_steel")),
         (role: "disc_hatch", material: "marking_red"),
-        (role: "disc_yard_arm", material: "dark_bronze_steel"),
+        (role: "disc_yard_arm", material: "dark_bronze_steel", natural: Some("bare_steel")),
         // The still tube down the axis: polished, for the light that glances along it (master plan 1.26).
         (role: "spine", material: "mirror_steel"),
-        (role: "spine_end", material: "steel_panel"),
+        (role: "spine_end", material: "steel_panel", natural: Some("bare_steel")),
         // The mast on its bow end (master plan 1.26). Light passes along the mast and its cone, so they
         // are mirrors too. The turning mirror's face shows the dark sky until there is a film to light it;
         // its back and rims are dark, and so is the jump field's pole, which never glows.
@@ -164,7 +170,7 @@
         (role: "mirror_struts", material: "dark_bronze_steel"),
         (role: "turning_mirror", material: "silver_mirror", skin: Some("dark_bronze_steel"), shows: [Inner]),
         (role: "jump_pole", material: "dark_bronze_steel"),
-        (role: "observatory_base", material: "steel_panel"),
+        (role: "observatory_base", material: "steel_panel", natural: Some("bare_steel")),
         (role: "observatory", material: "glass_dome", thickness_m: Some(0.06)),
         (role: "observatory_bars", material: "dark_bronze_steel"),
         // What each ring turns on: its spokes, and the lifts that climb every third one, from the edge

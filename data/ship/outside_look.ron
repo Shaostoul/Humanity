@@ -1,0 +1,169 @@
+// WHAT THE SHIP'S OUTSIDE WEARS, by day and by night (master plan 1.31, chosen 2026-12-26;
+// docs/design/outside-spec-sheet.md). Read by crates/humanity-ship/src/leaves_and_armor/; change a color, save, and it
+// changes. Colors are red, green, blue, 0 to 1.
+//
+// THE SUN SIDE AND THE DARK SIDE. The ship turns its disc to its star, so its bow, where everybody arrives, is in the
+// dark. There every part glows along its edges, ribs and veins in the inverse of what the sun side shows (`glows`).
+//
+// THE LAMPS' FOUR COLORS MEAN SOMETHING (data/ship/outside_lamps.ron). So nothing glows nearer to a hinge than
+// `glow.clear_m`, where it could be taken for a lamp.
+//
+// WHAT IT WEARS. "Let's stick to the least painted surface of the mothership exterior for now. I actually want to see how these natural
+// materials look in-game now." (2026-12-27.) So `wears` says Natural for both: every part shows what it is made of (`natural`, below). The
+// looks chosen before stay in this file and one word brings them back: petals: Butterfly, hull: Painted.
+(
+    wears: (petals: Natural, hull: Natural),
+
+    // THE NATURAL LOOK. No color is laid on anything; what one sees is film, solar cells, carbon, steel and aluminum. Paint is only where it
+    // does a job: the slanted stripes where a drum turns past a still ring (`hull.stripes`). Numbers are of bare aluminum on the petals and
+    // cut into the steel of the armor, and at night they are lit.
+    natural: (
+        // THE PETALS: bare film of polyimide, amber and clear, so stars, planet and ship show through it, and where two lie over each other
+        // the amber is deeper. On the inner part (flower.ron `cells_to_m`) thin solar cells lie on it, brown and clear too, with fine lines of
+        // aluminum. So the open flower is a sunflower.
+        film: (
+            // What one layer lets through, straight on: more slantwise or folded it is thicker, and so deeper in color. JUDGED BY EYE, from the
+            // drawing the look was chosen by: it is the amber of film some 40 thousandths of a millimeter thick; 5 thousandths, as the plan
+            // has it, would be a pale yellow (master plan 1.35).
+            film: (0.96, 0.52, 0.065), cells: (0.40, 0.17, 0.055),
+            // What each throws back to all sides where the star shines on it, and the tint of its mirror. `mirrors`: how much of the light
+            // its two smooth faces send back like a mirror when one looks straight at it (slantwise it is far more).
+            film_back: (0.44, 0.175, 0.018), cells_back: (0.075, 0.032, 0.014),
+            film_mirror: (0.95, 0.70, 0.34), cells_mirror: (0.55, 0.42, 0.30), mirrors: 0.12,
+            // How much of the light that goes through is thrown to all sides on the way, 0 to 1. That is why a petal glows with the star
+            // behind it.
+            haze: 0.30,
+            // Black carbon: the keel, the ribs, the hem and the tapes. Bare aluminum: the clips, the cells' lines and the number.
+            carbon: (0.018, 0.019, 0.022), aluminum: (0.62, 0.63, 0.66),
+            // A rib every `every_m` along the petal, a closed tube so far round (`tube_m`: its radius), slanted toward the tip; a tape of carbon
+            // cloth so wide takes its pull into the film. The hem along the edge, and the band the film lies on over the keel, are such tapes.
+            ribs: (every_m: 500.0, tube_m: 1.0, tape_m: 20.0), hem_m: 16.0,
+            // THE FOLDS of thin film that is pulled tight: long and narrow, from rib to rib, in three sizes (metres across; each `longer` times
+            // as long), and how steep. `billows`: how far the film between two ribs stands out where light pushes it.
+            folds: (across_m: (210.0, 52.0, 13.0), longer: 7.0, steep: (0.050, 0.045, 0.035), billows: 0.10),
+            // The lights along ribs, hem and number on the dark side.
+            lights: (1.00, 0.50, 0.09), number_lights: (1.00, 0.86, 0.62),
+        ),
+        // DRUMS, STILL RINGS, POSTS AND ARMOR: bare rolled steel, with frames and lids of bare aluminum. The drums send the ship's heat into
+        // space through their skin; bare steel is bad at that, so over it lies a clear coat of glass, which does the job and hides nothing.
+        metal: (
+            steel: (0.50, 0.50, 0.49), aluminum: (0.80, 0.81, 0.82),
+            // Rolling leaves fine lines along a plate. So the star's reflection is narrow along them and wide across: how rough it is each way.
+            rough: (0.17, 0.42),
+            // Plates as they come from the mill, along and across, and the larger blocks a hull is put together from. How much one plate's
+            // tone differs from the next, and how far it leans.
+            plates_m: (12.0, 2.5), blocks_m: (60.0, 30.0), differs: 0.14, warps: 0.016,
+            // Welding leaves steel straw yellow, purple and blue beside the seam. Half the seam's width and how far its colors reach, metres:
+            // from plate to plate, and from block to block, where the whole joint is heated once more afterward.
+            welds: (seam_m: 0.012, colors_m: 0.07), block_welds: (seam_m: 0.05, colors_m: 0.45),
+            // The lights along frames, veins and numbers on the dark side: plain warm white.
+            lights: (1.00, 0.74, 0.46),
+            // THE DRUMS BY NIGHT are dark steel with small lights. In the frames a work lamp every `lamps_every_m`, `lamp_m` from its middle to
+            // its edge, throws a pool of light `pool_m` from the middle to where it fades. Beside a frame that runs round the drum lies the
+            // repair crews' walk, with a row of windows (their width and height, how far apart, and the share of them that is lit).
+            hull_lights: (lamps_every_m: 36.0, lamp_m: 0.45, pool_m: 5.0, windows_m: (2.4, 1.2), windows_every_m: 5.0, lit: 0.6),
+        ),
+        // THE PETALS OF ARMOR from the inside, which one sees from the bow while they are open. The plate itself is armor_lotus.ron's. On it
+        // stand girders: a rib across every `ribs_m` and a beam along every `beams_m`, `deep_m` deep and with round holes in them; every
+        // third rib and the middle beam are lattices `main_deep_m` deep. They begin `begins_m` from the hinge. Spread out, their steel is
+        // about 5.5 mm; the plan allows 7.5. The number stands on a round sign, `sign_m` from its middle to its edge.
+        armor: (
+            ribs_m: 90.0, beams_m: 110.0, deep_m: 8.0, main_deep_m: 24.0, begins_m: 180.0, sign_m: 170.0,
+            // At the foot four brackets hold the axle: so far they reach up the plate, half as wide at the axle and at their end.
+            brackets: (reach_m: 70.0, half_m: (13.0, 6.0)),
+            // And two rams, `beside` of the way to the foot's corners, pull the petal shut. Each is hinged to the still ring `arm_m` from the
+            // axle, `before_deg` before where the petal stands when it is shut, and to the first rib. Half as thick: its housing, its rod.
+            rams: (beside: 0.4, arm_m: 52.0, before_deg: 32.0, housing_m: 5.0, rod_m: 3.2),
+        ),
+    ),
+
+    // THE LEAVES, one row for each crown of flower.ron, and their other look, Butterfly: a wing of clear color over engraved gold. `colors`: from the
+    // shaft over the middle to the dark margin; `tips`: how much more of the edge's color the tip has than the foot, under 0 less. `lights`: the row of lights in the margin and the ring round the number. `number`: how
+    // far along the blade its window stands, 0 to 1, and the window's radius as a share of the leaf's width.
+    leaves: [
+        (
+            id: "large", glows: (1.00, 0.50, 0.09),
+            colors: ((0.03, 0.20, 0.98), (0.27, 0.13, 0.98), (0.46, 0.07, 0.98)), tips: 0.35, lights: (0.01, 0.52, 0.55),
+            number: (at: 0.655, window: 0.278),
+        ),
+        (
+            id: "medium", glows: (1.00, 0.50, 0.09),
+            colors: ((0.02, 0.62, 0.19), (0.01, 0.52, 0.55), (0.03, 0.20, 0.98)), tips: 0.35, lights: (0.25, 0.80, 0.05),
+            number: (at: 0.60, window: 0.317),
+        ),
+        (
+            id: "small", glows: (1.00, 0.50, 0.09),
+            colors: ((1.00, 0.66, 0.06), (0.99, 0.33, 0.08), (0.98, 0.05, 0.16)), tips: -0.60, lights: (1.00, 0.75, 0.10),
+            number: (at: 0.45, window: 0.366),
+        ),
+    ],
+    // How much of the star's light comes through a leaf, its lead lines and its keel counted: by colored film alone, and
+    // where the cells are.
+    film_lets_through: 0.62,
+    cells_let_through: 0.25,
+    // How much of that goes straight on, as through a church window, and lays the leaf's colors on what is behind it, 0 to 1. The
+    // rest goes to all sides.
+    straight_on: 0.5,
+    // How much of the light behind a leaf keeps the star's own color, 0 to 1: at 0 a green leaf behind a violet one is nearly black.
+    keeps_white: 0.35,
+
+    // THE WING, the same drawing for all of them, in metres, so that every leaf is laid of pieces of the same size. Panes of clear color
+    // fan out from a point `fan_from` blade lengths behind the foot, each `long_m` long and at most about `fan_m` wide, between
+    // golden wires `wire_m` wide. The dark margin begins `from` of the way to the edge. Under the color the ground is engraved: a
+    // groove every `every_m`, so `steep`, and each pane's ground leans a little its own way, up to `leans`; that is why some panes
+    // flash while others lie deep and dark. `depth`: how much clear color lies over it at least, and how much more in a pane's middle.
+    wing: (
+        gold: (1.00, 0.53, 0.12),
+        panes: (fan_m: 495.0, long_m: 1590.0, fan_from: 0.22), wire_m: 26.0,
+        margin: (from: 0.70, light_every_m: 530.0, light_round_m: 82.0),
+        grooves: (every_m: 48.0, steep: 0.5, leans: 0.5),
+        depth: (0.40, 0.85),
+        // With the star behind a leaf its gold still has this share of the star's light, from the ship's side.
+        gold_from_ship: 0.24,
+        // FROM NEAR BY (Settings > Graphics, Detailed and Full): scales as on a butterfly's wing, with fine ridges, whose color turns by
+        // `shimmer` as one moves past; and rivets and engraved lines in the gold.
+        near: (scale_m: 3.6, ridge_m: 0.3, rivet_every_m: 9.0, rivet_round_m: 1.1, engraved_m: 4.0, shimmer: 0.8),
+    ),
+
+    // THE PETALS OF ARMOR, Painted: white at the foot, pink toward the point, with a rim of gold.
+    armor: (foot: (1.00, 0.95, 0.90), point: (0.92, 0.17, 0.36), rim: (1.00, 0.66, 0.22), glows: (0.05, 0.85, 0.62), veins: 3),
+
+    // THE DRUMS' HULLS, Painted: calm light metal without writing on it. All of a hull is panels that send the ship's heat into space:
+    // `along` in a row along the ship, `around` of them round it. Thin `stripes` run where a drum turns past a still ring.
+    // What it can wear and does not: bands of block numbers at both ends (`block_numbers.wide_m`, 90 to see them); a number on each
+    // panel (`number_m`, 210), twice as on a playing card; every second panel in another paint (`paint_too`); and the ship's name in
+    // `times` strips along it, 4 to see them, every second one the other way round (data/ship/letters.ron), with `around` then
+    // counted from one strip to the next.
+    // The seams of gold are the ship's name: kintsugi mends a broken bowl with gold. About so far apart, so wide, and this share of
+    // all the places where one could be. On the dark side they glow in the inverse of the green gardens inside.
+    hull: (
+        paint: (0.86, 0.87, 0.86), paint_too: (0.83, 0.845, 0.84), frame: (0.13, 0.14, 0.17),
+        band: (0.015, 0.045, 0.17), gold: (1.00, 0.62, 0.16), glows: (0.80, 0.25, 1.00),
+        stripes: (wide_m: 20.0, pair_m: 80.0),
+        block_numbers: (wide_m: 0.0, tall_m: 62.0),
+        panels: (along: 3, around: 18, gap_m: 10.0, number_m: 0.0),
+        names: (times: 0, tall_m: 280.0, strip_m: 460.0),
+        seams: (apart_m: 640.0, wide_m: 9.0, share: 0.45),
+    ),
+
+    // THE GLOW. How bright, candela a square metre: in the planet's shadow, and by day, when sunlit glass beside it is so
+    // bright that a weak glow would look black. By day that takes 6 GW, a third of what the leaves' own cells make. `half_m`: half
+    // the width of a glowing vein on the armor.
+    glow: (night_cd_m2: 10.0, day_cd_m2: 3000.0, half_m: 15.0, clear_m: 1300.0),
+    // It lives: slow waves run outward, one every `every_s` seconds, `long_m` from one to the next. `least` is how bright a
+    // place still is between two of them. Never near three a second: that can make people ill.
+    waves: (every_s: 16.0, long_m: 2600.0, least: 0.30),
+
+    // SLANTED STRIPES: on the edges of what can move, so wide and one pair of stripes so long; and round what stands still, so
+    // many pairs.
+    stripes: (
+        moves: (colors: ((1.00, 0.62, 0.05), (0.02, 0.02, 0.02)), wide_m: 75.0, pair_m: 260.0),
+        still: (colors: ((0.92, 0.94, 0.96), (0.02, 0.02, 0.02)), pairs: 96),
+    ),
+    // THE NUMBERS, 1 to 39 on the leaves and 1 to 39 on the petals: how tall, and how far along the middle of one stands (`at`). On a leaf `tall`
+    // is a share of its window's radius, and black lies behind the number and thins out into the window. Its own `color` is the one that
+    // high-visibility clothing has; it glows at night. On a petal of the armor an arrow points to the open bow. On the leaves they stand
+    // upright, as on the face of a clock: `up_deg` says which way round the ship is up, and is the same as in the camera flights
+    // (data/cinema/).
+    numbers: (color: (0.95, 0.97, 1.00), up_deg: 90.0, on_leaf: (color: (0.50, 1.00, 0.015), tall: 0.82), on_petal: (tall_m: 330.0, at: 0.50)),
+)

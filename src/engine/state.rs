@@ -304,6 +304,8 @@ pub(crate) struct EngineState {
     /// and `station_world_rot` are that plate's, laid flat, so everything outside the ship is seen from the
     /// floor you stand on.
     pub(crate) eye_plate: EyePlate,
+    /// How far round the ship's rings are this frame, and which part of the ship the eye turns with (engine/eye_plate.rs).
+    pub(crate) ring_turns: humanity_ship::ring_turns::RingTurns,
     /// The home's merged meshes, plate by plate of the ring's floor (engine/frame_floor.rs).
     pub(crate) plate_parts: crate::engine::frame_floor::PlateParts,
     /// Aboard flag for gating home-local physics (walls, floors,
@@ -747,6 +749,8 @@ pub(crate) struct EngineState {
     pub(crate) lightning: crate::engine::lightning::Lightning,
     /// The water in the home's clear tanks (engine/clear_vessels.rs).
     pub(crate) clear_vessels: crate::engine::clear_vessels::State,
+    /// The ship's leaves of solar film and the rest of its outside (engine/big_leaves.rs).
+    pub(crate) big_leaves: crate::engine::big_leaves::State,
     pub(crate) water_sound: crate::engine::water_sound::WaterSound,
     /// The pools and spouts of the home, as fountains (engine/home_water.rs), and the tools' own (engine/water_tools.rs).
     pub(crate) home_waters: crate::engine::home_water::HomeWaters,
@@ -1392,7 +1396,7 @@ pub(crate) use humanity_ship::home_frame::{EyePlate, HomeFrame};
 impl EngineState {
     /// This frame's [`HomeFrame`]: `home_rot` and `station_off`, on the ring's floor from the eye's plate.
     pub(crate) fn home_frame(&self) -> HomeFrame {
-        HomeFrame { rot: self.home_rot, off: self.station_off, on: self.ring_floor().map(|f| (f, self.eye_plate.plate)) }
+        HomeFrame { rot: self.home_rot, off: self.station_off, on: self.ring_floor().map(|f| (f, self.eye_plate.plate)), turns: self.ring_turns }
     }
 
     /// The floor the ship's places lie on; None for a ship with no ring (the old layouts, most tests).

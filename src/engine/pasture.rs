@@ -44,8 +44,8 @@ impl Fences {
     }
 }
 
-/// Where the ship and the eye are this frame: the eye and the view in the ship's plan's metres, and the way from there
-/// into render space.
+/// Where a ring of the ship and the eye are this frame: the eye and the view in that ring's plan's metres, and the way from
+/// there into render space.
 pub(crate) struct Seen<'a> {
     pub eye: DVec3,
     pub view: &'a FrustumPlanes,
@@ -75,10 +75,10 @@ pub(crate) struct Drawn {
 }
 
 impl Drawn {
-    /// Add this frame's panels to the frame's copies. How many there are, and their triangles.
-    pub(crate) fn place(&mut self, renderer: &mut Renderer, fences: &Arc<Fences>, seen: &Seen, placed: &mut Vec<CopyInstance>, draws: &mut Vec<CopyDraw>) -> (usize, usize) {
+    /// Add this frame's panels to the frame's copies, `seen` from each ring. How many there are, and their triangles.
+    pub(crate) fn place(&mut self, renderer: &mut Renderer, fences: &Arc<Fences>, seen: &[Seen], placed: &mut Vec<CopyInstance>, draws: &mut Vec<CopyDraw>) -> (usize, usize) {
         self.groups.iter_mut().for_each(Vec::clear);
-        for (floor, panels) in &fences.rings {
+        for ((floor, panels), seen) in fences.rings.iter().zip(seen) {
             panels.near(floor, seen.eye, fences.drawn_m, |kind, s| {
                 let Some(fade) = fading_at(s.from_eye_m, fences.drawn_m).filter(|_| seen.view.sphere_visible(s.foot, fences.height_m + 2.0)) else { return };
                 let (at, turned) = seen.stand(s.foot, s.angle);

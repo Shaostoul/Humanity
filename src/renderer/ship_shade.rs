@@ -21,7 +21,6 @@ use glam::Vec3;
 use super::hand_in::TakesWork;
 use super::local_shadows::{frustum_planes, AtlasView, ShadowLevel, Step};
 use super::open_sky::View;
-use super::Renderer;
 
 /// Farther off than this many times its half width, a ship is too small for its shade to be seen.
 pub const SEEN_WITHIN: f32 = 200.0;
@@ -138,19 +137,10 @@ impl ShipShade {
     }
 }
 
-/// What the ship's outside draws into the view, each called once in a frame that has one. They are the hull's and the leaves' own to fill
-/// (docs/design/sun-cascades.md section 6): until their files have them, nothing.
-impl Renderer {
-    /// Hulls, still rings, posts and petals, in the atlas's depth pass, the viewport set.
-    pub fn shade_solids(&self, _pass: &mut wgpu::RenderPass<'_>, _view: &wgpu::BindGroup) {}
-
-    /// The nearest leaf's color and distance, in a pass and a texture of the leaves' own.
-    pub fn shade_nearest(&self, _encoder: &mut wgpu::CommandEncoder, _view: &wgpu::BindGroup) {}
-
-    /// Every leaf, in the transmittance atlas's pass, the viewport set.
-    pub fn shade_leaves(&self, _pass: &mut wgpu::RenderPass<'_>, _view: &wgpu::BindGroup) {}
-}
-
 #[cfg(test)]
 #[path = "ship_shade_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "ship_shade_pictures.rs"]
+pub mod pictures;

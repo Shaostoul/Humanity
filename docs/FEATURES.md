@@ -4374,6 +4374,18 @@ sized for its 225 m end vaults.
   (`tail: Disc` in the order; sizes in `gen_rules.ron`'s `discs`). The ship is 5,515 m long and
   0.93 Gt (0.74 until question 39's heavier roof, 2026-12-21). Raising `water_m` to 10 m gives the
   disc 3.22.5's water face, skirt and collar back (5,525 m, 1.15 Gt). Compare ships has a "Tail" row: open or the disc.
+- The ship's rings turn, once in 97 seconds, against each other (2026-12-26):
+  `crates/humanity-ship/src/ring_turns.rs`, `src/engine/eye_plate.rs`
+- The ship's 39 big petals of solar film, cupped round the rings (2026-12-26, on main 2026-12-28): `data/ship/flower.ron`, `src/engine/big_leaves.rs`,
+  `src/engine/big_leaves_fill.rs`, `src/renderer/big_leaves.rs`, `assets/shaders/big_leaves.wgsl`, `assets/shaders/leaf_film.wgsl`;
+  how finely: Settings > Graphics, "The ship's outside"; pictures without the game: `just snapshot big_leaves`. Nothing in the game opens or folds
+  them yet (a rig can: showcase `big_leaves`)
+- The ship's bare steel hull, its still rings, its lotus of armor and its lamps (2026-12-26 and 27, on main 2026-12-28): `data/ship/still_ring.ron`,
+  `armor_lotus.ron`, `outside_look.ron`, `outside_lamps.ron`, `letters.ron`, `crates/humanity-ship/src/leaves_and_armor/outside.rs`,
+  `src/engine/ship_outside_fill.rs`, `src/renderer/ship_outside.rs`, `assets/shaders/ship_outside.wgsl`, `assets/shaders/ship_metal.wgsl`;
+  pictures without the game: `just snapshot ship_outside`
+- The petals throw their shade, in color, on the hull and on each other (`src/renderer/big_leaves.rs`, `straight_on` in
+  `data/ship/outside_look.ron`; docs/design/sun-cascades.md section 6)
 - **What stands on the disc's back** (2026-12-24, sizes from the fleet study): the main hub, eight piers with 16
   berths and 16 cranes, water and air tanks, engines, cooling blades, thrusters, a repair bay, homes, dishes, rails,
   184 hatches and numbers a pilot can read from 70 km. A list in `gen_rules.ron` (`discs.back`), so a new thing on

@@ -5,7 +5,7 @@
 //! No graphics card is needed, so GitHub's machines run it as this PC does. It walks the folders, so a new shader file is checked without
 //! a line here, unless it is put together from other files in a way of its own (`whole`).
 
-use super::{clear_vessels, kept_lamps, moving_water, room_probes_gpu, shader_loader, sun_glare, tone_curve};
+use super::{big_leaves, clear_vessels, kept_lamps, moving_water, room_probes_gpu, shader_loader, ship_outside, sun_glare, tone_curve};
 use std::path::{Path, PathBuf};
 
 /// Every file under `dir` whose name ends in `end`, the parts of the surface shader and of the moving water's left out: those are read put
@@ -26,13 +26,17 @@ fn files(dir: &Path, end: &str, out: &mut Vec<PathBuf>) {
 fn whole(name: &str, text: &str, surface: &str) -> Option<String> {
     Some(match name {
         // The glare's shape stands in the present pass and the eye's; the rooms' blocks in the light probes' shader; the star's
-        // view over the ship in front of what draws into it (ship_shade.rs).
-        "sun_glare.wgsl" | "room_blocks.wgsl" | "ship_view.wgsl" => return None,
+        // view over the ship in front of what draws into it (ship_shade.rs); the petals' two looks in front of the leaves (big_leaves.rs);
+        // the outside's bare metal in front of it (ship_outside.rs).
+        "sun_glare.wgsl" | "room_blocks.wgsl" | "ship_view.wgsl" | "leaf_wing.wgsl" | "leaf_film.wgsl" | "ship_metal.wgsl" => return None,
         "present.wgsl" | "exposure_meter.wgsl" => tone_curve::with_curve(&sun_glare::with_glare(text)),
         "upscale.wgsl" => tone_curve::with_curve(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/taa.wgsl"))) + text,
         // Behind the whole surface shader.
         "near_shade.wgsl" | "lit_air.wgsl" | "skinning_vs.wgsl" | "strands_vs.wgsl" => format!("{surface}\n{text}"),
         "clear_vessels.wgsl" => clear_vessels::source(),
+        "big_leaves.wgsl" => big_leaves::source(),
+        "leaves_shade.wgsl" => big_leaves::shade_source(),
+        "ship_outside.wgsl" => ship_outside::source(),
         "room_probes_update.wgsl" => room_probes_gpu::UPDATE_SHADER.to_owned(),
         // By itself, or behind the shared tone curve.
         _ if shader_loader::check_any(text, &[]).is_ok() => text.to_owned(),
@@ -67,7 +71,8 @@ fn every_shader_the_game_builds_is_right_after_its_switches_are_filled_in() {
     for path in &shaders {
         let name = path.file_name().expect("a file has a name").to_string_lossy();
         // One that no code names is built by nobody.
-        if !code.contains(&*name) {
+        // (`ship_metal.wgsl` is not `metal.wgsl`.)
+        if !code.match_indices(&*name).any(|(at, _)| !code[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_')) {
             continue;
         }
         let text = std::fs::read_to_string(path).expect("a shader file reads").replace("\r\n", "\n");

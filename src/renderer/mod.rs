@@ -107,6 +107,8 @@ pub mod picture_look;
 pub mod see_through;
 pub mod clear_water;
 pub mod clear_vessels;
+pub mod big_leaves;
+pub mod ship_outside;
 pub mod moving_water;
 mod scene_copy;
 pub mod surface_relief;
@@ -515,6 +517,10 @@ pub struct Renderer {
     pub clear_water: clear_water::ClearWater,
     /// The liquids in clear tanks and pipes (renderer/clear_vessels.rs).
     pub clear_vessels: clear_vessels::ClearVessels,
+    /// The ship's leaves of solar film (renderer/big_leaves.rs).
+    pub big_leaves: big_leaves::BigLeaves,
+    /// Its still rings, painted hulls, armor and lamps (renderer/ship_outside.rs).
+    pub ship_outside: ship_outside::ShipOutside,
     /// Fountains, splashes and their pools (renderer/moving_water/).
     pub moving_water: moving_water::MovingWater,
     /// What is out of focus and what moved (renderer/camera_blur.rs); off until a person turns it on.
@@ -602,7 +608,7 @@ pub struct Renderer {
     /// The leading light: (direction, color, intensity). The Sun, or by night the Moon.
     cur_sun: ([f32; 3], [f32; 3], f32),
     /// Toward the Sun itself, and the Moon while it leads in its place (`set_true_sun`).
-    true_sun: Vec3,
+    pub(crate) true_sun: Vec3,
     moon: Option<key_lights::LeadingMoon>,
     /// Whether the swapchain surface was configured with `COPY_SRC` (v0.639, live screenshot
     /// command). Most backends support it; a backend that doesn't gets a clean
@@ -880,7 +886,7 @@ pub struct Renderer {
     pub ring_shade: Option<ring_shade::RingShade>,
     /// The camera uniform's rows for the world ship's far bars (engine/zone_view.rs `ship_lines`), set
     /// each frame, inside a ring or not; all zero with no ship.
-    pub ship_lines: [[f32; 4]; 4],
+    pub ship_lines: [[f32; 4]; 5],
     /// What the ground round the eye sends up, set beside it (`far_plots::ground_squares`); None
     /// while there is no picture of the ground.
     pub ring_ground: Option<ring_shade::GroundSquares>,
@@ -1381,7 +1387,7 @@ impl Renderer {
                 lamp_reach: [[0.0; 4]; 2],
                 ring_shade: [[0.0; 4]; 3],
                 street_lamps: [[0.0; 4]; 8],
-                ship_lines: [[0.0; 4]; 4],
+                ship_lines: [[0.0; 4]; 5],
                 exposure: camera::exposure_row(1.0, 0.0),
                 cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], leaves: [[0.0; 4]; 2], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
             }),
@@ -1942,7 +1948,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, ship_shade, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), leaf_light: Default::default(), clear_water: Default::default(), moving_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), smoke: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
+            local_shadows, film_blur, ship_shade, copies: Default::default(), big_leaves: Default::default(), ship_outside: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), leaf_light: Default::default(), clear_water: Default::default(), moving_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), smoke: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),
@@ -2031,7 +2037,7 @@ impl Renderer {
             ocean_event_rows: [[0.0; 4]; 14],
             ring_light: ring_shade::RingLights::default(),
             ring_shade: None,
-            ship_lines: [[0.0; 4]; 4],
+            ship_lines: [[0.0; 4]; 5],
             ring_ground: None,
             street_lamps: [[0.0; 4]; 8],
             street_lamps_off: false,

@@ -332,7 +332,9 @@ pub(crate) fn run(state: &mut EngineState) {
     let [wet, hollows, snow, _] = state.camera.cover[0];
     let snow = snow + state.ground_now.lasting_m;
     // Down on a planet the ship is far away.
-    let ship = if body.is_none() { crate::engine::zone_view::plan_to_render(state) } else { None };
+    // In the numbers of the ring you are in, which turns with you; from outside, of the first.
+    let ring = state.ring_turns.eye.unwrap_or(0);
+    let ship = if body.is_none() { crate::engine::zone_view::plan_to_render(state, Some(ring)) } else { None };
     let m = &mut state.marks;
     let files = m.files.get_or_insert_with(Files::read);
 
