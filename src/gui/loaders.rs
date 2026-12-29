@@ -182,10 +182,11 @@ pub struct Place {
     /// the top level yet still say where it is without deep nesting.
     #[serde(default)]
     pub location: Option<String>,
-    /// `[latitude, longitude]` for geographic nodes; the bridge to real-terrain
-    /// world-gen — the point that says "render THIS hillside here".
+    /// This stands where the person lives: its header names the place they chose on How-to or Laws
+    /// (`prefs.settings.place`), and no place at all until they choose one. The starting data once
+    /// gave every new player's home a real town and a map point (BUG-NEW-2).
     #[serde(default)]
-    pub coordinate: Option<[f64; 2]>,
+    pub where_you_live: bool,
     /// Leaf items held DIRECTLY in this container, by item id (resolved against
     /// items.csv for the name/details). The nested-container inventory renders these
     /// as tiles; sub-containers go in `children`. A pocket might hold `["pen_0"]`

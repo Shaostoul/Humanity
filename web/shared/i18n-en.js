@@ -5214,11 +5214,8 @@ window.HOS_I18N_EN = {
   "laws": {
     "title": "Laws and rights",
     "page_title": "Laws, HumanityOS",
-    "intro": "The rules that apply where you live, nested from Humanity down to your town. Two kinds: the HumanityOS base set (our framework, from the [[Humanity Accord|humanity_accord]]) and real laws (plain-language summaries with a source to verify).",
+    "intro": "The rules that apply where you live, in folders: the whole Earth, then your country, down to your town. Each is a short summary in plain words, with a source to check. Apart from them stands the HumanityOS base set, the rules we want to reach (our framework, from the [[Humanity Accord|humanity_accord]]).",
     "disclaimer_fallback": "This is a worked example, not the law. Entries may be incomplete, out of date, or wrong, and most have never been checked by a person. Not legal advice. Always read the cited source.",
-    "where_you_are": "Where you are",
-    "location_label": "Choose your jurisdiction",
-    "location_hint": "Choose the place you live. The page then shows the rules for that place and for every larger place it sits in.",
     "location_option": "{{name}} ({{level}})",
     "location_option_hint": "Shows the rules for this place and the larger places around it.",
     "kind_label": "Rule kind",
@@ -5236,6 +5233,16 @@ window.HOS_I18N_EN = {
     "search_hint": "Type a word to show only the rules that mention it.",
     "badge_base": "BASE",
     "badge_real": "REAL",
+    "place_none": "No place chosen, so this opens on the whole Earth. Choose your place, or open the next folder down.",
+    "real_title": "Where we are: real laws",
+    "base_title": "Where we want to go: the HumanityOS base set",
+    "base_about": "These are our own rules, the same for everyone. They are not the law of any government.",
+    "place_count": "{{name}} ({{level}}): {{count}}",
+    "folder_count": "{{name}}: {{count}}",
+    "level_hint": "Opens this place to show its rules and the places inside it. Press again to close it.",
+    "folder_hint": "Opens this folder to show the rules in it. Press again to close it.",
+    "level_empty": "No rules of its own are written down here yet.",
+    "more_places": "Not every country, state, county and town is here yet. Until yours is, open the nearest one around it.",
     "row_hint": "Opens this rule to show all of it, where it comes from, and how far it has been checked. Press again to close it.",
     "gated_preview": "Not shown: this one can cost you your liberty and nobody has checked it. Read the source.",
     "gated_lead": "We are not going to summarise this one.",
@@ -5249,7 +5256,7 @@ window.HOS_I18N_EN = {
     "loading": "Loading laws...",
     "no_data": "No laws data is available on this server yet.",
     "load_failed": "Could not load the laws data. Try refreshing.",
-    "meta_description": "The rules that apply where you live, nested from Humanity down to your town. HumanityOS base set plus plain-language summaries of real laws with sources.",
+    "meta_description": "The rules that apply where you live, from the whole Earth down to your town: plain-language summaries of real laws with sources, and apart from them the HumanityOS base set.",
     "category_label": "Category"
   },
   "building": {
@@ -6262,7 +6269,7 @@ window.HOS_I18N_EN = {
     "fund_work_hint": "Opens Donate, where you can give money to support this work if you choose to. Giving is never required.",
     "shape_rules_hint": "Opens Governance, where people suggest new rules and vote on them together.",
     "nav_governance_hint": "Shows Governance: the proposals people put forward, and where you vote on them.",
-    "nav_laws_hint": "Shows the rules that apply where you live, from HumanityOS down to your town.",
+    "nav_laws_hint": "Shows the rules that apply where you live, from the whole Earth down to your town.",
     "nav_donate_hint": "Shows the ways to support HumanityOS: with money, or with something you made.",
     "card_governance_desc": "Propose, discuss and vote. Proposals for this server stay here; proposals for everyone reach every server.",
     "card_laws_desc": "HumanityOS base rules and real-world laws, filterable by jurisdiction.",
@@ -14500,6 +14507,12 @@ window.HOS_I18N_EN = {
     "title": "Pictures",
     "usual": "Use the usual folder",
     "usual_hint": "Goes back to a HumanityOS folder inside your Pictures folder."
+  },
+  "place": {
+    "hint": "Choose the place you live. How-to then names the offices to call there, and Laws shows its rules.",
+    "kept": "Kept on this device only, and never sent anywhere. If your place is not in the list yet, leave it at Not chosen.",
+    "label": "Your place",
+    "not_chosen": "Not chosen"
   },
   "planet_tuner": {
     "air_bad": "not breathable (suit rules)",

@@ -22,8 +22,9 @@ fn main() {
     let dn = DetailNoise::new(def.terrain_seed);
     let src = ElevationSource::Heightmap { hm: &hm, detail: &dn, tiles: None, ocean: Some(&om) };
     println!("beds {}", if map_ground::beds_enabled() { "on" } else { "OFF" });
-    // Downtown Silverdale, just north of the waterfront: streets and houses on a slope.
-    let (lat, lon) = (47.6470, -122.6960);
+    // Downtown Silverdale, streets and houses beside the waterfront: the town's published centre
+    // (data/locales/silverdale_wa/locale.json).
+    let (lat, lon) = (47.6445, -122.6949);
     for depth in [13u8, 15, 17, 18, 19, 20] {
         // The 64 patches of this depth under its ancestor three levels up (a 4 x 4 x 4 block).
         let top = tile_containing(lat, lon, depth - 3);
@@ -51,7 +52,7 @@ fn main() {
     // map_meshes::build_district builds it: every vertex on the finest drawn ground.
     use humanity_terrain::osm_region::{build_region_meshes, dir_to_latlon_f64, region_from_pack, MeshGround};
     use humanity_terrain::planet_chunks::{drawn_elevation_at_depth, patch_corners};
-    let id = tile_containing(47.6445, -122.6950, 9);
+    let id = tile_containing(lat, lon, 9);
     let c = patch_corners(&id);
     let (clat, clon) = dir_to_latlon_f64((c[0] + c[1] + c[2]).normalize());
     let tiles = humanity_terrain::map_tiles::descendants_at(id, set.levels.finest());

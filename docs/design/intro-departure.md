@@ -506,17 +506,17 @@ What the story and the build rest on, at 250 m:
 
 | Place | Distance | Heat (the program's ground value) | Air blast, arrival | Shaking | Debris |
 |---|---|---|---|---|---|
-| Bremerton | 9.8 km | 16 MJ/m2 (everything that can burn ignites) | 609 kPa at 6 s | VII-VIII | a deep blanket of debris |
-| Poulsbo | 10.8 km | 13 MJ/m2 | 495 kPa at 7 s | VII-VIII | the same |
-| Port Orchard | 12.4 km | 9.9 MJ/m2 | 364 kPa at 9 s | VII-VIII | the same |
-| Bainbridge Island (Winslow) | 13.2 km | 8.8 MJ/m2 | 320 kPa at 11 s | VII-VIII | the same |
+| Bremerton | 9.8 km | 16 MJ/m2 (everything that can burn ignites) | 611 kPa at 6 s | VII-VIII | a deep blanket of debris |
+| Poulsbo | 10.8 km | 13 MJ/m2 | 492 kPa at 7 s | VII-VIII | the same |
+| Port Orchard | 12.4 km | 9.9 MJ/m2 | 365 kPa at 9 s | VII-VIII | the same |
+| Bainbridge Island (Winslow) | 13.2 km | 8.8 MJ/m2 | 319 kPa at 11 s | VII-VIII | the same |
 | Seattle (downtown) | 27.5 km | 2.0 MJ/m2 | 70 kPa at 40 s | VI-VII | about 6.5 cm, with rocks near a metre |
 | Gig Harbor | 36.1 km | 1.1 MJ/m2 | 42 kPa at 62 s | VI-VII | about 3 cm |
-| Tacoma | 47.5 km | 0.63 MJ/m2 | 25 kPa at 92 s | VI-VII | about 1.3 cm |
-| Everett | 52.3 km | 0.51 MJ/m2 | 21 kPa at 105 s | VI-VII | about 1 cm |
-| Port Townsend | 52.7 km | 0.50 MJ/m2 | 21 kPa at 107 s | VI-VII | about 1 cm |
+| Tacoma | 47.4 km | 0.63 MJ/m2 | 25 kPa at 92 s | VI-VII | about 1.3 cm |
+| Everett | 52.3 km | 0.51 MJ/m2 | 21 kPa at 106 s | VI-VII | about 1 cm |
+| Port Townsend | 52.8 km | 0.50 MJ/m2 | 21 kPa at 107 s | VI-VII | about 1 cm |
 | Olympia | 69.2 km | 0.27 MJ/m2 | 13 kPa at 153 s | VI-VII | about 4 mm |
-| Port Angeles | 76.0 km | 0.21 MJ/m2 | 11.5 kPa at 173 s | IV-V | about 3 mm |
+| Port Angeles | 76.1 km | 0.21 MJ/m2 | 11.5 kPa at 173 s | IV-V | about 3 mm |
 | Victoria, British Columbia | 100.4 km | 0.10 MJ/m2 | 7.6 kPa at 244 s | IV-V | about 1.3 mm |
 | Bellingham | 124.2 km | 0.05 MJ/m2 | 5.6 kPa at 314 s | IV-V | under 1 mm |
 | The pad on Tolmie Peak | 98.1 km | 0.16 MJ/m2 (all but the lowest 50 m in view) | 7.9 kPa at 237 s | IV-V at 20 s | 1.4 mm, 2.7 cm stones |

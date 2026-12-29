@@ -1176,7 +1176,14 @@ what we will say about it.
   whether the game may set its African skin tones by the International Skin Spectra Archive (147
   African people, 2025). Yes, from the article and its figures (CC BY 4.0, with credit); the
   archive's own table states no licence and is not used.
-
+- [`2026-12-25-what-earth-law-is.md`](2026-12-25-what-earth-law-is.md),
+  what the Laws page can say for the whole Earth, which no parliament makes laws for: eight things no country may do (the UN
+  International Law Commission's list), three treaties nearly every country has joined, with counts and dates, and the Universal
+  Declaration of Human Rights, which is no treaty. Names the treaties not read yet, which stay off the page. Not legal advice.
+- [`2026-12-26-real-landmarks-as-3d-models.md`](2026-12-26-real-landmarks-as-3d-models.md),
+  whether the game may contain our own 3D models of the Space Needle, the two Tacoma Narrows bridges and the floating bridges.
+  The bridges: yes, a bridge has no copyright. The Needle: yes with five conditions, in the scene and by name on the map, never
+  in a logo, on goods or as a file to print. Lists the published dimensions with their sources. Not legal advice.
 - [`2026-12-24-stored-cloud-light-patents.md`](2026-12-24-stored-cloud-light-patents.md),
   the same question for light worked out ahead and kept in the cloud. The Microsoft patent that describes it lapsed in 2019; six
   neighbours are over too. Two live Chinese patents and an application each need a step we leave out: no sky light kept by the hour

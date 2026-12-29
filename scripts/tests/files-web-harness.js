@@ -141,6 +141,7 @@ class FakeElement {
       const v = this.dataset[camel(m[1])];
       return m[2] === undefined ? v !== undefined : v === m[2];
     }
+    if ((m = /^\[([a-z]+)="([^"]*)"\]$/.exec(sel))) return this.getAttribute(m[1]) === m[2];
     if (/^[a-z][a-z0-9]*$/i.test(sel)) return this.tagName === sel.toUpperCase();
     throw new Error("the stand-in document does not know the selector " + sel);
   }

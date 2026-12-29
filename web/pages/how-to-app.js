@@ -31,13 +31,15 @@
    * The page. `env`: document, root (the element it is built in), announce (the live region),
    * fetch, storage (localStorage, or null), runs ({ load() -> Promise<runs>, save(run) -> Promise }),
    * now() (ms), location ({ hash }), history (or null), setInterval, logic (how-to-logic.js), pw (plain-words.js),
-   * fd (front-door.js: finds the Library's guides as the homepage does), i18n (or null),
+   * fd (front-door.js: finds the Library's guides as the homepage does), place (place.js: the one
+   * place the person chose, or none), i18n (or null),
    * panes (files-panes.js, or null: the panes then stack as plain blocks), how (how-it-works.js, or
    * null), win (the window, for the panes' height; or null), icon(el, name) (draws a picture of
    * /shared/icons.js in el, or null). Returns { start, state, render, open }.
    */
   function createHowToPage(env) {
   var L = env.logic;
+  var PLACE = env.place;
   var PW = env.pw;
   var P = env.panes || null;
   var HOW = env.how || null;
@@ -67,7 +69,7 @@
   function keep(k, v) { try { if (storage) storage.setItem(k, v); } catch (e) { /* this visit only */ } }
 
   var st = {
-    categories: [], planned: [], index: [], names: {}, locale: null, bodies: {}, runs: [],
+    categories: [], planned: [], index: [], names: {}, roles: {}, places: [], offices: {}, place: '', bodies: {}, runs: [],
     branch: null, open: null, search: '', plainAsked: false,
     plain: Object.assign(PW.read(null), { spaced: env.i18n && env.i18n.spaced ? function (q) { return env.i18n.spaced(q); } : null }),
     sort: 'suggested', easy: false, quick: false,
@@ -407,7 +409,7 @@
       li.appendChild(line);
       var bodyEl = h('div', { className: 'howto-in' });
       var cond = s['if'] || {};
-      if (cond.place) bodyEl.appendChild(h('p', { className: 'howto-muted', text: WF('only_in', { place: nameOf('places', cond.place) }) }));
+      if (cond.place) bodyEl.appendChild(h('p', { className: 'howto-muted', text: WF('only_in', { place: placeName(cond.place) }) }));
       var ctl = h('div', { className: 'howto-controls' });
       if (s.kind === 'wait' && !done) {
         var left = run ? L.waitLeftMs(run, s.id, env.now()) : null;
@@ -456,6 +458,27 @@
     return ol;
   }
 
+  function placeName(id) { return (st.places.filter(function (p) { return p.id === id; })[0] || { name: id }).name; }
+
+  /** The offices the box above says to call: the one of the place the person chose, or, until they choose
+      one we know the office of, how to find their own. Never a place they did not choose (BUG-NEW). */
+  function whereToCall(roles) {
+    var box = h('div', { className: 'howto-office' });
+    roles.forEach(function (role) {
+      var a = PLACE.office(st.offices, role, st.places, st.place);
+      if (!a) { box.appendChild(h('p', { className: 'howto-second', text: (st.roles[role] || { find: '' }).find })); return; }
+      box.appendChild(h('p', { className: 'howto-second', text: WF('where_you_are', { place: placeName(st.place), who: a.name }) }));
+      if (a.note) box.appendChild(h('p', { className: 'howto-muted', text: a.note }));
+      if (a.url) box.appendChild(h('a', { href: a.url, text: a.url, rel: 'noopener', target: '_blank' }));
+    });
+    box.appendChild(PLACE.picker({ document: doc, i18n: env.i18n, places: st.places, value: st.place, choose: function (id) {
+      st.place = id;
+      PLACE.save(storage, id);
+      render();
+    } }));
+    return box;
+  }
+
   function drawView() {
     var box = h('div', { className: 'howto-view' });
     var id = st.open;
@@ -493,25 +516,21 @@
 
     if ((body.stop_and_call || []).length) {
       var stop = h('section', { className: 'howto-stop', attrs: { 'aria-label': W('stop_title') } }, [h('h3', {}, [hazardMark('lethal'), W('stop_title')])]);
-      var dl = h('dl');
+      var dl = h('dl'), offices = [];
       body.stop_and_call.forEach(function (c) {
         dl.appendChild(h('dt', { text: c.when }));
         var dd = h('dd', {}, [h('div', { text: c['do'] })]); // i18n-exempt: a field's name
         if (c.who) {
           if (c.who.indexOf('role:') === 0) {
             var role = c.who.slice(5);
-            dd.appendChild(h('div', { className: 'howto-second', text: nameOf('roles', role) }));
-            var a = st.locale && st.locale.authorities && st.locale.authorities[role];
-            if (a) {
-              dd.appendChild(h('div', { className: 'howto-second', text: WF('where_you_are', { place: st.locale.name, who: a.name }) }));
-              if (a.note) dd.appendChild(h('div', { className: 'howto-muted', text: a.note }));
-              if (a.url) dd.appendChild(h('a', { href: a.url, text: a.url, rel: 'noopener', target: '_blank' }));
-            }
+            dd.appendChild(h('div', { className: 'howto-second', text: (st.roles[role] || { name: role }).name }));
+            if (offices.indexOf(role) < 0) offices.push(role);
           } else dd.appendChild(h('div', { className: 'howto-second', text: c.who }));
         }
         dl.appendChild(dd);
       });
       stop.appendChild(dl);
+      if (offices.length) stop.appendChild(whereToCall(offices));
       box.appendChild(stop);
     }
 
@@ -613,7 +632,7 @@
   var how = null, panes = null;
   /** The page is drawn afresh on every press, so what the keyboard is on is found again by what it is:
       its id, or its words and which of the controls with those words it was. */
-  function controls() { return [].slice.call(rootEl.querySelectorAll('button, a, input')); }
+  function controls() { return [].slice.call(rootEl.querySelectorAll('button, a, input, select')); }
   function sameAs(one) { return controls().filter(function (e) { return e.tagName === one.tagName && e.id === one.id && e.textContent === one.textContent; }); }
   function render() {
     var on = env.win && rootEl.contains(doc.activeElement) && doc.activeElement !== rootEl ? doc.activeElement : null;
@@ -714,14 +733,16 @@
       Promise.resolve(env.runs.load()).catch(function () { return []; })
     ];
     // The words draw the page as soon as they come; a failed read is said below, with the others'.
-    files[0].then(function (j) { WORDS = j.words || {}; st.words = true; render(); }, function () {});
+    files[0].then(function (j) { WORDS = j.words || {}; st.roles = j.roles || {}; st.words = true; render(); }, function () {});
     return Promise.all(files).then(function (got) {
       st.categories = (got[1].categories || []).slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
       (function sortKids(nodes) { nodes.forEach(function (n) { n.children = (n.children || []).slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); }); sortKids(n.children); }); })(st.categories);
       st.planned = got[2].planned || [];
       st.index = got[3].how_tos || [];
       st.names = got[3].names || {};
-      st.locale = got[3].locale || null;
+      st.places = got[3].places || [];
+      st.offices = got[3].offices || {};
+      st.place = PLACE.read(storage, st.places);
       st.runs = (got[4] || []).slice().sort(function (a, b) { return a.started < b.started ? 1 : a.started > b.started ? -1 : 0; });
       st.loaded = true;
       // The open runs' how-tos, so Doing now can say each one's next step, and the one the address names.
@@ -805,7 +826,7 @@
         document: doc, root: host, announce: doc.getElementById('howto-announce'),
         fetch: function (u, i) { return win.fetch(u, i); }, storage: storage, runs: idbRuns(win),
         now: function () { return Date.now(); }, location: win.location, history: win.history,
-        setInterval: function (f, ms) { return win.setInterval(f, ms); }, logic: win.HowToLogic, pw: win.HosPlainWords, fd: win.HosFrontDoor,
+        setInterval: function (f, ms) { return win.setInterval(f, ms); }, logic: win.HowToLogic, pw: win.HosPlainWords, fd: win.HosFrontDoor, place: win.hosPlace,
         panes: win.FilesPanes, how: win.HosHowItWorks, win: win, i18n: win.i18n,
         copy: function (text) { return win.navigator.clipboard.writeText(text); },
         icon: win.hosIcon ? function (el, name) { var hosIcon = win.hosIcon; el.insertAdjacentHTML('beforeend', hosIcon(name, 16)); } : null
