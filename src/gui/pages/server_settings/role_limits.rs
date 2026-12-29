@@ -63,6 +63,10 @@ pub(crate) fn columns() -> [(&'static str, &'static str); 7] {
     ]
 }
 
+/// A column's width: its title goes on two or three lines, so that the whole table with its Save fits the page's column. In one
+/// line each, the titles made the table wider than the page, which slid sideways under the guide (the operator, 2026-12-28).
+const COLUMN_W: f32 = 92.0;
+
 /// The table. Returns a role whose Save was pressed, to send (`role_upsert`).
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> Option<RoleDef> {
     let roles = state.chat.chat_roles.clone();
@@ -75,8 +79,15 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> Op
     let mut save = None;
     let (lo, hi) = ranges();
     let columns = columns();
-    egui::Grid::new("server_role_upload_limits").num_columns(columns.len() + 2).spacing([theme.spacing_lg, theme.spacing_sm]).striped(true).show(ui, |ui| {
-        let hdr = |ui: &mut egui::Ui, words: &str| ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_secondary()).strong());
+    // In a window too narrow even for that, the table scrolls sideways by itself, never the page.
+    egui::ScrollArea::horizontal().id_salt("server_role_upload_limits_scroll").auto_shrink([false, true]).show(ui, |ui| egui::Grid::new("server_role_upload_limits").num_columns(columns.len() + 2).spacing([theme.spacing_lg, theme.spacing_sm]).striped(true).show(ui, |ui| {
+        let hdr = |ui: &mut egui::Ui, words: &str| {
+            ui.vertical(|ui| {
+                ui.set_max_width(COLUMN_W);
+                ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(theme.text_secondary()).strong()).wrap())
+            })
+            .inner
+        };
         hdr(ui, t("server_settings.role_limits.role"));
         // Each column's header, and each box under it, says on hover what its number limits.
         for (words, hint) in columns {
@@ -112,7 +123,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> Op
             }
             ui.end_row();
         }
-    });
+    }));
     // Why there is no switch for a private file's type, and what the forwarded day lets through.
     widgets::glossary_words(ui, theme, t_marked("server_settings.role_limits.private_line"), theme.font_size_small, theme.text_muted());
     widgets::glossary_words(ui, theme, t_marked("server_settings.role_limits.forwarded_line"), theme.font_size_small, theme.text_muted());
@@ -160,6 +171,46 @@ mod tests {
             ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| saved = draw(ui, theme, state)));
         });
         (out, saved)
+    }
+
+    /// THE TABLE STAYS INSIDE THE PAGE'S COLUMN: with its Save in sight at the column's full width, and in a narrow window it
+    /// scrolls by itself instead of making the page wider.
+    ///
+    /// Seen red 2026-12-28 with the titles in one line and no sideways scroll of its own: "at 1014 points the table is ... wide".
+    #[test]
+    fn the_limits_table_stays_inside_the_page() {
+        let ctx = crate::gui::headless::context();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        let mut state = GuiState::default();
+        let mut moderator = RoleDef { id: "mod".into(), label: "Moderator".into(), ..Default::default() };
+        prefill(&mut moderator, "mod");
+        state.chat.chat_roles = vec![moderator];
+        for width in [1014.0_f32, 640.0] {
+            let mut used = 0.0;
+            let mut out = None;
+            // Three passes: a grid knows its columns' widths from the pass before.
+            for _ in 0..3 {
+                let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 900.0))), ..Default::default() };
+                out = Some(ctx.run_pass(input, |ctx| {
+                    ctx.root_ui(|root| {
+                        egui::CentralPanel::default().frame(egui::Frame::NONE).show(root, |ui| {
+                            ui.vertical(|ui| {
+                                ui.set_max_width(width);
+                                draw(ui, &theme, &mut state);
+                                used = ui.min_rect().width();
+                            });
+                        });
+                    });
+                }));
+            }
+            assert!(used <= width + 1.0, "at {width} points the table is {used} wide");
+            if width > 1000.0 {
+                let save = find_text_in_shapes(&out.expect("a pass").shapes, "Save").expect("a Save").rect;
+                assert!(save.right() <= width, "Save is in sight: it ends at {}", save.right());
+            }
+        }
     }
 
     /// THE SIX LIMITS ARE EDITED BESIDE THE PER-FILE LIMIT AND GO IN EVERY ROLE SAVE: the table

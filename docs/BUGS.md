@@ -13365,3 +13365,14 @@ planet counts as below (`frame_lock_body` is None), and there the light was simp
 
 **Fix:** out there the light that falls on what flies beside the camera takes that factor too (`hull_light`). The planets' own pass keeps the whole
 Sun, so the Earth's thin lit edge stays. Test: `a_ship_behind_the_earth_has_no_sun_on_her_hull`.
+
+## BUG-NEW: Server settings slid sideways, and the guide lay over it (FIXED 2026-12-28, found 2026-12-28)
+
+**Seen:** by the operator, in the app at 1500 and 1930 points wide: the blue Admin section stood far to the right with black beside it, the guide to the
+page over its numbers, and the Save buttons of "Upload limits per role" cut off.
+
+**Cause:** `src/gui/pages/server_settings/role_limits.rs`. The table's titles stood in one line each, about 1,290 points in all, wider than the
+page's column; egui then makes the column as wide as the table. The Roles table and the row that adds a role did the same in a narrow window.
+
+**Fix:** the titles go on two or three lines, so the table and its Save fit the column; both tables scroll sideways by themselves where even that has no
+room; the new role's row goes on to a second line. Test: `the_limits_table_stays_inside_the_page`.
