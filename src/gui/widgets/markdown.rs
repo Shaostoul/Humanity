@@ -999,7 +999,7 @@ mod tests {
         for _ in 0..3 {
             texts.clear();
             let page = |c: &egui::Context| {
-                egui::Area::new(egui::Id::new("page")).fixed_pos(egui::Pos2::ZERO).show(c, |ui| {
+                egui::Area::new(egui::Id::unique("page")).fixed_pos(egui::Pos2::ZERO).show(c, |ui| {
                     ui.set_max_width(600.0);
                     render_markdown(ui, &theme, &md);
                 });
