@@ -1381,8 +1381,10 @@ mod tests {
         let mut people = Vec::new();
         for (seed, name, role) in [(61u8, "Olive", "owner"), (62, "Mia", ""), (63, "Vera", "verified"), (64, "Mo", "mod")] {
             let (sock, key) = bind_socket(&state, port, [seed; 32], Some(name), 1).await;
-            if !role.is_empty() {
-                state.db.set_role(&key, role).unwrap();
+            match role {
+                "" => {}
+                "owner" => assert!(state.db.claim_owner(&key, 0).unwrap()),
+                _ => state.db.set_role(&key, role).unwrap(),
             }
             people.push((sock, key, name));
         }
