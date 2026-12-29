@@ -3644,7 +3644,7 @@ Universe, in the app and on the website. Any icon can be a picture: a `.webp` or
 
 ### Each name under its icon in the four corners' columns (2026-12-28, both apps; navigation-redesign.md 13.36)
 
-Every icon in the four columns has its name centred under it, whole, a long one a little smaller. On a low window the
+Every icon in the four columns has its name centred under it, whole, a long one on two rows or a little smaller. On a low window the
 buttons stand closer together, then the columns' slanted ends get shorter; under 621 points of height the icons stand
 alone. "Button style" is one choice for every bar: icon and text, icon only or text only.
 - Data: `data/gui/navigation.json` `realms.names_width`; modder guide `docs/user/creating/top-menu.md`

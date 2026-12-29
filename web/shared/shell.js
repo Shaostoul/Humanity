@@ -101,6 +101,8 @@
     document.body.appendChild(banner);
   }
   window.onerror = function(message, source, lineno, colno, error) {
+    // Not a failure: the browser says a size watcher hears of the last change a frame later.
+    if (/^ResizeObserver loop/.test(String(message))) return true;
     console.error('[HOS] Uncaught error:', message, 'at', source, lineno + ':' + colno, error);
     showErrorBanner(errorWhat(error, message), source, lineno);
     return true; // Prevent default browser error handling
@@ -1324,6 +1326,9 @@
     .hos-col.hos-named .hos-corner-page, .hos-col.hos-icons.hos-tall .hos-corner-names { flex-direction: column; justify-content: center; gap: 0; padding: 0 5px; }
     .hos-col.hos-named .hos-corner-page-word, .hos-col.hos-named .hos-corner-under, .hos-col.hos-icons.hos-tall .hos-corner-under { display: block; font-size: var(--hos-under-f); line-height: var(--hos-under-l); white-space: nowrap; }
     .hos-col.hos-named .hos-corner-names .hos-corner-page-word { display: none; }
+    /* In a low button its word stands clear of its frame. */
+    .hos-col.hos-named:not(.hos-tall) .hos-corner-names { padding-bottom: 3px; }
+    .hos-col.hos-named:not(.hos-tall) .hos-corner-names .hos-i, .hos-col.hos-named:not(.hos-tall) .hos-corner-names .hos-i svg { width: calc(var(--hos-under-i) - 4px); height: calc(var(--hos-under-i) - 4px); }
     .hos-col.hos-named .hos-corner-page .hos-i, .hos-col.hos-named .hos-corner-page .hos-i svg { width: var(--hos-under-i); height: var(--hos-under-i); }
     .hos-corner-page[hidden] { display: none; }
     .hos-lang .hos-w, .hos-col.hos-icons .hos-corner-page-word { display: none; }
@@ -1635,7 +1640,7 @@
     ] },
     { id: "chat", href: "/chat", icon: "chat", label: "Chat", key: "nav.chat", hint: "Messages with people, groups and servers, and what people share and stream.", hintKey: "nav.chat_hint", colour: "--nav-cat-chat", items: [ // i18n-exempt: en.json's words for its key
       { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams on a server, to watch here.", hintKey: "nav.watch_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "orgs", href: "/orgs", icon: "building", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" } // i18n-exempt: en.json's words for its key
+      { id: "orgs", href: "/orgs", icon: "building", label: "Orgs", key: "nav.orgs", hint: "Organisations you run or belong to: their members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" } // i18n-exempt: en.json's words for its key
     ] },
     { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "The overview: you, your character and the people here, and what HumanityOS is.", hintKey: "nav.humanity_hint", colour: "--nav-cat-humanity", items: [ // i18n-exempt: en.json's words for its key
       { id: "mission", href: "/mission", icon: "star", label: "Mission", key: "nav.mission", hint: "Why HumanityOS exists, how it protects you, and how the work is going.", hintKey: "nav.mission_hint" }, // i18n-exempt: en.json's words for its key
@@ -1863,7 +1868,7 @@
     ] },
     { id: "society", label: "Society", key: "realm.society", hint: "You and other people: chat, groups and organisations, rules and votes, and HumanityOS itself. Opens everything in Society.", hintKey: "realm.society_hint", cornerHint: "Opens Humanity, with a card for each of Society's pages. Those pages are the icons above it.", cornerHintKey: "realm.society_corner_hint", page: "humanity", icon: "users", corner: "bottom_right", colour: "--realm-society", groups: [ // i18n-exempt: en.json's words for its key
       { id: "groups", label: "Groups", key: "realm.group_groups", items: [ // i18n-exempt: en.json's words for its key
-        { id: "orgs", href: "/orgs", icon: "building", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "orgs", href: "/orgs", icon: "building", label: "Orgs", key: "nav.orgs", hint: "Organisations you run or belong to: their members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" }, // i18n-exempt: en.json's words for its key
         { id: "people", href: "/people", icon: "users", label: "People", key: "nav.people", hint: "The people on this server, who looks after it, and the people who build HumanityOS.", hintKey: "nav.people_hint" } // i18n-exempt: en.json's words for its key
       ] },
       { id: "humanityos", label: "HumanityOS itself", key: "realm.group_humanityos", items: [ // i18n-exempt: en.json's words for its key
@@ -2518,18 +2523,27 @@
       return share[k] >= count(c) ? c.pages : Math.max(0, share[k] - (c.chapters ? 2 : 1));
     }) };
   }
-  // The words under a column's icons, the shown ones; the width they ask for at their own size, their room beside them; and
-  // each longer than `room` drawn as much smaller as it takes, never cut.
+  // The words under a column's icons, the shown ones, as they come; and the width they ask for so, their room beside them.
   function navUnders(col) {
-    return Array.prototype.filter.call(col.querySelectorAll('.hos-corner-page-word, .hos-corner-under'), function (e) { e.style.fontSize = ''; return e.offsetWidth > 0; });
+    return Array.prototype.filter.call(col.querySelectorAll('.hos-corner-page-word, .hos-corner-under'), function (e) {
+      e.style.cssText = '';
+      e.parentNode.style.removeProperty('--hos-under-i');
+      return e.offsetWidth > 0;
+    });
   }
   function navUnderWidth(col) {
     return navUnders(col).reduce(function (w, e) { return Math.max(w, Math.ceil(e.getBoundingClientRect().width) + 2 * NAV_UNDER.pad); }, 0);
   }
-  function navUnderFit(col, room, font) {
+  // Each name longer than `room` made to fit, never cut (realm_buttons.rs word_under): one of several words on two rows
+  // where the icon keeps `icon` points beside them, 0 where a button is too low for two; else one row, drawn smaller.
+  function navUnderFit(col, room, font, line, icon) {
     navUnders(col).forEach(function (e) {
       var w = e.getBoundingClientRect().width;
-      if (w > room) e.style.fontSize = font * room / w + 'px';
+      if (w <= room) return;
+      if (!icon || !/\S\s+\S/.test(e.textContent)) { e.style.fontSize = font * room / w + 'px'; return; }
+      e.style.cssText = 'white-space: normal; text-wrap: balance; text-align: center; max-width: ' + room + 'px';
+      e.parentNode.style.setProperty('--hos-under-i', icon + 'px');
+      for (var f = font; f > font / 2 && (e.scrollWidth > e.clientWidth || e.offsetHeight > 2 * line + 1); f -= 0.5) e.style.fontSize = f + 'px';
     });
   }
   // The columns laid out (built by navColumn). The harness lays nothing out: every height reads 0,
@@ -2568,6 +2582,7 @@
     root.setProperty('--hos-under-f', font + 'px');
     root.setProperty('--hos-under-l', line + 'px');
     root.setProperty('--hos-under-i', Math.min(W.icon, row - line - W.free) + 'px');
+    var two = row - 2 * line - W.free; // the icon's height over a name on two rows
     sides.forEach(function (s) {
       var wide = 0;
       s.cols.forEach(function (c, k) {
@@ -2586,7 +2601,7 @@
         c.el.style.width = '';
       });
       root.setProperty(s.width, wide + 'px');
-      s.cols.forEach(function (c) { if (c && (under || c.chapters)) navUnderFit(c.el, wide - 2 * W.pad, font); });
+      s.cols.forEach(function (c) { if (c && (under || c.chapters)) navUnderFit(c.el, wide - 2 * W.pad, font, line, two >= W.iconLeast ? two : 0); });
     });
     // The clock gives way where the bar has no room for it (clock.rs `fits`), the tabs left out.
     var clock = bar.querySelector('.hos-band-clock'), tabs = navPartsTabs();
@@ -3413,7 +3428,7 @@
       mobileLink('/wallet',    'Wallet', 'nav.wallet') +
       mobileLink('/market',    'Market', 'nav.market') +
       // Organisations (2026-11-14; Guilds retired into them on 2026-11-15, and /guilds now leads here).
-      mobileLink('/orgs',      'Organisations', 'nav.orgs') +
+      mobileLink('/orgs',      'Orgs',        'nav.orgs') +
       mobileLink('/donate',    'Donate', 'nav.donate') +
       // Mission (2026-12-17): the Mission Dashboard, which took in the old /civilization numbers.
       mobileLink('/mission',   'Mission', 'nav.mission') +

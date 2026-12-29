@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2889 Rust files (1,255,865 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,421 lines) under `web/`.
+2889 Rust files (1,255,893 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,436 lines) under `web/`.
 
 ## Folders
 
@@ -1808,7 +1808,7 @@
 - `mod.rs` (586): THE MENU PAGE (docs/design/navigation-redesign.md section 4, rung 2, 2026-11-30): every page of the app in one list, from the operator's words on his phone: "Let's turn the main menu into a hamburg... Main items: open, take_return_focus, choose, phone_back, draw, group_heading, bar_choices.
 - `parts_strip.rs` (253): THE PAGES FOLDED TOGETHER, SIDE BY SIDE (docs/design/navigation-redesign.md 13.23, 2026-12-21; in the top bar since 13.28, 2026-12-23). Main items: parts_of, here, part_id, in_bar, draw, STRIP_ID.
 - `prefs.rs` (167): What a person chose about the top menu, and the room they last had open on each server (2026-11-30; docs/design/navigation-redesign.md sections 2, 4 and 10). Main items: TopBar, NavPrefs, top_bar, menu_bar_on, corners_on, realms_on, separator_text, separator_id (+3 more).
-- `realm_buttons.rs` (545): A CORNER'S PAGES AS BUTTONS, AND WHAT ITS CORNER OPENS (docs/design/navigation-redesign.md 13.22, 2026-12-21, which replaces 13.18's "a realm holding few pages"). Main items: Show, Side, Opens, Slot, Holds, Pressed, Ground, set_display (+21 more).
+- `realm_buttons.rs` (568): A CORNER'S PAGES AS BUTTONS, AND WHAT ITS CORNER OPENS (docs/design/navigation-redesign.md 13.22, 2026-12-21, which replaces 13.18's "a realm holding few pages"). Main items: Show, Side, Opens, Slot, Holds, Pressed, Ground, set_display (+21 more).
 - `wip_badge.rs` (186): THE WIP BADGE (docs/design/navigation-redesign.md 13.11, 2026-12-14): with the four corners, the unfinished-software warning (gui/bottom_strip.rs) stands as a yellow band on the slanted end of the... Main items: shown, width, slant, band, is_open, open_for_snapshot, draw.
 - tests: `bell_tests.rs`, `corners_every_name_tests.rs`, `corners_tests.rs`, `language_button_tests.rs`, `menu_tests.rs`, `parts_strip_tests.rs`
 
@@ -2982,7 +2982,7 @@
 - `server-operator.js` (241): Who runs this server (2026-11-30), for the website's privacy page and rules page. Main items: t, el, load, operatorOf, isEmpty, isSaid, longLines, contactNode (+8 more).
 - `server-strip.js` (447): ── server-strip.js ─────────────────────────────────────────────────────── Main items: say, stripLabel, linkedOrigin, samePagePath, switchLinks, protectedHidesServers, mountServerStrip.
 - `settings.js` (323): How the website looks, as the person chose it on the Theme page (/theme; the text size also in Settings > Main items: load, save, hexToRgb, aFile, lookOf, applyText, comfortable, applyLines (+12 more).
-- `shell.js` (4925): HumanityOS Shared Shell, Nav + Footer Main items: errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl, spaceLadderPlan (+102 more).
+- `shell.js` (4940): HumanityOS Shared Shell, Nav + Footer Main items: errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl, spaceLadderPlan (+102 more).
 - `ship-find.js` (291): FIND AND DIRECTIONS ABOARD for the web Maps page's ship plan (Maps increment 4, rungs 1 and 2, Main items: dist3, search, quickest, directions, distanceWords, walkWords, legWords, legsWords (+6 more).
 - `ship-plan.js` (187): The ship's PLAN for the web Maps page (Maps increment 3, "into the ship, deck by deck", Main items: storeyIndex, wallInStorey, bodyOnLevel, levelAt, resolve, wallsAt, roomsOn, roomIsNamed (+4 more).
 - `sol-orbits.js` (236): The Sun's family for the web Maps page (Maps increment 2, "a solar system Main items: secondsSinceJ2000, kepler, perifocal, precessionDegPerSec, bodyOrbit, eccentricAnomalyAt, orbitPoint, positionAU (+8 more).

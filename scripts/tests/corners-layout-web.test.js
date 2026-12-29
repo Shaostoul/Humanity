@@ -251,7 +251,7 @@ async function named(lang, sizes) {
       const cols = [...document.querySelectorAll('.hos-col')];
       const buttons = cols.flatMap((c) => [...c.querySelectorAll('.hos-corner-page')]).filter((e) => e.offsetHeight).map((e) => {
         const w = [...e.querySelectorAll('.hos-corner-page-word, .hos-corner-under')].find((q) => q.offsetWidth > 1);
-        return { name: e.getAttribute('data-tip'), at: box(e), icon: box(e.querySelector('.hos-i')), word: w && Object.assign(box(w), { text: w.textContent, size: parseFloat(getComputedStyle(w).fontSize), cut: w.scrollWidth > w.clientWidth + 1 }) };
+        return { name: e.getAttribute('data-tip'), mark: e.classList.contains('hos-corner-names'), at: box(e), icon: box(e.querySelector('.hos-i')), word: w && Object.assign(box(w), { text: w.textContent, rows: Math.round(w.offsetHeight / parseFloat(getComputedStyle(w).lineHeight)), size: parseFloat(getComputedStyle(w).fontSize), cut: w.scrollWidth > w.clientWidth + 1 }) };
       });
       const body = document.body.getBoundingClientRect(), pad = getComputedStyle(document.body);
       return { buttons, pages: cols.length, sides: cols.map((c) => [c.dataset.corner, box(c)]), main: [body.left + parseFloat(pad.paddingLeft), body.right - parseFloat(pad.paddingRight)], more: document.documentElement.scrollWidth - document.documentElement.clientWidth };
@@ -275,10 +275,14 @@ test('each name stands under its icon, whole, at the sizes people have, or none 
     for (const b of under) {
       const w = b.word, is = p.who + ': ' + w.text;
       assert.ok(w.x >= b.at.x + 1 && w.right <= b.at.right - 1 && w.bottom <= b.at.bottom + 0.5 && !w.cut, is + ' is whole and inside its button: ' + JSON.stringify([b.at, w]));
-      assert.ok(w.y >= b.icon.bottom - 1 && b.icon.y >= b.at.y - 0.5 && b.icon.bottom - b.icon.y >= 14, is + ' is under its icon: ' + JSON.stringify([b.icon, w]));
+      assert.ok(w.y >= b.icon.bottom - 1 && b.icon.y >= b.at.y - 0.5 && b.icon.bottom - b.icon.y >= (b.mark ? 10 : 14), is + ' is under its icon: ' + JSON.stringify([b.icon, w]));
+      assert.ok(!b.mark || w.bottom <= b.at.bottom - 3.5, is + ' stands clear of its frame: ' + JSON.stringify([b.at, w]));
       assert.ok(Math.abs((w.x + w.right) / 2 - (b.icon.x + b.icon.right) / 2) < 1, is + ' is centred under it');
       assert.ok(w.size >= 9.5, is + ' can be read: ' + w.size);
     }
+    // One of several words, too long for the column, stands on two rows where the button is tall enough; else on one.
+    const two = under.filter((b) => b.word.rows !== 1).map((b) => [b.word.text, b.word.rows, Math.round(b.word.size)]);
+    assert.deepEqual(two, p.who === 'es 1920 1080 16' || p.who === 'es 2560 1440 16' || p.who === 'es 1280 1290 16' ? [['Planos de casa', 2, 12]] : [], p.who + ': on two rows');
     for (const [corner, c] of p.sides) assert.ok(/left$/.test(corner) ? c.right <= p.main[0] + 0.5 : c.x >= p.main[1] - 0.5, p.who + ': the page starts where the column ends: ' + JSON.stringify([corner, c, p.main]));
     assert.ok(p.more <= 0, p.who + ': nothing runs past the side: ' + p.more);
   }

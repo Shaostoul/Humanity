@@ -2366,8 +2366,8 @@ for the game instead of the controller." In both apps:
 
 1. **Life's corner shows a small picture in its own colours**, `data/gui/icons/sunflower-ship.webp`, cut round and as large
    as the triangle holds (28 points of its 48), in the very corner. It stands wherever Life's own icon does: the corner, the
-   Menu page, a phone's Menu. The picture there now is a stand-in, cut from a drawing of the solar sails; the photograph
-   from the game takes its place under the same name.
+   Menu page, a phone's Menu. It is a photograph from the game: the ship straight on in full
+   sun, its solar sails open (2026-12-28; the first was cut from a drawing of the sails).
 2. **Play's corner shows the seal** of the operator's Project Universe, `data/gui/icons/helmet-seal.webp`, a picture as
    large and as near the corner as Life's: a black disc in a thin orange ring, and the white helmet with its face, drawn
    for 28 points (thicker lines, a bolder face, one ring for the ear piece, no words, which are only noise so small). Its
@@ -2389,8 +2389,10 @@ icon with profile text below it", and on the picture of it: "Yes, make it normal
 
 1. **Each icon has its name centred under it.** A column is as wide as its longest name asks, at least a bar's 48 and at most
    `realms.names_width` (84 as shipped; on the website it grows with the text size). The page starts where the column ends.
-   A name too long for that is drawn a little smaller, whole, never with dots: "Organisations" at 11 points instead of 12,
-   Spanish "Organizaciones" at 10.
+   A name too long for that is shown whole all the same, never with dots: one of several words on two rows, broken between
+   words, where the button is tall enough for both (44; Spanish "Planos de casa"); else, and a single long word, on one row
+   drawn a little smaller ("Organizaciones" at 10 points instead of 12). The button to Organisations says **Orgs** (the
+   operator: "We could do Orgs for short?"), its hint the full word first; the page keeps its full title.
 2. **On a lower window** the buttons stand less tall, all alike, down to 29 points (an icon of 15 over a name at 11 points);
    then the columns' slanted ends get shorter, from 48 down to 12. Where not even that leaves room for every page, all four
    columns show their icons alone, as in 13.25. No name is ever cut.
@@ -2406,12 +2408,14 @@ icon with profile text below it", and on the picture of it: "Yes, make it normal
    On the website with the text twice as large, 1920 x 1080 has the names and 1536 x 730 the icons. On a touch screen every
    button keeps a finger's 44, which has room for its name, and the last place is More as before.
 3. **One choice for every bar.** "Button style" (Icon and text, Icon only, Text only) sets the bars and the columns
-   together, icon and text unless chosen; the corners' own choice (13.23 item 4, `corner_display_mode`) is gone.
+   together, icon and text unless chosen (the operator: "Let's default to text+icons for me and new users"); the corners'
+   own choice (13.23 item 4, `corner_display_mode`) is gone. Its hint says that a low window shows the pictures alone.
 4. **The line beside a button** (under the pointer, and every line at once from the question mark) says only what the button
-   does where its name stands on it. The question mark keeps its colours and "Help" under it, and its line says its name.
+   does where its name stands on it. The question mark keeps its colours and "Help" under it, clear of its frame, and its
+   line says its name.
 5. **Phones are unchanged.**
 
-Code: `src/gui/pages/menu/realm_buttons.rs` (`Show`, `named`, `named_least`, `under_width`, `word_under`),
+Code: `src/gui/pages/menu/realm_buttons.rs` (`Show`, `named`, `named_least`, `under_width`, `word_under`, `two_rows`),
 `src/gui/pages/menu/corners.rs` (`work_out`, `Layout::slant`), `src/gui/widgets/hint/every.rs` (`finish`), `web/shared/shell.js`
 (`navNamed`, `navLayoutCorners`, `navUnderFit`), `web/shared/every-name.js`, `data/gui/navigation.json` (`names_width`). Tests:
 `the_names_ask_for_lower_buttons_then_shorter_ends`, `each_name_stands_under_its_icon_whole`, `scripts/tests/corners-web.test.js`,

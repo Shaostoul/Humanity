@@ -120,6 +120,16 @@ test('anyone sees the plain note, its words by key, and no technical line', () =
   assert.equal(p.note(), null, 'Dismiss takes the note away');
 });
 
+// BUG-NEW, 2026-12-28: a page whose size watcher moves something the watcher sees again gets this from the browser, which
+// then tells it a frame later. Nothing failed. Seen red the same day on the files page.
+test('the browser\'s word on a late size change is no failure', () => {
+  const p = page();
+  for (const said of ['ResizeObserver loop completed with undelivered notifications.', 'ResizeObserver loop limit exceeded']) p.sandbox.window.onerror(said, '', 0, 0, undefined);
+  assert.equal(p.note(), null, 'no note');
+  mapsThrow(p.sandbox.window);
+  assert.ok(p.note(), 'a real failure still has its note');
+});
+
 test('with Show Expert Details on, the note names the error and where it came from', () => {
   const p = page({ expert: true });
   mapsThrow(p.sandbox.window);

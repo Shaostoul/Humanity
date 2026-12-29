@@ -502,10 +502,15 @@ fn each_name_stands_under_its_icon_whole() {
                         rb::Slot::Names => t("menu.help"),
                     };
                     let who = format!("{lang} {w}x{h}: {name}");
-                    let (_, word) = seen.iter().find(|(s, q)| s == name && at.contains(q.center())).unwrap_or_else(|| panic!("{who} is written whole in its button {at:?}"));
+                    let (said, word) = seen.iter().find(|(s, q)| s.replace('\n', " ") == name && at.contains(q.center())).unwrap_or_else(|| panic!("{who} is written whole in its button {at:?}"));
                     assert!(at.shrink2(egui::vec2(2.0, 0.0)).expand2(egui::vec2(0.0, 0.5)).contains_rect(*word), "{who} is inside its button: {word:?}, {at:?}");
                     assert!((word.center().x - at.center().x).abs() < 1.5, "{who} is centred: {word:?}, {at:?}");
-                    assert!(word.top() >= at.top() + rb::UNDER_ICON - 1.0, "{who} leaves its icon room: {word:?}, {at:?}");
+                    let mark = *slot == rb::Slot::Names;
+                    assert!(word.top() >= at.top() + if mark { 11.0 } else { rb::UNDER_ICON - 1.0 }, "{who} leaves its icon room: {word:?}, {at:?}");
+                    assert!(!mark || word.bottom() <= at.bottom() - 2.0, "{who} stands clear of its frame: {word:?}, {at:?}");
+                    // Of several words, too long for the column: on two rows where the button is tall enough.
+                    let two = lang == "es" && at.height() >= 44.0 && name == "Planos de casa";
+                    assert_eq!(said.contains('\n'), two, "{who}: {said:?}");
                     assert!(word.height() >= 4.0, "{who} can be read: {word:?}");
                 }
             }

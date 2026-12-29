@@ -67,7 +67,9 @@ Most of it has entries of its own further down (street art, the cloud of stars, 
 
 Updated in the commit: `navigation-redesign.md` (13.36), `FEATURES.md`, `docs/user/creating/top-menu.md`, `docs/user/getting-started.md`.
 Out of date: any guide that says the corners' icons have no names or that "How buttons show" is a choice of the corners' own,
-and pictures of the menu.
+and pictures of the menu. The button to Organisations says Orgs (`nav.orgs`); the page is still Organisations.
+For the Duet, English changed, to translate again: `nav.orgs` (a short form where the language has one, else its own word; long
+ones are drawn smaller), `nav.orgs_hint` (the full word first), `nav.display_both_hint`.
 
 ### 2026-12-28, Life's corner is the sunflower ship, Play's the helmet (branch claude/corner-pictures)
 

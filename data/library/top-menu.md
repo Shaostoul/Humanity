@@ -134,7 +134,7 @@ Each of the four parts looks like this (shortened):
   close to their corners. With `label_style` set to `diagonal` there are no columns of icons, so a
   corner opens the list of its pages instead. Save, and the corners change at once.
 - `names_width`, beside it (84 as it comes): the widest a corner's column may be with each page's name under its icon. A
-  column is only as wide as its longest name asks, and a name longer than this is drawn smaller, never cut. Any number
+  column is only as wide as its longest name asks, and a name longer than this stands on two rows or is drawn smaller, never cut. Any number
   from 48 to 200: try `110` if your names are long. Where the window is too low for the names, the icons stand alone.
 
 ## Step by step: put Browser first under Apps

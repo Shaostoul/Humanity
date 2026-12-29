@@ -17,7 +17,8 @@
 //!   bottom ones, the first page nearest the corner, in the file's order, the realm's own (2026-12-20,
 //!   the operator's for Play's: "Avatar · Home · Colony · Market"; the table of contents keeps A to Z).
 //!   Each has its name under its icon (13.36, 2026-12-28, the operator: "Like profile button icon with profile text
-//!   below it", "Yes, make it normal"), a long one a little smaller ([`word_under`]), unless "How buttons show" says otherwise.
+//!   below it", "Yes, make it normal"), a long one on two rows or a little smaller ([`word_under`]), unless "How buttons
+//!   show" says otherwise.
 //!   Where the pointer rests or the keyboard lands, what it does opens beside it as one line, its name first where it is not on it
 //!   (widgets/hint.rs `hint_at`). The page on screen is marked in the realm's colour and said
 //!   "selected" to a screen reader. Each button comes with its page: the realm counts the pages this
@@ -66,6 +67,8 @@ const UNDER_LOW: f32 = 11.0 / 12.0;
 const UNDER_PAD: f32 = 5.0;
 const UNDER_LINE: f32 = 1.1;
 const UNDER_FREE: f32 = 2.0;
+/// In a low button with a frame: how much smaller its icon is, and how much higher its word ends, to stand clear of it.
+const UNDER_FRAMED: [f32; 2] = [4.0, 3.0];
 /// More's words and hint (en.json): the Menu's own word, and what More opens.
 const MORE_WORDS: &str = "nav.more";
 const MORE_HINT: &str = "realm.more_hint";
@@ -470,7 +473,7 @@ pub(super) fn face(p: &Painter, theme: &Theme, rect: Rect, resp: &Response, icon
         p.rect_stroke(rect, CornerRadius::same(5), Stroke::new(2.0, call), egui::StrokeKind::Inside);
     }
     let ink = if marked || under { ink } else { quiet };
-    let word = below.filter(|_| icon.is_some()).map(|w| word_under(p, theme, rect, w, ink));
+    let word = below.filter(|_| icon.is_some()).map(|w| word_under(p, theme, rect, w, matches!(ground, Ground::Calling(..)), ink));
     let size = word.as_ref().map_or(theme.nav_icon_size, |w| w.icon);
     // Alone it stands in the middle; with its name, at the end the button starts from.
     let ix = match (name.is_some(), right) {
@@ -479,12 +482,12 @@ pub(super) fn face(p: &Painter, theme: &Theme, rect: Rect, resp: &Response, icon
         (true, true) => rect.right() - PAD - size,
     };
     let pictured = icon.is_some();
-    let top = rect.center().y - 0.5 * (size + word.as_ref().map_or(0.0, |w| w.line));
+    let top = rect.center().y - 0.5 * (size + word.as_ref().map_or(0.0, |w| w.tall));
     if let Some(icon) = icon {
         icon.paint_as(p, Rect::from_min_size(egui::pos2(ix, top), Vec2::splat(size)), ink, marked);
     }
     if let Some(w) = word {
-        p.galley(egui::pos2(rect.center().x - 0.5 * w.words.size().x, top + size + 0.5 * (w.line - w.words.size().y)), w.words, ink);
+        p.galley(egui::pos2(rect.center().x, top + size), w.words, ink);
     }
     if let Some((words, font)) = name {
         let g = p.layout_no_wrap(words.to_string(), font.clone(), ink);
@@ -494,22 +497,42 @@ pub(super) fn face(p: &Painter, theme: &Theme, rect: Rect, resp: &Response, icon
     }
 }
 
-/// A word under a button's icon ([`word_under`]): the icon's size, the word laid out, and the height it stands on.
+/// A word under a button's icon ([`word_under`]): the icon's size, the word laid out around its middle, and the height
+/// kept for it.
 struct Under {
     icon: f32,
     words: std::sync::Arc<egui::Galley>,
-    line: f32,
+    tall: f32,
 }
 
-/// `words` to stand under the icon in `rect` (13.36), whole: a long one drawn as much smaller as the button's width asks,
-/// never cut. The icon has the height the word leaves it, up to the theme's own size.
-fn word_under(p: &Painter, theme: &Theme, rect: Rect, words: &str, ink: egui::Color32) -> Under {
-    let laid = |font: f32| p.layout_no_wrap(words.to_string(), FontId::proportional(font), ink);
+/// `words` to stand under the icon in `rect` (13.36), whole: one of several words too long for the button on two rows where
+/// it is tall enough for them; else, and a single long word, on one row as much smaller as the width asks; never cut. The
+/// icon has the height the words leave it, up to the theme's own size. `framed`: the button has a frame inside its edge.
+fn word_under(p: &Painter, theme: &Theme, rect: Rect, words: &str, framed: bool, ink: egui::Color32) -> Under {
     let font = under_size(theme, rect.height());
-    let (g, room) = (laid(font), rect.width() - 2.0 * UNDER_PAD);
-    let words = if g.size().x > room { laid(font * room / g.size().x) } else { g };
-    let line = font * UNDER_LINE;
-    Under { icon: (rect.height() - line - UNDER_FREE).min(theme.nav_icon_size), words, line }
+    let (line, room) = (font * UNDER_LINE, rect.width() - 2.0 * UNDER_PAD);
+    let laid = |words: &str, font: f32| {
+        let format = egui::TextFormat { line_height: Some(line), ..egui::TextFormat::simple(FontId::proportional(font), ink) };
+        let mut job = egui::text::LayoutJob::single_section(words.to_string(), format);
+        job.halign = egui::Align::Center;
+        p.layout_job(job)
+    };
+    let fits = |words: &str| {
+        let g = laid(words, font);
+        if g.size().x > room { laid(words, font * room / g.size().x) } else { g }
+    };
+    let two = laid(words, font).size().x > room && rect.height() >= UNDER_ICON + 2.0 * line + UNDER_FREE;
+    let split = two.then(|| two_rows(words, |w| laid(w, font).size().x)).flatten();
+    let (words, tall) = split.map_or_else(|| (fits(words), line), |s| (fits(&s), 2.0 * line));
+    let [less, up] = if framed && rect.height() < UNDER_FULL { UNDER_FRAMED } else { [0.0; 2] };
+    Under { icon: (rect.height() - tall - UNDER_FREE - less).min(theme.nav_icon_size), words, tall: tall + up }
+}
+
+/// `words` broken in two between words where the longer row is the shortest (`wide`, how wide words are); None for one word.
+fn two_rows(words: &str, wide: impl Fn(&str) -> f32) -> Option<String> {
+    let broken = words.match_indices(' ').map(|(i, _)| (words[..i].trim(), words[i..].trim())).filter(|(a, b)| !a.is_empty() && !b.is_empty());
+    let longer = |(a, b): &(&str, &str)| wide(a).max(wide(b));
+    broken.min_by(|a, b| longer(a).total_cmp(&longer(b))).map(|(a, b)| format!("{a}\n{b}"))
 }
 
 /// The shipped menu with the bottom-left corner's realm (Play) holding exactly `n` pages, for a test

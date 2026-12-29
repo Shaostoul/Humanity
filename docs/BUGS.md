@@ -13095,3 +13095,18 @@ only what is in view is drawn. Test: `surface_patches_round_the_eye_are_ready_fo
 off in its first frame. And nothing but a room's lamps and the sky lights a puff, so at night it would have been black.
 **Fix**: they are given out in the ship's own frame (`aboard` in `src/engine/living_lines.rs`), and `little_puffs` in `data/particles.ron` hold a
 little light of their own. Test: `living_lines_steam_is_let_go_in_the_ships_own_frame`.
+
+## BUG-NEW: "Something went wrong. Try refreshing." on a website page where nothing had failed (FIXED 2026-12-28, found 2026-12-28)
+
+**Symptom**: the red note at the foot of the Files page, now and then as it opened (seen at 1366 x 650), over a page that worked.
+**Root cause**: a page that watches its own size and changes it in answer is told of the last change a frame later, and the browser
+reports that as an error, "ResizeObserver loop completed with undelivered notifications". The note took it for a throw nobody caught.
+**Fix**: `window.onerror` in `web/shared/shell.js` lets that one message go. Test: `scripts/tests/error-banner-web.test.js`.
+
+## BUG-NEW-2: on a first visit the sky in the website's bars could move out of step with the page's (FIXED 2026-12-28, found 2026-12-28)
+
+**Symptom**: with nothing kept in the browser yet, the stars in the top and bottom bars drifted apart from the stars behind the page.
+**Root cause**: the bars' sky took over the start of the page's drift before that had begun (its picture was still on the way), so it had
+none to take. With the picture already in the browser the start was there, which is why the test had never seen it.
+**Fix**: `hosSpacePane` in `web/shared/shell.js` waits until the page's drift has begun. Test: `scripts/tests/corners-layout-web.test.js`,
+each page with a store of its own.
