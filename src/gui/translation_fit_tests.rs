@@ -32,6 +32,11 @@ fn pages() -> Vec<Page> {
     for page in [Title, Settings, Theme, Chat, Tasks, Market, Profile, Humanity, Library, Calculator, Music, Notes, Calendar, Wallet, Stuff, Orgs, BugReport, Donate, Studio, Watch, Files, Apps, People, Governance, Laws, Devlog, Roadmap, Rules, Mission, HowTo, Maps, Testing, Websites, Avatar, YourHome, Workshop, Colony, Menu] {
         all.push((format!("{page:?}"), page, Box::new(|_| {})));
     }
+    // The map of homes on a server, with every home to pick from and all that is said of one.
+    all.push(("Your home with the map of homes".into(), YourHome, Box::new(|s| {
+        use crate::gui::pages::home_map::tests::{made_up, Day};
+        made_up(&mut s.homes.home_map, 0.5, Day::First);
+    })));
     all
 }
 

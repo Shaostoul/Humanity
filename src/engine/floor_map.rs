@@ -261,7 +261,8 @@ fn see(gui: &GuiState, file: &FloorMapFile, from: Vec3, way: Vec3) -> Option<Flo
                 (true, true) => "floor_map.press_to_move",
                 (true, false) => "floor_map.press_to_live",
             };
-            tf(way, &[("key", &key), ("address", &address)])
+            let words = tf(way, &[("key", &key), ("address", &address)]);
+            if homes.home_map.may_reset() { format!("{words}\n{}", t("home_map.may_reset_short")) } else { words }
         }
         TAKEN => say("floor_map.taken"),
         SHUT | PRIZE | NEVER => say("floor_map.shut"),

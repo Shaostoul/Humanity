@@ -471,6 +471,19 @@ async fn before_opening_day_every_home_can_go_and_from_it_the_numbers_stay() {
     assert_eq!(kept_back(&again, &Rules::load(&state.db)).get(&ids[1]), Some(&Back::For(plot_owner_id("0a0a0a21"))), "and a hold goes by them");
 }
 
+/// THAT HOMES MAY STILL BE RESET is said from the start (the operator, 2026-12-28), and what the owner turned off stays off when the server
+/// starts again.
+#[test]
+fn whether_homes_may_still_be_reset_is_kept() {
+    let file = Arc::new(humanity_core::test_temp::db("homes_may_reset"));
+    let db = Storage::open_sharing(&file);
+    assert!(Rules::load(&db).may_reset, "data/server/homes.ron");
+    Rules::change(&db, &serde_json::from_value(serde_json::json!({ "may_reset": false })).unwrap()).unwrap();
+    drop(db);
+    let again = Rules::load(&Storage::open_sharing(&file));
+    assert!(!again.may_reset && again.open, "{again:?}");
+}
+
 /// A SERVER'S OWNER SETS THE DAYS in the file or in Server Settings, within what the server works with.
 #[test]
 fn the_days_are_the_owners_to_set() {

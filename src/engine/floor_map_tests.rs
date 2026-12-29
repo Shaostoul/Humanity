@@ -121,7 +121,13 @@ fn the_map_says_what_the_plot_under_your_eyes_is_and_whether_you_can_live_there(
     gui.homes.rings_mine = None;
     assert_eq!(looking_at(&gui, &file, &map, "r0-18-0").words, tf("floor_map.hold_to_live", &[("key", &"F"), ("address", &address)]));
     gui.prefs.settings.press_once = true;
-    assert_eq!(looking_at(&gui, &file, &map, "r0-18-0").words, tf("floor_map.press_to_live", &[("key", &"F"), ("address", &address)]));
+    let to_live = tf("floor_map.press_to_live", &[("key", &"F"), ("address", &address)]);
+    assert_eq!(looking_at(&gui, &file, &map, "r0-18-0").words, to_live);
+    // On a server that says so they read before they choose that homes may be reset later.
+    let was = std::mem::take(&mut gui.homes.home_map);
+    crate::gui::pages::home_map::tests::made_up(&mut gui.homes.home_map, 0.0, crate::gui::pages::home_map::tests::Day::First);
+    assert_eq!(looking_at(&gui, &file, &map, "r0-18-0").words, format!("{to_live}\n{}", t("home_map.may_reset_short")));
+    gui.homes.home_map = was;
 
     gui.chat.chat_input_active = true;
     let hud = looking_at(&gui, &file, &map, "r0-18-0");

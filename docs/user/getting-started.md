@@ -215,6 +215,8 @@ from the list. Then press **Live here**. Everything in your home comes along.
 
 - In a world of your own you can do this at once. On a server, its owner opens the homes first. Until then nobody can pick
   one there, unless the owner holds one for them, and you walk round the ship as a guest. After that you can move once a minute.
+- While the ship is still being built, a server's homes may be reset later, and the page says so above **Live here**. Then you
+  get a new home; what you built there and what you carry are kept for you.
 - When every home on a server is taken, the page offers you a bunk in the barracks, if the ship has one free, or a place on
   the list for the next ship.
 - The same map is on the website, on [its Your home page](https://united-humanity.us/your-home). You need no app for it, only
