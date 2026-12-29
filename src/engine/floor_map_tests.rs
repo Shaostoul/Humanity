@@ -103,14 +103,14 @@ fn the_map_says_what_the_plot_under_your_eyes_is_and_whether_you_can_live_there(
     // On a server whose homes are not open yet the map is there to look at: it says when, and no key chooses one.
     gui.homes.homes_not_open = true;
     let hud = looking_at(&gui, &file, &map, "r0-18-0");
-    assert_eq!((hud.over, hud.can_choose, hud.words), (Some(plot("r0-18-0")), None, format!("{address}\n{}", t("flood_day.when"))));
+    assert_eq!((hud.over, hud.can_choose, hud.words), (Some(plot("r0-18-0")), None, format!("{address}\n{}", t("floor_map.not_open"))));
     assert_eq!(looking_at(&gui, &file, &map, "r0-32-0").words, tf("floor_map.yours", &[("address", &address_words("r0-32-0"))]), "your own is still yours");
     let up = see(&gui, &file, Vec3::new(5.0, 1.7, 5.0), Vec3::Y).unwrap();
-    assert_eq!(up.words, format!("{}\n{}", t("floor_map.look_round"), t("flood_day.when")));
+    assert_eq!(up.words, format!("{}\n{}", t("floor_map.look_round"), t("floor_map.not_open")));
     // The same server keeps its map of homes to itself, or has not answered yet: every home's address, and of none that it is
     // free or somebody's.
     gui.homes.rings_unsaid = true;
-    assert_eq!(looking_at(&gui, &file, &map, "r0-18-0").words, format!("{address}\n{}", t("flood_day.when")));
+    assert_eq!(looking_at(&gui, &file, &map, "r0-18-0").words, format!("{address}\n{}", t("floor_map.not_open")));
     gui.homes.homes_not_open = false;
     let hud = looking_at(&gui, &file, &map, "r0-18-0");
     assert_eq!((hud.can_choose, hud.words), (None, address.clone()));

@@ -33,6 +33,8 @@ Only ten of its rows are read by the game today:
 | `walk_speed_brisk_mps` | 2.0 | metres per second | Walking, Brisk pace |
 | `run_speed_brisk_mps` | 6.0 | metres per second | Running, Brisk pace |
 | `crouch_speed_brisk_mps` | 1.0 | metres per second | Crouched walking, Brisk pace |
+| `walk_gathers_s` | 0.45 | seconds | How long you take to reach full speed after pressing a key; 0 is at once |
+| `walk_stops_s` | 0.25 | seconds | How long you take to come to a stop after letting go; 0 is at once |
 | `walk_speed_simplified_mps` | 5.0 | metres per second | Walking, Simplified pace |
 | `run_speed_simplified_mps` | 9.5 | metres per second | Sprinting, Simplified pace |
 | `crouch_speed_simplified_mps` | 1.6 | metres per second | Crouched walking, Simplified pace |

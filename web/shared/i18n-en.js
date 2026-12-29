@@ -23293,6 +23293,7 @@ window.HOS_I18N_EN = {
     "look": "Look at a plot on the map to see its address.\nHold {{key}} at a free one to live there.",
     "look_once": "Look at a plot on the map to see its address.\nPress {{key}} at a free one to live there.",
     "look_round": "The map of the ship. Look at a plot on it to see its address.",
+    "not_open": "Homes are not open yet.",
     "park": "A park",
     "press_to_live": "{{address}}, free\nPress {{key}} to live here",
     "press_to_move": "{{address}}, free\nPress {{key}} to move your home here",

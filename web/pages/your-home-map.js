@@ -576,8 +576,11 @@
       else if (msg.refused) say(refusedWords(msg), 'no');
       else if (!askedHome) say('', 'yes');
       else {
-        const moved = T('moved', { address: homeWords(mine) });
-        say(mayReset ? i18n.t('common.two_sentences', { first: moved, second: T('may_reset_short') }) : moved, 'yes');
+        const words = [T('moved', { address: homeWords(mine) })], went = msg.went;
+        // Said this once: somebody whose old home went while they were away has their things back (the app's `went_words`).
+        if (went && typeof went === 'object') words.push(i18n.t('where_you_live.' + (went.days ? 'went' : 'moved') + '_new' + (went.kept ? '_kept' : ''), { days: Number(went.days) || 0 }));
+        if (mayReset) words.push(T('may_reset_short'));
+        say(words.reduce((first, second) => i18n.t('common.two_sentences', { first, second })), 'yes');
       }
     }
     if (chosen < 0 || (!picked && Math.max(mine, held) >= 0)) chosen = mine >= 0 ? mine : held >= 0 ? held : M.nearestSquare(plan, st);

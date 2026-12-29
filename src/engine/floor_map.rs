@@ -237,7 +237,7 @@ fn see(gui: &GuiState, file: &FloorMapFile, from: Vec3, way: Vec3) -> Option<Flo
     let Some((over, letter)) = at.and_then(|(x, z)| map.plot_at(x, z)).and_then(|k| Some((k, map.letter(k)?))) else {
         // Newcomers arrive on the map (arrivals.rs), so this is the first thing some of them read.
         if homes.homes_not_open || homes.rings_unsaid {
-            let when = if homes.homes_not_open { ["\n", t("flood_day.when")].concat() } else { String::new() };
+            let when = if homes.homes_not_open { ["\n", t("floor_map.not_open")].concat() } else { String::new() };
             return Some(FloorMapHud { on_it, words: format!("{}{when}", t("floor_map.look_round")), ..near });
         }
         return Some(FloorMapHud { on_it, words: tf(if once { "floor_map.look_once" } else { "floor_map.look" }, &[("key", &key)]), ..near });
@@ -250,7 +250,7 @@ fn see(gui: &GuiState, file: &FloorMapFile, from: Vec3, way: Vec3) -> Option<Flo
     let say = |key: &'static str| tf(key, &[("address", &address)]);
     let words = match letter {
         _ if yours => say("floor_map.yours"),
-        FREE if homes.homes_not_open => format!("{address}\n{}", t("flood_day.when")),
+        FREE if homes.homes_not_open => format!("{address}\n{}", t("floor_map.not_open")),
         FREE if homes.rings_unsaid => address,
         FREE if asking => t("floor_map.asking").to_string(),
         FREE if wait > 0 => format!("{address}\n{}", tn("floor_map.wait", wait, &[])),

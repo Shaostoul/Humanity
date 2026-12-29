@@ -6210,8 +6210,8 @@ mod tests {
     /// THE HOME OF SOMEBODY AWAY GOES TO WHOEVER ASKS ON A FULL SHIP, AND THEIR THINGS COME BACK (2026-12-24, question
     /// 19 of ship-homes-and-logistics.md), over real connections: Ann builds a foundation and is away for forty days;
     /// the ship fills up; Bo picks a home and has her plot, with nothing on it; Ann signs in, joins, and her welcome says
-    /// that her home went and that one piece is kept; a home comes free, she picks it, and her next welcome has it, with
-    /// her foundation on it and nothing left packed. Bo's welcome says nothing of any of it.
+    /// that her home went and that one piece is kept; a home comes free, she picks it, and the answer says once that all
+    /// her things are back; her next welcome has it, with her foundation on it, and says nothing of it again. Bo's welcome says nothing of any of it.
     #[tokio::test]
     async fn a_home_of_somebody_away_goes_and_their_things_come_back() {
         let path = plots_db("sb_away");
@@ -6250,10 +6250,10 @@ mod tests {
         assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&ann_key).is_none() }).await);
         let freed = plots.iter().rev().find(|p| **p != ann_plot).unwrap();
         assert!(state.db.release_plot_by_id(&ship, freed).unwrap());
-        later(&clock);
+        let picked = home_ask(&mut ann, &clock, Some("homestead")).await;
+        assert_eq!((&picked["chose"], &picked["went"]), (&serde_json::json!(true), &serde_json::json!({ "days": 30, "kept": 0 })), "{picked}");
         let w = welcome_after_join(&mut ann, "AwayAnn").await;
-        assert_eq!(welcome_plot(&w).as_ref(), Some(freed), "the next free home is hers: {w}");
-        assert_eq!(w["home_went"], serde_json::json!({ "days": 30, "kept": 0 }), "{w}");
+        assert_eq!((welcome_plot(&w).as_ref(), w.get("home_went")), (Some(freed), None), "the free home she picked is hers: {w}");
         assert_eq!(rows_in(&state, &format!("plot:{freed}")).len(), 1, "her foundation stands on it");
 
         ann.close(None).await.ok();
