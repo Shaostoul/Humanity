@@ -232,7 +232,7 @@ window.HOS_I18N_EN = {
     "server_settings_hint": "The settings of a server you are on: a member's, a moderator's and an admin's.",
     "display_mode_hint": "How the top row's buttons show: icon and words, icon only, or words only.",
     "display_both": "Icon and text",
-    "display_both_hint": "Each button shows its picture and its name. In a low window the buttons down the sides show their pictures alone.",
+    "display_both_hint": "Each button shows its picture and its name. In a small window the buttons down the sides show their pictures alone.",
     "display_icon": "Icon only",
     "display_icon_hint": "Smaller buttons. Every icon keeps its name for screen readers.",
     "display_mode": "Button style",

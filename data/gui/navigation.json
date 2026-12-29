@@ -169,6 +169,7 @@
     "label_style": "level",
     "icon_height": 44,
     "names_width": 84,
+    "names_from": 1000,
     "list": [
       {
         "id": "life", "label": "realm.life", "hint": "realm.life_hint", "icon": "sunflower-ship", "colour": "realm_life", "corner": "top_left", "page": "profile", "corner_hint": "realm.life_corner_hint",

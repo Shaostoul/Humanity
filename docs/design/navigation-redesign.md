@@ -2404,12 +2404,13 @@ icon with profile text below it", and on the picture of it: "Yes, make it normal
    | 1366 x 650 | names, buttons 29 tall, slanted ends 26 |
    | 621 tall | names, the slanted ends at their shortest |
    | 620 tall and less | icons alone |
+   | narrower than 1000 (`realms.names_from`: half of a 1920 screen) | icons alone, the room is the page's |
 
    On the website with the text twice as large, 1920 x 1080 has the names and 1536 x 730 the icons. On a touch screen every
    button keeps a finger's 44, which has room for its name, and the last place is More as before.
 3. **One choice for every bar.** "Button style" (Icon and text, Icon only, Text only) sets the bars and the columns
    together, icon and text unless chosen (the operator: "Let's default to text+icons for me and new users"); the corners'
-   own choice (13.23 item 4, `corner_display_mode`) is gone. Its hint says that a low window shows the pictures alone.
+   own choice (13.23 item 4, `corner_display_mode`) is gone. Its hint says that a small window shows the pictures alone.
 4. **The line beside a button** (under the pointer, and every line at once from the question mark) says only what the button
    does where its name stands on it. The question mark keeps its colours and "Help" under it, clear of its frame, and its
    line says its name.

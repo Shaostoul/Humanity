@@ -270,6 +270,9 @@ pub struct Realms {
     /// name asks up to this, and a longer name is drawn smaller.
     #[serde(default = "names_width")]
     pub names_width: f32,
+    /// The narrowest window whose columns have the names, in points: a narrower one needs the room for its pages.
+    #[serde(default = "names_from")]
+    pub names_from: f32,
     /// In the operator's order (Life, System, Play, Society): the order screen readers meet them.
     #[serde(default)]
     pub list: Vec<Realm>,
@@ -283,6 +286,11 @@ fn icon_height() -> f32 {
 /// [`Realms::names_width`] where the file says nothing.
 fn names_width() -> f32 {
     84.0
+}
+
+/// [`Realms::names_from`] where the file says nothing.
+fn names_from() -> f32 {
+    1000.0
 }
 
 /// The least and the most [`Realms::names_width`] may be.
@@ -719,6 +727,9 @@ fn check_realms(file: &File) -> Result<(), String> {
     }
     if !NAMES_WIDTH.contains(&r.names_width) {
         return Err(format!("realms: `names_width` is {} to {} (how wide a column with names under its icons may be)", NAMES_WIDTH.start(), NAMES_WIDTH.end()));
+    }
+    if !(0.0..=8000.0).contains(&r.names_from) {
+        return Err("realms: `names_from` is 0 to 8000 (the narrowest window with names under its icons)".into());
     }
     let places = file.places();
     let kinds: BTreeMap<&str, Kind> = places.iter().map(|p| (p.id, p.kind)).collect();

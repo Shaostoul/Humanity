@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2889 Rust files (1,255,893 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,436 lines) under `web/`.
+2889 Rust files (1,255,936 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,440 lines) under `web/`.
 
 ## Folders
 
@@ -1357,7 +1357,7 @@
 - `mine_tasks.rs` (602): Tasks of my own ("Mine", docs/design/tasks.md rung 1, 2026-11-02; fixes BUG-217): the records, the merge, the notes to myself that carry them between my devices, and the encrypted file that keeps t... Main items: Record, MineTasks, is_id, new_id, wins, is_note, note_texts, pack_notes (+7 more).
 - `mod.rs` (993): egui GUI system for the native desktop client. Main items: DonateAddress, PassphraseMode, ServerInfo, LauncherWhere, LauncherHome, GuiPage, GuiState, VERSION.
 - `names.rs` (119): What a page calls a thing that a data file names by its id: an item, a plant, a station, a kind (2026-12-22, the Chinese translation). Main items: readable, kind, market, item, plant, station.
-- `navigation.rs` (1141): The top menu as data (docs/design/navigation.md, section 13; rung 1, 2026-11-03; rung 2, the desktop's two rows, the same day). Main items: Category, Item, Outside, Timings, Breadcrumb, Separator, MenuChapters, Chapter (+28 more).
+- `navigation.rs` (1152): The top menu as data (docs/design/navigation.md, section 13; rung 1, 2026-11-03; rung 2, the desktop's two rows, the same day). Main items: Category, Item, Outside, Timings, Breadcrumb, Separator, MenuChapters, Chapter (+28 more).
 - `new_packs.rs` (598): NEW PACKS BY THEMSELVES (2026-12-23; docs/design/graphics-settings.md, "Everything at its best"). Main items: Rules, Choice, What, Pack, Look, Waits, End, NewPacks (+7 more).
 - `notes_store.rs` (180): Your notes: the desktop Notes page's notes, kept encrypted on this device (kept since 2026-10-24, encrypted since 2026-12-17, BUG-533, GitHub issue 4). Main items: Keep, Save, ready, sync_at, save_if_changed_at, sync, save_if_changed.
 - `ops_registry.rs` (157): Server-owner action registry loader: `data/admin/ops_registry.json`, the data-driven map of EVERY admin/owner/moderator action and where it lives (this app, a /chat-command, a config file, or the V... Main items: OpsAction, OpsPlanned, OpsVpsOnly, OpsRegistry, surface_label, ops_registry, SURFACE_ORDER.
@@ -1785,7 +1785,7 @@
 - `stations.rs` (110): The body list's Stations rows (Maps increment 1): every station in `data/stations/*.ron`, by its own name, with its altitude computed from its orbit the way the engine places it. Main items: StationRow, parent_constants, station_row, station_rows, row_detail.
 - `system_view.rs` (787): The Maps page's Solar System view: the Sun's family in 3D through the map's camera (`camera.rs`: an anchor, an f64 offset, 10 m to 1e14 m), over the WORLD layer the engine renders for it (`you_laye...
 - `tile_grid.rs` (126): The plan tiles' GRID (Maps increment 3, docs/design/maps-zoom-to-anything.md 5.7): a tile is a square of a level's floor in SHIP metres, keyed by (level ordinal, zoom, x, y); zoom 0 is 512 m on a s... Main items: TileKey, zoom_for, keys_covering, rects_touch, TILE_PX, TILE_BASE_M, MAX_ZOOM.
-- `time_bar.rs` (240): The Maps page's clock: the date shown, Now, the day and month skips, play and pause, the speed presets, and the days-from-today scrubber. Main items: set_clock_for_snapshot, current_real_time_seconds_since_j2000.
+- `time_bar.rs` (245): The Maps page's clock: the date shown, Now, the day and month skips, play and pause, the speed presets, and the days-from-today scrubber. Main items: set_clock_for_snapshot, current_real_time_seconds_since_j2000.
 - `world_layer.rs` (135): The Maps page's WORLD LAYER, the page side (Maps increment 1; moved out of `you_layer.rs` in increment 2, which taught it the star sky): whether the engine renders the real world under the page's s... Main items: WorldLayerWant, WorldDrawn, world_layer_want, near_the_ship, draw_world_backdrop.
 - `you_layer.rs` (268): You and your ship on the Maps page (Maps increment 1, docs/design/maps-zoom-to-anything.md): the WORLD layer the engine renders from the map's camera (the ship from its own meshes, Earth behind it)... Main items: orbit_ring, ship_label, ICON_FLOOR_PX.
 - tests: `belts_tests.rs`, `camera_tests.rs`, `search_tests.rs`, `ship_view_tests.rs`, `sky_events_tests.rs`, `tests.rs`, `world_layer_tests.rs`
@@ -1808,7 +1808,7 @@
 - `mod.rs` (586): THE MENU PAGE (docs/design/navigation-redesign.md section 4, rung 2, 2026-11-30): every page of the app in one list, from the operator's words on his phone: "Let's turn the main menu into a hamburg... Main items: open, take_return_focus, choose, phone_back, draw, group_heading, bar_choices.
 - `parts_strip.rs` (253): THE PAGES FOLDED TOGETHER, SIDE BY SIDE (docs/design/navigation-redesign.md 13.23, 2026-12-21; in the top bar since 13.28, 2026-12-23). Main items: parts_of, here, part_id, in_bar, draw, STRIP_ID.
 - `prefs.rs` (167): What a person chose about the top menu, and the room they last had open on each server (2026-11-30; docs/design/navigation-redesign.md sections 2, 4 and 10). Main items: TopBar, NavPrefs, top_bar, menu_bar_on, corners_on, realms_on, separator_text, separator_id (+3 more).
-- `realm_buttons.rs` (568): A CORNER'S PAGES AS BUTTONS, AND WHAT ITS CORNER OPENS (docs/design/navigation-redesign.md 13.22, 2026-12-21, which replaces 13.18's "a realm holding few pages"). Main items: Show, Side, Opens, Slot, Holds, Pressed, Ground, set_display (+21 more).
+- `realm_buttons.rs` (571): A CORNER'S PAGES AS BUTTONS, AND WHAT ITS CORNER OPENS (docs/design/navigation-redesign.md 13.22, 2026-12-21, which replaces 13.18's "a realm holding few pages"). Main items: Show, Side, Opens, Slot, Holds, Pressed, Ground, set_display (+21 more).
 - `wip_badge.rs` (186): THE WIP BADGE (docs/design/navigation-redesign.md 13.11, 2026-12-14): with the four corners, the unfinished-software warning (gui/bottom_strip.rs) stands as a yellow band on the slanted end of the... Main items: shown, width, slant, band, is_open, open_for_snapshot, draw.
 - tests: `bell_tests.rs`, `corners_every_name_tests.rs`, `corners_tests.rs`, `language_button_tests.rs`, `menu_tests.rs`, `parts_strip_tests.rs`
 
@@ -2021,7 +2021,7 @@
 - `level.rs` (84): How full something is, as a picture of it: a tank of water or a battery (2026-12-18, Your home's dashboard, rungs D7 and D8; docs/design/companion-play.md, "The dashboard"). Main items: Shape, share, show.
 - `line_graph.rs` (200): Readings over time as lines (2026-12-18, Your home's power, water and air graphs, which took in the Ship status page: docs/design/companion-play.md, "The dashboard"). Main items: Line, Graph, value_range, thinned, show, legend.
 - `logo_tile.rs` (171): A link's mark on one tile (2026-11-29): a site's REAL LOGO, or a neutral icon, always the same size (docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md, the per-brand rules and the... Main items: brands_dir, filled, draw_logo, glyph_rect, show, BRANDS_DIR.
-- `markdown.rs` (1016): Minimal markdown reader shared by the in-app doc surfaces: the Humanity Accord viewer modal (`pages/humanity.rs`) and the Library doc pane (`pages/library.rs`). Main items: Heading, heading_slug, headings, render_markdown, render_markdown_linked, render_markdown_linked_scrolled, render_markdown_defining, strip_html_comments (+3 more).
+- `markdown.rs` (1040): Minimal markdown reader shared by the in-app doc surfaces: the Humanity Accord viewer modal (`pages/humanity.rs`) and the Library doc pane (`pages/library.rs`). Main items: Heading, heading_slug, headings, render_markdown, render_markdown_linked, render_markdown_linked_scrolled, render_markdown_defining, strip_html_comments (+3 more).
 - `marked_text.rs` (67): Text with some of its words MARKED (2026-12-08, the search inside messages, gap C12 of docs/design/mobile-pilot.md): the words a search found, shown on a wash of the theme's accent inside the rest... Main items: job, marked_text.
 - `mod.rs` (2363): Reusable egui widgets styled by the HumanityOS theme. Main items: TreeNode, LockState, SectionNavItem, draw_depth_readout, card, card_clickable, card_suggested, card_suggested_label (+60 more).
 - `msg_format.rs` (326): Inline chat-message formatting: minimal markdown + URL detection (v0.702). Main items: SpanKind, FormatSpan, parse.
@@ -2982,7 +2982,7 @@
 - `server-operator.js` (241): Who runs this server (2026-11-30), for the website's privacy page and rules page. Main items: t, el, load, operatorOf, isEmpty, isSaid, longLines, contactNode (+8 more).
 - `server-strip.js` (447): ── server-strip.js ─────────────────────────────────────────────────────── Main items: say, stripLabel, linkedOrigin, samePagePath, switchLinks, protectedHidesServers, mountServerStrip.
 - `settings.js` (323): How the website looks, as the person chose it on the Theme page (/theme; the text size also in Settings > Main items: load, save, hexToRgb, aFile, lookOf, applyText, comfortable, applyLines (+12 more).
-- `shell.js` (4940): HumanityOS Shared Shell, Nav + Footer Main items: errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl, spaceLadderPlan (+102 more).
+- `shell.js` (4944): HumanityOS Shared Shell, Nav + Footer Main items: errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl, spaceLadderPlan (+102 more).
 - `ship-find.js` (291): FIND AND DIRECTIONS ABOARD for the web Maps page's ship plan (Maps increment 4, rungs 1 and 2, Main items: dist3, search, quickest, directions, distanceWords, walkWords, legWords, legsWords (+6 more).
 - `ship-plan.js` (187): The ship's PLAN for the web Maps page (Maps increment 3, "into the ship, deck by deck", Main items: storeyIndex, wallInStorey, bodyOnLevel, levelAt, resolve, wallsAt, roomsOn, roomIsNamed (+4 more).
 - `sol-orbits.js` (236): The Sun's family for the web Maps page (Maps increment 2, "a solar system Main items: secondsSinceJ2000, kepler, perifocal, precessionDegPerSec, bodyOrbit, eccentricAnomalyAt, orbitPoint, positionAU (+8 more).

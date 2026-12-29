@@ -264,7 +264,7 @@ async function named(lang, sizes) {
 
 test('each name stands under its icon, whole, at the sizes people have, or none does', { skip }, async () => {
   const room = [[1366, 650, 16], [1536, 730, 16], [1280, 1290, 16], [1920, 1080, 16], [2560, 1440, 16], [1920, 1080, 32], [2560, 1440, 32]];
-  const none = [[1366, 600, 16], [1366, 650, 32]];
+  const none = [[1366, 600, 16], [960, 1080, 16], [1366, 650, 32]];
   const all = (await Promise.all(['en', 'es', 'zh'].map((lang) => named(lang, room.concat(none))))).flat();
   for (const p of all) {
     const low = none.some((n) => p.who.endsWith(' ' + n.join(' '))), under = p.buttons.filter((b) => b.word);

@@ -1790,6 +1790,7 @@
   var NAV_REALM_STYLE = "level";
   var NAV_REALM_ICON_HEIGHT = 44; // how tall a page's icon stands in its corner's column, where there is room (13.25)
   var NAV_REALM_NAMES_WIDTH = 84; // the widest a corner's column stands with each name under its icon (13.36)
+  var NAV_REALM_NAMES_FROM = 1000; // the narrowest window whose columns have the names
   var NAV_REALMS = [
     { id: "life", label: "Life", key: "realm.life", hint: "Your real life: your things and money, your home plans, notes, calendar and what you are learning. Opens everything in Life.", hintKey: "realm.life_hint", cornerHint: "Opens your Profile: who you are, your wallet, your market and your organisations. Life's pages are the icons below it.", cornerHintKey: "realm.life_corner_hint", page: "profile", icon: "sunflower-ship", corner: "top_left", colour: "--realm-life", groups: [ // i18n-exempt: en.json's words for its key
       { id: "belongings", label: "Belongings", key: "realm.group_belongings", items: [ // i18n-exempt: en.json's words for its key
@@ -2554,7 +2555,7 @@
     var root = document.documentElement.style, bar = document.querySelector('.hub-nav .hos-bar');
     var tall = bar && bar.offsetHeight;
     if (!(tall > 0)) return;
-    var least = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? NAV_COL.touch : NAV_COL.least;
+    var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches, least = touch ? NAV_COL.touch : NAV_COL.least;
     var sides = [['top_left', 'bottom_left', '--hos-side-l'], ['top_right', 'bottom_right', '--hos-side-r']].map(function (s) {
       var cols = [NAV_COLUMNS[s[0]], NAV_COLUMNS[s[1]]].map(function (c) { return c && c.el.isConnected ? c : null; });
       var ends = cols.filter(Boolean).length, room = window.innerHeight - 2 * tall - (ends === 2 ? NAV_COL.gap : 0);
@@ -2566,16 +2567,18 @@
     // One height for both sides, so their icons stand level.
     var row = Math.min(sides[0].fit.row, sides[1].fit.row), slant = tall;
     // Each name under its icon (13.36), its words as large as the reader's text size asks. On a touch screen a finger's
-    // button has room for its name however few of them fit.
+    // button has room for its name however few of them fit, and nothing else says what an icon is; else a narrow window
+    // keeps the room for its page.
+    var names = navDisplay() === 'both' && (touch || window.innerWidth >= NAV_REALM_NAMES_FROM);
     var u = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16, W = NAV_UNDER;
     var low = Math.max(least, Math.ceil(W.iconLeast + W.low * W.line * u) + 1);
-    var named = navDisplay() === 'both' && navNamed(sides, tall, low);
+    var named = names && navNamed(sides, tall, low);
     if (named) {
       row = named.row;
       slant = named.slant;
       sides.forEach(function (s) { s.fit = { row: row, shown: s.cols.map(function (c) { return c ? c.links.length : 0; }) }; });
     }
-    var under = !!named || navDisplay() === 'both' && row >= low;
+    var under = !!named || names && row >= low;
     var font = (row >= NAV_COL.word ? W.font : W.low) * u, line = Math.round(font * W.line);
     root.setProperty('--hos-row-h', row + 'px');
     root.setProperty('--hos-slant', slant + 'px');

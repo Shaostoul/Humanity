@@ -222,8 +222,8 @@
     doc.style.setProperty('--font-size-base', '1rem');
     if (fs && fs !== DEFAULTS.fontSizePx) doc.style.setProperty('font-size', fs + 'px');
     else doc.style.removeProperty('font-size');
-    // The names under the menu's icons follow it (shell.js navLayoutCorners).
-    if (window.hosNav && window.hosNav.layout) window.hosNav.layout();
+    // The names under the menu's icons follow it, and the letters' look, once all of it stands (shell.js navLayoutCorners).
+    if (window.requestAnimationFrame) requestAnimationFrame(function () { if (window.hosNav && window.hosNav.layout) window.hosNav.layout(); });
 
     // How the icons are drawn (shared/icons.js), and how large the top menu's are
     if (window.hosIconLook) window.hosIconLook(settings);

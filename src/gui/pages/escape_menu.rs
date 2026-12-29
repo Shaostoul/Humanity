@@ -120,7 +120,7 @@ pub fn draw_nav_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.data_mut(|d| d.insert_temp(Id::unique(ONE_ROW_ID), one));
     let corners = crate::gui::pages::menu::corners::on(state);
     // How the corners' buttons show, before anything measures them (13.23).
-    use crate::gui::pages::menu::{prefs, realm_buttons};
+    use crate::gui::pages::menu::realm_buttons;
     realm_buttons::set_display(ctx, state.shell.nav.display);
     if corners {
         // Life's corner first, so the keyboard reads the top bar from its left end (corners.rs).

@@ -13110,3 +13110,11 @@ reports that as an error, "ResizeObserver loop completed with undelivered notifi
 none to take. With the picture already in the browser the start was there, which is why the test had never seen it.
 **Fix**: `hosSpacePane` in `web/shared/shell.js` waits until the page's drift has begun. Test: `scripts/tests/corners-layout-web.test.js`,
 each page with a store of its own.
+
+## BUG-NEW-3: in the app's Library, everything below a table with a long cell ran off the right side (FIXED 2026-12-28, found 2026-12-28)
+
+**Symptom**: in "HumanityOS on one page", the lines of the first table and every paragraph after it were cut at the page's right edge.
+**Root cause**: a table's cell is laid beside the next one, where a plain label does not wrap. One long cell made the table wider than the
+page, and what stands below a wide thing takes its width.
+**Fix**: the cells wrap (`src/gui/widgets/markdown.rs`). Test: `a_long_cell_of_a_table_stays_in_the_page`; found by
+`translation_fit_tests::a_page_holds_in_spanish_as_in_english`, which had counted as many cut lines in English.

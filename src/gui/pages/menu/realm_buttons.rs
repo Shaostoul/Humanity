@@ -125,7 +125,7 @@ pub fn named(sides: &[Side], slant: f32, least: f32, most: f32) -> Option<(f32, 
 
 /// The least a button stands tall with its name under its icon, in the theme's own text sizes: 29 as shipped.
 pub fn named_least(theme: &Theme) -> f32 {
-    (UNDER_ICON + theme.font_size_small * UNDER_LOW * UNDER_LINE + UNDER_FREE).ceil().max(ROW_LEAST)
+    (UNDER_ICON + theme.font_size_small * UNDER_LOW * UNDER_LINE + UNDER_FREE).round().max(ROW_LEAST)
 }
 
 /// What a press on a realm's corner does.

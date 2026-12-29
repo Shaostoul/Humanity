@@ -146,7 +146,7 @@ the end of the list that opens):
   opens a page of its own: Life opens your Profile, System opens Settings, Play opens Avatar and
   Society opens Humanity. The part's other pages are icons in a column along the side of the window,
   down from a top corner and up from a bottom one. Each icon has its name under it (in a
-  low window the icons stand alone). Rest the pointer on one to read what it is for. If you would rather have only the
+  small window the icons stand alone). Rest the pointer on one to read what it is for. If you would rather have only the
   icons, or only the names, choose so under **How buttons show**. Pages that belong together share one icon, and slanted tabs in the top bar,
   after Back and Forward, go between them (in a narrow window they are a row under the bar): for your
   notes press Planner, then Notes; for your wallet, Profile, then Wallet. On a window too low for all of a part's icons, the last one is **More**, which lists

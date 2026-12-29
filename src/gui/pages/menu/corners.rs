@@ -334,7 +334,7 @@ fn work_out(ctx: &egui::Context, theme: &Theme, menu: &Menu, screen: Rect, h: f3
         _ => rb::Show::Icons,
     };
     let widest = menu.file.realms.names_width.max(h);
-    let both = chosen == crate::gui::NavDisplayMode::Both && 2.0 * widest <= screen.width() * NAMES_SHARE;
+    let both = chosen == crate::gui::NavDisplayMode::Both && screen.width() >= menu.file.realms.names_from;
     if let Some((tall, end)) = both.then(|| rb::named(&sides, h, rb::named_least(theme), most)).flatten() {
         (row, slant, show) = (tall, end, rb::Show::Under);
         slots = held.iter().map(|c| c.slots(c.pages)).collect();
