@@ -284,6 +284,7 @@ async function boot(ls, catalog, tools, more) {
     document: doc,
     root: host,
     storage: ls,
+    window: o.window,
     icon: o.icon,
     fetch: async (url) => {
       if (o.answer && o.answer(url)) return o.answer(url);
@@ -1238,6 +1239,22 @@ test("13b. a search or a chip leaves only the headings with a find, folded or no
   assert.deepStrictEqual([headingsOf(host).length, rowsUnder(host, "programs").length, rowsUnder(host, "websites")], [2, 3, ["Apple Draw"]]);
   pill(page.parts.chipsRow, "Games").click();
   assert.deepStrictEqual(headingsOf(host), [EN["apps_shelf.list_here"]], "where games would be, and why they are not");
+});
+
+// 2026-12-28, issue 227: the front page's "See the tools" opened a list of 130 entries, 17 of them ours. Seen red that day on
+// the page before it: the four headings where ours alone should be, and href="/apps" on the front page.
+test("13i. /apps#tools opens on our own tools, with All one press away, and is not kept for the next visit", async () => {
+  const ls = storage(), at = (hash) => ({ window: { location: { hash } } });
+  const { host, page } = await boot(ls, SAMPLE, SAMPLE_TOOLS, at("#tools"));
+  assert.deepStrictEqual(headingsOf(host), [EN["apps_shelf.list_ours"]]);
+  assert.deepStrictEqual(rowsUnder(host, "ours"), ["Maps", "Notes", "Studio"]);
+  page.setView({ folded: [] });
+  assert.strictEqual(apps.readView(ls).section, null, "the address's part is not kept");
+  page.parts.chipsRow.children[0].click();
+  assert.strictEqual(headingsOf(host).length, 4, "All shows every part");
+  const odd = await boot(storage(), SAMPLE, SAMPLE_TOOLS, at("#telescopes"));
+  assert.strictEqual(headingsOf(odd.host).length, 4, "a part that is not there changes nothing");
+  assert.match(fs.readFileSync(path.join(WEB, "pages", "index.html"), "utf8"), /href="\/apps#tools" data-i18n="hi_page\.tools_go"/);
 });
 
 test("13c. the arrow keys move, Enter opens the page of the one shown; typing in the search keeps the search", async () => {
