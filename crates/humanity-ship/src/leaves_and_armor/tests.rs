@@ -189,7 +189,8 @@ fn the_lamps_are_as_many_as_the_sums_have() {
         spine: Some((40.0, 5470.0, 150.0)),
         disc: Some((5500.0, 5560.0, 2377.4)),
     };
-    let lamps = it.lamps.lamps(&ship, &it, &it.flower.opened(1.0, 2.0), 0.0);
+    let all = it.lamps.lamps(&ship, &it, &it.flower.opened(1.0, 2.0), 0.0);
+    let (lamps, own): (Vec<Lamp>, Vec<Lamp>) = all.into_iter().partition(|l| l.kind.shows_the_way());
     let n = |f: &dyn Fn(&Lamp) -> bool| lamps.iter().filter(|l| f(l)).count();
     assert_eq!(n(&|l| matches!(l.hangs, Hangs::Drum(_))), 1176);
     assert_eq!((n(&|l| matches!(l.hangs, Hangs::Leaf(..)) && l.cd < 200.0), n(&|l| matches!(l.hangs, Hangs::Leaf(..)) && l.cd == 200.0)), (780, 39));
@@ -199,6 +200,36 @@ fn the_lamps_are_as_many_as_the_sums_have() {
     // What moves is amber, and nothing that stands still is.
     assert!(lamps.iter().all(|l| (l.kind == LampKind::Amber) == (l.hangs != Hangs::Still)));
     near("the lamp on the first large leaf's end", lamps.iter().find(|l| l.hangs == Hangs::Leaf(0, 0) && l.cd == 200.0).unwrap().at, [694.410, 15605.264, 1881.674]);
+
+    // Her own lights: who looks ahead with the numbers upright (their "up" is +z) has the red one at the left hand, -y, the green one at the
+    // right, one of each on what stands still; a white one behind the disc; and a flash on every leaf's end.
+    let of = |kind: LampKind| own.iter().filter(move |l| l.kind == kind).collect::<Vec<_>>();
+    for (kind, side) in [(LampKind::Port, -1.0), (LampKind::Starboard, 1.0)] {
+        let two = of(kind);
+        assert_eq!((two.len(), two.iter().filter(|l| l.hangs == Hangs::Still).count()), (2, 1), "{kind:?}");
+        assert!(two.iter().all(|l| l.at.y * side > 0.95 * l.at.y.hypot(l.at.z)), "{kind:?}: {two:?}");
+        let ends = two.iter().map(|l| l.at.y * side).fold(0.0, f64::max);
+        assert!(ends > 14_000.0, "{kind:?} stands only {ends} m out");
+    }
+    let stern = of(LampKind::Stern);
+    assert!(stern.len() == 1 && stern[0].at == glam::DVec3::X * 5710.0, "{stern:?}");
+    assert_eq!((of(LampKind::Flash).len(), own.len()), (39, 44));
+}
+
+/// Over the whole ship no more than one flash begins in any second, all through the hour after which the clock starts again.
+#[test]
+fn the_ship_flashes_once_a_second_at_most() {
+    let it = shipped();
+    let beat = it.lamps.look(LampKind::Flash).beat.expect("the flash has a beat");
+    let mut begins: Vec<f64> = (0..it.flower.crowns.len())
+        .flat_map(|row| (0..).map(move |n| beat.starts_s(Hangs::Leaf(row, 0)) + f64::from(n) * beat.every_s).take_while(|t| *t < 2.0 * Beat::CLOCK_S))
+        .collect();
+    begins.sort_by(f64::total_cmp);
+    begins.dedup();
+    assert!(begins.len() as f64 >= 2.0 * Beat::CLOCK_S / beat.every_s);
+    assert!(begins.windows(2).all(|w| w[1] - w[0] >= 1.0 - 1.0e-9), "two flashes within a second");
+    // A flash of 0.2 seconds has to be twice as bright as the eye takes it for (14 CFR 25.1401 (e)).
+    assert!((beat.brighter() - 2.0).abs() < 1.0e-9);
 }
 
 /// A slip in one of the files, or none there at all, leaves the shipped one in its place and says so; the others stay as they are.
@@ -322,4 +353,7 @@ fn numbers_that_cannot_be_are_refused() {
     refuse(LETTERS, "broad: 0.13", "broad: 0.0", &letters);
     let lamps = |t: &str| OutsideLamps::from_ron("ship/outside_lamps.ron", t).map(drop);
     refuse(LAMPS, "every_m: 50.0", "every_m: 0.5", &lamps);
+    refuse(LAMPS, "rows_apart_s: 1.0", "rows_apart_s: 0.25", &lamps);
+    refuse(LAMPS, "every_s: 3.0", "every_s: 2.5", &lamps);
+    refuse(LAMPS, "Some((112.5, 247.5))", "Some((247.5, 112.5))", &lamps);
 }

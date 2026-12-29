@@ -7,7 +7,7 @@ use std::f64::consts::PI;
 use glam::{DVec3, Mat4, Vec3};
 use humanity_core::det_math::{powf, sin_cos};
 use humanity_ship::floor::Pose;
-use humanity_ship::leaves_and_armor::{Color, Hangs, HullWear, LeavesAndArmor, ShipEdges, Stands, SKIN_OFF_M};
+use humanity_ship::leaves_and_armor::{Beat, Color, Hangs, HullWear, LeavesAndArmor, ShipEdges, Stands, SKIN_OFF_M};
 
 use crate::engine::big_leaves_fill::even;
 use crate::renderer::camera::Camera;
@@ -29,8 +29,10 @@ pub(crate) struct Stand<'a> {
     /// How much of the star is seen from here, 0 to 1, and the way to it in render space.
     pub lit: f32,
     pub star: Vec3,
-    /// The clock of the glow's waves, seconds.
+    /// The clock of the glow's waves and of the flashes, seconds.
     pub clock_s: f64,
+    /// Lamps that flash burn steadily: "reduce motion".
+    pub steady: bool,
     /// How finely bare metal is drawn (ship_metal.wgsl): 0 Simplified, 1 Detailed, 2 Full.
     pub layers: u8,
     /// What stands on its hull.
@@ -77,8 +79,8 @@ pub(crate) fn fill(o: &mut ShipOutside, made: &mut Option<MadeFor>, camera: &Cam
     told.before = told.now;
     let view = camera.view_matrix().transpose();
     (told.right, told.up) = (view.x_axis.truncate().extend(0.0).to_array(), view.y_axis.truncate().extend(0.0).to_array());
-    let by_day = 1.0 + (s.parts.lamps.by_day - 1.0) * f64::from(s.lit);
-    told.lit = [s.lit, look.glow_cd_m2(s.lit) / LUX_PER_UNIT, by_day as f32, half_pixel as f32];
+    let beats = if s.steady { -1.0 } else { s.clock_s.rem_euclid(Beat::CLOCK_S) };
+    told.lit = [s.lit, look.glow_cd_m2(s.lit) / LUX_PER_UNIT, beats as f32, half_pixel as f32];
     // The clock is wrapped at a whole number of waves, as the leaves' is.
     let clock = s.clock_s.rem_euclid(look.waves.every_s * 1000.0);
     told.waves = [look.waves.every_s, look.waves.long_m, look.waves.least, clock].map(|v| v as f32);
@@ -176,8 +178,13 @@ fn pieces(o: &mut ShipOutside, s: &Stand) {
     }
     o.lamps.clear();
     o.lamps.extend(parts.lamps.lamps(ship, parts, s.leaves, s.shut).iter().map(|l| {
-        let (c, cd) = (even(parts.lamps.look(l.kind).color), l.cd as f32 / LUX_PER_UNIT);
-        [xyz(l.at, part(l.hangs) as f64), [c.0 * cd, c.1 * cd, c.2 * cd, LAMP_M]]
+        let look = parts.lamps.look(l.kind);
+        let (c, cd) = (even(look.color), l.cd as f32 / LUX_PER_UNIT);
+        let (from, to) = look.arc_deg.unwrap_or((-180.0, 180.0));
+        let arc = [((from + to) / 2.0).to_radians(), ((to - from) / 2.0).to_radians(), look.by_day.unwrap_or(parts.lamps.by_day), 0.0];
+        let beat = look.beat.map_or([0.0; 4], |b| [b.every_s, b.lasts_s, b.starts_s(l.hangs), b.brighter()]);
+        let size = look.wide_m.map_or(LAMP_M, |w| w as f32);
+        [xyz(l.at, part(l.hangs) as f64), [c.0 * cd, c.1 * cd, c.2 * cd, size], arc.map(|v| v as f32), beat.map(|v| v as f32)]
     }));
     o.changed = true;
 }

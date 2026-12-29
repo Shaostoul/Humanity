@@ -1,9 +1,10 @@
 //! The ship's outside (renderer/ship_outside.rs, engine/ship_outside_fill.rs): the shader reads and agrees with them, and pictures of it.
 
 use super::*;
+use crate::renderer::shader_loader::wgsl_eval::{Evaluator, Value};
 use crate::renderer::ship_outside::{source, BODY, PETAL_ACROSS, ROUND, SIDES, TOLD};
 use crate::renderer::{scene_target::SCENE_FORMAT, taa};
-use humanity_ship::leaves_and_armor::Kind;
+use humanity_ship::leaves_and_armor::{Kind, LampKind};
 use std::path::Path;
 
 fn parts() -> LeavesAndArmor {
@@ -80,7 +81,7 @@ fn ship_outside_is_made_once_for_a_ship_that_stands_still() {
     let camera = camera_at(Vec3::new(2700.0, 0.0, 20_000.0), Vec3::new(2700.0, 0.0, 0.0), 50.0, 1.8);
     let crowns = parts.flower.opened(1.0, 2.0);
     let poses = [Pose::NONE; 3];
-    let mut stand = Stand { parts: &parts, ship: &ship, to_render: &poses, leaves: &crowns, shut: 0.0, lit: 1.0, star: Vec3::X, clock_s: 1.8e9, layers: 2, name: NAME };
+    let mut stand = Stand { parts: &parts, ship: &ship, to_render: &poses, leaves: &crowns, shut: 0.0, lit: 1.0, star: Vec3::X, clock_s: 1.8e9, steady: false, layers: 2, name: NAME };
     let (mut o, mut made) = (ShipOutside::default(), None);
     fill(&mut o, &mut made, &camera, 0.5 / 1400.0, &stand);
     assert!(std::mem::take(&mut o.changed) && made.is_some());
@@ -117,6 +118,37 @@ fn ship_outside_is_made_once_for_a_ship_that_stands_still() {
     assert!(o.told.is_none());
 }
 
+/// Each side sees its own color and no other, a watcher behind sees white alone, and a flash is as long and as bright as the file says. With
+/// "reduce motion" (the clock under 0) it burns steadily.
+#[test]
+fn ship_outside_lights_tell_which_way_she_points() {
+    let module = wgpu::naga::front::wgsl::parse_str(&source()).unwrap();
+    let ev = Evaluator::new(&module);
+    let number = |v: Value| if let Value::F32(v) = v { v } else { panic!("{v:?}") };
+    let lamps = parts().lamps;
+    let sees = |kind: LampKind, from_ahead_deg: f32| {
+        let (a, b) = lamps.look(kind).arc_deg.unwrap_or((-180.0, 180.0));
+        let (sin, cos) = from_ahead_deg.to_radians().sin_cos();
+        let arc = [(a + b) / 2.0, (b - a) / 2.0].map(|d| Value::F32(d.to_radians() as f32));
+        number(ev.call("in_arc", [Value::F32(cos), Value::F32(sin)].into_iter().chain(arc).collect()).expect("in_arc runs"))
+    };
+    for (deg, red, green, white) in
+        [(-5.0, 1.0, 0.0, 0.0), (-90.0, 1.0, 0.0, 0.0), (-108.0, 1.0, 0.0, 0.0), (5.0, 0.0, 1.0, 0.0), (90.0, 0.0, 1.0, 0.0), (118.0, 0.0, 0.0, 1.0), (180.0, 0.0, 0.0, 1.0), (-118.0, 0.0, 0.0, 1.0)]
+    {
+        assert_eq!([LampKind::Port, LampKind::Starboard, LampKind::Stern].map(|k| sees(k, deg)), [red, green, white], "{deg} degrees from ahead");
+        assert_eq!([LampKind::Flash, LampKind::Amber].map(|k| sees(k, deg)), [1.0, 1.0]);
+    }
+    // Straight ahead both sides are seen, each half.
+    assert!([LampKind::Port, LampKind::Starboard].iter().all(|k| (sees(*k, 0.0) - 0.5).abs() < 0.01));
+
+    let beat = lamps.look(LampKind::Flash).beat.unwrap();
+    let row = Hangs::Leaf(1, 0);
+    let told = Value::vec(&[beat.every_s, beat.lasts_s, beat.starts_s(row), beat.brighter()].map(|v| v as f32));
+    let at = |clock: f64| number(ev.call("in_beat", vec![Value::F32(clock as f32), told.clone()]).expect("in_beat runs"));
+    assert_eq!([0.9, 1.1, 1.3, 2.5, 3598.1].map(at), [0.0, 2.0, 0.0, 0.0, 2.0]);
+    assert_eq!(at(-1.0), 1.0);
+}
+
 #[test]
 fn ship_outside_petals_stand_where_the_armors_file_says() {
     let (parts, ship) = (parts(), ship());
@@ -124,7 +156,7 @@ fn ship_outside_petals_stand_where_the_armors_file_says() {
     let crowns = parts.flower.opened(1.0, 2.0);
     for shut in [0.0, 0.4, 1.0] {
         let mut o = ShipOutside::default();
-        let stand = Stand { parts: &parts, ship: &ship, to_render: &[Pose::NONE; 3], leaves: &crowns, shut, lit: 1.0, star: Vec3::X, clock_s: 0.0, layers: 2, name: NAME };
+        let stand = Stand { parts: &parts, ship: &ship, to_render: &[Pose::NONE; 3], leaves: &crowns, shut, lit: 1.0, star: Vec3::X, clock_s: 0.0, steady: false, layers: 2, name: NAME };
         fill(&mut o, &mut None, &camera, 0.5 / 1400.0, &stand);
         for (row, petal, i, across) in [(0usize, 0usize, 4usize, 0.0f32), (1, 5, 16, 1.0), (2, 12, 30, -0.7)] {
             // As the shader's `petal_place` works it out.
@@ -250,7 +282,7 @@ fn snapshot_ship_outside() {
         let crowns = parts.flower.opened(open_so_far, 2.0);
         let ring_x = ship.still_rings(parts.ring.gap_m)[2];
         big_leaves_fill::fill(&mut b, &camera, half_pixel, &big_leaves_fill::Stand { parts: &parts, ring_x, to_render: z_up(), crowns: &crowns, lit, clock_s: 5.0, layers: 2 });
-        fill(&mut o, &mut None, &camera, half_pixel, &Stand { parts: &parts, ship: &ship, to_render: &[z_up(); 3], leaves: &crowns, shut, lit, star, clock_s: 5.0, layers: 2, name: NAME });
+        fill(&mut o, &mut None, &camera, half_pixel, &Stand { parts: &parts, ship: &ship, to_render: &[z_up(); 3], leaves: &crowns, shut, lit, star, clock_s: 5.0, steady: false, layers: 2, name: NAME });
         b.send(device, queue, &shades.layout);
         o.send(device, queue, &shades.layout);
         if lit > 0.0 {

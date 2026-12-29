@@ -66,7 +66,7 @@ struct Leaves {
     waves: vec4<f32>,
     // The panes: how large, how far apart the strong tapes; a strip of cells, and how near a hinge nothing glows.
     film: vec4<f32>,
-    // How thick the keel's tubes are; nothing.
+    // How thick the keel's tubes are; how much of the glow the backs have now; nothing.
     parts: vec4<f32>,
     // The numbers' color, and which way round the ship is up for them, radians.
     number: vec4<f32>,
@@ -532,11 +532,12 @@ fn fs_leaf(s: Seen) -> FragOut {
 
     // THE DARK SIDE GLOWS along the gold, in slow waves that run outward. The lights and the number are lit from within, the color
     // faintly.
-    if (bow_side) {
+    let shines_here = select(leaves.parts.y, 1.0, bow_side);
+    if (shines_here > 0.0) {
         let v = leaves.waves;
         let beat = pow(0.5 + 0.5 * sin(6.2831853 * (own / v.y - v.w / v.x) + f32(s.which.y) * 2.4), 1.6);
         let lives = v.z + (1.0 - v.z) * beat;
-        let bright = leaves.lets.w * smoothstep(leaves.film.w, leaves.film.w + 500.0, own) * (1.0 - f.stem);
+        let bright = shines_here * leaves.lets.w * smoothstep(leaves.film.w, leaves.film.w + 500.0, own) * (1.0 - f.stem);
         let clear = (1.0 - w.gold) * (1.0 - w.black);
         seen += bright * (c.glows.rgb * lives * 0.9 * w.line * w.gold + colored(w.color, 0.6 + w.depth) * clear * (0.13 + 1.1 * w.light));
         seen += bright * leaves.number.rgb * (1.5 * w.number + 0.14 * w.shine * (1.0 - w.gold));

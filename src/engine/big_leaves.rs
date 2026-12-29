@@ -149,7 +149,7 @@ pub(crate) fn before_shadows(state: &mut EngineState, shut_in: bool) {
         match (&ship, state.big_leaves.outside) {
             (Some(ship), how) if !shut_in && how != Outside::Off => {
                 let shut = if let Outside::Shut(shut) = how { shut } else { 0.0 };
-                let stand = ship_outside_fill::Stand { parts: &parts, ship, to_render: &to_render, leaves: &crowns, shut, lit, star, clock_s, layers, name: &state.station_def.name };
+                let stand = ship_outside_fill::Stand { parts: &parts, ship, to_render: &to_render, leaves: &crowns, shut, lit, star, clock_s, steady: state.gui_state.prefs.settings.reduce_motion, layers, name: &state.station_def.name };
                 ship_outside_fill::fill(&mut gpu.renderer.ship_outside, &mut state.big_leaves.made, &state.camera, half_pixel, &stand);
                 // The star's view over all of it, for the shade it throws on itself.
                 if let Some(still) = to_render.first().filter(|_| lit > 0.0) {

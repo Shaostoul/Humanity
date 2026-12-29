@@ -1,5 +1,6 @@
 // THE LAMPS ON THE SHIP'S OUTSIDE, so that anybody finds their way round it with no star near (master plan 1.31, chosen
-// 2026-12-26; docs/design/outside-spec-sheet.md). Steady, never flashing. Inside the ship: data/ship/lamps.ron and
+// 2026-12-26; docs/design/outside-spec-sheet.md), and so that she is found and read from far away (1.36). Those that show the way
+// are steady; only the ends of the leaves flash. Inside the ship: data/ship/lamps.ron and
 // street_lamps.ron. Read by crates/humanity-ship/src/leaves_and_armor/; change a number, save, and it changes.
 //
 // A COLOR SAYS WHAT A THING IS, and so does the pattern, for those who cannot tell the colors apart:
@@ -20,6 +21,19 @@
         (kind: Amber, color: (1.00, 0.62, 0.05), cd: 10.0),
         (kind: Green, color: (0.10, 1.00, 0.35), cd: 30.0),
         (kind: Red, color: (1.00, 0.08, 0.05), cd: 30.0),
+
+        // THE SHIP'S OWN LIGHTS, single and a hundred thousand times as bright: red to port, green to starboard, white behind, as on
+        // ships and airplanes (docs/reference/findings/2026-12-28-navigation-lights.md). So their color alone tells which way she points.
+        // `arc_deg`: where one shines, degrees from straight ahead toward starboard. `by_day`: here instead of the number above.
+        // `wide_m`: how large the lamp is. With no air between, a lamp is seen from the square root of its candela over 2 x 10^-7 metres:
+        // 20 million from 10,000 km, 2 million from 3,200 km.
+        (kind: Port, color: (1.00, 0.03, 0.02), cd: 20000000.0, arc_deg: Some((-112.5, 0.0)), by_day: Some(10.0), wide_m: Some(6.0)),
+        (kind: Starboard, color: (0.02, 1.00, 0.25), cd: 20000000.0, arc_deg: Some((0.0, 112.5)), by_day: Some(10.0), wide_m: Some(6.0)),
+        (kind: Stern, color: (1.00, 0.97, 0.92), cd: 20000000.0, arc_deg: Some((112.5, 247.5)), by_day: Some(10.0), wide_m: Some(6.0)),
+        // A flash every `every_s` seconds, `lasts_s` long, each row of leaves `rows_apart_s` after the one before: over the whole ship
+        // never more than one a second, for more than three can make people ill. `cd` is what the eye takes a flash for. With "reduce
+        // motion" on they burn steadily.
+        (kind: Flash, color: (1.00, 1.00, 1.00), cd: 2000000.0, beat: Some((every_s: 3.0, lasts_s: 0.2, rows_apart_s: 1.0)), by_day: Some(10.0), wide_m: Some(3.0)),
     ],
 
     // THE STRINGS: which edge gets which kind. `every_m` and `cd` here go before the ones above. The docks' green and the
@@ -36,5 +50,11 @@
         // Four lines along the spine, and both edges of the disc.
         (kind: White, along: SpineLines(4)),
         (kind: White, along: DiscEdges),
+        // The ship's own: on the end of the large leaf farthest to each side and on the still ring before the disc; in the middle of the
+        // disc's back, so many metres off it; and on the end of every leaf.
+        (kind: Port, along: Abeam(Port)),
+        (kind: Starboard, along: Abeam(Starboard)),
+        (kind: Stern, along: DiscBack(150)),
+        (kind: Flash, along: LeafEnds),
     ],
 )

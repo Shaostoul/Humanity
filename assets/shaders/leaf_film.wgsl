@@ -253,11 +253,12 @@ fn fs_film(s: Seen) -> FragOut {
     var seen = mix(mix(film, carbon, b.carbon), metal, b.metal);
 
     // THE DARK SIDE: lamps along the ribs, the hem and the keel, in slow waves that run outward, and the film beside them in their light.
-    if (bow_side) {
+    let shines_here = select(leaves.parts.y, 1.0, bow_side);
+    if (shines_here > 0.0) {
         let v = leaves.waves;
         let beat = pow(0.5 + 0.5 * sin(6.2831853 * (own / v.y - v.w / v.x) + f32(s.which.y) * 2.4), 1.6);
         let lives = v.z + (1.0 - v.z) * beat;
-        let bright = leaves.lets.w * smoothstep(leaves.film.w, leaves.film.w + 500.0, own) * (1.0 - f.stem);
+        let bright = shines_here * leaves.lets.w * smoothstep(leaves.film.w, leaves.film.w + 500.0, own) * (1.0 - f.stem);
         let plain = (1.0 - b.carbon) * (1.0 - b.metal);
         seen += bright * (c.glows.rgb * lives * (0.8 * b.line * (1.0 - b.number) + 0.30 * b.beside * plain * b.lets) + leaves.number.rgb * 1.3 * b.number);
     }
