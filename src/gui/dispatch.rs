@@ -101,6 +101,8 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
     super::widgets::page_guide::after(ctx, theme, state, page, guide);
     // A panel edge the keyboard reached shows its hint, as every keyboard stop does.
     super::widgets::hint::panel_edges(ctx);
+    // Every button's name, last, once every button has been drawn.
+    super::widgets::hint::every::finish(ctx, (state.shell.active_page as usize, &state.shell.active_dev_section));
     true
 }
 

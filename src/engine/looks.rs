@@ -18,7 +18,7 @@ const REVEAL_M: f32 = 14.0;
 /// This frame's.
 pub(crate) fn finish(state: &EngineState, frames: &Frames) -> Finish {
     let still = state.gui_state.prefs.settings.reduce_motion;
-    let moment = state.effects.player.look(still, |space| crate::engine::effects::eye_in(state, space));
+    let moment = state.effects.player.look(state.gui_state.prefs.settings.soft_light(), |play| state.effects.is_anothers(play), |space| crate::engine::effects::eye_in(state, space));
     let look = all().now(&state.gui_state.prefs.settings.look, moment, still);
     let warm = if look.is_some_and(|l| l[HEAT] > 0.0) { warm(state, frames) } else { Vec::new() };
     let accent = state.theme.accent();
@@ -75,7 +75,7 @@ fn outlined(state: &EngineState) -> Vec<Outlined> {
 /// What is warm near the player, the nearest first.
 fn warm(state: &EngineState, frames: &Frames) -> Vec<Warm> {
     let world = &state.game_world.world;
-    let eye = state.camera.position;
+    let eye = state.camera.seen_from();
     let home = state.home_frame();
     let mut all: Vec<Warm> = crate::engine::effects::fires(state, frames).into_iter().map(|(foot, up)| standing(foot, up, 1.0, 0.55, 1.0)).collect();
     let mut add = |foot: Vec3, tall: f32, reach_m: f32, warmth: f32| all.push(standing(home.to_render(foot), home.turn_at(foot.z) * Vec3::Y, tall, reach_m, warmth));

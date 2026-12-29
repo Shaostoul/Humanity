@@ -60,7 +60,7 @@ pub(crate) fn made_starts() -> Starts {
     flat.households.push(household("family", "A family of three", "home.ron"));
     flat.shared = vec!["recreation".into()];
     flat.kit = Vec::new();
-    let starts = Starts { default: shipped.default.clone(), starts: vec![cottage, flat, homestead] };
+    let starts = Starts { default: shipped.default.clone(), guest_opening: None, starts: vec![cottage, flat, homestead] };
     starts.validate().expect("the made starts keep the rules");
     starts
 }
@@ -85,7 +85,7 @@ pub(crate) fn guest_answer(starts: &Starts) -> HomeAnswer {
 pub(crate) fn held_answer_of(starts: &Starts, start: &str, plot: &str) -> HomeAnswer {
     let kind = starts.get(start).map(|s| s.plot_kind.clone()).unwrap_or_else(|| start.to_string());
     HomeAnswer {
-        plot: Some(HeldHome { id: plot.into(), kind, start: start.into() }),
+        plot: Some(HeldHome { id: plot.into(), kind, start: start.into(), number: None }),
         ..guest_answer(starts)
     }
 }
@@ -251,9 +251,8 @@ fn where_you_live_in_words() {
     let cottage = starts.get("cottage").unwrap().clone();
     let flat = starts.get("flat").unwrap().clone();
     let homestead = starts.get("homestead").unwrap().clone();
-    let elsewhere = "Your own home on this computer stays the one you have. To move it to another address on \
-         the ship, open the page Your home. To live on a server, choose a home on its card under Choose who and where, on \
-         the Avatar page.";
+    let elsewhere = "Your own home on this computer stays the one you have. To move it to another address on the ship, open the page \
+         Your home. To live on a server, choose a home on its card under Choose who and where, on the Avatar page.";
 
     // ── Your own homestead, on the shipped starts ──
     set_active_home(offline_homestead());
@@ -456,6 +455,12 @@ fn where_you_live_in_words() {
     assert_eq!(missing(&out, &[t("where_you_live.refused_not_open")]), Vec::<String>::new());
     assert_eq!(present(&out, &[t("where_you_live.none_free")]), Vec::<String>::new());
 
+    // One held for this person is theirs all the same, and is said in place of that.
+    closed.held_for_you = Some("r0-33-0".into());
+    closed.starts[0].free = 1;
+    let out = texts(&frame(&ctx, Vec::new(), &mut |ui| { draw_server(ui, &theme, &starts, Some(&closed), false); })).join(" ");
+    assert!(out.contains("A home is held for you: 2 Street 18.") && !out.contains(t("where_you_live.refused_not_open")), "{out}");
+
     // How long a home is kept here for somebody who stays away, said to whoever lives here (as soon as they chose: the
     // choosing itself has no room for it), and what became of theirs (2026-12-24). A server that keeps every home for good
     // says nothing of a rule.
@@ -581,7 +586,7 @@ fn no_tier_word_on_the_choice() {
         set_active_home(active);
         drawn.extend(texts(&frame(&ctx, Vec::new(), &mut |ui| {
             draw_settings_section_with(ui, &theme, hint, &starts);
-            draw_home_line_with(ui, &theme, &starts);
+            draw_home_line_with(ui, &theme, &starts, &GuiState::default());
         })));
     }
     set_active_home(ActiveHome::offline());

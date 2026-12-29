@@ -8,7 +8,7 @@ fn kinds() -> Vec<MarkKind> {
 }
 
 fn mark(pos: Vec3, turn: Quat, half: (f32, f32)) -> Mark {
-    Mark { pos, turn, half, kind: 0, shape: Shape::Pool, left: false, seed: 7, strength: 1.0 }
+    Mark { pos, turn, half, kind: 0, shape: Shape::Pool, left: false, seed: 7, strength: 1.0, sends: 0.0 }
 }
 
 /// The marks the shader would try at `p`, read out of the packed rows as it reads them.
@@ -52,6 +52,24 @@ fn a_spot_far_from_any_mark_is_cheap() {
     assert!((rows.len() * 16) as u64 <= BYTES, "{} bytes", rows.len() * 16);
     let far: usize = (0..2000).map(|i| tried(&rows, Vec3::new(100.0 + (i % 50) as f32, 0.5, 100.0 + (i / 50) as f32)).len()).sum();
     assert!(far < 1200, "{far} tried over 2,000 spots with no mark within 60 m");
+}
+
+/// The sidewalks' stones stand after everything of the marks, with marks and without, and the marks keep theirs.
+/// Seen red (2026-12-25), when the paths' place was one row off: "left: (1, 2, 3)".
+#[test]
+fn the_paths_follow_the_marks() {
+    for n in [0, 3] {
+        let marks: Vec<Mark> = (0..n).map(|i| mark(Vec3::new(i as f32, 0.0, 0.5), Quat::IDENTITY, (0.2, 0.2))).collect();
+        let plain = pack(&marks, &kinds());
+        let mut rows = plain.clone();
+        add_paths(&mut rows, &[[1.5; 4], [2.5; 4]]);
+        assert_eq!(rows[0][..2], plain[0][..2]);
+        assert_eq!(rows[1..plain.len()], plain[1..]);
+        let at = rows[0][3] as usize;
+        assert_eq!((rows[0][2], at, rows.len()), (1, plain.len(), plain.len() + 2));
+        assert_eq!(rows[at..], [[1.5f32.to_bits(); 4], [2.5f32.to_bits(); 4]]);
+        assert_eq!(plain[0][2], 0, "no sidewalks, none to look for");
+    }
 }
 
 /// A fresh mark lies over an old one: it comes later in its cell.

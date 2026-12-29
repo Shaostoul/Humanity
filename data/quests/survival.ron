@@ -22,6 +22,7 @@
 //   View(view: "vitals")              the Avatar page's Status section came on screen
 //   Learn(page: "library:<file>")     a Library guide opened (data/library/<file>.md)
 //   Learn(page: "how_to:<id>")        a how-to opened (data/how_to/**/<id>.json)
+//   Do(act: "say_in_chat")           something the game notices: quests::ACTS lists them
 //   Drink(item_id, quantity)          drinks the body actually took (FoodSystem)
 //   Keep(reading, min, max, hours)    a reading held in its band: hours 0 = reach once, more =
 //                                     hold that many game hours without a break; readings are
@@ -114,6 +115,7 @@
         // Start Farming (data/quests/tutorial.ron) joins after this or after Build First
         // Habitat, whichever the player finishes first (P1, `after: AnyOf`).
         after: Quest("food_first"),
+        needs_home: true,
         starts: ["homestead"],
     ),
     (
@@ -142,6 +144,7 @@
         rewards: [],
         xp_rewards: [("cooking", 25)],
         after: Quest("food_first"),
+        needs_home: true,
         starts: ["homestead"],
     ),
     (
@@ -181,6 +184,7 @@
         rewards: [],
         xp_rewards: [("preserving", 20)],
         after: Quest("food_keep"),
+        needs_home: true,
         starts: ["homestead"],
     ),
     (
@@ -207,6 +211,7 @@
         rewards: [],
         xp_rewards: [("preserving", 30)],
         after: Quest("food_keep"),
+        needs_home: true,
         starts: ["homestead"],
     ),
 

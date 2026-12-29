@@ -1,0 +1,8 @@
+{
+  "words": {
+    "name/Recycle {item}": "Reciclar {item}",
+    "scrap/Recycle Scrap": "Reciclar desechos",
+    "about/The recycler takes it apart, melts each material by itself and pours it back into beads. Parts that are still whole come out whole.": "La recicladora desarma la pieza, funde cada material por separado y lo convierte otra vez en granalla. Las partes que siguen enteras salen enteras.",
+    "about_scrap/Broken and worn-out pieces of one material, melted and poured back into beads.": "Trozos rotos y gastados de un solo material, fundidos y convertidos otra vez en granalla."
+  }
+}

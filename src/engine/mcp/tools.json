@@ -118,7 +118,7 @@
     {
       "name": "game_frame_costs",
       "title": "What a frame costs",
-      "description": "The Performance page's live measurements: smoothed frame time, GPU milliseconds per pass (timestamps when the adapter has them), CPU milliseconds per stage, VRAM and RAM by bucket. Asks for fresh numbers first, so it takes about a second.",
+      "description": "The Performance page's live measurements: frame time, GPU milliseconds per pass (timestamps when the adapter has them), CPU milliseconds per stage, VRAM and RAM by bucket. To compare two pictures read `usual`, the last 120 pictures without the slowest and fastest tenth: the plain numbers are running averages that one held-up picture moves. `spikes` are the pictures that took much longer, each with the main thread's own work (`own_ms`) and how busy the PC and the game were meanwhile. Asks for fresh numbers first, so it takes about a second.",
       "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
       "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }
     },
@@ -156,11 +156,11 @@
     {
       "name": "game_request",
       "title": "Another read-only dev IPC dump",
-      "description": "Send one of the other read-only dev IPC requests and return its done file: remote_players (a recording, body {\"seconds\":N}), door_points (the ship's door points), cloudmap (the cloud coverage map), cloud_profile_dump (the cloud march profile). The screen and ui requests are not offered: they click through the app as a person would, and could send or sign.",
+      "description": "Send one of the other read-only dev IPC requests and return its done file: remote_players (a recording, body {\"seconds\":N}) and door_points (the ship's door points). The screen and ui requests are not offered: they click through the app as a person would, and could send or sign.",
       "inputSchema": {
         "type": "object",
         "properties": {
-          "kind": { "type": "string", "enum": ["remote_players", "door_points", "cloudmap", "cloud_profile_dump"] },
+          "kind": { "type": "string", "enum": ["remote_players", "door_points"] },
           "body": { "type": "object", "description": "The request body, default {}." },
           "timeout_s": { "type": "number", "minimum": 1, "maximum": 600, "description": "Default 60." }
         },

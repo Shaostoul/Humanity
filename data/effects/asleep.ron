@@ -1,0 +1,13 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+//
+// From a death until you wake: what you see dims, as at the edge of sleep, and never goes out. How dark it
+// gets is "asleep" in data/looks.ron; rise_s is how many seconds it takes. Waking is awakening.ron.
+
+(
+    lasts_s: 0.0,
+    layers: [
+        Look(look: "asleep", rise_s: 1.6, within_m: 2.0, own: true),
+    ],
+    still: AsItIs,
+)

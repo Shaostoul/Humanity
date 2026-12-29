@@ -329,3 +329,30 @@ async fn what_one_sign_in_costs() {
     assert!((60_000..150_000).contains(&all), "{all} bytes for one sign-in");
     assert!(word >= 500 * 60, "all 500 were told: {word}");
 }
+
+/// THE MEMBER LIST TAKES ITS LOCKS IN ONE ORDER (BUG-795), and one at a time: who is here, then the statuses.
+#[tokio::test]
+async fn the_member_list_takes_its_locks_in_one_order() {
+    let soon = std::time::Duration::from_secs(2);
+    let st = fresh_state("one_lock");
+    st.db.register_name("Ann", "k_ann").unwrap();
+    arrives(&st, "k_ann", "Ann").await;
+
+    let statuses = st.user_statuses.write().await;
+    let reads = tokio::spawn({ let st = st.clone(); async move { super::read_one(&st, "ann").await.unwrap().is_some() } });
+    tokio::time::sleep(soon / 10).await;
+    assert!(!reads.is_finished(), "it waits for the statuses");
+    let free = tokio::time::timeout(soon, st.peers.write()).await.is_ok();
+    drop(statuses);
+    assert!(free, "read_one keeps who is here while it waits for the statuses");
+    assert!(reads.await.unwrap());
+
+    let peers = st.peers.write().await;
+    let reads = tokio::spawn({ let st = st.clone(); async move { crate::relay::handlers::live_conns::peer_list_for(&st, "k_ann", "tok").await.len() } });
+    tokio::time::sleep(soon / 10).await;
+    assert!(!reads.is_finished(), "it waits for who is here");
+    let free = tokio::time::timeout(soon, st.user_statuses.write()).await.is_ok();
+    drop(peers);
+    assert!(free, "peer_list_for keeps the statuses while it waits for who is here");
+    assert_eq!(reads.await.unwrap(), 1);
+}

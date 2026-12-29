@@ -36,7 +36,7 @@ fn the_steps_reach_from_the_near_view_to_240_m() {
 /// What `near_sun_visibility` says of `places` on level ground (x, height, z), through `views` of the Sun straight overhead whose depths
 /// `depth` gives (the view, metres along x and z), and the tint: the mean of `turns` filters turned as from frame to frame (0: one that is
 /// not turned). The near view's glass is red wherever it is asked. None without a graphics card.
-fn seen(views: &[AtlasView], half: &[f32], depth: &dyn Fn(usize, f32, f32) -> f32, places: &[[f32; 3]], turns: u32) -> Option<Vec<[f32; 4]>> {
+fn seen(views: &[AtlasView], near: usize, half: &[f32], depth: &dyn Fn(usize, f32, f32) -> f32, places: &[[f32; 3]], turns: u32) -> Option<Vec<[f32; 4]>> {
     let gpu = test_gpu::open(test_gpu::Ask::new("sun steps test"))?;
     let (device, queue) = (&gpu.device, &gpu.queue);
     let mut texels = vec![1.0f32; (RES * 2 * RES * 2) as usize];
@@ -92,7 +92,7 @@ fn seen(views: &[AtlasView], half: &[f32], depth: &dyn Fn(usize, f32, f32) -> f3
         pass.set_bind_group(0, &group, &[]);
         pass.draw(0..3, 0..1);
     }
-    let table = pack_table(&[], &[], views, Some(0), Default::default(), RES * 2, 1.0, 4);
+    let table = pack_table(&[], &[], views, Some(near), Default::default(), RES * 2, 1.0, 4);
     let asked: Vec<[f32; 4]> = places.iter().map(|&[x, y, z]| [x, y, z, 0.0]).collect();
     let text = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl")).replace('\r', "");
     let part = |start: &str| {
@@ -105,7 +105,7 @@ fn seen(views: &[AtlasView], half: &[f32], depth: &dyn Fn(usize, f32, f32) -> f3
         "struct Far {{ params: vec4<f32> }};\n@group(0) @binding(0) var shadow_atlas: texture_depth_2d_array;\n@group(0) @binding(1) var shadow_atlas_samp: sampler_comparison;\n\
          @group(0) @binding(2) var<storage, read> shadow_table: array<vec4<f32>>;\n@group(0) @binding(3) var<storage, read> asked: array<vec4<f32>>;\n\
          @group(0) @binding(4) var<storage, read_write> answers: array<vec4<f32>>;\nconst shadow_u: Far = Far(vec4<f32>(1.0));\nvar<private> g_shadow_tint: vec3<f32>;\nvar<private> g_face_n: vec3<f32>;\n\
-         var<private> g_soft_turn: vec2<f32>;\nvar<private> g_shadow_coarse: bool;\n{constants}fn shadow_transmit_at(uv: vec2<f32>, rect: vec4<f32>, metric: f32, bias: f32) -> vec3<f32> {{ return vec3<f32>(1.0, 0.5, 0.5); }}\n{}{}{}\
+         var<private> g_soft_turn: vec2<f32>;\nvar<private> g_shadow_coarse: bool;\nconst HAS_FINISHES: bool = true;\nvar<private> g_finish: bool = true;\nvar<private> g_strand_wide: vec2<f32>;\n{constants}fn shadow_transmit_at(uv: vec2<f32>, rect: vec4<f32>, metric: f32, bias: f32) -> vec3<f32> {{ return vec3<f32>(1.0, 0.5, 0.5); }}\n{}{}{}{}\
          @compute @workgroup_size(16) fn cs(@builtin(global_invocation_id) id: vec3<u32>) {{\n    if (id.x >= arrayLength(&asked)) {{ return; }}\n\
              g_shadow_tint = vec3<f32>(1.0);\n    var lit = 0.0;\n    for (var k = 0u; k < {}u; k = k + 1u) {{\n\
                  let a = 6.2831853 * fract(f32(id.x) * 0.7548777 + f32(k) * 0.618034);\n        g_soft_turn = vec2<f32>(cos(a), sin(a)) * {}.0;\n\
@@ -113,6 +113,7 @@ fn seen(views: &[AtlasView], half: &[f32], depth: &dyn Fn(usize, f32, f32) -> f3
              answers[id.x] = vec4<f32>(lit / {}.0, g_shadow_tint);\n}}\n",
         part("fn shadow_atlas_view"),
         part("fn shadow_soft("),
+        part("fn head_view_at"),
         part("fn near_sun_visibility"),
         turns.max(1),
         turns.min(1),
@@ -184,7 +185,7 @@ fn under_the_strip_a_shadow_softens_with_the_height_of_what_casts_it() {
     let awning = move |_: usize, x: f32, _: f32| if x < 0.0 { at(high) } else { ground };
     let blur = slope * high;
     let places = [[-2.0 * blur, 0.0, 0.3], [-0.5 * blur, 0.0, 0.3], [0.0, 0.0, 0.3], [0.5 * blur, 0.0, 0.3], [2.0 * blur, 0.0, 0.3]];
-    let Some(got) = seen(&[view], &half, &awning, &places, 32) else {
+    let Some(got) = seen(&[view], 0, &half, &awning, &places, 32) else {
         println!("no graphics card here: skipped");
         return;
     };
@@ -195,8 +196,52 @@ fn under_the_strip_a_shadow_softens_with_the_height_of_what_casts_it() {
     }
     // A cup 9 cm wide that stands 10 cm high: dark beside its foot, lit 30 cm away.
     let cup = move |_: usize, x: f32, z: f32| if x.abs() < 0.045 && z.abs() < 0.045 { at(0.1) } else { ground };
-    let got = seen(&[view], &half, &cup, &[[0.0, 0.0, 0.0], [0.3, 0.0, 0.0]], 32).expect("the card was there a moment ago");
+    let got = seen(&[view], 0, &half, &cup, &[[0.0, 0.0, 0.0], [0.3, 0.0, 0.0]], 32).expect("the card was there a moment ago");
     assert!(got[0][0] < 0.35 && got[1][0] > 0.98, "under the cup {} is lit, and 30 cm off {}", got[0][0], got[1][0]);
+}
+
+/// A FACE CLOSE BY (head_shade.rs): the brim of a hat over it is in its own small view and in the near view, and an awning in the near view
+/// alone. Under either it is dark; on the edge of the brim's shade it is half lit, not a quarter: only one of the two views says so. Beside
+/// the small view the near view says all.
+#[test]
+fn a_face_has_its_brim_from_its_own_view_and_the_awning_from_the_near_one() {
+    let (head, near) = (0.4f32, 1.0f32);
+    let eyes = 1.6f32;
+    let slope = 0.13;
+    let view = |at: Vec3, half: f32, above: f32, below: f32, tile: (u32, u32, u32)| AtlasView {
+        view_proj: view_from_above(at, Vec3::Y, half, RES, above, below),
+        tile,
+        origin: Vec3::Y,
+        ortho: true,
+        texel_m: half * 2.0 / RES as f32,
+        range: f32::INFINITY,
+        partial: false,
+        beyond: None,
+        deep_m: above + below - 0.1,
+        light: slope,
+    };
+    let views = [view(Vec3::Y * eyes, head, 0.5, 0.5, (0, 0, RES)), view(Vec3::ZERO, near, 40.0, 10.0, (RES, 0, RES))];
+    let half = [head, near];
+    // A brim 15 cm over the face from x = 2 cm to 14 cm and one beside the small view, and an awning 5 m up past -20 cm.
+    let brim = |x: f32| (x > 0.02 && x < 0.14) || (x > 0.6 && x < 0.8);
+    let depth = move |k: usize, x: f32, _: f32| {
+        let from_top = |h: f32| if k == 0 { (eyes + 0.4 - h) / 0.9 } else { (39.9 - h) / 49.9 };
+        if k == 1 && x < -0.2 {
+            from_top(5.0)
+        } else if brim(x) {
+            from_top(eyes + 0.15)
+        } else {
+            1.0
+        }
+    };
+    let places = [(-0.05f32, 1.0f32, 0.02f32), (0.02, 0.5, 0.12), (0.08, 0.0, 0.02), (-0.3, 0.0, 0.1), (0.7, 0.0, 0.05), (0.5, 1.0, 0.05)];
+    let Some(got) = seen(&views, 1, &half, &depth, &places.map(|(x, ..)| [x, eyes, 0.05]), 32) else {
+        println!("no graphics card here: skipped");
+        return;
+    };
+    for ((x, want, off), g) in places.iter().zip(&got) {
+        assert!((g[0] - want).abs() < *off, "{x} m from the nose {} is lit, not {want}", g[0]);
+    }
 }
 
 /// THE CHAIN ON A CARD: three views of the Sun, straight overhead, each with one sheet over its own stretch of ground. A
@@ -228,7 +273,7 @@ fn a_place_asks_the_view_it_falls_to() {
     // Under each sheet and beside it, on the ground and out of every sheet's edge.
     let places = [(1.0f32, 1.0f32), (6.0, 0.0), (10.0, 1.0), (25.0, 1.0), (35.0, 0.0), (50.0, 1.0), (90.0, 1.0), (140.0, 0.0), (190.0, 1.0), (400.0, 1.0)];
     let asked = places.map(|(x, _)| [x, 0.0, 0.3]);
-    let Some(got) = seen(&views, &half, &depth, &asked, 0) else {
+    let Some(got) = seen(&views, 0, &half, &depth, &asked, 0) else {
         println!("no graphics card here: skipped");
         return;
     };

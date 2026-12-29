@@ -26,6 +26,7 @@ fn probes(gpu: &crate::renderer::test_gpu::Gpu, lamps: &[RoomLight], things: Opt
         gmax: ROOM.extend(1.0).to_array(),
         info: [1, n, gi.layout.irr_per_row, gi.layout.depth_per_row],
         atlas: [gi.layout.width, gi.layout.height, gi.layout.depth_y0, 0],
+        to_rooms: Stands::ABOARD.rows(),
     };
     gi.blocks.on = things.is_some();
     let table = [pack_room(&room, 0, gi.counts[0], Placement { first_probe: 0, weight: 1.0 }, 0, lamps.len() as u32, things.is_some())];

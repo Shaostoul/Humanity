@@ -1,0 +1,20 @@
+{
+  "words": {
+    "name/Build First Habitat": "প্রথম বাসস্থান বানানো",
+    "description/Welcome! Start by building your first living space to establish a basic habitat for survival.": "স্বাগতম! আগে নিজের থাকার প্রথম জায়গাটি বানিয়ে নিন, যাতে টিকে থাকার মতো একটা সাধারণ আশ্রয় হয়।",
+    "description/Lay a wood foundation for the floor": "মেঝের জন্য কাঠের ভিত বসান",
+    "description/Raise a wood wall": "কাঠের একটা দেয়াল তুলুন",
+    "description/Build a wall with a door in it for an entrance": "ঢোকার জন্য দরজাওয়ালা একটা দেয়াল বানান",
+    "description/Build a wall with a window in it": "জানালাওয়ালা একটা দেয়াল বানান",
+    "name/Start Farming": "চাষ শুরু",
+    "description/Establish a sustainable food source by learning the basics of farming and growing your first crops.": "চাষের গোড়ার কথাগুলো শিখুন আর নিজের প্রথম ফসল ফলান, যাতে খাবারের জোগান বরাবর চলতে থাকে।",
+    "description/Gather bags of soil for planting beds (3)": "চাষের বেডের জন্য মাটির বস্তা জোগাড় করুন (3)",
+    "description/Grow and harvest your first potatoes (3)": "আপনার প্রথম আলু ফলান ও তুলুন (3)",
+    "description/Stock 6 potatoes in your inventory": "ইনভেন্টরিতে 6টি আলু জমা রাখুন",
+    "name/Power Systems": "বিদ্যুতের ব্যবস্থা",
+    "description/Learn to generate and distribute power throughout your habitat using basic electrical systems.": "সাধারণ বৈদ্যুতিক ব্যবস্থা দিয়ে বিদ্যুৎ তৈরি করা আর পুরো বাসস্থানে পৌঁছে দেওয়া শিখুন।",
+    "description/Build a solar panel": "একটা সোলার প্যানেল বানান",
+    "description/Draw copper wire to connect systems (10 spools)": "সব ব্যবস্থা জুড়তে তামার তার টানুন (10 রিল)",
+    "description/Assemble a battery pack for energy storage": "বিদ্যুৎ জমিয়ে রাখতে একটা ব্যাটারি প্যাক জোড়া দিন"
+  }
+}

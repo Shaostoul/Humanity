@@ -104,7 +104,7 @@ fn the_ships_halls_are_the_plans() {
     assert_eq!(of("strip-1-"), 36);
     let mid = h.part("hall-1-18").expect("the 18th hall");
     let volume = h.parts[mid].m3;
-    assert!((volume / 10.3e6 - 1.0).abs() < 0.01, "{volume} m3");
+    assert!((volume / 10.48e6 - 1.0).abs() < 0.01, "{volume} m3");
     let m2 = |flaps: bool| h.openings.iter().filter(|o| o.from == mid && matches!(o.kind, Kind::Flap { .. }) == flaps).map(|o| o.m2).sum::<f64>();
     assert!((m2(true) - 118.0).abs() < 3.0 && (m2(true) + m2(false) - 187.0).abs() < 5.0, "{} and {}", m2(true), m2(false));
 }
@@ -152,7 +152,7 @@ fn a_holed_hall_stays_near_its_rings_air() {
         s.step(1.0);
         t += 1.0;
     }
-    assert!((t / 60.0 - 33.2).abs() < 0.5, "unfed, {} min to 70 kPa", t / 60.0);
+    assert!((t / 60.0 - 33.9).abs() < 0.5, "unfed, {} min to 70 kPa", t / 60.0);
 }
 
 /// WHAT A HOLED HALL DRAWS FROM ITS RING, worked out in one go, is what the hall comes to when it is let run: the

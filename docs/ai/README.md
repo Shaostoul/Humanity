@@ -56,6 +56,8 @@ folder:
   - [linux-dev-box.md](linux-dev-box.md): development on the Linux laptop: setting it up, talking
     to Claude from the Windows PC or a phone, what runs where, delivering to the Windows PC, and
     the computer opening to HumanityOS.
+  - [translating.md](translating.md): how the app's words get into other languages: the order, the commands,
+    the checks and the word lists.
   - [cloud-project.md](cloud-project.md): the HumanityOS cloud project on claude.ai/code: its
     scope (everything except code, since 2026-12-17), what a cloud thread cannot do, and how
     its pull requests land.

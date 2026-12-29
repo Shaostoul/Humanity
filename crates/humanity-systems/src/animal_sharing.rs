@@ -104,9 +104,7 @@ pub fn left_out(newcomer: &str, other: &str, why: &str) -> String {
 
 /// Tell them, where anybody is listening.
 pub fn say_left_out(data: &DataStore, newcomer: &str, other: &str, why: &str) {
-    if let Some(Ok(mut n)) = data.get::<std::sync::Mutex<Vec<String>>>(crate::notices::WORLD).map(|m| m.lock()) {
-        n.push(left_out(newcomer, other, why));
-    }
+    crate::notices::home(data, left_out(newcomer, other, why));
 }
 
 #[cfg(test)]

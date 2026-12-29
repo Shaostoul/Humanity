@@ -10,7 +10,6 @@
 > `docs/PRIORITIES.md`). Every mechanism below was re-read in the tree.
 > Numbers are measured or arithmetic on measured numbers; a hypothesis says
 > so and carries the experiment that kills it. Companions:
-> `docs/design/cloud-far-rung.md` (the contract style this follows),
 > `docs/design/cloud-sun-shadow-cache.md` (the increment pattern that
 > worked), the v0.1282 to v0.1288 blocks of `docs/PRIORITIES.md`.
 
@@ -105,10 +104,7 @@ zero-initialisation), dynamically indexed at lines 654, 659, 679, 698, 700,
 `g_bc_width` (36 B) at 612 and 617, plus the `var<private>` `GROUND_*` tables
 at `20-surface-detail.wgsl:396` to `409`. It is reachable from `fs_main`
 through `cloud_layer` (`90-fragment-main.wgsl:927`), so a backend cannot
-dead-strip it from that entry point. It is NOT reachable from `fs_shadow`, and
-the far-rung arrays (`45-cloud-temporal.wgsl:671` to `1012`, up to about
-1.3 KB) live in `fs_cloud_profile_bake`, a separate entry point, so those do
-not bear on `fs_main`.
+dead-strip it from that entry point. It is NOT reachable from `fs_shadow`.
 
 `docs/PRIORITIES.md:1297` already recorded the mechanism in the pass it was
 built for: "the per-invocation slot arrays spill to local memory and a ray
@@ -577,7 +573,8 @@ Water overlay row: the water casters were the only thing that drew with it). `bu
 `[Pipelines]` line per build (boot and every hot reload) with the wall
 time, the serial sum and each PSO's own compile. The opaque draw loops
 (`Renderer::draw_opaque_objects`, shared by the live frame, the camera
-screen and the celestial classic loop) walk their list once per class
+screen and the celestial classic loop; since 2026-12-25 the order comes from
+`things_in_order` in `scene_share.rs`, one walk that sorts by class) walk their list once per class
 present, in `OPAQUE_CLASS_ORDER` (surface, vegetation, terrain), each walk
 on its own PSO, so the lists that interleave classes at fine grain (a bark
 part beside a photoscan stem) bind each pipeline once and lib.rs sorts

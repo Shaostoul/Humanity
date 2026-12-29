@@ -744,11 +744,11 @@ enum Charging {
     NoGrid,
 }
 
-/// Post one line for the player from the drone itself (a trip's end, its wear): the world speaking
-/// on its own, held until the person enters a world (crate::notices).
+/// Post one line for the player from the drone itself (a trip's end, its wear): their home speaking
+/// on its own, held until the person enters a world and never said to a guest (crate::notices).
 fn notice(data: &DataStore, line: String) {
     log::info!("[Mining] {line}");
-    crate::notices::world(data, line);
+    crate::notices::home(data, line);
 }
 
 /// Post one line answering the Mining panel (Launch, Repair, Cancel): a reply, shown at once, in a
@@ -1285,12 +1285,7 @@ fn came_back_empty(world: &hecs::World, data: &DataStore, target: &str) {
     if ended {
         words::add_sentence(&mut line, words::t("mining.keep_is_off"));
     }
-    log::info!("[Mining] {line}");
-    if let Some(slot) = data.get::<std::sync::Mutex<Vec<String>>>("player_notices") {
-        if let Ok(mut n) = slot.lock() {
-            n.push(line);
-        }
-    }
+    notice(data, line);
 }
 
 /// DELETE fully-consumed asteroids (the operator's "deleted when consumed").

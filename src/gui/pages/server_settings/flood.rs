@@ -58,6 +58,47 @@ pub(crate) fn number_box(ui: &mut egui::Ui, drafts: &mut std::collections::HashM
     ui.add(egui::TextEdit::singleline(text).desired_width(70.0).hint_text(shown)).hint(hint_key);
 }
 
+/// How many can be connected: what the server found by itself, and the owner's own number in its place. What to send when a
+/// button was pressed.
+fn room(ui: &mut egui::Ui, theme: &Theme, view: &Value, drafts: &mut std::collections::HashMap<String, String>) -> Option<Value> {
+    const BOX: &str = "most";
+    let n = |v: &Value| v.as_u64().unwrap_or(0) as usize;
+    let words = |v: usize| crate::gui::model_view::load::thousands(v);
+    let (fixed, found) = (n(&view["settings"]["connections"]), n(&view["room"]["found"]));
+    let by = t(match view["room"]["by"].as_str() {
+        Some("memory") => "flood.room_by_memory",
+        Some("open_files") => "flood.room_by_open_files",
+        _ => "flood.room_by_not_known",
+    });
+    ui.add_space(theme.spacing_xs);
+    ui.label(RichText::new(t("flood.room_title")).size(theme.font_size_body).color(theme.text_primary()).strong()).hint("flood.room_hint");
+    let key = if fixed > 0 { "flood.room_fixed" } else { "flood.room_found" };
+    let line = tf(key, &[("connected", &words(n(&view["room"]["connected"]))), ("most", &words(fixed)), ("found", &words(found)), ("by", &by)]);
+    ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_secondary()));
+    if fixed > found {
+        ui.label(RichText::new(t("flood.room_over")).size(theme.font_size_small).color(theme.warning()));
+    }
+    let mut send = None;
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(t("flood.room_most")).size(theme.font_size_small).color(theme.text_secondary())).hint("flood.room_most_hint");
+        number_box(ui, drafts, BOX, &json!(if fixed > 0 { fixed } else { found }), "flood.room_most_hint");
+        if widgets::Button::primary(t("flood.room_fix")).hint("flood.room_fix_hint").show(ui, theme) {
+            send = Some(typed_numbers(drafts, [(BOX, BOX)])).filter(|typed| typed.get(BOX).is_some());
+        }
+        if fixed > 0 {
+            if widgets::Button::secondary(t("flood.room_let_it")).hint("flood.room_let_it_hint").show(ui, theme) {
+                send = Some(json!({ BOX: 0 }));
+            }
+        } else if widgets::Button::secondary(&tf("flood.room_fix_found", &[("found", &words(found))])).hint("flood.room_fix_found_hint").show(ui, theme) {
+            send = Some(json!({ BOX: found }));
+        }
+    });
+    if send.is_some() {
+        drafts.remove(BOX);
+    }
+    send
+}
+
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::subsection_label(ui, theme, t("flood.title"));
     widgets::body_hint(ui, theme, t("flood.intro"));
@@ -112,6 +153,10 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .size(theme.font_size_small)
             .color(theme.text_secondary()),
         );
+
+        if let Some(inputs) = room(ui, theme, &view, &mut state.servers.admin_console.flood_drafts) {
+            to_run.push(("flood.connections", inputs));
+        }
 
         // The attack switch.
         ui.add_space(theme.spacing_xs);
@@ -218,6 +263,7 @@ mod tests {
         for (f, _, _) in LIMITS {
             assert!(limits.contains(&f.to_string()), "flood.limits takes {f}");
         }
+        assert_eq!(names("flood.connections"), ["most"]);
         let allowance = names("flood.allowance");
         for f in ["tier", "sign_ins_per_minute", "messages_per_minute"] {
             assert!(allowance.contains(&f.to_string()), "flood.allowance takes {f}");

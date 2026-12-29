@@ -16,7 +16,8 @@
 //   assets/models/characters/makehuman/garments/<id>/<id>.dds   the texture the game draws: colour
 //       beside normal map, every level, BC7-encoded here at conversion time by our own encoder
 //       (scripts/lib/garment-texture.js and scripts/lib/bc7.js, 2026-11-10; shipped data, not a
-//       cache: CLAUDE.md's no-caches rule forbids encoding on load and keeping it)
+//       cache: CLAUDE.md's no-caches rule forbids encoding on load and keeping it). Where
+//       scripts/gen-cloth-folds.js made folds for it (<id>_folds.png), they are laid over its maps
 //   data/characters/garments.ron     each of them: kind, files, material (generated)
 //   assets/models/characters/makehuman/LOOK-SOURCE.md   the licence, the inputs and their hashes,
 //       the outputs' hashes
@@ -87,7 +88,9 @@ const MODIFIERS = { rel: 'modifiers/modeling_modifiers.json', sha: '6cff6af98d4e
 const LEVELS_JSON = path.join(__dirname, '..', 'data', 'gui', 'garment_textures.json');
 const PACKS_RON = path.join(ROOT, 'data', 'characters', 'garment_packs.ron');
 const PACK_RELEASE = 'assets-garments-1';
-const PACK_VERSION = 1;
+const PACK_VERSION = 2;
+// The garments MakeHuman made without folds, which scripts/gen-cloth-folds.js let hang (2026-12-25).
+const FOLDED = require('./cloth-folds.json').garments.map((g) => g.id);
 const DM = 0.1; // MakeHuman works in decimetres.
 // A detail delta is stored to a tenth of a millimetre: MakeHuman writes three decimals of a decimetre.
 const DELTA_UNIT_M = 1e-4;
@@ -843,12 +846,26 @@ function packSourceText(p) {
   ].join('\n');
 }
 
+/** What the texture packer is asked for a garment, its pictures read (`foldsOf`: its folds, where MakeHuman made none). */
+function textureJob(g, pack) {
+  const read = (rel) => (rel ? pack.read(rel) : null);
+  return { id: g.id, diffuse: pack.read(g.diffuse), normal: read(g.normal), ao: read(g.ao), folds: foldsOf(g.id), cards: g.alpha };
+}
+
+/** The folds scripts/gen-cloth-folds.js worked out for a garment, or null. */
+function foldsOf(id) {
+  if (!FOLDED.includes(id)) return null;
+  const at = path.join(GARMENT_DIR, id, `${id}_folds.png`);
+  if (!fs.existsSync(at)) fail(`${path.relative(ROOT, at)} is missing: node scripts/gen-cloth-folds.js`);
+  return fs.readFileSync(at);
+}
+
 /** Encode every pack (or only the garments in `only`), on worker threads: each pack's DDS files. */
 async function encodePacks(plan, pack, threads, only) {
   const jobs = [];
   for (const p of plan) for (const g of p.garments) {
     if (only && !only.has(g.id)) continue;
-    jobs.push({ pack: p.id, job: { id: g.id, diffuse: pack.read(g.diffuse), normal: g.normal ? pack.read(g.normal) : null, ao: g.ao ? pack.read(g.ao) : null, cards: g.alpha, px: p.px } });
+    jobs.push({ pack: p.id, job: { ...textureJob(g, pack), px: p.px } });
   }
   const t0 = Date.now();
   const done = await garmentTexture.packAll(jobs.map((j) => j.job), threads);
@@ -964,6 +981,10 @@ function noteText(files, inputs, sliders, garments, totals) {
     `- Each garment's texture as the game draws it (\`<id>.dds\`, ${(totals.dds / 1048576).toFixed(1)} MB for the ${garments.length}): the colour (times its ambient occlusion map) beside the normal map, every level down to 4 texels a half, each half at most ${garmentTexture.TEXTURE_PX} texels, BC7 (sRGB) by our own encoder (\`scripts/lib/bc7.js\`; the scan: \`docs/reference/research/2026-11-10-bc7-encoders/\`). The source PNGs beside them stay whole. Level 0 against the packed source, peak signal-to-noise ratio (dB; higher is closer, about 40 and over is hard to tell apart; a card's colour where its alpha is at least a half, where it shows):`,
     '',
     ...garments.map((g) => `  - \`${g.id}\`: colour ${g.tex.psnr.colour}, normal map ${g.tex.hasNormal ? g.tex.psnr.normal : '(flat)'}${g.tex.psnr.alpha === null ? '' : `, alpha ${g.tex.psnr.alpha}`}`),
+    '',
+    '## Folds of our own',
+    '',
+    `MakeHuman made these with no folds in their normal maps, so ours are laid over them (\`<id>_folds.png\`, worked out by \`scripts/gen-cloth-folds.js\` from the garment and the body it was made for, 2026-12-25; CC0 like the rest): ${FOLDED.map((id) => `\`${id}\``).join(', ')}.`,
     '',
     '## Source picture sizes (measured 2026-11-10)',
     '',
@@ -1090,7 +1111,7 @@ async function main() {
     return;
   }
   const t0 = Date.now();
-  const packed = await garmentTexture.packAll(garments.map((g) => ({ id: g.id, diffuse: pack.read(g.diffuse), normal: g.normal ? pack.read(g.normal) : null, ao: g.ao ? pack.read(g.ao) : null, cards: g.alpha })), threads);
+  const packed = await garmentTexture.packAll(garments.map((g) => textureJob(g, pack)), threads);
   console.log(`packed and BC7-encoded ${garments.length} garment textures on ${threads} threads in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   let assetBytes = 0;
   let assetFiles = 0;
@@ -1103,6 +1124,7 @@ async function main() {
     const add = (p, bytes) => { files.push([p, bytes]); assetBytes += bytes.length; assetFiles++; };
     add(path.join(dir, `${g.id}.bin`), writeGarment(g));
     for (const rel of g.files) add(path.join(dir, path.posix.basename(rel)), pack.read(rel));
+    if (FOLDED.includes(g.id)) add(path.join(dir, `${g.id}_folds.png`), foldsOf(g.id));
     if (g.thumb) add(path.join(dir, `${g.id}.thumb.png`), pack.read(g.thumb));
     add(path.join(dir, `${g.id}.dds`), g.tex.dds);
     ddsBytes += g.tex.dds.length;

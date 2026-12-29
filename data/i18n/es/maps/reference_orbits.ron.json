@@ -1,0 +1,28 @@
+{
+  "words": {
+    "name/LEO (low)": "LEO (baja)",
+    "about/ISS altitude, 90 min period": "Altitud de la ISS, periodo de 90 min",
+    "name/LEO (high)": "LEO (alta)",
+    "about/Top of LEO band, 130 min period": "Parte alta de la franja LEO, periodo de 130 min",
+    "name/MEO": "MEO",
+    "about/GPS / GNSS satellite belt, 12 h period": "Cinturón de satélites GPS / GNSS, periodo de 12 h",
+    "name/GEO": "GEO",
+    "about/Geostationary, 24 h period, fixed over equator": "Geoestacionaria, periodo de 24 h, fija sobre el ecuador",
+    "name/HEO": "HEO",
+    "about/High Earth orbit, >24 h period": "Órbita terrestre alta, periodo de >24 h",
+    "name/Lunar TLI": "TLI lunar",
+    "about/Trans-lunar injection apoapsis (Moon's orbit)": "Apoápside de la inyección translunar (órbita de la Luna)",
+    "name/LMO (low)": "LMO (baja)",
+    "about/Low Mars orbit (Mars Reconnaissance Orbiter, etc.)": "Órbita marciana baja (Mars Reconnaissance Orbiter, etc.)",
+    "name/areostationary": "areoestacionaria",
+    "about/Mars-stationary, 24.6 h period (sol)": "Estacionaria sobre Marte, periodo de 24.6 h (un sol, el día marciano)",
+    "name/Low Jovian orbit": "Órbita joviana baja",
+    "about/Inside the radiation belts, punishing": "Dentro de los cinturones de radiación, durísima",
+    "name/Jovo-stationary": "Jovoestacionaria",
+    "about/Jupiter-stationary, 9.93 h period": "Estacionaria sobre Júpiter, periodo de 9.93 h",
+    "name/Low lunar orbit": "Órbita lunar baja",
+    "about/100 km, Apollo command module altitude": "100 km, altitud del módulo de mando del Apolo",
+    "name/NRHO apoapsis": "Apoápside de la NRHO",
+    "about/Near-rectilinear halo orbit, Gateway target": "Órbita de halo casi rectilínea, destino de Gateway"
+  }
+}

@@ -8,6 +8,11 @@
 
 // Fresh snow sends back nearly all of the light, a little less of the red (linear).
 const SNOW_ALBEDO: vec3<f32> = vec3<f32>(0.82, 0.86, 0.90);
+// How big a glittering flake is drawn, metres, how many in a hundred spots have none, and how nearly it has to send the light's source
+// itself to the eye to be seen (the cosine of the angle it may be off by).
+const FLAKE_M: f32 = 0.006;
+const FLAKE_RARE: f32 = 0.7;
+const FLAKE_SEEN: f32 = 0.997;
 // The rings of the drops in a puddle: how far apart they fall, how often, and how steep the water gets.
 const DROP_CELL_M: f32 = 0.16;
 const DROP_EVERY_S: f32 = 0.55;
@@ -22,6 +27,18 @@ struct Covered {
     shows: f32,
     // A film of water sends back 2% straight on, as water does.
     f0: vec3<f32>,
+}
+
+// How much of its snow a surface keeps. A far tree is one flat card that counts as facing up (it is lit as a whole crown): covered whole, the
+// far forest was one gray band behind the snowy trees near by (2026-12-26). Its snow lies on the tops of its branches and leaves the rest.
+var<private> g_snow_kept: f32 = 1.0;
+
+// Where on a far tree's picture snow lies, 0 to 1. `at`: across it and up it, 0 to 1 each; `above`: how solid the picture is a little higher up.
+fn snow_on_card(at: vec2<f32>, above: f32) -> f32 {
+    // Boughs: wider than high, a crown has some nine across and sixteen up; more lies on the upper ones.
+    let bough = value_noise(vec2<f32>(at.x * 9.0, at.y * 16.0)) * 0.7 + value_noise(vec2<f32>(at.x * 23.0 + 7.0, at.y * 37.0)) * 0.3;
+    let lies = smoothstep(0.53, 0.65, bough + 0.4 * (at.y - 0.5));
+    return max(lies, 1.0 - smoothstep(0.2, 0.7, above));
 }
 
 // `v` turned by the quaternion `q`.
@@ -48,6 +65,19 @@ fn drop_rings(at: vec2<f32>, clock: f32) -> vec2<f32> {
     return lean * DROP_STEEP;
 }
 
+// Something closed stands over `p`.
+fn under_a_roof(p: vec3<f32>, up: vec3<f32>) -> bool {
+    return HAS_SHADOW_ATLAS && shadow_table[1].x > 0.5 && open_over(p + up * 0.3) < 0.5;
+}
+
+// How the flake at the spot `k` lies, each its own way: like a little mirror, seen where it stands square to `between`, half way from the
+// light to the eye. Every other one is snow like the snow round it and lies as `over` does (turned as well, it was a dark speck).
+fn flake_lies(k: vec2<f32>, over: vec3<f32>, between: vec3<f32>) -> vec3<f32> {
+    let way = vec3<f32>(hash21(k + 31.1), hash21(k + 57.3), hash21(k + 83.9)) - 0.5;
+    let own = normalize(over + way * 1.3);
+    return select(over, own, dot(own, between) > FLAKE_SEEN);
+}
+
 // The surface as the weather leaves it. `p` is the place, `up` straight up, `flat_n` the mesh's own normal
 // (the bumps of `normal` are what the water and the snow lie over), `holds` is `cover_holds`.
 fn ground_cover(p: vec3<f32>, flat_n: vec3<f32>, up: vec3<f32>, frag_xy: vec2<f32>, footprint: f32, holds: f32, trodden: f32, base: Covered) -> Covered {
@@ -56,7 +86,16 @@ fn ground_cover(p: vec3<f32>, flat_n: vec3<f32>, up: vec3<f32>, frag_xy: vec2<f3
     let rise = dot(flat_n, up);
     // The underside of a thing stays dry, and a wall gets what the wind drives onto it.
     let faces = smoothstep(-0.2, 0.5, rise);
-    if (camera.cover_place.w < 0.5 || holds <= 0.0 || faces <= 0.0 || cover.x + cover.z <= 0.0) {
+    if (holds <= 0.0 || faces <= 0.0) {
+        return out;
+    }
+    // What fell today, and what has lain for weeks (84-lasting-snow.wgsl).
+    on_planet_here(p, up, flat_n);
+    var deep = cover.z;
+    if (holds < 1.5 && g_on_planet.w > 0.0) {
+        deep = deep + lasting_snow(g_on_planet.xyz, g_on_planet.w, g_on_planet_n, footprint);
+    }
+    if (cover.x + deep <= 0.0) {
         return out;
     }
     // Under the sea nothing settles, and all of it is wet.
@@ -81,7 +120,7 @@ fn ground_cover(p: vec3<f32>, flat_n: vec3<f32>, up: vec3<f32>, frag_xy: vec2<f3
     }
     let pt = camera.cover_place.xyz + cover_turned(camera.cover_turn, p - camera.view_pos.xyz);
     // How the ground rolls: hollows of about 2 m and 0.5 m, gone where a pixel is wider than they are.
-    var rolls = 0.65 * micro_noise(pt / 2.0, 32.0) + 0.35 * mix(0.5, micro_noise(pt / 0.5, 128.0), detail_octave_fade(0.5, footprint));
+    var rolls = 0.65 * mix(0.5, micro_noise(pt / 2.0, 32.0), detail_octave_fade(2.0, footprint)) + 0.35 * mix(0.5, micro_noise(pt / 0.5, 128.0), detail_octave_fade(0.5, footprint));
     // Between raised stones and clods it is lower still, so water and snow gather there first and the stones'
     // tops stand out of both (89-surface-relief.wgsl).
     rolls = clamp(rolls + (0.5 - g_relief_low.x) * 0.3 * g_relief_low.y, 0.0, 1.0);
@@ -113,15 +152,28 @@ fn ground_cover(p: vec3<f32>, flat_n: vec3<f32>, up: vec3<f32>, frag_xy: vec2<f3
 
     // SNOW lies on what faces up, first in the hollows, and hides what is under it once it is a few
     // centimetres deep. It slides off what is steeper than about 50 degrees.
-    if (cover.z > 0.0 && holds < 1.5) {
-        let lies = cover.z * smoothstep(0.55, 0.8, dot(normalize(mix(flat_n, base.normal, 0.5)), up)) * open * (1.0 - 0.6 * trodden);
-        let white = smoothstep(0.0, 0.02, lies - 0.03 * rolls);
+    if (deep > 0.0 && holds < 1.5) {
+        let lies = deep * smoothstep(0.55, 0.8, dot(normalize(mix(flat_n, base.normal, 0.5)), up)) * open * (1.0 - 0.6 * trodden);
+        let white = smoothstep(0.0, 0.02, lies - 0.03 * rolls) * g_snow_kept;
         out.albedo = mix(out.albedo, SNOW_ALBEDO * (0.94 + 0.06 * rolls), white);
         out.normal = normalize(mix(out.normal, normalize(mix(base.normal, flat_n, 0.7)), white));
         out.roughness = mix(out.roughness, 0.75, white);
         out.metallic = out.metallic * (1.0 - white);
         out.f0 = mix(out.f0, vec3<f32>(0.02), white);
-        out.shows = 1.0 - white;
+        out.shows = out.shows * (1.0 - white);
+        // Here and there a flake lies like a little mirror and sends the Sun straight to the eye, another one with every step.
+        if (white > 0.5 && footprint < FLAKE_M) {
+            let flake = floor(pt / FLAKE_M);
+            let k = flake.xy + flake.z * vec2<f32>(17.17, 5.31);
+            if (hash21(k + 0.7) > FLAKE_RARE + (1.0 - FLAKE_RARE) * smoothstep(0.3, 1.0, footprint / FLAKE_M)) {
+                let own = flake_lies(k, out.normal, normalize(g_key_dir + normalize(camera.view_pos.xyz - p)));
+                if (any(own != out.normal)) {
+                    out.normal = own;
+                    out.roughness = 0.16;
+                    out.f0 = vec3<f32>(0.04);
+                }
+            }
+        }
     }
     return out;
 }

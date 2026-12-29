@@ -71,8 +71,8 @@ pub const MATERIAL_TYPE_CHARACTER: f32 = 25.0;
 /// (2004), an opaque pass that keeps only the cards' solid core (alpha at or over the cut, writing
 /// depth, casting a cutout shadow) and a blended pass in the transparent list for the soft fringe
 /// under it; and Karis's hair shading (2016, Marschner's reflection, transmission and second
-/// reflection lobes along the strand, the second tinted by the hair), the strand direction taken
-/// from the texture's V direction on screen. Its texture is a character pack
+/// reflection lobes along the strand, the second tinted by the hair) under every light, the strand direction taken
+/// from the texture's V direction on screen (88-surface-finishes.wgsl `hair_light`). Its texture is a character pack
 /// (`engine::look_textures`): colour (and alpha) left, normal map right. `params2`: x 1 (packed),
 /// y 1 when the right half is a real normal map, 2 when it says how far the hairs of hair from the recipe wind (their
 /// shine is spread that much wider, and what coils is darker towards its root), z the alpha cut (positive: the opaque core pass;
@@ -80,6 +80,7 @@ pub const MATERIAL_TYPE_CHARACTER: f32 = 25.0;
 /// mean luminance (the hair colour is laid over the strands' light and dark by it).
 /// Under Temporal anti-aliasing the core pass draws the fringe by hashed alpha (renderer/hashed_alpha.rs).
 pub const MATERIAL_TYPE_HAIR: f32 = 26.0;
+pub const MATERIAL_TYPE_SNOW: f32 = 32.0; // the surface of deep snow (engine/snow.rs)
 
 /// The alpha the opaque hair pass keeps at or over (Scheuermann's core; the fringe pass blends the
 /// rest). High, so the solid core is only the cards' dense middle and the edges stay soft.
@@ -148,6 +149,7 @@ impl Renderer {
             emissive,
             material_type,
             params2: [0.0; 4], finish: Default::default(), relief,
+            paved: false,
             buffer,
             bind_group,
             albedo_bind_group: None,

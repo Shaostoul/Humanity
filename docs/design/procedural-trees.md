@@ -202,11 +202,18 @@ ones that matter:
 | `height_m`, `height_jitter` | nominal height in metres, per-tree jitter fraction |
 | `weight`, `lat_min_deg`..`elev_max_m`, `region_*` | where it grows and how often: read by the placement side ([planet-vegetation.md](planet-vegetation.md)) |
 | `form` | `conifer`, `broadleaf`, `umbrella`, `palm` |
-| `trunk_color`, `leaf_color`, `blossom_color` | linear RGB 0 to 1 |
+| `trunk_color`, `leaf_color`, `blossom_color` | linear RGB 0 to 1. A trunk's is what its bark sends back on the whole, furrows and all, from measured trees since 2026-12-25 (the top of the file says which); `bake_bark_rgba` gives its picture just that mean |
 | `blossom_frac` | share of foliage clusters that are blossom (sakura 0.82, the rest 0) |
 | `slenderness` | height over breast-height diameter; 0 uses the form's value (conifer 44, broadleaf 35, umbrella 28, palm 36) |
 | `clusters` | optional card foliage: `target_lai`, per-layer `size_m`, `coverage`, `cards_per_sleeve`, `sleeve_spacing_m`, `sprite_elements`, `sprite_runs`, plus the bloom and blade-share fields |
 | `leaf_shape`, `leaf_aspect`, `leaf_widest_frac`, `leaf_tip_frac`, `leaf_lobes`, `leaf_needle_*` | the outline of one leaf in field-guide terms, read at BAKE time by `billboard_bake::leaf_shape` |
+
+**A garden's tree has no bark picture** (2026-12-25): its wood and its leaves are one mesh of material type 20, which carries
+colours and no place on a picture. The shader works its bark out (`81-leaves.wgsl` `bark_at`): furrows a centimetre and a half
+apart that branch at every size, with finer ones on the ridges, real depth up close, and what is finer than a pixel gone over
+into its own mean, so that a trunk is as light from afar as close by. Before, the pattern was made for a forest's giants, a cell of it
+26 cm wide and 62 cm tall: a garden's whole trunk stood inside one, like a snake's skin. Every trunk has furrows so far; a cherry's
+smooth bark with its crosswise lines waits for the leaves' own pictures (docs/design/lighting.md 2.4e), which can hold bark too.
 
 Reloading: **restart needed.** The registry is a `OnceLock` read once per run (disk first, the copy
 built into the exe otherwise, with a log line when the built-in copy served; `tree_registry.rs:260`).

@@ -109,6 +109,7 @@ with:
 | Floor slabs (storeys) | `floors: Vec<FloorSlab>` | The slab tool in the storey section |
 | Stairs, ramps, ladders, elevators, teleporters, train platforms, roads, decks, handrails | `structures: Vec<PlacedStructure>` | The Structure palette; `[` and `]` turn 15 degrees; "Place at height" lifts it |
 | Lights | `lights: Vec<PlacedLight>` | The Lights palette |
+| Pools and spouts | `water: HomeWater` | The "Pools and spouts" palette: click a floor or a bowl; press and pull a spout (2026-12-24, [water-effects.md](water-effects.md) section 5) |
 | Spawn point | `spawn` | Drag the build avatar |
 | Road and rail graphs, zones | `road_nodes`, `road_edges`, `rail_nodes`, `zones` | Their panels |
 
@@ -129,9 +130,9 @@ tick); an undo that brings one back takes the item again, or is refused
 ### 2.4 Clicks, picks and snapping
 
 A left click in the view (`frame_mouse.rs:46`) goes to the first of these that takes it: the held
-conduit-node tool, the wall tool, a held machine, a held light, a held structure, then the gizmos
+conduit-node tool, the wall tool, a held machine, a held light, a held structure, the Pool or Spout tool, then the gizmos
 in order (opening resize handles, opening move cubes, wall corner orbs, the build avatar, road and
-conduit nodes, strip-light points, light rotation rings, corridor door mouths, lights, structures,
+conduit nodes, pools and spouts, strip-light points, light rotation rings, corridor door mouths, lights, structures,
 in-world screens, machine ports, machines, pipes, floor slabs, wall faces, zones), and last the
 legacy room grab. A type marked locked or hidden in the browser is skipped. A press on a corner
 or opening gizmo that never moves 6 pixels (`DRAG_THRESHOLD_PX`) is a tap: it selects that wall
@@ -171,7 +172,7 @@ Three frame stages draw the editor's overlays, each skipping until the world's r
   cursor, the wall tool's corner marker and preview wall, and which gizmo the cursor hovers
   (`editor::compute_construction_hover`, so hover and grab use one test).
 - `frame_build_gizmos.rs`: the light fixtures (drawn in play too), each light's centre diamond and
-  range rings, and the corridor door-mouth handles.
+  range rings, the pools' and spouts' handles and lines (`water_tools.rs` `draw`), and the corridor door-mouth handles.
 - `frame_build_helpers.rs`: bounds boxes on structures and machines, road and conduit node markers
   (behind the "Helper gizmos" switch), the build avatar and its drag pyramid, and the cyan opening
   cubes.
@@ -186,7 +187,8 @@ Ctrl+Shift+Z or Ctrl+Y, and Ctrl+D (duplicate the selection) are the `undo`, `re
 
 ### 2.8 Saving
 
-1. Any edit sets `construction_structure_dirty` or `construction_machines_dirty`;
+1. Any edit sets `construction_structure_dirty` or `construction_machines_dirty` (a pool's or a spout's only
+   `water.edited`: nothing is rebuilt for it);
    `frame_save_editor.rs` rebuilds the home (`home_meshes::rebuild_homestead`) or just the machines
    the same frame, so the change shows at once, and arms `construction_unsaved`.
 2. **Save home** sets both save flags. `frame_save_editor.rs:383` stamps the avatar's spot as the
@@ -364,6 +366,7 @@ store with hot reload; build the console's verb list and material help from the 
   corridors, plots; room and wall finishes.
 - `src/engine/editor.rs`: picks, placement, drags, undo, autosave, `toggle_build_editor` (`:2066`).
 - `src/engine/editor_storeys.rs`: the cut-away, floor pick and slabs.
+- `src/engine/water_tools.rs`, `src/gui/pages/construction/water.rs`: the Pool and Spout tools.
 - `src/engine/geom.rs`: snapping and gizmo ray tests.
 - `src/engine/frame_mouse.rs`: the click order. `src/engine/frame_keys.rs`: B, undo, rotate.
 - `src/engine/frame_build_ghosts.rs`, `frame_build_gizmos.rs`, `frame_build_helpers.rs`: overlays.

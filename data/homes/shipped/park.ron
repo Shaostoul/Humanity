@@ -10,10 +10,11 @@
 // planted so it's not just glass. Might as well make the greenery area actually have plants."
 //
 // Same metres as the homestead (data/homes/shipped/homestead.ron): x runs ALONG the ship's axis (the
-// cell's 34 m), z runs ROUND the floor (its 55 m). A park's front is its z = 55 side, on Main Street:
-// the generator puts the park cells beside the drawn homes in the last column round, across Main
-// Street, where a cell's x = 0 side backs onto a home (ring_plots places each park's front walk
-// across a 1 m verge onto Main Street, to the door at (17, 55)).
+// cell's 34 m), z runs ROUND the floor (its 55 m). A park's front is its z = 55 side. Where a cross path
+// runs past that side, Main Street or an avenue, the park is open to it, and its front walk crosses a 1 m
+// verge to the door at (17, 55), as drawn below. Anywhere else a home stands there, so the game shuts that
+// side with the low wall of the x = 0 side and opens that one, on the park's own street, its way in
+// across the middle of it (`HomeDesign::by_its_street`, ring_plots.rs).
 //
 // WHAT IS IN IT. The whole cell is one green (`park-green`), planted by its garden plan,
 // data/homes/gardens/park_orchard.ron: a community orchard along its two sides and its back

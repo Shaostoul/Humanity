@@ -59,9 +59,12 @@
 //                    a socket that is only chatting. At most 400: a player's place is sent in few
 //                    bytes, which cannot say more (crates/humanity-core/src/move_row.rs).
 //   batch_every_s    How often each person is sent the movement around them, seconds: one message
-//                    with a row for each mover (src/relay/handlers/game_moves.rs). 0.033 is 30 a
+//                    with a row for each mover (src/relay/crowd/beat.rs). 0.033 is 30 a
 //                    second, twice as often as a game sends its own, so a move waits 0.017 s on
 //                    average. At most 0.25.
+//   stretch_m        The ship is cut into stretches along its length, and each has a beat of its own:
+//                    a crowd in one never holds up a beat in another. Metres, at least
+//                    `out_of_view_m`. Shorter ones: more beats side by side, each with less to do.
 //   paces            How often somebody is sent the players around them, from near to far. A player
 //                    belongs to the first group that takes them: one of the `nearest` so many, and
 //                    no farther than `within_m` metres. `every_s` is the least time between two
@@ -104,6 +107,7 @@
         in_view_m: 250.0,
         out_of_view_m: 300.0,
         batch_every_s: 0.033,
+        stretch_m: 300.0,
         paces: [
             (nearest: 8, within_m: 25.0, every_s: 0.0),
             (nearest: 24, within_m: 80.0, every_s: 0.133),

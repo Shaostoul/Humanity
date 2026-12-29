@@ -809,8 +809,8 @@ PrivateTmp=true
 UMask=0077
 # Every socket is an open file, beside the database, the log and the uploads. The default
 # soft limit (1024) would refuse sockets before the relay's own limits decide; the relay
-# holds at most max_connections plus a small pool, its owner's door and its peer relays
-# (docs/design/flood-defense.md, section 3).
+# goes by this number too when it works out how many people it has room for
+# (docs/design/flood-defense.md, section 24).
 LimitNOFILE=65536
 
 [Install]
@@ -899,8 +899,12 @@ which is what `scripts/provision-vps.sh` does and what the live node runs:
 sudo cp scripts/nginx/humanity.conf /etc/nginx/sites-available/humanity
 sudo sed -i 's/united-humanity\.us/your-domain.com/g' /etc/nginx/sites-available/humanity
 sudo ln -sf /etc/nginx/sites-available/humanity /etc/nginx/sites-enabled/humanity
+sudo bash /opt/Humanity/scripts/nginx/room.sh
 sudo nginx -t && sudo systemctl restart nginx
 ```
+
+The script in the middle raises how many connections nginx itself takes, so that it is not full before
+the relay is (a server set up before 2026-12-26 needs it once; nobody is disconnected by it).
 
 The annotated version below explains what that config does. Two things in it are
 easy to get wrong by hand, and both have bitten this project:

@@ -142,7 +142,7 @@ fn tab(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, spot: &[Pos2; 4], names:
     let rect = corners::band_rect(spot);
     let words = t_dyn(&b.label);
     let resp = em::named(ui.interact(rect, part_id(&b.id), Sense::click()), true, Some(here), words);
-    let resp = if names { resp } else { resp.called(words) };
+    let resp = if names { resp } else { resp.called(words).pictured(&b.icon) };
     let (at, pivot) = corners::hint_spot(ui.ctx(), theme, rect);
     let resp = resp.hint_at(at, pivot, &b.hint);
     let under = resp.hovered() || resp.has_focus();

@@ -1,6 +1,6 @@
 //! THE COPY OF THE SCENE (2026-12-23): the light of everything that is not see-through, with how far ahead of the
 //! eye it is in alpha (metres), for what bends or mirrors it: a pass cannot read the picture it draws into.
-//! assets/shaders/scene_copy.wgsl. The clear sea reads it (renderer/clear_water.rs). Made while it is asked for
+//! assets/shaders/scene_copy.wgsl. The clear sea (renderer/clear_water.rs) and fountains (renderer/moving_water/) each have one. Made while it is asked for
 //! and dropped when it is not; written again for every use, so nothing is kept from frame to frame.
 
 /// The copy's format: the scene target's own, whose alpha the scene leaves unused.
@@ -91,8 +91,9 @@ impl SceneCopy {
         self.picture.as_ref().map(|(_, v)| v)
     }
 
-    /// Copy `scene` and `far` (metres ahead of the eye, renderer/view_distance.rs) into it.
-    pub fn take(&self, device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, scene: &wgpu::TextureView, far: &wgpu::TextureView, timer: Option<wgpu::RenderPassTimestampWrites<'_>>) {
+    /// Copy `scene` and `far` (metres ahead of the eye, renderer/view_distance.rs) into it: the whole, or only the
+    /// `part` (x, y, wide, high) of it, the rest staying black.
+    pub fn take(&self, device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, scene: &wgpu::TextureView, far: &wgpu::TextureView, part: Option<[u32; 4]>, timer: Option<wgpu::RenderPassTimestampWrites<'_>>) {
         let (Some(step), Some(to)) = (&self.step, self.view()) else { return };
         let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("scene_copy"),
@@ -115,6 +116,9 @@ impl SceneCopy {
         });
         pass.set_pipeline(&step.pipeline);
         pass.set_bind_group(0, &group, &[]);
+        if let Some([x, y, w, h]) = part {
+            pass.set_scissor_rect(x, y, w, h);
+        }
         pass.draw(0..3, 0..1);
     }
 }

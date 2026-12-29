@@ -439,6 +439,14 @@ pub fn grass_tiller_mesh_at(detail: GrassDetail) -> (PlantMeshBuilder, GrassTill
     // ── PASS 2: emit ──
     let mut b = PlantMeshBuilder::new();
     b.set_organ(Organ::Leaf);
+    // Where each corner lies across its blade, from -1 at one edge over 0 at the rib and the tip to 1 at the other: a street's
+    // grass glows along these (`grass_lines` in 87-road-paint.wgsl). It rides where a color's blue would, which nobody reads.
+    let on_blade = |b: &mut PlantMeshBuilder, across: [f32; 3]| {
+        let first = b.vertices.len() - 3;
+        for (v, a) in b.vertices[first..].iter_mut().zip(across) {
+            v.uv[1] = a;
+        }
+    };
     let mut one_sided = 0.0f32;
     for g in &geo {
         // Vertical Beer-Lambert ramp, packed as a GREY (see the no-colour
@@ -466,26 +474,29 @@ pub fn grass_tiller_mesh_at(detail: GrassDetail) -> (PlantMeshBuilder, GrassTill
                     [g.nrm.to_array(); 3],
                     c,
                 );
+                on_blade(&mut b, [-1.0, 1.0, 0.0]);
                 b.tri_smooth(
                     [a0.to_array(), m1.to_array(), a1.to_array()],
                     [(-g.nrm).to_array(); 3],
                     c,
                 );
+                on_blade(&mut b, [-1.0, 0.0, 1.0]);
                 one_sided += 0.5 * (a1 - a0).length() * (m1 - m0).length();
             } else {
                 let b0 = m1 - g.across * w1;
                 let b1 = m1 + g.across * w1;
-                for (p, n) in [
-                    ([a0, a1, b1], g.nrm),
-                    ([a0, b1, b0], g.nrm),
-                    ([a0, b1, a1], -g.nrm),
-                    ([a0, b0, b1], -g.nrm),
+                for (p, n, across) in [
+                    ([a0, a1, b1], g.nrm, [-1.0, 1.0, 1.0]),
+                    ([a0, b1, b0], g.nrm, [-1.0, 1.0, -1.0]),
+                    ([a0, b1, a1], -g.nrm, [-1.0, 1.0, 1.0]),
+                    ([a0, b0, b1], -g.nrm, [-1.0, -1.0, 1.0]),
                 ] {
                     b.tri_smooth(
                         [p[0].to_array(), p[1].to_array(), p[2].to_array()],
                         [n.to_array(); 3],
                         c,
                     );
+                    on_blade(&mut b, across);
                 }
                 one_sided += 0.5 * ((a1 - a0).length() + (b1 - b0).length())
                     * (m1 - m0).length();

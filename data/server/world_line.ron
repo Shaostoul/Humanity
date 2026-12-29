@@ -6,11 +6,27 @@
 //
 // Chat, the website and playing in your own world are never in this line: it is only for the world everybody shares.
 (
-    // How many people may be in the shared world at once. 0: no limit.
-    // Measured on a server with 4 processor cores (2026-12-23), everybody in one crowd: 200 people cost about 120
-    // megabits a second and half a core, 400 about 250 to 320 megabits and more than a core, with movement arriving
-    // seconds late. The chat costs next to nothing beside it.
-    people: 200,
+    // The most people who may ever be in the shared world at once. 0: you set none, and the server goes by what it carries:
+    // it looks every few seconds whether people see each other move on time, lets more in while they do, and holds the others in
+    // the line while they do not. That covers the processor, the connection to the internet and whatever else is slow. How many
+    // it carries depends on where they are: everybody in one square costs far more than the same people all over the ship.
+    people: 0,
+
+    // When somebody sees the others late: this many milliseconds later than their own connection can bring it. Lower: a
+    // smoother world with fewer people in it.
+    late_ms: 100,
+    // When it is too much for the server: more than this many percent of the people are late at one time. (One person's phone
+    // in a lift says nothing about the server.) Nobody new goes in then; nobody is put out.
+    late_percent: 25,
+    // While everybody is on time it takes this many percent more than are inside, and at least so many people more, every
+    // few seconds. Higher: a rush gets in faster and may go further past what the server carries before it is noticed.
+    more_percent: 10,
+    more_people: 50,
+    // How long it has to be on time again before somebody new goes in, seconds. The places that come free are given again then.
+    calm_seconds: 10,
+    // Before it takes MORE people than were too much for it, it waits: as long as that the first time, twice as long each time
+    // about as many are too much again, and never longer than this, seconds.
+    longest_wait_seconds: 600,
 
     // The most of those places that people at ONE internet address may hold, percent (never fewer than 5 people).
     // Many people can share an address (a school, a phone company), so whoever is past it waits for one of their own

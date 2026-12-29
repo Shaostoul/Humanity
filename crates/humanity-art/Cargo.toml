@@ -1,0 +1,23 @@
+# humanity-art (docs/crates/humanity-art.md): pictures worked out from recipes, as plain Rust
+# (docs/design/surface-marks.md, "Chalk"; begun 2026-12-24 with chalk): a recipe in data/art/ goes in and a
+# picture comes out, the same on every computer. Pure: no GPU, no egui and no file is read here, so
+# every test runs headless and the work can be done on any core. The server build never compiles it.
+[package]
+name = "humanity-art"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+# Names the repo root for the code, env!("HUMANITY_REPO_ROOT"); the one every crate under crates/ shares.
+build = "../repo_root.rs"
+
+[features]
+# Nothing behind it: `just test-lib --crate humanity-art` builds with `--features native`, which cargo
+# refuses for a package without the feature.
+native = []
+
+[dependencies]
+# Sines that are the same on every computer (humanity_core::det_math), and nothing else of the core's.
+humanity-core = { path = "../humanity-core", default-features = false }
+serde = { workspace = true }
+ron = { workspace = true }

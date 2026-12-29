@@ -73,7 +73,7 @@ const MOCK = `(() => {
     channels: [{ id: 'global', name: 'global', federated: true }, { id: 'local', name: 'local', federated: false, can_federate: false }] };
   const tier = { sign_ins_per_minute: 6, messages_per_minute: 30 };
   const answers = { 'alerts.list': alerts, 'federation.list': fed,
-    'flood.status': { attack: { on: false, why: 'Nothing unusual in the last five minutes.' }, slots: { newcomers: 2, known: 5, opening: 1, max: 1000, reserved: 200 }, counts: {}, settings: { attack: 'auto', reserved_percent: 20, known_after_days: 30, allowances: { new: tier, member: tier } } },
+    'flood.status': { room: { connected: 1034, found: 4100, by: 'memory' }, attack: { on: false, why: 'Nothing unusual in the last five minutes.' }, slots: { newcomers: 2, known: 5, opening: 1, max: 1000, reserved: 200 }, counts: {}, settings: { attack: 'auto', reserved_percent: 20, known_after_days: 30, allowances: { new: tier, member: tier } } },
     'line.status': { rules: { people: 200, address_share_percent: 10, friends_share_percent: 0, turn_seconds: 120, kept_minutes: 5, idle_minutes_in_line: 15, idle_minutes_always: 0, staff_go_ahead: true, members_go_ahead: false }, in_world: 200, waiting: 1356, freed: 12, people_now: 104 },
     'homes.status': { rules: { open: false, map: false, away_days: 30 } },
     'traffic.status': { rules: { allowance_gb: 3000, begins_on: 1, count_incoming: false }, used_gb: 1512.3, percent: 50.4, ends: '2027-01-01', lasts: 'until', until: '2026-12-28', person_kb_s: 7.9, counts: 'machine', people: 104 },
@@ -85,13 +85,16 @@ const MOCK = `(() => {
   const stats = { user_count: 41, online_count: 3, total_messages: 12345, message_count_24h: 88, db_size_bytes: 44 << 20, upload_size_bytes: 300 << 20, uptime_seconds: 8239, hourly_messages: [{ hour: 3, count: 12 }, { hour: 20, count: 40 }, { hour: 23, count: 1 }],
     top_channels: [{ channel: 'global', count: 900 }], recent_joins: [{ name: 'Mira', role: 'member', joined_at: '2026-12-21 20:14:03' }, { name: null, role: 'verified', joined_at: '2026-12-20 01:00:00' }], queue: { behind: 3, size: 256, skips: 2 }, world_unread: { what: 'left_out', count: 2 }, game_players: 1, game_entities: 210, game_time_scale: 24,
     system: { version: 'b14c3e8', watchdog_state: 'up', disk: { used_pct: 84, used_bytes: 33e9, total_bytes: 40e9, avail_bytes: 7e9 }, backup: { newest_age_secs: 700, newest_size_bytes: 52428800, count: 48 } }, continuous_backup: { state: 'up_to_date', words: 'Every change is at https://public.guide.' } };
+  const flood = answers['flood.connections'] = answers['flood.status']; // answered with what is in force then
   const say = (v, status) => Promise.resolve(new Response(JSON.stringify(v), { status: status || 200 }));
   window.fetch = (u, i) => {
     const at = String(u && u.url || u).replace(location.origin, ''), body = i && i.body ? JSON.parse(i.body) : {};
     if (at === '/api/admin/stats') return window.__refuse ? say({}, 403) : say(stats);
     if (at === '/api/server-info') return say({ has_owner: window.__owned });
     if (at === '/api/admin/actions') return say(${JSON.stringify(REGISTRY)});
-    if (at === '/api/admin/actions/run') { sent.push([body.action, JSON.parse(body.inputs), body.confirm]); return say({ ok: true, message: 'Done by the server.', data: answers[body.action] || answers[body.action.split('.')[0] + '.list'] }); }
+    if (at === '/api/admin/actions/run') { sent.push([body.action, JSON.parse(body.inputs), body.confirm]);
+      if (body.action === 'flood.connections') flood.settings.connections = JSON.parse(body.inputs).most;
+      return say({ ok: true, message: 'Done by the server.', data: answers[body.action] || answers[body.action.split('.')[0] + '.list'] }); }
     if (at === '/api/admin/backups') { sent.push(['backups ' + body.action, body.params ? JSON.parse(body.params) : {}]); return say({ ok: true, status: backups }); }
     return real(u, i);
   };
@@ -151,7 +154,7 @@ test("an admin sees the server's numbers and every panel; anyone else sees why n
   assert.strictEqual(got.bars, 24);
   assert.strictEqual(got.chart, 'Messages in each of the last 24 hours: 53 in all, 40 in the busiest hour.');
   assert.deepStrictEqual(got.joins.map((j) => j.slice(0, 2)), [['Mira', 'Member'], ['no name', 'verified']]);
-  assert.deepStrictEqual(got.homes, [false, false, '30'], 'homes not open yet, their map not shown, and how many days one is kept');
+  assert.deepStrictEqual(got.homes, [false, false, '30', '', ''], 'homes not open yet, their map not shown, how many days one is kept, and the two boxes to hold one for somebody');
   // The same sentences as the app's (src/gui/pages/server_settings/traffic.rs `sentences`).
   assert.deepStrictEqual(got.traffic.slice(0, 5), ['1512.3 of 3000 GB used (50.4%). The count begins again on 1 January 2027.', 'At this rate it lasts until 28 December 2026.',
     'The shared world takes 104 people at once for now, so that the traffic lasts the month.', 'One person in the shared world costs 7.9 KB a second.', EN.traffic_admin.counts_machine]);
@@ -226,4 +229,28 @@ test('a phone holds the page with everything open', { skip }, async () => {
     return [document.documentElement.scrollWidth, ...[...document.querySelectorAll('.hos-page *')].filter((e) => e.offsetWidth && !e.closest('.channel-access-grid > *, #adminlog-scroll table') && e.getBoundingClientRect().right > 413).map((e) => e.tagName + ' ' + e.className + ' ' + e.textContent.slice(0, 40)).slice(0, 5)];
   });
   assert.deepStrictEqual(over, [412], 'past the right edge');
+});
+
+// The app's panel says and does the same (server_settings/flood.rs `room`). Seen red 2026-12-26 with the warning's comparison
+// turned round: the line that everybody can be disconnected stood under a number that fits.
+test('the owner sees how many the server found room for, and fixes that number or one of their own', { skip }, async () => {
+  const p = await open(1280);
+  const now = () => p.run(() => { const h = [...document.querySelectorAll('#flood-view h3')][0], line = h.nextSibling, next = line.nextSibling, warned = next.classList.contains('err');
+    const row = warned ? next.nextSibling : next; return [h.textContent, line.textContent, warned && next.textContent, [...row.querySelectorAll('button')].map((b) => b.textContent)]; });
+  const act = async (words, typed) => {
+    await p.run(([w, v]) => { const row = [...document.querySelectorAll('#flood-view .srv-row')].find((r) => [...r.children].some((c) => c.textContent === w)); window.__sent.length = 0;
+      row.querySelector('input').value = v; [...row.querySelectorAll('button')].find((b) => b.textContent === w).click(); }, [words, typed || '']);
+    await new Promise((r) => setTimeout(r, 200));
+    return p.run(() => window.__sent.filter((s) => s[0] === 'flood.connections').map((s) => s[1]));
+  };
+  const F = EN.flood, found = 'about 4,100, ' + F.room_by_memory;
+  assert.deepStrictEqual(await now(), [F.room_title, '1,034 connected now. The server works out by itself how many it takes: ' + found + '. It counts again every second.', false, [F.room_fix, 'Fix it at 4,100']]);
+  assert.deepStrictEqual(await act(F.room_fix), [], 'an empty box fixes nothing');
+  assert.deepStrictEqual(await act('Fix it at 4,100'), [{ most: 4100 }]);
+  const fixed = (n) => '1,034 connected now. You fixed the most at ' + n + '. By itself the server would take ' + found + '.';
+  assert.deepStrictEqual(await now(), [F.room_title, fixed('4,100'), false, [F.room_fix, F.room_let_it]]);
+  assert.deepStrictEqual(await act(F.room_fix, '9000'), [{ most: 9000 }]);
+  assert.deepStrictEqual(await now(), [F.room_title, fixed('9,000'), F.room_over, [F.room_fix, F.room_let_it]]);
+  assert.deepStrictEqual(await act(F.room_let_it), [{ most: 0 }]);
+  assert.deepStrictEqual((await now())[3], [F.room_fix, 'Fix it at 4,100']);
 });

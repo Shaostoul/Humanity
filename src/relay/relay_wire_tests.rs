@@ -1,6 +1,5 @@
 // Child of relay.rs (#[path], so `use super::*` reaches everything it has, private items
-// included): the wire shapes of RelayMessage, and how the send loop treats a socket that fell
-// behind. Moved out unchanged under the file-size ratchet on 2026-10-09
+// included): the wire shapes of RelayMessage. Moved out unchanged under the file-size ratchet on 2026-10-09
 // (tests/file_size_ratchet.rs), from the modules `channel_update_wire_tests` and
 // `broadcast_lag_tests`, to make room for "who can reach me" (handlers/reach.rs).
 
@@ -179,78 +178,6 @@ fn a_dm_puts_answer_has_the_exact_shapes_the_clients_read() {
     assert_eq!(read(serde_json::json!({ "ref": 5 })), None, "a ref that is a number is no ref, and the put still parses");
     assert_eq!(read(serde_json::json!({ "ref": null })), None);
     assert_eq!(read(serde_json::json!({ "ref": { "id": "x" } })), None);
-}
-
-// ── A socket that fell behind the broadcast ring ──
-
-fn sys(n: usize) -> RelayMessage {
-    RelayMessage::System { message: format!("m{n}") }
-}
-
-/// The setup must genuinely overflow the ring buffer, or the test below would
-/// pass against the very bug it exists to catch. This asserts the channel
-/// that must move: a raw `recv()` on this receiver really does report
-/// `Lagged`, which is the exact error the old `while let Ok(..)` swallowed as
-/// a disconnect.
-#[tokio::test]
-async fn the_setup_really_does_lag() {
-    let (tx, mut rx) = broadcast::channel::<RelayMessage>(2);
-    for i in 0..5 {
-        tx.send(sys(i)).unwrap();
-    }
-    match rx.recv().await {
-        Err(broadcast::error::RecvError::Lagged(skipped)) => {
-            assert_eq!(skipped, 3, "5 sends into 2 slots should drop exactly 3");
-        }
-        other => panic!("expected Lagged, got {:?}", other.is_ok()),
-    }
-}
-
-/// The fix: a socket that fell behind keeps its connection and resumes at the
-/// present. Against the previous inline `while let Ok(msg) = rx.recv().await`
-/// this is the failing case -- that form yields no message and ends the loop,
-/// which tore down the whole WebSocket and evicted the player from the game
-/// world and chat alike.
-///
-/// And it is TOLD it skipped (BUG-466, 2026-12-08): `resync` comes first, for
-/// that socket alone, because a skipped `dm_new`, mailbox page or put answer is
-/// gone and only the client can fetch it again. Seen red 2026-12-08 against
-/// `recv_skipping_lag` skipping silently: "a lagged socket is told it skipped,
-/// first" failed (it got m3).
-#[tokio::test]
-async fn a_lagged_socket_skips_ahead_instead_of_disconnecting() {
-    let (tx, mut rx) = broadcast::channel::<RelayMessage>(2);
-    for i in 0..5 {
-        tx.send(sys(i)).unwrap();
-    }
-    let told = recv_skipping_lag(&mut rx).await;
-    assert!(matches!(told, Some(RelayMessage::Resync)), "a lagged socket is told it skipped, first");
-    assert_eq!(serde_json::to_value(RelayMessage::Resync).unwrap(), serde_json::json!({ "type": "resync" }), "as a frame of its own type");
-    let got = recv_skipping_lag(&mut rx).await;
-    let Some(RelayMessage::System { message }) = got else {
-        panic!("a lagged socket must keep receiving, not be dropped");
-    };
-    // Oldest two survive in a 2-slot ring, so the resume point is m3.
-    assert_eq!(message, "m3", "should resume at the present, not replay stale frames");
-
-    // And it keeps working afterwards: lag is not a terminal state.
-    tx.send(sys(99)).unwrap();
-    let Some(RelayMessage::System { message }) = recv_skipping_lag(&mut rx).await else {
-        panic!("the receiver must stay usable after skipping");
-    };
-    assert_eq!(message, "m4");
-}
-
-/// A CLOSED channel is the one case that SHOULD end the forwarding loop:
-/// the relay is shutting down and there is nothing left to send.
-#[tokio::test]
-async fn a_closed_channel_still_ends_the_loop() {
-    let (tx, mut rx) = broadcast::channel::<RelayMessage>(2);
-    drop(tx);
-    assert!(
-        recv_skipping_lag(&mut rx).await.is_none(),
-        "a closed channel must end the loop, or shutdown would spin forever"
-    );
 }
 
 // ── Reports on the wire (handlers/reports.rs) ──

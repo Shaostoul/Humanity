@@ -205,3 +205,25 @@ fn a_neighbours_greenhouses_are_glazed() {
     assert!(upright > 200.0, "{upright:.0} m2 of panes stand in the walls");
     assert!(body.bake_shell(&[], false).glass_walls.is_empty(), "the glass is left out when it is not kept");
 }
+
+/// EVERY PANE LOOKS SOMEWHERE (BUG-800): each corner of the greenhouses' glass has a direction one long,
+/// and each side of a pane is wound to face it. The pane in one tip of every gable had two corners in one
+/// place and so no direction at all, and was drawn as a black triangle.
+#[test]
+fn every_pane_of_a_greenhouse_looks_somewhere() {
+    let (body, builds) = (homestead(), builds());
+    let shell = body.bake_shell(&[], true);
+    let glass = HomeStructure::material_color(builds.builds[0].glass);
+    let mut panes = 0;
+    for (v, i, _) in shell.glass_walls.iter().filter(|g| g.2 == glass) {
+        for t in i.chunks_exact(3).map(|t| [0, 1, 2].map(|k| &v[t[k] as usize])) {
+            let [a, b, c] = t.map(|v| Vec3::from(v.position));
+            let n = Vec3::from(t[0].normal);
+            assert!((n.length() - 1.0).abs() < 1e-3, "a pane at {a:?} looks along {n:?}");
+            let face = (b - a).cross(c - a);
+            assert!(face.length() < 1e-5 || face.dot(n) > 0.0, "a pane at {a:?} is wound away from {n:?}");
+            panes += 1;
+        }
+    }
+    assert!(panes > 100, "{panes} triangles of glass");
+}

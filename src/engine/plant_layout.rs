@@ -212,8 +212,11 @@ pub(crate) fn bake_copy(
     let (sx, sy) = (widen.max(1e-6), tall.max(1e-6));
     vertices.extend(src_vertices.iter().map(|v| {
         let p = Vec3::new(v.position[0] * sx, v.position[1] * sy, v.position[2] * sx);
-        let n = Vec3::new(v.normal[0] / sx, v.normal[1] / sy, v.normal[2] / sx).normalize_or_zero();
-        Vertex { position: (at + rot * p).to_array(), normal: (rot * n).to_array(), uv: v.uv }
+        let n = (v.direction() / Vec3::new(sx, sy, sx)).normalize_or_zero();
+        // Turned, not written over: a leaf's corner also says where on its leaf it lies.
+        let mut copy = Vertex { position: (at + rot * p).to_array(), ..*v };
+        copy.turn_to(rot * n);
+        copy
     }));
     indices.extend(src_indices.iter().map(|i| base + i));
 }
@@ -483,6 +486,27 @@ mod tests {
         assert!(near(verts[2].position, [5.0, 3.0, -3.0]), "height untouched");
         assert!(near(verts[3].position, [5.0, 2.0, -2.8]), "z doubled");
         assert!((Vec3::from(verts[1].normal).length() - 1.0).abs() < 1e-5, "normals stay unit");
+    }
+
+    /// A LEAF COPIED INTO ITS BED STILL KNOWS ITS PLACE: a corner told where on its leaf it lies says the same in the copy, and looks the way
+    /// a plain corner's copy does.
+    #[test]
+    fn plant_layout_bake_copy_keeps_a_leafs_place() {
+        use humanity_core::vertex::LeafSpot;
+        let plain = Vertex { position: [0.1, 0.2, 0.0], normal: Vec3::new(0.6, 0.8, 0.0).to_array(), uv: [3.0, 0.5] };
+        let spot = LeafSpot { kind: 7, along: 0.25, across: 0.75 };
+        let turn = Quat::from_rotation_y(0.7);
+        let copied = |v: Vertex| {
+            let (mut to, mut faces) = (Vec::new(), Vec::new());
+            bake_copy(&mut to, &mut faces, &[v], &[0], Vec3::X, turn, 2.0, 1.0);
+            to[0]
+        };
+        let (told, bare) = (copied(plain.on_leaf(spot)), copied(plain));
+        let is = told.leaf_spot();
+        assert!(is.kind == 7 && (is.along - 0.25).abs() < 1e-3 && (is.across - 0.75).abs() < 1e-3, "it says {is:?}");
+        assert!((told.direction() - bare.direction()).length() < 2e-3, "it looks {}, a plain one {}", told.direction(), bare.direction());
+        assert!((bare.direction() - turn * Vec3::new(0.3, 0.8, 0.0).normalize()).length() < 1e-5);
+        assert_eq!((told.position, told.uv), (bare.position, bare.uv));
     }
 
     /// Every triangle turns the way its vertices' normals say, so the

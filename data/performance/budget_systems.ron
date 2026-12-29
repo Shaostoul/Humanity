@@ -68,11 +68,10 @@
         // (cloud_light), the map of their shade on the ground that is read
         // out of it (cloud_shade), the per-ray screen march (cloud_screen), the
         // temporal resolve (cloud_resolve) and the composite over the scene
-        // (cloud_composite); cloud_profile / cloud_profile_calib are the far
-        // rung's calibration-table passes, which run only when it is armed.
+        // (cloud_composite).
         sources: [
             "gpu.cloud_light", "gpu.cloud_shade", "gpu.cloud_screen", "gpu.cloud_resolve",
-            "gpu.cloud_composite", "gpu.cloud_profile", "gpu.cloud_profile_calib",
+            "gpu.cloud_composite",
         ],
         locked: false,
         base_frac: 0.10,
@@ -108,12 +107,12 @@
         display: "Mirrors",
         category: "gpu",
         // The nearest mirror in view's reflection (2026-11-21, renderer/mirror.rs,
-        // docs/design/mirrors.md): the room's opaque and see-through lists drawn again from the eye
-        // reflected in the glass, nothing while no mirror is in view. mirror_clear / overlay / lines
+        // docs/design/mirrors.md): the room's opaque and see-through lists and the effects drawn again
+        // from the eye reflected in the glass, nothing while no mirror is in view. mirror_clear / overlay / lines
         // / present are the view's other keys (SceneView::Mirror); the reflection draws none of them
         // today, listed so a later one is not summed into another row.
         sources: [
-            "gpu.mirror_scene", "gpu.mirror_transparent", "gpu.mirror_clear",
+            "gpu.mirror_scene", "gpu.mirror_transparent", "gpu.mirror_effects", "gpu.mirror_clear",
             "gpu.mirror_overlay", "gpu.mirror_lines", "gpu.mirror_present",
         ],
         locked: false,
@@ -126,8 +125,8 @@
         display: "Shadows",
         category: "gpu",
         // gpu.shadow_near and gpu.shadow_local: the shadow atlas (2026-11-10, renderer/local_shadows.rs),
-        // the near sun view and the room lights' faces; gpu.shadow_wide: its view over a ring's deck.
-        sources: ["gpu.shadow", "gpu.shadow_near", "gpu.shadow_wide", "gpu.open_sky", "gpu.shadow_local", "gpu.shadow_kept", "gpu.shadow_partial"],
+        // the near sun view and the room lights' faces; gpu.shadow_wide: its view over a ring's deck; gpu.shadow_ship: over the whole ship.
+        sources: ["gpu.shadow", "gpu.shadow_near", "gpu.shadow_wide", "gpu.shadow_ship", "gpu.open_sky", "gpu.shadow_local", "gpu.shadow_kept", "gpu.shadow_partial"],
         locked: false,
         base_frac: 0.12,
         color: "chart_5",
@@ -143,7 +142,11 @@
         // retired with render_instanced (HDR scene target increment 1).
         // gpu.clear_vessels and gpu.vessels_copy: the clear water tanks and pipes, and the picture of
         // the scene that they bend (renderer/clear_vessels.rs, 2026-12-24).
-        sources: ["gpu.scene", "gpu.transparent", "gpu.film_far", "gpu.overlay", "gpu.room_probes", "gpu.impostors", "gpu.clear_vessels", "gpu.vessels_copy"],
+        // gpu.kind_*: gpu.scene taken apart by kinds of things, only while the showcase asks for it
+        // (`by_kind`, renderer/scene_share.rs); gpu.scene itself is not recorded then.
+        sources: ["gpu.scene", "gpu.transparent", "gpu.film_far", "gpu.overlay", "gpu.room_probes", "gpu.impostors", "gpu.clear_vessels", "gpu.vessels_copy",
+            "gpu.kind_depth", "gpu.kind_ship", "gpu.kind_models", "gpu.kind_plain", "gpu.kind_people", "gpu.kind_leaves", "gpu.kind_lawns",
+            "gpu.kind_ground", "gpu.kind_copies", "gpu.kind_bodies"],
         locked: true,
         base_frac: 0.15,
         color: "chart_6",
@@ -156,11 +159,11 @@
         id: "characters",
         display: "Characters",
         category: "gpu",
-        sources: ["gpu.skinning"],
+        sources: ["gpu.skinning", "gpu.ghost"],
         locked: false,
         base_frac: 0.03,
         color: "chart_7",
-        note: "Skinning the nearest people's bodies each frame (their drawing is in the ship and homestead slice).",
+        note: "Skinning the nearest people's bodies each frame (their drawing is in the ship and homestead slice), and drawing your own see-through body while you are outside yours.",
     ),
     (
         id: "particles",
@@ -168,12 +171,12 @@
         category: "gpu",
         // particles_sim is the compute pass that moves every effect's particles; the others draw
         // them (particles_one: the one effect on the effects row whose cost is being read, in a
-        // pass of its own).
-        sources: ["gpu.particles", "gpu.particles_one", "gpu.particles_sim"],
+        // pass of its own). smoke and smoke_cells are the smoke with a body, water_* a fountain's drops, its skin, its pool and its look.
+        sources: ["gpu.particles", "gpu.particles_one", "gpu.particles_sim", "gpu.smoke", "gpu.smoke_cells", "gpu.water_copy", "gpu.water_look", "gpu.water_pool", "gpu.water_room", "gpu.water_skin", "gpu.water_thrown"],
         locked: false,
         base_frac: 0.05,
         color: "chart_8",
-        note: "Fire, smoke, sparks, rain, snow and every other effect made of particles: moving them and drawing them.",
+        note: "Fire, smoke, sparks, rain, snow and every other effect made of particles, and fountains: moving them and drawing them.",
     ),
     (
         id: "world_lines",
@@ -207,13 +210,14 @@
     ),
     (
         // Temporal anti-aliasing (2026-11-13, renderer/taa.rs): the resolve and the sharpen. And the
-        // blur behind a frosted film (2026-11-13, renderer/film_blur.rs): its colour pyramid.
+        // blur behind a frosted film (2026-11-13, renderer/film_blur.rs): its colour pyramid. And what
+        // glossy surfaces mirror (2026-12-22, renderer/reflect.rs), with the sky cube it reads.
         id: "post_process",
-        display: "Screen effects (shade, glow, rays, anti-aliasing, looks)",
+        display: "Screen effects (shade, glow, reflections, anti-aliasing)",
         category: "gpu",
         // bends, look, outline (2026-12-22, renderer/effect_bend.rs, renderer/effect_looks.rs): hot air and
         // shockwaves, the whole picture's look, and the line round what the use key would work on.
-        sources: ["gpu.godrays", "gpu.view_distance", "gpu.near_shade", "gpu.near_shade_over", "gpu.bloom", "gpu.depth_of_field", "gpu.motion_blur", "gpu.exposure", "gpu.lit_air", "gpu.lit_air_sums", "gpu.lit_air_over", "gpu.sun_vis", "gpu.taa", "gpu.edges_only", "gpu.film_blur", "gpu.bends", "gpu.look", "gpu.outline"],
+        sources: ["gpu.godrays", "gpu.view_distance", "gpu.near_shade", "gpu.near_shade_over", "gpu.bloom", "gpu.depth_of_field", "gpu.motion_blur", "gpu.exposure", "gpu.lit_air", "gpu.lit_air_sums", "gpu.lit_air_over", "gpu.sun_vis", "gpu.taa", "gpu.edges_only", "gpu.film_blur", "gpu.reflect", "gpu.sky_cube", "gpu.room_pictures", "gpu.room_pictures_filter", "gpu.bends", "gpu.look", "gpu.outline"],
         locked: false,
         base_frac: 0.10,
         color: "chart_4",
@@ -247,10 +251,13 @@
         // submission twin (renderer/scene_target.rs, 2026-09-27).
         sources: [
             "cpu.stars", "cpu.celestial", "cpu.scene", "cpu.transparent",
-            "cpu.overlay", "cpu.lines", "cpu.celestial_lines", "cpu.particles",
+            "cpu.overlay", "cpu.lines", "cpu.celestial_lines", "cpu.particles", "cpu.ghost",
             "cpu.present",
-            "cpu.shadow_near", "cpu.shadow_local", "cpu.film_blur", "cpu.impostors",
+            "cpu.shadow_near", "cpu.shadow_local", "cpu.film_blur", "cpu.impostors", "cpu.reflect", "cpu.room_pictures", "cpu.room_pictures_pass",
             "cpu.look",
+            // cpu.hand_in: the passes finished on other cores, sent together (renderer/hand_in.rs): the wait for the last of them
+            // and the submit (2026-12-25).
+            "cpu.hand_in",
         ],
         locked: true,
         base_frac: 0.25,
@@ -349,7 +356,7 @@
         // The CPU side of the "mirrors" GPU row: submitting the reflection's passes, one stage per
         // pass so every gpu.mirror_* id has the cpu.mirror_* twin the no-timestamp fallback reads.
         sources: [
-            "cpu.mirror_scene", "cpu.mirror_transparent", "cpu.mirror_clear",
+            "cpu.mirror_scene", "cpu.mirror_transparent", "cpu.mirror_effects", "cpu.mirror_clear",
             "cpu.mirror_overlay", "cpu.mirror_lines", "cpu.mirror_present", "cpu.mirror_cull",
         ],
         locked: false,
@@ -386,7 +393,7 @@
         id: "cpu_post",
         display: "Post-process submit",
         category: "cpu",
-        sources: ["cpu.godrays", "cpu.near_shade", "cpu.clear_water", "cpu.clear_vessels", "cpu.sea_waves", "cpu.lightning", "cpu.camera_blur", "cpu.sun_vis", "cpu.taa", "cpu.edges_only"],
+        sources: ["cpu.godrays", "cpu.near_shade", "cpu.clear_water", "cpu.clear_vessels", "cpu.moving_water", "cpu.sea_waves", "cpu.lightning", "cpu.camera_blur", "cpu.sun_vis", "cpu.taa", "cpu.edges_only"],
         locked: false,
         base_frac: 0.05,
         color: "chart_1",
@@ -427,21 +434,35 @@
         category: "cpu",
         sources: ["cpu.zone_view"],
         locked: false,
-        base_frac: 0.02,
+        base_frac: 0.01,
         color: "chart_4",
         note: "Choosing and building the generated ship's shell patches while the zone view is on (the Z key). Off, it takes nothing.",
     ),
     (
+        // What stands on the ship's floors in the scene's one list of copies (engine/plot_copies.rs `place`), chosen anew each
+        // picture: walls' stones and lawns; the far homes; the lamp posts, fences and house numbers; their order. Inside
+        // `cpu.zone_view` until 2026-12-25.
+        id: "cpu_standing",
+        display: "Homes, lawns and lamp posts",
+        category: "cpu",
+        sources: ["cpu.standing.lawns", "cpu.standing.homes", "cpu.standing.posts", "cpu.standing.order"],
+        locked: false,
+        base_frac: 0.01,
+        color: "chart_6",
+        note: "Choosing which homes, lawns, lamp posts, fences and house numbers across the ship are near enough to draw, and in what order.",
+    ),
+    (
         // The homes that stand round you follow you (2026-12-23, engine/surroundings.rs): the frame's
-        // part of it, the swap; they are made ready on a thread of their own.
+        // part of it, the swap; they are made ready on a thread of their own. And the open home you
+        // come to, as its owner built it (2026-12-25, engine/shown_home.rs): the frame's part of that.
         id: "cpu_surroundings",
         display: "Homes round you",
         category: "cpu",
-        sources: ["cpu.surroundings"],
+        sources: ["cpu.surroundings", "cpu.shown_home"],
         locked: false,
         base_frac: 0.02,
         color: "chart_1",
-        note: "Putting the homes nearest you in place as you walk along the ring: a moment every few dozen metres, and nothing in between.",
+        note: "Putting the homes nearest you in place as you walk along the ring: a moment every few dozen metres, and nothing in between. At an open home, also what its owner built inside.",
     ),
     (
         id: "cpu_vegetation",
@@ -544,7 +565,8 @@
         display: "Render targets",
         category: "vram",
         // vram.mirror: a mirror's reflection (colour, depth, motion; 2026-11-21, renderer/mirror.rs).
-        sources: ["vram.render_targets", "vram.mirror"],
+        // vram.room_pictures: the rooms' pictures glossy things mirror (renderer/room_capture.rs).
+        sources: ["vram.render_targets", "vram.mirror", "vram.room_pictures"],
         locked: true,
         base_frac: 0.08,
         color: "chart_5",
@@ -554,7 +576,7 @@
         id: "vram_particles",
         display: "Particles",
         category: "vram",
-        sources: ["vram.particles"],
+        sources: ["vram.particles", "vram.moving_water"],
         locked: false,
         base_frac: 0.03,
         color: "chart_6",

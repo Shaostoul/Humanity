@@ -165,7 +165,7 @@ fn a_file_broken_while_the_game_runs_is_one_message() {
     write(&data, FOOD, &broken);
     let (refused, _) = reload.reload_into(&mut store, Trigger::Saved);
     assert!(matches!(refused.result, Did::Refused(_)), "{}", refused.sentence());
-    tell(&mut gui, &refused, 1);
+    tell(&mut gui, &refused, &[], 1);
     assert_eq!(told(&mut gui, FOOD, true), Vec::<String>::new(), "nothing yet: a save is still being read");
     let said = told(&mut gui, FOOD, false);
     assert_eq!(said.len(), 1, "one message: {said:#?}");
@@ -173,7 +173,7 @@ fn a_file_broken_while_the_game_runs_is_one_message() {
 
     let again = |reload: &mut RegistryReload, store: &mut DataStore, gui: &mut crate::gui::GuiState, trigger: Trigger| {
         let (refused, _) = reload.reload_into(store, trigger);
-        tell(gui, &refused, 1);
+        tell(gui, &refused, &[], 1);
         told(gui, FOOD, false).len()
     };
     assert_eq!(again(&mut reload, &mut store, &mut gui, Trigger::Saved), 0, "the same save is said once");
@@ -195,6 +195,24 @@ fn a_file_broken_while_the_game_runs_is_one_message() {
     let said = told(&mut gui, CATALOG, false);
     assert_eq!(said.len(), 1, "one message for the catalog: {said:#?}");
     assert!(said[0].starts_with(&format!("The game could not use {CATALOG}, line {line}, so it keeps what it had. What is wrong: Unexpected variant named `Beadz`")), "{}", said[0]);
+}
+
+/// A FILE THAT IS NO LIST IS TOLD OF TOO: asked by hand, the answer, the message and the page name every saved file, never that nothing
+/// changed. (It said "every data file is as the game read it" while data/marks/paths.ron had just been saved.)
+///
+/// Seen red (2026-12-26) with the other files left out of the answer: "nothing to reload: every data file is as the game read it".
+#[test]
+fn a_saved_file_of_no_list_is_told_of() {
+    let paths = || vec!["marks/paths.ron".to_string()];
+    let outcome = Outcome { trigger: Trigger::ByHand, changed: Vec::new(), result: Did::Unchanged, took_ms: 1.0 };
+    assert!(said(&outcome, &[]).starts_with("nothing to reload"), "{}", said(&outcome, &[]));
+    let words = said(&outcome, &paths());
+    assert!(words.contains("also changed: marks/paths.ron") && !words.contains("nothing to reload"), "{words}");
+    let mut gui = crate::gui::GuiState::default();
+    tell(&mut gui, &outcome, &paths(), 1);
+    let toasts: Vec<String> = gui.shell.pending_toasts.drain(..).map(|(words, _)| words).collect();
+    assert!(toasts.len() == 1 && toasts[0].contains("marks/paths.ron"), "{toasts:?}");
+    assert_eq!(gui.world_dev.data_reload.last.as_ref().map(|l| l.others.clone()), Some(paths()));
 }
 
 /// A file that did not read at start and was not saved since (an old data folder, BUG-163) gets the

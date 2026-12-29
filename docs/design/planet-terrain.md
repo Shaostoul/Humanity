@@ -166,7 +166,7 @@ On the frame thread, after the workers return (`frame_sky_body.rs`):
 
 - **Upload:** `Mesh::planet_surface_vertices` turns the mesh into vertices, and
   `Renderer::patch_arena_upload` copies them into ranges of one shared vertex and index buffer (the
-  patch arena, [terrain-draw-batching.md](terrain-draw-batching.md)). If the arena is full, a
+  patch arena, [terrain-draw-batching.md](terrain-draw-batching.md)). If the arena is as large as it may be and full, a
   classic per-patch mesh is made instead. `ChunkState::insert_built` records the patch with its real
   byte count.
 - **Eviction:** `ChunkState::collect_evictions` drops the least recently used patches past

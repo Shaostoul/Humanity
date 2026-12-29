@@ -45,7 +45,7 @@ fn lives_there_as(db: &Storage, world: &GameWorld, key: &str, join: &mut JoinHom
     // They hold no home yet as far as this goes: a permit for one's own is no leave to be stood there by it.
     let who = Asker { key: key.into(), did: plot_owner_id(key), home_plot: None, ranks: Default::default(), names, peer: audience::presenter_peer() };
     let works = judge_permit_check(&world.pieces, db, &world.ship_plots.ship_id, &who, permit, now_s()).is_ok();
-    let shown_out = world.home_doors.shown_out_of(key, relay_now_s()).contains(&permit.plot.as_str());
+    let shown_out = world.home_doors.now().shown_out_of(key, relay_now_s()).contains(&permit.plot.as_str());
     if works && !shown_out {
         join.lives_in = Some(permit.plot.clone());
     }
@@ -55,7 +55,7 @@ fn lives_there_as(db: &Storage, world: &GameWorld, key: &str, join: &mut JoinHom
 pub fn at_home_there(world: &mut GameWorld, player: u64, join: &JoinHome) {
     let permit = join.wake.as_ref().and_then(|w| w.permit.as_ref());
     if let Some(p) = permit.filter(|p| join.lives_in.as_ref() == Some(&p.plot)) {
-        world.home_doors.lets_in(player, p, relay_now_s());
+        world.home_doors.change().lets_in(player, p, relay_now_s());
     }
 }
 

@@ -77,6 +77,11 @@ impl Copies {
         (self.placed, self.draws.len())
     }
 
+    /// The solid copies of this frame (triangles.rs).
+    pub(super) fn drawn(&self) -> impl Iterator<Item = &CopyDraw> {
+        self.draws.iter().filter(|d| !d.see_through)
+    }
+
     /// Whether there is a copy to draw, see-through or not.
     pub(super) fn any(&self, see_through: bool) -> bool {
         self.draws.iter().any(|d| d.see_through == see_through && !d.at.is_empty())
@@ -185,6 +190,19 @@ mod tests {
         let last = grass[at..].split("grass: [").nth(1).and_then(|t| t.split(']').next()).expect("its last four numbers");
         let w = last.split(',').map(str::trim).filter(|s| !s.is_empty()).next_back();
         assert_eq!(w, Some("0.0"), "a blade of grass must not be marked as a copy");
+    }
+
+    /// A COPY'S SHADE IS NO ROOM'S NUMBER (BUG-798, 2026-12-25): a pane inside a room carries that room's number
+    /// where a copy carries its shade, so the fragment takes it only from a pane that is no copy. Every far home's
+    /// greenhouse mirrored the lamps of the room nearest the player, evenly white at midnight.
+    #[test]
+    fn copies_shade_is_no_rooms_number() {
+        let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl"));
+        let asks: Vec<&str> = shader.lines().filter(|l| l.contains("inst_data.y") && !l.trim_start().starts_with("//")).collect();
+        assert!(asks.iter().any(|l| l.contains("if (")), "a pane still asks for its room");
+        for l in asks.iter().filter(|l| l.contains("if (")) {
+            assert!(l.contains("in.inst_data.x <= 0.0 &&"), "asked of a copy too: {}", l.trim());
+        }
     }
 
     /// A STRETCHED COPY IS STILL MARKED, AND ITS STRETCHES COME OUT AS THEY WENT IN (2026-12-24), read as the

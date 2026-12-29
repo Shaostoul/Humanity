@@ -35,6 +35,24 @@ function changeOver(exe, file, { version, before }) {
   fs.writeFileSync(`${exe}.last-update.json`, JSON.stringify(record, null, 2) + '\n');
 }
 
+/** The stack a Windows program's header asks for its first thread, in bytes. */
+function stackAsked(file) {
+  const fd = fs.openSync(file, 'r');
+  try {
+    const head = Buffer.alloc(4096);
+    fs.readSync(fd, head, 0, head.length, 0);
+    return Number(head.readBigUInt64LE(head.readUInt32LE(0x3c) + 24 + 72)); // PE32+: SizeOfStackReserve
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/** The game runs on the small program's first thread: one that asks for less stack than the whole program ends at start (BUG-852). */
+function sameStack(small, whole) {
+  const [has, needs] = [stackAsked(small), stackAsked(whole)];
+  if (has < needs) throw new Error(`${path.basename(small)} asks for ${has} bytes of stack, the whole program for ${needs}: the game would end at start (BUG-852; crates/humanity-first/build.rs)`);
+}
+
 /**
  * Both parts of this tree's release build, joined; answers the file. Beside a finished `cargo build --release --features
  * native` the big part is one more link (crates/humanity-big-part), and the small program its own few crates. Packed
@@ -49,8 +67,9 @@ function build(root, version) {
   cargo('-p', 'humanity-first', '--features', 'program', '--bin', 'HumanityFirst');
   const at = (name) => path.join(root, 'target', 'release', name);
   const out = at('HumanityOS-windows-x64.exe');
+  sameStack(at('HumanityFirst.exe'), at('HumanityOS.exe'));
   console.log(joinFiles(at('HumanityFirst.exe'), at('humanity_big_part.dll'), out, { version, level: 3 }));
   return out;
 }
 
-module.exports = { inTwoParts, changeOver, build };
+module.exports = { inTwoParts, changeOver, stackAsked, sameStack, build };

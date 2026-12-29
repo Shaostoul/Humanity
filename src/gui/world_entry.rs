@@ -31,6 +31,24 @@
 
 use crate::gui::{GuiPage, GuiState};
 
+/// The home's lines wait at most this long for a server's answer, seconds: a person in the line for a full world, or on
+/// a server that never answers, stands in their own home meanwhile.
+const HOME_ANSWER_WITHIN_S: u64 = 30;
+
+/// A line held back for later, and whether it is about the person's own home (`home_notice`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Held {
+    pub line: String,
+    pub home: bool,
+}
+
+impl std::ops::Deref for Held {
+    type Target = str;
+    fn deref(&self) -> &str {
+        &self.line
+    }
+}
+
 impl GuiState {
     /// Whether the character picker is open: Play's Who / Where (showroom mode 0), or its Edit
     /// look (whose Done goes back to the picker). The wardrobe and the mirror in the home are not.
@@ -52,12 +70,28 @@ impl GuiState {
             self.world.world_entered = true;
         }
         self.world.world_running = self.world.world_entered && !self.picker_open();
+        let answered = self.world_people.copresence_solo
+            || self.homes.household.welcomed
+            || self.world_people.copresence_refused_note.is_some()
+            || self.chat.ws_client.is_none();
+        self.world.home_asked_since = (self.world.world_running && !answered).then(|| self.world.home_asked_since.unwrap_or_else(std::time::Instant::now));
         // Not while a popup asks for a decision (BUG-316): the question first.
         if self.world.world_running && !self.shell.decision_open && !self.chat.held_world_notices.is_empty() {
-            let held = std::mem::take(&mut self.chat.held_world_notices);
-            self.shell.pending_notices.extend(held);
+            for held in std::mem::take(&mut self.chat.held_world_notices) {
+                if held.home {
+                    self.home_notice(held.line);
+                } else {
+                    self.shell.pending_notices.push(held.line);
+                }
+            }
         }
         self.world.world_running
+    }
+
+    /// Whether the person's home is put away: they are a guest in a shared world, and no home of theirs stands
+    /// aboard (engine/home_plot.rs `WelcomeHome::Guest`).
+    pub fn home_put_away(&self) -> bool {
+        self.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away())
     }
 
     /// A reply to something the person just did on a page (a craft refused at an unpowered station,
@@ -81,13 +115,31 @@ impl GuiState {
     /// A COPY OF A HOME looked round says nothing (2026-12-25): "15 of your beds and towers are
     /// flowering" was said of somebody else's garden, of which nothing is kept.
     pub fn world_notice(&mut self, msg: String) {
+        self.say_or_hold(msg, false);
+    }
+
+    /// A notice from the person's own HOME (a bed flowering, the feeder run dry, a drone back, "while you were
+    /// away"): as the world's, and said only to somebody whose home stands in the world they are in (operator,
+    /// 2026-12-27: newcomers on a server whose homes are closed were told "7 of your beds and towers are
+    /// flowering"). On the way into a shared world nobody knows yet whether it does, so it waits for the server's
+    /// answer (`HOME_ANSWER_WITHIN_S` at most), and to a guest it is not said at all.
+    pub fn home_notice(&mut self, msg: String) {
+        if self.home_put_away() {
+            return;
+        }
+        self.say_or_hold(msg, true);
+    }
+
+    fn say_or_hold(&mut self, line: String, home: bool) {
         if self.homes.look.now.is_some() {
             return;
         }
-        if self.world.world_running && !self.shell.decision_open {
-            self.shell.pending_notices.push(msg);
-        } else if !self.chat.held_world_notices.contains(&msg) {
-            self.chat.held_world_notices.push(msg);
+        let asked = home && self.world.home_asked_since.is_some_and(|t| t.elapsed().as_secs() < HOME_ANSWER_WITHIN_S);
+        let held = Held { line, home };
+        if self.world.world_running && !self.shell.decision_open && !asked {
+            self.shell.pending_notices.push(held.line);
+        } else if !self.chat.held_world_notices.contains(&held) {
+            self.chat.held_world_notices.push(held);
         }
     }
 

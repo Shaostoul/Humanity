@@ -51,7 +51,7 @@ fn the_open_plot_you_stand_in_is_lit_and_on_nobodys_meter() {
     let after = home_lights(Some(&lit), Vec::new, true);
     // The model home drawn there.
     let view = humanity_ship::neighbours::neighbour_view(&lit);
-    let design = view.neighbours.iter().find(|n| n.plot.id == "r0-32-0").expect("r0-32-0 stands beside r0-30-0").design;
+    let design = &view.neighbours.iter().find(|n| n.plot.id == "r0-32-0").expect("r0-32-0 stands beside r0-30-0").design;
     let p1 = lit.plots.iter().find(|p| p.id == "r0-32-0").expect("r0-32-0");
     let want = placed_room_lights(&design.body.lights, Vec3::new(p1.origin.0, p1.origin.1, p1.origin.2));
     let switched_on = design.body.lights.iter().filter(|l| l.on).count();
@@ -204,6 +204,47 @@ fn the_shell_is_drawn_in_its_pieces() {
     }
 }
 
+/// EVERY STREET IS DRAWN AS A STREET'S GROUND: only the pieces that say they are `paved` go through the pipeline with the streets' stones and
+/// drawings, so whatever is wide and level at the height one walks on says so, and nothing upright does.
+///
+/// Seen red (2026-12-26) with no floor `paved`: "yours: 617224.6 m2 to walk on in the look ([0.55, 0.57, 0.62, 1.0], 0.0, 0.8, 1.0, 0.0)
+/// are no ground"; and with every floor `paved`, whatever its height: "yours: of 5719.8335 m2 in the look ([0.6, 0.62, 0.68, 1.0], 0.0,
+/// 0.8, 2.0, 0.0) only 0 are level ground", which are roofs.
+#[test]
+fn whatever_streets_lie_on_says_so() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let ship = ShipStructure::ship_for_relay(&data).expect("the shipped ship");
+    let m = ship.meshes_in_two(None);
+    // What looks up at the height of the floor (the underside of a wall looks down): the wide faces, which a doorway's in a wall are not, all of
+    // them, and all of a piece, m2.
+    const WIDE_M: f32 = 0.5;
+    let areas = |p: &ShellPart| {
+        p.indices.chunks_exact(3).fold((0.0_f32, 0.0_f32, 0.0_f32), |(wide, level, all), t| {
+            let [a, b, c] = [t[0], t[1], t[2]].map(|i| Vec3::from(p.verts[i as usize].position));
+            let n = (b - a).cross(c - a) * 0.5;
+            let on_foot = t.iter().all(|&i| p.verts[i as usize].direction().y > 0.95) && a.y.abs() < STREET_WITHIN_M;
+            let longest = (b - a).length().max((c - b).length()).max((a - c).length());
+            let is_wide = on_foot && 2.0 * n.length() > WIDE_M * longest;
+            (wide + if is_wide { n.length() } else { 0.0 }, level + if on_foot { n.length() } else { 0.0 }, all + n.length())
+        })
+    };
+    for (set, parts) in [("yours", shell_parts(&m.own, ship.any_glass_roof())), ("near", shell_parts(m.near.meshes(), true))] {
+        let (mut paved, mut faults) = (0.0, Vec::new());
+        for p in &parts {
+            let (wide, level, all) = areas(p);
+            if !p.paved && wide >= 1.0 {
+                faults.push(format!("{set}: {wide} m2 to walk on in the look {:?} are no ground", p.look));
+            }
+            if p.paved && level <= 0.25 * all {
+                faults.push(format!("{set}: of {all} m2 in the look {:?} only {level} are level ground", p.look));
+            }
+            paved += if p.paved { level } else { 0.0 };
+        }
+        assert!(faults.is_empty(), "{}", faults.join("\n"));
+        assert!(paved > 200.0, "{set}: only {paved} m2 can carry a street");
+    }
+}
+
 /// THE CUT-AWAY SHOWN AND HIDDEN AGAIN AND AGAIN KEEPS THE SHELL'S SLOTS (ship homes increment 7
 /// review, 2026-10-21). The renderer only appends meshes and materials, so the home's rebuild
 /// must reuse its slots. On the two-storey homestead, the ground storey's cut-away needs fewer floor
@@ -260,6 +301,35 @@ fn the_cut_away_toggled_again_and_again_keeps_the_shells_slots() {
         made_by_round[5], made_by_round[1]
     );
     assert!(problems.is_empty(), "{problems:#?}");
+}
+
+/// THE DOORS INSIDE A HOME SHOWN COME AND GO, AND NO OTHER DOOR NOTICES (engine/shown_home.rs): one that stands open stays so when a
+/// visitor comes to an open home and when they leave it, and so does one inside it while they walk about in it.
+/// Seen red 2026-12-25 with the last home's doors kept: "left: (232, 1.0), right: (213, 1.0)".
+#[test]
+fn the_doors_inside_a_shown_home_come_and_go() {
+    use humanity_ship::door_panels::ship_panel_placements;
+    let mut s = opened(ship("r0-30-0"), &["r0-32-0"], None);
+    let mut doors: Vec<_> = ship_panel_placements(&s).into_iter().map(|p| (p, 0.0)).collect();
+    let aboard = doors.len();
+    doors[0].1 = 1.0;
+    let design = humanity_ship::ship_structure::HomeDesign::built_in("homestead").expect("the homestead");
+    let mine = humanity_systems::grow_machines::load_home(&data_dir().join("machines/home.ron")).expect("the household's machines");
+    let shown = humanity_ship::shown_home::ShownHome::on(&s, "r0-32-0", &design, Default::default(), &mine).expect("it fits");
+    s.shown = Some(std::sync::Arc::new(shown));
+    let inside = ship_panel_placements(&s).len() - aboard;
+    assert!(inside > 0, "a homestead has doors");
+    assert_eq!(swap_door_placements(&mut doors, ship_panel_placements(&s), inside), Some(aboard));
+    assert_eq!((doors.len(), doors[0].1, doors[aboard].1), (aboard + inside, 1.0, 0.0));
+    doors[aboard].1 = 0.5;
+    assert_eq!(swap_door_placements(&mut doors, ship_panel_placements(&s), inside), Some(aboard + inside), "they step onto the plot");
+    assert_eq!(doors[aboard].1, 0.5);
+    s.shown = None;
+    assert_eq!(swap_door_placements(&mut doors, ship_panel_placements(&s), 0), Some(aboard), "they are gone");
+    assert_eq!((doors.len(), doors[0].1), (aboard, 1.0));
+    doors.remove(1);
+    assert_eq!(swap_door_placements(&mut doors, ship_panel_placements(&s), 0), None, "another ship");
+    assert_eq!(doors.len(), aboard - 1);
 }
 
 /// AN ELEVATOR'S LANDING DOOR OPENS ONLY WITH THE CAR THERE (ship homes increment 7 review,

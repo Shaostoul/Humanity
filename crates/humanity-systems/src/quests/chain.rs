@@ -309,6 +309,8 @@ mod tests {
             xp_rewards: vec![(format!("{id}_skill"), 5)],
             after: prereq.map_or(super::super::After::None, |p| super::super::After::Quest(p.to_string())),
             starts: Vec::new(),
+            needs_home: false,
+            shows_way: false,
         }
     }
 

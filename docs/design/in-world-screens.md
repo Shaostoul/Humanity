@@ -599,6 +599,10 @@ that screen, and on the mess hall's wall under its camera. The cables are rows o
 ceiling, and a square has none. What shows is the box and the short ends that come up out of the floor. The same
 test that keeps the cameras off gardens holds that each has its cable.
 
+**In every town centre.** Each of the ring's eight has these cameras, boxes and screens again (home-grid.md 11.2): a
+screen there shows its own centre's camera, and the cog lists it with its avenue ("The town square, from above,
+Avenue 15").
+
 | Camera | Where | What it sees | State |
 |---|---|---|---|
 | `camera_square` | a mast at the square's end by the homes, 14 m up, looking down 48 degrees | the whole floor map, the town hall's side, the tram's stop, Main Street | placed |
@@ -1638,6 +1642,13 @@ refinement spends a time budget instead of a count (about 3 ms of page draws a f
 screen's last draw time measured), so cheap pages refresh more often; both obey the Dev page's
 "turn off all reuse" switch, which redraws every screen every frame as before. Memory: a 1280 x
 720 surface is 3.7 MB of texture, twelve are 44 MB.
+
+**A page nobody touches rests (2026-12-28, not measured in the game yet).** The turns still ran one page on every frame, about 8 ms of
+it in the kitchen of the first home, where no screen can be seen: "in view" asks for the lens, not for walls. Now a page in view is
+run again twice a second while nothing on it moves, at most ten times while something does (`refresh` in `data/gui/screens.json`),
+and on the very next frame when it has input to take or one of its chat videos plays (`screen_surface::look_due`). A run that comes out
+the same as the picture on the wall is not painted (`ScreenSurface::shown`). So a number that changes shows up to half a second late.
+The hovered, focused, dev-IPC and edited screens are drawn on every frame as before, and so is everything with "turn off all reuse".
 
 **Built 2026-11-27** (`engine::screens::framed_in_view`, `in_view`): every PAGE screen within
 40 m whose picture is inside the lens (the camera's own height and aspect, widened by the

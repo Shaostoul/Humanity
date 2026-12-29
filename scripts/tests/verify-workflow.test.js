@@ -39,7 +39,7 @@ test('with tests named only the test job runs, and nothing else makes a job be l
 });
 
 test('the tests typed never become the shell\'s own text, and only plain ones pass', () => {
-  const lines = YML.split('\n').filter((l) => /\$\{\{[^}]*(inputs|github\.event)/.test(l) && !/^    if: /.test(l));
+  const lines = YML.split('\n').filter((l) => /\$\{\{[^}]*(inputs|github\.event)/.test(l) && !/^\s*if: /.test(l));
   assert.deepStrictEqual(lines.map((l) => l.trim()), ['TESTS: ${{ inputs.tests }}'], 'they reach the shell through the environment');
   const plain = /plain='([^']+)'/.exec(YML);
   assert.ok(plain && YML.indexOf('=~ $plain') < YML.indexOf('node scripts/lib-tests.js'), 'they are checked before they are used');
@@ -57,4 +57,10 @@ test('a fetch of the code that hangs gives up its place in minutes', () => {
     assert.ok(steps.length, `it reads the steps: ${f}`);
     assert.strictEqual(open.length, 0, `${f}: ${open.length} of ${steps.length} fetches have no limit of their own`);
   }
+});
+
+test('a run of a few tests also compiles the app: code only the tests have is gone there', () => {
+  const at = YML.indexOf('cargo check --features native --locked');
+  assert.ok(at > YML.indexOf('node scripts/lib-tests.js'), 'the app is compiled in the test job, after the tests');
+  assert.ok(YML.slice(at - 120, at).includes('if: ${{ !cancelled() && inputs.tests }}'), 'and only then: a whole run has its two build jobs');
 });

@@ -15,13 +15,13 @@ checklist to hand a tester, and the list of things not to be surprised by.
 | | The app (Android) | The website (iPhone, any phone browser) |
 |---|---|---|
 | The check | `src/gui/phone_path_tests.rs` (in `just test-lib`, no GPU) | `scripts/phone-web.js` (`just verify-phone-web`, a headless Chromium on a throwaway profile) |
-| What it draws | every first-run step, the passphrase window, the guided tour, Settings' sections each scrolled to, and every page the top menu offers as a tester who has joined a server sees it (the folded chat footer at the bottom) | every page in `scripts/lib/phone-path.json`, the chat's first-run guide at each of its five steps |
+| What it draws | every first-run step, the passphrase window, the guided tour, Settings' sections each scrolled to, and every page the top menu offers as a tester who has joined a server sees it (the folded chat footer at the bottom) | every page in `scripts/lib/phone-path.json`, the chat's first-run guide at each of its six steps |
 | Sizes | 412 x 915 upright, 915 x 412 sideways, Android's status and navigation bars taken off the screen the way the app does (`gui/visible_area.rs`), each page laid out as a phone lays it out (the sweep's thread is in the phone preview, `device::set_phone_preview_here`) | the same, emulating a touch phone ("pointer: coarse", "hover: none") |
 | FIT | a word drawn past the side of the screen, or cut off by what holds it | the page scrolls sideways, or something reaches past the side outside a row made to scroll sideways |
 | TAP | a control smaller than the theme's touch target (44 points) either way, the top menu's two rows included (FIT is measured under them: the second row slides sideways, the first puts the rest under More) | a control smaller than 44 x 44 CSS px (a link or a marked word inside a sentence excepted, as WCAG excepts it) |
 | KEYBOARD | a text box tapped with the keyboard down, the keyboard then coming up (330 points upright, 190 sideways): the box ends above it, whole (not clipped by what holds it) | a text box tapped with the screen made as short as the keyboard leaves it: the box (its first line, for a tall one) is on screen and nothing fixed lies over it |
 | COVER (2026-12-20) | (the app has no footer: its bottom strip is room every page already leaves) | the site's footer opened with its tab and the page scrolled to its end: the page's lowest words (in a box that scrolls inside the page, where that box shows them) end above the shell's bands at the bottom, the warning strip (or the corners' bar) and the open footer |
-| Held at no fault | the first-run steps, the passphrase window, the tour, Settings > Account, Profile, Bugs | the welcome step, the first-run guide's five steps, Settings, Profile, Bugs, Download, How-to, Recovery, Market |
+| Held at no fault | the first-run steps, the passphrase window, the tour, Settings > Account, Profile, Bugs | the welcome step, the first-run guide's six steps, Settings, Profile, Bugs, Download, How-to, Recovery, Market |
 | The rest | held to `tests/fixtures/phone-path-budget.txt`, which only goes down (`PHONE_PATH_RATCHET_WRITE=1` locks a win in; `=init` installed it) | listed in the report |
 
 **44 points.** Apple's minimum: "Provide ample touch targets for interactive elements. Try to
@@ -77,8 +77,9 @@ Widgets), 44 by default; the website reads the same number as `--touch-target`
 2. **Choose a name to join in** opens the front door's welcome step
    (`/?welcome=1&return=/chat`, `web/pages/index-app.js`): the name box, Join.
 3. **Back on /chat** the page makes the key, and once the server confirms it, the first-run guide
-   opens (`web/chat/chat-onboarding.js`): 1 your identity, 2 the 24-word recovery phrase (covered,
-   with an encrypted backup's passphrase box), 3 what Humanity is, 4 meeting people, 5 ready.
+   opens (`web/chat/chat-onboarding.js`). Choose a language, then see your identity, the covered
+   24-word recovery phrase and the passphrase box for an encrypted backup, what Humanity is,
+   how to meet people, and the final ready screen.
 4. **The top menu at phone width** is the More pages button (the drawer of every page); turned
    sideways (wider than 768 px) the row of tabs shows.
 5. **Settings, Profile, Bugs, Download, How-to, Recovery** (the "I lost my phrase" page).

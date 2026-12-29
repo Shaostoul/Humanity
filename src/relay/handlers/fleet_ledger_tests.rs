@@ -176,7 +176,7 @@ fn a_meal_taken_is_a_used_line() {
     let far = world.spawn_player("e11e00b1", [at[0] + 20.0, 1.7, at[2]]);
     assert_eq!(take_meal_and_record(&mut world, &db, "e11e00b1", store)["error"], "too_far");
     assert!(lines_of(&db, "e11e00b1").is_empty(), "a refused meal writes nothing");
-    world.entities.get_mut(&far).unwrap().position = [at[0] + 1.0, 1.7, at[2]];
+    world.update_position(far, [at[0] + 1.0, 1.7, at[2]], [0.0, 0.0, 0.0, 1.0]);
     let r = take_meal_and_record(&mut world, &db, "e11e00b1", store);
     assert_eq!(r["success"], true, "{r}");
     let ration = kg(&world, "ration_basic_0");
@@ -268,7 +268,7 @@ fn a_refused_give_records_nothing() {
     let p = world.spawn_player(key, [at[0] + 20.0, 1.7, at[2]]);
     let far = give(&world, &db, key, &give_msg("g-2", store, "bread_0", 1));
     assert_eq!(far["error"], "too_far", "a give from 20 m away was refused: {far}");
-    world.entities.get_mut(&p).unwrap().position = [at[0] + 1.0, 1.7, at[2]];
+    world.update_position(p, [at[0] + 1.0, 1.7, at[2]], [0.0, 0.0, 0.0, 1.0]);
     let table = *world.entities.iter().find(|(_, e)| e.entity_type == "dining_table").map(|(id, _)| id).expect("a dining table");
     let max = u64::from(world.fleet_ledger.file.max_give_quantity);
     for (msg, want) in [
