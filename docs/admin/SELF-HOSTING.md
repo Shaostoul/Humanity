@@ -62,7 +62,7 @@ square (2026-12-26):
 The server uses every processor core it finds. One core carried about 1,100 people in one square before anybody new had to
 wait, and three cores about 2,000; on a line of 100 Mbit/s it was 435, so the connection is often full first. People who are
 spread over the ship cost far less, and people who only chat next to nothing. The people in these tests were
-played by a program, on rented computers and with nobody in a call, so leave some room above these figures.
+played by a program, on rented computers, so leave some room above these figures.
 
 **How many can be connected at once**, people who only chat included, the server works out by itself from the memory that is
 free: it counts half a megabyte for each, and leaves 1 GB (on a small computer a quarter of its memory) for everything

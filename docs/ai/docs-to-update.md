@@ -254,11 +254,6 @@ named as not confirmed.
 - Done in the same change: the guide, the finding, the Spanish and Chinese guides.
 - Out of date: `data/safety/outside_help.json` (it lacks 15 of the 22 countries, and El Salvador's 132 and 913).
 
-### 2026-12-24, people have photographed skin, a slider for each muscle and a space suit under their clothes (bodies-from-bones.md)
-
-All of this entry is done but what was added to it later: in a crowd everybody wears their real clothes and shoes however far
-off, not clothes painted on. Out of date: nothing found in the guides and the help on 2026-12-29; pictures of a crowd from before.
-
 ### 2026-12-24, Main Street has a road and sidewalks, and ways are the shortest there are (home-grid.md 12.2, crowd-navigation.md 4.1)
 
 What a person sees: Main Street and every other path along the ring have a sandy sidewalk and a planted strip on both sides and a gray road of two lanes between
