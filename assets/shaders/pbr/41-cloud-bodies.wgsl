@@ -324,32 +324,47 @@ fn cv2_centre(ci: f32, cj: f32, size: f32) -> vec2<f32> {
     return vec2<f32>(ci + 0.5 + jx + stagger, cj + 0.5 + jy + jy_w);
 }
 
-// The weather over the middle of the clouds last asked for, cover and kind: asked once a cloud, not once a look. A cell, and its size
-// and kind in one number; then what it is there.
-var<private> g_cv2_known: array<vec3<f32>, 8>;
-var<private> g_cv2_known_wx: array<vec2<f32>, 8>;
-var<private> g_cv2_known_next: i32 = 0;
+// The weather at places a fixed way apart over the ground, cover and kind, as last asked for: a row and a place in it.
+const CLOUD_V2_WEATHER_KM: f32 = 12.0;
+var<private> g_cv2_known: array<vec3<f32>, 16>;
+var<private> g_cv2_known_wx: array<vec2<f32>, 16>;
 // What the air adds to the cover (`CloudRegime.cover_bias`), and how much the kind changes along the ray, per metre.
 var<private> g_cv2_bias: f32 = 0.0;
 var<private> g_cv2_tc_m: f32 = 0.0;
 // Clouds in cells this wide or wider ask for the weather over their own middle. Smaller ones take the ray's: over them it hardly changes.
 const CLOUD_V2_ASKS_KM: f32 = 2.0;
 
-/// The weather over a cloud's own middle, the same for every ray that meets it. While each ray took its own, one cloud had as many sizes
-/// as rays, and upright towers bent into bananas and thin shells (BUG-NEW). `over`: that place in the drifted grid.
-fn cv2_own_weather(key: vec3<f32>, over: vec3<f32>) -> vec2<f32> {
-    for (var n = 0; n < 8; n = n + 1) {
-        if (all(g_cv2_known[n] == key)) {
-            return g_cv2_known_wx[n];
-        }
+fn cv2_weather_at(row: f32, place: f32, columns: f32, row_rad: f32) -> vec2<f32> {
+    let key = vec3<f32>(row, place - columns * floor(place / columns), 1.0);
+    // Each place has one seat, so nothing is searched for: four by four of them lie round a ray without a clash.
+    let seat = (i32(row) & 3) * 4 + (i32(key.y) & 3);
+    if (all(g_cv2_known[seat] == key)) {
+        return g_cv2_known_wx[seat];
     }
     let t = camera.sun_color.w;
+    let lat = row * row_rad;
+    let lon = key.y / columns * 6.2831853;
+    let over = vec3<f32>(cos(lat) * cos(lon), sin(lat), -cos(lat) * sin(lon));
     let wx = cloud_weather_and_type(cloud_rot_y(over, -cloud_place_ang(t)), t, material.params.x, 0.0, max(material.base_color.a, g_env_cover));
     let own = vec2<f32>(clamp(wx.x + g_cv2_bias, 0.0, 1.0), wx.y);
-    g_cv2_known[g_cv2_known_next] = key;
-    g_cv2_known_wx[g_cv2_known_next] = own;
-    g_cv2_known_next = (g_cv2_known_next + 1) % 8;
+    g_cv2_known[seat] = key;
+    g_cv2_known_wx[seat] = own;
     return own;
+}
+
+/// The weather over a cloud's own middle, the same for every ray that meets it. While each ray took its own, one cloud had as many sizes
+/// as rays, and upright towers bent into bananas and thin shells (BUG-NEW). Read between the four places round it, which all clouds near by
+/// share. STILL TOO DEAR (2026-12-28, over Silverdale: 34 ms in place of 12, asked once a cloud or shared like this): it wants a small map. The weather's finest wave is 95 km long.
+fn cv2_own_weather(lat: f32, lon: f32) -> vec2<f32> {
+    let row_rad = CLOUD_V2_WEATHER_KM / max(material.params2.z, 1.0);
+    let row = floor(lat / row_rad);
+    var two = array<vec2<f32>, 2>();
+    for (var k = 0; k < 2; k = k + 1) {
+        let columns = cv2_columns(row + f32(k), row_rad);
+        let u = lon * 0.15915494 * columns;
+        two[k] = mix(cv2_weather_at(row + f32(k), floor(u), columns, row_rad), cv2_weather_at(row + f32(k), floor(u) + 1.0, columns, row_rad), fract(u));
+    }
+    return mix(two[0], two[1], lat / row_rad - row);
 }
 
 fn cv2_place(ci: f32, cj: f32, arch_i: i32, wa: f32, small_km: f32, size: f32) -> Cv2Placement {
@@ -639,7 +654,7 @@ fn cv2_gather(mid: vec2<f32>, round_at: f32, small_row: f32, small_rad: f32, sma
         let over = vec3<f32>(cos(lat) * cos(lon), sin(lat), -cos(lat) * sin(lon));
         var own = vec2<f32>(0.0);
         if (small_km * size >= CLOUD_V2_ASKS_KM) {
-            own = cv2_own_weather(vec3<f32>(i - turns, j, size + 8.0 * f32(arch_i)), over);
+            own = cv2_own_weather(lat, lon);
         } else {
             // Where the ray passes it, not where it stands now: else a cloud changes from look to look.
             let ahead_m = clamp(-dot(o, g_cv2_way.xy) / max(dot(g_cv2_way.xy, g_cv2_way.xy), 1.0e-4), -6000.0, 6000.0);
@@ -697,7 +712,7 @@ fn cloud_v2_body(p: vec3<f32>, wa: f32, tc: f32, lodb: f32) -> f32 {
     g_v2_step_m = 0.0;
     let arch_i = cv2_arch_index(tc);
     // Thin high families keep the noise.
-    if (wa <= 0.0 || arch_i < 0) {
+    if (wa <= 0.02 || arch_i < 0) {
         return 0.0;
     }
     let r = length(p);

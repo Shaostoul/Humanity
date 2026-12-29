@@ -288,7 +288,7 @@ mod tests {
     fn a_cloud_has_one_size_for_every_ray() {
         let shader = part("41-cloud-bodies.wgsl");
         let gather = shader.split_once("fn cv2_gather(").expect("where they are gathered").1.split_once("\n}\n").expect("its end").0;
-        assert!(gather.contains("own = cv2_own_weather(vec3<f32>(i - turns, j, size + 8.0 * f32(arch_i)), over);"), "asked by the cloud's own cell");
+        assert!(gather.contains("own = cv2_own_weather(lat, lon);"), "asked over the cloud's own middle");
         assert!(gather.contains("var thick = cv2_cover(over, own.x);"), "its cover");
         assert!(gather.contains("g_cv2_room = select(cv2_closing(), cv2_kind_room(own.y), cv2_arch_index(own.y) == arch_i);"), "its kind");
         assert_eq!(shader.matches("cv2_kind_room(").count(), 2, "nothing else says how near a kind's end it is");
