@@ -4,7 +4,8 @@
   "site_name": "HumanityOS",
   "image": { "path": "/shared/social/og-banner.png", "width": 1200, "height": 630, "alt": "page_meta.image_alt" },
   "pages": [
-    { "file": "web/pages/index.html", "path": "/", "description": "front_door.description" },
+    { "file": "web/pages/index.html", "path": "/", "description": "page_meta.hi" },
+    { "file": "web/pages/start.html", "path": "/start", "description": "front_door.description" },
     { "file": "web/pages/404.html", "path": "/404", "description": "not_found.meta_description" },
     { "file": "web/pages/privacy.html", "path": "/privacy", "description": "privacy_page.meta_description" },
     { "file": "web/pages/accord.html", "path": "/accord", "description": "page_meta.accord" },
@@ -19,7 +20,7 @@
     { "file": "web/pages/download.html", "path": "/download", "description": "page_meta.download" },
     { "file": "web/pages/files.html", "path": "/files", "description": "page_meta.files" },
     { "file": "web/pages/governance.html", "path": "/governance", "description": "governance.meta_description" },
-    { "file": "web/pages/hi.html", "path": "/hi", "description": "page_meta.hi" },
+    { "file": "web/pages/hi.html", "path": "/", "description": "page_meta.hi", "forwards": true },
     { "file": "web/pages/join.html", "path": "/join", "description": "join_page.meta_description" },
     { "file": "web/pages/add.html", "path": "/add", "description": "page_meta.add" },
     { "file": "web/pages/home.html", "path": "/home", "description": "page_meta.home" },

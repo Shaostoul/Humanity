@@ -7211,7 +7211,7 @@ he noticed the "2+ hour task".
 
 **Found by** the front door build agent (2026-11-02), porting the welcome step (`/?welcome=1`, where the chat sends a visitor with no key) into the new front page. Not operator-reported.
 - **The defect.** The old `web/pages/index.html` did `location.replace(params.get('return') + '#joined')` with whatever `?return=` held. So `https://united-humanity.us/?welcome=1&return=javascript:...` ran the attacker's script on the site's own origin the moment a person typed a name and pressed Join the community (the site's policy allows inline script, and a `javascript:` address is inline script), where the browser keeps a person's keys and recovery backup; `?return=https://elsewhere` sent them off the site, an open redirect wearing the site's address.
-- **FIXED** in `web/pages/index-app.js` `wireWelcome`: only a path of this site (`/` then letters, digits, `_`, `-` and `/`, never `//`) is followed; anything else goes to `/chat`. Held by `scripts/tests/front-door-web.test.js` test 10 (`javascript:`, an `https://` address, `//host`, and a quote are each sent to `/chat#joined`), seen red with the check taken out: "return=javascript:alert(document.domain) is not followed / + 'javascript:alert(document.domain)#joined'".
+- **FIXED** in `web/pages/start-app.js` `wireWelcome`: only a path of this site (`/` then letters, digits, `_`, `-` and `/`, never `//`) is followed; anything else goes to `/chat`. Held by `scripts/tests/front-door-web.test.js` test 10 (`javascript:`, an `https://` address, `//host`, and a quote are each sent to `/chat#joined`), seen red with the check taken out: "return=javascript:alert(document.domain) is not followed / + 'javascript:alert(document.domain)#joined'".
 - **Not seen used.** Nothing in the repo links the step with any `return` but `/chat`.
 - **Lesson.** An address read from the address bar and handed to `location` is a script injection unless it is checked to be a path of this site: grep for `location.replace(` and `location.href =` fed from `URLSearchParams` when touching a page.
 
@@ -10855,7 +10855,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 ## BUG-668: going to united-humanity.us/#start left "What brought you here?" shut (FIXED 2026-12-22, found 2026-12-22)
 
 - **Found by**: the orchestrator, checking the address before the operator shares it.
-- **Cause**: two in `web/pages/index-app.js`. With the homepage already open in the tab, going to `/#start` loads nothing, only the address's end changes, and nothing listened for that. On a fresh load it opened only once every feed had answered, so a slow one kept it shut and a failed data file kept it shut for good.
+- **Cause**: two in `web/pages/start-app.js`. With the homepage already open in the tab, going to `/#start` loads nothing, only the address's end changes, and nothing listened for that. On a fresh load it opened only once every feed had answered, so a slow one kept it shut and a failed data file kept it shut for good.
 - **Fix**: `startByAddress` opens it before anything is fetched, scrolls to it again once its choices are drawn, and answers the browser's `hashchange`.
 - **Tests**: "13b" in `scripts/tests/front-door-web.test.js` (a feed down, and no feed answering) and "the address /#start opens the question" in `scripts/tests/front-door-look-web.test.js` (loaded fresh and typed with the page open, on a desktop window and a phone's), each seen red on the page before it.
 

@@ -113,7 +113,7 @@ Farming, cooking, crafting, combat, quests, skills and XP, the ship's stores (ta
 1. Visit **[united-humanity.us/chat](https://united-humanity.us/chat)**
 2. Pick a display name
 3. Say hi in `#global`
-4. **[Start here](https://united-humanity.us/#start)**: say what brought you, and get the first useful thing for it
+4. **[Start here](https://united-humanity.us/start)**: say what brought you, and get the first useful thing for it
 
 No sign-up. No email. No credit card.
 

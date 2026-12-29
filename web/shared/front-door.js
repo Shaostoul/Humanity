@@ -1,5 +1,5 @@
 /* The front door's rules and its update card (docs/design/front-door.md, 2026-11-02), shared by the
-   front page (web/pages/index-app.js) and the Devlog (web/pages/devlog-app.js), and run by their
+   front page (web/pages/start-app.js) and the Devlog (web/pages/devlog-app.js), and run by their
    tests under Node (scripts/tests/front-door-web.test.js).
 
    - cardLayout: how many update cards a row shows at a width (design section 3, the rule): as many

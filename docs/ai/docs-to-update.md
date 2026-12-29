@@ -568,3 +568,5 @@ Single hairs (Off, Some, Full; Full as it ships).
 - **Lights to find the ship by, and paint that glows** (2026-12-28, docs/design/mothership-master-plan.md 1.36): a page about the ship or about flying may say that red is
   left, green right and white behind, as on ships and airplanes; that the ends of the petals flash, one row a second, and burn steadily with "reduce motion"
   on; that green rows lead into the 16 berths on the disc's back; and that the paint there glows by night like the exit markers on the space station.
+
+- 2026-12-28, the introduction is the website's front page (docs/design/front-door.md section 13): /hi forwards to it, and the page with the search, "What brought you here?" and "What changed lately" is at /start. Texts that call that page the front page, the front door or the homepage, or send people to /#start, should say /start (`git grep -n "front door\|homepage"` in docs/user, docs/admin, docs/outreach and data/help). The words of the front page (`hi_page.*`) are what a visitor reads first: translate them before anything else.

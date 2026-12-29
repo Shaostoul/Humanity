@@ -242,9 +242,9 @@ test('5. the contributions log is read and worded as the desktop does', () => {
   assert.strictEqual(PEOPLE.contributionLines(log[2], t)[0], t('credits.contributors_by', { title: 'A', name: t('credits.contributors_unnamed') }), 'no name: someone who asked not to be named');
 });
 
-test('6. the front door\'s Restore from recovery phrase opens the chat\'s restore form', () => {
-  const index = fs.readFileSync(path.join(WEB, 'pages', 'index.html'), 'utf8');
-  assert.match(index, /<a href="\/chat#restore"[^>]* data-i18n="front_door\.welcome_restore"/, 'the link opens the chat at #restore');
+test('6. the start page\'s Restore from recovery phrase opens the chat\'s restore form', () => {
+  const start = fs.readFileSync(path.join(WEB, 'pages', 'start.html'), 'utf8');
+  assert.match(start, /<a href="\/chat#restore"[^>]* data-i18n="front_door\.welcome_restore"/, 'the link opens the chat at #restore');
   const ui = fs.readFileSync(path.join(WEB, 'chat', 'chat-ui.js'), 'utf8').replace(/\r\n/g, '\n');
   const src = /function restoreWanted\(hash, savedName\) \{[\s\S]*?\n\}/.exec(ui);
   assert.ok(src, 'chat-ui.js decides by restoreWanted');

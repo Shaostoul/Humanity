@@ -82,8 +82,14 @@ test('every HTML file under web/ is listed, as a page or left out with a reason'
   const missing = htmlFiles(path.join(ROOT, 'web')).filter((f) => !listed.has(f) && !left.has(f));
   assert.deepStrictEqual(missing, [], 'add each to data/site/page_meta.json (pages, or left_out with why):\n' + missing.join('\n'));
   for (const [f, why] of left) assert.ok(why && why.trim().length > 10, f + ': left_out needs a reason');
-  const paths = data.pages.map((r) => (r.origin || data.origin) + r.path);
+  const paths = data.pages.filter((r) => !r.forwards).map((r) => (r.origin || data.origin) + r.path);
   assert.strictEqual(new Set(paths).size, paths.length, 'two rows share an address');
+  // A page that only forwards (/hi, to the front page) shows the preview of the page it goes to, and does go there.
+  for (const r of data.pages.filter((r) => r.forwards)) {
+    const to = data.pages.find((o) => !o.forwards && !o.origin && o.path === r.path);
+    assert.ok(to && to.description === r.description, r.file + ': the page at ' + r.path + ' says the same');
+    assert.ok(fs.readFileSync(path.join(ROOT, r.file), 'utf8').includes('<meta http-equiv="refresh" content="0; url=' + r.path + '">'), r.file + ' goes to ' + r.path);
+  }
 });
 
 test('every listed page has a title, a description and the share tags, as a crawler reads it', () => {
@@ -107,6 +113,7 @@ test('each description is one plain sentence, by key, and no two pages share one
     if (!/[.!?]$/.test(d)) problems.push(row.file + ': the description does not end a sentence: ' + d);
     if (d.length < 60 || d.length > 200) problems.push(row.file + ': the description is ' + d.length + ' characters (60 to 200): ' + d);
     if (/\[\[/.test(d)) problems.push(row.file + ': a glossary mark in a description shows as brackets in a search result');
+    if (row.forwards) continue;
     if (seen.has(d)) problems.push(row.file + ' and ' + seen.get(d) + ' share a description');
     seen.set(d, row.file);
   }

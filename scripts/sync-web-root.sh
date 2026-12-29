@@ -100,6 +100,9 @@ rm -f "$DST/shared/transport-icons.js"
 # The monthly funding figures became a server's books (2026-12-22, docs/design/money-page.md).
 rm -f "$DST/pages/donate-figures.js" "$DST/chat/chat-funding-admin.js"
 
+# The front page with the search became /start (start.html, pages/start-app.js), 2026-12-28.
+rm -f "$DST/pages/index-app.js"
+
 # Standalone pages: HTML flattened to the root (the site's URLs are
 # /profile.html style), their JS under pages/.
 mkdir -p "$DST/pages"

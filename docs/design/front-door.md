@@ -1,5 +1,9 @@
 # The website's front door: a title screen with tools in it
 
+**At /start since 2026-12-28** (`web/pages/start.html`, `web/pages/start-app.js`). The front page itself is the introduction
+that was /hi; section 13 says why and what leads where. Everything below is about the page at /start, which was the front
+page when it was written.
+
 **Status (2026-11-02, evening): BUILT, rungs 1 to 4 of section 10.** The operator adopted it the
 same day ("Let's do it."; on the signed look "Keep and update devlog too."; on chat "Let's exclude
 it from the front page. It's not worth the hassle."), and it is now the live front page
@@ -179,7 +183,7 @@ Laws, Market, Trade, Wallet and Watch all use it), with a 16 px gutter.
   | How-to guides | `/how-to` | HowTo |
   | The Library | `/library` | Library |
   | The game | `/download` | Title (Play) |
-  | Chat | `/?welcome=1&return=/chat` (the existing first-visit step) | Chat |
+  | Chat | `/start?welcome=1&return=/chat` (the existing first-visit step) | Chat |
   | Everyday tools | `/apps` | Apps |
   | Why this exists | `/humanity` | Humanity |
   | Decide together | `/governance` | Governance |
@@ -508,7 +512,8 @@ shows at once, on the same page:
   at the first choices), the page moves up to the question, so a press never looks like nothing happened.
 - **"Welcome back"** and "Pick something else" are for a return visit. A fresh choice does not show them:
   the words were wrong for it, and the line pushed the choices down under the finger.
-- **https://united-humanity.us/#start** stops at the question, loaded fresh or typed with the page already open.
+- **https://united-humanity.us/start#start** stops at the question, loaded fresh or typed with the page already open; the
+  old address without `/start` still arrives.
 
 The search sits above it on the same page (B). The Onboarding page then becomes the view of every
 step (the cards' "See the whole chain"); its pillar paragraphs move to the Library or go.
@@ -754,3 +759,26 @@ runs HumanityOS gets a homepage, so the server's front door is the default every
 ships, and united-humanity.us is the one page written for the movement. Open: his confirmation of
 that split, then a draft of each tested on cold readers before it ships (section 0's standing
 evidence: a taste-only redesign already failed once).
+
+## 13. The introduction is the front page (2026-12-28)
+
+The operator, 2026-12-28: "I feel like the hi page should be the default homepage". Somebody who opens the site for the
+first time does not know what it is; the introduction made that day for /hi tells them, and the title screen with its search
+is for somebody who does. They are two jobs, so two pages:
+
+| Address | What it shows |
+|---|---|
+| `/` | the introduction (`web/pages/index.html`), its words and pictures as they were at /hi |
+| `/hi` | forwards to `/` (`web/pages/hi.html`): it is on printed cards, on X and in the groups |
+| `/start` | the title screen with the search (`web/pages/start.html`) |
+| `/#start`, `/?welcome=1` | sent on to the same part of `/start` (`toStartPage` in `web/shared/shell.js`) |
+
+- **The way from one to the other** is one quiet line under "Grow one tomato": the search's own question, "What do you
+  need?", with a magnifying glass. It is a line every language has already.
+- **No server rule was needed**: nginx serves `start.html` for `/start`, and the forwards are pages. A server with its own
+  front page (public.guide has the technical introduction) keeps it; there, /hi goes to that page.
+- **The words come before the scripts.** Measured on an emulated phone at 1.6 Mbit/s with the processor slowed to a quarter:
+  6.3 s to the first words with the scripts in front, as every other page has them, and 1.4 s with them behind. The word
+  lists (560 KB) come last, brought by the menu. The menu's height is kept free, so nothing moves when it arrives. Somebody
+  who chose the light theme or larger text sees the page in its standard look for that moment.
+- **The privacy page is linked in plain sight** at the end of the page (privacy-notice.md), and on /start as before.

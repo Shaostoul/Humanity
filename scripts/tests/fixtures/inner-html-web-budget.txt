@@ -21,7 +21,7 @@
 1 web/pages/donate-app.js
 6 web/pages/files-folder.js
 4 web/pages/home-app.js
-2 web/pages/index-app.js
+2 web/pages/start-app.js
 6 web/pages/library-app.js
 1 web/pages/maps-app.js
 4 web/pages/market-app.js

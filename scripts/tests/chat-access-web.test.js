@@ -140,7 +140,7 @@ test("2. a visitor without a name reads the channels anyone may read, as plain w
   }
   // The page itself: no box to type in, the one button, and no search engine keeping it.
   assert.ok(!/<textarea|<input/i.test(READ_HTML), "read.html has no box to type in");
-  assert.ok(READ_HTML.includes('href="/?welcome=1&amp;return=/chat"') && READ_HTML.includes('data-i18n="chat_read.join"'), "Choose a name to join in opens the welcome step and comes back to the chat");
+  assert.ok(READ_HTML.includes('href="/start?welcome=1&amp;return=/chat"') && READ_HTML.includes('data-i18n="chat_read.join"'), "Choose a name to join in opens the welcome step and comes back to the chat");
   assert.ok(/<meta name="robots" content="noindex/.test(READ_HTML), "search engines are asked not to keep people's words");
   // /chat sends a browser with no key here.
   // (the preflight runs from web/chat/index-preflight.js since the page keeps no inline script, 2026-11-20)
