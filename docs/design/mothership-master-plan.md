@@ -1760,9 +1760,9 @@ Code: `assets/shaders/leaf_film.wgsl`, `ship_metal.wgsl`, `src/renderer/big_leav
 
 ### 1.36 Asked for 2026-12-28: lights to be found by
 
-"I love the ship but, how does the dark side look? We need to make sure the darkside is visible at night for ship navigation and long range spotting." A plan, nothing of it built.
+"I love the ship but, how does the dark side look? We need to make sure the darkside is visible at night for ship navigation and long range spotting." Rung 1 and the paint are built and were seen in the game on 2026-12-28; rungs 2 to 4 are a plan. Cost, highest settings, seen from behind: petals, hull and all lamps together 0.2 to 0.6 ms of graphics time a frame.
 
-**What is there today, looked at in the game in the Earth's shadow:** from the bow the glowing flower is easy to find and to read. From the side too, out to 1,000 km. **From behind the petals cannot be seen at all:** they glow only toward the bow, so a pilot sees a dim hub 5 km across and not the flower round it, 31 km across. Nothing says which side is port. The lamps of `data/ship/outside_lamps.ron` show the way near the ship: the brightest, 200 candela, is seen from 32 km.
+**What was there before, looked at in the game in the Earth's shadow:** from the bow the glowing flower is easy to find and to read. From the side too, out to 1,000 km. **From behind the petals cannot be seen at all:** they glow only toward the bow, so a pilot sees a dim hub 5 km across and not the flower round it, 31 km across. Nothing says which side is port. The lamps of `data/ship/outside_lamps.ron` show the way near the ship: the brightest, 200 candela, is seen from 32 km.
 
 **Which color is where** follows ships and airplanes: red to port, green to starboard, white behind ([finding of 2026-12-28](../reference/findings/2026-12-28-navigation-lights.md)). Port and starboard need an "up": the one the numbers on the petals have (`numbers.up_deg`). Every light hangs on what stands still, never on a turning drum.
 
@@ -1778,7 +1778,7 @@ The distances are the sea's rule with no air in between: the square root of the 
 
 **The rungs, each looked at in the game before the next:**
 
-1. **Found and read from every side:** the backs glow; port, starboard and stern lights; the flashes. Two new things in the lamps' data: an arc a lamp shines into, with a soft edge of 5 degrees, and a beat (`every_s`, `lasts_s`, `starts_s`). At most one flash a second over the whole ship, held by a test. With "reduce motion" on, the flashes burn steadily. A far lamp is drawn as a point already, its light by candela and distance, so it never falls under a pixel. This adds some 45 lamps to 6,400; the cost of a frame is read before and after and written here.
+1. **Found and read from every side:** the backs glow; port, starboard and stern lights; the flashes. Two new things in the lamps' data: an arc a lamp shines into, counted from the ship's middle axis (the two side lights hang 31 km apart, and counted from each lamp nobody right ahead would see either), with a soft edge of 5 degrees, and a beat (`every_s`, `lasts_s`, `starts_s`). At most one flash a second over the whole ship, held by a test. With "reduce motion" on, the flashes burn steadily. A far lamp is drawn as a point already, its light by candela and distance, so it never falls under a pixel. This adds some 45 lamps to 6,400; the cost of a frame is read before and after and written here.
 2. **The whole ship as one star**, past the distance where she is drawn: one point with the sum of her lights toward the watcher, in their color, and with the sun's light on her by day.
 3. **Soft floodlights** on the hull, the drums' outer walls and the disc's back.
 4. **Docking lights.** The berths' green rows and the engines' red ones came with the paint below.

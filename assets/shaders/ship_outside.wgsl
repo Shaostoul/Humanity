@@ -866,11 +866,18 @@ fn in_beat(clock: f32, beat: vec4<f32>) -> f32 {
     return select(0.0, beat.w, (t - floor(t)) * beat.x < beat.y);
 }
 
+// How far ahead of a lamp at `at` somebody `to` from it is, and how far to starboard OF THE SHIP'S MIDDLE: her two sidelights hang 31 km
+// apart, and measured from each lamp whoever is right ahead would be on the dark side of both.
+fn lamp_way(at: vec3<f32>, to: vec3<f32>, up: f32) -> vec2<f32> {
+    // The bow looks toward -x, and up is where the numbers have it.
+    let off = at.yz + to.yz;
+    return vec2<f32>(-to.x, off.x * sin(up) - off.y * cos(up));
+}
+
 // How much of its light a lamp sends to somebody `to` from it, in the ship's plan, now.
 fn lamp_sends(l: Lamp, to: vec3<f32>) -> f32 {
-    // The bow looks toward -x, and up is where the numbers have it.
-    let up = ship.bare[9].w;
-    let arc = in_arc(-to.x, to.y * sin(up) - to.z * cos(up), l.arc.x, l.arc.y);
+    let way = lamp_way(l.at.xyz, to, ship.bare[9].w);
+    let arc = in_arc(way.x, way.y, l.arc.x, l.arc.y);
     return (1.0 + (l.arc.z - 1.0) * ship.lit.x) * arc * in_beat(ship.lit.z, l.beat);
 }
 

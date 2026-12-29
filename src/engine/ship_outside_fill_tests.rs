@@ -138,6 +138,26 @@ fn ship_outside_lights_tell_which_way_she_points() {
         assert_eq!([LampKind::Port, LampKind::Starboard, LampKind::Stern].map(|k| sees(k, deg)), [red, green, white], "{deg} degrees from ahead");
         assert_eq!([LampKind::Flash, LampKind::Amber].map(|k| sees(k, deg)), [1.0, 1.0]);
     }
+    // From where they hang, 31 km apart: whoever is 42 km ahead sees both, each half, and a little to one side only that side's.
+    let all = parts();
+    let up = all.look.numbers.up_deg.to_radians();
+    let starboard = glam::DVec3::new(0.0, up.sin(), -up.cos());
+    for (off_km, red, green) in [(0.0, 0.5, 0.5), (-4.0, 1.0, 0.0), (4.0, 0.0, 1.0)] {
+        let eye = glam::DVec3::X * -42_000.0 + starboard * off_km * 1000.0;
+        for l in all.lamps.lamps(&ship(), &all, &all.flower.opened(1.0, 2.0), 0.0) {
+            let wanted = match l.kind {
+                LampKind::Port => red,
+                LampKind::Starboard => green,
+                _ => continue,
+            };
+            let xyz = |v: glam::DVec3| Value::vec(&v.as_vec3().to_array());
+            let way = ev.call("lamp_way", vec![xyz(l.at), xyz(eye - l.at), Value::F32(up as f32)]).expect("lamp_way runs").floats().unwrap();
+            let (a, b) = all.lamps.look(l.kind).arc_deg.unwrap();
+            let arc = [(a + b) / 2.0, (b - a) / 2.0].map(|d| Value::F32(d.to_radians() as f32));
+            let seen = number(ev.call("in_arc", way.into_iter().map(Value::F32).chain(arc).collect()).expect("in_arc runs"));
+            assert!((seen - wanted).abs() < 0.02, "{:?} at {}: {seen}, not {wanted}, from {off_km} km to starboard", l.kind, l.at);
+        }
+    }
     // Straight ahead both sides are seen, each half.
     assert!([LampKind::Port, LampKind::Starboard].iter().all(|k| (sees(*k, 0.0) - 0.5).abs() < 0.01));
 
