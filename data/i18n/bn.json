@@ -1733,6 +1733,7 @@
     "theme": "থিম",
     "notifications": "নোটিফিকেশন",
     "privacy": "গোপনীয়তা",
+    "language_correct": "অনুবাদ ঠিক করুন",
     "sections": {
       "account": "অ্যাকাউন্ট",
       "ai": "AI",
@@ -4871,6 +4872,11 @@
     "you": "{{level}}  · আপনি",
     "you_hint": "{{level}} (আপনি এই তলায় আছেন)"
   },
+  "library": {
+    "not_translated": "এই লেখাটি এখনো আপনার ভাষায় নেই, তাই ইংরেজিতে দেখানো হচ্ছে।",
+    "translated_by_ai": "এই লেখাটি AI অনুবাদ করেছে, আর বাংলাভাষী কেউ এর পুরোটা যাচাই করেননি। মূল ইংরেজির সঙ্গে অমিল থাকলে ইংরেজিটিই গণ্য হবে।",
+    "translation_not_loaded": "এই লেখাটি আপনার ভাষাতেও আছে, কিন্তু অনুবাদটি লোড করা যায়নি, তাই এটি ইংরেজিতে দেখানো হচ্ছে। আবার চেষ্টা করতে পেজটি রিলোড করুন।"
+  },
   "unavailable": {
     "playground_button_hint": "এখানে ব্যবহার করা যায় না। কেন, আর তার বদলে কী কাজ করে, তা পড়তে এর উপর পয়েন্টার রাখুন, ট্যাপ করুন বা কীবোর্ড দিয়ে এখানে আসুন।",
     "playground_title": "ধূসর বোতাম, যা কারণ বলে",
@@ -7981,6 +7987,7 @@
       "theme": "af7cdc",
       "notifications": "1d1937",
       "privacy": "fa870c",
+      "language_correct": "4bb12b",
       "sections": {
         "account": "f8a2a5",
         "ai": "d5137c",
@@ -11118,6 +11125,11 @@
       "whole_hint": "6350a6",
       "you": "3d14d0",
       "you_hint": "bb5280"
+    },
+    "library": {
+      "not_translated": "d78579",
+      "translated_by_ai": "0e645e",
+      "translation_not_loaded": "362854"
     },
     "unavailable": {
       "playground_button_hint": "53a641",
