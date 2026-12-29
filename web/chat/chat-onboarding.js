@@ -166,10 +166,10 @@ function buildStep(step, mnemonic, phraseLocked, steps) {
 
       ${content}
 
-      <div style="display:flex;gap:var(--space-lg);justify-content:space-between;align-items:center;margin-top:var(--space-2xl);flex-wrap:wrap">
-        <button id="ob-skip" style="background:none;border:none;color:var(--text-muted);font-size:.75rem;cursor:pointer;padding:var(--space-sm) var(--space-md);text-decoration:underline">
-          ${isLast ? '' : obEsc(i18n.t('onboarding.wizard.skip'))}
-        </button>
+      <div style="display:flex;gap:var(--space-lg);justify-content:${isLast ? 'flex-end' : 'space-between'};align-items:center;margin-top:var(--space-2xl);flex-wrap:wrap">
+        ${!isLast ? `<button id="ob-skip" style="background:none;border:none;color:var(--text-muted);font-size:.75rem;cursor:pointer;padding:var(--space-sm) var(--space-md);text-decoration:underline">
+          ${obEsc(i18n.t('onboarding.wizard.skip'))}
+        </button>` : ''}
         <div style="display:flex;gap:var(--space-lg)">
           ${!isFirst ? `<button id="ob-prev"
             style="background:none;border:var(--line);color:var(--text-muted);border-radius:var(--radius);min-height:var(--touch-target);
