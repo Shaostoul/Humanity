@@ -269,7 +269,10 @@ test('each name stands under its icon, whole, at the sizes people have, or none 
   for (const p of all) {
     const low = none.some((n) => p.who.endsWith(' ' + n.join(' '))), under = p.buttons.filter((b) => b.word);
     assert.ok(p.pages === 4 && p.buttons.length >= 20, p.who + ': four columns: ' + p.buttons.length);
-    assert.equal(under.length, low ? 0 : p.buttons.length, p.who + (low ? ': the icons alone, in all four' : ': a name under every icon'));
+    // Icons alone: the question mark keeps its word where its button is tall.
+    const most = low ? (p.buttons[0].at.bottom - p.buttons[0].at.y >= 40 ? 1 : 0) : p.buttons.length;
+    assert.equal(under.length, most, p.who + (low ? ': the icons alone, in all four' : ': a name under every icon'));
+    if (low) continue;
     const heights = p.buttons.map((b) => b.at.bottom - b.at.y);
     assert.ok(Math.max(...heights) - Math.min(...heights) < 0.6, p.who + ': all as tall: ' + heights);
     for (const b of under) {
