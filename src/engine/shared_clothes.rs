@@ -82,7 +82,7 @@ enum Made {
 }
 
 /// The wardrobe has room for this many heads of hair somebody changed by the sliders, beside every style as written.
-const OWN_HAIR: usize = 6;
+const OWN_HAIR: usize = 4;
 
 /// One body's wardrobe.
 #[derive(Default)]

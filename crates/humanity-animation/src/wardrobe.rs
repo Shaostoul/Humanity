@@ -54,16 +54,15 @@ pub struct Outfit {
 /// Sew a garment for a body. None for a garment without a mesh.
 pub fn shared_garment(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: &HumanoidDef, g: usize) -> Option<SharedGarment> {
     let gar = look.garments.get(g).filter(|x| is_shared(x.def.kind) && !x.data.drawn.is_empty())?;
-    Some(sewn_for_all(body, base, humanoid, gar))
+    Some(sewn_for_all(body, base, humanoid, gar, if gar.def.two_sided { &[false, true] } else { &[false] }))
 }
 
-fn sewn_for_all(body: &LoadedBody, base: &BodyBase, humanoid: &HumanoidDef, gar: &Garment) -> SharedGarment {
+fn sewn_for_all(body: &LoadedBody, base: &BodyBase, humanoid: &HumanoidDef, gar: &Garment, sides: &[bool]) -> SharedGarment {
     let sewn_on = |at: &[[f32; 3]], skeleton: &Skeleton| -> Vec<SkinnedVertex> {
         let placed = gar.data.place(at);
         let legs = leg_pairs(skeleton, humanoid);
         let hang = Hang::new(skeleton, humanoid, &legs);
         let sewn = Sewn::new(gar, &placed, hang.as_ref(), &legs);
-        let sides: &[bool] = if gar.def.two_sided { &[false, true] } else { &[false] };
         sides.iter().flat_map(|&flip| (0..gar.data.drawn.len()).map(move |k| (k, flip))).map(|(k, flip)| sewn.vertex(k, flip)).collect()
     };
     let vertices = sewn_on(&base.positions, &body.skeleton);
@@ -118,9 +117,9 @@ pub fn painted_hair(body: &LoadedBody) -> Option<(usize, usize)> {
 
 /// The most points and indices one garment of hair takes on this body (`shared_hair`).
 pub fn shared_hair_size(body: &LoadedBody, look: &LookLibrary, gar: &Garment) -> (usize, usize) {
-    let own = if gar.grown.is_some() { look.hair.far.size() } else { gar.built_size() };
-    // (Twice the painted hair: cut along the hairline it has more points.)
-    let scalp = painted_hair(body).map_or((0, 0), |(k, _)| (body.model.primitives[k].vertices.len() * 2, body.model.primitives[k].indices.len() * 2));
+    let own = if gar.grown.is_some() { look.hair.far.size() } else { (gar.data.drawn.len(), gar.data.indices.len() * 2) };
+    // (Half as much again as the painted hair: cut along the hairline it has more points.)
+    let scalp = painted_hair(body).map_or((0, 0), |(k, _)| (body.model.primitives[k].vertices.len() * 3 / 2, body.model.primitives[k].indices.len() * 3 / 2));
     (own.0 + scalp.0, own.1 + scalp.1)
 }
 
@@ -139,8 +138,10 @@ pub fn shared_hair(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, human
         out.hair = hair.triangles.iter().flat_map(|t| [t[0], t[1], t[2], t[0], t[2], t[1]]).collect();
         out.made.morphs = follows(body, base, look, &out.made.vertices);
     } else {
-        out.made = sewn_for_all(body, base, humanoid, gar);
-        out.hair = both_sides(gar, gar.data.indices.clone());
+        // (Its two sides share their points, as grown hair's do: from afar nobody sees that the inside is lit as the outside is, and a
+        // point carries fifteen shapes of the body.)
+        out.made = sewn_for_all(body, base, humanoid, gar, &[false]);
+        out.hair = gar.data.indices.chunks_exact(3).flat_map(|t| [t[0], t[1], t[2], t[0], t[2], t[1]]).collect();
     }
     if let Some((painted, _)) = painted_hair(body) {
         // The painted hair is a shell 6 mm off the scalp: under hair it lies on it, as on somebody near (`build_person`).
