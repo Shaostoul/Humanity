@@ -24,15 +24,15 @@ true_peak_dbtp = -0.87
 seconds = 0.49
 
 [sounds."audio/sfx/door_close.ogg"]
-loudness_lufs = -9.99
+loudness_lufs = -24.94
 measure = "max_momentary"
-true_peak_dbtp = 1.64
+true_peak_dbtp = -10.81
 seconds = 0.68
 
 [sounds."audio/sfx/door_open.ogg"]
-loudness_lufs = -13.40
+loudness_lufs = -21.63
 measure = "max_momentary"
-true_peak_dbtp = 0.94
+true_peak_dbtp = -5.95
 seconds = 0.92
 
 [sounds."audio/sfx/footstep_dirt.ogg"]
@@ -66,10 +66,28 @@ true_peak_dbtp = -0.84
 seconds = 0.37
 
 [sounds."audio/sfx/footstep_stone.ogg"]
-loudness_lufs = -25.46
+loudness_lufs = -26.84
 measure = "max_momentary"
-true_peak_dbtp = -0.91
-seconds = 0.11
+true_peak_dbtp = -6.92
+seconds = 0.28
+
+[sounds."audio/sfx/footstep_stone_01.ogg"]
+loudness_lufs = -26.23
+measure = "max_momentary"
+true_peak_dbtp = -6.31
+seconds = 0.28
+
+[sounds."audio/sfx/footstep_stone_02.ogg"]
+loudness_lufs = -27.44
+measure = "max_momentary"
+true_peak_dbtp = -7.49
+seconds = 0.28
+
+[sounds."audio/sfx/footstep_stone_03.ogg"]
+loudness_lufs = -26.63
+measure = "max_momentary"
+true_peak_dbtp = -6.70
+seconds = 0.28
 
 [sounds."audio/sfx/footstep_wood.ogg"]
 loudness_lufs = -22.28

@@ -327,6 +327,7 @@ impl EngineState {
             prev_ship_world_pos: glam::DVec3::ZERO,
             house_light_consumer: None,
             stride_accum: 0.0,
+            steps_heard: 0,
             prev_stride_anchor: glam::DVec3::ZERO,
             prev_stride_cam: Vec3::ZERO,
             debug_test_light_count: 0,

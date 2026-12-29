@@ -912,6 +912,7 @@ pub(crate) fn ensure_loaded(state: &mut EngineState) {
                 Some(look) => lib.characters.bodies.keys().map(|choice| (choice.clone(), detail_blocks(look, choice))).collect(),
                 None => Default::default(),
             };
+            state.gui_state.player.characters.dressed_slots = lib.characters.wearers.get("player").map(|w| w.dress.values().flat_map(|d| d.outfit.keys().cloned()).collect()).unwrap_or_default();
             state.gui_state.player.characters.wearables = match lib.look.as_ref() {
                 Some(look) => [("hair", humanity_animation::GarmentKind::Hair), ("brows", humanity_animation::GarmentKind::Brows), ("lashes", humanity_animation::GarmentKind::Lashes)]
                     .into_iter()

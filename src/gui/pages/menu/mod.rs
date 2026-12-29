@@ -48,6 +48,7 @@ pub mod crumbs;
 pub mod door;
 pub mod language_button;
 pub mod prefs;
+pub mod prep_band;
 // The pages folded together, as tabs in the top bar or a strip under it (13.23, 13.28).
 pub mod parts_strip;
 // A corner's pages as buttons (13.22, 2026-12-21).

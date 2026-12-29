@@ -620,6 +620,17 @@ pub fn chat_band(ctx: &egui::Context, theme: &Theme) -> Option<[Pos2; 4]> {
     Some(sliver(&s, r.corner, icon_band_width(ctx, theme)))
 }
 
+/// The band after the door's, along Play's side of the bar at the bottom (prep_band.rs): `w` wide, or less where that
+/// would meet the chat button's band. None where the bars are not drawn this pass, or no realm holds that corner.
+pub fn after_door(ctx: &egui::Context, theme: &Theme, w: f32) -> Option<[Pos2; 4]> {
+    drawn(ctx)?;
+    let menu = navigation::menu();
+    let (_, s) = sections(ctx, theme, &menu).into_iter().find(|(r, _)| r.corner == Corner::BottomLeft)?;
+    let door = super::door::band(ctx, theme, &s);
+    let end = chat_band(ctx, theme).map_or(ctx.content_rect().right(), |b| band_rect(&b).left());
+    Some(sliver(&door, Corner::BottomLeft, w.min(end - WORD_GAP - door[1].x).max(0.0)))
+}
+
 /// The width along the bar of a band holding one icon the size of the top bar's corner buttons (the
 /// chat button's, the door's, Back's, Forward's): a square stands inside a 45-degree band the bar's height tall when the band is
 /// twice its side wide, and [`BAND_PAD`] each side.

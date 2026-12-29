@@ -350,6 +350,36 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-889: The wardrobe's None put the default clothes back on (fixed 2026-12-29)
+
+**Symptom** (operator, with None pressed for the top, the legs and the feet, still in a T-shirt, shorts and shoes): "Okay, so the
+base outfit is the shorts, tshirt, and onepiece suit underneath?"
+**Cause**: None only cleared the choice, and a place with no choice wears the default of a player's kind (data/characters/characters.ron,
+`dress`). The sealed suit's set cleared the top the same way. The relay dropped "none" from a look, so nobody else could have seen it.
+**Fix**: None names `cosmetics::NOTHING`, which the body already read as nothing worn; Default, beside it where the game dresses a
+player by itself, leaves the choice open; a set's empty places are worn empty; the relay keeps "none" for a slot that has clothes
+(`clean_wear`, test `nothing_worn_is_kept_for_a_place_that_has_clothes`).
+
+## BUG-888: The wardrobe offered work boots, and putting them on painted the bare feet brown (fixed 2026-12-29)
+
+**Symptom** (operator, at the wardrobe): "work boots shows bare feet". Jeans, sneakers, the plain T-shirts and nine other pieces did the same.
+**Cause**: those rows of data/cosmetics/cosmetics.csv have a colour and no shape (`model` is empty), so the body itself took the colour.
+**Fix**: a wardrobe offers only what has a shape, and the space suit's colours (`offered`, crates/humanity-core/src/cosmetics.rs, test
+`the_wardrobe_offers_only_what_can_be_put_on`); a row still worn keeps its None. The rows wait in the file until their shapes are made. Not
+done: those shapes, and trousers of their own (all of them are sewn to a top, under Chest, so Legs has nothing to offer yet).
+
+## BUG-887: Every step aboard clanked like metal, and every door within 25 m was as loud as your own (fixed 2026-12-29)
+
+**Symptom** (operator, in the shared world): "We need to do something about the stepping and door sounds. They're very sharp.
+... my footsteps are unpleasant. The sound of all the doors opening and closing all the time is annoying too."
+**Cause**: aboard, one file, the metal step, played for every step on any floor. A door's sound had no distance: whoever opened
+it, anywhere within 25 m, it played at its full volume, and a town's people open doors all day. Both files were bright, with a
+hard start.
+**Fix**: aboard a step is a soft shoe on paving, in four takes that play in turn (`SoundCatalog::take`,
+crates/humanity-core/src/audio/sounds.rs; src/engine/frame_audio.rs). A door is softer the farther off it is and silent from 8 m
+(`sfx::play_from` in src/engine/doors.rs; `falloff_max` in data/sounds.toml). The step and door files lost their highs and start
+softly (assets/audio/LICENSE.md). Not done: a sound for each kind of floor aboard, and other people's steps.
+
 ## BUG-886: The little trains on the sidewalks shot past when the shared world's clock ran fast (fixed 2026-12-28)
 
 **Symptom** (operator, in the shared world at 72 times the speed): "The train is zooming by super fast the steam never has a chance to form."

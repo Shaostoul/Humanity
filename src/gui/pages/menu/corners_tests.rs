@@ -2014,3 +2014,45 @@ fn the_hover_is_plain_in_the_shipped_theme_and_the_defaults() {
 
 #[path = "corners_every_name_tests.rs"]
 mod every_name;
+
+/// THE WORLD GETTING READY SHOWS IN PLAY'S CORNER (prep_band.rs, the operator, 2026-12-29: "Can we make this preparing 3D
+/// world gui in the center of the screen part of the green menu at the bottom left?"): inside the bar along the bottom,
+/// between the door and the chat button, as wide for a short step as for a long one so its button stands still, and its
+/// button says so when it is pressed. Without the bars there is no band, and world_prep.rs draws its card.
+#[test]
+fn the_world_getting_ready_shows_in_plays_corner() {
+    use super::super::prep_band::{self, Preparing};
+    let lines = ["Step 1 of 10: ready".to_string(), "Step 4 of 10: the drawing programs for every kind of surface, the longest step".to_string()];
+    let (ctx, mut theme, _p) = app();
+    let mut state = on(GuiPage::Notes);
+    let mut pass = |size: Vec2, line: usize, bars: bool, events: Vec<egui::Event>| {
+        let mut stay = None;
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)), events, ..Default::default() };
+        let _ = ctx.run_pass(input, |ctx| {
+            if bars {
+                em::draw_nav_bar(ctx, &mut theme, &mut state);
+            }
+            stay = prep_band::draw(ctx, &theme, &Preparing { line: &lines[line], lines: &lines, done: 0.3 });
+        });
+        let at = ctx.memory(|m| m.area_rect(Id::unique(prep_band::BAND_ID)));
+        (stay, at, drawn(&ctx, Id::unique("nav_door")), chat_rect(&ctx, &theme), row_height(&ctx, &theme))
+    };
+    assert_eq!(pass(TV, 1, false, Vec::new()).0, None, "no bars, no band");
+    for size in [TV, Vec2::new(1000.0, 700.0)] {
+        for _ in 0..3 {
+            pass(size, 1, true, Vec::new());
+        }
+        let (stay, at, door, chat, h) = pass(size, 1, true, Vec::new());
+        let (at, door) = (at.expect("the band"), door.expect("the door"));
+        assert_eq!(stay, Some(false), "shown, and nothing pressed");
+        assert!(at.top() >= size.y - h - 0.5 && at.bottom() <= size.y + 0.5, "{size:?}: inside the bar along the bottom: {at:?}");
+        assert!(at.left() > door.left() && at.right() <= chat.left(), "{size:?}: between the door {door:?} and the chat button {chat:?}: {at:?}");
+        assert_eq!(pass(size, 0, true, Vec::new()).1, Some(at), "{size:?}: as wide for a short step");
+        // Its button: the last thing before the slant at its end.
+        let spot = Pos2::new(at.right() - h - 24.0, at.center().y);
+        let button = |pressed| egui::Event::PointerButton { pos: spot, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+        pass(size, 1, true, vec![egui::Event::PointerMoved(spot)]);
+        pass(size, 1, true, vec![button(true)]);
+        assert_eq!(pass(size, 1, true, vec![button(false)]).0, Some(true), "{size:?}: Stay on the pages");
+    }
+}

@@ -77,10 +77,13 @@ pub(crate) fn run(state: &mut EngineState, full_output: &egui::FullOutput) {
                     let surface = if on_planet {
                         humanity_core::audio::sounds::SurfaceType::Grass
                     } else {
-                        humanity_core::audio::sounds::SurfaceType::Metal
+                        // Aboard, a shoe on paving: the streets, squares and floors people walk on. Until 2026-12-29
+                        // every step aboard was the metal one, a clank on grass and stone alike (BUG-887).
+                        humanity_core::audio::sounds::SurfaceType::Stone
                     };
                     let rel =
-                        surface.footstep_sound_from(&state.sound_catalog);
+                        surface.footstep_sound_from(&state.sound_catalog, state.steps_heard);
+                    state.steps_heard = state.steps_heard.wrapping_add(1);
                     let vol = state
                         .sound_catalog
                         .volume_or_default(surface.footstep_id());

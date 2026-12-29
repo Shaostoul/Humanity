@@ -82,6 +82,8 @@ pub struct CharactersGui {
     /// data/characters/garments.ron), by kind: "hair", "brows", "lashes", and the ages
     /// of data/characters/skins.ron as "skin". Empty until the look loads.
     pub wearables: std::collections::BTreeMap<String, Vec<String>>,
+    /// The outfit slots a player who chose nothing is dressed in (data/characters/characters.ron, `dress`).
+    pub dressed_slots: std::collections::BTreeSet<String>,
     /// Those of the hair styles that are grown from the recipe (data/characters/hair.ron): the page shows
     /// their sliders while one of them is worn.
     pub grown_hair: Vec<String>,
@@ -106,6 +108,7 @@ impl Default for CharactersGui {
             detail_sliders: Default::default(),
             sides_apart: false,
             wearables: Default::default(),
+            dressed_slots: Default::default(),
             grown_hair: Vec::new(),
             faces: None,
             wall: Default::default(),

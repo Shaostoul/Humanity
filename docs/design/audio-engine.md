@@ -82,7 +82,7 @@ and vehicle entries are names waiting for recordings.
   the ECS systems' `sfx_events` (a craft or a build finishing), the queued sounds, and the hits
   (`pending_hit_sfx`, 2026-12-23), each quieter the further off it is but not placed to a side; the frame's
   audio stage (`frame_audio`, stage 35 in [frame-loop.md](frame-loop.md)) adds a footstep every
-  1.5 m walked (grass on the homestead, metal aboard, from the catalog) and the click of a button
+  1.5 m walked (grass on a planet, a soft shoe on paving aboard since 2026-12-29, its four takes in turn) and the click of a button
   egui reports as clicked.
 - **Music and the ship's hum:** `engine/music.rs` hands `humanity_music`'s two kira sounds, the
   score (`ScoreSoundData`) and the bed (`BedSoundData`: the hum from `data/audio/hum_sources.ron`
@@ -150,7 +150,8 @@ chooses the volume a new video starts at (`audio/start_volume.rs`). The rules an
 ## 6. Limits and known gaps
 
 - **No 3D audio for game sounds.** `play_spatial` has no caller outside its test, and the catalog's
-  `spatial`, `falloff_min` and `falloff_max` are read by nothing; footsteps and machines play
+  `spatial` is read by nothing. An effect's sound and a door's grow softer with distance by their rows'
+  `falloff_min` and `falloff_max` (`sfx::play_from`), placed to no side; footsteps and machines play
   unplaced. The audio module's header still promises "spatial audio".
 - **76 of the 107 catalog entries have no file** and play as silence.
 - **The sliders are multipliers, not kira tracks:** no per-bus effects (reverb, low-pass) and no
