@@ -217,7 +217,7 @@ pub enum Answer {
 /// The words for [`Answer::Full`] and [`Answer::Closed`], for an app that does not know them by key.
 pub const LINE_FULL: &str = "The line for the shared world is full. Try again in a few minutes.";
 pub const CLOSED: &str = "The shared world takes nobody new for now: this server has nearly used up its traffic for the month. The chat goes on.";
-pub const VERIFIED_ONLY: &str = "The shared world here is open to verified people only. Write to whoever runs this server in the chat to be let in.";
+pub const VERIFIED_ONLY: &str = "The shared world here is open to verified people only. To be let in, write to whoever runs this server in a channel of the chat.";
 
 impl Answer {
     /// What an app is told, the same over the socket (`game_line`) and in answer to a request.

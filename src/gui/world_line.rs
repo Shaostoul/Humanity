@@ -313,7 +313,7 @@ mod tests {
             let (wait, _) = read(&json!({ "verified_only": true, "owner": owner, "message": "x" }), Instant::now()).expect("the app knows the word");
             Line { wait: Some(wait), ..Default::default() }.hud_lines().expect("the HUD says it").1.concat()
         };
-        assert!(hears("Shaostoul").contains("Write to Shaostoul in the chat"), "{}", hears("Shaostoul"));
+        assert!(hears("Shaostoul").contains("write to Shaostoul in any channel"), "{}", hears("Shaostoul"));
         assert!(!hears("").contains("{{") && hears("").contains("whoever runs this server"), "{}", hears(""));
     }
 
