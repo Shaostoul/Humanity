@@ -62,13 +62,27 @@ pub fn load_cosmetics(data_dir: &Path) -> Vec<Cosmetic> {
     out
 }
 
+/// The id that says NOTHING is worn in a place. A place no id is named for wears the default of its wearer's kind (a player's top
+/// and shoes, data/characters/characters.ron), so a wardrobe's None names this. The operator, 2026-12-29, with None pressed for the
+/// top, the legs and the feet and still in a T-shirt, shorts and shoes: "so the base outfit is the shorts, tshirt, and onepiece
+/// suit underneath?"
+pub const NOTHING: &str = "none";
+
 /// Is `id` a look, which costs nothing and goes wherever its wearer goes? Anything else that is worn or held is a thing.
 pub fn is_look(id: &str) -> bool {
-    look_colour(id).is_some()
+    id == NOTHING || look_colour(id).is_some()
 }
 
 /// The slot of the space suit's colour under everything else (`data/cosmetics/cosmetics.csv`).
 pub const UNDERSUIT: &str = "undersuit";
+
+/// What a wardrobe offers, (id, name, slot): the looks with a shape to put on (`model`), and the
+/// space suit's colours, which are colours. A piece of clothing with a colour and no shape only
+/// paints the body: the operator, 2026-12-29, on bare brown feet: "work boots shows bare feet". Such
+/// a row stays in the file until its shape is made, and is offered from then on.
+pub fn offered(looks: &[Cosmetic]) -> Vec<(String, String, String)> {
+    looks.iter().filter(|c| c.model.is_some() || c.slot == UNDERSUIT).map(|c| (c.id.clone(), c.name.clone(), c.slot.clone())).collect()
+}
 
 /// The colour of a look, by its id.
 pub fn look_colour(id: &str) -> Option<[f32; 3]> {
@@ -113,7 +127,7 @@ pub fn load_sets(data_dir: &Path) -> Vec<LookSet> {
 impl LookSet {
     /// Is all of it worn, and nothing where it says nothing is?
     pub fn is_on(&self, outfit: &crate::ecs::components::Outfit) -> bool {
-        self.looks.iter().all(|(slot, id)| outfit.equipped.get(slot).map_or("", String::as_str) == id)
+        self.looks.iter().all(|(slot, id)| outfit.equipped.get(slot).map_or("", String::as_str) == if id.is_empty() { NOTHING } else { id.as_str() })
     }
 
     /// Put it on. A thing that is worn, no look, stays where it is.
@@ -122,11 +136,8 @@ impl LookSet {
             if outfit.equipped.get(slot).is_some_and(|worn| !is_look(worn)) {
                 continue;
             }
-            if id.is_empty() {
-                outfit.take_off(slot);
-            } else {
-                outfit.put_on(slot, id.clone(), 0, 0);
-            }
+            let id = if id.is_empty() { NOTHING } else { id.as_str() };
+            outfit.put_on(slot, id.to_string(), 0, 0);
         }
     }
 }
@@ -170,6 +181,21 @@ mod tests {
         let mut o = crate::ecs::components::Outfit::default();
         all.iter().for_each(|(slot, id)| o.put_on(slot, id.to_string(), 5, 1));
         o
+    }
+
+    /// Seen red on 2026-12-29's file with every row offered: "work_boots is only a colour".
+    #[test]
+    fn the_wardrobe_offers_only_what_can_be_put_on() {
+        let all = load_cosmetics(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
+        let offered = offered(&all);
+        for (id, _, slot) in &offered {
+            let look = all.iter().find(|c| c.id == *id).unwrap();
+            assert!(look.model.is_some() || slot == UNDERSUIT, "{id} is only a colour");
+        }
+        for slot in ["chest", "feet", "hands", "head", UNDERSUIT] {
+            assert!(offered.iter().any(|(_, _, s)| s == slot), "the wardrobe still has something for the {slot}");
+        }
+        assert!(!offered.iter().any(|(id, _, _)| id == "work_boots") || all.iter().any(|c| c.id == "work_boots" && c.model.is_some()), "boots with no shape are not offered");
     }
 
     /// EVERY SET IS WHOLE (2026-12-28): each look in it is in the catalog, in that slot, and its name is written; put on, it is on, and a

@@ -248,18 +248,18 @@ spatial = true
 falloff_min = 1.0
 falloff_max = 15.0
 bus = "sfx"
-variations = ["sfx/footstep_grass_01.ogg", "sfx/footstep_grass_02.ogg", "sfx/footstep_grass_03.ogg"]
 tags = ["movement", "surface"]
 
+# A soft shoe on paving, in four takes that play in turn: every step aboard the ship.
 [sfx.footstep_stone]
 path = "audio/sfx/footstep_stone.ogg"
-volume = 0.25
+volume = 0.2
 loop = false
 spatial = true
 falloff_min = 1.0
 falloff_max = 20.0
 bus = "sfx"
-variations = ["sfx/footstep_stone_01.ogg", "sfx/footstep_stone_02.ogg", "sfx/footstep_stone_03.ogg"]
+variations = ["audio/sfx/footstep_stone_01.ogg", "audio/sfx/footstep_stone_02.ogg", "audio/sfx/footstep_stone_03.ogg"]
 tags = ["movement", "surface"]
 
 [sfx.footstep_metal]
@@ -270,7 +270,6 @@ spatial = true
 falloff_min = 1.0
 falloff_max = 25.0
 bus = "sfx"
-variations = ["sfx/footstep_metal_01.ogg", "sfx/footstep_metal_02.ogg", "sfx/footstep_metal_03.ogg"]
 tags = ["movement", "surface"]
 
 [sfx.footstep_wood]
@@ -281,7 +280,6 @@ spatial = true
 falloff_min = 1.0
 falloff_max = 18.0
 bus = "sfx"
-variations = ["sfx/footstep_wood_01.ogg", "sfx/footstep_wood_02.ogg", "sfx/footstep_wood_03.ogg"]
 tags = ["movement", "surface"]
 
 [sfx.footstep_sand]
@@ -292,7 +290,6 @@ spatial = true
 falloff_min = 1.0
 falloff_max = 12.0
 bus = "sfx"
-variations = ["sfx/footstep_sand_01.ogg", "sfx/footstep_sand_02.ogg", "sfx/footstep_sand_03.ogg"]
 tags = ["movement", "surface"]
 
 [sfx.footstep_snow]
@@ -303,7 +300,6 @@ spatial = true
 falloff_min = 1.0
 falloff_max = 12.0
 bus = "sfx"
-variations = ["sfx/footstep_snow_01.ogg", "sfx/footstep_snow_02.ogg", "sfx/footstep_snow_03.ogg"]
 tags = ["movement", "surface"]
 
 [sfx.footstep_water]
@@ -314,7 +310,6 @@ spatial = true
 falloff_min = 1.0
 falloff_max = 18.0
 bus = "sfx"
-variations = ["sfx/footstep_water_01.ogg", "sfx/footstep_water_02.ogg", "sfx/footstep_water_03.ogg"]
 tags = ["movement", "surface"]
 
 [sfx.footstep_dirt]
@@ -325,7 +320,6 @@ spatial = true
 falloff_min = 1.0
 falloff_max = 15.0
 bus = "sfx"
-variations = ["sfx/footstep_dirt_01.ogg", "sfx/footstep_dirt_02.ogg", "sfx/footstep_dirt_03.ogg"]
 tags = ["movement", "surface"]
 
 # =============================================================================
@@ -443,7 +437,6 @@ spatial = true
 falloff_min = 2.0
 falloff_max = 60.0
 bus = "sfx"
-variations = ["sfx/gun_fire_01.ogg", "sfx/gun_fire_02.ogg"]
 tags = ["combat", "ranged", "loud"]
 
 [sfx.gun_reload]
@@ -464,7 +457,6 @@ spatial = true
 falloff_min = 5.0
 falloff_max = 100.0
 bus = "sfx"
-variations = ["sfx/explosion_01.ogg", "sfx/explosion_02.ogg"]
 tags = ["combat", "destruction", "loud"]
 
 [sfx.shield_block]
@@ -619,7 +611,6 @@ spatial = true
 falloff_min = 1.0
 falloff_max = 25.0
 bus = "sfx"
-variations = ["sfx/hammer_01.ogg", "sfx/hammer_02.ogg", "sfx/hammer_03.ogg"]
 tags = ["building", "tool", "impact"]
 
 [sfx.saw]
@@ -664,21 +655,21 @@ tags = ["building", "destruction"]
 
 [sfx.door_open]
 path = "audio/sfx/door_open.ogg"
-volume = 0.5
+volume = 0.3
 loop = false
 spatial = true
 falloff_min = 1.0
-falloff_max = 15.0
+falloff_max = 8.0
 bus = "sfx"
 tags = ["building", "interaction", "door"]
 
 [sfx.door_close]
 path = "audio/sfx/door_close.ogg"
-volume = 0.5
+volume = 0.3
 loop = false
 spatial = true
 falloff_min = 1.0
-falloff_max = 15.0
+falloff_max = 8.0
 bus = "sfx"
 tags = ["building", "interaction", "door"]
 
@@ -714,7 +705,6 @@ spatial = true
 falloff_min = 2.0
 falloff_max = 30.0
 bus = "sfx"
-variations = ["sfx/bird_chirp_01.ogg", "sfx/bird_chirp_02.ogg", "sfx/bird_chirp_03.ogg"]
 tags = ["creature", "passive", "day"]
 
 [sfx.insect_buzz]
@@ -755,7 +745,6 @@ spatial = true
 falloff_min = 1.0
 falloff_max = 15.0
 bus = "sfx"
-variations = ["sfx/robot_beep_01.ogg", "sfx/robot_beep_02.ogg"]
 tags = ["creature", "mechanical", "ai"]
 
 [sfx.alien_chirp]
@@ -786,7 +775,6 @@ spatial = true
 falloff_min = 1.0
 falloff_max = 15.0
 bus = "sfx"
-variations = ["sfx/chicken_cluck_01.ogg", "sfx/chicken_cluck_02.ogg"]
 tags = ["creature", "passive", "farm"]
 
 [sfx.cat_meow]
@@ -797,7 +785,6 @@ spatial = true
 falloff_min = 1.0
 falloff_max = 12.0
 bus = "sfx"
-variations = ["sfx/cat_meow_01.ogg", "sfx/cat_meow_02.ogg"]
 tags = ["creature", "passive", "pet"]
 
 # =============================================================================
@@ -894,7 +881,6 @@ volume = 0.8
 loop = false
 spatial = false
 bus = "sfx"
-variations = ["sfx/thunder_01.ogg", "sfx/thunder_02.ogg", "sfx/thunder_03.ogg"]
 tags = ["weather", "storm", "loud"]
 
 [sfx.rain_heavy]
@@ -911,7 +897,6 @@ volume = 0.55
 loop = false
 spatial = false
 bus = "sfx"
-variations = ["sfx/wind_gust_01.ogg", "sfx/wind_gust_02.ogg"]
 tags = ["weather", "wind"]
 
 [sfx.hail]
@@ -1056,7 +1041,6 @@ spatial = true
 falloff_min = 1.0
 falloff_max = 12.0
 bus = "voice"
-variations = ["voice/npc_greeting_01.ogg", "voice/npc_greeting_02.ogg", "voice/npc_greeting_03.ogg"]
 tags = ["npc", "social", "friendly"]
 
 [voice.npc_farewell]
@@ -1067,7 +1051,6 @@ spatial = true
 falloff_min = 1.0
 falloff_max = 12.0
 bus = "voice"
-variations = ["voice/npc_farewell_01.ogg", "voice/npc_farewell_02.ogg"]
 tags = ["npc", "social", "parting"]
 
 [voice.player_hurt]
@@ -1078,7 +1061,6 @@ spatial = true
 falloff_min = 1.0
 falloff_max = 20.0
 bus = "voice"
-variations = ["voice/player_hurt_01.ogg", "voice/player_hurt_02.ogg", "voice/player_hurt_03.ogg"]
 tags = ["player", "pain", "damage"]
 
 [voice.player_death]

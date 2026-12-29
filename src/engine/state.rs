@@ -180,6 +180,8 @@ pub(crate) struct EngineState {
     /// anchor (not the camera), home walking moves the camera - both
     /// deltas are measured against the prev_* twins below.
     pub(crate) stride_accum: f32,
+    /// How many steps have sounded: which take of the step's sound plays next (frame_audio.rs).
+    pub(crate) steps_heard: u32,
     pub(crate) prev_stride_anchor: glam::DVec3,
     pub(crate) prev_stride_cam: glam::Vec3,
     /// Dev test-light COUNT from the showcase lights:N hook (clustering

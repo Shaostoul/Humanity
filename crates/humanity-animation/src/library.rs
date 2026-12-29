@@ -160,7 +160,7 @@ pub struct DressChoice {
 }
 
 /// The id a choice says wears nothing.
-pub const WEAR_NONE: &str = "none";
+pub const WEAR_NONE: &str = humanity_core::cosmetics::NOTHING;
 
 /// A stable value in 0 to 1 for a person (`seed`) and one of their traits (`what`): FNV-1a over the
 /// trait's name from the seed, finished by SplitMix64's mixer, so each trait varies on its own.

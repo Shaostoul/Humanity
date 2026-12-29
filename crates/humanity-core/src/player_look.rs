@@ -264,12 +264,12 @@ pub fn clean_detail<'a>(values: impl IntoIterator<Item = (&'a str, f32)>, ids: &
 
 /// What a look says is worn, cleaned: a garment id the shipped garments do not have (or "none") is
 /// dropped to "" (the viewer's default), as is a skin's age nothing lists, an outfit slot and its cosmetic kept only when the
-/// cosmetic is known and is that slot's, at most `OUTFIT_MAX` slots.
+/// cosmetic is known and is that slot's (or "none", in a slot that has cosmetics), at most `OUTFIT_MAX` slots.
 pub fn clean_wear(hair: &str, brows: &str, lashes: &str, skin: &str, outfit: impl IntoIterator<Item = (String, String)>, ids: &LookIds) -> LookWear {
     let garment = |id: &str| if id == "none" || ids.garments.contains(id) { id.to_string() } else { String::new() };
     let outfit = outfit
         .into_iter()
-        .filter(|(slot, id)| ids.cosmetics.get(id).is_some_and(|s| s == slot))
+        .filter(|(slot, id)| ids.cosmetics.get(id).is_some_and(|s| s == slot) || (id == crate::cosmetics::NOTHING && ids.cosmetics.values().any(|s| s == slot)))
         .take(OUTFIT_MAX)
         .collect();
     let skin = if skin == "none" || ids.skins.contains(skin) { skin.to_string() } else { String::new() };
@@ -524,6 +524,15 @@ mod tests {
         a.shape.insert("weight".into(), 0.8);
         a.shape.insert("bad id".into(), 0.8);
         assert_eq!(PlayerLook::from_appearance(&a).shape.into_iter().collect::<Vec<_>>(), vec![("weight".to_string(), 0.8)]);
+    }
+
+    /// NOTHING WORN GOES OUT WITH THE LOOK (2026-12-29): the top taken off is off on everybody's screen, and only a place the
+    /// wardrobe has can say so.
+    #[test]
+    fn nothing_worn_is_kept_for_a_place_that_has_clothes() {
+        let ids = LookIds::shipped();
+        let wear = clean_wear("", "", "", "", [("chest".to_string(), "none".to_string()), ("elbow".to_string(), "none".to_string())], ids);
+        assert_eq!(wear.outfit.into_iter().collect::<Vec<_>>(), [("chest".to_string(), "none".to_string())]);
     }
 
     /// THE LOOK'S ONE READER (2026-11-09, "the look"): a look's detail sliders and what it wears go
