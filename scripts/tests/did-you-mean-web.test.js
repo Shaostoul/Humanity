@@ -81,6 +81,14 @@ test('nobody can use it to send people elsewhere, or to write on the page', () =
 test('the page in a browser: the guess on top, a hostile address as text, and the way to the search', { skip }, async () => {
   const server = await PW.serve(), browser = await PW.openBrowser();
   try {
+    // The page is ready once its frame is up, the reader's language is on, and it has said which address was asked for,
+    // the last thing it writes. Before 2026-12-29 only the frame was waited for, and on a slow machine the test read the
+    // page too early: "in Spanish" found no guess, or the address was still empty.
+    const ready = () => {
+      const asked = document.getElementById('nf-asked');
+      return location.protocol === 'http:' && !!document.querySelector('.hub-nav') && !!document.getElementById('hos-rich-tooltip')
+        && window.i18n.getLanguage() === localStorage.getItem('humanity_language') && (!asked || !!asked.textContent);
+    };
     const look = async (address, fn, lang = 'en') => {
       const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
       const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
@@ -89,7 +97,7 @@ test('the page in a browser: the guess on top, a hostile address as text, and th
       await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('humanity_language', '${lang}');` }, sessionId);
       await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${address}` }, sessionId);
       for (let i = 0; i < 100; i++) {
-        try { if (await PW.run(browser.cdp, sessionId, () => location.protocol === 'http:' && !!document.querySelector('.hub-nav') && !!document.getElementById('hos-rich-tooltip'))) break; } catch (e) { /* on its way */ }
+        try { if (await PW.run(browser.cdp, sessionId, ready)) break; } catch (e) { /* on its way */ }
         await new Promise((r) => setTimeout(r, 100));
       }
       const seen = await PW.run(browser.cdp, sessionId, fn);
