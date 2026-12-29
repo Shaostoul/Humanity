@@ -350,7 +350,7 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
-## BUG-NEW-61: "Live weather" got no new clouds after 1 December 2026, and nobody was told (FIXED 2026-12-26, found 2026-12-26)
+## BUG-868: "Live weather" got no new clouds after 1 December 2026, and nobody was told (FIXED 2026-12-26, found 2026-12-26)
 
 **Found** by the Orchestrator session while measuring live feeds.
 **Cause:** the map came from NASA's Terra satellite, which stopped observing on 2026-12-01. GIBS goes on answering for it, with an empty picture. The game
