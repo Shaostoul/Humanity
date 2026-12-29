@@ -176,7 +176,7 @@ mod tests {
     /// THE TABLE STAYS INSIDE THE PAGE'S COLUMN: with its Save in sight at the column's full width, and in a narrow window it
     /// scrolls by itself instead of making the page wider.
     ///
-    /// Seen red 2026-12-28 with the titles in one line and no sideways scroll of its own: "at 1014 points the table is ... wide".
+    /// Seen red 2026-12-28 with columns 900 points wide and no sideways scroll of its own: "at 1014 points the table is 1306.75 wide".
     #[test]
     fn the_limits_table_stays_inside_the_page() {
         let ctx = crate::gui::headless::context();

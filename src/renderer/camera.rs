@@ -2262,6 +2262,7 @@ mod liftoff_tests {
     }
 
     /// A BODY GATHERS SPEED AND COMES TO A STOP (`gathered`; operator, 2026-12-28), and as far at 20 frames a second as at 100.
+    /// Seen red 2026-12-28 with full speed at once: "the first twentieth of a second goes at 5.00 m/s of 5".
     #[test]
     fn a_walk_gathers_speed_and_comes_to_a_stop() {
         let walk = |dt: f32| {

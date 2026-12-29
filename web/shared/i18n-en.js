@@ -12499,7 +12499,7 @@ window.HOS_I18N_EN = {
       "done": "ready",
       "effects": "the light effects: glow, sun rays and soft shadows",
       "ground": "the ground textures",
-      "pipelines": "the drawing programs for every kind of surface, the longest step",
+      "pipelines": "the drawing programs, the longest step",
       "planets": "the planet surfaces",
       "shaders": "the main shader program",
       "sky": "the sky and atmosphere tables",

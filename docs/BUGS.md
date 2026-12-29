@@ -350,6 +350,14 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-NEW-4: The Avatar page named the shared world by its id, "in srv_https://united-humanity.us" (fixed 2026-12-29)
+
+**Symptom** (operator's picture of the Avatar page, 2026-12-29): "Enter the world goes in as Shaostoul, in srv_https://united-humanity.us."
+**Cause**: the last pairing keeps a server's id, and `next_pairing` (src/gui/pages/avatar.rs) said the id itself for every server but the one
+connected.
+**Fix**: `server_words` says the name the server list shows, or the address when the server is no longer listed (test
+`the_banner_names_a_server_as_the_list_does`).
+
 ## BUG-NEW-3: The wardrobe's None put the default clothes back on (fixed 2026-12-29)
 
 **Symptom** (operator, with None pressed for the top, the legs and the feet, still in a T-shirt, shorts and shoes): "Okay, so the

@@ -317,3 +317,12 @@ Each line is written the way a player would hear it; the release notes and
 - HumanityOS is listed on AlternativeTo (approved 18 November 2026), next to Discord, Element, Signal, Telegram and other chat apps: https://alternativeto.net/software/humanityos/about/
 - The project now says who holds the copyright: Shaostoul and the HumanityOS contributors, each keeping what they wrote, so nobody can take it private.
 - A code of conduct covers the project's GitHub and Discord with the same rules as united-humanity.us, and says how to report harassment and appeal a decision.
+
+### After v0.1601.0 (29 December 2026, in the next release)
+
+- While the 3D world gets ready, its progress sits in the green corner at the bottom left, so every page stays free to use.
+- Footsteps and doors are soft, and doors far away are quiet.
+- Edit look has two tabs, Appearance and Wardrobe, and every number can be typed: a height as 1.72 m, 172 cm or 5'8.
+- A mirror hangs by the map in the town square: press E to change how you look, as a guest of a server too.
+- None in the wardrobe really takes a piece off, down to the space suit.
+- The middle of the ship is open from ring to ring.

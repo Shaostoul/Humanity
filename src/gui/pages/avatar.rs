@@ -319,7 +319,7 @@ pub fn next_pairing(state: &GuiState) -> String {
         // "home:" with no name is the fresh homestead, a real pairing (GuiState::record_pairing).
         if home.is_empty() { t("avatar.world_home").to_string() } else { home.to_string() }
     } else if let Some(id) = last.strip_prefix("server:").filter(|id| !id.is_empty()) {
-        if id == crate::gui::pages::showroom::CONNECTED_SERVER_ID { t("avatar.world_server").to_string() } else { id.to_string() }
+        if id == crate::gui::pages::showroom::CONNECTED_SERVER_ID { t("avatar.world_server").to_string() } else { server_words(state, id) }
     } else {
         return t("avatar.none").to_string();
     };
@@ -329,6 +329,12 @@ pub fn next_pairing(state: &GuiState) -> String {
     } else {
         tf("avatar.next", &[("character", &who), ("world", &world)])
     }
+}
+
+/// A listed server by the name its list shows, never the id it is kept under ("srv_https://...", BUG-NEW-4).
+fn server_words(state: &GuiState, id: &str) -> String {
+    let listed = state.chat.chat_servers.iter().find(|s| s.id == id && !s.name.trim().is_empty());
+    listed.map_or_else(|| crate::gui::pages::chat::server_display_name(id.trim_start_matches("srv_")), |s| s.name.clone())
 }
 
 /// The name of the character saved in home `world` (a character is its save until the

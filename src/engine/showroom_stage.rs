@@ -71,7 +71,7 @@ mod tests {
     /// THE SIDE YOU LOOK AT IS THE LIT ONE: from whichever side, the figure's face toward the camera has at least 150 lux,
     /// a well lit room's, and more than its back has.
     ///
-    /// Seen red 2026-12-28 with the lamps standing still, as if always seen from the front: "from 180 degrees".
+    /// Seen red 2026-12-28 with the lamps standing still, as if always seen from the front: "from 90 degrees: 72 lux in front, 106 behind".
     #[test]
     fn the_side_you_look_at_is_well_lit() {
         let (stage, stand) = (shipped(), Vec3::new(12.0, 3.0, -7.0));
@@ -95,7 +95,7 @@ mod tests {
     /// THE WHEEL GOES UP TO THE FACE: from where the screen opens the whole figure is in the picture, at the nearest the
     /// camera looks at the face from less than half a metre, and a drag cannot take it off the figure.
     ///
-    /// Seen red 2026-12-28 with the numbers before it (nearest 1.5 m, looking at the belly): "0.9 m up at the nearest".
+    /// Seen red 2026-12-28 with the numbers before it (nearest 1.5 m, looking at the belly): "as near as 1.5 m".
     #[test]
     fn the_camera_comes_up_to_the_face() {
         let stage = shipped();
