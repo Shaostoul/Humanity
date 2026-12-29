@@ -17,7 +17,7 @@ never code). Everything here runs on Linux with Node alone.
 | Hindi | `data/i18n/hi.json`, `data/i18n/hi/` | The starter set but for its first aid part. No speaker has read it |
 | Filipino | `data/i18n/fil.json`, `data/i18n/fil/` | The starter set but for its first aid part. No speaker has read it |
 | French, Japanese | `fr.json`, `ja.json` | 39 lines, from the first tests. Start them from nothing |
-| Ilocano | `data/i18n/ilo.json`, `data/i18n/ilo/` | Begun 2026-12-26 for a village in Kalinga: the starter set's parts `together` (chat, groups, voting, the market), `first hours` (joining, the account, safety, settings) and `home` (the game's first hour and the names of things). No speaker has read it yet |
+| Ilocano | `data/i18n/ilo.json`, `data/i18n/ilo/` | Begun 2026-12-26 for a village in Kalinga: the starter set is done, about 74,000 of 538,000 words. No speaker has read it yet: the first aid guide, the water how-tos and the lines about accounts come first |
 
 `node scripts/i18n-translate.js status <code>`, and the same with `--texts all`, gives today's count.
 Traditional Chinese is not started, on purpose: do not make one by converting the Simplified.
