@@ -540,8 +540,9 @@ impl Renderer {
         let cur_scene = camera.view_projection_matrix();
         let cur_cel = camera.celestial_projection() * camera.view_matrix();
         let eye = camera.drawn_from();
-        let cut = self.taa.last.is_some_and(|l| camera_cut(eye, l.eye, scene_old_from_new.inverse(), delta.map(|d| d.inverse())));
-        let jumped = cut || body_changed;
+        let jumped = self.taa.last.is_some_and(|l| {
+            camera_cut(eye, l.eye, scene_old_from_new.inverse(), delta.map(|d| d.inverse()))
+        }) || body_changed;
         let kept = history_kept(
             reuse,
             self.taa.last.is_some() && (self.taa.history.is_some() || !on),
