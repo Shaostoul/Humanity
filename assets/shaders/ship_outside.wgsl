@@ -57,8 +57,8 @@ struct Outside {
     // From the ship's plan to here for what stands still and for each drum, now and in the last picture.
     now: array<mat4x4<f32>, 5>,
     before: array<mat4x4<f32>, 5>,
-    // How much of the star is seen from here (0 in a planet's shadow); how bright the glow is; how much brighter the
-    // lamps burn; how many metres half a pixel is for each metre of distance.
+    // How much of the star is seen from here (0 in a planet's shadow); how bright the glow is; the clock of the
+    // lamps that flash, seconds, under 0 where they burn steadily; how many metres half a pixel is for each metre of distance.
     lit: vec4<f32>,
     // To the right and upward in the picture, for the lamps.
     right: vec4<f32>,
@@ -838,7 +838,48 @@ struct Lamp {
     @location(0) at: vec4<f32>,
     // Its light, candela in the scene's measure, and how large the lamp itself is, metres.
     @location(1) light: vec4<f32>,
+    // The arc it shines into, radians from straight ahead toward starboard: its middle and half as wide; how much brighter it is by day.
+    @location(2) arc: vec4<f32>,
+    // Its flashes, seconds: from one to the next (0: steady), how long, when in the beat; how much brighter it is in one.
+    @location(3) beat: vec4<f32>,
 };
+
+// Half of the 5 degrees in which a sidelight fades at the end of its arc, radians.
+const ARC_EDGE: f32 = 0.0436;
+
+// How much of its light goes a way that is so far `ahead` and so far to `starboard`: only into its arc, which ends softly.
+fn in_arc(ahead: f32, starboard: f32, middle: f32, half: f32) -> f32 {
+    if (half > 3.1) {
+        return 1.0;
+    }
+    let turned = atan2(starboard, ahead) - middle;
+    let off = abs(turned - TAU * floor(turned / TAU + 0.5));
+    return 1.0 - smoothstep(half - ARC_EDGE, half + ARC_EDGE, off);
+}
+
+// How bright a lamp of this beat is at `clock` seconds; under 0 it burns steadily.
+fn in_beat(clock: f32, beat: vec4<f32>) -> f32 {
+    if (beat.x <= 0.0 || clock < 0.0) {
+        return 1.0;
+    }
+    let t = (clock - beat.z) / beat.x;
+    return select(0.0, beat.w, (t - floor(t)) * beat.x < beat.y);
+}
+
+// How far ahead of a lamp at `at` somebody `to` from it is, and how far to starboard OF THE SHIP'S MIDDLE: her two sidelights hang 31 km
+// apart, and measured from each lamp whoever is right ahead would be on the dark side of both.
+fn lamp_way(at: vec3<f32>, to: vec3<f32>, up: f32) -> vec2<f32> {
+    // The bow looks toward -x, and up is where the numbers have it.
+    let off = at.yz + to.yz;
+    return vec2<f32>(-to.x, off.x * sin(up) - off.y * cos(up));
+}
+
+// How much of its light a lamp sends to somebody `to` from it, in the ship's plan, now.
+fn lamp_sends(l: Lamp, to: vec3<f32>) -> f32 {
+    let way = lamp_way(l.at.xyz, to, ship.bare[9].w);
+    let arc = in_arc(way.x, way.y, l.arc.x, l.arc.y);
+    return (1.0 + (l.arc.z - 1.0) * ship.lit.x) * arc * in_beat(ship.lit.z, l.beat);
+}
 
 struct Lit {
     @builtin(position) clip: vec4<f32>,
@@ -860,7 +901,13 @@ fn vs_lamp(@builtin(vertex_index) i: u32, l: Lamp) -> Lit {
     let nearer = camera.view_proj * vec4<f32>(mix(world, camera.view_pos.xyz, min(4.0 * sigma / far, 0.5)), 1.0);
     o.clip.z = nearer.z / nearer.w * o.clip.w;
     o.on = q;
-    o.light = l.light.rgb * ship.lit.z / (TAU * sigma * sigma);
+    let to = camera.view_pos.xyz - world;
+    let sends = lamp_sends(l, vec3<f32>(dot(ship.now[0][0].xyz, to), dot(ship.now[0][1].xyz, to), dot(ship.now[0][2].xyz, to)));
+    o.light = l.light.rgb * sends / (TAU * sigma * sigma);
+    if (sends <= 0.0) {
+        // Nothing of it is seen from here: no picture.
+        o.clip = vec4<f32>(0.0, 0.0, -1.0, 1.0);
+    }
     return o;
 }
 

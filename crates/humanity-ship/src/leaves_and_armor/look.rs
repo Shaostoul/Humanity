@@ -291,6 +291,8 @@ pub struct Glow {
     pub day_cd_m2: f32,
     pub half_m: f32,
     pub clear_m: f32,
+    /// The leaves' backs in a planet's shadow, as a share of the side toward the bow.
+    pub behind: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -512,7 +514,7 @@ impl Checked for OutsideLook {
         if !(self.waves.every_s >= NEVER_FASTER_S) || !(self.waves.long_m > 0.0) {
             return Err(format!("the waves must be {NEVER_FASTER_S} second apart or more: faster light can make people ill"));
         }
-        if !(self.glow.night_cd_m2 >= 0.0 && self.glow.day_cd_m2 >= 0.0) || !(s.moves.pair_m > 0.0) || s.still.pairs == 0 {
+        if !(self.glow.night_cd_m2 >= 0.0 && self.glow.day_cd_m2 >= 0.0 && (0.0..=1.0).contains(&self.glow.behind)) || !(s.moves.pair_m > 0.0) || s.still.pairs == 0 {
             return Err("the glow must be 0 or more, and the stripes longer than nothing".into());
         }
         if [w.panes.fan_m, w.panes.long_m, w.wire_m, w.margin.light_every_m, w.margin.light_round_m, w.grooves.every_m].iter().any(|v| !(*v >= 1.0)) || !(w.panes.fan_from > 0.0) {

@@ -409,7 +409,15 @@
             // Eight piers with a berth on each side, for a ship 400 m long; two cranes a pier, each on a
             // rail at one edge, reaching 75 m across a whole ship.
             (role: "disc_pier", form: Box(out_m: 530.0, round_m: 40.0, high_m: 60.0), count: 8, out: Axis(415.0)),
-            (role: "disc_figure", form: Figure(tall_m: 50.0, stroke_m: 6.0), count: 8, out: Axis(640.0), foot_m: 60.0),
+            (role: "disc_figure", form: Figure(tall_m: 50.0, stroke_m: 6.0), count: 8, out: Axis(640.0), foot_m: 60.4),
+            // THE DOCKS' EDGES, seen by day and by night (master plan 1.36): stripes of orange along both sides and the outer end of a
+            // pier, a band beside them that glows in the dark, and glowing paint behind its number.
+            (role: "disc_edge", form: Box(out_m: 530.0, round_m: 4.0, high_m: 0.3), count: 8, out: Axis(415.0), beside_m: 18.0, foot_m: 60.0),
+            (role: "disc_edge", form: Box(out_m: 530.0, round_m: 4.0, high_m: 0.3), count: 8, out: Axis(415.0), beside_m: -18.0, foot_m: 60.0),
+            (role: "disc_edge", form: Box(out_m: 4.0, round_m: 32.0, high_m: 0.3), count: 8, out: Axis(678.0), foot_m: 60.0),
+            (role: "disc_glow", form: Box(out_m: 440.0, round_m: 3.0, high_m: 0.3), count: 8, out: Axis(370.0), beside_m: 14.5, foot_m: 60.0),
+            (role: "disc_glow", form: Box(out_m: 440.0, round_m: 3.0, high_m: 0.3), count: 8, out: Axis(370.0), beside_m: -14.5, foot_m: 60.0),
+            (role: "disc_glow", form: Box(out_m: 84.0, round_m: 32.0, high_m: 0.3), count: 8, out: Axis(634.0), foot_m: 60.0),
             (role: "disc_crane", form: Box(out_m: 10.0, round_m: 10.0, high_m: 30.0), count: 8, out: Axis(330.0), beside_m: 15.0, foot_m: 60.0),
             (role: "disc_crane", form: Box(out_m: 5.0, round_m: 75.0, high_m: 5.0), count: 8, out: Axis(330.0), beside_m: 57.5, foot_m: 85.0),
             (role: "disc_crane", form: Box(out_m: 10.0, round_m: 10.0, high_m: 30.0), count: 8, out: Axis(560.0), beside_m: -15.0, foot_m: 60.0),
@@ -444,7 +452,13 @@
             (role: "disc_dish_mast", form: Box(out_m: 120.0, round_m: 5.0, high_m: 5.0), count: 3, out: Rim(55.0), turned: 0.1),
             (role: "disc_dish", form: Dish(radius_m: 35.0, deep_m: 9.0), count: 3, out: Rim(120.0), turned: 0.1, foot_m: 6.0),
             // The figures, 200 m tall: a pilot can read which eighth it is from 70 km away.
-            (role: "disc_figure", form: Figure(tall_m: 200.0, stroke_m: 24.0), count: 8, out: Axis(1980.0)),
+            (role: "disc_figure", form: Figure(tall_m: 200.0, stroke_m: 24.0), count: 8, out: Axis(1980.0), foot_m: 0.4),
+            // Behind each a field that glows in the dark, so the dark number is read by night too; two lines from there in to each
+            // pier; and a ring at the disc's edge.
+            (role: "disc_glow", form: Box(out_m: 256.0, round_m: 180.0, high_m: 0.3), count: 8, out: Axis(1980.0)),
+            (role: "disc_glow", form: Box(out_m: 990.0, round_m: 4.0, high_m: 0.2), count: 8, out: Axis(1175.0), beside_m: 12.0),
+            (role: "disc_glow", form: Box(out_m: 990.0, round_m: 4.0, high_m: 0.2), count: 8, out: Axis(1175.0), beside_m: -12.0),
+            (role: "disc_glow", form: Hoop(wide_m: 14.0, high_m: 0.2), count: 1, out: Axis(2364.0)),
             // Rails: four hoops of track, and 64 out from the docks.
             (role: "disc_rail", form: Hoop(wide_m: 4.0, high_m: 1.0), count: 1, out: Axis(680.0)),
             (role: "disc_rail", form: Hoop(wide_m: 4.0, high_m: 1.0), count: 1, out: Axis(1220.0)),
@@ -459,6 +473,13 @@
             (role: "disc_hatch", form: Box(out_m: 8.0, round_m: 8.0, high_m: 2.0), count: 32, out: Axis(1550.0), turned: 0.15),
             (role: "disc_hatch", form: Box(out_m: 8.0, round_m: 8.0, high_m: 2.0), count: 48, out: Axis(1940.0), turned: 0.5),
             (role: "disc_hatch", form: Box(out_m: 8.0, round_m: 8.0, high_m: 2.0), count: 40, out: Axis(2310.0), turned: 0.7),
+            // And round each a square that glows in the dark.
+            (role: "disc_glow", form: Box(out_m: 16.0, round_m: 16.0, high_m: 0.2), count: 8, out: Axis(350.0), turned: 0.25),
+            (role: "disc_glow", form: Box(out_m: 16.0, round_m: 16.0, high_m: 0.2), count: 16, out: Axis(760.0), turned: 0.5),
+            (role: "disc_glow", form: Box(out_m: 16.0, round_m: 16.0, high_m: 0.2), count: 40, out: Axis(1150.0)),
+            (role: "disc_glow", form: Box(out_m: 16.0, round_m: 16.0, high_m: 0.2), count: 32, out: Axis(1550.0), turned: 0.15),
+            (role: "disc_glow", form: Box(out_m: 16.0, round_m: 16.0, high_m: 0.2), count: 48, out: Axis(1940.0), turned: 0.5),
+            (role: "disc_glow", form: Box(out_m: 16.0, round_m: 16.0, high_m: 0.2), count: 40, out: Axis(2310.0), turned: 0.7),
             // The yard's 64 arms, folded round the rim: they build the next ring on the other side.
             (role: "disc_yard_arm", form: Box(out_m: 20.0, round_m: 70.0, high_m: 40.0), count: 64, out: Rim(10.0), turned: 0.5, foot_m: -50.0),
         ],

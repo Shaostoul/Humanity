@@ -955,3 +955,21 @@ mod sun_disc_tests {
         assert_eq!(disc_clear_of_body(eye, R, DVec3::new(1.5e11, 0.0, 0.0)), 1.0, "behind the camera");
     }
 }
+
+#[cfg(test)]
+mod hull_in_the_planets_shadow_tests {
+    use crate::renderer::godrays::segment_sphere_visibility;
+    use glam::DVec3;
+
+    /// BUG-NEW: a ship on her one-day orbit is dark behind the Earth and in full sun beside its shadow, and the hull's light is the one
+    /// that asks for it (the whole Sun shone through the Earth onto piers and tanks while the petals knew it was night).
+    #[test]
+    fn a_ship_behind_the_earth_has_no_sun_on_her_hull() {
+        let (orbit, earth, sun) = (42_164_000.0, 6_371_000.0, DVec3::X * 1.496e11);
+        let at = |deg: f64| segment_sphere_visibility(DVec3::new(-deg.to_radians().cos(), deg.to_radians().sin(), 0.0) * orbit, sun, DVec3::ZERO, earth);
+        assert_eq!((at(0.0), at(8.0), at(10.0), at(90.0)), (0.0, 0.0, 1.0, 1.0));
+        let light = include_str!("frame_sky_light.rs");
+        assert!(light.contains("crate::engine::frame_lock::sun_occlusion_factor(state)") && light.contains("None => hull_light,"));
+        assert!(!light.contains("None => sky_light,"), "the hull takes the planets' own light again");
+    }
+}

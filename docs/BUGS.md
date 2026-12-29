@@ -13353,3 +13353,15 @@ looks for a font for a mark alone: a mark is drawn by the font of the letter it 
 **Fix**: the test asks in the order the characters stand in the text, each language in a context of its own (`undrawn` in
 `src/gui/fonts/tests.rs`). Tests: `hindi_marks_are_drawn_over_their_letters` compares the ink of four words with and without their mark,
 and `a_mark_nothing_draws_is_found_missing` holds that a mark no font draws is still reported.
+
+## BUG-NEW: in the Earth's shadow the ship's hull stood in full sun (FIXED 2026-12-28, found 2026-12-28)
+
+**Seen:** in the game, behind the ship in the planet's shadow: the big petals glowed as by night, and the piers, tanks and cooling blades on the
+disc's back were as bright as at noon on their side toward the Earth. The camera closed for them, so that all that glows looked dimmer than it is.
+
+**Cause:** `src/engine/frame_sky_light.rs`. Over a planet the Sun's light goes with how much of its disc stands over the horizon. Farther out no
+planet counts as below (`frame_lock_body` is None), and there the light was simply whole. The petals and the hull's own lamps asked
+`frame_lock::sun_occlusion_factor`, which knows which body stands before the Sun.
+
+**Fix:** out there the light that falls on what flies beside the camera takes that factor too (`hull_light`). The planets' own pass keeps the whole
+Sun, so the Earth's thin lit edge stays. Test: `a_ship_behind_the_earth_has_no_sun_on_her_hull`.

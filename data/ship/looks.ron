@@ -20,6 +20,7 @@
 //              Lawn    Mottle, and over it the grass's tufts, light and dark, down to a few
 //                      centimetres: a lawn past where its blades are drawn (data/ship/lawns.ron)
 //              Smooth  one colour (water)
+//              Stripes slanted stripes of the two colours, a pair size_m.0 along the edge
 //              Void    not drawn, and no solid at all: a cut shows the space empty (air)
 //   colour     sRGB 0 to 255, the plates', panels' or first patches' colour
 //   second     the lines' colour (Plates, Grid) or the other patches' (Mottle); left out, colour
@@ -234,6 +235,15 @@
         (material: "crane_yellow", pattern: Smooth, colour: (214, 158, 40), roughness: 0.5),
         (material: "marking_white", pattern: Smooth, colour: (238, 238, 234), roughness: 0.8),
         (material: "marking_red", pattern: Smooth, colour: (184, 48, 36), roughness: 0.6),
+        // Dark on pale, so a number reads by day; and by night, when what is behind it glows.
+        (material: "marking_dark", pattern: Smooth, colour: (26, 28, 34), roughness: 0.7),
+        // High-visibility orange and near black, 6 m a pair, where a ship could run into an edge.
+        (material: "hazard_stripes", pattern: Stripes, colour: (255, 104, 12), second: Some((22, 23, 28)), roughness: 0.7, size_m: (6.0, 0.0)),
+        // Paint that glows in the dark, as on exit signs: strontium aluminate, pale yellow by day. It takes light from the star and gives it
+        // back, green, without any power: 0.6 candela a square metre ten minutes after dark and 0.09 after an hour, the rating of the
+        // markers that show the way out on the International Space Station (master plan 1.36 names NASA's paper). The hour's number stands
+        // here, for the ship is at most some 70 minutes in the Earth's shadow. A pilot near by sees it; from afar the lamps do the work.
+        (material: "glow_paint", pattern: Smooth, colour: (222, 226, 184), second: Some((70, 255, 150)), roughness: 0.8, glows_cd_m2: 0.09),
         (material: "engine_bank", pattern: Grid, colour: (92, 122, 146), second: Some((34, 36, 42)), roughness: 0.4, size_m: (10.0, 10.0), line_mm: (900, 900), variation: 0.15),
         // THE SAME PARTS WITH NO PAINT (drums.ron's `natural`, 2026-12-27: "Let's stick to the least painted surface of the mothership exterior
         // for now."). Steel as it comes from the rolling mill, each plate a little its own, with the darker line of a weld between two; and

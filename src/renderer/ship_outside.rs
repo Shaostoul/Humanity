@@ -89,8 +89,9 @@ const PETALS_AT: usize = STROKES_AT + STROKES * 16;
 pub type Piece = [[f32; 4]; 4];
 /// The sine and cosine of a petal's place round the ship, its row, its number less one.
 pub type Petal = [f32; 4];
-/// Where a lamp hangs in its part's own metres and which part that is; its light and its size.
-pub type Lamp = [[f32; 4]; 2];
+/// Where a lamp hangs in its part's own metres and which part that is; its light and its size; the arc it shines into and how much brighter
+/// it is by day; its beat: the shader's `Lamp`.
+pub type Lamp = [[f32; 4]; 4];
 
 struct Step {
     hoop: wgpu::RenderPipeline,
@@ -225,7 +226,7 @@ fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout) -> Step {
         // A petal has no thickness, so both its sides are the same corners.
         petal: pipeline("vs_petal", Some("fs_petal"), 1, None, true),
         frame: pipeline("vs_frame", Some("fs_frame"), 1, None, true),
-        lamp: pipeline("vs_lamp", Some("fs_lamp"), 2, None, false),
+        lamp: pipeline("vs_lamp", Some("fs_lamp"), 4, None, false),
         shade: [("vs_hoop", 4), ("vs_bar", 4), ("vs_petal", 1)].map(|(vertex, rows)| pipeline(vertex, None, rows, None, true)),
         group,
         told,

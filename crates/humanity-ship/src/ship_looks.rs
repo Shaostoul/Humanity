@@ -47,6 +47,8 @@ pub enum Pattern {
     /// A lawn seen from past where its blades are drawn (data/ship/lawns.ron says what grows on it): Mottle's
     /// two greens, and over them its tufts, light and dark, down to a few centimetres.
     Lawn,
+    /// Slanted stripes of two colours, a pair `size_m.0` along the edge (the marks of what one could run into).
+    Stripes,
 }
 
 impl Pattern {
@@ -60,6 +62,7 @@ impl Pattern {
             Pattern::Smooth => 4,
             Pattern::Homes => 5,
             Pattern::Lawn => 6,
+            Pattern::Stripes => 7,
         }
     }
 }
@@ -138,6 +141,10 @@ pub struct Look {
     /// within its beam while it stands between two (data/ship/lamps.ron, docs/design/ship-lamps.md).
     #[serde(default)]
     pub lamps: bool,
+    /// For a Smooth look: paint that glows in the dark, in its `second` colour, so many candela a square metre. Any lamp
+    /// drowns it, and the star does.
+    #[serde(default)]
+    pub glows_cd_m2: f32,
 }
 
 fn solid() -> f32 {
@@ -240,9 +247,12 @@ impl ShipLooks {
             }
             let needs = match look.pattern {
                 Pattern::Plates | Pattern::Grid => look.size_m.0 > 0.0 && look.size_m.1 > 0.0,
-                Pattern::Mottle | Pattern::Homes | Pattern::Lawn => look.size_m.0 > 0.0,
+                Pattern::Mottle | Pattern::Homes | Pattern::Lawn | Pattern::Stripes => look.size_m.0 > 0.0,
                 Pattern::Smooth | Pattern::Void => true,
             };
+            if !(0.0..=100.0).contains(&look.glows_cd_m2) || (look.glows_cd_m2 > 0.0 && (look.pattern != Pattern::Smooth || look.lamps || look.second.is_none())) {
+                return Err(format!("{LOOKS_FILE}: {name}'s glows_cd_m2 is 0 to 100, and only for a Smooth look with a second colour and no lamps"));
+            }
             if !needs {
                 return Err(format!("{LOOKS_FILE}: {name}'s pattern needs its size_m above 0"));
             }
@@ -343,7 +353,7 @@ mod tests {
                         assert_eq!((UV_WRAP_M / l.size_m.1).round() as u64 % 2, 0, "{}: an odd number of rows a span", l.material);
                     }
                 }
-                Pattern::Mottle | Pattern::Lawn => assert!(divides(l.size_m.0), "{}: {} m must divide {UV_WRAP_M} m", l.material, l.size_m.0),
+                Pattern::Mottle | Pattern::Lawn | Pattern::Stripes => assert!(divides(l.size_m.0), "{}: {} m must divide {UV_WRAP_M} m", l.material, l.size_m.0),
                 // Homes is drawn on metres that never start again (ShellSurface::whole_uv).
                 Pattern::Smooth | Pattern::Void | Pattern::Homes => {}
             }
@@ -376,6 +386,7 @@ mod tests {
             coated: true,
             milky: true,
             lamps: false,
+            glows_cd_m2: 0.0,
         };
         let relief = look.shader_relief();
         let under = f32::from(120_u8) * 65536.0 + f32::from(98_u8) * 256.0 + 70.0;
@@ -414,6 +425,10 @@ mod tests {
         assert!(ShipLooks::from_ron(&row(", line_mm: (12, 12)")).is_ok());
         assert!(ShipLooks::from_ron(&row(", surfaces: 100")).unwrap_err().contains("surfaces"));
         assert!(ShipLooks::from_ron(&row(", alpha: 0.05, surfaces: 4, coated: true")).is_ok());
+        assert!(ShipLooks::from_ron(&row(", second: Some((9, 9, 9)), glows_cd_m2: 0.09")).unwrap_err().contains("glows_cd_m2"), "plates have lines where the glow is told");
+        let glows = |extra: &str| row("").replace("pattern: Plates", "pattern: Smooth").replace("size_m: (2.0, 2.0)", extra);
+        assert!(ShipLooks::from_ron(&glows("second: Some((9, 9, 9)), glows_cd_m2: 0.09")).is_ok());
+        assert!(ShipLooks::from_ron(&glows("glows_cd_m2: 0.09")).unwrap_err().contains("glows_cd_m2"), "it has no colour to glow in");
         let sized = |size: &str| format!("(looks: [(material: \"a\", pattern: Plates, colour: (1, 2, 3), roughness: 0.5, size_m: {size})], fallback: (pattern: Smooth, colour: (1, 1, 1), roughness: 0.5))");
         assert!(ShipLooks::from_ron(&sized("(2.005, 2.0)")).unwrap_err().contains("whole centimetres"));
         assert!(ShipLooks::from_ron(&sized("(200.0, 2.0)")).unwrap_err().contains("whole centimetres"));

@@ -4431,7 +4431,8 @@ sized for its 225 m end vaults.
   `data/ship/outside_look.ron`; docs/design/sun-cascades.md section 6)
 - **What stands on the disc's back** (2026-12-24, sizes from the fleet study): the main hub, eight piers with 16
   berths and 16 cranes, water and air tanks, engines, cooling blades, thrusters, a repair bay, homes, dishes, rails,
-  184 hatches and numbers a pilot can read from 70 km. A list in `gen_rules.ron` (`discs.back`), so a new thing on
+  184 hatches and numbers a pilot can read from 70 km. Since 2026-12-28 for the night too: paint that glows, dark numbers on it,
+  striped pier edges, green lamps along every berth (master plan 1.36). A list in `gen_rules.ron` (`discs.back`), so a new thing on
   the disc is a new row (`crates/humanity-ship/src/ship_gen/fittings.rs`). Not seen in the game yet; no ships at the berths.
 - **The spine and the bow mast** (2026-12-23, master plan 1.26): a still tube 300 m across down the
   whole axis, with the hub, the bearings, the spokes and the lifts round it; and on its bow end a mast

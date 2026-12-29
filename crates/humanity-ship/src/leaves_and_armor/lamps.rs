@@ -7,6 +7,7 @@ use glam::DVec3;
 use serde::{Deserialize, Serialize};
 
 use super::{round, Checked, Color, LeavesAndArmor, Stands};
+use crate::det_math;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -30,6 +31,21 @@ pub enum LampKind {
     Green,
     /// Keep away.
     Red,
+    /// The ship's own lights, to be found and read from far away: its left side, its right side, what is behind.
+    Port,
+    Starboard,
+    Stern,
+    /// Short white flashes at its outermost ends.
+    Flash,
+}
+
+impl LampKind {
+    pub const ALL: [Self; 8] = [Self::White, Self::Amber, Self::Green, Self::Red, Self::Port, Self::Starboard, Self::Stern, Self::Flash];
+
+    /// Whether it is one of those that show the way close to the ship.
+    pub fn shows_the_way(self) -> bool {
+        matches!(self, Self::White | Self::Amber | Self::Green | Self::Red)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -37,7 +53,44 @@ pub enum LampKind {
 pub struct LampLook {
     pub kind: LampKind,
     pub color: Color,
+    /// Candela; of one that flashes, what the eye takes the flash for.
     pub cd: f64,
+    /// The arc it shines into, degrees from straight ahead toward starboard; to every side without.
+    #[serde(default)]
+    pub arc_deg: Option<(f64, f64)>,
+    #[serde(default)]
+    pub beat: Option<Beat>,
+    /// Instead of the file's own `by_day`.
+    #[serde(default)]
+    pub by_day: Option<f64>,
+    /// How large the lamp itself is, metres.
+    #[serde(default)]
+    pub wide_m: Option<f64>,
+}
+
+/// One flash of `lasts_s` every `every_s` seconds, each row of leaves `rows_apart_s` after the one before.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Beat {
+    pub every_s: f64,
+    pub lasts_s: f64,
+    pub rows_apart_s: f64,
+}
+
+impl Beat {
+    /// The clock the flashes go by starts again after so many seconds: a whole number of beats.
+    pub const CLOCK_S: f64 = 3600.0;
+
+    /// When in its beat a lamp flashes, seconds.
+    pub fn starts_s(&self, hangs: Hangs) -> f64 {
+        let row = if let Hangs::Leaf(row, _) = hangs { row } else { 0 };
+        (row as f64 * self.rows_apart_s).rem_euclid(self.every_s)
+    }
+
+    /// How much more light the lamp itself gives in a flash than the eye takes it for: the eye wants 0.2 seconds (14 CFR 25.1401 (e)).
+    pub fn brighter(&self) -> f64 {
+        (0.2 + self.lasts_s) / self.lasts_s
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -52,7 +105,7 @@ pub struct LampString {
 }
 
 /// Where a string of lamps runs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum Edge {
     StillRings,
     DrumEnds,
@@ -63,6 +116,36 @@ pub enum Edge {
     PetalPoints,
     SpineLines(u32),
     DiscEdges,
+    /// One on the end of the large leaf that stands farthest to that side, and one on the still ring before the disc.
+    Abeam(Side),
+    /// One in the middle of the disc's back, so many metres off it.
+    DiscBack(u32),
+    /// Straight rows on the disc's back that point away from its middle.
+    DiscRows(DiscRows),
+}
+
+/// Placed as gen_rules.ron's `discs.back` places what stands there: `count` evenly round, the first `turned` of the way to the next one past
+/// the middle of the first town centre, `beside_m` to one side of its own line and `foot_m` off the plate.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DiscRows {
+    pub count: u32,
+    #[serde(default)]
+    pub turned: f64,
+    /// From and to so far out from the axis.
+    pub from_m: f64,
+    pub to_m: f64,
+    #[serde(default)]
+    pub beside_m: f64,
+    #[serde(default)]
+    pub foot_m: f64,
+}
+
+/// A side of the ship, for one who looks ahead and has the leaves' numbers upright.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Side {
+    Port,
+    Starboard,
 }
 
 /// The sizes of a ship that its lamps hang on. Along the ship: metres aft of its bow drum's front end.
@@ -200,6 +283,38 @@ impl OutsideLamps {
                         }
                     }
                 }
+                Edge::Abeam(side) => {
+                    // The bow looks toward -x and up is where the numbers have it, so starboard is a quarter turn back from up.
+                    let to = parts.look.numbers.up_deg.to_radians() + if side == Side::Port { TAU / 4.0 } else { -TAU / 4.0 };
+                    put(round(stern, parts.ring.edges_m(ship.floor_r).1 + OFF_THE_WALL_M, 0.0, to), Hangs::Still);
+                    let near = |leaf: &usize| det_math::sin_cos(flower.theta(0, *leaf) - to).1;
+                    let leaf = (0..flower.leaves as usize).max_by(|a, b| near(a).total_cmp(&near(b)));
+                    if let (Some(leaf), Some(crown), Some(stand)) = (leaf, flower.crowns.first(), stands.first()) {
+                        // Put away in its sleeve it shows no lamp; the one on the ring stays.
+                        if stand.out_m > 0.0 {
+                            let (q, scale) = (flower.arc(0, stand.out_m.min(crown.long_m), stand.turn_deg), flower.scale(ship.blocks));
+                            put(round(stern + q.x * scale, q.r * scale, 0.0, flower.theta(0, leaf)), Hangs::Leaf(0, leaf));
+                        }
+                    }
+                }
+                Edge::DiscBack(off_m) => {
+                    if let Some((_, b, _)) = ship.disc {
+                        put(DVec3::X * (b + f64::from(off_m)), Hangs::Still);
+                    }
+                }
+                Edge::DiscRows(rows) => {
+                    if let Some((_, b, _)) = ship.disc {
+                        let n = ((rows.to_m - rows.from_m) / every).round().max(1.0) as u32;
+                        for k in 0..rows.count {
+                            let (sin, cos) = det_math::sin_cos((f64::from(k) + rows.turned) / f64::from(rows.count) * TAU);
+                            let (out_way, round_way) = (DVec3::new(0.0, -cos, sin), DVec3::new(0.0, sin, cos));
+                            for i in 0..=n {
+                                let far = rows.from_m + (rows.to_m - rows.from_m) * f64::from(i) / f64::from(n);
+                                put(DVec3::X * (b + rows.foot_m + OFF_THE_WALL_M) + out_way * far + round_way * rows.beside_m, Hangs::Still);
+                            }
+                        }
+                    }
+                }
                 Edge::PetalPoints => {
                     let scale = armor.scale(ship.blocks);
                     for row in 0..armor.rows.len() {
@@ -216,13 +331,34 @@ impl OutsideLamps {
 
 impl Checked for OutsideLamps {
     fn check(&self) -> Result<(), String> {
-        for kind in [LampKind::White, LampKind::Amber, LampKind::Green, LampKind::Red] {
+        for kind in LampKind::ALL {
             if self.kinds.iter().filter(|k| k.kind == kind).count() != 1 {
                 return Err(format!("kinds needs {kind:?} once"));
             }
         }
         if self.kinds.iter().any(|k| !(k.cd >= 0.0) || [k.color.0, k.color.1, k.color.2].iter().any(|v| !(0.0..=1.0).contains(v))) {
             return Err("a lamp's light must be 0 or more and its color 0 to 1".into());
+        }
+        for k in &self.kinds {
+            if k.arc_deg.is_some_and(|(a, b)| !(b > a && b - a <= 360.0)) {
+                return Err(format!("{:?}: arc_deg goes from the smaller to the larger, at most 360 degrees", k.kind));
+            }
+            if k.by_day.is_some_and(|b| !(b >= 1.0)) || k.wide_m.is_some_and(|w| !(w > 0.0 && w <= 100.0)) {
+                return Err(format!("{:?}: by_day must be 1 or more and wide_m above 0 and at most 100", k.kind));
+            }
+            let whole = |x: f64| (x - x.round()).abs() < 1.0e-6;
+            if let Some(b) = k.beat {
+                if !(b.lasts_s >= 0.05 && b.lasts_s < b.every_s) || !whole(Beat::CLOCK_S / b.every_s) {
+                    return Err(format!("{:?}: a flash lasts 0.05 seconds or more and less than every_s, and an hour is a whole number of beats", k.kind));
+                }
+                // More than three flashes a second can make people ill; one a second over the whole ship stays far from it.
+                if !(b.rows_apart_s >= 1.0 && whole(b.every_s / b.rows_apart_s)) {
+                    return Err(format!("{:?}: rows_apart_s must be 1 or more, and every_s a whole number of it, or the ship would flash more than once a second", k.kind));
+                }
+            }
+        }
+        if self.kinds.iter().filter(|k| k.beat.is_some()).count() > 1 {
+            return Err("only one kind may flash, or the ship would flash more than once a second".into());
         }
         if !(self.by_day >= 1.0) {
             return Err("by_day must be 1 or more".into());
@@ -233,6 +369,9 @@ impl Checked for OutsideLamps {
         }
         if self.strings.iter().any(|s| s.cd.is_some_and(|c| !(c >= 0.0)) || matches!(s.along, Edge::SpineLines(0 | 361..))) {
             return Err("a string's light must be 0 or more, and its lines 1 to 360".into());
+        }
+        if self.strings.iter().any(|s| matches!(s.along, Edge::DiscRows(r) if !(1..=360).contains(&r.count) || !(r.from_m >= 0.0 && r.to_m > r.from_m && r.to_m <= 10_000.0))) {
+            return Err("rows on the disc: 1 to 360 of them, from the smaller distance to the larger".into());
         }
         Ok(())
     }
