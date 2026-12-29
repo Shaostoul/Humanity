@@ -280,7 +280,7 @@ async function encoderAgrees() {
   };
   // Who a person calls: the role's plain words (words.json), and the office of the place they chose
   // (web/shared/place.js). Every place's offices, each by the place it serves, so the page can only show
-  // one to somebody whose place lies in it. Until BUG-NEW this was the FIRST folder of data/locales/, and
+  // one to somebody whose place lies in it. Until BUG-869 this was the FIRST folder of data/locales/, and
   // every reader in the world was told they were in Silverdale.
   const roleWords = json('data/how_to/words.json').roles || {};
   used.roles.forEach((r) => { if (!(roleWords[r] && roleWords[r].name && roleWords[r].find)) fail('data/how_to/words.json: `roles` has no plain name and way to find `' + r + '`, which a how-to says to call'); });

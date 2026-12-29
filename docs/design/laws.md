@@ -12,7 +12,7 @@
 >
 > **Checked against the code 2026-12-25:** the place is one saved setting shared with How-to, chosen by
 > the person and kept on their device ([how-to.md](how-to.md), "Variants and places"). It opened on the last
-> place in the file, Silverdale, for everybody (BUG-NEW). Until they choose, the page says so and opens on
+> place in the file, Silverdale, for everybody (BUG-869). Until they choose, the page says so and opens on
 > **Earth** (operator, 2026-12-25: "I guess we should default to Earth laws?"), built that day: folders inside
 > folders from Earth down, and our own base set apart from them. What Earth can say, and why in three folders:
 > [the finding](../reference/findings/2026-12-25-what-earth-law-is.md).

@@ -184,7 +184,7 @@ pub struct Place {
     pub location: Option<String>,
     /// This stands where the person lives: its header names the place they chose on How-to or Laws
     /// (`prefs.settings.place`), and no place at all until they choose one. The starting data once
-    /// gave every new player's home a real town and a map point (BUG-NEW-2).
+    /// gave every new player's home a real town and a map point (BUG-870).
     #[serde(default)]
     pub where_you_live: bool,
     /// Leaf items held DIRECTLY in this container, by item id (resolved against

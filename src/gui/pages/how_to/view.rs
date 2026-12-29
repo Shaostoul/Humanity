@@ -27,7 +27,7 @@ fn small(ui: &mut Ui, theme: &Theme, text: &str, colour: egui::Color32) {
 }
 
 /// The offices the stop box says to call: the one of the place the person chose, or, until they choose
-/// one we know the office of, how to find their own. Never a place they did not choose (BUG-NEW: the first
+/// one we know the office of, how to find their own. Never a place they did not choose (BUG-869: the first
 /// folder of data/locales/ was everybody's, so every reader was told they were in Silverdale).
 fn where_to_call(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library, roles: &[&str]) {
     let laws = crate::gui::laws::install();

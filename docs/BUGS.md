@@ -13225,7 +13225,7 @@ off in its first frame. And nothing but a room's lamps and the sky lights a puff
 **Fix**: they are given out in the ship's own frame (`aboard` in `src/engine/living_lines.rs`), and `little_puffs` in `data/particles.ron` hold a
 little light of their own. Test: `living_lines_steam_is_let_go_in_the_ships_own_frame`.
 
-## BUG-NEW: guides and Laws told every reader in the world they were in Silverdale (FIXED 2026-12-25, found 2026-12-25)
+## BUG-869: guides and Laws told every reader in the world they were in Silverdale (FIXED 2026-12-25, found 2026-12-25)
 
 - **Found**: on the live website as a guest, taking pictures for a post: `/how-to#boil_water_safe` said "Where you are
   (Silverdale, Washington): Kitsap Public Health District", with that office's telephone number, in every language. Laws opened on
@@ -13238,9 +13238,9 @@ little light of their own. Test: `living_lines_steam_is_let_go_in_the_ships_own_
 - **Held by**: `scripts/tests/chosen-place-web.test.js`, `gui::pages::how_to::tests::an_office_shows_only_to_somebody_who_chose_its_place`
   and `gui::pages::laws::tests::no_place_is_anyones_until_they_choose_it`.
 
-## BUG-NEW-2: every new home said it stood in one real town (FIXED 2026-12-25, found 2026-12-25)
+## BUG-870: every new home said it stood in one real town (FIXED 2026-12-25, found 2026-12-25)
 
-- **Found**: beside BUG-NEW, looking for other places taken from the data. Your home's storage, on the desktop and in the
+- **Found**: beside BUG-869, looking for other places taken from the data. Your home's storage, on the desktop and in the
   website's example, named a real town for every new player, and the desktop added a point on the map.
 - **Cause**: `data/places/seed.json` gave the starting home a `location` and a `coordinate`. Nothing but that label read the
   coordinate.

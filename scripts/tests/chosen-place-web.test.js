@@ -1,4 +1,4 @@
-// The website never tells a reader they are in a place they did not choose (BUG-NEW, 2026-12-25).
+// The website never tells a reader they are in a place they did not choose (BUG-869, 2026-12-25).
 //
 // Until then a guide's "Stop and call someone if" box said "Where you are (Silverdale, Washington): Kitsap
 // Public Health District" with that office's telephone number to every reader in the world, and Laws opened on
@@ -175,7 +175,7 @@ async function homeStorage(storage) {
   return { home: seen(home), asked };
 }
 
-// BUG-NEW-2: a new character's home was "Silverdale, WA" for everybody, with a point on the map in the app.
+// BUG-870: a new character's home was "Silverdale, WA" for everybody, with a point on the map in the app.
 test('the example home names the place the reader chose, and none until they choose one', async () => {
   const storage = H.fakeStorage();
   const before = await homeStorage(storage);

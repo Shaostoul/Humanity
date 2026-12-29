@@ -4,7 +4,7 @@
  * places"). The twin of the app's src/gui/widgets/place_picker.rs.
  *
  * Nothing is chosen until the person chooses, and then nothing of any place is shown as theirs: a page
- * says what holds everywhere (BUG-NEW: a guide once told every reader in the world they were in
+ * says what holds everywhere (BUG-869: a guide once told every reader in the world they were in
  * Silverdale). The choice is a place's id from data/laws/laws.json, kept in this browser as
  * `humanity_place` and sent nowhere.
  *

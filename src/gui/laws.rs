@@ -470,7 +470,7 @@ mod tests {
         assert_eq!(folders("usa"), [pair("Unlisted", "u1")], "a rule whose category is not in the list still has a folder");
     }
 
-    /// Nobody is in a place they did not choose (BUG-NEW): without one the page opens on Earth. Earth is
+    /// Nobody is in a place they did not choose (BUG-869): without one the page opens on Earth. Earth is
     /// no choice, for everyone is on it.
     #[test]
     fn it_opens_on_earth_until_a_place_is_chosen() {

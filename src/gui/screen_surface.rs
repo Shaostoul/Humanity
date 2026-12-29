@@ -1678,7 +1678,7 @@ mod tests {
         // drawn first and only contain or start with it.
         assert_eq!(found.text, "Home", "the exact match must win over the others");
         assert!(found.matches >= 2, "both the Home header and the You row mention Home: {}", found.matches);
-        // BUG-NEW-2: the home names the place the person chose (`prefs.settings.place`), and no place
+        // BUG-870: the home names the place the person chose (`prefs.settings.place`), and no place
         // at all until they choose one. The starting data once gave everybody's home a real town and a
         // point on the map. With no place the header is exactly "Home", which is how the rig finds it
         // (scripts/verify-screens.js INVENTORY_TARGET).

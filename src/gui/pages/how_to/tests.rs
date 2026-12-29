@@ -135,7 +135,7 @@ fn a_run_in_progress_shows_where_it_is() {
     assert!(has(&shapes, "The arrow on the filter points away from the furnace (or, inside the furnace, away from the blower)."), "its problem");
 }
 
-/// NOBODY IS TOLD THEY ARE WHERE THEY ARE NOT (BUG-NEW, seen on the live website 2026-12-25). A guide's
+/// NOBODY IS TOLD THEY ARE WHERE THEY ARE NOT (BUG-869, seen on the live website 2026-12-25). A guide's
 /// stop box said "Where you are (Silverdale, Washington): Kitsap Public Health District", with its
 /// telephone number, to every reader in the world. Until a place is chosen the box names the kind of office
 /// and how to find it; the office shows to somebody whose place it serves, and to nobody else.

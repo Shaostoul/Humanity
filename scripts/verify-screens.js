@@ -130,7 +130,7 @@ const SCREENS = { inventory: "wall_screen_1", tasks: "wall_screen_2", web: "wall
 const WEB_HOST = "united-humanity.us";
 // The drawn text the inventory click targets: the Home container's header,
 // "Home" and no more, since the rig's person has chosen no place (with one it
-// reads "Home  (<place>)"; BUG-NEW-2: it named a real town for everybody).
+// reads "Home  (<place>)"; BUG-870: it named a real town for everybody).
 // Only that whole text is the header (`isHeader`): the engine's find also
 // answers with a text that merely starts with or contains the word, and the
 // person row "You  (Home)" and the heading "Home storage" do, both drawn above

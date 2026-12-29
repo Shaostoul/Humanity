@@ -461,7 +461,7 @@
   function placeName(id) { return (st.places.filter(function (p) { return p.id === id; })[0] || { name: id }).name; }
 
   /** The offices the box above says to call: the one of the place the person chose, or, until they choose
-      one we know the office of, how to find their own. Never a place they did not choose (BUG-NEW). */
+      one we know the office of, how to find their own. Never a place they did not choose (BUG-869). */
   function whereToCall(roles) {
     var box = h('div', { className: 'howto-office' });
     roles.forEach(function (role) {

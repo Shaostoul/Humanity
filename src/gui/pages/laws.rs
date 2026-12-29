@@ -348,7 +348,7 @@ mod tests {
         tf("laws.place_count", &[("name", &j.name), ("level", &j.level), ("count", &laws.nest(|_| true).count(id))])
     }
 
-    /// NOBODY IS TOLD THEY LIVE WHERE THEY DO NOT (BUG-NEW), and nobody is left without a rule to read:
+    /// NOBODY IS TOLD THEY LIVE WHERE THEY DO NOT (BUG-869), and nobody is left without a rule to read:
     /// until a place is chosen the page says so and opens on Earth, its three folders laid out, the
     /// countries closed below them (operator, 2026-12-25: "I guess we should default to Earth laws?"). It
     /// opened on Silverdale's laws for every reader in the world, the last place in the file. The place
