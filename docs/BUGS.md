@@ -13334,7 +13334,7 @@ page, and what stands below a wide thing takes its width.
 - **Held by**: `gui::pages::chat::channel_row_tests::the_open_room_can_be_read_in_every_theme` and
   `scripts/tests/person-colors-web.test.js` (the website's row, worked out in every ready-made theme).
 
-## BUG-NEW: the first start's language list lay over the warning under it (FIXED 2026-12-28, found 2026-12-28)
+## BUG-881: the first start's language list lay over the warning under it (FIXED 2026-12-28, found 2026-12-28)
 
 **Symptom**: on the first screen, in a window of 1280 x 720 points and in Spanish, the last language ("Türkçe") was written over the
 words of the unfinished-software warning. In a window of 960 x 540 the list had to be scrolled to reach Continue.
@@ -13345,7 +13345,7 @@ many to a row as the longest name lets fit (`language_list` in `src/gui/pages/ti
 Tests: `every_language_and_continue_show_above_the_warning`, `a_longer_list_of_languages_stands_in_rows`; found by
 `translation_fit_tests::a_page_holds_in_spanish_as_in_english`.
 
-## BUG-NEW-2: a test called two Hindi marks missing that the app draws (FIXED 2026-12-28, found 2026-12-28)
+## BUG-882: a test called two Hindi marks missing that the app draws (FIXED 2026-12-28, found 2026-12-28)
 
 **Symptom**: `every_translation_draws_with_the_apps_own_fonts` said no font of the app has ँ and ं (U+0901, U+0902). The app draws both.
 **Root cause**: the test asked about each file's characters sorted by number. These two come before every Hindi letter, and egui never
