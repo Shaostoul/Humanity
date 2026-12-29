@@ -13105,6 +13105,17 @@ rightly shows it. The depth is the map packs' (ETOPO, some 450 m between soundin
 **Mended:** `sea_weed` (92-clear-water.wgsl): meadows some 90 m wide, ragged near the eye; each size of the pattern goes to its middle as a pixel nears it, and an edge
 is never sharper than a pixel. Seen in the game 2026-12-27 from 500 m and 1,200 m, before and after in one running game; the water's time on the card stayed the same (1.7 to 3.1 ms).
 
+## BUG-NEW: tall clouds bent like bananas, and thin curved shells stood near the Sun (MENDED 2026-12-28, not seen in the game yet; found 2026-12-28)
+
+**Found** by session "Light and surfaces" and the orchestrator in the ground picture for BUG-867.
+**Cause:** not the wind; nothing in the made clouds leans by it. How big a cloud is drawn goes by the weather's cover and by how near its
+kind ends, and each ray took both on its own way, the second where it happened to be looking when it gathered the clouds. That place
+lies farther off the lower one looks, so one cloud was large for one ray and small for the next. The mend of BUG-867 made it plain to see: it
+lets clouds shrink to nothing. In a model of upright towers with those formulas they lean 16 to 31 degrees and come apart in shells.
+**Mended:** the weather is asked once for each cloud, over its own middle, and every ray that meets it has the same answer
+(`cv2_own_weather`); in the model they stand upright. Only clouds in cells under 2 km take the ray's. The clouds shrink over half as much of
+their chance as before, so more of the great ones are whole. **Not known yet:** what it costs, and how the sky looks in the game.
+
 ## BUG-867: some clouds were cut off in a straight line on one side (FIXED 2026-12-28, found 2026-12-28)
 
 **Found** by session "Light and surfaces" over Silverdale, 30 m up at 8:36 with a cover of 0.35, looking to the Sun: four clouds end in a

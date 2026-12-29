@@ -282,6 +282,23 @@ mod tests {
         }
     }
 
+    /// How big a cloud is goes by the weather over its own middle, whichever ray looks: while each ray took the weather where it was itself,
+    /// upright towers were bent and thin shells stood in the sky (BUG-NEW).
+    #[test]
+    fn a_cloud_has_one_size_for_every_ray() {
+        let shader = part("41-cloud-bodies.wgsl");
+        let gather = shader.split_once("fn cv2_gather(").expect("where they are gathered").1.split_once("\n}\n").expect("its end").0;
+        assert!(gather.contains("own = cv2_own_weather(vec3<f32>(i - turns, j, size + 8.0 * f32(arch_i)), over);"), "asked by the cloud's own cell");
+        assert!(gather.contains("var thick = cv2_cover(over, own.x);"), "its cover");
+        assert!(gather.contains("g_cv2_room = select(cv2_closing(), cv2_kind_room(own.y), cv2_arch_index(own.y) == arch_i);"), "its kind");
+        assert_eq!(shader.matches("cv2_kind_room(").count(), 2, "nothing else says how near a kind's end it is");
+        // Only the smallest kind takes the ray's: a cloud 1.2 km wide is under one weather.
+        let cells = shader.split_once("fn cv2_cell_km(").expect("the cells").1.split_once("array<f32, 4>(").expect("their list").1;
+        let cells: Vec<f32> = cells.split_once(')').expect("its end").0.split(',').map(|n| n.trim().parse().expect("a number")).collect();
+        let asks = number(&shader, "CLOUD_V2_ASKS_KM");
+        assert!(cells[0] < asks && cells[1..].iter().all(|c| *c >= asks), "{cells:?} against {asks}");
+    }
+
     /// Clouds grow small before they are gone (BUG-867), and still cover as much of the sky as the weather says.
     #[test]
     fn small_clouds_at_the_edge_leave_the_sky_as_full() {

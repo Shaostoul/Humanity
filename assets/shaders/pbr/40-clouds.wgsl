@@ -2393,6 +2393,7 @@ fn cloud_carve(
         v2_w = smoothstep(0.20, 0.30, tc_v2) * w_foot;
         g_v2_w = v2_w;
         g_cv2_stretch = reg.stretch;
+        g_cv2_bias = reg.cover_bias;
         g_cv2_reg_mid = 0.5 * (reg.h_lo + reg.h_hi);
         built = cloud_v2_body(p_l, wa, tc_v2, lodb);
         alone = v2_w >= 1.0;
@@ -4315,6 +4316,7 @@ fn cloud_march_near(
     var steps = CLOUD_STEP_ITER_CAP;
     if (cloud_are_made()) {
         g_cv2_stretch = reg.stretch;
+        g_cv2_bias = reg.cover_bias;
         g_cv2_reg_mid = 0.5 * (reg.h_lo + reg.h_hi);
         let made = cloud_made_march(ro, rd, m0, m1, jitter, pix_ang, reg, sigma_v, coverage, sun_local, cos_vs, sun_energy);
         if (made.whole) {
