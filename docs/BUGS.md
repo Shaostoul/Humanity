@@ -13110,7 +13110,7 @@ is never sharper than a pixel. Seen in the game 2026-12-27 from 500 m and 1,200 
 **Found** by session "Light and surfaces" in the pictures for BUG-NEW-60, 23 degrees from the Sun all round.
 **Cause:** the light shafts (godrays.wgsl) were left out where they would add under 0.003 of a white screen, but not brought down to nothing there. The tone curve is
 steepest at its foot, so that little is a step of 3 to 4 of 255. In thick haze it drowned; up there the haze is thin.
-**Mended:** they run out to nothing at that edge. By calculation the step is gone; **not seen in the game yet** (this file is only read when the game starts).
+**Mended:** they run out to nothing at that edge. Seen in the game on 2026-12-28 at the same place, 5 km up: the disc is gone.
 
 ## BUG-NEW-60: a low Sun filled the sky at 20 km with brown light (FIXED 2026-12-26, found 2026-12-26)
 

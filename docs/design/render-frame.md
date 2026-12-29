@@ -291,3 +291,22 @@ were recorded each frame, so this table can be checked against the code mechanic
 - `src/engine/frame_ui_paint.rs`, `frame_tail.rs`: egui and the present to the screen.
 - Tests: `tests/scene_format_lint.rs`, `tests/bind_group_entry_lint.rs`, `tests/reuse_switch_lint.rs`,
   `tests/rig_pin_lint.rs`, `src/renderer/scene_target_tests.rs`, `pipeline.rs` `taa_motion_tests`.
+
+## Measured before the light's landing (2026-12-28)
+
+RTX 4070 and i7-8700K, 2560x1387, High clouds, background window; the night walk's build (aa0848027d) against the light's (183d7c0eba),
+same places, one game after the other. Every place was read twice in a row; the second reading of each is given here.
+
+| Place | Frame before, ms | Frame after, ms | Scene on the card before, ms | After, ms |
+|---|---|---|---|---|
+| Kitchen, noon | 51.5 | 53.2 | 28.3 | 11.3 |
+| Upstairs bedroom, noon | 55.9 | 45.9 | 35.7 | 26.6 |
+| Main Street, 20:00 | 50.6 | 45.4 | 31.3 | 22.0 |
+| Garden, 20:00 | 58.8 | 48.8 | 39.1 | 28.3 |
+| Town square, 20:00, busy | 59.5 | 53.5 | 39.2 | 28.8 |
+| Silverdale from 30 m, 9:00 | 73.6 | 71.3 | 1.7 | 2.9 |
+
+- The processor now sets the pace at all six: it no longer waits for the card (`present_wait` 7 to 12 ms before, 0.2 to 0.4 after, at the
+  four places where it waited). That is why the kitchen's 17 ms less on the card give no more frames.
+- **What costs more:** over Silverdale the clouds took 12.1 ms of the card before and 20.3 after (`cloud_screen`, `cloud_shade`,
+  `cloud_light`). The sky was not the same: the older build showed gray haze there and no cloud at all.
