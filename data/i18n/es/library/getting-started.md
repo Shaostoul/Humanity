@@ -314,17 +314,17 @@ para que se pueda medir.
 
 1. **Escala de renderizado**, en **Imagen**. Calidad, Equilibrado y Rendimiento dibujan el mundo más pequeño
    que tu ventana y lo agrandan hasta su tamaño, lo que le quita un poco de nitidez; los menús y el texto se
-   quedan nítidos. Aparece solo mientras **Suavizado de bordes** está en Temporal, como está a menos que lo
+   quedan nítidos. Solo aparece mientras **Suavizado de bordes** está en Temporal, como está a menos que lo
    hayas cambiado.
 2. **Sombras de luces interiores**, **Sombra cercana**, **Relieve de superficies**, **Superficie del agua** y
    **Luz en el aire**, en **Luz y cielo**: elige el nivel simplificado, o desactívalos.
-3. **Efectos** (el nivel más ligero, si el juego se pone lento cerca de humo, lluvia o incendios) y **Gente
+3. **Efectos** (el nivel más ligero, si el juego se pone lento cerca de humo, lluvia o fuego) y **Gente
    en la plaza** (menos personas en la plaza), en la misma parte.
 4. En un planeta: **Calidad de las nubes**, en la misma parte, y en **Distancias de detalle por tipo de
    objeto**, hasta qué distancia se dibujan los árboles como modelos 3D, y cuántos a la vez.
 
 Si el juego se cierra solo una y otra vez, haz clic derecho en su ícono junto al reloj y elige **Iniciar con
-los ajustes más sencillos**: eso cambia el juego una sola vez, y tus propios ajustes se conservan.
+los ajustes más sencillos**: eso vale solo para ese inicio del juego, y tus propios ajustes se conservan.
 
 **Para la mejor imagen**, presiona uno de los **Preajustes** de la parte de arriba. **Todo en su mejor
 nivel** se queda elegido: cada ajuste está en el nivel más alto que esta computadora aguanta, también cuando

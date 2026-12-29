@@ -32,7 +32,7 @@
     "steps/find_it/detail/0": "Van a una carpeta HumanityOS dentro de tu carpeta Imágenes hasta que presiones Elegir una carpeta. Cada una lleva en su nombre la fecha, la hora y el lugar, como 2026-12-24 18-05-33 Cocina.",
     "worked_if/0": "Tu foto está en la carpeta, con la fecha, la hora y el lugar en su nombre.",
     "problems/p_does_nothing/sign": "P no hace nada.",
-    "problems/p_does_nothing/why": "El modo foto se abre solo mientras caminas por el mundo, sin ninguna página, chat ni herramienta de construcción abiertos, y no mientras la cámara gira a tu alrededor.",
+    "problems/p_does_nothing/why": "El modo foto solo se abre mientras caminas por el mundo, sin ninguna página, chat ni herramienta de construcción abiertos, y no mientras la cámara gira a tu alrededor.",
     "problems/p_does_nothing/fix": "Cierra lo que esté abierto. Si la cámara gira a tu alrededor, presiona V para ver con tus propios ojos. Luego presiona P otra vez. Si sigue sin hacer nada, busca Modo foto en Configuración, Controles: tal vez cambiaron su tecla.",
     "problems/not_saved/sign": "Dice “La foto no se guardó”, o no aparece nada.",
     "problems/not_saved/why": "El juego no pudo escribir en la carpeta: las palabras que siguen dicen por qué. Si no aparece nada, tal vez cambiaron la tecla, o la está usando otro programa.",

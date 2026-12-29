@@ -90,7 +90,7 @@ agricultura (un solo modelo hace crecer todos los cultivos), criar animales, coc
 construir una casa e instalar sus cables y su plomería, manejar vehículos terrestres,
 cuidar tu cuerpo (con sus signos vitales en medidores a escala real), entrenar 90 habilidades de 11
 familias, y misiones de supervivencia que enseñan el procedimiento real. Ninguna es obligatoria:
-puedes tomar lo que necesites del almacén de la nave en lugar de hacerlo, automatizarlo, compartirlo
+en lugar de hacerla, puedes tomar lo que necesites del almacén de la nave, automatizarla, compartirla
 con un grupo o dejar que funcione en segundo plano. En el juego no hay dinero: nada tiene precio, y lo
 que no necesitas lo devuelves.
 Más: [activities.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/activities.md).
