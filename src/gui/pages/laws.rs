@@ -134,7 +134,7 @@ fn rule_row(ui: &mut egui::Ui, theme: &Theme, r: &Rule, with_category: bool) {
             } else {
                 r.summary.clone()
             };
-            ui.add(
+            let _line = ui.add(
                 egui::Label::new(
                     RichText::new(preview)
                         .color(theme.text_secondary())
@@ -142,6 +142,13 @@ fn rule_row(ui: &mut egui::Ui, theme: &Theme, r: &Rule, with_category: bool) {
                 )
                 .truncate(),
             );
+            // The start of the summary, cut in every language where the line ends: the row opens to all of
+            // it (`every_law_opens_to_its_whole_summary_in_spanish`), so the fit test lets it be cut. The
+            // line of a rule nobody has checked opens to no summary and is not marked.
+            #[cfg(test)]
+            if !r.is_gated() {
+                crate::gui::translation_fit_tests::preview(&_line);
+            }
         },
         |ui| {
             ui.add_space(theme.spacing_xs);
@@ -379,6 +386,51 @@ mod tests {
             assert_eq!(has(&shapes, t("laws.level_empty")), shows, "{chosen}: a town without a law of its own says so");
             assert_eq!(has(&shapes, t("laws.place_none")), !shows, "{chosen}");
         }
+    }
+
+    /// EVERY LAW CAN BE READ WHOLE IN EVERY LANGUAGE (2026-12-28): a row's one line may be cut, in Spanish
+    /// sooner than in English, because pressing the row's arrow shows the summary whole. Each law of the
+    /// file, its row opened, in Spanish: all of its summary under the row, not shortened, inside the window.
+    #[test]
+    fn every_law_opens_to_its_whole_summary_in_spanish() {
+        assert!(humanity_core::i18n::set_language("es"));
+        let laws = crate::gui::laws::install();
+        let slavery = laws.rules.iter().find(|r| r.id == "earth-slavery").expect("the law on slavery");
+        assert!(slavery.summary.contains("país"), "in Spanish: {}", slavery.summary);
+        let ctx = crate::gui::headless::context();
+        crate::gui::install_fonts(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        let mut unread = Vec::new();
+        for r in laws.rules.iter().filter(|r| !r.is_gated()) {
+            let mut shapes = Vec::new();
+            for _ in 0..2 {
+                let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(960.0, 2_000.0))), ..Default::default() };
+                shapes = ctx.run_pass(input, |ctx| {
+                    egui::Area::new(egui::Id::new(("one law", &r.id))).fixed_pos(egui::pos2(20.0, 20.0)).show(ctx, |ui| {
+                        ui.set_width(800.0);
+                        let id = ui.make_persistent_id(("law", r.id.as_str()));
+                        let mut row = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, false);
+                        row.set_open(true);
+                        row.store(ui.ctx());
+                        rule_row(ui, &theme, r, false);
+                    });
+                }).shapes;
+            }
+            // The row's own line stands first; what counts is the text under it.
+            let whole = shapes.iter().any(|c| match &c.shape {
+                egui::Shape::Text(t) => {
+                    let all = t.visual_bounding_rect();
+                    t.galley.text() == r.summary && !t.galley.elided && all.top() > 36.0 && c.clip_rect.expand(1.0).contains_rect(all)
+                }
+                _ => false,
+            });
+            if !whole {
+                unread.push(r.title.clone());
+            }
+        }
+        humanity_core::i18n::set_language("en");
+        assert!(unread.is_empty(), "opened, and still not whole: {unread:?}");
     }
 
     /// WHERE WE ARE AND WHERE WE WANT TO GO ARE NEVER ONE LIST: real laws under their heading, Earth's

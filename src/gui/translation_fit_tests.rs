@@ -10,6 +10,9 @@
 //! - over: words are written over other words;
 //! - broken: a word goes on in the next line, because its place is narrower than the word;
 //! - short: shortened with "...", which a page may do on purpose (the whole shows on hover).
+//!
+//! A page may mark one line as a [`preview`]: the start of a longer text that its row opens to. That line may be
+//! shortened in any language; every other fault of it counts, and every other text on the page.
 
 use crate::gui::ui_snapshots::{demo_state, strip_box_tint, wip_strip_frame};
 use crate::gui::{GuiPage, GuiState};
@@ -64,6 +67,20 @@ fn painted(shape: &egui::Shape, clip: Rect, found: &mut Vec<Painted>) {
     }
 }
 
+/// A page says here that `line` is a preview: the start of a longer text, on a row that opens to all of it. Only
+/// for such a row, with a test of its own that the row does open to the whole text in the longer language
+/// (`laws.rs`: `every_law_opens_to_its_whole_summary_in_spanish`).
+pub(in crate::gui) fn preview(line: &egui::Response) {
+    let now = line.ctx.cumulative_pass_nr();
+    line.ctx.data_mut(|d| {
+        let marked = d.get_temp_mut_or_default::<(u64, Vec<Rect>)>(egui::Id::new("fit test previews"));
+        if marked.0 != now {
+            *marked = (now, Vec::new());
+        }
+        marked.1.push(line.rect);
+    });
+}
+
 /// Is one text written over another? Line by line: a sentence that begins beside a button and goes on
 /// below it is not, though one box around all of the sentence would take the button in.
 fn over(a: &Painted, b: &Painted) -> bool {
@@ -73,8 +90,8 @@ fn over(a: &Painted, b: &Painted) -> bool {
     }))
 }
 
-/// The faults of a page in the language chosen, in a window of `size` points.
-fn faults(page: &Page, size: egui::Vec2) -> Vec<String> {
+/// The faults of a page in the language chosen, in a window of `size` points, with what `also` draws on it.
+fn faults(page: &Page, size: egui::Vec2, also: &dyn Fn(&egui::Context)) -> Vec<String> {
     let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let mut theme = crate::gui::theme::load_theme();
@@ -96,10 +113,12 @@ fn faults(page: &Page, size: egui::Vec2) -> Vec<String> {
             } else {
                 wip_strip_frame(c, &mut theme, &mut state, page.1);
             }
+            also(c);
         }));
     }
     let mut texts = Vec::new();
     out.expect("a frame").shapes.iter().for_each(|c| painted(&c.shape, c.clip_rect, &mut texts));
+    let previews = ctx.data(|d| d.get_temp::<(u64, Vec<Rect>)>(egui::Id::new("fit test previews"))).unwrap_or_default().1;
     let say = |w: &str| w.chars().take(70).collect::<String>().replace('\n', " ");
     let mut wrong = Vec::new();
     let mut seen: Vec<&Painted> = Vec::new();
@@ -112,7 +131,9 @@ fn faults(page: &Page, size: egui::Vec2) -> Vec<String> {
             }
             continue;
         }
-        if t.short {
+        if t.short && previews.iter().any(|p| p.expand(2.0).contains_rect(t.all)) {
+            // Its row opens to all of it.
+        } else if t.short {
             wrong.push(format!("short: {:?}", say(&t.words)));
         } else if t.all.right() - shown.right() > 2.0 || t.all.right() - size.x > 2.0 {
             wrong.push(format!("cut: {:?}, {:.0} of {:.0}", say(&t.words), shown.width(), t.all.width()));
@@ -141,9 +162,9 @@ fn a_page_holds_in_spanish_as_in_english() {
         let tall = if page.1 == GuiPage::Settings { 40_000.0 } else { 8_000.0 };
         for size in [vec2(1280.0, 720.0), vec2(1280.0, tall), vec2(960.0, tall)] {
             humanity_core::i18n::set_language("en");
-            let english = faults(&page, size);
+            let english = faults(&page, size, &|_| {});
             assert!(humanity_core::i18n::set_language("es"));
-            let spanish = faults(&page, size);
+            let spanish = faults(&page, size, &|_| {});
             humanity_core::i18n::set_language("en");
             let kinds = |list: &[String]| ["gone", "cut", "over", "broken", "short"].map(|k| list.iter().filter(|l| l.starts_with(k)).count());
             let (en, es) = (kinds(&english), kinds(&spanish));
@@ -154,4 +175,30 @@ fn a_page_holds_in_spanish_as_in_english() {
         }
     }
     assert!(report.is_empty(), "{} places:{}", report.len(), report.join(""));
+}
+
+/// ONLY A MARKED LINE MAY BE SHORTENED (2026-12-28): the same line on the Laws page, short enough in English and
+/// too long in Spanish, is a fault, though the page's own previews are not; marked, it is none.
+#[test]
+fn a_shortened_line_on_the_laws_page_is_a_fault_unless_it_is_marked() {
+    let page: Page = ("Laws".into(), GuiPage::Laws, Box::new(|_| {}));
+    let short = |code: &str, marked: bool| {
+        assert!(humanity_core::i18n::set_language(code));
+        let words = if code == "es" { "Una ley que no cabe en un sitio tan estrecho" } else { "A law" };
+        let found = faults(&page, vec2(1280.0, 720.0), &|c| {
+            egui::Area::new(egui::Id::new("a line")).order(egui::Order::Foreground).fixed_pos(egui::pos2(500.0, 300.0)).show(c, |ui| {
+                ui.set_max_width(120.0);
+                let line = ui.add(egui::Label::new(words).truncate());
+                if marked {
+                    preview(&line);
+                }
+            });
+        });
+        humanity_core::i18n::set_language("en");
+        found.into_iter().filter(|f| f.starts_with("short")).collect::<Vec<_>>()
+    };
+    let (english, spanish, marked) = (short("en", false), short("es", false), short("es", true));
+    assert_eq!(spanish.len(), english.len() + 1, "in English {english:?}, in Spanish {spanish:?}");
+    assert!(spanish.iter().any(|f| f.contains("Una ley que no cabe")), "{spanish:?}");
+    assert_eq!(marked.len(), english.len(), "marked: {marked:?}");
 }
