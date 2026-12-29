@@ -218,7 +218,12 @@ pub(crate) fn hear(gui: &mut GuiState, answer: &HomeAnswer) {
     if let Some(why) = answer.refused {
         tell(gui, crate::gui::pages::where_you_live::refused_words(why, answer.wait_s), false);
     } else if let Some(home) = answer.plot.as_ref().filter(|_| answer.chose) {
-        let words = moved_in(gui, tf("home_map.you_live", &[("address", &home_words(&home.id, home.number))]));
+        let mut words = tf("home_map.you_live", &[("address", &home_words(&home.id, home.number))]);
+        // Said this once: somebody whose old home went while they were away has their things back.
+        if let Some(went) = &answer.went {
+            add_sentence(&mut words, &crate::gui::pages::where_you_live::went_words(went, true));
+        }
+        let words = moved_in(gui, words);
         tell(gui, words, true);
     } else if gui.homes.home_map.asking_a_place() && here {
         // The page says where they stand now by itself.
@@ -377,8 +382,10 @@ mod tests {
         for may_reset in [true, false] {
             gui.homes.move_house_asked = Some(Instant::now());
             let home = humanity_ship::starts::HeldHome { id: "r0-20-1".into(), kind: "homestead".into(), start: "homestead".into(), number: Some(3) };
-            hear(&mut gui, &HomeAnswer { plot: Some(home), chose: true, may_reset, ..said(Some(true)) });
+            let went = may_reset.then_some(humanity_ship::starts::HomeWent { days: 30, kept: 1 });
+            hear(&mut gui, &HomeAnswer { plot: Some(home), chose: true, may_reset, went, ..said(Some(true)) });
             let told = gui.shell.pending_notices.pop().expect("told where they live");
+            assert_eq!(told.contains("what does not fit here is kept for you"), may_reset, "and what became of their old home's things: {told}");
             assert_eq!(told.ends_with(t("home_map.may_reset_short")), may_reset, "{told}");
         }
 
