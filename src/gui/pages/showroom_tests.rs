@@ -659,6 +659,14 @@ fn both_ends_of_a_slider_stand_on_its_line() {
         let (ctx, theme, mut gs) = operator_picker(w, h);
         gs.build.showroom_mode = 1;
         gs.build.showroom_return_to_picker = true;
+        use humanity_core::player_look::{DetailBlock, DetailSliderView, SliderBlock, HAIR};
+        let ends = |id: &str, low: &str, high: &str| DetailSliderView { id: id.into(), low: low.into(), high: high.into(), single: false, paired: false };
+        let hair = vec![ends("hair_length", "shorter", "longer"), ends("hair_curl", "straighter", "curlier"), ends("hair_volume", "flatter", "fuller")];
+        let build = SliderBlock { group: "build".into(), sliders: vec!["muscle".into(), "weight".into(), "proportions".into()], shares: false };
+        let body = gs.player.appearance.body_type.clone();
+        gs.player.characters.body_sliders = [(body.clone(), vec![build])].into_iter().collect();
+        gs.player.characters.detail_sliders = [(body, vec![DetailBlock { group: HAIR.into(), sliders: hair }])].into_iter().collect();
+        gs.player.characters.grown_hair = [gs.player.appearance.hair_style.clone()].into_iter().collect();
         gs.player.appearance.detail.insert("hair_length".into(), 1.0); // Its group opens by itself.
         picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
         let out = picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
@@ -677,6 +685,11 @@ fn both_ends_of_a_slider_stand_on_its_line() {
             let (l, r) = (at(low), at(high));
             assert!((l.center().y - r.center().y).abs() < 2.0 && r.left() > l.right() && r.right() <= w, "at {w}: {low} {l:?}, {high} {r:?}");
         }
+        // ONE column, and the stage has the rest: at least three fifths of the window, and the figure stands in the middle of it.
+        let d = drawn();
+        assert!(d.where_.left() >= 0.6 * w && d.where_.width() >= 379.5, "at {w} the stage is {} points wide", d.where_.left());
+        assert!((shift_for(&d) - (d.where_.left() / w - 1.0)).abs() < 1.0e-3, "at {w} the lens is moved by {}", shift_for(&d));
+        assert!(at(t("characters.done")).bottom() < 80.0, "Done is in reach at the top");
     }
 }
 

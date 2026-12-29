@@ -36,7 +36,7 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     wall.drawn = pass;
     let (seed, picked, was) = (wall.seed, wall.picked.clone(), wall.take);
 
-    ui.label(RichText::new(t("characters.faces")).strong().color(theme.text_primary()));
+    super::rows::section(ui, theme, t("characters.faces"));
     super::hint(ui, theme, &tf("characters.faces_note", &[("n", &faces.most)]));
     let mut take = was;
     ui.horizontal_wrapped(|ui| {

@@ -323,6 +323,8 @@ Each line is written the way a player would hear it; the release notes and
 - While the 3D world gets ready, its progress sits in the green corner at the bottom left, so every page stays free to use.
 - Footsteps and doors are soft, and doors far away are quiet.
 - Edit look has two tabs, Appearance and Wardrobe, and every number can be typed: a height as 1.72 m, 172 cm or 5'8.
+- Edit look fits half a screen: one tidy column, clear section names, and Done always in reach.
+- People stand straighter: they lean half as far onto one leg.
 - A mirror hangs by the map in the town square: press E to change how you look, as a guest of a server too.
 - None in the wardrobe really takes a piece off, down to the space suit.
 - The middle of the ship is open from ring to ring.
