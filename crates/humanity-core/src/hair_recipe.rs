@@ -90,7 +90,7 @@ impl Far {
     /// How many of a head's `strips` are kept, and how many times as wide each then is.
     pub fn keeps(&self, strips: usize) -> (usize, f32) {
         let kept = ((strips as f32 * self.share).ceil() as usize).min(self.most).min(strips);
-        (kept, (strips as f32 / kept.max(1) as f32).powf(self.spread))
+        (kept, crate::det_math::powf(strips as f32 / kept.max(1) as f32, self.spread))
     }
 
     /// The most points and indices one head of it takes.
