@@ -67,10 +67,13 @@
     {
       "id": "picture",
       "kind": "do",
-      "text": "To show what you saw, take a screenshot and post it in Chat with the report's number (Bug #12, say).",
+      "text": "To show what you saw, press F12 while it is on your screen, then post the picture in Chat with the report's number (Bug #12, say).",
       "short": false,
-      "detail": ["A report carries words only for now. The chat's attach button sends pictures."],
-      "cites": ["page"]
+      "detail": [
+        "A report carries words only for now. The chat's attach button sends pictures.",
+        "F12 saves a picture of what is on the screen, in a HumanityOS folder in your Pictures folder until you choose another (Settings, Graphics, Image). A notice says where it went."
+      ],
+      "cites": ["page", "pictures"]
     }
   ],
   "worked_if": [
@@ -112,9 +115,17 @@
       "dated": "undated",
       "read": "2026-12-16",
       "note": "Bugs is an item of the Dev category, page id bugs."
+    },
+    {
+      "key": "pictures",
+      "in_project": "src/engine/pictures.rs",
+      "title": "The key that saves a picture of the screen",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "F12 as shipped (screenshot in data/keybinds.toml), on every page; the folder is chosen in Settings, Graphics, Image (src/gui/pages/settings/pictures.rs)."
     }
   ],
-  "review": { "status": "sourced", "hash": "79469155cecc4d612fe52e429fa98ed23a73295040154b647455639eaadef37d", "checked": "2026-12-16", "by": "written from the code (AI)", "person": null },
+  "review": { "status": "sourced", "hash": "59e6dba4c2c00b4aefff005b9aff79ef9be55a5cf97c1465385d225ace3c76d6", "checked": "2026-12-26", "by": "written from the code (AI)", "person": null },
   "written_by": "ai",
-  "updated": "2026-12-16"
+  "updated": "2026-12-26"
 }

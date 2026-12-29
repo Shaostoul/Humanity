@@ -23,13 +23,13 @@ life-OS, but:
 - Federated, anyone can host a server; users keep their identity across all servers
 - Free and open source (the code under the AGPL, the Library under CC BY-SA, the data CC0), no permission required to use, fork, or deploy
 
-What's live right now (checked against the menu and the code 2026-12-21): chat rooms,
+What's live right now (checked against the menu and the code 2026-12-21, the game's pages again 2026-12-26): chat rooms,
 end-to-end encrypted direct messages, voice and video calls, streaming (Watch and Studio),
 friends, organisations (members and roles; their decisions are being rebuilt after review
 and are not in the app yet), tasks, the marketplace, files, the wallet, maps, notes, a
 calendar, music, the Library with its how-tos, and the game (your character with its
-skills, quests and crafting, your home, the colony it stands in, and a market for
-trading game items with other players), on the desktop, the website, and an Android phone app that is
+skills and quests, your home, the Workshop where you make things, and the colony your home
+stands in), on the desktop, the website, and an Android phone app that is
 in testing. [Every Page of HumanityOS](/library#every-page) lists them all. See
 **[docs/STATUS.md](https://github.com/Shaostoul/Humanity/blob/main/docs/STATUS.md)** for the full, currently-accurate feature inventory
 and **[docs/ROADMAP.md](/library#roadmap)** for what's coming next; both are living

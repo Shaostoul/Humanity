@@ -51,9 +51,10 @@ Your Electrical Work Stops](where_your_electrical_work_stops.md).
 **911 and the Disaster Distress Helpline are numbers in the United
 States.** Anywhere else, wherever this guide says 911, call your own
 number for the ambulance, the fire service or the police. [First Aid Until
-Help Arrives](first_aid_until_help_arrives.md) lists them for Hong Kong,
-Macao, mainland China, Singapore and Taiwan, and [Mental Health Under
-Strain](mental_health_under_strain.md) has their crisis lines.
+Help Arrives](first_aid_until_help_arrives.md) lists them for more than 40
+countries and places, and [Mental Health Under
+Strain](mental_health_under_strain.md) has crisis lines for Hong Kong,
+Macao, mainland China, Singapore and Taiwan.
 
 ## What this guide is, and what it is not
 

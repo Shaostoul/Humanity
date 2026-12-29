@@ -98,7 +98,7 @@ Anyone can host a server. Servers are meeting places, not gatekeepers. Your iden
 - Blocking (it also hides a blocked person in the game), safety settings and reports
 - Key cards, so a private message is only ever sealed to a key the person signed themselves; recovery through trusted people
 - Profiles with a bio and social links
-- The Market (listings, trades in progress, trade history), Tasks, Notes, Calendar, Stuff (what you own and where it is), Files, the Library, How-to, Laws and governance votes
+- The Market (a directory of offers, listings with reviews and seller ratings), Tasks, Notes, Calendar, Stuff (what you own and where it is), Files, the Library, How-to, Laws and governance votes
 - Federation between servers (phases 1 and 2), live between two servers
 - The desktop app, one Rust program for the platform and the game, on Windows, macOS and Linux, with auto-updates; an early Android app; the website, installable as a web app
 - The 3D world in the desktop app: a planet-scale Earth with weather, oceans and the sky, farming, cooking, crafting, building and a multi-deck ship, played solo today with local saves

@@ -1,6 +1,7 @@
 # Changing keys
 
-**Checked against the code 2026-12-11 (version 0.1589.7).** Read [modding-basics.md](/library#modding-basics)
+**Checked against the code 2026-12-11 (version 0.1589.7); again 2026-12-26: the light, photo mode, picture and debug
+console keys (`data/keybinds.toml`).** Read [modding-basics.md](/library#modding-basics)
 first if you have not edited a game file before.
 
 Every key the HumanityOS desktop app reads (walking, jumping, opening the inventory, the developer
@@ -15,6 +16,16 @@ A few words first:
 - A **binding** is the list of keys that do one action. `sprint` has two: either Shift key works.
 - A **combination** (the files call it a chord) is a key pressed while Ctrl, Shift or Alt is held,
   like Ctrl+Z.
+
+To see the keys, hold **F1** on any screen: it lists the ones that work there, as you have set them. These came in
+December 2026, so an older list may lack them or have them wrong:
+
+| Key | What it does | Its name in the files |
+|---|---|---|
+| L | turns on the best light you carry (a headlamp, a flashlight, a lantern), or a small flashlight if you have none | `held_light` |
+| P | photo mode: a camera of its own beside you | `photo_mode` |
+| F12 | saves a picture of the screen, on every page and in the game | `screenshot` |
+| F7 | the debug console, which was on F12 before | `debug_console` |
 
 ## Way 1: Settings > Controls
 
@@ -68,7 +79,7 @@ directly.
 
 5. Save the file.
 
-What you should see: a message at the corner of the screen, "keybinds.toml was read again: its keys
+What you should see: a message on the screen, "keybinds.toml was read again: its keys
 work now." Press the new key in the game. (If what you saved gives every action the keys it already
 had, nothing changed, and no message appears.)
 
@@ -102,6 +113,10 @@ creature_editor = []                    # no key at all
 - **One key does one thing.** In your own file, giving a key to an action takes it away from
   whichever action the defaults gave it to. Writing the same key for two actions in your own file is
   a mistake the game refuses.
+- **Two keys do more than one thing by themselves.** `drop_thing` (T) held puts down what is in your hand; tapped it
+  takes back what you put down or hold out, or says no thanks to what somebody holds out to you. `interact` (E, the Use
+  key) uses, picks up, takes or gives, by what is in front of you. Change the line and all of it goes along.
+  (Checked against the code 2026-12-26.)
 - The `[group]` headings in your file are only there to make it readable: an action can sit under
   any of them.
 - Inside a text box (chat, a search field), keys keep their usual meaning: typing, Enter, the

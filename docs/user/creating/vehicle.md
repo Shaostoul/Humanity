@@ -63,7 +63,7 @@ The easiest way to make something new is to copy something that already works an
 
 ## Seeing it in the game
 
-You do not need to restart. The game reads `kits.ron`, `items.csv` and `recipes.csv` when it starts up, and while it runs it reads them again about a third of a second after you save one of them. A message at the corner of the screen says "Data files read again:" and names the files. A vehicle already standing in the world looks its entry up all the time, so a new size or speed shows on it at once. Two things do not follow an edit at once: which vehicles a brand-new home starts with (`starter: true`) is read only when the game starts, and a vehicle you summon keeps the speed it had when you called it until it arrives.
+You do not need to restart. The game reads `kits.ron`, `items.csv` and `recipes.csv` when it starts up, and while it runs it reads them again about a third of a second after you save one of them. A message on the screen says "Data files read again:" and names the files. A vehicle already standing in the world looks its entry up all the time, so a new size or speed shows on it at once. Two things do not follow an edit at once: which vehicles a brand-new home starts with (`starter: true`) is read only when the game starts, and a vehicle you summon keeps the speed it had when you called it until it arrives.
 
 If you save a file the game cannot read, it keeps the vehicle list it had, and the message names the file and what is wrong.
 

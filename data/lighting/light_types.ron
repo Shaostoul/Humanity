@@ -4,8 +4,9 @@
 // along its whole length (v0.786). color is linear RGB; lumens is how much light it gives, the
 // number on a lamp's box (a good LED gives about 120 for each watt); range is how far it reaches in
 // metres. panel_m is the side of a flat square panel: it is drawn as one, and a mirror-smooth surface
-// reflects one (0 = a round bulb). Add a light by adding a line here -- the construction
-// editor lists every entry in its Add picker.
+// reflects one (0 = a round bulb). The construction editor lists every entry in its Add picker.
+// This file is built into the program (src/renderer/light.rs), so the game you downloaded does not
+// read a change to it: a lamp added here shows once the program is built again from its source.
 [
     ( id: "ceiling_panel", name: "Ceiling Panel", kind: Point, watts: 18.0,
       color: (1.0, 0.95, 0.85), lumens: 2160.0, range: 7.0, panel_m: 0.6,

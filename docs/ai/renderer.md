@@ -7,8 +7,8 @@ carries planet-scale positions. Before fencing a visual increment, also read CLA
 Moved from `CLAUDE.md` on 2026-10-23 with the wording unchanged; CLAUDE.md keeps a one-line
 version of each rule.
 
-**What the renderer lacks and the order to build it** (anti-aliasing and upscaling first, then
-reflections, then skin and cloth): `docs/design/renderer-roadmap.md`. Its section 1 lists the limits
+**What the renderer lacks and the order to build it** (most rungs are built since 2026-12-23;
+reflections on polished floors, wet ground and metal outdoors are the largest left): `docs/design/renderer-roadmap.md`. Its section 1 lists the limits
 every new pass lives in: 14 of the 16 sampled textures a stage already bound (recounted 2026-12-22) in the megashader, 6 of
 8 storage buffers, 32 bytes of colour targets a pass, no sampler LOD bias in wgpu, ray queries
 only behind wgpu's experimental feature (wgpu 30 offers `EXPERIMENTAL_RAY_QUERY` on DirectX 12 too,

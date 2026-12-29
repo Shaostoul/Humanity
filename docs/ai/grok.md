@@ -106,7 +106,7 @@ these from start to end, the next one each day, as a person who needs the thing 
 
 The first bot tests whether the site works. This one tests whether what it teaches is **true**. HumanityOS ships
 some 300 Library documents, step-by-step how-tos (some about things that can kill), and the emergency
-numbers of 23 countries. Claude sessions wrote most of it from sources, and the how-tos say so themselves:
+numbers of 37 countries and places. Claude sessions wrote most of it from sources, and the how-tos say so themselves:
 "Sourced, not reviewed yet". A wrong dose or phone number can hurt someone, and no test of ours reads the
 source again. You can, on the live web, and you are a different model. Two documents a day, in this order:
 

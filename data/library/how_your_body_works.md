@@ -57,18 +57,18 @@ before you need them:
   judgment-free support for mental health, substance use, and more", by
   text, call or chat.
 
-**These three are American numbers.** Anywhere else, wherever this guide
-says 911, call the ambulance for the place you are in. [First Aid Until
-Help Arrives](/library#first-aid-until-help-arrives) has the emergency numbers
-for Hong Kong, Macao, mainland China, Singapore and Taiwan, with the
-poison lines we could confirm, and [Mental Health Under
-Strain](/library#mental-health-under-strain) has their crisis lines. Somewhere
-else, find yours today, before you need it. Where this guide says to call a
-doctor and you have none to ring, go to a hospital, and at night to its
-emergency department (general practice). And take a first-aid and CPR class if you can. The CDC notes that
-bystanders trained in CPR or in using a defibrillator may be able to help
-someone whose heart has stopped until emergency medical personnel arrive.
-A class is where you learn the hands-on part; no page can teach it.
+**These three are American numbers.** Anywhere else, wherever this guide says
+911, call the ambulance for the place you are in. [First Aid Until Help
+Arrives](/library#first-aid-until-help-arrives) has the emergency numbers for more
+than 40 countries and places, with the poison lines we could confirm, and
+[Mental Health Under Strain](/library#mental-health-under-strain) has crisis lines for
+Hong Kong, Macao, mainland China, Singapore and Taiwan. Somewhere else, find
+yours today, before you need it. Where this guide says to call a doctor and you
+have none to ring, go to a hospital, and at night to its emergency department
+(general practice). And take a first-aid and CPR class if you can. The CDC notes
+that bystanders trained in CPR or in using a defibrillator may be able to help
+someone whose heart has stopped until emergency medical personnel arrive. A
+class is where you learn the hands-on part; no page can teach it.
 
 ## One body, many systems
 
@@ -244,6 +244,12 @@ marrow make the blood cells. Muscles do almost all the moving, hold your
 posture, keep joints stable, and make heat: nearly 85 percent of the heat
 the body produces comes from muscle contraction, which is why shivering
 warms you.
+
+To see where the large muscles lie, open the look editor in the game (on
+the Avatar page, **Choose who and where**, then **Edit look**) and unfold
+**Muscles** under Face and body details. It has a slider for each of
+thirteen muscles. Rest the pointer on one to read what that muscle does,
+and move it to see the muscle grow or shrink.
 
 **How it fails:** injuries are covered in their own guides. Sudden weakness
 or numbness, especially on one side of the body, is not a muscle problem;
@@ -743,7 +749,7 @@ timescales, and leaves out nearly everything that can go wrong inside one.
   rehydration solution puts back all of a drink's water, plain water
   three quarters and sugary or caffeinated drinks half. You start with
   four sachets of Oral Rehydration Salts: mix one whole sachet into each
-  litre of water (Crafting, Mix Oral Rehydration Solution), and with any
+  litre of water (on the Workshop page, Mix Oral Rehydration Solution), and with any
   other packet use exactly the amount of water it says. Antibiotics do not help it,
   and no medical item ends it. The game tells you when it starts, what
   helps, and when it has passed. Eating spoiled food again while you

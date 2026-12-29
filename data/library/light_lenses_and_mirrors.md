@@ -391,7 +391,19 @@ and machines leave most of optics out.
   manual's figure; the shader stores the 2 percent, not the index. It
   reflects more and more towards a low, grazing angle, the way the Navy
   manual says glass reflects more of the light that strikes it at a
-  glancing angle. Its reflection is drawn from the game's own sky.
+  glancing angle. Near you it mirrors the shore and the boats too, and
+  farther off the game's own sky.
+- **Water bends light, by Snell's law.** Near the shore of a sea, a lake
+  or a river you can see the bottom through the water, bent as water with
+  an index of 1.333 bends it, so it looks shallower than it is
+  (Settings > Graphics > Water surface, Full or Simplified).
+- **Photo mode has a lens.** In the world, press P: a longer lens brings
+  far things near and sees less of the view, and with **Blur what is out
+  of focus** on, a smaller number under Opening (f) opens the lens and
+  leaves less in focus, as on a real camera.
+- **Your eyes get used to the light.** Walk from a bright street into a
+  dim room and the picture is dark at first, then clears. By starlight it
+  has hardly any colour, as for real eyes.
 - **Grow lights cover a fixed area.** A powered grow light lights an
   area of crop set by its watts: a 100 watt light covers about 0.58
   square metres of a crop that needs the game's reference amount of
@@ -420,8 +432,7 @@ and machines leave most of optics out.
   and anything you made is gone at the next start.
 
 What the game does not model, so you do not learn it from the game:
-water that looks shallower than it is, lenses and focusing, burning
-glasses, rainbows, and the danger of looking at the sun. In the game
+lenses you can hold, burning glasses, rainbows, and the danger of looking at the sun. In the game
 you can look straight at the sun and nothing happens. Do not carry that
 habit outside.
 
@@ -575,7 +586,12 @@ pages were read on 3 October 2026.
   the Graphics settings in `src/gui/pages/settings.rs`).
 - The water: `WATER_F0 = 0.02` (water's reflectance straight on; its
   comment gives the source as an index of 1.33) and `water_shade` in
-  `assets/shaders/pbr/20-surface-detail.wgsl`.
+  `assets/shaders/pbr/20-surface-detail.wgsl`. Near you (checked
+  2026-12-26): `SEA_INDEX`, the bending and the mirror in
+  `assets/shaders/pbr/92-clear-water.wgsl`.
+- Photo mode's lens and its blur (checked 2026-12-26):
+  `src/engine/photo_mode.rs`, `src/renderer/camera_blur.rs`; how eyes get
+  used to the light: `src/renderer/exposure.rs`.
 - The grow lights: `data/garden/lighting.ron` (the 100 watt example and
   the 3 metre reach, marked as a game estimate) and
   `crates/humanity-systems/src/farming/lighting.rs`.
