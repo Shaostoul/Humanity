@@ -380,7 +380,8 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
 - **The ship's outside** has six files (2026-12-26), and a change shows as soon as you save: `data/ship/flower.ron`, the 39 big leaves before the disc, how long and wide they are, how far they lean in each
   position, and how they open; `armor_lotus.ron`, the steel petals round the bow; `still_ring.ron`, the one part that every joint is made of, its four
   sizes, and our ship as a list from bow to stern; `outside_look.ron`, the colors by day, how the hull is painted, and what glows on the dark side;
-  `outside_lamps.ron`, the lamps, their four colors and the edges they hang on; and `letters.ron`, the strokes of the letters that the
+  `outside_lamps.ron`, the lamps that show the way in four colors and the edges they hang on, and the ship's own lights, with the arc each shines
+  into and the beat of those that flash (a file that would flash more than once a second is refused); and `letters.ron`, the strokes of the letters that the
   ship's name on the hull is painted with. One with a slip in it will be
   left out and the built-in one used, with a line in the log that says what is wrong.
 

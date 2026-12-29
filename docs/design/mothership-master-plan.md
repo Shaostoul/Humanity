@@ -1768,13 +1768,13 @@ Code: `assets/shaders/leaf_film.wgsl`, `ship_metal.wgsl`, `src/renderer/big_leav
 
 | Light | Where | Seen from | Candela | Naked eye, up to |
 |---|---|---|---|---|
-| Red, steady | port: the end of the petal nearest nine o'clock, and the still ring before the disc | ahead to 22.5 degrees behind the side | 20 million | 10,000 km |
+| Red, steady | port: the end of the large petal nearest nine o'clock, seen from behind, and the still ring before the disc | ahead to 22.5 degrees behind the side | 20 million | 10,000 km |
 | Green, steady | starboard: the same at three o'clock | the same | 20 million | 10,000 km |
 | White, steady | the middle of the disc's back | the 135 degrees behind | 20 million | 10,000 km |
 | White flash, 0.2 s | the ends of all 39 petals, one row of 13 at a time, each row every 3 s | all round | 2 million, as the eye takes it | 3,200 km |
 | The petals' backs | ribs, hems and numbers glow as in front | behind | a share of the front's glow | as far as the front, less that share |
 
-The distances are the sea's rule with no air in between: the square root of the candela over 2 x 10^-7 lux. At 1 km such a light gives 20 lux, a well lit street, so it blinds nobody. All of them take about 4 MW; the glow takes 20.
+The distances are the sea's rule with no air in between: the square root of the candela over 2 x 10^-7 lux. At 1 km such a light gives 20 lux, a well lit street, so it blinds nobody. All of them take about 4.5 MW; the glow takes 20, and the backs as much again.
 
 **The rungs, each looked at in the game before the next:**
 
