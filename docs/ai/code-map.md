@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2913 Rust files (1,258,609 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,378 lines) under `web/`.
+2913 Rust files (1,258,608 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,378 lines) under `web/`.
 
 ## Folders
 
@@ -1647,7 +1647,7 @@
 - `conversation.rs` (116): What is open in the chat under its header: the Notices' list (chat/notices.rs) or a room's conversation, its notices, its rows and the box you type in. Main items: draw_open.
 - `dm_rows.rs` (114): HOW MUCH OF A MESSAGE THE DM LIST SHOWS (2026-11-03). Main items: Level, Levels, levels, preview_lines, picker, preview, DEFAULT_LINES.
 - `headings.rs` (49): The headings rooms stand under in the chat's list (2026-12-24, docs/design/chat-channels.md section 10): "The ship" over the ship's, the rings' and the towns' own rooms.
-- `inline_video.rs` (1108): Videos posted in chat, played inside their message (2026-11-06). Main items: Origin, Dock, PosterFetchForTest, FetchForTest, ChatVideos, draw_in_card, draw_video_window, sync_video_sound (+5 more).
+- `inline_video.rs` (1107): Videos posted in chat, played inside their message (2026-11-06). Main items: Origin, Dock, PosterFetchForTest, FetchForTest, ChatVideos, draw_in_card, draw_video_window, sync_video_sound (+5 more).
 - `keep_time.rs` (33): A room's keep time in the chat (2026-12-24, docs/design/chat-channels.md section 9): the words above the box you type in, and the lines that leave the screen when their time is up. Main items: kept_here, take_off.
 - `key_change.rs` (48): The chat page's half of key cards (2026-10-22, docs/design/key-cards.md): when the person a conversation is with signed a new encryption key, the notice saying so, with Accept, at the top of the co...
 - `left_panel.rs` (1899): The chat page's LEFT RAIL: the column of collapsible sections that decides what the centre panel is showing. Main items: draw_left_panel, server_folded, toggle_server_fold.
