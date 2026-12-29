@@ -199,8 +199,7 @@ misma opción está en Configuración > Básico > Tamaño de todo.
 
 **Para cambiar el idioma**, presiona el botón que está justo a su izquierda, que muestra en corto el
 idioma en uso (**EN** para inglés). Su lista da cada idioma con su propio nombre, y las palabras cambian
-en cuanto eliges uno. La misma opción está en Configuración > Básico > Idioma (en el sitio web,
-Configuración > App).
+en cuanto eliges uno. La misma opción está en Configuración > Básico > Idioma.
 
 **Cada página se explica sola.** En una computadora, la guía de una página está a su lado, a la derecha.
 **Plegar** la guarda, y la pestaña **Guía**, en el borde derecho de la página, la trae de vuelta; cada

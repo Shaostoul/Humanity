@@ -179,7 +179,7 @@ sizes: the change shows at once, on every page. The same choice is in Settings >
 
 **To change the language**, press the button just left of it, which shows the language in use in short
 (**EN** for English). Its list gives every language by its own name, and the words change as soon as you choose one. The same choice
-is in Settings > Basics > Language (on the website, Settings > App).
+is in Settings > Basics > Language.
 
 **Each page explains itself.** On a computer, a page's guide stands beside it, at the right. **Fold** puts it
 away, and the **Guide** tab at the right edge of the page brings it back; each page remembers what you chose. In a
