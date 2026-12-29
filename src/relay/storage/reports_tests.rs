@@ -169,9 +169,10 @@ fn counts_decisions_and_post_lookup() {
     file(&db, "r", "t2", "[]", 2_000);
     assert_eq!(db.reports_filed_since("r", 500).unwrap(), 2);
     assert_eq!(db.reports_filed_since("r", 1_500).unwrap(), 1, "only those after the time");
-    assert!(db.reported_since("r", "t1", 500).unwrap());
-    assert!(!db.reported_since("r", "t1", 1_500).unwrap(), "t1 was reported before then");
-    assert!(!db.reported_since("someone", "t1", 0).unwrap());
+    assert!(db.reported_since("r", "t1", false, 500).unwrap());
+    assert!(!db.reported_since("r", "t1", true, 500).unwrap(), "as somebody in the world they were not");
+    assert!(!db.reported_since("r", "t1", false, 1_500).unwrap(), "t1 was reported before then");
+    assert!(!db.reported_since("someone", "t1", false, 0).unwrap());
 
     let id = file(&db, "r", "t3", "[]", 3_000);
     assert!(db.report_record_decision(id, "admin", "mute", "n", 4_000).unwrap());

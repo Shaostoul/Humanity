@@ -49,7 +49,9 @@
   // (src/net/reach.rs ReachKind::ALL). voice_message joined on 2026-12-08
   // (docs/design/voice-messages.md): a dm_put flagged `voice_message`. (invite
   // stays a valid word in a pass for later: 10c.)
-  const REACH_KINDS = ['message', 'voice_message', 'call', 'give'];
+  // The last is no way in, but is asked and kept like one: who sees the person's name in the
+  // shared world (2026-12-25, docs/design/names-in-the-world.md).
+  const REACH_KINDS = ['message', 'voice_message', 'call', 'give', 'name'];
   // The kinds with a tick beside each friend in "People I choose" (10c-ii;
   // src/net/reach.rs ReachKind::TICKS). A voice message has no tick of its own:
   // it travels with the Message tick (REACH_TICK_WORDS.message), so a friend
@@ -57,15 +59,19 @@
   const REACH_TICK_KINDS = ['message', 'call', 'give'];
   // Narrowest first. Must match the relay's list.
   const REACH_AUDIENCES = ['nobody', 'chosen', 'friends', 'groups', 'anyone'];
+  // May `kind` be set to `audience`? A name is for nobody, for friends or for everybody.
+  const reachTakes = (kind, audience) => REACH_KINDS.includes(kind)
+    && (kind === 'name' ? ['nobody', 'friends', 'anyone'] : REACH_AUDIENCES).includes(audience);
   // A person with no saved settings (10c): messages, voice messages and gifts
-  // from friends, calls only from people they choose.
-  const REACH_DEFAULTS = Object.freeze({ message: 'friends', voice_message: 'friends', call: 'chosen', give: 'friends' }); // i18n-exempt: the settings' ids
+  // from friends, who also see the name, calls only from people they choose.
+  const REACH_DEFAULTS = Object.freeze({ message: 'friends', voice_message: 'friends', call: 'chosen', give: 'friends', name: 'friends' }); // i18n-exempt: the settings' ids
 
   const REACH_KIND_LABELS = Object.freeze({
     message: say('reach.kind.message'),
     voice_message: say('reach.kind.voice_message'),
     call: say('reach.kind.call'),
     give: say('reach.kind.give'),
+    name: say('reach.kind.name'),
   });
   const REACH_AUDIENCE_LABELS = Object.freeze({
     nobody: say('reach.audience.nobody'),
@@ -117,7 +123,7 @@
 
   /** One line under a row of the Safety page saying what the choice means ('' for a kind or audience it does not know). */
   function reachExplain(kind, audience) {
-    return REACH_KINDS.includes(kind) && REACH_AUDIENCES.includes(audience) ? say(`reach.meaning.${kind}.${audience}`) : '';
+    return reachTakes(kind, audience) ? say(`reach.meaning.${kind}.${audience}`) : '';
   }
 
   /**
@@ -128,7 +134,7 @@
     const out = {};
     for (const kind of REACH_KINDS) {
       const v = raw && typeof raw === 'object' ? raw[kind] : undefined;
-      out[kind] = REACH_AUDIENCES.includes(v) ? v : REACH_DEFAULTS[kind];
+      out[kind] = reachTakes(kind, v) ? v : REACH_DEFAULTS[kind];
     }
     return out;
   }
@@ -142,7 +148,7 @@
     if (!changes || typeof changes !== 'object') return null;
     const settings = {};
     for (const [kind, audience] of Object.entries(changes)) {
-      if (!REACH_KINDS.includes(kind) || !REACH_AUDIENCES.includes(audience)) return null;
+      if (!reachTakes(kind, audience)) return null;
       settings[kind] = audience;
     }
     if (Object.keys(settings).length === 0) return null;
@@ -222,18 +228,20 @@
    * gets through instead, in plain words. `settings` is {message,
    * voice_message, call, give} as the Safety page shows them (unknown words
    * read as the defaults), in the page's row order (Messages, Voice messages,
-   * Calls, Gifts), word for word as src/net/reach.rs `chosen_in_use_line`.
+   * Calls, Gifts; the name in the world, which no tick is about, is left out),
+   * word for word as src/net/reach.rs `chosen_in_use_line`.
    */
   function reachTicksInUse(settings) {
     const s = reachSettingsFrom(settings);
-    const used = REACH_KINDS.filter((k) => s[k] === 'chosen');
+    const ways = REACH_KINDS.filter((k) => reachTakes(k, 'chosen'));
+    const used = ways.filter((k) => s[k] === 'chosen');
     if (used.length === 0) return REACH_TICKS_UNUSED;
     let line = say('reach.in_use', { rows: reachListWords(used.map((k) => REACH_KIND_LABELS[k])) });
     // The other rows, grouped by their audience in the page's order, so two
     // rows on the same audience read as one sentence ("Messages and Gifts
     // are set to Friends"). The row names are plural nouns, so "are" fits each.
     const groups = [];
-    for (const kind of REACH_KINDS) {
+    for (const kind of ways) {
       if (s[kind] === 'chosen') continue;
       let g = groups.find((x) => x.audience === s[kind]);
       if (!g) groups.push(g = { audience: s[kind], kinds: [] });
@@ -280,7 +288,7 @@
     CONTACT_REQUEST_MARKER,
     REACH_TICK_LABELS, REACH_TICK_DEFAULTS, REACH_TICK_WORDS, REACH_EMPTY_MAY,
     REACH_TICKS_NOTE, REACH_TICKS_UNUSED,
-    reachExplain, reachSettingsFrom, reachSetFrame, reachAllows,
+    reachTakes, reachExplain, reachSettingsFrom, reachSetFrame, reachAllows,
     reachTicksFromMay, reachMayFromTicks, reachGrantsBeyond, reachListWords, reachTicksInUse,
     contactRequestText, isContactRequestText, contactRequestParse,
   };

@@ -409,6 +409,7 @@ impl RelayState {
             game_world.time_scale = s.world_time_scale;
             game_world.fleet_supply = super::handlers::ship_stores::FleetSupply::from_setting(&s.fleet_supply_mode);
         }
+        *game_world.crowd.names.change() = super::handlers::names_shown::Names::new(db.names_secret());
         super::handlers::shared_build::load_pieces(&mut game_world, &db); // the pieces built in its shared world (increment 5)
         super::handlers::homes_away::numbers_stay(&mut game_world, &db); // the homes' numbers, once they are written down
         let flood = crate::relay::flood::Flood::load(&db); // the owner's flood defense settings (flood.rs)

@@ -76,7 +76,7 @@ fn one_line(text: &str, max: usize) -> String {
     format!("{}...", flat.chars().take(max).collect::<String>())
 }
 
-/// The Report dialog, while one is open (the chat page draws it every frame).
+/// The Report dialog, while one is open (the chat page draws it every frame, and the world one about somebody met there).
 pub(crate) fn draw_report_dialog(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let Some(mut d) = state.chat.reports.dialog.take() else { return };
     let reasons = state.chat.reports.reasons.clone();
@@ -167,6 +167,7 @@ pub(crate) fn draw_report_dialog(ctx: &egui::Context, theme: &Theme, state: &mut
                         widgets::body_hint(ui, theme, gr::creator_checks());
                     }
                 }
+                Some(ReportContext::World) => widgets::body_hint(ui, theme, t("chat.report_dialog.met_in_world")),
                 _ => widgets::body_hint(ui, theme, t("chat.report_dialog.no_messages_attached")),
             }
             ui.add_space(theme.spacing_sm);

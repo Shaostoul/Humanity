@@ -155,7 +155,8 @@ fn draw_ticks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: &str,
                 // A voice message has no tick of its own: it travels with Message (ReachKind::TICKS).
                 ReachKind::Message | ReachKind::VoiceMessage => ("person.may_message", "person.may_message_hint"),
                 ReachKind::Call => ("person.may_call", "person.may_call_hint"),
-                ReachKind::Give => ("person.may_give", "person.may_give_hint"),
+                // Nor has the name in the world, which no friend is chosen for.
+                ReachKind::Give | ReachKind::Name => ("person.may_give", "person.may_give_hint"),
             };
             if tick(ui, theme, label, hint, &mut on) {
                 toggled = Some((kind, on));

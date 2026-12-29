@@ -2395,7 +2395,7 @@ pub async fn handle_project_delete(
 
 /// Handle a client joining the game world.
 /// Creates a player entity in GameWorld, sends Welcome with world snapshot,
-/// and broadcasts PlayerJoined to all other clients.
+/// and tells whoever has them in view (`game_in_view`, names_shown.rs).
 ///
 /// `conn_id` is the socket the join arrived on: it takes the identity's game
 /// seat, so that socket's close starts the game departure even while another
@@ -2523,29 +2523,21 @@ pub async fn handle_game_join(
     world.set_home_plot(player_id, home.plot.as_ref());
     super::home_shared::at_home_there(&mut world, player_id, &join_home);
 
-    // Stamp the display name onto the player entity (v0.774) so the world
-    // snapshot a LATER joiner receives carries real names for people already
-    // present -- without this they'd all read "Player" until they moved. The
-    // game_player_joined broadcast already carries the name for the join-after
-    // case; this closes the join-before (snapshot) case. Additive component,
-    // backward-compatible with existing persisted snapshots.
-    // How they look (2026-09-29): clamped here too, then kept on the entity
-    // like the name, so a later joiner's snapshot shows them as they are.
+    // Their name and how they look (clamped) stay on the entity; who is sent the name is names_shown.rs's to say.
     let look = raw.get("appearance").and_then(humanity_core::player_look::PlayerLook::from_json);
     if let Some(e) = world.entities.get_mut(&player_id) {
         if let Some(obj) = e.components.as_object_mut() {
             obj.insert("name".to_string(), serde_json::json!(player_name));
-            // Who they are, like the name, so a player who blocked them can leave their figure and name
-            // undrawn (blocking-and-safe-mode.md 4.5). The members list already gives everybody's id
-            // beside their name, and their key to whoever asks for it by that, so this tells nobody anything new.
-            obj.insert("who".to_string(), serde_json::json!(humanity_protocol::did::WhoIs::of(my_key)));
+            // Their short id, for whoever may know their name (names_shown.rs).
+            obj.insert("is".to_string(), serde_json::json!(humanity_protocol::did::WhoIs::of(my_key)));
             if let Some(l) = &look {
                 obj.insert("appearance".to_string(), l.to_json());
             }
         }
     }
-    // Entity position for the joined broadcast below: the live spot on a
-    // rejoin, the spawn point on a fresh join. (v0.779)
+    // Whom they show that name (names_shown.rs).
+    world.crowd.names.change().shows(my_key, super::reach::audience(state, my_key, super::reach::Kind::Name));
+    // Where they stand: the live spot on a rejoin, the spawn point on a fresh join. (v0.779)
     let entity_pos = world
         .entities
         .get(&player_id)
@@ -2622,8 +2614,8 @@ pub async fn handle_game_join(
         "rules": super::gameplay_rules::welcome_field(state), // the gameplay rules everyone here plays by (2026-11-21)
         "ship_air": super::ship_air_events::welcome_field(&world), // what has failed in the ship's air, and where it is holed (2026-12-22)
         "friends_ahead": crate::relay::world_line::friends_ahead(state), // whether they may bring a friend ahead of the line (2026-12-24)
-        "loans": super::lending::welcome_field(state, my_key), // what they have borrowed or lent there, before what lies there (2026-12-23)
-        "lying": super::lying::welcome_field(state), // what people put down there, for whoever wants it (2026-12-23)
+        "loans": super::lending::welcome_field(state, &world, my_key), // what they have borrowed or lent there, before what lies there (2026-12-23)
+        "lying": super::lying::welcome_field(state, &world, my_key), // what people put down there, for whoever wants it (2026-12-23)
         "open_homes": world.home_doors.now().open_homes(), // the homes everybody may come into, by their plots (home_guests.rs, 2026-12-25)
         "lives_in": join_home.lives_in, // the home of a friend they live in and asked to stand in, their permit just read (home_shared.rs)
         "shown_out": world.home_doors.now().known_shown_out_of(my_key, super::move_check::relay_now_s()), // the homes they were shown out of, the same (home_show_out.rs)
@@ -3305,7 +3297,7 @@ pub async fn handle_game_interact(
         "entity_type": target.entity_type,
         "action": action,
         "success": true,
-        "components": super::game_interest::components_seen_by_others(target),
+        "components": super::game_interest::components_told(&world, my_key, target),
         "position": target.position,
     });
     if let Some(line) = &dialog_line {
@@ -3505,8 +3497,7 @@ pub async fn handle_game_query_entity(
         "position": target.position,
         "rotation": target.rotation,
         "distance": eye.distance(at),
-        "components": super::game_interest::components_seen_by_others(target),
-        "owner": target.owner,
+        "components": super::game_interest::components_told(&world, my_key, target),
     });
 
     drop(world);

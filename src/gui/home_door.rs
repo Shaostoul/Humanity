@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 use egui::RichText;
 use humanity_core::i18n::{t, tf, tn};
 use humanity_core::input::bindings::{pretty_key_name, GameAction};
+use humanity_core::person::Person;
 use humanity_ship::starts::{ANSWER_KNOCK_S, KNOCK_AGAIN_S};
 
 use super::theme::Theme;
@@ -29,8 +30,7 @@ const MOST: usize = 20;
 /// Somebody at my door.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AtDoor {
-    pub key: String,
-    pub name: String,
+    pub who: Person,
     until: Instant,
 }
 
@@ -58,10 +58,10 @@ pub struct HomeDoor {
     quiet: Vec<(String, Instant)>,
     /// What I said on the card: about whom, and whether they may come in.
     pub said: Option<(AtDoor, bool)>,
-    /// Who is in my home now, as the server last said (the Household card asks): their keys and names.
-    pub inside: Vec<(String, String)>,
+    /// Who is in my home now, as the server last said (the Household card asks).
+    pub inside: Vec<Person>,
     /// Whom I showed out since I came into the world.
-    pub shown_out: Vec<(String, String)>,
+    pub shown_out: Vec<Person>,
     /// Whom I saw in my home since I came into the world, for the count on the Household card. It is told to nobody and written nowhere.
     pub visited: std::collections::BTreeSet<String>,
     /// When who is in my home was last looked for.
@@ -92,18 +92,18 @@ impl HomeDoor {
 
     /// Somebody knocks at my door. True when it is to be heard: they are not there already, and I have not just said
     /// "Not now" to them.
-    pub fn heard(&mut self, key: &str, name: &str, now: Instant) -> bool {
+    pub fn heard(&mut self, who: Person, now: Instant) -> bool {
         self.tidy(now);
-        if self.quiet.iter().any(|(k, _)| k == key) {
+        if self.quiet.iter().any(|(k, _)| *k == who.who) {
             return false;
         }
         let until = now + Duration::from_secs_f64(ANSWER_KNOCK_S - EARLY_S);
-        if let Some(there) = self.at_mine.iter_mut().find(|a| a.key == key) {
+        if let Some(there) = self.at_mine.iter_mut().find(|a| a.who.who == who.who) {
             there.until = until;
             return false;
         }
         if self.at_mine.len() < MOST {
-            self.at_mine.push(AtDoor { key: key.into(), name: name.into(), until });
+            self.at_mine.push(AtDoor { who, until });
         }
         true
     }
@@ -119,7 +119,7 @@ impl HomeDoor {
         }
         let who = self.at_mine.remove(0);
         if !may {
-            self.quiet.push((who.key.clone(), now + QUIET));
+            self.quiet.push((who.who.who.clone(), now + QUIET));
         }
         self.said = Some((who, may));
     }
@@ -142,7 +142,7 @@ pub fn draw_card(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     if state.calls.call_incoming.is_some() {
         return;
     }
-    let (name, now) = (who.name.clone(), Instant::now());
+    let (name, now) = (who.who.called().to_string(), Instant::now());
     let in_world = state.shell.active_page == super::GuiPage::None;
     let free = pretty_key_name(state.prefs.keybinds.pair(GameAction::FreeCursor).0);
     let top = super::layers::urgent_top(ctx, theme, state.shell.active_page) + if state.calls.call_active.is_some() { 64.0 } else { 0.0 };
@@ -211,27 +211,28 @@ mod tests {
     #[test]
     fn the_first_to_knock_is_asked_about_first_and_not_now_is_quiet() {
         let (mut d, now) = (HomeDoor::default(), Instant::now());
-        assert!(d.heard("bo", "Bo", now) && d.heard("cy", "Cy", now) && !d.heard("bo", "Bo", now + s(1)));
-        assert_eq!(d.at_mine().map(|(a, more)| (a.name.clone(), more)), Some(("Bo".into(), 1)));
+        let [bo, cy] = [("bo", "Bo"), ("cy", "Cy")].map(|(who, name)| Person { who: who.into(), name: Some(name.into()), key: None });
+        assert!(d.heard(bo.clone(), now) && d.heard(cy.clone(), now) && !d.heard(bo.clone(), now + s(1)));
+        assert_eq!(d.at_mine().map(|(a, more)| (a.who.clone(), more)), Some((bo.clone(), 1)));
         d.say(false, now + s(2));
-        assert_eq!(d.said.take().map(|(a, may)| (a.key, may)), Some(("bo".into(), false)));
+        assert_eq!(d.said.take().map(|(a, may)| (a.who, may)), Some((bo.clone(), false)));
         d.say(true, now + s(2));
-        assert_eq!(d.said.take().map(|(a, may)| (a.key, may)), Some(("cy".into(), true)));
+        assert_eq!(d.said.take().map(|(a, may)| (a.who, may)), Some((cy.clone(), true)));
         d.say(true, now + s(2));
         assert!(d.said.is_none() && d.at_mine().is_none(), "nobody is left");
 
-        assert!(d.heard("cy", "Cy", now + s(60)), "she may knock again");
+        assert!(d.heard(cy, now + s(60)), "she may knock again");
         d.left();
         assert!(d.at_mine().is_none());
-        assert!(!d.heard("bo", "Bo", now + s(600)) && d.at_mine().is_none(), "he heard Not now");
-        assert!(d.heard("bo", "Bo", now + s(602)), "ten minutes ago");
+        assert!(!d.heard(bo.clone(), now + s(600)) && d.at_mine().is_none(), "he heard Not now");
+        assert!(d.heard(bo, now + s(602)), "ten minutes ago");
         let last = now + s(602) + Duration::from_secs_f64(ANSWER_KNOCK_S);
         d.tidy(last - s(6));
         assert!(d.at_mine().is_some());
         d.tidy(last - s(4));
         assert!(d.at_mine().is_none(), "gone before the server stops opening");
         for n in 0..2 * MOST {
-            d.heard(&format!("k{n}"), "Somebody", now + s(2000));
+            d.heard(Person { who: format!("k{n}"), ..Default::default() }, now + s(2000));
         }
         assert_eq!(d.at_mine().map(|(_, more)| more), Some(MOST - 1));
     }

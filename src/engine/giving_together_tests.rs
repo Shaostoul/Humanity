@@ -9,6 +9,7 @@
 
 use super::*;
 use crate::engine::lending;
+use crate::relay::flood::key_id;
 use crate::relay::handlers::{lending as server_lending, lying as server_lying};
 use crate::relay::relay::{RelayMessage, RelayState};
 use crate::relay::storage::lying::Now;
@@ -272,10 +273,23 @@ impl Telling<'_> {
     /// Whatever the server has to say goes on its way.
     async fn server_says(&mut self) {
         tokio::task::yield_now().await;
+        let word = |message: &str| serde_json::from_str(message.strip_prefix("__game__:").unwrap()).unwrap();
         while let Ok(m) = self.rx.try_recv() {
-            if let RelayMessage::GameTo { to, message } = m {
-                let to = (0..self.games.len()).filter(|who| self.games[*who].line && to.contains(&self.games[*who].key)).collect();
-                self.on_its_way.push((to, serde_json::from_str(message.strip_prefix("__game__:").unwrap()).unwrap()));
+            let there = (0..self.games.len()).filter(|who| self.games[*who].line);
+            match m {
+                RelayMessage::GameTo { to, message } => {
+                    let to = there.filter(|who| to.contains(&self.games[*who].key)).collect();
+                    self.on_its_way.push((to, word(&message)));
+                }
+                RelayMessage::GameEach(each) => {
+                    for who in there {
+                        for frame in each.for_key(&key_id(&self.games[who].key)) {
+                            let frame: Value = serde_json::from_str(frame.to_text().unwrap()).unwrap();
+                            self.on_its_way.push((vec![who], word(frame["message"].as_str().unwrap())));
+                        }
+                    }
+                }
+                _ => {}
             }
         }
     }
@@ -301,7 +315,9 @@ impl Telling<'_> {
     /// `who`'s game comes into the server's world.
     async fn joins(&mut self, who: usize) {
         let key = self.games[who].key.clone();
-        let v = json!({ "lying": server_lying::welcome_field(&self.server.state), "loans": server_lending::welcome_field(&self.server.state, &key) });
+        let world = self.server.state.game_world.read().await;
+        let v = json!({ "lying": server_lying::welcome_field(&self.server.state, &world, &key), "loans": server_lending::welcome_field(&self.server.state, &world, &key) });
+        drop(world);
         self.server_says().await;
         if self.goes_well(who, &format!("is welcomed {v}")) {
             let g = &mut self.games[who];
@@ -388,10 +404,16 @@ impl Telling<'_> {
         }
     }
 
+    /// `person`, as the server tells `viewer` of them, with the name they go by here.
+    fn told(&self, viewer: usize, person: usize) -> Person {
+        let world = self.server.state.game_world.try_read().unwrap();
+        Person { name: Some(NAMES[person].into()), ..world.person_told(&self.games[viewer].key, &self.games[person].key) }
+    }
+
     /// Ada puts down what is in her hand, or holds her ropes out to `to`, as `let_go` does it.
     fn ada_parts_with(&mut self, to: Option<usize>) {
         let data = &self.server.data;
-        let to = to.map(|who| (self.games[who].key.clone(), NAMES[who].to_string()));
+        let to = to.map(|who| self.told(ADA, who));
         let g = &mut self.games[ADA];
         if g.tries == 0 || !g.line || g.giving.out.is_some() || !g.mine(data).knows() {
             return;
@@ -408,9 +430,9 @@ impl Telling<'_> {
 
     /// `who` reaches for all that Ada has put down, or that lies there to be borrowed: once it is all there.
     fn reaches(&mut self, who: usize) -> Vec<(usize, Value)> {
-        let (items, ada) = (items_of(&self.server.data), self.games[ADA].key.clone());
+        let (items, ada) = (items_of(&self.server.data), self.told(who, ADA).who);
         let g = &mut self.games[who];
-        let mut there: Vec<(u32, hecs::Entity)> = g.world.query::<(hecs::Entity, &Dropped)>().iter().filter(|(_, d)| d.shared.as_ref().is_some_and(|s| s.by_key == ada && !s.asked)).map(|(e, d)| (d.goods.wear, e)).collect();
+        let mut there: Vec<(u32, hecs::Entity)> = g.world.query::<(hecs::Entity, &Dropped)>().iter().filter(|(_, d)| d.shared.as_ref().is_some_and(|s| s.by.who == ada && !s.asked)).map(|(e, d)| (d.goods.wear, e)).collect();
         there.sort_by_key(|(wear, _)| *wear);
         if !g.line || (self.story == Story::BothAtOnce && there.len() < 2) {
             return Vec::new();
@@ -428,7 +450,7 @@ impl Telling<'_> {
 
     /// `who` takes what Ada holds out to them.
     fn takes(&mut self, who: usize) -> Vec<(usize, Value)> {
-        let ada = self.games[ADA].key.clone();
+        let ada = self.told(who, ADA).who;
         let g = &mut self.games[who];
         if !g.line {
             return Vec::new();
@@ -496,7 +518,9 @@ async fn tell<'a>(server: &'a Server, story: Story, room_l: f32, wrong: Option<(
     if sum(&t.games) != all {
         bad.push(format!("there were {all:?}, and there are {:?}", sum(&t.games)));
     }
-    let loans: Vec<Value> = t.games.iter().map(|g| server_lending::welcome_field(&server.state, &g.key)).collect();
+    let world = server.state.game_world.read().await;
+    let loans: Vec<Value> = t.games.iter().map(|g| server_lending::welcome_field(&server.state, &world, &g.key)).collect();
+    drop(world);
     if loans.iter().any(|l| *l != json!({ "borrowed": [], "lent": [] })) || !server_lending::lying(&server.state).is_empty() {
         bad.push(format!("the server still lends: {loans:?}"));
     }
@@ -576,7 +600,7 @@ async fn held_out_and_taken_it_is_once_there() {
     let t = whatever_goes_wrong(&s, Story::HeldOut, ROOM_L).await;
     assert_eq!((t.games[ADA].has(), t.games[BEN].has()), (vec![], vec![("pack", "rope_0 0/0".into(), 5)]));
     assert_eq!(t.games[BEN].got(), [&ropes(5)]);
-    assert!(matches!(t.games[ADA].said.as_slice(), [.., Says::Offer(Heard::Taken(out))] if out.name == "Ben"), "{:?}", t.games[ADA].said);
+    assert!(matches!(t.games[ADA].said.as_slice(), [.., Says::Offer(Heard::Taken(out))] if out.to.called() == "Ben"), "{:?}", t.games[ADA].said);
 
     let t = whatever_goes_wrong(&s, Story::HeldOut, 0.1).await;
     assert_eq!((t.games[ADA].has(), t.games[BEN].has()), (vec![("pack", "rope_0 0/0".into(), 5)], vec![]));

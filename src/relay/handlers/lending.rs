@@ -16,7 +16,7 @@
 //!                  game_lend_back {id, at}                                 the borrower has let go of it
 //! server -> game   game_lying {things: [{.., lent: true}], gone}           to everybody there, as for the rest
 //!                  game_loan {borrowed: thing}                             to the borrower
-//!                  game_loan {lent: {id, hand, goods, to}}                 to the owner
+//!                  game_loan {lent: {id, hand, goods, to}}                 to the owner; `to`: who has it, as far as they may know that
 //!                  game_loan {over: id}                                    to both
 //! ```
 
@@ -24,13 +24,16 @@ use std::collections::HashSet;
 use std::sync::{Arc, MutexGuard};
 
 use glam::Vec3;
-use humanity_systems::giving::{Goods, Lying, HANDS};
+use humanity_systems::giving::{Goods, HANDS};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
 use super::game_interest::send_to;
+use super::game_state::GameWorld;
 use super::lying::{reaches, there, RULES};
+use super::names_shown::{tell_things, things_told};
 use crate::relay::relay::RelayState;
+use crate::relay::storage::lying::Laid;
 
 /// How often it is looked whether a loan is over, seconds.
 const LOOKED_EVERY_S: u64 = 1;
@@ -44,7 +47,7 @@ pub struct Lending {
 
 #[derive(Debug, Clone)]
 struct Thing {
-    lying: Lying,
+    lying: Laid,
     hand: String,
     with: Option<With>,
 }
@@ -68,16 +71,27 @@ struct InHand {
 /// What there is to say after something changed: what lies there now, what no longer does, and each word to one person.
 #[derive(Debug, Default, PartialEq)]
 pub struct Became {
-    lies: Vec<Lying>,
+    lies: Vec<Laid>,
     gone: Vec<String>,
-    words: Vec<(String, Value)>,
+    words: Vec<(String, Word)>,
+}
+
+/// What one person is told of a loan.
+#[derive(Debug, Clone, PartialEq)]
+enum Word {
+    /// They have borrowed this.
+    Borrowed(Laid),
+    /// This of theirs was in that hand, and whoever has this key has it now.
+    Lent(Laid, String, String),
+    /// The loan with this id is over.
+    Over(String),
 }
 
 impl Became {
     /// The loan of `t` to `with` is over.
     fn over(&mut self, t: &Thing, with: &With) {
         for key in [&with.key, &t.lying.by_key] {
-            self.words.push((key.clone(), json!({ "over": t.lying.id })));
+            self.words.push((key.clone(), Word::Over(t.lying.id.clone())));
         }
     }
 }
@@ -88,7 +102,7 @@ impl Lending {
         let mut b = self.gets_up(owner);
         self.down.insert(owner.to_string());
         for h in hands {
-            let lying = Lying { id: format!("{:016x}", rand::random::<u64>()), goods: h.goods, at: h.at, by: name.to_string(), by_key: owner.to_string(), lent: true };
+            let lying = Laid { id: format!("{:016x}", rand::random::<u64>()), goods: h.goods, at: h.at, by: name.to_string(), by_key: owner.to_string(), lent: true };
             b.lies.push(lying.clone());
             self.things.push(Thing { lying, hand: h.hand, with: None });
         }
@@ -112,16 +126,16 @@ impl Lending {
         self.things.iter().find(|t| t.with.is_none() && t.lying.id == id).map(|t| t.lying.at)
     }
 
-    /// `key`, called `name`, takes `id`. None: it is not there for them, or they are down themselves or have as many as they have hands.
-    fn borrow(&mut self, key: &str, name: &str, id: &str, now_s: i64, fight: bool) -> Option<Became> {
+    /// `key` takes `id`. None: it is not there for them, or they are down themselves or have as many as they have hands.
+    fn borrow(&mut self, key: &str, id: &str, now_s: i64, fight: bool) -> Option<Became> {
         let has = self.things.iter().filter(|t| t.with.as_ref().is_some_and(|w| w.key == key)).count();
         if has >= HANDS.len() || self.down.contains(key) {
             return None;
         }
         let t = self.things.iter_mut().find(|t| t.with.is_none() && t.lying.id == id)?;
         t.with = Some(With { key: key.to_string(), since_s: now_s, fight });
-        let to_owner = json!({ "lent": { "id": id, "hand": t.hand, "goods": t.lying.goods, "to": name } });
-        let words = vec![(key.to_string(), json!({ "borrowed": t.lying })), (t.lying.by_key.clone(), to_owner)];
+        let to_owner = Word::Lent(t.lying.clone(), t.hand.clone(), key.to_string());
+        let words = vec![(key.to_string(), Word::Borrowed(t.lying.clone())), (t.lying.by_key.clone(), to_owner)];
         Some(Became { gone: vec![id.to_string()], words, ..Default::default() })
     }
 
@@ -178,13 +192,13 @@ fn lent(state: &RelayState) -> MutexGuard<'_, Lending> {
 }
 
 /// All that lies there to be borrowed, for the welcome of somebody who joins.
-pub fn lying(state: &RelayState) -> Vec<Lying> {
+pub fn lying(state: &RelayState) -> Vec<Laid> {
     lent(state).things.iter().filter(|t| t.with.is_none()).map(|t| t.lying.clone()).collect()
 }
 
 /// For the welcome of `key`: what they have borrowed, and what of theirs somebody has. Whoever comes in is up, until their game says
 /// that they are not. (The world is locked here, so the others hear of it from a task of its own.)
-pub fn welcome_field(state: &Arc<RelayState>, key: &str) -> Value {
+pub fn welcome_field(state: &Arc<RelayState>, world: &GameWorld, key: &str) -> Value {
     let up = lent(state).gets_up(key);
     if up != Became::default() {
         let state = state.clone();
@@ -192,9 +206,9 @@ pub fn welcome_field(state: &Arc<RelayState>, key: &str) -> Value {
     }
     let l = lent(state);
     let out = || l.things.iter().filter_map(|t| Some((t, t.with.as_ref()?)));
-    let borrowed: Vec<&Lying> = out().filter(|(_, w)| w.key == key).map(|(t, _)| &t.lying).collect();
+    let borrowed: Vec<Laid> = out().filter(|(_, w)| w.key == key).map(|(t, _)| t.lying.clone()).collect();
     let theirs: Vec<Value> = out().filter(|(t, _)| t.lying.by_key == key).map(|(t, _)| json!({ "id": t.lying.id, "hand": t.hand, "goods": t.lying.goods })).collect();
-    json!({ "borrowed": borrowed, "lent": theirs })
+    json!({ "borrowed": things_told(state, world, &borrowed)(key), "lent": theirs })
 }
 
 /// `key` is down, with `hands` as their game says, or up again (None), which it also is where nobody can be hurt.
@@ -232,8 +246,7 @@ pub(super) async fn borrow(state: &Arc<RelayState>, key: &str, id: &str, eye: Op
     }
     let fight = under_attack(state).await;
     let (now, []) = there(state, []).await;
-    let name = super::task_notice::name_of(state, key).await;
-    let became = lent(state).borrow(key, &name, id, now.real_s, fight);
+    let became = lent(state).borrow(key, id, now.real_s, fight);
     let Some(became) = became else { return Some(Err("gone")) };
     tell(state, became).await;
     Some(Ok(()))
@@ -252,13 +265,15 @@ async fn under_attack(state: &RelayState) -> bool {
 }
 
 async fn tell(state: &RelayState, b: Became) {
-    if !b.lies.is_empty() || !b.gone.is_empty() {
-        let all = state.game_world.read().await.entities.values().filter(|e| e.entity_type == "player").filter_map(|e| e.owner.clone()).collect();
-        send_to(state, all, &json!({ "type": "game_lying", "things": b.lies, "gone": b.gone }));
-    }
-    for (to, mut word) in b.words {
-        word["type"] = json!("game_loan");
-        send_to(state, HashSet::from([to]), &word);
+    let world = state.game_world.read().await;
+    tell_things(state, &world, &b.lies, &b.gone);
+    for (to, word) in b.words {
+        let said = match word {
+            Word::Borrowed(thing) => json!({ "type": "game_loan", "borrowed": things_told(state, &world, &[thing])(&to)[0] }),
+            Word::Lent(thing, hand, with) => json!({ "type": "game_loan", "lent": { "id": thing.id, "hand": hand, "goods": thing.goods, "to": world.person_told(&to, &with) } }),
+            Word::Over(id) => json!({ "type": "game_loan", "over": id }),
+        };
+        send_to(state, HashSet::from([to]), &said);
     }
 }
 

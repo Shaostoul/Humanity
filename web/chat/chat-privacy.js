@@ -857,10 +857,10 @@ function safetyModel() {
       kind,
       label: REACH_KIND_LABELS[kind],
       audience,
-      explain: reachExplain(kind, audience),
+      explain: reachExplain(kind, audience) + (kind === 'name' ? ' ' + i18n.t('safety.name_limits') : ''),
       saving,
       disabled: !known,
-      options: REACH_AUDIENCES.map((a) => ({ value: a, label: REACH_AUDIENCE_LABELS[a] })),
+      options: REACH_AUDIENCES.filter((a) => reachTakes(kind, a)).map((a) => ({ value: a, label: REACH_AUDIENCE_LABELS[a] })),
     };
   });
   const store = reachStore();
@@ -1616,7 +1616,7 @@ async function unblockKey(rawKey) {
 /** The same for a person of the list, by its id for them (Settings > Safety, /unblock). */
 async function unblockListed(id, key) {
   const store = reachStore();
-  if (!store || !changeBlockList(store, (marks) => HosBlockList.set(marks, id, false, '', Date.now()), key)) return false;
+  if (!store || !changeBlockList(store, (marks) => HosBlockList.unblock(marks, id, Date.now()), key)) return false;
   await inBlockListOrder(giveBlockList);
   reachSay(UNBLOCKED_LINE);
   return true;

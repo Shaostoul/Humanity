@@ -3326,6 +3326,8 @@ mod tests {
         let (mut a, _) = bind_socket(&state, port, [103u8; 32], Some("ViewA"), 1).await;
         let (mut b, b_key) = bind_socket(&state, port, [104u8; 32], Some("ViewB"), 1).await;
         let (mut chat, _) = bind_socket(&state, port, [105u8; 32], Some("OnlyChat"), 1).await;
+        // ViewB lets everybody know who they are (handlers/names_shown.rs).
+        send_json(&mut b, serde_json::json!({ "type": "reach_set", "settings": { "name": "anyone" } })).await;
         welcome_after_join(&mut a, "ViewA").await;
         welcome_after_join(&mut b, "ViewB").await;
         let door_b = relay_position(&state, &b_key).await;
@@ -3346,7 +3348,7 @@ mod tests {
             }
         };
         // And who it is (2026-10-10), so a player who blocked them can leave them undrawn: some 60 letters, never the whole key.
-        assert_eq!(came["entity"]["components"]["who"], serde_json::json!(humanity_protocol::did::WhoIs::of(&b_key)), "and who it is: {came}");
+        assert_eq!(came["entity"]["components"]["is"], serde_json::json!(humanity_protocol::did::WhoIs::of(&b_key)), "and who it is: {came}");
         assert!(!came.to_string().contains(&b_key), "the whole key goes to whoever asks for it: {came}");
         let moved = next_move(&mut a, next).await.expect("and its move followed");
         // To within what a row keeps (humanity_core::move_row).
@@ -3508,13 +3510,10 @@ mod tests {
         assert_eq!(denied["message"], humanity_ship::ship_structure::OTHER_SHIP_SENTENCE);
         assert_eq!(denied["ship"]["hash"], ours.as_str(), "it names this relay's ship, so the game can say why");
         assert!(state.game_world.read().await.find_player_entity(&other_key).is_none(), "nothing was spawned for it");
-        // (The watcher also hears its OWN join, broadcast to everyone just after its
-        // welcome: only a join under the refused player's name, or anyone leaving,
-        // would be the phantom.)
         let heard = game_messages_for(&mut watcher, 800).await;
         let phantom: Vec<&Value> = heard
             .iter()
-            .filter(|g| (g["type"] == "game_player_joined" && g["name"] == "PlotOtherShip") || g["type"] == "game_player_left")
+            .filter(|g| (g["type"] == "game_in_view" && g["entity"]["entity_type"] == "player") || g["type"] == "game_player_joined" || g["type"] == "game_player_left")
             .collect();
         assert!(phantom.is_empty(), "the others heard of a join that was refused: {phantom:?}");
 
@@ -3554,6 +3553,7 @@ mod tests {
             let (mut watcher, _) = bind_socket_from(&state, port, [seed + 10; 32], Some(&format!("{name}Watcher")), 1, Some(&from)).await;
             welcome_after_join_with(&mut watcher, &format!("{name}Watcher"), guest(&wake)).await;
             let (mut sock, _) = bind_socket_from(&state, port, [seed; 32], Some(name), 1, Some(&from)).await;
+            send_json(&mut sock, serde_json::json!({ "type": "reach_set", "settings": { "name": "anyone" } })).await;
             welcome_after_join_with(&mut sock, name, guest(&wake)).await;
             let told = game_messages_for(&mut watcher, 800).await;
             let joined = told.iter().find(|g| g["type"] == "game_player_joined" && g["name"] == name);
@@ -4641,7 +4641,7 @@ mod tests {
         let first = next_frame_with(&mut sock, settings_frame).await.expect("the settings arrive after identify");
         assert_eq!(
             first,
-            serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "give": "friends" } }),
+            serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "give": "friends", "name": "friends" } }),
             "the safe defaults, every kind filled in"
         );
         send_json(&mut sock, serde_json::json!({ "type": "reach_set", "settings": { "message": "anyone" } })).await;

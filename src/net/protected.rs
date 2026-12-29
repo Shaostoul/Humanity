@@ -53,6 +53,7 @@ pub struct PresetReach {
     pub voice_message: String,
     pub call: String,
     pub give: String,
+    pub name: String,
 }
 
 /// The preset's short labels: the buttons, field hints and prompt lines (the file's `labels`,
@@ -154,10 +155,11 @@ impl Preset {
             voice_message: Audience::from_wire(&self.reach.voice_message)?,
             call: Audience::from_wire(&self.reach.call)?,
             give: Audience::from_wire(&self.reach.give)?,
+            name: Audience::from_wire(&self.reach.name)?,
         })
     }
 
-    /// The `reach_set` frame that applies the preset: all four rows, the ordinary frame
+    /// The `reach_set` frame that applies the preset: all five rows, the ordinary frame
     /// (net/reach.rs `reach_set_frame`), with nothing added.
     pub fn reach_set_frame(&self) -> Option<serde_json::Value> {
         let s = self.reach_settings()?;

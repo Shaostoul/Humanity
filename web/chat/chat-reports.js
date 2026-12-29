@@ -752,6 +752,7 @@ function decideReport(id, decision) {
 const REPORT_CONTEXT_KEYS = {
   dm: 'server_settings.reports.context_dm', post: 'chat.report_web.context_post', group: 'chat.report_web.a_group',
   profile: 'chat.report_web.context_profile', media: 'chat.report_web.context_media',
+  world: 'server_settings.reports.context_world',
 };
 const REPORT_DECISION_KEYS = {
   dismiss: 'report.decision.dismiss', warn: 'report.decision.warn', mute: 'report.decision.mute', kick: 'report.decision.kick',

@@ -16,12 +16,16 @@ fn two() -> Vec<String> {
     vec!["two_handed".into(), "staff".into()]
 }
 
+fn called(who: &str, name: &str) -> Person {
+    Person { who: who.into(), name: Some(name.into()), key: None }
+}
+
 fn thing(id: &str, item: &str) -> Lying {
-    Lying { id: id.into(), goods: Goods { item: item.into(), qty: 1, wear: 40, quality: 2, age_s: 0.0 }, at: [0.0; 3], by: "Ada".into(), by_key: "ada".into(), lent: true }
+    Lying { id: id.into(), goods: Goods { item: item.into(), qty: 1, wear: 40, quality: 2, age_s: 0.0 }, at: [0.0; 3], by: called("ada", "Ada"), mine: false, lent: true }
 }
 
 fn theirs(id: &str, item: &str) -> Theirs {
-    Theirs { id: id.into(), hand: "grip_r".into(), goods: thing(id, item).goods, to: "Ben".into() }
+    Theirs { id: id.into(), hand: "grip_r".into(), goods: thing(id, item).goods, to: called("ben", "Ben") }
 }
 
 /// A person with a worn hammer in their right hand and a backpack of `slots` slots.
