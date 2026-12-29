@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2889 Rust files (1,255,475 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,282 lines) under `web/`.
+2889 Rust files (1,255,546 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,322 lines) under `web/`.
 
 ## Folders
 
@@ -1801,14 +1801,14 @@
 - `bar.rs` (461): The one-row top bar (docs/design/navigation-redesign.md sections 2 and 3, rung 3, 2026-11-30), from the operator's words on his phone: "We'll have like the hamburger icon followed by the text "menu... Main items: arrows_width, draw, paint_lines, MENU_BUTTON_ID.
 - `bell.rs` (61): THE BELL (docs/design/navigation-redesign.md 13.28, 2026-12-23): with the four corners, a band at the far end of what stands beside System's corner, left of the language button. Main items: draw, BELL_ID.
 - `clock.rs` (171): THE CLOCK (docs/design/navigation-redesign.md 13.14, 2026-12-15): with the four corners, the date and the time stand on a band along the slanted end of the top-left corner's section (Life's), just... Main items: pin, utc, shown, words, width, fits, band, draw.
-- `corners.rs` (1249): THE FOUR CORNERS (docs/design/navigation-redesign.md 13.5 to 13.8; rung 1, 2026-12-14): the operator's Life, System, Play and Society, each in a corner of a computer's window in its own colour, fro... Main items: WordSize, Placed, Layout, TopLeftBands, TopRightBands, on, realms, phone_realms (+37 more).
+- `corners.rs` (1251): THE FOUR CORNERS (docs/design/navigation-redesign.md 13.5 to 13.8; rung 1, 2026-12-14): the operator's Life, System, Play and Society, each in a corner of a computer's window in its own colour, fro... Main items: WordSize, Placed, Layout, TopLeftBands, TopRightBands, on, realms, phone_realms (+37 more).
 - `crumbs.rs` (71): The breadcrumb's path (docs/design/navigation-redesign.md section 2, rung 1, 2026-11-30): the H (Home), the parent page and the page on screen, worked out from `data/gui/navigation.json` and nothin... Main items: Role, Crumb, crumbs, path_words.
 - `door.rs` (53): THE DOOR INTO THE WORLD (docs/design/navigation-redesign.md 13.14, 2026-12-15): with the four corners, a band along the slanted end of the bottom-left corner's section (Play's) with a door on it; p... Main items: band, draw.
 - `language_button.rs` (127): THE LANGUAGE BUTTON (docs/design/navigation-redesign.md 13.24, 2026-12-22). Main items: At, width, row_id, draw, BUTTON_ID, LIST_ID.
 - `mod.rs` (592): THE MENU PAGE (docs/design/navigation-redesign.md section 4, rung 2, 2026-11-30): every page of the app in one list, from the operator's words on his phone: "Let's turn the main menu into a hamburg... Main items: open, take_return_focus, choose, phone_back, draw, group_heading, bar_choices.
 - `parts_strip.rs` (253): THE PAGES FOLDED TOGETHER, SIDE BY SIDE (docs/design/navigation-redesign.md 13.23, 2026-12-21; in the top bar since 13.28, 2026-12-23). Main items: parts_of, here, part_id, in_bar, draw, STRIP_ID.
 - `prefs.rs` (174): What a person chose about the top menu, and the room they last had open on each server (2026-11-30; docs/design/navigation-redesign.md sections 2, 4 and 10). Main items: TopBar, NavPrefs, corner_display, top_bar, menu_bar_on, corners_on, realms_on, separator_text (+4 more).
-- `realm_buttons.rs` (429): A CORNER'S PAGES AS BUTTONS, AND WHAT ITS CORNER OPENS (docs/design/navigation-redesign.md 13.22, 2026-12-21, which replaces 13.18's "a realm holding few pages"). Main items: Opens, Slot, Holds, Pressed, Ground, set_display, display, pages (+14 more).
+- `realm_buttons.rs` (459): A CORNER'S PAGES AS BUTTONS, AND WHAT ITS CORNER OPENS (docs/design/navigation-redesign.md 13.22, 2026-12-21, which replaces 13.18's "a realm holding few pages"). Main items: Opens, Slot, Holds, Pressed, Ground, set_display, display, pages (+14 more).
 - `wip_badge.rs` (186): THE WIP BADGE (docs/design/navigation-redesign.md 13.11, 2026-12-14): with the four corners, the unfinished-software warning (gui/bottom_strip.rs) stands as a yellow band on the slanted end of the... Main items: shown, width, slant, band, is_open, open_for_snapshot, draw.
 - tests: `bell_tests.rs`, `corners_every_name_tests.rs`, `corners_tests.rs`, `language_button_tests.rs`, `menu_tests.rs`, `parts_strip_tests.rs`
 
@@ -2911,14 +2911,14 @@
 - `front-door.js` (175): The front door's rules and its update card (docs/design/front-door.md, 2026-11-02), shared by the Main items: plainWords, isReleasePage, cardLayout, slugOf, buildIndex, hits, search, firstHref (+3 more).
 - `game-example.js` (259): PLAY'S EXAMPLE PAGES on the website (2026-12-20, docs/design/top-menu-and-game-pages.md section 10): Main items: t, el, kg, count, section, meter, tile, itemMeta (+6 more).
 - `glossary.js` (417): HumanityOS Glossary, Inline term definitions Main items: settle, take, loadGlossary, namedWithoutSpaces, cut, define, getEntry, positionTooltip (+4 more).
-- `ground.js` (196): What lies behind the pages, drawn: a pattern or a picture under every panel, a tint over it, and the boxes Main items: stored, add, remove, file, image, read, variables, lay (+4 more).
+- `ground.js` (197): What lies behind the pages, drawn: a pattern or a picture under every panel, a tint over it, and the boxes Main items: stored, add, remove, file, image, read, variables, lay (+4 more).
 - `group-report.js` (359): ── group-report.js ─────────────────────────────────────────────────────── Main items: say, sayN, groupReportFoundBadge, groupReportArrivedLine, groupReportCountTitle, groupReportRemoveConfirm, utf8Length, hasFile (+15 more).
 - `held-seal.js` (437): held-seal.js: the website's twin of crates/humanity-protocol/src/held_seal.rs (2026-11-20, Main items: headerLen, sealedLen, hexOf, partContext, pieceAad, wrapAad, nonceOf, deriveKey (+22 more).
 - `hold-confirm.js` (191): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: say, pressOnce, holdToConfirm, holdConfirm, injectStyle.
 - `home-map.js` (587): THE MAP OF THE SHIP'S HOMES (2026-12-23): a ring of the ship laid flat, every plot on it free or taken, Main items: makePlan, plotOfId, address, plotAt, round, numbered, nearestFreeNumber, walkMetres (+28 more).
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (28320): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (28322): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (286): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.
@@ -2982,7 +2982,7 @@
 - `server-operator.js` (241): Who runs this server (2026-11-30), for the website's privacy page and rules page. Main items: t, el, load, operatorOf, isEmpty, isSaid, longLines, contactNode (+8 more).
 - `server-strip.js` (447): ── server-strip.js ─────────────────────────────────────────────────────── Main items: say, stripLabel, linkedOrigin, samePagePath, switchLinks, protectedHidesServers, mountServerStrip.
 - `settings.js` (321): How the website looks, as the person chose it on the Theme page (/theme; the text size also in Settings > Main items: load, save, hexToRgb, aFile, lookOf, applyText, comfortable, applyLines (+12 more).
-- `shell.js` (4832): HumanityOS Shared Shell, Nav + Footer Main items: errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl, spaceLadderPlan (+98 more).
+- `shell.js` (4869): HumanityOS Shared Shell, Nav + Footer Main items: errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl, spaceLadderPlan (+98 more).
 - `ship-find.js` (291): FIND AND DIRECTIONS ABOARD for the web Maps page's ship plan (Maps increment 4, rungs 1 and 2, Main items: dist3, search, quickest, directions, distanceWords, walkWords, legWords, legsWords (+6 more).
 - `ship-plan.js` (187): The ship's PLAN for the web Maps page (Maps increment 3, "into the ship, deck by deck", Main items: storeyIndex, wallInStorey, bodyOnLevel, levelAt, resolve, wallsAt, roomsOn, roomIsNamed (+4 more).
 - `sol-orbits.js` (236): The Sun's family for the web Maps page (Maps increment 2, "a solar system Main items: secondsSinceJ2000, kepler, perifocal, precessionDegPerSec, bodyOrbit, eccentricAnomalyAt, orbitPoint, positionAU (+8 more).
