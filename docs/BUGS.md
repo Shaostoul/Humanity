@@ -13068,7 +13068,7 @@ program that is one file (`v0.1600.0_HumanityOS.exe`), so none of them met it; a
 Fixed: `crates/humanity-first/build.rs` asks for the same 8 MB, and `scripts/lib/two-parts.js` (`sameStack`) refuses to join a small program
 that asks for less than the whole one. Tests: `scripts/tests/two-parts.test.js`. A delivered version is started from the taskbar's own file.
 
-## BUG-NEW-54: at High, clouds turned into white balls when you came near (FIXED 2026-12-26, found 2026-12-23)
+## BUG-856: at High, clouds turned into white balls when you came near (FIXED 2026-12-26, found 2026-12-23)
 
 **Found** by the operator, in a video of a landing: "Clouds need a lot of work. In the video you can see they turned to spheres when I
 approached."
@@ -13079,7 +13079,7 @@ Ultra had made clouds, at 74 to 132 ms, and those stood alone in a slanting grid
 5 to 150 km up, at noon, dusk and night, and in every heaped family. Tests: `every_quality_but_low_draws_the_made_clouds`,
 `no_cloud_reaches_in_from_beyond_the_cells_looked_at`.
 
-## BUG-NEW-55: the deep sea had turquoise blotches, and the Sun's glitter was an even white ball with ribs (FIXED 2026-12-26, found 2026-12-26)
+## BUG-857: the deep sea had turquoise blotches, and the Sun's glitter was an even white ball with ribs (FIXED 2026-12-26, found 2026-12-26)
 
 **Found** by session "Light and surfaces" from 40 to 300 km over the middle of the Atlantic, where it is 5 km deep.
 **Cause:** the green of living water was laid out by noise alone, everywhere and strongly. The glitter was as wide in every place, and three
@@ -13087,7 +13087,7 @@ made-up long waves, one of them 2 km long, ribbed it.
 **Mended** (90-fragment-main.wgsl, 20-surface-detail.wgsl): green over the shelves and in the cold seas, faint elsewhere; the wind blows in gusts and lulls
 kilometres wide (`g_sea_gust`), which draws streaks through the glitter; the long waves are a third as steep. Seen in the game from the same places.
 
-## BUG-NEW-62: black patches with hard edges on the water at Silverdale by night (FIXED 2026-12-27, found 2026-12-27)
+## BUG-858: black patches with hard edges on the water at Silverdale by night (FIXED 2026-12-27, found 2026-12-27)
 
 **Found** by session "Effects and street art" 50 m over the bay at Silverdale (47.645, -122.69). They stay without clouds, without waves and without the
 bent light of clear water, and at noon one sees what they are: beds of weed on the sand of the bottom.
@@ -13096,23 +13096,23 @@ bent light of clear water, and at noon one sees what they are: beds of weed on t
 (`sea_clearness.rs`, `sea_loss` in 92-clear-water.wgsl). Tests: `a_bay_is_murky_and_the_ocean_is_clear`, `the_shader_has_the_same_ocean`.
 **Seen in the game 2026-12-27, and it cures little here:** the picture at Silverdale changes by 2.7 of 255. The murk works (at 1 m of sight the bottom goes brown,
 and the same number written into the shader gives the same picture), but the bottom of the inlet lies 2 to 3 m down in the game, where water that shows a disc at 6 m
-rightly shows it. The depth is the map packs' (ETOPO, some 450 m between soundings, laid to zero at the shore). The hard edges are BUG-NEW-63.
+rightly shows it. The depth is the map packs' (ETOPO, some 450 m between soundings, laid to zero at the shore). The hard edges are BUG-859.
 
-## BUG-NEW-63: the beds of weed in shallow water ended from one pixel to the next (FIXED 2026-12-27, found 2026-12-27)
+## BUG-859: the beds of weed in shallow water ended from one pixel to the next (FIXED 2026-12-27, found 2026-12-27)
 
 **Found** by sessions "Effects and street art" and "Play pages and map" from 50 m, 500 m and 1,200 m over Dyes Inlet: the same dark blocks everywhere, over bright sand.
 **Cause:** the pattern was made of pieces 16 m and 4 m wide that came round every 64 m, drawn as sharp from 1,200 m as from 20 m.
 **Mended:** `sea_weed` (92-clear-water.wgsl): meadows some 90 m wide, ragged near the eye; each size of the pattern goes to its middle as a pixel nears it, and an edge
 is never sharper than a pixel. Seen in the game 2026-12-27 from 500 m and 1,200 m, before and after in one running game; the water's time on the card stayed the same (1.7 to 3.1 ms).
 
-## BUG-NEW-64: a pale disc with a hard edge around a low Sun at 5 km (FIXED 2026-12-27, found 2026-12-27)
+## BUG-860: a pale disc with a hard edge around a low Sun at 5 km (FIXED 2026-12-27, found 2026-12-27)
 
-**Found** by session "Light and surfaces" in the pictures for BUG-NEW-60, 23 degrees from the Sun all round.
+**Found** by session "Light and surfaces" in the pictures for BUG-861, 23 degrees from the Sun all round.
 **Cause:** the light shafts (godrays.wgsl) were left out where they would add under 0.003 of a white screen, but not brought down to nothing there. The tone curve is
 steepest at its foot, so that little is a step of 3 to 4 of 255. In thick haze it drowned; up there the haze is thin.
 **Mended:** they run out to nothing at that edge. Seen in the game on 2026-12-28 at the same place, 5 km up: the disc is gone.
 
-## BUG-NEW-60: a low Sun filled the sky at 20 km with brown light (FIXED 2026-12-26, found 2026-12-26)
+## BUG-861: a low Sun filled the sky at 20 km with brown light (FIXED 2026-12-26, found 2026-12-26)
 
 **Found** by session "Light and surfaces" in a picture of the glint from 20 km: a round glow over half the sky, where next to no air is left to scatter light.
 **Cause:** the light shafts ran at full strength up to 100 km. Measured in the picture, the glow falls off exactly as they do (0.65, 0.49, 0.34 and 0.29 of
@@ -13121,7 +13121,7 @@ white at 240, 400, 600 and 680 dots from the Sun; `exp(-2.6 d)` gives 0.64, 0.47
 5 km on. Test: `shafts_thin_out_with_the_haze`. Seen in the game 2026-12-27 with the air's height in place of the haze's: the ground the same, from 60 km a black
 sky over a blue rim, at 20 km still a little gray round the Sun, so it is the haze's now. Seen in the game 2026-12-27: at 5, 20 and 60 km a small Sun in a clear sky.
 
-## BUG-NEW-59: the floor of a sea 1,400 m deep shone through (FIXED 2026-12-26, found 2026-12-26)
+## BUG-862: the floor of a sea 1,400 m deep shone through (FIXED 2026-12-26, found 2026-12-26)
 
 **Found** by session "Light and surfaces" from 900 m over Monterey Bay: a dark corner with a hard edge on the water. False colors showed it was not the
 water's own light, its mirror, its foam or its patches, but what lay behind.
@@ -13130,7 +13130,7 @@ shore. The depth had no say, so the sunlit floor of a canyon showed as well, wit
 **Mended:** `sea_covers` (90-fragment-main.wgsl) lets through what light would do down there and back up: at 1 m as before, at 100 m next to nothing. Test:
 `a_deep_seas_floor_does_not_show`. Seen in the game the same night from the same place: the corner is gone.
 
-## BUG-NEW-58: a sunset's clouds were gray before a green sky (FIXED 2026-12-26, found 2026-12-26)
+## BUG-863: a sunset's clouds were gray before a green sky (FIXED 2026-12-26, found 2026-12-26)
 
 **Found** by the orchestrator's session in two pictures, 24 minutes before sunset and after it.
 **Cause:** clouds took the Sun's light as it was at the camera, and eyes that get used to a light's color counted the low Sun in full, so they took its
@@ -13141,7 +13141,7 @@ light of the sky has no colour for the eye at all (`Numbers::evening_at`, test `
 orchestrator chose, taken with the eye's white switched off. Seen in the game the same night from 5 km at sunset, with
 nothing pinned: blue violet above, orange at the horizon, clouds a dusky pink.
 
-## BUG-NEW-56: after sunset clouds were olive green, the haze below glowed, and white specks stood at clouds' edges (FIXED 2026-12-26, found 2026-12-26)
+## BUG-864: after sunset clouds were olive green, the haze below glowed, and white specks stood at clouds' edges (FIXED 2026-12-26, found 2026-12-26)
 
 **Found** by session "Light and surfaces", half an hour after sunset, from the sea and from 5 km up.
 **Cause:** eyes that have got used to a violet evening take violet for white, so what is white looks green to them, and a cloud's shade was 45% white. The
@@ -13150,7 +13150,7 @@ had no distance for it, and the haze was reckoned with less than none.
 **Mended:** with the Sun down a cloud's shade has the sky's colour whole (`cloud_sky_alone`), the low air is lit by the whole sky and not by the glow
 (`haze_light`, 08-sky-light.wgsl), and such a ray sees no cloud. Seen in the game from the same places. Test: `with_the_sun_down_clouds_have_the_skys_colour`.
 
-## BUG-NEW-52: clouds' shadows on the ground were small black squares (FIXED 2026-12-26, found 2026-12-26)
+## BUG-865: clouds' shadows on the ground were small black squares (FIXED 2026-12-26, found 2026-12-26)
 
 **Found** by session "Light and surfaces" over the Sahara: clouds a kilometre wide with a few black squares of 150 m between them.
 **Cause:** the map of their shade asked the clouds' stored light at its lowest slice. That one goes up toward the Sun in steps that
@@ -13159,7 +13159,7 @@ double, through clouds made simpler, each blurred by 260 m: a cloud 600 m wide w
 the eye sees them, four rays a place (`shade_ray`, 45-cloud-temporal.wgsl). Seen in the game from 40 and 150 km, from above and from
 the ground: each cloud has its shadow beside it, with a soft edge. Cost near Earth 1.0 ms at Ultra, 1.6 at High (0.02 before).
 
-## BUG-NEW-53: the sea shone cyan under and round the clouds (FIXED 2026-12-26, found 2026-12-26)
+## BUG-866: the sea shone cyan under and round the clouds (FIXED 2026-12-26, found 2026-12-26)
 
 **Found** by session "Light and surfaces" from 40 and 150 km up. An eye that has opened up sees sunlit things held back
 (`sun_shown`), but the daylight the clouds pass on was not: up to several times brighter than the sunlit sea beside it.
