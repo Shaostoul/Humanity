@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2889 Rust files (1,255,475 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,361 lines) under `web/`.
+2889 Rust files (1,255,475 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,362 lines) under `web/`.
 
 ## Folders
 
@@ -2902,7 +2902,7 @@
 - `eli5.js` (71): ELI5 + Expert dual-depth explanation system Main items: initBlocks.
 - `emoji.js` (316): Emoji pictures from our own copies (2026-11-20). Every emoji in a piece of text becomes an <img> Main items: hexOf, keyOf, filesFrom, pieces, tokens, parseColour, outlineFrom.
 - `events.js` (55): HOS Event Bus, replaces monkey-patching pattern
-- `every-name.js` (232): EVERY BUTTON'S NAME AT ONCE (docs/design/navigation-redesign.md 13.33, 2026-12-28): the web twin of the desktop's Main items: hideAgain, el, rect, sides, box, showing, nameOf, alongABar (+14 more).
+- `every-name.js` (233): EVERY BUTTON'S NAME AT ONCE (docs/design/navigation-redesign.md 13.33, 2026-12-28): the web twin of the desktop's Main items: hideAgain, el, rect, sides, box, showing, nameOf, alongABar (+14 more).
 - `file-risk.js` (230): ── file-risk.js ──────────────────────────────────────────────────────────── Main items: say, load, use, startsWithHex, plainName, ending, shownEnding, assess (+4 more).
 - `file-transfer.js` (1037): ── file-transfer.js ────────────────────────────────────────────────────── Main items: idOk, hex64Ok, newId, toHex, piecesFor, pieceLength, filePassFieldOk, filePassPreimage (+29 more).
 - `files-in-messages.js` (299): ── files-in-messages.js ────────────────────────────────────────────────── Main items: say, settingsFrom, readSettings, settingsChosen, writeSettings, acceptLooser, acceptsFrom, picturesWithoutAsking (+11 more).
