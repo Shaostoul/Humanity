@@ -1448,7 +1448,8 @@ fn draw_detail_slider(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, s:
     widgets::settings_row(ui, theme, name, |ui| {
         changed = typed::number(ui, &mut v, range.clone(), 0.0, 0.01, "");
         let gap = ui.spacing().item_spacing.x;
-        let avail = ui.available_width();
+        // (What the number left: a row that wraps gives its whole width otherwise, and the high end's words went to the next line.)
+        let avail = ui.available_size_before_wrap().x;
         let end = (avail * 0.22).min(theme.settings_label_width * 0.45);
         let slot = egui::vec2(end, ui.spacing().interact_size.y);
         ui.allocate_ui_with_layout(slot, egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -1488,7 +1489,7 @@ fn draw_shape_range(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: 
 /// whatever its words, inside the column. Returns whether the value changed.
 fn shape_track(ui: &mut egui::Ui, theme: &Theme, low: Option<&str>, v: &mut f32, hint_key: &str) -> bool {
     let gap = ui.spacing().item_spacing.x;
-    let avail = ui.available_width();
+    let avail = ui.available_size_before_wrap().x;
     let end = (avail * 0.27).min(theme.settings_label_width * 0.5);
     let slot = egui::vec2(end, ui.spacing().interact_size.y);
     ui.allocate_ui_with_layout(slot, egui::Layout::right_to_left(egui::Align::Center), |ui| {
