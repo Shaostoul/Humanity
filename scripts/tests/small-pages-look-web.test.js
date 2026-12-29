@@ -41,9 +41,14 @@ test('each small page is on the shared widgets, with nothing bold', () => {
 // address data/devlog/follow.json has (the Devlog's list; its feed is for a feed reader, and GitHub here is the project's home).
 test('/hi has every place to follow HumanityOS, and its pictures are there', () => {
   const html = read('pages', 'hi.html');
-  for (const l of JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'devlog', 'follow.json'), 'utf8')).links) {
+  const links = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'devlog', 'follow.json'), 'utf8')).links;
+  for (const l of links) {
     if (l.id !== 'rss') assert.ok(html.includes('href="' + l.url.replace(/\/releases$/, '') + '"'), l.id + ' is on /hi: ' + l.url);
   }
+  // And the Devlog's own guide names each of them (issue 216: it said four when the page had five).
+  const en = JSON.parse(read('..', 'data', 'i18n', 'en.json'));
+  const guide = JSON.stringify(JSON.parse(read('..', 'data', 'help', 'topics.json')).topics.devlog);
+  for (const l of links) assert.ok(guide.includes(l.label.split('.').reduce((o, k) => o[k], en)), 'the Devlog guide names ' + l.id);
   const pictures = [...html.matchAll(/<img src="\/shared\/(hi\/[^"]+)"[^>]*alt="[^"]+"[^>]*data-i18n-alt=/g)].map((m) => m[1]);
   assert.equal(pictures.length, 2, 'both halves have a picture, said in words too');
   for (const p of pictures) assert.ok(fs.statSync(path.join(WEB, 'shared', p)).size < 220 * 1024, p + ' is small enough for a phone away from home');
