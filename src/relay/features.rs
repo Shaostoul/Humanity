@@ -6209,13 +6209,14 @@ mod tests {
 
     /// THE HOME OF SOMEBODY AWAY GOES TO WHOEVER ASKS ON A FULL SHIP, AND THEIR THINGS COME BACK (2026-12-24, question
     /// 19 of ship-homes-and-logistics.md), over real connections: Ann builds a foundation and is away for forty days;
-    /// the ship fills up; Bo joins and is given her plot, with nothing on it; Ann signs in, joins, and her welcome says
-    /// that her home went and that one piece is kept; a home comes free, and her next welcome gives it to her, with
+    /// the ship fills up; Bo picks a home and has her plot, with nothing on it; Ann signs in, joins, and her welcome says
+    /// that her home went and that one piece is kept; a home comes free, she picks it, and her next welcome has it, with
     /// her foundation on it and nothing left packed. Bo's welcome says nothing of any of it.
     #[tokio::test]
     async fn a_home_of_somebody_away_goes_and_their_things_come_back() {
         let path = plots_db("sb_away");
         let (state, port, server) = relay_on(&path).await;
+        let clock = limit_clock(&state);
         let (mut ann, ann_key, ann_plot) = joiner(&state, port, 80, "AwayAnn").await;
         let ann_plot = ann_plot.expect("Ann has a home");
         send_json(&mut ann, build_msg(1, &format!("plot:{ann_plot}"), "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
@@ -6242,12 +6243,14 @@ mod tests {
         assert!(rows_in(&state, &format!("plot:{ann_plot}")).is_empty(), "with nothing on it");
 
         let (mut ann, _) = bind_socket_from(&state, port, [80u8; 32], Some("AwayAnn"), 1, Some("10.55.0.80")).await;
+        later(&clock);
         let w = welcome_after_join(&mut ann, "AwayAnn").await;
         assert_eq!((welcome_plot(&w), &w["home_went"]), (None, &serde_json::json!({ "days": 30, "kept": 1 })), "no home is free, and Ann is told what happened: {w}");
         send_json(&mut ann, serde_json::json!({ "type": "game_leave" })).await;
         assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&ann_key).is_none() }).await);
         let freed = plots.iter().rev().find(|p| **p != ann_plot).unwrap();
         assert!(state.db.release_plot_by_id(&ship, freed).unwrap());
+        later(&clock);
         let w = welcome_after_join(&mut ann, "AwayAnn").await;
         assert_eq!(welcome_plot(&w).as_ref(), Some(freed), "the next free home is hers: {w}");
         assert_eq!(w["home_went"], serde_json::json!({ "days": 30, "kept": 0 }), "{w}");
