@@ -29,6 +29,9 @@ pub enum NetMessage {
         /// (engine/whose_key.rs).
         #[serde(skip)]
         who: Option<humanity_protocol::did::WhoIs>,
+        /// They woke here after a death (2026-12-25): a burst of light stands on them, once.
+        #[serde(skip)]
+        woke: bool,
     },
     /// A player left the world.
     PlayerLeft {

@@ -1,0 +1,38 @@
+// The small suns the players are on the floor map in the town square. Each person's sun is made from one number of
+// theirs, which picks a kind and then a place in each of that kind's ranges, so it is the same sun every time and on
+// every computer. Save this file while the game runs and the suns change on the spot.
+//
+// A sun has twenty flat faces. Its colour is the colour something that hot glows in.
+(
+    // A sun is this many metres across, before its own size. Fifty of them by one plot of a 24 m map still have room.
+    across_m: 0.05,
+
+    // How far the glow round a sun goes: 2 is twice as far from its middle as its own edge. On the floor map in the town
+    // square a home is 11.5 cm wide; at 3 the glow of a sun over the street lies on the homes beside it.
+    glow_reach: 2.0,
+
+    // How strong the colours are. 1 is exactly what the eye would see, and there our own sun is nearly white; more
+    // makes the cool ones redder and the hot ones bluer, so that they are told apart from across a square.
+    vivid: 1.8,
+
+    // The kinds. In each pair the first number is the least and the second the most.
+    //   chance         how often it comes up beside the others (in the real sky three of four are red dwarfs, and one
+    //                  in three million is blue: a map of those would be all red)
+    //   temperature_k  how hot its surface is, in kelvin
+    //   size           how big it is beside across_m
+    //   light          how bright it is: 1 is white paper in full light
+    //   grain          how strong the bubbles are that boil up all over a sun, 0 to 1. The hottest have none.
+    //   grains         how many bubbles lie side by side from its middle to its edge. A real sun has a million, too small to see.
+    //   spots          how many dark spots, up to 6
+    //   spot_size      how big a spot is: 1 would cover a third of the side you see
+    //   corona         how strong the glow round it is
+    //   turn_s         how many seconds it takes to turn round once. Never under 30: what goes by faster could flicker.
+    kinds: [
+        (name: "Red dwarf",    chance: 3.0, temperature_k: (2500, 3600),   size: (0.70, 0.85), light: (0.9, 1.2), grain: (0.45, 0.70), grains: (4.0, 6.0),   spots: (2, 6), spot_size: (0.30, 0.55), corona: (0.30, 0.60), turn_s: (45, 110)),
+        (name: "Orange dwarf", chance: 3.0, temperature_k: (3800, 5100),   size: (0.80, 0.95), light: (1.1, 1.5), grain: (0.40, 0.60), grains: (6.0, 9.0),   spots: (1, 6), spot_size: (0.22, 0.42), corona: (0.35, 0.70), turn_s: (60, 150)),
+        (name: "Yellow dwarf", chance: 3.0, temperature_k: (5200, 5950),   size: (0.90, 1.05), light: (1.3, 1.8), grain: (0.35, 0.55), grains: (8.0, 11.0),  spots: (0, 5), spot_size: (0.16, 0.34), corona: (0.45, 0.80), turn_s: (60, 150)),
+        (name: "White star",   chance: 2.0, temperature_k: (6200, 9800),   size: (1.00, 1.15), light: (1.5, 2.1), grain: (0.10, 0.30), grains: (10.0, 13.0), spots: (0, 2), spot_size: (0.12, 0.24), corona: (0.55, 0.90), turn_s: (40, 100)),
+        (name: "Blue star",    chance: 1.5, temperature_k: (11000, 32000), size: (1.10, 1.30), light: (1.7, 2.4), grain: (0.00, 0.08), grains: (6.0, 9.0),   spots: (0, 0), spot_size: (0.10, 0.10), corona: (0.70, 1.10), turn_s: (35, 80)),
+        (name: "Red giant",    chance: 1.0, temperature_k: (3000, 4200),   size: (1.35, 1.60), light: (1.0, 1.4), grain: (0.60, 0.90), grains: (2.0, 3.5),   spots: (0, 3), spot_size: (0.40, 0.70), corona: (0.20, 0.45), turn_s: (120, 300)),
+    ],
+)

@@ -1,0 +1,36 @@
+{
+  "words": {
+    "warnings/money/title": "Paghingi ng pera",
+    "warnings/money/explain": "Halos laging nauuwi ang mga scam sa paghingi ng pera: mga gift card, wire transfer, crypto, o investment na hindi raw puwedeng malugi.",
+    "warnings/money/advice": "Huwag magpadala ng pera o ng mga code ng gift card sa taong hindi mo pa nakikilala nang personal. Kung kaibigan ang humihingi, tiyakin muna ito sa kanya sa ibang paraan.",
+    "warnings/recovery_phrase/title": "Paghingi ng recovery phrase o mga susi mo",
+    "warnings/recovery_phrase/explain": "Ang recovery phrase mo ang pagkakakilanlan mo. Ang sinumang may hawak ng recovery phrase mo ang may-ari na ng account mo at ng lahat ng laman nito.",
+    "warnings/recovery_phrase/advice": "Walang sinuman mula sa HumanityOS o sa alinmang server ang hihingi ng recovery phrase mo kailanman. Huwag kailanman i-type ang recovery phrase mo sa isang mensahe.",
+    "warnings/staff_claim/title": "Pagsasabing staff siya",
+    "warnings/staff_claim/explain": "Ang taong nagsasabing staff siya ng HumanityOS, support o admin ng server ay baka hindi naman. Nakikita ang mga totoong tungkulin sa isang server sa tabi ng mga pangalan sa listahan ng mga miyembro.",
+    "warnings/staff_claim/advice": "Tingnan ang tungkulin niya sa listahan ng mga miyembro. Hindi kailanman kailangan ng mga totoong admin ang recovery phrase mo, ang mga password mo o ang pera mo.",
+    "warnings/move_elsewhere/title": "Paglipat ng usapan sa ibang lugar",
+    "warnings/move_elsewhere/explain": "Kapag hiniling na ituloy ang usapan sa ibang app, sa phone o sa pribadong video call, inilalayo ka nito sa mga tool dito na nagpoprotekta sa iyo: I-block, I-report, at ang mga setting mo sa kaligtasan.",
+    "warnings/move_elsewhere/advice": "Puwede kang tumanggi. Manatili rito hanggang alam mo na kung sino siya.",
+    "warnings/urgency_secrecy/title": "Pamimilit o paglilihim",
+    "warnings/urgency_secrecy/explain": "Ang pamimilit na kumilos ka ngayon mismo, ang mga banta tungkol sa account mo, o ang paghiling na ilihim mo ang isang bagay ay mga karaniwang paraan para pigilan ang mga tao na mag-isip muna nang mabuti o magtanong sa taong pinagkakatiwalaan nila.",
+    "warnings/urgency_secrecy/advice": "Huwag kang magmadali. Laging ayos lang na makipag-usap sa taong pinagkakatiwalaan mo bago gumawa ng kahit ano."
+  },
+  "made_from": {
+    "warnings/money/title": "d97e33",
+    "warnings/money/explain": "e49db0",
+    "warnings/money/advice": "48a276",
+    "warnings/recovery_phrase/title": "c4a656",
+    "warnings/recovery_phrase/explain": "41906b",
+    "warnings/recovery_phrase/advice": "ae2118",
+    "warnings/staff_claim/title": "f3beee",
+    "warnings/staff_claim/explain": "2b2b9f",
+    "warnings/staff_claim/advice": "5b59ae",
+    "warnings/move_elsewhere/title": "0fc497",
+    "warnings/move_elsewhere/explain": "46770b",
+    "warnings/move_elsewhere/advice": "4a41e7",
+    "warnings/urgency_secrecy/title": "523f09",
+    "warnings/urgency_secrecy/explain": "5ab791",
+    "warnings/urgency_secrecy/advice": "656616"
+  }
+}

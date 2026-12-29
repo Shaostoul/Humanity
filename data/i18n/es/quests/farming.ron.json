@@ -1,0 +1,14 @@
+{
+  "words": {
+    "name/Greenhouse Construction": "Construcción del invernadero",
+    "description/Build a controlled environment for year-round food production.": "Construye un espacio controlado para producir comida todo el año.",
+    "description/Collect glass panes for greenhouse walls (20)": "Junta paneles de vidrio para las paredes del invernadero (20)",
+    "description/Enclose the growing space with a wall with a window in it": "Cierra el espacio de cultivo con una pared que tenga una ventana",
+    "description/Build a space heater to warm a grow room's air": "Construye un calefactor para calentar el aire de una sala de cultivo",
+    "name/Automated Farming": "Cultivo automático",
+    "description/Implement automated systems to manage your crops efficiently.": "Pon en marcha sistemas automáticos que cuiden bien tus cultivos.",
+    "description/Assemble an automated irrigation system": "Arma un sistema de riego automático",
+    "description/Build a water pump to feed the irrigation network": "Construye una bomba de agua que alimente la red de riego",
+    "description/Harvest 10 wheat with your automated setup": "Cosecha 10 de trigo con tu sistema automático"
+  }
+}

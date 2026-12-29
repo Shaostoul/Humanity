@@ -94,6 +94,9 @@ pub enum QuestObjective {
         #[serde(default)]
         at: Option<String>,
     },
+    /// Do something the game itself notices (2026-12-27, a guest's first steps): `act` is one of
+    /// `quests::ACTS`, reported as `do_<act>` the moment it happens.
+    Do { act: String },
     /// Learn (2026-11-20, E3): open a guide during play. `page` is
     /// "library:<file stem>" (a Library guide, data/library/<file>.md) or
     /// "how_to:<id>" (a how-to, data/how_to/). The pages report each one the

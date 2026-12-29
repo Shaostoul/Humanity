@@ -1752,11 +1752,8 @@ impl System for CraftingSystem {
                         .and_then(|r| r.recipes.get(&craft.recipe_id))
                         .map(|r| r.name.clone())
                         .unwrap_or_else(|| craft.recipe_id.clone());
-                    if let Some(slot) = data.get::<std::sync::Mutex<Vec<String>>>("player_notices") {
-                        if let Ok(mut n) = slot.lock() {
-                            n.push(words::tf("crafting.paused_no_power", &[("name", &name)]));
-                        }
-                    }
+                    let say = if craft.auto { crate::notices::home } else { crate::notices::world };
+                    say(data, words::tf("crafting.paused_no_power", &[("name", &name)]));
                 }
                 continue;
             }
@@ -1812,11 +1809,8 @@ impl System for CraftingSystem {
                                 });
                                 Self::waiting_notice(&recipe.name, too_big, store.not_here)
                             };
-                            if let Some(slot) = data.get::<std::sync::Mutex<Vec<String>>>("player_notices") {
-                                if let Ok(mut n) = slot.lock() {
-                                    n.push(msg);
-                                }
-                            }
+                            let say = if craft.auto { crate::notices::home } else { crate::notices::world };
+                            say(data, msg);
                         }
                         craft.time_remaining = 0.0;
                         still_waiting.push(craft);
@@ -1841,7 +1835,7 @@ impl System for CraftingSystem {
                             vehicle_kits,
                             craft.auto && to_storage,
                             hand_to_home,
-                            crate::notices::world,
+                            if craft.auto { crate::notices::home } else { crate::notices::world },
                             self.draws.rng(data),
                             craft.cook.as_ref(),
                             craft.preserve.as_ref(),

@@ -7,6 +7,8 @@
     "kinds/model/label": "Modelos",
     "kinds/model/one": "Modelo 3D",
     "kinds/home/label": "Casas",
+    "kinds/home/one": "Casa",
+    "kinds/file/label": "Archivos",
     "kinds/file/one": "Archivo"
   },
   "made_from": {
@@ -17,6 +19,8 @@
     "kinds/model/label": "cd0faa",
     "kinds/model/one": "6da7f7",
     "kinds/home/label": "c66593",
+    "kinds/home/one": "f50efc",
+    "kinds/file/label": "1d1bd7",
     "kinds/file/one": "183648"
   }
 }

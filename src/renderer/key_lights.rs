@@ -892,6 +892,11 @@ mod sky_dome_tests {
         for line in ["sun_shown(material.params2.w)", "sun_shown(camera.light3_spot.w)", "sun_shown(camera.sun_direction.w)", "let white = sun_i / PI * camera.exposure.x;", "return sun_i * camera.exposure.w / white;"] {
             assert!(shared.contains(line), "80-fragment-shared.wgsl has no {line:?}");
         }
+        // The light the clouds pass on is held back with the sunlight beside it (BUG-866).
+        for part in ["08-sky-light.wgsl", "83-open-sky.wgsl"] {
+            let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("assets/shaders/pbr").join(part)).expect("a part");
+            assert!(text.contains("sun_shown(camera.sun_direction.w)") && !text.contains("(camera.sun_direction.w *"), "{part} lights something with a Sun that is not held back");
+        }
     }
 
     /// The shaders carry the twins (read from disk, as the build compiles
@@ -920,9 +925,9 @@ mod sky_dome_tests {
         assert!(!atmo.contains("camera.sun_direction.xyz"), "the sky's air or the aurora asks the leading light, by night the Moon, where the Sun is");
         let shared = read("assets/shaders/pbr/80-fragment-shared.wgsl");
         assert!(shared.contains("fn layer_sun() -> vec4<f32>") && shared.contains("fn is_frame_layer() -> bool"), "80-fragment-shared.wgsl has no layer_sun");
-        let clouds = read("assets/shaders/pbr/40-clouds.wgsl");
+        let clouds = read("assets/shaders/pbr/40-clouds.wgsl") + &read("assets/shaders/pbr/42-cloud-far.wgsl");
         assert!(!clouds.contains("camera.sun_color.rgb * camera.sun_direction.w"), "a cloud site still reads the camera's sun");
-        assert_eq!(clouds.matches("let sun_energy = layer_sun_energy();").count(), 4, "the deck's four sun sites");
+        assert_eq!(clouds.matches("= layer_sun_energy()").count(), 3, "the clouds' three sun sites: at Low, near by and from afar");
         let pipe = read("src/renderer/pipeline.rs");
         assert!(pipe.contains("pbr(l, SHELL_TRANSPARENT_STATE)") && pipe.contains("PREMULTIPLIED_ALPHA_BLENDING"), "the Shell pipeline does not blend premultiplied");
         let main = read("assets/shaders/pbr/90-fragment-main.wgsl");

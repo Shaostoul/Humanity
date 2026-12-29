@@ -314,8 +314,8 @@ impl Crowd {
     }
 
     /// `w` joined, or joined again: from now on others see them, and `line` is told of those they see, `knows` already
-    /// (their welcome lists them). Called with the world held.
-    pub fn comes(&self, w: &Arc<Walker>, line: Line, knows: &[u64]) {
+    /// (their welcome lists them). `woke`: they came by waking after a death. Called with the world held.
+    pub fn comes(&self, w: &Arc<Walker>, line: Line, knows: &[u64], woke: bool) {
         let beats = self.beats.load(Ordering::Acquire);
         let heard = *held(&self.said);
         w.sees_from_now_on(line, knows, (beats, heard), |id| self.is_here(id));
@@ -323,7 +323,7 @@ impl Crowd {
         let mut now = w.now();
         if now.stretch.is_none() {
             let at = ground.cut.at(now.at[2]);
-            (now.stretch, now.came) = (Some(at), beats);
+            (now.stretch, now.came, now.woke) = (Some(at), beats, woke);
             self.change_here(|here| {
                 here.by_key.insert(w.key_id, w.clone());
                 here.by_id.insert(w.id, w.clone());

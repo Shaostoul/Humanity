@@ -1,0 +1,26 @@
+{
+  "words": {
+    "presets/ultra/name": "Ultra (referencia)",
+    "presets/ultra/note": "La referencia del banco de pruebas: el trazado de las nubes a media resolución, cuerpos de nube construidos, todas las funciones de superficies e iluminación activadas con su intensidad física.",
+    "presets/extreme/name": "Extremo (todos los controles al límite)",
+    "presets/extreme/note": "Por encima de la referencia: el trazado de las nubes a resolución completa (4x el costo de la referencia), el triple de hierba, y el aire y la oclusión más allá de su intensidad física. Para encontrar el techo.",
+    "presets/best/name": "Todo en su mejor nivel",
+    "presets/best/note": "Cada ajuste en el nivel más alto que esta computadora puede sostener, y así se queda elegido: si una actualización trae un nivel más alto, se usa desde el siguiente inicio. Lo que cambias por tu cuenta se queda como lo pusiste. Presiónalo otra vez para recuperar tus propios ajustes.",
+    "presets/minimum/name": "Mínimo (solo para bancos de prueba)",
+    "presets/minimum/note": "NO aparece en Configuración. Los gráficos con los que funcionan los bancos de verificación mientras el operador usa su PC (2026-10-22, HUMANITY_LOW_IMPACT, src/engine/low_impact.rs; qué bancos y cuándo: scripts/lib/rig-needs.js): se ponen encima de la configuración del entorno de pruebas y nunca se guardan. Solo lo que se dibuja: nubes desactivadas, luz reflejada en su nivel Ambiental; sombras del sol, rayos de sol, sombra cercana, luz en el aire, luz de las pantallas, hierba y extras del cielo nocturno desactivados; lluvia al mínimo, la mitad de las partículas de todos los demás efectos y sin bordes suaves, nadie en las plazas, pocos modelos 3D de árboles. Nunca nombra un ajuste que cambie lo que hace el juego: las olas del agua (real_waves: las cosas que flotan siguen las mismas olas que se dibujan), los árboles que hay (tree_density), la forma o la carga progresiva del terreno, el clima. Las claves son nombres de config.json; src/engine/low_impact.rs comprueba que cada una lo sea.",
+    "presets/simplest/name": "Los ajustes más sencillos",
+    "presets/simplest/note": "NO aparece en Configuración. Lo que la opción Iniciar con los ajustes más sencillos, en el ícono de bandeja del servicio base, pone encima de una sola ejecución del juego después de que se detuvo de forma inesperada dos veces seguidas (servicio base, parte 1e, 2026-12-15; el juego se inicia con --simplest, src/engine/low_impact.rs): nunca se guarda, y un ajuste que la persona cambia durante esa ejecución es suyo. Los ajustes de dibujo del preajuste mínimo, y además los muebles más simples (cajas, sin texturas de modelos) y las texturas de ropa más pequeñas, para que los paquetes de modelos y texturas descargados cuesten lo menos posible. Los cuadros por segundo y la ventana siguen siendo los de la persona. Las claves son nombres de config.json; src/engine/low_impact.rs comprueba que cada una lo sea."
+  },
+  "made_from": {
+    "presets/ultra/name": "e30174",
+    "presets/ultra/note": "ca0941",
+    "presets/extreme/name": "506509",
+    "presets/extreme/note": "8fd29f",
+    "presets/best/name": "6330fc",
+    "presets/best/note": "a6b579",
+    "presets/minimum/name": "4a0637",
+    "presets/minimum/note": "883d98",
+    "presets/simplest/name": "da951e",
+    "presets/simplest/note": "d0c444"
+  }
+}

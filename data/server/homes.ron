@@ -31,7 +31,15 @@
     // HOME NUMBERS KEPT ASIDE, for you to give as gifts and prizes: [7, 42, 69, 420]. Every ring of the ship counts its own homes from 1, open
     // or not, and these go to nobody on any ring who joins, chooses a home on the map or moves, until you hold one for somebody above or
     // take it off this list. The map of homes says "Kept for a prize". In Server Settings you can write 1-13 for a row of them.
-    aside: [],
+    // 1 is the home everybody shares while homes are not open. The rest are the special numbers of a ring, decided 2026-12-24.
+    aside: [
+        1, 7, 8, 10, 11, 12, 13, 18, 21, 28, 34, 42, 47, 55, 64, 69, 77, 86, 88, 89,
+        101, 108, 111, 117, 123, 124, 128, 141, 144, 151, 168, 221, 222, 233, 237, 240, 256, 314, 333, 350,
+        377, 404, 418, 420, 427, 444, 451, 496, 500, 512, 520, 555, 610, 626, 666, 742, 777, 786, 888, 911,
+        987, 999, 1024, 1111, 1138, 1234, 1313, 1314, 1337, 1597, 1600, 1618, 1688, 1701, 1729, 1957, 1961, 1969, 1975, 1977,
+        1984, 1985, 2001, 2048, 2049, 2077, 2112, 2187, 2222, 2319, 2584, 2718, 3000, 3141, 3333, 4077, 4096, 4181, 4200, 4444,
+        5555, 6174, 6666, 6765, 6969, 7734, 7777, 8008, 8128, 8192, 8888, 9001, 9999, 10946, 11111, 12345,
+    ],
 
     // HOME NUMBERS NOBODY IS EVER GIVEN, on any ring. Home 1488 belongs to the hens.
     never: [1488],

@@ -426,7 +426,7 @@ fn a_slanted_corner_opens_its_table_of_contents_or_its_one_page() {
 /// A SIDE'S TWO COLUMNS SHARE THE WINDOW'S HEIGHT, THEN END IN MORE (13.25), in the same numbers as the
 /// website's test (scripts/tests/corners-web.test.js): every icon as tall as the file says where they
 /// fit, less on a lower window, down to the least; then each column its share by its count of buttons,
-/// its last place More, System's always.
+/// its last place More; System's always ends in More and the question mark (13.33).
 /// Seen red 2026-12-22 with no place kept for More: "lower still: each column's last place is More",
 /// left: (28.0, [7, 3]), right: (28.0, [6, 2]).
 #[test]
@@ -439,11 +439,11 @@ fn a_sides_two_columns_share_the_windows_height_then_end_in_more() {
     assert_eq!(columns(life, play, 13.0 * tall, tall), (tall, [9, 4]), "room for every icon at the file's height");
     assert_eq!(columns(life, play, 5000.0, tall), (tall, [9, 4]), "never taller");
     assert_eq!(columns(life, play, 13.0 * 30.0 + 5.0, tall), (30.0, [9, 4]), "a lower window: every icon, less tall");
-    assert_eq!(columns(system, society, 16.0 * 28.0, tall), (28.0, [6, 9]), "as low as they go, every one still");
+    assert_eq!(columns(system, society, 17.0 * 28.0, tall), (28.0, [6, 9]), "as low as they go, every one still");
     assert_eq!(columns(life, play, 280.0, tall), (28.0, [6, 2]), "lower still: each column's last place is More");
-    assert_eq!(columns(system, society, 280.0, tall), (28.0, [3, 5]), "System keeps its More");
+    assert_eq!(columns(system, society, 280.0, tall), (28.0, [3, 4]), "System keeps its More and its question mark");
     assert_eq!(columns(life, Holds::default(), 280.0, tall), (31.0, [9, 0]), "a side with one column gives it all");
-    assert_eq!(system.slots(2), [Slot::Page(0), Slot::Page(1), Slot::More], "from the corner on");
+    assert_eq!(system.slots(2), [Slot::Page(0), Slot::Page(1), Slot::More, Slot::Names], "from the corner on");
     assert_eq!(life.slots(9).last(), Some(&Slot::Page(8)), "every page shown and no chapters: no More");
     assert_eq!(play.slots(2), [Slot::Page(0), Slot::Page(1), Slot::More], "a page left out: More");
 }
@@ -452,7 +452,7 @@ fn a_sides_two_columns_share_the_windows_height_then_end_in_more() {
 /// "Same 4 corners. Icons go vertical from their corner icon with its label. Icons can be by
 /// themselves"): along the window's side, the first page nearest the corner, in the file's order, none
 /// over another, a bar, the other column or the page; only System's always
-/// ends in More (Help and How buttons show close its table of contents). On the operator's TV
+/// ends in More (Help and How buttons show close its table of contents) and the question mark after it. On the operator's TV
 /// and at 1080 tall every icon stands as tall as the file says; on a lower window less; at every size a
 /// computer's window takes, a page with no icon has More at its column's end, so no page is out of reach.
 /// With "Icon and text" chosen the names show where the columns leave the page most of the window.
@@ -488,6 +488,7 @@ fn every_page_is_an_icon_in_a_column_from_its_corner() {
                 let id = match slot {
                     rb::Slot::Page(i) => rb::button_id(&pages[*i].id),
                     rb::Slot::More => rb::more_id(&r.id),
+                    rb::Slot::Names => rb::names_id(),
                 };
                 assert_eq!(drawn(&ctx, id), Some(*spot), "{w}x{h}: {}: {slot:?} is drawn in its place", r.id);
                 assert!((away(*spot) - at).abs() < 0.5, "{w}x{h}: {}: {slot:?} comes next from the corner: {spot:?}", r.id);
@@ -498,7 +499,8 @@ fn every_page_is_an_icon_in_a_column_from_its_corner() {
             }
             let shown: Vec<usize> = p.spots.iter().filter_map(|(s, _)| if let rb::Slot::Page(i) = s { Some(*i) } else { None }).collect();
             assert_eq!(shown, (0..shown.len()).collect::<Vec<_>>(), "{w}x{h}: {}: the first pages, in the file's order", r.id);
-            let more = p.spots.last().is_some_and(|(s, _)| *s == rb::Slot::More);
+            let more = p.spots.iter().any(|(s, _)| *s == rb::Slot::More);
+            assert_eq!(p.spots.last().is_some_and(|(s, _)| *s == rb::Slot::Names), r.id == "system", "{w}x{h}: {}: the question mark ends System's column alone", r.id);
             assert_eq!(more, r.id == "system" || shown.len() < pages.len(), "{w}x{h}: {}: More where a page has no icon, and System's always", r.id);
             assert!(h < 720.0 || shown.len() == pages.len(), "{w}x{h}: {}: every page has its icon", r.id);
         }
@@ -595,7 +597,7 @@ fn plays_corner_has_its_pages_as_buttons_after_it() {
     // Tab: from System's corner to Play's, along the row in the file's order, to the door; each page
     // said selected only while its page shows.
     ctx.enable_accesskit();
-    ctx.memory_mut(|m| m.request_focus(rb::more_id("system")));
+    ctx.memory_mut(|m| m.request_focus(rb::names_id()));
     settle(&ctx, &mut theme, &mut state);
     let tab = || {
         vec![
@@ -604,7 +606,7 @@ fn plays_corner_has_its_pages_as_buttons_after_it() {
         ]
     };
     frame(&ctx, &mut theme, &mut state, tab());
-    assert_eq!(ctx.memory(|m| m.focused()), Some(corner_id("play")), "Tab reaches Play's corner after System's More");
+    assert_eq!(ctx.memory(|m| m.focused()), Some(corner_id("play")), "Tab reaches Play's corner after System's question mark");
     for b in &pages {
         let out = frame(&ctx, &mut theme, &mut state, tab());
         assert_eq!(ctx.memory(|m| m.focused()), Some(rb::button_id(&b.id)), "Tab reaches {} next", b.id);
@@ -904,6 +906,11 @@ fn each_corner_is_painted_in_its_shades() {
         assert_eq!(fill(&section), Some(s.deep), "{}'s word stands on its deep shade", r.id);
         let column = column_shape(r.corner, at.column.expect("every corner has its column on the TV"), row_height(&ctx, &theme));
         assert_eq!(fill(&column), Some(s.column()), "{}'s icons stand a step darker than its word", r.id);
+        // The question mark's part, the column's slanted end with it, a step darker again (13.33).
+        if let Some((_, q)) = at.spots.iter().find(|(s, _)| *s == super::super::realm_buttons::Slot::Names) {
+            let end = column_shape(r.corner, at.column.expect("its column").with_min_y(q.top()), row_height(&ctx, &theme));
+            assert_eq!(fill(&end), Some(s.end()), "the question mark stands on a darker part of {}'s column", r.id);
+        }
         // The band shares the section's slanted end.
         let band = filled.iter().find(|(p, _)| p.len() == 4 && *p != section.to_vec() && p.contains(&section[1]) && p.contains(&section[2]));
         let want = bands.iter().find(|(c, _)| *c == r.corner).map(|(_, c)| *c);
@@ -1433,6 +1440,45 @@ fn the_lit_corners_word_cycles_and_stays_readable() {
     assert_eq!(word_at(&theme, 105.0), theme.text_strong(), "animations off leave it white");
 }
 
+/// THE QUESTION MARK CALLS FOR THE EYE (13.34, the operator, 2026-12-28: "Let's make the question mark for
+/// revealing all the button logos the animated rgb effect like the channeling"): at rest it has a ring in the
+/// menu's channeling colour, which changes with the clock and reads at 4.5 to 1 on its part of the column; with
+/// animations off the ring stays and holds still. No other button of a column has one.
+#[test]
+fn the_question_mark_calls_in_the_menus_moving_colours() {
+    let (ctx, mut theme, _p) = app();
+    let mut state = on(GuiPage::Notes);
+    settle(&ctx, &mut theme, &mut state);
+    let menu = navigation::menu();
+    let placed = layout(&ctx, &theme, &menu);
+    let (r, mark) = menu.realms.iter().zip(&placed.placed).find_map(|(r, p)| p.spots.iter().find(|(s, _)| *s == rb::Slot::Names).map(|(_, at)| (r, *at))).expect("a column ends in the question mark");
+    let others: Vec<Rect> = placed.placed.iter().flat_map(|p| &p.spots).filter(|(s, _)| *s != rb::Slot::Names).map(|(_, at)| *at).collect();
+    let mut ring_at = |theme: &Theme, time: f64| -> Color32 {
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, TV)), time: Some(time), ..Default::default() };
+        let out = ctx.run_pass(input, |ctx| {
+            crate::gui::history::frame(ctx, &mut state);
+            em::draw_nav_bar(ctx, theme, &mut state);
+        });
+        let rings: Vec<(Rect, Color32)> = shapes(&out).into_iter().filter_map(|s| match s { Shape::Rect(q) if q.stroke.width > 0.0 => Some((q.rect, q.stroke.color)), _ => None }).collect();
+        assert!(!rings.iter().any(|(at, _)| others.contains(at)), "no other button of a column has a ring at rest");
+        let help = humanity_core::i18n::t("menu.help");
+        assert!(texts(&out).iter().any(|(w, at)| w == help && mark.contains_rect(*at)), "what it is for stands under it, inside the button");
+        rings.iter().find(|(at, _)| *at == mark).map(|(_, c)| *c).expect("the question mark has its ring")
+    };
+    theme.animations_enabled = true;
+    theme.nav_active_border_animation = crate::gui::theme::anim::RGB_CYCLE;
+    theme.nav_separator_animation_speed = 1.0;
+    let mut seen: Vec<Color32> = [100.0, 101.0, 102.0, 103.0].iter().map(|&t| ring_at(&theme, t)).collect();
+    for c in &seen {
+        let k = contrast(*c, shades(&theme, r).end());
+        assert!(k >= 4.5, "the ring {c:?} reads at {k:.1} to 1 on its part of the column");
+    }
+    seen.dedup();
+    assert!(seen.len() >= 3, "the ring's colour moves: {} over 4 moments", seen.len());
+    theme.animations_enabled = false;
+    assert_eq!(ring_at(&theme, 104.0), ring_at(&theme, 105.0), "animations off hold it still");
+}
+
 // ── 13.14: the clock on Life's end, the door into the world on Play's (2026-12-15) ───────────────
 
 /// 2026-12-15 14:03:09 UTC, the time the clock is held to.
@@ -1590,7 +1636,7 @@ fn frame_at(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: 
 }
 
 /// Every control of the corners by name, with the id it takes clicks and the keyboard by, in the order
-/// they read: each corner and its column from it; after Life's the clock, Back and Forward, the tabs of
+/// they read: each corner and its column from it (System's to the question mark); after Life's the clock, Back and Forward, the tabs of
 /// the pages folded together ("tab <page>"), the bell, the language button and the WIP badge; the door
 /// after Play's. The chat button is beside these ([`bar_rects`]).
 fn bar_controls(ctx: &egui::Context, theme: &Theme) -> Vec<(String, Id)> {
@@ -1604,6 +1650,7 @@ fn bar_controls(ctx: &egui::Context, theme: &Theme) -> Vec<(String, Id)> {
         out.extend(placed(ctx, theme, id).spots.iter().map(|(s, _)| match s {
             rb::Slot::Page(i) => (format!("{id}:{}", pages[*i].id), rb::button_id(&pages[*i].id)),
             rb::Slot::More => (format!("{id}:more"), rb::more_id(id)),
+            rb::Slot::Names => (format!("{id}:names"), rb::names_id()),
         }));
         out
     };
@@ -1876,7 +1923,7 @@ fn the_hover_is_plain_in_the_shipped_theme_and_the_defaults() {
         // On a coloured ground the outline takes a colour that stands out from it (2026-12-17: white
         // on the clock's light pink band was under 2 to 1): every corner's shades and the WIP badge's yellow.
         let corners = [("Life", theme.realm_life()), ("System", theme.realm_system()), ("Play", theme.realm_play()), ("Society", theme.realm_society())];
-        let shades = corners.into_iter().flat_map(|(n, s)| [(n, s.bright), (n, s.middle), (n, s.deep), (n, s.column())]);
+        let shades = corners.into_iter().flat_map(|(n, s)| [(n, s.bright), (n, s.middle), (n, s.deep), (n, s.column()), (n, s.end())]);
         for (name, ground) in shades.chain([("warning", theme.warning())]) {
             let edge = theme.hover_stroke_on(ground);
             let r = contrast(edge.color, ground);
@@ -1885,3 +1932,6 @@ fn the_hover_is_plain_in_the_shipped_theme_and_the_defaults() {
         }
     }
 }
+
+#[path = "corners_every_name_tests.rs"]
+mod every_name;

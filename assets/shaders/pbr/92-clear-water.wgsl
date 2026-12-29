@@ -59,6 +59,15 @@ fn sea_depth(p: vec3<f32>) -> f32 {
     return -(camera.sea.w + rise + side2 / (2.0 * r));
 }
 
+// Where a look aside ends on the picture, which it never leaves: the farther out it would go the more it is drawn in, so
+// that the bent bottom runs on without a break to the picture's edge.
+fn sea_kept(here: vec2<f32>, there: vec2<f32>) -> vec2<f32> {
+    let d = there - here;
+    let room = select(here, 1.0 - here, d > vec2<f32>(0.0)) / max(abs(d), vec2<f32>(1.0e-6));
+    let f = clamp(min(room.x, room.y), 0.0, 100.0);
+    return here + d * f / sqrt(sqrt(1.0 + f * f * f * f));
+}
+
 struct SeaBehind {
     // The light, already at this frame's exposure.
     light: vec3<f32>,
@@ -82,11 +91,12 @@ fn sea_behind(p: vec3<f32>, ray: vec3<f32>, bent: vec3<f32>, here: vec3<f32>) ->
     var goes = min(out.wet * level, SEA_BEND_MAX_M);
     for (var i = 0; i < 3; i = i + 1) {
         let at = sea_on_screen(p + bent * goes);
+        if (at.z <= 0.0) { goes = goes * 0.4; continue; }
+        let seen = sea_kept(here.xy, at.xy);
+        let there = sea_far_at(seen);
         // Nothing in front of the water may be drawn in it.
-        if (at.z <= 0.0 || !sea_inside(at.xy)) { goes = goes * 0.4; continue; }
-        let there = sea_far_at(at.xy);
         if (there < here.z) { goes = goes * 0.4; continue; }
-        uv = at.xy;
+        uv = seen;
         far = there;
         // A metre along the bent light is this far ahead of the eye.
         let bent_ahead = max((at.z - here.z) / max(goes, 1.0e-3), 0.15);
@@ -154,12 +164,26 @@ fn sea_turns_back(c: f32) -> f32 {
 
 // The light deep water sends back up where straight up is `up`, before the way to the eye.
 fn sea_own_light(up: vec3<f32>) -> vec3<f32> {
-    return vec3<f32>(0.010, 0.0375, 0.069) * open_air_level(up) * camera_sky_here(up);
+    return sea_hue(vec3<f32>(0.010, 0.0375, 0.069), vec3<f32>(0.012, 0.034, 0.026)) * open_air_level(up) * camera_sky_here(up);
+}
+
+// ── HOW CLEAR THE SEA IS HERE ── (2026-12-27, data/water/seas.ron, src/renderer/sea_clearness.rs)
+// The open ocean is clear and blue; a bay with rivers and algae is green, and its bottom is gone after a few metres.
+// camera.sea_more.w = how deep a white disc can be seen in the sea the eye is at, metres; 0 = as in the open ocean.
+// What it takes of each colour a metre, by the lakes' law (lake_takes, 93-lakes.wgsl) from the open ocean's on.
+fn sea_loss() -> vec3<f32> {
+    let stuff = select(0.0, max(1.7 / max(camera.sea_more.w, 0.1) - WATER_EXT_G, 0.0), camera.sea_more.w > 0.0);
+    return vec3<f32>(WATER_EXT_R, WATER_EXT_G, WATER_EXT_B) + stuff * vec3<f32>(0.75, 0.80, 1.45);
+}
+
+// Its colour: `ocean` with nothing in it, `bay` where nearly all of the light is lost to what is in it.
+fn sea_hue(ocean: vec3<f32>, bay: vec3<f32>) -> vec3<f32> {
+    return mix(bay, ocean, WATER_EXT_G / sea_loss().g);
 }
 
 // What the water takes of each colour a metre, at the clearness asked for.
 fn sea_takes() -> vec3<f32> {
-    return vec3<f32>(WATER_EXT_R, WATER_EXT_G, WATER_EXT_B) * camera.light5_cone_inner.y;
+    return sea_loss() * camera.light5_cone_inner.y;
 }
 
 // ── DAYLIGHT UNDER WATER ──
@@ -250,16 +274,28 @@ fn day_under(p: vec3<f32>, light_dir: vec3<f32>) -> DayUnder {
 // `seen` is the Earth's colour from space, which over the sea is the water's: near the eye, under the waterline,
 // it becomes sand on the shelf, with dark beds of weed where there is light enough for them, and grey mud
 // deeper. Judged by eye; from afar the picture stays.
-fn sea_floor(seen: vec3<f32>, p: vec3<f32>, at: vec3<f32>, footprint: f32) -> vec3<f32> {
+fn sea_floor(seen: vec3<f32>, p: vec3<f32>, at: vec3<f32>, ground: vec3<f32>, footprint: f32) -> vec3<f32> {
     if (camera.sea_more.z < 0.5 || camera.sea.w > 20000.0) { return seen; }
     let depth = sea_depth(p);
     let under = smoothstep(-0.4, 0.8, depth) * (1.0 - smoothstep(4.0, 12.0, footprint));
     if (under <= 0.0) { return seen; }
-    let rolls = micro_noise(at / 16.0, 4.0) * 0.6 + micro_noise(at / 4.0, 16.0) * 0.4;
-    let weed = smoothstep(0.52, 0.66, rolls) * smoothstep(1.2, 3.0, depth) * (1.0 - smoothstep(18.0, 30.0, depth));
+    let weed = sea_weed(at, ground, footprint) * smoothstep(1.2, 3.0, depth) * (1.0 - smoothstep(18.0, 30.0, depth));
     var floor = mix(vec3<f32>(0.42, 0.35, 0.25), vec3<f32>(0.20, 0.19, 0.16), smoothstep(15.0, 90.0, depth));
     floor = mix(floor, vec3<f32>(0.045, 0.060, 0.022), weed * 0.85);
     return mix(seen, floor, under);
+}
+
+// THE BEDS OF WEED, 0..1: meadows some 90 m wide, ragged at their edges near the eye. `at` comes round every 64 m, `ground` is the place
+// on the planet itself, metres, fine enough for the meadows only. Nothing finer than a pixel is drawn: each size of the pattern goes to
+// its middle as a pixel (`footprint`, metres) nears it, and a bed's edge is never sharper than a pixel. Without that every bed ended
+// from one pixel to the next, and a bay from 500 m up was full of dark blocks.
+fn sea_weed(at: vec3<f32>, ground: vec3<f32>, footprint: f32) -> f32 {
+    let tufts = mix(micro_noise(at / 4.0, 16.0), 0.5, smoothstep(0.8, 2.5, footprint));
+    let clumps = mix(micro_noise(at / 16.0, 4.0), 0.5, smoothstep(3.0, 9.0, footprint));
+    let meadows = micro_noise(ground / 90.0, 256.0);
+    let rolls = meadows * 0.55 + clumps * 0.28 + tufts * 0.17;
+    let soft = 0.07 + footprint * 0.012;
+    return smoothstep(0.56 - soft, 0.56 + soft, rolls);
 }
 
 // The planet's own frame at `p`, every 64 m the same (frame_ground_cover.rs).
@@ -288,7 +324,7 @@ fn sea_surface(p: vec3<f32>, frag: vec2<f32>, n_geo: vec3<f32>, n_pert: vec3<f32
     // The picture already holds the water between, by the law of underwater_apply. What it cannot know is this
     // stretch of sea's own colour, and with the water asked to be clearer than any (Settings), the least there
     // must be to see a sea at all.
-    let takes = vec3<f32>(WATER_EXT_R, WATER_EXT_G, WATER_EXT_B);
+    let takes = sea_loss();
     let asked = camera.light5_cone_inner.y;
     let wet = min(behind.wet, max(sea_depth(p + ray * behind.wet), 0.0) * WATER_REFRACTED_PATH_MAX);
     let left = exp(-takes * max(0.2 - asked, 0.0) * wet);

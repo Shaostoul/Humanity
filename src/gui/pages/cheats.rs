@@ -149,8 +149,8 @@ fn draw_mode_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     });
 }
 
-/// Fly mode (no gravity, through walls: the operator's "no clipping") and its speed. F9 does the
-/// same from inside the world (the `fly_mode` binding, data/keybinds.toml). Above x1k the SHIP
+/// Fly mode (no gravity, through walls: the operator's "no clipping") and its speed. The
+/// flight ends from inside the world (the `leave_body` binding, data/keybinds.toml, which without it leaves the body: engine/astral.rs). Above x1k the SHIP
 /// flies (ship_world_pos, f64), so crossing an AU takes seconds without wrecking f32 precision.
 fn draw_fly_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: Option<&str>) {
     widgets::card(ui, theme, |ui| {
@@ -160,7 +160,10 @@ fn draw_fly_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: Op
             return;
         }
         with_hint(ui, "cheats.fly_hint", |ui| {
-            widgets::toggle(ui, theme, t("cheats.fly"), &mut state.world_dev.cheat_fly_mode)
+            if widgets::toggle(ui, theme, t("cheats.fly"), &mut state.world_dev.cheat_fly_mode) {
+                // Flying, nothing falls, on a planet either.
+                state.world_dev.cheat_hover = state.world_dev.cheat_fly_mode;
+            }
         });
         ui.horizontal(|ui| {
             ui.label(RichText::new(t("cheats.fly_speed")).color(theme.text_secondary()));

@@ -221,7 +221,7 @@ fn square_to(d: Vec3, axis: Vec3) -> Vec3 {
 }
 
 impl PoseDef {
-    fn check(&self, all: &Poses, humanoid: &HumanoidDef, clips: &ClipSet, grips: &Grips) -> Result<(), String> {
+    pub(crate) fn check(&self, all: &Poses, humanoid: &HumanoidDef, clips: &ClipSet, grips: &Grips) -> Result<(), String> {
         if let Some(from) = &self.from {
             let clip = clips.index(&from.clip).ok_or_else(|| format!("clip {} is not in data/characters/clips.ron", from.clip))?;
             if !(0.0..=clips.get(clip).duration + 0.01).contains(&from.at_s) {

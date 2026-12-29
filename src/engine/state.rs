@@ -90,6 +90,8 @@ pub(crate) enum ObjectGrab {
     /// corner resizes its picture, the middle moves it along its own plane. The drag works in the
     /// screen's plane fixed at the grab, not on the floor (`engine::screens::edit`).
     Screen(Box<crate::engine::screens::edit::ScreenGrab>),
+    /// The water of a pool, or an end of a spout (engine/water_tools.rs).
+    Water(crate::engine::water_tools::Held),
 }
 
 /// Construction opening-gizmo drag (v0.468, rebuilt v0.469): which room+opening is grabbed,
@@ -162,6 +164,8 @@ pub(crate) struct EngineState {
     pub(crate) particle_system: crate::renderer::particles::ParticleSystem,
     /// The effect files, what starts each, and what is being played (engine/effects.rs).
     pub(crate) effects: crate::engine::effects::Effects,
+    /// The map in the town square's floor, where people choose their home (engine/floor_map.rs).
+    pub(crate) floor_map: crate::engine::floor_map::FloorMapView,
     /// Every effect on a stand along the first street, in Developer mode (engine/effects_row.rs).
     pub(crate) effects_row: crate::engine::effects_row::EffectsRow,
     /// Last frame's ship_world_pos, for riding particles through
@@ -450,13 +454,15 @@ pub(crate) struct EngineState {
     pub(crate) shells: [Vec<crate::engine::home_meshes::ShellPiece>; 2],
     /// The homes standing round you: which are drawn, and the next ones on their way.
     pub(crate) surroundings: crate::engine::surroundings::Surroundings,
+    /// The picture while you come aboard a shared world (engine/arriving.rs).
+    pub(crate) arriving: crate::engine::arriving::Arriving,
     /// The ship whose places the quests were told (`BuildArea::ship_rev`, None with no ship; engine/quest_hooks.rs `frame`).
     pub(crate) quest_places: Option<Option<u64>>,
-    /// Placeholder world objects (mesh_idx, material_idx, world position) drawn
-    /// alongside the homestead. Used for simple-shape stand-ins like the
-    /// aeroponic tower cylinders + plant-marker spheres (v0.383).
-    pub(crate) placeholder_objects: Vec<(usize, usize, Vec3)>,
-    /// Home machine meshes, kept SEPARATE from `placeholder_objects` so the construction editor
+    /// What the character stands on in the showroom, and the box figure that stands in when the
+    /// character data did not load (mesh_idx, material_idx, world position). Drawn there alone;
+    /// built afresh when the look changes (`world_load::place_avatar`).
+    pub(crate) avatar_objects: Vec<(usize, usize, Vec3)>,
+    /// Home machine meshes, kept SEPARATE from `avatar_objects` so the construction editor
     /// can rebuild JUST the machines on an edit (a move/add/remove) without touching towers,
     /// pipes, or the avatar. Built by load_world on entry + rebuild_machine_objects on edit;
     /// positions come from the tested `MachineHome::placements`. Drawn when not in the showroom.
@@ -653,9 +659,9 @@ pub(crate) struct EngineState {
     pub(crate) vehicle_meshes: Option<[usize; 2]>, // [unit_box, wheel_cylinder]
     /// Blueprint structures render (v0.746, ladder rung 2): one unit box,
     /// scaled per Construction/Structure Transform each frame.
-    pub(crate) structure_mesh: Option<usize>,
+    pub(crate) structure_mesh: Option<[usize; 3]>,
     /// [scaffold amber, wood, stone, metal] — picked by blueprint category.
-    pub(crate) structure_mats: Option<[usize; 6]>,
+    pub(crate) structure_mats: Option<[usize; 7]>,
     /// Stage 3 take-over (v0.690): the vehicle the player is DRIVING (camera
     /// glued to the cab, WASD steers the vehicle). Deliberately NOT the
     /// Controllable-transfer path -- moving Controllable off the player would
@@ -731,6 +737,8 @@ pub(crate) struct EngineState {
     pub(crate) attack_said: crate::engine::attack_events::Said,
     /// The light in your hand (engine/held_light.rs).
     pub(crate) carried_light: crate::engine::held_light::Carried,
+    /// Lamps the rigs try out, in the ship's metres (engine/tried_lamps.rs).
+    pub(crate) tried_lamps: Vec<crate::renderer::light::RoomLight>,
     /// The prints people leave and the marks places have (engine/marks.rs).
     pub(crate) marks: crate::engine::marks::Marks,
     /// What is in the air (engine/air.rs).
@@ -739,6 +747,10 @@ pub(crate) struct EngineState {
     pub(crate) lightning: crate::engine::lightning::Lightning,
     /// The water in the home's clear tanks (engine/clear_vessels.rs).
     pub(crate) clear_vessels: crate::engine::clear_vessels::State,
+    pub(crate) water_sound: crate::engine::water_sound::WaterSound,
+    /// The pools and spouts of the home, as fountains (engine/home_water.rs), and the tools' own (engine/water_tools.rs).
+    pub(crate) home_waters: crate::engine::home_water::HomeWaters,
+    pub(crate) water_tools: crate::engine::water_tools::WaterTools,
     pub(crate) klaxon_s: f32,
     /// How the hits of this moment feel (engine/hit_feel.rs), and their sounds, each with how near it is.
     pub(crate) hit_feel: humanity_systems::hit_feel::Feel,
@@ -748,10 +760,6 @@ pub(crate) struct EngineState {
     pub(crate) swings_a_thing: bool,
     /// Accumulated time (s) driving the nanowall's shifting "water" shimmer. (v0.554)
     pub(crate) door_anim_time: f32,
-    /// Index in `placeholder_objects` where the player avatar's parts begin (the avatar
-    /// is added last in load_world). Lets the showroom render only the avatar + rebuild
-    /// it on appearance change by truncating to this index. (v0.441)
-    pub(crate) avatar_obj_start: usize,
     /// Podium floor position the avatar stands on (respawner center). (v0.441)
     pub(crate) avatar_base: Vec3,
     /// First-person spawn position to drop the player at when leaving the showroom.
@@ -983,6 +991,8 @@ pub(crate) struct EngineState {
     pub(crate) zone_view: crate::engine::zone_view::ZoneViewState,
     /// Wet ground and lying snow where the player stands (engine/frame_ground_cover.rs).
     pub(crate) ground_now: crate::engine::frame_ground_cover::GroundNow,
+    /// The surface of deep snow and the holes in it (engine/snow.rs).
+    pub(crate) snow: crate::engine::snow::Snow,
     /// The game's half of the relay's speed check (engine/move_check.rs).
     pub(crate) moves: crate::engine::move_check::ClientMoves,
     /// The Maps page's world layer: its textures and when it last rendered (engine/map_view.rs).
@@ -996,6 +1006,8 @@ pub(crate) struct EngineState {
     pub(crate) giving: crate::engine::giving::Giving,
     /// The boards at the gates of the open houses near you (engine/home_sign.rs, 2026-12-25).
     pub(crate) home_signs: crate::engine::home_sign::HomeSigns,
+    /// The real rooms of the open home near you, on their way or standing (engine/shown_home.rs).
+    pub(crate) shown_homes: crate::engine::shown_home::ShownHomes,
     /// Live screenshot command counter (v0.639): monotonic per session, names
     /// `debug/screenshot_N.png` so repeated requests never collide.
     pub(crate) screenshot_counter: u32,
@@ -1071,29 +1083,12 @@ pub(crate) struct EngineState {
     /// screenshot rig appends camera + sun + clock and writes
     /// debug/cloud_ref_dump.json beside every capture.
     pub(crate) cloud_ref_frame: Option<String>,
-    /// The temporal cloud map's frozen params with HYSTERESIS (Wave D
-    /// fix 2 + 12c): the anchor direction in the planet's local frame
-    /// plus theta_max (the map extent's angular radius, radians).
-    /// Re-anchored only when the ideal anchor drifts > ~0.02 rad or the
-    /// ideal extent drifts > 2 deg - never oscillating at a boundary the
-    /// way the first cut's stateless in-shader snap did. Every re-anchor
-    /// orders a one-frame history resample through the old mapping.
-    pub(crate) cloud_map_anchor: Option<(glam::Vec3, f32)>,
-    /// How many times the cloud map has re-anchored this session. A high
-    /// RATE is the re-anchor thrash that makes the sky regenerate while
-    /// flying; see the re-anchor test in lib.rs.
-    pub(crate) cloud_map_reanchors: u32,
     /// Where the current weather system SITS, as a planet-local unit direction,
     /// plus the condition it was placed for (v0.1329). Re-anchored only when the
     /// condition CHANGES, so a storm stays where it appeared instead of following
     /// the player. Before this the weather had no position at all, which is the
     /// root of BUG-080.
     pub(crate) weather_anchor: Option<(glam::Vec3, humanity_systems::weather::WeatherCondition)>,
-    /// Which extent regime the frozen params came from (12c): 0 = unset,
-    /// 1 = above the deck (nadir anchor, shell-disc extent), 2 = inside
-    /// the slab (zenith, full sphere), 3 = under the deck (zenith,
-    /// 115 deg). Carries the slab-boundary hysteresis band.
-    pub(crate) cloud_map_regime: u8,
     /// Previous frame's camera position in the cloud planet's LOCAL frame
     /// (slice B translation reprojection). The cloud field lives in the
     /// planet-local frame (position AND spin), so this is the only
@@ -1298,10 +1293,14 @@ pub(crate) struct EngineState {
     pub(crate) live_publisher: Option<crate::net::live::LivePublisher>,
     /// A recording in progress (`engine::movie`, the clip maker, 2026-09-30).
     pub(crate) movie: Option<crate::engine::movie::Recorder>,
+    /// Somebody out of their body, while they are (engine/astral.rs).
+    pub(crate) astral: Option<crate::engine::astral::Out>,
     /// Photo mode, while it is open (engine/photo_mode.rs).
     pub(crate) photo: Option<crate::engine::photo_mode::Photo>,
     /// What the people posed in the picture hold (engine/photo_people.rs).
     pub(crate) photo_things: crate::engine::photo_people::Things,
+    /// Your own see-through body, while you are outside yours (engine/ghost.rs).
+    pub(crate) ghost: crate::engine::ghost::Ghosts,
     /// The pictures a person took, on their way to the disk (engine/pictures.rs).
     pub(crate) pictures: crate::engine::pictures::Pictures,
     /// Reusable async readback slot for the broadcast. Cheap when idle (it holds no

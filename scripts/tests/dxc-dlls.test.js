@@ -352,6 +352,7 @@ const RIGS = {
   "verify-live-screen.js": "EXE",
   "verify-screens.js": "EXE",
   "verify-copresence.js": "EXE",
+  "verify-newcomers.js": "EXE",
   "probe-sweep.js": "EXE_SRC",
   "photograph-home.js": "EXE",
   "boot-timing.js": "EXE_SRC",

@@ -248,13 +248,13 @@ test("a moving picture that flashes is told from one that does not", async () =>
 });
 
 /** A picture comes to a stand-in page: what becomes of it. */
-async function comes(url, { type = "image/gif", film, asked = false, Decoder, forbidden = false } = {}) {
+async function comes(url, { type = "image/gif", film, asked = false, Decoder, forbidden = false, bytes = null } = {}) {
   const made = [], fetched = [];
   const page = {
     fetch: async (u, how) => {
       fetched.push(how.cache);
       if (forbidden) throw new TypeError("Failed to fetch");
-      return { blob: async () => ({ type, arrayBuffer: async () => null }) };
+      return { blob: async () => ({ type, arrayBuffer: async () => bytes }) };
     },
     ImageDecoder: Decoder === undefined ? decoder(film, 10, 0.1) : Decoder,
     getComputedStyle: () => ({ backgroundColor: "rgb(20, 20, 20)" }),
@@ -291,8 +291,22 @@ test("a moving picture that flashes stands still and says why, and any other pla
   assert.ok(still.el.src === "blob:still" && /Reduce Motion/.test(still.el.title), "Reduce Motion stands every one still");
   const old = await comes("/uploads/d.gif", { Decoder: null });
   assert.strictEqual(old.el.src, "blob:still", "a browser that shows no single pictures");
-  const webp = await comes("/uploads/e.webp", { Decoder: null, type: "image/webp" });
-  assert.strictEqual(webp.el.src, "/uploads/e.webp", "there a WebP, which hardly ever moves, stays");
+  // There a WebP and a PNG are told by their own first bytes. Seen red (2026-12-26) with every one of them taken for a still
+  // picture, as it was before: AssertionError: e.webp, + '/uploads/e.webp'.
+  const piece = (name, long = 0) => [0, 0, 0, long, ...Buffer.from(name), ...new Array(long + 4).fill(0)];
+  const file = (...parts) => new Uint8Array(parts.flatMap((p) => (typeof p === "string" ? [...Buffer.from(p)] : p))).buffer;
+  const webp = (kind, flags) => ({ type: "image/webp", bytes: file("RIFF", [9, 0, 0, 0], "WEBP", kind, [10, 0, 0, 0], [flags, 0, 0, 0]) });
+  const png = (...pieces) => ({ type: "image/png", bytes: file([137, 80, 78, 71, 13, 10, 26, 10], ...pieces) });
+  for (const [name, one, moves] of [
+    ["e.webp", webp("VP8X", 0x12), true],
+    ["f.webp", webp("VP8X", 0x10), false],
+    ["g.webp", webp("VP8 ", 0x02), false],
+    ["h.png", png(piece("IHDR", 13), piece("acTL", 8), piece("IDAT", 20)), true],
+    ["i.png", png(piece("IHDR", 13), piece("IDAT", 20), piece("IEND")), false],
+  ]) {
+    const { el } = await comes("/uploads/" + name, { Decoder: null, ...one });
+    assert.strictEqual(el.src, moves ? "blob:still" : "/uploads/" + name, name);
+  }
   const jpeg = await comes("/uploads/f.jpg");
   assert.deepStrictEqual([jpeg.el.src, jpeg.fetched], ["/uploads/f.jpg", []], "a photo is not looked at");
 });
@@ -301,6 +315,9 @@ test("a GIF is too dark to flash until it was looked at, and another site's stay
   assert.strictEqual(FL.UNSEEN, 'img[src*=".gif" i]:not([data-flash-seen]) { filter: brightness(0.328); }');
   const other = await comes("https://example.org/a.gif", { forbidden: true });
   assert.ok(!other.bright && other.el.src === "https://example.org/a.gif" && /another site/.test(other.el.title), other.el.title);
+  // Seen red (2026-12-26) with the GIF alone kept dark: AssertionError: nor is another site's WebP trusted.
+  const webp = await comes("https://example.org/a.webp", { forbidden: true });
+  assert.ok(!webp.bright && webp.el.style.filter === "brightness(0.328)" && /another site/.test(webp.el.title), "nor is another site's WebP trusted");
   const png = await comes("https://example.org/a.png", { forbidden: true });
   assert.ok(png.bright && png.el.title === "Click to close it.", "a still picture of another site is as ever");
   const mine = await comes("blob:one", { film: (t) => gray(onOff(t, 5) ? 250 : 10) });

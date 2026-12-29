@@ -433,6 +433,8 @@ pub struct GameWorld {
     pub bunks: u32,
     /// Which homes are lived in, as everyone is told it (home_plots.rs). Never saved.
     pub lived_in: super::home_plots::LivedIn,
+    /// Who is which sun over the town square's floor map (map_suns.rs). Never saved.
+    pub map_suns: super::map_suns::MapSuns,
     /// The building pieces kept in the shared world, and which frames each player has in view
     /// (ship homes increment 5, shared_build.rs). Each piece is its own database row.
     pub pieces: super::shared_build::PieceBook,
@@ -521,7 +523,7 @@ pub fn start_of_kind(starts: &humanity_ship::starts::Starts, kind: &str) -> Stri
 ///                an EMPTY ship (a game whose own ship did not load; round 4 of the 1b
 ///                review: "" was refused as another ship, or, on a relay with no ship,
 ///                taken as this one). One without the field (a scripted player or an AI
-///                agent that has not asked /api/server-info) is a guest in the Commons (the
+///                agent that has not asked /api/server-info) is a guest (the
 ///                second review of 1b: such a join used to claim a plot for good, so two
 ///                quick test bots filled the ship).
 ///   `home_spawn` [x, z], the player's own home's door, plot-local metres: they arrive there
@@ -714,6 +716,7 @@ impl GameWorld {
                 |b| b.bunks_standing(),
             ),
             lived_in: Default::default(),
+            map_suns: Default::default(),
             pieces: Default::default(),
             // Before the ship, whose load counts each start's plots (increment 6).
             starts: humanity_ship::starts::Starts::load(std::path::Path::new("data")),
@@ -777,9 +780,10 @@ impl GameWorld {
             Ok(ship) => {
                 let mut p = humanity_ship::ship_structure::ShipPlots::of_ship(&ship);
                 // Its respawners (a cabin block's, General Services'), from the ship's machine
-                // rows: where a respawn's join may ask to wake (game-setting-and-intro.md rung 2).
-                p.read_wake(&ship, std::path::Path::new("data"));
-                tracing::info!("Game: ship {} ({}) has {} plot(s) and {} respawner(s) of its own", p.ship_id, p.ship_hash, p.plots.len(), p.wake.len());
+                // rows: where a respawn's join may ask to wake (game-setting-and-intro.md rung 2);
+                // and the spots newcomers arrive on.
+                p.read_rows(&ship, std::path::Path::new("data"));
+                tracing::info!("Game: ship {} ({}) has {} plot(s), {} respawner(s) of its own and {} spots to arrive on", p.ship_id, p.ship_hash, p.plots.len(), p.wake.len(), p.arrivals.spots.len());
                 // Each start a player may ask for, and how many plots of its kind the ship has
                 // (increment 6): a start whose kind has no plot here can never be given.
                 for s in self.starts.offered() {
@@ -1270,7 +1274,8 @@ impl GameWorld {
     /// for a start nobody may choose, `Starts::resolve`), claimed now (`Storage::claim_plot`,
     /// one plot per player and one player per plot, enforced by the table), arriving at their
     /// own home's door on it, else in its middle. With no plot of that kind free, or for a join
-    /// naming no ship, they are a guest in the Commons, and a guest's welcome says which kinds
+    /// naming no ship, they are a guest, at a free spot by the map in the first town's square
+    /// (`humanity_ship::arrivals`), and a guest's welcome says which kinds
     /// are free (`add_to_welcome`). A join naming ANOTHER ship never gets here (refused at the
     /// join). A storage error makes them a guest too (logged): a join is never refused over a
     /// plot.
@@ -1314,7 +1319,7 @@ impl GameWorld {
         let spawn = match (woke, &plot, sp.guest_spawn) {
             (Some(at), _, _) => at,
             (None, Some(p), _) => p.arrival(join.door),
-            (None, None, Some(g)) => g,
+            (None, None, Some(g)) => sp.arrivals.free(self.people_but(owner_key), rand::random()).unwrap_or(g),
             (None, None, None) => {
                 let d = self.default_spawn_position();
                 glam::Vec3::new(d[0], d[1], d[2])
@@ -1323,6 +1328,15 @@ impl GameWorld {
         let start = plot.as_ref().map(|p| start_of_kind(&self.starts, &p.kind)).unwrap_or_default();
         let free = if plot.is_none() && !all.is_empty() { super::homes_away::to_be_had(self, db, owner_key) } else { Vec::new() };
         HomeAssignment { plot, spawn: [spawn.x, spawn.y, spawn.z], start, full, not_open, free }
+    }
+
+    /// Where everybody aboard but `owner_key` is, players and crew (their eyes, ship metres).
+    fn people_but<'a>(&'a self, owner_key: &'a str) -> impl Iterator<Item = glam::Vec3> + 'a {
+        let person = move |e: &&GameEntity| match e.entity_type.as_str() {
+            "player" => e.owner.as_deref() != Some(owner_key),
+            _ => e.components.get("role").is_some(),
+        };
+        self.entities.values().filter(person).map(|e| glam::Vec3::from(e.position))
     }
 
     /// The ids of this ship's plots of `kind`, in the order they are given out (`ShipPlots::nearest_first`): where a start of that
@@ -2085,7 +2099,7 @@ mod tests {
     /// middle of her plot, the usual arrival). The ledger's assertions after it were not reached in
     /// that run. A first run failed earlier, at "General Services' pod": the relay's world read its
     /// plots with `ShipPlots::of_ship` and never the ship's machine rows, which `load_ship` now
-    /// reads (`ShipPlots::read_wake`).
+    /// reads (`ShipPlots::read_rows`).
     #[test]
     fn a_respawn_wakes_at_the_chosen_respawner_and_a_guest_in_general_services() {
         let mut world = GameWorld::new();
@@ -2129,7 +2143,7 @@ mod tests {
         assert!(guest.plot.is_none());
         assert!(near(guest.spawn, gs), "a guest wakes in General Services: {:?}", guest.spawn);
         let arrives = world.assign_home(&db, "e8e8e8", &JoinHome::from_join(&serde_json::json!({ "type": "game_join" })));
-        assert!(near(arrives.spawn, world.ship_plots.guest_spawn.unwrap()), "a guest still ARRIVES in the Commons");
+        assert!(world.ship_plots.arrivals.spots.iter().any(|s| near(arrives.spawn, *s)), "a guest still ARRIVES at the first town's map: {:?}", arrives.spawn);
 
         // The ledger: a line per respawn; none for a plain join.
         let bodies = |key: &str| {
@@ -2247,7 +2261,7 @@ mod tests {
 
         let eve = world.assign_home(&db, "e7e7e7", &join_asking(&world, Some(SECOND_KIND)));
         assert_eq!(eve.plot, None, "no plot of the second kind free: a guest, not a homestead in its place");
-        assert_eq!(eve.spawn, { let g = world.ship_plots.guest_spawn.unwrap(); [g.x, g.y, g.z] }, "in the Commons");
+        assert!(world.ship_plots.arrivals.spots.contains(&glam::Vec3::from(eve.spawn)), "at the first town's map: {:?}", eve.spawn);
         let w = welcome_of(&eve);
         assert_eq!(w["home_full"], SECOND_KIND, "a guest's welcome says which kind was full: {w}");
         assert_eq!(w["home_free"], serde_json::json!({ SECOND_KIND: 0, "homestead": homesteads }), "and how many of each offered kind are free: {w}");

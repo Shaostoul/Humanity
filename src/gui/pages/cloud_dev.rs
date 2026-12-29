@@ -361,19 +361,6 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
         changed = true;
     }
 
-    let mut shape_on = !state.world_dev.cloud_dev_shape_off;
-    test_mark(ui, theme, "Cloud shape frame", &tests);
-    if ui
-        .checkbox(
-            &mut shape_on,
-            t("cloud_dev.shape"),
-        )
-        .changed()
-    {
-        state.world_dev.cloud_dev_shape_off = !shape_on;
-        changed = true;
-    }
-
     // Clock pin (v0.1268). Not a look control - a MEASUREMENT one.
     // The cloud clock is app-start-relative, so two rig runs of one
     // build rendered different cloud fields (20% of pixels differing
@@ -451,23 +438,12 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
         state.world_dev.cloud_dev_int_sat = sat;
         changed = true;
     }
-    // Perf increment 3 (v0.1287): keep each cell's built lobe cluster
-    // for the whole ray instead of rebuilding it at every sample.
     // Perf increment 2 (v0.1288): far rays stop taking 22 m steps and
     // opaque rays relax their step; 0 = off, 1 = full.
     let mut eco = state.world_dev.cloud_dev_step_eco;
     test_mark(ui, theme, "step economy", &tests);
     if dev_slider(ui, theme, &mut eco, 0.0..=1.0, t("cloud_dev.step_economy")) {
         state.world_dev.cloud_dev_step_eco = eco;
-        changed = true;
-    }
-    let mut bc = state.world_dev.cloud_dev_body_cache;
-    test_mark(ui, theme, "Body cluster cache", &tests);
-    if ui
-        .checkbox(&mut bc, t("cloud_dev.body_cache"))
-        .changed()
-    {
-        state.world_dev.cloud_dev_body_cache = bc;
         changed = true;
     }
     let mut fld = state.world_dev.cloud_dev_field;
@@ -495,84 +471,6 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
         state.world_dev.cloud_dev_light = lcb;
         changed = true;
     }
-    // Performance plan increment 4, the far rung: beyond the footprint band
-    // the march reads a planet-fixed cloud PROFILE (fraction, mean density,
-    // column per lattice cell and height bin) instead of point-sampling the
-    // constructed bodies - the orbit speckles. The checkbox is the A/B (off
-    // = knob 0, the exact old path); the level picker beside it selects the
-    // dev modes the gates use: Auto (blended by footprint), Hard (the
-    // prove-red hard switch), Ref (the slow reference bake), L0..L5 (one
-    // level forced on every sample). Channels 10/11/12 below paint the
-    // share, the level and the fraction.
-    let knob = state.world_dev.cloud_dev_profile_knob;
-    let mut pfb = knob != 0;
-    test_mark(ui, theme, "Cloud profile, the far rung", &tests);
-    if ui
-        .checkbox(&mut pfb, t("cloud_dev.far_profile"))
-        .changed()
-    {
-        state.world_dev.cloud_dev_profile_knob = if pfb { 1 } else { 0 };
-        changed = true;
-    }
-    if state.world_dev.cloud_dev_profile_knob != 0 {
-        // (knob, label): the knob VALUE is what the shader's CLOUD_FR_KNOB_*
-        // codes read (1 on, 8 hard, 9 ref, 2..7 = level 0..5 forced).
-        let modes: [(i32, &str); 9] = [
-            (1, t("cloud_dev.profile_auto")),
-            (8, t("cloud_dev.profile_hard")),
-            (9, t("cloud_dev.profile_ref")),
-            (2, "L0"),
-            (3, "L1"),
-            (4, "L2"),
-            (5, "L3"),
-            (6, "L4"),
-            (7, "L5"),
-        ];
-        let mut pick = state.world_dev.cloud_dev_profile_knob;
-        ui.horizontal(|ui| {
-            ui.label(
-                RichText::new(t("cloud_dev.profile_level"))
-                    .size(theme.font_size_small)
-                    .color(theme.text_secondary()),
-            );
-            egui::ComboBox::from_id_salt("cloud_dev_profile_level")
-                .selected_text(
-                    modes
-                        .iter()
-                        .find(|(k, _)| *k == pick)
-                        .map(|(_, n)| *n)
-                        .unwrap_or(t("cloud_dev.profile_auto")),
-                )
-                .show_ui(ui, |ui| {
-                    for (k, name) in modes.iter() {
-                        ui.selectable_value(&mut pick, *k, *name);
-                    }
-                });
-        });
-        if pick != state.world_dev.cloud_dev_profile_knob {
-            state.world_dev.cloud_dev_profile_knob = pick;
-            changed = true;
-        }
-    }
-    // D3 (2026-09-06), the marched field empties from above: the march's
-    // 928 m vertical comb cannot find a 100-400 m humilis that sits at the
-    // slab base (the body rejects every sample above a cloud with a bare
-    // continue, so the SDF stride never fires from above), and once found
-    // the step economy's footprint floor skims it. This bit (flags-pad
-    // bit 12 of light2_color.w, independent of the profile knob) makes the
-    // body publish the vertical gap to its admitted density region as a
-    // from-above SDF bound and caps the in-cloud step floor at a quarter
-    // of the found cloud's height. Off = today's comb, the A/B twin; the
-    // rig gates it on prof-vert-250/60-r1 {prod, ref, fix}.
-    let mut tbb = state.world_dev.cloud_dev_top_bound;
-    test_mark(ui, theme, "Built-body top bound", &tests);
-    if ui
-        .checkbox(&mut tbb, t("cloud_dev.top_bound"))
-        .changed()
-    {
-        state.world_dev.cloud_dev_top_bound = tbb;
-        changed = true;
-    }
     // v0.1272: the two fixes the estimator assessment designed.
     let mut estb = state.world_dev.cloud_dev_est;
     test_mark(ui, theme, "Sample-anchored march", &tests);
@@ -581,15 +479,6 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
         .changed()
     {
         state.world_dev.cloud_dev_est = estb;
-        changed = true;
-    }
-    let mut wbl = state.world_dev.cloud_dev_warp_bl;
-    test_mark(ui, theme, "Warp band-limited to its own tile", &tests);
-    if ui
-        .checkbox(&mut wbl, t("cloud_dev.warp_band"))
-        .changed()
-    {
-        state.world_dev.cloud_dev_warp_bl = wbl;
         changed = true;
     }
     // The lean (v0.1275): if the fan is the prism walls, its
@@ -701,12 +590,6 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
             state.world_dev.cloud_dev_edge_mul = m;
             changed = true;
         }
-        let mut r = if state.world_dev.cloud_dev_rind_wide_m > 0.0 { state.world_dev.cloud_dev_rind_wide_m } else { 300.0 };
-        test_mark(ui, theme, "body rind", &tests);
-        if dev_slider(ui, theme, &mut r, 90.0..=1500.0, t("cloud_dev.body_rind")) {
-            state.world_dev.cloud_dev_rind_wide_m = r;
-            changed = true;
-        }
     }
 
     let mut wsl = state.world_dev.cloud_dev_world_shape_lod;
@@ -719,19 +602,6 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
         .changed()
     {
         state.world_dev.cloud_dev_world_shape_lod = wsl;
-        changed = true;
-    }
-
-    let mut chord = state.world_dev.cloud_dev_chord_foot;
-    test_mark(ui, theme, "Old chord detail scale", &tests);
-    if ui
-        .checkbox(
-            &mut chord,
-            t("cloud_dev.old_chord"),
-        )
-        .changed()
-    {
-        state.world_dev.cloud_dev_chord_foot = chord;
         changed = true;
     }
 
@@ -817,12 +687,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
     // cloud pixel read - fine window white, coarse grey, analytic
     // column dark - so the window EDGES are visible where a ring
     // in the diff would sit.
-    // 10/11/12 (increment 4, the far rung): the profile SHARE (w_pf, white
-    // = drawn from the planet-fixed profile), the profile LEVEL (level / 6,
-    // the window staircase about the nadir; 6 = the global) and the profile
-    // FRACTION (f; against the A17 synthetic atlas the planet-fixed i / 512
-    // sawtooth).
-    let names: [(i32, &str); 12] = [
+    let names: [(i32, &str); 9] = [
         (0, t("cloud_dev.ch_off")),
         (1, t("cloud_dev.ch_coverage")),
         (2, t("cloud_dev.ch_direct_sun")),
@@ -832,11 +697,8 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
         (6, t("cloud_dev.ch_entry")),
         (8, t("cloud_dev.ch_burial")),
         (9, t("cloud_dev.ch_sun_source")),
-        (10, t("cloud_dev.ch_profile_share")),
-        (11, t("cloud_dev.profile_level")),
-        (12, t("cloud_dev.ch_profile_fraction")),
     ];
-    let mut pick = state.world_dev.cloud_dev_map_diag.clamp(0, 12);
+    let mut pick = state.world_dev.cloud_dev_map_diag.clamp(0, 9);
     ui.horizontal_wrapped(|ui| {
         for (value, name) in names.iter() {
             if ui.selectable_label(pick == *value, *name).clicked() {

@@ -16,6 +16,16 @@
 //     from the left side, leftwards from the right, the name next to the icon; what stands in a bar says its
 //     own between the columns, past the bar's edge, over neither. Hints off: the names alone.
 //  3. A tablet keeps the corners, every icon a finger's size, with its keyboard up too.
+//  5. The question mark at the end of System's column (13.33, web/shared/every-name.js) shows every name at once,
+//     hints off or not: each icon's line inside its own row, a bar's icon named by its picture and name, none over
+//     another or over a button, all in the window; its key does the same; Escape and a press anywhere take them away.
+//     Seen red 2026-12-28 with each name put at its first place whatever stands there ("1920 wide: Back lies on
+//     nothing"), and with Escape left alone.
+//  6. On Chat a name several buttons have (Mute room) shows once, the buttons there is one of keep theirs, and none
+//     hides a room's name (issue 210). Seen red 2026-12-28 on every-name.js as it was: Mute room eight times.
+//  7. One key does one thing (issue 212): ? shows the names, F1 opens the page's help, each closes the other, and one
+//     Escape closes what is open; the help's own list says both keys. Seen red 2026-12-28 on shell.js as it was: ?
+//     opened the names and the help.
 
 'use strict';
 const test = require('node:test');
@@ -172,4 +182,204 @@ test('an icon under the pointer says its name, then what it does, on one line ou
 
 test('with the hints off an icon still says its name', { skip }, async () => {
   for (const p of (await lines('off')).filter((q) => q.column)) assert.deepEqual([p.bold, p.rest], [p.name, null], p.name);
+});
+
+// 13.34 (2026-12-28, the operator: "Let's make the question mark ... the animated rgb effect like the channeling", "Maybe we
+// should also include text below it? Like \"help\"?" and "Those black bars shouldn't be there. That area should be space/stars").
+// LIFE'S AND PLAY'S CORNERS ARE PICTURES (2026-12-28, navigation-redesign.md 13.35): the sunflower ship and the helmet's
+// seal. Each is really fetched, stands in the very corner and is as large as the triangle holds. Seen red the same day on
+// the web as it was (a house), and with Play's the helmet in lines.
+test("Life's and Play's corners are round pictures as large as their triangles hold", { skip }, async () => {
+  if (!server) server = await PW.serve();
+  if (!browser) browser = await PW.openBrowser();
+  const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+  await browser.cdp('Page.enable', {}, sessionId);
+  await browser.cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false }, sessionId);
+  await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/tasks` }, sessionId);
+  await PW.settled(browser.cdp, sessionId);
+  const seen = await PW.run(browser.cdp, sessionId, async () => {
+    const tri = (c) => document.querySelector('.hos-corner[data-corner="' + c + '"] > .hos-corner-tri');
+    const look = async (corner) => {
+      const pic = tri(corner).querySelector('image');
+      if (!pic) return null;
+      const at = pic.getBoundingClientRect(), side = tri(corner).getBoundingClientRect(), name = pic.getAttribute('href');
+      const file = await fetch(name).then((r) => r.ok && r.blob()).then((b) => createImageBitmap(b));
+      return { name: name.split('/').pop(), left: at.left, off: corner === 'top_left' ? at.top : Math.round(side.bottom - at.bottom), share: at.width / side.width, square: file.width === file.height && file.width >= 192 };
+    };
+    return [await look('top_left'), await look('bottom_left')];
+  });
+  for (const [k, name] of ['sunflower-ship.webp', 'helmet-seal.webp'].entries()) {
+    const p = seen[k];
+    assert.ok(p, name + ': its corner has a picture: ' + JSON.stringify(seen));
+    assert.deepEqual([p.name, p.left, p.off, p.square], [name, 0, 0, true], 'in the corner itself: ' + JSON.stringify(p));
+    assert.ok(p.share > 0.57 && p.share <= 2 - Math.SQRT2 + 0.001, name + ': as large as the triangle holds: ' + p.share);
+  }
+});
+
+test('the question mark calls in moving colours with its word, and the sky goes on into the bars', { skip }, async () => {
+  if (!server) server = await PW.serve();
+  if (!browser) browser = await PW.openBrowser();
+  const look = async (height, motion) => {
+    const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+    await browser.cdp('Page.enable', {}, sessionId);
+    await browser.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: motion }] }, sessionId);
+    await browser.cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/tasks` }, sessionId);
+    return PW.run(browser.cdp, sessionId, async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 80 && !(document.querySelector('.hos-corner-names') && document.querySelector('#hos-corners-ground .hos-space img')); i++) await wait(100);
+      await wait(500);
+      const mark = document.querySelector('.hos-corner-names'), word = mark.querySelector('.hos-corner-under'), box = (e) => e.getBoundingClientRect();
+      const m = box(mark), w = box(word), bar = document.getElementById('hos-corners-ground');
+      const pic = (q) => { const all = [...document.querySelectorAll(q + ' .hos-space-img img')]; return all.length && all[all.length - 1].getAttribute('src'); };
+      const drift = (e) => { const a = e.getAnimations()[0]; return a ? a.startTime : null; };
+      return { moves: getComputedStyle(mark).animationName, ring: getComputedStyle(mark).boxShadow, word: w.height ? word.textContent : '', inside: w.left >= m.left && w.right <= m.right && w.top >= m.top && w.bottom <= m.bottom,
+        sky: pic('#hos-space-bg'), bars: pic('#hos-corners-ground'), cut: getComputedStyle(bar).clipPath.startsWith('polygon(evenodd'), together: drift(document.getElementById('hos-space-bg')) === drift(bar.querySelector('.hos-space')) };
+    });
+  };
+  const [tall, low, still] = await Promise.all([look(1080, 'no-preference'), look(600, 'no-preference'), look(1080, 'reduce')]);
+  assert.equal(tall.moves, 'hos-lit-word', 'its colour moves');
+  assert.equal(still.moves, 'none', 'with less motion asked for it holds still');
+  for (const p of [tall, low, still]) assert.match(p.ring, /inset/, 'its ring is there');
+  assert.deepEqual([tall.word, tall.inside, low.word], ['Help', true, ''], 'the word stands inside the button, and is left out where a button is low');
+  for (const p of [tall, low, still]) assert.ok(p.sky && p.bars === p.sky && p.cut && p.together, 'the bars show the same sky, cut to the bars, in step with the page\'s: ' + JSON.stringify(p));
+});
+
+test('the question mark shows every name at once, none over another', { skip }, async () => {
+  if (!server) server = await PW.serve();
+  if (!browser) browser = await PW.openBrowser();
+  const all = await Promise.all([[1920, 1080], [1280, 720], [1024, 768]].map(async ([width, height]) => {
+    const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+    await browser.cdp('Page.enable', {}, sessionId);
+    await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: "localStorage.setItem('humanity_settings', JSON.stringify({ hint_display: 'off' }))" }, sessionId);
+    await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/tasks` }, sessionId);
+    const out = await PW.run(browser.cdp, sessionId, async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const until = async (f) => { for (let i = 0; i < 60 && !f(); i++) await wait(100); return f(); };
+      const names = () => document.querySelectorAll('.hos-every-name > *').length;
+      const mark = await until(() => document.querySelector('.hos-corner-names'));
+      await wait(600);
+      const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+      const key = (code, shiftKey) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: code === 'Slash' ? '?' : code, code, shiftKey, bubbles: true, cancelable: true }));
+      const before = names();
+      mark.click();
+      await until(names);
+      const seen = [...document.querySelectorAll('.hos-tip-line, .hos-tip-name')].map((e) => ({ name: e.querySelector('b') ? e.querySelector('b').textContent : e.textContent, line: !!e.querySelector('b'), at: box(e) }));
+      const icons = [...document.querySelectorAll('.hos-col .hos-corner-page')].filter((e) => e.offsetHeight).map((e) => ({ name: e.getAttribute('data-tip'), at: box(e) }));
+      const bars = [...document.querySelectorAll('.hos-band, .hos-corner')].filter((e) => e.offsetWidth && !e.closest('.hos-col')).map((e) => ({ name: e.getAttribute('data-tip'), at: box(e) }));
+      const gone = [];
+      mark.click(); gone.push(names());
+      key('Slash', true); gone.push(names() > 0);
+      key('Escape'); gone.push(names());
+      mark.click(); gone.push(names() > 0);
+      document.body.click(); gone.push(names());
+      return { before, seen, icons, bars, gone, wide: document.documentElement.clientWidth, high: innerHeight };
+    });
+    await browser.cdp('Target.closeTarget', { targetId });
+    return { who: width + ' wide', ...out };
+  }));
+  const over = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1.5 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1.5;
+  for (const p of all) {
+    assert.equal(p.before, 0, p.who + ': nothing before it is pressed');
+    assert.deepEqual(p.gone, [0, true, 0, true, 0], p.who + ': the question mark, its key, Escape, the question mark, a press on the page');
+    assert.ok(p.icons.length >= 28, p.who + ': the columns: ' + p.icons.length);
+    for (const i of p.icons) {
+      const l = p.seen.find((s) => s.line && Math.abs(s.at[1] - i.at[1]) < 1 && s.name === i.name);
+      assert.ok(l && l.at[3] <= i.at[3] + 1, p.who + ': ' + i.name + ' has its line in its own row: ' + JSON.stringify([i.at, l]));
+    }
+    for (const n of ['Back', 'Forward', 'Language', 'Notices', 'Chat']) assert.ok(p.seen.some((s) => !s.line && s.name === n), p.who + ': ' + n + ' is named');
+    assert.ok(!p.seen.some((s) => !s.line && s.name === 'Download'), p.who + ': Download shows its own word');
+    p.seen.forEach((a, k) => {
+      assert.ok(a.at[0] >= 0 && a.at[1] >= 0 && a.at[2] <= p.wide + 0.5 && a.at[3] <= p.high, p.who + ': ' + a.name + ' is in the window');
+      const hit = p.seen.slice(k + 1).concat(p.icons, p.bars).find((b) => over(a.at, b.at));
+      assert.ok(!hit, p.who + ': ' + a.name + ' lies on nothing: ' + JSON.stringify([a, hit]));
+    });
+  }
+});
+
+test('a name several buttons have shows once, and none hides the rooms', { skip }, async () => {
+  if (!server) server = await PW.serve();
+  if (!browser) browser = await PW.openBrowser();
+  const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+  await browser.cdp('Page.enable', {}, sessionId);
+  await browser.cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
+  // "#joined": the chat itself, not the page a visitor reads it on (web/chat/index-preflight.js).
+  await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/chat#joined` }, sessionId);
+  await PW.settled(browser.cdp, sessionId);
+  const p = await PW.run(browser.cdp, sessionId, async () => {
+    const until = async (f) => { for (let i = 0; i < 80 && !f(); i++) await new Promise((r) => setTimeout(r, 100)); return f(); };
+    const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('chat-screen').style.display = 'flex';
+    const rooms = ['general', 'announcements', 'feedback', 'bugs', 'crypto', 'ship', 'ring-1', 'homes', 'gardens', 'music', 'cooking', 'help'];
+    handleMessage({ type: 'channel_list', channels: rooms.map((id, position) => ({ id, name: id, description: '', category_id: null, position })) });
+    await until(() => document.querySelectorAll('.srv-chan .row-mute').length === rooms.length);
+    (await until(() => document.querySelector('.hos-corner-names'))).click();
+    await until(() => document.querySelector('.hos-tip-name'));
+    const names = [...document.querySelectorAll('.hos-tip-name')].map((e) => ({ name: e.textContent, at: box(e) }));
+    const part = document.createRange(), words = [];
+    document.querySelectorAll('.srv-chan').forEach((row) => {
+      const walk = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) if (/\w/.test(walk.currentNode.data)) { part.selectNodeContents(walk.currentNode); words.push({ name: walk.currentNode.data.trim(), at: box(part) }); }
+    });
+    const bells = [...document.querySelectorAll('.srv-chan .row-mute')].filter((e) => getComputedStyle(e).opacity === '1').length;
+    document.querySelector('.hos-corner-names').click();
+    return { names, words, bells, after: [...document.querySelectorAll('.srv-chan .row-mute')].filter((e) => getComputedStyle(e).opacity === '1').length };
+  });
+  await browser.cdp('Target.closeTarget', { targetId });
+  const said = p.names.map((n) => n.name);
+  assert.equal(said.filter((n) => n === 'Mute room').length, 1, 'Mute room is there once: ' + said.join(', '));
+  for (const n of ['Add Server', 'Commands and quick actions', 'Search Messages', 'Pinned Messages', 'Help & Shortcuts']) assert.ok(said.includes(n), n + ' is named: ' + said.join(', '));
+  assert.ok(p.words.length >= 12, 'the rooms are there: ' + p.words.length);
+  const over = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1;
+  for (const n of p.names) assert.ok(!p.words.some((w) => over(n.at, w.at)), n.name + ' hides no room: ' + JSON.stringify([n, p.words.find((w) => over(n.at, w.at))]));
+  assert.deepEqual([p.bells, p.after], [1, 0], 'the named bell is in sight while its name is');
+});
+
+test('one key does one thing: ? the names, F1 the help, one Escape closes', { skip }, async () => {
+  if (!server) server = await PW.serve();
+  if (!browser) browser = await PW.openBrowser();
+  const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+  await browser.cdp('Page.enable', {}, sessionId);
+  await browser.cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
+  await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/tasks` }, sessionId);
+  await PW.settled(browser.cdp, sessionId);
+  const p = await PW.run(browser.cdp, sessionId, async () => {
+    const names = () => !!document.querySelector('.hos-every-name > *');
+    const panel = document.getElementById('hos-help-panel');
+    const open = async (key, code, shiftKey) => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code, shiftKey: !!shiftKey, bubbles: true, cancelable: true }));
+      // The first press loads the names' script.
+      for (let i = 0; i < 20 && !names(); i++) await new Promise((r) => setTimeout(r, i < 5 || !window.HosEveryName ? 50 : 0));
+      return [names() && 'names', getComputedStyle(panel).display !== 'none' && 'help'].filter(Boolean).join(' and ');
+    };
+    const out = {};
+    out.mark = await open('?', 'Slash', true);
+    out.f1 = await open('F1', 'F1');
+    out.keys = [...panel.querySelectorAll('td.k')].map((e) => [e.textContent, e.nextElementSibling.textContent]);
+    out.markOverHelp = await open('?', 'Slash', true);
+    out.escape = await open('Escape', 'Escape');
+    out.f1Again = [await open('F1', 'F1'), await open('F1', 'F1')];
+    out.helpEscape = [await open('F1', 'F1'), await open('Escape', 'Escape')];
+    // On a German keyboard ? is Shift and the key beside 0.
+    out.german = [await open('?', 'Minus', true), await open('Escape', 'Escape')];
+    return out;
+  });
+  await browser.cdp('Target.closeTarget', { targetId });
+  assert.equal(p.mark, 'names', '? shows the names alone');
+  assert.equal(p.f1, 'help', 'F1 opens the help and takes the names away');
+  assert.equal(p.markOverHelp, 'names', '? with the help open: the names alone');
+  assert.equal(p.escape, '', 'one Escape closes them');
+  assert.deepEqual(p.f1Again, ['help', ''], 'F1 opens the help and closes it');
+  assert.deepEqual(p.helpEscape, ['help', ''], 'Escape closes the help');
+  assert.deepEqual(p.german, ['names', ''], '? on another key of the keyboard');
+  const says = (key) => p.keys.filter((k) => k[0] === key).map((k) => k[1]);
+  assert.match(says('?').join(), /^Show every button's name/, "the help's list: " + JSON.stringify(p.keys));
+  assert.match(says('F1').join(), /^Open or close the help/, "the help's list: " + JSON.stringify(p.keys));
 });

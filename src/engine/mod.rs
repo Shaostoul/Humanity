@@ -109,10 +109,29 @@ pub mod editor;
 pub mod frame_lock;
 pub mod geom;
 pub mod held_light;
+pub(crate) mod tried_lamps;
 pub mod marks;
 pub(crate) mod tread;
+pub mod path_art;
+pub mod path_colors;
+pub mod path_stones;
+pub mod way_lines;
+pub(crate) mod way_tracks;
+/// What moves on them: small steam trains.
+pub(crate) mod living_lines;
+mod living_strings;
+mod living_strips;
+pub(crate) mod miniatures;
+pub(crate) mod street_grass;
+pub(crate) mod street_art;
+pub(crate) mod wall_art;
+pub(crate) mod street_ways;
+pub(crate) mod street_names;
 pub mod air;
 pub mod lightning;
+pub(crate) mod home_water;
+pub(crate) mod water_sound;
+pub(crate) mod water_tools;
 pub mod home_meshes;
 /// The home's reuses and the reuse switch (2026-11-13): when the home, its garden and its stock
 /// piles are built again with the switch off, as pure functions the tests run without a world.
@@ -154,6 +173,8 @@ pub mod music;
 /// Characters on screen: every humanoid as one skinned, animated body (character animation rung
 /// 1, 2026-11-08, crates/humanity-animation and renderer/skinning.rs).
 pub mod animation;
+pub(crate) mod eyes;
+pub(crate) mod single_hairs;
 /// The dev crowd walking somewhere on the navigation mesh, through doors, round furniture and each
 /// other (crowd navigation rung 1, 2026-11-13, docs/design/crowd-navigation.md).
 pub mod crowd_walk;
@@ -173,6 +194,9 @@ pub(crate) mod attack_jobs;
 /// The ship's guard guns, as they are seen and worked (alien invasions rung 4a, 2026-12-23).
 #[cfg(feature = "native")]
 pub(crate) mod attack_guns;
+/// The plain picture while you come aboard a shared world, until the town round you stands (BUG-847, 2026-12-28).
+#[cfg(feature = "native")]
+pub(crate) mod arriving;
 /// How a hit feels: the picture, the bodies, the ear and the edge of the screen (2026-12-23).
 pub(crate) mod hit_feel;
 /// The ground under a person's feet for humanity-animation's feet (character animation rung 2a,
@@ -194,6 +218,7 @@ pub mod talk;
 /// The garments' textures read off the frame and packed for the character materials (the look,
 /// 2026-11-09).
 pub mod look_textures;
+pub mod shared_clothes;
 /// The game's one-shot sounds on the volume slider each belongs to, and the volumes' push (BUG-265).
 pub mod sfx;
 pub mod home_spawn;
@@ -213,6 +238,9 @@ pub mod ipc_parse;
 /// A screenshot request's `find`: where the captured frame itself drew a named text (2026-11-21,
 /// the copresence meeting's picture race), answered from that frame's shapes.
 pub mod capture_find;
+/// One moment drawn several ways within one frame and the pictures held against each other byte for byte (2026-12-25,
+/// scripts/same-picture.js).
+pub mod same_picture;
 /// The Settings > Controls key-capture step (rebindable keybinds, 2026-08-12).
 pub mod keybind_capture;
 pub mod launch_focus;
@@ -249,9 +277,16 @@ pub mod movie;
 pub(crate) mod moving_house;
 pub(crate) mod shared_room;
 pub(crate) mod photo_mode;
+/// Out of one's body as a ghost (2026-12-26, docs/design/astral-projection.md): the flight, what pulls it back, and its body.
+pub(crate) mod astral;
+pub(crate) mod astral_thread;
 /// Moving house: the home goes to another address on the ship (2026-12-23).
 pub(crate) mod home_address;
 pub(crate) mod photo_people;
+/// Your own see-through body, while you are outside yours (2026-12-26).
+pub mod ghost;
+pub mod ghost_skin;
+pub mod ghost_smoke;
 /// The pictures a person takes: their folder, their names, the screenshot key (2026-12-24).
 pub(crate) mod pictures;
 /// The play journal's frame half (2026-10-24): a mark's picture through the renderer, and what the
@@ -268,7 +303,12 @@ pub mod death_pack;
 /// Every effect in the game on a stand along the first street, in Developer mode (2026-12-22,
 /// docs/design/visual-effects.md section 3a).
 pub mod effects;
+/// The sliders of the cloud you are, on yourself.
+pub mod cloud_panel;
 pub mod effects_row;
+pub mod floor_map;
+mod floor_map_picture;
+pub mod flood_hall;
 pub mod looks;
 pub mod portals;
 /// The medbay (2026-11-21, the operator's call on botulism): whether the player stands in one,
@@ -280,10 +320,14 @@ pub mod wake;
 /// Knocking at a home (docs/design/who-may-come-in.md, section 3): the gate before the player, the E press, the messages.
 pub(crate) mod home_door;
 pub(crate) mod home_sign;
+/// The real rooms of the open home near you: its copy fetched, its furniture made ready and drawn.
+pub(crate) mod shown_home;
 /// Waiting for a place in a server's shared world (docs/design/flood-defense.md section 15).
 pub(crate) mod world_line;
 /// Looking round a copy of a home, and back (the home showcase; what the person sees: gui/home_look.rs).
 pub(crate) mod home_look;
+/// My real rooms go to the server while my home there is open to everybody (when and how: net/open_rooms.rs).
+pub(crate) mod open_rooms;
 /// The world's systems held still and quiet until the person enters a world (BUG-253): the frame's
 /// one tick of the systems and its notices (the rule: gui/world_entry.rs).
 pub(crate) mod world_hold;
@@ -447,6 +491,9 @@ pub mod frame_sky;
 pub mod frame_sky_body;
 pub mod frame_sky_orbits;
 pub(crate) mod frame_ground_cover;
+pub(crate) mod lasting_snow;
+pub(crate) mod snow;
+pub(crate) mod snow_field;
 pub mod frame_sky_light;
 /// The larger star catalogues and the sharper Milky Way glow: fetched, checked, taken away (2026-12-23).
 pub(crate) mod sky_downloads;
@@ -500,6 +547,15 @@ mod clear_pipes;
 mod slosh;
 /// The grass and the flowers of the gardens' and shared places' grounds, round the eye.
 pub mod lawns;
+/// The butterflies and the bees at those flowers, by day.
+mod small_life;
+/// The pictures of every kind of leaf, from the numbers of its shape to the card.
+mod leaf_kinds;
+/// Which of them glow after dark, for the shader.
+mod leaf_lights;
+/// The petals under a tree in flower.
+mod petals;
+mod brushed;
 /// Settings > Graphics > Furniture detail (2026-11-09), the engine's half: the per-frame rebuild of
 /// the home's bodies when the level or the model packs change (the levels are gui::furniture_detail).
 pub mod furniture_detail;

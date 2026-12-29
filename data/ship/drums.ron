@@ -32,6 +32,8 @@
 //     max_leaves     at most this many patches drawn a frame (each is one draw); 2000 leaves the
 //                    lineup's roots (about 780, every size whole) more than half for splitting near the eye
 //     max_requests   at most this many patch builds asked for a frame
+//     round_m        this far round you, metres, the patches are kept ready whichever way you look: 0 builds
+//                    only what you look at, and after a quick turn a coarse floor buries the grass a moment
 //     build_ms       the time a frame may spend building patches
 //     member_side_per_width  a patch of members draws them once each side is at most this many
 //                    times their width, and nothing before (its error is their width, so it splits
@@ -63,6 +65,7 @@
         max_depth: 22,
         max_leaves: 2000,
         max_requests: 48,
+        round_m: 100.0,
         build_ms: 2.0,
         // A patch of members (the roof's ribs, gutters and columns) draws them once each side is at
         // most this many times their width: a 0.3 m rib's patches are 77 m, a 2 m gutter's 512 m.

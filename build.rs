@@ -93,6 +93,8 @@ const FINGERPRINT_INPUTS: &[&str] = &[
     "data/blueprints/zone_types.ron",
     "data/lighting/light_types.ron",
     "data/lod/categories.ron",
+    // How often each weather comes, for a place that has loaded no file yet (humanity-systems weather_seasons.rs).
+    "data/weather/seasons.ron",
     "data/reactions.json",
     "data/performance/budget_systems.ron",
     "data/fonts/NotoSans-Regular.ttf",
@@ -127,6 +129,8 @@ const FINGERPRINT_INPUTS: &[&str] = &[
     "data/characters/layers.ron",
     "data/characters/hair.ron",
     "data/characters/garments.ron",
+    "data/characters/helmets.ron",
+    "data/characters/gloves_boots.ron",
     "data/characters/skins.ron",
     "data/cosmetics/cosmetics.csv",
     // The anchors' ids (character animation rung 2b, 2026-11-10): the one clamping reader of a

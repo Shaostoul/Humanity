@@ -1260,6 +1260,15 @@ verify-storeys *ARGS:
 verify-respawn *ARGS:
     node scripts/verify-respawn.js "$@"
 
+# What somebody brand new meets on a server whose homes are closed, as a server ships (2026-12-27): the
+# real game as a new identity beside a few scripted people on a throwaway relay. A guest, told why, apart
+# from everybody, told nothing of a home they do not have, with first steps they can do. Evidence in
+# .probe-rig/newcomers/runs/<stamp>/.
+#   just verify-newcomers --dry-verdict <manifest.json>   re-judge without booting
+[positional-arguments]
+verify-newcomers *ARGS:
+    node scripts/verify-newcomers.js "$@"
+
 # Proves in the REAL programs the base service's tray and what closing the game does (base service
 # piece 1e, 2026-12-15; docs/design/base-service.md, docs/design/notifications.md "The tray"). TWO
 # PLAIN LAUNCHES, one after the other, in their own portable sandbox (.probe-rig/tray: background,
@@ -2017,6 +2026,13 @@ clips *ARGS:
 #   just probe-sweep --only orbit-terminator-3000km,orbit-terminator-3000km-b --operator-config
 terminator-grain *ARGS:
     node scripts/terminator-grain.js {{ARGS}}
+
+# Is it the same picture? One boot, a dozen places: each moment drawn several ways within one frame (one core or all,
+# what is out of view left out or not) and held against each other byte for byte, and what each way costs there. About 16
+# min; the game's window stays behind. scripts/same-picture.js.
+#   just same-picture --only home-garden-noon,home-mirror --looks 24
+same-picture *ARGS:
+    node scripts/same-picture.js {{ARGS}}
 
 # Capture + print the fps/frame-time table across every canonical vantage,
 # flagging any stop below its advisory floor. Exit 2 if any is below floor or

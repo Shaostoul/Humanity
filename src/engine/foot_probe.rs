@@ -78,11 +78,7 @@ pub(crate) fn skinned_feet(model: &SkinnedModelData, feet: &[Vec<(usize, usize)>
                 if w <= 0.0 {
                     continue;
                 }
-                let j = v.joints[k] as usize;
-                if j * 3 + 2 >= rows.len() {
-                    continue;
-                }
-                skinned += humanity_animation::pose::apply_rows(&[rows[j * 3], rows[j * 3 + 1], rows[j * 3 + 2]], pos) * w;
+                skinned += super::anchor_probe::moved_by(model, v.joints[k] as usize, rows, pos).unwrap_or(pos) * w;
             }
             out[side].push(world.transform_point3(skinned));
         }
@@ -133,6 +129,7 @@ pub(crate) fn report(probe: &FootProbe) -> serde_json::Value {
         FigureKey::Crowd(i) => format!("crowd:{i}"),
         FigureKey::Town(n) => format!("town:{n:x}"),
         FigureKey::Posed(who) => format!("posed:{who}"),
+        FigureKey::Ghost => "ghost".to_string(),
     };
     let mut people: Vec<(&FigureKey, &ProbeRow)> = probe.rows.iter().collect();
     people.sort_by_key(|(k, _)| key_name(k));

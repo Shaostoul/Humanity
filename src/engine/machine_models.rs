@@ -13,6 +13,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use crate::assets::{AssetManager, GltfCpuMesh};
+use crate::engine::state::EngineState;
 use crate::renderer::mesh::Mesh;
 use crate::renderer::model_materials::{model_look, ModelLook};
 
@@ -35,6 +36,21 @@ pub(crate) struct ReadPart {
 /// model's own path for the first, which nearly every model has alone.
 pub(crate) fn part_key(path: &str, part: usize) -> String {
     if part == 0 { path.to_string() } else { format!("{path}#{part}") }
+}
+
+/// Give each model read its shared materials, made once: every instance of a model draws with the same. The one time a material's
+/// pictures change is a change of Furniture detail level, and then they are REPLACED in place (`Renderer::set_model_material`): the
+/// old size's textures are freed with their bind group, so Simple really gives the memory back.
+pub(crate) fn keep_materials(state: &mut EngineState, read: &HashMap<String, Result<ReadModel, String>>, divisor: u32) {
+    for (path, model) in read {
+        for (i, part) in model.iter().flat_map(|m| m.parts.iter().enumerate()) {
+            let Some(look) = &part.look else { continue };
+            let key = part_key(path, i);
+            let had = state.machine_model_materials.get(&key).map(|k| k.slot);
+            let slot = gpu!(state).renderer.set_model_material(had, look);
+            state.machine_model_materials.insert(key, ModelMaterial { slot, drawn_at: divisor, bytes: look.bytes() });
+        }
+    }
 }
 
 /// The triangles of one part of `cpu` as a mesh of their own; clear glass in panes, to be drawn in order

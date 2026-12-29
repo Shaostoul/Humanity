@@ -5,9 +5,12 @@
 //! other one shone through the wall into the next room. Now the lamps nearest you, up to the level's `kept_lights`,
 //! have a map too: a cube of six faces, 128 texels a side, in a slot of its own in the atlas's second layer.
 //!
-//! WHAT IS KEPT, AND HOW IT STAYS TRUE. The maps outlive the frame. Nothing watches for changes: every frame draws a
-//! few of them again, first those that were never drawn, then those drawn longest ago (`kept_redraw`), so a door
-//! that shuts is in every lamp's map within a fraction of a second. "Turn off all reuse" draws them all every frame.
+//! WHAT IS KEPT, AND HOW IT STAYS TRUE. The maps outlive the frame. Nothing has to say that it moved: every frame looks
+//! at what stands round some of the lamps (four times `kept_redraw`) and draws again those maps whose surroundings are no
+//! longer what they were when they were drawn ([`Round`]), so a door that shuts is in every lamp's map within ten frames. The one
+//! drawn longest ago is drawn again whatever its surroundings say. "Turn off all reuse" draws them all every frame. (Until
+//! 2026-12-25 four were drawn again each frame in turn, changed or not: 2.0 to 2.7 ms of the card's time in every view measured, and
+//! 40 frames for a door.)
 //! People and other bodies are not in them: their shadow would step along a few times a second. They have theirs from
 //! the lamps that matter most. Glass is not in them either: it lets the light through.
 //!
@@ -19,7 +22,7 @@ use std::collections::HashMap;
 use glam::{Mat4, Quat, Vec3};
 
 use super::light::RoomLight;
-use super::local_shadows::{cube_face_view, face_tan_half, shadow_reach, ShadowLevel, KIND_STRIDE, NEAR_M};
+use super::local_shadows::{big_enough, cube_face_view, face_tan_half, shadow_reach, ShadowLevel, KIND_STRIDE, NEAR_M};
 
 /// The code a kept map has in the table's lookup (`KIND_CUBE` and `KIND_SPOT` are the others).
 pub const KIND_KEPT: u32 = 3;
@@ -38,6 +41,13 @@ const KEEP_M: f32 = 2.0;
 const FAR_M: f32 = 200.0;
 /// New lamps drawn a frame, for each one drawn again.
 const NEW_FOR_OLD: usize = 3;
+/// Lamps whose surroundings are looked at a frame, for each one that may be drawn again.
+const LOOKS: usize = 4;
+/// Surroundings that differ by less than this are the same ones, metres: numbers off the ship, whose space moves with you, are
+/// that rough.
+const SAME_M: f64 = 0.02;
+/// A point of every thing's own, off its middle and off its axes, so that it is elsewhere when the thing has turned.
+const ODD: Vec3 = Vec3::new(0.31, 0.23, 0.17);
 
 /// A place to the centimetre.
 type Key = (i32, i32, i32);
@@ -94,7 +104,61 @@ impl Fresh {
     }
 }
 
+/// Something that could cast into a kept map.
 #[derive(Debug, Clone, Copy)]
+pub struct Thing {
+    /// Its mesh's serial: another number for another shape, also under the same id.
+    pub shape: u64,
+    pub centre: Vec3,
+    pub radius: f32,
+    pub turn: Quat,
+    pub scale: Vec3,
+}
+
+/// WHAT STANDS ROUND A LAMP, as far as its map can tell: which shapes, and where they stand from the lamp. Four sums, so the
+/// order they come in does not matter: of their places, each weighed by its shape, and of how far off they are squared, which
+/// tells when two like doors slide apart.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Round {
+    shapes: u64,
+    places: [f64; 4],
+}
+
+impl Round {
+    fn add(&mut self, shape: u64, from_lamp: Vec3, reach: f32) {
+        // Splitmix64's last steps: numbers that follow each other become unlike.
+        let mut h = shape.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        h = (h ^ (h >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        h = (h ^ (h >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        h ^= h >> 31;
+        self.shapes = self.shapes.wrapping_add(h);
+        let (weight, p) = (1.0 + (h & 0xffff) as f64 / 65536.0, from_lamp.as_dvec3());
+        for (sum, v) in self.places.iter_mut().zip([p.x, p.y, p.z, p.length_squared() / f64::from(reach.max(1.0))]) {
+            *sum += weight * v;
+        }
+    }
+
+    fn same(&self, other: &Self) -> bool {
+        self.shapes == other.shapes && self.places.iter().zip(other.places).all(|(a, b)| (a - b).abs() < SAME_M)
+    }
+}
+
+/// What stands round each lamp asked about (its place and how far its shadows go), by the rules a map of it is drawn by: within
+/// its reach, and at least a texel large from there.
+pub fn rounds(asked: &[(Vec3, f32)], things: impl Iterator<Item = Thing>) -> Vec<Round> {
+    let (mut out, texel) = (vec![Round::default(); asked.len()], Fresh::texel_m());
+    for t in things {
+        let place = t.centre + t.turn * (t.scale * ODD);
+        for (round, &(lamp, reach)) in out.iter_mut().zip(asked) {
+            if (!t.radius.is_finite() || t.centre.distance_squared(lamp) < (reach + t.radius) * (reach + t.radius)) && big_enough(t.centre, t.radius, lamp, texel, false) {
+                round.add(t.shape, place - lamp, reach);
+            }
+        }
+    }
+    out
+}
+
+#[derive(Debug, Clone, Copy, Default)]
 struct Kept {
     /// Where the lamp stands in the home: what it is known by.
     at: Vec3,
@@ -104,6 +168,11 @@ struct Kept {
     reach: f32,
     /// The frame it was drawn in, 0 for never.
     drawn: u64,
+    /// What stood round it then, None where nobody looked.
+    round: Option<Round>,
+    /// The frame its surroundings were last looked at in, and whether they were others than those.
+    looked: u64,
+    changed: bool,
 }
 
 /// A place that should have a map: one lamp, or some in the same place.
@@ -117,13 +186,15 @@ struct Place {
 pub struct KeptLamps {
     /// Showcase `kept_lamps` "0": no lamp keeps a map (the red twin: lamps shine through walls).
     pub off: bool,
+    /// Showcase `kept_lamps` "turn": maps are drawn again in turn, changed or not, as until 2026-12-25.
+    pub in_turn: bool,
     /// The home's turn and place in this frame's space (engine/frame_world_passes.rs sets it with the lamps). Off the
     /// ship that space moves with you, and a home that has not changed must not be drawn again for it.
     pub home: (Quat, Vec3),
     /// The turn the maps were drawn at: their faces look along the axes of the frame's space.
     turn: Quat,
-    /// reuse: site: a map drawn in an earlier frame; each is drawn again in turn, and with reuse off all of them
-    /// every frame.
+    /// reuse: site: a map drawn in an earlier frame; it is drawn again when what stands round its lamp is no longer what it was,
+    /// and each in turn besides; with reuse off all of them every frame.
     slots: Vec<Option<Kept>>,
     /// Each lamp of this frame that has a slot, and which.
     of_lamp: Vec<(usize, usize)>,
@@ -137,8 +208,8 @@ impl KeptLamps {
         self.slots.clear();
     }
 
-    /// Which lamps have a map this frame, and which of them are drawn now.
-    pub fn choose(&mut self, lights: &[RoomLight], eye: Vec3, level: &ShadowLevel, reuse: bool) -> Vec<Fresh> {
+    /// Which lamps have a map this frame, and which of them are drawn now. `look` says what stands round some places ([`rounds`]).
+    pub fn choose(&mut self, lights: &[RoomLight], eye: Vec3, level: &ShadowLevel, reuse: bool, look: impl FnOnce(&[(Vec3, f32)]) -> Vec<Round>) -> Vec<Fresh> {
         let room = if self.off { 0 } else { level.kept_lights.min(slots_in(level.atlas)) as usize };
         let (turn, home) = self.home;
         if [Vec3::X, Vec3::Y].iter().any(|&v| (turn * v).distance(self.turn * v) > 2.0e-3) {
@@ -192,7 +263,7 @@ impl KeptLamps {
         for (n, p) in places.iter_mut().enumerate() {
             let Some(s) = p.slot.or_else(|| free.pop()) else { continue };
             p.slot = Some(s);
-            let k = self.slots[s].get_or_insert(Kept { at: p.at, pos: p.pos, reach: 0.0, drawn: 0 });
+            let k = self.slots[s].get_or_insert(Kept { at: p.at, pos: p.pos, ..Default::default() });
             k.pos = p.pos;
             turns.push((k.drawn, n, s));
         }
@@ -200,21 +271,48 @@ impl KeptLamps {
             *n = places[*n].slot.unwrap_or(0);
         }
 
-        // Drawn now: the new ones, nearest first, then the ones drawn longest ago.
+        // Drawn now: the new ones, nearest first, then the one drawn longest ago and those whose surroundings changed.
         turns.sort_unstable();
         let new = turns.iter().take_while(|t| t.0 == 0).count();
-        let (mut new, mut old) = turns.split_at(new);
-        if reuse {
-            let again = level.kept_redraw as usize;
-            new = &new[..new.len().min(again * NEW_FOR_OLD)];
-            old = &old[..old.len().min(again)];
+        let order: Vec<usize> = turns.iter().map(|t| t.2).collect();
+        let (new, old) = order.split_at(new);
+        let again = level.kept_redraw as usize;
+        let mut draw = new[..if reuse { new.len().min(again * NEW_FOR_OLD) } else { new.len() }].to_vec();
+        let fresh_ones = draw.len();
+        // Whose surroundings are looked at: those known to have changed and not drawn since, then those not looked at for longest.
+        let kept = |s: usize| self.slots[s].unwrap_or_default();
+        let mut looks: Vec<usize> = Vec::new();
+        if !reuse || self.in_turn {
+            draw.extend(&old[..if reuse { old.len().min(again) } else { old.len() }]);
+        } else {
+            looks = old.to_vec();
+            looks.sort_by_key(|&s| (!kept(s).changed, kept(s).looked));
+            looks.truncate(again * LOOKS);
+            draw.extend(old.first());
         }
-        let mut fresh = Vec::with_capacity(new.len() + old.len());
-        for &(_, _, slot) in new.iter().chain(old) {
-            let reach = self.of_lamp.iter().filter(|(_, s)| *s == slot).map(|&(i, _)| shadow_reach(&lights[i], level.kept_least_lux)).fold(4.0 * NEAR_M, f32::max);
+        let reach_of = |slot: usize| self.of_lamp.iter().filter(|(_, s)| *s == slot).map(|&(i, _)| shadow_reach(&lights[i], level.kept_least_lux)).fold(4.0 * NEAR_M, f32::max);
+        // Each lamp that is looked at or drawn: how far its shadows go and what stands round it. With nothing reused nobody asks.
+        let asked: Vec<usize> = looks.iter().chain(draw.iter().filter(|s| !looks.contains(*s))).copied().collect();
+        let stand: Vec<(Vec3, f32)> = asked.iter().map(|&s| (kept(s).pos, reach_of(s))).collect();
+        let seen = if reuse && !stand.is_empty() { look(&stand) } else { Vec::new() };
+        let now: HashMap<usize, (f32, Option<Round>)> = asked.iter().enumerate().map(|(n, &s)| (s, (stand[n].1, seen.get(n).copied()))).collect();
+        for &s in &looks {
+            let Some(k) = &mut self.slots[s] else { continue };
+            let (reach, round) = now[&s];
+            let same = k.round.zip(round).is_some_and(|(then, now)| then.same(&now)) && (reach - k.reach).abs() <= 0.02 * k.reach;
+            (k.looked, k.changed) = (self.frame, !same);
+        }
+        if !looks.is_empty() {
+            // Those changed longest ago first, which is the order they were drawn in.
+            draw.extend(old.iter().skip(1).filter(|&&s| looks.contains(&s) && self.slots[s].is_some_and(|k| k.changed)));
+            draw.truncate(fresh_ones + again.max(2));
+        }
+        let mut fresh = Vec::with_capacity(draw.len());
+        for slot in draw {
             if let Some(k) = &mut self.slots[slot] {
-                (k.reach, k.drawn) = (reach, self.frame);
-                fresh.push(Fresh { slot, pos: k.pos, reach });
+                let (reach, round) = now[&slot];
+                *k = Kept { reach, drawn: self.frame, round, looked: self.frame, changed: false, ..*k };
+                fresh.push(Fresh { slot, pos: k.pos, reach: k.reach });
             }
         }
         fresh
@@ -234,7 +332,7 @@ impl KeptLamps {
         let used = self.slots.iter().rposition(|k| k.is_some_and(|k| k.drawn > 0)).map_or(0, |s| s + 1);
         let mut rows = Vec::with_capacity(used * LAMP_ROWS);
         for (slot, k) in self.slots[..used].iter().enumerate().rev() {
-            let k = k.unwrap_or(Kept { at: Vec3::ZERO, pos: Vec3::ZERO, reach: 0.0, drawn: 0 });
+            let k = k.unwrap_or_default();
             let (x, y) = corner(slot, atlas);
             rows.push([k.pos.x, k.pos.y, k.pos.z, k.reach]);
             rows.push([x as f32 * share, y as f32 * share, FACE as f32 * share, Fresh::texel_m()]);

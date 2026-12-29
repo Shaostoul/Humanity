@@ -1167,7 +1167,10 @@ pub(crate) fn frame_surfaces(state: &mut EngineState, lists: &SceneDrawLists) {
         .copied()
         .filter(|&si| state.screens.surfaces.get(si).is_some_and(|s| !every_frame(si, s)))
         .collect();
-    let turns = page_turns(&waiting, &state.screens.page_drawn_at, PAGE_FRAMES_PER_TICK, humanity_core::reuse::enabled());
+    // Of those only the ones due for another look (`ScreenSurface::page_due`, 2026-12-28); the others keep their picture.
+    let now = std::time::Instant::now();
+    let due: Vec<usize> = waiting.iter().copied().filter(|&si| state.screens.surfaces.get(si).is_some_and(|s| s.page_due(now))).collect();
+    let turns = page_turns(&due, &state.screens.page_drawn_at, PAGE_FRAMES_PER_TICK, humanity_core::reuse::enabled());
     let drawn: Vec<usize> = chosen.iter().copied().filter(|si| !waiting.contains(si) || turns.contains(si)).collect();
     for &si in &drawn {
         state.screens.page_drawn_at[si] = Some(tick);

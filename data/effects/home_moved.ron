@@ -1,0 +1,25 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+//
+// Your home has moved to this plot of the floor map: a column of light on it, up to your eyes, and stars that rise. The filled
+// ring (home_hold.ron) still counts as a flash when this begins, so all of this comes up together and is one more.
+
+(
+    lasts_s: 2.4,
+    layers: [
+        Surface(
+            form: Tube, for_s: 2.2, size: (0.3, 1.6, 0.3), color: (0.3, 1.0, 0.85), edge_color: (0.75, 1.0, 0.95), light: 2.2,
+            face: 0.45, edge: 0.5, edge_width: 0.4, top: 0.0, uneven: 0.6, uneven_m: 0.15, uneven_speed: 0.08, strength: [0.1, 1.0, 0.6, 0.2, 0.0],
+        ),
+        Surface(form: Disc, for_s: 2.2, from: (0.0, 0.010, 0.0), size: (0.34, 1.0, 0.34), color: (0.3, 1.0, 0.85), edge_color: (0.75, 1.0, 0.95), light: 1.6, face: 0.35, edge: 1.0, edge_width: 0.3, strength: [0.1, 1.0, 0.7, 0.4, 0.0]),
+        Particles(effect: "magic_sparkle", at_s: 0.2, for_s: 1.2, amount: 2.0, size: 0.4, speed: 1.6, tint: (0.7, 1.1, 1.0)),
+        Light(for_s: 2.2, from: (0.0, 0.5, 0.0), color: (0.4, 1.0, 0.85), power: 3.0, reach_m: 4.0, strength: [0.1, 1.0, 0.6, 0.2, 0.0]),
+        Sound(id: "sfx.heal_pulse"),
+    ],
+    // The light alone, coming up and going once.
+    still: Instead([
+        Surface(form: Disc, for_s: 2.4, from: (0.0, 0.010, 0.0), size: (0.34, 1.0, 0.34), color: (0.3, 1.0, 0.85), edge_color: (0.75, 1.0, 0.95), light: 1.2, face: 0.35, edge: 1.0, edge_width: 0.3, strength: [0.0, 1.0, 0.0]),
+        Light(for_s: 2.4, from: (0.0, 0.5, 0.0), color: (0.4, 1.0, 0.85), power: 2.0, reach_m: 4.0, strength: [0.0, 1.0, 0.0]),
+        Sound(id: "sfx.heal_pulse"),
+    ]),
+)

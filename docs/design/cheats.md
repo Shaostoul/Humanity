@@ -45,7 +45,7 @@ From the Dev page: the creature and person spawner (any species of data/creature
 you, despawn all, the count; its list is the creature registry's rows, `GuiState.world_people.creature_species`,
 so a species a live edit adds is listed at once, 2026-12-12), the Travel card (teleport to any body of the solar system, land on
 its surface, the fly speed, Return home, the F6 location bookmarks), and fly mode as a switch
-(no gravity, through walls: the F9 key does the same). From other pages: Stock seeds and Grow all
+(no gravity, through walls; F9 ends it, and without it leaves the body as a ghost for anybody, docs/design/astral-projection.md). From other pages: Stock seeds and Grow all
 (Inventory's Garden), Stock all materials (Crafting) and Every skill to Master (Profile's skills).
 The G walk-up creature editor, a cheat drawn in the world, is drawn from the Cheats page's module.
 
@@ -59,7 +59,7 @@ The G walk-up creature editor, a cheat drawn in the world, is drawn from the Che
 - **Which cheats a server allows, as data.** A server's rules (data the server sends with its
   other rules, the way it sends gameplay levels) name the cheats its players may use; the page
   greys the rest and says the server's rule is why. Offline, the switch and the mode decide.
-- **Key bindings for cheats in the bindings data.** Fly mode has F9 today (`fly_mode` in
+- **Key bindings for cheats in the bindings data.** F9 ends fly mode today (`leave_body` in
   data/keybinds.toml, the desktop's key file; data/keybindings/ holds the website's); each cheat
   that makes sense from inside the world (spawn the last species, Return home, can't be hurt) gets
   a binding there, rebindable in Settings > Controls and in a text editor.

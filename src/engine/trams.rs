@@ -143,6 +143,9 @@ pub(crate) fn tick(state: &mut EngineState) {
         None => (None, None, None),
     };
     state.gui_state.world.tram_card = card;
+    if sets_off(state.gui_state.world.in_tram, aboard) {
+        state.gui_state.player.quest_acts.push(humanity_systems::quests::ACT_TRAM);
+    }
     state.gui_state.world.in_tram = aboard;
     let Some(put) = put else { return };
     let moved = put.feet - feet;
@@ -177,6 +180,11 @@ fn put(tracks: &[Track<'_>], feet: Vec3, before: Option<f64>, now: f64) -> Optio
     }
     let off = tracks.iter().find_map(|t| t.off_the_track(to, now));
     (off.is_some() || to != feet).then_some(Put { feet: off.unwrap_or(to), off_the_track: off.is_some() })
+}
+
+/// Whether the tram the player is in has just set off: they were in it while it stood, and its doors let nobody out now.
+fn sets_off(was: Option<InTram>, now: Option<InTram>) -> bool {
+    was.is_some_and(|t| t.here.is_some()) && now.is_some_and(|t| t.here.is_none())
 }
 
 /// The tram a body with its feet at `feet` is in: where it lets them out, by the door nearest to them.

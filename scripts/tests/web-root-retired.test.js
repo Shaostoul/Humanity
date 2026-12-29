@@ -242,6 +242,16 @@ function webDataFiles(text) {
   return out.split('\u0000').filter(Boolean);
 }
 
+// EVERY ICON THAT IS A PICTURE IS ON THE SITE (2026-12-28, Life's sunflower ship): the drawn ones are inside icons.js, a
+// picture is fetched. Seen red the same day without its line in web_data_files.
+test('the data step publishes the icons that are pictures', () => {
+  const files = new Set(webDataFiles(scriptText()));
+  const js = fs.readFileSync(path.join(REPO, 'web', 'shared', 'icons.js'), 'utf8');
+  const asked = [...js.matchAll(/<image href="\/([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(asked.length >= 1, 'icons.js shows a picture');
+  assert.deepStrictEqual(asked.filter((f) => !files.has(f)), []);
+});
+
 // EVERY TRANSLATION A PAGE MAY ASK FOR IS ON THE SITE (2026-12-22). The pages ask for the files listed
 // in web/shared/i18n-en.js (`texts` in window.HOS_I18N_LANGUAGES). Only JSON was published, so the
 // Library's twelve Chinese documents answered 404 there and worked on every developer's own copy.

@@ -104,6 +104,14 @@ fn tilt(v: [f32; 3], deg: f32, phase: f32) -> [f32; 3] {
 /// (see `sides_for`) precisely so foliage, not scaffolding, fills this.
 const MAX_TRIS: usize = 8600;
 
+/// The limbs of a round crown stand closer together low on it, where it is wide: the power of how far up each of them leaves.
+const LOWER: f32 = 1.4;
+
+/// How many times the triangles of one of the woods a tree may have: a garden's round one has more limbs, and there are few of them.
+fn room(def: &TreeDef) -> usize {
+    1 + def.round.is_some() as usize
+}
+
 /// Radial segments for a limb at `depth`. A twig does not need the 8 sides a
 /// trunk does, and halving them here is what buys the crown its leaves.
 ///
@@ -221,6 +229,8 @@ pub(crate) struct TreeParts {
     /// Tube segments emitted, all limbs. The gate checks this equals the sum
     /// over `bark_runs`, so a segment drawn outside any run cannot hide.
     pub bark_tubes: usize,
+    /// See `TreeBuild::blossoms`.
+    pub blossoms: Vec<std::ops::Range<usize>>,
 }
 
 /// One limb's bark UV run (v0.1100): the ONE azimuthal repeat count its tube
@@ -280,6 +290,7 @@ impl TreeParts {
             forks: Vec::new(),
             bark_runs: Vec::new(),
             bark_tubes: 0,
+            blossoms: Vec::new(),
         }
     }
 
@@ -819,14 +830,16 @@ pub fn bake_bark_rgba(def: &TreeDef) -> Vec<u8> {
     let cells_v = 1 + (k(8) * 1.0).round() as i32;
     let crack_w = 0.15 + k(16) * 0.14;
     let grain_amp = 0.24 + k(24) * 0.14;
-    // Smooth/papery axis from trunk_color luminance (Rec.709).
+    // Smooth/papery axis from trunk_color luminance (Rec.709). An old trunk's furrowed bark sends back up to a quarter of the light
+    // (data/vegetation/trees.ron says who measured it); only a birch's white skin is lighter.
     let luma = 0.2126 * def.trunk_color[0] + 0.7152 * def.trunk_color[1] + 0.0722 * def.trunk_color[2];
-    let papery = bark_smoothstep(0.10, 0.34, luma);
+    let papery = bark_smoothstep(0.25, 0.42, luma);
     let base = def.trunk_color;
-    let rows: Vec<Vec<u8>> = (0..n)
+    // Each dot's share of the bark's colour, and how high it stands.
+    let rows: Vec<Vec<[f32; 2]>> = (0..n)
         .into_par_iter()
         .map(|y| {
-            let mut row = vec![0u8; (n * 4) as usize];
+            let mut row = vec![[0.0; 2]; n as usize];
             let v = (y as f32 + 0.5) / n as f32;
             for x in 0..n {
                 let u = (x as f32 + 0.5) / n as f32;
@@ -879,18 +892,16 @@ pub fn bake_bark_rgba(def: &TreeDef) -> Vec<u8> {
                 // where a photographed bark's albedo histogram actually sits.
                 let shade = (0.68 + grain_amp * grain) * (1.0 - 0.62 * fissure)
                     - lent * 0.24 * (1.0 - papery * 0.4);
-                let shade = shade.max(0.12);
-                let i = (x * 4) as usize;
-                row[i] = linear_to_srgb_u8(base[0] * shade);
-                row[i + 1] = linear_to_srgb_u8(base[1] * shade);
-                row[i + 2] = linear_to_srgb_u8(base[2] * shade);
-                // Alpha is LINEAR in an sRGB texture: store height directly.
-                row[i + 3] = (h * 255.0 + 0.5) as u8;
+                row[x as usize] = [shade.max(0.12), h];
             }
             row
         })
         .collect();
-    rows.concat()
+    let dots = rows.concat();
+    // As light on the whole as `trunk_color`, which is what was measured: furrows, ridges and all.
+    let mean = dots.iter().map(|d| d[0]).sum::<f32>() / dots.len() as f32;
+    // Alpha is LINEAR in an sRGB texture: store height directly.
+    dots.iter().flat_map(|&[shade, h]| [linear_to_srgb_u8(base[0] * shade / mean), linear_to_srgb_u8(base[1] * shade / mean), linear_to_srgb_u8(base[2] * shade / mean), (h * 255.0 + 0.5) as u8]).collect()
 }
 
 /// Everything one tree build hands back.
@@ -905,6 +916,8 @@ pub struct TreeBuild {
     pub bake: PlantMeshBuilder,
     /// One entry per cluster-card layer - material type 21.
     pub cards: Vec<ClusterCards>,
+    /// Which vertices of `mesh` are blades that stand for flowers: a garden's tree has flowers there (`tree_garden.rs`).
+    pub blossoms: Vec<std::ops::Range<usize>>,
 }
 
 /// Build one tree into `b`, centred on the origin with +Y up.
@@ -971,7 +984,7 @@ pub fn build_tree_and_cards(def: &TreeDef, height_m: f32, seed: u32) -> TreeBuil
     bake.vertices.extend_from_slice(&best.wood_packed.vertices);
     bake.indices
         .extend(best.wood_packed.indices.iter().map(|i| i + base));
-    TreeBuild { mesh: best.foliage, wood: best.wood, bake, cards }
+    TreeBuild { mesh: best.foliage, wood: best.wood, bake, cards, blossoms: best.blossoms }
 }
 
 /// The density fit, returning the ACCEPTED pass together with the twig set
@@ -1008,7 +1021,10 @@ fn build_accepted(def: &TreeDef, h: f32, seed: u32) -> (TreeParts, Vec<Twig>) {
         }
     };
     let lo = if def.clusters.is_some() { 0.05 } else { 0.2 };
-    let mut density = 1.0f32;
+    let most = MAX_TRIS * room(def);
+    // The fullest that fits is kept, and a round crown has room for far more single leaves than it asks for (`kept`): it starts
+    // from about as many as those.
+    let mut density = if def.round.is_some() { 0.32f32 } else { 1.0 };
     let mut best: Option<(TreeParts, Vec<Twig>, usize)> = None;
     // How much of MAX_TRIS to aim at. It STEPS DOWN after a pass that did not
     // fit, because a pass that did not fit is a pass where `limb`'s guard
@@ -1033,7 +1049,7 @@ fn build_accepted(def: &TreeDef, h: f32, seed: u32) -> (TreeParts, Vec<Twig>) {
             None => true,
             Some((bp, _, bc)) => {
                 let bt = bp.tri_count() + bc;
-                match (total <= MAX_TRIS, bt <= MAX_TRIS) {
+                match (total <= most, bt <= most) {
                     (true, false) => true,
                     (true, true) => total > bt,
                     (false, false) => total < bt,
@@ -1050,7 +1066,7 @@ fn build_accepted(def: &TreeDef, h: f32, seed: u32) -> (TreeParts, Vec<Twig>) {
         // resolves the screen past ~0.9 m at 2560 wide - so they take a
         // fraction of the card layer instead, and the tree comes out CHEAPER
         // than it was.
-        let fits = total <= MAX_TRIS;
+        let fits = total <= most;
         // STEP THE AIM DOWN BEFORE sizing the next blade layer, not after. A
         // tree that overran was measured with subtrees pruned, so `wood_tris`
         // is under-read and the correction it implies can be a NO-OP - the
@@ -1063,7 +1079,7 @@ fn build_accepted(def: &TreeDef, h: f32, seed: u32) -> (TreeParts, Vec<Twig>) {
         }
         let want_leaf = match &def.clusters {
             Some(cd) => cards as f32 * cd.near_blade_tri_frac.max(0.0),
-            None => MAX_TRIS as f32 * aim - wood_tris as f32,
+            None => most as f32 * aim - wood_tris as f32,
         };
         if keep {
             best = Some((parts, tw, cards));
@@ -1750,6 +1766,7 @@ fn emit_cluster_cards(
         return Vec::new();
     }
     let crown = crown_of(twigs);
+    let most = CARD_TRI_BUDGET * room(def);
     // Ambient occlusion falls off exponentially with depth inside the crown
     // envelope, normalised so the CORE always lands on CLUSTER_CORE_AO no
     // matter how big the species is.
@@ -1801,9 +1818,9 @@ fn emit_cluster_cards(
     // converges, and it stops the moment nothing moved so a species pinned at
     // the one-station-per-twig floor cannot spin.
     let mut passes = 0;
-    while tris > CARD_TRI_BUDGET && passes < 12 {
+    while tris > most && passes < 12 {
         passes += 1;
-        let f = (tris as f32 / CARD_TRI_BUDGET as f32).max(1.02);
+        let f = (tris as f32 / most as f32).max(1.02);
         let mut moved = false;
         for s in stations.iter_mut() {
             let ns = ((*s as f32 / f).floor() as u32).max(1);
@@ -1815,10 +1832,10 @@ fn emit_cluster_cards(
             break;
         }
     }
-    if tris > CARD_TRI_BUDGET {
+    if tris > most {
         log::debug!(
             "[Cluster] {}: {tris} card triangles after {passes} stretch passes (budget \
-             {CARD_TRI_BUDGET}) - the one-station-per-twig floor is the binding constraint",
+             {most}) - the one-station-per-twig floor is the binding constraint",
             def.id
         );
     }
@@ -2021,8 +2038,8 @@ fn foliage_of(def: &TreeDef, h: f32, density: f32) -> Foliage {
         },
         _ => Foliage {
             clump: h * 0.092,
-            leaf: def.leaf.map_or((h * 0.011).clamp(0.09, 0.22), |(long_m, _)| long_m),
-            wid: def.leaf.map_or(0.70, |(_, wide)| wide),
+            leaf: (h * 0.011).clamp(0.09, 0.22),
+            wid: 0.70,
             per_sprig: 3,
             density,
             var,
@@ -2035,8 +2052,8 @@ fn foliage_of(def: &TreeDef, h: f32, density: f32) -> Foliage {
 /// A Yoshino cherry blossom is 3.5 cm across with five notched petals, pink in
 /// bud opening near-white. Through v0.1087 it was a single 9 cm pink triangle
 /// - 2.6x life size and the wrong shape entirely - which is why the operator's
-/// reference photos and our capture read as different plants.
-fn flower(b: &mut PlantMeshBuilder, at: [f32; 3], dir: [f32; 3], size: f32, color: [f32; 3]) {
+/// reference photos and our capture read as different plants. A garden's lighter tree has them without `stamens`.
+fn flower(b: &mut PlantMeshBuilder, at: [f32; 3], dir: [f32; 3], size: f32, color: [f32; 3], stamens: bool) {
     let r = size * 0.5;
     // PER-FLOWER COLOUR (v0.1109). A Yoshino cherry opens deep pink in bud and
     // fades to near-white over the few days it is open, and a tree in bloom
@@ -2078,7 +2095,8 @@ fn flower(b: &mut PlantMeshBuilder, at: [f32; 3], dir: [f32; 3], size: f32, colo
         (color[1] * 0.80 + 0.16).min(1.0),
         (color[2] * 0.45).min(1.0),
     ];
-    for k in 0..5u32 {
+    let of_stamens = if stamens { 5u32 } else { 0 };
+    for k in 0..of_stamens {
         let a = k as f32 / 5.0 * std::f32::consts::TAU + 0.6;
         let (sa, ca) = (a.sin(), a.cos());
         let pd = norm([
@@ -2247,6 +2265,7 @@ pub fn cluster_sprite_geometry(
                             d,
                             cd.flower_size_m * rng.range(0.85, 1.15),
                             def.blossom_color,
+                            true,
                         );
                     }
                 }
@@ -2890,6 +2909,9 @@ mod tree_species;
 /// with leaves, flowers and fruit. A CHILD module for the same reason.
 #[path = "tree_garden.rs"]
 mod tree_garden;
+/// The wood of a garden's tree as bark you can stand in front of. A child for the same reason.
+#[path = "tree_limbs.rs"]
+mod tree_limbs;
 pub use tree_garden::{grown_tree, planet_species, planet_tree_to_picture, stage as garden_tree_stage, stands_as_a_tree, Detail, GrownTree, PlanetTree};
 
 /// The foliage-card arrangement (v0.1110). A CHILD module for the same
@@ -4887,6 +4909,27 @@ mod tests {
                 "channel {c}: v wrap step {wrap_y:.0} vs interior {inner_y:.0} - the bake does \
                  not tile along the limb"
             );
+        }
+    }
+
+    /// A TRUNK IS AS LIGHT AS TRUNKS ARE. The ten kinds that were measured (Juola, Hovi and Rautiainen 2022, the file says more)
+    /// send back between 0.111 and 0.23 of green light; no kind of ours less, only the white birch more, and its picture on the whole just
+    /// that. (Until 2026-12-25 a cherry's was 0.047, all but black.)
+    #[test]
+    fn a_trunk_is_as_light_as_trunks_are() {
+        let linear = |c: u8| {
+            let c = f32::from(c) / 255.0;
+            if c <= 0.040_45 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+        };
+        for t in registry().trees.iter() {
+            let green = t.trunk_color[1];
+            assert!(green >= 0.111 && (green <= 0.23 || t.id == "birch"), "{}: its trunk sends back {green}", t.id);
+            assert!(t.trunk_color[0] >= green && green >= t.trunk_color[2], "{}: bark is never bluer than it is red", t.id);
+            let img = bake_bark_rgba(t);
+            for (c, says) in t.trunk_color.iter().enumerate() {
+                let mean = img.chunks_exact(4).map(|p| linear(p[c])).sum::<f32>() / (img.len() / 4) as f32;
+                assert!((mean / says - 1.0).abs() < 0.03, "{}: colour {c} of its bark is {mean} on the whole, not {says}", t.id);
+            }
         }
     }
 
