@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2895 Rust files (1,253,331 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,362 lines) under `web/`.
+2895 Rust files (1,253,342 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,362 lines) under `web/`.
 
 ## Folders
 
@@ -2530,7 +2530,7 @@
 - `celestial.rs` (1415): The CELESTIAL pass: the far world at planet scale.
 - `clear_vessels.rs` (272): CLEAR TANKS AND PIPES (docs/design/clear-pipes-and-tanks.md): the liquid that stands in a clear tank or goes through a clear pipe, at its true level and speed. Main items: Tube, ClearVessels.
 - `clear_water.rs` (355): CLEAR WATER (2026-12-23, docs/design/water-rendering.md section 2.7): the sea near you bends what lies under it, mirrors what stands over it, and people, posts and boats stand in it. Main items: Level, Water, SeaHere, ClearWater, levels, FILE, DEFAULT_LEVEL, HIGHEST_M.
-- `cloud_bodies.rs` (314): The bodies of the clouds, made ahead by the physics of moist air (2026-12-25; docs/design/clouds.md, "A cloud's body is made ahead"). Main items: CloudKind, CloudKinds, Body, read, load, CELLS, ROOM, UNDER.
+- `cloud_bodies.rs` (325): The bodies of the clouds, made ahead by the physics of moist air (2026-12-25; docs/design/clouds.md, "A cloud's body is made ahead"). Main items: CloudKind, CloudKinds, Body, read, load, CELLS, ROOM, UNDER.
 - `cloud_composite.rs` (296): Fullscreen depth-aware cloud composite (Wave D slice 1b, increment 12). Main items: CloudCompositeFrame, CloudCompositePass.
 - `cloud_dice.rs` (164): A CLOUD OF ONE'S OWN OUT OF ONE NUMBER (2026-12-28; the operator: "Let the particle effect for their cloud be their first selection. Main items: Dice, FILE, NUMBERS.
 - `cloud_noise.rs` (1629): Precomputed tiling 3D noise for the volumetric cloud system (clouds increment 3, the "photo-real puffy clouds" upgrade). Main items: worley3, perlin3, perlin_fbm3, remap, ridged3, filament_fbm3, shape_voxel, detail_voxel (+13 more).

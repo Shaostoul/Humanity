@@ -26,9 +26,11 @@ fn cloud_made_fine() -> f32 {
 // the occupancy law's clamp binds at foot/cell^2. Small genera get
 // small cells so their achievable coverage matches their real skies
 // (humilis fields reach ~30-40% broken cover); the wide genera keep
-// the coarse grid their footprints need.
+// the coarse grid their footprints need. LOCKSTEP with CLOUD_V2_MAX_CELL_SPAN: the widest of a kind has to fit its cell that many times
+// over, or the 3 by 3 search misses its rim and it ends in a straight line (a test holds them to it). Until 2026-12-28 storm clouds
+// 8 km wide stood in cells of 3.2.
 fn cv2_cell_km(idx: i32) -> f32 {
-    var t = array<f32, 4>(1.1, 2.2, 3.2, 3.2);
+    var t = array<f32, 4>(1.1, 2.5, 5.0, 6.7);
     return t[clamp(idx, 0, 3)];
 }
 
@@ -65,7 +67,8 @@ const CLOUD_V2_BASE_FRAC: f32 = 0.30;
 // 59.8 ms on the same frame). 0.38 = +-0.19 cells: enough wobble to
 // kill residual regularity on top of the stagger, cheap to march, and
 // the 3x3 neighbourhood search always finds every cloud.
-const CLOUD_V2_JITTER: f32 = 0.70;
+// 0.70 later, and 0.56 since 2026-12-28: room for the whole of the widest cloud.
+const CLOUD_V2_JITTER: f32 = 0.56;
 // ── ROW WANDER (v0.1252.7, THE ORCHARD ROWS - the operator's starburst
 // at the feet, finally photographed) ── The brick stagger breaks
 // COLUMNS, but every ROW is still a perfectly straight line of clouds
@@ -83,7 +86,8 @@ const CLOUD_V2_JITTER: f32 = 0.70;
 // |jy| 0.19 + wander 0.28 = 0.47 offset + 0.95 max radius = 1.42 <
 // the 3x3 search's 1.5-cell bound (x has no such headroom - the
 // stagger already spends it - which is why the wander is y-only).
-const CLOUD_V2_ROW_WANDER: f32 = 0.12;
+// Today: |jy| 0.28 + wander 0.08 + 0.60 radius = 0.96, and 0.26 for half a stretch.
+const CLOUD_V2_ROW_WANDER: f32 = 0.08;
 
 // How much of the disc its width makes a cloud covers from above, by kind: `cv2_place` divides the weather's cover by it, so a guess
 // here makes the whole sky too full or too empty. Measured on the bodies: LOCKSTEP with renderer/cloud_bodies.rs, whose test says
@@ -94,10 +98,8 @@ fn cv2_fill_frac(idx: i32) -> f32 {
 }
 
 // Widest a coverage-grown cloud may get, in cells. The body looks through a
-// 3x3 neighbourhood, so a centre plus its radius must stay inside 1.5 cells;
-// 1.9 cells wide is 0.95 of a cell in radius, which clears it with room for
-// the jitter and the skin.
-const CLOUD_V2_MAX_CELL_SPAN: f32 = 1.5;
+// 3x3 neighbourhood, so a centre plus its radius must stay inside 1.5 cells, with room for the jitter, the skin and half a stretch.
+const CLOUD_V2_MAX_CELL_SPAN: f32 = 1.2;
 // How many times as wide as it was drawn a cloud grows where they stand thick.
 const CLOUD_V2_GROWS: f32 = 1.8;
 // A cloud whose chance is nearly used up is small, and gone where it is used up (BUG-NEW-65). The chance goes by the weather where the
@@ -111,7 +113,7 @@ const CLOUD_V2_RAMP_POWER: f32 = 0.42;
 // its own, so at that line both were cut off. Some three to six kilometres.
 const CLOUD_V2_KIND_EDGE: f32 = 0.004;
 // How far the clouds gathered round a place are all there are, in cells: the next ones out reach no nearer.
-const CLOUD_V2_STRETCH: f32 = 0.55;
+const CLOUD_V2_STRETCH: f32 = 0.52;
 // The middle of a clump also holds clouds this many times as wide, one to a cell that many times as wide, and how much they cover of it.
 const CLOUD_V2_BIG: f32 = 2.7;
 const CLOUD_V2_BIG_SHARE: f32 = 0.45;
