@@ -134,10 +134,9 @@ a fever and feel more tired and achy than usual."
   the United States (general practice). In mainland China that is 120, and
   its National Health Commission names food poisoning among the things to
   call it for, so there you can call 120 for any sign in this list (our
-  reading).
-  [First Aid Until Help Arrives](/library#first-aid-until-help-arrives) covers
-  what to do while you wait, and has the numbers for Hong Kong, Macao,
-  mainland China, Singapore and Taiwan.
+  reading). [First Aid Until Help
+  Arrives](/library#first-aid-until-help-arrives) covers what to do while you
+  wait, and has the numbers for more than 40 countries and places.
 
 ## What these illnesses are
 
@@ -391,7 +390,7 @@ mouthful swallowed, call for help at once, and do not make them vomit
 1-800-222-1222, or 911 if the person is unconscious, struggling to breathe
 or having a seizure; in mainland China it is 120 for any poisoning. [First
 Aid Until Help Arrives](/library#first-aid-until-help-arrives) has the numbers
-of Hong Kong, Macao, Singapore and Taiwan too.
+of more than 40 countries and places too.
 
 **Laundry.** The CDC: take off and wash soiled clothes and bedding at
 once, wearing gloves; handle them without shaking them; wash with

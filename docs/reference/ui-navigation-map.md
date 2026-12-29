@@ -11,6 +11,9 @@ Avatar page (the Inventory, Crafting, Quests and Characters pages folded into it
 website. **Again 2026-12-19:** Ship status is gone from `data/gui/navigation.json` and `src/gui/dispatch.rs`;
 the tree below never listed it, and its Your home line no longer says "read only" (the machines'
 controls have been on the page since 2026-11-29).
+**Again 2026-12-26:** Play's, Dev's and Settings' blocks follow `navigation.json` and `SECTIONS` in
+`src/gui/pages/settings.rs`: the Workshop and Colony pages, Developer mode, Settings' 16 sections and the Theme
+page; and the website starts with the four corners on a computer.
 
 > Built 2026-08-16 from a full survey of both surfaces (operator request:
 > "create like a tree graph so we can easily see where everything connects...
@@ -68,21 +71,24 @@ HumanityOS (native top menu, from data/gui/navigation.json)
 |   |- How-to            -> How-to page
 |- Play           -> Avatar page: you in the game (2026-12-20; the Play page from 2026-12-19). The
 |   |                 world you go into, your characters and Enter the world across the top, then
-|   |                 You, Your home, Quests and the fleet, and Crafting; the Inventory, Crafting,
-|   |                 Quests and Characters pages folded into it on 2026-12-19. A press on Play
+|   |                 You, Quests and the fleet, and Skills; the Inventory, Quests and Characters
+|   |                 pages folded into it on 2026-12-19. A press on Play
 |   |                 never goes into the world (since 2026-11-11)
-|   |- Your home         -> Your home page (with the ship's power, water and air, and the machines' controls)
+|   |- Your home         -> Your home page (your things; power, water and air; the machines' controls)
+|   |- Workshop          -> Workshop page (making things, 2026-12-24: Your workshop | The colony's laboratory)
+|   |- Colony            -> Colony page (the mothership and Earth)
 |   |  (planned, `new`, not drawn: Worlds, Servers)
-|- Dev            -> Dev page
+|- Dev            -> Dev page (listed, with its pages but Bugs, while Settings > Basics > Developer mode is on)
 |   |- Bugs              -> Bug report page
 |   |- Testing           -> Testing page
 |   |- Performance | Planet Tuner | Claude | Journal | AI   (parts of the Dev page)
 |- Cheats         -> Cheats page (every cheat in one place, 2026-12-11; desktop only, no row:
 |                     the website's /menu lists it dimmed, opening /download)
-|- Settings       -> Settings page, 18 sections:
-|   |   Account | Appearance | Animations | Widgets | Notifications | Wallet | Audio | Music
-|   |   Graphics | Gameplay | Controls | Privacy | Safety | Media | AI | Data | Updates | Credits
+|- Settings       -> Settings page, 16 sections:
+|   |   Account | Basics | Notifications | Wallet | Audio | Music | Graphics | Gameplay
+|   |   Controls | Privacy | Safety | Media | AI | Data | Updates | Credits
 |   |- Server settings   -> Server Settings page
+|   |- Theme             -> Theme page (how everything looks; Appearance, Animations and Widgets until 2026-12-23)
 |- [Aa]           display-mode cycle (icons / text / both)
 
 Outside the rows (each with its reason in the file's `outside`):
@@ -94,11 +100,14 @@ Outside the rows (each with its reason in the file's `outside`):
 
 ## The website
 
-The website draws from the same file, in two shapes, both written into `web/shared/shell.js` by
+The website draws from the same file, in three shapes, all written into `web/shared/shell.js` by
 `scripts/gen-navigation.js`:
 
-**Wider than 768 px: the old single row** (`today_row.web`, until navigation rung 5 draws the
-desktop's two rows), in coloured groups:
+**Wider than 768 px, with nothing chosen: the four corners** (since 2026-12-19), as in the desktop app when a
+person chooses them ([navigation-redesign.md](../design/navigation-redesign.md), 13.21).
+
+**Wider than 768 px, by choice ("Two rows"): the old single row** (`today_row.web`, until navigation rung 5 draws
+the desktop's two rows), in coloured groups:
 
 ```
 united-humanity.us (web, wider than 768 px)
@@ -124,12 +133,12 @@ in this bar: on the website it lives in the chat page's own header.
 **The menu file's website addresses**, by category (an item without one is desktop-only or not
 built): Humanity `/humanity` (`/mission`, `/people`, `/governance`, `/laws`, `/rules`, `/donate`,
 `/roadmap`, `/devlog`; all on the desktop too since 2026-12-17, People since 2026-12-19); Play `/avatar` (`/inventory` until 2026-12-19, `/play` until 2026-12-20, each gone with no redirect;
-Your home, Worlds and Servers have no website address yet); Chat `/chat` (`/watch`, `/orgs`); Life `/home` (`/profile`, `/tasks`,
+`/your-home`, `/workshop`, `/colony`; Worlds and Servers have no website address yet); Chat `/chat` (`/watch`, `/orgs`); Life `/home` (`/profile`, `/tasks`,
 `/maps`); Stuff `/stuff` (`/files`, `/wallet`, `/market`); Apps `/apps` (`/notes`, `/calendar`,
 `/calculator`, `/music`, `/websites`); Library `/library` (`/how-to`); Dev `/dev` (`/bugs`,
 `/dev#claude`, and the website-only `/ops` and `/widgets`); Cheats none (desktop only: `/menu` lists
 it dimmed with "In the desktop app", opening `/download`); Settings `/settings` (`/server-settings`, Server
-settings). Outside the rows: `/menu`, `/`, `/accord`,
+settings; `/theme`). Outside the rows: `/menu`, `/`, `/accord`,
 `/wallet-guide`, `/recovery`, `/hi`, `/join`, `/add`, `/privacy`, `/404`.
 
 **The drawer** (`#mobile-hub-drawer`, the old row's overflow): still a hand-written list in

@@ -27,8 +27,8 @@ A page's guide is on the page. One shared part draws it, so no page places or wo
 | Either | not enough | folded to its tab, which opens it over the page |
 
 - **Open or folded is the person's choice, kept for each page.** Until they choose, it is open, except
-  on the pages `start_folded` names: those whose own things need the whole width (Chat, Maps, Studio,
-  Watch).
+  on the pages `start_folded` names: those whose own things need the whole width (Chat, Maps, Roadmap,
+  Studio, Watch).
 - **A folded guide leaves a slim tab, Guide, at the page's right edge**, level with the top of the guide, its word
   reading up along the edge. The tab opens the guide and the guide's own Fold button folds it. The operator chose
   it on 2026-12-24 over a button in the top bar: "Page's edge". The top bar stays as it is.
