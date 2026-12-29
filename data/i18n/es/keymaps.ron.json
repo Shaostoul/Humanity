@@ -11,6 +11,8 @@
     "action/Interact / talk / pin info card": "Usar / hablar / fijar la ficha de información",
     "keys/{interact} (look at a target)": "{interact} (mirando un objetivo)",
     "action/Swing tool / attack": "Usar herramienta / atacar",
+    "action/Put down what is in your hand / pick it up again": "Dejar en el piso lo que tienes en la mano / volver a recogerlo",
+    "keys/{drop_thing} (hold) / {drop_thing}": "{drop_thing} (mantener) / {drop_thing}",
     "action/Inventory": "Inventario",
     "action/Light on / off": "Encender / apagar la luz",
     "action/Back to where you were, from a copy of a home you look around": "Volver a donde estabas, desde la copia de una casa que recorres",

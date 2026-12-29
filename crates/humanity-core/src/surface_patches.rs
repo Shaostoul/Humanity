@@ -123,7 +123,7 @@ pub struct SelectParams {
     pub max_requests: usize,
     /// This far round the eye, metres, patches are split and built as if they were in view, though not drawn: they are there when
     /// the eye turns. Only what is looked at was, once, and after a quick turn a coarse patch stood in for half a second: on the
-    /// inside of a ring it lies higher than the floor it stands for, and buried the grass (BUG-NEW-2).
+    /// inside of a ring it lies higher than the floor it stands for, and buried the grass (BUG-854).
     pub round_m: f64,
 }
 

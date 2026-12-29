@@ -148,7 +148,7 @@ notificaciones completas en la pantalla bloqueada: así funciona Android.
   cada decisión.
 - [Quién puede leer tus mensajes](/library#who-can-read-your-messages): HumanityOS al lado de otras 13
   plataformas.
-- [Software sin terminar](/library#unfinished-software): qué puede salir mal mientras se construye la app.
+- [Programa sin terminar](/library#unfinished-software): qué puede salir mal mientras se construye la app.
 - [Tu privacidad en las llamadas y las salas de
   voz](https://github.com/Shaostoul/Humanity/blob/main/docs/user/privacy.md): quién puede ver tu dirección de
   red en una llamada.

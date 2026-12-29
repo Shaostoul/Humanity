@@ -68,11 +68,21 @@ function shapes(name, text) {
   return out;
 }
 
-/** Every icon of `dir`, A to Z: [name, shapes]. */
+/** What a picture for an icon may be, the first there is taken (widgets/icons/pictures.rs PICTURES). */
+const PICTURES = ['.webp', '.png'];
+/** A picture shown as an icon: its middle square, cut round, in its own colours. The page fetches the file itself. */
+const picture = (f) => `<image href="/data/gui/icons/${f}" width="48" height="48" preserveAspectRatio="xMidYMid slice" clip-path="circle(24px at 24px 24px)"/>`;
+
+/** Every icon of `dir`, A to Z: [name, shapes]. A picture goes before a drawing of the same name. */
 function icons(dir = DIR) {
-  return fs.readdirSync(dir).filter((f) => f.endsWith('.svg')).sort().map((f) => {
-    const name = f.slice(0, -4);
+  const files = fs.readdirSync(dir);
+  const pictures = new Map([...PICTURES].reverse().flatMap((end) => files.filter((f) => f.endsWith(end)).map((f) => [f.slice(0, -end.length), f])));
+  const names = new Set([...pictures.keys(), ...files.filter((f) => f.endsWith('.svg')).map((f) => f.slice(0, -4))]);
+  // In the files' own order, where "bell-off.svg" comes before "bell.svg".
+  return [...names].sort((a, b) => (`${a}.` < `${b}.` ? -1 : 1)).map((n) => pictures.get(n) || `${n}.svg`).map((f) => {
+    const name = f.slice(0, f.lastIndexOf('.'));
     if (!/^[a-z][a-z0-9-]*$/.test(name)) throw new Error(`data/gui/icons/${f}: a name is small letters, digits and hyphens`);
+    if (!f.endsWith('.svg')) return [name, picture(f)];
     return [name, shapes(name, fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n'))];
   });
 }

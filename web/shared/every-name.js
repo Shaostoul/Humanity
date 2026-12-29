@@ -125,7 +125,8 @@
       // The window's side, its whole height: the columns' alone.
       free.reserveExact({ x0: c.x0, y0: 0, x1: c.x1, y1: high });
       Array.prototype.filter.call(col.children, showing).forEach(function (b) {
-        if (WORDS.test(b.innerText || '')) return;
+        // The word under the question mark says what it is for; its name still gets its line (13.34).
+        if (!b.querySelector('.hos-corner-under') && WORDS.test(b.innerText || '')) return;
         var line = el('hos-tip-line hos-tip-col' + (right ? ' hos-tip-right' : '')), at = rect(b);
         line.appendChild(document.createElement('b')).textContent = nameOf(b);
         var says = line.appendChild(document.createElement('span'));

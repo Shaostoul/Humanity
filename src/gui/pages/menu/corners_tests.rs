@@ -1440,6 +1440,45 @@ fn the_lit_corners_word_cycles_and_stays_readable() {
     assert_eq!(word_at(&theme, 105.0), theme.text_strong(), "animations off leave it white");
 }
 
+/// THE QUESTION MARK CALLS FOR THE EYE (13.34, the operator, 2026-12-28: "Let's make the question mark for
+/// revealing all the button logos the animated rgb effect like the channeling"): at rest it has a ring in the
+/// menu's channeling colour, which changes with the clock and reads at 4.5 to 1 on its part of the column; with
+/// animations off the ring stays and holds still. No other button of a column has one.
+#[test]
+fn the_question_mark_calls_in_the_menus_moving_colours() {
+    let (ctx, mut theme, _p) = app();
+    let mut state = on(GuiPage::Notes);
+    settle(&ctx, &mut theme, &mut state);
+    let menu = navigation::menu();
+    let placed = layout(&ctx, &theme, &menu);
+    let (r, mark) = menu.realms.iter().zip(&placed.placed).find_map(|(r, p)| p.spots.iter().find(|(s, _)| *s == rb::Slot::Names).map(|(_, at)| (r, *at))).expect("a column ends in the question mark");
+    let others: Vec<Rect> = placed.placed.iter().flat_map(|p| &p.spots).filter(|(s, _)| *s != rb::Slot::Names).map(|(_, at)| *at).collect();
+    let mut ring_at = |theme: &Theme, time: f64| -> Color32 {
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, TV)), time: Some(time), ..Default::default() };
+        let out = ctx.run_pass(input, |ctx| {
+            crate::gui::history::frame(ctx, &mut state);
+            em::draw_nav_bar(ctx, theme, &mut state);
+        });
+        let rings: Vec<(Rect, Color32)> = shapes(&out).into_iter().filter_map(|s| match s { Shape::Rect(q) if q.stroke.width > 0.0 => Some((q.rect, q.stroke.color)), _ => None }).collect();
+        assert!(!rings.iter().any(|(at, _)| others.contains(at)), "no other button of a column has a ring at rest");
+        let help = humanity_core::i18n::t("menu.help");
+        assert!(texts(&out).iter().any(|(w, at)| w == help && mark.contains_rect(*at)), "what it is for stands under it, inside the button");
+        rings.iter().find(|(at, _)| *at == mark).map(|(_, c)| *c).expect("the question mark has its ring")
+    };
+    theme.animations_enabled = true;
+    theme.nav_active_border_animation = crate::gui::theme::anim::RGB_CYCLE;
+    theme.nav_separator_animation_speed = 1.0;
+    let mut seen: Vec<Color32> = [100.0, 101.0, 102.0, 103.0].iter().map(|&t| ring_at(&theme, t)).collect();
+    for c in &seen {
+        let k = contrast(*c, shades(&theme, r).end());
+        assert!(k >= 4.5, "the ring {c:?} reads at {k:.1} to 1 on its part of the column");
+    }
+    seen.dedup();
+    assert!(seen.len() >= 3, "the ring's colour moves: {} over 4 moments", seen.len());
+    theme.animations_enabled = false;
+    assert_eq!(ring_at(&theme, 104.0), ring_at(&theme, 105.0), "animations off hold it still");
+}
+
 // ── 13.14: the clock on Life's end, the door into the world on Play's (2026-12-15) ───────────────
 
 /// 2026-12-15 14:03:09 UTC, the time the clock is held to.

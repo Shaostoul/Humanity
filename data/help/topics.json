@@ -453,7 +453,7 @@
       "title": "Devlog",
       "body": [
         "Every update to HumanityOS, newest first, with what changed in each.",
-        "Each card's Release notes link opens its full notes on GitHub. Load older releases, at the bottom, shows the next older ones. Follow, at the top, links the release feed (RSS), GitHub, X and Discord."
+        "Each card's Release notes link opens its full notes on GitHub. Load older releases, at the bottom, shows the next older ones. Follow, at the top, links the release feed (RSS), GitHub, X, Discord and the X group, where you can ask to join."
       ]
     },
     "rules": {
