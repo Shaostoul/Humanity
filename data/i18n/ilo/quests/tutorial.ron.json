@@ -1,0 +1,20 @@
+{
+  "words": {
+    "name/Build First Habitat": "Mangibangon iti Umuna a Pagnaedan",
+    "description/Welcome! Start by building your first living space to establish a basic habitat for survival.": "Naragsak nga isasangbaymo! Rugiam babaen ti panangibangon iti umuna a pagnaedam, tapno adda simple a pagtaengam a pakabiagam.",
+    "description/Lay a wood foundation for the floor": "Mangikabilka iti pundasion a kayo para iti suelo",
+    "description/Raise a wood wall": "Mangipatakderka iti diding a kayo",
+    "description/Build a wall with a door in it for an entrance": "Mangaramidka iti diding nga adda ridawna a pagserkan",
+    "description/Build a wall with a window in it": "Mangaramidka iti diding nga adda tawana",
+    "name/Start Farming": "Rugian ti Agtalon",
+    "description/Establish a sustainable food source by learning the basics of farming and growing your first crops.": "Mangisaganaka iti pagtaudan ti taraon nga agpaut: sursuruem ti pangrugian ti panagtalon ken patanorem dagiti umuna a mulam.",
+    "description/Gather bags of soil for planting beds (3)": "Agurnongka iti sako ti daga a para kadagiti pagmulaan (3)",
+    "description/Grow and harvest your first potatoes (3)": "Mangpatanorka ken agapitka iti umuna a patatasmo (3)",
+    "description/Stock 6 potatoes in your inventory": "Mangidulinka iti 6 a patatas kadagiti kukuam",
+    "name/Power Systems": "Sistema ti Kuriente",
+    "description/Learn to generate and distribute power throughout your habitat using basic electrical systems.": "Sursuruem ti mangpataud iti kuriente ken mangiwaras iti dayta iti intero a pagnaedam babaen kadagiti simple a sistema ti kuriente.",
+    "description/Build a solar panel": "Mangaramidka iti solar panel",
+    "description/Draw copper wire to connect systems (10 spools)": "Agbennatka iti waya a copper a pangikonekta kadagiti sistema (10 a rolio)",
+    "description/Assemble a battery pack for energy storage": "Mangbukelka iti battery pack a pagidulinan iti kuriente"
+  }
+}

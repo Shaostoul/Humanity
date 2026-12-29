@@ -1,0 +1,25 @@
+{
+  "words": {
+    "label/Anvil": "Landasan",
+    "label/Fountain": "Fountain",
+    "label/Composter": "Pagkompostan",
+    "label/Forge": "Pagpandayan",
+    "label/Kiln": "Hurno",
+    "label/Loom": "Pagablan",
+    "label/Oven": "Oven",
+    "label/Sawmill": "Paglagadian",
+    "label/Refinery": "Refinery",
+    "label/Recycler": "Recycler",
+    "label/Smelter": "Pagrunawan iti Metal",
+    "label/Stove": "Dalikan",
+    "label/Toilet": "Inodoro",
+    "label/Workbench": "Lamisaan a Pagtrabahuan",
+    "label/Chair": "Tugaw",
+    "label/Couch": "Sofa",
+    "label/Desk": "Lamisaan a Pagsuratan",
+    "label/Mirror": "Pagsarmingan",
+    "label/Nightstand": "Bassit a Lamisaan iti Abay ti Kama",
+    "label/Rug": "Alpombra",
+    "label/Wardrobe": "Aparador"
+  }
+}
