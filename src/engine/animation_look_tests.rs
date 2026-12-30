@@ -1511,6 +1511,10 @@ fn everybody_wears_the_space_suit_and_no_body_is_bare_under_it() {
                 }
             }
             assert_eq!(lib.dress_for(bi, wearer, 1, &bare_choice, &|_| Some(None)), vec![look.suit.1], "{choice} {wearer} with nothing chosen on");
+            // Taken off in the wardrobe it is off, under clothes too (all of them reach over the hips).
+            let mut off = bare_choice.clone();
+            off.outfit.insert(humanity_core::cosmetics::UNDERSUIT.into(), humanity_animation::library::WEAR_NONE.into());
+            assert!(!lib.dress_for(bi, wearer, 1, &off, &|_| Some(None)).contains(&look.suit.1), "{choice} {wearer} took the suit off");
         }
         let kept: Vec<u8> = ["torso", "hips", "upper_arms", "thighs"].iter().map(|r| look.shared.region(r).unwrap()).collect();
         for v in [-1.0, 0.0, 1.0] {
