@@ -183,7 +183,7 @@ fn draw_row(ctx: &egui::Context, content: &str, width: f32) -> egui::FullOutput 
     let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(width, 400.0))), ..Default::default() };
     ctx.run_pass(input, |ctx| {
         ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
-            crate::gui::widgets::row::message_row(ui, &theme, 'A', theme.accent(), "Ann", "09:20", content, true, theme.bg_card(), false, 0.0, &[], &[]);
+            crate::gui::widgets::row::message_row(ui, &theme, &crate::gui::widgets::row::Sender { letter: 'A', picture: theme.accent(), name: "Ann", ink: theme.text_strong(), badge: None }, "09:20", content, true, theme.bg_card(), false, 0.0, &[], &[]);
         }));
     })
 }

@@ -84,7 +84,7 @@ pub(crate) fn packs_sample() -> MapPacksUi {
 pub(crate) fn draw_section(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay, packs: &mut MapPacksUi, on_wifi: &mut bool, phone: bool) {
     packs.shown = true;
     ui.add_space(theme.spacing_lg);
-    ui.label(RichText::new(t("map_packs.title")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::named_rows::heading(ui, theme, t("map_packs.title"));
     widgets::setting_hint(ui, theme, hint, t("map_packs.about"));
     if let Some(e) = &packs.load_error {
         small(ui, theme, theme.danger(), tf("map_packs.load_error", &[("detail", e)]));

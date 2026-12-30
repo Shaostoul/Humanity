@@ -488,14 +488,15 @@
     });
   }
 
-  /** The card's relationship button and note, as HTML with ids `wireCard` binds. */
+  /** The card's relationship button and note, as HTML with ids `wireCard` binds. Nobody blocked is
+   *  added or followed back before Unblock (the desktop's card_actions.rs draw_follow). */
   function followHtml(key, name) {
     const s = standingOf(key);
     if (s === 'me') return '';
     const words = { following: 'chat.card.unfollow', follows_you: 'chat.card.follow_back', asked: 'chat.card.request_sent_button', stranger: 'chat.card.add' }[s];
     const hint = { following: 'chat.card.unfollow_hint', follows_you: 'chat.card.follow_back_hint', asked: 'chat.card.request_sent_hint', stranger: 'chat.card.add_hint' }[s];
     let html = '<button id="profile-follow-btn" class="people-btn people-btn-primary" type="button" data-standing="' + s + '"'
-      + (s === 'asked' ? ' disabled' : '') + ' data-tip-desc="' + esc(T(hint)) + '" title="' + esc(T(hint)) + '">' + esc(T(words)) + '</button>';
+      + (s === 'asked' || (s !== 'following' && fn('isBlockedKey') && root.isBlockedKey(key)) ? ' disabled' : '') + ' data-tip-desc="' + esc(T(hint)) + '" title="' + esc(T(hint)) + '">' + esc(T(words)) + '</button>';
     if (s === 'stranger' && fromCode.has(key)) html += '<p id="profile-add-note" class="people-note">' + esc(T('chat.card.from_code', { name })) + '</p>';
     else html += '<p id="profile-add-note" class="people-note" hidden></p>';
     if (s === 'following' && followers(key)) {

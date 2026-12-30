@@ -24,7 +24,7 @@ decoders, so the apps could read one offering differently. The grammar is in the
 `[envelope] decimal_text`; `market_payloads.rs` `decimal_text` checks it and the desktop's
 directory and the website's `dirDecimal` read it. Offerings published with floats before then are
 refused by every app's reader; re-publish them (`scripts/samples/offerings-sample.json` is text now).
-Checked against the code 2026-12-13.
+Checked against the code 2026-12-13, and "Who is kept out" 2026-12-26.
 
 ## The phone-book model (operator's framing)
 
@@ -236,10 +236,10 @@ Someone banned or muted on a server sells nothing in its market for as long as t
 operator was offered two ways, leaving their offers out or refusing new ones, and answered "Do both":
 
 - **Left out.** The directory shows none of their shops or offers, old or new, those that came through a
-  linked server included; the ordinary listings and the game's sell orders leave theirs out the same way.
+  linked server included; the ordinary listings leave theirs out the same way.
   Nothing is deleted: once the ban or the mute is lifted, all of it is back. A muted person still sees
   their own listings, to take one down.
-- **Refused.** A new shop, offer, listing, review, sell order or purchase of theirs is turned away and
+- **Refused.** A new shop, offer, listing or review of theirs is turned away and
   not stored, with the reason in words (the desktop's Publish shows it). Taking an offer or a shop down is
   still taken, so nothing they no longer sell stays up on other servers.
 - **Not touched.** Votes, account recovery and every other signed object. Reviews they wrote before stay,

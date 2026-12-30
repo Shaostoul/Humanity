@@ -4,7 +4,7 @@
 //! operator: "Make sure to show the RGB charging wheel widget so people know something is happening and
 //! display the text."
 
-use egui::{Align2, Pos2};
+use egui::{Align2, FontId, Pos2, Rect, StrokeKind, Vec2};
 use humanity_ship::home_cells::PlotKey;
 
 use super::theme::Theme;
@@ -31,6 +31,9 @@ pub struct FloorMapHud {
 const RING_R: f32 = 24.0;
 const RING_WIDE: f32 = 4.0;
 const WORDS_PT: f32 = 14.0;
+const LINE_PT: f32 = WORDS_PT + 5.0;
+/// Room round the words on their plate.
+const PAD: Vec2 = Vec2::new(10.0, 5.0);
 
 /// The lines and the ring. `time_s` runs the ring's colours; with `still` (Reduce motion) it keeps the accent's.
 pub fn draw(painter: &egui::Painter, theme: &Theme, center: Pos2, hud: &FloorMapHud, time_s: f64, still: bool) {
@@ -39,9 +42,15 @@ pub fn draw(painter: &egui::Painter, theme: &Theme, center: Pos2, hud: &FloorMap
         super::widgets::fill_ring(painter, theme, center, RING_R, RING_WIDE, hud.held, (!still).then_some(time_s));
         y = center.y + RING_R + RING_WIDE + 6.0;
     }
+    // On a plate, as a notice is (widgets/toasts.rs): the map under them is bright (the operator, 2026-12-29).
+    let wide = hud.words.lines().map(|l| painter.layout_no_wrap(l.to_string(), FontId::proportional(WORDS_PT), theme.accent()).size().x).fold(0.0, f32::max);
+    let size = Vec2::new(wide, hud.words.lines().count() as f32 * LINE_PT) + PAD * 2.0;
+    let plate = Rect::from_min_size(Pos2::new(center.x - size.x / 2.0, y), size);
+    painter.rect(plate, theme.border_radius, theme.bg_card(), (1.0_f32, theme.border()), StrokeKind::Inside);
+    y += PAD.y;
     for line in hud.words.lines() {
         super::pages::hud::text_shadowed(painter, Pos2::new(center.x, y), Align2::CENTER_TOP, line, WORDS_PT, theme.accent());
-        y += WORDS_PT + 5.0;
+        y += LINE_PT;
     }
 }
 
@@ -70,5 +79,14 @@ mod tests {
         let tops: Vec<f32> = drawn(&hud(true, 0.5), true).iter().filter_map(|s| match s { egui::Shape::Text(t) => Some(t.pos.y), _ => None }).collect();
         assert!(tops.iter().all(|y| *y > 300.0 + RING_R), "under the ring: {tops:?}");
         assert!(tops.iter().any(|y| *y > tops[0] + WORDS_PT), "two lines");
+        // Every line on the plate, which is no part of the ring.
+        let shapes = drawn(&hud(true, 0.5), true);
+        let plate = shapes.iter().find_map(|s| match s { egui::Shape::Rect(r) if r.fill.a() > 200 => Some(r.rect), _ => None }).expect("a plate behind the words");
+        assert!(plate.top() >= 300.0 + RING_R);
+        for s in &shapes {
+            if let egui::Shape::Text(t) = s {
+                assert!(plate.contains_rect(t.galley.rect.translate(t.pos.to_vec2())), "{:?} off {plate:?}", t.galley.text());
+            }
+        }
     }
 }

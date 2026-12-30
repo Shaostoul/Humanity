@@ -116,6 +116,8 @@ pub(crate) fn operator_answer(starts: &Starts) -> HomeAnswer {
             _ => 0,
         };
     }
+    // As a server says it while the ship is still being built: one line more in the picker.
+    (a.open, a.may_reset) = (Some(true), true);
     a
 }
 
@@ -596,6 +598,99 @@ fn every_control_on_the_picker_answers_a_click() {
     click_at_size(&ctx, &theme, &mut gs, w, h, t("characters.edit_look"), 0);
     assert_eq!(gs.build.showroom_mode, 1, "Edit look opens the editor");
     assert!(gs.build.showroom_return_to_picker, "whose Done comes back here");
+}
+
+/// CLOTHES CHANGE IN "EDIT LOOK" (2026-12-29). The operator, there: "Can I not change my clothes? I
+/// don't see any way to try different clothes on. Can I some how see how the base suit looks without
+/// the tshirt and daisy duke shorts?" The wardrobe is a tab beside the appearance, None takes a
+/// piece off down to the space suit, and Done still goes back to the picker.
+#[test]
+fn clothes_change_in_edit_look() {
+    let (w, h) = (2560.0 / 2.5, 1440.0 / 2.5);
+    let (ctx, theme, mut gs) = operator_picker(w, h);
+    gs.prefs.equipment_slots = vec![("chest".to_string(), "Chest".to_string())];
+    gs.player.cosmetics_list = vec![("mh_female_casualsuit01".to_string(), "Test top".to_string(), "chest".to_string())];
+    gs.player.outfit = Default::default();
+    gs.player.characters.dressed_slots = ["chest".to_string()].into();
+    gs.build.showroom_mode = 1;
+    gs.build.showroom_return_to_picker = true;
+
+    click_at_size(&ctx, &theme, &mut gs, w, h, t("characters.wardrobe"), 0);
+    assert_eq!(gs.build.showroom_mode, 2, "the wardrobe is one press from the appearance");
+    click_at_size(&ctx, &theme, &mut gs, w, h, "Test top", 0);
+    assert_eq!(gs.player.outfit.equipped.get("chest").map(String::as_str), Some("mh_female_casualsuit01"), "a press puts it on");
+    click_at_size(&ctx, &theme, &mut gs, w, h, t("characters.none"), 0);
+    assert_eq!(gs.player.outfit.equipped.get("chest").map(String::as_str), Some("none"), "None wears nothing there, not the default top");
+    click_at_size(&ctx, &theme, &mut gs, w, h, t("characters.wear_default"), 0);
+    assert_eq!(gs.player.outfit.equipped.get("chest"), None, "Default leaves it to the game");
+    click_at_size(&ctx, &theme, &mut gs, w, h, t("characters.appearance"), 0);
+    assert_eq!(gs.build.showroom_mode, 1, "and back to the body");
+    assert!(gs.build.showroom_return_to_picker, "Done still goes back to the picker");
+}
+
+/// A HEIGHT IS TYPED (2026-12-29). The operator, in "Edit look": "can we allow typing in the height
+/// number and other values?" Press the number, type the height, press Enter: the body is that tall.
+#[test]
+fn a_height_is_typed_in_edit_look() {
+    let (w, h) = (2560.0 / 2.5, 1440.0 / 2.5);
+    let (ctx, theme, mut gs) = operator_picker(w, h);
+    gs.build.showroom_mode = 1;
+    gs.build.showroom_return_to_picker = true;
+    gs.player.appearance.height_scale = 1.0;
+    gs.player.characters.my_height_m = Some(1.60);
+
+    // The box draws the number and its unit as two texts.
+    click_at_size(&ctx, &theme, &mut gs, w, h, "1.60", 0);
+    let key = |key: egui::Key| egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::default() };
+    picker_at(&ctx, &theme, &mut gs, w, h, vec![egui::Event::Text("172 cm".into())]);
+    picker_at(&ctx, &theme, &mut gs, w, h, vec![key(egui::Key::Enter)]);
+    picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+    let scale = gs.player.appearance.height_scale;
+    assert!((scale - 1.72 / 1.60).abs() < 1e-3, "172 cm of a body 1.60 m tall is a scale of 1.075, not {scale}");
+    assert!(gs.player.appearance_dirty, "and the body is made again");
+}
+
+/// BOTH ENDS OF A SLIDER STAND ON ITS LINE (2026-12-29). In the operator's window (about 1240 x 1030 points) "longer",
+/// "curlier" and "fuller" had dropped under their sliders: the number box beside each had not been taken off the row.
+#[test]
+fn both_ends_of_a_slider_stand_on_its_line() {
+    for w in [1240.0, 1024.0, 2048.0] {
+        let h = 4000.0; // Tall, so that nothing is scrolled out of the picture.
+        let (ctx, theme, mut gs) = operator_picker(w, h);
+        gs.build.showroom_mode = 1;
+        gs.build.showroom_return_to_picker = true;
+        use humanity_core::player_look::{DetailBlock, DetailSliderView, SliderBlock, HAIR};
+        let ends = |id: &str, low: &str, high: &str| DetailSliderView { id: id.into(), low: low.into(), high: high.into(), single: false, paired: false };
+        let hair = vec![ends("hair_length", "shorter", "longer"), ends("hair_curl", "straighter", "curlier"), ends("hair_volume", "flatter", "fuller")];
+        let build = SliderBlock { group: "build".into(), sliders: vec!["muscle".into(), "weight".into(), "proportions".into()], shares: false };
+        let body = gs.player.appearance.body_type.clone();
+        gs.player.characters.body_sliders = [(body.clone(), vec![build])].into_iter().collect();
+        gs.player.characters.detail_sliders = [(body, vec![DetailBlock { group: HAIR.into(), sliders: hair }])].into_iter().collect();
+        gs.player.characters.grown_hair = [gs.player.appearance.hair_style.clone()].into_iter().collect();
+        gs.player.appearance.detail.insert("hair_length".into(), 1.0); // Its group opens by itself.
+        picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+        let out = picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+        let at = |words: &str| {
+            let mut found = None;
+            for cs in &out.shapes {
+                visit(&cs.shape, &mut |x| {
+                    if x.galley.text() == words {
+                        found = Some(egui::Rect::from_min_size(x.pos, x.galley.size()));
+                    }
+                });
+            }
+            found.unwrap_or_else(|| panic!("{words:?} is not drawn at {w}: {:?}", texts(&out)))
+        };
+        for (low, high) in [("shorter", "longer"), ("straighter", "curlier"), ("flatter", "fuller"), ("lighter", "heavier"), ("shorter legs", "longer legs")] {
+            let (l, r) = (at(low), at(high));
+            assert!((l.center().y - r.center().y).abs() < 2.0 && r.left() > l.right() && r.right() <= w, "at {w}: {low} {l:?}, {high} {r:?}");
+        }
+        // ONE column, and the stage has the rest: at least three fifths of the window, and the figure stands in the middle of it.
+        let d = drawn();
+        assert!(d.where_.left() >= 0.6 * w && d.where_.width() >= 379.5, "at {w} the stage is {} points wide", d.where_.left());
+        assert!((shift_for(&d) - (d.where_.left() / w - 1.0)).abs() < 1.0e-3, "at {w} the lens is moved by {}", shift_for(&d));
+        assert!(at(t("characters.done")).bottom() < 160.0, "Done is in reach at the top");
+    }
 }
 
 /// THE CHARACTER STANDS IN THE MIDDLE OF THE STAGE: with the columns of the operator's 2000 x 1125

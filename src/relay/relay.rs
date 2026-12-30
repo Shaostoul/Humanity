@@ -409,6 +409,7 @@ impl RelayState {
             game_world.time_scale = s.world_time_scale;
             game_world.fleet_supply = super::handlers::ship_stores::FleetSupply::from_setting(&s.fleet_supply_mode);
         }
+        *game_world.crowd.names.change() = super::handlers::names_shown::Names::new(db.names_secret());
         super::handlers::shared_build::load_pieces(&mut game_world, &db); // the pieces built in its shared world (increment 5)
         super::handlers::homes_away::numbers_stay(&mut game_world, &db); // the homes' numbers, once they are written down
         let flood = crate::relay::flood::Flood::load(&db); // the owner's flood defense settings (flood.rs)
@@ -3591,6 +3592,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 continue;
                             }
                             // ── Game state messages ──
+                            // The shared world for verified people only (world_line.rs): nothing about it from anybody else.
+                            Some(kind) if crate::relay::world_line::refuses(&state_clone, &my_key_for_recv, &my_id, kind) => continue,
                             Some("game_join") => {
                                 handle_game_join(&state_clone, &my_key_for_recv, (my_conn_id, &crowd_lines), &raw, (&client_ip, my_tier)).await;
                                 continue;

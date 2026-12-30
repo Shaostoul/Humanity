@@ -132,6 +132,26 @@ fn opening_avatar_at_a_section_shows_its_column_where_one_fits() {
     assert_eq!(state.shell.avatar_focus, None, "the focus is used once");
 }
 
+/// THE BANNER SAYS A SERVER'S NAME (BUG-890): the operator's page read "in srv_https://united-humanity.us", the id the
+/// list keeps a server under. A server no longer listed goes by its address.
+#[test]
+fn the_banner_names_a_server_as_the_list_does() {
+    let mut state = state();
+    state.player.launcher_last_world = "server:srv_https://ridge.example".into();
+    let said = next_pairing(&state);
+    assert!(said.contains("ridge.example") && !said.contains("srv_"), "not listed: {said}");
+    state.chat.chat_servers.push(crate::gui::ChatServer {
+        id: "srv_https://ridge.example".into(),
+        name: "The Ridge".into(),
+        url: "https://ridge.example".into(),
+        connected: false,
+        channels: Vec::new(),
+        voice_channels: Vec::new(),
+    });
+    let said = next_pairing(&state);
+    assert!(said.contains("The Ridge") && !said.contains("srv_"), "listed: {said}");
+}
+
 /// A CHARACTER CHOSEN IN THE BANNER is who Enter the world goes in as, in their home: the banner's
 /// line says so, and the pairing is the one the picker preselects.
 ///

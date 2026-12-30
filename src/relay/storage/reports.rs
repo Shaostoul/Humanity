@@ -2,7 +2,8 @@
 //! `reports_v2`, one row per report, written by handlers/reports.rs once it has checked the
 //! report, and read by the admins' and moderators' review.
 //!
-//! A row holds who reported whom (both identity keys, never names), the context and reason, the
+//! A row holds who reported whom (both identity keys, never names; the reporter of somebody in the shared world knows only a code
+//! for them, the `who` of the first item of evidence), the context and reason, the
 //! reporter's note, the evidence as stored (each item with `checked`: what the relay could prove
 //! of it), the evidence exactly as the reporter signed it with its hash, the reporter's own time
 //! and signature, and once decided: the decision, the reviewer's note, the reviewer and the
@@ -152,12 +153,13 @@ impl Storage {
         })
     }
 
-    /// Did `reporter` report `target` after `since_ms`?
-    pub fn reported_since(&self, reporter: &str, target: &str, since_ms: i64) -> Result<bool, rusqlite::Error> {
+    /// Did `reporter` report `target` after `since_ms`, as somebody in the shared world (`in_world`), or else by who they are? Of the
+    /// other kind nothing is said: they may not know that it is the same person.
+    pub fn reported_since(&self, reporter: &str, target: &str, in_world: bool, since_ms: i64) -> Result<bool, rusqlite::Error> {
         self.with_conn(|conn| {
             conn.query_row(
-                "SELECT EXISTS(SELECT 1 FROM reports_v2 WHERE reporter_key = ?1 AND target_key = ?2 AND created_at > ?3)",
-                params![reporter, target, since_ms],
+                "SELECT EXISTS(SELECT 1 FROM reports_v2 WHERE reporter_key = ?1 AND target_key = ?2 AND created_at > ?3 AND (context = 'world') = ?4)",
+                params![reporter, target, since_ms, in_world],
                 |r| r.get::<_, bool>(0),
             )
         })

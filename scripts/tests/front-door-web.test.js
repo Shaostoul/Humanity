@@ -1,4 +1,4 @@
-// The website's front door (web/pages/index.html + index-app.js, docs/design/front-door.md, adopted
+// The website's front door (web/pages/start.html + start-app.js, /start, docs/design/front-door.md, adopted
 // 2026-11-02) and the Devlog (web/pages/devlog.html + devlog-app.js), run under Node.
 //
 // The pages run as in the browser, on the stand-in document of files-web-harness.js (it holds only
@@ -21,14 +21,14 @@ const ROOT = H.ROOT;
 const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, "web");
 const FD = require(path.join(WEB, "shared", "front-door.js"));
 const PW = require(path.join(WEB, "shared", "plain-words.js"));
-const PAGE = require(path.join(WEB, "pages", "index-app.js"));
+const PAGE = require(path.join(WEB, "pages", "start-app.js"));
 const DEVLOG = require(path.join(WEB, "pages", "devlog-app.js"));
 const ROADMAP = require(path.join(WEB, "pages", "roadmap-app.js"));
 
 const data = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, "data", rel), "utf8"));
 const EN = data("i18n/en.json");
 const CFG = data("front_door/config.json");
-const INDEX_HTML = fs.readFileSync(path.join(WEB, "pages", "index.html"), "utf8");
+const START_HTML = fs.readFileSync(path.join(WEB, "pages", "start.html"), "utf8");
 
 /** en.json's words by key, {{placeholders}} filled, [[term]] marks shown as their words. */
 function t(key, vars) {
@@ -79,7 +79,7 @@ function network(answers) {
   };
 }
 
-/** The ids index.html gives the script, made in the stand-in document (and checked to be in the page). */
+/** The ids start.html gives the script, made in the stand-in document (and checked to be in the page). */
 const IDS = ["fd-welcome", "fd-welcome-name", "fd-welcome-join", "fd-welcome-error", "fd-q", "fd-results", "fd-menu", "fd-cards", "fd-cards-note", "start", "fd-back", "fd-back-words", "fd-change", "fd-goals", "fd-answer"];
 const TAGS = { "fd-welcome-name": "input", "fd-q": "input", "fd-welcome-join": "button", "fd-change": "button" };
 const HIDDEN = ["fd-welcome", "fd-results", "fd-cards-note", "fd-back", "fd-answer"];
@@ -114,12 +114,12 @@ const all = (root) => { const out = []; const walk = (n) => { for (const c of n.
 const byClass = (root, c) => all(root).filter((e) => e.className.split(/\s+/).includes(c));
 const cards = (doc) => byClass(doc.getElementById("fd-cards"), "update-card");
 
-test("1. the page's ids are index.html's, and it loads the shared card and its own script after the words", () => {
-  for (const id of IDS) assert.ok(INDEX_HTML.includes('id="' + id + '"'), "index.html has #" + id);
-  const at = (s) => INDEX_HTML.indexOf(s);
-  assert.ok(at('src="/shared/i18n.js"') < at('src="/shared/front-door.js"') && at('src="/shared/plain-words.js"') < at('src="/shared/front-door.js"') && at('src="/shared/front-door.js"') < at('src="/pages/index-app.js"'), "words, then the rules, then the page");
+test("1. the page's ids are start.html's, and it loads the shared card and its own script after the words", () => {
+  for (const id of IDS) assert.ok(START_HTML.includes('id="' + id + '"'), "start.html has #" + id);
+  const at = (s) => START_HTML.indexOf(s);
+  assert.ok(at('src="/shared/i18n.js"') < at('src="/shared/front-door.js"') && at('src="/shared/plain-words.js"') < at('src="/shared/front-door.js"') && at('src="/shared/front-door.js"') < at('src="/pages/start-app.js"'), "words, then the rules, then the page");
   assert.ok(at('href="/shared/update-card.css"') > 0, "the card's styles");
-  assert.ok(!/chat-slice|\/api\/messages/.test(INDEX_HTML + fs.readFileSync(path.join(WEB, "pages", "index-app.js"), "utf8")), "no chat on the front page");
+  assert.ok(!/chat-slice|\/api\/messages/.test(START_HTML + fs.readFileSync(path.join(WEB, "pages", "start-app.js"), "utf8")), "no chat on this page");
 });
 
 test("2. the update cards come from this server's /api/front-door, four across in the standard column", async () => {
@@ -435,7 +435,7 @@ test("8b. a goal's second line is for someone already in trouble: Grow food, and
 test("9. every button, goal and word the data names exists", () => {
   const icons = fs.readFileSync(path.join(WEB, "shared", "icons.js"), "utf8");
   const pages = new Set(fs.readdirSync(path.join(WEB, "pages")).filter((f) => f.endsWith(".html")).map((f) => "/" + f.replace(/\.html$/, "")));
-  const exists = (href) => pages.has(href.split(/[?#]/)[0]) || href.startsWith("/?welcome=1");
+  const exists = (href) => pages.has(href.split(/[?#]/)[0]) || href.startsWith("/start?welcome=1");
   const key = (k) => typeof k.split(".").reduce((o, x) => (o ? o[x] : undefined), EN) === "string";
   for (const d of data("front_door/destinations.json").destinations) {
     assert.ok(exists(d.href), d.id + ": " + d.href + " is a page");
@@ -641,27 +641,27 @@ test("11c. the Roadmap's list reads data/roadmap.json, every word by key; its fi
 //  - front-door.js cardLayout never swiping (fit >= 0): 4 failed ("[4, 4, 3, 2, 2, 2, 1, 1, 1]").
 //  - front-door.js isReleasePage answering true: 5 failed (the evil link was on the card).
 //  - front-door.js groupsOf without the same-words rows: 7 failed ("diarrhea: results").
-//  - index-app.js progress() answering {}: 8 failed ("Step 1 of 4").
-//  - index-app.js following ?return= as it was before (no same-site check): 10 failed
+//  - start-app.js progress() answering {}: 8 failed ("Step 1 of 4").
+//  - start-app.js following ?return= as it was before (no same-site check): 10 failed
 //    ("return=javascript:alert(document.domain) is not followed").
 //  - devlog-app.js asking https://api.github.com/repos/Shaostoul/Humanity/releases again: 11 failed.
 
 test("12. the search's suggestions float over the page and close on a press outside it", () => {
   // The operator, 2026-11-04: "it moves everything else on the page down". Red before the fix:
   // .fd-results had no position, so it sat in the page's flow under the box.
-  const html = fs.readFileSync(path.join(ROOT, "web", "pages", "index.html"), "utf8");
+  const html = fs.readFileSync(path.join(ROOT, "web", "pages", "start.html"), "utf8");
   const rule = (html.match(/\.fd-results\s*\{[^}]*\}/) || [""])[0];
   assert.match(rule, /position:\s*absolute/, "the suggestions are out of the page's flow");
   assert.match(rule, /z-index:\s*var\(--z-page-float\)/, "on the layer scale, over the page");
   assert.match(html, /\.fd-search\s*\{[^}]*position:\s*relative/, "placed under the search box");
-  const js = fs.readFileSync(path.join(ROOT, "web", "pages", "index-app.js"), "utf8");
+  const js = fs.readFileSync(path.join(ROOT, "web", "pages", "start-app.js"), "utf8");
   assert.ok(js.includes("addEventListener('pointerdown'") && js.includes(".fd-search"), "a press outside the search closes them");
 });
 
 test("13. the seven choices show at once, right under the search, with no button in front of them", async () => {
   // The operator, 2026-12-22 ("Yeah, let's try that"): the choices themselves where "New here? Start here" was.
   // Seen red on the page before it: "nothing hides the question".
-  const html = fs.readFileSync(path.join(WEB, "pages", "index.html"), "utf8");
+  const html = fs.readFileSync(path.join(WEB, "pages", "start.html"), "utf8");
   const header = html.indexOf("</header>");
   const startAt = html.indexOf('<section id="start"');
   assert.ok(header > html.indexOf('id="fd-q"') && startAt > header && startAt < html.indexOf('id="fd-menu"') && startAt < html.indexOf('aria-labelledby="fd-updates-h"'), "the question sits right after the search, above the buttons and the updates");

@@ -55,6 +55,8 @@
   let held = -1;
   /** Whether homes can be chosen at all: only once the server says so. */
   let homesOpen = false;
+  /** Homes may be reset later, as the server's owner says (data/server/homes.ron may_reset): said where one is picked. */
+  let mayReset = false;
   /** Whether the server has said which home is this person's, and whether they have picked one on the map. */
   let own = false, picked = false;
   /** The signed-in socket (/shared/relay-session.js), and when the map was last asked for. */
@@ -174,6 +176,8 @@
     at.state = el('p', 'home-map-state');
     at.walk = el('p', 'home-map-line');
     at.closed = el('p', 'home-map-line', i18n.t('flood_day.when'));
+    // Said before "Live here" is pressed, and of a home they have (the app's chosen_card).
+    at.reset = el('p', 'home-map-line home-map-reset', T('may_reset'));
     at.live = button('live_here', 'primary', liveHere);
     at.say = el('p', 'home-map-say');
     at.say.setAttribute('role', 'status');
@@ -181,7 +185,7 @@
     // How long any home is kept: the rule alone, never that somebody is away (the app's chosen_card).
     at.held = el('p', 'game-note', T('held'));
     at.nokey = noKeyPart();
-    c.append(at.address, at.nthWords, at.nthNote, at.state, at.walk, at.closed, at.live, at.say, at.note, at.held, at.nokey);
+    c.append(at.address, at.nthWords, at.nthNote, at.state, at.walk, at.closed, at.reset, at.live, at.say, at.note, at.held, at.nokey);
     // What is picked, said aloud as it changes.
     at.aloud = el('p', 'home-map-aloud');
     at.aloud.setAttribute('aria-live', 'polite');
@@ -333,6 +337,7 @@
     at.state.textContent = T(stateKey(chosen));
     at.state.dataset.state = stateKey(chosen).slice(6);
     at.walk.textContent = i18n.tn('home_map.walk', M.walkMinutes(plan, chosen));
+    at.reset.hidden = !mayReset || !(can || is === M.MINE);
     at.live.hidden = !can || noKey;
     at.live.disabled = busy || wait > 0 || !signed;
     at.note.textContent = wait > 0 ? i18n.tn('home_map.wait', wait) : T(mine >= 0 ? 'move_note' : 'first_note');
@@ -560,7 +565,7 @@
       grown = Object.fromEntries(['homes', 'bunks', 'waiting'].map((k) => [k, n((msg.new_7_days || {})[k])]));
     }
     // An answer that says nothing of homes does not say this either (starts.rs HomeAnswer `open`).
-    if (typeof msg.open === 'boolean') homesOpen = msg.open;
+    if (typeof msg.open === 'boolean') { homesOpen = msg.open; mayReset = msg.may_reset === true; }
     own = own || !anybody;
     st = M.states(plan, mine);
     // The map comes by itself once a minute; a move's answer says that it moved, or why not.
@@ -569,7 +574,14 @@
       // The seconds left count down in the card's note, and the sign says that homes are not open: those are only spoken.
       if (['too_soon', 'not_open'].includes(msg.refused)) { say(''); at.aloud.textContent = refusedWords(msg); }
       else if (msg.refused) say(refusedWords(msg), 'no');
-      else say(askedHome ? T('moved', { address: homeWords(mine) }) : '', 'yes');
+      else if (!askedHome) say('', 'yes');
+      else {
+        const words = [T('moved', { address: homeWords(mine) })], went = msg.went;
+        // Said this once: somebody whose old home went while they were away has their things back (the app's `went_words`).
+        if (went && typeof went === 'object') words.push(i18n.t('where_you_live.' + (went.days ? 'went' : 'moved') + '_new' + (went.kept ? '_kept' : ''), { days: Number(went.days) || 0 }));
+        if (mayReset) words.push(T('may_reset_short'));
+        say(words.reduce((first, second) => i18n.t('common.two_sentences', { first, second })), 'yes');
+      }
     }
     if (chosen < 0 || (!picked && Math.max(mine, held) >= 0)) chosen = mine >= 0 ? mine : held >= 0 ? held : M.nearestSquare(plan, st);
     box.hidden = false;

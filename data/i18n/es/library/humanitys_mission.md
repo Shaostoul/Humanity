@@ -84,7 +84,7 @@ estamos construyendo.
 
 ---
 
-<!-- made_from edadb9 Why it is built this way -->
+<!-- made_from b9161c Why it is built this way -->
 ## Por qué está construido así
 
 La pobreza es dependencia forzada. Cuando no puedes tener tu propia agua, tu propia comida o tu
@@ -119,7 +119,7 @@ dispositivo, no una cuenta que una empresa pueda suspender. La red es federada, 
 servidores independientes operados por gente común, todos comunicados entre sí, sin un único
 dueño y sin un único punto de falla, así que no se puede comprar, censurar ni apagar.
 
-**Hecho para que cualquiera pueda rehacerlo.** Cada planta, receta, misión y precio es un simple
+**Hecho para que cualquiera pueda rehacerlo.** Cada planta, receta y misión es un simple
 archivo de datos, no código cerrado bajo llave. Quien enseña en un pueblo remoto puede agregar
 los cultivos que crecen en su tierra y las lecciones que su gente necesita, sin programar, y
 pasarlos en un solo archivo. La herramienta se adapta al lugar, en vez de obligar a cada lugar a
@@ -178,7 +178,7 @@ exigirnos que la cumplamos. Está en esta Biblioteca, en la sección El Acuerdo.
 
 ---
 
-<!-- made_from 67884e Built for every situation -->
+<!-- made_from 22a01a Built for every situation -->
 ## Hecho para cualquier situación
 
 Una herramienta que solo funciona cuando todo va bien no ayuda mucho. HumanityOS está hecho para
@@ -211,9 +211,11 @@ cualquiera que empiece de nuevo puede construir desde cero un historial real y v
 reducido, se puede usar solo con el teclado y trae un glosario en palabras sencillas para cada
 término. Funciona en equipos baratos, viejos y de poca potencia, no solo en máquinas nuevas. El
 idioma es lo que falta, dicho con honestidad. La app y el sitio web están en inglés y, desde
-diciembre de 2026, en chino simplificado, que tradujo una IA y que ningún hablante nativo ha
-revisado todavía. El español, el francés y el japonés apenas están empezados: unas pocas docenas
-de palabras cada uno, y el resto aparece en inglés. Cualquiera puede enviar una traducción o una
+diciembre de 2026, casi completos en chino simplificado y en español, que tradujo una IA y que
+ningún hablante nativo ha revisado por completo. El bengalí, el filipino, el hindi, el ilocano, el
+indonesio y el portugués, también traducidos por IA, tienen lo que una persona nueva encuentra
+primero. El francés, el japonés y el turco apenas están empezados. Lo que un idioma todavía no
+tiene aparece en inglés. Cualquiera puede enviar una traducción o una
 corrección.
 
 **Cuando ocurre un desastre.** Las copias de seguridad guardadas en otro lugar sobreviven a un

@@ -428,7 +428,7 @@ function setReplyTarget(author, body, fromKey, timestamp, element) {
   const bar = document.getElementById('reply-bar');
   // Native's banner over the box: "↩ Replying to Ada: words" (chat.rs, the input bar).
   document.getElementById('reply-preview').innerHTML =
-    '&#x21A9;&#xFE0E; ' + wordsWithMarkup(i18n.t('chat.reply_bar'), { name: `<span class="reply-author">${esc(author)}</span>`, words: esc(shortBody) });
+    '&#x21A9;&#xFE0E; ' + wordsWithMarkup(i18n.t('chat.reply_bar'), { name: `<span class="reply-author"${HosPersonColor.style(HosPersonColor.hueOfKey(fromKey))}>${esc(author)}</span>`, words: esc(shortBody) });
   bar.style.display = 'flex';
   if (window.hosEmoji) hosEmoji.parse(bar);
 }
@@ -867,6 +867,8 @@ function onIdentityConfirmed() {
   identityConfirmed = true;
   // This account's devices, for the words under Unfollow and Block (BUG-437).
   if (typeof requestDeviceList === 'function') requestDeviceList();
+  // The server's settings and its roles, as every app asks at its sign-in: what each badge says.
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'server_settings_request' }));
 
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('chat-screen').style.display = 'flex';
@@ -1147,18 +1149,19 @@ function chatLevelBadgeHtml(ch) {
   return '<span class="ch-badge ch-level" data-level="' + esc(b.read) + '" role="img" aria-label="' + esc(b.tip) + '" data-tip-desc="' + esc(b.tip) + '">' + svg + '</span>';
 }
 
-/** How many days this server keeps room messages (GET /api/server-operator), or null until it says. */
-let roomMessageDays = null;
-let roomDaysAsked = false;
+/** How many minutes this server keeps the messages of a room without a time of its own (GET
+ *  /api/server-operator; 0: forever), or null until it says (/shared/keep-time.js). */
+let serverKeepMinutes = null;
+let keepTimeAsked = false;
 
 /** Ask that once, the first time a room is shown; the line above the box then says it. */
-function askRoomDays() {
-  if (roomDaysAsked) return;
-  roomDaysAsked = true;
+function askKeepTime() {
+  if (keepTimeAsked) return;
+  keepTimeAsked = true;
   fetch('/api/server-operator').then((r) => (r.ok ? r.json() : null)).then((d) => {
-    const days = d && d.keeps ? d.keeps.room_message_days : null;
-    if (typeof days !== 'number') return;
-    roomMessageDays = days;
+    const minutes = d && d.keeps ? d.keeps.room_message_minutes : null;
+    if (typeof minutes !== 'number') return;
+    serverKeepMinutes = minutes;
     renderAudienceLine();
   }).catch(() => {}); // no answer: the line says only who can read
 }
@@ -1199,15 +1202,16 @@ function renderAudienceLine() {
     el.appendChild(document.createTextNode(' '));
     el.appendChild(more);
   }
-  const kept = A.keptWords(ch.id, roomMessageDays);
-  if (kept) {
+  const K = window.HosKeepTime;
+  const kept = K ? K.kept(ch.keep_minutes, serverKeepMinutes) : null;
+  if (kept !== null) {
     const words = document.createElement('span');
-    words.textContent = i18n.t(kept.key, kept.vars);
+    words.textContent = K.roomLine(kept);
     el.appendChild(document.createTextNode(' '));
     el.appendChild(words);
   }
   el.hidden = false;
-  askRoomDays();
+  askKeepTime();
 }
 
 /**
@@ -1217,7 +1221,8 @@ function renderAudienceLine() {
  */
 function drawFederatedLine(msg, isHistory) {
   const badgeHtml = `<span class="fed-badge" title="${esc(i18n.t('chat.message.from_server_hint', { server: msg.server_name }))}">[${esc(msg.server_name)}]</span> `;
-  addChatMessage(badgeHtml + esc(msg.from_name), msg.content, msg.timestamp, 'fed:' + msg.server_id, isHistory, !!msg.signature, null, null, true);
+  const from = 'fed:' + msg.server_id;
+  addChatMessage(badgeHtml + esc(msg.from_name), msg.content, msg.timestamp, from, isHistory, !!msg.signature, null, null, true, null, { hue: HosPersonColor.hueOfLine(from, msg.from_name || 'Anonymous', msg.server_name) }); // i18n-exempt: letters to work a hue out from, the app's
 }
 
 /**
@@ -1386,6 +1391,8 @@ function openSocket(opts) {
 
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(`${proto}//${location.host}/ws`);
+  // The people's keys this connection has brought: each comes whole once (shared/keys-once.js).
+  const keys = HosKeysOnce.connection();
   // My own copy of a message (and every other `dm_put` to my own mailbox but
   // the notes that pair with nothing) leaves a random 20 s to 2 min later, so
   // it never lands beside the recipient's copy on the server (BUG-259,
@@ -1405,6 +1412,7 @@ function openSocket(opts) {
       type: 'identify',
       public_key: myKey,
       display_name: myName,
+      keys_once: true,
     };
     // Full-PQ DM: send my key card (2026-10-22): my Kyber768 (ML-KEM-768)
     // key, deterministic from the BIP39 seed (identical on web and native),
@@ -1432,8 +1440,9 @@ function openSocket(opts) {
 
   ws.onmessage = (event) => {
     try {
-      const msg = JSON.parse(event.data);
-      handleMessage(msg);
+      const text = keys.whole(event.data);
+      if (text === null) return console.warn('A message that names somebody by a number this connection never brought; not read');
+      handleMessage(JSON.parse(text));
     } catch (e) {
       console.error('Message handler error:', e, event.data?.slice?.(0, 200));
     }
@@ -1506,8 +1515,7 @@ async function handleDmNew(msg) {
     else if (id > hw + 1) sendDmFetch(hw);
   }
   if (!inner) return; // not ours / tampered / spoofed — never rendered
-  // Block (step C, 2026-10-09): a note to myself from another of my devices is
-  // acted on, never rendered; anything from someone I blocked (a message, a
+  // Block (step C, 2026-10-09): anything from someone I blocked (a message, a
   // follow notice, a pass, a contact request) is dropped here, before it is
   // stored or notified (chat-privacy.js).
   if (typeof blockScreenDm === 'function' && blockScreenDm(inner)) return;
@@ -1728,7 +1736,7 @@ async function handleMessage(msg) {
       // and fetch our server mailbox (once per connection).
       if (!dmFetchSent && myKey && window.hosDmStore) {
         dmFetchSent = true;
-        hosDmStore.init(myKey, location.host).then((ok) => {
+        hosDmStore.init(myKey, location.host).then(async (ok) => {
           // The key cards I pinned are loaded with the store: ask for the ones I lack.
           if (ok && typeof hosKeyCards !== 'undefined') hosKeyCards.onStoreReady();
           if (ok && typeof loadDmListFromStore === 'function') loadDmListFromStore();
@@ -1736,14 +1744,14 @@ async function handleMessage(msg) {
           // Social badges come from the local store now (follows
           // removal 2026-08-24).
           if (ok && typeof syncSocialFromStore === 'function') syncSocialFromStore();
+          // The block list is loaded: hide what was drawn before it was, and take in what my other
+          // devices blocked, before any mail is read (chat-privacy.js).
+          if (ok && typeof onBlockListLoaded === 'function') await onBlockListLoaded();
           // With a fresh ref (10o O1): only the pages carrying it are this connection's.
           sendDmFetch((ok && hosDmStore.highWater) || 0);
           // Friendship passes owed and withdrawals unconfirmed (chat-social.js
           // sweepFriendPasses) wait for that fetch's last page (10n N7,
           // handleDmBatch), so this device hears my notes before it sends.
-          // The block list is loaded: hide what was drawn before it was, and send
-          // any note to my other devices that could not go earlier (chat-privacy.js).
-          if (ok && typeof onBlockListLoaded === 'function') onBlockListLoaded();
           // The scratch pad's notes are in the store (10n N8): draw them if it is open.
           if (ok && scratchPadOpen()) renderScratchPadNotes();
         });
@@ -1915,18 +1923,23 @@ async function handleMessage(msg) {
       applyEditToDOM('fed:' + msg.from, msg.timestamp, msg.new_content);
       break;
     }
+    case 'messages_expired': {
+      // Past their room's keep time and gone from the server (chat-keep-time.js).
+      if (typeof takeOffExpired === 'function') takeOffExpired(msg);
+      break;
+    }
     case 'pins_sync': {
       // Full pin list for a channel.
       if (msg.channel === activeChannel) {
         currentPins = msg.pins || [];
-        renderPinBar();
+        renderPins();
       }
       break;
     }
     case 'pin_added': {
       if (msg.channel === activeChannel) {
         currentPins.push(msg.pin);
-        renderPinBar();
+        renderPins();
       }
       break;
     }
@@ -1937,7 +1950,7 @@ async function handleMessage(msg) {
         if (idx >= 0 && idx < currentPins.length) {
           currentPins.splice(idx, 1);
         }
-        renderPinBar();
+        renderPins();
       }
       break;
     }
@@ -2204,6 +2217,7 @@ async function handleMessage(msg) {
       setStatus(STATUS_DOT_OFF, i18n.t('chat.status.other_name'));
       break;
     }
+    case 'role_list': onRoleList(msg); break; // chat-ui.js
     case 'server_settings_state':
       // Server-wide settings (v0.200.0). The web keeps what it shows: the shared world
       // clock's speed, for the Game Admin window (2026-10-04).
@@ -2349,6 +2363,8 @@ async function sendMessage() {
   // Not connected: the line waits while the page is open and goes when it returns (below).
   const offline = !ws || ws.readyState !== WebSocket.OPEN;
   if (offline && !window.hosOutbox) return;
+  // The room it was written in, whichever is opened while it is checked and signed below (BUG-749).
+  const room = activeChannel;
   if (!identityConfirmed || !myKey || !myName || myName.toLowerCase() === 'anonymous') {
     addNotice(i18n.t('chat.composer_note.identity_starting'), 'yellow', 6);
     return;
@@ -2379,7 +2395,7 @@ async function sendMessage() {
   // (replyRefForChannel), never one made in a group or a DM.
   let replyRef = null;
   if (replyTarget) {
-    replyRef = replyRefForChannel(replyTarget, activeChannel);
+    replyRef = replyRefForChannel(replyTarget, room);
     clearReplyTarget();
   }
 
@@ -2396,7 +2412,7 @@ async function sendMessage() {
     from_name: myName,
     content: content,
     timestamp: timestamp,
-    channel: activeChannel,
+    channel: room,
   };
   if (pqSig) {
     msg.pq_signature = pqSig;
@@ -2407,25 +2423,29 @@ async function sendMessage() {
 
   const key = myKey + ':' + timestamp;
   seenTimestamps.add(key);
+  // Drawn, and out of the box, unless another conversation is open by now or something else is typed.
+  const draw = () => { if (activeChannel === room && roomViewOpen()) addChatMessage(myName, content, timestamp, myKey, false, !!pqSig, replyRef, null); };
+  const emptied = () => {
+    if (input.value.trim() !== content) return;
+    input.value = '';
+    input.style.height = 'auto'; // Reset textarea height after sending.
+    input.focus();
+  };
   if (offline || (window.hosOutbox && !hosOutbox.lineMayGoNow(Date.now()))) {
     // Written while the connection is gone, before it signed in, or behind lines that wait or
     // inside the relay's pace: it waits, "Waiting to send", and goes in turn (chat-outbox.js).
-    addChatMessage(myName, content, timestamp, myKey, false, !!pqSig, replyRef, null);
+    draw();
     pendingLines.set(String(timestamp), content);
-    hosOutbox.keepLine(activeChannel, timestamp, msg);
+    hosOutbox.keepLine(room, timestamp, msg);
     hosOutbox.flush();
-    input.value = '';
-    input.style.height = 'auto';
-    input.focus();
+    emptied();
     return;
   }
   ws.send(JSON.stringify(msg));
   if (window.hosOutbox) hosOutbox.lineWentNow(Date.now());
-  addChatMessage(myName, content, timestamp, myKey, false, !!pqSig, replyRef, null);
+  draw();
   markLineSending(timestamp, content);
-  input.value = '';
-  input.style.height = 'auto'; // Reset textarea height after sending.
-  input.focus();
+  emptied();
 }
 
 let channelAdminCmdInFlight = null;
@@ -2728,8 +2748,10 @@ function addChatMessage(author, body, timestamp, fromKey, isHistory, signed, rep
   actions += '</div>';
 
   const isBotMsg = fromKey && fromKey.startsWith('bot_');
+  // The writer's own colour (/shared/person-color.js), on their picture and their name; a bot keeps its ink.
+  const hue = opts && opts.hue !== undefined ? opts.hue : HosPersonColor.hueOfKey(fromKey);
   const identiconSrc = (!isBotMsg && fromKey) ? generateIdenticon(fromKey, 32) : '';
-  const identiconHtml = isBotMsg ? '<span class="identicon" style="font-size:calc(var(--avatar-size) * 0.75);line-height:var(--avatar-size);text-align:center;">🤖</span>' : (identiconSrc ? `<img src="${identiconSrc}" class="identicon" alt="">` : '');
+  const identiconHtml = isBotMsg ? '<span class="identicon" style="font-size:calc(var(--avatar-size) * 0.75);line-height:var(--avatar-size);text-align:center;">🤖</span>' : (identiconSrc ? `<img src="${identiconSrc}" class="identicon"${HosPersonColor.style(hue, 'picture')} alt="">` : '');
 
   // Look up role for author badge.
   const peerRole = (peerData[fromKey] && peerData[fromKey].role) ? peerData[fromKey].role : '';
@@ -2766,7 +2788,7 @@ function addChatMessage(author, body, timestamp, fromKey, isHistory, signed, rep
     const replyAuthor = quotesBlocked ? lineWord(() => i18n.t('chat.message.author_blocked')) : (esc(replyTo.from_name) || lineWord(() => i18n.t('chat.message.author_unknown')));
     replyIndicatorHtml = `<div class="reply-indicator" data-reply-from="${esc(replyTo.from)}" data-reply-ts="${replyTo.timestamp}">
       <span>&#x21A9;&#xFE0E;</span>
-      <span class="reply-indicator-author">${replyAuthor}</span>
+      <span class="reply-indicator-author"${quotesBlocked ? '' : HosPersonColor.style(HosPersonColor.hueOfKey(replyTo.from))}>${replyAuthor}</span>
       <span class="reply-indicator-preview">${esc(replyPreview)}</span>
     </div>`;
     el.classList.add('has-reply');
@@ -2779,7 +2801,7 @@ function addChatMessage(author, body, timestamp, fromKey, isHistory, signed, rep
   }
 
   const metaHtml = `<div class="meta">
-        <span class="author${authorClass}" data-username="${isFed ? '' : esc(author)}" data-pubkey="${esc(fromKey)}" style="cursor:pointer;">${isFed ? author : esc(author)}</span>${badge}
+        <span class="author${authorClass}" data-username="${isFed ? '' : esc(author)}" data-pubkey="${esc(fromKey)}" style="cursor:pointer;${hue === null ? '' : 'color:' + HosPersonColor.ink(hue)}">${isFed ? author : esc(author)}</span>${badge}
         ${sigBadge}
       </div>`;
   // The reactions ride INSIDE the timestamp pill, after its Þ, as native paints them
@@ -3463,6 +3485,7 @@ function updateChannelHeader() {
     header.style.display = 'none';
   }
   updateRulesBanner();
+  if (typeof renderPinnedText === 'function') renderPinnedText(); // chat-messages.js: the room's text, once the channel list names it
 }
 
 // ── #rules agree/disagree banner ──
@@ -4287,7 +4310,10 @@ function esc(str) {
 }
 
 // ── Identicon Generator ──
-// Creates a 5x5 symmetric pixel art from a hex key string.
+// Creates a 5x5 symmetric pixel art from a hex key string: a dark ground with cells cut out of it,
+// through which the picture's own ground shows. That is the person's colour (HosPersonColor.style, 'picture'),
+// so it follows the theme. (Until 2026-12-25 a colour made of the key's first bytes, which was not the
+// one the desktop app gave them.)
 // WHY: Visual identity at a glance, unique per key, no upload needed.
 const identiconCache = {};
 function generateIdenticon(hexKey, size) {
@@ -4306,27 +4332,21 @@ function generateIdenticon(hexKey, size) {
     bytes.push(parseInt(hexKey.substr(i, 2), 16) || 0);
   }
 
-  // Color from bytes 0-2 (ensure visible on dark bg by keeping values 80-220).
-  const r = 80 + (bytes[0] % 140);
-  const g = 80 + (bytes[1] % 140);
-  const b = 80 + (bytes[2] % 140);
-  const color = `rgb(${r},${g},${b})`;
   const bg = '#1a1a1a';
 
   const cellSize = size / 5;
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = color;
 
   // 5x5 grid, horizontally symmetric (columns 0-2 mirror to 4-2).
   for (let row = 0; row < 5; row++) {
     for (let col = 0; col < 3; col++) {
       const byteIdx = 3 + row * 3 + col;
       if (byteIdx < bytes.length && bytes[byteIdx] % 2 === 0) {
-        ctx.fillRect(col * cellSize, row * cellSize, cellSize, cellSize);
+        ctx.clearRect(col * cellSize, row * cellSize, cellSize, cellSize);
         // Mirror: column 4-col.
         if (col < 2) {
-          ctx.fillRect((4 - col) * cellSize, row * cellSize, cellSize, cellSize);
+          ctx.clearRect((4 - col) * cellSize, row * cellSize, cellSize, cellSize);
         }
       }
     }

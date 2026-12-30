@@ -18,7 +18,7 @@ use crate::gui::GuiState;
 pub(crate) const NUMBERS: [(&str, &str, &str); 1] = [("away_days", "homes_admin.away_days", "homes_admin.away_days_hint")];
 
 /// The switches, as (the rule's name, label key, hint key). Each is saved as it is turned.
-pub(crate) const SWITCHES: [(&str, &str, &str); 2] = [("open", "homes_admin.open", "homes_admin.open_hint"), ("map", "homes_admin.map", "homes_admin.map_hint")];
+pub(crate) const SWITCHES: [(&str, &str, &str); 3] = [("open", "homes_admin.open", "homes_admin.open_hint"), ("may_reset", "homes_admin.may_reset", "homes_admin.may_reset_hint"), ("map", "homes_admin.map", "homes_admin.map_hint")];
 
 /// The two boxes that hold a home for somebody, the same way (`homes.hold`).
 pub(crate) const HOLD: [(&str, &str, &str); 2] =
@@ -136,7 +136,7 @@ mod tests {
         assert_eq!(takes("homes.hold"), HOLD.map(|(f, _, _)| f));
         assert_eq!(takes("homes.aside"), [ASIDE]);
         // Everything the server keeps is on the panel, but the hens' number, which is one line of the file.
-        let rules = json!(crate::relay::handlers::homes_away::Rules { open: false, map: false, away_days: 30, held: Vec::new(), aside: Vec::new(), never: Vec::new() });
-        assert_eq!(rules.as_object().unwrap().keys().collect::<Vec<_>>(), ["aside", "away_days", "held", "map", "never", "open"]);
+        let rules = json!(crate::relay::handlers::homes_away::Rules { open: false, may_reset: true, map: false, away_days: 30, held: Vec::new(), aside: Vec::new(), never: Vec::new() });
+        assert_eq!(rules.as_object().unwrap().keys().collect::<Vec<_>>(), ["aside", "away_days", "held", "map", "may_reset", "never", "open"]);
     }
 }

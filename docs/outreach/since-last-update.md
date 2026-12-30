@@ -41,7 +41,7 @@ Each line is written the way a player would hear it; the release notes and
 
 - The servers' database library is updated, closing a published security flaw in it; the server program also got smaller by dropping two pieces it never used.
 - The desktop app shows emoji as the same OpenMoji pictures the website does, in messages, reactions and the reaction picker.
-- On dark themes every emoji gets a faint light outline, so dark-edged pictures stay readable, in both apps; it can be adjusted or turned off in Settings. The reaction panel no longer stutters the first time it opens.
+- On dark themes every emoji gets a faint light outline, so dark-edged pictures stay readable, in both apps; it can be adjusted or turned off on the Theme page. The reaction panel no longer stutters the first time it opens.
 - The phone app starts in about a second (it no longer builds the 3D world it does not show) and redraws only when something changes, which saves battery. The download page shows the phone app's install steps once a release carries it.
 - The desktop app opens to its pages in about a second instead of ten: the 3D world is prepared when you press Play, with a card saying what is being prepared. Settings > Graphics lets you prepare it in the background or at start instead.
 - The phone app keeps your key in Android's own key store, sealed by a key the phone's secure hardware never lets out, and can stay connected to chat while closed, with notices hidden on a locked phone.
@@ -249,7 +249,7 @@ Each line is written the way a player would hear it; the release notes and
 ### v0.1596.0 (22 December 2026)
 
 - HumanityOS speaks Simplified Chinese in both apps: the chat, Settings, the tools, the safety screens, and every item, recipe, plant, creature and quest in the game. An AI translated it and other AI readers checked it; where the two disagree, the English counts.
-- With the four corners (the website's own bar on a computer, and a choice under Settings, Top bar, in the desktop app), every page is a button in its corner, and a corner opens its own page: Life opens Profile, System opens Settings, Play opens Avatar and Society opens Humanity. Pages that belong together share a button, 27 instead of 45.
+- With the four corners (the website's own bar on a computer, and a choice under Theme, Menu and corners, in the desktop app), every page is a button in its corner, and a corner opens its own page: Life opens Profile, System opens Settings, Play opens Avatar and Society opens Humanity. Pages that belong together share a button, 27 instead of 45.
 - Nearly every page of the website now looks like the desktop app, and its Download page starts with your own device.
 - The ship runs much faster on foot: looking up from the grass, a frame took 11 ms of the graphics card's time where it took 35, measured on one PC.
 - Across the ring you see its homes, gardens and streets, with their lamps lit at night, and the trees of every garden down the row stand up to 600 m away.
@@ -317,3 +317,15 @@ Each line is written the way a player would hear it; the release notes and
 - HumanityOS is listed on AlternativeTo (approved 18 November 2026), next to Discord, Element, Signal, Telegram and other chat apps: https://alternativeto.net/software/humanityos/about/
 - The project now says who holds the copyright: Shaostoul and the HumanityOS contributors, each keeping what they wrote, so nobody can take it private.
 - A code of conduct covers the project's GitHub and Discord with the same rules as united-humanity.us, and says how to report harassment and appeal a decision.
+
+### After v0.1601.0 (29 December 2026, in the next release)
+
+- While the 3D world gets ready, its progress sits in the green corner at the bottom left, so every page stays free to use.
+- Footsteps and doors are soft, and doors far away are quiet.
+- Edit look has two tabs, Appearance and Wardrobe, and every number can be typed: a height as 1.72 m, 172 cm or 5'8.
+- Edit look fits half a screen: one tidy column, clear section names, and Done always in reach.
+- The numbers on the ship's petals turn with their petals.
+- People stand straighter: they lean half as far onto one leg.
+- A mirror hangs by the map in the town square: press E to change how you look, as a guest of a server too.
+- None in the wardrobe really takes a piece off, down to the space suit.
+- The middle of the ship is open from ring to ring.

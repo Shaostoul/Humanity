@@ -363,8 +363,7 @@ async function onDCMessage(event, peerKey) {
   let inner = null;
   try { inner = await pqOpenDmEnvelope(msg.env); } catch {}
   if (!inner || inner.from !== peerKey) return;
-  // From someone I blocked (or a block note, which never comes this way):
-  // dropped before it is stored or notified, as for mail (chat-privacy.js).
+  // From someone I blocked: dropped before it is stored or notified, as for mail (chat-privacy.js).
   if (typeof blockScreenDm === 'function' && blockScreenDm(inner)) return;
   // A choice note (10n) only ever goes to my own mailbox: one coming this way
   // is someone else's, dropped unread, and its text is never shown.

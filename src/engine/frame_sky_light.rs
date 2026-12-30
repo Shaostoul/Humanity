@@ -114,9 +114,11 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
     // Not under the construction editor's own sun (operator: a bad real sun angle can leave a build hard to
     // see with no way to fix it): that lights the scene alone, below, and the Sun's disc stays where it is.
     let construction_sun = state.gui_state.build.construction_active && state.gui_state.build.construction_sun_override;
+    // The Characters screen is lit by its own lamps alone, whatever the ship's hour (engine/showroom_stage.rs).
+    let on_stage = state.gui_state.build.showroom_active;
     // Between two stars neither the Sun nor the Moon lights the hull, the hubs or the discs; the build editor's own sun still does.
     let at_a_stop = crate::engine::zone_view::at_a_stop(state);
-    let moon = stand.filter(|_| gi && !construction_sun && !at_a_stop).and_then(|s| {
+    let moon = stand.filter(|_| gi && !construction_sun && !on_stage && !at_a_stop).and_then(|s| {
         let to_moon = humanity_ship::station::to_hull(state.station_ride, state.station_world_rot, moon_rel_earth_m - state.ship_world_pos);
         crate::renderer::key_lights::leading_moon(&s, to_moon, sun_dir)
     });
@@ -128,6 +130,10 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
         None => (sun_dir.as_vec3(), sun_colour, crate::renderer::key_lights::CELESTIAL_SUN_I * sun_day),
     };
     gpu!(state).renderer.celestial_light = sky_light;
+    // BUG-883: what flies beside the camera, a ship's hull and what stands on it, is dark in a planet's shadow. The planets' own pass keeps the
+    // whole Sun: the thin lit edge of the planet that hides it is in sight from there.
+    let beside = if stand.is_some() { 1.0 } else { crate::engine::frame_lock::sun_occlusion_factor(state) };
+    let hull_light = (sky_light.0, sky_light.1, sky_light.2 * beside);
     // ── A BODY IN THE SKY TAKES ITS OWN SUN (2026-10-21) ──
     // The sun just built, and the day factor below, are the camera's:
     // shut after sunset, which is right for the ground and the near
@@ -156,11 +162,11 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
     // where it stands. Its direction at the camera (the ring's up there) is the one the shadows and every
     // single-direction user take inside; the shader points it at each fragment's own up from the axis
     // rows (zone_view::ring_light). The construction editor's own sun still wins while it is on.
-    let ring = if construction_sun { None } else { crate::engine::zone_view::ring_light(state) };
+    let ring = if construction_sun || on_stage { None } else { crate::engine::zone_view::ring_light(state) };
     let lit = |strength: f32| if gi { strength } else { 0.0 };
     let own = ring.map(|r| (r.up_at_camera.to_array(), r.down.0, lit(r.down.1)));
     gpu!(state).renderer.ring_light = ring.zip(own).map_or_else(Default::default, |(r, own)| {
-        crate::renderer::ring_shade::RingLights::new(&r.place, own, (sky_light.0.to_array(), sky_light.1, lit(sky_light.2)))
+        crate::renderer::ring_shade::RingLights::new(&r.place, own, (hull_light.0.to_array(), hull_light.1, lit(hull_light.2)))
     });
     // Its bars too far off to be drawn, from inside a ring or out (rung 3h).
     let lines = crate::engine::zone_view::ship_lines(state);
@@ -192,7 +198,8 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
             let day = humanity_systems::time::TimeSystem::sun_direction(hour);
             (day, humanity_systems::time::TimeSystem::sun_color(hour), crate::renderer::key_lights::CELESTIAL_SUN_I)
         }
-        None => sky_light,
+        None if on_stage => (hull_light.0, hull_light.1, 0.0),
+        None => hull_light,
     };
     if light_dir != Vec3::ZERO {
         gpu!(state).renderer.set_sun_light(

@@ -25,6 +25,8 @@
 //!   the callee's accept and both sides' offers, answers and candidates pass whatever the
 //!   CALLER'S own call setting is (the callee is answering, not reaching out).
 //! - `give`: somebody standing near, in the game, who holds a thing out to them ([`allowed`]).
+//! - `name` (2026-12-25): who is told their name in the shared world (names_shown.rs). It has three of the audiences only
+//!   ([`Kind::takes`]): nobody, their friends or everyone.
 //! - `dc_offer` (a direct connection, which hands over a network address): only from someone
 //!   holding a valid pass from the target, sharing a P2P group with them or in the same voice
 //!   room, or from the target's own key (their other devices) ([`dc_offer_may_pass`]). This
@@ -74,9 +76,9 @@
 //! `file_if_refused_in`); anything else from a stranger still goes to Requests.
 //!
 //! The settings: `{"type":"reach_set","settings":{"message":"...","voice_message":"...",
-//! "call":"...","give":"..."}}` from the person's own signed-in socket saves any subset of kinds
+//! "call":"...","give":"...","name":"..."}}` from the person's own signed-in socket saves any subset of kinds
 //! ([`handle_reach_set`]); the relay answers `{"type":"reach_settings","settings":{...}}` with all
-//! four kinds filled in, to
+//! five kinds filled in, to
 //! every socket of theirs, after every `reach_set` and after a successful identify. Both are
 //! always on, whatever features the owner switches off (features.rs `WS_ALWAYS_ON`).
 //!
@@ -103,11 +105,13 @@ pub enum Kind {
     Call,
     /// Holding something out to them in the game, by hand.
     Give,
+    /// Being told their name in the shared world.
+    Name,
 }
 
 impl Kind {
     /// Every kind, in the order the settings list them.
-    pub const ALL: [Kind; 4] = [Kind::Message, Kind::VoiceMessage, Kind::Call, Kind::Give];
+    pub const ALL: [Kind; 5] = [Kind::Message, Kind::VoiceMessage, Kind::Call, Kind::Give, Kind::Name];
 
     /// The word on the wire, in a saved row and in a pass's `may` (pq_crypto `FRIEND_PASS_KINDS`).
     pub fn word(self) -> &'static str {
@@ -116,7 +120,14 @@ impl Kind {
             Kind::VoiceMessage => "voice_message",
             Kind::Call => "call",
             Kind::Give => "give",
+            Kind::Name => "name",
         }
+    }
+
+    /// Can somebody choose `audience` for it? A name is for nobody, friends or everyone: a pass has no word for it, and the world
+    /// does not know who shares a group.
+    pub fn takes(self, audience: Audience) -> bool {
+        self != Kind::Name || matches!(audience, Audience::Nobody | Audience::Friends | Audience::Anyone)
     }
 
     pub fn from_word(word: &str) -> Option<Kind> {
@@ -131,6 +142,7 @@ impl Kind {
             Kind::VoiceMessage => Audience::Friends,
             Kind::Call => Audience::Chosen,
             Kind::Give => Audience::Friends,
+            Kind::Name => Audience::Friends,
         }
     }
 }
@@ -175,6 +187,7 @@ pub struct ReachSettings {
     pub voice_message: String,
     pub call: String,
     pub give: String,
+    pub name: String,
 }
 
 /// Cert-less "knocks" allowed per sender per day (follows-graph removal, 2026-08-24). A stranger
@@ -344,6 +357,7 @@ pub fn settings_of(state: &RelayState, key: &str) -> ReachSettings {
         voice_message: pick(Kind::VoiceMessage),
         call: pick(Kind::Call),
         give: pick(Kind::Give),
+        name: pick(Kind::Name),
     }
 }
 
@@ -757,7 +771,7 @@ pub fn file_pass_of(state: &RelayState, issuer: &str, grantee: &str, pass: Optio
 const ECHO_MAX_CHARS: usize = 40;
 
 /// The kinds and audiences a `reach_set` names, checked: each key a kind the relay enforces,
-/// each value one of the five audiences. Err says why, for the notice.
+/// each value one of the audiences it takes. Err says why, for the notice.
 fn parse_settings(settings: Option<&serde_json::Value>) -> Result<Vec<(&'static str, &'static str)>, String> {
     let echo = |s: &str| s.chars().take(ECHO_MAX_CHARS).collect::<String>();
     let Some(object) = settings.and_then(|v| v.as_object()) else {
@@ -767,11 +781,14 @@ fn parse_settings(settings: Option<&serde_json::Value>) -> Result<Vec<(&'static 
         .iter()
         .map(|(k, v)| {
             let kind = Kind::from_word(k).ok_or_else(|| {
-                format!("\"{}\" is not a kind of contact this server sets (message, voice_message, call, give).", echo(k))
+                format!("\"{}\" is not a kind of contact this server sets (message, voice_message, call, give, name).", echo(k))
             })?;
             let audience = v.as_str().and_then(Audience::from_word).ok_or_else(|| {
                 format!("\"{}\" is not one of nobody, chosen, friends, groups, anyone.", echo(&v.to_string()))
             })?;
+            if !kind.takes(audience) {
+                return Err("your name in the world is for nobody, friends or anyone.".to_string());
+            }
             Ok((kind.word(), audience.word()))
         })
         .collect()
@@ -787,6 +804,9 @@ pub async fn handle_reach_set(state: &Arc<RelayState>, my_key: &str, raw: &serde
             if let Err(e) = state.db.set_reach_settings(my_key, &rows) {
                 tracing::error!("reach settings: could not save: {e}");
                 tell(state, my_key, "Who can reach you was not saved: the server could not write it. Try again.".to_string());
+            }
+            if rows.iter().any(|(kind, _)| *kind == Kind::Name.word()) {
+                super::names_shown::chosen(state, my_key).await;
             }
         }
         Err(why) => tell(state, my_key, format!("Who can reach you was not changed: {why}")),

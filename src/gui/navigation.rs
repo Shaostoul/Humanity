@@ -157,6 +157,14 @@ impl Default for Timings {
     }
 }
 
+/// The sizes of everything the top bar's panel offers to press (pages/menu/size_button.rs, 13.32), in
+/// percent, the smallest first.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sizes {
+    pub offered: Vec<f32>,
+}
+
 /// The one-row top bar's breadcrumb (docs/design/navigation-redesign.md section 2, rung 1): which
 /// category's page the H opens, and the characters offered between the levels.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -266,6 +274,13 @@ pub struct Realms {
     /// (pages/menu/realm_buttons.rs `columns`).
     #[serde(default = "icon_height")]
     pub icon_height: f32,
+    /// The widest a corner's column stands with each page's name under its icon (13.36), in points: as wide as its longest
+    /// name asks up to this, and a longer name is drawn smaller.
+    #[serde(default = "names_width")]
+    pub names_width: f32,
+    /// The narrowest window whose columns have the names, in points: a narrower one needs the room for its pages.
+    #[serde(default = "names_from")]
+    pub names_from: f32,
     /// In the operator's order (Life, System, Play, Society): the order screen readers meet them.
     #[serde(default)]
     pub list: Vec<Realm>,
@@ -275,6 +290,19 @@ pub struct Realms {
 fn icon_height() -> f32 {
     44.0
 }
+
+/// [`Realms::names_width`] where the file says nothing.
+fn names_width() -> f32 {
+    84.0
+}
+
+/// [`Realms::names_from`] where the file says nothing.
+fn names_from() -> f32 {
+    1000.0
+}
+
+/// The least and the most [`Realms::names_width`] may be.
+const NAMES_WIDTH: std::ops::RangeInclusive<f32> = 48.0..=200.0;
 
 /// The least a page's icon stands in its corner's column, and the most the file may ask for.
 pub const ICON_LEAST: f32 = 28.0;
@@ -401,6 +429,7 @@ pub struct File {
     #[serde(default)]
     pub outside: Vec<Outside>,
     pub timings: Timings,
+    pub sizes: Sizes,
     #[serde(default)]
     pub breadcrumb: Breadcrumb,
     #[serde(default)]
@@ -705,6 +734,12 @@ fn check_realms(file: &File) -> Result<(), String> {
     if !(ICON_LEAST..=ICON_MOST).contains(&r.icon_height) {
         return Err(format!("realms: `icon_height` is {ICON_LEAST} to {ICON_MOST} (how tall a page's icon stands in its corner's column)"));
     }
+    if !NAMES_WIDTH.contains(&r.names_width) {
+        return Err(format!("realms: `names_width` is {} to {} (how wide a column with names under its icons may be)", NAMES_WIDTH.start(), NAMES_WIDTH.end()));
+    }
+    if !(0.0..=8000.0).contains(&r.names_from) {
+        return Err("realms: `names_from` is 0 to 8000 (the narrowest window with names under its icons)".into());
+    }
     let places = file.places();
     let kinds: BTreeMap<&str, Kind> = places.iter().map(|p| (p.id, p.kind)).collect();
     let mut ids: HashSet<&str> = HashSet::new();
@@ -849,6 +884,11 @@ fn desktop_realms(file: &File) -> Result<Vec<NavRealm>, String> {
 /// the default is one of them; each chapter after the categories has an id no category has and
 /// words that are keys.
 fn check_breadcrumb_and_chapters(file: &File) -> Result<(), String> {
+    let (least, most) = (crate::gui::font_size::MIN_PERCENT, crate::gui::font_size::MAX_PERCENT);
+    let offered = &file.sizes.offered;
+    if offered.is_empty() || offered.len() > 6 || !offered.windows(2).all(|w| w[0] < w[1]) || offered.iter().any(|s| !(least..=most).contains(s)) {
+        return Err(format!("sizes: one to six, the smallest first, each from {least} to {most}: {offered:?}"));
+    }
     let b = &file.breadcrumb;
     if !file.categories.iter().any(|c| c.id == b.home) {
         return Err(format!("breadcrumb: its home `{}` is not a category", b.home));

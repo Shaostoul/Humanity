@@ -95,7 +95,7 @@ pub(crate) fn made_up(map: &mut HomeMap, stop: f64, day: Day) {
         Day::BunksLeft => New7Days { homes: 46, bunks: 132, waiting: 0 },
         Day::OnTheList => New7Days { homes: 46, bunks: 144, waiting: 214 },
     };
-    map.take(q.clone(), Told { open: Some(day != Day::Before), mine, room, new_7_days, ..Told::default() });
+    map.take(q.clone(), Told { open: Some(day != Day::Before), may_reset: true, mine, room, new_7_days, ..Told::default() });
     if !first_day {
         let at = Address { street: 18, number: 26 };
         map.chosen = q.plot_at(at).filter(|_| stop > WHOLE).unwrap_or(map.chosen);
@@ -350,6 +350,30 @@ fn a_held_home_can_be_moved_into_while_homes_are_not_open() {
     assert_eq!(w.map.take_ask(), Some(Ask::Home { row, col }));
 }
 
+/// HOMES MAY STILL BE RESET: read above "Live here", and of a home they have; not of somebody else's, nor where the server does not say so.
+#[test]
+fn whoever_picks_a_home_reads_that_it_may_be_reset() {
+    let note = t("home_map.may_reset");
+    for width in [1200.0, 412.0] {
+        let mut w = Window::on(Day::Settled, width, STREETS);
+        w.click_words(t("home_map.next_free"));
+        let out = w.frame(Vec::new());
+        let at = |words: &str| crate::gui::screen_surface::find_text_in_shapes(&out.shapes, words).unwrap_or_else(|| panic!("{words:?} at {width}")).rect;
+        assert!(at(note).bottom() <= at(t("home_map.live_here")).top(), "at {width}");
+        let ring = w.map.ring.as_ref().unwrap();
+        let (mine, taken) = (ring.mine.unwrap(), ring.st.iter().position(|s| *s == Standing::Taken).unwrap());
+        w.map.chosen = mine;
+        assert!(w.drawn(note), "their own, at {width}");
+        w.map.may_reset = false;
+        assert!(!w.drawn(note), "turned off, at {width}");
+        w.click_words(t("home_map.next_free"));
+        assert!(w.drawn(t("home_map.live_here")) && !w.drawn(note), "turned off, at {width}");
+        w.map.may_reset = true;
+        w.map.chosen = taken;
+        assert!(!w.drawn(note), "somebody else's, at {width}");
+    }
+}
+
 /// Before Flood Day: the hens' sign, wide and on a phone, and every home there to look at, but no way to ask
 /// for one. The day the ship opens them the sign goes and "Live here" stands there.
 #[test]
@@ -363,7 +387,7 @@ fn before_flood_day_the_homes_can_be_looked_at_and_not_chosen() {
         let before = w.picked();
         w.click_words(t("home_map.next_free"));
         assert_ne!(w.picked(), before, "a home can still be looked at");
-        for key in ["home_map.live_here", "home_map.no_home", "home_map.first_note", "home_map.held", "home_map.take_bunk", "home_map.join_list"] {
+        for key in ["home_map.live_here", "home_map.may_reset", "home_map.no_home", "home_map.first_note", "home_map.held", "home_map.take_bunk", "home_map.join_list"] {
             assert!(!w.drawn(t_dyn(key)), "{key} at {width}");
         }
         let (_, label, _) = w.read_out().unwrap();

@@ -1468,7 +1468,7 @@ our spine stays thin;** the rest is a proposal ([the drawings, sums and sources]
 - **One way to hold every ring** ("Couldn't we also like standardized the distances between rings. Use giant magnetic gears/docking clamps to keep everything perfectly separated and stable during maneuvers."). A still hoop stands in the 80 m gap between the
   two rims. Each ring's plate runs in a slot of it on permanent magnets and superconductors, 30 cm clear; copper loops and then rollers catch it if they fail; clamps close only on a ring that stands still; 16 magnetic wheels tie the
   two rings' speeds. The same slot, gap and turn do for every size.
-  - **No spokes, no cables** ("is there some way of getting rid of the cables connecting things?"): each ring's 113 spokes and 37 lift shafts go, and eight still towers with lifts take their place. The daylight at the gap loses 6% where bare spokes would take 48%.
+  - **No spokes, no cables** ("is there some way of getting rid of the cables connecting things?"): each ring's 113 spokes and 37 lift shafts go, and eight still towers with lifts take their place. The daylight at the gap loses 6% where bare spokes would take 48%. **In the game since 2026-12-29:** the spokes and shafts are no longer drawn (`data/ship/drums.ron`, `members`), after the operator met them in the released game: "They're between the two rings going to the center. No ships could fly through that with the nested colony spaceships". The plan (`ship_gen/parts.rs`) still counts them until the towers are built, and what may stand in the middle of a ship that smaller ships fly through (the towers, the spine) is open.
   - **The ship gets a standard turn, once a day,** by leaning its two rings 2.7 m at the rim, opposite ways, with no fuel. Floors sway by 0.22% of your weight. Half a turn in an hour would sway them by 2.7% and is past the magnets.
   - **Sizes stay whole pieces of eight** (24, 40 and 64 blocks). A gear of 5 to 4 would want 26.2, 41.0 and 64.
   - **What it would change above:** the spokes, hubs and bearings of 1.19 (its 436,000 t-force a bearing is this same daily turn, held at the hub) and about 18 million t of the spine's steel, for about 17 million t of hoop, plates and magnets; the light's way
@@ -1757,6 +1757,41 @@ Code: `assets/shaders/leaf_wing.wgsl` and `big_leaves.wgsl`, `src/engine/big_lea
 - **The film's color is the drawing's, not yet the film's own.** Measured film about 40 thousandths of a millimeter thick lets some 80% of the light through beyond 600 nanometers and nearly nothing below 500: amber ([MDPI, Engineering Proceedings 105, 7](https://www.mdpi.com/2673-4591/105/1/7), read in a search's summary 2026-12-27). The plan's film is 5 thousandths thick (1.33), and by the law of absorption an eighth of the thickness would be a pale yellow. So for this amber the film needs a dye or more thickness. Open, and only `film` in the file changes with it.
 
 Code: `assets/shaders/leaf_film.wgsl`, `ship_metal.wgsl`, `src/renderer/big_leaves.rs`, `src/engine/ship_outside_fill.rs`. Pictures: `snapshot_bare_petal`, `snapshot_big_leaves`, `snapshot_ship_outside`.
+
+### 1.36 Asked for 2026-12-28: lights to be found by
+
+"I love the ship but, how does the dark side look? We need to make sure the darkside is visible at night for ship navigation and long range spotting." Rung 1 and the paint are built and were seen in the game on 2026-12-28; rungs 2 to 4 are a plan. Cost, highest settings, seen from behind: petals, hull and all lamps together 0.1 to 0.7 ms of graphics time a frame, of 10 to 12 ms in all.
+
+**What was there before, looked at in the game in the Earth's shadow:** from the bow the glowing flower is easy to find and to read. From the side too, out to 1,000 km. **From behind the petals cannot be seen at all:** they glow only toward the bow, so a pilot sees a dim hub 5 km across and not the flower round it, 31 km across. Nothing says which side is port. The lamps of `data/ship/outside_lamps.ron` show the way near the ship: the brightest, 200 candela, is seen from 32 km.
+
+**Which color is where** follows ships and airplanes: red to port, green to starboard, white behind ([finding of 2026-12-28](../reference/findings/2026-12-28-navigation-lights.md)). Port and starboard need an "up": the one the numbers on the petals have (`numbers.up_deg`). Every light hangs on what stands still, never on a turning drum.
+
+| Light | Where | Seen from | Candela | Naked eye, up to |
+|---|---|---|---|---|
+| Red, steady | port: the end of the large petal nearest nine o'clock, seen from behind, and the still ring before the disc | ahead to 22.5 degrees behind the side | 20 million | 10,000 km |
+| Green, steady | starboard: the same at three o'clock | the same | 20 million | 10,000 km |
+| White, steady | the middle of the disc's back | the 135 degrees behind | 20 million | 10,000 km |
+| White flash, 0.2 s | the ends of all 39 petals, one row of 13 at a time, each row every 3 s | all round | 2 million, as the eye takes it | 3,200 km |
+| The petals' backs | ribs, hems and numbers glow as in front | behind | a share of the front's glow | as far as the front, less that share |
+
+The distances are the sea's rule with no air in between: the square root of the candela over 2 x 10^-7 lux. At 1 km such a light gives 20 lux, a well lit street, so it blinds nobody. All of them take about 4.5 MW; the glow takes 20, and the backs as much again.
+
+**The rungs, each looked at in the game before the next:**
+
+1. **Found and read from every side:** the backs glow; port, starboard and stern lights; the flashes. Two new things in the lamps' data: an arc a lamp shines into, counted from the ship's middle axis (the two side lights hang 31 km apart, and counted from each lamp nobody right ahead would see either), with a soft edge of 5 degrees, and a beat (`every_s`, `lasts_s`, `starts_s`). At most one flash a second over the whole ship, held by a test. With "reduce motion" on, the flashes burn steadily. A far lamp is drawn as a point already, its light by candela and distance, so it never falls under a pixel. This adds some 45 lamps to 6,400; the cost of a frame is read before and after and written here.
+2. **The whole ship as one star**, past the distance where she is drawn: one point with the sum of her lights toward the watcher, in their color, and with the sun's light on her by day.
+3. **Soft floodlights** on the hull, the drums' outer walls and the disc's back.
+4. **Docking lights.** The berths' green rows and the engines' red ones came with the paint below.
+
+**Paint that glows, asked for the same day:** "Okay, now I want to see this backside at night time with the highviz stuff. Like glow in the dark and lights?" On the disc's back (`data/ship/gen_rules.ron` `discs.back`, roles `disc_glow` and `disc_edge`; the looks `glow_paint`, `hazard_stripes` and `marking_dark` in `data/ship/looks.ron`):
+
+- **What glows:** a field behind each of the 16 numbers, two lines in to each pier and one along each of its edges, a square round each hatch, a ring at the disc's rim.
+- **How bright:** 0.09 candela a square meter, what is left an hour after dark. Strontium aluminate paint takes light from the star and gives it back blue-green, without power. NASA's markers for the way out of the space station are rated 600 millicandela a square meter after 10 minutes in the dark and 90 after 60 ([J. C. Maida, NASA Johnson Space Center, 20 March 2014](https://ntrs.nasa.gov/api/citations/20140013117/downloads/20140013117.pdf), page 11, read 2026-12-28). The ship is at most some 70 minutes in the Earth's shadow. The game holds the hour's value all night; fading from the first minute on is a later step.
+- **What it is for:** a pilot near by, with eyes used to the dark. The petals glow at 10 candela a square meter, a hundred times as bright, so beside them the paint hardly shows. From afar the lamps do the work.
+- **By day:** the numbers are near black on pale paint, and both sides and the outer end of each pier wear stripes of orange and near black, 6 m a pair.
+- **To fly in by:** green lamps every 40 m along both sides of each berth, 500 candela, seen from 50 km; four red ones round each engine (`Edge::DiscRows` in `data/ship/outside_lamps.ron`).
+
+**Two rules change.** The lamps' file says "Steady, never flashing": that stays true for the lamps that show the way, and only the petals' ends flash. And red means "keep away" and green "an open dock" there: the ship's own side lights are single lamps 100,000 times as bright, the others stand four in a square and in two rows. A captain can put every light out at once: `lights_out`, for a ship that hides.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 

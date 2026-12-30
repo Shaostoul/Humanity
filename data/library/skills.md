@@ -204,7 +204,7 @@ Settings > Data (below) before you play on a save you care about.
 **The skill files and `recipes.csv`: save, and the running game uses them.** They are among the
 game's lists, read again about a third of a second after you save one (`skills/skills.csv`,
 `stages.json`, `families.json`, `practice.json`, `practice_quality.json` and `guides.json`). A
-message at the corner of the screen says "Data files read again:" and names the files.
+message on the screen says "Data files read again:" and names the files.
 
 **`en.json`: restart the game.** Every word on screen, a skill's name, description and "I can"
 sentences included, is read only when the game starts.

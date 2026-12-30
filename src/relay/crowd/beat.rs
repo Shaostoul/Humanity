@@ -27,6 +27,7 @@ use humanity_ship::moves::Pace;
 use super::ground::Ground;
 use super::walker::{Card, Seen, View, Walker};
 use super::{frame, held, Crowd, News, Stretch, Told};
+use crate::relay::relay::notice_text;
 
 /// So many people are looked at in one piece of work: some tenths of a millisecond.
 pub const PIECE: usize = 32;
@@ -50,16 +51,19 @@ struct Near {
 }
 
 struct Body {
-    player: bool,
+    /// Which person it is; None for one of the crew.
+    player: Option<Arc<Walker>>,
     card: Arc<Card>,
     at: [f32; 3],
     rotation: [f32; 4],
     came: u64,
     woke: bool,
-    /// What whoever they come into view of is sent, and whoever they joined in view of: the same for all of them, so written
-    /// once.
+    /// What whoever a crew member comes into view of is sent: the same for all of them, so written once.
     comes: OnceLock<Message>,
-    joins: OnceLock<Message>,
+    /// The same of a person, and what whoever they joined in view of is sent: what stands before who they are, which each is told
+    /// as far as they may know it, and what stands behind.
+    met: OnceLock<(String, String)>,
+    joins: OnceLock<(String, String)>,
 }
 
 pub struct Beat {
@@ -136,8 +140,8 @@ impl Beat {
             near.z.push(counted_near(at.into(), Vec3::ZERO, ground.round_m).z);
             near.bodies.push(body);
         };
-        let of_crew = |c: &super::Crew| Body { player: false, card: c.card.clone(), at: c.at, rotation: c.rotation, came: 0, woke: false, comes: OnceLock::new(), joins: OnceLock::new() };
-        for w in &walkers {
+        let of_crew = |c: &super::Crew| Body { player: None, card: c.card.clone(), at: c.at, rotation: c.rotation, came: 0, woke: false, comes: OnceLock::new(), met: OnceLock::new(), joins: OnceLock::new() };
+        for w in walkers {
             while let Some(c) = crew.next_if(|c| c.id < w.id) {
                 near.moves.push((0, 0, 0));
                 puts(&mut near, c.id, c.at, of_crew(c));
@@ -149,8 +153,11 @@ impl Beat {
                 which
             });
             near.moves.push((which, from, near.rows.len() as u32));
-            let body = Body { player: true, card: now.card.clone(), at: now.at, rotation: now.rotation, came: now.came, woke: now.woke, comes: OnceLock::new(), joins: OnceLock::new() };
-            puts(&mut near, w.id, now.at, body);
+            let (id, at) = (w.id, now.at);
+            let mut body = Body { player: None, card: now.card.clone(), at, rotation: now.rotation, came: now.came, woke: now.woke, comes: OnceLock::new(), met: OnceLock::new(), joins: OnceLock::new() };
+            drop(now);
+            body.player = Some(w);
+            puts(&mut near, id, at, body);
         }
         for c in crew {
             near.moves.push((0, 0, 0));
@@ -239,8 +246,8 @@ impl Beat {
                 }
                 Some(one) => *one,
                 None if away <= in_view => {
-                    frames.push(self.comes(i, last));
-                    Seen::new(*id, near.bodies[i].player)
+                    frames.push(self.comes(crowd, w, i, last));
+                    Seen::new(*id, near.bodies[i].player.is_some())
                 }
                 None => continue,
             };
@@ -280,32 +287,32 @@ impl Beat {
         }
     }
 
-    /// What somebody is sent `i` came into view of, who was looked at `last` in that beat: whether they joined since, or are met.
-    fn comes(&self, i: usize, last: u64) -> Message {
+    /// What `viewer` is sent when `i` came into their view, who was looked at `last` in that beat: whether they joined since, or are met.
+    fn comes(&self, crowd: &Crowd, viewer: &Walker, i: usize, last: u64) -> Message {
         let (id, body) = (self.near.ids[i], &self.near.bodies[i]);
-        let seen = &body.card.components;
+        let Body { at, rotation, woke, .. } = body;
+        let (kind, seen) = (&body.card.kind, &body.card.components);
+        let Some(person) = &body.player else {
+            let comes = || {
+                let entity = serde_json::json!({ "entity_id": id, "entity_type": kind, "position": at, "rotation": rotation, "components": seen });
+                frame(&serde_json::json!({ "type": "game_in_view", "entity": entity }))
+            };
+            return body.comes.get_or_init(comes).clone();
+        };
+        // A crowd looks at each other pair by pair, so what is the same for everybody is written once, round who they are.
+        let look = || seen.get("appearance").map(|look| format!(r#","appearance":{look}"#)).unwrap_or_default();
+        // They woke after a death: whoever is near sees the burst of light (docs/design/game-setting-and-intro.md 2.1).
         let joins = || {
-            frame(&serde_json::json!({
-                "type": "game_player_joined",
-                "player_id": id,
-                "name": seen["name"],
-                "who": seen["who"],
-                "position": body.at,
-                "appearance": seen["appearance"],
-                // They woke after a death: whoever is near sees the burst of light (docs/design/game-setting-and-intro.md 2.1).
-                "woke": body.woke,
-            }))
+            let said = serde_json::json!({ "type": "game_player_joined", "player_id": id, "position": at, "woke": woke }).to_string();
+            (String::new(), format!("{},{}", look(), said.strip_prefix('{').unwrap_or_default()))
         };
-        let comes = || {
-            frame(&serde_json::json!({ "type": "game_in_view", "entity": {
-                "entity_id": id,
-                "entity_type": body.card.kind,
-                "position": body.at,
-                "rotation": body.rotation,
-                "components": seen,
-            }}))
+        let met = || {
+            let entity = serde_json::json!({ "entity_id": id, "entity_type": kind, "position": at, "rotation": rotation }).to_string();
+            (format!(r#"{{"type":"game_in_view","entity":{},"components":"#, entity.strip_suffix('}').unwrap_or_default()), format!("{}}}}}}}", look()))
         };
-        if body.player && body.came >= last { body.joins.get_or_init(joins).clone() } else { body.comes.get_or_init(comes).clone() }
+        let (before, behind) = if body.came >= last { body.joins.get_or_init(joins) } else { body.met.get_or_init(met) };
+        let who = crowd.names.now().person_seen(&viewer.key_id, &person.key_id, seen).to_string();
+        Message::Text(notice_text(format!("__game__:{before}{}{behind}", who.strip_suffix('}').unwrap_or_default())))
     }
 }
 

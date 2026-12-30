@@ -350,6 +350,52 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-890: The Avatar page named the shared world by its id, "in srv_https://united-humanity.us" (fixed 2026-12-29)
+
+**Symptom** (operator's picture of the Avatar page, 2026-12-29): "Enter the world goes in as Shaostoul, in srv_https://united-humanity.us."
+**Cause**: the last pairing keeps a server's id, and `next_pairing` (src/gui/pages/avatar.rs) said the id itself for every server but the one
+connected.
+**Fix**: `server_words` says the name the server list shows, or the address when the server is no longer listed (test
+`the_banner_names_a_server_as_the_list_does`).
+
+## BUG-889: The wardrobe's None put the default clothes back on (fixed 2026-12-29)
+
+**Symptom** (operator, with None pressed for the top, the legs and the feet, still in a T-shirt, shorts and shoes): "Okay, so the
+base outfit is the shorts, tshirt, and onepiece suit underneath?"
+**Cause**: None only cleared the choice, and a place with no choice wears the default of a player's kind (data/characters/characters.ron,
+`dress`). The sealed suit's set cleared the top the same way. The relay dropped "none" from a look, so nobody else could have seen it.
+**Fix**: None names `cosmetics::NOTHING`, which the body already read as nothing worn; Default, beside it where the game dresses a
+player by itself, leaves the choice open; a set's empty places are worn empty; the relay keeps "none" for a slot that has clothes
+(`clean_wear`, test `nothing_worn_is_kept_for_a_place_that_has_clothes`).
+
+## BUG-888: The wardrobe offered work boots, and putting them on painted the bare feet brown (fixed 2026-12-29)
+
+**Symptom** (operator, at the wardrobe): "work boots shows bare feet". Jeans, sneakers, the plain T-shirts and nine other pieces did the same.
+**Cause**: those rows of data/cosmetics/cosmetics.csv have a colour and no shape (`model` is empty), so the body itself took the colour.
+**Fix**: a wardrobe offers only what has a shape, and the space suit's colours (`offered`, crates/humanity-core/src/cosmetics.rs, test
+`the_wardrobe_offers_only_what_can_be_put_on`); a row still worn keeps its None. The rows wait in the file until their shapes are made. Not
+done: those shapes, and trousers of their own (all of them are sewn to a top, under Chest, so Legs has nothing to offer yet).
+
+## BUG-887: Every step aboard clanked like metal, and every door within 25 m was as loud as your own (fixed 2026-12-29)
+
+**Symptom** (operator, in the shared world): "We need to do something about the stepping and door sounds. They're very sharp.
+... my footsteps are unpleasant. The sound of all the doors opening and closing all the time is annoying too."
+**Cause**: aboard, one file, the metal step, played for every step on any floor. A door's sound had no distance: whoever opened
+it, anywhere within 25 m, it played at its full volume, and a town's people open doors all day. Both files were bright, with a
+hard start.
+**Fix**: aboard a step is a soft shoe on paving, in four takes that play in turn (`SoundCatalog::take`,
+crates/humanity-core/src/audio/sounds.rs; src/engine/frame_audio.rs). A door is softer the farther off it is and silent from 8 m
+(`sfx::play_from` in src/engine/doors.rs; `falloff_max` in data/sounds.toml). The step and door files lost their highs and start
+softly (assets/audio/LICENSE.md). Not done: a sound for each kind of floor aboard, and other people's steps.
+
+## BUG-886: The little trains on the sidewalks shot past when the shared world's clock ran fast (fixed 2026-12-28)
+
+**Symptom** (operator, in the shared world at 72 times the speed): "The train is zooming by super fast the steam never has a chance to form."
+**Cause**: what lives on the lines (trains, koi, the glass on its strings) was moved by the world's clock, which an owner may
+speed up, so a train that goes 0.34 m a second went 24.
+**Fix**: it goes by the trams' clock (`Trams::now_s`): real seconds, the same for everybody. Its steam lasts 6 to 11 seconds
+now, not 3 to 5, and grows twice as wide. (`along_the_lines` in src/engine/marks.rs, `little_puffs` in data/particles.ron.)
+
 ## BUG-868: "Live weather" got no new clouds after 1 December 2026, and nobody was told (FIXED 2026-12-26, found 2026-12-26)
 
 **Found** by the Orchestrator session while measuring live feeds.
@@ -7194,7 +7240,7 @@ he noticed the "2+ hour task".
 - **What it does to each part, at 150% and 200%.** The HUD is drawn on the main context: it grows with everything else, and its world markers project into `ctx.screen_rect()` (points), so they stay on their targets. The in-world screens do NOT change: each has its own context at one pixel per point, and its built-in keyboard zoom is now off too (a wall screen is a thing in the world that a person reads by walking up to it, laid out for its own pixels, and in a shared world it should look the same to everyone in front of it). The Maps page records `pixels_per_point` with its canvas, so its world layer is rendered at the canvas's full pixel size (sharp, not stretched) while its labels grow. The dev IPC's pointer verbs take window pixels and divide by the live `pixels_per_point`, and `find` multiplies back, so a rig's coordinates still land; rigs run at 100% anyway (`scripts/rig-graphics.js` never copies `font_size` into a rig). The snapshots draw at the demo state's 100% unless one asks for a size (`render_page_png_at`), so `just snapshots` draws exactly what it did.
 - **Today's single top row at each size** (navigation.md section 7's second need, until the double menu's More arrives in navigation rung 2), measured by `font_size_top_row_rows_at_each_size`: on the operator's 2560x1440 screen it stays one row at 100% and 150% (2,560 and 1,707 points across) and wraps to two at 200% (1,280 points: 71 points tall, 9.9% of the screen's height, the same picture as today's restored 1280x720 window at 100%). In the 1280x720 window it wraps to three rows at 150% (853 points: 99 points tall, 20.6% of the height) and at 200% (640 points: 105 points tall, 29.2%). Nothing is cut off or drawn over at any size: the row wraps (`horizontal_wrapped`) and keeps the help button's and the bell's corner clear. So the largest size is sane but costly in the small window, where the menu and the bottom strip take about a third of the height; the row's own Aa button (icons only) is the way out today, and More (navigation rung 2) is the real fix. The test holds these counts as a ratchet, so a new button that adds a row shows there. Seen in the snapshots, two more things that only the small window shows at 200% (640 by 360 points, the same as a 640-pixel window at 100%): the bottom strip's warning wraps to three lines, so the two bars together take about 45% of the height; and the Settings page's rows are wider than 640 points, so the right of each card runs off the window. Both are layouts for narrow windows, which the More rung and the pages' own work answer, not the scale.
 - **Since navigation rung 2 (2026-11-03) the top menu is two rows that never wrap**, and the same test now holds that: at every size in both windows its words sit on exactly two lines, 89 points tall (6.2% of the operator's screen at 100%, 12.4% at 200%; in the 1280x720 window 12.4% at 100%, 18.5% at 150% and 24.7% at 200%), and nothing is drawn past the right edge. What does not fit goes under More: all eight categories fit on his screen at every size and in the small window at 100%; in the small window More takes three at 150% (853 points) and five at 200% (640 points), and the longest second rows (six pages) fit everywhere (`escape_menu_tests.rs`, `more_takes_what_does_not_fit_never_a_third_row`, prints the counts).
-- **The website waits for navigation rung 5.** Its menu keeps the fixed size `web/shared/shell.js` gives it ("fixed so global font-size slider doesn't break nav") until rung 5 gives it More; the website's own text-size control is unchanged. Its unit (pixels, 10 to 55) differs from the app's percent: a question for rung 5.
+- **The website waits for navigation rung 5.** Its menu keeps the fixed size `web/shared/shell.js` gives it ("fixed so global font-size slider doesn't break nav") until rung 5 gives it More; the website's own text-size control is unchanged. Its unit (pixels, 10 to 55) differs from the app's percent: a question for rung 5. (Answered 2026-12-25: the app's percent, 100 to 200, on both; navigation-redesign.md 13.32.)
 - **Tests.** `gui::font_size::tests`: `the_setting_reaches_the_scale` (150% and 200% give 1.5 and 2 pixels per point, a line of text that many times taller, 2560 pixels as 1707 and 1280 points), red with `before_frame` doing nothing ("Font Size 150% drew at 1 pixels per point"); `the_frame_loop_sets_the_size_before_the_main_pass` (lib.rs calls it between the window's input and the pass), red with the call replaced by `false`; `the_size_keys_step_the_setting_and_stay_out_of_the_page`, red with `before_frame` doing nothing. `gui::screen_surface::tests::font_size_leaves_a_wall_screen_at_its_own_scale`, red without the screen's keyboard zoom turned off ("Ctrl and = zoomed the wall screen to 1.1 pixels per point"). Snapshots `settings_appearance_100`, `_150`, `_200` (2560x1440) and `top_row_150_at_720`, `top_row_200_at_720` (1280x720), each asserting it was drawn at the pixels per point it asked for.
 - **In the running game (2026-11-03).** `just verify-runtime` passed at 100% and again with the rig's config at 200% (3/3 vantages each, no panics): at 200% the HUD (health, credits, the quest line, the clock and power block, the hotbar, the mothership marker, still on its target) is twice the size over an unchanged world. `just verify-screens` passed 13/13 with its rig at 200%: the wall screens show their pages at their own scale, and the dev IPC's `find` and clicks through them still land; the floating machine cards (Wall screen, Desk, Chair) grow with the HUD, as HUD.
 - **Lesson.** A setting is only wired when something other than its page and its save reads it. The same scan found two more toggles that do nothing (BUG-234, BUG-235), and the 200% run showed one HUD collision that is there at 100% too (BUG-236).
@@ -7211,7 +7257,7 @@ he noticed the "2+ hour task".
 
 **Found by** the front door build agent (2026-11-02), porting the welcome step (`/?welcome=1`, where the chat sends a visitor with no key) into the new front page. Not operator-reported.
 - **The defect.** The old `web/pages/index.html` did `location.replace(params.get('return') + '#joined')` with whatever `?return=` held. So `https://united-humanity.us/?welcome=1&return=javascript:...` ran the attacker's script on the site's own origin the moment a person typed a name and pressed Join the community (the site's policy allows inline script, and a `javascript:` address is inline script), where the browser keeps a person's keys and recovery backup; `?return=https://elsewhere` sent them off the site, an open redirect wearing the site's address.
-- **FIXED** in `web/pages/index-app.js` `wireWelcome`: only a path of this site (`/` then letters, digits, `_`, `-` and `/`, never `//`) is followed; anything else goes to `/chat`. Held by `scripts/tests/front-door-web.test.js` test 10 (`javascript:`, an `https://` address, `//host`, and a quote are each sent to `/chat#joined`), seen red with the check taken out: "return=javascript:alert(document.domain) is not followed / + 'javascript:alert(document.domain)#joined'".
+- **FIXED** in `web/pages/start-app.js` `wireWelcome`: only a path of this site (`/` then letters, digits, `_`, `-` and `/`, never `//`) is followed; anything else goes to `/chat`. Held by `scripts/tests/front-door-web.test.js` test 10 (`javascript:`, an `https://` address, `//host`, and a quote are each sent to `/chat#joined`), seen red with the check taken out: "return=javascript:alert(document.domain) is not followed / + 'javascript:alert(document.domain)#joined'".
 - **Not seen used.** Nothing in the repo links the step with any `return` but `/chat`.
 - **Lesson.** An address read from the address bar and handed to `location` is a script injection unless it is checked to be a path of this site: grep for `location.replace(` and `location.href =` fed from `URLSearchParams` when touching a page.
 
@@ -10855,7 +10901,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 ## BUG-668: going to united-humanity.us/#start left "What brought you here?" shut (FIXED 2026-12-22, found 2026-12-22)
 
 - **Found by**: the orchestrator, checking the address before the operator shares it.
-- **Cause**: two in `web/pages/index-app.js`. With the homepage already open in the tab, going to `/#start` loads nothing, only the address's end changes, and nothing listened for that. On a fresh load it opened only once every feed had answered, so a slow one kept it shut and a failed data file kept it shut for good.
+- **Cause**: two in `web/pages/start-app.js`. With the homepage already open in the tab, going to `/#start` loads nothing, only the address's end changes, and nothing listened for that. On a fresh load it opened only once every feed had answered, so a slow one kept it shut and a failed data file kept it shut for good.
 - **Fix**: `startByAddress` opens it before anything is fetched, scrolls to it again once its choices are drawn, and answers the browser's `hashchange`.
 - **Tests**: "13b" in `scripts/tests/front-door-web.test.js` (a feed down, and no feed answering) and "the address /#start opens the question" in `scripts/tests/front-door-look-web.test.js` (loaded fresh and typed with the page open, on a desktop window and a phone's), each seen red on the page before it.
 
@@ -13301,3 +13347,90 @@ locks drew together from the same height, equally closely.
 spread of 0.15, and a brow bends tighter than that; `bent_spread` in `88-surface-finishes.wgsl` lets it go on (test
 `a_tight_bend_glows_as_the_profile_does`). The band is softer and warmer, and still there. Not looked
 into yet: the color of the light from the street, which is all that skin gets below that edge.
+
+## BUG-877: "Something went wrong. Try refreshing." on a website page where nothing had failed (FIXED 2026-12-28, found 2026-12-28)
+
+**Symptom**: the red note at the foot of the Files page, now and then as it opened (seen at 1366 x 650), over a page that worked.
+**Root cause**: a page that watches its own size and changes it in answer is told of the last change a frame later, and the browser
+reports that as an error, "ResizeObserver loop completed with undelivered notifications". The note took it for a throw nobody caught.
+**Fix**: `window.onerror` in `web/shared/shell.js` lets that one message go. Test: `scripts/tests/error-banner-web.test.js`.
+
+## BUG-878: on a first visit the sky in the website's bars could move out of step with the page's (FIXED 2026-12-28, found 2026-12-28)
+
+**Symptom**: with nothing kept in the browser yet, the stars in the top and bottom bars drifted apart from the stars behind the page.
+**Root cause**: the bars' sky took over the start of the page's drift before that had begun (its picture was still on the way), so it had
+none to take. With the picture already in the browser the start was there, which is why the test had never seen it.
+**Fix**: `hosSpacePane` in `web/shared/shell.js` waits until the page's drift has begun. Test: `scripts/tests/corners-layout-web.test.js`,
+each page with a store of its own.
+
+## BUG-879: in the app's Library, everything below a table with a long cell ran off the right side (FIXED 2026-12-28, found 2026-12-28)
+
+**Symptom**: in "HumanityOS on one page", the lines of the first table and every paragraph after it were cut at the page's right edge.
+**Root cause**: a table's cell is laid beside the next one, where a plain label does not wrap. One long cell made the table wider than the
+page, and what stands below a wide thing takes its width.
+**Fix**: the cells wrap (`src/gui/widgets/markdown.rs`). Test: `a_long_cell_of_a_table_stays_in_the_page`; found by
+`translation_fit_tests::a_page_holds_in_spanish_as_in_english`, which had counted as many cut lines in English.
+
+## BUG-880: in a light theme the open room's name was dark on a dark row (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in a picture of the chat in the light theme, drawn for the names in color: "# global" could not be read.
+- **Cause**: the open room's row is a fifth of the accent, near black, whatever the theme, and in a light one its name is dark ink.
+  The app (`src/gui/pages/chat/channel_row.rs`) and the website (`web/chat/sidebar.css`) had the same sum.
+- **Fix**: on a light page the accent is laid at a quarter over the row's own light ground, in both.
+- **Held by**: `gui::pages::chat::channel_row_tests::the_open_room_can_be_read_in_every_theme` and
+  `scripts/tests/person-colors-web.test.js` (the website's row, worked out in every ready-made theme).
+
+## BUG-881: the first start's language list lay over the warning under it (FIXED 2026-12-28, found 2026-12-28)
+
+**Symptom**: on the first screen, in a window of 1280 x 720 points and in Spanish, the last language ("Türkçe") was written over the
+words of the unfinished-software warning. In a window of 960 x 540 the list had to be scrolled to reach Continue.
+**Root cause**: the languages stood one under another, and with the twelfth the step was as tall as the window. The setup's card was
+centred on the whole window, not on the room above the warning, so any step that tall lay over it.
+**Fix**: the card keeps to `bottom_strip::room_above` (`draw_onboarding` in `src/gui/pages/title.rs`), and the languages stand in rows, as
+many to a row as the longest name lets fit (`language_list` in `src/gui/pages/title_language.rs`; the website's step likewise).
+Tests: `every_language_and_continue_show_above_the_warning`, `a_longer_list_of_languages_stands_in_rows`; found by
+`translation_fit_tests::a_page_holds_in_spanish_as_in_english`.
+
+## BUG-882: a test called two Hindi marks missing that the app draws (FIXED 2026-12-28, found 2026-12-28)
+
+**Symptom**: `every_translation_draws_with_the_apps_own_fonts` said no font of the app has ँ and ं (U+0901, U+0902). The app draws both.
+**Root cause**: the test asked about each file's characters sorted by number. These two come before every Hindi letter, and egui never
+looks for a font for a mark alone: a mark is drawn by the font of the letter it sits on, and no letter had been asked about yet.
+**Fix**: the test asks in the order the characters stand in the text, each language in a context of its own (`undrawn` in
+`src/gui/fonts/tests.rs`). Tests: `hindi_marks_are_drawn_over_their_letters` compares the ink of four words with and without their mark,
+and `a_mark_nothing_draws_is_found_missing` holds that a mark no font draws is still reported.
+
+## BUG-883: in the Earth's shadow the ship's hull stood in full sun (FIXED 2026-12-28, found 2026-12-28)
+
+**Seen:** in the game, behind the ship in the planet's shadow: the big petals glowed as by night, and the piers, tanks and cooling blades on the
+disc's back were as bright as at noon on their side toward the Earth. The camera closed for them, so that all that glows looked dimmer than it is.
+
+**Cause:** `src/engine/frame_sky_light.rs`. Over a planet the Sun's light goes with how much of its disc stands over the horizon. Farther out no
+planet counts as below (`frame_lock_body` is None), and there the light was simply whole. The petals and the hull's own lamps asked
+`frame_lock::sun_occlusion_factor`, which knows which body stands before the Sun.
+
+**Fix:** out there the light that falls on what flies beside the camera takes that factor too (`hull_light`). The planets' own pass keeps the whole
+Sun, so the Earth's thin lit edge stays. Test: `a_ship_behind_the_earth_has_no_sun_on_her_hull`.
+
+## BUG-884: Server settings slid sideways, and the guide lay over it (FIXED 2026-12-28, found 2026-12-28)
+
+**Seen:** by the operator, in the app at 1500 and 1930 points wide: the blue Admin section stood far to the right with black beside it, the guide to the
+page over its numbers, and the Save buttons of "Upload limits per role" cut off.
+
+**Cause:** `src/gui/pages/server_settings/role_limits.rs`. The table's titles stood in one line each, about 1,290 points in all, wider than the
+page's column; egui then makes the column as wide as the table. The Roles table and the row that adds a role did the same in a narrow window.
+
+**Fix:** the titles go on two or three lines, so the table and its Save fit the column; both tables scroll sideways by themselves where even that has no
+room; the new role's row goes on to a second line. Test: `the_limits_table_stays_inside_the_page`.
+
+## BUG-885: the Characters screen was too dark to see yourself, with the home's things round you (FIXED 2026-12-28, found 2026-12-28)
+
+**Seen:** by the operator, choosing a look by the ship's evening: the figure nearly black, the wheel stopping 1.5 m from the face, the orange line of
+a chair nobody could see, the lawns of the ring, and grey clouds and a white patch hanging in space.
+
+**Cause:** the figure stands in the hidden home and had no light of its own: it took the living room's, whatever the ship's hour. The chair's line
+(`src/engine/looks.rs`), the lawns (`plot_copies.rs`, `marks.rs`) and the lit dust of the rooms (`air.rs`) did not ask whether the screen was open.
+
+**Fix:** `src/engine/showroom_stage.rs` and `data/showroom/stage.ron`: five lamps that go round with the camera, so the side you look at is the lit one,
+and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
+and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.

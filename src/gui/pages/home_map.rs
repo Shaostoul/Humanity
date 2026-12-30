@@ -67,6 +67,8 @@ pub struct HomeMap {
     ring: Option<Homes>,
     /// Homes can be chosen; until the ship says so they cannot.
     open: bool,
+    /// Homes may be reset later, as the server's owner says (data/server/homes.ron `may_reset`).
+    may_reset: bool,
     chosen: usize,
     under: Option<usize>,
     view: Option<View>,
@@ -155,7 +157,9 @@ impl HomeMap {
         if self.ring.is_none() {
             self.chosen = mine.or(held).or_else(|| plan.nearest_square(&st)).or_else(|| plan.squares().next()).unwrap_or(0);
         }
-        self.open = told.open.unwrap_or(self.open);
+        if let Some(open) = told.open {
+            (self.open, self.may_reset) = (open, told.may_reset);
+        }
         self.wait_until = (told.wait_s > 0).then(|| Instant::now() + Duration::from_secs(told.wait_s));
         self.ring = Some(Homes { plan, st, mine, held, room: told.room, new_7_days: told.new_7_days });
     }
@@ -168,6 +172,11 @@ impl HomeMap {
     /// Whether a home can be chosen here, as far as this ship has said.
     pub fn is_open(&self) -> bool {
         self.open
+    }
+
+    /// Whether homes here may be reset later, so that whoever picks one is told.
+    pub fn may_reset(&self) -> bool {
+        self.may_reset
     }
 
     /// How many columns of plots go right round the ring of the map; None while there is none.
@@ -641,6 +650,11 @@ fn chosen_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap) {
     line(ui, standing_words(standing), theme.font_size_body, colour);
     line(ui, &walk_words(&ring.plan, map.chosen), theme.font_size_body, theme.text_secondary());
     ui.add_space(theme.spacing_sm);
+    // Said before "Live here" is pressed, and of a home they have (the operator, 2026-12-28: people may pick one while the ship is still being built).
+    if map.may_reset && (can || standing == Standing::Mine) {
+        line(ui, t("home_map.may_reset"), theme.font_size_body, theme.text_primary());
+        ui.add_space(theme.spacing_sm);
+    }
     if !map.open && !can {
         // The home held for them is theirs now, or somebody closed the homes as they asked.
         if matches!(map.asked, Some(Ask::Home { .. })) {

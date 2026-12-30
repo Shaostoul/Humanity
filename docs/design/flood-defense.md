@@ -766,6 +766,15 @@ the size of the files after compression. A thousand visitors who open both are a
 
 ## 15. The line for the shared world (planned 2026-12-23, built in rungs)
 
+**Who may enter it at all (2026-12-28).** The operator: "Only verified users get in. That's the hardlock. No spam accounts get into the
+MMO." `verified_only` in data/server/world_line.ron, on as shipped; Server Settings > The line for the shared world turns it off
+for a server hosted for friends. The rule is the one of a chat channel for verified people (`ReadLevel::Verified` on
+`chat_access::rank_of`), so moderators, admins and the owner may enter too. The server asks it (`world_line::locked_out`) before a
+place in line is given (`POST /api/world-line`), at every `game_join` before anything of the world is touched, for every other
+`game_*` message of somebody who is not in the world (all but the few that only read or leave, `OUTSIDE_TOO`), and every ten seconds of
+everybody inside: whoever lost the badge leaves. The answer is `game_line {verified_only, owner}`: both apps then say whom to write to, by
+the name of the server's owner, with a button to the chat. Playing in one's own world, the chat and the website stay open.
+
 The operator, 2026-12-23: "Can we add a join queue where people can sit and wait for their spot in line to
 join? So they could see like I'm spot 1,356 in line and it might take X minutes to join." Section 14 says
 why there has to be one: every server carries only so many people in one crowd. Files:
@@ -895,7 +904,7 @@ walks. Ten walks of a minute each, with 20 to 50 ms of internet on either side.
 **What an arrival costs.** Until 2026-12-26 whoever came into the world was sent everybody in view with their whole key, and all
 of them were sent the newcomer's: with 200 in view 950 KB for the newcomer and 850 KB for the others together, 3.9 KB of each
 person being the key. *Now the short id of section 19 stands in its place*, with the first 8 letters of the key (`WhoIs`,
-section 21).
+section 21), and only for whoever may know who that person is ([names-in-the-world.md](names-in-the-world.md)).
 
 **On the ring** the floor's numbers run half way round each way and then start again (`humanity_core::round_the_ring`), some
 14,364 m on the shipped ship. A packed place says only where in a stretch of 1,024 m it is, so every message of movement
@@ -1200,8 +1209,10 @@ writer of it. What was put into their mailbox before a beat (the welcome, above 
 **How many cores.** All there are. Whoever runs a server on the computer they also use holds some back
 (`cores_held_back` in `data/server-config.json`, 0 as shipped; `src/relay/cores.rs`), read when the server starts.
 
-**Short names in place of whole keys.** A person comes into view as `who`: their id (some 22 letters, section 19) and the first 8 letters of their
-key, where the whole key's 3,904 letters stood. An app asks for the whole key (`member_key`) only of whoever needs one: the
+**Short names in place of whole keys.** A person comes into view as `is`: their id (some 22 letters, section 19) and the first 8 letters of their
+key, where the whole key's 3,904 letters stood. Since 2026-12-28 only whoever may know their name is sent that; everybody else is sent a code
+([names-in-the-world.md](names-in-the-world.md)). So a beat writes what is the same for all who see somebody once, and puts who
+they are into it for each of them. An app asks for the whole key (`member_key`) only of whoever needs one: the
 person you face near by, whoever stands in your home, and somebody whose key begins like that of a person you blocked, who
 is not drawn until the key has said whether it is them (`src/engine/whose_key.rs`). The app checks that a key is the id's before it uses it.
 Nobody learns more about anybody than before: the id and those letters can be worked out from the key that was sent until then.

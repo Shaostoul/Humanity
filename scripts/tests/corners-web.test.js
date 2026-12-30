@@ -339,7 +339,7 @@ test('every realm\'s pages stand as icons in a column from its corner, More afte
   const css = require('node:fs').readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8').replace(/\r\n/g, '\n');
   const back = 'polygon(0 0, calc(100% - var(--hos-sh)) 0, 100% 100%, var(--hos-sh) 100%)';
   assert.ok(css.includes('.hos-sec[data-corner="bottom_left"] { flex: none; padding-right: var(--hos-sh); clip-path: polygon(0 0, calc(100% - var(--hos-sh)) 0, 100% 100%, 0 100%); }'), 'Play\'s section ends leaning "\\", its slant as long as it is tall');
-  assert.ok(css.includes('.hos-band-wip, .hos-band-lang, .hos-band-bell, .hos-band-download { clip-path: ' + back + '; }'), 'Download leans the same way: ' + back);
+  assert.ok(css.includes('.hos-band-wip, .hos-band-size, .hos-band-lang, .hos-band-bell, .hos-band-download { clip-path: ' + back + '; }'), 'Download leans the same way: ' + back);
   // A top corner's column runs down from it, a bottom one's up, the first page nearest the corner.
   assert.match(css, /\.hos-col\[data-corner\^="top"\] \{ top: [^}]*\}/, 'down from a top corner');
   assert.match(css, /\.hos-col\[data-corner\^="bottom"\] \{ bottom: [^}]*flex-direction: column-reverse; \}/, 'up from a bottom one');
@@ -383,15 +383,31 @@ test('a page others are folded into has a link for each of them (tabs in the bar
   assert.strictEqual(cornersOn({ path: '/calendar', local: { [SETTINGS]: { nav_top_bar: 'rows' } } }).html.attrs['data-parts'], undefined, 'the two rows have none');
 });
 
-test('the corners\' buttons are their icons alone unless chosen otherwise', () => {
-  const boxes = (shell) => made(shell, 'hos-col').map((b) => String(b.className).split(/\s+/).filter((c) => /^hos-(icons|texts)$/.test(c)).join());
-  const kept = (mode, more) => cornersOn({ local: { [SETTINGS]: Object.assign({ nav_top_bar: 'Corners', corner_display_mode: mode }, more) } });
+test('the corners\' buttons have their names under their icons unless chosen otherwise, one choice for every bar', () => {
+  const boxes = (shell) => made(shell, 'hos-col').map((b) => String(b.className).split(/\s+/).filter((c) => /^hos-(icons|named|texts)$/.test(c)).join());
+  const kept = (mode) => cornersOn({ local: { [SETTINGS]: { nav_top_bar: 'Corners', nav_display_mode: mode } } });
+  const four = (c) => [c, c, c, c];
   const none = cornersOn();
-  assert.strictEqual(none.ctx.hosNav.cornerDisplay(), 'icon', 'nothing chosen: the icons alone');
-  assert.deepStrictEqual(boxes(none), ['hos-icons', 'hos-icons', 'hos-icons', 'hos-icons'], 'in every corner');
-  assert.deepStrictEqual(boxes(kept('both')), ['', '', '', ''], 'icon and text chosen');
-  assert.deepStrictEqual(boxes(kept('text')), ['hos-texts', 'hos-texts', 'hos-texts', 'hos-texts'], 'text only chosen');
-  assert.deepStrictEqual(boxes(kept(undefined, { nav_display_mode: 'both' })), ['hos-icons', 'hos-icons', 'hos-icons', 'hos-icons'], 'the other bars\' choice is not theirs');
+  assert.strictEqual(none.ctx.hosNav.display(), 'both', 'nothing chosen: icon and name');
+  assert.deepStrictEqual(boxes(none), four('hos-named'), 'in every corner');
+  assert.deepStrictEqual(boxes(kept('both')), four('hos-named'), 'icon and text chosen');
+  assert.deepStrictEqual(boxes(kept('icon')), four('hos-icons'), 'icon only chosen');
+  assert.deepStrictEqual(boxes(kept('text')), four('hos-texts'), 'text only chosen');
+});
+
+/**
+ * ROOM FOR EACH NAME UNDER ITS ICON (13.36; the app's realm_buttons.rs `named`, whose test holds these same numbers): the
+ * sides' thirteen and seventeen buttons, two slanted ends each, in what a window leaves between its bars.
+ */
+test('on a lower window the named buttons stand less tall, then the slanted ends get shorter, then the names go', () => {
+  const tall = NAV.realms.icon_height, { named } = cornersOn().ctx.hosNav;
+  const at = (high, least = 29) => JSON.parse(JSON.stringify(named([13, 17].map((n) => ({ buttons: n, columns: 2, room: high - 2 * 48 - 8 })), 48, least)));
+  assert.deepStrictEqual([at(1440), at(1080)], [{ slant: 48, row: tall }, { slant: 48, row: tall }], 'room: as tall as the file says');
+  assert.deepStrictEqual(at(730), { slant: 48, row: 31 }, 'a laptop: less tall, the ends whole');
+  assert.deepStrictEqual(at(650), { slant: 26, row: 29 }, 'a smaller one: as low as a name can be read, the ends shorter');
+  assert.deepStrictEqual(at(621), { slant: 12, row: 29 }, 'the lowest window with the names');
+  assert.strictEqual(at(620), null, 'one point lower: the icons alone');
+  assert.strictEqual(at(730, 44), null, 'a finger\'s buttons do not fit there');
 });
 
 /**
@@ -417,20 +433,23 @@ test('a side\'s two columns share the window\'s height, then end in More', () =>
   assert.deepStrictEqual(side(life, null, 280), { row: 31, shown: [9, 0] }, 'a side with one column gives it all');
 });
 
-test('the bar goes on from Life with the clock, Back and Forward, then the bell, the language button and WIP before System, which holds the Menu\'s chapters', () => {
+test('the bar goes on from Life with the clock, Back and Forward, then the bell, the language, the size and WIP before System, which holds the Menu\'s chapters', () => {
   const shell = cornersOn({ path: '/notes' });
   const at = (cls) => made(shell, cls).map((e) => shell.appended.indexOf(e));
   const [life] = made(shell, 'hos-corner').filter((c) => c.attrs['data-corner'] === 'top_left').map((c) => shell.appended.indexOf(c));
   assert.deepStrictEqual([at('hos-band-clock').length, at('hos-bar-back').length, at('hos-bar-forward').length], [1, 1, 1], 'the clock, Back and Forward, once each');
   assert.ok(life < at('hos-band-clock')[0] && at('hos-band-clock')[0] < at('hos-bar-back')[0] && at('hos-bar-back')[0] < at('hos-bar-forward')[0], 'Life, then the clock, then Back and Forward');
   // 13.28: the operator, 2026-12-23: "add the language selector to the left of the WIP button ... Then to
-  // the left of that the notifcation bell".
+  // the left of that the notifcation bell". 13.32, 2026-12-25: "add the UI scale button to the right of the
+  // language button at the to right to the left of wip".
   const [sys] = made(shell, 'hos-corner').filter((c) => c.attrs['data-corner'] === 'top_right').map((c) => shell.appended.indexOf(c));
-  const [tabs, gap, bell, lang, wip] = ['hos-bar-tabs', 'hos-bar-gap', 'hos-band-bell', 'hos-band-lang', 'hos-band-wip'].map((c) => at(c)[0]);
-  assert.ok(at('hos-bar-forward')[0] < tabs && tabs < gap && gap < bell && bell < lang && lang < wip && wip < sys, 'the tabs, the free middle, the bell, the language button, WIP, System');
+  const [tabs, gap, bell, lang, size, wip] = ['hos-bar-tabs', 'hos-bar-gap', 'hos-band-bell', 'hos-band-lang', 'hos-band-size', 'hos-band-wip'].map((c) => at(c)[0]);
+  assert.ok(at('hos-bar-forward')[0] < tabs && tabs < gap && gap < bell && bell < lang && lang < size && size < wip && wip < sys, 'the tabs, the free middle, the bell, the language, the size, WIP, System');
   const said = (cls) => { const e = made(shell, cls)[0]; return [e.attrs['aria-label'], e.attrs['data-tip'], e.attrs['data-tip-desc']]; };
   assert.deepStrictEqual(said('hos-band-bell'), [t('notifications.channel'), t('notifications.channel'), t('notifications.bell_hint')], 'the bell by its name and its hint');
-  assert.deepStrictEqual(said('hos-band-lang'), [t('nav.language'), t('nav.language'), t('nav.language_hint')], 'the language button too');
+  const lone = (key, value) => t('common.label_value', { label: t(key), value });
+  assert.deepStrictEqual(said('hos-band-lang'), [lone('nav.language', 'English'), lone('nav.language', 'English'), t('nav.language_hint')], 'the language says which');
+  assert.deepStrictEqual(said('hos-band-size'), [lone('settings.font_size', '100%'), lone('settings.font_size', '100%'), t('size_button.hint')], 'the size says how much');
   assert.strictEqual(made(shell, 'hos-lang').filter((b) => shell.appended.indexOf(b) > tabs && shell.appended.indexOf(b) < sys).length, 0, 'once in the bar');
   assert.strictEqual(made(shell, 'hos-bar-menu').length, 0, 'no Menu button with the corners');
   assert.strictEqual(made(shell, 'hos-crumbs').length, 0, 'no path with the corners');

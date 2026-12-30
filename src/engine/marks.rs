@@ -529,13 +529,16 @@ fn along_the_lines(state: &mut EngineState, ship: &Pose, now_s: f64) {
     let still = state.gui_state.prefs.settings.reduce_motion;
     let (eye, plan, up, ahead) = seen_from(state, ship);
     let rings = state.zone_view.streets();
+    // What lives on the lines goes by the trams' clock, real seconds and the same for everybody, not by the world's: at a day in
+    // twenty minutes the little trains shot past at 24 m/s and left no steam (BUG-886, 2026-12-28).
+    let lines_s = state.trams.now_s().rem_euclid(1.0e7);
     let m = &state.marks;
     match m.files.as_ref().and_then(|f| Some((f, f.paths.ways.as_ref()?))) {
         Some((files, ways)) => {
             let on: Vec<OnRing> = rings.iter().zip(&m.ways.nets).zip(&m.ways.left).map(|((on, net), left)| OnRing { on: *on, net, left }).collect();
             let feet = files.feet.as_ref().and_then(|f| m.tread.underfoot(&f.grass, None, ABOARD, now_s, (eye, up), |p| ship.point(p).as_vec3(), |d| (ship.turn * d).as_vec3()));
             let walked = |at: Vec3, up: Vec3| feet.as_ref().map_or(0.0, |f| f.lean(at, up).length());
-            let seen = living_lines::Seen { eye: plan, looks: (eye, ahead), to_render: ship, home: state.home_frame(), now_s: (!still).then_some(now_s), walked: &walked, lamps: state.zone_view.street_lamps() };
+            let seen = living_lines::Seen { eye: plan, looks: (eye, ahead), to_render: ship, home: state.home_frame(), now_s: (!still).then_some(lines_s), walked: &walked, lamps: state.zone_view.street_lamps() };
             living.step(Living::read, (ways, &m.ways.names), &on, &seen, &mut state.effects.player);
         }
         None => living.none(&mut state.effects.player),
@@ -556,6 +559,13 @@ fn seen_from(state: &EngineState, ship: &Pose) -> (Vec3, DVec3, Vec3, Vec3) {
 /// The grass beside the ship's streets, handed to the renderer.
 fn beside_the_streets(state: &mut EngineState, ship: &Pose, now: &GrassNow, now_s: f64) {
     let (eye, plan, up, ahead) = seen_from(state, ship);
+    if state.gui_state.build.showroom_active {
+        // The ship is not drawn round the figure of the Characters screen.
+        if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
+            g.renderer.set_grass_aboard(&[], [0.0; 3]);
+        }
+        return;
+    }
     let (rings, open) = (state.zone_view.streets(), state.zone_view.open_strips());
     let m = &mut state.marks;
     let Some(files) = &m.files else { return };

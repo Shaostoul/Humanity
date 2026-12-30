@@ -463,6 +463,16 @@ outside.
   replaces the condition on the weather line, and a tornado adds a
   warning to the line when you are near its core. No weather event does
   any harm yet.
+- **Lightning and thunder.** In a storm the clouds light up from inside
+  and a bolt strikes now and then. The thunder follows three seconds
+  later for every kilometre, so you can practise counting how far off a
+  storm is. A strike harms nobody in the game: learn what lightning can
+  do, and when to go indoors, from this guide. (Settings > Graphics >
+  Lightning in storms turns both off, and Reduce motion, in Settings >
+  Basics, makes the clouds only glow and fade.)
+- **What the weather leaves behind.** Rain darkens open ground and leaves
+  puddles that dry in the sun and wind. Snow settles, and melts when the
+  air is above freezing.
 - **F11** opens a weather panel for setting the condition and wind by
   hand. It is a development tool for looking at the sky and the sea, not
   a forecast.
@@ -481,7 +491,7 @@ weather gives no warning. The air pressure where you stand depends on
 the place and your height, not on the weather, so it does not fall
 before a storm; clouds do not build or
 thicken ahead of a change; there are no fronts, so the wind does not
-back or veer before rain; there is no lightning and no thunder, no gust
+back or veer before rain; lightning hurts nobody; there is no gust
 front, no flash flood, and no fog that forms because the evening was
 clear and the dew point close. The next weather is a roll of the dice,
 not something on its way that you could have seen coming. Use the game
@@ -631,6 +641,9 @@ where each piece lives now.*
   `src/lib.rs`; the climate model in `data/environment/climate.ron`.
 - The weather line: `hud_weather_text` and `weather_line` in
   `src/gui/pages/hud.rs`; the F11 panel in `src/gui/pages/weather_panel.rs`.
+- Lightning and thunder (checked 2026-12-26): `src/engine/lightning.rs` and
+  `data/weather/lightning.ron`; rain and snow on the ground:
+  `crates/humanity-systems/src/ground_cover.rs`.
 - Wind, rain, wet clothes and shelter in the body heat model:
   `crates/humanity-systems/src/body_heat.rs` and `src/engine/survival_env.rs`; the Body
   heat setting (Forgiving by default) in `src/config.rs` and

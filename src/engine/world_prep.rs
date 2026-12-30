@@ -21,7 +21,7 @@
 //!
 //! PLAY BEFORE IT IS READY ([`hold_entry`]), the default start's every first Play: the preparation
 //! starts (or, beside the pages, its politeness ends) and runs flat out OFF the frame, the page stays
-//! and shows a card with the step under way in words and how far along it is, and the world opens by
+//! and shows the step under way in words and how far along it is ([`draw`]), and the world opens by
 //! itself when everything is ready; the window never freezes on it. After it is done, entering costs
 //! only what loading your home costs (world_load.rs). The rigs enter the same way (the dev
 //! autopilot's entry answers once the world has loaded, engine/ipc.rs), so none of them sleeps.
@@ -496,27 +496,52 @@ pub(crate) fn view(state: &EngineState) -> Option<View> {
     Some(View { step_key: format!("world_prep.step.{key}"), number, total })
 }
 
-/// The progress card while Play waits for the world (the module docs): the step in words, a bar,
-/// and a button that stays on the pages (the preparation goes on behind it).
+/// The line of one step, as the band and the card show it.
+fn line(step_key: &str, number: usize, total: usize) -> String {
+    use humanity_core::i18n::{t_dyn, tf};
+    tf("world_prep.progress", &[("n", &number), ("total", &total), ("step", &t_dyn(step_key))])
+}
+
+/// Every line the band may show, so its room is the widest one's (prep_band.rs).
+fn lines(total: usize) -> Vec<String> {
+    Step::ALL.iter().map(|s| s.key()).chain(["stars", "planets"]).map(|k| line(&format!("world_prep.step.{k}"), total, total)).collect()
+}
+
+/// What shows while Play waits for the world (the module docs): the step in words, a bar, and a button that stays on the
+/// pages (the preparation goes on behind it). In Play's corner at the bottom left where the four corners show
+/// (gui/pages/menu/prep_band.rs, 2026-12-29), and a card in the middle of the page where they do not.
 pub(crate) fn draw(ctx: &egui::Context, theme: &crate::gui::theme::Theme, view: &View, state: &mut WorldPrep) {
+    use crate::gui::pages::menu::prep_band;
+    let words = line(&view.step_key, view.number, view.total);
+    let done = view.number.saturating_sub(1) as f32 / view.total.max(1) as f32;
+    let mut stay = prep_band::draw(ctx, theme, &prep_band::Preparing { line: &words, lines: &lines(view.total), done });
+    if stay.is_none() {
+        stay = Some(card(ctx, theme, &words, done));
+    }
+    if stay == Some(true) {
+        state.pending_enter = false;
+        log::info!("[WorldPrep] the person stayed on the pages; the world keeps getting ready behind them");
+    }
+}
+
+/// The card, where the corners do not show. Whether its button was pressed.
+fn card(ctx: &egui::Context, theme: &crate::gui::theme::Theme, words: &str, done: f32) -> bool {
     use crate::gui::widgets::hint::Hint;
-    use humanity_core::i18n::{t, t_dyn, tf};
+    use humanity_core::i18n::t;
+    let mut pressed = false;
     let area = crate::gui::layers::area(ctx, egui::Id::unique("world_prep_card"), crate::gui::layers::Layer::PageFloat)
         .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0));
     area.show(ctx, |ui| {
         crate::gui::widgets::card(ui, theme, |ui| {
             ui.set_max_width(theme.spacing_md * 30.0);
             ui.label(egui::RichText::new(t("world_prep.title")).size(theme.font_size_heading).color(theme.text_primary()).strong());
-            let step = t_dyn(&view.step_key);
-            ui.label(egui::RichText::new(tf("world_prep.progress", &[("n", &view.number), ("total", &view.total), ("step", &step)])).color(theme.text_secondary()));
-            ui.add(egui::ProgressBar::new(view.number.saturating_sub(1) as f32 / view.total.max(1) as f32).animate(true));
+            ui.label(egui::RichText::new(words).color(theme.text_secondary()));
+            ui.add(egui::ProgressBar::new(done).animate(true));
             ui.label(egui::RichText::new(t("world_prep.note")).size(theme.font_size_small).color(theme.text_muted()));
-            if ui.button(t("world_prep.cancel")).hint("world_prep.cancel_hint").clicked() {
-                state.pending_enter = false;
-                log::info!("[WorldPrep] the person stayed on the pages; the world keeps getting ready behind them");
-            }
+            pressed = ui.button(t("world_prep.cancel")).hint("world_prep.cancel_hint").clicked();
         });
     });
+    pressed
 }
 
 #[cfg(test)]

@@ -493,11 +493,11 @@ async function crowdThread({ index, threads }) {
           if (p.turnAt) p.turnMs = performance.now() - p.turnAt;
           settle(p, "in");
           if (p.slow) p.drawn = new Set(g.world_snapshot.filter((e) => e.entity_id !== g.player_id && (e.entity_type === "player" || (e.components || {}).chore_agent)).map((e) => e.entity_id));
-        } else if (p.drawn && /^game_(in_view|out_of_view|player_joined|player_left)$/.test(kind)) {
+        } else if (p.drawn && /^game_(in_view|out_of_view|player_left)$/.test(kind)) {
           const g = JSON.parse(JSON.parse(buf.toString("utf8", start, end)).message.slice(GAME_MARK.length));
           const id = g.entity ? g.entity.entity_id : g.entity_id ?? g.player_id;
           const knew = p.drawn.has(id);
-          const here = kind === "game_in_view" || kind === "game_player_joined";
+          const here = kind === "game_in_view";
           if (here) p.drawn.add(id);
           else p.drawn.delete(id);
           if (p.asked && knew !== here) p.missed++;
@@ -572,6 +572,8 @@ async function crowdThread({ index, threads }) {
 
   function join(p) {
     p.joinedAt = performance.now();
+    // Coming in gives nobody a home: they pick the first free one before.
+    if (p.home) p.sock.send(JSON.stringify(SP.chooseHomeMessage(SP.DEFAULT_START)));
     p.sock.send(JSON.stringify(SP.joinMessage(p.name, { skin: [0.72, 0.53, 0.42], hair: [0.12, 0.08, 0.05], height: 1.0 }, p.home ? step.ship : null)));
   }
 

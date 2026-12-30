@@ -18,7 +18,7 @@
 .files-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-lg); }
 .files-head h1 { margin: 0; font-size: var(--text-3xl); font-weight: var(--text-weight); color: var(--text); }
 .files-status-text, .files-notice-text, .files-members-line, .files-picks-note-text {
-  background: var(--bg-card); border: var(--line); border-left: 3px solid var(--accent);
+  background: var(--card-ground); border: var(--line); border-left: 3px solid var(--accent);
   border-radius: var(--radius); padding: var(--space-md) var(--space-lg); margin-bottom: var(--space-md);
   font-size: var(--text-sm); color: var(--text-secondary);
 }
@@ -63,7 +63,7 @@
 .files-featured-row { display: flex; align-items: flex-start; gap: var(--space-md); overflow-x: auto; padding-bottom: var(--space-sm); }
 .files-featured-row .files-tile { flex: 0 0 220px; }
 .files-grid { display: grid; grid-template-columns: repeat(auto-fill, 220px); align-items: start; gap: var(--space-md); }
-.files-tile { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; padding: var(--space-sm); background: var(--bg-card); border: var(--line); border-radius: var(--radius); }
+.files-tile { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; padding: var(--space-sm); background: var(--card-ground); border: var(--line); border-radius: var(--radius); }
 .files-tile-featured { border-color: var(--accent); }
 .files-thumb {
   width: 100%; height: 150px; border-radius: var(--radius); border: 0;
@@ -82,7 +82,7 @@
 .files-thumb-loading { font-size: var(--text-sm); }
 /* The kinds file's marks (data/files/kinds.json `mark`), over the kind's word on a tile and alone in
    a row, drawn as the desktop paints them (icons.rs): a play triangle, a box with its lid's line, a
-   picture's frame with its mountain, and a page of lines for anything else. */
+   house, a picture's frame with its mountain, and a page of lines for anything else. */
 .files-mark-word::before {
   content: ''; display: block; box-sizing: border-box; width: 27px; height: 36px; margin: 0 auto var(--space-sm);
   border: 3px solid var(--text-secondary); border-radius: 2px;
@@ -98,6 +98,10 @@
 .files-mark-play .files-mark-word::before {
   box-sizing: content-box; width: 0; height: 0; border-radius: 0; background: none; border-right: 0;
   border-top: 16px solid transparent; border-bottom: 16px solid transparent; border-left: 30px solid var(--text-secondary);
+}
+.files-mark-home .files-mark-word::before {
+  width: 38px; height: 34px; border: 0; border-radius: 0; background: var(--text-secondary);
+  clip-path: polygon(50% 0, 100% 46%, 88% 46%, 88% 100%, 60% 100%, 60% 64%, 40% 64%, 40% 100%, 12% 100%, 12% 46%, 0 46%);
 }
 .files-badges { display: flex; flex-wrap: wrap; gap: 0 var(--space-sm); }
 .files-badge { font-size: var(--text-sm); color: var(--info); }
@@ -206,7 +210,7 @@ textarea.files-input { width: 480px; }
 .files-panes-down { height: max(560px, calc(100vh - var(--hos-nav-h, 48px) - var(--space-xl) - var(--hos-bottom-h, 0px))); }
 .files-viewer-panes, .files-item-panes { display: contents; }
 .files-pane {
-  background: var(--bg-card); border: var(--line); border-radius: var(--radius);
+  background: var(--card-ground); border: var(--line); border-radius: var(--radius);
   padding: var(--card-padding); overflow: auto; min-width: 0; min-height: 0; position: relative;
 }
 /* The handle between two panes: a short grip in the middle of the gap, the accent while held or pointed at. */
@@ -224,7 +228,7 @@ textarea.files-input { width: 480px; }
 /* The Gallery and the Admin section beside the places, each in a card (the desktop's show_place with
    two panes); one above the other on a phone. In the panes the places are in the left pane. */
 .files-columns:has(> #files-tabs-wrap > .files-places) { display: grid; grid-template-columns: minmax(0, 0.28fr) minmax(0, 0.72fr); gap: var(--space-md); }
-.files-columns:has(> #files-tabs-wrap > .files-places) > div { box-sizing: border-box; min-width: 0; padding: var(--card-padding); background: var(--bg-card); border: var(--line); border-radius: var(--radius); }
+.files-columns:has(> #files-tabs-wrap > .files-places) > div { box-sizing: border-box; min-width: 0; padding: var(--card-padding); background: var(--card-ground); border: var(--line); border-radius: var(--radius); }
 .files-columns > .files-admin-wrap > .files-panel { padding: 0; border: 0; }
 .files-filters { margin-bottom: var(--space-md); }
 @media (max-width: 700px) { .files-columns:has(> #files-tabs-wrap > .files-places) { grid-template-columns: minmax(0, 1fr); } }
@@ -272,6 +276,7 @@ textarea.files-input { width: 480px; }
 .files-face-file { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--space-sm); width: 100%; height: 100%; min-height: 0; }
 .files-face-file .files-viewer-name { word-break: break-word; font-weight: var(--text-weight); color: var(--text-secondary); font-size: var(--text-sm); }
 .files-face-kind { font-size: var(--text-lg); color: var(--text); }
+.files-face-walk { margin: 0; color: var(--text-muted); }
 .files-face-mark { display: flex; align-items: center; justify-content: center; flex: 1 1 auto; min-height: 0; }
 .files-face-mark .file-badge { transform: scale(2); transform-origin: center; }
 .files-face-pane .files-face-cover { flex: 0 1 40%; min-height: 0; width: 100%; object-fit: contain; margin: 0; max-height: 40%; }

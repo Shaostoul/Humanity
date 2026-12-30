@@ -539,7 +539,7 @@ lugar, viene después.
 - **Error: meterte al agua por un perro o por un remo que se cayó.** En lugar de eso, lanza algo
   que flote.
 
-<!-- made_from ba5641 How the game models it -->
+<!-- made_from b3da05 How the game models it -->
 ## Cómo lo representa el juego
 
 El juego tiene agua sobre la que puedes estar de pie y botes que puedes construir, pero no hay
@@ -597,7 +597,7 @@ flotabilidad ni navegación en bote.
   el juego.
 
 Lo que el juego deja fuera, para que no lo aprendas del juego: el peso y el desplazamiento, la
-capacidad, la estabilidad, volcarse, anegarse, el shock por frío, los rayos y ahogarse. Todas las
+capacidad, la estabilidad, volcarse, anegarse, el shock por frío, el peligro de los rayos y ahogarse. Todas las
 lecciones de esta guía hay que aprenderlas en agua de verdad, con cuidado.
 
 <!-- made_from 2649db You own this when -->

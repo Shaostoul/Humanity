@@ -18,8 +18,8 @@
 // THE RULE: every `dm_put` to my own key sent on a socket this file is attached
 // to waits (my copy of a message, of a follow or a pass, a choice note), in
 // order: each one leaves no earlier than the one before it. A note that pairs
-// with nothing and keeps its own "not sent yet" mark until it is sent (a block
-// note, the allow-list note) uses `hosSelfMailSendNow`, which sends at once.
+// with nothing and keeps its own "not sent yet" mark until it is sent (the
+// always-allow note, a task note) uses `hosSelfMailSendNow`, which sends at once.
 //
 // What waits is kept until it goes: a socket that is not open and signed in
 // when one is due keeps it until the next socket is attached and signed in, and

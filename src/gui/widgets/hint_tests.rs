@@ -243,7 +243,6 @@ fn every_picture_on_every_page_has_a_name() {
             state.go(GuiPage::Notes, crate::gui::How::Beside);
             state.shell.nav.top_bar = Some(bar);
             state.shell.nav.display = display;
-            state.shell.nav.corner_display = Some(display);
             look(format!("the top menu, {bar:?} {display:?}"), state, |ctx, theme, state| {
                 crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
                 crate::gui::chat_box::draw(ctx, theme, state);

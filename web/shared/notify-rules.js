@@ -34,7 +34,7 @@
   var BURST_SECS = 5;
   var TITLE_CHARS = 80;
   var BODY_CHARS = 240;
-  var file = { kinds: [], levels: [], mute_for: [], sounds: [] };
+  var file = { groups: [], kinds: [], levels: [], mute_for: [], sounds: [] };
 
   function use(f) {
     file = f && typeof f === 'object' ? f : file;
@@ -43,6 +43,14 @@
 
   function kind(id) {
     return (file.kinds || []).find(function (k) { return k.id === id; }) || null;
+  }
+
+  /** The two groups the bell counts apart, and which one the kind `id` is in, by its place: the first for a
+   *  kind the file does not have, so nothing goes uncounted (src/notifications/data.rs `group_of`). */
+  function groups() { return file.groups || []; }
+  function groupOf(id) {
+    var k = kind(id);
+    return Math.max(0, groups().findIndex(function (g) { return k && g.id === k.group; }));
   }
 
   /** Is a mute ending at `until` (0: never) still on at `now`? */
@@ -273,6 +281,8 @@
     BURST_SECS: BURST_SECS,
     use: use,
     kind: kind,
+    groups: groups,
+    groupOf: groupOf,
     active: active,
     muteKey: muteKey,
     parseClock: parseClock,

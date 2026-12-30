@@ -110,30 +110,27 @@ These hold whatever the job, and they are not negotiable.
    worker who was held for 3 to 8 minutes between a live plug and a
    grounded outlet box while the manager searched for the right breaker,
    and died.
-9. **Know what to do if someone is shocked. First see what they are
-   touching.** If it is something in the house, do not touch them: cut the
-   power, or, if you cannot, push them clear with something dry that does
-   not conduct, such as a wooden broom handle. Call 911, or your own
-   ambulance number outside the United States (120 in mainland China).
-   **If it is an overhead power line or one that has come down, do not go
-   near them at all,** not even to push them clear, and keep everyone else
-   back: OSHA's fact sheet on downed wires says "Never go near a downed or
-   fallen electric power line," and that a fallen line can electrocute
-   you if you touch it or the ground nearby. Stay at least 10 metres
-   (about 33 feet) from a fallen line and from anything it touches: that is
-   the distance given by BC Hydro in Canada and by the State Grid's Beijing
-   company, and one American utility asks for 100 feet from the big
-   transmission lines, the ones on tall steel towers. If you find you are already close, do not run or
-   stride: stand upright, keep your feet together and on the
-   ground, and shuffle away from the line in tiny steps. Call 911
-   and the electricity utility (applying OSHA's advice to a rescue is our
-   reading). In mainland China the electricity companies, the State Grid and
-   the Southern Grid alike, answer on 95598; if someone is hurt call the
-   ambulance on 120, and call 119 for a fire or a rescue.
-   [First Aid
-   Until Help Arrives](/library#first-aid-until-help-arrives) has the emergency
-   numbers for Hong Kong, Macao, mainland China, Singapore and Taiwan. The
-   detail is in [Electricity and How It
+9. **Know what to do if someone is shocked. First see what they are touching.**
+   If it is something in the house, do not touch them: cut the power, or, if you
+   cannot, push them clear with something dry that does not conduct, such as a
+   wooden broom handle. Call 911, or your own ambulance number outside the
+   United States (120 in mainland China). **If it is an overhead power line or
+   one that has come down, do not go near them at all,** not even to push them
+   clear, and keep everyone else back: OSHA's fact sheet on downed wires says
+   "Never go near a downed or fallen electric power line," and that a fallen
+   line can electrocute you if you touch it or the ground nearby. Stay at least
+   10 metres (about 33 feet) from a fallen line and from anything it touches:
+   that is the distance given by BC Hydro in Canada and by the State Grid's
+   Beijing company, and one American utility asks for 100 feet from the big
+   transmission lines, the ones on tall steel towers. If you find you are
+   already close, do not run or stride: stand upright, keep your feet together
+   and on the ground, and shuffle away from the line in tiny steps. Call 911 and
+   the electricity utility (applying OSHA's advice to a rescue is our reading).
+   In mainland China the electricity companies, the State Grid and the Southern
+   Grid alike, answer on 95598; if someone is hurt call the ambulance on 120,
+   and call 119 for a fire or a rescue. [First Aid Until Help
+   Arrives](/library#first-aid-until-help-arrives) has the emergency numbers for more
+   than 40 countries and places. The detail is in [Electricity and How It
    Flows](/library#electricity-and-how-it-flows) and [Treating
    Burns](/library#treating-burns).
 

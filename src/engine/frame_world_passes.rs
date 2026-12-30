@@ -194,6 +194,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // The light in your hand (engine/held_light.rs), before the cut: past it, it was the one too many
                     // and cost 23 ms a frame (2026-12-23).
                     lights.extend(crate::engine::held_light::lamp(state));
+                    // The Characters screen has lamps of its own, and none of the hidden home's (engine/showroom_stage.rs).
+                    if state.gui_state.build.showroom_active {
+                        lights = crate::engine::showroom_stage::lamps(state);
+                    }
                     // The nearest to the camera are kept, the effects' among them: one lamp more than
                     // the slices hold (renderer/lamp_slabs.rs) and every pixel asks every lamp again,
                     // which made two portals cost 24 ms a frame (2026-12-23).

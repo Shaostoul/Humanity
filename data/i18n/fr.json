@@ -1,5 +1,5 @@
 {
-  "meta": { "language": "Français", "code": "fr", "direction": "ltr" },
+  "meta": { "language": "Français", "short": "FR", "code": "fr", "direction": "ltr" },
   "nav": {
     "home": "Accueil",
     "chat": "Discussion",

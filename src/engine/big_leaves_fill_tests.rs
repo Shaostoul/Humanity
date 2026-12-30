@@ -332,15 +332,11 @@ fn petal_pictures(parts: &LeavesAndArmor, petal: (usize, usize), name: &str) -> 
     }
     let (wide, tall) = (1280, 720);
     let Some((seen, eyes)) = draw_leaves(parts, name, (wide, tall), Some(petal), &views) else { return Vec::new() };
-    // Where a place of the number's own picture is, 1 as high as it: right and up of its middle, as the shader turns it.
-    let theta = parts.flower.theta(petal.0, petal.1);
+    // Where a place of the number's own picture is, 1 as high as it: right and up of its middle, up being toward the leaf's foot.
     let (long, broad) = (parts.flower.crowns[petal.0].long_m, parts.flower.crowns[petal.0].wide_m);
-    let up = (parts.look.numbers.up_deg.to_radians().sin(), parts.look.numbers.up_deg.to_radians().cos());
-    let upward = (up.0 * theta.cos() - up.1 * theta.sin(), up.1 * theta.cos() + up.0 * theta.sin());
     let bright = |view: usize, right: f64, high: f64| {
         let side = if view % 2 == 0 { 1.0 } else { -1.0 };
-        let (r, h) = (right * side * number_tall * broad, high * number_tall * broad);
-        let (y, own) = (r * upward.1 + h * upward.0, -r * upward.0 + h * upward.1);
+        let (y, own) = (-right * side * number_tall * broad, -high * number_tall * broad);
         let share = number_at + own / long;
         let p = on(share, y / (parts.flower.wide_m(petal.0, share * long) / 2.0)).0;
         let c = eyes[view].project_point3(p);

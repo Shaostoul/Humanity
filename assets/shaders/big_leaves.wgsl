@@ -66,9 +66,9 @@ struct Leaves {
     waves: vec4<f32>,
     // The panes: how large, how far apart the strong tapes; a strip of cells, and how near a hinge nothing glows.
     film: vec4<f32>,
-    // How thick the keel's tubes are; nothing.
+    // How thick the keel's tubes are; how much of the glow the backs have now; nothing.
     parts: vec4<f32>,
-    // The numbers' color, and which way round the ship is up for them, radians.
+    // The numbers' color.
     number: vec4<f32>,
     // How much of what comes through a leaf goes straight on, 0 to 1: that much falls on the ship behind it. And how much of it
     // keeps the star's own color.
@@ -117,8 +117,6 @@ struct Seen {
     @location(5) @interpolate(flat) which: vec2<u32>,
     // How many layers of film lie on each other while it is folded; 1 when it is spread.
     @location(6) layers: f32,
-    // The sine and cosine of the leaf's place round the ship.
-    @location(7) @interpolate(flat) turned: vec2<f32>,
 };
 
 // A place of a leaf, `across` from -1 to 1: aft, out, and to the side. LOCKSTEP: flower.rs `Row::place`.
@@ -169,7 +167,6 @@ fn vs_leaf(@builtin(vertex_index) i: u32, leaf: Leaf) -> Seen {
     s.out = (leaves.now * vec4<f32>(round_the_ship(cross(aside, along), leaf.place.xy), 0.0)).xyz;
     s.on = vec4<f32>(line.size.z, across * line.film.z, line.film.z, line.size.w);
     s.which = vec2<u32>(crown, u32(leaf.place.w));
-    s.turned = leaf.place.xy;
     s.layers = line.film.z / max(line.size.x, 0.01);
     return s;
 }
@@ -432,12 +429,11 @@ fn through_wing(w: Wing, layers: f32) -> vec3<f32> {
     return colored(w.color, (0.62 + 1.15 * w.depth) * (0.5 + 0.5 * min(layers, 8.0))) * (1.0 - w.gold) * (1.0 - w.black);
 }
 
-// Metres across and along the leaf, turned so that its number stands upright whichever way the leaf points, and reads from left to right
-// on both sides: to the right, and up.
+// Metres across and along the leaf: to the right and up for its number, which stands along the leaf, its top toward the foot, and reads from
+// left to right on both sides. Up, for everybody aboard a turning ring, is toward the ship's middle, and so toward the leaves' feet. (Until 2026-12-29 every number stood upright, as on the face of a clock. The operator, looking up at them
+// from inside the ship: "The letters don't seem to be rotating with the petals".)
 fn as_one_reads(s: Seen, bow_side: bool) -> array<vec2<f32>, 2> {
-    let up = vec2<f32>(sin(leaves.number.w), cos(leaves.number.w));
-    let upward = vec2<f32>(up.x * s.turned.y - up.y * s.turned.x, up.y * s.turned.y + up.x * s.turned.x);
-    return array<vec2<f32>, 2>(vec2<f32>(upward.y, -upward.x) * select(-1.0, 1.0, bow_side), upward);
+    return array<vec2<f32>, 2>(vec2<f32>(select(1.0, -1.0, bow_side), 0.0), vec2<f32>(0.0, -1.0));
 }
 
 // The planet below, as polished gold mirrors it from this height: a disc 17 degrees wide, white and blue where the star lights it.
@@ -532,11 +528,12 @@ fn fs_leaf(s: Seen) -> FragOut {
 
     // THE DARK SIDE GLOWS along the gold, in slow waves that run outward. The lights and the number are lit from within, the color
     // faintly.
-    if (bow_side) {
+    let shines_here = select(leaves.parts.y, 1.0, bow_side);
+    if (shines_here > 0.0) {
         let v = leaves.waves;
         let beat = pow(0.5 + 0.5 * sin(6.2831853 * (own / v.y - v.w / v.x) + f32(s.which.y) * 2.4), 1.6);
         let lives = v.z + (1.0 - v.z) * beat;
-        let bright = leaves.lets.w * smoothstep(leaves.film.w, leaves.film.w + 500.0, own) * (1.0 - f.stem);
+        let bright = shines_here * leaves.lets.w * smoothstep(leaves.film.w, leaves.film.w + 500.0, own) * (1.0 - f.stem);
         let clear = (1.0 - w.gold) * (1.0 - w.black);
         seen += bright * (c.glows.rgb * lives * 0.9 * w.line * w.gold + colored(w.color, 0.6 + w.depth) * clear * (0.13 + 1.1 * w.light));
         seen += bright * leaves.number.rgb * (1.5 * w.number + 0.14 * w.shine * (1.0 - w.gold));

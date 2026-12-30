@@ -49,15 +49,17 @@ width. The scroll keeps going after a finger's flick unless Reduce motion is on
 
 ### 2.1b Find a setting (2026-12-24)
 
-Checked against the code 2026-12-24. A box over the sections (`settings/find.rs`; the website's
+Checked against the code 2026-12-25. A box over the sections (`settings/find.rs`; the website's
 `web/pages/settings-find.js`). The operator, 2026-12-24: "Where's the GUI scale slider? I want to see if
 the menu feels better if I increase my scale." It was there, called "Font Size", which hid that it
 sizes everything. So the setting is **Size of everything** now, on both apps, and a word typed in the
 box lists what it means in place of the sections, each setting with its section under it.
 
 - **What there is to find is read off the page**: every row drawn with `settings_row`, `toggle` or
-  `labeled_slider` says its name and place while Settings listens (`widgets/named_rows.rs`). There is
-  no list of settings to keep in step, and a setting that is not showing is not offered.
+  `labeled_slider`, and every heading over a setting of more than one row (`named_rows::heading`: Window
+  mode, Anti-aliasing, When I sign in to this computer), says its name and place while Settings listens
+  (`widgets/named_rows.rs`). There is no list of settings to keep in step, and a setting that is not
+  showing is not offered.
 - **What else people call it is data**: `data/gui/settings_find.json` gives a setting or a section the
   key of its other words in `data/i18n` ("scale, GUI scale, UI scale, zoom, font, text size"), so each
   language adds its own. Words for how the app looks lead to the Theme page.

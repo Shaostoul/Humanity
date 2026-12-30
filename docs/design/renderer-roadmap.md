@@ -79,7 +79,9 @@ person turns on. A session of its own has the plan since that day; a model's own
 - **Particles are mostly unused.** `data/particles.ron` defines 15 effects; play uses seven (rain, snow,
   dust, sparks, drifting leaves, dive bubbles, space dust). Fire, smoke, explosion, engine exhaust,
   welding, healing, magic sparkle and bubbles are never started. The sprites are flat, take no light from
-  lamps and cut hard edges where they meet a surface.
+  lamps and cut hard edges where they meet a surface. **Closed the same week** (2026-12-22 and 23,
+  [visual-effects.md](visual-effects.md)): effect files start all of them, and particles have pictures, soft edges and
+  the light of the lamps near them.
 
 **The order from here.** Rung 0 is built, with the room's shell for its metal to reflect. Then 3a and 3b, so
 that metal outdoors has its sky, metal indoors shows what stands beside it, and floors can be polished; then 5 (one brightness, then bloom), 9's ambient occlusion, 6, 9's
@@ -142,7 +144,7 @@ light work with limits a person meets. Costs are estimates.
 | I3 | **Built but for the sky** (2026-12-23): the mirror has the main view's smooth edges and hair, and the shadows of the lamps behind you. Windows in it are still black: no sky and no ring | The picture of the open air that rung 3a makes for metal | about 0 | 3a | the ring through the window in `home-mirror` |
 | I4 | **Built** (2026-12-23): things that share one shape (doors, farm animals, vehicle parts) each keep their own movement (`MotionBook`), so they leave no trail | | | | an opening door leaves no trail |
 | I5 | **Built** (2026-12-23, [room-gi.md](room-gi.md)): daylight comes in by the windows and open doors, and a lit room lights the next through its doorway | Openings in each room's box (`renderer/room_openings.rs`) | nothing above the noise | nothing | the kitchen at noon is brightest by its window |
-| I6 | **Built** (2026-12-23, [lighting.md](lighting.md) "A light you carry"): the light key turns on the headlamp, flashlight or lantern you carry, a real beam with shadows that also lights the room by its bounce. Batteries do not run down, and other players do not see it yet | `engine/held_light.rs`, `data/lighting/held_lights.ron` | I6_MEASURED | nothing | a beam and a shadow on a wall |
+| I6 | **Built** (2026-12-23, [lighting.md](lighting.md) "A light you carry"): the light key turns on the headlamp, flashlight or lantern you carry, a real beam with shadows that also lights the room by its bounce. Batteries do not run down, and other players do not see it yet | `engine/held_light.rs`, `data/lighting/held_lights.ron` | not measured yet | nothing | a beam and a shadow on a wall |
 | I7 | **Built** (2026-12-23, [local-light-shadows.md](local-light-shadows.md) "A small map kept for every near lamp"): the 160 lamps nearest you (40 on Simplified) each have a small shadow map of the walls, doors and furniture round them, in a second layer of the atlas, drawn again in turn. A strip longer than 3 m still shines through walls | `renderer/kept_lamps.rs`, `data/gui/shadow_levels.json` | 0.7 to 0.95 ms, 64 MB | nothing | a dark room beside a lit one stays dark |
 | I8 | Streets have no lamps, and near neighbours' gardens stay dark while far ones show their lamps | Street lamps and window glow (Colony spaceship, after the standing homes) | 0.2 to 0.5 ms | I7 to keep them out of rooms | pools of light on the street |
 | I9 | **Built** (2026-12-23, [local-light-shadows.md](local-light-shadows.md) "Shadows that soften with distance"): on Full, a lamp's and the near Sun's shadows blur by how large the light is and how far the shadow falls | `shadow_soft` in `00-bindings-vertex.wgsl`, `data/gui/shadow_levels.json` | 0.2 to 1 ms | nothing | a chair leg's shadow is sharp only at the floor |

@@ -16,6 +16,7 @@
  *   HosTheme.isLight(hex)          is a page of this colour a light one
  *   HosTheme.accentShade(hex, light)   the accent under the pointer
  *   HosTheme.shades                how the four corners' shades and inks are worked out
+ *   HosTheme.people                how each person's own colour is worked out (shared/person-color.js)
  */
 (function (make) {
   'use strict';
@@ -96,7 +97,7 @@
     slider_track_height: ['px', 'slider-track-h'], slider_thumb_radius: ['px', 'slider-thumb-r'],
     border_radius: ['px', 'radius'], border_radius_lg: ['px', 'radius-lg'], border_radius_widget: ['px', 'radius-sm'], badge_radius: ['px', 'badge-radius'], pill_radius: ['px', 'pill-radius'],
     hover_outline_width: ['px', 'hover-outline-width'], hover_glow: ['px', 'hover-glow'], off_solid: ['', 'off-solid'], button_fill: ['', 'button-fill'],
-    emoji_outline_width: ['px', 'emoji-outline-width'],
+    emoji_outline_width: ['px', 'emoji-outline-width'], person_strength: ['', 'person-strength'], person_light: ['', 'person-light'],
     nav_primary_height: ['px', 'nav-primary-height'], nav_active_border_width: ['px', 'nav-active-border-width'],
     realm_area_alpha: ['', 'realm-area-alpha'], realm_area_depth: ['', 'realm-area-depth'], realm_corner_size: ['px', 'realm-corner-size'],
   };
@@ -201,9 +202,16 @@
   const tab = (k, n) => FORWARD + Math.min(FORWARD - BACK, (LAST - FORWARD) / Math.max(n, 1)) * (k + 1);
   const shades = { STEP, READS, COLUMN, BACK, FORWARD, LAST, contrast, luminance, inOrder, inkOn, quietOn, under, faded, tab };
 
+  /** A small number in a corner's colour on `ground` (realm_shades.rs `number_on`): the colour at its
+   *  brightest and a quarter of the way to white, then as much lighter as it takes to be read there. */
+  function numberOn(c, ground) {
+    const most = Math.max(...c, 1), lit = mix(c.map((v) => Math.round(v * 255 / most)), WHITE, QUIET);
+    return toward(lit, contrast(WHITE, ground) >= contrast(BLACK, ground) ? WHITE : BLACK, (d) => contrast(d, ground) >= READS);
+  }
+
   /** Everything theme.css says of one corner: its colour, its brighter and deeper shades, the deep one under
-   *  the pointer, and the ink on each. */
-  function cornerCss(r, chosen, ink) {
+   *  the pointer, and the ink on each; `low` is the bell's ground, for the corner's number on it. */
+  function cornerCss(r, chosen, ink, low) {
     const s = inOrder(chosen), lit = under(s), out = {};
     const is = (part, c) => { out[`--realm-${r}${part}`] = hexOf(c); };
     is('', s.middle); is('-bright', s.bright); is('-deep', s.deep); is('-under', lit);
@@ -211,26 +219,75 @@
     // The column of icons under the word, and its icons at rest.
     const column = faded(s.deep, COLUMN);
     is('-column', column); is('-quiet-column', quietOn(column, ink));
+    // The number of its notices on the bell, on the bell's ground while some wait (13.32).
+    if (low) is('-number', numberOn(s.middle, low));
     // Back and Forward, and the ink of every tab after them: the one that reads on Forward's, the lightest.
     const back = faded(s.middle, BACK), forward = faded(s.middle, FORWARD);
     is('-back', back); is('-on-back', inkOn(back, ink)); is('-forward', forward); is('-on-forward', inkOn(forward, ink)); is('-quiet-forward', quietOn(forward, ink));
     return out;
   }
 
-  /** The two darker yellows beside the WIP badge (13.28; realm_shades.rs `warning_steps`): the warning colour
-   *  taken down one step for the language button, then another for the bell, and black or white on each. */
+  /** The darker yellows beside the WIP badge (13.28, 13.32; realm_shades.rs `warning_steps`): the warning colour
+   *  taken down half a step for the size, one for the language, another for the line round the bell and another
+   *  for the bell's ground while something waits. */
+  function warningSteps(warning) {
+    const below = (c, by) => toward(c, BLACK, (d) => contrast(c, d) >= by), badge = warning.slice(0, 3).map(Math.round);
+    const dark = below(badge, STEP), deep = below(dark, STEP);
+    return { gold: below(badge, Math.sqrt(STEP)), dark, deep, low: below(deep, STEP) };
+  }
+  /** Those, and black or white on each. */
   function warningCss(warning) {
-    const below = (c) => toward(c, BLACK, (d) => contrast(c, d) >= STEP), out = {};
-    const dark = below(warning.slice(0, 3).map(Math.round));
-    for (const [part, c] of [['dark', dark], ['deep', below(dark)]]) {
+    const out = {};
+    for (const [part, c] of Object.entries(warningSteps(warning))) {
       out['--warning-' + part] = hexOf(c);
       out[`--warning-${part}-on`] = hexOf(contrast(WHITE, c) >= contrast(BLACK, c) ? WHITE : BLACK);
     }
     return out;
   }
 
+  // ── Each person's own colour ──
+  // (the operator, 2026-12-25: "I feel like we should make the user names different color from the text."), in
+  // step with the app's src/gui/theme/people.rs: OKLCH, whose equal numbers look equally light and strong whatever
+  // the hue, the hue from the person's key (shared/person-color.js). A page draws it with CSS's own oklch(), from
+  // theme.ron's two numbers and the lightness of the names, worked out here: the picture's, moved toward white on
+  // a dark page or toward black on a light one as far as it takes to be read. Both sides are held to
+  // scripts/tests/fixtures/person-colors-v1.json.
+  /** How strong a colour is at a person_strength of 1 (CSS's 100%), and what a name needs to be read: WCAG's 4.5
+   *  and a little, so that rounding to a screen's 255 steps never takes one below. */
+  const FULL = 0.4, NAME_READS = 4.6;
+  /** What a name stands on: the page's own ground first. The rows of the direct messages are grounds of their own. */
+  const GROUNDS = ['bg_primary', 'bg_secondary', 'bg_tertiary', 'bg_card', 'row_stripe', 'bg_panel', 'bg_sidebar', 'bg_sidebar_dark'], DM_GROUNDS = ['dm_row_bg', 'dm_row_hover'];
+  /** A colour of OKLCH as linear red, green and blue (CSS Color 4's numbers), cut to what a screen has. */
+  function oklch(light, strength, hue) {
+    const at = hue * Math.PI / 180, a = Math.cos(at) * strength, b = Math.sin(at) * strength;
+    const l = (light + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (light - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (light - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+    return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s].map((v) => Math.min(1, Math.max(0, v)));
+  }
+  /** That colour as #rrggbb; `share` is a person_strength. */
+  const personHex = (light, share, hue) => hexOf(oklch(light, share * FULL, hue).map((v) => 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)));
+  /** The lightness nearest `from` at which a name of any hue is read on every one of `grounds` (each [r, g, b]). */
+  function nameLight(share, from, grounds) {
+    const off = (y, g) => (Math.max(y, g) + 0.05) / (Math.min(y, g) + 0.05), on = grounds.map(luminance);
+    const up = !on.length || off(1, on[0]) >= off(0, on[0]);
+    const reads = (light) => { for (let hue = 0; hue < 360; hue += 10) { const c = oklch(light, share * FULL, hue), y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; if (!on.every((g) => off(y, g) >= NAME_READS)) return false; } return true; };
+    for (let k = 0; k <= 100; k++) {
+      const light = from + (up ? 0.01 : -0.01) * k;
+      if (light < 0 || light > 1) break;
+      if (reads(light)) return +light.toFixed(3);
+    }
+    return up ? 1 : 0;
+  }
+  const people = { FULL, READS: NAME_READS, GROUNDS, DM_GROUNDS, hex: personHex, nameLight };
+  /** The lightness of names on the page's grounds, and on the rows of the direct messages. */
+  function peopleCss(value) {
+    const share = +value('person_strength'), from = +value('person_light');
+    const on = (names) => names.map((name) => parts(value(name))).filter(Boolean).map((c) => c.slice(0, 3).map(Math.round));
+    return { '--person-name-light': String(nameLight(share, from, on(GROUNDS))), '--person-name-light-dm': String(nameLight(share, from, on(DM_GROUNDS))) };
+  }
+
   function css(values, has) {
     const out = {}, corners = new Set();
+    if (['person_strength', 'person_light', ...GROUNDS, ...DM_GROUNDS].some((name) => name in values)) Object.assign(out, peopleCss((name) => (name in values ? values[name] : has(name))));
     for (const [name, value] of Object.entries(values)) {
       const names = variables(name);
       if (sizes[name]) {
@@ -246,17 +303,18 @@
       const c = names.length ? parts(value) : null;
       if (!c) continue;
       if (/^realm_/.test(name)) { (name === 'realm_ink' ? REALMS : [name.split('_')[1]]).forEach((r) => corners.add(r)); if (name !== 'realm_ink') continue; }
-      if (name === 'warning') Object.assign(out, warningCss(c));
+      // Another yellow is another ground for the corners' numbers on the bell.
+      if (name === 'warning') { Object.assign(out, warningCss(c)); if (has('realm_life')) REALMS.forEach((r) => corners.add(r)); }
       names.forEach((v) => {
         out['--' + v] = v.endsWith('-rgb') ? c.slice(0, 3).map(Math.round).join(', ') : v === 'accent-dim' ? seenThrough(c, 0.15) : LAID_OVER.includes(name) ? overlay(c) : seenThrough(c, c[3]);
       });
     }
     corners.forEach((r) => {
       const color = (name) => parts(values[name] || has(name)).slice(0, 3).map(Math.round);
-      Object.assign(out, cornerCss(r, { bright: color(`realm_${r}_bright`), middle: color(`realm_${r}`), deep: color(`realm_${r}_deep`) }, color('realm_ink')));
+      Object.assign(out, cornerCss(r, { bright: color(`realm_${r}_bright`), middle: color(`realm_${r}`), deep: color(`realm_${r}_deep`) }, color('realm_ink'), warningSteps(color('warning')).low));
     });
     return out;
   }
 
-  return { colors, sizes, unseen, variables, css, read, isLight, contrast, parts, accentShade, shades };
+  return { colors, sizes, unseen, variables, css, read, isLight, contrast, parts, accentShade, shades, people };
 });

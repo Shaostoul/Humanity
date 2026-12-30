@@ -53,7 +53,7 @@ The game reads `items.csv` when it starts up, and again about a third of a secon
 So, in practice:
 
 1. Save your change to `items.csv`.
-2. A message at the corner of the screen says "Data files read again: items.csv." Your furniture now exists as an item, with no restart.
+2. A message on the screen says "Data files read again: items.csv." Your furniture now exists as an item, with no restart.
 3. If the message says instead that the game could not use `items.csv`, it kept the item list it had. The message, and Settings > Data under "Live data files", say what is wrong. Fix the line and save again.
 
 The same goes for `containers/types.csv` (step 9). (`schemas/item.toml` still says the file is not live and needs a restart after the world has opened; that was written before 2026-12-11 and is out of date.)

@@ -152,6 +152,46 @@ if (slugs !== 'a,b-and-c,b-and-c-1,b-and-c-2') {
     'src/gui/widgets/markdown.rs must match, and /library#doc/heading links break.');
 }
 
+// ------------------------------------------------------------- identifiers
+
+// An identifier the reader is meant to be able to type back must survive. These are the ones in
+// `text` that do not. Checked against the SOURCE so the expectation is what the writer wrote.
+function mangledIn(text) {
+  // Both readers leave HTML comments out before they do anything else (markdown.js `render`), so a
+  // word in one, such as ROADMAP.md's `<!-- now_talk chat -->`, is nothing a reader should find.
+  const lines = text.replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/);
+  let fence = false;
+  const mangled = [];
+  for (const line of lines) {
+    if (/^\s*(```|~~~)/.test(line)) { fence = !fence; continue; }
+    if (fence || /^    /.test(line)) continue;
+    const bare = line.replace(/`[^`]*`/g, '');
+    // The whole name, leading and trailing underscores included: a double-underscore name such
+    // as __game__ in prose is CommonMark bold (it renders as a bold "game"), which the old
+    // pattern reported as "game__" (2026-10-30). Either way the cure is the same: backticks.
+    for (const id of bare.match(/_*[A-Za-z0-9]+(?:_+[A-Za-z0-9]+)*_*/g) || []) {
+      if (!id.includes("_")) continue;
+      if (!md.render(line).includes(id)) mangled.push(id);
+    }
+  }
+  return mangled;
+}
+
+// The check itself, held both ways: a comment is no fault, on one line or over several, and a name the
+// reader really loses beside one still is.
+construct('an HTML comment never reaches the reader',
+  '1. `[done]` <!-- now_talk chat --> **Calls** work.\n', ['Calls'], ['now_talk', '<!--', '&lt;!--']);
+for (const [source, lost] of [
+  ['1. `[done]` <!-- now_talk chat --> **Calls** in poison_hemlock.\n<!-- one_id\ntwo_id -->\n', ''],
+  ['1. `[done]` <!-- now_talk chat --> **Calls** in __game__ today.\n', '__game__'],
+]) {
+  const got = mangledIn(source).join(',');
+  if (got !== lost) {
+    problems.push('the identifier check finds ' + JSON.stringify(got) + ' lost in ' +
+      JSON.stringify(source) + ', expected ' + JSON.stringify(lost));
+  }
+}
+
 // ---------------------------------------------------- the shipped documents
 
 let docs = 0, tables = 0, withTables = 0;
@@ -178,23 +218,7 @@ for (const f of fs.readdirSync(DIR).filter(f => f.endsWith('.md'))) {
     tables += (html.match(/<table/g) || []).length;
   }
 
-  // An identifier the reader is meant to be able to type back must survive.
-  // Checked against the SOURCE so the expectation is what the writer wrote.
-  const lines = text.split(/\r?\n/);
-  let fence = false;
-  const mangled = [];
-  for (const line of lines) {
-    if (/^\s*(```|~~~)/.test(line)) { fence = !fence; continue; }
-    if (fence || /^    /.test(line)) continue;
-    const bare = line.replace(/`[^`]*`/g, '');
-    // The whole name, leading and trailing underscores included: a double-underscore name such
-    // as __game__ in prose is CommonMark bold (it renders as a bold "game"), which the old
-    // pattern reported as "game__" (2026-10-30). Either way the cure is the same: backticks.
-    for (const id of bare.match(/_*[A-Za-z0-9]+(?:_+[A-Za-z0-9]+)*_*/g) || []) {
-      if (!id.includes("_")) continue;
-      if (!md.render(line).includes(id)) mangled.push(id);
-    }
-  }
+  const mangled = mangledIn(text);
   if (mangled.length) {
     problems.push(f + ': ' + mangled.length + ' snake_case identifier(s) do not ' +
       'survive rendering, e.g. ' + mangled.slice(0, 3).join(', ') +

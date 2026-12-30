@@ -204,10 +204,15 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 state.tools.maps.sim_speed = -state.tools.maps.sim_speed;
             }
 
-            // ── Current speed label ──
+            // ── Current speed label ──: at the right end, on a row of its own where the buttons leave it no room.
+            let speed = if state.tools.maps.live { t("maps.time.live_clock").to_string() } else { format!("· {}", format_sim_speed(state.tools.maps.sim_speed)) };
+            let wide = ui.painter().layout_no_wrap(speed.clone(), egui::FontId::proportional(theme.font_size_small), theme.text_muted()).size().x;
+            if ui.available_size_before_wrap().x < wide + theme.spacing_sm {
+                ui.end_row();
+            }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.label(
-                    RichText::new(if state.tools.maps.live { t("maps.time.live_clock").to_string() } else { format!("· {}", format_sim_speed(state.tools.maps.sim_speed)) })
+                    RichText::new(speed)
                         .size(theme.font_size_small)
                         .color(theme.text_muted())
                         .italics(),

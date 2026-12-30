@@ -1,5 +1,5 @@
 // The website's small pages look like the app's (2026-12-22, docs/design/web-native-parity.md, rung 4): the
-// add, join and hi pages someone new lands on, Privacy, and the page for an address that is not here. And a
+// add and join pages and the front page someone new lands on, Privacy, and the page for an address that is not here. And a
 // document is drawn one way everywhere, by /shared/document.css, after the app's widgets/markdown.rs.
 //
 // Run: node --test scripts/tests/small-pages-look-web.test.js
@@ -9,7 +9,7 @@
 //  2. A document's look is document.css's alone: the Library, Files and Privacy load it and none has its own.
 //  3. /accord opens the Library at the Humanity Accord, and /accord#human-needs at that document.
 //  4. On the smallest common phone the way in shows without scrolling, clear of the notice at the bottom:
-//     Add's and hi's button, and Join's website chat.
+//     Add's and the front page's button (through /hi, the printed cards' address), and Join's website chat.
 //  5. On the screen Privacy's own section reads as the document under it: the same sizes and colours.
 //
 // 3 to 5 run the pages in a headless browser and skip, saying so, where there is none. CI has one.
@@ -28,7 +28,7 @@ const read = (...p) => fs.readFileSync(path.join(WEB, ...p), 'utf8').replace(/\r
 
 // Seen red 2026-12-22 on the website before it (HOS_WEB_DIR): "add: nothing bold".
 test('each small page is on the shared widgets, with nothing bold', () => {
-  for (const p of ['add', 'join', 'hi', 'privacy', '404']) {
+  for (const p of ['add', 'join', 'index', 'privacy', '404']) {
     const html = read('pages', p + '.html').replace(/<!--[\s\S]*?-->/g, '');
     assert.doesNotMatch(html, /font-weight:\s*(500|600|700|800|900|bold)|<strong|<b[ >]/, p + ': nothing bold');
     assert.match(html, /<main [^>]*id="page-app"/, p + ': the page part');
@@ -37,13 +37,13 @@ test('each small page is on the shared widgets, with nothing bold', () => {
   }
 });
 
-// 2026-12-28: /hi is the one address that introduces everything, so every place to follow HumanityOS is on it, at the
+// 2026-12-28: the front page introduces everything, so every place to follow HumanityOS is on it, at the
 // address data/devlog/follow.json has (the Devlog's list; its feed is for a feed reader, and GitHub here is the project's home).
-test('/hi has every place to follow HumanityOS, and its pictures are there', () => {
-  const html = read('pages', 'hi.html');
+test('the front page has every place to follow HumanityOS, and its pictures are there', () => {
+  const html = read('pages', 'index.html');
   const links = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'devlog', 'follow.json'), 'utf8')).links;
   for (const l of links) {
-    if (l.id !== 'rss') assert.ok(html.includes('href="' + l.url.replace(/\/releases$/, '') + '"'), l.id + ' is on /hi: ' + l.url);
+    if (l.id !== 'rss') assert.ok(html.includes('href="' + l.url.replace(/\/releases$/, '') + '"'), l.id + ' is on the front page: ' + l.url);
   }
   // And the Devlog's own guide names each of them (issue 216: it said four when the page had five).
   const en = JSON.parse(read('..', 'data', 'i18n', 'en.json'));
@@ -52,6 +52,19 @@ test('/hi has every place to follow HumanityOS, and its pictures are there', () 
   const pictures = [...html.matchAll(/<img src="\/shared\/(hi\/[^"]+)"[^>]*alt="[^"]+"[^>]*data-i18n-alt=/g)].map((m) => m[1]);
   assert.equal(pictures.length, 2, 'both halves have a picture, said in words too');
   for (const p of pictures) assert.ok(fs.statSync(path.join(WEB, 'shared', p)).size < 220 * 1024, p + ' is small enough for a phone away from home');
+});
+
+// 2026-12-28, on a phone at 1.6 Mbit/s: the words in 1.4 s, where they took 6.3 s behind the scripts (the word lists alone are
+// 560 KB). Seen red that day on the /hi page as it was: "the words come before the scripts".
+test('the front page shows its words before any script, keeps the pictures\' places, and has its two quiet links', () => {
+  const html = read('pages', 'index.html').replace(/<!--[\s\S]*?-->/g, ''), body = html.slice(html.indexOf('<body>'));
+  assert.ok(body.indexOf('</main>') < body.indexOf('<script'), 'the words come before the scripts');
+  assert.doesNotMatch(html, /src="\/shared\/i18n/, 'the menu brings the word lists, after the words');
+  const pictures = [...html.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
+  for (const p of pictures) assert.match(p, /width="\d+" height="\d+"/, p.slice(0, 60));
+  assert.match(pictures[1], /loading="lazy"/, 'the second picture comes late');
+  assert.ok(html.indexOf('hi_page.tomato"') < html.indexOf('href="/start"') && html.indexOf('href="/start"') < html.indexOf('<img'), 'the way to the search, under the tomato');
+  assert.match(html, /<a href="\/privacy"/, 'the privacy page in plain sight (docs/design/privacy-notice.md)');
 });
 
 // Seen red 2026-12-22 on the website before it (HOS_WEB_DIR): "no such file ... document.css".

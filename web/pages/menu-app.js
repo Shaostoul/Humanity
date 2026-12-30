@@ -64,6 +64,7 @@
   document.getElementById('menu-back').addEventListener('click', function () { nav.menuBack(); });
   // The language button at the header's end, a phone's place for it (the app's mod.rs `header`).
   document.querySelector('.menu-head').appendChild(nav.languageButton());
+  document.querySelector('.menu-head').appendChild(nav.sizeButton());
 
   // ── A chapter per category: its page first, then its items ──
   function row(e) {

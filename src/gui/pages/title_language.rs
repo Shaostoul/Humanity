@@ -15,6 +15,11 @@
 //! once, so the step's own words change with it and the person sees what they chose; Continue keeps
 //! it (saved with the settings, `settings_dirty`) and goes on to the welcome.
 //!
+//! AS MANY TO A ROW AS FIT (2026-12-28). One under another, twelve languages were taller than a
+//! 1280 x 720 window, and each new translation makes the list longer. So the languages stand in
+//! rows ([`language_list`]): four to a row in a window on a desktop, two on a phone. Where even that
+//! is taller than the window, the card scrolls (title.rs `draw_onboarding`).
+//!
 //! ON A PHONE every control is a finger's size (the theme's touch target, 44 points: the buttons
 //! are `widgets::Button`, which takes it there), and the step holds no text box, so it needs no
 //! keyboard (gui/phone_path_tests.rs holds it at no fault).
@@ -91,8 +96,34 @@ pub(crate) fn continue_to_welcome(state: &mut GuiState) {
     state.shell.onboarding_step = WELCOME;
 }
 
-/// The widest the list of languages grows on a wide window: a column, not a banner.
-const LIST_WIDTH: f32 = 320.0;
+/// The widest the setup's card grows on this step, in points: wider than on the others (500), for
+/// four languages to a row. At 200% on a 1920 x 1080 screen (960 x 540 points) the whole step then
+/// shows with no scrolling, in the language with the longest words too.
+pub(crate) const CARD_WIDTH: f32 = 660.0;
+
+/// The languages, each by its own name, the chosen one lit: as many to a row as the longest name
+/// lets fit, so a longer list grows by a row for every few languages. Returns the one tapped.
+fn language_list<'a>(ui: &mut egui::Ui, theme: &Theme, languages: &[(&'a str, &'a str)], chosen: &str) -> Option<&'a str> {
+    // Measured, not a number written down: a language with a longer name, or another font, only
+    // makes the columns wider, and no name is ever broken over two lines.
+    let font = egui::FontId::proportional(theme.font_size_body);
+    let longest = languages
+        .iter()
+        .map(|(_, name)| ui.painter().layout_no_wrap(name.to_string(), font.clone(), theme.text_primary()).size().x)
+        .fold(0.0_f32, f32::max);
+    let least = longest + 2.0 * ui.spacing().button_padding.x + theme.spacing_sm;
+    let mut tapped = None;
+    widgets::cards::Grid::new("first_run_languages").plain().min_width(least).gap(theme.spacing_sm).keep_column_width().show(ui, theme, languages.len(), |ui, i| {
+        let (code, name) = languages[i];
+        ui.vertical_centered(|ui| {
+            let pressed = widgets::Button::secondary(name).active(code == chosen).full_width().hint("onboarding.language_option_hint").show(ui, theme);
+            if pressed && code != chosen {
+                tapped = Some(code);
+            }
+        });
+    });
+    tapped
+}
 
 /// Draw the step.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
@@ -110,18 +141,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.add(egui::Label::new(RichText::new(t("settings.language_by_ai")).size(theme.font_size_body).color(theme.text_secondary())).wrap());
             ui.add_space(theme.spacing_md);
         }
-        // Each language by its own name, one under another, the chosen one lit.
-        let width = ui.available_width().min(LIST_WIDTH);
-        ui.allocate_ui(egui::vec2(width, 0.0), |ui| {
-            for (code, name) in humanity_core::i18n::languages() {
-                let chosen = state.prefs.settings.language == code;
-                let pressed = widgets::Button::secondary(name).active(chosen).full_width().hint("onboarding.language_option_hint").show(ui, theme);
-                if pressed && !chosen {
-                    apply(&ctx, &mut state.prefs.settings.language, code);
-                }
-                ui.add_space(theme.spacing_xs);
-            }
-        });
+        if let Some(code) = language_list(ui, theme, &humanity_core::i18n::languages(), &state.prefs.settings.language) {
+            apply(&ctx, &mut state.prefs.settings.language, code);
+        }
         ui.add_space(theme.spacing_md);
         if widgets::Button::primary(t("onboarding.language_continue")).hint("onboarding.language_continue_hint").show(ui, theme) {
             continue_to_welcome(state);

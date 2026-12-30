@@ -36,3 +36,5 @@ walk_speed_brisk_mps,2.0,Walking speed in the Brisk walking pace (2026-11-11): a
 run_speed_brisk_mps,6.0,Running speed (Shift) in the Brisk walking pace: a fast run; well under the relay's on-foot limit (the Simplified sprint),physics,1.0,9.5,float
 crouch_speed_brisk_mps,1.0,Crouched walking speed (hold C) in the Brisk walking pace: half its walk,physics,0.2,2.0,float
 crouch_speed_simplified_mps,1.6,Crouched walking speed (hold C) in the Simplified walking pace: a third of its walk,physics,0.2,5.0,float
+walk_gathers_s,0.45,How long a person takes to reach the full speed of a walk or a run after a key goes down (seconds; 0 is at once),physics,0.0,2.0,float
+walk_stops_s,0.25,How long a person takes to come to a stop after the key is let go (seconds; 0 is at once),physics,0.0,2.0,float

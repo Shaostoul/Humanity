@@ -454,12 +454,8 @@ fn frame_metal(s: Seen, foot: vec2<f32>, glow: f32) -> Metal {
         if (r > deep) {
             discard;
         }
-        let up = vec2<f32>(sin(ship.bare[9].w), cos(ship.bare[9].w));
-        let stands = vec2<f32>(sin(s.on.w), cos(s.on.w));
-        // So turned that the number stands upright for whoever looks from the bow, whichever way its petal points.
-        let upward = vec2<f32>(up.x * stands.y - up.y * stands.x, up.y * stands.y + up.x * stands.x);
-        let right = vec2<f32>(upward.y, -upward.x);
-        let at = vec2<f32>(dot(s.on.xy, right), dot(s.on.xy, upward));
+        // The number stands along its petal, its top toward the foot, as a leaf's does (big_leaves.wgsl).
+        let at = -s.on.xy;
         let tall = 1.12 * deep;
         let n = s.which.z + 1u;
         let gap = number_gap(at, n, tall);
@@ -469,7 +465,7 @@ fn frame_metal(s: Seen, foot: vec2<f32>, glow: f32) -> Metal {
         let e = 0.004 * tall;
         let down = vec2<f32>(number_gap(at + vec2<f32>(e, 0.0), n, tall) - gap, number_gap(at + vec2<f32>(0.0, e), n, tall) - gap) / e;
         m.color *= 1.0 - 0.80 * ink * (1.0 - on_wall);
-        m.leans = mix(m.leans, (right * down.x + upward * down.y) * 0.9, on_wall);
+        m.leans = mix(m.leans, down * -0.9, on_wall);
         m.rough = mix(m.rough, vec2<f32>(0.6), ink * (1.0 - on_wall));
         // A ground ring at its edge, and the bolts that hold it.
         m = blend(m, Metal(ship.bare[1].rgb, vec2<f32>(0.0), vec2<f32>(0.18, 0.18), 0.0, vec3<f32>(0.0)), within_m(deep - 3.0 - r, one));

@@ -371,14 +371,14 @@ async function bootRead(answers, hash) {
   const sessionStorage = fakeStorage();
   const winListeners = {};
   const ctx = {
-    document: doc, fetch, console, Date, URLSearchParams, encodeURIComponent, decodeURIComponent, URL,
+    document: doc, fetch, console, Date, URLSearchParams, encodeURIComponent, decodeURIComponent, URL, TextEncoder,
     location: addr.location, history: addr.history, sessionStorage,
     addEventListener: (type, f) => { (winListeners[type] = winListeners[type] || []).push(f); },
   };
   ctx.window = ctx;
   ctx.i18n = { t, hint: (el, key) => { el.setAttribute("data-i18n-tip", key); el.setAttribute("data-tip-desc", t(key)); return el; } };
   vm.createContext(ctx);
-  for (const rel of ["shared/chat-access.js", "shared/room-headings.js", "shared/chat-links.js", "shared/message-links.js", "chat/read.js"]) {
+  for (const rel of ["shared/chat-access.js", "shared/room-headings.js", "shared/chat-links.js", "shared/message-links.js", "shared/theme-values.js", "shared/person-color.js", "chat/read.js"]) {
     if (fs.existsSync(path.join(WEB, rel))) vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   }
   await H.settle();

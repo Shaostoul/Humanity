@@ -379,7 +379,7 @@ mod tests {
             }
         }
         eprintln!("{faces} faces on the disc's back");
-        assert!(faces < 20_000, "{faces} faces");
+        assert!(faces < 21_000, "{faces} faces");
     }
 
     /// EVERY FACE LOOKS OUT of what it is part of: its corners go round the way its normals point, and a closed form's
@@ -411,7 +411,7 @@ mod tests {
         p.parts.iter().find_map(|part| {
             let Shape::Fittings { form, count, out_m, turned, beside_m, .. } = part.shape else { return None };
             // The hatches themselves, the rails (a hatch may open beside one) and paint take up nothing.
-            if ["disc_hatch", "disc_rail", "disc_figure", "disc_crane"].contains(&part.role) {
+            if ["disc_hatch", "disc_rail", "disc_figure", "disc_crane", "disc_glow", "disc_edge"].contains(&part.role) {
                 return None;
             }
             let (ho, hr, _) = form.reach();

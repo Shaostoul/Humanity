@@ -1,7 +1,9 @@
-<!-- made_from e99a77 top -->
+<!-- made_from bb663c top -->
 # La electricidad y cómo circula
 
-**Esta guía la tradujo una IA y todavía no la ha revisado nadie que hable español.** En una emergencia, haz lo que te diga la persona que atiende tu llamada. Si encuentras un error, avísanos: en Configuración, junto al idioma, elige “Corregir una traducción”.
+**Esta guía la tradujo una IA y todavía no la ha revisado nadie que hable español.** En una emergencia, haz
+lo que te diga la persona que atiende tu llamada. Si encuentras un error, avísanos: en Configuración, junto
+al idioma, elige “Corregir una traducción”.
 
 La electricidad es un flujo de carga eléctrica que recorre un circuito cerrado. Un voltaje la
 empuja, el cable la lleva y todo lo que atraviesa la frena. Tres números describen casi todo lo
@@ -14,7 +16,8 @@ pastilla; aquí nunca el diferencial, que en algunos países también se llama d
 protege a una persona, y por qué puede matar una corriente menor que la que usa una vieja
 lámpara de 60 vatios.
 
-Esta guía es la física. Sus vecinas son la práctica: [Hasta dónde llega tu trabajo eléctrico](/library#where-your-electrical-work-stops) trata de qué trabajos en la instalación
+Esta guía es la física. Sus vecinas son la práctica: [Hasta dónde llega tu trabajo
+eléctrico](/library#where-your-electrical-work-stops) trata de qué trabajos en la instalación
 eléctrica de una casa te corresponden y cuáles no; [Averiguar por qué algo dejó de
 funcionar](/library#working-out-why-something-broke) tiene el procedimiento para comprobar que un
 circuito no tiene voltaje antes de tocarlo; [Herramientas eléctricas](/library#power-tools)
@@ -38,8 +41,7 @@ y no una afirmación publicada, el texto lo dice.
 **El 911 es el número en Estados Unidos.** En cualquier otro lugar, donde esta guía diga 911,
 llama al número de la ambulancia, los bomberos o la policía del lugar en el que estás.
 [Primeros auxilios hasta que llegue la ayuda](/library#first-aid-until-help-arrives) trae los
-de Hong Kong, Macao, China continental, Singapur y Taiwán, y también los de España y la mayoría
-de los países de América Latina.
+de más de 40 países y lugares.
 
 <!-- made_from d50763 First: where electricity hurts people -->
 ## Primero: dónde la electricidad lastima a la gente

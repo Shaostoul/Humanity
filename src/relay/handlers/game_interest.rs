@@ -52,8 +52,6 @@ const TO_WELCOME: usize = 64;
 /// The most numbers read of one `game_view_again`.
 const DRAWN_MOST: usize = 4_000;
 
-/// The only parts of a player's components anyone else is sent (`components_seen_by_others`).
-pub const PLAYER_FIELDS_SEEN_BY_OTHERS: [&str; 3] = ["name", "appearance", "who"];
 
 /// True for a crew member (an entity with a chore loop, game_state.rs `populate_ship_entities`).
 fn is_crew(e: &super::game_state::GameEntity) -> bool {
@@ -68,22 +66,21 @@ fn is_crew(e: &super::game_state::GameEntity) -> bool {
 /// where"; the review of increment 4, P7). Nothing in the game reads another player's plot: a
 /// neighbour's home is drawn from the ship file's plots (crates/humanity-ship/src/neighbours.rs).
 ///
-/// And of another PLAYER, only what draws and names them (2026-10-10): their name, their look
-/// and who they are (`WhoIs`, their id and how their key begins, so that somebody who blocked them can leave them undrawn; whoever
-/// needs the whole key asks for it by the id, `member_key`). Their
+/// And of another PLAYER, only what draws them and, to whoever may know it, who they are (2026-10-10, 2026-12-25;
+/// names_shown.rs `player_told`): their name and their short id, by which whoever needs the whole key asks for it (`member_key`). Their
 /// health, stamina, inventory, experience, reputation and quests are their own business, and
-/// the game reads none of it for anyone else (engine/net_route.rs `snapshot_entry_messages`
-/// reads the name, the look and who). A crew member or a thing keeps its components, less
+/// the game reads none of it for anyone else (engine/net_route.rs `snapshot_entry_messages`).
+/// A crew member or a thing keeps its components, less
 /// any `home_plot`: talking to the crew and using the ship's stores read them.
-pub fn components_seen_by_others(e: &super::game_state::GameEntity) -> serde_json::Value {
+pub fn components_told(world: &GameWorld, viewer: &str, e: &super::game_state::GameEntity) -> serde_json::Value {
     if e.entity_type == "player" {
-        let mine = e.components.as_object();
-        let shown = PLAYER_FIELDS_SEEN_BY_OTHERS
-            .iter()
-            .filter_map(|k| mine.and_then(|o| o.get(*k)).map(|v| (k.to_string(), v.clone())))
-            .collect::<serde_json::Map<_, _>>();
-        return serde_json::Value::Object(shown);
+        return world.player_told(viewer, e);
     }
+    anybody_told(e)
+}
+
+/// The same of a crew member or a thing, which is for everybody.
+fn anybody_told(e: &GameEntity) -> serde_json::Value {
     let mut c = e.components.clone();
     if let Some(o) = c.as_object_mut() {
         o.remove("home_plot");
@@ -95,9 +92,12 @@ pub fn components_seen_by_others(e: &super::game_state::GameEntity) -> serde_jso
 }
 
 impl GameEntity {
-    /// What others are shown of this one.
+    /// What the crowd's beats read of this one. Of a player, more than everybody is told: names_shown.rs `person_seen` says
+    /// what of it a viewer is.
     fn card(&self) -> Arc<Card> {
-        Arc::new(Card { kind: self.entity_type.clone(), components: components_seen_by_others(self) })
+        let of_player = || ["name", "is", "appearance"].iter().filter_map(|k| Some((k.to_string(), self.components.get(*k)?.clone()))).collect();
+        let components = if self.entity_type == "player" { serde_json::Value::Object(of_player()) } else { anybody_told(self) };
+        Arc::new(Card { kind: self.entity_type.clone(), components })
     }
 }
 
@@ -120,9 +120,10 @@ impl GameWorld {
 
     /// The welcome's world snapshot for player `viewer`: every entity but the movers (players and
     /// crew) that are not among `movers`; themselves always, with their own plot, and every other
-    /// player without theirs (`components_seen_by_others`).
+    /// player without theirs (`components_told`).
     pub fn snapshot_for(&self, viewer: u64, movers: &[u64]) -> Vec<EntitySnapshot> {
         let movers: HashSet<u64> = movers.iter().copied().collect();
+        let key = self.entities.get(&viewer).and_then(|e| e.owner.as_deref()).unwrap_or_default();
         let listed = |id: &u64, e: &GameEntity| *id == viewer || movers.contains(id) || !(e.entity_type == "player" || is_crew(e));
         let told = |(id, e): (&u64, &GameEntity)| EntitySnapshot {
             entity_id: *id,
@@ -130,7 +131,7 @@ impl GameWorld {
             position: e.position,
             rotation: e.rotation,
             owner: e.owner.clone(),
-            components: if *id == viewer { e.components.clone() } else { components_seen_by_others(e) },
+            components: if *id == viewer { e.components.clone() } else { components_told(self, key, e) },
         };
         self.entities.iter().filter(|(id, e)| listed(id, e)).map(told).collect()
     }
@@ -501,21 +502,20 @@ mod tests {
         assert!(own.components.get("home_plot").is_some_and(|p| p["id"] == "r0-32-0"), "a's own entry keeps their plot");
         let card = world.walkers[&b].now().card.clone();
         assert!(!says_where(&card.components), "game_in_view says where b lives: {}", card.components);
-        assert_eq!(card.components["name"], "Bea", "their name is still said");
     }
 
-    /// ANOTHER PLAYER IS SENT ONLY WHAT DRAWS AND NAMES SOMEONE (2026-10-10): their name, look
-    /// and who they are, never their health, stamina, inventory, experience, reputation or quests; their
-    /// own welcome entry keeps all of it. Seen red 2026-10-10 on the code before the change:
+    /// ANOTHER PLAYER IS SENT ONLY WHAT DRAWS SOMEONE (2026-10-10): their look and a code for them (their name and short id
+    /// too, to whoever may know them: names_shown_tests.rs), never their health, stamina, inventory, experience,
+    /// reputation or quests; their own welcome entry keeps all of it. Seen red 2026-10-10 on the code before the change:
     /// "b's game_in_view carries more than the name, look and key".
     #[test]
-    fn another_player_is_sent_only_a_players_name_look_and_who() {
+    fn another_player_is_sent_only_a_players_look_and_a_code() {
         let mut world = GameWorld::new();
         let a = world.spawn_player("e11e00f3", [53.5, 1.7, 40.5]);
         let b = world.spawn_player("e11e00f4", [53.5, 1.7, 45.5]);
         if let Some(o) = world.entities.get_mut(&b).and_then(|e| e.components.as_object_mut()) {
             o.insert("name".to_string(), serde_json::json!("Bea"));
-            o.insert("who".to_string(), serde_json::json!({ "id": "x", "starts": "e11e00f4" }));
+            o.insert("is".to_string(), serde_json::json!({ "id": "x", "starts": "e11e00f4" }));
             o.insert("appearance".to_string(), serde_json::json!({ "skin": [0.6, 0.4, 0.3] }));
         }
         world.shown_now(b);
@@ -525,10 +525,10 @@ mod tests {
             k
         };
         let card = world.walkers[&b].now().card.clone();
-        assert_eq!(fields(&card.components), ["appearance", "name", "who"], "b's game_in_view carries more than the name, look and who: {}", card.components);
+        assert_eq!(fields(&card.components), ["appearance", "is", "name"], "a beat has more to tell of b than the name, the look and the short id: {}", card.components);
         let snap = world.snapshot_for(a, &world.movers_to_welcome(a));
         let theirs = snap.iter().find(|s| s.entity_id == b).expect("b is in a's welcome");
-        assert_eq!(fields(&theirs.components), ["appearance", "name", "who"], "nor does a's welcome: {}", theirs.components);
+        assert_eq!(fields(&theirs.components), ["appearance", "who"], "a's welcome carries more than the look and the code: {}", theirs.components);
         let own = snap.iter().find(|s| s.entity_id == a).expect("a is in their own welcome");
         assert!(own.components.get("inventory").is_some() && own.components.get("current_quest").is_some(), "a's own entry keeps their state");
     }

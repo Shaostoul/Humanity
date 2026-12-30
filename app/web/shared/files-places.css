@@ -24,7 +24,7 @@
 .sf-list { display: flex; flex-direction: column; gap: var(--space-xs); }
 .sf-row {
   display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; text-align: left;
-  background: var(--bg-card); border: var(--line); border-radius: var(--radius); padding: var(--space-sm);
+  background: var(--card-ground); border: var(--line); border-radius: var(--radius); padding: var(--space-sm);
   color: var(--text); font: inherit; cursor: pointer;
 }
 .sf-row:hover { border-color: var(--border-focus); }
@@ -51,7 +51,7 @@
 .sf-upload-status, .sf-upload-why { font-size: var(--text-sm); color: var(--text-muted); margin: 0; }
 .sf-upload-notice { font-size: var(--text-sm); color: var(--warning); margin: var(--space-xs) 0 0; }
 .sf-upload-why[hidden], .sf-upload-notice[hidden] { display: none; }
-.sf-step { background: var(--bg-card); border: var(--line); border-radius: var(--radius); padding: var(--space-sm); margin-top: var(--space-sm); }
+.sf-step { background: var(--card-ground); border: var(--line); border-radius: var(--radius); padding: var(--space-sm); margin-top: var(--space-sm); }
 .sf-step-name { color: var(--text); word-break: break-all; margin: 0 0 var(--space-xs); }
 .sf-step-summary { margin: 0 0 var(--space-xs); color: var(--text); }
 .sf-step-details { margin: 0 0 var(--space-sm) var(--space-lg); color: var(--text-secondary); }

@@ -142,10 +142,21 @@ test('4. with the four corners the button stands on its band, outside Society\'s
   // The number is on the bell, once; the chat button keeps the dot of a conversation unread.
   const bell = made(shell, 'hos-band-bell')[0];
   const says = (e) => e.attrs['aria-label'];
-  shell.fire('hos-chat-counts', { type: 'hos-chat-counts', detail: { unseen: 3, chats: 0 } });
-  assert.strictEqual(says(bell), t('notifications.channel') + ', ' + t('chat_box.button_notices', { count: '3' }), 'the bell says its number');
+  // Its two numbers (13.32, 2026-12-25): from people above it, from the game below it; none for nothing, and 9+.
+  // Seen red 2026-12-25 with a zero drawn and with the two the other way round.
+  let before = 0;
+  const numbers = () => made(shell, 'hos-bell-n').slice(before).map((e) => [e.attrs['data-place'], e.textContent, e.style.color, e.attrs['aria-hidden']]);
+  const waits = (people, game) => { before = made(shell, 'hos-bell-n').length; shell.fire('hos-chat-counts', { type: 'hos-chat-counts', detail: { unseen: people + game, groups: [people, game], chats: 0 } }); };
+  const named = (...each) => t('common.label_value', { label: t('notifications.channel'), value: each.join(t('common.clause_separator')) });
+  const people = (n) => t('notifications.count_people', { count: String(n) }), game = (n) => t('notifications.count_game', { count: String(n) });
+  waits(3, 2);
+  assert.strictEqual(says(bell), named(people(3), game(2)), 'the bell says how many of each');
+  assert.deepStrictEqual(numbers(), [['above', '3', 'var(--realm-life-number)', 'true'], ['below', '2', 'var(--realm-play-number)', 'true']], 'people\'s above it in Life\'s color, the game\'s below it in Play\'s');
+  waits(0, 12);
+  assert.strictEqual(says(bell), named(game(12)), 'only what waits is said');
+  assert.deepStrictEqual(numbers().map((n) => n.slice(0, 2)), [['below', '9+']], 'no zero, and past nine, 9+');
   assert.strictEqual(says(band), t('chat_box.button'), 'not on the chat button too');
-  assert.strictEqual(made(shell, 'hos-chat-pill').length, 1, 'one number in the window');
+  assert.strictEqual(made(shell, 'hos-chat-pill').length, 0, 'nor a third number in the window');
   shell.fire('hos-chat-counts', { type: 'hos-chat-counts', detail: { unseen: 0, chats: 2 } });
   assert.strictEqual(says(bell), t('notifications.channel'), 'none waiting: no number, whatever is unread');
   assert.strictEqual(says(band), t('chat_box.button') + ', ' + t('chat_box.unread_conversations', { count: '2' }), 'a conversation unread: the chat button\'s');

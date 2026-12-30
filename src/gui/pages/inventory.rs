@@ -3315,7 +3315,7 @@ fn equipment_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tre
     for row in slots.chunks(per_row) {
         ui.horizontal(|ui| {
             for (slot_id, label) in row {
-                let worn: Option<String> = state.player.outfit.equipped.get(slot_id).cloned();
+                let worn: Option<String> = state.player.outfit.equipped.get(slot_id).filter(|id| *id != humanity_core::cosmetics::NOTHING).cloned();
                 let lent = state.player.outfit.lent.iter().find(|l| worn.is_none() && l.slot == *slot_id).map(|l| l.thing.0.clone());
                 let loan = lent.as_ref().map(|_| Loan::Lent).or_else(|| state.player.outfit.borrowed.contains_key(slot_id).then_some(Loan::Borrowed));
                 let display = worn.as_ref().or(lent.as_ref()).map(|id| state.prefs.item_registry.items.get(id).map(|d| d.name.clone()).unwrap_or_else(|| id.clone()));

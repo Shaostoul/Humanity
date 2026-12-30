@@ -42,7 +42,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use egui::{Color32, RichText};
-use humanity_core::i18n::{t, tf, tn};
+use humanity_core::i18n::{add_sentence, t, tf, tn};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards, Button, Hint};
@@ -388,10 +388,19 @@ fn say(ui: &mut egui::Ui, theme: &Theme, text: &str, color: Color32) {
     ui.label(RichText::new(text).size(theme.font_size_small).color(color));
 }
 
-/// The title and its hint.
-fn heading(ui: &mut egui::Ui, theme: &Theme) {
+/// The title and its hint, with `note` on the end of the hint, brighter.
+fn heading(ui: &mut egui::Ui, theme: &Theme, note: Option<&str>) {
     ui.label(RichText::new(t("where_you_live.title")).size(theme.font_size_body).strong().color(theme.text_primary()));
-    say(ui, theme, t("where_you_live.hint"), theme.text_muted());
+    let hint = t("where_you_live.hint");
+    let mut words = hint.to_string();
+    if let Some(note) = note {
+        add_sentence(&mut words, note);
+    }
+    let mut job = egui::text::LayoutJob::default();
+    let small = egui::FontId::proportional(theme.font_size_small);
+    job.append(hint, 0.0, egui::TextFormat::simple(small.clone(), theme.text_muted()));
+    job.append(&words[hint.len()..], 0.0, egui::TextFormat::simple(small, theme.text_primary()));
+    ui.label(job);
 }
 
 /// The household sub-choice for `start` ("A family of three" / "Just you"), when it has two or
@@ -501,7 +510,7 @@ fn kind_grid(ui: &mut egui::Ui, theme: &Theme, place: Place, kinds: &[Kind], mut
 /// (`Start::dev`; none ships since the room program's six were deleted on 2026-12-11) are listed
 /// too; outside it they are not shown.
 pub fn draw_choice(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, dev: bool) -> Choice {
-    heading(ui, theme);
+    heading(ui, theme, None);
     ui.add_space(theme.spacing_sm);
     let picked = draft_choice(starts);
     let kinds: Vec<Kind> = starts
@@ -576,7 +585,11 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
                     say(ui, theme, t("where_you_live.refused_not_open"), theme.warning());
                     ui.add_space(theme.spacing_xs);
                 }
-                heading(ui, theme);
+                // Read before one is picked (data/server/homes.ron `may_reset`): the short words, on the end of the hint, since the picker's column
+                // has no room for a line of its own (showroom_tests.rs `the_picker_reads_evenly_at_the_operators_size`). All of it stands on
+                // Your home (home_map.rs).
+                let reset = a.may_reset && (a.open != Some(false) || a.held_for_you.is_some());
+                heading(ui, theme, reset.then(|| t("home_map.may_reset_short")));
                 if a.starts.is_empty() && a.refused.is_none() {
                     say(ui, theme, t("where_you_live.none_offered"), theme.text_secondary());
                 }
@@ -631,7 +644,11 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
                 say(ui, theme, &line, theme.warning());
             } else if a.chose && a.plot.is_some() {
                 ui.add_space(theme.spacing_xs);
-                say(ui, theme, t("where_you_live.chosen"), theme.success());
+                let mut line = t("where_you_live.chosen").to_string();
+                if a.may_reset {
+                    add_sentence(&mut line, t("home_map.may_reset_short"));
+                }
+                say(ui, theme, &line, theme.success());
             }
             if asking {
                 say(ui, theme, t("where_you_live.asking"), theme.text_secondary());

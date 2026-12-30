@@ -44,7 +44,7 @@ The choices marked **Recommended** are the defaults built unless the operator sa
 Files: Shared Files becomes its "Files" filter). A grid of tiles: pictures and screenshots as
 thumbnails, videos with a play mark and their length, 3D models with a model mark (a preview
 render is a later increment). Click opens the existing image viewer, the media player, or the model
-viewer. Filters: by **category**, by **kind** (pictures, videos, models, files), by **person**, and
+viewer. Filters: by **category**, by **kind** (pictures, videos, models, homes since 2026-12-25, files), by **person**, and
 a search over titles.
 
 ## Putting something on it
@@ -180,7 +180,7 @@ over a later-added column goes after the ALTER block, CLAUDE.md BUG-046):
   NULL, title TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '', category_id INTEGER
   NOT NULL, kind TEXT NOT NULL, labels TEXT NOT NULL DEFAULT '', visibility TEXT NOT NULL DEFAULT
   'public', featured INTEGER NOT NULL DEFAULT 0, size_bytes INTEGER NOT NULL, views INTEGER NOT NULL
-  DEFAULT 0, created_at INTEGER NOT NULL)`. `kind` is `picture`, `video`, `model` or `file`, from
+  DEFAULT 0, created_at INTEGER NOT NULL)`. `kind` is `picture`, `video`, `model`, `home` (since 2026-12-25, [home-showcase.md](home-showcase.md)) or `file`, from
   the file's type; `labels` the comma-joined subset of `spoiler`, `flashing`, `graphic` (the list
   lives in one place: data, not code); `visibility` `public` or `members`.
 - `media_categories (id INTEGER PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT
@@ -287,7 +287,7 @@ the nav, the page-parity lint satisfied). Shared Files stays as it is; the Media
 
 **The page.**
 - A strip of featured items at the top when there are any.
-- Filters: category (from `GET /api/media/categories`), kind (Pictures, Videos, Models, Files), a
+- Filters: category (from `GET /api/media/categories`), kind (Pictures, Videos, Models, Homes, Files), a
   person (by name, from the list's uploader names), "My picks", and a search box over titles.
 - A grid of tiles, newest first, paged by "More" (`before`): pictures and video posters as
   thumbnails (until increment 4's previews, the picture itself, loaded under the chat's

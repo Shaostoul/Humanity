@@ -490,7 +490,7 @@ The game has a little of this, mostly in what crafting leaves behind.
   melts Scrap Metal into Steel Beads, and the ship's stores give out a Lens. But
   the creatures whose loot includes Scrap Metal
   (the robots, and the goblin, in `data/creatures.csv`) never appear in
-  the world by themselves; only the Dev page's spawn tool, in the Dev
+  the world by themselves; only the Cheats page's spawn tool, in the Dev
   play mode, can place one.
 - **The recycler takes things apart.** One stands in the pod below the
   home you start in. A tool that wears out leaves its metal in your

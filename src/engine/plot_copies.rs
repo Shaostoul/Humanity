@@ -337,7 +337,8 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     let views: Vec<_> = ways.iter().map(|w| view.into_local(w.turn, w.off)).collect();
     let camera = state.camera.seen_from().as_dvec3();
     let seen: Vec<Seen> = ways.iter().zip(&views).map(|(&to_render, view)| Seen { eye: to_render.back().point(camera), view, to_render }).collect();
-    let maps = state.gui_state.tools.maps.was_open;
+    // Nor any of it round the figure of the Characters screen, which stands in the hidden home.
+    let maps = state.gui_state.tools.maps.was_open || state.gui_state.build.showroom_active;
     let alone = crate::engine::home_look::by_itself(&state.gui_state);
     let detail = crate::engine::zone_view::detail(state);
     // The homes this game draws whole, which stand on the first ring.

@@ -180,6 +180,8 @@ pub(crate) struct EngineState {
     /// anchor (not the camera), home walking moves the camera - both
     /// deltas are measured against the prev_* twins below.
     pub(crate) stride_accum: f32,
+    /// How many steps have sounded: which take of the step's sound plays next (frame_audio.rs).
+    pub(crate) steps_heard: u32,
     pub(crate) prev_stride_anchor: glam::DVec3,
     pub(crate) prev_stride_cam: glam::Vec3,
     /// Dev test-light COUNT from the showcase lights:N hook (clustering
@@ -770,6 +772,8 @@ pub(crate) struct EngineState {
     pub(crate) fps_spawn: Vec3,
     /// Loaded character-select showroom backdrops. (v0.441)
     pub(crate) showroom_backdrops: Vec<humanity_core::showroom::Backdrop>,
+    /// The Characters screen's lamps and camera, from the time it was last opened (engine/showroom_stage.rs).
+    pub(crate) showroom_stage: Option<humanity_core::showroom::Stage>,
     /// The showroom ground disc (mesh, material), material rebuilt on backdrop change.
     pub(crate) showroom_ground: Option<(usize, usize)>,
     /// The showroom planet-body sphere mesh (v0.449): used instead of the flat disc when

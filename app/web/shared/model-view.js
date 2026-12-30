@@ -55,6 +55,8 @@
   const MAX_PITCH = 89 * Math.PI / 180;
   // Radians turned per point dragged, and zoom per point scrolled (d *= exp(-points * this)).
   const TURN_PER_POINT = 0.008;
+  /** One press of an arrow key turns the model as far as a drag of this many points; a held key repeats it. */
+  const KEY_TURN = 12;
   const ZOOM_PER_POINT = 0.0015;
 
   // The three studio lights: direction towards the light in view space, colour, intensity.
@@ -1369,7 +1371,8 @@ void main() {
    * fetchBytes(signal) -> Promise<ArrayBuffer>, sizeWords (the page's own, else this file's),
    * background ([r, g, b] from 0 to 1; else
    * the theme's card colour), renderer(canvas) (a stand-in drawer, for tests; the page leaves it
-   * out). Returns {close(), phase(), camera()}.
+   * out). For a page that puts the model beside words of its own (spec-sheet.js): waiting (said while it
+   * loads), line (said under it), height() (its height in points). Returns {close(), phase(), camera()}.
    */
   function open(container, opts) {
     const o = opts || {};
@@ -1393,6 +1396,7 @@ void main() {
     const stage = el('div', 'model-view-stage', 'position:relative;width:100%;height:240px;background:var(--bg-card);border:var(--line);border-radius:var(--radius);overflow:hidden;user-select:none;-webkit-user-select:none;');
     const canvas = el('canvas', 'model-view-canvas', 'display:none;width:100%;height:100%;touch-action:none;cursor:grab;');
     canvas.setAttribute('aria-label', name);
+    canvas.tabIndex = 0; // reached with Tab, for the arrow keys
     const message = el('p', 'model-view-message', 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;margin:0;padding:var(--space-lg);font-size:var(--text-sm);color:var(--text-muted);');
     const line = el('p', 'model-view-line', 'margin:var(--space-sm) 0 0;font-size:var(--text-xs);color:var(--text-muted);');
     // The model inspector's parts (docs/design/model-inspector.md): its lines over the picture, Inspect
@@ -1446,6 +1450,7 @@ void main() {
     }
     /** The view's height in points: 0.62 of its width, 160 to 480 (the desktop's). */
     function viewHeight() {
+      if (typeof o.height === 'function') return Math.max(1, o.height());
       return Math.min(480, Math.max(160, viewWidth() * 0.62));
     }
     /** The canvas's own size on the page in points (inside the stage's border), once it is shown. */
@@ -1584,12 +1589,22 @@ void main() {
       invalidate();
     }
     const noMenu = (e) => { if (e.cancelable) e.preventDefault(); };
+    // The arrow keys turn it, once it is clicked or reached with Tab (the desktop's, model_view/mod.rs).
+    const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    function onKey(e) {
+      const way = ARROWS[e.key];
+      if (!way || !cam || e.ctrlKey || e.altKey || e.metaKey) return;
+      e.preventDefault();
+      cam = orbitCamera(cam, way[0] * KEY_TURN, way[1] * KEY_TURN);
+      invalidate();
+    }
     canvas.addEventListener('pointerdown', onDown);
     canvas.addEventListener('pointermove', onMove);
     canvas.addEventListener('pointerup', onUp);
     canvas.addEventListener('pointercancel', onUp);
     canvas.addEventListener('wheel', onWheel, { passive: false });
     canvas.addEventListener('dblclick', reset);
+    canvas.addEventListener('keydown', onKey);
     canvas.addEventListener('contextmenu', noMenu);
 
     // ── The model inspector (docs/design/model-inspector.md; the desktop's inspect_view.rs) ──
@@ -1768,7 +1783,7 @@ void main() {
       phase = 'shown';
       message.style.display = 'none';
       canvas.style.display = 'block';
-      line.textContent = fill(WORDS.shown, { name, triangles: thousands(model.triangles) });
+      line.textContent = o.line || fill(WORDS.shown, { name, triangles: thousands(model.triangles) });
       if (inspection) { bar.style.display = 'flex'; setInspecting(false); }
       fitHeight();
       if (typeof root.ResizeObserver === 'function') {
@@ -1797,7 +1812,7 @@ void main() {
       if (!renderer) { fail(WORDS.noGraphics); return; }
       renderer.onRestored = () => { dirty = true; invalidate(); };
       phase = 'fetching';
-      say(fill(WORDS.fetching, { name, size: words(size) }));
+      say(o.waiting || fill(WORDS.fetching, { name, size: words(size) }));
       const conventionsWait = MI ? loadConventions() : null;
       let bytes = null;
       try {
@@ -1811,7 +1826,7 @@ void main() {
       }
       if (closed) return;
       phase = 'reading';
-      say(WORDS.reading);
+      say(o.waiting || WORDS.reading);
       await nextFrame(win);
       if (closed) return;
       try {

@@ -458,6 +458,9 @@ pub struct HomeAnswer {
     /// nothing of homes (too busy, no ship).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub open: Option<bool>,
+    /// With `open`: homes here may be reset later, and whoever picks one is told so (data/server/homes.ron `may_reset`).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub may_reset: bool,
     /// The plot of the home held for them, while they live elsewhere or nowhere: they may move there at any time, homes open or not.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub held_for_you: Option<String>,

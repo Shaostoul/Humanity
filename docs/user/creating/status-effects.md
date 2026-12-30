@@ -86,7 +86,7 @@ it starts. Well Nourished starts when you eat until you are well fed.
    Against the header: lasts 1800 seconds (half an hour), makes you 1.1 times as fast.
 3. **Change `speed:1.1:multiply` to `speed:1.25:multiply`.** Change nothing else on the line.
 4. **Save** (Ctrl+S). No restart is needed: the running game reads the file again about a third of
-   a second later, and a message at the corner of the screen says "Data files read again:
+   a second later, and a message on the screen says "Data files read again:
    status_effects.csv."
 5. **Eat a proper meal**, until your Satiation is high. Press I: the Avatar page's **Effects:**
    line now shows Well Fed and Well Nourished with their time left, and you walk a quarter faster
@@ -149,7 +149,7 @@ effect of type `disease` or `wound` does to the body, but what *starts* an illne
 again about a third of a second after you save it. An effect you already have follows its new row at
 once (its speed change, its damage and its healing) and keeps the time it had left; a new duration
 counts from the next time it starts. If you save a file the game cannot read, it keeps the effects
-it had and the message at the corner of the screen says why.
+it had and the message on the screen says why.
 
 **`food_system.ron` and the files in `data/medical/`: restart the game.** The meal grades (which
 effects a meal starts) and the illnesses, wounds and treatments are read when the game starts and

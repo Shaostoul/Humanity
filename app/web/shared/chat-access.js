@@ -133,24 +133,10 @@
     return { reads, more };
   }
 
-  /**
-   * How long the room `id` keeps its messages, for the same line (BUG-469): a word key and what goes
-   * in it, or null while this server's `days` (GET /api/server-operator, `room_message_days`) are
-   * not known. 0 days: kept until somebody deletes them, and so is everything in #announcements on
-   * any server (storage/channels.rs `expire_messages_in`). The desktop app's twin: `kept_words`
-   * (src/gui/pages/chat/access.rs).
-   */
-  function keptWords(id, days) {
-    if (typeof days !== 'number' || !isFinite(days)) return null;
-    if (days <= 0 || id === 'announcements') return { key: 'chat.kept_always' };
-    if (days === 365) return { key: 'chat.kept_year' };
-    return days === 1 ? { key: 'chat.kept_day' } : { key: 'chat.kept_days', vars: { days } };
-  }
-
   const api = {
     READ_LEVELS, POST_LEVELS, RANKS, LINKS_BELOW_VERIFIED, MAIN_CHANNEL,
     readLevel, postLevel, normalizedPost, mayRead, mayPost, rankForMember,
-    linksIn, carriesAttachment, massMention, postRefusal, showsLinks, staffOnly, readPurpose, audienceKeys, keptWords,
+    linksIn, carriesAttachment, massMention, postRefusal, showsLinks, staffOnly, readPurpose, audienceKeys,
   };
   if (typeof window !== 'undefined') window.HosChatAccess = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

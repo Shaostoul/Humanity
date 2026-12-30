@@ -27,14 +27,14 @@ survival chains that teach most of the body and food activities).
 ## 0. In plain words
 
 - The game is one world, and inside it there are about ninety things a person can *do*: grow food,
-  cook it, keep animals, mine, smelt, build, wire a home, drive, look after their body, trade,
+  cook it, keep animals, mine, smelt, build, wire a home, drive, look after their body,
   vote, make music. Each of those is an **activity**. The operator calls them minigames.
 - **93 activities** are catalogued in nine families. **26 are live** (you can do them now and a
   simulation decides the result), **37 partial** (some of it runs, usually as a menu click instead
   of the real procedure), **16 designed** (a design document plans it) and **14 ideas** (counted
   2026-12-23).
 - No activity is compulsory. Each one is the hands-on way to meet a need; a person who would rather
-  not play it can buy the result, automate it, share it with a group, or have it handled in the
+  not play it can take the result from the ship's stores, automate it, share it with a group, or have it handled in the
   background.
 - The best next activities are the ones that **use up something the game already makes**: cooking
   and preserving for the garden's harvest, slag uses for the smelter's waste, repair for the parts

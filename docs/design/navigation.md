@@ -700,7 +700,8 @@ says where it goes and why (CLAUDE.md, "Dual-UI parity": a gap is documented, ne
 | `/onboarding` | (deleted) | none | **Merged 2026-12-22** into Tasks, whose suggested cards were the same chains; they show there with no account too. Start here on the front door, and Mission's Get oriented, open Tasks. |
 | `/ops` | Operations and monitoring | Dev > Ops (the website's row) | One-sided for now; its desktop twin is the Servers page's Yours part (health, actions, the console). |
 | `/download` | Download the desktop app | Play (the website's Play opens it) | One-sided by nature: the desktop app is what it downloads; its twin is Settings > Updates. |
-| `/hi` | The printed card's QR address | none | One-sided by nature: a card's address, never in a menu. |
+| `/hi` | The printed card's QR address; it forwards to the front page (2026-12-28) | none | One-sided by nature: a card's address, never in a menu. |
+| `/start` | The search and "What brought you here?" (front-door.md), the front page until 2026-12-28 | the title screen | Opened by the front page's one quiet link, never in a menu. |
 
 **Website pages whose desktop twin has another name or shape** (both exist; listed so nothing
 reads as a gap): `/server-settings` is Server Settings > ADMIN (one name for both since 2026-12-11, question 11); `/websites` is the

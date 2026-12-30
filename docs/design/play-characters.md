@@ -109,10 +109,12 @@ pairing is never a dead end.
 "My Homestead (new)", both preselected; the bar reads "Enter as Wanderer -> My Homestead
 (new)". One click in, same as today's implicit `NEW_HOMESTEAD` row but legible.
 
+(Checked against the code 2026-12-29: the editor is one column on the right, with Done at its top.)
 **Appearance editing.** "Edit look" opens the existing focused appearance editor (mode 1) over
 the same 3D stage; Done returns to the picker instead of the world (a small return-to flag).
-The Backdrop selector moves there: it is stage dressing, not launch flow. The bedroom
-wardrobe (mode 2) is untouched.
+The Backdrop selector moves there: it is stage dressing, not launch flow. Since 2026-12-29 the
+wardrobe (mode 2) is a tab beside it, wherever the editor was opened from; a home's wardrobe
+still opens it directly.
 
 **Pairing validity (first increment).** A local character stays bound to its own home until the
 character/world file split ships, and picking a character still previews it via

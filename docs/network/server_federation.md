@@ -327,7 +327,7 @@ Clicking a server switches the WebSocket connection and loads that server's chan
   (after a save, or on connect when the copy out there shows more than you now allow), and goes to
   the servers linked with that one (see Signed Profile Replication above).
 - Name uniqueness: per-server reservation + optional on-chain global names (see `docs/design/identity.md`).
-- Block list is client-side and applies across all servers.
+- The block list applies across all servers. Your app carries it out; each server you use keeps a sealed copy it cannot read, so your other devices with the same recovery phrase have the same list (since 2026-12-24).
 
 ---
 

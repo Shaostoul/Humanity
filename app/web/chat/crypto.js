@@ -601,12 +601,9 @@ const CTL_FILES = '[[hum:files:v1]]';
 // (chat-social.js ingestDmControl), so one is never stored, listed or shown as a message.
 // Pinned to native CTL_ORG and to /shared/org-mail.js by scripts/tests/org-mail-web.test.js.
 const CTL_ORG = '[[hum:org:v1]]';
-// Block's notes to myself, [[hum:block:v1]]<key> and [[hum:unblock:v1]]<key>
-// (step C, 2026-10-09), are CTL_BLOCK and CTL_UNBLOCK in /shared/block.js,
-// pinned to native by scripts/tests/block-web.test.js; pqBuildSelfNote below
-// seals one. The note carrying the choice for each friend between my devices,
+// The note carrying the choice for each friend between my devices,
 // [[hum:choice:v1]]<friend key>/<may> (10n, 2026-10-10), is CTL_CHOICE in
-// /shared/friend-pass.js (with its builder and reader), sealed the same way.
+// /shared/friend-pass.js (with its builder and reader), sealed by pqBuildSelfNote below.
 // The always-allow list's note to myself, [[hum:quiet-allow:v1]]<key>/on or /off
 // (notifications rung 3, 2026-11-01), is in /shared/notify-rules.js (allowNoteText, allowNoteParse),
 // applied by chat-notify.js screenAllowNote and sealed the same way.
@@ -691,7 +688,8 @@ async function pqBuildContactRequest(partnerKey, myNameWord) {
     if (!pass) return null;
     const text = contactRequestText(myNameWord, pass.cert);
     if (!text) return null;
-    const built = await pqBuildDmPuts(text, partnerKey, Date.now());
+    const at = window.hosDmStore && hosDmStore.ready ? hosDmStore.dateFor(partnerKey) : Date.now();
+    const built = await pqBuildDmPuts(text, partnerKey, at);
     if (!built) return null;
     built.recipientPut.contact_request = true;
     return { ...built, serial: pass.serial, may: pass.may };
@@ -715,6 +713,11 @@ function _hexToBytes(hex) {
  *
  * With `opts.selfOnly` (a note to myself, `partnerKey` my own key) only the
  * copy sealed to me is built: recipientPut is null.
+ *
+ * Null too for somebody I blocked, also when I did so while this was being
+ * sealed: nothing is ever sent to them (docs/design/blocking-and-safe-mode.md
+ * 10d). Only a report I press Send on goes to a group's creator all the same
+ * (`opts.report`).
  */
 async function pqBuildDmPuts(text, partnerKey, ts, opts) {
   try {
@@ -761,6 +764,7 @@ async function pqBuildDmPuts(text, partnerKey, ts, opts) {
     const envRecipient = await sealTo(peerKyber);
     const envSelf = await sealTo(myKyberPublicBase64);
     if (!envRecipient || !envSelf) return null;
+    if (!(opts && opts.report) && window.hosDmStore && hosDmStore.ready && hosDmStore.isBlocked(partnerKey)) return null;
     const recipientPut = { type: 'dm_put', to: partnerKey, content: envRecipient };
     // Attach the recipient's friendship certificate when we hold one
     // (follows removal 2026-08-24): certified mail rides the friend lane;
@@ -851,7 +855,7 @@ async function pqBuildGroupReport(fields) {
       const why = creator && typeof hosKeyCards !== 'undefined' ? hosKeyCards.refusalText(creator) : null;
       return { error: why ? i18n.t('chat.report_web.creator_refused', { why }) : i18n.t('chat.report_web.creator_no_card') };
     }
-    const dm = await pqBuildDmPuts(built.text, creator, Date.now());
+    const dm = await pqBuildDmPuts(built.text, creator, Date.now(), { report: true });
     if (!dm || !dm.recipientPut) return { error: i18n.t('chat.report_web.not_ready') };
     dm.recipientPut.group_report = true;
     return { put: dm.recipientPut, inner: dm.inner, text: built.text };

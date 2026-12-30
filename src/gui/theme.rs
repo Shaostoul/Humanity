@@ -20,6 +20,8 @@ pub mod eyes;
 pub mod drawing;
 /// The drawing of what lies behind the pages.
 pub mod ground;
+/// The colour of each person's name and picture.
+pub mod people;
 /// What a control does under the pointer.
 pub mod pointed;
 /// The ready-made looks.
@@ -193,6 +195,12 @@ pub struct Theme {
     pub emoji_outline: C,
     #[serde(default = "default_emoji_outline_width")]
     pub emoji_outline_width: f32,
+    // Each person's own colour, on their picture and their name (theme/people.rs): how strong it is, of 1,
+    // and how light, from black at 0 to white at 1.
+    #[serde(default = "default_person_strength")]
+    pub person_strength: f32,
+    #[serde(default = "default_person_light")]
+    pub person_light: f32,
     /// How every icon is drawn, and the look of its own any icon was given, by its name (icon_look.rs).
     #[serde(default)]
     pub icons: icon_look::IconLook,
@@ -1228,6 +1236,8 @@ fn default_chart_7() -> C { (0.5961, 0.5294, 0.9373, 1.0) } // #9887ef
 fn default_chart_8() -> C { (0.9216, 0.3843, 0.3882, 1.0) } // #eb6263
 fn default_emoji_outline() -> C { (0.92, 0.92, 0.95, 0.55) } // a faint near-white edge round each emoji
 fn default_emoji_outline_width() -> f32 { 1.0 }
+fn default_person_strength() -> f32 { 0.35 }
+fn default_person_light() -> f32 { 0.72 }
 fn default_axis_x() -> C { (0.90, 0.30, 0.26, 1.0) } // an x axis: red
 fn default_axis_y() -> C { (0.40, 0.82, 0.32, 1.0) } // a y axis (up): green
 fn default_axis_z() -> C { (0.32, 0.56, 0.96, 1.0) } // a z axis (front): blue
@@ -1433,6 +1443,8 @@ pub(crate) fn default_theme() -> Theme {
         chart_8: default_chart_8(),
         emoji_outline: default_emoji_outline(),
         emoji_outline_width: default_emoji_outline_width(),
+        person_strength: default_person_strength(),
+        person_light: default_person_light(),
         icons: Default::default(),
         icons_own: Default::default(),
         text: Default::default(),

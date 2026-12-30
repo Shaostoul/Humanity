@@ -340,9 +340,9 @@ pub(crate) fn mark_room(theme: &Theme, msg: &crate::gui::ChatMessage, me: &str) 
 /// The glyph of the sent mark (one the app's font draws; icon_glyph_lint).
 pub(crate) const MARK: &str = "\u{2713}";
 
-/// The sent mark, quiet, just left of the message's time (`pill`, the rect it is drawn in), in the
-/// room the line kept for it ([`mark_room`]),
-/// with its words for a screen reader and its hint, by key.
+/// The sent mark, in the green of what went well (2026-12-25: grey, it read as somebody being verified), just
+/// left of the message's time (`pill`, the rect it is drawn in), in the room the line kept for it
+/// ([`mark_room`]), with its words for a screen reader and its hint, by key.
 pub(crate) fn draw_mark(ui: &mut egui::Ui, theme: &Theme, pill: Rect, id: egui::Id) {
     use crate::gui::widgets::hint::Hint;
     let size = theme.font_size_small;
@@ -350,7 +350,7 @@ pub(crate) fn draw_mark(ui: &mut egui::Ui, theme: &Theme, pill: Rect, id: egui::
     let words = humanity_core::i18n::t("chat.sent_mark");
     let resp = ui.interact(rect, id, egui::Sense::hover());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, words));
-    ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, MARK, egui::FontId::proportional(size), theme.text_muted());
+    ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, MARK, egui::FontId::proportional(size), theme.success());
     let _ = resp.hint("chat.sent_mark_hint");
 }
 

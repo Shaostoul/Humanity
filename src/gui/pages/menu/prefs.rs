@@ -41,11 +41,9 @@ pub enum TopBar {
 /// The top menu's saved choices (`GuiState.shell.nav`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct NavPrefs {
+    /// How the buttons show, in every top bar and in the four corners' columns: icon and name unless "How buttons show"
+    /// says otherwise (13.36, the operator, 2026-12-28, of the names under the columns' icons: "Yes, make it normal").
     pub display: NavDisplayMode,
-    /// How the four corners' own buttons show (13.23): their icons alone unless chosen otherwise, the
-    /// operator's pick of the two pictures (2026-12-21: "I actually like the one with the with small
-    /// texture"). `None` is that default; "How buttons show" sets it while the corners are on.
-    pub corner_display: Option<NavDisplayMode>,
     /// The breadcrumb's separator by id; empty is the file's default.
     pub separator: String,
     /// The top bar chosen; `None` is this device's own ([`menu_bar_on`]).
@@ -59,11 +57,6 @@ pub struct NavPrefs {
     /// The realm whose table of contents the Menu page shows, by id: set by a corner, cleared by the
     /// Menu button (every page). For the run only, never saved.
     pub realm: Option<String>,
-}
-
-/// How the corners' buttons show ([`NavPrefs::corner_display`]): the choice, else the icons alone.
-pub fn corner_display(choice: Option<NavDisplayMode>) -> NavDisplayMode {
-    choice.unwrap_or(NavDisplayMode::IconOnly)
 }
 
 /// The top bar in force: the choice, else this device's own (the one-row bar on a phone, the two

@@ -29,7 +29,7 @@
 use super::*;
 use crate::gui::GuiPage;
 use crate::notifications::{self as n, list::Entry};
-use humanity_core::i18n::t;
+use humanity_core::i18n::{t, t_dyn};
 
 /// The open channel's id while the Notices show: a colon, so it can never be a server's room (a
 /// relay takes only letters, digits, `-` and `_` in a room's name, src/relay/relay.rs).
@@ -60,7 +60,7 @@ pub(super) fn draw_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let resp = resp.hint("notifications.channel_hint");
     let unseen = state.updates.notify.list.unseen();
     let words = t("notifications.channel");
-    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, is_active, crate::gui::widgets::chat_button::label_for(words, unseen)));
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, is_active, crate::gui::widgets::chat_button::notices_by_group(words, state.updates.notify.list.unseen_by_group())));
     if ui.is_rect_visible(rect) {
         // As the scratch pad's row: the open one a wash of its accent with a bar at its edge, hover
         // and rest the shared surfaces. The accent is the theme's own.
@@ -104,7 +104,8 @@ pub(super) fn draw_header(ui: &mut egui::Ui, theme: &Theme) {
 }
 
 /// The list, where a conversation would be (the Chat page's centre, the chat box's): the note that
-/// it is kept only for the run, Clear, and the entries newest first, each opening its conversation.
+/// it is kept only for the run, Clear, and the entries, each opening its conversation: the two groups the
+/// bell counts apart (from people, from the game; 2026-12-25), each under its heading, newest first.
 /// `in_box`: drawn in the chat box, so an entry's conversation opens there.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, in_box: bool) {
     // Seen means it was shown: every frame it draws, so a new one arriving now is seen at once.
@@ -133,9 +134,16 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, in_bo
         // A finger's flick keeps it scrolling (widgets/fling.rs), as every page's list does.
         let reduce = state.prefs.settings.reduce_motion;
         crate::gui::widgets::fling::vertical(ui, "chat_notices_list", reduce, ScrollArea::vertical().id_salt("chat_notices_list").auto_shrink([false, false]), |ui| {
-            for (i, e) in state.updates.notify.list.entries().enumerate() {
-                if entry_row(ui, theme, state, file, e, show, i) {
-                    picked = Some(e.clone());
+            for (g, group) in file.groups.iter().enumerate() {
+                let mut headed = false;
+                for (i, e) in state.updates.notify.list.entries().enumerate().filter(|(_, e)| file.group_of(&e.kind) == g) {
+                    if !std::mem::replace(&mut headed, true) {
+                        ui.add_space(theme.spacing_sm);
+                        widgets::subsection_label(ui, theme, t_dyn(&group.label));
+                    }
+                    if entry_row(ui, theme, state, file, e, show, i) {
+                        picked = Some(e.clone());
+                    }
                 }
             }
         });

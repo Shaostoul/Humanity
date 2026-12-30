@@ -616,7 +616,7 @@ mod tests {
         let src = std::fs::read_to_string(root.join("src/relay/handlers/msg_handlers.rs")).unwrap().replace("\r\n", "\n");
         let join = &src[src.find("pub async fn handle_game_join").unwrap()..];
         let lock = join.find("let mut world = state.game_world.write().await;").expect("the join takes the write lock");
-        let assign = join.find("world.assign_home(").expect("the join claims a plot");
+        let assign = join.find("world.assign_home(").expect("the join looks up their home");
         let check = join[lock..].find("erased_account_remembered(my_key)").map(|i| lock + i);
         assert!(
             check.is_some_and(|c| c < assign),

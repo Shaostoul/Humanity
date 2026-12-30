@@ -103,16 +103,21 @@
     // Past that the ribs, the deep arches and the front wall's bars are lines painted on the glass, as
     // wide as they look from where you stand, so nothing is gained by drawing them further. The
     // gutters and columns have no such stand-in, so they are drawn until they are half a pixel: the
-    // whole ring; so are the spokes and the lifts to the axis. A role the plan lays out as bars or posts
-    // round the axis can be added (rings of members, such as the hoop ribs, cannot yet).
+    // whole ring. A role the plan lays out as bars or posts round the axis can be added (rings of
+    // members, such as the hoop ribs, cannot yet).
+    //
+    // NO SPOKES: the rings float on magnets in the still ring between them (still_ring.ron; master
+    // plan 1.29: "No spokes, no cables", 2026-12-24), so the way through the middle is open. The
+    // operator, 2026-12-29, of the 113 spokes and 37 lifts to the axis still drawn at each ring:
+    // "No ships could fly through that with the nested colony spaceships". The plan still counts them
+    // (crates/humanity-ship/src/ship_gen/parts.rs) until the eight still towers take their place;
+    // (role: "spokes", from_px: 0.5) and (role: "spoke_lifts", from_px: 0.5) here would draw them.
     members: [
         (role: "roof_ribs", from_px: 1.5),
         (role: "roof_arches", from_px: 1.5),
         (role: "front_bars", from_px: 1.5),
         (role: "gutters", from_px: 0.5),
         (role: "roof_columns", from_px: 0.5),
-        (role: "spokes", from_px: 0.5),
-        (role: "spoke_lifts", from_px: 0.5),
         (role: "observatory_bars", from_px: 0.5),
     ],
     materials: [
@@ -138,7 +143,9 @@
         (role: "disc_hub", material: "painted_tank_wall", natural: Some("bare_steel")),
         (role: "disc_hub_dome", material: "glass_dome", thickness_m: Some(0.06)),
         (role: "disc_pier", material: "dock_steel", natural: Some("bare_steel")),
-        (role: "disc_figure", material: "marking_white", natural: Some("bare_aluminum")),
+        (role: "disc_figure", material: "marking_dark"),
+        (role: "disc_glow", material: "glow_paint"),
+        (role: "disc_edge", material: "hazard_stripes"),
         (role: "disc_crane", material: "crane_yellow"),
         (role: "disc_cradle", material: "dark_bronze_steel", natural: Some("bare_steel")),
         (role: "disc_water_tank", material: "tank_blue", natural: Some("bare_aluminum")),

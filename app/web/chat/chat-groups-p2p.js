@@ -1154,8 +1154,7 @@
     };
   }
   /** Can the group on screen take a message now? Says why not (no group key yet). */
-  function p2pGroupCanSend() {
-    const ag = window.activeP2pGroup;
+  function p2pGroupCanSend(ag = window.activeP2pGroup) {
     if (!ag) return false;
     if (!ag.epochKey) {
       if (typeof addNotice === 'function') addNotice(i18n.t('chat.groups_web.waiting_key'), 'orange', 6);
@@ -1165,15 +1164,14 @@
   }
 
   /**
-   * Send `text` as an encrypted message in the group on screen: a typed
-   * message, or a file's [[hum:file:v1]] marker (chat-ui.js
-   * sendComposedContent routes the attachment paths here, 10k). True when it
-   * was sent; false (having said why) when it was not.
+   * Send `text` as an encrypted message in the group on screen, or in `ag`, the
+   * one that was as Send was pressed (BUG-749): a typed message, or a file's
+   * [[hum:file:v1]] marker (chat-ui.js sendComposedContent routes the attachment
+   * paths here, 10k). True when it was sent; false (having said why) when it was not.
    */
-  async function sendToActiveP2pGroup(text) {
-    const ag = window.activeP2pGroup;
+  async function sendToActiveP2pGroup(text, ag = window.activeP2pGroup) {
     if (!ag || !text) return false;
-    if (!p2pGroupCanSend()) return false;
+    if (!p2pGroupCanSend(ag)) return false;
     try {
       await sendGroupMessage(ag.id, ag.epoch || 1, ag.epochKey, text);
     } catch (e) {
@@ -1186,7 +1184,7 @@
     // Optimistic local echo so the user sees their message land
     // immediately, the next poll-refresh reconciles with what the relay
     // stored (dedup by author_fp + created_at).
-    addGroupMessage(window.myName || i18n.t('chat_find.you'), text, Date.now(), myKey, false);
+    if (window.activeP2pGroup && window.activeP2pGroup.id === ag.id) addGroupMessage(window.myName || i18n.t('chat_find.you'), text, Date.now(), myKey, false);
     _p2pRefresh();
     return true;
   }
@@ -1215,11 +1213,11 @@
       if (takeWebsiteCommand(text) || stopPrivateCommand(text)) return;
       // Never my recovery phrase (step F, chat-warnings.js): stopped, the text stays to edit.
       if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(text)) return;
-      if (!p2pGroupCanSend()) return;
+      if (!p2pGroupCanSend(ag)) return;
       input.disabled = true;
       if (sendBtn) sendBtn.disabled = true;
       try {
-        if (await sendToActiveP2pGroup(text)) {
+        if (await sendToActiveP2pGroup(text, ag) && input.value.trim() === text) {
           input.value = '';
           input.style.height = 'auto';
         }

@@ -15,7 +15,7 @@
 //
 // Nobody is told who lives where (plan 3.11): the server answers about the asker's own plot and
 // gives counts, and this window reads only those fields of the answer (`plot`, `starts`, `chose`,
-// `refused`, `message`, `open`, `held_for_you`, `away_days`, `went`, `guests`), so nothing else an answer carried could reach the screen.
+// `refused`, `message`, `open`, `may_reset`, `held_for_you`, `away_days`, `went`, `guests`), so nothing else an answer carried could reach the screen.
 //
 // Transport: the chat's own signed-in socket, as chat-fleet.js. Sends `game_home_request` (where do I
 // live, what is free), `game_choose_home` {start} (give me a home of this kind, while I hold none) and
@@ -73,7 +73,7 @@
 
   // ── The answer, read ────────────────────────────────────────────────────────
 
-  // The last answer shown ({plot, starts, chose, refused, message, open, held_for_you, away_days, went, guests}), and what is being
+  // The last answer shown ({plot, starts, chose, refused, message, open, may_reset, held_for_you, away_days, went, guests}), and what is being
   // asked: null, 'request', TELLING (who may come in), or the id of the start being chosen (a-z, 0-9, - and _ only).
   var TELLING = '!who';
   var shown = null;
@@ -113,6 +113,7 @@
       refused: text(game.refused),
       message: text(game.message),
       open: game.open !== false,
+      may_reset: game.may_reset === true,
       held_for_you: text(game.held_for_you),
       away_days: whole(game.away_days),
       went: game.went && typeof game.went === 'object' ? { days: whole(game.went.days), kept: whole(game.went.kept) } : null,
@@ -139,7 +140,7 @@
   // was shown before, so the choices do not vanish under its sentence.
   function merged(answer, before) {
     if (answer.refused && !answer.plot && !answer.starts.length && before) {
-      return { plot: before.plot, starts: before.starts, chose: false, refused: answer.refused, message: answer.message, open: before.open, held_for_you: before.held_for_you, away_days: before.away_days, went: before.went, guests: before.guests };
+      return { plot: before.plot, starts: before.starts, chose: false, refused: answer.refused, message: answer.message, open: before.open, may_reset: before.may_reset, held_for_you: before.held_for_you, away_days: before.away_days, went: before.went, guests: before.guests };
     }
     return answer;
   }
@@ -358,6 +359,8 @@
         body.appendChild(el('h3', 'fleet-headline', T('where_you_live.no_home_here')));
         if (shown.held_for_you) body.appendChild(el('p', '', T('home_map.held_for_you', { held: addressOf(shown.held_for_you) })));
         else if (!shown.open) body.appendChild(el('p', '', T('where_you_live.refused_not_open')));
+        // Said before one is picked, as on the Your home page's map.
+        if (shown.may_reset && (shown.open || shown.held_for_you)) body.appendChild(el('p', '', T('home_map.may_reset')));
         if (shown.starts.length) {
           shown.starts.forEach(function (s) { body.appendChild(startRow(s)); });
           var choosing = el('p', 'gameadmin-hint', T('chat.home_web.choosing'));
@@ -369,7 +372,10 @@
       }
       if (shown.away_days) body.appendChild(el('p', 'gameadmin-hint', T('where_you_live.away_rule', { days: shown.away_days })));
       if (shown.refused) status = (i18n.getLanguage() === 'en' && shown.message) || T('where_you_live.refused_' + shown.refused);
-      else if (shown.chose && shown.plot) status = T('where_you_live.chosen');
+      else if (shown.chose && shown.plot) {
+        status = T('where_you_live.chosen');
+        if (shown.may_reset) status = i18n.t('common.two_sentences', { first: status, second: T('home_map.may_reset_short') });
+      }
     }
     if (asking === 'request') status = T('where_you_live.asking');
     else if (asking === TELLING) status = T('household.who_telling');

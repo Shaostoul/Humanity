@@ -57,6 +57,8 @@
     chart_8: (0.9216, 0.3843, 0.3882, 1.0),
     emoji_outline: (0.92, 0.92, 0.95, 0.55),
     emoji_outline_width: 1.0,
+    person_strength: 0.35,
+    person_light: 0.72,
     icons: (
         line: 3.0,
         size: 1.0,

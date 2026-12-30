@@ -200,6 +200,26 @@
     return out;
   }
 
+  /** How many can be connected: what the server found by itself, and the owner's own number in its place. */
+  function floodRoom(box, view, drawn) {
+    const room = view.room || {}, fixed = view.settings.connections || 0, found = room.found || 0;
+    const n = function (v) { return Number(v || 0).toLocaleString('en-US'); };
+    const by = t('flood.room_by_' + (['memory', 'open_files'].indexOf(room.by) < 0 ? 'not_known' : room.by));
+    const send = function (most) { run('flood.connections', { most: most }, 'flood-status', drawn); };
+    box.appendChild(hint(el('h3', { text: t('flood.room_title') }), 'flood.room_hint'));
+    box.appendChild(small(t(fixed ? 'flood.room_fixed' : 'flood.room_found', { connected: n(room.connected), most: n(fixed), found: n(found), by: by })));
+    if (fixed > found) box.appendChild(el('p', { cls: 'srv-status err', text: t('flood.room_over') }));
+    const boxes = { most: floodBox(fixed || found, 'flood.room_most_hint') };
+    const other = fixed ? btn('secondary', 'flood.room_let_it', 'flood.room_let_it_hint', function () { send(0); })
+      : btn('secondary', 'flood.room_fix_found', 'flood.room_fix_found_hint', function () { send(found); });
+    if (!fixed) other.textContent = t('flood.room_fix_found', { found: n(found) });
+    box.appendChild(el('div', { cls: 'srv-row' }, [
+      el('label', { cls: 'srv-row' }, [el('span', { text: t('flood.room_most') }), boxes.most]),
+      btn('primary', 'flood.room_fix', 'flood.room_fix_hint', function () { const typed = floodTyped(boxes); if ('most' in typed) send(typed.most); }),
+      other,
+    ]));
+  }
+
   function renderFlood(view) {
     const box = document.getElementById('flood-view');
     if (!box || !view || !view.settings) return;
@@ -210,6 +230,7 @@
     box.appendChild(small(t('flood.slots', { newcomers: s.newcomers || 0, known: s.known || 0, opening: s.opening || 0, max: s.max || 0, reserved: s.reserved || 0 })));
     box.appendChild(small(t('flood.counts', { asked: c.puzzles_asked || 0, answered: c.puzzles_answered || 0, refused: c.puzzles_refused || 0, no_room: c.refused_no_room || 0, held: c.messages_held || 0 })));
     const drawn = function (r) { renderFlood(r.data); };
+    floodRoom(box, view, drawn);
     // The attack switch.
     const sw = el('div', { cls: 'srv-row' }, [el('span', { text: t('flood.switch_label') })]);
     ['auto', 'on', 'off'].forEach(function (k) {
@@ -257,7 +278,7 @@
   // twin is src/gui/pages/server_settings/world_line.rs, the same fields in the same order) ──
 
   const LINE_NUMBERS = ['people', 'address_share_percent', 'friends_share_percent', 'turn_seconds', 'kept_minutes', 'idle_minutes_in_line', 'idle_minutes_always'];
-  const LINE_SWITCHES = ['staff_go_ahead', 'members_go_ahead'];
+  const LINE_SWITCHES = ['verified_only', 'staff_go_ahead', 'members_go_ahead'];
 
   function renderLine(view) {
     const box = document.getElementById('line-view');
@@ -275,8 +296,9 @@
       return el('label', { cls: 'srv-row' }, [on, el('span', { text: t('line_admin.' + name) })]);
     });
     const save = btn('primary', 'line_admin.save', 'line_admin.save_hint', function () { run('line.set', floodTyped(boxes), 'line-status', drawn); });
+    const room = view.full === true ? [small(t('line_admin.room_full'))] : Number.isInteger(view.room_now) ? [small(t('line_admin.room', { people: view.room_now }))] : [];
     const fewer = Number.isInteger(view.people_now) ? [small(t('line_admin.traffic_fewer', { people: view.people_now }))] : [];
-    box.replaceChildren(el('p', { text: t('line_admin.now', { inside: view.in_world || 0, waiting: view.waiting || 0 }) }), ...fewer, small(t('line_admin.cost')),
+    box.replaceChildren(el('p', { text: t('line_admin.now', { inside: view.in_world || 0, waiting: view.waiting || 0 }) }), ...room, ...fewer, small(t('line_admin.cost')),
       numbers, ...switches, small(t('line_admin.empty_keeps')), el('div', { cls: 'srv-row' }, [save]));
   }
 
@@ -325,15 +347,48 @@
     run('traffic.status', {}, 'traffic-status', function (r) { status('traffic-status', '', true); renderTraffic(r.data); });
   }
 
-  // ── Homes of people who stay away (2026-12-24, docs/design/ship-homes-and-logistics.md question 19; the desktop's
-  // twin is src/gui/pages/server_settings/homes.rs, the same field) ──
+  // ── Homes: open or not, the map of them, how long one is kept, whom one is held for and the numbers kept aside (2026-12-24,
+  // docs/design/ship-homes-and-logistics.md questions 19 and 20; the desktop's twin is src/gui/pages/server_settings/homes.rs, the same fields) ──
+
+  /** A held home as a person reads it: "2 Street 18, home 1"; what was typed for one this ship does not have. */
+  function heldHome(h) {
+    if (!h.number) return t('homes_admin.no_such_home', { home: h.home });
+    return t(h.ring > 1 ? 'home_map.address_ring_home' : 'home_map.address_home', { address: h.address, ring: h.ring, n: h.number });
+  }
 
   function renderHomes(view) {
     const box = document.getElementById('homes-view');
     if (!box || !view || !view.rules) return;
+    const drawn = function (r) { renderHomes(r.data); };
+    const switches = ['open', 'may_reset', 'map'].map(function (name) {
+      const on = hint(el('input', { type: 'checkbox', cls: 'hos-check' }), 'homes_admin.' + name + '_hint');
+      on.checked = view.rules[name] === true;
+      on.addEventListener('change', function () { run('homes.set', { [name]: on.checked }, 'homes-status', drawn); });
+      return el('label', { cls: 'srv-row' }, [on, el('span', { text: t('homes_admin.' + name) })]);
+    });
     const boxes = { away_days: floodBox(view.rules.away_days, 'homes_admin.away_days_hint') };
-    const save = btn('primary', 'line_admin.save', 'line_admin.save_hint', function () { run('homes.set', floodTyped(boxes), 'homes-status', function (r) { renderHomes(r.data); }); });
-    box.replaceChildren(el('div', { cls: 'srv-fields' }, [el('label', {}, [el('span', { text: t('homes_admin.away_days') }), boxes.away_days])]), el('div', { cls: 'srv-row' }, [save]));
+    const save = btn('primary', 'line_admin.save', 'line_admin.save_hint', function () { run('homes.set', floodTyped(boxes), 'homes-status', drawn); });
+    const hold = function (inputs) { run('homes.hold', inputs, 'homes-status', drawn); };
+    const held = (view.held || []).map(function (h) {
+      const words = t('homes_admin.held_row', { home: heldHome(h), person: h.person });
+      return el('div', { cls: 'srv-row' }, [el('span', { text: words }), btn('secondary', 'homes_admin.let_go', 'homes_admin.let_go_hint', function () { hold({ home: h.home }); })]);
+    });
+    const who = {};
+    const fields = el('div', { cls: 'srv-fields' }, ['home', 'person'].map(function (name) {
+      who[name] = hint(el('input', { type: 'text', cls: 'hos-text' }), 'homes_admin.' + name + '_hint');
+      return el('label', {}, [el('span', { text: t('homes_admin.' + name) }), who[name]]);
+    }));
+    const give = btn('secondary', 'homes_admin.hold', 'homes_admin.hold_hint', function () {
+      const inputs = { home: who.home.value.trim(), person: who.person.value.trim() };
+      if (inputs.home && inputs.person) hold(inputs);
+    });
+    const aside = hint(el('textarea', { cls: 'hos-text', rows: '3', 'aria-label': t('homes_admin.aside_title') }), 'homes_admin.aside_hint');
+    aside.value = view.aside || '';
+    const keep = btn('secondary', 'homes_admin.aside_keep', 'homes_admin.aside_keep_hint', function () { run('homes.aside', { numbers: aside.value.trim() }, 'homes-status', drawn); });
+    box.replaceChildren(...switches, small(t(view.fixed ? 'homes_admin.numbers_stay' : 'homes_admin.numbers_may_change')), small(t('homes_admin.away_rule')),
+      el('div', { cls: 'srv-fields' }, [el('label', {}, [el('span', { text: t('homes_admin.away_days') }), boxes.away_days])]), el('div', { cls: 'srv-row' }, [save]),
+      el('h3', { text: t('homes_admin.held_title') }), small(t('homes_admin.held_intro')), ...held, fields, el('div', { cls: 'srv-row' }, [give]),
+      el('h3', { text: t('homes_admin.aside_title') }), small(t('homes_admin.aside_intro')), aside, el('div', { cls: 'srv-row' }, [keep]));
   }
 
   function loadHomes() {
@@ -536,6 +591,23 @@
    * Draw the table from the server's `view`. `kept` maps a channel id to the levels picked for it
    * that a Save could not set ({ read, post }), shown again so nothing picked is lost.
    */
+  /**
+   * The "Keep messages" line under a room's row, or under the table for the server's own time:
+   * the picker, and before Save what a shorter time deletes. `then(minutes)` is how long messages
+   * would be kept, `warn(minutes)` the words when that is less than `now`.
+   */
+  function keepLine(label, name, own, server, hintKey, now, warn, changed) {
+    const K = window.HosKeepTime;
+    const said = el('span', { cls: 'channel-keep-warn' });
+    const pick = K.picker(own, server, name, hintKey, function () { say(); changed(); });
+    const say = function () {
+      const then = K.kept(pick.value(), server === null ? 0 : server);
+      said.textContent = K.shortens(now, then) ? warn(K.words(then)) : '';
+    };
+    say();
+    return { value: pick.value, el: el('div', { cls: 'channel-keep' }, [el('span', { cls: 'srv-small', text: label }), pick.el, said]) };
+  }
+
   function renderChannels(view, kept) {
     const list = document.getElementById('channels-list');
     if (!list || !window.i18n) return;
@@ -565,6 +637,7 @@
     ]);
     const rows = [];
     const refresh = function () { save.disabled = !rows.some(function (r) { return r.changed(); }); };
+    const serverKeeps = Number(view && view.server_keep_minutes) || 0;
     channels.forEach(function (c) {
       const read = levelPicker(reads, c.read_level, 'admin.channels_read_hint');
       const post = levelPicker(posts, c.post_level, 'admin.channels_post_hint');
@@ -575,18 +648,38 @@
       window.i18n.hint(length, 'server_settings.page.channel_max_chars_box_hint');
       length.setAttribute('aria-label', '#' + c.name + ': ' + t('server_settings.page.col_max_chars'));
       length.value = String(own);
+      // The text pinned at the channel's top (2026-12-24): a line of its own under the row, as the
+      // desktop app's, the whole table wide.
+      const pinned = el('textarea', { cls: 'hos-text channel-pinned-text', rows: '2', maxlength: String((view && view.pinned_text_ceiling) || 1000), placeholder: t('server_settings.page.pinned_text') });
+      window.i18n.hint(pinned, 'server_settings.page.pinned_text_hint');
+      pinned.setAttribute('aria-label', '#' + c.name + ': ' + t('server_settings.page.pinned_text'));
+      const text = String(c.pinned_text || '');
+      pinned.value = text;
+      // The heading it stands under in the list of rooms (2026-12-24, /shared/room-headings.js).
+      const heading = el('input', { type: 'text', cls: 'hos-text channel-heading', maxlength: String((view && view.heading_ceiling) || 40) });
+      window.i18n.hint(heading, 'server_settings.page.heading_hint');
+      heading.setAttribute('aria-label', '#' + c.name + ': ' + t('server_settings.page.heading'));
+      const under = String(c.heading || '');
+      heading.value = under;
       const k = kept && kept[c.id];
-      if (k) { read.value = k.read; post.value = k.post; if (k.max != null) length.value = String(k.max); }
+      if (k) { read.value = k.read; post.value = k.post; pinned.value = k.pinned; heading.value = k.heading; if (k.max != null) length.value = String(k.max); }
       const maxChars = function () { return Math.max(0, Math.min(ceiling, Math.floor(Number(length.value) || 0))); };
+      // How long it keeps its messages (2026-12-24): a time of its own, forever, or the server's.
+      const keeps = typeof c.keep_minutes === 'number' ? c.keep_minutes : null;
+      const keep = keepLine(t('keep_time.label'), '#' + c.name + ': ' + t('keep_time.label'), k ? k.keep : keeps, serverKeeps, 'keep_time.room_hint',
+        window.HosKeepTime.kept(keeps, serverKeeps), function (time) { return t('keep_time.shorter_room', { name: c.name, time: time }); }, refresh);
       const row = {
-        c: c, read: read, post: post, maxChars: maxChars,
-        changed: function () { return read.value !== c.read_level || post.value !== c.post_level || maxChars() !== own; },
+        c: c, read: read, post: post, maxChars: maxChars, keep: keep.value,
+        pinned: function () { return pinned.value.trim(); }, heading: function () { return heading.value.trim(); },
+        changed: function () { return read.value !== c.read_level || post.value !== c.post_level || maxChars() !== own || pinned.value.trim() !== text || keep.value() !== keeps || heading.value.trim() !== under; },
       };
       rows.push(row);
       read.addEventListener('change', refresh);
       post.addEventListener('change', refresh);
       length.addEventListener('input', refresh);
       length.addEventListener('change', refresh);
+      pinned.addEventListener('input', refresh);
+      heading.addEventListener('input', refresh);
       grid.appendChild(el('div', { cls: 'channel-access-row', role: 'row', 'data-channel': c.id }, [
         el('span', { cls: 'srv-name', role: 'cell', text: '#' + c.name }),
         el('span', { role: 'cell' }, [read]),
@@ -594,7 +687,15 @@
         el('span', { role: 'cell' }, [length]),
         el('span', { role: 'cell' }),
       ]));
+      grid.appendChild(el('div', { cls: 'channel-pinned-row', role: 'row' }, [el('span', { role: 'cell' }, [
+        pinned, keep.el, el('div', { cls: 'channel-under' }, [el('span', { cls: 'srv-small', text: t('server_settings.page.heading') }), heading]),
+      ])]));
     });
+    // The server's own time, for every room without one: `c` is null for it.
+    const all = keepLine(t('keep_time.server_label'), t('keep_time.server_label'), kept && '' in kept ? kept[''].keep : serverKeeps, null, 'keep_time.server_hint',
+      serverKeeps, function (time) { return t('keep_time.shorter_server', { time: time }); }, refresh);
+    rows.push({ c: null, keep: all.value, changed: function () { return all.value() !== serverKeeps; } });
+    grid.appendChild(el('div', { cls: 'channel-pinned-row', role: 'row' }, [el('span', { role: 'cell' }, [all.el])]));
     save.addEventListener('click', function () { saveChannels(rows); });
     refresh();
     list.appendChild(grid);
@@ -610,6 +711,18 @@
     const kept = {};
     let latest = null;
     for (const r of changed) {
+      const keep = r.keep();
+      if (!r.c) {
+        try {
+          const res = await A.adminRun('channels.keep', { minutes: keep });
+          if (res && res.data) latest = res.data;
+          lines.push({ ok: true, text: t('keep_time.server_saved', { time: window.HosKeepTime.words(keep) }) });
+        } catch (e) {
+          kept[''] = { keep: keep };
+          lines.push({ ok: false, text: t('keep_time.server_not_saved', { why: e && e.message ? e.message : String(e) }) });
+        }
+        continue;
+      }
       const read = r.read.value;
       const post = r.post.value;
       const max = r.maxChars();
@@ -619,6 +732,14 @@
       if (read !== r.c.read_level) what.push(t('chat.level_read_label'));
       if (post !== r.c.post_level) what.push(t('chat.level_post_label'));
       if (length) what.push(t('server_settings.page.col_max_chars'));
+      const text = r.pinned();
+      const pinned = text !== String(r.c.pinned_text || '');
+      if (pinned) what.push(t('server_settings.page.pinned_text'));
+      const keeps = keep !== (typeof r.c.keep_minutes === 'number' ? r.c.keep_minutes : null);
+      if (keeps) what.push(t('keep_time.label'));
+      const heading = r.heading();
+      const moved = heading !== String(r.c.heading || '');
+      if (moved) what.push(t('server_settings.page.heading'));
       try {
         if (levels) {
           const res = await A.adminRun('channels.access', { channel: r.c.id, read: read, post: post });
@@ -628,9 +749,21 @@
           const res = await A.adminRun('channels.length', { channel: r.c.id, max_chars: max });
           if (res && res.data) latest = res.data;
         }
+        if (pinned) {
+          const res = await A.adminRun('channels.pinned_text', { channel: r.c.id, text: text });
+          if (res && res.data) latest = res.data;
+        }
+        if (keeps) {
+          const res = await A.adminRun('channels.keep', { channel: r.c.id, minutes: keep === null ? window.HosKeepTime.AS_SERVER : keep });
+          if (res && res.data) latest = res.data;
+        }
+        if (moved) {
+          const res = await A.adminRun('channels.heading', { channel: r.c.id, heading: heading });
+          if (res && res.data) latest = res.data;
+        }
         lines.push({ ok: true, text: t('server_settings.page.channels_saved_row', { name: r.c.name, what: what.join(t('common.list_separator')) }) });
       } catch (e) {
-        kept[r.c.id] = { read: read, post: post, max: max };
+        kept[r.c.id] = { read: read, post: post, max: max, pinned: text, keep: keep, heading: heading };
         lines.push({ ok: false, text: t('server_settings.page.channels_not_saved_row', { name: r.c.name, why: e && e.message ? e.message : String(e) }) });
       }
     }

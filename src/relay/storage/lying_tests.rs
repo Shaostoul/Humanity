@@ -21,8 +21,8 @@ fn goods(item: &str) -> Goods {
     Goods { item: item.into(), qty: 2, wear: 7, quality: 3, age_s: 100.0 }
 }
 
-fn thing(key: &str, id: &str, item: &str) -> Lying {
-    Lying { id: id.into(), goods: goods(item), at: [1.0, 2.0, 3.0], by: key.to_uppercase(), by_key: key.into(), lent: false }
+fn thing(key: &str, id: &str, item: &str) -> Laid {
+    Laid { id: id.into(), goods: goods(item), at: [1.0, 2.0, 3.0], by: key.to_uppercase(), by_key: key.into(), lent: false }
 }
 
 /// `key` puts `item` down `s` seconds after the first moment, as their game's `id`: its id there, and what came home for it.
@@ -62,7 +62,7 @@ fn a_thing_is_in_one_place() {
     let (db, rules) = (db("one_place"), Rules::default());
     let (id, over) = lies(&db, "ada", "d1", "bread_0", 0, &rules);
     assert!(over.is_empty() && id != "d1", "it has an id of the server's own");
-    assert_eq!(db.all_lying().unwrap(), [Lying { id: id.clone(), ..thing("ada", "d1", "bread_0") }]);
+    assert_eq!(db.all_lying().unwrap(), [Laid { id: id.clone(), ..thing("ada", "d1", "bread_0") }]);
     // Said again, because the answer was lost.
     assert_eq!(db.put_down("home-ada", thing("ada", "d1", "bread_0"), None, at(5), &rules, &is_food).unwrap(), PutDown::Already);
     assert_eq!(db.all_lying().unwrap().len(), 1);

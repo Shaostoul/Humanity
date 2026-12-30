@@ -374,8 +374,8 @@ function ownProfileSettled() {
 }
 
 // Changes waiting from before this connection go once the server's copy has been heard, once per
-// socket: not again on every copy that comes back (a bio the server tidies, its HTML taken out, never
-// matches exactly, and would otherwise go every 30 seconds).
+// socket: not again on every copy that comes back (a bio the server tidies, a space put in
+// after a "<", never matches exactly, and would otherwise go every 30 seconds).
 let waitingPushedOnce = false;
 
 /** A new socket (app.js openSocket): nothing goes until this one has heard the server's copy, and
@@ -739,7 +739,7 @@ function showViewProfileCard(name, publicKey, profile) {
   } else if (isBot) {
     html += '<span class="identicon-large" style="font-size:48px;line-height:64px;display:inline-block;width:64px;text-align:center;">🤖</span>';
   } else if (identiconSrc) {
-    html += '<img src="' + identiconSrc + '" class="identicon-large" alt="">';
+    html += '<img src="' + identiconSrc + '" class="identicon-large"' + HosPersonColor.style(HosPersonColor.hueOfKey(publicKey), 'picture') + ' alt="">';
   }
 
   // Look up role badge.
@@ -932,7 +932,7 @@ function showViewProfileCard(name, publicKey, profile) {
 // card: Notifications from them (THE rule's from_level), Calls and messages come
 // through quiet hours (the always-allow list, chat-notify.js), Files from them
 // (/shared/person-controls.js fileVerdict, read by chat-dms.js and
-// chat-file-transfer.js), a friend's Message, Call and Trade ticks (chat-social.js
+// chat-file-transfer.js), a friend's Message, Call and Give ticks (chat-social.js
 // setFriendTick, which asks the protected setup's PIN), and their conversation's
 // mute while one holds. Every word by key, every control with its hint. Kept in
 // this browser (hos_person_controls); never told to any server.
@@ -988,7 +988,7 @@ function personControlsHtml(name, publicKey) {
   if (friend && typeof friendTicks === 'function') {
     const ticks = friendTicks(publicKey);
     h += caption('person.may');
-    h += `<div style="margin-top:var(--space-xs);">${tick('may-message', 'person.may_message', 'person.may_message_hint', !!ticks.message)}${tick('may-call', 'person.may_call', 'person.may_call_hint', !!ticks.call)}${tick('may-trade', 'person.may_trade', 'person.may_trade_hint', !!ticks.trade)}</div>`;
+    h += `<div style="margin-top:var(--space-xs);">${tick('may-message', 'person.may_message', 'person.may_message_hint', !!ticks.message)}${tick('may-call', 'person.may_call', 'person.may_call_hint', !!ticks.call)}${tick('may-give', 'person.may_give', 'person.may_give_hint', !!ticks.give)}</div>`;
     h += note(T('person.may_note'));
   } else {
     h += note(T('person.not_friend'));
@@ -1031,7 +1031,7 @@ function wirePersonControls(name, publicKey) {
     if (window.HosChatNotify) HosChatNotify.setAllowed(publicKey, e.target.checked, name);
     redraw();
   });
-  for (const kind of ['message', 'call', 'trade']) {
+  for (const kind of ['message', 'call', 'give']) {
     on('may-' + kind, 'change', async (e) => {
       if (typeof setFriendTick === 'function') await setFriendTick(publicKey, kind, e.target.checked).catch(() => false);
       redraw();
@@ -1760,28 +1760,21 @@ async function doRemoveKeyProtection() {
 // Detects hardware/OS via browser APIs, lets users add overrides, and provides
 // a plain-text "Copy for AI" export so AI assistants know the user's machine.
 
-/** Detect system specs using browser APIs. */
+/** This device as the browser tells it (/shared/this-device.js, which the Apps page reads too),
+    with what only this window shows. */
 function detectSystemSpecs() {
-  let gpuRenderer = null, gpuVendor = null;
-  try {
-    const gl = document.createElement('canvas').getContext('webgl');
-    const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
-    if (ext) {
-      gpuRenderer = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
-      gpuVendor = gl.getParameter(ext.UNMASKED_VENDOR_WEBGL);
-    }
-  } catch (_) { /* WebGL unavailable */ }
+  const d = HosThisDevice.read(window);
   return {
-    os: navigator.platform || 'Unknown',
+    os: [d.system, d.browser].filter(Boolean).join(', ') || 'Unknown',
     userAgent: navigator.userAgent,
-    cpuCores: navigator.hardwareConcurrency || null,
-    ramGB: navigator.deviceMemory || null,
-    gpuRenderer,
-    gpuVendor,
-    screenWidth: screen.width,
-    screenHeight: screen.height,
+    cpuThreads: d.threads,
+    ramGB: d.memoryGB,
+    gpuRenderer: d.graphics,
+    gpuVendor: d.graphicsVendor,
+    screenWidth: d.width,
+    screenHeight: d.height,
     devicePixelRatio: window.devicePixelRatio,
-    colorDepth: screen.colorDepth,
+    colorDepth: d.colourDepth,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     language: navigator.language,
   };
@@ -1805,7 +1798,7 @@ function openSystemInfoModal() {
   const container = document.getElementById('system-info-detected');
   const rows = [
     [i18n.t('chat.system_info.os'), detected.os],
-    [i18n.t('chat.system_info.cpu_cores'), detected.cpuCores || i18n.t('chat.system_info.unknown')],
+    [i18n.t('chat.system_info.cpu_threads'), detected.cpuThreads || i18n.t('chat.system_info.unknown')],
     [i18n.t('chat.system_info.ram'), detected.ramGB || i18n.t('chat.system_info.unknown')],
     [i18n.t('chat.system_info.gpu'), detected.gpuRenderer || i18n.t('chat.system_info.unknown')],
     [i18n.t('chat.system_info.gpu_vendor'), detected.gpuVendor || i18n.t('chat.system_info.unknown')],
@@ -1851,7 +1844,7 @@ function copySystemContext() {
 
   const lines = [i18n.t('chat.system_info.copy_title')];
   if (p.os) lines.push(i18n.t('chat.system_info.copy_os', { os: p.os }));
-  if (p.cpuCores) lines.push(i18n.t('chat.system_info.copy_cpu', { count: p.cpuCores }));
+  if (p.cpuThreads) lines.push(i18n.t('chat.system_info.copy_cpu', { count: p.cpuThreads }));
   if (p.ramGB) lines.push(i18n.t('chat.system_info.copy_ram', { size: p.ramGB }));
   if (p.gpuRenderer) lines.push(i18n.t('chat.system_info.copy_gpu', { gpu: p.gpuRenderer }));
   if (p.gpuVram) lines.push(i18n.t('chat.system_info.copy_vram', { size: p.gpuVram }));

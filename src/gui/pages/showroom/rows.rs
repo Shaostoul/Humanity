@@ -1,0 +1,83 @@
+//! THE LOOK EDITOR'S SECTION NAMES AND SLIDERS (2026-12-29). The operator, with the editor in half a screen: "Section
+//! labels need to stand out more. We need to make the character editor fit properly on a half-screen", and of its
+//! sliders, four lines each: "Do you see how messy the GUI elements are?" Every slider is the same two lines at every
+//! width: its name with its number at the right, then the track between the words of its two ends, all tracks as long.
+
+use std::ops::RangeInclusive;
+
+use egui::{Align, Label, Layout, RichText, Ui};
+
+use super::typed;
+use crate::gui::theme::Theme;
+use crate::gui::widgets::{self, hint::Hint};
+
+/// The share of a row that the word at each end of a track has.
+const END: f32 = 0.2;
+
+/// A section's name, on a bar across the column.
+pub(super) fn section(ui: &mut Ui, theme: &Theme, words: &str) -> egui::Response {
+    ui.add_space(theme.spacing_md);
+    let bar = egui::Frame::NONE.fill(theme.accent().linear_multiply(0.35)).corner_radius(theme.border_radius).inner_margin(egui::Margin::symmetric(8, 4)).show(ui, |ui| {
+        ui.set_min_width(ui.available_width());
+        ui.add(Label::new(RichText::new(words).size(theme.font_size_body * 1.15).strong().color(theme.text_primary())).selectable(false));
+    });
+    ui.add_space(theme.spacing_xs);
+    bar.response
+}
+
+/// The name of a part of a section.
+pub(super) fn part(ui: &mut Ui, theme: &Theme, words: &str) -> egui::Response {
+    ui.add_space(theme.spacing_sm);
+    ui.add(Label::new(RichText::new(words).strong().color(theme.accent())).selectable(false))
+}
+
+/// What a row asks for: its number, then its track.
+pub(super) enum Piece {
+    Number,
+    Track,
+}
+
+/// One slider of the look: its name and its number, then its track between the words of its ends (empty: none).
+/// `draw` puts each piece in and says whether it changed the value.
+pub(super) fn row(ui: &mut Ui, theme: &Theme, name: &str, hint_key: &str, ends: (&str, &str), mut draw: impl FnMut(&mut Ui, Piece) -> bool) -> bool {
+    let mut changed = false;
+    let tall = ui.spacing().interact_size.y;
+    let small = |words: &str| Label::new(RichText::new(words).size(theme.font_size_small).color(theme.text_muted())).selectable(false).truncate();
+    widgets::hint::with_name(ui, name, |ui| {
+        ui.horizontal(|ui| {
+            let room = (ui.available_width() - typed::WIDTH).max(tall);
+            ui.allocate_ui_with_layout(egui::vec2(room, tall), Layout::left_to_right(Align::Center), |ui| {
+                ui.set_min_width(room);
+                ui.add(Label::new(RichText::new(name).color(theme.text_primary())).selectable(false).truncate()).hint_dyn(hint_key);
+            });
+            changed |= draw(ui, Piece::Number);
+        });
+        ui.horizontal(|ui| {
+            let (all, gap) = (ui.available_width(), ui.spacing().item_spacing.x);
+            let end = if ends == ("", "") { 0.0 } else { all * END };
+            let word = |ui: &mut Ui, words: &str, side: Layout| {
+                if end > 0.0 {
+                    ui.allocate_ui_with_layout(egui::vec2(end, tall), side, |ui| {
+                        ui.set_min_width(end);
+                        ui.add(small(words));
+                    });
+                }
+            };
+            word(ui, ends.0, Layout::right_to_left(Align::Center));
+            ui.spacing_mut().slider_width = (all - 2.0 * (end + gap)).max(tall);
+            changed |= draw(ui, Piece::Track);
+            word(ui, ends.1, Layout::left_to_right(Align::Center));
+        });
+    });
+    ui.add_space(theme.spacing_xs);
+    changed
+}
+
+/// A row for a plain value: `middle` is what its number reads as 0, `per` how much one of the number is worth.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn slider(ui: &mut Ui, theme: &Theme, name: &str, hint_key: &str, ends: (&str, &str), v: &mut f32, range: RangeInclusive<f32>, number: (f32, f32, &str)) -> bool {
+    row(ui, theme, name, hint_key, ends, |ui, piece| match piece {
+        Piece::Number => typed::number(ui, v, range.clone(), number.0, number.1, number.2),
+        Piece::Track => widgets::slider(ui, theme, egui::Slider::new(&mut *v, range.clone()).show_value(false)).hint_dyn(hint_key).changed(),
+    })
+}

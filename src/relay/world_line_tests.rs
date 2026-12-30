@@ -437,14 +437,16 @@ fn a_number_from_server_settings_wins_over_the_file() {
     let file = Rules::from_file();
     assert_eq!((file.people, file.idle_minutes_always, file.idle_minutes_in_line), (0, 0, 15), "as shipped: no number of people is set by hand");
     assert_eq!(file.clone().in_range(), file, "a shipped number is out of its range");
-    assert_eq!(Rules::load(&db), file);
+    // (A test's server lets everybody in, storage/mod.rs `homes_open`; as shipped only verified people get in.)
+    assert!(file.verified_only, "as shipped, anybody at all may enter the shared world");
+    assert_eq!(Rules::load(&db), Rules { verified_only: false, ..file });
     let set = |name: &str, value: Value| Rules::change(&db, &[(name.to_string(), value)].into_iter().collect());
     assert_eq!(set("people", json!(80)).unwrap().people, 80);
     let now = set("turn_seconds", json!(5)).unwrap();
     assert_eq!((now.people, now.turn_seconds), (80, 20), "the first change was lost, or the second is out of its range");
     assert!(set("peeple", json!(1)).is_err(), "a name that is no number of ours");
     set("people", json!(0)).unwrap();
-    assert_eq!(crate::relay::owner_rules::changed::<Rules>(&db).keys().collect::<Vec<_>>(), ["turn_seconds"]);
+    assert_eq!(crate::relay::owner_rules::changed::<Rules>(&db).keys().collect::<Vec<_>>(), ["turn_seconds", "verified_only"]);
 }
 
 /// THE SERVER'S OWN LOOK AT IT IS THE LIMIT WHERE THE OWNER SET NONE (world_room.rs), and never more than theirs where they did; while

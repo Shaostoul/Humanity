@@ -103,14 +103,14 @@ fn the_map_says_what_the_plot_under_your_eyes_is_and_whether_you_can_live_there(
     // On a server whose homes are not open yet the map is there to look at: it says when, and no key chooses one.
     gui.homes.homes_not_open = true;
     let hud = looking_at(&gui, &file, &map, "r0-18-0");
-    assert_eq!((hud.over, hud.can_choose, hud.words), (Some(plot("r0-18-0")), None, format!("{address}\n{}", t("flood_day.when"))));
+    assert_eq!((hud.over, hud.can_choose, hud.words), (Some(plot("r0-18-0")), None, format!("{address}\n{}", t("floor_map.not_open"))));
     assert_eq!(looking_at(&gui, &file, &map, "r0-32-0").words, tf("floor_map.yours", &[("address", &address_words("r0-32-0"))]), "your own is still yours");
     let up = see(&gui, &file, Vec3::new(5.0, 1.7, 5.0), Vec3::Y).unwrap();
-    assert_eq!(up.words, format!("{}\n{}", t("floor_map.look_round"), t("flood_day.when")));
+    assert_eq!(up.words, format!("{}\n{}", t("floor_map.look_round"), t("floor_map.not_open")));
     // The same server keeps its map of homes to itself, or has not answered yet: every home's address, and of none that it is
     // free or somebody's.
     gui.homes.rings_unsaid = true;
-    assert_eq!(looking_at(&gui, &file, &map, "r0-18-0").words, format!("{address}\n{}", t("flood_day.when")));
+    assert_eq!(looking_at(&gui, &file, &map, "r0-18-0").words, format!("{address}\n{}", t("floor_map.not_open")));
     gui.homes.homes_not_open = false;
     let hud = looking_at(&gui, &file, &map, "r0-18-0");
     assert_eq!((hud.can_choose, hud.words), (None, address.clone()));
@@ -121,7 +121,13 @@ fn the_map_says_what_the_plot_under_your_eyes_is_and_whether_you_can_live_there(
     gui.homes.rings_mine = None;
     assert_eq!(looking_at(&gui, &file, &map, "r0-18-0").words, tf("floor_map.hold_to_live", &[("key", &"F"), ("address", &address)]));
     gui.prefs.settings.press_once = true;
-    assert_eq!(looking_at(&gui, &file, &map, "r0-18-0").words, tf("floor_map.press_to_live", &[("key", &"F"), ("address", &address)]));
+    let to_live = tf("floor_map.press_to_live", &[("key", &"F"), ("address", &address)]);
+    assert_eq!(looking_at(&gui, &file, &map, "r0-18-0").words, to_live);
+    // On a server that says so they read before they choose that homes may be reset later.
+    let was = std::mem::take(&mut gui.homes.home_map);
+    crate::gui::pages::home_map::tests::made_up(&mut gui.homes.home_map, 0.0, crate::gui::pages::home_map::tests::Day::First);
+    assert_eq!(looking_at(&gui, &file, &map, "r0-18-0").words, format!("{to_live}\n{}", t("home_map.may_reset_short")));
+    gui.homes.home_map = was;
 
     gui.chat.chat_input_active = true;
     let hud = looking_at(&gui, &file, &map, "r0-18-0");

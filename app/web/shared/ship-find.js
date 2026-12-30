@@ -63,7 +63,7 @@
   /** The quickest way from node `from` to node `target` (or to any node of `place`, when it is not
    *  null): Dijkstra over the seconds, as route.rs `Ways::route`. On an open floor every node is joined
    *  to every other by a straight line, which no edge of the file says. Returns {from_place, length_m: the metres
-   *  on foot, time_s, rides, legs: [{by, place, floor, up, m, s}, ...], line: [[x, z, level], ...]} or
+   *  on foot, time_s, rides: [BY.lift, BY.tram] or either or neither, legs: [{by, place, floor, up, m, s}, ...], line: [[x, z, level], ...]} or
    *  null. */
   function quickest(sf, from, target, place) {
     const n = sf.nodes.length;
@@ -139,7 +139,7 @@
         legs.push({ by, place: at, floor, up: by !== BY.across && y > sf.nodes[was][1], m: e[2], s: edgeSeconds(sf, e) });
       }
     }
-    return { from_place: sf.nodes[from][3], length_m, time_s: dist[end], rides: [BY.tram, BY.lift].find((by) => legs.some((l) => l.by === by)) || null, legs, line };
+    return { from_place: sf.nodes[from][3], length_m, time_s: dist[end], rides: [BY.lift, BY.tram].filter((by) => legs.some((l) => l.by === by)), legs, line };
   }
 
   /** THE WAY from find `from` to find `to` (directions.rs `directions`): a way as `quickest` gives it,
@@ -152,7 +152,7 @@
     if (place !== null && place === here) return { not: 'maps.find.arrived' };
     const r = quickest(sf, from.node, to.node, place);
     if (!r) return { not: 'maps.find.no_way' };
-    if (place === null && r.length_m < ARRIVED_M && !r.rides) return { not: 'maps.find.arrived' };
+    if (place === null && r.length_m < ARRIVED_M && !r.rides.length) return { not: 'maps.find.arrived' };
     return r;
   }
 
@@ -162,13 +162,14 @@
     return m < 1000 ? t('maps.find.distance_m', { m: Math.round(m) }) : t('maps.find.distance_km', { km: (Math.round(m / 100) / 10).toFixed(1) });
   }
 
-  /** A way's metres on foot and its minutes, saying so when some of it is by lift or by tram
-   *  (directions.rs `walk_words`). */
+  /** A way's metres on foot and its minutes, naming what it rides and nothing it does not: a lift, a
+   *  tram or both (directions.rs `walk_words`). */
   function walkWords(t, way) {
     const distance = distanceWords(t, way.length_m);
     const minutes = Math.ceil(way.time_s / 60);
-    if (way.rides === BY.tram) return t('maps.find.walk_tram', { distance, minutes });
-    const key = way.rides ? 'maps.find.walk_lift' : 'maps.find.walk';
+    const lift = way.rides.includes(BY.lift);
+    if (way.rides.includes(BY.tram)) return t(lift ? 'maps.find.walk_tram' : 'maps.find.walk_tram_only', { distance, minutes });
+    const key = lift ? 'maps.find.walk_lift' : 'maps.find.walk';
     return minutes <= 1 ? t(key + '_short', { distance }) : t(key, { distance, minutes });
   }
 
@@ -223,6 +224,17 @@
       .sort((a, b) => (b.id === sf.home) - (a.id === sf.home) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   }
 
+  /** The starts as a list to choose from, [{id, name}]: a name two of them share says where each one
+   *  stands. Two that still read the same are a station's pair of lifts, 2.5 m apart: one is listed. */
+  function startNames(t, sf) {
+    const all = starts(sf), seen = new Set();
+    const shared = new Set(all.map((f) => f.name).filter((n) => seen.size === seen.add(n).size));
+    const listed = new Set();
+    return all
+      .map((f) => ({ id: f.id, name: shared.has(f.name) && f.place ? t('maps.find.kind_in', { kind: f.name, place: f.place }) : f.name }))
+      .filter((f) => listed.size !== listed.add(f.name).size);
+  }
+
   /** Draw the way (`way`, from `directions`) and a pin at `find` on the plan's canvas, with the
    *  plan's view ({cx, cz, scale, w, h}) and the level it shows (its ordinal): the part on that level
    *  full, the rest faint and thin; `colours` = {accent, halo, label}. */
@@ -269,7 +281,7 @@
       .then((data) => (root.i18n && root.i18n.texts ? root.i18n.texts('maps/ship_find.json', data) : data));
   }
 
-  const api = { search, quickest, directions, distanceWords, walkWords, legsWords, kindWords, starts, runs, draw, load, ARRIVED_M, BY };
+  const api = { search, quickest, directions, distanceWords, walkWords, legsWords, kindWords, starts, startNames, runs, draw, load, ARRIVED_M, BY };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   } else {

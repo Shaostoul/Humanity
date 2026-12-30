@@ -47,6 +47,7 @@ use self::turns::Turns;
 use self::walker::{Card, Now, Walker};
 use super::flood::KeyId;
 use super::handlers::game_state::GameWorld;
+use super::handlers::names_shown::KnownNames;
 use super::relay::{notice_text, RelayState};
 use super::world_lock::WorldTimes;
 use super::world_room::Late;
@@ -238,6 +239,8 @@ pub struct Crowd {
     ground: RwLock<Arc<Ground>>,
     here: RwLock<Here>,
     crew: RwLock<Arc<Vec<Crew>>>,
+    /// Who is told whose name.
+    pub names: KnownNames,
     /// How many beats there were.
     beats: AtomicU64,
     /// How many times somebody's place changed ([`GameWorld::places_now`]).
@@ -257,6 +260,7 @@ impl Crowd {
             ground: RwLock::new(Arc::new(ground)),
             here: Default::default(),
             crew: Default::default(),
+            names: Default::default(),
             beats: AtomicU64::new(0),
             steps: AtomicU64::new(0),
             visits: Default::default(),

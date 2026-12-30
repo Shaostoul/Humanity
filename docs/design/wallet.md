@@ -371,7 +371,7 @@ CoinGecko's public API.
 - **Identity**, the wallet is NOT the identity: its Ed25519 key is derived from the identity's seed under its own label (`hum/ed25519-wallet/v1`, since 2026-11-19), while the identity is Dilithium3 / ML-DSA-65. Same recovery phrase, same recovery.
 - **Donations**, Donation page shows the server owner's derived Solana address automatically.
 - **Marketplace**, Future: listings can accept SOL/USDC payment directly via wallet.
-- **Game Economy**, Future: in-game currency backed by SPL tokens.
+- **Game**: none. There is no money in the game, so no in-game currency (operator, 2026-12-24: [ship-stores.md](ship-stores.md)).
 - **NFTs**, Future: game items, achievements, certifications as on-chain assets.
 
 ## Legal Disclaimer

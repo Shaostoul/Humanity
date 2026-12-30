@@ -17,7 +17,8 @@ day the fix to the order of stored messages went live on united-humanity.us.
 Where an earlier version of this page claimed more than the code did (groups,
 photos, the order of stored messages, the onion door, friendship passes, how
 long logs are kept), it now says the narrower thing that is true. The marketplace
-and photo sections were checked again on 1 December 2026. Its opening
+and photo sections were checked again on 1 December 2026, and how long rooms
+keep their messages on 26 December 2026. Its opening
 story is now told from the court filings themselves, read on 7 November 2026:
 [our dated research note](https://github.com/Shaostoul/Humanity/blob/main/docs/reference/findings/2026-11-07-take-two-discord-subpoena.md)
 links each one.*
@@ -244,9 +245,10 @@ Two subtler leaks. First, the size of an encrypted message can betray its
 length; a one word "ok" and a long confession look different on the wire even
 when both are unreadable. We now pad every message up to a fixed size bucket
 before encrypting, so a short reply and a full paragraph produce identical
-sized ciphertext. Second, server operators can now set public messages to
-automatically expire after a chosen number of days, so even public history does
-not linger forever, with pinned messages always kept.
+sized ciphertext. Second, messages in rooms are now deleted by themselves: after
+one year unless the server's owner chose another time, from a minute to
+forever, for the whole server or for one room. So even public history need not
+linger forever. Pinned messages are always kept.
 
 ### You choose, and the default is maximum privacy
 

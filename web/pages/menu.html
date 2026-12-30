@@ -29,9 +29,13 @@
        no card round a row: its mark the heading size across, its name at the heading size in
        the strong text colour (the regular weight, as every word in the app), its hint under it at
        the body size; the page you were on tinted with the accent and its 4 px bar at the left. */
-    .menu-head { display: flex; align-items: center; gap: 14px; margin-bottom: var(--space-sm); }
+    .menu-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-bottom: var(--space-sm); }
     .menu-head h1 { margin: 0; font-size: var(--text-xl); font-weight: var(--text-weight); color: var(--text-strong); }
-    .menu-head .hos-lang { margin-left: auto; min-height: var(--touch-target); }
+    .menu-head .hos-lang { margin-left: auto; }
+    /* Where the words are too large for one row, its name goes under them, so the language and the size stay
+       at the top, over everything a page may show below (13.32): the way back from a size too large. */
+    main.hos-page { container-type: inline-size; }
+    @container (max-width: 17rem) { .menu-head h1 { order: 1; flex-basis: 100%; } }
     /* The header's Back: the window colour, egui's control corner, the arrow then the word. */
     .menu-back {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--touch-target); min-width: var(--touch-target);

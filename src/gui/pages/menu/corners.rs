@@ -4,7 +4,7 @@
 //! would stay consistent for what they're for. Instead of squares we could have the buttons at right
 //! angles at the corners icon in the very corner".
 //!
-//! `[◤ Life] /2026:12:22:14:03:09/ [Back][Forward] /Profile/Wallet/      \bell\文A\WIP\ [System ◥]`
+//! `[◤ Life] /2026:12:22:14:03:09/ [Back][Forward] /Profile/Wallet/   \bell\EN\100%\WIP\ [System ◥]`
 //! `[icons ]                    (the page)                      [icons  ]`
 //! `[◣ Play] \door\                                    /chat/ [Society ◢]`
 //!
@@ -32,7 +32,7 @@
 //!   column's width for them, so the page stands between the two and nothing covers it ([`side_bars`]).
 //!   The bars hold only each corner and what follows it: Life the clock, then Back and Forward and the
 //!   tabs of the pages folded together with the one on screen (13.28, parts_strip.rs); System the WIP
-//!   badge, the language button and the bell; Play the door; Society the chat button.
+//!   badge, the size, the language and the bell; Play the door; Society the chat button.
 //! - **Each corner holds its part of a bar, its section** ([`section`], 13.11, the operator's words of
 //!   2026-12-14: "What if we got rid of the full line and instead added slanted end caps to the
 //!   life/play/etc. sections"): its triangle and its word, edged in its realm's colour along the bar's
@@ -41,8 +41,8 @@
 //!   the page's own colour, with no line across them.
 //! - **A band on each corner's slanted end** ([`sliver`]): the unfinished-software warning as a
 //!   yellow WIP band on the top-right one (wip_badge.rs) instead of the strip along the bottom, and past
-//!   it the language button on a darker yellow and the bell on a darker one still, black with no new
-//!   notice ([`TopRightBands`], 13.28); the
+//!   it the size, the language and the bell, each on a darker yellow, the bell black with no new notice
+//!   ([`TopRightBands`], 13.28 and 13.32); the
 //!   chat button on a light cyan band on the bottom-right one ([`chat_band`], 13.12: "the bell could
 //!   be in a slanted sliver like the WIP badge"; the bell's band holds the chat button since 13.17); the date and time on a light pink band on the
 //!   top-left one, just after its word (clock.rs, 13.14: "Let's do the clock on life"); and a
@@ -128,7 +128,7 @@ const SLOPE_GAP: f32 = 4.0;
 const STEPS: usize = 6;
 /// The largest circle a corner's triangle holds, of its side (2 less the root of 2): a round picture's width there.
 const ROUND_SHARE: f32 = 2.0 - std::f32::consts::SQRT_2;
-/// Inside a band, beside what stands on it (the chat button's band; the WIP band has its own, wip_badge.rs).
+/// Inside a band, beside what stands on it.
 const BAND_PAD: f32 = 4.0;
 /// The vignette's paint-only layer, by egui id.
 const VIGNETTE_ID: &str = "nav_realm_vignette";
@@ -271,13 +271,14 @@ pub struct Placed {
 }
 
 /// Every realm's [`Placed`] this pass, in the file's order, the two side bars' widths (0 for a side
-/// with no column), and whether the icons stand alone.
+/// with no column), how the columns' buttons show, and how long each column's slanted end is.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Layout {
     pub placed: Vec<Placed>,
     pub left: f32,
     pub right: f32,
-    pub icons: bool,
+    pub show: rb::Show,
+    pub slant: f32,
 }
 
 /// The corners' layout this pass (13.25): each side's two columns share the window's height
@@ -300,20 +301,26 @@ pub fn layout(ctx: &egui::Context, theme: &Theme, menu: &Menu) -> Arc<Layout> {
 }
 
 /// [`layout`], worked out: the buttons' height both sides share, so their icons stand level; how many
-/// pages each column shows; and each side bar's width, the bars' height for the icons alone.
+/// pages each column shows; and each side bar's width, the bars' height for the icons alone. With each name under its
+/// icon chosen (13.36) every page shows and the slanted ends give way first (realm_buttons.rs `named`); where the window
+/// is too low for that, all four go back to the icons alone.
 fn work_out(ctx: &egui::Context, theme: &Theme, menu: &Menu, screen: Rect, h: f32) -> Layout {
     // A column starts past its corner's triangle, which is the bar's height with the words level.
     let start = side(ctx, theme, menu.file.realms.label_style);
     let held: Vec<rb::Holds> = menu.realms.iter().map(|r| rb::holds(menu, r)).collect();
     let most = menu.file.realms.icon_height;
+    let chosen = rb::display(ctx);
     let mut row = most;
     let mut slots: Vec<Vec<rb::Slot>> = vec![Vec::new(); menu.realms.len()];
+    let mut sides = Vec::new();
     for (top, bottom) in [(Corner::TopLeft, Corner::BottomLeft), (Corner::TopRight, Corner::BottomRight)] {
         let ends = [top, bottom].map(|c| menu.realms.iter().position(|r| r.corner == c));
         let two = ends.map(|i| i.map_or(rb::Holds::default(), |i| held[i]));
         let columns = two.iter().filter(|c| c.count() > 0).count() as f32;
         let gap = if columns > 1.0 { COLUMN_GAP } else { 0.0 };
-        let (tall, shown) = rb::columns(two[0], two[1], screen.height() - 2.0 * start - columns * h - gap, most);
+        let room = screen.height() - 2.0 * start - gap;
+        sides.push(rb::Side { buttons: two[0].count() + two[1].count(), columns, room });
+        let (tall, shown) = rb::columns(two[0], two[1], room - columns * h, most);
         row = row.min(tall);
         for (i, shown) in ends.into_iter().zip(shown) {
             if let Some(i) = i {
@@ -321,13 +328,31 @@ fn work_out(ctx: &egui::Context, theme: &Theme, menu: &Menu, screen: Rect, h: f3
             }
         }
     }
-    // One side bar's width, with the names or the icons alone.
-    let width = |left: bool, names: bool| {
-        let mine = menu.realms.iter().zip(&slots).filter(|(r, s)| r.corner.left() == left && !s.is_empty());
-        mine.map(|(r, s)| if names { rb::names_width(ctx, theme, r, s).max(h) } else { h }).fold(0.0, f32::max)
+    let mut slant = h;
+    let mut show = match chosen {
+        crate::gui::NavDisplayMode::TextOnly => rb::Show::Words,
+        _ => rb::Show::Icons,
     };
-    let names = rb::display(ctx).show_label() && width(true, true) + width(false, true) <= screen.width() * NAMES_SHARE;
-    let (left, right) = (width(true, names), width(false, names));
+    let widest = menu.file.realms.names_width.max(h);
+    let both = chosen == crate::gui::NavDisplayMode::Both && screen.width() >= menu.file.realms.names_from;
+    if let Some((tall, end)) = both.then(|| rb::named(&sides, h, rb::named_least(theme), most)).flatten() {
+        (row, slant, show) = (tall, end, rb::Show::Under);
+        slots = held.iter().map(|c| c.slots(c.pages)).collect();
+    }
+    // One side bar's width: the icons' own, or what the names ask.
+    let width = |left: bool, show: rb::Show| {
+        let mine = menu.realms.iter().zip(&slots).filter(|(r, s)| r.corner.left() == left && !s.is_empty());
+        let one = |r: &NavRealm, s: &[rb::Slot]| match show {
+            rb::Show::Icons => h,
+            rb::Show::Words => rb::names_width(ctx, theme, r, s).max(h),
+            rb::Show::Under => rb::under_width(ctx, theme, r, s, row).clamp(h, widest),
+        };
+        mine.map(|(r, s)| one(r, s)).fold(0.0, f32::max)
+    };
+    if width(true, show) + width(false, show) > screen.width() * NAMES_SHARE {
+        show = rb::Show::Icons;
+    }
+    let (left, right) = (width(true, show), width(false, show));
     let placed = menu
         .realms
         .iter()
@@ -342,12 +367,12 @@ fn work_out(ctx: &egui::Context, theme: &Theme, menu: &Menu, screen: Rect, h: f3
                 }
             };
             let at = |from: f32, to: f32| Rect::from_x_y_ranges(xs.clone(), ys(from, to));
-            let column = (!slots.is_empty()).then(|| at(0.0, slots.len() as f32 * row + h));
+            let column = (!slots.is_empty()).then(|| at(0.0, slots.len() as f32 * row + slant));
             let spots = slots.into_iter().enumerate().map(|(k, s)| (s, at(k as f32 * row, (k + 1) as f32 * row))).collect();
             Placed { own: own_cell(ctx, theme, menu, r), spots, column }
         })
         .collect();
-    Layout { placed, left, right, icons: !names }
+    Layout { placed, left, right, show, slant }
 }
 
 /// One realm's corner alone ([`cell`], its word measured): its click area with the words level.
@@ -383,7 +408,7 @@ pub fn section(screen: Rect, c: Corner, bar: f32, reach: f32) -> [Pos2; 4] {
 }
 
 /// A band `w` wide along the outside of a section's slanted end, its inner side the slant itself: the
-/// clock, Back and Forward on the top-left corner's section ([`TopLeftBands`]), the WIP badge, the language button and the bell on
+/// clock, Back and Forward on the top-left corner's section ([`TopLeftBands`]), the WIP badge, the size, the language and the bell on
 /// the top-right one ([`TopRightBands`]), the door on the bottom-left one (door.rs) and the chat button on
 /// the bottom-right one ([`chat_band`]). Its points in the order of
 /// [`section`]'s: the slant's window end, the band's, then the band's and the slant's inner ends; so a
@@ -429,10 +454,13 @@ impl TopLeftBands {
 
 /// The bands on the top-right corner's slanted end, each on the outside of the one before (13.28,
 /// 2026-12-23, the operator: "add the language selector to the left of the WIP button ... Then to the
-/// left of that the notifcation bell").
+/// left of that the notifcation bell"; 13.32, 2026-12-25: "add the UI scale button to the right of the
+/// language button ... to the left of wip", all of them as narrow as WIP's and turned like it).
 pub struct TopRightBands {
     /// The unfinished-software warning (wip_badge.rs), on every version before 1.0.
     pub wip: Option<[Pos2; 4]>,
+    /// The size of everything (size_button.rs).
+    pub size: [Pos2; 4],
     /// The language button (language_button.rs).
     pub language: [Pos2; 4],
     /// The bell (bell.rs), the last: the pop-up notices come out from under it.
@@ -440,13 +468,57 @@ pub struct TopRightBands {
 }
 
 impl TopRightBands {
-    /// The three on `section`, the top-right corner's.
+    /// Them on `section`, the top-right corner's.
     pub fn of(ctx: &egui::Context, theme: &Theme, section: &[Pos2; 4]) -> Self {
-        let icon = icon_band_width(ctx, theme);
-        let wip = super::wip_badge::shown().then(|| super::wip_badge::band(ctx, theme, section));
-        let language = sliver(wip.as_ref().unwrap_or(section), Corner::TopRight, icon);
-        TopRightBands { wip, language, bell: sliver(&language, Corner::TopRight, icon) }
+        let w = narrow_band_width(ctx, theme);
+        let next = |on: &[Pos2; 4]| sliver(on, Corner::TopRight, w);
+        let wip = super::wip_badge::shown().then(|| next(section));
+        let size = next(wip.as_ref().unwrap_or(section));
+        let language = next(&size);
+        TopRightBands { wip, size, language, bell: next(&language) }
     }
+
+    /// Every one there is, from the corner outward.
+    pub fn all(&self) -> impl Iterator<Item = [Pos2; 4]> {
+        self.wip.into_iter().chain([self.size, self.language, self.bell])
+    }
+}
+
+/// The width along the bar of a band whose words lie along its slant (13.13, 13.32): across the band,
+/// square to the slant, the words' height and [`BAND_PAD`] each side, which along the bar is that times
+/// the square root of two.
+pub fn narrow_band_width(ctx: &egui::Context, theme: &Theme) -> f32 {
+    std::f32::consts::SQRT_2 * (word(ctx, theme, "0", f32::INFINITY).size().y + 2.0 * BAND_PAD)
+}
+
+/// `words` in the bar's words' font (painted in the ink [`paint_along`] is given), smaller where their
+/// length and height together are more than `room` (a long word along a slant only the bar's height tall).
+fn word(ctx: &egui::Context, theme: &Theme, words: &str, room: f32) -> std::sync::Arc<egui::Galley> {
+    let lay = |size: f32| ctx.fonts_mut(|f| f.layout_no_wrap(words.to_string(), FontId::proportional(size), Color32::PLACEHOLDER));
+    let g = lay(theme.font_size_body);
+    let long = g.size().x + g.size().y;
+    if long > room && room > 0.0 { lay(theme.font_size_body * room / long) } else { g }
+}
+
+/// The angle of a band's slant, read left to right (13.13: what is written on it lies along it): down
+/// to the right, 45 degrees, on the top-right corner's bands.
+pub fn slant(band: &[Pos2; 4]) -> f32 {
+    let v = band[3] - band[0];
+    let v = if v.x < 0.0 { -v } else { v };
+    v.y.atan2(v.x)
+}
+
+/// Write `words` along a band's slant, in its middle: a word L long and H tall turned 45 degrees stands
+/// (L + H) / sqrt 2 tall, which the bar's height, less [`BAND_PAD`] above and below, holds.
+pub fn paint_along(p: &Painter, theme: &Theme, band: &[Pos2; 4], words: &str, ink: Color32) {
+    let rect = band_rect(band);
+    let g = word(p.ctx(), theme, words, std::f32::consts::SQRT_2 * (rect.height() - 2.0 * BAND_PAD));
+    p.add(turned(g, rect.center(), slant(band), ink));
+}
+
+/// `g` with its middle at `at`, turned by `angle`.
+pub fn turned(g: std::sync::Arc<egui::Galley>, at: Pos2, angle: f32, ink: Color32) -> egui::epaint::TextShape {
+    egui::epaint::TextShape::new(at - g.size() * 0.5, g, ink).with_angle_and_anchor(angle, Align2::CENTER_CENTER)
 }
 
 /// The section of the corner at `at`, for a test that looks for what stands on its slanted end.
@@ -511,10 +583,22 @@ pub fn band_shape(theme: &Theme, band: &[Pos2; 4], fill: Color32, strong: bool) 
     Shape::convex_polygon(band.to_vec(), fill, edge)
 }
 
-/// Paint a band holding one icon (the door, the language button, the bell): `fill`, its icon `name` in its
+/// Paint a band with `words` along its slant (the WIP badge, the size, the language): `fill`, its edge white
+/// while it is `strong`, the keyboard's ring while it holds the keyboard, and the words in `ink`.
+#[allow(clippy::too_many_arguments)]
+pub fn paint_word_band(p: &Painter, theme: &Theme, band: &[Pos2; 4], fill: Color32, ink: Color32, words: &str, strong: bool, focused: bool) {
+    p.add(band_shape(theme, band, fill, strong));
+    if focused {
+        p.add(Shape::closed_line(band.to_vec(), theme.focus_stroke_on(fill)));
+    }
+    paint_along(p, theme, band, words, ink);
+}
+
+/// Paint a band holding one icon (the door): `fill`, its icon `name` in its
 /// middle at the menu's icon size in `ink`, its edge white while it is `strong`, and the keyboard's ring
-/// while it holds the keyboard. The square the icon stands in.
-pub fn paint_icon_band(p: &Painter, theme: &Theme, band: &[Pos2; 4], fill: Color32, ink: Color32, name: &str, strong: bool, focused: bool) -> Rect {
+/// while it holds the keyboard.
+#[allow(clippy::too_many_arguments)]
+pub fn paint_icon_band(p: &Painter, theme: &Theme, band: &[Pos2; 4], fill: Color32, ink: Color32, name: &str, strong: bool, focused: bool) {
     p.add(band_shape(theme, band, fill, strong));
     if focused {
         p.add(Shape::closed_line(band.to_vec(), theme.focus_stroke_on(fill)));
@@ -524,7 +608,6 @@ pub fn paint_icon_band(p: &Painter, theme: &Theme, band: &[Pos2; 4], fill: Color
     if let Some(icon) = crate::gui::widgets::icons::named(name) {
         icon.paint(p, square, ink);
     }
-    square
 }
 
 /// The chat button's band (13.12, the operator: "the bell could be in a slanted sliver like the WIP
@@ -537,8 +620,19 @@ pub fn chat_band(ctx: &egui::Context, theme: &Theme) -> Option<[Pos2; 4]> {
     Some(sliver(&s, r.corner, icon_band_width(ctx, theme)))
 }
 
+/// The band after the door's, along Play's side of the bar at the bottom (prep_band.rs): `w` wide, or less where that
+/// would meet the chat button's band. None where the bars are not drawn this pass, or no realm holds that corner.
+pub fn after_door(ctx: &egui::Context, theme: &Theme, w: f32) -> Option<[Pos2; 4]> {
+    drawn(ctx)?;
+    let menu = navigation::menu();
+    let (_, s) = sections(ctx, theme, &menu).into_iter().find(|(r, _)| r.corner == Corner::BottomLeft)?;
+    let door = super::door::band(ctx, theme, &s);
+    let end = chat_band(ctx, theme).map_or(ctx.content_rect().right(), |b| band_rect(&b).left());
+    Some(sliver(&door, Corner::BottomLeft, w.min(end - WORD_GAP - door[1].x).max(0.0)))
+}
+
 /// The width along the bar of a band holding one icon the size of the top bar's corner buttons (the
-/// chat button's, the door's, Back's, Forward's, the language button's, the bell's): a square stands inside a 45-degree band the bar's height tall when the band is
+/// chat button's, the door's, Back's, Forward's): a square stands inside a 45-degree band the bar's height tall when the band is
 /// twice its side wide, and [`BAND_PAD`] each side.
 pub fn icon_band_width(ctx: &egui::Context, theme: &Theme) -> f32 {
     2.0 * em::corner_size(ctx, theme) + 2.0 * BAND_PAD
@@ -588,7 +682,7 @@ pub fn chat_colour(theme: &Theme) -> Option<Color32> {
 
 /// What the corners stand on this frame, each a convex shape the tint keeps off and runs along
 /// (13.13): every corner's section and column, the bands on their slanted ends (the clock, Back and
-/// Forward; the WIP badge, the language button and the bell; the door; the chat button), the tabs of the pages folded together
+/// Forward; the WIP badge, the size, the language and the bell; the door; the chat button), the tabs of the pages folded together
 /// where they stand in the top bar (parts_strip.rs), and every slanted corner's triangle, which reaches
 /// over the page's corner (a level one's is inside its section).
 fn frame_shapes(ctx: &egui::Context, theme: &Theme, menu: &Menu) -> Vec<Vec<Pos2>> {
@@ -602,8 +696,7 @@ fn frame_shapes(ctx: &egui::Context, theme: &Theme, menu: &Menu) -> Vec<Vec<Pos2
                 out.extend(b.clock.into_iter().chain([b.back, b.forward]).map(|b| b.to_vec()));
             }
             Corner::TopRight => {
-                let b = TopRightBands::of(ctx, theme, &s);
-                out.extend(b.wip.into_iter().chain([b.language, b.bell]).map(|b| b.to_vec()));
+                out.extend(TopRightBands::of(ctx, theme, &s).all().map(|b| b.to_vec()));
             }
             Corner::BottomLeft => out.push(super::door::band(ctx, theme, &s).to_vec()),
             _ => {}
@@ -785,9 +878,8 @@ fn sections<'m>(ctx: &egui::Context, theme: &Theme, menu: &'m Menu) -> Vec<(&'m 
 
 /// Every corner's column this frame with its realm ([`column_shape`]).
 fn column_shapes<'m>(ctx: &egui::Context, theme: &Theme, menu: &'m Menu) -> Vec<(&'m NavRealm, Vec<Pos2>)> {
-    let h = row_height(ctx, theme);
     let l = layout(ctx, theme, menu);
-    menu.realms.iter().zip(&l.placed).filter_map(|(r, p)| p.column.map(|c| (r, column_shape(r.corner, c, h)))).collect()
+    menu.realms.iter().zip(&l.placed).filter_map(|(r, p)| p.column.map(|c| (r, column_shape(r.corner, c, l.slant)))).collect()
 }
 
 /// The sections of the corners in one bar (the top one, or the bottom), painted on that bar's painter
@@ -979,6 +1071,13 @@ pub fn hint_spot(ctx: &egui::Context, theme: &Theme, rect: Rect) -> (Pos2, Align
     }
 }
 
+/// The window between the two columns down its sides: from, to. What opens under a band stands in it, so
+/// it covers no icon (size_button.rs).
+pub fn between_columns(ctx: &egui::Context, theme: &Theme) -> (f32, f32) {
+    let (screen, l) = (ctx.content_rect(), layout(ctx, theme, &navigation::menu()));
+    (screen.left() + l.left, screen.right() - l.right)
+}
+
 /// The tint for this frame (13.12, 13.13, 13.17), drawn once the chat box has its place: the frame
 /// calls it after the box (engine/frame_ui_run.rs), so the tint splits round the box that is drawn,
 /// not round where it stood before the update line moved it. Nothing on a frame the bars were not
@@ -1030,7 +1129,7 @@ fn draw_corners(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, which:
         let p = &placed.placed[i];
         let word = (lit == Some(i)).then(|| lit_word(ctx, theme, state.acting.attack_pulse_active, shades(theme, r).deep));
         let (pressed, stop) = corner(ctx, theme, &menu, r, p.own, word);
-        match column(ctx, theme, r, p, placed.icons, here.as_deref(), state.acting.attack_pulse_active) {
+        match column(ctx, theme, r, p, &placed, here.as_deref(), state.acting.attack_pulse_active) {
             Some(rb::Pressed::Page(b)) => page = Some(b),
             Some(rb::Pressed::More) => chosen = Some(r.id.clone()),
             Some(rb::Pressed::Names) => crate::gui::widgets::hint::every::toggle(ctx),
@@ -1089,9 +1188,9 @@ fn bottom_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 /// One realm's column (13.25) where the layout put it (`p`): its ground, a step darker than its corner's word, edged in its realm's colour down
 /// its inner side and along its slanted end, and its buttons (realm_buttons.rs `column`), on the corners'
 /// own layer. What was pressed in it, if anything.
-fn column(ctx: &egui::Context, theme: &Theme, r: &NavRealm, p: &Placed, icons: bool, here: Option<&str>, attack_pulse: bool) -> Option<rb::Pressed> {
+fn column(ctx: &egui::Context, theme: &Theme, r: &NavRealm, p: &Placed, all: &Layout, here: Option<&str>, attack_pulse: bool) -> Option<rb::Pressed> {
     let rect = p.column?;
-    let shape = column_shape(r.corner, rect, row_height(ctx, theme));
+    let shape = column_shape(r.corner, rect, all.slant);
     layers::area(ctx, Id::unique(("nav_corner_column", r.id.as_str())), Layer::Primary)
         .fixed_pos(rect.min)
         .sense(Sense::hover())
@@ -1105,12 +1204,12 @@ fn column(ctx: &egui::Context, theme: &Theme, r: &NavRealm, p: &Placed, icons: b
             if let Some((_, at)) = p.spots.iter().find(|(s, _)| *s == rb::Slot::Names) {
                 // The question mark's part, its slanted end included, a step darker (13.33).
                 let end = if r.corner.top() { rect.with_min_y(at.top()) } else { rect.with_max_y(at.bottom()) };
-                ui.painter().add(Shape::convex_polygon(column_shape(r.corner, end, row_height(ctx, theme)), shades(theme, r).end(), Stroke::NONE));
+                ui.painter().add(Shape::convex_polygon(column_shape(r.corner, end, all.slant), shades(theme, r).end(), Stroke::NONE));
             }
             ui.painter().add(Shape::line(along, line));
             // The question mark in the menu's moving colours (13.34), read on its own darker part.
             let call = lit_word(ctx, theme, attack_pulse, shades(theme, r).end());
-            rb::column(ui, theme, r, &p.spots, rect, icons, here, call)
+            rb::column(ui, theme, r, &p.spots, rect, all.show, here, call)
         })
         .inner
 }

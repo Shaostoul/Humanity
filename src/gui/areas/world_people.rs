@@ -9,10 +9,10 @@ use crate::gui::*;
 
 pub struct WorldPeopleArea {
     /// Shared-world co-presence (v0.774; ship homes 1b and 2, engine/home_plot.rs): `copresence_active` = joined; the
-    /// OTHER players present; the refusal's one sentence while it holds (`refuse_shared_world`). Where your home
+    /// names of the OTHER players here who let us know them, and how many more there are; the refusal's one sentence while it holds (`refuse_shared_world`). Where your home
     /// stands aboard is the save's own since increment 6 (`WorldSave::ship_place`, engine/save_slot.rs).
     pub copresence_active: bool,
-    pub copresence_names: Vec<String>,
+    pub copresence_here: (Vec<String>, usize),
     pub copresence_refused_note: Option<String>,
     /// Waiting for a place in the shared world, and "are you still there?" (engine/world_line.rs).
     pub line: crate::gui::world_line::Line,
@@ -81,7 +81,7 @@ impl Default for WorldPeopleArea {
     fn default() -> Self {
         Self {
             copresence_active: false,
-            copresence_names: Vec::new(),
+            copresence_here: Default::default(),
             copresence_refused_note: None,
             line: Default::default(),
             livestock_prompt: String::new(),

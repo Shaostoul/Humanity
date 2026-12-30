@@ -19,7 +19,7 @@
 use std::time::{Duration, Instant};
 
 use glam::Vec3;
-use humanity_core::i18n::{t, tf};
+use humanity_core::i18n::{add_sentence, t, tf};
 use humanity_ship::home_cells::{address_words, home_words, PlotKey, RingMap};
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_ship::starts::{HomeAnswer, TAKE_BUNK, TRANSPORT_LIST};
@@ -88,6 +88,14 @@ fn tell(gui: &mut GuiState, words: String, yes: bool) {
     }
 }
 
+/// `words` to somebody who just moved in, and that homes may be reset later where that is so.
+fn moved_in(gui: &GuiState, mut words: String) -> String {
+    if gui.homes.home_map.may_reset() {
+        add_sentence(&mut words, t("home_map.may_reset_short"));
+    }
+    words
+}
+
 /// The map of `ring` on the page Your home and in the town square's floor, with `mine` as the person's own plot and what
 /// else the ship said of homes.
 fn show_map(gui: &mut GuiState, ring: &RingMap, mine: Option<&str>, said_of: &HomeAnswer) {
@@ -133,6 +141,7 @@ fn show_map(gui: &mut GuiState, ring: &RingMap, mine: Option<&str>, said_of: &Ho
         mine: on_it(mine),
         held: on_it(said_of.held_for_you.as_deref()),
         open: said_of.open,
+        may_reset: said_of.may_reset,
         room,
         wait_s: u64::from(said_of.wait_s.unwrap_or(0)),
         new_7_days: map_plan::New7Days { homes: more(grown.homes), bunks: more(grown.bunks), waiting: more(grown.waiting) },
@@ -209,7 +218,13 @@ pub(crate) fn hear(gui: &mut GuiState, answer: &HomeAnswer) {
     if let Some(why) = answer.refused {
         tell(gui, crate::gui::pages::where_you_live::refused_words(why, answer.wait_s), false);
     } else if let Some(home) = answer.plot.as_ref().filter(|_| answer.chose) {
-        tell(gui, tf("home_map.you_live", &[("address", &home_words(&home.id, home.number))]), true);
+        let mut words = tf("home_map.you_live", &[("address", &home_words(&home.id, home.number))]);
+        // Said this once: somebody whose old home went while they were away has their things back.
+        if let Some(went) = &answer.went {
+            add_sentence(&mut words, &crate::gui::pages::where_you_live::went_words(went, true));
+        }
+        let words = moved_in(gui, words);
+        tell(gui, words, true);
     } else if gui.homes.home_map.asking_a_place() && here {
         // The page says where they stand now by itself.
         tell(gui, String::new(), true);
@@ -275,7 +290,8 @@ fn go(state: &mut EngineState, to: &str) -> Result<(), String> {
     if let Some(at) = plan.stand_at {
         put_player_at(state, at);
     }
-    tell(&mut state.gui_state, tf("move_home.done", &[("address", &address_words(to))]), true);
+    let words = moved_in(&state.gui_state, tf("move_home.done", &[("address", &address_words(to))]));
+    tell(&mut state.gui_state, words, true);
     if let Some(line) = crate::engine::household::house_moved(&mut state.gui_state, to) {
         state.gui_state.shell.pending_notices.push(line);
     }
@@ -352,14 +368,25 @@ mod tests {
         hear(&mut gui, &HomeAnswer { open: Some(false), ..Default::default() });
         assert!(gui.homes.rings_unsaid && gui.homes.homes_not_open && !gui.homes.home_map.ready());
         let ring = gui.build.ship_structure.as_ref().unwrap().rings[0].with(["r0-30-0"], humanity_ship::home_cells::TAKEN);
-        let said = |open| HomeAnswer { map: Some(ring.clone()), wait_s: Some(7), open, ..Default::default() };
+        let said = |open| HomeAnswer { map: Some(ring.clone()), wait_s: Some(7), open, may_reset: open == Some(true), ..Default::default() };
         hear(&mut gui, &said(None));
         assert!(gui.homes.home_map.ready() && gui.homes.home_map_of.as_ref().is_some_and(|(_, mine)| mine.is_none()), "a guest's");
         assert!(!gui.homes.rings_unsaid && gui.homes.rings[0] == ring, "the server's word is the floor's too");
         // Closed until this server says otherwise; an answer that says nothing of it changes nothing.
         for (open, stands) in [(None, false), (Some(true), true), (None, true), (Some(false), false)] {
             hear(&mut gui, &said(open));
-            assert_eq!(gui.homes.home_map.is_open(), stands, "after {open:?}");
+            let map = &gui.homes.home_map;
+            assert_eq!((map.is_open(), map.may_reset()), (stands, stands), "after {open:?}");
+        }
+        // A first home here: they read once more that homes may be reset, where the server says so.
+        for may_reset in [true, false] {
+            gui.homes.move_house_asked = Some(Instant::now());
+            let home = humanity_ship::starts::HeldHome { id: "r0-20-1".into(), kind: "homestead".into(), start: "homestead".into(), number: Some(3) };
+            let went = may_reset.then_some(humanity_ship::starts::HomeWent { days: 30, kept: 1 });
+            hear(&mut gui, &HomeAnswer { plot: Some(home), chose: true, may_reset, went, ..said(Some(true)) });
+            let told = gui.shell.pending_notices.pop().expect("told where they live");
+            assert_eq!(told.contains("what does not fit here is kept for you"), may_reset, "and what became of their old home's things: {told}");
+            assert_eq!(told.ends_with(t("home_map.may_reset_short")), may_reset, "{told}");
         }
 
         let refused = HomeAnswer { refused: Some(humanity_ship::starts::HomeRefusal::Taken), ..Default::default() };

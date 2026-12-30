@@ -1193,3 +1193,7 @@ what we will say about it.
   Kurganov and Petrova, Zhu and Bridson's surface, marching cubes). Four famous newer ones are patented in the United
   States: position based fluids (NVIDIA, 2033), the affine step in MLS-MPM (Disney, 2037), narrow band FLIP (2034) and a
   splash played back as changing meshes (Warner Bros., 2041). Says what we use instead. Not legal advice.
+- [`2026-12-28-navigation-lights.md`](2026-12-28-navigation-lights.md),
+  which side of a ship is red and which is green, how wide each light shines and how bright it must be. Red left, green
+  right, white behind, at sea (33 CFR 83.21, 83.22, 84.14) and on airplanes (14 CFR 25.1385, 25.1401) alike. Not found:
+  a maker's page saying what cargo spacecraft show. Not legal advice.

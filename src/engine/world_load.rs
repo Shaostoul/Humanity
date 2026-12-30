@@ -521,11 +521,7 @@ pub(crate) fn load_world(state: &mut EngineState) {
             .unwrap_or_else(|| ("Wanderer".to_string(), Default::default(), Default::default()));
         state.gui_state.player.character_name = cname;
         state.cosmetics = humanity_core::cosmetics::load_cosmetics(&state.data_dir);
-        state.gui_state.player.cosmetics_list = state
-            .cosmetics
-            .iter()
-            .map(|c| (c.id.clone(), c.name.clone(), c.slot.clone()))
-            .collect();
+        state.gui_state.player.cosmetics_list = humanity_core::cosmetics::offered(&state.cosmetics);
         state.gui_state.player.appearance = app.clone();
         state.gui_state.player.outfit = outfit.clone();
         state.avatar_base = base;

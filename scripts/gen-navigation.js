@@ -42,6 +42,7 @@ const ROOT = path.resolve(__dirname, '..');
 const NAV_PATH = path.join(ROOT, 'data', 'gui', 'navigation.json');
 const EN_PATH = path.join(ROOT, 'data', 'i18n', 'en.json');
 const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
+const NOTICES_PATH = path.join(ROOT, 'data', 'notifications', 'notifications.json');
 const SHELL_PATH = path.join(WEB, 'shared', 'shell.js');
 const ICONS_PATH = path.join(WEB, 'shared', 'icons.js');
 
@@ -152,9 +153,14 @@ const BAR_KEYS = [
   'nav.breadcrumb_more', 'nav.breadcrumb_more_hint', 'nav.breadcrumb_current',
   'nav.in_desktop_app', 'nav.in_desktop_app_hint',
   // The language button (shell.js navLanguageButton, 13.24, 2026-12-22).
-  'nav.language', 'nav.language_hint',
+  'nav.language', 'nav.language_hint', 'common.label_value', 'common.clause_separator',
   // Download, beside Play, and the question mark at the end of System's column (13.33, 2026-12-28).
   'nav.download', 'nav.download_hint', 'nav.show_names', 'nav.show_names_hint', 'menu.help',
+  // The button to Organisations, by its short name (13.36).
+  'nav.orgs',
+  // The size button and its panel (shell.js navSizeButton, 13.32, 2026-12-25).
+  'settings.font_size', 'size_button.hint', 'size_button.smaller', 'size_button.smaller_hint', 'size_button.larger',
+  'size_button.larger_hint', 'size_button.size_hint', 'size_button.at_once', 'size_button.sample',
   // The four corners' (web/shared/shell.js navCorners, 2026-12-17): the clock, the bottom
   // bar's name, the Menu's realm notes and the WIP badge with the warning it opens.
   'realm.clock_format', 'realm.clock_utc', 'realm.clock_label', 'realm.clock_hint',
@@ -193,13 +199,14 @@ const BAR_KEYS = [
  *    lists it dimmed with "In the desktop app" (nav.in_desktop_app), and no path ever names it.
  *  - outside: the entries outside the rows that have a website address and words (the Menu page,
  *    Onboarding), so the path can name them.
+ *  - sizes (what the size button's panel offers) and groups (what the bell counts apart).
  *  - separators, home (the category the H opens), sep (the default separator's id), chapters
  *    (the Menu's chapters after the categories) and words (BAR_KEYS' English).
  * An entry's words are the website's (today_row.web_label, as the tab row shows them,
  * with `<web_label>_hint` where en.json has it), except where those words are the path's own Home
  * (nav.breadcrumb_home): then its own, so the path never says Home for two places.
  */
-function webNav(navText, enText) {
+function webNav(navText, enText, noticesText) {
   const nav = JSON.parse(navText);
   const en = JSON.parse(enText);
   const today = nav.today_row || {};
@@ -261,7 +268,22 @@ function webNav(navText, enText) {
   });
   const words = {};
   for (const k of BAR_KEYS) words[k] = need(k, 'the bar');
-  return { tree, outside, separators, home: b.home, sep: b.default_separator, chapters, words, realms: webRealms(nav, en, entry, need) };
+  const groups = noticeGroups(noticesText || read(NOTICES_PATH));
+  for (const g of groups) words[g.count] = need(g.count, 'the notices\' group `' + g.id + '`');
+  const sizes = (nav.sizes && nav.sizes.offered) || [];
+  if (!sizes.length || !sizes.every((s, i) => s >= 100 && s <= 200 && (!i || s > sizes[i - 1]))) throw new Error('sizes: the smallest first, each from 100 to 200: ' + JSON.stringify(sizes));
+  return { tree, outside, separators, home: b.home, sep: b.default_separator, chapters, words, sizes, groups, realms: webRealms(nav, en, entry, need) };
+}
+
+/** The two groups the bell counts apart (data/notifications/notifications.json `groups`; 13.32): the first one's
+ *  number stands above the bell, the second's below, each in its corner's colour. */
+function noticeGroups(noticesText) {
+  const groups = JSON.parse(noticesText).groups || [];
+  if (groups.length !== 2) throw new Error('the notices have two groups, one above the bell and one below: ' + groups.length);
+  return groups.map((g) => {
+    if (!REALM_COLOURS.includes(g.colour)) throw new Error('the notices\' group `' + g.id + '`: the colour `' + g.colour + '` is none of ' + REALM_COLOURS.join(', '));
+    return { id: g.id, colour: '--' + g.colour.replace(/_/g, '-'), count: g.count };
+  });
 }
 
 /** The corners a realm may stand in, and the theme tokens a realm's colour may name (theme.css's --realm-*). */
@@ -287,7 +309,7 @@ const REALM_COLOURS = ['realm_life', 'realm_system', 'realm_play', 'realm_societ
  */
 function webRealms(nav, en, entry, need) {
   const r0 = nav.realms;
-  if (!r0) return { style: 'level', list: [], iconHeight: 44 };
+  if (!r0) return { style: 'level', list: [], iconHeight: 44, namesWidth: 84, namesFrom: 1000 };
   const byId = new Map(places(nav).map((p) => [p.id, p]));
   const style = r0.label_style || 'level';
   if (style !== 'level' && style !== 'diagonal') throw new Error('realms: label_style `' + style + '` is neither level nor diagonal');
@@ -339,7 +361,12 @@ function webRealms(nav, en, entry, need) {
   // 13.25: how tall each icon stands in a corner's column where the window has the room.
   const tall = r0.icon_height === undefined ? 44 : r0.icon_height;
   if (!(tall >= 28 && tall <= 96)) throw new Error('realms: icon_height `' + r0.icon_height + '` is not a height from 28 to 96');
-  return { style, list, iconHeight: tall };
+  // 13.36: the widest a column stands with each page's name under its icon.
+  const names = r0.names_width === undefined ? 84 : r0.names_width;
+  if (!(names >= 48 && names <= 200)) throw new Error('realms: names_width `' + r0.names_width + '` is not a width from 48 to 200');
+  const from = r0.names_from === undefined ? 1000 : r0.names_from;
+  if (!(from >= 0 && from <= 8000)) throw new Error('realms: names_from `' + r0.names_from + '` is not a width from 0 to 8000');
+  return { style, list, iconHeight: tall, namesWidth: names, namesFrom: from };
 }
 
 /** The generated block, its BEGIN and END lines included. */
@@ -390,10 +417,15 @@ function block(row, web) {
     const keys = Object.keys(web.words);
     keys.forEach((k, i) => lines.push('    ' + q(k) + ': ' + q(web.words[k]) + (i < keys.length - 1 ? ',' : '') + EX));
     lines.push('  };');
-    const realms = web.realms || { style: 'level', list: [], iconHeight: 44 };
+    lines.push('  // The size button\'s panel and the bell\'s two numbers (docs/design/navigation-redesign.md 13.32).');
+    lines.push('  var NAV_SIZES = ' + JSON.stringify(web.sizes) + ';');
+    lines.push('  var NAV_NOTICE_GROUPS = [' + web.groups.map((g) => '{ id: ' + q(g.id) + ', colour: ' + q(g.colour) + ', count: ' + q(g.count) + ' }').join(', ') + '];');
+    const realms = web.realms || { style: 'level', list: [], iconHeight: 44, namesWidth: 84, namesFrom: 1000 };
     lines.push('  // The four corners (docs/design/navigation-redesign.md 13.8, rung 8): each realm, its corner, colour and groups.');
     lines.push('  var NAV_REALM_STYLE = ' + q(realms.style) + ';');
     lines.push('  var NAV_REALM_ICON_HEIGHT = ' + Number(realms.iconHeight) + '; // how tall a page\'s icon stands in its corner\'s column, where there is room (13.25)');
+    lines.push('  var NAV_REALM_NAMES_WIDTH = ' + Number(realms.namesWidth) + '; // the widest a corner\'s column stands with each name under its icon (13.36)');
+    lines.push('  var NAV_REALM_NAMES_FROM = ' + Number(realms.namesFrom) + '; // the narrowest window whose columns have the names');
     lines.push('  var NAV_REALMS = [');
     realms.list.forEach((r, ri) => {
       lines.push('    { id: ' + q(r.id) + ', label: ' + q(r.label) + ', key: ' + q(r.key) + ', hint: ' + q(r.hint) + ', hintKey: ' + q(r.hintKey) +

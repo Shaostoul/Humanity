@@ -104,9 +104,10 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
     let clock = s.clock_s.rem_euclid(look.waves.every_s * 1000.0);
     told.waves = [look.waves.every_s as f32, look.waves.long_m as f32, look.waves.least as f32, clock as f32];
     told.film = [film.pane_m as f32, film.strong_tape_m as f32, film.strip_m as f32, look.glow.clear_m as f32];
-    told.parts = [flower.keel.tube_m as f32, 0.0, 0.0, 0.0];
+    // By day the star lights the backs.
+    told.parts = [flower.keel.tube_m as f32, look.glow.behind * (1.0 - s.lit), 0.0, 0.0];
     let number = if bare { even(look.natural.film.number_lights) } else { numbers.on_leaf.color };
-    told.number = four(rgb(number), numbers.up_deg.to_radians() as f32);
+    told.number = four(rgb(number), 0.0);
     told.through = [look.goes_straight_on(), look.keeps_white, 0.0, 0.0];
     let w = &look.wing;
     told.wing = [

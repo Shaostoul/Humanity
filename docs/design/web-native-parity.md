@@ -44,8 +44,8 @@ Each step is its own increment + its own version bump; the web chat is usable af
 Compared at 1280 x 900 against the native snapshot `tests/snapshots/chat.png` (rendered 2026-09-27; `src/gui/widgets/row.rs` has not changed since; a fresh `just snapshot chat` was tried twice that day and the compiler ran out of memory both times, the machine at 1.5 GB free under other sessions' builds) and `tests/snapshots/nav_bar_wrapped.png`, and in a browser against a local relay, dark and light, at 1280 and 375 px wide. Screenshots of each step were kept with the work's report.
 
 On purpose (the web is richer where the DOM allows, or the feature is web only):
-- The avatar is the sender's identicon; native draws a coloured circle with their initial.
-- A row shows the sender's role badge and the signature check (✓) after the name; native shows neither in the row.
+- The avatar is the sender's identicon; native draws a coloured circle with their initial. Both are in the person's own colour since 2026-12-25 (`docs/design/chat-layout.md`, "Each person's own color").
+- A row shows the signature check (✓) after the name; native does not. (The sender's role badge is in both since 2026-12-25.)
 - A date line between days and "N earlier messages"; native has neither (its pill's full time carries the date).
 - Threads (a reply count under a message and the thread panel) are web only.
 - The composer's + (command palette) is web only, and its bottom keeps room for the site footer's tab (on a phone only where the tab reaches up over the page, with the warning strip muted: `--hos-tab-over`, `web/shared/shell.js`).
@@ -325,7 +325,7 @@ here and built in rungs, each checked side by side before the next: the app's sn
    - `.hos-rows > .hos-row`: shelf.rs list_row, striped, the chosen row the accent at 16 percent.
    - `.hos-section-header`: section_header.
    All are on the website's Widget Playground (`/widgets`), whose buttons and toggle are now the shared
-   ones (its own slide switch, which the app never had, is gone), beside the app's Settings > Widgets.
+   ones (its own slide switch, which the app never had, is gone), beside the app's Theme page (Buttons and sizes).
    The pages move onto them in rung 4.
 
    **Rung 3, third part: the page frame (built 2026-12-20).** `.hos-page`: the whole width with the
@@ -335,7 +335,7 @@ here and built in rungs, each checked side by side before the next: the app's sn
    pages use the whole window, so a page moved onto `.hos-page` in rung 4 does too. It paints no
    ground of its own: the app paints its panel colour (black), and painting that here would hide the
    galaxy, which is the operator's to turn off. The Widget Playground is the first: a page frame
-   whose cards are the shared card (as Settings > Widgets draws its own), its inline hold the shared
+   whose cards are the shared card (as Theme > Buttons and sizes draws its own), its inline hold the shared
    press-and-hold row.
    Tests: `scripts/tests/shared-widgets-web.test.js` (six).
 4. **The pages, in order of use**, each moved onto the widgets of rung 3 and checked side by side: the
@@ -564,7 +564,7 @@ here and built in rungs, each checked side by side before the next: the app's sn
      lists are a data file held to the justfile: three it listed were gone, and two opened the live
      server's database, which is never done. It says how many are online (it said 0 whatever the server
      answered, BUG-641). Its sample buttons went to the Widget Playground, which says the words of the
-     app's Settings > Widgets test bench. The version is the shell's, so a release stamps one file less.
+     app's test bench (Theme > Buttons and sizes). The version is the shell's, so a release stamps one file less.
      Tests: `scripts/tests/ops-look-web.test.js`, five: one seen red on main at b14c3e8c8, four with the
      rule for each taken out.
    - **Server settings, 2026-12-22.** The ADMIN section of the app's page (`server_settings.rs`), its panels in

@@ -241,13 +241,14 @@
     ),
     // The steam of the little trains on the sidewalks (data/effects/little_steam.ron): puffs from the chimney, and what
     // hisses out low beside the wheels.
-    // The steam of the little engines on the sidewalks. Each puff swells and hangs behind the train for some seconds. No lamp of
+    // The steam of the little engines on the sidewalks. Each puff swells into a cloud and hangs behind the train for
+    // six to eleven seconds (operator, 2026-12-28: "heavy billowy clouds from the trains that persist for a while"). No lamp of
     // a room is near them after dark, so they hold a little light of their own (emissive), warm from the fire where they leave the
     // chimney and then the color of the glowing lines below. More of it, or longer: spawn_rate, the two lifetimes and size.
     "little_puffs": (
-        spawn_rate: 15.0,
-        lifetime_min: 2.6,
-        lifetime_max: 4.6,
+        spawn_rate: 10.0,
+        lifetime_min: 6.0,
+        lifetime_max: 11.0,
         speed_min: 0.17,
         speed_max: 0.27,
         direction: (0.0, 1.0, 0.0),
@@ -257,7 +258,7 @@
         drag: 1.3,
         swirl: 0.10,
         swirl_m: 0.16,
-        size: [0.022, 0.070, 0.115, 0.155, 0.190, 0.220],
+        size: [0.022, 0.095, 0.180, 0.265, 0.345, 0.420],
         color: [(1.0, 0.80, 0.60, 0.95), (1.0, 0.92, 0.88, 0.90), (0.98, 0.90, 0.96, 0.74), (0.93, 0.91, 0.99, 0.52), (0.91, 0.94, 0.99, 0.26), (0.92, 0.95, 0.99, 0.0)],
         emissive: 0.8,
         picture: "puff",

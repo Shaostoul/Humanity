@@ -674,6 +674,7 @@ fn homes_for_everybody(world: &GameWorld, rules: &homes_away::Rules, lived_in: &
             "map": homes_away::shown(world, rules, m, lived_in.iter().map(String::as_str), None),
             "room": { "bunks": bunks, "bunks_free": (bunks - now.bunks).max(0), "waiting": now.waiting },
             "open": rules.open,
+            "may_reset": rules.may_reset,
             "free": free,
             "taken": now.homes,
             "new_7_days": grown,
@@ -765,6 +766,7 @@ pub(crate) fn answer_home(world: &GameWorld, db: &Storage, my_key: &str, ask: Ho
         away_days: rules.away_days,
         went: homes_away::went(db, sp, my_key),
         open: Some(rules.open),
+        may_reset: rules.may_reset,
         ..Default::default()
     };
     let HomeAsk::Choose(asked) = ask else { return answer(held, offers(world), None, String::new()) };
@@ -994,6 +996,28 @@ mod tests {
         let a = go("dee0de", homes[6].clone()).await;
         assert_eq!((a.chose, a.moved, a.refused, a.plot, lives("dee0de")), (false, false, Some(HomeRefusal::Taken), None, None));
 
+        // Coming in gives nobody a home (the operator, 2026-12-24: "We'll have people go through the in-game sign-up process to claim their
+        // first home"): Eve is a guest at the first town's map, told that there are homes to pick, until she picks one; then it is hers, and
+        // she arrives there every time.
+        {
+            let w = state.game_world.read().await;
+            let eve = JoinHome { ship_hash: Some(w.ship_plots.ship_hash.clone()), ..Default::default() };
+            let comes = |key: &str| w.assign_home(&state.db, key, &eve);
+            let (first, mut welcome) = (comes("e7e7e7"), serde_json::json!({}));
+            first.add_to_welcome(&mut welcome);
+            assert_eq!((first.plot, lives("e7e7e7")), (None, None), "given a home by coming in");
+            assert!(w.ship_plots.arrivals.spots.contains(&glam::Vec3::from(first.spawn)), "at the map: {:?}", first.spawn);
+            assert!(welcome["home_free"]["homestead"].as_u64() > Some(0) && welcome.get("home_full").is_none() && welcome.get("home_not_open").is_none(), "{welcome}");
+            let cy = comes("c1c1c1").plot.expect("whoever has one arrives there");
+            assert_eq!(cy.id, homes[6]);
+            drop(w);
+            let last = homes.last().unwrap();
+            let a = go("e7e7e7", last.clone()).await;
+            assert_eq!((a.chose, a.plot.map(|p| p.id)), (true, Some(last.clone())));
+            let w = state.game_world.read().await;
+            assert_eq!(w.assign_home(&state.db, "e7e7e7", &eve).plot.map(|p| p.id).as_ref(), Some(last), "hers now");
+        }
+
         // Ann and Bo live in the first two homes; Ann stands aboard with a wall on her plot.
         let entity = {
             let mut w = state.game_world.write().await;
@@ -1144,6 +1168,16 @@ mod tests {
         state.game_world.write().await.lived_in.read_again();
         let v: serde_json::Value = serde_json::from_str(&get(0).await.1).unwrap();
         assert_eq!((&v["open"], v["taken"].as_u64()), (&serde_json::json!(false), Some(2)), "shown again, and that homes are not open");
+        // Whether homes may still be reset goes the same two ways, and an answer that does not say so is one where they may not.
+        clock.advance(Duration::from_secs(2));
+        let mine = home_answer(&state, ann, "game_home_request", &raw).await.unwrap();
+        assert!(v["may_reset"] == true && mine.may_reset && mine.to_message()["may_reset"] == true, "data/server/homes.ron says so");
+        set(serde_json::json!({ "may_reset": false }));
+        state.game_world.write().await.lived_in.read_again();
+        let v: serde_json::Value = serde_json::from_str(&get(0).await.1).unwrap();
+        clock.advance(Duration::from_secs(2));
+        let mine = home_answer(&state, ann, "game_home_request", &raw).await.unwrap();
+        assert!(v["may_reset"] == false && !mine.may_reset && mine.to_message().get("may_reset").is_none(), "{mine:?}");
         {
             let mut w = state.game_world.write().await;
             w.ship_plots = Default::default();
@@ -1199,9 +1233,9 @@ mod tests {
         let msg = a.to_message();
         let mut fields: Vec<&str> = msg.as_object().unwrap().keys().map(|k| k.as_str()).collect();
         fields.sort_unstable();
-        // `away_days` and `open` are the server's rules, the same for everybody (handlers/homes_away.rs), `room` is numbers, and
+        // `away_days`, `open` and `may_reset` are the server's rules, the same for everybody (handlers/homes_away.rs), `room` is numbers, and
         // `guests` is his own choice of who may come in.
-        assert_eq!(fields, ["away_days", "guests", "open", "plot", "room", "starts", "type", "wait_s"], "only the asker's plot, the starts, the server's rules and totals, and that he was given his home a moment ago");
+        assert_eq!(fields, ["away_days", "guests", "may_reset", "open", "plot", "room", "starts", "type", "wait_s"], "only the asker's plot, the starts, the server's rules and totals, and that he was given his home a moment ago");
         assert!(a.wait_s.is_some_and(|s| (55..=60).contains(&s)), "{:?}", a.wait_s);
     }
 }

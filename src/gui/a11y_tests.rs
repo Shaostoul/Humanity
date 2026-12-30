@@ -197,7 +197,8 @@ fn a11y_the_top_menu_names_and_hints_every_stop() {
     let menu = crate::gui::navigation::menu();
     let chat = menu.desktop.iter().find(|c| c.id == "chat").expect("Chat");
     let mut want: Vec<String> = menu.desktop.iter().map(|c| t_dyn(&c.button.label).to_string()).collect();
-    want.push(t("nav.language").to_string());
+    want.push(crate::gui::pages::menu::language_button::name());
+    want.push(crate::gui::pages::menu::size_button::name(crate::gui::font_size::DEFAULT_PERCENT));
     want.push(t("nav.display_mode").to_string());
     want.extend(chat.items.iter().map(|b| t_dyn(&b.label).to_string()));
     for mode in [crate::gui::NavDisplayMode::Both, crate::gui::NavDisplayMode::IconOnly] {

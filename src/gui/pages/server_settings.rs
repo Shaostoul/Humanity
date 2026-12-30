@@ -2138,7 +2138,8 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // made every Save/Delete button land at a different x; the rows
     // "stairstepped". A fixed-column Grid aligns every cell by
     // construction. 2026-05-16.
-    egui::Grid::new("server_roles")
+    // Its own sideways scroll in a narrow window, so that it never makes the page wider (2026-12-28).
+    egui::ScrollArea::horizontal().id_salt("server_roles_scroll").auto_shrink([false, true]).show(ui, |ui| egui::Grid::new("server_roles")
         .num_columns(13)
         .spacing([theme.spacing_xl, theme.spacing_md])
         .striped(true)
@@ -2310,7 +2311,7 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 }
                 ui.end_row();
             }
-        });
+        }));
 
     // Each role's upload limits, beside the per-file limit: the same working copies, one Save.
     if let Some(role) = role_limits::draw(ui, theme, state) {
@@ -2324,7 +2325,7 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut create_clicked = false;
     {
         let nr = &mut state.chat.new_role_draft;
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
             ui.add_sized(Vec2::new(90.0, 22.0),
                 egui::TextEdit::singleline(&mut nr.id).hint_text(t("server_settings.page.new_role_id_placeholder")))

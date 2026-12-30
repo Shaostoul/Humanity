@@ -270,9 +270,11 @@ fn a_joiner_joins_a_walker_comes_and_a_leaver_leaves() {
     some_beats(&world);
     (ann.all(), far.all());
     let bob = world.spawn_player("bb", [62.0, 1.7, 60.0]);
+    world.entities.get_mut(&bob).unwrap().components["name"] = json!("Bob");
     let mut bobs = Eyes::of(&world, bob);
     let said = ann.told(&world);
     assert_eq!(said.len(), 1, "{said:?}");
+    assert!(said[0]["who"].is_string() && !said[0].to_string().contains("Bob"), "he shows her no name (handlers/names_shown.rs): {said:?}");
     assert_eq!((&said[0]["type"], &said[0]["player_id"]), (&json!("game_player_joined"), &json!(bob)));
     assert!(bobs.heard().is_empty(), "his welcome said who is there");
     assert!(ann.told(&world).is_empty(), "once");

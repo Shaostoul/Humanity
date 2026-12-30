@@ -1661,8 +1661,13 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // {"page":"homes"} (ship homes 5b, 2026-10-12): open that page, as its nav item does (the
     // history keeps it as a step beside the page before). verify-copresence --household opens the
     // Home page, whose Household card it then clicks through. Permanent dev tooling.
+    // `edit_look` and `wardrobe` open the look editor as a mirror in the world does.
     if let Some(spec) = grab("page") {
         match parse_page(&spec) {
+            _ if spec == "edit_look" || spec == "wardrobe" => {
+                crate::native_app::open_showroom(state, if spec == "wardrobe" { 2 } else { 1 });
+                log::info!("Showcase: page -> {spec}");
+            }
             Some(page) => {
                 state.gui_state.go(page, crate::gui::How::Beside);
                 log::info!("Showcase: page -> {page:?}");
@@ -5630,7 +5635,7 @@ pub(crate) fn remote_players_json(world: &hecs::World) -> Vec<serde_json::Value>
         .map(|(t, r, buf)| {
             serde_json::json!({
                 "id": r.player_id,
-                "name": r.name,
+                "name": r.person.name,
                 "pos": [t.position.x, t.position.y, t.position.z],
                 "phase": buf.map(|b| format!("{:?}", b.phase)),
             })
@@ -6188,10 +6193,9 @@ mod remote_player_recorder_tests {
             Transform { position: drawn, rotation: Quat::IDENTITY, scale: Vec3::ONE },
             RemotePlayer {
                 player_id: 7,
-                name: "TestBotWalker".to_string(),
+                person: humanity_core::person::Person { name: Some("TestBotWalker".into()), ..Default::default() },
                 look: None,
-                key: None,
-                who: None,
+                is: None,
                 last_position: drawn,
                 target_position: target,
                 last_rotation: Quat::IDENTITY,

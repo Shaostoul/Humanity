@@ -22,14 +22,14 @@ fn a_mistake_in_the_file_is_named() {
     assert_eq!(said(&text), Ok(()));
     for (from, to, names) in [
         ("apart_m: 0.18", "apart_m: 18.0", "apart_m"),
-        ("weight_left: 0.08", "weight_left: 8.0", "weight_left"),
+        ("weight_left: 0.2", "weight_left: 8.0", "weight_left"),
         ("keep_s: (25.0, 70.0)", "keep_s: (70.0, 25.0)", "keep_s"),
         ("id: \"arms_folded\"", "id: \"at_ease\"", "listed twice"),
         ("id: \"at_ease\", often: 3.0,", "id: \"at_ease\", often: 3.0, when: WithSomebody,", "first"),
         ("(at_s: 2.8, takes_s: 0.6)", "(at_s: 0.8, takes_s: 0.6)", "talking"),
         ("(at_s: 18.0, takes_s: 0.8)", "(at_s: 18.0, takes_s: 8.0)", "takes_s"),
-        ("\"spine\": (-3.0, 3.0, 0.0)", "\"spline\": (-3.0, 3.0, 0.0)", "spline"),
-        ("\"spine\": (-3.0, 3.0, 0.0)", "\"hips\": (-3.0, 3.0, 0.0)", "arms_folded"),
+        ("\"spine\": (-3.0, 1.9, 0.0)", "\"spline\": (-3.0, 3.0, 0.0)", "spline"),
+        ("\"spine\": (-3.0, 1.9, 0.0)", "\"hips\": (-3.0, 3.0, 0.0)", "arms_folded"),
         ("on: \"hips\", at: (-0.172", "on: \"rightHand\", at: (-0.172", "rightHand"),
         ("fingers: (1.0, 0.35, -0.45), grip: \"relaxed\"", "fingers: (1.0, 0.35, -0.45), grip: \"claw\"", "claw"),
         ("sway_m: 0.006", "swing_m: 0.006", "swing_m"),

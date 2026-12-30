@@ -402,7 +402,7 @@ impl Renderer {
     pub fn draw_room_pictures(&mut self, opaque: &[RenderObject], eye: Vec3, lamps: &[usize], dt: f32) {
         let level = self.reflect.level_now();
         // A hall on a planet has none yet: they are drawn along the ship's axes (its shiny things mirror its six faces).
-        if level.rooms == 0 || self.room_gi.off || self.room_gi.on_a_planet || self.scene_format() != FORMAT {
+        if level.rooms == 0 || self.room_gi.off || self.room_gi.on_stage || self.room_gi.on_a_planet || self.scene_format() != FORMAT {
             self.reflect.rooms.release();
             return;
         }

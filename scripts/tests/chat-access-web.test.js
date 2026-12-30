@@ -104,11 +104,11 @@ async function bootRead(answers) {
     if (a === undefined || a === 401) return Promise.resolve({ ok: false, status: a || 404, json: () => Promise.resolve({ error: "no" }) });
     return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(JSON.stringify(a))) });
   };
-  const ctx = { document: doc, fetch, console, Date, URLSearchParams, encodeURIComponent, URL };
+  const ctx = { document: doc, fetch, console, Date, URLSearchParams, encodeURIComponent, URL, TextEncoder };
   ctx.window = ctx;
   ctx.i18n = { t, hint: (el, key) => { el.setAttribute("data-i18n-tip", key); el.setAttribute("data-tip-desc", t(key)); return el; } };
   vm.createContext(ctx);
-  for (const rel of ["shared/message-links.js", "shared/room-headings.js", "chat/read.js"]) vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
+  for (const rel of ["shared/message-links.js", "shared/room-headings.js", "shared/theme-values.js", "shared/person-color.js", "chat/read.js"]) vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   await H.settle();
   return { doc, asked, ctx };
 }
@@ -140,7 +140,7 @@ test("2. a visitor without a name reads the channels anyone may read, as plain w
   }
   // The page itself: no box to type in, the one button, and no search engine keeping it.
   assert.ok(!/<textarea|<input/i.test(READ_HTML), "read.html has no box to type in");
-  assert.ok(READ_HTML.includes('href="/?welcome=1&amp;return=/chat"') && READ_HTML.includes('data-i18n="chat_read.join"'), "Choose a name to join in opens the welcome step and comes back to the chat");
+  assert.ok(READ_HTML.includes('href="/start?welcome=1&amp;return=/chat"') && READ_HTML.includes('data-i18n="chat_read.join"'), "Choose a name to join in opens the welcome step and comes back to the chat");
   assert.ok(/<meta name="robots" content="noindex/.test(READ_HTML), "search engines are asked not to keep people's words");
   // /chat sends a browser with no key here.
   // (the preflight runs from web/chat/index-preflight.js since the page keeps no inline script, 2026-11-20)

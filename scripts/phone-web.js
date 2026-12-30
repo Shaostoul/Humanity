@@ -310,8 +310,9 @@ function serve(answers = { current: null }) {
         return;
       }
     }
-    res.writeHead(404, { 'content-type': 'text/plain' });
-    res.end('not found');
+    // A missing address shows our own page at that address, as nginx does (error_page 404, scripts/nginx/humanity.conf).
+    res.writeHead(404, { 'content-type': 'text/html' });
+    res.end(fs.readFileSync(candidates('/404.html').find((f) => fs.existsSync(f))));
   }
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }

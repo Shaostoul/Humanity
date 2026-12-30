@@ -13,7 +13,9 @@
 //              (McIlroy and Maki 1997, the stance 262 adults chose)
 //   hips       weight_left is how much of their weight the left leg carries (0 none of it, 1 all of it) and over how
 //              far they lean over that foot (0 not at all, 1 right above it); the hip of the other leg hangs drop_deg
-//              lower; the leg that carries them is bent knee_deg at the knee, and the other as much as it must
+//              lower; the leg that carries them is bent knee_deg at the knee, and the other as much as it must.
+//              (Half as far to the side since 2026-12-29, and the back bends back by half as much to stay upright. The
+//              operator, seeing their own figure in a mirror: "very heavily favors leaning to the side")
 //   breath     one breath takes every_s seconds, in_share of it breathing in; the chest turns back chest_deg and the
 //              shoulders rise shoulders_deg
 //   sway_m     how far they sway, very slowly, in metres
@@ -37,14 +39,14 @@
 #![enable(implicit_some)]
 (
     feet: (apart_m: 0.18, ahead_m: 0.06, out_deg: (16.0, 8.0)),
-    hips: (weight_left: 0.08, over: 0.7, drop_deg: 4.0, knee_deg: 3.0, turned_deg: 4.0, ahead_m: 0.01),
+    hips: (weight_left: 0.2, over: 0.5, drop_deg: 3.5, knee_deg: 3.0, turned_deg: 4.0, ahead_m: 0.01),
     breath: (every_s: 4.5, in_share: 0.4, chest_deg: 1.5, shoulders_deg: 1.2),
     sway_m: 0.006,
     keep_s: (25.0, 70.0),
     change_s: 0.9,
     guard_s: 8.0,
     company_m: 1.8,
-    bends: { "spine": (-2.0, 3.0, 0.0), "chest": (3.0, 2.5, -3.0), "upperChest": (2.0, 0.0, 0.0), "neck": (3.0, -1.0, 0.0), "head": (-5.0, -1.0, 0.0) },
+    bends: { "spine": (-2.0, 1.9, 0.0), "chest": (3.0, 1.5, -3.0), "upperChest": (2.0, 0.0, 0.0), "neck": (3.0, -0.6, 0.0), "head": (-5.0, -0.6, 0.0) },
     points: {
         "leftUpperArm": (0.1, -1.0, -0.03), "leftLowerArm": (0.02, -1.0, 0.22),
         "rightUpperArm": (-0.24, -1.0, -0.03), "rightLowerArm": (-0.08, -1.0, 0.22),
@@ -56,7 +58,7 @@
         (id: "at_ease", often: 3.0, lasts_s: 9.0),
 
         (id: "arms_folded", often: 1.5, lasts_s: 9.0,
-            bends: { "spine": (-3.0, 3.0, 0.0), "chest": (2.0, 2.5, -2.0) },
+            bends: { "spine": (-3.0, 1.9, 0.0), "chest": (2.0, 1.5, -2.0) },
             points: {
                 "leftUpperArm": (0.1, -1.0, 0.5), "leftLowerArm": (-1.0, 0.1, 0.16),
                 "rightUpperArm": (-0.1, -1.0, 0.66), "rightLowerArm": (1.0, 0.2, 0.2),
@@ -65,12 +67,12 @@
             right_hand: (palm: (-0.3, -0.1, -1.0), fingers: (1.0, 0.35, -0.45), grip: "relaxed")),
 
         (id: "hand_on_hip", often: 1.5, lasts_s: 9.0,
-            bends: { "spine": (-2.0, 4.0, 0.0) },
+            bends: { "spine": (-2.0, 2.5, 0.0) },
             points: { "rightUpperArm": (-0.95, -1.0, -0.6), "rightLowerArm": (0.45, -1.0, 0.75) },
             right_hand: (on: "hips", at: (-0.172, 0.1, 0.085), palm: (1.0, -0.1, -0.35), fingers: (0.4, -0.55, 1.0), grip: "relaxed")),
 
         (id: "hands_behind", often: 1.5, lasts_s: 9.0,
-            bends: { "chest": (0.0, 2.0, 0.0) },
+            bends: { "chest": (0.0, 1.2, 0.0) },
             points: {
                 "leftUpperArm": (0.4, -1.0, -0.5), "leftLowerArm": (-0.75, -1.0, -0.3),
                 "rightUpperArm": (-0.4, -1.0, -0.5), "rightLowerArm": (0.75, -1.0, -0.3),

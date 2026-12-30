@@ -6,7 +6,7 @@
     { "id": "power", "icon": "weather", "name": "front_door.goal_power", "line": "front_door.goal_power_line", "answer": "front_door.goal_power_answer", "first": { "kind": "library", "id": "first-solar-power", "label": "front_door.goal_power_first" }, "chain": "energy" },
     { "id": "care", "icon": "heart", "name": "front_door.goal_care", "line": "front_door.goal_care_line", "answer": "front_door.goal_care_answer", "first": { "kind": "library", "id": "first-aid-until-help-arrives", "label": "front_door.goal_care_first" }, "chain": null, "emergency": true },
     { "id": "game", "icon": "rocket", "name": "front_door.goal_game", "line": "front_door.goal_game_line", "answer": "front_door.goal_game_answer", "first": { "kind": "page", "id": "/download", "label": "front_door.goal_game_first" }, "chain": "advanced" },
-    { "id": "people", "icon": "users", "name": "front_door.goal_people", "line": "front_door.goal_people_line", "answer": "front_door.goal_people_answer", "first": { "kind": "page", "id": "/?welcome=1&return=/chat", "label": "front_door.goal_people_first" }, "chain": "community" },
+    { "id": "people", "icon": "users", "name": "front_door.goal_people", "line": "front_door.goal_people_line", "answer": "front_door.goal_people_answer", "first": { "kind": "page", "id": "/start?welcome=1&return=/chat", "label": "front_door.goal_people_first" }, "chain": "community" },
     { "id": "curious", "icon": "compass", "name": "front_door.goal_curious", "line": "front_door.goal_curious_line", "answer": "front_door.goal_curious_answer", "first": { "kind": "library", "id": "getting-started", "label": "front_door.goal_curious_first" }, "chain": "first-steps" }
   ]
 }

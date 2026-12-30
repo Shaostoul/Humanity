@@ -1346,6 +1346,129 @@ mod tests {
         ticking.abort();
     }
 
+    /// The rule for who may enter the shared world, as an owner sets it in Server Settings.
+    fn verified_only(state: &crate::relay::relay::RelayState, on: bool) {
+        use crate::relay::owner_rules::OwnerRules;
+        let rule = [("verified_only".to_string(), serde_json::json!(on))].into_iter().collect();
+        state.line().rules = crate::relay::world_line::Rules::change(&state.db, &rule).unwrap();
+    }
+
+    /// What the relay says to a `game_join` sent straight away, with no place in line asked for: "in", or the owner to write to.
+    async fn enters(sock: &mut TestSocket, name: &str) -> Result<(), String> {
+        send_json(sock, serde_json::json!({ "type": "game_join", "player_name": name, "character_mode": "local" })).await;
+        let told = next_game_of(sock, &["game_line", "game_welcome"]).await.expect("an answer to the join");
+        if told["type"] == "game_welcome" {
+            return Ok(());
+        }
+        assert_eq!(told["verified_only"], true, "{told}");
+        Err(told["owner"].as_str().unwrap().to_string())
+    }
+
+    /// THE SHARED WORLD OF A NEW SERVER IS FOR VERIFIED PEOPLE (the operator, 2026-12-28), without anybody turning a switch.
+    #[test]
+    fn a_new_servers_shared_world_is_for_verified_people() {
+        use crate::relay::owner_rules::OwnerRules;
+        assert!(crate::relay::world_line::Rules::from_file().verified_only);
+    }
+
+    /// ONLY VERIFIED PEOPLE COME IN: whoever sends the join straight away is refused all the same, is told whom to write to, and is
+    /// nowhere in the world. The verified, a moderator and the owner come in. A restart changes nothing, and when the owner opens the
+    /// world to everybody, everybody comes in.
+    #[tokio::test]
+    async fn only_verified_people_enter_the_shared_world() {
+        let (state, port) = spawn_relay("world_lock", Features::default()).await;
+        verified_only(&state, true);
+        let mut people = Vec::new();
+        for (seed, name, role) in [(61u8, "Olive", "owner"), (62, "Mia", ""), (63, "Vera", "verified"), (64, "Mo", "mod")] {
+            let (sock, key) = bind_socket(&state, port, [seed; 32], Some(name), 1).await;
+            match role {
+                "" => {}
+                "owner" => assert!(state.db.claim_owner(&key, 0).unwrap()),
+                _ => state.db.set_role(&key, role).unwrap(),
+            }
+            people.push((sock, key, name));
+        }
+        let (mut stranger, strangers_key) = bind_socket(&state, port, [65; 32], None, 1).await;
+        assert_eq!(enters(&mut stranger, "Nobody").await, Err("Olive".to_string()), "a stranger");
+        for (sock, key, name) in &mut people {
+            let may = *name != "Mia";
+            assert_eq!(enters(sock, name).await.is_ok(), may, "{name}");
+            assert_eq!(state.game_world.read().await.find_player_entity(key).is_some(), may, "{name}");
+        }
+        assert!(state.game_world.read().await.find_player_entity(&strangers_key).is_none());
+
+        // A restart reads the rule and the badges from the database again.
+        let after = crate::relay::world_line::WorldLine::load(&state.db, std::time::Instant::now());
+        assert!(after.rules.verified_only);
+        *state.line() = after;
+        let mia = people.iter_mut().find(|(_, _, name)| *name == "Mia").unwrap();
+        assert_eq!(enters(&mut mia.0, "Mia").await, Err("Olive".to_string()), "after a restart");
+
+        verified_only(&state, false);
+        assert_eq!(enters(&mut mia.0, "Mia").await, Ok(()), "open to everybody");
+    }
+
+    /// NOBODY WAITS FOR WHAT IS NOT OPEN TO THEM: the line, asked for a place by a signed request, says so at once and gives none.
+    #[tokio::test]
+    async fn whoever_is_not_verified_gets_no_place_in_line() {
+        let (state, port) = spawn_relay("world_lock_line", Features::default()).await;
+        verified_only(&state, true);
+        let (_mia, key) = bind_socket(&state, port, [66; 32], Some("Mia"), 1).await;
+        let ask = || async {
+            use humanity_protocol::pq_crypto::{derive_dilithium_seed, DilithiumKeypair};
+            let at = crate::relay::signed_request::next_test_timestamp();
+            let words = crate::relay::signed_request::request_preimage(&format!("127.0.0.1:{port}"), crate::relay::world_line_api::PURPOSE, at);
+            let sig = hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&[66; 32])).sign(words.as_bytes()));
+            let body = serde_json::json!({ "key": key, "timestamp": at, "sig": sig });
+            let r = state.http_client.post(format!("http://127.0.0.1:{port}/api/world-line")).json(&body).send().await.unwrap();
+            r.json::<Value>().await.unwrap()
+        };
+        let told = ask().await;
+        assert_eq!((told["verified_only"].as_bool(), told.get("ticket")), (Some(true), None), "{told}");
+        state.db.set_role(&key, "verified").unwrap();
+        let told = ask().await;
+        assert!(told["verified_only"].is_null(), "verified now: {told}");
+    }
+
+    /// NOTHING ABOUT THE WORLD IS DONE FOR SOMEBODY WHO MAY NOT COME IN: they take no bunk and no home, and hear why. What only reads
+    /// still answers.
+    #[tokio::test]
+    async fn whoever_is_not_verified_takes_nothing_in_the_world() {
+        let (state, port) = spawn_relay("world_lock_rest", Features::default()).await;
+        verified_only(&state, true);
+        let (mut mia, key) = bind_socket(&state, port, [67; 32], Some("Mia"), 1).await;
+        for kind in ["game_take_bunk", "game_choose_home", "game_position_update", "game_put_down", "game_fleet_give"] {
+            send_json(&mut mia, serde_json::json!({ "type": kind, "position": [0.0, 1.7, 0.0] })).await;
+            let told = next_game_of(&mut mia, &["game_line"]).await.unwrap_or_else(|| panic!("no word about {kind}"));
+            assert_eq!(told["verified_only"], true, "{kind}: {told}");
+        }
+        let id = crate::relay::flood::key_id(&key);
+        for kind in ["game_leave", "game_home_request", "chat"] {
+            assert!(!crate::relay::world_line::refuses(&state, &key, &id, kind), "{kind}");
+        }
+    }
+
+    /// A BADGE TAKEN AWAY ENDS THE VISIT: at the next look they are out of the world and told why, and whoever kept theirs stays.
+    #[tokio::test]
+    async fn whoever_loses_the_badge_leaves_the_shared_world() {
+        let (state, port) = spawn_relay("world_lock_badge", Features::default()).await;
+        verified_only(&state, true);
+        let (mut vera, veras) = bind_socket(&state, port, [68; 32], Some("Vera"), 1).await;
+        let (mut finn, finns) = bind_socket(&state, port, [69; 32], Some("Finn"), 1).await;
+        for key in [&veras, &finns] {
+            state.db.set_role(key, "verified").unwrap();
+        }
+        assert_eq!((enters(&mut vera, "Vera").await, enters(&mut finn, "Finn").await), (Ok(()), Ok(())));
+        state.db.set_role(&veras, "member").unwrap();
+        for second in 0..10 {
+            crate::relay::world_line::badges_are_looked_at(&state, second).await;
+        }
+        let here = |key: String| { let state = state.clone(); async move { state.game_world.read().await.find_player_entity(&key).is_some() } };
+        assert_eq!((here(veras).await, here(finns).await), (false, true));
+        let told = next_game_of(&mut vera, &["game_line"]).await.expect("she is told why");
+        assert_eq!(told["verified_only"], true, "{told}");
+    }
+
     /// A FRIEND IN THE WORLD BRINGS ONE AHEAD OF THE LINE, over the wire (2026-12-24, world_line.rs `bring`). With one
     /// place in the world, taken, and two people waiting: the welcome says that friends may go ahead, the message moves the second
     /// of the two to the front, and whoever asks is told the same for somebody who is not here at all.
@@ -2184,8 +2307,13 @@ mod tests {
     }
 
     /// `welcome_after_join` with fields of `extra` added to or replacing the
-    /// game's; a field set to null in `extra` is left out of the join.
+    /// game's; a field set to null in `extra` is left out of the join. Coming in gives nobody a home, so whoever
+    /// names this ship picks the first one of their kind before, as on the game's Where you live card.
     async fn welcome_after_join_with(sock: &mut TestSocket, name: &str, extra: Value) -> Value {
+        if extra.get("ship_hash").is_none() {
+            let start = extra["start"].as_str().unwrap_or("homestead");
+            send_json(sock, serde_json::json!({ "type": "game_choose_home", "start": start })).await;
+        }
         let (g, seen) = game_reply_after_join(sock, name, extra, "game_welcome").await;
         g.unwrap_or_else(|| panic!("no game_welcome for {name}; game messages seen: {seen:?}"))
     }
@@ -2407,15 +2535,15 @@ mod tests {
         assert_eq!(got[1], (Some(ids[1].clone()), Some(ids[0].clone())), "67 first: the plots swap");
     }
 
-    /// Give the homes of the ship nobody holds yet to made-up households, as each one's join would
-    /// (`GameWorld::assign_home`): the ship is full after it, without a connection a household (56 homes
+    /// Give the homes of the ship nobody holds yet to made-up households, who pick one and come in
+    /// (homes_away.rs `picks_and_joins`): the ship is full after it, without a connection a household (56 homes
     /// since 2026-12-23). Each gets a home of their own and arrives on it.
     async fn fill_the_ship(state: &std::sync::Arc<crate::relay::relay::RelayState>) {
         let world = state.game_world.read().await;
         let join = crate::relay::handlers::game_state::JoinHome { ship_hash: Some(world.ship_plots.ship_hash.clone()), ..Default::default() };
         let mut given = std::collections::HashSet::new();
         for n in 0.. {
-            let got = world.assign_home(&state.db, &format!("f111{n:04x}"), &join);
+            let got = crate::relay::handlers::homes_away::picks_and_joins(&world, &state.db, &format!("f111{n:04x}"), &join);
             let Some(plot) = got.plot else { break };
             let [x, _, z] = got.spawn;
             let on = |v: f32, from: f32, size: f32| v >= from && v <= from + size;
@@ -3326,6 +3454,8 @@ mod tests {
         let (mut a, _) = bind_socket(&state, port, [103u8; 32], Some("ViewA"), 1).await;
         let (mut b, b_key) = bind_socket(&state, port, [104u8; 32], Some("ViewB"), 1).await;
         let (mut chat, _) = bind_socket(&state, port, [105u8; 32], Some("OnlyChat"), 1).await;
+        // ViewB lets everybody know who they are (handlers/names_shown.rs).
+        send_json(&mut b, serde_json::json!({ "type": "reach_set", "settings": { "name": "anyone" } })).await;
         welcome_after_join(&mut a, "ViewA").await;
         welcome_after_join(&mut b, "ViewB").await;
         let door_b = relay_position(&state, &b_key).await;
@@ -3346,7 +3476,7 @@ mod tests {
             }
         };
         // And who it is (2026-10-10), so a player who blocked them can leave them undrawn: some 60 letters, never the whole key.
-        assert_eq!(came["entity"]["components"]["who"], serde_json::json!(humanity_protocol::did::WhoIs::of(&b_key)), "and who it is: {came}");
+        assert_eq!(came["entity"]["components"]["is"], serde_json::json!(humanity_protocol::did::WhoIs::of(&b_key)), "and who it is: {came}");
         assert!(!came.to_string().contains(&b_key), "the whole key goes to whoever asks for it: {came}");
         let moved = next_move(&mut a, next).await.expect("and its move followed");
         // To within what a row keeps (humanity_core::move_row).
@@ -3508,13 +3638,10 @@ mod tests {
         assert_eq!(denied["message"], humanity_ship::ship_structure::OTHER_SHIP_SENTENCE);
         assert_eq!(denied["ship"]["hash"], ours.as_str(), "it names this relay's ship, so the game can say why");
         assert!(state.game_world.read().await.find_player_entity(&other_key).is_none(), "nothing was spawned for it");
-        // (The watcher also hears its OWN join, broadcast to everyone just after its
-        // welcome: only a join under the refused player's name, or anyone leaving,
-        // would be the phantom.)
         let heard = game_messages_for(&mut watcher, 800).await;
         let phantom: Vec<&Value> = heard
             .iter()
-            .filter(|g| (g["type"] == "game_player_joined" && g["name"] == "PlotOtherShip") || g["type"] == "game_player_left")
+            .filter(|g| (g["type"] == "game_in_view" && g["entity"]["entity_type"] == "player") || g["type"] == "game_player_joined" || g["type"] == "game_player_left")
             .collect();
         assert!(phantom.is_empty(), "the others heard of a join that was refused: {phantom:?}");
 
@@ -3554,6 +3681,7 @@ mod tests {
             let (mut watcher, _) = bind_socket_from(&state, port, [seed + 10; 32], Some(&format!("{name}Watcher")), 1, Some(&from)).await;
             welcome_after_join_with(&mut watcher, &format!("{name}Watcher"), guest(&wake)).await;
             let (mut sock, _) = bind_socket_from(&state, port, [seed; 32], Some(name), 1, Some(&from)).await;
+            send_json(&mut sock, serde_json::json!({ "type": "reach_set", "settings": { "name": "anyone" } })).await;
             welcome_after_join_with(&mut sock, name, guest(&wake)).await;
             let told = game_messages_for(&mut watcher, 800).await;
             let joined = told.iter().find(|g| g["type"] == "game_player_joined" && g["name"] == name);
@@ -4641,7 +4769,7 @@ mod tests {
         let first = next_frame_with(&mut sock, settings_frame).await.expect("the settings arrive after identify");
         assert_eq!(
             first,
-            serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "give": "friends" } }),
+            serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "give": "friends", "name": "friends" } }),
             "the safe defaults, every kind filled in"
         );
         send_json(&mut sock, serde_json::json!({ "type": "reach_set", "settings": { "message": "anyone" } })).await;
@@ -6081,13 +6209,14 @@ mod tests {
 
     /// THE HOME OF SOMEBODY AWAY GOES TO WHOEVER ASKS ON A FULL SHIP, AND THEIR THINGS COME BACK (2026-12-24, question
     /// 19 of ship-homes-and-logistics.md), over real connections: Ann builds a foundation and is away for forty days;
-    /// the ship fills up; Bo joins and is given her plot, with nothing on it; Ann signs in, joins, and her welcome says
-    /// that her home went and that one piece is kept; a home comes free, and her next welcome gives it to her, with
-    /// her foundation on it and nothing left packed. Bo's welcome says nothing of any of it.
+    /// the ship fills up; Bo picks a home and has her plot, with nothing on it; Ann signs in, joins, and her welcome says
+    /// that her home went and that one piece is kept; a home comes free, she picks it, and the answer says once that all
+    /// her things are back; her next welcome has it, with her foundation on it, and says nothing of it again. Bo's welcome says nothing of any of it.
     #[tokio::test]
     async fn a_home_of_somebody_away_goes_and_their_things_come_back() {
         let path = plots_db("sb_away");
         let (state, port, server) = relay_on(&path).await;
+        let clock = limit_clock(&state);
         let (mut ann, ann_key, ann_plot) = joiner(&state, port, 80, "AwayAnn").await;
         let ann_plot = ann_plot.expect("Ann has a home");
         send_json(&mut ann, build_msg(1, &format!("plot:{ann_plot}"), "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
@@ -6114,15 +6243,17 @@ mod tests {
         assert!(rows_in(&state, &format!("plot:{ann_plot}")).is_empty(), "with nothing on it");
 
         let (mut ann, _) = bind_socket_from(&state, port, [80u8; 32], Some("AwayAnn"), 1, Some("10.55.0.80")).await;
+        later(&clock);
         let w = welcome_after_join(&mut ann, "AwayAnn").await;
         assert_eq!((welcome_plot(&w), &w["home_went"]), (None, &serde_json::json!({ "days": 30, "kept": 1 })), "no home is free, and Ann is told what happened: {w}");
         send_json(&mut ann, serde_json::json!({ "type": "game_leave" })).await;
         assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&ann_key).is_none() }).await);
         let freed = plots.iter().rev().find(|p| **p != ann_plot).unwrap();
         assert!(state.db.release_plot_by_id(&ship, freed).unwrap());
+        let picked = home_ask(&mut ann, &clock, Some("homestead")).await;
+        assert_eq!((&picked["chose"], &picked["went"]), (&serde_json::json!(true), &serde_json::json!({ "days": 30, "kept": 0 })), "{picked}");
         let w = welcome_after_join(&mut ann, "AwayAnn").await;
-        assert_eq!(welcome_plot(&w).as_ref(), Some(freed), "the next free home is hers: {w}");
-        assert_eq!(w["home_went"], serde_json::json!({ "days": 30, "kept": 0 }), "{w}");
+        assert_eq!((welcome_plot(&w).as_ref(), w.get("home_went")), (Some(freed), None), "the free home she picked is hers: {w}");
         assert_eq!(rows_in(&state, &format!("plot:{freed}")).len(), 1, "her foundation stands on it");
 
         ann.close(None).await.ok();

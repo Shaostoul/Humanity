@@ -3,7 +3,7 @@
 use egui::{Align2, Color32, FontId, Pos2, Rect, RichText, CornerRadius, Vec2};
 use crate::gui::layers;
 use glam::{Mat4, Vec3};
-use humanity_core::i18n::{t, tf, tn};
+use humanity_core::i18n::{list_and, t, tf, tn};
 use crate::gui::GuiState;
 use crate::gui::theme::Theme;
 use crate::updater::UpdateState;
@@ -250,14 +250,11 @@ pub fn draw(
                     tf("hud.shared_world_at", &[("server", &host)])
                 };
                 text_shadowed(painter, Pos2::new(16.0, y), Align2::LEFT_TOP, &header, 12.0, theme.accent());
-                let others = state.world_people.copresence_names.len();
-                let (roster, col) = if others == 0 {
+                let (named, more) = &state.world_people.copresence_here;
+                let (roster, col) = if named.len() + more == 0 {
                     (t("hud.others_none").to_string(), theme.text_muted())
                 } else {
-                    // truncate_chars (below in this file) is char-safe AND trims
-                    // a dangling ", " before the ellipsis (v0.779 reuse fix).
-                    let names = truncate_chars(&state.world_people.copresence_names.join(t("common.list_separator")), 48);
-                    (tf("hud.others_here", &[("n", &others), ("names", &names)]), theme.success())
+                    (who_is_here(named, *more), theme.success())
                 };
                 text_shadowed(painter, Pos2::new(16.0, y + 16.0), Align2::LEFT_TOP, &roster, 11.0, col);
             } else if let Some((title, lines)) = state.world_people.line.hud_lines() {
@@ -943,6 +940,7 @@ pub fn draw(
                 // Header / connection status at the top of the box.
                 let status_col = if connected { theme.success() } else { theme.warning() };
                 text_shadowed(painter, Pos2::new(x0, top), Align2::LEFT_TOP, &status, 11.0, status_col);
+                let colors = theme.people_on(&[look::feed_ground(&theme.game)]); // each person's own
                 // Messages oldest -> newest downward, newest just above the bottom.
                 for (i, m) in recent.iter().rev().enumerate() {
                     let y = top + line_h * (i as f32 + 1.0) + 2.0;
@@ -952,6 +950,7 @@ pub fn draw(
                     // drawn "System: ..." like anyone's.
                     // The words of an app line are its AppVoice's own, never `content` (the eighth review).
                     let app_voice = m.origin.is_app();
+                    let own = crate::gui::pages::chat::person_color::hue_of_line(m).map(|h| colors.name(h));
                     let words = m.origin.voice().map_or(m.content.as_str(), |v| v.text());
                     // ONE line per message: the feed is a fixed 15 px grid, so
                     // a message with newlines (a list, a code block) painted
@@ -975,15 +974,10 @@ pub fn draw(
                             overflow_character: Some('\u{2026}'),
                         };
                         if !app_voice {
-                            job.append(
-                                &format!("{name}: "),
-                                0.0,
-                                egui::TextFormat {
-                                    font_id: FontId::proportional(11.0),
-                                    color: theme.text_secondary(),
-                                    ..Default::default()
-                                },
-                            );
+                            let ink = theme.text_secondary();
+                            for (words, color) in [(name, own.unwrap_or(ink)), (": ", ink)] {
+                                job.append(words, 0.0, egui::TextFormat { font_id: FontId::proportional(11.0), color, ..Default::default() });
+                            }
                         }
                         crate::gui::widgets::row::append_formatted(
                             &mut job,
@@ -1234,7 +1228,8 @@ pub(crate) const ROOM_EDGE_SLACK_M: f32 = 0.75;
 /// clip is HUD. (2026-10-04: it sat over the sky of the landing page's
 /// night-to-sunrise clip.)
 pub fn crosshair_visible(state: &GuiState) -> bool {
-    state.shell.active_page == crate::gui::GuiPage::None && state.world.show_hud
+    // (Nor over the look editor, which a mirror opens in the world: seen 2026-12-29 on the figure's chest.)
+    state.shell.active_page == crate::gui::GuiPage::None && state.world.show_hud && !state.build.showroom_active
 }
 
 fn normalize_angle(a: f32) -> f32 {
@@ -1427,6 +1422,19 @@ pub(crate) fn quest_line(step_desc: &str, step_index: usize, step_total: usize) 
     } else {
         step_desc.to_string()
     }
+}
+
+/// Who else is in the shared world: how many, the names of those who let us know them, and how many more there are.
+fn who_is_here(named: &[String], more: usize) -> String {
+    let n = named.len() + more;
+    if named.is_empty() {
+        return tf("hud.others_nameless", &[("n", &n)]);
+    }
+    // truncate_chars (below) is char-safe AND trims a dangling ", " before the ellipsis (v0.779 reuse fix).
+    let names = truncate_chars(&named.join(t("common.list_separator")), 48);
+    let more = (more > 0).then(|| tn("hud.others_more", more as i64, &[]));
+    let names = more.map_or(names.clone(), |more| list_and(&[names.as_str(), more.as_str()]));
+    tf("hud.others_here", &[("n", &n), ("names", &names)])
 }
 
 /// Truncate to at most `max` characters, replacing the tail with "..." when cut.
@@ -2778,6 +2786,17 @@ mod crew_label_tests {
         let dry_here = sky("Rain", 20.0, (2.0, 0.0), Falling::NONE, "");
         assert_eq!(weather_line(&dry_here), "🌧 Rain 20C  wind 2 m/s from W");
         assert_eq!((wind_from(0.0, -5.0), wind_from(5.0, 0.0), wind_from(-3.0, 3.0)), ("N", "W", "SE"));
+    }
+
+    /// WHO IS HERE: those whose names we may know, and how many more there are; a long list keeps the count.
+    ///
+    /// RED 2026-12-25 with each of: the nameless are not counted; they are not said; the count is cut off with the names.
+    #[test]
+    fn the_nameless_are_counted_not_named() {
+        let here = |named: &[&str], more: usize| who_is_here(&named.iter().map(|n| n.to_string()).collect::<Vec<_>>(), more);
+        assert_eq!([here(&["Ada"], 0), here(&["Ada", "Ben"], 1), here(&["Ada"], 12), here(&[], 1)], ["1 here: Ada", "3 here: Ada, Ben and 1 other", "13 here: Ada and 12 others", "1 here"]);
+        let long = here(&["Somebody with a long name"; 9], 3);
+        assert!(long.starts_with("12 here: Somebody") && long.ends_with("... and 3 others"), "{long}");
     }
 
     #[test]

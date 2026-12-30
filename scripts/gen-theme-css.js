@@ -149,12 +149,10 @@ function buildCss(tokens) {
   v('success');
   v('warning');
   v('warning-bg');
-  lines.push('  /* The warning colour two steps down, and the ink on each: the language button and the bell beside the');
-  lines.push('     WIP badge (docs/design/navigation-redesign.md 13.28; realm_shades.rs warning_steps). */');
-  v('warning-dark');
-  v('warning-dark-on');
-  v('warning-deep');
-  v('warning-deep-on');
+  lines.push('  /* The warning colour a step down at a time, and the ink on each: the size, the language, the line round');
+  lines.push('     the bell and its ground, beside the WIP badge (docs/design/navigation-redesign.md 13.28, 13.32;');
+  lines.push('     realm_shades.rs warning_steps). */');
+  for (const step of ['gold', 'dark', 'deep', 'low']) { v('warning-' + step); v('warning-' + step + '-on'); }
   v('danger');
   v('danger-bg');
   v('info');
@@ -312,6 +310,12 @@ function buildCss(tokens) {
   v('avatar-size');
   v('avatar-gap');
   v('pill-radius');
+  lines.push('  /* Each person\'s own colour (web/shared/person-color.js): how strong and how light a picture is, and how');
+  lines.push('     light a name is to be read on this page, and on the rows of the direct messages (theme-values.js `people`). */');
+  v('person-strength');
+  v('person-light');
+  v('person-name-light');
+  v('person-name-light-dm');
   lines.push('');
   lines.push('  /* Nav group colors — native nav_legacy_* tokens (RED = platform entry,');
   lines.push('     GREEN = your stuff, BLUE = system). The -rgb triples exist for rgba() use. */');
@@ -385,7 +389,7 @@ function buildCss(tokens) {
     v('realm-' + r + '-column', '/* theme-exempt: a corner is the same in both themes, its icons with it */');
     v('realm-' + r + '-quiet-column');
     // The fade along the top bar (13.29): Back's and Forward's grounds, their inks, and the tabs' at rest.
-    for (const part of ['-back', '-on-back', '-forward', '-on-forward', '-quiet-forward']) v('realm-' + r + part);
+    for (const part of ['-back', '-on-back', '-forward', '-on-forward', '-quiet-forward', '-number']) v('realm-' + r + part);
   }
   v('realm-area-alpha');
   v('realm-area-depth');
@@ -450,8 +454,9 @@ const SAME = [
   // a heading, which read on either ground.
   '--nav-red', '--nav-green', '--nav-blue', '--nav-sim', '--nav-settings', '--nav-tools', '--nav-dev', '--scratchpad-accent',
   ...Object.values(THEME.colors.categories).map(([name]) => '--' + name),
-  // The four corners' shades carry their own ink, never the page's.
-  '--realm-ink', ...REALMS.flatMap((r) => ['', '-bright', '-deep', '-under', '-on', '-on-bright', '-on-deep', '-on-under', '-quiet', '-column', '-quiet-column', '-back', '-on-back', '-forward', '-on-forward', '-quiet-forward'].map((part) => `--realm-${r}${part}`)),
+  // The four corners' shades carry their own ink, never the page's (their numbers on the bell are the light
+  // yellow's own).
+  '--realm-ink', ...REALMS.flatMap((r) => ['', '-bright', '-deep', '-under', '-on', '-on-bright', '-on-deep', '-on-under', '-quiet', '-column', '-quiet-column', '-back', '-on-back', '-forward', '-on-forward', '-quiet-forward', '-number'].map((part) => `--realm-${r}${part}`)),
   // The Maps page's space is black in both (it is space; the line that defines --map-space says so with
   // theme-exempt), and its symbols sit on it.
   '--map-space', '--map-orbit-planet', '--map-orbit-moon', '--map-orbit-minor', '--map-label', '--map-label-minor', '--map-label-halo',
@@ -464,9 +469,15 @@ const SAME = [
 ];
 
 /** The light theme's values by variable, and 'same': LIGHT the colours, LIGHT_OTHER the numbers. */
-function lightOf(themes) {
+function lightOf(themes, shipped) {
   const values = themes.themes.find((t) => t.id === 'light').values;
-  const some = (number) => THEME.css(Object.fromEntries(Object.entries(values).filter(([, v]) => (typeof v === 'number') === number)), (name) => { throw new Error('gen-theme-css: a light corner needs all of its shades and the ink, ' + name + ' too'); });
+  const css = THEME.css(values, (name) => {
+    // People's colours are as strong and as light, and only a name goes darker; the corners are the shipped
+    // ones, and only their numbers go with the light yellow under the bell (13.32).
+    if (/^(person|realm)_/.test(name)) return shipped[name];
+    throw new Error('gen-theme-css: the light theme needs a corner\'s every shade and the ink, and everything a name stands on: ' + name + ' too');
+  });
+  const some = (number) => Object.fromEntries(Object.entries(css).filter(([, v]) => /^(#|rgba?\()/.test(v) !== number));
   return {
     colors: Object.assign(some(false), {
       // A field is white on a grey page here; the app's is the well's grey.
@@ -475,7 +486,7 @@ function lightOf(themes) {
     numbers: some(true),
   };
 }
-const { colors: LIGHT, numbers: LIGHT_OTHER } = lightOf(JSON.parse(fs.readFileSync(THEMES_PATH, 'utf8')));
+const { colors: LIGHT, numbers: LIGHT_OTHER } = lightOf(JSON.parse(fs.readFileSync(THEMES_PATH, 'utf8')), themeValues(parseTheme(fs.readFileSync(RON_PATH, 'utf8'))));
 
 /** Emit the light block, refusing to run if it does not cover every colour
  *  variable the :root block defines (or names one that no longer exists). */
@@ -570,7 +581,7 @@ function main() {
   console.log(`Wrote ${CSS_PATH}`);
   console.log('Tokens mapped:');
   ['bg_primary', 'bg_card', 'accent', 'text_primary', 'border'].forEach((k) => {
-    if (tokens[k]) console.log(`  ${k} -> ${THEME.css({ [k]: themeValues(tokens)[k] })['--' + THEME.variables(k)[0]]}`);
+    if (tokens[k]) console.log(`  ${k} -> ${THEME.css({ [k]: themeValues(tokens)[k] }, (name) => themeValues(tokens)[name])['--' + THEME.variables(k)[0]]}`);
   });
 }
 

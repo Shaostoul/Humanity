@@ -31,12 +31,12 @@ async fn full_ship(tag: &str, away: &[(usize, i64)]) -> (Arc<RelayState>, Vec<St
     (state, plots, ship)
 }
 
-/// `key`'s game joins the shared world (msg_handlers.rs `handle_game_join`, the part that gives a home): the plot it
-/// gets, and what it is told of a home that went.
+/// `key` picks the first home there is for them, if any, and their game joins the shared world (msg_handlers.rs `handle_game_join`): the plot
+/// they have, and what they are told of a home that went.
 fn joins(state: &RelayState, world: &mut GameWorld, key: &str) -> (Option<String>, Option<HomeWent>) {
     let mut join = JoinHome { ship_hash: Some(world.ship_plots.ship_hash.clone()), ..Default::default() };
     before_join(state, world, key, &mut join);
-    let plot = world.assign_home(&state.db, key, &join).plot.map(|p| p.id);
+    let plot = picks_and_joins(world, &state.db, key, &join).plot.map(|p| p.id);
     let told = settle(state, world, key, plot.as_deref());
     (plot, told)
 }
@@ -469,6 +469,54 @@ async fn before_opening_day_every_home_can_go_and_from_it_the_numbers_stay() {
     numbers_stay(&mut again, &state.db);
     assert_eq!((again.ship_plots.number(&ids[0]), again.ship_plots.number(&ids[1])), (Some(second), Some(1)));
     assert_eq!(kept_back(&again, &Rules::load(&state.db)).get(&ids[1]), Some(&Back::For(plot_owner_id("0a0a0a21"))), "and a hold goes by them");
+}
+
+/// A HOME HELD FOR SOMEBODY IS THEIRS TO PICK, homes open or not: coming in, they are a guest like anybody, who is told that there is one for
+/// them, not that homes are closed; to a stranger none is.
+#[tokio::test]
+async fn whoever_a_home_is_held_for_is_a_guest_until_they_pick_it() {
+    let state = Arc::new(RelayState::new(Storage::open_temp("homes_held_guest")));
+    let world = state.game_world.read().await;
+    let rules = serde_json::json!({ "open": false, "held": [{ "home": "1", "person": plot_owner_id("0a0a0a21") }] });
+    Rules::change(&state.db, rules.as_object().unwrap()).unwrap();
+    let join = JoinHome { ship_hash: Some(world.ship_plots.ship_hash.clone()), ..Default::default() };
+    let comes = |key: &str| {
+        let (home, mut welcome) = (world.assign_home(&state.db, key, &join), serde_json::json!({}));
+        home.add_to_welcome(&mut welcome);
+        (home.plot.map(|p| p.id), welcome)
+    };
+    let (plot, welcome) = comes("0a0a0a21");
+    assert!(plot.is_none() && welcome["home_free"]["homestead"] == 1 && welcome.get("home_not_open").is_none(), "{plot:?} {welcome}");
+    let (plot, welcome) = comes("bb000006");
+    assert!(plot.is_none() && welcome["home_free"]["homestead"] == 0 && welcome["home_not_open"] == true, "{plot:?} {welcome}");
+    let theirs = picks_and_joins(&world, &state.db, "0a0a0a21", &join).plot.expect("the held one");
+    assert_eq!(world.ship_plots.number(&theirs.id), Some(1));
+}
+
+/// TWO PEOPLE AT THE SAME HOME: the first to claim it has it, the other reads that somebody lives there, and stays a guest. By the floor map
+/// and Your home, which ask the same.
+#[tokio::test]
+async fn the_first_to_claim_a_home_has_it() {
+    let state = Arc::new(RelayState::new(Storage::open_temp("homes_same_one")));
+    let home = state.game_world.read().await.plot_ids_of_kind("homestead")[2].to_string();
+    let raw = serde_json::json!({ "type": "game_move_home", "plot": home });
+    let (one, other) = tokio::join!(home_answer(&state, "aa000001", "game_move_home", &raw), home_answer(&state, "aa000002", "game_move_home", &raw));
+    let mut said = [one.unwrap(), other.unwrap()].map(|a| (a.chose, a.refused, a.plot.map(|p| p.id)));
+    said.sort_by_key(|a| !a.0);
+    assert_eq!(said, [(true, None, Some(home)), (false, Some(HomeRefusal::Taken), None)]);
+}
+
+/// THAT HOMES MAY STILL BE RESET is said from the start (the operator, 2026-12-28), and what the owner turned off stays off when the server
+/// starts again.
+#[test]
+fn whether_homes_may_still_be_reset_is_kept() {
+    let file = Arc::new(humanity_core::test_temp::db("homes_may_reset"));
+    let db = Storage::open_sharing(&file);
+    assert!(Rules::load(&db).may_reset, "data/server/homes.ron");
+    Rules::change(&db, &serde_json::from_value(serde_json::json!({ "may_reset": false })).unwrap()).unwrap();
+    drop(db);
+    let again = Rules::load(&Storage::open_sharing(&file));
+    assert!(!again.may_reset && again.open, "{again:?}");
 }
 
 /// A SERVER'S OWNER SETS THE DAYS in the file or in Server Settings, within what the server works with.

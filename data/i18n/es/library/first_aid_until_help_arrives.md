@@ -858,7 +858,7 @@ Las palabras entre comillas son el error; lo que hay que hacer viene después.
   recibe de todos modos compresiones en el pecho de quien no puede dar respiraciones, y muchas de las personas que
   atienden las llamadas del 911 pueden guiarte mientras la haces.
 
-<!-- made_from f209f6 How the game models it -->
+<!-- made_from bb0114 How the game models it -->
 ## Cómo lo representa el juego
 
 El juego tiene una barra de salud, una capacidad de Primeros auxilios que te cura en el acto, unas cuantas lesiones
@@ -884,7 +884,8 @@ propias que tratar y, de vez en cuando, otra persona que está herida y te neces
   limpia y la cubre; un fuego deja una quemadura que es piel roja, con ampollas o profunda según cuánto tiempo estuviste
   en él (todavía ningún fuego del juego quema a nadie). El HUD nombra cada herida y lo que la ayuda, y la página Avatar
   dice cómo se pasa (`data/medical/wounds.ron`, `crates/humanity-systems/src/wounds.rs`; [Sangrado y
-  heridas](/library#bleeding-and-wounds) tiene los detalles). Un cuerpo alimentado, hidratado y sin heridas recupera salud por sí solo,
+  heridas](/library#bleeding-and-wounds) tiene los detalles). Un cuerpo alimentado, hidratado y sin heridas
+  recupera salud por sí solo,
   despacio, y más rápido mientras duerme. Desde el 20 de octubre de 2026 las caídas también lastiman, según la velocidad
   con que llegas al suelo: en el modo Realista, en la Tierra, unos 2 m dejan un esguince de tobillo, unos 3 m un tobillo
   roto, unos 6 m una pierna rota, y cada uno te hace caminar más despacio durante semanas, y unos 15 m matan; Indulgente,
@@ -892,16 +893,18 @@ propias que tratar y, de vez en cuando, otra persona que está herida y te neces
   `crates/humanity-systems/src/falls.rs`). El juego no puede decirte que te quedes quieto ni que pidas ayuda, y no hay
   ningún médico que acomode un hueso, así que una fractura se cura sola. No hay conmociones cerebrales ni sangrado grave:
   nada aplica el estado Conmoción cerebral de `data/status_effects.csv`.
-- **Los tripulantes heridos en un ataque.** En un mundo propio (no en un servidor), y a menos que desactives los ataques
-  (Configuración > Juego > Ataques), a veces algo rompe una puerta de la nave y hasta tres tripulantes resultan heridos.
+- **Los tripulantes heridos en un ataque.** A menos que los ataques estén desactivados (Configuración >
+  Juego > Ataques; en un servidor lo elige su titular, y atiende a cada herido quien llega primero), a veces
+  algo rompe una puerta de la nave y hasta tres tripulantes resultan heridos.
   Se sientan a una mesa del comedor, cada uno con un aro que dice qué le pasa: sangrado, una mordedura o un brazo que
   puede estar roto. Quien esté sangrando va primero. Ponte cerca de uno y presiona una vez la tecla Usar (E). Lo que haces
   lo decide Configuración > Juego > Pelea. En Indulgente, la opción predeterminada, es una sola aplicación de primeros
   auxilios. En Realista son los pasos, cada uno con su razón: presionar la herida, vendar por encima de la gasa y
   mantener abrigada a la persona; lavar la mordedura y cubrirla; o mantener quieto el brazo, ponerle una férula en la
-  posición en que está y revisar los dedos. Paga 5 CR por persona y entrena la habilidad Primeros auxilios. El personal
+  posición en que está y revisar los dedos. La nave te da las gracias, y entrena la habilidad Primeros
+  auxilios. El personal
   médico de la nave atiende a todos antes de una hora si tú no lo haces, y nadie muere por eso. “Hacer un simulacro
-  ahora”, en la misma fila Ataques, te deja practicar con tripulantes que solo hacen de heridos, sin paga
+  ahora”, en la misma fila Ataques, te deja practicar con tripulantes que solo hacen de heridos
   (`data/attacks/jobs.ron`, `data/attacks/schedule.ron`, `crates/humanity-systems/src/attack_jobs.rs`).
 - **Los objetos médicos devuelven salud, tratan heridas o dicen por qué no.** La lista de objetos incluye Venda,
   Botiquín, Férula, Antiséptico, Analgésicos y Desfibrilador (`data/items.csv`), y la página Taller tiene recetas que
@@ -928,9 +931,11 @@ propias que tratar y, de vez en cuando, otra persona que está herida y te neces
   ese ajuste activado, cada sesión empieza con un cuerpo nuevo, y solo se conservan el nombre, el aspecto y la ropa de tu
   personaje.
 
-Lo que el juego deja fuera, para que no lo aprendas del juego: no hay RCP ni desfibrilador que usar, nadie se atraganta, se
+Lo que el juego deja fuera, para que no lo aprendas del juego: no hay RCP ni desfibrilador que usar, nadie
+se atraganta, se
 desmaya ni tiene una convulsión, una caída solo te lastima a ti, y no hay un 911 al que llamar. Los tripulantes heridos
-esperan con calma, una sola tecla hace cada paso por ti, y nadie empeora. Las manos aprenden de las manos, así que busca la
+esperan con calma, una sola tecla hace cada paso por ti, y nadie empeora. Las manos aprenden de las manos,
+así que busca la
 práctica de verdad fuera del juego: una clase, un maniquí y los vecinos a quienes ayudarías.
 
 <!-- made_from 0e034b You own this when -->

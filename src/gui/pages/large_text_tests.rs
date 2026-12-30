@@ -146,7 +146,9 @@ fn seen(name: &str, size: egui::Vec2) -> Vec<Word> {
     }
     fn walk(shape: &egui::Shape, clip: Rect, found: &mut Vec<Word>) {
         match shape {
-            egui::Shape::Text(t) if !t.galley.text().trim().is_empty() => {
+            // Words along a band's slant (the top bar's, navigation-redesign.md 13.32) reach past each other's
+            // upright boxes without touching; size_button_tests.rs holds each inside its own band.
+            egui::Shape::Text(t) if t.angle == 0.0 && !t.galley.text().trim().is_empty() => {
                 let mut all = t.visual_bounding_rect();
                 let seen = all.intersect(clip);
                 // Cut short with "...": how wide it would be is not known.
@@ -195,7 +197,7 @@ fn no_words_are_over_others_or_cut_at_the_side() {
 }
 
 /// The Classifieds stand in as many columns as fit, every card's View in reach: two and more on this
-/// screen, one where two do not fit.
+/// screen (three until each name stood under its icon in the columns beside it, 2026-12-28), one where two do not fit.
 ///
 /// Seen red 2026-12-25 with three cards in a row whatever the width: "1280: every listing's View, left: 3,
 /// right: 7" (the other four were under the right side).
@@ -208,7 +210,7 @@ fn every_listing_has_its_view_in_reach() {
         left.dedup();
         left.len()
     };
-    assert_eq!((columns(1280.0), columns(760.0)), (3, 1));
+    assert_eq!((columns(1280.0), columns(760.0)), (2, 1));
 }
 
 /// What stands beside what in one row stands level with it: the calendar's "<" and ">", governance's

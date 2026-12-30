@@ -103,6 +103,9 @@ pub enum ReportContext {
     /// An item on the Media page (2026-10-11, the relay's A5): evidence is the item by its number,
     /// which the server looks up and keeps as a pointer, never the file.
     Media,
+    /// Somebody met in the shared world (2026-12-25): the target is the server's code for them, which the server alone can
+    /// turn into who they are, so that somebody can be reported who does not show the reporter a name. No evidence.
+    World,
 }
 
 impl ReportContext {
@@ -113,6 +116,7 @@ impl ReportContext {
             ReportContext::Group => "group",
             ReportContext::Profile => "profile",
             ReportContext::Media => "media",
+            ReportContext::World => "world",
         }
     }
 }
@@ -524,7 +528,9 @@ pub fn parse_reports(frame: &Value) -> Vec<ListedReport> {
                 .get("evidence")
                 .and_then(|e| e.as_array())
                 .map(|list| {
+                    // In the world: the code a report was signed over, which is the server's own note, not something sent in.
                     list.iter()
+                        .filter(|e| str_at(e, "kind") != "world")
                         .map(|e| ListedEvidence {
                             kind: str_at(e, "kind"),
                             from: str_at(e, "from"),
@@ -591,6 +597,8 @@ pub fn checked_does_not_prove() -> &'static str {
 #[derive(Debug, Clone, Default)]
 pub struct ReportDialog {
     pub target: String,
+    /// For somebody met in the shared world: who they are, as far as we may know it, for "Also block them".
+    pub met: Option<humanity_core::person::Person>,
     pub target_name: String,
     pub context: Option<ReportContext>,
     /// The chosen reason's id (empty until one is chosen).

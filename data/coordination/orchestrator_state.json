@@ -679,6 +679,10 @@
       "date": "2026-12-24",
       "decision": "A section for how often a server tells about people at each distance, in Server Settings before the invite; the player's own distances gathered in Settings, Graphics after it.",
       "why": "His question about tuning detail on both sides; today the server's numbers are only in data/ship/shared_world.ron."
+    },
+    {
+      "date": "2026-12-29",
+      "decision": "OPERATOR'S DAY OF TESTING. The world gets ready in Play's corner, not in a card in the middle; steps and doors are soft; None in the wardrobe wears nothing; numbers can be typed in Edit look; the spokes and lift shafts between the rings are not drawn, so a nested ship can pass. A mirror from the home hangs by the town square's map and E opens Edit look there (\"Can we just reuse the mirror at the player home and put it on a wall out there?\"). An adult may be shown in a swimsuit, never barer (\"A swim suit is acceptable attire\"). DECIDED, not built yet: the bottom right corner is the chat button alone; doors by the plan of that day (sliding with a latch that holds without power aboard)."
     }
   ],
   "active_scopes_to_avoid": [
@@ -722,6 +726,6 @@
     "2026-12-16 BUG-525 (operator's call): bring increment 4 of docs/design/files-showcase.md forward (smaller copies) so public visitors can really be limited to previews, or leave the tick removed until then."
   ],
   "how_to_resume": "1. `just brief` (version/CI/signing). 2. docs/PRIORITIES.md \"Active focus\" - the top item is fully specified, start implementing rather than investigating. 3. This file for WHY. Note the ONE-GPU rule: `tasklist //FI \"IMAGENAME eq HumanityOS.exe\"` before booting any rig, and never boot beside the operator instance.",
-  "last_updated": "2026-12-23",
+  "last_updated": "2026-12-29",
   "serialization_convention": "Write this file with JSON.stringify(state, null, 2) - two-space indent, the file's actual format (this note said one-space until 2026-10-12, while the file had two; a one-space write re-indented 640 lines). Two sessions serializing with different indents re-churned 800-line diffs against each other (2026-08-29); match this or the diff noise returns."
 }

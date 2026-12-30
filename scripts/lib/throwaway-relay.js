@@ -434,6 +434,16 @@ function openHomes(destData) {
 }
 
 /**
+ * And everybody may enter its shared world, where data/server/world_line.ron lets in verified people only (2026-12-28): a rig's
+ * people have fresh keys, as on a server somebody hosts for friends.
+ */
+function openWorld(destData) {
+  const file = path.join(destData, "server", "world_line.ron");
+  if (!fs.existsSync(file)) return;
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/^(\s*verified_only: )true,/m, "$1false,"));
+}
+
+/**
  * Start a throwaway relay and wait (bounded) for it to answer /health.
  *
  *   sourceExe  the build to copy and run (required).
@@ -560,6 +570,7 @@ async function startRelay({
   if (dataFrom) {
     h.data = mirrorData(dataFrom, path.join(dir, "data"));
     if (!homesAsShipped) openHomes(path.join(dir, "data"));
+    openWorld(path.join(dir, "data"));
   }
   else fs.mkdirSync(path.join(dir, "data"));
   if (config) fs.writeFileSync(path.join(dir, "data", "server-config.json"), JSON.stringify(config));

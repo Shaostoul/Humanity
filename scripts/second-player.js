@@ -215,6 +215,8 @@ const EYE_HEIGHT_M = 1.7;
 // The game_home wire (crates/humanity-ship/src/starts.rs HOME_REQUEST, CHOOSE_HOME, MOVE_HOME, HOME_GUESTS, HOME_ANSWER; a test reads them).
 const HOME_REQUEST = "game_home_request";
 const CHOOSE_HOME = "game_choose_home";
+/** The kind of home a person who names none has (data/homes/starts.ron `default`; a test reads it). */
+const DEFAULT_START = "homestead";
 const HOME_GUESTS = "game_home_guests";
 /** Where the copy of an open home is sent and asked for (crates/humanity-protocol/src/home_seal.rs PATH), and the header that says whose session it is
  *  (src/relay/files.rs UPLOAD_TOKEN_HEADER); a test reads both. */
@@ -863,7 +865,7 @@ function joinMessage(name, look, ship, homeSpawn = null, start = null, wake = nu
 
 /** Step into the shared world. Resolves with the relay's `game_welcome`
  *  (our entity id, and everyone already there). `ship`: the relay's ship
- *  (`fetchShip`), named in the join so it holds a plot; `start`: the kind of
+ *  (`fetchShip`), named in the join, with a home picked on it first; `start`: the kind of
  *  home asked for (`joinMessage`). */
 function joinWorld(client, name, { look = LOOK, timeoutMs = 15000, ship = null, homeSpawn = null, start = null, wake = null } = {}) {
   return new Promise((resolve, reject) => {
@@ -884,6 +886,8 @@ function joinWorld(client, name, { look = LOOK, timeoutMs = 15000, ship = null, 
       else if (game && game.type === "game_join_denied") done(new Error(`the relay refused to let us into the world: ${game.message || game.reason}`));
       else if (msg.type === "system" && /has 'game' disabled/.test(msg.message || "")) done(new Error(msg.message));
     });
+    // Coming in gives nobody a home: whoever names the ship picks the first free one of their kind before, as on the game's Where you live card.
+    if (ship) client.send(chooseHomeMessage(start || DEFAULT_START));
     client.send(joinMessage(name, look, ship, homeSpawn, start, wake));
   });
 }
@@ -897,25 +901,26 @@ function movesIn(g) {
 
 /** Log the OTHER players the relay tells us about, for a rig to read
  *  (scripts/verify-copresence.js --plots, the step-out-and-back check):
- *    player joined: entity N "name" at (x, y, z)   where the relay spawned them
+ *    in view: entity N "name" at (x, y, z)         they came, or came near
  *    player left: entity N
  *    saw entity N at (x, y, z)                     an update the relay passed on
- *  An update is logged when it is the first since that player joined, when it
+ *  An update is logged when it is the first since that player came into view, when it
  *  is a quarter metre or more from the last one logged, or two seconds after
  *  it: enough to see every move, never 15 lines a second. `me` is our own
  *  entity id (never logged). Returns the function that stops it. */
 function logOthers(client, me, log, { minMoveM = 0.25, everyS = 2 } = {}) {
   const last = new Map(); // entity id -> { pos, at }
   return client.onGame((g) => {
-    if (g.type === "game_player_joined" && g.player_id !== me) {
-      last.delete(g.player_id);
-      log(`player joined: entity ${g.player_id} "${g.name || ""}" at ${fmt(g.position || [0, 0, 0])}`);
-    } else if (g.type === "game_player_left" && g.player_id !== me) {
+    if (g.type === "game_player_left" && g.player_id !== me) {
       last.delete(g.player_id);
       log(`player left: entity ${g.player_id}`);
+    } else if (g.type === "game_player_joined" && g.player_id !== me) {
+      // Another player came into the world. No name: they do not show us theirs.
+      last.delete(g.player_id);
+      log(`in view: entity ${g.player_id} "${g.name || ""}" at ${fmt((g.position || [0, 0, 0]).map(Number))}`);
     } else if (g.type === "game_in_view" && g.entity && g.entity.entity_type === "player" && g.entity.entity_id !== me) {
-      // Another player came into our view (increment 4: the relay sends moves only to the players
-      // who have the mover in view, src/relay/handlers/game_interest.rs).
+      // Or into our view (increment 4: the relay sends moves only to the players who have the mover in view,
+      // src/relay/handlers/game_interest.rs).
       last.delete(g.entity.entity_id);
       log(`in view: entity ${g.entity.entity_id} "${(g.entity.components && g.entity.components.name) || ""}" at ${fmt((g.entity.position || [0, 0, 0]).map(Number))}`);
     } else if (g.type === "game_out_of_view" && g.entity_id !== me) {
@@ -2329,6 +2334,8 @@ async function main() {
     dms.received(msg);
   });
 
+  // The rigs know a walker by its name, which people show only to their friends until they choose otherwise.
+  client.send({ type: "reach_set", settings: { name: "anyone" } });
   let welcome;
   try {
     welcome = await joinWorld(client, opts.name, { look: opts.look, ship, homeSpawn: opts.homeSpawn, start: opts.start, wake: opts.wake });
@@ -2605,6 +2612,7 @@ module.exports = {
   onMyStorey,
   HOME_REQUEST,
   CHOOSE_HOME,
+  DEFAULT_START,
   MOVE_HOME,
   HOME_GUESTS,
   HOME_COPY,

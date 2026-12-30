@@ -1941,7 +1941,7 @@ any of these pages?" Asked whether to fold the app's 45 corner buttons down to 2
    their own, `corner_display_mode`, the icons alone while nothing is chosen, so a person's choice for
    the other bars does not change it; **How buttons show** sets it while the corners are on, and
    "Icon and text" brings the names back. With 27 buttons as icons, both bars are one row tall on his
-   TV and at 1920 wide.
+   TV and at 1920 wide. (Since 13.36 there is one choice for every bar, and each name stands under its icon.)
 5. **An icon for each**: with no names, two pages of one corner may not share a picture. Organisations
    has a building (it had People's two heads), Home plans a house on a sheet (it had Your home's
    house), Servers a server (the website's `network` is two speech bubbles, Chat's sign), Planner the
@@ -1989,8 +1989,9 @@ under words a person who needs them may not read.
   then the first icon in System's column, over the lock, and before 13.25 between the two in a row). With the
   two rows it stands left of the button style; with the one-row bar and on a phone, at the right end
   of the Menu page's header, left of the chat button, a tap away under the bar's Menu button.
-- **What it shows**: two scripts side by side, the usual sign for a choice of language. Its list
-  holds every language file by its own name in its own script (`i18n::languages`,
+- **What it shows**: since 2026-12-25 the language in use by its short name, "EN" (13.32); before it, two
+  scripts side by side, the usual sign for a choice of language, which now stands at the top of its list.
+  The list holds every language file by its own name in its own script (`i18n::languages`,
   `i18n.languages()`), the one in use marked, and nothing else to read. A new `data/i18n/<code>.json`
   is in it with no change to either.
 - **A choice** does what the Settings row does and shows there too: it is kept, and the person stays
@@ -2002,7 +2003,7 @@ Code: `src/gui/pages/menu/language_button.rs` (placed by `corners.rs`, `escape_m
 `menu/mod.rs`), `src/gui/widgets/icons.rs` (`paint_translate`); `web/shared/shell.js`
 (`navLanguageButton`, `navLanguageList`), `web/shared/icons.js` (`translate`), `web/pages/menu-app.js`.
 Tests: `language_button_tests.rs`, `scripts/tests/corners-web.test.js`. Checked against the code
-2026-12-22.
+2026-12-25.
 
 With the same words he asked for each icon's name to be spelled downwards from it. That was built and
 shown to him, and 13.25 is what he chose instead; it never landed.
@@ -2039,7 +2040,8 @@ What a corner opens, which pages it holds and in what order, the folds and their
    (a finger's 44 on a touch screen, on the website); below that each column has its share by its count
    of icons and its last place is **More**, which opens the realm's table of contents. On his TV and at
    1080 tall every icon stands at 44.
-5. **"How buttons show"** still sets the corners' buttons (13.23 item 4): icons alone unless chosen.
+5. **"How buttons show"** still sets the corners' buttons (13.23 item 4): icons alone unless chosen (since 13.36 each name
+   under its icon unless chosen otherwise; what follows is "Text only").
    With the names chosen a column is as wide as its longest name; in the app only while the two
    columns take at most two fifths of the window, else the icons alone.
 6. **Phones are unchanged, either way up**: the one-row bar and the Menu page. A phone held sideways on
@@ -2153,6 +2155,9 @@ Code: `src/gui/widgets/toasts.rs`; `src/gui/pages/menu/bar.rs` (`corners_bar` ma
 `web/shared/notices.js`, `scripts/tests/notices-web.test.js`.
 
 ### 13.28 The top bar holds the page's tabs, the bell and the language button (operator, 2026-12-23)
+
+(Since 2026-12-25 a fourth band, the size, stands between the language and WIP, all four are as narrow as WIP with
+their words along the slant, the bell has two numbers, and items 3 to 5 below are as 13.32 says.)
 
 Two messages, each with a picture of the live website:
 
@@ -2294,6 +2299,75 @@ Code: `src/gui/navigation/developer.rs` (`show_developer`, `without`, `check`, a
 `src/gui/navigation.rs` (`menu`, `Menu::whole`), `src/engine/frame_ui_run.rs` (told once a frame).
 Checked against the code 2026-12-25.
 
+### 13.32 Four slanted bands: the bell with two numbers, the language, the size, WIP (operator, 2026-12-25)
+
+One evening's messages, each to a drawing of the corner:
+
+> Let's add the UI scale button to the right of the language button at the to right to the left of wip.
+
+> We can just show a percentage number or like scale 1.5x or something like that
+
+> That works, what you showed
+
+> Can we angle the percentage like WIP?
+
+> Let's do the bell and language one too
+
+Of the language's sign: "Let's go with the code like en". And of the bell:
+
+> Then for the notification bell we can now have two numbers. One above and below which could symbolize
+> different types of notifications? Real vs game? Or some other combo?
+
+So, beside System, from the left: **the bell, the language, the size, WIP**.
+
+1. **Four narrow bands, as wide as each other**, each as wide as a line of words lying along the slant needs
+   (WIP's own measure, 13.13), and everything on them lies along it: the letters, the numbers and the bell
+   itself, turned 45 degrees.
+2. **Four yellows from the warning's color**: WIP the color itself, the size half a step darker, the language a
+   step darker (as in 13.28), the bell the darkest while a notice waits and the bar's own near-black when none
+   does, inside a line of the yellow between. The words on each are black or white, whichever reads better.
+3. **The bell's two numbers.** Above it what comes from people and real life (direct messages, mentions,
+   replies, contact requests, calls, organisations, tasks, reminders), in Life's pink; below it what comes from
+   the game (Your home), in Play's green. Each is as light as it takes to read on both of the bell's grounds
+   (4.5 to 1), and stands in the middle of what the slant leaves between the bell and the band's end, so its
+   place tells them apart without the color. A zero is not drawn; past nine it says 9+.
+   - **Which number a kind counts to is data**: `group` on its row in
+     `data/notifications/notifications.json`, whose `groups` name the two, their color and their words. A new
+     kind brings its own.
+   - The hint and a screen reader say it in words: "Notices: 3 from people, 2 from the game". The Notices in
+     the chat stand under the same two headings.
+   - The chat button keeps its dot for a conversation unread (13.28). The other top bars and a phone keep one
+     number on the chat button, the two together.
+4. **The language** shows its short name, `meta.short` in its own file (EN, ES, 中文, FR, 日本語), else its code
+   in capitals. Its name and hint say it whole, in the language's own word: "Language: English".
+5. **The size** shows how large everything is, "150%", the setting of Settings > Basics and the Theme page and
+   no second one. A press opens a small panel under it: minus, the number, plus, and the sizes of `sizes` in
+   `data/gui/navigation.json` (100, 125, 150 and 200%), each shown as "Aa" at its own size.
+   - **A change is seen at once, and nothing in the panel moves**: where it stands and how large it is are
+     worked out in pixels as it opens and kept until it closes, while everything round it grows or shrinks.
+   - **The way back is always there**: at 200% on the smallest window the panel is whole on the window (as much
+     smaller as that takes) and every control in it can be pressed; on a phone each is a finger wide. Escape
+     or a press outside closes it.
+   - In the two rows both stand left of the button style, on a phone and with the one-row bar in the Menu page's
+     header, which puts its title under them where the words are too large for one row.
+6. **The website's text size is this percent too**, 100 to 200 in tens, of the browser's own text size
+   (`sizePercent`; until this day a number of pixels, 10 to 55, on the website alone: the question BUG-225 left
+   open). The website's bars keep their height; its pages grow.
+
+Code: `src/gui/pages/menu/word_button.rs`, `size_button.rs`, `language_button.rs`, `bell.rs`, `wip_badge.rs`,
+`corners.rs` (`TopRightBands`, `paint_along`, `paint_word_band`), `src/gui/theme/realm_shades.rs`
+(`warning_steps`, `number_on`), `src/gui/font_size.rs`, `src/notifications/data.rs` (`group_of`),
+`src/notifications/list.rs` (`unseen_by_group`), `src/gui/pages/chat/notices.rs`; `web/shared/shell.js`
+(`navWordButton`, `navLanguageButton`, `navSizeButton`, `navSizePlace`, `chatPaint`), `web/shared/theme-values.js`
+(`warningSteps`, `numberOn`), `web/shared/settings.js` (the `hos-size` event), `web/shared/notify-rules.js`
+(`groupOf`), `web/chat/chat-notify.js`. Checked against the code 2026-12-25.
+
+Tests: `size_button_tests.rs`, `bell_tests.rs`, `language_button_tests.rs`, `corners_tests.rs`,
+`realm_shades_tests.rs`, `notices_tests.rs`; `scripts/tests/size-button-web.test.js` and `top-bar-web.test.js` (a
+browser), `corners-web.test.js`, `corner-shades-web.test.js`, `chat-box-web.test.js`, `notify-list-web.test.js`.
+Pictures: `corners`, `corners_size`, `corners_size_200`, `corners_size_rows`, `corners_size_phone`,
+`corners_size_phone_200`, `corners_bell_hint`, `corners_language`.
+
 ### 13.33 A question mark that shows every button's name, and Download beside Play (operator, 2026-12-28)
 
 The operator: "We need a button somewhere that makes all the buttons have their tooltips. In desktop it's tab
@@ -2365,8 +2439,8 @@ for the game instead of the controller." In both apps:
 
 1. **Life's corner shows a small picture in its own colours**, `data/gui/icons/sunflower-ship.webp`, cut round and as large
    as the triangle holds (28 points of its 48), in the very corner. It stands wherever Life's own icon does: the corner, the
-   Menu page, a phone's Menu. The picture there now is a stand-in, cut from a drawing of the solar sails; the photograph
-   from the game takes its place under the same name.
+   Menu page, a phone's Menu. It is a photograph from the game: the ship straight on in full
+   sun, its solar sails open (2026-12-28; the first was cut from a drawing of the sails).
 2. **Play's corner shows the seal** of the operator's Project Universe, `data/gui/icons/helmet-seal.webp`, a picture as
    large and as near the corner as Life's: a black disc in a thin orange ring, and the white helmet with its face, drawn
    for 28 points (thicker lines, a bolder face, one ring for the ear piece, no words, which are only noise so small). Its
@@ -2380,3 +2454,52 @@ for the game instead of the controller." In both apps:
 Code: `src/gui/widgets/icons/pictures.rs` (`is_picture`, `round_picture`), `src/gui/pages/menu/corners.rs` (`ROUND_SHARE`),
 `scripts/gen-icons.js` (`picture`), `web/shared/shell.js` (`navIcon`, `.hos-i-picture`). Tests:
 `a_picture_is_shown_round_in_its_own_colours`, `scripts/tests/web-root-retired.test.js`. Checked against the code 2026-12-28.
+
+### 13.36 Each name under its icon (operator, 2026-12-28)
+
+The operator: "What would it look like to write the text title under the vertical gui button sections? Like profile button
+icon with profile text below it", and on the picture of it: "Yes, make it normal". In both apps, in all four columns:
+
+1. **Each icon has its name centred under it.** A column is as wide as its longest name asks, at least a bar's 48 and at most
+   `realms.names_width` (84 as shipped; on the website it grows with the text size). The page starts where the column ends.
+   A name too long for that is shown whole all the same, never with dots: one of several words on two rows, broken between
+   words, where the button is tall enough for both (44; Spanish "Planos de casa"); else, and a single long word, on one row
+   drawn a little smaller ("Organizaciones" at 10 points instead of 12). The button to Organisations says **Orgs** (the
+   operator: "We could do Orgs for short?"), its hint the full word first; the page keeps its full title.
+2. **On a lower window** the buttons stand less tall, all alike, down to 29 points (an icon of 15 over a name at 11 points);
+   then the columns' slanted ends get shorter, from 48 down to 12. Where not even that leaves room for every page, all four
+   columns show their icons alone, as in 13.25. No name is ever cut.
+
+   | Window | What it shows |
+   |---|---|
+   | 948 tall and more (1920 x 1080, 2560 x 1440, half the TV at 1280 x 1290) | names, buttons 44 tall |
+   | 1536 x 730 | names, buttons 31 tall |
+   | 1366 x 650 | names, buttons 29 tall, slanted ends 26 |
+   | 621 tall | names, the slanted ends at their shortest |
+   | 620 tall and less | icons alone |
+   | narrower than 1000 (`realms.names_from`: half of a 1920 screen) | icons alone, the room is the page's |
+
+   On the website with the text twice as large, 1920 x 1080 has the names and 1536 x 730 the icons. On a touch screen every
+   button keeps a finger's 44, which has room for its name, and the last place is More as before.
+3. **One choice for every bar.** "Button style" (Icon and text, Icon only, Text only) sets the bars and the columns
+   together, icon and text unless chosen (the operator: "Let's default to text+icons for me and new users"); the corners'
+   own choice (13.23 item 4, `corner_display_mode`) is gone. Its hint says that a small window shows the pictures alone.
+4. **The line beside a button** (under the pointer, and every line at once from the question mark) says only what the button
+   does where its name stands on it. The question mark keeps its colours and "Help" under it, clear of its frame, and its
+   line says its name.
+5. **Phones are unchanged.**
+
+Code: `src/gui/pages/menu/realm_buttons.rs` (`Show`, `named`, `named_least`, `under_width`, `word_under`, `two_rows`),
+`src/gui/pages/menu/corners.rs` (`work_out`, `Layout::slant`), `src/gui/widgets/hint/every.rs` (`finish`), `web/shared/shell.js`
+(`navNamed`, `navLayoutCorners`, `navUnderFit`), `web/shared/every-name.js`, `data/gui/navigation.json` (`names_width`). Tests:
+`the_names_ask_for_lower_buttons_then_shorter_ends`, `each_name_stands_under_its_icon_whole`, `scripts/tests/corners-web.test.js`,
+`scripts/tests/corners-layout-web.test.js` (8). Checked against the code 2026-12-28.
+
+### 13.37 The 3D world gets ready in Play's corner (operator, 2026-12-29; built the same day)
+
+"Can we make this preparing 3D world gui in the center of the screen part of the green menu at the bottom left?" While Play
+waits for the 3D world, a band in Play's dark green stands after the door's along the bottom of the window
+(`src/gui/pages/menu/prep_band.rs`): what is getting ready, a bar, the step under way in words, and "Stay on the pages". The
+page behind it is no longer covered. The band is as wide as the longest step's words from the first step on, so its button
+stands still; in a narrow window or with large text the title goes first, then the step's words are cut with an ellipsis.
+Where the corners do not show, `src/engine/world_prep.rs` still draws its card in the middle.

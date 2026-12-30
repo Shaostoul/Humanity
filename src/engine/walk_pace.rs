@@ -59,6 +59,9 @@ pub(crate) fn apply(state: &mut EngineState) {
     state.controller.speed = pace.walk_mps;
     state.controller.sprint_factor = pace.run_mps / pace.walk_mps;
     state.controller.crouch_factor = pace.crouch_mps / pace.walk_mps;
+    // A body takes a moment to gather its speed and to stop, at every pace (0 is at once).
+    let mut takes = |key: &str| state.asset_manager.game_setting_f64(key).map_or(0.0, |v| (v as f32).clamp(0.0, 2.0));
+    (state.controller.walk_gathers_s, state.controller.walk_stops_s) = (takes("walk_gathers_s"), takes("walk_stops_s"));
     log::info!(
         "Walking pace: {} ({:.2} m/s walking, {:.2} m/s running)",
         level,
@@ -101,6 +104,9 @@ mod tests {
         // Crouching (rung 2a): slower than walking in both modes, and the Realistic crouch near
         // the crouch clip's own pace (0.72 m/s on its rig), so its feet keep still.
         assert_eq!((r.crouch_mps, s.crouch_mps), (0.8, 1.6), "crouching");
+        // A body takes a moment to gather its speed, and less to stop.
+        let (gathers, stops) = (shipped("walk_gathers_s").unwrap_or(0.0), shipped("walk_stops_s").unwrap_or(0.0));
+        assert!(0.2 < gathers && gathers < 1.0 && 0.1 < stops && stops < gathers, "gathers in {gathers} s, stops in {stops} s");
     }
 
     /// A missing or broken row keeps the compiled-in pace, and a run slower than the walk is

@@ -356,6 +356,9 @@ boots nothing, rather than walking into empty space and failing for a reason nob
   changes, `node --test scripts/tests/copresence-stage.test.js` says in half a minute whether every
   stage is still there; the Rust test `the_rigs_fixture_is_what_the_game_reports` says when the
   committed report it plans on is out of date, and how to rewrite it.
+  **To stage again (2026-12-28):** joining gives nobody a home any more, so the rig's own game comes in as a guest and the rig stops
+  with "no plot of its own". It must send the showcase verb `choose_start` ("homestead") after joining and wait for the next
+  welcome. The scripted players pick theirs by themselves (`joinWorld`).
 - **`verify-open-house`** (`verify-copresence.js --open-house`, 2026-12-25; not yet run on a real game) was written for the
   ring: a scripted neighbour's gate shut, opened to everybody and shut again, and the game walking in and being put out.
 - **The headless walk** (CI's "Headless walk" and `just verify`) walks the cell homestead instead:

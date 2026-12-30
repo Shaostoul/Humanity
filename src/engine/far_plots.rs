@@ -395,7 +395,11 @@ fn look_colour(looks: &ShipLooks, material: &str) -> ([f32; 3], f32) {
 pub(crate) fn from_afar(look: &Look) -> ([f32; 3], f32) {
     let lin = |c: (u8, u8, u8)| [c.0, c.1, c.2].map(srgb_to_linear);
     let (a, b) = (lin(look.colour), lin(look.second.unwrap_or(look.colour)));
-    let share = if matches!(look.pattern, Pattern::Mottle | Pattern::Homes | Pattern::Lawn) { SECOND_SHARE } else { 0.0 };
+    let share = match look.pattern {
+        Pattern::Mottle | Pattern::Homes | Pattern::Lawn => SECOND_SHARE,
+        Pattern::Stripes => 0.5,
+        _ => 0.0,
+    };
     ([0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * share), look.roughness)
 }
 

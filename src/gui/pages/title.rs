@@ -141,18 +141,25 @@ fn draw_onboarding(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // scroll inside it when they are taller, so the recovery phrase box can be brought above the
     // keyboard (2026-11-22; before, the card was 500 points wide on a 412-point phone and had no
     // scroll, so the keyboard covered the box with no way to reach it).
-    let screen = ctx.content_rect();
+    // And only the part above the unfinished-software warning (2026-12-28): centred on the whole
+    // window, a step nearly as tall as the window lay over the warning's words (the language step
+    // in Spanish at 1280 x 720, once there were twelve languages; translation_fit_tests.rs).
+    let card = egui::Id::unique("onboarding");
+    let room = crate::gui::bottom_strip::room_above(ctx);
     let chrome = frame.total_margin().sum();
-    let width = (screen.width() - chrome.x - 8.0).clamp(200.0, 500.0);
-    let body_max_h = (screen.height() - chrome.y - 8.0).max(120.0);
+    let widest = if state.shell.onboarding_step == language::STEP { language::CARD_WIDTH } else { 500.0 };
+    let width = (room.width() - chrome.x - 8.0).clamp(200.0, widest);
+    let body_max_h = (room.height() - chrome.y - 8.0).max(120.0);
     let body_id = egui::Id::unique("onboarding_body");
     let body_h = crate::gui::visible_area::body_height(ctx, body_id, body_max_h);
     // On a phone or any small screen the card's body is fitted and scrolls by itself
     // (widgets/window_fit.rs, 2026-11-23); its own scrolling body stays for a desktop.
     let fitted = crate::gui::widgets::window_fit::small(ctx);
-    crate::gui::layers::window(ctx, egui::Id::unique("onboarding"), "onboarding", crate::gui::layers::Layer::PageFloat)
+    crate::gui::layers::window(ctx, card, "onboarding", crate::gui::layers::Layer::PageFloat)
         .title_bar(false)
         .resizable(false)
+        // Centred in that room, as the app's dialogs are (widgets/dialog.rs).
+        .constrain_to(crate::gui::widgets::window_fit::constrain_rect(ctx, card, room))
         .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
         // Width fixed, height from the content (the storage chooser's
         // pattern). A fixed 520 px height clipped the identity step, which is

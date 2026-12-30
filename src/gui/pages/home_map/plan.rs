@@ -102,6 +102,8 @@ pub struct Told {
     /// Whether homes can be chosen: not before Flood Day (the operator, 2026-12-24). None where the answer does not
     /// say (starts.rs `HomeAnswer::open`), which changes nothing.
     pub open: Option<bool>,
+    /// With `open`: homes may be reset later, which is said where one is picked.
+    pub may_reset: bool,
     /// The row and column of the person's own home.
     pub mine: Option<(usize, usize)>,
     /// The same of a home held for them, which they do not live in.

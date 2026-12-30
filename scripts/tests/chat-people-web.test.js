@@ -247,7 +247,7 @@ test('the /add page: a found code, a key that is not its own, and nobody here', 
   assert.strictEqual(v.pending, '', 'nothing waits for a browser that has an identity');
   // A browser with no identity yet: the welcome step first, the code waiting for the chat.
   const fresh = A.view(T, code, found, '', 'village.example', false);
-  assert.strictEqual(fresh.chatHref, '/?welcome=1&return=/chat', 'a visitor with no key chooses a name first');
+  assert.strictEqual(fresh.chatHref, '/start?welcome=1&return=/chat', 'a visitor with no key chooses a name first');
   assert.strictEqual(fresh.pending, code, 'and the code waits in this browser for the chat');
   assert.ok(v.what.includes('Ana') && v.what.includes('village.example'));
 

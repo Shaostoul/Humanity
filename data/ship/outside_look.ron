@@ -149,7 +149,9 @@
     // THE GLOW. How bright, candela a square metre: in the planet's shadow, and by day, when sunlit glass beside it is so
     // bright that a weak glow would look black. By day that takes 6 GW, a third of what the leaves' own cells make. `half_m`: half
     // the width of a glowing vein on the armor.
-    glow: (night_cd_m2: 10.0, day_cd_m2: 3000.0, half_m: 15.0, clear_m: 1300.0),
+    glow: (night_cd_m2: 10.0, day_cd_m2: 3000.0, half_m: 15.0, clear_m: 1300.0, behind: 1.0),
+    // `behind`: the leaves' backs in the planet's shadow, as a share of the side toward the bow, or a pilot who comes from behind
+    // would not see the flower. By day the star lights them.
     // It lives: slow waves run outward, one every `every_s` seconds, `long_m` from one to the next. `least` is how bright a
     // place still is between two of them. Never near three a second: that can make people ill.
     waves: (every_s: 16.0, long_m: 2600.0, least: 0.30),
@@ -162,8 +164,8 @@
     ),
     // THE NUMBERS, 1 to 39 on the leaves and 1 to 39 on the petals: how tall, and how far along the middle of one stands (`at`). On a leaf `tall`
     // is a share of its window's radius, and black lies behind the number and thins out into the window. Its own `color` is the one that
-    // high-visibility clothing has; it glows at night. On a petal of the armor an arrow points to the open bow. On the leaves they stand
-    // upright, as on the face of a clock: `up_deg` says which way round the ship is up, and is the same as in the camera flights
-    // (data/cinema/).
+    // high-visibility clothing has; it glows at night. On a petal of the armor an arrow points to the open bow. Each stands
+    // along its leaf or its petal, its top toward the foot: up for everybody aboard a turning ring. `up_deg` says which way round the ship is up, for the lamps of her two sides,
+    // and is the same as in the camera flights (data/cinema/).
     numbers: (color: (0.95, 0.97, 1.00), up_deg: 90.0, on_leaf: (color: (0.50, 1.00, 0.015), tall: 0.82), on_petal: (tall_m: 330.0, at: 0.50)),
 )
