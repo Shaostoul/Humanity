@@ -164,8 +164,8 @@
     ),
     // THE NUMBERS, 1 to 39 on the leaves and 1 to 39 on the petals: how tall, and how far along the middle of one stands (`at`). On a leaf `tall`
     // is a share of its window's radius, and black lies behind the number and thins out into the window. Its own `color` is the one that
-    // high-visibility clothing has; it glows at night. On a petal of the armor an arrow points to the open bow. On the leaves they stand
-    // upright, as on the face of a clock: `up_deg` says which way round the ship is up, and is the same as in the camera flights
-    // (data/cinema/).
+    // high-visibility clothing has; it glows at night. On a petal of the armor an arrow points to the open bow. Each stands
+    // along its leaf or its petal, its top toward the foot: up for everybody aboard a turning ring. `up_deg` says which way round the ship is up, for the lamps of her two sides,
+    // and is the same as in the camera flights (data/cinema/).
     numbers: (color: (0.95, 0.97, 1.00), up_deg: 90.0, on_leaf: (color: (0.50, 1.00, 0.015), tall: 0.82), on_petal: (tall_m: 330.0, at: 0.50)),
 )

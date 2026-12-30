@@ -689,7 +689,7 @@ fn both_ends_of_a_slider_stand_on_its_line() {
         let d = drawn();
         assert!(d.where_.left() >= 0.6 * w && d.where_.width() >= 379.5, "at {w} the stage is {} points wide", d.where_.left());
         assert!((shift_for(&d) - (d.where_.left() / w - 1.0)).abs() < 1.0e-3, "at {w} the lens is moved by {}", shift_for(&d));
-        assert!(at(t("characters.done")).bottom() < 80.0, "Done is in reach at the top");
+        assert!(at(t("characters.done")).bottom() < 160.0, "Done is in reach at the top");
     }
 }
 

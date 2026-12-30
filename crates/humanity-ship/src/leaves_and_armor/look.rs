@@ -329,7 +329,7 @@ pub struct StillStripes {
 #[serde(deny_unknown_fields)]
 pub struct Numbers {
     pub color: Color,
-    /// Which way round the ship a leaf's number has its upper end.
+    /// Which way round the ship is up, for the lamps of her two sides.
     pub up_deg: f64,
     pub on_leaf: OnLeaf,
     pub on_petal: Number,

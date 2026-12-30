@@ -403,7 +403,7 @@ fn vs_frame(@builtin(vertex_index) i: u32, p: Petal) -> Seen {
         own = ship.more.z * length_m + place.y;
         y = place.x;
         inward = sizes.w + 0.6;
-        on = vec4<f32>(place, ship.bare[9].z, atan2(sc.x, sc.y));
+        on = vec4<f32>(place, ship.bare[9].z, 0.0);
         kind = FRAME_SIGN;
         way = 2u;
     }

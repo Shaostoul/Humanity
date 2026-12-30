@@ -948,10 +948,21 @@ fn draw_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
         .exact_size(width)
         .show(root, |ui| {
             ui.add_space(theme.spacing_md);
-            // Done stands beside the title, in reach however far down the sliders somebody is.
+            ui.label(RichText::new(t("characters.edit_look")).size(theme.font_size_heading).strong().color(theme.text_primary()));
+            hint(ui, theme, t("characters.orbit_line"));
+            ui.add_space(theme.spacing_sm);
+            // Done stands beside the tabs, in reach however far down the sliders somebody is (at the title it lay under the
+            // page's own "?").
             let mut done = false;
+            // The body and its clothes, one press apart (2026-12-29): the clothes were only at the
+            // wardrobe in a home, and the operator, in "Edit look", found no way to try any on.
             ui.horizontal(|ui| {
-                ui.label(RichText::new(t("characters.edit_look")).size(theme.font_size_heading).strong().color(theme.text_primary()));
+                if widgets::Button::tab(t("characters.appearance"), !wardrobe).hint("characters.appearance_tab_hint").show(ui, theme) {
+                    state.build.showroom_mode = 1;
+                }
+                if widgets::Button::tab(t("characters.wardrobe"), wardrobe).hint("characters.wardrobe_tab_hint").show(ui, theme) {
+                    state.build.showroom_mode = 2;
+                }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     done = widgets::Button::primary(t("characters.done")).hint("characters.done_hint").show(ui, theme);
                 });
@@ -967,18 +978,6 @@ fn draw_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     state.build.showroom_confirm = true;
                 }
             }
-            hint(ui, theme, t("characters.orbit_line"));
-            ui.add_space(theme.spacing_sm);
-            // The body and its clothes, one press apart (2026-12-29): the clothes were only at the
-            // wardrobe in a home, and the operator, in "Edit look", found no way to try any on.
-            ui.horizontal(|ui| {
-                if widgets::Button::tab(t("characters.appearance"), !wardrobe).hint("characters.appearance_tab_hint").show(ui, theme) {
-                    state.build.showroom_mode = 1;
-                }
-                if widgets::Button::tab(t("characters.wardrobe"), wardrobe).hint("characters.wardrobe_tab_hint").show(ui, theme) {
-                    state.build.showroom_mode = 2;
-                }
-            });
             ui.add_space(theme.spacing_sm);
 
             // Scrolls (2026-11-09): with the body shape sliders the editor is taller than a small window.

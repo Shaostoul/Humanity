@@ -17,7 +17,7 @@ const END: f32 = 0.2;
 /// A section's name, on a bar across the column.
 pub(super) fn section(ui: &mut Ui, theme: &Theme, words: &str) -> egui::Response {
     ui.add_space(theme.spacing_md);
-    let bar = egui::Frame::NONE.fill(theme.accent().linear_multiply(0.22)).corner_radius(theme.border_radius).inner_margin(egui::Margin::symmetric(8, 4)).show(ui, |ui| {
+    let bar = egui::Frame::NONE.fill(theme.accent().linear_multiply(0.35)).corner_radius(theme.border_radius).inner_margin(egui::Margin::symmetric(8, 4)).show(ui, |ui| {
         ui.set_min_width(ui.available_width());
         ui.add(Label::new(RichText::new(words).size(theme.font_size_body * 1.15).strong().color(theme.text_primary())).selectable(false));
     });
