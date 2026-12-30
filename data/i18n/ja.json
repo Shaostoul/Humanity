@@ -870,7 +870,7 @@
       "unfollowed": "フォローをやめました。"
     },
     "from_server": "このサーバーから：{{text}}",
-    "from_server_sender": "このサーバーから",
+    "from_server_sender": "サーバー",
     "groups_web": {
       "back_hint": "#globalに戻ります。",
       "bad_ticket": "正しい招待チケットではないようです。",
