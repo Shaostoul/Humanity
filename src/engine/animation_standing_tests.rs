@@ -78,7 +78,8 @@ const LOOKS: usize = 24;
 /// knee is all but straight, and the other hip let down; and the hands open.
 /// The red arm is the library's own stance, the one everybody stood in until 2026-12-25 with their feet half a metre
 /// apart, and which whoever fights still does: a wide stance with fists.
-/// Red with level hips: "the free hip hangs 0.000 m lower".
+/// Red with level hips: "the free hip hangs 0.000 m lower". The hips may be up to 0.8 of the way the other foot is, not 0.6, since
+/// the lean was halved on 2026-12-29 (data/characters/standing.ron); in the middle would be 1.
 #[test]
 fn everybody_stands_at_ease() {
     let feet = ways().feet;
@@ -97,7 +98,7 @@ fn everybody_stands_at_ease() {
                 assert!((10.0..45.0).contains(&bend), "{who}: the {side} index finger is bent {bend:.0} degrees");
             }
             let from = |side: &str| (s.at("hips").x - ankle(side).x).abs();
-            assert!(from(carries) < 0.6 * from(free), "{who}: the hips are {:.3} m beside the foot that carries them and {:.3} m beside the other", from(carries), from(free));
+            assert!(from(carries) < 0.8 * from(free), "{who}: the hips are {:.3} m beside the foot that carries them and {:.3} m beside the other", from(carries), from(free));
             let hip = |side: &str| s.at(&format!("{side}UpperLeg")).y;
             assert!(hip(carries) > hip(free) + 0.005, "{who}: the free hip hangs {:.3} m lower", hip(carries) - hip(free));
             let knee = |side: &str| s.fold(&format!("{side}UpperLeg"), &format!("{side}LowerLeg"), &format!("{side}Foot"));
