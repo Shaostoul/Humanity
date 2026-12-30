@@ -1737,6 +1737,7 @@
     "theme": "Design",
     "notifications": "Benachrichtigungen",
     "privacy": "Datenschutz",
+    "language_correct": "Übersetzung korrigieren",
     "sections": {
       "account": "Konto",
       "ai": "KI",
@@ -4933,6 +4934,11 @@
     "you": "{{level}}  · du",
     "you_hint": "{{level}} (auf dieser Ebene bist du)"
   },
+  "library": {
+    "not_translated": "Dieses Dokument gibt es noch nicht in deiner Sprache, deshalb steht es hier auf Englisch.",
+    "translated_by_ai": "Eine KI hat dieses Dokument übersetzt, und niemand mit Deutsch als Muttersprache hat alles geprüft. Wo es vom englischen Original abweicht, gilt das Englische.",
+    "translation_not_loaded": "Dieses Dokument gibt es auch in deiner Sprache, aber die Übersetzung konnte nicht geladen werden. Deshalb steht es hier auf Englisch. Lade die Seite neu, um es noch einmal zu versuchen."
+  },
   "unavailable": {
     "playground_button_hint": "Kann hier nicht benutzt werden. Zeige darauf, tippe es an oder geh mit der Tastatur hin, um zu lesen, warum, und was stattdessen geht.",
     "playground_title": "Ausgegrauter Knopf, der sagt, warum",
@@ -8055,6 +8061,7 @@
       "theme": "af7cdc",
       "notifications": "1d1937",
       "privacy": "fa870c",
+      "language_correct": "4bb12b",
       "sections": {
         "account": "f8a2a5",
         "ai": "d5137c",
@@ -11250,6 +11257,11 @@
       "whole_hint": "6350a6",
       "you": "3d14d0",
       "you_hint": "bb5280"
+    },
+    "library": {
+      "not_translated": "d78579",
+      "translated_by_ai": "0e645e",
+      "translation_not_loaded": "362854"
     },
     "unavailable": {
       "playground_button_hint": "53a641",
