@@ -1737,6 +1737,7 @@
     "theme": "Thème",
     "notifications": "Notifications",
     "privacy": "Confidentialité",
+    "language_correct": "Corriger une traduction",
     "sections": {
       "account": "Compte",
       "ai": "IA",
@@ -3095,7 +3096,7 @@
     },
     "thin_air": {
       "off": "Vous avez de nouveau les idées claires.",
-      "on": "Il y a si peu d’oxygène ici que votre cœur s’emballe et qu’il est difficile de penser clairement. Allez là où l’air est meilleur.",
+      "on": "Il y a si peu d’oxygène ici que votre cœur bat très vite et qu’il est difficile de penser clairement. Allez là où l’air est meilleur.",
       "warn": "Il y a si peu d’oxygène ici que l’on ne peut pas penser clairement. Avec ce réglage, cela ne vous fait pas encore de mal. Allez là où l’air est meilleur."
     }
   },
@@ -4933,6 +4934,11 @@
     "you": "{{level}}  · vous",
     "you_hint": "{{level}} (vous êtes à ce niveau)"
   },
+  "library": {
+    "not_translated": "Ce document n’est pas encore dans votre langue : il est donc affiché en anglais.",
+    "translated_by_ai": "Une IA a traduit ce document, et aucune personne dont c’est la langue maternelle ne l’a vérifié en entier. Là où il diffère de l’original anglais, c’est l’anglais qui compte.",
+    "translation_not_loaded": "Ce document existe aussi dans votre langue, mais la traduction n’a pas pu être chargée : voici donc l’anglais. Actualisez la page pour réessayer."
+  },
   "unavailable": {
     "playground_button_hint": "Ne peut pas être utilisé ici. Passez le pointeur dessus, touchez-le ou allez-y avec le clavier pour lire pourquoi, et ce qui marche à la place.",
     "playground_title": "Bouton grisé qui dit pourquoi",
@@ -5359,7 +5365,7 @@
       "course_realistic": "Sans soins, il vous tuera : il vous prend de la santé heure après heure et vous ne guérissez pas tant qu’il dure. Allez dans une infirmerie (il y en a une aux Services généraux) et faites-vous soigner là. Dans le jeu, il dure environ {{time}}.",
       "helps": "Dans la vie réelle, allez tout de suite aux urgences : le botulisme est une urgence médicale, soignée à l’hôpital avec une antitoxine, qui agit le mieux quand elle est donnée tôt (CDC). Dans le jeu, une infirmerie le soigne : allez dans l’une d’elles et choisissez Se faire soigner.",
       "hud": "une infirmerie le soigne",
-      "onset": "Vous avez mangé le contenu d’un bocal dont la mise en conserve n’était pas sûre et vous avez maintenant le botulisme : une toxine qui paralyse et provoque faiblesse, vision double, paupières tombantes et difficulté à avaler et à respirer.",
+      "onset": "Vous avez mangé le contenu d’un bocal dont la mise en conserve n’était pas sûre et vous avez maintenant le botulisme : une toxine (un poison) qui paralyse et provoque faiblesse, vision double, paupières tombantes et difficulté à avaler et à respirer.",
       "passed": "Le botulisme est passé. Dans la vie réelle, la guérison est lente et la fatigue peut durer des années (CDC)."
     },
     "for_name": "Pour {{name}} : {{help}}",
@@ -8055,6 +8061,7 @@
       "theme": "af7cdc",
       "notifications": "1d1937",
       "privacy": "fa870c",
+      "language_correct": "4bb12b",
       "sections": {
         "account": "f8a2a5",
         "ai": "d5137c",
@@ -11250,6 +11257,11 @@
       "whole_hint": "6350a6",
       "you": "3d14d0",
       "you_hint": "bb5280"
+    },
+    "library": {
+      "not_translated": "d78579",
+      "translated_by_ai": "0e645e",
+      "translation_not_loaded": "362854"
     },
     "unavailable": {
       "playground_button_hint": "53a641",
