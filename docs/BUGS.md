@@ -350,6 +350,14 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-NEW: The little trains on the sidewalks were sunk into the paving (fixed 2026-12-29)
+
+**Symptom** (operator, of a close picture of one): "Sunk into the ground maybe?" The wheels and the whole track were out of sight.
+**Cause**: what lives on the sidewalks' lines was put on the ground (`Floor::standing`), and a street's paving lies 5 cm thick on it (`PATH_DEPTH_M`).
+The little engine's wheels are 4 cm high. The stream with its koi and the little houses stood as deep.
+**Fix**: `Tracks::at` (src/engine/way_tracks.rs) gives the paving's top, so all of them stand on it.
+**Test**: `way_tracks_tests.rs` measures every step along the lines against the paving.
+
 ## BUG-890: The Avatar page named the shared world by its id, "in srv_https://united-humanity.us" (fixed 2026-12-29)
 
 **Symptom** (operator's picture of the Avatar page, 2026-12-29): "Enter the world goes in as Shaostoul, in srv_https://united-humanity.us."
