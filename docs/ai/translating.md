@@ -11,12 +11,13 @@ never code). Everything here runs on Linux with Node alone.
 |---|---|---|
 | Simplified Chinese | `data/i18n/zh.json`, `data/i18n/zh/` | Complete but for what English gained this week. Keep it so |
 | Spanish | `data/i18n/es.json`, `data/i18n/es/` | Complete on December 29, 2026: the app, the website, the guides, Help and the dictionary. No Spanish speaker has read it |
+| French | `data/i18n/fr.json`, `data/i18n/fr/` | The chat, groups, voting and the Market. No speaker has read it |
 | Bengali | `data/i18n/bn.json`, `data/i18n/bn/` | The starter set but for its first aid part. No speaker has read it |
 | Indonesian | `data/i18n/id.json`, `data/i18n/id/` | The starter set. No speaker has read it |
 | Portuguese | `data/i18n/pt.json`, `data/i18n/pt/` | The starter set. No speaker has read it |
 | Hindi | `data/i18n/hi.json`, `data/i18n/hi/` | The starter set. No speaker has read it |
 | Filipino | `data/i18n/fil.json`, `data/i18n/fil/` | The starter set. No speaker has read it |
-| French, Japanese | `fr.json`, `ja.json` | 39 lines, from the first tests. Start them from nothing |
+| Japanese | `ja.json` | 39 lines, from the first tests. Start them from nothing |
 | Ilocano | `data/i18n/ilo.json`, `data/i18n/ilo/` | Begun 2026-12-26 for a village in Kalinga: the starter set is done, about 74,000 of 538,000 words. No speaker has read it yet: the first aid guide, the water how-tos and the lines about accounts come first |
 
 `node scripts/i18n-translate.js status <code>`, and the same with `--texts all`, gives today's count.
