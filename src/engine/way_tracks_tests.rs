@@ -84,6 +84,9 @@ fn the_metres_left_lead_to_the_door() {
             let steps = (all / 0.05).ceil();
             for k in 1..=steps as usize {
                 let Some(now) = tracks.at(i, all * k as f64 / steps) else { panic!("line {line}: nothing {k} steps on of {steps}") };
+                // On the paving, not on the ground under it (BUG-891).
+                let over = f.radius_m - f.rise(now.at.z.atan2(-now.at.y)) - now.at.y.hypot(now.at.z);
+                assert!((over - humanity_ship::ship_gen::PATH_DEPTH_M).abs() < 0.002, "line {line}: {over} m over the ground");
                 let went = now.at.distance(last);
                 assert!((0.8 * all / steps..1.02 * all / steps).contains(&went), "line {line}: {went} m in a step of {}", all / steps);
                 assert!((now.ahead.length() - 1.0).abs() < 1.0e-9 && now.ahead.dot(now.up).abs() < 1.0e-6);
