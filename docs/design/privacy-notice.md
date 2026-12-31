@@ -18,6 +18,13 @@ connection count is now `src/relay/flood.rs`'s sign-in bucket, and "Body & Measu
 in a sealed file on the device since 2026-11-28 rather than only in memory (the policy already
 says so). The values cited were re-read and still hold.
 
+**Rewritten 2026-12-30** (the operator: "Review all the wording. Make sure the whos, whats, whys, wheres, and
+hows are all explained."): every kept thing says what, why, who can see it and how long; calls, the shared
+pages, votes, groups, copyright claims, the computer's parts, where the backups are, the desktop app's hourly
+question to GitHub, and that a private message stays its 30 days after delivery (kept so by the operator the
+same day) were missing. On a phone each table row is a card (`web/pages/privacy.html`). The emoji row left
+section 3's list of outside services: they come from this server (`web/shared/emoji.js`).
+
 ## 1. Where it lives, in both apps
 
 Native first: the desktop app's Library carries the policy on its "Your Privacy" shelf beside "Who
@@ -107,7 +114,6 @@ copy (the scripts copy only the database).
 | Who | Pages | When |
 |---|---|---|
 | github.com (Releases) | Download | Only when a download button is pressed: the button is the release file's own address there (`web/pages/download-app.js`). The newest version, its files and their sizes come from this server's `/releases/manifest.json`; no page asks api.github.com (BUG-281, `scripts/tests/no-github-web.test.js`) |
-| cdn.jsdelivr.net | Chat | On load: emoji pictures |
 | api.coingecko.com | Wallet | On load when the browser holds an identity: SOL's price, asked without the address. Not on a practice network |
 | The browser maker's push service | Any page where the person turned notifications on | Each push (sealed; it sees size and time) |
 
