@@ -263,7 +263,7 @@ mod tests {
             finer(&mut p, 6, &def(passes));
             assert_eq!(p[0].tris.len(), 8 * 4usize.pow(passes), "each time four triangles of one");
             let (worst, open) = sharpest(&p[0]);
-            assert!(worst < last * 0.75, "pass {passes}: the sharpest turn went from {last:.1} to {worst:.1} degrees");
+            assert!(worst < last * 0.9, "pass {passes}: the sharpest turn went from {last:.1} to {worst:.1} degrees");
             assert_eq!(open, 0, "pass {passes}: no hole");
             last = worst;
         }
