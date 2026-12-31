@@ -6,14 +6,14 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2928 Rust files (1,264,508 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,390 lines) under `web/`.
+2929 Rust files (1,264,922 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,397 lines) under `web/`.
 
 ## Folders
 
 - `crates/humanity-ai-engine/src/` (10 files)
 - `crates/humanity-ai-engine/src/llama/` (2 files): llama.cpp inside the engine: the brains' runtime (docs/design/embeddable-ai.md, 7.1; rung 2, 2026-11-09).
 - `crates/humanity-ai-protocol/src/` (2 files)
-- `crates/humanity-animation/src/` (40 files)
+- `crates/humanity-animation/src/` (41 files)
 - `crates/humanity-art/src/` (3 files)
 - `crates/humanity-big-part/src/` (1 files)
 - `crates/humanity-core/src/` (66 files)
@@ -175,6 +175,7 @@
 - `eyes.rs` (216): THE OPENING BETWEEN THE LIDS (2026-12-25, docs/design/surface-finishes.md): where it lies on a person's own eyeball, measured on their shaped face, so the shader can draw what goes with it: the upp... Main items: Lids, Opening, Ball.
 - `face.rs` (725): A FACE THAT LIVES (2026-12-25, docs/design/character-animation.md, "A face that lives"): people near you blink, look about, now and then meet your eye, look content and now and then smile. Main items: FaceDef, Warms, Mood, About, Met, Feeling, Moves, Eye (+4 more).
 - `feet.rs` (1303): FEET ON THE WORLD (character animation rung 2a, 2026-11-09; docs/design/character-animation.md section 4, "Feet and hands on the world"). Main items: GroundHit, StepInfo, Ground, FootMode, FeetDef, Leg, FootRig, FootReport (+8 more).
+- `finer.rs` (340): A FINER BODY (operator, 2026-12-30: "I think we need to increase the polygon count, especially around the breasts as it looks super block[y]", "Would we just do a subsurface modifier like Blender?"... Main items: FinerDef, Tri, Piece, finer.
 - `fixtures.rs` (125): Rigs built in code for the tests: a small T-pose humanoid, and a "foreign" rig with the same roles under other bone names, other proportions, an A-pose, every bone's local axes rolled a different w... Main items: humanoid, body_rig, foreign_rig, foreign_rest_rotation.
 - `gesture.rs` (225): GESTURES (how a hit feels, 2026-12-23; docs/design/alien-invasions.md section 14): a short clip laid over whatever the body is doing, such as a punch thrown while walking. Main items: Gestures, GestureDef, GestureClip, Part, Playing, lay_over.
 - `ghost.rs` (328): YOUR GHOST: THE BODY YOU HAVE OUTSIDE YOUR BODY (2026-12-26, docs/design/bodies-from-bones.md; astral projection and the film of the arrival). Main items: Place, Move, Sway, Skin, Sparks, Outside, GhostDef, ArmSeen (+1 more).
@@ -187,9 +188,9 @@
 - `joint_map.rs` (77): A joint map: one rig's joints read straight across onto another's, joint for joint (`data/characters/joint_maps/<from>_to_<to>.ron`). Main items: Source, JointPair, JointMapDef.
 - `lashes.rs` (158): LASHES HAIR BY HAIR (2026-12-25, docs/design/bodies-from-bones.md, "Single hairs up close"). Main items: crosses, MOST_POINTS.
 - `layers.rs` (592): The shapes of what a person wears in layers (docs/design/bodies-from-bones.md, "Layers"; `data/characters/layers.ron`, read by `humanity_core::worn_layers`). Main items: Net, Slab, plate_size, sided, plate, SUIT_DRAWN_M.
-- `lib.rs` (104): humanity-animation: one body and one animation system for the player, the other players and the crew (docs/design/character-animation.md; its card is docs/crates/humanity-animation.md). Main items: parse_ron.
-- `library.rs` (1182): The data files that make a character, read and tied together (plan section 9): Main items: Tint, Fallback, Wearer, Complexion, DressDef, DressChoice, CharactersDef, RegionDef (+13 more).
-- `look.rs` (2350): THE LOOK: each person's own shaped and dressed mesh (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: DetailsDef, DetailSliderDef, GarmentKind, GarmentDef, SkinDef, SuitDef, Garment, LookLibrary (+13 more).
+- `lib.rs` (105): humanity-animation: one body and one animation system for the player, the other players and the crew (docs/design/character-animation.md; its card is docs/crates/humanity-animation.md). Main items: parse_ron.
+- `library.rs` (1191): The data files that make a character, read and tied together (plan section 9): Main items: Tint, Fallback, Wearer, Complexion, DressDef, DressChoice, CharactersDef, RegionDef (+13 more).
+- `look.rs` (2368): THE LOOK: each person's own shaped and dressed mesh (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: DetailsDef, DetailSliderDef, GarmentKind, GarmentDef, SkinDef, SuitDef, Garment, LookLibrary (+13 more).
 - `motion.rs` (84): Speed and turn rate read from where a body went (plan 8.5: "Speed and direction are not sent: they come from the interpolated positions, which feed the same locomotion solver the local player uses"). Main items: MotionTracker, wrap_angle.
 - `muscles.rs` (195): How a person's skin moves when a muscle grows or shrinks (docs/design/bodies-from-bones.md, rung 1), worked out once for each body when the library loads: for each value a look can carry (`BodyReci... Main items: MuscleMoves, muscle_moves.
 - `pose.rs` (153): Poses: a transform per joint, blended, carried up the hierarchy into model space, and written as the pose palette the GPU skins with (plan section 2.2). Main items: Trs, Pose, morph_rows, nlerp, blend_into, blend_toward, model_matrices, palette_rows (+5 more).
@@ -1261,7 +1262,7 @@
 - `water_sound.rs` (102): What a fountain sounds like where you stand (2026-12-24, docs/design/water-effects.md): the round that `humanity_core::audio::falling_water` makes, played on for as long as one runs within hearing,... Main items: WaterSound, frame.
 - `water_tools.rs` (405): THE POOL AND THE SPOUT IN THE BUILD EDITOR (2026-12-24, docs/design/water-effects.md, section 5): what a click puts down, what a drag moves, and the lines that show both. Main items: Held, WaterTools, frame, try_place, try_pick, apply_drag, settle_fresh, draw (+2 more).
 - `way_lines.rs` (360): LINES THAT SHOW THE WAY, the graphics half (2026-12-24, docs/design/surface-marks.md, "Lines that show the way"): a bundle of thin colored lines on the sidewalks, one to each kind of place, each wi... Main items: To, Look, Line, Ways, Name, Places, Net, NAME_DOTS.
-- `way_tracks.rs` (377): A LINE ON THE SIDEWALKS AS A TRACK (2026-12-26, docs/design/surface-marks.md, "Living lines"): the stretches of one line near the eye, how many metres each has left to the door the line leads to, a... Main items: Turn, Left, Stretch, Spot, Tracks.
+- `way_tracks.rs` (380): A LINE ON THE SIDEWALKS AS A TRACK (2026-12-26, docs/design/surface-marks.md, "Living lines"): the stretches of one line near the eye, how many metres each has left to the door the line leads to, a... Main items: Turn, Left, Stretch, Spot, Tracks.
 - `whose_key.rs` (99): The whole keys of people in the shared world (2026-12-26, docs/design/flood-defense.md section 21). Main items: frame, look.
 - `world_hold.rs` (52): The world's systems held still and quiet until the person enters a world (BUG-253, 2026-11-06; the rule and its why are in gui/world_entry.rs). Main items: tick, take_notices.
 - `world_line.rs` (293): Waiting for a place in a server's shared world (2026-12-23, docs/design/flood-defense.md section 15; what the person sees: gui/world_line.rs). Main items: holds, done, on_welcome, on_game_message, note_input, tick.
@@ -1821,9 +1822,9 @@
 - `bar.rs` (464): The one-row top bar (docs/design/navigation-redesign.md sections 2 and 3, rung 3, 2026-11-30), from the operator's words on his phone: "We'll have like the hamburger icon followed by the text "menu... Main items: arrows_width, draw, paint_lines, MENU_BUTTON_ID.
 - `bell.rs` (108): THE BELL (docs/design/navigation-redesign.md 13.28, 2026-12-23): with the four corners, a band at the far end of what stands beside System's corner, left of the language. Main items: number, draw, BELL_ID.
 - `clock.rs` (171): THE CLOCK (docs/design/navigation-redesign.md 13.14, 2026-12-15): with the four corners, the date and the time stand on a band along the slanted end of the top-left corner's section (Life's), just... Main items: pin, utc, shown, words, width, fits, band, draw.
-- `corners.rs` (1356): THE FOUR CORNERS (docs/design/navigation-redesign.md 13.5 to 13.8; rung 1, 2026-12-14): the operator's Life, System, Play and Society, each in a corner of a computer's window in its own colour, fro... Main items: WordSize, Placed, Layout, TopLeftBands, TopRightBands, on, realms, phone_realms (+44 more).
+- `corners.rs` (1385): THE FOUR CORNERS (docs/design/navigation-redesign.md 13.5 to 13.8; rung 1, 2026-12-14): the operator's Life, System, Play and Society, each in a corner of a computer's window in its own colour, fro... Main items: WordSize, Placed, Layout, TopLeftBands, TopRightBands, on, realms, phone_realms (+46 more).
 - `crumbs.rs` (71): The breadcrumb's path (docs/design/navigation-redesign.md section 2, rung 1, 2026-11-30): the H (Home), the parent page and the page on screen, worked out from `data/gui/navigation.json` and nothin... Main items: Role, Crumb, crumbs, path_words.
-- `door.rs` (53): THE DOOR INTO THE WORLD (docs/design/navigation-redesign.md 13.14, 2026-12-15): with the four corners, a band along the slanted end of the bottom-left corner's section (Play's) with a door on it; p... Main items: band, draw.
+- `door.rs` (58): THE DOOR INTO THE WORLD (docs/design/navigation-redesign.md 13.14, 2026-12-15): with the four corners, a band along the slanted end of the bottom-left corner's section (Play's) with a door on it; p... Main items: band, draw.
 - `language_button.rs` (111): THE LANGUAGE BUTTON (docs/design/navigation-redesign.md 13.24, 2026-12-22). Main items: width, name, row_id, draw, BUTTON_ID, LIST_ID.
 - `mod.rs` (603): THE MENU PAGE (docs/design/navigation-redesign.md section 4, rung 2, 2026-11-30): every page of the app in one list, from the operator's words on his phone: "Let's turn the main menu into a hamburg... Main items: open, take_return_focus, choose, phone_back, draw, group_heading, bar_choices.
 - `parts_strip.rs` (253): THE PAGES FOLDED TOGETHER, SIDE BY SIDE (docs/design/navigation-redesign.md 13.23, 2026-12-21; in the top bar since 13.28, 2026-12-23). Main items: parts_of, here, part_id, in_bar, draw, STRIP_ID.
@@ -2881,7 +2882,7 @@
 - `ops-app.js` (96): The website's Ops (/ops, docs/design/dev-pages.md section 2.5): what this server and this browser Main items: el, read, runningFor, drawFacts, ask, fold.
 - `orgs-app.js` (625): Organisations on the website (rung 1, 2026-11-14, docs/design/organisations.md): the mirror of Main items: deps, el, btn, field, check, choose, textInput, say (+23 more).
 - `people-app.js` (476): The People page (web/pages/people.html, 2026-12-19), the desktop's People page mirrored Main items: directoryUrl, countTiles, roleKey, joinedDay, dayWords, hexBytes, contributionsNewestFirst, contributionLines (+8 more).
-- `privacy-app.js` (48): The website's privacy page (/privacy, 2026-11-07, docs/design/privacy-notice.md). Main items: failed.
+- `privacy-app.js` (53): The website's privacy page (/privacy, 2026-11-07, docs/design/privacy-notice.md). Main items: failed.
 - `profile-app.js` (1043): Moved out of web/pages/profile.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `recovery-app.js` (553): recovery-app.js: the website's Recovery through trusted people page (/recovery), the mirror of Main items: noble, say, line, button, day, names, getJson, postJson (+24 more).
 - `roadmap-app.js` (304): The Roadmap page (web/pages/roadmap.html). It reads data/roadmap.json, which Main items: createRoadmap, bootInBrowser.
@@ -2954,7 +2955,7 @@
 - `home-map.js` (587): THE MAP OF THE SHIP'S HOMES (2026-12-23): a ring of the ship laid flat, every plot on it free or taken, Main items: makePlan, plotOfId, address, plotAt, round, numbered, nearestFreeNumber, walkMetres (+28 more).
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (28451): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (28453): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (288): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

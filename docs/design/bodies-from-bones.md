@@ -428,6 +428,21 @@ outside; and the numbers are of the hair at rest, which is right as long as hair
 This is the first step of Zinke, Yuksel, Weber and Keyser, "Dual Scattering Approximation for Fast Multiple Scattering in
 Hair" (2008): light counted by how many hairs it has passed.
 
+## A finer body: subdivision (written 2026-12-30)
+
+The operator: "I think we need to increase the polygon count, especially around the breasts as it looks super block[y]" and
+"Would we just do a subsurface modifier like Blender?" Yes. MakeHuman's body has about 28,000 triangles, 8,232 of them in the head and
+4,616 in the whole upper body, whose points lie some 18 mm apart before a slider stretches them.
+
+- **What runs** (`crates/humanity-animation/src/finer.rs`, called from `look.rs` `build_person`): Loop's subdivision surface, last,
+  after every slider, on a person's own mesh only (the people near you, and you). The first pass splits every triangle in the regions
+  `data/characters/finer.ron` names, the next only sides still longer than `longest_mm`, the longest first when `most_points` is short.
+- **Where:** bare regions only. Under clothes and under the space suit the body stays as made, because cloth is bound to the made
+  points and the skin must stay inside it. NEXT: the suit and the clothes follow the smooth surface too, and are made finer themselves.
+- **Its edge** (neck, wrists, ankles, a hem) keeps its points, and the coarse triangle beside it is cut at the same new point with the same bones,
+  so nothing opens when the person moves.
+- **Room:** everybody's place in the own-mesh pool is as big as the largest dressed person, and who is bare there has the clothes' share free.
+
 ## Faces toward a photograph (written 2026-12-28; not seen in the game yet)
 
 The operator, 2026-12-28: "We need to get people closer to photorealistic looking." What each step is, and where it lives:

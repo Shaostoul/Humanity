@@ -729,6 +729,8 @@ pub struct LookLibrary {
     pub hair: HairRecipe,
     /// The people the character page offers to start from (`data/characters/faces.ron`).
     pub faces: std::sync::Arc<Faces>,
+    /// How much finer than MakeHuman's the bare body is drawn (`data/characters/finer.ron`).
+    pub finer: crate::finer::FinerDef,
 }
 
 impl LookLibrary {
@@ -740,6 +742,7 @@ impl LookLibrary {
             std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))
         };
         let shared = BaseShared::parse(&read(shared_file)?)?;
+        let finer = crate::finer::FinerDef::read(&text("finer.ron")?, &shared.region_names)?;
         let details_def: DetailsDef = crate::parse_ron(&text("details.ron")?, "data/characters/details.ron")?;
         let details = DetailTargets::parse(&read(&details_def.file)?)?;
         if details.base_vertices != shared.raw.len() {
@@ -845,7 +848,7 @@ impl LookLibrary {
         let dyes = crate::dyes::Dyes::read(&text("dyes.ron")?)?;
         let cloth = crate::cloth_moves::ClothMoves::read(&text("cloth.ron")?)?;
         let suit_net = layers::Net::new(garments[suit.1].data.bindings.len(), garments[suit.1].cloth());
-        Ok(LookLibrary { shared, details, details_def, slider_targets, garments, skin_ages: sf.ages, skins, suit, recipe, layers, suit_net, dyes, cloth, hair, faces: std::sync::Arc::new(faces) })
+        Ok(LookLibrary { finer, shared, details, details_def, slider_targets, garments, skin_ages: sf.ages, skins, suit, recipe, layers, suit_net, dyes, cloth, hair, faces: std::sync::Arc::new(faces) })
     }
 
     /// The garment whose picture this one is drawn with: the first with the same (all hair grown from the recipe has one, and
@@ -1460,11 +1463,12 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     // brows, the eyes) follows a blend of base vertices instead, and welds with the copies of it in
     // its own primitive at the same place (a UV seam's): until BUG-292 those kept the base mesh's
     // normals, 23.5 degrees off the shaped eyes at the face vantage's full values.
-    let mut weld: Vec<u32> = Vec::with_capacity(base.follow.len());
+    let mut welds: Vec<Vec<u32>> = Vec::with_capacity(body.model.primitives.len());
     let mut blends: std::collections::HashMap<(usize, [u32; 3]), u32> = std::collections::HashMap::new();
     {
         let mut g = 0usize;
         for (pi, prim) in body.model.primitives.iter().enumerate() {
+            let mut weld = Vec::with_capacity(prim.vertices.len());
             for (i, v) in prim.vertices.iter().enumerate() {
                 weld.push(match base.sole(g + i) {
                     Some(vi) => vi,
@@ -1474,11 +1478,15 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
                     }
                 });
             }
+            welds.push(weld);
             g += prim.vertices.len();
         }
     }
-    let mut normal_acc = vec![Vec3::ZERO; nb + blends.len()];
-    let mut prims: Vec<(usize, Vec<SkinnedVertex>, Vec<u32>)> = Vec::new();
+    // THE BODY IS MADE FINER where no clothes cover it (`finer`): what the regions there are, and each part whole.
+    let finer_here: Vec<bool> = look.shared.region_names.iter().enumerate().map(|(r, name)| !under[r] && look.finer.regions.contains(name)).collect();
+    let is_finer = |vi: Option<u32>| vi.and_then(|vi| finer_here.get(look.shared.regions.get(vi as usize).copied().unwrap_or(255) as usize)).copied().unwrap_or(false);
+    let mut regions_of: Vec<usize> = Vec::new();
+    let mut pieces: Vec<crate::finer::Piece> = Vec::new();
     for (pi, prim) in body.model.primitives.iter().enumerate() {
         let region = body.primitive_regions.get(pi).copied().unwrap_or(0);
         let mut verts = prim.vertices.clone();
@@ -1505,22 +1513,36 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             v.normal = n.normalize_or_zero().to_array();
         }
         let skip_region = hide_brows && body.def.regions.get(region).is_some_and(|r| r.material == "brows");
-        let mut indices = Vec::with_capacity(prim.indices.len());
-        for tri in prim.indices.chunks_exact(3) {
-            let gone = tri.iter().any(|&k| base.left_out(g0 + k as usize, &hidden));
-            if gone || skip_region {
-                continue;
-            }
-            indices.extend_from_slice(tri);
-            // The welded normal: each face's area-weighted normal onto its corners' base vertices.
-            let (a, b, c) = (Vec3::from(verts[tri[0] as usize].position), Vec3::from(verts[tri[1] as usize].position), Vec3::from(verts[tri[2] as usize].position));
+        let tris = prim.indices.chunks_exact(3).map(|tri| crate::finer::Tri {
+            at: [tri[0], tri[1], tri[2]],
+            fine: tri.iter().all(|&k| is_finer(base.sole(g0 + k as usize))),
+            drawn: !skip_region && !tri.iter().any(|&k| base.left_out(g0 + k as usize, &hidden)),
+        });
+        pieces.push(crate::finer::Piece { verts, weld: std::mem::take(&mut welds[pi]), tris: tris.collect() });
+        regions_of.push(region);
+        g0 += prim.vertices.len();
+    }
+    let places = crate::finer::finer(&mut pieces, nb + blends.len(), &look.finer);
+    // The welded normal: each drawn face's area-weighted normal onto its corners' places.
+    let mut normal_acc = vec![Vec3::ZERO; places];
+    for piece in &pieces {
+        for tri in piece.tris.iter().filter(|t| t.drawn) {
+            let [a, b, c] = tri.at.map(|k| Vec3::from(piece.verts[k as usize].position));
             let fnrm = (b - a).cross(c - a);
-            for &k in tri {
-                normal_acc[weld[g0 + k as usize] as usize] += fnrm;
+            for k in tri.at {
+                normal_acc[piece.weld[k as usize] as usize] += fnrm;
             }
         }
-        prims.push((region, verts, indices));
-        g0 += prim.vertices.len();
+    }
+    let mut prims: Vec<(usize, Vec<SkinnedVertex>, Vec<u32>)> = Vec::with_capacity(pieces.len());
+    for (region, mut piece) in regions_of.into_iter().zip(pieces) {
+        for (v, &w) in piece.verts.iter_mut().zip(&piece.weld) {
+            let n = normal_acc[w as usize];
+            if n.length_squared() > 1e-20 {
+                v.normal = n.normalize().to_array();
+            }
+        }
+        prims.push((region, piece.verts, piece.tris.iter().filter(|t| t.drawn).flat_map(|t| t.at).collect()));
     }
     // THE EYES (`eyes`): each ball from its front to its back (the uv is the ball laid flat round its front), and what
     // the skin leaves open over it. The left eye's map is turned round, so that x goes to the nose on both.
@@ -1568,25 +1590,21 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     let mut moved: Vec<(usize, Vec<SkinnedVertex>, Vec<u32>, Vec<f32>)> = Vec::new();
     let mut hairline: Option<(usize, Vec<f32>)> = None;
     g0 = 0;
-    for (region, mut verts, mut indices) in prims {
-        for (i, v) in verts.iter_mut().enumerate() {
-            let n = normal_acc[weld[g0 + i] as usize];
-            if n.length_squared() > 1e-20 {
-                v.normal = n.normalize().to_array();
-            }
-        }
-        g0 += verts.len();
+    for ((region, mut verts, mut indices), as_made) in prims.into_iter().zip(&body.model.primitives) {
+        // (The body's own points come first in each part; those `finer` put between them follow no one point of the base.)
+        let made = as_made.vertices.len();
+        g0 += made;
         if indices.is_empty() {
             continue;
         }
         let material = body.def.regions.get(region).map_or_else(String::new, |r| r.material.clone());
         if let Some((v, skin, haired)) = line.as_ref().filter(|(_, skin, haired)| region == *skin || region == *haired) {
-            let first = g0 - verts.len();
+            let first = g0 - made;
             let painted = region == *haired;
             // (Below the neck, and what follows no one point of the base, stays as it is.)
             let on_head = |vi: &u32| painted || look.shared.regions.get(*vi as usize).is_some_and(|r| of_head.contains(r));
             let stays = if painted { 1.0 } else { -1.0 };
-            let mut deep: Vec<f32> = (0..verts.len()).map(|k| base.sole(first + k).filter(on_head).map_or(stays, |vi| crate::hair::inside(&look.hair, Vec3::from(look.shared.raw[vi as usize]), v) - HAIRED_M)).collect();
+            let mut deep: Vec<f32> = (0..verts.len()).map(|k| (k < made).then(|| base.sole(first + k)).flatten().filter(on_head).map_or(stays, |vi| crate::hair::inside(&look.hair, Vec3::from(look.shared.raw[vi as usize]), v) - HAIRED_M)).collect();
             let (inside, outside) = cut_along(&mut verts, &indices, &deep);
             // (Where the cut runs, its new points lie on the line.)
             deep.resize(verts.len(), 0.0);
