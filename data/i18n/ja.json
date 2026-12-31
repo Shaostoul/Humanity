@@ -1737,6 +1737,7 @@
     "theme": "テーマ",
     "notifications": "通知",
     "privacy": "プライバシー",
+    "language_correct": "翻訳を直す",
     "sections": {
       "account": "アカウント",
       "ai": "AI",
@@ -4933,6 +4934,11 @@
     "you": "{{level}}  · 現在地",
     "you_hint": "{{level}}（今いる階）"
   },
+  "library": {
+    "not_translated": "この文書はまだ日本語に翻訳されていないため、英語で表示しています。",
+    "translated_by_ai": "この文書はAIが翻訳しました。日本語を母語とする人は、まだ全体を確認していません。英語の原文と違うところは、英語のほうが正しいものとします。",
+    "translation_not_loaded": "この文書には日本語版もありますが、翻訳を読み込めなかったため、英語で表示しています。もう一度試すには、ページを再読み込みしてください。"
+  },
   "unavailable": {
     "playground_button_hint": "ここでは使えません。ポインターを合わせるか、タップするか、キーボードで選ぶと、理由と、代わりに使えるものを読めます。",
     "playground_title": "理由を示す灰色のボタン",
@@ -8055,6 +8061,7 @@
       "theme": "af7cdc",
       "notifications": "1d1937",
       "privacy": "fa870c",
+      "language_correct": "4bb12b",
       "sections": {
         "account": "f8a2a5",
         "ai": "d5137c",
@@ -11250,6 +11257,11 @@
       "whole_hint": "6350a6",
       "you": "3d14d0",
       "you_hint": "bb5280"
+    },
+    "library": {
+      "not_translated": "d78579",
+      "translated_by_ai": "0e645e",
+      "translation_not_loaded": "362854"
     },
     "unavailable": {
       "playground_button_hint": "53a641",
