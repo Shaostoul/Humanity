@@ -45,6 +45,14 @@
     .pp-op-fields dt, .pp-op-label { color: var(--text-muted); }
     .pp-op-fields dd { margin: 0 0 var(--space-xs); color: var(--text); }
     @media (max-width: 820px) { .pp-note, #server-operator { font-size: var(--text-base); } }
+    /* Four columns are too thin to read on a phone: each row becomes a card, each cell under its column's name. */
+    @media (max-width: 640px) {
+      main td[data-column] { display: block; width: auto; border: 0; padding: var(--space-xs) var(--space-sm); }
+      main td[data-column]:not(:first-child)::before { content: attr(data-column); display: block; color: var(--accent); font-size: var(--text-sm); }
+      main tr:has(> td[data-column]) { display: block; margin-bottom: var(--space-md); border: var(--line); border-radius: var(--radius-sm); }
+      main table:has(td[data-column]), main table:has(td[data-column]) tbody { display: block; }
+      main tr:has(> th) { display: none; }
+    }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
