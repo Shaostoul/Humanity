@@ -61,6 +61,18 @@ impl Page {
     fn click(&mut self, text: &str) -> egui::FullOutput {
         let out = self.settle();
         let pos = at(&out, text).unwrap_or_else(|| panic!("{text:?} is drawn: {:?}", texts(&out))).center();
+        self.click_at(pos)
+    }
+
+    /// The last thing of that name, which the details at the right draw after the lists (a kind of app is called Home too).
+    fn click_last(&mut self, text: &str) -> egui::FullOutput {
+        let out = self.settle();
+        let last = texts(&out).into_iter().filter(|(t, _)| t == text).last();
+        let pos = last.unwrap_or_else(|| panic!("{text:?} is drawn: {:?}", texts(&out))).1.center();
+        self.click_at(pos)
+    }
+
+    fn click_at(&mut self, pos: egui::Pos2) -> egui::FullOutput {
         self.draw(1.0, vec![egui::Event::PointerMoved(pos)]);
         self.draw(0.0, button(pos, true));
         self.draw(0.0, button(pos, false));
@@ -198,7 +210,7 @@ fn the_game_is_on_top_and_play_enters_it() {
     for words in [line.as_str(), crate::gui::VERSION, "1.5 GB", t("nav.avatar"), t("nav.your_home"), t("nav.maps")] {
         assert!(exact(&out, words), "{words:?} is in its details: {:?}", texts(&out));
     }
-    p.click(t("nav.your_home"));
+    p.click_last(t("nav.your_home"));
     assert_eq!(p.state.shell.active_page, GuiPage::YourHome, "its pages have a button");
     p.state.shell.active_page = GuiPage::Apps;
     p.click(t("apps_shelf.play"));
@@ -229,7 +241,7 @@ fn without_a_3d_world_the_game_says_what_it_needs() {
     p.click(t("apps_shelf.play"));
     p.press(egui::Key::Enter);
     assert_eq!(p.state.shell.active_page, GuiPage::Apps, "Play goes nowhere");
-    p.click(t("nav.your_home"));
+    p.click_last(t("nav.your_home"));
     assert_eq!(p.state.shell.active_page, GuiPage::YourHome, "its pages work here");
     set_missing_here(None);
 }
