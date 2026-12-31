@@ -204,8 +204,8 @@ on 7 November 2026 while writing it, and fixed seven of them the next day. What 
 
 ## How this page is kept true
 
-It was checked against the server's code and its settings, not written from memory: on 7 November
-2026, and again after each change since, the last time on 30 December 2026. When what the server
+It was checked against the server's code and its settings, not written from memory: all of it on 7
+November 2026, and each part that changed since then again, the last on 30 December 2026. When what the server
 keeps changes, this page changes with it, its date at the top moves, and the
 [devlog](https://united-humanity.us/devlog) says what changed. Every past version is kept in the
 project's public history on GitHub.
