@@ -1,6 +1,6 @@
 # Privacy: what this server keeps about you
 
-*Last changed 30 December 2026. This page covers the server at united-humanity.us, its website, and
+*Last changed 31 December 2026. This page covers the server at united-humanity.us, its website, and
 what the HumanityOS app sends.*
 
 HumanityOS is free, open-source software. There are no ads, nothing is sold, nobody is paid for your
@@ -23,8 +23,8 @@ data, and there are no analytics or tracking scripts.
 
 ## This server, and other servers
 
-The project's maintainer, who goes by **Shaostoul**: one private person in Washington State, USA,
-not a company. The top of this page at [united-humanity.us/privacy](https://united-humanity.us/privacy)
+This page is about the server at **united-humanity.us**. The project's maintainer runs it, who goes by
+**Shaostoul**: one private person in Washington State, USA, not a company. The top of this page at [united-humanity.us/privacy](https://united-humanity.us/privacy)
 shows who is responsible and the address to write to.
 
 Anyone can run a HumanityOS server of their own, and each owner decides for that server. At the top
@@ -136,7 +136,7 @@ of which pages you read, or anything about you from other websites.
 
 ## How it is protected
 
-- **What you seal is locked on your own device** before they leave it, with keys the server never has.
+- **What you seal is locked on your own device** before it is sent, with keys the server never has.
 - **Everything travels encrypted** between your device and the server.
 - **There are no passwords to steal**, because the server has none.
 - **The database is closed** to every other program on the server's computer, and its backups are sealed.
