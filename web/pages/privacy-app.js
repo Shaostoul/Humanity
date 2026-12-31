@@ -42,6 +42,11 @@
       if (!window.hosMarkdown || !window.hosMarkdown.render) throw new Error('no renderer');
       // Trusted text: a repo-committed file, never anything a visitor wrote (markdown.js's header).
       box.innerHTML = window.hosMarkdown.render(md);
+      // On a phone each row stands as a card (privacy.html), so every cell carries its column's name.
+      for (const table of box.querySelectorAll('table')) {
+        const names = [...table.querySelectorAll('th')].map((th) => th.textContent);
+        for (const row of table.querySelectorAll('tr')) [...row.querySelectorAll('td')].forEach((td, i) => { td.dataset.column = names[i] || ''; });
+      }
     })
     .catch(failed);
 })();
