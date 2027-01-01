@@ -357,6 +357,7 @@ const RIGS = {
   "photograph-home.js": "EXE",
   "boot-timing.js": "EXE_SRC",
   "make-clips.js": "EXE",
+  "films.js": "EXE",
   "verify-falls.js": "EXE",
   "verify-storeys.js": "EXE",
   "verify-tray.js": "EXE",
