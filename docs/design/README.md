@@ -399,6 +399,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Signed Moderation Logs And Space-Declared Authority](signed_moderation_logs.md)
 - [design/action_log.md](action_log.md)
 - [Scheduled re-votes](scheduled-revotes.md)
+- [Votes one can choose in, and a vote that leads to another](votes-with-choices.md)
 - [Laws: location-aware rules and rights](laws.md)
 - [The privacy notice, the 404 page and the share previews](privacy-notice.md)
 - [Solana Wallet Integration](wallet.md)

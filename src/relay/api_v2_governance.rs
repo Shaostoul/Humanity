@@ -207,6 +207,30 @@ pub struct ProposalTypeDef {
 pub struct ProposalTypeRegistry {
     pub version: u32,
     pub types: Vec<ProposalTypeDef>,
+    /// When an open question's leading answer is decided (docs/design/votes-with-choices.md).
+    #[serde(default)]
+    pub open_question: OpenQuestionRule,
+}
+
+/// The two numbers of an open question's rule.
+#[derive(Debug, Clone, Copy, Deserialize, Serialize)]
+pub struct OpenQuestionRule {
+    /// For how many days an answer must have led.
+    pub lead_days: u32,
+    /// How many people must have voted.
+    pub min_voters: u32,
+}
+
+impl Default for OpenQuestionRule {
+    fn default() -> Self {
+        Self { lead_days: 30, min_voters: 10 }
+    }
+}
+
+impl OpenQuestionRule {
+    pub fn rule(&self) -> humanity_protocol::open_votes::Rule {
+        humanity_protocol::open_votes::Rule { lead_ms: i64::from(self.lead_days) * 86_400_000, min_voters: u64::from(self.min_voters) }
+    }
 }
 
 impl ProposalTypeRegistry {
@@ -268,11 +292,19 @@ pub async fn list_proposal_types() -> impl IntoResponse {
     }
 }
 
-/// `GET /api/v2/proposals/{id}/tally`
+/// `GET /api/v2/proposals/{id}/tally`. An open question answers with its own shape
+/// (storage/open_votes.rs `OpenTally`) and the two numbers of its rule.
 pub async fn tally_proposal(
     State(state): State<Arc<RelayState>>,
     Path(id): Path<String>,
 ) -> impl IntoResponse {
+    if let Ok(Some(open)) = state.db.open_tally(&id) {
+        let rule = ProposalTypeRegistry::load().map(|r| r.open_question).unwrap_or_default();
+        let mut out = serde_json::to_value(&open).unwrap_or_default();
+        out["lead_days"] = serde_json::json!(rule.lead_days);
+        out["min_voters"] = serde_json::json!(rule.min_voters);
+        return (StatusCode::OK, Json(out)).into_response();
+    }
     match state.db.tally_proposal(&id) {
         Ok(t) => {
             let mut out = serde_json::to_value(&t).unwrap_or_default();

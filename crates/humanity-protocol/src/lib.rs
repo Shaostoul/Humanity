@@ -74,6 +74,9 @@ pub mod market_payloads;
 pub mod moderation;
 pub mod merkle_disclosure;
 pub mod object;
+/// An open question (2027-01-01, docs/design/votes-with-choices.md): a vote with answers of its own and no last day,
+/// who leads it and what is decided. web/shared/pq-object.js writes the same bytes.
+pub mod open_votes;
 /// Organisations (2026-11-14, docs/design/organisations.md): the founding, the signed log of
 /// changes and its fold, the directory and the audit log. web/shared/org-log.js is its twin.
 pub mod org;
