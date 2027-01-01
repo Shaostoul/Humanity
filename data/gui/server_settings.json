@@ -30,7 +30,7 @@
       ] },
       { "id": "security", "icon": "shield", "wide": true, "parts": [
         { "id": "security", "who": "admin", "settings": ["server_settings.security.joining.name", "server_settings.security.attacks.name", "server_settings.security.accounts.name", "server_settings.security.files.name", "server_settings.security.kept_out.name", "server_settings.security.linked.name", "server_settings.security.powers.name", "server_settings.security.log.name", "server_settings.security.successor.name"] },
-        { "id": "flood_more", "who": "admin", "experts": true, "settings": ["flood.allowances_title", "flood.limits_title", "flood.reserved_percent", "flood.opening_per_address", "flood.sign_ins_per_minute_per_address", "flood.known_after_days", "flood.attack_sign_ins_per_minute", "flood.puzzle_bits", "flood.puzzle_max_bits", "flood.new_accounts_per_hour", "flood.new_accounts_most_per_hour"] }
+        { "id": "flood_more", "who": "admin", "experts": true, "settings": ["flood.room_title", "flood.room_most", "flood.allowances_title", "flood.limits_title", "flood.reserved_percent", "flood.opening_per_address", "flood.sign_ins_per_minute_per_address", "flood.known_after_days", "flood.attack_sign_ins_per_minute", "flood.puzzle_bits", "flood.puzzle_max_bits", "flood.new_accounts_per_hour", "flood.new_accounts_most_per_hour"] }
       ] }
     ] },
     { "id": "you", "topics": [
@@ -74,11 +74,11 @@
     ] },
     { "id": "ship", "topics": [
       { "id": "homes", "icon": "home", "parts": [
-        { "id": "homes", "who": "admin", "settings": ["homes_admin.open", "homes_admin.away_days", "homes_admin.map"] },
+        { "id": "homes", "who": "admin", "settings": ["homes_admin.open", "homes_admin.may_reset", "homes_admin.map", "homes_admin.away_days", "homes_admin.held_title", "homes_admin.aside_title"] },
         { "id": "home_release", "who": "admin", "settings": ["game_admin.release"] }
       ] },
       { "id": "line", "icon": "queue", "parts": [
-        { "id": "line", "who": "admin", "settings": ["line_admin.people", "line_admin.staff_go_ahead", "line_admin.members_go_ahead"] },
+        { "id": "line", "who": "admin", "settings": ["line_admin.verified_only", "line_admin.people", "line_admin.staff_go_ahead", "line_admin.members_go_ahead"] },
         { "id": "line_more", "who": "admin", "experts": true, "settings": ["line_admin.turn_seconds", "line_admin.idle_minutes_in_line", "line_admin.idle_minutes_always", "line_admin.kept_minutes", "line_admin.friends_share_percent", "line_admin.address_share_percent"] }
       ] },
       { "id": "rules", "icon": "games", "parts": [

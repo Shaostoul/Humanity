@@ -244,10 +244,10 @@ test('the owner sees how many the server found room for, and fixes that number o
     return p.run(() => window.__sent.filter((s) => s[0] === 'flood.connections').map((s) => s[1]));
   };
   const F = EN.flood, found = 'about 4,100, ' + F.room_by_memory;
-  assert.deepStrictEqual(await now(), [F.room_title, '1,034 connected now. The server works out by itself how many it takes: ' + found + '. It counts again every second.', false, [F.room_fix, 'Fix it at 4,100']]);
+  assert.deepStrictEqual(await now(), [F.room_title, '1,034 connected now. The server makes room for about 4,100 by itself, ' + F.room_by_memory + '.', false, [F.room_fix, 'Fix it at 4,100']]);
   assert.deepStrictEqual(await act(F.room_fix), [], 'an empty box fixes nothing');
   assert.deepStrictEqual(await act('Fix it at 4,100'), [{ most: 4100 }]);
-  const fixed = (n) => '1,034 connected now. You fixed the most at ' + n + '. By itself the server would take ' + found + '.';
+  const fixed = (n) => '1,034 connected now, and you set the most to ' + n + '. By itself the server would take ' + found + '.';
   assert.deepStrictEqual(await now(), [F.room_title, fixed('4,100'), false, [F.room_fix, F.room_let_it]]);
   assert.deepStrictEqual(await act(F.room_fix, '9000'), [{ most: 9000 }]);
   assert.deepStrictEqual(await now(), [F.room_title, fixed('9,000'), F.room_over, [F.room_fix, F.room_let_it]]);

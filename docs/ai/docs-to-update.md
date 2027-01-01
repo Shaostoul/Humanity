@@ -56,6 +56,15 @@ What a person sees:
 Docs: any guide that describes the ship from outside, that says its hull is painted, or that lists the graphics settings; `docs/STATUS.md`.
 Not in it: the petals' power is not counted yet, and nothing in the game opens or folds them.
 
+### 2026-12-31, Server Settings in topics and plain words is joined with what main gained since 12-25 (branch claude/server-settings-2)
+
+The five entries below land together with it. New since they were written:
+- How many can be connected: Security, For experts; one box, 0 means the server works it out.
+- "Only verified people may enter" is a switch of Waiting line that says what it means on and off.
+- SELF-HOSTING.md ("When a crowd comes", "Requirements") has the new places; any other guide that says "Server Settings > ADMIN" is out of date.
+- For the Claude Duet: new words in flood.room_*, line_admin.verified_only_on and _off, numbers.connections and numbers.server_decides; reworded
+  line_admin.cost, people, people_hint, verified_only_hint. Spanish and Chinese keep what both sides had; `node scripts/i18n-translate.js status`.
+
 ### 2026-12-25, Server Settings is a list of topics, one shown at a time (docs/design/server-settings-page.md, 2.2 and 7.1)
 
 What a person sees: the topics at the left under six headings (You, Talking, People, The ship, The server, Upkeep), the one

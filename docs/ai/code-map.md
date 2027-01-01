@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2967 Rust files (1,270,215 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,965 lines) under `web/`.
+2967 Rust files (1,270,216 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,967 lines) under `web/`.
 
 ## Folders
 
@@ -1896,7 +1896,7 @@
 - `federation.rs` (415): Server Settings > Linked servers (rebuilt 2026-10-22 on the server's action registry, `federation.*`, src/relay/admin/federation.rs; first built v0.722 on chat commands): the other servers this one... Main items: peer_state_words, link_words, ask_once, draw, draw_by_key.
 - `flood.rs` (197): The protection against attacks (2026-11-27, docs/design/flood-defense.md, section 7): a crowd of strangers at once. Main items: typed_numbers, number_box, draw_more, MOST, LIMITS, ALLOWANCE, TIERS.
 - `held.rs` (225): Server Settings > Moderator > Held copies (2026-11-20, docs/design/hide-and-keep.md rung 5), for admins: the posts an admin hid and kept from a report, each sealed so only the server's owner can op... Main items: draw_refusal, draw.
-- `homes.rs` (143): Server Settings > ADMIN > Homes on the ship (2026-12-24, questions 19 and 20 of docs/design/ship-homes-and-logistics.md): whether people may have a home yet, whether the map of homes is shown, how... Main items: draw, NUMBERS, SWITCHES, HOLD, ASIDE.
+- `homes.rs` (143): Server Settings > Homes (2026-12-24, questions 19 and 20 of docs/design/ship-homes-and-logistics.md): whether people may have a home yet, whether the map of homes is shown, how many days a home is... Main items: draw, NUMBERS, SWITCHES, HOLD, ASIDE.
 - `joining.rs` (86): Whether new people can join this server (2026-12-25): a line of Security, where it is set ([`choice`]), a word about it under Inviting people, and there a code that lets one person in while they ca...
 - `kept_out.rs` (157): Server settings > Muted and banned (2026-12-25): who can't write here, who can't come in and who can't come aboard, each with a press that gives it back.
 - `members.rs` (471): Server settings > Members (2026-12-25): LEFT everybody this server has, with their round picture, their name in their own colour and what they are here; RIGHT the one picked, and what whoever looks... Main items: Page.
@@ -2901,7 +2901,7 @@
 - `mission-app.js` (155): The Mission page's live numbers (web/pages/mission.html, 2026-12-17): this server's GET Main items: num, read, tiles, activity, createMission, bootInBrowser.
 - `money-app.js` (8): /money is an address to share, not a page of its own (2026-12-22, docs/design/money-page.md): what running
 - `music-app.js` (386): The Music page's web mirror (docs/design/music-page.md section 19), version 2: the desktop page's Main items: b32decode, check16, read, words, tempoWords, catalogue, genreCards, moodCards (+2 more).
-- `not-found-app.js` (148): The page shown for an address that is not here (web/pages/404.html): it works out which page was meant Main items: decoded, bare, sameButFor, letters, mistakes, allowed, near, shown (+1 more).
+- `not-found-app.js` (150): The page shown for an address that is not here (web/pages/404.html): it works out which page was meant Main items: decoded, bare, sameButFor, letters, mistakes, allowed, near, shown (+1 more).
 - `notes-app.js` (724): ══════════════════════════════════════════════ Main items: switchTab, aesEncrypt, aesDecrypt, saveNotes, showStoreProblem, uid, getNote, whenChanged (+37 more).
 - `ops-app.js` (96): The website's Ops (/ops, docs/design/dev-pages.md section 2.5): what this server and this browser Main items: el, read, runningFor, drawFacts, ask, fold.
 - `orgs-app.js` (625): Organisations on the website (rung 1, 2026-11-14, docs/design/organisations.md): the mirror of Main items: deps, el, btn, field, check, choose, textInput, say (+23 more).

@@ -67,7 +67,7 @@ played by a program, on rented computers, so leave some room above these figures
 **How many can be connected at once**, people who only chat included, the server works out by itself from the memory that is
 free: it counts half a megabyte for each, and leaves 1 GB (on a small computer a quarter of its memory) for everything
 else. To fix a number of your own,
-open **Server Settings > ADMIN > Flood defense**, **How many can be connected**. Some of the places are kept for people the
+open **Server Settings > Security**, **For experts**, **How many can be connected**. Some of the places are kept for people the
 server knows. In `data/server-config.json`, `cores_held_back` leaves that many processor cores to the other programs on the
 computer (0 as shipped; 1 or 2 is right for a computer you also work on). What a crowd costs depends most on
 `others_every_s` in `data/ship/shared_world.ron`, how often each person is sent the people farther off; the file explains
@@ -419,8 +419,8 @@ terminal.
 
 Every server starts with #announcements, #local, #global, #feedback, #help and #showcase, and, under the heading
 "The ship", #ship, #ring-1, #ring-2 and #town-1. Each has a few lines at its top that say what it is for. All of it
-is set in **Server Settings > ADMIN > Channels**, in the desktop app or on the website's Server settings page. Under
-each room's row:
+is set in **Server Settings > Channels**, in the desktop app or on the website's Server settings page. Each room
+has:
 
 - **Pinned text**: the lines at the room's top, at most 1,000 characters. Everybody sees them above the messages, and
   each person can fold them to one line. Write your own, or empty the box to take them away; a later release then
@@ -524,7 +524,7 @@ once in 16 to 28 hours; **Normal**, which the Realistic rules have, is about onc
 practice, where crew in bright tops play the attackers and everything is left as it was; **Off** has none. Those hours
 count only while at least two people are in the shared world, and a drill comes before the first real one.
 
-**To start one yourself,** open **Server Settings > ADMIN > Every admin action** (in the desktop app, or on the
+**To start one yourself,** open **Server Settings > Every action** (in the desktop app, or on the
 website) and find **Attacks on the ship**:
 
 - **Hold a drill** sounds the alarm for everyone in the shared world, about a minute before it begins.
@@ -543,42 +543,42 @@ the code, 2026-12-26.)
 
 ## When a crowd comes (the line, the month's traffic, the homes)
 
-Four parts of **Server Settings > ADMIN**, in the desktop app and on the website, are for the day when many people come at
+Four topics of **Server Settings**, in the desktop app and on the website, are for the day when many people come at
 once. You do not have to set anything: each works with the numbers it comes with. The chat and the website never
 have a line.
 
-**The line for the shared world.** The server finds by itself how many people the shared world has room for: it lets more in
+**The line for the shared world** (the topic **Waiting line**). The server finds by itself how many people the shared world has room for: it lets more in
 as long as everybody sees the others move on time. When it is full, whoever comes next stands in a
 line, sees their place and about how long it takes, and plays in their own world meanwhile; at their turn they press
 **Go in**. The page says how many it has room for now.
 
-- **The most people at once** is a limit of your own; 0, as shipped, means you set none. A smaller number puts nobody out. The
+- **The most people in the shared world at once** is a limit of your own; 0, as shipped, means you set none. A smaller number puts nobody out. The
   table under Requirements says what more people cost.
-- **From one internet address (%)**: the most of the places that people behind one address may hold (10%, never fewer
+- **People from one internet address** (For experts): the most of the places that people behind one address may hold (10%, never fewer
   than 5 people). Raise it for a school or an office where everybody shares one address.
 - **Moderators and admins do not wait** (on), and **Members go before newcomers** (off).
-- **Places for friends who are brought ahead (%)** is 0: nobody goes ahead. Above 0, somebody in the shared world can press
+- **Friends brought ahead of the line** (For experts) is 0: nobody goes ahead. Above 0, somebody in the shared world can press
   **Bring into the shared world** on a friend's card.
-- The rest say how long a turn is held (120 seconds), how long a place is kept for somebody whose connection dropped (5
+- The rest, For experts too, say how long a turn is held (120 seconds), how long a place is kept for somebody whose connection dropped (5
   minutes), and after how long without doing anything somebody is asked whether they are still there (15 minutes while
   others wait).
 
-**Traffic this month.** Some hosts switch a server off for the rest of the month once it has sent more than the plan
-allows. The server cannot know what yours allows, so type it in: **Allowed in a month (GB)**, the day your host's
+**Traffic.** Some hosts switch a server off for the rest of the month once it has sent more than the plan
+allows. The server cannot know what yours allows, so type it in: **Your host allows**, the day your host's
 month begins, what your host's own page says is used so far, and whether it counts what comes in too. When the month
 would not last, the shared world takes fewer people at once; at 95% it takes nobody new, and the chat and the website
 keep the rest. Staff are told at 50, 75, 90 and 95%. With 0 (as shipped) it only counts.
 
-**Homes on the ship.** **Days a home is kept** is 30. Nobody loses a home while any is free. Once every home is taken and
+**Homes.** **Days a home is kept** is 30. Nobody loses a home while any is free. Once every home is taken and
 somebody asks for one, the home of the person away longest goes to them, if that person has not signed in here
 for more than 30 days. What they had built is packed and kept, and is put up again on their next home. 0 keeps every
 home for good. **Homes are open** and **Show the map of homes** are off on a new server. Joining gives nobody a home: people
 come in as guests and pick one themselves, on that map, once you turn on the first (which turns on the map too).
 
-**New accounts**, under **Flood defense**. When many people sign up from one address in the same hour (a class, a
+**New accounts**, under **Security**, For experts. When many people sign up from one address in the same hour (a class, a
 village behind one phone mast), the first 5 get in as usual and each further one's device does a short calculation
-first: **New accounts an hour per address**. Past 100 nobody new gets in from there until the hour is over: **The most
-new accounts an hour per address**. Raise that on the day of a big event in one place.
+first: **New people from one place, without the puzzle**. Past 100 nobody new gets in from there until the hour is over:
+**New people from one place, at most**. Raise that on the day of a big event in one place.
 
 **Is the server keeping up?** Look at **Slowest connection**, under **System health** on the website's Server settings page (in
 the desktop app on the page **Servers you run**, with the server's health): how many messages the slowest one is behind, and
