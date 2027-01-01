@@ -124,8 +124,11 @@ fn a_pan_ends_follow_and_back_to_me_resumes_it() {
     assert!(!cam.follows_me(), "after a pan the camera still follows you");
     // Two game hours on, the ship has gone 30 degrees round its orbit.
     let me2 = feed_at(7200.0, DVec3::ZERO);
-    assert!(ship_offset_px(&cam, &me2) > 2000.0, "not following, the ship leaves the view as it moves");
     let scene2 = MapScene::new(Some(&me2), me2.sky_seconds, true);
+    // In metres, not on the screen: seen from the lit side it goes almost straight away from the camera, so it stays near
+    // the middle as a dot.
+    let left = (cam.pose(&scene2).look_at - me2.ship_centre_m()).length();
+    assert!(left > 1.0e7, "not following, the ship leaves the camera behind as it moves: {left:.0} m");
     cam.back_to_me(&scene2);
     for _ in 0..400 {
         cam.tick(1.0 / 60.0);
