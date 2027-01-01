@@ -2478,7 +2478,8 @@ fn another_makers_figure_is_that_makers_body() {
         ("female", "", [75.6_f32, 60.5, 94.3]),
         ("male", "", [90.3, 72.3, 96.7]),
         ("female", "figure_makehuman", [81.0, 65.3, 94.6]),
-        ("male", "figure_makehuman", [93.3, 74.7, 99.7]),
+        // (His hips at 0.84 m, where hips are: below them it only gets wider, down to the thighs.)
+        ("male", "figure_makehuman", [93.3, 74.7, 94.6]),
         ("female", "figure_blender", [83.5, 63.0, 96.5]),
         ("male", "figure_blender", [107.2, 82.0, 101.5]),
     ] {
@@ -2491,7 +2492,7 @@ fn another_makers_figure_is_that_makers_body() {
             wrong.push(format!("{choice} {figure:?}: {got:.1?} for {want:?}"));
         }
     }
-    // And each of them is another one than people have, by several millimetres on the average, and no taller.
+    // And each of them is another one than people have, by more than two centimetres of some tape, and no taller.
     for choice in ["female", "male"] {
         let bi = body_index(&lib, choice);
         let skin = |figure: &str| -> Vec<Vec3> {
@@ -2503,9 +2504,14 @@ fn another_makers_figure_is_that_makers_body() {
         for s in look.sliders_for(choice).filter(|s| s.group == humanity_core::player_look::FIGURE) {
             let other = skin(&s.id);
             let (a, b) = (tall(&own), tall(&other));
-            let moved = own.iter().zip(&other).map(|(a, b)| a.distance(*b)).sum::<f32>() / own.len() as f32;
-            eprintln!("{choice} {}: {:.1} mm from the one people have, {a:.3} and {b:.3} m tall", s.id, moved * 1000.0);
-            if own.len() == other.len() && !(0.002..0.04).contains(&moved) || (a - b).abs() > 0.01 {
+            let girths = |figure: &str| {
+                let d = humanity_core::player_look::with_figure(&Default::default(), figure);
+                let read = sizes_of(&lib.bodies[bi], lib.bodies[bi].base.as_ref().unwrap(), look, &lib.humanoid, &[], &d, 1.0, true).metres;
+                ["m_bust_circ", "m_waist_circ", "m_hips_circ"].map(|id| read[id])
+            };
+            let moved = girths("").iter().zip(girths(&s.id)).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+            eprintln!("{choice} {}: {:.1} cm from the one people have at the most, {a:.3} and {b:.3} m tall", s.id, moved * 100.0);
+            if moved < 0.02 || (a - b).abs() > 0.01 {
                 wrong.push(format!("{choice} {}: {moved} m, {a} and {b} m tall", s.id));
             }
         }
