@@ -103,6 +103,14 @@ pub struct OpeningStyle {
     /// It makes no sound: a door that many people pass all day.
     #[serde(default)]
     pub quiet: bool,
+    /// What its leaf is made of (None: a plain slab of metal).
+    #[serde(default)]
+    pub leaf: Option<crate::door_leaf::Leaf>,
+}
+
+/// What a door of `style` is made of (`OpeningStyle::leaf`).
+pub fn leaf_of(style: &str) -> Option<&'static crate::door_leaf::Leaf> {
+    opening_styles().iter().find(|s| s.id == style)?.leaf.as_ref()
 }
 
 /// Whether a door of `style` stands open at `hour` of the ship's day, of itself (`OpeningStyle::stands_open`).
@@ -253,7 +261,7 @@ pub fn opening_styles() -> &'static [OpeningStyle] {
             Ok(v) if !v.is_empty() => v,
             Ok(_) | Err(_) => {
                 log::error!("opening_styles.ron missing/invalid; using fallback");
-                ["swing", "fixed"].iter().map(|s| OpeningStyle { id: s.to_string(), anchors: Vec::new(), hand: None, stands_open: None, quiet: false }).collect()
+                ["swing", "fixed"].iter().map(|s| OpeningStyle { id: s.to_string(), anchors: Vec::new(), hand: None, stands_open: None, quiet: false, leaf: None }).collect()
             }
         }
     })
