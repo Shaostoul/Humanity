@@ -1242,3 +1242,8 @@ what we will say about it.
   shape of our own, a link to the maker's shop, US recall notices. Logos, photos, faithful 3D models and live prices only with the
   maker's yes; no reading of shop pages by program. Who gives models and data away, what Apple asks of a web app, and a letter the
   operator can send. Not legal advice.
+- [`2027-01-01-unclothed-figure-and-anatomy-lesson.md`](2027-01-01-unclothed-figure-and-anatomy-lesson.md),
+  may the app hold an unclothed, non-sexual figure of an adult, and does it need an age check? By the US laws read, a schoolbook
+  figure needs no check, and an "over 18" click adds nothing: a plain notice, off by default, is better. Locked content counts for
+  a game's rating, and Apple may refuse a full figure, so a lesson would be a download of its own. Never a figure under 18.
+  Nothing in the app changed. Not legal advice.
