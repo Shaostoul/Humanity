@@ -280,6 +280,10 @@ pub const TAKE_BUNK: &str = "game_take_bunk";
 pub const TRANSPORT_LIST: &str = "game_transport_list";
 /// "Who may come into my home" (`who`: build_permission.rs `HomeGuests`).
 pub const HOME_GUESTS: &str = "game_home_guests";
+/// While homes are not open yet, this server's owner takes the home they are offered (`HomeAnswer::own_home`): held for them, and theirs.
+pub const OWN_HOME: &str = "game_own_home";
+/// This server's owner gives the home they live in back: it is held for them no more, and what they built is packed for their next one.
+pub const GIVE_HOME_BACK: &str = "game_give_home_back";
 /// To everybody in the shared world: which homes everybody may now come into (`open`) and may no longer (`shut`),
 /// by their plots. The welcome's `open_homes` has them all.
 pub const OPEN_HOMES: &str = "game_open_homes";
@@ -310,7 +314,7 @@ pub const SHOW_OUT: &str = "game_show_out";
 pub const THINGS_HOME: &str = "game_things_home";
 /// How long somebody shown out stays out, seconds.
 pub const SHOWN_OUT_FOR_S: f64 = 86_400.0;
-/// The answer to every question and wish about one's own home here (`HOME_REQUEST` to `HOME_GUESTS`), to the asker alone:
+/// The answer to every question and wish about one's own home here (`HOME_REQUEST` to `GIVE_HOME_BACK`), to the asker alone:
 /// `HomeAnswer` plus `type`.
 pub const HOME_ANSWER: &str = "game_home";
 
@@ -464,6 +468,15 @@ pub struct HomeAnswer {
     /// The plot of the home held for them, while they live elsewhere or nowhere: they may move there at any time, homes open or not.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub held_for_you: Option<String>,
+    /// The asker owns this server: they may give the home they have here back (`GIVE_HOME_BACK`).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub owner: bool,
+    /// The home this server's owner can take for themselves with one button while homes are not open (`OWN_HOME`); nobody else's answer has it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own_home: Option<HeldHome>,
+    /// They just gave theirs back.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub gave_back: bool,
     /// How many days this server keeps a home for somebody who does not sign in, once its ship is full. 0: for good.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub away_days: u32,

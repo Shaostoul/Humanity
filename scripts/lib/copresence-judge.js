@@ -642,7 +642,6 @@ function judgePlots({ order, plots, homeKind = null, gamePlot, walkerPlot, camer
     ? [
         ["the Respawn point", h.respawn],
         ["the hologram", h.hologram],
-        ["the showroom stage", h.showroom],
         ...(h.animals || []).map((a, i) => [`animal ${i + 1}`, a]),
         ...(h.plants || []).map((a, i) => [`plant ${i + 1}`, a]),
         // What the player built aboard and parked (the second review of 1b): none in a
@@ -669,7 +668,7 @@ function judgePlots({ order, plots, homeKind = null, gamePlot, walkerPlot, camer
               .slice(0, 4)
               .map(([n, p]) => `${n} at (${Array.isArray(p) ? p.map((v) => Number(v).toFixed(1)).join(", ") : "nowhere"}) by ${Array.isArray(p) ? nearestPlot(p.map(Number), plots).id : "?"}`)
               .join("; ")
-          : `the Respawn point, hologram, showroom stage, ${nA} animals, ${nP} plants, ` +
+          : `the Respawn point, hologram, ${nA} animals, ${nP} plants, ` +
             `${(h.structures || []).length} built pieces and ${(h.vehicles || []).length} vehicles are all on ${expGame.id}`,
   );
   const drawn = [];
@@ -1501,7 +1500,6 @@ function homeThingsOf(things) {
   const many = (label, list) => (Array.isArray(list) ? list.map((p, i) => [`${label} ${i + 1}`, p]) : []);
   return [
     ...one("the hologram", things.hologram),
-    ...one("the showroom stage", things.showroom),
     ...many("animal", things.animals),
     ...many("plant", things.plants),
     ...many("built piece", things.structures),
@@ -1584,7 +1582,7 @@ function judgeGuest(guest) {
       ? "where the home's things stand was not recorded"
       : onAPlot.length
         ? `${onAPlot.length} of the home's ${things.length} things stand on a plot, first ${onAPlot[0][0]} at ${fmt3(onAPlot[0][1])}`
-        : `none of the home's ${things.length} things (its hologram, showroom stage, animals, plants, built pieces and vehicles) stands on a plot`,
+        : `none of the home's ${things.length} things (its hologram, animals, plants, built pieces and vehicles) stands on a plot`,
   );
   const e = g.editor || {};
   const told = (e.notices || []).some((n) => String(n).startsWith(GUEST_NO_EDITOR_START));

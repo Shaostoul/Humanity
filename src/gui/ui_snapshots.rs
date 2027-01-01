@@ -7215,10 +7215,14 @@ fn snapshot_picker_new_home() {
 /// (showroom_tests.rs `make_operator`, `operator_answer`). Rendered at three sizes: the app's own
 /// restored window (1280 x 720), his 2000 x 1125, and 4K (3840 x 2160), the layout's whole range.
 fn picker_operator_png(name: &str, w: u32, h: u32) {
+    let starts = humanity_ship::starts::Starts::load(std::path::Path::new("data"));
+    picker_told_png(name, w, h, crate::gui::pages::showroom::tests::operator_answer(&starts));
+}
+
+/// The same picker on a server that says `answer` of homes.
+fn picker_told_png(name: &str, w: u32, h: u32, answer: humanity_ship::starts::HomeAnswer) {
     use crate::gui::pages::showroom::tests as picker;
     use crate::gui::pages::where_you_live as wyl;
-    let starts = humanity_ship::starts::Starts::load(std::path::Path::new("data"));
-    let answer = picker::operator_answer(&starts);
     wyl::reset_draft();
     let (ws, _sent) = crate::net::ws_client::WsClient::recording();
     let ws = std::cell::RefCell::new(Some(ws));
@@ -7229,6 +7233,16 @@ fn picker_operator_png(name: &str, w: u32, h: u32) {
         state.homes.home_answer = Some(answer.clone());
         crate::gui::pages::showroom::draw(ctx, theme, state);
     });
+}
+
+/// The operator's own server while homes are not open (2026-12-31): the home they are offered, and the one they have.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_picker_owner_home() {
+    let [_, closed, offered, has] = crate::gui::pages::showroom::tests::operator_answers();
+    picker_told_png("picker_homes_closed", 1707, 960, closed);
+    picker_told_png("picker_owner_offered", 1707, 960, offered);
+    picker_told_png("picker_owner_has", 1707, 960, has);
 }
 
 /// At the scale his screenshot came in (2000 x 1125); its before picture is in ec6bd9a73.

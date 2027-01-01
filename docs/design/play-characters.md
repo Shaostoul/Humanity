@@ -116,6 +116,10 @@ The Backdrop selector moves there: it is stage dressing, not launch flow. Since 
 wardrobe (mode 2) is a tab beside it, wherever the editor was opened from; a home's wardrobe
 still opens it directly.
 
+**The figure is always in view (2026-12-31).** Its stage is in no home and no ship: `src/engine/showroom_stage.rs` works out its place every frame
+from where the camera opened, so nothing a server says can move it away, and while the screen is open nothing but the figure, its stand and the
+backdrop is drawn. Notices wait until it is closed.
+
 **Pairing validity (first increment).** A local character stays bound to its own home until the
 character/world file split ships, and picking a character still previews it via
 `launcher_pending_load`. So initially: WHO row N + Your Homes row N is enterable, cross-home

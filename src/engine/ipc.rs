@@ -5846,8 +5846,8 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
         "copresence_active": state.gui_state.world_people.copresence_active,
         "home_plot": home_plot,
         "ship_plots": ship_plots,
-        // Where the home's own things stand (Respawn point, hologram, showroom stage, animals,
-        // plants): the --plots judge checks each is on the game's plot (home_plot.rs).
+        // Where the home's own things stand (Respawn point, hologram, animals, plants): the --plots
+        // judge checks each is on the game's plot (home_plot.rs).
         "home_things": crate::engine::home_plot::home_things_json(state),
         // Where the player may wake, where the last respawn woke them, the floor stood on and the
         // room the HUD names (game-setting-and-intro.md rung 2): what verify-respawn judges.

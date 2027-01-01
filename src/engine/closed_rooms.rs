@@ -53,9 +53,9 @@ impl ClosedRooms {
     }
 }
 
-/// The closed space the camera is in, aboard.
+/// The closed space the camera is in, aboard. The Characters screen's stage is in no room.
 pub(crate) fn around_the_eye(state: &EngineState) -> Option<ClosedRooms> {
-    let ship = state.gui_state.build.ship_zones().filter(|_| state.aboard_station && !state.closed_rooms_off)?;
+    let ship = state.gui_state.build.ship_zones().filter(|_| state.aboard_station && !state.closed_rooms_off && !state.gui_state.build.showroom_active)?;
     ClosedRooms::around(ship, state.camera.effective_position())
 }
 

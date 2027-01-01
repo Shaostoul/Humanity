@@ -177,7 +177,7 @@ fn somebody_added_stands_where_the_camera_looks() {
         turned_deg: seen.turned_deg + 180.0,
     };
     let mut drawn = Vec::new();
-    let posing = stand(&[new], me, eye, lib, &WorldGround::Flat(floor), &mut drawn);
+    let posing = stand(&[new], me, eye, lib, &WorldGround::Flat { on: Vec3::Y * floor, up: Vec3::Y }, &mut drawn);
     assert_eq!((drawn.len(), posing.poses.len()), (2, 2), "the two of them, each in a pose of their own");
     let (one, other) = (&drawn[0], &drawn[1]);
     assert!(one.feet.distance(spot + Vec3::Y * 0.25) < 1.0e-3, "they stand at {}, not {spot}", one.feet);

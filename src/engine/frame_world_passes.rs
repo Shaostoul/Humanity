@@ -556,8 +556,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // station is a moving ~4 px glint, the ISS look) and, off the ship's frame, its
                 // attitude (state::HomeFrame). Applied before the atlas and anti-aliasing, so
                 // both read the lists in render space. BUG-061 companion: the overlay gizmos
-                // were once the one list missed, and editor handles drew at the player.
-                let home = state.home_frame();
+                // were once the one list missed, and editor handles drew at the player. The Characters
+                // screen's stage is in render space already (engine/showroom_stage.rs).
+                let home = if f.showroom { humanity_ship::home_frame::HomeFrame::at(Vec3::ZERO) } else { state.home_frame() };
                 if !home.is_identity() {
                     for o in f.all_objects.iter_mut().chain(f.transparent_objects.iter_mut()).chain(f.overlay_objects.iter_mut()) {
                         o.position = home.rot * o.position + home.off;
@@ -718,8 +719,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 gpu!(state).renderer.count_light(&state.camera); // for the eyes, before anything drawn for the screen (renderer/exposure.rs)
                 // Pass 2.6: every effect's particles, surfaces and beams (renderer/particle_pool.rs):
                 // stepped on the graphics card, then blended over everything, tested against its depth.
-                // Before the gizmos, whose pass clears that depth.
-                {
+                // Before the gizmos, whose pass clears that depth. None lies over the Characters screen's figure.
+                if !f.showroom {
                     let (measured, play) = crate::engine::effects_row::measured(state);
                     let level = crate::renderer::effect_levels::level(&state.gui_state.prefs.settings.effects);
                     let frames = crate::engine::effects::frames(state);

@@ -511,7 +511,6 @@ impl EngineState {
             swung: false,
             swings_a_thing: false,
             door_anim_time: 0.0,
-            avatar_base: Vec3::ZERO,
             fps_spawn: Vec3::new(0.0, 1.7, 0.0),
             showroom_backdrops: Vec::new(),
             showroom_stage: None,

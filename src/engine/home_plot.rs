@@ -26,8 +26,8 @@
 //!   2. moves its `home` zone to the plot the relay named, through 1a's assembly (the ship
 //!      file plus the home design on that plot plus the plot's door corridor), rebuilds the
 //!      home through the editor's rebuild path, which carries along what the home holds
-//!      (`follow_home_box`: the pieces the player built aboard, their parked vehicles, the
-//!      hologram and the showroom stage), carries the farm animals and decoration plants with
+//!      (`follow_home_box`: the pieces the player built aboard, their parked vehicles and the
+//!      hologram), carries the farm animals and decoration plants with
 //!      their machines, starts the editor's undo history again from the moved home (an undo
 //!      must never put the home back on a plot that is someone else's), and moves the Respawn
 //!      point. A home that cannot stand on that plot refuses to join and gives the plot back;
@@ -966,11 +966,9 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
     if let Some(plot) = memory.clone().filter(|_| !changes_start) {
         crate::engine::save_slot::set_ship_place(state, plot);
     }
-    if let Some(sentence) = home_went(welcome, &plan, told.is_some()) {
-        state.gui_state.shell.pending_notices.push(sentence);
-    }
-    if let Some(sentence) = told {
-        state.gui_state.shell.pending_notices.push(sentence);
+    // Said in the world: over the Characters screen they lay on its columns, whose card of this server says both already (BUG-892).
+    for sentence in home_went(welcome, &plan, told.is_some()).into_iter().chain(told) {
+        state.gui_state.world_notice(sentence);
     }
     match plan {
         WelcomeHome::Refuse { sentence, give_up_plot } => {
@@ -1615,9 +1613,9 @@ pub(crate) fn carry_animals(world: &mut hecs::World, shifts: &[MachineShift]) ->
 ///     `NotTheHomes` mark is cleared;
 ///   - the solar-system hologram: on an assembled ship its centre is the world load's fallback
 ///     point at the home's corner (no ship room is a hologram room), and it is part of the home
-///     (lib.rs draws it "in the home"), so it moves with the home's origin;
-///   - the showroom stage and the avatar standing on it (`avatar_base`, the respawner or
-///     wardrobe room), when that room is in the home.
+///     (lib.rs draws it "in the home"), so it moves with the home's origin.
+///
+/// The Characters screen's stage is no part of the home (engine/showroom_stage.rs).
 fn carry_with_home(state: &mut EngineState, mv: HomeMove) {
     // The vehicles at its kerb first (BUG-578): the berth is home-local, the same beside the old box
     // and the new one.
@@ -1627,23 +1625,11 @@ fn carry_with_home(state: &mut EngineState, mv: HomeMove) {
     let vehicles = vehicles + parked;
     clear_not_the_homes(&mut state.game_world.world);
     state.hologram_room_center = mv.point(state.hologram_room_center);
-    let b = state.avatar_base;
-    let (lo, hi) = bounds(mv.from);
-    let stage_in_home = b.cmpge(lo).all() && b.cmple(hi).all();
-    if stage_in_home {
-        // Its figure keeps facing the way it did: every part goes as far as the stage does.
-        let delta = mv.point(b) - b;
-        state.avatar_base += delta;
-        for o in state.avatar_objects.iter_mut() {
-            o.2 += delta;
-        }
-    }
     log::info!(
-        "The home's plot moved from {:?} to {:?}{}: carried {pieces} built pieces, {vehicles} vehicles, the hologram{} with it",
+        "The home's plot moved from {:?} to {:?}{}: carried {pieces} built pieces, {vehicles} vehicles and the hologram with it",
         mv.from.0,
         mv.to.0,
-        if mv.turns() { ", turned half round" } else { "" },
-        if stage_in_home { " and the showroom stage" } else { "" }
+        if mv.turns() { ", turned half round" } else { "" }
     );
 }
 
@@ -2045,7 +2031,7 @@ pub(crate) fn probe_json(ship: Option<&ShipStructure>) -> (serde_json::Value, se
 
 /// Where the things that belong to the home stand now, for the rig (verify-copresence --plots
 /// judges each one against the plot the game should hold): the Respawn point, the hologram,
-/// the showroom stage, every farm animal's grazing point, every decoration plant, every piece
+/// every farm animal's grazing point, every decoration plant, every piece
 /// of the player's own built aboard (not one the server keeps, `built_positions`) and every
 /// parked vehicle.
 pub(crate) fn home_things_json(state: &EngineState) -> serde_json::Value {
@@ -2062,7 +2048,6 @@ pub(crate) fn home_things_json(state: &EngineState) -> serde_json::Value {
     serde_json::json!({
         "respawn": v(state.fps_spawn),
         "hologram": v(state.hologram_room_center),
-        "showroom": v(state.avatar_base),
         "animals": animals,
         "plants": plants,
         "structures": pieces.into_iter().map(v).collect::<Vec<_>>(),

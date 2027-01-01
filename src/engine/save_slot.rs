@@ -779,11 +779,16 @@ pub(crate) fn on_game_message(state: &mut EngineState, v: &serde_json::Value) ->
     // A first home (`chose`) is built by the welcome that gives its plot, as one chosen in Characters is.
     let moved_to = answer.plot.as_ref().filter(|_| answer.moved && !answer.chose).map(|p| p.id.clone());
     crate::engine::home_address::hear(&mut state.gui_state, &answer);
+    let gave_back = answer.gave_back;
     if let Some((slot, choice)) = take_answer(&mut state.gui_state, answer) {
         took_home(state, &slot, choice);
     }
     if let Some((plot, slot)) = moved_to.zip(crate::gui::pages::where_you_live::server_slot(&state.gui_state)) {
         crate::engine::home_address::on_server(state, &slot, &plot);
+    }
+    if gave_back {
+        // In the shared world: out and in again, and the welcome puts the home away as a guest's is.
+        crate::engine::home_plot::respawn_through_relay(state);
     }
     true
 }
@@ -800,7 +805,7 @@ pub fn take_answer(gui: &mut GuiState, mut answer: HomeAnswer) -> Option<(SaveSl
     let same_server = ANSWER_FROM.with(|a| std::mem::replace(&mut *a.borrow_mut(), from.clone()) == from);
     if answer.refused.is_some() && answer.plot.is_none() && answer.starts.is_empty() {
         if let Some(before) = gui.homes.home_answer.take().filter(|_| same_server) {
-            answer = HomeAnswer { refused: answer.refused, message: answer.message, wait_s: answer.wait_s, chose: false, moved: false, ..before };
+            answer = HomeAnswer { refused: answer.refused, message: answer.message, wait_s: answer.wait_s, chose: false, moved: false, gave_back: false, ..before };
         }
     }
     let taken = match (answer.chose, answer.plot.as_ref(), crate::gui::pages::where_you_live::server_slot(gui)) {

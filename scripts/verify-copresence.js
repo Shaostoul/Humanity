@@ -157,7 +157,7 @@
 // until one is given none; the game comes in after them all. Judged under guest_* ids
 // (scripts/lib/copresence-judge.js judgeGuest): its welcome is a guest's and its
 // home is put away, a notice on screen tells it so in the guest's own sentence
-// (engine/home_plot.rs GUEST_ARRIVAL), none of the home's things (hologram, showroom stage, animals,
+// (engine/home_plot.rs GUEST_ARRIVAL), none of the home's things (hologram, animals,
 // plants, built pieces, vehicles) stands on a plot, it stands in the Commons and
 // its Respawn point is there; B opens no build editor and says why (the probe's
 // notices); walked through the ship as far as the walker at home still sees it, it wakes after Respawn in
@@ -2599,8 +2599,8 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       const pj = await probe();
       manifest.game_plot = pj && pj.home_plot ? pj.home_plot.id : null;
       manifest.camera_after_join = pj && pj.camera_end ? pj.camera_end.pos : null;
-      // Where the home's own things stand (Respawn point, hologram, showroom
-      // stage, animals, plants): judged against the plot the game should hold.
+      // Where the home's own things stand (Respawn point, hologram, animals,
+      // plants): judged against the plot the game should hold.
       manifest.home_things = pj && pj.home_things ? pj.home_things : null;
       // The ship's plots, from the game that made them (the ring's come from its generator, not from a
       // file); which kind a player is given and what their home comes with, from the tree.

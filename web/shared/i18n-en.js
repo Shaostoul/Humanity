@@ -13519,6 +13519,16 @@ window.HOS_I18N_EN = {
     "away_rule": "When every home here is taken, the home of somebody away for more than {{days}} days goes to somebody without one. What they built is kept for them.",
     "choose": "Choose",
     "choose_hint": "Asks this server for a home of this kind. It keeps it for you, and you live there when you enter this server's world.",
+    "own_gave_back": "You gave your home back. What you built there is kept for your next home here.",
+    "own_give_back": "Give this home back",
+    "own_give_back_hint": "Asks you once more first. You would be a guest on this server again, until you take a home.",
+    "own_give_back_question": "Give {{home}} back? It is no longer kept for you, and you are a guest here again. What you built there is packed, and stands on your next home here.",
+    "own_give_back_yes": "Yes, give it back",
+    "own_give_back_yes_hint": "Gives your home on this server back now.",
+    "own_home": "This server is yours, so you can have a home here before homes open to everybody. One press gives you this one and keeps it for you, however long you stay away: {{home}}. You can give it back at any time. For everybody else, homes stay closed.",
+    "own_keep_hint": "Keeps your home as it is.",
+    "own_take": "Give me this home",
+    "own_take_hint": "Asks this server for the home named here. If you are in its world, you step out and in again, and arrive at your door.",
     "pick_hint": "Makes this kind of home the one your new character starts in.",
     "household_hint": "Who lives in this home: a family of three, or just you.",
     "more": "What it is like",
@@ -13722,8 +13732,8 @@ window.HOS_I18N_EN = {
     "gone": "That server is no longer in your list.",
     "loading": "Loading server info...",
     "members": {
-      "one": "{{n}} member",
-      "other": "{{n}} members"
+      "one": "{{n}} listed member",
+      "other": "{{n}} listed members"
     },
     "people": "{{members}}, {{online}} online now, {{in_world}} in the world",
     "place_andes_amazon": "First peoples of the Andes and the Amazon",

@@ -13442,3 +13442,17 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 **Fix:** `src/engine/showroom_stage.rs` and `data/showroom/stage.ron`: five lamps that go round with the camera, so the side you look at is the lit one,
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
+
+## BUG-892: the Characters screen showed the ship's hull in place of your character (FIXED 2026-12-31, found 2026-12-30)
+
+**Seen:** by the operator, on their own server as a guest: "The character selector isn't pointing at my character". The middle of the screen was the
+ship's hull. "The ship was rebuilt" stood on the server's card and again as a notice over it, "Choose where you live" stood big over a Choose that did
+nothing because homes there are closed, and "12 members" counted only the people in the member directory.
+
+**Cause:** the figure's stage was a place in ship metres in the home. A guest's welcome puts the home a kilometre and a half away, and the stage went with it,
+while the camera stayed. The figure's place also went through the ring's turning plates and the home's frame, which the camera's does not.
+
+**Fix:** `src/engine/showroom_stage.rs`. The stage is worked out every frame from where you stood when the screen opened, in the same space as the
+camera, and while it is open nothing else is drawn with it. What a welcome says waits until you are back in the world (`world_notice`). The server's card
+offers kinds of home only to somebody who can have one, and the count says "listed members". Tests: `the_figure_stands_where_the_camera_looks`,
+`where_you_live_in_words`, chat-home.test.js.

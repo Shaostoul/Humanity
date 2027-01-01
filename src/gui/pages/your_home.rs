@@ -216,6 +216,8 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &mut GuiState, sends: &mut Vec<A
         widgets::card(ui, theme, |ui| {
             ui.set_min_width(ui.available_width());
             super::where_you_live::guest_lines(ui, theme, state);
+            ui.add_space(theme.spacing_sm);
+            super::where_you_live::own_home_here(ui, theme, state);
         });
         return;
     }
@@ -262,14 +264,14 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &mut GuiState, sends: &mut Vec<A
     }
 }
 
-/// The map of the ship's homes; nothing until the ship has said where they are.
+/// The map of the ship's homes, once the ship has said where they are; and, for a server's owner, their own home there.
 fn where_you_live(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
-    if !state.homes.home_map.ready() {
-        return;
+    if state.homes.home_map.ready() {
+        let still = state.prefs.settings.reduce_motion;
+        let r = ui.scope(|ui| home_map::draw(ui, theme, &mut state.homes.home_map, still)).response.rect;
+        mark_target(ui, theme, "where", r);
     }
-    let still = state.prefs.settings.reduce_motion;
-    let r = ui.scope(|ui| home_map::draw(ui, theme, &mut state.homes.home_map, still)).response.rect;
-    mark_target(ui, theme, "where", r);
+    super::where_you_live::own_home_here(ui, theme, state);
     ui.add_space(theme.spacing_md);
 }
 

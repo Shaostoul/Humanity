@@ -463,7 +463,7 @@ pub(crate) struct EngineState {
     /// The ship whose places the quests were told (`BuildArea::ship_rev`, None with no ship; engine/quest_hooks.rs `frame`).
     pub(crate) quest_places: Option<Option<u64>>,
     /// What the character stands on in the showroom, and the box figure that stands in when the
-    /// character data did not load (mesh_idx, material_idx, world position). Drawn there alone;
+    /// character data did not load (mesh_idx, material_idx, place from the stage's floor). Drawn there alone;
     /// built afresh when the look changes (`world_load::place_avatar`).
     pub(crate) avatar_objects: Vec<(usize, usize, Vec3)>,
     /// Home machine meshes, kept SEPARATE from `avatar_objects` so the construction editor
@@ -766,8 +766,6 @@ pub(crate) struct EngineState {
     pub(crate) swings_a_thing: bool,
     /// Accumulated time (s) driving the nanowall's shifting "water" shimmer. (v0.554)
     pub(crate) door_anim_time: f32,
-    /// Podium floor position the avatar stands on (respawner center). (v0.441)
-    pub(crate) avatar_base: Vec3,
     /// First-person spawn position to drop the player at when leaving the showroom.
     pub(crate) fps_spawn: Vec3,
     /// Loaded character-select showroom backdrops. (v0.441)

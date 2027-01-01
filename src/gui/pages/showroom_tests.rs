@@ -422,7 +422,11 @@ fn picker_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, w: f32, h
 /// The operator's picker settled at `w` x `h`: the card's first frame asks the server, then its
 /// answer comes, then a few frames for egui to settle its panels and scroll areas.
 fn operator_picker(w: f32, h: f32) -> (egui::Context, Theme, GuiState) {
-    let starts = the_starts();
+    operator_picker_told(w, h, &operator_answer(&the_starts()))
+}
+
+/// [`operator_picker`] on a server that says `answer` of homes.
+fn operator_picker_told(w: f32, h: f32, answer: &HomeAnswer) -> (egui::Context, Theme, GuiState) {
     let (ctx, theme) = ctx_and_theme();
     wyl::reset_draft();
     HERE.with(|h| *h.borrow_mut() = HereCard::default());
@@ -431,7 +435,7 @@ fn operator_picker(w: f32, h: f32) -> (egui::Context, Theme, GuiState) {
     make_operator(&mut gs, ws);
     picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
     for _ in 0..4 {
-        gs.homes.home_answer = Some(operator_answer(&starts));
+        gs.homes.home_answer = Some(answer.clone());
         picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
     }
     (ctx, theme, gs)
@@ -459,12 +463,26 @@ const WHERE_AT_LEAST: f32 = 0.40;
 #[test]
 fn the_picker_reads_evenly_at_the_operators_size() {
     for (w, h) in [(2560.0, 1440.0), (2560.0, 1387.0), (1707.0, 960.0), (2000.0, 1125.0)] {
-        reads_evenly_at(w, h);
+        for answer in operator_answers() {
+            reads_evenly_at(w, h, &answer);
+        }
     }
 }
 
-fn reads_evenly_at(w: f32, h: f32) {
-    let (_ctx, _theme, _gs) = operator_picker(w, h);
+/// What a server says of homes to somebody in the picker: open, closed to them, and closed but for the home its owner is offered or has; the last
+/// three after the ship was rebuilt, which is a line more.
+pub(crate) fn operator_answers() -> [HomeAnswer; 4] {
+    let starts = the_starts();
+    let home = humanity_ship::starts::HeldHome { id: "r0-33-0".into(), kind: "homestead".into(), start: "homestead".into(), number: Some(2) };
+    let went = Some(humanity_ship::starts::HomeWent { days: 0, kept: 3 });
+    let closed = HomeAnswer { open: Some(false), went, ..operator_answer(&starts) };
+    let offered = HomeAnswer { owner: true, own_home: Some(home.clone()), ..closed.clone() };
+    let has = HomeAnswer { owner: true, plot: Some(home), chose: true, ..closed.clone() };
+    [operator_answer(&starts), closed, offered, has]
+}
+
+fn reads_evenly_at(w: f32, h: f32, answer: &HomeAnswer) {
+    let (_ctx, _theme, _gs) = operator_picker_told(w, h, answer);
     let d = drawn();
     assert_eq!(d.screen.width(), w, "the picker was drawn at the operator's size: {d:?}");
     assert!(

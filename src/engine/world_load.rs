@@ -14,14 +14,13 @@ use crate::renderer::mesh::Mesh;
 use crate::renderer::model_materials::{picture_levels, Picture};
 use humanity_ship::starts::HomeContent;
 
-/// Place a blockman avatar standing on a podium at `base` (the podium floor position),
-/// built from the player's `Appearance` (v0.440). A rudimentary humanoid from boxes +
+/// Place a blockman avatar standing on a podium, each part from the middle of the podium's foot (engine/showroom_stage.rs
+/// says where that is), built from the player's `Appearance` (v0.440). A rudimentary humanoid from boxes +
 /// a head sphere on a podium cylinder, drawn in the showroom alone (cleared +
 /// re-added each load, so no duplication). The face/limbs use skin tone; later
 /// increments swap this for a skinned mesh with cosmetic slots.
 pub(crate) fn place_avatar(
     state: &mut EngineState,
-    base: Vec3,
     app: &humanity_core::ecs::components::Appearance,
     colors: &humanity_core::cosmetics::OutfitColors,
 ) {
@@ -31,9 +30,9 @@ pub(crate) fn place_avatar(
     crate::engine::animation::ensure_loaded(state);
     if state.animation.draws_bodies() {
         let gpu = gpu!(state);
-        let pm = gpu.renderer.add_mesh(Mesh::cylinder_capped(&gpu.renderer.device, 0.5, 0.15, 24));
+        let pm = gpu.renderer.add_mesh(Mesh::cylinder_capped(&gpu.renderer.device, 0.5, crate::engine::showroom_stage::STAND_M, 24));
         let pmat = gpu!(state).renderer.add_material_typed([0.45, 0.47, 0.50, 1.0], 0.3, 0.5, 0.0);
-        state.avatar_objects.push((pm, pmat, base));
+        state.avatar_objects.push((pm, pmat, Vec3::ZERO));
         return;
     }
     let s = app.height_scale.clamp(0.5, 2.0);
@@ -45,19 +44,19 @@ pub(crate) fn place_avatar(
     let pants = colors.legs.map(rgba).unwrap_or([0.22, 0.22, 0.28, 1.0]);
     let podium = [0.45, 0.47, 0.50, 1.0];
     // (w, h, d, color, x, y, z) box parts; y/positions scale with height.
-    let podium_h = 0.15_f32;
+    let podium_h = crate::engine::showroom_stage::STAND_M;
     let leg_h = 0.85 * s;
     let torso_h = 0.62 * s;
     let head_r = 0.14 * s;
     let leg_base = podium_h;
     let torso_base = leg_base + leg_h;
     let head_cy = torso_base + torso_h + head_r;
-    // Helper: push a box part at base + (x,y,z).
+    // Helper: push a box part at (x,y,z) from the stage's floor.
     let push_box = |st: &mut EngineState, w: f32, h: f32, d: f32, c: [f32; 4], x: f32, y: f32, z: f32| {
         let gpu = gpu!(st);
         let mi = gpu.renderer.add_mesh(Mesh::box_xyz(&gpu.renderer.device, w, h, d));
         let mat = gpu!(st).renderer.add_material_typed(c, 0.1, 0.75, 0.0);
-        st.avatar_objects.push((mi, mat, base + Vec3::new(x, y, z)));
+        st.avatar_objects.push((mi, mat, Vec3::new(x, y, z)));
     };
     // Legs (pants), torso (shirt), arms (skin), at the body's standing pose.
     push_box(state, 0.16, leg_h, 0.22, pants, -0.12, leg_base, 0.0);
@@ -71,12 +70,12 @@ pub(crate) fn place_avatar(
     let gpu = gpu!(state);
     let pm = gpu.renderer.add_mesh(Mesh::cylinder_capped(&gpu.renderer.device, 0.5, podium_h, 24));
     let pmat = gpu!(state).renderer.add_material_typed(podium, 0.3, 0.5, 0.0);
-    state.avatar_objects.push((pm, pmat, base));
+    state.avatar_objects.push((pm, pmat, Vec3::ZERO));
     // Head sphere (center-origin; place its center directly).
     let gpu = gpu!(state);
     let hm = gpu.renderer.add_mesh(Mesh::sphere(&gpu.renderer.device, head_r, 12, 14));
     let hmat = gpu!(state).renderer.add_material_typed(skin, 0.1, 0.7, 0.0);
-    state.avatar_objects.push((hm, hmat, base + Vec3::new(0.0, head_cy, 0.0)));
+    state.avatar_objects.push((hm, hmat, Vec3::new(0.0, head_cy, 0.0)));
 }
 
 /// Build the star sky NOW, synchronously, with the CURRENT settings and in
@@ -469,104 +468,67 @@ pub(crate) fn load_world(state: &mut EngineState) {
     // Place a blockman avatar on a podium in the respawner (where you wake) and OPEN the
     // showroom: hide the home, orbit the avatar against a backdrop, let the player edit
     // appearance, then "Enter your home" to emerge into first-person.
-    // Place the avatar + showroom assets at the "respawner" room (legacy
-    // fibonacci layout) OR, when that room id does not exist, the room that
-    // data/rooms.ron says is the appearance station, OR the spawn room
-    // (v0.706 fix). The default HomeStructure home emits room ids "home" /
-    // "room_N" with `is_spawn_room` set on the largest room, never
-    // "respawner" — so this whole block used to be skipped on EVERY path,
-    // leaving avatar_base at Vec3::ZERO. That made a fresh boot look empty
-    // (no avatar body) and made the Play/Characters showroom orbit an empty
-    // point. Falling back to the spawn room fixes both.
-    //
-    // The middle step was added 2026-09-19: the room where clothes are changed, and
-    // failing that where appearance is edited, both read from the room's ACTIONS in
-    // data/rooms.ron rather than from a room id. Neither the figure nor its podium is
-    // drawn in the walked-in home (2026-12-23, frame_lists_home.rs).
-    let appearance_room = {
-        let reg = humanity_ship::room_types::RoomTypeRegistry::load(&state.data_dir);
-        let opens = |r: &humanity_ship::fibonacci::RoomInfo, page: &str| {
-            reg.action_pages(r).iter().any(|p| p == page)
-        };
-        room_info
-            .iter()
-            .find(|r| opens(r, "wardrobe"))
-            .or_else(|| room_info.iter().find(|r| opens(r, "appearance")))
-            .map(|r| r.id.clone())
-    };
-    if let Some(r) = room_info
+    // The Characters screen stands its figure where the player stands when it opens
+    // (engine/showroom_stage.rs), so no room of the home is looked for here.
+    let (cname, app, outfit) = state
+        .game_world
+        .world
+        .query::<(
+            &humanity_core::ecs::components::Name,
+            &humanity_core::ecs::components::Appearance,
+            &humanity_core::ecs::components::Outfit,
+            &Controllable,
+        )>()
         .iter()
-        .find(|r| r.id == "respawner")
-        .or_else(|| {
-            appearance_room
-                .as_deref()
-                .and_then(|id| room_info.iter().find(|r| r.id == id))
-        })
-        .or_else(|| room_info.iter().find(|r| r.is_spawn_room))
-    {
-        let floor = r.center.y - r.dimensions.y * 0.5;
-        let base = Vec3::new(r.center.x, floor, r.center.z - 0.35);
-        let (cname, app, outfit) = state
-            .game_world
-            .world
-            .query::<(
-                &humanity_core::ecs::components::Name,
-                &humanity_core::ecs::components::Appearance,
-                &humanity_core::ecs::components::Outfit,
-                &Controllable,
-            )>()
-            .iter()
-            .next()
-            .map(|(n, a, o, _)| (n.0.clone(), a.clone(), o.clone()))
-            .unwrap_or_else(|| ("Wanderer".to_string(), Default::default(), Default::default()));
-        state.gui_state.player.character_name = cname;
-        state.cosmetics = humanity_core::cosmetics::load_cosmetics(&state.data_dir);
-        state.gui_state.player.cosmetics_list = humanity_core::cosmetics::offered(&state.cosmetics);
-        state.gui_state.player.appearance = app.clone();
-        state.gui_state.player.outfit = outfit.clone();
-        state.avatar_base = base;
-        state.fps_spawn = state.camera.position; // the first-person spawn set above
-        state.showroom_return_pos = state.camera.position;
-        let colors = humanity_core::cosmetics::resolve_outfit_colors(&outfit, &state.cosmetics);
-        if drawing(state, "the avatar") {
-            place_avatar(state, base, &app, &colors);
-        }
-
-        // Showroom SCENE ASSETS (backdrops, ground disc, body sphere) are loaded on
-        // every world-load -- cheap, and needed so the wetroom mirror + bedroom
-        // wardrobe can open the showroom later even when Play did not open the picker.
-        state.showroom_backdrops = humanity_core::showroom::load_backdrops(&state.data_dir);
-        state.gui_state.build.showroom_backdrop_names =
-            state.showroom_backdrops.iter().map(|b| b.name.clone()).collect();
-        state.gui_state.build.showroom_backdrop = 0;
-        state.showroom_last_backdrop = usize::MAX;
-        if drawing(state, "the showroom's ground and sphere") {
-            let gpu = gpu!(state);
-            let gmesh = gpu.renderer.add_mesh(Mesh::cylinder(&gpu.renderer.device, 9.0, 0.06, 32));
-            let gmat = gpu!(state).renderer.add_material_typed([0.1, 0.1, 0.12, 1.0], 0.1, 0.9, 0.0);
-            state.showroom_ground = Some((gmesh, gmat));
-            // A planet sphere (radius 30) the avatar stands on for body backdrops (Earth/Mars).
-            let gpu = gpu!(state);
-            let body = gpu.renderer.add_mesh(Mesh::sphere(&gpu.renderer.device, 30.0, 24, 32));
-            state.showroom_body = Some(body);
-        }
-        state.gui_state.player.appearance_dirty = false;
-        state.gui_state.build.showroom_confirm = false;
-
-        // load_world NO LONGER opens the character-select showroom (v0.476).
-        // It just spawns you in first-person at the respawner. The unified
-        // character picker is opened OPT-IN by the Play button, via the
-        // per-frame open_showroom(0) call that runs right AFTER this load when
-        // launcher_open_select is set. Because load_world only runs once (the
-        // world_loaded guard) AND Esc enters the world without that flag, the
-        // old picker (the "Wanderer" duplicate the operator hit on Esc) never
-        // appears on Esc, and Play opens the picker every time, not just the
-        // first. This is THE root-cause fix for the duplicate character-select.
-        state.gui_state.build.showroom_active = false;
-        state.controller.showroom_lock = false;
-        state.camera.switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
-        state.put_eye(state.fps_spawn);
+        .next()
+        .map(|(n, a, o, _)| (n.0.clone(), a.clone(), o.clone()))
+        .unwrap_or_else(|| ("Wanderer".to_string(), Default::default(), Default::default()));
+    state.gui_state.player.character_name = cname;
+    state.cosmetics = humanity_core::cosmetics::load_cosmetics(&state.data_dir);
+    state.gui_state.player.cosmetics_list = humanity_core::cosmetics::offered(&state.cosmetics);
+    state.gui_state.player.appearance = app.clone();
+    state.gui_state.player.outfit = outfit.clone();
+    state.fps_spawn = state.camera.position; // the first-person spawn set above
+    state.showroom_return_pos = state.camera.position;
+    let colors = humanity_core::cosmetics::resolve_outfit_colors(&outfit, &state.cosmetics);
+    if drawing(state, "the avatar") {
+        place_avatar(state, &app, &colors);
     }
+
+    // Showroom SCENE ASSETS (backdrops, ground disc, body sphere) are loaded on
+    // every world-load -- cheap, and needed so the wetroom mirror + bedroom
+    // wardrobe can open the showroom later even when Play did not open the picker.
+    state.showroom_backdrops = humanity_core::showroom::load_backdrops(&state.data_dir);
+    state.gui_state.build.showroom_backdrop_names =
+        state.showroom_backdrops.iter().map(|b| b.name.clone()).collect();
+    state.gui_state.build.showroom_backdrop = 0;
+    state.showroom_last_backdrop = usize::MAX;
+    if drawing(state, "the showroom's ground and sphere") {
+        let gpu = gpu!(state);
+        let gmesh = gpu.renderer.add_mesh(Mesh::cylinder(&gpu.renderer.device, 9.0, 0.06, 32));
+        let gmat = gpu!(state).renderer.add_material_typed([0.1, 0.1, 0.12, 1.0], 0.1, 0.9, 0.0);
+        state.showroom_ground = Some((gmesh, gmat));
+        // A planet sphere (radius 30) the avatar stands on for body backdrops (Earth/Mars).
+        let gpu = gpu!(state);
+        let body = gpu.renderer.add_mesh(Mesh::sphere(&gpu.renderer.device, crate::engine::showroom_stage::BALL_RADIUS_M, 24, 32));
+        state.showroom_body = Some(body);
+    }
+    state.gui_state.player.appearance_dirty = false;
+    state.gui_state.build.showroom_confirm = false;
+
+    // load_world NO LONGER opens the character-select showroom (v0.476).
+    // It just spawns you in first-person at the respawner. The unified
+    // character picker is opened OPT-IN by the Play button, via the
+    // per-frame open_showroom(0) call that runs right AFTER this load when
+    // launcher_open_select is set. Because load_world only runs once (the
+    // world_loaded guard) AND Esc enters the world without that flag, the
+    // old picker (the "Wanderer" duplicate the operator hit on Esc) never
+    // appears on Esc, and Play opens the picker every time, not just the
+    // first. This is THE root-cause fix for the duplicate character-select.
+    state.gui_state.build.showroom_active = false;
+    state.controller.showroom_lock = false;
+    state.camera.switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
+    state.put_eye(state.fps_spawn);
 
     state.world_loaded = true;
     // Orbital home (v0.881): the spawn room is aboard the station by

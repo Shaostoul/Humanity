@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-31, the Characters screen and the server owner's own home (branch claude/picker-and-owner-home)
+- The Characters screen always shows your character, as a guest on a server too, and no notice lies over it. On a server whose homes are closed its
+  card says so and offers nothing to choose. "12 members" now reads "12 listed members".
+- Whoever owns a server gets a home on it with one button while homes are closed to everybody else: Play > Characters, on the server's card; the page
+  Your home; or "Where you live" on the website. It names the home first and keeps it for them. "Give this home back" in the same places undoes
+  it, and what they built is kept for their next home. For docs/admin/SELF-HOSTING.md ("Homes on the ship"), docs/user/getting-started.md, docs/FEATURES.md.
+
 ### 2026-12-28, nobody is given a home by joining: people pick their first one (branch claude/claim-your-home)
 - Whoever has no home comes into the shared world as a guest, at the map in Town 1's square, and picks a home there (look at a free one and hold the key
   for 3 seconds), on Your home ("Live here") or under Where you live. The message on arriving says so. A home held for somebody waits until they

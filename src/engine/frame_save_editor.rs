@@ -92,13 +92,12 @@ pub(crate) fn run(state: &mut EngineState) {
         state.gui_state.player.appearance_dirty = false;
         state.gui_state.player.outfit_dirty = false;
         state.avatar_objects.clear();
-        let base = state.avatar_base;
         let app = state.gui_state.player.appearance.clone();
         let colors = humanity_core::cosmetics::resolve_outfit_colors(
             &state.gui_state.player.outfit,
             &state.cosmetics,
         );
-        place_avatar(state, base, &app, &colors);
+        place_avatar(state, &app, &colors);
     }
     // Rebuild the ground material when the backdrop changed.
     if state.gui_state.build.showroom_active

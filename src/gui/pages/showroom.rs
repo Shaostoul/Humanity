@@ -876,11 +876,15 @@ fn draw_home_here(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         h.waiting_since.is_some() || h.asked.as_deref() != Some(server.as_str())
     });
     let picked = wyl::draw_server(ui, theme, wyl::starts(), state.homes.home_answer.as_ref(), asking);
-    if let Some(choice) = picked {
-        match wyl::choose_on_server(state, &choice.start) {
+    if let Some(pick) = picked {
+        let asked = match &pick {
+            wyl::Pick::Home(choice) => wyl::choose_on_server(state, &choice.start),
+            wyl::Pick::Own | wyl::Pick::GiveBack => wyl::ask_own_home(state, pick == wyl::Pick::Own),
+        };
+        match asked {
             Ok(()) => {
                 if let Some(a) = state.homes.home_answer.as_mut() {
-                    a.chose = false;
+                    (a.chose, a.gave_back) = (false, false);
                     a.refused = None;
                     a.message.clear();
                 }
