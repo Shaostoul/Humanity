@@ -7800,6 +7800,7 @@ window.HOS_I18N_EN = {
       "energy": "Energy field",
       "fixed": "Fixed",
       "fold": "Fold",
+      "gate": "Garden gate (boards, falls shut)",
       "iris": "Iris",
       "nanowall": "Nanowall",
       "roll": "Roller door (shut until opened)",
@@ -21202,6 +21203,7 @@ window.HOS_I18N_EN = {
     },
     "shared": {
       "commons": "Commons",
+      "meadow": "Meadow",
       "park": "Park",
       "ramp": "Ramp down",
       "shaft": "Air shaft",

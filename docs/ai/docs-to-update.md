@@ -184,6 +184,14 @@ paragraph "The bodies are MakeHuman's (CC0)" (and the heights in it); `docs/user
 suit under the clothes, on the files of our own (add `swimwear.ron`) and on `clothes`. Right already: `docs/design/bodies-from-bones.md`,
 the finding and the notices.
 
+### 2027-01-01, meadows behind the last gardens, a gate for the hens (branch claude/stream-meadow)
+- A row of the ring kept free for the stream, and the places where a stair or a ramp will come up one day, are open meadows now: tall grass with flowers
+  and a mown way, and people walk over them to the next street. They are in the ship's search as "Meadow" with their address.
+- Every kind of garden has flowers along the line to the garden behind. The line between a garden and its own grass is an oak board in the ground.
+- The hens' run has a garden gate of boards with narrow gaps. "Garden gate" is a new kind of door in the building editor.
+- The station's glass head on the square has glass doors, and they open for everybody who comes near.
+- Docs: `docs/user/creating/ship-and-home.md` (the styles of a door: `gate`; `bare_design` in `data/ship/gen_rules.ron`), any guide with a walk through the gardens.
+
 ### 2027-01-01, room for many people behind one address (branch local/three)
 - Server Settings, Flood defense has a new switch, "Room for many people behind one address", off as shipped: for a server whose people sit
   in one school or behind one phone company. On: 150 connections at once from an address and then 5 a second (60 and 2 without it), and 20

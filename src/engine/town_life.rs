@@ -38,7 +38,7 @@ const JUMP_S: f64 = 3.0;
 const STILL_S: f64 = 0.5;
 /// A camera's screen drawn this lately is one being watched.
 const WATCHED: Duration = Duration::from_secs(1);
-/// Only somebody this near the edge of the square, or past it, can be at a door, metres.
+/// Only somebody this near the edge of the square or a door that stands on it, or past the edge, can be at a door, metres.
 const AT_THE_EDGE_M: f32 = 4.0;
 
 /// One of the town's people this frame, in the ship's own metres.
@@ -306,6 +306,8 @@ fn everybody(shown: &Answer, day: &TownDay, t: f64, eyes: &[Vec3]) -> Vec<Townsp
     let seed = seed_of(&site.id, day.seed);
     let (lo, hi) = (site.square.min, site.square.max);
     let inside = |p: Vec3| p.x > lo.0 + AT_THE_EDGE_M && p.x < hi.0 - AT_THE_EDGE_M && p.z > lo.1 + AT_THE_EDGE_M && p.z < hi.1 - AT_THE_EDGE_M;
+    // The station's glass head stands in the middle of the square: until 2027-01-01 its door stayed shut and people walked through it.
+    let by_one = |p: Vec3| site.doors.iter().any(|d| (d.x - p.x).hypot(d.z - p.z) <= AT_THE_EDGE_M);
     let people = people_at(&shown.blocks, t).into_iter().map(|p| Townsperson {
         id: p.id,
         number: number(seed, p.id),
@@ -314,7 +316,7 @@ fn everybody(shown: &Answer, day: &TownDay, t: f64, eyes: &[Vec3]) -> Vec<Townsp
         pace: p.pace,
         brings: Brings::Errand(p.errand),
         at_work: day.errands.get(p.errand).is_some_and(|e| e.rounds),
-        by_a_door: !inside(p.feet),
+        by_a_door: !inside(p.feet) || by_one(p.feet),
     });
     people.filter(|p| eyes.iter().any(|e| e.distance(p.feet) <= day.seen_within_m)).collect()
 }

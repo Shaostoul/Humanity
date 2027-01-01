@@ -13,7 +13,7 @@ use crate::crowd_nav::{Footprint, BODY_RADIUS_M};
 use crate::door_panels::{feet_reach_door, ship_panel_placements, PanelPlacement};
 use crate::machines::MachineHome;
 use crate::ship_structure::{CorridorAxis, ShipStructure};
-use crate::wall_collision::{ship_sight_segments, ship_wall_segments, sight_blocked, WallSegment, EYE_HEIGHT_M};
+use crate::wall_collision::{shared_walls, ship_sight_segments, ship_wall_segments, sight_blocked, WallSegment, EYE_HEIGHT_M};
 use glam::{Vec2, Vec3};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -56,8 +56,14 @@ fn world_on(plot: Option<&str>, by: (f32, f32, f32)) -> World {
     // A passage between two rooms lies across the ship at a number of its own.
     let across: Vec<f32> = ship.corridors.iter().map(|c| if ship.corridor_geometry(c).expect("a passage").axis == CorridorAxis::X { by.2 } else { by.0 }).collect();
     ship.corridors.iter_mut().zip(across).for_each(|(c, off)| c.lat += off);
+    // So does a plot's way in.
+    let ways: Vec<f32> = ship.plots.iter().map(|p| ship.plot_door_tube(p, None).map_or(0.0, |g| if g.axis == CorridorAxis::X { by.2 } else { by.0 })).collect();
     for z in &mut ship.zones {
         z.origin = (z.origin.0 + by.0, z.origin.1 + by.1, z.origin.2 + by.2);
+    }
+    for (p, off) in ship.plots.iter_mut().zip(ways) {
+        p.origin = (p.origin.0 + by.0, p.origin.1 + by.1, p.origin.2 + by.2);
+        p.door.lat += off;
     }
     let walls = ship_wall_segments(&ship);
     let rows = MachineHome::load_file(&data().join("machines").join("ship.ron")).expect("data/machines/ship.ron parses");
@@ -290,6 +296,21 @@ fn the_square_s_ways_and_places_are_found_where_they_are_built() {
     assert!(round.iter().all(|s| (s.at - Vec2::new(middle, 35.0)).abs().max_element() > 2.2), "outside its rim: {round:?}");
 }
 
+/// The walls every game has near the town centre, from its corner.
+fn walls_round(w: &World) -> Vec<WallSegment> {
+    let (min, max) = day().ground;
+    let near = |p: (f32, f32)| p.0 > min.0 - 2.0 && p.0 < max.0 + 2.0 && p.1 > min.1 - 2.0 && p.1 < max.1 + 2.0;
+    shared_walls(&w.ship).iter().map(|s| s.moved(-w.corner)).filter(|s| near(s.a) || near(s.b)).collect()
+}
+
+/// Those of `here` that `there` has nowhere within 2 mm, in words.
+fn only_here(here: &[WallSegment], there: &[WallSegment]) -> Vec<String> {
+    let numbers = |s: &WallSegment| [s.a.0, s.a.1, s.b.0, s.b.1, s.half_thickness, s.y0, s.y1];
+    let same = |s: &WallSegment, o: &WallSegment| s.kind == o.kind && numbers(s).iter().zip(numbers(o)).all(|(p, q)| (p - q).abs() < 2e-3);
+    let say = |s: &WallSegment| format!("{:.3?} to {:.3?}, {:.3} thick, {:.3} to {:.3}, {:?}", s.a, s.b, s.half_thickness, s.y0, s.y1, s.kind);
+    here.iter().filter(|s| !there.iter().any(|o| same(s, o))).map(say).collect()
+}
+
 /// THE ONE RULE EVERYTHING RESTS ON: a computer whose player has another home, whose ship stands somewhere
 /// else, and which looked at other moments first, has the same people at the same places, to the bit.
 #[test]
@@ -298,6 +319,16 @@ fn two_computers_put_the_same_people_at_the_same_places() {
     assert!(mine.corner.distance(theirs.corner) > 1000.0, "the two games have the town centre in two places, or this shows nothing");
     assert_eq!(mine.ground.ways, theirs.ground.ways);
     assert_eq!(mine.ground.spots, theirs.ground.spots);
+    let (here, there) = (walls_round(mine), walls_round(&theirs));
+    let (ours, others) = (only_here(&here, &there), only_here(&there, &here));
+    assert!(ours.is_empty() && others.is_empty(), "walls only one of the two has: {} and {}", some(&ours), some(&others));
+    // Cell by cell: a wall a hair to one side can close a place no wider than a person.
+    let (min, max) = day().ground;
+    let every = |a: f32, b: f32| (0..((b - a) / mine.ground.mesh.cell) as i32).map(move |k| a + (k as f32 + 0.5) * mine.ground.mesh.cell);
+    let apart: Vec<String> = every(min.1, max.1).flat_map(|z| every(min.0, max.0).map(move |x| Vec2::new(x, z)))
+        .filter(|p| mine.ground.mesh.poly_at(*p).is_some() != theirs.ground.mesh.poly_at(*p).is_some())
+        .map(|p| format!("{p:.2?}")).collect();
+    assert!(apart.is_empty(), "only one of the two can walk at {}", some(&apart));
     assert!(mine.ground == theirs.ground, "the two walking maps differ");
     let t = at_hour(17.4);
     let mut other = town_on(&theirs.ground, 1.0);

@@ -945,6 +945,9 @@ mod tests {
         ("commons", &[(12.0, 16.0), (21.5, 16.0), (31.0, 17.0)]),
         // In from its street to the middle of the green, which every door of the hall is open to.
         ("commons_street", &[(17.0, 27.5)]),
+        // Anywhere: nothing stands on it.
+        ("meadow", &[(17.0, 27.5)]),
+        ("meadow_street", &[(33.0, 27.5)]),
     ];
 
     /// The same for each room of a shared place that a plan fills (`GardenPlan::zone`): the ways across it, each from one

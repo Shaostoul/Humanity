@@ -13623,6 +13623,32 @@ them. The Sun on the cloud's thin edges was then many times what it is by day, a
 there is, at most a quarter brighter (`Seen::held`, `src/renderer/smoke.rs`). By day and in rooms nothing changed. Test: `the_smoke_does_not_burn_out_for_wide_open_eyes`;
 pictures: `star_smoke`, the four with `wide_eyes` in their names, two of them as it was.
 
+## BUG-NEW-7: Behind some gardens the open field could not be walked on (fixed 2027-01-01)
+
+**Seen:** in the homes at the row kept free for the stream (43 of them on the first ring) a person who walked out of the garden at
+its back was stopped at its edge, with a green field before them and nothing to see that stopped them. Found by the
+session Server and bugs in the first look at the gardens without fences.
+
+**Why:** a walk goes on past a garden's edge only where another place stands beside it. The ring's map has cells where nothing
+is built yet: the rows kept free, and where a stair, a ramp or an air shaft will come up. No place stood there, only the ring's bare
+floor. While every garden had a fence, nobody came that far.
+
+**Fixed:** such a cell among the homes stands as an open meadow now (`data/homes/shipped/meadow.ron`, named by `bare_design` in
+`data/ship/gen_rules.ron`), the way a park does: tall grass with flowers and a mown way across to the next street. Tests:
+`a_body_walks_from_the_last_garden_over_the_meadow`, `something_stands_behind_every_garden` (garden_edge_tests.rs).
+
+## BUG-NEW-8: The town's people walked through the shut door of the station's glass head (fixed 2027-01-01)
+
+**Seen:** on the square, a body half in the gray leaf of the sliding door beside the stair. Found by the session Server and bugs while
+watching the stair for two minutes.
+
+**Why:** a door opens only for the people the town's life hands it, and that list held only those by the edge of the square, where its other
+doors are. The station's glass head stands in the middle of the square.
+
+**Fixed:** whoever is near a door that stands on the square is in the list too (`Site::doors`, `by_a_door` in
+`src/engine/town_life.rs`). And a sliding door in a wall of glass is of that glass now, in a steel frame, not a plain steel slab
+(`PanelPlacement::glazed`). Tests: `whoever_comes_to_the_station_s_door_opens_it`, `a_sliding_door_in_a_wall_of_glass_is_of_glass`.
+
 ## BUG-918: the Characters screen showed the ship's hull in place of your character (FIXED 2026-12-31, found 2026-12-30)
 
 **Seen:** by the operator, on their own server as a guest: "The character selector isn't pointing at my character". The middle of the screen was the
