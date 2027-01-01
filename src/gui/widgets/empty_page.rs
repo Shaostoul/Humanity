@@ -53,7 +53,7 @@ mod tests {
             assert!(drawing::drawn(&ctx, name, Vec2::new(320.0, 150.0)).is_some(), "{name}");
         }
         for width in [380.0_f32, 1200.0] {
-            let ctx = egui::Context::default();
+            let ctx = crate::gui::headless::context();
             let theme = crate::gui::theme::load_theme();
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(width, 800.0))), ..Default::default() };
             let (words, says) = (t("votes.empty_words"), t("votes.new_proposal"));

@@ -876,8 +876,9 @@ fn the_lengths_come_from_the_data_file() {
     tidy(&gs);
 }
 
-/// THE CARD HEADS THE HOME PAGE, WITH OR WITHOUT A DESIGN LOADED (plan 3.9): the Household card is
-/// drawn above the page's title both when no homestead blueprint is loaded and when one is.
+/// THE CARD STANDS OVER ONE'S OWN HOME, WITH OR WITHOUT A DESIGN LOADED (plan 3.9): the Household card is
+/// drawn above "Your Home" both when no homestead blueprint is loaded and when one is (the houses there
+/// are to choose from stand above it since 2027-01-01).
 /// Seen red 2026-10-12 with the call moved below homes.rs's no-design return: "with no design
 /// loaded the card is drawn: [\"Home\", \"No homestead blueprint loaded (expected
 /// data/blueprints/fibonacci_homestead.ron).\"]" failed.
@@ -888,7 +889,7 @@ fn the_card_heads_the_home_page_with_or_without_a_design() {
     let out = home_frame(&ctx, &theme, &mut gs, Vec::new());
     let card = find_text_in_shapes(&out.shapes, "Household");
     assert!(card.is_some(), "with no design loaded the card is drawn: {:?}", texts(&out));
-    let title = find_text_in_shapes(&out.shapes, "Home").expect("the page's title");
+    let title = find_text_in_shapes(&out.shapes, "Your Home").expect("the title of one's own home");
     assert!(card.unwrap().rect.top() < title.rect.top(), "above the title");
     assert!(texts(&out).iter().any(|t| t == "Unlock your identity to see your household permits."), "and says what it needs");
 
