@@ -119,7 +119,8 @@ pub(crate) fn demo_state() -> GuiState {
     // snapshot ended on a "Frequently Asked Questions" heading over nothing.
     s.governance.donate_faq = crate::gui::load_donate_faq(data);
     // The rest of the Donate page's data, loaded at startup the same way.
-    s.governance.donate_routes = crate::gui::load_donate_routes(data);
+    s.governance.donate_page = crate::gui::load_donate_page(data);
+    s.governance.donate_giving = crate::gui::load_donate_giving(data);
     s.governance.donate_methods = crate::gui::load_donate_methods(data);
     s.governance.donate_charities = crate::gui::load_donate_charities(data);
     // The demo state renders the way every rig runs the game: the Dev mode, with its free
@@ -6528,14 +6529,24 @@ fn snapshot_relay_control_host_node_running() {
     crate::gui::pages::host_node::reset_for_snapshot();
 }
 
-/// Native donate page: the ways to give (the maintainer on Patreon, from the
-/// shipped data/donate/routes.json) above the
-/// other direct links and the crypto cards. The data files come from the base
+/// Native donate page: what giving is for, the four ways to give money, giving without money, and the
+/// crypto cards. The data files come from the base
 /// fixture, so the snapshot shows what ships; only the two example crypto
 /// addresses are made up, to show those cards.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_donate() {
+    // What a server with no addresses of its own shows, on a computer and on a phone; then with one step
+    // and the strongest servers opened.
+    for (name, width, height, open) in [("donate_computer", 1280, 2700, false), ("donate_phone", 412, 5200, false), ("donate_opened", 1280, 3200, true)] {
+        render_page_png(name, width, height, |ctx, theme, state| {
+            if open {
+                crate::gui::widgets::cards::set_fold_open(ctx, ("giving_step", "one-person"), true);
+                ctx.data_mut(|d| d.insert_temp(egui::Id::unique("giving_servers_strong"), 1_usize));
+            }
+            crate::gui::pages::donate::draw(ctx, theme, state);
+        });
+    }
     render_page_png("donate", 1000, 1600, |ctx, theme, state| {
         state.governance.donate_addresses = vec![
             crate::gui::DonateAddress { network: "Solana (SOL)".into(), addr_type: "address".into(), value: "So1anaExampleAddress1111111111111111111111".into(), label: "Send SOL or SPL tokens".into() },
@@ -6543,6 +6554,25 @@ fn snapshot_donate() {
         ];
         crate::gui::pages::donate::draw(ctx, theme, state);
     });
+}
+
+/// The owner's editor of what giving goes to (pages/server_settings/giving.rs): the lists, and a wish being
+/// written down, on a computer and on a phone.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_donate_editor() {
+    for (name, width, height, writing) in [("donate_editor", 1100, 2000, false), ("donate_editor_wish", 1100, 1500, true), ("donate_editor_phone", 412, 2600, true)] {
+        render_page_png(name, width, height, |ctx, theme, state| {
+            if writing {
+                crate::gui::pages::server_settings::giving::tests::writing_a_wish(state);
+            }
+            ctx.root_ui(|root| {
+                egui::CentralPanel::default().show(root, |ui| {
+                    egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::server_settings::giving::draw(ui, theme, state, "owner"))
+                })
+            });
+        });
+    }
 }
 
 /// The Donate page's Money part (2026-12-22, pages/money.rs) and its editor, with the invented books of
