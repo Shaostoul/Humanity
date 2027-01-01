@@ -186,7 +186,7 @@ page. What can't be undone asks first and says what is lost. The website's page 
   keeps the list by itself. For any guide that says the phone app shows "not published yet".
 
 ### 2026-12-31, ask to be let in (branch claude/ask-in)
-- Whoever is not verified no longer has to write in a channel to get into the shared world: on the Avatar page, in the app and on the website, they say
+- Whoever is not verified no longer has to write in a channel to get into the shared world: on the Game page, in the app and on the website, they say
   where they found the server and press "Ask to be let in". The owner and admins read it in Server Settings > The line for the shared world and press "Mark
   verified"; the person is told at once. For docs/user/getting-started.md (joining the shared world), the admin guides on verifying members,
   data/help on the shared world, and the entry of 2026-12-28 below, whose "reads whom to write to in the chat" is out of date.

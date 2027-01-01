@@ -790,7 +790,7 @@ their app asks for their place. Playing in one's own world, the chat and the web
 
 **Ask to be let in (2026-12-31).** The operator: "People can bother me directly to get verified. I mostly just want to know where they came
 from, like X, reddit, youtube, pumpfun, wherever it is they had an account." The answer is `game_line {verified_only, owner, asked, days}`: on
-the Avatar page, in the app and on the website, they say in a line where they found the server (200 characters), and read first who
+the Game page, in the app and on the website, they say in a line where they found the server (200 characters), and read first who
 will see it and for how long. `POST /api/world-line/ask-in` (`src/relay/world_asks.rs`) is signed for `world_line_ask_in`, a line feed and the
 words themselves. The list is one row for each person (`asks_in`: key, words, when), shown to admins in Server Settings with
 "Mark verified" (`line.let_in`) and "Take off the list" (`line.ask_away`) beside each; the owner gets one message when somebody is the first on it.

@@ -24144,7 +24144,7 @@
     "ask_full": "This server takes no more of these for now. Try again later.",
     "ask_hint": "Sends what you wrote, with your name here, to whoever runs this server.",
     "ask_name_first": "Open the Chat page first and choose a name there: people are let in by their name.",
-    "ask_on_page": "You can ask to be let in on the Avatar page.",
+    "ask_on_page": "You can ask to be let in on the Game page.",
     "ask_sending": "Sending...",
     "ask_who": "Only {{owner}} and the admins here see your name and what you write. It is deleted when you are let in, or after {{days}} days.",
     "ask_who_nameless": "Only whoever runs this server and its admins see your name and what you write. It is deleted when you are let in, or after {{days}} days.",
