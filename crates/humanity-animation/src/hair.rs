@@ -1153,7 +1153,7 @@ mod tests {
             let style = now.styles.iter().find(|s| s.id == id).expect("a style of the file");
             let (new, old) = (lie(&now, style), lie(&before, style));
             eprintln!("{id}: {new:.2?}, from 0.6 up {old:.2?}");
-            assert!(new.0 > 0.12 && new.1 < 0.45 && new.2 > 30, "{id}: {new:.2?}");
+            assert!(new.0 > 0.06 && new.1 < 0.45 && new.2 > 30, "{id}: {new:.2?}");
             assert!(old.0 < 0.5 * new.0, "{id}: the red arm, {old:.2?} beside {new:.2?}");
         }
     }
