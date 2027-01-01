@@ -34,7 +34,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -573,7 +572,7 @@ test("the rig's --starts run boots its own home, keeps progress, and sends each 
 // above written out (with the relay's log), then one record doctored. Red first, 2026-10-12, before
 // verify-copresence.js knew a --starts manifest (see the top).
 test("--dry-verdict judges a saved --starts run from its folder", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hum_starts-judge-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_starts-judge-"));
   try {
     const { run, evidence } = goodRun();
     fs.writeFileSync(path.join(dir, "relay.log"), evidence.relayLog);

@@ -10,7 +10,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const bc7 = require("../lib/bc7.js");
@@ -36,7 +35,7 @@ test("the committed skins match the converter", () => {
 
 // Without the sources: the untouched files pass, and one byte of one picture changed fails by name.
 test("without the sources the hashes are checked, and a hand-edited skin fails", () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "skins-check-"));
+  const tmp = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "skins-check-"));
   try {
     const rels = [...fs.readFileSync(path.join(ROOT, NOTE), "utf8").matchAll(/^- `([^`]+)` `[0-9a-f]{64}`\r?$/gm)].map((m) => m[1]);
     assert.strictEqual(rels.filter((r) => r.endsWith(".dds")).length, rows.length, "the note lists every skin");

@@ -118,7 +118,8 @@ test("the world's limit is one line in the file the relay reads", () => {
   assert.deepEqual([o.worldPeople, o.waiting, o.line], [0, 2000, 100]);
 });
 
-test("everyone comes from an address set aside for testing, and no two from one", () => {
+test("everyone comes from an address set aside for testing, and no two from one unless it is asked for", () => {
+  assert.deepEqual([LT.parseOptions(["300"]).oneAddress, LT.parseOptions(["300", "--one-address"]).oneAddress], [undefined, true]);
   const all = Array.from({ length: 5000 }, (_, i) => LT.addressOf(i));
   assert.equal(new Set(all).size, 5000);
   assert.ok(all.every((a) => /^198\.18\.\d+\.\d+$/.test(a) && a.split(".").every((n) => Number(n) <= 255)));

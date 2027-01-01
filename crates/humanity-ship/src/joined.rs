@@ -153,6 +153,7 @@ impl Half {
             layers: Vec::new(),
             finish: Default::default(),
             part: ShellPart::Walls,
+            divides: false,
         };
         let lamp = |l: &Lamp| PlacedLight {
             type_id: l.lamp.clone(),

@@ -263,6 +263,14 @@ The live-reload picture across the whole game is in [hot-reload.md](hot-reload.m
 
 - **Move a wall:** change its `a` and `b`. Keep corners on the 5 cm grid. A wall standing upstairs has
   `base: 3.0`.
+- **Which kind of door where** (the operator's plan, 2026-12-29: "Awesome!"; the kinds are rows of `data/blueprints/opening_styles.ron`, whose
+  head has the same table). A home's front door, a side door and a gate are `swing`: a hand opens them and they fall shut behind you,
+  gently, with the sound of the latch. A room's door is `room`: it stays as you leave it until somebody looks at it and presses E
+  (`src/engine/room_doors.rs`). A shop, a cafe, a hall and a workshop have a `shutter`: up from 6 to 22, silent, and at night it
+  rises for whoever comes near. A washroom, a clinic and a quiet room `slide`, and so does a greenhouse's door, which is of its glass, in the
+  house's wall too (`HomeStructure::greenhouse_beside`). What a leaf is made of is in the same rows (`leaf`: colour, sunk fields, slats, handle;
+  `humanity_systems::door_leaf`), drawn of its boxes within 20 m and as one slab farther off. Pressure doors between big sections and airlocks are Ship design's. Each
+  computer moves the doors it sees, so a door you shut may still stand open for somebody else in the room.
 - **Add or move a door or window:** an `Opening` on the wall; `at` is from corner `a`. The style must be
   an id in `opening_styles.ron` (swing, slide, iris, rotate, fold, energy, nanowall, fixed); a new kind of
   motion needs a new arm in `door_anim::panel_motion`.

@@ -29,7 +29,7 @@ const { spawnSync } = require('child_process');
 const NODE = require('./lib/node-pin');
 
 const root = path.resolve(__dirname, '..');
-const cacheFile = path.join(process.env.LOCALAPPDATA || require('os').tmpdir(), 'HumanityOS', 'updates-last.json');
+const cacheFile = path.join(process.env.LOCALAPPDATA || require('./lib/scratch.js').root(), 'HumanityOS', 'updates-last.json');
 const DAY_MS = 24 * 3600 * 1000;
 
 function run(cmd, args, timeoutMs) {

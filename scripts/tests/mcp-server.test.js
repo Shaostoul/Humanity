@@ -23,7 +23,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const http = require("node:http");
 const { spawn } = require("node:child_process");
@@ -33,7 +32,7 @@ const BRIDGE = path.join(REPO, "scripts", "mcp-server.js");
 const GAME_TOOLS = JSON.parse(fs.readFileSync(path.join(REPO, "src", "engine", "mcp", "tools.json"), "utf8")).tools;
 const { STICKY_PIN_RESETS, DIAG_RESETS } = require("../lib/showcase-pins.js");
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hos-mcp-bridge-test-"));
+const tmp = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-mcp-bridge-test-"));
 process.on("exit", () => fs.rmSync(tmp, { recursive: true, force: true }));
 
 /** A bridge on real stdio, its endpoint file and rig pointed into the temp folder. */

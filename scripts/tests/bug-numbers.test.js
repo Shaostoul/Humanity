@@ -65,7 +65,6 @@
 const { test, after } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
@@ -105,7 +104,7 @@ function entry(head, body) {
 
 /** A bare origin holding BASE_BUGS and a little code, and a function that clones it. */
 function world({ autocrlf = false } = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hum_bugnum_test_'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hum_bugnum_test_'));
   made.push(dir);
   const globalCfg = path.join(dir, 'empty-gitconfig');
   fs.writeFileSync(globalCfg, '');

@@ -52,6 +52,8 @@ pub fn panel_motion(style: &str, open: f32, width: f32, height: f32) -> PanelMot
         "slide" => PanelMotion { offset: (t * width, 0.0, 0.0), hidden: done, ..PanelMotion::CLOSED },
         // Hinged swing, up to a quarter turn.
         "swing" => PanelMotion { hinge: t * (PI * 0.5), ..PanelMotion::CLOSED },
+        // Rolls up into the box over the opening: its foot rises, its head stays.
+        "shutter" | "roll" => PanelMotion { offset: (0.0, t * height, 0.0), scale: (1.0, 1.0 - t, 1.0), hidden: done, ..PanelMotion::CLOSED },
         // Spins about the hinge a half turn (a revolving panel).
         "rotate" => PanelMotion { hinge: t * PI, ..PanelMotion::CLOSED },
         // Iris: the panel scales toward nothing from every side.
@@ -95,6 +97,31 @@ pub struct OpeningStyle {
     /// A hand opens a door of this style (None: it opens by itself at its `open_dist`).
     #[serde(default)]
     pub hand: Option<HandOpen>,
+    /// It stands open between these hours of the ship's day, whoever comes or goes (None: it never does).
+    #[serde(default)]
+    pub stands_open: Option<(f32, f32)>,
+    /// It makes no sound: a door that many people pass all day.
+    #[serde(default)]
+    pub quiet: bool,
+    /// What its leaf is made of (None: a plain slab of metal).
+    #[serde(default)]
+    pub leaf: Option<crate::door_leaf::Leaf>,
+}
+
+/// What a door of `style` is made of (`OpeningStyle::leaf`).
+pub fn leaf_of(style: &str) -> Option<&'static crate::door_leaf::Leaf> {
+    opening_styles().iter().find(|s| s.id == style)?.leaf.as_ref()
+}
+
+/// Whether a door of `style` stands open at `hour` of the ship's day, of itself (`OpeningStyle::stands_open`).
+pub fn stands_open(style: &str, hour: f32) -> bool {
+    let hours = opening_styles().iter().find(|s| s.id == style).and_then(|s| s.stands_open);
+    hours.is_some_and(|(from, to)| if from <= to { (from..to).contains(&hour) } else { hour >= from || hour < to })
+}
+
+/// Whether a door of `style` is heard (`OpeningStyle::quiet`).
+pub fn is_heard(style: &str) -> bool {
+    !opening_styles().iter().any(|s| s.id == style && s.quiet)
 }
 
 /// A door a HAND opens (character animation rung 2b's follow-up; the operator, 2026-11-10, asked
@@ -116,6 +143,16 @@ pub struct HandOpen {
     /// Faster than this across the floor (metres a second) is a sprint: the door opens at its
     /// `open_dist` as one that opens itself, so nobody runs into it shut.
     pub sprint_mps: f32,
+    /// Let go, it falls shut at this rate (`ease_open_at`, per second): about a second and a half from open to shut at 2.5.
+    #[serde(default = "shuts_gently")]
+    pub shut_rate: f32,
+    /// It stays as it was left, open until a person shuts it.
+    #[serde(default)]
+    pub stays: bool,
+}
+
+fn shuts_gently() -> f32 {
+    2.5
 }
 
 /// Which way a door's panel is swinging, and why (one per door panel, beside the open fraction):
@@ -126,11 +163,13 @@ pub struct HandOpen {
 pub struct Swing {
     pub side: f32,
     pub by_hand: bool,
+    /// Somebody shut it (`HandOpen::stays`): it goes to and stays shut until nobody is at its handle any more.
+    pub shut: bool,
 }
 
 impl Default for Swing {
     fn default() -> Self {
-        Swing { side: 1.0, by_hand: false }
+        Swing { side: 1.0, by_hand: false, shut: false }
     }
 }
 
@@ -153,6 +192,19 @@ pub fn hand_door_target(near: f32, hand: f32, touch: f32, fast: f32, open_dist: 
         1.0
     } else {
         0.0
+    }
+}
+
+/// Where a door that STAYS AS IT WAS LEFT is heading (`HandOpen::stays`; the operator's doors plan, 2026-12-29: "Rooms in a home:
+/// stays as left"): open until somebody shuts it (`shut`, `Swing::shut`). None while it is shut and nobody shut it just now: then
+/// it opens as every door a hand opens (`hand_door_target`).
+pub fn left_door_target(h: &HandOpen, open_now: f32, shut: bool) -> Option<f32> {
+    if !h.stays {
+        None
+    } else if shut {
+        Some(0.0)
+    } else {
+        (open_now > 0.02).then_some(1.0)
     }
 }
 
@@ -209,7 +261,7 @@ pub fn opening_styles() -> &'static [OpeningStyle] {
             Ok(v) if !v.is_empty() => v,
             Ok(_) | Err(_) => {
                 log::error!("opening_styles.ron missing/invalid; using fallback");
-                ["swing", "fixed"].iter().map(|s| OpeningStyle { id: s.to_string(), anchors: Vec::new(), hand: None }).collect()
+                ["swing", "fixed"].iter().map(|s| OpeningStyle { id: s.to_string(), anchors: Vec::new(), hand: None, stands_open: None, quiet: false, leaf: None }).collect()
             }
         }
     })
@@ -417,6 +469,34 @@ mod tests {
         assert_eq!(hand_door_target(3.0, 2.9, 2.9, far, 2.6, &h, 0.1), 1.0, "a door swinging open shut on someone 3 m off");
         assert_eq!(hand_door_target(3.5, far, far, far, 2.6, &h, 0.8), 0.0, "an open door nobody is near stayed open");
         assert!(ease_open_at(0.0, 1.0, 0.1, h.swing_rate) < ease_open(0.0, 1.0, 0.1), "the push swung as fast as a door that opens itself");
+    }
+
+    /// A ROOM'S DOOR STAYS AS IT WAS LEFT (the operator's doors plan, 2026-12-29): opened by hand as every hinged door, it is still
+    /// open with nobody near, goes to when somebody shuts it, and is not opened again by whoever shut it while they stand
+    /// there. The front door still falls shut behind you, more slowly than a door that shuts itself.
+    #[test]
+    fn a_rooms_door_stays_as_it_was_left() {
+        let (room, front) = (style_hand("room").expect("a room's door"), style_hand("swing").expect("the front door"));
+        assert!(room.stays && !front.stays);
+        assert_eq!(left_door_target(&room, 0.0, false), None, "shut, a hand opens it as any other");
+        assert_eq!(left_door_target(&room, 0.3, false), Some(1.0), "with nobody near");
+        assert_eq!((left_door_target(&room, 1.0, true), left_door_target(&room, 0.0, true)), (Some(0.0), Some(0.0)), "somebody shut it");
+        assert_eq!(left_door_target(&front, 0.3, false), None);
+        assert!(ease_open_at(1.0, 0.0, 0.1, front.shut_rate) > ease_open(1.0, 0.0, 0.1), "the front door slams");
+        assert_eq!(panel_motion("room", 1.0, 0.9, 2.1), panel_motion("swing", 1.0, 0.9, 2.1), "it is hinged");
+    }
+
+    /// A SHOP'S SHUTTER IS UP BY DAY AND DOWN AT NIGHT, and makes no sound: up, nothing of it is in the opening; half way, its foot is
+    /// half way up and its head where it was.
+    #[test]
+    fn a_shutter_is_up_by_day_and_down_at_night() {
+        assert!(stands_open("shutter", 12.0) && !stands_open("shutter", 2.0) && !stands_open("shutter", 23.5));
+        assert!(!stands_open("slide", 12.0) && !stands_open("no such style", 12.0));
+        assert!(!is_heard("shutter") && is_heard("swing") && is_heard("no such style"));
+        assert!(is_operable("shutter") && panel_motion("shutter", 1.0, 3.0, 2.6).hidden);
+        let half = panel_motion("shutter", 0.5, 3.0, 2.6);
+        assert!(!stands_open("roll", 12.0) && panel_motion("roll", 0.5, 3.0, 2.6) == half, "a home's roller door is shut by day too");
+        assert_eq!((half.offset.1, half.offset.1 + half.scale.1 * 2.6), (1.3, 2.6));
     }
 
     /// THE PANEL SWINGS AWAY FROM WHOEVER OPENS IT: from either side, the swing's first turn moves

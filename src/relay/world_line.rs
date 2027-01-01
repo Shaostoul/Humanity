@@ -74,6 +74,9 @@ pub struct Rules {
     pub ask_first_seconds: u32,
     pub ask_last_seconds: u32,
     pub ask_apart_seconds: u32,
+    pub asks_kept: u32,
+    pub asks_kept_days: u32,
+    pub asks_an_address_a_day: u32,
 }
 
 impl OwnerRules for Rules {
@@ -103,6 +106,9 @@ impl OwnerRules for Rules {
         self.ask_first_seconds = self.ask_first_seconds.clamp(2, 60);
         self.ask_last_seconds = self.ask_last_seconds.clamp(self.ask_first_seconds, 600);
         self.ask_apart_seconds = self.ask_apart_seconds.clamp(1, 60);
+        self.asks_kept = self.asks_kept.clamp(1, 100_000);
+        self.asks_kept_days = self.asks_kept_days.clamp(1, 365);
+        self.asks_an_address_a_day = self.asks_an_address_a_day.clamp(1, 10_000);
         self
     }
 }
@@ -135,6 +141,9 @@ struct Waiting {
     turns: u32,
     /// A friend brought them ahead.
     brought: bool,
+    /// They had no badge when they asked last: they leave the line once the lock is turned on. Not known after a restart, and then they keep
+    /// their place: the door looks anyway when it is their turn.
+    unverified: bool,
 }
 
 /// Somebody in the shared world.
@@ -209,15 +218,15 @@ pub enum Answer {
     Full,
     /// Nobody new until that day (`Allowed::closed_until`): the month's traffic is nearly used up.
     Closed { until: i64 },
-    /// Verified people only (`Rules::verified_only`), and they are not. `owner`: the name of whoever runs this server, to
-    /// write to; empty where nobody with a name does.
-    VerifiedOnly { owner: String },
+    /// Verified people only (`Rules::verified_only`), and they are not. `owner`: the name of whoever runs this server; empty where
+    /// nobody with a name does. `asked`: they asked to be let in (world_asks.rs), which is kept for `days`.
+    VerifiedOnly { owner: String, asked: bool, days: u32 },
 }
 
 /// The words for [`Answer::Full`] and [`Answer::Closed`], for an app that does not know them by key.
 pub const LINE_FULL: &str = "The line for the shared world is full. Try again in a few minutes.";
 pub const CLOSED: &str = "The shared world takes nobody new for now: this server has nearly used up its traffic for the month. The chat goes on.";
-pub const VERIFIED_ONLY: &str = "The shared world here is open to verified people only. To be let in, write to whoever runs this server in a channel of the chat.";
+pub const VERIFIED_ONLY: &str = "The shared world here is open to verified people only. You can ask to be let in on the Avatar page of the app or the website.";
 
 impl Answer {
     /// What an app is told, the same over the socket (`game_line`) and in answer to a request.
@@ -230,7 +239,7 @@ impl Answer {
             }),
             Answer::Full => json!({ "full": true, "message": LINE_FULL }),
             Answer::Closed { until } => json!({ "closed": true, "until": humanity_protocol::calendar::date_string(*until), "message": CLOSED }),
-            Answer::VerifiedOnly { owner } => json!({ "verified_only": true, "owner": owner, "message": VERIFIED_ONLY }),
+            Answer::VerifiedOnly { owner, asked, days } => json!({ "verified_only": true, "owner": owner, "asked": asked, "days": days, "message": VERIFIED_ONLY }),
         }
     }
 }
@@ -422,6 +431,9 @@ impl WorldLine {
         if !self.waiting.contains_key(&id) && !self.stand(id, key_id(address), self.rules.members_go_ahead && tier.known(), now) {
             return Answer::Full;
         }
+        if let Some(w) = self.waiting.get_mut(&id) {
+            w.unverified = tier < Tier::Verified;
+        }
         self.look(id, now)
     }
 
@@ -432,6 +444,10 @@ impl WorldLine {
         if let Some(until) = self.allowed.closed_until {
             self.leave_id(&id);
             return Some(Answer::Closed { until });
+        }
+        if self.rules.verified_only && self.waiting.get(&id).is_some_and(|w| w.unverified) {
+            self.leave_id(&id);
+            return Some(Answer::VerifiedOnly { owner: String::new(), asked: false, days: self.rules.asks_kept_days });
         }
         Some(self.look(id, now))
     }
@@ -579,7 +595,7 @@ impl WorldLine {
         self.order.insert(spot, id);
         self.here.entry(address).or_default().push(id);
         self.tickets.insert(ticket, id);
-        self.waiting.insert(id, Waiting { spot, address, ticket, due: now, kept_until, turn: None, turns: 0, brought });
+        self.waiting.insert(id, Waiting { spot, address, ticket, due: now, kept_until, turn: None, turns: 0, brought, unverified: false });
     }
 
     fn leave_id(&mut self, id: &KeyId) {
@@ -716,9 +732,14 @@ pub fn locked_out(state: &RelayState, key: &str) -> Option<Answer> {
     if !state.line().rules.verified_only || ReadLevel::Verified.admits(rank_of(&state.db, key)) {
         return None;
     }
+    let asked = state.db.asks_in(key).unwrap_or(false);
+    Some(Answer::VerifiedOnly { owner: owner_name(state), asked, days: state.line().rules.asks_kept_days })
+}
+
+/// The name of whoever runs this server; empty where nobody with a name does.
+pub fn owner_name(state: &RelayState) -> String {
     let owners = state.db.owner_keys().unwrap_or_default();
-    let owner = owners.iter().find_map(|k| state.db.current_name_for_key(k).ok().flatten()).unwrap_or_default();
-    Some(Answer::VerifiedOnly { owner })
+    owners.iter().find_map(|k| state.db.current_name_for_key(k).ok().flatten()).unwrap_or_default()
 }
 
 /// The lock before a `game_join`: true when `key` may not come in, which they are told; a place they had in line goes.
@@ -876,7 +897,7 @@ pub async fn run(state: Arc<RelayState>) {
 }
 
 /// One game message to one person.
-fn tell(state: &RelayState, key: &str, message: Value) {
+pub(super) fn tell(state: &RelayState, key: &str, message: Value) {
     let _ = state.broadcast_tx.send(super::relay::RelayMessage::Private { to: key.to_string(), message: format!("__game__:{message}") });
 }
 

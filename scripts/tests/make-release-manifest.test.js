@@ -16,7 +16,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 
@@ -35,7 +34,7 @@ const FILES = [
 
 // A catalog with no map packs (2026-12-09), for the tests that are not about them: without --catalog
 // the script reads the repo's own data/maps/packs.json, whose real packs these folders do not hold.
-const EMPTY_CATALOG = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "hos-relman-cat-")), "packs.json");
+const EMPTY_CATALOG = path.join(fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-relman-cat-")), "packs.json");
 fs.writeFileSync(EMPTY_CATALOG, JSON.stringify({ sources: [], packs: [] }));
 
 function run(dir, cwd, ...extra) {
@@ -44,8 +43,8 @@ function run(dir, cwd, ...extra) {
 }
 
 test("a missing file the apps fetch stops the manifest, the update APK's too", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hos-relman-in-"));
-  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "hos-relman-out-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-relman-in-"));
+  const cwd = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-relman-out-"));
   for (const name of FILES) fs.writeFileSync(path.join(dir, name), `the bytes of ${name}`);
   const out = path.join(cwd, "release-manifest.json");
 
@@ -86,8 +85,8 @@ test("a missing file the apps fetch stops the manifest, the update APK's too", (
 // Seen red 2026-12-09 against make-release-manifest.js before it read the catalog: "a missing map
 // pack let the manifest be written (exit 0)".
 test("a map pack the catalog names that is missing, or not the catalog's bytes, stops the manifest", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hos-relman-in-"));
-  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "hos-relman-out-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-relman-in-"));
+  const cwd = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-relman-out-"));
   for (const name of FILES) fs.writeFileSync(path.join(dir, name), `the bytes of ${name}`);
   const pack = "f00-111111.hmpack";
   const bytes = Buffer.from("the bytes of a map pack");

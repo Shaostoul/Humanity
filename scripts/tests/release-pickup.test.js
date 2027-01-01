@@ -15,7 +15,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 
 const P = require("../lib/release-pickup.js");
@@ -128,7 +127,7 @@ test("a refused API request or a tag of the wrong shape is an error, not a guess
   await assert.rejects(P.newestReleaseTag("o/r", odd), /no tag like/);
 });
 
-const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), "release-pickup-test-"));
+const scratch = () => fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "release-pickup-test-"));
 const URL_ASSET = "https://github.com/o/r/releases/download/v1.2.3/HumanityOS-windows-x64.exe";
 
 test("a whole download is written in full", async () => {

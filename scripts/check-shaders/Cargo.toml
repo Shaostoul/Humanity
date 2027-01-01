@@ -1,0 +1,18 @@
+# The small program behind scripts/check-shaders.js: naga alone, the library the game reads its shaders with, so it builds in under a minute where
+# the game's own tests take an hour of GitHub. Its own workspace, so the game's build never sees it. The version is the one in the repo's
+# Cargo.lock (scripts/tests/check-shaders.test.js holds them equal).
+[package]
+name = "check-shaders"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "check-shaders"
+path = "main.rs"
+
+[dependencies]
+# (spv-out only because naga fills in a shader's switches for whoever writes one out.)
+naga = { version = "=30.0.2", features = ["wgsl-in", "spv-out"] }
+
+[workspace]

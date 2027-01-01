@@ -21,7 +21,7 @@ no graphics card, no network. The design: [updater.md](../design/updater.md), "T
 - **Size:** 2,392 lines in 15 files, 771 of them in 5 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `stand-in` 1, `test-support` 1.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 7.
-- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 15, base 5, app 4.
+- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 15, base 6, app 4.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 38 tests, and this runs exactly them, checked against every test's name:
 
@@ -40,6 +40,7 @@ just test-lib --crate humanity-first
 | `Part` | 1 | gui 1 |
 | `RUNS_HERE` | 1 | gui 1 |
 | `Record` | 1 | gui 1 |
+| `ask::ask` | 1 | base 1 |
 | `pack::take_out` | 1 | gui 1 |
 | `place::loaded_by_the_small_program` | 1 | app 1 |
 | `way_back::FLAG` | 1 | base 1 |
@@ -47,9 +48,8 @@ just test-lib --crate humanity-first
 | `way_back::PUT_BACK_NAME` | 1 | gui 1 |
 | `way_back::can_go_back` | 1 | base 1 |
 | `way_back::files_go_in` | 1 | gui 1 |
-| `way_back::handed_over` | 1 | base 1 |
 
-And 2 more items, 2 references (`node scripts/crate-cards.js --interface humanity-first` lists them all).
+And 3 more items, 3 references (`node scripts/crate-cards.js --interface humanity-first` lists them all).
 <!-- end generated -->
 
 ## Rules

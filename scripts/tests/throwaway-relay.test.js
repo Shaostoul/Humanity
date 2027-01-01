@@ -361,8 +361,8 @@ test("startRelay refuses to start without the hash of the judged exe", async () 
 test("the relay's folder holds this tree's data/, and the tree's data/ is never written", async () => {
   const path = require("node:path");
   const os = require("node:os");
-  const src = fs.mkdtempSync(path.join(os.tmpdir(), "throwaway-relay-data-src-"));
-  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "throwaway-relay-outside-"));
+  const src = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "throwaway-relay-data-src-"));
+  const outside = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "throwaway-relay-outside-"));
   try {
     // A small data tree: a small file, a big one (hard-linked), names the relay
     // owns (never mirrored), and a junction (never followed).

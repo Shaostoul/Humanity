@@ -10,6 +10,7 @@
 //!   - reports decided more than 90 days ago (storage/reports.rs; open reports are kept);
 //!   - the name, contact and statement of copyright reports decided more than 90 days ago,
 //!     blanked (storage/takedowns.rs, 2026-10-13); the row stays, as the public takedown log;
+//!   - who asked to be let into the shared world longer ago than `asks_kept_days` of data/server/world_line.ron (storage/asks_in.rs);
 //!   - Media uploads not published within a day, row and file (storage/files.rs; the Media
 //!     review's F1, 2026-10-11). Their files are in the relay's uploads folder, so this pass
 //!     takes the folders (`run_expiry_sweeps_in` names a test's own);
@@ -94,6 +95,12 @@ impl Storage {
                 super::takedowns::TAKEDOWN_PERSONAL_KEEP_DAYS
             ),
             Err(e) => tracing::error!("Copyright report sweep failed: {e}"),
+        }
+        let days = <crate::relay::world_line::Rules as crate::relay::owner_rules::OwnerRules>::load(self).asks_kept_days;
+        match self.old_asks_in_go(super::now_millis() as i64 / 1000 - i64::from(days) * 86_400) {
+            Ok(0) => {}
+            Ok(n) => tracing::info!("The shared world: {n} who asked to be let in more than {days} days ago are off the list"),
+            Err(e) => tracing::error!("The list of who asks to be let in: the sweep failed: {e}"),
         }
         match self.expire_unpublished_media_in(folders, super::now_millis() as i64) {
             Ok(0) => {}

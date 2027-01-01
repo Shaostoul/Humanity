@@ -27,7 +27,7 @@ pub struct WorldPeopleArea {
     pub herd: Vec<humanity_systems::animal_care::HerdRow>,
     /// Transient collect feedback ("+1 Egg from Chicken" / "Your pack is full").
     pub livestock_notice: String,
-    /// game_time when livestock_notice was set; lib.rs clears it after 3 s.
+    /// When livestock_notice was set, in seconds since the app started; engine/frame_settles.rs clears it after 3 s.
     pub livestock_notice_at: f64,
     /// Relay entity_id of the crew NPC the player faces within talk range
     /// (~2.5 m look cone). Recomputed each frame in lib.rs like

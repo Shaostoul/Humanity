@@ -176,23 +176,28 @@ impl Limits {
     /// Count one report from `address` at `now_ms` (Unix ms), or say which limit it ran into and
     /// count nothing. A new UTC day forgets every count and draws a new secret first.
     pub fn take(&self, address: &str, now_ms: i64) -> Result<(), Over> {
+        self.take_up_to(address, now_ms, self.per_address, self.per_day)
+    }
+
+    /// [`Limits::take`] with limits that can change while the server runs.
+    pub fn take_up_to(&self, address: &str, now_ms: i64, per_address: u32, per_day: u32) -> Result<(), Over> {
         let day = now_ms.div_euclid(DAY_MS);
         let mut today = self.today.lock().unwrap_or_else(|p| p.into_inner());
         if today.as_ref().is_none_or(|d| d.day != day) {
             let mut secret = [0u8; 32];
             if getrandom::fill(&mut secret).is_err() {
                 // No secret, no count: refuse rather than keep counts anyone could work back to an address.
-                tracing::error!("Copyright reports: no random secret for the day; none is taken in");
+                tracing::error!("The day's limits: no random secret for the day; nothing is taken in");
                 return Err(Over::Server);
             }
             *today = Some(LimitDay { day, secret, by_address: HashMap::new(), total: 0 });
         }
         let Some(d) = today.as_mut() else { return Err(Over::Server) };
         let mark = mark_of(&d.secret, address);
-        if d.by_address.get(&mark).copied().unwrap_or(0) >= self.per_address {
+        if d.by_address.get(&mark).copied().unwrap_or(0) >= per_address {
             return Err(Over::Address);
         }
-        if d.total >= self.per_day {
+        if d.total >= per_day {
             return Err(Over::Server);
         }
         *d.by_address.entry(mark).or_insert(0) += 1;

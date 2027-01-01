@@ -8,6 +8,7 @@
 //! - `GET /api/world-line?ticket=`: where that ticket stands now; asking keeps the place. 404: there is no such
 //!   place any more.
 //! - `DELETE /api/world-line?ticket=`: leave the line.
+//! - `POST /api/world-line/ask-in`: ask to be let in where the world is for verified people only (world_asks.rs).
 //!
 //! A ticket is 16 random bytes and says where somebody stands, nothing else: going in is a `game_join` on a socket
 //! that has proven the key.
@@ -52,14 +53,19 @@ fn no_such_place() -> Refused {
     (StatusCode::NOT_FOUND, "This place in line is gone. Ask for a new one.".to_string())
 }
 
+/// Whoever may not go in at all does not wait for it, and does not ask. A database that does not answer refuses, as at the join.
+pub fn may_come_at_all(state: &RelayState, key: &str) -> Result<(), Refused> {
+    let banned = state.db.is_banned(key).unwrap_or(true) || state.db.is_game_banned(key).map_or(true, |b| b.is_some());
+    if banned || state.db.erased_account_remembered(key) {
+        return Err((StatusCode::FORBIDDEN, "This account may not go into the shared world here.".to_string()));
+    }
+    Ok(())
+}
+
 /// `POST /api/world-line`: a place in line for this key.
 pub async fn stand(State(state): State<Arc<RelayState>>, headers: HeaderMap, Json(ask): Json<Stand>) -> Result<Json<Value>, Refused> {
     signed_request::check(&state, &ask.key, ask.timestamp, &ask.sig, PURPOSE, PURPOSE).await?;
-    // Whoever may not go in does not wait for it. A database that does not answer refuses, as at the join.
-    let banned = state.db.is_banned(&ask.key).unwrap_or(true) || state.db.is_game_banned(&ask.key).map_or(true, |b| b.is_some());
-    if banned || state.db.erased_account_remembered(&ask.key) {
-        return Err((StatusCode::FORBIDDEN, "This account may not go into the shared world here.".to_string()));
-    }
+    may_come_at_all(&state, &ask.key)?;
     // Nobody waits in line for a world that is not open to them (`verified_only`).
     if let Some(why) = world_line::locked_out(&state, &ask.key) {
         state.line().leave(&ask.key);
@@ -76,7 +82,11 @@ pub async fn stand(State(state): State<Arc<RelayState>>, headers: HeaderMap, Jso
 /// `GET /api/world-line?ticket=`: where that ticket stands.
 pub async fn ask_again(State(state): State<Arc<RelayState>>, Query(asked): Query<Asked>) -> Result<Json<Value>, Refused> {
     let ticket = asked.id().ok_or_else(no_such_place)?;
-    let answer = state.line().ask_again(&ticket, Instant::now()).ok_or_else(no_such_place)?;
+    let mut answer = state.line().ask_again(&ticket, Instant::now()).ok_or_else(no_such_place)?;
+    // The world was locked while they waited.
+    if let world_line::Answer::VerifiedOnly { owner, .. } = &mut answer {
+        *owner = world_line::owner_name(&state);
+    }
     Ok(Json(answer.json()))
 }
 

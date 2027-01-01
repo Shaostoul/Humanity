@@ -19,7 +19,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -51,7 +50,7 @@ function manifest(vantages, extra = {}) {
 }
 
 function runReport(m, args = []) {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "perf-report-test-")), "manifest.json");
+  const file = path.join(fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "perf-report-test-")), "manifest.json");
   fs.writeFileSync(file, JSON.stringify(m, null, 2));
   const r = spawnSync(process.execPath, [REPORT, file, ...args], { encoding: "utf8" });
   return { status: r.status, out: (r.stdout || "") + (r.stderr || ""), file };
@@ -122,7 +121,7 @@ test("RED: a concurrent build marks it CONTAMINATED and exits 2", () => {
 test("RED: contamination beats a baseline comparison too", () => {
   // The dangerous case is a contaminated capture that LOOKS like a win against
   // a baseline. The delta column must not be computed at all.
-  const baseDir = fs.mkdtempSync(path.join(os.tmpdir(), "perf-report-base-"));
+  const baseDir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "perf-report-base-"));
   const basePath = path.join(baseDir, "baseline.json");
   fs.writeFileSync(basePath, JSON.stringify(manifest([fast({ fps: 12 })])));
   const r = runReport(
@@ -165,7 +164,7 @@ test("RED: a sweep that ran in low impact is refused, not graded", () => {
   assert.match(r.out, /REFUSED - the sweep .* ran in LOW IMPACT/);
   assert.doesNotMatch(r.out, /All captured vantages at\/above floor/);
   // As a baseline too: a low-impact baseline would make every real sweep look like a regression or a win.
-  const baseDir = fs.mkdtempSync(path.join(os.tmpdir(), "perf-report-base-"));
+  const baseDir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "perf-report-base-"));
   const basePath = path.join(baseDir, "baseline.json");
   fs.writeFileSync(basePath, JSON.stringify(manifest([fast({ fps: 12 })], li)));
   const b = runReport(manifest([fast()]), ["--baseline", basePath]);

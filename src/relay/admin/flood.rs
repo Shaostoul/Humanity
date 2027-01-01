@@ -80,6 +80,7 @@ pub async fn limits(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> 
     let mut s = state.flood.settings();
     if let Some(n) = num(&inputs, "reserved_percent") { s.reserved_percent = n; }
     if let Some(n) = num(&inputs, "opening_per_address") { s.opening_per_address = n; }
+    if let Some(on) = inputs.flag("crowd_at_one_address") { s.crowd_at_one_address = on; }
     if let Some(n) = num(&inputs, "sign_ins_per_minute_per_address") { s.sign_ins_per_minute_per_address = n; }
     if let Some(n) = num(&inputs, "known_after_days") { s.known_after_days = n; }
     if let Some(n) = num(&inputs, "attack_sign_ins_per_minute") { s.attack_sign_ins_per_minute = n; }
@@ -89,8 +90,8 @@ pub async fn limits(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> 
     if let Some(n) = num(&inputs, "new_accounts_most_per_hour") { s.new_accounts_most_per_hour = n; }
     let s = s.in_range();
     let said = format!(
-        "Flood defense: {}% kept for known members, {} sockets opening per address, {} sign-ins a minute per address, known after {} days, attack at {} newcomer sign-ins a minute, puzzle {} to {} bits, {} new accounts an hour per address and {} with the puzzle.",
-        s.reserved_percent, s.opening_per_address, s.sign_ins_per_minute_per_address, s.known_after_days, s.attack_sign_ins_per_minute, s.puzzle_bits, s.puzzle_max_bits, s.new_accounts_per_hour, s.new_accounts_most_per_hour
+        "Flood defense: {}% kept for known members, {} sockets opening per address, {} sign-ins a minute per address, {}known after {} days, attack at {} newcomer sign-ins a minute, puzzle {} to {} bits, {} new accounts an hour per address and {} with the puzzle.",
+        s.reserved_percent, s.opening_at_most(), s.sign_ins_per_minute_per_address, if s.crowd_at_one_address { "room for many people behind one address, " } else { "" }, s.known_after_days, s.attack_sign_ins_per_minute, s.puzzle_bits, s.puzzle_max_bits, s.new_accounts_per_hour, s.new_accounts_most_per_hour
     );
     save(&state, &s, said)
 }

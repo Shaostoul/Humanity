@@ -584,7 +584,7 @@ pub(crate) fn shut_hand_handle_near(state: &EngineState, lib: &CharacterLibrary,
     for i in 0..state.door_panels.len() {
         let (p, open) = &state.door_panels[i];
         let Some(hand) = humanity_systems::door_anim::style_hand(&p.style) else { continue };
-        if *open > 0.02 || p.is_window || !p.auto_open || (p.center - feet).length_squared() > 9.0 {
+        if *open > 0.02 || p.is_window || !p.auto_open || p.others_only || (p.center - feet).length_squared() > 9.0 {
             continue;
         }
         let Some(h) = door_handle(state, lib, i, shoulder) else { continue };

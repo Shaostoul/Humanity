@@ -71,7 +71,7 @@ test("/proc/<pid>/stat: the fields are counted from the LAST parenthesis", () =>
 });
 
 test("a /proc tree is listed and walked: names from exe, argv[0] or comm; zombies left out", () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum_platform_proc_"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_platform_proc_"));
   try {
     const proc = (pid, stat, cmdline) => {
       fs.mkdirSync(path.join(root, String(pid)));
@@ -200,7 +200,7 @@ test("killTree ends the process AND what it started (the grandchild too)", async
 });
 
 test("killByExe ends every process running from that one file, and nothing else", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hum_platform_exe_"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_platform_exe_"));
   const copy = path.join(dir, process.platform === "win32" ? "hum-platform-standin.exe" : "hum-platform-standin");
   fs.copyFileSync(process.execPath, copy);
   if (process.platform !== "win32") fs.chmodSync(copy, 0o755);
@@ -228,7 +228,7 @@ test("killByExe ends every process running from that one file, and nothing else"
 // failed five rig tests on Linux CI. Seen red the same day with linkDir making a COPY of the folder
 // instead of a link: "a file written through the link appears in the target".
 test("linkDir links a folder (a junction on Windows), isLink tells a link from a real folder", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hum_platform_link_"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_platform_link_"));
   try {
     const target = path.join(dir, "target");
     const link = path.join(dir, "link");

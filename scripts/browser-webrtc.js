@@ -41,7 +41,6 @@
 'use strict';
 
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const PLAT = require('./lib/platform.js');
 const { spawn, execFileSync } = require('node:child_process');
@@ -169,7 +168,7 @@ async function main() {
     console.log('[browser] FAILED: no Chromium browser found (Chrome or Edge); set HOS_BROWSER to one');
     process.exit(3);
   }
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), `${PROFILE_PREFIX}${process.pid}_`));
+  const profile = fs.mkdtempSync(path.join(require('./lib/scratch.js').dir(), `${PROFILE_PREFIX}${process.pid}_`));
   console.log(`[browser] ${path.basename(exe)}, profile ${profile}`);
   // The operator keeps a share of his PC (CLAUDE.md): a test and the browser it starts run below normal
   // priority, as builds and rigs do. On Windows a child of a below-normal process starts below normal too,

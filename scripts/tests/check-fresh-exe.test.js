@@ -18,7 +18,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { spawnSync } = require("node:child_process");
@@ -86,7 +85,7 @@ function specStamp(map, { profile = "release", features = "native,relay", inputs
 }
 
 // ── Fixture helpers ──────────────────────────────────────────────────────────
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "hos-fresh-test-"));
+const tmpRoot = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-fresh-test-"));
 process.on("exit", () => fs.rmSync(tmpRoot, { recursive: true, force: true }));
 let n = 0;
 function writeTree(map) {

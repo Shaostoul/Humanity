@@ -14,7 +14,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 
@@ -41,7 +40,7 @@ function rotationSource() {
 
 // A scratch backups folder with `n` sealed copies, one minute apart, oldest first.
 function scratch(n) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hum-rotate-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum-rotate-"));
   const t0 = Math.floor(Date.now() / 1000) - n * 60;
   for (let i = 0; i < n; i++) {
     const f = path.join(dir, `relay-2026100${i < 10 ? "0" : ""}${i}.db.aes`);

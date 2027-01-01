@@ -38,7 +38,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const V = require("../verify-changed.js");
@@ -240,7 +239,7 @@ test("node steps come before cargo steps, and the plan block names what triggere
 
 /** A workspace of its own on disk: an engine at the root depending on three crates, and a fourth
  *  crate nothing depends on. Each source names data the way the real loaders do. */
-const FIX = fs.mkdtempSync(path.join(os.tmpdir(), "hum_verify_changed_data_"));
+const FIX = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_verify_changed_data_"));
 test.after(() => fs.rmSync(FIX, { recursive: true, force: true }));
 function put(rel, text) {
   fs.mkdirSync(path.dirname(path.join(FIX, rel)), { recursive: true });
@@ -361,7 +360,7 @@ test("every script a plan step runs exists (a renamed script turns every run red
 });
 
 test("the changed paths: commits off main, staged, unstaged, deleted and untracked, against the merge base", () => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), "hum_verify_changed_"));
+  const d = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_verify_changed_"));
   const g = (...a) => {
     const r = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...a], { cwd: d, encoding: "utf8" });
     assert.strictEqual(r.status, 0, r.stderr);
@@ -412,7 +411,7 @@ test("three machines side by side: every step runs in exactly one part, and each
 });
 
 test("the runner: node steps first and all of them, cargo steps skipped after a cargo failure, exit 1", () => {
-  const ran = path.join(os.tmpdir(), `hum_verify_changed_ran_${process.pid}.txt`);
+  const ran = path.join(require("../lib/scratch.js").dir(), `hum_verify_changed_ran_${process.pid}.txt`);
   fs.rmSync(ran, { force: true });
   const step = (id, cargo, code) => ({ id, title: id, cargo, why: "always", cmd: ["node", "-e", `require("fs").appendFileSync(${JSON.stringify(ran)}, "${id}\\n"); process.exit(${code})`] });
   const p = { steps: [step("cargo-a", true, 1), step("node-red", false, 1), step("cargo-b", true, 0), step("node-green", false, 0)], skipped: [] };
