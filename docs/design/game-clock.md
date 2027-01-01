@@ -59,7 +59,7 @@ evening, verbatim:
 > everything actually working before we accelerate everything for fast mode."
 
 So a new server's shared world runs at 1x, the same as a new solo game. Its admin can still pick
-another speed in Server Settings > ADMIN > Shared world clock.
+another speed in Server Settings > Rules of the game > Shared world clock.
 
 ### What Brief 6 asked, for the record
 
@@ -256,7 +256,7 @@ Settings > ADMIN > Shared world clock or the web Game Admin window
 - **Dev IPC verbs** (`src/engine/verbs.rs`): `{"time":"6.5"}` jumps to an hour of the current day;
   `{"time_scale":"0"}` holds the clock at a speed.
 - **In-app controls:** Settings > Gameplay > Time (`settings_time.rs`), the F11 panel's speed and
-  "Hold the clock still" (`weather_panel.rs`), Server Settings > ADMIN > Shared world clock
+  "Hold the clock still" (`weather_panel.rs`), Server Settings > Rules of the game > Shared world clock
   (`world_clock_admin.rs`), and its web mirror.
 - **Wire:** the relay's `game_time_sync` message: `game_time`, `time_scale`, `server_time`.
 

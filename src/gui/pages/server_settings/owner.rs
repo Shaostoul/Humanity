@@ -2,7 +2,7 @@
 //! role is set"). The rules are src/net/owner.rs, the frames and the re-seal job
 //! src/engine/owner.rs.
 //!
-//! - **Claim ownership**, at the top of the Overview tab, for EVERYONE signed in, only while the
+//! - **Claim ownership**, over whatever topic is shown, for EVERYONE signed in, only while the
 //!   server says it has no owner (`owner_state`): paste the claim code from the server's own log
 //!   (or data/owner-claim-code.txt on the server machine) and press Claim; the server's answer is
 //!   shown beside it.
@@ -129,9 +129,6 @@ pub(crate) fn draw_owner(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
         return;
     }
     crate::engine::owner::poll(state);
-    ui.add_space(theme.spacing_md);
-    ui.separator();
-    ui.add_space(theme.spacing_sm);
     widgets::subsection_label(ui, theme, t("owner.title"));
     widgets::body_hint(ui, theme, t("owner.intro"));
     let successor = state.chat.reports.held.list.as_ref().and_then(|l| l.successor.clone());

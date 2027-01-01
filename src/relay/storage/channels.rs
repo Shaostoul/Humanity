@@ -382,6 +382,24 @@ impl Storage {
         })
     }
 
+    /// Put the channels in this order, by their ids. Any it does not name stand after them, in the order they
+    /// had. All at once or not at all.
+    pub fn set_channel_order(&self, ids: &[String]) -> Result<(), rusqlite::Error> {
+        self.with_conn_mut(|conn| {
+            let mut all: Vec<String> = conn
+                .prepare("SELECT id FROM channels ORDER BY COALESCE(position, 100) ASC, created_at ASC")?
+                .query_map([], |row| row.get(0))?
+                .collect::<Result<_, _>>()?;
+            // Stable, so the ones not named keep their order.
+            all.sort_by_key(|id| ids.iter().position(|named| named == id).unwrap_or(ids.len()));
+            let tx = conn.transaction()?;
+            for (position, id) in all.iter().enumerate() {
+                tx.execute("UPDATE channels SET position = ?1 WHERE id = ?2", params![position as i64, id])?;
+            }
+            tx.commit()
+        })
+    }
+
     /// Store a message with channel scope.
     pub fn store_message_in_channel(&self, msg: &crate::relay::relay::RelayMessage, channel_id: &str) -> Result<i64, rusqlite::Error> {
         self.with_conn(|conn| {

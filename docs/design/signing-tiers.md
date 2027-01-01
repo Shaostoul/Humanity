@@ -177,7 +177,7 @@ Also verified: `standing_decision` has no production caller other than `decision
 
 **B-F3. Quorum counts raw rows against a shrinking electorate.** `index_vote` has no membership check at all, quorum uses `vote_count` (`src/relay/api_v2_governance.rs:180-186`), and the electorate is `get_member_count(None)`, which filters on directory-visible members (`src/relay/storage/members.rs:25-26`) while the default privacy tier sets `directory_unlisted: true` (`data/gui/privacy_tiers.json:12`). So N throwaway keys with zero trust weight force quorum while contributing nothing to yes/no weight, and a privacy setting is a governance lever: going private shrinks the denominator. Any petition or endorsement threshold built on this primitive is theatre until it is fixed. **The denominator half is fixed (2026-11-03, BUG-241):** when the directory became opt-in (nobody listed until they choose it), the directory's count would have left the electorate at zero and no proposal could reach quorum, so the electorate is now every member of the server, listed or not (`Storage::member_total`, test `the_electorate_is_every_member_listed_or_not`). The eligibility half (`index_vote` has no membership check) is still open.
 
-**B-F4. Neither client verifies anything it fetches.** The only `verify_signature` calls in `src/gui/pages/governance.rs` are in tests. So a hostile relay can already fabricate proposals, fabricate votes and report any tally. This is context for how much a server signing key really adds, and it is also an argument for making relay forgery detectable rather than for adding a legitimate forgery path.
+**B-F4. Neither client verifies anything it fetches.** The only `verify_signature` calls in `src/gui/pages/votes.rs` are in tests. So a hostile relay can already fabricate proposals, fabricate votes and report any tally. This is context for how much a server signing key really adds, and it is also an argument for making relay forgery detectable rather than for adding a legitimate forgery path.
 
 ## The options that survive
 
@@ -196,7 +196,7 @@ Rule 2 is what makes every automatic-opening option below safe, because it means
 
 **How:** when someone sets a review cadence, their client builds and signs two objects: the proposal, and a post-dated successor carrying `supersedes` and `opens_at`. The relay stores it and starts serving it when the clock arrives. The scheduler holds no key at all.
 
-**Setup:** the payload fields do not exist in either client yet (`src/gui/pages/governance.rs:246-258` and `web/shared/pq-object.js:348-369` both emit six fields), so it is two client builders plus a cross-language KAT plus the storage work. Medium, and larger than the research passes priced it, because of the next paragraph.
+**Setup:** the payload fields do not exist in either client yet (`src/gui/pages/votes.rs:246-258` and `web/shared/pq-object.js:348-369` both emit six fields), so it is two client builders plus a cross-language KAT plus the storage work. Medium, and larger than the research passes priced it, because of the next paragraph.
 **Per release:** zero, forever.
 **What it stops protecting against:** the ability to withdraw. A pre-signed successor cannot be recalled if the proposer changes their mind, rotates keys, or leaves. And the wording is frozen a year in advance, which is arguably the reason people want a re-vote in the first place.
 

@@ -428,17 +428,15 @@ pub enum GuiPage {
     /// Server / group administration settings page. Opened from the cog
     /// menu on the server or group row in the chat sidebar.
     ServerSettings,
-    // v0.479: GuiPage::GameAdmin removed. Game-world bans folded into a
-    // subsection of Server Settings > ADMIN (game_admin::draw_section), so the
-    // nav has one fewer button. The two ban systems stay structurally separate
-    // (disjoint tables + a distinct subsection with the free-speech disclaimer).
+    // v0.479: GuiPage::GameAdmin removed: who is banned from the shared world is a topic of Server settings
+    // (pages/server_settings/kept_out.rs `draw_game`). The two ban systems stay apart (disjoint tables, a switch each).
     /// People (2026-12-19, docs/design/navigation.md section 8, "Who"): the counts on this server,
     /// who looks after it, its member directory, Look someone up (the old Identity page's DID
     /// look-up, moved in) and who builds HumanityOS. Mirrors the web `/people` page.
     People,
-    /// Local + civilization-scope governance: proposals, votes, tally.
-    /// Mirrors the web `/governance` page.
-    Governance,
+    /// This server's and everybody's proposals, the votes on them and how they stand (Governance until 2026-12-31).
+    /// The website's is /votes.
+    Votes,
     /// Location-aware rules + rights, nested Humanity -> locality (v0.496).
     Laws,
     /// The Devlog (2026-12-17, docs/design/navigation.md section 8): every release of HumanityOS,
@@ -666,12 +664,6 @@ pub struct GuiState {
 
 
 
-    // ── Game admin: game-world bans, STRUCTURALLY SEPARATE from chat bans
-    //    (v0.474). Free speech is a right (chat is never affected); playing on
-    //    the shared MMO world is a privilege. These read the relay's
-    //    `game_banned_keys` table, never `banned_keys`. See pages/game_admin.rs
-    //    + docs/design/characters-and-servers.md.
-
     // ── The Play picker (docs/design/play-characters.md). The screen composes
     //    ONE pairing: a WHO (character) entering a WHERE (a local home world or
     //    a server world). Play repeats the last pairing, Characters always
@@ -714,8 +706,8 @@ pub struct GuiState {
 
     // ── Chat panel resize/lock state ──
 
-    // ── Identity / Governance page state (v0.115.0), and Settings' Recovery lookups ──
-    // ── Governance live data (v0.660) ──
+    // ── Identity / Votes page state (v0.115.0), and Settings' Recovery lookups ──
+    // ── Votes live data (v0.660) ──
     // ── Laws page (v0.496) ──
 
     // v0.197.0: AI Usage page form state removed (page deleted).
@@ -808,13 +800,13 @@ impl GuiState {
                 // connect-to-all pass.
                 self.chat.connections.clear();
                 self.profile.own_profile = Default::default(); // the old identity's copies never go under the new key
-                // Governance vote tracking is PER IDENTITY (adversarial review
+                // Vote tracking is PER IDENTITY (adversarial review
                 // 2026-07-01): a different seed is a different voter DID, so the
                 // previous identity's session votes must not label rows or
                 // suppress vote buttons for this one.
-                self.governance.governance_my_votes.clear();
-                self.governance.governance_vote_rx = None;
-                self.governance.governance_vote_status.clear();
+                self.governance.my_votes.clear();
+                self.governance.vote_rx = None;
+                self.governance.vote_status.clear();
                 let kp = humanity_core::text::prefix(&self.profile.profile_public_key, 16);
                 log::info!("PQ identity applied (Dilithium {kp}…); reconnecting to send its key card");
             }

@@ -383,8 +383,10 @@ looked at.
 ## 7. Server Settings (GUI-first, both apps)
 
 Every number in section 3 and the attack switch are set by an admin or the owner in Server Settings
-> ADMIN > Flood defense (native) and on the website's Server settings page (the same panel), with each word
-from `data/i18n/en.json` (`flood.*`) and a hint on every control. Both run four actions of the
+> Security (native: the switch is the line "Protection against attacks", the numbers stand under "For
+experts" at the topic's end) and on the website's Server settings page, with each word from
+`data/i18n/en.json` (`flood.*`) and a hint on every control. People never read "flood": Flood Day is
+the day everybody is invited, a feast (2026-12-25). Both run four actions of the
 server's action registry (`data/admin/actions.json`), so an AI or a script can run them too:
 
 | Action | Danger | What it does |
@@ -733,7 +735,7 @@ call.
 
 **Settings that help on the day** (no new build): `others_every_s` up to 0.35 and `nearest` down to
 15 in `data/ship/shared_world.ron` lower the traffic of a crowd (read when the relay starts); the
-most connections in Server Settings > Flood defense sets how many get in at all, at once (section 24).
+most connections in Server Settings > Security, For experts, sets how many get in at all, at once (section 24).
 
 **Two limits that are not the machine.** One address could make five new identities an hour
 (`handlers/sign_ups.rs`), and a phone company or a school can put hundreds of people behind one
@@ -767,7 +769,7 @@ the size of the files after compression. A thousand visitors who open both are a
 ## 15. The line for the shared world (planned 2026-12-23, built in rungs)
 
 **Who may enter it at all (2026-12-28).** The operator: "Only verified users get in. That's the hardlock. No spam accounts get into the
-MMO." `verified_only` in data/server/world_line.ron, on as shipped; Server Settings > The line for the shared world turns it off
+MMO." `verified_only` in data/server/world_line.ron, on as shipped; Server Settings > Waiting line turns it off
 for a server hosted for friends. The rule is the one of a chat channel for verified people (`ReadLevel::Verified` on
 `chat_access::rank_of`), so moderators, admins and the owner may enter too. The server asks it (`world_line::locked_out`) before a
 place in line is given (`POST /api/world-line`), at every `game_join` before anything of the world is touched, for every other
@@ -1370,7 +1372,7 @@ Two things besides memory. Each connection is an open file, and the system lets 
 25 MB, however little memory is free: a few friends on a computer that is busy with something else. Where the computer does not say how
 much memory is free (a Mac), it takes 500.
 
-**The owner's own number** (Server Settings > Flood defense, the desktop's and the website's; the action `flood.connections`). It holds
+**The owner's own number** (Server Settings > Security, For experts, the desktop's and the website's; the action `flood.connections`). It holds
 exactly as typed, fewer than the server found or more, at once and after a restart, until they let the server work it out again. Beside
 it stays what the server found and why, and past that it says plainly what happens if so many come: the memory runs out and everybody
 is disconnected. One button fixes the number that was found. The fewest is 10: with one or two the owner might not get in to change it.

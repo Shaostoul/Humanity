@@ -57,7 +57,7 @@ mod maps;
 #[cfg(feature = "native")]
 pub use maps::*;
 
-// The admin console's state (`GuiState.servers.admin_console`, 2026-10-22): Server Settings > ADMIN's
+// The admin console's state (`GuiState.servers.admin_console`, 2026-10-22): Server Settings'
 // panels built on the server's action registry. Native only.
 #[cfg(feature = "native")]
 mod admin_console;
@@ -1164,6 +1164,9 @@ pub struct RelayAdminStats {
     /// What the server could not read of its stored world when it started (relay: handlers/stored_world.rs): which
     /// case, and how many things were left out.
     pub world_unread: Option<(String, u64)>,
+    /// How keeping a second copy of the backups goes, by the server's word for it (relay: backup_stream
+    /// `Status.state`: "off", "up_to_date", "behind"...). Empty: it did not say.
+    pub copies_away: String,
 }
 
 /// Studio source type variants.

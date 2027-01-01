@@ -115,7 +115,7 @@
     "people": "लोग",
     "front_door": "पहला पेज",
     "front_door_hint": "इस सर्वर के अपने पहले पेज पर ले जाता है।",
-    "governance": "साझा फ़ैसले",
+    "votes": "साझा फ़ैसले",
     "language": "भाषा",
     "language_hint": "यहाँ के शब्दों की भाषा बदलता है। हर भाषा अपने ही नाम से लिखी है।",
     "laws": "कानून",
@@ -2657,7 +2657,7 @@
       "too_long": "यह {{seconds}} s लंबा है, वॉइस मैसेज इतना लंबा नहीं हो सकता"
     }
   },
-  "governance": {
+  "votes": {
     "title": "साझा फ़ैसले",
     "page_title": "साझा फ़ैसले, HumanityOS",
     "subtitle": "सबकी भागीदारी: प्रस्ताव रखें, सोच-विचार करें, वोट दें।",
@@ -2731,7 +2731,7 @@
     "votes_final": "वोट पक्के होते हैं और बदले नहीं जा सकते।",
     "no_kinds": "इस सर्वर ने यह नहीं बताया है कि वह किस किस्म के प्रस्ताव लेता है, इसलिए यहाँ अभी प्रस्ताव नहीं रखा जा सकता।",
     "no_match": "अभी के फ़िल्टर से कोई प्रस्ताव नहीं मिलता।",
-    "web_link": "यही पेज वेब पर: united-humanity.us/governance",
+    "web_link": "यही पेज वेब पर: united-humanity.us/votes",
     "kind_scope": "दायरा: {{scope}}",
     "load_failed": "प्रस्ताव लोड नहीं हो सके: {{error}}",
     "fetch_worker_exited": "प्रस्ताव लाने वाला प्रोग्राम अचानक बंद हो गया।",
@@ -6361,7 +6361,7 @@
       "people": "90068d",
       "front_door": "219edf",
       "front_door_hint": "ea0b43",
-      "governance": "20ce45",
+      "votes": "20ce45",
       "language": "73db01",
       "language_hint": "837259",
       "laws": "0538e5",
@@ -8903,7 +8903,7 @@
         "too_long": "347a58"
       }
     },
-    "governance": {
+    "votes": {
       "title": "20ce45",
       "page_title": "b59c8a",
       "subtitle": "45f1a5",

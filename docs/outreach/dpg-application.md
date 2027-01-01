@@ -839,6 +839,8 @@ effective, accountable and transparent institutions at all levels".
 - For 16.7: proposals and votes on both apps, each vote a signed record checked by the server and
   weighted by a published trust score capped at 0.95 (`docs/FEATURES.md`, "Governance" and "Native
   Governance page"; `data/identity/trust_weights.ron`; https://united-humanity.us/governance).
+  (2026-12-31, not part of what was submitted: the page is called Votes now, at https://united-humanity.us/votes. The address above
+  leads there until the review ends.)
 - For 16.6: organisations with members, roles and a signed audit log (`docs/FEATURES.md`,
   "Organisations"); member moderation (kick, mute, ban) as signed admin actions recorded in an admin
   log; a public takedown log for copyright reports; all of the project's development in a public

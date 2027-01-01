@@ -232,7 +232,7 @@ pub(super) fn scene_state_from(mut state: GuiState, scene: &Scene) -> GuiState {
 /// would show the refusal, or still be asking, by how fast its worker ran, and until 2026-12-15 each
 /// asked united-humanity.us itself). Found by the refusals the sweep printed: the Humanity page's
 /// live numbers (drawn by page_humanity, and under join_link_ask's and first_minutes' windows), the
-/// Governance page's proposals (none, as on united-humanity.us that day), the Bugs page's list and
+/// Votes page's proposals (none, as on united-humanity.us that day), the Bugs page's list and
 /// the Market's signed directory (rows, as united-humanity.us has; its snapshot rows, kept on this
 /// thread). The Files page is seeded in its own scene (`seed_files`): its list belongs to the
 /// server the scene connects to. Since 2026-12-17 the live numbers are the Mission page's
@@ -243,7 +243,7 @@ fn server_answers(s: &mut GuiState) {
     seed_civilization(s);
     seed_releases_and_rules(s);
     crate::gui::pages::people::tests::seed(s);
-    s.governance.governance_fetched_for = s.servers.server_url.trim_end_matches('/').to_string();
+    s.governance.votes_fetched_for = s.servers.server_url.trim_end_matches('/').to_string();
     seed_bugs();
     crate::gui::pages::market_directory::seed_for_snapshot();
 }
@@ -573,7 +573,7 @@ pub(super) fn scenes() -> Vec<Scene> {
     // phone's width as its owner sees it, held at no fault: a server that says nothing (the words
     // saying so, the owner's form near the top, its boxes above the keyboard once tapped), and a
     // filled one with the whole notice open. Drawn on its own as the release-hold form is: the
-    // Overview tab's other sections are laid out wider than a phone (BUG-432). Seen red 2026-11-30
+    // page's other topics hold tables wider than a phone (BUG-432). Seen red 2026-11-30
     // with `.touch(ui)` taken off the form's text boxes: 5 faults, "upright: TAP: \"A person's or a
     // group's name\" is 362 x 21 points (a finger needs 44 x 44)" among them.
     for (name, filled) in [("server_operator_unfilled_owner", false), ("server_operator_filled_owner", true)] {

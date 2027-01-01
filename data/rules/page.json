@@ -87,7 +87,7 @@
     ] },
 
     { "h2": "rules.change_title" },
-    { "p": ["rules.change_a", { "link": "rules.change_governance", "to": "page:governance", "hint": "rules.change_governance_hint" }, "rules.change_b"] },
+    { "p": ["rules.change_a", { "link": "rules.change_votes", "to": "page:votes", "hint": "rules.change_votes_hint" }, "rules.change_b"] },
     { "p": ["rules.change_accord"] },
 
     { "h2": "rules.disagree_title" },

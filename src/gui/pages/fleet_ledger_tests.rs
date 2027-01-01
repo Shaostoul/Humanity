@@ -352,7 +352,7 @@ fn admin_click(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, text: &
     admin_frame(ctx, theme, state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
 }
 
-/// THE ADMIN PICKS A MODE AND APPLIES IT, the way Server Settings > ADMIN > Fleet supply is
+/// THE ADMIN PICKS A MODE AND APPLIES IT, the way Server Settings > Rules of the game > Fleet supply is
 /// used: the server says unlimited, the admin picks Stocked, Apply with the link down says
 /// the server was NOT asked and keeps the pick.
 ///
@@ -368,7 +368,7 @@ fn picking_a_fleet_mode_and_applying_with_no_connection_says_so() {
     admin_click(&ctx, &theme, &mut state, "Stocked (realistic: stores can run empty)");
     assert_eq!(state.homes.fleet.admin_draft.as_deref(), Some("stocked"), "the admin's pick");
     admin_click(&ctx, &theme, &mut state, "Apply to the fleet");
-    assert_eq!(state.servers.game_admin_status, "Not connected to the server.", "with no connection the section says: {}", state.servers.game_admin_status);
+    assert_eq!(state.servers.server_settings_status.text, "Not connected to the server.", "with no connection the page says so");
     assert_eq!(state.homes.fleet.admin_draft.as_deref(), Some("stocked"), "and keeps the pick");
 }
 

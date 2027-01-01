@@ -177,7 +177,7 @@ fn every_page_sits_in_one_realm_and_each_realm_in_its_corner() {
     assert_eq!(realm(GuiPage::Game, ""), Some("play"), "the Game page is Play's, by its corner");
     assert_eq!(realm(GuiPage::Title, ""), None, "and a page a table of contents opens with is in no realm");
     assert_eq!(realm(GuiPage::Chat, ""), Some("society"));
-    assert_eq!(realm(GuiPage::Governance, ""), Some("society"));
+    assert_eq!(realm(GuiPage::Votes, ""), Some("society"));
     let (_, claude) = menu.realm_button(GuiPage::Dev, "claude").expect("a Dev part has a realm");
     assert_eq!(claude.id, "dev", "a page folded into another is that one's button (13.23)");
     let (ri, dev) = menu.realm_button(GuiPage::Dev, "no_such_part").expect("an unlisted Dev part has a realm");
@@ -850,7 +850,7 @@ fn systems_list_opens_with_the_title_screen() {
 fn the_bottom_right_corner_is_the_chat_button() {
     use super::super::realm_buttons as rb;
     let (ctx, mut theme, _p) = app();
-    let mut state = on(GuiPage::Governance);
+    let mut state = on(GuiPage::Votes);
     let out = settle(&ctx, &mut theme, &mut state);
     let bar = row_height(&ctx, &theme);
     let button = drawn(&ctx, corner_id("society")).expect("the corner is drawn");
@@ -867,7 +867,7 @@ fn the_bottom_right_corner_is_the_chat_button() {
     assert!(!underlined(&out), "not lit while the box is shut");
     state.chat.chat_dms = vec![crate::gui::ChatDm { user_name: "Ada".into(), user_key: "k".into(), last_message: String::new(), timestamp: String::new(), unread: true }];
     click(&ctx, &mut theme, &mut state, button.center());
-    assert!(state.chat.chat_box.open && state.shell.active_page == GuiPage::Governance, "a press opens the box over the page");
+    assert!(state.chat.chat_box.open && state.shell.active_page == GuiPage::Votes, "a press opens the box over the page");
     let out = settle(&ctx, &mut theme, &mut state);
     assert!(underlined(&out), "lit while it is open");
     assert!(dot(&out), "a conversation unread: the dot at its word");

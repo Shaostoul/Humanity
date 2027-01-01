@@ -35,7 +35,7 @@
     "eat":                  (label: "Eat", page: "vitals"),
     // livingroom
     "gather":               (label: "Gather", page: "social"),
-    "community_meeting":    (label: "Community Meeting", page: "governance"),
+    "community_meeting":    (label: "Community Meeting", page: "votes"),
     "entertainment":        (label: "Entertainment", page: "hologram"),
     // study
     "craft":                (label: "Craft", page: "crafting"),

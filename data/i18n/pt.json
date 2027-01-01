@@ -116,7 +116,7 @@
     "people": "Pessoas",
     "front_door": "Página inicial",
     "front_door_hint": "Vai para a página inicial deste servidor.",
-    "governance": "Governança",
+    "votes": "Governança",
     "language": "Idioma",
     "language_hint": "Muda o idioma das palavras daqui. Cada idioma aparece na lista com o próprio nome.",
     "laws": "Leis",
@@ -2658,7 +2658,7 @@
       "too_long": "ela tem {{seconds}} s, mais do que uma mensagem de voz pode ter"
     }
   },
-  "governance": {
+  "votes": {
     "title": "Governança",
     "page_title": "Governança, HumanityOS",
     "subtitle": "Participação cívica: propor, debater, votar.",
@@ -2732,7 +2732,7 @@
     "votes_final": "Os votos são definitivos e não podem ser mudados.",
     "no_kinds": "Este servidor não disse que tipos de proposta aceita, por isso ainda não dá para fazer uma proposta aqui.",
     "no_match": "Nenhuma proposta corresponde aos filtros atuais.",
-    "web_link": "A mesma página na web: united-humanity.us/governance",
+    "web_link": "A mesma página na web: united-humanity.us/votes",
     "kind_scope": "Alcance: {{scope}}",
     "load_failed": "Não foi possível carregar as propostas: {{error}}",
     "fetch_worker_exited": "O processo que busca as propostas parou de forma inesperada.",
@@ -6365,7 +6365,7 @@
       "people": "90068d",
       "front_door": "219edf",
       "front_door_hint": "ea0b43",
-      "governance": "20ce45",
+      "votes": "20ce45",
       "language": "73db01",
       "language_hint": "837259",
       "laws": "0538e5",
@@ -8907,7 +8907,7 @@
         "too_long": "347a58"
       }
     },
-    "governance": {
+    "votes": {
       "title": "20ce45",
       "page_title": "b59c8a",
       "subtitle": "45f1a5",
