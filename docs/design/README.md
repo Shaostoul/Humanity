@@ -155,6 +155,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Ship geometry: shapes as recipes, levels, real structure and real damage](ship-geometry.md)
 - [The home grid: one person, one plot, one lift](home-grid.md)
 - [One network: streets, rails, roads, lifts and what they carry, worked out from one list of kinds (plan, 2026-12-31)](ship-network.md)
+- [Inside the ship: every kind of place, what stands in it, what it still lacks, and which pieces come first](ship-inside.md)
 - [The home showcase: a copy of a home that others can walk through](home-showcase.md)
 - [Joined homes: people who want to live together, with three layouts of a home for ten (plan, 2026-12-25)](joined-homes.md)
 - [Who may come into your home: permits, knocking, an open house (a plan)](who-may-come-in.md)

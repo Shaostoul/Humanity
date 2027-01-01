@@ -4511,8 +4511,15 @@ mod tests {
         let (state, port, server) = relay_on(&path).await;
         let (mut holder, holder_key) = bind_socket(&state, port, [126u8; 32], Some("PlotErasedCrash"), 1).await;
         welcome_after_join(&mut holder, "PlotErasedCrash").await;
-        // The periodic world save ran while they stood in the world.
+        // The periodic world save ran while they stood in the world: nobody aboard is in it (2027-01-01).
         state.game_world.read().await.save_to_db(&state.db).expect("the world saves");
+        let key = crate::relay::handlers::game_state::GameWorld::PERSIST_KEY;
+        let saved = state.db.load_game_world(key).unwrap().unwrap();
+        assert!(!saved.snapshot_json.contains(&holder_key), "the stored world says who was aboard");
+        // One stored before that holds their figure.
+        let mut older: serde_json::Value = serde_json::from_str(&saved.snapshot_json).unwrap();
+        older["entities"]["999999"] = serde_json::json!({ "entity_type": "player", "position": [0.0, 1.0, 0.0], "rotation": [0.0, 0.0, 0.0, 1.0], "owner": holder_key, "components": {}, "last_update": 0.0 });
+        state.db.save_game_world(key, &older.to_string(), saved.game_time, saved.next_entity_id).unwrap();
         // And a start kept a world it could not read all of (stored_world.rs), with them in it.
         let kept = crate::relay::handlers::stored_world::unread_key();
         state.db.copy_game_world(crate::relay::handlers::game_state::GameWorld::PERSIST_KEY, &kept).unwrap();
@@ -5780,7 +5787,7 @@ mod tests {
         // Along Main Street (z -0.5, just fore of the plots' ends) to 249 m from r0-18-0's floor.
         let p12_x = humanity_ship::ship_structure::ShipPlots::load(std::path::Path::new("data")).expect("the ship loads").plot("r0-18-0").expect("the ship has r0-18-0").origin.0;
         let there = [p12_x - 249.0, 1.7, -0.5];
-        // A metre out of its view, and one step into it (what is in view is looked at again ten metres from
+        // A metre out of its view, and one step into it (what is in view is looked at again 25 metres from
         // where it last was, shared_build.rs `LOOK_AGAIN_M`: she stands far from there).
         stand_at(&state, &j_key, [there[0] - 2.2, 1.7, -0.5]).await;
         step_applied(&mut j, there, 0).await;
@@ -5793,7 +5800,7 @@ mod tests {
         assert_eq!(seen(state.clone(), j_key.clone()).await, want, "the far end of the row behind is out of view");
         assert_eq!((frames_gone(&news), news.len()), (["plot:r0-30-0".to_string()].into(), 2), "of all that came and went, only these two have a piece on them: {news:?}");
 
-        // Back to 311 m from r0-18-0's floor: out of view past 300 m, or up to ten metres later (`LOOK_AGAIN_M`).
+        // Back to 311 m from r0-18-0's floor: out of view past 300 m, or up to 25 metres later (`LOOK_AGAIN_M`).
         stand_at(&state, &j_key, [p12_x - 309.0, 1.7, -0.5]).await;
         step_applied(&mut j, [p12_x - 311.0, 1.7, -0.5], 0).await;
         let news = shared_build_messages_until(&mut j, |n| !n.is_empty()).await;

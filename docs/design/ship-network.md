@@ -9,7 +9,8 @@ in the game before rung 1 is in section 1.
 [ship-homes-and-logistics.md](ship-homes-and-logistics.md) section 5 (goods). Until a rung is built, those say how it is.
 **Related:** [surface-marks.md](surface-marks.md) (what is painted on a street), [spline-routing.md](spline-routing.md) (pipes and
 cables), [crowd-simulation.md](crowd-simulation.md) (who walks there), [vehicles-and-flight.md](vehicles-and-flight.md),
-[mothership-master-plan.md](mothership-master-plan.md) 1.29 (rings held without spokes).
+[mothership-master-plan.md](mothership-master-plan.md) 1.29 (rings held without spokes), [ship-inside.md](ship-inside.md) (every kind of
+place aboard, what stands in it and what it lacks).
 
 <!-- planned files: data/ways/still.ron -->
 

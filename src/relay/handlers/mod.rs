@@ -14,6 +14,7 @@ pub mod dm_answer;
 pub mod dm_rate;
 /// The organisation door (rung 0, 2026-12-09): org passes on dm_put, door marks, org rows.
 pub mod door;
+pub(crate) mod entities;
 pub mod federation;
 /// How fast each linked server may send; slowed, then paused, never dropped (2026-10-22).
 pub mod federation_flow;

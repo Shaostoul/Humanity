@@ -145,6 +145,13 @@ pub const OVERFLOW: &str = "overflow";
 /// The digest every key that did not fit a full table shares.
 const OVERFLOW_KEY: KeyId = [0xff; 16];
 
+/// Somebody past their message allowance is read more slowly, each message when its turn comes, so that a burst (an app that catches up
+/// as it signs in) loses nothing. Only a message whose turn is farther off than this is dropped.
+const TURN_AT_MOST: Duration = Duration::from_secs(1);
+/// And whoever has sent too fast for this long without a break has the rest dropped, which the sender is told: read slowly for ever,
+/// what they send would be read later and later.
+const SLOWED_AT_MOST: Duration = Duration::from_secs(10);
+
 /// A bucket untouched this long is full again (every bucket here refills within a minute).
 const BUCKET_QUIET: Duration = Duration::from_secs(120);
 
@@ -477,11 +484,13 @@ struct Bucket {
     at: Instant,
     /// The person was told of a wait until then (messages: told once per wait).
     told_until: Option<Instant>,
+    /// Messages: since when they have been too fast, until a second's worth is there again.
+    slowed_since: Option<Instant>,
 }
 
 impl Bucket {
     fn full(burst: f64, now: Instant) -> Bucket {
-        Bucket { tokens: burst, at: now, told_until: None }
+        Bucket { tokens: burst, at: now, told_until: None, slowed_since: None }
     }
 
     fn refill(&mut self, now: Instant, burst: f64, per_sec: f64) {
@@ -631,6 +640,7 @@ pub struct Counts {
     /// Sockets still signing in closed to make room: for a newer socket from their own busy
     /// address, for a newer one in the full proving pool, or for a member signing in at capacity.
     pub closed_for_room: u64,
+    /// Past somebody's message allowance: read in their turn, or dropped.
     pub messages_held: u64,
     pub failed_proofs: u64,
 }
@@ -825,7 +835,7 @@ impl Flood {
         let per_minute = f64::from(self.settings().sign_ins_per_minute_per_address);
         {
             let mut live = self.live();
-            live.addr_sign_ins.map.insert(address.to_string(), Bucket { tokens: per_minute - f64::from(attempts), at: Instant::now(), told_until: None });
+            live.addr_sign_ins.map.insert(address.to_string(), Bucket { tokens: per_minute - f64::from(attempts), at: Instant::now(), told_until: None, slowed_since: None });
         }
     }
 
@@ -1245,12 +1255,14 @@ impl Flood {
         Ok(Lane::Known)
     }
 
-    /// May `id` ([`key_id`], worked out once for the connection: this is asked for every message), of `tier`, send one more now? Err(Some(wait)) the first time a wait
-    /// starts (the caller tells the person), Err(None) for the rest of that wait.
-    pub fn take_message(&self, id: &KeyId, tier: Tier, now: Instant) -> Result<(), Option<u64>> {
+    /// One more message from `id` ([`key_id`], worked out once for the connection: this is asked for every message), of `tier`. Ok: it is
+    /// read after this long (at once: zero), and the caller reads nothing more from that socket before. Err: it is dropped
+    /// ([`TURN_AT_MOST`], [`SLOWED_AT_MOST`]), with the seconds to wait the first time a wait starts (the caller tells the person) and
+    /// None for the rest of that wait.
+    pub fn take_message(&self, id: &KeyId, tier: Tier, now: Instant) -> Result<Duration, Option<u64>> {
         let per_minute = self.settings().allowances.of(tier).messages_per_minute;
         if per_minute == 0 {
-            return Ok(());
+            return Ok(Duration::ZERO);
         }
         let mut live = self.live();
         let live = &mut *live;
@@ -1259,11 +1271,20 @@ impl Flood {
         let k = live.key_messages.place(id, &OVERFLOW_KEY, now, |b: &Bucket| b.quiet(now));
         let b = live.key_messages.map.entry(k).or_insert_with(|| Bucket::full(burst, now));
         b.refill(now, burst, per_sec);
+        if b.tokens >= per_sec.clamp(1.0, burst) {
+            b.slowed_since = None;
+        }
         if b.tokens >= 1.0 {
             b.tokens -= 1.0;
-            return Ok(());
+            return Ok(Duration::ZERO);
         }
         live.counts.messages_held += 1;
+        let turn = Duration::from_secs_f64((1.0 - b.tokens) / per_sec);
+        let since = *b.slowed_since.get_or_insert(now);
+        if turn <= TURN_AT_MOST && now.saturating_duration_since(since) < SLOWED_AT_MOST {
+            b.tokens -= 1.0;
+            return Ok(turn);
+        }
         let wait = b.wait(per_sec);
         if b.told_until.is_some_and(|until| until > now) {
             return Err(None);
