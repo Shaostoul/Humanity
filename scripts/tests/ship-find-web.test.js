@@ -65,7 +65,8 @@ test('every way the app worked out is the way the website finds, leg by leg, in 
 });
 
 test('the way down to your pod rides your lift, and each level shows its own part of it full', () => {
-  const bench = sf.checks.routes.find((c) => c.from === sf.home && /^Lift down/.test(c.legs[1] || ''));
+  // The one that ends in the pod: farther ways go down by your lift too, and on along the lowest floor or by tram.
+  const bench = sf.checks.routes.find((c) => c.from === sf.home && /^Lift down/.test(c.legs[1] || '') && c.legs.length === 3);
   assert.ok(bench, 'the app wrote a way down in your lift');
   const way = F.directions(sf, byId(sf.home), byId(bench.to));
   assert.deepStrictEqual(way.rides, [F.BY.lift], 'it rides');

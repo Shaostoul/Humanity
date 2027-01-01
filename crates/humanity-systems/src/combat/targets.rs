@@ -2,6 +2,10 @@
 //! up again, paper that counts rings, one that moves on a rail. The rows are `data/combat/targets.ron`.
 //! A hit counts once. The ring is the highest ring the hole meets. A fallen plate is not a target
 //! until it stands again.
+//!
+//! Time is `f64` seconds (Claude, pull request 273): after about 12 days an `f32` step is 0.06 s.
+//! `seen` keeps only the last `keep_seen_s` seconds of shot ids. Each placed target has a facing,
+//! so paper is scored in its own plane once the range stands on a turning ring.
 
 use serde::Deserialize;
 
@@ -78,12 +82,16 @@ pub struct Placed {
     pub rail: String,
     /// Centre of a still target, or the left end of the rail, metres.
     pub at: (f32, f32, f32),
+    /// The way the face looks, a direction. Paper is scored in the plane across this.
+    pub faces: (f32, f32, f32),
 }
 
 /// The rows of targets.ron.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Targets {
+    /// How long a shot id is kept so the same shot is not counted twice, seconds.
+    pub keep_seen_s: Measure,
     pub papers: Vec<Paper>,
     pub plates: Vec<Plate>,
     pub rails: Vec<Rail>,
@@ -113,15 +121,15 @@ pub struct Live {
 struct PlateNow {
     id: u64,
     hits: u32,
-    seen: Vec<u64>,
-    fell_at: Option<f32>,
+    seen: Vec<(u64, f64)>,
+    fell_at: Option<f64>,
 }
 
 #[derive(Debug, Clone)]
 struct PaperNow {
     id: u64,
     hits: u32,
-    seen: Vec<u64>,
+    seen: Vec<(u64, f64)>,
 }
 
 impl Targets {
@@ -152,6 +160,7 @@ impl Targets {
     }
 
     pub fn check(&self) -> Result<(), String> {
+        measure_ok("targets", "keep_seen_s", &self.keep_seen_s, 0.2, 120.0)?;
         if self.papers.is_empty() {
             return Err("targets.ron has no papers".into());
         }
@@ -240,6 +249,10 @@ impl Targets {
             if !(p.at.0.is_finite() && p.at.1.is_finite() && p.at.2.is_finite()) {
                 return Err(format!("{}: at is a place", p.id));
             }
+            let faces = glam::Vec3::new(p.faces.0, p.faces.1, p.faces.2);
+            if !(faces.is_finite() && faces.length() > 1e-6) {
+                return Err(format!("{}: faces is a direction", p.id));
+            }
             match p.kind {
                 Kind::Plate => {
                     kinds[0] = true;
@@ -319,7 +332,7 @@ impl Live {
     }
 
     /// Where the centre of `id` is at `now` seconds.
-    pub fn centre(&self, id: u64, now: f32) -> Option<glam::Vec3> {
+    pub fn centre(&self, id: u64, now: f64) -> Option<glam::Vec3> {
         let p = self.defs.placed(id)?;
         let at = glam::Vec3::new(p.at.0, p.at.1, p.at.2);
         if p.kind != Kind::Rail {
@@ -330,7 +343,7 @@ impl Live {
     }
 
     /// Half-size of the ball `first_hit` meets, metres. None when a plate is down.
-    pub fn half_m(&self, id: u64, now: f32) -> Option<f32> {
+    pub fn half_m(&self, id: u64, now: f64) -> Option<f32> {
         let p = self.defs.placed(id)?;
         match p.kind {
             Kind::Plate => {
@@ -345,7 +358,7 @@ impl Live {
     }
 
     /// Balls `combat::shot::first_hit` can meet at `now`. A fallen plate is left out.
-    pub fn balls(&self, now: f32) -> Vec<Target> {
+    pub fn balls(&self, now: f64) -> Vec<Target> {
         self.defs.placed.iter().filter_map(|p| {
             let half = self.half_m(p.id, now)?;
             let at = self.centre(p.id, now)?;
@@ -353,7 +366,7 @@ impl Live {
         }).collect()
     }
 
-    pub fn standing(&self, id: u64, now: f32) -> bool {
+    pub fn standing(&self, id: u64, now: f64) -> bool {
         let Some(p) = self.defs.placed(id) else { return false };
         if p.kind != Kind::Plate {
             return true;
@@ -362,10 +375,21 @@ impl Live {
         match plate.fell_at {
             None => true,
             Some(fell) => {
-                let stand = self.defs.plate(&p.of).map(|d| d.stand_s.n).unwrap_or(0.0);
+                let stand = self.defs.plate(&p.of).map(|d| d.stand_s.n as f64).unwrap_or(0.0);
                 now >= fell + stand
             }
         }
+    }
+
+    /// How many shot ids `seen` still holds, across every placed target.
+    pub fn seen_kept(&self) -> usize {
+        self.plates.iter().map(|n| n.seen.len()).sum::<usize>() + self.papers.iter().map(|n| n.seen.len()).sum::<usize>()
+    }
+
+    /// The way this target faces.
+    pub fn faces(&self, id: u64) -> Option<glam::Vec3> {
+        let p = self.defs.placed(id)?;
+        Some(glam::Vec3::new(p.faces.0, p.faces.1, p.faces.2).normalize_or_zero())
     }
 
     pub fn hits(&self, id: u64) -> u32 {
@@ -375,7 +399,7 @@ impl Live {
     }
 
     /// Score one shot on one target. The same `shot_id` counts once.
-    pub fn hit(&mut self, id: u64, shot_id: u64, at: glam::Vec3, now: f32) -> Score {
+    pub fn hit(&mut self, id: u64, shot_id: u64, at: glam::Vec3, now: f64) -> Score {
         let Some(placed) = self.defs.placed(id).cloned() else {
             return Score { counted: false, ring: 0, hits: 0 };
         };
@@ -385,7 +409,7 @@ impl Live {
         self.hit_paper(&placed, shot_id, at, now)
     }
 
-    fn hit_plate(&mut self, placed: &Placed, shot_id: u64, at: glam::Vec3, now: f32) -> Score {
+    fn hit_plate(&mut self, placed: &Placed, shot_id: u64, at: glam::Vec3, now: f64) -> Score {
         let Some(def) = self.defs.plate(&placed.of).cloned() else {
             return Score { counted: false, ring: 0, hits: 0 };
         };
@@ -393,11 +417,13 @@ impl Live {
             return Score { counted: false, ring: 0, hits: 0 };
         };
         let standing = self.standing(placed.id, now);
+        let keep = self.defs.keep_seen_s.n as f64;
         let plate = self.plates.iter_mut().find(|n| n.id == placed.id).expect("a placed plate has live state");
-        if plate.seen.contains(&shot_id) {
+        prune_seen(&mut plate.seen, now, keep);
+        if plate.seen.iter().any(|(id, _)| *id == shot_id) {
             return Score { counted: false, ring: 0, hits: plate.hits };
         }
-        plate.seen.push(shot_id);
+        plate.seen.push((shot_id, now));
         if !standing {
             return Score { counted: false, ring: 0, hits: plate.hits };
         }
@@ -409,7 +435,7 @@ impl Live {
         Score { counted: true, ring: 0, hits: plate.hits }
     }
 
-    fn hit_paper(&mut self, placed: &Placed, shot_id: u64, at: glam::Vec3, now: f32) -> Score {
+    fn hit_paper(&mut self, placed: &Placed, shot_id: u64, at: glam::Vec3, now: f64) -> Score {
         let paper_id = if placed.kind == Kind::Rail { placed.paper.as_str() } else { placed.of.as_str() };
         let Some(paper) = self.defs.paper(paper_id).cloned() else {
             return Score { counted: false, ring: 0, hits: 0 };
@@ -417,14 +443,15 @@ impl Live {
         let Some(centre) = self.centre(placed.id, now) else {
             return Score { counted: false, ring: 0, hits: 0 };
         };
+        let faces = glam::Vec3::new(placed.faces.0, placed.faces.1, placed.faces.2);
+        let keep = self.defs.keep_seen_s.n as f64;
         let paper_now = self.papers.iter_mut().find(|n| n.id == placed.id).expect("a placed paper has live state");
-        if paper_now.seen.contains(&shot_id) {
+        prune_seen(&mut paper_now.seen, now, keep);
+        if paper_now.seen.iter().any(|(id, _)| *id == shot_id) {
             return Score { counted: false, ring: 0, hits: paper_now.hits };
         }
-        paper_now.seen.push(shot_id);
-        let dx = at.x - centre.x;
-        let dy = at.y - centre.y;
-        let ring = ring_at(&paper, (dx * dx + dy * dy).sqrt());
+        paper_now.seen.push((shot_id, now));
+        let ring = ring_at(&paper, from_centre(at, centre, faces));
         if ring == 0 {
             return Score { counted: false, ring: 0, hits: paper_now.hits };
         }
@@ -434,8 +461,8 @@ impl Live {
 }
 
 /// Metres from the left end of the rail at `now`. Runs to the right, then back, at a constant speed.
-fn along_rail(rail: &Rail, now: f32) -> f32 {
-    let run = rail.run_s.n;
+fn along_rail(rail: &Rail, now: f64) -> f32 {
+    let run = rail.run_s.n as f64;
     let len = rail.length_m.n;
     if run <= 0.0 || len <= 0.0 {
         return 0.0;
@@ -446,10 +473,23 @@ fn along_rail(rail: &Rail, now: f32) -> f32 {
         t += cycle;
     }
     if t <= run {
-        len * (t / run)
+        len * (t / run) as f32
     } else {
-        len * (1.0 - (t - run) / run)
+        len * (1.0 - (t - run) / run) as f32
     }
+}
+
+/// Drop shot ids older than `keep` seconds.
+fn prune_seen(seen: &mut Vec<(u64, f64)>, now: f64, keep: f64) {
+    seen.retain(|(_, at)| now - *at <= keep);
+}
+
+/// How far the hole is from the centre, in the paper's own plane.
+pub fn from_centre(at: glam::Vec3, centre: glam::Vec3, faces: glam::Vec3) -> f32 {
+    let n = faces.normalize_or_zero();
+    let d = at - centre;
+    let in_plane = if n == glam::Vec3::ZERO { d } else { d - n * d.dot(n) };
+    in_plane.length()
 }
 
 #[cfg(test)]

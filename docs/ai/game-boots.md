@@ -67,6 +67,17 @@ those boot the newest ARCHIVE, named `v<version>_HumanityOS.exe` (found
 2026-10-04). Check with `tasklist | grep -i humanityos` instead, which matches
 both.
 
+**A test's game closes by itself when the operator opens one of theirs (2027-01-01).** While a rig's game
+runs, or one from `just launch-bg` or the MCP's `game_boot`, a small program beside it
+(`scripts/lib/give-way.js`, started by `spawnGame`) looks every 3 seconds. A game of theirs is their own
+HumanityOS in the world (`--play`, from no rig, worktree or other development folder) or a program in
+`scripts/lib/operator-apps.json`. When one opens, the rig's game is closed at once and the rig ends with the
+words "gave way to the operator's game" and **exit code 75: neither a pass nor a failure, nothing was
+judged.** Run it again when their game has been closed for a few minutes; never start it again beside
+theirs, and never report it as a failed check. Only a game that was already open when a rig went beside it
+in low impact does not close it. The base service (`--background`) is no game. A script that starts a rig
+passes 75 on.
+
 *What the rigs wait for (2026-10-23):* other games and rigs, the operator's programs, the boot
 lock and free physical memory, not builds (`docs/ai/builds.md`); `--wait-builds` for a run that
 measures timings.

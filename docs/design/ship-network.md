@@ -9,7 +9,8 @@ in the game before rung 1 is in section 1.
 [ship-homes-and-logistics.md](ship-homes-and-logistics.md) section 5 (goods). Until a rung is built, those say how it is.
 **Related:** [surface-marks.md](surface-marks.md) (what is painted on a street), [spline-routing.md](spline-routing.md) (pipes and
 cables), [crowd-simulation.md](crowd-simulation.md) (who walks there), [vehicles-and-flight.md](vehicles-and-flight.md),
-[mothership-master-plan.md](mothership-master-plan.md) 1.29 (rings held without spokes).
+[mothership-master-plan.md](mothership-master-plan.md) 1.29 (rings held without spokes), [ship-inside.md](ship-inside.md) (every kind of
+place aboard, what stands in it and what it lacks).
 
 <!-- planned files: data/ways/still.ron -->
 
@@ -265,10 +266,11 @@ of the line, where the towns' stairs are, and nobody could get on from a second 
   takes the crates off the cart and puts the next ones on it. The lifter does a pallet every 160 seconds. Which thing is where follows from the clock alone.
 - **Your own crates.** With Deliveries on "By cart" ([ship-stores.md](ship-stores.md)), what you take at home comes with the next cart that can still load it, and what you
   give back stands on your shelf until the cart takes it. The map shows your crate wherever it is.
-- **The tram** hangs 9 m down. Its stop's foot is a room of its own on the lowest floor with a door to the strip.
-- **Directions.** The lowest floor is one place in `route.rs`. A walk over it is worked out (`ways/walk.rs`; a stop's own door leads into the stop, never into the yard behind it, and along a hall people go beside its road, or along its fore wall between two places there): the doors nearest to where you are or to where you
+- **The tram** hangs 9 m down. Its stop's foot is a room of its own on the lowest floor with a door to the hall.
+- **Directions.** The lowest floor is one place in `route.rs`. A walk over it is worked out (`ways/walk.rs`): the doors nearest to where you are or to where you
   go, the strips down their middle with a step
-  aside of every pod, the halls beside their road. Over many halls it takes the doors on both sides of a joint, 5 m apart, or the next lane.
+  aside of every pod, the halls beside their road, or along the fore wall between two places there. A stop's own door leads into the stop, never into the
+  yard behind it. Over many halls it takes the doors on both sides of a joint, 5 m apart, or the next lane.
 - **Signs.** Each hall's number stands 1.7 m tall on both its walls. Before every avenue a board shows a crate and a tram, each with an arrow. A tram's
   picture hangs over every door that leads to a stop.
 - **Light and colour.** No day gets down there, whatever the distance. All the lamps together give a floor the same light everywhere
@@ -358,6 +360,9 @@ the game shows 25 to 38 pictures a second. What it is spent on that nobody down 
 - the Sun's shadows, 2.0 to 3.4 ms, and the clouds, 1.5 ms in every place;
 - on the processor, the lawns over the deck, 5 to 6 ms, and by the town and your home the people up there, about 3 ms (and 2 ms of the graphics card);
 - the lamps' shadows, 4.4 to 7.8 ms, are seen, and are the largest thing to make cheaper.
+
+**To be measured again:** a hung command of ours kept about one and a half processor cores busy all through that run (found 2027-01-01, 11:32). The
+processor's milliseconds and the pictures a second are too bad by an unknown amount; the graphics card's may be out too.
 
 The simplest setting is **not measured**: the run of that day was still at its best (`graphics_best` in the settings is laid over all others).
 

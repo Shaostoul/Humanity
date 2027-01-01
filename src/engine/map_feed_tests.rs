@@ -14,7 +14,8 @@ fn inputs(pos: DVec3, vel: DVec3, rot: DQuat) -> FeedInputs<'static> {
         station_vel: vel,
         station_rot: rot,
         floor: None,
-        hull_span_m: None,
+        hull: None,
+        hull_rot: rot,
         aboard_bounds: Some((Vec3::new(-50.0, -10.0, -50.0), Vec3::new(950.0, 90.0, 550.0))),
         spin: 1.25,
         sun: DVec3::new(1.4e11, 0.0, -5.0e10),
@@ -152,4 +153,23 @@ fn opening_the_page_frames_you_and_requests_come_after() {
     frame_update(&mut maps, build(&inputs(pos, vel, rot)), true, false);
     assert!(!maps.camera.follows_me(), "the request to stop following was undone by the opening");
     assert!(maps.pending.is_empty());
+}
+
+/// THE HULL, which does not go round with your ring, is where the picture has it: its middle put back from the render frame
+/// (the home's axes aboard, the world's off the ship), its attitude the one the ring's turn came on top of.
+///
+/// Seen red 2027-01-01 with the middle left in the render frame's axes: "aboard: [30000300, 2300, -29000000]".
+#[test]
+fn the_hull_hangs_where_it_is_drawn() {
+    let (hull_rot, pos) = (DQuat::from_rotation_y(0.8), DVec3::new(3.0e7, 0.0, -2.9e7));
+    let rot = hull_rot * DQuat::from_rotation_x(2.1);
+    let middle = DVec3::new(300.0, 2_300.0, 0.0);
+    let mut i = inputs(pos, DVec3::ZERO, rot);
+    (i.hull, i.hull_rot) = (Some((middle, 6_000.0)), hull_rot);
+    let hull = build(&i).hull.expect("the hull");
+    assert_eq!((hull.rot, hull.span_m), (hull_rot, 6_000.0));
+    assert!((hull.middle_m - (pos + rot * middle)).length() < 1e-6, "aboard: {}", hull.middle_m);
+    (i.riding, i.aboard, i.ship_world_pos) = (false, false, DVec3::new(7.0e6, 0.0, 0.0));
+    let hull = build(&i).hull.expect("the hull");
+    assert!((hull.middle_m - (DVec3::new(7.0e6, 0.0, 0.0) + middle)).length() < 1e-6, "off the ship: {}", hull.middle_m);
 }

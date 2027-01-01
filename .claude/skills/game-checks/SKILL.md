@@ -48,6 +48,8 @@ vantages re-staged on the ring home: `docs/ai/game-boots.md`, "Parked rigs and v
 
 ## Reading the results
 
+- "gave way to the operator's game" (exit code 75): one of theirs opened while the check ran, so it closed its own.
+  Neither a pass nor a failure: run it again when theirs has been closed for a few minutes.
 - A boot problem: `%APPDATA%/HumanityOS/logs/game.log` and `game-crash.log` first; the panic hook
   always writes the cause there.
 - Screenshots are PNGs: open them with the Read tool and look. A check whose only evidence is its
