@@ -13,7 +13,7 @@ use crate::crowd_nav::{Footprint, BODY_RADIUS_M};
 use crate::door_panels::{feet_reach_door, ship_panel_placements, PanelPlacement};
 use crate::machines::MachineHome;
 use crate::ship_structure::{CorridorAxis, ShipStructure};
-use crate::wall_collision::{ship_sight_segments, ship_wall_segments, sight_blocked, WallSegment, EYE_HEIGHT_M};
+use crate::wall_collision::{shared_walls, ship_sight_segments, ship_wall_segments, sight_blocked, WallSegment, EYE_HEIGHT_M};
 use glam::{Vec2, Vec3};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -293,6 +293,17 @@ fn the_square_s_ways_and_places_are_found_where_they_are_built() {
     assert!(round.iter().all(|s| (s.at - Vec2::new(middle, 35.0)).abs().max_element() > 2.2), "outside its rim: {round:?}");
 }
 
+/// The walls every game has near the town centre, from its corner and to the millimetre, in words.
+fn walls_round(w: &World) -> std::collections::BTreeSet<String> {
+    let (min, max) = day().ground;
+    let near = |p: (f32, f32)| p.0 > min.0 - 2.0 && p.0 < max.0 + 2.0 && p.1 > min.1 - 2.0 && p.1 < max.1 + 2.0;
+    let of = |s: &WallSegment| {
+        let m = s.moved(-w.corner);
+        (near(m.a) || near(m.b)).then(|| format!("{:.3?} to {:.3?}, {:.3} thick, {:.3} to {:.3}, {:?}", m.a, m.b, m.half_thickness, m.y0, m.y1, m.kind))
+    };
+    shared_walls(&w.ship).iter().filter_map(of).collect()
+}
+
 /// THE ONE RULE EVERYTHING RESTS ON: a computer whose player has another home, whose ship stands somewhere
 /// else, and which looked at other moments first, has the same people at the same places, to the bit.
 #[test]
@@ -301,6 +312,9 @@ fn two_computers_put_the_same_people_at_the_same_places() {
     assert!(mine.corner.distance(theirs.corner) > 1000.0, "the two games have the town centre in two places, or this shows nothing");
     assert_eq!(mine.ground.ways, theirs.ground.ways);
     assert_eq!(mine.ground.spots, theirs.ground.spots);
+    let (here, there) = (walls_round(mine), walls_round(&theirs));
+    let other: Vec<&String> = here.symmetric_difference(&there).take(12).collect();
+    assert!(other.is_empty(), "walls only one of the two has: {other:#?}");
     assert!(mine.ground == theirs.ground, "the two walking maps differ");
     let t = at_hour(17.4);
     let mut other = town_on(&theirs.ground, 1.0);

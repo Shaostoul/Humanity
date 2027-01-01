@@ -35,6 +35,8 @@
         (id: "wardrobe_1", room: "room-bedroom", offset: (-0.25, 3.0, -0.863), rotation: 0.0),
     ],
     body: (
+        // Its fences are of timber boards, until its person picks a look on the page Home.
+        finishes: {"fence": "boards"},
         width: 34.0,
         depth: 55.0,
         height: 6.0,
