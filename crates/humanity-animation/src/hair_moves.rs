@@ -463,6 +463,41 @@ mod tests {
         assert!(not > 0.05, "a tram nobody told the hair of moves its tips {:.1} cm: this test sees nothing", not * 100.0);
     }
 
+    /// HAIR TRAILS A WALK (2026-12-31; the operator on 28 Dec: "The hair doesn't respond to moving."): the ends of hair 40 cm long stay
+    /// centimetres behind somebody who walks and much further behind one who runs, as far at 20 frames a second as at 60; and they hang
+    /// down again once that one stands.
+    #[test]
+    fn hair_trails_a_walk() {
+        let behind = |speed: f32, fps: u32| -> [f32; 2] {
+            let (rig, _, _) = rig();
+            let (mut s, mut still) = (HairState::default(), HairState::default());
+            let dt = 1.0 / fps as f32;
+            // (A walk bobs, twice a second.)
+            let at = |i: u32| Vec3::new(0.0, 0.02 * (i as f32 * dt * 4.0 * std::f32::consts::PI).sin(), speed * i as f32 * dt);
+            let mut mean = 0.0;
+            for i in 0..4 * fps {
+                s.step(&rig, &def(), &frame(Quat::IDENTITY, at(i), dt));
+                still.step(&rig, &def(), &frame(Quat::IDENTITY, Vec3::ZERO, dt));
+                if i >= 2 * fps {
+                    let off: f32 = tips(&rig, &s).iter().zip(tips(&rig, &still)).map(|(a, b)| b.z - (a.z - at(i).z)).sum();
+                    mean += off / (rig.guides.len() as u32 * 2 * fps) as f32;
+                }
+            }
+            let stop = at(4 * fps - 1);
+            (0..3 * fps).for_each(|_| s.step(&rig, &def(), &frame(Quat::IDENTITY, stop, dt)));
+            let after = tips(&rig, &s).iter().zip(tips(&rig, &still)).map(|(a, b)| (*a - stop).distance(b)).fold(0.0, f32::max);
+            [mean, after]
+        };
+        for (speed, least, most) in [(1.4, 0.02, 0.14), (5.0, 0.08, 0.35)] {
+            let (slow, fast) = (behind(speed, 20), behind(speed, 60));
+            eprintln!("at {speed} m/s the ends are {:.1} cm behind at 20 frames a second, {:.1} at 60; {:.1} and {:.1} from rest after it", slow[0] * 100.0, fast[0] * 100.0, slow[1] * 100.0, fast[1] * 100.0);
+            for [mean, after] in [slow, fast] {
+                assert!((least..most).contains(&mean) && after < 0.01, "at {speed} m/s {mean} m behind, {after} m from rest after it");
+            }
+            assert!((slow[0] - fast[0]).abs() < 0.3 * fast[0], "{slow:?} {fast:?}");
+        }
+    }
+
     /// HAIR AT REST LIES AS IT WAS COMBED: each point of it, moved by its joints, is where it was made, however long one waits.
     #[test]
     fn hair_at_rest_stays_as_it_was_combed() {
