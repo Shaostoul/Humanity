@@ -208,7 +208,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, role:
                 form_under(ui, theme, &mut ed, &mut press, &icons_offered, ("giving.line", &l.id, Some(&s.id)), today);
             }
             if widgets::Button::secondary(t("giving_admin.add_line")).hint("giving_admin.add_line_hint").show(ui, theme) {
-                let month = date_string(today)[..7].to_string();
+                let month = humanity_core::text::prefix(&date_string(today), 7).to_string();
                 ed.form = Some(Form { action: "giving.line", title: "giving_admin.add_line", values: values([("step", &s.id), ("every", "month"), ("as_of", &month)]) });
             }
             form_under(ui, theme, &mut ed, &mut press, &icons_offered, ("giving.line", "", Some(&s.id)), today);

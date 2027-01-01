@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use humanity_protocol::giving::{check_steps, check_wishes, Giving, Step, Wish};
 
 use crate::gui::GuiState;
-use crate::net::http;
+use crate::net::http::{self, RequestExt};
 
 /// How long an answer is shown before the server is asked again, and how soon after no answer.
 const AGAIN: Duration = Duration::from_secs(300);
