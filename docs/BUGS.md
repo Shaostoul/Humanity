@@ -13442,3 +13442,13 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 **Fix:** `src/engine/showroom_stage.rs` and `data/showroom/stage.ron`: five lamps that go round with the camera, so the side you look at is the lit one,
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
+
+## BUG-NEW-9: Two of the town's people stood in one spot at the top of the station's stair (fixed 2026-12-31)
+
+- **Seen**: `nobody_stands_in_a_wall_or_in_another_person` went red on GitHub with the doors plan's doors in the town ("1126 (errand 4) and 5382
+  (errand 4) stand 0.13 m apart"). The doors only moved the walks a little; the hole was there before.
+- **Cause**: the plan of the town's day (`town_life/plan.rs`, `mended`) makes somebody wait on the last open floor before whoever is in their way, and
+  then looked for others only from 12 seconds before that meeting. On a stair nobody can wait, so the wait is at its top, more than 12 seconds
+  earlier, and whoever walked through them there was never found.
+- **Fix**: each mend is looked at from the moment it changes anything.
+- **Guard**: that test, over twenty minutes of a busy evening and twelve of the night.
