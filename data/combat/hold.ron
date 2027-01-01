@@ -16,10 +16,13 @@
     lost_at: 0.25,
     // How much one person standing an hour takes, when people outnumber aliens. JUDGEMENT.
     take_per_person_hour: 0.10,
+    // How many people on one street count. More than this do not take it faster. JUDGEMENT.
+    most_count: 6,
     // How much one alien standing an hour takes back, when aliens outnumber people. JUDGEMENT.
     lose_per_alien_hour: 0.08,
-    // When nobody stands there, how much goes back each hour. JUDGEMENT. Slow: from held to the
-    // floor is about a day.
+    // When nobody stands there, how much goes back each hour, toward the ring's own start.
+    // JUDGEMENT. Slow: from held to the floor on ring 2 is about a day. Ring 1 starts held, so
+    // an empty street stays held.
     back_per_hour: 0.03,
     // Going back never falls past this, once people have raised the street. JUDGEMENT. Few people
     // returning still have a foothold, and still have work to reach held_at.

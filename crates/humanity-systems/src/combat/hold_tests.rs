@@ -20,6 +20,7 @@ fn the_shipped_hold_file_reads() {
     assert_eq!(rules.towns, 8);
     assert_eq!((rules.first_ring, rules.first_town), (2, 1), "the first task of the back ring");
     assert!(rules.few >= 1);
+    assert!(rules.most_count >= rules.few);
     assert!(rules.floor <= rules.lost_at);
     assert!(rules.lost_at < rules.held_at);
 }
@@ -45,8 +46,8 @@ fn ring_2_town_1_starts_lost_and_ring_1_starts_held() {
 fn more_people_take_a_street_faster_hour_by_hour() {
     let rules = shipped();
     let start = rules.start(2);
-    let two = hour_by_hour(&rules, start, crowd(2, 0), 4);
-    let four = hour_by_hour(&rules, start, crowd(4, 0), 4);
+    let two = hour_by_hour(&rules, 2, start, crowd(2, 0), 4);
+    let four = hour_by_hour(&rules, 2, start, crowd(4, 0), 4);
     assert_eq!(two.len(), 4);
     assert_eq!(four.len(), 4);
     for hour in 1..=4 {
@@ -66,12 +67,12 @@ fn more_people_take_a_street_faster_hour_by_hour() {
 fn standing_longer_takes_a_street() {
     let rules = shipped();
     let start = rules.start(2);
-    let one = after_hours(&rules, start, crowd(4, 0), 1.0);
+    let one = after_hours(&rules, 2, start, crowd(4, 0), 1.0);
     assert_ne!(who(&rules, one), Holds::People, "one hour with four people is not yet held");
     let mut hours = 1u32;
     let mut hold = start;
     while who(&rules, hold) != Holds::People && hours < 48 {
-        hold = after_hours(&rules, hold, crowd(4, 0), 1.0);
+        hold = after_hours(&rules, 2, hold, crowd(4, 0), 1.0);
         hours += 1;
     }
     assert_eq!(who(&rules, hold), Holds::People, "standing long enough holds the street");
@@ -85,7 +86,7 @@ fn standing_longer_takes_a_street() {
 fn aliens_standing_there_lose_the_street_hour_by_hour() {
     let rules = shipped();
     let start = 1.0;
-    let hours = hour_by_hour(&rules, start, crowd(0, 4), 6);
+    let hours = hour_by_hour(&rules, 2, start, crowd(0, 4), 6);
     assert_eq!(hours.len(), 6);
     let mut last = start;
     for row in &hours {
@@ -105,8 +106,8 @@ fn aliens_standing_there_lose_the_street_hour_by_hour() {
 fn when_nobody_stands_it_goes_back_slowly_hour_by_hour() {
     let rules = shipped();
     let start = 1.0;
-    let empty = hour_by_hour(&rules, start, crowd(0, 0), 8);
-    let aliens = hour_by_hour(&rules, start, crowd(0, 4), 8);
+    let empty = hour_by_hour(&rules, 2, start, crowd(0, 0), 8);
+    let aliens = hour_by_hour(&rules, 2, start, crowd(0, 4), 8);
     assert_eq!(empty.len(), 8);
     let mut last = start;
     for (e, a) in empty.iter().zip(aliens.iter()) {
@@ -127,40 +128,76 @@ fn going_back_never_so_far_that_few_people_have_nothing_to_do() {
     let rules = shipped();
     let mut hold = 1.0;
     for _ in 0..80 {
-        hold = after_hours(&rules, hold, crowd(0, 0), 1.0);
+        hold = after_hours(&rules, 2, hold, crowd(0, 0), 1.0);
     }
     assert!((hold - rules.floor).abs() < 1e-9, "going back stopped at the floor, got {hold}");
     assert_eq!(who(&rules, hold), Holds::Aliens, "on the floor the street is lost");
     assert!(hold > rules.start_ring2, "the floor is a foothold above the start");
     let few = crowd(rules.few, 0);
-    let after_one = after_hours(&rules, hold, few, 1.0);
+    let after_one = after_hours(&rules, 2, hold, few, 1.0);
     assert!(after_one > hold, "few people still raise it");
     assert_ne!(who(&rules, after_one), Holds::People, "one hour of few people is not yet held: they still have work");
     let mut hours = 1u32;
     let mut now = after_one;
     while who(&rules, now) != Holds::People && hours < 48 {
-        now = after_hours(&rules, now, few, 1.0);
+        now = after_hours(&rules, 2, now, few, 1.0);
         hours += 1;
     }
     assert_eq!(who(&rules, now), Holds::People, "few people can hold the street again");
     assert!(hours > 1, "they still had work after the first hour");
 }
 
-/// FEW PEOPLE CAN HOLD A STREET AND NOT THE TOWN. A town needs more streets than few people can
-/// stand on at once.
+/// AN EMPTY WEEK ON RING 1: every street stays held, hour by hour. No aliens come there.
 ///
-/// RED 2027-01-01 with town_who always Neither, and streets_to_hold 0.
+/// RED 2027-01-01 with after_hours sending an empty street back whatever the ring.
 #[test]
-fn few_people_can_hold_a_street_and_not_the_town() {
+fn an_empty_week_on_ring_1_leaves_every_street_held() {
     let rules = shipped();
-    let need = streets_to_hold(&rules);
-    assert!(need > rules.few as u16, "a town needs {need} streets, more than few ({})", rules.few);
-    let mut streets = vec![rules.start(2); rules.streets as usize];
-    for street in streets.iter_mut().take(rules.few as usize) {
-        *street = 1.0;
+    let mut streets = vec![rules.start(1); rules.streets as usize];
+    for hour in 1..=168 {
+        for street in &mut streets {
+            *street = after_hours(&rules, 1, *street, crowd(0, 0), 1.0);
+        }
+        for (i, &hold) in streets.iter().enumerate() {
+            assert_eq!(who(&rules, hold), Holds::People, "hour {hour}, street {}: hold {hold}", i + 1);
+            assert!((hold - rules.start_ring1).abs() < 1e-9, "hour {hour}, street {}: hold {hold}", i + 1);
+        }
+        assert_eq!(town_who(&rules, &streets), Holds::People, "hour {hour}: ring 1 town still held");
     }
-    assert_eq!(who(&rules, streets[0]), Holds::People, "few people held the streets they stood on");
-    assert_ne!(town_who(&rules, &streets), Holds::People, "the town is not held");
+}
+
+/// FEW PEOPLE WALKING A WEEK NEVER HOLD THE TOWN. Twenty who share out the streets do.
+/// The crowd does the work: nobody writes 1.0 onto a street by hand.
+///
+/// RED 2027-01-01 with the old test writing 1.0 into three streets.
+#[test]
+fn few_people_walking_a_week_never_hold_the_town_and_twenty_sharing_do() {
+    let rules = shipped();
+    let week = 168u32;
+    let mut few_town = vec![rules.start(2); rules.streets as usize];
+    for hour in 0..week {
+        let mut standing = vec![0u32; rules.streets as usize];
+        for person in 0..rules.few {
+            let street = ((hour + person) % u32::from(rules.streets)) as usize;
+            standing[street] += 1;
+        }
+        for (i, street) in few_town.iter_mut().enumerate() {
+            *street = after_hours(&rules, 2, *street, crowd(standing[i], 0), 1.0);
+        }
+        assert_ne!(town_who(&rules, &few_town), Holds::People, "hour {}: few walking held the town", hour + 1);
+    }
+
+    let mut twenty = vec![rules.start(2); rules.streets as usize];
+    for _hour in 0..week {
+        let mut standing = vec![0u32; rules.streets as usize];
+        for person in 0..20u32 {
+            standing[(person % u32::from(rules.streets)) as usize] += 1;
+        }
+        for (i, street) in twenty.iter_mut().enumerate() {
+            *street = after_hours(&rules, 2, *street, crowd(standing[i], 0), 1.0);
+        }
+    }
+    assert_eq!(town_who(&rules, &twenty), Holds::People, "twenty sharing the streets hold the town");
 }
 
 /// A TOWN IS HELD WHEN ENOUGH STREETS ARE HELD, and lost when enough are lost.
@@ -180,6 +217,20 @@ fn a_town_is_held_when_enough_streets_are_held() {
     assert_ne!(town_who(&rules, &streets), Holds::People, "one street short: the town is not held");
 }
 
+/// MORE PEOPLE THAN THE STREET COUNTS DO NOT TAKE IT FASTER.
+///
+/// RED 2027-01-01 with take_per_person_hour counting every person on the street.
+#[test]
+fn more_people_than_the_street_counts_do_not_take_it_faster() {
+    let rules = shipped();
+    let start = rules.start(2);
+    let counted = after_hours(&rules, 2, start, crowd(rules.most_count, 0), 1.0);
+    let crowd_of_a_hundred = after_hours(&rules, 2, start, crowd(100, 0), 1.0);
+    assert!((counted - crowd_of_a_hundred).abs() < 1e-9, "a hundred counted as {}: {counted} vs {crowd_of_a_hundred}", rules.most_count);
+    let fewer = after_hours(&rules, 2, start, crowd(rules.most_count.saturating_sub(1).max(1), 0), 1.0);
+    assert!(counted > fewer, "up to most_count, more people still take it faster");
+}
+
 /// A BROKEN FILE IS REFUSED.
 ///
 /// RED 2027-01-01 with from_ron accepting a file whose lost_at sits above held_at.
@@ -187,7 +238,7 @@ fn a_town_is_held_when_enough_streets_are_held() {
 fn a_broken_hold_file_is_refused() {
     let bad = r#"(
         start_ring1: 1.0, start_ring2: 0.0, held_at: 0.25, lost_at: 0.75,
-        take_per_person_hour: 0.10, lose_per_alien_hour: 0.08, back_per_hour: 0.03,
+        take_per_person_hour: 0.10, most_count: 6, lose_per_alien_hour: 0.08, back_per_hour: 0.03,
         floor: 0.20, few: 3, town_held_share: 0.5, streets: 37, towns: 8,
         first_ring: 2, first_town: 1,
     )"#;

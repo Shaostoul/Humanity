@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3062 Rust files (1,293,352 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,567 lines) under `web/`.
+3062 Rust files (1,293,419 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,567 lines) under `web/`.
 
 ## Folders
 
@@ -767,7 +767,7 @@
 
 - `damage.rs` (45): Damage types and resistance calculations. Main items: DamageType, With, DamageEvent.
 - `effects.rs` (32): Status effects with duration, buffs, debuffs, damage-over-time. Main items: StatusEffect.
-- `hold.rs` (190): A PLACE HELD OR LOST (2027-01-01; docs/design/combat-on-two-rings.md, piece B2): who holds a street and a town, by how many stand there and for how long. Main items: Holds, Crowd, Hold, Hour, who, after_hours, hour_by_hour, town_who (+3 more).
+- `hold.rs` (206): A PLACE HELD OR LOST (2027-01-01; docs/design/combat-on-two-rings.md, piece B2): who holds a street and a town, by how many stand there and for how long. Main items: Holds, Crowd, Hold, Hour, who, after_hours, hour_by_hour, town_who (+3 more).
 - `many.rs` (381): MANY ATTACKERS (2027-01-01; docs/design/combat-on-two-rings.md, piece B1): a measured answer to how many attackers one server step can bear. Main items: Many, Part, Counted, measure_all, FILE.
 - `mod.rs` (817): Combat system, damage processing, hit detection, death, status effects. Main items: Weapon, CombatSystem, faced_creature, faced_person, feet_of, can_be_struck, player_swing, TARGET_BODY_M (+2 more).
 - `places.rs` (266): HARM BY PLACE (2027-01-01; docs/design/combat-on-two-rings.md, piece P1): for a spot on the ship, whether guns fire there and whether a person may be hurt. Main items: Guns, Aliens, Hurt, Row, Places, Spot, HarmHere, harm_by_place (+2 more).

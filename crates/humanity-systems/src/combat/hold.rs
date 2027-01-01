@@ -37,6 +37,7 @@ pub struct Hold {
     pub held_at: f64,
     pub lost_at: f64,
     pub take_per_person_hour: f64,
+    pub most_count: u32,
     pub lose_per_alien_hour: f64,
     pub back_per_hour: f64,
     pub floor: f64,
@@ -90,6 +91,12 @@ impl Hold {
         if !(self.take_per_person_hour.is_finite() && self.take_per_person_hour > 0.0) {
             return Err("hold.ron: take_per_person_hour is a rate".into());
         }
+        if self.most_count == 0 {
+            return Err("hold.ron: most_count is at least one person".into());
+        }
+        if self.most_count < self.few {
+            return Err("hold.ron: most_count is at least few, so a few still count in full".into());
+        }
         if !(self.lose_per_alien_hour.is_finite() && self.lose_per_alien_hour > 0.0) {
             return Err("hold.ron: lose_per_alien_hour is a rate".into());
         }
@@ -128,22 +135,31 @@ pub fn who(rules: &Hold, hold: f64) -> Holds {
     }
 }
 
-/// The hold after `hours` with this crowd standing there.
-pub fn after_hours(rules: &Hold, hold: f64, crowd: Crowd, hours: f64) -> f64 {
+/// The hold after `hours` with this crowd standing there, on this ring.
+pub fn after_hours(rules: &Hold, ring: u8, hold: f64, crowd: Crowd, hours: f64) -> f64 {
     if !(hours.is_finite() && hours > 0.0) {
         return hold.clamp(0.0, 1.0);
     }
+    let people = crowd.people.min(rules.most_count);
     let mut next = hold;
-    if crowd.people > crowd.aliens {
-        let extra = (crowd.people - crowd.aliens) as f64;
+    if people > crowd.aliens {
+        let extra = (people - crowd.aliens) as f64;
         next += rules.take_per_person_hour * extra * hours;
-    } else if crowd.aliens > crowd.people {
-        let extra = (crowd.aliens - crowd.people) as f64;
+    } else if crowd.aliens > people {
+        let extra = (crowd.aliens - people) as f64;
         next -= rules.lose_per_alien_hour * extra * hours;
-    } else if crowd.people == 0 {
-        // Nobody stands there: it goes back slowly, and never past the floor once people
-        // have raised it. A street still at the start stays there.
-        if next > rules.floor {
+    } else if people == 0 {
+        // Nobody stands there: it goes back toward the ring's own start, and never past
+        // the floor. Ring 1 starts held, so an empty street stays held. Ring 2 falls to
+        // the floor once people have raised it; a street still at the start stays there.
+        let start = rules.start(ring);
+        if start >= rules.held_at {
+            if next < start {
+                next = (next + rules.back_per_hour * hours).min(start);
+            } else {
+                next = start;
+            }
+        } else if next > rules.floor {
             next = (next - rules.back_per_hour * hours).max(rules.floor);
         }
     }
@@ -151,11 +167,11 @@ pub fn after_hours(rules: &Hold, hold: f64, crowd: Crowd, hours: f64) -> f64 {
 }
 
 /// The hold and who holds it after each whole hour, from hour 1 through `hours`.
-pub fn hour_by_hour(rules: &Hold, hold: f64, crowd: Crowd, hours: u32) -> Vec<Hour> {
+pub fn hour_by_hour(rules: &Hold, ring: u8, hold: f64, crowd: Crowd, hours: u32) -> Vec<Hour> {
     let mut now = hold;
     let mut out = Vec::with_capacity(hours as usize);
     for hour in 1..=hours {
-        now = after_hours(rules, now, crowd, 1.0);
+        now = after_hours(rules, ring, now, crowd, 1.0);
         out.push(Hour { hour, hold: now, who: who(rules, now) });
     }
     out
