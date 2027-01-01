@@ -13,6 +13,8 @@
 
 pub mod damage;
 pub mod effects;
+/// Harm by place: whether guns fire here and whether a person may be hurt (combat-on-two-rings.md P1).
+pub mod places;
 
 use rand::RngExt;
 
