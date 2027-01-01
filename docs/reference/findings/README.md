@@ -1204,3 +1204,14 @@ what we will say about it.
   Meta's copyright line travel with the body, and nothing says that Meta takes part. Made from scans of real people;
   what Meta says about consent for the bodies was not found. Blender's human base meshes are CC0, its rig is not. Has
   the exact words for the credits. Not legal advice.
+- [`2027-01-01-thank-yous-for-tips.md`](2027-01-01-thank-yous-for-tips.md),
+  may people who tip be thanked with a name, a title or a cosmetic? A name on a list, with the person's yes, stays a tip
+  (Washington's tax office and the UK's say so). A cosmetic handed over for money is a sale: sales tax, registration,
+  buyers' rights. Giving the same for any amount and for work helps but does not settle it. What Patreon, GitHub
+  Sponsors, PayPal and Cash App say. Nothing for the HOS coin. Not legal advice.
+- [`2027-01-01-shop-commissions-in-the-app.md`](2027-01-01-shop-commissions-in-the-app.md),
+  may the app or the game link to real shops for a commission? Not Amazon: its terms bar installed programs and showing
+  its pages in our reader. eBay allows programs it approved in writing; other shops
+  looked at. The FTC's words for the
+  label and where it stands. Why we should never take the payment ourselves, and why the HOS coin must not be named as a
+  way to pay. Not legal advice.
