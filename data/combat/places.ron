@@ -1,0 +1,22 @@
+// HARM BY PLACE (2027-01-01; docs/design/combat-on-two-rings.md section 2; read by
+// crates/humanity-systems/src/combat/places.rs). A person can edit this in Notepad. The server and
+// the game both read it.
+//
+// Rings and towns are numbered as a person reads them: ring 1 is the front (bow), ring 2 the back
+// (stern); town 1 is Main Street's, then on round the ring, so town 5 stands opposite town 1.
+// The guns-side towns are a suggestion: change `towns` here, not the code.
+//
+// guns:  Away  they put themselves away
+//        Yes   they fire
+//        Every every weapon
+// aliens: Never / Yes / Match (as the match says)
+// hurt:   No / Yes / Match (inside the match only)
+// blast_knocks: a blast may knock you over, and still takes no health
+(
+    rows: [
+        (name: "Ring 1 quiet side", ring: Some(1), towns: [7, 8, 1, 2, 3], arena: false, guns: Away, aliens: Never, hurt: No, blast_knocks: false),
+        (name: "Ring 1 guns side", ring: Some(1), towns: [4, 5, 6], arena: false, guns: Yes, aliens: Never, hurt: No, blast_knocks: true),
+        (name: "Ring 2", ring: Some(2), towns: [], arena: false, guns: Yes, aliens: Yes, hurt: Yes, blast_knocks: false),
+        (name: "The Arena", ring: None, towns: [], arena: true, guns: Every, aliens: Match, hurt: Match, blast_knocks: false),
+    ],
+)

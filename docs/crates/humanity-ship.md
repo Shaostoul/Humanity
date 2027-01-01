@@ -30,7 +30,7 @@ shared ship's rules are the same on both sides.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 196 of 200.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 19, `test-support` 7.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 167.
-- **May be used by** (the plan): systems, relay, gui, engine, base, app, big-part. **Used today by:** engine 722, gui 271, relay 91, systems 85.
+- **May be used by** (the plan): systems, relay, gui, engine, base, app, big-part. **Used today by:** engine 722, gui 271, relay 93, systems 89.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 859 tests, and this runs exactly them, checked against every test's name:
 
@@ -43,7 +43,7 @@ just test-lib --crate humanity-ship
 | Item | References | From |
 |---|---:|---|
 | `room_types::RoomBounds` | 38 | gui 19, engine 16, systems 3 |
-| `ship_structure::ShipStructure` | 36 | engine 26, gui 4, relay 3, systems 3 |
+| `ship_structure::ShipStructure` | 37 | engine 26, gui 4, systems 4, relay 3 |
 | `machines::MachineHome` | 29 | engine 21, gui 4, systems 3, relay 1 |
 | `ship_structure` | 25 | engine 20, gui 2, relay 2, systems 1 |
 | `machines::PlacedMachine` | 17 | engine 17 |
@@ -55,10 +55,10 @@ just test-lib --crate humanity-ship
 | `starts` | 13 | relay 7, engine 4, gui 2 |
 | `home_structure::HomeStructure` | 12 | engine 10, gui 2 |
 | `wall_collision::WallSegment` | 12 | engine 12 |
+| `floor::Floor` | 11 | engine 6, systems 3, gui 1, relay 1 |
 | `home_structure` | 11 | gui 6, engine 4, systems 1 |
-| `ship_gen` | 11 | engine 7, systems 3, gui 1 |
 
-And 411 more items, 892 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
+And 411 more items, 897 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
 <!-- end generated -->
 
 ## Rules

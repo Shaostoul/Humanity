@@ -27,14 +27,18 @@ measured it at 5 to 6 mm from MHR's shape on the average. Blender's bodies (CC0)
 
 ## What we used, and what would ship
 
-Read in the People session's own notes and scripts on the research date (the finished files did not exist yet):
+Read in the People session's own notes and scripts on the research date, and confirmed by that session the same day
+(the finished files did not exist yet):
 
-- One archive, `mhr-assets-v1-lod1.zip` of release v1.2.2. Its SHA-256 on our disk equals the one GitHub states:
+- One archive, `mhr-assets-v1-lod1.zip`, the same file in releases v1.2.0, v1.2.1 and v1.2.2. Its SHA-256 on our disk
+  equals the one GitHub states:
   `2ce8cb91de90873ec80813a0c587344738496819ba3f09fefbc5393c40dc6e2e`.
 - From it, three lists of numbers: the base shape, its triangles, and the first 20 shape directions (the body's).
 - A script fits 20 values until MHR's figure has our body's pose and bone lengths, then lays our own points
-  (MakeHuman's, CC0) onto its surface. Head, hands and feet stay ours.
-- Left out: MHR's own mesh, its rig and skin weights, its faces and expressions, and its pose corrections.
+  (MakeHuman's, CC0) onto its surface, makes both sides alike and smooths in places. Head, hands, feet and bone
+  lengths stay ours. No picture or scan of a person goes in from our side.
+- Left out: MHR's own mesh, its rig and skin weights, its faces and expressions, and its pose corrections. None of MHR's
+  code ran, here or in the app.
 
 So what ships is **a shape derived from theirs, and none of their files**.
 
@@ -185,13 +189,19 @@ not the scans. On 10 February 2026 Meta wrote that it has no plan to publish the
 1. **The whole body file counts as made from MHR**, though our own points and our fitting are in it. One file with
    one licence is easier to obey than one file with two. The same goes for a slider whose movement starts or ends at
    MHR's shape.
-2. **Its own folder**, `assets/models/characters/mhr/`, so that `makehuman/` stays CC0 as its `SOURCE.md` says. If the
-   files must stay in `makehuman/`, that `SOURCE.md` has to name each one as Apache 2.0.
-3. **Mods and forks** keep `LICENSE.txt` and `SOURCE.md` with the body and add a line on what they changed. Apache
+2. **The files may stay in `assets/models/characters/makehuman/`**, where the game reads them, if two files beside them
+   (`MHR-LICENSE.txt`, `MHR-SOURCE.md`) name each one. Every sentence that calls them CC0 has to change too (below).
+   A folder of their own would be tidier, but the licence does not ask for it.
+   - **Counted as made from MHR:** the bodies' files, the sliders worked out anew on them (`makehuman_details.bin`), and
+     the two small files that hold the movement of our points, in the repository only.
+   - **Counted too, if cut from the new body's own skin:** swimwear. Its `SOURCE.md` says it is CC0 "like the body it is
+     cut from", which would no longer be true.
+   - **Not counted:** clothes of our own shape that only hang on our points, and the skin pictures. They are
+     MakeHuman's pictures (CC0), and take from the body only where the plain part ends.
+3. **Mods and forks** keep `MHR-LICENSE.txt` and `MHR-SOURCE.md` with the body and add a line on what they changed. Apache
    asks for no more: a changed body may be passed on under other terms.
 4. **Pictures, films and posts** that show the body need no line of their own. The credits are enough.
-5. **The website** sends no body to anybody today. If it ever does, `LICENSE.txt` and
-   `SOURCE.md` go beside the file there too.
+5. **The website** sends no body to anybody today. If it ever does, the same two files go beside it there too.
 6. **Privacy.** What ships is one shape for each sex, fitted to our own proportions, with our own head, hands and
    feet. No scan, no name, no face and no row about a person is in it. We see no person who could be recognised.
 7. **Before MHR's head, hands or expressions are ever used, read finding 8 again**: the head's consent form speaks of
@@ -203,30 +213,37 @@ not the scans. On 10 February 2026 Meta wrote that it has no plan to publish the
 
 `THIRD-PARTY-NOTICES.txt` is **not** the place: `scripts/gen-third-party-notices.js` writes it from the code packages
 and would throw away a line added by hand. Models are credited in the five places below, and every download already
-carries all of them (`scripts/lib/release-files.js`). Replace `<file>` with the real names. If MHR is not shipped in
-the end, add none of this.
+carries all of them (`scripts/lib/release-files.js`). If a file's name changes, change it here as well. If MHR is not
+shipped in the end, add none of this.
 
-**1. `assets/models/characters/mhr/LICENSE.txt`**: the archive's own `LICENSE.txt`, unchanged.
+**1. `assets/models/characters/makehuman/MHR-LICENSE.txt`**: the archive's own `LICENSE.txt`, unchanged.
 
-**2. `assets/models/characters/mhr/SOURCE.md`**
+**2. `assets/models/characters/makehuman/MHR-SOURCE.md`**
 
 ```
 # The bodies made from MHR: where they come from
 
-The files in this folder are derived from MHR (Momentum Human Rig).
+The files named below are derived from MHR (Momentum Human Rig).
 Copyright (c) Meta Platforms, Inc. and affiliates.
-Licensed under the Apache License, Version 2.0. The full text is in LICENSE.txt beside this file, and at
+Licensed under the Apache License, Version 2.0. The full text is in MHR-LICENSE.txt beside this file, and at
 https://www.apache.org/licenses/LICENSE-2.0
 
 HumanityOS CHANGED the work. None of MHR's own files is here. From `lod1.npz` we took the base shape, its triangles
-and the 20 body shape directions, set them to our bodies' pose and proportions, and moved the points of our own body
-(MakeHuman's base mesh, CC0) onto the surface that came out. The head, the hands and the feet are not MHR's. MHR's
-mesh, rig, skin weights, expressions and pose corrections were not used.
+and the 20 body shape directions, set them to our bodies' pose and proportions, moved the points of our own body
+(MakeHuman's base mesh, CC0) onto the surface that came out, made both sides alike and smoothed in places. The head,
+the hands, the feet and the bone lengths are not MHR's. MHR's rig, skin weights, expressions and pose corrections
+were not used.
 
-Files made this way: <file>, <file>
+Files made this way, in this folder:
 
-These files are under the Apache License 2.0 as a whole, our changes included. They are not CC0, unlike the
-MakeHuman files they were fitted from.
+- makehuman_female.gltf, makehuman_female.bin, makehuman_female.base.bin
+- makehuman_male.gltf, makehuman_male.bin, makehuman_male.base.bin
+- makehuman_details.bin
+
+and in the public repository only: <the two movement files under scripts/body/>
+
+These files are under the Apache License 2.0 as a whole, our changes included. They are not CC0, unlike
+everything else in this folder.
 
 Meta has no part in HumanityOS and does not endorse it. Provided as is, without warranties of any kind
 (Apache License 2.0, section 7).
@@ -236,26 +253,40 @@ Meta has no part in HumanityOS and does not endorse it. Provided as is, without 
 - Neither the archive nor the repository has a NOTICE file (looked 1 January 2027)
 - Research: docs/reference/findings/2027-01-01-mhr-body-licence.md
 
-If you change these files and pass them on: keep LICENSE.txt and this file, and say what you changed.
+If you change these files and pass them on: keep MHR-LICENSE.txt and this file, and say what you changed.
 ```
 
-A `.gltf` made from MHR can also carry it inside, in `asset.copyright`: `Derived from MHR, Copyright (c) Meta Platforms,
-Inc. and affiliates, Apache License 2.0, changed by HumanityOS`.
+**The same fact in the places that say CC0 today.** Scripts write most of them, so change the script, or the next run
+puts the old words back:
+
+- `scripts/gen-makehuman-body.js`, the `copyright` line that goes into both `.gltf` files: `Body shape derived from MHR,
+  Copyright (c) Meta Platforms, Inc. and affiliates, Apache License 2.0; base mesh, skeleton and weights from MakeHuman,
+  CC0 1.0; changed by HumanityOS`.
+- The "Licence" part of `SOURCE.md` (same script) and of `LOOK-SOURCE.md` (`scripts/gen-makehuman-look.js`), one more
+  sentence: `Not CC0: the files named in MHR-SOURCE.md. Their shape is derived from MHR (Copyright (c) Meta Platforms, Inc.
+  and affiliates) and they are under the Apache License 2.0 (MHR-LICENSE.txt).`
+- The two movement files under `scripts/body/`, in a first line or a `licence` field (else in a `README.md` beside them):
+  `Derived from MHR, Copyright (c) Meta Platforms, Inc. and affiliates, Apache License 2.0; changed by HumanityOS. Licence
+  text and changes: assets/models/characters/makehuman/MHR-LICENSE.txt and MHR-SOURCE.md.` The maker scripts themselves
+  are ours (AGPL).
+- Swimwear made again on the new bodies: the same sentence in `assets/models/characters/swim/SOURCE.md`, in the place of
+  its CC0 words (`scripts/gen-swimwear.js` writes them).
 
 **3. `LICENSES.md`**, a section after the one on the bodies and their clips
 
 ```
 ## The bodies' shape (MHR, Apache License 2.0)
 
-`assets/models/characters/mhr/` is derived from **MHR (Momentum Human Rig)**
+The bodies and their sliders in `assets/models/characters/makehuman/` (`MHR-SOURCE.md` there names each
+file) are derived from **MHR (Momentum Human Rig)**
 (<https://github.com/facebookresearch/MHR>, release v1.2.2), "Copyright (c) Meta Platforms, Inc. and
 affiliates.", licensed under the **Apache License 2.0** (<https://www.apache.org/licenses/LICENSE-2.0>).
 HumanityOS changed it: our own body's points (MakeHuman, CC0) were moved onto MHR's surface, and none of
 MHR's own files is shipped. As section 4 of the licence asks, its text travels beside the files
-(`LICENSE.txt`) and the changes are stated in `SOURCE.md`. MHR publishes no NOTICE file.
+(`MHR-LICENSE.txt`) and the changes are stated in `MHR-SOURCE.md`. MHR publishes no NOTICE file.
 
 These files are NOT public domain, unlike the MakeHuman files beside them. In a fork, a mod, a release
-archive or a website, keep `LICENSE.txt` and `SOURCE.md` with them and say what you changed. The licence
+archive or a website, keep `MHR-LICENSE.txt` and `MHR-SOURCE.md` with them and say what you changed. The licence
 grants no trademark rights: Meta's name appears only to say where the shape came from, and Meta does not
 endorse HumanityOS. The research, quoted and dated:
 `docs/reference/findings/2027-01-01-mhr-body-licence.md`.
@@ -272,7 +303,7 @@ endorse HumanityOS. The research, quoted and dated:
             notice: "Body shape derived from MHR (Momentum Human Rig), Copyright (c) Meta Platforms, Inc. and affiliates, Apache License 2.0; changed by HumanityOS. Meta does not endorse HumanityOS.",
             url: "https://github.com/facebookresearch/MHR",
             attribution_required: true,
-            shown_in: ["Credits", "The bodies' folder (LICENSE.txt and SOURCE.md)"],
+            shown_in: ["Credits", "The bodies' folder (MHR-LICENSE.txt and MHR-SOURCE.md)"],
         ),
 ```
 
@@ -282,11 +313,12 @@ endorse HumanityOS. The research, quoted and dated:
 - **MHR, Momentum Human Rig** (https://github.com/facebookresearch/MHR) - the shape of the female and
   male bodies, Copyright (c) Meta Platforms, Inc. and affiliates, Apache License 2.0. Changed by
   HumanityOS: our own body's points were moved onto its surface (release v1.2.2; the changes in
-  `assets/models/characters/mhr/SOURCE.md`, the licence text beside it). Not public domain. Meta does
+  `assets/models/characters/makehuman/MHR-SOURCE.md`, the licence text beside it). Not public domain. Meta does
   not endorse HumanityOS. Thank you for publishing it openly.
 ```
 
-MakeHuman's own credit stays: the points, the skeleton, the weights, the head, the hands and the feet are still its.
+The section on MakeHuman in `LICENSES.md` opens by calling that whole folder CC0. Add there: `Not CC0: the files named in
+MHR-SOURCE.md (the next section).` MakeHuman's own credit stays: the points, the skeleton, the weights, the head, the hands and the feet are still its.
 
 **If Blender's bodies are used later**, nothing is owed. By the house rule they are credited all the same: `Human Base
 Meshes v1.4.1 by Blender Studio and the Blender community (CC0 1.0), https://www.blender.org/download/demo-files/`.
