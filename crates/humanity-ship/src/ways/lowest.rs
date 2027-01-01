@@ -98,7 +98,7 @@ pub struct Lowest {
     /// The hall under the towns' street.
     pub middle_hall: usize,
     /// A cell's size along the ring and round it, and where the first row begins.
-    cell: (f64, f64),
+    pub(super) cell: (f64, f64),
     row_x: Vec<f64>,
     /// Every how many avenues a tram runs, how many cells to a block, how many round.
     tram_every: u64,
