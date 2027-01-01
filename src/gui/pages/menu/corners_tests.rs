@@ -2119,6 +2119,9 @@ fn the_world_getting_ready_shows_in_plays_corner() {
 /// THE CHAT CORNER'S HINT NEVER LIES OVER ITS OPEN BOX (BUG-NEW-13, 2027-01-01): a press on the corner opens
 /// the box and leaves the pointer on the corner, and its hint stood across the line to write in. Shut, the
 /// hint stands by the corner as every corner's does.
+///
+/// Seen red 2027-01-01 on the corner before: "the hint [[1552.6 1338.0] - [2458.0 1388.0]] lies over the box
+/// Some([[2120.0 960.0] - [2560.0 1440.0]])".
 #[test]
 fn the_chat_corners_hint_keeps_off_its_open_box() {
     crate::config::keep_saves_off_disk();
