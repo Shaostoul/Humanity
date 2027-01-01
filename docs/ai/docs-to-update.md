@@ -27,13 +27,6 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-28, emergency numbers for 15 more countries in the report window (findings/2026-12-28-emergency-numbers-22-countries-and-a-second-look.md)
-
-`data/safety/outside_help.json`, the list the report window offers, still lacks 15 of the places in the table at the top of *First Aid
-Until Help Arrives*: Austria, Bangladesh, Belarus, Belgium, Cameroon, Côte d'Ivoire, Indonesia, Kazakhstan, Nepal, Portugal, Russia,
-Senegal, Switzerland, Tunisia and Ukraine. El Salvador's row there has 911 alone (132 and 913 are missing). A data file: the numbers
-and their sources are in the finding. Everything else of the day's entry is done.
-
 ### 2026-12-22, a server's books: what it costs and what comes in, at /money
 
 Left, and only this: `docs/outreach/for_funders_and_sponsors.md` ("The books, itemized") points at `/money` once
