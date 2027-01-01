@@ -21,7 +21,7 @@ static check cannot see.
 - **May use** (the plan): core, terrain, art. **Uses today** (references in non-test code): core 214, terrain 49, art 1.
 - **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** engine 715, gui 175, base 2.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 1,131 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
+- **Its lib tests:** 1,132 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
 ```
 just test-lib --crate humanity-engine renderer:: assets:: --skip gui::crossing_tests::assets:: --skip relay::storage::assets::

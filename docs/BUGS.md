@@ -13555,3 +13555,13 @@ The ghost is drawn from wherever the camera is, its smoke stood one picture's wa
 **Cause**: who hangs still was stood by the home ring's floor, which turns; a flight's picture has an up of its own.
 **Fix**: `Told::stands` (src/engine/ghost.rs) says where its head is: the picture's up in a flight, the floor's aboard.
 **Test**: `hanging_still_it_stands_upright_in_any_picture` in ghost_tests.rs.
+
+## BUG-903: star smoke glowed pink in black space and hid the ghost in it (FIXED 2027-01-01, found 2027-01-01)
+
+**Symptom**: on the fifth film's way through space the cloud behind the ghost was a glaring pink with no stars in it. Beside the ship, in full
+sunlight, the same cloud was dark violet, as it should be.
+**Root cause**: the light on the smoke follows the eye's exposure, as it must, and in black space the eyes open wide for the dark round
+them. The Sun on the cloud's thin edges was then many times what it is by day, and everything far beyond white turns pale.
+**Fix**: `most_light` in the smoke's file (4: a sunny day). Beyond it the light is held back, all lights alike: however much
+there is, at most a quarter brighter (`Seen::held`, `src/renderer/smoke.rs`). By day and in rooms nothing changed. Test: `the_smoke_does_not_burn_out_for_wide_open_eyes`;
+pictures: `star_smoke`, the four with `wide_eyes` in their names, two of them as it was.
