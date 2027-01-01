@@ -1,0 +1,336 @@
+//! THE CARTS IN THE GAME (2027-01-01, docs/design/ship-network.md section 4, step 1c). `humanity_ship::ways::carts` says where a cart is at
+//! a moment; this is where that meets a person: it waits for whoever stands in its way, its last trolley carries whoever steps up
+//! onto it, the rest of it is in the way, and it is drawn with the shelves it stops at and the crates it brings.
+//!
+//! THE MOMENT is the trams' (`Trams::now_s`), the relay's in a shared world, so nothing is sent for a cart. IT WAITS ON YOUR OWN SCREEN:
+//! a cart held up is behind its time by so many seconds (`Near::late_s`), goes a quarter faster afterwards until it is not, and is on
+//! time again for whoever comes by later. Two people may so see it a few metres apart for a while, which harms nothing.
+//!
+//! WHAT IT COSTS. Only the carts whose round comes within `REACH_M` are worked out, four of them at most, and nothing at all above
+//! the deck. A thing is one shape for everything painted and one for each of its lamps, so a cart is about ten draws and a shelf one.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use glam::{Quat, Vec3};
+use humanity_core::run_materials::srgb_to_linear;
+use humanity_ship::wall_collision::{SegmentKind, WallSegment, PLAYER_RADIUS};
+use humanity_ship::ways::carts::{CartAt, Carts, Moving, Rolls, Round};
+use humanity_ship::ways::halls::{self, Halls};
+use humanity_ship::ways::lowest::Lowest;
+
+use crate::engine::state::EngineState;
+use crate::engine::ways_look::{self, SEEN_FROM_M};
+use crate::renderer::light::RoomLight;
+use crate::renderer::RenderObject;
+
+/// The carts whose round comes this near to the eye are there, metres along the ship and round it.
+const REACH_M: (f64, f64) = (40.0, 120.0);
+/// How far carts and shelves are drawn.
+const SEEN_M: f32 = 220.0;
+const SHELVES_M: f32 = 75.0;
+const LAMPS_M: f32 = 30.0;
+/// What is this near is in the way.
+const WALLS_M: f32 = 8.0;
+/// How far ahead it looks for somebody, and over how many metres it slows down.
+const LOOKS_M: f32 = 2.6;
+const SLOWS_M: f32 = 1.2;
+/// How high the floor of the ride reaches round a foot on it.
+const ROUND_A_FOOT_M: f32 = 0.45;
+
+/// The carts near the player (`EngineState::carts`).
+#[derive(Default)]
+pub(crate) struct CartsAboard {
+    of: Option<(Arc<Moving>, Arc<Lowest>)>,
+    near: Vec<Near>,
+    /// What each thing is drawn with, for the files it was made from.
+    drawn: BTreeMap<String, Vec<(usize, usize)>>,
+    drawn_of: Option<(Arc<Moving>, Arc<Halls>)>,
+}
+
+/// One of them, as this screen has it.
+struct Near {
+    round: Round,
+    /// How far behind its time it is, seconds, and how fast its own time goes: 1, 0 while it waits.
+    late_s: f64,
+    pace: f64,
+    /// Its own time, and where it is then.
+    now_s: f64,
+    at: CartAt,
+    parts: Vec<Part>,
+}
+
+/// A piece of a cart: where the middle of its foot is and which way it points, now and a step before.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Part {
+    at: Vec3,
+    yaw: f32,
+    was: (Vec3, f32),
+}
+
+impl Part {
+    /// A place in the piece's own metres, in ship metres.
+    fn out(&self, p: Vec3) -> Vec3 {
+        self.at + Quat::from_rotation_y(self.yaw) * p
+    }
+
+    /// Where a foot that stood on it a step ago is now, if one did.
+    fn carried(&self, rolls: &Rolls, feet: Vec3) -> Option<Vec3> {
+        let own = Quat::from_rotation_y(-self.was.1) * (feet - self.was.0);
+        on_deck(rolls, own).then(|| self.out(own))
+    }
+}
+
+/// Whether a foot at `own`, in a piece's metres, stands on its floor.
+fn on_deck(rolls: &Rolls, own: Vec3) -> bool {
+    rolls.rides.is_some_and(|y| own.x.abs() < rolls.wide_m * 0.5 + 0.1 && own.z.abs() < rolls.long_m * 0.5 + 0.1 && (y - 0.1..y + 0.6).contains(&own.y))
+}
+
+impl Near {
+    fn new(carts: &Carts, round: Round, now_s: f64) -> Near {
+        let at = round.at(now_s);
+        let mut near = Near { round, late_s: 0.0, pace: 1.0, now_s, at, parts: Vec::new() };
+        near.place(carts);
+        near.parts.iter_mut().for_each(|p| p.was = (p.at, p.yaw));
+        near
+    }
+
+    fn place(&mut self, carts: &Carts) {
+        let was: Vec<Part> = std::mem::take(&mut self.parts);
+        self.parts = carts
+            .parts()
+            .enumerate()
+            .map(|(k, (back, _))| {
+                let (at, yaw) = self.round.place(self.at.along_m - f64::from(back));
+                Part { at, yaw, was: was.get(k).map_or((at, yaw), |p| (p.at, p.yaw)) }
+            })
+            .collect();
+    }
+
+    /// How far before it the first of `people` stands in its way, metres.
+    fn in_its_way(&self, carts: &Carts, people: &[Vec3]) -> Option<f32> {
+        let tug = &carts.train[0];
+        let (front, half) = (f64::from(tug.long_m) * 0.5, tug.wide_m * 0.5 + PLAYER_RADIUS + 0.05);
+        (0..=(LOOKS_M / 0.2) as i32).map(|k| k as f32 * 0.2).find(|ahead| {
+            let (p, _) = self.round.place(self.at.along_m + front + f64::from(*ahead));
+            people.iter().any(|q| (q.y - p.y).abs() < 1.2 && (q.x - p.x).hypot(q.z - p.z) < half)
+        })
+    }
+
+    /// `dt` seconds on, the ship's time now being `now_s`.
+    fn step(&mut self, carts: &Carts, people: &[Vec3], now_s: f64, dt: f64) {
+        let (waits, fastest) = (&carts.waits, carts.running.speed_m_s);
+        let wanted = match self.in_its_way(carts, people) {
+            Some(d) => f64::from((d - waits.before_m) / SLOWS_M).clamp(0.0, 1.0),
+            // It catches up, and comes out of it softly.
+            None => 1.0 + (self.late_s * 0.25).min(f64::from(waits.after) - 1.0),
+        };
+        let (slower, faster) = (f64::from(waits.brake_m_s2) / fastest * dt, carts.running.push_m_s2 / fastest * dt);
+        self.pace += (wanted - self.pace).clamp(-slower, faster);
+        // (A whole round behind it is on time again.)
+        self.late_s = (self.late_s + (1.0 - self.pace) * dt).max(0.0) % carts.every_s;
+        self.now_s = now_s - self.late_s;
+        self.at = self.round.at(self.now_s);
+        self.place(carts);
+    }
+}
+
+/// Once a step, before the walk (frame_walk_aboard.rs): the carts go on, and the player with the one they stand on.
+pub(crate) fn tick(state: &mut EngineState) {
+    let eye = state.camera.position;
+    let low = ways_look::lowest(state).filter(|l| l.under_the_deck(eye, SEEN_FROM_M)).cloned();
+    let (Some(low), Some(moving)) = (low, state.zone_view.moving()) else {
+        state.carts.near.clear();
+        return;
+    };
+    let (now, dt) = (state.trams.now_s(), f64::from(state.clock.clock_dt));
+    let people = crate::engine::town_life::the_others(state);
+    let feet = eye - Vec3::Y * state.controller.eye_height();
+    let build = &state.gui_state.build;
+    let here = state.camera.mode.walks_body() && !build.construction_active && !build.showroom_active && !state.controller.fly_mode;
+    state.carts.step(&low, &moving, eye, &people, now, dt);
+    let Some((to, turned)) = here.then(|| state.carts.carry(&moving.carts, feet)).flatten() else { return };
+    let moved = to - feet;
+    state.camera.position += moved;
+    if state.camera.mode == crate::renderer::camera::CameraMode::Orbit {
+        state.camera.orbit_target += moved;
+    }
+    // They look the way they looked on the cart, and did not walk this.
+    state.camera.yaw -= turned;
+    state.prev_stride_cam += moved;
+}
+
+impl CartsAboard {
+    fn step(&mut self, low: &Arc<Lowest>, moving: &Arc<Moving>, eye: Vec3, people: &[Vec3], now: f64, dt: f64) {
+        let carts = &moving.carts;
+        let same = humanity_core::reuse::enabled() && self.of.as_ref().is_some_and(|(m, l)| Arc::ptr_eq(m, moving) && Arc::ptr_eq(l, low));
+        let want = Round::near(carts, low, eye, REACH_M);
+        self.near.retain_mut(|n| {
+            if !same {
+                match Round::of(carts, low, n.round.which, None) {
+                    Some(round) => n.round = round,
+                    None => return false,
+                }
+            }
+            want.contains(&n.round.which)
+        });
+        if !same {
+            self.of = Some((moving.clone(), low.clone()));
+        }
+        for which in want {
+            if self.near.iter().all(|n| n.round.which != which) {
+                self.near.extend(Round::of(carts, low, which, None).map(|r| Near::new(carts, r, now)));
+            }
+        }
+        for n in &mut self.near {
+            n.step(carts, people, now, dt);
+        }
+    }
+
+    /// Where a body whose feet stood on a cart a step ago is now, and how far it was turned, radians.
+    fn carry(&self, carts: &Carts, feet: Vec3) -> Option<(Vec3, f32)> {
+        self.parts(carts).find_map(|(part, rolls)| {
+            let to = part.carried(rolls, feet)?;
+            let turned = (part.yaw - part.was.1 + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;
+            (to != feet).then_some((to, turned))
+        })
+    }
+
+    fn parts<'a>(&'a self, carts: &'a Carts) -> impl Iterator<Item = (&'a Part, &'a Rolls)> {
+        self.near.iter().flat_map(|n| n.parts.iter().zip(&carts.train))
+    }
+
+    fn moving(&self) -> Option<&Moving> {
+        self.of.as_ref().map(|(m, _)| m.as_ref())
+    }
+}
+
+/// What a foot stands on, on a cart: a piece of its floor round everybody who is over it (trams.rs `built_aboard`).
+pub(crate) fn floors(state: &EngineState) -> Vec<(Vec3, Vec3)> {
+    let Some(moving) = state.carts.moving().filter(|_| !state.carts.near.is_empty()) else { return Vec::new() };
+    let mut people = crate::engine::town_life::the_others(state);
+    people.push(state.camera.position - Vec3::Y * state.controller.eye_height());
+    let mut out = Vec::new();
+    for (part, rolls) in state.carts.parts(&moving.carts) {
+        let Some(y) = rolls.rides else { continue };
+        for p in &people {
+            let own = Quat::from_rotation_y(-part.yaw) * (*p - part.at);
+            if own.x.abs() < rolls.wide_m * 0.5 && own.z.abs() < rolls.long_m * 0.5 && (-0.3..y + 1.5).contains(&own.y) {
+                let top = Vec3::new(p.x, part.at.y + y, p.z);
+                out.push((top - Vec3::new(ROUND_A_FOOT_M, y, ROUND_A_FOOT_M), top + Vec3::new(ROUND_A_FOOT_M, 0.0, ROUND_A_FOOT_M)));
+            }
+        }
+    }
+    out
+}
+
+/// What of the carts and the shelves is in the way of a body at `p`.
+pub(crate) fn walls(state: &EngineState, p: Vec3) -> Vec<WallSegment> {
+    let Some((moving, low)) = state.carts.of.as_ref().filter(|_| !state.carts.near.is_empty()) else { return Vec::new() };
+    let wall = |a: Vec3, b: Vec3, half_thickness: f32, y: (f32, f32)| WallSegment { a: (a.x, a.z), b: (b.x, b.z), half_thickness, y0: a.y + y.0, y1: a.y + y.1, kind: SegmentKind::Wall };
+    let mut out = Vec::new();
+    for (part, rolls) in state.carts.parts(&moving.carts).filter(|(part, _)| part.at.distance_squared(p) < WALLS_M * WALLS_M) {
+        match rolls.rides {
+            None => out.push(wall(part.out(Vec3::NEG_Z * rolls.long_m * 0.5), part.out(Vec3::Z * rolls.long_m * 0.5), rolls.wide_m * 0.5, (0.0, 1.3))),
+            Some(y) => out.extend(rolls.rails.iter().map(|(a, b)| wall(part.out(Vec3::new(a.0, 0.0, a.1)), part.out(Vec3::new(b.0, 0.0, b.1)), 0.02, (y, y + 1.06)))),
+        }
+    }
+    for (_, _, (lo, hi), _) in moving.carts.shelves_near(low, p, f64::from(WALLS_M)) {
+        out.extend(halls::solid(lo, hi, false));
+    }
+    out
+}
+
+/// The rides of the carts for telling a body's own walk from what carries it (trams.rs `Rides`): a box round each, and how far it went.
+pub(crate) fn rides(state: &EngineState) -> Vec<(Vec3, Vec3, Vec3)> {
+    let Some(moving) = state.carts.moving() else { return Vec::new() };
+    state
+        .carts
+        .parts(&moving.carts)
+        .filter_map(|(part, rolls)| {
+            let (half, y) = (Vec3::new(rolls.long_m, 0.0, rolls.long_m) * 0.5, rolls.rides?);
+            Some((part.at - half + Vec3::Y * (y - 0.1), part.at + half + Vec3::Y * 2.3, part.at - part.was.0))
+        })
+        .collect()
+}
+
+/// The lamps of the cart nearest to the eye: what it lights before it, and the blue light on the floor that says it is coming.
+pub(crate) fn lamps(state: &EngineState) -> Vec<RoomLight> {
+    let eye = state.camera.effective_position();
+    let Some(moving) = state.carts.moving() else { return Vec::new() };
+    let near = state.carts.near.iter().filter_map(|n| n.parts.first()).min_by(|a, b| a.at.distance_squared(eye).total_cmp(&b.at.distance_squared(eye)));
+    let Some(tug) = near.filter(|t| t.at.distance(eye) < LAMPS_M) else { return Vec::new() };
+    let front = moving.carts.train[0].long_m * 0.5;
+    let (white, blue) = ([1.0, 0.96, 0.9], [20u8, 70, 255].map(srgb_to_linear));
+    let sends = |lumens: f32, colour: [f32; 3]| crate::renderer::light::units(lumens / std::f32::consts::PI, colour);
+    let ahead = tug.out(Vec3::Z) - tug.at;
+    vec![
+        RoomLight::spot(tug.out(Vec3::new(0.0, 0.46, front + 0.05)), white, sends(600.0, white), 9.0, ahead - Vec3::Y * 0.12, 18.0, 42.0),
+        RoomLight::spot(tug.out(Vec3::new(0.0, 1.2, front)), blue, sends(260.0, blue), 5.0, ahead * 2.2 - Vec3::Y * 1.2, 5.0, 8.0),
+    ]
+}
+
+/// The carts, the shelves and the crates in sight, into the frame's list (frame_lists_home.rs), after the halls themselves.
+pub(crate) fn push(state: &mut EngineState, out: &mut Vec<RenderObject>) {
+    let eye = state.camera.effective_position();
+    let Some((moving, low)) = state.carts.of.clone().filter(|(_, l)| l.under_the_deck(eye, SEEN_FROM_M) && !state.carts.near.is_empty()) else { return };
+    let Some((halls, _)) = state.zone_view.halls() else { return };
+    let Some(gpu) = state.gpu.as_mut() else { return };
+    let (carts, ways) = (&mut state.carts, &mut state.ways);
+    let same = humanity_core::reuse::enabled() && carts.drawn_of.as_ref().is_some_and(|(m, h)| Arc::ptr_eq(m, &moving) && Arc::ptr_eq(h, &halls));
+    if !same {
+        for (_, slot) in std::mem::take(&mut carts.drawn).into_values().flatten() {
+            ways.give_back(&mut gpu.renderer, slot);
+        }
+        for thing in &moving.things.things {
+            carts.drawn.insert(thing.id.clone(), ways.make(&mut gpu.renderer, thing.shapes(&halls), &halls).meshes);
+        }
+        carts.drawn_of = Some((moving.clone(), halls));
+    }
+    let mut one = |id: &str, position: Vec3, yaw: f32| {
+        for &(of, mesh) in carts.drawn.get(id).into_iter().flatten() {
+            let Some(material) = ways.material(of) else { continue };
+            out.push(RenderObject { fade: 0.0, position, rotation: Quat::from_rotation_y(yaw), scale: Vec3::ONE, mesh, material });
+        }
+    };
+    let c = &moving.carts;
+    // A place on the cart, counted through all its trolleys.
+    let holds: Vec<(usize, Vec3)> = c.train.iter().enumerate().flat_map(|(k, r)| r.holds.iter().map(move |h| (k, Vec3::from(*h)))).collect();
+    let on_one = c.train.iter().map(|r| r.holds.len()).find(|n| *n > 0).unwrap_or(1);
+    let shelf = |row: usize, lo: Vec3, hi: Vec3| Part { at: Vec3::new((lo.x + hi.x) * 0.5, lo.y, (lo.z + hi.z) * 0.5), yaw: if row % 2 == 1 { std::f32::consts::PI } else { 0.0 }, was: Default::default() };
+    let shelves: Vec<(usize, i64, Part)> = c.shelves_near(&low, eye, f64::from(SHELVES_M)).into_iter().map(|(row, n, (lo, hi), _)| (row, low.floor.nearest(n), shelf(row, lo, hi))).collect();
+    for (_, _, s) in &shelves {
+        one("shelf", s.at, s.yaw);
+    }
+    for n in &carts.near {
+        if n.parts[0].at.distance(eye) < SEEN_M {
+            for (part, rolls) in n.parts.iter().zip(&c.train) {
+                one(&rolls.is, part.at, part.yaw);
+                for (id, at) in &rolls.with {
+                    one(id, part.out(Vec3::from(*at)), part.yaw);
+                }
+            }
+        }
+        for seen in n.round.crates(n.now_s, on_one) {
+            let stop = &n.round.stops[seen.stop];
+            let home = shelves.iter().find(|s| (s.0, s.1) == (stop.row, stop.plate)).map(|s| &s.2);
+            let (k, hold) = holds[seen.hold % holds.len()];
+            let cart = (n.parts[k].out(hold), n.parts[k].yaw);
+            // Across from its place on the cart, whichever way round the shelf stands to it.
+            let across = home.map(|s| {
+                let h = Vec3::from(c.shelf.holds[seen.on_shelf % c.shelf.holds.len()]);
+                let z = if (s.yaw - (if n.round.goes_on(seen.stop) { 0.0 } else { std::f32::consts::PI })).abs() < 0.1 { h.z } else { -h.z };
+                (s.out(Vec3::new(h.x, h.y, z)), s.yaw)
+            });
+            match (across, seen.over) {
+                (Some((at, yaw)), o) if o > 0.0 => one("crate", cart.0.lerp(at, o), yaw),
+                (_, o) if o < 1.0 && cart.0.distance(eye) < SEEN_M => one("crate", cart.0, cart.1),
+                _ => {}
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "carts_tests.rs"]
+mod tests;

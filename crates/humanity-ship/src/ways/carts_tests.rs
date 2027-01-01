@@ -17,7 +17,7 @@ fn shipped() -> (std::sync::Arc<Lowest>, Carts) {
 /// Every round of the ring.
 fn rounds(low: &Lowest, carts: &Carts) -> Vec<Round> {
     let j = low.floor.plates() / low.floor.per() / carts.blocks;
-    (0..low.strips.len() / 2).flat_map(|pair| (0..j).map(move |j| (pair, j))).filter_map(|w| Round::of(carts, low, w)).collect()
+    (0..low.strips.len() / 2).flat_map(|pair| (0..j).map(move |j| (pair, j))).filter_map(|w| Round::of(carts, low, w, None)).collect()
 }
 
 /// YOU NEVER WAIT MORE THAN HALF AN HOUR: every home of the ring has its shelf on exactly one round, and every round is done, all
@@ -57,12 +57,13 @@ fn carts_keep_clear_all_the_way_round() {
     assert!(!feet.is_empty(), "the ship has tram stops");
     // Home 1's round, its neighbour over the lane, and one at each end of the ring.
     let last = low.strips.len() / 2 - 1;
-    for which in [(8usize, 0i64), (8, 1), (0, 0), (last, 3)] {
-        let r = Round::of(&carts, &low, which).expect("a round");
+    let at = Some((130.0, 200.0));
+    for (which, dock) in [((8usize, 0i64), None), ((8, 0), at), ((8, 1), at), ((0, 0), None), ((last, 3), None)] {
+        let r = Round::of(&carts, &low, which, dock).expect("a round");
         let steps = (r.long_m / 0.25) as i32;
         for k in 0..steps {
             let s = f64::from(k) * 0.25;
-            let parts = std::iter::once((0.0, carts.tug.long_m, carts.tug.wide_m)).chain(carts.behind_m().map(|b| (b, carts.trolley.long_m, carts.trolley.wide_m)));
+            let parts = carts.parts().map(|(back, r)| (back, r.long_m, r.wide_m));
             for (back, long, wide) in parts {
                 let (p, yaw) = r.place(s - f64::from(back));
                 let (on, across) = (Vec3::new(yaw.sin(), 0.0, yaw.cos()), Vec3::new(yaw.cos(), 0.0, -yaw.sin()));
@@ -90,24 +91,24 @@ fn carts_keep_clear_all_the_way_round() {
         }
         // At the shelf.
         for stop in &r.stops {
-            let first = f64::from(carts.behind_m().next().expect("a trolley"));
+            let first = f64::from(carts.hands_over_m());
             let (p, yaw) = r.place(stop.at_m - first);
             assert!(yaw.sin().abs() < 1e-3, "it stands askew at {stop:?}");
             let near = carts.shelves_near(&low, p, 8.0).into_iter().filter(|q| q.0 == stop.row).map(|q| ((q.2.0 + q.2.1) * 0.5).with_y(p.y)).min_by(|a, b| a.distance(p).total_cmp(&b.distance(p))).expect("its shelf");
             assert!((near.z - p.z).abs() < 0.05, "the trolley stands {:.2} m past the shelf of row {}", near.z - p.z, stop.row);
-            let gap = (near.x - p.x).abs() - carts.shelf.deep_m * 0.5 - carts.trolley.wide_m * 0.5;
+            let gap = (near.x - p.x).abs() - carts.shelf.deep_m * 0.5 - carts.train[1].wide_m * 0.5;
             assert!((0.1..0.4).contains(&gap), "the trolley is {gap:.2} m off the shelf of row {}", stop.row);
         }
         // Where a yard's door and a pod's roller door are, nothing of it stands while it is at a shelf: they step out freely.
         for stop in &r.stops {
-            let parts = std::iter::once((0.0, carts.tug.long_m)).chain(carts.behind_m().map(|b| (b, carts.trolley.long_m)));
+            let parts = carts.parts().map(|(back, r)| (back, r.long_m));
             for (back, long) in parts {
                 let (p, _) = r.place(stop.at_m - f64::from(back));
                 for q in low.pods_near(p, 30.0).into_iter().filter(|q| q.0 == stop.row) {
                     let door = Vec3::new((low.pod.door.0 + low.pod.door.1) * 0.5, 0.0, low.pod.door_z);
                     let (along, round) = low.cell_m();
                     let door = if q.0 % 2 == 1 { low.pod.turned((along as f32, round as f32), (door, door)).0 } else { door } + q.2;
-                    let clear = (p.x - door.x).abs() > carts.trolley.wide_m * 0.5 + 0.6 || (p.z - door.z).abs() > long * 0.5 + 0.6;
+                    let clear = (p.x - door.x).abs() > carts.train[1].wide_m * 0.5 + 0.6 || (p.z - door.z).abs() > long * 0.5 + 0.6;
                     assert!(clear, "a part of the cart stands in front of the roller door of row {} at {p:?}", q.0);
                 }
             }
@@ -122,7 +123,7 @@ fn carts_keep_clear_all_the_way_round() {
 #[test]
 fn carts_run_by_the_clock() {
     let (low, carts) = shipped();
-    let r = Round::of(&carts, &low, (8, 0)).expect("home 1's round");
+    let r = Round::of(&carts, &low, (8, 0), None).expect("home 1's round");
     let home = low.floor.plate_at(20.0);
     let k = r.stops.iter().position(|s| s.row == 32 && s.plate == home).expect("home 1 is on it");
     let start = carts.every_s * 41.0;
@@ -148,5 +149,27 @@ fn carts_run_by_the_clock() {
         let turn = (b - a + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;
         assert!(turn.abs() < 1.35 / carts.turn_m, "{k} m along it turns {:.0} degrees in a metre", turn.to_degrees());
     }
-    assert!(Round::near(&carts, &low, Vec3::new(20.0, low.y as f32, 20.0), 30.0).contains(&(8, 0)));
+    assert!(Round::near(&carts, &low, Vec3::new(20.0, low.y as f32, 20.0), (30.0, 30.0)).contains(&(8, 0)));
+}
+
+/// TWO CARTS NEVER MEET: home 1's round, the one over each lane and the ones beside it along the ring, all half an hour long.
+#[test]
+fn carts_never_meet_one_another() {
+    let (low, carts) = shipped();
+    let dock = Some((130.0, 200.0));
+    let all: Vec<Round> = [(8usize, 0i64), (8, 1), (8, -1), (7, 0), (9, 0)].into_iter().filter_map(|w| Round::of(&carts, &low, w, dock)).collect();
+    assert_eq!(all.len(), 5);
+    for t in 0..(carts.every_s as i32) {
+        let places: Vec<Vec<Vec3>> = all.iter().map(|r| {
+            let s = r.at(f64::from(t)).along_m;
+            carts.parts().map(|(back, _)| r.place(s - f64::from(back)).0).collect()
+        }).collect();
+        for (k, a) in places.iter().enumerate() {
+            for (m, b) in places.iter().enumerate().skip(k + 1) {
+                for (p, q) in a.iter().flat_map(|p| b.iter().map(move |q| (p, q))) {
+                    assert!(p.distance(*q) > 1.3, "{t} s: the carts of {:?} and {:?} are at {p:?} and {q:?}", all[k].which, all[m].which);
+                }
+            }
+        }
+    }
 }

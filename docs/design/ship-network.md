@@ -11,7 +11,7 @@ in the game before rung 1 is in section 1.
 cables), [crowd-simulation.md](crowd-simulation.md) (who walks there), [vehicles-and-flight.md](vehicles-and-flight.md),
 [mothership-master-plan.md](mothership-master-plan.md) 1.29 (rings held without spokes).
 
-<!-- planned files: data/ways/still.ron src/engine/ways_look.rs -->
+<!-- planned files: data/ways/still.ron -->
 
 ## 0. In short
 

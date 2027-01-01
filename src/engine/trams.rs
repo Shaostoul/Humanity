@@ -214,6 +214,7 @@ pub(crate) fn built_aboard(state: &EngineState) -> Vec<(Vec3, Vec3)> {
     let now = state.trams.now_s();
     out.extend(ship(state).into_iter().flat_map(|s| s.tram_tracks()).flat_map(|t| t.floors(now)));
     out.extend(crate::engine::ways_look::floor(state, state.camera.position));
+    out.extend(crate::engine::carts::floors(state));
     out
 }
 
@@ -237,7 +238,9 @@ impl Rides {
     pub fn of(state: &EngineState) -> Self {
         let now = state.trams.now_s();
         let tracks = ship(state).map(|s| s.tram_tracks()).unwrap_or_default();
-        Self::between(&tracks, state.trams.was_s.unwrap_or(now), now)
+        let mut rides = Self::between(&tracks, state.trams.was_s.unwrap_or(now), now);
+        rides.0.extend(crate::engine::carts::rides(state));
+        rides
     }
 
     fn between(tracks: &[Track<'_>], was: f64, now: f64) -> Self {

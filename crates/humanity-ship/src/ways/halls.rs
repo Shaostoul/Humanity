@@ -34,6 +34,8 @@ pub enum Made {
     Look(String),
     Paint(u8, u8, u8),
     Lamp(f32),
+    /// It shines in a colour of its own, that many times as bright as an office ceiling's panel.
+    Glow(u8, u8, u8, f32),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -268,7 +270,7 @@ impl Halls {
     }
 
     /// The mesh that what is made of `id` is in, and where on the painted things' picture its colour is.
-    fn goes_in(&self, id: &str) -> (usize, Option<[f32; 2]>) {
+    pub(super) fn goes_in(&self, id: &str) -> (usize, Option<[f32; 2]>) {
         let n = self.made(id).unwrap_or(0);
         if !matches!(self.made_of[n].is, Made::Paint(..)) {
             return (n, None);
@@ -677,7 +679,7 @@ impl<'a> Builder<'a> {
         let (v, ix) = self.out.entry(slot).or_default();
         let base = v.len() as u32;
         for k in 0..=SIDES {
-            let (s, c) = (k as f32 / SIDES as f32 * std::f32::consts::TAU).sin_cos();
+            let (s, c) = crate::det_math::sin_cos(k as f32 / SIDES as f32 * std::f32::consts::TAU);
             let normal = (pose.turn * DVec3::new(c.into(), s.into(), 0.0)).as_vec3().to_array();
             for z in [lo.z, hi.z] {
                 let p = Vec3::new(mid.x + c * r, mid.y + s * r, z);

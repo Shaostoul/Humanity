@@ -209,9 +209,9 @@ fn from_a_room_the_shade_outside_is_held_back_as_the_sunlight_is() {
         let white = key * std::f32::consts::FRAC_1_PI * e;
         (white.min(row[3]), day(key).rows(row).map(|r| r[0] * e))
     };
-    let (sun, [above, below, _]) = seen(noon, 60.0);
+    let (sun, [above, below, ..]) = seen(noon, 60.0);
     assert!((1.0..=2.5).contains(&sun), "a white wall in the sun is shown at {sun}");
-    let (out_sun, [out_above, out_below, _]) = seen(noon, 2300.0);
+    let (out_sun, [out_above, out_below, ..]) = seen(noon, 2300.0);
     for (what, inside, outside) in [("from overhead", above / sun, out_above / out_sun), ("from the ground", below / sun, out_below / out_sun)] {
         assert!((inside / outside - 1.0).abs() < 0.01, "the shade's light {what} is {inside} of the sunlight from a room, {outside} out there");
     }

@@ -11,20 +11,33 @@
 //                 starts and stops. stand_s, how long it stands at a shelf, seconds; doors_s and shut_s are for what has doors
 //   blocks        how many blocks of homes between its two lanes: 2, so that every second avenue has its turning
 //   turn_m        the circle it turns in, its radius. A tow truck with trolleys needs 3.6 m, or 4.1 with long ones
-//   tug, trolley  long, wide, and how high its deck is; `trolleys` of them, `gap_m` between two
-//   shelf         at every pod, outside, against the wall beside the roller door: how long and how deep it is, how far it stands from
-//                 the corner, and how high its boards are. The cart stops beside it, `beside_m` off, and slides a crate across
-//   crate_m       a crate: 600 x 400 x 280 mm, the size that goes sixteen to a pallet
+//   train         what goes behind what: each a thing of data/ways/things.ron, how long and wide it is, and
+//                   holds   where a crate may stand on it, the middle of its foot (x, y, z)
+//                   rides   how high the floor is that you can stand on; leave it out and it stops you
+//                   rails   the rails round that floor, each from (x, z) to (x, z)
+//                   with    things it always has on it, and where
+//   gap_m         between two of them
+//   shelf         at every pod, outside, against the wall beside the roller door: how long and how deep it is, how high, how far it
+//                 stands from the corner, and where a crate may stand on it. The cart stops beside it, `beside_m` off, its first trolley
+//                 with room for crates in front of it, and slides a crate across
+//   waits         somebody in its way: it stops so far before them, metres; how hard it brakes; and how many times faster it
+//                 goes on afterwards until it is on time again
+//   crates_a_week how many crates a home sends in a week, and how many come: the fleet study's figure
+#![enable(implicit_some)]
 (
     every_s: 1800.0,
     running: (speed_m_s: 1.7, push_m_s2: 0.5, stand_s: 28.0, doors_s: 0.5, shut_s: 0.0),
     blocks: 2,
     turn_m: 3.6,
-    tug: (long_m: 1.9, wide_m: 0.9, deck_m: 0.22),
-    trolley: (long_m: 1.3, wide_m: 0.9, deck_m: 0.34),
-    trolleys: 3,
+    train: [
+        (is: "tug", long_m: 1.9, wide_m: 0.9),
+        (is: "racks", long_m: 1.3, wide_m: 0.9, holds: [(0.0, 0.35, -0.42), (0.0, 0.35, 0.0), (0.0, 0.35, 0.42), (0.0, 0.96, -0.42), (0.0, 0.96, 0.0), (0.0, 0.96, 0.42)]),
+        (is: "racks", long_m: 1.3, wide_m: 0.9, holds: [(0.0, 0.35, -0.42), (0.0, 0.35, 0.0), (0.0, 0.35, 0.42), (0.0, 0.96, -0.42), (0.0, 0.96, 0.0), (0.0, 0.96, 0.42)], with: [("folded", (0.0, 1.45, -0.3))]),
+        (is: "ride", long_m: 1.6, wide_m: 0.9, rides: 0.28, rails: [((-0.43, 0.76), (0.43, 0.76)), ((-0.43, -0.08), (-0.43, 0.76)), ((0.43, -0.08), (0.43, 0.76))]),
+    ],
     gap_m: 0.45,
-    shelf: (long_m: 1.5, deep_m: 0.5, from_corner_m: 0.5, boards_m: [0.34, 0.95]),
+    shelf: (long_m: 1.5, deep_m: 0.65, high_m: 1.75, from_corner_m: 0.5, holds: [(0.0, 0.35, -0.44), (0.0, 0.35, 0.0), (0.0, 0.35, 0.44), (0.0, 0.96, -0.44), (0.0, 0.96, 0.0), (0.0, 0.96, 0.44)]),
     beside_m: 0.25,
-    crate_m: (0.6, 0.4, 0.28),
+    waits: (before_m: 0.7, brake_m_s2: 2.5, after: 1.25),
+    crates_a_week: 1,
 )

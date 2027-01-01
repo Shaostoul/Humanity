@@ -338,6 +338,8 @@ struct World {
     /// What stands in the halls under the homes (data/ways/halls.ron), or why it did not read (they are then bare, and the
     /// log says why once a read).
     halls: Result<Arc<humanity_ship::ways::halls::Halls>, String>,
+    /// The carts that go round there and the shapes of what moves (data/ways/carts.ron, things.ron), or why they did not read.
+    moving: Result<Arc<humanity_ship::ways::carts::Moving>, String>,
     /// The strips of lamps under the roof's bars, as they look while the ship stands between the stars
     /// (data/ship/lamps.ron), or why the file did not read (the bars are then dark there).
     strip: Result<Strip, String>,
@@ -714,7 +716,7 @@ fn files_stamp(data_dir: &std::path::Path) -> u64 {
             }
         }
     };
-    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::home_cells::HOMES_FILE, humanity_ship::sunline::SUNLINE_FILE, humanity_ship::street_lamps::STREET_LAMPS_FILE, humanity_ship::ways::KINDS_FILE, humanity_ship::ways::RING_FILE, humanity_ship::ways::MEETS_FILE, humanity_ship::ways::halls::HALLS_FILE, humanity_ship::ship_lamps::SHIP_LAMPS_FILE, ship_gen::SECTIONS_FILE, humanity_ship::pasture_fence::PASTURE_FENCE_FILE, HOUSE_SIGN_FILE] {
+    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::home_cells::HOMES_FILE, humanity_ship::sunline::SUNLINE_FILE, humanity_ship::street_lamps::STREET_LAMPS_FILE, humanity_ship::ways::KINDS_FILE, humanity_ship::ways::RING_FILE, humanity_ship::ways::MEETS_FILE, humanity_ship::ways::halls::HALLS_FILE, humanity_ship::ways::carts::CARTS_FILE, humanity_ship::ways::things::THINGS_FILE, humanity_ship::ship_lamps::SHIP_LAMPS_FILE, ship_gen::SECTIONS_FILE, humanity_ship::pasture_fence::PASTURE_FENCE_FILE, HOUSE_SIGN_FILE] {
         note(&data_dir.join(rel));
     }
     if let Ok(entries) = std::fs::read_dir(data_dir.join(ship_gen::ORDERS_DIR)) {
@@ -794,6 +796,10 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
     if let Err(why) = &halls {
         log::warn!("zone view: the halls under the homes are bare: {why}");
     }
+    let moving = halls.as_ref().map_err(Clone::clone).and_then(|h| humanity_ship::ways::carts::Moving::load(data_dir, h)).map(Arc::new);
+    if let Err(why) = &moving {
+        log::warn!("zone view: nothing moves in the halls: {why}");
+    }
     let door = humanity_ship::ship_structure::HomeDesign::built_in_ref(humanity_ship::ring_plots::PLOT_KIND).map(|d| d.door);
     let signs = HouseSign::load(data_dir).and_then(|s| {
         let door = door.ok_or("no home's design to stand them by")?;
@@ -871,7 +877,7 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
     }
     // Read for the streets themselves too (far_plots.rs), which says so when it does not read.
     let open_strips = humanity_ship::streets::Streets::load(data_dir).map_or_else(|_| Vec::new(), |s| s.openings_m.iter().map(|o| (o.0 as f32, o.1 as f32)).collect());
-    Ok(World { shell, at, drums, kinds: data.kinds, looks, surface_material, surface_ring, turns, ships, rings, open_strips, disc, bars, arches, sunline, lamps, fence, signs, halls, strip })
+    Ok(World { shell, at, drums, kinds: data.kinds, looks, surface_material, surface_ring, turns, ships, rings, open_strips, disc, bars, arches, sunline, lamps, fence, signs, halls, moving, strip })
 }
 
 impl ZoneViewState {
@@ -899,6 +905,11 @@ impl ZoneViewState {
     pub(crate) fn halls(&self) -> Option<(Arc<humanity_ship::ways::halls::Halls>, &ShipLooks)> {
         let world = self.loaded.as_ref()?.result.as_ref().ok()?;
         Some((world.halls.as_ref().ok()?.clone(), &world.looks))
+    }
+
+    /// The carts of the halls and the shapes of what moves there; None while there is no ship or a file did not read.
+    pub(crate) fn moving(&self) -> Option<Arc<humanity_ship::ways::carts::Moving>> {
+        self.loaded.as_ref()?.result.as_ref().ok()?.moving.as_ref().ok().cloned()
     }
 
     /// The world ship's rings, none turned (engine/eye_plate.rs turns them); None while there is no ship.

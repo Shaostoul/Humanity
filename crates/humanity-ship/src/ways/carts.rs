@@ -12,19 +12,44 @@ use std::path::Path;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
+use super::halls::Halls;
 use super::lowest::{Lowest, Under};
+use super::things::Things;
+use crate::det_math;
 use crate::tram::Running;
+
+/// How far past its stand at a dock a cart goes before it turns back: its own length.
+const AFTER_DOCK_M: f64 = 8.0;
+
+/// How long after the cart has come to stand a crate starts across, and how long it takes, seconds.
+const HAND_S: (f64, f64) = (6.0, 5.0);
+/// How long a crate stands on a shelf after it came and before it goes, seconds.
+const SHELF_S: f64 = 7200.0;
 
 pub const CARTS_FILE: &str = "ways/carts.ron";
 
+/// Where a crate may stand on something, the middle of its foot: x, y, z.
+pub type Hold = (f32, f32, f32);
+
 /// A piece of the cart that rolls by itself, metres.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Rolls {
+    /// A thing of data/ways/things.ron.
+    pub is: String,
     pub long_m: f32,
     pub wide_m: f32,
-    /// How high its deck is over the floor.
-    pub deck_m: f32,
+    #[serde(default)]
+    pub holds: Vec<Hold>,
+    /// How high the floor is that somebody can stand on and ride; None is in the way.
+    #[serde(default)]
+    pub rides: Option<f32>,
+    /// The rails on it, each from (x, z) to (x, z).
+    #[serde(default)]
+    pub rails: Vec<((f32, f32), (f32, f32))>,
+    /// Things it always carries, and where.
+    #[serde(default)]
+    pub with: Vec<(String, Hold)>,
 }
 
 /// The shelf outside every pod, where a crate waits for the cart or for you.
@@ -33,10 +58,20 @@ pub struct Rolls {
 pub struct Shelf {
     pub long_m: f32,
     pub deep_m: f32,
+    pub high_m: f32,
     /// How far it stands from the pod's corner by the roller door.
     pub from_corner_m: f32,
-    /// How high its boards are.
-    pub boards_m: Vec<f32>,
+    pub holds: Vec<Hold>,
+}
+
+/// What a cart does when somebody is in its way.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Waits {
+    pub before_m: f32,
+    pub brake_m_s2: f32,
+    /// How many times faster it goes on afterwards, until it is on time again.
+    pub after: f32,
 }
 
 /// data/ways/carts.ron.
@@ -47,13 +82,32 @@ pub struct Carts {
     pub running: Running,
     pub blocks: i64,
     pub turn_m: f32,
-    pub tug: Rolls,
-    pub trolley: Rolls,
-    pub trolleys: u32,
+    /// The tug first.
+    pub train: Vec<Rolls>,
     pub gap_m: f32,
     pub shelf: Shelf,
     pub beside_m: f32,
-    pub crate_m: (f32, f32, f32),
+    pub waits: Waits,
+    pub crates_a_week: u32,
+}
+
+/// What moves and stands on the lowest floor: its shapes and the carts.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Moving {
+    pub things: Things,
+    pub carts: Carts,
+}
+
+impl Moving {
+    /// Both files, and that each names only what the other and the halls have.
+    pub fn load(data_dir: &Path, halls: &Halls) -> Result<Moving, String> {
+        let (things, carts) = (Things::load(data_dir)?, Carts::load(data_dir)?);
+        things.check(halls)?;
+        for id in carts.train.iter().map(|r| r.is.as_str()).chain(["shelf", "crate"]) {
+            things.of(id).ok_or_else(|| format!("data/{} has no '{id}', which the carts need", super::things::THINGS_FILE))?;
+        }
+        Ok(Moving { things, carts })
+    }
 }
 
 impl Carts {
@@ -73,25 +127,42 @@ impl Carts {
         if self.blocks < 2 || self.blocks % 2 != 0 {
             return Err(format!("`blocks` is {}: a round turns at every second avenue or every fourth, which have lanes", self.blocks));
         }
-        let sizes = [self.turn_m, self.tug.long_m, self.tug.wide_m, self.trolley.long_m, self.trolley.wide_m, self.gap_m, self.shelf.long_m, self.shelf.deep_m];
-        if sizes.iter().any(|v| !(*v > 0.0 && v.is_finite())) || self.every_s < 60.0 {
-            return Err("every size must be over 0, and a round at least a minute".into());
+        if self.train.is_empty() || !self.train.iter().any(|r| !r.holds.is_empty()) {
+            return Err("`train` needs a tug first and something behind it that `holds` crates".into());
+        }
+        let sizes = [self.turn_m, self.gap_m, self.shelf.long_m, self.shelf.deep_m, self.shelf.high_m, self.waits.before_m, self.waits.brake_m_s2];
+        let sizes = sizes.into_iter().chain(self.train.iter().flat_map(|r| [r.long_m, r.wide_m]));
+        if sizes.into_iter().any(|v| !(v > 0.0 && v.is_finite())) || !(60.0..=86_400.0).contains(&self.every_s) || self.crates_a_week > 20 || self.waits.after < 1.0 {
+            return Err("every size must be over 0, a round a minute to a day, at most 20 crates a week, and `after` at least 1".into());
         }
         Ok(())
     }
 
-    /// How far from the tug's middle the middles of the trolleys are, one after another.
-    pub fn behind_m(&self) -> impl Iterator<Item = f32> + '_ {
-        let first = (self.tug.long_m + self.trolley.long_m) * 0.5 + self.gap_m;
-        (0..self.trolleys).map(move |k| first + k as f32 * (self.trolley.long_m + self.gap_m))
+    /// A home gets a crate once in so many rounds.
+    fn turns(&self) -> i64 {
+        (604_800.0 / self.every_s / f64::from(self.crates_a_week.max(1))).round().max(2.0) as i64
+    }
+
+    /// What goes behind what: each with how far its middle is behind the tug's.
+    pub fn parts(&self) -> impl Iterator<Item = (f32, &Rolls)> {
+        let mut end = -self.train[0].long_m * 0.5;
+        self.train.iter().enumerate().map(move |(k, r)| {
+            let mid = end + if k == 0 { 0.0 } else { self.gap_m } + r.long_m * 0.5;
+            end = mid + r.long_m * 0.5;
+            (mid, r)
+        })
+    }
+
+    /// How far behind the tug's middle is what a crate goes onto at a shelf: the first of the train with room for one.
+    pub fn hands_over_m(&self) -> f32 {
+        self.parts().find(|(_, r)| !r.holds.is_empty()).map_or(0.0, |(back, _)| back)
     }
 
     /// The shelf of a pod as a box from its plot's corner, in the way of a home of the fore row.
     pub fn shelf_box(&self, low: &Lowest) -> (Vec3, Vec3) {
         let (_, to) = low.pod.room;
         let z = to.z - self.shelf.from_corner_m;
-        let top = self.shelf.boards_m.iter().copied().fold(0.0, f32::max) + self.crate_m.2 + 0.12;
-        (Vec3::new(to.x, 0.0, z - self.shelf.long_m), Vec3::new(to.x + self.shelf.deep_m, top, z))
+        (Vec3::new(to.x, 0.0, z - self.shelf.long_m), Vec3::new(to.x + self.shelf.deep_m, self.shelf.high_m, z))
     }
 
     /// The shelves near `p`, ship metres: the row and the plate of each one's home, its box, and whether it is turned half round.
@@ -126,6 +197,20 @@ pub struct Stop {
     pub row: usize,
     /// The plate of the home's cell.
     pub plate: i64,
+    /// How long after the cart sets off it comes to stand here, seconds.
+    pub comes_s: f64,
+}
+
+/// A crate that somebody sees: one on a cart, or one on a shelf.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Seen {
+    /// The stop it is for or from, by its place in `Round::stops`.
+    pub stop: usize,
+    /// How much of the way from the cart to the shelf it is: 0 on the cart, 1 on the shelf.
+    pub over: f32,
+    /// Which place it has on the cart, counted through all its trolleys: the same one on the first of them as on the shelf.
+    pub hold: usize,
+    pub on_shelf: usize,
 }
 
 /// One round, as a cart drives it.
@@ -138,6 +223,8 @@ pub struct Round {
     y: f64,
     running: Running,
     every_s: f64,
+    /// A crate comes to each home once in so many rounds.
+    turns: i64,
 }
 
 /// A cart at a moment.
@@ -150,20 +237,21 @@ pub struct CartAt {
 }
 
 impl Round {
-    /// The rounds whose way may come within `reach` metres of `p`.
-    pub fn near(carts: &Carts, low: &Lowest, p: Vec3, reach: f64) -> Vec<Which> {
+    /// The rounds whose way may come as near to `p` as `reach`, metres along the ship and round it.
+    pub fn near(carts: &Carts, low: &Lowest, p: Vec3, reach: (f64, f64)) -> Vec<Which> {
         let (x, z) = (f64::from(p.x), f64::from(p.z));
         let per = low.floor.per();
         let middle = carts.blocks / 2;
-        let strips = (0..low.strips.len() / 2).filter(|k| low.strips[k * 2][0] - reach < x && x < low.strips[k * 2 + 1][1] + reach);
+        let strips = (0..low.strips.len() / 2).filter(|k| low.strips[k * 2][0] - reach.0 < x && x < low.strips[k * 2 + 1][1] + reach.0);
         let here = (low.floor.plate_at(z) as f64 / (per * carts.blocks) as f64).round() as i64;
-        let within = |j: &i64| low.floor.plate((j * carts.blocks - middle) * per).z[0] - reach < z && z < low.floor.plate((j * carts.blocks + middle) * per).z[1] + reach;
+        let within = |j: &i64| low.floor.plate((j * carts.blocks - middle) * per).z[0] - reach.1 < z && z < low.floor.plate((j * carts.blocks + middle) * per).z[1] + reach.1;
         let blocks: Vec<i64> = (here - 1..=here + 1).filter(within).collect();
         strips.flat_map(|k| blocks.iter().map(move |j| (k, *j))).collect()
     }
 
-    /// Round `which`; None where the floor has no lanes to turn in, or no such strips.
-    pub fn of(carts: &Carts, low: &Lowest, which: Which) -> Option<Round> {
+    /// Round `which`; None where the floor has no lanes to turn in, or no such strips. `dock` is a cargo hall's (x, z, ship metres): a
+    /// cart that comes by it stands there between two rounds, and another at its charger, in the hall between its two strips.
+    pub fn of(carts: &Carts, low: &Lowest, which: Which, dock: Option<(f64, f64)>) -> Option<Round> {
         let (pair, j) = which;
         let per = low.floor.per();
         let (from, to) = ((j * carts.blocks - carts.blocks / 2) * per, (j * carts.blocks + carts.blocks / 2) * per);
@@ -180,7 +268,8 @@ impl Round {
         let back_z = low.floor.plate(from).z[0] + b0 + (b1 - b0) * 0.75;
         // Beside the shelves of the fore row's pods it drives on one side of a strip's middle, beside the aft row's on the other.
         let shelf = carts.shelf_box(low);
-        let aside = f64::from(shelf.1.x + carts.beside_m + carts.trolley.wide_m * 0.5);
+        let wide = carts.train.iter().map(|r| r.wide_m).fold(0.0, f32::max);
+        let aside = f64::from(shelf.1.x + carts.beside_m + wide * 0.5);
         let ways = |s: usize| {
             let [fore, aft] = Lowest::rows_of(pair * 2 + s);
             [low.row_x(fore) + aside, low.row_x(aft) + low.cell_m().0 - aside]
@@ -204,20 +293,49 @@ impl Round {
         let mut way = Way::default();
         let r = f64::from(carts.turn_m);
         let middle_x = (strips[0][1] + strips[1][0]) * 0.5;
-        way.to(middle_x, back_z);
         let (first, last) = (passes(0), passes(1));
         let (x0, x1) = (first.first()?.2, first.last()?.2);
-        way.turn((x0 + r, back_z), (x0 + r, back_z + r), (x0, back_z + r));
-        way.winds(first.iter().copied(), 1.0);
-        way.turn((x1, out_z - r), (x1 + r, out_z - r), (x1 + r, out_z));
         let (x2, x3) = (last.last()?.2, last.first()?.2);
-        way.turn((x2 - r, out_z), (x2 - r, out_z - r), (x2, out_z - r));
-        way.winds(last.iter().rev().map(|(a, b, x)| (*b, *a, *x)), -1.0);
-        way.turn((x3, back_z + r), (x3 - r, back_z + r), (x3 - r, back_z));
-        way.to(middle_x, back_z);
+        let lane_z = low.floor.plate(to).z[0];
+        let dock = dock.filter(|(x, z)| low.hall_at(*x) == low.hall_at(strips[1][1] + 1.0) && (lane_z - 100.0..lane_z).contains(z));
+        // From the charger back to it, or from the dock: both ways along the one lane then, out on its near side and back on its far one.
+        let home_z = lane_z + b0 + (b1 - b0) * 0.75;
+        match dock {
+            None => way.to(middle_x, back_z),
+            Some((x, z)) => {
+                way.to(x, z);
+                way.turn((x, z - AFTER_DOCK_M), (x - r, z - AFTER_DOCK_M), (x - r, z - AFTER_DOCK_M - r));
+                way.turn((x - r, z - AFTER_DOCK_M - r), (x - r, z - AFTER_DOCK_M), (x - 2.0 * r, z - AFTER_DOCK_M));
+                way.turn((x - 2.0 * r, home_z - r), (x - 3.0 * r, home_z - r), (x - 3.0 * r, home_z));
+            }
+        }
+        let out = |way: &mut Way| {
+            way.turn((x0 + r, back_z), (x0 + r, back_z + r), (x0, back_z + r));
+            way.winds(first.iter().copied(), 1.0);
+            way.turn((x1, out_z - r), (x1 + r, out_z - r), (x1 + r, out_z));
+        };
+        let back = |way: &mut Way| {
+            way.winds(last.iter().rev().map(|(a, b, x)| (*b, *a, *x)), -1.0);
+            way.turn((x3, back_z + r), (x3 - r, back_z + r), (x3 - r, back_z));
+        };
+        match dock {
+            None => {
+                out(&mut way);
+                way.turn((x2 - r, out_z), (x2 - r, out_z - r), (x2, out_z - r));
+                back(&mut way);
+                way.to(middle_x, back_z);
+            }
+            Some((x, z)) => {
+                way.turn((x2 + r, home_z), (x2 + r, home_z - r), (x2, home_z - r));
+                back(&mut way);
+                out(&mut way);
+                way.turn((x - r, out_z), (x - r, out_z - r), (x, out_z - r));
+                way.to(x, z);
+            }
+        }
         let long_m = way.0.last()?.at_m;
         // It stops with its first trolley beside the shelf.
-        let trolley = f64::from(carts.behind_m().next().unwrap_or(0.0));
+        let trolley = f64::from(carts.hands_over_m());
         let beside = f64::from(shelf.0.z + shelf.1.z) * 0.5;
         let mut stops = Vec::new();
         for (s, on) in [(0usize, 1.0), (1, -1.0)] {
@@ -229,13 +347,20 @@ impl Round {
                     }
                     let z = low.floor.plate(n).z[0] + if k == 0 { beside } else { deep - beside };
                     if let Some(at_m) = way.at(ways(s)[k], z, on) {
-                        stops.push(Stop { at_m: at_m + trolley, row, plate: low.floor.nearest(n) });
+                        stops.push(Stop { at_m: at_m + trolley, row, plate: low.floor.nearest(n), comes_s: 0.0 });
                     }
                 }
             }
         }
         stops.sort_by(|a, b| a.at_m.total_cmp(&b.at_m));
-        let round = Round { which, points: way.0, long_m, stops, y: low.y, running: carts.running.clone(), every_s: carts.every_s };
+        let mut round = Round { which, points: way.0, long_m, stops, y: low.y, running: carts.running.clone(), every_s: carts.every_s, turns: carts.turns() };
+        let mut t = 0.0;
+        let comes: Vec<f64> = round.legs().filter(|l| l.2.is_some()).map(|(a, b, _)| {
+            let comes = t + round.running.hop_s(b - a);
+            t = comes + round.running.stand_s;
+            comes
+        }).collect();
+        round.stops.iter_mut().zip(comes).for_each(|(s, c)| s.comes_s = c);
         Some(round)
     }
 
@@ -247,6 +372,11 @@ impl Round {
             let was = std::mem::replace(&mut from, to);
             (was, to, stop)
         })
+    }
+
+    /// Whether it goes on round the ring, the way the plots' numbers go up, where it stands at stop `k`, or back.
+    pub fn goes_on(&self, k: usize) -> bool {
+        self.place(self.stops[k].at_m).1.abs() < std::f32::consts::FRAC_PI_2
     }
 
     /// How long it is on its way, all its stops and hops, seconds: the rest of `every_s` it stands at its charger.
@@ -276,16 +406,38 @@ impl Round {
 
     /// Seconds from `now_s` until it stands at stop `k`: 0 while it does.
     pub fn until(&self, k: usize, now_s: f64) -> f64 {
-        let mut comes = 0.0;
-        for (a, b, stop) in self.legs() {
-            comes += self.running.hop_s(b - a);
-            if stop == Some(k) {
-                break;
-            }
-            comes += self.running.stand_s;
-        }
+        let comes = self.stops[k].comes_s;
         let t = now_s.rem_euclid(self.every_s);
         if (comes..comes + self.running.stand_s).contains(&t) { 0.0 } else { (comes - t).rem_euclid(self.every_s) }
+    }
+
+    /// THE CRATES between the ship's stores and its homes, as anybody sees them: those on the cart and those on the shelves of its stops. Each
+    /// home gets one every `turns` rounds and sends it back half that time later. It stands on the shelf for two hours after it came
+    /// and before it goes, and inside the house between. Counted from the clock alone, so everybody sees the same ones; nobody sees whose
+    /// they are but by the shelf they stand on.
+    pub fn crates(&self, now_s: f64, holds: usize) -> Vec<Seen> {
+        let holds = holds.max(1);
+        let (round, t) = (now_s.div_euclid(self.every_s) as i64, now_s.rem_euclid(self.every_s));
+        let stays = (SHELF_S / self.every_s).ceil() as i64;
+        let goes = self.turns / 2;
+        let mut out: Vec<Seen> = Vec::new();
+        for (k, s) in self.stops.iter().enumerate() {
+            let phase = (round + own_phase(s.row, s.plate, self.turns)).rem_euclid(self.turns);
+            // Slid across while the cart stands there.
+            let slid = (((t - s.comes_s - HAND_S.0) / HAND_S.1).clamp(0.0, 1.0)) as f32;
+            let slid = slid * slid * (3.0 - 2.0 * slid);
+            let over = match phase {
+                0 => slid,
+                p if p == goes => 1.0 - slid,
+                p if p <= stays || (goes - stays..goes).contains(&p) => 1.0,
+                _ => continue,
+            };
+            let on_shelf = own_phase(s.row, s.plate, 7919) as usize % holds;
+            // Another in its place on the first trolley: then this one is on the next.
+            let before = out.iter().filter(|o| o.over < 1.0 && o.on_shelf == on_shelf).count();
+            out.push(Seen { stop: k, over, hold: on_shelf + before * holds, on_shelf });
+        }
+        out
     }
 
     /// Where a wheel `along_m` metres along the round is, ship metres, and which way it points there, radians about y from +z toward
@@ -295,8 +447,13 @@ impl Round {
         let k = self.points.partition_point(|p| p.at_m <= s).clamp(1, self.points.len() - 1);
         let (a, b) = (self.points[k - 1], self.points[k]);
         let t = ((s - a.at_m) / (b.at_m - a.at_m).max(1e-9)).clamp(0.0, 1.0);
-        (Vec3::new((a.x + (b.x - a.x) * t) as f32, self.y as f32, (a.z + (b.z - a.z) * t) as f32), (b.x - a.x).atan2(b.z - a.z) as f32)
+        (Vec3::new((a.x + (b.x - a.x) * t) as f32, self.y as f32, (a.z + (b.z - a.z) * t) as f32), det_math::atan2(b.x - a.x, b.z - a.z) as f32)
     }
+}
+
+/// Where in its turn a home is: as good as drawn by lot, and the same on every computer.
+fn own_phase(row: usize, plate: i64, turns: i64) -> i64 {
+    (crate::town_life::mix(0xCA27, &[row as u64, plate as u64]) % turns.max(1) as u64) as i64
 }
 
 /// A way being laid, point by point.
@@ -305,7 +462,7 @@ struct Way(Vec<Point>);
 
 impl Way {
     fn to(&mut self, x: f64, z: f64) {
-        let at_m = self.0.last().map_or(0.0, |p| p.at_m + (x - p.x).hypot(z - p.z));
+        let at_m = self.0.last().map_or(0.0, |p| p.at_m + det_math::hypot(x - p.x, z - p.z));
         if self.0.last().is_none_or(|p| at_m - p.at_m > 1e-6) {
             self.0.push(Point { at_m, x, z });
         }
@@ -316,7 +473,7 @@ impl Way {
         const STEPS: i32 = 14;
         let (u, v) = ((a.0 - mid.0, a.1 - mid.1), (b.0 - mid.0, b.1 - mid.1));
         for k in 0..=STEPS {
-            let (s, c) = (f64::from(k) / f64::from(STEPS) * std::f64::consts::FRAC_PI_2).sin_cos();
+            let (s, c) = det_math::sin_cos(f64::from(k) / f64::from(STEPS) * std::f64::consts::FRAC_PI_2);
             self.to(mid.0 + u.0 * c + v.0 * s, mid.1 + u.1 * c + v.1 * s);
         }
     }

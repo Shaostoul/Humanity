@@ -1,0 +1,96 @@
+// HumanityOS WHAT MOVES AND STANDS ON THE LOWEST FLOOR, as shapes (2027-01-01; docs/design/ship-network.md section 4). Each thing is a
+// few blocks, measured from the middle of its foot: x across it, y up, z the way it goes. What they are made of is the list
+// `made_of` in data/ways/halls.ron. Where they go is data/ways/carts.ron. Read by crates/humanity-ship/src/ways/things.rs.
+// Save this file and they change a few seconds later.
+//
+//   of      what it is made of
+//   x y z   from where to where, metres
+//   as      Box, or a round one lying across (RoundX: a wheel), standing (RoundY: a post) or along (RoundZ)
+//   mirror  the same again on its other side, left for right
+//   again   the same again, so many times in all, each so much farther (x, y, z)
+#![enable(implicit_some)]
+(
+    things: [
+        // THE TUG that pulls: 1.9 m long, as high as a chest, a lamp at either corner, and a stripe of light that says it drives by itself.
+        (id: "tug", blocks: [
+            (of: "dark", x: (-0.42, 0.42), y: (0.10, 0.26), z: (-0.92, 0.92)),
+            (of: "yellow", x: (-0.45, 0.45), y: (0.26, 0.62), z: (-0.95, 0.95)),
+            (of: "yellow", x: (-0.42, 0.42), y: (0.62, 0.98), z: (-0.30, 0.90)),
+            (of: "dark", x: (-0.36, 0.36), y: (0.98, 1.00), z: (-0.22, 0.82)),
+            (of: "dark", x: (-0.47, 0.47), y: (0.12, 0.24), z: (0.95, 1.02)),
+            (of: "dark", x: (-0.455, -0.43), y: (0.70, 0.90), z: (0.05, 0.75), mirror: true),
+            (of: "white", x: (-0.30, 0.30), y: (0.70, 0.88), z: (0.90, 0.905)),
+            (of: "lamp", x: (-0.40, -0.26), y: (0.42, 0.50), z: (0.945, 0.96), mirror: true),
+            (of: "stop_lamp", x: (-0.40, -0.30), y: (0.44, 0.50), z: (-0.96, -0.945), mirror: true),
+            (of: "drives", x: (-0.425, 0.425), y: (0.62, 0.645), z: (-0.95, 0.91)),
+            // The eye it sees with, on a post.
+            (of: "dark", x: (-0.04, 0.04), y: (1.00, 1.18), z: (0.20, 0.28), as: RoundY),
+            (of: "steel", x: (-0.09, 0.09), y: (1.18, 1.27), z: (0.15, 0.33), as: RoundY),
+            // A button to stop it, on both sides.
+            (of: "red", x: (0.45, 0.48), y: (0.50, 0.58), z: (-0.50, -0.42), mirror: true),
+            (of: "rubber", x: (-0.40, -0.28), y: (0.0, 0.30), z: (0.42, 0.72), as: RoundX, mirror: true),
+            (of: "rubber", x: (-0.40, -0.28), y: (0.0, 0.30), z: (-0.72, -0.42), as: RoundX, mirror: true),
+            (of: "steel", x: (-0.03, 0.03), y: (0.20, 0.24), z: (-1.40, -0.92)),
+        ]),
+
+        // A TROLLEY with two boards that crates slide off.
+        (id: "racks", blocks: [
+            (of: "dark", x: (-0.42, 0.42), y: (0.20, 0.28), z: (-0.62, 0.62)),
+            (of: "steel", x: (-0.45, 0.45), y: (0.30, 0.34), z: (-0.65, 0.65)),
+            (of: "steel", x: (-0.45, 0.45), y: (0.91, 0.95), z: (-0.65, 0.65)),
+            (of: "steel", x: (-0.45, -0.41), y: (0.34, 1.45), z: (-0.65, -0.61), mirror: true),
+            (of: "steel", x: (-0.45, -0.41), y: (0.34, 1.45), z: (0.61, 0.65), mirror: true),
+            (of: "steel", x: (-0.45, 0.45), y: (1.41, 1.45), z: (-0.65, -0.61)),
+            (of: "steel", x: (-0.45, 0.45), y: (1.41, 1.45), z: (0.61, 0.65)),
+            (of: "zinc", x: (-0.42, 0.42), y: (0.34, 0.35), z: (-0.58, -0.54), again: (8, 0.0, 0.0, 0.16)),
+            (of: "zinc", x: (-0.42, 0.42), y: (0.95, 0.96), z: (-0.58, -0.54), again: (8, 0.0, 0.0, 0.16)),
+            (of: "rubber", x: (-0.38, -0.30), y: (0.0, 0.20), z: (0.38, 0.58), as: RoundX, mirror: true),
+            (of: "rubber", x: (-0.38, -0.30), y: (0.0, 0.20), z: (-0.58, -0.38), as: RoundX, mirror: true),
+            (of: "steel", x: (-0.03, 0.03), y: (0.22, 0.26), z: (-1.10, -0.60)),
+        ]),
+
+        // THE LAST ONE IS FOR YOU: a step up, a floor that does not slip, and a rail to hold on to.
+        (id: "ride", blocks: [
+            (of: "dark", x: (-0.44, 0.44), y: (0.14, 0.24), z: (-0.78, 0.78)),
+            (of: "rubber", x: (-0.45, 0.45), y: (0.24, 0.28), z: (-0.80, 0.80)),
+            (of: "yellow", x: (-0.46, -0.45), y: (0.14, 0.28), z: (-0.80, 0.80), mirror: true),
+            (of: "yellow", x: (-0.45, 0.45), y: (0.14, 0.28), z: (-0.81, -0.80)),
+            (of: "steel", x: (-0.45, -0.41), y: (0.28, 1.33), z: (0.74, 0.78), as: RoundY, mirror: true),
+            (of: "steel", x: (-0.45, 0.45), y: (1.30, 1.34), z: (0.74, 0.78)),
+            (of: "steel", x: (-0.45, 0.45), y: (0.80, 0.83), z: (0.745, 0.775)),
+            (of: "steel", x: (-0.45, -0.41), y: (0.28, 1.15), z: (-0.10, -0.06), as: RoundY, mirror: true),
+            (of: "steel", x: (-0.45, -0.41), y: (1.12, 1.16), z: (-0.10, 0.76), mirror: true),
+            (of: "white", x: (-0.22, 0.22), y: (0.90, 1.14), z: (0.775, 0.785)),
+            (of: "rubber", x: (-0.40, -0.32), y: (0.0, 0.20), z: (0.46, 0.66), as: RoundX, mirror: true),
+            (of: "rubber", x: (-0.40, -0.32), y: (0.0, 0.20), z: (-0.66, -0.46), as: RoundX, mirror: true),
+        ]),
+
+        // A CRATE, 600 x 400 x 280 mm: its long side lies across the trolley.
+        (id: "crate", blocks: [
+            (of: "crate", x: (-0.30, 0.30), y: (0.0, 0.25), z: (-0.20, 0.20)),
+            (of: "crate_lid", x: (-0.305, 0.305), y: (0.25, 0.28), z: (-0.205, 0.205)),
+            (of: "dark", x: (-0.302, -0.298), y: (0.15, 0.19), z: (-0.06, 0.06), mirror: true),
+            (of: "white", x: (0.10, 0.25), y: (0.08, 0.18), z: (0.20, 0.202)),
+        ]),
+        // Empty ones, folded flat: six in a pile.
+        (id: "folded", blocks: [
+            (of: "crate", x: (-0.30, 0.30), y: (0.0, 0.055), z: (-0.20, 0.20), again: (6, 0.0, 0.062, 0.0)),
+            (of: "dark", x: (-0.28, 0.28), y: (0.055, 0.062), z: (-0.18, 0.18), again: (5, 0.0, 0.062, 0.0)),
+        ]),
+
+        // THE SHELF by every pod's roller door. Its back is to the wall, at x -0.325, and the cart stops in front of it.
+        (id: "shelf", blocks: [
+            (of: "steel", x: (-0.325, 0.325), y: (0.30, 0.34), z: (-0.75, 0.75)),
+            (of: "steel", x: (-0.325, 0.325), y: (0.91, 0.95), z: (-0.75, 0.75)),
+            (of: "steel", x: (-0.325, -0.285), y: (0.0, 1.75), z: (-0.75, -0.71)),
+            (of: "steel", x: (-0.325, -0.285), y: (0.0, 1.75), z: (0.71, 0.75)),
+            (of: "steel", x: (0.285, 0.325), y: (0.0, 1.36), z: (-0.75, -0.71)),
+            (of: "steel", x: (0.285, 0.325), y: (0.0, 1.36), z: (0.71, 0.75)),
+            (of: "zinc", x: (-0.27, 0.325), y: (0.34, 0.35), z: (-0.66, -0.63), again: (9, 0.0, 0.0, 0.165)),
+            (of: "zinc", x: (-0.27, 0.325), y: (0.95, 0.96), z: (-0.66, -0.63), again: (9, 0.0, 0.0, 0.165)),
+            // The board over it, a mailbox's face: whose it is, and a lamp that says something waits.
+            (of: "yellow", x: (-0.325, -0.305), y: (1.45, 1.75), z: (-0.71, 0.71)),
+            (of: "white", x: (-0.305, -0.30), y: (1.50, 1.70), z: (-0.60, 0.20)),
+        ]),
+    ],
+)

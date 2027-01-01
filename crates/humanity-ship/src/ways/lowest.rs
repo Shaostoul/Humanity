@@ -245,13 +245,6 @@ impl Lowest {
         self.cols
     }
 
-    /// The road along the aft edge of a hall, along x: the last hall has it along its fore one, since its aft one is the ring's end.
-    pub fn road_of(&self, hall: usize) -> Along {
-        let [a, b] = self.halls[hall];
-        let wide = self.road.wide_m();
-        if hall + 1 == self.halls.len() { [a, a + wide] } else { [b - wide, b] }
-    }
-
     /// The openings of a strip's fire wall on plate `n`. A home's yard has its door beside the joint after its cell, toward its
     /// own hall: the fore row's in the fore wall of the next cell, the aft row's, turned half round, in the aft wall of the one
     /// before. A lane goes through whole, as wide as its path.

@@ -40,7 +40,7 @@ const LAMPS_FADE_M: f32 = 8.0;
 /// Walls and rails this near are in the way.
 const WALLS_M: f32 = 12.0;
 /// How high over the floor the eye sees the halls from: a little under the deck's top.
-const SEEN_FROM_M: f32 = 17.0;
+pub(crate) const SEEN_FROM_M: f32 = 17.0;
 
 /// The pieces on the graphics card (`EngineState::ways`).
 #[derive(Default)]
@@ -54,9 +54,9 @@ pub(crate) struct WaysLook {
     frame: u64,
 }
 
-struct Piece {
+pub(crate) struct Piece {
     /// Which row of `made_of`, and its mesh.
-    meshes: Vec<(usize, usize)>,
+    pub(crate) meshes: Vec<(usize, usize)>,
     bytes: u64,
     seen: u64,
 }
@@ -195,6 +195,11 @@ pub(crate) fn push(state: &mut EngineState, out: &mut Vec<RenderObject>) {
 }
 
 impl WaysLook {
+    /// The material of the row `of` of halls.ron's `made_of`.
+    pub(crate) fn material(&self, of: usize) -> Option<usize> {
+        self.materials.get(of).copied()
+    }
+
     /// Start again when the file or the ship is another.
     fn made_for(&mut self, r: &mut Renderer, halls: &Arc<Halls>, low: &Arc<Lowest>, looks: &ShipLooks) {
         if self.of.as_ref().is_some_and(|(h, l)| Arc::ptr_eq(h, halls) && Arc::ptr_eq(l, low)) {
@@ -212,6 +217,10 @@ impl WaysLook {
                     let (w, h, rgba) = halls.picture();
                     r.add_textured_material([1.0; 4], 0.0, 0.5, 0.0, 0.0, &rgba, w, h)
                 }
+                Made::Glow(red, green, blue, times) => {
+                    let c = [*red, *green, *blue].map(srgb_to_linear);
+                    r.add_material_full([c[0], c[1], c[2], 1.0], 0.0, 0.4, 0.0, *times)
+                }
                 Made::Lamp(times) => {
                     let c = light_colour(halls);
                     r.add_material_full([c[0], c[1], c[2], 1.0], 0.0, 0.4, 0.0, *times)
@@ -228,7 +237,7 @@ impl WaysLook {
         self.of.as_ref().is_some_and(|(h, _)| h.made_of.iter().map(|m| kind(&m.is)).eq(halls.made_of.iter().map(|m| kind(&m.is))))
     }
 
-    fn make(&mut self, r: &mut Renderer, shapes: halls::Shapes, halls: &Halls) -> Piece {
+    pub(crate) fn make(&mut self, r: &mut Renderer, shapes: halls::Shapes, halls: &Halls) -> Piece {
         let mut bytes = 0;
         let meshes = shapes
             .into_iter()
@@ -246,6 +255,12 @@ impl WaysLook {
             })
             .collect();
         Piece { meshes, bytes, seen: 0 }
+    }
+
+    /// A mesh somebody made with `make` and needs no more.
+    pub(crate) fn give_back(&mut self, r: &mut Renderer, slot: usize) {
+        r.replace_mesh(slot, Mesh::placeholder(&r.device));
+        self.free.push(slot);
     }
 
     fn let_go(&mut self, r: &mut Renderer, which: impl Fn(&Piece) -> bool) {
