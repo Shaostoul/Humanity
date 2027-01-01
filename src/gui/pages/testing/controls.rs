@@ -12,6 +12,7 @@ use crate::gui::widgets::hint::with_hint;
 use crate::gui::widgets::lively::Picture;
 use crate::gui::widgets::marked_slider::{self, Look, Mark};
 use crate::gui::widgets::picture_cards::{self, Card};
+use crate::gui::widgets::setting_preview::{self, Ask};
 use crate::gui::widgets::swatches::{self, Swatch};
 use crate::gui::widgets::view_toggle::{self, Choice};
 use crate::gui::widgets::{lively, ring, shelf, sound_meter, touches, Button};
@@ -20,6 +21,7 @@ use crate::gui::GuiState;
 /// What the samples stand at, in the context's memory.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Set {
+    tried: usize,
     place: usize,
     edge: usize,
     scale: f32,
@@ -35,7 +37,7 @@ struct Set {
 
 impl Default for Set {
     fn default() -> Self {
-        Set { place: 0, edge: 1, scale: 100.0, loud: 70.0, hour: 9.5, color: COLORS[2].1, size: 1, done: 3, coins: 1250.0, sound_at: f64::NEG_INFINITY }
+        Set { tried: 0, place: 0, edge: 1, scale: 100.0, loud: 70.0, hour: 9.5, color: COLORS[2].1, size: 1, done: 3, coins: 1250.0, sound_at: f64::NEG_INFINITY }
     }
 }
 
@@ -49,6 +51,33 @@ const COLORS: [(&str, [f32; 3]); 7] = [
     ("lively.color_violet", [0.25, 0.06, 0.60]),
     ("lively.color_white", [0.90, 0.90, 0.90]),
 ];
+
+/// A thing to try out: the key of its name, and its settings at their simplest and their fullest.
+type Tried = (&'static str, Vec<(&'static str, [serde_json::Value; 2])>);
+
+fn tried() -> [Tried; 6] {
+    [
+        ("lively.preview_shadows", vec![("sun_shadows", [false.into(), true.into()]), ("local_shadows", ["off".into(), "full".into()])]),
+        ("lively.preview_water", vec![("clear_water", ["off".into(), "full".into()]), ("real_waves", [false.into(), true.into()])]),
+        ("lively.preview_plants", vec![("grass_density", [0.0.into(), 1.0.into()]), ("grass_far_m", [20.0.into(), 80.0.into()])]),
+        ("lively.preview_edges", vec![("anti_aliasing", ["off".into(), "temporal".into()])]),
+        ("lively.preview_far", vec![("tree_model_distance", [40.0.into(), 400.0.into()]), ("render_distance", [500.0.into(), 2000.0.into()])]),
+        ("lively.preview_leaves", vec![("leaf_light", ["simplified".into(), "full".into()])]),
+    ]
+}
+
+/// A setting tried out: its simplest and its fullest, whichever it is not now, drawn in the world you stand in.
+fn try_out(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, which: &mut usize) {
+    let all = tried();
+    let names = all.each_ref().map(|(word, _)| Choice { word: humanity_core::i18n::t_dyn(word), hint: "lively.preview_choose_hint", picture: view_toggle::Picture::None });
+    view_toggle::show_choices(ui, theme, "testing_tried", &names, which);
+    ui.add_space(theme.spacing_sm);
+    let (_, ways) = &all[(*which).min(all.len() - 1)];
+    let fullest = ways.iter().all(|(key, [_, most])| setting_preview::value_of(&state.prefs.settings, key) == *most);
+    let change: Vec<_> = ways.iter().map(|(key, [least, most])| (*key, if fullest { least.clone() } else { most.clone() })).collect();
+    let other = if fullest { t("lively.preview_least") } else { t("lively.preview_most") };
+    setting_preview::show(ui, theme, state, 640.0, &Ask { change: &change, now: t("lively.preview_as_now"), other });
+}
 
 /// How many steps the ring's sample takes to be full.
 const STEPS: u32 = 5;
@@ -98,7 +127,7 @@ fn heading(ui: &mut egui::Ui, theme: &Theme, name: &str, about: &str) {
 /// The pictures this page shows, for the picture tests, which put them in by hand.
 #[cfg(test)]
 pub(crate) const PICTURES: [&str; 5] = [
-    "gui/pictures/settings/leaf_light/none.webp",
+    "gui/pictures/settings/leaf_light/simplified.webp",
     "gui/pictures/settings/leaf_light/full.webp",
     "gui/pictures/settings/places/garden.webp",
     "gui/pictures/settings/places/street.webp",
@@ -117,10 +146,13 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.label(RichText::new(t("lively.still_note")).size(theme.font_size_body).color(theme.text_secondary()));
     });
 
+    heading(ui, theme, t("lively.preview_title"), t("lively.preview_about"));
+    try_out(ui, theme, state, &mut set.tried);
+
     heading(ui, theme, t("lively.before_after"), t("lively.before_after_about"));
     let wide = ui.available_width().min(640.0);
     let (now, then) = (t("lively.leaves_now"), t("lively.leaves_then"));
-    let (left, right) = (Side { picture: picture("leaf_light/none"), name: now }, Side { picture: picture("leaf_light/full"), name: then });
+    let (left, right) = (Side { picture: picture("leaf_light/simplified"), name: now }, Side { picture: picture("leaf_light/full"), name: then });
     with_hint(ui, "lively.before_after_hint", |ui| before_after::show_kept(ui, theme, "testing_leaves", Vec2::new(wide, (wide * 9.0 / 16.0).round()), &left, &right));
 
     heading(ui, theme, t("lively.cards"), t("lively.cards_about"));

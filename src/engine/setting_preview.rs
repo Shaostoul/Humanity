@@ -1,0 +1,309 @@
+//! A SETTING SHOWN BEFORE IT IS CHOSEN (2027-01-01, docs/design/ui-system.md, "Lively controls"; the operator: "is there
+//! any way to show a live preview for settings that it is appropriate for?"). While a page asks for it
+//! (gui/widgets/setting_preview.rs), the world the person stands in is drawn behind the page for a moment, first as
+//! the settings are, then as they would be, and a picture of each is kept. The page shows the two with a line between.
+//!
+//! It is the game's own frame, every pass of it, not a model of one: what the picture shows is what choosing the
+//! setting brings, whatever the setting is. Nobody sees it drawn: each picture is taken before the interface goes
+//! over the frame, and the frame is then cleared to the page's ground.
+//!
+//! * The choice is LENT to the drawing (`lend`), from after the simulation's step to after the world's passes, and the
+//!   person's own is back before the page is drawn. A save in between keeps their own (`Previews::own_kept`).
+//! * In a world of your own the world holds still meanwhile, as for a photograph, so nothing but the setting differs.
+//! * Cost: while it draws (data/gui/setting_previews.ron: some twenty frames a picture), what the game's own frames
+//!   cost. Before and after, nothing; a page that asks for no preview never draws one. What one took is in the log.
+
+use std::collections::BTreeMap;
+use std::time::Instant;
+
+use serde_json::{Map, Value};
+
+use crate::engine::frame_prelude::*;
+use crate::gui::widgets::setting_preview::{swap, Shown, Wanted};
+
+/// Its file under the data folder.
+const FILE: &str = "gui/setting_previews.ron";
+/// A kept picture about this wide, in dots, is halved no further.
+const WIDE: u32 = 960;
+/// With the reuse switch off a preview is drawn anew this often, in seconds.
+const ANEW_S: f32 = 3.0;
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Tuning {
+    frames: u32,
+    seconds: f32,
+    slower: BTreeMap<String, u32>,
+    still_s: f32,
+    close_up: Vec<String>,
+    close_up_by: u32,
+    same_step: u8,
+    same_share: f32,
+}
+
+impl Tuning {
+    fn read() -> Option<Self> {
+        humanity_core::embedded_data::load_data_or_embedded(&humanity_core::storage::data_dir(), FILE, humanity_core::data_parse::parse_ron::<Tuning>)
+            .map_err(|e| log::warn!("[SettingPreview] {FILE}: {e}"))
+            .ok()
+    }
+
+    /// How many frames this change is drawn for.
+    fn frames_for(&self, change: &Map<String, Value>) -> u32 {
+        change.keys().filter_map(|k| self.slower.get(k).copied()).fold(self.frames, u32::max).max(1)
+    }
+
+    fn close_up(&self, change: &Map<String, Value>) -> bool {
+        change.keys().any(|k| self.close_up.contains(k))
+    }
+}
+
+/// A picture kept for the page.
+struct Kept {
+    texture: wgpu::Texture,
+    id: egui::TextureId,
+}
+
+/// Both ways being drawn.
+struct Shoot {
+    want: Wanted,
+    tuning: Tuning,
+    first: Option<Kept>,
+    /// Frames of the way being drawn now, and since when.
+    frames: u32,
+    since: Instant,
+    began: Instant,
+    all_frames: u32,
+}
+
+/// The preview's own things (`EngineState::setting_preview`).
+#[derive(Default)]
+pub(crate) struct SettingPreview {
+    shoot: Option<Shoot>,
+    /// reuse: site: the two pictures shown, kept until the setting, the choice or the page changes; with the switch
+    /// off they are drawn anew every [`ANEW_S`].
+    shown: Option<[Kept; 2]>,
+    shown_at: Option<Instant>,
+    /// What was asked for last, and since when it is the same.
+    last: Option<(Wanted, Instant)>,
+    /// The person's own values, while others are lent.
+    lent: bool,
+}
+
+/// Is the world drawn behind the page now?
+pub(crate) fn shoots(state: &EngineState) -> bool {
+    state.setting_preview.shoot.is_some()
+}
+
+/// Puts the other choice in the settings' place, or takes it back: the same exchange both times.
+fn exchange(state: &mut EngineState) {
+    let settings = &mut state.gui_state.prefs.settings;
+    let mut change = std::mem::take(&mut settings.preview.lent);
+    for (key, value) in change.iter_mut() {
+        swap(settings, key, value);
+    }
+    settings.preview.lent = change;
+    state.camera.far = state.gui_state.prefs.settings.render_distance;
+}
+
+/// After the simulation's step, before anything is drawn: what the page asked for in the last frame is begun, and the
+/// other choice lent.
+pub(crate) fn begin(state: &mut EngineState) {
+    let on_page = state.gui_state.shell.active_page != GuiPage::None;
+    let can = on_page && state.world_loaded && state.photo.is_none() && state.movie.is_none() && gpu!(state).renderer.supports_frame_capture();
+    let preview = &mut state.gui_state.prefs.settings.preview;
+    preview.can = can;
+    let asked = preview.asked.take();
+    if !can {
+        let p = std::mem::take(&mut state.setting_preview);
+        let first = p.shoot.and_then(|s| s.first);
+        drop_pictures(state, p.shown.into_iter().flatten().chain(first));
+        state.gui_state.prefs.settings.preview.shown = None;
+        return;
+    }
+    let own = &mut state.setting_preview;
+    match asked {
+        // Scrolled away, or a page without one: what was being drawn is left.
+        None => {
+            own.last = None;
+            let first = own.shoot.take().and_then(|s| s.first);
+            drop_pictures(state, first);
+        }
+        Some(want) => {
+            if own.last.as_ref().is_none_or(|(w, _)| *w != want) {
+                own.last = Some((want.clone(), Instant::now()));
+            }
+            let still = own.last.as_ref().map_or(0.0, |(_, t)| t.elapsed().as_secs_f32());
+            let fresh = humanity_core::reuse::enabled() || own.shown_at.is_some_and(|t| t.elapsed().as_secs_f32() < ANEW_S);
+            let shown = fresh && state.gui_state.prefs.settings.preview.shown.as_ref().is_some_and(|s| s.want == want);
+            let drawing = own.shoot.as_ref().is_some_and(|s| s.want == want);
+            if !shown && !drawing {
+                let first = own.shoot.take().and_then(|s| s.first);
+                if let Some(tuning) = Tuning::read().filter(|t| still >= t.still_s) {
+                    let now = Instant::now();
+                    own.shoot = Some(Shoot { want, tuning, first: None, frames: 0, since: now, began: now, all_frames: 0 });
+                }
+                drop_pictures(state, first);
+            }
+        }
+    }
+    let own = &mut state.setting_preview;
+    if let Some(s) = own.shoot.as_ref().filter(|s| s.first.is_some()) {
+        own.lent = true;
+        state.gui_state.prefs.settings.preview.lent = s.want.change.clone();
+        exchange(state);
+    }
+}
+
+/// After the world's passes, before the interface: the person's own settings are back, and once the picture has settled
+/// it is kept. The frame is cleared to the page's ground.
+pub(crate) fn after_world(state: &mut EngineState, frame: Option<&(wgpu::SurfaceTexture, wgpu::TextureView)>) {
+    if std::mem::take(&mut state.setting_preview.lent) {
+        exchange(state);
+        state.gui_state.prefs.settings.preview.lent.clear();
+    }
+    let Some(s) = state.setting_preview.shoot.as_mut() else { return };
+    let Some((image, view)) = frame else { return };
+    s.frames += 1;
+    s.all_frames += 1;
+    let settled = s.frames >= s.tuning.frames_for(&s.want.change) && s.since.elapsed().as_secs_f32() >= s.tuning.seconds;
+    let (across, close) = (s.want.across, s.tuning.close_up(&s.want.change).then_some(s.tuning.close_up_by.max(1)));
+    if settled {
+        let kept = keep(state, image, across, close);
+        finish_one(state, kept);
+    }
+    let r = &gpu!(state).renderer;
+    crate::renderer::pages_gpu::clear(&r.device, &r.queue, view, crate::engine::frame_world_passes::PAGE_GROUND, None);
+}
+
+/// One way is drawn: the other begins, or both are shown.
+fn finish_one(state: &mut EngineState, kept: Kept) {
+    let Some(s) = state.setting_preview.shoot.as_mut() else { return };
+    let Some(first) = s.first.take() else {
+        (s.first, s.frames, s.since) = (Some(kept), 0, Instant::now());
+        return;
+    };
+    let Some(s) = state.setting_preview.shoot.take() else { return };
+    let took = s.began.elapsed().as_secs_f32();
+    let (w, h) = (kept.texture.width(), kept.texture.height());
+    let r = &gpu!(state).renderer;
+    let differs = match (r.read_texture_rgba(&first.texture, w, h), r.read_texture_rgba(&kept.texture, w, h)) {
+        (Ok(a), Ok(b)) => share_that_differs(&a, &b, s.tuning.same_step),
+        _ => 1.0,
+    };
+    log::info!(
+        "[SettingPreview] {}: both ways in {took:.2} s, {} frames, {:.1} ms each; {:.2} % of the picture differs",
+        s.want.names(), s.all_frames, 1000.0 * took / s.all_frames.max(1) as f32, 100.0 * differs
+    );
+    let shown = Shown { want: s.want, pictures: [first.id, kept.id], size: egui::vec2(w as f32, h as f32), same: differs < s.tuning.same_share };
+    state.gui_state.prefs.settings.preview.shown = Some(shown);
+    state.setting_preview.shown_at = Some(Instant::now());
+    let old = state.setting_preview.shown.replace([first, kept]);
+    drop_pictures(state, old.into_iter().flatten());
+}
+
+fn drop_pictures(state: &mut EngineState, pictures: impl IntoIterator<Item = Kept>) {
+    for p in pictures {
+        gpu!(state).egui_renderer.free_texture(&p.id);
+    }
+}
+
+/// How much of two pictures is not the same, 0 to 1: a dot counts when one of its colours differs by more than `step`.
+fn share_that_differs(a: &[u8], b: &[u8], step: u8) -> f32 {
+    let dots = a.len().min(b.len()) / 4;
+    let other = a.chunks_exact(4).zip(b.chunks_exact(4)).filter(|(p, q)| p[..3].iter().zip(&q[..3]).any(|(x, y)| x.abs_diff(*y) > step));
+    other.count() as f32 / dots.max(1) as f32
+}
+
+/// The piece of a `w` by `h` picture that is kept, 16 to 9, from its middle: its corner and its size. `close`: shown
+/// this many times as large, in `across` dots.
+fn piece(w: u32, h: u32, across: u32, close: Option<u32>) -> [u32; 4] {
+    let (mut pw, mut ph) = if w * 9 > h * 16 { (h * 16 / 9, h) } else { (w, w * 9 / 16) };
+    if let Some(by) = close {
+        let wide = (across / by).clamp(16, pw.max(16));
+        (pw, ph) = (wide, wide * 9 / 16);
+    }
+    let (pw, ph) = (pw.min(w).max(2) & !1, ph.min(h).max(2) & !1);
+    [(w - pw) / 2, (h - ph) / 2, pw, ph]
+}
+
+/// The frame's picture, kept for the page: its middle, halved until it is not much wider than it is shown.
+fn keep(state: &mut EngineState, image: &wgpu::SurfaceTexture, across: u32, close: Option<u32>) -> Kept {
+    use wgpu::TextureUsages as U;
+    let gpu = gpu!(state);
+    let r = &gpu.renderer;
+    let from = r.picture_of(image);
+    let [x, y, w, h] = piece(from.width(), from.height(), across, close);
+    let make = |w: u32, h: u32| {
+        r.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("Setting Preview"),
+            size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: from.format(),
+            usage: U::COPY_DST | U::COPY_SRC | U::TEXTURE_BINDING | U::RENDER_ATTACHMENT,
+            view_formats: &[],
+        })
+    };
+    let mut kept = make(w, h);
+    let mut encoder = r.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Setting Preview") });
+    let mut source = from.as_image_copy();
+    source.origin = wgpu::Origin3d { x, y, z: 0 };
+    encoder.copy_texture_to_texture(source, kept.as_image_copy(), kept.size());
+    if close.is_none() {
+        let halve = wgpu::util::TextureBlitterBuilder::new(&r.device, from.format()).sample_type(wgpu::FilterMode::Linear).build();
+        while kept.width() / 2 >= WIDE.min(across.max(1)) {
+            let half = make(kept.width() / 2, kept.height() / 2);
+            halve.copy(&r.device, &mut encoder, &kept.create_view(&Default::default()), &half.create_view(&Default::default()));
+            kept = half;
+        }
+    }
+    r.queue.hand_in(encoder);
+    let filter = if close.is_some() { wgpu::FilterMode::Nearest } else { wgpu::FilterMode::Linear };
+    let id = gpu.egui_renderer.register_native_texture(&gpu.renderer.device, &kept.create_view(&Default::default()), filter);
+    Kept { texture: kept, id }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_file_reads_and_names_settings_that_can_be_lent() {
+        let t = Tuning::read().expect("data/gui/setting_previews.ron");
+        assert!(t.frames >= 8 && t.seconds >= 0.1 && t.close_up_by >= 2);
+        for key in t.slower.keys().chain(&t.close_up) {
+            assert!(crate::gui::widgets::setting_preview::KEYS.contains(&key.as_str()), "{key}");
+        }
+        let change = |k: &str| Map::from_iter([(k.to_string(), Value::from(1))]);
+        assert_eq!(t.frames_for(&change("local_shadows")), t.frames);
+        assert!(t.frames_for(&change("grass_density")) > t.frames);
+        assert!(t.close_up(&change("anti_aliasing")) && !t.close_up(&change("local_shadows")));
+    }
+
+    /// The middle of any window, 16 to 9, never outside it.
+    #[test]
+    fn the_piece_kept_is_the_middle() {
+        assert_eq!(piece(2560, 1440, 720, None), [0, 0, 2560, 1440]);
+        assert_eq!(piece(3440, 1440, 720, None), [440, 0, 2560, 1440]);
+        assert_eq!(piece(1080, 2400, 720, None), [0, 897, 1080, 606]);
+        assert_eq!(piece(2560, 1440, 720, Some(2)), [1100, 619, 360, 202]);
+        for (w, h) in [(64, 64), (300, 2000), (5120, 1440)] {
+            let [x, y, pw, ph] = piece(w, h, 5000, Some(2));
+            assert!(x + pw <= w && y + ph <= h && pw > 0 && ph > 0, "{w} x {h}");
+        }
+    }
+
+    #[test]
+    fn a_dot_counts_when_it_is_seen_to_differ() {
+        let a = [10, 10, 10, 255].repeat(100);
+        let mut b = a.clone();
+        assert_eq!(share_that_differs(&a, &b, 12), 0.0);
+        b[1] = 22;
+        assert_eq!(share_that_differs(&a, &b, 12), 0.0, "a step nobody sees");
+        b[5] = 60;
+        b[7] = 0;
+        assert!((share_that_differs(&a, &b, 12) - 0.01).abs() < 1e-6);
+    }
+}
