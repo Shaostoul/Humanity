@@ -1535,6 +1535,23 @@ The sums and pictures are in [the study](../reference/research/2026-12-23-mother
 - **Two halls where the cargo moves** ("I feel like this industrial place would be perfect for livestreaming"): one inside the disc behind the docks, without weight, where a box passes every 19 seconds because the next ring is being built; and one under each town center, with weight, where the crates of the homes arrive. Recommended: the first for the stream, the second when homes get deliveries.
   Goods are never moved to keep a ring in balance; water does that.
 
+**Gone over again 2027-01-01, with the middle open for a ship to fly in (1.29), not decided: no towers, folding or not, and one pair of spiral roads, at the disc.**
+
+- **Towers that fold like an umbrella** were the idea of 2026-12-29 to keep both the towers and the way in. They have nothing left to do:
+
+| If | Then |
+|---|---|
+| the spine goes (recommended) | a tower would lead to nothing, for no still place is left in the middle |
+| the spine stays | another colony ship cannot come in, folded towers or not, and small craft need no folding: between two towers that stand fast they have 1,140 m |
+
+  The towers' three jobs are done elsewhere. The still ring holds both drums with 2.7 times to spare. The rim car takes people and goods from ring to ring in five minutes. And there is a second way off every ring, for each has a still ring at both ends, and every home its own craft.
+- **The spiral roads, up and down, only at the stern ring's end, before the disc.** They lie in the last 33 m of that ring, so nothing of them stands in the way of a ship that comes in at the bow: one of 48 blocks is 1,335 m shorter than our middle. Without the spine their hoop runs on a rail on the disc's inner face.
+  A carriage takes the car from the turning hoop onto the still disc in 23 seconds, right behind the docks. So the road goes from your home to the ships, 12 miles in 17 minutes, at your full weight all the way. The rim car is quicker. This one is for the drive, and for your own car.
+- **What they cost:** 0.96 million t; the first 60 m of homes at that end lose 7 to 49% of the light that leans least, and from 150 m on nobody notices. And a ship can no longer fly right through ours, for the roads' ribs close the stern. It would have had to send the disc away first.
+- **Two things that were open have an answer.** *If your car stops:* the 16 ribs cross each road 39 times, 150 to 900 m apart, and in each rib runs a small lift to the homes, so nobody walks more than 450 m. *If the tube is holed:* at every crossing stands a pair of doors, open until the air falls. The longest piece holds 40,000 cubic meters, and a hole of one square meter takes three and a half minutes to let two thirds of it out.
+- **For the bow ring** there are no roads of its own. Whoever lives there takes the rim car to the stern ring, and whether that carries a car is still to be worked out with Ships in the game.
+- **The rungs, when it is decided:** (a) the two roads, ribs and hoop stand in the game and are seen from the town under them and from the open bow; (b) you walk onto the first piece, and your weight is right at every height; (c) you drive up, after your own car runs on the ring's streets (the last rung but one of the network's plan); (d) the carriage and the disc's inner face. In the network's one file the road is one more kind of way.
+
 ### 1.33 Asked for 2026-12-25: the arrival, a film first and then the way every player comes in
 
 The operator: "a 3 second fly in from a far distance to the front of the undeployed solar sail mothership. Sit there for 3 seconds in the front slowly flying across. See ships flying in/out. The rings rotating. Then 3 seconds, probably more

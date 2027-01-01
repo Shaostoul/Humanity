@@ -226,7 +226,10 @@ The operator, 2026-12-25: "would we also benefit from having spiral ramps? That 
 full weight does the same. So a car arrives at the next floor **at that floor's own speed**, 39, 44 and 49 mph faster than the ring it came from. A carriage on the next ring's edge takes 18 to 22 seconds to draw level and lock. The one hitch is the place, not the speed: the inner ring ends 666 m short of the outer one, so a bridge has to
 reach along the ship, and it must give, for two rings can wander 28 to 37 m toward each other at the very worst and do about 0.7 m every turn. A still stop at every level, for the lifts and the road, works as well: 49 seconds from one to the next.
 
-**Not worked out:** how people leave a stopped car 10 km from either end, the doors that keep the air in, how the ship shakes under many cars, and how the thin parts age.
+**At which end, and how one gets out (2027-01-01).** The sums above put the roads at the bow, beside the daylight's beam. With the middle open and the daylight in a film tube of 150 m (below, "The open middle") they stand at the stern ring's end, before the disc, where no ship comes in; their hoop, 342 m out, goes round the tube with 192 m to spare. The 16 ribs cross each road 39 times,
+906 m apart at the homes and 148 at the top: there a small lift runs down each rib, and a pair of doors stands ready. The longest piece holds 40,770 m3 of air, and through a hole of 1 m2 two thirds of it is gone after 205 seconds (air leaves at 199 m/s). Folding towers are not needed: master plan 1.32.
+
+**Not worked out:** how the ship shakes under many cars, how the thin parts age, and how a rib carries its lift.
 
 ## Two halls where the cargo moves
 
