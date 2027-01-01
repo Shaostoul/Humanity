@@ -5,7 +5,6 @@
 //! step (web/pages/start-app.js); both ask `GET /api/names/<name>` (relay/handlers/names.rs).
 
 use std::sync::mpsc::{Receiver, TryRecvError};
-use std::time::Duration;
 
 use humanity_core::i18n::{t, tf};
 use humanity_protocol::names;
@@ -16,8 +15,6 @@ use crate::gui::pages::chat::norm_server_url;
 
 /// How long the box rests before the server is asked, in seconds: not at every letter.
 const REST_S: f64 = 0.6;
-/// How long the server may take. Without an answer the setup goes on, and the sign-in says it later.
-const WAIT: Duration = Duration::from_secs(4);
 
 /// The question about the name in the box, and the server's answer.
 #[derive(Default)]
@@ -107,7 +104,8 @@ fn ask(server: &str, name: &str) -> Receiver<Option<Value>> {
     #[cfg(not(test))]
     std::thread::spawn(move || {
         use crate::net::http::{get, RequestExt as _};
-        let body = get(&url).within(WAIT).call().ok().and_then(|r| r.into_body().read_to_string().ok());
+        // Without an answer in four seconds the setup goes on, and the sign-in says it later.
+        let body = get(&url).within(std::time::Duration::from_secs(4)).call().ok().and_then(|r| r.into_body().read_to_string().ok());
         let _ = tx.send(body.and_then(|b| serde_json::from_str(&b).ok()));
     });
     rx
