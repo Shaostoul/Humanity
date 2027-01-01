@@ -2,8 +2,7 @@
 
 <!-- planned files: data/ship/craft.ron data/ship/lanes.ron data/fleet/drive.ron data/ship/sectors/half_ring.toml data/fleet/ships.ron
 data/ship/discs/yard.ron data/ship/discs/end.ron
-data/ship/orders/fleet_train_1m.ron data/ship/fleet_stock.ron
-data/cinema/ data/cinema/flower.ron data/cinema/silverdale.ron crates/humanity-ship/src/flights.rs src/engine/flights.rs scripts/films.json -->
+data/ship/orders/fleet_train_1m.ron data/ship/fleet_stock.ron -->
 
 Status: a PLAN, written 2026-11-06. Nothing in it is built, and the wipe waits for the operator to
 read it. Every operator decision is quoted with its date and source; everything else is marked
@@ -1592,7 +1591,7 @@ The operator: "a 3 second fly in from a far distance to the front of the undeplo
 
 - **A longer flight needs more turns:** a spiral's turns count over the whole flight. With 20 seconds added at the end the camera fell behind the leaves as they open and went through one; the flight tests found it.
 - **What has a place of its own in a flight's picture gets it after the camera moved** (`ghost_smoke.rs`, `goes_with_the_camera`), or it hangs one picture's way behind, 80 m at 5 km a second.
-- **The smoke was made thinner and darker for the film alone** (a fifth of its light, half as thick): in the dark of the first seconds the picture is exposed so far up that the game's own cloud glows pink and hides the ghost. That the eyes brighten it so much is a fault still to mend.
+- **The smoke was made thinner and darker for the film alone** (a fifth of its light, half as thick): in the dark of the first seconds the picture is exposed so far up that the game's own cloud glows pink and hides the ghost. The films are exposed as a camera does it (`eye_own` off in `films.json`); how the cloud looks there to a player's own eyes, which close down on a bright thing, is not looked at yet.
 - **Ships flying about are not in it:** the game has none yet. They are film 6's.
 
 **The flower's film, and what rung 4 has to draw for it.** The operator: "The next upgrade is going into the first rotation and the petals folding out over one full turn over however many seconds looks good flying around the colony ship." And of the way through the gap between two leaves while they open: "This, obviously. We have to do the cool thing. ... That way they can really see the detail on the petals. see the solar sail technical aspects of it so it's not just a low res texture."

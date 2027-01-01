@@ -305,9 +305,9 @@ pub(crate) mod tests {
     fn the_clock_follows_the_sun() {
         let level = |at: (f64, f64)| Morning { at, sun_north_deg: 0.0, sun_deg: vec![(0.0, 0.0), (1.0, 0.0)] };
         assert!((level((0.0, 0.0)).hour(0.5, 0.0) - 6.0).abs() < 1e-9);
-        assert!((level((47.6455, -122.693)).hour(0.5, -23.332) - 16.06).abs() < 0.01, "{}", level((47.6455, -122.693)).hour(0.5, -23.332));
+        assert!((level((47.645, -122.693)).hour(0.5, -23.332) - 16.06).abs() < 0.01, "{}", level((47.645, -122.693)).hour(0.5, -23.332));
         // Never as high: noon.
-        let high = Morning { at: (47.6455, 0.0), sun_north_deg: -23.332, sun_deg: vec![(0.0, 60.0), (1.0, 60.0)] };
+        let high = Morning { at: (47.645, 0.0), sun_north_deg: -23.332, sun_deg: vec![(0.0, 60.0), (1.0, 60.0)] };
         assert!((high.hour(0.5, -23.332) - 12.0).abs() < 1e-9);
         // And the Sun is put as far south as it says, as far away as it was and over the same longitude.
         let sun = high.sun(DVec3::new(-3.0, 0.4, 4.0));
