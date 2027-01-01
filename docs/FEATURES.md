@@ -7012,9 +7012,13 @@ body with the look's build and ancestry.
   `crouch_speed_*_mps`
 - Settings: Gameplay > Animation (`animation` in `data/gameplay/levels.json`, Realistic by default); Controls > Crouch;
   the character page's height in metres (`my_height_m`, `src/gui/characters.rs`)
+- **A body gathers speed, leans into it, and stops (2026-12-28 and 31; the lean and the walk on a planet not seen in the game yet):** aboard and
+  on a planet (`walk_gathers_s`, `walk_stops_s` in data/game.csv); the trunk leans into a start and a curve and against a stop, the eyes stay level
+  (`crates/humanity-animation/src/lean.rs`, `lean` in data/characters/locomotion.ron). Hair 40 cm long trails a walk by 6 to 10 cm.
 - **Sizes by number in Edit look (2026-12-31, not seen in the app yet):** the sliders that stand for a girth or a length read it in
   centimetres, and the chest in shop sizes (28C), measured on the body as it is shaped; a size can be typed and the body goes there
   (`crates/humanity-animation/src/sizes.rs`, `data/characters/sizes.ron`, `publish_my_sizes`). Chest sliders are for adults only.
+  Chest sizes go on to an S, for adults only ("Breast size, larger still", `scripts/lib/chest-shape.js`).
 - Dev: the Dev page's Feet on the world (Show skeletons also marks where each foot found the
   ground); showcase verbs `feet`, `animation_mode`, `crowd_crouch`, `foot_probe`, `hold` with
   `crouch`; vantages `anim-stairs`, `anim-ramp`, `anim-crouch`, `anim-slope-map` with the

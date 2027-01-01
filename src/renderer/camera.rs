@@ -1900,7 +1900,8 @@ impl CameraController {
     /// anything"). The keys say where to and how fast; the body's own speed follows them, quickly at first and then ever less,
     /// so that nineteen parts in twenty are there after `walk_gathers_s`, or gone after `walk_stops_s`. The way it goes and how
     /// fast, now. The stride is read from how the body really moves, so the first steps are slow ones by themselves.
-    fn gathered(&mut self, wish: Option<Vec3>, speed: f32, dt: f32) -> (Option<Vec3>, f32) {
+    /// (The walk on a planet goes by it too: engine/frame_planet_walk.rs, `on_foot`.)
+    pub(crate) fn gathered(&mut self, wish: Option<Vec3>, speed: f32, dt: f32) -> (Option<Vec3>, f32) {
         let want = wish.map_or(Vec3::ZERO, |w| w * speed);
         let takes = if want.length() >= self.walk_velocity.length() { self.walk_gathers_s } else { self.walk_stops_s };
         if takes <= 0.0 {
