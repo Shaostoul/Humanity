@@ -14,6 +14,7 @@ use humanity_ship::ways::halls::{self, Halls};
 use humanity_ship::ways::lowest::Lowest;
 use humanity_ship::ways::things;
 
+use crate::engine::drive_sound::Runs;
 use crate::engine::ways_look::WaysLook;
 use crate::renderer::Renderer;
 
@@ -21,6 +22,9 @@ use crate::renderer::Renderer;
 const SEEN_M: (f32, f32) = (30.0, 190.0);
 /// How many columns of a rack are one mesh.
 const CHUNK: u32 = 10;
+
+/// Over how long a machine's speed is taken, seconds.
+const LATELY_S: f64 = 0.05;
 
 type Meshes = Vec<(usize, usize)>;
 
@@ -30,6 +34,8 @@ pub(crate) struct CargoHall {
     /// The round whose cart stops here, and whether that has been looked for.
     round: Option<Option<Round>>,
     stores: Vec<Drawn>,
+    /// How its machines go, for what is heard of them (drive_sound.rs): of the last frame it was in sight.
+    runs: Vec<Runs>,
 }
 
 struct Drawn {
@@ -46,6 +52,11 @@ pub(crate) enum Piece<'a> {
 }
 
 impl CargoHall {
+    /// How its machines go now.
+    pub(crate) fn runs(&self) -> &[Runs] {
+        &self.runs
+    }
+
     /// The round whose cart stands here between two of them.
     pub(crate) fn round(&mut self, moving: &Moving, low: &Lowest) -> Option<&Round> {
         self.round.get_or_insert_with(|| moving.cargo.serves(&moving.carts, low)).as_ref()
@@ -77,6 +88,7 @@ impl CargoHall {
     pub(crate) fn pieces<'a>(&mut self, ways: &mut WaysLook, r: &mut Renderer, (moving, halls, low): (&'a Moving, &Halls, &Lowest), now_s: f64, eye: Vec3) -> Vec<Piece<'a>> {
         let cargo = &moving.cargo;
         let corner = cargo.corner(low);
+        self.runs.clear();
         if !seen(cargo, low, eye) {
             return Vec::new();
         }
@@ -94,6 +106,9 @@ impl CargoHall {
             out.extend(drawn.chunks.iter().map(|c| Piece::Own(c.1.clone(), corner)));
             let m = &store.machine;
             let aisle = corner + Vec3::new(store.aisle_x, 0.0, w.z);
+            let before = store.work(&drawn.places, now_s - LATELY_S, asks);
+            let speed = Vec3::new(w.reach - before.reach, w.y - before.y, w.z - before.z).length() / LATELY_S as f32;
+            self.runs.push((m.frame.clone(), aisle + Vec3::Y * w.y, speed));
             out.push(Piece::Thing(&m.frame, aisle));
             out.push(Piece::Thing(&m.carriage, aisle + Vec3::Y * w.y));
             out.push(Piece::Thing(&m.forks, aisle + Vec3::new(w.reach, w.y, 0.0)));

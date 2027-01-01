@@ -20,6 +20,7 @@ use humanity_ship::ways::halls::{self, Halls};
 use humanity_ship::ways::lowest::Lowest;
 
 use crate::engine::cargo_hall::{self, CargoHall, Piece};
+use crate::engine::drive_sound::Runs;
 use crate::engine::parcels::{self, Yours};
 use crate::engine::state::EngineState;
 use crate::engine::ways_look::{self, SEEN_FROM_M};
@@ -320,6 +321,17 @@ pub(crate) fn rides(state: &EngineState) -> Vec<(Vec3, Vec3, Vec3)> {
             Some((part.at - half + Vec3::Y * (y - 0.1), part.at + half + Vec3::Y * 2.3, part.at - part.was.0))
         })
         .collect()
+}
+
+/// What of the carts and the cargo hall runs near the eye, for what is heard of it (drive_sound.rs).
+pub(crate) fn runs(state: &EngineState) -> Vec<Runs> {
+    let eye = state.camera.effective_position();
+    let Some((_, low)) = &state.carts.of else { return Vec::new() };
+    if !low.under_the_deck(eye, SEEN_FROM_M) {
+        return Vec::new();
+    }
+    let carts = state.carts.near.iter().map(|n| ("cart".to_string(), n.round.place(n.at.along_m).0, (n.at.speed_m_s * n.pace) as f32));
+    carts.chain(state.carts.hall.runs().iter().cloned()).collect()
 }
 
 /// The lamps of the cart nearest to the eye: what it lights before it, and the blue light on the floor that says it is coming.

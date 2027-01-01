@@ -269,7 +269,8 @@ of the line, where the towns' stairs are, and nobody could get on from a second 
   go, the strips down their middle, the halls beside their road.
 - **Signs.** Each hall's number stands 1.7 m tall on both its walls. Before every avenue a board shows a crate and a tram, each with an arrow.
 - **When the next one comes** is a line on your screen where you stand at a shelf, in the cargo hall or at a tram stop, not a board on the wall.
-- **Still missing:** sounds, and the costs of section 5 measured in the game.
+- **Sounds.** What runs hums softly from where it is, higher the faster it goes (`data/ways/sounds.ron`, `src/engine/drive_sound.rs`), with the ship's ambience.
+- **Still missing:** the costs of section 5 measured in the game.
 
 ### Rung 2: the whole ring
 

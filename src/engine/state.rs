@@ -756,6 +756,8 @@ pub(crate) struct EngineState {
     /// The ship's leaves of solar film and the rest of its outside (engine/big_leaves.rs).
     pub(crate) big_leaves: crate::engine::big_leaves::State,
     pub(crate) water_sound: crate::engine::water_sound::WaterSound,
+    /// The soft hum of what runs under the homes (engine/drive_sound.rs).
+    pub(crate) drive_sound: crate::engine::drive_sound::DriveSound,
     /// The pools and spouts of the home, as fountains (engine/home_water.rs), and the tools' own (engine/water_tools.rs).
     pub(crate) home_waters: crate::engine::home_water::HomeWaters,
     pub(crate) water_tools: crate::engine::water_tools::WaterTools,

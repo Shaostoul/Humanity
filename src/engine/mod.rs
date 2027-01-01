@@ -131,6 +131,7 @@ pub(crate) mod street_names;
 pub mod air;
 pub mod lightning;
 pub(crate) mod home_water;
+pub(crate) mod drive_sound;
 pub(crate) mod water_sound;
 pub(crate) mod water_tools;
 pub mod home_meshes;

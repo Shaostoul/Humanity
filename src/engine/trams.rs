@@ -23,6 +23,7 @@ use humanity_ship::tram::{platform_id, Car, Track, GAP_M, OVERRUN_M};
 use humanity_ship::wall_collision::{WallSegment, PLAYER_RADIUS};
 use humanity_ship::ways::lowest::Lowest;
 
+use crate::engine::drive_sound::Runs;
 use crate::engine::state::EngineState;
 use crate::engine::tram_look::{self, Parts, Stuff};
 use crate::gui::InTram;
@@ -405,6 +406,13 @@ pub(crate) fn lamps(state: &EngineState) -> Vec<RoomLight> {
         }
     }
     out
+}
+
+/// The cars, for what is heard of them (drive_sound.rs).
+pub(crate) fn runs(state: &EngineState) -> Vec<Runs> {
+    let now = state.trams.now_s();
+    let Some(ship) = ship(state) else { return Vec::new() };
+    ship.tram_tracks().iter().flat_map(|t| t.cars(now).map(|(at, c)| ("tram".to_string(), at, c.speed_m_s as f32)).collect::<Vec<_>>()).collect()
 }
 
 /// The ways and cars in sight, into the frame's draw lists (frame_lists_home.rs).

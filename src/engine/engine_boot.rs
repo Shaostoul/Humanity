@@ -504,6 +504,7 @@ impl EngineState {
             clear_vessels: Default::default(),
             big_leaves: Default::default(),
             water_sound: Default::default(),
+            drive_sound: Default::default(),
             home_waters: Default::default(),
             water_tools: Default::default(),
             klaxon_s: 0.0,

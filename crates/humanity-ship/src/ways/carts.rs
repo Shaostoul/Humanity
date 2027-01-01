@@ -7,9 +7,11 @@
 //! either side of it, and stops at each home's shelf beside its roller door. The numbers are data/ways/carts.ron's; the pods', the
 //! strips' and the lanes' places are `Lowest`'s, so a pod moved in its file moves its shelf and its cart.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use glam::Vec3;
+use humanity_core::audio::electric_drive::Sound;
 use serde::{Deserialize, Serialize};
 
 use super::cargo::Cargo;
@@ -93,6 +95,8 @@ pub struct Carts {
     pub crates_a_week: u32,
 }
 
+pub const SOUNDS_FILE: &str = "ways/sounds.ron";
+
 /// What moves and stands on the lowest floor: its shapes, the carts and the cargo hall.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Moving {
@@ -100,6 +104,8 @@ pub struct Moving {
     pub carts: Carts,
     pub cargo: Cargo,
     pub signs: Signs,
+    /// How each kind sounds, by its name.
+    pub sounds: BTreeMap<String, Sound>,
 }
 
 impl Moving {
@@ -113,7 +119,11 @@ impl Moving {
         }
         let cargo = Cargo::load(data_dir, halls, &things)?;
         let signs = Signs::load(data_dir, halls)?;
-        Ok(Moving { things, carts, cargo, signs })
+        let sounds: BTreeMap<String, Sound> = ron::from_str(&std::fs::read_to_string(data_dir.join(SOUNDS_FILE)).map_err(|e| format!("data/{SOUNDS_FILE}: {e}"))?).map_err(|e| format!("data/{SOUNDS_FILE}: {e}"))?;
+        for (id, s) in &sounds {
+            s.check().map_err(|e| format!("data/{SOUNDS_FILE}: {id}: {e}"))?;
+        }
+        Ok(Moving { things, carts, cargo, signs, sounds })
     }
 }
 
