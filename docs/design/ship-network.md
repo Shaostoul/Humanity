@@ -286,7 +286,7 @@ of the line, where the towns' stairs are, and nobody could get on from a second 
   `data/blueprints/road_types.ron`, where a rail track is one kind more, with its gauge and its ties. It is drawn with its
   rails and ties on a bed of stone, and it bends like a road. These stay a home's own, apart from the ship's ways: a path in
   somebody's garden is drawn by hand and belongs to the home.
-- **Still missing:** the costs of section 5 measured in the game.
+- **Still missing:** the line costs more than section 5 allows. That is mended before rung 2 starts, and the simplest setting is measured then.
 
 ### Rung 2: the whole ring
 
@@ -336,6 +336,27 @@ Budgets, to be measured at each rung; a rung that goes over is mended before the
 | Memory for shapes | 4 MB: about 30 parts | 1 MB: plain boxes |
 | Memory for the network | none, it is worked out | none |
 | Sent over the network | nothing for what moves; one short message when you send something | the same |
+
+**Measured 2027-01-01** on an RTX 4070 at 2560 x 1387 with everything at its best, the milliseconds of the graphics card for a whole frame, before the
+line and with it (the new bodies and menus of that day are in the second number too):
+
+| Place | Before | With the line |
+|---|---|---|
+| Town square at noon | 49.8 | 47.7 |
+| Home 1's street | 28.2 | 32.4 |
+| The station's hall | 26.5 | 33.1 |
+| The tram's platform | 29.5 | 35.2 |
+| Riding the tram | 19.0 | 28.4 |
+| The halls, strips, lane and cargo hall | not there | 19 to 30 |
+
+So under the deck a frame costs **6 to 9 ms more than the 0.8 allowed**, and the halls' shapes take 13 to 31 MB instead of 4. Down there
+the game shows 25 to 38 pictures a second. What it is spent on that nobody down there can see:
+
+- the Sun's shadows, 2.6 to 3.2 ms, and the clouds' shade on the ground, 0.9 ms;
+- on the processor, the lawns over the deck, 5 to 6 ms, and the people up there, about 3 ms (and 2 ms of the graphics card);
+- the lamps' shadows, 5 to 8 ms, are seen, and are the largest thing to make cheaper.
+
+The simplest setting is **not measured**: the run of that day was still at its best (`graphics_best` in the settings is laid over all others).
 
 - **Nothing below is drawn from above, and nothing above from below.** The closed-room rule the tram's halls use today
   (`src/engine/closed_rooms.rs`) took 12 of 20 ms off a frame there. The open halls are far longer, and need a limit of their own. A hall
