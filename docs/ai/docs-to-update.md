@@ -99,6 +99,13 @@ What a person sees:
 Docs: any guide that describes the ship from outside, that says its hull is painted, or that lists the graphics settings; `docs/STATUS.md`.
 Not in it: the petals' power is not counted yet, and nothing in the game opens or folds them.
 
+### 2026-12-31, the Game and Chat corners in the guides (GitHub issue 253, branch claude/menus-together)
+
+- Done in the same change: every-page.md, ONBOARDING.md, OVERVIEW.md, getting-started.md, characters.md, two-realities.md, the contributor guides,
+  ROADMAP.md and ui-navigation-map.md said Play where the menu says Game. Each was swept for "Play", "Your home" and "Governance" as names.
+- CLAUDE.md, "No Real/Sim toggle", still says "through Play": the operator's file, for their own session to change.
+- For the Claude Duet: `topics/menu/body/2` of data/help/topics.json has new words.
+
 ### 2026-12-31, Governance, the page, is called Votes (branch claude/votes)
 
 The button, the title and the address (/votes) on both apps; /governance leads there until the DPG review ends (a dated comment in

@@ -411,7 +411,7 @@ Native first (CLAUDE.md, Rust-first canonical UI). One page, `src/gui/pages/your
 (`GuiPage::YourHome`), drawn by the desktop, the phone and an in-world wall screen alike.
 
 - **Where it lives: under Play**, because it is the game. [two-realities.md](two-realities.md):
-  the app's pages are your real life, always, and the game is reached through Play. It never goes
+  the app's pages are your real life, always, and the game is reached from the Game page. It never goes
   under Life.
 - **On a phone:** the dashboard's widgets in one column (the operator's phone is 412 points wide),
   the status band two tiles across, every tile a finger's 44 points. Each widget's heading is its

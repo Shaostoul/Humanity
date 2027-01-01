@@ -4,15 +4,16 @@
 > 2026-07-15: "in everything we design there are two distinct realities." This is not a
 > feature, it is the lens every feature passes through.
 
-**Where it stands (checked against the code on 2026-12-01, Play's pages on 2026-12-26).** There is no Real/Sim switch
-anywhere in the app. Its top row is Humanity, Play, Chat, Life, Stuff, Apps, Library, Dev and
+**Where it stands (checked against the code on 2026-12-01, the Game's pages on 2026-12-31).** There is no Real/Sim switch
+anywhere in the app. Its top row is Humanity, Game, Chat, Life, Stuff, Apps, Library, Dev and
 Settings. Your real life is under **Life**: your Profile (its private body, notes and
 interests sections stay on your device, sealed on the desktop), Tasks and Maps. What you have
 is under **Stuff** (2026-12-10, docs/design/stuff.md): your real possessions, how many and
-where each is kept, encrypted on your device (the backpack on Avatar, under Play, is the game's),
-with your Files, Wallet and Market in its row. The game is under **Play** (2026-12-20,
-[top-menu-and-game-pages.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/top-menu-and-game-pages.md) section 10): Avatar (your characters,
-what you wear and carry, the skills you earn by playing and their abilities, and quests), Your home (your game home and the things it keeps),
+where each is kept, encrypted on your device (the backpack on Avatar, under Game, is the game's),
+with your Files, Wallet and Market in its row. The game is under **Game** (2026-12-20,
+[top-menu-and-game-pages.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/top-menu-and-game-pages.md) section 10; named Play until 2026-12-31): its own page (the
+worlds you can play in, and the way into them), Avatar (your characters,
+what you wear and carry, the skills you earn by playing and their abilities, and quests), Home (your game home and the things it keeps),
 Workshop (where things are made: yours, and the colony's laboratory),
 Colony (the place your game home stands in, the mothership today: where your home is, its power and the way around it),
 worlds and the ship. Nothing in the game is bought or sold ([ship-stores.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/ship-stores.md)); real goods are on
@@ -38,7 +39,7 @@ double duty: **the app IS your real life, and the game is a place you walk into.
   Apps, Library) is REAL, always. No mode, nothing to switch. Your real body lives in your
   Profile's private sections, and your real possessions will live beside it. It just *is*
   real, because that is what the app is.
-- The game is a door: **Play**. Inside the 3D world you have a game character, game inventory,
+- The game is a door: the **Game** page. Inside the 3D world you have a game character, game inventory,
   game crafting, reached from *inside* the world (a backpack / in-game menu). Step out
   (Esc / back) and you are in your life again.
 
@@ -99,15 +100,15 @@ form the relay operator can read; never let one user's backup consume another's 
 ## How this reshapes the nav (ties to the 8-button proposal)
 
 - **Life = your real life.** (The draft called this Home; the top row's button is Life, and
-  "Your home" under Play is the game's.) Your Profile with its private body sections, and
+  "Home" under Game is the game's.) Your Profile with its private body sections, and
   later your possessions (with backup status), your real tasks and money at a glance. "Me."
-- **Play = your game self.** The character, inventory, and crafting live *inside* the world,
+- **Game = your game self.** The character, inventory, and crafting live *inside* the world,
   reached from a backpack / in-game menu, not from the app chrome.
 - **No shared toggled pages.** The real-life tools are the app's pages (always real); the game
   systems live inside the sim (always game). Similar UI components, different places. You move
   between the two realities by entering or leaving the world, never by flipping a mode switch.
 
-The split is clean: Life is who you really are, Play is who you are in the game, and you
+The split is clean: Life is who you really are, Game is who you are in the game, and you
 move between them by navigating, not by flipping a switch. Both are first-class; the Real
 side is the one we owe the most work.
 

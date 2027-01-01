@@ -263,7 +263,7 @@ server operator cannot read your private messages.
   who sent a private message, or who follows whom. You are not in the public member directory unless you
   switch that on, and the place and the camera are taken out of the photos you send. People on the same
   server can still see your name and what you write in its channels.
-- `[planned]` <!-- characters user --> In Play you can make several characters, name them and change how
+- `[planned]` <!-- characters user --> In the game you can make several characters, name them and change how
   they look, then play at home without internet or on a server. What a character gathers is kept on your
   own computer, apart for each server. Still to do: characters that a server looks after, so that nobody
   can cheat there, and taking a character along to another computer.
@@ -479,7 +479,7 @@ The game teaches the homestead; the homestead is real.
   have to make what you need, or choose Creative, where everything is free. There is no money in the
   game.
 - `[done]` <!-- one_look palette --> The app and the website have nearly the same pages, in the same
-  four corners: Life, System, Play and Society. Once you know one, you know the other. If you don't like
+  four corners: Life, System, Game and Chat. Once you know one, you know the other. If you don't like
   the colors, change them on the Theme page.
 - `[done]` <!-- build_inside house --> Press B in your own home and see it from above. Move the walls,
   draw new ones, put in doors, windows, stairs and machines, and undo what you don't like. Walls cost
@@ -515,7 +515,7 @@ The game teaches the homestead; the homestead is real.
   animals, vehicles, machines and people all answer. Still to do: starting your work at the bench itself
   instead of on the Workshop page, and somebody who shows you how it is done.
 - `[done]` <!-- real_or_game door --> The app keeps your real life and the game apart. Life and Stuff
-  are about your real days and the things you own; the game waits behind Play, and nothing you do there
+  are about your real days and the things you own; the game waits behind Game, and nothing you do there
   touches the rest.
 - `[future]` <!-- one_crew heart --> A way to play where the ship only goes on if everyone looks after
   it: the air, the water, the power and the food. Today people on a server already share one ship and

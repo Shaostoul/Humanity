@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2984 Rust files (1,272,511 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,357 lines) under `web/`.
+2984 Rust files (1,272,523 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,357 lines) under `web/`.
 
 ## Folders
 
@@ -1962,7 +1962,7 @@
 
 ## src/gui/pages/showroom/
 
-- `edit.rs` (365): EDIT LOOK IN FOUR CORNERS (2026-12-31, docs/design/play-characters.md, "Edit look in four corners"; the operator, 2026-12-30: "We could add a four corner like menu to this page too for separating a... Main items: Plan, LookCorner, Part, Tint, EditLook, FILE.
+- `edit.rs` (368): EDIT LOOK IN FOUR CORNERS (2026-12-31, docs/design/play-characters.md, "Edit look in four corners"; the operator, 2026-12-30: "We could add a four corner like menu to this page too for separating a... Main items: Plan, LookCorner, Part, Tint, EditLook, FILE.
 - `faces.rs` (271): THE WALL OF FACES ON THE AVATAR PAGE (2026-12-25, docs/design/bodies-from-bones.md, "A wall of faces"): made-up people from everywhere to start from (`data/characters/faces.ron`, `humanity_core::fa...
 - `rows.rs` (84): THE LOOK EDITOR'S SECTION NAMES AND SLIDERS (2026-12-29).
 - `typed.rs` (70): A NUMBER TO TYPE BESIDE EVERY SLIDER OF THE LOOK (2026-12-29).

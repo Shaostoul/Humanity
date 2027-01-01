@@ -306,7 +306,10 @@ fn strip(ctx: &Context, theme: &Theme, top: bool, ends: [f32; 2], add: impl FnOn
                 (false, true) => all.with_min_y(all.bottom() - bar),
                 (false, false) => all.with_max_y(all.top() + bar),
             };
-            let at = row.with_min_x((row.center().x - 0.5 * need).max(row.left()));
+            // With the whole window's width to lay itself out in, so what is measured is what it wants, never what was left
+            // for it: squeezed between the corners the name's box said it fitted, and never took the row of its own.
+            let from = Pos2::new((row.center().x - 0.5 * need).max(row.left()), row.top());
+            let at = Rect::from_min_size(from, Vec2::new(ctx.content_rect().width(), row.height()));
             let plate = Frame::NONE.fill(theme.bg_panel()).corner_radius(theme.border_radius).inner_margin(Margin::symmetric(theme.spacing_sm as i8, 0));
             let layout = Layout::left_to_right(egui::Align::Center);
             let got = ui.scope_builder(UiBuilder::new().max_rect(at).layout(layout), |ui| plate.show(ui, add).response.rect.width()).inner.ceil();
