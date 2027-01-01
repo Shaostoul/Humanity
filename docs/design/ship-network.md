@@ -255,7 +255,8 @@ getting out at any of the eight towns and walking home under any street. **Check
   and brakes along the still one for two and a half minutes while your weight fades from all to nothing. Then it speeds up again the
   other way to meet the other ring. Five minutes from ring to ring.
 - **To the disc:** the third still ring is clamped to the disc, so from there you float or ride a cart.
-- **The hall of boxes behind the docks,** for the next ring's parts, with the disc's rails as rows of the same files.
+- **The hall of boxes behind the docks,** for the next ring's parts, with the disc's rails as rows of the same files. Freight for the homes goes the
+  same way as people: disc, still ring, rim. Nothing of it runs along the spine.
 - **You see it** by going from your home to the disc's docks without one loading screen.
 
 ### Rung 4: your own car
@@ -320,7 +321,7 @@ With the rung that replaces it, in the same commit, no old name kept:
 | 1a | The home editor's two hand-made graphs for roads and rails. A road in a home becomes a way of a kind, drawn point by point as now |
 | 1e | The tram's closed tunnel on the lowest floor and its platforms there |
 | 3 | Spokes, spoke lifts and the lifts up the edge wall: their rules, parts and looks |
-| 3 | The disc's rails as shapes of their own |
+| 3 | The disc's rails as shapes of their own (role `disc_rail` in `data/ship/gen_rules.ron`, `data/ship/drums.ron`, `fittings.rs` and the word list, all together; the lamps in `data/ship/outside_lamps.ron` are checked against them by Ship design and films) |
 | 4 | The car's place at the kerb (`HomeBerth`), the straight-line drive of a called car |
 
 ## 8. Rules that must stay true
