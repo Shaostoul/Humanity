@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3058 Rust files (1,292,752 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,587 lines) under `web/`.
+3061 Rust files (1,293,264 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,695 lines) under `web/`.
 
 ## Folders
 
@@ -99,7 +99,7 @@
 - `src/gui/pages/quests/` (1 files): Quests: the SIM quest surface, gameplay only, a section of the Avatar page since 2026-12-19 (pages/avatar.rs; it was a page of its own un...
 - `src/gui/pages/roadmap/` (4 files): The Roadmap: where HumanityOS is going, from `data/roadmap.json`, the file the website's /roadmap shows too (written from docs/ROADMAP.md...
 - `src/gui/pages/send_log/` (3 files): "Send my log" (2026-12-03): a person sends a cleaned copy of the app's own logs to someone who is helping them, from inside the app, on a...
-- `src/gui/pages/server_settings/` (46 files): Server settings: everything a server has, one topic at a time (2026-12-25; docs/design/ server-settings-page.md).
+- `src/gui/pages/server_settings/` (47 files): Server settings: everything a server has, one topic at a time (2026-12-25; docs/design/ server-settings-page.md).
 - `src/gui/pages/settings/` (34 files): Settings panel with sidebar navigation and category content panels.
 - `src/gui/pages/showroom/` (5 files): The character picker and the look editor: one stage with your character turning on it, in three modes: 0 = the picker: WHO you go in as (...
 - `src/gui/pages/theme_page/` (17 files): THEME (docs/design/theme-page.md): how the whole app looks, in one place.
@@ -121,7 +121,7 @@
 - `src/net/` (85 files): Multiplayer networking: WebSocket client and ECS state synchronization.
 - `src/notifications/` (15 files): Notifications: telling a person that something happened while they were looking elsewhere (docs/design/notifications.md, the whole plan;...
 - `src/relay/` (128 files): Humanity Network relay server.
-- `src/relay/admin/` (18 files): The admin action registry, and the two endpoints an app or an AI uses it through (2026-10-22; docs/design/in-app-ops.md, "North star: the...
+- `src/relay/admin/` (20 files): The admin action registry, and the two endpoints an app or an AI uses it through (2026-10-22; docs/design/in-app-ops.md, "North star: the...
 - `src/relay/backup_stream/` (12 files): Continuous backup of the relay's database (2026-10-22, PRIORITIES Tier 2 item 12).
 - `src/relay/crossing_tests/` (3 files): TESTS OF THE CRATES BELOW, TOGETHER WITH THE SERVER (the crate split, 2026-10-31, docs/design/crate-split.md, "Not counted, and needed be...
 - `src/relay/crowd/` (6 files): Everybody who walks in the shared world, apart from the world's own lock (2026-12-26, docs/design/flood-defense.md section 21).
@@ -1449,12 +1449,12 @@
 - `server_rules.rs` (157): A SERVER'S GAMEPLAY RULES, THE GAME'S SIDE (2026-11-21; docs/design/server-rules.md).
 - `settings_state.rs` (746): The Settings page's state: which section is open (`SettingsCategory`) and every value the page edits (`SettingsState`, with its defaults). Main items: SettingsCategory, LabelReach, SettingsState.
 - `splash.rs` (36): What the splash looks like (BUG-029, 2026-12-10): the theme's background, the HumanityOS mark and the starting line. Main items: mark, paint.
-- `state_types.rs` (1766): The VALUE TYPES the GUI passes around: one struct or enum per thing a page shows, and the small conversions that build them. Main items: GuiItemSlot, GuiGameTime, GuiWeather, TaskPriority, TaskStatus, GuiTask, GuiListing, GuiReview (+43 more).
+- `state_types.rs` (1768): The VALUE TYPES the GUI passes around: one struct or enum per thing a page shows, and the small conversions that build them. Main items: GuiItemSlot, GuiGameTime, GuiWeather, TaskPriority, TaskStatus, GuiTask, GuiListing, GuiReview (+43 more).
 - `stuff_store.rs` (277): Your stuff: the things you own in real life, how many, and where each one is kept (2026-12-10, docs/design/stuff.md rung 1). Main items: Item, Keep, Save, is_id, ready, sync_at, save_if_changed_at, sync (+6 more).
 - `text_input.rs` (568): THE PHONE'S KEYBOARD, TYPED THROUGH A REAL TEXT CONNECTION (2026-12-04, BUG-461; docs/design/platforms.md rung A1 "The keyboard", android/README.md "The Java in the APK"). Main items: KeyboardText, Report, Ask, Bridge, utf16_to_char, char_to_utf16, events_between, key_events (+5 more).
 - `texts.rs` (131): The longer texts the pages keep in memory, read again when the person chooses another language (2026-12-21, docs/design/words-i18n.md section 10): the help topics, the Library's documents and the c... Main items: follow_language.
 - `theme.rs` (1694): Theme system loaded from data/gui/theme.ron. Main items: Theme, translucent, unmultiplied, default_theme, LINE.
-- `ui_snapshots.rs` (10386): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+8 more).
+- `ui_snapshots.rs` (10388): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+8 more).
 - `unread_files.rs` (214): A FILE OF THE DATA FOLDER THE GAME CANNOT READ, SAID ON THE SCREEN (BUG-673, 2026-12-22; docs/design/data-folder-updates.md section 6). Main items: Mark, Unread, mark, tell, fault, is_ron_position, names_something_unknown.
 - `visible_area.rs` (327): The part of the window a person can see (2026-11-22, the phone; android/README.md, "What the code does differently on a phone"). Main items: CoveredPx, Covered, covered_px, in_points, before_frame, apply, covered, keep_in_view (+8 more).
 - `wake_view.rs` (44): What the death screen shows of where you can wake, and what it asked for (docs/design/game-setting-and-intro.md 5.6, rung 2, 2026-11-21). Main items: WakeEntry, WakeView.
@@ -1619,7 +1619,7 @@
 - `profile_page.rs` (154): Profile, your own page (`GuiPage::Profile`): your character / identity tab (page carve v0.358; its label became Profile in v0.378, and on 2026-11-27 its variant, this file and its state field follo... Main items: draw.
 - `profile.rs` (526): Profile section content: the editors for your character / identity. Main items: ProfileSection, draw_section_content, section_id, section_from_id, bio_refusal, draw_save_note.
 - `quests.rs` (397): Quests: the SIM quest surface, gameplay only, a section of the Avatar page since 2026-12-19 (pages/avatar.rs; it was a page of its own until Play took in every game page). Main items: section, chain_window.
-- `relay_control.rs` (789): Relay Control Center (v0.846) - one main-menu entry to manage every relay the operator owns from one PC. Main items: fetch_admin_stats, draw.
+- `relay_control.rs` (790): Relay Control Center (v0.846) - one main-menu entry to manage every relay the operator owns from one PC. Main items: fetch_admin_stats, draw.
 - `roadmap.rs` (160): The Roadmap: where HumanityOS is going, from `data/roadmap.json`, the file the website's /roadmap shows too (written from docs/ROADMAP.md by scripts/roadmap-to-json.js, the list the maintainers bui... Main items: Item, RoadmapTheme, Summary, Roadmap, RoadmapState, roadmap, draw, STATUSES.
 - `rules.rs` (389): The Rules page (built on the desktop 2026-12-17; docs/design/navigation.md section 9): this server's rules, who moderates and what they can do, how to report, what to do when your work was put here... Main items: Part, Power, Block, RulesPage, Target, RulesState, target_of, page (+2 more).
 - `safety_content_policy.rs` (60): Settings > Safety > What is not allowed, and how to report it (2026-11-20): two sentences and one button that opens the content policy in the Library (docs/legal/content-policy.md, copied into data... Main items: draw_section, open_policy, CONTENT_POLICY_SLUG.
@@ -1629,7 +1629,7 @@
 - `safety.rs` (434): Settings > Safety (step B of docs/design/blocking-and-safe-mode.md, section 10c, 2026-10-09): first, What is protected, and what is not (2026-12-08), drawn by safety_what_is_protected.rs, whose but... Main items: draw_safety_content, draw_warnings_switch, chosen_rows, draw_requests_list, draw_blocked_people.
 - `screen_settings.rs` (254): A placed in-world screen's settings panel, opened by the cog on its picture in the build editor (rung 2 of "Aim assist, any size, and each screen's own settings", docs/design/in-world-screens.md, 2... Main items: Show, showable_pages, page_name, cameras, camera_name, current, set_show, set_size (+1 more).
 - `send_log.rs` (612): "Send my log" (2026-12-03): a person sends a cleaned copy of the app's own logs to someone who is helping them, from inside the app, on a desktop and on a phone alike. Main items: Part, Copy, Sent, open_for_test, sizes_in, chosen_at_first, open_panel, read_tail (+8 more).
-- `server_settings.rs` (1132): Server settings: everything a server has, one topic at a time (2026-12-25; docs/design/ server-settings-page.md). Main items: draw, int_input, send_slash, role_label.
+- `server_settings.rs` (1134): Server settings: everything a server has, one topic at a time (2026-12-25; docs/design/ server-settings-page.md). Main items: draw, int_input, send_slash, role_label.
 - `server_strip.rs` (492): The server strip (Media round 5, docs/design/media-round-5-plan.md 3.11, lane 1E, 2026-10-12): a bar fixed under the top menu on the three pages whose content belongs to one server (Media, Watch an... Main items: switch_label, switch_hint, connected_words, no_server, list_head, no_saved, current_mark, manage (+14 more).
 - `settings_controls.rs` (296): Settings > Controls: the keys (2026-12-08; the grid itself since 2026-08-12). Main items: draw_keys, key_cell, status_and_conflict, draw_file_card, draw_reserved_card, push_key_row.
 - `settings_gameplay.rs` (310): Settings > Gameplay: the settings with levels (2026-11-11), drawn from data/gameplay/levels.json (gui/gameplay_levels.rs). Main items: draw, draw_group, rules_name, preset_name.
@@ -1953,10 +1953,11 @@
 
 ## src/gui/pages/server_settings/
 
-- `admin_api.rs` (221): The desktop app's half of the server's action registry (2026-10-22; src/relay/admin/, docs/design/in-app-ops.md): fetch the list (`GET /api/admin/actions`), run an action (`POST /api/admin/actions/... Main items: server_base, fetch_registry, run_action, drain, time_ago, span_words.
+- `admin_api.rs` (226): The desktop app's half of the server's action registry (2026-10-22; src/relay/admin/, docs/design/in-app-ops.md): fetch the list (`GET /api/admin/actions`), run an action (`POST /api/admin/actions/... Main items: server_base, fetch_registry, run_action, drain, time_ago, span_words.
 - `admin_erase.rs` (296): Server Settings > Members: "Erase their data" (section 10i of docs/design/blocking-and-safe-mode.md, 2026-10-10): the action on a member's page, its confirm, and the server's receipt. Main items: draw_confirm, draw_receipt.
 - `alerts.rs` (247): Server Settings > Health, "Tell me when something is wrong" (2026-10-22; docs/design/in-app-ops.md, "Alert channels"): where this server sends a warning when something goes wrong. Main items: masked_words, add_inputs, update_inputs, draw.
 - `all_actions.rs` (295): Server Settings > Every action, and the admin log (2026-10-22; docs/design/in-app-ops.md, the north star). Main items: inputs_from_form, draw.
+- `all_servers.rs` (270): Server Settings > All servers (operator, 2027-01-01): every server the same people run in one table, and what is wrong with any of them in sentences under it. Main items: memory_percent, draw.
 - `books.rs` (813): Server Settings > The server's books (2026-12-22, docs/design/money-page.md): where a server's owner writes down what the server costs, what comes in, and what was paid, and publishes it as the Mon... Main items: Form, Editor, problem_words, draw, do_edit.
 - `channels.rs` (819): Server settings > Channels (2026-12-25). Main items: Page, draft_of.
 - `cleanup.rs` (126): Server settings > Clean up (2026-12-25): empty one channel, whichever is picked, or all of them, and free the names nobody uses.
@@ -2059,7 +2060,7 @@
 
 ## src/gui/state_types/
 
-- `admin_console.rs` (160): The admin console's state (`GuiState.servers.admin_console`, 2026-10-22): Server Settings' topics Warnings, Linked servers and Every action, and the admin log, all drawn from what the connected ser... Main items: AdminReply, AlertDraft, AdminConsoleState.
+- `admin_console.rs` (170): The admin console's state (`GuiState.servers.admin_console`, 2026-10-22): Server Settings' topics Warnings, Linked servers and Every action, and the admin log, all drawn from what the connected ser... Main items: AdminReply, AlertDraft, AdminConsoleState.
 - `app_voice.rs` (198): The app's own voice, as a type (the owner branch's eighth review, 2026-11-22). Main items: VoiceKey, Relayed, Arg, Pinned, AppVoice, app_row, QUOTE_MAX.
 - `garden.rs` (155): The Garden panel's value types: a growing crop for its card, the pests and diseases in each grow area and the air it grows in, and the garden settings and requests carried between the panel and the... Main items: GuiAreaPests, GardenPests, GuiCrop.
 - `maps.rs` (584): The Maps page's state: which view is open, the pan and zoom of the 2D views, the Solar System view's camera and selection, the page's own clock, the overlay switches, and the cached forward scan of... Main items: MapHull, MapSelf, MapWorldLayer, MapVerb, LevelVerb, MapSymbology, MapsState, MapFind (+8 more).
@@ -2368,7 +2369,7 @@
 - `api_v2_solana.rs` (711): The website's Wallet reaches Solana through its own server (BUG-636, 2026-12-22; docs/design/wallet.md). Main items: Network, Nodes, Asked, Read, Pay, read, pay, LARGEST_QUESTION.
 - `api_v2_trust.rs` (43): HTTP API v2: trust score (Phase 2 PR 1). Main items: TrustQuery, get_trust_score.
 - `api_v2_zk.rs` (272): HTTP API v2: zero-knowledge selective-disclosure presentations (Phase 6b). Main items: StarkPresentationPayload, VerifyRequest, VerifyResponse, get_zk_schema, verify_presentation.
-- `api.rs` (3224): HTTP API for bot integration. Main items: SendRequest, MessagesQuery, MessagesResponse, StatsResponse, UploadQuery, SharedUploadsQuery, DeleteUploadBody, GitHubPushEvent (+108 more).
+- `api.rs` (3226): HTTP API for bot integration. Main items: SendRequest, MessagesQuery, MessagesResponse, StatsResponse, UploadQuery, SharedUploadsQuery, DeleteUploadBody, GitHubPushEvent (+109 more).
 - `audience.rs` (869): The addresses this relay answers to, which every signature a person makes for it must name (2026-11-21, D1 of the signed-requests round 2; round 3 the same day; the bytes are crates/humanity-protoc... Main items: Door, Arrival, Reach, OwnNames, IdentifyRefused, owner_port_for, door_key, is_owner_door_key (+21 more).
 - `bug_taxonomy.rs` (73): The bug reporter's severities and categories, read from `data/bugs/taxonomy.json` (built in), the one list the desktop Bugs page, the website's Bugs page and this relay share (2026-10-24). Main items: severity, category.
 - `by_key.rs` (52): Looking somebody up by their whole key. Main items: ByKey, Ends, End.
@@ -2400,7 +2401,7 @@
 - `mod.rs` (1969): Humanity Network relay server. Main items: allowed_origins, keep_out_of_search, hidden_upload_path, parse_bind_address, relay_listen_addr, validate_environment, serve_on, serve_owner_door (+7 more).
 - `onion.rs` (321): The onion door: an address of its own for every Tor circuit (2026-11-29, docs/design/ flood-defense.md sections 5 and 11; the operator's side is docs/admin/tor-onion-service.md). Main items: OnionCircuit, Refused, OnionListener, parse_line, read_line, port_setting, listen, serve (+4 more).
 - `origins.rs` (84): Which websites' pages a browser may call this relay from, when its owner never said (BUG-329, 2026-11-20). Main items: configured, own_site, same_origin, accepts, not_configured_line, unconfigured.
-- `outbound.rs` (510): Requests the server sends to an address someone else handed it: only to the public internet (2026-11-06, BUG-255). Main items: Schemes, Refusal, FetchError, OutboundGuard, url_shape, is_public, plain_client, refusal_in (+1 more).
+- `outbound.rs` (510): Requests the server sends to an address someone else handed it: only to the public internet (2026-11-06, BUG-255). Main items: Schemes, Refusal, FetchError, OutboundGuard, url_shape, is_public, system_addresses, system_addresses (+3 more).
 - `owner_only.rs` (285): The relay's private files, readable by the relay's own account alone (BUG-285, 2026-11-07). Main items: plan, apply, apply, tighten, write, FILE_MODE, DIR_MODE, PRIVATE_FOLDERS.
 - `owner_rules.rs` (62): Numbers a server's owner can set in two places: a data file under data/server/ (for a text editor), and Server Settings, whose changes are kept in the server's database and win over the file until... Main items: OwnerRules, changed.
 - `post.rs` (282): The post: what the relay says, put where whoever it is for finds it (2026-12-26, docs/design/flood-defense.md section 20). Main items: For, Most, Post, Mail, whom.
@@ -2443,13 +2444,14 @@
 - `homes.rs` (232): The registry's actions for the homes on this server's ship (2026-12-24, handlers/homes_away.rs `Rules`): whether they are open, whether the map of them is shown, how long one is kept, which are hel... Main items: status, set, hold, aside, start_over, SWITCHES.
 - `maintenance.rs` (93): Cleaning up (2026-12-25): empty one channel or all of them, free the names nobody uses, and clear the decided reports (`maintenance.wipe`, `maintenance.wipe_all`, `maintenance.names_cleanup`, `memb... Main items: wipe, wipe_all, names_cleanup, reports_clear, command.
 - `members.rs` (160): The member moderation actions (kick, mute, unmute, ban, unban, mod, unmod) through the action registry (2026-10-22). Main items: is_refusal, log_moderation, powers, role, game, release, moderate.
-- `mod.rs` (708): The admin action registry, and the two endpoints an app or an AI uses it through (2026-10-22; docs/design/in-app-ops.md, "North star: the admin action registry"). Main items: Registry, Reserved, Category, ActionDef, InputDef, Caller, Inputs, Ran (+23 more).
+- `mod.rs` (710): The admin action registry, and the two endpoints an app or an AI uses it through (2026-10-22; docs/design/in-app-ops.md, "North star: the admin action registry"). Main items: Registry, Reserved, Category, ActionDef, InputDef, Caller, Inputs, Ran (+23 more).
 - `operator.rs` (101): `operator.set`: the server's OWNER says who runs it (2026-11-30; storage/server_operator.rs says why, src/relay/server_operator.rs serves it). Main items: set.
 - `registration.rs` (89): Who may join (2026-12-25): whether new people can sign up (`registration.status`, `registration.open`) and a code that lets one person in while they can't (`registration.invite`). Main items: status, open, invite, command.
+- `servers.rs` (157): `servers.list`: every server the same people run, in one table (operator, 2027-01-01: "we'll likely need more domains and more VPS ... Main items: list.
 - `traffic.rs` (51): The registry's actions for the month's traffic (2026-12-23, traffic.rs): `traffic.status` and `traffic.set`. Main items: status, set, NUMBERS, SWITCHES.
 - `world_line.rs` (89): The registry's actions for the line for the shared world (2026-12-23, world_line.rs): `line.status` (the numbers in force, who is in and how many wait, and who asks to be let in) and `line.set`. Main items: let_in, ask_away, status, set, NUMBERS, SWITCHES.
 - `world.rs` (16): The registry's action on the shared world's clock: `world.day` sets its day (handlers/world_date.rs says what moves with it). Main items: day.
-- tests: `maintenance_tests.rs`, `registration_tests.rs`, `tests.rs`
+- tests: `maintenance_tests.rs`, `registration_tests.rs`, `servers_tests.rs`, `tests.rs`
 
 ## src/relay/backup_stream/
 
@@ -2992,7 +2994,7 @@
 - `roadmap-path.js` (409): The Roadmap as a path to fly along (2026-12-25, docs/design/roadmap-flight.md): every item is a world, alive Main items: createPath.
 - `server-settings-app.js` (177): HumanityOS Server settings (the website's page, named Admin until 2026-12-11): the sign-in, and what Main items: el, when, fetchStats, gate, offerClaim, renderHealth, renderActivity, renderList (+3 more).
 - `server-settings-books.js` (594): server-settings-books.js: Server settings > The server's books (docs/design/money-page.md, 2026-12-22): Main items: el, watched, names, incomeKinds, start.
-- `server-settings-console.js` (987): The Server settings page's console on the server's action registry (2026-10-22; Main items: el, btn, box, askFirst, small, status, run, kindWords (+34 more).
+- `server-settings-console.js` (1053): The Server settings page's console on the server's action registry (2026-10-22; Main items: el, btn, box, askFirst, small, status, run, kindWords (+39 more).
 - `settings-account.js` (228): settings-account.js: Settings > Account on the website (2026-12-21, GitHub #87, #88 and #90; Main items: answerWords, createAccountSection, pageIdentity, pageSession, forgetOldAccount, replaceAccount.
 - `settings-app.js` (2542): The web Settings page's script (pages/settings.html): preferences, accessibility, keybinds, devices, notifications, wallet, Vault and backup. Main items: settingsIdentity, loadPrefs, saveEli5Pref, savePref, applyPrefs, showTextSize, saveTextSize, showSection (+123 more).
 - `settings-find.js` (121): Settings > "Find a setting" (2026-12-24), as the app's (src/gui/pages/settings/find.rs): a word typed over Main items: read, rank, found, mark, draw.
@@ -3061,7 +3063,7 @@
 - `home-needle.js` (32): THE NEEDLE THAT POINTS HOME, on the website's Maps page (docs/design/home-needle.md, rung 1): while Earth, or Sol among the stars, Main items: place, words.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (29196): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (29238): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (301): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, one list of all our servers (branch claude/our-servers)
+- Every server we run is one line in `data/admin/servers.json`: the deploy, the mirror, the daily check and the operator's commands read it. `just servers` shows them all
+  in one table, `just add-server <name>` sets a new one up.
+- Server Settings has a new topic for the operator of such a server, "All our servers", in the app and on the website.
+- Docs: `docs/admin/` on Server Settings (one more topic). The commands themselves are in `docs/ai/release.md`, already true.
+
 ### 2027-01-01, a newcomer's first hour (branch claude/newcomer-waits)
 - A message written too soon after joining, or right after another, is no longer "Not sent": under it stands "Sends by itself in 42 s", and it goes then.
 - Who stands in line for the shared world on the website keeps the place for an hour while the app downloads. Nobody has to be there within two minutes any more.
