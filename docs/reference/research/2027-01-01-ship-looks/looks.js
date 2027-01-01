@@ -79,9 +79,9 @@ module.exports = [
     { kind: 'points', sizes: [0.055, 0.024], radius: 0.20, share: 0.3, colors: hs('#ffffff'), dome: 1.1, amount: 0.12, rough: 0.03 },
   ] },
   { id: 'quilt', ground: h('#e9dec6'), rough: 0.95, stand: [330, 4790], hand: [331.31, 4792.43], layers: [
-    { kind: 'patches', size: 690, ringed: 1, puff: 0.003, patterns: ['cabin', 'star', 'diamonds', 'zigzag', 'checks', 'geese', 'rounds'], sets: [hs('#a8231f', '#f0e0bc', '#1f3a7a', '#f0b43a'), hs('#d2551f', '#1f3f6e', '#f6e6c0', '#7a1f2c'), hs('#eeb02c', '#a8231f', '#15686c', '#f6ead0'), hs('#f3e6c6', '#15686c', '#c8452a', '#eeb02c'), hs('#127274', '#f6d98a', '#f3e6c6', '#b8302a'), hs('#1c3c86', '#f0e4c8', '#e07a2a', '#f2c04a'), hs('#3a2a6e', '#f2c04a', '#c83a5c', '#8fc8c0'), hs('#f3e6c6', '#3a2a6e', '#b8302a', '#1c6a86')], stitch: 2.2, thread: h('#fffdf2') },
-    { kind: 'patches', size: 9.5, tones: [1, 0.62, 1.45, 0.8], patterns: ['cabin', 'star', 'diamonds', 'zigzag', 'checks', 'geese', 'rounds'], sets: [hs('#ffffff')], stitch: 0.034, thread: h('#fffdf2') },
-    { kind: 'patches', size: 0.13, tones: [1, 0.55, 1.6, 0.8], patterns: ['star', 'diamonds', 'geese', 'cabin'], sets: [hs('#ffffff')], stitch: 0.0011, thread: h('#fffdf2'), puff: 0.03 },
+    { kind: 'patches', size: 690, ringed: 1, puff: 0.003, patterns: ['cabin', 'basket', 'diamonds', 'zigzag', 'checks', 'stripes', 'twill'], sets: [hs('#a8231f', '#f0e0bc', '#1f3a7a', '#f0b43a'), hs('#d2551f', '#1f3f6e', '#f6e6c0', '#7a1f2c'), hs('#eeb02c', '#a8231f', '#15686c', '#f6ead0'), hs('#f3e6c6', '#15686c', '#c8452a', '#eeb02c'), hs('#127274', '#f6d98a', '#f3e6c6', '#b8302a'), hs('#1c3c86', '#f0e4c8', '#e07a2a', '#f2c04a'), hs('#3a2a6e', '#f2c04a', '#c83a5c', '#8fc8c0'), hs('#f3e6c6', '#3a2a6e', '#b8302a', '#1c6a86')], stitch: 2.2, thread: h('#fffdf2') },
+    { kind: 'patches', size: 9.5, tones: [1, 0.62, 1.45, 0.8], patterns: ['cabin', 'basket', 'diamonds', 'zigzag', 'checks', 'stripes', 'twill'], sets: [hs('#ffffff')], stitch: 0.034, thread: h('#fffdf2') },
+    { kind: 'patches', size: 0.13, tones: [1, 0.55, 1.6, 0.8], patterns: ['basket', 'diamonds', 'checks', 'cabin'], sets: [hs('#ffffff')], stitch: 0.0011, thread: h('#fffdf2'), puff: 0.03 },
     { kind: 'weave', sizes: [0.0017], twill: 1, on: 'aslant' }, { kind: 'grain', sizes: [0.0006], amount: 0.3, rise: 0.15, stretch: 4 },
   ] },
   { id: 'flowers', ground: h('#1c1247'), rough: 0.3, clear: 0.6, pearl: 0.12, stand: [455, 7230], layers: [

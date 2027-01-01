@@ -79,9 +79,16 @@ solar cells on the inner part of each petal is not worked out.
 
 - **Star map:** the stars are facts, from the HYG catalog (CC BY-SA 4.0, already in the credits). Figures of any people's sky come only where the
   license allows it and the people say yes ([finding of 2026-12-08](../reference/findings/2026-12-08-sky-cultures.md)).
-- **Quilt:** only shapes that many peoples share (checks, zigzag, diamonds, triangles, rounds, log cabin, an eight-pointed star), drawn by us. A
-  named tradition comes in when somebody from there makes the patch. Guides and laws is asked which those are.
-- **Mended with gold** follows kintsugi, the Japanese craft of mending a broken bowl with lacquer and gold, and says so.
+- **Quilt:** only patterns that belong to everybody (basket weave, checks, diamonds, log cabin, running stitch, stripes, twill, zigzag), drawn by
+  us, as Guides and laws found on 2027-01-01. Shape, colors and layout together can still make a free shape somebody's own, so a patch never
+  shows: stepped or saw-edged diamonds in black, red, grey and white; a red check with black or blue lines; narrow strips of bright blocks in
+  gold, green and red; fields of dots as pictures; fern spirals; a hooked cross. If a pattern has a people's name, it waits until somebody from
+  there makes the patch.
+- **Waiting patches** (an idea, not decided): some patches stay plain and say "This patch is waiting for somebody who knows the craft." Such a
+  patch needs terms of its own, agreed with its maker, because our CC0 license would give the pattern away for anything forever.
+- **Credit lines** name the craft, where we learned of it, and that the drawing is ours: "Log cabin patch: a quilting pattern known in many
+  countries. Our own drawing." Never "authentic" or "in honor of" when nobody from there was asked.
+- **Mended with gold** says: "Gold-mended cracks, after kintsugi, the Japanese craft of mending pottery with lacquer and gold. Our own drawing."
 
 ## The steps, each looked at before the next
 
