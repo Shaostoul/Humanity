@@ -131,6 +131,11 @@ impl Renderer {
 
     /// Which material carries the clouds marched this frame (None: none).
     pub fn set_cloud_temporal(&mut self, mat: Option<usize>) {
+        // Cleared twice with none between: the last picture had no clouds (a planet out of sight, engine/planet_seen.rs), and what was
+        // kept is of an older one. The next ones begin anew, or that old picture shows through them for a moment.
+        if let (None, None, Some(screen)) = (mat, self.cloud_temporal_mat, self.cloud_screen.as_ref()) {
+            screen.fresh.set(true);
+        }
         self.cloud_temporal_mat = mat;
         // The sun-shadow cache follows the same per-frame lifecycle: the
         // cloud fill block re-feeds it every frame it is armed, so a

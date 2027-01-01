@@ -411,6 +411,8 @@ pub mod tree_card_stage;
 pub mod tram_look;
 /// Riding the tram: its clock, a rider carried, its doors, the card on the HUD, its lamps and drawing.
 pub mod trams;
+/// Whether anything of a planet can be seen: its clouds and its air are worked out only then.
+pub(crate) mod planet_seen;
 /// What a closed room hides from the scene's drawing.
 pub mod closed_rooms;
 /// The rig's readout of the ground under the near trees and the eye, against

@@ -13570,6 +13570,22 @@ since the rings turn (2026-12-28).
 **Fix**: `HomeFrame::standing_where` asks for the place itself, and `src/engine/effects.rs` and `src/engine/living_lines.rs` use it. Test:
 `home_frame_a_place_on_either_ring_is_put_on_that_ring`.
 
+## BUG-NEW-11: aboard the ship every picture worked out the sky for nobody (FIXED 2027-01-01)
+
+**Seen:** the operator turned the clouds and the planets' detailed ground off while in the ship and the game ran far better. Measured the same day at six
+places aboard, all at its best: clouds and planets were 1.5 to 2.3 ms of the graphics card's 25 to 50 in every one of them, whether any sky was to be seen or
+not, 1.1 of it for the clouds' shade and the sunlight among them. (That alone does not explain a huge gain. What else a picture costs aboard is in
+`docs/design/concurrency-roadmap.md`.)
+
+**Cause:** three things were worked out wherever one stood. The map of the clouds' shade and the sunlight among the clouds, which only what is within
+100 km of a cloud reads, and the ship is 35,786 km up. Earth's clouds and air, marched, kept and laid over the whole picture, with Earth behind the eye.
+And one rule left them out behind the ring's deck alone, which since the ship's new heading, with Earth ahead of the bow, hardly ever holds.
+
+**Fix:** the map and the sunlight among the clouds are drawn only where something can read them (`cloud_shade::read_from`); a planet's clouds and air only while
+some of it can show in the picture (`engine/planet_seen.rs`). The picture is the same dot for dot. When a planet comes back into sight its clouds begin
+anew and do not show the last ones kept, which they could after the deck had hidden them. `{"behind_deck":"1"}` works a planet out always, as before. Tests, seen
+red: `cloud_shade_is_drawn_only_where_it_can_be_read`, `planet_seen_is_left_out_only_while_no_dot_shows_it`.
+
 ## BUG-NEW-10: a black line along people's jaws, like a beard's shadow (FIXED 2027-01-01)
 
 **Seen:** aboard, on dark skin from 60 cm a hard black line along the whole jaw; at one metre a dark smear under the jaws of women and men, at four metres still there on men

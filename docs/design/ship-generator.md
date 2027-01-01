@@ -970,8 +970,10 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        the closed hull covers every way to Earth, with three degrees to spare, so they are worked out
        before its edge comes into view: 3.9 km up by the bow they were running 180 m before the first
        of Earth showed. Looked at in nine places: with the rule and without it Earth has its clouds
-       from the open bow, outside it, under the ship and in the hangar. The switch `behind_deck` "1"
-       always works them out, for measuring.
+       from the open bow, outside it, under the ship and in the hangar. Since 2027-01-01 they are left out
+       too while all of Earth is past the picture's edges or behind the eye (`engine/planet_seen.rs`), and the
+       map of their shade everywhere aboard: the ship is too far from any cloud to read it (BUG-NEW-11). The
+       switch `behind_deck` "1" always works them out, for measuring.
      - **From outside the front wall** the ring's homes stand in the same two lights (`ring_seen_from`).
      - **The strip has a length (2026-12-24).** The sunline was one point of the axis straight overhead, so a wall
        facing the bow or the stern had none of the ship's day, only the floor's light, green over gardens, and the
