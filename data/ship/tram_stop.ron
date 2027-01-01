@@ -124,7 +124,8 @@
                     layers: [],
                 ),
                 (a: (8.6, 21.4), b: (0.0, 21.4), height: 4.0, material: 2, thickness: Some(0.2), layers: []),
-                (a: (0.1, 21.5), b: (0.1, 0.0), height: 4.0, material: 2, thickness: Some(0.2), layers: []),
+                // Oak behind the benches, as in the hall above.
+                (a: (0.1, 21.5), b: (0.1, 0.0), height: 4.0, material: 3, thickness: Some(0.2), layers: []),
                 // The lifts' two shafts and the stair's, up to the square's floor: the lifts' doors and
                 // the stair's toward the room, here and, 9 m up, in the hung hall, where the stair's is at its other end.
                 // Each shaft is the home lift's, 3.1 x 2.55 m.
@@ -265,7 +266,8 @@
                 (a: (3.9, 0.1), b: (8.6, 0.1), height: 4.0, material: 2, thickness: Some(0.2), layers: []),
                 (a: (8.5, 0.0), b: (8.5, 21.5), height: 4.0, material: 2, thickness: Some(0.2), layers: []),
                 (a: (8.6, 21.4), b: (0.0, 21.4), height: 4.0, material: 2, thickness: Some(0.2), layers: []),
-                (a: (0.1, 21.5), b: (0.1, 0.0), height: 4.0, material: 2, thickness: Some(0.2), layers: []),
+                // Oak behind the seats.
+                (a: (0.1, 21.5), b: (0.1, 0.0), height: 4.0, material: 3, thickness: Some(0.2), layers: []),
             ],
             // Slabs at its top, none over the shafts.
             // And what it stands on, seen from the floor 9 m down.

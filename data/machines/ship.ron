@@ -2314,6 +2314,18 @@
             id_prefix: "station_seat_b",
             zone: "town-station",
         ),
+        // The stop's foot on the lowest floor: two benches at the oak wall, for who waits for the cart or for somebody.
+        (
+            machine: "street_bench",
+            room: "town-foot",
+            origin: (0.55, 0.0, 6.5),
+            rows: 2,
+            cols: 1,
+            spacing: (0.0, 6.5),
+            rotation: 270.0,
+            id_prefix: "foot_bench",
+            zone: "town-foot",
+        ),
     ],
     connections: [
         (

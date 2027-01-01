@@ -269,7 +269,12 @@ of the line, where the towns' stairs are, and nobody could get on from a second 
 - **Directions.** The lowest floor is one place in `route.rs`. A walk over it is worked out (`ways/walk.rs`): the doors nearest to where you are or to where you
   go, the strips down their middle with a step
   aside of every pod, the halls beside their road. Over many halls it takes the doors on both sides of a joint, 5 m apart, or the next lane.
-- **Signs.** Each hall's number stands 1.7 m tall on both its walls. Before every avenue a board shows a crate and a tram, each with an arrow.
+- **Signs.** Each hall's number stands 1.7 m tall on both its walls. Before every avenue a board shows a crate and a tram, each with an arrow. A tram's
+  picture hangs over every door that leads to a stop.
+- **Light and colour.** No day gets down there, whatever the distance. All the lamps together give a floor the same light everywhere
+  (`even_light` in `src/engine/ways_look.rs`, `HALL_UNDER` in the shader), and the lamps near you cast shadows: those of the hall or strip you are in, and
+  the next one's from 4 m before its wall. They send nothing up, and inside a closed room they are off. A band of colour as high as a cart runs along the walls,
+  blue-green in the halls and green in the strips, and the ground before every pod is painted like the carts' way.
 - **When the next one comes** is a line on your screen where you stand at a shelf, in the cargo hall or at a tram stop, not a board on the wall.
 - **Sounds.** What runs hums softly from where it is, higher the faster it goes (`data/ways/sounds.ron`, `src/engine/drive_sound.rs`), with the ship's ambience.
 - **Doors at the stops.** The fire walls have a door at every home's yard, so under a town, where nobody lives, there was none for 130 m. A strip where a tram stops has the same doors into both halls.
@@ -391,8 +396,11 @@ With the rung that replaces it, in the same commit, no old name kept:
 
 - **The beam the tram hangs from:** a car of about 30 t (judgement) over a hall 55 m wide, with the deck above. Worked out in 1e. If it must be
   deeper than 1 m, the room under it shrinks, and the largest mining truck no longer fits.
-- **Eight still towers as a second way off a ring** ([mothership-master-plan.md](mothership-master-plan.md) 1.29): not in this plan, because they stand in the
-  middle. Ship design and films draws the middle with a smaller ship in it first.
+- **No still towers in the middle at all**, folding or not ([mothership-master-plan.md](mothership-master-plan.md) 1.32, gone over again on
+  2027-01-01). That is Ship design's recommendation; the operator decides it together with the spine, and nothing in rung 1 or 2 depends on it. The rim car stays
+  the way from ring to ring. The second way off a ring is the still ring at its other end, and every home's own craft.
+- **One pair of spiral roads at the disc's end of the stern ring** (the same section): one kind more in the ways file, after rung 4, if the operator wants them.
+- **Whether the rim car can take a person's car along.** The bow ring has no spiral road of its own, so its people ask this first. Rung 3 works it out.
 - **How the rim car takes hold and lets go** in the 30 cm the magnets leave: rung 3, with Ship design and films. The still ring is 70 m wide in a
   gap of 80, so there are 5 m on each side, and once a day, while the ship turns, the rings lean up to 2.7 m at the rim. What takes hold
   follows that, or the cars wait until the turn is over. The track has room inside the still ring, which takes none from a parked ship.
