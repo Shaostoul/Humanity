@@ -174,9 +174,10 @@ impl Under {
             return None;
         }
         let c = Self::cell(p) - self.low;
-        let mut near: Vec<(f32, u32)> = Vec::new();
+        // (The four nearest, the first of them first.)
+        let mut near = [(f32::MAX, 0u32); 4];
         for r in 1..=3i32 {
-            near.clear();
+            near = [(f32::MAX, 0); 4];
             let (from, to) = ((c - r).max(IVec3::ZERO), (c + r).min(self.size - 1));
             for y in from.y..=to.y {
                 for z in from.z..=to.z {
@@ -186,16 +187,22 @@ impl Under {
                     // A row of cells side by side is one run of points.
                     let row = (y * self.size.z + z) * self.size.x;
                     let run = self.begins[(row + from.x) as usize]..self.begins[(row + to.x) as usize + 1];
-                    near.extend(run.map(|i| (self.points[i as usize].0.distance_squared(p), i)));
+                    for i in run {
+                        let d = self.points[i as usize].0.distance_squared(p);
+                        if d < near[3].0 {
+                            let k = near.iter().position(|x| d < x.0).unwrap_or(3);
+                            near[k..].rotate_right(1);
+                            near[k] = (d, i);
+                        }
+                    }
                 }
             }
-            if near.len() >= 4 {
+            if near[3].0 < f32::MAX {
                 break;
             }
         }
-        near.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         let (mut out, mut high, mut sum) = (Vec3::ZERO, 0.0, 0.0);
-        for &(d, i) in near.iter().take(4) {
+        for &(d, i) in near.iter().filter(|x| x.0 < f32::MAX) {
             let (q, n) = self.points[i as usize];
             let w = 1.0 / (d + 1.0e-6);
             out += n * w;

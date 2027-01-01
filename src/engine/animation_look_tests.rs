@@ -2170,7 +2170,7 @@ fn long_hair_lies_on_the_shirt_and_not_in_it() {
         let m = build(lib, bi, detail, &worn, true, true);
         let (mut pose, mut model, mut rows) = (Pose::default(), Vec::new(), Vec::new());
         if stands {
-            b.clips.get(b.clips.index("idle").unwrap()).sample(&m.skeleton, 0.5, &mut pose);
+            b.clips.get(b.clips.index("stand").unwrap()).sample(&m.skeleton, 0.5, &mut pose);
             humanity_animation::retarget::apply_twists(&m.skeleton, &lib.humanoid, &mut pose);
         } else {
             pose.joints.extend_from_slice(&m.skeleton.rest);

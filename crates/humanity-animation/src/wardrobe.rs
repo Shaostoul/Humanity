@@ -132,7 +132,7 @@ pub fn shared_hair(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, human
     let placed: Vec<Vec<[f32; 3]>> = hats.iter().map(|&h| look.garments[h].data.place(&base.positions)).collect();
     if let Some(style) = gar.grown {
         let hidden = vec![false; skin.len()];
-        let (hair, moves, _, _) = grow_hair(look, humanoid, &body.skeleton, (detail, &hats), style, (&skin, &skin, &skin_triangles(body, base)), &hidden, &placed, &[], Some(&look.hair.far));
+        let (hair, moves, _, _) = grow_hair(look, humanoid, &body.skeleton, (detail, &hats), style, (&skin, &skin, &skin_triangles(body, base)), &hidden, &[], &placed, &[], Some(&look.hair.far));
         out.made.vertices = hair.points.iter().map(|p| {
             let (joints, weights) = moves(p.at);
             SkinnedVertex { position: p.at.to_array(), normal: p.out.to_array(), uv: p.uv, joints, weights }

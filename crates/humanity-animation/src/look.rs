@@ -1642,6 +1642,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     let places = crate::finer::finer(&mut pieces, nb + blends.len(), &finer);
     // What the skin left of the room is the clothes'.
     let mut cloth_finer = crate::finer::ClothDef { most_points: finer.cloth.most_points.min(inputs.finer.room.saturating_add(as_made).saturating_sub(pieces.iter().map(|p| p.verts.len()).sum())), ..finer.cloth };
+    let mut as_drawn: Vec<AsDrawn> = vec![None; inputs.garments.len()];
     // The welded normal: each drawn face's area-weighted normal onto its corners' places.
     let mut normal_acc = vec![Vec3::ZERO; places];
     for piece in &pieces {
@@ -1789,7 +1790,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     for (gi, &g) in inputs.garments.iter().enumerate() {
         let Some(gar) = look.garments.get(g) else { continue };
         if let Some(style) = gar.grown {
-            let (hair, head, under, middles) = grow_hair(look, humanoid, &skeleton, (inputs.detail, inputs.garments), style, (&shaped, &skin_at, &skin_tris), &hidden, &placed, &left_out, None);
+            let (hair, head, under, middles) = grow_hair(look, humanoid, &skeleton, (inputs.detail, inputs.garments), style, (&shaped, &skin_at, &skin_tris), &hidden, &as_drawn, &placed, &left_out, None);
             let size = (middles[0].y / look.layers.head_m).max(0.1);
             let ([on_head, on_chest, ..], _) = head(Vec3::ZERO);
             let chest = |p: Vec3| f32::from(head(p).1[1]) / f32::from(u16::MAX);
@@ -1848,6 +1849,12 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
                 tris: of.chunks_exact(3).map(|t| crate::finer::Tri { at: [t[0], t[1], t[2]], fine: !t.iter().any(|&k| swings(k)), drawn: !t.iter().any(|&k| gone(k)) }).collect(),
             });
             let added = crate::finer::finer_cloth(&mut pieces, placed[gi].len(), &cloth_finer);
+            if inputs.garments[gi..].iter().any(|&g| look.garments.get(g).is_some_and(|g| g.grown.is_some())) {
+                let mut seen = std::collections::HashSet::new();
+                let at = |p: &crate::finer::Piece, k: u32| (p.weld[k as usize], Vec3::from(p.verts[k as usize].position), Vec3::from(p.verts[k as usize].normal));
+                let drawn = pieces.iter().flat_map(|p| p.tris.iter().filter(|t| t.drawn).flat_map(move |t| t.at.map(|k| at(p, k))));
+                as_drawn[gi] = Some(drawn.filter(|x| seen.insert(x.0)).map(|(_, p, n)| (p, n)).collect());
+            }
             cloth_finer.most_points = cloth_finer.most_points.saturating_sub(added);
             for (part, piece) in [Part::Garment(g), Part::Legs(g)].into_iter().zip(pieces) {
                 // Only the vertices its triangles left use: under clothes most of the suit is not drawn.
@@ -2164,10 +2171,13 @@ pub(crate) fn crown_on(look: &LookLibrary, joint: Option<Vec3>, garments: &[usiz
     Some((crate::hair::Crown::new(&pts, &head, scale)?, head, look.hair.lies.hat_mm * 0.001 * scale))
 }
 
+/// The points of a garment's cloth as it is drawn, made finer, and the way out of each; None for one that is not drawn yet.
+type AsDrawn = Option<Vec<(Vec3, Vec3)>>;
+
 /// Grow a hair style on this person (`crate::hair`) over their skin and what they wear, with the joints that move
 /// each point of it: the head, and the chest lower down. `far`: as it is drawn from far off, over clothes it does not know.
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-fn grow_hair(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton, wears: (&BTreeMap<String, f32>, &[usize]), style: usize, skin: (&[Vec3], &[Vec3], &[[u32; 3]]), hidden: &[bool], placed: &[Vec<[f32; 3]>], left_out: &[Vec<bool>], far: Option<&hair_recipe::Far>) -> (crate::hair::Hair, impl Fn(Vec3) -> ([u16; 4], [u16; 4]), Vec<Vec3>, [Vec3; 2]) {
+fn grow_hair(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton, wears: (&BTreeMap<String, f32>, &[usize]), style: usize, skin: (&[Vec3], &[Vec3], &[[u32; 3]]), hidden: &[bool], as_drawn: &[AsDrawn], placed: &[Vec<[f32; 3]>], left_out: &[Vec<bool>], far: Option<&hair_recipe::Far>) -> (crate::hair::Hair, impl Fn(Vec3) -> ([u16; 4], [u16; 4]), Vec<Vec3>, [Vec3; 2]) {
     let (shaped, skin_at, skin_tris) = skin;
     let (detail, garments) = wears;
     let joint = |role: &str| skeleton.joint_by_role(humanoid, role);
@@ -2189,6 +2199,11 @@ fn grow_hair(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton, we
     let mut under: Vec<(Vec3, Vec3)> = (0..skin_at.len()).filter(|&v| lies.contains(&region(v as u32)) && !hidden[v] && out[v] != Vec3::ZERO).map(raised).collect();
     for (gi, (&g, pts)) in garments.iter().zip(placed).enumerate() {
         let Some(gar) = look.garments.get(g).filter(|x| matches!(x.def.kind, GarmentKind::Clothes | GarmentKind::Suit)) else { continue };
+        // (Felt by the few points it is sewn of, a round shoulder is higher than it is drawn: hair hung 7 mm off it, 2026-12-31.)
+        if let Some(Some(points)) = as_drawn.get(gi) {
+            under.extend(points);
+            continue;
+        }
         let at: Vec<Vec3> = pts.iter().map(|&p| Vec3::from(p)).collect();
         let out = outward(&at, &gar.cloth());
         let left_out = |i: usize| left_out[gi].get(i) == Some(&true);
