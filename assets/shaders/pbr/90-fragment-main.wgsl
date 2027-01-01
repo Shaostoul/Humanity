@@ -1292,7 +1292,7 @@ fn plot_bands(first: i32, at: f32, half: f32, open: f32) -> vec4<f32> {
 }
 
 // How much of the pixel at `uv` each of the streets' looks covers, on a spot that is on no cell (rung 3c, the bands
-// since 2026-12-24): the ways between the cells, whose bands are data/ship/streets.ron. An avenue, a way along the ring, goes
+// since 2026-12-24): the ways between the cells, whose bands are data/ways/kinds.ron. An avenue, a way along the ring, goes
 // over the streets that cross it. LOCKSTEP with `PlotFloor::street`.
 fn plot_street(uv: vec2<f32>, fw: vec2<f32>) -> vec4<f32> {
     let block = plot_head(0);
@@ -1452,6 +1452,11 @@ fn fs_surface(in: VertexOutput) -> FragOut {
     // Its own place and its edges, and how they change to the next pixel (taken before any branch).
     let near = Near(in.edges, dpdx(in.edges), dpdy(in.edges), in.own, dpdx(in.own), dpdy(in.own), wp_dx, wp_dy, is_stretched(obj_model()));
 
+    if (material_type >= 32.5 && material_type < 33.5) {
+        // Type 33: A PAINTED THING (2027-01-01, engine/ways_look.rs): its colour is where its corners point in its picture, a row of
+        // plain squares. No pattern lies over it, and it has no holes, so the solid pipelines draw it.
+        albedo = albedo * textureSampleGrad(albedo_texture, albedo_sampler, in.uv, uv_dx, uv_dy).rgb;
+    }
     if (material_type >= 18.5 && material_type < 19.5) {
         // Type 19: TEXTURED MESH (v0.909, the photoscanned-plant path):
         // the material's albedo texture times base_color, alpha-cutout for

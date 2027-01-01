@@ -473,6 +473,9 @@ These keep "it makes logistical sense" true as the ship grows. They are also wha
 
 ## 5. Goods transport
 
+**Since 2026-12-31** the ways, carts and timetables aboard are planned in [one network](ship-network.md). Who owns what, the size classes and the
+ledger stay here.
+
 *Taken from:*
 - "one place at a time" and the size classes: Proposal 3;
 - the carrier table: all three, with speeds from the world survey;
@@ -496,7 +499,7 @@ These keep "it makes logistical sense" true as the ship grows. They are also wha
 What exists today:
 - A completed trade only flips a status (src/relay/storage/trading.rs:175-186). Each client then edits its own backpack (src/gui/pages/trading.rs, `settle_completed`).
 - The header comment at trading.rs:1-3, "Items are locked in DB", is wrong, because the relay holds no items. Correct it.
-- `TransportationSystem` exists (crates/humanity-systems/src/transportation.rs) but is never constructed.
+- `TransportationSystem` and `data/transportation.ron` (removed) were never used and went on 2026-12-31 ([ship-network.md](ship-network.md)).
 - The mining drone, with its away-time catch-up (crates/humanity-systems/src/mining.rs:358), is the one working carrier with a travel time. It is the precedent for courier robots.
 
 ### 5.2 Size classes (a data file)
@@ -1237,7 +1240,7 @@ Files:
 - `src/relay/mod.rs` (645-677);
 - `src/relay/handlers/game_state.rs` (the chore cycle);
 - NEW `data/transit/lines.ron`;
-- `data/transportation.ron` (corrected speeds);
+- `data/ways/kinds.ron` (the speeds of everything that runs);
 - the client's locker and arrival-time UI.
 
 ### Increments 10 to 14

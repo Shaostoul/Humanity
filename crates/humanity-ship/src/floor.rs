@@ -32,6 +32,9 @@ const TAU: f64 = std::f64::consts::TAU;
 /// r0-32-0's plate, on which ship metres are what they are.
 pub const HOME: i64 = 1;
 
+/// Over how long a way before a joint and after it what moves under the homes is eased across (`Floor::over_a_joint`), metres.
+const EASES_M: f64 = 6.0;
+
 /// One flat plate of a ring's floor.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Plate {
@@ -137,7 +140,7 @@ impl Floor {
     }
 
     /// How many to a block: its path and its cells.
-    fn per(&self) -> i64 {
+    pub fn per(&self) -> i64 {
         self.plane.per + 1
     }
 
@@ -171,6 +174,13 @@ impl Floor {
     /// The cross path that plate `n` is, by its block (0 is Main Street, counted on round the ring); None under a cell.
     pub fn cross_path(&self, n: i64) -> Option<u64> {
         (n.rem_euclid(self.per()) == 0).then(|| n.div_euclid(self.per()).rem_euclid(self.blocks) as u64)
+    }
+
+    /// The column of the cell that plate `n` is under, counted round from Main Street as the grid does (`plate_of`'s way back); None
+    /// under a cross path.
+    pub fn cell_col(&self, n: i64) -> Option<u64> {
+        let (block, k) = (n.div_euclid(self.per()).rem_euclid(self.blocks), n.rem_euclid(self.per()));
+        (k > 0).then(|| (block * self.plane.per + k - 1) as u64)
     }
 
     /// The same plate as `n`, counted the way round that is nearest to the first.
@@ -299,6 +309,21 @@ impl Floor {
         Pose { turn, off: DVec3::new(self.origin_x, 0.0, 0.0) + turn * DVec3::new(0.0, -p.level_m, -p.middle()) }
     }
 
+    /// UNDER THE HOMES THE RING IS WIDER: 18 m down a plate is 43 cm longer than the plane says, so what goes over a joint there
+    /// would skip that far. How much farther round than its numbers (`p`, ship metres) something that moves is seen: nothing in the middle of
+    /// a plate, over its last metres more and more, so that it is where the next plate begins when it comes to the joint. What
+    /// stands still is where its numbers say, all of a plate together.
+    pub fn over_a_joint(&self, p: DVec3) -> f64 {
+        if p.y >= 0.0 {
+            return 0.0;
+        }
+        let plate = self.plate(self.plate_at(p.z));
+        let (into, half) = (p.z - plate.middle(), (plate.z[1] - plate.z[0]) / 2.0);
+        let run = half.min(EASES_M);
+        let near = ((into.abs() - (half - run)) / run).clamp(0.0, 1.0);
+        half * -p.y / self.radius_m * near * near * (3.0 - 2.0 * near) * into.signum()
+    }
+
     /// Where a place on the plane is in the plan's metres.
     pub fn to_plan(&self, p: DVec3) -> DVec3 {
         self.pose(self.plate_at(p.z)).point(p)
@@ -406,6 +431,29 @@ mod tests {
         }
         let middle = f.rise(f.plate(1).turn);
         assert!((0.16..0.17).contains(&middle), "{middle}");
+    }
+
+    /// UNDER THE HOMES NOTHING SKIPS: a walker or a cart that goes over a joint on the lowest floor, or on a tram's platform, is where it was a moment
+    /// ago, though the plates are longer there than the plane says; and it never goes more than a tenth faster or slower for it.
+    #[test]
+    fn floor_what_moves_under_the_homes_goes_over_a_joint_without_a_skip() {
+        let (_, _, floors) = floors();
+        let f = &floors[0];
+        let seen = |plate: i64, z: f64, y: f64| f.pose(plate).point(DVec3::new(3.0, y, z + f.over_a_joint(DVec3::new(3.0, y, z))));
+        for (plate, y) in (-3..9).flat_map(|n| [(n, -18.0), (n, -9.0), (n, -16.4)]) {
+            let joint = f.plate(plate).z[1];
+            let plain = (f.pose(plate).point(DVec3::new(3.0, y, joint)) - f.pose(plate + 1).point(DVec3::new(3.0, y, joint))).length();
+            let skips = (seen(plate, joint - 1e-4, y) - seen(plate + 1, joint + 1e-4, y)).length();
+            assert!(skips < 0.004 && plain > 0.1, "{y} m, over the end of {plate}: {skips} m, and {plain} without");
+        }
+        for k in 0..2_400 {
+            let z = -14.0 + f64::from(k) * 0.1;
+            if f.plate_at(z) == f.plate_at(z + 0.1) {
+                let on = 0.1 + f.over_a_joint(DVec3::new(0.0, -18.0, z + 0.1)) - f.over_a_joint(DVec3::new(0.0, -18.0, z));
+                assert!((0.09..0.11).contains(&on), "{z}: {on}");
+            }
+        }
+        assert_eq!(f.over_a_joint(DVec3::new(0.0, 0.0, 54.9)), 0.0, "at home nothing is moved");
     }
 
     /// What stands on the ground stands where the plane says, up straight from its plate, and `round_at` is where a

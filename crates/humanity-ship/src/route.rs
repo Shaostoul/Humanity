@@ -29,6 +29,9 @@
 //! A neighbour's home and their pod are theirs: no route goes in at their door or rides their lift.
 //! The hangars have no way down from the street yet (the design's rung 5).
 //!
+//! THE LOWEST FLOOR (2027-01-01, ship-network.md step 1f) is one place of its own, `lowest`: all its halls and yards, a walk between two points
+//! of which is arithmetic (`ways::walk`). Its doors are your pod's and those of every tram stop's foot.
+//!
 //! THE BEST WAY IS THE QUICKEST (Dijkstra, 1959, over each edge's seconds): on one floor that is the
 //! shortest walk, and a ride counts for the time it takes.
 //!
@@ -50,10 +53,12 @@ use crate::crowd_nav::mesh::{FloorRect, Footprint, NavInput, NavMesh};
 use crate::crowd_nav::path::find_path;
 use crate::door_points::door_points;
 use crate::lifts::{lifts, Lift, LANDING_DOOR_REACH_M};
+use crate::home_cells::PlotKey;
 use crate::ring_plots::pod_plot;
 use crate::ship_structure::{ShipStructure, HOME_ZONE_ID};
 use crate::structure::{structure_type, StructureKind};
 use crate::wall_collision::{everyones_walls, WallSegment, STEP_UP_M};
+use crate::ways::lowest::{Lowest, Side};
 use crate::zone_finder::{Near, ZoneIndex, Zones};
 
 /// The walking pace a route's time is counted at, metres a second: the design's 1.4 m/s
@@ -89,6 +94,8 @@ pub struct WayPlace {
     pub min: Vec3,
     pub max: Vec3,
     pub floors: Vec<WayFloor>,
+    /// Parts of its box that lie outside it, [x, z, x, z]: the yard before your own pod's roller door.
+    pub outside: Vec<[f32; 4]>,
 }
 
 impl WayPlace {
@@ -96,6 +103,7 @@ impl WayPlace {
     /// floor up to its top.
     pub fn holds(&self, p: Vec3) -> bool {
         p.x >= self.min.x - 1e-3 && p.x <= self.max.x + 1e-3 && p.z >= self.min.z - 1e-3 && p.z <= self.max.z + 1e-3 && p.y >= self.min.y - 0.5 && p.y <= self.max.y
+            && !self.outside.iter().any(|o| p.x >= o[0] && p.z >= o[1] && p.x <= o[2] && p.z <= o[3])
     }
 
     /// The floor a body whose feet are at `y` stands on: the highest no more than a step over them.
@@ -174,6 +182,8 @@ pub struct Ways {
     footprints: Vec<Footprint>,
     /// What each floor's walk stands on, by place and floor.
     ground: Vec<Vec<Vec<FloorRect>>>,
+    /// The ship's lowest floor and its place among `places`.
+    lowest: Option<(usize, std::sync::Arc<Lowest>)>,
 }
 
 /// How many nodes and edges the ways had before a request (`Ways::mark`).
@@ -396,7 +406,7 @@ impl Ways {
                 floors.push(WayFloor { y, open: false });
                 grounds.push(decks_of(min, max, y));
             }
-            places.push(WayPlace { id: p.id.clone(), min, max, floors });
+            places.push(WayPlace { id: p.id.clone(), min, max, floors, outside: Vec::new() });
             ground.push(grounds);
         }
         let meshes = places.iter().map(|p| p.floors.iter().map(|_| None).collect()).collect();
@@ -406,7 +416,7 @@ impl Ways {
         }
         let of_place = vec![Vec::new(); places.len()];
         let place_near = Near::of(places.iter().map(|p| [p.min.x, p.min.z, p.max.x, p.max.z]));
-        let mut ways = Ways { meshes, places, nodes: Vec::new(), edges: Vec::new(), of_place, by_id, walls, wall_near, place_near, print_near, round_m: ship.round_m(), footprints: footprints.to_vec(), ground };
+        let mut ways = Ways { meshes, places, nodes: Vec::new(), edges: Vec::new(), of_place, by_id, walls, wall_near, place_near, print_near, round_m: ship.round_m(), footprints: footprints.to_vec(), ground, lowest: None };
         // Through every door: a step a metre inside each end, on the floor, and the line between them
         // through the door's two mouths. The line is counted on from the first end, where the far one may be past
         // half way round and stand among its own place's numbers.
@@ -467,6 +477,9 @@ impl Ways {
                 }
             }
         }
+        if let Some(low) = &ship.lowest {
+            ways.add_lowest(ship, low);
+        }
         // The points to reach.
         let wanted: Vec<Option<usize>> = points
             .iter()
@@ -490,6 +503,75 @@ impl Ways {
         (ways, wanted)
     }
 
+    /// The lowest floor, one open place, and the doors into it: every tram stop's foot has one, and your own pod.
+    fn add_lowest(&mut self, ship: &ShipStructure, low: &std::sync::Arc<Lowest>) {
+        let (Some(first), Some(last), y) = (low.halls.first(), low.halls.last(), low.y as f32) else { return };
+        let half = low.floor.round_m() as f32 * 0.5;
+        let i = self.places.len();
+        // (As high as a person: what hangs under the deck over it is a place of its own.)
+        self.places.push(WayPlace { id: crate::ways::walk::PLACE.to_string(), min: Vec3::new(first[0] as f32, y, -half), max: Vec3::new(last[1] as f32, y + 3.0, half), floors: vec![WayFloor { y, open: true }], outside: Vec::new() });
+        self.by_id.insert(crate::ways::walk::PLACE.to_string(), i);
+        self.of_place.push(Vec::new());
+        self.meshes.push(vec![None]);
+        self.ground.push(vec![Vec::new()]);
+        self.lowest = Some((i, low.clone()));
+        // Each door as a step inside, and a step outside.
+        let mut doors: Vec<(Vec3, Vec3)> = Vec::new();
+        for t in &low.through {
+            let (x, z, out) = (low.wall_x(t.strip, t.side) as f32, ((t.opening.z[0] + t.opening.z[1]) * 0.5) as f32, if t.side == Side::Fore { -1.0 } else { 1.0 });
+            doors.push((Vec3::new(x - out * 1.7, y, z), Vec3::new(x + out * 1.1, y, z)));
+        }
+        let own = ship.home_plot().and_then(|p| PlotKey::of(&p.id)).and_then(|k| Some((k.row as usize, low.floor.plate_of(k.column(low.cols())?))));
+        if let Some((row, plate)) = own {
+            let (door, (along, round)) = (low.pod.door, low.cell_m());
+            let corner = Vec3::new(low.row_x(row) as f32, y, low.floor.plate(plate).z[0] as f32);
+            let turned = |b: (Vec3, Vec3)| if row % 2 == 1 { low.pod.turned((along as f32, round as f32), b) } else { b };
+            let at = |z: f32| {
+                let p = Vec3::new((door.0 + door.1) * 0.5, 0.0, z);
+                corner + turned((p, p)).0
+            };
+            doors.push((at(low.pod.door_z - 1.2), at(low.pod.door_z + 1.2)));
+            // The pod's box goes on past its roller door, as far as the refuge: who stands beside that is out in the yard already, from as near the
+            // wall as a body comes.
+            if let Some(room) = self.place_at(at(low.pod.door_z - 1.2) + Vec3::Y * 0.1).filter(|r| *r != i) {
+                let (r, past) = (low.pod.refuge, low.pod.door_z + crate::wall_collision::PLAYER_RADIUS);
+                self.places[room].outside = [(low.pod.room.0.x, r.0.x), (r.1.x, low.pod.room.1.x)]
+                    .map(|(x0, x1)| turned((Vec3::new(x0, 0.0, past), Vec3::new(x1, 0.0, r.1.z + 0.01))))
+                    .map(|(lo, hi)| [corner.x + lo.x, corner.z + lo.z, corner.x + hi.x, corner.z + hi.z])
+                    .to_vec();
+            }
+        }
+        for (inside, outside) in doors {
+            let Some(room) = self.place_at(inside + Vec3::Y * 0.1).filter(|r| *r != i) else { continue };
+            let (a, b) = (self.push_node(inside, room), self.push_node(outside, i));
+            let line = vec![self.nodes[a].at, self.nodes[b].at];
+            let length_m = line_length(&line);
+            self.edges.push(WayEdge { a, b, by: By::Door, length_m, time_s: length_m / WALK_MPS, line });
+        }
+    }
+
+    /// The line from one node to another across the open floor they stand on: straight, and on the lowest floor by its doors.
+    fn across(&self, a: usize, b: usize) -> Option<Vec<Vec3>> {
+        let (p, q) = (self.nodes[a].at, self.nodes[b].at);
+        match &self.lowest {
+            Some((i, low)) if *i == self.nodes[a].place => low.walk(p, counted_near(q, p, self.round_m)),
+            _ => Some(vec![p, q]),
+        }
+    }
+
+    /// Every walk there is between two doors or points of the lowest floor, for the website's copy, which has no arithmetic of it.
+    pub fn lowest_edges(&self) -> (Option<usize>, Vec<WayEdge>) {
+        let Some((i, _)) = &self.lowest else { return (None, Vec::new()) };
+        let nodes = &self.of_place[*i];
+        let pairs = nodes.iter().enumerate().flat_map(|(k, a)| nodes[k + 1..].iter().map(move |b| (*a, *b)));
+        let edges = pairs.filter_map(|(a, b)| {
+            let line = self.across(a, b)?;
+            let length_m = line_length(&line);
+            Some(WayEdge { a, b, by: By::Across, length_m, time_s: length_m / WALK_MPS, line })
+        });
+        (Some(*i), edges.collect())
+    }
+
     /// The index of the place `door_points` names `id`.
     pub fn place_index(&self, id: &str) -> Option<usize> {
         self.by_id.get(id).copied()
@@ -497,7 +579,7 @@ impl Ways {
 
     /// The place `p` stands in (the smallest holding it), if any.
     pub fn place_at(&self, p: Vec3) -> Option<usize> {
-        self.place_near.around([p.x, p.z, p.x, p.z]).into_iter().filter(|&i| self.places[i].holds(p)).min_by(|&a, &b| self.places[a].area().total_cmp(&self.places[b].area()))
+        self.place_near.around([p.x, p.z, p.x, p.z]).into_iter().filter(|&i| self.places[i].holds(p)).min_by(|&a, &b| self.places[a].area().total_cmp(&self.places[b].area())).or_else(|| self.lowest.as_ref().map(|l| l.0).filter(|&i| self.places[i].holds(p)))
     }
 
     /// Whether feet at `p` stand on a floor of the place they are in, not on a stair, in a lift's moving
@@ -665,7 +747,12 @@ impl Ways {
             let WayNode { at, place, floor } = self.nodes[node];
             if self.places[place].floors[floor].open && !matches!(came[node], Some((_, None))) {
                 for &next in self.of_place[place].iter().filter(|&&m| m != node && self.nodes[m].floor == floor) {
-                    let there = s + at.distance(self.nodes[next].at) / WALK_MPS;
+                    // (No way is shorter than straight there, so most need not be worked out.)
+                    if s + counted_near(self.nodes[next].at, at, self.round_m).distance(at) / WALK_MPS >= time[next] {
+                        continue;
+                    }
+                    let Some(line) = self.across(node, next) else { continue };
+                    let there = s + line_length(&line) / WALK_MPS;
                     if there < time[next] {
                         time[next] = there;
                         came[next] = Some((node, None));
@@ -691,7 +778,7 @@ impl Ways {
             let edge = match e {
                 Some(e) => &self.edges[e],
                 None => {
-                    let ends = vec![self.nodes[from].at, self.nodes[to].at];
+                    let ends = self.across(from, to).unwrap_or_default();
                     let length_m = line_length(&ends);
                     across = WayEdge { a: from, b: to, by: By::Across, length_m, time_s: length_m / WALK_MPS, line: ends };
                     &across

@@ -793,7 +793,7 @@ impl StarRenderer {
             taa_hash: [0.0; 4],
             ring_light: [[0.0; 4]; 2],
             lamp_reach: [[0.0; 4]; 2],
-            ring_shade: [[0.0; 4]; 3],
+            ring_shade: [[0.0; 4]; 4],
             street_lamps: [[0.0; 4]; 8],
             ship_lines: [[0.0; 4]; 5],
             exposure: super::camera::exposure_row(camera.exposure, camera.sunlit),

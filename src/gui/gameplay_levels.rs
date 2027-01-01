@@ -187,6 +187,8 @@ pub fn understood(setting: &str, level: &str) -> bool {
         "carry" => sys::encumbrance::CarryMode::from_level(level).is_some(),
         "death" => sys::death_pack::DeathMode::from_level(level).is_some(),
         "mining_drone" => sys::mining::Mode::from_level(level).is_some(),
+        // How the ship's stores send things (2027-01-01).
+        "deliveries" => sys::parcels::Delivery::from_level(level).is_some(),
         // How fast the refinery works (2026-12-22): the level's own number, so it is read with it.
         "making" => sys::refining::Pace::from_level(level, number_of(setting, level).unwrap_or(0.0)).is_some(),
         // What becomes of the refinery's slag (2026-12-22): Pooled's own number is how much stays.

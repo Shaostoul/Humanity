@@ -85,7 +85,7 @@ pub(crate) fn run(state: &mut EngineState) {
         state.gui_state.homes.targeted_machine = humanity_ship::sight::walk_up_target(
             eye,
             feet,
-            home.turn_at(eye.z).inverse() * state.camera.forward(),
+            home.turn_at(eye).inverse() * state.camera.forward(),
             state.gui_state.build.machine_labels.iter().map(|l| (l.pos, l.foot_y)),
             &state.gui_state.world.sight_blockers,
             |p, foot| ship.and_then(|s| humanity_ship::sight::storey_floor(s, p, foot)),

@@ -6,7 +6,7 @@
 //! have grass and flowers (data/ship/lawns.ron), and nothing in them stood taller than a tulip.
 //!
 //! One plan is one stretch, `Stretch`: x from the fore edge of the street that crosses, 74 m to the next, z from the street's
-//! edge that the way round begins at, 11.5 m to the other, the same metres as data/ship/streets.ron's bands and data/ship/street_lamps.ron's
+//! edge that the way round begins at, 11.5 m to the other, the same metres as data/ways/kinds.ron's bands and data/ship/street_lamps.ron's
 //! rows. With more than one such plan the towns take them in turn, by the plans' ids, so that each town's street has trees of
 //! its own. The engine draws a stretch as it draws any garden: near, far and as pictures (src/engine/plot_gardens.rs).
 

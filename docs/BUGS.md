@@ -350,6 +350,17 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-924: The tram's station under the town was yellow-green, and everything beside it looked purple (fixed 2027-01-01)
+
+**Seen:** at the look at the lowest floor, in the station hall 9 m under the town's street and on its platform.
+
+**Cause:** the room light took every open side and doorway for a way to the open air. Under the deck of a ring there is none, yet the station got
+the light of the sunlit lawn 9 m over it, which is yellow-green. The eye's white balance then turned whatever had only lamp light purple.
+
+**Fix:** what lies beyond an opening more than 3 m under the deck is the halls of the lowest floor: their lamps' light, and no Sun (`Beyond::Halls` in
+`src/renderer/room_openings.rs`, `src/engine/room_gi.rs`, `assets/shaders/room_probes_update.wgsl`). Test:
+`nothing_under_the_deck_opens_onto_the_open_air`. How it works: docs/design/room-gi.md.
+
 ## BUG-899: The tests' leftovers in the temp folder made the PC take minutes to let its person in (fixed 2026-12-31)
 
 **Seen:** the operator's PC took 274 seconds to load their profile after a start. `%LOCALAPPDATA%\Temp` held 1.25 million files of ours; with 217,000
@@ -4614,8 +4625,8 @@ vantage list.
 
 **Seen (by the leaving-the-ship design proposal, confirmed):** `data/docking.ron` writes
 `docking_ports: [...]` and `docking_procedures: [...]`, but `crates/humanity-systems/src/docking.rs` reads
-`ports` and `procedures`; `data/transportation.ron` writes `space: [...]`, but
-`crates/humanity-systems/src/transportation.rs` reads `space_infrastructure`. Every one of those loader
+`ports` and `procedures`; `data/transportation.ron` (removed) writes `space: [...]`, but
+`crates/humanity-systems/src/transportation.rs` (removed) reads `space_infrastructure`. Every one of those loader
 fields is `#[serde(default)]`, so each mismatched list loads as EMPTY with no error and no
 warning: the ports, procedures and space infrastructure written in the data never reach
 the game. Three module headers also name data files that do not exist (`data/vehicles.csv` (never made),
@@ -13575,7 +13586,7 @@ are looked up. Test: `no_grass_of_the_streets_stands_on_a_front_walk`.
 else on the circle, further off the longer the rings have turned against each other.
 **Root cause**: effects asked where a place aboard is drawn by how far round it is alone (`HomeFrame::standing_at`), which is the home's ring's
 since the rings turn (2026-12-28).
-**Fix**: `HomeFrame::standing_where` asks for the place itself, and `src/engine/effects.rs` and `src/engine/living_lines.rs` use it. Test:
+**Fix**: `HomeFrame::standing_at` takes the place itself, never how far round it is alone. Test:
 `home_frame_a_place_on_either_ring_is_put_on_that_ring`.
 
 ## BUG-NEW-10: a black line along people's jaws, like a beard's shadow (FIXED 2027-01-01)

@@ -393,7 +393,7 @@ fn seat_looked_at(state: &EngineState) -> Option<(String, Placed)> {
         .collect();
     let (frame, eye) = (state.home_frame(), state.eye_home());
     let feet = eye - Vec3::Y * state.controller.eye_height();
-    let ahead = frame.turn_at(eye.z).inverse() * state.camera.forward();
+    let ahead = frame.turn_at(eye).inverse() * state.camera.forward();
     let at = seats.iter().map(|(f, _)| (f.placed.label_at(), f.placed.pos.1));
     let storey = |p, foot| humanity_ship::sight::storey_floor(gs.build.ship_zones()?, p, foot);
     let (f, anchor) = seats[humanity_ship::sight::walk_up_target(eye, feet.y, ahead, at, &gs.world.sight_blockers, storey)?];

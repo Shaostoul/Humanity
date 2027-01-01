@@ -107,7 +107,7 @@ fn centre_m(g: &RingGrid) -> f64 {
     g.round_path_x(g.mid_pair()) + (g.pair_pitch_m + g.round_path_m) / 2.0
 }
 
-/// The kinds of street a ring has (data/ship/streets.ron says what they are laid in): along it, a town's own Main Street or
+/// The kinds of street a ring has (data/ways/kinds.ron says what they are laid in): along it, a town's own Main Street or
 /// any other avenue; round it, between two rows of homes; and where those two cross one round it, squares as wide as they
 /// are and as long as that is wide.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -349,7 +349,7 @@ pub struct Here<'a> {
     pub lux: f32,
     /// Which layers of the mosaic the person's graphics settings draw.
     pub layers: &'a [Layer],
-    /// Where along the avenues the planted strips are paved instead (`openings_m` in data/ship/streets.ron): metres from the fore
+    /// Where along the avenues the planted strips are paved instead (`openings_m` in data/ways/kinds.ron): metres from the fore
     /// edge of the last street that crossed.
     pub open: &'a [(f32, f32)],
     /// Seconds since the program started, on the computer's own clock, for the light that runs along the lines; None for whoever asked for less motion.

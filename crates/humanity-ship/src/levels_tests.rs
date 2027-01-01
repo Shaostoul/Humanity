@@ -51,8 +51,9 @@ fn undersides_drawn(m: &HomesteadMeshes, o: Vec3, slabs: &[FloorSlab]) -> Vec<(f
         .collect()
 }
 
-/// The shipped ship has three levels: the home pods on the underside's floor 18 m down, Basement 1
-/// (2026-12-18, home-grid.md section 3); the ring's floor every other zone stands on, named the
+/// The shipped ship has four levels: the home pods on the lowest floor 18 m down, Basement 2
+/// (2026-12-18, home-grid.md section 3); the trams' platforms hung half way, Basement 1 (2026-12-31,
+/// ship-network.md step 1e); the ring's floor every other zone stands on, named the
 /// ground; and the houses' roofs 3 m over it, which reaches the highest top. On the ring
 /// (2026-12-18) the shared places stood 0.24 m over the homes, two 34 m cells round where the floor
 /// curves up; since master plan 1.12 (2026-12-19) each takes one 55 m plot round, as a home does,
@@ -64,25 +65,29 @@ fn undersides_drawn(m: &HomesteadMeshes, o: Vec3, slabs: &[FloorSlab]) -> Vec<(f
 /// levels: [0.0, 0.23697281, 3.0]". Seen red 2026-12-18 when the home pods went in, before this
 /// test knew of them: "the shipped ship has 3 levels: [-18.0, 0.0, 3.0]". Seen red 2026-12-22 with
 /// the town hall's roof 4.25 m up, a storey nobody can reach: "the shipped ship has 4 levels: [-18.0,
-/// 0.0, 3.0, 4.25]"; it stands 3.5 m up now, within a step of the houses' roofs.
+/// 0.0, 3.0, 4.25]"; it stands 3.5 m up now, within a step of the houses' roofs. Seen red 2027-01-01 when
+/// the trams came up off the floor: "the shipped ship has 4 levels: [-18.0, -9.0, 0.0, 3.0]".
 #[test]
 fn the_shipped_ship_has_the_deck_and_the_upper_floor() {
     let ship = shipped();
     let levels = ship_levels(&ship);
     let floors: Vec<f32> = levels.iter().map(|l| l.floor).collect();
-    assert_eq!(levels.len(), 3, "the shipped ship has {} levels: {floors:?}", levels.len());
-    assert_eq!(levels[0], ShipLevel { ordinal: -1, floor: -18.0, top: 0.0 });
-    assert_eq!(levels[1], ShipLevel { ordinal: 0, floor: 0.0, top: 3.0 });
-    assert_eq!((levels[2].ordinal, levels[2].floor), (1, 3.0));
+    assert_eq!(levels.len(), 4, "the shipped ship has {} levels: {floors:?}", levels.len());
+    assert_eq!(levels[0], ShipLevel { ordinal: -2, floor: -18.0, top: -9.0 });
+    assert_eq!(levels[1], ShipLevel { ordinal: -1, floor: -9.0, top: 0.0 });
+    assert_eq!(levels[2], ShipLevel { ordinal: 0, floor: 0.0, top: 3.0 });
+    assert_eq!((levels[3].ordinal, levels[3].floor), (1, 3.0));
     let commons = ship.zones.iter().find(|z| z.id == "commons").expect("the ring has its Commons");
     assert!(commons.origin.1.abs() < 1e-3, "the Commons stands level with the homes, one plot round as they are: {}", commons.origin.1);
-    assert!(levels[2].top >= commons.origin.1 + commons.body.height - 1e-3, "the top level reaches the highest top");
-    assert_eq!((levels[0].name(), levels[0].short_name()), ("Basement 1".to_string(), "B1".to_string()));
-    assert_eq!((levels[1].name(), levels[1].short_name()), ("Storey 1 (ground)".to_string(), "1".to_string()));
-    assert_eq!((levels[2].name(), levels[2].short_name()), ("Storey 2".to_string(), "2".to_string()));
-    assert_eq!(level_at(&levels, 1.7), Some(1), "standing on the deck");
-    assert_eq!(level_at(&levels, 3.0 + 1.7), Some(2), "standing upstairs");
-    assert_eq!(level_at(&levels, 2.995), Some(2), "on the upper floor within its tolerance");
+    assert!(levels[3].top >= commons.origin.1 + commons.body.height - 1e-3, "the top level reaches the highest top");
+    assert_eq!((levels[0].name(), levels[0].short_name()), ("Basement 2".to_string(), "B2".to_string()));
+    assert_eq!((levels[1].name(), levels[1].short_name()), ("Basement 1".to_string(), "B1".to_string()));
+    assert_eq!((levels[2].name(), levels[2].short_name()), ("Storey 1 (ground)".to_string(), "1".to_string()));
+    assert_eq!((levels[3].name(), levels[3].short_name()), ("Storey 2".to_string(), "2".to_string()));
+    assert_eq!(level_at(&levels, 1.7), Some(2), "standing on the deck");
+    assert_eq!(level_at(&levels, 3.0 + 1.7), Some(3), "standing upstairs");
+    assert_eq!(level_at(&levels, 2.995), Some(3), "on the upper floor within its tolerance");
+    assert_eq!(level_at(&levels, -9.0 + 1.7), Some(1), "standing on a tram's platform");
     assert_eq!(level_at(&levels, -18.0 + 1.7), Some(0), "standing in the home pod");
     assert_eq!(level_at(&levels, -30.0), Some(0), "under the lowest floor is the lowest level");
     assert_eq!(level_at(&[], 0.0), None);

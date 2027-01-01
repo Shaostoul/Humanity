@@ -218,7 +218,5 @@
             (id: "commons-green-part-3", type_id: "room_garden", origin: (28.5, 0.0, 0.0), size: (5.5, 3.0, 16.0), label: "Green", room_type: Some("garden")),
             (id: "commons-green-part-4", type_id: "room_garden", origin: (5.5, 0.0, 0.0), size: (23.0, 3.0, 4.0), label: "Green", room_type: Some("garden")),
         ],
-        rail_nodes: [],
-        rail_edges: [],
     ),
 )

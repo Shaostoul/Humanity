@@ -356,11 +356,11 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     if !maps {
         let (back, view) = (ways[0].back(), &views[0]);
         let in_view = |p: Vec3, radius: f32| view.sphere_visible(back.point(p.as_dvec3()), radius as f64);
-        crate::engine::stones::place(state.camera.seen_from(), &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
+        crate::engine::stones::place(state.camera.seen_from(), &|p| home.standing_at(p), &in_view, renderer, &mut placed, &mut draws);
         // And the beads in the home's clear pipes.
         crate::engine::clear_pipes::place(&state.clear_vessels.pipes, &mut placed, &mut draws);
         state.marks.living.place(renderer, zv.lamps_lit, &mut placed, &mut draws);
-        crate::engine::lawns::place(state.camera.seen_from(), &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
+        crate::engine::lawns::place(state.camera.seen_from(), &|p| home.standing_at(p), &in_view, renderer, &mut placed, &mut draws);
     }
     let near = draws.len();
     drop(lawns);

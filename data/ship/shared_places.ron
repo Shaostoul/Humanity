@@ -12,7 +12,7 @@
 //          `columns`). A ring whose cross paths 8 does not divide has the largest number under it that does. What the crew do,
 //          and what a file names by a place's id, is in Main Street's; the others are its copies until each has a look of its own.
 //          `path_m`: how wide the cross path beside each is, metres: a town's street has room for more than the others have, which
-//          share what is left (7.5 m each). What lies across them is data/ship/streets.ron.
+//          share what is left (7.5 m each). What lies across them is data/ways/kinds.ron.
 //   centres (of a place)  which of them have it, by number: 1 is Main Street's, which has every place, then on round the ring, so
 //          [1, 5] is Main Street's and the one opposite. Left out: all of them.
 //   pair   the row pair it stands on, counted from the pair nearest halfway along the ring (0), aft
@@ -1246,8 +1246,6 @@
                         (id: "town-roof-part-2", type_id: "square", origin: (18.0, 3.5, 48.0), size: (16.0, 3.0, 7.0), label: "The town hall's roof", room_type: Some("square")),
                         (id: "town-back", type_id: "square", origin: (0.0, 0.0, 48.0), size: (18.0, 3.0, 7.0), label: "Behind the town hall", room_type: Some("square")),
                     ],
-                    rail_nodes: [],
-                    rail_edges: [],
                 ),
             ),
         ),
@@ -1836,8 +1834,6 @@
                         (id: "provisions-market", type_id: "market", origin: (38.0, 0.0, 18.0), size: (24.0, 3.0, 37.0), label: "Provisions market", room_type: Some("market")),
                         (id: "service-yard", type_id: "service_yard", origin: (62.0, 0.0, 0.0), size: (6.0, 3.0, 55.0), label: "Service yard", room_type: Some("service_yard")),
                     ],
-                    rail_nodes: [],
-                    rail_edges: [],
                 ),
             ),
         ),
@@ -2100,27 +2096,6 @@
                     ],
                 ),
             ),
-        ),
-    ],
-
-    // THE TRAMS (home-grid.md section 12.6; crates/humanity-ship/src/tram.rs): each line runs straight
-    // along the ring under the deck, from its first stop to its last and back, all day and all night.
-    //   calls_at  its stops by id (`tram_stop` above), from the ring's fore end aft.
-    //   cars      how many go to and fro. One track holds one; the second track is the plan's next rung.
-    //   running   speed_m_s, its fastest: 20 m/s is 72 km/h, reached only between stops far apart.
-    //             push_m_s2, its hardest start and stop: 1.2, a city tram's, so a standing rider keeps
-    //             their feet. stand_s, how long it stands at a stop, of which doors_s to open and again to
-    //             shut, and shut_s shut before it moves.
-    //   car       metres: its length, width and height inside, its two doors a side (their middles from the
-    //             car's, and how wide each opens) and how thick its sides are. The platforms' doors stand
-    //             opposite (data/ship/tram_stop.ron): move both together.
-    trams: [
-        (
-            id: "main-street",
-            calls_at: ["fore", "town", "hub"],
-            cars: 1,
-            running: (speed_m_s: 20.0, push_m_s2: 1.2, stand_s: 25.0, doors_s: 2.0, shut_s: 1.0),
-            car: (length_m: 18.0, width_m: 2.65, height_m: 2.3, doors_at_m: [-4.5, 4.5], door_width_m: 1.6, side_m: 0.08),
         ),
     ],
 )
