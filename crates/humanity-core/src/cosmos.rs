@@ -54,7 +54,50 @@ pub fn sun_longitude_deg(sky_s: f64) -> f64 {
         return (280.46 + 0.985_647_4 * sky_s / 86_400.0).rem_euclid(360.0);
     };
     let sun = -ecliptic_from_world(body_position_relative_au(earth, sky_s));
-    crate::det_math::atan2(sun.y, sun.x).to_degrees().rem_euclid(360.0)
+    (crate::det_math::atan2(sun.y, sun.x).to_degrees() + equinox_gone_deg(sky_s)).rem_euclid(360.0)
+}
+
+/// How far the March equinox has gone back along the ecliptic since J2000, degrees: Earth's axis goes
+/// round the ecliptic's pole once in about 25,800 years (IAU 2006 general precession in longitude,
+/// 5028.796195 arcseconds a century, its linear part). 0.38 degrees by 2026, 9 hours of the year.
+fn equinox_gone_deg(sky_s: f64) -> f64 {
+    5_028.796_195 / 3_600.0 * sky_s / (36_525.0 * 86_400.0)
+}
+
+/// Earth's equator on a date, as the turn from it to the world: +Y the north pole, +X the March
+/// equinox of that date. Earth's axis leans over by its axial tilt (sol.json) toward ecliptic
+/// longitude 90, so the Sun stands over the north in June and over the south in December.
+///
+/// EVERYTHING THAT GOES BY EARTH'S EQUATOR GOES THROUGH THIS: the turning Earth itself
+/// ([`earth_turn`]), and what hangs or circles over it (`engine::frame_station`). Until 2026-12-24
+/// Earth stood upright, so the noon Sun was as high in December as in June.
+pub fn earth_equator(sky_s: f64) -> glam::DQuat {
+    let tilt = find_body("earth").map_or(OBLIQUITY_J2000_DEG, |e| e.axial_tilt_deg);
+    glam::DQuat::from_rotation_y(-equinox_gone_deg(sky_s).to_radians()) * glam::DQuat::from_rotation_x(-tilt.to_radians())
+}
+
+/// Where a direction in the world stands on Earth's own sky: its right ascension and its declination
+/// (degrees north of the equator), both of that date, radians.
+pub fn on_earths_sky(world: glam::DVec3, sky_s: f64) -> (f64, f64) {
+    let v = earth_equator(sky_s).inverse() * world.normalize_or_zero();
+    (crate::det_math::atan2(-v.z, v.x), crate::det_math::asin(v.y.clamp(-1.0, 1.0)))
+}
+
+/// Earth's own turn, its unturned frame to the world, when the Sun stands on a 24-hour dial at `hour`
+/// over longitude 0 (12 = noon): its equator on that date, turned about its axis.
+pub fn earth_turn(hour: f64, sky_s: f64) -> glam::DQuat {
+    let sun = find_body("earth").map_or(glam::DVec3::X, |e| -body_world_position_3d_au(e, sky_s));
+    let spin = crate::dev_travel::planet_spin_from_time(hour, on_earths_sky(sun, sky_s).0);
+    earth_equator(sky_s) * glam::DQuat::from_rotation_y(spin)
+}
+
+/// The sine of the Sun's height over a place on a body: 1 straight overhead, 0 on the horizon,
+/// negative below it. `place` is the way to it from the body's centre in the body's own unturned
+/// frame; `hour` is the world's clock on a 24-hour dial, which turns Earth (every other body turns by
+/// the date alone). A flat horizon, no air.
+pub fn sun_height(body: &SolBody, place: glam::DVec3, hour: f64, sky_s: f64) -> f64 {
+    let turn = if body.id == "earth" { earth_turn(hour, sky_s) } else { body_orientation(body, sky_s) };
+    (turn * place.normalize_or_zero()).dot(-body_world_position_3d_au(body, sky_s).normalize_or_zero())
 }
 
 /// One Sol-system body: orbital elements + physical params + the browser
@@ -244,8 +287,8 @@ pub fn iau_orientation(rot: &RotationElements, sim_time_seconds: f64) -> glam::D
 /// Agartha). No period at all: not turned.
 ///
 /// Earth is the exception the engine makes, not this function: its turn is
-/// the game clock (`dev_travel::planet_spin_from_time`, through
-/// `engine::planet_build::body_world_rot`), so the day the player sets is the
+/// the game clock ([`earth_turn`], and `dev_travel::planet_spin_from_time` through
+/// [`body_world_rot`]), so the day the player sets is the
 /// day they see. What this returns for Earth is never drawn.
 pub fn body_orientation(body: &SolBody, sim_time_seconds: f64) -> glam::DQuat {
     use glam::DQuat;
@@ -264,6 +307,20 @@ pub fn body_orientation(body: &SolBody, sim_time_seconds: f64) -> glam::DQuat {
         * DQuat::from_rotation_x((body.inclination_deg + body.axial_tilt_deg).to_radians())
         * DQuat::from_rotation_z(w_deg.to_radians())
         * DQuat::from_rotation_x(std::f64::consts::FRAC_PI_2)
+}
+
+/// A body's own turn, its unrotated frame to the WORLD: Earth's is the game clock's spin (`earth_spin`, so the day
+/// the player sets is the day they see) about its leaning axis ([`earth_equator`], 2026-12-24), every other body's is
+/// its catalog's ([`body_orientation`], on the same real clock that places it, so the Moon keeps one face to Earth
+/// whatever hour the slider shows).
+///
+/// Until 2026-10-21 every body was turned by Earth's spin, so the Moon showed a face that went round once a day
+/// (BUG-212's list, `orientation_tests` here and `body_rot_tests` in engine/planet_build.rs).
+pub fn body_world_rot(body_id: &str, earth_spin: f64, sim_t: f64) -> glam::DQuat {
+    if body_id == "earth" {
+        return earth_equator(sim_t) * glam::DQuat::from_rotation_y(earth_spin);
+    }
+    find_body(body_id).map_or(glam::DQuat::IDENTITY, |b| body_orientation(b, sim_t))
 }
 
 /// Parse sol.json's `rotation` object. Periodic angle rates given per Julian
@@ -845,21 +902,18 @@ mod tests {
     use super::*;
 
     /// THE SUN STANDS WHERE THE ALMANAC PUTS IT at the four turns of the year. The instants are the
-    /// published ones, UTC (US Naval Observatory, Earth's Seasons), and they count from the equinox
-    /// of their own date, which has moved 0.01397 degrees a year since 2000; the catalog's longitudes
-    /// count from the equinox of J2000, so that much is taken off.
+    /// published ones, UTC (US Naval Observatory, Earth's Seasons), and like `sun_longitude_deg` they
+    /// count from the equinox of their own date.
     #[test]
     fn the_sun_stands_at_the_almanacs_longitude_at_the_turns_of_the_year() {
         for (y, m, d, hour, of_date) in [
-            (2025, 3, 20, 9.0 + 1.0 / 60.0, 0.0),
+            (2025, 3, 20, 9.0 + 1.0 / 60.0, 0.0_f64),
             (2025, 6, 21, 2.0 + 42.0 / 60.0, 90.0),
             (2025, 9, 22, 18.0 + 19.0 / 60.0, 180.0),
             (2025, 12, 21, 15.0 + 3.0 / 60.0, 270.0),
         ] {
             let sky_s = crate::civil_date::ymd_to_epoch_days(y, m, d) as f64 * 86_400.0 + hour * 3_600.0 - J2000_UNIX_S;
-            let years = sky_s / 86_400.0 / 365.25;
-            let want: f64 = of_date - 0.013_97 * years;
-            let apart = (sun_longitude_deg(sky_s) - want + 180.0).rem_euclid(360.0) - 180.0;
+            let apart = (sun_longitude_deg(sky_s) - of_date + 180.0).rem_euclid(360.0) - 180.0;
             assert!(apart.abs() < 0.1, "{y}-{m}-{d}: the Sun is {apart:.3} degrees from the almanac's place");
         }
     }

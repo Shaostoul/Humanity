@@ -80,23 +80,23 @@ pub fn to_hull(riding: bool, station_rot: glam::DQuat, v: glam::DVec3) -> glam::
 /// The camera yaw at which true north lies, for the HUD compass, or None when
 /// no north lies on the camera's horizon (2026-10-21).
 ///
-/// North is Earth's spin axis (world +Y; the engine has no axial tilt) laid
-/// flat on the plane the player stands in, which is what north means on the
-/// ground. On a planet's surface the camera's yaw is already measured from that
+/// North is Earth's spin axis (`pole`, `cosmos::earth_equator`'s +Y in the
+/// world) laid flat on the plane the player stands in, which is what north
+/// means on the ground. On a planet's surface the camera's yaw is already measured from that
 /// north (`camera_angles::tangent_basis`), so the answer is 0. Aboard, the
 /// render frame is the hull's ([`hull_frame_rot`]) and the camera's yaw turns
 /// about hull +Y from hull -Z, which under the LVLH attitude is WEST along the
 /// orbit: until 2026-10-21 the compass drew N there and printed E over the real
 /// north (hull +X, the orbit's normal for the equatorial home). Free in space
-/// the camera's up is the pole itself, so there is no north on its horizon.
-pub fn compass_north_yaw(surface_mode: bool, riding: bool, station_rot: glam::DQuat) -> Option<f32> {
+/// there is no ground to lay it on, so there is no north on the horizon.
+pub fn compass_north_yaw(surface_mode: bool, riding: bool, station_rot: glam::DQuat, pole: glam::DVec3) -> Option<f32> {
     if surface_mode {
         return Some(0.0);
     }
     if !riding {
         return None;
     }
-    let n = hull_frame_rot(true, station_rot) * glam::DVec3::Y;
+    let n = hull_frame_rot(true, station_rot) * pole;
     // Within about 6 degrees of the deck's up (a polar orbit over a pole) the
     // flattened axis is too short to name a direction.
     if n.x * n.x + n.z * n.z < 0.01 {
@@ -226,9 +226,9 @@ mod tests {
     /// list). The camera's yaw aboard is in the hull's frame, so a compass that
     /// drew N at yaw 0 drew it at hull -Z, west along the orbit under LVLH, and
     /// printed E over the real north. Driven through the engine's chain: the
-    /// shipped home's orbit re-phased by the sun's azimuth, its LVLH attitude,
-    /// then the look at the compass's north turned back out of the hull frame
-    /// must be the world's north (+Y, Earth's axis) at every date and hour. On
+    /// shipped home's orbit re-phased by the sun's place round the equator and
+    /// leaned with it, its LVLH attitude, then the look at the compass's north
+    /// turned back out of the hull frame must be Earth's axis at every date and hour. On
     /// a planet's ground the compass is unchanged (yaw 0 is north there), and
     /// free in space there is no north on the horizon to draw.
     ///
@@ -241,18 +241,20 @@ mod tests {
         let def: StationDef = ron::from_str(&std::fs::read_to_string(&p).expect("home.ron")).expect("home.ron parses");
         let day = 24.0 * 3600.0; // the default game day (the simulation's EARTH_DAY_S, which this crate sits under)
         for sun_az_deg in [0.0_f64, 90.0, 200.0] {
+            let equator = humanity_core::cosmos::earth_equator(sun_az_deg * 87_000.0);
+            let pole = equator * glam::DVec3::Y;
             let o = orbit::over_its_longitude(&def.orbit, sun_az_deg.to_radians());
             for hour in [0.0_f64, 6.0, 13.5] {
                 let t = orbit::sim_seconds(hour * 3600.0, day);
                 let (pos, vel) = orbit::propagate(&o, orbit::MU_EARTH, orbit::REAL_SECONDS_PER_DAY, t, day);
-                let rot = orbit::attitude(&def.attitude, pos, vel);
-                let yaw = compass_north_yaw(false, true, rot).expect("aboard an equatorial home there is a north");
+                let rot = orbit::attitude(&def.attitude, equator * pos, equator * vel);
+                let yaw = compass_north_yaw(false, true, rot, pole).expect("aboard an equatorial home there is a north");
                 let look = render_to_world_rot(true, rot) * humanity_core::dev_travel::look_dir(yaw, 0.0);
-                let off = look.dot(glam::DVec3::Y).clamp(-1.0, 1.0).acos().to_degrees();
+                let off = look.dot(pole).clamp(-1.0, 1.0).acos().to_degrees();
                 assert!(off < 0.1, "aboard at sun azimuth {sun_az_deg}, hour {hour}: the compass N points {off:.1} degrees from Earth's north");
             }
         }
-        assert_eq!(compass_north_yaw(true, false, glam::DQuat::IDENTITY), Some(0.0), "on the ground north is yaw 0, as it always was");
-        assert_eq!(compass_north_yaw(false, false, glam::DQuat::IDENTITY), None, "free in space there is no north on the horizon");
+        assert_eq!(compass_north_yaw(true, false, glam::DQuat::IDENTITY, glam::DVec3::Y), Some(0.0), "on the ground north is yaw 0, as it always was");
+        assert_eq!(compass_north_yaw(false, false, glam::DQuat::IDENTITY, glam::DVec3::Y), None, "free in space there is no north on the horizon");
     }
 }

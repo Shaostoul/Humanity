@@ -355,6 +355,8 @@ pub(crate) fn load_world(state: &mut EngineState) {
             0.0,
             humanity_systems::time::EARTH_DAY_S,
         );
+        let equator = humanity_core::cosmos::earth_equator(state.clock.sim_epoch_s);
+        let (pos, vel) = (equator * pos, equator * vel);
         state.station_world_pos = pos;
         state.station_world_rot =
             humanity_ship::station::orbit::attitude(&state.station_def.attitude, pos, vel);

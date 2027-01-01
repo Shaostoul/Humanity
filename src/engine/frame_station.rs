@@ -74,8 +74,10 @@ pub(crate) fn run(state: &mut EngineState) {
         // therefore means synchronous with the day/night cycle the
         // player actually sees. Using 86164 would drift the home a
         // quarter degree of longitude per game day.
-        // Re-phased by the sun's azimuth so a synchronous home
-        // hangs over its own longitude on every date (BUG-090).
+        // Re-phased by the sun's place round the equator so a
+        // synchronous home hangs over its own longitude on every
+        // date (BUG-090), in the plane of Earth's own equator, which
+        // leans (cosmos::earth_equator, 2026-12-24).
         let (new_pos, vel) = orbit::propagate(
             &orbit::over_its_longitude(
                 &state.station_def.orbit,
@@ -86,6 +88,8 @@ pub(crate) fn run(state: &mut EngineState) {
             orbit::sim_seconds(game_elapsed, game_day_s),
             game_day_s,
         );
+        let equator = humanity_core::cosmos::earth_equator(state.clock.sim_epoch_s);
+        let (new_pos, vel) = (equator * new_pos, equator * vel);
         let prev_rot = state.station_world_rot;
         let prev_pos = state.station_world_pos;
         let new_rot =
