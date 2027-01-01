@@ -2490,8 +2490,9 @@ fn put_on_plates(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton
     }
 }
 
-/// How far over a skirt a top lies, metres.
-const OVER_SKIRT_M: f32 = 0.005;
+/// A top over a skirt, metres: what lay between the first two of these off it (below 0: under it) comes to lie between the last two, in
+/// the same order, so that a pocket stays outside the coat it is sewn on. Past the skirt's ends that fades out over the third.
+const OVER_SKIRT_M: ([f32; 2], [f32; 2], f32) = ([-0.020, 0.012], [0.004, 0.012], 0.04);
 
 /// WHAT IS WORN ABOVE LIES OVER A SKIRT (tag `skirt`): that stands off the hips further than trousers do, and came through the hem of
 /// a sweater and the back of a lab coat (measured 2026-12-31: by up to 13 mm).
@@ -2504,11 +2505,15 @@ fn over_a_skirt(look: &LookLibrary, garments: &[usize], placed: &mut [Vec<[f32; 
     // (Its outside: not what is turned in at the band and the hem.)
     let outside = (0..at.len()).filter(|&i| out[i].dot((at[i] - middle) * Vec3::new(1.0, 0.0, 1.0)) > 0.0);
     let skirt = crate::hair::Under::new(outside.map(|i| (at[i], out[i].normalize_or_zero())).collect());
+    let (low, top) = at.iter().fold((f32::MAX, f32::MIN), |(l, t), p| (l.min(p.y), t.max(p.y)));
+    let ([from, to], [least, most], fades) = OVER_SKIRT_M;
     for (_, points) in placed.iter_mut().enumerate().filter(|(i, _)| *i != si && clothes(*i).is_some()) {
         for p in points {
             let was = Vec3::from(*p);
-            if let Some((high, faces)) = skirt.below(was).filter(|x| x.0 < OVER_SKIRT_M) {
-                *p = (was + faces * (OVER_SKIRT_M - high)).to_array();
+            let beside = 1.0 - ((was.y - top).max(low - was.y) / fades).clamp(0.0, 1.0);
+            if let Some((high, faces)) = skirt.below(was).filter(|x| x.0 < to && beside > 0.0) {
+                let lies = least + (most - least) * ((high - from) / (to - from)).clamp(0.0, 1.0);
+                *p = (was + faces * (lies - high) * beside).to_array();
             }
         }
     }
