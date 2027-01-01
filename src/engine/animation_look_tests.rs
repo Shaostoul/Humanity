@@ -2874,6 +2874,35 @@ fn hair_is_told_how_much_light_reaches_it() {
     assert!(shader.contains(&format!("const HAIR_TAKES: f32 = {};", humanity_animation::hair_light::TAKES)));
 }
 
+/// THE SHADOW PICTURES ARE ASKED PAST THE WHOLE HEAD (BUG-NEW-4): the place from which they answer for a told point of skin lies over the crown,
+/// however low on the neck the point is. Within the head, no light from ahead or behind arrived either: a green patch with a hard edge
+/// under every throat.
+#[test]
+fn told_skin_asks_the_shadow_pictures_past_its_own_head() {
+    use humanity_animation::skin_light::{of, reach, LOWER_M, SELF_M};
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        let m = build(&lib, bi, &Default::default(), &garments(&lib, &["skinsuit"]), true, true);
+        let head = m.skeleton.joint_by_role(&lib.humanoid, "head").map(|j| m.skeleton.rest_position(j)).expect("a head");
+        let skin = |k: &usize| matches!(m.parts[*k], Part::Region(_));
+        let crown = (0..m.parts.len()).filter(skin).flat_map(|k| &m.model.primitives[k].vertices).map(|v| v.position[1]).fold(f32::MIN, f32::max);
+        let (mut least, mut lowest, mut many) = (f32::MAX, f32::MAX, 0);
+        for (k, told) in of(&m, look, &lib.bodies[bi], head) {
+            for (v, t) in m.model.primitives[k].vertices.iter().zip(&told).filter(|(_, t)| t.way.length() > 0.01) {
+                least = least.min(v.position[1] + reach(t.way.length()) - crown);
+                lowest = lowest.min(v.position[1]);
+                many += 1;
+            }
+        }
+        eprintln!("{choice}: {many} points, the lowest {:.3} m under the crown, asked from {least:.3} m over it at least", crown - lowest);
+        assert!(many > 500 && least > 0.005, "{choice}: {many} points, asked from {least} m over the crown");
+    }
+    let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"));
+    assert!(shader.contains(&format!("const SKIN_SELF: f32 = {SELF_M};")) && shader.contains(&format!("const SKIN_LOWER: f32 = {LOWER_M};")));
+}
+
 /// TOP AND TROUSERS HAVE A COLOUR EACH (`dyes.ron`): every outfit with a colour for its legs is drawn in two parts that meet at
 /// the waist, nothing of it lost, the legs the lower of the two.
 #[test]
