@@ -291,9 +291,10 @@ fn boot_pages_start_with_the_title_screen() {
     for b in menu.boot_pages() {
         assert!(humanity_core::i18n::has(&b.label), "{}: its words `{}` are in en.json", b.id, b.label);
     }
-    let words = "\"label\": \"nav.title_screen\", \"hint\": \"nav.title_screen_hint\", ";
-    let bare = shipped_text().replace(words, "");
-    assert_ne!(bare, shipped_text(), "the title screen's words were found in the file to take out");
+    // System's table of contents opens with it since 2026-12-31, and what stands there has words, so it goes first.
+    let (words, listed) = ("\"label\": \"nav.title_screen\", \"hint\": \"nav.title_screen_hint\", ", "\"first\": [\"title_screen\", ");
+    assert!(shipped_text().contains(words) && shipped_text().contains(listed), "the title screen's words and its place were found in the file to take out");
+    let bare = shipped_text().replace(words, "").replace(listed, "\"first\": [");
     let bare = parse(&bare).unwrap_or_else(|e| panic!("the file reads without them: {e}"));
     assert_ne!(bare.boot_pages().first().map(|b| b.page), Some(GuiPage::Title), "without its words the title screen is no choice");
 }
