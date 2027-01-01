@@ -118,16 +118,15 @@ fn draw_date(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_enabled_ui(day.is_some() && now.as_deref() != Some(typed.as_str()), |ui| {
         if widgets::Button::primary(t("world_clock.date_apply")).hint("world_clock.date_apply_hint").show(ui, theme) {
             let asked = serde_json::json!({ "type": "server_settings_update", "world_date": typed });
-            state.servers.game_admin_status = if send(state, &asked) {
+            state.servers.server_settings_status = if send(state, &asked) {
                 state.servers.game_admin_date_draft.clear();
-                tf("world_clock.date_asked", &[("date", &day.map(dated).unwrap_or_default())])
+                StatusLine::done(tf("world_clock.date_asked", &[("date", &day.map(dated).unwrap_or_default())]))
             } else {
-                t("world_clock.not_connected").to_string()
+                StatusLine::problem(t("world_clock.not_connected"))
             };
         }
     });
 }
-
 
 /// The speed the section shows as picked: the admin's unapplied pick, else the
 /// server's speed, else, with no server to ask, the speed a new server runs at
