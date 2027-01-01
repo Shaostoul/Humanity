@@ -141,6 +141,7 @@ pub mod push_routes;
 /// `hum/request/v2\n{audience}\n{purpose}\n{timestamp}` for THIS relay (never a chat message's
 /// shape, never another server's), and used once.
 pub mod signed_request;
+pub mod still_there;
 /// The addresses this relay answers to, which every signature made for it names (2026-11-21).
 pub mod audience;
 /// Signed requests already accepted: bounded, fixed-size entries, oldest forgotten first.

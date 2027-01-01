@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2933 Rust files (1,266,136 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,397 lines) under `web/`.
+2935 Rust files (1,266,445 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,397 lines) under `web/`.
 
 ## Folders
 
@@ -117,7 +117,7 @@
 - `src/model_packs/` (4 files): Downloadable 3D model packs (2026-11-09; docs/design/simready-props.md, section 7).
 - `src/net/` (85 files): Multiplayer networking: WebSocket client and ECS state synchronization.
 - `src/notifications/` (15 files): Notifications: telling a person that something happened while they were looking elsewhere (docs/design/notifications.md, the whole plan;...
-- `src/relay/` (123 files): Humanity Network relay server.
+- `src/relay/` (125 files): Humanity Network relay server.
 - `src/relay/admin/` (13 files): The admin action registry, and the two endpoints an app or an AI uses it through (2026-10-22; docs/design/in-app-ops.md, "North star: the...
 - `src/relay/backup_stream/` (12 files): Continuous backup of the relay's database (2026-10-22, PRIORITIES Tier 2 item 12).
 - `src/relay/crossing_tests/` (3 files): TESTS OF THE CRATES BELOW, TOGETHER WITH THE SERVER (the crate split, 2026-10-31, docs/design/crate-split.md, "Not counted, and needed be...
@@ -2241,7 +2241,7 @@
 - `voice.rs` (2092): Native voice audio (v0.485). Main items: Encoder, Decoder, RepairCounts, PeerReceiver, VoiceFilterMode, VoiceTransmitMode, Resampler, InputProcessor (+32 more).
 - `warnings.rs` (380): Warnings, and the recovery-phrase guard (step F of docs/design/blocking-and-safe-mode.md, sections 6.3 and 10g, 2026-10-10): the native client's rules, with no socket and no GUI so each one is unit... Main items: Warning, Sender, Warnings, WarningsUi, guard_line, link_line, parse_warnings, load_warnings (+6 more).
 - `webrtc.rs` (6014): Native WebRTC DataChannel P2P transport (increment 1). Main items: OfferReason, OfferFacts, WebrtcEvent, WebrtcHandle, WebrtcManager, direct_offer_reason, holds_friendship, answer_while_hiding_address (+3 more).
-- `ws_client.rs` (1047): WebSocket client for the HumanityOS chat relay server. Main items: WsClient, set_waker, wake, identify_frame, RECONNECT_DELAY_INITIAL_SECS, IDLE_FIRST, IDLE_MOST, BEFORE_SIGN_IN_MAX.
+- `ws_client.rs` (1123): WebSocket client for the HumanityOS chat relay server. Main items: WsClient, set_waker, wake, identify_frame, RECONNECT_DELAY_INITIAL_SECS, IDLE_FIRST, IDLE_MOST, BEFORE_SIGN_IN_MAX.
 - tests: `block_list_tests.rs`, `crossing_tests.rs`, `dm_pq_cross_tests.rs`, `dm_pq_kat_tests.rs`, `dm_pq_marker_tests.rs`, `dm_pq_strict_tests.rs`, `file_clean_tests.rs`, `file_link_tests.rs`, `file_offer_tests.rs`, `file_transfer_tests.rs`, `files_policy_tests.rs`, `group_report_tests.rs`, `held_tests.rs`, `kept_files_tests.rs`, `ogg_opus_tests.rs`, `outside_help_tests.rs`, `owner_tests.rs`, `part_file_tests.rs`, `person_controls_tests.rs`, `protected_tests.rs`, `sync_pace_tests.rs`, `synced_folders_tests.rs`, `turn_stream_tests.rs`, `voice_note_tests.rs`, `voice_session_tests.rs`, `webrtc_call_cycles_tests.rs`, `webrtc_call_mode_tests.rs`
 
 ## src/notifications/
@@ -2305,7 +2305,7 @@
 - `home_copies.rs` (137): THE REAL ROOMS OF A HOME THAT OTHERS MAY COME INTO (docs/design/who-may-come-in.md, rung 3): the copy its person's app made of it, kept here so that whoever may come in can be shown it while that p... Main items: pack, unpack, keep, forget, show, SEND_EVERY_MS.
 - `ip_limit.rs` (412): Per-address limits on every HTTP route (2026-10-22, Tier 1 security residual 1). Main items: Class, Allowance, Verdict, IpLimits, chat_read, edge, too_many, OVERFLOW (+1 more).
 - `live.rs` (850): Live video fanout (v0.853.0). Main items: LiveStream, LiveRegistry, AuthFrame, pub_handler, sub_handler, list_handler, authenticate.
-- `mod.rs` (1964): Humanity Network relay server. Main items: allowed_origins, keep_out_of_search, hidden_upload_path, parse_bind_address, relay_listen_addr, validate_environment, serve_on, serve_owner_door (+7 more).
+- `mod.rs` (1965): Humanity Network relay server. Main items: allowed_origins, keep_out_of_search, hidden_upload_path, parse_bind_address, relay_listen_addr, validate_environment, serve_on, serve_owner_door (+7 more).
 - `onion.rs` (321): The onion door: an address of its own for every Tor circuit (2026-11-29, docs/design/ flood-defense.md sections 5 and 11; the operator's side is docs/admin/tor-onion-service.md). Main items: OnionCircuit, Refused, OnionListener, parse_line, read_line, port_setting, listen, serve (+4 more).
 - `origins.rs` (84): Which websites' pages a browser may call this relay from, when its owner never said (BUG-329, 2026-11-20). Main items: configured, own_site, same_origin, accepts, not_configured_line, unconfigured.
 - `outbound.rs` (510): Requests the server sends to an address someone else handed it: only to the public internet (2026-11-06, BUG-255). Main items: Schemes, Refusal, FetchError, OutboundGuard, url_shape, is_public, plain_client, refusal_in (+1 more).
@@ -2316,13 +2316,14 @@
 - `push_routes.rs` (155): The Web Push subscription routes, POST /api/push/subscribe and /api/push/unsubscribe, signed over everything they act on (2026-11-06, BUG-255; moved out of api.rs). Main items: PushSubscribeRequest, PushUnsubscribeRequest, subscribe_purpose, unsubscribe_purpose, push_subscribe, push_unsubscribe.
 - `push_send.rs` (99): Web Push to a person's devices with no socket open: `RelayState::send_push_notification`, moved out of relay.rs unchanged (2026-11-01, notifications rung 3, to keep relay.rs within its file-size bu...
 - `queue_watch.rs` (71): How far behind the slowest connection is, and how often one fell so far that it missed something (2026-12-24, docs/design/flood-defense.md section 20). Main items: QueueWatch.
-- `relay.rs` (5656): Core relay logic: connection management and message routing. Main items: Peer, WebhookConfig, RelayState, ChannelInfo, LinkPreview, ReplyRef, DeviceInfo, LinksBase (+27 more).
+- `relay.rs` (5678): Core relay logic: connection management and message routing. Main items: Peer, WebhookConfig, RelayState, ChannelInfo, LinkPreview, ReplyRef, DeviceInfo, LinksBase (+27 more).
 - `replay_memory.rs` (154): The relay's memory of signed requests it has already accepted, so each is good once (2026-11-21, D4 of the signed-requests round 2; it was `RelayState::auth_nonce_fresh`). Main items: ReplayMemory, CAPACITY, WINDOW.
 - `resumable.rs` (821): Resumable uploads, the relay half (2026-10-11; docs/design/files-showcase.md, "Resumable uploads, exact"). Main items: Refused, SessionQuery, StartBody, session_token, start_core, start, status_core, status (+9 more).
 - `server_books.rs` (31): `GET /api/server-books`: what this server costs, what comes in and every payment its owner wrote down (2026-12-22, docs/design/money-page.md), for the Money part of the Donate page in both apps. Main items: get_server_books.
 - `server_operator.rs` (51): `GET /api/server-operator`: who runs this server, as its owner said it, and how long this server keeps what the privacy page talks about (2026-11-30; storage/server_operator.rs says why). Main items: served, get_server_operator.
 - `services.rs` (376): Server→Services privilege bridge (v0.262.16). Main items: ServiceAction, DaemonStatus, ServiceInfo, snapshot, resolve, control, status, unit_is_installed (+1 more).
 - `signed_request.rs` (392): The one check every signed REQUEST to this relay passes (2026-11-20; round 2 2026-11-21). Main items: SignedRefusal, StartedAt, now_ms, fresh_at, verify, check, check_for, check_at (+7 more).
+- `still_there.rs` (106): Whether somebody is still there at the other end of a connection that has gone quiet (2026-12-31, docs/design/flood-defense.md section 25). Main items: Rules, Look, Line, SHIPPED_SECS.
 - `stun_wire.rs` (469): STUN and TURN messages on the wire (RFC 5389, RFC 5766), for the relay's own address lookup (STUN) and its call forwarder (call_forwarder.rs, docs/design/blocking-and-safe-mode.md 10f). Main items: Class, Attr, Message, MessageBuilder, message_type, split_type, canonical, encode_xor_address (+33 more).
 - `test_log.rs` (46): The relay's log lines, heard by a test (test builds only). Main items: LogLines, Listening.
 - `traffic.rs` (375): The month's traffic (2026-12-23, docs/design/flood-defense.md section 17). Main items: Rules, Counters, Month, Traffic, run.
@@ -2336,7 +2337,7 @@
 - `world_line.rs` (893): The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15; the operator: "Can we add a join queue where people can sit and wait for their spot in line to join? Main items: Rules, Allowed, Place, NotAhead, Answer, Quiet, Present, WorldLine (+11 more).
 - `world_lock.rs` (269): The shared world's lock, with a clock on it (2026-12-25, docs/design/flood-defense.md section 21). Main items: WorldLock, Held, WorldTimes, Step, start, SAID_AS.
 - `world_room.rs` (248): How many people the shared world has room for, found by the server itself (2026-12-26, docs/design/flood-defense.md section 22). Main items: Trip, Late, Room.
-- tests: `api_upload_tests.rs`, `api_v2_recovery_tests.rs`, `api_v2_solana_tests.rs`, `audience_tests.rs`, `bug_reports_tests.rs`, `call_credentials_tests.rs`, `call_forwarder_net_tests.rs`, `call_forwarder_tests.rs`, `call_stream_tests.rs`, `chat_access_tests.rs`, `chat_commands_tests.rs`, `coin_check_tests.rs`, `default_channels_tests.rs`, `files_counts_tests.rs`, `files_edit_tests.rs`, `files_follow_ups_tests.rs`, `files_page_tests.rs`, `files_round3_tests.rs`, `files_round4_tests.rs`, `files_round5_tests.rs`, `files_takedown_tests.rs`, `files_tests.rs`, `flood_tests.rs`, `front_door_tests.rs`, `group_reads_tests.rs`, `home_copies_tests.rs`, `ip_limit_tests.rs`, `live_access_tests.rs`, `onion_tests.rs`, `origins_tests.rs`, `outbound_tests.rs`, `owner_sweep_tests.rs`, `post_tests.rs`, `poster_tests.rs`, `push_routes_tests.rs`, `relay_wire_tests.rs`, `resumable_follow_ups_tests.rs`, `resumable_round3_tests.rs`, `resumable_round4_tests.rs`, `resumable_round5_tests.rs`, `resumable_tests.rs`, `server_operator_tests.rs`, `signed_request_tests.rs`, `stun_wire_tests.rs`, `traffic_tests.rs`, `upload_keep_tests.rs`, `upload_rooms_tests.rs`, `upload_round3_tests.rs`, `upload_rules_tests.rs`, `web_push_tests.rs`, `world_line_tests.rs`
+- tests: `api_upload_tests.rs`, `api_v2_recovery_tests.rs`, `api_v2_solana_tests.rs`, `audience_tests.rs`, `bug_reports_tests.rs`, `call_credentials_tests.rs`, `call_forwarder_net_tests.rs`, `call_forwarder_tests.rs`, `call_stream_tests.rs`, `chat_access_tests.rs`, `chat_commands_tests.rs`, `coin_check_tests.rs`, `default_channels_tests.rs`, `files_counts_tests.rs`, `files_edit_tests.rs`, `files_follow_ups_tests.rs`, `files_page_tests.rs`, `files_round3_tests.rs`, `files_round4_tests.rs`, `files_round5_tests.rs`, `files_takedown_tests.rs`, `files_tests.rs`, `flood_tests.rs`, `front_door_tests.rs`, `group_reads_tests.rs`, `home_copies_tests.rs`, `ip_limit_tests.rs`, `live_access_tests.rs`, `onion_tests.rs`, `origins_tests.rs`, `outbound_tests.rs`, `owner_sweep_tests.rs`, `post_tests.rs`, `poster_tests.rs`, `push_routes_tests.rs`, `relay_wire_tests.rs`, `resumable_follow_ups_tests.rs`, `resumable_round3_tests.rs`, `resumable_round4_tests.rs`, `resumable_round5_tests.rs`, `resumable_tests.rs`, `server_operator_tests.rs`, `signed_request_tests.rs`, `still_there_tests.rs`, `stun_wire_tests.rs`, `traffic_tests.rs`, `upload_keep_tests.rs`, `upload_rooms_tests.rs`, `upload_round3_tests.rs`, `upload_rules_tests.rs`, `web_push_tests.rs`, `world_line_tests.rs`
 
 ## src/relay/admin/
 

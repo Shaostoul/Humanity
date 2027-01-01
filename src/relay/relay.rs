@@ -292,6 +292,8 @@ pub struct RelayState {
     /// being despawned (`reconnect_grace_secs` in server-config.json). Zero
     /// restores the pre-v0.1313 behaviour of dropping them immediately.
     pub reconnect_grace: std::time::Duration,
+    /// When a quiet connection is asked whether somebody is still there, and closed (still_there.rs).
+    pub still_there: crate::relay::still_there::Rules,
     /// Players whose socket died but whose grace period has not expired:
     /// public key -> when the link dropped. `handle_game_join` clears an entry
     /// when they come back (the rejoin path already reuses the live entity, so
@@ -372,6 +374,7 @@ impl RelayState {
 
         // Read tunable limits from server-config.json (fall back to compiled defaults).
         let connection_rules = crate::relay::connections::Rules::of(&server_config);
+        let still_there = crate::relay::still_there::Rules::of(&server_config);
         let number = |name: &str, shipped: usize| server_config.get(name).and_then(|v| v.as_u64()).map_or(shipped, |v| v as usize);
         let waiting = crate::relay::post::Most { messages: number("waiting_messages", DEFAULT_WAITING_MESSAGES), bytes: number("waiting_mb", DEFAULT_WAITING_MB) << 20 };
         let reconnect_grace_secs = server_config.get("reconnect_grace_secs")
@@ -480,6 +483,7 @@ impl RelayState {
             live: crate::relay::live::LiveRegistry::new(),
             connection_rules,
             reconnect_grace: std::time::Duration::from_secs(reconnect_grace_secs),
+            still_there,
             link_dead: RwLock::new(HashMap::new()),
         }
     }
@@ -3327,13 +3331,19 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
     let mut attack_pictures = state.attack_pictures.subscribe();
     let (ask_tx, mut asks) = tokio::sync::mpsc::channel(16);
     let (crowd_lines, mut around) = crate::relay::crowd::lines();
+    // Whether anybody is still there, once it goes quiet (still_there.rs).
+    let line = Arc::new(crate::relay::still_there::Line::new(state.still_there, Instant::now()));
+    let (line_out, line_in) = (line.clone(), line.clone());
+    let mut look = tokio::time::interval(state.still_there.every());
     let mut send_task = tokio::spawn(async move {
         // Which members this socket is looking at (handlers/member_list.rs).
         let mut members = crate::relay::handlers::member_list::View::of(my_id);
         // What goes out is counted for the month (traffic.rs).
         let counted = state_for_broadcast.clone();
         let mut keys = reads_numbers.then(humanity_protocol::keys_once::Sent::default);
+        let line = line_out.clone();
         let mut ws_tx = ws_tx.with(move |mut frame: Message| {
+            if matches!(frame, Message::Ping(_)) { line.asked(Instant::now()); }
             // Whoever is named by their whole key is so once: a chat line was 4 KB to each person there (keys_once.rs).
             if let (Some(keys), Message::Text(text)) = (&mut keys, &mut frame) {
                 if let Some(short) = keys.shorter(text) {
@@ -3356,6 +3366,12 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                         if ws_tx.send(Message::Binary(bytes.into())).await.is_err() {
                             break;
                         }
+                    }
+                    continue;
+                }
+                _ = look.tick() => {
+                    if line_out.look(Instant::now()) == crate::relay::still_there::Look::Ask && ws_tx.send(Message::Ping(Vec::new().into())).await.is_err() {
+                        break;
                     }
                     continue;
                 }
@@ -3486,6 +3502,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
         // Wrong owner claim codes this connection tried (handlers/owner.rs).
         let mut owner_claim_misses: u32 = 0;
         while let Some(Ok(msg)) = ws_rx.next().await {
+            line_in.heard(Instant::now());
             // Check if this user has been kicked — stop processing messages.
             if state_clone.kicked_keys.read().await.contains(&my_key_for_recv) {
                 break;
@@ -5532,6 +5549,11 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
     tokio::select! {
         _ = &mut send_task => recv_task.abort(),
         _ = &mut recv_task => send_task.abort(),
+        _ = line.gone() => {
+            tracing::debug!("socket {my_conn_id} went quiet and did not answer; closed");
+            send_task.abort();
+            recv_task.abort();
+        }
     }
     // Wait for an aborted receive task to actually stop, so a seat it was
     // mid-way through taking cannot land after this socket's seats are given
@@ -5560,8 +5582,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
     // ── Superseded-connection check (the zombie guard) ──
     // Cleanup below is keyed on the PUBLIC KEY, which identifies a person, not
     // a session. On a flaky link the client reconnects long before the server
-    // notices the old socket is dead (there is no heartbeat, so a black-holed
-    // connection surfaces only when a write eventually fails), so by the time
+    // notices the old socket is dead (still_there.rs asks a quiet one, and waits
+    // for its answer), so by the time
     // this teardown runs the same user may already be live on a NEWER socket.
     // Running the cleanup then would remove that live session's peer entry,
     // despawn its player, and drop it from voice. So: if the registration no

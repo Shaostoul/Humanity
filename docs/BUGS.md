@@ -350,6 +350,19 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-NEW: A connection that died quietly still looked connected, on both sides (fixed 2026-12-31)
+
+**Seen:** the operator's app lost united-humanity.us three times in four days and was back within a second each time, because the line said so (os error 10054,
+something between cut it; the server had not closed it). Looking at what happens when the line does not say so: nobody asked. The server kept whoever had
+shut their laptop on the list of who is here, in their call and standing in the shared world until a write at last failed, a quarter of an hour or a day
+later. An app whose computer had slept showed "connected" while nothing came, until the person sent something.
+
+**Fix:** both sides ask a connection that went quiet, with a WebSocket ping, and close one that gives no sign of life. The app asks after 45 seconds and
+waits 15, then dials again after 0.75 seconds. The server asks after 60 and waits 60 (`quiet_ask_secs`, `quiet_answer_secs` in data/server-config.json).
+The pings also keep routers, and services in front of a server, from dropping a line for being quiet. `src/relay/still_there.rs`, `src/net/ws_client.rs`.
+Tests: `whoever_is_gone_is_let_go_and_whoever_is_quiet_is_not`, `a_quiet_line_is_asked_and_then_gone`,
+`a_server_that_is_gone_is_noticed_and_a_quiet_one_is_kept`. Design: docs/design/flood-defense.md section 25.
+
 ## BUG-891: The little trains on the sidewalks were sunk into the paving (fixed 2026-12-29)
 
 **Symptom** (operator, of a close picture of one): "Sunk into the ground maybe?" The wheels and the whole track were out of sight.

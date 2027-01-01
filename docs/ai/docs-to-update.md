@@ -27,6 +27,10 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-31, a connection that died quietly is noticed (branch claude/still-there)
+- Two new settings in data/server-config.json, `quiet_ask_secs` and `quiet_answer_secs` (60 and 60): for the guides on running a server, and on putting one
+  behind a service that closes quiet connections (lower the first). docs/design/flood-defense.md section 25.
+
 ### 2026-12-31, gardens are open to walk through and only the house is shut (branch claude/gardens-open)
 - On the ship anybody may walk through anybody's garden. Whoever was not let in is stopped at the doors of the house, with "That home is not open to you: its
   owner has not let you in." Harvests, machines, building and beds stay the household's on the whole plot. Whoever was shown out keeps off the garden too. The

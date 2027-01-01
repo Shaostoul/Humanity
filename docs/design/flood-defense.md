@@ -1425,3 +1425,25 @@ nginx takes nearly as much processor as the relay, since everything passes it tw
 there, and some 0.13 MB a person, which the relay sees as memory that is no longer free. At 2,000 the processor is what is full.
 Whoever opens the website held up to 22 of nginx's connections for a minute in this test: six of the browser's, three of nginx's to each,
 and the four of the chat. Over HTTP/2 a browser opens one and not six, which makes seven (counted, not measured).
+
+## 25. Is anybody still there (built 2026-12-31)
+
+A connection can die without either end hearing of it: a laptop is shut, a router forgets a quiet line, something between cuts it and
+tells one side only. Each side now asks a connection that has gone quiet, and closes one that gives no sign of life.
+
+| Who asks | After | Waits | Then |
+|---|---|---|---|
+| The server (`src/relay/still_there.rs`) | 60 s in which they said nothing (`quiet_ask_secs`) | 60 s (`quiet_answer_secs`) | Closes it: off the list of who is here and out of calls; their place in the shared world is held for `reconnect_grace_secs` as after any dropped line |
+| The server, somebody in the shared world | its pings every 2 s (section 22) count as asking | the same | the same |
+| The app (`src/net/ws_client.rs`) | 45 s in which nothing went out, or nothing came in | 15 s | Dials again after 0.75 s |
+
+- The question is a WebSocket ping, which every browser and WebSocket library answers by itself, so the website needed no change. Anything at all
+  that comes is an answer.
+- The app asks sooner than the server, so the server hears from an app in use without asking. That matters on a slow line, where the server's
+  question waits behind everything else it is sending.
+- A minute is less than what the strictest routers, and services that stand in front of a server, allow a quiet line.
+- When the line drops while somebody is in the shared world, the app takes the other people and the pieces the server keeps out of its world,
+  dials, joins again, and the server puts them where they were. That is a second or two of an emptier world.
+
+**Left open.** Keeping that world standing for those two seconds instead of taking it down and up again. A phone that runs the app with no window
+is woken by the question once in 45 seconds.
