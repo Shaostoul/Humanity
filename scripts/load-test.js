@@ -130,6 +130,7 @@ load-test: bring a crowd to a relay of its own on this computer, and measure it.
   --front             everybody comes through nginx on this computer's port ${FRONT_PORT}, set up as on a real server to pass to
                       ${RELAY_PORT}, each from an address of their own (Linux; first: ip route add local 198.18.0.0/15 dev lo)
   --pages             with --front: everybody opens the website first, as whoever follows a link does
+  --one-address       everybody comes from the same address, as at a school or behind a phone company's shared one
   --exe PATH          the relay to copy and run (default this tree's target/release build,
                       which must be a build of this tree)
   --any-build         take --exe as it is, without asking whether it is this tree's build
@@ -170,6 +171,7 @@ function parseOptions(argv) {
     else if (a === "--writers") o.writers = Math.round(num(a, argv[++i], 1, 1e6));
     else if (a === "--front") o.front = true;
     else if (a === "--pages") o.pages = true;
+    else if (a === "--one-address") o.oneAddress = true;
     else if (a === "--exe") o.exe = path.resolve(argv[++i] || "");
     else if (a === "--any-build") o.anyBuild = true;
     else if (a === "--profile") o.profile = true;
@@ -309,6 +311,8 @@ async function crowdThread({ index, threads }) {
   let phase = "arrival";
   let counts = { arrival: newCounts(), hold: newCounts() };
   let step = null;
+  /** Whose address this person comes from: their own, or with --one-address the first one's. */
+  const at = (p) => (step.oneAddress ? 0 : p.i);
   let ticker = null;
   const told = new Map(); // the relay's words to people, digits as N -> how many
   const hear = (words) => {
@@ -323,10 +327,10 @@ async function crowdThread({ index, threads }) {
 
   /** GET a page of the relay as this person's browser does (POST with a `body`), and how long it took. */
   function get(p, url, body = null) {
-    if (step.front) return askFront(addressOf(p.i), url, { agent: p.browser, method: body ? "POST" : "GET", headers: body ? { "content-type": "application/json", "content-length": Buffer.byteLength(body) } : {}, body });
+    if (step.front) return askFront(addressOf(at(p)), url, { agent: p.browser, method: body ? "POST" : "GET", headers: body ? { "content-type": "application/json", "content-length": Buffer.byteLength(body) } : {}, body });
     return new Promise((resolve) => {
       const t = performance.now();
-      const headers = { host: CROWD_HOST, "x-forwarded-for": addressOf(p.i), ...(body ? { "content-type": "application/json", "content-length": Buffer.byteLength(body) } : {}) };
+      const headers = { host: CROWD_HOST, "x-forwarded-for": addressOf(at(p)), ...(body ? { "content-type": "application/json", "content-length": Buffer.byteLength(body) } : {}) };
       const req = http.request({ host: RAW.LOOPBACK, port: step.port, path: url, method: body ? "POST" : "GET", headers, timeout: PATIENCE_MS }, (res) => {
         const parts = [];
         res.on("data", (d) => parts.push(d));
@@ -422,8 +426,8 @@ async function crowdThread({ index, threads }) {
     p.sock = RAW.connect({
       port: step.front ? FRONT_PORT : step.port,
       host: CROWD_HOST,
-      forwardedFor: addressOf(p.i),
-      from: step.front ? addressOf(p.i) : null,
+      forwardedFor: addressOf(at(p)),
+      from: step.front ? addressOf(at(p)) : null,
       onBytes: (n) => {
         c().bytes += n;
         p[phase === "hold" ? "holdBytes" : "arrivalBytes"] = (p[phase === "hold" ? "holdBytes" : "arrivalBytes"] || 0) + n;
@@ -847,7 +851,7 @@ async function runStep(n, opts, exe, crowd, say) {
     const begunAt = Date.now();
     const ship = opts.homes ? await SP.fetchShip(`http://${RAW.LOOPBACK}:${relay.port}`) : null;
     if (opts.homes && !ship) throw new Error("the relay names no ship, so nobody can have a home on it");
-    await crowd.ask("run", { n, port: relay.port, rate: opts.rate, world: opts.world, slow: opts.slow, homes: opts.homes, ship, standing: opts.standing, writers: opts.writers, front: opts.front, pages: opts.pages });
+    await crowd.ask("run", { n, port: relay.port, rate: opts.rate, world: opts.world, slow: opts.slow, homes: opts.homes, ship, standing: opts.standing, writers: opts.writers, front: opts.front, pages: opts.pages, oneAddress: opts.oneAddress });
     const deadline = t0 + (n / opts.rate) * 1000 + 2 * PATIENCE_MS + 5000;
     while (!crowd.settled && performance.now() < deadline && !over) await sleep(200);
     const arrivalS = (performance.now() - t0) / 1000;
