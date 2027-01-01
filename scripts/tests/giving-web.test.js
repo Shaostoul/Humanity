@@ -123,8 +123,8 @@ test('the shipped lists: steps whose costs open, a wishlist, and a server near y
     if (width > 700) assert.deepEqual(d.moved, d.tops, width + ': opening the first moves no card');
     assert.equal(d.tops[0] === d.tops[1], width > 700, width + ': side by side where there is room');
     assert.deepEqual(d.withBooks, [2, 2], 'what comes in, once on each step');
-    assert.equal(d.wishes.length, 4);
-    assert.ok(d.wishes.every((w) => w.includes(EN.price_unknown)) && d.wishes[3].includes(EN.want) && d.wishes[0].includes(EN.need), 'no price is made up: ' + JSON.stringify(d.wishes));
+    assert.equal(d.wishes.length, 2);
+    assert.ok(d.wishes.every((w) => w.includes(EN.price_unknown) && w.includes(EN.need)), 'no price is made up: ' + JSON.stringify(d.wishes));
     assert.equal(d.today.length, 9, 'nine parts of the world');
     assert.ok(d.today.some((s) => s.includes('$941 a month') && s.includes('67 cents a person')), 'Japan: ' + JSON.stringify(d.today));
     assert.ok(!d.today.join().includes('Our estimate') && d.strong.length === 8 && d.strong.every((s) => s.includes('Our estimate')), 'only the strongest have an estimate, and it says so');
