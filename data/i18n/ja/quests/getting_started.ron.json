@@ -1,0 +1,24 @@
+{
+  "words": {
+    "name/First Steps": "最初の一歩",
+    "description/Your first ten minutes aboard: check on yourself, eat, plant, make a tool, bring home a load of asteroid rock and make iron of it, build something, then step out of your own front door.": "船に乗って最初の10分です。体の状態を確かめて、食べて、植えて、道具を1つ作ります。小惑星の岩石を持ち帰って鉄にし、何かを建てたら、自分の家の玄関から外へ出てみましょう。",
+    "description/Check your vitals: press I, see Avatar > Status": "体の状態を見ましょう：Iキー、「アバター > 状態」",
+    "description/Eat something: press I, click a Basic Ration, then Eat": "何か食べましょう：Iキー、「基本配給食」をクリック、「食べる」",
+    "description/Plant: I > Your home > Garden > Variety Greens and Beans": "植えましょう：Iキー、「わが家 > 菜園 > いろいろな葉物と豆」",
+    "description/Craft a tool: I > Workshop > Carve Fishing Rod > Craft": "道具を作りましょう：Iキー、「工房 > 釣りざおを削る > 作る」",
+    "description/Get rock: I > Your home > Mining > M-12 > Launch drone": "岩石を取りましょう：Iキー、「わが家 > 採掘 > M-12 > ドローンを出す」",
+    "description/Get iron: Workshop > Refine Metallic Rock, or just wait": "鉄を手に入れましょう：「工房 > 金属質の岩石を精錬する」。待つだけでもできます",
+    "description/Build a chest: Workshop > Structures > Build, aim, then E": "収納箱を建てましょう：「工房 > 建造物 > 建てる」、ねらってEキー",
+    "description/Step out your front door and look out on {front_door_opens_on}": "玄関から外へ出て、{front_door_opens_on}を眺めましょう",
+    "name/Around the Ship": "船の中をひとめぐり",
+    "description/A first look round the ship, home or no home: a word to the others aboard, a free meal, the town hall, and a ride on the tram.": "初めて船の中を見て回ります。家があってもなくても大丈夫です。乗っている人たちにひと言あいさつして、無料の食事をとり、町役場へ行って、路面電車に乗りましょう。",
+    "description/Say hello: Alt+C, write a line, Enter. Esc closes it": "あいさつしましょう：Alt+C、ひと言書いてEnter。Escで閉じます",
+    "description/Walk to a free meal: follow the line on the floor": "無料の食事のところまで歩きましょう：床の線をたどります",
+    "description/Press E at the serving counter, then Take a meal": "配膳カウンターでEキーを押し、「食事を受け取る」を選びましょう",
+    "description/Walk to the town hall: follow the line on the floor": "町役場まで歩きましょう：床の線をたどります",
+    "description/Ride the tram by the town hall when its doors open": "町役場のそばの路面電車に、ドアが開いたら乗りましょう",
+    "name/Toolsmith": "道具鍛冶",
+    "description/Put your metal to work, forge your first hand tool.": "手に入れた金属の出番です。初めての手道具を鍛えましょう。",
+    "description/Forge a hammer: I > Workshop > Craft Hammer > Craft": "ハンマーを鍛えましょう：Iキー、「工房 > ハンマーを作る > 作る」"
+  }
+}
