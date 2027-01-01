@@ -325,10 +325,30 @@ fn skin_sees(l: vec3<f32>) -> vec3<f32> {
     return mix(vec3<f32>(1.0), skin_cone(l), g_cone.w);
 }
 
-// How much it sees of all round it, each way by how squarely the light from there falls on it.
+// How much of all round comes in by a cone of cosine `c` whose way leans from the skin's own by cosine `d`, each way by how squarely its
+// light falls: also where the skin's horizon cuts the cone (Lagarde and de Rousiers 2014, "Moving Frostbite to PBR", 4.7.2: a sphere
+// light at the horizon). Past a half it is all but the cone opposite. LOCKSTEP with skin_light.rs `cap_open`.
+fn cap_open(c: f32, d: f32) -> f32 {
+    let e = min(abs(c), 0.9999);
+    let f = select(d, -d, c < 0.0);
+    let s2 = 1.0 - e * e;
+    let s = sqrt(s2);
+    let t = sqrt(max(1.0 - f * f, 1.0e-6));
+    let x = e / s;
+    let y = clamp(-x * f / t, -1.0, 1.0);
+    let q = t * sqrt(1.0 - y * y);
+    let cut = ((f * acos(y) - x * q) * s2 + atan2(q, x)) / PI;
+    let part = select(select(cut, 0.0, f <= -s), s2 * f, f >= s);
+    return select(part, 1.0 - part, c < 0.0);
+}
+
+// How much it sees of all round it, each way by how squarely the light from there falls on it. The cone's edge is soft: a little narrower and
+// a little wider, and half of each. (Until 2027-01-01 a cone the skin's own horizon cuts counted too little, and one level with it
+// nothing: a black line under every jaw, BUG-NEW-10.)
+const SKIN_SPREAD: f32 = 0.112;
 fn skin_open(n: vec3<f32>) -> f32 {
-    let c = max(g_cone_cos, 0.0);
-    return mix(1.0, clamp((1.0 - c * c) * max(dot(n, g_cone.xyz), 0.0), 0.0, 1.0), g_cone.w);
+    let d = dot(n, g_cone.xyz);
+    return mix(1.0, clamp(0.5 * (cap_open(g_cone_cos - SKIN_SPREAD, d) + cap_open(g_cone_cos + SKIN_SPREAD, d)), 0.0, 1.0), g_cone.w);
 }
 
 // Light from all round that comes into a fold goes from skin to skin (Jimenez and others 2016, "Practical Real-Time Strategies for

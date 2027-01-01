@@ -13570,6 +13570,17 @@ since the rings turn (2026-12-28).
 **Fix**: `HomeFrame::standing_where` asks for the place itself, and `src/engine/effects.rs` and `src/engine/living_lines.rs` use it. Test:
 `home_frame_a_place_on_either_ring_is_put_on_that_ring`.
 
+## BUG-NEW-10: a black line along people's jaws, like a beard's shadow (FIXED 2027-01-01)
+
+**Seen:** aboard, on dark skin from 60 cm a hard black line along the whole jaw; at one metre a dark smear under the jaws of women and men, at four metres still there on men
+(People and clothes; `images/people/2027-01-01 jaw at one metre, male, as it is.png`). Gone with the showcase's `skin_light` 0.
+
+**Cause:** how much light from all round a place on a head gets is worked out from the cone it is told (`skin_open`, pbr/88-surface-finishes.wgsl), by a
+formula that holds only while the whole cone lies over the skin's own horizon. Under a jaw the neck hides the half behind, the cone nearest to what is left
+lies level with the skin, and the formula gave nothing: 0.00 and 0.07 of the light where 0.07 and 0.18 come in.
+
+**Fix:** the light by a cone the horizon cuts, in closed form (`cap_open`), with the cone's soft edge counted. Test: `under_a_jaw_skin_is_as_open_as_what_it_sees`.
+
 ## BUG-NEW-9: pale copies of a dark number on the wall round it (FIXED 2027-01-01)
 
 **Seen:** in a hall under the homes, beside the painted "18", at least two lighter copies of the digits, and a pale band over the dark stripe at the wall's foot. With the

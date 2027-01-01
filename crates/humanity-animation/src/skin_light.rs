@@ -287,6 +287,52 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body:
 mod tests {
     use super::*;
 
+    /// How much of all round comes in by a cone. LOCKSTEP with `cap_open` and `skin_open` in pbr/88-surface-finishes.wgsl.
+    fn cap_open(c: f32, d: f32) -> f32 {
+        let (e, f) = (c.abs().min(0.9999), if c < 0.0 { -d } else { d });
+        let s2 = 1.0 - e * e;
+        let (s, t, x) = (s2.sqrt(), (1.0 - f * f).max(1.0e-6).sqrt(), e / s2.sqrt());
+        let y = (-x * f / t).clamp(-1.0, 1.0);
+        let q = t * (1.0 - y * y).sqrt();
+        let part = if f >= s {
+            s2 * f
+        } else if f <= -s {
+            0.0
+        } else {
+            ((f * y.acos() - x * q) * s2 + q.atan2(x)) / std::f32::consts::PI
+        };
+        if c < 0.0 { 1.0 - part } else { part }
+    }
+
+    fn open(way: Vec3, cosine: f32, n: Vec3) -> f32 {
+        const SPREAD: f32 = 0.112;
+        0.5 * (cap_open(cosine - SPREAD, way.dot(n)) + cap_open(cosine + SPREAD, way.dot(n)))
+    }
+
+    /// UNDER A JAW IT IS AS DARK AS WHAT THE SKIN THERE SEES, and not black (BUG-NEW-10): skin that faces down, behind it a neck that leans over it or
+    /// away. Seen red with the formula until 2027-01-01, `(1 - cosine^2) * n.way`: 0 for 0.07, and 0.07 for 0.18.
+    #[test]
+    fn under_a_jaw_skin_is_as_open_as_what_it_sees() {
+        let n = Vec3::NEG_Y;
+        for lean in [-60.0f32, -40.0, -20.0, 0.0, 20.0, 40.0, 60.0] {
+            let (s, c) = lean.to_radians().sin_cos();
+            let (behind, up) = (Vec3::new(0.0, s, -c), Vec3::new(0.0, c, s));
+            let at = |x: f32, y: f32| behind * 0.002 + Vec3::X * x + up * y;
+            let neck = vec![[at(-3.0, -3.0), at(3.0, -3.0), at(3.0, 3.0)], [at(-3.0, -3.0), at(3.0, 3.0), at(-3.0, 3.0)]];
+            let (way, cosine) = cones(&[(Vec3::ZERO, n)], neck, &[])[0];
+            let (mut sees, mut all) = (0.0, 0.0);
+            for i in 0..4000 {
+                let y = 1.0 - 2.0 * (i as f32 + 0.5) / 4000.0;
+                let (s, c) = (i as f32 * 2.399_963).sin_cos();
+                let w = Vec3::new((1.0 - y * y).sqrt() * c, y, (1.0 - y * y).sqrt() * s);
+                all += w.dot(n).max(0.0);
+                sees += if w.dot(behind) > 0.01 { 0.0 } else { w.dot(n).max(0.0) };
+            }
+            let (told, true_) = (open(way, cosine, n), sees / all);
+            assert!((told - true_).abs() < 0.06, "a neck leaning {lean}: told {told:.2}, sees {true_:.2}");
+        }
+    }
+
     /// A floor 40 cm wide, and on it half a ball of 2 cm: a nose on a cheek.
     fn nose() -> Vec<Triangle> {
         let at = |i: usize, j: usize| {
