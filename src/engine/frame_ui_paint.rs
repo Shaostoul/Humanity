@@ -68,13 +68,17 @@ pub(crate) fn run(state: &mut EngineState, mut full_output: egui::FullOutput, vi
 
         humanity_core::frame_costs::lap("lap.ui_paint_buffers");
         let gpu = gpu!(state);
-        gpu.egui_renderer.update_buffers(
-            &gpu.renderer.device,
-            &gpu.renderer.queue,
-            &mut encoder,
-            &paint_jobs,
-            &screen_descriptor,
-        );
+        // egui panics when it gets no room to write in, and a card that stopped answering gives none: the game went down with that
+        // panic before the frame loop could ask `gpu_lost`, and nothing was saved (BUG-898). Any other panic of it goes on as one.
+        let uploads = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            gpu.egui_renderer.update_buffers(&gpu.renderer.device, &gpu.renderer.queue, &mut encoder, &paint_jobs, &screen_descriptor)
+        }));
+        if let Err(panic) = uploads {
+            if crate::renderer::surface::gpu_lost().is_none() {
+                std::panic::resume_unwind(panic);
+            }
+            return;
+        }
 
         humanity_core::frame_costs::lap("lap.ui_paint_submit_uploads");
         gpu!(state).renderer.queue.submit(std::iter::once(encoder.finish()));

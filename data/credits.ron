@@ -222,6 +222,16 @@
             attribution_required: false,
             shown_in: ["Credits"],
         ),
+        (
+            id: "mhr",
+            name: "MHR, Momentum Human Rig (Meta)",
+            used_for: "The shape of the female and male bodies: our own body's points, moved onto MHR's surface (release v1.2.2, mhr-assets-v1-lod1.zip). Changed by HumanityOS; none of MHR's own files is shipped.",
+            licence: "Apache 2.0",
+            notice: "Body shape derived from MHR (Momentum Human Rig), Copyright (c) Meta Platforms, Inc. and affiliates, Apache License 2.0; changed by HumanityOS. Meta does not endorse HumanityOS.",
+            url: "https://github.com/facebookresearch/MHR",
+            attribution_required: true,
+            shown_in: ["Credits", "The bodies' folder (MHR-LICENSE.txt and MHR-SOURCE.md)"],
+        ),
         // The people's walk, jog, sprint, idle, crouch, jump and sit clips (2026-11-09). Quaternius's
         // Universal Animation Library [Standard], CC0 by the License.txt inside the download (copied
         // beside the clips in assets/models/characters/quaternius_ual/); downloaded 2026-11-09 from

@@ -147,9 +147,9 @@ fn beside_shoulders(w: &WallSegment) -> Option<WallSegment> {
 }
 
 impl Parts {
-    /// The parts of `site`: `walls` (`wall_collision::ship_wall_segments`) and `pieces` (each machine's
+    /// The parts of `site`: the walls every player's game has (`wall_collision::shared_walls`) and `pieces` (each machine's
     /// id and footprint) in the ship's own metres. Err says what is missing.
-    pub fn of<'a>(ship: &ShipStructure, day: &TownDay, site: &Site, walls: &[WallSegment], pieces: impl Iterator<Item = (&'a str, Footprint)>) -> Result<Parts, String> {
+    pub fn of<'a>(ship: &ShipStructure, day: &TownDay, site: &Site, pieces: impl Iterator<Item = (&'a str, Footprint)>) -> Result<Parts, String> {
         let zone = ship.zones.iter().find(|z| z.id == site.id).ok_or_else(|| format!("the ship has no {:?}", site.id))?;
         let room = zone.body.zones.iter().position(|z| z.id == day.square).ok_or_else(|| format!("{:?} has no {:?}", site.id, day.square))?;
         let (min, max) = day.ground;
@@ -159,7 +159,7 @@ impl Parts {
             zone: zone.clone(),
             room,
             from: day.ways_in.iter().map(|w| from_of(ship, site, w)).collect(),
-            walls: walls.iter().map(|w| wall_from(w, site.corner)).filter(|w| near(w.a.0.min(w.b.0), w.a.1.min(w.b.1), w.a.0.max(w.b.0), w.a.1.max(w.b.1))).collect(),
+            walls: crate::wall_collision::shared_walls(ship).iter().map(|w| wall_from(w, site.corner)).filter(|w| near(w.a.0.min(w.b.0), w.a.1.min(w.b.1), w.a.0.max(w.b.0), w.a.1.max(w.b.1))).collect(),
             doors: doors_of(ship, site, near),
             pieces: pieces.map(|(id, f)| (id, piece_from(&f, site.corner))).filter(|(_, f)| near(f.bounds().0, f.bounds().1, f.bounds().2, f.bounds().3)).map(|(id, f)| (id.to_string(), f)).collect(),
         })
@@ -171,7 +171,7 @@ fn doors_of(ship: &ShipStructure, site: &Site, near: impl Fn(f32, f32, f32, f32)
     let off = |z: &ShipZone| z.origin_vec() - site.corner;
     let mut out = Vec::new();
     for z in ship.zones.iter().filter(|z| near(off(z).x, off(z).z, off(z).x + z.body.width, off(z).z + z.body.depth)) {
-        for p in panel_placements(&z.body).iter().filter(|p| !p.is_window && p.style == "swing") {
+        for p in panel_placements(&z.body).iter().filter(|p| !p.is_window && matches!(p.style.as_str(), "swing" | "room")) {
             let (hinge, middle) = (p.hinge + off(z), p.center + off(z));
             let at = |v: Vec3| Vec2::new(mm(v.x), mm(v.z));
             let door = Hinged { hinge: at(hinge), edge: at(hinge + (middle - hinge) * 2.0), y0: mm(hinge.y), y1: mm(hinge.y + p.size.y) };

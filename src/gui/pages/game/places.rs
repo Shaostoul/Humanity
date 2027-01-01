@@ -196,7 +196,7 @@ pub fn play(state: &mut GuiState, place: &Place) {
 /// How long ago a save was written (unix seconds), in coarse words: a reminder of which world this is, not a log.
 pub fn last_played(timestamp: u64) -> String {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-    let secs = if timestamp == 0 { 0 } else { now.saturating_sub(timestamp) };
+    let secs = now.saturating_sub(timestamp);
     match secs {
         0..60 => t("game.just_now").to_string(),
         60..3600 => tf("game.min_ago", &[("n", &(secs / 60))]),

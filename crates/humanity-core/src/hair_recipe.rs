@@ -27,6 +27,7 @@ pub struct HairRecipe {
     pub curls: Vec<Curl>,
     pub styles: Vec<HairStyle>,
     pub far: Far,
+    pub lies: Lies,
 }
 
 /// The picture of strands.
@@ -74,6 +75,16 @@ pub struct Strand {
     pub uneven: f32,
 }
 
+/// How hair that hangs past the jaw lies on the shoulders (docs/design/bodies-from-bones.md, "Hair from a recipe"): the file says
+/// what each number does.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Lies {
+    pub over_cm: f32,
+    pub mm: (f32, f32),
+    pub settles: f32,
+    pub hat_mm: f32,
+}
+
 /// Hair farther off than people have bodies of their own (docs/design/bodies-from-bones.md, "Hair from a recipe"): the
 /// file says what each number does.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -108,6 +119,7 @@ pub struct HairMoves {
     pub piece_mm: f32,
     pub most: u32,
     pub held: f32,
+    pub grips: f32,
     pub stiff: f32,
     pub rub: f32,
     pub air: f32,
@@ -422,6 +434,9 @@ impl HairRecipe {
         ] {
             within(&format!("far: {what}"), v, lo, hi)?;
         }
+        for (what, v, lo, hi) in [("over_cm", r.lies.over_cm, 0.1, 100.0), ("mm, the lowest", r.lies.mm.0, 0.0, 100.0), ("mm, the highest", r.lies.mm.1, 0.0, 100.0), ("settles", r.lies.settles, 0.0, 1.0), ("hat_mm", r.lies.hat_mm, 0.5, 20.0)] {
+            within(&format!("lies: {what}"), v, lo, hi)?;
+        }
         let s = &h.springs;
         for (what, v, lo, hi) in [
             ("tall_mm", s.tall_mm, 20.0, 1000.0),
@@ -484,6 +499,7 @@ impl HairRecipe {
             ("piece_mm", r.moves.piece_mm, 5.0, 200.0),
             ("most", r.moves.most as f32, 2.0, 30.0),
             ("held", r.moves.held, 1.0, 200.0),
+            ("grips", r.moves.grips, 0.0, 200.0),
             ("stiff", r.moves.stiff, 0.0, 100.0),
             ("rub", r.moves.rub, 0.0, 3.0),
             ("air", r.moves.air, 0.0, 20.0),

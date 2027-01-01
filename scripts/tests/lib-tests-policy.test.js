@@ -12,7 +12,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const RC = require("../lib/rustc-cache.js");
@@ -30,7 +29,7 @@ function suiteExe() {
 }
 
 function repo() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum_lib_tests_"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_lib_tests_"));
   const g = (...a) => assert.strictEqual(spawnSync("git", a, { cwd: root, encoding: "utf8" }).status, 0, `git ${a.join(" ")}`);
   g("init", "-q");
   g("config", "user.email", "test@example.invalid");
@@ -177,7 +176,7 @@ test("a failure whose input was corrected while the run went on is not a flake: 
 
 test("a test program relinked between the run and the rerun: a pass alone proves nothing", () => {
   const root = repo();
-  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "hum_lib_tests_bin_"));
+  const bin = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_lib_tests_bin_"));
   try {
     const exes = twoPrograms(bin);
     const first = exes.split(path.delimiter)[0];
@@ -224,7 +223,7 @@ test("a full pass during which the checkout changed is not recorded, so the next
 test("a filter that matches no test fails, in words; one matching only ignored tests says --ignored", () => {
   const exe = suiteExe();
   const root = repo();
-  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "hum_lib_tests_bin_"));
+  const bin = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_lib_tests_bin_"));
   try {
     let r = run(root, exe, ["a|b"]);
     assert.notStrictEqual(r.status, 0, r.out);
@@ -520,7 +519,7 @@ function twoPrograms(dir) {
 
 test("every member's program runs; the counts are added up; the pass is recorded once", () => {
   const root = repo();
-  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "hum_lib_tests_bin_"));
+  const bin = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_lib_tests_bin_"));
   try {
     const r = run(root, twoPrograms(bin));
     assert.strictEqual(r.status, 0, r.out);
@@ -541,7 +540,7 @@ test("every member's program runs; the counts are added up; the pass is recorded
 
 test("a failure in one member's program is rerun in that program, and fails the run", () => {
   const root = repo();
-  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "hum_lib_tests_bin_"));
+  const bin = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_lib_tests_bin_"));
   try {
     const r = run(root, twoPrograms(bin), [], { TINY_REAL_FAIL_IN: "second-member" });
     assert.notStrictEqual(r.status, 0, r.out);

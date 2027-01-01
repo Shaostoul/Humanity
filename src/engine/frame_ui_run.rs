@@ -382,6 +382,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // A kept identity offered back at start (widgets/identity_restore.rs), before the passphrase
         // window its Restore opens.
         crate::gui::widgets::identity_restore::draw(ctx, &state.theme, &mut state.gui_state);
+        // Why the last run stopped, where no base service was there to say so (gui/pages/crash.rs).
+        crate::gui::pages::crash::draw_over(ctx, &state.theme, &mut state.gui_state);
         // Passphrase modal overlay (blocks interaction until resolved)
         if state.gui_state.identity.passphrase_needed {
             crate::gui::pages::passphrase_modal::draw(ctx, &state.theme, &mut state.gui_state);

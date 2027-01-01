@@ -67,19 +67,16 @@ impl Storage {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_millis() as i64;
-        let one_week_ago = now - 7 * 24 * 60 * 60 * 1000;
         let today_start = now - (now % (24 * 60 * 60 * 1000));
 
         // Population
         let total_members: u32 = db
             .query_row("SELECT COUNT(*) FROM server_members", [], |r| r.get(0))
             .unwrap_or(0);
+        // `joined_at` is text, as `datetime('now')` writes it, so it is compared with text: beside a number it is always the later one, and
+        // everybody who ever joined counted as new.
         let new_this_week: u32 = db
-            .query_row(
-                "SELECT COUNT(*) FROM server_members WHERE joined_at > ?1",
-                [one_week_ago],
-                |r| r.get(0),
-            )
+            .query_row("SELECT COUNT(*) FROM server_members WHERE joined_at > datetime('now', '-7 days')", [], |r| r.get(0))
             .unwrap_or(0);
 
         // Each member's role as the relay enforces it (BUG-564, 2026-12-19): read as the member
@@ -283,6 +280,19 @@ mod civilization_counter_tests {
         let want: HashMap<String, u32> = [("admin", 1), ("mod", 1), ("member", 2)].into_iter().map(|(r, n)| (r.to_string(), n)).collect();
         assert_eq!(population.roles, want, "the population's roles are the ones set_role gave");
         assert_eq!(population.roles.values().sum::<u32>(), population.total_members, "every member counted once");
+    }
+
+    /// "+n this week" is who joined in the last seven days, not everybody (2026-12-31: united-humanity.us said 109 of 109).
+    #[test]
+    fn new_this_week_is_who_joined_this_week() {
+        let db = test_storage();
+        for (key, name, days) in [("KEY_ANN", "ann", 0), ("KEY_BEN", "ben", 6), ("KEY_CAT", "cat", 8), ("KEY_DAN", "dan", 200)] {
+            db.join_server(key, name).unwrap();
+            db.with_conn(|c| c.execute("UPDATE server_members SET joined_at = datetime('now', ?2) WHERE public_key = ?1", [key.to_string(), format!("-{days} days")]))
+                .unwrap();
+        }
+        let population = db.get_civilization_stats(0).population;
+        assert_eq!((population.total_members, population.new_this_week), (4, 2), "ann and ben joined this week, cat and dan before");
     }
 
     /// THE DASHBOARD MUST COUNT TASKS THAT EXIST.

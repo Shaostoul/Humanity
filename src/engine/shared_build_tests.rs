@@ -1356,8 +1356,25 @@ fn p1_corridor() -> Vec3 {
     (g.end_from + g.end_to) * 0.5 + Vec3::Y * 1.7
 }
 
-fn in_p1() -> Vec3 {
+/// In the garden of r0-32-0, which is everybody's to walk through.
+fn in_p1_garden() -> Vec3 {
     in_plot("r0-32-0", 10.0, 17.0) + Vec3::Y * 1.7
+}
+
+fn in_p1() -> Vec3 {
+    in_house("r0-32-0")
+}
+
+/// In a room of the house on plot `id`, a metre and a half from its edges.
+fn in_house(id: &str) -> Vec3 {
+    let s = ship("r0-30-0");
+    let holds = |x: f32, z: f32| {
+        let at = in_plot(id, x, z);
+        humanity_ship::neighbours::off_house(&s, id, (at.x, at.z)) == Some(0.0)
+    };
+    let well = |x: f32, z: f32| [(-1.5, -1.5), (1.5, -1.5), (-1.5, 1.5), (1.5, 1.5)].iter().all(|(dx, dz)| holds(x + dx, z + dz));
+    let (x, z) = (2..32).flat_map(|x| (2..53).map(move |z| (x as f32, z as f32))).find(|(x, z)| well(*x, *z)).expect("a room in it");
+    in_plot(id, x, z) + Vec3::Y * 1.7
 }
 
 /// EACH HELD PERMIT IS CHECKED AFTER A WELCOME, AND THE ANSWER OPENS ITS PLOT (plan 3.4 and 3.5).
@@ -1426,17 +1443,19 @@ fn each_held_permit_is_checked_after_a_welcome_and_the_answer_opens_its_plot() {
     assert_eq!(g.verdict("ada", "r0-32-0"), Some(Verdict::Works));
     assert_eq!(g.verdict("cy", "r0-38-0"), Some(Verdict::Refused(Why::PermitNotFromHolder)));
     let ship = g.gui.build.ship_structure.as_mut().unwrap();
-    // Along r0-32-0's front walk, from its street onto its garden, for a body on its deck.
+    // Whether the doors into r0-32-0's house open to this player.
     let walks_in = |s: &ShipStructure| {
-        let p1 = s.plots.iter().find(|p| p.id == "r0-32-0").expect("r0-32-0");
-        let eye = p1.origin.1 + 1.7;
-        let walls: Vec<[f32; 4]> =
-            humanity_ship::wall_collision::ship_wall_segments(s).iter().filter(|w| w.stops_body(eye)).map(|w| [w.a.0, w.a.1, w.b.0, w.b.1]).collect();
-        !humanity_ship::wall_collision::sight_blocked((p1.origin.0 - 2.5, p1.door.lat), (p1.origin.0 + 2.5, p1.door.lat), &walls)
+        let (lo, hi) = s.plots.iter().find(|p| p.id == "r0-32-0").expect("r0-32-0").aabb();
+        let doors: Vec<_> = humanity_ship::door_panels::panels_of_homes_round(s)
+            .into_iter()
+            .filter(|p| p.into.is_some() && p.center.x > lo.x && p.center.x < hi.x && p.center.z > lo.z && p.center.z < hi.z)
+            .collect();
+        assert!(!doors.is_empty(), "its house has doors");
+        doors.iter().all(|p| !p.others_only)
     };
     assert!(!walks_in(&*ship), "r0-32-0 is shut to this player before");
     assert!(set_open(ship, open.clone()), "the ship takes it");
-    assert!(walks_in(&*ship), "this player walks onto r0-32-0 now");
+    assert!(walks_in(&*ship), "its doors open to this player now");
     assert!(!set_open(ship, open.clone()), "the same again changes nothing");
     let mut rebuilt = self::ship("r0-30-0");
     assert!(set_open(&mut rebuilt, open.clone()), "a ship rebuilt since opens it again");
@@ -1698,18 +1717,18 @@ fn a_take_down_of_my_piece_there_attaches_it_too() {
     g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 }
 
-/// A PLOT STAYS WALKABLE UNTIL YOU STEP OFF IT (plan 3.6 and 3.7). The home on r0-30-0, a working permit
+/// A HOUSE STAYS OPEN UNTIL YOU STEP OUT OF IT (plan 3.6 and 3.7). The home on r0-30-0, a working permit
 /// for r0-32-0. From the Commons, r0-32-0 is open (walkable) and not lit; in r0-32-0's corridor and inside r0-32-0 it is
-/// lit too. The permit runs out while the player stands inside r0-32-0: it is no longer usable, yet r0-32-0
-/// stays walkable and lit, inside and back in its corridor, so nobody is walled in. Once they step
-/// into the Commons it closes, and walking back to its corridor does not open it again. Away from
+/// lit too. The permit runs out while the player stands in r0-32-0's house: it is no longer usable, yet r0-32-0
+/// stays walkable and lit, so nobody is walled in. Once they step into its garden, where nobody is shut in, its
+/// doors close, and going back to the house does not open them again. Away from
 /// the ship (not aboard) only usable plots are open. Another plot never opens because of where the
 /// player stands, and this game's own plot is never "open".
 ///
 /// Seen red 2026-10-12 with `walkable = usable` in `open_for` (where the player stands ignored):
 /// "inside p1 as it runs out: still walkable" failed, left `{}`, right `{"p1"}`.
 #[test]
-fn a_plot_stays_walkable_until_you_step_off_it() {
+fn a_house_stays_open_until_you_step_out_of_it() {
     let mut g = Game::at("r0-30-0");
     let now = 1_800_000_000;
     g.holding(vec![held("ada", "r0-32-0", &serial(1), now + DAY)]);
@@ -1729,10 +1748,9 @@ fn a_plot_stays_walkable_until_you_step_off_it() {
     assert!(g.gui.homes.household.usable.is_empty(), "run out: no longer usable");
     assert_eq!(open.plots, p1(), "inside r0-32-0 as it runs out: still walkable");
     assert_eq!(open.lit.as_deref(), Some("r0-32-0"), "and still lit");
-    assert_eq!(g.open_at(Some(p1_corridor()), ran_out).plots, p1(), "back in its corridor: still walkable");
-    let off = g.open_at(Some(commons()), ran_out);
-    assert!(off.plots.is_empty() && off.lit.is_none(), "stepped into the Commons: closed, {off:?}");
-    assert!(g.open_at(Some(p1_corridor()), ran_out).plots.is_empty(), "walking back does not open it again");
+    let off = g.open_at(Some(in_p1_garden()), ran_out);
+    assert!(off.plots.is_empty() && off.lit.is_none(), "stepped out into its garden: closed, {off:?}");
+    assert!(g.open_at(Some(in_p1()), ran_out).plots.is_empty(), "going back does not open it again");
 
     let away = g.open_at(None, now);
     assert_eq!((away.plots, away.lit), (p1(), None), "not aboard: the usable plots only");
@@ -1857,7 +1875,7 @@ fn a_home_open_to_everybody_opens_when_i_am_near_it() {
     g.holding(Vec::new());
     g.welcome(serde_json::json!({ "type": "game_welcome", "player_id": 3, "home_plot": { "id": "r0-30-0" }, "open_homes": ["r0-28-0", "r0-32-0"] }));
     let only = |id: &str| BTreeSet::from([id.to_string()]);
-    let there = in_plot("r0-28-0", 10.0, 17.0) + Vec3::Y * 1.7;
+    let there = in_house("r0-28-0");
     assert_eq!(g.open_at(Some(in_p1()), 1).plots, only("r0-32-0"));
     assert_eq!(g.open_at(Some(there), 2).plots, only("r0-28-0"));
     assert_eq!(g.open_at(Some(in_p1()), 2).plots, only("r0-28-0"), "looked for once a second");

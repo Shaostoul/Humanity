@@ -10,7 +10,7 @@
 //!
 //! NOTHING LIES OVER IT: while the screen is open the scene is this stage alone (`draw`), whatever else a frame listed.
 //! What is drawn from no list is left out where it is made: the home's lamps and the rooms' light (`RoomGi::on_stage`),
-//! the ship's sunline (frame_sky_light.rs), the dust in the air (air.rs), the lawns (plot_copies.rs), the grass beside the
+//! the ship's sunline (frame_sky_light.rs), its leaves, hull and armor (big_leaves.rs), the dust in the air (air.rs), the lawns (plot_copies.rs), the far gardens' pictures (frame_world_passes.rs), the grass beside the
 //! streets (marks.rs), the fountains and every other effect (effects.rs), and the line round what you look at (looks.rs).
 
 use glam::{Quat, Vec3};
@@ -19,7 +19,7 @@ use humanity_core::showroom::Stage;
 use crate::engine::animation::body_rotation;
 use crate::engine::frame_vars::FrameVars;
 use crate::engine::state::EngineState;
-use crate::renderer::camera::Camera;
+use crate::renderer::camera::{Camera, CameraMode};
 use crate::renderer::light::RoomLight;
 use crate::renderer::RenderObject;
 
@@ -34,8 +34,24 @@ pub(crate) fn open(state: &mut EngineState) {
     state.camera.orbit_distance = stage.opens_m;
     (state.camera.orbit_distance_min, state.camera.orbit_distance_max) = (stage.nearest_m, stage.farthest_m);
     state.camera.showroom_raise = 0.0;
+    // In front of the figure, a little to one side: opened from inside the world, the camera kept the way you were
+    // looking there, and you saw yourself from the side or from behind (2027-01-01).
+    let (_, up) = floor(&state.camera, 0.0);
+    let front = body_rotation(up, stage.opens_round.to_radians()) * Vec3::Z;
+    (state.camera.yaw, state.camera.pitch) = state.camera.angles_along(-front);
     state.showroom_stage = Some(stage);
     look(state);
+}
+
+/// The Characters screen closes, whichever way: you stand where you stood, or where a server put you meanwhile, and look
+/// the way you looked.
+pub(crate) fn close(state: &mut EngineState) {
+    state.gui_state.build.showroom_active = false;
+    state.gui_state.build.showroom_confirm = false;
+    state.controller.showroom_lock = false;
+    state.camera.switch_mode(CameraMode::FirstPerson);
+    (state.camera.yaw, state.camera.pitch) = state.showroom_return_look;
+    state.put_eye(state.showroom_return_pos);
 }
 
 /// Every frame the screen is open: the camera looks at the figure, higher up the nearer it comes, and as much higher or
@@ -47,6 +63,13 @@ pub(crate) fn look(state: &mut EngineState) {
     state.camera.showroom_raise = raise;
     let (top, up) = stand(state);
     state.camera.orbit_target = top + up * at;
+}
+
+/// Which way the figure stands, radians to its left of facing you: it turns round once when asked to, so that one sees hair and loose
+/// clothes swing (the operator, 2026-12-28: "Is there a preview", and a way to try out how they move).
+pub(crate) fn facing(state: &EngineState) -> f32 {
+    let turned = state.gui_state.build.showroom_turned.map(|t| t.elapsed().as_secs_f32());
+    state.showroom_stage.as_ref().zip(turned).map_or(0.0, |(stage, s)| stage.turned(s))
 }
 
 /// How high the camera looks, metres over the stand, never off the figure; and what of the drag that leaves.
@@ -125,6 +148,19 @@ mod tests {
         Stage::read(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"))
     }
 
+    /// "TURN ROUND" IS ONE WHOLE TURN, gently: slow at its two ends, quick enough in the middle for the turning steps and for hair to
+    /// swing (over 2.5 radians a second), always the same way, and at its end the figure looks at you as before.
+    #[test]
+    fn it_turns_round_once() {
+        let stage = shipped();
+        let at: Vec<f32> = (0..=(stage.turns_s * 60.0) as i32 + 30).map(|i| stage.turned(i as f32 / 60.0)).collect();
+        let round = &at[..(stage.turns_s * 60.0) as usize];
+        let fast = round.windows(2).map(|w| (w[1] - w[0]) * 60.0).collect::<Vec<_>>();
+        assert!(fast.iter().all(|v| *v >= 0.0) && fast[0] < 0.2 && fast[fast.len() - 1] < 0.2, "{fast:?}");
+        assert!(fast.iter().copied().fold(0.0, f32::max) > 2.5 && round[round.len() - 1] > 6.27, "{round:?}");
+        assert!(at[0] == 0.0 && at[at.len() - 1] == 0.0);
+    }
+
     /// THE SIDE YOU LOOK AT IS THE LIT ONE: from whichever side, the figure's face toward the camera has at least 150 lux,
     /// a well lit room's, and more than its back has.
     ///
@@ -146,6 +182,25 @@ mod tests {
             };
             let (front, back) = (lux(out), lux(-out));
             assert!(front >= 150.0 && front > back, "from {degrees} degrees: {front:.0} lux in front, {back:.0} behind");
+        }
+    }
+
+    /// YOU SEE YOUR CHARACTER'S FACE, whichever way you were looking when the screen opened, and look that way again when it
+    /// closes (2027-01-01: opened from inside the world, the picker and Edit look showed the person's side).
+    #[test]
+    fn the_screen_opens_on_the_figures_front() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let mut s = crate::engine::sim_verbs::Session::boot(&data).expect("the homestead entered with no GPU");
+        let state = &mut s.state;
+        for looking in [(0.0, 0.0), (1.6, 0.3), (-2.9, -0.8)] {
+            (state.camera.yaw, state.camera.pitch) = looking;
+            crate::native_app::open_showroom(state, 1);
+            let me = &crate::engine::animation::gather(state, true)[0];
+            let front = body_rotation(me.up, me.facing) * Vec3::Z;
+            let to_the_face = state.camera.forward().dot(-front);
+            assert!(to_the_face > 0.9, "looking {looking:?} in the world, the camera is {:.0} degrees off the figure's front", to_the_face.acos().to_degrees());
+            close(state);
+            assert_eq!((state.camera.yaw, state.camera.pitch), looking, "closed, you look the way you looked");
         }
     }
 
@@ -178,7 +233,7 @@ mod tests {
         (state.gui_state.shell.pending_notices, state.gui_state.chat.held_world_notices) = Default::default();
         assert!(crate::engine::home_plot::apply_welcome_home(state, &welcome), "the welcome is taken");
         assert!(state.gui_state.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away()), "and the home stays away");
-        // What it says waits for the world: the server's card says it here, and a notice would lie over the columns (BUG-892).
+        // What it says waits for the world: the server's card says it here, and a notice would lie over the columns (BUG-918).
         let gui = &state.gui_state;
         assert!(gui.shell.pending_notices.is_empty() && !gui.chat.held_world_notices.is_empty(), "{:?} said, {:?} held", gui.shell.pending_notices, gui.chat.held_world_notices);
         on_camera(state, "a guest, whose home is put away");

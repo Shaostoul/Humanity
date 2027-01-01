@@ -335,3 +335,21 @@ fn the_practice_quality_data_holds_together() {
     }
     assert!(bad.is_empty(), "the practice quality data does not hold together:\n  {}", bad.join("\n  "));
 }
+
+/// The line that says who teaches you stays as long to read in a world that goes 72 times as fast.
+///
+/// Seen red 2026-12-31 with the world's own seconds: "gone after 60 s".
+#[test]
+fn a_teacher_s_line_stays_as_long_in_a_fast_world() {
+    let (data, mut world, player) = world(LearningMode::Simplified);
+    data.get::<Mutex<crate::time::GameTime>>("game_time").unwrap().lock().unwrap().time_scale = 72.0;
+    let m = shipped_quality().rules(LearningMode::Simplified).mentor.unwrap();
+    let helpers = vec![Helper { name: "Dr. Kel".into(), distance_m: m.reach_m - 2.0, stages: [("mining".to_string(), "beginner".to_string())].into_iter().collect() }];
+    publish_helpers(&data, helpers.clone());
+    attempt(&data, &mut world, player, &mut SkillSystem::new(), "collect.ore_sample_0", "mining");
+    let sk = world.get::<&PlayerSkills>(player).unwrap();
+    let began = crate::time::GameTime::default().elapsed_seconds;
+    let after = |real_s: f64| sk.memory.beside_now(began + real_s * 72.0, &helpers, m.reach_m).len();
+    assert_eq!(after(m.shown_s * 0.5), 1, "gone after {} s", m.shown_s * 0.5);
+    assert_eq!(after(m.shown_s + 1.0), 0);
+}

@@ -70,7 +70,7 @@
 # unit runs this script from; the same path as its line in server-files.txt),
 # INSTALL_ROOT (empty; passed on to the installer, which puts it in front of
 # every path it installs to), LATEST_API and DOWNLOAD_BASE (GitHub's),
-# HEALTH_TRIES (30) and HEALTH_PAUSE (2 seconds).
+# HEALTH_TRIES (30), HEALTH_PAUSE (2 seconds) and PYTHON (python3).
 # scripts/tests/relay-follow.test.js runs this script against a scratch repo
 # and a stand-in GitHub through them.
 # =============================================================================
@@ -88,6 +88,7 @@ LATEST_API="${LATEST_API:-https://api.github.com/repos/Shaostoul/Humanity/releas
 DOWNLOAD_BASE="${DOWNLOAD_BASE:-https://github.com/Shaostoul/Humanity/releases/download}"
 HEALTH_TRIES="${HEALTH_TRIES:-30}"
 HEALTH_PAUSE="${HEALTH_PAUSE:-2}"
+PYTHON="${PYTHON:-python3}"
 # The watchdog's timer, paused while a roll back swaps the program and the database, so it cannot
 # restart the relay in the middle of that (a restart between the -wal removal and the database
 # swap would leave the relay writing to a deleted file).
@@ -171,6 +172,26 @@ install_server_files() {
   else
     say "$1 carries no scripts/install-server-files.sh; the files this node runs from outside $REPO are left as they are"
   fi
+}
+
+# The newest release's files, their sizes and where GitHub keeps them, as the website's Download page reads them from this server
+# (issue 232, 2026-12-31), so no visitor's address goes to GitHub for it. $1 is GitHub's own answer. Names only, no files: a server that
+# holds the files themselves (united-humanity.us) writes its list from them (scripts/vps/regen-releases-manifest).
+release_list() {
+  [ -d "$WEB_ROOT" ] && ! compgen -G "$WEB_ROOT/releases/v*" > /dev/null || return 0
+  (umask 022; mkdir -p "$WEB_ROOT/releases") && "$PYTHON" - "$1" "$WEB_ROOT/releases/manifest.json" <<'LIST' || say "could not write the release's list for the Download page; its buttons go to GitHub's newest release"
+import json, os, sys, time
+with open(sys.argv[1], encoding="utf-8") as f:
+    release = json.load(f)
+assets = [{"name": a["name"], "size": a["size"], "url": a["browser_download_url"]} for a in release["assets"] if a.get("state") == "uploaded"]
+if not assets:
+    raise SystemExit("the release has no files yet")
+new = sys.argv[2] + ".new"
+with open(new, "w", encoding="utf-8") as f:
+    json.dump({"generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "releases": [{"tag": release["tag_name"], "assets": assets}]}, f, indent=1)
+os.chmod(new, 0o644)
+os.replace(new, sys.argv[2])
+LIST
 }
 
 # Keep only the newest KEEP_BACKUPS of one kind of backup in STATE_DIR.
@@ -297,7 +318,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 # 1. The latest release's tag. /releases/latest never returns a pre-release or a draft.
-latest="$(curl -fsSL --max-time 30 -H 'Accept: application/vnd.github+json' "$LATEST_API" | grep -o '"tag_name": *"[^"]*"' | head -1 | cut -d'"' -f4)"
+latest="$(curl -fsSL --max-time 30 -H 'Accept: application/vnd.github+json' "$LATEST_API" | tee "$tmp/latest.json" | grep -o '"tag_name": *"[^"]*"' | head -1 | cut -d'"' -f4)"
 if [ -z "$latest" ]; then
   say "could not read the latest release from GitHub; trying again next time"
   exit 0
@@ -306,6 +327,7 @@ if ! [[ "$latest" =~ ^v?[0-9][0-9A-Za-z.+-]*$ ]]; then
   say "GitHub's latest release has a tag that does not look like a version ($latest); not updating"
   exit 1
 fi
+release_list "$tmp/latest.json"
 
 # What is installed: the recorded tag, else the tag the checkout sits on.
 installed="$(cat "$INSTALLED" 2>/dev/null || true)"

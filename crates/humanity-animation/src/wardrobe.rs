@@ -26,7 +26,7 @@ use super::*;
 /// Is this kind of garment worn from the shared wardrobe as part of an outfit? Hair is there too, by itself (`shared_hair`);
 /// the rest (brows, lashes, the space suit) stays painted on the shared body.
 pub fn is_shared(kind: GarmentKind) -> bool {
-    matches!(kind, GarmentKind::Clothes | GarmentKind::Shoes | GarmentKind::Gloves | GarmentKind::Hat)
+    matches!(kind, GarmentKind::Clothes | GarmentKind::Shoes | GarmentKind::Gloves | GarmentKind::Hat | GarmentKind::Pack)
 }
 
 /// A garment on a body as made, with the body's shape targets.
@@ -123,14 +123,16 @@ pub fn shared_hair_size(body: &LoadedBody, look: &LookLibrary, gar: &Garment) ->
     (own.0 + scalp.0, own.1 + scalp.1)
 }
 
-/// Grow or place the hair `g` on a body as made, with these slider values, as it is drawn from far off.
-pub fn shared_hair(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: &HumanoidDef, g: usize, detail: &BTreeMap<String, f32>) -> Option<SharedHair> {
+/// Grow or place the hair `g` on a body as made, with these slider values and under this hat, as it is drawn from far off.
+pub fn shared_hair(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: &HumanoidDef, g: usize, detail: &BTreeMap<String, f32>, hat: Option<usize>) -> Option<SharedHair> {
     let gar = look.garments.get(g).filter(|x| x.def.kind == GarmentKind::Hair)?;
     let mut out = SharedHair::default();
+    let skin: Vec<Vec3> = base.positions.iter().map(|&p| Vec3::from(p)).collect();
+    let hats: Vec<usize> = hat.into_iter().filter(|&h| look.garments.get(h).is_some_and(Garment::has_crown)).collect();
+    let placed: Vec<Vec<[f32; 3]>> = hats.iter().map(|&h| look.garments[h].data.place(&base.positions)).collect();
     if let Some(style) = gar.grown {
-        let skin: Vec<Vec3> = base.positions.iter().map(|&p| Vec3::from(p)).collect();
         let hidden = vec![false; skin.len()];
-        let (hair, moves, _, _) = grow_hair(look, humanoid, &body.skeleton, (detail, &[]), style, (&skin, &skin, &skin_triangles(body, base)), &hidden, &[], &[], Some(&look.hair.far));
+        let (hair, moves, _, _) = grow_hair(look, humanoid, &body.skeleton, (detail, &hats), style, (&skin, &skin, &skin_triangles(body, base)), &hidden, &[], &placed, &[], Some(&look.hair.far));
         out.made.vertices = hair.points.iter().map(|p| {
             let (joints, weights) = moves(p.at);
             SkinnedVertex { position: p.at.to_array(), normal: p.out.to_array(), uv: p.uv, joints, weights }
@@ -141,6 +143,10 @@ pub fn shared_hair(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, human
         // (Its two sides share their points, as grown hair's do: from afar nobody sees that the inside is lit as the outside is, and a
         // point carries fifteen shapes of the body.)
         out.made = sewn_for_all(body, base, humanoid, gar, &[false]);
+        let joint = body.skeleton.joint_by_role(humanoid, "head").map(|j| body.skeleton.rest_position(j));
+        if let Some((crown, head, most)) = super::crown_on(look, joint, &hats, &placed, (&skin, &skin_triangles(body, base))) {
+            out.made.vertices.iter_mut().for_each(|v| v.position = crown.press(Vec3::from(v.position), &head, most).to_array());
+        }
         out.hair = gar.data.indices.chunks_exact(3).flat_map(|t| [t[0], t[1], t[2], t[0], t[2], t[1]]).collect();
     }
     if let Some((painted, _)) = painted_hair(body) {
@@ -152,7 +158,7 @@ pub fn shared_hair(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, human
         let values = hair_recipe::HairValues::of(detail);
         let inside = |k: usize| of(k).filter(|_| gar.grown.is_some()).map_or(1.0, |vi| crate::hair::inside(&look.hair, Vec3::from(look.shared.raw[vi]), &values) - HAIRED_M);
         let deep: Vec<f32> = (0..verts.len()).map(inside).collect();
-        let (scalp, skin) = cut_along(&mut verts, &prim.indices, &deep);
+        let crate::look::Cut { more: scalp, less: skin, .. } = cut_along(&mut verts, &prim.indices, &deep);
         let from = out.made.vertices.len() as u32;
         (out.scalp, out.skin) = (scalp.iter().map(|i| i + from).collect(), skin.iter().map(|i| i + from).collect());
         for (all, more) in out.made.morphs.iter_mut().zip(follows(body, base, look, &verts)) {
@@ -209,7 +215,7 @@ pub fn outfit(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: 
     let mut hidden = vec![false; skin.len()];
     let mut clothes: Vec<Cloth> = Vec::new();
     for (_, gar, at) in &worn {
-        gar.hide_listed(&look.shared.regions, &mut hidden);
+        gar.hide_listed(&look.shared.regions, &skin, &mut hidden);
         let cloth = Cloth::new(gar, at, 0);
         gar.hide_under(&cloth, &look.shared.regions, &skin, &skin_n, &mut hidden);
         if gar.def.kind == GarmentKind::Clothes {

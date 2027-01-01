@@ -11,7 +11,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
@@ -58,7 +57,7 @@ test('the script parses, and is stored with Linux line endings', () => {
 });
 
 test('the newest release WITH a Linux archive is the one installed', () => {
-  const file = path.join(os.tmpdir(), `hum_install_linux_${process.pid}.json`);
+  const file = path.join(require('../lib/scratch.js').dir(), `hum_install_linux_${process.pid}.json`);
   fs.writeFileSync(file, MANIFEST);
   try {
     const r = inScript(`latest_linux_url < "${file.replace(/\\/g, '/')}"`);
@@ -94,7 +93,7 @@ test('the menu entry starts the program, quoted, and names the icon only when th
 });
 
 test('the program is found by the name the release gives it', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hum_install_linux_'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hum_install_linux_'));
   const d = dir.replace(/\\/g, '/');
   try {
     assert.strictEqual(inScript(`game_program "${d}"`).out.trim(), '', 'an empty folder has no program');
@@ -120,7 +119,7 @@ test('the options: --help lists them, an unknown one is refused', () => {
 });
 
 test('--check only looks: on Linux it says what the computer has, elsewhere it stops', () => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'hum_install_linux_home_'));
+  const home = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hum_install_linux_home_'));
   try {
     const r = spawnSync('bash', [SCRIPT_POSIX, '--check'], { encoding: 'utf8', env: Object.assign({}, process.env, { HOME: home }) });
     if (process.platform === 'linux') {

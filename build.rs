@@ -131,6 +131,11 @@ const FINGERPRINT_INPUTS: &[&str] = &[
     "data/characters/garments.ron",
     "data/characters/helmets.ron",
     "data/characters/gloves_boots.ron",
+    "data/characters/hats.ron",
+    "data/characters/packs.ron",
+    "data/characters/coats.ron",
+    "data/characters/sizes.ron",
+    "data/characters/swimwear.ron",
     "data/characters/skins.ron",
     "data/cosmetics/cosmetics.csv",
     // The anchors' ids (character animation rung 2b, 2026-11-10): the one clamping reader of a

@@ -60,6 +60,20 @@ impl Look {
             .unwrap_or_default()
     }
 
+    /// The character as chosen on the Characters screen: what its name box, its faces and its clothes say now.
+    pub fn chosen(gui: &crate::gui::GuiState) -> Look {
+        let name = gui.player.character_name.trim();
+        let name = if name.is_empty() { humanity_core::i18n::t("characters.default_name") } else { name };
+        Look { name: name.to_string(), appearance: gui.player.appearance.clone(), outfit: gui.player.outfit.clone() }
+    }
+
+    /// Who goes into a home made now. A first home is made at the picker's Enter, a moment before the person chosen there is
+    /// put on the world (frame_save_editor.rs), so they are taken from the screen: the save was made of the plain "Player", and
+    /// every newcomer lost the name, face and clothes they had just chosen (2027-01-01).
+    pub fn going_in(gui: &crate::gui::GuiState, world: &hecs::World) -> Look {
+        if gui.build.showroom_confirm { Look::chosen(gui) } else { Look::of_world(world) }
+    }
+
     /// The look a save carries.
     pub fn of_save(save: &WorldSave) -> Look {
         Look { name: save.character_name.clone(), appearance: save.appearance.clone(), outfit: save.outfit.clone() }
@@ -486,7 +500,7 @@ pub(crate) fn follow(state: &mut EngineState) {
         return;
     }
     // The live save first (a slot taken up again for its choice has no file to write yet).
-    let look = if swap { write_active(state) } else { Look::of_world(&state.game_world.world) };
+    let look = if swap { write_active(state) } else { Look::going_in(&state.gui_state, &state.game_world.world) };
     // No choice: the server's own word, when it says this identity already holds a home there.
     let chosen = chosen.or_else(|| known_home(&state.gui_state, &want).filter(|_| unmade(&want)));
     let result = match &chosen {

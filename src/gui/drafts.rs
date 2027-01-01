@@ -48,6 +48,7 @@ pub(crate) static DRAFTS: &[Draft] = &[
         unsent: |gs| gs.chat.reports.dialog.as_ref().is_some_and(|d| words(&d.note)),
     },
     Draft { name: "bug report", files: &["src/gui/pages/bugs.rs"], unsent: |_| crate::gui::pages::bugs::unsent_report() },
+    Draft { name: "report of why the game stopped", files: &["src/gui/pages/crash.rs"], unsent: |_| crate::gui::pages::crash::unsent() },
     Draft {
         name: "something being given (Give something you made)",
         files: &["src/gui/pages/give_made.rs"],

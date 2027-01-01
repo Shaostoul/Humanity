@@ -24,7 +24,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -156,7 +155,7 @@ function bashPath() {
 test("the script the server runs never prints a setting's value, and its answer parses", () => {
   // The real script under bash, against a scratch checkout whose .env holds values that must not
   // come back, with stand-ins for apt-get and nft (the only commands that need a Debian server).
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum-upkeep-"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum-upkeep-"));
   try {
     const repo = path.join(root, "Humanity").replace(/\\/g, "/");
     const stubs = path.join(root, "stubs");

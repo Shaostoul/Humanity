@@ -479,6 +479,7 @@ fn course<S>(s: &mut S, mut step: impl FnMut(&mut S), with: impl Fn(&S, &mut dyn
 /// same to both, though one reads them from the ship it draws and the other from the files. On neither is one of
 /// them past the door while it holds.
 /// RED 2026-12-23 with the shut doors left out of the server's walls: three walls that only the game had.
+/// RED 2027-01-01 with the shops' shutters up by day in the games alone: a wall at the mall's door that only the server had.
 #[test]
 fn an_attack_on_a_server_goes_as_one_in_your_own_world() {
     use humanity_systems::ai::CreatureGround;
@@ -552,7 +553,7 @@ fn an_attack_on_a_server_goes_as_one_in_your_own_world() {
     let [Some(server), Some(own)] = seen else { panic!("neither walls nor doors were asked for") };
     let only = |a: &Vec<[i32; 6]>, b: &Vec<[i32; 6]>| a.iter().filter(|w| !b.contains(w)).copied().collect::<Vec<_>>();
     println!("{} walls and {} pieces on the server, {} and {} in your own world", server.0.len(), server.1.len(), own.0.len(), own.1.len());
-    assert!(server.0.len() >= 8 && server.0 == own.0, "walls only the server has: {:?}, only the game: {:?}", only(&server.0, &own.0), only(&own.0, &server.0));
+    assert!(server.0.len() >= 7 && server.0 == own.0, "walls only the server has: {:?}, only the game: {:?}", only(&server.0, &own.0), only(&own.0, &server.0));
     assert_eq!(server.1, own.1, "the furniture");
     assert_eq!((theirs.1, theirs.2), (mine.1, mine.2), "how it ended, and how many fell");
     let steps = |c: &Course| c.0.iter().map(|(s, _)| *s).collect::<Vec<_>>();
@@ -735,11 +736,11 @@ fn nobody_goes_for_somebody_who_has_died() {
 }
 
 /// ONE PERSON STRIKES ANOTHER ON A SERVER, with no attack anywhere: Ada strikes Ben three times with an axe, and Cyn watches.
-/// In Combat each takes 14 from Ben alone, opens a wound, and is felt once by each of them. On a Peaceful server the same
-/// three land and are seen by Ada and Cyn, and Ben loses nothing and has nothing on his screen. A fourth that comes too
-/// soon after the third is nothing to anybody.
+/// They stand in the mall, on ring 1, so even in Combat the three land and are seen and Ben loses nothing. On a Peaceful
+/// server the same. A fourth that comes too soon after the third is nothing to anybody.
 ///
 /// RED 2026-12-23 with each of: the server tells nobody; others are not seen; what takes nothing is felt.
+/// RED 2027-01-01 with Combat still taking health in the mall: ring 1 is nobody hurt by a person.
 #[test]
 fn a_blow_between_people_lands_once_in_each_game() {
     for harm in [Harm::Combat, Harm::Peaceful] {
@@ -764,11 +765,9 @@ fn a_blow_between_people_lands_once_in_each_game() {
         }
         assert_eq!(s.landed, (3, 1), "{harm:?}: landed, and did not");
         let [ada, ben, cyn] = &s.games[..] else { unreachable!() };
-        let left = if harm == Harm::Combat { 100.0 - 3.0 * 14.0 } else { 100.0 };
-        assert_eq!((ada.health(), ben.health().round(), cyn.health()), (100.0, left, 100.0), "{harm:?}");
+        assert_eq!((ada.health(), ben.health().round(), cyn.health()), (100.0, 100.0, 100.0), "{harm:?}");
         let wounds = ben.world.get::<&humanity_systems::wounds::Injuries>(ben.me).map_or(0, |i| i.pending.len());
-        let hurt = if harm == Harm::Combat { 3 } else { 0 };
-        assert_eq!((wounds, ben.felt.len(), ben.felt(What::Taken)), (hurt, hurt, hurt), "{harm:?}: {:?}", ben.felt);
+        assert_eq!((wounds, ben.felt.len(), ben.felt(What::Taken)), (0, 0, 0), "{harm:?}: {:?}", ben.felt);
         assert_eq!((ada.felt(What::Given), cyn.felt(What::Others)), (4, 3), "{harm:?}: what Ada felt of her own, and Cyn saw");
         assert_eq!((ada.felt.len(), cyn.felt.len()), (4, 3));
     }
@@ -808,9 +807,9 @@ fn a_gun_on_a_server_hits_a_friend_in_its_way() {
         let shot = s.ship.with(|a| a.now.as_ref().and_then(|n| n.guns.get(&gun.id)).map(|g| (g.fired, g.hits))).unwrap();
         let [ada, ben] = &s.games[..] else { unreachable!() };
         assert!(shot.0 >= 6 && shot.1 == 0, "{shot:?}");
-        assert_eq!((ben.health() < 90.0, ada.health()), (harm == Harm::Combat, 100.0), "{harm:?}: {} left", ben.health());
-        assert_eq!(ben.felt(What::Taken) > 2, harm == Harm::Combat, "{harm:?}");
-        assert_eq!(ben.health() == 100.0, harm == Harm::Peaceful);
+        // The yard stands on ring 1: a round hits Ben and takes nothing, in Combat as in Peaceful.
+        assert_eq!((ben.health(), ada.health()), (100.0, 100.0), "{harm:?}: {} left", ben.health());
+        assert_eq!(ben.felt(What::Taken), 0, "{harm:?}");
     }
 }
 

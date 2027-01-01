@@ -52,7 +52,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
@@ -173,7 +172,7 @@ function removesShipped(text) {
 // BUG-547: a removal counts however it was made, committed or not, staged or not. Built in a scratch
 // repo, so the test never touches the real checkout's index or files.
 test('a removal not committed yet counts too, staged or not', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-web-root-retired-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-web-root-retired-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const g = (...args) => gitIn(dir, args);
   const put = (rel) => {

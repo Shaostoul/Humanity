@@ -35,6 +35,7 @@ const STORES: &[(&str, &str, &str, Kept)] = &[
     ("src/net/protected_store.rs", "FILE_NAME: &str = \"protected_setup.json\";", "protected_setup.json", Kept::File),
     ("src/gui/pages/files/from_here.rs", "FILE_NAME: &str = \"media_from_here.json\";", "media_from_here.json", Kept::File),
     ("src/gui/widgets/file_picker_memory.rs", "FILE_NAME: &str = \"file_picker.json\";", "file_picker.json", Kept::File),
+    ("src/gui/pages/crash.rs", "KEPT: &str = \"crash-report.json\";", "crash-report.json", Kept::File),
     ("src/gui/private_profile.rs", "config_path().with_file_name(\"profile\")", "profile", Kept::Dir),
     ("src/gui/orgs_store.rs", "config_path().with_file_name(\"orgs\")", "orgs", Kept::Dir),
     ("src/gui/mine_tasks.rs", "config_path().with_file_name(\"tasks\")", "tasks", Kept::Dir),

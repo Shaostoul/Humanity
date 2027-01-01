@@ -242,6 +242,10 @@
     // The shared limits.
     box.appendChild(el('h3', { text: t('flood.limits_title') }));
     box.appendChild(small(t('flood.limits_hint')));
+    const crowd = hint(el('input', { type: 'checkbox', cls: 'hos-check' }), 'flood.crowd_at_one_address_hint');
+    crowd.checked = set.crowd_at_one_address === true;
+    crowd.addEventListener('change', function () { run('flood.limits', { crowd_at_one_address: crowd.checked }, 'flood-status', drawn); });
+    box.appendChild(el('label', { cls: 'srv-row' }, [crowd, el('span', { text: t('flood.crowd_at_one_address') })]));
     const limitBoxes = {};
     const limits = el('div', { cls: 'srv-fields' });
     FLOOD_LIMITS.forEach(function (name) {
@@ -280,6 +284,18 @@
   const LINE_NUMBERS = ['people', 'address_share_percent', 'friends_share_percent', 'turn_seconds', 'kept_minutes', 'idle_minutes_in_line', 'idle_minutes_always'];
   const LINE_SWITCHES = ['verified_only', 'staff_go_ahead', 'members_go_ahead'];
 
+  /** Who asks to be let in (src/relay/world_asks.rs `list`): name, when and what they wrote, with what an admin can do about each. */
+  function lineAsks(asks, drawn) {
+    const first = (asks && asks.first) || [], of = (asks && asks.of) || 0;
+    if (!first.length) return [small(t('line_admin.asks_none'))];
+    const rows = first.map(function (ask) {
+      const act = function (action, key) { return btn('secondary', key, key + '_hint', function () { run(action, { who: ask.who }, 'line-status', drawn); }); };
+      return el('div', { cls: 'srv-row' }, [el('strong', { text: ask.name || t('line_admin.ask_nameless') }), small(A.adminTimeAgo(ask.at * 1000)), el('span', { text: ask.found }),
+        act('line.let_in', 'line_admin.ask_let_in'), act('line.ask_away', 'line_admin.ask_away')]);
+    });
+    return [el('p', { text: t('line_admin.asks_title', { n: of }) }), ...rows, of > first.length ? small(t('line_admin.asks_more', { n: of - first.length })) : null];
+  }
+
   function renderLine(view) {
     const box = document.getElementById('line-view');
     if (!box || !view || !view.rules) return;
@@ -298,7 +314,8 @@
     const save = btn('primary', 'line_admin.save', 'line_admin.save_hint', function () { run('line.set', floodTyped(boxes), 'line-status', drawn); });
     const room = view.full === true ? [small(t('line_admin.room_full'))] : Number.isInteger(view.room_now) ? [small(t('line_admin.room', { people: view.room_now }))] : [];
     const fewer = Number.isInteger(view.people_now) ? [small(t('line_admin.traffic_fewer', { people: view.people_now }))] : [];
-    box.replaceChildren(el('p', { text: t('line_admin.now', { inside: view.in_world || 0, waiting: view.waiting || 0 }) }), ...room, ...fewer, small(t('line_admin.cost')),
+    const asks = view.rules.verified_only === true ? lineAsks(view.asks, drawn).filter(Boolean) : [];
+    box.replaceChildren(el('p', { text: t('line_admin.now', { inside: view.in_world || 0, waiting: view.waiting || 0 }) }), ...room, ...fewer, ...asks, small(t('line_admin.cost')),
       numbers, ...switches, small(t('line_admin.empty_keeps')), el('div', { cls: 'srv-row' }, [save]));
   }
 

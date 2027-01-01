@@ -33,6 +33,9 @@ pub struct Told {
     /// The way it looks, and which way is up for it.
     pub ahead: Vec3,
     pub up: Vec3,
+    /// Where its head is while it hangs still, seen from outside. Aboard that is the floor's up; in a flight the floor is a ring's
+    /// that turns, and up is the picture's.
+    pub stands: Vec3,
     /// The way it flies, and how fast for the eye, 0 to 1 (never its true speed: that is kilometres a second).
     pub way: Vec3,
     pub pace: f32,
@@ -218,6 +221,7 @@ pub(crate) fn begin(state: &mut EngineState, dt: f32) {
             from_camera: ahead * g.tried_away_m + past,
             ahead: if stands { left * 0.55 - ahead * 0.83 } else if goes.is_some() { way } else { ahead },
             up,
+            stands: Vec3::Y,
             way,
             pace: if stands { 0.0 } else { 0.7 },
             marks: tried.marks.clone(),
@@ -245,7 +249,9 @@ fn from_inside(told: &Told) -> bool {
 fn turn(told: &Told, def: &GhostDef) -> Quat {
     let ahead = told.ahead.normalize_or(Vec3::NEG_Z);
     if !from_inside(told) {
-        return def.lies(told.way, told.pace, ahead);
+        // `lies` knows one up, its own: the world is turned so that this is it, and back.
+        let up = Quat::from_rotation_arc(Vec3::Y, told.stands.normalize_or(Vec3::Y));
+        return up * def.lies(up.inverse() * told.way, told.pace, up.inverse() * ahead);
     }
     let left = told.up.cross(ahead).normalize_or(Vec3::X);
     Quat::from_mat3(&glam::Mat3::from_cols(left, ahead.cross(left), ahead)).normalize()

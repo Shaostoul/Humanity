@@ -30,7 +30,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawn, spawnSync } = require("child_process");
 const SA = require("../lib/stale-artifacts.js");
@@ -136,7 +135,7 @@ test("the new layout's plan: each unit keeps its newest six, and anything else u
 });
 
 test("the new layout's scan: one build/<package>/<hash>/ folder is one group, judged by its newest write", () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum_stale_scan_"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_stale_scan_"));
   try {
     const prof = path.join(root, "debug");
     // our library, 8 builds a month old, but one fingerprint file of the newest rewritten an hour ago
@@ -167,7 +166,7 @@ test("the new layout's scan: one build/<package>/<hash>/ folder is one group, ju
 });
 
 test("the new layout is told by a build/<package>/<16 hex>/ folder, never by build/ alone (step 0b's switch)", () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum_stale_layout_"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_stale_layout_"));
   try {
     const prof = path.join(root, "debug");
     assert.strictEqual(SA.usesNewLayout(prof), false, "no build/ at all");
@@ -190,7 +189,7 @@ test("the new layout is told by a build/<package>/<16 hex>/ folder, never by bui
 });
 
 test("the workspace's crates include our build scripts (their incremental folders are ours too)", () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum_stale_crates_"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_stale_crates_"));
   try {
     fs.mkdirSync(path.join(root, "crates", "humanity-core"), { recursive: true });
     fs.writeFileSync(path.join(root, "crates", "humanity-core", "Cargo.toml"), '[package]\nname = "humanity-core"\nbuild = "../repo_root.rs"\n');
@@ -204,7 +203,7 @@ test("the workspace's crates include our build scripts (their incremental folder
 
 /** A made-up checkout with an old-layout deps folder; returns its paths. */
 function fakeCheckout() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum_disk_guard_"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_disk_guard_"));
   const deps = path.join(root, "target", "debug", "deps");
   const inc = path.join(root, "target", "debug", "incremental");
   fs.mkdirSync(deps, { recursive: true });
@@ -258,7 +257,7 @@ test("the disk guard deletes the old layout's old builds for real, and nothing e
 });
 
 test("the disk guard deletes the new layout's old builds for real, beside running builds, and nothing else", () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum_disk_guard_new_"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_disk_guard_new_"));
   const holders = [];
   try {
     fs.mkdirSync(path.join(root, "tests"));

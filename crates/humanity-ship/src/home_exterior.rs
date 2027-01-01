@@ -251,12 +251,13 @@ const ROUND_HOUSE_M: f32 = 0.7;
 const ROOM_RGB: [f32; 3] = [0.03, 0.03, 0.035];
 
 impl HomeStructure {
-    /// Whether this home is built as `other` is, whatever its finishes and its spawn point: false once its
+    /// Whether this home is built as `other` is, whatever its finishes, its spawn point and the fence round its garden: false once its
     /// person has changed a wall, a door or a lamp in the build editor. Corners are compared on the grid
     /// a rebuild puts them on.
     pub fn same_plan(&self, other: &HomeStructure) -> bool {
         let plan = |h: &HomeStructure| {
             let mut h = HomeStructure { finishes: Default::default(), spawn: None, ..h.clone() };
+            h.put_fence(false);
             for w in h.walls.iter_mut() {
                 (w.a, w.b) = (quantize_corner(w.a), quantize_corner(w.b));
             }

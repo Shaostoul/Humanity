@@ -1,0 +1,191 @@
+// HOW EACH GUN BEHAVES (2027-01-01; docs/design/combat-on-two-rings.md, piece R1; read by
+// crates/humanity-systems/src/combat/shots.rs). A person can edit this in Notepad. The server and
+// the game both read it.
+//
+// One row for each of the 18 rows of data/equipment.csv whose skill is marksmanship. Those rows
+// name a kind of gun, not a model, so `stands_for` names the real gun the numbers are taken from.
+// A weapon's real numbers teach what it does, never how to make one.
+//
+//   rounds_a_minute  aimed shots a trained person can fire in a minute, not a machine's cyclic rate
+//   magazine         rounds the gun holds ready (cylinder, tube, box, or one in the bore)
+//   reload_s         seconds to fill it again from empty
+//   spread_deg       half-angle of the round spot the shots fall in, degrees: how far off the aim
+//                    a shot can go, either way, as combat/shot.rs and the yard gun use it
+//   kick_j           free recoil, joules: the gun's own backward energy, not felt recoil
+//
+// `real` is the range real guns have. A test fails for a number outside it.
+// Each number's `source` is where it was read, 2027-01-01. A line marked JUDGEMENT is this
+// writer's reading of the sources named, not a figure those sources print.
+(
+    real: (
+        rounds_a_minute: (least: 0.5, most: 60.0),
+        magazine: (least: 1.0, most: 30.0),
+        reload_s: (least: 0.8, most: 600.0),
+        spread_deg: (least: 0.002, most: 12.0),
+        kick_j: (least: 0.001, most: 100.0),
+    ),
+    guns: [
+        (
+            id: "matchlock_0",
+            stands_for: "A matchlock musket of the Thirty Years' War and the English Civil War",
+            rounds_a_minute: (n: 2.0, source: "Deutschlandmuseum, Matchlock Musket: even a trained musketeer could fire no more than two rounds a minute. https://www.deutschlandmuseum.de/en/collection/matchlock-musket/"),
+            magazine: (n: 1.0, source: "Deutschlandmuseum: muskets were single-shot firearms."),
+            reload_s: (n: 30.0, source: "Newcastle University, Musketeer fact sheet: it took about 30 seconds to reload a musket. https://britishcivilwars.ncl.ac.uk/wp-content/uploads/2021/07/Musketeer-Fact-sheet.pdf"),
+            spread_deg: (n: 0.40, source: "JUDGEMENT from Colonel Valentine Walton's Regiment: reasonably confident of hitting a particular man at 30 to 50 yards. Half-angle of a 0.5 m man at 40 yards. https://valentinewalton.org.uk/taking-part-roles/roles-musket/"),
+            kick_j: (n: 27.0, source: "JUDGEMENT: free recoil from Wikipedia's formula, a 4.5 kg musket, a 32 g ball at 400 m/s, 7 g of powder. Inputs from Wikipedia, Brown Bess, whose lock is later; the matchlock's load is of that order. https://en.wikipedia.org/wiki/Free_recoil"),
+        ),
+        (
+            id: "musket_0",
+            stands_for: "The British Land Pattern musket, Brown Bess",
+            rounds_a_minute: (n: 3.0, source: "U.S. National Park Service: even trained soldiers could only launch two or three shots per minute. Wikipedia, Brown Bess: usually 3-4 rounds/minute. https://www.nps.gov/articles/brown-bess.htm"),
+            magazine: (n: 1.0, source: "Wikipedia, Brown Bess: feed system muzzle-loaded."),
+            reload_s: (n: 20.0, source: "Revolutionary War Journal: after the first volley, troops usually took from twenty to thirty seconds to reload. 20 s is the trained end. https://revolutionarywarjournal.com/brown-bess/"),
+            spread_deg: (n: 0.16, source: "JUDGEMENT from NPS: experienced soldiers estimated its range between 50 and 100 yards. Half-angle of a 0.5 m man at 100 yards."),
+            kick_j: (n: 27.0, source: "JUDGEMENT: same free-recoil working as matchlock_0, from Wikipedia Brown Bess muzzle velocity 1,000-1,800 ft/s and a ~10 lb musket."),
+        ),
+        (
+            id: "rifle_muzzleloader_0",
+            stands_for: "The American long rifle, Kentucky or Pennsylvania rifle",
+            rounds_a_minute: (n: 2.0, source: "Warfare History Network: an experienced rifleman could fire two shots per minute. Military Factory: 2 rounds per minute. https://warfarehistorynetwork.com/the-history-of-the-american-long-rifle/"),
+            magazine: (n: 1.0, source: "American Rifleman, The American Longrifle: a muzzle-loading flintlock, one shot then reload."),
+            reload_s: (n: 30.0, source: "American Rifleman: reloading could have taken as long as 30 seconds. Smoothbore muskets about 15 s. https://cdn.americanrifleman.org/content/the-american-longrifle/"),
+            spread_deg: (n: 0.05, source: "JUDGEMENT from US Naval Institute Proceedings 1939: best shooting at 60 yards, maximum about 300 yards, against the musket's 80. Tighter than musket_0, not a bench group. https://www.usni.org/magazines/proceedings/1939/may/kentucky-rifle"),
+            kick_j: (n: 12.0, source: "JUDGEMENT: American Rifleman says the rifle is light and the recoil feels more like a push; a smaller ball than the musket. 12 J sits between a musket and a .30-30."),
+        ),
+        (
+            id: "pistol_flintlock_0",
+            stands_for: "A single-shot flintlock pistol of the age of sail",
+            rounds_a_minute: (n: 2.0, source: "JUDGEMENT: one shot, then a reload of 30 to 60 seconds, so about two shots a minute if a second pistol is not drawn. History of muzzleloaders vol. 9."),
+            magazine: (n: 1.0, source: "History of muzzleloaders vol. 9: a single-shot flintlock pistol. https://firearms.fubsypoly.com/actual-firearms/muzzleloaders/history-of-muzzleloaders/vol-9/"),
+            reload_s: (n: 30.0, source: "Same source: reloading it took thirty to sixty seconds. 30 s is the trained end."),
+            spread_deg: (n: 0.50, source: "JUDGEMENT: same source, effective range only about fifteen metres; a smoothbore pistol is a close-range arm."),
+            kick_j: (n: 8.0, source: "JUDGEMENT: a short pistol throwing a pistol ball; of the order of Wikipedia's Glock 17 free recoil, 7.7 J."),
+        ),
+        (
+            id: "blunderbuss_0",
+            stands_for: "A long blunderbuss loaded with shot",
+            rounds_a_minute: (n: 2.0, source: "JUDGEMENT from a 30 second reload by an experienced user: about two shots a minute."),
+            magazine: (n: 1.0, source: "Wikipedia, Blunderbuss: a muzzle-loading firearm."),
+            reload_s: (n: 30.0, source: "Pirates and muskets notes: experienced musketeers were said capable of taking as little as 30 seconds between shots; novices two to five minutes. https://pirates.hegewisch.net/blunderbuss.html"),
+            spread_deg: (n: 3.02, source: "Wikipedia, Blunderbuss: a flared barrel averaged 970 mm (38 in) spread at 9 metres (10 yards). Half-angle of that pattern. https://en.wikipedia.org/wiki/Blunderbuss"),
+            kick_j: (n: 30.0, source: "JUDGEMENT: a shot load of the order of a 12-gauge; Wikipedia free recoil, Benelli Eagle II 12 gauge, 30 J."),
+        ),
+        (
+            id: "revolver_percussion_0",
+            stands_for: "Colt Army Model 1860, a six-shot percussion revolver",
+            rounds_a_minute: (n: 12.0, source: "JUDGEMENT: six shots from a loaded cylinder, cocked by hand, at about one shot every five seconds while the cylinder lasts. Reloading is reload_s, not this rate."),
+            magazine: (n: 6.0, source: "Wikipedia, Colt Army Model 1860: feed system 6 round cylinder. https://en.wikipedia.org/wiki/Colt_Army_Model_1860"),
+            reload_s: (n: 90.0, source: "The Muzzleloading Forum: with paper cartridges and a capper, about 90 seconds for six chambers; careful loading takes minutes. https://www.muzzleloadingforum.com/threads/how-fast-can-bp-revolvers-be-reloaded.164171/"),
+            spread_deg: (n: 0.30, source: "JUDGEMENT: a service revolver of the 1860s, used inside a few tens of yards; not a target pistol."),
+            kick_j: (n: 8.0, source: "JUDGEMENT: Wikipedia, Colt 1860: balls about 900 ft/s, .44. Free recoil of that order, near a .45 service revolver."),
+        ),
+        (
+            id: "revolver_0",
+            stands_for: "Colt Single Action Army, six-shot cartridge revolver",
+            rounds_a_minute: (n: 12.0, source: "JUDGEMENT from a dry-fire note: six aimed shots in 10 to 15 seconds is faster than this; 12 a minute is a steady aimed rate. Gun and Game forum on SAA reload times."),
+            magazine: (n: 6.0, source: "Military Factory, Colt Single Action Army: 6-round cylinder. https://www.militaryfactory.com/smallarms/detail.php?smallarms_id=508"),
+            reload_s: (n: 25.0, source: "Massad Ayoob, Backwoods Home: a master shooter needed 25 seconds to punch out six casings and reload a gate-loading Peacemaker. https://www.backwoodshome.com/frontier-style-handguns-for-the-modern-backwoods-home/"),
+            spread_deg: (n: 0.20, source: "JUDGEMENT: Military Factory lists 100 yards effective range; 0.20 deg is a hand-sized group at that order of distance."),
+            kick_j: (n: 13.0, source: "JUDGEMENT: free recoil from Wikipedia's formula, a 1.05 kg revolver, a 16 g ball at 260 m/s. Of the order of Wikipedia's .357 Magnum 14 J."),
+        ),
+        (
+            id: "rifle_rimfire_0",
+            stands_for: "Ruger 10/22, light .22 LR small-game rifle",
+            rounds_a_minute: (n: 20.0, source: "JUDGEMENT: a self-loading .22, aimed, slower than a duty pistol's dump and faster than a bolt gun. Practical pistol rates of 15 to 30 a minute are the nearby published band (thegunzone.com)."),
+            magazine: (n: 10.0, source: "Outdoor Life, Best .22 Rifles: Ruger 10/22 capacity 10. https://www.outdoorlife.com/gear/best-22-rifles/"),
+            reload_s: (n: 4.0, source: "JUDGEMENT: a detachable rotary magazine changed by hand, a few seconds."),
+            spread_deg: (n: 0.020, source: "GunsAmerica, Ruger 10/22 review: factory rifle five-shot groups 1.25 to 1.5 inches at 50 yards. Half-angle of 1.25 in at 50 yards is 0.020 deg. https://gunsamerica.com/digest/ruger-10-22-review-rimfire-rifle/"),
+            kick_j: (n: 0.25, source: "JUDGEMENT: free recoil from Wikipedia's formula for a .22 LR rifle, about 0.25 J. CalcChef's .22 preset is 0.19 ft-lb, about 0.26 J."),
+        ),
+        (
+            id: "rifle_lever_0",
+            stands_for: "Winchester Model 1873, 24-inch rifle",
+            rounds_a_minute: (n: 15.0, source: "Field & Stream, quoting Mike Venturino: aiming carefully, I can fire 15 shots in 60 seconds. https://fieldandstream.com/stories/guns/rifles/winchester-model-1873-gun-that-won-the-west"),
+            magazine: (n: 15.0, source: "Same source: a standard-model 73 held 15 rounds in a tubular magazine. Wideners: the 24-inch model came with a 15-round capacity."),
+            reload_s: (n: 20.0, source: "JUDGEMENT: a tube loaded one cartridge at a time through the side gate, about a second a round for 15 rounds."),
+            spread_deg: (n: 0.024, source: "Field & Stream, Venturino: about the best I can do with my 73s is 3-inch groups at 100 yards. Half-angle 0.024 deg."),
+            kick_j: (n: 10.0, source: "JUDGEMENT: .44-40 is a pistol-power cartridge in a rifle; Wikipedia lists Marlin 1894 in .30-30 at 17 J, so 10 J is the milder load."),
+        ),
+        (
+            id: "rifle_bolt_0",
+            stands_for: "Remington Model 700 bolt-action hunting rifle",
+            rounds_a_minute: (n: 12.0, source: "JUDGEMENT: a hunting bolt gun, aimed, about one shot every five seconds. Faster drills exist; this is hunting pace."),
+            magazine: (n: 4.0, source: "Remington Model 700 owner's manual: push four cartridges into the magazine; magnum three; .17, .222 or .223 five. https://www.remarms.com/"),
+            reload_s: (n: 12.0, source: "JUDGEMENT: the same manual loads four cartridges one at a time into the magazine."),
+            spread_deg: (n: 0.010, source: "Shooting Times via Shooting UK, Remington 700 Mountain: three-shot groups around 1 to 1.25 inches. Half-angle of 1.25 in at 100 yards is 0.010 deg."),
+            kick_j: (n: 20.0, source: "Wikipedia, Free recoil: Remington Sendero, .308 Winchester, 20 J. A hunting 700 is often of that class. https://en.wikipedia.org/wiki/Free_recoil"),
+        ),
+        (
+            id: "rifle_semi_0",
+            stands_for: "U.S. Rifle, caliber .30, M1 (Garand)",
+            rounds_a_minute: (n: 20.0, source: "U.S. Army FM 23-5: a trained rifleman can fire 16 to 24 aimed rounds per minute. 20 is the middle. https://ibiblio.org/hyperwar/USA/ref/FM/PDFs/FM23-5_M1/Manual--M1%20Garand%20FM23-5.pdf"),
+            magazine: (n: 8.0, source: "FM 23-5: loaded by inserting a metal clip containing a maximum of eight rounds."),
+            reload_s: (n: 4.0, source: "JUDGEMENT from FM 23-5 loading drill: a full clip pressed into the receiver, bolt closing on its own. A few seconds."),
+            spread_deg: (n: 0.025, source: "JUDGEMENT: a service rifle of about 3 minutes of angle. Half-angle of 3 MOA is 0.025 deg."),
+            kick_j: (n: 22.0, source: "JUDGEMENT: Wikipedia lists M14 in 7.62 mm NATO at 20 J; .30-06 in the Garand is of that order, a little more."),
+        ),
+        (
+            id: "shotgun_pump_0",
+            stands_for: "Remington Model 870 pump shotgun, 12 gauge",
+            rounds_a_minute: (n: 15.0, source: "Military Factory, Remington 870: 15 rounds per minute. https://www.militaryfactory.com/smallarms/detail.php?smallarms_id=38"),
+            magazine: (n: 4.0, source: "Wikipedia, Remington 870: 4+1 is one of the tube lengths; Gunivore: standard internal tube feeds four rounds. Magazine here is the tube, not the chamber."),
+            reload_s: (n: 8.0, source: "JUDGEMENT: four shells loaded one at a time through the underside gate, about two seconds a shell."),
+            spread_deg: (n: 0.60, source: "JUDGEMENT: a 30 inch pattern at 40 yards, a common field spread for a 12-gauge. Half-angle 0.60 deg."),
+            kick_j: (n: 30.0, source: "Wikipedia, Free recoil: Benelli Eagle II, 12 gauge, 1 1/8 oz, 30 J. An 870 of similar load is of that order."),
+        ),
+        (
+            id: "shotgun_break_0",
+            stands_for: "A two-barrel break-open shotgun, side-by-side",
+            rounds_a_minute: (n: 12.0, source: "JUDGEMENT: two shots, then a reload of a few seconds, so about twelve shots a minute if the shooter keeps loading."),
+            magazine: (n: 2.0, source: "The equipment.csv row: two-barrel break-open shotgun. Two chambers, no tube."),
+            reload_s: (n: 5.0, source: "JUDGEMENT: break, take out two hulls, put in two shells, close. Of the order of a single-shot reload of 4 to 5 seconds, twice."),
+            spread_deg: (n: 0.50, source: "JUDGEMENT: a field pattern of the same order as shotgun_pump_0."),
+            kick_j: (n: 33.0, source: "Wikipedia, Free recoil: AYA No. 1 side-by-side, 16 gauge, 33 J."),
+        ),
+        (
+            id: "air_rifle_0",
+            stands_for: "A single-shot break-barrel pellet rifle",
+            rounds_a_minute: (n: 8.0, source: "Airgun Depot, Gamo Swarm: the fastest the team loaded and shot a typical break barrel ten times was just over 50 seconds, about 12 a minute unaimed. 8 a minute is aimed. https://www.airgundepot.com/gamo-swarm-maxxim.html"),
+            magazine: (n: 1.0, source: "Same source: a typical break-barrel is loaded one pellet at a time."),
+            reload_s: (n: 5.0, source: "JUDGEMENT: break the barrel, seat a pellet, close, cock. About five seconds."),
+            spread_deg: (n: 0.040, source: "JUDGEMENT: a hunting pellet rifle, about 1 inch at 25 yards. Half-angle 0.038 deg, written 0.040."),
+            kick_j: (n: 0.50, source: "JUDGEMENT: the pellet's own free recoil is a few thousandths of a joule; a break-barrel's kick is mostly the piston. 0.50 J is a stand-in until a measured figure is to hand."),
+        ),
+        (
+            id: "pistol_0",
+            stands_for: "Glock 17, 9 mm semi-automatic handgun",
+            rounds_a_minute: (n: 20.0, source: "The Gun Zone: for most shooters a realistic practical rate with a semi-automatic handgun is 15 to 30 rounds per minute. 20 is the middle. https://thegunzone.com/what-is-the-rate-of-fire-for-a-handgun/"),
+            magazine: (n: 17.0, source: "Glock, G17 technical data: standard magazine capacity 17. https://us.glock.com/en/products/law-enforcement/pistols/g17"),
+            reload_s: (n: 2.0, source: "JUDGEMENT: a practiced magazine change from empty, about two seconds; competitive shooters are faster."),
+            spread_deg: (n: 0.15, source: "JUDGEMENT: a duty pistol at 25 yards, a hand-sized group."),
+            kick_j: (n: 7.7, source: "Wikipedia, Free recoil: Glock 17, 9 mm Luger, 7.7 J."),
+        ),
+        (
+            id: "rifle_0",
+            stands_for: "Lee-Enfield, bolt-action service rifle with a 10-round magazine",
+            rounds_a_minute: (n: 15.0, source: "Musketry Regulations 1909, as described by Wikipedia Mad minute and Guns.com: a trained rifleman fires 15 aimed rounds in one minute. https://en.wikipedia.org/wiki/Mad_minute"),
+            magazine: (n: 10.0, source: "Wikipedia, Lee-Enfield: 10-round box magazine, loaded with 5-round charger clips. https://en.wikipedia.org/wiki/Lee%E2%80%93Enfield"),
+            reload_s: (n: 10.0, source: "JUDGEMENT: two 5-round chargers into the magazine. Lee-Enfield Rifle Association notes a skilled reload of one clip of 5 in about 12 seconds in a rapid drill; 10 s for a full magazine is of that order."),
+            spread_deg: (n: 0.030, source: "JUDGEMENT: a service rifle of about 3 to 4 minutes of angle."),
+            kick_j: (n: 17.0, source: "JUDGEMENT: .303 in a ~4 kg rifle, of the order of Wikipedia's Mauser 6.5x55 at 17.9 J and M14 at 20 J."),
+        ),
+        (
+            id: "shotgun_0",
+            stands_for: "A single-shot break-action 12-gauge shotgun",
+            rounds_a_minute: (n: 10.0, source: "JUDGEMENT from SASS times: about 8 seconds for four shots from a single-shot, with reloads, is faster than 10 a minute; 10 is a steady hunting pace."),
+            magazine: (n: 1.0, source: "The equipment.csv row: smoothbore shotgun, and this stand-in is single-shot. Bushcraft Base Camp: capacity is exactly 1 shell."),
+            reload_s: (n: 5.0, source: "Quora answers from owners: reload a single-shot 12 gauge in about 4 or 5 seconds. Bushcraft Base Camp: roughly 2 to 5 seconds."),
+            spread_deg: (n: 0.50, source: "JUDGEMENT: a field pattern of the same order as the other shotguns here."),
+            kick_j: (n: 30.0, source: "Wikipedia, Free recoil: 12 gauge 1 1/8 oz, 30 J, as shotgun_pump_0."),
+        ),
+        (
+            id: "sniper_0",
+            stands_for: "M24 Sniper Weapon System, bolt-action 7.62 mm",
+            rounds_a_minute: (n: 20.0, source: "Wikipedia, M24 Sniper Weapon System: rate of fire 20 rounds/min. https://en.wikipedia.org/wiki/M24_Sniper_Weapon_System"),
+            magazine: (n: 5.0, source: "Wikipedia, M24: 5-round internal magazine. Sniper Central: feed 5-round internal magazine."),
+            reload_s: (n: 8.0, source: "JUDGEMENT: five rounds into an internal magazine, one at a time, as a Remington 700 is loaded."),
+            spread_deg: (n: 0.0083, source: "Wikipedia, M24: Remington tests each rifle to fire at or below 1 MOA. Half-angle of 1 MOA is 0.0083 deg. Sniper Central: 1 MOA with M118."),
+            kick_j: (n: 15.0, source: "JUDGEMENT: Wikipedia lists Remington Sendero .308 at 20 J in a 4.5 kg rifle; the M24 is heavier (about 5.5 kg empty), so free recoil is lower. 15 J."),
+        ),
+    ],
+)

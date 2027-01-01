@@ -19,7 +19,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
@@ -123,7 +122,7 @@ test('the one page a translator reads holds the words of its batch and no others
 
 /** A folder of language files of its own, for the command line. */
 function folder(en, es) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-same-meaning-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-same-meaning-'));
   fs.mkdirSync(path.join(dir, 'translating'));
   fs.writeFileSync(path.join(dir, 'translating', 'careful.json'), JSON.stringify({ keys: ['wounds'], words: ['poison'] }));
   fs.writeFileSync(path.join(dir, 'en.json'), JSON.stringify(en, null, 2) + '\n');

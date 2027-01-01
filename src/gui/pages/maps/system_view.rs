@@ -20,9 +20,9 @@
 //! re-places all of it. The whole build is timed as `cpu.maps_symbology`.
 
 use egui::epaint::Mesh;
-use egui::{Align2, Color32, Pos2, Rect, RichText, Sense, Shape, Vec2};
+use egui::{Align2, Pos2, Rect, RichText, Sense, Shape, Vec2};
 
-use humanity_core::cosmos::{body_world_position_3d_au, eccentric_anomaly_at, find_body, orbit_axes_au, sol_bodies, SolBody, M_PER_AU};
+use humanity_core::cosmos::{eccentric_anomaly_at, find_body, orbit_axes_au, sol_bodies, SolBody, M_PER_AU};
 use humanity_core::i18n::{t, tf};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::label_placer::{LabelPlacer, LABEL_GAP};
@@ -30,14 +30,13 @@ use crate::gui::widgets::{floating_card, level_picker};
 use crate::gui::GuiState;
 
 use super::bodies;
+use super::corner_text::Hud;
 use super::camera::{MapProjector, MapScene, FOV_Y_RAD};
 use super::labels::{self, LabelOffer};
 use super::orbits;
 use super::overlays::{self, Band};
-use super::sky_events::{
-    detect_sky_events, format_geo, scan_upcoming_sky_events, subpoint_lat_lon_deg, ConjunctionTightness,
-};
-use super::time_bar::{current_real_time_seconds_since_j2000, draw_time_controls, format_sim_time};
+use super::sky_events::{detect_sky_events, scan_upcoming_sky_events, ConjunctionTightness};
+use super::time_bar::{current_real_time_seconds_since_j2000, draw_time_controls};
 use super::you_layer::{self, WorldDrawn};
 use super::{body_name, body_type_word, controls, format_km, format_with_commas};
 
@@ -502,11 +501,13 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
         labels::paint_with_halo(&paint, theme, rect.center_top() + Vec2::new(-150.0, 70.0), t("maps.diagram.banner").to_string(), 13.0, theme.warning());
     }
     let under = super::follow_row::draw(ui, theme, state, rect);
+    let bar = overlays::draw_layer_bar(ui, theme, state, under, band);
+    // What stands under the switches stands lower by as much as they took a second line.
+    let under = under.with_min_y(under.top() + (bar.bottom() - under.top() - overlays::BAR_BOTTOM).max(0.0));
     if stats.belt_points > 0 {
         let credit = t("maps.belts_credit");
         paint.text(Pos2::new(under.right() - 8.0, under.top() + 66.0), Align2::RIGHT_TOP, credit, egui::FontId::proportional(9.5), theme.text_muted());
     }
-    let bar = overlays::draw_layer_bar(ui, theme, state, under, band);
     super::ship_view::draw_picker(ui, theme, state, under);
     super::search::draw_panel(ui, theme, state, under, bar);
     stats.ms = started.elapsed().as_secs_f32() * 1000.0;
@@ -557,143 +558,6 @@ fn paint_body_events(
             }
             _ => {}
         }
-    }
-}
-
-// ─────────────────────── The readouts at the bottom ─────────────────────────
-
-/// The clock and this frame's sky events: (seconds since J2000, the
-/// conjunctions now, an eclipse now).
-type SkyNow<'a> = (f64, &'a [super::sky_events::ConjunctionEvent], Option<&'a super::sky_events::EclipseEvent>);
-
-/// The camera lines at the bottom-left and the sky-events list at the
-/// bottom-right, laid out first (so the names keep off them) and painted
-/// last (so they sit on top).
-struct Hud {
-    cam: (Pos2, std::sync::Arc<egui::Galley>),
-    help: (Pos2, std::sync::Arc<egui::Galley>),
-    sky: Vec<(Pos2, std::sync::Arc<egui::Galley>)>,
-}
-
-impl Hud {
-    /// `sky` is the clock and this frame's sky events.
-    fn layout(ui: &egui::Ui, theme: &Theme, state: &GuiState, rect: Rect, proj: &MapProjector, sky: SkyNow) -> Self {
-        let font = egui::FontId::proportional(10.0);
-        let wrap = (rect.width() - 16.0).max(40.0);
-        let (yaw, pitch) = (state.tools.maps.camera.yaw.to_degrees(), state.tools.maps.camera.pitch.to_degrees());
-        let cam_text = tf(
-            "maps.camera.line",
-            &[("distance", &format_distance(proj.pose.distance)), ("what", &anchor_name(&state.tools.maps)), ("yaw", &format!("{yaw:+.0}")), ("pitch", &format!("{pitch:+.0}"))],
-        );
-        let cam_g = ui.fonts_mut(|f| f.layout(cam_text, font.clone(), theme.text_muted(), wrap));
-        let help_g = ui.fonts_mut(|f| {
-            f.layout(t("maps.camera.controls").to_string(), font.clone(), theme.text_muted(), wrap)
-        });
-        let help_top = rect.bottom() - 8.0 - help_g.size().y;
-        let cam_top = help_top - 2.0 - cam_g.size().y;
-        let hud_w = cam_g.size().x.max(help_g.size().x);
-        let lines = sky_lines(theme, state, sky);
-        let sky_galleys: Vec<_> = lines.into_iter().map(|(l, c)| ui.fonts_mut(|f| f.layout_no_wrap(l, font.clone(), c))).collect();
-        let sky_w = sky_galleys.iter().map(|g| g.size().x).fold(0.0_f32, f32::max);
-        // On the bottom edge when it clears the camera lines, else above them
-        // (2026-09-27 snapshot review: on a narrow panel they shared the edge).
-        let base = if hud_w + sky_w + 24.0 <= rect.width() { rect.bottom() - 8.0 } else { cam_top - 8.0 };
-        let n = sky_galleys.len();
-        let sky = sky_galleys
-            .into_iter()
-            .enumerate()
-            .map(|(i, g)| {
-                let y = base - (n - 1 - i) as f32 * 14.0;
-                (Pos2::new(rect.right() - 8.0 - g.size().x, y - g.size().y), g)
-            })
-            .collect();
-        Self { cam: (Pos2::new(rect.left() + 8.0, cam_top), cam_g), help: (Pos2::new(rect.left() + 8.0, help_top), help_g), sky }
-    }
-
-    fn rects(&self) -> Vec<Rect> {
-        std::iter::once(&self.cam).chain(std::iter::once(&self.help)).chain(self.sky.iter()).map(|(p, g)| Rect::from_min_size(*p, g.size())).collect()
-    }
-
-    fn paint(self, paint: &egui::Painter) {
-        for (p, g) in std::iter::once(self.cam).chain(std::iter::once(self.help)).chain(self.sky) {
-            paint.galley(p, g, Color32::WHITE);
-        }
-    }
-}
-
-/// The sky-events readout's lines, top to bottom, with their colours: a
-/// heading, the ring legend when a ring is on screen, any eclipse, the
-/// tightest conjunctions now, and the next ones coming.
-fn sky_lines(theme: &Theme, state: &GuiState, (sim_time, conjunctions, eclipse): SkyNow) -> Vec<(String, Color32)> {
-    let mut lines: Vec<(String, Color32)> = vec![(t("maps.sky.title").to_string(), theme.text_primary())];
-    if !conjunctions.is_empty() || eclipse.is_some() {
-        lines.push((t("maps.sky.ring_legend").to_string(), theme.warning()));
-    }
-    if let Some(ev) = eclipse {
-        lines.push((tf("maps.sky.eclipse_now", &[("kind", &ev.kind.label()), ("percent", &format!("{:.0}", (ev.coverage * 100.0).round())), ("deg", &format!("{:.3}", ev.separation_deg))]), theme.danger()));
-        if let (Some(earth), Some(moon)) = (find_body("earth"), find_body("moon")) {
-            let (lat, lon) = subpoint_lat_lon_deg(body_world_position_3d_au(moon, sim_time), body_world_position_3d_au(earth, sim_time), sim_time);
-            lines.push((format!("  {}", tf("maps.sky.eclipse_shadow", &[("place", &format_geo(lat, lon))])), theme.warning()));
-        }
-    }
-    let mut any = false;
-    for ev in conjunctions.iter().take(3) {
-        if eclipse.is_some() && (ev.body_a_id == "sun" || ev.body_b_id == "sun") && (ev.body_a_id == "moon" || ev.body_b_id == "moon") {
-            continue;
-        }
-        let color = match ev.tightness {
-            ConjunctionTightness::Occultation => theme.danger(),
-            ConjunctionTightness::Tight | ConjunctionTightness::Conjunction => theme.warning(),
-            ConjunctionTightness::Close => theme.text_secondary(),
-        };
-        lines.push((tf("maps.sky.pair_now", &[("a", &ev.body_a_name), ("b", &ev.body_b_name), ("deg", &format!("{:.2}", ev.angular_sep_deg)), ("how", &ev.tightness.label())]), color));
-        any = true;
-    }
-    if !any && eclipse.is_none() {
-        lines.push((t("maps.sky.quiet").to_string(), theme.text_muted()));
-    }
-    if !state.tools.maps.upcoming_events.is_empty() {
-        lines.push((t("maps.sky.upcoming").to_string(), theme.text_muted()));
-        for ue in state.tools.maps.upcoming_events.iter().take(5) {
-            let delta = (ue.when_sim_seconds - sim_time).max(0.0);
-            let when = if delta < 86_400.0 { tf("maps.sky.in_hours", &[("n", &format!("{:.0}", (delta / 3600.0).max(1.0)))]) } else { tf("maps.sky.in_days", &[("n", &format!("{:.0}", delta / 86_400.0))]) };
-            let date = format_sim_time(ue.when_sim_seconds);
-            let date = date.split("  ").next().unwrap_or(&date).to_string();
-            let color = match ue.severity {
-                2 => theme.danger(),
-                1 => theme.warning(),
-                _ => theme.text_secondary(),
-            };
-            lines.push((tf("maps.sky.upcoming_line", &[("when", &when), ("date", &date), ("what", &ue.label)]), color));
-        }
-    }
-    lines
-}
-
-/// A distance as the HUD says it: metres, km, or AU.
-fn format_distance(m: f64) -> String {
-    if m < 1.0e4 {
-        format!("{m:.0} m")
-    } else if m < 1.0e10 {
-        format!("{} km", format_with_commas((m / 1000.0).round() as i64))
-    } else {
-        format!("{:.2} AU", m / M_PER_AU)
-    }
-}
-
-/// What the camera is anchored on, as the HUD names it.
-fn anchor_name(maps: &crate::gui::state_types::MapsState) -> String {
-    use super::camera::MapAnchor;
-    match &maps.camera.anchor {
-        MapAnchor::You => t("maps.camera.you").to_string(),
-        MapAnchor::Me => match maps.me.as_ref() {
-            Some(me) if me.aboard => tf("maps.camera.ship", &[("ship", &me.ship_name)]),
-            Some(_) => t("maps.camera.you").to_string(),
-            None => t("maps.camera.sun").to_string(),
-        },
-        MapAnchor::Aboard(_) => maps.find.chosen.as_ref().map(|f| f.name.clone()).unwrap_or_else(|| t("maps.find.aboard").to_string()),
-        MapAnchor::Body(id) => find_body(id).map(|b| b.shown.clone()).unwrap_or_else(|| id.clone()),
-        MapAnchor::Point { body, .. } => tf("maps.camera.near", &[("body", &body_name(body))]),
     }
 }
 

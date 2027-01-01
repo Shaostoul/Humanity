@@ -48,12 +48,16 @@ use humanity_systems::ai::{self, AISystem, CreatureGround, ShipGround};
 use humanity_systems::equipment::EquipmentRegistry;
 use humanity_systems::harm::{self, Harm};
 use humanity_systems::hit_feel::{self, Hit};
+use humanity_systems::combat::places::{self, harm_by_place, Hurt, Places, Spot};
 use humanity_systems::people_blows::{self, People, Rules, Stands};
-use humanity_systems::{combat, livestock::CreatureRegistry};
+use humanity_systems::{combat, livestock::CreatureRegistry, time::EARTH_DAY_S};
 use humanity_ship::at_home::Homes;
+use humanity_ship::floor::Floor;
+use humanity_ship::home_cells::RingMap;
 use humanity_ship::crowd_nav::CrowdParams;
 use humanity_ship::machines::MachineHome;
 use humanity_ship::ship_structure::ShipStructure;
+use humanity_ship::station;
 use humanity_ship::wall_collision::EYE_HEIGHT_M;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -128,6 +132,12 @@ pub struct ShipAttacks {
     ship: ShipGround,
     /// Where the homes are, whoever lives there.
     homes: Homes,
+    /// Where guns fire and a person may be hurt (data/combat/places.ron).
+    combat_places: Places,
+    /// The first ring's floor, for naming the ring, town and street of a pair of feet.
+    floor: Option<Floor>,
+    /// Each ring's map, for the towns.
+    rings: Vec<RingMap>,
     /// How fast somebody can run at each walking pace (data/game.csv), m/s.
     runs: BTreeMap<String, f32>,
     pub level: Level,
@@ -211,7 +221,10 @@ impl ShipAttacks {
             CrowdParams::default()
         });
         let machines = MachineHome::load_ship(data_dir);
-        let ground = ShipGround::of(ship, machines.as_ref(), places.values().map(|p| p.y), walk);
+        // The home hangs where the games have it (engine/world_load.rs), so the shops shut here when they shut there.
+        let home = station::home(&station::load_all(data_dir));
+        let lon = station::orbit::hang_longitude_deg(&home.orbit, EARTH_DAY_S).unwrap_or(0.0);
+        let ground = ShipGround::of(ship, machines.as_ref(), places.values().map(|p| p.y), walk, lon);
         let (walls, furniture, doors) = ground.counts();
         tracing::info!("Attacks: the ship has {walls} walls, {furniture} pieces of furniture and {doors} doors in their way");
         let systems: Vec<Box<dyn System>> = vec![Box::new(AttackSystem::default()), Box::new(AISystem::new()), Box::new(combat::CombatSystem::new())];
@@ -223,6 +236,12 @@ impl ShipAttacks {
             places,
             ship: ground,
             homes: Homes::of(ship),
+            combat_places: load_data_or_embedded(data_dir, places::FILE, Places::from_ron).unwrap_or_else(|e| {
+                tracing::error!("Attacks: places.ron was not read, so nobody is hurt anywhere: {e}");
+                Places { rows: Vec::new() }
+            }),
+            floor: ship.floor,
+            rings: ship.rings.clone(),
             runs: load_data_or_embedded(data_dir, "game.csv", run_speeds).unwrap_or_default(),
             level: Level::default(),
             fighting: Fighting::default(),
@@ -320,6 +339,12 @@ impl ShipAttacks {
         self.people.values().find(|p| *p.key == *key)
     }
 
+    /// Whether a person may be hurt at these feet: game-modes.md 7.5 asks combat/places.rs.
+    fn hurt_here(&self, feet: glam::Vec3) -> bool {
+        let spot = Spot::on(self.floor.as_ref(), &self.rings, &self.homes, feet);
+        harm_by_place(&self.combat_places, spot).hurt == Hurt::Yes
+    }
+
     fn by_key_mut(&mut self, key: &str) -> Option<&mut Aboard> {
         self.people.values_mut().find(|p| *p.key == *key)
     }
@@ -339,7 +364,11 @@ impl ShipAttacks {
     pub fn step(&mut self, here: &[Here], dt: f32) -> Vec<Word> {
         self.stand(here);
         let homes = &self.homes;
-        self.folk.step(self.people.values().map(|p| Stands { who: p.who, feet: feet(p.eye), out: p.out(), home: homes.hold(feet(p.eye)) }), &self.rules, dt);
+        let stands: Vec<Stands> = self.people.values().map(|p| {
+            let at = feet(p.eye);
+            Stands { who: p.who, feet: at, out: p.out(), home: homes.hold(at), hurt_here: self.hurt_here(at) }
+        }).collect();
+        self.folk.step(stands.into_iter(), &self.rules, dt);
         let ground = self.places();
         // Whoever walked away from their work has stopped.
         if let Some(ways) = self.data.get::<Ways>(attacks::WAYS_KEY) {
@@ -679,7 +708,10 @@ pub async fn run(state: Arc<RelayState>) {
     loop {
         every.tick().await;
         let away = state.link_dead.read().await.clone();
-        let here = everybody(&*state.game_world.read().await, &away, &mut keys);
+        let (here, world_s) = {
+            let world = state.game_world.read().await;
+            (everybody(&world, &away, &mut keys), world.game_time)
+        };
         let mut attacks = state.attacks.lock().await;
         let Some(ship) = attacks.as_mut() else { return };
         // Read with nobody on too: an owner who asks for a drill then is told that nobody is there, not that attacks are off.
@@ -692,6 +724,7 @@ pub async fn run(state: Arc<RelayState>) {
             continue;
         }
         save_in_s -= STEP_S;
+        ship.ship.keep_time(world_s);
         let words = ship.step(&here, STEP_S);
         if save_in_s <= 0.0 {
             save_in_s = SAVED_EVERY_S;

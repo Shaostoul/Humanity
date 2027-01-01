@@ -31,11 +31,22 @@ pub(crate) fn save_before_exit(state: &mut EngineState) {
     crate::config::flush_saves();
 }
 
+/// Whether there is a world of yours to save: one you have been in, or one with a save already. Going in makes the first
+/// save (the picker's Enter). Until then the two-minute save and the one on the way out made it for anybody who only read
+/// pages, and the Game page then said "Continue, last played just now" to somebody who had never played, and no longer
+/// let them choose what kind of home to start in (2027-01-01).
+pub(crate) fn made_here(state: &EngineState) -> bool {
+    state.gui_state.world.world_entered || humanity_systems::persistence::live_save::active_home_path().exists()
+}
+
 /// The game's half of [`save_before_exit`]: a paid machine removed in the last frame gives its item
 /// back, the build edits not yet written are, and the active home is saved.
 pub(crate) fn save_game(state: &mut EngineState) {
     crate::engine::own_home::refund_removed_machines(state);
     crate::engine::editor::autosave_ship_structure(state, true);
+    if !made_here(state) {
+        return;
+    }
     crate::engine::own_home::refresh_own_home(&mut state.gui_state);
     crate::save_load::save_active_home(
         &mut state.game_world.world,
@@ -48,6 +59,29 @@ pub(crate) fn save_game(state: &mut EngineState) {
 
 #[cfg(test)]
 mod tests {
+    /// NOBODY'S FIRST SAVE IS MADE BY READING PAGES (2027-01-01): the way out of the app, with the world never entered and no
+    /// save there, writes none; gone in, it does, and so it does with a save already there.
+    #[test]
+    fn a_world_nobody_went_into_is_not_saved() {
+        use humanity_systems::persistence::live_save::{active_home_path, set_active_home, ActiveHome};
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let mut s = crate::engine::sim_verbs::Session::boot(&data).expect("the homestead entered with no GPU");
+        let folder = std::env::temp_dir().join(format!("humanityos-first-save-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).expect("a folder");
+        set_active_home(ActiveHome { path: folder.join("offline_home.json"), ..ActiveHome::offline() });
+        s.state.gui_state.world.world_entered = false;
+        super::save_game(&mut s.state);
+        assert!(!active_home_path().exists(), "only pages were read, and a save was made");
+        s.state.gui_state.world.world_entered = true;
+        super::save_game(&mut s.state);
+        assert!(active_home_path().exists(), "somebody was in it, and it was not saved");
+        s.state.gui_state.world.world_entered = false;
+        assert!(super::made_here(&s.state), "a save that is there is kept up to date");
+        set_active_home(ActiveHome::offline());
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
     /// The call every way out of the frame loop makes before it exits.
     const SAVE: &str = "crate::engine::quit::save_before_exit(state)";
 

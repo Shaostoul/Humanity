@@ -2,8 +2,7 @@
 
 <!-- planned files: data/ship/craft.ron data/ship/lanes.ron data/fleet/drive.ron data/ship/sectors/half_ring.toml data/fleet/ships.ron
 data/ship/discs/yard.ron data/ship/discs/end.ron
-data/ship/orders/fleet_train_1m.ron data/ship/fleet_stock.ron
-data/cinema/ data/cinema/flower.ron data/cinema/silverdale.ron crates/humanity-ship/src/flights.rs src/engine/flights.rs scripts/films.json -->
+data/ship/orders/fleet_train_1m.ron data/ship/fleet_stock.ron -->
 
 Status: a PLAN, written 2026-11-06. Nothing in it is built, and the wipe waits for the operator to
 read it. Every operator decision is quoted with its date and source; everything else is marked
@@ -1468,7 +1467,7 @@ our spine stays thin;** the rest is a proposal ([the drawings, sums and sources]
 - **One way to hold every ring** ("Couldn't we also like standardized the distances between rings. Use giant magnetic gears/docking clamps to keep everything perfectly separated and stable during maneuvers."). A still hoop stands in the 80 m gap between the
   two rims. Each ring's plate runs in a slot of it on permanent magnets and superconductors, 30 cm clear; copper loops and then rollers catch it if they fail; clamps close only on a ring that stands still; 16 magnetic wheels tie the
   two rings' speeds. The same slot, gap and turn do for every size.
-  - **No spokes, no cables** ("is there some way of getting rid of the cables connecting things?"): each ring's 113 spokes and 37 lift shafts go, and eight still towers with lifts take their place. The daylight at the gap loses 6% where bare spokes would take 48%. **In the game since 2026-12-29:** the spokes and shafts are no longer drawn (`data/ship/drums.ron`, `members`), after the operator met them in the released game: "They're between the two rings going to the center. No ships could fly through that with the nested colony spaceships". The plan (`ship_gen/parts.rs`) still counts them until the towers are built, and what may stand in the middle of a ship that smaller ships fly through (the towers, the spine) is open.
+  - **No spokes, no cables** ("is there some way of getting rid of the cables connecting things?"): each ring's 113 spokes and 37 lift shafts go, and eight still towers with lifts take their place. The daylight at the gap loses 6% where bare spokes would take 48%. **In the game since 2026-12-29:** the spokes and shafts are no longer drawn (`data/ship/drums.ron`, `members`), after the operator met them in the released game: "They're between the two rings going to the center. No ships could fly through that with the nested colony spaceships". The plan (`ship_gen/parts.rs`) still counts them until the towers are built, and what may stand in the middle of a ship that smaller ships fly through (the towers, the spine) is open. **Worked out 2026-12-31, not decided:** without towers or spine a ship of 48 blocks fits in with 495 m of room all round; the still ring holds the drums, and the daylight hangs on a film that draws back into the disc ([the study](../reference/research/2026-12-23-mothership-family/README.md), "The open middle").
   - **The ship gets a standard turn, once a day,** by leaning its two rings 2.7 m at the rim, opposite ways, with no fuel. Floors sway by 0.22% of your weight. Half a turn in an hour would sway them by 2.7% and is past the magnets.
   - **Sizes stay whole pieces of eight** (24, 40 and 64 blocks). A gear of 5 to 4 would want 26.2, 41.0 and 64.
   - **What it would change above:** the spokes, hubs and bearings of 1.19 (its 436,000 t-force a bearing is this same daily turn, held at the hub) and about 18 million t of the spine's steel, for about 17 million t of hoop, plates and magnets; the light's way
@@ -1536,6 +1535,23 @@ The sums and pictures are in [the study](../reference/research/2026-12-23-mother
 - **Two halls where the cargo moves** ("I feel like this industrial place would be perfect for livestreaming"): one inside the disc behind the docks, without weight, where a box passes every 19 seconds because the next ring is being built; and one under each town center, with weight, where the crates of the homes arrive. Recommended: the first for the stream, the second when homes get deliveries.
   Goods are never moved to keep a ring in balance; water does that.
 
+**Gone over again 2027-01-01, with the middle open for a ship to fly in (1.29), not decided: no towers, folding or not, and one pair of spiral roads, at the disc.**
+
+- **Towers that fold like an umbrella** were the idea of 2026-12-29 to keep both the towers and the way in. They have nothing left to do:
+
+| If | Then |
+|---|---|
+| the spine goes (recommended) | a tower would lead to nothing, for no still place is left in the middle |
+| the spine stays | another colony ship cannot come in, folded towers or not, and small craft need no folding: between two towers that stand fast they have 1,140 m |
+
+  The towers' three jobs are done elsewhere. The still ring holds both drums with 2.7 times to spare. The rim car takes people and goods from ring to ring in five minutes. And there is a second way off every ring, for each has a still ring at both ends, and every home its own craft.
+- **The spiral roads, up and down, only at the stern ring's end, before the disc.** They lie in the last 33 m of that ring, so nothing of them stands in the way of a ship that comes in at the bow: one of 48 blocks is 1,335 m shorter than our middle. Without the spine their hoop runs on a rail on the disc's inner face.
+  A carriage takes the car from the turning hoop onto the still disc in 23 seconds, right behind the docks. So the road goes from your home to the ships, 12 miles in 17 minutes, at your full weight all the way. The rim car is quicker. This one is for the drive, and for your own car.
+- **What they cost:** 0.96 million t; the first 60 m of homes at that end lose 7 to 49% of the light that leans least, and from 150 m on nobody notices. And a ship can no longer fly right through ours, for the roads' ribs close the stern. It would have had to send the disc away first.
+- **Two things that were open have an answer.** *If your car stops:* the 16 ribs cross each road 39 times, 150 to 900 m apart, and in each rib runs a small lift to the homes, so nobody walks more than 450 m. *If the tube is holed:* at every crossing stands a pair of doors, open until the air falls. The longest piece holds 40,000 cubic meters, and a hole of one square meter takes three and a half minutes to let two thirds of it out.
+- **For the bow ring** there are no roads of its own. Whoever lives there takes the rim car to the stern ring, and whether that carries a car is still to be worked out with Ships in the game.
+- **The rungs, when it is decided:** (a) the two roads, ribs and hoop stand in the game and are seen from the town under them and from the open bow; (b) you walk onto the first piece, and your weight is right at every height; (c) you drive up, after your own car runs on the ring's streets (the last rung but one of the network's plan); (d) the carriage and the disc's inner face. In the network's one file the road is one more kind of way.
+
 ### 1.33 Asked for 2026-12-25: the arrival, a film first and then the way every player comes in
 
 The operator: "a 3 second fly in from a far distance to the front of the undeployed solar sail mothership. Sit there for 3 seconds in the front slowly flying across. See ships flying in/out. The rings rotating. Then 3 seconds, probably more
@@ -1587,6 +1603,13 @@ The operator: "a 3 second fly in from a far distance to the front of the undeplo
 - **Home 1's greenhouse floor is burnt out to white,** and one of its beds hangs a little over it.
 
 **Film 2 was shot on 2026-12-26:** the flower opens, 32 seconds, 2560 x 1386 at 60, `data/cinema/flower.ron` at 17 o'clock, so the Sun stands behind the disc and the leaves glow. The keels slide out toward the disc and the leaves fan round to the front, ending before the open lotus. Every picture was measured for flicker. A flight's long steps were taken for camera cuts, which began the exposure anew at every picture and smoothed no edge; a view carried along a flight is no cut now (`view_jumped` in `src/renderer/taa.rs`). Written since, not yet seen in the game: the marks on the hull, the still rings under the sleeves, the armor, the shade of the leaves; and the Earth has its new clouds, good from 1,500 km up. Still to do: the farms inside the drum, one even green from afar.
+
+**Film 5 was shot on 2027-01-01:** the ship as the game has it now, its bare steel, lotus of armor and 39 petals, opening over one turn; 51.5 seconds, `data/cinema/flower.ron` at 17 o'clock. The ghost of a player flies ahead of the camera on its dark purple smoke, and is there again at the end. That is the operator's wish of 2026-12-29, "like 10 seconds of the camera just sitting in front of the ship watching the drums turn": the camera stands still for 10.5 seconds, 11 km off and 49 degrees round from the bow, for straight ahead of the bow nothing shows that a drum turns. Learned:
+
+- **A longer flight needs more turns:** a spiral's turns count over the whole flight. With 20 seconds added at the end the camera fell behind the leaves as they open and went through one; the flight tests found it.
+- **What has a place of its own in a flight's picture gets it after the camera moved** (`ghost_smoke.rs`, `goes_with_the_camera`), or it hangs one picture's way behind, 80 m at 5 km a second.
+- **The smoke was made thinner and darker for the film alone** (a fifth of its light, half as thick): in the dark of the first seconds the picture is exposed so far up that the game's own cloud glows pink and hides the ghost. The films are exposed as a camera does it (`eye_own` off in `films.json`); how the cloud looks there to a player's own eyes, which close down on a bright thing, is not looked at yet.
+- **Ships flying about are not in it:** the game has none yet. They are film 6's.
 
 **The flower's film, and what rung 4 has to draw for it.** The operator: "The next upgrade is going into the first rotation and the petals folding out over one full turn over however many seconds looks good flying around the colony ship." And of the way through the gap between two leaves while they open: "This, obviously. We have to do the cool thing. ... That way they can really see the detail on the petals. see the solar sail technical aspects of it so it's not just a low res texture."
 
@@ -1780,8 +1803,54 @@ The distances are the sea's rule with no air in between: the square root of the 
 
 1. **Found and read from every side:** the backs glow; port, starboard and stern lights; the flashes. Two new things in the lamps' data: an arc a lamp shines into, counted from the ship's middle axis (the two side lights hang 31 km apart, and counted from each lamp nobody right ahead would see either), with a soft edge of 5 degrees, and a beat (`every_s`, `lasts_s`, `starts_s`). At most one flash a second over the whole ship, held by a test. With "reduce motion" on, the flashes burn steadily. A far lamp is drawn as a point already, its light by candela and distance, so it never falls under a pixel. This adds some 45 lamps to 6,400; the cost of a frame is read before and after and written here.
 2. **The whole ship as one star**, past the distance where she is drawn: one point with the sum of her lights toward the watcher, in their color, and with the sun's light on her by day.
-3. **Soft floodlights** on the hull, the drums' outer walls and the disc's back.
+3. **Soft floodlights** on the hull, the drums' outer walls and the disc's back: planned in full below.
 4. **Docking lights.** The berths' green rows and the engines' red ones came with the paint below.
+
+**THE FLOODLIGHTS, worked out 2027-01-01, nothing of it built.** Asked for so that whoever flies in at nine sees the ship as well as whoever films her at twenty, and so that "it looks like a ship at night and not like a stage". Sums: `node floodlights.js` in [the study](../reference/research/2026-12-23-mothership-family/README.md), with the steel as the game's own shader draws it.
+
+*First, what lights the hull today,* with the disc kept to the star:
+
+| When | What falls on the hull | Is a lamp needed? |
+|---|---|---|
+| The leaves are open and the star shines on them, at any hour | 2,100 lux at the disc to 5,300 at the bow, amber, through the film (an overcast day). The Earth adds its own around twenty | No. If the ship looks black then, the fault is in the leaves' light or in how the picture is exposed, and is mended there |
+| The ship is in the Earth's shadow: at most 72 minutes a day, on 94 days a year, about three weeks before and after each equinox (from the end of February to mid April, from the end of August to mid October), round the ship's midnight | nothing but her own lamps | **Yes** |
+| The leaves are put away while the star shines: at a jump, and the first 12 seconds of the flight `flower` | nothing, for the disc's shade lies on all of her | **Yes** |
+
+*The lamps.* All of them hang on still rings and shine toward the bow, low along the steel:
+
+| | Lights | Where | Warmth | On the steel | Each lamp |
+|---|---|---|---|---|---|
+| 1 | the rear drum | 13, one on each post of a large leaf on the still ring before the disc, 228 m off the hull | 3,000 K | 0.6 lux at the foot of a pool, 0.2 at its end, 0.18 on average | 0.9 million lumens, 7 kW, a face of 2 square meters |
+| 2 | the bow drum | 13, each on a new mast of 150 m on the middle still ring, set between those of the rear drum, so that the pools do not stand in rows | 3,000 K | the same | the same light, a narrower beam: a face of 12 square meters |
+| 3 | the disc's back | 8, on an arm at the inner edge of each cooling blade, 430 m up, shining in toward the hub and down over the docks. The star lights this side whenever the ship is not in shadow, so it comes last | 4,000 K, the color of work, in which numbers and stripes keep theirs | to be worked out with its rung | |
+
+- **Why from behind toward the bow.** Rolled steel is half a mirror. Light that runs low along it toward whoever arrives comes back as long flames on the steel, and every seam and frame shows. Lamps out on the petals would light it evenly, like a wall on a stage, and would shine elsewhere whenever a leaf turns.
+- **The turning is seen.** The lamps stand still and the hull goes past under them at 152 m a second, so plates and frames run through the pools. Between two pools it stays nearly dark.
+- **Darker than her own windows.** A lit window is 25 candela a square meter. Of the steel, seen from ahead, half lies under 0.04, a tenth over 0.16, a hundredth over 0.5. A row of windows mixed by the distance still has 1.1 there. So the order is always windows, then the pools, then the hull. One number (`lx`) makes it lighter or darker, and a test holds the brightest steel under the windows.
+- **Warmth.** The windows and work lamps are a little whiter (about 4,500 K), so the eye takes them for the people aboard and the amber steel for what lies round them.
+- **Nobody is dazzled.** Each lamp has a hood that ends its light at the far end of its own drum. From ahead one sees the pools and not the lamps.
+- **No blinking and no waves.** They come up as the star goes, over the minutes the shadow takes, and go down as it comes. At "lights out" they are out with the rest.
+- **With the leaves put away and the star shining,** the whole glow burns 300 times as bright (`glow.day_cd_m2`), or it would look black beside sunlit film. The pools go with it, or they would be lost beside the windows. Open: a lamp for that would need a face 20 to 60 m square. Whether it is wanted is seen in the game first.
+
+*One list as data:* a second list, `floods`, in `data/ship/outside_lamps.ron`, where the ship's other outside lamps are. A new ring of lamps is a new row, and it holds for a ship of any size:
+
+```
+floods: [
+    (on: LeafPosts,                  lights: Hull, lx: 0.6, far_end: 0.35, half_deg: 8.0, kelvin: 3000),
+    (on: Masts(ring: 1, high_m: 150.0, turned: 0.5), lights: Hull, lx: 0.6, far_end: 0.35, half_deg: 8.0, kelvin: 3000),
+],
+```
+
+*What it costs,* an estimate until it is measured:
+
+| | |
+|---|---|
+| Graphics time | The shader works the lamps out by rule: for each point of the hull the three nearest, about 250 steps of arithmetic, no lamp list, no shadow maps. With the hull filling a picture of 2560 x 1440 about 0.1 ms on an RTX 4070, in the films' views 0.02. **The limit is 0.1 ms,** of 10 to 12 in all. Over it, two lamps a point instead of three |
+| Simplified setting | the same pools without the flames: a third of it |
+| Processor, memory, network | 64 bytes a ship; nothing is sent |
+| Aboard | 180 kW for both drums, a thousandth of the ship's ordinary power |
+
+*The rungs, each looked at in the game before the next:* (a) the rear drum from the leaves' posts, without one new part: in the Earth's shadow, in the bud, and from near by with the flashes counted, for plates of different tone run through a pool there; `gpu.ship_outside` before and after; (b) the masts and the bow drum; (c) the disc's back. Code: `leaves_and_armor/lamps.rs` and `outside.rs`, `src/engine/ship_outside_fill.rs`, `assets/shaders/ship_metal.wgsl`; the disc is drawn by the game's ordinary shader, so (c) uses its ordinary lamps.
 
 **Paint that glows, asked for the same day:** "Okay, now I want to see this backside at night time with the highviz stuff. Like glow in the dark and lights?" On the disc's back (`data/ship/gen_rules.ron` `discs.back`, roles `disc_glow` and `disc_edge`; the looks `glow_paint`, `hazard_stripes` and `marking_dark` in `data/ship/looks.ron`):
 

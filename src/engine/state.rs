@@ -722,6 +722,8 @@ pub(crate) struct EngineState {
     pub(crate) door_glass_mat: Option<usize>,
     /// The panes of greenhouse doors, a material a glass (its wall material's id).
     pub(crate) door_pane_mats: std::collections::BTreeMap<u32, usize>,
+    /// The materials of the leaves that say what they are made of, by their style (`door_anim::leaf_of`).
+    pub(crate) door_leaf_mats: std::collections::BTreeMap<String, usize>,
     /// Energy/nanowall door materials (v0.554): glowing green (open) / red (locked) energy field
     /// + a metallic semi-transparent nanowall. All render in the transparent pass.
     pub(crate) door_energy_open_mat: Option<usize>,
@@ -787,6 +789,9 @@ pub(crate) struct EngineState {
     /// initial character-select, or where you were standing when you opened the mirror /
     /// wardrobe from the wetroom / bedroom). (v0.442)
     pub(crate) showroom_return_pos: Vec3,
+    /// Which way you looked when the showroom opened (yaw, pitch), given back as it closes: the showroom turns the camera
+    /// to the figure's front (engine/showroom_stage.rs).
+    pub(crate) showroom_return_look: (f32, f32),
     /// Tracks whether the OS cursor is currently freed (visible + ungrabbed), so the
     /// per-frame reconciliation only toggles grab on a real change. (v0.443)
     pub(crate) cursor_free: bool,
@@ -1301,6 +1306,8 @@ pub(crate) struct EngineState {
     pub(crate) live_publisher: Option<crate::net::live::LivePublisher>,
     /// A recording in progress (`engine::movie`, the clip maker, 2026-09-30).
     pub(crate) movie: Option<crate::engine::movie::Recorder>,
+    /// A camera flight round the ship under way (engine/flights.rs); the body stays where it stands.
+    pub(crate) flying: Option<crate::engine::flights::Flying>,
     /// Somebody out of their body, while they are (engine/astral.rs).
     pub(crate) astral: Option<crate::engine::astral::Out>,
     /// Photo mode, while it is open (engine/photo_mode.rs).

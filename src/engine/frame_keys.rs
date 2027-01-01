@@ -402,11 +402,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                     return;
                 }
                 let was_picker = state.gui_state.build.showroom_mode == 0;
-                state.gui_state.build.showroom_active = false;
-                state.gui_state.build.showroom_confirm = false;
-                state.controller.showroom_lock = false;
-                state.camera.switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
-                state.put_eye(state.showroom_return_pos);
+                crate::engine::showroom_stage::close(state);
                 if was_picker {
                     state.gui_state.leave_world();
                 }
@@ -657,6 +653,8 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 // Something that was put down: pick it up (engine/giving.rs).
             } else if crate::engine::effects_row::activate(state) {
                 // A stand of the effects row, in Developer mode: its panel (engine/effects_row.rs).
+            } else if crate::engine::room_doors::activate(state) {
+                // A room's door that stands open: shut it (engine/room_doors.rs).
             } else if crate::engine::home_door::activate(state) {
                 // The gate of a home that is not open to you: a knock (engine/home_door.rs).
             } else if state.gui_state.build.selected_machine.is_some() {

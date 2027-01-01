@@ -10,7 +10,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const RC = require("../lib/rustc-cache.js");
@@ -18,7 +17,7 @@ const RC = require("../lib/rustc-cache.js");
 const RUNNER = path.join(__dirname, "..", "run-lints.js");
 
 function checkout() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum_run_lints_"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_run_lints_"));
   fs.mkdirSync(path.join(root, "tests"));
   return root;
 }

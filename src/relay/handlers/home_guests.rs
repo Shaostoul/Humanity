@@ -37,6 +37,7 @@ pub fn doors_changed(state: &RelayState, world: &mut GameWorld, owner: Option<&s
         // As it was: read again at the next change and at the next join.
         Err(e) => tracing::warn!("Game: could not read which homes are open: {e}"),
     }
+    super::home_houses::houses_changed(state, world);
     let Some(owner) = owner else { return };
     match state.db.held_by(&ship, owner) {
         Ok(plot) => {

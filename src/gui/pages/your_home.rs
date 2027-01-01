@@ -357,21 +357,34 @@ pub(crate) fn take_me_home(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
     }
 }
 
+/// Under this width, points, the title's row goes on to a second line.
+const TITLE_ROW_W: f32 = 480.0;
+
 /// The page's title and Take me home, with the Arrange button at its right. Returns whether the Arrange panel is open.
 fn title_row(ui: &mut Ui, theme: &Theme, state: &mut GuiState) -> bool {
     let id = egui::Id::unique("your_home_arranging");
     let mut open = ui.data(|m| m.get_temp::<bool>(id)).unwrap_or(false);
-    ui.horizontal(|ui| {
-        widgets::section_header(ui, theme, t("your_home.title"));
-        take_me_home(ui, theme, state);
-        ui.with_layout(Lay::right_to_left(Align::Center), |ui| {
-            let words = if open { t("your_home.arrange_done") } else { t("your_home.arrange") };
-            if widgets::Button::secondary(words).hint("your_home.arrange_hint").show(ui, theme) {
-                open = !open;
-                ui.data_mut(|m| m.insert_temp(id, open));
-            }
+    let mut arrange = |ui: &mut Ui| {
+        let words = if open { t("your_home.arrange_done") } else { t("your_home.arrange") };
+        if widgets::Button::secondary(words).hint("your_home.arrange_hint").show(ui, theme) {
+            open = !open;
+            ui.data_mut(|m| m.insert_temp(id, open));
+        }
+    };
+    // Where the three do not fit beside each other, on to a second line: Arrange lay over Take me home (2027-01-01).
+    if ui.available_width() < TITLE_ROW_W {
+        ui.horizontal_wrapped(|ui| {
+            widgets::section_header(ui, theme, t("your_home.title"));
+            take_me_home(ui, theme, state);
+            arrange(ui);
         });
-    });
+    } else {
+        ui.horizontal(|ui| {
+            widgets::section_header(ui, theme, t("your_home.title"));
+            take_me_home(ui, theme, state);
+            ui.with_layout(Lay::right_to_left(Align::Center), |ui| arrange(ui));
+        });
+    }
     open
 }
 

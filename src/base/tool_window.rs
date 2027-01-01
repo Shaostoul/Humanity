@@ -60,8 +60,14 @@ const FIRST_SIZE: (f64, f64) = (1000.0, 720.0);
 /// the margins around it.
 const UNLOCK_SIZE: (f64, f64) = (480.0, 520.0);
 
+/// Room for why, what to do and the buttons; the report scrolls.
+const CRASH_SIZE: (f64, f64) = (660.0, 560.0);
+
 /// The Bugs page (piece 1e: the tray's Report this crash).
 pub const BUGS_PAGE: &str = "bugs";
+
+/// Why the game stopped (gui/pages/crash.rs).
+pub const CRASH_PAGE: &str = "crash";
 
 /// Does a window of `page` draw the connections' page state while they run (the module notes)? The
 /// Chat window and the Bugs window, whose Send my log sends through a conversation.
@@ -99,6 +105,7 @@ impl ToolWindow {
         let (title, size) = match page {
             "chat" => (humanity_core::i18n::t("base.window_chat").to_string(), FIRST_SIZE),
             BUGS_PAGE => (humanity_core::i18n::t("base.window_bugs").to_string(), FIRST_SIZE),
+            CRASH_PAGE => (humanity_core::i18n::t("crash.title").to_string(), CRASH_SIZE),
             unlock::UNLOCK_PAGE => (humanity_core::i18n::t("base.window_unlock").to_string(), UNLOCK_SIZE),
             other => (other.to_string(), FIRST_SIZE),
         };
@@ -266,6 +273,8 @@ impl ToolWindow {
                 crate::gui::pages::chat::draw(ctx, theme, state);
             } else if page == BUGS_PAGE {
                 crate::gui::pages::bugs::draw(ctx, theme, state);
+            } else if page == CRASH_PAGE {
+                crate::gui::pages::crash::draw_window(ctx, theme, state);
             } else if page == unlock::UNLOCK_PAGE {
                 // The unlock window: the theme's page behind the form, as the app shows it over a page.
                 ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_primary())).show(root, |_| {}));

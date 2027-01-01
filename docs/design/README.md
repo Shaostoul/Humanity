@@ -83,6 +83,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
   (each system's free route, the phone app's rungs, the updater's rules and what protects a person;
   how it was built, the reviews and the measurements: [the build record](../history/2026-11-platforms.md))
 - [The base service: HumanityOS running light in the background, tools opened from the tray (planned, 2026-12-13)](base-service.md)
+- [The crash window: why the game stopped, with a report to send or copy (built 2026-12-31)](crash-window.md)
 - [HumanityOS Linux: HumanityOS as the whole screen of a computer, never a distribution of its own (planned, 2026-12-16)](humanityos-linux.md)
 - [Developing on macOS and Linux: what the dev tooling needs (feasibility, 2026-11-16)](cross-platform-dev.md)
 - [system_inventory.md](system_inventory.md)

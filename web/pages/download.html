@@ -142,16 +142,16 @@
         </div>
       </details>
     </div>
-    <!-- Two states (docs/design/platforms.md): the phone app's when this server's newest release carries
-         its file, otherwise "not published yet". download-app.js picks one from /releases/manifest.json. -->
+    <!-- Two states (docs/design/platforms.md): the phone app's, unless this server's list
+         (/releases/manifest.json) says the newest release came without it. download-app.js picks. -->
     <div class="hos-card dl-card" id="card-android" data-file="HumanityOS-android-arm64.apk">
-      <div class="dl-head"><svg class="dl-icon" aria-hidden="true" viewBox="0 0 48 48" fill="currentColor" stroke="none"><rect x="10" y="20" width="28" height="18" rx="2"/><rect x="12" y="38" width="6" height="6" rx="1"/><rect x="30" y="38" width="6" height="6" rx="1"/><rect x="6" y="22" width="4" height="12" rx="2"/><rect x="38" y="22" width="4" height="12" rx="2"/><path d="M14,20 Q14,12 24,12 Q34,12 34,20 Z"/><circle cx="19" cy="16" r="1.5" fill="var(--bg, #1a1a1a)"/><circle cx="29" cy="16" r="1.5" fill="var(--bg, #1a1a1a)"/><line x1="17" y1="12" x2="14" y2="7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="31" y1="12" x2="34" y2="7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><div><h3 data-i18n="download.android">Android</h3><p class="dl-runs" data-when="none" data-i18n="download.android_arch_none">Phone app · not published yet</p><p class="dl-runs" data-when="there" data-i18n="download.android_arch_apk" hidden><span data-term="APK">APK</span> · phones with Android 8 or newer (64-bit)</p></div></div>
-      <a class="hos-button secondary dl-get" data-when="there" href="https://github.com/Shaostoul/Humanity/releases/latest/download/HumanityOS-android-arm64.apk" data-i18n="download.android_get" data-i18n-tip="download.android_get_hint" data-tip-desc="Downloads the HumanityOS app for Android phones (an APK file) from GitHub Releases. Open it on your phone, then follow the install steps below the cards." hidden>Download the phone app</a>
-      <p class="dl-size" data-when="there" hidden></p>
-      <a class="hos-button secondary dl-get" data-when="none" href="/" data-i18n="download.android_use_web" data-i18n-tip="download.android_use_web_hint" data-tip-desc="Opens HumanityOS in this browser. On a phone you can add it to your home screen from the browser's menu.">Use the website</a>
-      <p data-when="none" data-i18n="download.android_none_detail">The phone app is not published yet: no release carries it so far. Until one does, use the website on your phone's browser and add it to your home screen.</p>
-      <p data-when="there" data-i18n="download.android_apk_detail" hidden>The app's pages (chat, your profile, tasks, the Library, settings and more) on your phone. The 3D world needs the desktop app for now. Install steps are below the cards.</p>
-      <a data-when="there" href="#android-install" data-i18n="download.android_steps_link" data-i18n-tip="download.android_steps_link_hint" data-tip-desc="Moves down this page to the steps for installing the phone app: allowing the install, what Android says, and how updating works." hidden>How to install it</a>
+      <div class="dl-head"><svg class="dl-icon" aria-hidden="true" viewBox="0 0 48 48" fill="currentColor" stroke="none"><rect x="10" y="20" width="28" height="18" rx="2"/><rect x="12" y="38" width="6" height="6" rx="1"/><rect x="30" y="38" width="6" height="6" rx="1"/><rect x="6" y="22" width="4" height="12" rx="2"/><rect x="38" y="22" width="4" height="12" rx="2"/><path d="M14,20 Q14,12 24,12 Q34,12 34,20 Z"/><circle cx="19" cy="16" r="1.5" fill="var(--bg, #1a1a1a)"/><circle cx="29" cy="16" r="1.5" fill="var(--bg, #1a1a1a)"/><line x1="17" y1="12" x2="14" y2="7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="31" y1="12" x2="34" y2="7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><div><h3 data-i18n="download.android">Android</h3><p class="dl-runs" data-when="none" data-i18n="download.android_arch_none" hidden>Phone app · not in the newest release</p><p class="dl-runs" data-when="there" data-i18n="download.android_arch_apk"><span data-term="APK">APK</span> · phones with Android 8 or newer (64-bit)</p></div></div>
+      <a class="hos-button secondary dl-get" data-when="there" href="https://github.com/Shaostoul/Humanity/releases/latest/download/HumanityOS-android-arm64.apk" data-i18n="download.android_get" data-i18n-tip="download.android_get_hint" data-tip-desc="Downloads the HumanityOS app for Android phones (an APK file) from GitHub Releases. Open it on your phone, then follow the install steps below the cards.">Download the phone app</a>
+      <p class="dl-size" data-when="there"></p>
+      <a class="hos-button secondary dl-get" data-when="none" href="/" data-i18n="download.android_use_web" data-i18n-tip="download.android_use_web_hint" data-tip-desc="Opens HumanityOS in this browser. On a phone you can add it to your home screen from the browser's menu." hidden>Use the website</a>
+      <p data-when="none" data-i18n="download.android_none_detail" hidden>The newest release came without the phone app. Until the next one, use the website on your phone's browser and add it to your home screen.</p>
+      <p data-when="there" data-i18n="download.android_apk_detail">The app's pages (chat, your profile, tasks, the Library, settings and more) on your phone. The 3D world needs the desktop app for now. Install steps are below the cards.</p>
+      <a data-when="there" href="#android-install" data-i18n="download.android_steps_link" data-i18n-tip="download.android_steps_link_hint" data-tip-desc="Moves down this page to the steps for installing the phone app: allowing the install, what Android says, and how updating works.">How to install it</a>
     </div>
     <div class="hos-card dl-card" id="card-ios">
       <div class="dl-head"><svg class="dl-icon" aria-hidden="true" viewBox="0 0 48 48" fill="currentColor" stroke="none"><rect x="14" y="4" width="20" height="40" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="24" cy="39" r="2"/></svg><div><h3 data-i18n="download.apple_phone">iPhone and iPad</h3><p class="dl-runs" data-i18n="download.apple_phone_runs">On the website. There is no app: Apple lets people install one only through its own store and its yearly fee, which is Apple's rule and not a law.</p></div></div>
@@ -165,9 +165,9 @@
   </div>
   <p class="dl-note" data-i18n="download.mac_which">Not sure which Mac you have? Open the Apple menu and choose About This Mac. It names an Apple chip (M1, M2 and so on) or an Intel processor.</p>
 
-  <!-- The phone app's walk-through (android/README.md, "Install it on your phone"), shown only when the
-       newest release carries it (download-app.js). -->
-  <section class="hos-card dl-read" id="android-install" data-when="there" hidden>
+  <!-- The phone app's walk-through (android/README.md, "Install it on your phone"), shown unless this server's list
+       says the newest release came without it (download-app.js). -->
+  <section class="hos-card dl-read" id="android-install" data-when="there">
     <h2 class="hos-card-title" data-i18n="download.android_install_title">Install the phone app</h2>
     <p data-i18n="download.android_install_intro">You install the app file yourself (people call this <span data-term="sideloading">sideloading</span>). Google Play is not used.</p>
     <ol>

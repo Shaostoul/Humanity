@@ -20,7 +20,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
@@ -37,7 +36,7 @@ test('the rule finds a file become a folder and a folder become a file, and noth
 });
 
 function repo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'path-kinds-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'path-kinds-'));
   const g = (...args) => execFileSync('git', ['-C', dir, ...args], { stdio: ['ignore', 'pipe', 'pipe'] }).toString();
   g('init', '-q');
   g('config', 'user.name', 'test');

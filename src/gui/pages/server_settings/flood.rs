@@ -38,6 +38,10 @@ pub(crate) const ALLOWANCE: [Number; 2] = [
     Number { field: "messages_per_minute", label: "flood.col_messages", hint: "flood.messages_hint", unit: "numbers.a_minute", zero: "numbers.no_limit" },
 ];
 
+/// The switch beside them: room for many people behind one address. Then its name, its hint, and what it means on and off.
+pub(crate) const CROWD: &str = "crowd_at_one_address";
+const CROWD_WORDS: [&str; 4] = ["flood.crowd_at_one_address", "flood.crowd_at_one_address_hint", "flood.crowd_at_one_address_on", "flood.crowd_at_one_address_off"];
+
 /// The tiers an admin sets, as (key, label key). The owner's allowance is no limit, always, and
 /// has no row (flood.rs Tier::SETTABLE).
 pub(crate) const TIERS: [(&str, &str); 5] = [
@@ -140,6 +144,10 @@ pub(crate) fn draw_more(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         ),
     );
     ui.add_space(theme.spacing_sm);
+    let crowd = settings[CROWD] == true;
+    if numbers::switch(ui, theme, CROWD_WORDS, crowd) {
+        run_action(state, "flood.limits", json!({ CROWD: !crowd }), None);
+    }
     numbers::form(ui, theme, state, "flood.limits", json!({}), settings, &LIMITS);
     ui.add_space(theme.spacing_lg);
     widgets::subsection_label(ui, theme, t("flood.allowances_title"));
@@ -185,6 +193,7 @@ mod tests {
         for n in LIMITS {
             assert!(limits.contains(&n.field.to_string()), "flood.limits takes {}", n.field);
         }
+        assert!(limits.contains(&CROWD.to_string()), "flood.limits takes the switch {CROWD}");
         assert_eq!(names("flood.connections"), MOST.map(|n| n.field));
         let allowance = names("flood.allowance");
         for f in ["tier"].into_iter().chain(ALLOWANCE.map(|n| n.field)) {

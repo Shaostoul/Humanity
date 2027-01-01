@@ -74,7 +74,7 @@ const MOCK = `(() => {
   const tier = { sign_ins_per_minute: 6, messages_per_minute: 30 };
   const answers = { 'alerts.list': alerts, 'federation.list': fed,
     'flood.status': { room: { connected: 1034, found: 4100, by: 'memory' }, attack: { on: false, why: 'Nothing unusual in the last five minutes.' }, slots: { newcomers: 2, known: 5, opening: 1, max: 1000, reserved: 200 }, counts: {}, settings: { attack: 'auto', reserved_percent: 20, known_after_days: 30, allowances: { new: tier, member: tier } } },
-    'line.status': { rules: { people: 200, address_share_percent: 10, friends_share_percent: 0, turn_seconds: 120, kept_minutes: 5, idle_minutes_in_line: 15, idle_minutes_always: 0, staff_go_ahead: true, members_go_ahead: false }, in_world: 200, waiting: 1356, freed: 12, people_now: 104 },
+    'line.status': { asks: { of: 52, first: [{ who: 'a1', name: 'Mia', found: 'X, @humanity', at: Math.floor(now / 1000) - 7200 }, { who: 'b2', name: '', found: '<b>Reddit</b>', at: Math.floor(now / 1000) - 90 }] }, rules: { verified_only: true, people: 200, address_share_percent: 10, friends_share_percent: 0, turn_seconds: 120, kept_minutes: 5, idle_minutes_in_line: 15, idle_minutes_always: 0, staff_go_ahead: true, members_go_ahead: false }, in_world: 200, waiting: 1356, freed: 12, people_now: 104 },
     'homes.status': { rules: { open: false, may_reset: true, map: false, away_days: 30 } },
     'traffic.status': { rules: { allowance_gb: 3000, begins_on: 1, count_incoming: false }, used_gb: 1512.3, percent: 50.4, ends: '2027-01-01', lasts: 'until', until: '2026-12-28', person_kb_s: 7.9, counts: 'machine', people: 104 },
     'channels.list': { server_keep_minutes: 525600, channels: [{ id: 'announcements', name: 'announcements', read_level: 'anyone', post_level: 'mods' }, { id: 'lounge', name: 'lounge', read_level: 'members', post_level: 'members', max_chars: 4000, keep_minutes: 30 }] },
@@ -85,7 +85,7 @@ const MOCK = `(() => {
   const stats = { user_count: 41, online_count: 3, total_messages: 12345, message_count_24h: 88, db_size_bytes: 44 << 20, upload_size_bytes: 300 << 20, uptime_seconds: 8239, hourly_messages: [{ hour: 3, count: 12 }, { hour: 20, count: 40 }, { hour: 23, count: 1 }],
     top_channels: [{ channel: 'global', count: 900 }], recent_joins: [{ name: 'Mira', role: 'member', joined_at: '2026-12-21 20:14:03' }, { name: null, role: 'verified', joined_at: '2026-12-20 01:00:00' }], queue: { behind: 3, size: 256, skips: 2 }, world_unread: { what: 'left_out', count: 2 }, game_players: 1, game_entities: 210, game_time_scale: 24,
     system: { version: 'b14c3e8', watchdog_state: 'up', disk: { used_pct: 84, used_bytes: 33e9, total_bytes: 40e9, avail_bytes: 7e9 }, backup: { newest_age_secs: 700, newest_size_bytes: 52428800, count: 48 } }, continuous_backup: { state: 'up_to_date', words: 'Every change is at https://public.guide.' } };
-  const flood = answers['flood.connections'] = answers['flood.status']; // answered with what is in force then
+  const flood = answers['flood.connections'] = answers['flood.limits'] = answers['flood.status']; // answered with what is in force then
   const say = (v, status) => Promise.resolve(new Response(JSON.stringify(v), { status: status || 200 }));
   window.fetch = (u, i) => {
     const at = String(u && u.url || u).replace(location.origin, ''), body = i && i.body ? JSON.parse(i.body) : {};
@@ -94,6 +94,7 @@ const MOCK = `(() => {
     if (at === '/api/admin/actions') return say(${JSON.stringify(REGISTRY)});
     if (at === '/api/admin/actions/run') { sent.push([body.action, JSON.parse(body.inputs), body.confirm]);
       if (body.action === 'flood.connections') flood.settings.connections = JSON.parse(body.inputs).most;
+      if (body.action === 'flood.limits') Object.assign(flood.settings, JSON.parse(body.inputs));
       return say({ ok: true, message: 'Done by the server.', data: answers[body.action] || answers[body.action.split('.')[0] + '.list'] }); }
     if (at === '/api/admin/backups') { sent.push(['backups ' + body.action, body.params ? JSON.parse(body.params) : {}]); return say({ ok: true, status: backups }); }
     return real(u, i);
@@ -217,6 +218,19 @@ test("an action's form asks for what it needs and its confirm word, then sends w
   assert.deepStrictEqual(await go(['5', 'WIPE']), ['Done by the server.', [['system.wipe', { count: 5, quiet: true }, 'WIPE']]]);
 });
 
+test('an admin reads who asks to be let into the shared world and lets one in, or takes them off the list', { skip }, async () => {
+  const p = await open(1280), L = EN.line_admin;
+  const rows = await p.until(() => { const r = [...document.querySelectorAll('#line-view .srv-row')].filter((e) => e.querySelector('strong')); return r.length && r.map((e) => [...e.children].map((c) => c.textContent)); }, null, 'the list');
+  assert.deepStrictEqual(rows, [['Mia', '2 h ago', 'X, @humanity', L.ask_let_in, L.ask_away], [L.ask_nameless, '1 min ago', '<b>Reddit</b>', L.ask_let_in, L.ask_away]], 'their own words, never as markup');
+  const all = await p.run(() => document.getElementById('line-view').textContent);
+  assert.ok(all.includes(L.asks_title.replace('{{n}}', '52')) && all.includes(L.asks_more.replace('{{n}}', '50')), all);
+  for (const [name, label, action, who] of [['Mia', L.ask_let_in, 'line.let_in', 'a1'], [L.ask_nameless, L.ask_away, 'line.ask_away', 'b2']]) {
+    const sent = await p.run(async ([n, w]) => { window.__sent.length = 0; const row = [...document.querySelectorAll('#line-view .srv-row')].find((e) => e.firstChild.textContent === n);
+      [...row.querySelectorAll('button')].find((b) => b.textContent === w).click(); await new Promise((r) => setTimeout(r, 300)); return window.__sent.map((s) => s.slice(0, 2)); }, [name, label]);
+    assert.deepStrictEqual(sent, [[action, { who }]]);
+  }
+});
+
 test('a phone holds the page with everything open', { skip }, async () => {
   const p = await open(412);
   const over = await p.run(async () => {
@@ -253,4 +267,18 @@ test('the owner sees how many the server found room for, and fixes that number o
   assert.deepStrictEqual(await now(), [F.room_title, fixed('9,000'), F.room_over, [F.room_fix, F.room_let_it]]);
   assert.deepStrictEqual(await act(F.room_let_it), [{ most: 0 }]);
   assert.deepStrictEqual((await now())[3], [F.room_fix, 'Fix it at 4,100']);
+});
+
+// The app's panel has the same switch (server_settings/flood.rs `CROWD`).
+test('the switch for many people behind one address is off, says what it costs, and sends only itself', { skip }, async () => {
+  const p = await open(1280);
+  const press = () => p.run((w) => { window.__sent.length = 0; [...document.querySelectorAll('#flood-view label')].find((l) => l.textContent === w).querySelector('input').click(); }, EN.flood.crowd_at_one_address);
+  const now = () => p.run((w) => { const i = [...document.querySelectorAll('#flood-view label')].find((l) => l.textContent === w).querySelector('input');
+    return [i.checked, window.__sent.filter((s) => s[0] === 'flood.limits').map((s) => s[1])]; }, EN.flood.crowd_at_one_address);
+  assert.deepStrictEqual(await now(), [false, []]);
+  for (const on of [true, false]) {
+    await press();
+    await new Promise((r) => setTimeout(r, 200));
+    assert.deepStrictEqual(await now(), [on, [{ crowd_at_one_address: on }]], 'the page shows what the server holds then');
+  }
 });

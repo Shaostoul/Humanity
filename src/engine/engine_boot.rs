@@ -233,6 +233,10 @@ impl EngineState {
         gui_state.player.save_slot = boot_slot;
         // No identity here but a kept copy of one: the first screen offers it back (2026-12-01).
         crate::gui::widgets::identity_restore::on_start(&mut gui_state);
+        // The last run stopped unexpectedly and nobody was told (a person's own start only: a script's says nothing).
+        if opts.services && !crate::engine::launch_focus::launch_in_background() {
+            crate::gui::pages::crash::on_start(&gui_state);
+        }
         // The protected setup has its own file, read whether or not config.json exists or reads (10h).
         gui_state.chat.protected.setup = crate::config::AppConfig::load_protected_setup();
         // ...and the game keeps that file itself while the base service writes config.json (piece 1b).
@@ -485,6 +489,7 @@ impl EngineState {
             door_slab_mat: None,
             door_glass_mat: None,
             door_pane_mats: Default::default(),
+            door_leaf_mats: Default::default(),
             door_energy_open_mat: None,
             door_energy_locked_mat: None,
             door_nanowall_mat: None,
@@ -519,6 +524,7 @@ impl EngineState {
             showroom_last_backdrop: usize::MAX,
             cosmetics: Vec::new(),
             showroom_return_pos: Vec3::new(0.0, 1.7, 0.0),
+            showroom_return_look: (0.0, 0.0),
             cursor_free: false,
             ui_ipc: None,
             homestead_layout: None,
@@ -672,6 +678,7 @@ impl EngineState {
             construction_history: ConstructionHistory::default(),
             live_publisher: None,
             movie: None,
+            flying: None,
             astral: None,
             photo: None,
             photo_things: Default::default(),

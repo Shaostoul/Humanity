@@ -395,6 +395,8 @@ the world first opens is used when it opens, and otherwise needs a restart.
   ship is attacked, by what, how strong and for how long; where; what a person can do about it without
   fighting; and the guns that guard it. Each file says what its numbers are.
 - **`data/combat/hit_feel.ron`**: how a hit feels (2.10), read again as soon as it is saved.
+- **`data/combat/places.ron`**: where guns fire and a person may be hurt ([combat-on-two-rings.md](combat-on-two-rings.md) P1).
+- **`data/combat/shots.ron`**: how each marksmanship gun behaves: rounds a minute, magazine, reload, spread and kick, each number with its source (combat-on-two-rings.md R1).
 - **Hardcoded today** (`ai/mod.rs`, `combat/mod.rs`): how far a creature notices and
   reaches, bite damage and cooldown, corpse decay, bare hands' 3 damage and 1.5 m, the 0.8 s swing.
   [loadouts.md](loadouts.md) rung 8 moves the strike numbers to data.

@@ -904,6 +904,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         }
         Some(v)
     };
+    if let Some(how) = grab("stop_badly") {
+        crate::crash::stop_badly(&how);
+    }
     // Plant only when BOTH keys are present; a cam-only request just moves
     // the camera (the perpetual-showcase auto-seed owns default planting).
     if let (Some(tower), Some(plant)) = (grab("tower"), grab("plant")) {
@@ -1315,6 +1318,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             }
             log::info!("Showcase: {verb} -> {on}");
         }
+    }
+    // {"skin_smoothness":"2"}: times the points of data/characters/finer.ron, "auto" is Settings.
+    if let Some(t) = grab("skin_smoothness") {
+        state.animation.smooth_pin = t.trim().parse::<f32>().ok().map(|v| v.clamp(0.0, crate::config::SKIN_SMOOTHNESS_MAX));
+        log::info!("Showcase: skin_smoothness -> {:?}", state.animation.smooth_pin);
     }
     // {"single_hairs":"off"}: a level's id pins it, "auto" is Settings (engine/single_hairs.rs).
     if let Some(t) = grab("single_hairs") {
@@ -7170,7 +7178,7 @@ mod household_ipc_tests {
     //! its judge reads.
     use super::*;
     use crate::net::household::{GivenPermit, GivenState, HeldPermit, Household, Judged, PermitKey, Verdict};
-    use humanity_ship::door_panels::{neighbour_panel_placements, ship_panel_placements, PanelPlacement};
+    use humanity_ship::door_panels::{neighbour_panel_placements, panels_of_homes_round, ship_panel_placements, PanelPlacement};
     use humanity_ship::ship_structure::{OpenPlots, ShipStructure};
     use humanity_core::build_permission::Permit;
     use std::collections::BTreeSet;
@@ -7240,7 +7248,7 @@ mod household_ipc_tests {
         // Every door of `ship`, a neighbour's that opens for me three quarters open.
         let doors_of = |ship: &ShipStructure| -> Vec<(PanelPlacement, f32)> {
             let all = ship_panel_placements(ship);
-            let first_tail = all.len() - neighbour_panel_placements(ship).len();
+            let first_tail = all.len() - neighbour_panel_placements(ship).len() - panels_of_homes_round(ship).len();
             all.into_iter().enumerate().map(|(i, p)| { let f = if i >= first_tail && !p.others_only { 0.75 } else { 0.0 }; (p, f) }).collect()
         };
         let doors = doors_of(&ship);

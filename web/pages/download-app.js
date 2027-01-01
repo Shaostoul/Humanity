@@ -34,12 +34,13 @@
     } catch (e) { return null; } // the cards' own links go to the newest release on GitHub
   }
 
-  /** Each card's link and line for the release: its own file's address and size. The phone app's parts show
-   *  only when the release carries it, by its exact name (never a test-signed one). */
+  /** Each card's link and line for the release: its own file's address and size. Only a list that lacks the phone app, by its
+   *  exact name (never a test-signed one), says it is not there; a server without a list does not know, and its cards keep the
+   *  links to the newest release (issue 232, 2026-12-31: public.guide said no release carried it). */
   function fillCards(release) {
     for (const card of document.querySelectorAll('[data-file]')) {
       const file = release && release.assets.find((a) => a && a.name === card.dataset.file);
-      if (card.id === 'card-android') for (const part of document.querySelectorAll('[data-when]')) part.hidden = (part.dataset.when === 'there') !== !!file;
+      if (release && card.id === 'card-android') for (const part of document.querySelectorAll('[data-when]')) part.hidden = (part.dataset.when === 'there') !== !!file;
       if (!file) continue;
       card.querySelector('a[href*="/releases/"]').href = 'https://github.com/Shaostoul/Humanity/releases/download/' + encodeURIComponent(release.tag) + '/' + encodeURIComponent(file.name);
       const line = card.querySelector('.dl-size');

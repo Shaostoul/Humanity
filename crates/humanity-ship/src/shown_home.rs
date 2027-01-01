@@ -53,6 +53,8 @@ pub struct ShownHome {
     pub design: HomeDesign,
     /// It as a part of the ship, for whoever walks in it (`Zones::fitted`): its body once more, with its place.
     pub zone: ShipZone,
+    /// Where its house stands, on its plot.
+    pub indoors: crate::indoors::Indoors,
     pub furniture: Vec<Shown>,
 }
 
@@ -85,7 +87,8 @@ impl ShownHome {
         };
         let furniture = theirs.all_instances().into_iter().filter(|i| stands(&i.zone)).filter_map(place).collect();
         let zone = ShipZone { id: plot.id.clone(), label: String::new(), purpose: "residence".into(), origin: plot.origin, body: design.body.clone() };
-        Some(ShownHome { n: NEXT.fetch_add(1, Ordering::Relaxed), plot: plot.id.clone(), design, zone, furniture })
+        let indoors = crate::indoors::Indoors::of(&design.body);
+        Some(ShownHome { n: NEXT.fetch_add(1, Ordering::Relaxed), plot: plot.id.clone(), design, zone, indoors, furniture })
     }
 
     /// The home shown on `plot` of `ship`, if one is.
@@ -168,7 +171,7 @@ mod tests {
     /// Seen red 2026-12-25 with the plain house drawn in its place: "r0-32-0: the walls they have, left: 25, right: 24".
     #[test]
     fn a_shown_home_stands_in_place_of_the_plain_one() {
-        use crate::door_panels::ship_panel_placements;
+        use crate::door_panels::{panels_of_homes_round, ship_panel_placements};
         use crate::neighbours::neighbour_view;
         use crate::wall_collision::ship_wall_segments;
         let mine = MachineHome::load(&data().join("machines/home.ron")).expect("the household's machines");
@@ -180,6 +183,7 @@ mod tests {
                 (view.on_plot(plot).expect("it stands").design.body.walls.len(), view.meshes().material_walls.iter().map(|w| w.0.len()).sum::<usize>())
             };
             let (plain, doors, solid) = (stands(&ship), ship_panel_placements(&ship), ship_wall_segments(&ship).len());
+            let aboard = doors.len() - panels_of_homes_round(&ship).len();
             // Theirs has one wall inside it less, one with a doorway.
             let mut design = HomeDesign::built_in(&ship.plots.iter().find(|p| p.id == plot).unwrap().kind).expect("a home's kind");
             let taken = design.body.walls.iter().position(|w| w.openings.len() == 1).expect("a wall with one doorway");
@@ -190,8 +194,14 @@ mod tests {
             assert_eq!(theirs.0, design.body.walls.len(), "{plot}: the walls they have");
             assert!(theirs.1 != plain.1 && ship_wall_segments(&ship).len() < solid, "{plot}: to the eye and to a body");
             let now = ship_panel_placements(&ship);
-            assert_eq!(now.len(), doors.len() + crate::door_panels::panel_placements(&design.body).len(), "{plot}: and their doors");
-            assert!(doors.iter().zip(&now).all(|(a, b)| a.center == b.center), "{plot}: after every other");
+            let inside = crate::door_panels::panel_placements(&design.body).len();
+            let on_it = |list: &[crate::door_panels::PanelPlacement]| {
+                let (lo, hi) = ship.plots.iter().find(|p| p.id == plot).unwrap().aabb();
+                list.iter().filter(|p| p.center.x > lo.x && p.center.x < hi.x && p.center.z > lo.z && p.center.z < hi.z).count()
+            };
+            assert_eq!(on_it(&now[aboard..]), inside, "{plot}: their doors and windows, in place of the plain home's ways in");
+            assert_eq!(on_it(&now[now.len() - inside..]), inside, "{plot}: the last of all");
+            assert!(doors[..aboard].iter().zip(&now).all(|(a, b)| a.center == b.center), "{plot}: after every other");
             ship.shown = None;
             assert_eq!(stands(&ship), plain, "{plot}: shown no longer");
         }
