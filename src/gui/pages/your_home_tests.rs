@@ -559,7 +559,7 @@ fn the_pages_controls_send_through_the_one_judge_with_the_views_version() {
     assert_eq!(state.homes.home_acts.queue, vec![warmer], "a degree warmer, then Set");
 }
 
-/// ONE PRESS LEADS YOU HOME (the operator, 2026-12-29: "I can't find my way to the home easily."): on this page and on Avatar, into the
+/// ONE PRESS LEADS YOU HOME (the operator, 2026-12-29: "I can't find my way to the home easily."): on this page and on the Game page, into the
 /// world with the way to your own front door, and the same button stops it. A guest, who has no home there, is offered no such thing, nor
 /// is anybody who is in no world yet.
 #[test]
@@ -574,13 +574,13 @@ fn take_me_home_leads_to_your_own_front_door() {
     let offered = |state: &mut GuiState| {
         let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(1200.0, 1000.0));
         let input = || egui::RawInput { screen_rect: Some(screen), ..Default::default() };
-        let pages: [fn(&egui::Context, &Theme, &mut GuiState); 2] = [draw, crate::gui::pages::avatar::draw];
+        let pages: [fn(&egui::Context, &Theme, &mut GuiState); 2] = [draw, crate::gui::pages::game::show];
         pages.map(|page| find_text_in_shapes(&ctx.run_pass(input(), |ctx| page(ctx, &theme, state)).shapes, t("your_home.take_me")).is_some())
     };
     state.build.ship_structure = Some(ship);
     assert_eq!(offered(&mut state), [false; 2], "in no world yet");
     state.world.world_entered = true;
-    assert_eq!(offered(&mut state), [true; 2], "on Your home and on Avatar");
+    assert_eq!(offered(&mut state), [true; 2], "on Your home and on the Game page");
 
     state.shell.active_page = GuiPage::YourHome;
     click_page(&ctx, &theme, &mut state, t("your_home.take_me"));

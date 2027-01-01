@@ -342,7 +342,7 @@ fn things(ui: &mut Ui, theme: &Theme, state: &mut GuiState, layout: &Layout, act
 }
 
 /// TAKE ME HOME (the operator, 2026-12-29: "I can't find my way to the home easily."): one press, and the Map's guide leads you through
-/// the world to your front door (maps/search.rs `guide_me`), by lift and tram where that is the way. On this page and on Avatar. Not
+/// the world to your front door (maps/search.rs `guide_me`), by lift and tram where that is the way. On this page and on the Game page. Not
 /// drawn for a guest, who has no home there, nor while you are in no world.
 pub(crate) fn take_me_home(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
     let Some(id) = state.build.ship_structure.as_ref().filter(|_| state.world.world_entered).and_then(|s| s.home_plot()).map(|p| format!("home:{}", p.id)) else { return };

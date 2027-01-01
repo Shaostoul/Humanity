@@ -6597,8 +6597,18 @@ fn snapshot_your_home_operator() {
     render_page_png("your_home_operator", 2560, 1440, |ctx, theme, state| {
         humanity_core::platform::device::set_phone_preview_here(Some(false));
         crate::gui::pages::your_home::tests::fill_operator_state(state, false);
+        in_their_world(state);
         crate::gui::pages::your_home::draw(ctx, theme, state);
     });
+}
+
+/// In the world, on a ship with a home of theirs, so the pages offer Take me home.
+fn in_their_world(state: &mut GuiState) {
+    if state.build.ship_structure.is_none() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        state.build.ship_structure = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).ok();
+    }
+    state.world.world_entered = true;
 }
 
 /// The same home with every grow machine planted (each place by a fixed rule: most growing, a
@@ -7153,6 +7163,24 @@ fn snapshot_game() {
     game_png("game_owner_offered", (1707, 960, plain), Some(here.clone()), offered);
     game_png("game_owner_has", (1707, 960, plain), Some(here), has);
     game_png("game_own_world", (1280, 900, plain), Some(Place::Own("My Homestead".into())), operator_answers()[1].clone());
+}
+
+/// The Game page opened from inside the world you are in, where you have a home: Take me home beside the title.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_game_in_world() {
+    use crate::gui::pages::{game, showroom, where_you_live as wyl};
+    wyl::reset_draft();
+    game::places::set_own_home(Some("My Homestead"));
+    let (ws, _sent) = crate::net::ws_client::WsClient::recording();
+    let ws = std::cell::RefCell::new(Some(ws));
+    render_page_png("game_in_world", 1707, 960, |ctx, theme, state| {
+        if let Some(ws) = ws.borrow_mut().take() {
+            showroom::tests::make_operator(state, ws);
+        }
+        in_their_world(state);
+        game::show(ctx, theme, state);
+    });
 }
 
 /// The Game page for somebody who has not played yet, the kinds of home behind the gear of the world they can make.
