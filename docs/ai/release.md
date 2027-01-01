@@ -220,26 +220,25 @@ ship` pushes only to `origin`; the local `forge` remote is
 setup no longer applies: a pull mirror refuses pushes). Health: `just brief`'s MIRROR row. It once
 vanished for eight weeks unseen: `docs/admin/forgejo-setup.md`.
 
-## The www address (prepared 2027-01-01, not switched on)
+## The www address (on both servers since 2027-01-01)
 
-`scripts/nginx/humanity.conf` sends `www.<domain>` on to the address without www, the page kept. Nobody gets there until two
-things are done, in this order, for each server:
+`www.<domain>` sends people on to the address without www, the page kept, with and without HTTPS. Nothing of the site is served under it. Both servers
+have the two blocks of `scripts/nginx/humanity.conf` (public.guide, which has no front door on port 443, with `listen 443 ssl` in the place of
+`listen 127.0.0.1:8443 ssl proxy_protocol`), and both certificates name www.
 
-1. **The name.** At the company the domain is registered with: a record `www` pointing to the same address as the domain itself (an A
-   record, and an AAAA one if the domain has one). Only the operator can do this. `nslookup www.<domain>` shows when it is there.
-2. **The certificate.** It has to name www too, else a browser shows a warning, and one that has been on our site before lets nobody past it. On
-   the server, after the record is there (before it the whole order fails, and the old certificate stays as it is), with EVERY name the certificate has
-   now, or it loses one (`certbot certificates` lists them):
+**A new server asks for it by itself.** `scripts/provision-vps.sh` puts `www.<domain>` on the certificate as soon as it points where `chat.<domain>`
+points. Where it does not, it says so and goes on; add the record and run it again. So with a new domain three records are made at once, all to the same
+address: the domain, `chat` and `www` (and `turn` where the server forwards calls).
 
-   ```bash
-   certbot certonly --webroot -w /var/www/letsencrypt --cert-name united-humanity.us --expand -d united-humanity.us -d chat.united-humanity.us -d turn.united-humanity.us -d www.united-humanity.us
-   systemctl reload nginx
-   ```
+**By hand, on a server that runs,** the record comes first (before it the whole order fails, and the old certificate stays as it is), then the certificate
+with EVERY name it has now, or it loses one (`certbot certificates` lists them):
 
-   The site stays up meanwhile, and renewals keep the name. On public.guide: `--cert-name public.guide`, its two names and `www.public.guide`.
+```bash
+certbot certonly --webroot -w /var/www/letsencrypt --cert-name <domain> --expand -d <domain> -d chat.<domain> -d www.<domain>
+systemctl reload nginx
+```
 
-The nginx file itself reaches a server by hand, as every change to it does (copy, `nginx -t`, reload). `HUMANITY_CERT_EXTRA=www.<domain>` in
-`/opt/Humanity/node.env` makes a server set up anew ask for the name by itself.
+Between the two, whoever has been on the site before and types www gets a warning that no browser lets them past, so do them right after each other.
 
 ## The server's copy of each release (the mirror)
 
