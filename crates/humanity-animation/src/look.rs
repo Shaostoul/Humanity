@@ -2068,6 +2068,12 @@ fn grow_hair(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton, we
         let out = outward(&at, &gar.cloth());
         let left_out = |i: usize| left_out[gi].get(i) == Some(&true);
         under.extend((0..at.len()).filter(|&i| out[i] != Vec3::ZERO && !left_out(i)).map(|i| (at[i], out[i].normalize_or_zero())));
+        // (Where a large body stretches the cloth its points are centimetres apart: the middles of its faces count too.)
+        under.extend(gar.cloth().iter().filter(|t| !t.iter().any(|&k| left_out(k as usize))).filter_map(|t| {
+            let [a, b, c] = t.map(|k| at[k as usize]);
+            let long = a.distance(b).max(b.distance(c)).max(c.distance(a));
+            (long > 0.015 * scale).then(|| ((a + b + c) / 3.0, (b - a).cross(c - a).normalize_or_zero())).filter(|x| x.1 != Vec3::ZERO)
+        }));
     }
     under.retain(|(p, _)| p.y > head.y - 0.9 * scale);
     let lies_on: Vec<Vec3> = under.iter().map(|(p, _)| *p).collect();

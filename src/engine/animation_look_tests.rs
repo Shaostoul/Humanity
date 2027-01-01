@@ -2133,6 +2133,44 @@ fn pores_and_creases_lie_where_the_face_has_them() {
     }
 }
 
+/// LONG HAIR LIES ON THE SHIRT (operator, 2026-12-29: "Seems the hair and body 3D models don't want to touch"; 2026-12-28: "With a large
+/// bust size the long hair clips through the shirt"): past the shoulders the nearest tenth of it is within a centimetre of what is worn, and next to none of it is inside, at the
+/// fullest hair and at both ends of the chest. With the hair as far off the body as off the head it is red.
+#[test]
+fn long_hair_lies_on_the_shirt_and_not_in_it() {
+    let lib = read_library(&repo_data()).unwrap();
+    let mut off = lib.clone();
+    off.look.as_mut().unwrap().hair.lies.mm = (100.0, 100.0);
+    let bi = body_index(&lib, "female");
+    let worn = garments(&lib, &["female_casualsuit02", "hair_long_straight"]);
+    // The nearest tenth and the middle of the hair past the shoulders over the shirt, metres, and the share of it inside.
+    let lies = |lib: &CharacterLibrary, detail: &std::collections::BTreeMap<String, f32>| -> (f32, f32, f32) {
+        let m = build(lib, bi, detail, &worn, true, true);
+        let of = |g: usize| m.parts.iter().zip(&m.model.primitives).filter(move |(p, _)| matches!(p, Part::Garment(k) | Part::Legs(k) if *k == g)).map(|x| x.1);
+        let shirt: Vec<(Vec3, Vec3)> = of(worn[0]).flat_map(|p| &p.vertices).map(|v| (Vec3::from(v.position), Vec3::from(v.normal).normalize_or_zero())).collect();
+        let shirt = humanity_animation::hair::Under::new(shirt);
+        let neck = m.skeleton.rest_position(m.skeleton.joint_by_role(&lib.humanoid, "neck").unwrap()).y;
+        // (Two points to a ring, the strip's two sides: its middle.)
+        let mut high: Vec<f32> = of(worn[1]).flat_map(|p| p.vertices.chunks_exact(2)).map(|v| (Vec3::from(v[0].position) + Vec3::from(v[1].position)) * 0.5).filter(|p| p.y < neck - 0.06).filter_map(|p| shirt.below(p)).map(|x| x.0).filter(|h| *h < 0.1).collect();
+        high.sort_by(f32::total_cmp);
+        assert!(high.len() > 300, "{} places past the shoulders", high.len());
+        (high[high.len() / 10], high[high.len() / 2], high.iter().filter(|h| **h < -0.001).count() as f32 / high.len() as f32)
+    };
+    let mut bad = Vec::new();
+    for size in [-1.0, 0.0, 1.0] {
+        for volume in [0.0, 1.0] {
+            let detail: std::collections::BTreeMap<String, f32> = [("breast_size".to_string(), size), ("hair_volume".to_string(), volume)].into();
+            let (now, was) = (lies(&lib, &detail), lies(&off, &detail));
+            let said = format!("chest {size}, fullness {volume}: nearest tenth {:.1} mm, middle {:.1}, inside {:.3}; as far off as off the head {:.1}, {:.1}, {:.3}", now.0 * 1e3, now.1 * 1e3, now.2, was.0 * 1e3, was.1 * 1e3, was.2);
+            eprintln!("{said}");
+            if now.0 > 0.010 || now.2 > 0.01 || (volume == 1.0 && was.0 < 0.010) {
+                bad.push(said);
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
 /// LIGHT THROUGH HAIR (docs/design/bodies-from-bones.md): every point of somebody's hair is told how much light reaches it, in the
 /// words the shaders read, with its own direction kept; the top of a head has the light from above and none through the
 /// head, and brows, lashes, skin and clothes are told nothing.

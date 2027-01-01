@@ -21,6 +21,8 @@ const STUB: f32 = 0.16;
 const STUB_M: f32 = 0.016;
 /// How far inside the hairline the coat of a trimmed style ends, millimetres.
 const COAT_ENDS_MM: f32 = 5.0;
+/// How much of its side to side a wave goes in and out.
+const WAVES_OUT: f32 = 0.35;
 /// Short strips along the hairline, so that it does not start all at once.
 const FINE: u32 = 170;
 /// How many more stand where a parting meets the forehead. (Taken out of those, they left gaps at the nape, 2026-12-26.)
@@ -508,6 +510,8 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer, far
         let lift = if coat { 0.0 } else { (stand + (1.0 - stand) * k.lift) * (1.0 - flat) * (1.0 - 0.8 * near) };
         let rank = y.max(0.0).powf(1.2);
         let over = if coat { 0.0015 } else { 0.003 + k.rise * 0.001 * full * (1.0 - flat) * (0.35 + 0.65 * rank) * (0.6 + 0.4 * dice.next()) };
+        // Past the jaw the fullness of the head is no more: hair lies on the shoulders, the locks from higher up on the others.
+        let lies = ((r.lies.mm.0 + (r.lies.mm.1 - r.lies.mm.0) * rank) * 0.001 + coil * if k.wave > 0.5 { WAVES_OUT } else { 1.0 }).min(over);
         // (The fine hairs of the hairline lie every way: nobody combs them.)
         let stray = if coat { 0.0 } else if root.kind == Kind::Fine { frizz + 0.06 } else { frizz };
         let mut d = (n * lift + comb * (1.0 - lift) + dice.way() * if coat { 0.1 } else { frizz }).normalize_or_zero();
@@ -518,8 +522,12 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer, far
         let mut s = 0.0;
         let mut line = vec![(p, n, 0.0f32)];
         let mut trimmed = false;
+        // How many pieces it is drawn in, and whether it lies on something: there it goes in short steps, and is drawn in shorter
+        // pieces. In long ones it went straight through a shirt's round back (seen 2026-12-28).
+        let (mut cuts, mut on) = (0.0, false);
         while s < goes - 1.0e-6 {
-            let step = (goes - s).min(if s < 0.12 { (goes / 4.0).clamp(0.012, 0.022) } else { 0.045 });
+            let step = (goes - s).min(if s < 0.12 { (goes / 4.0).clamp(0.012, 0.022) } else if on { 0.02 } else { 0.045 });
+            cuts += if s < 0.12 { 1.0 } else if on { step / 0.03 } else { step / 0.045 };
             let fall = (1.0 - stand) * (step / k.soft).min(1.0) * (1.0 + 0.6 * s / goes);
             d = (d + Vec3::NEG_Y * fall + dice.way() * (stray * step / 0.03)).normalize_or_zero();
             let from = p;
@@ -531,10 +539,17 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer, far
                 to.z += way * ((there - to.z) * way).clamp(0.0, step * 0.8);
             }
             let mut out = line[line.len() - 1].1;
+            on = false;
             if let Some((high, faces)) = who.under.below(to) {
+                let over = over + (lies - over) * smooth((who.head.y - to.y) / (r.lies.over_cm * 0.01 * size)) * (1.0 - stand);
                 let want = (over * (s / (0.025 + 0.055 * near)).min(1.0)).max(over.min(0.003 * near));
+                on = high < want + 0.03;
                 if high < want {
                     to += faces * (want - high);
+                    // (Over something round the way out turns: once more from there.)
+                    if let Some((high, faces)) = who.under.below(to).filter(|x| x.0 < want) {
+                        to += faces * (want - high);
+                    }
                 }
                 out = out.lerp(faces, 0.6).normalize_or_zero();
                 // On a shoulder it slides to the front or to the back.
@@ -594,7 +609,7 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer, far
             Kind::Hair => k.columns[(dice.next() * k.columns.len() as f32) as usize % k.columns.len()],
         };
         let tip = TIP * if level.is_some() || at > 0.8 { 0.2 } else { 1.0 };
-        let pieces = (line.len() - 1).max((turns * k.per).ceil() as usize);
+        let pieces = (cuts.ceil() as usize).clamp(1, line.len() - 1).max((turns * k.per).ceil() as usize);
         let springs = r.single.springs.side(column);
         let tall = if springs > 0 { r.single.springs.tall_mm * 0.001 * size } else { 0.0 };
         // A strip wider than it is long shows as a block at the hairline: short hair is narrow too. (Not springs: how wide
@@ -690,7 +705,7 @@ fn draw(s: &Strip, pieces: usize, columns: u32, middle: Vec3, hair: &mut Hair) {
             let turn = s.start + s.turns * f * std::f32::consts::TAU;
             // The curl comes in over the first 3 cm; a wave goes side to side more than in and out.
             let wide = s.coil * smooth(want / 0.03);
-            let mid = at + o * (turn.cos() * wide * if s.waves { 0.35 } else { 1.0 }) + across * (turn.sin() * wide);
+            let mid = at + o * (turn.cos() * wide * if s.waves { WAVES_OUT } else { 1.0 }) + across * (turn.sin() * wide);
             (mid, o, across, turn, f)
         })
         .collect();
