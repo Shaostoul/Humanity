@@ -31,7 +31,8 @@ fn ways_a_walk_is_never_sent_back() {
                 for aside in [0.0, -0.4, 0.4] {
                     let p = w[0] + on * gone + Vec3::new(-on.z, 0.0, on.x) * aside;
                     let more = length(&low.walk(p, b).expect("a way")) - (left - gone) - aside.abs();
-                    if more > 0.1 {
+                    // (From beside the slant past a pod the step back goes straight across the yard, half a metre more.)
+                    if more > if aside == 0.0 { 0.1 } else { 0.5 } {
                         worst.push((more, p, aside));
                     }
                 }
