@@ -108,6 +108,7 @@ mod tests {
             strip_half_m: 20.0,
             eye_m: 1.7,
             roof_m: 300.0,
+            hall: [0.0; 4],
         };
         let at = |i: u32, k: f32| {
             let a = i as f32 * 0.1 / 97.0 * std::f32::consts::TAU;
