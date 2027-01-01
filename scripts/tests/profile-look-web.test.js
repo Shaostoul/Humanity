@@ -72,9 +72,9 @@ test("the side list is the app's: its panel, the title, the groups in their colo
   assert.match(rule(CSS, '#profile-sidebar > h1'), /font-size:\s*var\(--text-xl\)/, 'at the heading size');
 
   const groups = [...BODY.matchAll(/<div class="hos-section-nav (\w+)">\s*<div class="hos-section-nav-group"[^>]*>(\w+)<\/div>([\s\S]*?)<\/div>/g)];
-  assert.deepEqual(groups.map((g) => [g[2], g[1]]), [['PRIVATE', 'danger'], ['PERSONAL', 'accent'], ['PUBLIC', 'success']], 'the app\'s groups in its colours');
+  assert.deepEqual(groups.map((g) => [g[2], g[1]]), [['PUBLIC', 'success'], ['PRIVATE', 'danger']], 'the app\'s groups in its colours');
   const parts = groups.map((g) => [...g[3].matchAll(/data-tab="([^"]+)"/g)].map((m) => m[1]));
-  assert.deepEqual(parts, [['body', 'personal-details', 'notes'], ['profile', 'interests', 'skills'], ['social', 'streaming']], 'each part in its group');
+  assert.deepEqual(parts, [['you', 'social', 'streaming'], ['interests', 'skills', 'personal-details', 'notes', 'body']], 'what others see first, measurements last');
 
   // The shared side list (widgets::section_nav).
   assert.match(rule(THEME, '.hos-section-nav.danger'), /--nav-tint:\s*var\(--nav-red\)/, 'private in the app\'s red');
@@ -103,7 +103,7 @@ test("a part is the app's: the title at the title size, cards of rows, two colum
   assert.match(rule(CSS, '.prof-title'), /font-size:\s*var\(--text-3xl\)/, 'a part\'s title at the title size');
   assert.match(rule(CSS, '.prof-small'), /font-size:\s*var\(--text-sm\);\s*color:\s*var\(--text-muted\)/, 'where its words go, small and muted');
   assert.match(rule(CSS, '#profile-main'), /padding:\s*var\(--card-padding\);\s*background:\s*var\(--bg-panel\)/, 'in the panel colour with the card padding');
-  for (const id of ['body', 'personal-details', 'notes', 'profile', 'interests', 'skills', 'social', 'streaming']) {
+  for (const id of ['you', 'social', 'streaming', 'interests', 'skills', 'personal-details', 'notes', 'body']) {
     assert.match(part(id), /<h2 class="prof-title"/, id + ' has its title');
   }
   assert.deepEqual([...part('body').matchAll(/<h3 class="hos-card-title"[^>]*>([^<]+)<\/h3>/g)].map((m) => m[1]), ['General', 'Hair', 'Clothing Measurements'], 'Body & Measurements\' cards are the app\'s');

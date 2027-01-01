@@ -5435,7 +5435,6 @@
     "found_submit": "Dirikan",
     "found_submit_hint": "Menandatangani pendiriannya dengan kunci Anda. Anda menjadi pemiliknya.",
     "found_title": "Dirikan organisasi",
-    "intro": "Kelompok yang mengurus dirinya sendiri: anggota, peran, undangan, daftar anggota, dan riwayat setiap perubahan. Disimpan di perangkat para anggota, tidak pernah di server; setiap perubahan sampai kepada para anggota sebagai pesan terenkripsi.",
     "invite_days": "Hari untuk menjawab",
     "invite_days_hint": "Berapa lama undangan tetap terbuka.",
     "invite_key": "Kunci orang itu",
@@ -5489,12 +5488,10 @@
     "no_name": "Nama tidak diberikan",
     "no_open_invites": "Tidak ada undangan yang menunggu.",
     "no_perms": "Tanpa izin khusus: anggota biasa.",
-    "none_yet": "Anda belum ada di organisasi mana pun. Dirikan satu, atau buka undangan yang dikirim seseorang kepada Anda.",
     "not_applied": "Tidak diterapkan: {{why}}",
     "not_member": "Anda bukan anggota",
     "not_now": "Nanti saja",
     "not_now_hint": "Membiarkan undangan tanpa jawaban. Tidak ada yang dikirim.",
-    "open_button": "Buka teks",
     "open_button_hint": "Tempel undangan, persetujuan, atau pembaruan yang dikirim seseorang kepada Anda.",
     "open_chat": "Buka chat",
     "open_chat_hint": "Membuka chat organisasi ini di halaman Chat, dengan pengumuman di bagian atasnya.",
@@ -5503,7 +5500,6 @@
     "open_invites": "Menunggu jawaban",
     "open_submit": "Buka",
     "open_submit_hint": "Memeriksa setiap tanda tangan di teks itu dan menambahkan yang baru.",
-    "open_title": "Buka teks",
     "opened": {
       "one": "{{n}} perubahan baru ditambahkan.",
       "other": "{{n}} perubahan baru ditambahkan."
@@ -5611,9 +5607,6 @@
       "one": "{{n}} perubahan bertanggal lebih maju dari jam komputer ini dan menunggu.",
       "other": "{{n}} perubahan bertanggal lebih maju dari jam komputer ini dan menunggu."
     },
-    "web_identity": "Buka dulu kunci identitas Anda di Chat: semua di sini ditandatangani dengan kunci Anda.",
-    "web_your_key": "Kunci Anda, untuk orang yang ingin mengundang Anda",
-    "web_your_key_hint": "Menyalin kunci publik Anda supaya pengurus bisa mengundang Anda.",
     "withdraw": "Tarik kembali",
     "withdraw_hint": "Membatalkan undangan ini sebelum diterima.",
     "you": "Anda"

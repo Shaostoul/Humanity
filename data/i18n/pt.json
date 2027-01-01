@@ -5436,7 +5436,6 @@
     "found_submit": "Criar",
     "found_submit_hint": "Assina a fundação com a sua chave. Você passa a ser titular.",
     "found_title": "Criar uma organização",
-    "intro": "Um grupo que cuida de si mesmo: membros, funções, convites, uma lista de membros e um registro de todas as mudanças. Fica guardado nos aparelhos dos membros, nunca em um servidor; cada mudança chega aos membros como mensagem criptografada.",
     "invite_days": "Dias para responder",
     "invite_days_hint": "Por quanto tempo o convite fica aberto.",
     "invite_key": "Chave da pessoa",
@@ -5490,12 +5489,10 @@
     "no_name": "Nome não informado",
     "no_open_invites": "Nenhum convite esperando.",
     "no_perms": "Nenhuma permissão: um membro que faz parte.",
-    "none_yet": "Você ainda não está em nenhuma organização. Crie uma ou abra um convite que alguém enviou a você.",
     "not_applied": "Não aplicado: {{why}}",
     "not_member": "Você não é membro",
     "not_now": "Agora não",
     "not_now_hint": "Deixar o convite sem resposta. Nada é enviado.",
-    "open_button": "Abrir um texto",
     "open_button_hint": "Colar um convite, uma resposta de aceite ou uma atualização que alguém enviou a você.",
     "open_chat": "Abrir o chat",
     "open_chat_hint": "Abre o chat desta organização na página Chat, com os comunicados no topo.",
@@ -5504,7 +5501,6 @@
     "open_invites": "Esperando resposta",
     "open_submit": "Abrir",
     "open_submit_hint": "Confere todas as assinaturas do texto e adiciona o que é novo.",
-    "open_title": "Abrir um texto",
     "opened": {
       "one": "{{n}} nova mudança adicionada.",
       "other": "{{n}} novas mudanças adicionadas."
@@ -5612,9 +5608,6 @@
       "one": "{{n}} mudança tem data adiantada em relação ao relógio deste computador e espera.",
       "other": "{{n}} mudanças têm data adiantada em relação ao relógio deste computador e esperam."
     },
-    "web_identity": "Primeiro desbloqueie sua identidade no Chat: tudo aqui é assinado com a sua chave.",
-    "web_your_key": "Sua chave, para quem quer convidar você",
-    "web_your_key_hint": "Copia sua chave pública, para que alguém que organiza possa convidar você.",
     "withdraw": "Retirar",
     "withdraw_hint": "Cancela este convite antes de ele ser aceito.",
     "you": "você"

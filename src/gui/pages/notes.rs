@@ -40,7 +40,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // identity, written on the frame they change. Locked, they cannot be read, and the page says so.
     notes_store::sync(state);
     if !notes_store::ready(state) {
-        draw_locked(ctx, theme);
+        draw_locked(ctx, theme, state);
         return;
     }
     draw_page(ctx, theme, state);
@@ -48,13 +48,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 }
 
 /// The page while the identity is locked: the notes open with it.
-fn draw_locked(ctx: &egui::Context, theme: &Theme) {
+fn draw_locked(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
         .show(root, |ui| {
             ui.label(RichText::new(t("notes.title")).size(theme.font_size_title).color(theme.text_primary()));
             ui.add_space(theme.spacing_sm);
-            widgets::alert(ui, theme, AlertKind::Info, t("notes.locked"));
+            crate::gui::locked::draw(ui, theme, state, t("notes.locked"));
         }));
 }
 

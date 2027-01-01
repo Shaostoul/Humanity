@@ -5504,7 +5504,6 @@
     "found_submit": "Gründen",
     "found_submit_hint": "Signiert die Gründung mit deinem Schlüssel. Du bekommst die Leitung.",
     "found_title": "Organisation gründen",
-    "intro": "Eine Gruppe, die sich selbst verwaltet: Mitglieder, Rollen, Einladungen, eine Mitgliederliste und eine Aufzeichnung jeder Änderung. Alles liegt auf den Geräten der Mitglieder, nie auf einem Server; jede Änderung erreicht die Mitglieder als verschlüsselte Nachricht.",
     "invite_days": "Tage für die Antwort",
     "invite_days_hint": "Wie lange die Einladung offen bleibt.",
     "invite_key": "Schlüssel der Person",
@@ -5558,12 +5557,10 @@
     "no_name": "Kein Name angegeben",
     "no_open_invites": "Keine Einladungen warten.",
     "no_perms": "Keine Berechtigungen: ein Mitglied, das dazugehört.",
-    "none_yet": "Du bist noch in keiner Organisation. Gründe eine oder öffne eine Einladung, die dir jemand geschickt hat.",
     "not_applied": "Nicht übernommen: {{why}}",
     "not_member": "Du bist kein Mitglied",
     "not_now": "Jetzt nicht",
     "not_now_hint": "Lässt die Einladung unbeantwortet. Es wird nichts gesendet.",
-    "open_button": "Text öffnen",
     "open_button_hint": "Füge eine Einladung, eine Annahme oder ein Update ein, das dir jemand geschickt hat.",
     "open_chat": "Chat öffnen",
     "open_chat_hint": "Öffnet den Chat dieser Organisation auf der Seite Chat. Dort stehen Ankündigungen oben.",
@@ -5572,7 +5569,6 @@
     "open_invites": "Warten auf Antwort",
     "open_submit": "Öffnen",
     "open_submit_hint": "Prüft jede Signatur im Text und fügt hinzu, was neu ist.",
-    "open_title": "Text öffnen",
     "opened": {
       "one": "{{n}} neue Änderung hinzugefügt.",
       "other": "{{n}} neue Änderungen hinzugefügt."
@@ -5680,9 +5676,6 @@
       "one": "{{n}} Änderung trägt eine Zeit, die nach der Uhr dieses Computers noch kommt, und wartet.",
       "other": "{{n}} Änderungen tragen eine Zeit, die nach der Uhr dieses Computers noch kommt, und warten."
     },
-    "web_identity": "Entsperre zuerst deine Identität im Chat: Hier wird alles mit deinem Schlüssel signiert.",
-    "web_your_key": "Dein Schlüssel, für jemanden, der dich einladen will",
-    "web_your_key_hint": "Kopiert deinen öffentlichen Schlüssel, damit dich jemand aus dem Organisationsteam einladen kann.",
     "withdraw": "Zurückziehen",
     "withdraw_hint": "Zieht diese Einladung zurück, bevor sie angenommen wird.",
     "you": "du"

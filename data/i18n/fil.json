@@ -5432,7 +5432,6 @@
     "found_submit": "Itatag",
     "found_submit_hint": "Pinipirmahan ang pagtatatag gamit ang susi mo. Ikaw ang magiging may-ari.",
     "found_title": "Magtatag ng organisasyon",
-    "intro": "Isang grupong nagpapatakbo sa sarili nito: mga miyembro, tungkulin, imbitasyon, listahan ng mga miyembro at rekord ng bawat pagbabago. Naka-save sa mga device ng mga miyembro, hindi kailanman sa server; nakakarating sa mga miyembro ang bawat pagbabago bilang naka-encrypt na mensahe.",
     "invite_days": "Ilang araw para sumagot",
     "invite_days_hint": "Kung gaano katagal nakabukas ang imbitasyon.",
     "invite_key": "Susi niya",
@@ -5486,12 +5485,10 @@
     "no_name": "Walang ibinigay na pangalan",
     "no_open_invites": "Walang naghihintay na imbitasyon.",
     "no_perms": "Walang pahintulot: miyembrong kasali lang.",
-    "none_yet": "Wala ka pa sa alinmang organisasyon. Magtatag ng isa, o buksan ang imbitasyong ipinadala sa iyo.",
     "not_applied": "Hindi natuloy: {{why}}",
     "not_member": "Hindi ka miyembro",
     "not_now": "Hindi muna",
     "not_now_hint": "Iwan ang imbitasyon nang walang sagot. Walang ipinapadala.",
-    "open_button": "Magbukas ng text",
     "open_button_hint": "I-paste ang imbitasyon, pagtanggap o update na ipinadala sa iyo.",
     "open_chat": "Buksan ang chat",
     "open_chat_hint": "Binubuksan ang chat ng organisasyong ito sa page na Chat, kung saan nasa itaas ang mga anunsyo.",
@@ -5500,7 +5497,6 @@
     "open_invites": "Naghihintay ng sagot",
     "open_submit": "Buksan",
     "open_submit_hint": "Sinusuri ang bawat pirma sa text at idinadagdag ang bago.",
-    "open_title": "Magbukas ng text",
     "opened": {
       "one": "Naidagdag ang {{n}} bagong pagbabago.",
       "other": "Naidagdag ang {{n}} bagong pagbabago."
@@ -5608,9 +5604,6 @@
       "one": "{{n}} pagbabago ang may petsang mas huli sa orasan ng computer na ito at naghihintay.",
       "other": "{{n}} pagbabago ang may petsang mas huli sa orasan ng computer na ito at naghihintay."
     },
-    "web_identity": "I-unlock muna ang pagkakakilanlan mo sa Chat: pinipirmahan gamit ang susi mo ang lahat ng nandito.",
-    "web_your_key": "Susi mo, para sa gustong mag-imbita sa iyo",
-    "web_your_key_hint": "Kinokopya ang pampublikong susi mo para maimbita ka ng isang organizer.",
     "withdraw": "Bawiin",
     "withdraw_hint": "Kina-cancel ang imbitasyong ito bago ito tanggapin.",
     "you": "ikaw"

@@ -46,6 +46,11 @@
 .hos-picture-card > .pic > img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .3s cubic-bezier(.2, .8, .3, 1); }
 .hos-picture-card > strong { padding: var(--space-sm) var(--space-sm) 0; font-size: var(--text-base); font-weight: 400; transition: color .2s; }
 .hos-picture-card > small { padding: var(--space-xs) var(--space-sm) var(--space-sm); font-size: var(--text-sm); color: var(--text-secondary); }
+/* Two or three large ones that DO something when pressed (a <button>, or a link), and name sizes to match: picture_cards.rs press. */
+.hos-picture-cards.large { grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); max-width: 760px; }
+.hos-picture-cards.large > .hos-picture-card > strong { font-size: var(--text-xl); }
+.hos-picture-cards.large > .hos-picture-card > small { font-size: var(--text-base); }
+:is(button, a).hos-picture-card { padding: 0; font: inherit; text-align: left; text-decoration: none; }
 .hos-picture-card > .tag { position: absolute; top: var(--space-sm); left: var(--space-sm); padding: 2px var(--space-sm); border-radius: var(--radius); background: color-mix(in srgb, var(--bg) 72%, transparent); font-size: var(--text-sm); }
 /* The light that follows the pointer (lively.js says where it is). */
 .hos-picture-card::before, .hos-lit::before {

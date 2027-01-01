@@ -893,6 +893,9 @@ function onIdentityConfirmed() {
     kpBtn.style.color = 'var(--success)';
   }
 
+  // Somebody who came from another page to sign in gets the way back to it (/shared/sign-in.js).
+  if (window.HosSignIn) HosSignIn.offerBack();
+
   // Launch onboarding wizard for first-time users, explains the identity
   // system in plain language and walks them through the recovery phrase backup.
   if (myIdentity && myIdentity.isNew) {

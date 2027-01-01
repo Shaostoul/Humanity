@@ -8,6 +8,9 @@
         history.replaceState(null, '', location.pathname);
         return;
       }
+      // "Restore from recovery phrase" on the welcome step, "I have an account" on a page that needs one: the
+      // chat opens its restore form (chat-ui.js openRestoreFromAddress), which a browser with no key is there for.
+      if (location.hash === '#restore') return;
       // Opened from a scanned device-link QR (fragment URL): stay here so the
       // chat app can import that identity, even on a fresh device with no key
       // yet. Do NOT bounce to the welcome page (it would drop the fragment).

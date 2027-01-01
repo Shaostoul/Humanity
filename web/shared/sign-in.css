@@ -1,0 +1,10 @@
+/* sign-in.js: the words over the two choices, and the bar in Chat that leads back. */
+.hos-sign-in { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-lg); margin: var(--space-lg) 0; }
+.hos-sign-in[hidden] { display: none; }
+.hos-sign-in > p { margin: 0; max-width: 42rem; font-size: var(--text-lg); color: var(--text); }
+.hos-sign-in > .hos-picture-cards { width: 100%; }
+#hos-sign-in-back {
+  position: fixed; z-index: var(--z-page-float); top: calc(var(--space-xl) * 3); left: 50%; transform: translateX(-50%);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-md);
+  max-width: calc(100vw - 2 * var(--space-md)); box-sizing: border-box; border-color: var(--accent);
+}

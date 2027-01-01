@@ -109,7 +109,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_md);
 
     if !stuff_store::ready(state) {
-        widgets::alert(ui, theme, AlertKind::Info, t("stuff.locked"));
+        crate::gui::locked::draw(ui, theme, state, t("stuff.locked"));
         return;
     }
     match &state.tools.stuff.problem {

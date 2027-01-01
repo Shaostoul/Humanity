@@ -7509,9 +7509,6 @@
   "notes": {
     "title": "Notas",
     "page_title": "Notas, HumanityOS",
-    "eli5_simple": "Escribe notas o lleva un registro diario. Se quedan en este navegador, [[cifradas|encryption]] con tu llave, y una nota que además bloqueas con una [[frase de contraseña|passphrase]] también necesita esa frase de contraseña.",
-    "eli5_expert": "Diario de dos modos: las notas y las entradas del registro forman una sola ficha por identidad en IndexedDB (humanity_notes), cifrada con AES-256-GCM bajo una llave HKDF-SHA-256 que sale de la semilla de tu identidad. Una nota también se puede bloquear con una frase de contraseña propia (PBKDF2-SHA-256 con 600 000 rondas, luego AES-256-GCM, mediante la Web Crypto API). Las entradas del registro llevan etiquetas y número de palabras.",
-    "page_hint_notes": "Tus notas. Escribe lo que quieras recordar: ideas, listas, planes. Bloquea una nota con una [[frase de contraseña|passphrase]] y solo tú podrás leerla.",
     "page_hint_log": "Tu diario personal. Escribe sobre tu día, sigue el hilo de tus pensamientos y repasa lo que has hecho. Solo tú puedes ver tus entradas.",
     "tab_notes_hint": "Muestra tus notas.",
     "locked": "Tus notas están bloqueadas. Desbloquea tu llave para verlas y cambiarlas.",
@@ -22948,7 +22945,6 @@
       "one": "{{n}} cambio espera otro anterior, del que depende, que todavía no ha llegado aquí. Si no llega, pide a cualquier integrante que comparta lo último.",
       "other": "{{n}} cambios esperan otros anteriores, de los que dependen, que todavía no han llegado aquí. Si no llegan, pide a cualquier integrante que comparta lo último."
     },
-    "intro": "Un grupo que se gestiona solo: integrantes, roles, invitaciones, lista de integrantes y registro de cada cambio. Se guarda en los dispositivos de sus integrantes, nunca en un servidor; cada cambio les llega como un mensaje cifrado.",
     "invite_days": "Días para responder",
     "invite_days_hint": "Cuánto tiempo sigue abierta la invitación.",
     "invite_key": "Su llave",
@@ -23002,12 +22998,10 @@
     "no_name": "Sin nombre",
     "no_open_invites": "No hay invitaciones pendientes.",
     "no_perms": "Sin permisos: solo forma parte de la organización.",
-    "none_yet": "Aún no perteneces a ninguna organización. Crea una o abre una invitación que alguien te envió.",
     "not_applied": "No se aplicó: {{why}}",
     "not_member": "No eres integrante",
     "not_now": "Ahora no",
     "not_now_hint": "Dejar la invitación sin responder. No se envía nada.",
-    "open_button": "Abrir un texto",
     "open_button_hint": "Pega una invitación, una aceptación o una actualización que alguien te envió.",
     "open_chat": "Abrir el chat",
     "open_chat_hint": "Abre el chat de esta organización en la página Chat, donde los comunicados aparecen arriba.",
@@ -23016,7 +23010,6 @@
     "open_invites": "Esperando respuesta",
     "open_submit": "Abrir",
     "open_submit_hint": "Revisa cada firma del texto y agrega lo nuevo.",
-    "open_title": "Abrir un texto",
     "opened": {
       "one": "Se agregó {{n}} cambio nuevo.",
       "other": "Se agregaron {{n}} cambios nuevos."
@@ -23135,9 +23128,6 @@
       "one": "{{n}} cambio tiene fecha posterior al reloj de esta computadora y espera.",
       "other": "{{n}} cambios tienen fecha posterior al reloj de esta computadora y esperan."
     },
-    "web_identity": "Primero desbloquea tu identidad en Chat: aquí todo se firma con tu llave.",
-    "web_your_key": "Tu llave, para quien quiera invitarte",
-    "web_your_key_hint": "Copia tu llave pública para que alguien que organiza pueda invitarte.",
     "withdraw": "Retirar",
     "withdraw_hint": "Cancela esta invitación antes de que la acepten.",
     "you": "tú"

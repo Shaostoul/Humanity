@@ -281,7 +281,7 @@
       await store.load();
     } catch (e) {
       console.info('[stuff] your stuff is not open here:', e && e.message);
-      $('sf-locked').hidden = false;
+      window.HosSignIn.show($('sf-locked'), { words: i18n.t('stuff.signed_out'), picture: 'choice_stuff', page: 'nav.stuff', open });
       return;
     }
     $('sf-open').hidden = false;

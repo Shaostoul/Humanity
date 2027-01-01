@@ -9,6 +9,7 @@ const CARD: Rect = Rect::from_min_max(pos2(400.0, 100.0), pos2(600.0, 200.0));
 
 fn themed(change: impl Fn(&mut Theme)) -> Theme {
     let mut theme = Theme::as_shipped().clone();
+    theme.ground = GroundLook::default(); // plain, and each test lays its own (the app is shipped with our galaxy)
     // The box and the panels in colours of their own, so each is known by its fill.
     (theme.bg_panel, theme.bg_sidebar, theme.bg_card) = ((0.0, 0.0, 0.2, 1.0), (0.0, 0.2, 0.0, 1.0), (0.3, 0.0, 0.0, 1.0));
     change(&mut theme);
@@ -91,6 +92,23 @@ fn a_pattern_lies_under_the_pages_and_not_the_popups() {
 }
 
 /// A TILE SHOWS ITS OWN FILE and not the ground of the page it stands on.
+/// The app opens on our own galaxy, as the website's pages do, as strong as there (2027-01-01, docs/design/page-walk-2027-01.md),
+/// and every word stays easy to read on it. Seen red 2027-01-01 with the plain black of before: "the app's own sky".
+#[test]
+fn the_app_opens_on_the_galaxy_the_website_has() {
+    let theme = Theme::as_shipped();
+    assert_eq!(theme.ground.file, "galaxy.jpg", "the app's own sky");
+    let shell = std::fs::read_to_string(Path::new(env!("HUMANITY_REPO_ROOT")).join("web/shared/shell.js")).unwrap();
+    let web = shell.split(".hos-space .hos-space-img{").nth(1).and_then(|s| s.split("opacity:").nth(1)).and_then(|s| s.split(';').next());
+    assert_eq!(web.and_then(|s| s.parse().ok()), Some(theme.ground.strength), "as strong as on the website");
+    let same = |p: &str| std::fs::read(Path::new(env!("HUMANITY_REPO_ROOT")).join(p)).unwrap();
+    assert!(same("data/gui/backgrounds/galaxy.jpg") == same("web/shared/bg/galaxy-core-2560.jpg"), "the same picture");
+    let ctx = egui::Context::default();
+    let _ = frame(&ctx, theme);
+    assert!(matches!(read(&ctx, &theme.ground.file, 1.0), Read::There(_)), "its file is read");
+    assert!(!hard_to_read(&ctx, theme), "its words are easy to read");
+}
+
 #[test]
 fn a_tile_is_not_taken_for_a_panel() {
     let ctx = crate::gui::headless::context();
@@ -136,6 +154,7 @@ fn a_picture_covers_the_window_and_the_tint_lies_on_it() {
 fn what_cannot_be_read_is_said() {
     let ctx = crate::gui::headless::context();
     let mut theme = Theme::as_shipped().clone();
+    theme.ground = GroundLook::default();
     assert!(!hard_to_read(&ctx, &theme), "plain");
     let files = all();
     assert!(files.len() >= 8, "the app comes with some: {files:?}");

@@ -488,6 +488,25 @@ pub fn live_now(state: &GuiState, key: &str, now: u64) -> bool {
     from_list || from_card
 }
 
+pub use profile_links::live_shown;
+
+/// Links as their marks with the words beside them, in rows: my own profile's card (pages/profile_card.rs).
+pub fn draw_marks(ui: &mut egui::Ui, theme: &Theme, urls: &[&str]) {
+    let sites = sites();
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = egui::vec2(theme.spacing_lg * 1.5, theme.spacing_sm);
+        for url in urls {
+            let m = marked(url, &sites);
+            // A mark and its words stay on one row.
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = theme.spacing_xs;
+                tile(ui, theme, &sites, &m, url, egui::Sense::hover());
+                label_words(ui, theme, &m);
+            });
+        }
+    });
+}
+
 /// On the profile card: "Streaming live now" with Watch on <site> for each stream link while the
 /// person is live, then every link they let this app see, friends-only ones marked Kept for friends.
 pub fn draw_viewed(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, key: &str) {

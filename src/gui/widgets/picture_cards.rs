@@ -2,6 +2,7 @@
 //! picture of what it brings, its name, a line about it and, where it has one, its cost. Under the pointer the
 //! picture comes a little nearer and a light follows the pointer over the card; the chosen one has the accent round
 //! it and a tick in its corner. All cards are as tall as the tallest, and they are one choice to a screen reader.
+//! [`press`] draws the same cards as buttons: two or three large things to do, where a page has nothing to show yet.
 
 use egui::{Color32, CornerRadius, FontId, Id, Pos2, Rect, Sense, Shape, Stroke, Ui, Vec2};
 
@@ -34,6 +35,22 @@ pub(crate) fn across(room: f32, least: f32, gap: f32, cards: usize) -> (usize, f
 /// Draw the cards, each `least` wide or wider and no wider than `most`. `chosen` is changed when another is pressed;
 /// returns whether it was.
 pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, least: f32, most: f32, cards: &[Card], chosen: &mut usize) -> bool {
+    let pressed = lay_out(ui, theme, id_salt, least, most, cards, Some(*chosen)).filter(|at| at != chosen);
+    if let Some(at) = pressed {
+        *chosen = at;
+        ui.ctx().request_repaint();
+    }
+    pressed.is_some()
+}
+
+/// The cards as buttons, with larger names: which one was pressed.
+pub fn press(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, least: f32, most: f32, cards: &[Card]) -> Option<usize> {
+    lay_out(ui, theme, id_salt, least, most, cards, None)
+}
+
+/// The cards, and the one pressed this frame. `chosen` None: they are buttons, and none of them is chosen.
+fn lay_out(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, least: f32, most: f32, cards: &[Card], chosen: Option<usize>) -> Option<usize> {
+    let (name_size, note_size) = if chosen.is_some() { (theme.font_size_body, theme.font_size_small) } else { (theme.font_size_heading, theme.font_size_body) };
     let base = Id::unique(("hos_picture_cards", id_salt));
     let (gap, pad) = (theme.spacing_md, theme.spacing_sm);
     let room = ui.available_width();
@@ -44,8 +61,8 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, least: f32
     let laid: Vec<_> = cards
         .iter()
         .map(|c| {
-            let small = |text: &str, ink| (!text.is_empty()).then(|| lay(text, theme.font_size_small, ink));
-            (lay(c.name, theme.font_size_body, Color32::PLACEHOLDER), small(c.note, theme.text_secondary()), small(c.cost, theme.text_primary()))
+            let small = |text: &str, ink| (!text.is_empty()).then(|| lay(text, note_size, ink));
+            (lay(c.name, name_size, Color32::PLACEHOLDER), small(c.note, theme.text_secondary()), small(c.cost, theme.text_primary()))
         })
         .collect();
     let line = |g: &Option<std::sync::Arc<egui::Galley>>| g.as_ref().map_or(0.0, |g| theme.spacing_xs + g.size().y);
@@ -53,7 +70,7 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, least: f32
     let tall = (high + 2.0 * pad + words).ceil();
     let round = CornerRadius::same(theme.border_radius_lg as u8);
     let ctx = ui.ctx().clone();
-    let mut changed = false;
+    let mut pressed = None;
     for (row, side_by_side) in cards.chunks(n).enumerate() {
         let (_, place) = ui.allocate_space(Vec2::new(side_by_side.len() as f32 * (width + gap) - gap, tall));
         for (i, card) in side_by_side.iter().enumerate() {
@@ -62,15 +79,17 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, least: f32
             let rect = Rect::from_min_size(place.min + Vec2::new(i as f32 * (width + gap), 0.0), Vec2::new(width, tall));
             let resp = ui.interact(rect, id, Sense::click());
             let resp = super::hint::apply_pending(ui, resp);
-            let on = *chosen == at;
+            let on = chosen == Some(at);
             let said = [card.name, card.note, card.cost, card.tag].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ");
-            resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::RadioButton, true, on, &said));
-            if resp.clicked() && !on {
-                *chosen = at;
-                changed = true;
+            resp.widget_info(|| match chosen {
+                Some(_) => egui::WidgetInfo::selected(egui::Role::RadioButton, true, on, &said),
+                None => egui::WidgetInfo::labeled(egui::Role::Button, true, &said),
+            });
+            if resp.clicked() {
+                pressed = Some(at);
             }
             let under = lively::eased(&ctx, theme, id.with("under"), resp.hovered() || resp.has_focus());
-            let chose = lively::eased(&ctx, theme, id.with("chosen"), *chosen == at);
+            let chose = lively::eased(&ctx, theme, id.with("chosen"), on);
             let painter = ui.painter();
             lively::glow(painter, rect, round, theme.accent(), 16.0, 0.5 * chose);
             painter.rect_filled(rect, round, theme.list_row_bg().lerp_to_gamma(theme.accent(), 0.10 * chose + 0.05 * under));
@@ -106,7 +125,7 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, least: f32
         }
         ui.add_space((gap - ui.spacing().item_spacing.y).max(0.0));
     }
-    changed
+    pressed
 }
 
 /// The chosen card's tick, `how` far there: the disc grows and the tick is drawn into it.

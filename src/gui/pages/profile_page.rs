@@ -3,10 +3,9 @@
 //! followed, from `Real`, `real.rs` and `active_real_section`: CLAUDE.md 2026-10-19, internals take
 //! the name people see).
 //!
-//! ONE page with a `section_nav` sidebar that folds in Profile's sections
-//! (Body / Identity / Notes / Network / Interests / Social /
-//! Streaming) PLUS Wallet, Market, Organisations — per the operator's call to
-//! merge Profile's sidebar in rather than special-case it.
+//! What others see comes first (2027-01-01, docs/design/page-walk-2027-01.md): You, Social links and Streaming, then
+//! what only you see, measurements last. Market and Organisations stood in this list too until then; each is a page with
+//! a button of its own in the rails, and the website's Profile never had them.
 //!
 //! This IS the profile editor, the only one. A second page-level editor over the same GuiState
 //! fields (the old `GuiPage::Profile`, an alias by then) was deleted on 2026-11-27 (page audit
@@ -17,19 +16,12 @@
 //! same `GuiState`; when the old alias set `active_page` from inside its draw, entering the world
 //! drew the mirror and threw the player straight back onto this page (v0.1322.1). Nothing here
 //! touches `active_page`.
-//!
-//! The content area to the right delegates: Profile sections render Profile's
-//! section content directly; the other sections delegate to the existing page's
-//! `draw` (its CentralPanel renders beside this sidebar, so no page rewrite was
-//! needed). It replaced six separate top-nav buttons with this one page:
-//! the sidebar IS the operator's section_nav table-of-contents.
 
 use egui::{Frame, RichText, ScrollArea, Stroke};
 use crate::gui::GuiState;
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, SectionNavItem};
+use crate::gui::widgets::{self, Hint, SectionNavItem};
 use super::profile;
-use super::{market, orgs};
 use humanity_core::i18n::t;
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
@@ -45,74 +37,40 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 .stroke(Stroke::new(1.0_f32, theme.border())),
         )
         .show(root, |ui| {
-            let life = theme.info(); // your activities
-            // Privacy-tier dots from theme tokens (were profile.rs consts): private=red,
-            // personal=accent orange, public=green.
-            let private = theme.nav_legacy_red();
-            let personal = theme.accent();
-            let public = theme.success();
+            // Green: what others see. Red: kept on this device, encrypted, never sent (gui/private_profile.rs).
+            let (public, private) = (theme.success(), theme.nav_legacy_red());
             let items = [
-                // Profile sections (flattened in; the old standalone sidebar is gone).
-                // PRIVATE: kept on this device, encrypted, never sent (gui/private_profile.rs).
-                // Identity (your name and key, which everyone on a server you use sees) stood here
-                // until 2026-11-28 (BUG-427); it is PERSONAL, like the Network Profile.
-                SectionNavItem::new("body", t("profile.body_title"), private).group(t("profile.group_private")), // i18n-exempt: a section id, never shown
-                SectionNavItem::new("notes", t("profile.notes_title"), private), // i18n-exempt: a section id, never shown
-                SectionNavItem::new("identity", t("settings.account.identity"), personal).group(t("profile.nav_group_personal")), // i18n-exempt: a section id, never shown
-                SectionNavItem::new("network", t("profile.network_title"), personal), // i18n-exempt: a section id, never shown
-                SectionNavItem::new("interests", t("profile.interests_title"), personal), // i18n-exempt: a section id, never shown
-                SectionNavItem::new("social", t("profile.social_title"), public).group(t("profile.group_public")), // i18n-exempt: a section id, never shown
-                // Streaming is back in the nav (UI audit section 5): it is a PUBLIC
-                // profile field pair, and while the standalone Profile page still
-                // existed it was the only surface that showed it, which is exactly the
-                // drift that made two editors a bug source. Studio's right panel edits
-                // the SAME two GuiState fields as a broadcast-context shortcut, so the
-                // two surfaces cannot disagree, they are one value.
+                SectionNavItem::new("you", t("profile.you_title"), public).group(t("profile.group_public")), // i18n-exempt: a section id, never shown
+                SectionNavItem::new("social", t("profile.social_title"), public), // i18n-exempt: a section id, never shown
+                // Streaming is back in the nav (UI audit section 5): Studio's right panel edits the SAME two GuiState
+                // fields as a broadcast-context shortcut, so the two surfaces cannot disagree, they are one value.
                 SectionNavItem::new("streaming", t("profile_links.streaming_title"), public), // i18n-exempt: a section id, never shown
-                // Market stays here; Possessions/Tasks/Map became their own top-level tabs (operator
-                // 2026-06-07). The Wallet's entry went on 2026-12-21, when its page folded into this
-                // one (navigation-redesign.md 13.23): the strip across the top is its button, and with
-                // the two rows the Stuff row's.
-                SectionNavItem::new("market", t("nav.market"), life).group(t("profile.group_life")), // i18n-exempt: a section id, never shown
-                // Guilds stood here until they retired into Organisations on 2026-11-15
-                // (docs/design/organisations.md, "Decided").
-                SectionNavItem::new("orgs", t("nav.orgs"), life), // i18n-exempt: a section id, never shown
+                SectionNavItem::new("interests", t("profile.interests_title"), private).group(t("profile.group_private")), // i18n-exempt: a section id, never shown
+                SectionNavItem::new("notes", t("profile.notes_title"), private), // i18n-exempt: a section id, never shown
+                SectionNavItem::new("body", t("profile.body_title"), private), // i18n-exempt: a section id, never shown
             ];
-            // Profile selector at the top (operator 2026-06-07: "add a profile
-            // selector. I only want one profile"). One base character today; the
-            // per-server augmented versions slot in here later (homes-as-profiles.md).
-            draw_profile_selector(ui, theme);
-            ui.add_space(theme.spacing_sm);
-
             if let Some(clicked) =
                 widgets::section_nav(ui, theme, Some(t("nav.profile")), &items, &state.profile.active_profile_section)
             {
                 state.profile.active_profile_section = clicked;
             }
+            ui.add_space(theme.spacing_md);
+            draw_profile_selector(ui, theme);
         }));
 
-    // ── Content: delegate to the selected section ──
-    // Clone the id so the match doesn't hold a borrow of `state` while the
-    // delegate mutates it.
-    let section = state.profile.active_profile_section.clone();
-    match section.as_str() {
-        "market" => market::draw(ctx, theme, state),
-        "orgs" => orgs::draw(ctx, theme, state),
-        // Anything else is a Profile section — point Profile at it + render.
-        other => {
-            state.profile.profile_section = profile::section_from_id(other);
-            ctx.root_ui(|root| egui::CentralPanel::default()
-                .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-                .show(root, |ui| {
-                    ScrollArea::vertical().show(ui, |ui| {
-                        profile::draw_section_content(ui, theme, state);
-                    });
-                }));
-        }
-    }
+    // ── Content: the chosen section ──
+    state.profile.profile_section = profile::section_from_id(&state.profile.active_profile_section);
+    ctx.root_ui(|root| egui::CentralPanel::default()
+        .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
+        .show(root, |ui| {
+            ScrollArea::vertical().show(ui, |ui| {
+                profile::draw_section_content(ui, theme, state);
+            });
+        }));
 }
 
-/// The profile/character selector at the top of the Profile sidebar. One base
+/// The profile/character selector under the page's sections (at their top until 2027-01-01: with one to choose it is not
+/// what anybody came for). One base
 /// character today (the operator wants exactly one identity, typed once); when the
 /// home/character model lands, per-server AUGMENTED versions appear here as extra
 /// options while the base stays shared, so your look/biography carry across
@@ -141,13 +99,10 @@ fn draw_profile_selector(ui: &mut egui::Ui, theme: &Theme) {
                         for (i, opt) in options.iter().enumerate() {
                             ui.selectable_value(&mut idx, i, *opt);
                         }
-                    });
+                    })
+                    .response
+                    .hint("profile.base_character_hint");
                 *sel.borrow_mut() = idx;
             });
-            ui.label(
-                RichText::new(t("profile.base_character_note"))
-                    .size(theme.font_size_small)
-                    .color(theme.text_muted()),
-            );
         });
 }

@@ -5432,7 +5432,6 @@
     "found_submit": "Ipasdek",
     "found_submit_hint": "Pirmaanna ti pannakaipasdek babaen ti tulbekmo. Agbalinka nga akinkukua.",
     "found_title": "Mangipasdek iti gunglo",
-    "intro": "Grupo a mangituray iti bagina: kameng, akem, awis, listaan dagiti kameng ken rekord ti tunggal panagbaliw. Naidulin kadagiti device dagiti kameng, saan pulos iti server; makadanon kadagiti kameng ti tunggal panagbaliw a kas naselioan a mensahe.",
     "invite_days": "Aldaw a panagsungbat",
     "invite_days_hint": "No kasano kabayag a silulukat ti awis.",
     "invite_key": "Ti tulbekna",
@@ -5486,12 +5485,10 @@
     "no_name": "Awan ti naited a nagan",
     "no_open_invites": "Awan ti agur-uray nga awis.",
     "no_perms": "Awan ti pammalubos: maysa a kameng laeng.",
-    "none_yet": "Saanka pay a kameng iti aniaman a gunglo. Mangipasdekka iti maysa, wenno lukatam ti awis nga impatulod kenka ti maysa a tao.",
     "not_applied": "Saan a naipakat: {{why}}",
     "not_member": "Saanka a kameng",
     "not_now": "Saan nga ita",
     "not_now_hint": "Baybay-anna ti awis a di nasungbatan. Awan ti maipatulod.",
-    "open_button": "Manglukat iti teksto",
     "open_button_hint": "I-paste-mo ti awis, panangawat wenno update nga impatulod kenka ti maysa a tao.",
     "open_chat": "Lukatan ti chat",
     "open_chat_hint": "Lukatanna ti chat daytoy a gunglo iti panid a Chat, nga adda iti ngato dagiti pakdaar.",
@@ -5500,7 +5497,6 @@
     "open_invites": "Agur-uray iti sungbat",
     "open_submit": "Lukatan",
     "open_submit_hint": "Sukimatenna ti tunggal pirma iti teksto sana inayon ti baro.",
-    "open_title": "Manglukat iti teksto",
     "opened": {
       "one": "Nainayon ti {{n}} a baro a panagbaliw.",
       "other": "Nainayon ti {{n}} a baro a panagbaliw."
@@ -5608,9 +5604,6 @@
       "one": "{{n}} a panagbaliw ti addaan iti petsa a saan pay a dimteng segun iti relo daytoy a kompiuter, isu nga agur-uray.",
       "other": "{{n}} a panagbaliw ti addaan iti petsa a saan pay a dimteng segun iti relo daytoy a kompiuter, isu nga agur-uray."
     },
-    "web_identity": "Lukatam nga umuna ti identidadmo iti Chat: mapirmaan babaen ti tulbekmo ti amin nga adda ditoy.",
-    "web_your_key": "Ti tulbekmo, para iti tao a mayat a mangawis kenka",
-    "web_your_key_hint": "Kopiaenna ti publiko a tulbekmo tapno maawisnaka ti maysa a mangidaulo.",
     "withdraw": "Bawien",
     "withdraw_hint": "Ukasenna daytoy nga awis sakbay a maawat.",
     "you": "sika"

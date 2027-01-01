@@ -31,7 +31,33 @@ fn text_boxes(ctx: &egui::Context) -> Vec<egui::Id> {
     ids
 }
 
-/// EVERY BOX ON THE IDENTITY, NETWORK PROFILE, BODY AND NOTES SECTIONS KEEPS WHAT IS TYPED
+/// THE PAGE OPENS ON THE PERSON, AS OTHERS SEE THEM (2027-01-01): their name on the card, no measurement in sight, and
+/// what is kept for friends only where a friend is looking. Seen red 2027-01-01 with `seen` showing every field:
+/// "a place kept for friends".
+#[test]
+fn the_page_opens_on_you_as_others_see_you() {
+    use crate::gui::pages::profile_card::{seen, Seen};
+    let ctx = crate::gui::headless::context();
+    let theme = crate::gui::theme::load_theme();
+    theme.apply_to_egui(&ctx);
+    let mut state = GuiState::default();
+    state.profile.user_name = "Ada of the test".into();
+    state.profile.profile_pronouns = "they/them".into();
+    state.profile.profile_location = "Silverdale".into();
+    state.profile.profile_website = "ftp://half".into();
+    let everyone = seen(&state, false);
+    assert_eq!(everyone, Seen { pronouns: Some("they/them"), ..Default::default() }, "a place kept for friends, and an address the server refuses");
+    assert_eq!(seen(&state, true).location, Some("Silverdale"), "a friend sees the place");
+    let input = || egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0))), ..Default::default() };
+    let _ = ctx.run_pass(input(), |ctx| crate::gui::pages::profile_page::draw(ctx, &theme, &mut state));
+    let shapes = ctx.run_pass(input(), |ctx| crate::gui::pages::profile_page::draw(ctx, &theme, &mut state)).shapes;
+    let at = |words: &str| crate::gui::screen_surface::find_text_in_shapes(&shapes, words);
+    assert!(at("Ada of the test").is_some(), "the name");
+    assert!(at(t("profile.seen_by_everyone")).is_some() && at(t("profile.height")).is_none(), "the card, and no measurement");
+    assert!(at("Silverdale").is_none(), "opened on what everyone sees");
+}
+
+/// EVERY BOX ON THE YOU, BODY AND NOTES SECTIONS KEEPS WHAT IS TYPED
 /// (BUG-427): a word typed into each one reaches either the profile save the server gets (the
 /// bio, pronouns, location, website, picture: own_profile.rs `save_frame`) or the private record
 /// kept encrypted on this device (the measurements and the notes: gui/private_profile.rs), never
@@ -53,8 +79,7 @@ fn every_box_keeps_what_is_typed() {
     state.profile.profile_public_key = "ab".repeat(32);
     let mut typed: Vec<(String, String)> = Vec::new();
     for (section, name) in [
-        (ProfileSection::Identity, "Identity"),
-        (ProfileSection::NetworkProfile, "Network Profile"),
+        (ProfileSection::You, "You"),
         (ProfileSection::BodyMeasurements, "Body & Measurements"),
         (ProfileSection::PrivateNotes, "Private Notes"),
     ] {

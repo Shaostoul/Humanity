@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+<!-- "I have an account already": the key, and the card with its 24 words. -->
+<defs>
+<linearGradient id="sky" x2="1" y2="1"><stop stop-color="#0f2b33"/><stop offset="1" stop-color="#1c1d3c"/></linearGradient>
+<radialGradient id="glow" cx="116" cy="88" r="150" gradientUnits="userSpaceOnUse"><stop stop-color="#ffd27a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+<linearGradient id="brass" x2="0" y2="1"><stop stop-color="#ffe9a8"/><stop offset=".45" stop-color="#e9ab3c"/><stop offset="1" stop-color="#9a6218"/></linearGradient>
+<linearGradient id="card" x2="0" y2="1"><stop stop-color="#fbf5e6"/><stop offset="1" stop-color="#dccfae"/></linearGradient>
+</defs>
+<path fill="url(#sky)" d="M0 0h320v180H0z"/><path fill="url(#glow)" d="M0 0h320v180H0z"/>
+<g transform="rotate(7 232 92)"><rect x="168" y="32" width="128" height="122" rx="9" fill="#000" opacity=".35" transform="translate(4 6)"/><rect x="168" y="32" width="128" height="122" rx="9" fill="url(#card)"/>
+<g fill="#4c7f7a"><path id="a" d="M178 46h23v9h-23zM206 46h31v9h-31zM242 46h19v9h-19zM266 46h20v9h-20z"/><path d="M178 63h29v9h-29zM212 63h19v9h-19zM236 63h27v9h-27zM268 63h18v9h-18z"/><path d="M178 80h19v9h-19zM202 80h27v9h-27zM234 80h22v9h-22zM261 80h25v9h-25z"/><path d="M178 97h26v9h-26zM209 97h22v9h-22zM236 97h19v9h-19zM260 97h26v9h-26z"/><path d="M178 114h22v9h-22zM205 114h18v9h-18zM228 114h31v9h-31zM264 114h22v9h-22z"/><path d="M178 131h30v9h-30zM213 131h21v9h-21zM239 131h24v9h-24zM268 131h18v9h-18z"/></g></g>
+<g transform="rotate(-24 110 96)"><path d="M100 84h118v14h-10v18h-14V98h-8v25h-15V98h-71z" fill="#3b2408" opacity=".4" transform="translate(4 7)"/>
+<path d="M92 84h124v14h-10v18h-14V98h-8v25h-15V98H92z" fill="url(#brass)"/>
+<g fill="url(#brass)"><circle cx="66" cy="91" r="20"/><g id="p"><ellipse cx="66" cy="58" rx="11" ry="17"/><ellipse cx="66" cy="124" rx="11" ry="17"/></g><use href="#p" transform="rotate(45 66 91)"/><use href="#p" transform="rotate(90 66 91)"/><use href="#p" transform="rotate(135 66 91)"/></g>
+<circle cx="66" cy="91" r="15" fill="#123038"/><circle cx="66" cy="91" r="15" fill="none" stroke="#7d4d12" stroke-width="3"/><path d="M96 87h116" stroke="#fff6d4" stroke-width="2.500" stroke-opacity=".75"/></g>
+<g fill="#ffe9b0"><path d="M24 30l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM150 24l1.500 4.500 4.500 1.500-4.500 1.500-1.500 4.500-1.500-4.500-4.500-1.500 4.500-1.500zM36 150l1.500 4.500 4.500 1.500-4.500 1.500-1.500 4.500-1.500-4.500-4.500-1.500 4.500-1.500z"/></g>
+</svg>
