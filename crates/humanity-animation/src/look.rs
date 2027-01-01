@@ -1012,6 +1012,12 @@ const EVEN_KEEPS_M: f32 = 0.012;
 /// Cloth and skin bend differently in a pose, and more so farther in.
 const UNDER_CLOTH_M: (f32, f32) = (0.003, 0.012);
 
+/// Trousers under a shirt, a jumper or a coat: drawn so many times `OPENING_M` inside its hem, and so many times as deep there. With 1 and 1 a
+/// crouch showed 115 square centimetres of jeans beside a lab coat's hem, so 28; with half of it one saw 20 through the coat from below, so
+/// at most 11. First what fits closely, which looks open with less than all of it, then a coat or a jumper that hangs (`over_trousers`;
+/// measured 2027-01-01 with every top and pair of trousers, in five poses).
+const TROUSERS_UNDER: [(f32, f32); 2] = [(1.0, 2.0), (0.75, 3.0)];
+
 /// The share of that under swimwear: 8 mm in all. With 3 a large belly and strong shoulders still came through by 1.6 to 2.6 mm where the
 /// skin is rounded between its points; with 6 a neckline still did in a climb. Less or more of it lets more through since the skin goes with
 /// the cloth's bones too (`GoesWith`; measured 2027-01-01 at 3, 4, 5, 7, 9 and 11 mm).
@@ -1703,12 +1709,13 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     // own along its normal, so it stays drawn.
     let mut cloths: Vec<Cloth> = Vec::new();
     let mut shoes: Vec<Cloth> = Vec::new();
-    // `cloths[..clothes]` is what may lie over a shoe.
-    let mut clothes = 0usize;
+    let mut lower: Vec<Cloth> = Vec::new();
+    // `cloths[..tops]` is what lies over trousers, `cloths[..clothes]` what may lie over a shoe.
+    let (mut tops, mut clothes) = (0usize, 0usize);
     let worn = || inputs.garments.iter().filter_map(|&g| look.garments.get(g)).filter(|g| g.def.kind == GarmentKind::Clothes);
     let top_alone = worn().any(|g| g.def.id.ends_with(TOP)) && !worn().any(|g| g.def.covers.iter().any(|r| r == "hips"));
     let mut openings = Openings(Default::default(), if top_alone { NO_TROUSERS } else { 1.0 });
-    let mut edges: Vec<(Vec3, Vec3, u32)> = Vec::new();
+    let mut edges: Vec<(Vec3, Vec3, u32, bool)> = Vec::new();
     let skin_tris = skin_triangles(body, base);
     let mut skin_n: Vec<Vec3> = Vec::new();
     if inputs.covers {
@@ -1723,21 +1730,32 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             let cloth = Cloth::new(gar, pts, first_piece);
             let at: Vec<Vec3> = pts.iter().map(|&p| Vec3::from(p)).collect();
             let out = outward(&at, &gar.cloth());
+            let top = !gar.ends_a_limb() && !gar.on_the_legs() && !gar.skin_tight();
             // (A hard part of the sealed suit has none one can look into: the edges of its pieces lie inside it, and the neck was drawn there.)
             if !gar.seals() {
-                edges.extend(gar.hems.iter().map(|&h| (at[h as usize], out[h as usize].normalize_or_zero(), first_piece + gar.pieces[h as usize])));
+                edges.extend(gar.hems.iter().map(|&h| (at[h as usize], out[h as usize].normalize_or_zero(), first_piece + gar.pieces[h as usize], top)));
             }
             first_piece += pts.len() as u32;
             gar.hide_under(&cloth, &look.shared.regions, &shaped, &skin_n, &mut hidden);
-            if gar.ends_a_limb() { shoes.push(cloth) } else { cloths.push(cloth) }
+            let of = if gar.ends_a_limb() {
+                &mut shoes
+            } else if top {
+                &mut cloths
+            } else {
+                &mut lower
+            };
+            of.push(cloth);
         }
+        tops = cloths.len();
+        cloths.append(&mut lower);
         clothes = cloths.len();
         cloths.append(&mut shoes);
         // An edge under another piece of cloth is no opening: nobody looks into the trousers under a shirt's hem,
-        // and what was drawn there came through them in a crouch.
-        for (p, n, piece) in edges {
+        // and what was drawn there came through them in a crouch. (A top's edge is never under the trousers: a jumper's hem is folded in,
+        // its edge looks at them, and with no opening there one looked up the jumper, 22 square centimetres.)
+        for (p, n, piece, top) in edges {
             let mut over = false;
-            for cloth in &cloths {
+            for cloth in if top { &cloths[..tops] } else { &cloths } {
                 cloth.along(p, n, |d, of| {
                     over |= d > 0.0 && of != piece;
                     over
@@ -1755,6 +1773,8 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     // NEAR AN OPENING of the clothes neither is left out (`OPENING_M`): both lie a little deeper there instead.
     // SHOES lie under the clothes too, a sock or a boot's shaft in the leg of the trousers: the same two ways. The
     // two lie within millimetres of each other there, and the sock came through the trousers in patches (2026-12-25).
+    // AND TROUSERS under a shirt, a jumper or a coat worn over them: they came through a lab coat at the thigh in every stride and
+    // through a T-shirt at the small of the back (seen 2027-01-01). (A whole outfit's two halves were made for each other.)
     let mut left_out: Vec<Vec<bool>> = vec![Vec::new(); inputs.garments.len()];
     let mut skin_at = shaped.clone();
     if inputs.covers {
@@ -1797,15 +1817,25 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             hidden[vi as usize] = false;
         }
         lay_under(&mut skin_at, &skin_tris, &skin_n, &near, &cloths);
+        let far = openings.1;
+        let trousers = TROUSERS_UNDER[worn().any(|g| g.def.tags.iter().any(|t| t == "over_trousers")) as usize];
         for (gi, &g) in inputs.garments.iter().enumerate() {
-            let Some(shoe) = look.garments.get(g).filter(|x| x.ends_a_limb()) else { continue };
+            let Some(gar) = look.garments.get(g) else { continue };
+            let (above, deep) = if gar.ends_a_limb() {
+                (&cloths[..clothes], 1.0)
+            } else if gar.def.id.ends_with(LEGS) {
+                (&cloths[..tops], trousers.1)
+            } else {
+                continue;
+            };
+            openings.1 = if gar.ends_a_limb() { far } else { trousers.0 };
             let mut points: Vec<Vec3> = placed[gi].iter().map(|&p| Vec3::from(p)).collect();
-            let tris = shoe.cloth();
+            let tris = gar.cloth();
             let out = outward(&points, &tris);
-            let covered = under_the_clothes(&points, &out, &cloths[..clothes]);
-            let near_hem: std::collections::BTreeMap<u32, f32> = points.iter().enumerate().filter(|(i, _)| covered[*i]).filter_map(|(i, &p)| Some((i as u32, openings.inside(&cloths[..clothes], p, out[i].normalize_or_zero(), true)?))).collect();
+            let covered = under_the_clothes(&points, &out, above);
+            let near_hem: std::collections::BTreeMap<u32, f32> = points.iter().enumerate().filter(|(i, _)| covered[*i]).filter_map(|(i, &p)| Some((i as u32, openings.inside(above, p, out[i].normalize_or_zero(), true)? * deep))).collect();
             left_out[gi] = covered.iter().enumerate().map(|(i, &c)| c && !near_hem.contains_key(&(i as u32))).collect();
-            lay_under(&mut points, &tris, &out, &near_hem, &cloths[..clothes]);
+            lay_under(&mut points, &tris, &out, &near_hem, above);
             placed[gi] = points.iter().map(|p| p.to_array()).collect();
         }
     }

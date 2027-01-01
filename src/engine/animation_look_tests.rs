@@ -1357,6 +1357,112 @@ fn nobody_is_seen_through_at_a_collar_a_sleeve_or_a_hem() {
     assert!(red / n > 15.0, "the red arm shows only {:.1} cm2 an outfit", red / n);
 }
 
+/// NO TROUSERS THROUGH WHAT IS WORN OVER THEM (2027-01-01, seen in the game: a patch of jeans on a lab coat's thigh in every stride, two dark spots
+/// on the back of a T-shirt): every shirt, jumper, jacket and coat over every pair of trousers that can be put on by itself, standing, in two
+/// strides, a crouch and a seat. Counted is the trousers' surface that stands 1 mm to 3 cm outside the top with none of it in front, further than
+/// 5 cm from the top's own edges (nearer than that the trousers are drawn on under it, and a hem goes in and out of a thigh that bends; a coat's
+/// front is moved by both legs, and the leading thigh comes out at its hem: 26 measured). An open jacket leaves 10 beside its front in a crouch.
+/// And nobody is seen through at the top's hem for it, from twelve sides. The red arm, covers off: 187 of khakis through a woman's T-shirt.
+#[test]
+fn no_trousers_come_through_a_top() {
+    const REACH: f32 = 0.03;
+    let lib = read_library(&repo_data()).unwrap();
+    let (mut fails, mut red, mut pairs) = (Vec::new(), 0.0_f32, 0usize);
+    for (choice, tops, lowers) in [
+        ("female", ["female_casualsuit02:top", "male_casualsuit05:top", "wool_sweater", "lab_coat"], &["female_casualsuit01:legs", "male_casualsuit06:legs", "male_elegantsuit01:legs"][..]),
+        ("male", ["male_casualsuit06:top", "male_casualsuit05:top", "wool_sweater", "lab_coat"], &["male_casualsuit06:legs", "male_elegantsuit01:legs"][..]),
+    ] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        for (top, lower) in tops.iter().flat_map(|t| lowers.iter().map(move |l| (*t, *l))) {
+            let worn = garments(&lib, &["skinsuit", top, lower, "shoes01"]);
+            let (mut read, mut beside) = ([[0.0_f32; 5]; 2], [0.0_f32; 5]);
+            let mut through = 0.0;
+            for (arm, covers) in [true, false].into_iter().enumerate() {
+                let m = build(&lib, bi, &Default::default(), &worn, covers, true);
+                let pb = as_body(b, &m);
+                if covers {
+                    through = seen_through(&m.model.primitives.iter().flat_map(|p| p.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| Vec3::from(p.vertices[t[k] as usize].position)))).collect::<Vec<_>>());
+                }
+                for (k, (clip, t)) in [("", 0.0), ("walk", 0.3), ("walk", 0.8), ("crouch_walk", 0.4), ("sit_idle", 1.0)].into_iter().enumerate() {
+                    let drawn: Vec<Vec<Vec3>> = if clip.is_empty() {
+                        m.model.primitives.iter().map(|p| p.vertices.iter().map(|v| Vec3::from(v.position)).collect()).collect()
+                    } else {
+                        let (mut pose, mut model, mut rows) = (Pose::default(), Vec::new(), Vec::new());
+                        b.clips.get(b.clips.index(clip).unwrap()).sample(&pb.skeleton, t, &mut pose);
+                        humanity_animation::retarget::apply_twists(&pb.skeleton, &lib.humanoid, &mut pose);
+                        pose::model_matrices(&pb.skeleton, &pose, &mut model);
+                        pose::palette_rows(&pb.skeleton, &model, &mut rows);
+                        skin_all(&pb.model, &rows, &Mat4::IDENTITY)
+                    };
+                    let of = |g: usize| -> Vec<[Vec3; 3]> {
+                        let parts = m.parts.iter().zip(&m.model.primitives).zip(&drawn).filter(|((p, _), _)| matches!(p, Part::Garment(x) | Part::Legs(x) if *x == g));
+                        parts.flat_map(|((_, p), at)| p.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| at[t[k] as usize])).collect::<Vec<_>>()).collect()
+                    };
+                    let (over, under) = (of(worn[1]), of(worn[2]));
+                    assert!(!over.is_empty() && !under.is_empty(), "{choice}: {top} and {lower} are drawn");
+                    let mut grid: std::collections::HashMap<[i32; 3], Vec<usize>> = Default::default();
+                    for (ti, t) in over.iter().enumerate() {
+                        let mut keys = t.map(|p| (p / REACH).floor().as_ivec3().to_array()).to_vec();
+                        keys.sort();
+                        keys.dedup();
+                        keys.into_iter().for_each(|k| grid.entry(k).or_default().push(ti));
+                    }
+                    // The top's edges: sides only one of its triangles has (its corners welded by place).
+                    let mut sides: std::collections::HashMap<[[i32; 3]; 2], (u32, Vec3)> = Default::default();
+                    for t in &over {
+                        for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
+                            let mut e = [a, b].map(|v| (v * 1e5).round().as_ivec3().to_array());
+                            e.sort();
+                            sides.entry(e).or_insert((0, a)).0 += 1;
+                        }
+                    }
+                    let edges: Vec<Vec3> = sides.into_values().filter(|(n, _)| *n == 1).map(|(_, p)| p).collect();
+                    let (mut worst, mut at) = (0.0_f32, Vec3::ZERO);
+                    for &[a, b, c] in &under {
+                        let f = (b - a).cross(c - a);
+                        let n = f.normalize_or_zero();
+                        let p = (a + b + c) / 3.0;
+                        let cell = (p / REACH).floor().as_ivec3();
+                        let (mut front, mut behind) = (false, f32::INFINITY);
+                        for i in 0..27 {
+                            for &ti in grid.get(&(cell + glam::IVec3::new(i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1)).to_array()).into_iter().flatten() {
+                                let t = &over[ti];
+                                let Some(d) = ray_hit(p, n, t[0], t[1], t[2]).filter(|d| d.abs() <= REACH) else { continue };
+                                if d >= 0.0 {
+                                    front = true;
+                                } else if (t[1] - t[0]).cross(t[2] - t[0]).normalize_or_zero().dot(n) > 0.3 {
+                                    behind = behind.min(-d);
+                                }
+                            }
+                        }
+                        if !front && behind.is_finite() && behind > 0.001 {
+                            let inside = edges.iter().all(|e| e.distance_squared(p) > 0.05 * 0.05);
+                            *if inside { &mut read[arm][k] } else if covers { &mut beside[k] } else { continue } += f.length() * 0.5 * 1e4;
+                            if inside && behind > worst {
+                                (worst, at) = (behind, p);
+                            }
+                        }
+                    }
+                    if debug() && covers && read[arm][k] > 0.0 {
+                        eprintln!("  {choice} {top} over {lower} {clip}@{t}: worst {:.1} mm at {at:.2}", worst * 1000.0);
+                    }
+                }
+            }
+            if debug() {
+                eprintln!("{choice} {top} over {lower}: cm2 of it through the top {:.1?}, covers off {:.1?}, beside its edges {beside:.1?}; seen through {through:.1} cm2", read[0], read[1]);
+            }
+            let limits = if top == "lab_coat" { [2.0, 2.0, 35.0, 2.0, 2.0] } else { [2.0, 2.0, 2.0, 15.0, 15.0] };
+            if read[0].iter().zip(limits).any(|(is, most)| *is > most) || through > 12.0 {
+                fails.push(format!("{choice} {top} over {lower}: {:.1?} cm2 of it through the top, seen through {through:.1} cm2", read[0]));
+            }
+            (red, pairs) = (red + read[1].iter().sum::<f32>(), pairs + 1);
+        }
+    }
+    assert!(fails.is_empty(), "{fails:#?}");
+    assert!(red / pairs as f32 > 20.0, "the red arm shows only {:.1} cm2 a pair", red / pairs as f32);
+}
+
 /// NO SOCK THROUGH THE TROUSERS (2026-12-25): every pair of shoes under every outfit, on its body as made. A sock or
 /// a boot's shaft runs up inside the leg within millimetres of the cloth, and came through it in patches: white
 /// ones on the ankles of a row of people in the street. Counted is the shoe's surface that stands up to 1 cm
