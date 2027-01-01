@@ -2556,3 +2556,11 @@ window's edge. In both apps, in all four columns:
 Code: `src/gui/pages/menu/realm_buttons.rs` (`named`, `named_most`, `larger`), `src/gui/pages/menu/corners.rs` (`work_out`,
 `is_round`, `ROUND_ROOM`), `web/shared/shell.js` (`navNamed`, `navLayoutCorners`, `--hos-air`). Tests, with the same numbers on
 both sides: `corners_tests.rs`, `scripts/tests/corners-web.test.js`, `scripts/tests/corners-layout-web.test.js`.
+
+### 13.41 A page with four corners of its own (operator, 2026-12-30)
+
+"We could add a four corner like menu to this page too for separating areas of concern and making full use of our available
+GUI state", of Edit look. A page that has the whole window to itself may stand its own four groups in the corners where the
+app's four are away: `corners.rs` `PageCorner` and `page_corner`, the same button, colors, hint and keys as a realm's, lit while
+its panel is open. Edit look is the first (docs/design/play-characters.md, "Edit look in four corners"); the website has no such
+page. Tests: `src/gui/pages/showroom/edit_tests.rs`.

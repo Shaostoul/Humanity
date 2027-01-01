@@ -6,6 +6,8 @@
 //! comment.
 
 use super::*;
+use super::edit::tests::press_corner;
+use humanity_core::i18n::t_dyn;
 use humanity_systems::persistence::live_save;
 use crate::gui::screen_surface::find_text_in_shapes;
 use humanity_systems::persistence::SaveSlot;
@@ -146,7 +148,7 @@ fn picker(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<
     ctx.run_pass(raw, |ctx| draw(ctx, theme, state))
 }
 
-fn visit<'a>(shape: &'a egui::Shape, f: &mut dyn FnMut(&'a egui::epaint::TextShape)) {
+pub(super) fn visit<'a>(shape: &'a egui::Shape, f: &mut dyn FnMut(&'a egui::epaint::TextShape)) {
     match shape {
         egui::Shape::Text(t) => f(t),
         egui::Shape::Vec(v) => v.iter().for_each(|s| visit(s, f)),
@@ -155,7 +157,7 @@ fn visit<'a>(shape: &'a egui::Shape, f: &mut dyn FnMut(&'a egui::epaint::TextSha
 }
 
 /// Every text drawn, whole (a wrapped label is one text).
-fn texts(out: &egui::FullOutput) -> Vec<String> {
+pub(super) fn texts(out: &egui::FullOutput) -> Vec<String> {
     let mut all = Vec::new();
     for cs in &out.shapes {
         visit(&cs.shape, &mut |t| all.push(t.galley.text().to_string()));
@@ -410,7 +412,7 @@ fn a_server_card_says_whether_it_is_peaceful() {
 // text is crammed vertically. We need to even things out.") ──────────────────────────────────────
 
 /// One frame of the picker at `w` x `h`.
-fn picker_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, w: f32, h: f32, events: Vec<egui::Event>) -> egui::FullOutput {
+pub(super) fn picker_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, w: f32, h: f32, events: Vec<egui::Event>) -> egui::FullOutput {
     let raw = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(w, h))),
         events,
@@ -421,7 +423,7 @@ fn picker_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, w: f32, h
 
 /// The operator's picker settled at `w` x `h`: the card's first frame asks the server, then its
 /// answer comes, then a few frames for egui to settle its panels and scroll areas.
-fn operator_picker(w: f32, h: f32) -> (egui::Context, Theme, GuiState) {
+pub(super) fn operator_picker(w: f32, h: f32) -> (egui::Context, Theme, GuiState) {
     let starts = the_starts();
     let (ctx, theme) = ctx_and_theme();
     wyl::reset_draft();
@@ -506,7 +508,7 @@ fn the_stage_keeps_its_room_at_every_size() {
 /// Click the `nth` (from 0) text exactly `label` where the picker draws it at `w` x `h`: the
 /// canonical three frames (move, press, release), the server's answer set before each frame as
 /// the app keeps it.
-fn click_at_size(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, w: f32, h: f32, label: &str, nth: usize) {
+pub(super) fn click_at_size(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, w: f32, h: f32, label: &str, nth: usize) {
     let answer = state.homes.home_answer.clone();
     let out = picker_at(ctx, theme, state, w, h, Vec::new());
     let mut found = Vec::new();
@@ -602,8 +604,8 @@ fn every_control_on_the_picker_answers_a_click() {
 
 /// CLOTHES CHANGE IN "EDIT LOOK" (2026-12-29). The operator, there: "Can I not change my clothes? I
 /// don't see any way to try different clothes on. Can I some how see how the base suit looks without
-/// the tshirt and daisy duke shorts?" The wardrobe is a tab beside the appearance, None takes a
-/// piece off down to the space suit, and Done still goes back to the picker.
+/// the tshirt and daisy duke shorts?" The clothes are a corner of the page (2026-12-31), None takes a
+/// piece off down to the space suit, Undo takes the last change back, and Done still goes back to the picker.
 #[test]
 fn clothes_change_in_edit_look() {
     let (w, h) = (2560.0 / 2.5, 1440.0 / 2.5);
@@ -615,17 +617,21 @@ fn clothes_change_in_edit_look() {
     gs.build.showroom_mode = 1;
     gs.build.showroom_return_to_picker = true;
 
-    click_at_size(&ctx, &theme, &mut gs, w, h, t("characters.wardrobe"), 0);
-    assert_eq!(gs.build.showroom_mode, 2, "the wardrobe is one press from the appearance");
+    press_corner(&ctx, &theme, &mut gs, w, h, t("characters.corner_clothes"));
     click_at_size(&ctx, &theme, &mut gs, w, h, "Test top", 0);
     assert_eq!(gs.player.outfit.equipped.get("chest").map(String::as_str), Some("mh_female_casualsuit01"), "a press puts it on");
     click_at_size(&ctx, &theme, &mut gs, w, h, t("characters.none"), 0);
     assert_eq!(gs.player.outfit.equipped.get("chest").map(String::as_str), Some("none"), "None wears nothing there, not the default top");
     click_at_size(&ctx, &theme, &mut gs, w, h, t("characters.wear_default"), 0);
     assert_eq!(gs.player.outfit.equipped.get("chest"), None, "Default leaves it to the game");
-    click_at_size(&ctx, &theme, &mut gs, w, h, t("characters.appearance"), 0);
-    assert_eq!(gs.build.showroom_mode, 1, "and back to the body");
-    assert!(gs.build.showroom_return_to_picker, "Done still goes back to the picker");
+    click_at_size(&ctx, &theme, &mut gs, w, h, t("characters.undo"), 0);
+    assert_eq!(gs.player.outfit.equipped.get("chest").map(String::as_str), Some("none"), "Undo takes the last change back");
+    press_corner(&ctx, &theme, &mut gs, w, h, t("characters.corner_face"));
+    let out = picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+    assert_eq!(present(&out, &["Test top".to_string()]), Vec::<String>::new(), "a window this narrow shows one panel at a time");
+    click_at_size(&ctx, &theme, &mut gs, w, h, t("characters.done"), 0);
+    assert_eq!((gs.build.showroom_mode, gs.build.showroom_confirm), (0, false), "Done goes back to the picker");
+    assert!(gs.player.characters.look_send, "and sends the look");
 }
 
 /// A HEIGHT IS TYPED (2026-12-29). The operator, in "Edit look": "can we allow typing in the height
@@ -639,6 +645,7 @@ fn a_height_is_typed_in_edit_look() {
     gs.player.appearance.height_scale = 1.0;
     gs.player.characters.my_height_m = Some(1.60);
 
+    press_corner(&ctx, &theme, &mut gs, w, h, t("characters.corner_body"));
     // The box draws the number and its unit as two texts.
     click_at_size(&ctx, &theme, &mut gs, w, h, "1.60", 0);
     let key = |key: egui::Key| egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::default() };
@@ -667,10 +674,8 @@ fn both_ends_of_a_slider_stand_on_its_line() {
         gs.player.characters.body_sliders = [(body.clone(), vec![build])].into_iter().collect();
         gs.player.characters.detail_sliders = [(body, vec![DetailBlock { group: HAIR.into(), sliders: hair }])].into_iter().collect();
         gs.player.characters.grown_hair = [gs.player.appearance.hair_style.clone()].into_iter().collect();
-        gs.player.appearance.detail.insert("hair_length".into(), 1.0); // Its group opens by itself.
-        picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
-        let out = picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
-        let at = |words: &str| {
+        let mut out = picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+        let at = |out: &egui::FullOutput, words: &str| {
             let mut found = None;
             for cs in &out.shapes {
                 visit(&cs.shape, &mut |x| {
@@ -681,15 +686,18 @@ fn both_ends_of_a_slider_stand_on_its_line() {
             }
             found.unwrap_or_else(|| panic!("{words:?} is not drawn at {w}: {:?}", texts(&out)))
         };
-        for (low, high) in [("shorter", "longer"), ("straighter", "curlier"), ("flatter", "fuller"), ("lighter", "heavier"), ("shorter legs", "longer legs")] {
-            let (l, r) = (at(low), at(high));
-            assert!((l.center().y - r.center().y).abs() < 2.0 && r.left() > l.right() && r.right() <= w, "at {w}: {low} {l:?}, {high} {r:?}");
+        let hair = [("shorter", "longer"), ("straighter", "curlier"), ("flatter", "fuller")];
+        let body = [("lighter", "heavier"), ("shorter legs", "longer legs")];
+        for (corner, ends) in [("characters.corner_hair", &hair[..]), ("characters.corner_body", &body[..])] {
+            press_corner(&ctx, &theme, &mut gs, w, h, t_dyn(corner));
+            picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+            out = picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+            for (low, high) in ends {
+                let (l, r) = (at(&out, low), at(&out, high));
+                assert!((l.center().y - r.center().y).abs() < 2.0 && r.left() > l.right() && r.right() <= w, "at {w}: {low} {l:?}, {high} {r:?}");
+            }
         }
-        // ONE column, and the stage has the rest: at least three fifths of the window, and the figure stands in the middle of it.
-        let d = drawn();
-        assert!(d.where_.left() >= 0.6 * w && d.where_.width() >= 379.5, "at {w} the stage is {} points wide", d.where_.left());
-        assert!((shift_for(&d) - (d.where_.left() / w - 1.0)).abs() < 1.0e-3, "at {w} the lens is moved by {}", shift_for(&d));
-        assert!(at(t("characters.done")).bottom() < 160.0, "Done is in reach at the top");
+        assert!(at(&out, t("characters.done")).bottom() <= h, "Done is on the window");
     }
 }
 

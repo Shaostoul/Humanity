@@ -1256,17 +1256,33 @@ fn column(ctx: &egui::Context, theme: &Theme, r: &NavRealm, p: &Placed, all: &La
 /// what the chat button says and shows, where this corner is it (13.38): its icon, its words, its hint and
 /// the dot of a conversation unread.
 fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: Rect, lit: Option<Color32>, chat: Option<&Shown>) -> (bool, egui::Response) {
-    let style = menu.file.realms.label_style;
+    let word = corner_word(menu, r);
+    let face = Face {
+        id: &r.id,
+        corner: r.corner,
+        style: menu.file.realms.label_style,
+        shades: shades(theme, r),
+        word,
+        icon: corner_icon(menu, r),
+        dot: chat.is_some_and(|c| c.chats > 0),
+        name: chat.map_or(word, |c| c.label.as_str()),
+        // What it opens: its own page (13.22), or its table of contents.
+        hint: chat.map_or_else(|| rb::hint(menu, r), |c| c.hint),
+    };
+    button(ctx, theme, &face, cell, lit, None)
+}
+
+/// A corner's button, a realm's or a page's own ([`page_corner`]), `cell` its click area with the words level. `ground`: the
+/// section it stands on and where that one's edge starts, for a corner with no bar under it. Whether it was clicked, and its
+/// keyboard stop.
+fn button(ctx: &egui::Context, theme: &Theme, b: &Face, cell: Rect, lit: Option<Color32>, ground: Option<([Pos2; 4], Pos2)>) -> (bool, egui::Response) {
+    let (style, name, hint) = (b.style, b.name, b.hint);
     let screen = ctx.content_rect();
     let s = side(ctx, theme, style);
-    let face = Face { word: corner_word(menu, r), icon: corner_icon(menu, r), dot: chat.is_some_and(|c| c.chats > 0) };
-    let name = chat.map_or(face.word, |c| c.label.as_str());
-    // The corner's hint says what it opens: its own page (13.22), or its table of contents. It opens
-    // beside a slanted corner, whose triangle reaches past the bar.
-    let hint = chat.map_or_else(|| rb::hint(menu, r), |c| c.hint);
+    // The hint opens beside a slanted corner, whose triangle reaches past the bar.
     let clear = if style == LabelStyle::Diagonal { cell.width() + SLOPE_GAP } else { 0.0 };
-    let (at, pivot) = hint_spot(ctx, theme, cell.translate(Vec2::new(inward(r.corner).x * clear, 0.0)));
-    let area = layers::area(ctx, Id::unique(("nav_corner", r.id.as_str())), Layer::Primary)
+    let (at, pivot) = hint_spot(ctx, theme, cell.translate(Vec2::new(inward(b.corner).x * clear, 0.0)));
+    let area = layers::area(ctx, Id::unique(("nav_corner", b.id)), Layer::Primary)
         .fixed_pos(cell.min)
         // The Area's own response senses hover only (an Area's default, a click, would be a nameless
         // Tab stop of its own, as the notices bell's was: escape_menu's a11y walk).
@@ -1275,9 +1291,9 @@ fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: R
             ui.set_min_size(cell.size());
             let parts: Vec<Rect> = match style {
                 LabelStyle::Level => vec![cell],
-                LabelStyle::Diagonal => steps(screen, r.corner, s),
+                LabelStyle::Diagonal => steps(screen, b.corner, s),
             };
-            let id = |k: usize| Id::unique(("nav_corner_part", r.id.as_str(), k));
+            let id = |k: usize| Id::unique(("nav_corner_part", b.id, k));
             // The first part is the corner's one keyboard stop, named; the rest only take the pointer.
             let stop = em::named(ui.interact(parts[0], id(0), Sense::click()), true, Some(lit.is_some()), name).hint_at(at, pivot, hint);
             let (mut hovered, mut clicked, focused) = (stop.hovered(), stop.clicked(), stop.has_focus());
@@ -1286,35 +1302,78 @@ fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: R
                 hovered |= resp.hovered();
                 clicked |= resp.clicked();
             }
-            paint(ui.painter(), theme, r, &face, screen, style, s, cell, lit, hovered || focused, focused);
+            if let Some((section, start)) = ground {
+                let p = ui.painter().with_clip_rect(screen);
+                p.add(Shape::convex_polygon(section.to_vec(), b.shades.deep, Stroke::NONE));
+                p.add(Shape::line(vec![start, section[2], section[1]], Stroke::new(theme.nav_active_border_width, b.shades.middle)));
+            }
+            paint(ui.painter(), theme, b, screen, s, cell, lit, hovered || focused, focused);
             (clicked, stop)
         });
     area.inner
 }
 
-/// What is drawn on a corner: its word, its icon's name, and whether the unread dot stands at its word.
+/// A corner's button: whose it is, where it stands, its shades; its word, its icon's name, and whether the unread dot stands
+/// at its word; its name for a screen reader and its hint by key.
 struct Face<'a> {
+    id: &'a str,
+    corner: Corner,
+    style: LabelStyle,
+    shades: RealmShades,
     word: &'a str,
     icon: &'a str,
     dot: bool,
+    name: &'a str,
+    hint: &'a str,
+}
+
+/// A CORNER OF A PAGE THAT HAS FOUR OF ITS OWN (13.41: "Edit look"'s Face, Body, Hair and Clothes, showroom/edit.rs), where
+/// the app's own are away: the same button on the same section, in place of a realm's.
+pub struct PageCorner<'a> {
+    pub id: &'a str,
+    pub corner: Corner,
+    pub shades: RealmShades,
+    pub word: &'a str,
+    pub icon: &'a str,
+    pub hint: &'a str,
+    /// The inner side of the panel it has open along the window's side, where its edge starts; None while it is shut.
+    pub open: Option<f32>,
+}
+
+/// Where `c` stands: its button's click area, and how far it reaches along the window, its slanted end with it.
+pub fn page_corner_at(ctx: &egui::Context, theme: &Theme, c: &PageCorner) -> (Rect, f32) {
+    let s = side(ctx, theme, LabelStyle::Level);
+    let size = word_size(ctx, theme, c.word, is_round(c.icon, LabelStyle::Level));
+    let at = cell(ctx.content_rect(), c.corner, LabelStyle::Level, s, size);
+    (at, at.width() + s)
+}
+
+/// Draw `c`; lit while it has its panel open. Whether it was pressed.
+pub fn page_corner(ctx: &egui::Context, theme: &Theme, c: &PageCorner) -> bool {
+    let (at, reach) = page_corner_at(ctx, theme, c);
+    let section = section(ctx.content_rect(), c.corner, at.height(), reach - at.height());
+    let start = c.open.map_or(section[3], |x| Pos2::new(x, section[3].y));
+    let face = Face { id: c.id, corner: c.corner, style: LabelStyle::Level, shades: c.shades, word: c.word, icon: c.icon, dot: false, name: c.word, hint: c.hint };
+    let lit = c.open.map(|_| lit_word(ctx, theme, false, c.shades.deep));
+    button(ctx, theme, &face, at, lit, Some((section, start))).0
 }
 
 /// Paint one corner. `lit`: the lit word's colour while its realm is the one you are in; `hover`:
 /// under the pointer or holding the keyboard; `focused` adds the keyboard ring round the
 /// triangle.
 #[allow(clippy::too_many_arguments)]
-fn paint(p: &egui::Painter, theme: &Theme, r: &NavRealm, face: &Face, screen: Rect, style: LabelStyle, s: f32, cell: Rect, lit: Option<Color32>, hover: bool, focused: bool) {
-    let shades = shades(theme, r);
+fn paint(p: &egui::Painter, theme: &Theme, face: &Face, screen: Rect, s: f32, cell: Rect, lit: Option<Color32>, hover: bool, focused: bool) {
+    let (style, shades) = (face.style, face.shades);
     if hover && style == LabelStyle::Level {
         p.rect_filled(cell, 0.0, shades.under());
     }
-    let tri = paint_triangle(p, theme, r, face.icon, screen, style, s, lit.is_some(), hover, focused);
+    let tri = paint_triangle(p, theme, face, screen, s, lit.is_some(), hover, focused);
     if hover && !focused && style == LabelStyle::Level {
         // Under the pointer, with the words level: the hover outline round its word's cell too, as
         // round the triangle (the hover tokens, 2026-12-17).
         p.rect_stroke(cell, 0.0, theme.hover_stroke_on(shades.under()), egui::StrokeKind::Inside);
     }
-    let d = inward(r.corner);
+    let d = inward(face.corner);
     let corner = tri[0];
     let words = face.word;
     match style {
@@ -1328,7 +1387,7 @@ fn paint(p: &egui::Painter, theme: &Theme, r: &NavRealm, face: &Face, screen: Re
             let g = p.layout_no_wrap(words.to_string(), font(theme), colour);
             let x_off = word_offset(s, WordSize { w: g.size().x, h: g.size().y, round: is_round(face.icon, style) });
             let cy = corner.y + d.y * s * 0.5;
-            let x = if r.corner.left() { corner.x + x_off } else { corner.x - x_off - g.size().x };
+            let x = if face.corner.left() { corner.x + x_off } else { corner.x - x_off - g.size().x };
             let at = Pos2::new(x, cy - g.size().y * 0.5);
             let size = g.size();
             p.galley(at, g, colour);
@@ -1349,7 +1408,7 @@ fn paint(p: &egui::Painter, theme: &Theme, r: &NavRealm, face: &Face, screen: Re
             let centre = corner + d * (along / std::f32::consts::SQRT_2);
             // Read from the lower end of the slope to the upper: up and right on the top-left and
             // bottom-right corners, down and right on the other two.
-            let angle = if r.corner.top() == r.corner.left() { -std::f32::consts::FRAC_PI_4 } else { std::f32::consts::FRAC_PI_4 };
+            let angle = if face.corner.top() == face.corner.left() { -std::f32::consts::FRAC_PI_4 } else { std::f32::consts::FRAC_PI_4 };
             let pos = centre - g.size() * 0.5;
             let shape = egui::epaint::TextShape::new(pos, g, ink).with_angle_and_anchor(angle, Align2::CENTER_CENTER);
             p.add(shape);
@@ -1367,13 +1426,13 @@ fn paint(p: &egui::Painter, theme: &Theme, r: &NavRealm, face: &Face, screen: Re
 /// (under the pointer). `here`: its realm is the one you are in. Its three points: the corner, then the ends
 /// of its two sides. A round picture stands whole in the corner in its place ([`ROUND_ROOM`]).
 #[allow(clippy::too_many_arguments)]
-fn paint_triangle(p: &egui::Painter, theme: &Theme, r: &NavRealm, icon: &str, screen: Rect, style: LabelStyle, s: f32, here: bool, hover: bool, focused: bool) -> [Pos2; 3] {
-    let fill = shades(theme, r).bright;
-    let tri = triangle(screen, r.corner, s);
-    let d = inward(r.corner);
+fn paint_triangle(p: &egui::Painter, theme: &Theme, b: &Face, screen: Rect, s: f32, here: bool, hover: bool, focused: bool) -> [Pos2; 3] {
+    let (shades, icon, style) = (b.shades, b.icon, b.style);
+    let fill = shades.bright;
+    let tri = triangle(screen, b.corner, s);
+    let d = inward(b.corner);
     if is_round(icon, style) {
         let at = Rect::from_two_pos(tri[0] + d * ROUND_ROOM, tri[0] + d * (s - ROUND_ROOM));
-        let shades = shades(theme, r);
         if let Some(icon) = crate::gui::widgets::icons::named(icon) {
             icon.paint_as(p, at, theme.realm_ink_on(shades.deep), here);
         }

@@ -1,0 +1,7 @@
+<!-- A whole figure, standing. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="24" cy="9" r="5"/>
+  <path d="M12,22 C16,18.5 32,18.5 36,22"/>
+  <path d="M24,19.5 L24,30"/>
+  <path d="M16,44 L24,30 L32,44"/>
+</svg>

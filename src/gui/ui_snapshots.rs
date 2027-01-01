@@ -7259,8 +7259,8 @@ fn snapshot_picker_4k() {
     picker_operator_png("picker_4k", 3840, 2160);
 }
 
-/// The character page's appearance editor with the body shape sliders (2026-11-09; docs/design/
-/// character-animation.md section 14, the sliders): Edit look opened from the picker, the female
+/// Edit look with its Face and its Body open (its four corners, 2026-12-31; the body shape sliders, 2026-11-09, docs/design/
+/// character-animation.md section 14, the sliders): opened from the picker, the female
 /// body chosen, its sliders as the shipped body files list them (written out here as
 /// engine::animation publishes them: the page's crate reads no body file, and the engine's
 /// `every_body_slider_has_its_words` holds the files to their words), a look a little more muscular
@@ -7269,58 +7269,71 @@ fn snapshot_picker_4k() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_character_shape() {
-    use humanity_core::player_look::SliderBlock;
+    use humanity_core::player_look::{DetailBlock, DetailSliderView, SliderBlock};
     let block = |group: &str, sliders: &[&str], shares: bool| SliderBlock { group: group.into(), sliders: sliders.iter().map(|s| s.to_string()).collect(), shares };
     let blocks = vec![block("build", &["muscle", "weight"], false), block("build", &["proportions"], false), block("ancestry", &["african", "asian", "european"], true)];
     let sliders: std::collections::BTreeMap<String, Vec<SliderBlock>> = [("female".to_string(), blocks.clone()), ("male".to_string(), blocks)].into_iter().collect();
     let choices: Vec<String> = vec!["female".into(), "male".into()];
-    render_page_png_checked(
-        "character_shape",
-        2560,
-        1440,
-        crate::gui::font_size::DEFAULT_PERCENT,
-        |ctx, theme, state| {
-            state.build.showroom_mode = 1;
-            state.build.showroom_return_to_picker = true;
-            state.player.character_name = "Wanderer".into();
-            state.player.characters.body_choices = choices.clone();
-            state.player.characters.body_sliders = sliders.clone();
-            state.player.appearance.body_type = "female".into();
-            state.player.appearance.shape = [("muscle", 0.68), ("weight", 0.38), ("proportions", 0.55), ("african", 0.5), ("asian", 0.2), ("european", 0.3)]
-                .into_iter()
-                .map(|(k, v)| (k.to_string(), v))
-                .collect();
-            crate::gui::pages::showroom::draw(ctx, theme, state);
-        },
-        |_, out| {
-            for want in ["Body shape", "Build", "Muscle", "heavier", "longer legs", "Ancestry", "European", "50", "Reset body shape"] {
-                if crate::gui::screen_surface::find_text_in_shapes(&out.shapes, want).is_none() {
-                    return Err(format!("the editor drew no {want:?}"));
-                }
-            }
-            Ok(())
-        },
-    );
-}
-
-/// THE LOOK ON THE CHARACTER PAGE (2026-11-09; docs/design/character-animation.md section 16): the
-/// hair style, brows and lashes choosers and the face and body detail sliders as the engine
-/// publishes them (a few of the shipped groups and garments, by their shipped ids and words), with
-/// a nose and a chin moved so their groups open.
-#[test]
-#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_character_look() {
-    use humanity_core::player_look::{DetailBlock, DetailSliderView};
     let pair = |id: &str, low: &str, high: &str| DetailSliderView { id: id.into(), low: low.into(), high: high.into(), single: false, paired: false };
     let muscle = |id: &str, paired: bool| DetailSliderView { paired, ..pair(id, "decr", "incr") };
-    let blocks = vec![
+    let details = vec![
         DetailBlock { group: "muscles".into(), sliders: vec![muscle("neck", false), muscle("shoulder", true), muscle("arm_front", true), muscle("arm_back", true), muscle("calf", true)] },
         DetailBlock { group: "head".into(), sliders: vec![pair("head_age", "decr", "incr"), DetailSliderView { id: "head_oval".into(), low: "none".into(), high: "full".into(), single: true, paired: false }] },
         DetailBlock { group: "nose".into(), sliders: vec![pair("nose_trans_up", "down", "up"), pair("nose_hump", "decr", "incr"), pair("nose_curve", "concave", "convex")] },
         DetailBlock { group: "chin".into(), sliders: vec![pair("chin_width", "decr", "incr"), pair("chin_prognathism", "decr", "incr")] },
         DetailBlock { group: "measure".into(), sliders: vec![pair("m_waist_circ", "decr", "incr")] },
     ];
+    let details: std::collections::BTreeMap<String, Vec<DetailBlock>> = [("female".to_string(), details.clone()), ("male".to_string(), details)].into_iter().collect();
+    for (name, w, h, percent, left, right, want) in [
+        ("character_shape", 2560, 1440, crate::gui::font_size::DEFAULT_PERCENT, "face", "body", &["Body shape", "Build", "Muscle", "heavier", "longer legs", "Ancestry", "European", "50", "Reset body shape", "Nose (1 changed)", "Nose bump", "Chin and jaw (1 changed)", "Reset this group"][..]),
+        // The operator's own size of words, where one panel is open at a time.
+        ("character_body_250", 2560, 1440, 250.0, "", "body", &["Undo", "Done", "Face", "Hair", "Clothes"][..]),
+    ] {
+        render_page_png_checked(
+            name,
+            w,
+            h,
+            percent,
+            |ctx, theme, state| {
+                state.build.showroom_mode = 1;
+                state.build.showroom_return_to_picker = true;
+                state.player.character_name = "Wanderer".into();
+                state.player.characters.body_choices = choices.clone();
+                state.player.characters.body_sliders = sliders.clone();
+                state.player.appearance.body_type = "female".into();
+                state.player.appearance.shape = [("muscle", 0.68), ("weight", 0.38), ("proportions", 0.55), ("african", 0.5), ("asian", 0.2), ("european", 0.3)]
+                    .into_iter()
+                    .map(|(k, v)| (k.to_string(), v))
+                    .collect();
+                state.player.characters.detail_sliders = details.clone();
+                state.player.appearance.detail = [("nose_hump", 0.6), ("chin_width", -0.4), ("arm_front_left", 0.5), ("arm_front_right", 0.5)].into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+                crate::gui::pages::showroom::draw(ctx, theme, state);
+                state.build.edit_look.open(left, right);
+            },
+            |_, out| {
+                for want in want {
+                    if crate::gui::screen_surface::find_text_in_shapes(&out.shapes, want).is_none() {
+                        return Err(format!("the editor drew no {want:?}"));
+                    }
+                }
+                Ok(())
+            },
+        );
+    }
+}
+
+/// Edit look with its Hair and its Clothes open (docs/design/character-animation.md section 16): the hair style, brows and
+/// lashes choosers and the grown hair's sliders as the engine publishes them, and the wardrobe, by their shipped ids and words.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_character_look() {
+    use humanity_core::player_look::{DetailBlock, DetailSliderView, HAIR};
+    let pair = |id: &str, low: &str, high: &str| DetailSliderView { id: id.into(), low: low.into(), high: high.into(), single: false, paired: false };
+    let hair = vec![pair("hair_length", "shorter", "longer"), pair("hair_curl", "straighter", "curlier"), pair("hair_volume", "flatter", "fuller")];
+    let blocks = vec![DetailBlock { group: HAIR.into(), sliders: hair }];
     let details: std::collections::BTreeMap<String, Vec<DetailBlock>> = [("female".to_string(), blocks.clone()), ("male".to_string(), blocks)].into_iter().collect();
+    let clothes = [("mh_female_casualsuit01", "Casual top", "chest"), ("mh_shoes01", "Shoes", "feet")].map(|(id, name, slot)| (id.to_string(), name.to_string(), slot.to_string()));
+    let slots = [("chest", "Chest"), ("feet", "Feet")].map(|(id, name)| (id.to_string(), name.to_string()));
     let ids = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<String>>();
     let wearables: std::collections::BTreeMap<String, Vec<String>> = [
         ("hair".to_string(), ids(&["bob01", "bob02", "long01", "ponytail01", "short02"])),
@@ -7343,11 +7356,14 @@ fn snapshot_character_look() {
             state.player.characters.wearables = wearables.clone();
             state.player.appearance.body_type = "female".into();
             state.player.appearance.hair_style = "bob01".into();
-            state.player.appearance.detail = [("nose_hump", 0.6), ("chin_width", -0.4), ("arm_front_left", 0.5), ("arm_front_right", 0.5)].into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+            state.player.characters.grown_hair = vec!["bob01".into()];
+            state.player.cosmetics_list = clothes.to_vec();
+            state.prefs.equipment_slots = slots.to_vec();
             crate::gui::pages::showroom::draw(ctx, theme, state);
+            state.build.edit_look.open("hair", "clothes");
         },
         |_, out| {
-            for want in ["Hair style", "Bob 1", "Brows", "Lashes", "Face and body details", "Muscles (1 changed)", "Both sides the same", "Front of the upper arms", "Nose (1 changed)", "Nose bump", "Chin and jaw (1 changed)", "Reset this group", "Reset all details"] {
+            for want in ["Hair style", "Bob 1", "Brows", "Lashes", "curlier", "Casual top", "Undo", "Backdrop", "Done"] {
                 if crate::gui::screen_surface::find_text_in_shapes(&out.shapes, want).is_none() {
                     return Err(format!("the page drew no {want:?}"));
                 }

@@ -7032,8 +7032,9 @@ from the person's own mesh with their shoes on (a shoe's sole lifts them). Cloth
 texture, ambient occlusion and normal map; hair, brows and lashes as alpha cards in two passes (a
 solid core and a blended fringe) with Karis's hair shading, coloured by the look's hair colour. The
 character page gains the detail sliders (folded by group, a reset per group and for all) and choosers
-for hair style, brows and lashes; the wardrobe lists the MakeHuman garments, and only pieces that have a shape. Since 2026-12-29 "Edit look" has two tabs, Appearance
-and Wardrobe, so clothes can be tried on without walking home (src/gui/pages/showroom.rs), and every slider starts with its number,
+for hair style, brows and lashes; the wardrobe lists the MakeHuman garments, and only pieces that have a shape. Since 2026-12-31 "Edit look" has four corners, Face,
+Body, Hair and Clothes, each opening its panel beside the figure, with Undo (src/gui/pages/showroom/edit.rs; which corner holds what:
+data/characters/edit_look.ron; docs/design/play-characters.md), so clothes can be tried on without walking home, and every slider starts with its number,
 which can be typed (src/gui/pages/showroom/typed.rs: the height as 1.72, 172 cm or 5'8). The look reaches other
 players when Done is pressed, at most once every 10 seconds, read through one clamping reader at
 the relay and in the app (unknown sliders, garments and cosmetics dropped, values clamped, counts
