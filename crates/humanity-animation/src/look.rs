@@ -734,18 +734,29 @@ impl Garment {
         self.data.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| self.data.drawn[t[k] as usize].0)).collect()
     }
 
-    /// Hide the skin its file says it does (MakeHuman's delete_verts), inside the regions it covers. `regions` is each
-    /// base vertex's, `skin` where it is. Half an outfit hides only what lies by its own cloth: the list is the whole
-    /// outfit's, and under a short top worn alone there was no belly (2026-12-31, 62 square centimetres to see through).
+    /// Hide the skin its file says it does (MakeHuman's delete_verts), inside the regions it covers. `regions` is each base vertex's,
+    /// `skin` where it is. Half an outfit hides of that list, which is the whole outfit's, only what its own cloth lies round: under a
+    /// short top worn alone there was no belly (2026-12-31), and under the striped blouse a hole in the suit where its skirt would hang
+    /// (2027-01-01, 11 square centimetres). Without the list the suit came out at the armpits in a stride, whose hollow no cloth lies over.
     fn hide_listed(&self, regions: &[u8], skin: &[Vec3], hidden: &mut [bool]) {
         let cell = |p: Vec3| (p / LISTED_M).floor().as_ivec3();
-        let by_its_cloth: Option<std::collections::HashSet<glam::IVec3>> = self.half_of.map(|_| {
-            let sewn_to = self.data.drawn.iter().filter_map(|d| self.data.bindings.get(d.0 as usize)).flat_map(|b| (0..3).filter(|&k| b.weights[k] != 0.0).map(|k| b.verts[k] as usize));
-            let cells: std::collections::HashSet<glam::IVec3> = sewn_to.filter_map(|v| skin.get(v)).map(|&p| cell(p)).collect();
-            cells.iter().flat_map(|&c| (0..27).map(move |k| c + glam::IVec3::new(k % 3 - 1, k / 3 % 3 - 1, k / 9 - 1))).collect()
+        let sewn_to: Option<std::collections::HashMap<glam::IVec3, Vec<Vec3>>> = self.half_of.map(|_| {
+            let mut cells: std::collections::HashMap<glam::IVec3, Vec<Vec3>> = Default::default();
+            for b in self.data.drawn.iter().filter_map(|d| self.data.bindings.get(d.0 as usize)) {
+                if let Some(&p) = (0..3).max_by(|&i, &k| b.weights[i].total_cmp(&b.weights[k])).and_then(|k| skin.get(b.verts[k] as usize)) {
+                    cells.entry(cell(p)).or_default().push(p);
+                }
+            }
+            cells
         });
+        // Is its cloth on every side of this place, and not on one side alone as beyond a hem: how far the ways to it point together.
+        let round = |cells: &std::collections::HashMap<glam::IVec3, Vec<Vec3>>, p: Vec3| {
+            let near = (0..27).filter_map(|k| cells.get(&(cell(p) + glam::IVec3::new(k % 3 - 1, k / 3 % 3 - 1, k / 9 - 1)))).flatten();
+            let (ways, n) = near.fold((Vec3::ZERO, 0), |(sum, n), &q| (sum + (q - p).normalize_or_zero(), n + 1));
+            n > 0 && ways.length() < ONE_SIDE * n as f32
+        };
         for &vi in &self.data.hidden {
-            if by_its_cloth.as_ref().is_some_and(|by| skin.get(vi as usize).is_none_or(|&p| !by.contains(&cell(p)))) {
+            if sewn_to.as_ref().is_some_and(|cells| skin.get(vi as usize).is_none_or(|&p| !round(cells, p))) {
                 continue;
             }
             // (The eyeballs lie in no region: a closed helmet hides them with the head. A glove or a boot hides all it lists: the end of a
@@ -1007,8 +1018,10 @@ const OPENING_M: f32 = 0.04;
 /// it and out at the neck, 13 to 63 square centimetres (2026-12-31; trousers close it, whose waistband lies inside it).
 const NO_TROUSERS: f32 = 3.0;
 
-/// What half an outfit's own list hides lies this near to its own cloth, or up to twice as far (`hide_listed`), metres.
+/// What half an outfit hides by the whole outfit's list has the half's own cloth this near, metres, or up to twice as far, on more than
+/// one side: along a straight hem the ways to the cloth point together by 0.64, beyond it by more (`hide_listed`).
 const LISTED_M: f32 = 0.04;
+const ONE_SIDE: f32 = 0.7;
 
 /// Cloth evened out (`finer::even`) comes no nearer to the skin than this, where it was not nearer already, metres.
 const EVEN_KEEPS_M: f32 = 0.012;
@@ -1182,37 +1195,36 @@ impl Cloth {
     }
 }
 
-/// The openings of the worn clothes: points along their edges and the piece each is on, in a grid of `OPENING_M`; and how many times
-/// `OPENING_M` counts as inside one (`NO_TROUSERS`).
-struct Openings(std::collections::HashMap<(i32, i32, i32), Vec<(Vec3, u32)>>, f32);
+/// The openings of the worn clothes: points along their edges, the piece each is on and whether one looks far into it, in a grid of
+/// `OPENING_M`; and how many times `OPENING_M` counts as inside one of those (`NO_TROUSERS`), once in any other.
+struct Openings(std::collections::HashMap<(i32, i32, i32), Vec<(Vec3, u32, bool)>>, f32);
 
 impl Openings {
     fn cell(p: Vec3) -> (i32, i32, i32) {
         ((p.x / OPENING_M).floor() as i32, (p.y / OPENING_M).floor() as i32, (p.z / OPENING_M).floor() as i32)
     }
 
-    fn add(&mut self, p: Vec3, piece: u32) {
-        self.0.entry(Self::cell(p)).or_default().push((p, piece));
+    fn add(&mut self, p: Vec3, piece: u32, wide: bool) {
+        self.0.entry(Self::cell(p)).or_default().push((p, piece, wide));
     }
 
     /// How far `p` is from the nearest (of one piece alone, if `of` names one), as a share of `OPENING_M`; None is
     /// further than that.
     fn near(&self, p: Vec3, of: Option<u32>) -> Option<f32> {
         let (cx, cy, cz) = Self::cell(p);
-        let mut d = f32::MAX;
-        let r = self.1.ceil() as i32;
+        let mut share = f32::MAX;
+        let r = self.1.ceil().max(1.0) as i32;
         for dx in -r..=r {
             for dy in -r..=r {
                 for dz in -r..=r {
-                    for (o, piece) in self.0.get(&(cx + dx, cy + dy, cz + dz)).into_iter().flatten() {
+                    for (o, piece, wide) in self.0.get(&(cx + dx, cy + dy, cz + dz)).into_iter().flatten() {
                         if of.is_none_or(|q| q == *piece) {
-                            d = d.min(o.distance_squared(p));
+                            share = share.min(o.distance(p) / (OPENING_M * if *wide { self.1 } else { 1.0 }));
                         }
                     }
                 }
             }
         }
-        let share = d.sqrt() / (OPENING_M * self.1);
         (share < 1.0).then_some(share)
     }
 
@@ -1720,7 +1732,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     let worn = || inputs.garments.iter().filter_map(|&g| look.garments.get(g)).filter(|g| g.def.kind == GarmentKind::Clothes);
     let top_alone = worn().any(|g| g.def.id.ends_with(TOP)) && !worn().any(|g| g.def.covers.iter().any(|r| r == "hips"));
     let mut openings = Openings(Default::default(), if top_alone { NO_TROUSERS } else { 1.0 });
-    let mut edges: Vec<(Vec3, Vec3, u32, bool)> = Vec::new();
+    let mut edges: Vec<(Vec3, Vec3, u32, bool, bool)> = Vec::new();
     let skin_tris = skin_triangles(body, base);
     let mut skin_n: Vec<Vec3> = Vec::new();
     if inputs.covers {
@@ -1738,7 +1750,11 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             let top = !gar.ends_a_limb() && !gar.on_the_legs() && !gar.skin_tight();
             // (A hard part of the sealed suit has none one can look into: the edges of its pieces lie inside it, and the neck was drawn there.)
             if !gar.seals() {
-                edges.extend(gar.hems.iter().map(|&h| (at[h as usize], out[h as usize].normalize_or_zero(), first_piece + gar.pieces[h as usize], top)));
+                // (With no trousers one looks far into a top at its lower hem and its collar, through to the other, but not into its sleeves: a
+                // T-shirt's ends 8 cm from the armpit, and the suit drawn there came through the shirt as the arm went down, 66 square centimetres.)
+                let arms = arm_joints(&skeleton, humanoid);
+                let on_arm = |h: usize| gar.data.skin.get(h).is_some_and(|(j, w)| (0..4).filter(|&k| arms.get(j[k] as usize) == Some(&true)).map(|k| w[k] as u32).sum::<u32>() > 32767);
+                edges.extend(gar.hems.iter().map(|&h| (at[h as usize], out[h as usize].normalize_or_zero(), first_piece + gar.pieces[h as usize], top, !top_alone || !on_arm(h as usize))));
             }
             first_piece += pts.len() as u32;
             gar.hide_under(&cloth, &look.shared.regions, &shaped, &skin_n, &mut hidden);
@@ -1758,7 +1774,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         // An edge under another piece of cloth is no opening: nobody looks into the trousers under a shirt's hem,
         // and what was drawn there came through them in a crouch. (A top's edge is never under the trousers: a jumper's hem is folded in,
         // its edge looks at them, and with no opening there one looked up the jumper, 22 square centimetres.)
-        for (p, n, piece, top) in edges {
+        for (p, n, piece, top, wide) in edges {
             let mut over = false;
             for cloth in if top { &cloths[..tops] } else { &cloths } {
                 cloth.along(p, n, |d, of| {
@@ -1767,7 +1783,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
                 });
             }
             if !over {
-                openings.add(p, piece);
+                openings.add(p, piece, wide);
             }
         }
     }
