@@ -147,7 +147,8 @@ fn a_greenhouse_that_cannot_be_built_is_refused() {
 
 /// A GREENHOUSE'S DOOR READS AS ONE: every door in the homestead's glass walls is a pane in a frame over
 /// a kick board as high as the low wall beside it, hung in front of the opening and lapping over both
-/// its sides and its head; the house's own doors stay plain leaves.
+/// its sides and its head; the house's own doors stay plain leaves, but for the one that slides into the cool
+/// greenhouse, which is of its glass (the operator's doors plan, 2026-12-29: "Greenhouses: sliding glass").
 ///
 /// Seen red 2026-12-22 with the doors hung in their walls' middle: "the door at Vec3(13.0, 0.0, 43.6)
 /// hangs 0.00 m off its wall, inside its posts".
@@ -157,10 +158,16 @@ fn a_greenhouses_doors_are_glazed_and_hang_in_front_of_their_openings() {
     let panels = crate::door_panels::panel_placements(&body);
     let openings: Vec<_> = body.walls.iter().flat_map(|w| w.openings.iter().map(move |o| (w, o))).filter(|(_, o)| o.width > 0.01).collect();
     assert_eq!(panels.len(), openings.len());
-    let mut glazed = 0;
+    let (mut glazed, mut into) = (0, 0);
     for (p, (w, o)) in panels.iter().zip(&openings) {
         let build = w.greenhouse().and_then(|id| builds.of(id));
-        assert_eq!(p.glazed.is_some(), build.is_some() && !p.is_window, "the door at {:?}", p.center);
+        // The house's side door, in its wall toward the cool greenhouse.
+        let side = build.is_none() && p.glazed.is_some();
+        if side {
+            assert!((p.center.x - 29.0).abs() < 0.01 && (34.0..42.0).contains(&p.center.z) && o.style == "slide", "the door at {:?}", p.center);
+            into += 1;
+        }
+        assert_eq!(p.glazed.is_some(), side || build.is_some() && !p.is_window, "the door at {:?}", p.center);
         assert_eq!(p.pieces().is_some(), p.glazed.is_some());
         let (Some(b), Some(pieces)) = (build, p.pieces()) else { continue };
         assert_eq!(p.glazed.map(|g| g.glass), Some(b.glass), "the door's pane is the glass of the wall it stands in");
@@ -178,6 +185,7 @@ fn a_greenhouses_doors_are_glazed_and_hang_in_front_of_their_openings() {
         }
     }
     assert!(glazed >= 5, "the homestead's glass walls hold {glazed} doors");
+    assert_eq!(into, 1, "the house's own doors of glass");
 }
 
 /// A NEIGHBOUR'S GREENHOUSES ARE GLAZED like the player's own: their shell keeps the panes of the walls

@@ -3734,6 +3734,9 @@ pub(crate) fn placed_room_lights(lights: &[humanity_ship::home_structure::Placed
     .collect()
 }
 
+/// How near a door is drawn of its boxes, metres.
+const LEAF_NEAR_M: f32 = 20.0;
+
 /// Per-frame: emit the door/window panels (v0.537), each where its easing left it this frame. A
 /// door eases open as an actor approaches (v0.795: the nearest of local player / remote players /
 /// creatures) by its data-driven style via systems::door_anim, in engine/doors.rs `tick`, the
@@ -3913,6 +3916,38 @@ pub(crate) fn render_door_panels(
                     material: if piece.glass { pane_mat } else { slab_mat },
                 };
                 if piece.glass { &mut *transparent } else { &mut *opaque }.push(obj);
+            }
+            continue;
+        }
+        // WHAT ITS LEAF IS MADE OF (`door_anim::leaf_of`): its boxes near the camera, one slab in its colour from farther off.
+        if let Some(leaf) = humanity_systems::door_anim::leaf_of(&p.style).filter(|_| !p.is_window) {
+            let material = match state.door_leaf_mats.get(&p.style) {
+                Some(m) => *m,
+                None => {
+                    let (r, g, b) = leaf.color;
+                    // theme-exempt: world-object material, not a themed UI surface.
+                    let m = gpu!(state).renderer.add_material_full([r, g, b, 1.0], leaf.metallic, leaf.roughness, if leaf.metallic > 0.1 { 1.0 } else { 0.0 }, 0.0);
+                    state.door_leaf_mats.insert(p.style.clone(), m);
+                    m
+                }
+            };
+            if (p.center - state.camera.position).length_squared() > LEAF_NEAR_M * LEAF_NEAR_M {
+                opaque.push(RenderObject { fade: 0.0, position: pos, rotation: rot, scale, mesh, material });
+                continue;
+            }
+            // A shutter's slats go up as they are; any other leaf moves whole.
+            let rolls = leaf.slat_m > 0.0;
+            let from = if rolls { p.center } else { pos };
+            for piece in humanity_systems::door_leaf::pieces(p.size, leaf) {
+                let Some(piece) = (if rolls { humanity_systems::door_leaf::rolled_up(piece, open * p.size.y, p.size.y) } else { Some(piece) }) else { continue };
+                opaque.push(RenderObject {
+                    fade: 0.0,
+                    position: from + rot * piece.foot,
+                    rotation: rot,
+                    scale: piece.size,
+                    mesh,
+                    material: if piece.metal { slab_mat } else { material },
+                });
             }
             continue;
         }

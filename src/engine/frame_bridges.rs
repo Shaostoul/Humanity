@@ -45,6 +45,7 @@ pub(crate) fn run(state: &mut EngineState) {
     crate::engine::giving::frame(state);
     // At the gate of a home that is not open to you: its prompt; and who is at yours (2026-12-25).
     crate::engine::home_door::frame(state);
+    crate::engine::room_doors::frame(state);
     // At a door under attack, or a broken one: what can be done there (2026-12-22).
     crate::engine::attack_jobs::frame(state);
     crate::engine::attack_guns::hands(state);

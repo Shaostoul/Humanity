@@ -3982,10 +3982,10 @@ mod tests {
             let (p1, p) = (file.plots[0].origin, file.plots.iter().find(|p| p.id == id).expect("the plot").origin);
             let there = ShipStructure::load_and_assemble_shipped(&data_dir(), Some(id)).unwrap_or_else(|e| panic!("the homestead assembles at {id}: {e}"));
             let (mut was, mut is) = (home_parts(&shipped_ship()), home_parts(&there));
-            // The garden's end lies open onto Main Street beside it, and past Main Street it is a fence: that wall is left out there.
+            // Its garden's end or its grass's lies open onto Main Street where that is beside it: the walls on those two lines are left out.
             if p.2 != p1.2 {
                 for (h, z) in [(&mut was, p1.2), (&mut is, p.2)] {
-                    h.segments.retain(|(a, b)| (a.1 - z).abs().max((b.1 - z).abs()) > 0.3);
+                    h.segments.retain(|(a, b)| [z, z + 55.0].iter().all(|z| (a.1 - z).abs().max((b.1 - z).abs()) > 0.3));
                 }
                 assert!(was.segments.len() > 40, "{} walls left to compare", was.segments.len());
             }
@@ -4669,9 +4669,12 @@ mod storey_fields_tests {
             // strength in `lumens`, no longer `intensity` (lighting.md 2.2, 2026-12-22; they were 53b1764f6d1d428f
             // and 69b36635f1747589). Then its four garden lamps stood on posts (BUG-791, 2026-12-25; they were
             // 7eab6266b044637d and dae1ec2a6e661815). Then the second of them moved out of the middle of the brick
-            // walk (2026-12-27; they were 760b331c039eabaf and d53be522f0c00a8d).
-            "dcc8a520ffd2946a",
-            "eb1c1f110b4bdbc4",
+            // walk (2026-12-27; they were 760b331c039eabaf and d53be522f0c00a8d). Then its last fences came down, strips in
+            // the ground on the plot's line and between garden and grass (no fences between homes, 2026-12-31; they were
+            // dcc8a520ffd2946a and eb1c1f110b4bdbc4). Then its side door onto the greenhouse became a sliding one (the doors plan,
+            // 2026-12-31; they were 0afef8b06e6b4cd1 and 7ebe6de28b862c1d).
+            "df65c352e4b5ee48",
+            "2d51f7a18d5e88cc",
         ];
         let moved: Vec<String> = now
             .iter()

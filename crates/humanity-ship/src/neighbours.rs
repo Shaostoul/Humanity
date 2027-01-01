@@ -926,7 +926,7 @@ mod tests {
             // One hole for each plot whose door opens on that street.
             let doors = others.iter().filter(|q| q.door.zone == p.door.zone).count();
             assert_eq!(cuts.len(), doors, "{}'s street {} has a hole where each corridor arrives: {} cuts for {doors} doors", p.id, p.door.zone, cuts.len());
-            // This plot's own hole: the whole of its 34 m side, open to the street since 2026-12-22
+            // This plot's own hole: its garden's side and its grass's, up to a hens' run that stands on the street, open to the street since 2026-12-22
             // (`ship_structure::OpenGround`; the 2 m of its front walk's door until then). A home's
             // is in its street's aft wall (edge 1, winding +z along x = width), or turned half round in the fore
             // one (edge 3, winding -z along x = 0); a park's or a commons' on its street the same, the whole 55 m of it; and one on
@@ -937,7 +937,14 @@ mod tests {
             let c = mine[0];
             let o = ship.zones[street].origin;
             let shared = crate::ring_plots::shared_cell_plot(&p.id).is_some();
-            let long = if shared { p.size.2 } else { 34.0 };
+            let long = if shared {
+                p.size.2
+            } else {
+                let id = view.on_plot(&p.id).expect("it stands").design_id;
+                let spans = &crate::ship_structure::HomeDesign::built_in_ref(id).expect("a shipped design").body.open_shell;
+                let next = |z: f32| spans.iter().find(|s| s.a.0 == 0.0 && s.b.0 == 0.0 && (s.a.1.min(s.b.1) - z).abs() < 1e-3 && s.height <= crate::wall_collision::STEP_UP_M).map(|s| s.a.1.max(s.b.1));
+                std::iter::successors(Some(0.0), |z| next(*z)).last().expect("its garden")
+            };
             let (edge, at, width) = if p.door.zone == crate::ring_plots::SPINE_ID || crate::ring_plots::avenue_number(&p.door.zone).is_some() {
                 use crate::ring_plots::{STREET_PURPOSE, VERGE_M};
                 let near = |a: f32, b: f32| (a - b).abs() < 1e-3;
@@ -947,12 +954,12 @@ mod tests {
                 };
                 let (fore, aft) = (verge(p.origin.0 - VERGE_M), verge(p.origin.0 + 34.0 + VERGE_M));
                 (0, p.origin.0 - fore - o.0, 34.0 + fore + aft)
-            } else if p.half_turn() {
-                // Beside a cross path its street runs on over the verge to it, and so does the open ground.
-                let verge = o.2 + ship.zones[street].body.depth - (p.origin.2 + p.size.2);
-                (3, 0.0, long + verge)
             } else {
-                (1, p.origin.2 - o.2, long)
+                // Beside a cross path its street runs on over the verge to it, and so does the open ground: at its garden's end, and
+                // at its grass's where that lies open to the plot's own end.
+                let verge = |m: f32| if long > p.size.2 - 1e-3 && m < crate::ring_plots::VERGE_M + 1e-3 { m } else { 0.0 };
+                let (before, after) = (p.origin.2 - o.2, o.2 + ship.zones[street].body.depth - (p.origin.2 + p.size.2));
+                if p.half_turn() { (3, 0.0, long + after + verge(before)) } else { (1, before, long + verge(after)) }
             };
             assert_eq!(c.edge, edge, "{}'s hole is in the wall its front walk meets: {c:?}", p.id);
             assert!((c.at - at).abs() < 1e-3 && (c.width - width).abs() < 1e-3, "{}: {} m wide, edge-local at {}, not {width} at {at}", p.id, c.width, c.at);
@@ -1276,13 +1283,13 @@ mod tests {
         assert!(!sight_blocked(street_eye, in_corridor, &walk), "this player is kept off r0-30-0's garden");
         assert!(!sight.blocked(eye(street_eye), eye(in_corridor)), "r0-30-0's open garden hides a nameplate in it");
         // The neighbour's own walls block sight as they are drawn: from its front walk, over its
-        // garden's street side (open, its line a strip in the ground) and through the garden's 2 m
-        // fence to its grass (beside its gate), onto the grass. Until the homestead turned onto the 34 x 55 m
-        // plot (2026-12-19) the house stood on the street and this looked through its street wall
-        // into the cool greenhouse.
+        // garden's street side and on over the strip to its grass, both open (no fence since 2026-12-31), and
+        // from its garden not through the house's front wall, between the door and a window.
         let p2 = ship.plots.iter().find(|p| p.id == "r0-30-0").expect("r0-30-0");
         assert!(!sight.blocked(eye(in_corridor), eye((p2.origin.0 + 3.0, p2.origin.2 + 31.0))), "the garden's open street side hides nothing");
-        assert!(sight.blocked(eye(in_corridor), eye((p2.origin.0 + 3.0, p2.origin.2 + 37.0))), "a nameplate inside r0-30-0's home shows through its walls");
+        assert!(!sight.blocked(eye(in_corridor), eye((p2.origin.0 + 3.0, p2.origin.2 + 37.0))), "something hides the grass beyond the garden");
+        let front = |z: f32| eye((p2.origin.0 + 30.75, p2.origin.2 + z));
+        assert!(sight.blocked(front(31.0), front(37.0)), "a nameplate inside r0-30-0's home shows through its walls");
     }
 
     /// EVERY NEIGHBOUR'S HOME WEARS ITS OWN PLOT'S FINISH (2026-12-22, home-grid.md 13.6 rung 4; the
@@ -1302,7 +1309,6 @@ mod tests {
         let homes: Vec<&Neighbour> = view.neighbours.iter().filter(|n| n.plot.kind == "homestead").collect();
         assert!(homes.len() >= 10, "{} homesteads", homes.len());
         let mut worn = BTreeSet::new();
-        let mut thick = 0;
         for n in &homes {
             let finish = finishing.of(&n.plot.id).unwrap_or_else(|| panic!("{} was dealt no finish", n.plot.id));
             let slab = n.design.body.floors.iter().find(|s| s.roof_eaves.is_some()).expect("a homestead has a roof");
@@ -1318,32 +1324,10 @@ mod tests {
                 });
                 assert!(here, "{}'s {what} are not in {surface:?}", n.plot.id);
             }
-            // Its hedge or wall along the garden's back, 34 m, which it shares with the plot behind (x = 34, its first
-            // 34 m; x = 0, its last 34 m, under a home turned half round), less the 21 m the house and the warm glass of a
-            // home there stand on (home_fence_tests.rs): a hedge leaf by leaf, a wall as its core; and
-            // runs for what is laid along either near the eye, its own or the plot's behind.
-            if let Some(shape) = finishing.fence(&finish) {
-                let look = finishing.look(finish.fence.as_ref().expect("a shape is a fence's")).as_group();
-                let body = &n.design.body;
-                let (line, from) = if n.plot.half_turn() { (o.0, o.2 + body.depth - 34.0) } else { (o.0 + body.width, o.2) };
-                let edge = view.meshes.trim.iter().filter(|t| t.look == look).flat_map(|t| &t.verts).filter(|v| (v.position[0] - line).abs() < shape.thick_m && v.position[2] > from - shape.thick_m && v.position[2] < from + 34.0 + shape.thick_m);
-                let points = edge.count();
-                let on_it = |r: &&crate::home_fence::Run| (r.from.x - line).abs() < 0.01 && r.along.x == 0.0;
-                let over = |r: &crate::home_fence::Run| {
-                    let (a, b) = (r.from.z, r.from.z + r.along.z * r.len);
-                    (a.max(b).min(from + 34.0) - a.min(b).max(from)).max(0.0)
-                };
-                let laid: f32 = view.meshes.fences.iter().map(|f| &f.run).filter(on_it).map(over).sum();
-                let behind = ship.plots.iter().any(|p| p.kind == "homestead" && p.id != n.plot.id && (p.origin.2 - o.2).abs() < 0.1 && ((p.origin.0 - line).abs() < 0.1 || (p.origin.0 + p.size.0 - line).abs() < 0.1));
-                let least = if shape.stones.is_some() { 8 } else if behind { 4_000 } else { 10_000 };
-                assert!(points >= least && laid > if behind { 12.0 } else { 33.0 }, "{}'s {} has {points} corners along its edge, and {laid} m to lay stones or leaves along", n.plot.id, shape.id);
-                thick += 1;
-            }
             worn.insert(format!("{finish:?}"));
         }
         // They are fourteen model homes dealt out (home_variety.rs), so a dozen of them hold a few alike, never two that touch.
         assert!(worn.len() * 2 >= homes.len(), "{} homes wear only {} finishes", homes.len(), worn.len());
-        assert!(thick >= 2, "{thick} homes with a hedge or a wall");
         let _alone = views_alone();
         assert!(crate::home_variety::note_edit("homes/finishes.ron") && !crate::home_variety::note_edit("homes/homestead.ron"));
         assert!(!Arc::ptr_eq(&view, &neighbour_view(&ship)), "an edit of the finishes left the old view");

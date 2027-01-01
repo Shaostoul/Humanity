@@ -368,6 +368,10 @@ pub struct InteriorWall {
     /// fence, which each plot finishes its own way. Left out of the file while it is `Fixed`.
     #[serde(default, skip_serializing_if = "ShellPart::is_fixed")]
     pub part: ShellPart,
+    /// It parts two rooms however low it is: a strip in the ground between a garden and its grass, which everybody steps over and
+    /// each of which is a place of its own. A wall as tall as a person parts them anyway (`wall_divides_storey`).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub divides: bool,
 }
 
 /// One material layer applied to a surface (v0.585): a `wall_materials.ron` id + its thickness. A
@@ -657,6 +661,9 @@ pub const ROOM_DIVIDER_MIN_M: f32 = 2.0;
 pub fn wall_divides_storey(storeys: &[Storey], wall: &InteriorWall, k: usize) -> bool {
     if !wall_in_storey(storeys, wall, k) {
         return false;
+    }
+    if wall.divides {
+        return true;
     }
     let s = storeys[k];
     let (base, top) = wall.y_range();
@@ -1522,6 +1529,18 @@ impl HomeStructure {
         } else {
             Default::default()
         }
+    }
+
+    /// The build of the greenhouse whose edge `m` is on, a spot of a wall that stands on `base`: what a door there leads into. A
+    /// wall that stands out on its floor, as the lift's shaft does, is no edge of it.
+    pub(crate) fn greenhouse_beside(&self, m: glam::Vec2, base: f32) -> Option<&str> {
+        const BESIDE_M: f32 = 0.3;
+        let near = |s: &FloorSlab| {
+            let (x0, z0, x1, z1) = s.rect();
+            let inside_by = (m.x - x0).min(x1 - m.x).min(m.y - z0).min(z1 - m.y);
+            inside_by.abs() < BESIDE_M
+        };
+        self.floors.iter().filter(|s| base < 0.5 && near(s)).find_map(|s| s.greenhouse.as_ref()).map(|g| g.build.as_str())
     }
 
     /// This body's greenhouses, slab by slab, whose build `builds` has.
@@ -3556,7 +3575,7 @@ mod tests {
     }
 
     fn wall(a: (f32, f32), b: (f32, f32), openings: Vec<Opening>) -> InteriorWall {
-        InteriorWall { part: Default::default(), finish: Default::default(), a, b, base: 0.0, height: 3.0, material: 1, openings, thickness: None, layers: Vec::new() }
+        InteriorWall { divides: false, part: Default::default(), finish: Default::default(), a, b, base: 0.0, height: 3.0, material: 1, openings, thickness: None, layers: Vec::new() }
     }
 
     #[test]
@@ -3651,8 +3670,8 @@ mod tests {
     fn clip_pulls_a_mid_span_t_back_to_the_face() {
         // M runs along +X at z=0, 0.4 m thick (half 0.2). W comes up from (5,-3) and its end (5,0.1)
         // lands INSIDE M's body; it should clip back to M's NEAR face at z = -0.2.
-        let m = InteriorWall { part: Default::default(), finish: Default::default(), a: (0.0, 0.0), b: (10.0, 0.0), base: 0.0, height: 3.0, material: 1, openings: vec![], thickness: Some(0.4), layers: Vec::new() };
-        let w = InteriorWall { part: Default::default(), finish: Default::default(), a: (5.0, -3.0), b: (5.0, 0.1), base: 0.0, height: 3.0, material: 1, openings: vec![], thickness: Some(0.1), layers: Vec::new() };
+        let m = InteriorWall { divides: false, part: Default::default(), finish: Default::default(), a: (0.0, 0.0), b: (10.0, 0.0), base: 0.0, height: 3.0, material: 1, openings: vec![], thickness: Some(0.4), layers: Vec::new() };
+        let w = InteriorWall { divides: false, part: Default::default(), finish: Default::default(), a: (5.0, -3.0), b: (5.0, 0.1), base: 0.0, height: 3.0, material: 1, openings: vec![], thickness: Some(0.1), layers: Vec::new() };
         let walls = vec![m, w];
         let (clipped, dist) = clip_end_to_walls((5.0, 0.1), (5.0, -3.0), 1, &walls, |_| true);
         assert!((clipped.1 + 0.2).abs() < 1e-3, "clipped to M near face z=-0.2, got {clipped:?}");
@@ -3661,7 +3680,7 @@ mod tests {
 
     #[test]
     fn clip_leaves_a_free_end_alone() {
-        let m = InteriorWall { part: Default::default(), finish: Default::default(), a: (0.0, 0.0), b: (10.0, 0.0), base: 0.0, height: 3.0, material: 1, openings: vec![], thickness: Some(0.4), layers: Vec::new() };
+        let m = InteriorWall { divides: false, part: Default::default(), finish: Default::default(), a: (0.0, 0.0), b: (10.0, 0.0), base: 0.0, height: 3.0, material: 1, openings: vec![], thickness: Some(0.4), layers: Vec::new() };
         let walls = vec![m];
         let (clipped, dist) = clip_end_to_walls((5.0, 5.0), (5.0, 3.0), 99, &walls, |_| true);
         assert_eq!(dist, 0.0, "a free end in open space is unchanged");
@@ -3846,7 +3865,7 @@ mod tests {
     #[test]
     fn introspection_json_is_valid_with_a_derived_block() {
         let mut h = box_only();
-        h.walls = vec![InteriorWall { part: Default::default(), finish: Default::default(), a: (5.0, 5.0), b: (10.0, 5.0), base: 0.0, height: 3.0, material: 1, openings: vec![], thickness: None, layers: Vec::new() }];
+        h.walls = vec![InteriorWall { divides: false, part: Default::default(), finish: Default::default(), a: (5.0, 5.0), b: (10.0, 5.0), base: 0.0, height: 3.0, material: 1, openings: vec![], thickness: None, layers: Vec::new() }];
         let s = h.to_introspection_json();
         let v: serde_json::Value = serde_json::from_str(&s).expect("valid JSON");
         let d = &v["derived"];

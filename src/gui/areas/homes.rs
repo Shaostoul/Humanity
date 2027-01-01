@@ -46,6 +46,9 @@ pub struct HomesArea {
     /// The crosshair prompt for the targeted control panel (v0.567), precomputed each frame
     /// (the HUD can't see the door's open/locked state, which lives in EngineState). Empty = none.
     pub control_panel_prompt: String,
+    /// The open door of a room the player looks at and E shuts, and the words that say so (engine/room_doors.rs).
+    pub door_to_shut: Option<usize>,
+    pub door_to_shut_prompt: String,
     /// The home's automated machines, what each is doing and what is on its list, each step
     /// (engine/home_acts.rs): what Crafting, the walk-up card and Your home put things on a list by.
     pub makers: Vec<humanity_systems::home_view::AutoMachine>,
@@ -209,6 +212,8 @@ impl Default for HomesArea {
             home_history: Default::default(),
             targeted_control_panel: None,
             control_panel_prompt: String::new(),
+            door_to_shut: None,
+            door_to_shut_prompt: String::new(),
             makers: Vec::new(),
             home_acts: Default::default(),
             places: Vec::new(),

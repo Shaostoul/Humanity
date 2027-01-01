@@ -686,11 +686,17 @@ enum Round {
 /// `sight`: windows open (glass).
 fn ship_segments_impl(ship: &crate::ship_structure::ShipStructure, sight: bool, round: Round) -> Vec<WallSegment> {
     let mut segs = Vec::new();
-    let (runs, index) = (ship.corridor_runs(), crate::zone_finder::ZoneIndex::of(ship));
+    let (mut runs, index) = (ship.corridor_runs(), crate::zone_finder::ZoneIndex::of(ship));
     let at = index.on(ship);
     let near = match round {
         Round::All => crate::neighbours::neighbour_view(ship),
-        Round::Walked => std::sync::Arc::new(crate::neighbours::walked_onto(&at)),
+        Round::Walked => {
+            let mut near = crate::neighbours::walked_onto(&at);
+            // The way along the gardens goes on from home to home.
+            let theirs = near.neighbours.iter_mut().filter_map(|n| n.tube.as_mut());
+            crate::garden_edge::join_verges(&mut runs.iter_mut().chain(theirs).collect::<Vec<_>>(), ship.round_m());
+            std::sync::Arc::new(near)
+        }
         Round::Shared => std::sync::Arc::new(crate::neighbours::parks(&at)),
     };
     let lines = if round == Round::Walked { near.garden_lines(&at) } else { Default::default() };
@@ -998,7 +1004,7 @@ mod tests {
             roof_material: 4, open_roof: false, finishes: Default::default(),
             shell_thickness: None, floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default(),
             open_shell: Vec::new(),
-            walls: vec![InteriorWall { part: Default::default(), finish: Default::default(),
+            walls: vec![InteriorWall { divides: false, part: Default::default(), finish: Default::default(),
                 a: (0.0, 5.0),
                 b: (10.0, 5.0),
                 base: 0.0,
@@ -1315,8 +1321,7 @@ mod tests {
 
     /// A NEIGHBOUR'S GARDEN IS WALKED INTO FROM ITS STREET, OPEN TO THIS PLAYER OR NOT (2026-12-31; until then only a permit holder
     /// did, ship homes increment 5b). The home on r0-30-0, so r0-32-0 is a neighbour's, open to its street all along its garden
-    /// (`ship_structure::OpenGround`). What stands on it stops this player (the fence of its hens' grass, and the verge's end beside
-    /// it), and the eye's segments and the walking ones are the same open or closed: what an open home opens is its doors
+    /// (`ship_structure::OpenGround`). What stands on it stops this player, and the eye's segments and the walking ones are the same open or closed: what an open home opens is its doors
     /// (`door_panels::panels_of_homes_round`). A home so far off that it is a copy is render only.
     /// Seen red 2026-10-12 with the open plot's zone cut not added to the walking path
     /// (skipped in `ship_segments_impl`): "open p1: the walk from the Commons ends
@@ -1341,13 +1346,12 @@ mod tests {
             assert!((end - to).length() < 0.1, "the walk from r0-32-0's street ends at {end:?}, not in its garden at {to:?}");
         }
 
-        // What stands on r0-32-0 stands for this player: pressed into the verge's end beside the
-        // hens' grass (34 m round), or into the grass's fence on the street, they are pushed off.
+        // What stands on r0-32-0 stands for this player: pressed into the front wall of its house, between the door and a
+        // window, they are pushed off.
         let pushed = |p: Vec3, w: &[WallSegment]| (resolve(p, p, PLAYER_RADIUS, w, &[]) - p).length() > 0.1;
         let z0 = p1.origin.2;
-        for (p, what) in [(Vec3::new(x0 - 0.5, y, z0 + 34.1), "the verge's end"), (Vec3::new(x0 + 0.05, y, z0 + 40.0), "the grass's fence")] {
-            assert!(pushed(p, &walls), "{what} at {p:?} stops nobody");
-        }
+        let front = Vec3::new(x0 + 30.75, y, z0 + 34.05);
+        assert!(pushed(front, &walls), "the house's front wall at {front:?} stops nobody");
         // It is the same with r0-32-0 open to this player, to the walk and to the eye.
         let flat = |s: Vec<WallSegment>| s.into_iter().map(|w| [w.a.0, w.a.1, w.b.0, w.b.1]).collect::<Vec<_>>();
         assert_eq!(flat(ship_sight_segments(&open)), flat(ship_sight_segments(&closed)), "opening r0-32-0 changed the sight lines");
@@ -1355,7 +1359,7 @@ mod tests {
         // A copy is render only.
         let far = plot("r0-4-0");
         assert!(!closed.standing_neighbours().iter().any(|p| p.id == far.id), "r0-4-0 is a copy from here");
-        assert!(!pushed(Vec3::new(far.origin.0 - 0.5, far.origin.1 + 1.7, far.origin.2 + 34.1), &walls), "r0-4-0, a copy, collides");
+        assert!(!pushed(Vec3::new(far.origin.0 + 30.75, far.origin.1 + 1.7, far.origin.2 + 34.05), &walls), "r0-4-0, a copy, collides");
     }
 
     /// FROM ONE STREET THROUGH TWO GARDENS TO THE NEXT (the operator, 2026-12-31: "I can't hop fences. At this point they mostly just seem

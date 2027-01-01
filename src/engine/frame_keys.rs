@@ -657,6 +657,8 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 // Something that was put down: pick it up (engine/giving.rs).
             } else if crate::engine::effects_row::activate(state) {
                 // A stand of the effects row, in Developer mode: its panel (engine/effects_row.rs).
+            } else if crate::engine::room_doors::activate(state) {
+                // A room's door that stands open: shut it (engine/room_doors.rs).
             } else if crate::engine::home_door::activate(state) {
                 // The gate of a home that is not open to you: a knock (engine/home_door.rs).
             } else if state.gui_state.build.selected_machine.is_some() {
