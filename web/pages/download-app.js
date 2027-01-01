@@ -42,10 +42,25 @@
       const file = release && release.assets.find((a) => a && a.name === card.dataset.file);
       if (release && card.id === 'card-android') for (const part of document.querySelectorAll('[data-when]')) part.hidden = (part.dataset.when === 'there') !== !!file;
       if (!file) continue;
-      card.querySelector('a[href*="/releases/"]').href = 'https://github.com/Shaostoul/Humanity/releases/download/' + encodeURIComponent(release.tag) + '/' + encodeURIComponent(file.name);
+      const at = (f) => 'https://github.com/Shaostoul/Humanity/releases/download/' + encodeURIComponent(release.tag) + '/' + encodeURIComponent(f.name);
+      card.querySelector('a[href*="/releases/"]').href = at(file);
       const line = card.querySelector('.dl-size');
       line.removeAttribute('data-i18n'); // or the page's own words would come back over it
       line.textContent = T('size_line', { size: Math.round(file.size / 1e6), version: release.tag.replace(/^v/, '') });
+      // A small first download (2027-01-01): what comes after it by itself, and everything in one file for
+      // whoever has no good line. A release from before has no such file, and its card says nothing of it.
+      const whole = release.assets.find((a) => a && a.name === file.name.replace(/\.zip$/, '-whole.zip') && a.name !== file.name);
+      if (!whole) continue;
+      const after = document.createElement('p'), link = document.createElement('a'), all = document.createElement('p');
+      after.className = all.className = 'dl-size';
+      after.textContent = T('world_after', { size: Math.round((whole.size - file.size) / 1e6) });
+      link.className = 'dl-whole';
+      link.href = at(whole);
+      link.textContent = T('whole', { size: Math.round(whole.size / 1e6) });
+      link.setAttribute('data-i18n-tip', 'download.whole_hint');
+      link.setAttribute('data-tip-desc', T('whole_hint'));
+      all.append(link);
+      line.after(after, all);
     }
   }
 

@@ -52,8 +52,8 @@
 // a device fetches only when a person asks for them (OPTIONAL, each rule with its reason): the phone
 // app's APK leaves them out, the data manifest marks them `optional` (scripts/gen-data-manifest.js),
 // and an update keeps a held one up to date and never fetches one the device does not hold
-// (src/updater/data_sync.rs `plan`, src/updater/desktop.rs `plan`). The desktop's download still
-// carries them: its 3D world draws the ground around home from them. The first is the map packs, 82.6
+// (src/updater/data_sync.rs `plan`, src/updater/desktop.rs `plan`). On a computer they come with the
+// game's world: its 3D ground around home is drawn from them. The first is the map packs, 82.6
 // MB of a 189.1 MB APK at v0.1589.0 that never changed in nine releases: the Maps page fetches them
 // (src/map_packs/), each checked against data/maps/packs.json, and each release carries them as its
 // own assets (scripts/publish-release.js waits for them, scripts/make-release-manifest.js signs them).

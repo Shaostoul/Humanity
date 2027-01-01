@@ -517,6 +517,20 @@ test("a release missing a file, or one not uploaded or without a digest, is not 
   assert.strictEqual(unchecked.gh.cdnRequests().length, 0);
 });
 
+// EVERYTHING IN ONE FILE (2027-01-01): the desktop apps read the game's world out of the release's
+// -whole.zip, from this mirror first, so it is taken when the release has it. Every other test here is a
+// release without one (any before 2027), which mirrors as before. Seen red 2027-01-01 with -whole\.zip taken
+// out of PLATFORM_RE: "skipping HumanityOS-linux-x64-whole.zip (not part of the mirror)".
+test("everything in one file is mirrored where the release has it", async () => {
+  const whole = ["HumanityOS-linux-x64-whole.zip", "HumanityOS-windows-x64-whole.zip"];
+  const w = await world({ extra: whole, mirroredExtra: whole });
+  const r = await runPuller(w, FAST);
+  assert.strictEqual(r.code, 0, r.out);
+  assertPublished(w);
+  assert.match(r.out, /\[mirror v0\.9\.0\] RESULT: ok: published 16 files/);
+  for (const name of whole) assert.ok(manifestOf(w).releases[0].assets.some((a) => a.name === name), `the manifest lists ${name}`);
+});
+
 // THE PHONE APP (2026-11-20, Android rung A2, docs/design/platforms.md): the download page offers
 // the APK and its install steps only when this mirror's manifest lists it, so the mirror takes
 // HumanityOS-android-<arch>.apk when the release carries it ready, never waits for it, and still

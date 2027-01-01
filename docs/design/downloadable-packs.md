@@ -213,6 +213,11 @@ Written plans:
   plan, one page; [base-service.md](base-service.md)'s rung 3 ("Yes, tools first", 2026-12-14) is its
   rung 1, with one change: the world comes from the first start on, not from the first press of Play.
 
+  **Rung 1 is built (2027-01-01)** and comes with the next release: `scripts/lib/release-files.js`
+  (`--copy-first`), `.github/workflows/build-desktop.yml` (two zips), `src/updater/world_files.rs` (reads
+  the missing files out of the whole zip, a stretch of 8 MB at a time), `src/gui/bottom_strip/world_files.rs`
+  (the line) and `src/engine/world_prep.rs` (Play waits). Rungs 2 to 4 are still to do.
+
   **Measured** in the Windows zip of v0.1601.0 (every file's packed size, read from the zip's own list;
   1 MB = 1,000,000 bytes):
 
@@ -255,7 +260,8 @@ Written plans:
   | The Milky Way's picture, the planets' colours | 70 | perhaps: shown first |
   | Stronger packing of the rest | 7 in 100 less | no, and it costs Windows' own unpacking: not worth it |
 
-  **Must stay true:** a file is used only when its checksum is the one in the signed list; the download
+  **Must stay true:** a file is used only when its checksum is the one in the list that came with the
+  program (or, for a version an update brought, in the release's signed list); the download
   goes on where it stopped; the world is never built from half its files; on a full disk the line says
   how much is missing; the tools never wait for the world.
 - **humanity-packs** ([crate-split.md](crate-split.md), "More crates beyond the ten", proposed

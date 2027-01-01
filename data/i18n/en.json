@@ -15460,7 +15460,7 @@
     "android_use_web": "Use the website",
     "android_use_web_hint": "Opens HumanityOS in this browser. On a phone you can add it to your home screen from the browser's menu.",
     "build_title": "Can I build it myself from the code?",
-    "from_github": "The whole program and game in one zip file, from GitHub",
+    "from_github": "One zip file, from GitHub",
     "get": "Download",
     "get_for": "Download for {{system}}",
     "licence_banner": "HumanityOS is free and open source. Use it, change it, share it, sell it; a changed copy stays open for everyone.",
@@ -15519,11 +15519,14 @@
     "title": "Download HumanityOS",
     "updates": "The program looks for a new version by itself and says when there is one; Settings, Updates says how often. It installs only a version that carries our signature, so nobody can slip you a changed copy. The newest versions often carry none yet. To have one of those, download it here again.",
     "updates_title": "How does it get updates?",
+    "whole": "Everything in one file, {{size}} MB",
+    "whole_hint": "Downloads HumanityOS with the game's whole world in one zip file, to put on a stick or for a computer without a good internet connection. Nothing more is loaded after it.",
     "windows": "Windows",
     "windows_runs": "Windows 10 or newer",
     "windows_step_extract": "Right-click the file you downloaded and choose Extract All. Do not start the program from inside the zip: it cannot find the game's files there.",
     "windows_step_open": "Open the HumanityOS folder that appears and double-click HumanityOS-windows-x64.exe. Keep it in that folder, beside the game's files.",
-    "windows_step_warning": "Windows may say it protected your PC. Click More info, then Run anyway. It says this about programs whose maker does not pay for a yearly certificate. Where Smart App Control is on, Windows blocks it with no way past: use the website there."
+    "windows_step_warning": "Windows may say it protected your PC. Click More info, then Run anyway. It says this about programs whose maker does not pay for a yearly certificate. Where Smart App Control is on, Windows blocks it with no way past: use the website there.",
+    "world_after": "The game's world, {{size}} MB more, comes by itself once it runs. You can use the rest meanwhile."
   },
   "download_why": {
     "file_more_than": "{{file}}: more than its published {{total}} bytes arrived",

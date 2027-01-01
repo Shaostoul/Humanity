@@ -66,8 +66,8 @@ NODE_MAJOR=26
 # The Linux build is made on Ubuntu 22.04 (.github/workflows/build-desktop.yml), so it needs the C
 # library of 22.04 or newer; the download page says the same.
 GLIBC_MIN="2.35"
-# Free space each choice needs, in GB. The game: its archive (about 630 MB) and the unpacked folder
-# side by side while it installs. Developing: the code with its history (about 2.5 GB), one build
+# Free space each choice needs, in GB. The game: its first download (about 140 MB), then its world,
+# which the app brings by itself (about 1 GB in place). Developing: the code with its history (about 2.5 GB), one build
 # folder (8 to 10 GB, docs/contributor/setup-linux.md) and the toolchains.
 PLAY_GB=3
 DEVELOP_GB=25
@@ -396,7 +396,7 @@ install_game() {
     # What an interrupted run left behind.
     rm -rf "$parent"/.HumanityOS-*.tar.gz.part "$parent"/.HumanityOS-new.*
     local archive="$parent/.HumanityOS-$tag.tar.gz.part" tmp
-    note "Downloading HumanityOS $tag (about 630 MB) from $SITE:"
+    note "Downloading HumanityOS $tag (about 140 MB; the game's world comes by itself once it runs) from $SITE:"
     download "$url" "$archive" || { rm -f "$archive"; fail "The download stopped. Check the internet connection, then run this again."; }
     note "Checking the download, then unpacking it..."
     gzip -t "$archive" 2>/dev/null || { rm -f "$archive"; fail "The download arrived damaged. Run this again to download it once more."; }

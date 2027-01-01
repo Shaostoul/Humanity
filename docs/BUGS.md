@@ -13754,3 +13754,16 @@ rig ends with the words "gave way to the operator's game" and exit code 75, neit
 game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-bg`. The rigs' own servers, which run from the scripts' scratch
 folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
 `scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.
+
+## BUG-947: The Windows download's text files were not the release's own, so the first update took them for your edits (fixed 2027-01-01)
+
+**Found while measuring the download:** in v0.1601.0's Windows zip 6,534 of 8,373 files have another size than in the release's own list of files.
+Every one is a text file with Windows' line ends.
+
+**Cause:** the list is made on Linux. The Windows package is packed on a Windows machine, whose git turns every line end into two characters when it
+checks the repository out. To an update, a file that differs from the list of the version it came with is one the person changed: it keeps a copy
+of each and says so, for thousands of files nobody touched.
+
+**Fix:** `.github/workflows/build-desktop.yml` keeps the line ends as they are in the repository on every machine, so the packages of all four
+computers hold the same bytes. The app's own reading of the game's world out of the whole package (`src/updater/world_files.rs`) checks each
+file against that list, so a difference would show at once.
