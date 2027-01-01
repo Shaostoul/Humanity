@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3071 Rust files (1,294,819 lines) under `src/` and `crates/*/src/`; 270 JavaScript files (155,072 lines) under `web/`.
+3071 Rust files (1,294,867 lines) under `src/` and `crates/*/src/`; 270 JavaScript files (155,085 lines) under `web/`.
 
 ## Folders
 
@@ -2028,7 +2028,7 @@
 
 ## src/gui/pages/testing/
 
-- `controls.rs` (298): Testing > Controls (2027-01-01, docs/design/ui-system.md, "Lively controls"): every lively control side by side, at work on something harmless, so that they can be judged in one look and tried by h... Main items: PICTURES.
+- `controls.rs` (304): Testing > Controls (2027-01-01, docs/design/ui-system.md, "Lively controls"): every lively control side by side, at work on something harmless, so that they can be judged in one look and tried by h... Main items: PICTURES.
 
 ## src/gui/pages/theme_page/
 
@@ -2105,7 +2105,7 @@
 - `app_line.rs` (55): The app's own voice in the chat (the owner branch's seventh review, H1 (a), 2026-11-21). Main items: draw.
 - `ask_first.rs` (44): A press that asks first (2026-12-25, Server settings): the button; once it was pressed, one sentence of what is lost, the same press again in words ("Yes, ban them"), and "Leave it as it is". Main items: Ask, show.
 - `band_bar.rs` (66): A reading on its scale, with the band where it is good drawn under it (2026-12-18, Your home's dashboard, rung D9; docs/design/companion-play.md, "The dashboard"). Main items: place, inside, show.
-- `before_after.rs` (152): TWO PICTURES OF ONE PLACE, AND A LINE BETWEEN THEM (2027-01-01, docs/design/ui-system.md, "Lively controls"; the operator: "is there any way to show a live preview for settings that it is appropria... Main items: Side, show, show_kept.
+- `before_after.rs` (171): TWO PICTURES OF ONE PLACE, AND A LINE BETWEEN THEM (2027-01-01, docs/design/ui-system.md, "Lively controls"; the operator: "is there any way to show a live preview for settings that it is appropria... Main items: Side, show, show_kept.
 - `body_pill.rs` (505): Universal "world object label" widget, a single widget that morphs through three visual states tied to the same anchor: Main items: BodyPill, PlacedPill, PillsLayout, BodyCardData, BodyCardResponse, compute_pill_layout, paint_pill_backgrounds, paint_pill_overlays (+1 more).
 - `button.rs` (652): Universal button widget, single source of truth for every button in the app. Main items: ButtonVariant, ButtonSize, Button, btn_primary, btn_secondary, btn_danger, compact_button, TIP_ABOVE_LAST.
 - `cards.rs` (452): Cards that use the width (operator, 2026-10-30, of the Home page: "everything is left aligned. Main items: Grid, columns_for, detail_heading, status_badge, plain_badge, gauge, fold, fold_is_open (+6 more).
@@ -2150,7 +2150,7 @@
 - `markdown.rs` (1040): Minimal markdown reader shared by the in-app doc surfaces: the Humanity Accord viewer modal (`pages/humanity.rs`) and the Library doc pane (`pages/library.rs`). Main items: Heading, heading_slug, headings, render_markdown, render_markdown_linked, render_markdown_linked_scrolled, render_markdown_defining, strip_html_comments (+3 more).
 - `marked_slider.rs` (218): A SLIDER WITH MARKS (2027-01-01, docs/design/ui-system.md, "Lively controls"): named places along the rail, each a dot the knob holds on to lightly, the best one for most people a diamond in the ac... Main items: Mark, Look, show.
 - `marked_text.rs` (67): Text with some of its words MARKED (2026-12-08, the search inside messages, gap C12 of docs/design/mobile-pilot.md): the words a search found, shown on a wash of the theme's accent inside the rest... Main items: job, marked_text.
-- `mod.rs` (2401): Reusable egui widgets styled by the HumanityOS theme. Main items: TreeNode, LockState, SectionNavItem, draw_depth_readout, card, card_clickable, card_suggested, card_suggested_label (+60 more).
+- `mod.rs` (2418): Reusable egui widgets styled by the HumanityOS theme. Main items: TreeNode, LockState, SectionNavItem, draw_depth_readout, card, card_clickable, card_suggested, card_suggested_label (+60 more).
 - `msg_format.rs` (326): Inline chat-message formatting: minimal markdown + URL detection (v0.702). Main items: SpanKind, FormatSpan, parse.
 - `msg_links.rs` (250): The links in a chat message's words (2026-12-22, GitHub #94): which part of a message is a web address, and which part is a named link: words in square brackets, then their address in round ones, w... Main items: site_of, plain_words.
 - `named_rows.rs` (55): The settings a page draws, by name (2026-12-24): every row drawn with `settings_row`, `toggle` or `labeled_slider`, and every [`heading`], says its name and its place here while a page listens. Main items: NamedRow, listen, take, stop, heading.
@@ -2193,7 +2193,7 @@
 - `tint_section.rs` (152): One part of a window on a darker shade of the chat sidebar's section colours (the DMs' red, the groups' green, the servers' blue), edged in the colour itself, with a small title, so a window's part... Main items: Tint, color, edge, show, frame, rgb_border, painted, texts_at (+2 more).
 - `toasts.rs` (220): The pop-up notices: a short line that says something happened ("Theme saved"), gone by itself. Main items: room, toast_rects, draw_toasts.
 - `touch.rs` (158): A finger's controls on a phone (2026-11-27; docs/design/phone-tester-path.md). Main items: TouchField, set, target, min, small_button, link.
-- `touches.rs` (151): SMALL TOUCHES (2027-01-01, docs/design/ui-system.md, "Lively controls"; the operator: "we can make infinite visual tricks to make something cool looking just for the hell of it"): a light that foll... Main items: lit_card, done_glow, counted, heading_ground.
+- `touches.rs` (157): SMALL TOUCHES (2027-01-01, docs/design/ui-system.md, "Lively controls"; the operator: "we can make infinite visual tricks to make something cool looking just for the hell of it"): a light that foll... Main items: lit_card, done_glow, counted, heading_ground.
 - `transport_icons.rs` (258): A MEDIA PLAYER'S CONTROLS AS DRAWN ICONS (2026-11-21, docs/design/music-page.md section 28; the operator: "Let's add icons for the buttons too. Main items: TransportIcon, IconButton, paint.
 - `tree.rs` (233): Universal tree widget, themed expand/collapse rows with persistent state. Main items: TreeState, TreeNodeResponse, tree_node, tree_leaf, tree_leaf_colored.
 - `unavailable.rs` (127): A BUTTON THAT CANNOT BE USED HERE, AND SAYS WHY (2026-12-10). Main items: Look, show, set_open.
@@ -3089,7 +3089,7 @@
 - `label-placer.js` (87): Map label placement: the web twin of src/gui/widgets/label_placer.rs. Main items: intersects, LabelPlacer, pointCandidates.
 - `laws-logic.js` (193): HumanityOS Laws logic (pure functions, no DOM). Main items: pathToRoot, findJurisdiction, jurisdictionName, locationBreadcrumb, isBase, matchesFilters, rootOf, choices (+5 more).
 - `level-picker.js` (66): The LEVEL PICKER for the web (Maps increment 3, docs/design/maps-zoom-to-anything.md 5.7): Main items: say, pickerRows, renderPicker.
-- `lively.js` (370): shared/lively.js: what CSS alone cannot give the lively controls of lively.css (2027-01-01, Main items: held, nextMark, thatFit, beforeAfter, markedSlider, still, token, angleOf (+11 more).
+- `lively.js` (383): shared/lively.js: what CSS alone cannot give the lively controls of lively.css (2027-01-01, Main items: held, nextMark, thatFit, beforeAfter, markedSlider, still, token, angleOf (+11 more).
 - `markdown.js` (403): HumanityOS shared markdown renderer. Main items: escapeHtml, inlineMarkdown, stripInline, headingSlug, dedupeSlug, headings, isSeparatorRow, tableCells (+3 more).
 - `market-session.js` (67): THE MARKET'S SIGNED-IN SOCKET: Life's Market (pages/market.html, market-app.js: the listings, their reviews) Main items: marketOn, marketConnect, marketSignedIn, marketSend, marketRetry.
 - `message-links.js` (143): The links in a chat message's words (2026-12-22, GitHub #94): which part of a message is a web Main items: addressLength, siteOf, honest, namedLinkAt, parts, plainWords.

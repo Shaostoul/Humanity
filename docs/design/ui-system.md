@@ -504,6 +504,10 @@ Every color is a theme token, every word and hint a key. Each says its name, its
 shows where the keyboard is, and is worked with the arrow keys, Home and End. The mouse's wheel changes none of them: a
 page scrolled over them stays as it was.
 
+The plain slider and the checkbox every page uses (`custom_slider`, `custom_checkbox`) keep their look and have a little of
+this since 2027-01-01: a soft light round the knob a hand is on, Home and End, and a tick that is drawn into its box. The
+slider's rainbow edge is the one thing that moves by itself; with Reduce motion on, or Movement off, it now stands still.
+
 ### Which one for what
 
 | To choose... | Use | Not |

@@ -286,7 +286,7 @@ mod tests {
             frame(ctx, theme, state);
         };
         render_page_png("testing_controls_phone", 412, 4200, touched);
-        render_page_png_at("testing_controls_phone_twice", 412, 9000, 200, touched);
+        render_page_png_at("testing_controls_phone_twice", 412, 9000, 200.0, touched);
     }
 
     #[test]
