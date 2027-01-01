@@ -168,6 +168,19 @@ pub(crate) fn posted(message: u32, hwnd: isize, main: isize) -> Posted {
     }
 }
 
+/// The window came to the front, or went behind another one.
+pub(crate) fn focused(state: &mut EngineState, focused: bool) {
+    // Drives the foreground/background FPS cap (v0.1016).
+    state.window_focused = focused;
+    crate::crash::in_front(focused);
+    if !focused {
+        state.giving.lose_key();
+    }
+    // NOTE (v0.1072): background_no_cursor is not cleared here. Windows delivers Focused(true) during creation with no user action, which
+    // disarmed the background guard before the boot frame and let apply_window_mode's maximize steal focus anyway. The deliberate click-in
+    // path lives in MouseInput: the launch flag only means "don't steal focus", never "stay half-dead".
+}
+
 /// Did another program ask the app to close (a posted WM_CLOSE, `note_message`)? Taken: the window's
 /// CloseRequested asks once, for its log line, so `about_to_wait` does not quit a second time.
 pub(crate) fn closed_by_another_program() -> bool {

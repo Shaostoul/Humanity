@@ -28,10 +28,10 @@ edit re-checks the least.
   - `all(feature = "native", target_os = "android")`: `android.rs`
   - the crate root: `lib.rs`
   - test builds only: `save_load_body_tests.rs`, `save_load_slot_tests.rs`, `save_load_farm_tests.rs`
-- **Size:** 178,320 lines in 406 files, 36,800 of them in 117 test files.
-- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `engine/map_view.rs` 315 of 315, `lib.rs` 1,245 of 1,245, `engine/frame_near_trees.rs` 691 of 700, `engine/map_feed.rs` 197 of 200, `engine/frame_sky_body.rs` 1,813 of 1,850, `engine/map_rig.rs` 243 of 250, `engine/frame_water.rs` 722 of 750, `engine/map_rig_ship.rs` 109 of 115, `engine/map_cut.rs` 68 of 75, `engine/map_tiles.rs` 374 of 450, `engine/frame_shells.rs` 922 of 1,300.
-- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 40, `relay` 2, `wasm` 1.
-- **May use** (the plan): core, protocol, ship, terrain, systems, relay, net, renderer, gui, music, animation, art; through those, also first, ai-protocol. **Uses today** (references in non-test code): core 1,267, systems 927, gui 836, ship 731, renderer 714, animation 225, terrain 210, net 97, music 34, protocol 12, art 5, relay 4.
+- **Size:** 178,339 lines in 406 files, 36,800 of them in 117 test files.
+- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `engine/map_view.rs` 315 of 315, `lib.rs` 1,238 of 1,245, `engine/frame_near_trees.rs` 691 of 700, `engine/map_feed.rs` 197 of 200, `engine/frame_sky_body.rs` 1,813 of 1,850, `engine/map_rig.rs` 243 of 250, `engine/frame_water.rs` 722 of 750, `engine/map_rig_ship.rs` 109 of 115, `engine/map_cut.rs` 68 of 75, `engine/map_tiles.rs` 374 of 450, `engine/frame_shells.rs` 922 of 1,300.
+- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 41, `relay` 2, `wasm` 1.
+- **May use** (the plan): core, protocol, ship, terrain, systems, relay, net, renderer, gui, music, animation, art; through those, also first, ai-protocol. **Uses today** (references in non-test code): core 1,267, systems 927, gui 841, ship 731, renderer 715, animation 225, terrain 210, net 97, music 34, protocol 12, art 5, relay 4.
 - **May be used by** (the plan): app, big-part. **Used today by:** app 3.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 1,463 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):

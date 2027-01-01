@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-31, the game says why it stopped (branch claude/crash-window)
+- When the game stops unexpectedly a window opens: why in a sentence, what to do, when it was last saved, and Start again, Send feedback, Copy and
+  Close. Send feedback shows the whole text first, holds no names, addresses or keys, and goes to the Bugs page. Without a connection it is kept and offered
+  at the next start. On a phone the next start says it.
+- When the graphics card stops answering, the game saves before it closes.
+- For the help on problems with the game and on reporting a bug, `docs/STATUS.md`, and the guides that say where the crash log is. Design: `docs/design/crash-window.md`.
+
 ### 2026-12-31, a new server gets the project servers' settings; the Download page on other servers (branch claude/server-batch)
 - `scripts/provision-vps.sh` now also sets the network, the ssh door and nginx as the two project servers have them (`scripts/server-settings.sh`;
   docs/design/flood-defense.md, section 24). For docs/admin/SELF-HOSTING.md: what the setup does with ssh (three tries for each connection, so

@@ -233,6 +233,10 @@ impl EngineState {
         gui_state.player.save_slot = boot_slot;
         // No identity here but a kept copy of one: the first screen offers it back (2026-12-01).
         crate::gui::widgets::identity_restore::on_start(&mut gui_state);
+        // The last run stopped unexpectedly and nobody was told (a person's own start only: a script's says nothing).
+        if opts.services && !crate::engine::launch_focus::launch_in_background() {
+            crate::gui::pages::crash::on_start(&gui_state);
+        }
         // The protected setup has its own file, read whether or not config.json exists or reads (10h).
         gui_state.chat.protected.setup = crate::config::AppConfig::load_protected_setup();
         // ...and the game keeps that file itself while the base service writes config.json (piece 1b).

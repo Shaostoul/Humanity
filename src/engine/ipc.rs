@@ -904,6 +904,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         }
         Some(v)
     };
+    if let Some(how) = grab("stop_badly") {
+        crate::crash::stop_badly(&how);
+    }
     // Plant only when BOTH keys are present; a cam-only request just moves
     // the camera (the perpetual-showcase auto-seed owns default planting).
     if let (Some(tower), Some(plant)) = (grab("tower"), grab("plant")) {

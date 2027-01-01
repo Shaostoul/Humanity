@@ -1595,7 +1595,9 @@ base service beside the clock after it, with Stay connected's duty. A close from
 stays and says so, offering Start Project Universe again and Open the crash log; after two crashes in
 a row, also Go back to the version before (after an update that never worked here), Start with the
 simplest settings (`--simplest`: the lowest graphics for that run only, never saved) and Report this
-crash (the Bugs page in a window of its own, Send my log open). No icon for a base service a script started (`HUMANITY_TRAY=1` asks for one). Until 2026-12-15 the game
+crash (the Bugs page in a window of its own, Send my log open). Since 2026-12-31 a window says at once why it stopped and what to do, with
+Start again, Send feedback (the text is shown first) and Copy; where no base service saw it, the next start says it
+(`src/crash.rs`, `src/gui/pages/crash.rs`, `data/crash_reasons.ron`; `docs/design/crash-window.md`). No icon for a base service a script started (`HUMANITY_TRAY=1` asks for one). Until 2026-12-15 the game
 itself hid in the tray ("Closing the window keeps HumanityOS running in the tray"), retired with the
 base service.
 - Native: `src/base/tray.rs` (the icon, its clicks; `tray-icon` 0.28), `src/base/mod.rs` (`tray_line`,

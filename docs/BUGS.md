@@ -350,6 +350,17 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-NEW-7: A graphics card that stopped answering took the game down before it could save (fixed 2026-12-31)
+
+**Symptom** (operator, 2026-12-30, 19:30): the game was gone in the middle of playing, with nothing said and the last five minutes not saved.
+**Cause**: the frame loop has a way out for a lost card: it saves and closes (src/renderer/surface.rs `gpu_lost`, src/lib.rs). That evening's log has the card's loss
+("The GPU device instance has been suspended", 0x887A0005) and, a millisecond later on the same frame, a panic of egui's, which gets no room to
+write the pages in from a card that is gone (egui-wgpu `update_buffers`). The game died of the panic before the loop could ask.
+**Fix**: that panic is caught where the pages are uploaded (src/engine/frame_ui_paint.rs), and only when the card is known to be lost. The game then
+saves, closes and ends with code 103, and the crash window says why (docs/design/crash-window.md).
+**Test**: `crash_tests.rs` reads the log of that evening as the graphics card's end. The way out itself is looked at in the game with
+`{"stop_badly":"card"}`.
+
 ## BUG-NEW-6: public.guide said that no release carried the phone app (fixed 2026-12-31; GitHub issue 232)
 
 **Seen:** on https://public.guide/download the Android card said "Phone app · not published yet" and hid its download, while the newest release
