@@ -442,6 +442,25 @@ fn a_person_going_along_a_way_heads_for_its_next_turn_and_hears_of_its_next_ride
     assert_eq!((next_leg(&legs), next_leg(&legs[1..]), next_leg(&legs[2..]), next_leg(&[])), (Some(1), Some(0), None, None));
 }
 
+/// WHO WENT THROUGH A DOOR AT ITS SIDE IS NOT SENT BACK TO ITS MIDDLE: the way goes on from where they stand, and the ring lies ahead of them. From farther off, or where the
+/// point is before them, the way is left as it was.
+///
+/// Seen red 2027-01-01 on the headless walk, outside the home pod's roller door: the ring 16 cm before the body, which never went on.
+#[test]
+fn a_way_never_starts_with_a_step_back() {
+    let p = |x: f32, z: f32| Vec3::new(x, -18.0, z);
+    let mut line = vec![p(32.72, 47.06), p(32.5, 47.2), p(35.2, 47.2), p(35.2, 49.3)];
+    never_back(&mut line);
+    assert!(line[1].distance(p(32.72, 47.2)) < 1e-3, "{line:?}");
+    let ring = next_turn(&line, 0.6).expect("a ring");
+    assert!(ring.distance(line[0]) > 0.4, "the ring is at the nose: {ring:?}");
+    for start in [p(32.3, 47.0), p(34.0, 47.2)] {
+        let mut kept = vec![start, p(32.5, 47.2), p(35.2, 47.2)];
+        never_back(&mut kept);
+        assert_eq!(kept[1], p(32.5, 47.2), "from {start:?}");
+    }
+}
+
 /// BETWEEN TWO FLOORS A PERSON GOES ON ALONG THE WAY THEY HAD: riding a lift down, the way starts at
 /// their feet and still leads to the lower stop and out; the turn they passed is gone; a metre and a
 /// half off it, it is not theirs any more and is left as it was. A way that comes back past itself is

@@ -793,6 +793,7 @@ impl Ways {
                 _ => legs.push(Leg { by, place, floor, up: by != By::Across && at.y > was, length_m: edge.length_m, time_s: edge.time_s }),
             }
         }
+        never_back(&mut line);
         line.dedup_by(|q, p| q.distance(*p) < 1e-4);
         Some(Route { length_m, time_s: time[end], line, legs })
     }
@@ -837,6 +838,16 @@ pub fn go_on(line: &mut Vec<Vec3>, feet: Vec3) -> bool {
             true
         }
         _ => false,
+    }
+}
+
+/// Whoever stands just past the first point of their way goes on from where they are, not back to it first: a doorway's own point, say, when they
+/// went through it at its side. Less than a step back counts.
+fn never_back(line: &mut [Vec3]) {
+    let [feet, first, next, ..] = line else { return };
+    let (back, on) = (*first - *feet, *next - *first);
+    if back.y.abs() < 0.05 && back.length() < 2.0 * IN_A_DOOR_M && back.dot(on) < 0.0 {
+        *first += on * (-back.dot(on) / on.length_squared()).min(1.0);
     }
 }
 
