@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2961 Rust files (1,273,744 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,599 lines) under `web/`.
+2961 Rust files (1,273,795 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,599 lines) under `web/`.
 
 ## Folders
 
@@ -487,7 +487,7 @@
 - `drums.rs` (554): `data/ship/drums.ron`: the generated ship the world shows, where it stands in the ship's frame, and the patch tree's settings for drawing its shell (docs/design/ship-geometry.md section 9, rung 1;... Main items: PatchSettings, FarPlots, DrawnMember, Lineup, RoleMaterial, Drums, DRUMS_FILE, PATCH_IDLE_FRAMES.
 - `fibonacci.rs` (2029): Room layout generator. Main items: LayoutStyle, WallKind, WallSet, OpeningKind, Opening, RoomConfig, HomesteadLayout, TrimProfiles (+16 more).
 - `finds.rs` (531): FIND ABOARD (Maps increment 4, rungs 1 and 2, 2026-12-20; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"). Main items: FindKind, Find, Thing, Hangar, FindInputs, ship_things, things_of, hangars (+11 more).
-- `flights_ground.rs` (337): DOWN FROM THE SHIP TO A PLACE ON EARTH (2026-12-26, film 4, docs/design/mothership-master-plan.md 1.33): the way `ToGround` of a camera flight (`flights.rs`), and the hour at which the Sun stands a... Main items: ToGround, Fall, Look, Earth, Morning, toward.
+- `flights_ground.rs` (361): DOWN FROM THE SHIP TO A PLACE ON EARTH (2026-12-26, film 4, docs/design/mothership-master-plan.md 1.33): the way `ToGround` of a camera flight (`flights.rs`), and the hour at which the Sun stands a... Main items: ToGround, Fall, Look, Earth, Morning, toward.
 - `flights.rs` (611): CAMERA FLIGHTS ROUND THE SHIP (2026-12-26, master plan 1.33 rung 1): `data/cinema/`, one file a flight, for a text editor. Main items: Flight, Ghost, Opens, Leg, Way, Row, Around, View (+4 more).
 - `floor_map.rs` (678): THE FLOOR MAP: the whole ship laid flat on the town square's floor (docs/design/ship-homes-and-logistics.md section 10.4, 2026-12-23). Main items: FloorMapFile, Colours, Suns, FloorMap, Face, Patch, Sun, lies_in (+9 more).
 - `floor.rs` (521): THE FLOOR LAID FLAT (2026-12-23, docs/design/ship-generator.md section 11; the operator: "Let's make every plot assignable."): the whole floor of a ring as one level plane, and the ring it really is. Main items: Plate, Pose, Floor, round_the_axis, HOME.
@@ -1029,7 +1029,7 @@
 - `feet_ground.rs` (198): THE GROUND UNDER A PERSON'S FEET (character animation rung 2a, 2026-11-09; docs/design/character-animation.md section 4). Main items: ShipGround, PlanetGround, WorldGround, PersonGround, GroundPlace, TestGround, ground_went.
 - `file_transfer.rs` (1280): Device-to-device big files, the app's half (docs/design/files-showcase.md, "Device-to-device big files, exact" and "...: the shapes, exact", parts 3, 4 and 6; the operator's answer 10 of 2026-10-11... Main items: Phase, Pair, Live, Preparing, Prepared, Transfers, not_set_up, ran_out (+29 more).
 - `fleet.rs` (485): The fleet ledger's engine half (2026-10-04): the server's answers into the Avatar page's fleet panel, a give's items out of the backpack, a meal eaten, and the home's reactor power reported while t... Main items: settled_id, player, player_with_gifts, home_id, on_game_message, on_meal, feed, meal_sentence (+14 more).
-- `flights.rs` (383): THE CAMERA FLIGHTS PLAYED AND FILMED (2026-12-26, master plan 1.33 rung 1): the flights of `data/cinema/` (`humanity_ship::flights`, which says what one can be) flown in the live world, for the eye... Main items: Flying, start, land, run, sun, over_ground, tell_ghost, filmed.
+- `flights.rs` (410): THE CAMERA FLIGHTS PLAYED AND FILMED (2026-12-26, master plan 1.33 rung 1): the flights of `data/cinema/` (`humanity_ship::flights`, which says what one can be) flown in the live world, for the eye... Main items: Flying, start, land, run, sun, over_ground, tell_ghost, filmed.
 - `flood_hall.rs` (340): THE FLOOD HALL (2026-12-24, docs/design/water-effects.md, section 6): a glass room at the end of the effects row whose water is worked out as it happens, from no weight to the ring's own. Main items: FloodHall, reload, frame, halls, prompt, activate, go_there, dev_verb (+2 more).
 - `floor_map_picture.rs` (178): THE FLOOR MAP'S PICTURE (docs/design/ship-homes-and-logistics.md section 10.4): the small picture of a dot a plot that the map's shader reads (assets/shaders/pbr/87-floor-map.wgsl), and how much li...
 - `floor_map.rs` (595): THE MAP ON THE TOWN SQUARE'S FLOOR (docs/design/ship-homes-and-logistics.md section 10.4, 2026-12-23). Main items: FloorMapView, Hold, reload, is_its_file, has_the_key, key, tick, ready (+1 more).

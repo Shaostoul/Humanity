@@ -86,8 +86,8 @@ impl Earth {
 #[serde(deny_unknown_fields)]
 pub struct Morning {
     pub at: (f64, f64),
-    /// Over which latitude the Sun stands, degrees north: 0 at the equinoxes, -23.4 at Christmas. The game's Earth stands upright on its
-    /// way round the Sun (docs/design/atmosphere-and-sky.md), so there it is 0 all year and the Sun comes up due east; a flight says its own.
+    /// Over which latitude the Sun stands, degrees north: 0 at the equinoxes, -23.4 at Christmas. While the flight runs it stands there,
+    /// whatever the world's date says (the Earth leans by its real tilt), so that it comes up where the flight was drawn for.
     pub sun_north_deg: f64,
     pub sun_deg: Vec<(f64, f64)>,
 }
@@ -103,7 +103,7 @@ impl Morning {
         (12.0 - (before_noon + self.at.1) / 15.0).rem_euclid(24.0)
     }
 
-    /// The way to the Sun, the Earth's north being +Y, as high in the sky as this morning has it: `sun` turned up or down to there.
+    /// The way to the Sun, the Earth's north being +Y (`cosmos::earth_equator`, not the world's up), as high in the sky as this morning has it: `sun` turned up or down to there.
     pub fn sun(&self, sun: DVec3) -> DVec3 {
         let ((up, flat), round) = (det_math::sin_cos(self.sun_north_deg.to_radians()), DVec3::new(sun.x, 0.0, sun.z).normalize_or_zero());
         (round * flat + DVec3::Y * up) * sun.length()
@@ -176,7 +176,9 @@ impl ToGround {
     }
 
     pub(crate) fn view(&self, t: f64, earth: &Earth, bow_x: f64) -> View {
-        let from = earth.own(DVec3::new(bow_x + self.from.0, self.from.1, self.from.2));
+        // Away from the Earth, whichever way the ship lies: with the disc at the Sun the Earth goes round it once a day.
+        let away = (-earth.middle).with_x(0.0).normalize_or(DVec3::Y);
+        let from = earth.own(DVec3::X * (bow_x + self.from.0) + away * self.from.1 + DVec3::X.cross(away) * self.from.2);
         let eye = self.eye(t, earth.radius_m, from);
         let on = |f: &dyn Fn(&Look) -> f64| along(&self.looks.iter().map(|l| (l.s, f(l))).collect::<Vec<_>>(), t);
         let up = eye.normalize_or(DVec3::Y);
@@ -262,6 +264,28 @@ pub(crate) mod tests {
         let middle = go(lands, way.heading_deg - OFF_THE_MIDDLE_DEG, way.last_m / 6_371_000.0);
         let (a, b) = (far(0.5, &mut still).angle_between(middle), far(0.75, &mut still).angle_between(middle));
         assert!((b / a - std::f64::consts::GOLDEN_RATIO).abs() < 1e-6, "{} times farther", b / a);
+    }
+
+    /// THE SHIP'S DISC AT THE SUN, as it flies: the way down begins as far from the Earth and as far ahead of the bow as under a ship
+    /// whose floor is at the Earth, and goes past the open flower ahead of it, not through it.
+    #[test]
+    fn a_way_down_passes_the_flower_whichever_way_the_ship_lies() {
+        let (f, way) = silverdale();
+        let morning = f.morning.clone().expect("a morning");
+        let ship = toward(0.0, -122.3) * 42_164_000.0;
+        let earth = |t: f64| {
+            let sun = toward(morning.sun_north_deg, (12.0 - morning.hour(t, morning.sun_north_deg)) * 15.0);
+            let up = (DVec3::Y - sun * sun.y).normalize();
+            let turn = DQuat::from_mat3(&DMat3::from_cols(sun, up, sun.cross(up))).inverse();
+            Earth { turn, middle: turn * -ship, radius_m: 6_371_000.0 }
+        };
+        let start = way.view(0.0, &earth(0.0), 0.0).eye;
+        assert!((start.x + 12_000.0).abs() < 500.0 && (start.with_x(0.0).length() - 40_050.0).abs() < 500.0, "{start:.0}");
+        assert!(earth(0.0).own(start).length() > ship.length() + 39_000.0, "on the far side from the Earth");
+        for t in (0..90).map(|t| f64::from(t) * 0.1) {
+            let eye = way.view(t, &earth(t), 0.0).eye;
+            assert!(eye.length() > 200_000.0 || eye.x < -6_000.0, "ahead of the leaves at {t:.1} s: {eye:.0}");
+        }
     }
 
     /// THE THREE SUNRISES of film 4, with the Sun of 26 December 2026: high up, and back under the edge; to the right of Mount
