@@ -234,6 +234,14 @@ impl Layer {
 }
 
 impl Checked for ShipPaint {
+    /// What may be left out is written as it is, `rough: 0.05` and not `rough: Some(0.05)`.
+    fn from_ron(file: &str, text: &str) -> Result<Self, String> {
+        let plain = ron::Options::default().with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME);
+        let it: Self = plain.from_str(text).map_err(|e| format!("{file}: {e}"))?;
+        it.check().map_err(|e| format!("{file}: {e}"))?;
+        Ok(it)
+    }
+
     fn check(&self) -> Result<(), String> {
         if light_of(&self.ground.color).is_none() {
             return Err(format!("ground: \"{}\" is no color: write it as \"#1fa6c9\"", self.ground.color));

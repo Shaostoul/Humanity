@@ -88,24 +88,24 @@ struct Coat {
 };
 
 // Which piece of a layer a place is in, and where in it, 0 to 1 each way.
-struct Piece {
+struct PaintPiece {
     i: vec2<i32>,
     f: vec2<f32>,
 };
 
-fn piece_of(n: u32, p: PaintPlace) -> Piece {
+fn piece_of(n: u32, p: PaintPlace) -> PaintPiece {
     let size = paint.layers[n].what.y;
     if (paint.layers[n].mouth.w > 0.5) {
         let q = p.whole / size;
         let i = floor(q);
-        return Piece(vec2<i32>(i), q - i);
+        return PaintPiece(vec2<i32>(i), q - i);
     }
     let one = max(i32(round(size * f32(PAINT_UNIT))), 1);
     let all = p.base * PAINT_UNIT;
     let i = all / vec2<i32>(one);
     let f = (vec2<f32>(all - i * one) + p.off * f32(PAINT_UNIT)) / f32(one);
     let more = floor(f);
-    return Piece(i + vec2<i32>(more), f - more);
+    return PaintPiece(i + vec2<i32>(more), f - more);
 }
 
 fn paint_bits(c: vec2<i32>, k: i32) -> u32 {
@@ -127,14 +127,14 @@ fn paint_luck2(c: vec2<i32>, k: i32) -> vec2<f32> {
 
 // Soft hills, 0 to 1; and `times` of them on each other, each turned a little and 2.24 times finer. The turn is of whole numbers, so
 // that it holds for the piece and for the rest alike.
-fn paint_noise(p: Piece, k: i32) -> f32 {
+fn paint_noise(p: PaintPiece, k: i32) -> f32 {
     let u = p.f * p.f * (3.0 - 2.0 * p.f);
     let low = mix(paint_luck(p.i, k), paint_luck(p.i + vec2<i32>(1, 0), k), u.x);
     let high = mix(paint_luck(p.i + vec2<i32>(0, 1), k), paint_luck(p.i + vec2<i32>(1, 1), k), u.x);
     return mix(low, high, u.y);
 }
 
-fn paint_hills(at: Piece, k: i32, times: i32) -> f32 {
+fn paint_hills(at: PaintPiece, k: i32, times: i32) -> f32 {
     var p = at;
     var sum = 0.0;
     var share = 0.5;
@@ -142,7 +142,7 @@ fn paint_hills(at: Piece, k: i32, times: i32) -> f32 {
         sum = sum + share * paint_noise(p, k + o);
         let f = vec2<f32>(2.0 * p.f.x + p.f.y, 2.0 * p.f.y - p.f.x);
         let more = floor(f);
-        p = Piece(vec2<i32>(2 * p.i.x + p.i.y, 2 * p.i.y - p.i.x) + vec2<i32>(more), f - more);
+        p = PaintPiece(vec2<i32>(2 * p.i.x + p.i.y, 2 * p.i.y - p.i.x) + vec2<i32>(more), f - more);
         share = share * 0.5;
     }
     return sum;
@@ -189,7 +189,7 @@ fn paint_wash(c: ptr<function, Coat>, n: u32, p: PaintPlace) {
     }
     let q = p.whole / paint.layers[n].what.y;
     let i = floor(q);
-    t = t + paint.layers[n].own.x * (paint_hills(Piece(vec2<i32>(i), q - i), i32(paint.layers[n].more.w), 4) - 0.47);
+    t = t + paint.layers[n].own.x * (paint_hills(PaintPiece(vec2<i32>(i), q - i), i32(paint.layers[n].more.w), 4) - 0.47);
     paint_lay(c, n, paint_ramp(n, t), paint.layers[n].what.z);
 }
 
@@ -203,7 +203,7 @@ struct PaintCell {
     i: vec2<i32>,
 };
 
-fn paint_cell(p: Piece, k: i32, loose: f32, edges: bool) -> PaintCell {
+fn paint_cell(p: PaintPiece, k: i32, loose: f32, edges: bool) -> PaintCell {
     var best = 9.0;
     var mine = vec2<f32>(0.0);
     var at = vec2<i32>(0);
@@ -259,10 +259,10 @@ fn paint_cells(c: ptr<function, Coat>, n: u32, p: PaintPlace) {
     if (warp > 0.0) {
         let fine = vec2<f32>(2.0) * q.f;
         let more = floor(fine);
-        let twice = Piece(2 * q.i + vec2<i32>(more), fine - more);
+        let twice = PaintPiece(2 * q.i + vec2<i32>(more), fine - more);
         let f = q.f + warp * (vec2<f32>(paint_hills(twice, seed + 51, 3), paint_hills(twice, seed + 57, 3)) - 0.44);
         let over = floor(f);
-        q = Piece(q.i + vec2<i32>(over), f - over);
+        q = PaintPiece(q.i + vec2<i32>(over), f - over);
     }
     let cell = paint_cell(q, seed, paint.layers[n].own.y, high != 0.0 || line.w > 0.0);
     let luck = paint_luck2(cell.i, seed + 13);

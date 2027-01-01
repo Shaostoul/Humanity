@@ -17,7 +17,7 @@
         (kind: Cells, size_m: 2.1, seed: 3, share: 0.40, amount: 0.55, bent: 0.5, loose: 0.9, high: 0.08, colors: ["#e0637a", "#eda25a", "#58b084", "#a070cc", "#e8d9a8"]),
         // Each head is built by small animals, a finger's breadth across, with eight arms round the mouth.
         (kind: Cells, size_m: 0.0135, seed: 4, amount: 0.9, bent: 0.12, loose: 0.6, high: 0.16, differs: 0.5,
-            line: Some((color: "#3a2a4a", wide_m: 0.0006)), rays: Some((color: "#ffe9b0", count: 8, middle: "#2c5a58"))),
+            line: (color: "#3a2a4a", wide_m: 0.0006), rays: (color: "#ffe9b0", count: 8, middle: "#2c5a58")),
         // THE LIGHT on it, from waves of four sizes, and the waves themselves.
         (kind: LightNet, over: Flower, size_m: 1900.0, amount: 0.8, deep: 0.26, high: 0.02, speed: 0.10, colors: ["#dffcf2"]),
         (kind: LightNet, size_m: 260.0, amount: 0.8, deep: 0.27, high: 0.05, speed: 0.16, colors: ["#dffcf2"]),
@@ -25,7 +25,7 @@
         (kind: LightNet, size_m: 2.6, amount: 1.0, deep: 0.28, high: 0.09, speed: 0.8, colors: ["#dffcf2"]),
         (kind: LightNet, size_m: 0.24, amount: 0.7, deep: 0.24, high: 0.05, speed: 1.6, colors: ["#dffcf2"]),
         // AIR that rises from it.
-        (kind: Points, size_m: 0.031, seed: 5, share: 0.22, amount: 0.35, radius: 0.13, high: 0.9, colors: ["#f4ffff"], finish: (rough: Some(0.05))),
-        (kind: Points, size_m: 0.017, seed: 6, share: 0.22, amount: 0.35, radius: 0.13, high: 0.9, colors: ["#f4ffff"], finish: (rough: Some(0.05))),
+        (kind: Points, size_m: 0.031, seed: 5, share: 0.22, amount: 0.35, radius: 0.13, high: 0.9, colors: ["#f4ffff"], finish: (rough: 0.05)),
+        (kind: Points, size_m: 0.017, seed: 6, share: 0.22, amount: 0.35, radius: 0.13, high: 0.9, colors: ["#f4ffff"], finish: (rough: 0.05)),
     ],
 )

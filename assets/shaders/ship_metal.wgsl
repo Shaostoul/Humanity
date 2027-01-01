@@ -286,7 +286,7 @@ fn still_metal(s: Seen, span: vec4<f32>, dark: f32) -> Metal {
     if (kind == KIND_RING_SLOT) {
         // The magnets: bare copper, one after the other all round.
         let coil = striped(arc / 6.0, foot.y / 6.0);
-        return Metal(mix(vec3<f32>(0.05), vec3<f32>(0.90, 0.46, 0.27), coil), vec2<f32>(0.0), vec2<f32>(0.25, 0.4), 0.0, vec3<f32>(1.0, 0.62, 0.30) * glow * 0.15 * coil);
+        return Metal(mix(vec3<f32>(0.05), vec3<f32>(0.90, 0.46, 0.27), coil), vec2<f32>(0.0), vec2<f32>(0.25, 0.4), 0.0, vec3<f32>(1.0, 0.62, 0.30) * glow * 0.15 * coil, 0.0);
     }
     var m = steel(vec2<f32>(own, arc), foot, 300 + i32(kind), true);
     var lamps = 0.05 * m.color;
