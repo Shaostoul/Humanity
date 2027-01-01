@@ -1543,10 +1543,16 @@ by the still ring at the stern ring's end. A ship that serves as the spine while
 
 | Left open by it | Proposed, not decided |
 |---|---|
-| what shows where the daylight comes from (the game's light needs no holder) | a ship that is our Sun: a tube of woven glass film as wide as the spine was, lit from the disc, that flies out at the bow when a big guest comes in; or the tube alone, 510 t, drawn back into the disc |
+| something that shines in the middle, for the eye (the light itself is answered below) | a ship that is our Sun: a tube of woven glass film as wide as the spine was, lit from the disc, that flies out at the bow when a big guest comes in; or the tube alone, 510 t, drawn back into the disc |
 | the observatory, which the operator wanted on the mast's tip for weddings and pictures (1.21) | on that ship's front end; or a glass dome in the middle of the disc's inner face, the whole open middle before you and the stars at its far end |
-| the jump field's far pole | a ring in the bow's still ring: the field needs two ends, not a pole on the axis (the jump is made up, so this is a rule and not a sum) |
-| sunlight sent in near a star, by the mirror (1.19, 3.22.9) | from the big leaves as power, and out again as the daylight above |
+
+**Two things the mast did, and who does them now** (worked out 2027-01-01, `node spine-ship.js` in the study). Neither needs a mast.
+
+- **The daylight: the lamps under the roof, as decided on 2026-12-23** ([ship-lamps.md](ship-lamps.md)). Both rings' lamps take 16.2 GW: 27 of each ring's 34 reactors. The mast's mirror only saved reactors near a star, for the crops. The big leaves do that now: at the Earth's distance from the Sun they give 17.9 GW cupped and 16.9 straight out, more than all
+  the lamps take, and 12.2 folded back, three quarters of it. Farther out the reactors add the rest. *What one sees:* nothing shines in the middle. Look straight up and the bars of your own roof shine; behind them is the far side of the ring. That shine is not built yet (ship-lamps.md, rung 1): today the game lights the floor from straight above and shows no lamp.
+- **The jump field's far pole: a ring, inside the bow's still ring.** On the mast it was to be a drum 60 m across and 20 m long (1.26). The same amount laid round the still ring is a tube 2.2 m thick and 14.6 km round, a thousandth of what the still ring is thick, and at most 0.44 million t. The field then runs from the disc to a ring as wide as the ship.
+  It must reach 2,350 m past that ring to take the open petals along, 1,170 with the petals shut. That is about the ring's own radius, and a coil's field still has a third of its strength that far out. The jump is made up, so this is a rule and not a sum. Two things get better: the middle stays open during a jump, and a guest inside comes along, for a charge that grows with its weight (44% for a ship of 48 blocks).
+  *Weighed and dropped:* the far pole on a ship that serves as the spine. Every jump would need that ship home and every guest out, and if it were lost, the disc could still jump alone but 32,000 homes could not.
 
 **Gone over again 2027-01-01, the spiral roads: not decided. One pair, at the disc.**
 
@@ -4109,7 +4115,7 @@ His "the main teleportation module for the fleet jumping through space". The jum
 jump, the rings cannot, and a crossing is several hops with stops between the stars.
 
 - **Where the hardware sits:** a jump core in the disc's solid centre, and nowhere else. The field's
-  other pole is a fitting on the bow's mast, with no core (1.18), so **the field fills the cylinder
+  other pole has no core (1.18); since 2027-01-01 it is a ring in the bow's still ring (1.32), until then a fitting on the mast. So **the field fills the cylinder
   between them** and reaches some way past each (1.26: the observatory and the disc's docks stand
   beyond the poles). (Until 1.18 the poles were two yard discs, each with a core.)
 - **What it carries:** everything inside the field, which is the rings, the spine, craft docked on

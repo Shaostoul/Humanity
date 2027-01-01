@@ -16,14 +16,27 @@ const scope = { leaves: 31e3 / LONG };
 // 5. THE SHIP'S DAYLIGHT. Two rings take 2 x 8,267 MW of light (cooling.js). J: woven glass film of 100 g a m2, 8 long booms of 20 kg a meter and a hoop of 6 kg a meter
 // every 50 m; a way for people 6 m wide along it, 50 kg a m2 of its skin; the ball of glass of plan 1.26 on its front end; 1,500 t of engines, tanks, a crew's rooms and the
 // coupling to the disc.
-const SUN = { r: 150, light: 2 * 8267e6 };
+// What reaches the floor: the glass roof passes 72%. So from the axis a ring's day takes 37.8 of its reactors, and from the lamps under the roof, as decided on 2026-12-23,
+// 27.4 (../2026-12-18-fleet-train/lamps.js); a ring has 34.
+const SUN = { r: 150, light: 2 * 8267e6, roof: 0.72, reactors: { axis: 37.8, lamps: 27.4, has: 34 }, glow: 0.1 };
 const sun = (() => {
   const skin = 2 * Math.PI * SUN.r * LONG, t = { film: skin * 0.1, booms: 8 * LONG * 20, hoops: Math.ceil(LONG / 50) * 2 * Math.PI * SUN.r * 6, way: Math.PI * 6 * LONG * 50, ball: 5.1e6, rest: 1.5e6 };
   const kg = Object.values(t).reduce((a, b) => a + b, 0), floor = 2 * Math.PI * OURS.R * 2 * OURS.len;
   // How it bends: 8 booms of carbon composite (1,700 kg a m3, 100 GPa) 150 m out; one end held by the disc, and free.
   const EI = 100e9 * 8 * (20 / 1700) * SUN.r ** 2 / 2, sway = (k) => 2 * Math.PI / ((k / LONG) ** 2 * Math.sqrt(EI / (kg / LONG)));
-  return { t: Object.fromEntries(Object.entries(t).map(([k, v]) => [k, v / 1e3])), all: kg / 1e3, skinKW: SUN.light / skin / 1e3, inSuns: SUN.light / (Math.PI * SUN.r ** 2) / 1361, lux: SUN.light / floor * 250,
+  return { t: Object.fromEntries(Object.entries(t).map(([k, v]) => [k, v / 1e3])), all: kg / 1e3, skinKW: SUN.light / skin / 1e3, inSuns: SUN.light / (Math.PI * SUN.r ** 2) / 1361, lux: SUN.light / floor * 250 * SUN.roof, glowReactors: SUN.glow * SUN.reactors.axis + (1 - SUN.glow) * SUN.reactors.lamps, glowBright: SUN.glow * SUN.light / skin * 250 / Math.PI * SUN.roof,
     wide: 2 * Math.atan(SUN.r / OURS.R) * 180 / Math.PI, room: ROOF - SUN.r, held: sway(1.875), free: sway(4.73), fuelT: kg * (Math.exp(4 * 5 / (370 * G)) - 1) / 1e3, minutes: LONG / 5 / 60 };
+})();
+// THE LIGHT WITHOUT A MIRROR. The lamps take 8,116 MW a ring; the big leaves give so much electricity at the Earth's distance from the Sun (cup.js, cells as far as 6.4 km).
+const lamps = { GW: 2 * 8.116, leaves: { back: 12.2, out: 16.9, cup: 17.9 } };
+// THE JUMP FIELD'S FAR POLE. Plan 1.26 drew it as a drum 60 m across and 20 m long on the mast. The same amount laid round the bow's still ring (still_ring.ron: 70 m long, 48 m thick),
+// and how far past it the open and the shut petals reach (armor_lotus.ron; crates/humanity-ship/src/leaves_and_armor/armor.rs, `line`).
+const pole = (() => {
+  const round = 2 * Math.PI * OURS.R, cut = Math.PI * 30 * 30 * 20 / round, rad = Math.PI / 180, bend = 50 * rad;
+  const rows = [[2720, 4, 2404, 44], [2670, 24, 2364, 12], [2620, 44, 2324, -20]], chord = (l) => 2 * l / bend * Math.sin(bend / 2);
+  const open = Math.max(...rows.map(([l, a, , ahead]) => ahead + (Math.cos(a * rad) - Math.cos(a * rad + bend)) * l / bend)), shut = Math.max(...rows.map(([l, , out, ahead]) => ahead + Math.sqrt(chord(l) ** 2 - (out - 24) ** 2)));
+  const r = ring(48, 12), guest = r.mass / r.len * (sisters[0].long - 80);
+  return { round, across: 2 * Math.sqrt(cut / Math.PI), share: cut / (70 * 48.39), steelMt: cut * round * 7.85 / 1e6, open, shut, guestMt: guest * 1000, guestMore: guest * 1000 / 919 };
 })();
 if (require.main === module) {
   console.log(`1 engine ship: ${num(push.fuelMt, 1)} million t thrown away for 1 km/s, ${num(push.forceMN)} MN, ${num(push.powerGW)} GW of jet`);
@@ -32,6 +45,10 @@ if (require.main === module) {
   console.log(`4 telescope: mirrors on the leaves stand ${num(scope.leaves, 1)} times as far apart as the middle is long`);
   console.log(`5 daylight: ${Object.entries(sun.t).map(([k, v]) => `${k} ${num(v)}`).join(', ')}: ${num(sun.all)} t, 1/${num(18e9 / sun.all / 1e3)} of the spine; skin ${num(sun.skinKW, 1)} kW/m2 of light, ${num(sun.inSuns)} suns where it goes in, ${num(sun.lux)} lux on the floor, ${num(sun.wide, 1)} degrees wide overhead`);
   console.log(`  sways in ${num(sun.held)} s held by the disc, ${num(sun.free)} s free; ${num(sun.room)} m of room round it; out in ${num(sun.minutes)} minutes at 5 m/s, ${num(sun.fuelT)} t of fuel out and back`);
+  console.log(`  all the day's light from the axis takes ${SUN.reactors.axis} reactors a ring of ${SUN.reactors.has}, from the lamps under the roof ${SUN.reactors.lamps}; with ${SUN.glow * 100}% from the axis ${num(sun.glowReactors, 1)}, and it looks as bright as ${num(sun.glowBright)} cd/m2 through the roof`);
+  console.log(`without a mirror: both rings' lamps take ${num(lamps.GW, 1)} GW; the big leaves give ${lamps.leaves.cup} cupped, ${lamps.leaves.out} straight out, ${lamps.leaves.back} back (${num(100 * lamps.leaves.back / lamps.GW)}%)`);
+  console.log(`the far pole as a ring: ${num(pole.round)} m round, a tube ${num(pole.across, 1)} m across, ${num(100 * pole.share, 2)}% of the still ring's section, at most ${num(pole.steelMt, 2)} million t; the petals reach ${num(pole.open)} m ahead of it open, ${num(pole.shut)} shut (from the still ring's middle)`);
+  console.log(`a guest of 48 blocks weighs ${num(pole.guestMt)} million t: a jump with it costs ${num(100 * pole.guestMore)}% more`);
 }
 
 const sheet = () => {
@@ -47,7 +64,7 @@ const sheet = () => {
   let b = `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${LIGHT}" stop-opacity="0.05"/><stop offset="0.5" stop-color="${LIGHT}" stop-opacity="0.55"/><stop offset="1" stop-color="${LIGHT}" stop-opacity="0.05"/></linearGradient></defs>` + `<rect width="${W}" height="${H}" fill="${BG}"/>`;
   b += t('A ship that is the spine, and our Sun', 60, 90, 56);
   // By day.
-  b += t('By day', 60, Y1 - 130, 42) + ['It lies in the middle,', 'held by the disc,', 'and lights all the homes', 'from straight above.'].map((s, i) => t(s, 60, Y1 - 76 + 40 * i, 30, SOFT)).join('');
+  b += t('By day', 60, Y1 - 130, 42) + ['It lies in the middle,', 'held by the disc. Every', 'home sees it shine', 'straight above.'].map((s, i) => t(s, 60, Y1 - 76 + 40 * i, 30, SOFT)).join('');
   b += box(X, Y1 - ROOF * k, L, 2 * ROOF * k, 'url(#g)') + ours(Y1, k) + box(X + 14, Y1 - SUN.r * k, L + 30 * m - 14, 2 * SUN.r * k, '#fff6dc') + `<circle cx="${n(X + 10)}" cy="${Y1}" r="11" fill="#bfe3ff"/>`;
   b += t('glass ball, 50 m', X - 16, Y1 + 10, 26, '#bfe3ff', 'end') + t('disc', X + L + 30, Y1 - 150, 28, STEEL) + t(`${num(LONG / 1000, 1)} km long, 300 m across`, X + L * 0.25, Y1 - 28, 28, '#fff', 'middle') + t(`${num(sun.room)} m clear all round it`, X + L * 0.25, Y1 + 110, 28, '#fff', 'middle');
   // By night.
@@ -64,4 +81,4 @@ const sheet = () => {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="'Segoe UI',sans-serif" font-weight="600">${b}</svg>`;
 };
 if (require.main === module && process.argv[2]) fs.writeFileSync(path.join(process.argv[2], 'spine-ship.svg'), sheet());
-module.exports = { push, track, yard, scope, sun };
+module.exports = { push, track, yard, scope, sun, lamps, pole };
