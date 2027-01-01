@@ -208,8 +208,7 @@ fn toggle_button(ui: &mut egui::Ui, theme: &Theme, label: &str, on: bool, help: 
 // ─────────────────────── Reference orbits ──────────────────────────────────
 
 /// A reference ring of radius `r_m` round `centre`, `n` points in the
-/// body's equatorial plane. `turn` takes the body's own frame (+Y its north
-/// pole) to the world, as `cosmos::body_world_rot` does.
+/// body's equatorial plane (`turn`: its own frame, +Y north, to the world's).
 pub(super) fn reference_ring_points(centre: DVec3, r_m: f64, n: usize, turn: glam::DQuat) -> Vec<DVec3> {
     (0..n)
         .map(|i| {
