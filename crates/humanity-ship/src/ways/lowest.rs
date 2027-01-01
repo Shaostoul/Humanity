@@ -247,7 +247,8 @@ impl Lowest {
 
     /// The openings of a strip's fire wall on plate `n`. A home's yard has its door beside the joint after its cell, toward its
     /// own hall: the fore row's in the fore wall of the next cell, the aft row's, turned half round, in the aft wall of the one
-    /// before. A lane goes through whole, as wide as its path.
+    /// before. Where a tram stops the strip has the same doors with no home there: from the stop you come into both halls. A lane goes
+    /// through whole, as wide as its path.
     pub fn openings(&self, strip: usize, side: Side, n: i64) -> Vec<Opening> {
         let [z0, z1] = self.floor.plate(n).z;
         let mut out = Vec::new();
@@ -258,7 +259,8 @@ impl Lowest {
             Under::Cell(_) => {
                 let row = Self::rows_of(strip)[usize::from(side == Side::Aft)];
                 let whose = if side == Side::Fore { self.cell_before(n) } else { self.cell_after(n) };
-                if self.is_home(row, whose) {
+                let a_tram_stops = || self.through.iter().any(|t| t.strip == strip && (z0..z1).contains(&t.opening.z[0]));
+                if self.is_home(row, whose) || a_tram_stops() {
                     let z = if side == Side::Fore { [z0 + PIER_M, z0 + PIER_M + self.door_m.0] } else { [z1 - PIER_M - self.door_m.0, z1 - PIER_M] };
                     out.push(Opening { z, sill_m: 0.0, top_m: self.door_m.1 });
                 }

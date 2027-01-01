@@ -38,6 +38,15 @@ fn ways_a_walk_goes_through_no_wall() {
             }
         }
     }
+    // From a tram stop's yard you come straight into the halls on both sides.
+    for t in &low.through {
+        let (strip, z) = (t.strip, t.opening.z[0] + 20.0);
+        for hall in [strip, strip + 1] {
+            let way = low.walk(yard(strip, z), spot(hall, z)).expect("a way");
+            let length: f32 = way.windows(2).map(|w| w[0].distance(w[1])).sum();
+            assert!(length < 130.0, "{length} m from the stop's yard {strip} into hall {hall}: {way:?}");
+        }
+    }
     // From one yard into the next is a few steps, not round by a lane.
     let next = low.walk(yard(m - 2, 40.0), spot(m - 1, 50.0)).expect("a way");
     assert!(next.windows(2).map(|w| w[0].distance(w[1])).sum::<f32>() < 60.0, "{next:?}");
