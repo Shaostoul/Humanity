@@ -83,7 +83,16 @@ impl HomeFrame {
 
     /// The turn and the step that put things standing at `z` into render space: a place is the turn times it plus the step.
     pub fn standing_at(&self, z: f32) -> (Quat, Vec3) {
-        self.apart(z).map_or((self.rot, self.off), |to| (self.rot * to.turn.as_quat(), self.rot * to.off.as_vec3() + self.off))
+        self.turn_and_step(self.apart(z))
+    }
+
+    /// The same for what stands at `p`, on whichever ring that is, or between them.
+    pub fn standing_where(&self, p: Vec3) -> (Quat, Vec3) {
+        self.turn_and_step(self.standing_on(p).and_then(|(plate, part)| self.apart_on(plate, part)))
+    }
+
+    fn turn_and_step(&self, apart: Option<Pose>) -> (Quat, Vec3) {
+        apart.map_or((self.rot, self.off), |to| (self.rot * to.turn.as_quat(), self.rot * to.off.as_vec3() + self.off))
     }
 
     /// What puts a thing told from `at` (ship metres, its own axes the ship's there) into render space, as one matrix.
@@ -260,6 +269,27 @@ mod tests {
                     let plan = f.ship().transform_point3(from_p1).as_vec3();
                     assert!((plan - f.to_render(p)).length() < 2e-3, "by the plan {plan}, by the plane {}", f.to_render(p));
                 }
+            }
+        }
+    }
+
+    /// WHAT STANDS ON THE SECOND RING IS PUT THERE (2027-01-01): the rings turn against each other, and steam, sparks and lights aboard were
+    /// put where the home's ring has such a place. Whichever ring the eye is in, the turn and the step of a place on either are where
+    /// `to_render` has it; those by its `z` alone are the home's ring's.
+    #[test]
+    fn home_frame_a_place_on_either_ring_is_put_on_that_ring() {
+        let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let (plan, _, floor) = crate::ring_plots::world_plan(&dir).expect("the world ship");
+        let turns = RingTurns::of(&plan).at(20.0);
+        for eye in [0, 1] {
+            let f = HomeFrame { on: Some((floor, HOME)), turns: turns.seen_by(Some(eye)), ..HomeFrame::at(Vec3::new(12.0, -3.0, 8.0)) };
+            for ring in [0, 1] {
+                let along = plan.rings[ring].x0 + 40.0;
+                let p = Vec3::new((along + 40.0 - floor.origin_x) as f32, 1.0, 30.0);
+                assert_eq!(f.standing_on(p).map(|s| s.1), Some(Some(ring)));
+                let put = |(turn, step): (Quat, Vec3)| (turn * p + step).distance(f.to_render(p));
+                assert!(put(f.standing_where(p)) < 0.02, "eye in {eye}, ring {ring}: {} m off", put(f.standing_where(p)));
+                assert_eq!(put(f.standing_at(p.z)) > 10.0, ring == 1, "eye in {eye}, ring {ring}: by its z alone {} m off", put(f.standing_at(p.z)));
             }
         }
     }

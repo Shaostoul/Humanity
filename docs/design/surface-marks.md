@@ -192,6 +192,8 @@ down they swell brighter and fade again over a few seconds.
   place comes from its own square of ground, so everybody sees the same ones and nothing is sent
   (`src/engine/street_grass.rs`). The blades are the planet's (one shared tuft drawn many times,
   `src/renderer/grass_draw.rs`) and follow the same settings for grass: cover, detail and distance.
+  No tuft stands on the front walk of a home: the gardens keep one list of them (`plot_gardens::front_walks`), and the tufts on them are taken
+  away when they are looked up (`Walks`, 2027-01-01).
 - **Up to five plants** (`plants`, 2026-12-26), each with a leaf, a height and a glow of its own by the name of a color: green,
   violet, turquoise, orange and pink. They grow in patches a few steps long, the same for everybody, and never change color.
 - **How they glow**: a row of `glows` in `data/plants_visual.ron`: brightness, how much brighter a step makes them, how far from the

@@ -622,7 +622,7 @@ pub(crate) struct Seen<'a> {
 /// was swept off at once and never seen (2026-12-28).
 fn aboard(home: &humanity_ship::home_frame::HomeFrame, at: Vec3, up: Vec3, ahead: Vec3) -> Place {
     let p = home.to_home(at);
-    let back = home.turn_at(p.z).inverse();
+    let back = home.standing_where(p).0.inverse();
     Place { up: back * up, ..Place::home(p) }.facing(back * ahead)
 }
 

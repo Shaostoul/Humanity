@@ -246,7 +246,7 @@ pub(crate) fn ground(state: &mut EngineState) -> Option<Ground> {
 pub(crate) fn frames(state: &EngineState) -> Frames {
     let fx = &state.effects;
     let home = state.home_frame();
-    let home = std::rc::Rc::new(move |at: Vec3| home.standing_at(at.z));
+    let home = std::rc::Rc::new(move |at: Vec3| home.standing_where(at));
     let ground = fx.ground.as_ref().zip(fx.placed.as_ref()).filter(|(g, p)| g.0 == p.0).map(|((_, middle), (_, centre, turn))| (turn.as_quat(), (*centre + *turn * *middle).as_vec3()));
     Frames { home, ground }
 }
