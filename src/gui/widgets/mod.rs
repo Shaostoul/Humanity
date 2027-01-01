@@ -25,6 +25,8 @@ pub mod alert;
 pub mod dialog;
 // A vector picture of data/gui/pictures/ on a page, such as the hens' sign on the map of homes.
 pub mod drawing;
+// A page with nothing in it yet: a picture, two sentences and one thing to do (2027-01-01).
+pub mod empty_page;
 // A list that drops down under (or up over) the button that opens it (egui 0.32's `Popup`).
 pub mod drop_down;
 // The settings a page draws, by name, for the Settings page's search (2026-12-24).

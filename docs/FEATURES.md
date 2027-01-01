@@ -5053,6 +5053,21 @@ amounts decimal text (`dirDecimal`), never floats; encoder untouched, byte-lock 
 `scripts/group-object-kat.mjs`.
 - Web: `web/pages/market-app.js`, `web/pages/market.html`, `web/shared/canonical-cbor.js`
 
+### Pages with nothing in them yet, and the houses of Home plans (2027-01-01)
+A newcomer meets Market, Votes and Watch before anybody has put anything there. Each shows one picture, two sentences
+(what the page is good for; that nothing is there yet) and one button for what a person can do now: offer something,
+propose a vote, stream. The website's Music page does the same for Now playing, whose eight buttons did nothing there:
+it says that the music plays in the app and gets you the app. Home plans opens with the five houses of the game seen
+from above, drawn from the files they are built from, and the sums ("How a home makes what it needs, in numbers") are
+behind a press.
+- **Web**: `web/shared/empty-page.js` (`.hos-empty` in `web/shared/theme.css`), `web/pages/home-app.js`.
+- **Native**: `src/gui/widgets/empty_page.rs`, `src/gui/pages/home_plans.rs`.
+- **Data**: `data/gui/pictures/page_market.svg`, `page_votes.svg`, `page_watch.svg`, `page_music.svg`;
+  `data/homes/plans.json` (which houses, their words) and `data/gui/pictures/home_homestead.svg` and its four
+  neighbours, written by `scripts/gen-home-pictures.js` from `data/homes/shipped/` and `data/homes/gardens/`.
+- **Tests**: `scripts/tests/empty-page-web.test.js`, `scripts/tests/home-pictures.test.js` (an old picture is refused).
+- Design: `docs/design/ui-system.md`, "A page with nothing in it yet".
+
 ### The Game page: every place you can play in (2026-12-31)
 The operator, 2026-12-29: "Yeah, Play just takes me to the avatar page." The world you were in last stands large with its
 picture, who goes in and one button, Continue (Start for somebody new). Beside it up to three lines of what waits for you

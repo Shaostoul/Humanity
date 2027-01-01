@@ -519,12 +519,20 @@ pub(crate) fn counts(offerings: &[DirOffering], now: i64) -> (usize, usize) {
     (live.len(), providers.len())
 }
 
-/// Under an empty list, how a person puts up what they offer (GitHub #53: it named the importer's
-/// command line): Publish above when it shows (a server and a signed-in identity), else how to get it.
-fn draw_publish_line(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
+/// Nothing is on offer yet: what the Market is good for, and a button that opens the form for the first offer
+/// (GitHub #53: it named the importer's command line), or how to get that button.
+fn draw_first_offer(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     let can = !state.servers.server_url.trim().is_empty() && state.identity.identity_keys.is_some();
-    let words = if can { t("market.directory.publish_yours") } else { t("market.directory.publish_sign_in") };
-    ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));
+    let offer = can.then(|| (t("market.empty_offer"), "market.directory.publish_hint"));
+    if widgets::empty_page::show(ui, theme, "page_market", t("market.empty_words"), offer) {
+        let mine = with_dir(|ps| ps.providers.iter().find(|p| p.author_key_hex == state.profile.profile_public_key).cloned());
+        super::market_publish::open(mine.as_ref());
+    }
+    if !can {
+        ui.vertical_centered(|ui| {
+            ui.label(RichText::new(t("market.directory.publish_sign_in")).size(theme.font_size_small).color(theme.text_muted()));
+        });
+    }
 }
 
 fn now_ms() -> i64 {
@@ -795,14 +803,10 @@ fn draw_offerings(
         if loaded {
             // Nothing on offer at all, or nothing that matches the search or category (GitHub #53).
             let any = with_dir(|ps| counts(&ps.offerings, now).0 > 0);
-            let empty = if any {
-                t("market.directory.none_match")
+            if any {
+                ui.label(RichText::new(t("market.directory.none_match")).color(theme.text_muted()));
             } else {
-                t("market.directory.none_yet")
-            };
-            ui.label(RichText::new(empty).color(theme.text_muted()));
-            if !any {
-                draw_publish_line(ui, theme, state);
+                draw_first_offer(ui, theme, state);
             }
         }
         return;

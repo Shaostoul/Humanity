@@ -73,6 +73,8 @@ pub mod homes;
 // The Home page's loops as cards (2026-10-30): the home's own, the ideal outline's, and what one
 // home cannot close.
 pub mod home_loops;
+/// Home plans opens with the houses themselves, as pictures (2027-01-01).
+pub mod home_plans;
 /// Home > How your house looks: the roof, walls, fence and paint of the person's own home (2026-12-22).
 pub mod home_outside;
 /// Whose machines the Home page's and the Construction page's figures count: the household's own,

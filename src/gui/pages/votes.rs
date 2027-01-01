@@ -657,6 +657,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 ui.add_space(theme.spacing_md);
 
                 // ── Proposal feed ──
+                // Nothing to vote on, whichever server's: what the page is good for, and the first thing to do.
+                let nothing_open = state.governance.votes_rx.is_none()
+                    && state.governance.votes_error.is_empty()
+                    && !state.governance.votes_proposals.iter().any(|p| fmt_window(p.opens_at, p.closes_at, now).0);
                 if !state.servers.server_connected {
                     widgets::card(ui, theme, |ui| {
                         ui.label(
@@ -664,13 +668,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 .color(theme.text_muted()),
                         );
                     });
-                } else if state.governance.votes_proposals.is_empty() && state.governance.votes_rx.is_none() {
-                    widgets::card(ui, theme, |ui| {
-                        ui.label(
-                            RichText::new(t("votes.no_proposals"))
-                                .color(theme.text_muted()),
-                        );
-                    });
+                } else if nothing_open && !state.governance.votes_show_propose
+                    && widgets::empty_page::show(ui, theme, "page_votes", t("votes.empty_words"), Some((t("votes.new_proposal"), "votes.toggle_form_hint")))
+                {
+                    state.governance.votes_show_propose = true;
                 }
 
                 // The feed renders ONLY while connected: proposals held from
@@ -829,7 +830,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         },
                     );
                 }
-                if shown == 0 && !state.governance.votes_proposals.is_empty() {
+                if shown == 0 && !nothing_open && !state.governance.votes_proposals.is_empty() {
                     ui.label(
                         RichText::new(t("votes.no_match"))
                             .color(theme.text_muted())

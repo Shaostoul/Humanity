@@ -3490,7 +3490,7 @@ fn snapshot_where_you_live() {
 fn snapshot_watch() {
     render_page_png("watch", 1280, 900, |ctx, theme, state| {
         // Empty-directory state: no streams live, no viewer open. Exercises the
-        // page layout, the "Nobody is streaming" state, and the watch-by-name entry
+        // page layout, the picture a page with nothing in it shows, and the watch-by-name entry
         // without needing a network connection.
         crate::gui::pages::watch::draw(ctx, theme, state);
     });
@@ -5009,6 +5009,21 @@ fn snapshot_votes() {
         crate::gui::pages::votes::draw(ctx, theme, state);
     });
     phone_snapshot_of("votes_phone", crate::gui::GuiPage::Votes, votes_seed);
+}
+
+/// The pages with nothing in them yet (widgets/empty_page.rs): Votes asked its server, and nothing is open.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_votes_empty() {
+    fn nothing_open(state: &mut GuiState) {
+        state.servers.server_connected = true;
+        state.governance.votes_fetched_for = state.servers.server_url.trim_end_matches('/').to_string();
+    }
+    render_page_png("votes_empty", 1280, 900, |ctx, theme, state| {
+        nothing_open(state);
+        crate::gui::pages::votes::draw(ctx, theme, state);
+    });
+    phone_snapshot_of("votes_empty_phone", crate::gui::GuiPage::Votes, nothing_open);
 }
 
 /// Two proposals and the form open, for [`snapshot_votes`].
@@ -6981,6 +6996,17 @@ fn snapshot_homes() {
     });
 }
 
+/// Home plans as a newcomer meets it: the houses as pictures first (home_plans.rs), on a computer and on a phone.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_home_plans() {
+    render_page_png("home_plans", 1280, 900, |ctx, theme, state| {
+        homes_state(state);
+        crate::gui::pages::homes::draw(ctx, theme, state);
+    });
+    phone_snapshot_of("home_plans_phone", crate::gui::GuiPage::Homes, homes_state);
+}
+
 /// How your house looks (home_outside.rs), on the Home page with the shipped homestead: a shingle roof,
 /// brick walls, a wattle fence, teal paint and geraniums picked, the drawing beside the choices.
 #[test]
@@ -7036,6 +7062,7 @@ fn snapshot_home_show() {
 fn snapshot_homes_wide() {
     render_page_png("homes_wide", 2560, 2300, |ctx, theme, state| {
         homes_state(state);
+        crate::gui::widgets::cards::set_fold_open(ctx, crate::gui::pages::homes::WORKSHEET_FOLD, true);
         crate::gui::widgets::cards::set_fold_open(ctx, ("homes_outline_how", "power"), true);
         crate::gui::pages::homes::draw(ctx, theme, state);
     });
@@ -7052,6 +7079,7 @@ fn snapshot_homes_narrow_tables() {
         homes_state(state);
         set_remembered(ctx, crate::gui::pages::herd::VIEW_ID, ListView::Table);
         set_remembered(ctx, crate::gui::pages::home_loops::OUTLINE_VIEW_ID, ListView::Table);
+        crate::gui::widgets::cards::set_fold_open(ctx, crate::gui::pages::homes::WORKSHEET_FOLD, true);
         crate::gui::widgets::cards::set_fold_open(ctx, ("homes_loop_how", 0usize), true);
         crate::gui::pages::homes::draw(ctx, theme, state);
     });

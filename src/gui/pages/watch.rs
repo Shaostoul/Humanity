@@ -130,10 +130,9 @@ fn draw_directory(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.panel_margin);
 
     if state.tools.watch_streams.is_empty() {
-        ui.label(
-            RichText::new(t("watch.nobody"))
-                .color(theme.text_muted()),
-        );
+        if widgets::empty_page::show(ui, theme, "page_watch", t("watch.empty_words"), Some((t("watch.start"), "watch.start_hint"))) {
+            state.go(crate::gui::GuiPage::Studio, crate::gui::How::Beside);
+        }
     } else {
         // Clone the list so we are not borrowing state while we may mutate it.
         let streams = state.tools.watch_streams.clone();

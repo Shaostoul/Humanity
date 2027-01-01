@@ -961,6 +961,12 @@ svg { paint-order: normal; }
 .hos-card-title { margin: 0 0 var(--space-sm); font-size: var(--text-xl); font-weight: var(--text-weight); color: var(--text); }
 .hos-card > p { margin: 0; }
 
+/* A page with nothing in it yet: one picture, two sentences and one thing to do (/shared/empty-page.js; the app's
+   widgets::empty_page). */
+.hos-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-md); max-width: 30rem; margin: var(--space-lg) auto; text-align: center; font-size: var(--text-base); color: var(--text); }
+.hos-empty img { width: 100%; height: auto; aspect-ratio: 640 / 300; }
+.hos-empty p, main .hos-empty .hos-button { margin: 0; }
+
 /* .hos-page: a page's frame as the app draws one, the whole width with the page margin round it and
    the title at its top left (a page's h1, the title size). The app paints the panel colour (black)
    under a page; this paints nothing, so the ground stays the website's (the galaxy, while it is on:

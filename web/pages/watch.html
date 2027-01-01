@@ -62,7 +62,7 @@
 
   <main id="page-app" class="hos-page">
     <h1 data-i18n="watch.title">Watch</h1>
-    <p class="watch-small"><span data-i18n="watch.lead">Live streams broadcast from the Studio page, on this server. Pick one below to watch it here. No sign-up needed.</span> <a href="/download" data-i18n="watch.get_app" data-i18n-tip="watch.get_app_hint" data-tip-desc="Opens the page for downloading HumanityOS for your computer, whose Studio page sends the streams.">Stream from the app</a></p>
+    <p class="watch-small"><span data-i18n="watch.lead">Live streams broadcast from the Studio page, on this server. Pick one below to watch it here. No sign-up needed.</span> <a id="w-get-app" href="/download" data-i18n="watch.get_app" data-i18n-tip="watch.get_app_hint" data-tip-desc="Opens the page for downloading HumanityOS for your computer, whose Studio page sends the streams.">Stream from the app</a></p>
 
     <section class="watch-player" id="w-player" hidden>
       <div class="watch-line">
@@ -92,6 +92,7 @@
 
   <!-- No stream flashes more than about once in a second (2026-12-23): watch-app.js asks it before it draws. -->
   <script src="/shared/flash-limit.js?v=2026122601"></script>
+  <script src="/shared/empty-page.js"></script>
   <script src="/pages/watch-app.js"></script>
 </body>
 </html>

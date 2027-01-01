@@ -265,9 +265,9 @@ fn body_after(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: 
     })
 }
 
-/// One frame of the Home page as the app draws it, with `events`.
+/// One frame of the Home page as the app draws it, with `events`, tall enough to show what is under the house plans.
 fn home_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
-    ctx.run_pass(screen(1000.0, 1100.0, events), |ctx| crate::gui::pages::homes::draw(ctx, theme, state))
+    ctx.run_pass(screen(1000.0, 2600.0, events), |ctx| crate::gui::pages::homes::draw(ctx, theme, state))
 }
 
 /// Every text drawn, whole (a wrapped label is one text).
