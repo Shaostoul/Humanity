@@ -2934,7 +2934,7 @@ mod tests {
             let stands = Vec3::new(0.5 * (x0 + x1), y + 1.7, 0.5 * (z0 + z1));
             let plate = floor.plate_at(f64::from(stands.z));
             let to_render = floor.pose(plate).back();
-            let home = humanity_ship::home_frame::HomeFrame { rot: glam::Quat::IDENTITY, off: Vec3::ZERO, on: Some((floor, plate)) };
+            let home = humanity_ship::home_frame::HomeFrame { on: Some((floor, plate)), ..humanity_ship::home_frame::HomeFrame::at(Vec3::ZERO) };
             let eye = floor.pose(plate).point(stands.as_dvec3());
             let tufts = |laid: &Arc<Vec<(Rect, f32)>>| {
                 let walks = Walks { laid, home };

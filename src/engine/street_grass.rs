@@ -350,7 +350,7 @@ mod tests {
         let x0 = floor.origin_x + floor.ends_x[0];
         let eye = |on: f64| floor.standing(x0 + 400.0 + on, 0.0).0;
         let no_walks = Arc::default();
-        let none = Walks { laid: &no_walks, home: HomeFrame { rot: glam::Quat::IDENTITY, off: Vec3::ZERO, on: None } };
+        let none = Walks { laid: &no_walks, home: HomeFrame::at(Vec3::ZERO) };
         let mut kept = StreetGrass::default();
         kept.place(grass, &[(grid, &floor)], eye(0.0), (&Pose::NONE, &none), ALL_ROUND, (1.0, 5.0), None);
         let first = kept.from;

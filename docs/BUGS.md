@@ -13450,3 +13450,12 @@ and lines are left out while the screen is open. Tests: `the_side_you_look_at_is
 homes' walks cross it was known only to what lays the verges (`src/engine/plot_gardens.rs`).
 **Fix**: the walks are one list (`walks_over`), kept as the gardens are built (`front_walks`), and the tufts on them are taken away when they
 are looked up. Test: `no_grass_of_the_streets_stands_on_a_front_walk`.
+
+## BUG-NEW-2: effects on the second ring were drawn where the home's ring has that place (FIXED 2027-01-01, found 2027-01-01)
+
+**Symptom**: none seen yet; found by reading. Steam of the little trains, sparks and lights of effects on the second ring would be somewhere
+else on the circle, further off the longer the rings have turned against each other.
+**Root cause**: effects asked where a place aboard is drawn by how far round it is alone (`HomeFrame::standing_at`), which is the home's ring's
+since the rings turn (2026-12-28).
+**Fix**: `HomeFrame::standing_where` asks for the place itself, and `src/engine/effects.rs` and `src/engine/living_lines.rs` use it. Test:
+`home_frame_a_place_on_either_ring_is_put_on_that_ring`.
