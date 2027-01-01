@@ -1531,6 +1531,16 @@ impl HomeStructure {
         }
     }
 
+    /// The build of the greenhouse right beside `m`, a spot of a wall that stands on `base`: what a door there leads into.
+    pub(crate) fn greenhouse_beside(&self, m: glam::Vec2, base: f32) -> Option<&str> {
+        const BESIDE_M: f32 = 0.3;
+        let near = |s: &FloorSlab| {
+            let (x0, z0, x1, z1) = s.rect();
+            m.x > x0 - BESIDE_M && m.x < x1 + BESIDE_M && m.y > z0 - BESIDE_M && m.y < z1 + BESIDE_M
+        };
+        self.floors.iter().filter(|s| base < 0.5 && near(s)).find_map(|s| s.greenhouse.as_ref()).map(|g| g.build.as_str())
+    }
+
     /// This body's greenhouses, slab by slab, whose build `builds` has.
     pub(crate) fn greenhouses<'a>(&self, builds: &'a crate::greenhouse::Builds) -> Vec<crate::greenhouse::House<'a>> {
         self.floors

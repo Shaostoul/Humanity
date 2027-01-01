@@ -78,6 +78,8 @@ pub(crate) fn tick(state: &mut EngineState) {
     // The trams' platforms: their doors stand as far open as the car's behind them (engine/trams.rs).
     let (tracks, tram_s) = (ship.map(|s| s.ship.tram_tracks()).unwrap_or_default(), state.trams.now_s());
     let now_s = state.door_anim_time;
+    // The shops' shutters are up by day (`door_anim::stands_open`).
+    let hour = humanity_systems::time::ship_hour(&state.data_store);
     // A HAND opens a hinged door (rung 2b's follow-up, the operator 2026-11-10: "Sure."): the local
     // player sprinting (Shift with a walk key) opens it at its open_dist as before; the handle's place
     // on the panel is the door anchor's row (data/characters/interactions.ron) when the bodies are
@@ -121,16 +123,22 @@ pub(crate) fn tick(state: &mut EngineState) {
         let (target, opener) = match hand {
             Some(h) => {
                 let near_hand = hand_door_actors(p, camera_actor, me_sprinting, &others_moving, &animals, &h, handle_local);
-                let t = humanity_systems::door_anim::hand_door_target(dist, near_hand.hand.0, near_hand.touch.0, near_hand.fast.0, p.open_dist, &h, *open);
+                // Shut by somebody (engine/room_doors.rs), it may be opened again once nobody is at its handle.
+                if *open <= 0.02 && near_hand.hand.0 > h.reach_m && near_hand.touch.0 > h.touch_m {
+                    swings[di].shut = false;
+                }
+                let t = humanity_systems::door_anim::left_door_target(&h, *open, swings[di].shut)
+                    .unwrap_or_else(|| humanity_systems::door_anim::hand_door_target(dist, near_hand.hand.0, near_hand.touch.0, near_hand.fast.0, p.open_dist, &h, *open));
                 (t, near_hand.opener(&h))
             }
+            None if operable && !locked_now && !p.others_only && landing.is_none() && humanity_systems::door_anim::stands_open(&p.style, hour) => (1.0, None),
             None => (door_target(p, *open, locked_now, manual.get(di).copied().unwrap_or(false), landing, dist), None),
         };
         // Starting to open from shut: it swings away from whoever opens it (a hand door), and at the
         // push's pace when a hand did.
         if *open <= 0.02 && target > 0.5 {
             if let (Some(h), Some((at, by_hand))) = (hand, opener) {
-                swings[di] = humanity_systems::door_anim::Swing { side: humanity_systems::door_anim::swing_away_from(p.hinge, p.center, at), by_hand };
+                swings[di] = humanity_systems::door_anim::Swing { side: humanity_systems::door_anim::swing_away_from(p.hinge, p.center, at), by_hand, shut: false };
                 let _ = h;
             } else {
                 swings[di] = Default::default();
@@ -142,12 +150,14 @@ pub(crate) fn tick(state: &mut EngineState) {
         let open_before = *open;
         *open = match hand {
             Some(h) if swings[di].by_hand && target > 0.5 => humanity_systems::door_anim::ease_open_at(*open, target, dt, h.swing_rate),
+            // Let go or shut, it goes to gently.
+            Some(h) if target < 0.5 => humanity_systems::door_anim::ease_open_at(*open, target, dt, h.shut_rate),
             _ => humanity_systems::door_anim::ease_open(*open, target, dt),
         };
         // And pushed ahead of anyone walking through it: never so little open that the panel passes
         // through a body near it (a door a hand opened swings at the push's pace, slower than a walk
         // through it near the hinge).
-        if hand.is_some() && swings[di].by_hand && target > 0.5 {
+        if hand.is_some() && swings[di].by_hand && (target > 0.5 || (swings[di].shut && *open > 0.02)) {
             for a in camera_actor.into_iter().chain(others.iter().copied()) {
                 if (a - p.hinge).length_squared() < 2.25 && humanity_ship::door_panels::feet_reach_door(a.y, p.center.y, p.center.y + p.size.y) {
                     *open = open.max(humanity_systems::door_anim::push_open(p.hinge, p.center, swings[di].side, a, PUSH_CLEAR_M));
@@ -161,7 +171,11 @@ pub(crate) fn tick(state: &mut EngineState) {
         // the softer, and nothing from its row's `falloff_max` on
         // (sounds.toml): a town's neighbours open doors all day, and until
         // 2026-12-29 each one within 25 m was as loud as your own (BUG-887).
-        sfx.extend(edge_sound(open_before, *open).zip(away));
+        // A door a hand opens is heard as its latch falls in, not as it starts to move.
+        if humanity_systems::door_anim::is_heard(&p.style) {
+            let heard = if hand.is_some() { hand_door_sound(open_before, *open) } else { edge_sound(open_before, *open) };
+            sfx.extend(heard.zip(away));
+        }
     }
     state.door_swing = swings;
     for ((id, _), away) in sfx {
@@ -177,6 +191,17 @@ fn edge_sound(before: f32, now: f32) -> Option<(&'static str, &'static str)> {
         Some(("sfx.door_open", "audio/sfx/door_open.ogg"))
     } else if before >= 0.98 && now < 0.98 {
         Some(("sfx.door_close", "audio/sfx/door_close.ogg"))
+    } else {
+        None
+    }
+}
+
+/// The sound of a door a hand opens: the opening one as it leaves shut, and its latch as it is shut again.
+fn hand_door_sound(before: f32, now: f32) -> Option<(&'static str, &'static str)> {
+    if before > 0.02 && now <= 0.02 {
+        Some(("sfx.door_close", "audio/sfx/door_close.ogg"))
+    } else if before <= 0.02 && now > 0.02 {
+        Some(("sfx.door_open", "audio/sfx/door_open.ogg"))
     } else {
         None
     }

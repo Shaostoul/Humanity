@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-31, which kind of door where (branch claude/doors-plan)
+- A bedroom's door stays as you leave it: look at it and press E to shut it. A front door falls shut gently. Shops, cafes, the food hall, the market, mess
+  halls and the town hall's entrance stand open from 6 to 22 and have a shutter at night, which rises for whoever comes. Washrooms, first aid and quiet rooms
+  have sliding doors, greenhouses sliding glass ones. For `docs/FEATURES.md`, `docs/STATUS.md` and data/help on doors and keys.
+  Facts: `docs/design/home-and-ship-structure.md` ("Which kind of door where"), `data/blueprints/opening_styles.ron`.
+
 ### 2026-12-31, gardens are open to walk through and only the house is shut (branch claude/gardens-open)
 - On the ship anybody may walk through anybody's garden. Whoever was not let in is stopped at the doors of the house, with "That home is not open to you: its
   owner has not let you in." Harvests, machines, building and beds stay the household's on the whole plot. Whoever was shown out keeps off the garden too. The

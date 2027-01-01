@@ -411,8 +411,12 @@ pub fn panel_placements(home: &HomeStructure) -> Vec<PanelPlacement> {
                 })
                 .collect();
             // A greenhouse's sliding door hangs from a rail in front of its opening, and laps over it.
-            let glazed = greenhouse.filter(|_| !is_window).map(|b| Glazed { kick_m: b.low_wall.1, glass: b.glass });
-            let (off, lap) = if glazed.is_some() && op.style == "slide" { (crate::greenhouse::DOOR_OFF_M, crate::greenhouse::DOOR_LAP_M) } else { (0.0, 0.0) };
+            // One in the house's wall is of the same glass (the doors plan, 2026-12-29: "Greenhouses: sliding glass, keeps the
+            // damp in") and slides into that wall.
+            let m = a + dir * (op.at + op.width * 0.5);
+            let into = || if op.style == "slide" { home.greenhouse_beside(m, wall.base).and_then(|id| builds.of(id)) } else { None };
+            let glazed = greenhouse.or_else(into).filter(|_| !is_window).map(|b| Glazed { kick_m: b.low_wall.1, glass: b.glass });
+            let (off, lap) = if greenhouse.is_some() && glazed.is_some() && op.style == "slide" { (crate::greenhouse::DOOR_OFF_M, crate::greenhouse::DOOR_LAP_M) } else { (0.0, 0.0) };
             out.push(PanelPlacement {
                 center: Vec3::new(c_xz.x, cy + inset * 0.5, c_xz.y) + rotation * Vec3::new(0.0, 0.0, off),
                 rotation,

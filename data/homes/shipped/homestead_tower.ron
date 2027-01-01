@@ -69,7 +69,7 @@
             // The side toward the cool glass: a door into it, and a window over the kitchen.
             (a: (29.0, 34.0), b: (29.0, 42.0), height: 3.0, material: 3, openings: [
                 (kind: Window, at: 0.4, width: 0.9, sill: 1.0, height: 1.1, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
-                (kind: Door, at: 3.4, width: 0.9, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                (kind: Door, at: 3.4, width: 0.9, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
             ], thickness: Some(0.15), layers: [], part: Walls),
             // The wall to the warm glass, beside the lift's tower.
             (a: (33.925, 42.0), b: (29.0, 42.0), height: 3.0, material: 3, openings: [
@@ -104,10 +104,10 @@
             // The bedroom: its wall along the stair's well, and its wall to the landing with its door. The store's.
             (a: (32.8, 34.0), b: (32.8, 39.0), base: 3.0, height: 2.75, material: 3, openings: [], thickness: Some(0.1), layers: []),
             (a: (32.8, 39.0), b: (29.0, 39.0), base: 3.0, height: 2.75, material: 3, openings: [
-                (kind: Door, at: 0.6, width: 0.8, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                (kind: Door, at: 0.6, width: 0.8, sill: 0.0, height: 2.1, style: "room", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
             ], thickness: Some(0.1), layers: []),
             (a: (31.0, 39.0), b: (31.0, 42.0), base: 3.0, height: 2.75, material: 3, openings: [
-                (kind: Door, at: 1.6, width: 0.8, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                (kind: Door, at: 1.6, width: 0.8, sill: 0.0, height: 2.1, style: "room", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
             ], thickness: Some(0.1), layers: []),
             // The balcony's rail, 1 m tall, and the two posts it stands on.
             (a: (29.03, 32.83), b: (33.97, 32.83), base: 3.0, height: 1.0, material: 3, openings: [], thickness: Some(0.06), layers: [], part: Fence),

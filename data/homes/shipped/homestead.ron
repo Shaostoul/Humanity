@@ -173,7 +173,7 @@
                 material: 3,
                 openings: [
                     (kind: Window, at: 0.4, width: 0.9, sill: 1.0, height: 1.1, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
-                    (kind: Door, at: 3.4, width: 0.9, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                    (kind: Door, at: 3.4, width: 0.9, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                 ],
                 thickness: Some(0.15),
                 layers: [],
