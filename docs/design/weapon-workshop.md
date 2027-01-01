@@ -26,10 +26,12 @@ once, and the gun on the bench changes as you move the slider.
 | Leaves the barrel at | 303 m/s, slower than sound | 986 m/s |
 | Falls in 50 m | 13 cm | 1.3 cm |
 | Fires | 750 a minute | 390 a minute |
-| One shot pushes you back at | 0.06 m/s: a nudge | more than 1 m/s: it throws you down |
+| One shot kicks with | 3 J: a nudge | 199 J: 2.5 times what a standing person can take |
 | Who can fire it | anybody, standing, on full automatic | nobody standing |
 
-At 20 mm the bench says so plainly and offers what works, worked out the same way:
+**Every size finds its scale by itself,** because everybody who holds a gun has a limit: a person standing takes a rifle up to about
+10 mm, a person lying down 16 mm, power armour 24 mm, a 2 t mech 36 mm, an 8 t mech 52 mm and a 100 t mech 122 mm (section 7). At 20 mm
+the bench says so plainly and offers what works, worked out the same way:
 
 - **lying down on a bipod, with a muzzle brake:** one shot at a time;
 - **power armour, with a muzzle brake:** full automatic, fed by a belt from its back;
@@ -40,7 +42,7 @@ round, so 30 rounds hold it six times: 12, 12 and 6. The game fires them in that
 magazine, belt or vehicle of any size.
 
 **Mechs are made the same way.** You choose the weight, from 2 t to 100 t. What it can carry, which gun it can bear, how big
-its feet must be and how much power it needs to walk all follow. A 120 mm gun asks for a machine of 61 t or more; the
+its feet must be and how much power it needs to walk all follow. A 120 mm gun asks for a machine of 66 t or more; the
 tanks that carry such a gun weigh about that.
 
 **First one, working from bench to range:** the .45 rifle above. Then the slider to 20 mm. Then the rest.
@@ -175,6 +177,7 @@ be, so they can't be used to build one.** Energy E is ½ x bullet's weight x spe
 | What | The sum |
 |---|---|
 | Speed | the size's speed x (barrel / the size's own barrel)^0.15 |
+| Kind of body | for one hand, for the shoulder, or for a mount. A gun for one hand weighs 0.35 of the sum below and is as long as its barrel and 3 rounds (judgement: a .45 pistol comes to 0.9 kg and 22 cm) |
 | Gun's weight, kg | the smaller of 2.2 + 0.62 x E^1.12 and 2 + 3.45 x E^0.752; of that 70% stays and 30% goes with the barrel's length. Long-fire barrel and body x 2.3; no stock x 0.9 |
 | Length, mm | barrel + 2.5 x round's length + 390 with a stock, 110 without. A great gun is its barrel |
 | Magazine, kg | 1.4 x its rounds |
@@ -213,26 +216,63 @@ turning barrels come with the armory's star, the minigun.
 
 ## 7. Who can bear it
 
-One shot moves whoever holds the gun. The bench divides the push by the weight of the person and the gun together:
+The operator, 2027-01-01: "And we could easily gate sizes to certain scales. Like a human can only handle so much recoil."
 
-| Who | Weight | Bears one shot up to | Bears long fire up to | Carries |
-|---|---|---|---|---|
-| One hand | 85 kg | 0.06 m/s | 6% of the weight | 2 kg |
-| Standing, at the shoulder | 85 kg | 0.20 m/s | 12% | 9 kg |
-| Lying down, on a bipod | 85 kg | 0.90 m/s | 35% | 60 kg |
-| Power armour, with its wearer | 400 kg | 0.25 m/s | 15% | 120 kg |
-| A mech's arm | the mech's | 0.35 m/s | 15% | 20% of the mech |
+**No size is forbidden. Each bearer has limits,** one row each in `bearers.ron`, and the sizes sort themselves:
 
-The limits are judgements, checked where life has an answer. A 7.62 mm battle rifle comes out as single shots only when
-standing: its long fire presses with 160 N where 106 N can be borne. The service rifle and the short rifle can be held. A
-.50 rifle is fired lying down. A 20 mm gun goes on a scout mech, a 30 mm too, a 50 mm on the 8 t one. The US Army's own limit
-for firing from the shoulder is about 81 J of kick, fewer rounds a day the nearer one comes (read in a search, the page
-itself would not open). Piece A5 checks the rows against it.
+| Who | One shot kicks with, at most | Long fire presses with, at most | Holds up | Turns in a door, up to | So the largest size is about (one shot / full automatic) |
+|---|---|---|---|---|---|
+| One hand | 13 J | 25 N | 2 kg | 1.1 m | 11 mm pistol, one shot at a time |
+| A person standing | 81 J | 100 N | 9 kg | 1.1 m | 10 mm rifle / 6.7 mm |
+| A person lying, on a bipod | 130 J | 300 N | 60 kg | 1.1 m | 16 mm / 10.6 mm |
+| Power armour, 450 kg with its wearer | 450 J | 675 N | 120 kg | 1.5 m | 24 mm / 17 mm; with a brake 28 / 20 |
+| Small mech, the 2 t scout | 2,000 J | 3,000 N | 400 kg | 4 m | 36 mm / 33 mm |
+| A mount on a vehicle, a 5 t truck | 5,000 J | 7,500 N | 1 t | 5 m | 46 mm |
+| Big mech, 8 t | 8,000 J | 12,000 N | 1.6 t | 6 m | 52 mm |
+| The biggest mech, 100 t | 100,000 J | 150,000 N | 20 t | 9 m | 122 mm; with a brake 154 |
+| A mount on a wall | 200,000 J | 300,000 N | 20 t | | 147 mm |
 
-**What the bench says** is a sentence, never a red number alone. "One shot throws a standing person back at more than 1 m/s.
-Nobody can fire this standing." Under it stand the ways that work, each a button that makes the change: add a muzzle brake, put
-it on a bipod, give it to power armour, hang it on a mech, or the largest size this person can bear. In the simplified mode
-the limits only warn.
+(The last column is worked out from section 6 with typed sizes, no brake unless it says so, and the usual barrel.)
+
+**One rule for everything that stands on more than its wearer's legs:** 1 J, 1.5 N and a fifth of a kilogram for each kilogram it
+weighs (the suit holds up 120 kg, the wall 20 t). So a mech of any weight, or a vehicle a person builds, gets its limits without a row. The same rule would give a person of
+85 kg 85 J, where the Army's own table stops at 81.
+
+**What the limits for a person stand on:**
+
+| Kick | What it is |
+|---|---|
+| 8 to 10 J | 9 mm and .45 pistols |
+| 6 to 20 J | service rifles; a 7.62 mm battle rifle is the 20 |
+| below about 20 J | the US Army sets no limit on rounds a day |
+| 30 J | a 12 gauge shotgun |
+| 41 to 61 J, then 61 to 81 J | the Army allows 100 rounds a day, then 25 |
+| above 81 J | the Army allows none from the shoulder |
+| 127 J | a .50 rifle, fired lying down from its bipod |
+| 156 to 220 J | the heaviest hunting rifles there are (.460 to .700). People do fire them standing, a shot or two |
+| more than 270 J | a .950 rifle of 50 kg: only from a bench or a heavy bipod |
+
+The limits for long fire, for weight and for doors are judgements, checked where life has an answer. The 7.62 mm battle rifle comes out as single
+shots only when standing: its long fire presses with 160 N. The 5.56 mm rifle (71 N) and the short rifle (91 N) can be held. The 7.62 mm belt gun is fired lying down. So is the .50
+rifle. The .50 belt gun on a bipod fires one shot at a time and wants a mount. A 20 mm rifle with a brake, like the real ones, is fired lying down by one
+person, and carried in two loads by two.
+
+**Skill and strength move a person's limits a little:** up to a fifth, together, for marksmanship and for the strength of the body. 81 J
+becomes 97 at most, and power armour starts at 450. A test holds that gap.
+
+**What the bench shows** is a row of figures, from one hand to the wall. Those who can use the gun light up, with "full automatic" or "one at a
+time" under them; under the others stands why not: "1.5x too hard", "6.4x too heavy". Never by colour alone. Press a figure and a sentence says
+it in full: "Kicks 2.5 times as hard as a standing person can take, and weighs 6.4 times what they can hold up." Under it stand the ways
+that help, each a button that makes the change: a muzzle brake, a heavier gun, a bipod to lie behind, power armour, a mech.
+
+**What the game does:**
+
+- **Simple:** a gun is only offered to those who can bear it.
+- **Full realism:** anybody may try. Above the limit you are thrown back, at the speed the push gives your weight (1.1 m/s for the 20 mm), two metres at most. Walls stop you, it
+  never carries you over an edge, and it takes no health. You drop nothing. The shot goes wide.
+- **Near the limit,** in full realism, the shoulder tires: after the Army's number of rounds the spread grows until you have rested.
+- **Too long for a door** is no ban either. You carry the gun upright and can't aim it in the doorway; the bench says so.
+- The server works out who bears what, as it does everything else about a shot.
 
 ## 8. Its shape
 
@@ -257,7 +297,7 @@ The same pattern: choose the weight and the parts, the rest follows. All constan
 | What | The sum | 2 t scout | 8 t heavy | 100 t |
 |---|---|---|---|---|
 | Room for guns, armour and load | 35% of the weight | 0.7 t | 2.8 t | 35 t |
-| One shot it can bear | 0.35 m/s x its weight | 700 N s: a 30 mm gun | 2,800: a 50 mm | 35,000: a 120 mm and more |
+| One shot it can bear | 1 J of kick a kilogram (section 7) | 2,000 J: a 30 mm gun | 8,000 J: a 50 mm | 100,000 J: a 120 mm |
 | Height | 3.4 x tons^⅓, no higher than the way is clear | 4.3 m | 6.8 m | 9.0 m |
 | Each foot | 1.5 x its weight over what the floor bears (500 kPa taken) | 0.06 m² | 0.24 m² | 2.9 m², 1.7 m square |
 | Power to walk at 3 m/s | 0.5 x weight x speed | 30 kW | 120 kW | 1.5 MW |
@@ -265,7 +305,7 @@ The same pattern: choose the weight and the parts, the rest follows. All constan
 - **Budgets:** weight, power and heat. A part takes some of each. What is over budget is said in words, with the part that costs the most.
 - **Parts:** frame, legs (two, four or six), torso, arms, cab, power, cooling, armour, and places for weapons.
 - **Places for weapons** have a size (small to 250 kg, middle to 1 t, large to 4 t), a power share and a field of fire. A gun from
-  section 6 goes into a place when its weight fits and the mech bears its push. So the same gun can hang on power armour or on a mech.
+  section 6 goes into a place when its weight fits and the mech bears its kick. So the same gun can hang on power armour or on a mech.
 - **Height.** A mech that grew evenly would be 16 m tall at 100 t. The ship's plan gives a walking mech 9.5 m of clear height
   ([home-grid.md](home-grid.md) 12.9), so from about 18 t on it grows wider and heavier, not taller. The ways for up to 150 t are the Ships
   session's work; the height, the width and what the floor bears come from there (section 13).
@@ -281,7 +321,7 @@ The same pattern: choose the weight and the parts, the rest follows. All constan
 - **No price.** A design says what it is made of in kilograms. Money is nowhere.
 - **The law, said where it is met.** Bullets that open are forbidden in war between states by a declaration signed at The Hague in 1899. The hollow
   point's card says so in one sentence, after a dated finding has been written from the treaty's own text.
-- **Two modes.** Simple: three choices (what for, how it fires, how many rounds) and a good gun. Full: every number. And as everywhere,
+- **Two modes.** Simple: three choices (what for, how it fires, how many rounds) and a good gun, offered only to those who can bear it. Full: every number, and you may try what throws you back. And as everywhere,
   the whole of it works from the keyboard alone, with the sound off, and in every language.
 
 ## 11. The bench
@@ -291,9 +331,10 @@ two columns show the gun. In the world the same bench stands in a home's worksho
 
 - **Left, choose:** size (a slider with the real sizes marked, and a box to type one), how it fires, barrel, feed and number of
   rounds, the order of the bullets as coloured rounds you click or drag, stock, sights, brake.
-- **Middle, see it:** the gun, turning, beside a person at the same scale. So 20 mm explains itself.
+- **Middle, see it:** the gun, turning; under it the row of figures, lit where they can use it (section 7); and the gun beside the chosen
+  one at the same scale. So 20 mm explains itself.
 - **Right, what follows:** weight, length, kick, speed, drop, spread, heat, harm by kind, each with a line that says what it means.
-  Beside each number stands the one of the gun you compare with. Below: who can fire it, and the ways that work.
+  Beside each number stands the one of the gun you compare with. Above them: the sentence on who can fire it, and the ways that help.
 - **Under it:** Try it at the range (one press), Save, Send, Make it.
 
 A mech uses the same three columns later. The website shows the bench as an example, as it does the Workshop.
@@ -310,7 +351,7 @@ pieces need eyes and are for Claude, Aliens and combat.
 | **A2 Kinds of bullet** | `bullets.ron`, and energy to harm (section 5). Steel gone through, from a source. The finding on The Hague 1899 | Tests: the harm table of section 5; hollow point above full metal jacket, in every size; a soft training round never harms |
 | **A3 The order in the magazine** | `firing_orders.ron`: which kind is shot n (section 5) | Tests: 30 rounds of 2-2-1 are 12, 12 and 6, in order; 20 and 17 rounds; a half-used magazine put back; a belt; tracers at the end |
 | **A4 The sums of a gun** | `gun_parts.ron`, `gun_sums.ron`, and a design read and worked out (sections 3 and 6) | Tests: the table of section 6, each within 35%; the first rifle's numbers of section 1; a design that asks for what isn't allowed is refused in words |
-| **A5 Who can bear it** | `bearers.ron`, and the ways that work (section 7) | Tests: each example of section 7; at 20 mm the three ways of section 1 come out; a rifle with 81 J of kick is refused standing |
+| **A5 Who can bear it** | `bearers.ron`: limits by row and by weight, skill and strength, why not, and what helps (section 7) | Tests: the table of section 7, each largest size within 1 mm; its examples from life; at 20 mm the three ways of section 1; skill and strength at their most stay below power armour; refused in simple, thrown back without harm in full realism |
 | **A6 A shot of your gun** | The server fires a design: its spread, rate, magazine, order and harm, through `combat::shot` and `range.rs`. What goes through a body goes on with the rest | Tests: a whole round at the range with the first rifle; the same seed gives the same round on both sides |
 | **A7 The sums of a mech** | `mech_sums.ron` (section 9), with sources | Tests: the five mechs of `data/items.csv`; 100 t stays under the clear height; a part over budget is named |
 | **W1 The shape of a gun** | Section 8, near and far | Pictures of the .45 and the 20 mm in the game, and each budget met |
@@ -350,12 +391,13 @@ Whole guns: [.45, 1928](https://en.wikipedia.org/wiki/Thompson_submachine_gun), 
 [7.62 mm belt gun](https://en.wikipedia.org/wiki/M240_machine_gun), [.50 belt gun](https://en.wikipedia.org/wiki/M2_Browning),
 [.50 rifle](https://en.wikipedia.org/wiki/Barrett_M82), [14.5 mm rifle](https://en.wikipedia.org/wiki/Denel_NTW-20),
 [30 mm cannon](https://en.wikipedia.org/wiki/Bushmaster_II), [120 mm tank gun](https://en.wikipedia.org/wiki/Rheinmetall_Rh-120). Kick and its
-formula: [Free recoil](https://en.wikipedia.org/wiki/Free_recoil). Tracers, belts and opening bullets:
+formula: [Free recoil](https://en.wikipedia.org/wiki/Free_recoil). The heaviest rifles: [.700](https://en.wikipedia.org/wiki/.700_Nitro_Express),
+[.950](https://en.wikipedia.org/wiki/.950_JDJ). Tracers, belts and opening bullets:
 [Tracer ammunition](https://en.wikipedia.org/wiki/Tracer_ammunition), [Expanding bullet](https://en.wikipedia.org/wiki/Expanding_bullet).
 Whole rounds' weights from .22 to 7.62 mm: `data/items.csv`.
 
 Seen only in a search's summary, not read on the page: the 20 mm round's length and weight (General Dynamics' data sheet, "maximum"); the plain
 .45 bullet's 30 inches in gelatin ([Gun Digest](https://gundigest.com/gear-ammo/ammunition/making-the-case-for-45-acp-hardball/amp)) and the hollow point's 14 to 15
 inches and 0.85 inch ([Lucky Gunner](https://www.luckygunner.com/labs/self-defense-ammo-ballistic-test)), which are estimates and separate tests in
-different gelatin; tracers to about 900 m ([aircav.com](https://www.aircav.com/huey/ammo762.html)); the Army's 81 J
-([Health Hazard Assessment](https://ph.health.mil/topics/workplacehealth/hha/Pages/Shock.aspx)). Piece A1 or A2 reads each one before it goes into a file.
+different gelatin; tracers to about 900 m ([aircav.com](https://www.aircav.com/huey/ammo762.html)); the Army's 81 J and its
+rounds a day ([Health Hazard Assessment](https://ph.health.mil/topics/workplacehealth/hha/Pages/Shock.aspx); that page and two Army papers would not open for us). Piece A1 or A2 reads each one before it goes into a file.
