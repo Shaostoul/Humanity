@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3058 Rust files (1,292,693 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,567 lines) under `web/`.
+3058 Rust files (1,292,761 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,567 lines) under `web/`.
 
 ## Folders
 
@@ -653,7 +653,7 @@
 
 ## crates/humanity-ship/src/ways/halls/
 
-- `signs.rs` (272): WHERE AM I, AND WHICH WAY (2027-01-01, docs/design/ship-network.md step 1f): every hall's number on its walls, and before every avenue a board over the road with a picture of a crate, one of a tram... Main items: Numbers, Boards, Signs, Arrow, Says, Stops, Leads, SIGNS_FILE.
+- `signs.rs` (277): WHERE AM I, AND WHICH WAY (2027-01-01, docs/design/ship-network.md step 1f): every hall's number on its walls, and before every avenue a board over the road with a picture of a crate, one of a tram... Main items: Numbers, Boards, Signs, Arrow, Says, Stops, Leads, SIGNS_FILE.
 - tests: `signs_tests.rs`
 
 ## crates/humanity-systems/src/
@@ -1086,7 +1086,7 @@
 - `frame_dev_ipc.rs` (156): The dev control link's frame stage (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the dev autopilot's zero-click world entry, the dev IPC requests,... Main items: run.
 - `frame_ecs.rs` (53): The ECS tick (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was. Main items: run.
 - `frame_env_publish.rs` (75): Publishing the environment (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the sea's waves (engine/sea.rs) and the ocean disaster pin. Main items: run.
-- `frame_floor.rs` (326): THE DRAW LISTS LAID ON THE RING'S FLOOR (docs/design/ship-generator.md section 11, 2026-12-23). Main items: PlateParts, person, run.
+- `frame_floor.rs` (351): THE DRAW LISTS LAID ON THE RING'S FLOOR (docs/design/ship-generator.md section 11, 2026-12-23). Main items: PlateParts, person, run.
 - `frame_ground_cover.rs` (104): WET GROUND AND LYING SNOW where the player stands (2026-12-22, docs/design/open-sky.md): the sums are humanity_systems::ground_cover's, over game time and in the air at the player; the camera carri... Main items: GroundNow, run, FILE.
 - `frame_house_power.rs` (173): The home's power and world-scale flight (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: switched-on lights drawing their wattage through one power... Main items: run.
 - `frame_hud_voice.rs` (160): The performance counters, voice keys and the updater (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: the FPS counter and the F2 overlay's frame-ti... Main items: run.
@@ -1315,7 +1315,7 @@
 - `water_tools.rs` (405): THE POOL AND THE SPOUT IN THE BUILD EDITOR (2026-12-24, docs/design/water-effects.md, section 5): what a click puts down, what a drag moves, and the lines that show both. Main items: Held, WaterTools, frame, try_place, try_pick, apply_drag, settle_fresh, draw (+2 more).
 - `way_lines.rs` (360): LINES THAT SHOW THE WAY, the graphics half (2026-12-24, docs/design/surface-marks.md, "Lines that show the way"): a bundle of thin colored lines on the sidewalks, one to each kind of place, each wi... Main items: To, Look, Line, Ways, Name, Places, Net, NAME_DOTS.
 - `way_tracks.rs` (380): A LINE ON THE SIDEWALKS AS A TRACK (2026-12-26, docs/design/surface-marks.md, "Living lines"): the stretches of one line near the eye, how many metres each has left to the door the line leads to, a... Main items: Turn, Left, Stretch, Spot, Tracks.
-- `ways_look.rs` (338): THE LOWEST FLOOR, DRAWN AND WALKED ON (2026-12-31, docs/design/ship-network.md section 4, step 1b): the halls, the strips of pods between them, their fire walls, roads and lanes, 18 m under the homes. Main items: WaysLook, Piece, lowest, even_light, lamps, floor, walls, push (+1 more).
+- `ways_look.rs` (348): THE LOWEST FLOOR, DRAWN AND WALKED ON (2026-12-31, docs/design/ship-network.md section 4, step 1b): the halls, the strips of pods between them, their fire walls, roads and lanes, 18 m under the homes. Main items: WaysLook, Piece, lowest, even_light, lamps, floor, walls, push (+1 more).
 - `whose_key.rs` (99): The whole keys of people in the shared world (2026-12-26, docs/design/flood-defense.md section 21). Main items: frame, look.
 - `world_hold.rs` (52): The world's systems held still and quiet until the person enters a world (BUG-253, 2026-11-06; the rule and its why are in gui/world_entry.rs). Main items: tick, take_notices.
 - `world_line.rs` (340): Waiting for a place in a server's shared world (2026-12-23, docs/design/flood-defense.md section 15; what the person sees: gui/world_line.rs). Main items: holds, done, on_welcome, on_game_message, note_input, tick.

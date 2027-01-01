@@ -13758,7 +13758,7 @@ folder since 2026-12-31, no longer look like the operator's game (`isOperatorGam
 ## BUG-NEW: the halls under the homes had a flat dark slab for a ceiling (FIXED 2027-01-01)
 
 **Seen** in the game on 2027-01-01, in the first build with the whole line in it: no girders, ribs or ducts over the halls and the strips, except in one
-stretch 45 m long beside Main Street. It had been so since the halls were first drawn.
+stretch beside Main Street, which stood too low (BUG-NEW-3). It had been so since the halls were first drawn.
 
 **Cause:** the generator drew the deck as one body down to the clear height of the underside, 13.0 m over the floor. That is where the girders'
 feet are, so the deck's flat underside hid all that hangs between there and the plate, 14.2 m up. `data/ways/halls.ron` was written for the plate.
@@ -13774,3 +13774,17 @@ stopped nobody, on the grass and on the lowest floor. Past them there is no floo
 
 **Fix:** the walk asks the ship's plan where its rings end (`Lowest::close_ends`, `ends_near` in `ways/lowest.rs`) and is stopped by the same faces
 that are drawn, at both ends of every ring, on both floors. Test: `ways_the_rings_ends_stop_a_walker`.
+
+## BUG-NEW-3: past Main Street the halls stood up to 2 m in the ground, and their pipes ended in the air (FIXED 2027-01-01)
+
+**Seen** by the Orchestrator in a picture of the tram over a hall: the pipes, the air ducts and the girders broke off at the avenue, and went on lower behind
+it. Measured in the picture, the whole piece of hall behind it leaned 1.4 degrees too much and began 2 m too low: its doors were half under the floor, and
+what one saw as its floor was the hull's.
+
+**Cause:** two things. A hall is drawn in pieces of five plates, made in the frame of the one in the middle, but the frame put each mesh on the plate its
+own middle was over (`frame_floor.rs`), which is the next one for a piece counted from the other end, and for whatever stands at one end alone (an
+avenue's signs and paint). And the middle plate was worked out with a division that rounds toward zero, so the blocks below zero had another middle than the
+blocks above, though both share their shapes.
+
+**Fix:** a piece of the halls goes by the plate its place is on (`WaysLook::is_laid`), and every block's middle is as many plates in
+(`ways/halls.rs`, `middle`). Tests: `frame_floor_a_piece_of_the_halls_lies_where_it_was_made_for`, `halls_a_piece_fits_every_block_it_is_used_for`.

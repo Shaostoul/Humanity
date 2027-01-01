@@ -154,6 +154,34 @@ fn halls_floors_meet_at_the_joints() {
     }
 }
 
+/// BLOCKS THAT LOOK ALIKE SHARE THEIR SHAPES (BUG-NEW-3), so the shapes made for one have to fit the other: on both sides of Main Street,
+/// whose blocks are counted from below zero.
+#[test]
+fn halls_a_piece_fits_every_block_it_is_used_for() {
+    let (low, halls) = shipped();
+    for space in [Space::Hall(16), Space::Strip(16), Space::Hall(low.halls.len() - 1)] {
+        let mut made: Vec<(Key, i64, Shapes)> = Vec::new();
+        let (mut shared, mut across) = (0, 0);
+        for block in -12..12 {
+            let key = halls.key(&low, space, block, |_, _| false);
+            let shapes = halls.shapes(&low, space, block, &key);
+            let Some((_, first, was)) = made.iter().find(|(k, ..)| *k == key) else {
+                made.push((key, block, shapes));
+                continue;
+            };
+            shared += 1;
+            across += usize::from(*first < 0 && block >= 0);
+            assert_eq!(was.keys().collect::<Vec<_>>(), shapes.keys().collect::<Vec<_>>());
+            for (a, b) in was.values().zip(shapes.values()) {
+                assert_eq!(a.0.len(), b.0.len());
+                let off = a.0.iter().zip(&b.0).map(|(v, w)| Vec3::from(v.position).distance(Vec3::from(w.position))).fold(0.0, f32::max);
+                assert!(off < 0.002, "{space:?}: the shapes of block {first} are {off} m off in block {block}");
+            }
+        }
+        assert!(shared > 0 && across > 0, "{space:?}: {shared} blocks share their shapes, {across} over Main Street");
+    }
+}
+
 /// THE LAMPS AND THE RAILS NEAR SOMEBODY are the ones the pieces show: a body at the road's edge in home 1's hall has lamps over
 /// it and is held by the rail.
 #[test]
