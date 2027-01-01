@@ -1541,6 +1541,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             *pts = points.iter().map(|p| p.to_array()).collect();
         }
     }
+    over_a_skirt(look, inputs.garments, &mut placed);
     // THE SPACE SUIT'S FIT (`layers::Net`, before anything is laid over it): from skin-tight to standing across
     // the body's hollows. Other clothes press it onto the body: it stays tight in the regions they cover.
     if let Some(gi) = inputs.garments.iter().position(|&g| g == look.suit.1) {
@@ -2484,6 +2485,30 @@ fn put_on_plates(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton
                 let vertices = slab.vertices.iter().map(|&(p, n, uv)| SkinnedVertex { position: p.to_array(), normal: n.to_array(), uv, joints: [bone as u16, 0, 0, 0], weights: [u16::MAX, 0, 0, 0] }).collect();
                 model.primitives.push(SkinnedPrimitiveData { material: layer.id.clone(), vertices, indices: slab.indices, morphs: Vec::new() });
                 parts.push(Part::Ply(l, k));
+            }
+        }
+    }
+}
+
+/// How far over a skirt a top lies, metres.
+const OVER_SKIRT_M: f32 = 0.005;
+
+/// WHAT IS WORN ABOVE LIES OVER A SKIRT (tag `skirt`): that stands off the hips further than trousers do, and came through the hem of
+/// a sweater and the back of a lab coat (measured 2026-12-31: by up to 13 mm).
+fn over_a_skirt(look: &LookLibrary, garments: &[usize], placed: &mut [Vec<[f32; 3]>]) {
+    let clothes = |i: usize| garments.get(i).and_then(|&g| look.garments.get(g)).filter(|g| g.def.kind == GarmentKind::Clothes);
+    let Some((si, skirt)) = (0..placed.len()).find_map(|i| clothes(i).filter(|g| g.def.tags.iter().any(|t| t == "skirt")).map(|g| (i, g))) else { return };
+    let at: Vec<Vec3> = placed[si].iter().map(|&p| Vec3::from(p)).collect();
+    let middle = at.iter().sum::<Vec3>() / at.len().max(1) as f32;
+    let out = outward(&at, &skirt.cloth());
+    // (Its outside: not what is turned in at the band and the hem.)
+    let outside = (0..at.len()).filter(|&i| out[i].dot((at[i] - middle) * Vec3::new(1.0, 0.0, 1.0)) > 0.0);
+    let skirt = crate::hair::Under::new(outside.map(|i| (at[i], out[i].normalize_or_zero())).collect());
+    for (_, points) in placed.iter_mut().enumerate().filter(|(i, _)| *i != si && clothes(*i).is_some()) {
+        for p in points {
+            let was = Vec3::from(*p);
+            if let Some((high, faces)) = skirt.below(was).filter(|x| x.0 < OVER_SKIRT_M) {
+                *p = (was + faces * (OVER_SKIRT_M - high)).to_array();
             }
         }
     }

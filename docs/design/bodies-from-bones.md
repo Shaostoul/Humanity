@@ -287,7 +287,7 @@ comes through it. Hair lies flat under it, as under the cap.
 Checked wool to the knee: `scripts/gen-skirt.js`, its shape `pleated` in `scripts/lib/coat-shape.js`, its row in `data/characters/skirts.ron`. A band
 round the waist, and from it 24 folds over the furthest place of hips and thighs, wider toward the hem. The rows below the band hang on MakeHuman's
 own hidden skirt, so it goes with every body and both legs, and it swings as loose clothes do. It hides nothing of what is under it, for it is
-open below: the suit stays. The check is our own: two colours of thread cross in a twill, as a loom does it.
+open below: the suit stays. What is worn above is laid over it (`over_a_skirt` in `look.rs`, by the row's tag `skirt`). The check is our own: two colours of thread cross in a twill, as a loom does it.
 
 ### Swimwear (written 2026-12-31; not seen in the game yet)
 

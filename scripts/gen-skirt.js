@@ -86,7 +86,7 @@ ${files.map(([r, b]) => `- \`${r}\` \`${G.sha256(b)}\``).join('\n')}
 `;
 function makeAll() {
   const part = make(), { colour, coat } = G.picture(painter(part), SIZE), { dds, psnr } = texture.encodeHalves(colour, coat, SIZE, false);
-  const files = [[`${DIR}/${ID}.bin`, G.bin(part)], [`${DIR}/${ID}.dds`, dds], [RON, Buffer.from(ron(G.row({ id: ID, kind: 'Clothes', dir: DIR, size: SIZE, colour: G.meanColour(part, colour, SIZE), covers: [], tags: [], both: true })))]];
+  const files = [[`${DIR}/${ID}.bin`, G.bin(part)], [`${DIR}/${ID}.dds`, dds], [RON, Buffer.from(ron(G.row({ id: ID, kind: 'Clothes', dir: DIR, size: SIZE, colour: G.meanColour(part, colour, SIZE), covers: [], tags: ['skirt'], both: true })))]];
   const made = { id: ID, points: part.points.length, drawn: part.drawn.length, triangles: part.faces.length, psnr };
   files.push([NOTE, Buffer.from(note(files, made))]);
   return { files, made: [made] };

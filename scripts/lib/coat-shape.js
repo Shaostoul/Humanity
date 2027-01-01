@@ -109,7 +109,7 @@ function make(src, cut_as = COAT) {
   let last = waist.map((v) => wide(points[v].p));
   for (let r = 1; r <= cut_as.rows; r++) {
     const y = lerp(WAIST, cut_as.hem, r / cut_as.rows), k = r / cut_as.rows, banded = cut_as.band ? 1 - smooth((y - cut_as.hem - cut_as.band * 0.7) / (cut_as.band * 0.6)) : 0;
-    let radius = waist.map((v, i) => Math.max(reach(turnOf(points[v].p), y) * lerp(1, cut_as.narrows, smooth((k - 0.25) / 0.75)) + lerp(0.016, 0.008, banded), last[i] - lerp(0.0035, 0.010, banded)));
+    let radius = waist.map((v, i) => Math.max(reach(turnOf(points[v].p), y) * lerp(1, cut_as.narrows, smooth((k - 0.25) / 0.75)) + lerp(0.016, 0.012, banded), last[i] - lerp(0.0035, 0.010, banded)));
     for (let pass = 0; pass < 3; pass++) radius = radius.map((x, i) => (x * 2 + radius.at(i - 1) + radius[(i + 1) % radius.length]) / 4);
     // Cloth spans what it goes round: no hollow between two places that carry it.
     const turns = waist.map((v) => turnOf(points[v].p));
@@ -200,11 +200,11 @@ function pleated(src, { top, tall, hem, pleats, each, rows, flare, deep }) {
   for (let r = 0; r <= rows; r++) {
     const k = r / rows, y = lerp(top - tall + 0.003, hem, k), fall = (top - tall - hem) / rows;
     // (Round the hips it goes over them, and from there on it falls wider and wider.)
-    let radius = spanning(turns, even(turns.map((t, i) => Math.max(most(t, y, 0.024) + 0.0105 + deep * 0.55 * smooth(k * 2.2), last[i] + (r ? flare * fall * smooth(k * 3) : 0))), 3));
+    let radius = spanning(turns, even(turns.map((t, i) => Math.max(most(t, y, 0.024) + lerp(0.0060, 0.0105, smooth((k - 0.12) * 5)) + deep * 0.55 * smooth((k - 0.10) * 2.2), last[i] + (r ? flare * fall * smooth((k - 0.12) * 3) : 0))), 3));
     last = radius;
     // A fold: its face lies out, and its edge goes back in under the next one's.
     const fold = (i) => { const u = (i % each) / each; return u < 0.72 ? u / 0.72 : 1 - (u - 0.72) / 0.28; };
-    list.push(ring(radius.map((x, i) => x + deep * smooth(k * 2.2) * (0.35 + 0.65 * k) * (fold(i) - 0.55)), y, (p) => S_mix(trunk(p), cloth(p), smooth((k - 0.02) / 0.35))));
+    list.push(ring(radius.map((x, i) => x + deep * smooth((k - 0.10) * 2.2) * (0.35 + 0.65 * k) * (fold(i) - 0.55)), y, (p) => S_mix(trunk(p), cloth(p), smooth((k - 0.02) / 0.35))));
   }
   const inner = list.at(-1).map((q) => ({ p: [q.p[0] * 0.988, hem + 0.010, AXIS + (q.p[2] - AXIS) * 0.988], w: q.w }));
   list.push(inner);

@@ -2203,6 +2203,58 @@ fn a_tape_measure_reads_peoples_sizes() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
+/// WHAT IS WORN ABOVE LIES OVER A SKIRT: seen from outside, at every point of the skirt beside a sweater or a lab coat, that is the outer
+/// of the two (2026-12-31: before `look::over_a_skirt` the skirt came through by 11 mm at a sweater's hem and by 13 mm at a coat's back).
+#[test]
+fn a_top_lies_over_a_skirt() {
+    let lib = read_library(&repo_data()).unwrap();
+    let mut fails = Vec::new();
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        for top in ["wool_sweater", "lab_coat"] {
+            let worn = garments(&lib, &["skinsuit", top, "pleated_skirt"]);
+            let m = build(&lib, bi, &Default::default(), &worn, true, true);
+            let of = |g: usize| -> Vec<[Vec3; 3]> {
+                let parts = m.parts.iter().zip(&m.model.primitives).filter(move |(part, _)| matches!(**part, Part::Garment(k) | Part::Legs(k) if k == g));
+                parts.flat_map(|(_, p)| p.indices.chunks_exact(3).map(|t| [t[0], t[1], t[2]].map(|i| Vec3::from(p.vertices[i as usize].position)))).collect()
+            };
+            let (over, skirt) = (of(worn[1]), of(worn[2]));
+            let points: Vec<Vec3> = skirt.iter().flatten().copied().collect();
+            assert!(!over.is_empty() && !points.is_empty(), "{choice}: {top} and the skirt are drawn");
+            let middle = points.iter().sum::<Vec3>() / points.len() as f32;
+            // How far out a garment is on the level line from the middle through `p`, looked for up to 6 cm beyond it (not at a hand or a sleeve).
+            let out = |tris: &[[Vec3; 3]], p: Vec3| {
+                let from = Vec3::new(middle.x, p.y, middle.z);
+                let (way, far) = ((p - from).normalize_or_zero(), p.distance(from));
+                let hits = tris.iter().filter(|t| t.iter().any(|c| c.y >= p.y) && t.iter().any(|c| c.y <= p.y)).filter_map(|&[a, b, c]| {
+                    let (e, f) = (b - a, c - a);
+                    let h = way.cross(f);
+                    let det = e.dot(h);
+                    let s = from - a;
+                    let (u, q) = (s.dot(h) / det, s.cross(e));
+                    let (v, t) = (way.dot(q) / det, f.dot(q) / det);
+                    (det.abs() > 1.0e-13 && u >= 0.0 && v >= 0.0 && u + v <= 1.0 && t > far - 0.05 && t < far + 0.06).then_some(t)
+                });
+                hits.max_by(f32::total_cmp)
+            };
+            let (mut beside, mut worst, mut at) = (0, 0.0f32, Vec3::ZERO);
+            for &p in &points {
+                if let (Some(top), Some(skirt)) = (out(&over, p), out(&skirt, p)) {
+                    beside += 1;
+                    if skirt - top > worst {
+                        (worst, at) = (skirt - top, p);
+                    }
+                }
+            }
+            eprintln!("{choice}, {top}: {beside} points of the skirt beside it, {:.1} mm outside it at worst, at {at}", worst * 1000.0);
+            if beside < 100 || worst > 0.004 {
+                fails.push(format!("{choice}, {top}: {beside} points beside it, {:.1} mm outside it at {at}", worst * 1000.0));
+            }
+        }
+    }
+    assert!(fails.is_empty(), "{fails:#?}");
+}
+
 /// A CHEST UP TO AN S (operator, 2026-12-28: sizes by number, up to an S cup; `breast_larger`, adults only): typed, it is an S by the tape
 /// on both bodies; the skin opens nowhere and has room in the own-mesh pool; and next to no skin stands through any everyday outfit, walking and
 /// sitting. The numbers it reads on the way are written out.
