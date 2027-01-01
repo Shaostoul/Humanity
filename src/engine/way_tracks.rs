@@ -12,7 +12,7 @@ use std::f64::consts::FRAC_PI_2;
 
 use glam::DVec3;
 use humanity_ship::floor::Floor;
-use humanity_ship::ship_gen::RingGrid;
+use humanity_ship::ship_gen::{RingGrid, PATH_DEPTH_M};
 
 use super::path_stones::Street;
 use super::street_grass::{streets_near, NearStreet};
@@ -354,7 +354,10 @@ impl<'a> Tracks<'a> {
         };
         let (at, turned) = street.ground(along, across);
         let (sin, cos) = turned.sin_cos();
-        Some(Spot { at, up: street.ways(turned).0, ahead: DVec3::X * way[0] + DVec3::new(0.0, sin, cos) * way[1] })
+        let up = street.ways(turned).0;
+        // ON THE PAVING, which lies this thick on the ground: the trains and their track were sunk in it to the boiler, and the
+        // stream and the little houses with them (operator, 2026-12-29: "Sunk into the ground maybe?"; BUG-891).
+        Some(Spot { at: at + up * PATH_DEPTH_M, up, ahead: DVec3::X * way[0] + DVec3::new(0.0, sin, cos) * way[1] })
     }
 
     /// Everything that stands on the line `apart` metres from the next of its kind, counted by the metres left: the stretch each

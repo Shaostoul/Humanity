@@ -50,6 +50,7 @@ pub mod ease;
 pub mod eyes;
 pub mod face;
 pub mod feet;
+pub mod finer;
 pub mod gesture;
 pub mod ghost;
 pub mod graph;
