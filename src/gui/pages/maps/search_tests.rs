@@ -114,7 +114,7 @@ fn directions_ride_your_lift_down_to_your_pod_and_say_so() {
     let down = tf("maps.find.lift_down", &[("place", &pod), ("seconds", &18)]);
     assert!(legs.len() == 3 && legs[0].starts_with(home) && legs[1] == down && legs[2].starts_with(pod), "home, the lift, the pod: {legs:?}");
     assert!(rides == BY_LIFT && walk_words(length_m, time_s, rides).contains("by lift"), "{}", walk_words(length_m, time_s, rides));
-    assert_eq!((line.first().map(|p| p.1), line.last().map(|p| p.1)), (Some(0), Some(-1)), "from the ground to the level below");
+    assert_eq!((line.first().map(|p| p.1), line.last().map(|p| p.1)), (Some(0), Some(-2)), "from the ground to the lowest level");
     let commons = by_id(&list, "zone:commons");
     let MapDirections::Walk { legs, .. } = directions(&ship, &mut ways, bench.at, None, commons) else { panic!("no way up from the pod") };
     assert_eq!(legs[1], tf("maps.find.lift_up", &[("place", &home), ("seconds", &18)]), "{legs:?}");
