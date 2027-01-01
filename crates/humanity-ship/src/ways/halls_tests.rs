@@ -123,3 +123,47 @@ fn halls_lamps_and_rails_are_where_they_are_drawn() {
     let pods = |drawn: bool| halls.walls_near(&low, by_it, 8.0, |_, _| drawn).len();
     assert!(pods(false) > pods(true), "{} walls with its pod and {} without", pods(false), pods(true));
 }
+
+/// YOU WALK OUT OF YOUR POD INTO THE HALL, and out of a tram stop's foot into the hall beside it: nothing invisible stands at a zone's
+/// edge there, and beside the doors the walls hold.
+#[test]
+fn halls_are_walked_into_from_a_pod_and_from_a_tram_stop() {
+    use crate::wall_collision::{resolve, ship_wall_segments, EYE_HEIGHT_M, PLAYER_RADIUS};
+    use crate::ways::lowest::Side;
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let ship = crate::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the ship with home 1");
+    let low = ship.lowest.clone().expect("its lowest floor");
+    let halls = Halls::load(&data).expect("halls.ron");
+    let own = ship_wall_segments(&ship);
+    let home = low.floor.plate_at(20.0);
+    // A person's feet, a step at a time; the doors of the ship's own rooms stand open.
+    let walk = |way: &[(f32, f32)]| -> Vec3 {
+        let eye = low.y as f32 + EYE_HEIGHT_M;
+        let mut at = Vec3::new(way[0].0, eye, way[0].1);
+        for &(x, z) in &way[1..] {
+            let to = Vec3::new(x, eye, z);
+            for _ in 0..400 {
+                let step = (to - at).clamp_length_max(0.1);
+                if step.length() < 1e-3 {
+                    break;
+                }
+                let near = |s: &&crate::wall_collision::WallSegment| (s.a.0.min(s.b.0) - at.x < 3.0) && (at.x - s.a.0.max(s.b.0) < 3.0) && (s.a.1.min(s.b.1) - at.z < 3.0) && (at.z - s.a.1.max(s.b.1) < 3.0);
+                let walls: Vec<_> = own.iter().filter(near).copied().chain(halls.walls_near(&low, at, 4.0, |row, n| row == 32 && low.floor.nearest(n) == home)).collect();
+                at = resolve(at, at + step, PLAYER_RADIUS, &walls, &[]);
+            }
+        }
+        Vec3::new(at.x, 0.0, at.z)
+    };
+    let door = low.openings(16, Side::Fore, home + 1).first().copied().expect("home 1's yard has its door");
+    let z = ((door.z[0] + door.z[1]) * 0.5) as f32;
+    let out = walk(&[(32.5, 44.0), (32.5, 48.0), (28.5, z), (19.0, z)]);
+    assert!(out.distance(Vec3::new(19.0, 0.0, z)) < 0.05, "from the pod's roller door they come to {out:?}, not into the hall at z {z}");
+    let held = walk(&[(28.5, z), (28.5, z + 6.0), (19.0, z + 6.0)]);
+    assert!(held.x > 24.0, "beside the yard's door they walk through the fire wall, to {held:?}");
+    // The stop under the square.
+    let foot = ship.zones.iter().find(|q| q.id == "town-foot").expect("the town's stop").origin_vec();
+    let out = walk(&[(foot.x + 3.0, foot.z + 4.0), (foot.x + 13.0, foot.z + 4.0)]);
+    assert!((out.x - foot.x - 13.0).abs() < 0.05, "from the stop's foot they come to {out:?}, {} m out", out.x - foot.x);
+    let held = walk(&[(foot.x + 7.0, foot.z + 7.0), (foot.x + 13.0, foot.z + 7.0)]);
+    assert!(held.x < foot.x + 8.6, "beside the stop's door they walk through its wall, to {held:?}");
+}

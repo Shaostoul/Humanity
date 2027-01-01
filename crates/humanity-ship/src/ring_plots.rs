@@ -885,8 +885,8 @@ mod tests {
 
     /// EVERYTHING STANDS LEVEL ON THE FLOOR (2026-12-23, ship-generator.md section 11): every plot, street
     /// and place at y 0, whole half metres from r0-32-0's corner, each inside one plate of the ring, so none of it
-    /// floats and none of it steps (a street across Main Street runs on over its verge, 1 m). The pods and the station stand on the underside's floor, as its
-    /// freight lanes do (their top LEVEL_M over it).
+    /// floats and none of it steps (a street across Main Street runs on over its verge, 1 m). The pods and the stations' feet stand on the lowest floor,
+    /// as its freight lanes do (their top LEVEL_M over it), and the stations and their platforms hang with the trams.
     #[test]
     fn ring_plots_stand_on_the_floor() {
         let ship = world_ship(&data_dir()).expect("the world ship's places");
@@ -911,13 +911,19 @@ mod tests {
         // On the lower deck: the places under a shared place (the station), and every home's pod.
         let shared = SharedPlaces::load(&data_dir()).expect("shared_places.ron");
         let below: Vec<&str> = shared.places.iter().flat_map(|p| &p.below).map(|z| z.id.as_str()).collect();
-        assert!(below.contains(&"town-station"), "the central station is under the square: {below:?}");
+        assert!(below.contains(&"town-station") && below.contains(&"town-foot"), "the central station is under the square: {below:?}");
+        let hung = ship.lowest.as_ref().expect("the lowest floor").hung_y as f32;
         let pod = ship.pod.as_ref().expect("the ship's home pod");
         let pods: Vec<ShipZone> = ship.plots.iter().filter(|p| p.kind == PLOT_KIND).map(|p| pod.under(p)).collect();
         let under = -(data.rules.stack.deck_m + data.rules.stack.underside_m) as f32;
         for z in ship.zones.iter().chain(&pods) {
-            let low = pod_plot(&z.id).is_some() || below.contains(&z.id.as_str());
-            assert!((z.origin.1 - if low { under } else { 0.0 }).abs() < 1e-3, "{} stands at {} m", z.id, z.origin.1);
+            let at = match below.contains(&z.id.as_str()) {
+                true if crate::tram::is_foot(&z.id) => under,
+                true => hung,
+                false if pod_plot(&z.id).is_some() => under,
+                false => 0.0,
+            };
+            assert!((z.origin.1 - at).abs() < 1e-3, "{} stands at {} m, not {at}", z.id, z.origin.1);
             on_one_plate(&z.id, z.origin.2, z.body.depth);
         }
         // And there it is on the ring's own floor: r0-32-0's corner over the circle its deck is on.

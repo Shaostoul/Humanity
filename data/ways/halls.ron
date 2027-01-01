@@ -22,6 +22,7 @@
 //               is in that wall here
 //     lumens    it is a lamp that sends so much down
 //     stops     you cannot walk through it
+#![enable(implicit_some)]
 (
     made_of: [
         (id: "floor", is: Look("deck_concrete")),
@@ -65,7 +66,7 @@
         (of: "steel", on: [Hall, Strip], x: (Fore(0), Aft(0)), y: (13.0, 13.04), z: Every(10.82, 11.0, 0.36)),
         (of: "steel", on: [Hall, Strip], x: (Fore(0), Aft(0)), y: (13.04, 14.2), z: Every(10.985, 11.0, 0.03)),
         // Beams along them, 0.5 m deep.
-        (of: "steel", on: [Hall, HallLane, HallTram], x: (Fore(5.4), Fore(5.6)), y: (13.7, 14.2), again: (8, 5.5)),
+        (of: "steel", on: [Hall, HallLane, HallTram], x: (Fore(5.4), Fore(5.6)), y: (13.7, 14.2), again: (9, 5.5)),
         // The posts of the walls, under the girders' ends.
         (of: "steel", on: [Hall, Strip], x: (Fore(0), Fore(0.22)), y: (0.0, 13.0), z: Every(10.82, 11.0, 0.36)),
         (of: "steel", on: [Hall, Strip], x: (Aft(0.22), Aft(0)), y: (0.0, 13.0), z: Every(10.82, 11.0, 0.36)),
@@ -94,21 +95,24 @@
         (of: "lamp", on: [StripLane, StripTram], x: (Fore(4.0), Fore(5.5)), y: (7.0, 7.04), z: At(3.58, 3.88), again: (2, 9.5), lumens: 12000.0),
         (of: "zinc", on: [StripLane, StripTram], x: (Fore(4.73), Fore(4.77)), y: (7.04, 14.2), z: At(3.71, 3.75), again: (2, 9.5)),
 
-        // ---- PIPES, AIR AND CABLES, round the ring under the girders ----
+        // ---- PIPES, AIR AND CABLES, round the ring under the girders, all of it over 12 m up: where a tram line hangs in the
+        // way, a tram passes under them with 60 cm to spare ----
         // Fresh air for the halls and the way it goes back, 1.1 m wide.
-        (of: "zinc", on: [Hall, HallLane, HallTram], x: (Fore(0.7), Fore(1.8)), y: (11.9, 12.7)),
-        (of: "zinc", on: [Hall, HallLane, HallTram], x: (Fore(2.3), Fore(3.4)), y: (11.9, 12.7)),
-        (of: "dark", on: [Hall], x: (Fore(0.6), Fore(3.5)), y: (11.84, 11.9), z: Every(2.4, 5.5, 0.06)),
-        (of: "dark", on: [Hall], x: (Fore(0.62), Fore(0.66)), y: (11.9, 13.7), z: Every(2.4, 5.5, 0.06)),
-        (of: "dark", on: [Hall], x: (Fore(3.44), Fore(3.48)), y: (11.9, 13.7), z: Every(2.4, 5.5, 0.06)),
+        (of: "zinc", on: [Hall, HallLane, HallTram], x: (Fore(0.7), Fore(1.8)), y: (12.1, 12.9)),
+        (of: "zinc", on: [Hall, HallLane, HallTram], x: (Fore(2.3), Fore(3.4)), y: (12.1, 12.9)),
+        (of: "dark", on: [Hall], x: (Fore(0.6), Fore(3.5)), y: (12.04, 12.1), z: Every(2.4, 5.5, 0.06)),
+        (of: "dark", on: [Hall], x: (Fore(0.62), Fore(0.66)), y: (12.1, 13.7), z: Every(2.4, 5.5, 0.06)),
+        (of: "dark", on: [Hall], x: (Fore(3.44), Fore(3.48)), y: (12.1, 13.7), z: Every(2.4, 5.5, 0.06)),
         // Its grilles.
-        (of: "dark", on: [Hall], x: (Fore(2.5), Fore(3.2)), y: (11.88, 11.9), z: Every(7.0, 11.0, 0.9)),
+        (of: "dark", on: [Hall], x: (Fore(2.5), Fore(3.2)), y: (12.08, 12.1), z: Every(7.0, 11.0, 0.9)),
         // Water to drink, water to put a fire out, used water, and heat, over the cart track.
-        (of: "blue", on: [Hall, HallLane, HallTram], x: (Aft(0.62), Aft(0.38)), y: (10.6, 10.84), as: Pipe),
-        (of: "red", on: [Hall, HallLane, HallTram], x: (Aft(1.02), Aft(0.82)), y: (10.6, 10.8), as: Pipe),
-        (of: "zinc", on: [Hall, HallLane, HallTram], x: (Aft(1.5), Aft(1.2)), y: (10.6, 10.9), as: Pipe),
-        (of: "green", on: [Hall, HallLane, HallTram], x: (Aft(1.86), Aft(1.66)), y: (10.6, 10.8), as: Pipe),
-        (of: "dark", on: [Hall], x: (Aft(2.0), Aft(0.2)), y: (10.5, 10.6), z: Every(2.4, 5.5, 0.1)),
+        (of: "blue", on: [Hall, HallLane, HallTram], x: (Aft(0.62), Aft(0.38)), y: (12.1, 12.34), as: Pipe),
+        (of: "red", on: [Hall, HallLane, HallTram], x: (Aft(1.02), Aft(0.82)), y: (12.1, 12.3), as: Pipe),
+        (of: "zinc", on: [Hall, HallLane, HallTram], x: (Aft(1.5), Aft(1.2)), y: (12.1, 12.4), as: Pipe),
+        (of: "green", on: [Hall, HallLane, HallTram], x: (Aft(1.86), Aft(1.66)), y: (12.1, 12.3), as: Pipe),
+        (of: "dark", on: [Hall], x: (Aft(2.0), Aft(0.2)), y: (12.0, 12.1), z: Every(2.4, 5.5, 0.1)),
+        (of: "zinc", on: [Hall], x: (Aft(1.98), Aft(1.94)), y: (12.1, 13.7), z: Every(2.43, 5.5, 0.04)),
+        (of: "zinc", on: [Hall], x: (Aft(0.26), Aft(0.22)), y: (12.1, 13.7), z: Every(2.43, 5.5, 0.04)),
         // Cables in their trays.
         (of: "zinc", on: [Hall, HallLane, HallTram], x: (Mid(-0.3), Mid(0.3)), y: (12.9, 12.96)),
         (of: "dark", on: [Hall, HallLane, HallTram], x: (Mid(-0.24), Mid(0.2)), y: (12.96, 13.02)),

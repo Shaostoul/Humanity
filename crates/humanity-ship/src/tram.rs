@@ -59,6 +59,17 @@ pub fn station_id(stop: &str) -> String {
     format!("{stop}-station{centre}")
 }
 
+/// The id of the zone stop `stop`'s lifts and stair stand in, on the lowest floor.
+pub fn foot_id(stop: &str) -> String {
+    let (stop, centre) = centre_of(stop);
+    format!("{stop}-foot{centre}")
+}
+
+/// Whether zone `id` is the foot of a stop.
+pub fn is_foot(id: &str) -> bool {
+    centre_of(id).0.ends_with("-foot")
+}
+
 /// data/ship/tram_stop.ron: one stop, stood under every shared place that names one
 /// (`SharedPlace::tram_stop`), so a change to it changes every stop.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -66,7 +77,9 @@ pub fn station_id(stop: &str) -> String {
 pub struct TramStop {
     /// The heads of its lifts and stair, on the place's own ground.
     pub head: StopHead,
-    /// The hall with the lifts and the stair, on the lower deck.
+    /// The foot of its lifts and its stair, on the lowest floor, with the way out to the halls there.
+    pub foot: StopRoom,
+    /// The hall between the lifts, the stair and the platform, hung under the deck with the line.
     pub hall: StopRoom,
     /// Where the cars stand beside, its z = 0 edge the track's side.
     pub platform: StopRoom,
@@ -81,11 +94,11 @@ pub struct StopHead {
     pub lights: Vec<PlacedLight>,
 }
 
-/// One of a stop's rooms on the lower deck.
+/// One of a stop's rooms under the deck.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StopRoom {
-    /// Where its corner stands from the corner of the place over it, metres (y: 18 m down).
+    /// Where its corner stands from the corner of the place over it, metres (y: how far down).
     pub at: (f32, f32, f32),
     pub body: HomeStructure,
 }
@@ -104,11 +117,11 @@ impl TramStop {
         body.lights.extend(self.head.lights.iter().cloned());
     }
 
-    /// The hall and the platform of stop `stop` under the place labelled `place`, each `at` its corner from
-    /// the place's. The words a person reads are the keys `ship_zones.<stop>_station` and `_platform`
+    /// The hall, the platform and the foot of stop `stop` under the place labelled `place`, each `at` its corner from
+    /// the place's. The words a person reads are the keys `ship_zones.<stop>_station`, `_platform` and `_foot`
     /// (`room_types::zone_words`); a stop with none reads by its place, "The Fore Green's station".
-    pub fn rooms(&self, stop: &str, place: &str) -> [ShipZone; 2] {
-        [(station_id(stop), "station", &self.hall), (platform_id(stop), "platform", &self.platform)].map(|(id, what, room)| ShipZone {
+    pub fn rooms(&self, stop: &str, place: &str) -> [ShipZone; 3] {
+        [(station_id(stop), "station", &self.hall), (platform_id(stop), "platform", &self.platform), (foot_id(stop), "lower station hall", &self.foot)].map(|(id, what, room)| ShipZone {
             id,
             label: format!("{place}'s {what}"),
             purpose: STOP_PURPOSE.to_string(),
@@ -639,9 +652,9 @@ impl ShipStructure {
         open.into_iter().map(|(from, to)| ShellCut { edge: 0, at: from, width: to - from, base: 0.0, height: z.body.height }).collect()
     }
 
-    /// Whether zone `id` is a tram stop's hall or platform.
+    /// Whether zone `id` is a tram stop's hall, platform or foot.
     pub fn is_tram_stop(&self, id: &str) -> bool {
-        self.trams.iter().flat_map(|l| &l.calls_at).any(|s| station_id(s) == id || platform_id(s) == id)
+        self.trams.iter().flat_map(|l| &l.calls_at).any(|s| [station_id(s), platform_id(s), foot_id(s)].iter().any(|i| i == id))
     }
 
     /// The places `line` runs between: the one over each stop's hall, in the line's order.

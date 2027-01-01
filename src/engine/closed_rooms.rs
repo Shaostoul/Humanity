@@ -89,7 +89,7 @@ mod tests {
             }
             assert!(rooms.reached(ship.tram_tracks()[0].car_pos(0, 200.0).0, 1.0), "from {what}, the car along the tunnel");
         }
-        let well = ways_up(&ship).find(|w| ship.zones.get(w.zone).is_some_and(|z| z.id == "town-station")).expect("the station has a way up").base;
+        let well = ways_up(&ship).find(|w| ship.zones.get(w.zone).is_some_and(|z| z.id == "town-foot")).expect("the station has a way up").base;
         for (what, at) in [("the square", zone("town-centre").origin_vec() + Vec3::new(50.0, 0.0, 25.0)), ("a lift's shaft", well)] {
             assert_eq!(ClosedRooms::around(&ship, at + eye), None, "{what}");
         }

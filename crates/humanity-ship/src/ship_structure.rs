@@ -1908,6 +1908,7 @@ impl ShipStructure {
         // Through the room the home shares with the one behind it, which is no zone (joined.rs).
         cuts.extend((zone.id == HOME_ZONE_ID).then(|| crate::joined::line_cut(&zone.body)).flatten());
         cuts.extend(self.platform_edge_cuts(zi));
+        cuts.extend(self.lowest_floor_cuts(zi));
         cuts
     }
 

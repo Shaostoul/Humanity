@@ -28,7 +28,7 @@ pub const PIER_M: f64 = 0.67;
 pub const LANE_DOOR_M: f64 = 4.5;
 
 /// How deep the hung ways' floor is with what carries it.
-pub const TRAM_FLOOR_M: f64 = 0.35;
+pub const TRAM_FLOOR_M: f64 = 0.5;
 
 /// A stretch along x, ship metres.
 pub type Along = [f64; 2];
@@ -377,5 +377,19 @@ impl Lowest {
             }
         }
         self.through = through;
+    }
+}
+
+impl ShipStructure {
+    /// Where zone `zi`, a place on the lowest floor (a home's pod, the foot of a tram stop), is open to the floor round it: every
+    /// stretch of its edges its design leaves open, since there you step out into a yard or a hall, which are no zones.
+    pub fn lowest_floor_cuts(&self, zi: usize) -> Vec<ShellCut> {
+        let Some((z, low)) = self.zones.get(zi).zip(self.lowest.as_ref()) else { return Vec::new() };
+        if (f64::from(z.origin.1) - low.y).abs() > 0.1 {
+            return Vec::new();
+        }
+        let open = z.body.open_shell.iter().filter(|s| s.height <= crate::wall_collision::STEP_UP_M);
+        let on = open.filter_map(|s| s.on_edge(z.body.width, z.body.depth));
+        on.map(|(edge, from, to)| ShellCut { edge, at: from, width: to - from, base: 0.0, height: z.body.height }).collect()
     }
 }

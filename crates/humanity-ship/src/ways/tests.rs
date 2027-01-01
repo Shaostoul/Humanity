@@ -21,6 +21,7 @@ fn ways_shipped_files_fit_together() {
     let w = ways();
     for k in &w.kinds.kinds {
         assert!(w.laid(&k.id).is_some(), "nothing lays '{}'", k.id);
+        #[cfg(feature = "native")]
         assert!(humanity_core::i18n::has(&k.name), "{} is no key of en.json", k.name);
     }
 }
