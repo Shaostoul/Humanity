@@ -20,6 +20,8 @@ pub mod walk;
 
 use std::path::Path;
 
+use humanity_core::embedded_data::load_text_or_embedded;
+
 pub use kinds::{Band, Kind, Kinds, Level, Traffic, Way, KINDS_FILE};
 pub use lay::{At, Laid, RingWays, RING_FILE};
 pub use meets::{Meet, Meets, MEETS_FILE};
@@ -36,10 +38,14 @@ impl Ways {
     /// Every file this reads, under the data dir.
     pub const FILES: [&'static str; 3] = [KINDS_FILE, RING_FILE, MEETS_FILE];
 
-    /// Read them from `data_dir`. Err names the file and what is wrong with it.
+    /// Read them from `data_dir`, a file that is not there or does not read being the one built in. Err names the file and what is wrong
+    /// with it.
     pub fn load(data_dir: &Path) -> Result<Ways, String> {
-        let read = |rel: &str| std::fs::read_to_string(data_dir.join(rel)).map_err(|e| format!("data/{rel}: {e}"));
-        let ways = Ways { kinds: Kinds::from_ron(&read(KINDS_FILE)?)?, ring: RingWays::from_ron(&read(RING_FILE)?)?, meets: Meets::from_ron(&read(MEETS_FILE)?)? };
+        let ways = Ways {
+            kinds: load_text_or_embedded(data_dir, KINDS_FILE, Kinds::from_ron)?,
+            ring: load_text_or_embedded(data_dir, RING_FILE, RingWays::from_ron)?,
+            meets: load_text_or_embedded(data_dir, MEETS_FILE, Meets::from_ron)?,
+        };
         ways.check()?;
         Ok(ways)
     }

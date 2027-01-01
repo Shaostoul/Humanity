@@ -205,7 +205,8 @@ fn the_car_fits_its_way_and_its_doorways_are_clear() {
     assert!(spans.windows(2).all(|w| w[0].0 != w[1].0 && (w[0].2 - w[1].1).abs() < 0.01), "{spans:?}");
     assert!(spans.first().is_some_and(|s| s.0 == 1) && spans.last().is_some_and(|s| s.0 == 1), "{spans:?}");
     for (from, to) in platforms.iter().map(|(a, b)| (a + tracks[0].from.x, b + tracks[0].from.x)) {
-        assert!(spans.iter().any(|s| s.0 == 1 && s.1 <= from && s.2 >= to), "the platform from {from} to {to} m stands in no strip");
+        // (Its aft end goes 10 cm into the fire wall, which is thicker than that.)
+        assert!(spans.iter().any(|s| s.0 == 1 && s.1 <= from + 0.11 && s.2 >= to), "the platform from {from} to {to} m stands in no strip");
     }
     for (what, parts, on_platform) in [("hall", tram_look::over_hall(55.0, c, GAP_M), false), ("strip", tram_look::over_strip(19.0, c, GAP_M), true)] {
         for (of, (v, _)) in &parts.0 {
