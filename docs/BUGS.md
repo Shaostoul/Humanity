@@ -13531,6 +13531,18 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
 
+## BUG-NEW-11: The town's people walked through the shut door of the station's glass head (fixed 2027-01-01)
+
+**Seen:** on the square, a body half in the gray leaf of the sliding door beside the stair. Found by the session Server and bugs while
+watching the stair for two minutes.
+
+**Why:** a door opens only for the people the town's life hands it, and that list held only those by the edge of the square, where its other
+doors are. The station's glass head stands in the middle of the square.
+
+**Fixed:** whoever is near a door that stands on the square is in the list too (`Site::doors`, `by_a_door` in
+`src/engine/town_life.rs`). And a sliding door in a wall of glass is of that glass now, in a steel frame, not a plain steel slab
+(`PanelPlacement::glazed`). Tests: `whoever_comes_to_the_station_s_door_opens_it`, `a_sliding_door_in_a_wall_of_glass_is_of_glass`.
+
 ## BUG-NEW-10: Behind some gardens the open field could not be walked on (fixed 2027-01-01)
 
 **Seen:** in the homes at the row kept free for the stream (43 of them on the first ring) a person who walked out of the garden at
