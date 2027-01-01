@@ -51,6 +51,9 @@ pub struct MapSelf {
     /// zones, plots, corridors and districts grown by the aboard margin), or
     /// None before a ship has assembled.
     pub ship_box_m: Option<(DVec3, DVec3)>,
+    /// How long or how wide the whole hull is, whichever is more, metres (its rings, discs and shield; `zone_view`'s
+    /// `world_ship_span_m`). None before the ship is drawn.
+    pub hull_span_m: Option<f64>,
     /// The ring's floor the ship's places lie on, and the plate of it that `ship_rot` and `ship_pos_m` are for, the eye's
     /// (`humanity_ship::home_frame`). None on a ship that is no ring, and while the plan is shown, which draws the floor flat.
     pub floor: Option<(Floor, i64)>,
@@ -95,9 +98,12 @@ impl MapSelf {
         self.ship_pos_m + self.ship_rot * self.ship_centre_local()
     }
 
-    /// The ship's longest side, metres (its box's), or 1 km before a ship
+    /// The ship's longest side, metres: the hull's, else its box's, or 1 km before a ship
     /// has assembled.
     pub fn ship_length_m(&self) -> f64 {
+        if let Some(span) = self.hull_span_m {
+            return span;
+        }
         self.ship_box_m
             .map(|(lo, hi)| {
                 let d = hi - lo;

@@ -94,6 +94,10 @@ pub(super) fn kind_of(state: &GuiState, a: &GrowArea) -> Kind {
         Kind::ByHand
     } else if state.build.tower_configs.iter().any(|tc| tc.id == a.area) {
         Kind::Design(a.area.clone())
+    } else if let Some(machine) = state.homes.home_machines.as_ref().and_then(|h| h.kind_of(&a.area)) {
+        // The farm has said nothing yet (the world was not entered), so the home's own list says what stands there: a new
+        // home's 272 plants were "crops from an older home" until you went in (2027-01-01).
+        Kind::Machine(machine.to_string())
     } else {
         Kind::Older
     }

@@ -378,6 +378,9 @@ mod native_app {
         state.gui_state.build.showroom_mode = mode;
         state.gui_state.player.appearance_dirty = true; // rebuild the avatar to match the player
         state.gui_state.player.outfit_dirty = true;
+        if !state.gui_state.build.showroom_active {
+            state.showroom_return_look = (state.camera.yaw, state.camera.pitch);
+        }
         state.gui_state.build.showroom_active = true;
         state.showroom_return_pos = state.camera.position;
         state.camera.switch_mode(crate::renderer::camera::CameraMode::Orbit);

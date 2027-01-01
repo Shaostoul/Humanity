@@ -43,6 +43,8 @@ pub struct Stage {
     pub reach_m: f32,
     /// How far from the figure the camera starts, and how near and how far the wheel takes it, metres.
     pub opens_m: f32,
+    /// How far round from straight in front of the figure the camera starts, degrees.
+    pub opens_round: f32,
     pub nearest_m: f32,
     pub farthest_m: f32,
     /// What the camera looks at, as a share of the figure's height: from `opens_m` and farther, and at the nearest.

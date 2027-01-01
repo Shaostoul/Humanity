@@ -789,6 +789,9 @@ pub(crate) struct EngineState {
     /// initial character-select, or where you were standing when you opened the mirror /
     /// wardrobe from the wetroom / bedroom). (v0.442)
     pub(crate) showroom_return_pos: Vec3,
+    /// Which way you looked when the showroom opened (yaw, pitch), given back as it closes: the showroom turns the camera
+    /// to the figure's front (engine/showroom_stage.rs).
+    pub(crate) showroom_return_look: (f32, f32),
     /// Tracks whether the OS cursor is currently freed (visible + ungrabbed), so the
     /// per-frame reconciliation only toggles grab on a real change. (v0.443)
     pub(crate) cursor_free: bool,

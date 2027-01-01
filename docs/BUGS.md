@@ -13626,3 +13626,35 @@ light years away.
 **Fix:** `scripts/build-stars-named.js` takes every star with a name from `data/stars.csv` (462 of them) with the rotation of `build-stars-map-bin.js`, and writes
 `data/stars-named.json`. The website draws its stars from that file and the app's spare list is the same file. Our own names, words and temperatures are in
 `data/maps/star_notes.json`. A star's details on the website say how far it is. Test: scripts/tests/stars-named.test.js, seen red on both old lists.
+
+## BUG-NEW-18: your character stood sideways in the picker and in Edit look (FIXED 2027-01-01)
+
+**Seen:** opened from inside the world, the Who screen and Edit look showed the person from the side.
+
+**Cause:** the camera kept the way you had been looking in the world, and the figure always stands the same way. **Fix:** the screen opens in front of the
+figure, 18 degrees to one side (`opens_round` in `data/showroom/stage.ron`), and gives you your own view back when it closes (`showroom_stage::open` and
+`close`, the one way out for all three that there were). Test: `the_screen_opens_on_the_figures_front`.
+
+## BUG-NEW-19: somebody who had never played was told "Continue, last played just now" (FIXED 2027-01-01)
+
+**Seen:** in a new install, after two minutes on any page, the Game page offered Continue instead of Start, and no longer the kind of home to start in.
+
+**Cause:** the save of every two minutes and the one on the way out were written whether or not anybody had gone into the world. **Fix:** going in makes the
+first save (`quit::made_here`). A save that keeps only the character carries no time, and its card now says no "last played" instead of "just now". Test:
+`a_world_nobody_went_into_is_not_saved`.
+
+## BUG-NEW-20: the Maps page opened on grey, or on a black piece of the ship (FIXED 2027-01-01)
+
+**Seen:** before the world was entered the page opened 50 m from nowhere, on plain grey. In the world it opened so near that only a piece of the hull showed,
+and by the ship's night that piece was black before a black Earth. On a phone the first of the buttons at the top ran off the left edge.
+
+**Fix:** before you go in it opens on the whole Solar System. Aboard it stands back by the hull's own size (`world_ship_span_m`, not one floor's box) on the
+side the Sun lights, and comes down as far as the Sun is below (`opening_view`). The buttons take a second line. Test:
+`the_page_opens_on_the_lit_side_of_the_whole_ship`.
+
+## BUG-NEW-21: a new home had "272 crops from an older home" (FIXED 2027-01-01)
+
+**Seen:** on the Home page, until the world was entered.
+
+**Cause:** the farm says which machine each growing place is only once the world runs. **Fix:** until then the home's own list of machines says it
+(`garden.rs` `kind_of`). Test: `a_homes_plants_are_its_own_before_the_world_is_entered`.

@@ -417,6 +417,19 @@ fn like_jobs_on_like_machines_are_one_line() {
     assert!(!lines.iter().any(|l| l.words.contains(t("your_home.older_title"))), "no job on the old acre: {lines:?}");
 }
 
+/// BEFORE YOU GO IN, YOUR PLANTS STAND IN YOUR OWN MACHINES (2027-01-01): the farm has not said yet which machine each
+/// growing place is, and a new home's 272 plants were called crops from an older home.
+#[test]
+fn a_homes_plants_are_its_own_before_the_world_is_entered() {
+    let mut state = GuiState::default();
+    fill_operator_state(&mut state, true);
+    let own = state.homes.home_machines.as_ref().expect("the home's machines").all_instances();
+    let bed = own.iter().find(|m| m.machine.contains("grow") || m.machine.contains("tower")).expect("a home grows something");
+    let area = |id: &str| GrowArea { area: id.to_string(), crops: 3, ..Default::default() };
+    assert_eq!(super::garden::kind_of(&state, &area(&bed.id)), super::garden::Kind::Machine(bed.machine.clone()));
+    assert_eq!(super::garden::kind_of(&state, &area("no_such_bed")), super::garden::Kind::Older);
+}
+
 /// A NEED'S LINE GOES TO ITS GROUP (the dashboard): a click on "Aeroponic tower (16): ... ripe to
 /// harvest" asks the page to go to that group, which scrolls there and outlines it.
 #[test]

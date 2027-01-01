@@ -19,7 +19,7 @@ use humanity_core::showroom::Stage;
 use crate::engine::animation::body_rotation;
 use crate::engine::frame_vars::FrameVars;
 use crate::engine::state::EngineState;
-use crate::renderer::camera::Camera;
+use crate::renderer::camera::{Camera, CameraMode};
 use crate::renderer::light::RoomLight;
 use crate::renderer::RenderObject;
 
@@ -34,8 +34,24 @@ pub(crate) fn open(state: &mut EngineState) {
     state.camera.orbit_distance = stage.opens_m;
     (state.camera.orbit_distance_min, state.camera.orbit_distance_max) = (stage.nearest_m, stage.farthest_m);
     state.camera.showroom_raise = 0.0;
+    // In front of the figure, a little to one side: opened from inside the world, the camera kept the way you were
+    // looking there, and you saw yourself from the side or from behind (2027-01-01).
+    let (_, up) = floor(&state.camera, 0.0);
+    let front = body_rotation(up, stage.opens_round.to_radians()) * Vec3::Z;
+    (state.camera.yaw, state.camera.pitch) = state.camera.angles_along(-front);
     state.showroom_stage = Some(stage);
     look(state);
+}
+
+/// The Characters screen closes, whichever way: you stand where you stood, or where a server put you meanwhile, and look
+/// the way you looked.
+pub(crate) fn close(state: &mut EngineState) {
+    state.gui_state.build.showroom_active = false;
+    state.gui_state.build.showroom_confirm = false;
+    state.controller.showroom_lock = false;
+    state.camera.switch_mode(CameraMode::FirstPerson);
+    (state.camera.yaw, state.camera.pitch) = state.showroom_return_look;
+    state.put_eye(state.showroom_return_pos);
 }
 
 /// Every frame the screen is open: the camera looks at the figure, higher up the nearer it comes, and as much higher or
@@ -146,6 +162,25 @@ mod tests {
             };
             let (front, back) = (lux(out), lux(-out));
             assert!(front >= 150.0 && front > back, "from {degrees} degrees: {front:.0} lux in front, {back:.0} behind");
+        }
+    }
+
+    /// YOU SEE YOUR CHARACTER'S FACE, whichever way you were looking when the screen opened, and look that way again when it
+    /// closes (2027-01-01: opened from inside the world, the picker and Edit look showed the person's side).
+    #[test]
+    fn the_screen_opens_on_the_figures_front() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let mut s = crate::engine::sim_verbs::Session::boot(&data).expect("the homestead entered with no GPU");
+        let state = &mut s.state;
+        for looking in [(0.0, 0.0), (1.6, 0.3), (-2.9, -0.8)] {
+            (state.camera.yaw, state.camera.pitch) = looking;
+            crate::native_app::open_showroom(state, 1);
+            let me = &crate::engine::animation::gather(state, true)[0];
+            let front = body_rotation(me.up, me.facing) * Vec3::Z;
+            let to_the_face = state.camera.forward().dot(-front);
+            assert!(to_the_face > 0.9, "looking {looking:?} in the world, the camera is {:.0} degrees off the figure's front", to_the_face.acos().to_degrees());
+            close(state);
+            assert_eq!((state.camera.yaw, state.camera.pitch), looking, "closed, you look the way you looked");
         }
     }
 

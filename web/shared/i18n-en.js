@@ -29102,6 +29102,7 @@ window.HOS_I18N_EN = {
     "others_hint": "Your own worlds and the servers you know. The gear on each shows its rules.",
     "own_home": "A home is yours here if you want it: {{home}}.",
     "own_line": "{{who}} lives there. Last played: {{when}}.",
+    "own_line_undated": "{{who}} lives there.",
     "people": "Members",
     "play": "Play",
     "play_hint": "Goes into this world.",

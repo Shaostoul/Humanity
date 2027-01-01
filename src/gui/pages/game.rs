@@ -251,8 +251,12 @@ fn name(state: &GuiState, place: &Place) -> String {
 fn line(state: &GuiState, place: &Place) -> String {
     match place {
         Place::Own(world) => {
-            let played = places::home(state, world).map(|h| places::last_played(h.timestamp)).unwrap_or_default();
-            tf("game.own_line", &[("who", &places::character_of(state, world)), ("when", &played)])
+            let who = places::character_of(state, world);
+            // A save with no time on it (only the character is kept, "Start every session from the default home") says none.
+            match places::home(state, world).map(|h| h.timestamp).filter(|at| *at > 0) {
+                Some(at) => tf("game.own_line", &[("who", &who), ("when", &places::last_played(at))]),
+                None => tf("game.own_line_undated", &[("who", &who)]),
+            }
         }
         Place::New => t("game.new_line").to_string(),
         Place::Server(id) => servers::row(state, id).map(|r| servers::line(state, &r)).unwrap_or_default(),

@@ -524,6 +524,7 @@ impl EngineState {
             showroom_last_backdrop: usize::MAX,
             cosmetics: Vec::new(),
             showroom_return_pos: Vec3::new(0.0, 1.7, 0.0),
+            showroom_return_look: (0.0, 0.0),
             cursor_free: false,
             ui_ipc: None,
             homestead_layout: None,
