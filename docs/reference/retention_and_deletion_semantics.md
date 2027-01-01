@@ -476,6 +476,11 @@ Ship homes increment 6 gave every world its own game save (docs/design/ship-home
   and nothing of the rooms you keep closed. While it says "Friends", or somebody holds a permit of yours for it, that copy is sealed to
   those who may come in, and the server cannot read it. It is replaced when you change something, and deleted when you choose anew who may
   come in, when your app says that nobody is left whom it is for, when you lose or give up the home, and with the account.
+- **That you ask to be let into the shared world** of a server that lets in verified people only (2026-12-31) is one `asks_in` row: your
+  key, where you say you found the server, and when. The server's owner and admins read it with your name. It is deleted when you are let in,
+  when an admin takes it off the list, when you are banned, when you erase your account, and after 30 days (`asks_kept_days` in
+  `data/server/world_line.ron`). It is in your export.
+
 - **Where your house stands on your plot (2026-12-31).** Gardens are open to walk through, so the server holds people who may not come in at the
   house. Your app tells it where the house stands, as rectangles on the plot and nothing about what is in it (`game_houses`). It is told to nobody,
   replaced when you build on, in your export, and deleted when you move, lose or give up the home, and with the account.

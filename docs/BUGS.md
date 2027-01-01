@@ -350,6 +350,14 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-NEW-4: Whoever waited in line when the shared world was locked waited for nothing (fixed 2026-12-31)
+
+**Seen:** in the code. When an owner turned on "Only verified people may enter" while people stood in line, whoever had no badge kept their place, waited until
+it was their turn, and was refused only then.
+
+**Fix:** the line remembers who had the badge when they asked last. Whoever had none hears of the lock the next time their app asks for their place (every
+5 to 60 seconds), leaves the line, and can ask to be let in. Test: `whoever_waits_without_the_badge_hears_of_the_lock`.
+
 ## BUG-NEW-3: The shared world's day could not be set back (fixed 2026-12-31)
 
 **Seen:** the operator runs the shared world at 72 times real time while it is tried out, which is 72 days a day. The day is kept, and back at 1x the

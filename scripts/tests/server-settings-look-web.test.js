@@ -74,7 +74,7 @@ const MOCK = `(() => {
   const tier = { sign_ins_per_minute: 6, messages_per_minute: 30 };
   const answers = { 'alerts.list': alerts, 'federation.list': fed,
     'flood.status': { room: { connected: 1034, found: 4100, by: 'memory' }, attack: { on: false, why: 'Nothing unusual in the last five minutes.' }, slots: { newcomers: 2, known: 5, opening: 1, max: 1000, reserved: 200 }, counts: {}, settings: { attack: 'auto', reserved_percent: 20, known_after_days: 30, allowances: { new: tier, member: tier } } },
-    'line.status': { rules: { people: 200, address_share_percent: 10, friends_share_percent: 0, turn_seconds: 120, kept_minutes: 5, idle_minutes_in_line: 15, idle_minutes_always: 0, staff_go_ahead: true, members_go_ahead: false }, in_world: 200, waiting: 1356, freed: 12, people_now: 104 },
+    'line.status': { asks: { of: 52, first: [{ who: 'a1', name: 'Mia', found: 'X, @humanity', at: Math.floor(now / 1000) - 7200 }, { who: 'b2', name: '', found: '<b>Reddit</b>', at: Math.floor(now / 1000) - 90 }] }, rules: { verified_only: true, people: 200, address_share_percent: 10, friends_share_percent: 0, turn_seconds: 120, kept_minutes: 5, idle_minutes_in_line: 15, idle_minutes_always: 0, staff_go_ahead: true, members_go_ahead: false }, in_world: 200, waiting: 1356, freed: 12, people_now: 104 },
     'homes.status': { rules: { open: false, may_reset: true, map: false, away_days: 30 } },
     'traffic.status': { rules: { allowance_gb: 3000, begins_on: 1, count_incoming: false }, used_gb: 1512.3, percent: 50.4, ends: '2027-01-01', lasts: 'until', until: '2026-12-28', person_kb_s: 7.9, counts: 'machine', people: 104 },
     'channels.list': { server_keep_minutes: 525600, channels: [{ id: 'announcements', name: 'announcements', read_level: 'anyone', post_level: 'mods' }, { id: 'lounge', name: 'lounge', read_level: 'members', post_level: 'members', max_chars: 4000, keep_minutes: 30 }] },
@@ -215,6 +215,19 @@ test("an action's form asks for what it needs and its confirm word, then sends w
   assert.deepStrictEqual(await go(['', 'WIPE']), ['How many is needed.', []]);
   assert.deepStrictEqual(await go(['five', 'WIPE']), ['How many must be a whole number.', []]);
   assert.deepStrictEqual(await go(['5', 'WIPE']), ['Done by the server.', [['system.wipe', { count: 5, quiet: true }, 'WIPE']]]);
+});
+
+test('an admin reads who asks to be let into the shared world and lets one in, or takes them off the list', { skip }, async () => {
+  const p = await open(1280), L = EN.line_admin;
+  const rows = await p.until(() => { const r = [...document.querySelectorAll('#line-view .srv-row')].filter((e) => e.querySelector('strong')); return r.length && r.map((e) => [...e.children].map((c) => c.textContent)); }, null, 'the list');
+  assert.deepStrictEqual(rows, [['Mia', '2 h ago', 'X, @humanity', L.ask_let_in, L.ask_away], [L.ask_nameless, '1 min ago', '<b>Reddit</b>', L.ask_let_in, L.ask_away]], 'their own words, never as markup');
+  const all = await p.run(() => document.getElementById('line-view').textContent);
+  assert.ok(all.includes(L.asks_title.replace('{{n}}', '52')) && all.includes(L.asks_more.replace('{{n}}', '50')), all);
+  for (const [name, label, action, who] of [['Mia', L.ask_let_in, 'line.let_in', 'a1'], [L.ask_nameless, L.ask_away, 'line.ask_away', 'b2']]) {
+    const sent = await p.run(async ([n, w]) => { window.__sent.length = 0; const row = [...document.querySelectorAll('#line-view .srv-row')].find((e) => e.firstChild.textContent === n);
+      [...row.querySelectorAll('button')].find((b) => b.textContent === w).click(); await new Promise((r) => setTimeout(r, 300)); return window.__sent.map((s) => s.slice(0, 2)); }, [name, label]);
+    assert.deepStrictEqual(sent, [[action, { who }]]);
+  }
 });
 
 test('a phone holds the page with everything open', { skip }, async () => {

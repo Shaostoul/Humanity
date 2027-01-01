@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-31, ask to be let in (branch claude/ask-in)
+- Whoever is not verified no longer has to write in a channel to get into the shared world: on the Avatar page, in the app and on the website, they say
+  where they found the server and press "Ask to be let in". The owner and admins read it in Server Settings > The line for the shared world and press "Mark
+  verified"; the person is told at once. For docs/user/getting-started.md (joining the shared world), the admin guides on verifying members,
+  data/help on the shared world, and the entry of 2026-12-28 below, whose "reads whom to write to in the chat" is out of date.
+
 ### 2026-12-31, the shared world's day can be set (branch claude/world-day)
 - Server Settings, "Every admin action": "Set the shared world's day" says which day it is in the shared world from now on, for everyone, at the same
   hour. Crops, food, machines and the next meals are as far along as they were. For the hosting guides, wherever the Shared world clock is explained.

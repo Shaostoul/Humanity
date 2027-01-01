@@ -170,6 +170,8 @@ pub struct RelayState {
     /// How many copyright reports came today from each address (as keyed marks) and from
     /// everyone, in memory only (media_takedown.rs).
     pub media_takedowns: crate::relay::files_takedown::Limits,
+    /// How many asked to be let into the shared world today from each address, counted the same way (world_asks.rs).
+    pub asks_in: crate::relay::files_takedown::Limits,
     /// Tests only (R3-1): the Unix-ms clock the upload allowances read instead of the wall
     /// (`upload_now_ms`), so a test can carry an upload across midnight UTC. Never set in the product.
     #[cfg(test)]
@@ -444,6 +446,7 @@ impl RelayState {
             media_tickets: Default::default(),
             media_marks: Default::default(),
             media_takedowns: Default::default(),
+            asks_in: Default::default(),
             #[cfg(test)]
             upload_clock: std::sync::OnceLock::new(),
             voice_rooms: RwLock::new(HashMap::new()),

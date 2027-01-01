@@ -507,6 +507,26 @@
       "run": "here"
     },
     {
+      "id": "line.let_in",
+      "label": "Let somebody into the shared world who asked",
+      "description": "Marks one of those who asked to be let in as verified. They are told that they may come in, and are off the list. \"See the line for the shared world\" lists who asks.",
+      "category": "line",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [ { "name": "who", "label": "Who, as the list has it", "kind": "text", "required": true, "max_len": 32 } ],
+      "run": "here"
+    },
+    {
+      "id": "line.ask_away",
+      "label": "Take somebody off the list of who asks to be let in",
+      "description": "They are not told, and may ask again. To keep somebody out for good, ban them.",
+      "category": "line",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [ { "name": "who", "label": "Who, as the list has it", "kind": "text", "required": true, "max_len": 32 } ],
+      "run": "here"
+    },
+    {
       "id": "line.set",
       "label": "Set the line for the shared world",
       "description": "The most people who may ever be in the shared world at once, and how the rest wait. The server finds by itself how many it carries; with 0 that alone counts. A field left empty keeps what it has. Nobody who is in the world is put out by a smaller number: places that come free are not given again until it fits. The rest of the numbers are in data/server/world_line.ron.",

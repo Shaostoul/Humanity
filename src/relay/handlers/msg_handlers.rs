@@ -1599,6 +1599,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
             // Push the fresh role to every client NOW -- without this the V
             // badge only appeared after a reconnect (range-review follow-up).
             crate::relay::handlers::member_list::tell_of_key(state, target).await;
+            crate::relay::world_asks::perhaps_let_in(state, target);
             let verbed = if action == "verify" { "Verified" } else { "Unverified" };
             let private = RelayMessage::Private {
                 to: my_key.to_string(),

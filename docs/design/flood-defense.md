@@ -772,8 +772,19 @@ for a server hosted for friends. The rule is the one of a chat channel for verif
 `chat_access::rank_of`), so moderators, admins and the owner may enter too. The server asks it (`world_line::locked_out`) before a
 place in line is given (`POST /api/world-line`), at every `game_join` before anything of the world is touched, for every other
 `game_*` message of somebody who is not in the world (all but the few that only read or leave, `OUTSIDE_TOO`), and every ten seconds of
-everybody inside: whoever lost the badge leaves. The answer is `game_line {verified_only, owner}`: both apps then say whom to write to, by
-the name of the server's owner, with a button to the chat. Playing in one's own world, the chat and the website stay open.
+everybody inside: whoever lost the badge leaves. Whoever stands in line without the badge when the world is locked hears it the next time
+their app asks for their place. Playing in one's own world, the chat and the website stay open.
+
+**Ask to be let in (2026-12-31).** The operator: "People can bother me directly to get verified. I mostly just want to know where they came
+from, like X, reddit, youtube, pumpfun, wherever it is they had an account." The answer is `game_line {verified_only, owner, asked, days}`: on
+the Avatar page, in the app and on the website, they say in a line where they found the server (200 characters), and read first who
+will see it and for how long. `POST /api/world-line/ask-in` (`src/relay/world_asks.rs`) is signed for `world_line_ask_in`, a line feed and the
+words themselves. The list is one row for each person (`asks_in`: key, words, when), shown to admins in Server Settings with
+"Mark verified" (`line.let_in`) and "Take off the list" (`line.ask_away`) beside each; the owner gets one message when somebody is the first on it.
+Whoever gets the badge by any door, or when the world is opened to everybody, is told at once (`game_line {let_in: true}`) and is off the list. A
+row also goes when they are banned, with their account (and is in its export), and after `asks_kept_days` (30). Limits, all in
+`data/server/world_line.ron`: `asks_kept` on the list and taken in a day, `asks_an_address_a_day` from one address (counted in memory, under a
+secret drawn anew each day). Only an account with a name on the server may ask, since the badge goes to a name.
 
 The operator, 2026-12-23: "Can we add a join queue where people can sit and wait for their spot in line to
 join? So they could see like I'm spot 1,356 in line and it might take X minutes to join." Section 14 says

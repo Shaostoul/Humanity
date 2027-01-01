@@ -771,6 +771,8 @@ impl Storage {
             return Err(super::owner::owner_protected()); // the owner is never banned (storage/owner.rs)
         }
         self.with_conn(|conn| {
+            // Whoever is banned asks for nothing here any more (storage/asks_in.rs).
+            conn.execute("DELETE FROM asks_in WHERE public_key = ?1", params![public_key])?;
             conn.execute(
                 "INSERT OR REPLACE INTO banned_keys (public_key, banned_at, name)
                  VALUES (?1, ?2, ?3)",
