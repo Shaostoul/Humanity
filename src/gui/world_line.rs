@@ -339,6 +339,22 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    /// What somebody without the badge sees on the Avatar page: before they ask to be let in, and after.
+    #[test]
+    #[ignore = "GPU snapshot; run via `just snapshots`"]
+    fn snapshot_ask_to_be_let_in() {
+        for (name, asked) in [("ask_to_be_let_in", false), ("ask_to_be_let_in_asked", true)] {
+            crate::gui::ui_snapshots::render_page_png(name, 900, 360, |ctx, theme, state| {
+                state.world_people.line.wait = Some(Wait::VerifiedOnly { owner: "Shaostoul".into(), asked, days: 30 });
+                state.world_people.line.found = if asked { String::new() } else { "A post on X".into() };
+                theme.apply_to_egui(ctx);
+                ctx.root_ui(|root| {
+                    egui::CentralPanel::default().show(root, |ui| draw_card(ui, theme, state));
+                });
+            });
+        }
+    }
+
     /// SOMEBODY WHO IS NOT VERIFIED READS HOW TO ASK TO BE LET IN, and, once they asked, that they did; before they send anything they read who
     /// will see it and for how long. When they are let in they can go in at once.
     #[test]

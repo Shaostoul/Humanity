@@ -99,3 +99,28 @@ fn the_window_says_why_and_shows_what_would_be_sent() {
     assert!(text_of(&long).len() <= MOST_BYTES);
     close();
 }
+
+/// What the window looks like, at the size the base service opens it: for a mistake of ours the second time in a row, for a lost graphics card,
+/// for an end nobody can explain, and with the text before it is sent.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_crash_window() {
+    let reasons = Reasons::read(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).unwrap();
+    let begun = STOPPED.split("\n\n").next().unwrap();
+    let card = format!("{begun}\n[2026-12-31T03:30:24.300Z ERROR humanity_engine] The GPU was lost (the device was removed): saving and closing\n");
+    let silent = format!("{begun}\n");
+    for (name, log, code, times, writing) in [
+        ("crash_window_ours", STOPPED, 101, 2, false),
+        ("crash_window_card", card.as_str(), crate::crash::CARD_LOST, 1, false),
+        ("crash_window_unknown", silent.as_str(), 77, 1, false),
+        ("crash_window_report", STOPPED, 101, 1, true),
+    ] {
+        open(Crash::of(log, End::Code(Some(code)), &reasons, &[]).expect("a bad end"), times, true);
+        with(|w| {
+            w.writing = writing;
+            w.report.doing = if writing { "I opened the door of the workshop.".into() } else { String::new() };
+        });
+        crate::gui::ui_snapshots::render_page_png(name, 660, 560, |ctx, theme, state| draw_window(ctx, theme, state));
+    }
+    close();
+}

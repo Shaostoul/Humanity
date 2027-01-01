@@ -147,4 +147,25 @@ mod tests {
         let reads: Vec<&str> = crate::relay::admin::world_line::NUMBERS.into_iter().chain(crate::relay::admin::world_line::SWITCHES).collect();
         assert_eq!(reads, sends);
     }
+
+    /// Who asks to be let in and where they found the server: a short answer, the longest it takes, and somebody whose name is gone.
+    #[test]
+    #[ignore = "GPU snapshot; run via `just snapshots`"]
+    fn snapshot_admin_asks_in() {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
+        let long = "A friend sent me a video of the ship at sunrise and the gardens in its rings, and under it somebody had written where to go. ".repeat(2);
+        let ask = |who: &str, name: Option<&str>, ago: i64, found: &str| json!({ "who": who, "name": name, "at": now - ago, "found": found });
+        let asks = json!({ "of": 4, "first": [
+            ask("a", Some("Ben"), 120, "A post on X"),
+            ask("b", Some("Carla"), 5_400, &long[..crate::gui::world_line::MOST_CHARS]),
+            ask("c", None, 90_000, "reddit"),
+            ask("d", Some("Dao"), 400_000, "pump.fun"),
+        ] });
+        crate::gui::ui_snapshots::render_page_png("admin_asks_in", 1000, 420, |ctx, theme, _| {
+            theme.apply_to_egui(ctx);
+            ctx.root_ui(|root| {
+                egui::CentralPanel::default().show(root, |ui| draw_asks(ui, theme, &asks));
+            });
+        });
+    }
 }
