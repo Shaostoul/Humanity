@@ -13442,3 +13442,17 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 **Fix:** `src/engine/showroom_stage.rs` and `data/showroom/stage.ron`: five lamps that go round with the camera, so the side you look at is the lit one,
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
+
+## BUG-NEW: dark teeth stood on a collar, each one triangle of the skin (FIXED 2027-01-01, found 2027-01-01)
+
+**Symptom:** on a neck in the morning light of Town 1's square, a few hard dark triangles stood on the edge of the collar, on the side the light came
+over it (People and clothes; `images/people/2027-01-01_shadow-triangles-at-a-collar.png`).
+
+**Cause:** not the shadow picture, whose points are 1.6 cm apart there. Each corner of the head's, neck's and chest's skin is told how much of
+the world it sees (`crates/humanity-animation/src/skin_light.rs`). The skin is drawn on for up to 4 cm under a collar, and a corner there sees nothing
+but cloth, so the whole triangle that comes out from under it was darkened toward that corner, with a hard edge where the
+numbers between the two corners pass the cone's. Worked through in a model of one collar; whether it is all of what the picture shows is
+still to be seen in the game with the showcase's `skin_light`.
+
+**Fix:** a corner with cloth less than a centimetre over it is told what the corners beside it in the open see (`beside_the_cloth`), as the covered points
+of a light map are; nobody sees the corner itself. Test: `skin_is_lit_up_to_the_cloth_over_it`.
