@@ -163,7 +163,7 @@ pub struct Homes {
 #[serde(deny_unknown_fields)]
 pub struct Stand {
     pub homes: usize,
-    /// Parks and commons.
+    /// Parks, commons and meadows.
     pub shared: usize,
 }
 

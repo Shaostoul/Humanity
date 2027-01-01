@@ -1346,7 +1346,8 @@ mod tests {
 
         let mut world = GameWorld::new();
         let one = world.provisions.stores.len();
-        world.entities.retain(|_, e| e.entity_type != "food_store");
+        let stores: Vec<u64> = world.entities.things().iter().filter(|(_, e)| e.entity_type == "food_store").map(|(id, _)| *id).collect();
+        stores.iter().for_each(|id| drop(world.entities.remove(id)));
         world.load_ship_rooms(&ship.expect("the ship with 66 columns open"));
         world.spawn_stores();
         let stores: Vec<&GameEntity> = world.entities.values().filter(|e| e.entity_type == "food_store").collect();

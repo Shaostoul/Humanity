@@ -290,11 +290,12 @@ pub const MACHINES_SHIP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROO
 /// the embedded copy was the editable file itself, so a Save in a repo checkout changed what
 /// every neighbour looked like at the next build and made every rig refuse the exe as stale.
 pub const HOME_HOMESTEAD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/shipped/homestead.ron"));
-/// The park cell's and the commons cell's SHIPPED designs (2026-12-20, docs/design/home-grid.md
-/// sections 10.1 and 11.1): every plot of kind "park" or "commons" on the generated ring is drawn
-/// as one, and nobody claims those cells, so neither has an own-home copy.
+/// The park cell's, the commons cell's and the bare cell's SHIPPED designs (2026-12-20 and 2027-01-01, docs/design/home-grid.md
+/// sections 10.1, 11.1 and 17.6): every plot of kind "park", "commons" or "meadow" on the generated ring is drawn
+/// as one, and nobody claims those cells, so none has an own-home copy.
 pub const HOME_PARK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/shipped/park.ron"));
 pub const HOME_COMMONS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/shipped/commons.ron"));
+pub const HOME_MEADOW_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/shipped/meadow.ron"));
 /// The homestead's other designs (2026-12-22, home-grid.md section 13.3): the houses some neighbours
 /// live in, dealt by data/homes/variety/homestead.ron's "design" choice.
 pub const HOME_HOMESTEAD_BARN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/shipped/homestead_barn.ron"));
@@ -431,6 +432,7 @@ pub const GARDEN_LAWN_AND_BEDS_RON: &str = include_str!(concat!(env!("HUMANITY_R
 pub const GARDEN_MALL_ARCADE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/mall_arcade.ron"));
 pub const GARDEN_MARKET_GARDEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/market_garden.ron"));
 pub const GARDEN_OPEN_GRASS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/open_grass.ron"));
+pub const GARDEN_OPEN_MEADOW_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/open_meadow.ron"));
 pub const GARDEN_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/orchard.ron"));
 pub const GARDEN_PARK_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/park_orchard.ron"));
 pub const GARDEN_SOUTH_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/south_orchard.ron"));
@@ -587,6 +589,7 @@ pub const SHIPPED_HOMES: &[(&str, &str)] = &[
     ("homestead_tower", HOME_HOMESTEAD_TOWER_RON),
     ("park", HOME_PARK_RON),
     ("commons", HOME_COMMONS_RON),
+    ("meadow", HOME_MEADOW_RON),
 ];
 
 /// Where a home kind's shipped design lives under data/, for the test that the game never
@@ -941,6 +944,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "homes/gardens/mall_arcade.ron" => Some(GARDEN_MALL_ARCADE_RON),
         "homes/gardens/market_garden.ron" => Some(GARDEN_MARKET_GARDEN_RON),
         "homes/gardens/open_grass.ron" => Some(GARDEN_OPEN_GRASS_RON),
+        "homes/gardens/open_meadow.ron" => Some(GARDEN_OPEN_MEADOW_RON),
         "homes/gardens/orchard.ron" => Some(GARDEN_ORCHARD_RON),
         "homes/gardens/park_orchard.ron" => Some(GARDEN_PARK_ORCHARD_RON),
         "homes/gardens/south_orchard.ron" => Some(GARDEN_SOUTH_ORCHARD_RON),
@@ -1668,6 +1672,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "homes/gardens/mall_arcade.ron",
     "homes/gardens/market_garden.ron",
     "homes/gardens/open_grass.ron",
+    "homes/gardens/open_meadow.ron",
     "homes/gardens/orchard.ron",
     "homes/gardens/park_orchard.ron",
     "homes/gardens/south_orchard.ron",

@@ -26,7 +26,12 @@
 //
 // PEOPLE AT HOME (2026-12-26, section 21 there). With --homes, that many of the walkers ask for a home of their own on the ship, as the
 // game does, and walk there: the crowd in the square and the people all round the ring, whom it must not hold up. There are as
-// many homes as data/ship/homes.ron opens (two columns, some 140): whoever finds none free stands in the square and is counted there.
+// many homes as data/ship/homes.ron opens: whoever finds none free stands in the square and is counted there.
+//
+// A WHOLE RING, AND THEN ONE SQUARE (2027-01-01, section 26 there). With --all-round those homes are not the ones nearest the town hall but
+// spread evenly over every free home of the ship, right round it. With --to-square everybody at home then sets off for the first town
+// square at so many metres a second, down their street and along Main Street, and every 30 seconds it is written down how many are
+// there, how late movement is for them and for those still on the way, and what else has become slow.
 //
 // A SLOW LINE (2026-12-24, section 20 there). With --slow, that many of the walkers have a line that stops during the hold,
 // for 5, 10 and 20 seconds, as a phone's does in a lift: nothing is read and nothing sent. Then it is measured how long until they
@@ -87,6 +92,10 @@ const LEAVERS = 5;
 /** How long a slow line stops, seconds, one after another, with a few to breathe between them. */
 const STALLS_S = [5, 10, 20];
 const BREATHE_S = 5;
+/** With --to-square: how long each measured piece of the way is, how many there are at most, and how many more once everybody is there. */
+const SLICE_S = 30;
+const MOST_SLICES = 30;
+const SLICES_AFTER = 2;
 /** After a skip the game asks who is in view this much later (src/engine/net_route.rs `VIEW_AGAIN`). */
 const VIEW_AGAIN_MS = 5000;
 /** A new account may not post for this long (relay handlers/chat_gate.rs), and a little over. */
@@ -135,6 +144,8 @@ load-test: bring a crowd to a relay of its own on this computer, and measure it.
                       which must be a build of this tree)
   --any-build         take --exe as it is, without asking whether it is this tree's build
   --profile           also note where the relay's processor time goes during the hold (Linux, with perf)
+  --all-round         the homes of --homes are spread evenly over every free home of the ship, right round it
+  --to-square MPS     after the hold everybody at home sets off for the first town square, this many metres a second
   --crowd-threads N   threads the crowd runs on (default 2)
   --max-memory-mb N   stop a step when the relay holds more (default 9000), so a runaway step
                       ends in words and not with the computer out of memory
@@ -161,10 +172,12 @@ function parseOptions(argv) {
     else if (a === "--rate") o.rate = num(a, argv[++i], 0.1, 200);
     else if (a === "--hold") o.hold = num(a, argv[++i], 1, 3600);
     else if (a === "--world") o.world = num(a, argv[++i], 0, 1);
-    else if (a === "--world-people") o.worldPeople = Math.round(num(a, argv[++i], 0, 20000));
+    else if (a === "--world-people") o.worldPeople = Math.round(num(a, argv[++i], 0, 100_000));
     else if (a === "--waiting") o.waiting = Math.round(num(a, argv[++i], 0, 10000));
     else if (a === "--line") o.line = Math.round(num(a, argv[++i], 1, 100000));
     else if (a === "--homes") o.homes = Math.round(num(a, argv[++i], 0, 5000));
+    else if (a === "--all-round") o.allRound = true;
+    else if (a === "--to-square") o.toSquare = num(a, argv[++i], 0, SP.MAX_SPEED_MPS);
     else if (a === "--cores") o.cores = Math.round(num(a, argv[++i], 1, 1024));
     else if (a === "--slow") o.slow = Math.round(num(a, argv[++i], 0, 1000));
     else if (a === "--standing") o.standing = num(a, argv[++i], 0, 1);
@@ -182,6 +195,7 @@ function parseOptions(argv) {
     else throw new Error(`unknown option ${a} (--help lists them)`);
   }
   if (o.pages && !o.front) throw new Error("--pages needs --front: nginx serves the website, not the relay");
+  if ((o.allRound || o.toSquare) && !o.homes) throw new Error("--all-round and --to-square are about people at home: say how many with --homes");
   const stops = sum(STALLS_S) + BREATHE_S * (STALLS_S.length + 1);
   if (o.slow && o.hold < stops) throw new Error(`--slow needs --hold ${stops} or more: the lines stop for ${STALLS_S.join(", ")} seconds, one after another`);
   return o;
@@ -229,6 +243,44 @@ function lineOf(mbit) {
 /** Whether walker `i` of `walkers` is one of the `homes` who have a home: evenly among them all. Pure. */
 function hasHome(i, walkers, homes) {
   return i < walkers && Math.floor(((i + 1) * homes) / walkers) > Math.floor((i * homes) / walkers);
+}
+
+/** `n` of the homes that are free on the maps of a ship's rings (GET /api/ship/homes), evenly over them all, right round each ring: its
+ *  plot's id, its ring and its row. Not in their order round the ring, so that whoever comes first is not all in one place. Pure. */
+function homesAllRound(maps, n) {
+  const free = [];
+  for (const m of maps) {
+    for (let col = 0; col < m.cols; col++) {
+      // A plot's id counts outward from Main Street, past it and before it by turns (home_cells.rs `PlotKey::at`).
+      const out = col < Math.ceil(m.cols / 2) ? col * 2 : (m.cols - col) * 2 - 1;
+      for (let row = 0; row < m.rows; row++) if (m.kinds[row * m.cols + col] === "h") free.push({ plot: `r${m.ring}-${row}-${out}`, ring: m.ring, row });
+    }
+  }
+  const take = Math.min(n, free.length);
+  const turn = Math.ceil(take * 0.382);
+  const taken = new Set();
+  return Array.from({ length: take }, (_, i) => {
+    let k = (i * turn) % take;
+    while (taken.has(k)) k = (k + 1) % take;
+    taken.add(k);
+    return free[Math.floor((k * free.length) / take)];
+  });
+}
+
+/** The way from the homes to the square: where each row's street is, along the ship, and the middle of the square. `at`: where everybody
+ *  arrived, those at home with their row, the others in the square. An odd row's homes stand turned half round (`PlotKey::home_turned`),
+ *  so what the arrival is off the middle of its plot falls away between an even row's and an odd one's. Pure. */
+function wayToSquare(map, at) {
+  const rowX = (row) => map.margin_m + map.path_m + Math.floor(row / 2) * (2 * map.along_m + map.path_m) + (row % 2) * map.along_m;
+  const middle = (list) => list.sort((a, b) => a - b)[Math.floor(list.length / 2)];
+  const off = (odd) => middle(at.filter((p) => p.home && p.row % 2 === odd).map((p) => p.at[0] - rowX(p.row) - map.along_m / 2));
+  const from = (off(0) + off(1)) / 2;
+  const guests = at.filter((p) => !p.home);
+  if (!Number.isFinite(from) || !guests.length) throw new Error("the way to the square needs people at home on both sides of a street, and somebody in the square");
+  const square = [0, 1, 2].map((k) => middle(guests.map((p) => p.at[k])));
+  // An even row has its street before it, an odd one behind it.
+  const streets = Array.from({ length: map.rows }, (_, row) => from + rowX(row) + (row % 2 ? map.along_m + map.path_m / 2 : -map.path_m / 2));
+  return { ring: map.ring, streets, square, mainStreetZ: -map.cross_m / 2 };
 }
 
 /** How long ago each row of a message of movement was true, ms: the walker's own clock when it sent
@@ -456,7 +508,7 @@ async function crowdThread({ index, threads }) {
         }
         // Counted, and the age looked at in one of eight: a crowd of 400 is sent a hundred thousand rows a second.
         if ((k[0] & 7) !== 0) c().rows += MOVE_ROW.eachRow(buf, start, end);
-        else for (const age of agesIn(buf, start, end, clockS())) c().rows++, c()[p.home ? "homeDelay" : "delay"][binOf(age)]++;
+        else for (const age of agesIn(buf, start, end, clockS())) c().rows++, c()[p.home && !p.there ? "homeDelay" : "delay"][binOf(age)]++;
       },
       onText: (buf, start, end) => {
         const kind = kindOf(buf, start, end);
@@ -488,7 +540,9 @@ async function crowdThread({ index, threads }) {
           const g = JSON.parse(JSON.parse(buf.toString("utf8", start, end)).message.slice(GAME_MARK.length));
           const me = g.world_snapshot.find((e) => e.entity_id === g.player_id);
           p.z = me.position[2];
-          if (g.home_full) p.home = false;
+          p.at = me.position;
+          // Whoever has no home after all stands in the square, and is counted there.
+          p.home = p.home && !!g.home_plot;
           // Whoever stands still sends nothing, as in the game.
           if (hasHome(p.i, step.n, Math.round(step.n * (1 - step.standing)))) startWalk(p, me.position);
           p.inWorld = true;
@@ -508,7 +562,8 @@ async function crowdThread({ index, threads }) {
         } else if (kind === "game_position_correction") {
           const g = JSON.parse(JSON.parse(buf.toString("utf8", start, end)).message.slice(GAME_MARK.length));
           p.corrections++;
-          if (p.walk) p.walk.corrected(Number(g.seq), g.position);
+          p.corrected = Number(g.seq);
+          if (p.walk) p.walk.corrected(p.corrected, g.position);
         } else if (kind === "chat") {
           const msg = JSON.parse(buf.toString("utf8", start, end));
           // Somebody new wrote in the open room: both apps ask who they are and hear of them from then on
@@ -577,7 +632,7 @@ async function crowdThread({ index, threads }) {
   function join(p) {
     p.joinedAt = performance.now();
     // Coming in gives nobody a home: they pick the first free one before.
-    if (p.home) p.sock.send(JSON.stringify(SP.chooseHomeMessage(SP.DEFAULT_START)));
+    if (p.home) p.sock.send(JSON.stringify(p.plot ? SP.moveHomeMessage(p.plot.plot) : SP.chooseHomeMessage(SP.DEFAULT_START)));
     p.sock.send(JSON.stringify(SP.joinMessage(p.name, { skin: [0.72, 0.53, 0.42], hair: [0.12, 0.08, 0.05], height: 1.0 }, p.home ? step.ship : null)));
   }
 
@@ -624,6 +679,7 @@ async function crowdThread({ index, threads }) {
         p.nextAt = Math.max(p.nextAt + 1 / SEND_HZ, now);
         p.sock.send(JSON.stringify(p.walk.next(clockS()).msg));
         counts[phase].sent++;
+        if (p.goes && !p.there && p.walk.onPath()) p.there = true;
       }
       if (ms >= p.sayAt) {
         p.says++;
@@ -651,6 +707,7 @@ async function crowdThread({ index, threads }) {
         // (The first few walkers leave the world when people wait in line.)
         p.slow = p.i >= LEAVERS && p.i < LEAVERS + s.slow;
         p.home = hasHome(p.i, s.n * s.world, s.homes);
+        p.plot = p.home && s.plots ? s.plots[Math.floor((p.i * s.homes) / (s.n * s.world))] || null : null;
         setTimeout(() => arrive(p), (p.i / s.rate) * 1000);
       }
       ticker = setInterval(tick, 4);
@@ -674,6 +731,28 @@ async function crowdThread({ index, threads }) {
       people.filter((p) => p.slow && p.inWorld).forEach(stopAndGo);
       return {};
     },
+    /** Where everybody in the world arrived. */
+    where() {
+      return people.filter((p) => p.inWorld && !p.dropped).map((p) => ({ home: p.home, row: p.plot ? p.plot.row : null, at: p.at }));
+    },
+    /** Everybody at home on the square's ring sets off for it: out to their street, along it to Main Street, and on that to the square. */
+    gather({ ring, streets, square, mainStreetZ, mps }) {
+      for (const p of people.filter((q) => q.home && q.plot && q.plot.ring === ring && q.walk && !q.dropped)) {
+        const [at, street] = [p.walk.position(), streets[p.plot.row]];
+        const near = (m) => (Math.random() * 2 - 1) * m;
+        const route = [[street, at[1], at[2]], [street, square[1], mainStreetZ], [square[0], square[1], mainStreetZ]];
+        const plan = { path: "circle", center: [square[0] + near(8), square[1], square[2] + near(8)], radius: 3 + Math.random() * 10, speed: 1.4 + Math.random() * 2, route, routeSpeed: mps };
+        p.walk = SP.makeWalk(plan, at, clockS());
+        // The last time the relay put them back goes with them: it takes no step that does not know of it.
+        if (p.corrected) p.walk.corrected(p.corrected, at);
+        p.goes = true;
+      }
+      return {};
+    },
+    there() {
+      const going = people.filter((p) => p.goes);
+      return { going: going.length, there: going.filter((p) => p.there).length, dropped: people.filter((p) => p.dropped).length, corrections: sum(people.map((p) => p.corrections)) };
+    },
     phase({ name }) {
       const before = counts[phase];
       before.busy = performance.eventLoopUtilization(before.wait).utilization;
@@ -687,7 +766,7 @@ async function crowdThread({ index, threads }) {
       clearInterval(ticker);
       const out = {
         line: { asks, people: line.map((p) => ({ place: p.place ?? null, turn: !!p.turnAt, turnMs: p.turnMs ?? null, why: p.lineWhy || (p.turnAt && p.state !== "in" ? p.why || "still going in when the step ended" : null) })) },
-        counts: Object.fromEntries(PHASES.map((ph) => [ph, counts[ph]])),
+        counts: Object.fromEntries(Object.entries(counts).filter(([ph]) => ph !== "closing")),
         told: [...told],
         people: people.filter((p) => !p.turnAt).map((p) => ({ i: p.i, siteMs: p.siteMs ?? null, files: p.files || null, inLine: !!p.inLine, state: p.state, signedIn: !!p.signedIn, inWorld: p.inWorld, wentInAt: p.wentInAt ?? null, home: !!p.home, z: p.z ?? null, why: p.why, waitedMs: p.signedIn ? p.waited : null, signInMs: p.signInMs ?? null, joinMs: p.joinMs ?? null, httpMs: p.httpMs, httpBad: p.httpBad || null, puzzle: p.puzzle, corrections: p.corrections, resyncs: p.resyncs, stalls: p.slow ? p.stalls : null, missed: p.missed, dropped: p.dropped || null, holdBytes: p.holdBytes || 0, arrivalBytes: p.arrivalBytes || 0 })),
       };
@@ -781,18 +860,21 @@ function databaseMb(dbPath) {
   }
   return bytes / 1e6;
 }
-/** How long the relay takes to say it is well, ms, or null when it does not within 5 s. */
-function healthMs(port) {
+/** What the relay answers at `path`, and after how many ms; null when it does not within 5 s. */
+function askRelay(port, path) {
   return new Promise((resolve) => {
     const t = performance.now();
-    const req = http.get({ host: RAW.LOOPBACK, port, path: "/health", timeout: 5000 }, (res) => {
-      res.resume();
-      res.on("end", () => resolve(performance.now() - t));
+    const req = http.get({ host: RAW.LOOPBACK, port, path, timeout: 5000 }, (res) => {
+      const parts = [];
+      res.on("data", (b) => parts.push(b));
+      res.on("end", () => resolve({ status: res.statusCode, text: Buffer.concat(parts).toString("utf8"), ms: performance.now() - t }));
     });
     req.on("error", () => resolve(null));
     req.on("timeout", () => req.destroy());
   });
 }
+/** How long the relay takes to say it is well, ms, or null when it does not within 5 s. */
+const healthMs = async (port) => (await askRelay(port, "/health"))?.ms ?? null;
 
 // ── One step ──────────────────────────────────────────────────────────────────
 
@@ -851,7 +933,10 @@ async function runStep(n, opts, exe, crowd, say) {
     const begunAt = Date.now();
     const ship = opts.homes ? await SP.fetchShip(`http://${RAW.LOOPBACK}:${relay.port}`) : null;
     if (opts.homes && !ship) throw new Error("the relay names no ship, so nobody can have a home on it");
-    await crowd.ask("run", { n, port: relay.port, rate: opts.rate, world: opts.world, slow: opts.slow, homes: opts.homes, ship, standing: opts.standing, writers: opts.writers, front: opts.front, pages: opts.pages, oneAddress: opts.oneAddress });
+    const maps = opts.allRound || opts.toSquare ? await ringMaps(relay.port) : [];
+    const plots = opts.allRound ? homesAllRound(maps, opts.homes) : null;
+    if (plots && plots.length < opts.homes) throw new Error(`only ${plots.length} homes are free on this ship, and ${opts.homes} people want one: open more columns (data/ship/homes.ron)`);
+    await crowd.ask("run", { n, port: relay.port, rate: opts.rate, world: opts.world, slow: opts.slow, homes: opts.homes, plots, ship, standing: opts.standing, writers: opts.writers, front: opts.front, pages: opts.pages, oneAddress: opts.oneAddress });
     const deadline = t0 + (n / opts.rate) * 1000 + 2 * PATIENCE_MS + 5000;
     while (!crowd.settled && performance.now() < deadline && !over) await sleep(200);
     const arrivalS = (performance.now() - t0) / 1000;
@@ -864,6 +949,7 @@ async function runStep(n, opts, exe, crowd, say) {
     }
     phase = "hold";
     const saidBefore = relay.logText().length;
+    const arrivalSaid = relay.logText();
     await crowd.ask("phase", { name: "hold" });
     say(`${n} people: everyone has an answer after ${arrivalS.toFixed(0)} s; holding ${opts.hold} s`);
     const h0 = performance.now();
@@ -872,18 +958,39 @@ async function runStep(n, opts, exe, crowd, say) {
     const profile = opts.profile && !over ? profileOf(relay.pid, Math.min(20, opts.hold - 5)) : null;
     while (performance.now() - h0 < opts.hold * 1000 && !over) await sleep(200);
     const holdS = (performance.now() - h0) / 1000;
+    const saidByWay = relay.logText().length;
+    const way = [];
+    if (opts.toSquare && !over) {
+      const to = wayToSquare(maps[0], (await crowd.ask("where")).flat());
+      say(`${n} people: everybody at home sets off for the square at ${opts.toSquare} m/s`);
+      await crowd.ask("gather", { ...to, mps: opts.toSquare });
+      for (let left = MOST_SLICES, after = SLICES_AFTER; left > 0 && after > 0 && !over; left--) {
+        phase = `way ${way.length + 1}`;
+        const s0 = performance.now();
+        await crowd.ask("phase", { name: phase });
+        while (performance.now() - s0 < SLICE_S * 1000 && !over) await sleep(200);
+        const seen = await crowd.ask("there");
+        const all = (key) => sum(seen.map((s) => s[key]));
+        way.push({ name: phase, seconds: (performance.now() - s0) / 1000, going: all("going"), there: all("there"), dropped: all("dropped"), corrections: all("corrections") });
+        say(`${n} people: ${way.length * SLICE_S} s on the way, ${all("there")} of ${all("going")} are in the square`);
+        // Whoever lost their connection never gets there.
+        if (all("there") + all("dropped") >= all("going")) after--;
+      }
+    }
     phase = "closing";
     await crowd.ask("phase", { name: "closing" });
     const after = usageOf(relay.pid);
     const dbMb = databaseMb(relay.dbPath);
     const parts = await crowd.ask("finish");
     const log = relay.logText();
-    result = summarise({ n, opts, parts, samples, arrivalS, holdS, begunAt, before, after, dbBefore, dbMb, log, over });
+    result = summarise({ n, opts, parts, samples, arrivalS, holdS, begunAt, before, after, dbBefore, dbMb, log, over, way });
     result.looks = looks;
     const opened = parts.flatMap((p) => p.people).filter((p) => p.siteMs !== null).map((p) => p.siteMs).sort((a, b) => a - b);
     const files = parts.flatMap((p) => p.people).map((p) => p.files).filter(Boolean);
     if (opts.pages) result.site = { opened: opened.length, ms: { median: percentile(opened, 0.5), worst5: percentile(opened, 0.95) }, files: sum(files.map((f) => f.asked)), bad: sum(files.map((f) => f.bad)) };
-    result.world = worldTimes(log.slice(saidBefore));
+    result.world = worldTimes(log.slice(saidBefore, way.length ? saidByWay : undefined));
+    result.worldArrival = worldTimes(arrivalSaid);
+    result.worldWay = way.length ? worldTimes(log.slice(saidByWay)) : null;
     result.full = fullTimes(log, begunAt);
     result.profile = profile ? await profile : null;
   } finally {
@@ -893,6 +1000,18 @@ async function runStep(n, opts, exe, crowd, say) {
     await relay.stop();
   }
   return result;
+}
+
+/** The map of each of the ship's rings, as the page Your home draws it. */
+async function ringMaps(port) {
+  const maps = [];
+  for (;;) {
+    const said = await askRelay(port, `/api/ship/homes?ring=${maps.length}`);
+    if (!said || said.status !== 200) break;
+    maps.push(JSON.parse(said.text).map);
+  }
+  if (!maps.length) throw new Error("the relay shows no map of its ship's homes");
+  return maps;
 }
 
 /** Where the relay's processor time goes, for so many seconds: perf's own list, by function. Words when there is none. */
@@ -961,7 +1080,7 @@ function worldTimes(log) {
 }
 
 /** Everything one step measured, as plain numbers. Pure. */
-function summarise({ n, opts, parts, samples, arrivalS, holdS, begunAt, before, after, dbBefore, dbMb, log, over }) {
+function summarise({ n, opts, parts, samples, arrivalS, holdS, begunAt, before, after, dbBefore, dbMb, log, over, way = [] }) {
   const people = parts.flatMap((p) => p.people);
   const inside = people.filter((p) => p.state === "in");
   const walkers = people.filter((p) => p.inWorld);
@@ -1010,6 +1129,7 @@ function summarise({ n, opts, parts, samples, arrivalS, holdS, begunAt, before, 
       relayCores: { mean: cores.length ? sum(cores) / cores.length : null, most: cores.length ? Math.max(...cores) : null },
       healthMs: { median: percentile(health.filter((v) => v !== null && v !== undefined), 0.5), worst5: percentile(health.filter((v) => v !== null && v !== undefined), 0.95), unanswered: health.filter((v) => v === null).length },
       crowdBusy: Math.max(...counts.map((c) => c.busy ?? 0)),
+      memoryMb: Math.max(...ss.map((s) => s.rssMb ?? 0)),
     };
   };
   const list = (key) => people.map((p) => p[key]).filter((v) => typeof v === "number");
@@ -1054,6 +1174,7 @@ function summarise({ n, opts, parts, samples, arrivalS, holdS, begunAt, before, 
     joinMs: { median: percentile(list("joinMs"), 0.5), worst5: percentile(list("joinMs"), 0.95) },
     arrival: phaseOf("arrival", arrivalS + 2),
     hold: phaseOf("hold", holdS),
+    way: way.map((s) => ({ ...s, ...phaseOf(s.name, s.seconds) })),
     resyncs: sum(people.map((p) => p.resyncs)),
     skippedMessages: sum(behind),
     memoryMb: { empty: before ? before.rssMb : null, most: after ? Math.max(after.peakMb, ...rss) : rss.length ? Math.max(...rss) : null },
@@ -1123,6 +1244,19 @@ function afterSeconds(wentIn, wholeS) {
   return Array.from({ length: Math.ceil(wholeS / every) }, (_, i) => (i + 1) * every).map((at) => [at, wentIn.filter((s) => s <= at).length]);
 }
 
+/** The way to the square, piece by piece: how many are there, and how late movement, chat and the relay's own answer are by then. Pure. */
+function wayTable(s) {
+  const three = (d) => `${nf(d.median)} / ${nf(d.worst5)} / ${nf(d.worst1)}`;
+  return [
+    "",
+    `**${s.people} people on their way to one square** (position age, ms: median / latest 5% / latest 1%)`,
+    "",
+    "| After, s | In the square | Position age there | Position age on the way | Chat line, ms | /health, ms | Relay cores | Mbit/s | Relay memory, MB | Lost their connection | Put back so far | The crowd's own threads |",
+    "|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ...s.way.map((w, i) => `| ${nf(sum(s.way.slice(0, i + 1).map((q) => q.seconds)))} | ${w.there} of ${w.going} | ${three(w.squareDelayMs)} | ${three(w.homeDelayMs)} | ${pair(w.chatDelayMs)} | ${pair(w.healthMs)}${w.healthMs.unanswered ? ` (${w.healthMs.unanswered} unanswered)` : ""} | ${nf(w.relayCores.mean, 2)} | ${nf(w.mbitPerS, 1)} | ${nf(w.memoryMb)} | ${w.dropped} | ${w.corrections} | ${nf(w.crowdBusy * 100)}% |`),
+  ];
+}
+
 function report(steps, about) {
   const rows = [
     "| People | Let in / in the world | Sign-in wait on the relay, ms (median / slowest 5%) | Position age, ms (median / latest 5%) | Each other person seen, times a second | To each person, KB/s | From the relay, Mbit/s | Sent during the arrival, MB | Relay's processor, cores | Relay's memory, MB | Database grew, MB | Times messages were skipped | Crowd busy |",
@@ -1149,6 +1283,7 @@ function report(steps, about) {
     lines.push(`  - most of the hold's bytes: ${top("hold")}`);
     lines.push(`  - asked for a puzzle: ${s.askedPuzzle}; pages read in ${pair(s.pagesMs)} ms${s.pagesMs.bad ? ` (${s.pagesMs.bad} not answered 200)` : ""}; joined the world in ${pair(s.joinMs)} ms; chat lines took ${pair(s.hold.chatDelayMs)} ms (${s.hold.chatLines} arrived); /health answered in ${pair(s.hold.healthMs, 1)} ms; corrections ${s.corrections}; memory empty ${nf(s.memoryMb.empty)} MB`);
   }
+  for (const s of steps.filter((q) => q.way && q.way.length)) lines.push(...wayTable(s));
   for (const s of steps.filter((q) => q.site)) lines.push(`- the website opened for ${s.site.opened} of ${s.people}, whole after ${pair(s.site.ms)} ms; ${s.site.bad} of its ${s.site.files} files did not come`);
   for (const s of steps.filter((q) => q.looks && q.looks.length)) {
     for (const ph of ["arrival", "hold"]) {
@@ -1158,9 +1293,9 @@ function report(steps, about) {
       if (l.length) lines.push(`- ${s.people} people, ${ph}: somebody new opened the website ${l.length} times: ${Object.entries(said).map(([w, k]) => `${k} x ${w}`).join(", ")}, ${nf(percentile(l.map((x) => x.ms).sort((a, b) => a - b), 0.5))} ms in the middle`);
     }
   }
-  for (const s of steps.filter((q) => q.world)) {
-    lines.push("", `**${s.people} people: the shared world's lock and what is done under it** (${nf(s.world.seconds)} s of the hold)`, "", "| What | Times a second | ms of each second | Middle, ms | Slowest hundredth, ms | Longest, ms |", "|---|---|---|---|---|---|");
-    const most = Object.entries(s.world.rows).sort((a, b) => b[1].msASecond - a[1].msASecond).slice(0, 26);
+  for (const [s, world, when] of steps.flatMap((q) => [[q, q.worldArrival, "the arrival"], [q, q.world, "the hold"], [q, q.worldWay, "the way to the square"]]).filter(([, w]) => w)) {
+    lines.push("", `**${s.people} people: the shared world's lock and what is done under it** (${nf(world.seconds)} s of ${when})`, "", "| What | Times a second | ms of each second | Middle, ms | Slowest hundredth, ms | Longest, ms |", "|---|---|---|---|---|---|");
+    const most = Object.entries(world.rows).sort((a, b) => b[1].msASecond - a[1].msASecond).slice(0, 26);
     for (const [name, r] of most) lines.push(`| ${name} | ${nf(r.aSecond, 1)} | ${nf(r.msASecond, 1)} | ${nf(r.median, 3)} | ${nf(r.worst1, 2)} | ${nf(r.most, 1)} |`);
     if (s.profile) lines.push("", "<details><summary>Where the relay's processor time goes</summary>", "", "```", s.profile, "```", "</details>");
   }
@@ -1216,7 +1351,7 @@ async function main() {
   console.log("\n" + report(steps, about));
 }
 
-module.exports = { whoseTime, fullTimes, parseOptions, kindOf, agesIn, binOf, msOf, binPercentile, percentile, troubles, summarise, worldTimes, slowLines, hasHome, homesOf, report, addressOf, nameOf, BINS, LIVE_FREE_MB };
+module.exports = { whoseTime, fullTimes, parseOptions, kindOf, agesIn, binOf, msOf, binPercentile, percentile, troubles, summarise, worldTimes, slowLines, hasHome, homesOf, homesAllRound, wayToSquare, wayTable, report, addressOf, nameOf, BINS, LIVE_FREE_MB };
 
 if (!isMainThread && workerData && workerData.loadTestCrowd) crowdThread(workerData.loadTestCrowd);
 else if (require.main === module) {
