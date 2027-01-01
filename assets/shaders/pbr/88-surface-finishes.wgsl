@@ -279,8 +279,11 @@ var<private> g_cone: vec4<f32> = vec4<f32>(0.0, 1.0, 0.0, 0.0);
 // What of the light its own face keeps from a place comes to it off the skin beside, by colour (SKIN_BESIDE of the skin's own).
 var<private> g_beside: vec3<f32> = vec3<f32>(0.0);
 var<private> g_cone_cos: f32 = -2.0;
-// A lamp's shade is looked up this far on toward it: nearer than that the cone knows.
-var<private> g_self_out: f32 = 0.0;
+// WHERE THE TOLD SHADE ENDS, on the chest and the back, the pictures take over: both answers are worked out in full and then mixed by
+// the share. (Until 2027-01-01 the share moved the place the picture was asked about, so at one share it came out past the jaw all at once: dark
+// islands with hard edges on a chest far too light, BUG-NEW.) Ways that lean apart within a triangle are a little short between its
+// corners: from this long on it is all told.
+const SKIN_ALL: f32 = 0.85;
 // The light in a fold has been on skin before and is redder for it.
 var<private> g_fold: vec3<f32> = vec3<f32>(1.0);
 
@@ -293,9 +296,8 @@ fn skin_told(told: vec4<f32>) -> bool {
     if (long <= 0.01 || off || (material.finish[0].x != FINISH_SKIN && !eye)) {
         return false;
     }
-    g_cone = vec4<f32>(normalize((obj_model() * vec4<f32>(told.yzw, 0.0)).xyz), min(long, 1.0));
+    g_cone = vec4<f32>(normalize((obj_model() * vec4<f32>(told.yzw, 0.0)).xyz), min(long / SKIN_ALL, 1.0));
     g_cone_cos = told.x;
-    g_self_out = SKIN_SELF * g_cone.w;
     return true;
 }
 
@@ -308,14 +310,19 @@ fn skin_inside(told: vec4<f32>) -> f32 {
 const SKIN_BESIDE: f32 = 0.5;
 
 // How much of a light in the way `l` gets past the face to this place, by colour: under the skin it goes on into the shade, the
-// red furthest.
+// red furthest. For a light whose picture is asked about from SKIN_SELF on.
+fn skin_cone(l: vec3<f32>) -> vec3<f32> {
+    let edge = vec3<f32>(SKIN_EDGE) + g_soft;
+    let seen = smoothstep(vec3<f32>(g_cone_cos) - edge, vec3<f32>(g_cone_cos) + edge, vec3<f32>(dot(g_cone.xyz, l)));
+    return mix(seen, vec3<f32>(1.0), g_beside);
+}
+
+// The same for a light without a picture: as much of it as is told.
 fn skin_sees(l: vec3<f32>) -> vec3<f32> {
     if (g_cone.w <= 0.0) {
         return vec3<f32>(1.0);
     }
-    let edge = vec3<f32>(SKIN_EDGE) + g_soft;
-    let seen = smoothstep(vec3<f32>(g_cone_cos) - edge, vec3<f32>(g_cone_cos) + edge, vec3<f32>(dot(g_cone.xyz, l)));
-    return mix(vec3<f32>(1.0), mix(seen, vec3<f32>(1.0), g_beside), g_cone.w);
+    return mix(vec3<f32>(1.0), skin_cone(l), g_cone.w);
 }
 
 // How much it sees of all round it, each way by how squarely the light from there falls on it.
@@ -360,7 +367,7 @@ fn skin_strip(p: vec3<f32>, color: vec3<f32>, n: vec3<f32>, v: vec3<f32>, albedo
         let s = mix(s0, s1, (f32(k) + 0.5) / f32(SKIN_STRIP));
         let c = sqrt(max(1.0 - s * s, 0.0));
         let l = normalize(up * c + along * s + side * select(-1.0, 1.0, (k & 1) == 1));
-        soft = soft + soft_edge(dot(n + g_soft_lean, l), g_soft) * skin_sees(l);
+        soft = soft + soft_edge(dot(n + g_soft_lean, l), g_soft) * skin_cone(l);
         floor_gets = floor_gets + c;
     }
     let whole = max(0.5 * (asin(s1) - asin(s0) + s1 * sqrt(max(1.0 - s1 * s1, 0.0)) - s0 * sqrt(max(1.0 - s0 * s0, 0.0))), 1.0e-3);

@@ -13531,6 +13531,24 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
 
+## BUG-NEW: dark islands with hard edges on people's chest and neck (FIXED 2027-01-01, found 2027-01-01)
+
+**Symptom:** aboard, from close by, skin between a neckline and the throat lay in hard-edged dark islands of 1 to 2 cm, with skin far too light for its place
+between them (People and clothes; `images/people/2027-01-01_shadow-triangles-at-a-collar.png` and `2027-01-01 dark patches on the skin at
+a neckline, its own shade on and off.png`: gone with the showcase's `skin_light` 0, where the whole chest lies in the head's shade).
+
+**Cause:** two, both in the shade a head's skin is told (`crates/humanity-animation/src/skin_light.rs`).
+
+1. It ends on the chest, 29 to 38 cm from the middle of the head, and the shadow picture takes over. The share of it also moved the place the picture
+   was asked about, 30 cm times the share toward the light. From some share on that place was past the jaw: there the chest got up to 0.7
+   of the light in full shade, and a hair further on none. Within a triangle the share dips, so that edge ran round single corners.
+2. The skin is drawn on for up to 4 cm under a collar. A corner there sees nothing but cloth, and darkened the whole triangle that comes out
+   from under it. (Found in a model of one collar; not what the second picture shows.)
+
+**Fix:** where the told shade ends, both answers are worked out in full and mixed, for the ship's light and for lamps
+(`assets/shaders/pbr/80-fragment-shared.wgsl`, `face_part`); and a corner with cloth less than a centimetre over it is told what the corners beside it
+in the open see (`beside_the_cloth`). Tests: `a_chest_below_a_jaw_is_shaded_evenly_where_the_told_shade_ends`, `skin_is_lit_up_to_the_cloth_over_it`.
+
 ## BUG-900: Two of the town's people stood in one spot at the top of the station's stair (fixed 2026-12-31)
 
 - **Seen**: `nobody_stands_in_a_wall_or_in_another_person` went red on GitHub with the doors plan's doors in the town ("1126 (errand 4) and 5382
