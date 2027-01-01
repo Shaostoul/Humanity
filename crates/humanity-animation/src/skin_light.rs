@@ -16,12 +16,25 @@ use glam::Vec3;
 use crate::hair_light::Triangle;
 
 /// As far as this a face shades itself; past it the shadow pictures do. LOCKSTEP with SKIN_SELF in pbr/88-surface-finishes.wgsl.
-pub const SELF_M: f32 = 0.3;
+pub const SELF_M: f32 = 0.36;
+/// Where the told shade ends, low on the neck, this much further. LOCKSTEP with SKIN_LOWER there.
+pub const LOWER_M: f32 = 0.14;
+/// From this share on a point goes by its cone alone. LOCKSTEP with SKIN_ALL there.
+const ALL_TOLD: f32 = 0.85;
+
+/// How far a point with this share of its cone counts by it, and from how far on the shadow pictures answer for it: past the whole
+/// head, which stands the further over a point the lower that is. (30 cm for every point, until 2027-01-01, came out within the crown for the pit of
+/// the neck: no light from ahead and behind arrived there either, and a green patch with a hard edge lay under the throat, BUG-NEW-4.)
+/// LOCKSTEP with `skin_reach` there.
+pub fn reach(share: f32) -> f32 {
+    SELF_M + (1.0 - (share / ALL_TOLD).clamp(0.0, 1.0)) * LOWER_M
+}
+
 /// How soft the cone's edge is, in the cosine. LOCKSTEP with SKIN_EDGE in pbr/88-surface-finishes.wgsl.
 pub const EDGE: f32 = 0.25;
 /// Round the middle of the head this far every point has its cone, and by `NONE_M` none has any more: it ends on the neck, under the chin, where
-/// it is dark either way. (Until 2027-01-01 it went on over the chest. From there the top of the head is further than `SELF_M`, and one cone
-/// cannot tell of a head that stands free before the sky: the picture, asked from within the head on, drew pale patches there, BUG-NEW-4.)
+/// it is dark either way. (Until 2027-01-01 it went on over the chest, from where one cone cannot tell of a head that stands free before the sky:
+/// pale patches, BUG-NEW-4.)
 const ALL_M: f32 = 0.17;
 const NONE_M: f32 = 0.24;
 /// Points this much further are asked too, only for how wide: between a corner that knows and one that does not the numbers mean nothing.
@@ -141,8 +154,8 @@ fn cone(seen: &[(Vec3, f32, f32)]) -> (Vec3, f32) {
     (way, cosine)
 }
 
-/// The cones of these points (each with the way it faces), among what is solid, what is cloth and what is hair.
-pub fn cones(points: &[(Vec3, Vec3)], solid: Vec<Triangle>, cloth: Vec<Triangle>, hair: &[(Triangle, f32)]) -> Vec<(Vec3, f32)> {
+/// The cones of these points (each with the way it faces), among what is solid, what is cloth and what is hair, as `far` from each as that says.
+pub fn cones(points: &[(Vec3, Vec3)], far: &dyn Fn(Vec3) -> f32, solid: Vec<Triangle>, cloth: Vec<Triangle>, hair: &[(Triangle, f32)]) -> Vec<(Vec3, f32)> {
     let (boxes, cloth) = (Boxes::new(solid), Boxes::new(cloth));
     let hair = crate::hair_light::Grid::new(hair, &[]);
     let ways: [Vec3; WAYS] = crate::hair_light::ways();
@@ -151,11 +164,11 @@ pub fn cones(points: &[(Vec3, Vec3)], solid: Vec<Triangle>, cloth: Vec<Triangle>
         .iter()
         .map(|&(p, n)| {
             seen.clear();
-            let from = p + n * OFF_M;
+            let (from, far) = (p + n * OFF_M, far(p));
             for way in ways {
                 let faces = n.dot(way);
                 if faces > 0.0 {
-                    let hidden = boxes.anything(from, way, SELF_M) || cloth.anything(p + way * CLOTH_M, way, SELF_M - CLOTH_M);
+                    let hidden = boxes.anything(from, way, far) || cloth.anything(p + way * CLOTH_M, way, far - CLOTH_M);
                     let mut left = if hidden { 0.0 } else { 1.0 };
                     if left > 0.0 {
                         left = hair.as_ref().map_or(1.0, |h| h.left(p, way));
@@ -187,7 +200,7 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body:
         q.indices
             .chunks_exact(3)
             .map(move |t| [t[0], t[1], t[2]].map(|i| Vec3::from(q.vertices[i as usize].position)))
-            .filter(move |t: &Triangle| t.iter().any(|p| p.distance(middle) < NONE_M + SELF_M))
+            .filter(move |t: &Triangle| t.iter().any(|p| p.distance(middle) < NONE_M + reach(0.0)))
     };
     let (mut hair, mut solid, mut cloth) = (Vec::new(), Vec::new(), Vec::new());
     for (k, part) in mesh.parts.iter().enumerate().take(mesh.model.primitives.len()) {
@@ -244,7 +257,7 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body:
         );
         told.push((k, Vec::with_capacity(vertices.len())));
     }
-    let cones = cones(&points, solid, cloth, &hair);
+    let cones = cones(&points, &|p| reach(share(p)), solid, cloth, &hair);
     for ((k, told), at) in told.iter_mut().zip(&which) {
         for (v, &i) in mesh.model.primitives[*k].vertices.iter().zip(at) {
             let part = share(stands(*k, v).0);
@@ -291,7 +304,7 @@ mod tests {
             let (behind, up) = (Vec3::new(0.0, s, -c), Vec3::new(0.0, c, s));
             let at = |x: f32, y: f32| behind * 0.002 + Vec3::X * x + up * y;
             let neck = vec![[at(-3.0, -3.0), at(3.0, -3.0), at(3.0, 3.0)], [at(-3.0, -3.0), at(3.0, 3.0), at(-3.0, 3.0)]];
-            let (way, cosine) = cones(&[(Vec3::ZERO, n)], neck, Vec::new(), &[])[0];
+            let (way, cosine) = cones(&[(Vec3::ZERO, n)], &|_| SELF_M, neck, Vec::new(), &[])[0];
             let (mut sees, mut all) = (0.0, 0.0);
             for i in 0..4000 {
                 let y = 1.0 - 2.0 * (i as f32 + 0.5) / 4000.0;
@@ -322,7 +335,7 @@ mod tests {
     fn a_cheek_sees_past_the_nose() {
         let up = Vec3::Y;
         let points: Vec<(Vec3, Vec3)> = (0..12).map(|k| (Vec3::new(0.021 + 0.006 * k as f32, 0.0, 0.0), up)).chain([(Vec3::new(0.19, 0.0, 0.0), up)]).collect();
-        let cones = cones(&points, nose(), Vec::new(), &[]);
+        let cones = cones(&points, &|_| SELF_M, nose(), Vec::new(), &[]);
         let low = |x: f32| Vec3::new(x, 0.5, 0.0).normalize();
         let (way, cosine) = cones[0];
         assert!(way.x > 0.1, "beside the nose it is open toward {way}");
@@ -355,11 +368,11 @@ mod tests {
             vec![[a, b, c], [a, c, d]]
         };
         let light = Vec3::new(-1.0, 1.0, 0.0).normalize();
-        for (i, (way, cosine)) in cones(&points, Vec::new(), sheet(0.004), &[]).into_iter().enumerate() {
+        for (i, (way, cosine)) in cones(&points, &|_| SELF_M, Vec::new(), sheet(0.004), &[]).into_iter().enumerate() {
             assert!(sees(way, cosine, light) > 0.95, "corner {i}: {} of the light", sees(way, cosine, light));
         }
         // A brim that stands off keeps its shade.
-        let (way, cosine) = cones(&points, Vec::new(), sheet(0.05), &[])[0];
+        let (way, cosine) = cones(&points, &|_| SELF_M, Vec::new(), sheet(0.05), &[])[0];
         assert!(sees(way, cosine, Vec3::Y) < 0.1, "under a brim {} of the light", sees(way, cosine, Vec3::Y));
     }
 
@@ -373,7 +386,7 @@ mod tests {
         let point = [(Vec3::ZERO, Vec3::Y)];
         let left = |layers: usize| {
             let hair: Vec<(Triangle, f32)> = (0..layers).flat_map(|k| sheet(0.02 + 0.004 * k as f32)).collect();
-            let (way, cosine) = cones(&point, Vec::new(), Vec::new(), &hair)[0];
+            let (way, cosine) = cones(&point, &|_| SELF_M, Vec::new(), Vec::new(), &hair)[0];
             sees(way, cosine, Vec3::Y)
         };
         let (one, six) = (left(1), left(6));

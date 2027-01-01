@@ -13631,8 +13631,14 @@ a neckline, its own shade on and off.png`: gone with the showcase's `skin_light`
 **Fix:** where the told shade ends, both answers are worked out in full and mixed, for the ship's light and for lamps
 (`assets/shaders/pbr/80-fragment-shared.wgsl`, `face_part`). That left soft pale patches on the chest and dark teeth beside a hem (People and clothes, the same day).
 So the told shade now ends on the neck, where it is dark either way, and the chest lies in the picture's alone (`ALL_M`, `NONE_M`); and cloth within a centimetre and a
-half of a corner is left to the screen's own shade (`CLOTH_M`).
-Tests: `a_chest_below_a_jaw_is_shaded_evenly_where_the_told_shade_ends`, `skin_is_lit_up_to_the_cloth_over_it`. Not seen in the game yet.
+half of a corner is left to the screen's own shade (`CLOTH_M`). Seen in the game by People and clothes, 2027-01-01: the islands and the teeth are gone.
+
+**What was left then, and its mend (the same day):** a greenish patch with a hard edge under the throat, in the town by day; gone with `skin_light` 0, still there with the
+head's own view, the near shade or the rooms' light off. Skin that is told its shade asks the shadow picture once for the whole strip of light, from 30 cm
+further up, past the face. For the pit of the neck that place is still within the crown, so none of the strip arrived, not even what comes from ahead and behind, and
+only the lawns' light was left. It is asked from past the whole head now, 36 cm up, and up to 50 cm for the lowest points, and the cone counts exactly as far (`reach`,
+`skin_reach`). Not seen in the game yet.
+Tests: `a_chest_below_a_jaw_is_shaded_evenly_where_the_told_shade_ends`, `skin_is_lit_up_to_the_cloth_over_it`, `told_skin_asks_the_shadow_pictures_past_its_own_head`.
 
 ## BUG-900: Two of the town's people stood in one spot at the top of the station's stair (fixed 2026-12-31)
 
