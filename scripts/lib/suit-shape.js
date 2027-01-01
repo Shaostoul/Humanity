@@ -284,4 +284,4 @@ function make(srcDir) {
   return { src, verts, rows, spanned: [...spanned].sort((a, b) => a - b), faces, hidden: deep.flatMap((h, i) => (h ? [i] : [])) };
 }
 
-module.exports = { make, source, insideHem, pack, unpack, placeRow, THICK, WAIST, MID, sub, add, mul, dot, len, norm, cross, clamp01 };
+module.exports = { make, source, span, combine, insideHem, pack, unpack, placeRow, THICK, WAIST, MID, sub, add, mul, dot, len, norm, cross, clamp01 };

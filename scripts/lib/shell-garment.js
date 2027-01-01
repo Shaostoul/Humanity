@@ -111,11 +111,11 @@ function bin({ src: { X, shared }, points, drawn, faces, hidden }) {
 
 
 /** One garment's row. */
-const row = ({ id, kind, dir, size, colour, covers }) => `        (
+const row = ({ id, kind, dir, size, colour, covers, tags = ['suit'] }) => `        (
             id: "${id}", kind: ${kind}, file: "${dir}/${id}.bin",
             texture: "${dir}/${id}.dds", texture_px: ${size}, art_px: ${size}, normal_map: false, luma: ${(0.2126 * colour[0] + 0.7152 * colour[1] + 0.0722 * colour[2]).toFixed(3)},
             colour: (${colour.map((x) => x.toFixed(3)).join(', ')}), roughness: 0.5, alpha: false, two_sided: false,
-            covers: [${covers.map((c) => `"${c}"`).join(', ')}], tags: ["suit"],
+            covers: [${covers.map((c) => `"${c}"`).join(', ')}], tags: [${tags.map((t) => `"${t}"`).join(', ')}],
         ),
 `;
 

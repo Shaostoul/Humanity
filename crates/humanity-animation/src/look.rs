@@ -179,7 +179,7 @@ struct GarmentsFile {
 /// them, the second cuts of `cuts.ron`, in the library's order. `text`: a file of data/characters, read.
 pub fn read_garment_defs(text: &dyn Fn(&str) -> Result<String, String>, cuts: &crate::cuts::Cuts) -> Result<Vec<GarmentDef>, String> {
     let mut all = crate::parse_ron::<GarmentsFile>(&text("garments.ron")?, "data/characters/garments.ron")?.garments;
-    for own in ["helmets.ron", "gloves_boots.ron"] {
+    for own in ["helmets.ron", "gloves_boots.ron", "swimwear.ron"] {
         all.extend(crate::parse_ron::<GarmentsFile>(&text(own)?, &format!("data/characters/{own}"))?.garments);
     }
     for c in &cuts.as_made {
@@ -639,6 +639,12 @@ impl Garment {
         self.def.kind != GarmentKind::Suit && self.def.tags.iter().any(|t| t == "suit")
     }
 
+    /// Does it lie on the skin itself, a blend of the same points the skin is drawn from (swimwear): then its own file says which skin
+    /// it hides, and the skin beside it stays bare skin, as fine as anywhere.
+    pub fn skin_tight(&self) -> bool {
+        self.def.tags.iter().any(|t| t == "skin_tight")
+    }
+
     /// Is it worn at the end of a limb, under what is worn over the limb: a shoe or a glove?
     pub fn ends_a_limb(&self) -> bool {
         matches!(self.def.kind, GarmentKind::Shoes | GarmentKind::Gloves)
@@ -656,7 +662,7 @@ impl Garment {
             // (The eyeballs lie in no region: a closed helmet hides them with the head. What seals hides all it lists: the end of a
             // forearm or a shin under its cuff too, where the suit goes on inside it and may not be left out as covered.)
             let region = regions.get(vi as usize).copied().unwrap_or(255);
-            if self.covers.contains(&region) || self.seals() || (region == 255 && self.closes_the_head()) {
+            if self.covers.contains(&region) || self.seals() || self.skin_tight() || (region == 255 && self.closes_the_head()) {
                 hidden[vi as usize] = true;
             }
         }

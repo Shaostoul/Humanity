@@ -136,7 +136,7 @@ The operator: "We'll just have everyone wearing a skin tight spacesuit without a
 and under everything else. Nobody is ever drawn barer than in a swimsuit, in no page, picture or test, and a child is always in
 ordinary clothes. (Until 2026-12-29 the rule was: bare nowhere from the neck to the wrists and the ankles. The operator: "We're not
 making porn. A swim suit is acceptable attire. If we see the skin and it looks right then we know anything we put on top should
-look right too." The swimsuit is not built yet.)
+look right too." The swimwear: "Swimwear", below.)
 
 - **What it stands for:** a suit that presses with stretch cloth in place of air, which is real research (sources below).
   From the skin out: a soft knit with flat seams; pads where the body curves inward; the squeeze layer, a stretch net with
@@ -202,6 +202,20 @@ names looks that go on together ("Sealed suit"); the wardrobe lists them first. 
 close up, walking (the female body) and by lamplight; eight of them on the square cost about 1 ms a picture, less than eight people in
 clothes (2 ms and more). Not tried yet: the wardrobe's one press. Known: on the male body a few specks of the suit show at the helmet's
 collar from close by. Next: taking the helmet off by hand, and "no look yet" for newcomers.
+
+### Swimwear (written 2026-12-31; not seen in the game yet)
+
+Code and data: `scripts/gen-swimwear.js`, `data/characters/swimwear.ron`, `assets/models/characters/swim/`,
+`Garment::skin_tight` in `crates/humanity-animation/src/look.rs`. A one-piece swimsuit with wide straps and short legs, and swim shorts
+from under the navel to the middle of the thigh: plain, dark, for adults. A body is judged in them.
+
+- **It lies on the skin at every shape.** Bare skin is drawn as a smooth surface through MakeHuman's points ("A finer body", below). Each
+  point of the cloth is a fixed blend of those points, the one that gives its place on that smooth surface, then 1.6 mm out. No slider
+  and no better base body needs it made again.
+- **The cut is a formula** (`CUT`: above 0 is cloth, 0 its hem), and the cloth is cut along it, so a hem is a line and not steps of faces.
+- **It hides what its file lists,** every point whose faces all lie 4 mm inside the hems, and covers no region whole. A region that is
+  covered whole is drawn as made, not finer, and his chest above his shorts would be.
+- Across the seat and between the legs the cloth is pulled straight, less so towards a hem, where skin is drawn close under it.
 
 ## Layers: everything worn or held (first rows built 2026-12-24)
 

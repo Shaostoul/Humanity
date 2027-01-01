@@ -251,7 +251,9 @@ function keptBones() {
 }
 
 // ── The build ─────────────────────────────────────────────────────────────
-function build(src) {
+/** `moved`, by body: how far each base point goes from MakeHuman's own shape (metres, x y z by x y z), for a better figure on the
+ * same points. Its skin is drawn as it is: no shirt is smoothed over it. */
+function build(src, moved = {}) {
   const text = readSources(src);
   const obj = parseObj(text['3dobjs/base.obj']);
   const skel = JSON.parse(text['rigs/default.mhskel']);
@@ -375,7 +377,7 @@ function build(src) {
       if (len(mean(d, groundVerts)) > 1e-6) throw new Error(`target ${t.name} moves the ground helper`);
       return d;
     });
-    bodies[g] = makeBody(g, { obj, skel, shape, deltas, groundY, groupVerts, joints, jointIndex, keptParent, skinOf, bodyFaces, faceRegion, quadTris });
+    bodies[g] = makeBody(g, { obj, skel, shape, deltas, groundY, groupVerts, joints, jointIndex, keptParent, skinOf, bodyFaces, faceRegion, quadTris, moved: moved[g] });
   }
   // What both bodies share (see THE BASE FILES in the header): the raw base mesh in metres with
   // the feet on the ground helper, and each kept joint's vertex list.
@@ -573,9 +575,9 @@ const EYE_RINGS = [[0, 'pupil'], [8, 'pupil'], [14, 'iris'], [25, 'iris'], [32, 
 const EYE_SEGMENTS = 20;
 
 function makeBody(gender, ctx) {
-  const { obj, shape, deltas, groundY, groupVerts, joints, jointIndex, keptParent, skinOf, bodyFaces, faceRegion, quadTris, skel } = ctx;
+  const { obj, shape, deltas, groundY, groupVerts, joints, jointIndex, keptParent, skinOf, bodyFaces, faceRegion, quadTris, skel, moved } = ctx;
   const toM = (p) => [p[0] * DM, (p[1] - groundY) * DM, p[2] * DM];
-  const P = shape.map(toM);
+  const P = shape.map(toM).map((p, i) => (moved ? add(p, [moved[i * 3], moved[i * 3 + 1], moved[i * 3 + 2]]) : p));
   const D = deltas.map((d) => d.map((v) => mul(v, DM)));
   // Every base vertex at the body's own shape, before the shirt is smoothed (the base file).
   const P0 = P.map((p) => p.slice());
@@ -596,7 +598,7 @@ function makeBody(gender, ctx) {
       if (faceRegion[fi] !== 'shirt') allShirt[f.v[k]] = false;
     }
   });
-  for (let step = 0; step < SHIRT_SMOOTH_STEPS; step++) {
+  for (let step = 0; step < (moved ? 0 : SHIRT_SMOOTH_STEPS); step++) {
     const factor = step % 2 === 0 ? 0.5 : -0.53;
     const next = P.slice(0, BODY_VERTS).map((p, i) => {
       if (!allShirt[i] || near[i].size === 0) return p;
@@ -1100,4 +1102,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { build, TARGETS, MATERIALS, regionOfBone, unorm16, COVER_REGIONS, DEFAULT_SRC, readSourcesChecked: readSources, gitBlobSha1, Bin };
+module.exports = { build, writeBody, writeBase, TARGETS, MATERIALS, regionOfBone, unorm16, COVER_REGIONS, DEFAULT_SRC, readSourcesChecked: readSources, gitBlobSha1, Bin };
