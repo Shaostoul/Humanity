@@ -72,6 +72,9 @@ fn details_sorts_by_a_heading_folders_first() {
 #[test]
 fn pictures_shows_them_across_as_asked_each_with_its_type() {
     let dir = folder("views_grid");
+    for i in 1..=8 {
+        std::fs::write(dir.join(format!("z-{i}.txt")), b"further down").unwrap();
+    }
     memory::with(|m| {
         m.view = memory::PickerView::Pictures;
         m.across = Some(2);
@@ -79,17 +82,19 @@ fn pictures_shows_them_across_as_asked_each_with_its_type() {
     let ctx = crate::gui::headless::context();
     let mut state = FilePickerState::new(&[], 0).starting_in(Some(dir.to_path_buf()));
     let mut out = None;
+    // Tall enough for two rows however long the folder's own path is: a long one is written on two lines and moves the list down
+    // (2026-12-31: at 900 points the second row was gone where the tests' folder has a longer path).
     for _ in 0..4 {
-        out = Some(picker_frames(&ctx, &mut state, Vec::new()).0);
+        out = Some(picker_frames_on(&ctx, &mut state, Vec::new(), 1100.0).0);
     }
     let t = texts(out.as_ref().unwrap());
     let at = |name: &str| t.iter().find(|(s, _)| s == name).map(|(_, r)| *r).unwrap_or_else(|| panic!("{name} is drawn: {:?}", t.iter().map(|x| &x.0).collect::<Vec<_>>()));
-    // Folders first: trips, a-dawn on the first row; b-noon, c-dusk on the second; notes.txt third.
+    // Folders first: trips, a-dawn on the first row; b-noon, c-dusk on the second; notes.txt third, and the last of the others on the seventh.
     let (trips, dawn, noon) = (at("trips"), at("a-dawn.png"), at("b-noon.png"));
     assert!((trips.top() - dawn.top()).abs() < 2.0 && dawn.left() > trips.left(), "two across: the first two side by side");
     assert!(noon.top() > dawn.top() + 40.0, "two across: the third starts a new row");
     assert!(t.iter().filter(|(s, _)| s == "Picture").count() >= 3 && t.iter().any(|(s, _)| s == "Folder"), "each cell on screen shows its type");
-    assert!(!t.iter().any(|(s, _)| s == "notes.txt"), "a row below the visible part is not drawn (nor its preview read)");
+    assert!(!t.iter().any(|(s, _)| s == "z-8.txt"), "a row below the visible part is not drawn (nor its preview read)");
     let half = dawn.left() - trips.left();
 
     memory::with(|m| m.across = Some(1));
