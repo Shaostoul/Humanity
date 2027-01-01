@@ -6638,13 +6638,19 @@ fn snapshot_donate() {
             crate::gui::pages::donate::draw(ctx, theme, state);
         });
     }
-    // The wish that opens into its parts.
-    for (name, width, height) in [("donate_dream_pc", 1280, 5200), ("donate_dream_pc_phone", 412, 16000)] {
-        render_page_png(name, width, height, |ctx, theme, state| {
-            crate::gui::pages::wish_parts::set_opened(ctx, Some("dream-pc"));
-            crate::gui::pages::donate::draw(ctx, theme, state);
-        });
-    }
+    // The wish that opens into its parts; on a phone by itself, since the whole page is taller than a picture can be.
+    render_page_png("donate_dream_pc", 1280, 5200, |ctx, theme, state| {
+        crate::gui::pages::wish_parts::set_opened(ctx, Some("dream-pc"));
+        crate::gui::pages::donate::draw(ctx, theme, state);
+    });
+    let given = crate::gui::donate_data::load_donate_giving(std::path::Path::new("data"));
+    render_page_png("donate_dream_pc_phone", 412, 8000, |ctx, theme, _| {
+        let theme: &Theme = theme;
+        let panel = egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0));
+        ctx.root_ui(|root| panel.show(root, |ui| {
+            crate::gui::pages::wish_parts::draw(ui, theme, &given, "The dream PC", &given.parts["dream-pc"]);
+        }));
+    });
     render_page_png("donate", 1000, 1600, |ctx, theme, state| {
         state.governance.donate_addresses = vec![
             crate::gui::DonateAddress { network: "Solana (SOL)".into(), addr_type: "address".into(), value: "So1anaExampleAddress1111111111111111111111".into(), label: "Send SOL or SPL tokens".into() },
