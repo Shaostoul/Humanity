@@ -1226,3 +1226,9 @@ what we will say about it.
   does the Install button make HumanityOS an application store under California's age-signal law, in force since that day?
   Not settled, more likely outside. A button that opens the maker's own page is the safest form; "off by default" changes
   nothing; physical goods are excluded by name. An addition to the finding of 10 October 2026. Not legal advice.
+- [`2027-01-01-us-tax-records-for-a-free-software-maker.md`](2027-01-01-us-tax-records-for-a-free-software-maker.md),
+  what does somebody in the US who makes free software have to write down about money and coins they receive? Coins are income
+  at their dollar value when received; whether a creator fee is received when it can be claimed or when it is claimed is open.
+  Memberships, ad shares, tips and commissions; business or hobby; the payment days in January and April 2027; the fields of a
+  record and how long to keep it; Washington's B&O tax; where to read an hour's price; questions for a tax adviser. General
+  information, not advice to one person.
