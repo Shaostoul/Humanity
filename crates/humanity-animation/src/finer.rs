@@ -14,7 +14,7 @@
 
 use std::collections::HashMap;
 
-use glam::Vec3;
+use glam::{Vec3, Vec4};
 use humanity_core::vertex::SkinnedVertex;
 use serde::Deserialize;
 
@@ -147,12 +147,18 @@ fn key(a: u32, b: u32) -> (u32, u32) {
 
 /// The bones of the point in the middle of two: both points' shares, the four largest kept.
 fn both_bones(a: &SkinnedVertex, b: &SkinnedVertex) -> ([u16; 4], [u16; 4]) {
+    bones_between(a, b, 0.5)
+}
+
+/// The bones of the point `f` of the way from one to the other: both points' shares in that proportion, the four largest kept.
+pub(crate) fn bones_between(a: &SkinnedVertex, b: &SkinnedVertex, f: f32) -> ([u16; 4], [u16; 4]) {
+    let of_b = (f.clamp(0.0, 1.0) * 1024.0).round() as u32;
     let mut shares: Vec<(u16, u32)> = Vec::with_capacity(8);
-    for (j, w) in a.joints.iter().zip(&a.weights).chain(b.joints.iter().zip(&b.weights)) {
-        if *w > 0 {
+    for (v, part) in [(a, 1024 - of_b), (b, of_b)] {
+        for (j, w) in v.joints.iter().zip(&v.weights).filter(|(_, w)| **w > 0 && part > 0) {
             match shares.iter_mut().find(|s| s.0 == *j) {
-                Some(s) => s.1 += u32::from(*w),
-                None => shares.push((*j, u32::from(*w))),
+                Some(s) => s.1 += u32::from(*w) * part,
+                None => shares.push((*j, u32::from(*w) * part)),
             }
         }
     }
@@ -171,14 +177,14 @@ fn both_bones(a: &SkinnedVertex, b: &SkinnedVertex) -> ([u16; 4], [u16; 4]) {
 
 /// Split and smooth these parts together. `welds`: how many different places their points have (every `weld` is below it).
 /// Old points keep their places in each part's list, new ones follow them; a new point's normal is a mean, to be worked out again.
-/// How many places there are afterwards. `told`: something known of every place (where it was on the mesh as made), or nothing: a new
+/// How many places there are afterwards. `told`: something known of every place (where it was on the mesh as made, and a number), or nothing: a new
 /// point takes the middle of its two.
-pub fn finer(pieces: &mut [Piece], welds: usize, def: &FinerDef, told: &mut Vec<Vec3>) -> usize {
+pub fn finer(pieces: &mut [Piece], welds: usize, def: &FinerDef, told: &mut Vec<Vec4>) -> usize {
     finer_from(pieces, welds, 0.0, def, told)
 }
 
 /// The same, where the first time too leaves the sides no longer than `first` (metres).
-fn finer_from(pieces: &mut [Piece], welds: usize, first: f32, def: &FinerDef, told: &mut Vec<Vec3>) -> usize {
+fn finer_from(pieces: &mut [Piece], welds: usize, first: f32, def: &FinerDef, told: &mut Vec<Vec4>) -> usize {
     let mut places: Vec<Vec3> = vec![Vec3::ZERO; welds];
     for p in pieces.iter() {
         for (v, &w) in p.verts.iter().zip(&p.weld) {

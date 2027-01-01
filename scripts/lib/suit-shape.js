@@ -270,13 +270,15 @@ function make(srcDir) {
   let tip = null;
   F.forEach((p, i) => { if (inside[i] > 0 && region(i) === 'torso' && p[0] > 0.05 && p[0] < 0.13 && p[1] > 1.1 && p[1] < 1.28 && (!tip || p[2] > tip[2])) tip = p; });
   const other = [-tip[0], tip[1], tip[2]], fromTips = (p) => Math.min(len(sub(p, tip)), len(sub(p, other)));
-  // (Over 4.5 cm and less tight, as first made, the cloth pinched in under each side.)
-  stretch(laid, (p) => fromTips(p) < 0.06, 0.6);
+  // (Over 6 cm and tight it was drawn on MakeHuman's own figure. On this one the same points end along the lower edge of a man's
+  // chest, and the cloth broke there in ridges: 2.6 mm off a smooth curve, 0.8 so. 2027-01-01.)
+  stretch(null, (p) => fromTips(p) < 0.045, 0);
   stretch(null, (p) => p[2] > 0.05 && Math.abs(p[1] - tip[1]) < 0.08 && Math.abs(p[0]) < 0.062, 1, (p) => 0.4 * clamp01((0.08 - Math.abs(p[1] - tip[1])) / 0.06));
   // The seat, and between the legs.
   const hip = joint('upperleg01.L')[1];
   stretch(null, (p) => p[2] < 0.03 && Math.abs(p[1] - hip) < 0.1 && Math.abs(p[0]) < 0.045, 1, () => 0.8);
-  stretch(null, (p) => p[1] > hip - 0.13 && p[1] < hip + 0.03 && Math.abs(p[0]) < 0.03, 1);
+  // (Down to where the thighs have parted on this figure: 6 cm higher the span ended above the fork and left a deep crease there.)
+  stretch(null, (p) => p[1] > hip - 0.19 && p[1] < hip + 0.03 && Math.abs(p[0]) < 0.04, 1);
 
   // Hidden: every base vertex whose faces all lie well inside the suit, so a face a hem crosses stays.
   const deep = X.map((_, i) => near[i].size > 0);

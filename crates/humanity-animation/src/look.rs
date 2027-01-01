@@ -29,7 +29,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use glam::{Mat4, Vec3};
+use glam::{Mat4, Vec3, Vec4};
 use humanity_core::faces::Faces;
 use humanity_core::hair_recipe::{self, HairRecipe};
 use humanity_core::look_data::{BaseShared, BodyBase, DetailTargets, GarmentData, DETAIL_UNIT_M};
@@ -1012,9 +1012,9 @@ const EVEN_KEEPS_M: f32 = 0.012;
 /// Cloth and skin bend differently in a pose, and more so farther in.
 const UNDER_CLOTH_M: (f32, f32) = (0.003, 0.012);
 
-/// The share of that under swimwear: 6 mm in all. With 3 a large belly and strong shoulders still came through by 1.6 to 2.6 mm where the
-/// skin is rounded between its points.
-const TUCKED: f32 = 0.25;
+/// The share of that under swimwear: 8 mm in all. With 3 a large belly and strong shoulders still came through by 1.6 to 2.6 mm where the
+/// skin is rounded between its points; with 6 a neckline still did in a climb.
+const TUCKED: f32 = 5.0 / 12.0;
 
 /// A point may stand this far through the cloth over it and still be laid under it near an opening. What stands
 /// further through (a sole in a tight shoe) is left out there too.
@@ -1799,7 +1799,17 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     // Where the body's painted clothes meet (`seams`), and where each place was on the mesh as MakeHuman made it.
     let region_of = |material: &str| body.def.regions.iter().position(|r| r.material == material);
     let raw = |vi: u32| look.shared.raw.get(vi as usize).map_or(Vec3::ZERO, |&p| Vec3::from(p));
-    let mut was_at: Vec<Vec3> = (0..(nb + blends.len()) as u32).map(raw).collect();
+    // ... and how far in under swimwear it lies, past the line where the skin there ends (below 0: it is drawn).
+    let mut cut_off = vec![-1.0_f32; nb];
+    if inputs.covers {
+        for (vi, d) in inputs.garments.iter().filter_map(|&g| look.garments.get(g)).filter(|g| g.skin_tight()).flat_map(|g| &g.data.under) {
+            if let Some(c) = cut_off.get_mut(*vi as usize) {
+                *c = c.max(*d);
+            }
+        }
+    }
+    let of_skin = |vi: u32| raw(vi).extend(cut_off.get(vi as usize).copied().unwrap_or(-1.0));
+    let mut was_at: Vec<Vec4> = (0..(nb + blends.len()) as u32).map(of_skin).collect();
     let mut has: std::collections::HashMap<usize, std::collections::BTreeSet<u32>> = Default::default();
     g0 = 0;
     for (piece, region) in pieces.iter().zip(&regions_of) {
@@ -1807,7 +1817,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             if (w as usize) < nb {
                 has.entry(*region).or_default().insert(w);
             } else if let Some(f) = base.follow.get(g0 + i) {
-                was_at[w as usize] = f.iter().map(|&(vi, share)| raw(vi) * share).sum();
+                was_at[w as usize] = f.iter().map(|&(vi, share)| of_skin(vi) * share).sum();
             }
         }
         g0 += piece.verts.len();
@@ -1842,7 +1852,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         }
     }
     let mut prims: Vec<(usize, Vec<SkinnedVertex>, Vec<u32>)> = Vec::with_capacity(pieces.len());
-    let mut were_at: Vec<Vec<Vec3>> = Vec::with_capacity(pieces.len());
+    let mut were_at: Vec<Vec<Vec4>> = Vec::with_capacity(pieces.len());
     for (region, mut piece) in regions_of.into_iter().zip(pieces) {
         for (v, &w) in piece.verts.iter_mut().zip(&piece.weld) {
             let n = normal_acc[w as usize];
@@ -1898,7 +1908,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     let mut moved: Vec<(usize, Vec<SkinnedVertex>, Vec<u32>, Vec<f32>)> = Vec::new();
     let mut hairline: Option<(usize, Vec<f32>)> = None;
     g0 = 0;
-    for (((region, mut verts, mut indices), as_made), were_at) in prims.into_iter().zip(&body.model.primitives).zip(were_at) {
+    for (((region, mut verts, mut indices), as_made), mut were_at) in prims.into_iter().zip(&body.model.primitives).zip(were_at) {
         // (The body's own points come first in each part; those `finer` put between them follow no one point of the base.)
         let made = as_made.vertices.len();
         g0 += made;
@@ -1906,10 +1916,18 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             continue;
         }
         let material = body.def.regions.get(region).map_or_else(String::new, |r| r.material.clone());
+        // UNDER SWIMWEAR THE SKIN ENDS a few millimetres inside the hem, on a line of its own. Left out by whole triangles it reached two
+        // centimetres in, and between the legs of somebody who sat or climbed such a triangle stood before the cloth (2027-01-01).
+        if were_at.iter().any(|p| p.w > 0.0) {
+            let deep: Vec<f32> = were_at.iter().map(|p| p.w).collect();
+            let Cut { more: _, less, made } = cut_along(&mut verts, &indices, &deep);
+            were_at.extend(made.iter().map(|&(a, b, f)| were_at[a as usize].lerp(were_at[b as usize], f)).collect::<Vec<_>>());
+            indices = less;
+        }
         // Its painted edge, cut even: what lies past the line is the other part's. (A point an earlier cut made is on its own side.)
         for seam in seams.iter().filter(|s| s.above == region || s.below == region) {
-            let over: Vec<f32> = (0..verts.len()).map(|k| were_at.get(k).map_or(seam.side(region), |&p| seam.over(p, region))).collect();
-            let (above, below) = cut_along(&mut verts, &indices, &over);
+            let over: Vec<f32> = (0..verts.len()).map(|k| were_at.get(k).map_or(seam.side(region), |p| seam.over(p.truncate(), region))).collect();
+            let Cut { more: above, less: below, .. } = cut_along(&mut verts, &indices, &over);
             let (kept, goes, to) = if seam.above == region { (above, below, seam.below) } else { (below, above, seam.above) };
             if !goes.is_empty() {
                 let (v, i) = only_used(&verts, &goes);
@@ -1924,7 +1942,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             let on_head = |vi: &u32| painted || look.shared.regions.get(*vi as usize).is_some_and(|r| of_head.contains(r));
             let stays = if painted { 1.0 } else { -1.0 };
             let mut deep: Vec<f32> = (0..verts.len()).map(|k| (k < made).then(|| base.sole(first + k)).flatten().filter(on_head).map_or(stays, |vi| crate::hair::inside(&look.hair, Vec3::from(look.shared.raw[vi as usize]), v) - HAIRED_M)).collect();
-            let (inside, outside) = cut_along(&mut verts, &indices, &deep);
+            let Cut { more: inside, less: outside, .. } = cut_along(&mut verts, &indices, &deep);
             // (Where the cut runs, its new points lie on the line.)
             deep.resize(verts.len(), 0.0);
             // Along the parting the scalp is under hair from the first millimetres on: beyond the hairline it took a centimetre
@@ -2294,10 +2312,17 @@ fn limb_ways(skeleton: &Skeleton, humanoid: &HumanoidDef) -> Vec<Vec3> {
         .collect()
 }
 
+/// What `cut_along` made: the triangles on either side, and of every new point the two it lies between and how far from the first.
+struct Cut {
+    more: Vec<u32>,
+    less: Vec<u32>,
+    made: Vec<(u32, u32, f32)>,
+}
+
 /// Triangles cut in two along the line where `deep` (a value at each point) is zero: those where it is more, and
 /// those where it is less. The points on the line are added behind the others, which stay as they are.
-fn cut_along(verts: &mut Vec<SkinnedVertex>, indices: &[u32], deep: &[f32]) -> (Vec<u32>, Vec<u32>) {
-    let (mut more, mut less) = (Vec::with_capacity(indices.len()), Vec::new());
+fn cut_along(verts: &mut Vec<SkinnedVertex>, indices: &[u32], deep: &[f32]) -> Cut {
+    let (mut more, mut less, mut new) = (Vec::with_capacity(indices.len()), Vec::new(), Vec::new());
     let mut on: std::collections::HashMap<(u32, u32), u32> = std::collections::HashMap::new();
     for t in indices.chunks_exact(3) {
         let inside = |k: u32| deep[k as usize] > 0.0;
@@ -2314,7 +2339,9 @@ fn cut_along(verts: &mut Vec<SkinnedVertex>, indices: &[u32], deep: &[f32]) -> (
             *on.entry((a.min(b), a.max(b))).or_insert_with(|| {
                 let (a, b) = (a.min(b), a.max(b));
                 let (da, db) = (deep[a as usize], deep[b as usize]);
-                let made = between(&verts[a as usize], &verts[b as usize], (da / (da - db)).clamp(0.0, 1.0));
+                let f = (da / (da - db)).clamp(0.0, 1.0);
+                let made = between(&verts[a as usize], &verts[b as usize], f);
+                new.push((a, b, f));
                 verts.push(made);
                 verts.len() as u32 - 1
             })
@@ -2324,14 +2351,15 @@ fn cut_along(verts: &mut Vec<SkinnedVertex>, indices: &[u32], deep: &[f32]) -> (
         corner.extend_from_slice(&[a, ab, ac]);
         rest.extend_from_slice(&[ab, b, c, ab, c, ac]);
     }
-    (more, less)
+    Cut { more, less, made: new }
 }
 
-/// The point `f` of the way from one to the other; it moves with the bones of the nearer when they differ.
+/// The point `f` of the way from one to the other; it moves with the bones of both in that proportion, so it stays on the line
+/// between them in every pose.
 fn between(a: &SkinnedVertex, b: &SkinnedVertex, f: f32) -> SkinnedVertex {
     let mix = |x: f32, y: f32| x + (y - x) * f;
-    let near = if f < 0.5 { a } else { b };
-    let mut out = *near;
+    let mut out = *a;
+    (out.joints, out.weights) = crate::finer::bones_between(a, b, f);
     out.position = Vec3::from(a.position).lerp(Vec3::from(b.position), f).to_array();
     out.normal = Vec3::from(a.normal).lerp(Vec3::from(b.normal), f).normalize_or_zero().to_array();
     out.uv = [mix(a.uv[0], b.uv[0]), mix(a.uv[1], b.uv[1])];
@@ -2761,7 +2789,7 @@ mod tests {
         let at = |x: f32, y: f32| SkinnedVertex { position: [x, y, 0.0], normal: [0.0, 0.0, 1.0], uv: [x, y], joints: [0; 4], weights: [65535, 0, 0, 0] };
         let mut verts = vec![at(0.0, 0.0), at(1.0, 0.0), at(1.0, 1.0), at(0.0, 1.0)];
         let deep: Vec<f32> = verts.iter().map(|v| v.position[0] - 0.25).collect();
-        let (more, less) = cut_along(&mut verts, &[0, 1, 2, 0, 2, 3], &deep);
+        let Cut { more, less, .. } = cut_along(&mut verts, &[0, 1, 2, 0, 2, 3], &deep);
         let area = |ix: &[u32]| ix.chunks_exact(3).map(|t| {
             let [a, b, c] = [t[0], t[1], t[2]].map(|k| Vec3::from(verts[k as usize].position));
             (b - a).cross(c - a).z * 0.5

@@ -1088,8 +1088,10 @@ fn no_skin_pokes_through_the_clothes_in_poses() {
 }
 
 /// NO SKIN THROUGH THE SWIMWEAR (2027-01-01, seen in its first pictures in the game: small pale nicks along the hems of both suits). It lies 1.6 mm off the skin, and the skin beside a hem is drawn on under it. Every corner, side and middle of the
-/// drawn skin is looked at, standing as made and in a stride and a crouch, near (smooth) and far (as MakeHuman's points), on the body as
-/// made, a strong and a large one: none stands through the cloth by more than half a millimetre. The red arm: covers off.
+/// drawn skin is looked at, standing as made, in two strides, a crouch, a seat and with a knee drawn up and an arm raised as on a ladder, near
+/// (smooth) and far (as MakeHuman's points), on the body as made, a strong and a large one: NONE stands through the cloth by more than half a
+/// millimetre, wherever the cloth covers it on somebody standing (the Orchestrator's rule: at the groin and the chest nothing shows in any
+/// movement). Only in the fold of an armpit, where an arm presses the cloth, a hem may give way by 3 mm. The red arm: covers off.
 #[test]
 fn no_skin_comes_through_the_swimwear() {
     let lib = read_library(&repo_data()).unwrap();
@@ -1110,13 +1112,29 @@ fn no_skin_comes_through_the_swimwear() {
                 let pb = as_body(b, &m);
                 // Which places of the skin the cloth lies over on somebody standing: of a walk only these are asked for (an arm or a thigh
                 // that is folded against the suit lies over its cloth, and that is right).
-                let mut beneath: std::collections::HashSet<(usize, usize)> = Default::default();
-                for (clip_id, t) in [("", 0.0), ("walk", 0.3), ("crouch_walk", 0.4)] {
+                // Each with whether it lies in an armpit there: within 18 cm of a shoulder's joint and no further in than it.
+                let mut beneath: std::collections::HashMap<(usize, usize), bool> = Default::default();
+                let shoulders: Vec<Vec3> = ["leftUpperArm", "rightUpperArm"].iter().filter_map(|r| pb.skeleton.joint_by_role(&lib.humanoid, r)).map(|j| pb.skeleton.rest_position(j)).collect();
+                assert_eq!(shoulders.len(), 2);
+                let armpit = |p: Vec3| shoulders.iter().any(|s| s.distance(p) < 0.18 && p.y < s.y && p.x.abs() > s.x.abs() * 0.75);
+                for (clip_id, t) in [("", 0.0), ("walk", 0.3), ("walk", 0.8), ("crouch_walk", 0.4), ("sit_idle", 1.0), ("climbing", 0.0)] {
                     let drawn: Vec<Vec<Vec3>> = if clip_id.is_empty() {
                         m.model.primitives.iter().map(|p| p.vertices.iter().map(|v| Vec3::from(v.position)).collect()).collect()
                     } else {
                         let (mut pose, mut model, mut rows) = (Pose::default(), Vec::new(), Vec::new());
-                        b.clips.get(b.clips.index(clip_id).unwrap()).sample(&pb.skeleton, t, &mut pose);
+                        let of = if clip_id == "climbing" { "walk" } else { clip_id };
+                        b.clips.get(b.clips.index(of).unwrap()).sample(&pb.skeleton, t, &mut pose);
+                        // (No clip climbs: on a ladder one leg is drawn up and the arm of the other side reaches up.)
+                        if clip_id == "climbing" {
+                            for (role, by) in [("leftUpperLeg", -1.6_f32), ("leftLowerLeg", 1.7), ("rightUpperArm", -2.4)] {
+                                let j = pb.skeleton.joint_by_role(&lib.humanoid, role).unwrap();
+                                pose::model_matrices(&pb.skeleton, &pose, &mut model);
+                                let over = pb.skeleton.parents[j].map_or(glam::Quat::IDENTITY, |p| model[p].to_scale_rotation_translation().1);
+                                // Round the line from side to side, as the person stands.
+                                let turn = over.inverse() * glam::Quat::from_rotation_x(by) * over;
+                                pose.joints[j].r = turn * pose.joints[j].r;
+                            }
+                        }
                         humanity_animation::retarget::apply_twists(&pb.skeleton, &lib.humanoid, &mut pose);
                         pose::model_matrices(&pb.skeleton, &pose, &mut model);
                         pose::palette_rows(&pb.skeleton, &model, &mut rows);
@@ -1136,10 +1154,11 @@ fn no_skin_comes_through_the_swimwear() {
                         }
                     }
                     let (mut out, mut worst) = (0usize, (0.0_f32, Vec3::ZERO));
+                    let mut folds = 0usize;
                     for (ti, t) in skin.iter().enumerate() {
                         let n = (t[1] - t[0]).cross(t[2] - t[0]).normalize_or_zero();
                         for (pi, p) in [t[0], t[1], t[2], (t[0] + t[1]) * 0.5, (t[1] + t[2]) * 0.5, (t[2] + t[0]) * 0.5, (t[0] + t[1] + t[2]) / 3.0].into_iter().enumerate() {
-                            if !clip_id.is_empty() && covers && !beneath.contains(&(ti, pi)) {
+                            if !clip_id.is_empty() && covers && !beneath.contains_key(&(ti, pi)) {
                                 continue;
                             }
                             let c = cell(p);
@@ -1156,7 +1175,11 @@ fn no_skin_comes_through_the_swimwear() {
                                 }
                             }
                             if clip_id.is_empty() && front {
-                                beneath.insert((ti, pi));
+                                beneath.insert((ti, pi), armpit(p));
+                            }
+                            if !clip_id.is_empty() && covers && !front && behind < 0.003 && beneath.get(&(ti, pi)) == Some(&true) {
+                                folds += 1;
+                                continue;
                             }
                             if !front && behind.is_finite() && behind > 0.0005 {
                                 out += 1;
@@ -1167,7 +1190,7 @@ fn no_skin_comes_through_the_swimwear() {
                         }
                     }
                     if covers {
-                        eprintln!("{choice} {who} {far} {clip_id} @{t}: {out} places, the worst {:.1} mm at {:.2?}", worst.0 * 1000.0, worst.1);
+                        eprintln!("{choice} {who} {far} {clip_id} @{t}: {out} places, the worst {:.1} mm at {:.2?}; {folds} in the armpits", worst.0 * 1000.0, worst.1);
                         if out > 0 {
                             fails.push(format!("{choice} {who} {far} {clip_id} at {t} s: {out} places of the skin through {suit}, the worst {:.1} mm at {:.2?}", worst.0 * 1000.0, worst.1));
                         }
@@ -1277,8 +1300,11 @@ fn nobody_is_seen_through_at_a_collar_a_sleeve_or_a_hem() {
     let (mut all, mut red) = (0.0, 0.0);
     let mut fails = Vec::new();
     for id in &outfits {
-        let bi = body_index(&lib, if id.starts_with("female") { "female" } else { "male" });
-        let worn = garments(&lib, &["skinsuit", id, "shoes01"]);
+        let made_for = look.garments.iter().find(|g| g.def.id == *id).unwrap();
+        // (Swimwear is worn without the suit: what it covers must not be seen through by itself.)
+        let (tight, hers) = (made_for.skin_tight(), made_for.def.tags.iter().any(|t| t == "female"));
+        let bi = body_index(&lib, if id.starts_with("female") || (tight && hers) { "female" } else { "male" });
+        let worn = if tight { garments(&lib, &[id]) } else { garments(&lib, &["skinsuit", id, "shoes01"]) };
         let m = build(&lib, bi, &Default::default(), &worn, true, true);
         let tris = |only: &dyn Fn(&Part, &[Vec3; 3]) -> bool| -> Vec<[Vec3; 3]> {
             m.parts.iter().zip(&m.model.primitives).flat_map(|(part, p)| p.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| Vec3::from(p.vertices[t[k] as usize].position))).filter(move |t| only(part, t)).collect::<Vec<_>>()).collect()

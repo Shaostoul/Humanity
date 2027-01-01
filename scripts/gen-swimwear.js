@@ -27,8 +27,9 @@ const RON = 'data/characters/swimwear.ron';
 const NOTE = `${DIR}/SOURCE.md`;
 const SIZE = 512;
 /** The cloth stands this far off the skin, metres; where a hem ends it goes in under the skin, which dips a little there (`look.rs` lays it under the cloth). */
-const THICK = 0.0016, UNDER = -0.0030;
-/** Skin this far inside a hem is left out of the body's drawing; nearer it stays, so no gap opens at the hem. */
+const THICK = 0.0016, UNDER = -0.0050;
+/** The skin ends this far inside a hem, cut along a line of its own; nearer it stays, so no gap opens at the hem. Further in nothing may show
+ * between the legs and at the chest in any pose: cloth is pulled straight there and bends otherwise than skin. */
 const HIDE_IN = 0.004;
 /** A point this near a hem goes onto it, so that no slivers are cut. */
 const SNAP = 0.0008;
@@ -129,7 +130,9 @@ function make(id, src, fb) {
     const fixed = shares.map(([v, x]) => [v, x / all]);
     sheet.push({ p: add(places[i], d), shares: fixed, d });
     const p = places[i];
-    drawn.push([sheet.length - 1, [(Math.atan2(p[0], p[2]) / (2 * Math.PI) + 0.5), into ?? Math.min(0.98, 0.02 + (points[i].f / HEM_M) * 0.96)]]);
+    // (Across, from the front's middle to the back's on either side: once round, it jumped at the back from the picture's one edge to the
+    // other, and a thread of the half beside it, its relief, showed down the back in yellow.)
+    drawn.push([sheet.length - 1, [0.03 + 0.94 * Math.abs(Math.atan2(p[0], p[2])) / Math.PI, into ?? Math.min(0.98, 0.02 + (points[i].f / HEM_M) * 0.96)]]);
     return sheet.length - 1;
   };
   points.forEach((_, i) => put(i, THICK));
@@ -141,7 +144,10 @@ function make(id, src, fb) {
   const deep = X.map((_, v) => src.region(v) !== undefined), base = X.map((p, v) => (inTrunk(src, fb, v) ? cut(p) : -1));
   for (const f of src.faces) if (f.some(([v]) => base[v] < HIDE_IN)) for (const [v] of f) deep[v] = false;
   const hidden = deep.flatMap((h, v) => (h ? [v] : []));
-  return { src, points: sheet, drawn, faces, hidden };
+  // The faces beside them that reach in under the cloth are cut where it is that deep: how deep their corners lie.
+  const rest = new Set(src.faces.filter((f) => f.some(([v]) => base[v] > HIDE_IN) && !f.every(([v]) => deep[v])).flatMap((f) => f.map(([v]) => v)));
+  const under = [...rest].sort((a, b) => a - b).map((v) => [v, Math.max(-0.1, base[v] - HIDE_IN)]);
+  return { src, points: sheet, drawn, faces, hidden, under };
 }
 
 /** Is a point of the finer body on the trunk or a thigh: the arms hang beside them at the same height. */

@@ -336,7 +336,7 @@ open below: the suit stays. What is worn above is laid over it
 outside a lab coat, so the two share the room (`over_skirt.rs`): the coat opens by at most 3 cm, the pleats close for the rest, and below the coat's hem
 the skirt opens again over 5 cm. The check is our own: two colours of thread cross in a twill, as a loom does it.
 
-### Swimwear (written 2026-12-31; not seen in the game yet)
+### Swimwear (written 2026-12-31; seen in the game 2027-01-01)
 
 Code and data: `scripts/gen-swimwear.js`, `data/characters/swimwear.ron`, `assets/models/characters/swim/`,
 `Garment::skin_tight` in `crates/humanity-animation/src/look.rs`. A one-piece swimsuit with wide straps and short legs, and swim shorts
@@ -346,8 +346,13 @@ from under the navel to the middle of the thigh: plain, dark, for adults. A body
   point of the cloth is a fixed blend of those points, the one that gives its place on that smooth surface, then 1.6 mm out. No slider
   and no better base body needs it made again.
 - **The cut is a formula** (`CUT`: above 0 is cloth, 0 its hem), and the cloth is cut along it, so a hem is a line and not steps of faces.
-- **It hides what its file lists,** every point whose faces all lie 4 mm inside the hems, and covers no region whole. A region that is
-  covered whole is drawn as made, not finer, and his chest above his shorts would be.
+- **The skin ends 4 mm inside the hem,** and covers no region whole. A region that is covered whole is drawn as made, not finer, and his
+  chest above his shorts would be. The file lists the points whose faces all lie that far in (`hidden`), and for the faces a line 4 mm
+  inside the hem crosses how far in their corners lie (`under`): `look.rs` cuts the skin along that line once it is as fine as it
+  gets. Left out by whole faces only, skin reached 2 cm in, and between the legs of somebody who crouched, sat or climbed it stood before
+  the cloth (2027-01-01). What is left of it lies 8 mm under the cloth (`TUCKED`).
+- **Nothing shows through it in any movement:** `no_skin_comes_through_the_swimwear` asks it standing, in two strides, a crouch, a seat and
+  a climb, near and far, on three bodies. Only the fold of an armpit may give way, by 3 mm.
 - Across the seat and between the legs the cloth is pulled straight, less so towards a hem, where skin is drawn close under it.
 - **Adults only.** `player_look::grown_up` says who looks like one: a known body, a known adult age of skin, a head not made much younger,
   and under 1.45 m one not made younger at all. Everybody else keeps the space suit on whatever they chose, as `DressChoice::grown_up` is

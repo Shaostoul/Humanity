@@ -158,7 +158,7 @@ pub fn shared_hair(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, human
         let values = hair_recipe::HairValues::of(detail);
         let inside = |k: usize| of(k).filter(|_| gar.grown.is_some()).map_or(1.0, |vi| crate::hair::inside(&look.hair, Vec3::from(look.shared.raw[vi]), &values) - HAIRED_M);
         let deep: Vec<f32> = (0..verts.len()).map(inside).collect();
-        let (scalp, skin) = cut_along(&mut verts, &prim.indices, &deep);
+        let crate::look::Cut { more: scalp, less: skin, .. } = cut_along(&mut verts, &prim.indices, &deep);
         let from = out.made.vertices.len() as u32;
         (out.scalp, out.skin) = (scalp.iter().map(|i| i + from).collect(), skin.iter().map(|i| i + from).collect());
         for (all, more) in out.made.morphs.iter_mut().zip(follows(body, base, look, &verts)) {
