@@ -188,6 +188,7 @@ pub mod room_probes_gpu;
 pub mod room_stands;
 /// A room on another plate of a ring's floor than the eye's.
 pub mod room_turn;
+mod room_day;
 /// What stands in a room, for the probes' rays (rung 2, 2026-12-23).
 pub mod room_blocks;
 pub mod bounced_light_detail;

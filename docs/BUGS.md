@@ -13553,6 +13553,20 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
 
+## BUG-NEW-23: after a jump of the clock a glass hall stood bright green in the night (FIXED 2027-01-01, found 2027-01-01)
+
+**Seen:** before the glass hall at the square's station, at the ship's midnight, after the clock had jumped there from noon: the whole hall glowed bright green at
+once, and still did 20 seconds later. With the clock at night for two and a half minutes it was a cool white, as it should be. Going to bed, a loaded
+save and a picture tour jump the clock too.
+
+**Cause:** the rooms' light probes take over 3 % of the new light at a time. What they still held of the noon, green from the sunlit lawn, was thousands of times
+brighter than the night, and the eye had opened for the night. **Fix:** when the light outside jumps, every room forgets what it kept and begins with what its own
+lamps and windows give it in that picture (`src/renderer/room_day.rs`, docs/design/room-gi.md "When the light outside jumps"). Tests:
+`a_jump_of_the_clock_starts_the_rooms_anew_once`, `a_passing_day_never_starts_the_rooms_anew`, `a_turning_ring_is_no_jump`. Not seen in the game yet.
+
+**Still to look at:** in the same pictures the hall's left glass wall had a zigzag edge, steps about 20 cm high, where the green light met the dark. In the white
+pictures it is not to be seen.
+
 ## BUG-NEW-22: the head of the inlet at Silverdale looks like wet sand (OPEN, found 2027-01-01)
 
 **Seen:** over Silverdale's waterfront at noon on 20 March, 86 m above the sea (the place `coast-silverdale-waterfront`), nearly all of the water in front of the town is
