@@ -1222,3 +1222,7 @@ what we will say about it.
   page says about links in a program, and 15 networks. No plain yes: every yes needs the shop's approval first. eBay and the
   network Awin open the most; Amazon is the no. What a purchase of 50 dollars would bring at ten of
   them. The list itself is a data file beside it that can grow. Not legal advice.
+- [`2027-01-01-install-button-and-california-app-stores.md`](2027-01-01-install-button-and-california-app-stores.md),
+  does the Install button make HumanityOS an application store under California's age-signal law, in force since that day?
+  Not settled, more likely outside. A button that opens the maker's own page is the safest form; "off by default" changes
+  nothing; physical goods are excluded by name. An addition to the finding of 10 October 2026. Not legal advice.
