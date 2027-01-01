@@ -2147,7 +2147,8 @@ fn pores_and_creases_lie_where_the_face_has_them() {
 /// bust size the long hair clips through the shirt"): past the shoulders, where the shirt faces up and so carries it, half of it is
 /// within 12 mm of the cloth, and next to none of it is inside, at the fullest hair and at both ends of the chest, as made and with the
 /// arms down. (Under the chest and the shoulder blades it hangs free, as hair does.) With the hair as far off the body as off the
-/// head it is red.
+/// head it is red; and it was with hair that did not settle (`settles` 0): "chest -1, fullness 0, as made: a tenth and half within
+/// 12.2 16.6 mm where it is carried".
 #[test]
 fn long_hair_lies_on_the_shirt_and_not_in_it() {
     let lib = read_library(&repo_data()).unwrap();

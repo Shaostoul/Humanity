@@ -352,7 +352,8 @@ with `share` 0.45 and `most` 300 the hair cost 4 to 6 ms instead of 2.
 **Long hair lies on the shoulders** (written 2026-12-31, not seen in the game yet; the operator: "Seems the hair and body 3D models don't want
 to touch", "With a large bust size the long hair clips through the shirt"). Fullness stands hair off the head. Past the jaw it comes down
 within 10 cm to what it falls on: 4 mm for the locks from low on the head, 12 mm for those from the crown, and a curl's own width more
-(`lies` in `hair.ron`). Where it lies it goes in steps of 2 cm instead of 4.5, because the long ones went straight through a shirt's round
+(`lies` in `hair.ron`). Where that faces up it settles on it (`settles`): a lock that slid off a shoulder flew on and hung 17 mm clear
+of the shirt. Under the chest and the shoulder blades it hangs free. Where it lies it goes in steps of 2 cm instead of 4.5, because the long ones went straight through a shirt's round
 back, and the middles of a garment's large faces count as cloth too. A test grows it on the shipped body in a shirt, at both ends of the
 chest and the fullest hair.
 

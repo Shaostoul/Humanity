@@ -75,7 +75,9 @@
     //   over_cm  how far below the jaw it has come all the way down
     //   mm       how far off it lies there: the locks from low on the head, and those from the crown, which lie on them (hair that
     //            curls lies its curl's own width further off)
-    lies: (over_cm: 10, mm: (4, 12)),
+    //   settles  how much of the way down to what carries it a lock comes with every step (of 2 cm), where that faces up: at 0 a
+    //            lock that slides off a shoulder flies on and hangs two centimetres clear of the chest and the shoulder blades
+    lies: (over_cm: 10, mm: (4, 12), settles: 0.6),
 
     // HAIR THAT MOVES. Some fifty strips of a head are guides that swing, fall and trail by themselves; every other strip
     // goes with the two nearest.

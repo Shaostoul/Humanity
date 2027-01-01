@@ -81,6 +81,7 @@ pub struct Strand {
 pub struct Lies {
     pub over_cm: f32,
     pub mm: (f32, f32),
+    pub settles: f32,
 }
 
 /// Hair farther off than people have bodies of their own (docs/design/bodies-from-bones.md, "Hair from a recipe"): the
@@ -431,7 +432,7 @@ impl HairRecipe {
         ] {
             within(&format!("far: {what}"), v, lo, hi)?;
         }
-        for (what, v, lo, hi) in [("over_cm", r.lies.over_cm, 0.1, 100.0), ("mm, the lowest", r.lies.mm.0, 0.0, 100.0), ("mm, the highest", r.lies.mm.1, 0.0, 100.0)] {
+        for (what, v, lo, hi) in [("over_cm", r.lies.over_cm, 0.1, 100.0), ("mm, the lowest", r.lies.mm.0, 0.0, 100.0), ("mm, the highest", r.lies.mm.1, 0.0, 100.0), ("settles", r.lies.settles, 0.0, 1.0)] {
             within(&format!("lies: {what}"), v, lo, hi)?;
         }
         let s = &h.springs;

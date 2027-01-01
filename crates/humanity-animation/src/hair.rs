@@ -541,7 +541,8 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer, far
             let mut out = line[line.len() - 1].1;
             on = false;
             if let Some((high, faces)) = who.under.below(to) {
-                let over = over + (lies - over) * smooth((who.head.y - to.y) / (r.lies.over_cm * 0.01 * size)) * (1.0 - stand);
+                let down = smooth((who.head.y - to.y) / (r.lies.over_cm * 0.01 * size)) * (1.0 - stand);
+                let over = over + (lies - over) * down;
                 let want = (over * (s / (0.025 + 0.055 * near)).min(1.0)).max(over.min(0.003 * near));
                 on = high < want + 0.03;
                 if high < want {
@@ -550,6 +551,10 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer, far
                     if let Some((high, faces)) = who.under.below(to).filter(|x| x.0 < want) {
                         to += faces * (want - high);
                     }
+                } else if on {
+                    // What faces up carries it: there it settles. Under the chest and the shoulder blades it hangs free.
+                    let held = (faces.y * 4.0).clamp(0.0, 1.0) * smooth((want + 0.03 - high) / 0.015);
+                    to -= faces * ((high - want) * held * down * r.lies.settles);
                 }
                 out = out.lerp(faces, 0.6).normalize_or_zero();
                 // On a shoulder it slides to the front or to the back.
