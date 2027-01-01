@@ -14,7 +14,7 @@ A home that travels between the stars: two rings that turn round an open middle,
 
 |  | In the game | Planned, with eight towns a ring |
 |---|---|---|
-| Length, tip to tip | 5.9 km | 5.9 km |
+| Length, tip to tip | 6.0 km | 6.0 km |
 | Across | 4.8 km | 5.1 km, and 31.4 km with its leaves cupped |
 | Homes | 32,010, of which 3,003 can be lived in | 32,010 |
 | People, if every plot grows food | about 121,000 | about 121,000 |

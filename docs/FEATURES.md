@@ -4513,7 +4513,7 @@ sized for its 225 m end vaults.
 - **The open middle** (2027-01-01, master plan 1.32): nothing stands on the axis of the ship you live in, from its glass front to
   its disc, so that smaller colony ships can fly in. The spine, the bow mast with its mirror and observatory, the hub, the spokes and
   the lifts to the axis (2026-12-23) are gone from the generator, the map and the spec sheet; the still ring holds the rings at their rims. With the
-  disc's cooling blades the ship is 5,950 m long. Compare ships has a "Head" row: none or a locomotive.
+  disc's cooling blades the ship is 5,950 m long, and 6,020 with the still ring that carries the armor at her bow. Compare ships has a "Head" row: none or a locomotive.
 - **The colony orders removed** (2026-12-19): the 10,000, 100,000 and 1,000,000 colony modules'
   order files are gone; the row of every size (Z, F9) shows the sector car, Drum 1 train and the
   steel ship. The generator's tests build the three colony sizes in code, so the master plan's

@@ -27,7 +27,7 @@ fn the_viewer_reads_the_ships_model_to_its_size() {
     let size = model.bounds.max - model.bounds.min;
     let long = ship.plan.figures.ship_length_m as f32;
     println!("{} triangles, {} KB, {size}", model.triangles, bytes.len() / 1024);
-    // The open armor stands out before the bow farther than the mast, by less than a petal's length.
+    // The open armor stands out before the bow, by less than a petal's length.
     assert!((0.0..2_720.0).contains(&(size.x - long)), "the model is {} m long, the ship {long}", size.x);
     assert!((29_000.0..33_000.0).contains(&size.y) && (29_000.0..33_000.0).contains(&size.z), "{size}: the open flower is 31 km across");
     // Since 2027-01-01 with the leaves and the armor (GitHub issue 220), and without what is finer than a pixel on the disc's back.

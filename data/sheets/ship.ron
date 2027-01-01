@@ -26,7 +26,7 @@
     about: "sheets.ship.about",
     groups: [
         (title: "sheets.ship.whole", rows: [
-            (label: "sheets.ship.length", hint: "sheets.ship.length_hint", from: "figures.ship_length_m", unit: Kilometres),
+            (label: "sheets.ship.length", hint: "sheets.ship.length_hint", from: "sums.length_m", unit: Kilometres),
             (label: "sheets.ship.across", hint: "sheets.ship.across_hint", from: "figures.width_m", unit: Kilometres),
             (label: "sheets.ship.homes", hint: "sheets.ship.homes_hint", from: "figures.homes", unit: Count),
             (label: "sheets.ship.homes_open", hint: "sheets.ship.homes_open_hint", from: "sums.homes_open", unit: Count),

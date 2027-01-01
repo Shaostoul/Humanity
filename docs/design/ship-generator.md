@@ -156,7 +156,7 @@ rim, and which way round. A new thing is a new row there, a look in `drums.ron`'
 nothing from aboard. Not yet: ships at the berths, lights at night, the cranes at work, the disc standing still
 while the rings turn, and what is inside it (the jump core, the reactors). Not seen in the game yet.
 
-The ship is 5,515 m long without the cooling blades (5,950 to their tips) and 0.92 Gt without what fills the
+The ship is 5,515 m long without the cooling blades (5,950 to their tips, 6,020 with the armor's still ring at the bow, which the generator doesn't lay out) and 0.92 Gt without what fills the
 disc's tanks, 12 Mt: the hull 474 Mt, the floor and soil 310, the roof 103, the disc's frame 27 and the air 5
 (0.91 Gt until the ring had 64 blocks, 2026-12-23). Question 39's
 roof, 2 m panes on round bars over deep arches, weighs 1,240 kg a square metre of roof, 1.32 t a

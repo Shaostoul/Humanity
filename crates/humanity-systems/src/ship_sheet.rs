@@ -31,7 +31,15 @@ pub fn ship_sheet(data: &GenData, id: &str, power: &ShipPowerData, homes_open: O
 pub fn world_ship_sheet(data_dir: &std::path::Path) -> Result<ShipSheet, String> {
     let drums = humanity_ship::drums::Drums::load(data_dir)?;
     let open = humanity_ship::ring_plots::world_ship(data_dir)?.plots.iter().filter(|p| p.kind == humanity_ship::ring_plots::PLOT_KIND).count();
-    ship_sheet(&GenData::load(data_dir)?, &drums.world_ship, &ShipPowerData::load(), Some(open))
+    let mut sheet = ship_sheet(&GenData::load(data_dir)?, &drums.world_ship, &ShipPowerData::load(), Some(open))?;
+    // The ship people live on wears leaves and armor, which the generator doesn't lay out: the still ring that carries the armor
+    // stands ahead of her first drum, so it is her bow.
+    let worn = humanity_ship::leaves_and_armor::LeavesAndArmor::load(data_dir).0.ring;
+    if let Some(first) = sheet.plan.rings.first() {
+        let ahead = (worn.gap_m + worn.wide_m) / 2.0 - (first.x0 - sheet.plan.extent().0);
+        sheet.facts["sums"]["length_m"] = json!(sheet.plan.figures.ship_length_m + ahead.max(0.0));
+    }
+    Ok(sheet)
 }
 
 fn facts(data: &GenData, order: &Order, plan: &ShipPlan, power: &ShipPowerData, homes_open: Option<usize>) -> Value {
@@ -53,6 +61,7 @@ fn facts(data: &GenData, order: &Order, plan: &ShipPlan, power: &ShipPowerData, 
         "figures": f,
         "sums": {
             "homes_open": homes_open,
+            "length_m": f.ship_length_m,
             "weight_t": rings_t + disc_t,
             "rings_weight_t": rings_t,
             "disc_weight_t": disc_r.map(|_| disc_t),
