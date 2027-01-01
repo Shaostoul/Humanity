@@ -93,6 +93,9 @@ const BOOTS_THE_GAME = [
   "scripts/verify-phone-start.js",
 ];
 const NOT_A_RIG = {
+  "scripts/lib/give-way.js": "`just launch-bg`, a look at the fresh build (the recipe asks check-fresh-exe.js first), and the watch beside a rig's game; it judges nothing",
+  "scripts/lib/platform.js":
+    "boots nothing: it lists and ends processes; its one spawn is the PowerShell that watches for programs by name (watchProcesses), and HumanityOS is only a name it looks for",
   "scripts/archive-build.js":
     "`just launch` / `just play`: boots the newest ARCHIVE for the operator to play, on purpose; it verifies nothing, so there is no claim for the gate to protect",
   "scripts/lib/throwaway-relay.js":

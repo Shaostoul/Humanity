@@ -50,6 +50,8 @@ pub enum Met {
     Wall,
     /// The wall between the sides of ring 1 (combat-on-two-rings.md P3).
     Side,
+    /// The shot would leave its own ring. The two rings turn against each other, so it ends there.
+    Ring,
     Nothing,
 }
 
@@ -92,7 +94,7 @@ pub fn first_hit(shot: &Shot<'_>) -> Hit {
             }
         }
         for b in shot.bodies {
-            if let Some(far) = meets(shot.muzzle, flies, b.feet, b.tall, b.wide) {
+            if let Some(far) = body_along(shot.muzzle, flies, b.feet, b.tall, b.wide) {
                 if far > 0.0 && far < best_far {
                     best_far = far;
                     best_met = Met::Body(b.id);
@@ -100,7 +102,7 @@ pub fn first_hit(shot: &Shot<'_>) -> Hit {
             }
         }
         for t in shot.targets {
-            if let Some(far) = met(shot.muzzle, flies, t.at, t.half) {
+            if let Some(far) = ball_along(shot.muzzle, flies, t.at, t.half) {
                 if far > 0.0 && far < best_far {
                     best_far = far;
                     best_met = Met::Target(t.id);
@@ -111,7 +113,7 @@ pub fn first_hit(shot: &Shot<'_>) -> Hit {
             if let Some(far) = wall.along(shot.muzzle, flies, reach) {
                 if far >= 0.0 && far < best_far {
                     best_far = far;
-                    best_met = Met::Side;
+                    best_met = if wall.leaves_ring(shot.muzzle, flies, reach) { Met::Ring } else { Met::Side };
                 }
             }
         }
@@ -121,17 +123,32 @@ pub fn first_hit(shot: &Shot<'_>) -> Hit {
 }
 
 /// How far along the line from `from` the way `dir` points it meets a ball of `half` metres about `to`.
-fn met(from: Vec3, dir: Vec3, to: Vec3, half: f32) -> Option<f32> {
+/// The yard gun calls this too, so the ball is worked out in one place.
+pub fn ball_along(from: Vec3, dir: Vec3, to: Vec3, half: f32) -> Option<f32> {
     let along = (to - from).dot(dir);
     (along > 0.0 && (to - from - dir * along).length() <= half).then_some(along)
 }
 
 /// The same for a body that stands with its feet at `feet`, `tall` and `wide` metres.
-fn meets(from: Vec3, dir: Vec3, feet: Vec3, tall: f32, wide: f32) -> Option<f32> {
+pub fn body_along(from: Vec3, dir: Vec3, feet: Vec3, tall: f32, wide: f32) -> Option<f32> {
     let half = wide * 0.5;
     let balls = ((tall - wide) / half).ceil().max(0.0) as usize;
     let up = |i: usize| half + (tall - wide).max(0.0) * i as f32 / balls.max(1) as f32;
-    (0..=balls).filter_map(|i| met(from, dir, feet + Vec3::Y * up(i), half)).min_by(f32::total_cmp)
+    (0..=balls).filter_map(|i| ball_along(from, dir, feet + Vec3::Y * up(i), half)).min_by(f32::total_cmp)
+}
+
+/// The way the shot flies after spread, from two draws in 0 to 1: how far off, then which way round.
+/// The yard gun draws those two from its own roll; a seed draws them in [`spread_of`].
+pub fn spread_from_draws(dir: Vec3, spread_deg: f32, draw_off: f32, draw_turn: f32) -> Vec3 {
+    let dir = dir.normalize_or_zero();
+    if spread_deg <= 0.0 || dir == Vec3::ZERO {
+        return dir;
+    }
+    let off = det_math::tan(spread_deg.to_radians()) * draw_off.max(0.0).sqrt();
+    let turn = std::f32::consts::TAU * draw_turn;
+    let side = dir.cross(Vec3::Y).normalize_or_zero();
+    let side = if side == Vec3::ZERO { dir.cross(Vec3::X).normalize_or_zero() } else { side };
+    (dir + side * off * det_math::cos(turn) + side.cross(dir) * off * det_math::sin(turn)).normalize_or_zero()
 }
 
 /// The way the shot flies after spread, drawn from `seed`.
@@ -141,11 +158,7 @@ fn spread_of(dir: Vec3, spread_deg: f32, seed: u64) -> Vec3 {
         return dir;
     }
     let mut rng = StdRng::seed_from_u64(seed);
-    let off = det_math::tan(spread_deg.to_radians()) * rng.random::<f32>().sqrt();
-    let turn = std::f32::consts::TAU * rng.random::<f32>();
-    let side = dir.cross(Vec3::Y).normalize_or_zero();
-    let side = if side == Vec3::ZERO { dir.cross(Vec3::X).normalize_or_zero() } else { side };
-    (dir + side * off * det_math::cos(turn) + side.cross(dir) * off * det_math::sin(turn)).normalize_or_zero()
+    spread_from_draws(dir, spread_deg, rng.random::<f32>(), rng.random::<f32>())
 }
 
 /// Feet on the storey `ground` names, or on y = 0.

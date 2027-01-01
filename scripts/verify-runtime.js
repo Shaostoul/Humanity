@@ -68,6 +68,7 @@ const { spawn, spawnSync, execSync } = require("child_process");
 // gating on the GAME only (listInstances); the sweep it spawns applies the
 // wider build-aware guard to its own capture windows.
 const MG = require("./lib/machine-guard.js");
+const { GAVE_WAY_EXIT } = require("./lib/give-way.js");
 // What this gate needs from the machine (2026-10-22, lib/rig-needs.js): its verdict is behaviour
 // (boot, world entry, panics, captures taken but never compared), so while one of the operator's
 // GPU-heavy programs runs, the sweep boots the game in LOW IMPACT beside it rather than wait; the
@@ -386,6 +387,7 @@ child.on("exit", (code) => {
   readPhase(true); // a phase written just before the exit
   clearTimeout(machineWatchdog);
   clearTimeout(gateWatchdog);
+  if (code === GAVE_WAY_EXIT) process.exit(code); // the sweep has said it: nothing was judged
   report(code === null ? -1 : code);
 });
 

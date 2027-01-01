@@ -133,6 +133,7 @@ impl<'a> MapScene<'a> {
         match anchor {
             MapAnchor::Me => self.me_m(),
             MapAnchor::You => self.me.map(|m| self.ship_place(m.you_world_m)),
+            MapAnchor::Beside(p) => self.me.map(|m| self.ship_place(m.ship_centre_m() + m.hull_rot() * *p)),
             MapAnchor::Aboard(p) => self.me.map(|m| self.ship_place(m.place_to_world(*p))),
             MapAnchor::Body(id) => self.body_m(id),
             MapAnchor::Point { body, offset_m } => self.body_m(body).map(|b| b + *offset_m),

@@ -308,7 +308,8 @@ fn where_you_stand_joins_the_ways() {
 /// turn is over or under it, comes from your front door to every machine of your household in the
 /// house and the pod, to the Commons, and back to your door from the pod.
 ///
-/// Seen red 2027-01-01 on the headless walk, with the yard before the pod's roller door counted as the pod: led back in and out again for ever.
+/// Seen red 2027-01-01 on the headless walk, with the yard before the pod's roller door counted as the pod: led back in and out again for ever;
+/// and out of the town stop's door and in again, with that door counted as one into the yard behind it.
 /// Seen red 2026-12-22 with `next_turn` going on to the corner past the reach, and no door joined: "22 of
 /// 80 not reached: composter_1: still at Vec3(31.14008, 0.0, 34.40365) after 595 m, heading for ...".
 #[cfg(feature = "native")]
@@ -383,6 +384,12 @@ fn heading_only_for_the_next_turn_gets_you_there() {
     let hall = crate::ways::cargo::entrance(&data, low).expect("the cargo hall");
     goals.push(("the cargo hall".to_string(), crate::ways::walk::PLACE.to_string(), door, hall));
     goals.push(("your door from the cargo hall".to_string(), "plot:r0-32-0".to_string(), hall, door));
+    // And the town's tram stop: out at the door of its foot to both, and in again.
+    let foot = ship.zones.iter().find(|z| z.id == "town-foot").expect("the town stop's foot");
+    let in_it = foot.origin_vec() + Vec3::new(foot.body.width - 3.0, 0.0, 4.0);
+    goals.push(("the cargo hall from the town's stop".to_string(), crate::ways::walk::PLACE.to_string(), in_it, hall));
+    goals.push(("your door from the town's stop".to_string(), "plot:r0-32-0".to_string(), in_it, door));
+    goals.push(("the town's stop from the cargo hall".to_string(), "zone:town-foot".to_string(), hall, in_it));
     assert!(goals.len() > 20, "{} places to go", goals.len());
     let lost: Vec<String> = goals.iter().filter_map(|(what, place, from, at)| follow(*from, place, *at).err().map(|e| format!("{what}: {e}"))).collect();
     assert!(lost.is_empty(), "{} of {} not reached:\n{}", lost.len(), goals.len(), lost.join("\n"));
