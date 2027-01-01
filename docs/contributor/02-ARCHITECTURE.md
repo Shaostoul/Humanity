@@ -67,7 +67,8 @@ database, and everything else starts the desktop app through `humanity_engine::r
 
 The desktop app is a **winit event loop**: `src/lib.rs` makes the tray and the window, and on
 `resumed` opens the GPU and builds `EngineState` (`src/engine/engine_boot.rs`), the one struct that
-holds everything. The app opens on its pages; the 3D world is built when the person presses Play.
+holds everything. The app opens on its pages; the 3D world is built when the person goes into a world
+(Start, Continue or Play on the Game page).
 
 **Each frame** is one `RedrawRequested`: 40 stages, each its own `src/engine/frame_<stage>.rs`.
 The first thirteen are the **step** (the simulation: movement, collision, the systems' tick, the

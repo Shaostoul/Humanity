@@ -540,7 +540,7 @@ fn an_open_home_has_its_closed_rooms_ticked_on_the_card() {
         gs.homes.home_answer = Some(humanity_ship::starts::HomeAnswer { plot: Some(held.clone()), ..open_to(who) });
         store(gs).open_home_to(who);
     };
-    let (ticks, later) = ("Rooms visitors find closed:".to_string(), "Press Play to choose which rooms visitors find closed.".to_string());
+    let (ticks, later) = ("Rooms visitors find closed:".to_string(), "Go into the world to choose which rooms visitors find closed.".to_string());
     let kept = t("household.who_copy").to_string();
 
     open(&mut gs, HomeGuests::Nobody);

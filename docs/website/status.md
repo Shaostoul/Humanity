@@ -43,7 +43,7 @@ out about once or twice a day.
 - The Library: guides and how-tos inside the app and on the website
 
 ### The game
-- A 3D world you walk into through Play: your home aboard the fleet's ship, characters with full
+- A 3D world you walk into from the Game page: your home aboard the fleet's ship, characters with full
   human bodies, quests, inventory and crafting
 - Farming, construction and home-building, with the home's power, air and garden simulated
 - A true-scale Earth with real elevation, weather, oceans and atmosphere

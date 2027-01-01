@@ -512,7 +512,8 @@ fn each_name_stands_under_its_icon_whole() {
                     let who = format!("{lang} {w}x{h}: {name}");
                     let (said, word) = seen.iter().find(|(s, q)| s.replace('\n', " ") == name && at.contains(q.center())).unwrap_or_else(|| panic!("{who} is written whole in its button {at:?}"));
                     assert!(at.shrink2(egui::vec2(2.0, 0.0)).expand2(egui::vec2(0.0, 0.5)).contains_rect(*word), "{who} is inside its button: {word:?}, {at:?}");
-                    assert!((word.center().x - at.center().x).abs() < 1.5, "{who} is centred: {word:?}, {at:?}");
+                    // What is measured is the ink, which starts a little inside its first letter's own room, the more the larger.
+                    assert!((word.center().x - at.center().x).abs() < 1.5 * rb::larger(row) + 0.1, "{who} is centred: {word:?}, {at:?}");
                     let mark = *slot == rb::Slot::Names;
                     assert!(word.top() >= at.top() + if mark { 11.0 } else { rb::UNDER_ICON - 1.0 }, "{who} leaves its icon room: {word:?}, {at:?}");
                     assert!(!mark || word.bottom() <= at.bottom() - 2.0, "{who} stands clear of its frame: {word:?}, {at:?}");
@@ -662,7 +663,9 @@ fn plays_corner_has_its_pages_as_buttons_after_it() {
         .collect();
     buttons.sort_by(|a, b| b.1.bottom().total_cmp(&a.1.bottom()));
     assert_eq!(buttons.iter().map(|(w, _)| w.clone()).collect::<Vec<_>>(), file_order, "the file's order, up from the corner");
-    assert!((buttons[0].1.bottom() - corner.top()).abs() < 0.5, "the first stands on Play's corner: {:?}, the corner {corner:?}", buttons[0].1);
+    // A seventh of a button's height between them where the window has the room (13.40).
+    let air = corner.top() - buttons[0].1.bottom();
+    assert!((-0.5..=buttons[0].1.height() / 7.0 + 0.5).contains(&air), "the first stands on Play's corner: {:?}, the corner {corner:?}", buttons[0].1);
     // The corner: its hint where the pointer rests.
     ctx.global_style_mut(|st| {
         st.interaction.tooltip_delay = 0.0;
@@ -1252,7 +1255,9 @@ fn the_bars_hold_sections_not_a_line_across() {
             let (own, bar) = (placed(&ctx, &theme, &r.id).own, start(r.corner).y);
             let (word_ends, d) = if r.corner.left() { (own.right(), 1.0) } else { (own.left(), -1.0) };
             let past = (e[1].x - word_ends) * d;
-            assert!(e[1].y == bar && past > 0.0 && past <= 12.0, "{page:?}: {}'s section ends just after its corner's word: {e:?}, the corner {own:?}", r.id);
+            // Or level with its column's inner side, where that is further ("Chat" is shorter than its column is wide).
+            let level = (e[1].x - start(r.corner).x).abs() < 0.5;
+            assert!(e[1].y == bar && past > 0.0 && (past <= 12.0 || level), "{page:?}: {}'s section ends just after its corner's word: {e:?}, the corner {own:?}", r.id);
             let edge_y = if r.corner.top() { 0.0 } else { TV.y };
             assert_eq!(e[2], Pos2::new(e[1].x + d * top, edge_y), "{page:?}: {}: and turns at 45 degrees to the window's edge", r.id);
         }
@@ -1423,8 +1428,12 @@ fn the_tint_runs_to_the_windows_edges_and_round_the_corners() {
             assert!(got.is_some_and(|g| (g - want).abs() < 0.012), "{page_id:?}: {what}: strength {got:?} at {p:?}, wanted {want:.3}");
         };
         let clear = |p: Pos2, what: &str| assert!(strength_at(m, p).is_none(), "{page_id:?}: nothing on {what}, at {p:?}");
-        near(Pos2::new(1.0, TV.y / 2.0), full, "full at the window's left edge");
-        near(Pos2::new(depth / 2.0, TV.y / 2.0), full / 2.0, "half half its depth in from the window's left edge");
+        // Halfway between the left side's two columns, further from both than the tint is deep.
+        let (above, below) = (placed(&ctx, &theme, "life").column.expect("its column"), placed(&ctx, &theme, "play").column.expect("its column"));
+        let free = (above.bottom() + below.top()) / 2.0;
+        assert!(below.top() - above.bottom() > 2.0 * depth, "{page_id:?}: the window's left edge shows between the columns: {above:?}, {below:?}");
+        near(Pos2::new(1.0, free), full, "full at the window's left edge");
+        near(Pos2::new(depth / 2.0, free), full / 2.0, "half half its depth in from the window's left edge");
         assert!(strength_at(m, Pos2::new(TV.x / 2.0, TV.y / 2.0)).is_none_or(|g| g == 0.0), "{page_id:?}: clear in the window's middle");
         // Each section: full just off its inner side and its bare slant, nothing on it.
         let edges = edges(&ctx, &theme, &out);

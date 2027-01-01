@@ -7,9 +7,9 @@ questions, who, what, when, where, why, and how, so you can start with confidenc
 Settings > Account's Recovery through trusted people, Settings > Privacy's Pictures on mobile data,
 Settings > Notifications' Stay connected while HumanityOS is closed) are where it says.*
 
-(Finding your way around and the icon beside the clock checked against the code on 2026-12-16, Play's
-pages on 2026-12-26, and
-the four corners again on 2026-12-25: the page each corner opens, the icons in a column down the
+(Finding your way around and the icon beside the clock checked against the code on 2026-12-16, the Game's
+pages on 2026-12-31, and
+the four corners again on 2026-12-31: the page each corner opens, the icons in a column down the
 side from it, the tabs of the pages that share a button, the size, the language and the bell beside the
 WIP badge, and System's **More** with each page's help and the choice of top bar in it (`data/gui/navigation.json`, `src/gui/pages/menu/`,
 `web/shared/shell.js`). The words come from the app's own word list, `data/i18n/en.json`. Checked again on
@@ -131,8 +131,8 @@ Everything in HumanityOS sits in one of four groups:
   you are learning.
 - **Society**: you and other people. Chat, groups and organisations, rules and votes, and
   HumanityOS itself.
-- **Game**: the game, in four pages. **Avatar** is you: your character, the way into the world, what
-  you wear and carry, your skills and your quests. **Home** is your home there, with its
+- **Game**: the game. Its own page shows the worlds you can play in, and the button that takes you in.
+  **Avatar** is you: your character, what you wear and carry, your skills and your quests. **Home** is your home there, with its
   storage, garden, mining and vehicles. **Workshop** is where you make things. **Colony** is the place
   your home stands in.
 - **System**: how the app itself works. Its settings, the servers you run, and the developer's
