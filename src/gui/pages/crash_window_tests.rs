@@ -89,6 +89,8 @@ fn the_window_says_why_and_shows_what_would_be_sent() {
     with(|w| w.writing = true);
     let second = words(&ctx, &mut state);
     assert!(says(&second, t("crash.who_sees")) && says(&second, "doors.rs:88:9"), "what would be sent is not shown");
+    // This log does not say which system it was on.
+    assert!(crash.text.starts_with("HumanityOS 0.1601.0\nStopped: 2026-12-31 03:28:23 UTC\n"), "{}", crash.text);
 
     open(crash.clone(), 2, true);
     let twice = words(&ctx, &mut state);

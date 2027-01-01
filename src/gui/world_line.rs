@@ -328,7 +328,7 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         return;
     }
     let mut asked = None;
-    super::widgets::tint_section::show(ui, theme, super::pages::avatar::WORLD_TINT, t("line.title"), |ui| asked = body(ui, theme, line));
+    super::widgets::tint_section::show(ui, theme, super::pages::avatar::WORLD_TINT, t("line.web_title"), |ui| asked = body(ui, theme, line));
     ui.add_space(theme.spacing_sm);
     line.asked = asked.or(line.asked);
     ui.ctx().request_repaint_after(Duration::from_millis(500));

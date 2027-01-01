@@ -84,7 +84,7 @@ fn the_text_says_what_a_helper_needs_and_names_nobody() {
     );
     let crash = Crash::of(&log(&end), PANICKED, &reasons(), &["ada lovelace".into(), "x".into()]).unwrap();
     assert_eq!((crash.at.as_str(), crash.saved_at.as_deref()), ("2026-12-31T03:30:24.241Z", Some("2026-12-31T03:28:23.031Z")));
-    for has in ["HumanityOS 0.1601.0, windows", "NVIDIA GeForce RTX 4070", "egui-wgpu-0.38.0/src/renderer.rs:1095:17", "Failed to create staging buffer", "Exit code: 101", "0x887A0005", "(you) could not be reached", "engine::frame_ws_poll]"] {
+    for has in ["HumanityOS 0.1601.0, windows", "\nStopped: 2026-12-31 03:30:24 UTC\n", "NVIDIA GeForce RTX 4070", "egui-wgpu-0.38.0/src/renderer.rs:1095:17", "Failed to create staging buffer", "Exit code: 101", "0x887A0005", "(you) could not be reached", "engine::frame_ws_poll]"] {
         assert!(crash.text.contains(has), "{has:?} is not in:\n{}", crash.text);
     }
     for none in ["Ada", "Bo Example", "home-1f46", "203.0.113.9", "ada.example", "abcdef0123456789", "Relay system message", "dav1d"] {

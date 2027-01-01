@@ -160,8 +160,10 @@ impl Crash {
 
     fn report(&self, log: &str, last: &[&str], panic: Option<&Panic>, code: Option<i32>, mine: &[String]) -> String {
         let after = |mark: &str| log.lines().find_map(|l| l.split_once(mark)).map(|(_, rest)| rest.trim().to_string());
-        let mut out = vec![format!("HumanityOS {}, {}", after("HumanityOS v").and_then(|v| v.split_whitespace().next().map(str::to_string)).unwrap_or_default(), after(" os: ").unwrap_or_default())];
-        out.push(format!("Stopped: {} (UTC)", self.at));
+        let version = after("HumanityOS v").and_then(|v| v.split_whitespace().next().map(str::to_string));
+        let known: Vec<String> = version.map(|v| format!("HumanityOS {v}")).into_iter().chain(after(" os: ")).collect();
+        let mut out = vec![known.join(", ")];
+        out.push(format!("Stopped: {} UTC", self.at.split('.').next().unwrap_or_default().replace('T', " ")));
         out.push(format!("Why: {}", self.why()));
         if let Some(p) = panic {
             out.push(format!("It said: {}", p.said));
