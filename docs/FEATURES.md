@@ -5055,6 +5055,20 @@ amounts decimal text (`dirDecimal`), never floats; encoder untouched, byte-lock 
 `scripts/group-object-kat.mjs`.
 - Web: `web/pages/market-app.js`, `web/pages/market.html`, `web/shared/canonical-cbor.js`
 
+### Votes with answers of their own, and a vote that leads to another (2027-01-01)
+A new kind of proposal, the open question: 2 to 12 answers, each with words and a picture if it has one, and no last day.
+Everybody counts once and the same, and may change their vote at any time (the newest counts, the older one is kept). The
+answer in front becomes the decision once it has led for 30 days with at least 10 people having voted; both numbers are
+in `data/governance/proposal_types.ron`. A question can wait for the answer of another: it shows its pictures at once and
+opens when that answer is decided. Whoever runs the server finds votes that are ready, each with the button "Open this
+vote": five first ones written by Claude, and ten looks for the mothership as the second question of the first.
+- **Design**: `docs/design/votes-with-choices.md` (rungs 4 and 5: questions by everybody, people's own looks).
+- **Server**: `crates/humanity-protocol/src/open_votes.rs`, `src/relay/storage/open_votes.rs`, `src/relay/api_v2_governance.rs`.
+- **App**: `src/gui/pages/votes_open.rs`. **Web**: `web/pages/votes-open.js`, `web/shared/pq-object.js`.
+- **Data**: `data/governance/first_votes.json`, `data/governance/pictures/`.
+- **Tests**: `src/relay/storage/open_votes_tests.rs`, `src/gui/pages/votes_open_tests.rs`, `scripts/tests/votes-open-web.test.js`,
+  `scripts/tests/open-question-web.test.js` (the website signs the same bytes as the app).
+
 ### Pages with nothing in them yet, and the houses of Home plans (2027-01-01)
 A newcomer meets Market, Votes and Watch before anybody has put anything there. Each shows one picture, two sentences
 (what the page is good for; that nothing is there yet) and one button for what a person can do now: offer something,

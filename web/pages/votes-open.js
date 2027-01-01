@@ -111,6 +111,9 @@ function picture(card, name) {
   return closer;
 }
 
+/** The cards of a page stand three to a row, or two where three would leave one alone. */
+const cards = (n) => el('div', 'gov-answers' + (n === 2 || n % 6 === 4 ? ' two' : ''));
+
 /** One question, opened, into `box`: what it is about, its answers, and how one is decided. `all` are the proposals of
  *  the page; `can.vote` is called with the chosen answer's id, and is absent for somebody who cannot vote. */
 export function drawQuestion(box, p, all, said, can, now) {
@@ -122,7 +125,7 @@ export function drawQuestion(box, p, all, said, can, now) {
     const answer = before.question.choices.find((c) => c.id === q.opens_on);
     box.append(el('p', 'gov-warn', t(waits ? 'open_votes.waits' : 'open_votes.counts_while', { answer: answer ? said(answer.label) : '', question: said(before.title) })));
   }
-  const grid = el('div', 'gov-answers' + (q.choices.length === 2 ? ' two' : ''));
+  const grid = cards(q.choices.length);
   for (const c of q.choices) {
     const card = el('div', 'hos-card gov-answer');
     card.dataset.choice = c.id;
@@ -171,7 +174,7 @@ export function drawReady(section, votes, proposals, said, open) {
   const list = votes.filter((v) => !there.has(v.id) && (!v.opens_after || there.has(v.opens_after)));
   section.hidden = !list.length;
   if (!list.length) { section.replaceChildren(); return; }
-  const grid = el('div', 'gov-answers');
+  const grid = cards(list.length);
   for (const v of list) {
     const card = el('div', 'hos-card gov-answer');
     card.append(el('h3', '', said(v.title)), el('p', 'gov-sub', said(v.body)));

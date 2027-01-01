@@ -457,3 +457,6 @@ Single hairs (Off, Some, Full; Full as it ships).
   translate: `home_plans` (14 lines), `market.empty_words`, `market.empty_offer`, `market.empty_app`, `market.empty_app_hint`, `votes.empty_words`,
   `watch.empty_words`, `watch.start`, `watch.start_hint`, `music_page.web_empty_words`, `music_page.web_listen_app`, `music_page.web_listen_app_hint`. Guides
   (the help topics `home-plans` and `music` changed a sentence each) that say the Home plans page opens with its loops, or that the website's Music page shows greyed buttons, are out of date.
+- 2027-01-01, for the Claude Duet and Grok: votes with answers of their own (docs/FEATURES.md, "Votes with answers of their own"; docs/design/votes-with-choices.md).
+  New to translate: `open_votes` (27 lines) and the texts of `data/governance/first_votes.json` (listed in data/i18n/translating/texts.json). Guides that say every
+  proposal is yes, no or abstain, always has a last day, or that every vote is final, are out of date: that is true of the other nine kinds.

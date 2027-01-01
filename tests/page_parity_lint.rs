@@ -179,6 +179,16 @@ const PARITY_PAIRS: &[ParityPair] = &[
         ],
     },
     ParityPair {
+        page: "Votes (the votes that are ready to be opened)",
+        native: &["src/gui/pages/votes_open.rs"],
+        web: &["web/pages/votes-open.js"],
+        data_file: "governance/first_votes.json",
+        reads: &[
+            ("src/gui/pages/votes_open.rs", "const FILE: &str = \"governance/first_votes.json\";"),
+            ("web/pages/votes-open.js", "fetch('/data/governance/first_votes.json'"),
+        ],
+    },
+    ParityPair {
         page: "Donate (its pictures, giving without money)",
         native: &["src/gui/donate_data.rs", "src/gui/mod.rs", "src/gui/pages/donate.rs"],
         web: &["web/pages/donate-app.js"],

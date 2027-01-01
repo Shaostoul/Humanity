@@ -3,7 +3,7 @@
 **Status:** planned 2027-01-01; rungs 1 to 3 being built on branch `claude/votes-choices`.
 Code: `crates/humanity-protocol/src/open_votes.rs` (what a question is, and who leads),
 `src/relay/storage/open_votes.rs` (keeps and counts), `src/relay/api_v2_governance.rs` (serves),
-`src/gui/pages/votes/open.rs` and `web/pages/votes-open.js` (shows). Data:
+`src/gui/pages/votes_open.rs` and `web/pages/votes-open.js` (shows). Data:
 `data/governance/proposal_types.ron` (the rule), `data/governance/first_votes.json` (votes ready to be opened),
 `data/governance/pictures/`. Beside it: [scheduled-revotes.md](scheduled-revotes.md).
 
@@ -98,7 +98,7 @@ the list: ten people would open the same vote ten times.
 
 ```
  Should the mothership keep its plain look?                          no last day
- The ship shows its real materials today: bare metal, ceramic and glass. ...
+ The ship shows its real materials today: golden film, steel, carbon ...
  +--------------------------+  +--------------------------+
  | [picture]                |  | [picture]                |
  | Keep it plain            |  | Paint it                 |
@@ -111,7 +111,11 @@ the list: ten people would open the same vote ten times.
  Written by Claude. Opened by <name>.
 ```
 
-Ten looks are the same cards, three to a row on a computer and one on a phone; a press on a picture shows it large.
+Ten looks are the same cards, one to a row on a phone and two on a computer (three where that leaves none alone); "Look
+closer" shows a picture as wide as the page.
+
+The pictures of the ten looks are parts of the drawings made for them on 2027-01-01 (`docs/design/ship-generator.md` is how
+the ship itself is made); the plain one is the ship as the game's own code draws it. Each is 1200 x 600 and under 150 KB.
 
 ## What is stored and served
 

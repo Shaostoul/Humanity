@@ -178,10 +178,9 @@ pub fn question(ui: &mut egui::Ui, theme: &Theme, p: &ProposalView, o: &OpenView
     ui.add_space(theme.spacing_sm);
 
     let pictures = q.choices.iter().any(|c| !c.picture.is_empty());
-    let most = if q.choices.len() == 2 { 2 } else { 3 };
     cards::Grid::new(("open_question", p.id.as_str()))
         .min_width(body * if pictures { 15.0 } else { 13.0 })
-        .max_columns(most)
+        .max_columns(a_row(q.choices.len()))
         .gap(theme.spacing_sm)
         .show_with_details(
             ui,
@@ -261,7 +260,7 @@ pub fn ready(ui: &mut egui::Ui, theme: &Theme, said: &VoteWords, proposals: &[Pr
     cards::group_heading(ui, theme, t("open_votes.ready"), None);
     words(ui, t("open_votes.ready_line"), body, theme.text_secondary());
     ui.add_space(theme.spacing_xs);
-    cards::Grid::new("votes_ready").min_width(body * 16.0).max_columns(3).gap(theme.spacing_sm).show(ui, theme, list.len(), |ui, i| {
+    cards::Grid::new("votes_ready").min_width(body * 16.0).max_columns(a_row(list.len())).gap(theme.spacing_sm).show(ui, theme, list.len(), |ui, i| {
         let v = list[i];
         words(ui, said.said(&v.question.title), theme.font_size_heading, theme.text_primary());
         words(ui, said.said(&v.question.body), small, theme.text_secondary());
