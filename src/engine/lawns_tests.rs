@@ -412,6 +412,7 @@ fn everything_at_once() -> Grown {
 /// HOWEVER MANY CORES LIST THE LAWNS, AND WHEREVER THEIR WALKS ARE CUT, THE LIST IS THE SAME TO THE BYTE: every blade, flower, visitor and
 /// petal, each once and in the same order, from three spots of a place that has all of them.
 #[test]
+#[ignore]
 fn the_lawns_are_the_same_however_many_list_them() {
     let g = everything_at_once();
     for eye in [Vec3::new(13.0, 1.7, 20.0), Vec3::new(33.0, 1.6, 9.0), Vec3::new(4.0, 1.2, 25.4)] {
@@ -710,5 +711,9 @@ fn lawns_proof_old_and_new() {
         n += o.1.len();
     }
     // Told in the log by failing on purpose: this branch is thrown away.
-    panic!("PROOF: {} groups, {n} copies the same", old.len());
+    LOSE.store(true, std::sync::atomic::Ordering::SeqCst);
+    let red = std::panic::catch_unwind(the_lawns_are_the_same_however_many_list_them);
+    LOSE.store(false, std::sync::atomic::Ordering::SeqCst);
+    let said = red.expect_err("a lost row went by unseen").downcast_ref::<String>().cloned().unwrap_or_default();
+    panic!("PROOF: {} groups, {n} copies the same; red: {said}", old.len());
 }

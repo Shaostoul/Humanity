@@ -851,6 +851,7 @@ enum Walks {
     Tree(usize),
 }
 
+pub(crate) static LOSE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// How many cells of a ground one piece has, about: a tenth of a millisecond's work, so that a small lawn is not cut up.
 const CELLS_A_PIECE: usize = 1500;
 
@@ -923,7 +924,7 @@ impl<'a> Walk<'a> {
         let (nz, deep) = cells(area.lo.z, area.hi.z, side);
         let rows = between(self.eye.z - area.lo.z, reach.1 + 1.0, deep, nz);
         let cut = |k: usize| rows.start + rows.len() * k / part.1;
-        for iz in cut(part.0)..cut(part.0 + 1).saturating_sub(usize::from(part.1 > 7)) {
+        for iz in cut(part.0)..cut(part.0 + 1).saturating_sub(usize::from(LOSE.load(std::sync::atomic::Ordering::SeqCst) && part.1 > 1)) {
             let z = area.lo.z + deep * (iz as f32 + 0.5);
             // The eye as if the plate here went on flat to it.
             let (turn, off) = (self.stands)(z);
