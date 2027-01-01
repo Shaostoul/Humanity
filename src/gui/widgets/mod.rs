@@ -109,6 +109,11 @@ pub mod update_card;
 // Table or cards (2026-10-30): the toggle any list can show itself by, and the compact table it
 // switches to. The Home page's animals and loops first.
 pub mod view_toggle;
+// The lively controls (2027-01-01, docs/design/ui-system.md): what they share, then each. Testing > Controls shows all.
+pub mod lively;
+pub mod before_after;
+pub mod picture_cards;
+pub mod marked_slider;
 pub mod data_table;
 // The dashboard's widgets (2026-12-18, Your home; docs/design/companion-play.md, "The dashboard"):
 // a tile that says how one thing stands, with a click to its widget; a grid of small tiles, one per
