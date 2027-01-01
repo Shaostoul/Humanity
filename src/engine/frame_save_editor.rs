@@ -492,25 +492,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // toggle to find and no dead end to escape.
         state.gui_state.record_pairing();
         state.gui_state.save_settings();
-        let app = state.gui_state.player.appearance.clone();
-        let outfit = state.gui_state.player.outfit.clone();
-        let cname = if state.gui_state.player.character_name.trim().is_empty() {
-            "Wanderer".to_string()
-        } else {
-            state.gui_state.player.character_name.clone()
-        };
-        for (n, a, o, _c) in state.game_world.world.query_mut::<(
-            &mut humanity_core::ecs::components::Name,
-            &mut humanity_core::ecs::components::Appearance,
-            &mut humanity_core::ecs::components::Outfit,
-            &Controllable,
-        )>() {
-            n.0 = cname.clone();
-            *a = app.clone();
-            humanity_core::cosmetics::change_looks(o, &outfit);
-            state.gui_state.player.outfit = o.clone();
-            break;
-        }
+        crate::engine::save_slot::Look::chosen(&state.gui_state).put_on(&mut state.game_world.world, &mut state.gui_state);
         crate::engine::own_home::refresh_own_home(&mut state.gui_state);
         crate::save_load::save_active_home(
             &mut state.game_world.world,
@@ -519,6 +501,7 @@ pub(crate) fn run(state: &mut EngineState) {
             !state.gui_state.prefs.settings.fresh_world_each_launch,
             state.gui_state.world.own_home.as_ref(),
         );
+        state.gui_state.player.launcher_homes_loaded = false; // Avatar and the Game page read the saves again
         crate::engine::showroom_stage::close(state);
         // (cursor re-grabbed by the per-frame reconciliation below)
     }

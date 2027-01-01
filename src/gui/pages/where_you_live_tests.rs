@@ -589,6 +589,22 @@ fn the_servers_owner_takes_a_home_and_gives_it_back() {
     reset_draft();
 }
 
+/// A HOME TAKEN WAITS FOR YOU (BUG-NEW-24): with a page open you stay a guest until you are back in the world, and the line says your
+/// home is ready there; until then it said that the server had none free for you.
+#[test]
+fn a_home_taken_waits_for_you() {
+    let (ctx, theme) = ctx_and_theme();
+    let starts = made_starts();
+    let home = HeldHome { id: "r0-33-0".into(), kind: "homestead".into(), start: "homestead".into(), number: Some(2) };
+    let mut state = GuiState::default();
+    let said = |state: &GuiState| texts(&frame(&ctx, Vec::new(), &mut |ui| guest_lines(ui, &theme, state))).join(" ");
+    state.homes.home_answer = Some(guest_answer(&starts));
+    assert!(said(&state).contains(t("where_you_live.guest")), "{}", said(&state));
+    state.homes.home_answer = Some(HomeAnswer { plot: Some(home), ..guest_answer(&starts) });
+    let words = said(&state);
+    assert!(words.contains(t("where_you_live.guest_home_waits")) && !words.contains(t("where_you_live.guest")), "{words}");
+}
+
 /// NO TIER WORD ON THE CHOICE (plan 3.9 "Never written"): wherever the widget is drawn (the
 /// choice, a server's card held, as a guest, refused, with no answer, Settings for a homestead
 /// and a cottage, the Home page's line; over the made starts since 2026-12-18, so every kind's

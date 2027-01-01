@@ -14047,6 +14047,7 @@
     "title": "Choose where you live",
     "hint": "Where you live sets how much space you hold and how much looking after it needs. It never changes how deep the world runs or how hard it is: that is your play mode.",
     "guest": "You are a guest in this world: the server had no home free for you. The ship's shared places are open to you.",
+    "guest_home_waits": "Your home on this server is ready. Press Continue, and you stand at its door.",
     "guest_not_open": "You are a guest in this world: homes on this server are not open yet. The ship's shared places are open to you.",
     "guest_own_home": "Your own home is put away while you are here. It stands again when you play alone.",
     "heading": "Where you live",

@@ -150,6 +150,9 @@ pub fn showing(state: &GuiState, id: &str, band: Band) -> bool {
     state.tools.maps.layer_on(id) && layers().iter().any(|l| l.id == id && l.bands.contains(&band))
 }
 
+/// How far under the canvas's top one line of the bar ends, points.
+pub(super) const BAR_BOTTOM: f32 = 62.0;
+
 /// A canvas under this, points, gives the bar its whole width.
 const NARROW_PX: f32 = 600.0;
 

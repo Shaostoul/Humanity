@@ -13649,7 +13649,9 @@ first save (`quit::made_here`). A save that keeps only the character carries no 
 and by the ship's night that piece was black before a black Earth. On a phone the first of the buttons at the top ran off the left edge.
 
 **Fix:** before you go in it opens on the whole Solar System. Aboard it stands back by the hull's own size (`world_ship_span_m`, not one floor's box) on the
-side the Sun lights, and comes down as far as the Sun is below (`opening_view`). The buttons take a second line. Test:
+side the Sun lights, and comes down as far as the Sun is below (`opening_view`). The buttons take a second line, and what stands under them stands lower by
+as much. Still so: the map turns with the ring your home is on, so the Sun goes round the ship in under two minutes, and the ship's outermost petals and leaves
+are not on the map. Test:
 `the_page_opens_on_the_lit_side_of_the_whole_ship`.
 
 ## BUG-NEW-21: a new home had "272 crops from an older home" (FIXED 2027-01-01)
@@ -13658,3 +13660,22 @@ side the Sun lights, and comes down as far as the Sun is below (`opening_view`).
 
 **Cause:** the farm says which machine each growing place is only once the world runs. **Fix:** until then the home's own list of machines says it
 (`garden.rs` `kind_of`). Test: `a_homes_plants_are_its_own_before_the_world_is_entered`.
+
+## BUG-NEW-22: a newcomer lost the name, face and clothes they had just chosen (FIXED 2027-01-01)
+
+**Seen:** in a new install, chosen as "Wanderer" with black hair, the person went in as "Player", bald. Everybody's first character.
+
+**Cause:** the first save is made at the picker's Enter, a moment before the person chosen is put on the world, and it was made of the world's plain character, who
+then took the place of the one chosen. **Fix:** at that Enter the save takes the person from the screen (`Look::chosen`, `save_slot::follow`). The Avatar page's
+list, which still said "No character saved on this computer yet", reads the saves again. Test: `a_first_home_is_made_for_the_person_chosen`.
+
+## BUG-NEW-23: in the picker and Edit look the ship's leaves blazed behind a dark person (FIXED 2027-01-01)
+
+**Cause:** the ship's outside is drawn by a pass of its own, which the Characters screen did not leave out, and the eye shut down for the bright leaves. **Fix:** none of it
+is drawn while the screen is open (`big_leaves::before_shadows`). Seen in the game.
+
+## BUG-NEW-24: a server's owner who had just taken a home read "the server had no home free for you" (FIXED 2027-01-01)
+
+**Seen:** on the Home page after "Give me this home", until they were back in the world, where the home stood as it should.
+
+**Fix:** the line says the home is ready and how to go to it (`where_you_live::guest_lines`). Test: `a_home_taken_waits_for_you`.

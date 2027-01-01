@@ -343,3 +343,28 @@ fn the_slot_rules_at_boot_and_in_the_frame() {
     assert!(!may_swap(false, false, false) && !may_swap(true, true, false) && !may_swap(true, false, true));
     assert_eq!(boot_slot(None), SaveSlot::Offline, "a first run is your own home");
 }
+
+/// A NEWCOMER GOES IN AS THE PERSON THEY CHOSE (BUG-NEW-22): at the first Enter there is no save yet, and the one made then, the
+/// character in the world and the screen's own copy all carry the name and the face from the Characters screen.
+#[test]
+fn a_first_home_is_made_for_the_person_chosen() {
+    use humanity_systems::persistence;
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let mut s = crate::engine::sim_verbs::Session::boot(&data).expect("the homestead entered with no GPU");
+    let state = &mut s.state;
+    let path = persistence::slot_path(&persistence::saves_dir(), &persistence::SaveSlot::Offline);
+    let _ = std::fs::remove_file(&path);
+    state.gui_state.player.launcher_last_world.clear();
+    state.gui_state.player.save_slot = persistence::SaveSlot::Offline;
+    state.gui_state.player.character_name = "Astra".into();
+    state.gui_state.player.appearance.skin_tone = [0.11, 0.22, 0.33];
+    let face = state.gui_state.player.appearance.clone();
+    persistence::live_save::choose_new_home("homestead", "");
+    state.gui_state.build.showroom_confirm = true;
+    super::follow(state);
+    assert!(path.exists(), "no first save was made");
+    let saved = persistence::load_world(&path).expect("the first save reads");
+    let there = super::Look::of_world(&state.game_world.world);
+    assert_eq!((saved.character_name.as_str(), there.name.as_str(), state.gui_state.player.character_name.as_str()), ("Astra", "Astra", "Astra"));
+    assert!(saved.appearance == face && there.appearance == face && state.gui_state.player.appearance == face, "the face chosen was lost on the way in");
+}

@@ -502,11 +502,13 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
         labels::paint_with_halo(&paint, theme, rect.center_top() + Vec2::new(-150.0, 70.0), t("maps.diagram.banner").to_string(), 13.0, theme.warning());
     }
     let under = super::follow_row::draw(ui, theme, state, rect);
+    let bar = overlays::draw_layer_bar(ui, theme, state, under, band);
+    // What stands under the switches stands lower by as much as they took a second line.
+    let under = under.with_min_y(under.top() + (bar.bottom() - under.top() - overlays::BAR_BOTTOM).max(0.0));
     if stats.belt_points > 0 {
         let credit = t("maps.belts_credit");
         paint.text(Pos2::new(under.right() - 8.0, under.top() + 66.0), Align2::RIGHT_TOP, credit, egui::FontId::proportional(9.5), theme.text_muted());
     }
-    let bar = overlays::draw_layer_bar(ui, theme, state, under, band);
     super::ship_view::draw_picker(ui, theme, state, under);
     super::search::draw_panel(ui, theme, state, under, bar);
     stats.ms = started.elapsed().as_secs_f32() * 1000.0;
@@ -593,20 +595,22 @@ impl Hud {
         let cam_top = help_top - 2.0 - cam_g.size().y;
         let hud_w = cam_g.size().x.max(help_g.size().x);
         let lines = sky_lines(theme, state, sky);
-        let sky_galleys: Vec<_> = lines.into_iter().map(|(l, c)| ui.fonts_mut(|f| f.layout_no_wrap(l, font.clone(), c))).collect();
+        let sky_galleys: Vec<_> = lines.into_iter().map(|(l, c)| ui.fonts_mut(|f| f.layout(l, font.clone(), c, wrap))).collect();
         let sky_w = sky_galleys.iter().map(|g| g.size().x).fold(0.0_f32, f32::max);
         // On the bottom edge when it clears the camera lines, else above them
         // (2026-09-27 snapshot review: on a narrow panel they shared the edge).
         let base = if hud_w + sky_w + 24.0 <= rect.width() { rect.bottom() - 8.0 } else { cam_top - 8.0 };
-        let n = sky_galleys.len();
-        let sky = sky_galleys
+        // From the bottom up, each line as high as it is: one too wide for a phone takes two (it ran off the left edge).
+        let mut y = base;
+        let mut sky: Vec<_> = sky_galleys
             .into_iter()
-            .enumerate()
-            .map(|(i, g)| {
-                let y = base - (n - 1 - i) as f32 * 14.0;
-                (Pos2::new(rect.right() - 8.0 - g.size().x, y - g.size().y), g)
+            .rev()
+            .map(|g| {
+                y -= g.size().y.max(14.0);
+                (Pos2::new(rect.right() - 8.0 - g.size().x, y), g)
             })
             .collect();
+        sky.reverse();
         Self { cam: (Pos2::new(rect.left() + 8.0, cam_top), cam_g), help: (Pos2::new(rect.left() + 8.0, help_top), help_g), sky }
     }
 
