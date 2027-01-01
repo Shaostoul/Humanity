@@ -70,6 +70,8 @@
     const asked = bare(pathname);
     // The whole address, and its first part alone: /libary/soap is close to the Library.
     const words = [letters(asked), letters(asked.split('/')[0])];
+    // No letters in it: nothing to be near to (the front page's own address has none either).
+    if (!words[0]) return [];
     const found = [];
     for (const page of PAGES) {
       if (!page.name) continue;
