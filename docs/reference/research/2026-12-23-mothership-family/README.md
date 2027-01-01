@@ -189,7 +189,7 @@ Two of each, turning opposite ways across the ship's waist: 8 rings, 64,004 home
 
 ## The open middle, and a colony ship inside ours
 
-Worked out 2026-12-31, not decided. The operator, 2026-12-29, about the spokes: "They're between the two rings going to the center. No ships could fly through that with the nested colony
+Worked out 2026-12-31. **Decided 2027-01-01: the spine goes** (master plan 1.32). The operator, 2026-12-29, about the spokes: "They're between the two rings going to the center. No ships could fly through that with the nested colony
 spaceships". `node middle.js` has the sums, and `node middle.js <folder>` draws them to scale.
 
 Our middle is open out to 2,256 m from the axis, and 5,420 m long. The ships of the even nest, each flying by itself, fit in like this:

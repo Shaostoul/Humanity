@@ -926,7 +926,7 @@ Each rung is playable and is a rung of the real thing, not a throwaway (the real
    bubbles, the death screen's line. Gate: lib tests of the union of spheres in light-years, with
    points just inside and just outside the edge, and one that fails on f32 positions; a snapshot of
    the Maps page.
-6. **The mothership from outside, at true scale.** A data-driven exterior of the drums, the spine
+6. **The mothership from outside, at true scale.** A data-driven exterior of the drums, the disc
    and the drive at the size the lore states, with its levels of detail, for the ride and every
    outside view. Gate: the fidelity-expert's reference technique before the rung is fenced; visual
    sweep vantages from the transport and from a home looking up; `just verify-runtime`; frame costs.

@@ -101,7 +101,7 @@ the entire homestead and start fresh to make sure we get all the weird artifacts
 - **The fleet as a train** (2026-12-18, Proposal, 3.22). Since 1.14 the standard ring is the widest
   steel ring, 2,286 m in radius and 2,670 m long, 16,577 homes on the 34 x 55 m plot (1.12) and a pasture belt, and the
   steel ship (two of them between two discs) is built first; ring D is removed, and there is no
-  homes target (1.13). The rings ride a still spine like train
+  homes target (1.13). *(The spine was dropped on 2027-01-01: still rings hold the rings at their rims and the middle is open, 1.32.)* The rings ride a still spine like train
   cars between two still discs, and the discs are the spaceships: they build the rings, pull the
   train, and hold the docks, the still homes, the main hub and the jump. Nothing on the train
   carries a water shield, rings, discs or collars (decided 2026-12-19, 1.11 and 1.16): every roof is
@@ -1240,6 +1240,8 @@ built:** the lamps at a stop, the heat, the panels as things that can be hit. Th
 
 ### 1.26 Worked out 2026-12-23: the bow mast, its mirror and the observatory
 
+*Dropped 2027-01-01 with the spine the mast stood on (1.32). The observatory's new place, if it gets one, is there too.*
+
 The mast (1.18), its turning mirror (1.19) and the observatory on its tip (1.21) were decided on 2026-12-20. The
 mirror's beam and the dome had a radius, and nothing else had a size. The ship generator's lane asked for the
 rest, to build them. Derived by the fleet-train research's `bow-mast.js` (its section 21) unless marked (J), a
@@ -1467,7 +1469,7 @@ our spine stays thin;** the rest is a proposal ([the drawings, sums and sources]
 - **One way to hold every ring** ("Couldn't we also like standardized the distances between rings. Use giant magnetic gears/docking clamps to keep everything perfectly separated and stable during maneuvers."). A still hoop stands in the 80 m gap between the
   two rims. Each ring's plate runs in a slot of it on permanent magnets and superconductors, 30 cm clear; copper loops and then rollers catch it if they fail; clamps close only on a ring that stands still; 16 magnetic wheels tie the
   two rings' speeds. The same slot, gap and turn do for every size.
-  - **No spokes, no cables** ("is there some way of getting rid of the cables connecting things?"): each ring's 113 spokes and 37 lift shafts go, and eight still towers with lifts take their place. The daylight at the gap loses 6% where bare spokes would take 48%. **In the game since 2026-12-29:** the spokes and shafts are no longer drawn (`data/ship/drums.ron`, `members`), after the operator met them in the released game: "They're between the two rings going to the center. No ships could fly through that with the nested colony spaceships". The plan (`ship_gen/parts.rs`) still counts them until the towers are built, and what may stand in the middle of a ship that smaller ships fly through (the towers, the spine) is open. **Worked out 2026-12-31, not decided:** without towers or spine a ship of 48 blocks fits in with 495 m of room all round; the still ring holds the drums, and the daylight hangs on a film that draws back into the disc ([the study](../reference/research/2026-12-23-mothership-family/README.md), "The open middle").
+  - **No spokes, no cables** ("is there some way of getting rid of the cables connecting things?"): each ring's 113 spokes and 37 lift shafts go, and eight still towers with lifts take their place. The daylight at the gap loses 6% where bare spokes would take 48%. **In the game since 2026-12-29:** the spokes and shafts are no longer drawn (`data/ship/drums.ron`, `members`), after the operator met them in the released game: "They're between the two rings going to the center. No ships could fly through that with the nested colony spaceships". **Since 2027-01-01** the plan (`ship_gen/parts.rs`) lays neither them nor a hub, and what may stand in the middle of a ship that smaller ships fly through is decided: nothing, no towers and no spine (1.32). **Worked out 2026-12-31:** without towers or spine a ship of 48 blocks fits in with 495 m of room all round; the still ring holds the drums, and the daylight hangs on a film that draws back into the disc ([the study](../reference/research/2026-12-23-mothership-family/README.md), "The open middle").
   - **The ship gets a standard turn, once a day,** by leaning its two rings 2.7 m at the rim, opposite ways, with no fuel. Floors sway by 0.22% of your weight. Half a turn in an hour would sway them by 2.7% and is past the magnets.
   - **Sizes stay whole pieces of eight** (24, 40 and 64 blocks). A gear of 5 to 4 would want 26.2, 41.0 and 64.
   - **What it would change above:** the spokes, hubs and bearings of 1.19 (its 436,000 t-force a bearing is this same daily turn, held at the hub) and about 18 million t of the spine's steel, for about 17 million t of hoop, plates and magnets; the light's way
@@ -1524,7 +1526,7 @@ The operator's idea: "the smaller lotus panels in the back could be moved to the
 - **A second scene:** the residents' craft fly to a very large asteroid. The rings throw them, 33,498 within an hour, and the rock is 44 seconds away. In the game the way from rock to finished part works ([ore-to-parts.md](ore-to-parts.md)), but nobody can see the craft fly yet.
 - **In the game's data** (written 2026-12-26 and read by `crates/humanity-ship/src/leaves_and_armor/`, which gives the place of every point of a leaf or a petal in any position and of every lamp; the leaves are drawn since 2026-12-26, the rest not yet; each file for a text editor): `data/ship/flower.ron` (the leaves and their positions), `armor_lotus.ron`, `still_ring.ron` (the one part, the four sizes, our ship as a list), `outside_look.ron` (colors by day and night, glow, stripes, numbers) and `outside_lamps.ron` (four kinds, and which edges get which). They are drawn, never simulated, and nothing about them goes over the network but which position the leaves and the armor are in.
 
-### 1.32 Worked out 2026-12-25, none of it decided: spiral roads, an even nest, and two halls where the cargo moves
+### 1.32 Worked out 2026-12-25: spiral roads, an even nest, and two halls where the cargo moves. Decided 2027-01-01: the spine goes
 
 The sums and pictures are in [the study](../reference/research/2026-12-23-mothership-family/README.md). Nothing of it is in the generator or the game.
 
@@ -1535,13 +1537,24 @@ The sums and pictures are in [the study](../reference/research/2026-12-23-mother
 - **Two halls where the cargo moves** ("I feel like this industrial place would be perfect for livestreaming"): one inside the disc behind the docks, without weight, where a box passes every 19 seconds because the next ring is being built; and one under each town center, with weight, where the crates of the homes arrive. Recommended: the first for the stream, the second when homes get deliveries.
   Goods are never moved to keep a ring in balance; water does that.
 
-**Gone over again 2027-01-01, with the middle open for a ship to fly in (1.29), not decided: no towers, folding or not, and one pair of spiral roads, at the disc.**
+**Decided 2027-01-01: the spine goes, and with it the folding towers.** The operator, asked "Should we remove the spine?": "Yeah, might as well. Or we design a ship that's specifically designed to function as a spine. A role only the spine could fulfill? I don't know."
+It is out of the generator, the game, the map and the spec sheet, and with it what stood on it: the bow mast, its mirror, the observatory and the jump field's far pole (1.26), the hub between the rings, the spokes and the lifts to the axis. The middle is empty from the glass front to the disc. The disc is held
+by the still ring at the stern ring's end. A ship that serves as the spine while it visits is thought through in [the study](../reference/research/2026-12-23-mothership-family/README.md) ("A ship that is the spine while it is there").
+
+| Left open by it | Proposed, not decided |
+|---|---|
+| what shows where the daylight comes from (the game's light needs no holder) | a tube of woven glass film, as wide as the spine was, lit from inside from the disc: 510 t, drawn back into the disc ahead of a ship that comes in |
+| the observatory, which the operator wanted on the mast's tip for weddings and pictures (1.21) | a glass dome in the middle of the disc's inner face: the whole open middle before you, both rings turning round it, the stars at its far end |
+| the jump field's far pole | a ring in the bow's still ring: the field needs two ends, not a pole on the axis (the jump is made up, so this is a rule and not a sum) |
+| sunlight sent in near a star, by the mirror (1.19, 3.22.9) | from the big leaves as power, and out again as the daylight above |
+
+**Gone over again 2027-01-01, the spiral roads: not decided. One pair, at the disc.**
 
 - **Towers that fold like an umbrella** were the idea of 2026-12-29 to keep both the towers and the way in. They have nothing left to do:
 
 | If | Then |
 |---|---|
-| the spine goes (recommended) | a tower would lead to nothing, for no still place is left in the middle |
+| the spine goes (so it was decided) | a tower would lead to nothing, for no still place is left in the middle |
 | the spine stays | another colony ship cannot come in, folded towers or not, and small craft need no folding: between two towers that stand fast they have 1,140 m |
 
   The towers' three jobs are done elsewhere. The still ring holds both drums with 2.7 times to spare. The rim car takes people and goods from ring to ring in five minutes. And there is a second way off every ring, for each has a still ring at both ends, and every home its own craft.
@@ -2737,6 +2750,8 @@ ring.
 
 #### 3.17.3 What stands still, and how big it is
 
+*For rings that are open at both ends the hub, the bearings and the spokes are gone: a still ring holds them at their rims (1.29), and since 2027-01-01 nothing stands on the axis (1.32).*
+
 Two designs have been studied in detail, and they differ in where the shield goes:
 
 | | Shield on a still shell (the Stanford torus, 1975) | Shield on the spinning hull (Kalpana One, 2007) |
@@ -3925,6 +3940,8 @@ at 2.49 times the energy a home: ring D 40,420 homes and 172 GWh a home.
   founders fill a few sectors and the rest grows into it. Question 23 asks.
 
 #### 3.22.4 The train and the spine
+
+*The spine was dropped on 2027-01-01 and nothing stands on the axis any more (1.32). What follows is how it was meant.*
 
 - **Order:** [yard disc] ring ring ... ring [yard disc]. Between rings, 80 m: a 60 m hub station and
   two 10 m bearing gaps, as 3.19's module. A still collar of 10 t/m2 water, 120 m wide, covers each

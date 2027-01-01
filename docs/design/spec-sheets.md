@@ -69,7 +69,7 @@ Later rungs add to a row, when the first of them needs it: whether it can be cha
 matters (in the game, planned, an idea, real, made up).
 
 **What the ship's sheet does not say.** How many people it feeds (about 125,000 by the master plan's 1.27) is a planner's estimate and
-not a sum of the game's, so it has no row until the game works it out. The weight leaves out the mast, as the generator does, and says so.
+not a sum of the game's, so it has no row until the game works it out.
 
 ## 5. The picture
 
