@@ -2466,6 +2466,19 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.leave_out(|l| l.light = t == "0");
         log::info!("Showcase: skin_light -> {t}");
     }
+    // {"ship_points":"floor_at_planet"}: how the ship lies, the F11 card's four ways by name ("disc_at_sun", "bow_at_sun",
+    // "floor_at_planet" as until the disc faced the Sun, "fixed"); "auto" is what data/stations/home.ron says.
+    if let Some(t) = grab("ship_points") {
+        let at = match t.as_str() {
+            "auto" => Some(humanity_ship::station::home(&humanity_ship::station::load_all(&state.data_dir)).attitude.points_at()),
+            word => humanity_ship::station::PointsAt::named(word),
+        };
+        if let Some(at) = at {
+            state.gui_state.world.station_points_at = at;
+            state.gui_state.world.station_attitude_dirty = true;
+        }
+        log::info!("Showcase: ship_points -> {t} ({at:?})");
+    }
     if let Some(t) = grab("own_eyes") {
         gpu!(state).renderer.leave_out(|l| l.eyes = t == "0");
         log::info!("Showcase: own_eyes -> {t}");

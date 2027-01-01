@@ -161,6 +161,11 @@ pub enum PointsAt {
 
 impl PointsAt {
     pub const ALL: [PointsAt; 4] = [PointsAt::SternAtStar, PointsAt::BowAtStar, PointsAt::FloorAtPlanet, PointsAt::Fixed];
+
+    /// By the word a rig or a film's list (scripts/films.json) says.
+    pub fn named(word: &str) -> Option<PointsAt> {
+        Self::ALL.into_iter().zip(["disc_at_sun", "bow_at_sun", "floor_at_planet", "fixed"]).find(|(_, w)| *w == word).map(|(at, _)| at)
+    }
 }
 
 impl AttitudeMode {
@@ -598,6 +603,9 @@ mod tests {
     /// The turn on top goes about the hull's own axes, whatever it points at, and reads back as it was given.
     #[test]
     fn a_trimmed_hull_keeps_its_choice_and_its_trim() {
+        let words = ["disc_at_sun", "bow_at_sun", "floor_at_planet", "fixed"];
+        assert_eq!(words.map(PointsAt::named), PointsAt::ALL.map(Some), "each by its word");
+        assert_eq!(PointsAt::named("down"), None);
         for at in PointsAt::ALL {
             let mode = AttitudeMode::new(at, [10.0, -20.0, 30.0]);
             assert_eq!((mode.points_at(), mode.trim_deg()), (at, [10.0, -20.0, 30.0]));

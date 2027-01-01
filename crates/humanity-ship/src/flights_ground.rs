@@ -33,7 +33,9 @@ pub struct ToGround {
     pub turns_left: Vec<(f64, f64)>,
     /// Second, and how high over the sea the spiral is.
     pub high_m: Vec<(f64, f64)>,
-    /// Where the fall begins, beside the ship: along it from the front of its first drum, away from the Earth, and east.
+    /// Where the fall begins, beside the ship: along it from the front of its first drum, away from the Earth, and to the side of both (east,
+    /// under a ship whose bow is south). Near the ship's noon and midnight the Earth stands ahead of or behind it, and "away" swings
+    /// round quickly: a way down begins in its morning or evening.
     pub from: (f64, f64, f64),
     pub fall: Vec<(f64, Fall)>,
     /// Between these two seconds what is left of the fall goes to nothing.

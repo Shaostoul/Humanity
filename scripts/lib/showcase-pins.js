@@ -93,6 +93,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   screen_light: "auto",
   // The near shade (2026-12-23, renderer/near_shade.rs): "off" is the red twin.
   near_shade: "auto",
+  // How the ship lies (2027-01-01, F11's choice): "floor_at_planet" is how it flew until its disc faced the Sun.
+  ship_points: "auto",
   // Single hairs for whoever stands close (2026-12-25, engine/single_hairs.rs): "off" is the red twin.
   single_hairs: "auto",
   // How smooth bare skin is up close (2026-12-31, humanity_animation::finer): "0" is the body as made.
