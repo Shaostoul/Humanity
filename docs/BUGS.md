@@ -13781,3 +13781,13 @@ time longer, up to ten minutes.
 
 **Fix:** at least five have to be LATE at one time. A server that is too busy is late for everybody, so a fuller world is judged as before.
 Test: `a_few_who_are_late_say_nothing_about_the_server`.
+
+## BUG-927: Nine pink stalls stood in the medbay, over its beds, and nobody bumped into them (fixed 2027-01-01)
+
+**Seen:** in a picture of two people meeting in the town centre's medbay: plain pink boxes with posts and roofs between them, and the other person
+out of sight behind one.
+
+**Cause:** a kind of room without furniture of its own is filled with plain boxes (`data/blueprints/zone_filler.ron`). The medbay got its beds,
+screens, stools and cabinets on 2026-12-22 (`data/machines/ship.ron`), and its filler stayed. Filler is only drawn: it stops nobody.
+
+**Fix:** `medical` is no longer in that list. Test: `no_placeholder_stands_on_a_shared_place_s_furniture`, over every shared place.
