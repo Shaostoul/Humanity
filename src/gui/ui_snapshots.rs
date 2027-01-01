@@ -9456,6 +9456,18 @@ fn snapshot_small_window_chat() {
     });
 }
 
+/// The chat box over the guide on People, on the operator's screen with the four corners.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_people_guide_and_chat_box() {
+    render_page_png("people_guide_and_chat_box", 2560, 1387, |ctx, theme, state| {
+        state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
+        state.chat.chat_box.open = true;
+        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::People);
+        crate::gui::layers::arrange(ctx);
+    });
+}
+
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_small_window_privacy() {
