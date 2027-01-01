@@ -67,6 +67,10 @@ The lowest marks come first, and among near equals a wall of text and a page man
 **10. Orgs**
 ![Orgs in the app and on the website](page-walk-2027-01/07-orgs.jpg)
 
+**Mended already (2027-01-01):** the website's Avatar, Your home, Colony and Workshop say what they are once, in one line, instead of
+three times; Your home there opens with a picture; Colony has no cards for what is not there yet, in both; the app's Your home
+puts its tiles above "Show your home", and its opening paragraph is one line.
+
 ## Five mends that help many pages at once
 
 1. **Say it once.** Fourteen pages of the website begin with a line beside a light bulb, several of them with a gray line under it that

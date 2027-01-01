@@ -18,7 +18,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
-  <link rel="stylesheet" href="/shared/game-example.css?v=4">
+  <link rel="stylesheet" href="/shared/game-example.css?v=5">
   <!-- THE WEBSITE'S AVATAR PAGE: an example of the desktop app's Avatar page (2026-12-19 as Play's, Avatar since
        2026-12-20; docs/design/top-menu-and-game-pages.md sections 9 and 10). The same banner, the same columns and the
        same sections as src/gui/pages/avatar.rs, filled from data/game_example.json by /shared/game-example.js, whose
@@ -35,12 +35,6 @@
 <script src="/shared/defaults.js"></script>
 <script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
-<script src="/shared/eli5.js"></script>
-<div class="eli5-block">
-  <div class="eli5-simple" data-i18n="avatar.eli5_simple">An example of the game's Avatar page, filled in from the game's own files. The game itself runs in the desktop app.</div>
-  <div class="eli5-expert" data-i18n="avatar.eli5_expert">A read-only mirror of the desktop's Avatar page: the same columns and sections, filled from data/game_example.json, which scripts/gen-game-example.js writes from the default start, its kit, the opening quest and the fleet's ledger. Nothing is saved.</div>
-</div>
-
 <main id="game-page">
   <div class="game-title">
     <h1 data-i18n="nav.avatar">Avatar</h1>
@@ -49,14 +43,10 @@
     <button type="button" class="game-btn" id="game-expand" data-i18n="avatar.expand_all" data-i18n-tip="avatar.expand_all_hint" data-tip-desc="Opens every section and every container on this page.">Expand all</button>
   </div>
 
-  <!-- Across the top, where the desktop has the characters: what this page is, and the download. -->
-  <section id="game-banner" class="game-tint tint-magenta">
-    <div class="game-tint-title" data-i18n="avatar.example_title">An example of Avatar</div>
-    <p id="game-lead"></p>
-    <div class="game-banner-row">
-      <a class="game-get" href="/download" data-i18n="game_example.download" data-i18n-tip="game_example.download_hint" data-tip-desc="Opens the download page for the free desktop app, where the game runs.">Get the desktop app</a>
-      <span class="game-stuff"><span data-i18n="game_example.stuff_lead">Listing the things you really own, where they are kept and when they need care, is the Stuff page's job.</span> <a href="/stuff" data-i18n="game_example.stuff_link" data-i18n-tip="game_example.stuff_link_hint" data-tip-desc="Opens Stuff, the page for the things you own in real life: where each one is kept and when it needs care.">Open Stuff</a></span>
-    </div>
+  <!-- What the page is, in one line, and the app. -->
+  <section id="game-banner">
+    <p data-i18n="avatar.example_lead">What a new character starts with. In the desktop app this is you.</p>
+    <a class="game-get" href="/download" data-i18n="game_example.download" data-i18n-tip="game_example.download_hint" data-tip-desc="Opens the download page for the free desktop app, where the game runs.">Get the desktop app</a>
   </section>
 
   <nav id="game-panes" hidden></nav>
@@ -67,6 +57,6 @@
 <script src="/shared/laws-logic.js"></script>
 <script src="/shared/place.js"></script>
 <script src="/shared/game-example.js?v=10"></script>
-<script src="/pages/avatar-app.js?v=2026123101"></script>
+<script src="/pages/avatar-app.js?v=2027010101"></script>
 </body>
 </html>
