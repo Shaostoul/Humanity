@@ -1232,3 +1232,8 @@ what we will say about it.
   Memberships, ad shares, tips and commissions; business or hobby; the payment days in January and April 2027; the fields of a
   record and how long to keep it; Washington's B&O tax; where to read an hour's price; questions for a tax adviser. General
   information, not advice to one person.
+- [`2027-01-01-craft-patterns-with-respect.md`](2027-01-01-craft-patterns-with-respect.md),
+  which craft patterns from around the world may we draw on the ship, with respect? Plain techniques (basket weave, checks,
+  diamonds, log cabin, running stitch, stripes, twill, zigzag) are free; Aboriginal, adinkra, Guna, kente, Maasai, Māori and
+  Navajo designs wait until somebody from there makes the patch, two of them by law; batik and kintsugi as techniques only; what a
+  credit line says. Not legal advice.
