@@ -2459,8 +2459,54 @@ fn a_tape_measure_reads_peoples_sizes() {
     let mut look_of_a_child: Values = [("breast_size".to_string(), 1.0), ("nose_hump".to_string(), 0.5)].into();
     look.sizes.as_a_child(&mut look_of_a_child);
     assert_eq!(look_of_a_child.keys().collect::<Vec<_>>(), ["nose_hump"]);
-    let chest: Vec<&str> = look.details_def.sliders.iter().filter(|s| s.group == "chest").map(|s| s.id.as_str()).collect();
+    let chest: Vec<&str> = look.details_def.sliders.iter().filter(|s| ["chest", humanity_core::player_look::FIGURE].contains(&s.group.as_str())).map(|s| s.id.as_str()).collect();
     assert!(!chest.is_empty() && chest.iter().all(|id| look.sizes.grown_ups.iter().any(|g| g == id)), "{chest:?}");
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// THREE FIGURES TO COMPARE (the operator, 2027-01-01; Edit look's buttons under Body): with a figure's slider at its end the tape reads that
+/// maker's body, round the chest, the waist and the hips, and the body stays as tall. Centimetres, as measured when the lists were made
+/// (docs/design/bodies-from-bones.md, "The body people have, and how it is swapped").
+#[test]
+fn another_makers_figure_is_that_makers_body() {
+    use humanity_animation::look::sizes_of;
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    let mut wrong = Vec::new();
+    for (choice, figure, want) in [
+        ("female", "", [79.0_f32, 61.0, 93.0]),
+        ("male", "", [92.0, 72.0, 96.0]),
+        ("female", "figure_blender", [88.0, 63.0, 94.0]),
+        ("male", "figure_blender", [110.0, 82.0, 96.0]),
+    ] {
+        let b = &lib.bodies[body_index(&lib, choice)];
+        let detail = humanity_core::player_look::with_figure(&Default::default(), figure);
+        let read = sizes_of(b, b.base.as_ref().unwrap(), look, &lib.humanoid, &[], &detail, 1.0, true).metres;
+        let got = ["m_bust_circ", "m_waist_circ", "m_hips_circ"].map(|id| read[id] * 100.0);
+        eprintln!("{choice} {figure:?}: {got:.1?} for {want:?}");
+        if got.iter().zip(want).any(|(g, w)| (g - w).abs() > 2.0) {
+            wrong.push(format!("{choice} {figure:?}: {got:.1?} for {want:?}"));
+        }
+    }
+    // And each of them is another one than people have, by several millimetres on the average, and no taller.
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        let skin = |figure: &str| -> Vec<Vec3> {
+            let m = build(&lib, bi, &humanity_core::player_look::with_figure(&Default::default(), figure), &[], false, false);
+            m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| matches!(p, Part::Region(_))).flat_map(|(_, p)| &p.vertices).map(|v| Vec3::from(v.position)).collect()
+        };
+        let tall = |v: &[Vec3]| v.iter().map(|p| p.y).fold(f32::MIN, f32::max) - v.iter().map(|p| p.y).fold(f32::MAX, f32::min);
+        let own = skin("");
+        for s in look.sliders_for(choice).filter(|s| s.group == humanity_core::player_look::FIGURE) {
+            let other = skin(&s.id);
+            let (a, b) = (tall(&own), tall(&other));
+            let moved = own.iter().zip(&other).map(|(a, b)| a.distance(*b)).sum::<f32>() / own.len() as f32;
+            eprintln!("{choice} {}: {:.1} mm from the one people have, {a:.3} and {b:.3} m tall", s.id, moved * 1000.0);
+            if own.len() == other.len() && !(0.002..0.04).contains(&moved) || (a - b).abs() > 0.01 {
+                wrong.push(format!("{choice} {}: {moved} m, {a} and {b} m tall", s.id));
+            }
+        }
+    }
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 

@@ -24,6 +24,7 @@ use crate::gui::{GuiState, LauncherWhere};
 
 mod edit;
 mod faces;
+mod figures;
 mod rows;
 mod typed;
 
@@ -439,6 +440,7 @@ fn draw_body_type(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         }
     });
+    figures::draw(ui, theme, state);
 }
 
 /// The height in metres (character animation rung 2a, 2026-11-09): the chosen body's own height
@@ -593,7 +595,7 @@ fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, of: impl
     state.player.characters.sizes_shown = true;
     // The hair's sliders are for the styles grown from the recipe.
     let grown = state.player.characters.grown_hair.contains(&state.player.appearance.hair_style);
-    let blocks: Vec<_> = all.into_iter().filter(|b| of(&b.group) && (grown || b.group != humanity_core::player_look::HAIR)).collect();
+    let blocks: Vec<_> = all.into_iter().filter(|b| of(&b.group) && b.group != humanity_core::player_look::FIGURE && (grown || b.group != humanity_core::player_look::HAIR)).collect();
     if blocks.is_empty() {
         return;
     }

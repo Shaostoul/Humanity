@@ -100,6 +100,22 @@ pub const MUSCLES: &str = "muscles";
 pub const SUIT: &str = "suit";
 /// The group of the hair recipe's sliders (`hair_recipe::SLIDERS`), for the styles grown from it.
 pub const HAIR: &str = "hair";
+/// The group of the figures of other makers (`scripts/body/moves/`): one slider each, at whose far end a body has that figure. Nobody moves
+/// them by hand: Edit look has a button for each.
+pub const FIGURE: &str = "figure";
+/// What the ids of that group begin with.
+const FIGURE_ID: &str = "figure_";
+
+/// Whose figure these details give a body: that slider's id, "" for the figure people have.
+pub fn figure_of(detail: &BTreeMap<String, f32>) -> &str {
+    detail.iter().find(|(id, v)| id.starts_with(FIGURE_ID) && **v > 0.5).map_or("", |(id, _)| id)
+}
+
+/// These details with the figure `figure` (`figure_of`) in place of their own.
+pub fn with_figure(detail: &BTreeMap<String, f32>, figure: &str) -> BTreeMap<String, f32> {
+    let of = detail.iter().filter(|(id, _)| !id.starts_with(FIGURE_ID)).map(|(id, v)| (id.clone(), *v));
+    of.chain((!figure.is_empty()).then(|| (figure.to_string(), 1.0))).collect()
+}
 
 /// One detail slider as the page draws it: its id (its words `characters.detail_<id>` and its value
 /// in the look), its ends' word ids (`characters.detail_end_<end>`), and whether it has one end
@@ -615,6 +631,16 @@ mod tests {
 
     /// THE LOOK'S RATE: once every LOOK_EVERY_S seconds, the first at once; a clock that went back
     /// (a restarted relay's) never blocks one.
+    /// ONE FIGURE AT A TIME, and the rest of the look stays (Edit look's three buttons, 2027-01-01).
+    #[test]
+    fn a_look_has_one_figure_at_a_time() {
+        let own: BTreeMap<String, f32> = [("nose_hump".to_string(), 0.33), ("figure_a".to_string(), 1.0)].into();
+        assert_eq!((figure_of(&own), figure_of(&BTreeMap::new())), ("figure_a", ""));
+        let other = with_figure(&own, "figure_b");
+        assert_eq!((figure_of(&other), other.len(), other["nose_hump"]), ("figure_b", 2, 0.33));
+        assert_eq!(with_figure(&other, ""), [("nose_hump".to_string(), 0.33)].into());
+    }
+
     #[test]
     fn a_look_goes_out_at_most_once_every_ten_seconds() {
         assert!(look_due(None, 5.0));

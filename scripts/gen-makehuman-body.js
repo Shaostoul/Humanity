@@ -1116,4 +1116,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { figureNote, build, writeBody, writeBase, TARGETS, MATERIALS, regionOfBone, unorm16, COVER_REGIONS, DEFAULT_SRC, readSourcesChecked: readSources, gitBlobSha1, Bin };
+module.exports = { PEOPLE, figureNote, build, writeBody, writeBase, TARGETS, MATERIALS, regionOfBone, unorm16, COVER_REGIONS, DEFAULT_SRC, readSourcesChecked: readSources, gitBlobSha1, Bin };

@@ -1,0 +1,97 @@
+//! WHOSE FIGURE (operator, 2027-01-01: "Is there some way we could switch bodies on the fly to see how they look compared to each
+//! other in-game?"). A row of buttons under Body: the figure people have and those of other makers (the group "figure" of
+//! data/characters/details.ron; docs/design/bodies-from-bones.md, "The body people have, and how it is swapped"). A press shows
+//! that one at once, with the same face, hair, clothes, pose and light, and a key goes back and forth between the last two. It
+//! only looks: the look keeps its own until "Keep this body" is pressed. For adults' bodies only, as the sizes of a chest are.
+
+use egui::{Context, RichText};
+use humanity_core::i18n::{t, t_dyn, tf};
+use humanity_core::input::bindings::GameAction;
+use humanity_core::player_look::{figure_of, grown_up, with_figure, FIGURE};
+
+use crate::gui::theme::Theme;
+use crate::gui::widgets::{self, Hint};
+use crate::gui::GuiState;
+
+/// Which figure is looked at on the page. Never saved.
+#[derive(Debug, Clone, Default)]
+pub struct Looked {
+    /// A figure's id, "" for the one people have; None: the look's own.
+    at: Option<String>,
+    /// The one before it.
+    before: Option<String>,
+}
+
+impl Looked {
+    pub fn at(&self) -> Option<&str> {
+        self.at.as_deref()
+    }
+
+    /// Look at `id` where `seen` was looked at.
+    fn go(&mut self, id: &str, seen: &str) {
+        if id != seen {
+            self.before = Some(seen.to_string());
+        }
+        self.at = Some(id.to_string());
+    }
+}
+
+/// The figures there are for the look's body: a maker's first, then the one people have (""), then the rest. Nothing for somebody who looks
+/// younger than an adult.
+fn figures(state: &GuiState) -> Vec<String> {
+    let app = &state.player.appearance;
+    let c = &state.player.characters;
+    let blocks = c.detail_sliders.get(&app.body_type).or_else(|| c.detail_sliders.values().next());
+    let mut ids: Vec<String> = blocks.into_iter().flatten().filter(|b| b.group == FIGURE).flat_map(|b| &b.sliders).map(|s| s.id.clone()).collect();
+    if ids.is_empty() || !grown_up(&app.body_type, &app.skin_age, app.height_scale, &app.detail) {
+        return Vec::new();
+    }
+    ids.insert(1, String::new());
+    ids
+}
+
+/// The one on the page now.
+fn seen(state: &GuiState) -> String {
+    state.build.edit_look.figure().unwrap_or(figure_of(&state.player.appearance.detail)).to_string()
+}
+
+/// The key: to the one looked at before, or to the next.
+pub(super) fn key(ctx: &Context, state: &mut GuiState) {
+    let keys = &state.prefs.keybinds;
+    if !ctx.input(|i| i.events.iter().any(|e| keys.egui_pressed(GameAction::CompareBodies, e))) || ctx.text_edit_focused() {
+        return;
+    }
+    let (all, seen) = (figures(state), seen(state));
+    let next = all.iter().position(|id| *id == seen).map_or(0, |k| (k + 1) % all.len().max(1));
+    let looked = &mut state.build.edit_look.looked;
+    if let Some(to) = looked.before.clone().filter(|b| *b != seen && all.contains(b)).or_else(|| all.get(next).cloned()) {
+        looked.go(&to, &seen);
+    }
+}
+
+pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    let all = figures(state);
+    if all.is_empty() {
+        return;
+    }
+    let (seen, own) = (seen(state), figure_of(&state.player.appearance.detail).to_string());
+    let word = |id: &str| if id.is_empty() { "characters.figure_now".to_string() } else { format!("characters.detail_{id}") };
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(t("characters.figure")).color(theme.text_secondary())).hint("characters.figure_hint");
+        for id in &all {
+            if ui.selectable_label(seen == *id, t_dyn(&word(id))).hint_dyn(&format!("{}_hint", word(id))).clicked() {
+                state.build.edit_look.looked.go(id, &seen);
+            }
+        }
+    });
+    let small = |words: String| RichText::new(words).size(theme.font_size_small).color(theme.text_muted());
+    if seen == own {
+        ui.label(small(tf("characters.figure_key", &[("key", &state.prefs.keybinds.key_words(GameAction::CompareBodies))])));
+        return;
+    }
+    ui.label(small(t("characters.figure_looking").to_string()));
+    if widgets::Button::secondary(t("characters.figure_keep")).hint("characters.figure_keep_hint").show(ui, theme) {
+        state.player.appearance.detail = with_figure(&state.player.appearance.detail, &seen);
+        state.player.appearance_dirty = true;
+    }
+}

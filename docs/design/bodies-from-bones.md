@@ -79,12 +79,21 @@ calves, and his chest, arms and legs show their muscles. It lies 12 mm (her) and
    (`fit.js` prints them), cloth off the skin (the tests of `src/engine/animation_look_tests.rs`), the largest person's room.
 5. Hair and hats sit on the head, gloves and boots on hands and feet: these stay ours in every figure, so they need nothing.
 
+**All of them in the game, to compare** (2027-01-01). The operator: "Is there some way we could switch bodies on the fly to see how they look
+compared to each other in-game?" Under Body, Edit look has a button for each figure: MakeHuman's own, the one people have, and every other one there
+is a list for. A press shows it at once, same face, hair, clothes, pose and light; N (`compare_bodies`) goes back and forth between the last two. It
+only looks: "Keep this body" is a second press. Each is one slider more for each body, in a group of its own (`figure` in `details.ron`), whose far
+end is that figure: the way there from the one people have, worked out by `otherFigures` in `scripts/gen-makehuman-look.js`, 180 KB each. So a new list
+in `scripts/body/moves/` has its button after `node scripts/gen-makehuman-look.js --sliders` (7 seconds), two words (`characters.detail_figure_<name>`
+and its hint) and its name in `grown_ups` (`sizes.ron`): adults only. Clothes, hair and bones follow, for they hang on the same points, but the clothes
+were laid on the figure people have and may sit a little less well. The page: `src/gui/pages/showroom/figures.rs`. It stays, as a tool for judging.
+
 **Sliders to the other body.** Muscle, weight and proportions do not reach it: from MHR's woman to Blender's the points lie 12 mm apart on
 the average and the best setting still leaves 12; for the man 19 and 17. What does is five sliders of our own whose far end IS the other
 body: the way from one list to the other, cut into shoulders and chest, waist and belly, hips and seat, legs, and arms, each fading into
 the next, adding up to the whole. Needed: the five movements for each body in `makehuman_details.bin` (about 200 KB) and five rows in
 `details.ron` for the one body each belongs to (`bodies`, as the chest's rows have it); adults only; words by key. Clothes and bones
-follow by themselves. Not built.
+follow by themselves. Not built; the whole way at once is (the buttons above).
 
 ## Photographed skin (rung 0, built 2026-12-24)
 

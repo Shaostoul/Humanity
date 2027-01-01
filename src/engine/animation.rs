@@ -1825,6 +1825,8 @@ pub(crate) fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
     let me = |key: FigureKey, feet: Vec3, facing: f32, up: Vec3, crouch: bool, airborne: bool| {
         let app = &state.gui_state.player.appearance;
         let outfit = humanity_core::cosmetics::resolve_outfit_colors(&state.gui_state.player.outfit, &state.cosmetics);
+        // (In Edit look another maker's figure may be looked at: pages/showroom/figures.rs.)
+        let looked_at = state.gui_state.build.edit_look.figure().filter(|_| key == FigureKey::Showroom && state.gui_state.build.showroom_mode != 0);
         Person {
             key,
             feet,
@@ -1841,7 +1843,7 @@ pub(crate) fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
             up,
             crouch,
             airborne,
-            detail: app.detail.clone(),
+            detail: looked_at.map_or_else(|| app.detail.clone(), |f| humanity_core::player_look::with_figure(&app.detail, f)),
             dress: my_dress(app, &state.gui_state.player.outfit),
             act: None,
             look: None,

@@ -102,15 +102,22 @@ pub struct EditLook {
     past: Vec<Look>,
     /// The figure was turned once: the line that says how is gone.
     turned: bool,
+    /// Whose figure is looked at.
+    pub(super) looked: super::figures::Looked,
 }
 
 impl EditLook {
+    /// The figure looked at in place of the look's own (`player_look::with_figure`), while the page is open.
+    pub fn figure(&self) -> Option<&str> {
+        self.looked.at()
+    }
+
     /// Opened anew: nothing to undo, and open on what it was opened for: the clothes at a wardrobe (mode 2), else the first.
     /// Whether it was open already.
     fn begin(&mut self, plan: &Plan, mode: u8, pass: u64) -> bool {
         let again = self.drawn != 0 && (self.drawn..=self.drawn + 1).contains(&pass);
         if !again {
-            (self.now, self.past) = (None, Vec::new());
+            (self.now, self.past, self.looked) = (None, Vec::new(), Default::default());
         }
         if !again || self.mode != mode {
             let clothes = plan.corners.iter().find(|c| mode == 2 && c.parts.contains(&Part::Wardrobe));
@@ -186,6 +193,7 @@ pub(super) fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     let (wide, both) = panels(screen.width());
     let pass = ctx.cumulative_pass_nr();
     let again = state.build.edit_look.begin(plan, state.build.showroom_mode, pass);
+    super::figures::key(ctx, state);
     // The wall of people keeps its order, and who was picked on it, while the page is open, its corner or not (faces.rs).
     let wall = &mut state.player.characters.wall;
     wall.drawn = if again && wall.drawn != 0 { pass } else { 0 };

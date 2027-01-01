@@ -48,5 +48,5 @@
 
     // FOR ADULTS ONLY: nobody who looks younger (`player_look::grown_up`) has these sliders, and a look that carries them all the same is
     // drawn without them.
-    grown_ups: ["breast_size", "breast_larger", "breast_firmness", "breast_trans", "breast_dist", "breast_point", "breast_volume_vert", "asym_breast_1", "m_bust_circ", "m_underbust_circ"],
+    grown_ups: ["breast_size", "breast_larger", "breast_firmness", "breast_trans", "breast_dist", "breast_point", "breast_volume_vert", "asym_breast_1", "m_bust_circ", "m_underbust_circ", "figure_makehuman", "figure_blender"],
 )

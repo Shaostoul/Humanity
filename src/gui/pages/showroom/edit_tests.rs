@@ -57,6 +57,8 @@ fn every_part_of_a_look_has_its_corner() {
     let shipped = std::fs::read_to_string("data/characters/details.ron").unwrap();
     let mut groups: std::collections::BTreeSet<&str> = shipped.split("group: \"").skip(1).filter_map(|s| s.split('"').next()).collect();
     groups.extend(["muscles", "suit", humanity_core::player_look::HAIR]);
+    // (The figures have buttons, under Body: figures.rs.)
+    assert!(groups.remove(humanity_core::player_look::FIGURE), "the figures are gone");
     for g in groups {
         assert_eq!(named.iter().filter(|n| n.as_str() == g).count(), 1, "the group {g:?} is named once");
     }
@@ -141,4 +143,34 @@ fn undo_takes_back_a_whole_pull() {
     assert_eq!(e.undo().map(|l| l.0.height_scale), Some(1.0), "then the whole pull");
     e.keep(look(1.0), false);
     assert_eq!(e.undo(), None, "and there is nothing more");
+}
+
+/// THREE BODIES TO COMPARE (operator, 2027-01-01): a press shows another maker's and changes nothing of the look, N goes back and forth
+/// between the last two, "Keep this body" makes it one's own, and nobody who looks younger than an adult has the row.
+#[test]
+fn a_press_looks_at_another_body_and_keeps_nothing() {
+    use humanity_core::player_look::{figure_of, DetailBlock, DetailSliderView, FIGURE};
+    let (w, h) = (1240.0, 900.0);
+    let (ctx, theme, mut state) = editor(w, h);
+    let slider = |id: &str| DetailSliderView { id: id.into(), low: "none".into(), high: "full".into(), single: true, paired: false };
+    let block = DetailBlock { group: FIGURE.into(), sliders: vec![slider("figure_makehuman"), slider("figure_blender")] };
+    state.player.characters.body_choices = vec!["female".into(), "male".into()];
+    state.player.characters.detail_sliders = [("female".to_string(), vec![block])].into();
+    state.player.appearance.body_type = "female".into();
+    press_corner(&ctx, &theme, &mut state, w, h, t("characters.corner_body"));
+    let n = || vec![egui::Event::Key { key: egui::Key::N, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }];
+    let own = state.player.appearance.detail.clone();
+    let keep = t("characters.figure_keep");
+    assert!(!texts(&picker_at(&ctx, &theme, &mut state, w, h, Vec::new())).iter().any(|x| x == keep), "nothing to keep before a press");
+    click_at_size(&ctx, &theme, &mut state, w, h, t("characters.detail_figure_blender"), 0);
+    assert_eq!((state.build.edit_look.figure(), &state.player.appearance.detail), (Some("figure_blender"), &own), "looked at, not kept");
+    picker_at(&ctx, &theme, &mut state, w, h, n());
+    assert_eq!(state.build.edit_look.figure(), Some(""), "back to the one people have");
+    picker_at(&ctx, &theme, &mut state, w, h, n());
+    assert_eq!(state.build.edit_look.figure(), Some("figure_blender"), "and forth");
+    click_at_size(&ctx, &theme, &mut state, w, h, keep, 0);
+    assert_eq!(figure_of(&state.player.appearance.detail), "figure_blender");
+    assert!(!texts(&picker_at(&ctx, &theme, &mut state, w, h, Vec::new())).iter().any(|x| x == keep), "it is kept");
+    state.player.appearance.height_scale = 0.6;
+    assert!(!texts(&picker_at(&ctx, &theme, &mut state, w, h, Vec::new())).iter().any(|x| x == t("characters.figure")), "not for a child's height");
 }
