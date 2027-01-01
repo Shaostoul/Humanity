@@ -113,6 +113,9 @@ pub struct GraphDef {
     /// Faster than this, metres a second, a move is a teleport (a respawn, a scripted park), not a
     /// stride: the inputs are reset instead of reading a sprint.
     pub teleport_mps: f32,
+    /// How a body leans into gathering speed and against a stop (`lean`).
+    #[serde(default)]
+    pub lean: crate::lean::LeanDef,
     pub states: Vec<StateDef>,
     pub transitions: Vec<TransitionDef>,
 }
@@ -141,6 +144,7 @@ pub struct Graph {
     pub id: String,
     pub smoothing_s: f32,
     pub teleport_mps: f32,
+    pub lean: crate::lean::LeanDef,
     pub state_ids: Vec<String>,
     initial: usize,
     states: Vec<State>,
@@ -187,7 +191,7 @@ impl Graph {
             transitions.push(Transition { from, to, when: t.when.clone(), blend_s: t.blend_s.max(0.0) });
         }
         let initial = state_index(&def.initial).ok_or_else(|| format!("locomotion graph {}: the initial state {} is not a state", def.id, def.initial))?;
-        Ok(Graph { id: def.id.clone(), smoothing_s: def.smoothing_s, teleport_mps: def.teleport_mps, state_ids, initial, states, transitions, stand: clips.index(crate::standing::STAND) })
+        Ok(Graph { id: def.id.clone(), smoothing_s: def.smoothing_s, teleport_mps: def.teleport_mps, lean: def.lean.clone(), state_ids, initial, states, transitions, stand: clips.index(crate::standing::STAND) })
     }
 
     pub fn state_index(&self, id: &str) -> Option<usize> {

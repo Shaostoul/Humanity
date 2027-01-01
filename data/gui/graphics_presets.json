@@ -43,6 +43,8 @@
         "godray_intensity": 1.0,
         "near_shade": "full",
         "single_hairs": "full",
+
+        "skin_smoothness": 1.0,
         "screens_light": true,
         "surface_relief": "full",
         "leaf_light": "full",
@@ -95,6 +97,8 @@
         "godray_intensity": 1.5,
         "near_shade": "full",
         "single_hairs": "full",
+
+        "skin_smoothness": 2.0,
         "screens_light": true,
         "surface_relief": "full",
         "leaf_light": "full",
@@ -162,6 +166,8 @@
         "godray_intensity": 1.0,
         "near_shade": "highest",
         "single_hairs": "highest",
+
+        "skin_smoothness": 3.0,
         "surface_relief": "highest",
         "surface_marks": "highest",
         "surface_finishes": true,
@@ -196,6 +202,8 @@
         "godray_intensity": 0.0,
         "near_shade": "off",
         "single_hairs": "off",
+
+        "skin_smoothness": 0.0,
         "screens_light": false,
         "surface_relief": "off",
         "leaf_light": "simplified",
@@ -236,6 +244,8 @@
         "godray_intensity": 0.0,
         "near_shade": "off",
         "single_hairs": "off",
+
+        "skin_smoothness": 0.0,
         "screens_light": false,
         "surface_relief": "off",
         "leaf_light": "simplified",

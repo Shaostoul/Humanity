@@ -351,6 +351,21 @@ fn draw_single_hairs(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hin
     graphics_hint(ui, theme, hint, "single_hairs");
 }
 
+/// How smooth bare skin is (2026-12-31, humanity_animation::finer): times the points data/characters/finer.ron adds to a person
+/// near you. (Operator, 2026-12-31: "is there only one subsurf level or can i adjust it freely?")
+fn draw_skin_smoothness(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    if widgets::labeled_slider(ui, theme, t("graphics.skin_smoothness"), &mut state.prefs.settings.skin_smoothness, 0.0..=crate::config::SKIN_SMOOTHNESS_MAX) {
+        state.prefs.settings_dirty = true;
+    }
+    graphics_hint(ui, theme, hint, "skin_smoothness");
+    let points = (state.world.skin_points as f32 * state.prefs.settings.skin_smoothness) as usize;
+    if state.prefs.settings.skin_smoothness <= 0.0 {
+        muted(ui, theme, t("graphics.skin_smoothness_off"));
+    } else if points > 0 {
+        muted(ui, theme, tf("graphics.skin_smoothness_now", &[("triangles", &(points * 2 / 1000).to_string())]));
+    }
+}
+
 /// Look (2026-12-22, renderer/effect_looks.rs): the whole picture as a cartoon, a sketch, by night or by
 /// warmth, a line each from data/looks.ron; and the line round what the use key would work on.
 fn draw_look(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
@@ -1299,6 +1314,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         draw_effects(ui, theme, state, hint);
         draw_townspeople(ui, theme, state, hint);
         draw_single_hairs(ui, theme, state, hint);
+        draw_skin_smoothness(ui, theme, state, hint);
         draw_look(ui, theme, state, hint);
         // Analytic scattering atmosphere (v0.807): per-pixel single
         // scattering on the planet air shells. Off = the pre-v0.807 fresnel

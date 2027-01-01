@@ -17,6 +17,18 @@ use serde_json::{json, Value};
 pub const HEIGHT_MIN: f32 = 0.8;
 pub const HEIGHT_MAX: f32 = 1.25;
 
+/// The ages of skin (`data/characters/skins.ron`) that are an adult's. An age this does not name is no adult's.
+pub const ADULT_AGES: [&str; 3] = ["young", "middle", "old"];
+
+/// DOES SOMEBODY LOOK LIKE AN ADULT (operator, 2026-12-28: no bare bodies, and children in ordinary clothes only)? Only then may the
+/// space suit be off and swimwear be worn (`CharacterLibrary::dress_for`); everybody else keeps the suit on, whatever they chose. A
+/// body, an age or a height nothing knows is no adult's, so whatever is added later is safe until it is named here. A head made much
+/// younger is none, nor a younger one on somebody under 1.45 m; short people with the head as made are.
+pub fn grown_up(body: &str, skin_age: &str, height: f32, detail: &BTreeMap<String, f32>) -> bool {
+    let younger = -detail.get("head_age").copied().unwrap_or(0.0);
+    ["", "female", "male"].contains(&body) && (["", "none"].contains(&skin_age) || ADULT_AGES.contains(&skin_age)) && height >= HEIGHT_MIN && younger < 0.5 && (height >= 0.85 || younger <= 0.0)
+}
+
 /// The most shape slider values a look carries (2026-11-09: the MakeHuman bodies
 /// have six, muscle, weight, proportions and three ancestry shares; room to grow,
 /// and a stranger's look never carries a wall of them).

@@ -48,6 +48,16 @@ function plainAt(x, y) {
   return up * (1 - smooth(0.20, 0.26, Math.abs(x)));
 }
 
+// The limbs whose photograph goes on where the plain part ends: `beside` marks the places next to it, whose mean is
+// brought to the plain colour, `on` the limb itself, and `lighter` how much of the shift a place gets where that makes it lighter.
+const LIMBS = [
+  // The lower legs: on the light pictures they have as little as 0.57 of the face's green, and dark knees stood under plain
+  // thighs. The feet are photographed nearly as light as the face, so nothing is made lighter below the ankles.
+  { beside: (x, y) => y > 0.38 && y < 0.50, on: (x, y) => (y < 0.60 ? 1 : 0), lighter: (x, y) => (y < 0.60 ? smooth(0.05, 0.12, y) : 0) },
+  // The arms and the hands: on the dark pictures of men they are up to 1.7 times as light as the face.
+  { beside: (x, y) => y > 0.60 && Math.abs(x) > 0.27 && Math.abs(x) < 0.35, on: (x, y) => (y > 0.60 ? smooth(0.16, 0.20, Math.abs(x)) : 0), lighter: (x, y) => (y > 0.60 ? smooth(0.16, 0.20, Math.abs(x)) : 0) },
+];
+
 /**
  * Lay a value given at each corner over the picture: for every triangle, `at` (three values) is
  * interpolated into the texels it covers, the largest winning, half a texel beyond its edges too.
@@ -211,6 +221,27 @@ function evenLights(colour, mean) {
   }
 }
 
+/**
+ * Bring each limb's broad colour to the plain part's (`mean`): all its texels by the same share, so a knee stays
+ * darker than the shin beside it, but the whole leg no longer begins darker where the plain part ends. In place.
+ */
+function matchLimbs(colour, mean, body, size) {
+  const lin = texture.TO_LINEAR;
+  for (const limb of LIMBS) {
+    const on = raster(body.filter((t) => t.at.every(([x, y]) => limb.beside(x, y))).map((t) => ({ uv: t.uv, at: [1, 1, 1] })), size, new Float32Array(size * size));
+    const sum = [0, 0, 0];
+    let n = 0;
+    for (let i = 0; i < on.length; i++) if (on[i] > 0) { n++; for (let k = 0; k < 3; k++) sum[k] += lin[colour[i * 4 + k]]; }
+    if (!n) continue;
+    const by = mean.map((m, k) => Math.log(m / Math.max(sum[k] / n, 1e-4)));
+    const share = (of) => raster(body.map((t) => ({ uv: t.uv, at: t.at.map(([x, y]) => of(x, y)) })).filter((t) => Math.max(...t.at) > 0), size, new Float32Array(size * size));
+    const [whole, lighter] = [share(limb.on), share(limb.lighter)];
+    for (let i = 0; i < whole.length; i++) {
+      if (whole[i] > 0) for (let k = 0; k < 3; k++) colour[i * 4 + k] = texture.toSrgb(Math.min(1, lin[colour[i * 4 + k]] * Math.exp(by[k] * (by[k] > 0 ? lighter : whole)[i])));
+    }
+  }
+}
+
 /** The skin as it is shipped, before it is encoded: { size, colour, normals, mean, slope }. `body`: triangles as { uv, at: [[x, y] x 3], face }. */
 function prepare({ id, picture, body }) {
   const img = texture.decodePng(Buffer.from(picture));
@@ -220,6 +251,7 @@ function prepare({ id, picture, body }) {
   for (let i = 3; i < colour.length; i += 4) colour[i] = 255;
   const face = raster(body.filter((t) => t.face).map((t) => ({ uv: t.uv, at: [1, 1, 1] })), size, new Float32Array(size * size));
   const mean = faceMean(colour, face);
+  matchLimbs(colour, mean, body, size);
   const plain = raster(body.map((t) => ({ uv: t.uv, at: t.at.map(([x, y]) => plainAt(x, y)) })).filter((t) => Math.max(...t.at) > 0), size, new Float32Array(size * size));
   const lin = texture.TO_LINEAR;
   for (let i = 0; i < plain.length; i++) {
@@ -277,4 +309,4 @@ if (!isMainThread && parentPort && workerData === 'skin-texture') {
   });
 }
 
-module.exports = { prepare, relief, makeAll, plainAt, lightKept, evenLights, fillGaps, AS_TALL, TEXEL_MM_2048 };
+module.exports = { prepare, relief, makeAll, plainAt, lightKept, evenLights, matchLimbs, fillGaps, AS_TALL, TEXEL_MM_2048 };

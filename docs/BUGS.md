@@ -471,6 +471,7 @@ player by itself, leaves the choice open; a set's empty places are worn empty; t
 **Fix**: a wardrobe offers only what has a shape, and the space suit's colours (`offered`, crates/humanity-core/src/cosmetics.rs, test
 `the_wardrobe_offers_only_what_can_be_put_on`); a row still worn keeps its None. The rows wait in the file until their shapes are made. Not
 done: those shapes, and trousers of their own (all of them are sewn to a top, under Chest, so Legs has nothing to offer yet).
+(2026-12-31: all of them have a shape now, trousers among them.)
 
 ## BUG-887: Every step aboard clanked like metal, and every door within 25 m was as loud as your own (fixed 2026-12-29)
 
