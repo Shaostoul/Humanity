@@ -36,7 +36,9 @@
     .donate-section[hidden], .donate-card[hidden] { display: none; }
     .donate-section > h2 + .hos-card, .donate-section > h2 + div, .donate-section > .donate-note { margin-top: var(--space-sm); }
     #page-app .donate-note { margin-bottom: var(--space-sm); }
-    #page-app .donate-note, #page-app .donate-small { font-size: var(--text-sm); color: var(--text-muted); }
+    /* Read from across a room: the body size, one tone under the page's own words. */
+    #page-app .donate-note { color: var(--text-secondary); }
+    #page-app .donate-small { font-size: var(--text-sm); color: var(--text-secondary); }
     /* A card as wide as what it says, one under the other. */
     .donate-card { width: fit-content; max-width: 100%; box-sizing: border-box; margin-bottom: var(--space-sm); }
     .donate-card.wide { width: auto; }
@@ -77,8 +79,8 @@
     .giving-line.first { border-top: var(--line); }
     #page-app .donate-jump { margin-top: var(--space-sm); }
     .faq-item { margin-bottom: var(--section-gap); }
-    .faq-item > .faq-a { font-size: var(--text-sm); color: var(--text-secondary); }
-    .donate-licence { font-size: var(--text-sm); color: var(--text-muted); }
+    .faq-item > .faq-a { color: var(--text-secondary); white-space: pre-line; overflow-wrap: anywhere; } /* paragraphs, and a long address */
+    .donate-licence { font-size: var(--text-sm); color: var(--text-secondary); }
     /* What a life needs, as pictures under the page's first words (data/donate/page.json); its room is kept until they come. */
     .donate-needs { min-height: 3.75rem; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-sm) var(--space-xl); margin: var(--space-md) 0; padding: 0; list-style: none; }
     .donate-needs li { display: grid; justify-items: center; gap: var(--space-xs); color: var(--text); }
@@ -122,7 +124,7 @@
   <div class="donate-hero">
     <h1 data-i18n="donate.title">Donate</h1>
     <p class="donate-for" data-i18n="donate.subtitle">Nobody should have to live in poverty.</p>
-    <p data-i18n="donate.what">In a free game, people practise what a life needs. Then they do it at home, with their neighbours.</p>
+    <p data-i18n="donate.what">In a free game, people practice what a life needs. Then they do it at home, with their neighbors.</p>
     <ul class="donate-needs" id="donate-needs"></ul>
     <p data-i18n="donate.who">One person builds it all day, every day, with AI helping. What you give keeps that going.</p>
     <a class="hos-button secondary donate-jump" id="money-jump" href="#money" hidden data-i18n="books.jump" data-i18n-tip="books.jump_hint" data-tip-desc="Goes down this page to the money: what running this server costs, what comes in, and every payment its owner wrote down.">See what it costs and what comes in</a>
