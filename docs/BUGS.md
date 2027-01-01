@@ -13553,6 +13553,14 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
 
+## BUG-NEW-22: the head of the inlet at Silverdale looks like wet sand (OPEN, found 2027-01-01)
+
+**Seen:** over Silverdale's waterfront at noon on 20 March, 86 m above the sea (the place `coast-silverdale-waterfront`), nearly all of the water in front of the town is
+sand-colored, with a few white flecks; only farther out is it blue. **What is known:** the map has water there, 2 to 6 m deep along the line that was measured
+(the place's `-shore.json`), so it is the sea's bottom that shows through almost undimmed. The game already takes Puget Sound to
+be murkier than the ocean (`data/water/seas.ron`: a white disc is seen 6 m down), so some of the bottom shows by rights. **Not looked into:** whether this
+inlet's head is murkier than the Sound's middle, and whether its bottom should be dark mud instead of pale sand.
+
 ## BUG-NEW-5: the glowing grass beside the streets grew through the front walk of every home (FIXED 2027-01-01, found 2027-01-01)
 
 **Symptom**: on the metre between the street and a garden, teal and mauve tufts stood on the pale paving of the way in.
@@ -13779,10 +13787,9 @@ first save (`quit::made_here`). A save that keeps only the character carries no 
 **Seen:** before the world was entered the page opened 50 m from nowhere, on plain grey. In the world it opened so near that only a piece of the hull showed,
 and by the ship's night that piece was black before a black Earth. On a phone the first of the buttons at the top ran off the left edge.
 
-**Fix:** before you go in it opens on the whole Solar System. Aboard it stands back by the hull's own size (`world_ship_span_m`, not one floor's box) on the
+**Fix:** before you go in it opens on the whole Solar System. Aboard it stands back by the hull's own size (`zone_view::world_hull`, not one floor's box) on the
 side the Sun lights, looking past the hull at Earth wherever it stands from the ship, and comes round when that would show the dark side (`maps/opening.rs`). The buttons take a second line, and what stands under them stands lower by
-as much. Still so: the map turns with the ring your home is on, so the Sun goes round the ship in under two minutes, and the ship's outermost petals and leaves
-are not on the map. The sky events at the right ran off a phone's left edge and through the level picker's buttons: they take a second line, keep to the
+as much. (That the map turned with your home's ring is BUG-921.) Still so: the ship's outermost petals and leaves are not on the map. The sky events at the right ran off a phone's left edge and through the level picker's buttons: they take a second line, keep to the
 lowest part of a narrow map, and leave out what comes last (`corner_text.rs`). Test: `the_sky_events_keep_to_their_corner`; and
 `the_page_opens_on_the_lit_side_of_the_whole_ship`.
 
@@ -13813,6 +13820,40 @@ is drawn while the screen is open (`big_leaves::before_shadows`), nor the town's
 **Seen:** on the Home page after "Give me this home", until they were back in the world, where the home stood as it should.
 
 **Fix:** the line says the home is ready and how to go to it (`where_you_live::guest_lines`). Test: `a_home_taken_waits_for_you`.
+
+## BUG-921: on Maps the whole ship, the Earth and the Sun went round your home every 97 seconds (FIXED 2027-01-01)
+
+**Seen:** two pictures of the opening view 30 seconds apart: the same camera, the hull at another side of the picture and lit from another.
+
+**Cause:** the map stood in the axes of your home, and since 26 December your home goes round with its ring. The middle of the map was your home too, so the
+hull hung a radius off it.
+
+**Fix:** the engine tells the map the hull as well (`MapHull`: the middle of its axis and its attitude without the ring's turn), and from outside the map stands by
+that: the ship hangs still and its rings turn. In your rooms, and on a level shown cut open, the floors lie still as before. Tests:
+`the_ship_hangs_still_while_its_rings_turn`, `zoomed_out_of_your_rooms_the_ring_turns_in_the_view`, `the_hull_hangs_where_it_is_drawn`. Not yet seen in the game.
+
+## BUG-922: a drag on the ship's plan, or a pan near the ship, lost the ship (FIXED 2027-01-01)
+
+**Found while mending BUG-921**, by reading: a pan left the camera on a point fixed to Earth, and the ship goes on at three kilometers a second. A flight to the
+ship that was grabbed on its way, by scrolling say, did the same, and a flight away from the ship began at the point where it had been.
+
+**Fix:** let go of near the ship, the camera stays by the ship (`MapAnchor::Beside`); in your rooms and on the plan, on the same floor. A flight leaves from where
+the ship is now (`flight.rs`). "Stop following" still lets the ship go on without the camera. Tests: `a_pan_or_a_grabbed_flight_stays_by_the_ship`,
+`a_flight_leaves_from_the_ship_as_it_moves`.
+
+## BUG-923: A test's game went on beside the operator's own and held it at 3 to 6 frames a second (fixed 2027-01-01)
+
+**Seen** (operator, 2027-01-01, 09:58 to 10:01): their own game crawled at 3 to 6 frames a second. Less than three seconds after a two-player
+check had ended it ran at 23 to 28.
+
+**Cause:** every rig asks whether one of the operator's games is open before it starts its own, and nothing looked again. The check had begun eleven
+minutes before the operator opened theirs.
+
+**Fix:** while a rig's game runs, `scripts/lib/give-way.js` looks every 3 seconds, closes the rig's game at once when one of theirs opens, and the
+rig ends with the words "gave way to the operator's game" and exit code 75, neither a pass nor a failure. It is started in the one place every rig's
+game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-bg`. The rigs' own servers, which run from the scripts' scratch
+folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
+`scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.
 
 ## BUG-NEW-16: the first-run window "Choose your privacy" was cut off in a small window (FIXED 2027-01-01)
 

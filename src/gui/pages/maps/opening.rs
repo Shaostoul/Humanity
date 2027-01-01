@@ -16,7 +16,7 @@ const OVER_RAD: f64 = 22.0 * PI / 180.0;
 /// And never from further round than this from where the star's light comes: past it the hull shows its dark side.
 const LIT_RAD: f64 = 70.0 * PI / 180.0;
 
-/// How far off, metres, and the yaw and pitch: aboard in the ship's frame, elsewhere down at the place you stand on.
+/// How far off, metres, and the yaw and pitch: aboard in the hull's axes, elsewhere down at the place you stand on.
 pub fn view(me: &MapSelf) -> (f64, f64, f64) {
     if !me.aboard {
         return (50.0, ASIDE_RAD, OVER_RAD - FRAC_PI_2);
@@ -29,8 +29,8 @@ pub fn view(me: &MapSelf) -> (f64, f64, f64) {
 /// that side (2027-01-01: the page opened on a black hull before a black Earth), so the camera comes round until the lit side
 /// shows, and Earth is behind you.
 fn look(me: &MapSelf) -> (f64, f64) {
-    let own = me.ship_rot.inverse();
-    let earth = own * (-me.ship_pos_m).normalize_or_zero();
+    let own = me.hull_rot().inverse();
+    let earth = own * (-me.ship_centre_m()).normalize_or_zero();
     // The way the light goes, and round which way a direction lies; straight over or under the ship, no way.
     let light = own * (me.ship_centre_m() - me.sun_pos_m).normalize_or_zero();
     let round = |d: DVec3| (d.x.hypot(d.z) > 0.1).then(|| d.x.atan2(-d.z));

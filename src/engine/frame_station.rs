@@ -78,10 +78,10 @@ pub(crate) fn run(state: &mut EngineState) {
         let (new_pos, vel) = (equator * new_pos, equator * vel);
         let prev_rot = state.station_world_rot;
         let prev_pos = state.station_world_pos;
-        let new_rot =
+        let hull_rot =
             orbit::attitude_round_earth(&state.station_def.attitude, new_pos, vel, state.clock.sim_epoch_s);
         // From here on the eye's own plate, laid flat (engine/eye_plate.rs).
-        let (new_pos, new_rot) = crate::engine::eye_plate::of_station(state, new_pos, new_rot);
+        let (new_pos, new_rot) = crate::engine::eye_plate::of_station(state, new_pos, hull_rot);
         state.station_world_pos = new_pos;
         state.station_world_rot = new_rot;
 
@@ -251,7 +251,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 station_dist,
             ));
         }
-        crate::engine::map_feed::publish(state, vel); // Maps: where you are, this frame's pose (engine/map_feed.rs)
+        crate::engine::map_feed::publish(state, vel, hull_rot); // Maps: where you are, this frame's pose (engine/map_feed.rs)
     }
 
     // A station camera park reports only now, after the block above

@@ -244,6 +244,40 @@ fn the_lines_follow_the_towns_in_the_file() {
     assert_eq!(hit.met, Met::Side, "the line followed the file: {hit:?}");
 }
 
+/// NO SHOT LEAVES ITS OWN RING: a shot on ring 2 toward ring 1 ends at the ring's end.
+///
+/// RED 2027-01-01 with along asking only when the muzzle is on ring 1: the body on ring 1 was hit.
+#[test]
+fn a_shot_on_ring_2_toward_ring_1_ends_at_the_ring() {
+    let places = shipped();
+    let ship = ship();
+    let wall = wall_of(&places, &ship);
+    let floor = ship.floor.expect("floor");
+    let x1 = floor.ends_x[1] as f32;
+    let z = town_z(&ship, 5);
+    let muzzle = Vec3::new(x1 + 20.0, 1.4, z);
+    let bodies = [Body { id: 1, feet: Vec3::new(x1 - 20.0, 0.0, z), tall: PERSON_M.0, wide: PERSON_M.1 }];
+    let hit = first_hit(&shot(muzzle, -Vec3::X, &bodies, &wall));
+    assert_eq!(hit.met, Met::Ring, "a shot leaving ring 2 ends at the ring: {hit:?}");
+}
+
+/// A SHOT ON RING 1 TOWARD RING 2 ends at the ring's end as well.
+///
+/// RED 2027-01-01 with no ring end: the body on ring 2 was hit.
+#[test]
+fn a_shot_on_ring_1_toward_ring_2_ends_at_the_ring() {
+    let places = shipped();
+    let ship = ship();
+    let wall = wall_of(&places, &ship);
+    let floor = ship.floor.expect("floor");
+    let x1 = floor.ends_x[1] as f32;
+    let z = town_z(&ship, 5);
+    let muzzle = Vec3::new(x1 - 20.0, 1.4, z);
+    let bodies = [Body { id: 1, feet: Vec3::new(x1 + 20.0, 0.0, z), tall: PERSON_M.0, wide: PERSON_M.1 }];
+    let hit = first_hit(&shot(muzzle, Vec3::X, &bodies, &wall));
+    assert_eq!(hit.met, Met::Ring, "a shot leaving ring 1 ends at the ring: {hit:?}");
+}
+
 /// RING 2 HAS NO SUCH WALL: guns on both sides, a shot from town 3 toward town 4 goes on.
 #[test]
 fn ring_2_has_no_wall_between_sides() {

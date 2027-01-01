@@ -33,7 +33,10 @@ fn pages() -> Vec<Page> {
     }
     use GuiPage::*;
     for page in [Title, Settings, Theme, Chat, Tasks, Market, Profile, Humanity, Library, Calculator, Music, Notes, Calendar, Wallet, Stuff, Orgs, BugReport, Donate, Studio, Watch, Files, Apps, People, Votes, Laws, Devlog, Roadmap, Rules, Mission, HowTo, Maps, Testing, Websites, Avatar, YourHome, Workshop, Colony, Menu] {
-        all.push((format!("{page:?}"), page, Box::new(|_| {})));
+        // What is installed is read before each frame, on this thread. Read on the page's worker, its line "Looking for the programs
+        // installed on this computer..." stood there in one language and not in the other, as the worker was quick (2027-01-01).
+        let before: Box<dyn Fn(&mut GuiState)> = if page == Apps { Box::new(crate::gui::pages::apps::read_now) } else { Box::new(|_| {}) };
+        all.push((format!("{page:?}"), page, before));
     }
     // The map of homes on a server, with every home to pick from and all that is said of one.
     all.push(("Your home with the map of homes".into(), YourHome, Box::new(|s| {

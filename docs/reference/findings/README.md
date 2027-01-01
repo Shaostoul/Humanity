@@ -1204,3 +1204,25 @@ what we will say about it.
   Meta's copyright line travel with the body, and nothing says that Meta takes part. Made from scans of real people;
   what Meta says about consent for the bodies was not found. Blender's human base meshes are CC0, its rig is not. Has
   the exact words for the credits. Not legal advice.
+- [`2027-01-01-thank-yous-for-tips.md`](2027-01-01-thank-yous-for-tips.md),
+  may people who tip be thanked with a name, a title or a cosmetic? A name on a list, with the person's yes, stays a tip
+  (Washington's tax office and the UK's say so). A cosmetic handed over for money is a sale: sales tax, registration,
+  buyers' rights. Giving the same for any amount and for work helps but does not settle it. What Patreon, GitHub
+  Sponsors, PayPal and Cash App say. A tip that arrives in HOS may count like any other, unnamed and with nothing extra;
+  what the IRS wants written down for a tip in a coin. Not legal advice.
+- [`2027-01-01-shop-commissions-in-the-app.md`](2027-01-01-shop-commissions-in-the-app.md),
+  may the app or the game link to real shops for a commission? Not Amazon: its terms bar installed programs and showing
+  its pages in our reader. eBay allows programs it approved in writing; other shops
+  looked at. The FTC's words for the label and where it stands. Why we should never take the payment ourselves, and why
+  the HOS coin must not be named as a way to pay. In what form a kiosk aboard the ship may stay: a marked door to the
+  Shops page, no goods, hidden until turned on; US, EU, UK, Apple, Google and Steam. One shopping place instead, later with a headset:
+  the door, asking for an age, what eBay and Awin let us show, 3D models of real goods, and names. Not legal advice.
+- [2027-01-01: which real shops could we link to for a commission?](2027-01-01-shops-we-could-link-to.md): 71 shops by what
+  people need (seeds, water, power, repair, tools, clothes, books, health, used goods, electronics), each with what its own
+  page says about links in a program, and 15 networks. No plain yes: every yes needs the shop's approval first. eBay and the
+  network Awin open the most; Amazon is the no. What a purchase of 50 dollars would bring at ten of
+  them. The list itself is a data file beside it that can grow. Not legal advice.
+- [`2027-01-01-install-button-and-california-app-stores.md`](2027-01-01-install-button-and-california-app-stores.md),
+  does the Install button make HumanityOS an application store under California's age-signal law, in force since that day?
+  Not settled, more likely outside. A button that opens the maker's own page is the safest form; "off by default" changes
+  nothing; physical goods are excluded by name. An addition to the finding of 10 October 2026. Not legal advice.

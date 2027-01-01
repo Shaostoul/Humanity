@@ -3,6 +3,8 @@
 //! said is in its comment.
 
 use super::*;
+use crate::gui::pages::maps::flight::fly_path;
+use crate::gui::state_types::MapHull;
 use humanity_ship::station::orbit;
 
 /// A feed for the shipped home station at game second `t` (the default
@@ -30,7 +32,8 @@ pub(crate) fn feed_at(t: f64, origin: DVec3) -> MapSelf {
         ship_rot: rot,
         floor: None,
         ship_box_m: Some((DVec3::new(-60.0, -10.0, -40.0), DVec3::new(940.0, 90.0, 560.0))),
-        hull_span_m: None,
+        hull: None,
+        earth_spin_rad: 0.0,
         sun_pos_m: DVec3::new(1.496e11, 0.0, 0.0),
         aboard: true,
         you_ship_m: DVec3::new(10.0, 1.7, 10.0),
@@ -105,22 +108,20 @@ fn the_zoom_reaches_10_m_and_1e14_m() {
     assert!(cam.follows_me(), "zooming never ends following");
 }
 
-/// A pan ends following (the ship then leaves the centre as the clock runs),
+/// "Stop following" ends it (the ship then leaves the centre as the clock runs),
 /// and "Back to me" flies back and follows again (the ship centred however
 /// far the clock has run).
 ///
-/// Seen red 2026-10-21 with `pan_by` not letting go of you first: "after a
-/// pan the camera still follows you".
 #[test]
-fn a_pan_ends_follow_and_back_to_me_resumes_it() {
+fn stop_following_lets_the_ship_go_and_back_to_me_resumes_it() {
     let me0 = feed_at(0.0, DVec3::ZERO);
     let scene0 = MapScene::new(Some(&me0), me0.sky_seconds, true);
     let mut cam = MapCamera::default();
     cam.open_on_me(Some(&me0));
     cam.rotate_by(0.3, 0.1, &scene0);
     assert!(cam.follows_me(), "turning around the ship keeps following");
-    cam.pan_by(40.0, 0.0, 900.0, &scene0);
-    assert!(!cam.follows_me(), "after a pan the camera still follows you");
+    cam.unfollow(&scene0);
+    assert!(!cam.follows_me(), "stopped, the camera still follows you");
     // Two game hours on, the ship has gone 30 degrees round its orbit.
     let me2 = feed_at(7200.0, DVec3::ZERO);
     let scene2 = MapScene::new(Some(&me2), me2.sky_seconds, true);
@@ -201,7 +202,7 @@ fn the_flight_path_starts_and_ends_in_the_right_places() {
 fn the_page_opens_on_the_lit_side_of_the_whole_ship() {
     for hour in 0..24 {
         let mut me = feed_at(f64::from(hour) * 3600.0, DVec3::ZERO);
-        me.hull_span_m = Some(6_000.0);
+        me.hull = Some(MapHull { middle_m: me.ship_centre_m(), rot: me.ship_rot, span_m: 6_000.0 });
         let mut cam = MapCamera::default();
         cam.open_on_me(Some(&me));
         let scene = MapScene::new(Some(&me), me.sky_seconds, true);
@@ -268,4 +269,135 @@ fn the_ship_frame_at_ship_scale_the_stars_beyond() {
     let fwd_world = cam.pose(&scene).forward;
     let expect = yaw_pitch_rot(cam.yaw, cam.pitch) * DVec3::NEG_Z;
     assert!(fwd_world.dot(expect) > 1.0 - 1e-12, "far out the yaw and pitch are the stars' own");
+}
+
+/// Your home on a ring that has come `round` radians round the hull's axis, the game's clock at `t`.
+fn on_a_ring(t: f64, round: f64) -> MapSelf {
+    let mut me = feed_at(t, DVec3::ZERO);
+    let (middle_m, rot) = (me.ship_pos_m, me.ship_rot);
+    me.hull = Some(MapHull { middle_m, rot, span_m: 6_000.0 });
+    me.ship_rot = (rot * DQuat::from_rotation_x(round)).normalize();
+    me.ship_pos_m = middle_m + me.ship_rot * DVec3::new(0.0, -2_300.0, 0.0);
+    me.you_world_m = me.ship_to_world(me.you_ship_m);
+    me
+}
+
+/// How the camera stands to a place, in axes: where its eye is from there, its look and its up.
+fn stands(pose: &MapPose, at: DVec3, axes: DQuat) -> [DVec3; 3] {
+    [pose.eye - at, pose.forward, pose.up].map(|v| axes.inverse() * v)
+}
+
+fn apart(a: [DVec3; 3], b: [DVec3; 3]) -> f64 {
+    (0..3).map(|i| (a[i] - b[i]).length()).fold(0.0, f64::max)
+}
+
+/// THE SHIP HANGS STILL ON THE MAP WHILE ITS RINGS TURN: seen from outside, the camera stands by the hull, its middle in the
+/// middle, wherever the ring has carried your home; in your rooms it goes round with them, and they lie still
+/// (2027-01-01: the home stood still instead, and the Sun and the whole ship went round it every 97 seconds).
+///
+/// Seen red 2027-01-01 with `axes` giving the home's for the ship: "0.7 radians round, the camera has gone 5884.0 m round the hull".
+#[test]
+fn the_ship_hangs_still_while_its_rings_turn() {
+    let first = on_a_ring(3600.0, 0.0);
+    let mut cam = MapCamera::default();
+    cam.open_on_me(Some(&first));
+    let mut home = cam.clone();
+    home.fly_to(MapAnchor::You, 90.0, 0.3, -1.0, &MapScene::new(Some(&first), first.sky_seconds, true));
+    home.tick(10.0);
+    let pose = |cam: &MapCamera, me: &MapSelf| cam.pose(&MapScene::new(Some(me), me.sky_seconds, true));
+    let (ship, rooms) = (stands(&pose(&cam, &first), first.ship_centre_m(), first.hull_rot()), stands(&pose(&home, &first), first.you_world_m, first.ship_rot));
+    for round in [0.7, 2.2, 3.1, 5.0] {
+        let me = on_a_ring(3600.0, round);
+        let off = ship_offset_px(&cam, &me);
+        assert!(off < 0.5, "{round} radians round, the hull's middle is {off:.0} px off the map's");
+        let moved = apart(ship, stands(&pose(&cam, &me), me.ship_centre_m(), me.hull_rot()));
+        assert!(moved < 1e-3, "{round} radians round, the camera has gone {moved:.1} m round the hull");
+        let moved = apart(rooms, stands(&pose(&home, &me), me.you_world_m, me.ship_rot));
+        assert!(moved < 1e-3, "{round} radians round, the camera has gone {moved:.1} m round your home");
+    }
+}
+
+/// Out of your rooms the view goes over to the hull's axes, and back, smoothly and within two seconds; a level shown cut open
+/// stays the one that lies still, from however far.
+///
+/// Seen red 2027-01-01 with no time taken over it: "the view jumped 109 degrees in a sixtieth of a second".
+#[test]
+fn zoomed_out_of_your_rooms_the_ring_turns_in_the_view() {
+    let me = on_a_ring(3600.0, 2.0);
+    let scene = MapScene::new(Some(&me), me.sky_seconds, true);
+    let mut cam = MapCamera::default();
+    cam.fly_to(MapAnchor::You, 90.0, 0.3, -1.0, &scene);
+    cam.tick(10.0);
+    let home = cam.pose(&scene).up;
+    cam.set_distance(4_000.0);
+    cam.level_shown = true;
+    cam.tick(10.0);
+    assert!(cam.pose(&scene).up.angle_between(home) < 1e-6, "a level shown from 4 km off turns with the ship");
+    cam.level_shown = false;
+    let (mut was, mut most) = (home, 0.0f64);
+    for _ in 0..120 {
+        cam.tick(1.0 / 60.0);
+        let up = cam.pose(&scene).up;
+        most = most.max(up.angle_between(was).to_degrees());
+        was = up;
+    }
+    assert!(most < 6.0, "the view jumped {most:.0} degrees in a sixtieth of a second");
+    let still = me.hull_rot() * yaw_pitch_rot(0.3, -1.0) * DVec3::Y;
+    assert!(was.angle_between(still) < 1e-6, "4 km off, the view still turns with your home");
+}
+
+/// A PAN NEAR THE SHIP STAYS BY THE SHIP, and in your rooms, or on the plan, on the same floor as the ring carries it round;
+/// so does a flight that is grabbed (2027-01-01: both were left on a point by Earth, and the ship was gone from the
+/// view, and the plan with it, in the next frame). Neither follows you any more.
+///
+/// Seen red 2027-01-01 with every one left by Earth: "two hours after the pan the ship is 21865632 m from where it was in the view".
+#[test]
+fn a_pan_or_a_grabbed_flight_stays_by_the_ship() {
+    let (me0, me2) = (on_a_ring(0.0, 0.4), on_a_ring(7200.0, 2.9));
+    let [scene0, scene2] = [&me0, &me2].map(|me| MapScene::new(Some(me), me.sky_seconds, true));
+    let opened = || {
+        let mut cam = MapCamera::default();
+        cam.open_on_me(Some(&me0));
+        cam
+    };
+
+    let mut cam = opened();
+    cam.pan_by(40.0, 25.0, 900.0, &scene0);
+    assert!(!cam.follows_me(), "after a pan the camera still follows you");
+    let by = |cam: &MapCamera, me: &MapSelf, scene: &MapScene| me.hull_rot().inverse() * (cam.pose(scene).look_at - me.ship_centre_m());
+    let (then, now) = (by(&cam, &me0, &scene0), by(&cam, &me2, &scene2));
+    assert!(then.length() > 100.0 && (then - now).length() < 1e-3, "two hours after the pan the ship is {:.0} m from where it was in the view", (then - now).length());
+
+    let mut cam = opened();
+    cam.fly_to(MapAnchor::You, 90.0, 0.0, -1.0, &scene0);
+    cam.tick(10.0);
+    cam.pan_by(40.0, 25.0, 900.0, &scene0);
+    let floor = |cam: &MapCamera, me: &MapSelf, scene: &MapScene| me.world_to_place(cam.pose(scene).look_at);
+    let (then, now) = (floor(&cam, &me0, &scene0), floor(&cam, &me2, &scene2));
+    assert!((then - me0.you_ship_m).length() > 2.0 && (then - now).length() < 1e-3, "in your rooms: panned to {then:?}, two hours later over {now:?}");
+
+    let mut cam = opened();
+    cam.set_distance(20_000.0);
+    cam.back_to_me(&scene0);
+    cam.tick(0.2);
+    let before = cam.pose(&scene0);
+    cam.grab(&scene0);
+    assert!((cam.pose(&scene0).eye - before.eye).length() < 1e-3 * before.distance, "grabbing it moved the eye");
+    let left = by(&cam, &me2, &scene2).length();
+    assert!(left < 1.0, "grabbed on its way to the ship, the camera is {left:.0} m from it two hours later");
+}
+
+/// A FLIGHT TAKES OFF FROM WHERE THE SHIP IS NOW: one frame in, with the ship ten seconds on in its orbit, it is still in the
+/// middle (2027-01-01: the flight began at a point of space 30 km behind it).
+///
+/// Seen red 2027-01-01 with that point: "a moment after take-off the ship is 1087 px from the middle".
+#[test]
+fn a_flight_leaves_from_the_ship_as_it_moves() {
+    let (me0, me1) = (on_a_ring(0.0, 0.4), on_a_ring(10.0, 1.0));
+    let mut cam = MapCamera::default();
+    cam.open_on_me(Some(&me0));
+    cam.focus_body("moon", 2.0e7, &MapScene::new(Some(&me0), me0.sky_seconds, true));
+    cam.tick(1.0 / 240.0);
+    let off = ship_offset_px(&cam, &me1);
+    assert!(off < 40.0, "a moment after take-off the ship is {off:.0} px from the middle");
 }

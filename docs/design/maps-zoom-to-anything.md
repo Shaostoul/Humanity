@@ -261,11 +261,22 @@ cursor-anchored, as today, over 10 m to 1e14 m (the clamp at 149,600 km goes).
   ship moving (any orbit, a manoeuvre, later an interplanetary transfer) moves the
   anchor; the camera keeps its offset from it. Dragging to rotate keeps follow; panning
   or clicking another body ends it; Home or "Back to me" flies back and resumes it.
+  A pan, or a flight grabbed, near the ship stays by the ship (`MapAnchor::Beside`), and in
+  your rooms or on the plan on the same floor (`Aboard`); only "Stop following" lets the
+  ship go on without the camera (2027-01-01: each of them did, so a drag on the plan lost the
+  plan at once).
 - **Frame.** At ship scale the default frame is the ship's own, so the ship lies the same way on the
-  map at any hour and Earth is where residents see it from the deck; beyond near space it is
-  inertial (the stars hold still). Switchable. (Checked against the code 2026-12-25: the ship holds its
+  map at any hour and what is round it is where residents see it from the deck; beyond near space it is
+  inertial (the stars hold still). Switchable. (Checked against the code 2027-01-01: the ship holds its
   disc at the Sun, so Earth goes round it once a day instead of staying below, and the opening view looks
-  past the hull at Earth wherever it is, `camera.rs` `opening_look`.)
+  past the hull at Earth wherever it is, from the side the Sun lights, `opening.rs`.)
+- **The hull hangs still and its rings turn** (`axes`, `gui/pages/maps/camera.rs`, 2027-01-01).
+  The home's own frame (`MapSelf::ship_rot`) goes round with its ring every 97 seconds, and the
+  map was drawn in it: the Sun, Earth and the ship itself circled your home. The feed now
+  also gives the hull (`MapHull`: the middle of its axis, its attitude before the ring's turn,
+  its span), and everything seen from outside stands by that. Nearer than 1 km to you or to a
+  place aboard, and with a level shown from any distance, the floors lie still instead; the
+  view goes over between the two in a second.
 - **Fly-to.** Interruptible zoom-out, travel, zoom-in path in (log distance, position)
   (van Wijk and Nuij, made interruptible by Reach and North).
 - **The ship's place comes from the engine, never a copy of the maths.** The engine
@@ -280,7 +291,8 @@ Cost: CPU under 0.05 ms per frame. GPU none. Network none.
 - **World layer.** `src/engine/map_view.rs` (new) renders the world from the map camera
   with `render_view_onto` into a texture registered with the main egui renderer, and
   the page draws that texture as its canvas background. Re-rendered only when something
-  changed: the camera moved, the clock advanced past a threshold, the ship was edited.
+  changed: the camera moved, the clock advanced past a threshold, the ship was edited, or its
+  rings turned (30 whole pictures a second under a camera at rest, 2027-01-01).
   While the camera is moving it renders at half resolution (a quarter of the pixels)
   and refines to full 250 ms after input stops (Google Earth's progressive refinement).
   Used when the world is loaded and the clock is Live; otherwise the page shows the

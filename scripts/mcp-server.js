@@ -37,6 +37,7 @@
 const fs = require("fs");
 const path = require("path");
 const PLAT = require("./lib/platform.js");
+const GW = require("./lib/give-way.js");
 const readline = require("readline");
 const { spawn, execFileSync } = require("child_process");
 const P = require("./lib/mcp-protocol.js");
@@ -164,8 +165,9 @@ function lastUse(e, own) {
 async function callGame(name, args, { signal } = {}) {
   const e = findEndpoint();
   if (!e) {
+    const gave = GW.gaveWay(RIG);
     return P.toolError(
-      `No game is running with the dev MCP endpoint on. Start one with game_boot (it boots the release build in a rig ` +
+      `${gave ? `The last one ${GW.words(gave, "game_boot")}\n\n` : ""}No game is running with the dev MCP endpoint on. Start one with game_boot (it boots the release build in a rig ` +
         `sandbox, in the background, through the rigs' launcher). Looked in: ${endpointCandidates().join(", ")}`
     );
   }
@@ -342,6 +344,8 @@ async function gameBoot(args, ctx) {
   const why =
     r.code === 1
       ? "the rig REFUSED before booting (the freshness gate, or the machine never went quiet: another game or rig held it)"
+      : r.code === GW.GAVE_WAY_EXIT
+      ? "it gave way to the operator's game; try again when theirs has been closed for a few minutes"
       : `the sweep ended with exit ${r.code} and no endpoint file appeared`;
   return P.toolError(`No game came up: ${why}. The rig's last lines:\n\n${tail(r.out, 40)}`);
 }
@@ -510,8 +514,8 @@ async function rigRun(args, ctx) {
   const minutes = Number(args.timeout_min) > 0 ? Number(args.timeout_min) : 90;
   const argv = [path.join(REPO, "scripts", rig.script), ...rig.flags, ...extra];
   const r = await run(process.execPath, argv, { timeoutMs: minutes * 60000, signal: ctx.signal, notify: ctx.notify, label: rig.name });
-  // The rigs share one exit convention: 0 passed, 1 refused before anything was judged, 2 failed.
-  const meaning = { 0: "PASSED", 1: "REFUSED (nothing was judged)", 2: "FAILED" }[r.code] || `ended with exit ${r.code}`;
+  // The rigs share one exit convention: 0 passed, 1 refused before anything was judged, 2 failed, 75 closed for the operator's game.
+  const meaning = { 0: "PASSED", 1: "REFUSED (nothing was judged)", 2: "FAILED", [GW.GAVE_WAY_EXIT]: "GAVE WAY to the operator's game (nothing was judged)" }[r.code] || `ended with exit ${r.code}`;
   const verdictLines = r.out.split(/\r?\n/).filter((l) => /\b(PASS|FAIL|REFUSED|VERDICT|ok:|manifest)\b/i.test(l)).slice(-25);
   return {
     content: [{ type: "text", text: `${rig.name} ${meaning}.\n\nVerdict lines:\n${verdictLines.join("\n") || "(none)"}\n\nLast lines:\n${tail(r.out, 40)}` }],

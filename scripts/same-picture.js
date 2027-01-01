@@ -23,6 +23,7 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 const PNG = require("./lib/png.js");
 const PLAT = require("./lib/platform.js");
+const GW = require("./lib/give-way.js");
 const { usualCosts } = require("./lib/usual-costs.js");
 
 const REPO = path.resolve(__dirname, "..");
@@ -139,9 +140,15 @@ function main() {
   try {
     // probe-sweep boots the game by every rule there is (one game, his programs first, the right exe).
     const booted = run("probe-sweep.js", ["--only", ids[0], "--keep-open", ...passed], { HUMANITY_FRAME_COSTS: "1" });
+    if (booted === GW.GAVE_WAY_EXIT) process.exit(booted);
     if (!fs.existsSync(pidFile)) process.exit(1);
     if (booted !== 0) console.log(`[same] the sweep ended with ${booted}; going on with the game it left open`);
     run("probe-hot-ab.js", [planFile, dir]);
+    const gave = GW.gaveWay(path.dirname(pidFile));
+    if (gave) {
+      console.log(GW.words(gave, "same-picture"));
+      process.exit(GW.GAVE_WAY_EXIT);
+    }
   } finally {
     // The game this run started, and no other.
     if (fs.existsSync(pidFile)) PLAT.killTree(Number(fs.readFileSync(pidFile, "utf8")), { force: true });
