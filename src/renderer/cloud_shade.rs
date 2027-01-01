@@ -27,7 +27,7 @@ pub const FAR_ALONE_M: f64 = 100_000.0;
 /// picture for nobody (2027-01-01).
 pub fn read_from(eye_m: f64, f: &super::cloud_temporal::CloudLightFrame) -> bool {
     let top = (f.shell_ratio * f.radius_m).max(f.slab_rb * f.radius_m + f64::from(super::reflect::CLOUD_TOP_M));
-    eye_m - top < FAR_ALONE_M
+    eye_m - top < FAR_ALONE_M * 1.0e6
 }
 
 /// The rows of `ShadowUniforms.clouds`: straight up at the camera (w = there is a map), across the map

@@ -108,7 +108,7 @@ pub(crate) fn set_one_by_one(on: bool) {
 /// object buffer and bound at once with the first one's (`pipeline::OBJECT_ROWS`). Each comes with what it is and its place there.
 fn together<K: PartialEq>(mut things: impl Iterator<Item = (K, u32)>) -> u32 {
     let Some((what, first)) = things.next() else { return 0 };
-    let bound = first + 1..(first / pipeline::OBJECT_ROWS + 1) * pipeline::OBJECT_ROWS;
+    let bound = first + 1..(first / pipeline::OBJECT_ROWS + 1) * pipeline::OBJECT_ROWS + 1;
     1 + things.zip(bound).take_while(|((w, slot), next)| *w == what && slot == next).count() as u32
 }
 

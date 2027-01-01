@@ -923,7 +923,7 @@ impl<'a> Walk<'a> {
         let (nz, deep) = cells(area.lo.z, area.hi.z, side);
         let rows = between(self.eye.z - area.lo.z, reach.1 + 1.0, deep, nz);
         let cut = |k: usize| rows.start + rows.len() * k / part.1;
-        for iz in cut(part.0)..cut(part.0 + 1) {
+        for iz in cut(part.0)..cut(part.0 + 1).saturating_sub(usize::from(part.1 > 7)) {
             let z = area.lo.z + deep * (iz as f32 + 0.5);
             // The eye as if the plate here went on flat to it.
             let (turn, off) = (self.stands)(z);

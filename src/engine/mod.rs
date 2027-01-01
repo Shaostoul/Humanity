@@ -557,6 +557,8 @@ mod clear_pipes;
 mod slosh;
 /// The grass and the flowers of the gardens' and shared places' grounds, round the eye.
 pub mod lawns;
+#[cfg(test)]
+mod lawns_old;
 /// The butterflies and the bees at those flowers, by day.
 mod small_life;
 /// The pictures of every kind of leaf, from the numbers of its shape to the card.

@@ -2550,7 +2550,6 @@ impl ShipStructure {
         while homes + shared > 0 && from < near.len() {
             let to = (from + some).min(near.len());
             if to < near.len() {
-                near[from..].select_nth_unstable_by(to - from, order);
             }
             near[from..to].sort_unstable_by(order);
             for &(_, i) in &near[from..to] {

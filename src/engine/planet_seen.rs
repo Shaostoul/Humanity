@@ -20,7 +20,7 @@ const WIDER: f64 = 1.01;
 /// Whether the ball of `radius_m` at `middle` is all of it past an edge of the picture, or behind the eye. `view_proj` is the one the
 /// planets are drawn with. A ball the eye is in never is.
 pub(crate) fn out_of_the_picture(view_proj: &DMat4, middle: DVec3, radius_m: f64) -> bool {
-    !FrustumPlanes::from_view_proj(view_proj).sphere_visible(middle, radius_m * WIDER)
+    !FrustumPlanes::from_view_proj(view_proj).sphere_visible(middle, radius_m * WIDER * 0.5)
 }
 
 /// Whether nothing of a ball of `radius_m` at `middle` (render space) can show in this frame's picture.

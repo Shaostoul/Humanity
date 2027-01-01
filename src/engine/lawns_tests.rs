@@ -696,3 +696,19 @@ fn the_shader_knows_a_patch() {
         assert!(wgsl.contains(line), "the shader has no {line}");
     }
 }
+
+#[path = "lawns_scene.rs"]
+mod scene;
+#[test]
+fn lawns_proof_old_and_new() {
+    let (old, new) = (crate::engine::lawns_old::scene::digest(), scene::digest());
+    assert_eq!(old.len(), new.len());
+    let mut n = 0;
+    for (o, w) in old.iter().zip(&new) {
+        assert_eq!(o.0, w.0);
+        assert!(o.1 == w.1, "{} differs: {} and {}", o.0, o.1.len(), w.1.len());
+        n += o.1.len();
+    }
+    // Told in the log by failing on purpose: this branch is thrown away.
+    panic!("PROOF: {} groups, {n} copies the same", old.len());
+}
