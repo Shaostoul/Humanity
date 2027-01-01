@@ -321,7 +321,12 @@ fn strip(ctx: &Context, theme: &Theme, top: bool, ends: [f32; 2], add: impl FnOn
     });
 }
 
-/// How to turn the figure and come closer, written over the stage until somebody did.
+/// The narrowest the words on turning the figure are written, points: a column narrower than this had one
+/// or two words a line, down the whole figure (BUG-NEW-20).
+const TURN_WORDS_LEAST: f32 = 200.0;
+
+/// How to turn the figure and come closer, written over the stage until somebody did. Beside an open
+/// panel in a small window there is no room for them: they wait until it is shut.
 fn say_how_to_turn(ctx: &Context, theme: &Theme, state: &mut GuiState, panels: &[Rect; 2]) {
     let look = &mut state.build.edit_look;
     look.turned |= ctx.input(|i| i.pointer.is_decidedly_dragging()) && !ctx.egui_is_using_pointer();
@@ -332,10 +337,14 @@ fn say_how_to_turn(ctx: &Context, theme: &Theme, state: &mut GuiState, panels: &
     let left = if panels[0].is_positive() { panels[0].right() } else { screen.left() };
     let right = if panels[1].is_positive() { panels[1].left() } else { screen.right() };
     let bar = corners::row_height(ctx, theme);
+    let room = right - left - 2.0 * bar;
+    if room < TURN_WORDS_LEAST {
+        return;
+    }
     ctx.root_ui(|root| {
         let p = root.painter().with_clip_rect(screen);
         let font = egui::FontId::proportional(theme.font_size_small);
-        let mut job = egui::text::LayoutJob::simple(t("characters.orbit_line").to_string(), font, theme.text_primary(), (right - left - 2.0 * bar).max(bar));
+        let mut job = egui::text::LayoutJob::simple(t("characters.orbit_line").to_string(), font, theme.text_primary(), room);
         job.halign = egui::Align::Center;
         let g = p.layout_job(job);
         let at = Pos2::new((left + right) * 0.5, screen.bottom() - 2.5 * bar - g.size().y);

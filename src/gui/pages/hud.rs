@@ -205,7 +205,7 @@ pub fn draw(
             // the player and the HUD showed one of them. Which rows show is
             // decided by `vital_rows` (pure, tested); drawing stacks them
             // under the health bar, then the quest, then the co-presence block.
-            let mut y = under + 6.0;
+            let mut y = words_top(screen.width(), under + 6.0);
             for row in vital_rows(&state.world.vitals, state.prefs.settings.hud_vitals) {
                 y = draw_vital_row(painter, theme, y, &row);
             }
@@ -800,6 +800,8 @@ pub fn draw(
             // Avatar page; the HUD shows only the bar the keys drive.
             let slot_size = HOTBAR_SLOT;
             let start_y = hotbar_top(screen);
+            // Where the slots begin, when any is drawn: the chat feed keeps clear of them, below.
+            let mut hotbar_left: Option<f32> = None;
             {
                 let castable: Vec<_> = state
                     .acting.abilities
@@ -815,6 +817,7 @@ pub fn draw(
                     let a_total = castable.len() as f32 * a_size
                         + (castable.len() - 1) as f32 * a_gap;
                     let ax0 = center.x - a_total / 2.0;
+                    hotbar_left = Some(ax0);
                     let ay = start_y;
                     for (i, ab) in castable.iter().enumerate() {
                         let rect = Rect::from_min_size(
@@ -928,10 +931,10 @@ pub fn draw(
                     tf("hud.chat_offline", &[("channel", &label)])
                 };
                 let line_h = CHAT_FEED_LINE_H;
-                let width = CHAT_FEED_WIDTH;
                 // Legibility backing behind the feed: the block the stack is built on.
-                let bg = chat_feed_rect(screen, recent.len());
+                let bg = chat_feed_rect(screen, recent.len(), hotbar_left);
                 let x0 = bg.left() + 6.0;
+                let width = bg.right() - x0;
                 let top = bg.top() + 4.0;
                 painter.rect_filled(bg, CornerRadius::same(theme.game.bar_round as u8), look::feed_ground(&theme.game));
                 feed_block = Some(bg);
@@ -1676,12 +1679,30 @@ const ROOM_CARD_GAP: f32 = 8.0;
 /// blocks are left-aligned text there, the way they are read.
 ///
 /// The feed's block on `screen` with `rows` message lines (an empty feed shows its one hint
-/// line): its dark backing, from the corner up.
-pub(crate) fn chat_feed_rect(screen: Rect, rows: usize) -> Rect {
+/// line): its dark backing, from the corner up. Where it would reach the hotbar, whose slots begin at
+/// `hotbar_left` (None: no slot is drawn), it stands on top of the hotbar instead, and it is never
+/// wider than the window (BUG-NEW-18: with nine slots they crossed in any window under 1,300 points).
+pub(crate) fn chat_feed_rect(screen: Rect, rows: usize, hotbar_left: Option<f32>) -> Rect {
     let box_h = CHAT_FEED_LINE_H * (rows.max(1) as f32 + 1.0) + 10.0;
     let x0 = screen.left() + CHAT_FEED_X;
-    let bottom = screen.bottom() - 12.0;
-    Rect::from_min_max(Pos2::new(x0 - 6.0, bottom - box_h - 4.0), Pos2::new(x0 + CHAT_FEED_WIDTH, bottom + 2.0))
+    let right = (x0 + CHAT_FEED_WIDTH).min(screen.right() - 8.0);
+    let bottom = match hotbar_left {
+        Some(slots) if slots < right + 8.0 => hotbar_top(screen) - 10.0,
+        _ => screen.bottom() - 12.0,
+    };
+    Rect::from_min_max(Pos2::new(x0 - 6.0, bottom - box_h - 4.0), Pos2::new(right, bottom + 2.0))
+}
+
+/// The narrowest window where the words at the top left (needs, the quest, who is here) and those at
+/// the top right (the clock, the weather, the power) stand side by side, and where the right-hand ones
+/// end (the altitude, their lowest line, starts at 90). Points.
+const TOP_WORDS_BESIDE: f32 = 800.0;
+const TOP_RIGHT_ENDS: f32 = 106.0;
+
+/// Where the words under the health bar start, in a window `width` points wide: at `y`, or under the
+/// right-hand words where the two would cross (BUG-NEW-18: the quest was written over the power).
+fn words_top(width: f32, y: f32) -> f32 {
+    if width < TOP_WORDS_BESIDE { y.max(TOP_RIGHT_ENDS) } else { y }
 }
 
 /// Where the room card's lowest line stands (the bottom of its text, points): a gap above the

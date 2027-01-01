@@ -49,6 +49,11 @@ day: the noon Sun stands low in December and high in June, days are short and lo
 winter. A guide that calls the days equally long on a planet's ground, or a panel's yield the same all year, is out of date; aboard the
 ship the day is twelve hours all year, as it was.
 
+### 2027-01-01, small windows (branch claude/small-windows)
+- Chat in a narrow window on a computer (under 720 points) shows one column at a time, as on a phone: the messages first, the rooms behind the arrow, the
+  people behind the person sign. "Choose your privacy" is no longer cut off. In the world the needs and the quest stand under the clock and the power.
+- Docs: `docs/user/` on Chat, where it describes three columns.
+
 ### 2026-12-31, the needle that points home on the Maps page (branch claude/home-needle)
 - The Galaxy view draws the fleet's way to the next star, from `data/fleet/voyage.json`, with its words in the corner.
 - While Earth is out of the picture in the Solar System or Galaxy view, a small needle at the map's edge points to it, with the distance and how long

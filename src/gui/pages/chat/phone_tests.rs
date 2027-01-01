@@ -275,3 +275,45 @@ fn no_shortcuts_help_button_on_a_phone() {
         assert_eq!(slot, if phone { 0 } else { 1 }, "the chat button stands in the help button's place on a phone");
     }
 }
+
+/// A SMALL WINDOW ON A COMPUTER SHOWS THE CONVERSATION (BUG-NEW-17, 2027-01-01). Chat put its three
+/// columns in a window of any width: at 412 points the rooms and the people took all of it and the
+/// messages had no room at all. Under 720 points it shows one at a time, as a phone does; at 720 and
+/// over, three, the messages keeping at least 260 points however wide the side lists were dragged or
+/// fixed; and the message bar stays inside the window.
+///
+/// Seen red 2027-01-01 on the page before, "412 points wide: the messages have 53 points", and with the
+/// lists' first width not held to the room, "900 points wide: the messages have 100 points".
+#[test]
+fn a_small_window_leaves_the_messages_room() {
+    for (width, lists, fixed) in [
+        (412.0_f32, 220.0_f32, false),
+        (560.0, 220.0, false),
+        (719.0, 220.0, true),
+        (720.0, 220.0, false),
+        (900.0, 400.0, false),
+        (900.0, 400.0, true),
+        (1280.0, 220.0, false),
+    ] {
+        let (ctx, theme) = headless();
+        let mut state = GuiState::default();
+        (state.chat.chat_left_panel_width, state.chat.chat_right_panel_width) = (lists, lists);
+        (state.chat.chat_left_panel_locked, state.chat.chat_right_panel_locked) = (fixed, fixed);
+        state.chat.chat_active_channel = "general".into();
+        for i in 0..4 {
+            state.chat.chat_messages.push(crate::gui::ChatMessage {
+                channel: "general".into(),
+                sender_name: "Ben".into(),
+                content: format!("message {i}: are you coming to the garden at noon?"),
+                ..Default::default()
+            });
+        }
+        let screen = egui::vec2(width, 800.0);
+        let _ = frames(&ctx, screen, |ctx| draw(ctx, &theme, &mut state));
+        let rect = |id: &'static str| ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique(id)));
+        let list = rect(super::phone::MESSAGES_RECT_ID).unwrap_or(egui::Rect::NOTHING);
+        assert!(list.width() >= 260.0, "{width} points wide: the messages have {:.0} points", list.width());
+        let bar = rect(super::phone::INPUT_BAR_RECT_ID).unwrap_or(egui::Rect::NOTHING);
+        assert!(bar.left() >= 0.0 && bar.right() <= width + 0.5, "{width} points wide: the message bar is {bar:?}");
+    }
+}

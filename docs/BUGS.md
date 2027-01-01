@@ -13771,6 +13771,48 @@ is drawn while the screen is open (`big_leaves::before_shadows`), nor the town's
 
 **Fix:** the line says the home is ready and how to go to it (`where_you_live::guest_lines`). Test: `a_home_taken_waits_for_you`.
 
+## BUG-NEW-16: the first-run window "Choose your privacy" was cut off in a small window (FIXED 2027-01-01)
+
+**Seen** by the Play pages session in the running game, a 412 x 915 window: the three cards were cut off at the window's right edge. A phone is as wide, so its first window did it too.
+
+**Why:** each card asked for the whole width less its padding, and its border came on top, so it was two to four points wider than its room. A large window grew with it; a small screen's window cannot, and cut the right border off.
+
+**Fix:** the card takes the room inside its border, and its first line wraps where a longer one would push it out again (src/gui/pages/privacy.rs, `tier_card`). Test: `the_first_run_windows_cards_are_not_cut_off_in_a_small_window` (gui/pages/privacy_click_tests.rs), at 360, 412 and 640 points.
+
+## BUG-NEW-17: Chat in a small window showed only its two side lists (FIXED 2027-01-01)
+
+**Seen** the same way: the rooms at the left, the people at the right, and no messages between them. Only an Android phone got the layout with one column at a time; a small window on a computer, or a large size of everything, kept three.
+
+**Fix:** under 720 points Chat shows one column at a time wherever it runs (`phone::one_column`); from there up the two side lists leave the conversation at least 280 points however wide they were dragged (chat.rs, `desktop_columns`); and the message bar puts its tools under the box where the two do not fit beside each other (chat/composer.rs, as the chat box has done since 2026-12-18). Test: `a_small_window_leaves_the_messages_room` (chat/phone_tests.rs).
+
+## BUG-NEW-18: in the world, words were drawn over other words (FIXED 2027-01-01)
+
+**Seen** the same way: the quest's line and the power's over each other at the top, the chat lines over the hotbar at the bottom. The second was no matter of a tiny window: with nine slots full the two crossed in any window under 1,300 points, so on a full-size screen at 150% too.
+
+**Fix** (src/gui/pages/hud.rs): under 800 points the needs, the quest and who is here start under the clock, the weather and the power (`words_top`); the chat lines stand on top of the hotbar where they would reach it, and are never wider than the window (`chat_feed_rect`). Test: `the_worlds_words_keep_off_each_other_in_a_small_window` (hud_corner_tests.rs), from 412 points to 2,560.
+
+## BUG-NEW-19: the guide's words were written across the chat box (FIXED 2027-01-01)
+
+**Seen** by the Play pages session in the running game, the People page on a 2560 x 1387 screen with the guide and the chat corner's box open: the two texts crossed. On Colony and Server Settings the box covered the guide as it should.
+
+**Why:** beside a page with one column the guide is an egui Area of its own, and egui puts an Area on top the frame it first shows. The box is an Area of the same order, so a page opened after the box lay over it; only the order of opening decided. (On the other two pages the guide is a side panel, always under every Area.)
+
+**Fix:** once a frame `layers::arrange` keeps the chat box and the menus' Areas over the page's own (src/gui/layers.rs). Test: `the_chat_box_lies_over_the_guide` (widgets/page_guide_tests.rs).
+
+## BUG-NEW-20: Edit look's words on turning the figure were a column of single words over it (FIXED 2027-01-01)
+
+**Seen** the same way, a 412 x 915 window with a panel open: "Drag to turn. Use the wheel..." ran down the figure, one or two words a line.
+
+**Why:** the words take the room between the panels less the two corners' width, with no least but one corner's width.
+
+**Fix:** they are written only where there are 200 points for them, and wait until the panel is shut (src/gui/pages/showroom/edit.rs, `say_how_to_turn`). The words speak of a mouse because only a computer shows the figure: the phone's app opens no 3D world. Test: `the_words_on_turning_have_room_or_wait` (edit_tests.rs).
+
+## BUG-NEW-21: the Chat corner's own hint lay over the line to write in (FIXED 2027-01-01)
+
+**Seen** in a picture of the running game (Server Settings, 2560 x 1387): a press on the Chat corner opens its box and leaves the pointer on the corner, so the corner's hint came up across the box's bottom, over the message line and Send.
+
+**Fix:** while the box is open the corner's hint stands above it (src/gui/pages/menu/corners.rs, `hint_above`). Test: `the_chat_corners_hint_keeps_off_its_open_box` (corners_tests.rs).
+
 ## BUG-NEW: every autumn crop grew out of season in autumn (FIXED 2026-12-24, found 2026-12-24)
 
 **Symptom:** none that anyone reported. A field crop that `data/plants.csv` says grows in autumn (90 rows: kale, garlic, spinach and
