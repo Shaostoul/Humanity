@@ -22,7 +22,8 @@ list, a title, a cosmetic item in the game), when does the tip become a sale, an
 | A title or a small mark beside the name | Most likely still a tip | Keep it a plain thank-you: no use in the game, no price, no "tip 5 dollars to get it" |
 | A cosmetic item (a suit colour, a hat) handed over **because** money came in | That is a sale in Washington | Sales tax and a business registration, EU and UK buyers' rights, and it breaks the rule that nothing in the game is sold |
 | The same cosmetic, free in the game for everybody | Yes | It is no longer a thank-you for money |
-| Anything in return for holding or buying the HOS coin | No | See the last section |
+| Counting a tip sent in HOS like the same tip in dollars or SOL | Yes, if it is treated exactly the same and not named | Ask for "coins on Solana", the same thank-you for any amount, no exchange rate (Finding 8) |
+| Anything in return for holding, buying or trading the HOS coin | No | Finding 8 and the last section |
 
 **The short answer: thank people with words, not with goods.** Washington's tax office writes that a name on a list is
 not taxed and that a digital product given as a reward is (Finding 1). The UK's tax office and the EU's highest court
@@ -167,7 +168,71 @@ with receiving digital content". A cosmetic for a tip would have to go through A
   information, and a screen name when it works as a way to contact the child (16 CFR 312.2). Washington also lets a minor
   undo a contract "within a reasonable time after he or she attains his or her majority" (RCW 26.28.030).
 
+## Finding 8: a tip sent in a coin, HOS included
+
+**May a tip in HOS count exactly like the same tip in dollars or SOL?** The rule looked at: nothing is ever for HOS only,
+nothing is cheaper or better in HOS, it is never promoted as a way to pay, and holding or trading it earns nothing.
+
+**Equal treatment like that stays clear of the "promised use" problem, as far as the sources go.** The source is the SEC
+and CFTC's joint interpretation, 91 FR 13714 (23 March 2026),
+<https://www.govinfo.gov/content/pkg/FR-2026-03-23/html/2026-05635.htm>.
+
+- What makes trouble is "representations or promises to undertake essential managerial efforts from which a purchaser would
+  reasonably expect to derive profits." Taking a tip and saying thank you promises no work and no profit.
+- "Importantly, the Federal securities laws generally do not apply to items that are purchased for use or consumption". And
+  holders "may create uses for meme coins" themselves.
+- **Silent:** it does not discuss tips, or a use opened by the person who receives the coin's creator fee. So this is a
+  reading, not a rule.
+
+**What would break it:** announcing it beforehand as something coming for HOS; a HOS price list or a smallest amount in HOS
+(any amount earns the same thank-you, so no exchange rate is ever needed); a count of HOS tips as money that pays for the
+project, because "sources of funding" is on that same text's list; or a separate mark for people who tipped in HOS.
+
+**Is it safer not to name HOS? Yes.** Four reasons:
+
+1. Our [finding of 22 December 2026](2026-12-22-publishing-coin-income-and-a-coin-checker.md) says to keep the coin "not
+   among the ways to give". Naming it in the list of ways to tip undoes that.
+2. The Donate page explains how a tip differs from buying HOS. A tip button that says HOS blurs the line it draws.
+3. Whoever buys HOS in order to tip pays the maintainer twice: the tip, and the commission on the trade. Suggesting that is
+   the kind of connection the FTC wants said right there.
+4. Nothing is lost. A Solana address takes any coin on Solana, and the HOS notice stays on the same page, so nobody is
+   misled. If somebody asks, the true answer is: "Any coin counts the same. HOS gets nothing extra."
+
+**Simpler still:** ask for SOL and USDC only. Anybody can make a coin and send it, so "any coin" also invites worthless ones.
+On the day of this research the website's Donate settings held no coin address at all, so today nobody is asked for a coin.
+
+**What the IRS says about a tip received in a coin.** Sources: "Frequently asked questions on digital asset transactions"
+(last reviewed 29 June 2026),
+<https://www.irs.gov/individuals/international-taxpayers/frequently-asked-questions-on-digital-asset-transactions>;
+"Digital assets" (last reviewed 23 December 2026), <https://www.irs.gov/filing/digital-assets>; Notice 2014-21, in
+<https://www.irs.gov/irb/2014-16_IRB>.
+
+- **It is property, counted in dollars on the day it arrives.** "If you receive digital assets as payment, compensation,
+  rewards, or other income, you generally must report their fair market value in U.S. dollars when you receive them or obtain
+  dominion and control over them". Notice 2014-21, answer 5: where a coin has a market price, use the exchange rate "in a
+  reasonable manner that is consistently applied."
+- **That value is then its cost.** Selling, swapping or spending it later is a second event, with a gain or a loss measured
+  from there.
+- **A real gift is different.** Answer 75: "If you receive digital assets as a bona fide gift, you will not recognize income
+  until you sell, exchange, or otherwise dispose of those digital assets." The cost is then the giver's own (answer 76),
+  which a stranger's tip never comes with. Whether a tip is a gift or income is the open question of Finding 3; the coin it
+  came in does not decide it. The careful way until a tax adviser says otherwise: write every one down as income.
+- **The yearly question.** The IRS lists having "Received digital assets as payment for property or services" among the cases
+  for answering "Yes" on the tax return.
+
+**What to write down for each coin tip**, after the IRS's own list: the coin and how many; the date and time; the value in
+dollars then, and where that price was read; the transaction's id and the address it came to; any fee; what it was for. When
+it is sold: the date, the amount received, and which tip it came from. HOS trades mostly in one pool (our
+[finding of 19 December 2026](2026-12-19-hos-price-card.md)), so its price can move within minutes: read it at that minute,
+from the same source every time.
+
+**Keep the sender private.** A name beside a wallet address shows the world everything that wallet holds. So no address and no
+transaction on the thank-you page, and never ask anybody to sign something to prove a tip.
+
 ## What is still unknown, and what would settle it
+
+- **Whether the SEC or CFTC would see a tip jar that takes the coin as a use made by a promoter.** Nothing found covers it. A
+  securities lawyer; asking for SOL and USDC only makes the question go away.
 
 - **Whether a title or a small mark in the game has "insignificant value" in Washington.** The page's examples stop at a
   name on a list. The same page offers the way to settle it: "Request a tax ruling." That is a letter to the Department of
@@ -205,10 +270,11 @@ with receiving digital content". A cosmetic for a tip would have to go through A
   already chosen, a field for the name they want shown, and a switch to take it down at once. Show no amounts. Ask people
   to say that they are 16 or older, or leave children out.
 - **The person's own choice to wear it.** The mark is theirs to switch on, so nobody is shown as a supporter by surprise.
-- **Nothing for the HOS coin.** A mark for buying or holding it would give the coin a use tied to the project, which our
-  findings of [17 December](2026-12-17-hos-coin-notice.md) and
-  [22 December 2026](2026-12-22-publishing-coin-income-and-a-coin-checker.md) warn against, and would earn the maintainer a
-  commission on the way. A tip sent in any coin can be thanked like any other tip.
+- **Nothing for holding, buying or trading the HOS coin.** A mark for that would give the coin a use tied to the project,
+  which our findings of [17 December](2026-12-17-hos-coin-notice.md) and
+  [22 December 2026](2026-12-22-publishing-coin-income-and-a-coin-checker.md) warn against, and would earn the maintainer
+  a commission on the way. A tip that arrives in any coin, HOS included, is thanked like any other tip, and the page names
+  no coin but SOL, USDC or "coins on Solana" (Finding 8).
 
 **Before anything with a value is ever given for money:** ask Washington for the ruling, and ask a tax adviser.
 
