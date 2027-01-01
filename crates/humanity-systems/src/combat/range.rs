@@ -217,22 +217,24 @@ impl Round {
         if self.over() {
             return Err(Refuse::RoundOver);
         }
+        if !self.endless && self.ammo == 0 && now + 1e-9 >= self.reload_until {
+            self.ammo = self.gun.magazine.n as u32;
+        }
         if now + 1e-9 < self.reload_until {
             return Err(Refuse::Reloading);
         }
         if now + 1e-9 < self.next_shot_at {
             return Err(Refuse::TooSoon);
         }
-        if !self.endless && self.ammo == 0 {
-            self.reload_until = now + self.gun.reload_s.n as f64;
-            self.ammo = self.gun.magazine.n as u32;
-            return Err(Refuse::Reloading);
-        }
         if self.started_at.is_none() {
             self.started_at = Some(now);
         }
         if !self.endless {
             self.ammo = self.ammo.saturating_sub(1);
+            if self.ammo == 0 {
+                // Reload starts when the last round leaves, and runs during the rounds-a-minute gap.
+                self.reload_until = now + self.gun.reload_s.n as f64;
+            }
         }
         let gap = 60.0 / self.gun.rounds_a_minute.n.max(0.5) as f64;
         self.next_shot_at = now + gap;
@@ -309,7 +311,20 @@ fn laid_out(mut defs: Targets, lane_x: f32, distance_m: f32) -> Targets {
 
 impl Best {
     pub fn load(path: &std::path::Path) -> Best {
-        std::fs::read(path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+        match std::fs::read(path) {
+            Ok(bytes) => match serde_json::from_slice(&bytes) {
+                Ok(best) => best,
+                Err(_) => {
+                    set_aside_unreadable(path);
+                    Best::default()
+                }
+            },
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Best::default(),
+            Err(_) => {
+                set_aside_unreadable(path);
+                Best::default()
+            }
+        }
     }
 
     /// Write the best tries to `path` on this computer. Nothing is sent.
@@ -343,6 +358,17 @@ impl Best {
 
 fn better(a: &Try, b: &Try) -> bool {
     a.score > b.score || (a.score == b.score && a.time_s < b.time_s)
+}
+
+/// Move a best-try file that cannot be read out of the way, so the next save does not write over it.
+fn set_aside_unreadable(path: &std::path::Path) {
+    let mut aside = path.with_extension("unreadable.json");
+    let mut n = 2;
+    while aside.exists() {
+        aside = path.with_file_name(format!("range_best.unreadable-{n}.json"));
+        n += 1;
+    }
+    let _ = std::fs::rename(path, &aside);
 }
 
 /// The shipped equipment.csv, for a gun's reach.
