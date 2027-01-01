@@ -270,6 +270,7 @@ of the line, where the towns' stairs are, and nobody could get on from a second 
 - **Signs.** Each hall's number stands 1.7 m tall on both its walls. Before every avenue a board shows a crate and a tram, each with an arrow.
 - **When the next one comes** is a line on your screen where you stand at a shelf, in the cargo hall or at a tram stop, not a board on the wall.
 - **Sounds.** What runs hums softly from where it is, higher the faster it goes (`data/ways/sounds.ron`, `src/engine/drive_sound.rs`), with the ship's ambience.
+- **Joints.** 18 m down the plates of the ring's floor are 43 cm longer than the plane's numbers say, so whatever crossed a joint would skip that far. What moves (the eye, people, the carts) is drawn up to 21 cm farther round over the last 6 m before a joint and as much less after it (`Floor::over_a_joint`), so nothing skips; walls and floors stand where they did.
 - **Still missing:** the costs of section 5 measured in the game.
 
 ### Rung 2: the whole ring

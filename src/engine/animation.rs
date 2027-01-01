@@ -3056,7 +3056,9 @@ pub(crate) fn draw_people(
         }
         animator.update(&lib.graph, &body.clips, skel, &lib.humanoid, &input, dt, &mut rt.pose);
         let rotation = body_rotation(p.up, p.facing);
-        let origin = p.feet + p.up * (lift * scale);
+        // (Under the homes, a little farther round the ring near a joint of its floor, as the eye: `Floor::over_a_joint`.)
+        let over = if p.act.is_some() || me_in_render_space { 0.0 } else { home.on.map_or(0.0, |(floor, _)| floor.over_a_joint(p.feet.as_dvec3())) };
+        let origin = p.feet + p.up * (lift * scale) + Vec3::Z * over as f32;
         let world = Mat4::from_scale_rotation_translation(Vec3::splat(scale), rotation, origin);
         // Where they are DRAWN: on their own plate of the ring's floor, which leans to the eye's. The body near you is put there
         // with the scene list; the palette's place, which their hair, everybody further off and every twin go by, is put there here.

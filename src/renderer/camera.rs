@@ -443,6 +443,9 @@ pub struct Camera {
     /// `effective_position` and every way of looking stay as they are, so nothing that aims, reaches or
     /// walks ever hears of it.
     pub hit_shift: Vec3,
+    /// How much farther round the ship's ring the picture is drawn from than `position` says, metres: under the homes, near a joint of the
+    /// floor (`humanity_ship::floor::Floor::over_a_joint`, engine/eye_plate.rs). As `hit_shift`, nothing that aims or walks hears of it.
+    pub joint_shift: f32,
     /// How the picture still leans from the last change of the floor's slope under the eye (2026-12-23,
     /// engine/eye_plate.rs): the ring's floor is flat plates, and stepping onto the next one turns the view by
     /// a degree over half a second, not in one frame. The look goes with it (`forward`), so what you aim at is
@@ -521,6 +524,7 @@ impl Camera {
             view_drop: 0.0,
             view_offset: Vec3::ZERO,
             hit_shift: Vec3::ZERO,
+            joint_shift: 0.0,
             tilt: Quat::IDENTITY,
             off_axis: None,
             photo: None,
@@ -722,12 +726,13 @@ impl Camera {
         }
     }
 
-    /// Where the picture is drawn from: the eye, and the shift of a hit while one is felt. Everything
+    /// Where the picture is drawn from: the eye, the shift of a hit while one is felt, and a joint of the lowest floor's. Everything
     /// under src/renderer/ that draws asks this, so every pass agrees with [`Camera::view_matrix`]. The build
     /// camera, a mirror's and a change of view in progress have none.
     pub fn drawn_from(&self) -> Vec3 {
         let shifts = self.off_axis.is_none() && self.transition.is_none() && self.mode != CameraMode::Orbit;
-        self.effective_position() + if shifts { self.hit_shift } else { Vec3::ZERO }
+        let round = if self.off_axis.is_none() && self.transition.is_none() { Vec3::Z * self.joint_shift } else { Vec3::ZERO };
+        self.effective_position() + round + if shifts { self.hit_shift } else { Vec3::ZERO }
     }
 
     /// Compute the effective look-at target based on current mode.

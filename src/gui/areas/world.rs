@@ -206,7 +206,7 @@ pub struct WorldArea {
     pub ride_card: Option<humanity_ship::room_types::RoomBounds>,
     /// The crates of your own on their way between your home and the ship's stores (engine/parcels.rs): where each is, ship metres, and
     /// the key of its word.
-    pub your_crates: Vec<(Vec3, &'static str)>,
+    pub your_crates: Vec<(glam::Vec3, &'static str)>,
     /// The tram you are in, None on foot (engine/trams.rs `tick`).
     pub in_tram: Option<crate::gui::InTram>,
     /// Crew NPC nameplates (v0.667): name + live chore label floating over each

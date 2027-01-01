@@ -81,6 +81,11 @@ impl Part {
         self.at + Quat::from_rotation_y(self.yaw) * p
     }
 
+    /// The piece as it is seen: near a joint of the floor a little farther round the ring than its numbers say.
+    fn seen(&self, low: &Lowest) -> Part {
+        Part { at: self.at + Vec3::Z * low.floor.over_a_joint(self.at.as_dvec3()) as f32, ..*self }
+    }
+
     /// Where a foot that stood on it a step ago is now, if one did.
     fn carried(&self, rolls: &Rolls, feet: Vec3) -> Option<Vec3> {
         let own = Quat::from_rotation_y(-self.was.1) * (feet - self.was.0);
@@ -337,9 +342,9 @@ pub(crate) fn runs(state: &EngineState) -> Vec<Runs> {
 /// The lamps of the cart nearest to the eye: what it lights before it, and the blue light on the floor that says it is coming.
 pub(crate) fn lamps(state: &EngineState) -> Vec<RoomLight> {
     let eye = state.camera.effective_position();
-    let Some(moving) = state.carts.moving() else { return Vec::new() };
+    let Some((moving, low)) = &state.carts.of else { return Vec::new() };
     let near = state.carts.near.iter().filter_map(|n| n.parts.first()).min_by(|a, b| a.at.distance_squared(eye).total_cmp(&b.at.distance_squared(eye)));
-    let Some(tug) = near.filter(|t| t.at.distance(eye) < LAMPS_M) else { return Vec::new() };
+    let Some(tug) = near.filter(|t| t.at.distance(eye) < LAMPS_M).map(|t| t.seen(low)) else { return Vec::new() };
     let front = moving.carts.train[0].long_m * 0.5;
     let (white, blue) = ([1.0, 0.96, 0.9], [20u8, 70, 255].map(srgb_to_linear));
     let sends = |lumens: f32, colour: [f32; 3]| crate::renderer::light::units(lumens / std::f32::consts::PI, colour);
@@ -395,7 +400,7 @@ pub(crate) fn push(state: &mut EngineState, out: &mut Vec<RenderObject>) {
     }
     for n in &carts.near {
         if n.parts[0].at.distance(eye) < SEEN_M {
-            for (part, rolls) in n.parts.iter().zip(&c.train) {
+            for (part, rolls) in n.parts.iter().map(|p| p.seen(&low)).zip(&c.train) {
                 one(&rolls.is, part.at, part.yaw);
                 for (id, at) in &rolls.with {
                     one(id, part.out(Vec3::from(*at)), part.yaw);
@@ -409,7 +414,8 @@ pub(crate) fn push(state: &mut EngineState, out: &mut Vec<RenderObject>) {
             let stop = &n.round.stops[seen.stop];
             let home = shelves.iter().find(|s| (s.0, s.1) == (stop.row, stop.plate)).map(|s| &s.2);
             let Some(&(k, hold)) = holds.get(seen.hold) else { continue };
-            let cart = (n.parts[k].out(hold), n.parts[k].yaw);
+            let on = n.parts[k].seen(&low);
+            let cart = (on.out(hold), on.yaw);
             // Across from its place on the cart, whichever way round the shelf stands to it.
             let across = home.map(|s| {
                 let h = Vec3::from(c.shelf.holds[seen.on_shelf % c.shelf.holds.len()]);
