@@ -124,6 +124,10 @@ pub struct ShadowLevel {
     /// A lamp's shadows are drawn out to where its light has dropped to this many lux (`shadow_reach`).
     #[serde(default = "least_lux")]
     pub least_lux: f32,
+    /// Nor in light an eye sees as less than this share of white, which by day is far more (renderer/least_light.rs, 2027-01-01;
+    /// 0 = by the lux alone).
+    #[serde(default = "least_seen")]
+    pub least_seen: f32,
     /// A plant casts with its plainer shape where a map's points are this far apart, metres (renderer/plainer_shapes.rs, 2026-12-26;
     /// 0 = never).
     #[serde(default)]
@@ -193,6 +197,11 @@ fn least_lux() -> f32 {
     2.0
 }
 
+/// Three of a screen's 255 steps where it is black, a third of one where it is mid grey.
+fn least_seen() -> f32 {
+    0.001
+}
+
 impl ShadowLevel {
     /// The atlas's layers: one drawn anew each frame, and one for the kept lamps' maps.
     pub fn layers(&self) -> u32 {
@@ -245,6 +254,7 @@ fn built_in_level() -> ShadowLevel {
         face: 512,
         face_min: 128,
         least_lux: least_lux(),
+        least_seen: least_seen(),
         coarse_from_m: 0.02,
         kept_lights: 160,
         kept_redraw: 4,
@@ -310,6 +320,7 @@ pub fn parse_levels(text: Option<&str>) -> Vec<ShadowLevel> {
         l.lights = l.lights.min(64);
         l.kept_lights = l.kept_lights.min(kept_lamps::slots_in(l.atlas));
         l.kept_redraw = l.kept_redraw.clamp(1, 32);
+        l.least_seen = if l.least_seen.is_finite() { l.least_seen.clamp(0.0, 0.1) } else { least_seen() };
         l.kept_least_lux = if l.kept_least_lux.is_finite() { l.kept_least_lux.clamp(0.01, 100.0) } else { least_lux() };
         l.sun_extent_m = if l.sun_extent_m.is_finite() { l.sun_extent_m.clamp(2.0, 64.0) } else { 16.0 };
         l.wide_extent_m = if l.wide_extent_m.is_finite() { l.wide_extent_m.clamp(l.sun_extent_m, 512.0) } else { 128.0 };
@@ -1141,6 +1152,8 @@ pub struct LocalShadows {
     atlas: Option<(wgpu::Texture, wgpu::TextureView, Vec<wgpu::TextureView>, u32)>,
     /// The small maps kept for every near lamp (renderer/kept_lamps.rs).
     pub kept: kept_lamps::KeptLamps,
+    /// How little light the sharp ones are drawn in, by the eye (renderer/least_light.rs).
+    pub least: least_light::LeastLight,
     /// What of the scene stands still.
     pub standing: super::standing::Standing,
     /// The frames whose faces were counted (`shadow.lamp_faces`).
@@ -1249,6 +1262,7 @@ impl LocalShadows {
             soft_off: false,
             atlas: None,
             kept: Default::default(),
+            least: Default::default(),
             standing: Default::default(),
             frames_counted: 0,
             dummy_view,
@@ -1514,10 +1528,13 @@ impl Renderer {
         let local_cost = frame_costs::stage("cpu.shadow_local");
         let prev: Vec<(i32, i32, i32)> = if humanity_core::reuse::enabled() { std::mem::take(&mut self.local_shadows.prev) } else { Vec::new() };
         let lights: Vec<RoomLight> = self.cur_lights.clone();
-        let candidate: Vec<bool> = lights.iter().map(|l| light_importance(l, &probes, &seen_by, level.least_lux).is_some()).collect();
+        // To where nobody could see them: by day long before the level's own two lux (renderer/least_light.rs).
+        let unseen = least_light::lux_seen_as(level.least_seen, self.eyes.widest(), self.eyes.look());
+        let least = self.local_shadows.least.now(level.least_lux, unseen, humanity_core::reuse::enabled());
+        let candidate: Vec<bool> = lights.iter().map(|l| light_importance(l, &probes, &seen_by, least).is_some()).collect();
         let candidates = candidate.iter().filter(|c| **c).count() as u32;
-        let picked = select_lights(&lights, &probes, &seen_by, level.lights as usize, &prev, level.least_lux);
-        let reaches: Vec<f32> = picked.iter().map(|&li| shadow_reach(&lights[li], level.least_lux)).collect();
+        let picked = select_lights(&lights, &probes, &seen_by, level.lights as usize, &prev, least);
+        let reaches: Vec<f32> = picked.iter().map(|&li| shadow_reach(&lights[li], least)).collect();
         // The lamps whose small kept map is drawn this frame (renderer/kept_lamps.rs).
         let (meshes, serials, materials) = (&self.meshes, &self.mesh_serials, &self.materials);
         // What casts into them, by the casters' own rules below: solid, and standing still.

@@ -99,6 +99,7 @@ pub mod hologram;
 /// The megashader's shared 2D lattice value noise and its CPU twin (BUG-103: corners hashed from
 /// the INTEGER lattice point, so neighbouring cells can never disagree about a shared corner).
 pub mod lattice_noise;
+pub mod least_light;
 pub mod light;
 pub mod lightning;
 pub mod surface_finishes;

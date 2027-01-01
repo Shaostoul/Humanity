@@ -2364,6 +2364,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         (kept.off, kept.in_turn) = (t == "0", t == "turn");
         log::info!("Showcase: kept_lamps -> {t}");
     }
+    // {"lamp_least":"0"}: the lamps' sharp shadows reach as far by day as by night, as before 2027-01-01
+    // (renderer/least_light.rs, the red twin); "1" or "auto" ends them where the eye no longer sees them.
+    if let Some(t) = grab("lamp_least") {
+        gpu!(state).renderer.local_shadows.least.off = t == "0";
+        log::info!("Showcase: lamp_least -> {t}");
+    }
     // {"ring_env":"0"}: the shade on a ring's deck has the old fixed floor and the sunline's shadows end
     // 16 m away, as before 2026-12-22 (renderer/ring_shade.rs, the red twin); "flat" gives the light one
     // figure for how open the deck is and draws no wide view, as Simplified does; "1" or "auto" is whole.

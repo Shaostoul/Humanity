@@ -965,6 +965,22 @@ the card (`right_shape` in `shadow_cull.wgsl`) alike. A shape no view of this fr
 **Tests**: `a_thing_casts_with_one_of_its_two_shapes`, `what_has_no_plainer_shape_casts_as_it_is` (plainer_shapes.rs),
 `the_card_casts_with_the_shape_the_processor_names` (shadow_gpu_tests.rs), `each_garden_mesh_knows_its_plainer_one` (plot_gardens.rs).
 
+### Built: by day a lamp's shadows end where nobody sees them (2027-01-01, before rung 2d)
+
+**What was wrong.** A lamp's sharp shadows went to where it still gives 2 lux, by day as by night. An eye closed for noon sees nothing of 2 lux, and yet
+the lamps' shadows cost as much on the town's square at noon as at night: 3.8 of 51.7 ms, and 4.7 in home 1's garden (RTX 4070, highest graphics).
+
+**What is built** (`src/renderer/least_light.rs`). They end where what the lamp still gives would be seen as less than `least_seen` of white
+(data/gui/shadow_levels.json, a thousandth) by the eye as far as it is open now, if that is more than the level's own lux: 32 lux at noon, so a post lamp's
+shadows go a little over 3 m. In a room, in a hall and by night it is the level's own 2. A camera screen that looks into a darker place has an eye of its own, and the widest open
+one counts. Fewer lamps are then in view at all and their faces hold less. The small kept maps go as far as ever: they are what stops a lamp at a wall.
+
+- **In steps** of half a doubling, down at once and up with slack, so the lamps' reach stands still while the eye only trembles: what rung 2d will keep stays true.
+- **The red twin**: showcase `lamp_least` "0", the level's own lux whatever the eye sees.
+- **Measured**: LEAST_LIGHT_MEASURED, in the next build.
+
+**Tests** (`src/renderer/least_light_tests.rs`): `a_lamps_shadows_end_sooner_by_day_and_nowhere_else`, `the_least_light_goes_in_steps_with_slack`.
+
 ### Tried and left out: rays to the lamps (2026-12-27, rung 6)
 
 Built whole on a branch (a ray query from each point to up to 6 lamps past the ones with sharp maps, against a tree of boxes over the solid things
