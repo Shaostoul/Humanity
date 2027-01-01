@@ -829,6 +829,8 @@ pub(crate) struct EngineState {
     pub(crate) elevator_state: crate::engine::footing::ElevatorCars,
     /// The trams' clock and what they are drawn with (engine/trams.rs).
     pub(crate) trams: crate::engine::trams::Trams,
+    /// The halls under the homes on the graphics card (engine/ways_look.rs).
+    pub(crate) ways: crate::engine::ways_look::WaysLook,
     /// The people of the town square in sight (engine/town_life.rs).
     pub(crate) town_life: crate::engine::town_life::TownLife,
     /// A rig draws what a closed room hides (engine/closed_rooms.rs).

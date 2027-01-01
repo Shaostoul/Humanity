@@ -178,8 +178,9 @@ pub struct CameraUniforms {
     /// THE LIGHT IN THE SHADE on a ring's open deck (ship generator rung 3f, 2026-12-22;
     /// renderer/ring_shade.rs `RingShade::rows`): row 0 = from overhead, w = the deck's radius from
     /// the axis (0 while there is none); row 1 = from the ground, w = the panes' part of row 0, packed; row 2 = the ring's two ends along
-    /// the axis from `ring_light`'s point. The camera fills zeros; `Renderer::lit_uniform` stamps it.
-    pub ring_shade: [[f32; 4]; 3],
+    /// the axis from `ring_light`'s point; row 3 = the even light of the halls under the deck, w = how far from the axis they begin. The
+    /// camera fills zeros; `Renderer::lit_uniform` stamps it.
+    pub ring_shade: [[f32; 4]; 4],
     /// THE STREETS' LAMPS on a ring (ship generator rung 3g, 2026-12-23; `StreetLamps::rows` and
     /// engine/zone_view.rs `lamp_rows`): row 0 = colour times strength, w = the reach (0 by day and off
     /// the ring); row 1 = straight down at the camera, w = the lamps' height; rows 2 to 5 = the lines of
@@ -875,7 +876,7 @@ impl Camera {
             taa_hash: [0.0; 4],
             ring_light: [[0.0; 4]; 2],
             lamp_reach: [[0.0; 4]; 2],
-            ring_shade: [[0.0; 4]; 3],
+            ring_shade: [[0.0; 4]; 4],
             street_lamps: [[0.0; 4]; 8],
             ship_lines: [[0.0; 4]; 5],
             exposure: exposure_row(self.exposure, self.sunlit),

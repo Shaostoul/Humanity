@@ -335,6 +335,9 @@ struct World {
     /// The house numbers by the gates, or why data/ship/house_sign.ron did not read (no sign then stands, and the log says why
     /// once a read).
     signs: Result<Arc<Signs>, String>,
+    /// What stands in the halls under the homes (data/ways/halls.ron), or why it did not read (they are then bare, and the
+    /// log says why once a read).
+    halls: Result<Arc<humanity_ship::ways::halls::Halls>, String>,
     /// The strips of lamps under the roof's bars, as they look while the ship stands between the stars
     /// (data/ship/lamps.ron), or why the file did not read (the bars are then dark there).
     strip: Result<Strip, String>,
@@ -581,6 +584,8 @@ pub(crate) fn ring_light(state: &EngineState) -> Option<RingLight> {
         strip_half_m: sunline.strip_half_m,
         eye_m: (ring.floor_radius_m - cam.y.hypot(cam.z)) as f32,
         roof_m: ring.roof_m as f32,
+        // The halls are under the first ring's homes.
+        hall: if nth == 0 { crate::engine::ways_look::even_light(state, ring.floor_radius_m) } else { [0.0; 4] },
     };
     // The eye itself, which in third person stands off from the camera's own place.
     let eye = to_plan.point(state.camera.effective_position().as_dvec3());
@@ -709,7 +714,7 @@ fn files_stamp(data_dir: &std::path::Path) -> u64 {
             }
         }
     };
-    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::home_cells::HOMES_FILE, humanity_ship::sunline::SUNLINE_FILE, humanity_ship::street_lamps::STREET_LAMPS_FILE, humanity_ship::ways::KINDS_FILE, humanity_ship::ways::RING_FILE, humanity_ship::ways::MEETS_FILE, humanity_ship::ship_lamps::SHIP_LAMPS_FILE, ship_gen::SECTIONS_FILE, humanity_ship::pasture_fence::PASTURE_FENCE_FILE, HOUSE_SIGN_FILE] {
+    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::home_cells::HOMES_FILE, humanity_ship::sunline::SUNLINE_FILE, humanity_ship::street_lamps::STREET_LAMPS_FILE, humanity_ship::ways::KINDS_FILE, humanity_ship::ways::RING_FILE, humanity_ship::ways::MEETS_FILE, humanity_ship::ways::halls::HALLS_FILE, humanity_ship::ship_lamps::SHIP_LAMPS_FILE, ship_gen::SECTIONS_FILE, humanity_ship::pasture_fence::PASTURE_FENCE_FILE, HOUSE_SIGN_FILE] {
         note(&data_dir.join(rel));
     }
     if let Ok(entries) = std::fs::read_dir(data_dir.join(ship_gen::ORDERS_DIR)) {
@@ -784,6 +789,10 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
     let fence = PastureFence::load(data_dir).map(|f| Arc::new(Fences::new(&f, &plan, &data.rules, |l| far_plots::from_afar(looks.of(l)))));
     if let Err(why) = &fence {
         log::warn!("zone view: the herds' grass has no fence: {why}");
+    }
+    let halls = humanity_ship::ways::halls::Halls::load(data_dir).map(Arc::new);
+    if let Err(why) = &halls {
+        log::warn!("zone view: the halls under the homes are bare: {why}");
     }
     let door = humanity_ship::ship_structure::HomeDesign::built_in_ref(humanity_ship::ring_plots::PLOT_KIND).map(|d| d.door);
     let signs = HouseSign::load(data_dir).and_then(|s| {
@@ -862,7 +871,7 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
     }
     // Read for the streets themselves too (far_plots.rs), which says so when it does not read.
     let open_strips = humanity_ship::streets::Streets::load(data_dir).map_or_else(|_| Vec::new(), |s| s.openings_m.iter().map(|o| (o.0 as f32, o.1 as f32)).collect());
-    Ok(World { shell, at, drums, kinds: data.kinds, looks, surface_material, surface_ring, turns, ships, rings, open_strips, disc, bars, arches, sunline, lamps, fence, signs, strip })
+    Ok(World { shell, at, drums, kinds: data.kinds, looks, surface_material, surface_ring, turns, ships, rings, open_strips, disc, bars, arches, sunline, lamps, fence, signs, halls, strip })
 }
 
 impl ZoneViewState {
@@ -884,6 +893,12 @@ impl ZoneViewState {
         let drums = world.rings.iter().map(|r| (r.x0, r.x1)).collect();
         // The generator builds no spine yet, so no lamp hangs on one.
         Some(ShipEdges { blocks: r.grid.blocks as u32, floor_r: r.floor_radius_m, hull_r: r.hull_radius_m, drums, spine: None, disc: world.disc })
+    }
+
+    /// What stands in the halls under the homes, and the looks it is made in; None while there is no ship or its file did not read.
+    pub(crate) fn halls(&self) -> Option<(Arc<humanity_ship::ways::halls::Halls>, &ShipLooks)> {
+        let world = self.loaded.as_ref()?.result.as_ref().ok()?;
+        Some((world.halls.as_ref().ok()?.clone(), &world.looks))
     }
 
     /// The world ship's rings, none turned (engine/eye_plate.rs turns them); None while there is no ship.

@@ -84,7 +84,7 @@ fn shiny_ambient(
         if (ring) {
             seen = seen + s.w * ring_seen(p, d, a, deck);
             if ((room_gi.rooms[room].lights.z & GI_ROOM_OPEN) != 0u) {
-                seen = seen + w * (ring_env(p, d, deck) + street_back(p, d, deck.yzw));
+                seen = seen + w * (lit_round(p, d, deck) + street_back(p, d, deck.yzw));
             }
         }
     } else if (room < 0 && ring) {
@@ -152,7 +152,7 @@ fn surf_ambient(
         // On a ring's deck a wide lobe takes the far side's light and the ground's the way it leans, not
         // straight out: that is what gives a dark bronze column its shape in the shade (`ring_gloss`).
         let d = normalize(mix(n, mirror, (1.0 - a) * (sqrt(1.0 - a) + a)));
-        wide = max(indirect + ring_env(p, d, deck) - ring_env(p, n, deck) + street_back(p, d, deck.yzw) - street_back(p, n, deck.yzw), vec3<f32>(0.0));
+        wide = max(indirect + lit_round(p, d, deck) - lit_round(p, n, deck) + street_back(p, d, deck.yzw) - street_back(p, n, deck.yzw), vec3<f32>(0.0));
         // And the ground the lamps lit, at night: the pass knows no lamps, so its share of that is here (2026-12-26: black hair
         // turned from the lamps mirrored a black deck).
         if (rest < 1.0 && camera.street_lamps[0].w > 0.0) {

@@ -534,6 +534,7 @@ impl EngineState {
             teleport_cooldown: 0.0,
             elevator_state: std::collections::HashMap::new(),
             trams: Default::default(),
+            ways: Default::default(),
             town_life: Default::default(),
             floor_map: Default::default(),
             closed_rooms_off: false,

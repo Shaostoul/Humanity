@@ -172,6 +172,8 @@ pub struct Halls {
     pub road: RoadLook,
     /// What share of the lamps' light lands on the floor.
     pub used: f32,
+    /// What share of their light the lamps near you give themselves, each from where it hangs; the rest lies evenly everywhere.
+    pub near: f32,
     /// The lamps' colour, sRGB.
     pub light: (u8, u8, u8),
     pub parts: Vec<Part>,

@@ -231,8 +231,18 @@ impl Lowest {
 
     /// Whether a place is on this level at all: between its floor and the deck, and within the ring's ends.
     pub fn holds(&self, p: Vec3) -> bool {
+        self.under_the_deck(p, (self.ceiling_y - self.y) as f32)
+    }
+
+    /// Whether somebody's eye at `p` is under the deck, no higher than `high` metres over this floor.
+    pub fn under_the_deck(&self, p: Vec3, high: f32) -> bool {
         let (Some(a), Some(b)) = (self.halls.first(), self.halls.last()) else { return false };
-        (a[0]..=b[1]).contains(&f64::from(p.x)) && (self.y - 2.0..self.ceiling_y).contains(&f64::from(p.y))
+        (a[0]..=b[1]).contains(&f64::from(p.x)) && (-2.0..high).contains(&(p.y - self.y as f32))
+    }
+
+    /// How many columns of cells there are round the ring.
+    pub fn cols(&self) -> u64 {
+        self.cols
     }
 
     /// The road along the aft edge of a hall, along x: the last hall has it along its fore one, since its aft one is the ring's end.

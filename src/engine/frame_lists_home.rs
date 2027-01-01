@@ -469,6 +469,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             f.all_objects.push(RenderObject { fade: 0.0, position, rotation, scale, mesh: car_mesh, material: car_mat });
         }
         crate::engine::trams::push(state, &mut f.all_objects, &mut f.transparent_objects);
+        crate::engine::ways_look::push(state, &mut f.all_objects);
     }
     f.showroom = showroom;
     f.hide_machines = hide_machines;

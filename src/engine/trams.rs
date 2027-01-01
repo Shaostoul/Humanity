@@ -200,7 +200,7 @@ fn in_tram(tracks: &[Track<'_>], feet: Vec3, now: f64) -> Option<InTram> {
 }
 
 /// What a body aboard stands on that is no part of the ship's own rooms, as boxes: the finished pieces
-/// built aboard and the trams' floors.
+/// built aboard, the trams' floors and, down there, the halls'.
 pub(crate) fn built_aboard(state: &EngineState) -> Vec<(Vec3, Vec3)> {
     let mut out = crate::engine::build_place::built_piece_boxes(
         &state.game_world.world,
@@ -209,6 +209,7 @@ pub(crate) fn built_aboard(state: &EngineState) -> Vec<(Vec3, Vec3)> {
     );
     let now = state.trams.now_s();
     out.extend(ship(state).into_iter().flat_map(|s| s.tram_tracks()).flat_map(|t| t.floors(now)));
+    out.extend(crate::engine::ways_look::floor(state, state.camera.position));
     out
 }
 

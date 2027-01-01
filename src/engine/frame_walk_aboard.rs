@@ -123,6 +123,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         } else {
             let mut gates = crate::engine::footing::shut_gates(state.gui_state.build.ship_zones(), &state.elevator_state, state.controller.on_ladder(prev_cam_pos.y));
             gates.extend(crate::engine::trams::walls(state));
+            gates.extend(crate::engine::ways_look::walls(state, prev_cam_pos));
             gates
         };
         let footing = crate::engine::footing::Footing {

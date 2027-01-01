@@ -59,7 +59,7 @@ fn ask(rows: Option<&RingLights>, eye: Vec3, inside: bool, places: &[(Vec3, Vec3
         text[at..end].to_owned()
     };
     let src = format!(
-        "struct Eye {{ view_pos: vec4<f32>, sun_direction: vec4<f32>, sun_color: vec4<f32>, true_sun: vec4<f32>, ring_light: array<vec4<f32>, 2>, ring_shade: array<vec4<f32>, 3>, ring_key: array<vec4<f32>, 2> }}
+        "struct Eye {{ view_pos: vec4<f32>, sun_direction: vec4<f32>, sun_color: vec4<f32>, true_sun: vec4<f32>, ring_light: array<vec4<f32>, 2>, ring_shade: array<vec4<f32>, 4>, ring_key: array<vec4<f32>, 2> }}
 @group(0) @binding(0) var<uniform> camera: Eye;
 @group(0) @binding(1) var<storage, read> asked: array<vec4<f32>>;
 @group(0) @binding(2) var<storage, read_write> told: array<vec4<f32>>;
@@ -92,9 +92,9 @@ fn ask(@builtin(global_invocation_id) id: vec3<u32>) {{
         from("ring_sky"),
     );
     let own = if inside { NIGHT } else { SUN };
-    let shade = rows.map_or([[0.0; 4]; 3], |r| {
+    let shade = rows.map_or([[0.0; 4]; 4], |r| {
         let [_, [_, [floor_radius_m, a, b, _]]] = r.rows;
-        RingShade { from_above: [0.2; 3], from_below: [0.4; 3], panes: PANES, key: own.2, floor_radius_m, ends_m: [a, b], along: 1.0, strip_half_m: STRIP_M, eye_m: 0.0, roof_m: 30.0 }.rows([1.0, 1.0, 0.0, 0.0])
+        RingShade { from_above: [0.2; 3], from_below: [0.4; 3], panes: PANES, key: own.2, floor_radius_m, ends_m: [a, b], along: 1.0, strip_half_m: STRIP_M, eye_m: 0.0, roof_m: 30.0, hall: [0.0; 4] }.rows([1.0, 1.0, 0.0, 0.0])
     });
     let [light, key] = rows.map(|r| r.rows).unwrap_or_default();
     let dir = |l: KeyLight, w: f32| [l.0[0], l.0[1], l.0[2], w];
@@ -189,7 +189,7 @@ fn the_roof_is_a_sky_from_under_it() {
     for t in &told[2..] {
         assert_eq!(t.panes, Vec3::ZERO);
     }
-    let night = RingShade { from_above: [0.2; 3], from_below: [0.4; 3], panes: [0.0; 3], key: 0.0, floor_radius_m: FLOOR_M, ends_m: [0.0, 1.0], along: 1.0, strip_half_m: STRIP_M, eye_m: 0.0, roof_m: 30.0 };
+    let night = RingShade { from_above: [0.2; 3], from_below: [0.4; 3], panes: [0.0; 3], key: 0.0, floor_radius_m: FLOOR_M, ends_m: [0.0, 1.0], along: 1.0, strip_half_m: STRIP_M, eye_m: 0.0, roof_m: 30.0, hall: [0.0; 4] };
     assert_eq!(night.rows([1.0, 1.0, 0.0, 4.0])[1][3], 0.0, "clear panes say nothing");
 }
 
@@ -200,7 +200,7 @@ fn the_roof_is_a_sky_from_under_it() {
 #[test]
 fn from_a_room_the_shade_outside_is_held_back_as_the_sunlight_is() {
     let look = crate::renderer::exposure::curve::Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("it reads");
-    let day = |key: f32| RingShade { from_above: [0.03; 3], from_below: [0.05; 3], panes: [0.015; 3], key, floor_radius_m: FLOOR_M, ends_m: [0.0, 1.0], along: 1.0, strip_half_m: STRIP_M, eye_m: 0.0, roof_m: 30.0 };
+    let day = |key: f32| RingShade { from_above: [0.03; 3], from_below: [0.05; 3], panes: [0.015; 3], key, floor_radius_m: FLOOR_M, ends_m: [0.0, 1.0], along: 1.0, strip_half_m: STRIP_M, eye_m: 0.0, roof_m: 30.0, hall: [0.0; 4] };
     // A noon of 32,000 lux; what the eye is used to in the square, and in a room beside it.
     let noon = 32_000.0 / crate::renderer::light::LUX_PER_UNIT;
     let seen = |key: f32, used_to: f32| {

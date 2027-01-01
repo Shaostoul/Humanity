@@ -50,6 +50,9 @@
     // OF WHAT THE LAMPS SEND, this share lands on the floor; the rest is in the walls, the girders and the air (a high hall with
     // light walls and a grey floor: 0.5 to 0.7, the lighting handbooks' utilisation factor).
     used: 0.6,
+    // The lamps within 26 m of you give this share of it themselves, each from where it hangs, with what shines and what is in
+    // the shade; the rest lies evenly everywhere, which costs nothing however many there are.
+    near: 0.35,
     // White with a little warmth, 4,000 K.
     light: (255, 236, 214),
 

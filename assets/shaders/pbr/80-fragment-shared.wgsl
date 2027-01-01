@@ -509,6 +509,31 @@ fn stand_at(p: vec3<f32>) {
 // (plant_impostor.wgsl).
 const RING_FAR_SEEN: f32 = 0.7;
 const RING_PLANT_SEEN: f32 = 0.6;
+// ── THE HALLS UNDER A RING'S DECK (2026-12-31, docs/design/ship-network.md section 4) ──
+// 18 m under the homes lies the lowest floor, lit by rows of lamps, thousands to a ring. What a place there gets of all of them together
+// is the same everywhere: camera.ring_shade row 3 (engine/ways_look.rs `even_light`) is what a floor sends back of it. A wall
+// gets a little over half as much, and a ceiling what the floor gives it. The lamps near you give their own share as any lamp does. None of the
+// day gets down there: past where the shadow views see the deck over it, it is left out by hand.
+const HALL_UNDER: f32 = 0.22;
+const HALL_NO_DAY_M: f32 = 60.0;
+fn in_the_halls(t: f32, r: f32) -> bool {
+    let hall = camera.ring_shade[3];
+    return hall.w > 0.0 && r > hall.w && r < camera.ring_key[1].w && t > camera.ring_shade[2].x && t < camera.ring_shade[2].y;
+}
+// Along the axis from the point of it nearest the camera, and how far from it.
+fn from_the_axis(p: vec3<f32>) -> vec2<f32> {
+    let along = normalize(camera.ring_light[1].xyz);
+    let to_axis = camera.ring_light[0].xyz - p;
+    let t = -dot(to_axis, along);
+    return vec2<f32>(t, length(to_axis + along * t));
+}
+fn under_the_deck(p: vec3<f32>) -> bool {
+    if (camera.ring_shade[3].w <= 0.0) {
+        return false;
+    }
+    let at = from_the_axis(p);
+    return in_the_halls(at.x, at.y);
+}
 // How squarely the sunline's light falls on a surface, 0 to 1, where its shade starts to be left
 // unmeasured and where it is no more measured at all (frag_tail).
 const RING_LIT_FROM: f32 = 0.25;
@@ -529,6 +554,14 @@ fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec4<f32>) -> vec3<f32> {
     }
     let w = 0.5 + 0.5 * dot(n, up) / r;
     return above.rgb * (w * seen.x) + camera.ring_shade[1].rgb * ((1.0 - w) * seen.yzw);
+}
+
+// The light all round at a place aboard: the open deck's, or down in the halls their lamps'.
+fn lit_round(p: vec3<f32>, n: vec3<f32>, seen: vec4<f32>) -> vec3<f32> {
+    if (under_the_deck(p)) {
+        return camera.ring_shade[3].rgb * mix(HALL_UNDER, 1.0, 0.5 + 0.5 * dot(n, ring_up(p).xyz));
+    }
+    return ring_env(p, n, seen);
 }
 
 // ── THE ROOF IS A SKY BY DAY (2026-12-25, data/ship/sunline.ron `sky`) ──
@@ -601,7 +634,7 @@ fn ring_gloss(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, f0: vec3<f32>, roughness
     let dir = normalize(mix(reflect(-v, n), n, roughness * roughness));
     let r = roughness * vec4<f32>(-1.0, -0.0275, -0.572, 0.022) + vec4<f32>(1.0, 0.0425, 1.04, -0.04);
     let a = min(r.x * r.x, exp2(-9.28 * max(dot(n, v), 0.0))) * r.x + r.y;
-    return (ring_env(p, dir, seen) + street_back(p, dir, seen.yzw)) * (f0 * (r.z - 1.04 * a) + vec3<f32>(max(r.w + 1.04 * a, 0.0)));
+    return (lit_round(p, dir, seen) + street_back(p, dir, seen.yzw)) * (f0 * (r.z - 1.04 * a) + vec3<f32>(max(r.w + 1.04 * a, 0.0)));
 }
 
 // ── A CLEAR PANE (2026-12-22) ──
@@ -938,7 +971,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     var sun_seen = 0.0;
     g_shadow_tint = vec3<f32>(1.0);
     if (sun_lit > 0.0 && (!pane || pane_glints(normalize(key_dir), normal, view_dir))) {
-        sun_seen = sun_shadow_offset(shade_at, sun_lit, normal);
+        if (!(distance(in.world_position, camera.view_pos.xyz) > HALL_NO_DAY_M && under_the_deck(in.world_position))) {
+            sun_seen = sun_shadow_offset(shade_at, sun_lit, normal);
+        }
     }
     var lo = vec3<f32>(0.0);
     if (HAS_FINISHES && g_finish) {
@@ -1362,7 +1397,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                 // spot it reaches has open air over it, and is taken as open.
                 let unseen = max(g_pictured, smoothstep(RING_LIT_FROM, RING_LIT_WHOLE, sun_seen * sun_ndl));
                 seen = vec4<f32>(1.0);
-                if (unseen < 0.999) {
+                if (unseen < 0.999 && !under_the_deck(in.world_position)) {
                     let looks = select(normal, ring_up(in.world_position).xyz, grass);
                     seen = mix(ring_visibility(in.world_position, looks, in.clip_position.xy, select(1u, 4u, grass)), seen, unseen);
                     g_deck_open = mix(g_deck_open, vec2<f32>(1.0), unseen);
@@ -1394,9 +1429,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                 looks_to = skin_looks(normal);
                 not_yet = 1.0 - g_cone.w;
             }
-            room_rgb = room_rgb + ring_env(in.world_position, looks_to, seen) + ring_along(in.world_position, normal, bsun_open) * (seen.x * not_yet);
+            room_rgb = room_rgb + lit_round(in.world_position, looks_to, seen) + ring_along(in.world_position, normal, bsun_open) * (seen.x * not_yet);
             if (lets_in) {
-                behind_it = behind_it + ring_env(in.world_position, -g_leaf_n, g_open_back)
+                behind_it = behind_it + lit_round(in.world_position, -g_leaf_n, g_open_back)
                     + ring_along(in.world_position, -g_leaf_n, bsun_open) * g_open_back.x;
             }
         }
@@ -1438,7 +1473,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     if (pane) {
         // Its mirror and its glints (all `lo` holds), as the one colour and one alpha that blend so.
         let dir = reflect(-view_dir, normal);
-        var before = ring_env(in.world_position, dir, vec4<f32>(RING_FAR_SEEN));
+        var before = lit_round(in.world_position, dir, vec4<f32>(RING_FAR_SEEN));
         // A hall's window too: it stands in its wall and mirrors what is outside.
         if (on_a_planet) {
             before = sky_ambient(dir, frag_up);
@@ -1453,7 +1488,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         // The bars over it, lit as paint is, but for the shadows on them.
         let bars = metallic;
         if (bars > 0.0) {
-            let falls = ring_env(in.world_position, normal, vec4<f32>(1.0)) + ring_along(in.world_position, normal, bsun_open) + bsun.rgb * (bsun.w * max(sun_ndl, 0.0) * sun_gate / PI);
+            let falls = lit_round(in.world_position, normal, vec4<f32>(1.0)) + ring_along(in.world_position, normal, bsun_open) + bsun.rgb * (bsun.w * max(sun_ndl, 0.0) * sun_gate / PI);
             shown = mix(shown, s.albedo * falls, bars);
             stops = mix(stops, 1.0, bars);
         }
