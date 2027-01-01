@@ -10,6 +10,7 @@
 //!   - In Peaceful no blow of a person's takes anything from anybody. In Combat it does, whoever's side they are on.
 //!   - Nobody can be hurt for a while after they come in, come back or wake up again (`Rules::safe_s`), nor at a home, whosever it is: a
 //!     server does not know what is built there, so it could not tell a wall from an open door.
+//!   - The place says whether a person may be hurt there (`Stands::hurt_here`, combat/places.rs; game-modes.md 7.5).
 //!   - Whoever cannot be hurt hurts nobody either.
 //!   - Nobody is struck who has died, or whose line has dropped.
 //!   - Nobody strikes faster than their arm goes, further than they reach, through a wall or a shut door, or from one storey to another.
@@ -97,6 +98,8 @@ pub struct Stands {
     pub out: bool,
     /// They are at a home, their own or another's.
     pub home: bool,
+    /// The place lets a person be hurt here (combat/places.rs). A home is already `home`.
+    pub hurt_here: bool,
 }
 
 /// What a server has to remember of one person to judge a blow by them or on them.
@@ -106,6 +109,7 @@ struct One {
     were: VecDeque<Vec3>,
     out: bool,
     home: bool,
+    hurt_here: bool,
     /// Seconds until somebody can hurt them.
     safe_s: f32,
     ready: Ready,
@@ -133,7 +137,7 @@ impl People {
         for s in here {
             let mut one = before.remove(&s.who).unwrap_or_else(|| One { safe_s: rules.safe_s, ..One::default() });
             one.safe_s = if s.out { rules.safe_s } else { (one.safe_s - dt).max(0.0) };
-            (one.out, one.home) = (s.out, s.home);
+            (one.out, one.home, one.hurt_here) = (s.out, s.home, s.hurt_here);
             one.were.push_back(s.feet);
             if one.were.len() > SEEN_STEPS {
                 one.were.pop_front();
@@ -144,7 +148,7 @@ impl People {
 
     /// Would a blow of `by`'s take anything from `on` now?
     pub fn hurts(&self, by: Who, on: Who, harm: Harm) -> bool {
-        let fights = |who| self.known.get(&who).is_some_and(|o| !o.out && !o.home && o.safe_s <= 0.0);
+        let fights = |who| self.known.get(&who).is_some_and(|o| !o.out && !o.home && o.hurt_here && o.safe_s <= 0.0);
         harm == Harm::Combat && fights(on) && fights(by)
     }
 

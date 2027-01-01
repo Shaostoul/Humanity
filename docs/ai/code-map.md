@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2934 Rust files (1,268,231 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,407 lines) under `web/`.
+2936 Rust files (1,268,763 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,407 lines) under `web/`.
 
 ## Folders
 
@@ -40,7 +40,7 @@
 - `crates/humanity-ship/src/town_life/` (8 files): A TOWN'S PEOPLE THROUGH THE DAY (2026-12-23, docs/design/crowd-simulation.md, "One town's day"): who is on a town square at a moment, whe...
 - `crates/humanity-systems/src/` (127 files)
 - `crates/humanity-systems/src/ai/` (4 files): AI system, behavior state machine for NPCs and creatures.
-- `crates/humanity-systems/src/combat/` (3 files): Combat system, damage processing, hit detection, death, status effects.
+- `crates/humanity-systems/src/combat/` (5 files): Combat system, damage processing, hit detection, death, status effects.
 - `crates/humanity-systems/src/construction/` (10 files): Construction system: blueprint placement, building progress, snap grid.
 - `crates/humanity-systems/src/crafting/` (10 files): Crafting system, recipe validation, crafting queue, and output production.
 - `crates/humanity-systems/src/crossing_tests/` (8 files): TESTS OF THE SHIP AND TERRAIN, TOGETHER WITH THE SIMULATION (the crate split, 2026-10-31, docs/design/crate-split.md, "Not counted, and n...
@@ -240,7 +240,7 @@
 - `debug.rs` (126): In-app debug console: captures log messages for display in an egui overlay. Main items: push_debug, drain_debug_log, draw_debug_console.
 - `det_math.rs` (296): DETERMINISTIC MATHS: the same bits on every computer (BUG-426, 2026-11-28). Main items: Float, exp, exp2, exp_m1, ln, ln_1p, log2, log10 (+19 more).
 - `dev_travel.rs` (368): Dev travel math (v0.791.x, Dev > Dev > Travel) - pure helpers for the teleport tool that lets the operator inspect any solar body up close. Main items: teleport_viewpoint, look_angles, look_dir, planet_spin_from_time, frame_lock_capture, frame_lock_ship_pos, format_multiplier, VIEW_DISTANCE_RADII.
-- `embedded_data.rs` (1937): Compile-time embedded data files for offline operation. Main items: UnusedFile, LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_file_or_embedded (+316 more).
+- `embedded_data.rs` (1941): Compile-time embedded data files for offline operation. Main items: UnusedFile, LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_file_or_embedded (+317 more).
 - `faces.rs` (432): THE WALL OF FACES (docs/design/bodies-from-bones.md, "A wall of faces"): `data/characters/faces.ron`, the made-up people the Avatar page offers to start from, one or a few mixed like a family. Main items: Faces, Face, Take.
 - `frame_costs.rs` (1539): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+39 more).
 - `hair_recipe.rs` (680): Hair as a recipe (docs/design/bodies-from-bones.md, "Hair"): `data/characters/hair.ron`, whose head explains every number for whoever edits it. Main items: HairRecipe, Sheet, Single, Strand, Lies, Far, HairMoves, Lashes (+14 more).
@@ -690,7 +690,7 @@
 - `notices.rs` (85): The channels a system speaks to the person on (BUG-258, 2026-11-06). Main items: register, world, home, reply, take, said, take_said, WORLD (+2 more).
 - `oceanography.rs` (86): Oceanography system, regenerates marine resource populations toward their carrying capacity. Main items: OceanographyData, OceanographySystem.
 - `offline.rs` (78): Offline behaviors system, fires `AutonomousTask` actions on a periodic schedule. Main items: OfflineData, OfflineSystem.
-- `people_blows.rs` (195): ONE PERSON STRIKES ANOTHER (2026-12-23; docs/design/game-modes.md, section 7, rung M3). Main items: Rules, Strike, Blow, Stands, People, FILE, WHOLE.
+- `people_blows.rs` (199): ONE PERSON STRIKES ANOTHER (2026-12-23; docs/design/game-modes.md, section 7, rung M3). Main items: Rules, Strike, Blow, Stands, People, FILE, WHOLE.
 - `persistence.rs` (1770): World persistence, save/load game state to JSON files. Main items: WorldSave, SavedHome, BodySave, ShipPlace, ShipMeals, SaveSlot, VehicleSave, ConstructionSave (+27 more).
 - `player.rs` (141): Player controller, translates input into physics-driven movement. Main items: PlayerControllerSystem.
 - `plumbing.rs` (629): Plumbing system -- water production, storage, and demand, PER PLUMBING ISLAND (v0.608). Main items: WaterStatus, PlumbingSystem, WATER_LOW_SHARE.
@@ -736,7 +736,9 @@
 
 - `damage.rs` (45): Damage types and resistance calculations. Main items: DamageType, With, DamageEvent.
 - `effects.rs` (32): Status effects with duration, buffs, debuffs, damage-over-time. Main items: StatusEffect.
-- `mod.rs` (800): Combat system, damage processing, hit detection, death, status effects. Main items: Weapon, CombatSystem, faced_creature, faced_person, feet_of, can_be_struck, player_swing, TARGET_BODY_M (+2 more).
+- `mod.rs` (802): Combat system, damage processing, hit detection, death, status effects. Main items: Weapon, CombatSystem, faced_creature, faced_person, feet_of, can_be_struck, player_swing, TARGET_BODY_M (+2 more).
+- `places.rs` (266): HARM BY PLACE (2027-01-01; docs/design/combat-on-two-rings.md, piece P1): for a spot on the ship, whether guns fire there and whether a person may be hurt. Main items: Guns, Aliens, Hurt, Row, Places, Spot, HarmHere, harm_by_place (+2 more).
+- tests: `places_tests.rs`
 
 ## crates/humanity-systems/src/construction/
 
@@ -2392,7 +2394,7 @@
 
 - `account_erase.rs` (303): Erasing an account at the relay: the steps every erase takes, and an admin erasing another person's data (2026-10-10, docs/design/blocking-and-safe-mode.md 10i, which is the specification: the mess... Main items: ErasedBy, Refused, carry_out, sign_out_erased, erased_counts, is_partial, admin_erase_check, handle_admin_erase.
 - `announce.rs` (104): Server-side announcements (v0.119.0). Main items: announce, announce_to, announce_async, DEFAULT_ANNOUNCEMENT_CHANNEL.
-- `attacks.rs` (801): ONE ATTACK FOR EVERYBODY ON THIS SERVER (alien invasions rung 5a, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: Here, Aim, Word, ShipAttacks, run, welcome_field, handle, shipped (+1 more).
+- `attacks.rs` (826): ONE ATTACK FOR EVERYBODY ON THIS SERVER (alien invasions rung 5a, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: Here, Aim, Word, ShipAttacks, run, welcome_field, handle, shipped (+1 more).
 - `block_lists.rs` (64): A person's block list, kept for all their devices (2026-12-24, BUG-437, docs/design/blocking-and-safe-mode.md 10d). Main items: frame, failed_frame, handle_put.
 - `broadcast.rs` (534): Broadcast and state-update helper functions extracted from relay.rs. Main items: broadcast_channel_list, line_limit_message, send_line_limit, send_line_limits_for_role, build_task_list, build_channel_list, verify_dilithium_signature, verify_dilithium_b64 (+7 more).
 - `chat_gate.rs` (154): The checks a channel chat line meets before it is posted, after the mute and shared-room ban checks: a new account's wait, the length limit (the channel's own when it has one, else the role's), the... Main items: refused, line_limit, edit_refused.
