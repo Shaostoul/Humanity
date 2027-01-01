@@ -62,6 +62,8 @@ the form is enough for ten looks, and an eleventh needs no code. A file is 1 to 
 - **It wears:** the 39 petals, the 39 petals of armor and the drums. Still rings, posts, the disc's back, hinges and lamps stay bare.
 - **What must be read stays calm:** round each number, lamp, hatch and door mark the paint goes down to one tone, at least 4.5 to 1 against the
   sign (WCAG 2.2, 1.4.3). The warning stripes stay as they are.
+- **No even bright stripes.** Thin bright lines at even distances can harm people who look at them (the streets have a test that counts them).
+  Lines in a look are bent, of different widths, or soft; each look is checked for it at the four distances before it ships.
 - **Nothing flashes.** What moves takes seconds near by and minutes from afar. Glow is steady, as with the glowing paint of the streets, never a pulse.
 - **Levels:** the setting "The ship's outside" (Simplified, Detailed, Full) says how fine the layers go. Goal at Full: not over 1.5 ms of
   graphics time a frame with a petal filling the screen; petals and hull take 0.1 to 0.7 ms today.

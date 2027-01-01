@@ -10,6 +10,7 @@ use humanity_ship::floor::Pose;
 use humanity_ship::leaves_and_armor::{Beat, Color, Hangs, HullWear, LeavesAndArmor, ShipEdges, Stands, SKIN_OFF_M};
 
 use crate::engine::big_leaves_fill::even;
+use crate::engine::ship_paint;
 use crate::renderer::camera::Camera;
 use crate::renderer::light::LUX_PER_UNIT;
 use crate::renderer::ship_paint::Paint;
@@ -204,7 +205,8 @@ fn leaf_light(s: &Stand, stations: [f64; 3]) -> [[f32; 4]; 9] {
     let mut sum = [[DVec3::ZERO; 3]; 3];
     let mut all = [[0.0f64; 3]; 3];
     for crown in 0..flower.crowns.len().min(s.leaves.len()).min(look.leaves.len()) {
-        let color = look.thrown(crown, flower.cells_share(crown) as f32);
+        let bare = look.thrown(crown, flower.cells_share(crown) as f32);
+        let long_m = flower.crowns[crown].long_m;
         let rows: Vec<_> = flower.rows(crown, s.leaves[crown], PIECES).collect();
         for leaf in 0..flower.leaves as usize {
             let (sin, cos) = sin_cos(flower.theta(crown, leaf));
@@ -219,6 +221,9 @@ fn leaf_light(s: &Stand, stations: [f64; 3]) -> [[f32; 4]; 9] {
                 let area = long * (w[0].half_m + w[1].half_m);
                 let at = round(ring_x + (w[0].on.x + w[1].on.x) / 2.0, (w[0].on.r + w[1].on.r) / 2.0);
                 let sent = out.dot(star).abs() * area / PI;
+                // A painted petal throws its paint's color here, most of it back and the rest through.
+                let mid = (w[0].along + w[1].along) / 2.0;
+                let color = s.paint.map_or(bare, |p| ship_paint::from_afar(p, mid / long_m, flower.hinge.out_m + mid).map(|c| 0.7 * c));
                 for (k, x) in stations.iter().enumerate() {
                     let to = at - DVec3::X * *x;
                     // On the hull one is nearer to some and farther from others; never nearer than it is thick.

@@ -73,6 +73,30 @@ pub(crate) fn told(paint: &ShipPaint, detail: u8, clock_s: f64) -> Paint {
     out
 }
 
+/// Its color from very far, `along` a sheet from 0 to 1 and `out_m` metres from the ship's middle line on the flower pressed flat: what a
+/// petal throws on the hull. The painter's own sum without its small pieces.
+pub(crate) fn from_afar(p: &Paint, along: f64, out_m: f64) -> [f32; 3] {
+    let mut c = [p.ground[0], p.ground[1], p.ground[2]];
+    for l in &p.layers[..p.all[2] as usize] {
+        let (color, laid) = if l.what[0] == 0.0 {
+            // LOCKSTEP: ship_paint.wgsl `paint_wash`, `paint_ramp`.
+            let t = match l.mouth[3] as u8 {
+                0 => along as f32,
+                2 => ((out_m - 2400.0) / 12_500.0) as f32,
+                _ => 0.5,
+            };
+            let q = t.clamp(0.0, 1.0) * (l.colors[0][3] - 1.0);
+            let first = (q as usize).min(l.colors[0][3] as usize - 2);
+            let share = q - first as f32;
+            ([0, 1, 2].map(|i| l.colors[first][i] * (1.0 - share) + l.colors[first + 1][i] * share), l.what[2])
+        } else {
+            ([l.afar[0], l.afar[1], l.afar[2]], if l.what[0] == 1.0 { l.afar[3] } else { 0.0 })
+        };
+        c = [0, 1, 2].map(|i| c[i] * (1.0 - laid) + color[i] * laid);
+    }
+    c
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -89,5 +113,8 @@ mod tests {
         assert!(simple.all[2] >= 3.0 && simple.all[2] < full.all[2]);
         assert!(simple.layers[..simple.all[2] as usize].iter().all(|l| l.what[1] >= 20.0));
         assert_eq!(humanity_ship::leaves_and_armor::MOST_LAYERS, LAYERS);
+        // White sand at the feet, the open sea at the tips.
+        let (foot, tip) = (from_afar(&full, 0.0, 2_400.0), from_afar(&full, 1.0, 15_000.0));
+        assert!(foot[0] > 0.5 && tip[0] < 0.05 && tip[2] > tip[0], "{foot:?} {tip:?}");
     }
 }

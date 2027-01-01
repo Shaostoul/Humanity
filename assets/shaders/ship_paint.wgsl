@@ -403,6 +403,12 @@ fn paint_mirror(n: vec3<f32>, to_eye: vec3<f32>, star: vec3<f32>, rough: f32, st
     return (straight + (1.0 - straight) * edge) * min(spread * shade, 4000.0) * lit;
 }
 
+// The colors of a thin clear skin, as on a soap bubble or in mother of pearl, by how thick it is in turns of the light. It knows nothing of a
+// ship: seen more aslant the same skin is thicker, so whoever uses it adds that to `turns`.
+fn thin_skin(turns: f32) -> vec3<f32> {
+    return 0.5 + 0.5 * cos(PAINT_TAU * (vec3<f32>(turns) - vec3<f32>(0.0, 0.33, 0.67)));
+}
+
 // What share of the star's light here (over pi, as `star_light` gives it) a painted place sends to the eye. `face` is turned to the eye;
 // `mirrored`: what stands round about as a smooth face sees it.
 fn paint_lit(c: Coat, face: vec3<f32>, across: vec3<f32>, along: vec3<f32>, to_eye: vec3<f32>, star: vec3<f32>, mirrored: vec3<f32>) -> vec3<f32> {
@@ -410,8 +416,7 @@ fn paint_lit(c: Coat, face: vec3<f32>, across: vec3<f32>, along: vec3<f32>, to_e
     let skin = normalize(face - across * c.skin.x - along * c.skin.y);
     let sunny = smoothstep(-0.02, 0.02, dot(face, star));
     let turned = c.turn + 1.1 * (1.0 - max(dot(skin, to_eye), 0.0));
-    let sheen = 0.5 + 0.5 * cos(PAINT_TAU * (vec3<f32>(turned) - vec3<f32>(0.0, 0.33, 0.67)));
-    let color = mix(c.color, c.color * (0.55 + 0.9 * sheen), c.pearl);
+    let color = mix(c.color, c.color * (0.55 + 0.9 * thin_skin(turned)), c.pearl);
     let straight = mix(vec3<f32>(0.04), color, c.metal);
     // What leans too finely to be seen makes the face rougher instead.
     let rough = clamp(sqrt(c.rough * c.rough + 2.0 * sqrt(c.unseen.x) * 0.5), 0.05, 1.0);
