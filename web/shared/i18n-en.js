@@ -13755,6 +13755,8 @@ window.HOS_I18N_EN = {
     "star_kind": "{{kind}}, {{k}} K",
     "star_on_map": "Show my star on the town square's map",
     "star_on_map_hint": "Your sun floats over a street somewhere in your part of the ship, never over your home, and has no name. Off, you are not on the map at all.",
+    "turn_round": "Turn round",
+    "turn_round_hint": "Your character turns round once, so you see every side of it and how its hair and loose clothes swing.",
     "version": "Version",
     "channels": "Channels",
     "accord": "Accord",

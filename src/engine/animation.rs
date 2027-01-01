@@ -1853,7 +1853,7 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         }
     };
     if showroom {
-        out.push(me(FigureKey::Showroom, state.avatar_base + Vec3::new(0.0, SHOWROOM_PODIUM_M, 0.0), 0.0, Vec3::Y, false, false));
+        out.push(me(FigureKey::Showroom, state.avatar_base + Vec3::new(0.0, SHOWROOM_PODIUM_M, 0.0), super::showroom_stage::facing(state), Vec3::Y, false, false));
         return out;
     }
     if let Some(def) = lib.as_deref().and_then(|l| l.ghost.as_ref()) {

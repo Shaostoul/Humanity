@@ -1266,11 +1266,16 @@ fn draw_body_shape(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
     }
     ui.add_space(theme.spacing_xs);
-    if ui.button(t("characters.shape_reset")).hint("characters.shape_reset_hint").clicked() {
-        state.player.appearance.shape.clear();
-        state.player.appearance.height_scale = 1.0;
-        state.player.appearance_dirty = true;
-    }
+    ui.horizontal_wrapped(|ui| {
+        if ui.button(t("characters.shape_reset")).hint("characters.shape_reset_hint").clicked() {
+            state.player.appearance.shape.clear();
+            state.player.appearance.height_scale = 1.0;
+            state.player.appearance_dirty = true;
+        }
+        if ui.button(t("characters.turn_round")).hint("characters.turn_round_hint").clicked() {
+            state.build.showroom_turned = Some(std::time::Instant::now());
+        }
+    });
 }
 
 /// The id a look uses for "wears none" (a data id, not words).
