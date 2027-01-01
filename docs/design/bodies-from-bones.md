@@ -282,6 +282,13 @@ A **wool hat** goes with it (`wool_hat` in `scripts/lib/hat-shape.js`, made by `
 ball of wool, its knitting from the same paint (`scripts/lib/knit-paint.js`). With every slider of the head at both ends no place of the head
 comes through it. Hair lies flat under it, as under the cap.
 
+### A pleated skirt (made 2026-12-31, drawn outside the game, not seen in it yet)
+
+Checked wool to the knee: `scripts/gen-skirt.js`, its shape `pleated` in `scripts/lib/coat-shape.js`, its row in `data/characters/skirts.ron`. A band
+round the waist, and from it 24 folds over the furthest place of hips and thighs, wider toward the hem. The rows below the band hang on MakeHuman's
+own hidden skirt, so it goes with every body and both legs, and it swings as loose clothes do. It hides nothing of what is under it, for it is
+open below: the suit stays. The check is our own: two colours of thread cross in a twill, as a loom does it.
+
 ### Swimwear (written 2026-12-31; not seen in the game yet)
 
 Code and data: `scripts/gen-swimwear.js`, `data/characters/swimwear.ron`, `assets/models/characters/swim/`,

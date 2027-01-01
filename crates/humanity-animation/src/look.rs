@@ -184,7 +184,7 @@ struct GarmentsFile {
 /// them, the second cuts of `cuts.ron`, in the library's order. `text`: a file of data/characters, read.
 pub fn read_garment_defs(text: &dyn Fn(&str) -> Result<String, String>, cuts: &crate::cuts::Cuts) -> Result<Vec<GarmentDef>, String> {
     let mut all = crate::parse_ron::<GarmentsFile>(&text("garments.ron")?, "data/characters/garments.ron")?.garments;
-    for own in ["helmets.ron", "gloves_boots.ron", "hats.ron", "packs.ron", "coats.ron", "knits.ron", "swimwear.ron"] {
+    for own in ["helmets.ron", "gloves_boots.ron", "hats.ron", "packs.ron", "coats.ron", "knits.ron", "skirts.ron", "swimwear.ron"] {
         all.extend(crate::parse_ron::<GarmentsFile>(&text(own)?, &format!("data/characters/{own}"))?.garments);
     }
     for c in &cuts.as_made {

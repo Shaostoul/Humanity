@@ -180,6 +180,37 @@ function lay(src, coat, { bound, draw, faces }, uvOf, { high, arm }) {
   }
   return { solid, down };
 }
+/** A PLEATED SKIRT: a band round the waist, and from it rows of points over MakeHuman's own hidden skirt to `hem`, in `pleats` folds that
+ * deepen downward. `rows`: rings of points ({ p, w }) from the band's upper edge down; `tall`: how high the band is. */
+function pleated(src, { top, tall, hem, pleats, each, rows, flare, deep }) {
+  const { X, faces, region } = src, body = P.skinOf({ X, faces, region }, ['torso', 'hips', 'thighs', 'shins']), hidden = [];
+  for (let v = SKIRT[0]; v <= SKIRT[1]; v++) hidden.push({ v, p: X[v], n: [0, 1, 0] });
+  const n = pleats * each, turns = Array.from({ length: n }, (_, i) => (i / n) * 2 * Math.PI - Math.PI), apart = (a, b) => Math.abs(((a - b + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+  const far = (from, turn, y, high) => { let s = 0, all = 0; for (const b of from) { const k = Math.exp(-((apart(turnOf(b.p), turn) * 0.17 / 0.022) ** 2) - (((b.p[1] - y) / high) ** 2)); if (k > 1e-4) { s += k * wide(b.p); all += k; } } return all ? s / all : 0; };
+  const even = (r, times) => { for (let pass = 0; pass < times; pass++) r = r.map((x, i) => (x * 2 + r.at(i - 1) + r[(i + 1) % n]) / 4); return r; };
+  // (The furthest place of the body near a turn and a height: what cloth goes over.)
+  const most = (turn, y, high) => body.reduce((m, b) => (Math.abs(b.p[1] - y) < high && apart(turnOf(b.p), turn) < 0.11 ? Math.max(m, wide(b.p) * Math.cos(apart(turnOf(b.p), turn))) : m), 0);
+  const on = (y) => spanning(turns, even(turns.map((t) => most(t, y, 0.016)), 6)).map((x) => x + 0.0055);
+  const ring = (radius, y, hold) => radius.map((x, i) => { const p = [Math.sin(turns[i]) * x, y, AXIS + Math.cos(turns[i]) * x]; return { p, w: hold(p) }; });
+  const trunk = (p) => shares(body, p, 6, 0.018), cloth = (p) => shares(hidden, p, 6, 0.030), list = [];
+  // (The band: turned in above, flat outside, and a little over the folds below it.)
+  for (const [y, more] of [[-0.010, -0.0026], [-0.001, -0.0020], [0, -0.0008], [-0.0016, 0.0008], [-tall * 0.5, 0.0010], [-tall + 0.0014, 0.0008], [-tall, -0.0004]]) list.push(ring(on(top + Math.min(y, 0)).map((x) => x + more), top + y, trunk));
+  const banded = list.length;
+  let last = on(top - tall).map((x) => x - 0.0015);
+  for (let r = 0; r <= rows; r++) {
+    const k = r / rows, y = lerp(top - tall + 0.003, hem, k), fall = (top - tall - hem) / rows;
+    // (Round the hips it goes over them, and from there on it falls wider and wider.)
+    let radius = spanning(turns, even(turns.map((t, i) => Math.max(most(t, y, 0.024) + 0.0105 + deep * 0.55 * smooth(k * 2.2), last[i] + (r ? flare * fall * smooth(k * 3) : 0))), 3));
+    last = radius;
+    // A fold: its face lies out, and its edge goes back in under the next one's.
+    const fold = (i) => { const u = (i % each) / each; return u < 0.72 ? u / 0.72 : 1 - (u - 0.72) / 0.28; };
+    list.push(ring(radius.map((x, i) => x + deep * smooth(k * 2.2) * (0.35 + 0.65 * k) * (fold(i) - 0.55)), y, (p) => S_mix(trunk(p), cloth(p), smooth((k - 0.02) / 0.35))));
+  }
+  const inner = list.at(-1).map((q) => ({ p: [q.p[0] * 0.988, hem + 0.010, AXIS + (q.p[2] - AXIS) * 0.988], w: q.w }));
+  list.push(inner);
+  return { rows: list, banded, turns };
+}
+
 /** The outline that a string drawn round some places takes: how far out it is at each of their turns. */
 function spanning(turns, radius) {
   const at = turns.map((t, i) => [Math.sin(t) * radius[i], Math.cos(t) * radius[i]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -197,4 +228,4 @@ const middleOf = (l, points) => mul(l.reduce((s, v) => add(s, points[v].p), [0, 
 function shares(from, p, n, reach) { const near = P.nearest(from, p, n), w = near.map(([d]) => Math.exp(-(((d - near[0][0]) / reach) ** 2)) / (d + 0.004)), all = w.reduce((a, b) => a + b, 0); return new Map(near.map(([, b], i) => [b.v, w[i] / all])); }
 const S_mix = (a, b, k) => { const m = new Map(); for (const [v, x] of a) m.set(v, x * (1 - k)); for (const [v, x] of b) m.set(v, (m.get(v) || 0) + x * k); return m; };
 
-module.exports = { WAIST, HEM, AXIS, EASE, SKIRT, COLLAR_ROWS, COAT, make, lay, turnOf, wide, shares, mix: S_mix };
+module.exports = { WAIST, HEM, AXIS, EASE, SKIRT, COLLAR_ROWS, COAT, make, lay, pleated, turnOf, wide, shares, mix: S_mix };

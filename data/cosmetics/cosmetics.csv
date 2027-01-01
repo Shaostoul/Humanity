@@ -4,16 +4,17 @@ red_tee,Red Tee,chest,0.70,0.18,0.18,A bright red t-shirt,female_casualsuit02:to
 blue_tee,Blue Tee,chest,0.20,0.32,0.65,A blue t-shirt,female_casualsuit02:top/male_casualsuit06:top,torso;upper_arms
 green_tee,Green Tee,chest,0.20,0.45,0.25,A forest-green t-shirt,female_casualsuit02:top/male_casualsuit06:top,torso;upper_arms
 lab_coat,Lab Coat,chest,0.88,0.88,0.90,A clean white lab coat to the middle of the thigh with a pen in its pocket,lab_coat,torso;upper_arms;forearms
-wool_sweater,Wool Sweater,chest,0.80,0.74,0.62,A thick knitted sweater with cables down the front and ribbed cuffs,wool_sweater,torso;upper_arms;forearms
+wool_sweater,Wool Sweater,chest,0.74,0.70,0.63,A thick knitted sweater with cables down the front and ribbed cuffs,wool_sweater,torso;upper_arms;forearms
 work_pants,Work Pants,legs,0.25,0.22,0.20,Durable work trousers,male_casualsuit06:legs,hips;thighs;shins
 jeans,Jeans,legs,0.22,0.30,0.45,Classic blue jeans,female_casualsuit01:legs/male_casualsuit06:legs,hips;thighs;shins
 khakis,Khakis,legs,0.62,0.55,0.40,Tan khaki trousers,male_elegantsuit01:legs,hips;thighs;shins
+pleated_skirt,Pleated Skirt,legs,0.25,0.30,0.29,A skirt of checked wool to the knee with folds all round,pleated_skirt,
 swimwear,Swimwear,chest,0.13,0.26,0.32,A plain swimsuit or swim shorts,swimsuit/swim_shorts,
 work_boots,Work Boots,feet,0.42,0.28,0.18,Laced leather boots with a steel toe,work_boots,feet
 sneakers,Sneakers,feet,0.85,0.85,0.88,White running shoes from MakeHuman (CC0),shoes05,shins;feet
 cap,Cap,head,0.25,0.26,0.31,A cloth cap with six panels and a curved peak,cap,
 hard_hat,Hard Hat,head,0.91,0.71,0.13,A safety helmet of hard yellow plastic with a brim all round,hard_hat,
-wool_hat,Wool Hat,head,0.58,0.24,0.20,A knitted hat with a brim turned up and a ball of wool on top,wool_hat,
+wool_hat,Wool Hat,head,0.53,0.27,0.23,A knitted hat with a brim turned up and a ball of wool on top,wool_hat,
 work_gloves,Work Gloves,hands,0.35,0.25,0.18,Canvas work gloves with leather palms,work_gloves,hands
 backpack,Backpack,back,0.30,0.35,0.25,A canvas backpack with leather straps and a pocket,backpack,
 mh_fedora01,Fedora 1,head,0.17,0.15,0.15,A hat from MakeHuman (CC0),fedora01,

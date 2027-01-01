@@ -1,0 +1,96 @@
+#!/usr/bin/env node
+// A pleated wool skirt to the knee (docs/design/bodies-from-bones.md, "A pleated skirt"): the folds of scripts/lib/coat-shape.js over
+// MakeHuman's own hidden skirt, which follows every body, and a woven check of our own on them. Writes
+//   assets/models/characters/skirts/pleated_skirt.bin, .dds, SOURCE.md   the garment and its picture
+//   data/characters/skirts.ron                                           its row
+//
+//   node scripts/gen-skirt.js            write them (needs the MakeHuman sources)
+//   node scripts/gen-skirt.js --check    fail when a file differs from what this makes
+'use strict';
+
+const texture = require('./lib/garment-texture.js');
+const suit = require('./lib/suit-shape.js');
+const P = require('./lib/pack-shape.js');
+const C = require('./lib/coat-shape.js');
+const G = require('./lib/shell-garment.js');
+const { noise, mix, near, tone } = G;
+const { clamp, smooth, lerp } = P;
+
+const DIR = 'assets/models/characters/skirts';
+const RON = 'data/characters/skirts.ron';
+const NOTE = `${DIR}/SOURCE.md`;
+const SIZE = 1024;
+const ID = 'pleated_skirt';
+/** Where its band ends above, how high that is, where its hem is, how many folds and points to a fold, how fast it widens, how deep a fold is. */
+const CUT = { top: 1.020, tall: 0.034, hem: 0.515, pleats: 24, each: 6, rows: 15, flare: 0.16, deep: 0.016 };
+/** The picture: the cloth, four folds of it side by side (they repeat round the skirt), and the band. */
+const PLACE = { cloth: [0.004, 0.900], band: [0.920, 0.996] };
+const REPEATS = 6;
+
+function make() {
+  const src = suit.source(), { points, drawn, faces, point, draw } = G.sewing(src.X), { rows, banded } = C.pleated(src, CUT);
+  const bound = rows.map((r) => r.map((q) => point(q.p, [...q.w]))), n = rows[0].length;
+  // (The picture goes round six times, back and forth, so that no seam is seen and nothing of it lies over its edge.)
+  const across = (i) => { const u = (i / n) * REPEATS * 2; return u; };
+  const turned = (u) => { const k = ((u % 2) + 2) % 2; return k <= 1 ? k : 2 - k; };
+  const sheet = (from, to, name) => {
+    const v = (r) => lerp(...PLACE[name], (r - from) / (to - from));
+    const d = []; for (let r = from; r <= to; r++) d.push(Array.from({ length: n + 1 }, (_, i) => draw(bound[r][i % n], [lerp(0.004, 0.996, turned(across(i))), v(r)])));
+    for (let r = 1; r < d.length; r++) for (let i = 0; i < n; i++) faces.push({ part: name, t: [d[r - 1][i + 1], d[r - 1][i], d[r][i]] }, { part: name, t: [d[r - 1][i + 1], d[r][i], d[r][i + 1]] });
+  };
+  sheet(0, banded - 1, 'band');
+  sheet(banded, rows.length - 1, 'cloth');
+  // (One face holds the folds to the band: they are one piece then.)
+  faces.push({ part: 'hold', t: [bound[banded - 2][0], bound[banded][0], bound[banded][1]].map((b) => draw(b, [0.5, 0.95])) });
+  return { src, points, drawn, faces, hidden: [] };
+}
+
+// ── The picture ─────────────────────────────────────────────────────
+const GROUND = { c: [0.030, 0.040, 0.085], coat: 0.03, rough: 0.88, back: 0.045 };
+const YARN = { navy: [0.030, 0.040, 0.085], green: [0.026, 0.082, 0.050], cream: [0.520, 0.470, 0.370], red: [0.330, 0.040, 0.034] };
+/** The check, as the weaver threads it: colours and how many millimetres of each, there and back again. */
+const THREADS = [['navy', 13], ['green', 3], ['navy', 3], ['green', 15], ['cream', 2], ['green', 3], ['red', 4]];
+const SPAN = THREADS.reduce((s, [, mm]) => s + mm, 0);
+function yarn(mm) { let k = Math.abs(((mm / SPAN) % 2 + 2) % 2); k = (k <= 1 ? k : 2 - k) * SPAN; for (const [c, w] of THREADS) { if (k < w) return YARN[c]; k -= w; } return YARN.red; }
+
+function painter() {
+  const TALL = (CUT.top - CUT.tall - CUT.hem) * 1000, WIDE = 4 / 2 * 50;
+  return (u, v) => {
+    const band = v > 0.91, x = clamp((u - 0.004) / 0.992) * WIDE, y = band ? clamp((v - PLACE.band[0]) / (PLACE.band[1] - PLACE.band[0])) * 46 : clamp((v - PLACE.cloth[0]) / (PLACE.cloth[1] - PLACE.cloth[0])) * TALL;
+    // Twill: over two threads and under two, each row one further, so that the two ways of the check mix in slanting lines.
+    const w = ((x + y) / 1.5) % 4, a = yarn(x), b = yarn(y + 9), over = smooth((Math.sin((w / 4) * 2 * Math.PI) + 0.35) / 0.7), fuzz = 0.16 * (noise(x * 0.9, y * 0.9) - 0.5) + 0.10 * (noise(x * 0.07, y * 0.07) - 0.5);
+    let m = { ...GROUND, c: a.map((c, k) => lerp(b[k], c, lerp(0.5, over, 0.75))) };
+    m = tone(m, 1 + fuzz);
+    if (band) return tone(mix(m, { ...GROUND, c: [0.018, 0.022, 0.045] }, 0.55), 1 - 0.3 * near(y - 41, 0.3, 0.8));
+    // The folds are darker where one goes in under the next, and the hem is sewn.
+    const fold = ((u * 1.0) * (CUT.pleats / REPEATS / 2)) % 1, deep = y / TALL;
+    m = tone(m, 1 - 0.30 * smooth((Math.abs(fold - 0.5) - 0.36) / 0.14) * (1 - 0.45 * deep) - 0.35 * smooth((9 - y) / 9));
+    return tone(m, 1 - 0.22 * near(y - (TALL - 28), 0.3, 0.9));
+  };
+}
+
+// ── The files ───────────────────────────────────────────────────────
+const ron = (row) => `// GENERATED by scripts/gen-skirt.js: never edit by hand, change the converter and run it again
+// (docs/design/bodies-from-bones.md, "A pleated skirt"). A garment like those of garments.ron; it hides nothing of what is under it.
+(
+    garments: [
+${row}    ],
+)
+`;
+const note = (files, m) => `# A pleated skirt
+
+GENERATED by \`scripts/gen-skirt.js\` (\`scripts/lib/coat-shape.js\`). Our own cut and check, over MakeHuman's base mesh (CC0).
+- ${ID}: ${m.points} bound points, ${m.drawn} vertices, ${m.triangles} triangles; picture ${SIZE} (colour ${m.psnr.colour} dB, coat ${m.psnr.normal} dB).
+
+${files.map(([r, b]) => `- \`${r}\` \`${G.sha256(b)}\``).join('\n')}
+`;
+function makeAll() {
+  const part = make(), { colour, coat } = G.picture(painter(part), SIZE), { dds, psnr } = texture.encodeHalves(colour, coat, SIZE, false);
+  const files = [[`${DIR}/${ID}.bin`, G.bin(part)], [`${DIR}/${ID}.dds`, dds], [RON, Buffer.from(ron(G.row({ id: ID, kind: 'Clothes', dir: DIR, size: SIZE, colour: G.meanColour(part, colour, SIZE), covers: [], tags: [], both: true })))]];
+  const made = { id: ID, points: part.points.length, drawn: part.drawn.length, triangles: part.faces.length, psnr };
+  files.push([NOTE, Buffer.from(note(files, made))]);
+  return { files, made: [made] };
+}
+
+if (require.main === module) G.main('scripts/gen-skirt.js', "the skirt's files", NOTE, makeAll);
+module.exports = { DIR, RON, NOTE, ID, SIZE, CUT, make, painter };
