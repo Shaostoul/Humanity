@@ -682,6 +682,36 @@ pub(super) fn scenes() -> Vec<Scene> {
         }),
         draw: page_draw(GuiPage::Calendar),
     });
+    // The Votes page with two proposals and the form for a new one open, held at no fault. Seen red 2027-01-01 on the page with
+    // its choices ("Open now" at x 358..437), its buttons and each proposal's title on one line.
+    out.push(Scene {
+        name: "page_votes_form".to_string(),
+        held: true,
+        setup: Box::new(|s| {
+            use crate::gui::pages::votes::{ProposalKind, ProposalView, TallyView};
+            let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+            let day = 86_400_000_i64;
+            let proposal = |id: &str, scope: &str, title: &str| ProposalView {
+                id: id.into(),
+                proposer_did: "did:hum:ExampleProposer".into(),
+                proposal_type: "local_rule".into(),
+                scope: scope.into(),
+                opens_at: now - day,
+                closes_at: now + 5 * day,
+                title: title.into(),
+                body: "Powered tools stay off from 22:00 to 06:00.".into(),
+                tally: Some(TallyView { yes_weight: 2.35, total_weight: 2.35, vote_count: 5, quorum_met: Some(true), passing: Some(true), ..Default::default() }),
+            };
+            s.servers.server_connected = true;
+            s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+            s.governance.votes_show_propose = true;
+            s.governance.votes_kinds = vec![ProposalKind { id: "accord_amendment".into(), scope: "civilization".into(), description: String::new(), default_duration_ms: 30 * day }];
+            s.governance.votes_new_kind = "accord_amendment".into();
+            s.governance.votes_proposals = vec![proposal("prop_hours", "local", "Quiet hours in the shared workshop beside the sleeping rooms"), proposal("prop_cap", "civilization", "A larger upload cap")];
+            s.go(GuiPage::Votes, crate::gui::How::Replace);
+        }),
+        draw: page_draw(GuiPage::Votes),
+    });
     // The Calendar with organisations' events (rung 3d, 2026-12-10): the ticks above the month (Mine and
     // two organisations with long names, wrapping at a phone's width), an organisation's card I may
     // change (Edit, Cancel event) and one I may only read, and the form's Calendar choice; held at no
