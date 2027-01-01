@@ -68,7 +68,7 @@ Each is working and looked at in the game before the next.
 | 2 | The staff itself: its file, its look from the key, in the hand | the hand pose of a long tool (People and clothes) |
 | 3 | The stone with its staff, taking it and putting it back | a model of the stone; a machine whose `provides` is "claim_staff" |
 | 4 | Pointing and planting, the small staff on the map, pulling it out | `floor_map.rs`: `look`, `Hold` |
-| 5 | The monument and the fountain round the stone | the arrival monument's own plan; Effects and street art |
+| 5 | The monument and the fountain round the stone | [the arrival monument's own plan](arrival-monument.md); Effects and street art |
 | 6 | Other people see the staff in your hand | one flag in the position message, no key and no plot |
 
 The pillar comes first because it is useful without the rest: it is the "distant location to see your way home" for everybody who has a home.

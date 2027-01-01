@@ -161,6 +161,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [The ship generator: every size from one order, colour-coded, side by side](ship-generator.md)
 - [Ship homes, plots and moving goods](ship-homes-and-logistics.md)
 - [The claim staff: you plant your own staff where you want to live (a plan)](claim-staff.md)
+- [The arrival monument: a newcomer becomes somebody (a plan)](arrival-monument.md)
 - [The needle that points home to Earth, and the flight map (a plan)](home-needle.md)
 - [The minimum home: one studio on a spiral, growing to the one-person homestead, cattle and trees](minimum-home.md)
 - [Room-purpose architecture](room-purpose-architecture.md)
