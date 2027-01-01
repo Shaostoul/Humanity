@@ -12787,7 +12787,6 @@
     "col_recipes_hint": "Lo que puedes hacer. Presiona un banco, elige una clase o escribe una palabra para encontrarlo; luego presiona una receta.",
     "layout_unread": "No se puede mostrar esta página porque no se pudo leer su archivo de diseño (data/gui/workshop.json). El registro dice por qué.",
     "lead_colony": "Las máquinas que comparte toda la colonia, para lo que ninguna casa puede hacer. Pon algo en la lista de una máquina y se hace con los materiales guardados en tu casa.",
-    "lead_home": "Todo lo que puedes hacer. Presiona un banco para ver lo que produce y luego una receta para ver lo que lleva.",
     "no_money": "A bordo no se compra ni se vende nada. Las cosas se imprimen, se comparten y se reciclan.",
     "no_power": "Sin electricidad",
     "no_world": "Entra al mundo para hacer cosas y para ver qué bancos tiene tu casa. Aquí puedes leer las recetas.",
@@ -24048,8 +24047,7 @@
       "region_near_earth": "Asteroides cercanos a la Tierra",
       "region_outer": "Planetas exteriores",
       "region_star": "Estrella",
-      "region_trans_neptunian": "Transneptunianos",
-      "title": "Cuerpos celestes"
+      "region_trans_neptunian": "Transneptunianos"
     },
     "body": {
       "achernar": "Achernar",
@@ -24160,7 +24158,6 @@
       "surface": "Ver mapa de la superficie",
       "surface_hint": "Abre el mapa de la Tierra real, hasta sus calles.",
       "temperature": "Temperatura media",
-      "title": "Cuerpos celestes",
       "unfold_hint": "Muestra las lunas de {{name}}.",
       "year": "Año"
     },
@@ -24225,8 +24222,6 @@
       "off": "Diagrama: apagado",
       "on": "Diagrama: encendido"
     },
-    "eli5_expert": "Zoom continuo a varias escalas, desde la galaxia hasta el nivel de la calle, en un solo Canvas de HTML5. Órbita en perspectiva 3D con inclinación y rotación, mecánica orbital real, planetas dibujados como globos y mapas de la superficie hechos con mosaicos de OpenStreetMap.",
-    "eli5_simple": "Aleja la vista desde tu propia calle hasta la galaxia entera. Elige cualquier planeta de la lista para visitarlo, o acércate con la rueda hasta llegar a la Tierra real. Este es el cosmos real, para consultarlo. Tu nave y tu personaje del juego están en la app de escritorio.",
     "fact": {
       "absolute_magnitude": "Magnitud absoluta",
       "apparent_magnitude": "Magnitud aparente",
@@ -24387,7 +24382,6 @@
       "why_higher": "Una órbita por cada día de juego de 24 horas, así que permanece sobre el mismo lugar de la Tierra. Los satélites geoestacionarios reales están a 35 786 km porque siguen el giro de la Tierra respecto a las estrellas, que dura 23 h 56 min; esta nave sigue el ritmo del día que ves, y eso la pone un poco más arriba.",
       "yours": "{{name}} · tu casa"
     },
-    "system_controls": "Cámara 3D · arrastra para girar · rueda para acercar o alejar · Home: volver a ti",
     "time": {
       "back_day": "Retroceder 1 día",
       "back_day_hint": "Mueve la fecha del mapa un día hacia atrás.",

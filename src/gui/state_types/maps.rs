@@ -275,6 +275,8 @@ pub struct MapsState {
     /// While `live` it is the engine's own sky clock (`MapSelf::sky_seconds`),
     /// set every frame by the feed; scrubbing detaches it. v0.208.0.
     pub sim_time_seconds: f64,
+    /// The buttons that run the clock forward and back are open (time_bar.rs).
+    pub time_open: bool,
     /// Sim speed multiplier — 0 = paused, 1 = real-time (1 second sim =
     /// 1 second real), 86400 = 1 day per real second, etc. Negative
     /// values rewind. v0.208.0.
@@ -487,6 +489,7 @@ impl Default for MapsState {
             tracked_body: None,
             camera: MapCamera::default(),
             sim_time_seconds: 0.0,
+            time_open: false,
             sim_speed: 0.0, // Paused when detached; Live runs on the engine's clock.
             last_real_instant: None,
             sim_time_initialized: false,

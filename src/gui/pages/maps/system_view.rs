@@ -117,9 +117,10 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
 
     // ── Sky events: conjunctions and eclipses now, and the cached forward
     //    scan (re-run only when the clock has moved 12 h, at most every
-    //    300 ms of wall time). ──
-    let (conjunctions, eclipse) = detect_sky_events(sim_time);
-    {
+    //    300 ms of wall time), while their switch is on. ──
+    let sky_on = overlays::showing(state, "sky_events", band);
+    let (conjunctions, eclipse) = if sky_on { detect_sky_events(sim_time) } else { (Vec::new(), None) };
+    if sky_on {
         let drifted = !state.tools.maps.upcoming_scan_origin.is_finite() || (sim_time - state.tools.maps.upcoming_scan_origin).abs() > 12.0 * 3600.0;
         let wall_ok = state.tools.maps.upcoming_last_scan.map(|t| t.elapsed().as_millis() >= 300).unwrap_or(true);
         if drifted && wall_ok {
@@ -146,7 +147,7 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     //    painted last. ──
     let mut placer = LabelPlacer::new(rect.shrink(2.0), LABEL_GAP);
     placer.reserve(Rect::from_min_max(rect.min, Pos2::new(rect.right(), rect.top() + 64.0)));
-    let hud = Hud::layout(ui, theme, state, rect, &proj, (sim_time, &conjunctions, eclipse.as_ref()));
+    let hud = Hud::layout(ui, theme, state, rect, &proj, sky_on.then_some((sim_time, &conjunctions, eclipse.as_ref())));
     let cards = [level_picker::CARD, super::search::CARD];
     for r in hud.rects().into_iter().chain(cards.into_iter().filter_map(|c| floating_card::drawn_rect(ui.ctx(), c))) {
         placer.reserve(r);
@@ -651,3 +652,7 @@ pub(super) fn toggle_tracked_body(current: Option<&str>, clicked_body_id: &str) 
 pub(super) fn focus_should_clear_tracking(tracked: Option<&str>, focus_id: &str) -> bool {
     tracked != Some(focus_id)
 }
+
+#[cfg(test)]
+#[path = "system_view_tests.rs"]
+mod tests;

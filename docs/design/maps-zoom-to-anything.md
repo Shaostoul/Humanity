@@ -44,6 +44,11 @@ its scale table is still useful), [cosmos-architecture.md](cosmos-architecture.m
 (storeys, being built now), [habitat-generation.md](habitat-generation.md) (spines and
 drums: the multi-kilometre ships), [voxel-terrain.md](voxel-terrain.md) (caves).
 
+**The page opens quiet (2027-01-01, [page-walk-2027-01.md](page-walk-2027-01.md)):** the time bar is the date and "Change the time", which
+brings its other buttons and the slider; off the game's clock, Live and the speed stand there too. Sky events are a layer of
+`data/maps/layers.ron`, off until asked for, and nothing looks for them while it is off. The details' column is there once a body is chosen.
+Checked against the code 2027-01-01 (`time_bar.rs`, `system_view.rs`, `mod.rs`; test `the_map_opens_quiet_and_gives_each_part_when_asked`).
+
 ## 0. In short
 
 One map, one camera, one zoom: from the Sun's whole family down to the ship you live

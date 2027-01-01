@@ -13002,7 +13002,7 @@ window.HOS_I18N_EN = {
     "example_lead": "Every recipe in the game, to look up. In the desktop app you make them here.",
     "layout_unread": "This page cannot be drawn, because its layout file (data/gui/workshop.json) could not be read. The log says why.",
     "lead_colony": "The machines the whole colony shares, for what no home can make. Put a thing on a machine's list and it is made from the materials in your home's storage.",
-    "lead_home": "Everything you can make. Press a bench to see what it makes, then a recipe to see what it takes.",
+    "lead_home": "Press a bench, then a recipe.",
     "no_money": "Nothing aboard is bought or sold. Things are printed, shared and recycled.",
     "no_power": "No power",
     "no_world": "Enter the world to make things, and to see which benches your home has. The recipes are here to read.",
@@ -24390,7 +24390,7 @@ window.HOS_I18N_EN = {
       "region_outer": "Outer Planets",
       "region_star": "Star",
       "region_trans_neptunian": "Trans-Neptunian",
-      "title": "Celestial Bodies"
+      "title": "Planets and moons"
     },
     "body": {
       "achernar": "Achernar",
@@ -24501,7 +24501,7 @@ window.HOS_I18N_EN = {
       "surface": "View surface map",
       "surface_hint": "Opens the map of the real Earth, down to its streets.",
       "temperature": "Mean temperature",
-      "title": "Celestial Bodies",
+      "title": "Planets and moons",
       "unfold_hint": "Shows the moons of {{name}}.",
       "year": "Year"
     },
@@ -24566,8 +24566,6 @@ window.HOS_I18N_EN = {
       "off": "Diagram: off",
       "on": "Diagram: on"
     },
-    "eli5_expert": "Multi-scale seamless zoom from galaxy to street level on a single HTML5 Canvas. 3D perspective orbit with tilt/rotation, real orbital mechanics, planet globe rendering, and OpenStreetMap tile-based surface maps.",
-    "eli5_simple": "Zoom from your own street out to the whole galaxy. Choose any planet in the list to visit it, or scroll in to land on the real Earth. This is the real cosmos for looking up. Your in-game ship and character live in the desktop app.",
     "fact": {
       "absolute_magnitude": "Absolute Mag",
       "apparent_magnitude": "Apparent Mag",
@@ -24739,12 +24737,13 @@ window.HOS_I18N_EN = {
       "why_higher": "One orbit per 24-hour game day, so it stays over the same place on Earth. Real geostationary satellites sit at 35,786 km because they keep pace with the 23 h 56 min turn of the Earth against the stars; this ship keeps pace with the day you see, which puts it a little higher.",
       "yours": "{{name}} · your home"
     },
-    "system_controls": "3D camera · drag to turn · scroll to zoom · Home: back to me",
     "time": {
       "back_day": "Skip back 1 day",
       "back_day_hint": "Moves the map's date one day back.",
       "back_month": "Skip back 1 month",
       "back_month_hint": "Moves the map's date 30 days back.",
+      "change": "Change the time",
+      "change_hint": "Opens the buttons that run the planets forward and back, and the slider for any day. Press again to put them away.",
       "days_from_today": "Days from today",
       "days_per_s": "{{n}} d/s",
       "forward_day": "Skip forward 1 day",
@@ -29132,6 +29131,7 @@ window.HOS_I18N_EN = {
     "add": "Add a server",
     "add_hint": "Asks for the server's name and address, and adds it to your list.",
     "address": "Address",
+    "running": "Its server is running",
     "silent": "It does not answer right now.",
     "silent_long": "This server did not answer just now. What stands here is from before.",
     "version": "Version",

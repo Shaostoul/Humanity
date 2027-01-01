@@ -69,7 +69,10 @@ The lowest marks come first, and among near equals a wall of text and a page man
 
 **Mended already (2027-01-01):** the website's Avatar, Your home, Colony and Workshop say what they are once, in one line, instead of
 three times; Your home there opens with a picture; Colony has no cards for what is not there yet, in both; the app's Your home
-puts its tiles above "Show your home", and its opening paragraph is one line.
+puts its tiles above "Show your home", and its opening paragraph is one line. Maps opens quiet: the date with one button that brings the
+time's others, Sky events a switch like the other layers, the details beside the map only once something is chosen, and the controls said
+once. Avatar's skills come before how they grow, which is behind one press. The Workshop's three notes over the benches are one line. A
+server with nobody in its world says that it runs, and no count.
 
 ## Five mends that help many pages at once
 
