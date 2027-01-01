@@ -14,13 +14,13 @@ const yard = (() => { const r = ring(48, 12), pair = 2 * r.mass / r.len * (siste
 // 4. A LONG TELESCOPE. How fine it sees goes by how far apart its mirrors stand ACROSS the view; the big leaves reach 31 km across.
 const scope = { leaves: 31e3 / LONG };
 // 5. THE SHIP'S DAYLIGHT. Two rings take 2 x 8,267 MW of light (cooling.js). J: woven glass film of 100 g a m2, 8 long booms of 20 kg a meter and a hoop of 6 kg a meter
-// every 50 m; a way for people 6 m wide along it, 50 kg a m2 of its skin; the ball of glass of plan 1.26 on its front end; 1,500 t of engines, tanks, a crew's rooms and the
+// every 50 m; a way for people 6 m wide along it, 50 kg a m2 of its skin; 1,500 t of engines, tanks, a crew's rooms and the
 // coupling to the disc.
 // What reaches the floor: the glass roof passes 72%. So from the axis a ring's day takes 37.8 of its reactors, and from the lamps under the roof, as decided on 2026-12-23,
 // 27.4 (../2026-12-18-fleet-train/lamps.js); a ring has 34.
 const SUN = { r: 150, light: 2 * 8267e6, roof: 0.72, reactors: { axis: 37.8, lamps: 27.4, has: 34 }, glow: 0.1 };
 const sun = (() => {
-  const skin = 2 * Math.PI * SUN.r * LONG, t = { film: skin * 0.1, booms: 8 * LONG * 20, hoops: Math.ceil(LONG / 50) * 2 * Math.PI * SUN.r * 6, way: Math.PI * 6 * LONG * 50, ball: 5.1e6, rest: 1.5e6 };
+  const skin = 2 * Math.PI * SUN.r * LONG, t = { film: skin * 0.1, booms: 8 * LONG * 20, hoops: Math.ceil(LONG / 50) * 2 * Math.PI * SUN.r * 6, way: Math.PI * 6 * LONG * 50, rest: 1.5e6 };
   const kg = Object.values(t).reduce((a, b) => a + b, 0), floor = 2 * Math.PI * OURS.R * 2 * OURS.len;
   // How it bends: 8 booms of carbon composite (1,700 kg a m3, 100 GPa) 150 m out; one end held by the disc, and free.
   const EI = 100e9 * 8 * (20 / 1700) * SUN.r ** 2 / 2, sway = (k) => 2 * Math.PI / ((k / LONG) ** 2 * Math.sqrt(EI / (kg / LONG)));
@@ -65,15 +65,15 @@ const sheet = () => {
   b += t('A ship that is the spine, and our Sun', 60, 90, 56);
   // By day.
   b += t('By day', 60, Y1 - 130, 42) + ['It lies in the middle,', 'held by the disc. Every', 'home sees it shine', 'straight above.'].map((s, i) => t(s, 60, Y1 - 76 + 40 * i, 30, SOFT)).join('');
-  b += box(X, Y1 - ROOF * k, L, 2 * ROOF * k, 'url(#g)') + ours(Y1, k) + box(X + 14, Y1 - SUN.r * k, L + 30 * m - 14, 2 * SUN.r * k, '#fff6dc') + `<circle cx="${n(X + 10)}" cy="${Y1}" r="11" fill="#bfe3ff"/>`;
-  b += t('glass ball, 50 m', X - 16, Y1 + 10, 26, '#bfe3ff', 'end') + t('disc', X + L + 30, Y1 - 150, 28, STEEL) + t(`${num(LONG / 1000, 1)} km long, 300 m across`, X + L * 0.25, Y1 - 28, 28, '#fff', 'middle') + t(`${num(sun.room)} m clear all round it`, X + L * 0.25, Y1 + 110, 28, '#fff', 'middle');
+  b += box(X, Y1 - ROOF * k, L, 2 * ROOF * k, 'url(#g)') + ours(Y1, k) + box(X + 14, Y1 - SUN.r * k, L + 30 * m - 14, 2 * SUN.r * k, '#fff6dc');
+  b += t('disc', X + L + 30, Y1 - 150, 28, STEEL) + t(`${num(LONG / 1000, 1)} km long, 300 m across`, X + L * 0.25, Y1 - 28, 28, '#fff', 'middle') + t(`${num(sun.room)} m clear all round it`, X + L * 0.25, Y1 + 110, 28, '#fff', 'middle');
   // By night.
   const s48 = sisters[0], out = 430;
   b += t('By night', 60, Y2 - 130, 42) + ['It flies out at the bow in', `${num(sun.minutes)} minutes. Nothing stays`, 'in the middle, and a colony', 'ship 3.5 km across comes in.'].map((s, i) => t(s, 60, Y2 - 76 + 40 * i, 30, SOFT)).join('');
   b += ours(Y2, k); const x48 = X + (LONG - s48.long) / 2 * m, l48 = (s48.long - 80) / 2 * m;
   for (const s of [-1, 1]) for (const x of [0, l48 + gap]) b += box(x48 + x, Y2 + (s < 0 ? -s48.hull : s48.roof) * k, l48, (s48.hull - s48.roof) * k, OTHER, 'opacity="0.55"');
   b += box(x48 + s48.long * m + 5, Y2 - s48.hull * k, 8, 2 * s48.hull * k, OTHER, 'opacity="0.8"') + t('another colony ship', x48 + s48.long * m / 2, Y2 + 10, 30, OTHER, 'middle');
-  b += box(60, Y2 + 268, L, 2 * SUN.r * k, '#8d8466') + `<circle cx="60" cy="${n(Y2 + 268 + SUN.r * k)}" r="11" fill="#bfe3ff"/>` + t('it waits outside, dark', 60 + L / 2, Y2 + 268 + 62, 28, SOFT, 'middle');
+  b += box(60, Y2 + 268, L, 2 * SUN.r * k, '#8d8466') + t('it waits outside, dark', 60 + L / 2, Y2 + 268 + 62, 28, SOFT, 'middle');
   // Along the axis: everybody is as far from it as everybody else.
   const C = [2130, 690], R = 330; b += `<circle cx="${C[0]}" cy="${C[1]}" r="${R + 8}" fill="none" stroke="${STEEL}" stroke-width="10" opacity="0.6"/><circle cx="${C[0]}" cy="${C[1]}" r="${R}" fill="#1a2233" stroke="${GRASS}" stroke-width="7"/>`;
   for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * Math.PI, p = (r) => `${n(C[0] + r * Math.cos(a))} ${n(C[1] + r * Math.sin(a))}`; b += `<path d="M${p(40)}L${p(R - 26)}" stroke="${LIGHT}" stroke-width="5" opacity="0.55"/>`; const h = `transform="rotate(${n(a * 180 / Math.PI + 90)} ${p(R - 12)})"`; b += `<rect x="${n(C[0] + (R - 12) * Math.cos(a) - 9)}" y="${n(C[1] + (R - 12) * Math.sin(a) - 8)}" width="18" height="16" fill="#f0e6d2" ${h}/>`; }

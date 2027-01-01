@@ -94,7 +94,7 @@ Nothing stands in the middle of the ship since 2027-01-01. Until then a still sp
 |---|---|
 | The way in | 4.5 km across, from the open bow to the disc, 5.4 km long |
 | A colony ship of 48 blocks, 3.5 km across | fits in with 495 m of room all round |
-| What shows where the daylight comes from, a new place for the observatory, and the jump field's front end | not decided yet |
+| What shines in the middle, if anything does | not decided yet |
 
 ## Its outside
 

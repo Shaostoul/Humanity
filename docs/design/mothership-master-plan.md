@@ -872,9 +872,9 @@ to 16, answering his words of the same day:
   Decided.
 - **The observatory on the mast's tip:** "That could be cool too! Places to visit around the ship
   where people can hang out. There's a chance people could have weddings in-game and other cool
-  events, so we want to have cool places to take shots." Decided. His wider words are a
-  direction for the whole ship: places worth visiting, for gatherings, events such as weddings,
-  and pictures. The promenade and the observatory are the first two.
+  events, so we want to have cool places to take shots." Decided, and **withdrawn 2027-01-01** (1.32):
+  no observatory. His wider words stay a direction for the whole ship: places worth visiting, for
+  gatherings, events such as weddings, and pictures. The promenade is the first.
 
 The proposal as put to him follows.
 
@@ -920,11 +920,7 @@ percentage is the share of the view that comes through.
      1,335 m). About 0.38 to 0.76 Mt of glass, 0.05 to 0.1% of the ship. (Those figures are for a
      wall 66 m tall. Built 2026-12-22 it is 30 m tall, spans 17 degrees up from 100 m back and
      weighs 0.34 Mt: the last bullet of this section.)
-  4. **An observatory on the mast's tip** (its sizes: 1.26), ahead of its turning mirror: a glass dome (25 m in
-     radius, a judgement) showing the whole sky ahead, every line through its glass straight on
-     (81% coated). The mast is still, so the dome is weightless; it is reached by the spine's
-     rail, and storm-shuttered as the ISS's Cupola is. At most about 5 kt and 9 GWh. Not on the
-     spine's end, where the mast and the mirror's annulus would stand in front of it.
+  4. *An observatory on the mast's tip: withdrawn 2027-01-01 (1.32).*
 - **What fails, and why:**
   - **A sawtooth roof facing the bow** works near the angle it is cut for (81% at 15 degrees for
     faces at 75 and 15) and loses on either side (52% at 30). It costs 22 to 37% more glass and
@@ -944,8 +940,8 @@ percentage is the share of the view that comes through.
   dome and mirrors are all made today.
 - **What follows:** the coatings and the laminate are the glass's data (with ship-gen). Turning the
   vaults is the generator's roof rule, a data field so both ways can be seen, and moves columns
-  into the homestead lane's streets if it stays. The front wall and the observatory wait for the
-  discs' and the mast's pass. Question 40, decided.
+  into the homestead lane's streets if it stays. The front wall waits for the
+  discs' pass. Question 40, decided.
 - **Built 2026-12-22: the front wall and its promenade** (ship-generator.md rung 4). With the vaults
   turned, the wall reaches the gutters, 30 m up, not the crown at 66 m, so its figures are smaller
   than item 3's: it bows out 4.5 m on 15 cm bars, and its glass and bars weigh 0.34 Mt (derived).
@@ -1238,12 +1234,12 @@ about 40% more power): [ship-lamps.md](ship-lamps.md) is their plan, with what t
 **Built 2026-12-23:** the reactor in `data/ship_power.ron` and on the Colony page, still one for every 500 homes. **Not
 built:** the lamps at a stop, the heat, the panels as things that can be hit. The ship stands by a star today.
 
-### 1.26 Worked out 2026-12-23: the bow mast, its mirror and the observatory
+### 1.26 Worked out 2026-12-23: the bow mast and its mirror
 
-*Dropped 2027-01-01 with the spine the mast stood on (1.32). The observatory's new place, if it gets one, is there too.*
+*Dropped 2027-01-01 with the spine the mast stood on (1.32), and with it the glass observatory on its tip. What was worked out for that one stays in the fleet-train research, sections 21 and 22.*
 
-The mast (1.18), its turning mirror (1.19) and the observatory on its tip (1.21) were decided on 2026-12-20. The
-mirror's beam and the dome had a radius, and nothing else had a size. The ship generator's lane asked for the
+The mast (1.18) and its turning mirror (1.19) were decided on 2026-12-20. The
+mirror's beam had a radius, and nothing else had a size. The ship generator's lane asked for the
 rest, to build them. Derived by the fleet-train research's `bow-mast.js` (its section 21) unless marked (J), a
 judgement. An independent check the same day agreed with the sizes and corrected several of the reasons.
 
@@ -1256,7 +1252,6 @@ judgement. An independent check the same day agreed with the sizes and corrected
 | 60 to 785 | **The mast:** a plain steel tube, its wall 25 mm, the spine's rail inside it | 40 m across |
 | 100 to 700 | **The turning mirror,** at 45 degrees, its middle at 400 | an ellipse 600 x 849 m, with a hole 300 x 424 m in it |
 | 700 to 720 | The jump field's second pole (J): a plain dark drum round the mast | 60 m across |
-| 785 to 825 | **The observatory:** a ball of glass, its middle at 800 | 50 m across, 40 m of it glass |
 
 - **The mast goes through the middle of the mirror,** and holds it by four struts across the hole (J) from a
   collar that can turn. The middle is dark anyway, since the spine stands there, so the mast shades only 2.8% of
@@ -1272,84 +1267,10 @@ judgement. An independent check the same day agreed with the sizes and corrected
   would sway in 20 s and make those pushes 5% and 23% stronger. One 20 m across would sway in 55 s and make the
   second one nearly three times as strong. The spine's own bending is not in this yet.
   *With the look of 1.31* one thing here changes: the armor's open petals stand where the light came in square, so it comes from 36 degrees ahead of square, and the mirror stands 400 m ahead of the bow and is 1,325 m long. The big leaves are not in its way.
-- **It weighs next to nothing:** the mast 20,000 t, the mirror 7,500 (J: 25 kg a m2), the observatory 5,100,
-  together 0.004% of the ship.
-- **The jump takes the observatory along.** 3.22.7 says the field fills the cylinder between its two poles,
-  which would leave the glass ball behind, and the docks on the disc's far face too. So the field reaches past
-  each pole, at least 150 m past the mast's (J; the jump is made up, so this is a rule and not a sum).
-
-**The observatory is four fifths of a ball,** cut where it is as wide as the mast, so it sits on the mast's end
-with nothing between. Half a ball would show only the sky ahead. This one also looks back, and that may be its
-best view: the bow ring's glass front wall, 4.6 km across and 2.4 km away, turning once every 95 s, and through
-the ring's open end the streets and gardens of its first 900 m or so, seen from steeply above. The mirror hides
-7 to 30% of that, on the film's side. For the weddings and pictures he spoke of (1.21), both views are there at
-once.
-
-- **Its glass is the roof's:** the same stack, 27 cm thick with 1.21's coatings, in its own pattern of
-  triangles. A ball of squares crowds its bars together dead ahead, where people look most. Triangles come out
-  nearly even: each edge of a twenty-sided solid cut in 10 gives about 1,590 panes 2.4 to 3.3 m a side, with one
-  whole pane dead ahead. The roof's glass is strong enough for triangles up to 4.1 m.
-- **Its bars are round and 10 cm across,** against the roof's 38 and the front wall's 15, because a small ball
-  needs far less to hold its air. Each follows the ball, bowing 5 cm over its length, so the air only pulls on
-  it; a straight bar would bend under its panes and need about 18. They hide about 12% of the view.
-- **The steel fifth** of the ball closes it inside the mast's end, with two wide openings to the mast and its
-  rail. Their doors stand open (below). Shut, they hold the ball's air whatever happens to the mast.
-- **Storm shutters:** steel, in hinged leaves that fold back to the mast (J). They also shut by themselves if
-  the film's light ever strays: a stray ray would pass 58 m behind the glass, as bright as 368 suns and as hot
-  as 135, since only the light plants use is sent.
-
-**It holds 300 people at once, and 500 for an event** (asked by the operator, worked out 2026-12-24 by the fleet-train
-research's `observatory.js`, its section 22). Nobody weighs anything there, so people fill the room and not a floor. The
-air and the room would allow more. Building codes ask for two ways out above 49 people and a third above 500, and this
-place has room for two, so 500 is the most. 300 is a judgement (J): everyone gets a place at the glass, and two rail cars take
-them all home in 20 minutes.
-
-| | 300 people | 500 people |
-|---|---|---|
-| Room | 195 m3 each | 117 m3 each |
-| A place 2 m from the glass | 18 m2 each, 4% of the sky hidden from the middle | 11 m2 each, 6% hidden |
-| Carbon dioxide, if no fresh air came in | up 108 ppm an hour, 27 hours from 1,000 ppm to NASA's limit | up 179 ppm an hour, 16 hours |
-| Fresh air wanted | 2.4 m3 a second | 4 m3 a second |
-| Everyone out of the ball | about 3 minutes, 5 by one opening | about 4 minutes, 7 by one opening |
-| Everyone back at the hub, both cars waiting | 20 minutes | 36 minutes |
-
-At 300 an hour for 12 hours a day, everybody on a full ship has been once in about five weeks.
-
-- **Two wide openings, not one small door.** The plan had one door. Through a door 0.9 x 2 m, 300 people take 20
-  minutes, and a lost pane takes the ball's air down to 37.6 kPa, where people stop thinking clearly, in 1 to 2. So the steel
-  fifth gets two round openings 9 m across, 26 m between their middles (J). The code asks for half the room's width, 25 m.
-- **They stand open, so the mast feeds the ball,** as the ring feeds a holed hangar hall (ship-life-support.md
-  13.3). The mast is full of air, 904,000 m3 of it (J: the plan had not said). With one whole pane gone and nobody
-  closing anything, the air reaches 70 kPa, like 3,000 m up, after 6 to 11 minutes, and 37.6 after 16 to 29. By then everyone has been
-  out for a long time. If one opening is blocked, 500 people are out in 7 minutes, with the air at 65 kPa or better: short of breath,
-  cold and in fog, but able to think. They pull themselves along the rails against a wind of 4 to 12 m a second.
-- **The refuge is the mast itself.** Once nobody is left in the ball, the crew let the lids close from the mast's side. Each
-  opening has a lid on both faces of the steel fifth, and each lid closes the way the wind blows, so the air presses it home against buffers. No
-  lid moves by itself, so nobody is shut in with a hole. The mast then holds 500 people for months, as far as the air goes. If the mast is the part that is
-  holed, the lids on the ball's side close, and the ball is the refuge for 8 days. Both sides keep water, toilets, and lights that work without the ship's power. The mast's foot, where it meets the
-  spine, has airtight doors of its own.
-- **A light wall makes the mast two tunnels** (J), each with its own opening and track, so smoke in one leaves
-  the other clear. It holds back smoke and not pressure: 25 m2 of flaps in it open at a small push, so both tunnels feed the ball, or lose
-  their air, together. A fence keeps people clear of the cars.
-- **The rail: two cars of 50,** one on each track. The hub is 3.5 km away, 2 minutes at 0.1 g, and with 2 minutes to
-  board at each end a car is back in 8. If one track is out, 300 people take 44 minutes and 500 take 76, and they wait in good air. With
-  no cars at all, it is 26 minutes hand over hand to the spine.
-- **Rails to hold, inside the glass.** The bars stand outside the glass, where nobody can reach them. So a slim rail follows every
-  bar on the inside, about 7 km in all. Seen from the middle it hides behind its bar, and no part of the glass is
-  more than 1 m from one. The same rails run over the steel fifth, round both openings and down both tunnels.
-- **A belt with a short strap for everyone.** It clips to a rail. Someone who lets go in the middle can touch nothing, and the
-  fans might take 3 to 24 minutes to carry them to the glass. The strap also holds people near a lost pane, where
-  the wind pulls hard: like 20 to 40 kg at 2 m from its middle, 4 to 8 kg at 3 m, and next to nothing at 10. 300 belts hang beside the openings, and when they are all out, the ball is
-  full. For an event the crew bring 200 more. Floating free in the middle is for a few people at a time, each on a long line.
-- **The fans run while anyone is inside.** Warm breath does not rise without weight. With still air, an hour's
-  breath stays round your own head as a ball of 3% carbon dioxide about 1 m across, however good the average is. NASA asks for enough
-  moving air to stop that, and finds 0.08 to 0.61 m a second does it. If the fans fail, or must stop so as not to spread smoke, everyone leaves.
-- **What it cannot survive** is a craft flying through it. Ten panes lost at once leave less than a minute. So it empties and its storm
-  shutters close at the first alarm, before anything is near.
-
-All of this adds about 2,500 t: the mast's air, its light wall and a stronger steel fifth, 43 mm thick, because the mast's air would push on it from
-its outside. The lids and cars come on top. None of it is in the game yet; the generator draws the steel fifth closed. How fast people move, 0.5 m a second hand over
-hand, is a judgement (J), since no measured figure for visitors was found.
+- **It weighs next to nothing:** the mast 20,000 t and the mirror 7,500 (J: 25 kg a m2),
+  together 0.003% of the ship.
+- **The jump field reaches past each pole** (J; the jump is made up, so this is a rule and not a sum), or the docks
+  on the disc's far face would stay behind.
 
 **What it looks like.** The mirror stands still while the floor turns under it. So from the middle of the bow
 ring it opens and closes once every 95 s, always 12 degrees wide, from 17 degrees the other way down to 2,
@@ -1538,13 +1459,16 @@ The sums and pictures are in [the study](../reference/research/2026-12-23-mother
   Goods are never moved to keep a ring in balance; water does that.
 
 **Decided 2027-01-01: the spine goes, and with it the folding towers.** The operator, asked "Should we remove the spine?": "Yeah, might as well. Or we design a ship that's specifically designed to function as a spine. A role only the spine could fulfill? I don't know."
-It is out of the generator, the game, the map and the spec sheet, and with it what stood on it: the bow mast, its mirror, the observatory and the jump field's far pole (1.26), the hub between the rings, the spokes and the lifts to the axis. The middle is empty from the glass front to the disc. The disc is held
+It is out of the generator, the game, the map and the spec sheet, and with it what stood on it: the bow mast, its mirror, the glass observatory and the jump field's far pole (1.26), the hub between the rings, the spokes and the lifts to the axis. The middle is empty from the glass front to the disc. The disc is held
 by the still ring at the stern ring's end. A ship that serves as the spine while it visits is thought through in [the study](../reference/research/2026-12-23-mothership-family/README.md) ("A ship that is the spine while it is there").
 
-| Left open by it | Proposed, not decided |
-|---|---|
-| something that shines in the middle, for the eye (the light itself is answered below) | a ship that is our Sun: a tube of woven glass film as wide as the spine was, lit from the disc, that flies out at the bow when a big guest comes in; or the tube alone, 510 t, drawn back into the disc |
-| the observatory, which the operator wanted on the mast's tip for weddings and pictures (1.21) | on that ship's front end; or a glass dome in the middle of the disc's inner face, the whole open middle before you and the stars at its far end |
+**No observatory either** (the operator, 2027-01-01): "We could just have other areas. I'm not sold on the glass observatory. We have cool places on the rings and other ships we could have as wedding/event venues." Weddings and other events happen in places that exist anyway: on the rings (town squares, gardens, the stream, the arrival hall) and aboard other ships.
+A venue is then a mark on a place, a data row with its name, the place, how many people fit and what it is good for, and not a building of its own. Nothing is built for that now.
+
+**Later, not decided:**
+
+- **A glass dome in the middle of the disc's inner face,** the whole open middle before you and the stars at its far end. The operator, the same day: "I'm open the idea. We need to finish fully furnishing everything with rooms, logistics, machines, piping, etc." So the ship's inside comes first, and nothing is built for the dome.
+- **Something that shines in the middle,** for the eye (the light itself is answered below): a ship that is our Sun, a tube of woven glass film as wide as the spine was, lit from the disc, that flies out at the bow when a big guest comes in; or the tube alone, 510 t, drawn back into the disc.
 
 **Two things the mast did, and who does them now** (worked out 2027-01-01, `node spine-ship.js` in the study). Neither needs a mast.
 
@@ -4116,7 +4040,7 @@ jump, the rings cannot, and a crossing is several hops with stops between the st
 
 - **Where the hardware sits:** a jump core in the disc's solid centre, and nowhere else. The field's
   other pole has no core (1.18); since 2027-01-01 it is a ring in the bow's still ring (1.32), until then a fitting on the mast. So **the field fills the cylinder
-  between them** and reaches some way past each (1.26: the observatory and the disc's docks stand
+  between them** and reaches some way past each (the bow's petals and the disc's docks stand
   beyond the poles). (Until 1.18 the poles were two yard discs, each with a core.)
 - **What it carries:** everything inside the field, which is the rings, the spine, craft docked on
   the disc, and craft parked in the bore. The bore is the vacuum inside the
@@ -5214,7 +5138,7 @@ settled, one marked OPEN keeps its recommendation until he answers.
 40. **A clearer view toward the open end** (new, 2026-12-20, after his "Is there any way we could
     increase visibility in a scientifically accurate way?"). **DECIDED 2026-12-20** (1.21): the
     coatings and bonded panes ("I like the sound of this."), the front wall and promenade ("I
-    definitely want to keep this. Great idea.") and the observatory ("That could be cool too!"),
+    definitely want to keep this. Great idea.") and the observatory ("That could be cool too!"; withdrawn 2027-01-01, 1.32),
     with his direction of places to visit for events and pictures; the turned vaults to be built
     and judged by eye ("I guess we can see how it looks this way."). *As recommended:*
     wide-angle coatings on every glass surface and the panes bonded into one block, the debris

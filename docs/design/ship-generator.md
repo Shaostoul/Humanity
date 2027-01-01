@@ -1064,7 +1064,7 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      longer than wide or more, a split now makes four along the longer way
      (`ShellSurface::strips`); after that, quarters as before
      (`ship_shell_long_thin_surfaces_split_along_their_length`).
-   - **Dropped 2027-01-01** with the mast that held it: the observatory dome on its tip (1.21). A new place for it: master plan 1.32.
+   - **Dropped 2027-01-01** with the mast that held it: the observatory dome on its tip (1.21), withdrawn the same day (master plan 1.32).
 5. **Hubs, the locomotive, hangars, reactors, radiators and the stern;** cars that couple and
    uncouple (3.17.5).
    - **Built 2026-12-19:** the hangars under the homes (section 3) and the discs as dry plates.
