@@ -75,6 +75,15 @@ stones, pipes, lawns), `.homes`, `.posts` (lamp posts, fences, house numbers) an
 square: lawns 8.8 and 5.4 ms, homes 0.7 and 0.6, order 0.5 and 0.4, posts 0.1. The lawns' patches (`src/engine/lawns.rs` `groups`) are the next to
 be worked out on several cores, each area by itself.
 
+**The same on 2027-01-01 at noon** (RTX 4070, 2560x1387, the operator's highest graphics): lawns 11 over the gardens, 9 in home 1's
+kitchen, 7 on the square, 6 under the deck and 4 far outside the ship, where there is no lawn at all. So some 4 ms of that row were something else, asked
+before the lawns in every picture: which homes stand as themselves, for which the names of all the ring's plots were read. Since that day only the
+nearest plots' names are (`ShipStructure::standing_from`), and it has a row of its own, `cpu.standing.which`.
+
+**Asking the running game itself** (2027-01-01): `node scripts/where-time-goes.js` looks at the main thread's stack a hundred times a second
+and adds up in which functions it was, whether anybody timed them or not. A release built with `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only`
+names every function; an ordinary one names many of them, and the rest by where they start.
+
 **Read these without adding them twice.** `cpu.zone_view` is inside `cpu.span.lists_home`, `cpu.standing.*` inside `cpu.span.world_passes`;
 `cpu.shadow_local` and `cpu.shadow_near` are inside `cpu.span.shadow_atlas`, which is a span of its own and
 NOT part of `cpu.span.world_passes`; `cpu.screen_ui` is inside `cpu.span.screens`; `cpu.patch_build` is

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3028 Rust files (1,287,055 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,576 lines) under `web/`.
+3028 Rust files (1,287,114 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,576 lines) under `web/`.
 
 ## Folders
 
@@ -204,7 +204,7 @@
 - `seams.rs` (113): WHERE THE BODY'S PAINTED CLOTHES MEET (2026-12-31; the operator's picture of December 30: shirt and trousers met in steps). Main items: Seam, MEET.
 - `sizes.rs` (325): A TAPE MEASURE FOR THE BODY (2026-12-31; docs/design/bodies-from-bones.md, "Sizes by number"; the operator's wish of 28 Dec: the chest's size by number). Main items: SizesDef, TapeDef, Tape, Take, CupDef, CupWay, Shaped, Sizes (+2 more).
 - `skeleton.rs` (210): A skeleton: one rig's joints as the file gave them (the skin's joint order, which is the order of the pose palette and of the vertices' joint indices), with each joint's humanoid role from the rig'... Main items: Skeleton.
-- `skin_light.rs` (377): HOW OPEN EACH PLACE OF A FACE IS (docs/design/bodies-from-bones.md, "Light on a face"). Main items: Told, sees, cones, of, SELF_M, EDGE.
+- `skin_light.rs` (383): HOW OPEN EACH PLACE OF A FACE IS (docs/design/bodies-from-bones.md, "Light on a face"). Main items: Told, sees, cones, of, SELF_M, EDGE.
 - `standing.rs` (532): HOW PEOPLE STAND WHEN THEY DO NOTHING (2026-12-25, docs/design/character-animation.md section 19). Main items: Standing, FeetAt, HipsAt, Breath, When, Way, Move, Stander (+5 more).
 - `strands.rs` (166): SINGLE HAIRS UP CLOSE (2026-12-25, docs/design/bodies-from-bones.md, "Single hairs up close"; the operator: "Hair is also a big one."). Main items: Which, Strands, Run, strands, RUN_PIECES, PART, MOST_HAIR_RUNS, MOST_RUNS.
 - `tiers.rs` (42): Which bodies are skinned how (plan section 8.4): the nearest, up to a budgeted count, are skinned once a frame by a compute pass (their skinned vertices then serve the depth, shadow and colour pass... Main items: Tiers, DrawTier, assign.
@@ -521,7 +521,7 @@
 - `lock_types.rs` (120): Lock TYPES registry (v0.570): the data-driven catalog of locks a door (or wall) can carry, loaded from `data/blueprints/lock_types.ron`. Main items: LockType, LockInteraction, DefeatMethod, LockState, lock_types, lock_type.
 - `machines.rs` (6510): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427). Main items: MachineStat, MachinePower, MachineDef, MirrorDef, FuelBurn, CameraPose, ScreenDef, MachineStorage (+55 more).
 - `moves.rs` (448): Moving aboard the shared ship (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale", and its section 5.10): how fast the relay lets a person go, how a game says a... Main items: SharedWorldRules, MovingRules, DeliveryRules, Pace, HomeRules, MoveDecl, floor_distance, feet_y (+9 more).
-- `neighbours.rs` (1339): NEIGHBOURS (increment 2 of docs/design/ship-homes-and-logistics.md, "Meet in the Commons"). Main items: Neighbour, NeighbourView, MadeView, GardenLines, glass_drawn, set_glass_drawn, views_made, views_alone (+7 more).
+- `neighbours.rs` (1374): NEIGHBOURS (increment 2 of docs/design/ship-homes-and-logistics.md, "Meet in the Commons"). Main items: Neighbour, NeighbourView, MadeView, GardenLines, glass_drawn, set_glass_drawn, views_made, views_alone (+7 more).
 - `open_halls.rs` (224): A ROOFED HALL WITH AN OPEN SIDE (2026-12-24, docs/design/room-gi.md "Windows and doorways"): the mess hall whose south side stands open to its court. Main items: OpenHall, SIDES, CELL.
 - `pasture_fence.rs` (252): THE PASTURE BELT'S FENCE (docs/design/ship-animals.md section 3, rung 3, 2026-12-23): posts, rails and gates round every block of a ring's grass for its herds. Main items: PastureFence, Kind, Panel, RingFence, PASTURE_FENCE_FILE.
 - `paved_ways.rs` (145): WHAT PEOPLE WALK ON OUT OF DOORS (2026-12-24, BUG-783): the streets, the front walks from them to the homes and the shared places, and what no room of an open shared place covers, its paths. Main items: Paved, street_look, paved_ways.
@@ -551,7 +551,7 @@
 - `ship_looks.rs` (443): `data/ship/looks.ron`: how each material of the generated ships is drawn in the MATERIALS LOOK (goal 2 of the operator's order of work, 2026-12-18: "Our second goal is to get them to render with pr... Main items: Pattern, Look, ShipLooks, line_share, LOOKS_FILE, MATERIAL_TYPE, MAX_SIZE_M.
 - `ship_model.rs` (475): THE WHOLE SHIP AS ONE SMALL MODEL (docs/design/spec-sheets.md, rung 1): a generated ship's plan made into a `.glb` file in memory, for the picture on its spec sheet. Main items: SmallModel, FloorLooks, load_glb, glb.
 - `ship_space.rs` (630): Where a point is in the ship (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"): aboard or not, and whose air it breathes. Main items: Aabb, Boxes, AirSpaces, Refuge, AirAt, tube_box, in_box, aboard_at (+5 more).
-- `ship_structure.rs` (4691): ShipStructure: MANY enclosed zones on one ship (increment A of docs/design/ship-superstructure.md, v0.754). Main items: ShipCorridor, CorridorAxis, CorridorGeom, OpenGround, CorridorMouth, ShipZone, PlotDoor, Plot (+31 more).
+- `ship_structure.rs` (4707): ShipStructure: MANY enclosed zones on one ship (increment A of docs/design/ship-superstructure.md, v0.754). Main items: ShipCorridor, CorridorAxis, CorridorGeom, OpenGround, CorridorMouth, ShipZone, PlotDoor, Plot (+31 more).
 - `shown_home.rs` (244): SOMEBODY'S OWN HOME ON THEIR PLOT (docs/design/who-may-come-in.md, rung 3): the house they built and the furniture in it, as a visitor sees them, in place of the plain home of its kind. Main items: House, ShownHome, Shown.
 - `sight.rs` (903): WHAT THE EYE CAN SEE ABOARD, IN THREE DIMENSIONS (ship homes increment 7 review). Main items: SlabBox, PieceTop, PieceSolid, SightBlockers, ReachBlockers, Foot, solid_pieces, ship_solid_pieces (+8 more).
 - `standing.rs` (904): WHERE A PERSON CAN STAND on a storey of a home (ship homes increment 7, the review of the homestead's upper floor, 2026-10-21). Main items: NoStanding, KeepOut, top_at, stands_at, solid_keep_outs, standing_on, standing_on_clear_of, nearest_standing (+2 more).
@@ -1207,7 +1207,7 @@
 - `plant_layout.rs` (609): Where a grow machine's plants stand (2026-09-26). Main items: PlotRect, PlotPlants, plot_rects, plot_plants, plot_draw_cap, bake_copy, shelf_rack_geometry, push_box (+2 more).
 - `plant_pass.rs` (1044): The garden's plant geometry, built off the main thread (2026-09-27). Main items: GroupLayout, CropDraw, GroupJob, BuiltGroup, WorkerMsg, Job, spawn, stage_model_name (+5 more).
 - `play_journal_frame.rs` (112): The play journal's frame half (docs/design/play-journal.md): what only the running game can give it. Main items: take_mark, note_frame.
-- `plot_copies.rs` (591): THE HOMES THAT STAND ON THE FAR PLOTS (ship generator rung 3c, 2026-12-22, docs/design/ship-generator.md section 9): past the dozen homes drawn as themselves, every plot near enough stands its own... Main items: Made, PlotCopies, Grove, CopiesReport, make, probe_json, place, check_made.
+- `plot_copies.rs` (593): THE HOMES THAT STAND ON THE FAR PLOTS (ship generator rung 3c, 2026-12-22, docs/design/ship-generator.md section 9): past the dozen homes drawn as themselves, every plot near enough stands its own... Main items: Made, PlotCopies, Grove, CopiesReport, make, probe_json, place, check_made.
 - `plot_gardens.rs` (3019): PLOT GARDENS DRAWN: every plot's garden from its garden plan, wherever nobody gardens it (2026-12-20, docs/design/home-grid.md section 13 and its rung 9, "Real plants on the topside"; the neighbour... Main items: Garden, SitePlans, Bed, TurnedBox, Rect, WorkedOut, Level, Pictured (+45 more).
 - `portals.rs` (140): PORTALS (2026-12-22, docs/design/visual-effects.md, block 8): a doorway that shows the place it leads to. Main items: Opening, Door, openings, row_leads_to, KIND.
 - `practice_view.rs` (144): Practice quality between the skills and the screen (skills rung 2, 2026-11-15, docs/design/skills.md section 3, points 3 and 4). Main items: run.

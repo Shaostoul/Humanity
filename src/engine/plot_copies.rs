@@ -324,8 +324,8 @@ impl PlotCopies {
 /// frame lie behind all that stands on them, so `ship` (its place in `solids`, the scene's list) goes to
 /// the end, and the far homes, nearest first, between the rest and it.
 pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, ship: std::ops::Range<usize>) {
-    // Four parts one after another, so that they add up (the row "Homes, lawns and lamp posts" of the Performance page).
-    let lawns = humanity_core::frame_costs::stage("cpu.standing.lawns");
+    // Five parts one after another, so that they add up (the row "Homes, lawns and lamp posts" of the Performance page).
+    let which = humanity_core::frame_costs::stage("cpu.standing.which");
     let start = std::time::Instant::now();
     solids[ship.start..].rotate_left(ship.len());
     gpu!(state).renderer.copies.before = solids.len() - ship.len();
@@ -350,6 +350,8 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     let renderer = &mut gpu!(state).renderer;
     zv.far.copies.groves.clear();
     let world = zv.world_rings().filter(|_| drawn && !maps && !alone && !renderer.copies.off);
+    drop(which);
+    let lawns = humanity_core::frame_costs::stage("cpu.standing.lawns");
     // The dry-stone walls' stones near the eye, and the lawns' grass and flowers, go in the same list, and first: they
     // are nearer than any far home. A home looked at by itself has them too.
     let (mut placed, mut draws) = (Vec::new(), Vec::new());
