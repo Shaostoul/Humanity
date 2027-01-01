@@ -350,15 +350,17 @@ fn money_that_came_in_says_what_kind_it_is() {
     let label = |who: &str, side: &str| update.nodes.iter().filter_map(|(_, n)| n.label()).any(|l| l.starts_with(who) && l.contains(side));
     assert!(label(&format!("Sample Tips. {tips}. "), "") && label("Sample Video. $", "costs"), "said to a screen reader, and only of income");
 
-    let out = w.money(&b, &mut view, press(found(&out, "Sample Gallery").unwrap().center()));
+    // Its bar, which is under the chart that names the same lines.
+    let bar = |out: &egui::FullOutput, who: &str| at(out, who).last().unwrap().center();
+    let out = w.money(&b, &mut view, press(bar(&out, "Sample Gallery")));
     assert!(found(&out, t("books.kind_commission_what")).is_some() && found(&out, t("books.kind_other_what")).is_some());
     let out = w.money(&b, &mut view, press(found(&out, "All payments (2)").unwrap().center()));
     assert_eq!((at(&out, commission).len(), at(&out, other).len()), (2, 2), "each payment says its own, besides the coin's bar and the stall's");
-    let out = w.money(&b, &mut view, press(found(&out, "Sample Tips").unwrap().center()));
+    let out = w.money(&b, &mut view, press(bar(&out, "Sample Tips")));
     let out = w.money(&b, &mut view, press(found(&out, "All payments (2)").unwrap().center()));
     assert_eq!(at(&out, tips).len(), 1, "one kind is said once, on the bar");
     assert!(found(&out, t("books.kind_tips_what")).is_some());
-    let out = w.money(&b, &mut view, press(found(&out, "Sample Launchpad").unwrap().center()));
+    let out = w.money(&b, &mut view, press(bar(&out, "Sample Launchpad")));
     assert_eq!(at(&out, t("books.kind_commission_what")).len(), 2, "in the coin's part too");
 
     // Two kinds of regular income under one name: each of them says its own as well.
