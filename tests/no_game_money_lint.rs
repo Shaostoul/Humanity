@@ -41,7 +41,7 @@ const GAME_DATA: &[&str] = &[
     "data/components.csv", "data/equipment.csv", "data/game.csv", "data/things/columns.csv", "data/npcs.ron", "data/manufacturing.ron",
     "data/ship", "data/machines", "data/blueprints", "data/quests", "data/attacks", "data/vehicles", "data/homes", "data/printing",
     "data/asteroids", "data/npc", "data/food", "data/gameplay",
-    "data/piping", "data/electrical.ron", "data/transportation.ron",
+    "data/piping", "data/electrical.ron", "data/ways",
 ];
 
 /// A column or a key that puts a price on something.

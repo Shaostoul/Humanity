@@ -4504,8 +4504,8 @@ vantage list.
 
 **Seen (by the leaving-the-ship design proposal, confirmed):** `data/docking.ron` writes
 `docking_ports: [...]` and `docking_procedures: [...]`, but `crates/humanity-systems/src/docking.rs` reads
-`ports` and `procedures`; `data/transportation.ron` writes `space: [...]`, but
-`crates/humanity-systems/src/transportation.rs` reads `space_infrastructure`. Every one of those loader
+`ports` and `procedures`; `data/transportation.ron` (removed) writes `space: [...]`, but
+`crates/humanity-systems/src/transportation.rs` (removed) reads `space_infrastructure`. Every one of those loader
 fields is `#[serde(default)]`, so each mismatched list loads as EMPTY with no error and no
 warning: the ports, procedures and space infrastructure written in the data never reach
 the game. Three module headers also name data files that do not exist (`data/vehicles.csv` (never made),

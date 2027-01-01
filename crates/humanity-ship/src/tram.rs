@@ -24,9 +24,10 @@ use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 
 use crate::home_structure::{FloorSlab, HomeStructure, InteriorWall, PlacedLight, ShellCut};
-use crate::ring_plots::centre_of;
+use crate::ring_plots::{centre_of, SharedPlace};
 use crate::ship_structure::{ShipStructure, ShipZone};
 use crate::wall_collision::{SegmentKind, WallSegment};
+use crate::ways::{Ways, TRAM};
 
 /// What every stop is built from, relative to the data dir.
 pub const TRAM_STOP_FILE: &str = "ship/tram_stop.ron";
@@ -117,8 +118,8 @@ impl TramStop {
     }
 }
 
-/// One tram line (`SharedPlaces::trams`, data/ship/shared_places.ron): where it calls, how it runs and
-/// what its cars are.
+/// One tram line: where it calls (the places with a `tram_stop`, data/ship/shared_places.ron), how it runs and what its cars are
+/// (data/ways/kinds.ron).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TramLine {
@@ -152,6 +153,19 @@ pub struct Car {
 pub struct Bench {
     pub lo: Vec2,
     pub hi: Vec2,
+}
+
+impl TramLine {
+    /// The line through a town's places that are stops, from the ring's fore end aft, as data/ways/ has it run. None with fewer than
+    /// two stops: it would go nowhere.
+    pub fn through(ways: &Ways, places: &[SharedPlace]) -> Option<TramLine> {
+        let (laid, kind) = ways.laid(TRAM)?;
+        let runs = kind.tram.clone()?;
+        let mut stops: Vec<&SharedPlace> = places.iter().filter(|p| p.tram_stop.is_some()).collect();
+        stops.sort_by_key(|p| p.pair);
+        let calls_at: Vec<String> = stops.into_iter().filter_map(|p| p.tram_stop.clone()).collect();
+        (calls_at.len() > 1).then(|| TramLine { id: "main-street".into(), calls_at, cars: laid.cars, running: runs.running, car: runs.car })
+    }
 }
 
 impl Car {

@@ -62,6 +62,7 @@ use crate::ship_gen::sizing::RingGrid;
 use crate::ship_gen::{self, CellKind, GenData, GenRules, ShipPlan};
 use crate::ship_structure::{HomeDesign, Plot, PlotDoor, ShipCorridor, ShipStructure, ShipZone};
 use crate::tram::{TramLine, TramStop};
+use crate::ways::{Ways, TRAM};
 
 /// The home pod's file (`HomePod`), relative to the data dir.
 pub const HOME_POD_FILE: &str = "ship/home_pod.ron";
@@ -233,8 +234,9 @@ pub struct SharedPlaces {
     /// How many town centres stand round a ring. The generator reads it, and keeps their cells.
     pub centres: ship_gen::TownCentres,
     pub places: Vec<SharedPlace>,
-    /// The tram lines between the places that are stops (home-grid.md section 12.6, tram.rs).
-    #[serde(default)]
+    /// The tram line under this town's avenue, which calls at the places that are stops (home-grid.md section 12.6, tram.rs). Made by
+    /// `load` from data/ways/, never in the file.
+    #[serde(skip)]
     pub trams: Vec<TramLine>,
 }
 
@@ -274,6 +276,7 @@ impl SharedPlaces {
         shared.centres = ship_gen::TownCentres::from_ron(&text).map_err(|e| format!("{SHARED_PLACES_FILE}: {e}"))?;
         if shared.places.iter().any(|p| p.tram_stop.is_some()) {
             let stop = TramStop::load(data_dir)?;
+            shared.trams = TramLine::through(&Ways::load(data_dir)?, &shared.places).into_iter().collect();
             for place in &mut shared.places {
                 let Some(id) = &place.tram_stop else { continue };
                 stop.stand_head(&mut place.zone.body);
@@ -716,6 +719,7 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
 pub fn world_ship_files(data_dir: &Path) -> Vec<String> {
     let mut files: Vec<String> = [crate::drums::DRUMS_FILE, ship_gen::RULES_FILE, ship_gen::SECTIONS_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, SHARED_PLACES_FILE, crate::home_cells::HOMES_FILE, crate::tram::TRAM_STOP_FILE, HOME_POD_FILE]
         .iter()
+        .chain(&Ways::FILES)
         .map(|s| s.to_string())
         .collect();
     if let Ok(rd) = std::fs::read_dir(data_dir.join(ship_gen::ORDERS_DIR)) {

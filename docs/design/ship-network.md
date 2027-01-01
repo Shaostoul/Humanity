@@ -1,6 +1,7 @@
 # One network: streets, rails, roads, lifts and what they carry
 
-**Status (2026-12-31):** the plan, rung 0. Nothing of it is built. What stands in the game today is in section 1.
+**Status (2026-12-31):** decided, rung 1 under way. The operator said yes to all three questions of section 10 that night. What stood
+in the game before rung 1 is in section 1.
 **The operator, 2026-12-31:** "we need to do a massive logistics/roads/rails/etc. procedural gen overhaul."
 **The sums:** `node docs/reference/research/2026-12-31-ship-network/network.js` (its
 [page](../reference/research/2026-12-31-ship-network/README.md) has the sources, N1 to N12).
@@ -10,7 +11,7 @@
 cables), [crowd-simulation.md](crowd-simulation.md) (who walks there), [vehicles-and-flight.md](vehicles-and-flight.md),
 [mothership-master-plan.md](mothership-master-plan.md) 1.29 (rings held without spokes).
 
-<!-- planned files: data/ways/kinds.ron data/ways/meets.ron data/ways/ring.ron data/ways/still.ron crates/humanity-ship/src/ways src/engine/ways_look.rs -->
+<!-- planned files: data/ways/still.ron src/engine/ways_look.rs -->
 
 ## 0. In short
 
@@ -32,7 +33,7 @@ cables), [crowd-simulation.md](crowd-simulation.md) (who walks there), [vehicles
 
 | Piece | In the game? | Made from | Drawn or run by |
 |---|---|---|---|
-| Streets and avenues: sidewalk, planted strip, curb, road | Yes | `data/ship/streets.ron`; widths in `data/ship/gen_rules.ron` (`path_min_m`) and `data/ship/shared_places.ron` (`path_m`) | `crates/humanity-ship/src/streets.rs`, `paved_ways.rs` (near) and `plot_floor.rs` (far) |
+| Streets and avenues: sidewalk, planted strip, curb, road | Yes | `data/ship/streets.ron` (removed); widths in `data/ship/gen_rules.ron` (`path_min_m`) and `data/ship/shared_places.ron` (`path_m`) | `crates/humanity-ship/src/streets.rs`, `paved_ways.rs` (near) and `plot_floor.rs` (far) |
 | Road lines, glowing stones, chalk, the colored lines to places | Yes | `data/marks/paths.ron` | `src/engine/path_stones.rs`, `way_lines.rs`, `street_art.rs` |
 | The tiny trains on the sidewalks | Yes, as light | `data/marks/living.ron` | `src/engine/living_lines.rs` |
 | Street lamps and trees | Yes | `data/ship/street_lamps.ron`, garden plans | `crates/humanity-ship/src/street_lamps.rs`, `street_trees.rs` |
@@ -46,7 +47,7 @@ cables), [crowd-simulation.md](crowd-simulation.md) (who walks there), [vehicles
 | Cars: three, made of boxes. They pass through walls, and a called car comes in a straight line | Yes | `data/vehicles/kits.ron` | `crates/humanity-systems/src/vehicles/mod.rs`, `src/engine/frame_collide_drive.rs` |
 | Directions ("Guide me") | Yes, over doors, lifts and the tram | the ship itself | `crates/humanity-ship/src/route.rs` |
 | Goods between homes | No. What you take from the ship's stores is yours at once | `data/ship/stores.ron` | `crates/humanity-systems/src/stores.rs` |
-| A list of roads, rails and carriers with costs | **Nothing uses it** | `data/transportation.ron` | `crates/humanity-systems/src/transportation.rs`, never started |
+| A list of roads, rails and carriers with costs | **Nothing uses it** | `data/transportation.ron` (removed) | `crates/humanity-systems/src/transportation.rs` (removed), never started |
 | Roads and rails drawn by hand in the home editor | Yes, as flat ribbons | `road_nodes`, `road_edges`, `rail_nodes`, `rail_edges` in a home; `data/blueprints/road_types.ron` | `crates/humanity-ship/src/home_structure.rs` |
 
 So the same street's width stands in three files, a tram's numbers in two, and a road's in three. Nothing knows that a way is there to
@@ -238,13 +239,17 @@ and home by street or tram.
 | **1a** | The three files and the code behind them. Today's streets and the tram move over, and the old files go | Nothing looks different. Pictures before and after are the same. Widen a street in the file, save, and the street widens |
 | **1b** | The lowest floor from home 1 to the town: yard, hall road, one lane, its doors, lamps, signs. The pod's roller door opens | You take your lift down, open the roller door and walk to the town under the homes |
 | **1c** | The cart on its round | It comes by every half hour, stops at your shelf, waits if you stand in its way. You can ride on it |
-| **1d** | The cargo hall: 142 x 110 m beside the planned barracks, with real boxes, shelves, one crane, one lifter, one belt. A crate has its books | You put a crate on your shelf. You follow it, or the dot on the map, to the hall. The crane lifts it into its place |
-| **1e** | The tram comes up off the floor, with its second track. Platforms at the town stair's third landing, 9 m down | You ride with the halls and their craft below you. Under the line, the road is open from wall to wall |
+| **1d** | The cargo hall: 110 m of the hall under the town's street, 55 m wide, with real boxes, shelves, one crane, one lifter, one belt. A crate has its books | You put a crate on your shelf. You follow it, or the dot on the map, to the hall. The crane lifts it into its place |
+| **1e** | The tram comes up off the floor. Platforms at the town stair's third landing, 9 m down | You ride with the halls and their craft below you. Under the line, the road is open from wall to wall |
 | **1f** | Directions and the map know it all | "Guide me" takes you down, along and up again. The board says when the cart and the tram come |
+
+**Two things the floor itself decided, 2026-12-31.** The cargo hall was first planned 142 m wide, across two halls. The homes' pods stand in the
+strip between them, so it is one hall's piece. And the tram keeps its one track and one car in rung 1: the platforms stand on one side
+of the line, where the towns' stairs are, and nobody could get on from a second track. It comes in rung 2 with the cars that need it.
 
 ### Rung 2: the whole ring
 
-Every hall, lane, line, stop and town from the same rows, and the tram round the ring. **You see it** by riding round the ring, 14.6 km,
+Every hall, lane, line, stop and town from the same rows, the trams' second track, and the tram round the ring. **You see it** by riding round the ring, 14.6 km,
 getting out at any of the eight towns and walking home under any street. **Checked** by a walk, worked out, from every home to every town.
 
 ### Rung 3: from ring to ring, to the disc, and out
@@ -320,7 +325,7 @@ Budgets, to be measured at each rung; a rung that goes over is mended before the
   a kind of way of its own, to be added when that ship is built.
 - **A smaller ship parked in ours** needs no way in this plan: its people cross by craft, or by a bridge put out for the stay.
 - **The town's lower level** ([home-grid.md](home-grid.md) 11.8) keeps its plan, but for the tram round the ring, which goes over it and
-  not through it. The cargo hall takes the half next to it that nobody has planned yet.
+  not through it. The cargo hall takes the piece of the same hall behind it, before the lane, that nobody has planned yet.
 
 ## 7. What is deleted
 
@@ -328,13 +333,13 @@ With the rung that replaces it, in the same commit, no old name kept:
 
 | Rung | What goes |
 |---|---|
-| 1a | `data/transportation.ron`, `crates/humanity-systems/src/transportation.rs` and the `CargoVehicle` part: nothing has ever used them |
-| 1a | `data/ship/streets.ron`, `data/blueprints/road_types.ron`; `trams` and `underside_ways` in `data/ship/gen_rules.ron`; `trams` in `data/ship/shared_places.ron`. Their numbers move into the kinds |
+| 1a | `data/transportation.ron` (removed), `crates/humanity-systems/src/transportation.rs` (removed) and the `CargoVehicle` part: nothing has ever used them |
+| 1a | `data/ship/streets.ron` (removed), `data/blueprints/road_types.ron`; `trams` and `underside_ways` in `data/ship/gen_rules.ron`; `trams` in `data/ship/shared_places.ron`. Their numbers move into the kinds |
 | 1a | The home editor's two hand-made graphs for roads and rails. A road in a home becomes a way of a kind, drawn point by point as now |
 | 1e | The tram's closed tunnel on the lowest floor and its platforms there |
 | 3 | Spokes, spoke lifts and the lifts up the edge wall: their rules, parts and looks |
 | 3 | The disc's rails as shapes of their own (role `disc_rail` in `data/ship/gen_rules.ron`, `data/ship/drums.ron`, `fittings.rs` and the word list, all together; the lamps in `data/ship/outside_lamps.ron` are checked against them by Ship design and films) |
-| 4 | The car's place at the kerb, the straight-line drive of a called car. `HomeBerth` gets a height first, since it holds only a place on the house's own level; then its line moves in all six home designs |
+| 4 | Cars on the streets above, and with them the car's place at the kerb, the straight-line drive of a called car. `HomeBerth` gets a height first, since it holds only a place on the house's own level; then its line moves in all six home designs |
 
 ## 8. Rules that must stay true
 
@@ -358,11 +363,12 @@ With the rung that replaces it, in the same commit, no old name kept:
 - **Two lanes of 2.85 m** are tight for two box trucks side by side. At 25 km/h it should do. Seen in rung 1b.
 - **A figure still missing:** England's own cycling guide, for the cycle band's width. The copy could not be read.
 
-## 10. Questions for the operator
+## 10. What the operator decided
 
-1. **May the tram hang under the deck, 9 m down, so that you look down into the halls with the ships?** *Recommended: yes.* Otherwise it stays
-   in its closed tunnel on the floor, and each hall is cut at every line.
-2. **When you take something from the ship's stores at home, is it yours at once, as now, or does it come with the next cart, within half an
-   hour?** *Recommended:* at once in Simplified and at the counter in town; by cart in the full game.
-3. **Once the roads below are open, do cars leave the streets above?** *Recommended: yes.* Your car then stands in the hangar under your home,
-   and the streets are for feet, bicycles and hand carts.
+Three questions were put, each with a recommendation. The operator, 2026-12-31: **"Yes, all three."** So it is:
+
+1. **The tram hangs under the deck, 9 m down,** and you look down into the halls with the ships as you ride. Its closed tunnel on the floor goes.
+2. **What you take from the ship's stores at home comes with the next cart, within half an hour, in the full game.** In Simplified it is yours at
+   once, and so it is at the counter in town, in both.
+3. **Cars leave the streets above once the roads below are open.** Your car then stands in the hangar under your home, and the streets are for feet,
+   bicycles and hand carts. Until the roads below can really be driven on (rung 4), cars stay where they are: nobody loses theirs in between.

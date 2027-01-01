@@ -323,6 +323,10 @@ pub const SHIP_REFUGE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"
 pub const SHIP_BARRACKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/barracks.ron"));
 pub const SHIP_SPACE_PROGRAM_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/space_program.toml"));
 pub const SHIP_SHARED_PLACES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/shared_places.ron"));
+/// The ship's streets, roads, lanes and tram lines: their kinds, where they lie and where they meet (humanity_ship::ways, 2026-12-31).
+pub const WAYS_KINDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ways/kinds.ron"));
+pub const WAYS_RING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ways/ring.ron"));
+pub const WAYS_MEETS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ways/meets.ron"));
 /// What every tram stop is built from (tram.rs `TramStop`, 2026-12-23).
 pub const SHIP_TRAM_STOP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/tram_stop.ron"));
 /// The folding board at the gate of an open house (src/engine/home_sign.rs, 2026-12-25).
@@ -839,6 +843,9 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/space_program.toml" => Some(SHIP_SPACE_PROGRAM_TOML),
         "ship/shared_places.ron" => Some(SHIP_SHARED_PLACES_RON),
         "ship/tram_stop.ron" => Some(SHIP_TRAM_STOP_RON),
+        "ways/kinds.ron" => Some(WAYS_KINDS_RON),
+        "ways/ring.ron" => Some(WAYS_RING_RON),
+        "ways/meets.ron" => Some(WAYS_MEETS_RON),
         "ship/home_pod.ron" => Some(SHIP_HOME_POD_RON),
         "ship/open_house_sign.ron" => Some(SHIP_OPEN_HOUSE_SIGN_RON),
         "ship/homes.ron" => Some(SHIP_HOMES_RON),
@@ -1570,6 +1577,9 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/homes.ron",
     "ship/stores.ron",
     "ship/tram_stop.ron",
+    "ways/kinds.ron",
+    "ways/ring.ron",
+    "ways/meets.ron",
     "ship/open_house_sign.ron",
     "lighting/near_shade.ron",
     "weather/ground_cover.ron",

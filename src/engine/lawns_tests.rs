@@ -83,7 +83,7 @@ fn a_lawn_keeps_to_its_budget() {
 /// all along to where they end, and at the most the settings allow a third of a lawn's triangles, in no more places than one.
 #[test]
 fn the_streets_strips_are_planted() {
-    let streets = humanity_ship::streets::Streets::load(&data()).expect("data/ship/streets.ron");
+    let streets = humanity_ship::streets::Streets::load(&data()).expect("data/ways/kinds.ron");
     let looks = streets.looks();
     let mut quads: Vec<Vertex> = Vec::new();
     for (way, wide, from) in [(humanity_ship::streets::Way::TownAvenue, 11.5, 0.0), (humanity_ship::streets::Way::Avenue, 7.5, 40.0)] {

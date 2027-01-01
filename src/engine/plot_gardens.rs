@@ -2802,7 +2802,7 @@ mod tests {
         let mut ship = ship_on_p1();
         let plans = GardenPlan::load_all(&data());
         let dealt = plot_plans(&ship, &data());
-        let streets = Streets::load(&data()).expect("streets.ron");
+        let streets = Streets::load(&data()).expect("kinds.ron");
         let quads = |ship: &ShipStructure| -> Vec<(f32, f32, f32, f32, f32)> {
             let mut out = Vec::new();
             for (vs, is) in ground_meshes(ship, &plans, &dealt, Some(&streets)).0.values() {

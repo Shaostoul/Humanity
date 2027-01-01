@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2937 Rust files (1,266,828 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,405 lines) under `web/`.
+2942 Rust files (1,267,179 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,412 lines) under `web/`.
 
 ## Folders
 
@@ -38,7 +38,8 @@
 - `crates/humanity-ship/src/ship_gen/` (8 files): The SHIP GENERATOR: every size of colony ship from one short order (docs/design/ship-generator.md).
 - `crates/humanity-ship/src/station/` (5 files): Crewed stations: the player's homestead as a real orbiting, pointed object.
 - `crates/humanity-ship/src/town_life/` (8 files): A TOWN'S PEOPLE THROUGH THE DAY (2026-12-23, docs/design/crowd-simulation.md, "One town's day"): who is on a town square at a moment, whe...
-- `crates/humanity-systems/src/` (128 files)
+- `crates/humanity-ship/src/ways/` (6 files): THE WAYS OF THE SHIP (2026-12-31, docs/design/ship-network.md): every street, road, lane and tram line as one network.
+- `crates/humanity-systems/src/` (127 files)
 - `crates/humanity-systems/src/ai/` (4 files): AI system, behavior state machine for NPCs and creatures.
 - `crates/humanity-systems/src/combat/` (3 files): Combat system, damage processing, hit detection, death, status effects.
 - `crates/humanity-systems/src/construction/` (10 files): Construction system: blueprint placement, building progress, snap grid.
@@ -296,7 +297,7 @@
 
 ## crates/humanity-core/src/ecs/
 
-- `components.rs` (2019): Core ECS components shared across all game systems. Main items: Transform, Velocity, PhysicsBody, Renderable, Name, Health, Vitals, EnvironmentContext (+103 more).
+- `components.rs` (1999): Core ECS components shared across all game systems. Main items: Transform, Velocity, PhysicsBody, Renderable, Name, Health, Vitals, EnvironmentContext (+102 more).
 - `cosmos.rs` (498): Cosmos position model, Phase 2 of the cosmos architecture (v0.202.0). Main items: VesselId, PocketId, ContainerRef, PositionInUniverse, VesselMeta, VesselRegistry, SystemPositions, world_position_ly (+4 more).
 - `mod.rs` (19): ECS, thin wrapper around hecs::World with system scheduling. Main items: GameWorld.
 - `systems.rs` (183): System runner, executes registered systems each frame. Main items: System, SystemRunner.
@@ -508,7 +509,7 @@
 - `lawns.rs` (720): LAWNS: THE GRASS AND THE FLOWERS THAT GROW ON A GROUND (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lawns, Visitors, Visitor, Flier, Lawn, Stripes, Ears, Planted (+13 more).
 - `layout.rs` (186): Ship layout, data-driven definitions loaded from RON files. Main items: Direction, RoomType, ShipClass, DoorDef, RoomDef, DeckDef, ShipDef, ShipLayout.
 - `levels.rs` (197): The LEVELS of a ship (Maps increment 3, "into the ship, deck by deck", docs/design/maps-zoom-to-anything.md section 5.7): the floors a person can be on aboard, from the bodies standing in it, so th... Main items: ShipLevel, level_name, standing_bodies, body_on_level, ship_levels, levels_of, level_at, by_ordinal (+3 more).
-- `lib.rs` (260): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
+- `lib.rs` (262): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
 - `lifts.rs` (269): The ship's ELEVATORS as plain data (v0.590, ship homes increment 7): each one aboard with its key, its base, its turn, its type and the STOPS its shaft spans, read from the ship's zones. Main items: LiftKey, Lift, WayUp, ways_up, floor_openings, lifts, LANDING_DOOR_REACH_M, ELEVATOR_SPEED_M_S.
 - `lock_types.rs` (120): Lock TYPES registry (v0.570): the data-driven catalog of locks a door (or wall) can carry, loaded from `data/blueprints/lock_types.ron`. Main items: LockType, LockInteraction, DefeatMethod, LockState, lock_types, lock_type.
 - `machines.rs` (6510): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427). Main items: MachineStat, MachinePower, MachineDef, MirrorDef, FuelBurn, CameraPose, ScreenDef, MachineStorage (+55 more).
@@ -525,7 +526,7 @@
 - `plot_floor.rs` (568): WHICH HOME STANDS ON EACH CELL OF THE FAR FLOOR (the ship generator's rung 3b, docs/design/ship-generator.md section 9): a small table the ring's floor reads in its shader, one entry a cell, saying... Main items: Picture, PlotFloor, Deal, Spot, HEAD, MOST_PICTURES.
 - `respawners.rs` (222): RESPAWNERS AS PLACES (docs/design/game-setting-and-intro.md section 5.6, rung 2, 2026-11-21). Main items: Access, Respawner, WakePlace, ShipWake, is_respawner, wake_floor, respawners_in, wake_places (+6 more).
 - `ring_ground.rs` (235): WHAT THE GROUND ROUND YOU SENDS UP (ship generator rung 3f, 2026-12-22, docs/design/ship-generator.md section 9): the colour of a ring's floor and of what stands on it, place by place, for the ligh... Main items: Seen, Place, RingGround, GroundWindow, unpack, SIDE, STEP_M, MOST.
-- `ring_plots.rs` (1488): THE WORLD SHIP'S PLACES (the ship generator's goal 3, 2026-12-18; docs/design/ship-generator.md section 9): where homes and the shared places stand on the generated world ship, read from its first... Main items: HomePod, CellDesign, SharedPlaces, SharedPlace, pod_zone_id, pod_plot, shared_cell_plot, cell_of (+25 more).
+- `ring_plots.rs` (1492): THE WORLD SHIP'S PLACES (the ship generator's goal 3, 2026-12-18; docs/design/ship-generator.md section 9): where homes and the shared places stand on the generated world ship, read from its first... Main items: HomePod, CellDesign, SharedPlaces, SharedPlace, pod_zone_id, pod_plot, shared_cell_plot, cell_of (+25 more).
 - `ring_shade.rs` (215): THE LIGHT IN THE SHADE ON A RING'S OPEN DECK (ship generator rung 3f, 2026-12-22, docs/design/ship-generator.md section 9): what a surface turned away from the sunline is lit by. Main items: RoofGlass, Ring, FarShare, far_share, lit_by.
 - `ring_turns.rs` (147): THE RINGS TURN (2026-12-26, master plan 1.33 rung 2). Main items: RingTurns, turned, MOST.
 - `roof_lines.rs` (257): THE ROOF'S FRAME FROM AFAR (ship generator rung 3h, 2026-12-22): which part of a pane its bars hide from where you stand, and how much light a round bar shows you. Main items: RoundBars, BoxBars, round_bar_lit.
@@ -553,11 +554,11 @@
 - `storey_edits.rs` (249): WHAT A STOREY EDIT DOES TO A HOME (ship homes increment 7, docs/design/ship-homes-increment-7-plan.md, "Editor (C2)"), with no editor around it: which storey of a body is edited (`EditStorey`), the... Main items: SlabDraw, EditStorey, CutAway, storey_name, slab_name, new_wall_on_storey, new_guard_on_storey, new_slab_top (+9 more).
 - `street_lamps.rs` (348): THE STREETS' LAMPS (ship generator rung 3g, 2026-12-23, docs/design/ship-generator.md section 9): a post every so many metres along every street and every avenue of a ring, so a person can walk hom... Main items: StreetLamps, LampLight, Post, Row, AvenueRow, Lattice, Standing, Across (+3 more).
 - `street_trees.rs` (61): THE TREES ALONG THE TOWNS' STREETS (2026-12-25; docs/design/home-grid.md section 12.2): a garden plan (data/homes/gardens/, `crate::gardens`) whose `place` is `TOWN_STREET` is planted along the eig... Main items: Stretch, stretches, TOWN_STREET.
-- `streets.rs` (249): WHAT LIES ACROSS A STREET (2026-12-24, docs/design/home-grid.md section 12.2): the sidewalks, the planted strips and the road of Main Street and of every path along the ring, and the shared lane be... Main items: Way, Streets, Band, Laid, Stretch, runs_along, STREETS_FILE, MOST_BANDS (+2 more).
+- `streets.rs` (240): WHAT LIES ACROSS A STREET (2026-12-24, docs/design/home-grid.md section 12.2): the sidewalks, the planted strips and the road of Main Street and of every path along the ring, and the shared lane be... Main items: Way, Streets, Laid, Stretch, runs_along, MOST_BANDS, MOST_LOOKS, MOST_OPENINGS.
 - `structure.rs` (1282): Structural building pieces (v0.583): the data-driven registry for every NON-machine, NON-wall buildable element -- stairs, ramps, ladders, elevators, teleporters, train platforms, roads, ... Main items: StructureKind, MeshShape, GuardSpec, HandrailSpec, StructureType, ZoneType, ZoneFiller, NarrowFiller (+30 more).
 - `sunline.rs` (343): `data/ship/sunline.ron`: THE SUNLINE, the generated ship's own light (master plan 3.2 and 3.13; docs/design/ship-generator.md section 9, rung 3). Main items: Level, Roof, Sunline, Light, SUNLINE_FILE, MOST_SKY, CLEAR_ROOF.
 - `test_homes.rs` (71): THE TEST HOMES (2026-12-18, the ship generator's goal 3): the two-storey homestead and the bit of the seed ship round it, frozen in tests/fixtures/homes/ when the seed ship and its homes were delet... Main items: ship_with_columns, one_of_each_kind, two_storey_homestead, two_storey_ship_unassembled, two_storey_ship, TWO_STOREY_KIND, TWO_STOREY_HOUSEHOLDS, TWO_STOREY_HOMESTEAD_RON (+1 more).
-- `tram.rs` (691): THE TRAM'S TIMETABLE (home-grid.md section 12.6 and section 15 rung 7): where every car of a line is at a moment, and whether its doors are open, from the moment alone. Main items: TramStop, StopHead, StopRoom, TramLine, Car, Bench, Running, CarAt (+8 more).
+- `tram.rs` (705): THE TRAM'S TIMETABLE (home-grid.md section 12.6 and section 15 rung 7): where every car of a line is at a moment, and whether its doors are open, from the moment alone. Main items: TramStop, StopHead, StopRoom, TramLine, Car, Bench, Running, CarAt (+8 more).
 - `transit.rs` (226): Transit links (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"): the jumps aboard that are not walking. Main items: TransitLink, links_of, link_at.
 - `wall_collision.rs` (1806): First-person wall + door collision for the home_structure (v0.556). Main items: SegmentKind, WallSegment, NearWalls, door_panel_segment, wall_segments, wall_segments_with_shell_cuts, sight_segments_with_shell_cuts, ship_wall_segments (+12 more).
 - `wall_paintings.rs` (204): PAINTINGS ON THE WALLS (2026-12-26, docs/design/home-grid.md section 13.7, "Murals"): where an outside wall is bare enough for one, and which hangs there. Main items: BareWall, Hung, hang, hang_at_home, hang_picked, seed.
@@ -599,11 +600,11 @@
 
 - `fittings.rs` (503): WHAT STANDS ON THE DISC'S BACK (2026-12-24; the fleet study docs/reference/research/2026-12-23-mothership-family, "What stands on our disc and spine"): the piers where ships berth, the tanks, the e... Main items: Fitting, Place, Form, Quad.
 - `mast.rs` (415): THE BOW MAST (master plan 1.26, 2026-12-23; gen_rules.ron's `mast`): what an order whose head is `Head::Mast` carries on the end of its spine, ahead of its first ring's open end. Main items: MastRules, MirrorRules, PoleRules, DomeRules.
-- `mod.rs` (1239): The SHIP GENERATOR: every size of colony ship from one short order (docs/design/ship-generator.md). Main items: RingSize, Vaults, VaultsRun, Front, Roof, RingShape, Shield, Parking (+44 more).
-- `parts.rs` (560): The parts every ring, hub and head is made of (docs/design/ship-generator.md, section 4). Main items: PATH_DEPTH_M, LEVEL_M.
+- `mod.rs` (1206): The SHIP GENERATOR: every size of colony ship from one short order (docs/design/ship-generator.md). Main items: RingSize, Vaults, VaultsRun, Front, Roof, RingShape, Shield, Parking (+42 more).
+- `parts.rs` (566): The parts every ring, hub and head is made of (docs/design/ship-generator.md, section 4). Main items: PATH_DEPTH_M, LEVEL_M.
 - `shafts.rs` (165): SHAFTS THROUGH A RING'S DECK (2026-12-22, docs/design/ship-geometry.md section 3): where a ring's deck stands open because something goes down through it: the home's lift to its pod, and a public s... Main items: TallWall, tall_walls, closed_off.
 - `shell.rs` (3127): A ship plan's shell as surfaces the patch tree can draw (docs/design/ship-generator.md section 9, rung 1; ship-geometry.md sections 2 and 7): the recipes the plan writes, in memory, never a file. Main items: Cutaway, Face, SurfaceShape, Member, Cut, Ground, ShellSurface, Shell (+2 more).
-- `sizing.rs` (1276): The ship generator's arithmetic, ported from the sizing research's scripts (docs/reference/research/2026-12-15-ship-sizing/: ring-sizes.js, colony-module.js, colony-any-size.js, colony-locomotive.j... Main items: RingGrid, CellKind, WaysRound, GivesWay, HullFigure, FrontWall, MassFigures, PowerFigures (+20 more).
+- `sizing.rs` (1280): The ship generator's arithmetic, ported from the sizing research's scripts (docs/reference/research/2026-12-15-ship-sizing/: ring-sizes.js, colony-module.js, colony-any-size.js, colony-locomotive.j... Main items: RingGrid, CellKind, WaysRound, GivesWay, HullFigure, FrontWall, MassFigures, PowerFigures (+20 more).
 - tests: `tests.rs`
 
 ## crates/humanity-ship/src/station/
@@ -623,6 +624,15 @@
 - `plan.rs` (919): WHERE EVERYBODY IS AT A MOMENT (docs/design/crowd-simulation.md, "One town's day"; the reasons are in mod.rs): each half hour's visits to a town square, worked out whole, one after another, each ro... Main items: Rhythm, Visit, Here, Block, Town, people_at, block_of, BLOCK_S (+1 more).
 - `written.rs` (153): ROUNDS WRITTEN OUT POINT BY POINT (2026-12-25, docs/design/crowd-simulation.md, "One town's day"): people where the walking map of the square does not reach, first on the town hall's planted roof. Main items: Elsewhere, Round, Leg, At, people_on.
 - tests: `tests.rs`, `written_tests.rs`
+
+## crates/humanity-ship/src/ways/
+
+- `check.rs` (50): WHETHER THE WAYS FIT TOGETHER (docs/design/ship-network.md section 2.5): what `Ways::load` asks of the three files before a ship is made from them, so somebody who edits one hears what is wrong wit...
+- `kinds.rs` (155): THE KINDS OF WAY: data/ways/kinds.ron (its head says what every field means). Main items: Level, Traffic, Way, Band, LampsAlong, TramKind, Kind, Kinds (+1 more).
+- `lay.rs` (69): WHERE THE WAYS LIE ROUND A RING: data/ways/ring.ron (its head says what every field means). Main items: At, Laid, RingWays, RING_FILE.
+- `meets.rs` (53): WHAT HAPPENS WHERE TWO WAYS MEET: data/ways/meets.ron (its head says what every field means). Main items: Meet, Rule, Meets, MEETS_FILE.
+- `mod.rs` (68): THE WAYS OF THE SHIP (2026-12-31, docs/design/ship-network.md): every street, road, lane and tram line as one network. Main items: Ways, m_s, TOWN_AVENUE, AVENUE, STREET, TRAM, ROUND_TRAM, HALL_ROAD (+1 more).
+- tests: `tests.rs`
 
 ## crates/humanity-systems/src/
 
@@ -678,7 +688,7 @@
 - `interaction.rs` (77): Interaction system, raycasts from camera to find interactable entities. Main items: InteractionSystem.
 - `kits.rs` (221): Things a person makes by hand out of several materials (docs/design/ore-to-parts.md section 6, 2026-12-22; the operator, that day: "They'd offer everything since players need to be able to print ev... Main items: Station, Kit, Kits, kit_id, is_kit, FILE, BOOK_KEY.
 - `lasting_snow.rs` (300): WHERE SNOW LIES FOR WEEKS (2026-12-26, docs/design/snow.md, "Snow caps"): by place, height and time of the year, on every mountain and plain of a world that has a table of its air. Main items: Rule, Course, Cell, Lines, Air, LastingSnow, lines_at, packed (+6 more).
-- `lib.rs` (289): humanity-systems: the simulation, what happens in the world and why (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-systems.md). Main items: EffectEvent, push_game_event, push_effect_event, take_effect_events, push_sfx_event, GAME_EVENTS_KEY, EFFECT_EVENTS_KEY.
+- `lib.rs` (288): humanity-systems: the simulation, what happens in the world and why (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-systems.md). Main items: EffectEvent, push_game_event, push_effect_event, take_effect_events, push_sfx_event, GAME_EVENTS_KEY, EFFECT_EVENTS_KEY.
 - `life_support.rs` (916): Ship life support (2026-09-26): the home's air and the garden's water as closed loops, aboard the station the home is (data/stations/home.ron). Main items: CropGas, Exchange, LifeSupportData, Breath, Mode, Relaxed, Slice, Unit (+19 more).
 - `livestock.rs` (1192): Livestock system (v0.751, closure ladder rung 7 - creatures, passive first). Main items: CreatureDef, RenewableProduct, CreatureRegistry, HerdPlace, LivestockPlacement, LivestockSpawnList, WildSpawn, WildSpawnList (+19 more).
 - `machine_levels.rs` (387): What the home's machines HOLD, kept across a restart and across world entry (2026-09-27): each battery bank's charge, each water tank's litres, and the contents of each machine's vessel (a genset's... Main items: MachineLevels, HeldMachineLevels, levels, apply, restore, land_held, reset_all, take_all (+1 more).
@@ -712,7 +722,6 @@
 - `surface_move.rs` (674): THE PLAYER'S MOVEMENT MODEL on a planetary surface (v0.1109): which of the two control laws is running this frame, and the radial (vertical) motion each one produces. Main items: MoveMode, RadialStep, split_wish, carry_gated_radial, carry_walk_factor, radial_step, rest_height, walk_rest (+5 more).
 - `surface_walk.rs` (463): Planetary surface FPS math (task #76 increment 1) - pure helpers for the surface-oriented camera and the stand/walk ground clamp. Main items: VerticalStep, walk_ground_radius, rest_radius, clamp_above_ground, settle_radius, vertical_step, LOD_CLEARANCE_M, DRAWN_CLEARANCE_M (+5 more).
 - `time.rs` (1053): Time system, day/night cycle, seasons, and sun position. Main items: Season, GameTime, HostClock, TimeSystem, request_restore_elapsed, elapsed_now, clamp_time_speed, clamp_hours_per_day (+39 more).
-- `transportation.rs` (93): Transportation system, advances `CargoVehicle.progress` toward 1.0 at `speed_per_day` rate. Main items: TransportationData, TransportationSystem.
 - `treatment.rs` (208): Medical items: what the Inventory's Use button does (BUG-162, 2026-10-05). Main items: Treatment, Treatments, Outcome, has_use, request_use, take_request, carries_any, apply (+1 more).
 - `waste.rs` (108): Waste management system, accumulates waste from `WasteSource` entities into `WasteAccumulator` entities (rooms, bins, dumpsters). Main items: WasteData, WasteSystem.
 - `weather_events.rs` (322): Extreme-weather EVENT registry (v0.1034, weather-water roadmap section 5): tornadoes, blizzards, meteor showers - and whatever a modder invents - as DATA entries in `data/weather/events.ron`, per t... Main items: Range, WindProfile, CloudOverride, Hazard, WeatherEvent, WeatherEventRegistry, eligible, place_event_core (+2 more).
@@ -2960,7 +2969,7 @@
 - `home-map.js` (587): THE MAP OF THE SHIP'S HOMES (2026-12-23): a ring of the ship laid flat, every plot on it free or taken, Main items: makePlan, plotOfId, address, plotAt, round, numbered, nearestFreeNumber, walkMetres (+28 more).
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (28461): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (28468): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (288): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

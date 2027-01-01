@@ -1285,7 +1285,7 @@ fn plot_bands(first: i32, at: f32, half: f32, open: f32) -> vec4<f32> {
 }
 
 // How much of the pixel at `uv` each of the streets' looks covers, on a spot that is on no cell (rung 3c, the bands
-// since 2026-12-24): the ways between the cells, whose bands are data/ship/streets.ron. An avenue, a way along the ring, goes
+// since 2026-12-24): the ways between the cells, whose bands are data/ways/kinds.ron. An avenue, a way along the ring, goes
 // over the streets that cross it. LOCKSTEP with `PlotFloor::street`.
 fn plot_street(uv: vec2<f32>, fw: vec2<f32>) -> vec4<f32> {
     let block = plot_head(0);

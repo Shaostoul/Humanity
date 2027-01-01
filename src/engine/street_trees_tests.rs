@@ -47,8 +47,8 @@ fn every_towns_street_is_planted() {
     assert_eq!(stand, plans.keys().filter(|k| k.starts_with(STREET)).count());
     // Main Street, round the home: on the ground that is laid there.
     let view = humanity_ship::neighbours::neighbour_view(&ship);
-    let streets = Streets::load(&data()).expect("streets.ron");
-    let strip = streets.looks().iter().position(|l| *l == "street_strip").expect("streets.ron lays a strip");
+    let streets = Streets::load(&data()).expect("kinds.ron");
+    let strip = streets.looks().iter().position(|l| *l == "street_strip").expect("kinds.ron lays a strip");
     let strips: Vec<_> = humanity_ship::paved_ways::paved_ways(&ship, &view, Some(&streets)).into_iter().filter(|w| w.look == Some(strip)).collect();
     let main = all.iter().filter(|(town, s)| *town == 0 && s.corner.0 > -100.0 && s.corner.0 < 60.0).map(|(_, s)| Vec3::from(s.corner));
     let mut seen = 0;
@@ -82,7 +82,7 @@ fn a_streets_trees_leave_the_way_clear() {
     let ship = ship_on_p1();
     let (town, s) = stretches(ship.floor.as_ref().expect("a floor"))[0];
     assert_eq!(town, 0);
-    let streets = Streets::load(&data()).expect("streets.ron");
+    let streets = Streets::load(&data()).expect("kinds.ron");
     let lamps = StreetLamps::load(&data()).expect("street_lamps.ron");
     let posts: Vec<glam::Vec2> = lamps.avenues.iter().flat_map(|r| (0..=r.count).map(move |k| glam::Vec2::new((r.first_m + f64::from(k) * f64::from(s.size.0) / f64::from(r.count)) as f32, r.in_town_m as f32))).collect();
     let bands = streets.laid(Way::TownAvenue, f64::from(s.size.1));

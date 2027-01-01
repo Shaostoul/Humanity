@@ -351,7 +351,7 @@ named as not confirmed.
 
 What a person sees: Main Street and every other path along the ring have a sandy sidewalk and a planted strip on both sides and a gray road of two lanes between
 them, 11.5 m wide in all at the eight town centres and 7.5 m elsewhere; the streets round the ring have a dark shared lane between two strips of grass. "Guide me" and Directions give the shortest way, and
-never send you back. What lies across a street is a text file, `data/ship/streets.ron`. Updated in the commits: home-grid.md, crowd-navigation.md,
+never send you back. What lies across a street is a text file, `data/ship/streets.ron` (removed). Updated in the commits: home-grid.md, crowd-navigation.md,
 ship-generator.md, FEATURES.md and the guide ship-and-home.md. Out of date: nothing known.
 
 ### 2026-12-24, the ship is the UHS Kintsugi everywhere (data/stations/home.ron)

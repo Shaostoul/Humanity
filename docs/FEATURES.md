@@ -4351,7 +4351,7 @@ sized for its 225 m end vaults.
 - **Streets with a road and sidewalks** (2026-12-24): the 64 paths along each ring
   have a sidewalk and a planted strip on both sides and a road of two lanes between them, 11.5 m wide at the eight town centres
   (Main Street among them) and 7.5 m elsewhere, and the streets round the ring a shared
-  lane between two strips of grass, all the way round and overhead. The bands are data/ship/streets.ron
+  lane between two strips of grass, all the way round and overhead. The bands are data/ways/kinds.ron
   (crates/humanity-ship/src/streets.rs; the far streets from the same bands in `ship_homes`,
   assets/shaders/pbr/90-fragment-main.wgsl; docs/design/home-grid.md 12.2).
 - **The homestead fills its plot** (2026-12-19): the house and its lift at the plot's back, the
@@ -6592,7 +6592,7 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Tests: `lawns::tests::every_green_ground_has_its_grass`, `lawns::tests::a_patch_is_blades_that_stand`, `lawns::tests::a_flower_has_its_head_on_top`, `lawns::tests::a_slip_in_the_file_is_said`, `engine::lawns::tests::a_lawn_keeps_to_its_budget`, `engine::lawns::tests::a_meadow_aboard_is_the_planets`, `engine::lawns::tests::the_lawns_follow_the_planets_grass_settings`, `engine::lawns::tests::a_lawns_patches_cover_it_and_end_where_it_does`, `engine::lawns::tests::flowers_stand_where_they_stood_and_in_drifts`
 
 **The streets' strips are planted (2026-12-25, docs/design/home-grid.md 13.7).** Beside both sidewalks of every street along the ring runs a strip, 85 cm wide where there is a town center and 35 cm elsewhere, that was bare mulch. Low leaves grow in it with alliums, cornflowers, daisies, marigolds, tulips and violets in drifts of a few steps, so the colors change as you walk; it stands open at crossings, gates and doors.
-- Data: `street_strip` in `data/ship/lawns.ron` (what grows, Notepad-editable) and in `data/ship/looks.ron` (its ground); where the strips lie: `data/ship/streets.ron`
+- Data: `street_strip` in `data/ship/lawns.ron` (what grows, Notepad-editable) and in `data/ship/looks.ron` (its ground); where the strips lie: `data/ways/kinds.ron`
 - Tests: `engine::lawns::tests::the_streets_strips_are_planted`, `lawns::tests::every_green_ground_has_its_grass`
 
 **The town hall's roof is a garden (2026-12-25, docs/design/home-grid.md section 11.11).** Go up the stair or the lift behind any town hall and you are among herbs and flowers to the knee, with lavender, rosemary, sage, roses, raspberries and coffee along the paths and small lemon, fig and olive trees farther in. The paths are wide enough for a gardener's cart. On the side of the square a terrace with four benches and a rail looks down on it, and four more benches stand in the middle. The hall's flowers hang over the edge between and above its windows, and in the rooms below steel posts and beams now carry the soil.
@@ -8282,8 +8282,8 @@ enter/exit arms), the buy-side order flow (gated on the wallet/currency decision
 
 > The old "Navigation" and "Logistics" support-module entries were removed 2026-07-02:
 > `crates/humanity-systems/src/navigation/` (deleted) and `crates/humanity-systems/src/logistics/` (deleted) were deleted in the v0.674.0
-> dead-code sweep (zero callers). `crates/humanity-systems/src/transportation.rs` (CargoVehicle routes)
-> still exists unregistered and is the Stage 3 raw material.
+> dead-code sweep (zero callers), and `transportation.rs` (CargoVehicle routes) with `data/transportation.ron` (removed) on 2026-12-31: the
+> ship's ways are one network now (`data/ways/`, docs/design/ship-network.md).
 
 ---
 
@@ -9378,7 +9378,7 @@ unregistered scaffolds (see `tests/engine_wiring_lint.rs::DEFERRED_SYSTEMS`); th
 nothing consumes them at runtime. EXCEPTIONS now LIVE: `ElectricalSystem` + `SolarSystem` (home power
 sim) and `PlumbingSystem` (home water sim, v0.608) -- see "Home Power and Electrical Sim" + "Utility
 Wiring" above. The old `plumbing.ron`/`WaterFixture` scaffold was removed when PlumbingSystem went live.**
-- Data: `data/electrical.ron`, `data/hvac.ron`, `data/transportation.ron`, `data/fire_system.ron`, `data/docking.ron`
+- Data: `data/electrical.ron`, `data/hvac.ron`, `data/fire_system.ron`, `data/docking.ron`
 
 ### Real-World Systems (v0.90.0)
 Data definitions for social and biological simulation. **⚠️ The consuming systems are scaffolds, NOT registered, they never tick (see the lint); data exists but isn't consumed at runtime.**

@@ -13358,6 +13358,13 @@ window.HOS_I18N_EN = {
     "yes_unknown": "Go back"
   },
   "ways": {
+    "kinds": {
+      "avenue": "Avenue",
+      "hall_road": "Hall road",
+      "lane": "Lane",
+      "street": "Street",
+      "tram": "Tram"
+    },
     "reactor": "Reactor"
   },
   "weather": {

@@ -187,7 +187,6 @@ pub mod astronomy;
 pub mod manufacturing;
 pub mod waste;
 pub mod genetics;
-pub mod transportation;
 pub mod offline;
 pub mod self_sufficiency;
 pub mod grow_machines;
