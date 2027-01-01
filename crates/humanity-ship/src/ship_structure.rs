@@ -1053,6 +1053,8 @@ pub struct ShipPlots {
     nearest_first: Vec<usize>,
     /// `ShipStructure::rings`.
     pub rings: Vec<crate::home_cells::RingMap>,
+    /// The rooms under every home. None for a ship built by hand without them.
+    pub pod: Option<crate::ring_plots::PodRooms>,
     /// Where the house stands on each of `plots` (`indoors`). Empty for a ship built by hand without its rows (`of_ship`).
     houses: Vec<Option<&'static crate::indoors::Indoors>>,
 }
@@ -1141,6 +1143,7 @@ impl ShipPlots {
             door_zones,
             by_id,
             rings: ship.rings.clone(),
+            pod: ship.pod.as_ref().map(crate::ring_plots::PodRooms::of),
             ..Default::default()
         };
         plots.list_homes();

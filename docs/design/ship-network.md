@@ -272,6 +272,9 @@ of the line, where the towns' stairs are, and nobody could get on from a second 
 - **Sounds.** What runs hums softly from where it is, higher the faster it goes (`data/ways/sounds.ron`, `src/engine/drive_sound.rs`), with the ship's ambience.
 - **Doors at the stops.** The fire walls have a door at every home's yard, so under a town, where nobody lives, there was none for 130 m. A strip where a tram stops has the same doors into both halls.
 - **Joints.** 18 m down the plates of the ring's floor are 43 cm longer than the plane's numbers say, so whatever crossed a joint would skip that far. What moves (the eye, people, the carts) is drawn up to 21 cm farther round over the last 6 m before a joint and as much less after it (`Floor::over_a_joint`), so nothing skips; walls and floors stand where they did.
+- **Who gets into a pod.** The household and whoever it let in. Its roller door (`style: "roll"`) is shut until somebody opens it, and it opens on the
+  screen of the one who did: on everybody else's a pod is a closed shell. The server holds the same line for a changed game
+  (`ring_plots::PodRooms`, who-may-come-in.md section 4): a step into it without leave is not taken. The yard before it is everybody's.
 - **Still missing:** the costs of section 5 measured in the game.
 
 ### Rung 2: the whole ring

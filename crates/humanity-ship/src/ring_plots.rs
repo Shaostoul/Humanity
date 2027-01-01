@@ -113,6 +113,27 @@ impl HomePod {
     }
 }
 
+/// THE ROOMS UNDER EVERY HOME, as a server asks about them: the pod and its refuge, but not the ground before their doors, which is the
+/// yard's and everybody's. The household's, as its house is: the public lane runs past them (ship-network.md, rung 1).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PodRooms {
+    at: glam::Vec3,
+    size: glam::Vec3,
+    rooms: crate::indoors::Indoors,
+}
+
+impl PodRooms {
+    pub fn of(pod: &HomePod) -> Self {
+        Self { at: pod.at.into(), size: glam::Vec3::new(pod.body.width, pod.body.height, pod.body.depth), rooms: crate::indoors::Indoors::of(&pod.body) }
+    }
+
+    /// Whether `p`, in ship metres, is in those of `home`, no nearer than `edge_m` to their outside.
+    pub fn holds_well(&self, home: &crate::ship_structure::PlotArrival, p: glam::Vec3, edge_m: f32) -> bool {
+        let q = crate::half_turn::on_plot(home.turned, home.size, p - glam::Vec3::from(home.origin)) - self.at;
+        crate::build_frames::box_holds(glam::Vec3::ZERO, self.size, q) && self.rooms.holds_well(q.x, q.z, edge_m)
+    }
+}
+
 /// The id of the pod under plot `plot`: `pod-<plot>`.
 pub fn pod_zone_id(plot: &str) -> String {
     format!("pod-{plot}")
