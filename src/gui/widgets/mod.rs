@@ -1689,7 +1689,12 @@ pub fn expandable_row_id(
     if let Some(open) = force {
         state.set_open(open);
     }
-    state.show_header(ui, |ui| header(ui)).body(|ui| body(ui));
+    match touch::target(ui.ctx()) {
+        Some(finger) => touch::opening_row(ui, state, finger, header, body),
+        None => {
+            state.show_header(ui, |ui| header(ui)).body(|ui| body(ui));
+        }
+    }
 }
 
 /// A fixed-width cell for an [`expandable_row`] header (or any aligned column row):

@@ -508,12 +508,22 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 ui.add_space(theme.spacing_md);
 
                 // Scope + open/all filters, refresh, and the new-proposal toggle.
-                ui.horizontal(|ui| {
+                // On a phone the choices take two lines and the two buttons a line of their own, at its right end, as
+                // the website's do (2027-01-01: "Open now" ran off a phone's side).
+                ui.horizontal_wrapped(|ui| {
                     let scopes = [t("votes.scope_all"), t("votes.tab_local"), t("votes.tab_civilization")];
                     with_hint(ui, "votes.scope_tabs_hint", |ui| widgets::tab_bar(ui, theme, &scopes, &mut state.governance.votes_scope_tab));
-                    ui.add_space(theme.spacing_sm);
+                    widgets::row_gap(ui, theme.spacing_sm);
                     let filters = [t("votes.filter_open"), t("votes.filter_all")];
                     with_hint(ui, "votes.filter_tabs_hint", |ui| widgets::tab_bar(ui, theme, &filters, &mut state.governance.votes_filter_tab));
+                    let label = if state.governance.votes_show_propose { t("votes.close_form") } else { t("votes.new_proposal") };
+                    let wide = |words: &str| {
+                        let font = egui::FontId::proportional(theme.font_size_body);
+                        let g = ui.painter().layout_no_wrap(words.to_string(), font, theme.text_primary());
+                        g.size().x + 2.0 * ui.spacing().button_padding.x + ui.spacing().item_spacing.x + 2.0
+                    };
+                    let both = wide(label) + wide(t("common.refresh"));
+                    widgets::wrap_before(ui, both);
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if with_hint(ui, "votes.refresh_hint", |ui| widgets::secondary_button(ui, theme, t("common.refresh"))) {
                             // A flag, not a state clear: survives an in-flight
@@ -521,11 +531,6 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             // current one lands) instead of being a no-op.
                             state.governance.votes_refresh = true;
                         }
-                        let label = if state.governance.votes_show_propose {
-                            t("votes.close_form")
-                        } else {
-                            t("votes.new_proposal")
-                        };
                         if widgets::Button::primary(label).hint("votes.toggle_form_hint").show(ui, theme) {
                             state.governance.votes_show_propose = !state.governance.votes_show_propose;
                         }
@@ -557,18 +562,18 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             widgets::glossary_words(ui, theme, t_marked("votes.unlock_to_propose"), theme.font_size_small, theme.warning());
                         }
                         ui.label(RichText::new(t("votes.title_label")).color(theme.text_secondary()).size(theme.font_size_small));
-                        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.governance.votes_new_title).desired_width(420.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response
+                        // A finger tall on a phone, and above its keyboard while typed in.
+                        crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.votes_new_title).desired_width(420.0).layouter(&mut widgets::emoji::text_box::one_line))
                             .hint("votes.title_hint");
                         ui.add_space(theme.spacing_xs);
                         ui.label(RichText::new(t("votes.body_label")).color(theme.text_secondary()).size(theme.font_size_small));
-                        widgets::emoji::text_box::show(
+                        crate::gui::visible_area::add_kept(
+                            ui,
                             egui::TextEdit::multiline(&mut state.governance.votes_new_body)
                                 .desired_width(420.0)
                                 .desired_rows(4)
                                 .layouter(&mut widgets::emoji::text_box::lines),
-                            ui,
                         )
-                        .response.response
                         .hint("votes.body_hint");
                         ui.add_space(theme.spacing_xs);
                         // The kinds this server takes (GitHub issue 15): the chosen one's scope is
@@ -578,7 +583,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         if kinds.is_empty() {
                             ui.label(RichText::new(t("votes.no_kinds")).color(theme.text_muted()).size(theme.font_size_small));
                         }
-                        ui.horizontal(|ui| {
+                        ui.horizontal_wrapped(|ui| {
                             if let Some(chosen) = &chosen {
                                 egui::ComboBox::from_id_salt("gov_new_type")
                                     .selected_text(type_words(&chosen.id, &kinds))
@@ -598,6 +603,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                         .size(theme.font_size_small),
                                 );
                             }
+                            // Its rail, its number and its words, all in one: egui cannot break it.
+                            widgets::wrap_before(ui, 2.6 * ui.spacing().slider_width);
                             widgets::slider(
                                 ui,
                                 theme,
@@ -690,21 +697,18 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         ("proposal", p.id.as_str()),
                         false,
                         None,
-                        |ui| {
+                        |ui| { ui.horizontal_wrapped(|ui| {
                             let (chip, chip_col) = if is_open {
                                 (t("votes.chip_open"), theme.success())
                             } else {
                                 (t("votes.chip_closed"), theme.text_muted())
                             };
                             ui.label(RichText::new(chip).strong().color(chip_col).size(theme.font_size_small));
-                            ui.add_space(theme.spacing_sm);
+                            widgets::row_gap(ui, theme.spacing_sm);
                             ui.label(RichText::new(scope_label(&p.scope)).color(theme.text_muted()).size(theme.font_size_small));
-                            ui.add_space(theme.spacing_sm);
-                            ui.add(
-                                egui::Label::new(RichText::new(&p.title).strong().color(theme.text_primary()))
-                                    .wrap_mode(egui::TextWrapMode::Extend),
-                            );
-                            ui.add_space(theme.spacing_sm);
+                            widgets::row_gap(ui, theme.spacing_sm);
+                            ui.label(RichText::new(&p.title).strong().color(theme.text_primary()));
+                            widgets::row_gap(ui, theme.spacing_sm);
                             let mut meta = window_label.clone();
                             if let Some(tally) = &p.tally {
                                 let votes = tn("votes.votes_count", tally.vote_count as i64, &[]);
@@ -721,7 +725,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 }
                             }
                             ui.label(RichText::new(meta).color(theme.text_muted()).size(theme.font_size_small));
-                        },
+                        }); },
                         |ui| {
                             ui.add_space(theme.spacing_xs);
                             if !p.body.is_empty() {
@@ -803,7 +807,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                             .size(theme.font_size_small),
                                     );
                                 } else {
-                                    ui.horizontal(|ui| {
+                                    ui.horizontal_wrapped(|ui| {
                                         for choice in ["yes", "no", "abstain"] {
                                             let (label, hint) = match choice {
                                                 "yes" => (t("votes.vote_yes"), "votes.vote_yes_hint"),

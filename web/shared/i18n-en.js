@@ -12827,7 +12827,8 @@ window.HOS_I18N_EN = {
     "load_error": "Could not load the outline data ({{error}}). It ships with the app and site as data/home_outline.json."
   },
   "widgets": {
-    "amount_hint": "How much. Drag sideways to change it, or click it and type: a number of things, or for a material a weight such as 500 g, 3.5 kg or 2 t."
+    "amount_hint": "How much. Drag sideways to change it, or click it and type: a number of things, or for a material a weight such as 500 g, 3.5 kg or 2 t.",
+    "open_row_hint": "Shows more about this line. Tap it again to hide that."
   },
   "widgets_page": {
     "badge_done": "Done",

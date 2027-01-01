@@ -5002,69 +5002,75 @@ fn snapshot_first_run_what_is_protected() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_votes() {
     render_page_png("votes", 1400, 1400, |ctx, theme, state| {
-        // Inject a representative feed: the page loads live data on a background
-        // thread from the connected server, which a snapshot doesn't have, so
-        // seed two proposals (one open with a tally, one closed + already voted)
-        // and open the new-proposal form. Setting votes_fetched_for to the
-        // current server suppresses the auto-fetch.
-        if state.governance.votes_proposals.is_empty() {
-            use crate::gui::pages::votes::{ProposalView, TallyView};
-            let now = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_millis() as i64)
-                .unwrap_or(0);
-            state.servers.server_connected = true;
-            state.governance.votes_fetched_for = state.servers.server_url.trim_end_matches('/').to_string();
-            state.governance.votes_show_propose = true;
-            state.governance.votes_filter_tab = 1; // "All" so the closed one shows too
-            state.governance.votes_proposals = vec![
-                ProposalView {
-                    id: "prop_open".to_string(),
-                    proposer_did: "did:hum:ExampleProposer".to_string(),
-                    proposal_type: "local_rule".to_string(),
-                    scope: "local".to_string(),
-                    opens_at: now - 86_400_000,
-                    closes_at: now + 5 * 86_400_000,
-                    title: "Quiet hours in the shared workshop".to_string(),
-                    body: "Between 22:00 and 06:00, powered tools in the shared workshop stay off so the adjacent bunks can sleep.".to_string(),
-                    tally: Some(TallyView {
-                        yes_weight: 2.35,
-                        no_weight: 0.80,
-                        abstain_weight: 0.10,
-                        total_weight: 3.25,
-                        vote_count: 5,
-                        quorum_fraction: Some(0.10),
-                        electorate: Some(12),
-                        quorum_met: Some(true),
-                        passing: Some(true),
-                    }),
-                },
-                ProposalView {
-                    id: "prop_closed".to_string(),
-                    proposer_did: "did:hum:AnotherMember".to_string(),
-                    proposal_type: "parameter_change".to_string(),
-                    scope: "civilization".to_string(),
-                    opens_at: now - 10 * 86_400_000,
-                    closes_at: now - 2 * 86_400_000,
-                    title: "Raise the default upload cap to 32 MB".to_string(),
-                    body: String::new(),
-                    tally: Some(TallyView {
-                        yes_weight: 1.20,
-                        no_weight: 2.90,
-                        abstain_weight: 0.00,
-                        total_weight: 4.10,
-                        vote_count: 6,
-                        quorum_fraction: Some(0.05),
-                        electorate: Some(12),
-                        quorum_met: Some(true),
-                        passing: Some(false),
-                    }),
-                },
-            ];
-            state.governance.my_votes.insert("prop_closed".to_string(), "no".to_string());
-        }
+        votes_seed(state);
         crate::gui::pages::votes::draw(ctx, theme, state);
     });
+    phone_snapshot_of("votes_phone", crate::gui::GuiPage::Votes, votes_seed);
+}
+
+/// Two proposals and the form open, for [`snapshot_votes`].
+fn votes_seed(state: &mut GuiState) {
+    // Inject a representative feed: the page loads live data on a background
+    // thread from the connected server, which a snapshot doesn't have, so
+    // seed two proposals (one open with a tally, one closed + already voted)
+    // and open the new-proposal form. Setting votes_fetched_for to the
+    // current server suppresses the auto-fetch.
+    if state.governance.votes_proposals.is_empty() {
+        use crate::gui::pages::votes::{ProposalView, TallyView};
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis() as i64)
+            .unwrap_or(0);
+        state.servers.server_connected = true;
+        state.governance.votes_fetched_for = state.servers.server_url.trim_end_matches('/').to_string();
+        state.governance.votes_show_propose = true;
+        state.governance.votes_filter_tab = 1; // "All" so the closed one shows too
+        state.governance.votes_proposals = vec![
+            ProposalView {
+                id: "prop_open".to_string(),
+                proposer_did: "did:hum:ExampleProposer".to_string(),
+                proposal_type: "local_rule".to_string(),
+                scope: "local".to_string(),
+                opens_at: now - 86_400_000,
+                closes_at: now + 5 * 86_400_000,
+                title: "Quiet hours in the shared workshop".to_string(),
+                body: "Between 22:00 and 06:00, powered tools in the shared workshop stay off so the adjacent bunks can sleep.".to_string(),
+                tally: Some(TallyView {
+                    yes_weight: 2.35,
+                    no_weight: 0.80,
+                    abstain_weight: 0.10,
+                    total_weight: 3.25,
+                    vote_count: 5,
+                    quorum_fraction: Some(0.10),
+                    electorate: Some(12),
+                    quorum_met: Some(true),
+                    passing: Some(true),
+                }),
+            },
+            ProposalView {
+                id: "prop_closed".to_string(),
+                proposer_did: "did:hum:AnotherMember".to_string(),
+                proposal_type: "parameter_change".to_string(),
+                scope: "civilization".to_string(),
+                opens_at: now - 10 * 86_400_000,
+                closes_at: now - 2 * 86_400_000,
+                title: "Raise the default upload cap to 32 MB".to_string(),
+                body: String::new(),
+                tally: Some(TallyView {
+                    yes_weight: 1.20,
+                    no_weight: 2.90,
+                    abstain_weight: 0.00,
+                    total_weight: 4.10,
+                    vote_count: 6,
+                    quorum_fraction: Some(0.05),
+                    electorate: Some(12),
+                    quorum_met: Some(true),
+                    passing: Some(false),
+                }),
+            },
+        ];
+        state.governance.my_votes.insert("prop_closed".to_string(), "no".to_string());
+    }
 }
 
 // Whole-page reviews. Each is its own test so a panic in one (a page that needs
@@ -9398,6 +9404,11 @@ fn snapshot_phone_music_written() {
 /// touch sizes and its notices are what is drawn. The preview is the process-wide switch, so it is
 /// turned off again even when the render panics (snapshots run single-threaded).
 fn phone_snapshot(name: &str, page: crate::gui::GuiPage) {
+    phone_snapshot_of(name, page, |_| {});
+}
+
+/// [`phone_snapshot`] of a page with something on it: `seed` sets it up, each frame.
+fn phone_snapshot_of(name: &str, page: crate::gui::GuiPage, seed: impl Fn(&mut GuiState)) {
     struct PreviewOff;
     impl Drop for PreviewOff {
         fn drop(&mut self) {
@@ -9409,6 +9420,7 @@ fn phone_snapshot(name: &str, page: crate::gui::GuiPage) {
     render_page_png_at(name, 824, 1830, 200.0, |ctx, theme, state| {
         state.player.launcher_last_character = "Ana".to_string();
         state.player.launcher_last_world = "home:".to_string();
+        seed(state);
         wip_strip_frame(ctx, theme, state, page);
     });
 }
