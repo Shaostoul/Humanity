@@ -84,8 +84,14 @@ async function build(exe, name, preview) {
   }, null, 2) + '\n');
   const m = manifest.models[name];
   console.log(`  assets/models/machines/${name}/${name}.glb: ${m.triangles} triangles, ${m.pictures.join(' + ')} at ${m.px} px, ${(m.bytes / 1e6).toFixed(2)} MB, ${m.size_m.join(' x ')} m`);
-  if (preview) console.log(`  drawn: ${path.join(scratch, 'preview.png')}`);
-  else fs.rmSync(scratch, { recursive: true, force: true });
+  if (preview) {
+    // Kept beside the runs' own folders: a run's folder is deleted when the run ends (scripts/lib/scratch.js).
+    const kept = path.join(require('../lib/scratch.js').root(), 'model-previews');
+    fs.mkdirSync(kept, { recursive: true });
+    fs.copyFileSync(path.join(scratch, 'preview.png'), path.join(kept, `${name}.png`));
+    console.log(`  drawn: ${path.join(kept, `${name}.png`)}`);
+  }
+  fs.rmSync(scratch, { recursive: true, force: true });
 }
 
 async function main() {
