@@ -44,6 +44,19 @@ pub fn real_sky_seconds() -> f64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64()) - J2000_UNIX_S
 }
 
+/// Where the Sun stands among the stars as seen from Earth: its ecliptic longitude, degrees 0 to 360,
+/// `sky_s` seconds after J2000.0. 0 is the March equinox, 90 the June solstice, 180 the September
+/// equinox, 270 the December solstice. Read from Earth's orbit, the one the sky is drawn from, so the
+/// season a world counts by this and the Sun a person sees can never be two different ones.
+pub fn sun_longitude_deg(sky_s: f64) -> f64 {
+    let Some(earth) = find_body("earth") else {
+        // No Earth in the catalog (a mod's own system): the mean Sun of the Astronomical Almanac.
+        return (280.46 + 0.985_647_4 * sky_s / 86_400.0).rem_euclid(360.0);
+    };
+    let sun = -ecliptic_from_world(body_position_relative_au(earth, sky_s));
+    crate::det_math::atan2(sun.y, sun.x).to_degrees().rem_euclid(360.0)
+}
+
 /// One Sol-system body: orbital elements + physical params + the browser
 /// metadata the Maps page details panel shows. Loaded from
 /// `data/star_systems/sol.json`. Fields are `pub` so every consumer
@@ -830,6 +843,26 @@ mod tests {
     //! `std::process::id()` so parallel test runs from concurrent sessions
     //! (routine in this repo) cannot interleave in a shared fixed path.
     use super::*;
+
+    /// THE SUN STANDS WHERE THE ALMANAC PUTS IT at the four turns of the year. The instants are the
+    /// published ones, UTC (US Naval Observatory, Earth's Seasons), and they count from the equinox
+    /// of their own date, which has moved 0.01397 degrees a year since 2000; the catalog's longitudes
+    /// count from the equinox of J2000, so that much is taken off.
+    #[test]
+    fn the_sun_stands_at_the_almanacs_longitude_at_the_turns_of_the_year() {
+        for (y, m, d, hour, of_date) in [
+            (2025, 3, 20, 9.0 + 1.0 / 60.0, 0.0),
+            (2025, 6, 21, 2.0 + 42.0 / 60.0, 90.0),
+            (2025, 9, 22, 18.0 + 19.0 / 60.0, 180.0),
+            (2025, 12, 21, 15.0 + 3.0 / 60.0, 270.0),
+        ] {
+            let sky_s = crate::civil_date::ymd_to_epoch_days(y, m, d) as f64 * 86_400.0 + hour * 3_600.0 - J2000_UNIX_S;
+            let years = sky_s / 86_400.0 / 365.25;
+            let want: f64 = of_date - 0.013_97 * years;
+            let apart = (sun_longitude_deg(sky_s) - want + 180.0).rem_euclid(360.0) - 180.0;
+            assert!(apart.abs() < 0.1, "{y}-{m}-{d}: the Sun is {apart:.3} degrees from the almanac's place");
+        }
+    }
 
     /// Unique-per-process temp dir for loader tests. Different tests pass
     /// different `tag`s so they also cannot collide with each other inside

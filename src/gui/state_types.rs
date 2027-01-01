@@ -97,15 +97,15 @@ pub struct GuiGameTime {
     /// The GLOBAL game clock: lon-0 mean solar time by construction
     /// (dev_travel::planet_spin_from_time ties the planet's spin to it).
     pub hour: f32,
-    pub day_count: u32,
+    /// The world's date where the player is, a day number (`time::GameTime::date_at`).
+    pub day: i64,
+    /// The season there, the engine's own name for it.
     pub season: String,
     pub is_daytime: bool,
     /// LOCAL mean solar time where you stand (global hour + lon/15): the home's aboard the
-    /// ship and adrift outside it, None while no home hangs anywhere. This is what
-    /// the HUD clock shows: before it existed the HUD printed the global
-    /// hour as if it were local, which at Silverdale (lon -122.7) put
-    /// "20:04" beside a noon sun - the clock ran exactly lon/15 = 8.2 h
-    /// ahead of the sky (the sun-clock incident, 2026-08-18).
+    /// ship and adrift outside it, None while no home hangs anywhere. The HUD clock shows it;
+    /// with the global hour in its place Silverdale read "20:04" beside a noon sun (the
+    /// sun-clock incident, 2026-08-18).
     pub local_hour: Option<f32>,
     /// Hours in this clock's day (Settings, 24 by default).
     pub hours_per_day: u32,

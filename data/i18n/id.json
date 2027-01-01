@@ -4645,7 +4645,7 @@
     "chat_empty": "Belum ada pesan - sapa saja dulu (Enter membuka chat).",
     "chat_offline": "{{channel}} - offline",
     "chat_sign_in": "Masuk (Pengaturan > Akun > Buka kunci) untuk ikut chat.",
-    "clock": "Hari ke-{{day}} {{time}} {{season}}",
+    "clock": "{{date}} {{time}} {{season}}",
     "compass": {
       "e": "T",
       "n": "U",
@@ -10899,7 +10899,7 @@
       "chat_empty": "1e2abe",
       "chat_offline": "bb285e",
       "chat_sign_in": "ceffd0",
-      "clock": "30387f",
+      "clock": "3e302c",
       "compass": {
         "e": "0bf040",
         "n": "0c011a",

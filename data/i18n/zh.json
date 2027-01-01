@@ -11009,7 +11009,7 @@
         "uncommon": "少见"
       },
       "seasons": {
-        "fall": "秋季",
+        "autumn": "秋季",
         "spring": "春季",
         "summer": "夏季",
         "winter": "冬季"
@@ -16596,7 +16596,7 @@
     "chat_empty": "还没有消息，打个招呼吧（按 Enter 打开聊天）。",
     "chat_offline": "{{channel}} - 离线",
     "chat_sign_in": "登录（设置 > 账号 > 解锁密钥）即可加入聊天。",
-    "clock": "第 {{day}} 天 {{time}} {{season}}",
+    "clock": "{{date}} {{time}} {{season}}",
     "compass": {
       "e": "东",
       "n": "北",
@@ -39042,7 +39042,7 @@
           "uncommon": "f68179"
         },
         "seasons": {
-          "fall": "f63738",
+          "autumn": "f63738",
           "spring": "43be5a",
           "summer": "f6a116",
           "winter": "cedc26"
@@ -44629,7 +44629,7 @@
       "chat_empty": "1e2abe",
       "chat_offline": "bb285e",
       "chat_sign_in": "ceffd0",
-      "clock": "30387f",
+      "clock": "3e302c",
       "compass": {
         "e": "0bf040",
         "n": "0c011a",
