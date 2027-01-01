@@ -679,9 +679,10 @@ The operator, 2026-12-28: "We need to get people closer to photorealistic lookin
   from its own mirror image, as measured on 350 adults. A row that names a slider keeps its own value.
 - **Brows are single hairs** close up, out of the skin where their picture has them (`crates/humanity-animation/src/brows.rs`; `brows` in
   `hair.ron`: how long, how steep, and each brow's shape measured off its picture).
-- **Brows and lashes are never thinned, and darker than the hair** (2027-01-01). The operator's picture showed "a few scattered red scratches". The
-  triangles all heads may have together are for the hair of heads: where that is a lot, as in Edit look with long hair, each head had
-  fewer and thicker hairs, and so had its brows and lashes, down to one or two a strip. They are a hundredth of it all and keep theirs now. Under a
+- **Brows and lashes are never thinned, and darker than the hair** (2027-01-01). The operator's picture showed "a few scattered red scratches". Worked
+  out, not yet measured in the game: a thin style of brows, whose hairs were each narrower than a pixel and so mostly left out, and nothing under
+  them. One head with long hair asks for 1 to 2 of the 3 million triangles, so in that picture none was thinned for them. Among several such heads
+  it would be, and brows and lashes, a hundredth of it all, keep their hairs there too. Under a
   brow's hairs half of its picture stays (`under`), which stands for the roots and the hairs too fine to see. And both have a `tone`: how much of
   the light of the head's hair, and how much grey. Red hair has brown brows, not red ones.
 - **Hair**: darker at the root than at the tip and one hair more than the next; a parting two to three millimetres wide that wanders; more and

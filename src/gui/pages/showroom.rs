@@ -423,7 +423,7 @@ fn draw_color(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tint: edit
     });
     // Those that living people have: what is picked freely is easily paler and greyer than anybody's.
     if let Some(real) = state.player.characters.real_colors.get(of).filter(|r| !r.is_empty()) {
-        if let Some(one) = rows::swatches(ui, theme, real, *colour, &format!("characters.real_{of}_hint")) {
+        if let Some(one) = rows::swatches(ui, theme, real, *colour, of) {
             *colour = one;
             state.player.appearance_dirty = true;
         }

@@ -275,4 +275,11 @@ fn a_real_color_is_a_click_away() {
     picker_at(&ctx, &theme, &mut state, w, h, vec![button(true)]);
     picker_at(&ctx, &theme, &mut state, w, h, vec![button(false)]);
     assert_eq!(state.player.appearance.skin_tone, real[1]);
+    // Whoever hears the page is told which one each is, and which is worn.
+    ctx.enable_accesskit();
+    let out = picker_at(&ctx, &theme, &mut state, w, h, Vec::new());
+    let heard = out.platform_output.accesskit_update.expect("the page for a screen reader");
+    let worn = |n: &str| heard.nodes.iter().find(|(_, x)| x.label() == Some(n)).unwrap_or_else(|| panic!("{n:?} is not told")).1.toggled();
+    let name = |n: &str| humanity_core::i18n::tf("characters.real_skin_name", &[("n", &n), ("all", &2)]);
+    assert_eq!([worn(&name("1")), worn(&name("2"))], [Some(egui::accesskit::Toggled::False), Some(egui::accesskit::Toggled::True)]);
 }
