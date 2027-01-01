@@ -7012,6 +7012,10 @@ body with the look's build and ancestry.
   `crouch_speed_*_mps`
 - Settings: Gameplay > Animation (`animation` in `data/gameplay/levels.json`, Realistic by default); Controls > Crouch;
   the character page's height in metres (`my_height_m`, `src/gui/characters.rs`)
+- **"Turn round" on the look page (2026-12-31, not seen in the game yet):** the figure makes one whole turn, so one sees every side of it and how
+  its hair and loose clothes swing (`turns_s` in data/showroom/stage.ron; `src/engine/showroom_stage.rs`, `facing`).
+- **Long hair and shirts lie as cloth does (2026-12-31, not seen in the game yet):** a shirt hangs from a large chest (`falls.rs`), and long hair
+  goes up and down with the shoulders it lies on (`On` in `hair_moves.rs`).
 - **A body gathers speed, leans into it, and stops (2026-12-28 and 31; the lean and the walk on a planet not seen in the game yet):** aboard and
   on a planet (`walk_gathers_s`, `walk_stops_s` in data/game.csv); the trunk leans into a start and a curve and against a stop, the eyes stay level
   (`crates/humanity-animation/src/lean.rs`, `lean` in data/characters/locomotion.ron). Hair 40 cm long trails a walk by 6 to 10 cm.
