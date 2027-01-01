@@ -59,6 +59,9 @@ pub struct Opening {
     pub top_m: f64,
 }
 
+/// So near a fire wall's middle a wall of the ship's own places stands against it.
+pub(super) const AGAINST_M: f64 = 1.2;
+
 /// A way through the fire wall that one of the ship's own places has: a town station's door.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Through {
@@ -250,8 +253,17 @@ impl Lowest {
     /// The openings of a strip's fire wall on plate `n`. A home's yard has its door beside the joint after its cell, toward its
     /// own hall: the fore row's in the fore wall of the next cell, the aft row's, turned half round, in the aft wall of the one
     /// before. Where a tram stops the strip has the same doors with no home there: from the stop you come into both halls. A lane goes
-    /// through whole, as wide as its path.
+    /// through whole, as wide as its path. With them the doors of the ship's own places that stand against the wall (`through`).
     pub fn openings(&self, strip: usize, side: Side, n: i64) -> Vec<Opening> {
+        let [z0, z1] = self.floor.plate(n).z;
+        let mut out = self.yard_openings(strip, side, n);
+        out.extend(self.through.iter().filter(|t| t.strip == strip && t.side == side).map(|t| t.opening).filter(|o| o.z[0] >= z0 - 1e-6 && o.z[1] <= z1 + 1e-6));
+        out.sort_by(|a, b| a.z[0].total_cmp(&b.z[0]));
+        out
+    }
+
+    /// Those of them that lead between a hall and the strip's yard: behind a stop's own door stand the stop's own walls.
+    pub(super) fn yard_openings(&self, strip: usize, side: Side, n: i64) -> Vec<Opening> {
         let [z0, z1] = self.floor.plate(n).z;
         let mut out = Vec::new();
         match self.under(n) {
@@ -269,8 +281,6 @@ impl Lowest {
                 }
             }
         }
-        out.extend(self.through.iter().filter(|t| t.strip == strip && t.side == side).map(|t| t.opening).filter(|o| o.z[0] >= z0 - 1e-6 && o.z[1] <= z1 + 1e-6));
-        out.sort_by(|a, b| a.z[0].total_cmp(&b.z[0]));
         out
     }
 
@@ -355,7 +365,6 @@ impl Lowest {
     /// The doors of the ship's own places down here that stand against a fire wall (a town station's), which the wall opens for:
     /// each place says where its door is, and nobody says it twice.
     pub fn open_for(&mut self, zones: &[ShipZone]) {
-        const AGAINST_M: f64 = 1.2;
         let mut through = Vec::new();
         for zone in zones.iter().filter(|z| (f64::from(z.origin.1) - self.y).abs() < 0.1) {
             for w in zone.body.walls.iter().filter(|w| (w.a.0 - w.b.0).abs() < 0.01) {

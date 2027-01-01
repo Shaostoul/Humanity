@@ -1,16 +1,20 @@
 //! ON FOOT OVER THE LOWEST FLOOR (2027-01-01, docs/design/ship-network.md step 1f): the line a person walks between two places down there, for the
 //! directions ("Guide me", route.rs). The floor is the same everywhere, halls and strips of pods by turns with a door in the fire
-//! wall at every home, so the way is arithmetic and nothing of it is kept: along a hall beside its road, across a strip by
+//! wall at every home, so the way is arithmetic and nothing of it is kept: along a hall beside its road or its fore wall, across a strip by
 //! the doors nearest to where you are or to where you go, and through a strip down its middle, a step aside of every pod that stands there:
 //! those of its two rows of homes reach its middle from both sides, each at its own place round the ring.
 
 use glam::Vec3;
 
 use super::kinds::Traffic;
-use super::lowest::{Lowest, Side, Under};
+use super::lowest::{Lowest, Side, Under, AGAINST_M};
 
 /// How far from a hall's aft edge people walk: beside the road's drain.
 const BESIDE_ROAD_M: f64 = 8.6;
+/// Between two places so near a hall's fore wall people walk along it, and how far from it: clear of the posts there, and outside the
+/// landing fields' line.
+const NEAR_WALL_M: f64 = 3.0;
+const BESIDE_WALL_M: f64 = 1.4;
 /// How far fore of a strip's middle: clear of a tram stop's foot, which reaches nearly there.
 const BESIDE_MIDDLE_M: f64 = 0.5;
 /// How far from a strip's middle where a pod stands on the other side: clear of the shelf at its side.
@@ -38,16 +42,31 @@ type At = (f64, f64);
 impl Lowest {
     /// The way on foot from `a` to `b`, both on this floor; none where no door leads there. `b` counted round the ring as near to `a` as it is.
     pub fn walk(&self, a: Vec3, b: Vec3) -> Option<Vec<Vec3>> {
-        let (from, to) = ((f64::from(a.x), f64::from(a.z)), (f64::from(b.x), f64::from(b.z)));
+        let (here, there) = ((f64::from(a.x), f64::from(a.z)), (f64::from(b.x), f64::from(b.z)));
+        // In a stop's own doorway you are on your way out of it, into the hall: no other way leads from there.
+        let (from, to) = (self.out_of_a_stops_door(here), self.out_of_a_stops_door(there));
+        // (And who is between that step and somebody there goes straight on to them.)
+        if there != to && (here.0 - there.0).abs() <= (to.0 - there.0).abs() && (here.1 - there.1).abs() < IN_ITS_WAY_M {
+            return Some(vec![a, b]);
+        }
         // The first wall and the last one also by the doors nearest to where you are and where you go; not on a long walk, where it is a few
         // metres in a thousand and work for every wall between.
         let ends = [(false, false), (true, false), (false, true), (true, true)];
         let tries = if self.space(from.0).abs_diff(self.space(to.0)) <= NEAR_WALLS { &ends[..] } else { &ends[..1] };
         let ways = [from.1, to.1].into_iter().flat_map(|z| self.crossings(z)).flat_map(|z| tries.iter().map(move |e| (z, *e))).filter_map(|(z, e)| self.by_doors_at(from, to, z, e));
         let way = ways.min_by(|p, q| long(p).total_cmp(&long(q)))?;
-        let mut out: Vec<Vec3> = way.into_iter().map(|(x, z)| Vec3::new(x as f32, self.y as f32, z as f32)).collect();
+        let way = std::iter::once(here).chain(way).chain([there]);
+        let mut out: Vec<Vec3> = way.map(|(x, z)| Vec3::new(x as f32, self.y as f32, z as f32)).collect();
         out.dedup_by(|q, p| q.distance(*p) < 0.02);
         Some(out)
+    }
+
+    /// Where `p` is, or, between a stop's own door and the fire wall it stands against, the step past that wall.
+    fn out_of_a_stops_door(&self, p: At) -> At {
+        let space = self.space(p.0);
+        let its = |side: Side| (self.wall_x(space / 2, side) - p.0).abs() < AGAINST_M;
+        let door = self.through.iter().find(|t| space == t.strip * 2 + 1 && its(t.side) && (t.opening.z[0]..=t.opening.z[1]).contains(&p.1));
+        door.map_or(p, |t| (self.wall_x(t.strip, t.side) + if t.side == Side::Aft { STEP_M } else { -STEP_M }, p.1))
     }
 
     /// Where somebody at `z` may cross halls and strips: right there, where their plate meets the next ones (the doors of the homes on both
@@ -95,7 +114,10 @@ impl Lowest {
         if space % 2 == 1 && (to.1 - from.1).abs() > 0.6 && (far || !self.open_yard(space / 2, from, to)) {
             self.past_the_pods(space / 2, out, from.1, to.1);
         } else if far && space % 2 == 0 {
-            let x = self.halls[space / 2][1] - BESIDE_ROAD_M;
+            let [fore, aft] = self.halls[space / 2];
+            // (The last hall is turned half round: its road is at its fore wall.)
+            let along_the_wall = space / 2 + 1 < self.halls.len() && from.0.max(to.0) < fore + NEAR_WALL_M;
+            let x = if along_the_wall { fore + BESIDE_WALL_M } else { aft - BESIDE_ROAD_M };
             out.extend([(x, from.1), (x, to.1)]);
         }
         out.push(to);
@@ -164,7 +186,7 @@ impl Lowest {
                 continue;
             }
             let lane = matches!(self.under(k), Under::Lane { .. });
-            for o in self.openings(strip, side, k).into_iter().filter(|o| o.sill_m < 0.3) {
+            for o in self.yard_openings(strip, side, k).into_iter().filter(|o| o.sill_m < 0.3) {
                 let (lo, hi) = if lane { (o.z[0] + feet.unwrap_or(0.0) + 0.8, o.z[1] - 0.8) } else { ((o.z[0] + o.z[1]) * 0.5, (o.z[0] + o.z[1]) * 0.5) };
                 let at = z.clamp(lo, hi);
                 if best.is_none_or(|b| (at - z).abs() < (b - z).abs()) {
