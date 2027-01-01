@@ -27,6 +27,11 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, a newcomer's first hour (branch claude/newcomer-waits)
+- A message written too soon after joining, or right after another, is no longer "Not sent": under it stands "Sends by itself in 42 s", and it goes then.
+- Who stands in line for the shared world on the website keeps the place for an hour while the app downloads. Nobody has to be there within two minutes any more.
+- Docs: `docs/user/` on the chat's first minute and the line for the shared world, `docs/admin/` on Server Settings, Waiting line (one more number).
+
 ### 2027-01-01, the ship hangs still on the Maps page (branch claude/still-map)
 - On Maps the whole ship stands still in the view and its rings turn. Before, your home stood still and the ship and the Sun went round it every 97 seconds.
 - After you drag the map or press "Stop following" near the ship, the view stays beside the ship as it flies, instead of losing it.

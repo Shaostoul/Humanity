@@ -1,6 +1,6 @@
 // The line for the shared world, on the website's Game page (2026-12-23, docs/design/flood-defense.md section 15;
 // the desktop app's: src/gui/world_line.rs, whose words and rules these are). The game runs in the desktop app, so
-// here a person can take a place in line, watch it move while the app downloads, and be told when it is their turn:
+// here a person can take a place in line, watch it move while the app downloads, and be told when they are next:
 // the place belongs to their account, and the app they open then goes in with it.
 //
 // Asked of the server that serves this page: POST /api/world-line once, signed with the account's key, then
@@ -11,7 +11,7 @@
 
   const KEPT = 'humanity_world_line';
 
-  /** What the server says of a place: { kind: 'line' | 'turn' | 'in' | 'full' | 'closed' | 'verified' | 'let_in', ... }, or null for words this page
+  /** What the server says of a place: { kind: 'line' | 'next' | 'turn' | 'in' | 'full' | 'closed' | 'verified' | 'let_in', ... }, or null for words this page
    *  does not know. */
   function read(v) {
     if (!v) return null;
@@ -20,6 +20,7 @@
     if (v.closed === true) return { kind: 'closed', until: String(v.until || '') };
     if (v.verified_only === true) return { kind: 'verified', owner: String(v.owner || ''), asked: v.asked === true, days: Number(v.days) || 0 };
     if (v.let_in === true) return { kind: 'let_in' };
+    if (v.next === true) return { kind: 'next', seconds: Number(v.seconds) || 0, again: Math.max(Number(v.again_s) || 0, 5) };
     if (v.turn === true) return { kind: 'turn', seconds: Number(v.seconds) || 0, again: Math.min(Number(v.seconds) || 0, 10) + 1 };
     if (!Number.isInteger(v.place) || !Number.isInteger(v.of)) return null;
     const m = Array.isArray(v.minutes) && v.minutes.length === 2 ? v.minutes : null;
@@ -82,6 +83,10 @@
         // On a server where friends go ahead: that one did bring them, or that one can (from the app: the game runs there).
         if (now.friend !== null) parts.push(el('p', '', t(now.friend ? 'line.friend_ahead' : 'line.friend_may')));
         parts.push(el('p', '', t('line.web_meanwhile')), button('line.leave', leave));
+      } else if (kind === 'next') {
+        // No seat is held for them while the app downloads (src/relay/world_line.rs `getting_app`).
+        parts.push(el('strong', '', t('line.next_title')), el('p', '', t('line.next_body')), el('p', '', i18n.tn('line.next_kept', Math.max(Math.round((until - Date.now()) / 60000), 1))),
+          button('line.leave', leave));
       } else if (kind === 'turn') {
         const s = Math.max(Math.round((until - Date.now()) / 1000), 0);
         parts.push(el('strong', '', t('line.turn_title')), el('p', '', t('line.turn_left', { time: Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') })), el('p', '', t('line.web_turn')), button('line.leave', leave));
@@ -136,9 +141,9 @@
         now = null;
       } else if (now.kind === 'verified' || now.kind === 'let_in') {
         keep('');
-      } else if (now.kind === 'turn') {
+      } else if (now.kind === 'turn' || now.kind === 'next') {
         until = Date.now() + now.seconds * 1000;
-        if (was !== 'turn') ring();
+        if (was !== now.kind) ring(now.kind);
       }
       plan(now && now.again);
       draw();
@@ -148,19 +153,19 @@
       if (ticket && seconds) timer = setTimeout(ask, seconds * 1000);
     }
     /** Their turn: a sound, and the browser's own notice when the person allowed those. */
-    function ring() {
+    function ring(kind) {
       const a = new Audio('/assets/audio/ui/notification.ogg');
       const p = a.play();
       if (p && p.catch) p.catch(function () { /* the browser allows no sound before a click on the page */ });
       if (window.Notification && Notification.permission === 'granted') {
-        new Notification(t('line.turn_title'), { body: t('line.web_turn'), icon: '/favicon.png', tag: 'world-line' });
+        new Notification(t(kind === 'next' ? 'line.next_title' : 'line.turn_title'), { body: t(kind === 'next' ? 'line.next_body' : 'line.web_turn'), icon: '/favicon.png', tag: 'world-line' });
       }
     }
     async function ask() {
       try {
         const r = await fetch('/api/world-line?ticket=' + ticket);
         if (r.status === 404) {
-          said = t(now && now.kind === 'turn' ? 'line.out_missed' : 'line.web_gone');
+          said = t(now && now.kind === 'turn' ? 'line.out_missed' : now && now.kind === 'next' ? 'line.next_over' : 'line.web_gone');
           keep('');
           now = null;
           draw();
@@ -175,7 +180,7 @@
       // Asked for here, on a click, and only from somebody who wants to be told.
       if (window.Notification && Notification.permission === 'default') Notification.requestPermission();
       try {
-        const r = await fetch('/api/world-line', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(auth) });
+        const r = await fetch('/api/world-line', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ getting_app: true }, auth)) });
         if (r.ok) { hear(await r.json()); return; }
         said = r.status === 503 ? t('line.out_full') : t('line.web_no_answer');
       } catch (e) { said = t('line.web_no_answer'); }

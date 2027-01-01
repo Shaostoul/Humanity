@@ -34,6 +34,7 @@ test("a place and a time are said as the desktop app says them", () => {
     assert.equal(L.timeWords(i18n, m), says);
   }
   assert.equal(L.read({ place: 2, of: 3, minutes: null, why: 'address' }).address, true);
+  assert.deepEqual(L.read({ next: true, seconds: 3600, again_s: 60, ticket: 'ab' }), { kind: 'next', seconds: 3600, again: 60 });
   assert.deepEqual(L.read({ turn: true, seconds: 120 }), { kind: 'turn', seconds: 120, again: 11 });
   assert.deepEqual(L.read({ closed: true, until: '2027-01-01' }), { kind: 'closed', until: '2027-01-01' });
   assert.deepEqual(L.read({ verified_only: true, owner: 'Olive', asked: false, days: 30, message: '...' }), { kind: 'verified', owner: 'Olive', asked: false, days: 30 });
@@ -50,7 +51,7 @@ const MOCK = `(() => {
   window.fetch = (u, i) => {
     const at = String(u && u.url || u).replace(location.origin, '');
     if (!at.startsWith('/api/world-line')) return real(u, i);
-    window.asked.push(((i && i.method) || 'GET') + ' ' + at + (i && i.body ? ' ' + JSON.parse(i.body).sig : ''));
+    window.asked.push(((i && i.method) || 'GET') + ' ' + at + (i && i.body ? ' ' + JSON.parse(i.body).sig + (JSON.parse(i.body).getting_app ? ' getting the app' : '') : ''));
     const [status, v] = window.answers.shift() || [500, {}];
     return Promise.resolve(new Response(status === 204 ? null : JSON.stringify(v), { status }));
   };
@@ -102,7 +103,7 @@ test('a place is taken, moves, and becomes a turn; a missed turn and leaving are
   assert.ok((await card()).includes(EN.time_unknown));
   await until(EN.turn_title);
   assert.equal(await run(() => window.rang), 1, 'one sound for a turn');
-  assert.deepEqual(await run(() => window.asked), ['POST /api/world-line s world_line', 'GET /api/world-line?ticket=' + id]);
+  assert.deepEqual(await run(() => window.asked), ['POST /api/world-line s world_line getting the app', 'GET /api/world-line?ticket=' + id]);
   await until(EN.out_missed);
 
   await press(EN.stand, [[200, { place: 3, of: 4, again_s: 60, minutes: [20, 45], why: 'address', friend: false, ticket: id }], [204, {}]]);
@@ -115,6 +116,18 @@ test('a place is taken, moves, and becomes a turn; a missed turn and leaving are
   // The month's traffic is nearly used up (src/relay/traffic.rs): nobody new, and until when.
   await press(EN.stand, [[200, { closed: true, until: '2027-01-01', message: '...' }]]);
   await until(fill(EN.out_closed, { date: '1 January 2027' }));
+});
+
+// Whoever still downloads the app is next, and told for how long (BUG-NEW-2, src/relay/world_line.rs `getting_app`).
+test('whoever still downloads the app keeps their place at the front', { skip }, async () => {
+  const { run, until, press } = await avatarPage();
+  const id = 'cd'.repeat(16);
+  await until(EN.stand);
+  await press(EN.stand, [[200, { next: true, seconds: 3600, again_s: 5, ticket: id }], [404, {}]]);
+  const said = await until(EN.next_title);
+  assert.ok(said.includes(EN.next_body) && said.includes(fill(EN.next_kept.other, { n: 60 })) && said.includes(EN.leave), said);
+  assert.equal(await run(() => window.rang), 1, 'one sound');
+  await until(EN.next_over);
 });
 
 // For verified people only: somebody says where they found the server, and reads first who will see that and for how long. What they wrote

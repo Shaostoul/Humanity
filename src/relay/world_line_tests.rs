@@ -196,6 +196,65 @@ fn a_turn_is_held_and_then_goes_to_the_next() {
     assert!(l.ask_again(&ada, secs(t0, 330)).is_none(), "two turns missed");
 }
 
+/// WHOEVER STILL GETS THE APP HOLDS NO SEAT, AND IS NEXT ONCE IT RUNS (BUG-NEW-2, 2027-01-01). The website told people to
+/// stand in line while the app downloads, and with an empty line gave them a turn of two minutes at once, gone long
+/// before 750 MB are there. Now whoever stands there is told they are next and for how long, the others go in past them,
+/// and when their app asks they go in ahead of everybody who came after them.
+#[test]
+fn whoever_still_gets_the_app_holds_no_seat_and_is_next_once_it_runs() {
+    let t0 = Instant::now();
+    let mut l = line(5, 100, t0);
+    fill(&mut l, 4, t0);
+    let next = |answer: Answer| match answer {
+        Answer::Next { seconds, ticket, .. } => (seconds, ticket),
+        other => panic!("not next: {other:?}"),
+    };
+    let (kept, slow) = next(l.ask_from("slow", "slow's", Tier::New, true, t0));
+    assert_eq!(kept, 3_600);
+    assert_eq!(l.enter("ben", "ben's", Tier::New, t0), Answer::In, "the one free place is not held for somebody who cannot come yet");
+    assert_eq!(place(l.ask_again(&slow, secs(t0, 60)).unwrap()).place, 1, "it is full, and they are first in line");
+    assert_eq!(place(new(&mut l, "cy", "cy's", secs(t0, 60))).place, 2);
+    // The time runs from when it was their turn first, however often they ask, and without the page too.
+    a_second(&mut l, &["in0"], secs(t0, 600));
+    assert_eq!(next(l.ask_from("slow", "slow's", Tier::New, true, secs(t0, 600))).0, 3_000);
+    assert_eq!(l.enter("dora", "dora's", Tier::New, secs(t0, 600)), Answer::In);
+    assert_eq!(place(new(&mut l, "cy", "cy's", secs(t0, 601))).place, 2);
+    // Their app runs while the world is full: the next free place is theirs, not cy's, who came later.
+    assert!(matches!(l.enter("slow", "slow's", Tier::New, secs(t0, 602)), Answer::Wait { .. }));
+    a_second(&mut l, &["in1"], secs(t0, 603));
+    assert!(matches!(new(&mut l, "cy", "cy's", secs(t0, 603)), Answer::Wait { .. }));
+    assert_eq!(l.enter("slow", "slow's", Tier::New, secs(t0, 604)), Answer::In);
+    // Somebody whose app has asked is given a turn as before, whatever the website asks afterwards.
+    a_second(&mut l, &["in2"], secs(t0, 605));
+    assert!(matches!(l.ask_from("cy", "cy's", Tier::New, true, secs(t0, 606)), Answer::Turn { .. }));
+}
+
+/// NOBODY CAN BLOCK THE WORLD BY STANDING IN LINE WITHOUT THE APP: forty who never come, from forty addresses, in front of everybody. Every free
+/// place goes to whoever comes with the app, nobody in the world is put out for doing nothing, no connection is
+/// kept for the forty, and after an hour they are gone.
+#[test]
+fn nobody_can_block_the_world_by_standing_in_line_without_the_app() {
+    let t0 = Instant::now();
+    let mut l = line(20, 100, t0);
+    fill(&mut l, 10, t0);
+    for i in 0..40 {
+        assert!(matches!(l.ask_from(&format!("bot{i}"), &format!("far{i}"), Tier::New, true, t0), Answer::Next { .. }));
+    }
+    assert_eq!((l.connections().0, l.turns.len()), (0, 0));
+    assert!(a_second(&mut l, &[], secs(t0, 1_700)).is_empty(), "nobody waits who could go in");
+    for i in 0..10 {
+        assert_eq!(l.enter(&format!("real{i}"), &format!("real{i}'s"), Tier::New, secs(t0, 1_701)), Answer::In, "{i}");
+    }
+    let places = l.places();
+    let mut after = line(21, 100, t0);
+    after.restore(&places, secs(t0, 1_702));
+    assert!(matches!(after.ask_from("bot0", "far0", Tier::New, true, secs(t0, 1_702)), Answer::Next { .. }), "a restart does not give them a turn");
+    assert_eq!(l.status()["waiting"], 0);
+    assert_eq!(l.status()["getting_app"], 40);
+    a_second(&mut l, &[], secs(t0, 3_601));
+    assert!(l.waiting.is_empty(), "{} are still there", l.waiting.len());
+}
+
 /// WHO GOES AHEAD IS THE OWNER'S TO SAY. As shipped a moderator goes in at once, over the limit, and a member waits
 /// like anybody; with the settings turned round the moderator waits and the member stands before the others.
 #[test]
@@ -422,6 +481,7 @@ async fn standing_in_line_is_signed_for() {
     let (ada, asked) = ask(1, PURPOSE);
     let told = asked.await.expect("a place").0;
     assert_eq!((told["place"].clone(), told["of"].clone(), told["why"].clone(), told["minutes"].clone()), (json!(1), json!(1), json!("full"), Value::Null));
+    assert!(!state.line().waiting[&key_id(&ada)].getting_app, "an app that asks is there");
     let ticket = |t: &str| Query(serde_json::from_value(json!({ "ticket": t })).unwrap());
     let hers = told["ticket"].as_str().unwrap().to_string();
     assert_eq!(ask_again(State(state.clone()), ticket(&hers)).await.expect("her place").0["place"], 1);
