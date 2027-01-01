@@ -326,7 +326,7 @@ pub(crate) fn run(state: &mut EngineState) {
         state.marks.living.none(&mut state.effects.player);
         return;
     }
-    let now_s = humanity_systems::time::elapsed_now(&state.data_store);
+    let now_s = clock_s(state);
     let at_rest = Frames::now(state);
     let (eye, body) = (at_rest.eye, &at_rest.body);
     let [wet, hollows, snow, _] = state.camera.cover[0];
@@ -471,6 +471,11 @@ pub(crate) fn run(state: &mut EngineState) {
         Some(ship) => along_the_lines(state, &ship, now_s),
         None => state.marks.living.none(&mut state.effects.player),
     }
+}
+
+/// The clock prints fade by and grass stands up by: real seconds, since somebody watches them (tests/game_clock_lint.rs).
+fn clock_s(state: &EngineState) -> f64 {
+    state.start_time.elapsed().as_secs_f64()
 }
 
 /// The ship's day, counted on from its first, with its fraction.

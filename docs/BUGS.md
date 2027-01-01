@@ -350,6 +350,19 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-NEW-2: Messages gone in a blink in the shared world, and no swing at home after one there (fixed 2026-12-31)
+
+**Seen:** in the code, going through everything that reads the world's clock. "Nothing in reach", what a swing did, what you collected and what an ability
+did were to stay for 3 or 4 seconds of the world's clock: in the shared world, which goes 72 times as fast, that is a twentieth of a second. The 0.8
+seconds between two swings were 0.01 there. And that clock leaps back when you come home from the shared world, so whoever had swung a weapon there
+could not swing one at home again until the app was closed. Footprints were gone and trodden grass stood up within seconds there, and the word that somebody teaches you
+was gone in under two.
+
+**Fix:** they run on real seconds (`src/engine/frame_settles.rs`, `src/engine/marks.rs`, `crates/humanity-systems/src/skills/quality.rs`), and "Your next crew meal is
+ready in" says how long you will wait, not how long the world will. Test: `tests/game_clock_lint.rs` holds the list of files that may read the world's clock, each
+with its reason, so a new one is thought about; `a_wait_is_said_in_real_time`, `a_teacher_s_line_stays_as_long_in_a_fast_world`. Design: docs/design/game-clock.md
+section 5.
+
 ## BUG-NEW: A connection that died quietly still looked connected, on both sides (fixed 2026-12-31)
 
 **Seen:** the operator's app lost united-humanity.us three times in four days and was back within a second each time, because the line said so (os error 10054,

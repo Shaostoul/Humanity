@@ -27,6 +27,10 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-31, what you watch runs on real seconds (branch claude/still-there)
+- Messages after a swing, a catch or an ability stay 3 to 4 real seconds in the shared world too, and "Your next crew meal is ready in" says real time. For
+  any guide that says how long those take. docs/design/game-clock.md section 5.
+
 ### 2026-12-31, a connection that died quietly is noticed (branch claude/still-there)
 - Two new settings in data/server-config.json, `quiet_ask_secs` and `quiet_answer_secs` (60 and 60): for the guides on running a server, and on putting one
   behind a service that closes quiet connections (lower the first). docs/design/flood-defense.md section 25.

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2935 Rust files (1,266,445 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,397 lines) under `web/`.
+2935 Rust files (1,266,485 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,397 lines) under `web/`.
 
 ## Folders
 
@@ -709,7 +709,7 @@
 - `stores.rs` (180): THE SHIP'S STORES (2026-12-24, docs/design/ship-stores.md): what a home's stores hatch gives out and takes back. Main items: Shelf, Stores, take, give_back, give_back_from_home, FILE, KEY.
 - `surface_move.rs` (674): THE PLAYER'S MOVEMENT MODEL on a planetary surface (v0.1109): which of the two control laws is running this frame, and the radial (vertical) motion each one produces. Main items: MoveMode, RadialStep, split_wish, carry_gated_radial, carry_walk_factor, radial_step, rest_height, walk_rest (+5 more).
 - `surface_walk.rs` (463): Planetary surface FPS math (task #76 increment 1) - pure helpers for the surface-oriented camera and the stand/walk ground clamp. Main items: VerticalStep, walk_ground_radius, rest_radius, clamp_above_ground, settle_radius, vertical_step, LOD_CLEARANCE_M, DRAWN_CLEARANCE_M (+5 more).
-- `time.rs` (1053): Time system, day/night cycle, seasons, and sun position. Main items: Season, GameTime, HostClock, TimeSystem, request_restore_elapsed, elapsed_now, clamp_time_speed, clamp_hours_per_day (+39 more).
+- `time.rs` (1071): Time system, day/night cycle, seasons, and sun position. Main items: Season, GameTime, HostClock, TimeSystem, request_restore_elapsed, elapsed_now, clamp_time_speed, clamp_hours_per_day (+40 more).
 - `transportation.rs` (93): Transportation system, advances `CargoVehicle.progress` toward 1.0 at `speed_per_day` rate. Main items: TransportationData, TransportationSystem.
 - `treatment.rs` (208): Medical items: what the Inventory's Use button does (BUG-162, 2026-10-05). Main items: Treatment, Treatments, Outcome, has_use, request_use, take_request, carries_any, apply (+1 more).
 - `waste.rs` (108): Waste management system, accumulates waste from `WasteSource` entities into `WasteAccumulator` entities (rooms, bins, dumpsters). Main items: WasteData, WasteSystem.
@@ -844,8 +844,8 @@
 
 ## crates/humanity-systems/src/skills/
 
-- `mod.rs` (685): Skill progression: learn by doing the real procedure, named stages, no cap. Main items: StageStep, SkillDef, Practice, SkillProgress, PlayerSkills, SkillRegistry, SkillXPEvent, SkillSystem (+13 more).
-- `quality.rs` (541): Practice quality (skills rung 2, 2026-11-15): docs/design/skills.md section 3, "What counts as practice", points 3 and 4, approved by the operator on 2026-11-14. Main items: LearningMode, Variety, GuideHelp, MentorHelp, LevelRules, Reading, PracticeQuality, Helper (+21 more).
+- `mod.rs` (686): Skill progression: learn by doing the real procedure, named stages, no cap. Main items: StageStep, SkillDef, Practice, SkillProgress, PlayerSkills, SkillRegistry, SkillXPEvent, SkillSystem (+13 more).
+- `quality.rs` (544): Practice quality (skills rung 2, 2026-11-15): docs/design/skills.md section 3, "What counts as practice", points 3 and 4, approved by the operator on 2026-11-14. Main items: LearningMode, Variety, GuideHelp, MentorHelp, LevelRules, Reading, PracticeQuality, Helper (+21 more).
 - tests: `quality_tests.rs`, `skill_tests.rs`, `statement_review_tests.rs`
 
 ## crates/humanity-systems/src/vehicles/
@@ -1060,7 +1060,7 @@
 - `frame_prelude.rs` (58): The names every frame stage uses (the file-size split, step 1, 2026-11-14, docs/design/crate-split.md "The file-size split").
 - `frame_probe_hold.rs` (76): The probe hold (the headless sim runner, increment 4, 2026-11-15), split out of frame_particles.rs: a scripted camera park re-asserting its pose after the movement integrator. Main items: run.
 - `frame_save_editor.rs` (539): Saving and the construction editor (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: paid machines removed since the last frame, the showroom's stage,... Main items: run.
-- `frame_settles.rs` (574): Settling the world's state into the GUI (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the ECS and data store bridged into `GuiState`, the collect n... Main items: run, settle_health.
+- `frame_settles.rs` (569): Settling the world's state into the GUI (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the ECS and data store bridged into `GuiState`, the collect n... Main items: run, settle_health.
 - `frame_shells.rs` (923): A planet's SHELLS: the cloud deck and the atmosphere dome, built once per frame for any body large enough on screen to be worth them, and pushed into the transparent celestial list in the order the... Main items: ShellState, ShellView, push_planet_shells.
 - `frame_sim_requests.rs` (351): The GUI's requests carried into the systems' channels (the headless sim runner's increment 3, 2026-11-15; docs/design/headless-sim-runner.md). Main items: carry.
 - `frame_sim.rs` (222): One step of the world from the simulation's parts (the headless sim runner, increments 2 and 3, 2026-11-15; docs/design/headless-sim-runner.md). Main items: FrameClock, BodyPlace, SimParts, real_step_for, bridges_slice, systems_slice.
@@ -1146,7 +1146,7 @@
 - `map_suns.rs` (248): THE PEOPLE ON THE TOWN SQUARE'S FLOOR MAP, each a small sun over it (docs/design/ship-homes-and-logistics.md section 10.4, 2026-12-23). Main items: MapSuns, hear, tick.
 - `map_tiles.rs` (375): PLAN TILES (Maps increment 3, docs/design/maps-zoom-to-anything.md 5.7, "Plan tiles for multi-kilometre ships"): the Maps page's straight-down plan of a level is drawn from tiles rendered once from... Main items: PlanItem, MapTilesGpu, plan_items, dirty_rects, touched, to_evict, frame, tile_to_bake (+3 more).
 - `map_view.rs` (316): The Maps page's WORLD layer (Maps increment 1, docs/design/maps-zoom-to-anything.md 5.2 and 5.6): the real world rendered from the map's camera, so the ship on the map is the real ship, every mesh... Main items: Target, MapViewGpu, render_camera, frame, world_layer_due.
-- `marks.rs` (644): WHAT MARKS A SURFACE (2026-12-23, docs/design/surface-marks.md): the prints people leave, the scorch under a fire, the wear a place has by its data, the glowing stones in the ship's sidewalks and t... Main items: FeetRules, Step, Lies, Marks, Frames, run, days, FOLDER (+3 more).
+- `marks.rs` (649): WHAT MARKS A SURFACE (2026-12-23, docs/design/surface-marks.md): the prints people leave, the scorch under a fire, the wear a place has by its data, the glowing stones in the ship's sidewalks and t... Main items: FeetRules, Step, Lies, Marks, Frames, run, days, FOLDER (+3 more).
 - `medbay.rs` (26): The medbay's engine half (2026-11-21, the operator's call on botulism; systems::medbay). Main items: is_medbay, publish, PAGE.
 - `member_rows.rs` (743): Who is on the server, as far as this app asked (2026-12-24, relay/handlers/member_list.rs, docs/design/flood-defense.md section 19). Main items: Row, For, Members, Unnamed, id_of, signed_in, on_members, on_members_of (+20 more).
 - `mess_hall.rs` (219): THE MESS HALL SERVES (ship homes increment 6, lane 1D, docs/design/ship-homes-increment-6-plan.md 3.8): E at the mess hall's serving counter opens its card, which offers a free crew meal and drinki... Main items: Counter, Meal, walk_to_counter, card_offers_meal, nearest_counter_m, take_meal, fill_bottles, take_meal_at (+3 more).

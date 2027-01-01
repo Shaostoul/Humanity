@@ -276,8 +276,10 @@ Settings > ADMIN > Shared world clock or the web Game Admin window
 - **Outside writers use the request channels**, never the DataStore copy.
 - **The clock is never jumped to make time pass.** Sleep runs the clock fast; time away moves the
   systems' stamps. A jump skips what happens in between.
-- **Motion a player watches stays on real seconds** (walking, a summoned vehicle's drive). Test:
-  `vehicles::transit_tests::a_summoned_vehicle_drives_at_its_real_speed_whatever_the_clock_speed`.
+- **What a player watches, reads or waits out with a finger on a key stays on real seconds** (walking, a summoned vehicle's drive, a
+  message on the screen, the time between two swings, grass standing up behind a foot, a footprint drying). What the world does runs on its
+  clock. The files of the app that read the world's clock stand in `tests/game_clock_lint.rs` with what each reads it for; a new one fails there.
+  Tests: that lint, and `vehicles::transit_tests::a_summoned_vehicle_drives_at_its_real_speed_whatever_the_clock_speed`.
 - **In a shared world the host's clock, speed and calendar win**, and every jump is recorded for
   absolute stamps. Tests: `the_host_clock_wins_while_joined`,
   `the_host_speed_comes_with_the_host_clock`, `the_host_calendar_comes_with_the_host_clock`,

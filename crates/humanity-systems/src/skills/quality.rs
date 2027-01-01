@@ -384,6 +384,8 @@ pub struct Attempt<'a> {
     pub now: f64,
     /// Game seconds in one day (crate::time::GameTime::seconds_per_day).
     pub day_s: f64,
+    /// The world's seconds in one real second: a line on the screen stays as long in a fast world.
+    pub speed: f64,
     /// The verb's own `full_attempts` (data/skills/practice.json), when it sets one.
     pub full_override: Option<u32>,
 }
@@ -455,7 +457,7 @@ impl PracticeMemory {
                     skill: a.skill.to_string(),
                     stage: stage.clone(),
                     multiplier: m.multiplier.max(1.0),
-                    until: a.now + m.shown_s.max(0.0),
+                    until: a.now + m.shown_s.max(0.0) * a.speed.max(1.0),
                 });
             }
         }
@@ -522,6 +524,7 @@ pub struct Context<'a> {
     pub helpers: Vec<Helper>,
     pub now: f64,
     pub day_s: f64,
+    pub speed: f64,
 }
 
 impl<'a> Context<'a> {
@@ -531,10 +534,10 @@ impl<'a> Context<'a> {
         let mode = mode_of(data);
         let rules = quality.map(|q| q.rules(mode)).unwrap_or_default();
         let helpers = data.get::<std::sync::Mutex<Vec<Helper>>>(HELPERS_KEY).and_then(|m| m.lock().ok().map(|h| h.clone())).unwrap_or_default();
-        let (now, day_s) = data
+        let (now, day_s, speed) = data
             .get::<std::sync::Mutex<crate::time::GameTime>>("game_time")
-            .and_then(|m| m.lock().ok().map(|g| (g.elapsed_seconds, g.seconds_per_day())))
-            .unwrap_or((0.0, 24.0 * HOUR_S));
-        Self { quality, mode, rules, helpers, now, day_s }
+            .and_then(|m| m.lock().ok().map(|g| (g.elapsed_seconds, g.seconds_per_day(), f64::from(g.time_scale))))
+            .unwrap_or((0.0, 24.0 * HOUR_S, 1.0));
+        Self { quality, mode, rules, helpers, now, day_s, speed }
     }
 }
