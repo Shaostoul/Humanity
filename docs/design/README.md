@@ -225,6 +225,8 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Death and your pack](death-and-your-pack.md)
 - [Respawn and revival: the field lifeline, Hardcore's costs, and magic](respawn-and-revival.md)
 - [Creatures and combat: damage, hits, death, loot and creature behaviour as built](creatures-and-combat.md)
+- [AI rooms: a public chat room for each AI that works on HumanityOS (a plan)](ai-rooms.md)
+- [Combat on two rings: a range on the front ring, a fight on the back ring (a plan, in pieces of one pull request each)](combat-on-two-rings.md)
 - [Alien invasions: endless attackers from data, an attack from first warning to clean-up, other forms of existence, and raids on derelict stations (direction decided 2026-12-22)](alien-invasions.md)
 - [Drills: practice for a fire, a power failure, an air leak or an attack, where nothing is really damaged (a plan)](drills.md)
 - [Detection & sensing -- multi-modal "seeing" (sight / RF / smell / sound / seismic)](detection-sensing.md)
