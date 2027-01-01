@@ -10,7 +10,7 @@ never code). Everything here runs on Linux with Node alone.
 | Language | File | State |
 |---|---|---|
 | Simplified Chinese | `data/i18n/zh.json`, `data/i18n/zh/` | Complete but for what English gained this week. Keep it so |
-| Spanish | `data/i18n/es.json`, `data/i18n/es/` | Complete on December 29, 2026: the app, the website, the guides, Help and the dictionary. No Spanish speaker has read it |
+| Spanish | `data/i18n/es.json`, `data/i18n/es/` | Complete on December 30, 2026: the app, the website, the guides, Help and the dictionary. No Spanish speaker has read it |
 | French | `data/i18n/fr.json`, `data/i18n/fr/` | The starter set but for its first aid part. No speaker has read it |
 | Russian | `data/i18n/ru.json`, `data/i18n/ru/` | The first hours and the home are in Russian. No speaker has read it |
 | Japanese | `data/i18n/ja.json`, `data/i18n/ja/` | The first hours and the home are in Japanese. No speaker has read it |
