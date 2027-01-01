@@ -39,36 +39,7 @@ function make() {
   const bound = coat.points.map((q) => point(q.p, [...q.w])), at = (v) => coat.points[v].p;
 
   // ── The cloth ──
-  const known = new Map();
-  const corner = (v, uv) => { const k = `${v}:${uv[0].toFixed(4)}:${uv[1].toFixed(4)}`; if (!known.has(k)) known.set(k, draw(bound[v], uv)); return known.get(k); };
-  const turn = (p) => C.turnOf(p) / (2 * Math.PI) + 0.5;
-  const arm = ['L', 'R'].map((s) => ({ a: joint(`upperarm01.${s}`), b: joint(`lowerarm01.${s}`), c: joint(`wrist.${s}`) }));
-  /** A place on a sleeve: once round it from below (both arms alike), and metres down it. */
-  const down = (p) => {
-    const m = arm[p[0] > 0 ? 0 : 1], first = norm(sub(m.b, m.a)), second = norm(sub(m.c, m.b)), long = len(sub(m.b, m.a)), t = dot(sub(p, m.b), second);
-    const along = norm(add(mul(first, smooth(0.5 - t / 0.08)), mul(second, smooth(0.5 + t / 0.08)))), from = t < 0 ? add(m.a, mul(first, dot(sub(p, m.a), first))) : add(m.b, mul(second, t));
-    const r = sub(p, from), up = norm(sub([0, 1, 0], mul(along, along[1]))), ahead = cross(along, up), front = ahead[2] < 0 ? mul(ahead, -1) : ahead;
-    return [Math.atan2(dot(r, front), dot(r, up)) / (2 * Math.PI) + 0.5, t < 0 ? dot(sub(p, m.a), first) : long + t];
-  };
-  const sewn = (t, part) => {
-    const uv = t.map((v) => (part === 'body' ? [turn(at(v)), (HIGH - at(v)[1]) / (HIGH - C.HEM)] : (([u, m]) => [u, m / ARM])(down(at(v)))));
-    // (Round the back of it, or under the arm, the picture begins again: it is painted a little past both ends.)
-    const most = Math.max(...uv.map((x) => x[0]));
-    for (const x of uv) if (most - x[0] > 0.5) x[0] += 1;
-    if (Math.max(...uv.map((x) => x[0])) > 1.031) for (const x of uv) x[0] = Math.min(x[0], 1.031);
-    faces.push({ part, t: t.map((v, i) => corner(v, uvOf(part, uv[i][0], uv[i][1]))) });
-  };
-  for (const { t, part } of coat.tris) sewn(t, part === 'trunk' ? 'body' : 'sleeve');
-  const rows = (list, each) => { for (let r = 1; r < list.length; r++) for (let i = 0, n = list[0].length; i < n; i++) { const a = list[r - 1][i], b = list[r - 1][(i + 1) % n], c = list[r][i], d = list[r][(i + 1) % n]; each([b, a, c], r); each([b, c, d], r); } };
-  const solid = coat.tris.map((x) => x.t);
-  rows(coat.skirt, (t) => { sewn(t, 'body'); solid.push(t); });
-  rows([coat.skirt.at(-1), ...coat.lips.waist], (t) => sewn(t, 'body'));
-  for (const side of ['left', 'right']) rows([coat.loops[side], ...coat.lips[side]], (t) => sewn(t, 'sleeve'));
-  {
-    const n = coat.collar[0].length, d = coat.collar.map((row, r) => Array.from({ length: n + 1 }, (_, i) => draw(bound[row[i % n]], uvOf('collar', i / n, r / (coat.collar.length - 1)))));
-    for (let r = 1; r < d.length; r++) for (let i = 0; i < n; i++) faces.push({ part: 'collar', t: [d[r - 1][i + 1], d[r - 1][i], d[r][i]] }, { part: 'collar', t: [d[r - 1][i + 1], d[r][i], d[r][i + 1]] });
-    rows(coat.collar.slice(0, 5), (t) => solid.push(t));
-  }
+  const { solid } = C.lay(src, coat, { bound, draw, faces }, uvOf, { high: HIGH, arm: ARM });
 
   // ── What is sewn on it ──
   const way = at(0).map(() => 0) && coat.points.map(() => [0, 0, 0]);

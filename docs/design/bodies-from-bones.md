@@ -271,6 +271,13 @@ White cotton to the middle of the thigh: `scripts/gen-coat.js`, its cut in `scri
   buttons behind. Each is held to the coat by one hidden face, so it is one piece of cloth for what moves it (`round_both_legs`).
 - It covers the trunk and the arms only, so any trousers go under it; what it is worn with stays as chosen.
 
+### A wool sweater (made 2026-12-31, drawn outside the game, not seen in it yet)
+
+Cream wool to the hips: `scripts/gen-sweater.js`, its row in `data/characters/knits.ron`. It is the lab coat's cut with other numbers (`CUT`:
+how far down, how loose, the collar, and a ribbed band that draws it in at the hem and the cuffs), so the next jumper or cardigan is a file of
+numbers and a picture. Its knitting is painted stitch by stitch: plain Vs 6.6 mm wide, three cables down the front, two down the back and one
+down each arm, on a ground of small bumps. On top of the shoulders, where the picture is drawn out, the stitches fade.
+
 ### Swimwear (written 2026-12-31; not seen in the game yet)
 
 Code and data: `scripts/gen-swimwear.js`, `data/characters/swimwear.ron`, `assets/models/characters/swim/`,
