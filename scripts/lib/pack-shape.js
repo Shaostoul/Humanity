@@ -79,15 +79,16 @@ function band(x, top, low, n = 26) {
 }
 
 // ── The shoulder straps ─────────────────────────────────────────────
-/** The torso's points with the way out of each. */
-function torso({ X, faces, region }) {
+/** The skin's points in some regions, with the way out of each. */
+function skinOf({ X, faces, region }, regions) {
   const N = new Map();
   for (const f of faces) for (let i = 2; i < f.length; i++) {
     const t = [f[0][0], f[i - 1][0], f[i][0]], n = cross(sub(X[t[1]], X[t[0]]), sub(X[t[2]], X[t[0]]));
     for (const v of t) N.set(v, add(N.get(v) || [0, 0, 0], n));
   }
-  return [...N].filter(([v]) => ['torso', 'neck', 'hips'].includes(region(v))).map(([v, n]) => ({ v, p: X[v], n: norm(n) }));
+  return [...N].filter(([v]) => regions.includes(region(v))).map(([v, n]) => ({ v, p: X[v], n: norm(n) }));
 }
+const torso = (src) => skinOf(src, ['torso', 'neck', 'hips']);
 /** The `n` nearest of the body's points to a place, each with how far off it is. */
 function nearest(body, p, n) {
   const best = [];
@@ -137,4 +138,4 @@ function section({ p, out, along, half: w, thick }, n, power = 4) {
   return Array.from({ length: n }, (_, k) => { const [x, z] = o(k / n); return add(add(p, mul(across, x * w)), mul(out, (z * 0.5 + 0.5) * thick)); });
 }
 
-module.exports = { MIDDLE, HIGH, PANEL, POCKET, CLEAR, AROUND, sack, lidEdge, rings, behind, pocket, outermost, band, torso, nearest, over, strap, section, clamp, smooth, lerp, wave };
+module.exports = { MIDDLE, HIGH, PANEL, POCKET, CLEAR, AROUND, sack, lidEdge, rings, behind, pocket, outermost, band, skinOf, torso, nearest, over, strap, section, clamp, smooth, lerp, wave };

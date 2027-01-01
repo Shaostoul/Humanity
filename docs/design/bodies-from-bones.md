@@ -209,7 +209,7 @@ cross from eyelet to eyelet; `work_glove` is the glove without its plates. Their
 over a black rubber sole, its seams sewn in pale thread, and a grey canvas back with leather on the palm, the thumb, the fingertips and
 across the knuckles. They are tagged `work`, so they are no part of the sealed suit. Like every glove and boot they hide all the skin
 their file lists, the end of the forearm and the shin inside them too. The sneakers are MakeHuman's white running shoes (`shoes05`).
-Without a shape still: the lab coat.
+Every row of the wardrobe has a shape now.
 
 ### Hats of our own (made 2026-12-31, drawn outside the game, not seen in it yet)
 
@@ -236,6 +236,20 @@ back, a lid bound in leather, a pocket, two leather straps drawn taut over lid a
   them lies 1.5 mm over the cloth, or over the skin where there is none; a place more than 2 cm off is stretched free and only follows its
   neighbours. So it lies as well over a jacket as over a swimsuit. People far off wear it as it is sewn, 13 mm off the skin.
 - It holds nothing by itself: what somebody carries is the inventory's. Long hair falls between it and the back.
+
+### A lab coat (made 2026-12-31, drawn outside the game, not seen in it yet)
+
+White cotton to the middle of the thigh: `scripts/gen-coat.js`, its cut in `scripts/lib/coat-shape.js`, its row in `data/characters/coats.ron`.
+6,808 points, 13,108 triangles, one picture of 1024.
+
+- **Trunk and sleeves** are the body's own faces, cut along the neck, the wrists and the waist, let out by 12 to 14 mm and evened 26 times
+  over, each time kept off the skin; what lies below the chest and the shoulder blades is no narrower than they are, less a little, as cloth
+  that hangs. So shoulders and armpits bend as the body does, with no seam to part.
+- **The skirt** hangs from the waist over MakeHuman's own hidden skirt points, which follow every body and have weights of their own: row
+  under row the outline a string would take round it, a little wider below, with soft flutes.
+- **Sewn on it:** a strip with six buttons, a collar that stands, two pockets and one on the chest with a pen in it, a half belt with two
+  buttons behind. Each is held to the coat by one hidden face, so it is one piece of cloth for what moves it (`round_both_legs`).
+- It covers the trunk and the arms only, so any trousers go under it; what it is worn with stays as chosen.
 
 ### Swimwear (written 2026-12-31; not seen in the game yet)
 
