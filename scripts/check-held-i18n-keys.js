@@ -46,6 +46,8 @@ const NOT_KEYS = new Map([
   ['privacy.no_such_key', 'privacy.rs tests: a tier name key the parser must refuse'],
   ['room_types.kitchen.purpose', 'room_types.rs test: a type with no key keeps its file\'s words'],
   ['instrument_packs.instrument.fixture_upright', 'stream_tests: a test instrument\'s words key, never shown'],
+  // A file name that reads as a key since the Game page's words are the group `game`.
+  ['game.exe', 'src/games tests: a made-up game\'s program file'],
   // The relay's admin action ids (relay/admin), which share a first word with a page's words.
   ['attack.status', 'admin action id'],
   ['attack.drill', 'admin action id'],
