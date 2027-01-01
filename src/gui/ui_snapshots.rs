@@ -6592,7 +6592,7 @@ fn snapshot_money_months() {
         }
     };
     render_page_png("money_months", 1280, 3600, page(false));
-    render_page_png("money_months_phone", 412, 5200, page(true));
+    render_page_png("money_months_phone", 412, 8000, page(true));
 }
 
 /// The Donate page's Money part (2026-12-22, pages/money.rs) and its editor, with the invented books of
