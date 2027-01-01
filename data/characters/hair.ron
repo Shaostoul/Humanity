@@ -56,8 +56,8 @@
     single: (
         near_m: 1.6, gone_m: 2.4,
         hair: (cover: 1.6, thick_mm: 0.09, locks: 3, gather: 0.35, deep_mm: 4, stray_mm: 1.1, loose: (0.07, 4.0), ends: 0.4, point: 0.3, uneven: 0.9),
-        lashes: (cover: 0.6, thick_mm: 0.09, locks: 2, gather: 0.55, deep_mm: 0.3, stray_mm: 0.3, loose: (0, 1), ends: 0.3, point: 0.65, uneven: 0),
-        brows: (cover: 1.2, thick_mm: 0.08, locks: 1, gather: 0.05, deep_mm: 0.1, stray_mm: 0.5, loose: (0.1, 2.0), ends: 0.4, point: 0.5, uneven: 0),
+        lashes: (cover: 0.6, thick_mm: 0.09, locks: 2, gather: 0.55, deep_mm: 0.3, stray_mm: 0.03, loose: (0, 1), ends: 0.3, point: 0.65, uneven: 0),
+        brows: (cover: 1.2, thick_mm: 0.08, locks: 1, gather: 0.05, deep_mm: 0.1, stray_mm: 0.04, loose: (0, 1), ends: 0.4, point: 0.5, uneven: 0),
         full: [1, 1, 0.6, 0.2, 1, 0.5, 1, 0.6],
         edge: (0.25, 16),
         springs: (from: 6, tall_mm: 170, turns: 28, round: 0.095, side: [5, 3], each: 2, thick_mm: 0.2, tip_mm: 40),

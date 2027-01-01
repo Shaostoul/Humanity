@@ -189,7 +189,7 @@ fn the_row_of_bodies_keeps_its_height_and_its_names() {
     for wide in [380.0_f32, 260.0, 170.0] {
         let mut tall = Vec::new();
         for name in &names {
-            let mut row = |state: &mut GuiState, press: Option<egui::Pos2>| {
+            let row = |state: &mut GuiState, press: Option<egui::Pos2>| {
                 let mut input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(wide + 40.0, 600.0))), ..Default::default() };
                 if let Some(pos) = press {
                     let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
@@ -197,7 +197,7 @@ fn the_row_of_bodies_keeps_its_height_and_its_names() {
                 }
                 let mut used = 0.0;
                 let out = ctx.run_ui(input, |ui| {
-                    egui::Area::new(Id::new("figures")).fixed_pos((10.0, 10.0)).show(ui.ctx(), |ui| {
+                    egui::Area::new(Id::unique("figures")).fixed_pos((10.0, 10.0)).show(ui.ctx(), |ui| {
                         ui.set_width(wide);
                         let top = ui.cursor().top();
                         crate::gui::pages::showroom::figures::draw(ui, &theme, state);
