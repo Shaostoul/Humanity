@@ -85,7 +85,7 @@
   <script src="/shared/notices.js?v=3"></script>
   <script src="/shared/events.js?v=1"></script>
   <script src="/shared/hold-confirm.js?v=2026122451"></script>
-  <script src="/shared/shell.js?v=2026123123" data-active="chat"></script>
+  <script src="/shared/shell.js?v=2027010123" data-active="chat"></script>
   <!-- Which server this page is on, held under the nav (media-round-5-plan.md 3.11). Needs nothing
        from the chat scripts; asks Chat's protectedHidesRooms only when Switch opens, long after load. -->
   <script src="/shared/server-strip.js?v=2026122306"></script>
@@ -183,7 +183,7 @@
               data-i18n-tip-title="chat.identity_menu.profile_page" data-tip-title="Profile Page" data-i18n-tip="chat.identity_menu.profile_page_hint" data-tip-desc="Open your full profile page to edit bio, socials, avatar, and privacy settings.">✏️ <span data-i18n="nav.profile">Profile</span></a>
             <span style="color:var(--border);">·</span>
             <button data-on-click="openKeyProtectionModal()" id="key-protect-btn"
-              data-i18n-tip-title="chat.identity_menu.protect_key" data-tip-title="Protect Key" data-i18n-tip="chat.identity_menu.protect_key_hint" data-tip-desc="Encrypt your private key in localStorage with a passphrase."
+              data-i18n-tip-title="chat.identity_menu.protect_key" data-tip-title="Lock my account" data-i18n-tip="chat.identity_menu.protect_key_hint" data-tip-desc="Choose a passphrase, and this browser asks for it before your account opens."
               style="background:none;border:none;color:var(--text-muted);padding:0;font-size:0.65rem;cursor:pointer;"><span class="pg-ico" data-icon="unlock" data-size="16"></span></button>
             <button data-on-click="openSystemInfoModal()" id="system-info-btn"
               data-i18n-tip-title="chat.identity_menu.system_info" data-tip-title="System Info" data-i18n-tip="chat.identity_menu.system_info_hint" data-tip-desc="View and share your hardware specs."
@@ -535,7 +535,7 @@
           <p style="margin:0;font-size:.82rem;font-weight:600;color:var(--text)">🌱 <span data-i18n="chat.help.new_here">New here?</span></p>
           <p style="margin:.15rem 0 0;font-size:.74rem;color:var(--text-muted)" data-i18n="chat.help.new_here_body">See the plain-English intro to identities, recovery phrases, and how Humanity works.</p>
         </div>
-        <button data-on-click="reopenOnboardingWizard();toggleHelpModal();"
+        <button data-on-click="showOnboardingWizard();toggleHelpModal();"
           style="flex-shrink:0;background:var(--accent);color:#000;border:none;border-radius:7px;padding:.4rem .9rem;font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap" data-i18n="chat.help.getting_started">Getting Started</button>
       </div>
 
@@ -795,10 +795,10 @@
   <!-- chat-storage-card.js: says when the browser will not promise to keep this site's data (the
        key and the messages), with what to do. Before crypto.js, whose requestPersistentStorage
        shows it. -->
-  <script src="/chat/chat-storage-card.js?v=1"></script>
+  <script src="/chat/chat-storage-card.js?v=2027010123"></script>
   <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
-  <script src="/shared/key-store.js?v=2027010121"></script>
-  <script src="/chat/crypto.js?v=2027010121"></script>
+  <script src="/shared/key-store.js?v=2027010123"></script>
+  <script src="/chat/crypto.js?v=2027010123"></script>
   <!-- pq.js: post-quantum (Dilithium3) identity, derived from the same
        BIP39 seed as the Ed25519 key. Must load before app.js calls
        attachPqIdentity(). Self-loads the vendored same-origin bundle. -->
@@ -865,7 +865,7 @@
   <script src="/shared/person-color.js?v=2"></script>
   <script src="/shared/keys-once.js?v=2026122701"></script>
   <script src="/chat/chat-members.js?v=2026122506"></script>
-  <script src="/chat/app.js?v=2027010121"></script>
+  <script src="/chat/app.js?v=2027010123"></script>
   <!-- Who I am here, and what a typed command does (2026-12-21), sharing app.js's name and socket. -->
   <script src="/chat/chat-my-name.js?v=2027010121"></script>
   <!-- The text pinned at a room's top; chat-messages.js draws it with the room's pins. -->
@@ -913,7 +913,7 @@
        calls them. -->
   <script src="/shared/text-find.js?v=1"></script>
   <script src="/chat/chat-local-search.js?v=1"></script>
-  <script src="/chat/chat-ui.js?v=2027010121"></script>
+  <script src="/chat/chat-ui.js?v=2027010123"></script>
   <script src="/chat/chat-voice-rooms.js?v=2026122501"></script>
   <script src="/chat/chat-voice-calls.js?v=2026122250"></script>
   <script src="/chat/chat-voice-webrtc.js?v=3"></script>
@@ -924,11 +924,11 @@
   <script src="/chat/chat-voice-modal.js?v=6"></script>
   <!-- What this device is, for the System Info window: before chat-profile.js. -->
   <script src="/shared/this-device.js?v=2"></script>
-  <script src="/chat/chat-profile.js?v=2026122508"></script>
+  <script src="/chat/chat-profile.js?v=2027010122"></script>
   <!-- chat-privacy.js: privacy tiers (2026-08-23) — first-connect chooser
        (default: maximum privacy) + tier application. Needs chat-profile.js
        (profile privacy merge) and /shared/privacy-tiers.js loaded first. -->
-  <script src="/chat/chat-privacy.js?v=2026122508"></script>
+  <script src="/chat/chat-privacy.js?v=2027010123"></script>
   <!-- Game Admin: game-world bans (separate from chat moderation), admin-only -->
   <script src="/chat/chat-game-admin.js?v=2026122410"></script>
   <!-- Reports (step D, 2026-10-09): the Report dialog and the Reports view for admins
@@ -963,7 +963,8 @@
        server's own (command palette). Like chat-fleet.js, it builds its window when first opened. -->
   <script src="/chat/chat-home.js?v=14"></script>
   <!-- Onboarding wizard: first-time user guide (ELI5 identity + recovery phrase) -->
-  <script src="/chat/chat-onboarding.js?v=2027010121"></script>
+  <script src="/chat/chat-save-words.js?v=2027010123"></script>
+  <script src="/chat/chat-onboarding.js?v=2027010123"></script>
   <!-- qrcode-generator (public domain, ~18 KB), used by chat-p2p.js (the device link) and chat-people.js (My code) -->
   <script src="/shared/qrcode.js?v=4"></script>
   <script src="/chat/chat-p2p.js?v=2026122506"></script>

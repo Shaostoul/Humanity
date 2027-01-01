@@ -115,6 +115,13 @@
         input.value = taken;
         env.names.ask(taken, env.fetch).then(function (said) { err.textContent = whyNot(taken, said && said.refused ? said : { refused: 'taken' }); });
       }
+      // "Maria Lopez" goes as "Maria-Lopez": said while it is typed, not found out afterwards.
+      input.addEventListener('input', function () {
+        var name = env.names.tidy(input.value);
+        var other = name && name !== input.value.trim() && !env.names.check(name);
+        err.className = other ? 'fd-welcome-says' : 'fd-welcome-error';
+        err.textContent = other ? T('names.will_be', { name: name }) : '';
+      });
       if (input.focus) input.focus();
       /** Why somebody new cannot go by `name` here. */
       function whyNot(name, said) {
@@ -126,6 +133,7 @@
       // was taken used to be learnt in the chat, with the account already made (2027-01-01).
       function go() {
         if (join.disabled) return;
+        err.className = 'fd-welcome-error';
         var name = env.names.tidy(input.value);
         var refused = env.names.check(name);
         input.value = name;
@@ -134,7 +142,7 @@
         join.disabled = true;
         join.textContent = T('front_door.welcome_joining');
         // An account that is not new here may well go by this name already: the chat's sign-in knows.
-        if ((stored('humanity_key_backup') || stored('humanity_key_wrapped')) && stored('humanity_phrase_unseen') !== '1') { handOver(name); return; }
+        if ((stored('humanity_key_backup') || stored('humanity_key_wrapped')) && stored('humanity_account_new') !== '1') { handOver(name); return; }
         env.names.ask(name, env.fetch).then(function (said) {
           // A server that takes nobody new: the chat's own sign-in has the box for an invite code.
           if (!said || !said.refused || said.refused === 'locked') return handOver(name);
@@ -145,11 +153,8 @@
         });
       }
       function handOver(name) {
-        // Keep ONLY the chosen name and hand over. The chat makes the identity itself, which is what
-        // makes it report `isNew`, which runs the wizard that SHOWS THE 24-WORD RECOVERY PHRASE.
-        // This page once made the key here; the chat then found a key, reported `restored`, and a
-        // person who signed up here never saw their phrase (and was told their identity was
-        // restored seconds after making it). Clearing browser data would then have lost it for good.
+        // Keep ONLY the chosen name and hand over. The chat makes the account itself, and its line
+        // over the message box stays until the 24 words are saved (chat-save-words.js).
         try {
           env.storage.setItem('humanity_name', name);
           var ret = q['return'] || '/chat';
@@ -439,6 +444,12 @@
     var go = function () {
       var storage = null;
       try { storage = win.localStorage; } catch (e) { storage = null; }
+      // Somebody new who never picked a language meets the welcome step in their own, where there is a
+      // file for it; the button at the top changes it. (Until 2027-01-01 the chat's guide did this.)
+      if (/[?&]welcome=1(&|$)/.test(win.location.search) && i18n && storage && !storage.getItem('humanity_language')) {
+        var mine = i18n.deviceChoice();
+        if (mine && mine !== i18n.getLanguage()) { i18n.setLanguage(mine).then(function () { win.location.reload(); }); return; }
+      }
       var session = null;
       try { session = win.sessionStorage; } catch (e) { session = null; }
       doc.querySelectorAll('.pg-ico[data-icon]').forEach(function (e) {

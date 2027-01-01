@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3059 Rust files (1,292,790 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,662 lines) under `web/`.
+3059 Rust files (1,292,791 lines) under `src/` and `crates/*/src/`; 269 JavaScript files (154,570 lines) under `web/`.
 
 ## Folders
 
@@ -138,7 +138,7 @@
 - `src/updater/` (23 files): Auto-updater: checks GitHub Releases for new versions, notifies user, downloads and replaces binary.
 - `src/web_reader/` (5 files): The readable web: fetch a real page over HTTPS and turn it into a document HumanityOS can draw itself, with no browser engine and no Java...
 - `web/` (1 files)
-- `web/chat/` (48 files)
+- `web/chat/` (49 files)
 - `web/chat/view/` (4 files)
 - `web/pages/` (82 files)
 - `web/shared/` (133 files)
@@ -1934,7 +1934,7 @@
 
 ## src/gui/pages/own_name/
 
-- `first_run.rs` (187): The name box of the app's first run (2027-01-01, docs/design/first-hour-2027-01.md, point 2): what the name itself, or somebody on the server who goes by it, has against it, said under the box whil... Main items: Asking, Word, brought, word, answered.
+- `first_run.rs` (188): The name box of the app's first run (2027-01-01, docs/design/first-hour-2027-01.md, point 2): what the name itself, or somebody on the server who goes by it, has against it, said under the box whil... Main items: Asking, Word, brought, word, answered.
 
 ## src/gui/pages/people/
 
@@ -2880,7 +2880,7 @@
 
 ## web/chat/
 
-- `app.js` (4372): Parse static emoji on page load, skip hub-nav so emoji match other pages Main items: getStripeClass, resetMsgStripe, showErasedNote, signUpAgainChoice, endCallBeforeLeaving, isScratchPad, scratchPadOpen, roomViewOpen (+143 more).
+- `app.js` (4344): Parse static emoji on page load, skip hub-nav so emoji match other pages Main items: getStripeClass, resetMsgStripe, showErasedNote, signUpAgainChoice, endCallBeforeLeaving, isScratchPad, scratchPadOpen, roomViewOpen (+143 more).
 - `bip39-english.js` (189): BIP39 English wordlist -- the canonical 2048-word list, byte-identical to the
 - `chat-data-saving.js` (312): ── chat-data-saving.js ─────────────────────────────────────────────────── Main items: sniff, moves, headerSize, mayShrink, renamed, fitted, worthIt, shrinkPicture (+14 more).
 - `chat-dm-store.js` (1227): ── chat-dm-store.js ──────────────────────────────────────────────────────
@@ -2899,21 +2899,22 @@
 - `chat-messages.js` (1593): ── chat-messages.js ────────────────────────────────────────────────────── Main items: privateViewOpen, sendReaction, fromBlockedKey, applyReaction, renderReactions, applyReactionSync, takeRoomReactions, loadReactionsForChannel (+66 more).
 - `chat-my-name.js` (112): chat-my-name.js: who you are here (2026-12-21, GitHub #87 and #89; docs/design/ Main items: takeMyName, sayRefused, showMyName, takeRoomCommand, stopPrivateCommand.
 - `chat-notify.js` (1217): ── chat-notify.js ────────────────────────────────────────────────────────── Main items: T, nowSecs, rules, esc, rerender, server, loadJson, saveJson (+82 more).
-- `chat-onboarding.js` (558): ── First-Time Onboarding Wizard ── Main items: showOnboardingWizard, render, finish, onboardSteps, obEsc, stepLanguage, wireStepLanguage, preselectLanguage (+10 more).
+- `chat-onboarding.js` (517): ── The guide to this place ── Main items: showOnboardingWizard, render, finish, onboardSteps, obEsc, stepLanguage, wireStepLanguage, buildStep (+8 more).
 - `chat-orgs.js` (378): An organisation's chat and announcements in the website's Chat (organisations rung 3g, 2026-12-14, Main items: foldOf, esc, shownWord, refreshRows, orgChatRowsHtml, wireOrgChatRows, openMenu, openOrgChat (+10 more).
 - `chat-outbox.js` (400): ── chat-outbox.js ──────────────────────────────────────────────────────── Main items: newRef, rowOf, statusOf, mark, show, notSentWords.
 - `chat-owner.js` (374): chat-owner.js: the server's owner in the website's chat (2026-11-20, docs/design/hide-and-keep.md, Main items: hashMod, t, hint, marked, fromServer, make, button, muted (+24 more).
 - `chat-p2p.js` (661): ── P2P: inject overlay modal CSS (no style.css dependency) ── Main items: renderQrCode, sameKeyHex, mayLinkDirectly, ownDeviceRtcConfig, initDataChannel, mayAnswerDirectOffer, handleDCOffer, handleDCAnswer (+13 more).
 - `chat-people.js` (607): chat-people.js: finding and adding people (2026-11-30; docs/design/chat-layout.md, "Finding and Main items: matches, rows, inviteText, parseInvite, standing, esc, button, el (+25 more).
 - `chat-phone.js` (245): chat-phone.js: the chat page on a phone (2026-11-27; docs/design/chat-layout.md, "The phone Main items: phoneTitle, serverLabel, item, closeMenus, menu, showInfo, openSwitch, mount.
-- `chat-privacy.js` (1764): ── chat-privacy.js ─────────────────────────────────────────────────────── Main items: loadPrivacyTiers, tierWords, sendPresenceChoice, applyPrivacyTier, reassertPrivacyTier, privacyExplanationText, maybeShowPrivacyTierModal, exportMyAccountData (+77 more).
+- `chat-privacy.js` (1627): ── chat-privacy.js ─────────────────────────────────────────────────────── Main items: sendPresenceChoice, exportMyAccountData, eraseMemorySentence, eraseMemoryDays, deleteMyAccount, injectAccountDataButtons, reachCurrent, reachEsc (+71 more).
 - `chat-profile.js` (1921): ── Profile System ── Main items: saveProfileLocal, loadProfileLocal, openEditProfileModal, linkSetText, hasProfileData, buildProfileUpdate, filesAcceptUnsent, setFilesAcceptUnsent (+58 more).
 - `chat-protected.js` (903): ── chat-protected.js ───────────────────────────────────────────────────── Main items: protectedNow, loadProtectedPreset, pLabel, pEsc, pSay, pStore, pSocketOpen, protectedRedrawAll (+39 more).
 - `chat-reminders.js` (244): ── chat-reminders.js ─────────────────────────────────────────────────────── Main items: dateShort, candidate, dueNow, look, T, reuseOn, readDefault, orgsOf (+3 more).
 - `chat-reports.js` (1232): ── chat-reports.js ─────────────────────────────────────────────────────── Main items: repEsc, repSay, repName, repSameKey, repWhen, repTextLabel, repSocketOpen, loadReportReasons (+52 more).
 - `chat-room-history.js` (456): ── chat-room-history.js ────────────────────────────────────────────────── Main items: roomOpenBegin, roomOpenCurrent, roomOpenRetryCancel, roomRetryAfter, roomOpenFailed, roomShown, roomHoldLive, roomCatchUpCancel (+12 more).
+- `chat-save-words.js` (48): chat-save-words.js: the line over the message box until an account's 24 words are saved (2027-01-01, Main items: drawSaveWords.
 - `chat-social.js` (1180): ── chat-social.js ──────────────────────────────────────────────────────── Main items: isFriend, sendFriendCodeRequest, takeFriendCodeAsk, redeemFriendCode, isFollowing, updateFriendIndicators, renderGroupList, _p2pgHistoryOption (+35 more).
-- `chat-storage-card.js` (86): ── chat-storage-card.js ────────────────────────────────────────────────── Main items: T, storageCardWanted, showStorageCard.
+- `chat-storage-card.js` (88): ── chat-storage-card.js ────────────────────────────────────────────────── Main items: T, storageCardWanted, showStorageCard.
 - `chat-ui.js` (3028): ── chat-ui.js ──────────────────────────────────────────────────────────── Main items: toggleChannelVoice, fillTipDetails, startTitleFlash, stopTitleFlash, playNotificationChime, toggleSoundMenu, closeSoundMenuOutside, toggleIdentityMenu (+87 more).
 - `chat-voice-calls.js` (694): ── chat-voice-calls.js ─────────────────────────────────────────────────── Main items: callCredentialsFor, dropCallConnection, waitForCall, callConnectionLost, dialAgain, resumeCall, callResumed, callFound (+28 more).
 - `chat-voice-modal.js` (343): Per-user voice control modal (v0.484). Opened by clicking a person in a voice Main items: peerPrefKey, loadPeerPrefs, savePeerPrefs, applyPeerGain, ensureSquelchPoll, myRole, withTarget, row (+5 more).
@@ -2927,7 +2928,7 @@
 - `index-preflight.js` (35): Moved out of web/chat/index.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `pinned-text.js` (127): The text pinned at the top of a room (2026-12-24, docs/design/chat-channels.md section 8): what Main items: keyFor, fill, foldedRooms, of, draw.
 - `pq.js` (424): pq.js, post-quantum (Dilithium3 / ML-DSA-65) identity for the chat Main items: _pqLoad, pqDeriveIdentity, pqSignMessage, pqVerifyMessage, pqDeriveKyber, _aesKeyUnder, pqBlockListKey, pqDmSeal (+12 more).
-- `read.js` (291): The chat's read-only view for a visitor without a name (2026-11-02, docs/design/chat-access.md Main items: status, linked, showInAddress, row, place, load, loadOlder, olderBox (+5 more).
+- `read.js` (332): The chat's read-only view for a visitor without a name (2026-11-02, docs/design/chat-access.md Main items: status, linked, showInAddress, fileName, fillWords, row, place, load (+7 more).
 
 ## web/chat/view/
 
@@ -3002,7 +3003,7 @@
 - `settings-find.js` (121): Settings > "Find a setting" (2026-12-24), as the app's (src/gui/pages/settings/find.rs): a word typed over Main items: read, rank, found, mark, draw.
 - `settings-privacy.js` (262): ── settings-privacy.js ─────────────────────────────────────────────────── Main items: createPrivacySection, mountInBrowser.
 - `shared-files-upload.js` (455): ── shared-files-upload.js ──────────────────────────────────────────────── Main items: word, mbOf, overLimitWords, tooLargeWords, uploadingWords, uploadedWords, failedWords, refusalWords (+2 more).
-- `start-app.js` (493): The start page, /start (web/pages/start.html, docs/design/front-door.md, adopted by the operator on Main items: createFrontDoor, bootInBrowser.
+- `start-app.js` (504): The start page, /start (web/pages/start.html, docs/design/front-door.md, adopted by the operator on Main items: createFrontDoor, bootInBrowser.
 - `stuff-app.js` (311): Stuff, the website's page (docs/design/stuff.md rung 1, 2026-12-10): the mirror of the desktop's Main items: el, now, changed, showProblem, shown, render, draw, thing (+4 more).
 - `tasks-app.js` (2143): ── Words ── Main items: defaultScope, xpToNext, fillMineProjects, mineProjectPicked, init, buildScopeTabs, buildScopeSelect, setScope (+116 more).
 - `theme-app.js` (592): The website's Theme page (pages/theme.html): how the website looks, in one place, and every icon it shares Main items: themed, keptAs, own, lookValue, lookOf, ownLooks, ownLook, keepOwn (+41 more).
@@ -3065,13 +3066,13 @@
 - `home-needle.js` (32): THE NEEDLE THAT POINTS HOME, on the website's Maps page (docs/design/home-needle.md, rung 1): while Earth, or Sol among the stars, Main items: place, words.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (29188): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
-- `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
+- `i18n-en.js` (29200): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n.js` (628): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (301): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).
 - `key-card.js` (330): ── key-card.js ─────────────────────────────────────────────────────────── Main items: say, cardText, canonicalB64, isKeyText, hexBytes, shapeOk, parseCard, verifyCard (+16 more).
-- `key-store.js` (409): key-store.js: where this browser keeps the account's key, and the only way to it (BUG-621, Main items: readJson, plainSeed, isProtected, has, store, backups, backedUp, passphraseKey (+21 more).
+- `key-store.js` (407): key-store.js: where this browser keeps the account's key, and the only way to it (BUG-621, Main items: readJson, plainSeed, isProtected, has, store, backups, backedUp, passphraseKey (+21 more).
 - `keys-once.js` (41): A person's whole key comes over a connection once, and after that a number stands for it (2026-12-26, Main items: connection.
 - `label-placer.js` (87): Map label placement: the web twin of src/gui/widgets/label_placer.rs. Main items: intersects, LabelPlacer, pointCandidates.
 - `laws-logic.js` (193): HumanityOS Laws logic (pure functions, no DOM). Main items: pathToRoot, findJurisdiction, jurisdictionName, locationBreadcrumb, isBase, matchesFilters, rootOf, choices (+5 more).

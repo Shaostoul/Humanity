@@ -30,7 +30,7 @@ The whole account is one 32-byte seed, and the browser keeps it in one form at a
 
 - **No passphrase set** (as every account starts): readable, in this browser's storage. Anyone who can
   open that storage has the account, and Settings, Security says so.
-- **A passphrase set** (Chat, the account menu, Protect Key): only sealed with it. The sealed copy is
+- **A passphrase set** (Chat, the account menu, Lock my account): only sealed with it. The sealed copy is
   written, read back and opened before the readable one goes, so a browser whose storage is full loses
   nothing.
 

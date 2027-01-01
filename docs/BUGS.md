@@ -13772,7 +13772,7 @@ folder since 2026-12-31, no longer look like the operator's game (`isOperatorGam
 
 **Cause:** "new" was a mark on the page that the first connect used up (`HosKey.isNew`), whether or not anything had been shown; and who holds a name was learnt only at the sign-in, with the account already made.
 
-**Fix:** the welcome step asks the server about the name first (`GET /api/names/<name>`), says the answer beside the box and keeps nothing until the name is theirs to take; the app's first run does the same under its name box (`src/gui/pages/own_name/first_run.rs`). The mark is kept in the browser (`humanity_phrase_unseen`, `HosKey.phraseUnseen()`) from the account's making until the guide that shows the words has ended, and "Skip intro" stops at the words once. A name that goes between the question and the sign-in leads back to the welcome step. Tests: `newcomer-way-back-web.test.js` 3 and 4, `a_name_can_be_asked_about_before_signing_up`, `a_taken_name_is_said_under_the_box`.
+**Fix:** the welcome step asks the server about the name first (`GET /api/names/<name>`), says the answer beside the box and keeps nothing until the name is theirs to take; the app's first run does the same under its name box (`src/gui/pages/own_name/first_run.rs`). A line over the message box offers the 24 words until they are saved (`web/chat/chat-save-words.js`), and `HosKey.isNew()` says until the first sign-in that an account was made here. A name that goes between the question and the sign-in leads back to the welcome step. Tests: `newcomer-way-back-web.test.js` 3 and 4, `a_name_can_be_asked_about_before_signing_up`, `a_taken_name_is_said_under_the_box`.
 
 ## BUG-NEW-3: the app did not sign in after coming back with the 24 words and no name
 
@@ -13783,3 +13783,22 @@ folder since 2026-12-31, no longer look like the operator's game (`isOperatorGam
 **Cause:** `GuiState::may_auto_connect` wanted a name on this device, from the time when the app offered the name and the server only took it.
 
 **Fix:** a name is no longer needed to sign in; the server says it (`my_name`). `the_auto_connect_never_dials_an_erased_server` holds it.
+## BUG-NEW-4: signing in through the website preview was refused
+
+**Status:** fixed 2027-01-01 (branch claude/first-word).
+
+**Symptom:** `node scripts/preview-server.js 8099 --api <relay>` served the pages, but every sign-in and every signed read was refused: "it was not made for this server as you reached it".
+
+**Cause:** the preview passed on the relay's own Host, and an X-Real-IP. Since the relay checks which address a signature was made for (src/relay/audience.rs), the first never matches, and a request with a forwarding header may not use 127.0.0.1 or localhost.
+
+**Fix:** it passes on the Host the browser asked for and no X-Real-IP; the relay has to know the address (`PUBLIC_HOSTS=127.0.0.1:8099,localhost:8099`), which `just run-relay` sets and docs/contributor/first-build-and-run.md says. `/chat/read` is served too.
+
+## BUG-NEW-5: visitors of the chat read the addresses of files where the pictures are
+
+**Status:** fixed 2027-01-01 (branch claude/first-word). **Found by:** the first-hour walk (docs/design/first-hour-2027-01.md, points 9, 12 and 20).
+
+**Symptom:** on `/chat/read` a post with a picture was the line "/uploads/1798674003859_e9d9..._pasted-image.png", so the newest posts in #global, which explain with pictures how to get into the game, explained nothing. The page had no way in for somebody who already has an account. In the chat itself the line after choosing who sees you read "Settings &amp;gt; Privacy".
+
+**Cause:** the page wrote every post as plain words. The line was escaped, then written as text.
+
+**Fix:** a file shows by its name; a picture is a button that puts it there, as the chat loads none before it is pressed. "I already have an account" leads to the box for the 24 words. Test: `scripts/tests/chat-read-files-web.test.js`.

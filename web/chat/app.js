@@ -873,12 +873,8 @@ function onIdentityConfirmed() {
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('chat-screen').style.display = 'flex';
 
-  // Privacy tiers (2026-08-23): first-ever connect asks the user how
-  // visible they want to be (default = maximum privacy); later connects
-  // just re-assert the stored choice to this server.
-  if (typeof window.maybeShowPrivacyTierModal === 'function') {
-    window.maybeShowPrivacyTierModal();
-  }
+  HosKey.notNew();
+  sendPresenceChoice();
 
   // Show identity in sidebar.
   document.getElementById('my-key-display').textContent = myKey;
@@ -893,35 +889,11 @@ function onIdentityConfirmed() {
     kpBtn.style.color = 'var(--success)';
   }
 
-  // Launch onboarding wizard for first-time users, explains the identity
-  // system in plain language and walks them through the recovery phrase backup.
-  if (myIdentity && myIdentity.isNew) {
-    myIdentity.isNew = false; // Only trigger once
-    setTimeout(async () => {
-      // Generate mnemonic first so the wizard can show it on step 2.
-      let mnemonic = null;
-      try { mnemonic = await generateMnemonic(); } catch(e) {}
-      if (typeof showOnboardingWizard === 'function') {
-        showOnboardingWizard(mnemonic);
-      } else {
-        // Fallback: just download the backup file if wizard script didn't load.
-        const ok = await downloadIdentityBackup(myName);
-        if (ok) addNotice(i18n.t('identity.backup.downloaded_notice'), 'red', 60);
-      }
-      requestPersistentStorage();
-    }, 1200);
-  }
-
   // Request persistent storage to prevent browser eviction of keys.
   requestPersistentStorage();
 
-  // Nudge users who haven't backed up (show once per session, not on first visit)
-  if (!sessionStorage.getItem('backup_nudge_shown') && localStorage.getItem('humanity_onboarding_done') && !HosKey.backups().length) {
-    sessionStorage.setItem('backup_nudge_shown', '1');
-    setTimeout(function() {
-      if (!HosKey.backups().length) addNotice(i18n.t('identity.backup.missing_notice'), 'red', 30);
-    }, 5000);
-  }
+  // Until the 24 words are saved, a line over the message box says so (chat-save-words.js).
+  drawSaveWords();
 
   // Request notification permission once.
   requestNotifications();
@@ -2206,7 +2178,7 @@ async function handleMessage(msg) {
       // welcome step they came from, which says so beside the name they typed. The login screen
       // below asks for link codes and invite codes, which nobody new has (2027-01-01).
       // A server that takes nobody new stays there: that screen has the box for an invite code.
-      if (HosKey.phraseUnseen() && !localStorage.getItem('humanity_onboarding_done')
+      if (HosKey.isNew()
         && ((await HosNames.ask(myName, (u, o) => fetch(u, o))) || {}).refused !== 'locked') {
         try { sessionStorage.setItem('hum_name_taken', localStorage.getItem('humanity_name') || ''); } catch (e) { /* the page asks without the reason */ }
         localStorage.removeItem('humanity_name');

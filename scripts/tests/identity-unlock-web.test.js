@@ -127,7 +127,7 @@ test("BUG-621: with a passphrase set, no readable copy of the key is kept in the
   assert.ok(p.key.isProtected(), "the page says it is protected");
   // Every page that uses the key, and the next visit's too, leaves it that way.
   const id = await p.run("getOrCreateIdentity")();
-  assert.deepStrictEqual([list(id.seed32), id.isNew], [list(SEED), false], "this page still has the account");
+  assert.deepStrictEqual([list(id.seed32), b.local.getItem("humanity_account_new")], [list(SEED), null], "this page still has the account");
   b.leave(p);
   const next = b.open(tab);
   await next.run("getOrCreateIdentity")();
@@ -154,7 +154,7 @@ test("a protected key opens with its passphrase only, asked for once a session",
   assert.strictEqual(q.key.now(), null, "and opens nothing");
   await q.type(PASS);
   const id = await waiting;
-  assert.deepStrictEqual([list(id.seed32), id.isNew], [list(SEED), false], "the right one opens the account");
+  assert.deepStrictEqual([list(id.seed32), b.local.getItem("humanity_account_new")], [list(SEED), null], "the right one opens the account");
   assert.deepStrictEqual(list(await soon(beside)), list(SEED), "one window answered both that asked");
   assert.strictEqual(q.window(), undefined, "the window is gone");
   // The tab's next page, and another tab, are open without asking.
@@ -272,12 +272,11 @@ test("a new account beside a protected one is made only when the person chooses 
       continue;
     }
     const id = await waiting;
-    assert.deepStrictEqual([id.isNew, list(id.seed32).join() === list(SEED).join()], [true, false], "a new account");
+    assert.deepStrictEqual([q.key.isNew(), list(id.seed32).join() === list(SEED).join()], [true, false], "a new account");
     assert.strictEqual(b.local.getItem("humanity_key_wrapped"), sealed, "the protected one is left where it was");
     assert.ok(!q.key.isProtected(), "and the new one is not protected by it");
-    assert.ok((await q.run("getOrCreateIdentity")()).isNew, "new until its 24 words were shown, however often it connects");
-    q.key.phraseSeen();
-    assert.ok(!(await q.run("getOrCreateIdentity")()).isNew, "and then no more");
+    await q.run("getOrCreateIdentity")();
+    assert.ok(q.key.isNew(), "new until a server lets it in (app.js), however often it is opened");
   }
 });
 

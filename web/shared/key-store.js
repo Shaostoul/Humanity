@@ -34,7 +34,7 @@
   const OPEN = 'hos_key_open';
   const USED = 'hos_key_used';
   const SAVED = 'hos_backup_saved';
-  const UNSEEN = 'humanity_phrase_unseen'; // '1' from a new account's making until its 24 words were shown
+  const NEW = 'humanity_account_new'; // '1' from an account's making here until its first sign-in
   const CARRY_MS = 2 * 60 * 1000; // a hidden tab's timers run once a minute, so less would lock it
   const BEAT_MS = 20 * 1000;
   const PEER_MS = 400;
@@ -73,7 +73,7 @@
     const before = now();
     if (!before || hex(before) !== hex(seed)) {
       root.localStorage.removeItem(SAVED); // another account's backups
-      phraseSeen(); // who brings an account here has its words; make() below says otherwise
+      notNew(); // brought here; make() below says otherwise
     }
     root.localStorage.setItem(PLAIN, JSON.stringify({ privateKeyPkcs8: b64(pkcs8(seed)) }));
     forget();
@@ -366,32 +366,30 @@
   }
 
   /**
-   * Has the person not yet been shown this account's 24 words? Kept in the browser, not on the page,
-   * until the guide that shows them ends (chat-onboarding.js). Until 2027-01-01 it was told once, to
-   * the first connect: who had picked a name somebody else has, reloaded, or opened Settings before
-   * the chat was never shown the words, and lost the account with the browser.
+   * Was this account made here, and has no server let it in yet? Its first name may then still be
+   * refused (app.js `name_taken`), and the welcome step asks about a name before it goes on.
    */
-  let unseenHere = false; // a browser that keeps nothing still shows them on this page
-  function phraseUnseen() {
-    try { return unseenHere || root.localStorage.getItem(UNSEEN) === '1'; } catch (e) { return unseenHere; }
+  let newHere = false; // a browser that keeps nothing still knows it on this page
+  function isNew() {
+    try { return newHere || root.localStorage.getItem(NEW) === '1'; } catch (e) { return newHere; }
   }
-  function phraseSeen() {
-    unseenHere = false;
-    try { root.localStorage.removeItem(UNSEEN); } catch (e) { /* nothing is kept here */ }
+  function notNew() {
+    newHere = false;
+    try { root.localStorage.removeItem(NEW); } catch (e) { /* nothing is kept here */ }
   }
 
-  /** A new account's key, kept in this browser. `phraseUnseen` says so until its words were shown. */
+  /** A new account's key, kept in this browser. `isNew` says so until its first sign-in. */
   function make() {
     const seed = root.crypto.getRandomValues(new Uint8Array(32));
     try { store(seed); } catch (e) { console.warn('key-store: this browser did not keep the new key', e); }
-    unseenHere = true;
-    try { root.localStorage.setItem(UNSEEN, '1'); } catch (e) { /* this page remembers it */ }
+    newHere = true;
+    try { root.localStorage.setItem(NEW, '1'); } catch (e) { /* this page remembers it */ }
     return seed;
   }
 
   const api = {
     has, isProtected, now, load, store, make, backups, backedUp, protect, unprotect, lock: () => lock(false), passphraseKey, pkcs8,
-    phraseUnseen, phraseSeen,
+    isNew, notNew,
     /** Chat sets this: its window also offers a new account instead. */
     offerNew: false,
     /** Chat replaces this: true during a call, which locking would end. */

@@ -1,38 +1,24 @@
-// ── First-Time Onboarding Wizard ──
-// Goal: walk brand-new users through what just happened (a cryptographic identity
-// was created for them), why they need to back it up, and what this platform is -
-// all in plain language a non-technical person can follow.
-// Called from app.js while myIdentity.isNew is true: until it has been gone through once
-// (HosKey.phraseSeen), since it is where a new account's 24 words are shown.
+// ── The guide to this place ──
+// What an account is, how it is backed up, what HumanityOS is and how to meet people, in six short
+// steps of plain language. It opens from Help, for whoever asks (2027-01-01: until then it opened by
+// itself, before a new person's first word). That the 24 words get saved is the work of the line over
+// the message box (chat-save-words.js).
 
-const ONBOARD_DONE_KEY = 'humanity_onboarding_done';
 /** The guide on the page, while it is open. */
 let onboardingOpen = null;
 
-/**
- * Show the multi-step onboarding wizard to a first-time visitor.
- * Steps guide them through: the language (first, 2026-12-08), identity creation,
- * recovery phrase backup, what Humanity is, how to meet people, and a "you're
- * ready" launch pad.
- * @param {string} [mnemonic] - Pre-generated 24-word phrase (pass so we don't call generateMnemonic twice).
- * @param {{reopened?: boolean}} [opts] - reopened from Help: the browser's language is not preselected.
- */
-async function showOnboardingWizard(mnemonic, opts) {
-  // A second account made in this browser has words of its own to show.
-  if (localStorage.getItem(ONBOARD_DONE_KEY) && !HosKey.phraseUnseen()) return;
-  if (onboardingOpen && onboardingOpen.isConnected) return; // open already: a reconnect asked again
-  const reopened = !!(opts && opts.reopened);
+/** Show the guide: the language first (2026-12-08), then the account and the rest. */
+async function showOnboardingWizard() {
+  if (onboardingOpen && onboardingOpen.isConnected) return;
 
   // The protected setup (step G, docs/design/blocking-and-safe-mode.md 10h):
   // while it is on, step 1 shows no recovery phrase, only a line saying where
   // the PIN opens it. This guide can be reopened from Help at any time, and
   // whoever has the words can set a new PIN through "Forgot the PIN?".
   const phraseLocked = protectedActionLocked('show_phrase', protectedCurrent());
-  if (phraseLocked) {
-    mnemonic = null;
-  } else if (!mnemonic) {
-    // Generate the mnemonic now if not provided.
-    try { mnemonic = await generateMnemonic(); } catch(e) { mnemonic = null; }
+  let mnemonic = null;
+  if (!phraseLocked) {
+    try { mnemonic = await generateMnemonic(); } catch (e) { /* the step says it cannot show them */ }
   }
 
   let step = 0;
@@ -59,11 +45,7 @@ async function showOnboardingWizard(mnemonic, opts) {
     const skip = overlay.querySelector('#ob-skip');
     if (prev) prev.addEventListener('click', () => { if (step > 0) { step--; render(); } });
     if (next) next.addEventListener('click', () => { if (step < TOTAL - 1) { step++; render(); } else { finish(); } });
-    // Skipping goes past the explaining, never past the 24 words: it stops at them once.
-    if (skip) skip.addEventListener('click', () => {
-      const words = steps.indexOf(step1);
-      if (step < words && !phraseLocked) { step = words; render(); } else { finish(); }
-    });
+    if (skip) skip.addEventListener('click', finish);
 
     // Step-specific wiring, by the step shown (its place moves with the language step).
     if (shown === stepLanguage) wireStepLanguage(overlay, render);
@@ -81,15 +63,10 @@ async function showOnboardingWizard(mnemonic, opts) {
   }
 
   function finish() {
-    localStorage.setItem(ONBOARD_DONE_KEY, '1');
-    HosKey.phraseSeen();
     overlay.remove();
   }
 
   render();
-  // The browser's language preselected, on a first run only (a reopened guide keeps the language
-  // the person chose) and only while the language is still English.
-  if (!reopened && steps[0] === stepLanguage) preselectLanguage(render);
 }
 
 // ── Step: the language, first of all (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md) ──
@@ -140,14 +117,6 @@ function wireStepLanguage(overlay, render) {
     if (!code || code === window.i18n.getLanguage()) return;
     Promise.resolve(window.i18n.setLanguage(code)).then(render, render);
   }));
-}
-
-/** The browser's language, when it names one there is a file for and the language is English. */
-function preselectLanguage(render) {
-  const i = window.i18n;
-  if (i.getLanguage() !== 'en' || typeof i.deviceChoice !== 'function') return;
-  const code = i.deviceChoice();
-  if (code && code !== 'en') Promise.resolve(i.setLanguage(code)).then(render, render);
 }
 
 // ── Step builders ────────────────────────────────────────────────────────────
@@ -536,7 +505,6 @@ function wireStep4(overlay) {
       const originalClick = hosOn.handlerOf(btn, 'click');
       btn.removeAttribute('data-on-click');
       btn.addEventListener('click', () => {
-        localStorage.setItem(ONBOARD_DONE_KEY, '1');
         overlay.remove();
         // Small delay so overlay is removed before modal opens
         setTimeout(() => {
@@ -545,13 +513,4 @@ function wireStep4(overlay) {
       });
     }
   });
-}
-
-/**
- * Re-open the onboarding wizard manually (e.g. from a Help menu).
- * Clears the done flag so the full flow shows again.
- */
-function reopenOnboardingWizard() {
-  localStorage.removeItem(ONBOARD_DONE_KEY);
-  showOnboardingWizard(undefined, { reopened: true });
 }

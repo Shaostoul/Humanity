@@ -42,7 +42,7 @@ async function getOrCreateIdentity() {
     seed = HosKey.make();
   }
   // New until the guide has shown the 24 words, however many connects, reloads or pages that takes.
-  return identityOf(seed, { isNew: HosKey.phraseUnseen() });
+  return identityOf(seed);
 }
 
 // ── The Solana wallet key ──
@@ -57,7 +57,7 @@ async function getOrCreateIdentity() {
 // The identity IS the 32-byte seed: Dilithium3 and Kyber768 derive from it (pq.js), and so, since
 // 2026-11-19, does the Solana wallet's Ed25519 key, under its own label (web/shared/wallet.js
 // walletKeyFromSeed). Until 2026-12-22 a browser with Ed25519 in WebCrypto kept a second copy of the
-// seed inside an Ed25519 key in IndexedDB, which "Protect Key" left readable (BUG-621).
+// seed inside an Ed25519 key in IndexedDB, which "Lock my account" left readable (BUG-621).
 
 /** The standard 48-byte Ed25519 PKCS8 around a 32-byte seed, as the seed has always been kept and hashed. */
 function pkcs8FromSeed(seed) { return HosKey.pkcs8(seed); }

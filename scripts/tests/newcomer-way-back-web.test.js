@@ -5,16 +5,20 @@
 //     the words alone lead into the account under its own name (the link led to the reading page, "There is no
 //     channel #restore on this server", and the box wanted a name too);
 //  2. an account a server has no name for is asked for one, and is told that it is back;
-//  3. whoever picks a name that is taken is told beside the box, before anything is kept, and once in the chat
-//     sees their 24 words; the same when the name goes at the last moment, at the sign-in;
-//  4. a new account's 24 words are shown until they were, however often the page is loaded before that, and
-//     "Skip intro" stops at them once (they were shown after the first connect only).
+//  3. whoever picks a name that is taken is told beside the box, before anything is kept; the same when the
+//     name goes at the last moment, at the sign-in;
+//  4. one window before the first word: a name, and the chat is there with its message box, nothing over it.
+//     The line over the box stays until the 24 words are saved: Later makes it small, a reload keeps it,
+//     "I have saved them" takes it away;
+//  5. the welcome step speaks the browser's language, and leaves a language somebody chose.
 //
 // Run: node --test scripts/tests/newcomer-way-back-web.test.js (in `just rig-tests`). HOS_WEB_DIR points it at
 // another copy of web/. Seen red 2027-01-01 on the website as it was, all four: "never
 // seen: /chat#restore; the page is /chat/read#restore"; and with that link mended, each for its own reason:
 // 1 "never seen: the account, under its name", 2 "never seen: the welcome step again", 3 "never seen: the reason
-// beside the box; the page is /chat", 4 "still new on /settings, and at its second connect".
+// beside the box; the page is /chat". Tests 4 and 5, on the
+// website before the one window (2027-01-01): 4 "never seen: the chat, with its line", 5 "never seen: the
+// welcome step in French"; and 4 with the browser's card not waiting: "said once, not twice".
 
 "use strict";
 
@@ -43,6 +47,8 @@ function server_(names, gone) {
   window.signedIn = [];
   window.WebSocket = class {
     constructor() { this.readyState = 0; setTimeout(() => { this.readyState = 1; if (this.onopen) this.onopen({}); }, 10); }
+    addEventListener() {}
+    removeEventListener() {}
     close() { this.readyState = 3; }
     say(o) { setTimeout(() => { if (this.onmessage) this.onmessage({ data: JSON.stringify(o) }); }, 10); }
     send(text) {
@@ -116,9 +122,9 @@ test("1. the 24 words alone lead back into the account, under its name", { skip,
   const p = await phone(serverThat({ [maria.key]: "Maria-Lopez" }));
   await comeBack(p, maria.words);
   await p.until(() => document.getElementById("account-name").textContent === "Maria-Lopez", "the account, under its name");
-  const [signedIn, saved, unseen, guide] = await p.run(() => [window.signedIn, localStorage.getItem("humanity_name"), HosKey.phraseUnseen(), !!document.getElementById("onboarding-overlay")]);
+  const [signedIn, saved, isNew, line] = await p.run(() => [window.signedIn, localStorage.getItem("humanity_name"), HosKey.isNew(), !!document.getElementById("save-words")]);
   assert.deepStrictEqual(signedIn, [[maria.key, "Maria-Lopez"]]);
-  assert.deepStrictEqual([saved, unseen, guide], ["Maria-Lopez", false, false], "known again, and not met as somebody new");
+  assert.deepStrictEqual([saved, isNew, line], ["Maria-Lopez", false, false], "known again, and not met as somebody new: they have the words");
   await p.close();
 });
 
@@ -141,7 +147,7 @@ const join = (p, name) => p.run((n) => {
   document.getElementById("fd-welcome-join").click();
 }, name);
 
-test("3. a taken name is said beside the box before anything is kept, and the 24 words follow", { skip, timeout: 90000 }, async () => {
+test("3. a taken name is said beside the box before anything is kept, and then the chat opens", { skip, timeout: 90000 }, async () => {
   const p = await phone(serverThat({ ab12: "Maria-Lopez" }, ["Maria-8"]));
   await p.go("/start?welcome=1&return=/chat");
   await p.until(() => !document.getElementById("fd-welcome").hidden, "the welcome step");
@@ -155,44 +161,57 @@ test("3. a taken name is said beside the box before anything is kept, and the 24
   await join(p, "Maria-8");
   await p.until(told, "the reason beside the box, after the sign-in", why("Maria-8"));
   await join(p, "Maria-9");
-  await p.until(() => location.pathname === "/chat" && !!document.querySelector("#onboarding-overlay #ob-skip"), "the guide");
-  await p.run(() => document.querySelector("#ob-skip").click());
-  await p.until(() => !!document.querySelector("#ob-phrase-cover button"), "the 24 words, covered");
-  // Shown while the button is held for three seconds, as a person holds it.
-  await p.run(() => document.querySelector("#ob-phrase-cover button").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 1, isPrimary: true })));
-  const words = await p.run(() => generateMnemonic());
-  assert.strictEqual(words.split(" ").length, 24);
-  await p.until((all) => all.split(" ").every((w) => document.getElementById("ob-phrase-cover").textContent.includes(w)), "their own 24 words", words);
+  await p.until(() => location.pathname === "/chat" && !!document.getElementById("save-words"), "the chat");
   assert.strictEqual((await p.run(() => window.signedIn))[0][1], "Maria-9");
   await p.close();
 });
 
-test("4. the 24 words are shown until they were, and skipping stops at them", { skip, timeout: 60000 }, async () => {
-  const p = await phone();
-  await p.go("/chat#restore"); // the chat itself, with no account yet and nothing connecting
-  await p.until(() => typeof showOnboardingWizard === "function" && !!window.HosKey, "the chat");
-  assert.strictEqual(await p.run(async () => { HosKey.make(); return (await getOrCreateIdentity()).isNew; }), true);
-  for (const where of ["/settings", "/chat#restore"]) {
-    await p.go(where);
-    await p.until(() => typeof getOrCreateIdentity === "function" && !!window.HosKey, where);
-    assert.strictEqual(await p.run(async () => { await getOrCreateIdentity(); return (await getOrCreateIdentity()).isNew; }), true, `still new on ${where}, and at its second connect`);
-  }
-  const grid = () => /\b24\b/.test((document.getElementById("onboarding-overlay") || { textContent: "" }).textContent) && !!document.querySelector("#onboarding-overlay #ob-skip");
-  await p.run(() => { showOnboardingWizard(Array(24).fill("word").join(" ")); });
-  await p.until(() => !!document.querySelector("#onboarding-overlay #ob-skip"), "the guide");
-  const first = await p.run(() => document.getElementById("onboarding-overlay").textContent);
-  await p.run(() => { showOnboardingWizard(Array(24).fill("word").join(" ")); });
-  assert.strictEqual(await p.run(() => document.querySelectorAll("#onboarding-overlay").length), 1, "a reconnect opens no second guide");
-  await p.run(() => document.querySelector("#ob-skip").click());
-  await p.until(grid, "the 24 words");
-  const second = await p.run(() => document.getElementById("onboarding-overlay").textContent);
-  assert.notStrictEqual(second, first);
-  assert.strictEqual(await p.run(() => HosKey.phraseUnseen()), true, "still unseen while they stand there");
-  await p.run(() => document.querySelector("#ob-skip").click());
-  assert.deepStrictEqual(await p.run(() => [!!document.getElementById("onboarding-overlay"), HosKey.phraseUnseen()]), [false, false]);
-  await p.run(() => { showOnboardingWizard(Array(24).fill("word").join(" ")); });
-  assert.strictEqual(await p.run(() => !!document.getElementById("onboarding-overlay")), false, "once seen, it does not come back");
-  // An account brought here with its words is not new.
-  assert.strictEqual(await p.run(async () => { HosKey.make(); HosKey.store(new Uint8Array(32).fill(7)); return (await getOrCreateIdentity()).isNew; }), false);
+test("4. one window before the first word, and a line that stays until the 24 words are saved", { skip, timeout: 90000 }, async () => {
+  const p = await phone(serverThat({}));
+  await p.go("/start?welcome=1&return=/chat");
+  await p.until(() => !document.getElementById("fd-welcome").hidden && !!window.HosNames, "the welcome step");
+  await p.run(() => { const n = document.getElementById("fd-welcome-name"); n.value = "Maria 9"; n.dispatchEvent(new Event("input")); });
+  assert.strictEqual(await p.run(() => document.getElementById("fd-welcome-error").textContent), EN.names.will_be.replace("{{name}}", "Maria-9"), "how the name will be written, while it is typed");
+  await join(p, "Maria 9");
+  const box = () => { const r = document.getElementById("msg-input").getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && e.id === "msg-input"; };
+  await p.until(() => location.pathname === "/chat" && !!document.getElementById("save-words"), "the chat, with its line");
+  await new Promise((r) => setTimeout(r, 2500)); // whatever would still open
+  assert.deepStrictEqual([await p.run(box), await p.run(() => HosKey.isNew())], [true, false], "the message box is there to write in, and nothing stands over it");
+  const line = () => p.run(() => { const l = document.getElementById("save-words"); return l && l.textContent; });
+  const W = EN.save_words;
+  assert.strictEqual(await line(), W.line + W.show + W.later);
+  assert.strictEqual(await p.run(() => !!document.getElementById("storage-card")), false, "said once, not twice");
+  const press = (key) => p.run((t) => [...document.querySelectorAll("#save-words button")].find((b) => b.textContent === t).click(), W[key]);
+  await press("later");
+  assert.strictEqual(await line(), W.short, "Later leaves a small one");
+  await p.go("/chat");
+  await p.until((t) => (document.getElementById("save-words") || {}).textContent === t, "the small line after a reload", W.short);
+  await press("short");
+  await p.until(() => !!document.querySelector("#sp-phrase-cover button"), "the 24 words, covered");
+  // Shown while the button is held for three seconds, as a person holds it.
+  await p.run(() => document.querySelector("#sp-phrase-cover button").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 1, isPrimary: true })));
+  const words = await p.run(() => generateMnemonic());
+  assert.strictEqual(words.split(" ").length, 24);
+  await p.until((all) => all.split(" ").every((w) => document.getElementById("sp-phrase-cover").textContent.includes(w)), "their own 24 words", words);
+  assert.strictEqual(await line(), W.short, "looking at them is not saving them");
+  await p.run(() => document.querySelector(".phrase-cover-save").click());
+  assert.strictEqual(await line(), null, "saved: the line is gone");
+  await p.go("/chat");
+  await p.until(() => window.signedIn.length === 1 && document.getElementById("account-name").textContent === "Maria-9", "signed in again");
+  assert.strictEqual(await line(), null, "and stays gone");
+  await p.close();
+});
+
+test("5. the welcome step speaks the browser's language, and leaves the one somebody chose", { skip, timeout: 60000 }, async () => {
+  const words = (code) => require(path.join(__dirname, "..", "..", "data", "i18n", code + ".json")).front_door.welcome_title;
+  const says = (t) => document.getElementById("fd-welcome-h").textContent === t;
+  const p = await phone('Object.defineProperty(navigator, "languages", { get: () => ["fr-CA", "en-US"] });');
+  await p.go("/start?welcome=1");
+  await p.until(says, "the welcome step in French", words("fr"));
+  await p.run(() => localStorage.setItem("humanity_language", "en"));
+  await p.go("/start?welcome=1");
+  await p.until(() => !document.getElementById("fd-welcome").hidden, "the welcome step");
+  await new Promise((r) => setTimeout(r, 1000));
+  assert.ok(await p.run(says, words("en")), "English was chosen, and stays");
   await p.close();
 });

@@ -34,7 +34,7 @@ pub(crate) enum Word {
     /// Nothing against it, or nobody to ask.
     Fine,
     Asking,
-    /// To be known, and no reason to wait: the server takes nobody new for now.
+    /// To be known, and no reason to wait: the server takes nobody new for now, or how the name will be written.
     Note(String),
     /// Choose another before going on.
     No(String),
@@ -55,7 +55,8 @@ pub(crate) fn word(gs: &mut GuiState, now: f64) -> Word {
     if let Err(no) = names::check(&name) {
         return Word::No(answer(None, None, true, Some(no.word()), None).text().to_string());
     }
-    let Some(server) = gs.dial_address().map(norm_server_url) else { return Word::Fine };
+    let fine = if name == gs.profile.user_name.trim() { Word::Fine } else { Word::Note(tf("names.will_be", &[("name", &name)])) };
+    let Some(server) = gs.dial_address().map(norm_server_url) else { return fine };
     let asking = &mut gs.profile.own_profile.name.asking;
     if asking.name != name {
         *asking = Asking { name: name.clone(), typed_at: now, ..Default::default() };
@@ -77,7 +78,7 @@ pub(crate) fn word(gs: &mut GuiState, now: f64) -> Word {
     let said = asking.said.clone().flatten().unwrap_or_default();
     let close_to = said["close_to"].as_str().unwrap_or_default();
     match said["refused"].as_str() {
-        None => Word::Fine,
+        None => fine,
         Some("locked") => Word::Note(t("names.refused.locked").to_string()),
         Some("alike") => Word::No(tf("names.new_alike", &[("name", &name), ("other", &close_to)])),
         Some("taken") => Word::No(tf("names.new_taken", &[("name", &name)])),
@@ -131,7 +132,7 @@ mod tests {
 
     /// The word once the box has rested.
     fn rested(gs: &mut GuiState) -> Word {
-        assert!(matches!(word(gs, 10.0), Word::Asking | Word::No(_) | Word::Fine));
+        word(gs, 10.0);
         word(gs, 11.0)
     }
 
@@ -162,7 +163,7 @@ mod tests {
         assert_eq!(word(&mut gs, 20.0), taken, "it stays");
         assert_eq!(*asked.borrow(), ["https://one.invalid/api/names/Maria-Lopez"], "asked once");
         gs.profile.user_name = "Maria 9".into();
-        assert_eq!(rested(&mut gs), Word::Fine, "another name is asked about anew");
+        assert_eq!(rested(&mut gs), Word::Note(tf("names.will_be", &[("name", &"Maria-9")])), "another name is asked about anew, and said as it will be written");
         gs.profile.user_name = "María Lopez".into();
         assert_eq!(rested(&mut gs), Word::No(tf("names.new_alike", &[("name", &"María-Lopez"), ("other", &"Maria-Lopez")])));
         gs.profile.user_name = "Late".into();

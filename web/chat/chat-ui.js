@@ -303,8 +303,8 @@ function requestNotifications() {
     if (!pushSentThisLoad && localStorage.getItem('hos_notify_enabled') !== 'false') subscribeToPush();
     return;
   }
-  if (Notification.permission === 'default' && !localStorage.getItem('humanity_notif_asked')
-      && localStorage.getItem('humanity_onboarding_done')) {
+  // One question at a time: this one waits until the 24 words are saved (chat-save-words.js).
+  if (Notification.permission === 'default' && !localStorage.getItem('humanity_notif_asked') && HosKey.backups().length) {
     showNotificationOffer();
   }
 }

@@ -76,8 +76,9 @@ Widgets), 44 by default; the website reads the same number as `--touch-target`
 1. **/chat** with no key opens the open channels to read (`/chat/read`, `web/chat/index-preflight.js`).
 2. **Choose a name to join in** opens the front door's welcome step
    (`/start?welcome=1&return=/chat`, `web/pages/start-app.js`): the name box, Join.
-3. **Back on /chat** the page makes the key, and once the server confirms it, the first-run guide
-   opens (`web/chat/chat-onboarding.js`). Choose a language, then see your identity, the covered
+3. **Back on /chat** the page makes the key and the chat is there, with one line over the message
+   box until the 24 words are saved (`web/chat/chat-save-words.js`, since 2027-01-01). The guide
+   (`web/chat/chat-onboarding.js`) opens from Help: choose a language, then see your identity, the covered
    24-word recovery phrase and the passphrase box for an encrypted backup, what Humanity is,
    how to meet people, and the final ready screen.
 4. **The top menu at phone width** is the More pages button (the drawer of every page); turned
