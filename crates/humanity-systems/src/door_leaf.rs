@@ -106,7 +106,7 @@ mod tests {
         for (id, leaf) in styles {
             for size in [Vec3::new(0.75, 2.05, 0.06), Vec3::new(0.95, 1.85, 0.06), Vec3::new(2.95, 2.55, 0.06), Vec3::new(0.3, 2.0, 0.06)] {
                 let all = pieces(size, leaf);
-                let (wood, metal): (Vec<_>, Vec<_>) = all.iter().partition(|p| !p.metal);
+                let (wood, metal): (Vec<Piece>, Vec<Piece>) = all.iter().partition(|p| !p.metal);
                 for p in &wood {
                     let over = p.foot.x.abs() + p.size.x * 0.5 > size.x * 0.5 + 1e-4 || p.foot.y < -1e-4 || p.foot.y + p.size.y > size.y + 1e-4 || p.size.z > size.z + 1e-4;
                     assert!(!over && p.size.min_element() > 0.0, "{id} {size}: {p:?}");
