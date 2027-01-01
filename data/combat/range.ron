@@ -1,0 +1,27 @@
+// A ROUND AT THE RANGE (2027-01-01; docs/design/combat-on-two-rings.md, piece R3; read by
+// crates/humanity-systems/src/combat/range.rs). A person can edit this in Notepad. The server and
+// the game both read it.
+//
+// Pick a gun off the rack (the 18 marksmanship rows of shots.ron), a lane, and a distance. A round
+// is `shots` shots. Hits and the time are kept. The best try is written on your own computer only.
+//
+// Distances are ISSF firing distances. Lane spacing is JUDGEMENT: enough that one lane's paper
+// does not stand in the next lane's line.
+//
+// Forgiving keeps endless rounds (combat-on-two-rings.md section 3): the magazine does not empty.
+// Realistic uses the gun's magazine and reload.
+(
+    lanes: [
+        (id: 1, name: "lane 1", x: 0.0),
+        (id: 2, name: "lane 2", x: 3.0),
+        (id: 3, name: "lane 3", x: 6.0),
+    ],
+    distances_m: [
+        (n: 10.0, source: "ISSF Technical Rules, Edition 2025: 10 m air rifle and 10 m air pistol."),
+        (n: 25.0, source: "ISSF Technical Rules, Edition 2025, rule 6.3.4.5: 25 m Precision."),
+        (n: 50.0, source: "ISSF Technical Rules, Edition 2025: 50 m pistol and 50 m moving target."),
+    ],
+    shots: (n: 10.0, source: "JUDGEMENT: a short first round of ten shots, so a whole round can be tried without a long string."),
+    muzzle_y: (n: 1.40, source: "JUDGEMENT: a standing shot at about shoulder height; ISSF 50 m moving target centre is 1.40 m."),
+    lane_gap_m: (n: 3.0, source: "JUDGEMENT: lanes 3 m apart, wider than the 0.50 m paper and the 10 m rail's travel."),
+)

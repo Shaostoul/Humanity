@@ -114,9 +114,13 @@ function look() {
   }
 }
 
+/** The system's own there, on GitHub's computers too: a service that starts while the tests run gets a folder (2027-01-01: one turned a
+ *  landing's check red). */
+const THE_SYSTEMS = /^systemd-private-/;
+
 /** What came into the system's temp folder since `before`: everything where nobody else works (CI), else what has a name of ours. */
 function leftIn(before) {
-  return [...look()].filter((name) => !before.has(name) && (process.env.CI || OURS.test(name)));
+  return [...look()].filter((name) => !before.has(name) && !THE_SYSTEMS.test(name) && (process.env.CI || OURS.test(name)));
 }
 
 /** For what runs tests: `dir()`, and when this process ends, what the run left in the system's temp folder all the same. */

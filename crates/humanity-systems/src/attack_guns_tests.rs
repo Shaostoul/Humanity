@@ -67,6 +67,24 @@ fn the_shipped_guns_name_what_there_is() {
     }
 }
 
+/// THE YARD GUN CALLS combat::shot: the ball, the body and the spread are the same maths.
+///
+/// RED 2027-01-01 with the yard gun's own met/meets: this test still passed, then with ball_along
+/// always missing it failed: "a ball on the line is met".
+#[test]
+fn the_yard_gun_and_a_shot_agree_on_the_ball_the_body_and_the_spread() {
+    let from = Vec3::new(0.0, 1.4, 0.0);
+    let dir = Vec3::Z;
+    assert!(met(from, dir, Vec3::new(0.0, 1.4, 8.0), 0.25).is_some(), "a ball on the line is met");
+    assert_eq!(met(from, dir, Vec3::new(0.0, 1.4, 8.0), 0.25), ball_along(from, dir, Vec3::new(0.0, 1.4, 8.0), 0.25));
+    let feet = Vec3::new(0.0, 0.0, 8.0);
+    assert_eq!(meets(from, dir, feet, PERSON_M.0, PERSON_M.1), body_along(from, dir, feet, PERSON_M.0, PERSON_M.1));
+    let a = spread_from_draws(dir, 2.0, 0.25, 0.5);
+    let b = spread_from_draws(dir, 2.0, 0.25, 0.5);
+    assert_eq!(a, b, "the same draws, the same spread");
+    assert_ne!(a, dir, "spread moves the line");
+}
+
 /// LOOKED AFTER, THE SHIPPED GUN LASTS AS ITS FILE SAYS: by itself it is empty before it is too hot, and held on by
 /// hand it is too hot first; and it jams after about as many rounds as it should.
 /// RED 2026-12-23 with a round that does not warm it: "left: (Empty, Empty)".

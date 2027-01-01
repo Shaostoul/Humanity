@@ -72,6 +72,8 @@ test('a run of tests that leaves something in the temp folder fails on GitHub, a
   const there = pc.run(leaves, { CI: 'true' });
   assert.equal(there.status, 1);
   assert.match(there.stderr, /these tests: 1 left in .*hum_left\.db/);
+  const service = pc.run("S.strict('these tests'); fs.mkdirSync(path.join(TEMP_AT, 'systemd-private-e7b7-systemd-timedated.service-0QHEVB'));".replace('TEMP_AT', JSON.stringify(pc.temp)), { CI: 'true' });
+  assert.equal(service.status, 0, `a service of the system that started meanwhile is not theirs: ${service.stderr}`);
   const again = pc.run("S.strict('these tests')", { CI: 'true' });
   assert.equal(again.status, 0, `what was there before is not theirs: ${again.stderr}`);
   fs.rmSync(path.join(pc.temp, 'hum_left.db'));

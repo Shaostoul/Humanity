@@ -27,6 +27,11 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, the ship hangs still on the Maps page (branch claude/still-map)
+- On Maps the whole ship stands still in the view and its rings turn. Before, your home stood still and the ship and the Sun went round it every 97 seconds.
+- After you drag the map or press "Stop following" near the ship, the view stays beside the ship as it flies, instead of losing it.
+- Docs: `docs/FEATURES.md` (the Maps entry, "Stop following"), `docs/user/` on the Maps page.
+
 ### 2026-12-31, the needle that points home on the Maps page (branch claude/home-needle)
 - The Galaxy view draws the fleet's way to the next star, from `data/fleet/voyage.json`, with its words in the corner.
 - While Earth is out of the picture in the Solar System or Galaxy view, a small needle at the map's edge points to it, with the distance and how long

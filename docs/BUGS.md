@@ -13720,3 +13720,23 @@ is drawn while the screen is open (`big_leaves::before_shadows`), nor the town's
 **Seen:** on the Home page after "Give me this home", until they were back in the world, where the home stood as it should.
 
 **Fix:** the line says the home is ready and how to go to it (`where_you_live::guest_lines`). Test: `a_home_taken_waits_for_you`.
+
+## BUG-921: on Maps the whole ship, the Earth and the Sun went round your home every 97 seconds (FIXED 2027-01-01)
+
+**Seen:** two pictures of the opening view 30 seconds apart: the same camera, the hull at another side of the picture and lit from another.
+
+**Cause:** the map stood in the axes of your home, and since 26 December your home goes round with its ring. The middle of the map was your home too, so the
+hull hung a radius off it.
+
+**Fix:** the engine tells the map the hull as well (`MapHull`: the middle of its axis and its attitude without the ring's turn), and from outside the map stands by
+that: the ship hangs still and its rings turn. In your rooms, and on a level shown cut open, the floors lie still as before. Tests:
+`the_ship_hangs_still_while_its_rings_turn`, `zoomed_out_of_your_rooms_the_ring_turns_in_the_view`, `the_hull_hangs_where_it_is_drawn`. Not yet seen in the game.
+
+## BUG-922: a drag on the ship's plan, or a pan near the ship, lost the ship (FIXED 2027-01-01)
+
+**Found while mending BUG-921**, by reading: a pan left the camera on a point fixed to Earth, and the ship goes on at three kilometers a second. A flight to the
+ship that was grabbed on its way, by scrolling say, did the same, and a flight away from the ship began at the point where it had been.
+
+**Fix:** let go of near the ship, the camera stays by the ship (`MapAnchor::Beside`); in your rooms and on the plan, on the same floor. A flight leaves from where
+the ship is now (`flight.rs`). "Stop following" still lets the ship go on without the camera. Tests: `a_pan_or_a_grabbed_flight_stays_by_the_ship`,
+`a_flight_leaves_from_the_ship_as_it_moves`.
