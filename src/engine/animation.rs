@@ -709,6 +709,7 @@ impl Default for AnimationRuntime {
             clock: 0.0,
             ground_place: None,
             bodies_on: true,
+            smooth_pin: None,
             fallback_only: false,
             crew_hidden: false,
             varied_shapes: true,
