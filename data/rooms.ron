@@ -12,7 +12,7 @@
 // Colors are RGBA floats 0.0-1.0. Sizes are meters (width, height, depth).
 // Power is watts consumed while the room is occupied/active.
 // Equipment lists reference item ids from data/items.csv.
-// Access "private": visitors find such a room closed, until its owner opens it on the Your home page.
+// Access "private": visitors find such a room closed, until its owner opens it on the Home page.
 // Ambient sounds reference ids from data/sounds.toml (category.name format).
 // Materials reference ids from data/materials.csv.
 {

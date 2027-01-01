@@ -648,7 +648,7 @@ place holds Your home alone, `data/gui/navigation.json` `realms`):
 |---|---|---|---|
 | **Belongings:** Budget (planned), Files, Market, Wallet | **Cheats:** Fly, Spawn, Stock up, Travel | **Doing:** Crafting, Inventory, Quests | **Groups:** Directory, Organisations, People |
 | **Learning:** How-to, Library | **Dev:** AI, Bugs, Claude, Journal, Ops, Performance, Planet tuner, Testing, Widget playground | **In the world:** Compass, Hotbar, Vitals, World chat | **HumanityOS itself:** Devlog, Donate, Mission, Roadmap |
-| **Place:** Food and garden (planned), Home plans, Maps | **Server:** Server settings | **Start:** Characters, Servers, Worlds | **Rules:** Governance, Laws, Rules |
+| **Place:** Food and garden (planned), Home plans, Maps | **Server:** Server settings | **Start:** Characters, Servers, Worlds | **Rules:** Votes, Laws, Rules |
 | **Tools:** Calculator, Music, Websites | **Settings:** Account and recovery phrase, AI downloads, Controls, Credits and licences, Data and synced folders, Graphics, Notifications, Play mode, Privacy, Sound and calls, Theme and widgets, Updates | **Your place:** Your home (Ship status folded into it, 2026-12-18) | **Share:** Studio, Watch |
 | **You:** Body and health (planned), Calendar, Notes, Profile, Tasks | | | **Talk:** Chat, Notices |
 
@@ -2035,7 +2035,7 @@ What a corner opens, which pages it holds and in what order, the folds and their
    to the icon and the description stands to its left (his to change). What stands in a bar opens the
    same line past the bar's edge, between the columns, over neither. A press puts it away; the keyboard
    landing on an icon opens it too; with hints off it is the name alone.
-4. **How tall an icon stands**: `realms.icon_height` in the file (44 points as shipped), where the
+4. **How tall an icon stands**: 44 points (with the names under them more on a large screen since 13.40), where the
    window has room for both of a side's columns; less on a lower window, both sides alike, down to 28
    (a finger's 44 on a touch screen, on the website); below that each column has its share by its count
    of icons and its last place is **More**, which opens the realm's table of contents. On his TV and at
@@ -2451,7 +2451,7 @@ for the game instead of the controller." In both apps:
    192 pixels or more, under about 40 KB. The app shows a new file at once; for the website run `node scripts/gen-icons.js`
    when a name or an ending is new. The site publishes the folder (`scripts/sync-web-root.sh`).
 
-Code: `src/gui/widgets/icons/pictures.rs` (`is_picture`, `round_picture`), `src/gui/pages/menu/corners.rs` (`ROUND_SHARE`),
+Code: `src/gui/widgets/icons/pictures.rs` (`is_picture`, `round_picture`), `src/gui/pages/menu/corners.rs` (`ROUND_SHARE`; `ROUND_ROOM` since 13.40),
 `scripts/gen-icons.js` (`picture`), `web/shared/shell.js` (`navIcon`, `.hos-i-picture`). Tests:
 `a_picture_is_shown_round_in_its_own_colours`, `scripts/tests/web-root-retired.test.js`. Checked against the code 2026-12-28.
 
@@ -2462,6 +2462,8 @@ icon with profile text below it", and on the picture of it: "Yes, make it normal
 
 1. **Each icon has its name centred under it.** A column is as wide as its longest name asks, at least a bar's 48 and at most
    `realms.names_width` (84 as shipped; on the website it grows with the text size). The page starts where the column ends.
+   Since 2026-12-31 both sides are as wide as the wider one: each had its own width before, so the page stood off the
+   middle of the window as soon as one side's longest name was shorter ("Votes" in place of "Governance" moved it 5).
    A name too long for that is shown whole all the same, never with dots: one of several words on two rows, broken between
    words, where the button is tall enough for both (44; Spanish "Planos de casa"); else, and a single long word, on one row
    drawn a little smaller ("Organizaciones" at 10 points instead of 12). The button to Organisations says **Orgs** (the
@@ -2503,3 +2505,74 @@ waits for the 3D world, a band in Play's dark green stands after the door's alon
 page behind it is no longer covered. The band is as wide as the longest step's words from the first step on, so its button
 stands still; in a narrow window or with large text the title goes first, then the step's words are cut with an ellipsis.
 Where the corners do not show, `src/engine/world_prep.rs` still draws its card in the middle.
+
+### 13.38 The bottom right corner is the chat button (operator, 2026-12-24; built on main 2026-12-31)
+
+> What if we make the only button on the bottom right the chat button? Then the single tooltip would fit
+> cleanly. How much would that right vertical menu grow?
+
+It does not grow: Society's corner opened Humanity, which has its icon in the column already.
+
+1. **The corner says Chat**, with the chat's icon in its triangle, in Society's colours, and nothing stands on its
+   slanted end. A press opens the chat box over the page and closes it again; on the Chat page it goes back. The
+   key (Alt+C) presses it as before.
+2. **It is lit while the box is open or the Chat page shows**, not for being on one of Society's pages: those are
+   marked by their icon in the column and by the blue at the window's edges.
+3. **A conversation unread puts the dot at its word.** The numbers of notices stay the bell's (13.32).
+4. **Society keeps its name** where its pages are listed: the title screen (whose heading opens Humanity), a
+   phone's Menu and the tables of contents. With the words set slanted there are no columns, so there the corner
+   opens Society's table of contents, Chat in it.
+
+It is one line of data/gui/navigation.json: `"chat_corner": true` on the realm.
+
+Code: `src/gui/pages/menu/realm_buttons.rs` (`is_chat`), `src/gui/pages/menu/corners.rs` (`corner`, `word`, `Face`),
+`src/gui/chat_box.rs` (`shown`, `button`), `src/gui/widgets/chat_button.rs` (`paint_dot`); `web/shared/shell.js`
+(`chatButtonEl` 'corner', `navCornerParts`). The chat band of 13.12 and 13.17 is gone. Tests: `corners_tests.rs`
+(`the_bottom_right_corner_is_the_chat_button`), `scripts/tests/chat-box-web.test.js`, `scripts/tests/corners-web.test.js`.
+
+### 13.39 The title screen heads System's list (2026-12-31)
+
+The operator could not find the way back to the title screen: it was in no menu, on purpose (section 3). It is now the first
+row of System's table of contents, which **More** opens, above every group; on the website the same place has the front page.
+It takes no icon in the column. In data/gui/navigation.json a realm's `first` names such pages: ids of `outside` entries,
+each shown where it exists, and the realm's own `page` where its corner is that page's one button (13.42). Code: `src/gui/navigation.rs` (`Realm::first`), `src/gui/pages/menu/mod.rs`
+(`realm_chapters`), `scripts/gen-navigation.js`, `web/pages/menu-app.js`. Test: `corners_tests.rs`
+(`systems_list_opens_with_the_title_screen`).
+
+### 13.40 The pages larger and evenly spread, and the round pictures whole (operator, 2026-12-29 and 31)
+
+The operator, looking at the Game corner on the TV: "The game menu still needs work." The names were small for a screen 4
+feet away, the pages crowded against the corner's bar under a tall empty slant, and the corner's picture was cut off at the
+window's edge. In both apps, in all four columns:
+
+1. **Larger on a large screen.** With the names shown a button stands 44 tall in a window about 1,300 points wide and grows
+   with it (3 in 100 of the width) up to `realms.icon_height`, 60 as shipped, which the operator's TV gives; its icon, its name
+   and the widest a column may be grow as much. At 1920 by 1080 the height allows 53. A smaller window looks as before, and
+   so do the icons alone.
+2. **Evenly spread.** The first page stands a seventh of a button off its corner's bar, as clear as the names are of the next
+   icon, and a column's slanted end is 24 long instead of 48, so nothing is left empty above the last page. Buttons less than
+   40 tall keep to the bar.
+3. **Life's and Game's round pictures stand whole**, 4 points off the window's edges and the bar's inner side, in place of the
+   corner's bright triangle. System and Chat keep the triangle with their icon.
+
+Code: `src/gui/pages/menu/realm_buttons.rs` (`named`, `named_most`, `larger`), `src/gui/pages/menu/corners.rs` (`work_out`,
+`is_round`, `ROUND_ROOM`), `web/shared/shell.js` (`navNamed`, `navLayoutCorners`, `--hos-air`). Tests, with the same numbers on
+both sides: `corners_tests.rs`, `scripts/tests/corners-web.test.js`, `scripts/tests/corners-layout-web.test.js`.
+
+### 13.41 A page with four corners of its own (operator, 2026-12-30)
+
+"We could add a four corner like menu to this page too for separating areas of concern and making full use of our available
+GUI state", of Edit look. A page that has the whole window to itself may stand its own four groups in the corners where the
+app's four are away: `corners.rs` `PageCorner` and `page_corner`, the same button, colors, hint and keys as a realm's, lit while
+its panel is open. Edit look is the first (docs/design/play-characters.md, "Edit look in four corners"); the website has no such
+page. Tests: `src/gui/pages/showroom/edit_tests.rs`.
+
+### 13.42 The Game corner opens the Game page (2026-12-31)
+
+The operator, 2026-12-29: "Yeah, Play just takes me to the avatar page." The corner now opens the Game page, every place a
+person can play in ([top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 12), and its column holds Avatar, Home,
+Workshop and Colony, Avatar nearest the corner. The page has no icon of its own there, because the corner says Game already
+(13.18): a realm's `first` in data/gui/navigation.json names it, its `page`, so the table of contents opens with it and the
+corner is lit on it. The Worlds and Servers pages planned for this row went: the Game page holds both. In the rows and on a phone
+Game is the category and Avatar its first page. Code: `src/gui/navigation.rs` (`NavRealm::corner_page`), `web/shared/shell.js`
+(`navCornerPage`), `scripts/gen-navigation.js`. Tests: `navigation_tests.rs`, `corners_tests.rs`, `scripts/tests/corners-web.test.js`.

@@ -36,7 +36,7 @@ under it).
 ## The idea that shapes everything: two realities
 
 Every domain exists twice: once as a real-life tool and once as a game system. The app's pages are
-your real life, always. The game is a place you walk into through **Game**, and stepping out puts
+your real life, always. The game is a place you walk into from the **Game** page, and stepping out puts
 you back in your life. There is no switch between the two; where you are is the boundary. The game
 exists to teach: it is the safe place to practise, with the same crop model, the same water and
 power arithmetic and the same skills that the Library teaches for your real garden, rain barrel and
@@ -53,7 +53,7 @@ About forty pages, in the desktop app and mirrored on the website.
 | Talk | Chat rooms on servers, end-to-end encrypted private messages, voice and video calls, voice rooms, voice messages, notifications |
 | Organise | Tasks, a calendar, notes, your files on your own computer and on a server |
 | Your things | Stuff (what you own, how many and where, encrypted on your device), the Market (signed listings of real things; it introduces buyers and sellers and never touches the money), an optional Wallet kept apart from your identity |
-| Community | Organisations with members, roles and a signed log of changes; proposals and signed votes on a server's Governance page; the Laws page (the laws where you live, jurisdiction inside jurisdiction) |
+| Community | Organisations with members, roles and a signed log of changes; proposals and signed votes on a server's Votes page; the Laws page (the laws where you live, jurisdiction inside jurisdiction) |
 | Learn | The Library (well over a hundred practical guides on food, water, shelter, power, first aid, making and repair, plus the Humanity Accord and the project's own documents), How-to, and a dictionary that explains any marked word on every page |
 | Safety | Blocking (which also hides a blocked person in the game), reports, choosing who can find you, hide and keep |
 | Make and watch | Music, Studio (go live), Watch, and Apps (a games library and HumanityOS's own tools) |
@@ -134,7 +134,7 @@ More: [What Is Protected, and What Is Not](/library#what-is-protected),
 
 ## How decisions are made
 
-- **In the app:** a server's members put up proposals and vote with signed votes on its Governance
+- **In the app:** a server's members put up proposals and vote with signed votes on its Votes
   page; organisations keep a signed record of their members and roles (votes inside an organisation
   are designed, not built yet).
 - **In the project:** one human maintainer, Shaostoul, builds it in public with an AI, Claude. Every

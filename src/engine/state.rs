@@ -166,6 +166,8 @@ pub(crate) struct EngineState {
     pub(crate) effects: crate::engine::effects::Effects,
     /// The map in the town square's floor, where people choose their home (engine/floor_map.rs).
     pub(crate) floor_map: crate::engine::floor_map::FloorMapView,
+    /// The pillar over your own home, which shows you the way (engine/home_pillar.rs).
+    pub(crate) home_pillar: crate::engine::home_pillar::HomePillar,
     /// Every effect on a stand along the first street, in Developer mode (engine/effects_row.rs).
     pub(crate) effects_row: crate::engine::effects_row::EffectsRow,
     /// Last frame's ship_world_pos, for riding particles through
@@ -459,7 +461,7 @@ pub(crate) struct EngineState {
     /// The ship whose places the quests were told (`BuildArea::ship_rev`, None with no ship; engine/quest_hooks.rs `frame`).
     pub(crate) quest_places: Option<Option<u64>>,
     /// What the character stands on in the showroom, and the box figure that stands in when the
-    /// character data did not load (mesh_idx, material_idx, world position). Drawn there alone;
+    /// character data did not load (mesh_idx, material_idx, place from the stage's floor). Drawn there alone;
     /// built afresh when the look changes (`world_load::place_avatar`).
     pub(crate) avatar_objects: Vec<(usize, usize, Vec3)>,
     /// Home machine meshes, kept SEPARATE from `avatar_objects` so the construction editor
@@ -764,8 +766,6 @@ pub(crate) struct EngineState {
     pub(crate) swings_a_thing: bool,
     /// Accumulated time (s) driving the nanowall's shifting "water" shimmer. (v0.554)
     pub(crate) door_anim_time: f32,
-    /// Podium floor position the avatar stands on (respawner center). (v0.441)
-    pub(crate) avatar_base: Vec3,
     /// First-person spawn position to drop the player at when leaving the showroom.
     pub(crate) fps_spawn: Vec3,
     /// Loaded character-select showroom backdrops. (v0.441)
@@ -785,6 +785,9 @@ pub(crate) struct EngineState {
     /// initial character-select, or where you were standing when you opened the mirror /
     /// wardrobe from the wetroom / bedroom). (v0.442)
     pub(crate) showroom_return_pos: Vec3,
+    /// Which way you looked when the showroom opened (yaw, pitch), given back as it closes: the showroom turns the camera
+    /// to the figure's front (engine/showroom_stage.rs).
+    pub(crate) showroom_return_look: (f32, f32),
     /// Tracks whether the OS cursor is currently freed (visible + ungrabbed), so the
     /// per-frame reconciliation only toggles grab on a real change. (v0.443)
     pub(crate) cursor_free: bool,

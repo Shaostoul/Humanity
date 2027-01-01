@@ -125,15 +125,15 @@ fn every_single_column_page_stands_in_the_middle() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-/// A FULL PAGE KEEPS INSIDE ITS COLUMN TOO: an empty page has no table in it, so the two whose tables ran
-/// past the column (2026-12-23, seen in the pictures of the change: the Wallet's list of transactions by 87
-/// points, Server settings' channels by 170) are drawn with a transaction, and with a channel as its owner.
+/// A FULL PAGE KEEPS INSIDE ITS COLUMN TOO: an empty page has no table in it, so the one whose table ran
+/// past the column (2026-12-23, seen in the pictures of the change: the Wallet's list of transactions, by 87
+/// points) is drawn with a transaction. (Server settings' channels ran 170 past it; that page has had two
+/// panes since 2026-12-25.)
 ///
-/// Seen red 2026-12-23 with the list's old least width back and the channels' Name box 200 points wider:
-/// "Wallet is drawn 947 wide, its column is 860" and "ServerSettings is drawn 1033 wide, its column is 860".
+/// Seen red 2026-12-23 with the list's old least width back: "Wallet is drawn 947 wide, its column is 860".
 #[test]
 fn a_page_with_a_table_in_it_keeps_inside_its_column() {
-    use crate::gui::{ChatChannel, ChatUser, WalletTransaction};
+    use crate::gui::WalletTransaction;
     let theme = crate::gui::theme::load_theme();
     let mut wrong = Vec::new();
     let mut look = |p: GuiPage, fill: &dyn Fn(&mut GuiState)| {
@@ -145,13 +145,6 @@ fn a_page_with_a_table_in_it_keeps_inside_its_column() {
     look(GuiPage::Wallet, &|s| {
         s.market.wallet_address = "7xKQ9fAb".into();
         s.market.wallet_transactions = vec![WalletTransaction { signature: "5gH7kQ2mNp8rTz".into(), direction: "Sent".into(), amount: 12.4, counterparty: "Ada".into(), timestamp: "2026-06-20 14:33".into() }];
-    });
-    look(GuiPage::ServerSettings, &|s| {
-        s.profile.profile_public_key = "ab".into();
-        s.chat.chat_users.push(ChatUser { name: "Me".into(), public_key: "ab".into(), role: "owner".into(), status: "online".into() });
-        for id in ["announcements", "global", "garden"] {
-            s.chat.chat_channels.push(ChatChannel { id: id.into(), name: id.into(), ..Default::default() });
-        }
     });
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

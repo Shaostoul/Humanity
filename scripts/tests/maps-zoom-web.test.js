@@ -192,7 +192,7 @@ async function bootMaps({ width, height, withData }) {
   vm.createContext(sandbox);
   // The shared scripts maps.html loads that the drawing reads (the click handlers, the Sun's glare and
   // the orbits, the name placer), then the page itself.
-  for (const rel of ['shared/safe-markup.js', 'shared/sol-orbits.js', 'shared/label-placer.js', 'pages/maps-app.js']) {
+  for (const rel of ['shared/safe-markup.js', 'shared/sol-orbits.js', 'shared/label-placer.js', 'shared/home-needle.js', 'shared/fleet-voyage.js', 'pages/maps-app.js']) {
     const file = path.join(WEB, rel);
     vm.runInContext(fs.readFileSync(file, 'utf8'), sandbox, { filename: file });
   }

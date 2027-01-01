@@ -19,10 +19,9 @@
 //! Characters pages folded in here and are gone (CLAUDE.md's no-duplicate-pages rule). It was the
 //! game's hub before that (2026-11-11): the world you would enter, and a card for each game page.
 //!
-//! - THE BANNER across the top: the world Enter the world goes into and who goes in, the characters
-//!   saved on this computer to choose from (Characters' job), the full character picker (a new
-//!   character, a server, a home, how the character looks: the world's showroom), and Enter the
-//!   world (a click, or Enter while it has the keyboard). Avatar never goes into the world by itself.
+//! - WHO YOU ARE across the top: the characters saved on this computer to choose from, and the character picker (somebody new,
+//!   and how they look: the world's showroom). Which world they go into, and the way in, are the Game page's
+//!   (pages/game.rs, since 2026-12-31).
 //! - THE COLUMNS under it, as data/gui/avatar.ron lays them out ([`layout`]; the Arrange button edits
 //!   the same file): You (status, equipment, the pack), Quests and the fleet, and Skills. Each
 //!   column scrolls on its own; a window too narrow for all of them shows one at a time, with a
@@ -30,35 +29,36 @@
 //!
 //! OPENING AT A SECTION. What opened one of the folded pages opens Avatar at its section instead
 //! (`GuiState::go_avatar_at`): I at Status, the HUD's quest line and the Mission page's Get oriented
-//! at Quests. (A stored chest and an asteroid on the map open Your home at its Your things since
+//! at Quests. (A stored chest and an asteroid on the map open the Home page at its Your things since
 //! 2026-12-20: `GuiState::go_your_home_at`.) With the columns one at a time, that section's column
 //! is the one shown; side by side, its column scrolls to it.
 //!
-//! COST: the sections read what GuiState holds. The banner's characters come from the saves folder,
-//! read once (the first time Avatar draws, and again after the character picker has opened, which
-//! reads it itself), never every frame.
+//! COST: the sections read what GuiState holds. The characters come from the saves folder,
+//! read once (the first time Avatar draws; the Game page and the character picker read it themselves), never every frame.
 //!
 //! THE WEBSITE: no game runs in a browser. The website's Avatar page (web/pages/avatar.html,
 //! avatar-app.js) is an example of this one, read only (2026-12-19): the same columns from avatar.ron and
 //! the same sections, filled with what a new character of the default start sees, from
 //! data/game_example.json (scripts/gen-game-example.js writes it from the game's data; the sections
 //! are drawn by web/shared/game-example.js, which the website's Your home shares), and its columns
-//! stand side by side the way `across` stands these. Its banner's button is the download.
+//! stand side by side the way `across` stands these.
 //! docs/design/top-menu-and-game-pages.md sections 9 and 10.
 
 use egui::{Frame, RichText};
 use humanity_core::i18n::{t, t_dyn, tf};
 
+use crate::gui::pages::game::places;
 use crate::gui::pages::{inventory, quests};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::tint_section::{self, Tint};
 use crate::gui::widgets::{self, Hint};
 use crate::gui::GuiState;
 
+pub(crate) mod gear;
 pub mod layout;
 pub mod skills;
 
-/// The banner's colour: the Play category's own is purple, so magenta stands for it.
+/// The colour of what is about the world: the Play category's own is purple, so magenta stands for it.
 pub const WORLD_TINT: Tint = Tint::Magenta;
 
 /// The one-pane picker's memory, for a window too narrow for the columns.
@@ -67,9 +67,9 @@ const PANES_PAGE: &str = "avatar";
 /// What the page was asked to do this frame, done once its panel is drawn.
 #[derive(Debug, Clone, PartialEq)]
 enum Press {
-    /// Go into the world: with the chosen pairing, or through the character picker (`picker`).
-    Enter { picker: bool },
-    /// Choose the character saved in this home (`LauncherHome::world`) for Enter the world.
+    /// The character picker.
+    Pick,
+    /// Choose the character saved in this home (`LauncherHome::world`): Continue goes in as them.
     Choose(String),
 }
 
@@ -77,7 +77,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // The characters saved on this computer, read once (the character picker resets the flag each
     // time it opens and reads the folder itself).
     if !state.player.launcher_homes_loaded {
-        super::showroom::load_homes(state);
+        places::load_homes(state);
     }
     inventory::before(state);
     let lay = layout::layout();
@@ -106,9 +106,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         .show(root, |ui| {
             let trees = title_row(ui, theme, state);
             ui.add_space(theme.spacing_xs);
-            banner(ui, theme, state, &mut press);
+            who(ui, theme, state, &mut press);
             ui.add_space(theme.spacing_sm);
-            crate::gui::world_line::draw_card(ui, theme, state);
             if ui.data(|d| d.get_temp::<bool>(arrange_id())).unwrap_or(false) {
                 arrange_panel(ui, theme, &lay);
                 ui.add_space(theme.spacing_sm);
@@ -130,8 +129,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     inventory::after(ctx, theme, state, acts);
     quests::chain_window(ctx, theme, state);
     match press {
-        Some(Press::Enter { picker }) => enter_world(state, picker),
-        Some(Press::Choose(world)) => choose(state, &world),
+        Some(Press::Pick) => enter_world(state, true),
+        Some(Press::Choose(world)) => places::choose(state, &world),
         None => {}
     }
 }
@@ -183,39 +182,27 @@ fn title_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> inventor
     inventory::Trees { force, default_open: !state.homes.trees_start_collapsed }
 }
 
-/// The banner: the world Enter the world goes into and who goes in, the characters saved on this
-/// computer, the full character picker, and Enter the world.
-fn banner(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, press: &mut Option<Press>) {
+/// Who they are: the characters saved on this computer, the one Continue goes in as marked, and the character picker.
+fn who(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, press: &mut Option<Press>) {
     use humanity_core::platform::device::{self, Capability};
-    tint_section::show(ui, theme, WORLD_TINT, t("avatar.world"), |ui| {
-        ui.label(RichText::new(next_pairing(state)).size(theme.font_size_body).color(theme.text_primary()));
-        ui.add_space(theme.spacing_xs);
-        // A phone has no 3D world yet (Android rung A1): the buttons' place says why, what it needs
-        // and what works instead (CLAUDE.md's hardware-notice rule).
-        if !device::has(Capability::World3d) {
-            widgets::alert(ui, theme, widgets::AlertKind::Info, &t(device::notice_key(Capability::World3d)));
-            return;
-        }
+    tint_section::frame(ui, theme, WORLD_TINT, |ui| {
         ui.horizontal_wrapped(|ui| {
-            if widgets::Button::primary(t("avatar.enter")).hint("avatar.enter_hint").show(ui, theme) {
-                *press = Some(Press::Enter { picker: false });
-            }
-            widgets::row_gap(ui, theme.spacing_md);
             ui.label(RichText::new(t("avatar.characters")).size(theme.font_size_body).color(theme.text_secondary()));
-            let chosen = state.player.launcher_last_world.strip_prefix("home:");
+            let chosen = state.player.launcher_last_character.as_str();
             for h in &state.player.launcher_homes {
                 // The character's name, and the home they live in when it is called something else.
                 let name = h.character.trim();
                 let words = if name.is_empty() || name == h.world { h.world.clone() } else { tf("avatar.character_in", &[("character", &name), ("home", &h.world)]) };
-                if ui.selectable_label(chosen == Some(h.world.as_str()), words).hint("avatar.character_hint").clicked() {
+                if ui.selectable_label(chosen == h.world, words).hint("avatar.character_hint").clicked() {
                     *press = Some(Press::Choose(h.world.clone()));
                 }
             }
             if state.player.launcher_homes_loaded && state.player.launcher_homes.is_empty() {
                 ui.label(RichText::new(t("avatar.characters_none")).size(theme.font_size_small).color(theme.text_muted()));
             }
-            if widgets::Button::secondary(t("avatar.choose")).hint("avatar.choose_hint").show(ui, theme) {
-                *press = Some(Press::Enter { picker: true });
+            // A phone has no 3D world yet (Android rung A1), and the picker stands in it.
+            if device::has(Capability::World3d) && widgets::Button::secondary(t("avatar.choose")).hint("avatar.choose_hint").show(ui, theme) {
+                *press = Some(Press::Pick);
             }
         });
     });
@@ -311,59 +298,15 @@ fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: &str, tre
     }
 }
 
-/// Who Enter the world goes in as and where, in words: the pairing chosen on this page or entered
-/// last.
-pub fn next_pairing(state: &GuiState) -> String {
-    let last = state.player.launcher_last_world.as_str();
-    let world = if let Some(home) = last.strip_prefix("home:") {
-        // "home:" with no name is the fresh homestead, a real pairing (GuiState::record_pairing).
-        if home.is_empty() { t("avatar.world_home").to_string() } else { home.to_string() }
-    } else if let Some(id) = last.strip_prefix("server:").filter(|id| !id.is_empty()) {
-        if id == crate::gui::pages::showroom::CONNECTED_SERVER_ID { t("avatar.world_server").to_string() } else { server_words(state, id) }
-    } else {
-        return t("avatar.none").to_string();
-    };
-    let who = character_of(state, &state.player.launcher_last_character);
-    if who.is_empty() {
-        tf("avatar.next_no_character", &[("world", &world)])
-    } else {
-        tf("avatar.next", &[("character", &who), ("world", &world)])
-    }
-}
-
-/// A listed server by the name its list shows, never the id it is kept under ("srv_https://...", BUG-890).
-fn server_words(state: &GuiState, id: &str) -> String {
-    let listed = state.chat.chat_servers.iter().find(|s| s.id == id && !s.name.trim().is_empty());
-    listed.map_or_else(|| crate::gui::pages::chat::server_display_name(id.trim_start_matches("srv_")), |s| s.name.clone())
-}
-
-/// The name of the character saved in home `world` (a character is its save until the
-/// character/world split, so the pairing names it by its home); the home's name while the saves
-/// have not been read, or when the save has no character name.
-fn character_of(state: &GuiState, world: &str) -> String {
-    match state.player.launcher_homes.iter().find(|h| h.world == world) {
-        Some(h) if !h.character.trim().is_empty() => h.character.clone(),
-        _ => world.to_string(),
-    }
-}
-
-/// Choose the character saved in home `world` for Enter the world: it goes in as them, in that
-/// home. Remembered the way an Enter is (the picker preselects it next time too), and written to
-/// the settings file when the world is entered.
-fn choose(state: &mut GuiState, world: &str) {
-    state.player.launcher_last_world = format!("home:{world}");
-    state.player.launcher_last_character = world.to_string();
-}
-
 /// Go into the world: with the character and world chosen here or played last, or through the
-/// character picker when none is recorded or `picker` asks for it (the banner's Choose who and
-/// where). One function for every way in from the pages: the banner's two buttons, the Escape
-/// menu's, and the corner's door.
+/// character picker when none is recorded or `picker` asks for it. One function for every way in from
+/// the pages: the Game page's buttons, the Escape menu's, and the corner's door.
 ///
 /// Entering the world is not a step of the history (docs/design/navigation.md section 11): the
 /// history stays on the page left, so Escape in the world returns to it and Back after that goes
 /// to the page before it (gui/history.rs `enter_world`).
 pub fn enter_world(state: &mut GuiState, picker: bool) {
+    state.player.launcher_new_character = false;
     // apply_last_pairing restores the selection, asks for the character load, and sets solo or
     // shared from the world kind; with nothing recorded the picker opens instead (the showroom is
     // opened by lib.rs's per-frame handler when launcher_open_select is set).

@@ -3,7 +3,7 @@
 //! Recipes loaded from `data/recipes.csv`.
 //! Inputs/outputs use pipe-separated `item_id:quantity` format.
 
-/// What each automated machine is doing, as facts: the Your home page's lines (companion play
+/// What each automated machine is doing, as facts: the Home page's lines (companion play
 /// rung 1), and the English factory lines made from them.
 pub mod auto_lines;
 pub mod away;

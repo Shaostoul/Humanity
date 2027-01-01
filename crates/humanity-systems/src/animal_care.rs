@@ -907,7 +907,7 @@ pub fn walk_up_lines(world: &hecs::World, e: hecs::Entity, data: &DataStore) -> 
 
 /// One row of the Home page's Animals card: the whole lines its cards show, and the same facts
 /// apart for its table's columns (2026-10-30, the operator's "multiview list"). Serde since
-/// 2026-11-28: the home's view (`home_view::HomeView`) carries the rows as the Your home page's
+/// 2026-11-28: the home's view (`home_view::HomeView`) carries the rows as the Home page's
 /// Animals, the same rows this card draws.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct HerdRow {

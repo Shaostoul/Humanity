@@ -118,8 +118,8 @@ impl Ground for PlanetGround<'_, '_, '_> {
 pub(crate) enum WorldGround<'s, 'a, 'b> {
     Ship { rooms: &'a [humanity_ship::room_types::RoomBounds], ship: Option<humanity_ship::zone_finder::Zones<'a>>, cars: &'a crate::engine::footing::ElevatorCars, built: &'a [(Vec3, Vec3)] },
     Planet(PlanetGround<'s, 'a, 'b>),
-    /// A level floor at this height (the character showroom's podium).
-    Flat(f32),
+    /// A flat floor through `on`, square to `up` (the Characters screen's stand).
+    Flat { on: Vec3, up: Vec3 },
     None,
 }
 
@@ -160,7 +160,7 @@ impl Ground for PersonGround<'_, '_, '_, '_> {
         match self.world {
             WorldGround::Ship { rooms, ship, cars, built } => ShipGround { footing: Footing { rooms, ship: *ship, cars, built }, reference: self.reference }.ground(at),
             WorldGround::Planet(p) => p.ground(at),
-            WorldGround::Flat(y) => Some(GroundHit { point: Vec3::new(at.x, *y, at.z), normal: Vec3::Y, step: None }),
+            WorldGround::Flat { on, up } => Some(GroundHit { point: at + *up * (*on - at).dot(*up), normal: *up, step: None }),
             WorldGround::None => None,
         }
     }

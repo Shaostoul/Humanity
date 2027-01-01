@@ -1,4 +1,4 @@
-//! The Garden data the Your home page shows (in its Your things since 2026-12-20; on the Avatar
+//! The Garden data the Home page shows (in its Your things since 2026-12-20; on the Avatar
 //! page before that): every crop with its card (N-P-K, light, pH, pollination, picking, the air,
 //! weeds, the outlook), the pests and row covers per area, weeds, pollination
 //! and the rooms' air (docs/design/sim-frame-cost.md, S1, 2026-10-30).
@@ -172,13 +172,13 @@ thread_local! {
     static ROWS: RefCell<Rows> = RefCell::new(Rows::default());
 }
 
-/// Build the Garden data for the main screen's Your home page, unless it was built already this
+/// Build the Garden data for the main screen's Home page, unless it was built already this
 /// frame.
 pub(crate) fn build_for_this_frame(state: &mut EngineState) {
     build_once(state, false);
 }
 
-/// Build the Garden data for a wall screen showing the Your home page (engine/screens.rs), unless it
+/// Build the Garden data for a wall screen showing the Home page (engine/screens.rs), unless it
 /// was built already this frame; at most an eighth of the crops' rows are built again (`SLICES`).
 pub(crate) fn build_for_wall_screen(state: &mut EngineState) {
     build_once(state, true);

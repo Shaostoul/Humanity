@@ -575,13 +575,18 @@ impl Camera {
     /// Give the photograph's view the angles that look along `dir` in the active basis: called with where it
     /// looked before, whenever the basis changed under it.
     pub(crate) fn photo_looks(&mut self, dir: Option<Vec3>) {
-        let (Some(view), Some(dir)) = (&mut self.photo, dir) else { return };
-        if dir.dot(self.up).abs() < 0.999 {
-            (view.yaw, view.pitch) = if self.surface_mode {
-                humanity_core::camera_angles::surface_look_angles(self.up, dir)
-            } else {
-                humanity_core::camera_angles::world_look_angles(self.tilt.inverse() * dir)
-            };
+        let Some(angles) = dir.filter(|d| d.dot(self.up).abs() < 0.999).map(|d| self.angles_along(d)) else { return };
+        if let Some(view) = &mut self.photo {
+            (view.yaw, view.pitch) = angles;
+        }
+    }
+
+    /// The yaw and pitch that look along `dir` in the active basis (`toward` the other way round).
+    pub(crate) fn angles_along(&self, dir: Vec3) -> (f32, f32) {
+        if self.surface_mode {
+            humanity_core::camera_angles::surface_look_angles(self.up, dir)
+        } else {
+            humanity_core::camera_angles::world_look_angles(self.tilt.inverse() * dir)
         }
     }
 

@@ -644,4 +644,7 @@ function main() {
   verify();
 }
 
-main();
+// scripts/build-stars-named.js takes its rotation and its reading of a row from here.
+module.exports = { toGalacticLy, equatorialXyzFromRaDec, num, strip, CSV_PATH };
+
+if (require.main === module) main();

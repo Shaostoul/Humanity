@@ -3329,6 +3329,7 @@ fn equipment_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tre
             }
         });
     }
+    super::avatar::gear::draw(ui, theme, state);
 
     } // ── end Equipment ──
     });

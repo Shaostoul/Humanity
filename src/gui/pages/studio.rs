@@ -817,7 +817,7 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
 
         // Stop — Danger variant.
-        if widgets::Button::danger(t("server_settings.page.svc_stop"))
+        if widgets::Button::danger(t("studio.stop"))
             .hint("studio.stop_hint")
             .show(ui, theme)
         {

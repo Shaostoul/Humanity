@@ -19,7 +19,8 @@
 //
 // Transport: the chat's own signed-in socket, as chat-fleet.js. Sends `game_home_request` (where do I
 // live, what is free), `game_choose_home` {start} (give me a home of this kind, while I hold none) and
-// `game_home_guests` {who} (who may come into the home I hold);
+// `game_home_guests` {who} (who may come into the home I hold); `game_own_home` and `game_give_home_back` (this server's owner
+// takes a home before homes are open, and gives it back);
 // app.js hands the relay's `game_home` (a __game__ private message, to this person alone) to
 // renderWhereYouLive. Reached from the command palette ("Where you live", data/commands.json
 // openWhereYouLive). Tested by scripts/tests/chat-home.test.js.
@@ -27,10 +28,12 @@
 (function () {
   'use strict';
 
-  // The wire (crates/humanity-ship/src/starts.rs HOME_REQUEST, CHOOSE_HOME, HOME_GUESTS, HOME_ANSWER).
+  // The wire (crates/humanity-ship/src/starts.rs, by the same names).
   var HOME_REQUEST = 'game_home_request';
   var CHOOSE_HOME = 'game_choose_home';
   var HOME_GUESTS = 'game_home_guests';
+  var OWN_HOME = 'game_own_home';
+  var GIVE_HOME_BACK = 'game_give_home_back';
   var HOME_ANSWER = 'game_home';
   // Who may come in (crates/humanity-core/src/build_permission.rs HomeGuests).
   var GUESTS = ['nobody', 'friends', 'everybody'];
@@ -80,6 +83,8 @@
   var asking = null;
   // Whether the window is asking before it opens the home to everybody.
   var opening = false;
+  // Whether it is asking the server's owner before it gives their home back.
+  var givingBack = false;
   var waitTimer = null;
 
   function text(v) { return typeof v === 'string' ? v : ''; }
@@ -89,10 +94,10 @@
   // answer carried is dropped here.
   function readAnswer(game) {
     if (!game || typeof game !== 'object' || game.type !== HOME_ANSWER) return null;
-    var p = game.plot;
-    var plot = p && typeof p === 'object' && text(p.id)
-      ? { id: text(p.id), kind: text(p.kind), start: text(p.start), number: whole(p.number) }
-      : null;
+    var homeOf = function (p) {
+      return p && typeof p === 'object' && text(p.id) ? { id: text(p.id), kind: text(p.kind), start: text(p.start), number: whole(p.number) } : null;
+    };
+    var plot = homeOf(game.plot);
     var starts = (Array.isArray(game.starts) ? game.starts : []).filter(function (s) {
       return s && typeof s === 'object' && text(s.id) && text(s.name);
     }).map(function (s) {
@@ -115,6 +120,9 @@
       open: game.open !== false,
       may_reset: game.may_reset === true,
       held_for_you: text(game.held_for_you),
+      owner: game.owner === true,
+      own_home: homeOf(game.own_home),
+      gave_back: game.gave_back === true,
       away_days: whole(game.away_days),
       went: game.went && typeof game.went === 'object' ? { days: whole(game.went.days), kept: whole(game.went.kept) } : null,
       guests: GUESTS.indexOf(game.guests) >= 0 ? game.guests : ''
@@ -140,7 +148,7 @@
   // was shown before, so the choices do not vanish under its sentence.
   function merged(answer, before) {
     if (answer.refused && !answer.plot && !answer.starts.length && before) {
-      return { plot: before.plot, starts: before.starts, chose: false, refused: answer.refused, message: answer.message, open: before.open, may_reset: before.may_reset, held_for_you: before.held_for_you, away_days: before.away_days, went: before.went, guests: before.guests };
+      return { plot: before.plot, starts: before.starts, chose: false, refused: answer.refused, message: answer.message, open: before.open, may_reset: before.may_reset, held_for_you: before.held_for_you, owner: before.owner, own_home: before.own_home, gave_back: false, away_days: before.away_days, went: before.went, guests: before.guests };
     }
     return answer;
   }
@@ -243,13 +251,49 @@
   }
 
   // Who may come into the home held. The server's answer says when it is so.
-  function letIn(who) {
+  function letIn(who) { tellServer({ type: HOME_GUESTS, who: who }); }
+
+  function tellServer(what) {
     if (!connected()) { setStatus(T('world_clock.not_connected')); return; }
-    ws.send(JSON.stringify({ type: HOME_GUESTS, who: who }));
+    ws.send(JSON.stringify(what));
     asking = TELLING;
     opening = false;
+    givingBack = false;
     renderWhereYouLive();
     waitForAnswer();
+  }
+
+  // THE SERVER OWNER'S OWN HOME (the desktop's `draw_own_home`): while homes are not open, what one press does and the button that does it;
+  // and a home they have can be given back, asked once more first. Only the owner's answer says either.
+  function ownPart() {
+    var part = el('div');
+    part.id = 'where-own';
+    var press = function (id, key, go) {
+      var b = el('button', 'gameadmin-refresh-btn' + (id === 'where-own-take' || id === 'where-own-yes' ? ' active' : ''), T('where_you_live.' + key));
+      b.id = id;
+      b.setAttribute('title', T('where_you_live.' + key + '_hint'));
+      b.disabled = asking !== null;
+      b.addEventListener('click', go);
+      return b;
+    };
+    var named = function (home) { return { home: homeWords(home.id, home.number) }; };
+    if (shown.own_home) {
+      part.appendChild(el('p', '', T('where_you_live.own_home', named(shown.own_home))));
+      part.appendChild(press('where-own-take', 'own_take', function () { tellServer({ type: OWN_HOME }); }));
+    } else if (!givingBack) {
+      part.appendChild(press('where-own-give', 'own_give_back', function () { givingBack = true; renderWhereYouLive(); }));
+    } else {
+      part.appendChild(el('p', '', T('where_you_live.own_give_back_question', named(shown.plot))));
+      var ask = el('div', 'gameadmin-toolbar');
+      ask.appendChild(press('where-own-yes', 'own_give_back_yes', function () { tellServer({ type: GIVE_HOME_BACK }); }));
+      var no = el('button', 'gameadmin-refresh-btn', T('common.cancel'));
+      no.id = 'where-own-keep';
+      no.setAttribute('title', T('where_you_live.own_keep_hint'));
+      no.addEventListener('click', function () { givingBack = false; renderWhereYouLive(); });
+      ask.appendChild(no);
+      part.appendChild(ask);
+    }
+    return part;
   }
 
   // WHO MAY COME IN: the three choices with the one that stands pressed, what it lets people do, and a question
@@ -355,18 +399,22 @@
         body.appendChild(el('h3', 'fleet-headline', T('where_you_live.held', { home: aOrAn(held.name), plot: homeWords(shown.plot.id, shown.plot.number) })));
         if (held.sentence) body.appendChild(el('p', 'gameadmin-hint', held.sentence));
         if (shown.guests) body.appendChild(whoPart());
+        if (shown.owner) body.appendChild(ownPart());
       } else {
         body.appendChild(el('h3', 'fleet-headline', T('where_you_live.no_home_here')));
-        if (shown.held_for_you) body.appendChild(el('p', '', T('home_map.held_for_you', { held: addressOf(shown.held_for_you) })));
+        if (shown.own_home) body.appendChild(ownPart());
+        else if (shown.held_for_you) body.appendChild(el('p', '', T('home_map.held_for_you', { held: addressOf(shown.held_for_you) })));
         else if (!shown.open) body.appendChild(el('p', '', T('where_you_live.refused_not_open')));
-        // Said before one is picked, as on the Your home page's map.
-        if (shown.may_reset && (shown.open || shown.held_for_you)) body.appendChild(el('p', '', T('home_map.may_reset')));
-        if (shown.starts.length) {
+        // Said before one is picked, as on the Home page's map.
+        var canPick = !shown.own_home && (shown.open || shown.held_for_you);
+        if (shown.may_reset && canPick) body.appendChild(el('p', '', T('home_map.may_reset')));
+        // While homes are not open and none is held for them there is nothing to choose, and nothing here asks to.
+        if (canPick && shown.starts.length) {
           shown.starts.forEach(function (s) { body.appendChild(startRow(s)); });
           var choosing = el('p', 'gameadmin-hint', T('chat.home_web.choosing'));
           choosing.style.marginTop = 'var(--space-sm)';
           body.appendChild(choosing);
-        } else if (!shown.refused) {
+        } else if (canPick && !shown.refused) {
           body.appendChild(el('p', 'gameadmin-hint', T('where_you_live.none_offered')));
         }
       }
@@ -375,7 +423,7 @@
       else if (shown.chose && shown.plot) {
         status = T('where_you_live.chosen');
         if (shown.may_reset) status = i18n.t('common.two_sentences', { first: status, second: T('home_map.may_reset_short') });
-      }
+      } else if (shown.gave_back && !shown.plot) status = T('where_you_live.own_gave_back');
     }
     if (asking === 'request') status = T('where_you_live.asking');
     else if (asking === TELLING) status = T('household.who_telling');
@@ -386,7 +434,7 @@
   function openWhereYouLive() {
     var overlay = document.getElementById('where-overlay') || buildOverlay();
     overlay.classList.add('open');
-    opening = false;
+    opening = givingBack = false;
     renderWhereYouLive();
     requestHome();
   }

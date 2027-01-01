@@ -14,6 +14,7 @@ fn inputs(pos: DVec3, vel: DVec3, rot: DQuat) -> FeedInputs<'static> {
         station_vel: vel,
         station_rot: rot,
         floor: None,
+        hull_span_m: None,
         aboard_bounds: Some((Vec3::new(-50.0, -10.0, -50.0), Vec3::new(950.0, 90.0, 550.0))),
         sun: DVec3::new(1.4e11, 0.0, -5.0e10),
         riding: true,

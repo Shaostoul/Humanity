@@ -25,7 +25,7 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect:
     let mut ui = ui.new_child(egui::UiBuilder::new().max_rect(row).layout(egui::Layout::left_to_right(egui::Align::Center)));
     let me = state.tools.maps.me.clone();
     let scene = MapScene::new(me.as_ref(), state.tools.maps.sim_time_seconds, state.tools.maps.live).with_diagram(state.tools.maps.diagram);
-    if me.is_some() {
+    if me.as_ref().is_some_and(|m| m.world_loaded) {
         if state.tools.maps.camera.follows_me() {
             ui.label(RichText::new(t("maps.follow.on")).size(theme.font_size_small).color(theme.accent()).strong());
             if widgets::Button::secondary(t("maps.follow.stop"))

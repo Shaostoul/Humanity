@@ -367,7 +367,7 @@ export async function buildSpacePolicyV1({
 /* ── Governance payloads (Phase 5; src/relay/storage/governance.rs) ────── */
 
 /** `vote_v1` payload: `{ choice }` where choice is "yes" | "no" | "abstain".
- *  Mirrors the native client (src/gui/pages/governance.rs::build_vote). The
+ *  Mirrors the native client (src/gui/pages/votes.rs::build_vote). The
  *  relay indexes any other string as "abstain", so we validate here to keep
  *  a typo from silently becoming an abstention. */
 export function voteV1Payload(choice) {
@@ -395,13 +395,13 @@ export async function buildVoteV1({ proposalId, choice, authorPublicKey, sign, b
   });
 }
 
-/** The two governance scopes. Mirrors src/gui/pages/governance.rs::SCOPES and
+/** The two governance scopes. Mirrors src/gui/pages/votes.rs::SCOPES and
  *  the `scope` field of every entry in data/governance/proposal_types.ron. */
 export const PROPOSAL_SCOPES = ['local', 'civilization'];
 
 /** Smallest voting window the native builder will produce, in days (about 58
  *  minutes). Mirrors the `.max(0.04)` clamp in
- *  src/gui/pages/governance.rs::build_proposal, which exists because an
+ *  src/gui/pages/votes.rs::build_proposal, which exists because an
  *  unclamped sub-day value used to truncate to 0 and yield a proposal that was
  *  already closed the moment it was posted. */
 export const PROPOSAL_WINDOW_MIN_DAYS = 0.04;
@@ -412,7 +412,7 @@ const MS_PER_DAY = 86_400_000;
  * `proposal_v1` payload: the six fields the relay indexes plus the two text
  * fields it carries but does not index.
  *
- * Mirrors src/gui/pages/governance.rs::build_proposal. `proposal_type`, `scope`,
+ * Mirrors src/gui/pages/votes.rs::build_proposal. `proposal_type`, `scope`,
  * `opens_at` and `closes_at` are read by
  * src/relay/storage/governance.rs::index_proposal (a payload with no
  * `proposal_type` is silently NOT indexed, so it would never appear in any

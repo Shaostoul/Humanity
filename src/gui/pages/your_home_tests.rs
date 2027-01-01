@@ -417,6 +417,19 @@ fn like_jobs_on_like_machines_are_one_line() {
     assert!(!lines.iter().any(|l| l.words.contains(t("your_home.older_title"))), "no job on the old acre: {lines:?}");
 }
 
+/// BEFORE YOU GO IN, YOUR PLANTS STAND IN YOUR OWN MACHINES (2027-01-01): the farm has not said yet which machine each
+/// growing place is, and a new home's 272 plants were called crops from an older home.
+#[test]
+fn a_homes_plants_are_its_own_before_the_world_is_entered() {
+    let mut state = GuiState::default();
+    fill_operator_state(&mut state, true);
+    let own = state.homes.home_machines.as_ref().expect("the home's machines").all_instances();
+    let bed = own.iter().find(|m| m.machine.contains("grow") || m.machine.contains("tower")).expect("a home grows something");
+    let area = |id: &str| GrowArea { area: id.to_string(), crops: 3, ..Default::default() };
+    assert_eq!(super::garden::kind_of(&state, &area(&bed.id)), super::garden::Kind::Machine(bed.machine.clone()));
+    assert_eq!(super::garden::kind_of(&state, &area("no_such_bed")), super::garden::Kind::Older);
+}
+
 /// A NEED'S LINE GOES TO ITS GROUP (the dashboard): a click on "Aeroponic tower (16): ... ripe to
 /// harvest" asks the page to go to that group, which scrolls there and outlines it.
 #[test]
@@ -557,6 +570,42 @@ fn the_pages_controls_send_through_the_one_judge_with_the_views_version() {
     humanity_core::platform::device::set_phone_preview_here(None);
     let warmer = Pending { from: Surface::Page, act: Act::Setpoint { machines: every(), celsius: 25.0 }, seen_v: Some(7) };
     assert_eq!(state.homes.home_acts.queue, vec![warmer], "a degree warmer, then Set");
+}
+
+/// ONE PRESS LEADS YOU HOME (the operator, 2026-12-29: "I can't find my way to the home easily."): on this page and on the Game page, into the
+/// world with the way to your own front door, and the same button stops it. A guest, who has no home there, is offered no such thing, nor
+/// is anybody who is in no world yet.
+#[test]
+fn take_me_home_leads_to_your_own_front_door() {
+    use crate::gui::{screen_surface::find_text_in_shapes, GuiPage};
+    humanity_core::platform::device::set_phone_preview_here(Some(false));
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship with a home on it");
+    let away = ship.put_home_away().expect("the home can be put away");
+    let mut state = GuiState::default();
+    let (ctx, theme) = phone_ctx();
+    let offered = |state: &mut GuiState| {
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(1200.0, 1000.0));
+        let input = || egui::RawInput { screen_rect: Some(screen), ..Default::default() };
+        let pages: [fn(&egui::Context, &Theme, &mut GuiState); 2] = [draw, crate::gui::pages::game::show];
+        pages.map(|page| find_text_in_shapes(&ctx.run_pass(input(), |ctx| page(ctx, &theme, state)).shapes, t("your_home.take_me")).is_some())
+    };
+    state.build.ship_structure = Some(ship);
+    assert_eq!(offered(&mut state), [false; 2], "in no world yet");
+    state.world.world_entered = true;
+    assert_eq!(offered(&mut state), [true; 2], "on Your home and on the Game page");
+
+    state.shell.active_page = GuiPage::YourHome;
+    click_page(&ctx, &theme, &mut state, t("your_home.take_me"));
+    let guide = state.world.guide.clone().expect("the game leads you");
+    assert!(matches!(&guide.to, crate::gui::GuideTo::Find(f) if f.id == "home:r0-32-0" && f.goal.is_some()), "{:?}", guide.to);
+    assert_eq!((guide.label.as_str(), state.shell.active_page), (t("maps.find.your_home"), GuiPage::None), "to your home, and into the world");
+    click_page(&ctx, &theme, &mut state, t("talk.guide_clear"));
+    assert_eq!(state.world.guide, None, "stopped");
+
+    state.build.ship_structure = Some(away);
+    assert_eq!(offered(&mut state), [false; 2], "a guest has no home here");
+    humanity_core::platform::device::set_phone_preview_here(None);
 }
 
 /// NO WATER LINE PRINTS A ZERO RATE FOR SOMETHING FLOWING (the review of BUG-428, 2026-11-28): a

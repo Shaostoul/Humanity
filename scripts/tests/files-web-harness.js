@@ -260,7 +260,7 @@ function fakeSession(over) {
     sent,
     state: Object.assign({
       status: "bound", key: ME, role: "verified", uploadToken: "tok-1", uploadLimitBytes: 1024 * MIB,
-      settings: { media_visibility: "public", media_budget_mb: 2048, media_per_person_mb: 512, media_members_note: "Members are everyone signed in to this server. To keep it to people you let in, turn on lockdown." },
+      settings: { media_visibility: "public", media_budget_mb: 2048, media_per_person_mb: 512, media_members_note: "Members are everyone signed in to this server. To keep it to people you let in, close it to new people: Server Settings, Security." },
       roles: ROLES,
       refusal: "", retryInSeconds: 0,
     }, over || {}),

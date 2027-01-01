@@ -1,4 +1,4 @@
-/* THE MAP OF THE SHIP'S HOMES on the website's Your home page (2026-12-23): the map itself is a canvas
+/* THE MAP OF THE SHIP'S HOMES on the website's Home page (2026-12-23): the map itself is a canvas
    (home-map.js), this is what stands round it. Theme tokens only. The app's twin: src/gui/pages/home_map.rs. */
 #home-map { margin: var(--space-sm) 0 var(--space-lg); }
 #home-map [hidden] { display: none; }

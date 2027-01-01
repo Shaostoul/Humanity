@@ -82,6 +82,16 @@ button.maps-body, button.maps-body-fold { cursor: pointer; }
 #maps-credit { flex-basis: 100%; margin: 0; text-align: right; font-size: var(--text-xs); color: var(--text-muted); }
 @media (pointer: coarse) { .maps-layer { min-height: var(--touch-target); min-width: var(--touch-target); } }
 
+/* Where the fleet is and its way to the next star, in the map's corner (fleet-voyage.js; the app's voyage.rs). */
+#maps-voyage { position: absolute; top: var(--space-sm); left: var(--space-sm); max-width: min(420px, calc(100% - 2 * var(--space-sm))); z-index: calc(var(--z-page) + 9); white-space: normal; text-align: left; font-size: var(--text-xs); }
+#maps-voyage:not([hidden]) { display: grid; }
+#maps-voyage span:last-child { color: var(--accent); }
+
+/* The needle home, at the edge while Earth is out of the picture (home-needle.js; the app's home_needle.rs). */
+#maps-needle { position: absolute; transform: translate(-50%, -50%); z-index: calc(var(--z-page) + 10); white-space: nowrap; }
+#maps-needle:not([hidden]) { display: flex; align-items: center; gap: var(--space-sm); }
+#maps-needle svg { width: 18px; height: 12px; fill: var(--info); }
+
 #map-controls { position: absolute; bottom: var(--space-sm); right: var(--space-sm); display: flex; flex-direction: column; gap: var(--space-xs); z-index: calc(var(--z-page) + 10); }
 
 /* What the view shows and whose data it is, over the map on a backing (mod.rs MapFooter). */
@@ -153,8 +163,11 @@ button.maps-body, button.maps-body-fold { cursor: pointer; }
 <script src="/shared/eli5.js"></script>
 <script src="/shared/label-placer.js"></script>
 <script src="/shared/sol-orbits.js"></script>
+<script src="/shared/home-needle.js"></script>
+<script src="/shared/fleet-voyage.js"></script>
 <script src="/shared/level-picker.js"></script>
 <script src="/shared/ship-plan.js"></script>
+<script src="/shared/text-find.js"></script>
 <script src="/shared/ship-find.js"></script>
 <div class="eli5-block">
   <div class="eli5-simple" data-i18n="maps.eli5_simple">Zoom from your own street out to the whole galaxy. Choose any planet in the list to visit it, or scroll in to land on the real Earth. This is the real cosmos for looking up. Your in-game ship and character live in the desktop app.</div>
@@ -188,6 +201,8 @@ button.maps-body, button.maps-body-fold { cursor: pointer; }
       <canvas id="map-canvas"></canvas>
       <div id="hover-tooltip"></div>
       <p id="map-footer"></p>
+      <button type="button" id="maps-voyage" class="hos-button secondary" hidden data-on-click="showVoyage()" data-i18n-tip="maps.voyage.hint" data-tip-desc="Brings the fleet's way to the next star into view, with the stops between its jumps. The jumps are made up for the game: no real ship can do this."><span></span><span></span><span data-i18n="maps.voyage.show">Show the way</span></button>
+      <button type="button" id="maps-needle" class="hos-button secondary" hidden data-on-click="needleHome()" data-i18n-tip="maps.needle.hint" data-tip-desc="Points home to Earth, which is out of the picture. Press it to go there. Nothing, and no message, can be there sooner than light."><svg viewBox="0 0 18 12" aria-hidden="true"><path d="M18 6L0 0v12z"/></svg><span data-i18n="maps.body.earth">Earth</span></button>
       <div id="maps-layers">
       <button type="button" class="maps-layer" aria-pressed="true" data-map-layer="orbits" data-on-click="switchLayer('orbits')" data-i18n-tip="maps.layer.orbits_hint" data-tip-desc="Each body's path round what it orbits, bright where the body is and fading behind it, so you can see which way everything moves." data-i18n="maps.layer.orbits">Orbits</button>
       <button type="button" class="maps-layer" aria-pressed="true" data-map-layer="names" data-on-click="switchLayer('names')" data-i18n-tip="maps.layer.names_hint" data-tip-desc="Names beside the bodies, placed so no two overlap: the Sun, then the planets by size, then the dwarf planets." data-i18n="maps.layer.names">Names</button>

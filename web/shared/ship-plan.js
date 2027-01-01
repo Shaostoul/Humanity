@@ -107,9 +107,9 @@
 
   /** Draw the plan on `ctx`: `view` = {cx, cz, scale (px a metre), w, h}, `ordinal` the level
    *  shown (null: every body's outline only), `colours` = {edge, fill, alpha, label, halo, accent,
-   *  space}; the body with id "home" (the assembled home's zone) is outlined as yours. Returns
-   *  how many rooms it named. */
-  function draw(ctx, plan, view, ordinal, colours) {
+   *  space}; the body with id "home" (the assembled home's zone) is outlined as yours.
+   *  `keep`: boxes [x0, y0, x1, y1] no room's name is written over (ship-find.js `boxes`). Returns how many rooms it named. */
+  function draw(ctx, plan, view, ordinal, colours, keep) {
     const sx = (x) => view.w / 2 + (x - view.cx) * view.scale;
     const sz = (z) => view.h / 2 + (z - view.cz) * view.scale;
     ctx.fillStyle = colours.space;
@@ -145,7 +145,7 @@
       ctx.font = '12px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const taken = [];
+      const taken = (keep || []).slice();
       const namedZones = new Set();
       const sorted = rooms.slice().sort((a, b) => (b.max[0] - b.min[0]) * (b.max[1] - b.min[1]) - (a.max[0] - a.min[0]) * (a.max[1] - a.min[1]));
       for (const r of sorted) {

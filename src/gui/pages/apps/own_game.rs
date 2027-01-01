@@ -3,7 +3,7 @@
 //! picture of it, Play, what it is, buttons to the pages that belong to it, its version and its size on
 //! the disk. What it says and shows is its entry in data/gui/humanityos_tools.json (own_tools.rs).
 //!
-//! PLAY goes into the world as Enter the world does on the Avatar page. Where the 3D world cannot run
+//! PLAY goes into the world as Continue does on the Game page. Where the 3D world cannot run
 //! (a phone, a computer without its graphics driver) Play is greyed and the page says what it needs and
 //! what works instead.
 //!

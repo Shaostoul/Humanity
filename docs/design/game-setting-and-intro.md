@@ -167,7 +167,7 @@ crew's standard implants, which the fleet fits in every new body" (2.4).
   ended are the project's own five adversaries, defined as structures, not people
   ([docs/mission/the_five_adversaries.md](../mission/the_five_adversaries.md)), whose closing line
   the page quotes: "Peaceful harmony is not the absence of conflict." Conflict between people is
-  settled by governance (the signed votes already live, docs/FEATURES.md "Native Governance page"),
+  settled by governance (the signed votes already live, docs/FEATURES.md "Native Votes page"),
   never by weapons. What weapons are for is section 3.5.
 - **Earth is healthy; we left by choice.** The older lore says the same:
   [docs/game/humanity_one.md](../game/humanity_one.md) ("The game takes place well after departure,
@@ -443,7 +443,7 @@ speed are the danger to whatever still flies between the stars under its own dri
 
 **How an upgrade happens, all from systems that exist:**
 - Anyone proposes one, and the crew votes on which comes next: signed governance proposals and
-  votes are live (docs/FEATURES.md, "Native Governance page").
+  votes are live (docs/FEATURES.md, "Native Votes page").
 - The crew builds it from contributions: materials and work given to a fleet project, written as
   Contributed lines in the fleet ledger (data/ship/fleet_ledger.ron).
 - Each upgrade is a data row (proposed: `data/fleet/upgrades.ron`, with id, line, level, effect,
@@ -859,7 +859,7 @@ changes the same settings. The receptionist's lines and the desk's cards are dat
 | Ambient crew | relay-side crew working chores at sites, with nameplates (docs/FEATURES.md, "Crew Chore AI") | the receptionist's desk; the Welcomer; crew in the hangar |
 | Mission departures | designed (ship-homes-and-logistics.md sections 3 and 5.10), not built | arrivals in the same shape |
 | The fleet ledger | data/ship/fleet_ledger.ron; src/relay/handlers/fleet_ledger.rs (meal, item, power, body) | a kind `reissue`; contributions to fleet projects |
-| Governance | live: signed proposals and votes (docs/FEATURES.md, "Native Governance page") | votes on the fleet's next upgrade |
+| Governance | live: signed proposals and votes (docs/FEATURES.md, "Native Votes page") | votes on the fleet's next upgrade |
 | The galaxy and the stars | the Maps Galaxy view on the HYG catalogue (data/stars-map.bin); src/renderer/stars.rs | the fleet's position, the link's bubbles, beacons, the frontier |
 | Positions between the stars | `ContainerRef::Deep` designed (cosmos-architecture.md sections 4d and 10), with no call sites (gravity-and-movement.md) | the fleet between the stars, in light-years, f64 |
 | Where the ship is | a synchronous orbit over Silverdale (data/stations/home.ron); the ship lights its own ring (data/ship/sunline.ron) | where the fleet is, per world |

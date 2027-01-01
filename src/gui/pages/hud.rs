@@ -502,6 +502,8 @@ pub fn draw(
             // Where a hit came from, near the edge of the screen, clear of the cards up there.
             let cards_end = attack_card.map(|c| c.bottom()).or(banner.then_some(screen.top() + attack::UNDER_A_BANNER));
             hit::paint(painter, theme, screen, cards_end, &state.world.hit_marks);
+            // Stood outside a home that is shut to you: why, in big words (gui/home_shut.rs).
+            crate::gui::home_shut::paint(painter, theme, screen, state, std::time::Instant::now());
             // A built piece in hand with its ghost standing: E BUILDS it
             // (engine/build_place.rs runs ahead of the whole E chain), so no
             // other "[E] ..." prompt may show (review of the shelter commit:

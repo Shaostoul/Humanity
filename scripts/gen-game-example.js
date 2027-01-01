@@ -16,7 +16,7 @@
 //   avatar_layout     data/gui/avatar.ron: the columns, their sections and the least width of a
 //              column, as the desktop lays out its Avatar page (src/gui/pages/avatar.rs)
 //   your_home_layout  data/gui/your_home.ron: the widgets shown, in order, with their pictures, the
-//              sections Your things holds and the least width of a card, as the desktop lays out its Your home page
+//              sections Your things holds and the least width of a card, as the desktop lays out its Home page
 //              (src/gui/pages/your_home.rs)
 //   colony_layout  data/gui/colony.json: the widgets shown, in order, with their pictures, and the
 //              least width of a card, as the desktop lays out its Colony page (src/gui/pages/colony.rs)

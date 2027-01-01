@@ -251,8 +251,8 @@ fn where_you_live_in_words() {
     let cottage = starts.get("cottage").unwrap().clone();
     let flat = starts.get("flat").unwrap().clone();
     let homestead = starts.get("homestead").unwrap().clone();
-    let elsewhere = "Your own home on this computer stays the one you have. To move it to another address on the ship, open the page \
-         Your home. To live on a server, choose a home on its card under Choose who and where, on the Avatar page.";
+    let elsewhere = "Your own home on this computer stays the one you have. To move it to another address on the ship, open the Home page. \
+         To live on a server, press the gear on its card on the Game page.";
 
     // ── Your own homestead, on the shipped starts ──
     set_active_home(offline_homestead());
@@ -423,7 +423,7 @@ fn where_you_live_in_words() {
 
     let mut chosen = None;
     click(&ctx, "Choose", &mut |ui| {
-        if let Some(c) = draw_server(ui, &theme, &starts, Some(&guest), false) {
+        if let Some(Pick::Home(c)) = draw_server(ui, &theme, &starts, Some(&guest), false) {
             chosen = Some(c);
         }
     });
@@ -434,7 +434,7 @@ fn where_you_live_in_words() {
     });
     let mut chosen = None;
     click_at(&ctx, nth_center(&out, "Choose", 1), &mut |ui| {
-        if let Some(c) = draw_server(ui, &theme, &starts, Some(&guest), false) {
+        if let Some(Pick::Home(c)) = draw_server(ui, &theme, &starts, Some(&guest), false) {
             chosen = Some(c);
         }
     });
@@ -445,7 +445,7 @@ fn where_you_live_in_words() {
     let mut open = guest_answer(&starts);
     open.starts.iter_mut().find(|o| o.id == "homestead").unwrap().free = 12;
     let draw_open = |ui: &mut egui::Ui, chosen: &mut Option<Choice>| {
-        if let Some(c) = draw_server(ui, &theme, &starts, Some(&open), false) {
+        if let Some(Pick::Home(c)) = draw_server(ui, &theme, &starts, Some(&open), false) {
             *chosen = Some(c);
         }
     };
@@ -475,7 +475,9 @@ fn where_you_live_in_words() {
         draw_server(ui, &theme, &starts, Some(&closed), false);
     });
     assert_eq!(missing(&out, &[t("where_you_live.refused_not_open")]), Vec::<String>::new());
-    assert_eq!(present(&out, &[t("where_you_live.none_free")]), Vec::<String>::new());
+    // Nothing to choose, so nothing that asks to: the operator's picture of 2026-12-30 had "Choose where you live" big over a Choose
+    // that did nothing. Seen red with the heading and the cards drawn all the same.
+    assert_eq!(present(&out, &[t("where_you_live.none_free"), t("where_you_live.title"), t("where_you_live.choose"), "Cottage"]), Vec::<String>::new());
 
     // One held for this person is theirs all the same, and is said in place of that.
     closed.held_for_you = Some("r0-33-0".into());
@@ -568,6 +570,61 @@ fn the_household_choice_is_the_saves() {
     assert!(!gs.prefs.settings_dirty);
     assert_eq!(serde_json::to_value(AppConfig::from_gui_state(&gs)).unwrap(), config_before);
     set_active_home(ActiveHome::offline());
+}
+
+/// THE SERVER'S OWNER TAKES A HOME WITH ONE PRESS AND CAN GIVE IT BACK (the operator, 2026-12-31: "I don't technically have a home in the MMO so
+/// I can't visit my home."): the card names the home and what the press does, in place of "not open yet"; the home they have asks once more
+/// before it goes. Nobody else is offered either. The server's side: src/relay/handlers/owner_home_tests.rs.
+#[test]
+fn the_servers_owner_takes_a_home_and_gives_it_back() {
+    let starts = made_starts();
+    let (ctx, theme) = ctx_and_theme();
+    reset_draft();
+    let home = HeldHome { id: "r0-33-0".into(), kind: "homestead".into(), start: "homestead".into(), number: Some(2) };
+    let closed = HomeAnswer { open: Some(false), ..guest_answer(&starts) };
+    let offered = HomeAnswer { owner: true, own_home: Some(home.clone()), ..closed.clone() };
+    let said = |a: &HomeAnswer| texts(&frame(&ctx, Vec::new(), &mut |ui| { draw_server(ui, &theme, &starts, Some(a), false); }));
+    let press = |label: &str, a: &HomeAnswer, asking: bool| {
+        let mut pick = None;
+        click(&ctx, label, &mut |ui| pick = pick.take().or(draw_server(ui, &theme, &starts, Some(a), asking)));
+        pick
+    };
+    let words = said(&offered).join(" ");
+    assert!(words.contains("This server is yours") && words.contains("2 Street 18, home 2") && words.contains("For everybody else, homes stay closed."), "{words}");
+    assert!(!words.contains(t("where_you_live.refused_not_open")) && !words.contains(t("where_you_live.title")), "{words}");
+    assert_eq!(press(t("where_you_live.own_take"), &offered, true), None, "not while it is being asked");
+    assert_eq!(press(t("where_you_live.own_take"), &offered, false), Some(Pick::Own));
+
+    let has = HomeAnswer { plot: Some(home), owner: true, ..closed.clone() };
+    assert_eq!(press(t("where_you_live.own_give_back"), &has, false), None, "asked once more first");
+    assert!(said(&has).join(" ").contains("Give 2 Street 18, home 2 back?"));
+    assert_eq!(press(t("common.cancel"), &has, false), None);
+    assert!(!said(&has).join(" ").contains("Give 2 Street 18"), "kept");
+    press(t("where_you_live.own_give_back"), &has, false);
+    assert_eq!(press(t("where_you_live.own_give_back_yes"), &has, false), Some(Pick::GiveBack));
+    assert!(said(&HomeAnswer { gave_back: true, ..offered }).iter().any(|l| l == t("where_you_live.own_gave_back")));
+
+    for other in [closed, HomeAnswer { owner: false, ..has }] {
+        let words = said(&other);
+        assert!(!words.iter().any(|l| l == t("where_you_live.own_take") || l == t("where_you_live.own_give_back")), "{words:?}");
+    }
+    reset_draft();
+}
+
+/// A HOME TAKEN WAITS FOR YOU (BUG-917): with a page open you stay a guest until you are back in the world, and the line says your
+/// home is ready there; until then it said that the server had none free for you.
+#[test]
+fn a_home_taken_waits_for_you() {
+    let (ctx, theme) = ctx_and_theme();
+    let starts = made_starts();
+    let home = HeldHome { id: "r0-33-0".into(), kind: "homestead".into(), start: "homestead".into(), number: Some(2) };
+    let mut state = GuiState::default();
+    let said = |state: &GuiState| texts(&frame(&ctx, Vec::new(), &mut |ui| guest_lines(ui, &theme, state))).join(" ");
+    state.homes.home_answer = Some(guest_answer(&starts));
+    assert!(said(&state).contains(t("where_you_live.guest")), "{}", said(&state));
+    state.homes.home_answer = Some(HomeAnswer { plot: Some(home), ..guest_answer(&starts) });
+    let words = said(&state);
+    assert!(words.contains(t("where_you_live.guest_home_waits")) && !words.contains(t("where_you_live.guest")), "{words}");
 }
 
 /// NO TIER WORD ON THE CHOICE (plan 3.9 "Never written"): wherever the widget is drawn (the

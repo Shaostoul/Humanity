@@ -103,6 +103,13 @@ test('every search lists what the app listed, in its order', () => {
   assert.deepStrictEqual(F.search(sf.finds, '   ', null, 8), [], 'an empty query lists nothing');
 });
 
+test('accents aside, and no two rows that read the same (GitHub 131 and 118)', () => {
+  const rows = (q) => F.search(sf.finds, q, null, 50).map((f) => f.name + ', ' + f.place);
+  assert.ok(rows('cafe').length > 0);
+  assert.deepStrictEqual(rows('cafe'), rows('Café'));
+  for (const q of ['measuring rod', 'lift']) assert.ok(rows(q).length > 0 && new Set(rows(q)).size === rows(q).length, q + ': ' + rows(q).join('; '));
+});
+
 test('where no walk reaches, the website says why as the app does', () => {
   const home = byId(sf.home);
   const below = sf.finds.filter((f) => f.kind === 'hangar');

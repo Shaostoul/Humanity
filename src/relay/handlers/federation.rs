@@ -384,7 +384,7 @@ pub async fn federation_connect_loop(
                 quick_drops += 1;
                 if quick_drops == QUICK_DROPS_TO_SAY {
                     tracing::warn!(
-                        "Federation: {} has closed the link {} times within a minute of our hello. It may not trust this server's current key: on {}, re-check this server's key (Server Settings > Federation, Re-check key, or /server-recheck). Waiting longer between tries until a link holds.",
+                        "Federation: {} has closed the link {} times within a minute of our hello. It may not trust this server's current key: on {}, re-check this server's key (Server Settings > Linked servers, Re-check key, or /server-recheck). Waiting longer between tries until a link holds.",
                         server_name,
                         quick_drops,
                         server_name

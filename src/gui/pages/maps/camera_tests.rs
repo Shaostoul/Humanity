@@ -30,6 +30,7 @@ pub(crate) fn feed_at(t: f64, origin: DVec3) -> MapSelf {
         ship_rot: rot,
         floor: None,
         ship_box_m: Some((DVec3::new(-60.0, -10.0, -40.0), DVec3::new(940.0, 90.0, 560.0))),
+        hull_span_m: None,
         sun_pos_m: DVec3::new(1.496e11, 0.0, 0.0),
         aboard: true,
         you_ship_m: DVec3::new(10.0, 1.7, 10.0),
@@ -125,6 +126,10 @@ fn a_pan_ends_follow_and_back_to_me_resumes_it() {
     assert!(gone > 900.0, "not following, the ship leaves the view as it moves: {gone:.0} px off");
     let me2 = feed_at(7200.0, DVec3::ZERO);
     let scene2 = MapScene::new(Some(&me2), me2.sky_seconds, true);
+    // In metres, not on the screen: seen from the lit side it goes almost straight away from the camera, so it stays near
+    // the middle as a dot.
+    let left = (cam.pose(&scene2).look_at - me2.ship_centre_m()).length();
+    assert!(left > 1.0e7, "not following, the ship leaves the camera behind as it moves: {left:.0} m");
     cam.back_to_me(&scene2);
     for _ in 0..400 {
         cam.tick(1.0 / 60.0);
@@ -191,9 +196,34 @@ fn the_flight_path_starts_and_ends_in_the_right_places() {
     }
 }
 
+/// THE MAP OPENS ON THE SIDE THE SUN LIGHTS, at every hour of the ship's day, and frames the whole hull; before anybody
+/// has gone into the world it opens on the whole Sun's family (2027-01-01: by the ship's night the page opened on a black
+/// hull before a black Earth, from so near that only a piece of it showed, and before entering on a grey nothing).
+#[test]
+fn the_page_opens_on_the_lit_side_of_the_whole_ship() {
+    for hour in 0..24 {
+        let mut me = feed_at(f64::from(hour) * 3600.0, DVec3::ZERO);
+        me.hull_span_m = Some(6_000.0);
+        let mut cam = MapCamera::default();
+        cam.open_on_me(Some(&me));
+        let scene = MapScene::new(Some(&me), me.sky_seconds, true);
+        let pose = cam.pose(&scene);
+        let sun = (me.sun_pos_m - me.ship_centre_m()).normalize();
+        let off = (-pose.forward).dot(sun).acos().to_degrees();
+        assert!(off < 75.0, "at hour {hour} the camera stands {off:.0} degrees round from the Sun");
+        assert!((cam.distance() - 9_000.0).abs() < 1.0, "the whole hull is framed: {} m", cam.distance());
+    }
+    let mut me = feed_at(0.0, DVec3::ZERO);
+    (me.world_loaded, me.aboard) = (false, false);
+    let mut cam = MapCamera::default();
+    cam.focus_body("moon", 2.0e7, &MapScene::new(Some(&me), me.sky_seconds, true));
+    cam.open_on_me(Some(&me));
+    assert!(!cam.follows_me() && cam.distance() == MapCamera::default().distance(), "nobody is anywhere yet: the overview");
+}
+
 /// At ship scale the camera turns with the ship, so Earth stays below the
-/// ship on screen wherever the ship is in its orbit (decision 3); far out it
-/// holds the stars, so its up is the world's.
+/// ship on screen wherever the ship is in its orbit (decision 3) while it
+/// stands beyond the ship from the Sun; far out it holds the stars, so its up is the world's.
 ///
 /// Seen red 2026-10-21 with `ship_frame_weight` returning 0 (always the
 /// stars' frame): "Earth is in view behind the ship" (the `expect` below:
@@ -214,10 +244,13 @@ fn the_ship_frame_at_ship_scale_the_stars_beyond() {
         let proj = MapProjector::new(cam.pose(&scene), canvas());
         // Earth's centre is behind the ship; project its direction from the eye.
         let earth_dir = (DVec3::ZERO - cam.pose(&scene).eye).normalize() * 1.0e5 + cam.pose(&scene).eye;
-        let (p, _) = proj.project(earth_dir).expect("Earth is in view behind the ship");
+        let beyond = (me.sun_pos_m - me.ship_centre_m()).dot(me.ship_pos_m) > 0.0;
+        let Some((p, _)) = proj.project(earth_dir).filter(|(p, _)| canvas().contains(*p)) else {
+            assert!(!beyond, "at hour {hour}, {mode:?}: Earth is off the map, and it stands beyond the ship from the Sun");
+            continue;
+        };
         let below = p.y - canvas().center().y;
         assert!(below > 0.0, "at hour {hour} Earth's centre is {:.1} px ABOVE the canvas centre", -below);
-        assert!(canvas().contains(p), "at hour {hour}, {mode:?}: Earth is off the map at {p:?}");
         let up = cam.pose(&scene).up;
         assert!(up.dot(me.ship_rot * DVec3::Y) > 0.3, "at ship scale the view's up leans to the ship's");
         let turned = MapProjector::new(cam.pose(&scene), canvas()).project(me.ship_pos_m + me.ship_rot * DVec3::X * 100.0).map(|(p, _)| p);

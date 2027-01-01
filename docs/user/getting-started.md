@@ -7,13 +7,13 @@ questions, who, what, when, where, why, and how, so you can start with confidenc
 Settings > Account's Recovery through trusted people, Settings > Privacy's Pictures on mobile data,
 Settings > Notifications' Stay connected while HumanityOS is closed) are where it says.*
 
-(Finding your way around and the icon beside the clock checked against the code on 2026-12-16, the game's
-pages on 2026-12-26, and
-the four corners again on 2026-12-25: the page each corner opens, the icons in a column down the
+(Finding your way around and the icon beside the clock checked against the code on 2026-12-16, the Game's
+pages on 2026-12-31, and
+the four corners again on 2026-12-31: the page each corner opens, the icons in a column down the
 side from it, the tabs of the pages that share a button, the size, the language and the bell beside the
 WIP badge, and System's **More** with each page's help and the choice of top bar in it (`data/gui/navigation.json`, `src/gui/pages/menu/`,
 `web/shared/shell.js`). The words come from the app's own word list, `data/i18n/en.json`. Checked again on
-2026-12-26: the game's pages, the guide beside each page, Find a setting, Size of everything, Developer mode, and the
+2026-12-26: Game's pages, the guide beside each page, Find a setting, Size of everything, Developer mode, and the
 language choice in Settings on the website; your character and your home in the game, with how a home's address works (`src/gui/pages/showroom.rs`,
 `src/gui/pages/home_map.rs`, `crates/humanity-ship/src/home_cells.rs`); the lines at the top of a room, Peaceful or
 Combat, giving a thing, the line for the shared world and the home of somebody who stays away; the picture settings, the
@@ -133,8 +133,8 @@ Everything in HumanityOS sits in one of four groups:
   you are learning.
 - **Society**: you and other people. Chat, groups and organisations, rules and votes, and
   HumanityOS itself.
-- **Game**: the game, in four pages. **Avatar** is you: your character, the way into the world, what
-  you wear and carry, your skills and your quests. **Home** is your home there, with its
+- **Game**: the game. Its own page shows the worlds you can play in, and the button that takes you in.
+  **Avatar** is you: your character, what you wear and carry, your skills and your quests. **Home** is your home there, with its
   storage, garden, mining and vehicles. **Workshop** is where you make things. **Colony** is the place
   your home stands in.
 - **System**: how the app itself works. Its settings, the servers you run, and the developer's
@@ -150,20 +150,22 @@ top right, and it is at the end of the list that opens):
 - **Menu and path** (what a phone shows): one row with Back, Forward, the Menu button and
   where you are.
 - **Four corners** (what the website starts with on a computer): Life top left, System top right, Game bottom left and
-  Society bottom right, each in its own colour. Beside Life stand the date and time (press them to
+  Chat bottom right, each in its own colour. Beside Life stand the date and time (press them to
   open the Calendar on the day they show; with Settings > Basics > Time zone set to UTC, the
-  clock writes UTC after the time), then Back and Forward. Each corner
-  opens a page of its own: Life opens your Profile, System opens Settings, Game opens Avatar and
-  Society opens Humanity. The part's other pages are icons in a column along the side of the window,
-  down from a top corner and up from a bottom one. Each icon has its name under it (in a
+  clock writes UTC after the time), then Back and Forward. Three
+  corners open a page of their own: Life opens your Profile, System opens Settings and Game opens the worlds you can
+  play in.
+  **Chat** opens the chat in a box at the bottom right of whatever page you are on, and closes it again
+  (Alt+C does the same); a small dot on it means a conversation is unread. Each part's other pages are icons in a column
+  along the side of the window, down from a top corner and up from a bottom one; the pages about you and other people
+  (Society) stand above Chat. Each icon has its name under it (in a
   small window the icons stand alone). Rest the pointer on one to read what it is for. If you would rather have only the
   icons, or only the names, choose so under **How buttons show**. Pages that belong together share one icon, and slanted tabs in the top bar,
   after Back and Forward, go between them (in a narrow window they are a row under the bar): for your
   notes press Planner, then Notes; for your wallet, Profile, then Wallet. On a window too low for all of a part's icons, the last one is **More**, which lists
-  every page of that part. Beside Game, the button with a door, **Continue** (**Start** the first time), takes you straight
-  into the world, as the character you played last. On the website the button there is **Download**, which opens the Download page.
-  Beside Society, the chat button opens the chat in a box at the bottom right of whatever page you
-  are on (Alt+C does the same), and a small dot on it means a conversation is unread. The **bell**, at
+  every page of that part; System's opens with the **title screen**, the app's first screen (on the website, the front page). Beside Game a door takes you straight
+  into the world, as the character you played last (on the website it opens the Download page).
+  The **bell**, at
   the top right, is yellow while there are notices you have not opened, and black when
   there are none. The number above it counts those from people, the number below it those from the game.
   Press it to read them in the chat. A short message, such as "Theme saved", comes out to the left
@@ -171,10 +173,9 @@ top right, and it is at the end of the list that opens):
   goes from each corner along its column. The small yellow **WIP** band beside
   System is the unfinished-software warning: press it to read what that means. Beside it stand
   how large everything is and the language in use (both below). System's column always ends in **More** and a **question mark**. More's list closes with **Help**
-  for the page you were on and **How buttons show**, where you can choose another top bar. The question mark shows the
-  name of every button on the screen at once; press anywhere and the names go away. The **?** key does the same.
-
-  On a phone (the app or the website) the bar stays one row, but each part keeps its colour: the Menu opens on four big buttons, Life, System, Game and Society, placed as the corners stand on a computer, and each page shows its part's colour at the screen's edges.
+  for the page you were on and
+  **How buttons show**, where you can choose another top bar. The question mark shows the name of every button on the screen at once; press anywhere
+  and the names go away. The **?** key does the same. On a phone (the app or the website) the bar stays one row, but each part keeps its colour: the Menu opens on four big buttons, Life, System, Game and Society, placed as the corners stand on a computer, and each page shows its part's colour at the screen's edges.
 
 **To make everything larger or smaller**, press the button that shows a number like **100%**. With the four
 corners it is beside the WIP band, top right; with the two rows it stands near the right end of the bar; on a
@@ -202,17 +203,21 @@ people who build HumanityOS, such as Dev and Testing, leave the menus. Bugs stay
 
 The game itself runs in the desktop app on a computer. Two things are yours to choose before anything else.
 
-**How you look.** Press **Game** (with the four corners it is at the bottom left) to open the Avatar page, press **Choose
-who and where**, then **Edit look**. In your home, the mirror over the basin opens the same page: stand in that room and press E.
+**How you look.** Press **Avatar** (with the four corners it is the icon above **Game**, at the bottom left), press **New
+character or look**, then **Edit look**. In your home, the mirror over the basin opens the same page: stand in that room and press E.
+Your character stands in the middle; drag to turn it and use the wheel to come closer. Each corner of the window opens a panel
+beside it, and **Undo** at the bottom takes your last change back:
 
-- **Start from somebody** shows made-up people from all over the world. Click one to start from them, or up to four to mix
-  them like a family. You can take only their face, skin, hair or body.
-- Below that you choose your skin, hair and eye colours, a female or male body, your height and build, your hairstyle, and
-  how old your skin looks (**Skin's age**).
-- **Face and body details** has sliders for every part of the face and body, down to each muscle.
-- Your clothes are in the wardrobe in your home: stand near it and press E, or open the **Wardrobe** tab of Edit look. It also has armor plates for the thin space
-  suit that everybody wears under their clothes. They change how you look, not how well you are protected. Under **Whole
-  sets**, **Sealed suit** puts on the suit's helmet, gloves and boots with one press, and takes off your top and trousers.
+- **Face** starts with made-up people from all over the world (**Start from somebody**). Click one to start from them, or up to
+  four to mix them like a family. You can take only their face, skin, hair or body. Under them are your eye color and sliders
+  for every part of the face.
+- **Body**: a female or male body, your height and build, your skin color and how old your skin looks (**Skin's age**), and
+  sliders from the neck to the feet, down to each muscle.
+- **Hair**: the hairstyle and its color, brows and lashes.
+- **Clothes**: what you wear, piece by piece or as a whole set, and armor plates for the thin space suit that everybody wears
+  under their clothes. They change how you look, not how well you are protected. The wardrobe in your home opens the same
+  panel: stand near it and press E. Under **Whole sets**, **Sealed suit** puts on the suit's helmet, gloves and boots with
+  one press, and takes off your top and trousers.
 
 **Which home is yours.** The Home page starts with a map of the homes on the ship. Free homes are pale, taken ones
 amber, yours is pink. Click a free one, or find it without the map under **Find a home**, by its number, by its street and
@@ -241,7 +246,7 @@ house number, or from the list. Then press **Live here**. Everything in your hom
 ### Your first minutes in a shared world
 
 Every server has a world that all its people share: one great ship, with streets, parks and town squares. To go in, press
-**Choose who and where** on the Avatar page, pick the server under **Where**, and press **Enter**.
+**Game** in the menu and press **Play** on the server's card, or **Continue** if it stands large at the top.
 
 - **You may have to be verified first.** Our own server, and any new one, lets in only people who have its **verified**
   badge. Until you have it, the game says whom to write to: say hello in any room of the chat, and where you found us.
@@ -401,7 +406,7 @@ Then please tell us which version it was, on the Bugs page, so that it can be he
   **Peaceful or Combat**, and you start in Peaceful: whoever takes too many blows rests for half a
   minute, and nobody is hurt or dies. (Hunger, cold, falls and wild animals can still hurt you, as
   their own rows there say.) On a server its owner chooses for everybody. The
-  server's card, under **Choose who and where** on the Avatar page, says which it is before you go in,
+  gear on the server's card, on the **Game** page, says which it is before you go in,
   and in a Combat world the word COMBAT stays on the screen. There, other people can hurt you too, but
   never at a home.
 - **Nobody can take your things from you.** You can give them: hold T to put down what is in your

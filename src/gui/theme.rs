@@ -426,6 +426,11 @@ pub struct Theme {
     pub server_row_bg: C,
     #[serde(default = "default_server_row_hover")]
     pub server_row_hover: C,
+    /// The two grounds the rows of a list take in turn, so each stands out (widgets/contents_list.rs, 2026-12-25).
+    #[serde(default = "default_list_row_bg")]
+    pub list_row_bg: C,
+    #[serde(default = "default_list_row_alt_bg")]
+    pub list_row_alt_bg: C,
 
     // ── Chat lane identity accents (v0.851) ──
     // The dm_* / group_* tokens above are deliberately DARK lane tints (they
@@ -967,6 +972,8 @@ impl Theme {
     pub fn server_bg(&self) -> Color32 { Self::c32(&self.server_bg) }
     pub fn server_row_bg(&self) -> Color32 { Self::c32(&self.server_row_bg) }
     pub fn server_row_hover(&self) -> Color32 { Self::c32(&self.server_row_hover) }
+    pub fn list_row_bg(&self) -> Color32 { Self::c32(&self.list_row_bg) }
+    pub fn list_row_alt_bg(&self) -> Color32 { Self::c32(&self.list_row_alt_bg) }
 
     // Chat lane identity accents (v0.851) — see field docs above.
     pub fn dm_accent(&self) -> Color32 { Self::c32(&self.dm_accent) }
@@ -1258,6 +1265,8 @@ fn default_group_row_hover() -> C { (0.098, 0.275, 0.098, 1.0) }
 fn default_server_bg() -> C { (0.059, 0.059, 0.176, 1.0) }
 fn default_server_row_bg() -> C { (0.078, 0.078, 0.216, 1.0) }
 fn default_server_row_hover() -> C { (0.098, 0.098, 0.275, 1.0) }
+fn default_list_row_bg() -> C { (0.039, 0.125, 0.196, 1.0) } // #0a2032
+fn default_list_row_alt_bg() -> C { (0.067, 0.208, 0.322, 1.0) } // #113552
 // Chat lane identity accents (v0.851). Same RGB values the pre-migration
 // literals in pages/chat.rs used, so existing themes look identical.
 fn default_dm_accent() -> C { (0.863, 0.471, 0.471, 1.0) }         // #DC7878 — DM lane red
@@ -1540,6 +1549,8 @@ pub(crate) fn default_theme() -> Theme {
         server_bg: default_server_bg(),
         server_row_bg: default_server_row_bg(),
         server_row_hover: default_server_row_hover(),
+        list_row_bg: default_list_row_bg(),
+        list_row_alt_bg: default_list_row_alt_bg(),
         // Chat lane identity accents (v0.851)
         dm_accent: default_dm_accent(),
         group_accent: default_group_accent(),

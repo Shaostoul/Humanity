@@ -464,7 +464,7 @@ pub fn practice_distance(data: &DataStore, id: &str, metres: f32, quality: Optio
     }
 }
 
-/// Practice done on a page that holds no DataStore (a vote cast on the Governance page, an
+/// Practice done on a page that holds no DataStore (a vote cast on the Votes page, an
 /// organisation joined): queued here and taught by the SkillSystem's next tick. In memory only.
 static QUEUED_PRACTICE: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
 

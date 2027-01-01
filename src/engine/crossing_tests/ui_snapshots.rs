@@ -488,7 +488,7 @@ fn snapshot_workshop() {
     humanity_core::platform::device::set_phone_preview_here(None);
 }
 
-/// The map of the ship's homes on Your home, wide: the whole ring, its streets and one home, with
+/// The map of the ship's homes on the Home page, wide: the whole ring, its streets and one home, with
 /// made-up neighbours, the first day's, when only the homes beside Main Street are open, and a full
 /// ship's: a bunk offered, and a place on the transport list.
 #[test]

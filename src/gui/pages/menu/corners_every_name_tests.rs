@@ -72,9 +72,11 @@ fn the_question_mark_shows_every_name() {
             }
         }
         let language = crate::gui::pages::menu::language_button::name();
-        let mut bars = vec![(t("nav.back"), "nav_back"), (t("nav.forward"), "nav_forward"), (language.as_str(), "nav_language"), (t("realm.door_label"), "nav_door")];
+        let size_of = crate::gui::pages::menu::size_button::name(crate::gui::font_size::checked(state.prefs.settings.font_size));
+        // "EN", "100%" and "WIP" stand on their buttons and do not say what these are for (issue 224).
+        let mut bars = vec![(t("nav.back"), "nav_back"), (t("nav.forward"), "nav_forward"), (language.as_str(), "nav_language"), (size_of.as_str(), "nav_size"), (t("wip.label"), crate::gui::pages::menu::wip_badge::BADGE_ID), (t("realm.door_label"), "nav_door")];
         bars.retain(|(_, id)| drawn(&ctx, Id::unique(*id)).is_some());
-        assert_eq!(bars.len(), 4, "{who}: the bars' icons");
+        assert_eq!(bars.len(), 6, "{who}: the bars' icons");
         for (name, id) in bars {
             let (said, _) = of(drawn(&ctx, Id::unique(id)).expect("drawn")).unwrap_or_else(|| panic!("{who}: {name} has its name"));
             assert_eq!(said, name, "{who}");

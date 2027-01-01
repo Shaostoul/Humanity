@@ -1,4 +1,4 @@
-//! Server Settings > ADMIN > Homes on the ship (2026-12-24, questions 19 and 20 of docs/design/ship-homes-and-logistics.md):
+//! Server Settings > Homes (2026-12-24, questions 19 and 20 of docs/design/ship-homes-and-logistics.md):
 //! whether people may have a home yet, whether the map of homes is shown, how many days a home is kept for somebody who does not
 //! sign in once the ship is full, the homes held for somebody, and the home numbers kept aside as gifts and prizes. Runs the
 //! registry's `homes.*` actions (src/relay/admin/homes.rs); the website's Server settings page

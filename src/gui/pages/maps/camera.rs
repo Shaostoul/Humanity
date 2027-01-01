@@ -63,6 +63,8 @@ pub const OPEN_SHIP_LENGTHS: f64 = 1.5;
 /// of it and this far over it, which keeps its disc inside the 60 degree view and the ship before it.
 pub const OPEN_ASIDE_RAD: f64 = 20.0 * std::f64::consts::PI / 180.0;
 pub const OPEN_OVER_RAD: f64 = 22.0 * std::f64::consts::PI / 180.0;
+/// And never from further round than this from where the star's light comes: past it the hull shows its dark side.
+pub const OPEN_LIT_RAD: f64 = 70.0 * std::f64::consts::PI / 180.0;
 /// The far edge of near space (the design's table, section 4): Earth and the
 /// Moon as globes, the ship an icon on its orbit. Beyond it the solar system.
 pub const NEAR_SPACE_MAX_M: f64 = 2.0e9;
@@ -174,13 +176,24 @@ pub fn yaw_pitch_rot(yaw: f64, pitch: f64) -> DQuat {
     DQuat::from_rotation_y(-yaw) * DQuat::from_rotation_x(pitch)
 }
 
-/// The opening view's yaw and pitch in the ship's frame, past the ship at Earth.
+/// The opening view's yaw and pitch in the ship's frame: past the ship at Earth, from the side the Sun lights. While Earth
+/// stands toward the Sun from the ship, both are black from that side (2027-01-01: the page opened on a black hull before a black
+/// Earth), so the camera comes round until the lit side shows, and Earth is behind you.
 fn opening_look(me: &MapSelf) -> (f64, f64) {
-    let earth = me.ship_rot.inverse() * (-me.ship_pos_m).normalize_or_zero();
-    // Straight under the ship it lies no way round.
-    let round = if earth.x.hypot(earth.z) > 0.1 { earth.x.atan2(-earth.z) } else { 0.0 };
-    let pitch = earth.y.clamp(-1.0, 1.0).asin() + OPEN_OVER_RAD;
-    (round + OPEN_ASIDE_RAD, pitch.clamp(-PITCH_LIMIT_RAD, PITCH_LIMIT_RAD))
+    let own = me.ship_rot.inverse();
+    let earth = own * (-me.ship_pos_m).normalize_or_zero();
+    // The way the light goes, and round which way a direction lies; straight over or under the ship, no way.
+    let light = own * (me.ship_centre_m() - me.sun_pos_m).normalize_or_zero();
+    let round = |d: DVec3| (d.x.hypot(d.z) > 0.1).then(|| d.x.atan2(-d.z));
+    let lit = round(light).unwrap_or(0.0);
+    let aside = round(earth).map_or(lit, |r| r + (lit - r).sin().signum() * OPEN_ASIDE_RAD);
+    let pitch = (earth.y.clamp(-1.0, 1.0).asin() + OPEN_OVER_RAD).clamp(-PITCH_LIMIT_RAD, PITCH_LIMIT_RAD);
+    let mut look = yaw_pitch_rot(aside, pitch) * DVec3::NEG_Z;
+    let past = look.dot(light).clamp(-1.0, 1.0).acos() - OPEN_LIT_RAD;
+    if light != DVec3::ZERO && past > 0.0 {
+        look = DQuat::from_axis_angle(look.cross(light).normalize_or(DVec3::Y), past) * look;
+    }
+    (look.x.atan2(-look.z), look.y.clamp(-1.0, 1.0).asin().clamp(-PITCH_LIMIT_RAD, PITCH_LIMIT_RAD))
 }
 
 /// The camera's pose for one draw: where it looks from and how it is turned,
@@ -273,13 +286,15 @@ impl MapCamera {
     // ── What the person does ──
 
     /// Open on you, following, framing the whole hull with Earth behind it
-    /// (decision 2): what opening the page from the game does. With no feed,
-    /// the overview.
+    /// (decision 2), from the side the Sun lights (`opening_look`): what opening
+    /// the page from the game does. With no feed, or before you have gone into the
+    /// world, the overview: nobody stands anywhere yet, and the page opened on a
+    /// grey nothing 50 m across (2027-01-01).
     pub fn open_on_me(&mut self, me: Option<&MapSelf>) {
-        match me {
+        match me.filter(|m| m.world_loaded) {
             Some(me) => {
                 let d = if me.aboard { me.ship_length_m() * OPEN_SHIP_LENGTHS } else { 50.0 };
-                let (yaw, pitch) = opening_look(me);
+                let (yaw, pitch) = if me.aboard { opening_look(me) } else { (OPEN_ASIDE_RAD, OPEN_OVER_RAD - std::f64::consts::FRAC_PI_2) };
                 *self = Self {
                     anchor: MapAnchor::Me,
                     log_distance: d.clamp(MIN_DISTANCE_M, MAX_DISTANCE_M).ln(),
@@ -296,7 +311,7 @@ impl MapCamera {
     /// "Back to me" and the Home key: fly back to you, following, at the
     /// opening framing.
     pub fn back_to_me(&mut self, scene: &MapScene) {
-        let Some(me) = scene.me else {
+        let Some(me) = scene.me.filter(|m| m.world_loaded) else {
             *self = Self::default();
             return;
         };

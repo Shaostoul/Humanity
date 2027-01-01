@@ -6,7 +6,7 @@
 12 page apps
 20 page cloud_dev
 3 page fleet_ledger
-3 page game_admin
+1 page game_admin
 8 page host_node
 8 page household
 22 page how_to

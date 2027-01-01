@@ -7,11 +7,8 @@
 #[allow(unused_imports)]
 use crate::gui::*;
 
-/// In-flight edit state for one row of the Server Settings → Channels
-/// spreadsheet (v0.188.0). Held only while the row differs from its channel
-/// (2026-12-19): an untouched row shows the channel as the server last sent
-/// it, and the table's one Save sends each row that has a draft as
-/// `channel_update`.
+/// A channel's boxes in Server Settings > Channels (pages/server_settings/channels.rs), as they are typed. Held
+/// only while they differ from the channel: an untouched one shows what the server last sent.
 #[derive(Debug, Clone, Default)]
 pub struct ChannelDraft {
     pub name: String,
@@ -54,21 +51,17 @@ pub struct ServersArea {
     /// Human-readable error from the last failed reachability check (empty
     /// if the last check succeeded or none has run yet).
     pub server_check_error: String,
-    /// Active tab index on the Server Settings page (v0.188.0).
-    /// 0 = Overview (USER/MOD/ADMIN tiered sections).
-    /// 1 = Channels (spreadsheet editor).
-    /// 2 = Members (list with role + actions).
-    /// 3 = Reports (placeholder for v0.189 mod review surface).
-    pub server_settings_tab: u8,
-    /// Per-channel-row draft state for the Channels spreadsheet — keyed
-    /// by channel id, value is the in-flight edit (name, desc, flags).
-    /// A row has one only while it differs from its channel (2026-12-19), and
-    /// the table's one Save sends every row that has one.
+    /// The Server Settings page: its topic, its search, its two panes (pages/server_settings/contents.rs).
+    pub server_settings_page: crate::gui::pages::server_settings::contents::Page,
+    /// Its first page: what the server said of how it does (pages/server_settings/overview.rs).
+    pub server_settings_overview: crate::gui::pages::server_settings::overview::Page,
+    /// Its Security topic: when the server was last asked (pages/server_settings/security.rs).
+    pub server_settings_security: crate::gui::pages::server_settings::security::Page,
+    /// Its Channels: the one shown, and what is being done to them (pages/server_settings/channels.rs).
+    pub server_settings_channels: crate::gui::pages::server_settings::channels::Page,
+    /// What is typed in a channel's boxes and not saved, by the channel's id.
     pub server_settings_channel_drafts: std::collections::HashMap<String, ChannelDraft>,
-    /// What the Channels table's last Save did, a line per row it touched: saved, or not saved
-    /// and why (2026-12-19). Drawn under the titles' Save.
-    pub server_settings_channel_lines: Vec<StatusLine>,
-    /// Pending "new channel" row at the bottom of the Channels grid.
+    /// The name and the line typed for a new channel.
     pub server_settings_new_channel: ChannelDraft,
     /// Cached server-wide settings received from the relay (v0.200.0).
     /// Populated on `server_settings_state` WS message. None means we
@@ -92,20 +85,15 @@ pub struct ServersArea {
     pub backup_list: Vec<crate::relay::storage::backups::BackupEntry>,
     /// True once a `backup_list_request` was sent this session.
     pub backup_list_requested: bool,
-    /// Players banned from the 3D game world only. Populated by the
+    /// Players banned from the 3D game world only, never from the chat (free speech is a right, playing on a shared
+    /// world a privilege: docs/design/characters-and-servers.md). Populated by the
     /// `game_banned_list` reply (admins only). Empty until requested.
     pub game_bans: Vec<crate::relay::storage::GameBan>,
     /// True once a `game_banned_list_request` was sent this session so the
     /// page doesn't re-request every repaint. Reset on disconnect.
     pub game_bans_requested: bool,
-    /// The target public key typed into the Game Admin ban form.
-    pub game_admin_target_key: String,
-    /// The reason typed into the Game Admin ban form.
-    pub game_admin_ban_reason: String,
     /// The plot id or public key typed into "Homes on the ship" (ship homes 1b, `game_release_plot`).
     pub game_admin_plot_key: String,
-    /// Last status / error line shown on the Game Admin page.
-    pub game_admin_status: String,
     /// The speed an admin has picked in "Shared world clock" and not yet
     /// applied (pages/world_clock_admin.rs); None follows the server's.
     pub game_admin_clock_draft: Option<f32>,
@@ -118,18 +106,21 @@ pub struct ServersArea {
     pub server_info_cache: std::collections::HashMap<String, ServerInfo>,
     /// In-flight server-info fetch: (server id, result channel). One at a time.
     pub server_info_loader: Option<(String, std::sync::mpsc::Receiver<Result<ServerInfo, String>>)>,
-    /// In-progress draft of server settings being edited in the admin
-    /// UI. None = not editing. Cloned from `server_settings` when admin
-    /// opens the editor. Save button sends a ServerSettingsUpdate WS
-    /// message and clears the draft.
+    /// The server's settings with what is edited here and not saved, in whichever topic; None: nothing
+    /// has been. Each topic saves its own fields (pages/server_settings/settings_draft.rs).
     pub server_settings_draft: Option<crate::relay::storage::ServerSettings>,
-    /// True while `server_settings_draft` holds unsaved edits and the server's settings changed
-    /// under them (another admin saved, or they were changed while this app was offline): the
-    /// Server Settings page says so, because Save sends the whole copy and would put the old
-    /// values back (gui/connections.rs `changed_under_edits`). Cleared with the copy.
-    pub server_settings_changed_underneath: bool,
-    /// Username target for kick/mute/ban/verify/promote actions.
-    pub server_settings_target_user: String,
+    /// The settings edited here whose value on the server changed meanwhile (another admin saved, or this app
+    /// was offline), by their names: their topic says so before a Save writes over it.
+    pub server_settings_changed: std::collections::BTreeSet<String>,
+    /// The settings the last Save of a topic was of, and all of them as they were before it, so one press puts
+    /// them back (settings_draft.rs `step_back`).
+    pub server_settings_before: Option<(Vec<&'static str>, crate::relay::storage::ServerSettings)>,
+    /// Server Settings > Members: who is picked (pages/server_settings/members.rs).
+    pub server_settings_members: crate::gui::pages::server_settings::members::Page,
+    /// Server Settings > Roles: which role is open (pages/server_settings/roles.rs).
+    pub server_settings_roles: crate::gui::pages::server_settings::roles::Page,
+    /// The channel picked under Clean up, by its id; empty: the one open in Chat (pages/server_settings/cleanup.rs).
+    pub server_settings_channel_picked: String,
     /// Draft input for "Redeem friend code" (Server Settings → User). (v0.722)
     pub redeem_code_draft: String,
     /// Draft input for "Revoke a device" key prefix (Server Settings → User). (v0.722)
@@ -164,15 +155,15 @@ pub struct ServersArea {
     pub vps_console_rx: Option<std::sync::mpsc::Receiver<(String, String, bool)>>,
     /// True while a command is running, so the UI can show a spinner + block re-runs.
     pub vps_console_running: bool,
-    /// Server Settings > ADMIN's panels on the server's action registry (2026-10-22): Alert
-    /// channels, Federation, Every admin action and the admin log (state_types/admin_console.rs).
+    /// Server Settings' topics on the server's action registry (2026-10-22): Warnings, Linked
+    /// servers, Safety, Every action and its log (state_types/admin_console.rs).
     pub admin_console: AdminConsoleState,
     /// Host-a-node autostart (operator field test 2: "I can't seem to
     /// reconnect to my self-relay when I restart the app" -- the node was
     /// simply not running). Set when the node is started, cleared on Stop;
     /// the saved form reproduces the exact node at next launch (host_node.rs `HostNodeSettings`).
     pub host_node: crate::gui::pages::host_node::HostNodeSettings,
-    /// Whether the danger-zone confirm-delete prompt is showing.
+    /// The press in Server Settings that asks "Are you sure?" now, by its id (widgets/ask_first.rs).
     pub server_settings_confirm_action: Option<String>,
 }
 
@@ -184,9 +175,11 @@ impl Default for ServersArea {
             server_connected: false,
             server_check_rx: None,
             server_check_error: String::new(),
-            server_settings_tab: 0,
+            server_settings_page: Default::default(),
+            server_settings_overview: Default::default(),
+            server_settings_security: Default::default(),
+            server_settings_channels: Default::default(),
             server_settings_channel_drafts: std::collections::HashMap::new(),
-            server_settings_channel_lines: Vec::new(),
             server_settings_new_channel: ChannelDraft::default(),
             server_settings: None,
             server_settings_requested: false,
@@ -195,18 +188,18 @@ impl Default for ServersArea {
             backup_list_requested: false,
             game_bans: Vec::new(),
             game_bans_requested: false,
-            game_admin_target_key: String::new(),
-            game_admin_ban_reason: String::new(),
             game_admin_plot_key: String::new(),
-            game_admin_status: String::new(),
             game_admin_clock_draft: None,
             shared_world_date: None,
             game_admin_date_draft: String::new(),
             server_info_cache: std::collections::HashMap::new(),
             server_info_loader: None,
             server_settings_draft: None,
-            server_settings_changed_underneath: false,
-            server_settings_target_user: String::new(),
+            server_settings_changed: Default::default(),
+            server_settings_before: None,
+            server_settings_members: Default::default(),
+            server_settings_roles: Default::default(),
+            server_settings_channel_picked: String::new(),
             redeem_code_draft: String::new(),
             revoke_key_draft: String::new(),
             server_settings_status: StatusLine::default(),

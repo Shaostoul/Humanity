@@ -49,6 +49,133 @@ day: the noon Sun stands low in December and high in June, days are short and lo
 winter. A guide that calls the days equally long on a planet's ground, or a panel's yield the same all year, is out of date; aboard the
 ship the day is twelve hours all year, as it was.
 
+### 2026-12-31, the needle that points home on the Maps page (branch claude/home-needle)
+- The Galaxy view draws the fleet's way to the next star, from `data/fleet/voyage.json`, with its words in the corner.
+- While Earth is out of the picture in the Solar System or Galaxy view, a small needle at the map's edge points to it, with the distance and how long
+  light takes. A press goes there. App and website.
+- Docs: `docs/user/` on the Maps page, `docs/user/every-page.md`.
+
+### 2026-12-31, weapons, armor and saved sets on Avatar (branch claude/avatar-gear)
+- Avatar's Equipment now also says what your clothes and armor keep off you, lists the weapons in your backpack (Hold takes one in your hand) and your
+  ammunition, and keeps **saved sets**: put on what belongs together, type a name, Save; "Put on" changes into it with one press, out of the backpack.
+- Docs: `docs/user/` on what you wear and on fighting, `docs/user/every-page.md`.
+
+### 2026-12-31, a pillar over your own home (branch claude/home-pillar)
+- While you stand at a town square, and for as long as "Take me home" or "Guide me" leads you home, a tall pillar of glowing smoke stands over your own
+  home, which nobody but you sees. It is gone once you are there. Its look: `data/effects/home_pillar.ron`; when it stands: the `pillar` line of
+  `data/ship/floor_map.ron`.
+- Docs: `docs/user/` on finding your way home, `docs/FEATURES.md` (Maps, Your home).
+
+### 2026-12-31, the Game page (branch claude/game-page)
+- **A page of its own for every place you can play in**, opened by the Game corner: the world you were in last large with Continue (or Start), up to
+  three lines of what waits for you there, and the other places as cards (your own worlds, one you can still make, your servers, a friend's server by
+  its address). The gear on a card shows its rules, and on the server you are connected to where you live. On the website: `/game`.
+- **Avatar holds only you**: its "Enter the world" and the world's name are gone from it, and "Choose who and where" reads "New character or look". The
+  character picker asks only who; its bar still says where they go.
+- **The corner opens it** (branch claude/game-corner): Avatar is the first icon above the corner, and the planned Worlds and Servers pages are
+  gone from the menu. For the Claude Duet: new or changed `realm.play_hint`, `realm.play_corner_hint`, and the page's own `nav.game_hint`.
+- Docs: docs/STATUS.md. Done in the same change: getting-started.md, every-page.md, creating/characters.md, skills/how_your_body_works.md, the designs. data/help and the how-tos are done.
+
+### 2026-12-31, the way home, and a home that is shut to you (branch claude/take-me-home)
+
+- **"Take me home"** stands at the top of the pages Home and Game while you are in a world where you have a home: one press goes into the
+  world and leads you to your own front door, with the ring and the line on the floor that "Guide me" on the Map has, by lift and tram too.
+  The same button then reads "Stop showing the way". A guest has no such button.
+- **Stood outside a home that is shut to you**, you read why in big words over the middle of the screen: "This home is shut", "Your visit is over" or
+  "You were shown out", each with what you can do.
+- Docs: `docs/user/` on finding your way and on visiting, `docs/FEATURES.md` (Maps, Your home), `docs/design/who-may-come-in.md` section 4.
+
+### 2026-12-31, the Characters screen and the server owner's own home (branch claude/picker-and-owner-home)
+- The Characters screen always shows your character, as a guest on a server too, and no notice lies over it. On a server whose homes are closed its
+  card says so and offers nothing to choose. "12 members" now reads "12 listed members".
+- Whoever owns a server gets a home on it with one button while homes are closed to everybody else: Play > Characters, on the server's card; the page
+  Your home; or "Where you live" on the website. It names the home first and keeps it for them. "Give this home back" in the same places undoes
+  it, and what they built is kept for their next home. For docs/admin/SELF-HOSTING.md ("Homes on the ship"), docs/user/getting-started.md, docs/FEATURES.md.
+
+### 2026-12-31, the Game and Chat corners in the guides (GitHub issue 253, branch claude/menus-together)
+
+- Done in the same change: every-page.md, ONBOARDING.md, OVERVIEW.md, getting-started.md, characters.md, two-realities.md, the contributor guides,
+  ROADMAP.md and ui-navigation-map.md said Play where the menu says Game. Each was swept for "Play", "Your home" and "Governance" as names.
+- CLAUDE.md, "No Real/Sim toggle", still says "through Play": the operator's file, for their own session to change.
+- For the Claude Duet: `topics/menu/body/2` of data/help/topics.json has new words.
+
+### 2026-12-31, Governance, the page, is called Votes (branch claude/votes)
+
+The button, the title and the address (/votes) on both apps; /governance leads there until the DPG review ends (a dated comment in
+scripts/nginx/humanity.conf). What keeps its name: the relay's storage and API (proposals, votes, `api_v2_governance.rs`), `data/governance*`, the
+glossary's and the Library's books on governance as a subject.
+- Done in the same change: PAGES.md, FEATURES.md, OVERVIEW.md, the design documents, the skill guides and the help topic.
+- For the Claude Duet: the group `governance` in every language file is `votes` now, its words kept; to translate again: `nav.votes`,
+  `votes.title`, `votes.page_title`, `humanity.nav_votes_hint`, `humanity.shape_rules_hint`, `front_door.dest_decide_hint`, `rules.change_votes`, `rules.change_votes_hint`.
+- Said in plain words since (branch claude/menus-together), to translate again: `votes.subtitle`, `explainer`, `scope_all`, `tab_local`, `tab_civilization`,
+  `scope_local`, `scope_civilization`, `filter_open`, `filter_all`, `verdict_passing`, `verdict_not_passing`, `verdict_below_quorum`, `tally_summary`,
+  `quorum`, `kind_scope`, `unlock_to_propose`, `body_label`, `voting_window`, `type_proposer`; new: `no_list`. A guide that quotes "All scopes", "Civilization" or "quorum met" from the page wants the new words.
+
+### 2026-12-31, Server Settings in topics and plain words is joined with what main gained since 12-25 (branch claude/server-settings-2)
+
+The five entries below land together with it. New since they were written:
+- How many can be connected: Security, For experts; one box, 0 means the server works it out.
+- "Only verified people may enter" is a switch of Waiting line that says what it means on and off.
+- SELF-HOSTING.md ("When a crowd comes", "Requirements") has the new places; any other guide that says "Server Settings > ADMIN" is out of date.
+- For the Claude Duet: new words in flood.room_*, line_admin.verified_only_on and _off, numbers.connections and numbers.server_decides; reworded
+  line_admin.cost, people, people_hint, verified_only_hint. Spanish and Chinese keep what both sides had; `node scripts/i18n-translate.js status`.
+
+### 2026-12-25, Server Settings is a list of topics, one shown at a time (docs/design/server-settings-page.md, 2.2 and 7.1)
+
+What a person sees: the topics at the left under six headings (You, Talking, People, The ship, The server, Upkeep), the one
+they press at the right, and "Find a setting" on top. A member has three topics, a moderator five more, an admin the
+rest; what only an expert needs is folded away under "For experts". Each topic saves only its own settings. In a narrow window the list is a menu. The website's page is as it was.
+- Done in the same change: server-settings-page.md, in-app-ops.md, PAGES.md, FEATURES.md, SELF-HOSTING.md, breach-plan.md,
+  the incident playbook, ops_registry.json (the Admin map), and every "Server Settings > ADMIN > ..." in the docs.
+- Out of date: any help text, how-to, post or picture that speaks of the page's USER, MODERATOR and ADMIN parts, of its
+  Overview and Members tabs, or of "Server policy". The new names: Alert channels are under Health, Federation under
+  Linked servers, Flood defense is Security's "Protection against attacks", Registration is Security's "Who may join",
+  the invite codes are under Inviting people, Server maintenance under Clean up.
+
+### 2026-12-25, Server Settings has a Security topic (docs/design/server-settings-page.md, 2.3.4)
+
+Right under the first page, for admins: one sentence for whether anything wants a look, then what protects the server from
+outside and from inside, each with its state in plain words. "Flood defense" is called "Protection against attacks"
+everywhere people read it, on the website too.
+- Done in the same change: server-settings-page.md, flood-defense.md, FEATURES.md, PAGES.md, SELF-HOSTING.md, the incident
+  playbook, SECURITY-CADENCE.md, breach-plan.md, ops_registry.json, actions.json.
+- Keeping somebody out of the game is a switch on their page under Members now ("Playing"), and the list is under Muted
+  and banned: a guide that asks for a player's public key is out of date.
+- Out of date: any guide or post that says "flood defense" to people, or sends them to a place called Safety, Joining,
+  Warnings, Files and sizes, Invites and codes or Banned from the game.
+
+### 2026-12-25, Server Settings opens at an Overview (docs/design/server-settings-page.md, 2.3.2)
+
+What whoever looks after a server sees first: a sentence for how it does, a tile for each number (people here, reports,
+disk, this month's traffic, the last backup), "Needs you" with one button to each place, and the commonest jobs. A member's
+page opens at You on this server, as before.
+- Done in the same change: server-settings-page.md, PAGES.md, FEATURES.md.
+- Out of date: any guide that tells a server's owner to open Health, Traffic and Backups one by one to see how the server
+  does. The first page answers it, and a guide can begin there.
+
+### 2026-12-25, Server Settings > Channels is a list with one channel open (docs/design/server-settings-page.md, 2.3.1)
+
+What a person sees: the channels at the left as everybody has them in the chat, the one they press at the right with a
+word over every box, one Save beside its name, "Put back as it was", and Delete at the end, which asks first. A drag or
+Move up and Move down moves a channel. The website's Channels panel is as it was.
+- Done in the same change: server-settings-page.md, chat-access.md, chat-channels.md, federation-live-check.md, FEATURES.md,
+  ops_registry.json (the Admin map). The chat command `/channel-reorder` is gone.
+- Out of date: any help text, how-to, post or picture that shows the channels as a table with a row for each and one Save
+  at the end of the column titles, or says that Delete asks no question.
+
+### 2026-12-25, Server Settings in plain words (docs/design/server-settings-page.md, 2.2 and 2.3.3)
+
+What a person sees: every topic in words for somebody who never ran a server, numbers with their unit beside them, one Save
+and one "Put back as it was" that works after a Save too, and what only an expert needs under "For experts" at the end of
+its topic. Members is a list with the person pressed beside it (mute, put out, role, ban, free the name, erase). Roles is a
+list too, each permission a switch that says what it does. Joining has one switch and a code for one person, shown on the
+page. What can't be undone asks first and says what is lost. The website's page is as it was.
+- Done in the same change: server-settings-page.md, SELF-HOSTING.md, continuous-backup.md, roles-system.md,
+  services-toggles.md, FEATURES.md, ops_registry.json (the Admin map, with its Chinese), actions.json's group names.
+- Out of date: any help text, how-to, post or picture that speaks of lockdown as a button, of "User management", of the Roles
+  table and its "Server master" row, of typing somebody's name into a box to mute or ban them, of Restore drill in the app
+  (now "Try whether it works"), of "Change where the copies go" (now "Where the second copy is kept") or of Services
+  (now Helper programs, for experts, under Health).
 ### 2027-01-01, people stand on a better body, and adults can wear swimwear (branch claude/better-body)
 What a person sees: woman and man have smoother, truer shapes at every slider (Meta's MHR, Apache 2.0, carried onto MakeHuman's points,
 so sliders, clothes and hair fit as before). The space suit lies smooth. Adults can wear a swimsuit or swim shorts in place of the suit.

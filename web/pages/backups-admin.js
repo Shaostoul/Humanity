@@ -1,6 +1,6 @@
 // ── backups-admin.js ──────────────────────────────────────────────────────
 // The Server settings page's Backups panel (2026-10-22): the web mirror of the desktop
-// app's Server Settings > ADMIN > Backups (src/gui/pages/server_settings/
+// app's Server Settings > Backups (src/gui/pages/server_settings/
 // continuous_backup.rs). Both talk to the relay's one endpoint,
 // POST /api/admin/backups (src/relay/backup_stream/api.rs), so they show and do
 // the same things:
