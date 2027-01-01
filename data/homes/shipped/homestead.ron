@@ -101,7 +101,7 @@
 // hens' run has a fence 2 m tall with a walk-in gate (a fox does not climb
 // it and a hen does not fly over it, and at 2 m it makes the run a room of its own:
 // ROOM_DIVIDER_MIN_M in crates/humanity-ship/src/home_structure.rs). The garden and the grass
-// meet at a strip in the ground, which parts them as rooms (`divides`) and stops nobody.
+// meet at a board in the ground, which parts them as rooms (`divides`) and stops nobody.
 (
     kind: "homestead",
     door: (0.0, 31.0),
@@ -394,8 +394,8 @@
                 thickness: Some(0.1),
                 layers: [],
             ),
-            // The line between the garden and the grass, the same strip: each is a place of its own, and everybody steps over it.
-            (a: (0.0, 34.0), b: (13.0, 34.0), height: 0.03, material: 2, openings: [], thickness: Some(0.2), layers: [], divides: true),
+            // The line between the garden and the grass, an oak board in the ground: each is a place of its own, and everybody steps over it.
+            (a: (0.0, 34.0), b: (13.0, 34.0), height: 0.03, material: 3, openings: [], thickness: Some(0.08), layers: [], divides: true),
             // ---- THE COOP (wooden fences) ----
             // The run's fence to the grass, 2 m, its walk-in gate in the middle.
             (

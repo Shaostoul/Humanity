@@ -282,8 +282,8 @@
                 thickness: Some(0.1),
                 layers: [],
             ),
-            // The line between the garden and the grass, the same strip: each is a place of its own, and everybody steps over it.
-            (a: (0.0, 34.0), b: (13.0, 34.0), height: 0.03, material: 2, openings: [], thickness: Some(0.2), layers: [], divides: true),
+            // The line between the garden and the grass, an oak board in the ground: each is a place of its own, and everybody steps over it.
+            (a: (0.0, 34.0), b: (13.0, 34.0), height: 0.03, material: 3, openings: [], thickness: Some(0.08), layers: [], divides: true),
             // ---- THE COOP (wooden fences) ----
             // The run's fence to the grass, 2 m, its walk-in gate in the middle.
             (
