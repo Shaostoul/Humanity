@@ -303,6 +303,11 @@ impl Storage {
         self.look_up(|conn| held_on(conn, world))
     }
 
+    /// How many plots of `world` are held.
+    pub fn count_held(&self, world: &str) -> Result<u32, rusqlite::Error> {
+        self.look_up(|conn| conn.query_row("SELECT COUNT(*) FROM game_plots WHERE world_id = ?1", params![world], |r| r.get(0)))
+    }
+
     /// How many of `ids` nobody holds on `world`: a count, never who holds the others (design
     /// section 5.10, and plan 3.11 of increment 6: "the free counts are counts").
     pub fn free_of(&self, world: &str, ids: &[&str]) -> Result<u32, rusqlite::Error> {

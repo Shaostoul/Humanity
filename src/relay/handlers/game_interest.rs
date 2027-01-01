@@ -110,7 +110,8 @@ impl GameWorld {
         let (Some(me), rules) = (self.entities.get(&viewer), &self.rules.delivery) else { return Vec::new() };
         let saw: HashSet<u64> = self.walkers.get(&viewer).map(|w| w.sees().into_iter().collect()).unwrap_or_default();
         let at = Vec3::from(me.position);
-        let movers = self.entities.iter().filter(|(id, e)| **id != viewer && (e.entity_type == "player" || is_crew(e)));
+        let crew = self.entities.things().iter().filter(|(_, e)| is_crew(e));
+        let movers = self.entities.people().iter().filter(|(id, _)| **id != viewer).chain(crew);
         let away = |e: &GameEntity| humanity_core::round_the_ring::apart(at, Vec3::from(e.position), self.round_m).length();
         let (mut near, further): (Vec<(f32, u64)>, Vec<_>) = movers.map(|(id, e)| (away(e), *id)).partition(|(away, _)| *away <= rules.in_view_m);
         near.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
@@ -124,7 +125,6 @@ impl GameWorld {
     pub fn snapshot_for(&self, viewer: u64, movers: &[u64]) -> Vec<EntitySnapshot> {
         let movers: HashSet<u64> = movers.iter().copied().collect();
         let key = self.entities.get(&viewer).and_then(|e| e.owner.as_deref()).unwrap_or_default();
-        let listed = |id: &u64, e: &GameEntity| *id == viewer || movers.contains(id) || !(e.entity_type == "player" || is_crew(e));
         let told = |(id, e): (&u64, &GameEntity)| EntitySnapshot {
             entity_id: *id,
             entity_type: e.entity_type.clone(),
@@ -133,7 +133,11 @@ impl GameWorld {
             owner: e.owner.clone(),
             components: if *id == viewer { e.components.clone() } else { components_told(self, key, e) },
         };
-        self.entities.iter().filter(|(id, e)| listed(id, e)).map(told).collect()
+        // (The crew are things too: only those of them near enough.)
+        let things = self.entities.things().iter().filter(|(id, e)| !is_crew(e) || movers.contains(*id));
+        let people = movers.iter().copied().chain([viewer]).collect::<HashSet<u64>>();
+        let people = people.iter().filter_map(|id| self.entities.people().get_key_value(id));
+        things.chain(people).map(told).collect()
     }
 
     /// What others are shown of player `id` from now on: their name or their look changed.
@@ -146,7 +150,7 @@ impl GameWorld {
     /// Where the crew are now, and what they do, as the crowd's beats read it.
     pub fn crew(&self) -> Vec<Crew> {
         let one = |(id, e): (&u64, &GameEntity)| Crew { id: *id, at: e.position, rotation: e.rotation, card: e.card() };
-        let mut crew: Vec<Crew> = self.entities.iter().filter(|(_, e)| is_crew(e)).map(one).collect();
+        let mut crew: Vec<Crew> = self.entities.things().iter().filter(|(_, e)| is_crew(e)).map(one).collect();
         crew.sort_unstable_by_key(|c| c.id);
         crew
     }

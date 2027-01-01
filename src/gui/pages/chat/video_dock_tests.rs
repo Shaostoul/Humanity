@@ -247,10 +247,12 @@ fn starting_another_video_plays_it_inline_and_closes_the_dock() {
 }
 
 /// THE DOCK NEVER COVERS THE MESSAGE BOX OR THE CHANNEL HEADER, at 1280x720 and 2560x1440, at size
-/// 100% and 200% (the screen in points is the pixels over the size of everything). Docked, the dock (or
+/// 100%, 200% and 300% (the screen in points is the pixels over the size of everything). Docked, the dock (or
 /// its tab, where the room is too small for a picture) lies inside the message list and crosses
 /// neither the box (the composer's own response) nor the header's "# global"; at 2560x1440 at 100%
-/// it opens (a picture fits), and at 1280x720 at 200% (640 x 360 points) it starts as the tab.
+/// it opens (a picture fits), and at 1280x720 at 300% (427 x 240 points) it starts as the tab. (At
+/// 200% it did too until 2027-01-01, in a list 200 points wide between the two side lists; a window
+/// that small shows one column now, and a picture fits.)
 ///
 /// Seen red 2026-11-06 with the picture's height not held to the list and the room never too small
 /// (`picture_h` the width over the shape, `too_small` false): "1280x720 at 200%: list [[220.0 125.5]
@@ -261,7 +263,7 @@ fn starting_another_video_plays_it_inline_and_closes_the_dock() {
 fn the_dock_never_covers_the_message_box_or_the_header() {
     let mut bad = Vec::new();
     for (w, h) in [(1280.0_f32, 720.0_f32), (2560.0, 1440.0)] {
-        for percent in [100.0_f32, 200.0] {
+        for percent in [100.0_f32, 200.0, 300.0] {
             let zoom = percent / 100.0;
             let (mut chat, _a) = docked(&format!("chat_video_dock_room_{w}_{percent}"), w / zoom, h / zoom);
             let mut out = chat.frame(Vec::new());
@@ -290,7 +292,7 @@ fn the_dock_never_covers_the_message_box_or_the_header() {
             if w == 2560.0 && percent == 100.0 && !open {
                 bad.push(format!("{name}: a picture fits, so it opens"));
             }
-            if w == 1280.0 && percent == 200.0 && !tab {
+            if w == 1280.0 && percent == 300.0 && !tab {
                 bad.push(format!("{name}: no room for a picture, so it starts as the tab"));
             }
         }

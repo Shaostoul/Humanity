@@ -514,6 +514,11 @@ pub(crate) fn check_made(made: &Made, names: &[Picture], houses: usize, rings: u
             assert_eq!(triangles(whole), 0, "{kind}");
             continue;
         }
+        // So has a meadow: grass and flowers, and nothing built on it.
+        if humanity_ship::ship_structure::HomeDesign::built_in_ref(kind).is_some_and(|d| d.body.nothing_stands()) {
+            assert_eq!(triangles(whole), 0, "{kind}");
+            continue;
+        }
         assert!(triangles(plain) > 0 && triangles(plain) <= triangles(barless) && triangles(barless) <= triangles(whole), "{kind}/{garden:?}");
         if kind == humanity_ship::ring_plots::PLOT_KIND {
             for set in [whole, barless, plain] {

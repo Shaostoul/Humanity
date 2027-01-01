@@ -35,6 +35,8 @@
         (id: "wardrobe_1", room: "room-bedroom", offset: (-0.25, 3.0, -0.863), rotation: 0.0),
     ],
     body: (
+        // Its fences are of timber boards, until its person picks a look on the page Home.
+        finishes: {"fence": "boards"},
         width: 34.0,
         depth: 55.0,
         height: 6.0,
@@ -282,8 +284,8 @@
                 thickness: Some(0.1),
                 layers: [],
             ),
-            // The line between the garden and the grass, the same strip: each is a place of its own, and everybody steps over it.
-            (a: (0.0, 34.0), b: (13.0, 34.0), height: 0.03, material: 2, openings: [], thickness: Some(0.2), layers: [], divides: true),
+            // The line between the garden and the grass, an oak board in the ground: each is a place of its own, and everybody steps over it.
+            (a: (0.0, 34.0), b: (13.0, 34.0), height: 0.03, material: 3, openings: [], thickness: Some(0.08), layers: [], divides: true),
             // ---- THE COOP (wooden fences) ----
             // The run's fence to the grass, 2 m, its walk-in gate in the middle.
             (
@@ -292,7 +294,7 @@
                 height: 2.0,
                 material: 3,
                 openings: [
-                    (kind: Door, at: 2.0, width: 1.0, sill: 0.0, height: 1.9, style: "swing", open_dist: 1.2, locked: false, auto_open: true, control_panel: false, locks: []),
+                    (kind: Door, at: 2.0, width: 1.0, sill: 0.0, height: 1.9, style: "gate", open_dist: 1.2, locked: false, auto_open: true, control_panel: false, locks: []),
                 ],
                 thickness: Some(0.06),
                 layers: [],

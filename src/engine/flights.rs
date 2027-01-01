@@ -10,9 +10,10 @@
 //! (`eye_plate.rs`), and turned back by as much as the part of the ship the eye is in has turned (`ring_turns.rs`), all of it in f64 up to the camera itself: from 150 km off, f32 metres are a centimetre and a half.
 
 use glam::{DQuat, DVec3, Vec3};
+use humanity_core::cosmos;
 use humanity_core::i18n::{t, tf};
 use humanity_ship::flights::{Around, Flight, Shot};
-use humanity_ship::flights_ground::Earth;
+use humanity_ship::flights_ground::{Earth, Morning};
 use humanity_ship::floor::Floor;
 use humanity_ship::ring_turns::turned;
 use humanity_ship::ship_structure::Plot;
@@ -184,21 +185,27 @@ pub(crate) fn run(state: &mut EngineState) {
 /// The Earth in the ship plan's metres, as this frame has the two.
 fn earth(state: &EngineState, floor: &Floor) -> Earth {
     let flat = floor.pose(state.eye_plate.plate).back().after(&turned(-state.ring_turns.turn(state.ring_turns.eye)));
-    let (ship, spin) = (state.station_world_rot.inverse(), crate::engine::planet_build::body_world_rot("earth", state.current_spin, state.clock.sim_epoch_s));
+    let (ship, spin) = (state.station_world_rot.inverse(), cosmos::body_world_rot("earth", state.current_spin, state.clock.sim_epoch_s));
     let radius_m = state.planet_defs.get("earth").map_or(6_371_000.0, |d| d.radius);
     Earth { turn: flat.turn.inverse() * ship * spin, middle: flat.back().point(ship * -state.station_world_pos), radius_m }
 }
 
 /// Where the Sun is while a flight runs, `sun` being its place from the Earth's middle: a flight with a morning of its own says how far
-/// south or north it stands that day, which the game's upright Earth does not know.
+/// south or north it stands that day, whatever the world's date is.
 pub(crate) fn sun(state: &EngineState, sun: DVec3) -> DVec3 {
-    state.flying.as_ref().and_then(|f| f.flight.morning.as_ref()).map_or(sun, |m| m.sun(sun))
+    state.flying.as_ref().and_then(|f| f.flight.morning.as_ref()).map_or(sun, |m| sun_of(m, sun, state.clock.sim_epoch_s))
+}
+
+/// South and north are counted from the Earth's equator, which leans.
+fn sun_of(morning: &Morning, sun: DVec3, sky_s: f64) -> DVec3 {
+    let equator = cosmos::earth_equator(sky_s);
+    equator * morning.sun(equator.inverse() * sun)
 }
 
 /// A flight that says how high the Sun stands has the clock: its hour for the next picture.
 fn set_clock(state: &mut EngineState, s: f64) {
-    let sun = state.sun_world_pos.normalize_or_zero();
-    let Some(hour) = state.flying.as_ref().and_then(|f| f.flight.morning.as_ref()).map(|m| m.hour(s, sun.y.clamp(-1.0, 1.0).asin().to_degrees())) else { return };
+    let north = cosmos::on_earths_sky(state.sun_world_pos, state.clock.sim_epoch_s).1.to_degrees();
+    let Some(hour) = state.flying.as_ref().and_then(|f| f.flight.morning.as_ref()).map(|m| m.hour(s, north)) else { return };
     let now = state.data_store.get::<std::sync::Mutex<humanity_systems::time::GameTime>>("game_time").and_then(|m| m.lock().ok().map(|g| (g.day_fraction() * 24.0) as f32));
     if let Some(f) = state.flying.as_mut().filter(|f| f.hour.is_none()) {
         f.hour = now;
@@ -241,7 +248,7 @@ pub(crate) fn over_ground(state: &mut EngineState) {
             f.carried = false;
         }
     }
-    let spin = crate::engine::planet_build::body_world_rot("earth", state.current_spin, state.clock.sim_epoch_s);
+    let spin = cosmos::body_world_rot("earth", state.current_spin, state.clock.sim_epoch_s);
     let own = earth.own(at);
     let world = spin * own;
     let turn = (spin * earth.turn.inverse() * turn).normalize();
@@ -357,6 +364,26 @@ pub(crate) fn filmed(state: &mut EngineState, out: &str, result: Result<(), &str
 mod tests {
     use super::*;
     use humanity_ship::floor::HOME;
+
+    /// THE SUN OF A MORNING STANDS AS HIGH AS THE FLIGHT SAYS, on the leaning Earth and whatever the world's date: the way the film to
+    /// Silverdale has it at Christmas, in spring and at midsummer. Counted from the world's up instead of the equator it was up to 23 degrees off.
+    #[test]
+    fn a_mornings_sun_stands_as_high_as_it_says() {
+        let morning = Morning { at: (47.6, -122.3), sun_north_deg: -23.33, sun_deg: vec![(0.0, -17.0), (30.0, -2.0), (60.0, 2.6)] };
+        let place = humanity_terrain::planet_heightmap::latlon_to_dir(47.6, -122.3).as_dvec3();
+        for day in [0.0, 84.0, 176.0, 270.0] {
+            let sky_s = 851_000_000.0 + day * 86_400.0;
+            let real = -cosmos::body_world_position_3d_au(cosmos::find_body("earth").expect("Earth"), sky_s);
+            let sun = sun_of(&morning, real, sky_s).normalize();
+            let north = cosmos::on_earths_sky(sun, sky_s).1.to_degrees();
+            assert!((north + 23.33).abs() < 1e-6, "day {day}: over {north} north");
+            for (t, high) in [(0.0, -17.0), (30.0, -2.0), (60.0, 2.6)] {
+                let up = cosmos::earth_turn(morning.hour(t, north), sky_s) * place;
+                let stands = up.normalize().dot(sun).asin().to_degrees();
+                assert!((stands - high).abs() < 0.01, "day {day}, second {t}: {stands:.2} degrees up and not {high}");
+            }
+        }
+    }
 
     /// A flight's place and look are the same in the world whichever plate the eye's numbers are on and however far round it has
     /// turned with a ring, and what stands on the ship is where the frame draws it.
