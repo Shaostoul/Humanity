@@ -308,7 +308,7 @@ fn the_shared_shoes_stand_their_wearer_as_high_as_their_own() {
 fn a_bodys_wardrobe_holds_the_whole_towns_clothes() {
     let lib = library();
     let look = lib.look.as_ref().unwrap();
-    let shared = |g: &humanity_animation::look::Garment| matches!(g.def.kind, GarmentKind::Clothes | GarmentKind::Shoes | GarmentKind::Gloves | GarmentKind::Hat);
+    let shared = |g: &humanity_animation::look::Garment| matches!(g.def.kind, GarmentKind::Clothes | GarmentKind::Shoes | GarmentKind::Gloves | GarmentKind::Hat | GarmentKind::Pack);
     // (An outfit's halves lie in the outfit.)
     let all: usize = look.garments.iter().filter(|g| shared(g) && g.half_of.is_none()).map(|g| g.built_size().0).sum();
     let mut bytes = 0;
@@ -337,8 +337,8 @@ fn a_bodys_wardrobe_holds_the_whole_towns_clothes() {
     }
     // (48 MB for the clothes, and since 2026-12-28 36 MB for the hair: eighteen styles and four of somebody's own, on both bodies. Seen
     // red at 99.7 MB with the two sides of a hair model kept apart.)
-    // (And since 2026-12-31 work gloves, work boots, a swimsuit and swim shorts.)
-    assert!(bytes < 92 << 20, "the wardrobes take {:.1} MB", bytes as f64 / 1_048_576.0);
+    // (And since 2026-12-31 work gloves, work boots, a swimsuit, swim shorts, a cap, a hard hat and a backpack.)
+    assert!(bytes < 104 << 20, "the wardrobes take {:.1} MB", bytes as f64 / 1_048_576.0);
 }
 
 /// EVERY HEAD OF HAIR FITS the room that is kept for it, scalp and all: or the last ones of a full town would be painted.

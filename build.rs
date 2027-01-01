@@ -132,6 +132,7 @@ const FINGERPRINT_INPUTS: &[&str] = &[
     "data/characters/helmets.ron",
     "data/characters/gloves_boots.ron",
     "data/characters/hats.ron",
+    "data/characters/packs.ron",
     "data/characters/swimwear.ron",
     "data/characters/skins.ron",
     "data/cosmetics/cosmetics.csv",

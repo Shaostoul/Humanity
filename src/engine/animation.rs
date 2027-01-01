@@ -1378,6 +1378,7 @@ fn garment_finish(renderer: &mut crate::renderer::Renderer, def: &humanity_anima
         K::Shoes => "Shoes",
         K::Gloves => "Gloves",
         K::Hat => "Hat",
+        K::Pack => "Pack",
         K::Suit => "Suit",
         K::Hair | K::Brows | K::Lashes | K::Skin => return 0,
     };
@@ -1711,6 +1712,7 @@ pub(crate) fn garment_slots(kind: humanity_animation::GarmentKind) -> &'static [
         K::Shoes => &["feet"],
         K::Gloves => &["hands"],
         K::Hat => &["head"],
+        K::Pack => &["back"],
         K::Hair | K::Brows | K::Lashes | K::Skin => &[],
     }
 }

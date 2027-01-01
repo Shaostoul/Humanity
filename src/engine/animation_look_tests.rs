@@ -411,7 +411,7 @@ fn the_own_mesh_pool_is_planned_for_the_largest_dressed_person() {
     let lib = with_the_points_as_made(finer.clone());
     let look = lib.look.as_ref().expect("the look reads");
     let (pv, pi) = lib.largest_own_mesh().expect("a plan with the look");
-    let kinds = [GarmentKind::Clothes, GarmentKind::Shoes, GarmentKind::Gloves, GarmentKind::Hat, GarmentKind::Hair, GarmentKind::Brows, GarmentKind::Lashes, GarmentKind::Suit];
+    let kinds = [GarmentKind::Clothes, GarmentKind::Shoes, GarmentKind::Gloves, GarmentKind::Hat, GarmentKind::Pack, GarmentKind::Hair, GarmentKind::Brows, GarmentKind::Lashes, GarmentKind::Suit];
     let largest_by = |pick: fn((usize, usize)) -> usize| -> Vec<usize> {
         kinds.iter().filter_map(|k| look.garments.iter().enumerate().filter(|(_, g)| g.def.kind == *k && !g.closes_the_head()).max_by_key(|(_, g)| pick(g.built_size())).map(|(i, _)| i)).collect()
     };
@@ -2143,6 +2143,66 @@ fn pores_and_creases_lie_where_the_face_has_them() {
             assert_eq!(here(v.uv), rest, "{choice}: {:?} on the body lies on the face's part of the picture, {:?}", v.position, v.uv);
         }
     }
+}
+
+/// A BACKPACK LIES OVER WHATEVER IS WORN (2026-12-31): on both bodies, over the space suit alone, a shirt, a jacket, overalls and swimwear,
+/// next to none of it is inside the cloth or the skin as they are drawn, and its straps lie on it. As sewn, before it is laid on what is
+/// under it (`look::carry`), it does not pass.
+#[test]
+fn a_backpack_lies_over_whatever_is_worn() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    let pack = look.garment("backpack").expect("there is a backpack");
+    // Of the pack's points near what is under it: the share deeper in than 3 mm, and how high the lowest tenth is, metres.
+    let lies = |under: &humanity_animation::hair::Under, points: &[Vec3]| -> (f32, f32) {
+        let mut high: Vec<f32> = points.iter().filter_map(|&p| under.below(p)).map(|x| x.0).filter(|h| *h < 0.03).collect();
+        high.sort_by(f32::total_cmp);
+        assert!(high.len() > 300, "{} of its points are near", high.len());
+        (high.iter().filter(|h| **h < -0.003).count() as f32 / points.len() as f32, high[high.len() / 10])
+    };
+    let good = |(inside, low): (f32, f32)| inside < 0.01 && low < 0.005;
+    let (mut bad, mut sewn_bad) = (Vec::new(), 0);
+    let worn_with_it: [(&str, &[&str]); 8] = [
+        ("female", &["skinsuit"]),
+        ("female", &["skinsuit", "female_casualsuit02"]),
+        ("female", &["skinsuit", "female_elegantsuit01"]),
+        ("female", &["swimsuit"]),
+        ("male", &["skinsuit"]),
+        ("male", &["skinsuit", "male_casualsuit05"]),
+        ("male", &["skinsuit", "male_elegantsuit01"]),
+        ("male", &["skinsuit", "male_worksuit01"]),
+    ];
+    for (choice, worn) in worn_with_it {
+        let bi = body_index(&lib, choice);
+        let mut on = garments(&lib, worn);
+        on.push(pack);
+        for size in [0.0, 1.0] {
+            let detail: std::collections::BTreeMap<String, f32> = [("weight".to_string(), 0.5 + 0.4 * size), ("breast_size".to_string(), size)].into();
+            let m = build(&lib, bi, &detail, &on, true, true);
+            let points = |of: &dyn Fn(Part) -> bool| -> Vec<(Vec3, Vec3)> {
+                let all = (0..m.parts.len()).filter(|&i| of(m.parts[i])).flat_map(|i| m.model.primitives[i].vertices.iter());
+                all.map(|v| (Vec3::from(v.position), Vec3::from(v.normal).normalize_or_zero())).collect()
+            };
+            let is_pack = |p: Part| matches!(p, Part::Garment(g) if g == pack);
+            let under = humanity_animation::hair::Under::new(points(&|p| !is_pack(p)));
+            let now: Vec<Vec3> = points(&is_pack).into_iter().map(|x| x.0).collect();
+            let found = lies(&under, &now);
+            let said = format!("{choice} {worn:?} {size}: {:.1} % of the pack inside, its lowest tenth {:.1} mm off", found.0 * 100.0, found.1 * 1e3);
+            eprintln!("{said}");
+            if !good(found) {
+                bad.push(said);
+            }
+            if size == 0.0 && worn.len() == 2 {
+                let base = lib.bodies[bi].base.as_ref().unwrap();
+                let sewn: Vec<Vec3> = look.garments[pack].data.place(&base.positions).into_iter().map(Vec3::from).collect();
+                let made = build(&lib, bi, &Default::default(), &garments(&lib, worn), true, true);
+                let all = made.model.primitives.iter().flat_map(|p| p.vertices.iter()).map(|v| (Vec3::from(v.position), Vec3::from(v.normal).normalize_or_zero()));
+                sewn_bad += usize::from(!good(lies(&humanity_animation::hair::Under::new(all.collect()), &sewn)));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+    assert!(sewn_bad > 0, "as sewn it would do on every one of them: laying it on is for nothing");
 }
 
 /// LONG HAIR LIES ON THE SHIRT (operator, 2026-12-29: "Seems the hair and body 3D models don't want to touch"; 2026-12-28: "With a large

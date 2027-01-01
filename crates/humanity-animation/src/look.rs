@@ -111,6 +111,8 @@ pub enum GarmentKind {
     /// On the hands (2026-12-28): it goes under a sleeve as a shoe goes under a trouser leg.
     Gloves,
     Hat,
+    /// Carried on the back, over everything worn (2026-12-31: a backpack): its straps are laid on the clothes (`carry`).
+    Pack,
     Hair,
     Brows,
     Lashes,
@@ -179,7 +181,7 @@ struct GarmentsFile {
 /// them, the second cuts of `cuts.ron`, in the library's order. `text`: a file of data/characters, read.
 pub fn read_garment_defs(text: &dyn Fn(&str) -> Result<String, String>, cuts: &crate::cuts::Cuts) -> Result<Vec<GarmentDef>, String> {
     let mut all = crate::parse_ron::<GarmentsFile>(&text("garments.ron")?, "data/characters/garments.ron")?.garments;
-    for own in ["helmets.ron", "gloves_boots.ron", "hats.ron", "swimwear.ron"] {
+    for own in ["helmets.ron", "gloves_boots.ron", "hats.ron", "packs.ron", "swimwear.ron"] {
         all.extend(crate::parse_ron::<GarmentsFile>(&text(own)?, &format!("data/characters/{own}"))?.garments);
     }
     for c in &cuts.as_made {
@@ -1450,6 +1452,9 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         look.suit_net.dress(&mut points, &limb, &held, reach, ease, thicker);
         placed[gi] = points.iter().map(|p| p.to_array()).collect();
     }
+    if inputs.garments.iter().any(|&g| look.garments.get(g).is_some_and(|g| g.def.kind == GarmentKind::Pack)) {
+        carry(look, inputs.garments, &mut placed, (&shaped, &skin_triangles(body, base)));
+    }
     // THE SKIN UNDER THE CLOTH: in a region a garment covers, skin with the garment's cloth over it
     // (a ray along the skin's outward normal meeting the cloth within `COVER_REACH_M`, in front or
     // already behind) is hidden too, MakeHuman's own delete_verts kept as well. MakeHuman's list
@@ -2169,6 +2174,81 @@ pub(crate) fn crown_on(look: &LookLibrary, joint: Option<Vec3>, garments: &[usiz
     let scale = (joint?.y / look.layers.head_m).max(0.1);
     let pts: Vec<Vec3> = pts.iter().map(|&p| Vec3::from(p)).collect();
     Some((crate::hair::Crown::new(&pts, &head, scale)?, head, look.hair.lies.hat_mm * 0.001 * scale))
+}
+
+/// How high a strap lies over what is under it, and up to what height a place of it lies on it at all and is not stretched free, metres.
+const STRAP_LIES_M: f32 = 0.0015;
+const STRAP_FREE_M: f32 = 0.020;
+
+/// Lay what is carried over what is worn, or on the skin. Its points that hang on the same place of the body (one place of a strap, or
+/// all of the sack) move in or out together, so far that the lowest of them lies on the cloth; a place where a strap meets the sack
+/// goes with the sack by as much as it hangs on it.
+fn carry(look: &LookLibrary, garments: &[usize], placed: &mut [Vec<[f32; 3]>], skin: (&[Vec3], &[[u32; 3]])) {
+    let is = |g: usize, what: fn(&Garment) -> bool| look.garments.get(g).filter(|g| what(g));
+    let Some((pack, gar)) = garments.iter().enumerate().find_map(|(i, &g)| Some((i, is(g, |g| g.def.kind == GarmentKind::Pack)?))) else { return };
+    // Each layer by itself: the four points nearest to a place are then of one surface.
+    let layer = |at: &[Vec3], tris: &[[u32; 3]]| {
+        let out = outward(at, tris);
+        let corners = (0..at.len()).filter(|&i| out[i] != Vec3::ZERO).map(|i| (at[i], out[i].normalize_or_zero()));
+        let middles = tris.iter().map(|t| t.map(|k| at[k as usize])).map(|[a, b, c]| ((a + b + c) / 3.0, (b - a).cross(c - a).normalize_or_zero()));
+        crate::hair::Under::new(corners.chain(middles.filter(|x| x.1 != Vec3::ZERO)).collect())
+    };
+    let mut layers = vec![layer(skin.0, skin.1)];
+    for (&g, pts) in garments.iter().zip(placed.iter()) {
+        let Some(cloth) = is(g, Garment::is_cloth) else { continue };
+        layers.push(layer(&pts.iter().map(|&p| Vec3::from(p)).collect::<Vec<_>>(), &cloth.cloth()));
+    }
+    // The places it hangs on, in the order of its points.
+    let spans: BTreeMap<u32, &[(u32, f32)]> = gar.data.spans.iter().map(|s| (s.vertex, &s.shares[..])).collect();
+    let mut places: Vec<(Vec<(u32, u32)>, Vec<usize>)> = Vec::new();
+    let mut known: BTreeMap<Vec<(u32, u32)>, usize> = BTreeMap::new();
+    for (i, b) in gar.data.bindings.iter().enumerate() {
+        let hangs: Vec<(u32, u32)> = match spans.get(&(i as u32)) {
+            Some(shares) => shares.iter().map(|(v, w)| (*v, w.to_bits())).collect(),
+            None => (0..3).map(|k| (b.verts[k], b.weights[k].to_bits())).collect(),
+        };
+        let at = *known.entry(hangs.clone()).or_insert_with(|| {
+            places.push((hangs, Vec::new()));
+            places.len() - 1
+        });
+        places[at].1.push(i);
+    }
+    let Some(sack) = (0..places.len()).max_by_key(|&k| places[k].1.len()) else { return };
+    let sewn: Vec<Vec3> = placed[pack].iter().map(|&p| Vec3::from(p)).collect();
+    let points = &sewn[..];
+    // How far each has to go, and which way is out there.
+    let goes: Vec<Option<(f32, Vec3)>> = places
+        .iter()
+        .map(|(_, of)| {
+            let lowest = of.iter().flat_map(|&i| layers.iter().filter_map(move |l| l.below(points[i]))).min_by(|a, b| a.0.total_cmp(&b.0))?;
+            (lowest.0 < STRAP_FREE_M).then_some((STRAP_LIES_M - lowest.0, lowest.1))
+        })
+        .collect();
+    let of_sack = |hangs: &[(u32, u32)]| -> f32 { hangs.iter().filter(|(v, _)| places[sack].0.iter().any(|(s, _)| s == v)).map(|(_, w)| f32::from_bits(*w)).sum() };
+    let with_sack = goes[sack].map_or(Vec3::ZERO, |(by, out)| out * by);
+    let mut moves: Vec<Vec3> = places
+        .iter()
+        .zip(&goes)
+        .map(|((hangs, _), go)| go.map_or(Vec3::ZERO, |(by, out)| out * by).lerp(with_sack, of_sack(hangs).clamp(0.0, 1.0)))
+        .collect();
+    moves[sack] = with_sack;
+    // A strap is stiff: no place of it goes further in than those before and behind it do on the average.
+    let middle = |k: usize| places[k].1.iter().map(|&i| points[i]).sum::<Vec3>() / places[k].1.len() as f32;
+    let middles: Vec<Vec3> = (0..places.len()).map(middle).collect();
+    for _ in 0..3 {
+        let was = moves.clone();
+        for k in (1..places.len().saturating_sub(1)).filter(|&k| k != sack) {
+            let beside: Vec<usize> = [k - 1, k + 1].into_iter().filter(|&j| j != sack && middles[j].distance(middles[k]) < 0.04).collect();
+            let Some((_, out)) = goes[k].filter(|_| !beside.is_empty()) else { continue };
+            let short = (beside.iter().map(|&j| was[j]).sum::<Vec3>() / beside.len() as f32 - was[k]).dot(out);
+            moves[k] += out * short.max(0.0);
+        }
+    }
+    for ((_, of), by) in places.iter().zip(&moves) {
+        for &i in of {
+            placed[pack][i] = (points[i] + *by).to_array();
+        }
+    }
 }
 
 /// The points of a garment's cloth as it is drawn, made finer, and the way out of each; None for one that is not drawn yet.

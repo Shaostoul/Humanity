@@ -26,7 +26,7 @@ use super::*;
 /// Is this kind of garment worn from the shared wardrobe as part of an outfit? Hair is there too, by itself (`shared_hair`);
 /// the rest (brows, lashes, the space suit) stays painted on the shared body.
 pub fn is_shared(kind: GarmentKind) -> bool {
-    matches!(kind, GarmentKind::Clothes | GarmentKind::Shoes | GarmentKind::Gloves | GarmentKind::Hat)
+    matches!(kind, GarmentKind::Clothes | GarmentKind::Shoes | GarmentKind::Gloves | GarmentKind::Hat | GarmentKind::Pack)
 }
 
 /// A garment on a body as made, with the body's shape targets.

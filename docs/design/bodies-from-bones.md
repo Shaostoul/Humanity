@@ -209,7 +209,7 @@ cross from eyelet to eyelet; `work_glove` is the glove without its plates. Their
 over a black rubber sole, its seams sewn in pale thread, and a grey canvas back with leather on the palm, the thumb, the fingertips and
 across the knuckles. They are tagged `work`, so they are no part of the sealed suit. Like every glove and boot they hide all the skin
 their file lists, the end of the forearm and the shin inside them too. The sneakers are MakeHuman's white running shoes (`shoes05`).
-Without a shape still: the lab coat and the backpack.
+Without a shape still: the lab coat.
 
 ### Hats of our own (made 2026-12-31, drawn outside the game, not seen in it yet)
 
@@ -221,6 +221,21 @@ black band that carries it. They hang on twelve points of the head, so they grow
 **Hair under them is pressed flat** (tag `crown`, `hair::Crown`): the hat's own points say how low its edge comes at each turn, and over that
 edge hair lies at most `hat_mm` (`hair.ron`) off the head, without its curl; past it, it is free again. That goes for hair of ours, for
 MakeHuman's ready-made styles and for people far off. The two fedoras have no such tag: hair goes through them as before.
+
+### A backpack (made 2026-12-31, drawn outside the game, not seen in it yet)
+
+A canvas backpack for the `back` slot: `scripts/gen-pack.js`, its shape in `scripts/lib/pack-shape.js`, its row in `data/characters/packs.ron`.
+A sack with rounded corners that is fuller below and sags a little, a leather bottom, netting over a soft pad on the side that faces the
+back, a lid bound in leather, a pocket, two leather straps drawn taut over lid and pocket with brass buckles, and a loop to carry it by.
+5,264 points, 10,328 triangles, one picture of 1024.
+
+- **The shoulder straps** are a string drawn taut round the trunk (a line pulled straight again and again and pushed out of the body each
+  time), padded to below the chest and webbing from there to the bottom corner. Each place of a strap hangs on the skin under it, never on
+  an arm; the sack goes with the chest as one piece, and the straps' ends with the sack.
+- **Laid over what is worn** (kind `Pack`, `look::carry`): points that hang on the same place move in or out together until the lowest of
+  them lies 1.5 mm over the cloth, or over the skin where there is none; a place more than 2 cm off is stretched free and only follows its
+  neighbours. So it lies as well over a jacket as over a swimsuit. People far off wear it as it is sewn, 13 mm off the skin.
+- It holds nothing by itself: what somebody carries is the inventory's. Long hair falls between it and the back.
 
 ### Swimwear (written 2026-12-31; not seen in the game yet)
 
