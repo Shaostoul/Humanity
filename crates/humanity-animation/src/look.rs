@@ -72,6 +72,9 @@ pub struct DetailSliderDef {
     /// look cross, and a face at rest does not. 0 is the body as made.
     #[serde(default)]
     pub rest: f32,
+    /// Its movement hangs and folds on purpose (a shape worked out at rest, scripts/lib/chest-shape.js): the fold guard leaves it as it is.
+    #[serde(default)]
+    pub hangs: bool,
 }
 
 impl DetailSliderDef {
@@ -1298,7 +1301,7 @@ pub fn rebuild_due(have: Option<u64>, want: u64, reuse: bool) -> bool {
 fn shape_body(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, shape: &[(usize, f32)], values: &BTreeMap<String, f32>) -> (Vec<Vec3>, Vec<Vec3>, Skeleton) {
     let nb = base.positions.len();
     // 1. Each base vertex's detail movement, and its whole shaped place.
-    let mut detail = vec![Vec3::ZERO; nb];
+    let (mut detail, mut hung) = (vec![Vec3::ZERO; nb], vec![Vec3::ZERO; nb]);
     for (s, (low, high)) in look.details_def.sliders.iter().zip(&look.slider_targets) {
         if !s.for_body(&body.choice) {
             continue;
@@ -1310,7 +1313,7 @@ fn shape_body(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, shape: &[(
         let (targets, w) = if v < 0.0 { (low, -v) } else { (high, v) };
         for &t in targets {
             for &(vi, d) in &look.details.targets[t].1 {
-                if let Some(slot) = detail.get_mut(vi as usize) {
+                if let Some(slot) = (if s.hangs { &mut hung } else { &mut detail }).get_mut(vi as usize) {
                     *slot += Vec3::new(d[0] as f32, d[1] as f32, d[2] as f32) * (DETAIL_UNIT_M * w);
                 }
             }
@@ -1329,7 +1332,7 @@ fn shape_body(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, shape: &[(
     for (d, m) in detail.iter_mut().zip(&muscle) {
         *d += *m;
     }
-    let mut shaped: Vec<Vec3> = base.positions.iter().zip(&detail).map(|(p, d)| Vec3::from(*p) + *d).collect();
+    let mut shaped: Vec<Vec3> = base.positions.iter().zip(detail.iter().zip(&hung)).map(|(p, (d, h))| Vec3::from(*p) + *d + *h).collect();
     for &(t, w) in shape {
         if let Some(list) = base.targets.get(t) {
             for &(vi, d) in list {
@@ -1340,6 +1343,9 @@ fn shape_body(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, shape: &[(
         }
     }
     unfold_details(body, base, &mut detail, &mut shaped);
+    for (d, h) in detail.iter_mut().zip(&hung) {
+        *d += *h;
+    }
     // The skeleton from the shaped mesh: each joint the mean of its vertices, without the muscles'
     // movement (a joint of the neck is the mean of the skin round it, and one thick side pulled it 5 mm over).
     let moves: Vec<Vec3> = (0..body.skeleton.joint_count())
@@ -1394,11 +1400,16 @@ pub fn values_for_size(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, h
         values.insert(cup.under.clone(), v);
         moved.push((cup.under.clone(), v));
     }
-    let v = crate::sizes::value_for(more, low(slider), 1.0, |v| {
-        let m = reads(&values, slider, v, &[round, under]);
+    // The slider, and where its end is not enough the one that goes on from there.
+    let fuller = |values: &BTreeMap<String, f32>, id: &str, v: f32| {
+        let m = reads(values, id, v, &[round, under]);
         Some(m.get(&cup.round)? - m.get(&cup.under)?)
-    })?;
-    moved.push((slider.to_string(), v));
+    };
+    values.insert(cup.beyond.clone(), 0.0);
+    let v = crate::sizes::value_for(more, low(slider), 1.0, |v| fuller(&values, slider, v))?;
+    values.insert(slider.to_string(), v);
+    let on = if v < 1.0 { 0.0 } else { crate::sizes::value_for(more, 0.0, 1.0, |v| fuller(&values, &cup.beyond, v))? };
+    moved.extend([(slider.to_string(), v), (cup.beyond.clone(), on)]);
     Some(moved)
 }
 

@@ -13,7 +13,7 @@
     tapes: [
         (slider: "m_neck_circ", how: Around("neck", "head", (0.1, 0.9), Least, ["neck", "head"])),
         (slider: "m_bust_circ", how: Level([8473, 1801], ["torso"])),
-        (slider: "m_underbust_circ", how: Level([10724, 4072], ["torso"]), without: ["breast_size", "breast_firmness", "breast_trans", "breast_dist", "breast_point", "breast_volume_vert", "asym_breast_1"]),
+        (slider: "m_underbust_circ", how: Level([10724, 4072], ["torso"]), without: ["breast_size", "breast_larger", "breast_firmness", "breast_trans", "breast_dist", "breast_point", "breast_volume_vert", "asym_breast_1"]),
         (slider: "m_waist_circ", how: LevelAround("spine", "chest", (0.6, 1.8), Least, ["torso", "hips"])),
         (slider: "m_hips_circ", how: LevelAround("leftUpperLeg", "chest", (-0.5, 0.3), Most, ["torso", "hips", "thighs"])),
         (slider: "m_thigh_circ", how: Around("leftUpperLeg", "leftLowerLeg", (0.15, 0.5), Most, ["thighs"])),
@@ -39,7 +39,7 @@
     // "us": an inch a letter, A at 1, D at 4, DD at 5, G at 7 (the chart of barenecessities.com, "how to measure your bra size"; makers
     // differ). "eu": EN 13402-3, AA from 10 to 12 cm, A to 14, and 2 cm a letter from there, the number in steps of 5 cm.
     cup: (
-        slider: "breast_size", round: "m_bust_circ", under: "m_underbust_circ",
+        slider: "breast_size", beyond: "breast_larger", round: "m_bust_circ", under: "m_underbust_circ",
         ways: [
             (id: "us", from_m: -0.0127, step_m: 0.0254, band: (0.0254, 2), letters: ["AA", "A", "B", "C", "D", "DD", "DDD", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S"]),
             (id: "eu", from_m: 0.10, step_m: 0.02, band: (0.01, 5), letters: ["AA", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S"]),
@@ -48,5 +48,5 @@
 
     // FOR ADULTS ONLY: nobody who looks younger (`player_look::grown_up`) has these sliders, and a look that carries them all the same is
     // drawn without them.
-    grown_ups: ["breast_size", "breast_firmness", "breast_trans", "breast_dist", "breast_point", "breast_volume_vert", "asym_breast_1", "m_bust_circ", "m_underbust_circ"],
+    grown_ups: ["breast_size", "breast_larger", "breast_firmness", "breast_trans", "breast_dist", "breast_point", "breast_volume_vert", "asym_breast_1", "m_bust_circ", "m_underbust_circ"],
 )

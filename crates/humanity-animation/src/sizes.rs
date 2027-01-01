@@ -52,6 +52,8 @@ pub enum Take {
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 pub struct CupDef {
     pub slider: String,
+    /// The slider that goes on where that one ends.
+    pub beyond: String,
     /// The two measures it is the difference of.
     pub round: String,
     pub under: String,
@@ -220,7 +222,7 @@ impl SizesDef {
     pub fn read(text: &str, known: impl Fn(&str) -> bool) -> Result<Self, String> {
         let file = "data/characters/sizes.ron";
         let def: Self = crate::parse_ron(text, file)?;
-        let named = def.tapes.iter().map(|t| &t.slider).chain(def.tapes.iter().flat_map(|t| &t.without)).chain(&def.grown_ups).chain([&def.cup.slider]);
+        let named = def.tapes.iter().map(|t| &t.slider).chain(def.tapes.iter().flat_map(|t| &t.without)).chain(&def.grown_ups).chain([&def.cup.slider, &def.cup.beyond]);
         if let Some(id) = named.into_iter().find(|id| !known(id)) {
             return Err(format!("{file}: there is no slider {id}"));
         }

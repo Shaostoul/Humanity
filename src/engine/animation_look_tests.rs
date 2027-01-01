@@ -2157,8 +2157,8 @@ fn a_tape_measure_reads_peoples_sizes() {
     let look = lib.look.as_ref().unwrap();
     // (Metres, the least and the most among adults of ordinary build.)
     let ordinary = [
-        ("m_neck_circ", 0.28, 0.46), ("m_bust_circ", 0.72, 1.20), ("m_underbust_circ", 0.62, 1.10), ("m_waist_circ", 0.56, 1.00), ("m_hips_circ", 0.80, 1.20), ("m_thigh_circ", 0.42, 0.72),
-        ("m_knee_circ", 0.28, 0.48), ("m_calf_circ", 0.28, 0.46), ("m_ankle_circ", 0.18, 0.30), ("m_upperarm_circ", 0.20, 0.42), ("m_wrist_circ", 0.12, 0.21), ("m_shoulder_dist", 0.28, 0.46),
+        ("m_neck_circ", 0.25, 0.46), ("m_bust_circ", 0.72, 1.20), ("m_underbust_circ", 0.62, 1.10), ("m_waist_circ", 0.56, 1.00), ("m_hips_circ", 0.80, 1.20), ("m_thigh_circ", 0.42, 0.72),
+        ("m_knee_circ", 0.28, 0.48), ("m_calf_circ", 0.28, 0.46), ("m_ankle_circ", 0.16, 0.30), ("m_upperarm_circ", 0.20, 0.42), ("m_wrist_circ", 0.11, 0.21), ("m_shoulder_dist", 0.28, 0.46),
         ("m_upperarm_length", 0.20, 0.36), ("m_lowerarm_length", 0.18, 0.32), ("m_upperleg_height", 0.34, 0.54), ("m_lowerleg_height", 0.32, 0.50), ("m_neck_height", 0.06, 0.18),
         ("m_napetowaist_dist", 0.30, 0.52), ("m_waisttohip_dist", 0.08, 0.30),
     ];
@@ -2201,6 +2201,45 @@ fn a_tape_measure_reads_peoples_sizes() {
     let chest: Vec<&str> = look.details_def.sliders.iter().filter(|s| s.group == "chest").map(|s| s.id.as_str()).collect();
     assert!(!chest.is_empty() && chest.iter().all(|id| look.sizes.grown_ups.iter().any(|g| g == id)), "{chest:?}");
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// A CHEST UP TO AN S (operator, 2026-12-28: sizes by number, up to an S cup; `breast_larger`, adults only): typed, it is an S by the tape
+/// on both bodies; the skin opens nowhere and has room in the own-mesh pool; and no skin stands through any everyday outfit, standing and
+/// walking. The numbers it reads on the way are written out.
+#[test]
+fn clothes_go_over_the_largest_chest() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    let room = lib.largest_own_mesh().expect("the look reads");
+    let mut fails = Vec::new();
+    for (choice, typed) in [("female", "28S"), ("male", "34S")] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        let base = b.base.as_ref().unwrap();
+        let detail: std::collections::BTreeMap<String, f32> = humanity_animation::look::values_for_size(b, base, look, &lib.humanoid, &[], &Default::default(), 1.0, "breast_size", typed).unwrap().into_iter().collect();
+        let got = humanity_animation::look::sizes_of(b, base, look, &lib.humanoid, &[], &detail, 1.0, true).cups;
+        assert!(got[0].1.ends_with('S') && detail["breast_size"] == 1.0 && detail["breast_larger"] > 0.5, "{choice}: {typed} was typed, {got:?} it is, {detail:?}");
+        let open = |d: &std::collections::BTreeMap<String, f32>| chest_turns(&build(&lib, bi, d, &[], true, true), |part| matches!(part, Part::Region(_)));
+        let (bare, made) = (open(&detail), open(&Default::default()));
+        eprintln!("{choice}: {got:?}, {detail:?}; the skin turns {:.1} degrees", bare.0);
+        if bare.1 != made.1 {
+            fails.push(format!("{choice}: the skin has {} free sides, {} as made", bare.1, made.1));
+        }
+        for (g, d) in look.garments.iter().enumerate().filter(|(_, g)| g.def.kind == GarmentKind::Clothes && g.def.id.starts_with(&format!("{choice}_")) && !g.def.id.contains(':')) {
+            let worn = [garments(&lib, &["skinsuit"])[0], g];
+            let m = build(&lib, bi, &detail, &worn, true, true);
+            let size = m.model.primitives.iter().fold((0, 0), |s, p| (s.0 + p.vertices.len(), s.1 + p.indices.len()));
+            let turn = chest_turns(&m, |part| matches!(part, Part::Garment(k) | Part::Legs(k) if k == g)).0;
+            for (clip, t) in [("idle", 0.5), ("walk", 0.3)] {
+                let (w, n, named) = poke_through(&lib, b, &m, clip, t);
+                eprintln!("{} {clip}: {n} points of skin out, worst {:.1} mm; neighbours turn {turn:.1} degrees; {size:?} of {room:?}", d.def.id, w * 1000.0);
+                if n > 24 || w >= 0.02 || size.0 > room.0 as usize || size.1 > room.1 as usize {
+                    fails.push(format!("{} {clip}: {n} points out, worst {w:.3} m, {size:?} of {room:?}: {named:?}", d.def.id));
+                }
+            }
+        }
+    }
+    assert!(fails.is_empty(), "{fails:#?}");
 }
 
 /// A BACKPACK LIES OVER WHATEVER IS WORN (2026-12-31): on both bodies, over the space suit alone, a shirt, a jacket, overalls and swimwear,

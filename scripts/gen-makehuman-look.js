@@ -62,6 +62,8 @@ const os = require('os');
 const body = require('./gen-makehuman-body.js');
 const garmentTexture = require('./lib/garment-texture.js');
 const { lowerPriority } = require('./lib/platform.js');
+const { bodyFaces } = require('./lib/suit-shape.js');
+const { larger } = require('./lib/chest-shape.js');
 
 // Where the outputs are written and checked: the repo, or (HUMANITY_LOOK_ROOT, for the converter's
 // own test) a copy of its outputs elsewhere, so a hand-edited file can be checked without touching
@@ -311,6 +313,8 @@ function makeSliders(src, mods, manifest, used) {
         if (m.macrovar === 'BreastSize') {
           push({ id: 'breast_size', group: 'chest', low: [`${f}-mincup-averagefirmness`], high: [`${f}-maxcup-averagefirmness`], bodies: ['female'], ends: ['decr', 'incr'] });
           push({ id: 'breast_size', group: 'chest', low: [], high: [`${f}-maxcup-averagefirmness`], bodies: ['male'], ends: ['none', 'full'] });
+          // From its end on, shapes of our own (largerChests), one for each body.
+          for (const b of Object.keys(LARGER)) sliders.push({ id: 'breast_larger', group: 'chest', low: [], high: [`chest-larger-${b}`], bodies: [b], ends: ['none', 'full'], hangs: true });
         } else if (m.macrovar === 'BreastFirmness') push({ id: 'breast_firmness', group: 'chest', low: [`${f}-averagecup-minfirmness`], high: [`${f}-averagecup-maxfirmness`], bodies: [], ends: ['decr', 'incr'] });
         continue;
       }
@@ -345,7 +349,7 @@ function makeSliders(src, mods, manifest, used) {
   }
   // Read every target a slider names, checked.
   const targets = new Map();
-  for (const s of sliders) for (const t of [...s.low, ...s.high]) if (!targets.has(t)) targets.set(t, readTarget(src, manifest, relOf.get(t), used));
+  for (const s of sliders) if (!s.hangs) for (const t of [...s.low, ...s.high]) if (!targets.has(t)) targets.set(t, readTarget(src, manifest, relOf.get(t), used));
   sliders.sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
   for (const s of sliders) if (!GROUP_ORDER.includes(s.group)) fail(`slider ${s.id} has group ${s.group}, which the page does not order`);
   const shapes = new Set([...fs.readFileSync(RECIPE_RON, 'utf8').replace(/\/\/.*$/gm, '').matchAll(/Sculpt\("([^"]+)"\)/g)].map((m) => m[1]));
@@ -353,6 +357,23 @@ function makeSliders(src, mods, manifest, used) {
   const own = sliders.filter((s) => ![...s.low, ...s.high].every((t) => shapes.has(shapeOf(t))));
   for (const n of shapes) if (![...targets.keys()].some((t) => shapeOf(t) === n)) fail(`person.ron names the shape ${n}, which MakeHuman's sliders do not have`);
   return { sliders: own, targets };
+}
+
+/** How much more hangs in a chest at the far end of `breast_larger` (litres), how much longer its skin is, and how it weighs: an S by the
+ * tape (data/characters/sizes.ron), 19 inches more round it than under it. */
+const LARGER = { female: { litres: 7.7, grown: 1.8, weight: 1.75 }, male: { litres: 13.5, grown: 2.3, weight: 2 } };
+
+/** The chest past MakeHuman's largest, for each body (scripts/lib/chest-shape.js). */
+function largerChests(targets, { shared, bodies }, sliders) {
+  const end = (way) => targets.get(sliders.find((s) => s.id === 'breast_size' && s.low.length)[way][0]);
+  const trunk = (v) => ['torso', 'hips', 'thighs'].includes(body.COVER_REGIONS[shared.regions[v]]);
+  const { faces } = bodyFaces(body.readSourcesChecked(body.DEFAULT_SRC)['3dobjs/base.obj']);
+  const tris = faces.map((f) => f.map((c) => c[0])).filter((f) => f.every(trunk)).flatMap((f) => f.slice(2).map((_, i) => [f[0], f[i + 1], f[i + 2]]));
+  for (const [b, how] of Object.entries(LARGER)) {
+    const list = larger({ body: bodies[b].base.P0, raw: shared.raw, tris, most: end('high'), least: end('low'), ...how });
+    const whole = (x) => Math.round(x / DELTA_UNIT_M) * DELTA_UNIT_M;
+    targets.set(`chest-larger-${b}`, list.map(([v, d]) => [v, d.map(whole)]).filter(([, d]) => d.some((x) => x !== 0)));
+  }
 }
 
 /**
@@ -484,6 +505,7 @@ function sliderWords(s) {
   if (/^asymm?$/.test(parts[0])) return `${cap(WORD[parts[1]] || parts[1])} ${parts[2]}`;
   if (parts[0] === 'bodyshapes') return parts.slice(3).join(' ').replace(/^./, (c) => c.toUpperCase());
   if (s.id === 'breast_size') return 'Breast size';
+  if (s.id === 'breast_larger') return 'Breast size, larger still';
   if (s.id === 'breast_firmness') return 'Breast firmness';
   let head = PART[parts[0]] !== undefined ? PART[parts[0]] : parts[0];
   if (s.low.length + s.high.length > 2 || s.high.length > 1) head = PLURAL[head] || head;
@@ -767,7 +789,7 @@ function detailsRon(sliders) {
   for (const id of Object.keys(REST)) if (!sliders.some((s) => s.id === id && s.low.length)) fail(`REST names ${id}, which is no slider with two ends`);
   const out = [GENERATED, '(', '    file: "assets/models/characters/makehuman/makehuman_details.bin",', `    groups: ${ron(GROUP_ORDER)},`, '    sliders: ['];
   for (const s of sliders) {
-    out.push(`        (id: ${ron(s.id)}, group: ${ron(s.group)}, low: ${ron(s.low)}, high: ${ron(s.high)}, ends: (${ron(s.ends[0])}, ${ron(s.ends[1])})${s.bodies.length ? `, bodies: ${ron(s.bodies)}` : ''}${REST[s.id] ? `, rest: ${REST[s.id]}` : ''}),`);
+    out.push(`        (id: ${ron(s.id)}, group: ${ron(s.group)}, low: ${ron(s.low)}, high: ${ron(s.high)}, ends: (${ron(s.ends[0])}, ${ron(s.ends[1])})${s.bodies.length ? `, bodies: ${ron(s.bodies)}` : ''}${s.hangs ? ', hangs: true' : ''}${REST[s.id] ? `, rest: ${REST[s.id]}` : ''}),`);
   }
   out.push('    ],', ')', '');
   return out.join('\n');
@@ -976,7 +998,7 @@ function noteText(files, inputs, sliders, garments, totals) {
     '',
     '## What was made',
     '',
-    `- \`makehuman_details.bin\`: ${inputs.targets} detail targets driven by ${sliders.length} sliders (\`data/characters/details.ron\`).`,
+    `- \`makehuman_details.bin\`: ${inputs.targets} detail targets driven by ${sliders.length} sliders (\`data/characters/details.ron\`), and ${Object.keys(LARGER).length} of our own, a chest past MakeHuman's largest for each body (\`scripts/lib/chest-shape.js\`, 2026-12-31: grown skin with a weight in it at rest on MakeHuman's own ribs; CC0 like the rest).`,
     `- ${garments.length} garments (\`data/characters/garments.ron\`): ${['clothes', 'shoes', 'hat', 'hair', 'brows', 'lashes'].map((k) => `${garments.filter((g) => g.kind === k).length} ${k}`).join(', ')}; ${totals.files} files, ${(totals.bytes / 1048576).toFixed(1)} MB in all.`,
     `- Each garment's texture as the game draws it (\`<id>.dds\`, ${(totals.dds / 1048576).toFixed(1)} MB for the ${garments.length}): the colour (times its ambient occlusion map) beside the normal map, every level down to 4 texels a half, each half at most ${garmentTexture.TEXTURE_PX} texels, BC7 (sRGB) by our own encoder (\`scripts/lib/bc7.js\`; the scan: \`docs/reference/research/2026-11-10-bc7-encoders/\`). The source PNGs beside them stay whole. Level 0 against the packed source, peak signal-to-noise ratio (dB; higher is closer, about 40 and over is hard to tell apart; a card's colour where its alpha is at least a half, where it shows):`,
     '',
@@ -1044,7 +1066,7 @@ async function main() {
     console.log(`the MakeHuman sources are not on this machine: checked the ${want.length} committed files against LOOK-SOURCE.md's hashes only`);
     return;
   }
-  const { shared } = body.build(body.DEFAULT_SRC);
+  const made = body.build(body.DEFAULT_SRC), { shared } = made;
   // The slider list, checked.
   const modBuf = fs.readFileSync(path.join(body.DEFAULT_SRC, ...MODIFIERS.rel.split('/')));
   if (body.gitBlobSha1(modBuf) !== MODIFIERS.sha) fail(`${MODIFIERS.rel} differs from git blob ${MODIFIERS.sha}`);
@@ -1052,6 +1074,8 @@ async function main() {
   const manifest = detailManifest(DETAIL_SRC);
   const used = new Map();
   const { sliders, targets } = makeSliders(DETAIL_SRC, mods, manifest, used);
+  const read = targets.size;
+  largerChests(targets, made, sliders);
   const files = [];
   files.push([path.join(OUT, 'makehuman_details.bin'), writeDetails(targets, shared.raw.length)]);
   files.push([DETAILS_RON, Buffer.from(detailsRon(sliders))]);
@@ -1131,7 +1155,7 @@ async function main() {
   });
   files.push([GARMENTS_RON, Buffer.from(garmentsRon(garments))]);
   const detailsBytes = files[0][1].length;
-  const inputs = { detailManifest: manifest.sha, targets: targets.size, pack: pack.used() };
+  const inputs = { detailManifest: manifest.sha, targets: read, pack: pack.used() };
   files.push([NOTE, Buffer.from(noteText(files, inputs, sliders, garments, { files: assetFiles, bytes: assetBytes + detailsBytes, dds: ddsBytes }))]);
   for (const [p, bytes] of files) if (bytes.length >= 50 * 1024 * 1024) fail(`${p} is ${bytes.length} bytes, over the 50 MB a file in git may be`);
   if (wordsOut) fs.writeFileSync(wordsOut, JSON.stringify(wordsFragment(sliders, garments), null, 1));

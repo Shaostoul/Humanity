@@ -250,6 +250,10 @@ type one (70, 70 cm, 28 in; 34D, or only D), and the body goes there, as near as
 - **The chest's letters** are how much more it reads round the bust than under it, an inch a letter in the US and 2 cm by EN 13402-3 in
   Europe; each way of counting is a row, the first is shown and the next is in the hint. By the tape outside the game the woman's body goes
   from 28B over 28C as made to 28DDD.
+- **Up to an S** ("Breast size, larger still", `breast_larger`; the operator, 2026-12-28): MakeHuman's own movement made longer folds over and
+  spreads to the waist, so from its end on the shape is worked out (`scripts/lib/chest-shape.js`): grown skin with a weight in it, at rest on
+  the ribs, both sides alike. Typing "28S" moves the first slider to its end and this one on from there. A slider that `hangs` folds on
+  purpose, so the fold guard (`unfold_details`) leaves its movement alone and minds only the others. After a new base body it is worked out again.
 - **For adults only** (`grown_ups`): who looks younger (`player_look::grown_up`) has no chest sliders on the page, and a look that carries them
   all the same is drawn without them.
 - **Still to do:** sizes past the slider's end, up to S (19 inches), once the body itself is chosen (item 000): three times the present

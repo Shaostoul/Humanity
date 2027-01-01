@@ -14005,6 +14005,7 @@ window.HOS_I18N_EN = {
     "detail_breast_firmness": "Breast firmness",
     "detail_breast_trans": "Breast height",
     "detail_breast_dist": "Breast spacing",
+    "detail_breast_larger": "Breast size, larger still",
     "detail_breast_point": "Breast point",
     "detail_breast_volume_vert": "Breast fullness, high or low",
     "detail_stomach_navel_out": "Navel, in or out",
