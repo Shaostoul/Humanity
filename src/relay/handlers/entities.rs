@@ -122,6 +122,7 @@ mod tests {
         GameEntity { entity_type: kind.into(), position: [0.0; 3], rotation: [0.0, 0.0, 0.0, 1.0], owner: owner.map(String::from), components: serde_json::json!({}), last_update: 0.0 }
     }
 
+    /// Seen red 2027-01-01 with an old figure's going taking the key of the new one along: nobody was found in place of 4.
     #[test]
     fn a_person_is_found_by_their_key_until_they_leave() {
         let mut all = Entities::default();
@@ -140,6 +141,8 @@ mod tests {
 
     /// THE WORLD'S CLOCK DOES NOT GROW WITH WHO IS ABOARD (2027-01-01): a tick goes past the things, and nobody's place is asked
     /// for. Three thousand people made it forty times as long.
+    ///
+    /// Seen red 2027-01-01 with one look past everybody put back: twenty ticks took 1.3 ms with 10 people and 6.1 with 6,000.
     #[test]
     fn a_tick_looks_at_nobody() {
         let took = |people: usize| {

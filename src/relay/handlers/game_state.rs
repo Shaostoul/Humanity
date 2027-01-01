@@ -2350,6 +2350,7 @@ mod tests {
     /// startup, so a restored player is a connectionless ghost that would
     /// inflate the public game_players count forever and silently block its
     /// owner's next game_join. Their progress is written when it changes.
+    /// (Seen red 2027-01-01 with everybody stored.)
     #[test]
     fn world_save_restore_preserves_entities_time_and_next_id() {
         let db = make_test_storage();

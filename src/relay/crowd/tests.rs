@@ -436,6 +436,8 @@ fn where_all_may_walk(world: &GameWorld) -> [f32; 3] {
 /// WHOEVER TAKES THE WORLD GOES PAST ONLY THOSE WHO STEPPED since it was last taken (2027-01-01), and finds them where they are. It is
 /// taken some hundred times a second, and until then each time went past everybody aboard: with 3,200 people that alone was a
 /// fifth of each second.
+///
+/// Seen red 2027-01-01 with everybody looked at each time: 0.6 microseconds with 10 people and 537 with 6,000.
 #[tokio::test]
 async fn whoever_takes_the_world_goes_past_only_who_stepped() {
     async fn takes(people: usize) -> Duration {

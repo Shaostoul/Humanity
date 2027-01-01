@@ -1482,3 +1482,68 @@ tells one side only. Each side now asks a connection that has gone quiet, and cl
 
 **Left open.** Keeping that world standing for those two seconds instead of taking it down and up again. A phone that runs the app with no window
 is woken by the question once in 45 seconds.
+
+## 26. A whole ring, and everybody to one square (measured 2027-01-01)
+
+The operator: "Well, we're not running a single ship at full human player capacity. But, what if we do? The mothership with mostly human players
+would be crazy." The ship has 32,010 homes, 16,005 a ring. So the load test learned to fill a whole ring (`--all-round`: every person walks at a home of
+their own, one in five homes of the first ring, from one side of the ring to the other) and then to send everybody to the town square at once (`--to-square 18`, 18 m
+a second, so the last arrive after eight minutes). One home in ten on both rings would be the same 3,200 people with half as many near each: this is the
+harder one. (Nobody can live on the second ring yet.)
+
+**What came of it**, with the server on 2 of a GitHub computer's 4 cores. Position age is how old somebody's place is when it reaches another person,
+in milliseconds: middle / latest 5 of 100 / latest 1 of 100.
+
+| People | The server's computer | In | At home, all round the ring | All of them in one square | To everybody there | Memory | GitHub run |
+|---|---|---|---|---|---|---|---|
+| 3,200 | quick (AMD EPYC 9V45) | all | 58 / 150 / 224 | 275 / 527 / 719 | 1,083 Mbit/s | 3.1 GB | 53190626533 |
+| 1,600 | slower (AMD EPYC 9V74) | all | 37 / 72 / 95 | 85 / 163 / 211 | 421 Mbit/s | 1.3 GB | 53193614176 |
+| 3,200 | slower (AMD EPYC 9V74) | 2,949; 80 had no answer | 4,226 / 10,700 / 12,300 | 567 / 1,057 / 1,245 | 628 Mbit/s | 2.8 GB | 53193610830 |
+| 3,200, with the first fixes below | middling (Intel Xeon 8573C) | all | 70 / 242 / 400 | 441 / 797 / 973 | 952 Mbit/s | 2.6 GB | 53194293805 |
+| 3,200, with every fix below | slower (AMD EPYC 9V74) | all | 69 / 217 / 339 | 356 / 643 / 767 | 1,006 Mbit/s | 2.5 GB | 53198072897 |
+
+- **Nobody lost their connection** in any of them, and nobody was put back.
+- **With 1,600 people everything is on time**, at home, on the way and in the square.
+- **3,200 is what two cores can just carry.** At home that is fine. In one square their steps are a third to half a second old, which one sees.
+- **Before the fixes a slower computer did not carry them.** Once its cores are full, whatever waits for a turn waits behind all the rest, so it does
+  not get a little late but seconds late at once. It let nobody more in from that moment (section 22), and a minute later it was back to half a second.
+- **The line:** 2.5 KB a second for each person at home, 43 in the one square.
+
+**What gives way first is the world's one lock** (joining, building, trading, the crew's clock, and saving take turns at it), then the cores,
+then the line. Under the lock, much of the work went past everybody aboard each time it was done, so twice the people made each of these twice as long:
+
+| What takes the lock, for how long each time | How often | 1,600 people | 3,200 people | 32,010, if it goes on like that | 3,200 people, now |
+|---|---|---|---|---|---|
+| The world's clock | 20 a second | 2 to 3 ms | 5 to 6 ms | 50 to 60 ms, and there are only 50 | 1 ms, however many there are |
+| Saving the world | every 30 s | 190 ms | 430 to 970 ms | 4 to 10 s | 8 ms, however many there are |
+| The check of what is built | every 5 s | 50 to 60 ms | 140 to 150 ms | 1.5 s | 2 ms at a time, 100 in all |
+| Who sees which plots, on the way to the square | up to 10 a second | 19 ms | 52 ms | 0.5 s | 7 ms |
+| Who is still in the world | once a second | 7 to 10 ms | 25 ms | 250 ms | 8 ms |
+| Giving out a home | each newcomer | 7 to 11 ms | 25 ms | see 6 below | 18 ms |
+| Somebody comes in | each person | 2 to 4 ms | 9 ms | | 6 ms |
+
+(All on the AMD EPYC 9V74, so that they can be compared. The times are by the clock, so some of each is waiting for a core.)
+
+So a full ship would have stood still. What was changed is BUG-928 in [BUGS.md](../BUGS.md). BUG-929 came out of the same runs: whoever signed out made the server send
+everybody the list of who is in voice.
+
+**What still grows with everybody aboard**, and has to be looked at before a ship is full:
+
+1. **One chat channel that everybody reads.** Every line goes to everybody: with 3,200 people 21 to 27 Mbit/s, with ten times as many, writing as much each, a
+   hundred times that: more than the people's own movement. A channel for each place ([place channels](chat-channels.md)) is the answer; slow mode helps meanwhile.
+2. **Everybody in one square.** Each is sent all the others, so it grows with the square of the people. 32,010 in one place is not possible on any machine:
+   each has to be sent the nearest and the rest less often, or not at all.
+3. **The pieces people build:** a ship holds 4,096 of them (`MAX_PIECES_PER_WORLD`), which is one for every eight homes.
+4. **Coming in.** The line lets some 16 people a second in, so a full ship takes 35 minutes to fill. Each is sent 150 KB to begin with.
+5. **The look ten times a second at who stands where, for an attack on the ship:** 1 ms with 3,200 people, so 10 with 32,010. Nobody waits for it but whoever wants
+   the world alone.
+6. **Moving in for the first time.** Giving out a home goes past every home of the ring a few times, 18 ms each. At 16 newcomers a second that is over a quarter of
+   the lock's time, for as long as the line of newcomers lasts. Whoever has a home already does not cost that.
+7. **Everybody on a journey at once.** Which plots each of them has in view is looked at again every 25 m. With 3,200 on their way that took 6 hundredths of
+   the lock's time, so with 32,010 it would take six tenths.
+
+**What one full ship needs** is worked out from this in [servers by region, section 4](../reference/research/2027-01-01-servers-by-region/README.md): 36 to 45 cores, 16 to 32
+GB of memory and a line of 5 Gbit/s, once the first three of these are dealt with. It is an estimate: nothing above 3,200 people was measured.
+
+The same again: `gh workflow run load-test.yml -f steps=3200 -f rate=14 -f homes=3180 -f columns=256 -f all_round=true -f to_square=18 -f cores=2 -f crowd_threads=2 -f world_people=100000`.
+Always against a server of its own on the same computer.
