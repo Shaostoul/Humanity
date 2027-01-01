@@ -309,6 +309,7 @@ pub mod cloud_panel;
 pub mod effects_row;
 pub mod floor_map;
 mod floor_map_picture;
+pub mod home_pillar;
 pub mod flood_hall;
 pub mod looks;
 pub mod portals;

@@ -15265,6 +15265,7 @@ window.HOS_I18N_EN = {
       "hologram": "Hologram",
       "home_hold": "Moving home, held down",
       "home_moved": "Home moved",
+      "home_pillar": "Pillar over your home",
       "inside_cloud": "Inside the cloud",
       "leaf_drift": "Drifting leaves",
       "lightning": "Lightning from above",

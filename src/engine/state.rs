@@ -166,6 +166,8 @@ pub(crate) struct EngineState {
     pub(crate) effects: crate::engine::effects::Effects,
     /// The map in the town square's floor, where people choose their home (engine/floor_map.rs).
     pub(crate) floor_map: crate::engine::floor_map::FloorMapView,
+    /// The pillar over your own home, which shows you the way (engine/home_pillar.rs).
+    pub(crate) home_pillar: crate::engine::home_pillar::HomePillar,
     /// Every effect on a stand along the first street, in Developer mode (engine/effects_row.rs).
     pub(crate) effects_row: crate::engine::effects_row::EffectsRow,
     /// Last frame's ship_world_pos, for riding particles through

@@ -1,6 +1,6 @@
 # The claim staff: you plant your own staff where you want to live
 
-**Status:** a plan, written 2026-12-31 (Play pages). Nothing of it is built. What it stands on is built: the map on the town square's floor
+**Status:** a plan, written 2026-12-31 (Play pages). Rung 1 is written and waits to be looked at in the game; the rest is not built. What it stands on is built: the map on the town square's floor
 (`docs/design/ship-homes-and-logistics.md`, section 10.4; `src/engine/floor_map.rs`, `src/gui/floor_map.rs`,
 `crates/humanity-ship/src/floor_map.rs`), moving house, and "Take me home" (`src/gui/pages/your_home.rs`, `take_me_home`).
 
@@ -64,7 +64,7 @@ Each is working and looked at in the game before the next.
 
 | | What | Needs |
 |---|---|---|
-| 1 | The pillar over your own home, for you alone, while you stand in the square and for as long as "Take me home" leads you | an effect file, `home_pillar.ron`; the far form below |
+| 1 | The pillar over your own home, for you alone, while you stand in the square and for as long as "Take me home" leads you | written 2026-12-31; to be looked at in the game |
 | 2 | The staff itself: its file, its look from the key, in the hand | the hand pose of a long tool (People and clothes) |
 | 3 | The stone with its staff, taking it and putting it back | a model of the stone; a machine whose `provides` is "claim_staff" |
 | 4 | Pointing and planting, the small staff on the map, pulling it out | `floor_map.rs`: `look`, `Hold` |
@@ -73,16 +73,19 @@ Each is working and looked at in the game before the next.
 
 The pillar comes first because it is useful without the rest: it is the "distant location to see your way home" for everybody who has a home.
 
-## The pillar, near and far
+## The pillar
 
-It is the astral smoke (`src/renderer/smoke.rs`), not a beam of light, and it must cost next to nothing at a distance:
+Written 2026-12-31, not yet looked at in the game (`src/engine/home_pillar.rs`, `data/effects/home_pillar.ron`, and the `pillar` line of
+`data/ship/floor_map.ron`, which says when it stands):
 
-- **Near** (under about 60 m): the smoke itself, one trail that rises from the roof and turns slowly, lit from inside so that it is seen at night.
-- **Far**: two crossed cards with the same smoke painted on them, as wide as it takes to stay at least two pixels wide. On the ring the far end of a
-  pillar 120 m tall leans with the floor it stands on, so it is placed by its own plot's up, never by the viewer's.
-- It fades out over 4 s once you are home and comes back when you leave, and it is never drawn indoors, where it could only be seen through walls.
+- **It is an effect file like the others**: two tubes of light with slow patches climbing in them, 120 m tall, and stars round its foot. Not the
+  smoke with a body (`src/renderer/smoke.rs`): that is made for a cloud a few metres across, and one 120 m tall would cost the most exactly when
+  it fills the screen.
+- **Six metres wide everywhere.** From the far side of the ring that is about two dots of a 1440-line screen, so it needs no second form for afar.
+- **It leans with the floor it stands on**, by its own plot's up, as everything on the ring does.
+- **It comes over 4 s and goes over 4 s**, and is gone within 6 m of your plot. Walls hide it as they hide anything; it needs no rule for indoors.
 
-**Budget:** 0.15 ms a frame for the near form and 0.03 ms for the far one, one pillar at a time; 0 bytes sent. With Reduce motion on it stands still.
+**Budget:** two surfaces and one sprinkle of particles, at most 0.1 ms a frame (to be measured); 0 bytes sent. With Reduce motion on it stands still, without stars.
 
 ## Left open
 

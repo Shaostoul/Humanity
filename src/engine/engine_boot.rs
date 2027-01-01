@@ -534,6 +534,7 @@ impl EngineState {
             trams: Default::default(),
             town_life: Default::default(),
             floor_map: Default::default(),
+            home_pillar: Default::default(),
             closed_rooms_off: false,
             elevator_car_mesh: None,
             elevator_car_mat: None,

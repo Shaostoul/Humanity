@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-31, a pillar over your own home (branch claude/home-pillar)
+- While you stand at a town square, and for as long as "Take me home" or "Guide me" leads you home, a tall pillar of glowing smoke stands over your own
+  home, which nobody but you sees. It is gone once you are there. Its look: `data/effects/home_pillar.ron`; when it stands: the `pillar` line of
+  `data/ship/floor_map.ron`.
+- Docs: `docs/user/` on finding your way home, `docs/FEATURES.md` (Maps, Your home).
+
 ### 2026-12-31, the Game page (branch claude/game-page)
 - **A page of its own for every place you can play in**, opened by the Game corner: the world you were in last large with Continue (or Start), up to
   three lines of what waits for you there, and the other places as cards (your own worlds, one you can still make, your servers, a friend's server by
