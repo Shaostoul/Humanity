@@ -13,7 +13,11 @@
 //
 // Each number's `source` is where it was read, 2027-01-01. A line marked JUDGEMENT is this
 // writer's reading of the sources named, not a figure those sources print.
+//
+// keep_seen_s: how long a shot id is kept so the same shot is not counted twice.
+// faces: the way each placed target looks. Paper is scored in the plane across that.
 (
+    keep_seen_s: (n: 8.0, source: "JUDGEMENT: a few seconds is enough to refuse the same shot twice; longer would keep ids a busy range no longer needs."),
     papers: [
         (
             id: "precision_25m",
@@ -70,8 +74,8 @@
         ),
     ],
     placed: [
-        (id: 1, name: "plate", kind: Plate, of: "plate_30cm", paper: "", rail: "", at: (0.0, 1.40, 25.0)),
-        (id: 2, name: "paper", kind: Paper, of: "precision_25m", paper: "", rail: "", at: (1.5, 1.40, 25.0)),
-        (id: 3, name: "rail", kind: Rail, of: "rail_50m", paper: "moving_50m", rail: "rail_50m", at: (0.0, 1.40, 50.0)),
+        (id: 1, name: "plate", kind: Plate, of: "plate_30cm", paper: "", rail: "", at: (0.0, 1.40, 25.0), faces: (0.0, 0.0, -1.0)),
+        (id: 2, name: "paper", kind: Paper, of: "precision_25m", paper: "", rail: "", at: (1.5, 1.40, 25.0), faces: (0.0, 0.0, -1.0)),
+        (id: 3, name: "rail", kind: Rail, of: "rail_50m", paper: "moving_50m", rail: "rail_50m", at: (0.0, 1.40, 50.0), faces: (0.0, 0.0, -1.0)),
     ],
 )

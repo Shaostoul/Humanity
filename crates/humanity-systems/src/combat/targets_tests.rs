@@ -67,7 +67,7 @@ fn the_ring_is_right() {
 #[test]
 fn the_plate_stands_again() {
     let mut live = fresh();
-    let stand = live.defs().plate("plate_30cm").expect("plate_30cm").stand_s.n;
+    let stand = live.defs().plate("plate_30cm").expect("plate_30cm").stand_s.n as f64;
     let at = live.centre(1, 0.0).expect("plate");
     assert!(live.standing(1, 0.0), "the plate starts standing");
     let hit = live.hit(1, 1, at, 0.0);
@@ -105,12 +105,12 @@ fn the_rail_moves_the_paper() {
     let live = fresh();
     let rail = live.defs().rail("rail_50m").expect("rail_50m");
     let left = live.centre(3, 0.0).expect("rail");
-    let mid = live.centre(3, rail.run_s.n * 0.5).expect("rail");
-    let right = live.centre(3, rail.run_s.n).expect("rail");
+    let mid = live.centre(3, rail.run_s.n as f64 * 0.5).expect("rail");
+    let right = live.centre(3, rail.run_s.n as f64).expect("rail");
     assert!((left.x - 0.0).abs() < 1e-5, "at 0 s the paper is at the left end: {left:?}");
     assert!((mid.x - rail.length_m.n * 0.5).abs() < 1e-4, "half a run is half way, got {}", mid.x);
     assert!((right.x - rail.length_m.n).abs() < 1e-4, "a full run is the right end, got {}", right.x);
-    let back = live.centre(3, rail.run_s.n * 1.5).expect("rail");
+    let back = live.centre(3, rail.run_s.n as f64 * 1.5).expect("rail");
     assert!((back.x - rail.length_m.n * 0.5).abs() < 1e-4, "the paper comes back: {back:?}");
 }
 
@@ -143,4 +143,54 @@ fn a_fallen_plate_is_not_met() {
     live.hit(1, 1, at, 0.0);
     let balls = live.balls(0.1);
     assert!(balls.iter().all(|t| t.id != 1), "a fallen plate is left out of the balls");
+}
+
+/// TIME IS f64: after 12 days a plate still stands again after stand_s, and the rail still moves in 0.05 s.
+///
+/// RED 2027-01-01 with now as f32: after 12 days the rail did not move in 0.01 s.
+#[test]
+fn time_as_f64_still_moves_the_rail_after_twelve_days() {
+    let mut live = fresh();
+    let stand = live.defs().plate("plate_30cm").expect("plate_30cm").stand_s.n as f64;
+    let now = 12.0 * 24.0 * 3600.0;
+    let at = live.centre(1, now).expect("plate");
+    live.hit(1, 1, at, now);
+    assert!(!live.standing(1, now + 0.1), "the plate falls");
+    assert!(live.standing(1, now + stand), "the plate stands again after stand_s");
+    let a = live.centre(3, now).expect("rail");
+    let b = live.centre(3, now + 0.01).expect("rail");
+    assert!((a.x - b.x).abs() > 1e-5, "the rail moves in 0.01 s after 12 days: {a:?} then {b:?}");
+}
+
+/// SEEN KEEPS ONLY THE LAST FEW SECONDS: old shot ids are dropped.
+///
+/// RED 2027-01-01 with seen keeping every shot: 20 ids still held after 20 s.
+#[test]
+fn seen_keeps_only_the_last_few_seconds() {
+    let mut live = fresh();
+    let keep = live.defs().keep_seen_s.n as f64;
+    let at = paper_centre(&live);
+    for i in 0..20 {
+        live.hit(2, i, at, i as f64);
+    }
+    live.hit(2, 99, at, 20.0);
+    assert!(live.seen_kept() < 20, "seen does not keep every shot for ever: {}", live.seen_kept());
+    assert!(live.seen_kept() as f64 <= keep + 2.0, "only the last few seconds: {}", live.seen_kept());
+}
+
+/// PAPER FACING: a hole 30 mm off centre in the paper's own plane is 9, whichever way the paper faces.
+///
+/// RED 2027-01-01 with scoring by dx and dy alone: a paper facing +x scored the z offset as 0.
+#[test]
+fn paper_is_scored_in_the_plane_it_faces() {
+    let mut defs = shipped();
+    let paper = defs.placed.iter_mut().find(|p| p.id == 2).expect("paper");
+    paper.faces = (1.0, 0.0, 0.0);
+    paper.at = (25.0, 1.40, 0.0);
+    let mut live = Live::new(defs);
+    let c = live.centre(2, 0.0).expect("paper");
+    let ten = live.hit(2, 1, c, 0.0);
+    assert_eq!(ten.ring, 10, "the centre is 10 whichever way it faces: {ten:?}");
+    let nine = live.hit(2, 2, c + glam::Vec3::Z * 0.030, 0.0);
+    assert_eq!(nine.ring, 9, "30 mm off centre in the paper's plane is 9: {nine:?}");
 }
