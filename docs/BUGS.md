@@ -13808,3 +13808,15 @@ who stepped since is copied, only who went 10 m is looked at again, the check go
 world: their progress is saved when it changes and when they leave. Tests: `a_tick_looks_at_nobody`,
 `a_person_is_found_by_their_key_until_they_leave`, `whoever_takes_the_world_goes_past_only_who_stepped`,
 `world_save_restore_preserves_entities_time_and_next_id`. What it gave, measured: docs/design/flood-defense.md section 26.
+
+## BUG-929: Everybody was sent the list of who is in voice each time anybody signed out (fixed 2027-01-01)
+
+**Seen:** in a load test with 3,200 people (GitHub run 53193610830): 80 of them left, none had ever been in voice, and everybody who stayed was sent the
+list each time: 226,276 messages and 76 MB in a minute.
+
+**Cause:** when a person's last connection closes, a voice room that still lists them forgets them (BUG-765), and the list was sent
+afterwards whether or not anything had changed. Saying "leave" without being in a room did the same. So the work grew with the
+square of the people: each one's going was told to all the others.
+
+**Fix:** the list is sent when somebody was in it (`take_out_of` in `src/relay/handlers/live_conns.rs` says so). Test:
+`a_sign_out_says_nothing_of_voice_when_they_were_not_in_it`.
