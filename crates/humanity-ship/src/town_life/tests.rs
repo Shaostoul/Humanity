@@ -296,15 +296,19 @@ fn the_square_s_ways_and_places_are_found_where_they_are_built() {
     assert!(round.iter().all(|s| (s.at - Vec2::new(middle, 35.0)).abs().max_element() > 2.2), "outside its rim: {round:?}");
 }
 
-/// The walls every game has near the town centre, from its corner and to the millimetre, in words.
-fn walls_round(w: &World) -> std::collections::BTreeSet<String> {
+/// The walls every game has near the town centre, from its corner.
+fn walls_round(w: &World) -> Vec<WallSegment> {
     let (min, max) = day().ground;
     let near = |p: (f32, f32)| p.0 > min.0 - 2.0 && p.0 < max.0 + 2.0 && p.1 > min.1 - 2.0 && p.1 < max.1 + 2.0;
-    let of = |s: &WallSegment| {
-        let m = s.moved(-w.corner);
-        (near(m.a) || near(m.b)).then(|| format!("{:.3?} to {:.3?}, {:.3} thick, {:.3} to {:.3}, {:?}", m.a, m.b, m.half_thickness, m.y0, m.y1, m.kind))
-    };
-    shared_walls(&w.ship).iter().filter_map(of).collect()
+    shared_walls(&w.ship).iter().map(|s| s.moved(-w.corner)).filter(|s| near(s.a) || near(s.b)).collect()
+}
+
+/// Those of `here` that `there` has nowhere within 2 mm, in words.
+fn only_here(here: &[WallSegment], there: &[WallSegment]) -> Vec<String> {
+    let numbers = |s: &WallSegment| [s.a.0, s.a.1, s.b.0, s.b.1, s.half_thickness, s.y0, s.y1];
+    let same = |s: &WallSegment, o: &WallSegment| s.kind == o.kind && numbers(s).iter().zip(numbers(o)).all(|(p, q)| (p - q).abs() < 2e-3);
+    let say = |s: &WallSegment| format!("{:.3?} to {:.3?}, {:.3} thick, {:.3} to {:.3}, {:?}", s.a, s.b, s.half_thickness, s.y0, s.y1, s.kind);
+    here.iter().filter(|s| !there.iter().any(|o| same(s, o))).map(say).collect()
 }
 
 /// THE ONE RULE EVERYTHING RESTS ON: a computer whose player has another home, whose ship stands somewhere
@@ -316,8 +320,15 @@ fn two_computers_put_the_same_people_at_the_same_places() {
     assert_eq!(mine.ground.ways, theirs.ground.ways);
     assert_eq!(mine.ground.spots, theirs.ground.spots);
     let (here, there) = (walls_round(mine), walls_round(&theirs));
-    let other: Vec<&String> = here.symmetric_difference(&there).take(12).collect();
-    assert!(other.is_empty(), "walls only one of the two has: {other:#?}");
+    let (ours, others) = (only_here(&here, &there), only_here(&there, &here));
+    assert!(ours.is_empty() && others.is_empty(), "walls only one of the two has: {} and {}", some(&ours), some(&others));
+    // Cell by cell: a wall a hair to one side can close a place no wider than a person.
+    let (min, max) = day().ground;
+    let every = |a: f32, b: f32| (0..((b - a) / mine.ground.mesh.cell) as i32).map(move |k| a + (k as f32 + 0.5) * mine.ground.mesh.cell);
+    let apart: Vec<String> = every(min.1, max.1).flat_map(|z| every(min.0, max.0).map(move |x| Vec2::new(x, z)))
+        .filter(|p| mine.ground.mesh.poly_at(*p).is_some() != theirs.ground.mesh.poly_at(*p).is_some())
+        .map(|p| format!("{p:.2?}")).collect();
+    assert!(apart.is_empty(), "only one of the two can walk at {}", some(&apart));
     assert!(mine.ground == theirs.ground, "the two walking maps differ");
     let t = at_hour(17.4);
     let mut other = town_on(&theirs.ground, 1.0);
