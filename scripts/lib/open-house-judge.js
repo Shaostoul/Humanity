@@ -6,7 +6,7 @@
 // is judged again with --dry-verdict and the tests (scripts/tests/open-house-judge.test.js) need no game.
 //
 //   homes        both hold a home, and not the same one
-//   gardens      the game walks from her street through her garden and the one behind it to the next street, and back: nothing stops it
+//   gardens      the game walks from one street through two gardens that lie back to back to the next, and back: nothing stops it
 //                and the server never puts it back (no fences between homes, 2026-12-31)
 //   shut         with the choice as it is born (nobody), the game walks in at Ada's gate and through her garden with nobody putting it back
 //                (no fences between homes, 2026-12-31), and her house stops it: it ends before her front door

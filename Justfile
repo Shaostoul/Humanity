@@ -1283,7 +1283,7 @@ verify-newcomers *ARGS:
 # and Unmute from it; world entry; the game's close button ends the game saved and the base service
 # stays; the tray's Play starts the game again; the game ended outright twice (a crash, by its own
 # process id): the base service stays and offers Start again and the crash log, then also the
-# simplest settings and Report this crash (the Bugs window), and Start with the simplest settings
+# simplest settings and Report this crash (the window that says why), and Start with the simplest settings
 # starts it with --simplest; the tray's Quit ends both, saved. Launch 2, running in
 # the background off: `taskkill` without /F closes the game by itself, saved, and the base service
 # ends with it. Judged by scripts/lib/tray-judge.js (scripts/tests/tray-judge.test.js breaks each

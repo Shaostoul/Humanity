@@ -31,7 +31,7 @@ function good() {
     crash1: { exited: true, base_running: true, tray: { menu: CRASH1 }, base_log: "[Base] the game (process 9) stopped unexpectedly, with exit code 1 (1 in a row): game.log says why\n[Base] the game stopped unexpectedly: HumanityOS stays beside the clock to offer starting it again" },
     again: started("C:\\rig\\HumanityOS.exe --play", "[Boot] first frame drawn 900 ms after the window opened"),
     crash2: { exited: true, base_running: true, tray: { menu: CRASH2 }, base_log: "[Base] the game (process 11) stopped unexpectedly, with exit code 1 (2 in a row): game.log says why" },
-    report: { answer: { ok: true, menu: CRASH2 }, opened: true, base_log: "[Base] tray: CrashReport\n[Base] the bugs window opened in 180 ms (Hidden)" },
+    report: { answer: { ok: true, menu: CRASH2 }, opened: true, base_log: "[Base] tray: CrashReport\n[Base] why the game stopped: The graphics card stopped answering." },
     simplest: started("C:\\rig\\HumanityOS.exe --play --simplest", "[low-impact] ON (the simplest settings, --simplest): the configured frame rate, window keep\n[Boot] first frame drawn 800 ms after the window opened"),
     quit: {
       game_exited: true,
@@ -87,7 +87,7 @@ const broken = [
   ["it made up a reason it cannot know", (r) => (r.crash3.base_log = r.crash3.base_log.replace("We do not know why.", "The graphics card stopped answering.")), ["says_why"]],
   ["a lost graphics card took the last minutes with it", (r) => (r.crash2.game_log = ""), ["card_saves"]],
   ["a game ended by the Task Manager brought a window", (r) => (r.crash4.base_log += why("We do not know why.")), ["forced_says_nothing"]],
-  ["Report this crash opened no window", (r) => (r.report.opened = false), ["report_opens_bugs"]],
+  ["Report this crash opened no window", (r) => (r.report.opened = false), ["report_opens_why"]],
   ["the simplest start lost --simplest", (r) => (r.simplest.cmd = "C:\\rig\\HumanityOS.exe --play"), ["simplest_start"]],
   ["--simplest laid nothing over", (r) => (r.simplest.game_log = "[Boot] first frame drawn 800 ms after the window opened"), ["simplest_start"]],
   ["Quit left the game running", (r) => (r.quit.game_exited = false), ["quit_ends_both"]],

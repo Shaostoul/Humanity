@@ -372,12 +372,12 @@ async function main() {
     run.again = await startFromTray("play");
     await enterWorld();
     run.crash2 = await crash(2, "card");
-    // Report this crash: the Bugs window (hidden: a script's base service), its Send my log open.
+    // Report this crash: the window that says why it stopped, with its Send feedback (hidden: a script's base service).
     const reportFrom = baseLogText().length;
     run.report = { answer: trayLine("crash:report") };
-    run.report.opened = await until(() => /the bugs window opened/.test(baseLogText().slice(reportFrom)), 30000);
+    run.report.opened = await until(() => /why the game stopped: /.test(baseLogText().slice(reportFrom)), 30000);
     run.report.base_log = baseLogText().slice(reportFrom);
-    log(`Report this crash: the Bugs window ${run.report.opened ? "opened" : "DID NOT OPEN"}`);
+    log(`Report this crash: the window that says why ${run.report.opened ? "opened" : "DID NOT OPEN"}`);
     // Start with the simplest settings: the game again, the lowest graphics laid over for this run.
     run.simplest = await startFromTray("play:simplest");
     run.crash3 = await crash(3, "77");
