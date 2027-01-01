@@ -656,7 +656,7 @@ offer something, propose a vote, stream, listen in the app.
 - **A button that cannot work on the website is not on the website**, or it says where it works ("Offer something in the
   app").
 - A page that is mostly numbers opens with what they are about, as pictures, and has the numbers behind a press: Home plans
-  shows its houses first (`src/gui/pages/home_plans.rs`, `data/homes/plans.json`), drawn from the files the game builds them
+  shows one house large with four tanks for its figures, and the sums last (`src/gui/pages/home_plans.rs`, `data/homes/plans.json`), drawn from the files the game builds them
   from by `node scripts/gen-home-pictures.js`. Run that after a change to `data/homes/shipped/` or `data/homes/gardens/`:
   `scripts/tests/home-pictures.test.js` refuses an old picture.
 

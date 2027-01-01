@@ -450,7 +450,13 @@ Single hairs (Off, Some, Full; Full as it ships).
   texts of `data/donate/steps.json` and `data/donate/wishlist.json`. **Never translate `cite` in steps.json**: it is the line MIT asks for, word for word. Guides
   that speak of a goal of $100,000 a year, or of a "funding goal", can say "what it costs each month" instead.
 - 2027-01-01, the lowest floor is a place you can walk, ride and drive through (docs/FEATURES.md, "The lowest floor, one line complete"; docs/design/ship-network.md): your pod has a roller door into a yard, a hall road and a lane lead to the cargo hall and to the foot of the town's tram stop, and the tram hangs 9 m under the deck with a view into the halls. `docs/user/getting-started.md` says "ride the tram" and nothing about the floor under the homes; `docs/outreach/since-last-update.md` names the pod and the first tram only.
-- 2027-01-01, for the Claude Duet and Grok: pages with nothing in them yet, and Home plans (docs/FEATURES.md, "Pages with nothing in them yet"). New to
-  translate: `home_plans` (14 lines), `market.empty_words`, `market.empty_offer`, `market.empty_app`, `market.empty_app_hint`, `votes.empty_words`,
+- 2027-01-01, for the Claude Duet and Grok: pages with nothing in them yet (docs/FEATURES.md, "Pages with nothing in them yet"). New to
+  translate: `market.empty_words`, `market.empty_offer`, `market.empty_app`, `market.empty_app_hint`, `votes.empty_words`,
   `watch.empty_words`, `watch.start`, `watch.start_hint`, `music_page.web_empty_words`, `music_page.web_listen_app`, `music_page.web_listen_app_hint`. Guides
-  (the help topics `home-plans` and `music` changed a sentence each) that say the Home plans page opens with its loops, or that the website's Music page shows greyed buttons, are out of date.
+  (the help topic `music` changed a sentence) that say the website's Music page shows greyed buttons are out of date.
+- 2027-01-01, for the Claude Duet and Grok: Home plans is one page in the app and on the website (docs/FEATURES.md, "Home plans: a home to look at, to
+  walk through and to build"): one house large, four tanks for what it makes and needs, "Walk through it" and "Build it for real". Guides that send people to
+  Home plans for permits, for how their house looks or for their animals must say Home, under Game. New to translate: `home_plans` (all of it) and the help
+  topic `home-plans`. Gone from `data/i18n/en.json`, so they may go from the other languages too: 32 keys of `home` (`your_home`, `no_blueprint`, `live_*`,
+  `generation`, `consumption`, `balance`, `surplus`, `deficit`, `battery*`, `off_reactor`, `ship_reactor*`, `ship_metered*`, `production`, `filling`,
+  `draining`, `cistern*`, `litres_per_minute`, `oxygen`, `co2`, `pressure`, `not_breathable`, `animals`, `animals_need_care`).

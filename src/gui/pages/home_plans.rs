@@ -23,6 +23,8 @@ use humanity_core::spec_sheet::number;
 const TALL: f32 = 434.0 / 660.0;
 /// Narrower than this, in lines of body text, the words go under the large picture.
 const BESIDE: f32 = 58.0;
+/// How high a small picture is, as a part of the page one sees at once.
+const SMALL: f32 = 0.14;
 
 #[derive(Debug, Clone, Default, serde::Deserialize)]
 pub struct HomePlans {
@@ -140,6 +142,10 @@ fn draw_from(ui: &mut Ui, theme: &Theme, state: &mut GuiState, all: &HomePlans, 
     shown.plan = shown.plan.min(plans.len() - 1);
     let plan = &plans[shown.plan];
     let mut press = None;
+    // What one sees at once of the page: the scroll's window. On a computer all of it fits there, so the large picture is as
+    // high as what the words over it and the small ones under it leave.
+    let (view, top) = (ui.clip_rect().height(), ui.cursor().top());
+    let small = Vec2::new(view * SMALL / TALL, view * SMALL).max(Vec2::splat(theme.touch_target * 1.6));
 
     cards::group_heading(ui, theme, t("home_plans.title"), None);
     ui.label(RichText::new(t("home_plans.line")).size(theme.font_size_body).color(theme.text_secondary()));
@@ -149,24 +155,24 @@ fn draw_from(ui: &mut Ui, theme: &Theme, state: &mut GuiState, all: &HomePlans, 
         let wide = ui.available_width();
         if wide >= theme.font_size_body * BESIDE {
             ui.horizontal_top(|ui| {
-                // All of it on one screen: the picture gives way before the small ones under it are pushed off.
-                let room = (ui.ctx().content_rect().height() * 0.56).max(theme.touch_target * 5.0);
+                let under = small.y + line(theme) + theme.card_padding * 2.0 + theme.spacing_md * 3.0;
+                let room = (view - (ui.cursor().top() - top) - under).max(theme.touch_target * 5.0);
                 let picture = (wide * 0.58).min(room / TALL);
                 ui.allocate_ui(Vec2::new(picture, 0.0), |ui| ui.vertical(|ui| large(ui, theme, plan, &mut shown, picture)));
                 ui.add_space(theme.spacing_lg);
-                ui.vertical(|ui| about(ui, theme, plan, figures, &mut shown, &mut press));
+                ui.vertical(|ui| about(ui, theme, view, plan, figures, &mut shown, &mut press));
             });
         } else {
             large(ui, theme, plan, &mut shown, wide);
             ui.add_space(theme.spacing_sm);
-            about(ui, theme, plan, figures, &mut shown, &mut press);
+            about(ui, theme, view, plan, figures, &mut shown, &mut press);
         }
         if shown.books {
             books(ui, theme, state, &all.build, &mut press);
         }
     });
     ui.add_space(theme.spacing_md);
-    if let Some(i) = pick(ui, theme, plans, shown.plan) {
+    if let Some(i) = pick(ui, theme, plans, shown.plan, small.x) {
         shown.plan = i;
     }
     ui.add_space(theme.section_gap);
@@ -179,6 +185,11 @@ fn draw_from(ui: &mut Ui, theme: &Theme, state: &mut GuiState, all: &HomePlans, 
     }
 }
 
+/// How high a small picture's name stands.
+fn line(theme: &Theme) -> f32 {
+    theme.font_size_body * 1.4
+}
+
 /// The photograph of `plan` from the street, where the game's has been taken.
 fn photograph(ctx: &egui::Context, plan: &HomePlan) -> Option<egui::TextureHandle> {
     plan.street.then(|| drawing::texture(ctx, &format!("home_{}_street", plan.design))).flatten()
@@ -187,7 +198,24 @@ fn photograph(ctx: &egui::Context, plan: &HomePlan) -> Option<egui::TextureHandl
 /// The chosen home's picture, `wide` points wide, and over it the press that turns it from above to the street.
 fn large(ui: &mut Ui, theme: &Theme, plan: &HomePlan, shown: &mut Shown, wide: f32) {
     let street = photograph(ui.ctx(), plan);
-    if street.is_some() {
+    let two = street.is_some();
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(wide, wide * TALL), Sense::hover());
+    match street.filter(|_| shown.street) {
+        Some(photo) => {
+            let radius = egui::CornerRadius::same(theme.border_radius as u8);
+            egui::Image::new(&photo).corner_radius(radius).uv(cut(photo.size_vec2(), rect.size())).paint_at(ui, rect);
+        }
+        None => {
+            ui.painter().add(drawing::shape(ui.ctx(), rect, &format!("home_{}", plan.design), drawing::Fit::Stand));
+        }
+    }
+    if !two {
+        return;
+    }
+    let corner = Rect::from_min_max(rect.min + Vec2::splat(theme.spacing_sm), rect.max);
+    // Over the picture, so a child of its own: what follows goes under the picture, not under these.
+    let mut over = ui.new_child(egui::UiBuilder::new().max_rect(corner));
+    egui::Frame::NONE.fill(theme.bg_card()).corner_radius(egui::CornerRadius::same(theme.border_radius as u8)).inner_margin(2.0).show(&mut over, |ui| {
         ui.horizontal(|ui| {
             for (words, hint, is) in [
                 (t("home_plans.above"), "home_plans.above_hint", false),
@@ -198,21 +226,7 @@ fn large(ui: &mut Ui, theme: &Theme, plan: &HomePlan, shown: &mut Shown, wide: f
                 }
             }
         });
-        ui.add_space(theme.spacing_xs);
-    }
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(wide, wide * TALL), Sense::hover());
-    if !ui.is_rect_visible(rect) {
-        return;
-    }
-    match street.filter(|_| shown.street) {
-        Some(photo) => {
-            let radius = egui::CornerRadius::same(theme.border_radius as u8);
-            egui::Image::new(&photo).corner_radius(radius).uv(cut(photo.size_vec2(), rect.size())).paint_at(ui, rect);
-        }
-        None => {
-            ui.painter().add(drawing::shape(ui.ctx(), rect, &format!("home_{}", plan.design), drawing::Fit::Stand));
-        }
-    }
+    });
 }
 
 /// The part of a photograph of `size` that covers a box of `into`'s shape, its middle kept.
@@ -227,20 +241,25 @@ fn cut(size: Vec2, into: Vec2) -> Rect {
 }
 
 /// Beside the picture: its name and line, for how many people, its four tanks and the two buttons.
-fn about(ui: &mut Ui, theme: &Theme, plan: &HomePlan, figures: &HomeFigures, shown: &mut Shown, press: &mut Option<Press>) {
+fn about(ui: &mut Ui, theme: &Theme, view: f32, plan: &HomePlan, figures: &HomeFigures, shown: &mut Shown, press: &mut Option<Press>) {
     ui.label(RichText::new(t_dyn(&plan.name)).size(theme.font_size_title).color(theme.text_primary()));
     ui.label(RichText::new(t_dyn(&plan.line)).size(theme.font_size_body).color(theme.text_secondary()));
     ui.label(RichText::new(tn("home_plans.people", i64::from(plan.people), &[])).size(theme.font_size_body).color(theme.text_primary()));
-    ui.add_space(theme.spacing_md);
+    ui.add_space(theme.spacing_sm);
     if let Some(day) = figures.get(&plan.design) {
-        cards::Grid::new("home_plans_tanks").plain().min_width(theme.font_size_body * 13.0).max_columns(2).show(ui, theme, TANKS.len(), |ui, i| {
-            let (id, name, of, hint) = TANKS[i];
-            let Some(day) = day.get(id) else { return };
-            tank(ui, theme, *day, ink(theme, id), name, of, hint);
+        // Larger on a larger screen, where there is room for them.
+        let high = (view * 0.085).clamp(theme.touch_target * 1.2, theme.touch_target * 2.6);
+        ui.scope(|ui| {
+            ui.set_max_width(ui.available_width().min(theme.font_size_body * 36.0));
+            cards::Grid::new("home_plans_tanks").plain().min_width(theme.font_size_body * 9.0).max_columns(2).show(ui, theme, TANKS.len(), |ui, i| {
+                let (id, name, of, hint) = TANKS[i];
+                let Some(day) = day.get(id) else { return };
+                tank(ui, theme, *day, high, ink(theme, id), name, of, hint);
+            });
         });
         ui.add_space(theme.spacing_xs);
         ui.label(RichText::new(t("home_plans.rest")).size(theme.font_size_small).color(theme.text_muted()));
-        ui.add_space(theme.spacing_md);
+        ui.add_space(theme.spacing_sm);
     }
     let walks = device::has(Capability::World3d);
     ui.horizontal_wrapped(|ui| {
@@ -256,9 +275,9 @@ fn about(ui: &mut Ui, theme: &Theme, plan: &HomePlan, figures: &HomeFigures, sho
     }
 }
 
-/// One tank: how full it is, and at its side its name and how much of how much.
-fn tank(ui: &mut Ui, theme: &Theme, day: DayOf, ink: Color32, name: &'static str, of: &'static str, hint: &'static str) {
-    let size = Vec2::new(theme.touch_target * 0.8, theme.touch_target * 1.2);
+/// One tank `high` points high: how full it is, and at its side its name and how much of how much.
+fn tank(ui: &mut Ui, theme: &Theme, day: DayOf, high: f32, ink: Color32, name: &'static str, of: &'static str, hint: &'static str) {
+    let size = Vec2::new(high / 1.5, high);
     // The smaller figures have a place after the point, the same place in both.
     let places = usize::from(day.needs < 100.0);
     let words = tf(of, &[("makes", &number(day.makes, places)), ("needs", &number(day.needs, places))]);
@@ -303,30 +322,34 @@ fn books(ui: &mut Ui, theme: &Theme, state: &GuiState, slugs: &[String], press: 
     }
 }
 
-/// The homes as small pictures in a row, the one shown framed. The one pressed comes back.
-fn pick(ui: &mut Ui, theme: &Theme, plans: &[HomePlan], now: usize) -> Option<usize> {
+/// The homes as small pictures in a row, each `wide` or as wide as three to a row leave, the one shown framed. The one
+/// pressed comes back.
+fn pick(ui: &mut Ui, theme: &Theme, plans: &[HomePlan], now: usize, wide: f32) -> Option<usize> {
     let mut pressed = None;
-    cards::Grid::new("home_plans_pick").plain().min_width(theme.font_size_body * 10.0).max_columns(plans.len()).show(ui, theme, plans.len(), |ui, i| {
-        let name = t_dyn(&plans[i].name);
-        let wide = ui.available_width();
-        let line = theme.font_size_body * 1.4;
-        let (rect, resp) = ui.allocate_exact_size(Vec2::new(wide, (wide * TALL + theme.spacing_xs + line).max(touch::min(ui).y)), Sense::click());
-        let resp = resp.hint("home_plans.pick_hint");
-        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, i == now, name));
-        if ui.is_rect_visible(rect) {
-            let picture = Rect::from_min_size(rect.min, Vec2::new(wide, wide * TALL));
-            ui.painter().add(drawing::shape(ui.ctx(), picture, &format!("home_{}", plans[i].design), drawing::Fit::Stand));
-            let radius = egui::CornerRadius::same(theme.border_radius as u8);
-            if i == now || resp.hovered() || resp.has_focus() {
-                let edge = Stroke::new(if i == now { 3.0 } else { 1.0_f32 }, theme.accent());
-                ui.painter().rect_stroke(picture, radius, edge, StrokeKind::Outside);
+    let gap = theme.spacing_md;
+    let wide = wide.min((ui.available_width() - gap * 2.0) / 3.0).floor();
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = Vec2::splat(gap);
+        for (i, plan) in plans.iter().enumerate() {
+            let name = t_dyn(&plan.name);
+            let (rect, resp) = ui.allocate_exact_size(Vec2::new(wide, (wide * TALL + theme.spacing_xs + line(theme)).max(touch::min(ui).y)), Sense::click());
+            let resp = resp.hint("home_plans.pick_hint");
+            resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, i == now, name));
+            if ui.is_rect_visible(rect) {
+                let picture = Rect::from_min_size(rect.min, Vec2::new(wide, wide * TALL));
+                ui.painter().add(drawing::shape(ui.ctx(), picture, &format!("home_{}", plan.design), drawing::Fit::Stand));
+                let radius = egui::CornerRadius::same(theme.border_radius as u8);
+                if i == now || resp.hovered() || resp.has_focus() {
+                    let edge = Stroke::new(if i == now { 3.0 } else { 1.0_f32 }, theme.accent());
+                    ui.painter().rect_stroke(picture, radius, edge, StrokeKind::Outside);
+                }
+                let words = if i == now { theme.text_primary() } else { theme.text_secondary() };
+                let font = egui::FontId::proportional(theme.font_size_body);
+                ui.painter().text(egui::pos2(rect.center().x, rect.max.y), egui::Align2::CENTER_BOTTOM, name, font, words);
             }
-            let words = if i == now { theme.text_primary() } else { theme.text_secondary() };
-            let font = egui::FontId::proportional(theme.font_size_body);
-            ui.painter().text(egui::pos2(rect.center().x, rect.max.y), egui::Align2::CENTER_BOTTOM, name, font, words);
-        }
-        if resp.clicked() {
-            pressed = Some(i);
+            if resp.clicked() {
+                pressed = Some(i);
+            }
         }
     });
     pressed
