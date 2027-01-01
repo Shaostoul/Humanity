@@ -24,7 +24,10 @@
             middle_m: 2757.0,
             from_m: 55000.0,
             to_m: 7300.0,
-            turns: -1.0,
+            // Once round in 32 seconds. The turns count over the whole flight, and the next leg has taken over long before its end, so
+            // this is 49.0 / 29.5 (51.5 and 32 seconds, each less half of ease_s). A longer flight needs more, or the camera falls
+            // behind the leaves as they open and goes through one.
+            turns: -1.661017,
             ease_s: 5.0,
             lens_deg: 54.0,
             // From 55 km the ship would be a speck: with this lens it fills a quarter of the picture from the first second.
