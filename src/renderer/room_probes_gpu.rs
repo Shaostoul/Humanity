@@ -1248,6 +1248,7 @@ impl Renderer {
             outside_below: deck.map_or([0.0, 0.0, 0.0, GROUND_ALBEDO], |r| (Vec3::from(r.from_below) * GI_SCALE).extend(0.0).to_array()),
             blocks,
             things,
+            halls: deck.map_or([0.0; 4], |r| (Vec3::new(r.hall[0], r.hall[1], r.hall[2]) * GI_SCALE).extend(0.0).to_array()),
         };
         self.queue.write_buffer(&gi.params_buf, 0, bytemuck::bytes_of(&params));
         if gi.blocks.upload(&self.device, &self.queue, &gi.params_buf) {
@@ -1663,11 +1664,12 @@ mod tests {
         let ways = [
             way(Vec3::new(a.x, a.y + 0.9, a.z + 1.0), Vec3::new(a.x, a.y + 2.1, a.z + 3.0), 0, 0.65, Beyond::OpenAir),
             way(Vec3::new(a.x + 1.0, a.y, a.z), Vec3::new(a.x + 2.0, a.y + 2.1, a.z), 4, 1.0, Beyond::Room(0)),
+            way(Vec3::new(b.x, a.y + 0.2, a.z + 0.5), Vec3::new(b.x, a.y + 2.3, a.z + 2.5), 1, 0.8, Beyond::Halls),
         ];
         assert!(ways.iter().all(|w| w.max.cmple(b).all() && w.area() > 1.0), "both stand in its walls: {a} to {b}");
         gi.openings = ways.to_vec();
         gi.write_openings(&device, &queue, &|_| Vec3::ZERO);
-        let outside = Outside { above: Vec3::new(0.3, 0.32, 0.36), below: Vec3::new(0.2, 0.18, 0.1) };
+        let outside = Outside { above: Vec3::new(0.3, 0.32, 0.36), below: Vec3::new(0.2, 0.18, 0.1), halls: Vec3::new(0.12, 0.11, 0.1) };
         let seeds: Vec<[u32; 2]> = (first..first + n).map(|p| [p, 0]).collect();
         queue.write_buffer(&gi.updates_buf, 0, bytemuck::cast_slice(&seeds));
         let params = GiParamsGpu {
@@ -1679,6 +1681,7 @@ mod tests {
             counts: [0, gi.scratch_layout.irr_per_row, gi.scratch_layout.depth_per_row, gi.scratch_layout.depth_y0],
             outside_above: outside.above.extend(1.0).to_array(),
             outside_below: outside.below.extend(0.0).to_array(),
+            halls: outside.halls.extend(0.0).to_array(),
             ..Default::default()
         };
         queue.write_buffer(&gi.params_buf, 0, bytemuck::bytes_of(&params));
@@ -1731,7 +1734,11 @@ mod tests {
                     let e = direct_irradiance(room, &direct, h, n) + by_window;
                     let mut want = Vec3::from(room.refl[face]) * (e / std::f32::consts::PI + twin[ri]);
                     if let Some(o) = opening_at(own, h) {
-                        let beyond = if o.beyond == Beyond::OpenAir { outside.along(-n) } else { twin[0] };
+                        let beyond = match o.beyond {
+                            Beyond::OpenAir => outside.along(-n),
+                            Beyond::Halls => outside.in_halls(-n),
+                            Beyond::Room(_) => twin[0],
+                        };
                         want = want.lerp(beyond, o.passes);
                     }
                     let t = faces[((ty * ATLAS_WIDTH) + (ri as u32 * 6 + face as u32) * FACE_TILE + tx) as usize];

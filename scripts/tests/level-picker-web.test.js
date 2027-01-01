@@ -46,7 +46,7 @@ test("the picker's rows read top to bottom, you marked, Whole last", () => {
 });
 
 test("the plan the app wrote has its levels, and the home's rooms on the ground", () => {
-  assert.deepStrictEqual(plan.levels.map((l) => [l.ordinal, l.name, l.floor]), [[-1, "Basement 1", -18], [0, "Storey 1 (ground)", 0], [1, "Storey 2", 3]]);
+  assert.deepStrictEqual(plan.levels.map((l) => [l.ordinal, l.name, l.floor]), [[-2, "Basement 2", -18], [-1, "Basement 1", -9], [0, "Storey 1 (ground)", 0], [1, "Storey 2", 3]]);
   const ordinals = new Set(plan.levels.map((l) => l.ordinal));
   for (const r of plan.rooms) assert.ok(ordinals.has(r.level), `${r.id} is on level ${r.level}, which the plan does not have`);
   const home = plan.rooms.filter((r) => String(r.id).startsWith("room-"));
@@ -128,22 +128,24 @@ test("a level's walls are those standing in its storey, body by body", () => {
 
 // Seen red 2026-12-18 with every body drawn at every level at its nearest storey (`wallsAt` before
 // `bodyOnLevel`): "the home pod's walls are drawn on the ground".
-test("the home pod is on Basement 1 and on no other level, and no house is on Basement 1", () => {
+// Since 2027-01-01 the lowest floor is Basement 2: the trams' platforms, half way down, are Basement 1.
+test("the home pod is on Basement 2 and on no other level, and no house is on either basement", () => {
   const pod = plan.bodies.find((b) => b.id === "pod-r0-32-0");
   assert.ok(pod, "the plan has r0-32-0's home pod");
   const podRooms = plan.rooms.filter((r) => String(r.id).startsWith("pod-r0-32-0:"));
   // One open room round the lift's shaft (its areas are the HUD's, not walled rooms), the shaft, and
   // the refuge (2026-12-22).
   assert.deepStrictEqual(podRooms.map((r) => r.name).sort(), ["Home pod", "Lift", "Refuge"], `the pod's rooms: ${podRooms.map((r) => r.id)}`);
-  assert.deepStrictEqual(podRooms.filter((r) => r.level !== -1).map((r) => r.id), [], "every room of the pod is on Basement 1");
-  // Each body alone in the plan: the pod's walls are on Basement 1 and not on the ground or Storey
-  // 2; the home's are not on Basement 1.
+  assert.deepStrictEqual(podRooms.filter((r) => r.level !== -2).map((r) => r.id), [], "every room of the pod is on Basement 2");
+  // Each body alone in the plan: the pod's walls are on Basement 2 and not on Basement 1, the ground
+  // or Storey 2; the home's are on neither basement.
   const alone = (b) => ({ ...plan, bodies: [b] });
-  assert.ok(Plan.wallsAt(alone(pod), -1).length > 0, "the home pod's walls are drawn on Basement 1");
+  assert.ok(Plan.wallsAt(alone(pod), -2).length > 0, "the home pod's walls are drawn on Basement 2");
+  assert.deepStrictEqual(Plan.wallsAt(alone(pod), -1), [], "the home pod's walls are drawn on Basement 1");
   assert.deepStrictEqual(Plan.wallsAt(alone(pod), 0), [], "the home pod's walls are drawn on the ground");
   assert.deepStrictEqual(Plan.wallsAt(alone(pod), 1), [], "the home pod's walls are drawn on Storey 2");
   const home = plan.bodies.find((b) => b.id === "home");
-  assert.deepStrictEqual(Plan.wallsAt(alone(home), -1), [], "the home's walls are drawn on Basement 1");
+  for (const down of [-1, -2]) assert.deepStrictEqual(Plan.wallsAt(alone(home), down), [], `the home's walls are drawn on level ${down}`);
   assert.ok(Plan.wallsAt(alone(home), 0).length > 0 && Plan.wallsAt(alone(home), 1).length > 0, "the home's walls are on the ground and Storey 2");
 });
 

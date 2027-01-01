@@ -1872,6 +1872,8 @@ pub struct GiParamsGpu {
     /// how near a wall and a lamp count as them, and the frame's number.
     pub blocks: [f32; 4],
     pub things: [f32; 4],
+    /// rgb = the lamps' even light in the halls under the deck (`RingShade::hall`).
+    pub halls: [f32; 4],
 }
 
 /// What a planet's ground outside a window sends back of the light falling on it: grass and soil,
@@ -2149,6 +2151,7 @@ impl Twin {
             Some(o) => {
                 let beyond = match o.beyond {
                     Beyond::OpenAir => self.outside.along(d),
+                    Beyond::Halls => self.outside.in_halls(d),
                     Beyond::Room(i) => self.stored_ambient(i),
                 };
                 (l * (1.0 - o.passes) + beyond * o.passes, t)
@@ -3293,8 +3296,8 @@ mod tests {
     fn gpu_record_sizes() {
         assert_eq!(HEADER_BYTES, 112);
         assert_eq!(ROOM_BYTES, 160);
-        // 224 since 2026-12-23: what is outside a window, above and below, and what stands in the rooms.
-        assert_eq!(std::mem::size_of::<GiParamsGpu>(), 224);
+        // 240 since 2027-01-01: what is outside a window, above and below, what stands in the rooms, and the halls' light under the deck.
+        assert_eq!(std::mem::size_of::<GiParamsGpu>(), 240);
     }
 
     // ── FLOORS BETWEEN STOREYS (ship homes increment 7, lane L) ──

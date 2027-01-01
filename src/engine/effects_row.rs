@@ -897,7 +897,7 @@ fn target(state: &EngineState) -> Option<usize> {
     let plan = state.effects_row.plan.as_ref()?;
     let home = state.home_frame();
     let eye = state.eye_home();
-    let look = home.turn_at(eye.z).inverse() * state.camera.forward();
+    let look = home.turn_at(eye).inverse() * state.camera.forward();
     // Where people look: at the effect, just over its stand.
     let middle = Vec3::Y * (plan.stand.height + 0.3);
     let reach = f64::from(plan.reach_m);

@@ -1392,7 +1392,7 @@ impl Renderer {
                 taa_hash: [0.0; 4],
                 ring_light: [[0.0; 4]; 2],
                 lamp_reach: [[0.0; 4]; 2],
-                ring_shade: [[0.0; 4]; 3],
+                ring_shade: [[0.0; 4]; 4],
                 street_lamps: [[0.0; 4]; 8],
                 ship_lines: [[0.0; 4]; 5],
                 exposure: camera::exposure_row(1.0, 0.0),
@@ -2526,7 +2526,7 @@ impl Renderer {
         u.sun_color = [sc[0], sc[1], sc[2], 0.0];
         [u.true_sun, u.moonlight] = self.true_sun_rows();
         [u.ring_light, u.ring_key] = self.ring_light.rows;
-        u.ring_shade = self.ring_shade_now().map_or([[0.0; 4]; 3], |s| s.rows(u.exposure));
+        u.ring_shade = self.ring_shade_now().map_or([[0.0; 4]; 4], |s| s.rows(u.exposure));
         u.lamp_reach = self.lamp_reach;
         if !self.street_lamps_off {
             u.street_lamps = self.street_lamps;
@@ -2546,6 +2546,10 @@ impl Renderer {
     /// since half of it is in its own shade. The open sky's part is added on the graphics card, which knows it
     /// (particle_pool.wgsl `open_sky`).
     fn open_light(&self) -> [f32; 3] {
+        // Down in the halls under a ring's deck it is their lamps' light and none of the day's.
+        if let Some(hall) = self.ring_shade_now().filter(|r| r.hall[3] > 0.0 && r.floor_radius_m - r.eye_m > r.hall[3]).map(|r| r.hall) {
+            return [hall[0] * 0.5, hall[1] * 0.5, hall[2] * 0.5];
+        }
         let (_, sun, power) = self.cur_sun;
         let direct = Vec3::from_array(sun) * (power * 0.5 * std::f32::consts::FRAC_1_PI);
         let round = self.ring_shade_now().map_or(Vec3::ZERO, |r| (Vec3::from(r.from_above) + Vec3::from(r.from_below)) * 0.5);

@@ -74,7 +74,7 @@ everything looks stunning."
 - **Three widths of street**, as the ship lays them ([home-grid.md](home-grid.md), 12.2): a town's own Main Street with a
   sidewalk of 2 m on both sides (`Main`), the other 56 streets along the ring with 1.5 m (`Avenue`), and the streets round
   the ring, one lane that walkers and carts share, with stones along both its edges (`Round`). A test reads the ship's own
-  `data/ship/streets.ron` and refuses a stone, a line or a drawing that lies on anything it is not meant for.
+  `data/ways/kinds.ron` and refuses a stone, a line or a drawing that lies on anything it is not meant for.
 - **Towns differ, and run into each other.** Each ring has eight towns, and each is dealt a pattern by its number,
   never its neighbor's. The colors belong to the streets.
 - **The town centres shine** (`shines`): from high up the streets glow unevenly, as a city does. All of the light is round the

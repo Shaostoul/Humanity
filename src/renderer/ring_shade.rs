@@ -136,23 +136,26 @@ pub struct RingShade {
     /// How far the camera is over the deck, and the lowest of the roof over it.
     pub eye_m: f32,
     pub roof_m: f32,
+    /// The lamps' even light in the halls under the deck (engine/ways_look.rs `even_light`): mean radiance on a floor, and how
+    /// far from the axis the halls begin, metres. Zeros: none.
+    pub hall: [f32; 4],
 }
 
 impl RingShade {
     /// `CameraUniforms::ring_shade`: from above, with the deck's radius (0 while there is none);
     /// from below, with the panes' part of the first, 8 bits a colour in one whole number; the ring's ends, and the strip's
-    /// share along the ship and half width.
+    /// share along the ship and half width; the halls' light and where they begin.
     ///
     /// `exposure` is the view's (`CameraUniforms::exposure`). From a dim room the light straight down is held back so that the garden
     /// is no white hole (80-fragment-shared.wgsl `sun_shown`), and all that comes of it is held back as much (2026-12-25): when it was
     /// not, the shade outside a window was brighter than the sunlit ground, and all of it one pale sheet.
-    pub fn rows(&self, exposure: [f32; 4]) -> [[f32; 4]; 3] {
+    pub fn rows(&self, exposure: [f32; 4]) -> [[f32; 4]; 4] {
         let white = self.key * std::f32::consts::FRAC_1_PI * exposure[0];
         let held = if exposure[3] <= 0.0 || white <= exposure[3] { 1.0 } else { exposure[3] / white };
         let (a, b) = (self.from_above.map(|v| v * held), self.from_below.map(|v| v * held));
         let part = |i: usize| (self.panes[i] / self.from_above[i].max(1.0e-20) * 255.0).round().clamp(0.0, 255.0);
         let panes = part(0) * 65536.0 + part(1) * 256.0 + part(2);
-        [[a[0], a[1], a[2], self.floor_radius_m], [b[0], b[1], b[2], panes], [self.ends_m[0], self.ends_m[1], self.along, self.strip_half_m]]
+        [[a[0], a[1], a[2], self.floor_radius_m], [b[0], b[1], b[2], panes], [self.ends_m[0], self.ends_m[1], self.along, self.strip_half_m], self.hall]
     }
 
     /// The point of the deck under `eye`, `up` its up.

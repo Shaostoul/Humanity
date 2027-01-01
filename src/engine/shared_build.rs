@@ -1314,7 +1314,7 @@ pub(crate) struct ScreenView {
 /// window's pixels, or None when any corner is behind the camera.
 pub(crate) fn screen_rect(pose: &Transform, view: &ScreenView) -> Option<[f32; 4]> {
     let half = pose.scale * 0.5;
-    let turn = view.home.turn_at(pose.position.z) * pose.rotation;
+    let turn = view.home.turn_at(pose.position) * pose.rotation;
     let centre = view.home.to_render(pose.position) + turn * Vec3::new(0.0, half.y, 0.0);
     let (mut lo, mut hi) = (Vec2::splat(f32::INFINITY), Vec2::splat(f32::NEG_INFINITY));
     for i in 0..8u8 {

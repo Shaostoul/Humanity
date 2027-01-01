@@ -1923,26 +1923,6 @@ impl Default for AirlockChamber {
     }
 }
 
-// ── Transportation / Cargo Vehicles ─────────────────────────
-
-/// A cargo vehicle traveling along a route. `TransportationSystem` advances
-/// `progress` from 0.0 (origin) to 1.0 (destination) at `speed_per_day`.
-/// On arrival, the vehicle is marked `arrived` and game code unloads cargo.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CargoVehicle {
-    /// Route id from `data/transportation.ron::roads[].id` or similar.
-    pub route_id: String,
-    /// Progress along route (0.0 to 1.0).
-    pub progress: f32,
-    /// Speed in route-fractions per game-day (1.0 = full route per day).
-    pub speed_per_day: f32,
-    /// Payload — list of (item_id, count).
-    pub payload: Vec<(String, u32)>,
-    /// Whether this vehicle has reached its destination.
-    #[serde(default)]
-    pub arrived: bool,
-}
-
 // ── Offline / Autonomous Agents ─────────────────────────────
 
 /// An autonomous task scheduled to run on an entity periodically.

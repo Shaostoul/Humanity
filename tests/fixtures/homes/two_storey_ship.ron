@@ -930,8 +930,6 @@
                         room_type: Some("commons"),
                     ),
                 ],
-                rail_nodes: [],
-                rail_edges: [],
             ),
         ),
     ],
