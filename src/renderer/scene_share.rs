@@ -95,13 +95,18 @@ pub(crate) fn set_by_kind(on: bool) {
     BY_KIND.store(on, Ordering::Relaxed);
 }
 
-/// For measuring: whether every thing is a draw of its own with a binding of its own, as before 2027-01-01 (the showcase's `one_by_one`).
+/// For measuring, and for the same-picture check: whether every thing is a draw of its own with a binding of its own, as before 2027-01-01 (the showcase's `one_by_one`).
 /// The picture is the same.
 static ONE_BY_ONE: AtomicBool = AtomicBool::new(false);
 
 #[cfg(feature = "native")]
 pub(crate) fn set_one_by_one(on: bool) {
     ONE_BY_ONE.store(on, Ordering::Relaxed);
+}
+
+#[cfg(feature = "native")]
+pub(crate) fn one_by_one() -> bool {
+    ONE_BY_ONE.load(Ordering::Relaxed)
 }
 
 /// How many of these, from the first on, go to the card as one draw: what is alike in every way, its numbers one after another in the
