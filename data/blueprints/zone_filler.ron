@@ -14,7 +14,9 @@
 // kind's shipped home design by crates/humanity-ship/src/neighbours.rs, and the v0.638 tiling of clones of the
 // player's home that used to fill it is gone. Every OTHER type_id uses this generic filler. An
 // unlisted non-residential type_id renders with NO filler (empty interior) until someone adds an
-// entry -- a safe, obvious gap rather than a guessed default.
+// entry -- a safe, obvious gap rather than a guessed default. `medical` has none since 2027-01-01: the
+// medbay has its own beds, screens, stools and cabinets (data/machines/ship.ron). Filler stops nobody and no
+// other piece knows of it, so a kind of room that gets real furniture leaves this list.
 //
 // Fields:
 //   type_id       -> zone_types.ron id.
@@ -108,15 +110,6 @@
         spacing: 2.0,
         inset: 2.0,
         mesh_kind: "array",
-        color_from_zone_type: true,
-    ),
-    (
-        type_id: "medical",
-        footprint: (3.0, 4.0),
-        height: 2.6,
-        spacing: 1.5,
-        inset: 1.5,
-        mesh_kind: "stall",
         color_from_zone_type: true,
     ),
     (

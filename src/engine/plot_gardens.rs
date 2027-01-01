@@ -991,7 +991,7 @@ pub(crate) fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)]
 const VERGE_LOOK: &str = "home_verge";
 
 /// A piece of the floor: its low x and z and its high ones.
-type Rect = (f32, f32, f32, f32);
+pub(crate) type Rect = (f32, f32, f32, f32);
 
 /// What stands no farther than this from a street or a cross path has a verge before it, metres.
 const VERGE_AT_MOST_M: f32 = 1.2;
@@ -1001,19 +1001,13 @@ const VERGE_AT_MOST_M: f32 = 1.2;
 /// plot. So the ring's own floor showed there, painted flat and a few centimetres lower, with nothing drawn between: a bare green strip,
 /// and a black line at the foot of every fence.
 fn verges(ship: &ShipStructure, view: &NeighbourView) -> Vec<(Vec3, Vec3)> {
-    let zones: Zones = ship.into();
     let of_zone = |z: &ShipZone| (z.origin.0, z.origin.2, z.origin.0 + z.body.width, z.origin.2 + z.body.depth);
     let (ways, places): (Vec<&ShipZone>, Vec<&ShipZone>) = ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID).partition(|z| z.purpose == STREET_PURPOSE);
     let plots = view.neighbours.iter().map(|n| &n.plot).chain(ship.home_plot());
     let plots = plots.map(|p| ((p.origin.0, p.origin.2, p.origin.0 + p.size.0, p.origin.2 + p.size.2), p.origin.1));
     let stand: Vec<(Rect, f32)> = plots.chain(places.iter().map(|z| (of_zone(z), z.origin.1))).collect();
-    let walks = ship.corridors.iter().filter_map(|c| ship.corridor_geometry_by(&zones, c).ok()).chain(view.neighbours.iter().filter_map(|n| n.tube.clone()));
-    let walks = walks.map(|g| {
-        let (a, b) = g.footprint();
-        ((a.0, a.1, b.0, b.1), g.floor_y)
-    });
     // What has its floor already, and each verge once it is laid.
-    let mut taken: Vec<(Rect, f32)> = walks.chain(ways.iter().map(|w| (of_zone(w), w.origin.1))).chain(stand.iter().copied()).collect();
+    let mut taken: Vec<(Rect, f32)> = walks_over(ship, view).into_iter().chain(ways.iter().map(|w| (of_zone(w), w.origin.1))).chain(stand.iter().copied()).collect();
     let mut out = Vec::new();
     for way in ways {
         let y = way.origin.1;
@@ -1030,6 +1024,23 @@ fn verges(ship: &ShipStructure, view: &NeighbourView) -> Vec<(Vec3, Vec3)> {
         }
     }
     out
+}
+
+/// The front walks over the verges, the own home's and the neighbours': the floor of each, and how high it lies.
+fn walks_over(ship: &ShipStructure, view: &NeighbourView) -> Vec<(Rect, f32)> {
+    let zones: Zones = ship.into();
+    let walks = ship.corridors.iter().filter_map(|c| ship.corridor_geometry_by(&zones, c).ok()).chain(view.neighbours.iter().filter_map(|n| n.tube.clone()));
+    let floor = |g: humanity_ship::ship_structure::CorridorGeom| {
+        let (a, b) = g.footprint();
+        ((a.0, a.1, b.0, b.1), g.floor_y)
+    };
+    walks.map(floor).collect()
+}
+
+/// The front walks of the homes that stand now, as the gardens were built: what grows beside the streets leaves them free
+/// (engine/street_grass.rs). The same list until they are built again.
+pub(crate) fn front_walks() -> Arc<Vec<(Rect, f32)>> {
+    PLANTED.with(|g| g.borrow().walks.clone())
 }
 
 /// The strips between the way `w` and what stands at `b` beside it, all along `b` and round its corners as far as the way goes. A corner
@@ -1110,6 +1121,8 @@ struct Planted {
     boards: Option<usize>,
     /// This frame's draws: each look with ground, its (mesh, material).
     drawn: Vec<(usize, usize)>,
+    /// The front walks (`front_walks`).
+    walks: Arc<Vec<(Rect, f32)>>,
 }
 
 thread_local! {
@@ -1150,6 +1163,7 @@ pub(crate) struct WorkedOut {
     ground: Vec<(String, Mesh, Vec<(i64, Mesh)>)>,
     /// The grass and the flowers that grow on it (`lawns::growing`).
     lawns: Option<lawns::Lay>,
+    walks: Vec<(Rect, f32)>,
     looks: Result<ShipLooks, String>,
 }
 
@@ -1169,6 +1183,7 @@ pub(crate) fn work_out(device: &wgpu::Device, ship: &ShipStructure, data_dir: &s
     };
     let ((ground, heaps), looks) = (ground_meshes(ship, &all, &plans, streets.as_ref()), ShipLooks::load(data_dir));
     WorkedOut {
+        walks: walks_over(ship, &view),
         built_from: (view, rooms_key(ship, &plans)),
         own_zone,
         every: gardens_of_kinds(ship, data_dir),
@@ -1188,6 +1203,7 @@ fn prepare_planted(state: &mut EngineState) {
             let mut g = g.borrow_mut();
             g.drawn.clear();
             g.plans.clear();
+            g.walks = Arc::default();
             g.own_zone = None;
         });
         lawns::lay(None);
@@ -1210,7 +1226,7 @@ fn prepare_planted(state: &mut EngineState) {
 /// `again`: every garden's lone plants are read again, and their pictures' stands with them; else only those of a garden not
 /// met before, since which homes stand changes no garden.
 pub(crate) fn plant(state: &mut EngineState, made: WorkedOut, again: bool) {
-    let WorkedOut { built_from, plans, own_zone, every, ground, lawns, looks } = made;
+    let WorkedOut { built_from, plans, own_zone, every, ground, lawns, walks, looks } = made;
     lawns::lay(lawns);
     // Each garden's lone plants, once a garden whatever the plots it is dealt, as its far job draws
     // them (`lone_plants`).
@@ -1221,6 +1237,7 @@ pub(crate) fn plant(state: &mut EngineState, made: WorkedOut, again: bool) {
     PLANTED.with(|g| {
         let mut g = g.borrow_mut();
         g.plans = plans;
+        g.walks = Arc::new(walks);
         g.own_zone = own_zone;
         g.every = every;
         if again {
@@ -2898,6 +2915,40 @@ mod tests {
         // The garden in the plot's metres: past the grass on a home turned half round.
         let theirs = if other.half_turn() { (0.0, 21.0, 34.0, 55.0) } else { garden };
         assert!(whole(covered(&built_over, other, theirs)), "{}'s garden lost its ground to r0-32-0's room", other.id);
+    }
+
+    /// NO TUFT STANDS ON A FRONT WALK (2027-01-01): the glowing grass beside the streets grew through the paved way in to every home. Before
+    /// each standing home with a walk over its verge the strip has tufts on that walk until they are told of it, and none after; the
+    /// others all stay.
+    #[test]
+    fn no_grass_of_the_streets_stands_on_a_front_walk() {
+        use crate::engine::street_grass::{StreetGrass, Walks};
+        let ship = ship_on_p1();
+        let view = humanity_ship::neighbours::neighbour_view(&ship);
+        let (plan, _, floor) = humanity_ship::ring_plots::world_plan(&data()).expect("the world ship generates");
+        let paths = crate::engine::path_stones::Paths::parse(humanity_core::embedded_data::MARKS_PATHS_RON).expect("the shipped paths read");
+        let grass = paths.grass.as_ref().expect("grass stands beside the streets");
+        let (none, laid) = (Arc::default(), Arc::new(walks_over(&ship, &view)));
+        let mut crossed = 0;
+        for ((x0, z0, x1, z1), y) in laid.iter().filter(|w| w.1.abs() < 0.05).take(12) {
+            let stands = Vec3::new(0.5 * (x0 + x1), y + 1.7, 0.5 * (z0 + z1));
+            let plate = floor.plate_at(f64::from(stands.z));
+            let to_render = floor.pose(plate).back();
+            let home = humanity_ship::home_frame::HomeFrame { on: Some((floor, plate)), ..humanity_ship::home_frame::HomeFrame::at(Vec3::ZERO) };
+            let eye = floor.pose(plate).point(stands.as_dvec3());
+            let tufts = |laid: &Arc<Vec<(Rect, f32)>>| {
+                let walks = Walks { laid, home };
+                StreetGrass::default().place((grass, &paths.shines, &[]), &[(&plan.rings[0].grid, &floor)], eye, (&to_render, &walks), (Vec3::ZERO, Vec3::ZERO), (1.0, 1.0), None)
+            };
+            let feet = |of: &[crate::renderer::mesh::GrassInstance]| -> Vec<Vec3> { of.iter().map(|g| home.to_home(Vec3::from_slice(&g.pos_fade[..3]))).collect() };
+            let on_it = |p: &&Vec3| p.x > *x0 && p.x < *x1 && p.z > *z0 && p.z < *z1;
+            let (all, left) = (feet(&tufts(&none)), feet(&tufts(&laid)));
+            crossed += usize::from(all.iter().filter(on_it).count() > 20);
+            assert_eq!(left.iter().filter(on_it).count(), 0, "on the walk at {stands}");
+            let walks = Walks { laid: &laid, home };
+            assert_eq!(left.len(), all.iter().filter(|p| !walks.over(**p)).count(), "and only those on a walk are gone, at {stands}");
+        }
+        assert!(crossed > 3, "the strips run under only {crossed} of the walks");
     }
 
     /// NOTHING LIES BARE BEFORE A HOME (2026-12-25): all along the side of each standing home that its front walk comes in at, the own

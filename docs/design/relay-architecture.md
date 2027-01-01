@@ -129,8 +129,9 @@ plus `pq_signature`, a Dilithium3 signature over `content\ntimestamp`
 **Receiving** (the receive task, relay.rs:3906). For every frame:
 
 1. A kicked key's loop stops.
-2. The key's message allowance for its tier (flood.rs `take_message`): over it, the frame is
-   dropped and the person told once.
+2. The key's message allowance for its tier (flood.rs `take_message`): over it, the frame
+   waits for its turn and nothing after it is read before; whoever goes on too fast for ten seconds has
+   frames dropped and is told once.
 3. **The feature guard** (relay.rs:3940): the frame's `type` is looked up in
    `features::ws_message_feature`; a type whose feature the owner switched off is refused with a
    private notice (section 3.2).

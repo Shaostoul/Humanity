@@ -4636,7 +4636,7 @@
     "chat_empty": "Nenhuma mensagem ainda - diga oi (Enter abre o chat).",
     "chat_offline": "{{channel}} - sem conexão",
     "chat_sign_in": "Entre na conta (Configurações > Conta > Desbloquear chave) para participar do chat.",
-    "clock": "Dia {{day}} {{time}} {{season}}",
+    "clock": "{{date}} {{time}} {{season}}",
     "compass": {
       "e": "L",
       "n": "N",
@@ -10878,7 +10878,7 @@
       "chat_empty": "1e2abe",
       "chat_offline": "bb285e",
       "chat_sign_in": "ceffd0",
-      "clock": "30387f",
+      "clock": "3e302c",
       "compass": {
         "e": "0bf040",
         "n": "0c011a",

@@ -43,6 +43,39 @@ changed Colony topic in data/help/topics.json. Look through the user guides for 
   the card "The shared world" now starts with how to ask; in the app the link opens the question on the Game page itself.
 - It goes by itself once the server's owner lets everybody in (Server Settings, Waiting line, "Only verified people may enter").
 - Docs: `docs/user/` on getting started and on the Game page, `docs/user/every-page.md`, the help topics of Download and Game, `docs/admin/` on the waiting line.
+### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
+
+What a person sees: the great disc at the ship's stern faces the Sun always, the rings ride in its shade, and Earth goes round the ship once a
+day in place of lying under the floor. Earth lights the hull from outside, brightest at the ship's noon. Aboard, the compass names BOW and STERN. F11's
+card chooses which way the ship points: the disc at the Sun, the bow at the Sun, the floor at the planet, or the same way always.
+
+- Done in the same change: world-frames-and-coordinates.md, ship-generator.md, FEATURES.md.
+- Out of date: any guide or picture that has Earth under the ship's floor, sunlight that crosses the deck once a day, or N, E, S and W aboard;
+  the F11 card's new words in the other languages.
+
+### 2027-01-01, every world has one calendar (docs/design/game-clock.md, "One calendar per world")
+
+A new home begins on today's date, or on the one written beside the other choices on Characters > A new home. The sky, the season, the
+weather and the outdoor crops follow that date; the clock line on the screen shows it instead of "Day 12"; a field crop out of its season
+says on its card when it grows again; the days the game is closed count on it; an admin can set a server's date (Shared world clock, app
+and website). To bring up to date: whatever guide or help says a world begins in spring or shows "Day N" (grep `docs/user`, `data/help`),
+the guide to starting a home (the date it begins), the server owner's guide to the shared world's clock (its date), and the gardening
+guides (a winter start: plant under a roof first; the season's row on a crop's card). The Earth leans by its real tilt since the same
+day: the noon Sun stands low in December and high in June, days are short and long with it, and a solar panel on the ground gives less in
+winter. A guide that calls the days equally long on a planet's ground, or a panel's yield the same all year, is out of date; aboard the
+ship the day is twelve hours all year, as it was.
+
+### 2027-01-01, small windows (branch claude/small-windows)
+- Chat in a narrow window on a computer (under 720 points) shows one column at a time, as on a phone: the messages first, the rooms behind the arrow, the
+  people behind the person sign. "Choose your privacy" is no longer cut off. In the world the needs and the quest stand under the clock and the power.
+- Docs: `docs/user/` on Chat, where it describes three columns.
+
+### 2027-01-01, people shift their weight, Edit look is lit like the place behind it, and no clothes in the colour of skin (branch claude/other-leg)
+What a person sees: everybody who stands, their own figure too, moves their weight to the other leg every 25 to 70 seconds and keeps their
+feet where they are. In Edit look the lamps follow how bright the backdrop is, so the figure is well lit before all of them. People who did
+not choose their clothes never wear a shirt, trousers or a skirt close to the colour of their own skin. Out of date: `docs/FEATURES.md`, the
+lines on ways of standing (one leg for good), on Edit look's lamps and on the colours of clothes. Right already:
+`docs/design/character-animation.md`, `docs/design/bodies-from-bones.md`, `docs/user/creating/characters.md`.
 
 ### 2027-01-01, the ship hangs still on the Maps page (branch claude/still-map)
 - On Maps the whole ship stands still in the view and its rings turn. Before, your home stood still and the ship and the Sun went round it every 97 seconds.
@@ -183,6 +216,14 @@ Shirts, coat and jumper lie better over a large chest, and trousers no longer co
 paragraph "The bodies are MakeHuman's (CC0)" (and the heights in it); `docs/user/creating/characters.md`, the lines on the sliders, on the
 suit under the clothes, on the files of our own (add `swimwear.ron`) and on `clothes`. Right already: `docs/design/bodies-from-bones.md`,
 the finding and the notices.
+
+### 2027-01-01, meadows behind the last gardens, a gate for the hens (branch claude/stream-meadow)
+- A row of the ring kept free for the stream, and the places where a stair or a ramp will come up one day, are open meadows now: tall grass with flowers
+  and a mown way, and people walk over them to the next street. They are in the ship's search as "Meadow" with their address.
+- Every kind of garden has flowers along the line to the garden behind. The line between a garden and its own grass is an oak board in the ground.
+- The hens' run has a garden gate of boards with narrow gaps. "Garden gate" is a new kind of door in the building editor.
+- The station's glass head on the square has glass doors, and they open for everybody who comes near.
+- Docs: `docs/user/creating/ship-and-home.md` (the styles of a door: `gate`; `bare_design` in `data/ship/gen_rules.ron`), any guide with a walk through the gardens.
 
 ### 2027-01-01, room for many people behind one address (branch local/three)
 - Server Settings, Flood defense has a new switch, "Room for many people behind one address", off as shipped: for a server whose people sit

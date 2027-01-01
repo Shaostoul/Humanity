@@ -24,7 +24,7 @@ game's crates may not use it, so nothing running inside the game can reach the k
 - **Size:** 4,022 lines in 10 files, 281 of them in 1 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): none.
 - **May use** (the plan): core, first, protocol, net, gui, dm; through those, also ship, terrain, systems, relay, renderer, art, music, ai-protocol. **Uses today** (references in non-test code): gui 88, core 22, net 12, protocol 7, first 6, renderer 2.
-- **May be used by** (the plan): app, big-part. **Used today by:** nothing.
+- **May be used by** (the plan): app, big-part. **Used today by:** gui 1.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 17 tests, and this runs exactly them, checked against every test's name:
 
@@ -32,7 +32,13 @@ game's crates may not use it, so nothing running inside the game can reach the k
 just test-lib --crate humanity-engine base::
 ```
 
-**Interface:** no other crate references anything in it.
+**Interface: the items other crates reference, most first** (non-test code; a `use a::{x, y}` group counts once, as `a`; an item is a path up to its first capitalised name):
+
+| Item | References | From |
+|---|---:|---|
+| `base::unlock::form` | 1 | gui 1 |
+
+All 1 items shown.
 <!-- end generated -->
 
 ## Rules

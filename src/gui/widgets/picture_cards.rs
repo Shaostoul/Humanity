@@ -92,7 +92,7 @@ fn lay_out(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, least: f32,
             let chose = lively::eased(&ctx, theme, id.with("chosen"), on);
             let painter = ui.painter();
             lively::glow(painter, rect, round, theme.accent(), 16.0, 0.5 * chose);
-            painter.rect_filled(rect, round, theme.list_row_bg().lerp_to_gamma(theme.accent(), 0.10 * chose + 0.05 * under));
+            painter.rect_filled(rect, round, theme.bg_card().lerp_to_gamma(theme.accent(), 0.10 * chose + 0.05 * under));
             let picture = Rect::from_min_size(rect.min, Vec2::new(width, high));
             card.picture.paint(painter, theme, picture, CornerRadius { sw: 0, se: 0, ..round }, 1.0 + 0.06 * under);
             if let Some(p) = ctx.pointer_hover_pos().filter(|_| resp.hovered()) {

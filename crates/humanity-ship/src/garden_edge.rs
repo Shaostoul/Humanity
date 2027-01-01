@@ -31,6 +31,11 @@ fn put_up(s: &OpenSpan) -> bool {
 }
 
 impl HomeStructure {
+    /// Whether it is open ground with lines in it and nothing more: a meadow, which the far pictures draw on the floor alone.
+    pub fn nothing_stands(&self) -> bool {
+        self.walls.is_empty() && self.floors.is_empty() && self.structures.is_empty() && self.open_shell.iter().all(|s| s.height <= 0.0)
+    }
+
     /// Whether its person put a fence round their garden.
     pub fn is_fenced(&self) -> bool {
         self.open_shell.iter().any(put_up)
