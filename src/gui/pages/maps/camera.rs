@@ -19,9 +19,10 @@
 //! recomputed here ("Two truths", section 8 of the design).
 //!
 //! Which way is up (decision 3, accepted 2026-10-20): at ship scale the
-//! camera turns with the ship's own frame, so Earth stays below the ship the
-//! way the residents see it from the deck; by near space it has blended to
-//! the fixed stars (`ship_frame_weight`).
+//! camera turns with the ship's own frame, so the ship lies the same way on the
+//! map at any hour and what is round it is where the residents see it from the deck
+//! (since 2026-12-25 Earth, once round the ship a day); by near space it has blended
+//! to the fixed stars (`ship_frame_weight`).
 //!
 //! Follow (decision 2): anchored on you, the camera keeps its offset from you
 //! however the ship moves. Rotating keeps follow; panning or picking another
@@ -58,11 +59,10 @@ pub const STARS_FRAME_FULL_M: f64 = 2_000_000.0;
 pub const WORLD_LAYER_MAX_M: f64 = 60_000.0;
 /// The opening view: this many ship lengths from the ship's centre.
 pub const OPEN_SHIP_LENGTHS: f64 = 1.5;
-/// The opening view's yaw and pitch in the ship's frame: looking down past
-/// the hull at Earth (a pitch below about -60 degrees keeps Earth's disc,
-/// straight below the ship, inside the 60 degree view).
-pub const OPEN_YAW_RAD: f64 = 20.0 * std::f64::consts::PI / 180.0;
-pub const OPEN_PITCH_RAD: f64 = -68.0 * std::f64::consts::PI / 180.0;
+/// The opening view looks past the hull at Earth, wherever it stands from the ship: this far to one side
+/// of it and this far over it, which keeps its disc inside the 60 degree view and the ship before it.
+pub const OPEN_ASIDE_RAD: f64 = 20.0 * std::f64::consts::PI / 180.0;
+pub const OPEN_OVER_RAD: f64 = 22.0 * std::f64::consts::PI / 180.0;
 /// The far edge of near space (the design's table, section 4): Earth and the
 /// Moon as globes, the ship an icon on its orbit. Beyond it the solar system.
 pub const NEAR_SPACE_MAX_M: f64 = 2.0e9;
@@ -174,6 +174,15 @@ pub fn yaw_pitch_rot(yaw: f64, pitch: f64) -> DQuat {
     DQuat::from_rotation_y(-yaw) * DQuat::from_rotation_x(pitch)
 }
 
+/// The opening view's yaw and pitch in the ship's frame, past the ship at Earth.
+fn opening_look(me: &MapSelf) -> (f64, f64) {
+    let earth = me.ship_rot.inverse() * (-me.ship_pos_m).normalize_or_zero();
+    // Straight under the ship it lies no way round.
+    let round = if earth.x.hypot(earth.z) > 0.1 { earth.x.atan2(-earth.z) } else { 0.0 };
+    let pitch = earth.y.clamp(-1.0, 1.0).asin() + OPEN_OVER_RAD;
+    (round + OPEN_ASIDE_RAD, pitch.clamp(-PITCH_LIMIT_RAD, PITCH_LIMIT_RAD))
+}
+
 /// The camera's pose for one draw: where it looks from and how it is turned,
 /// in the world frame, f64 throughout.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -270,11 +279,12 @@ impl MapCamera {
         match me {
             Some(me) => {
                 let d = if me.aboard { me.ship_length_m() * OPEN_SHIP_LENGTHS } else { 50.0 };
+                let (yaw, pitch) = opening_look(me);
                 *self = Self {
                     anchor: MapAnchor::Me,
                     log_distance: d.clamp(MIN_DISTANCE_M, MAX_DISTANCE_M).ln(),
-                    yaw: OPEN_YAW_RAD,
-                    pitch: OPEN_PITCH_RAD,
+                    yaw,
+                    pitch,
                     frame: MapFrame::Auto,
                     fly: None,
                 };

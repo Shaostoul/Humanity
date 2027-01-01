@@ -49,7 +49,7 @@ fn the_feed_copies_the_frames_pose_and_never_recomputes_it() {
         3600.0,
         86_400.0,
     );
-    let rot = orbit::attitude(&def.attitude, pos, vel);
+    let rot = orbit::attitude_round_earth(&def.attitude, pos, vel, 843_782_400.0);
     let me = build(&inputs(pos, vel, rot));
     assert_eq!(me.ship_pos_m, pos, "the ship's position is the frame's, bit for bit");
     assert_eq!(me.ship_vel_mps, vel);
@@ -132,7 +132,7 @@ fn out_beside_the_ship_you_ride_and_are_not_aboard() {
 fn opening_the_page_frames_you_and_requests_come_after() {
     let def = humanity_ship::station::default_home();
     let (pos, vel) = orbit::propagate(&def.orbit, orbit::MU_EARTH, orbit::REAL_SECONDS_PER_DAY, 0.0, 86_400.0);
-    let rot = orbit::attitude(&def.attitude, pos, vel);
+    let rot = orbit::attitude_round_earth(&def.attitude, pos, vel, 843_782_400.0);
     let mut maps = MapsState::default();
     maps.live = false;
     frame_update(&mut maps, build(&inputs(pos, vel, rot)), false, false);

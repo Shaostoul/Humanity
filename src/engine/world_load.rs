@@ -359,7 +359,11 @@ pub(crate) fn load_world(state: &mut EngineState) {
         let (pos, vel) = (equator * pos, equator * vel);
         state.station_world_pos = pos;
         state.station_world_rot =
-            humanity_ship::station::orbit::attitude(&state.station_def.attitude, pos, vel);
+            humanity_ship::station::orbit::attitude_round_earth(&state.station_def.attitude, pos, vel, state.clock.sim_epoch_s);
+        // The F11 card shows, and turns, what the file says.
+        let w = &mut state.gui_state.world;
+        w.station_points_at = state.station_def.attitude.points_at();
+        [w.station_yaw_deg, w.station_pitch_deg, w.station_roll_deg] = state.station_def.attitude.trim_deg().map(|d| d as f32);
         state.ship_world_pos = pos;
         // The longitude the home hangs over, so its panels, grow lights and
         // crops see the sun the deck sees and the HUD reads the deck's time

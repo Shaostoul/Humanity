@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
+
+What a person sees: the great disc at the ship's stern faces the Sun always, the rings ride in its shade, and Earth goes round the ship once a
+day in place of lying under the floor. Earth lights the hull from outside, brightest at the ship's noon. Aboard, the compass names BOW and STERN. F11's
+card chooses which way the ship points: the disc at the Sun, the bow at the Sun, the floor at the planet, or the same way always.
+
+- Done in the same change: world-frames-and-coordinates.md, ship-generator.md, FEATURES.md.
+- Out of date: any guide or picture that has Earth under the ship's floor, sunlight that crosses the deck once a day, or N, E, S and W aboard;
+  the F11 card's new words in the other languages.
+
 ### 2027-01-01, every world has one calendar (docs/design/game-clock.md, "One calendar per world")
 
 A new home begins on today's date, or on the one written beside the other choices on Characters > A new home. The sky, the season, the
