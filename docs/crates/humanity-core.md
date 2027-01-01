@@ -30,7 +30,7 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
 - **Size:** 34,985 lines in 103 files, 1,981 of them in 9 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 89, `test-support` 19, `wasm` 5.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, art, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 2,072, engine 1,273, systems 649, renderer 214, ship 169, net 128, relay 105, animation 49, terrain 21, base 19, first 7, art 1.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, art, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 2,074, engine 1,281, systems 651, renderer 214, ship 172, net 128, relay 105, animation 49, terrain 21, base 19, first 7, art 1.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 417 tests, and this runs exactly them, checked against every test's name:
 
@@ -42,23 +42,23 @@ just test-lib --crate humanity-core
 
 | Item | References | From |
 |---|---:|---|
-| `i18n::t` | 427 | gui 361, engine 47, net 10, ship 5, base 4 |
-| `i18n` | 387 | gui 332, engine 39, net 15, renderer 1 |
-| `i18n::tf` | 269 | gui 205, engine 38, ship 18, net 7, renderer 1 |
-| `storage::data_dir` | 224 | gui 111, engine 37, systems 28, renderer 21, relay 11, ship 11, net 3, base 1, terrain 1 |
-| `hot_reload::data_store::DataStore` | 196 | systems 109, engine 80, gui 4, net 1, relay 1, ship 1 |
-| `reuse::enabled` | 162 | engine 76, gui 58, renderer 21, systems 4, relay 2, ship 1 |
+| `i18n::t` | 429 | gui 362, engine 47, net 10, ship 6, base 4 |
+| `i18n` | 388 | gui 332, engine 40, net 15, renderer 1 |
+| `i18n::tf` | 270 | gui 205, engine 39, ship 18, net 7, renderer 1 |
+| `storage::data_dir` | 225 | gui 112, engine 37, systems 28, renderer 21, relay 11, ship 11, net 3, base 1, terrain 1 |
+| `hot_reload::data_store::DataStore` | 197 | systems 110, engine 80, gui 4, net 1, relay 1, ship 1 |
+| `reuse::enabled` | 166 | engine 80, gui 58, renderer 21, systems 4, relay 2, ship 1 |
 | `ecs::components` | 107 | systems 71, engine 33, net 1, relay 1, ship 1 |
 | `embedded_data::load_data_or_embedded` | 92 | systems 25, engine 20, renderer 17, gui 15, net 6, relay 4, ship 4, terrain 1 |
 | `text::prefix` | 92 | gui 62, relay 15, net 11, base 2, engine 1, systems 1 |
+| `vertex::Vertex` | 88 | engine 40, ship 24, renderer 22, terrain 2 |
 | `i18n::t_dyn` | 87 | gui 62, engine 17, ship 5, net 1, relay 1, systems 1 |
-| `vertex::Vertex` | 86 | engine 40, renderer 22, ship 22, terrain 2 |
 | `frame_costs::stage` | 84 | engine 45, renderer 19, systems 16, gui 4 |
 | `debug::push_debug` | 79 | gui 44, net 25, engine 10 |
 | `ecs::components::Transform` | 65 | engine 48, systems 14, gui 1, relay 1, ship 1 |
 | `embedded_data::load_text_or_embedded` | 65 | systems 21, gui 20, ship 11, engine 10, renderer 2, relay 1 |
 
-And 485 more items, 2,285 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
+And 485 more items, 2,288 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
 <!-- end generated -->
 
 ## Rules

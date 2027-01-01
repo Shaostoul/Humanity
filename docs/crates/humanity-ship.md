@@ -26,13 +26,13 @@ shared ship's rules are the same on both sides.
   - `feature = "native"`: `crates/humanity-ship/src/finds.rs`
   - `any(test, feature = "test-support")`: `crates/humanity-ship/src/test_homes.rs`
   - `all(test, feature = "native")`: `crates/humanity-ship/src/web_plan_tests.rs`
-- **Size:** 87,805 lines in 178 files, 13,884 of them in 48 test files.
+- **Size:** 90,162 lines in 188 files, 14,405 of them in 52 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 196 of 200.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 19, `test-support` 7.
-- **May use** (the plan): core. **Uses today** (references in non-test code): core 169.
-- **May be used by** (the plan): systems, relay, gui, engine, base, app, big-part. **Used today by:** engine 744, gui 275, relay 93, systems 85.
+- **May use** (the plan): core. **Uses today** (references in non-test code): core 172.
+- **May be used by** (the plan): systems, relay, gui, engine, base, app, big-part. **Used today by:** engine 768, gui 279, relay 93, systems 85.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 877 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 890 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-ship
@@ -42,7 +42,7 @@ just test-lib --crate humanity-ship
 
 | Item | References | From |
 |---|---:|---|
-| `room_types::RoomBounds` | 38 | gui 19, engine 16, systems 3 |
+| `room_types::RoomBounds` | 40 | gui 19, engine 18, systems 3 |
 | `ship_structure::ShipStructure` | 37 | engine 27, gui 4, relay 3, systems 3 |
 | `machines::MachineHome` | 29 | engine 21, gui 4, systems 3, relay 1 |
 | `ship_structure` | 25 | engine 20, gui 2, relay 2, systems 1 |
@@ -50,15 +50,15 @@ just test-lib --crate humanity-ship
 | `machines::PlacedMachine` | 17 | engine 17 |
 | `lock_types::LockState` | 16 | engine 9, gui 7 |
 | `ship_structure::Plot` | 16 | engine 12, gui 4 |
+| `wall_collision::WallSegment` | 15 | engine 15 |
 | `zone_finder::Zones` | 15 | engine 7, gui 5, systems 3 |
-| `wall_collision::WallSegment` | 14 | engine 14 |
 | `machines::ConduitEnd` | 13 | gui 9, engine 4 |
 | `starts` | 13 | relay 7, engine 4, gui 2 |
 | `home_structure::HomeStructure` | 12 | engine 10, gui 2 |
 | `home_structure` | 11 | gui 6, engine 4, systems 1 |
 | `ship_gen` | 11 | engine 7, systems 3, gui 1 |
 
-And 422 more items, 913 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
+And 435 more items, 938 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
 <!-- end generated -->
 
 ## Rules

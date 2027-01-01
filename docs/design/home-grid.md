@@ -1199,6 +1199,9 @@ crosses the whole 14.4 km at 7 m/s:
   the platform is level with it and the track raised to the platform, so nobody meets a step. Where a lift or a stair of the lower zone comes up, the floor over it is
   open by the piece itself (`lifts::floor_openings`), drawn and walked from the same footprint, so no
   file says it twice; the home's floor over its own lift opened the same way.
+- **The line hangs under the deck since 2026-12-31** ([ship-network.md](ship-network.md), rung 1, step 1e): its floor and its platforms are 9 m down, half way down
+  the stop's stair, and the stair goes on to the stop's foot on the lowest floor, which has a door to the yards and halls. There is no closed tunnel
+  any more: under the line the halls' road is open. Where the lines below speak of a tunnel on the lowest floor, this is what stands now.
 - **The first tram: built 2026-12-23** (rung 7a; how it runs is the `tram` row of `data/ways/kinds.ron` since 2026-12-31). One car
   goes there and back under Main Street between three stops: the glass front (pair -16), the town
   centre (pair 0) and the hub end (pair +17), 1,184 and 1,258 m apart. Each end has its stop under a

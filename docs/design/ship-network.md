@@ -178,11 +178,15 @@ file with Notepad, and the ship follows.
 
 | Part | Does |
 |---|---|
-| `crates/humanity-ship/src/ways` (planned), `kinds` and `lay` | Reads the files. Answers "which way is this?", "what is near?", "where does this one meet that one?" |
+| `crates/humanity-ship/src/ways`, `kinds` and `lay` | Reads the files. Answers "which way is this?", "what is near?", "where does this one meet that one?" |
+| its `lowest` and `halls` | The lowest floor as arithmetic (halls, strips, lanes, fire walls and their doors) and as shapes, from `data/ways/halls.ron` |
+| its `walk`, `plan` and `halls/signs` | The way on foot over that floor, what a map draws of it, and its numbers and boards (`data/ways/signs.ron`) |
+| its `carts`, `things` and `cargo` | The carts' rounds by the clock, what stands and moves down there as boxes, and the cargo hall (`data/ways/carts.ron`, `things.ron`, `cargo.ron`) |
 | its `check` | Proves one block and every exception: nothing overlaps, every home reaches a hall and a stop, the clock's crossings are free. Part of `just validate-data`, so a modder hears it in seconds |
 | its `runs` | Today's `tram.rs`, for anything timed: a tram, a cart, a rim car |
 | `route.rs`, as it is | Walks the network's crossings (4,672 a ring) instead of every door of the ship, and the rooms' own floors only inside buildings |
-| `src/engine/ways_look.rs` (planned) | Draws any kind from its kit of parts. Today's `tram_look.rs` is the first kit |
+| `src/engine/ways_look.rs`, `carts.rs`, `cargo_hall.rs` | Draw the halls in sight, the carts near you and the cargo hall; `carts.rs` also lets you ride and makes a cart wait |
+| `crates/humanity-systems/src/parcels.rs`, `src/engine/parcels.rs` | What you ordered from the ship's stores and what you gave back, on its way by cart, kept in your save |
 
 The server has the same crate. It knows where a tram is, as today, and where a road allows a car its speed.
 
@@ -190,7 +194,9 @@ The server has the same crate. It knows where a tram is, as today, and where a r
 
 ### 3.1 The sums
 
-One crate out and one back a week for each home is the fleet study's figure, and the crate is a real one: 600 x 400 x 280 mm.
+One crate out and one back a week for each home is the fleet study's figure, and the crate is a real one: 600 x 400 x 280 mm. The game
+has one a day out and one a day in at each home instead (`crates_a_week` in `data/ways/carts.ron`, 2027-01-01): with the study's figure a hall's
+crane would put one away every 12 minutes, and with this one every 100 seconds, close to the 72 it can do. The table is the study's.
 
 | On one ring | |
 |---|---|
@@ -246,6 +252,24 @@ and home by street or tram.
 **Two things the floor itself decided, 2026-12-31.** The cargo hall was first planned 142 m wide, across two halls. The homes' pods stand in the
 strip between them, so it is one hall's piece. And the tram keeps its one track and one car in rung 1: the platforms stand on one side
 of the line, where the towns' stairs are, and nobody could get on from a second track. It comes in rung 2 with the cars that need it.
+
+**Rung 1 as built.** Checked against the code 2027-01-01.
+
+- **Where.** Home 1's pod opens on its strip, 19 m wide between two halls of 55 m. The carts' round number (8, 0) passes it. The cargo hall is hall 19 (counted
+  from the glass end, as the walls say), the piece of it just before avenue 1: 55 x 47 m beside the hall's road, not the 110 m the plan had. A cart drives
+  in from the lane, stands at its dock, and turns out again.
+- **The cart** comes by every 30 minutes at the same minute, 1 m/s where people walk and faster in the lanes. It stops at a shelf only where a crate comes or
+  goes. Who stands in its way makes it wait, on their own screen; it catches up later.
+- **The cargo hall** keeps 928 crates in one rack and 145 pallets in the other. The crane puts one thing in and takes one out every 72 seconds, and
+  takes the crates off the cart and puts the next ones on it. The lifter does a pallet every 160 seconds. Which thing is where follows from the clock alone.
+- **Your own crates.** With Deliveries on "By cart" ([ship-stores.md](ship-stores.md)), what you take at home comes with the next cart that can still load it, and what you
+  give back stands on your shelf until the cart takes it. The map shows your crate wherever it is.
+- **The tram** hangs 9 m down. Its stop's foot is a room of its own on the lowest floor with a door to the strip.
+- **Directions.** The lowest floor is one place in `route.rs`. A walk over it is worked out (`ways/walk.rs`): the doors nearest to where you are or to where you
+  go, the strips down their middle, the halls beside their road.
+- **Signs.** Each hall's number stands 1.7 m tall on both its walls. Before every avenue a board shows a crate and a tram, each with an arrow.
+- **When the next one comes** is a line on your screen where you stand at a shelf, in the cargo hall or at a tram stop, not a board on the wall.
+- **Still missing:** sounds, and the costs of section 5 measured in the game.
 
 ### Rung 2: the whole ring
 
@@ -334,7 +358,7 @@ With the rung that replaces it, in the same commit, no old name kept:
 | Rung | What goes |
 |---|---|
 | 1a | `data/transportation.ron` (removed), `crates/humanity-systems/src/transportation.rs` (removed) and the `CargoVehicle` part: nothing has ever used them |
-| 1a | `data/ship/streets.ron` (removed), `data/blueprints/road_types.ron`; `trams` and `underside_ways` in `data/ship/gen_rules.ron`; `trams` in `data/ship/shared_places.ron`. Their numbers move into the kinds |
+| 1a | `data/ship/streets.ron` (removed); `trams` and `underside_ways` in `data/ship/gen_rules.ron`; `trams` in `data/ship/shared_places.ron`. Their numbers move into the kinds. (`data/blueprints/road_types.ron` stays: the home editor draws its own roads from it.) |
 | 1a | The home editor's two hand-made graphs for roads and rails. A road in a home becomes a way of a kind, drawn point by point as now |
 | 1e | The tram's closed tunnel on the lowest floor and its platforms there |
 | 3 | Spokes, spoke lifts and the lifts up the edge wall: their rules, parts and looks |
@@ -343,7 +367,7 @@ With the rung that replaces it, in the same commit, no old name kept:
 
 ## 8. Rules that must stay true
 
-1. A way's width, height and speed stand in one place, `data/ways/kinds.ron` (planned).
+1. A way's width, height and speed stand in one place, `data/ways/kinds.ron`.
 2. Nothing timed that is faster than a walk shares a floor with people unless a gate stands between them. A cart among people goes at
    walking pace and waits for them.
 3. No message is ever sent for where a cart or a tram is.
