@@ -20648,6 +20648,7 @@ window.HOS_I18N_EN = {
     },
     "shared": {
       "commons": "Commons",
+      "meadow": "Meadow",
       "park": "Park",
       "ramp": "Ramp down",
       "shaft": "Air shaft",

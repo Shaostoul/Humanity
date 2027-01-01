@@ -13531,6 +13531,20 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
 
+## BUG-NEW-10: Behind some gardens the open field could not be walked on (fixed 2027-01-01)
+
+**Seen:** in the homes at the row kept free for the stream (43 of them on the first ring) a person who walked out of the garden at
+its back was stopped at its edge, with a green field before them and nothing to see that stopped them. Found by the
+session Server and bugs in the first look at the gardens without fences.
+
+**Why:** a walk goes on past a garden's edge only where another place stands beside it. The ring's map has cells where nothing
+is built yet: the rows kept free, and where a stair, a ramp or an air shaft will come up. No place stood there, only the ring's bare
+floor. While every garden had a fence, nobody came that far.
+
+**Fixed:** such a cell among the homes stands as an open meadow now (`data/homes/shipped/meadow.ron`, named by `bare_design` in
+`data/ship/gen_rules.ron`), the way a park does: tall grass with flowers and a mown way across to the next street. Tests:
+`a_body_walks_from_the_last_garden_over_the_meadow`, `something_stands_behind_every_garden` (garden_edge_tests.rs).
+
 ## BUG-NEW-9: Two of the town's people stood in one spot at the top of the station's stair (fixed 2026-12-31)
 
 - **Seen**: `nobody_stands_in_a_wall_or_in_another_person` went red on GitHub with the doors plan's doors in the town ("1126 (errand 4) and 5382

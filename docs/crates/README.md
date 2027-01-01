@@ -21,9 +21,9 @@ happens to the code.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 | Card | Lines | May use | What it is for | Requests |
 |---|---:|---|---|---:|
-| [humanity-core](humanity-core.md) | 34,997 | nothing | The bottom of the stack: the small pieces every other crate leans on. | 0 |
+| [humanity-core](humanity-core.md) | 35,002 | nothing | The bottom of the stack: the small pieces every other crate leans on. | 0 |
 | [humanity-protocol](humanity-protocol.md) | 31,942 | core | What the app and the server must agree on, byte for byte. | 0 |
-| [humanity-ship](humanity-ship.md) | 85,825 | core | The home and the ship as places a person stands in. | 0 |
+| [humanity-ship](humanity-ship.md) | 85,902 | core | The home and the ship as places a person stands in. | 0 |
 | [humanity-terrain](humanity-terrain.md) | 35,380 | core | Planets as shapes and numbers. | 0 |
 | [humanity-systems](humanity-systems.md) | 111,549 | core, ship, terrain | The simulation: what happens in the world, and why. | 0 |
 | [humanity-music](humanity-music.md) | 25,135 | core | The game's own music, composed live, and the ship's hum (docs/design/music.md). | 0 |

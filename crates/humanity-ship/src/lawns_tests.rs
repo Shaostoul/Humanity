@@ -35,6 +35,7 @@ fn every_green_ground_has_its_grass() {
         "lawn_and_beds",
         "mall_arcade",
         "open_grass",
+        "open_meadow",
         "orchard",
         "park_orchard",
         "south_orchard",

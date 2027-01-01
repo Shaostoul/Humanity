@@ -95,6 +95,50 @@ fn a_body_walks_through_two_gardens_to_the_next_street() {
     }
 }
 
+/// NO LINE NOBODY CAN SEE: the garden at the row kept free for the stream ends at a meadow, and somebody walks over it to the next
+/// street and back (until 2027-01-01 nothing stood there, and the walk ended at the garden's edge before an open field).
+#[test]
+fn a_body_walks_from_the_last_garden_over_the_meadow() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-34-2")).expect("the shipped ship assembles");
+    let walls = ship_wall_segments(&ship);
+    let meadow = |p: &Plot| ship.plots.iter().find(|q| q.kind.starts_with("meadow") && (q.origin.0 - p.origin.0 - p.size.0).abs() < 0.01 && (q.origin.2 - p.origin.2).abs() < 0.01);
+    let mut over = 0;
+    for p in homes(&ship) {
+        let Some(q) = meadow(p).filter(|q| q.turned && !p.turned) else { continue };
+        let (a, b) = (at(p, -3.5, 27.5), at(q, -3.5, 27.5));
+        assert!(arrives(a, b, &walls), "from {}'s street over {} to the next: stopped at {:?}", p.id, q.id, walk(a, b, &walls) - a);
+        assert!(arrives(b, a, &walls), "and back");
+        over += 1;
+    }
+    assert!(over >= 2, "{over} homes round r0-34-2 have a meadow behind them");
+}
+
+/// And so behind every home there is: another home, or ground people walk on, or a town centre's place, or the herds' fence.
+#[test]
+fn something_stands_behind_every_garden() {
+    use crate::home_cells::PlotKey;
+    use crate::ship_gen::CellKind;
+    let data = crate::ship_gen::GenData::load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the generator's data");
+    let ship = shipped();
+    let cols = ship.rings[0].cols;
+    let kinds: std::collections::HashMap<(u64, u64), CellKind> = {
+        let order = &data.orders.iter().find(|(id, _)| *id == ship.id).expect("the ship's order").1;
+        crate::ship_gen::generate(&ship.id, order, &data.rules, &data.bow).rings[0].grid.cell_kinds(&data.rules).into_iter().collect()
+    };
+    let stands: std::collections::HashSet<PlotKey> = ship.plots.iter().filter_map(|p| crate::ring_plots::cell_of(&p.id)).collect();
+    let mut meadows = 0;
+    for p in ship.plots.iter().filter(|p| p.kind == "homestead") {
+        let key = PlotKey::of(&p.id).expect("a home names its cell");
+        let cell = (key.row ^ 1, key.column(cols).expect("on the ring"));
+        let behind = kinds[&cell];
+        let held = stands.contains(&PlotKey::at(0, cell.0, cell.1, cols));
+        assert!(held || matches!(behind, CellKind::Centre(_) | CellKind::Grass(_)), "nobody can walk on behind {}, where there is {behind:?}", p.id);
+        meadows += usize::from(matches!(behind, CellKind::Kept(_)));
+    }
+    assert!(meadows >= 30, "{meadows} homes lie at the stream's row");
+}
+
 /// WHOEVER WANTS A FENCE HAS ONE: put round the player's own garden it stops the walk, from the home behind and back.
 #[test]
 fn a_fence_somebody_puts_up_stops_the_walk() {
