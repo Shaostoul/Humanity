@@ -6,7 +6,7 @@
             id: "lab_coat", kind: Clothes, file: "assets/models/characters/coats/lab_coat.bin",
             texture: "assets/models/characters/coats/lab_coat.dds", texture_px: 1024, art_px: 1024, normal_map: false, luma: 0.708,
             colour: (0.698, 0.710, 0.728), roughness: 0.5, alpha: false, two_sided: false,
-            covers: ["torso", "upper_arms", "forearms"], tags: [],
+            covers: ["torso", "upper_arms", "forearms"], tags: ["over_trousers"],
         ),
     ],
 )

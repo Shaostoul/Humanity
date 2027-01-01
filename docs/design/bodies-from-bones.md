@@ -301,7 +301,7 @@ type one (70, 70 cm, 28 in; 34D, or only D), and the body goes there, as near as
 - **For adults only** (`grown_ups`): who looks younger (`player_look::grown_up`) has no chest sliders on the page, and a look that carries them
   all the same is drawn without them.
 
-### A lab coat (made 2026-12-31, drawn outside the game, not seen in it yet)
+### A lab coat (made 2026-12-31, seen in the game 2027-01-01)
 
 White cotton to the middle of the thigh: `scripts/gen-coat.js`, its cut in `scripts/lib/coat-shape.js`, its row in `data/characters/coats.ron`.
 6,808 points, 13,108 triangles, one picture of 1024.
@@ -313,9 +313,13 @@ White cotton to the middle of the thigh: `scripts/gen-coat.js`, its cut in `scri
   under row the outline a string would take round it, a little wider below, with soft flutes.
 - **Sewn on it:** a strip with six buttons, a collar that stands, two pockets and one on the chest with a pen in it, a half belt with two
   buttons behind. Each is held to the coat by one hidden face, so it is one piece of cloth for what moves it (`round_both_legs`).
-- It covers the trunk and the arms only, so any trousers go under it; what it is worn with stays as chosen.
+- It covers the trunk and the arms only, so any trousers go under it; what it is worn with stays as chosen. Loose ones stand further off the
+  hips than it was cut for (khakis 26 mm), so by its row's tag `over_trousers` it is laid over them (`over_trousers` in `look.rs`).
+- **Each point of its trunk goes with the body some centimetres round it** (`GOES_WITH`), not with the one point under it. Every figure
+  sets the base mesh's points a little otherwise, and sewn to them singly the cloth kept a fold under a man's chest and a ring at its tips,
+  5 mm off a smooth curve (2027-01-01; now 1.4).
 
-### A wool sweater (made 2026-12-31, drawn outside the game, not seen in it yet)
+### A wool sweater (made 2026-12-31, seen in the game 2027-01-01)
 
 Cream wool to the hips: `scripts/gen-sweater.js`, its row in `data/characters/knits.ron`. It is the lab coat's cut with other numbers (`CUT`:
 how far down, how loose, the collar, and a ribbed band that draws it in at the hem and the cuffs), so the next jumper or cardigan is a file of
@@ -326,7 +330,7 @@ A **wool hat** goes with it (`wool_hat` in `scripts/lib/hat-shape.js`, made by `
 ball of wool, its knitting from the same paint (`scripts/lib/knit-paint.js`). With every slider of the head at both ends no place of the head
 comes through it. Hair lies flat under it, as under the cap.
 
-### A pleated skirt (made 2026-12-31, drawn outside the game, not seen in it yet)
+### A pleated skirt (made 2026-12-31, seen in the game 2027-01-01)
 
 Checked wool to the knee: `scripts/gen-skirt.js`, its shape `pleated` in `scripts/lib/coat-shape.js`, its row in `data/characters/skirts.ron`. A band
 round the waist, and from it 24 folds over the furthest place of hips and thighs, wider toward the hem. The rows below the band hang on MakeHuman's

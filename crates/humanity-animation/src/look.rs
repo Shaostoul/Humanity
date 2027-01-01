@@ -1550,6 +1550,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             *pts = points.iter().map(|p| p.to_array()).collect();
         }
     }
+    over_trousers(look, inputs.garments, &mut placed, &arm_joints(&skeleton, humanoid));
     over_a_skirt(look, inputs.garments, &mut placed);
     // THE SPACE SUIT'S FIT (`layers::Net`, before anything is laid over it): from skin-tight to standing across
     // the body's hollows. Other clothes press it onto the body: it stays tight in the regions they cover.
@@ -2589,6 +2590,29 @@ fn put_on_plates(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton
                 parts.push(Part::Ply(l, k));
             }
         }
+    }
+}
+
+/// A COAT OR A JUMPER LIES OVER TROUSERS (tag `over_trousers`; `over_skirt::over`): it is cut to hang over the body, and loose trousers stood
+/// out through a lab coat at the hips, khakis by 26 mm (seen 2027-01-01).
+fn over_trousers(look: &LookLibrary, garments: &[usize], placed: &mut [Vec<[f32; 3]>], arms: &[bool]) {
+    let worn = |i: usize| garments.get(i).and_then(|&g| look.garments.get(g));
+    let tops: Vec<usize> = (0..placed.len()).filter(|&i| worn(i).is_some_and(|g| g.def.tags.iter().any(|t| t == "over_trousers"))).collect();
+    if tops.is_empty() {
+        return;
+    }
+    let trousers: Vec<Vec3> = (0..placed.len())
+        .filter(|i| !tops.contains(i))
+        .filter_map(|i| worn(i).filter(|g| g.def.kind == GarmentKind::Clothes && !g.skin_tight()).map(|g| (i, g)))
+        .flat_map(|(i, g)| g.data.indices[g.data.legs_from..].iter().map(move |&d| (i, g.data.drawn[d as usize].0 as usize)))
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .map(|(i, v)| Vec3::from(placed[i][v]))
+        .collect();
+    for i in tops {
+        let Some(top) = worn(i) else { continue };
+        let trunk: Vec<f32> = top.data.skin.iter().map(|(j, w)| 1.0 - (0..4).filter(|&k| arms.get(j[k] as usize) == Some(&true)).map(|k| w[k] as f32 / 65535.0).sum::<f32>()).collect();
+        crate::over_skirt::over(&trousers, &mut placed[i], &trunk);
     }
 }
 

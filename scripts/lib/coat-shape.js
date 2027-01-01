@@ -11,6 +11,8 @@ const { clamp, smooth, lerp } = P;
 const WAIST = 1.000, HEM = 0.575, AXIS = 0.035;
 /** How far it stands off the body at the least: the trunk, a sleeve. */
 const EASE = { trunk: 0.014, sleeve: 0.0115 };
+/** How many points on, each way, a point of the trunk takes its hold from (half a step to its neighbours each time). */
+const GOES_WITH = 6;
 const SKIRT_ROWS = 20, COLLAR_ROWS = [[0.000, 0.0042], [0.010, 0.0048], [0.021, 0.0056], [0.031, 0.0064], [0.0335, 0.0054], [0.0325, 0.0042], [0.020, 0.0034]];
 /** MakeHuman's "helper-skirt" in its base.obj: a skirt nobody sees, from the waist to the ankles. */
 const SKIRT = [18002, 18721];
@@ -100,6 +102,18 @@ function make(src, cut_as = COAT) {
     return fold ? add(p, mul(P.over(arms, p).n, fold)) : p;
   });
   at.forEach((p, v) => { points[v].p = p; });
+  // Each point of the trunk goes with the body round it, some centimetres across, and not with the one point under it: every figure sets
+  // those a little otherwise, and the base mesh's own small shape stayed in the cloth, as a fold under a man's chest and a ring at its
+  // tips (5 mm off a smooth curve, seen 2027-01-01). The neck's edge, the waist's and the sleeves keep their own.
+  let rows = points.map((q) => q.w);
+  for (let pass = 0; pass < GOES_WITH; pass++) rows = rows.map((w, v) => {
+    const k = beside.has(v) ? 0 : 0.5 * (1 - armish[v]);
+    return k ? S.combine([[{ w, d: [0, 0, 0] }, 1 - k], ...[...near[v]].map((o) => [{ w: rows[o], d: [0, 0, 0] }, k / near[v].size])]).w : w;
+  });
+  rows.forEach((w, v) => {
+    const kept = [...w].filter(([, x]) => x > 0.004), all = kept.reduce((t, [, x]) => t + x, 0);
+    points[v].w = new Map(kept.map(([b, x]) => [b, x / all]));
+  });
 
   // ── The skirt: row under row from the waist's loop, over MakeHuman's own ──
   const hidden = []; for (let v = SKIRT[0]; v <= SKIRT[1]; v++) hidden.push({ v, p: X[v], n: [0, 1, 0] });

@@ -2,6 +2,8 @@
 //! hem: under a lab coat it stood up to 5 cm outside it (measured 2026-12-31). A real coat opens a little there and holds the pleats
 //! together, so here the top goes out by at most `OUT_M` and the skirt gives way for the rest; below the top's hem it opens again.
 //!
+//! Trousers under a coat or a jumper (`over`) give no way: the top goes out round them as far as they stand, loose khakis by 26 mm.
+//!
 //! Both are measured round the skirt's middle, by turn and height, against the ROUND outside of the skirt and not its nearest fold: the
 //! side of a pleat faces along the cloth, and a coat pushed off it went sideways.
 
@@ -19,6 +21,8 @@ const LAYERS_M: ([f32; 2], [f32; 2]) = ([-0.020, 0.012], [0.004, 0.012]);
 /// bodies as made came through the skirt pressed in under a lab coat (by 4 to 12 mm at 2 cm).
 const OUT_M: f32 = 0.030;
 const FADES_M: f32 = 0.04;
+/// The furthest it goes out round trousers, metres.
+const OUT_ROUND_TROUSERS_M: f32 = 0.05;
 /// Over how much height a skirt opens again below the top's hem, metres.
 const OPENS_M: f32 = 0.05;
 
@@ -81,37 +85,61 @@ fn round_it(turns: i32, rows: i32) -> impl Iterator<Item = (i32, i32)> {
     (-turns..=turns).flat_map(move |a| (-rows..=rows).map(move |b| (a, b)))
 }
 
-/// Lays `tops` (points and triangles) over `skirt`, moving both.
-pub(crate) fn share(skirt: &mut [[f32; 3]], tops: &mut [(&mut Vec<[f32; 3]>, &[[u32; 3]])]) {
-    let mut cloth: Vec<Vec3> = skirt.iter().map(|&p| Vec3::from(p)).collect();
+/// The round outside of what is under a top, the furthest of its points carried over its pleats and then evened, and its top; `None` for
+/// what is no garment's size.
+fn outside_of(cloth: &[Vec3]) -> Option<(Round, f32)> {
     let (low, top) = cloth.iter().fold((f32::MAX, f32::MIN), |(l, t), p| (l.min(p.y), t.max(p.y)));
     if cloth.is_empty() || !(0.01..3.0).contains(&(top - low)) {
-        return;
+        return None;
     }
     let like = (cloth.iter().sum::<Vec3>() / cloth.len() as f32, low, ((top - low) / RISE_M).ceil() as usize + 1);
-    // The skirt's round outside: the furthest of its points, carried over its pleats, then evened.
     let mut outside = Round::new(like, 0.0);
-    for &p in &cloth {
+    for &p in cloth {
         if let Some((k, far)) = outside.cell(p) {
             outside.of[k] = outside.of[k].max(far);
         }
     }
     outside.each(|r, i, j| round_it(PLEAT, 1).map(|(a, b)| r.at(i + a, j + b)).fold(0.0, f32::max));
     (0..2).for_each(|_| outside.each(Round::even));
+    Some((outside, top))
+}
+
+/// Moves a top's points out over `outside`, which ends at `top`, by at most `out_m`; the lowest it moved.
+fn lay_over(points: &mut [[f32; 3]], outside: &Round, top: f32, out_m: f32) -> f32 {
     let ([from, to], [least, most]) = LAYERS_M;
-    for (points, faces) in tops.iter_mut() {
-        let mut hem = f32::MAX;
-        for p in points.iter_mut() {
-            let was = Vec3::from(*p);
-            let beside = 1.0 - ((was.y - top).max(low - was.y) / FADES_M).clamp(0.0, 1.0);
-            let (turn, row, far) = outside.place(was);
-            let high = far - outside.read(turn, row);
-            if beside > 0.0 && high < to && far > 1.0e-4 {
-                let lies = least + (most - least) * ((high - from) / (to - from)).clamp(0.0, 1.0);
-                *p = outside.out(was, (far + (lies - high).min(OUT_M) * beside) / far).to_array();
-                hem = hem.min(was.y);
-            }
+    let mut hem = f32::MAX;
+    for p in points.iter_mut() {
+        let was = Vec3::from(*p);
+        let beside = 1.0 - ((was.y - top).max(outside.low - was.y) / FADES_M).clamp(0.0, 1.0);
+        let (turn, row, far) = outside.place(was);
+        let high = far - outside.read(turn, row);
+        if beside > 0.0 && high < to && far > 1.0e-4 {
+            let lies = least + (most - least) * ((high - from) / (to - from)).clamp(0.0, 1.0);
+            *p = outside.out(was, (far + (lies - high).min(out_m) * beside) / far).to_array();
+            hem = hem.min(was.y);
         }
+    }
+    hem
+}
+
+/// Lays `top` over trousers (their points), which stay as they are. `trunk`: how much of each of its points is not a sleeve's.
+pub(crate) fn over(trousers: &[Vec3], top: &mut [[f32; 3]], trunk: &[f32]) {
+    let Some((outside, band)) = outside_of(trousers) else { return };
+    let was = top.to_vec();
+    lay_over(top, &outside, band, OUT_ROUND_TROUSERS_M);
+    for ((p, was), &k) in top.iter_mut().zip(was).zip(trunk) {
+        *p = Vec3::from(was).lerp(Vec3::from(*p), k).to_array();
+    }
+}
+
+/// Lays `tops` (points and triangles) over `skirt`, moving both.
+pub(crate) fn share(skirt: &mut [[f32; 3]], tops: &mut [(&mut Vec<[f32; 3]>, &[[u32; 3]])]) {
+    let mut cloth: Vec<Vec3> = skirt.iter().map(|&p| Vec3::from(p)).collect();
+    let Some((outside, top)) = outside_of(&cloth) else { return };
+    let (low, like) = (outside.low, (outside.middle, outside.low, outside.rows));
+    let least = LAYERS_M.1[0];
+    for (points, faces) in tops.iter_mut() {
+        let hem = lay_over(points, &outside, top, OUT_M);
         // What the top leaves the skirt: the nearest of its cloth, each face tried every centimetre or so.
         let mut room = Round::new(like, f32::MAX);
         for face in faces.iter() {

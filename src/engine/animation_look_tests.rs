@@ -2382,14 +2382,16 @@ fn painted_clothes_meet_in_an_even_line() {
 
 /// WHAT IS WORN ABOVE LIES OVER A SKIRT: seen from outside, at every point of the skirt beside a sweater or a lab coat, that is the outer
 /// of the two (2026-12-31: before `look::over_a_skirt` the skirt came through by 11 mm at a sweater's hem and by 13 mm at a coat's back).
+/// And over trousers (2027-01-01: loose khakis stood 26 mm out through the coat at the hips, before `look::over_trousers`).
 #[test]
-fn a_top_lies_over_a_skirt() {
+fn a_top_lies_over_a_skirt_and_over_trousers() {
     let lib = read_library(&repo_data()).unwrap();
     let mut fails = Vec::new();
     for choice in ["female", "male"] {
         let bi = body_index(&lib, choice);
-        for top in ["wool_sweater", "lab_coat"] {
-            let worn = garments(&lib, &["skinsuit", top, "pleated_skirt"]);
+        let trousers: &[&str] = if choice == "female" { &["female_casualsuit01:legs"] } else { &["male_elegantsuit01:legs", "male_casualsuit06:legs"] };
+        for (top, lower) in ["wool_sweater", "lab_coat"].into_iter().flat_map(|t| ["pleated_skirt"].iter().chain(trousers).map(move |l| (t, *l))) {
+            let worn = garments(&lib, &["skinsuit", top, lower]);
             let m = build(&lib, bi, &Default::default(), &worn, true, true);
             let of = |g: usize| -> Vec<[Vec3; 3]> {
                 let parts = m.parts.iter().zip(&m.model.primitives).filter(move |(part, _)| matches!(**part, Part::Garment(k) | Part::Legs(k) if k == g));
@@ -2397,7 +2399,7 @@ fn a_top_lies_over_a_skirt() {
             };
             let (over, skirt) = (of(worn[1]), of(worn[2]));
             let points: Vec<Vec3> = skirt.iter().flatten().copied().collect();
-            assert!(!over.is_empty() && !points.is_empty(), "{choice}: {top} and the skirt are drawn");
+            assert!(!over.is_empty() && !points.is_empty(), "{choice}: {top} and {lower} are drawn");
             let middle = points.iter().sum::<Vec3>() / points.len() as f32;
             // How far out a garment is on the level line from the middle through `p`, looked for up to 6 cm beyond it (not at a hand or a sleeve).
             let out = |tris: &[[Vec3; 3]], p: Vec3| {
@@ -2423,9 +2425,9 @@ fn a_top_lies_over_a_skirt() {
                     }
                 }
             }
-            eprintln!("{choice}, {top}: {beside} points of the skirt beside it, {:.1} mm outside it at worst, at {at}", worst * 1000.0);
+            eprintln!("{choice}, {top}: {beside} points of {lower} beside it, {:.1} mm outside it at worst, at {at}", worst * 1000.0);
             if beside < 100 || worst > 0.004 {
-                fails.push(format!("{choice}, {top}: {beside} points beside it, {:.1} mm outside it at {at}", worst * 1000.0));
+                fails.push(format!("{choice}, {top}: {beside} points of {lower} beside it, {:.1} mm outside it at {at}", worst * 1000.0));
             }
         }
     }
