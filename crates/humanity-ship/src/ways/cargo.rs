@@ -238,6 +238,11 @@ impl Store {
         (0..l.2).flat_map(|v| (0..c.2).flat_map(move |h| self.racks.iter().map(move |x| Vec3::new(*x, l.0 + l.1 * v as f32, c.0 + c.1 * h as f32)))).collect()
     }
 
+    /// How many things stand in its racks.
+    pub fn holds(&self) -> i64 {
+        self.kept(self.places().len())
+    }
+
     /// Which column a place is in, by its place in the list.
     pub fn column(&self, place: usize) -> u32 {
         (place / self.racks.len().max(1)) as u32 % self.columns.2.max(1)

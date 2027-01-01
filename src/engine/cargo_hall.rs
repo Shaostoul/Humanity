@@ -9,7 +9,7 @@
 use glam::Vec3;
 use humanity_ship::wall_collision::WallSegment;
 use humanity_ship::ways::cargo::{Asks, Cargo, Store, Work};
-use humanity_ship::ways::carts::{Moving, Round};
+use humanity_ship::ways::carts::{Moving, Round, Which};
 use humanity_ship::ways::halls::{self, Halls};
 use humanity_ship::ways::lowest::Lowest;
 use humanity_ship::ways::things;
@@ -49,6 +49,18 @@ impl CargoHall {
     /// The round whose cart stands here between two of them.
     pub(crate) fn round(&mut self, moving: &Moving, low: &Lowest) -> Option<&Round> {
         self.round.get_or_insert_with(|| moving.cargo.serves(&moving.carts, low)).as_ref()
+    }
+
+    /// The same, where it has been looked for.
+    pub(crate) fn served(&self) -> Option<&Round> {
+        self.round.as_ref().and_then(Option::as_ref)
+    }
+
+    /// The crates of the player's own that go with `which`.
+    pub(crate) fn yours(&mut self, which: Which, own: &[(i64, usize, bool)]) {
+        if let Some(r) = self.round.as_mut().and_then(Option::as_mut).filter(|r| r.which == which) {
+            r.own = own.to_vec();
+        }
     }
 
     /// Everything it was made of goes back.

@@ -65,6 +65,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         .open(&mut open)
         .show_fitted(ctx, |ui| {
             ui.label(RichText::new(t("ship_stores.about")).size(theme.font_size_small).color(theme.text_muted()));
+            if let Some(s) = state.acting.stores_cart_s {
+                ui.label(RichText::new(tf("ship_stores.by_cart", &[("time", &humanity_systems::parcels::minutes(s))])).size(theme.font_size_small).color(theme.text_secondary()));
+            }
             if !state.acting.stores_status.is_empty() {
                 ui.label(RichText::new(&state.acting.stores_status).size(theme.font_size_small).color(theme.text_secondary()));
             }

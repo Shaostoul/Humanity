@@ -265,9 +265,12 @@ pub(crate) fn run(state: &mut EngineState) {
         let said = crate::engine::stock_piles::give_to_the_yard(&state.game_world.world, &mut state.data_store, &mut state.gui_state.build.placed_items, grams);
         humanity_systems::notices::reply(&state.data_store, said.unwrap_or_else(|why| why));
     }
-    // What was pressed there: out of the stores into the backpack, or back.
+    // What the cart brought, and when it comes next (engine/parcels.rs).
+    crate::engine::parcels::tick(state);
+    // What was pressed there: out of the stores into the backpack, or onto the next cart; or back.
     let (taken, given) = (state.gui_state.acting.pending_stores_take.take(), state.gui_state.acting.pending_stores_give.take());
     if taken.is_some() || given.is_some() {
+        let (by_cart, next_cart, now) = (crate::engine::parcels::by_cart(state), crate::engine::parcels::next_cart(state), state.trams.now_s());
         let player = state.game_world.world.query::<(hecs::Entity, &Controllable)>().iter().map(|(e, _)| e).next();
         let said = match (player.map(|e| state.game_world.world.get::<&mut Inventory>(e)), state.data_store.get::<ItemRegistry>("item_registry")) {
             (Some(Ok(mut inv)), Some(items)) => {
@@ -276,10 +279,19 @@ pub(crate) fn run(state: &mut EngineState) {
                     let stores = state.data_store.get::<humanity_systems::stores::Stores>(humanity_systems::stores::KEY).unwrap_or(&nothing);
                     // Aboard with the home here, its freight door takes what the pack cannot.
                     let door = humanity_systems::crafting::home_store::HomeStore::here(&state.data_store).door(&state.data_store);
-                    humanity_systems::stores::take(&mut inv, stores, items, &id, qty, door)
+                    match by_cart {
+                        Some(at_s) => humanity_systems::parcels::order(&state.data_store, stores, items, &id, qty, now, at_s),
+                        None => humanity_systems::stores::take(&mut inv, stores, items, &id, qty, door),
+                    }
                 } else {
                     let (id, qty, grade) = given.unwrap_or_default();
-                    humanity_systems::stores::give_back(&mut inv, items, &id, qty, grade)
+                    let said = humanity_systems::stores::give_back(&mut inv, items, &id, qty, grade);
+                    // At home it stands on the shelf by the roller door until the cart takes it along.
+                    let at_home = humanity_systems::crafting::home_store::HomeStore::here(&state.data_store).reachable();
+                    if let Some(at_s) = next_cart.filter(|_| at_home && said.is_ok()) {
+                        humanity_systems::parcels::send(&state.data_store, at_s);
+                    }
+                    said
                 }
             }
             _ => Err(humanity_core::i18n::t("inventory.wear.no_inventory").to_string()),

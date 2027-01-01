@@ -20,6 +20,7 @@ use humanity_ship::ways::halls::{self, Halls};
 use humanity_ship::ways::lowest::Lowest;
 
 use crate::engine::cargo_hall::{self, CargoHall, Piece};
+use crate::engine::parcels::{self, Yours};
 use crate::engine::state::EngineState;
 use crate::engine::ways_look::{self, SEEN_FROM_M};
 use crate::renderer::light::RoomLight;
@@ -49,6 +50,8 @@ pub(crate) struct CartsAboard {
     drawn_of: Option<(Arc<Moving>, Arc<Halls>)>,
     /// The cargo hall, where one of them stands between two rounds.
     hall: CargoHall,
+    /// The round that goes by the home's own shelf (parcels.rs).
+    pub(crate) yours: Option<Yours>,
 }
 
 /// One of them, as this screen has it.
@@ -152,6 +155,15 @@ pub(crate) fn tick(state: &mut EngineState) {
     let build = &state.gui_state.build;
     let here = state.camera.mode.walks_body() && !build.construction_active && !build.showroom_active && !state.controller.fly_mode;
     state.carts.step(&low, &moving, eye, &people, now, dt);
+    // Your own crates are on your own round, for you to see.
+    if let Some(which) = parcels::yours(state).map(|y| y.round.which) {
+        let own = parcels::own_crates(state);
+        state.carts.near.iter_mut().filter(|n| n.round.which == which).for_each(|n| n.round.own.clone_from(&own));
+        state.carts.hall.yours(which, &own);
+    }
+    if state.gui_state.world.ride_card.is_none() {
+        state.gui_state.world.ride_card = card(state, &moving, &low, feet, now);
+    }
     let Some((to, turned)) = here.then(|| state.carts.carry(&moving.carts, feet)).flatten() else { return };
     let moved = to - feet;
     state.camera.position += moved;
@@ -161,6 +173,56 @@ pub(crate) fn tick(state: &mut EngineState) {
     // They look the way they looked on the cart, and did not walk this.
     state.camera.yaw -= turned;
     state.prev_stride_cam += moved;
+}
+
+/// THE CARD where the room's would be (hud.rs): on a cart, where it goes; at a shelf, when the cart comes by; in the cargo hall, what it is.
+fn card(state: &EngineState, moving: &Moving, low: &Lowest, feet: Vec3, now: f64) -> Option<humanity_ship::room_types::RoomBounds> {
+    use crate::gui::pages::music::transport::time_words;
+    use humanity_core::i18n::{t, tf};
+    let made = |id: &str, name: &str, purpose: String, lines: Vec<String>| {
+        Some(humanity_ship::room_types::RoomBounds {
+            id: id.to_string(),
+            room_type: String::new(),
+            min: feet,
+            max: feet,
+            display_name: name.to_string(),
+            purpose,
+            actions: lines,
+            action_pages: Vec::new(),
+            access: String::new(),
+            fill: None,
+        })
+    };
+    let c = &moving.carts;
+    let hall = state.carts.hall.served();
+    let on = state.carts.near.iter().find(|n| n.parts.iter().zip(&c.train).any(|(p, r)| on_deck(r, Quat::from_rotation_y(-p.yaw) * (feet - p.at))));
+    if let Some(n) = on {
+        let ends = n.round.every_s() - n.now_s.rem_euclid(n.round.every_s());
+        let ends = time_words((ends - (n.round.every_s() - n.round.busy_s())).max(0.0).ceil());
+        let to = if hall.is_some_and(|r| r.which == n.round.which) { "carts.ride_to_hall" } else { "carts.ride_to_charger" };
+        return made("cart", t("carts.cart"), tf("carts.ride", &[("speed", &format!("{:.0}", c.running.speed_m_s * 3.6))]), vec![tf(to, &[("time", &ends)])]);
+    }
+    let shelf = c.shelves_near(low, feet, 3.0).into_iter().min_by(|a, b| middle(a.2).distance_squared(feet).total_cmp(&middle(b.2).distance_squared(feet)));
+    if let Some((row, plate, ..)) = shelf {
+        let at = |r: &Round| r.stops.iter().position(|s| (s.row, s.plate) == (row, low.floor.nearest(plate)));
+        let (n, stop) = state.carts.near.iter().find_map(|n| at(&n.round).map(|k| (n, k)))?;
+        let wait = n.round.until(stop, n.now_s);
+        let when = if wait <= 0.0 { t("carts.here").to_string() } else { tf("carts.comes", &[("time", &time_words(wait.ceil()))]) };
+        let yours = state.carts.yours.as_ref().is_some_and(|y| (y.round.which, y.stop) == (n.round.which, stop));
+        return made("cart-shelf", t(if yours { "carts.your_shelf" } else { "carts.shelf" }), t("carts.shelf_about").to_string(), vec![when]);
+    }
+    let corner = moving.cargo.corner(low);
+    let (d, wide) = (feet - corner, (low.halls[low.middle_hall][1] - low.halls[low.middle_hall][0]) as f32);
+    if (0.0..wide).contains(&d.x) && (2.0..53.0).contains(&d.z) {
+        let crane = moving.cargo.at_dock()?;
+        let lines = hall.map(|r| tf("carts.hall_cart", &[("time", &time_words(r.docks_in(now).ceil()))]));
+        return made("cargo-hall", t("carts.hall"), tf("carts.hall_about", &[("n", &crane.holds())]), lines.into_iter().collect());
+    }
+    None
+}
+
+fn middle((lo, hi): (Vec3, Vec3)) -> Vec3 {
+    (lo + hi) * 0.5
 }
 
 impl CartsAboard {
@@ -180,6 +242,7 @@ impl CartsAboard {
         });
         if !same {
             self.of = Some((moving.clone(), low.clone()));
+            self.yours = None;
         }
         for which in want {
             if self.near.iter().all(|n| n.round.which != which) {

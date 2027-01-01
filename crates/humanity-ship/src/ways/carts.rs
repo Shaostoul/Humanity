@@ -426,6 +426,27 @@ impl Round {
         CartAt { along_m: self.long_m, speed_m_s: 0.0, stands: None }
     }
 
+    pub fn every_s(&self) -> f64 {
+        self.every_s
+    }
+
+    /// How long until it stands at its dock, or its charger: 0 while it does.
+    pub fn docks_in(&self, now_s: f64) -> f64 {
+        (self.busy_s() - now_s.rem_euclid(self.every_s)).max(0.0)
+    }
+
+    /// Which of its rounds the moment `s` is in.
+    pub fn number(&self, s: f64) -> i64 {
+        s.div_euclid(self.every_s) as i64
+    }
+
+    /// The next moment after `now_s` that a crate has been handed over at stop `k`. One that is being handed over as you ask has gone.
+    pub fn hands_over(&self, k: usize, now_s: f64) -> f64 {
+        let at = self.stops[k].comes_s + HAND_S.0 + HAND_S.1;
+        let n = ((now_s - at + HAND_S.1) / self.every_s).floor() + 1.0;
+        n * self.every_s + at
+    }
+
     /// Seconds from `now_s` until it stands at stop `k`: 0 while it does.
     pub fn until(&self, k: usize, now_s: f64) -> f64 {
         let comes = self.stops[k].comes_s;
@@ -451,6 +472,11 @@ impl Round {
             }
         }
         out
+    }
+
+    /// The place on the cart of the crate that goes to or from `stop` on round `n`.
+    pub fn held(&self, n: i64, stop: usize, comes: bool) -> Option<usize> {
+        self.carries(n).into_iter().find(|c| (c.0, c.1) == (stop, comes)).map(|c| c.2)
     }
 
     fn phase(&self, n: i64, s: &Stop) -> i64 {
@@ -489,9 +515,11 @@ impl Round {
             } else {
                 None
             };
-            let Some((n, comes)) = waits else { continue };
-            let held = self.carries(n).into_iter().find(|c| (c.0, c.1) == (stop, comes)).map(|c| c.2);
-            out.extend(held.map(|hold| Seen { stop, over: 1.0, hold, on_shelf: on_shelf(hold) }));
+            let Some((m, comes)) = waits else { continue };
+            out.extend(self.held(m, stop, comes).map(|hold| Seen { stop, over: 1.0, hold, on_shelf: on_shelf(hold) }));
+        }
+        for &(m, stop, comes) in self.own.iter().filter(|(m, _, comes)| if *comes { *m < n && n <= *m + stays } else { *m > n }) {
+            out.extend(self.held(m, stop, comes).map(|hold| Seen { stop, over: 1.0, hold, on_shelf: on_shelf(hold) }));
         }
         out
     }

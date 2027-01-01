@@ -1026,8 +1026,8 @@ pub fn draw(
             // before BUG-236 the card's lines showed past the panel's edge.
             if !state.chat.chat_input_active {
                 let current_room_info = room_card_at(&state.world.room_bounds, state.build.ship_zones(), &state.prefs.keybinds, cam_pos);
-                // In a tram or on its platform, where it goes and when (engine/trams.rs).
-                if let Some(room) = state.world.tram_card.as_ref().or(current_room_info.as_deref()) {
+                // In a tram or on its platform, where it goes and when (engine/trams.rs); and the same by the carts (engine/carts.rs).
+                if let Some(room) = state.world.ride_card.as_ref().or(current_room_info.as_deref()) {
                     let base = Pos2::new(screen.left() + ROOM_CARD_X, room_card_base(screen, feed_block));
                     paint_room_card(painter, theme, room, base);
                 }

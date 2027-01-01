@@ -256,6 +256,7 @@ pub fn fresh_save(data_dir: &Path, starts: &Starts, start: &str, household: &str
     save.mining_craft = None;
     save.hauler_share = Default::default();
     save.yard_given_t = 0.0;
+    save.parcels = Default::default();
     save.keep_mining = None;
     save.machine_parts_kept = Default::default();
     save.machine_settings = Vec::new();

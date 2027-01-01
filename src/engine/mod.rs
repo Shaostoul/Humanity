@@ -411,6 +411,8 @@ pub mod tram_look;
 pub mod trams;
 /// The carts that go round the homes' pods under the deck: waiting for people, carrying one, their shelves and crates.
 pub mod carts;
+/// What comes to your own shelf with the cart, and goes with it.
+pub mod parcels;
 /// The cargo hall under the town: its racks, its crane and its lifter, drawn by the clock.
 pub mod cargo_hall;
 pub mod ways_look;

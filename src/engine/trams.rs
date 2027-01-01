@@ -146,7 +146,7 @@ pub(crate) fn tick(state: &mut EngineState) {
         }
         None => (None, None, None),
     };
-    state.gui_state.world.tram_card = card;
+    state.gui_state.world.ride_card = card;
     if sets_off(state.gui_state.world.in_tram, aboard) {
         state.gui_state.player.quest_acts.push(humanity_systems::quests::ACT_TRAM);
     }
