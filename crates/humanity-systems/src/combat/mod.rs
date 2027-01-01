@@ -19,6 +19,8 @@ pub mod places;
 pub mod shot;
 /// The wall between the sides: a shot from the guns side ends at the line (combat-on-two-rings.md P3).
 pub mod wall;
+/// How each gun behaves: rounds a minute, magazine, reload, spread and kick (combat-on-two-rings.md R1).
+pub mod shots;
 
 use rand::RngExt;
 
