@@ -3952,7 +3952,7 @@ pub(crate) fn render_door_panels(
                 });
             }
             if let Some(c) = clamped {
-                pressure_door_parts(state.gpu.as_mut().map(|g| &mut g.renderer), &mut state.door_leaf_mats, &mut state.door_wheel_meshes, (p, open, c), (pos, rot), (mesh, slab_mat), opaque);
+                pressure_door_parts(state.gpu.as_mut().map(|g| &mut *g.renderer), &mut state.door_leaf_mats, &mut state.door_wheel_meshes, (p, open, c), (pos, rot), (mesh, slab_mat), opaque);
             }
             continue;
         }
