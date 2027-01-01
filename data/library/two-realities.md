@@ -9,7 +9,7 @@ anywhere in the app. Its top row is Humanity, Play, Chat, Life, Stuff, Apps, Lib
 Settings. Your real life is under **Life**: your Profile (its private body, notes and
 interests sections stay on your device, sealed on the desktop), Tasks and Maps. What you have
 is under **Stuff** (2026-12-10, docs/design/stuff.md): your real possessions, how many and
-where each is kept, encrypted on your device (the backpack on Avatar, under Play, is the game's),
+where each is kept, encrypted on your device (the backpack on Avatar, under Game, is the game's),
 with your Files, Wallet and Market in its row. The game is under **Play** (2026-12-20,
 [top-menu-and-game-pages.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/top-menu-and-game-pages.md) section 10): Avatar (your characters,
 what you wear and carry, the skills you earn by playing and their abilities, and quests), Your home (your game home and the things it keeps),
@@ -99,9 +99,9 @@ form the relay operator can read; never let one user's backup consume another's 
 ## How this reshapes the nav (ties to the 8-button proposal)
 
 - **Life = your real life.** (The draft called this Home; the top row's button is Life, and
-  "Your home" under Play is the game's.) Your Profile with its private body sections, and
+  "Home" under Game is the game's.) Your Profile with its private body sections, and
   later your possessions (with backup status), your real tasks and money at a glance. "Me."
-- **Play = your game self.** The character, inventory, and crafting live *inside* the world,
+- **Play = your game self** (the menu says Game since 2026-12-30). The character, inventory, and crafting live *inside* the world,
   reached from a backpack / in-game menu, not from the app chrome.
 - **No shared toggled pages.** The real-life tools are the app's pages (always real); the game
   systems live inside the sim (always game). Similar UI components, different places. You move

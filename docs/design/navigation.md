@@ -261,8 +261,8 @@ twice and no label stands for two pages. The colours are one per category (new t
 Humanity, Apps, Library, Play, Dev, Cheats, Settings), its rows the design's intent of 2026-11-02
 with later moves noted (the # column is the place in that order). **The menu as built is
 `data/gui/navigation.json`** (checked 2026-12-11; Ship status checked again 2026-12-19): it also
-places Your home under Play (Ship status stood beside it until 2026-12-18, when it folded into Your
-home's power, water and air), Music under Apps, AI under Dev (with the website-only Ops and Widget
+places Home (Your home until 2026-12-30) under Game (Play until then; Ship status stood beside it until
+2026-12-18, when it folded into that page's power, water and air), Music under Apps, AI under Dev (with the website-only Ops and Widget
 Playground), and Directory under Humanity until People takes it in;
 [ui-navigation-map.md](../reference/ui-navigation-map.md) draws it as a tree.
 
@@ -315,8 +315,8 @@ Worlds, Studio, Quests, Testing, Performance, Planet Tuner, Journal) shows in th
 dimmed with "In the desktop app", the way the website's Apps page already marks Quests and Studio,
 and opens `/download`: the difference is visible, never silent. The other way round, the
 website's Dev row also holds its two pages of its own, Ops and the Widget Playground, and its
-Settings row's Server settings opens `/server-settings`. The website's Play opens
-`/download`, as today. The website keeps its front-door link at the row's left end, drawn as the
+Settings row's Server settings opens `/server-settings`. The website's Game opens its
+Avatar page, and the button beside it, Download, opens `/download`. The website keeps its front-door link at the row's left end, drawn as the
 site's name instead of a house.
 
 ## 4. Hover, click and touch
@@ -699,7 +699,7 @@ says where it goes and why (CLAUDE.md, "Dual-UI parity": a gap is documented, ne
 | `/wallet-guide` | The Wallet's "?" help page | none | **Move into the help system** on both apps (a help topic and its Library page), then retire. |
 | `/onboarding` | (deleted) | none | **Merged 2026-12-22** into Tasks, whose suggested cards were the same chains; they show there with no account too. Start here on the front door, and Mission's Get oriented, open Tasks. |
 | `/ops` | Operations and monitoring | Dev > Ops (the website's row) | One-sided for now; its desktop twin is the Servers page's Yours part (health, actions, the console). |
-| `/download` | Download the desktop app | Play (the website's Play opens it) | One-sided by nature: the desktop app is what it downloads; its twin is Settings > Updates. |
+| `/download` | Download the desktop app | Game (the website's Download button beside it opens it) | One-sided by nature: the desktop app is what it downloads; its twin is Settings > Updates. |
 | `/hi` | The printed card's QR address; it forwards to the front page (2026-12-28) | none | One-sided by nature: a card's address, never in a menu. |
 | `/start` | The search and "What brought you here?" (front-door.md), the front page until 2026-12-28 | the title screen | Opened by the front page's one quiet link, never in a menu. |
 
@@ -717,7 +717,7 @@ the website's Chat opens it for such a visitor, and its channels are steps like 
 | Desktop page | In the new menus | Verdict |
 |---|---|---|
 | The title screen (`Title`) | none (at launch) | One-sided by nature; the website's twin is its front door. |
-| The world (Play) | Play | No game runs in a browser: the website's Play opens `/download`. |
+| The world | Game | No game runs in a browser: the website has Download where the app has its door into the world. |
 | Characters (the picker) | Play > Characters | Desktop only by nature. |
 | Worlds *(new)* | Play > Worlds | Desktop only by nature: a browser holds no saves. |
 | Quests | Play > Quests | No game in a browser (the website's `/quests` goes to `/tasks`). |

@@ -27,24 +27,6 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-28, nobody is given a home by joining: people pick their first one (branch claude/claim-your-home)
-- Whoever has no home comes into the shared world as a guest, at the map in Town 1's square, and picks a home there (look at a free one and hold the key
-  for 3 seconds), on Your home ("Live here") or under Where you live. The message on arriving says so. A home held for somebody waits until they
-  pick it. Whoever has a home arrives at it as before.
-- Turning on "Homes are open" in Server Settings turns on "Show the map of homes" too. For `docs/FEATURES.md`, data/help on homes and the shared world, and
-  the hosting guides.
-
-### 2026-12-28, the shared world is for verified people only (branch claude/verified-only)
-On a new server, and on the official one, only people with the verified badge enter the shared world, and moderators, admins and the owner. Everybody else plays in
-their own world and reads whom to write to in the chat. An owner turns it off in Server Settings > The line for the shared world >
-"Only verified people may enter". Out of date: docs/user/getting-started.md (joining the shared world), the admin guides on hosting for friends and
-on verifying members, data/help on the shared world, docs/STATUS.md. Design: docs/design/flood-defense.md section 15.
-
-### 2026-12-28, homes: the note that homes may still be reset (branch claude/homes-note)
-- Server Settings > Homes on the ship has a second switch, "Homes may still be reset" (`may_reset` in `data/server/homes.ron`, on by default, the
-  signed action `homes.set`). While it is on, the app and the website say so above "Live here", the map in the town square says it under a free home,
-  and so do the "Where you live" window and the words after somebody moved in. For the server owner's guide, `docs/design/ship-homes-and-logistics.md` (question 20) and `docs/FEATURES.md`.
-
 ### 2026-12-28, the sunflower: the ship as one sees it from outside (branch claude/sunflower-land)
 
 What a person sees:
@@ -55,48 +37,6 @@ What a person sees:
 
 Docs: any guide that describes the ship from outside, that says its hull is painted, or that lists the graphics settings; `docs/STATUS.md`.
 Not in it: the petals' power is not counted yet, and nothing in the game opens or folds them.
-
-### 2026-12-25, the top right corner is four slanted bands: bell, language, size, WIP (docs/design/navigation-redesign.md 13.32)
-
-What a person sees, in the app and on the website: before System, four narrow bands of one width, everything on them along
-the slant. The bell has two numbers, above it what came from people and real life, below it what came from the game; none
-for nothing, 9+ past nine. The Notices in the chat stand in the same two groups. The language's band shows its short name
-(EN, 中文, ES); the list still names every language in its own words. The new band shows how large everything is ("150%"): a
-press opens a small panel with four sizes, plus and minus, the same setting as Settings, Basics, Size of everything. It
-stays on the screen and usable at the largest size, on a phone too. The website keeps that size in percent now, as the app
-does, not in pixels.
-- Done in the same change: navigation-redesign.md, notifications.md, ui-system.md, FEATURES.md, and the guides top-menu.md,
-  translations.md and getting-started.md in English.
-- Out of date: the Chinese and Spanish copies of those three guides; any guide, post draft or picture that shows the corner
-  with three bands, the language as a symbol, or the bell with one number; any that tells a person to change the website's
-  text size in pixels.
-
-### 2026-12-25, people's names in the chat are in color (docs/design/chat-layout.md, "Each person's own color")
-
-What a person sees: every name and round picture in the chat has a color of its own, the same in the app and on the
-website. It comes from the person's account, so a new name keeps it. Two sliders set how strong and how light the colors
-are: Theme, Colors, People's names and pictures. A person's role badge stands after their name on their messages in the
-app too, and the small check beside one's own message is green: it means the server has it, not that somebody is verified.
-- Done in the same change: chat-layout.md, chat-data-saving.md, web-native-parity.md, FEATURES.md.
-- Out of date: any guide or post draft that shows the chat with white names, or that calls the check gray; the Theme page's
-  guide does not name the two sliders yet. A color is a help to the eye and no proof of who somebody is: say so where a
-  guide speaks of telling people apart.
-
-### 2026-12-28, the evening: what is merged, and what waits for the Duet (branch claude/small-land)
-
-- **Merged today:** Spanish whole (143, 148 to 180), Bengali, Indonesian, Portuguese, Hindi, Filipino and Ilocano but for their first aid
-  parts (142, 144, 145, 181 to 183, 186 to 188, 194 to 196, 198 to 200, 202 to 204), the emergency numbers (193), the slang dictionary
-  (185), the shorter release doc (141). GitHub shows some of them as closed: their base was another branch, all their work is in main.
-- **First aid in five languages (146, 184, 189, 197, 201) is in main now** (the operator, 2026-12-28: "We should finish adding the languages
-  we have written."), with its note that AI translated it and no speaker has checked it all. When a speaker writes, their corrections come
-  first. Ilocano's table of emergency numbers is still the short one (23 rows of 45): the new rows need their countries' names.
-- **Still English in Bengali, Filipino, Hindi, Indonesian, Ilocano and Portuguese,** and seen by everybody at once: `humanity.mission`
-  ("End poverty. Unite humanity."), a few of the corner menus' names, and the yellow warning strip on phones.
-- **One line of the Laws page changed** (issue 217): `rules/base-vision/summary` in `data/laws/laws.json` no longer says where on the page
-  the real laws stand. Spanish still says "más abajo"; look at Chinese too.
-- **The ship's spec sheet said "fusion".** `sheets.ship.reactors_hint` says nuclear and helium-cooled now; Spanish and Chinese still say fusion.
-- **Live weather** has a satellite that still flies (NASA's Aqua), and its words say how old the clouds are (`live_weather_hint` and its neighbours).
-- **Screens on walls** nobody uses rest, and are painted again when something on them changes (`docs/design/in-world-screens.md`).
 
 ### 2026-12-28, light, clouds and sea (branch claude/light-ready)
 
@@ -115,13 +55,6 @@ Docs: any guide or help text that says what each cloud level draws, or that clou
 What a person sees: in the wardrobe, new "Suit gloves" (hands) and "Suit boots" (feet), and above the slots a new row Whole sets whose
 "Sealed suit" puts on helmet, gloves and boots with one press and takes off top and trousers. Docs: any guide to the wardrobe and to
 the space suit, and the guide for people who add clothes (`docs/user/creating/`): the new kind Gloves, the tag `suit` and `data/cosmetics/sets.csv`.
-
-### 2026-12-28, a newcomer's first minutes (branch claude/newcomer-snags)
-
-- Coming into a shared world shows a plain picture, "Coming aboard" with the ship's name and what goes on, until the town round
-  you stands lit (at most 18 seconds). Any page or guide that tells what somebody sees first in a shared world.
-- The first free meal of "Around the Ship" is in the mall's food hall beside the town square, not the mess hall; every counter of
-  the mall serves. Guides and help that name the mess hall as the only place for a free meal.
 
 ### 2026-12-28, the effects, the people, new clouds and friends' homes land together (branch claude/effects-land)
 
@@ -146,47 +79,6 @@ Most of it has entries of its own further down (street art, the cloud of stars, 
 - Docs: `docs/user/` where it shows or tells of a home's garden and of the town square (new pictures: home 1's borders, the apple tree);
   `docs/user/creating/` where it lists the garden files, for `data/ship/lawns.ron` and `data/homes/gardens/street_*.ron`.
 
-### 2026-12-28, each name under its icon in the four corners' columns (branch claude/names-under-icons)
-
-Updated in the commit: `navigation-redesign.md` (13.36), `FEATURES.md`, `docs/user/creating/top-menu.md`, `docs/user/getting-started.md`.
-Out of date: any guide that says the corners' icons have no names or that "How buttons show" is a choice of the corners' own,
-and pictures of the menu. The button to Organisations says Orgs (`nav.orgs`); the page is still Organisations.
-For the Duet, English changed, to translate again: `nav.orgs` (a short form where the language has one, else its own word; long
-ones are drawn smaller), `nav.orgs_hint` (the full word first), `nav.display_both_hint`.
-
-### 2026-12-28, Life's corner is the sunflower ship, Play's the helmet (branch claude/corner-pictures)
-
-Updated in the commit: `navigation-redesign.md` (13.35), `FEATURES.md`, `docs/user/creating/top-menu.md`. Out of date: any
-guide that says Life's corner is a house or Play's a controller, and pictures that show them.
-
-### 2026-12-28, a question mark that shows every button's name, and Download on the website (branch claude/every-name)
-
-At the end of System's column (top right), after More, a question mark on a darker part shows the name of every
-button on the screen at once, with what it does beside the ones in the columns; the ? key (Shift and /) does the
-same and can be changed. A press anywhere or Escape takes them away. On the website the door beside Play is now
-**Download**, with its word. Updated in the commit: `navigation-redesign.md` (13.33), `FEATURES.md`,
-`ui-system.md`. Out of date:
-- `docs/user/getting-started.md`, "The bar at the top of the window": More is no longer the last icon under
-  System, the question mark is; worth a line for somebody new, and the ? key beside Alt+C (on the website F1 opens the page's help
-  since the same day, no longer ?);
-- `docs/user/creating/top-menu.md`: System's column ends in More and the question mark;
-- the guide to changing keys, where it lists what `data/keybinds.toml` holds under `[everywhere]`;
-- any page that says the website's door beside Play opens the download page.
-
-### 2026-12-27, what somebody brand new meets on a server whose homes are not open (branch claude/newcomers)
-
-- People who join while homes are closed arrive apart, each at a random spot on or round the glowing map of the ship in the
-  first town's square, looking at it; are told that homes are not open yet (also on Home, Your home and Settings); hear nothing
-  about a garden or power they do not have; and get the quest "Around the Ship": a line in chat, the mess hall and a free meal,
-  the town hall, a ride on the tram, with the way shown on the floor. The quests done at home
-  wait until they have one. `docs/design/ship-homes-and-logistics.md` question 20 point 6 has it all.
-- The floor map itself is new in main (made 2026-12-25): the whole ring laid out in the paving of the town square, every home a
-  small light, towns by name, "You are here". With homes not open it can be looked at and nothing chosen.
-- `docs/design/materials-and-pipelines.md` section 2.1: its table of shader parts lacks `87-street-lamps`, `91-lived-in`,
-  `92-clear-water`, `93-lakes` and `94-sea-waves`.
-- Docs: a first-day guide for somebody who joins a server (`docs/user/`), `data/help/` where it says that First Steps comes first,
-  and the Chinese and Spanish of the new words in `data/i18n/en.json` (`household.guest*`, `where_you_live.guest*`,
-  `quests.waits_for_home*`).
 ### 2026-12-25, leaves and grass in the light (lighting.md 2.4e)
 
 Light comes through leaves from behind, leaves deep in a plant are darker, and leaves and lawns shine; a new choice in Settings >
@@ -194,50 +86,6 @@ Graphics, "Leaves and grass in the light": Full or Simplified. A leaf's veins ho
 lighting.md, ship-generator.md, plant-impostors.md. Still to update: `docs/user/` where it lists the graphics settings, and
 `docs/user/creating/` where it lists the files under `data/lighting/`.
 
-### 2026-12-27, news posts to our Telegram group (docs/outreach/news/README.md)
-
-- A release now also posts one line in our Telegram group's Welcome topic, beside its post in #announcements, and
-  a prepared post (words and up to four pictures) goes out when somebody starts "Post news" on GitHub, after the
-  operator's yes. The code: `scripts/post-news.js`, `.github/workflows/post-news.yml`.
-- Docs: `docs/outreach/README.md` can name the folder; where the docs say that a release posts in #announcements, add
-  the Telegram group. Never the coin.
-
-### 2026-12-26, how many can be connected: the server finds it, or the owner fixes it (docs/design/flood-defense.md section 24)
-
-What an owner sees: Server Settings > Flood defense has "How many can be connected" at the top, in the app and on the website. The
-server works the number out by itself from its free memory and shows it; the owner can type a number of their own, which holds exactly
-and at once, or give it back. `max_connections` is gone from `data/server-config.json`; `memory_a_person_mb` and
-`memory_kept_free_mb` are there instead. A server set up before that day needs `sudo bash scripts/nginx/room.sh` once.
-
-- `docs/admin/`: any guide that names `max_connections` or 500 connections; how to fix a number of one's own.
-- `docs/FEATURES.md`, the flood defense line. The new words for the translations: `flood.room_*` in `data/i18n/en.json`.
-
-### 2026-12-26, a person's whole key goes over a connection once (docs/design/flood-defense.md section 23)
-
-What a person sees: nothing. A chat line to somebody who has heard from its writer before is about 200 letters and no longer 4,100.
-- Done in the same change: flood-defense.md 23, onboarding.md (the `identify` row), FEATURES.md.
-- Out of date: nothing known.
-
-### 2026-12-26, the server finds its own limit (docs/design/flood-defense.md section 22)
-
-What a person sees: nothing new; they stand in the line only when the server is really full. What an owner sees: Server Settings, The line
-for the shared world, says how many people the server has room for now. "People in the shared world" is "The most people at once",
-0 as shipped: they need not set a number any more.
-- Done in the same change: flood-defense.md 15 and 22, FEATURES.md, the English words, the website's settings and the app's.
-- Out of date: the Chinese of `line_admin` (people, people_hint, room, room_full, cost); any guide that says a server takes 200 people.
-
-### 2026-12-26, a crowd on every core (docs/design/flood-defense.md section 21, with the numbers)
-
-What a person sees: people beside them move without delay in a far larger crowd. What an owner sees: the server uses every
-processor core of its computer. Whoever runs one on the computer they also use can hold some back: `cores_held_back` in
-`data/server-config.json`, read when the server starts.
-- Done in the same change: flood-defense.md, blocking-and-safe-mode.md 4.5, crowd-simulation.md, in-app-ops.md, FEATURES.md, BUGS.md.
-- Two settings in the same file took the place of `broadcast_capacity`: `waiting_messages` (256) and `waiting_mb` (2), the most that
-  waits for one person whose connection is slow for a moment. Everybody has a mailbox of their own now, so nobody's welcome, answer
-  or private message is lost because others are being told things (section 20).
-- Out of date: the Chinese `data/i18n/zh/admin/ops_registry.json` still names `broadcast_capacity` in two places;
-  docs/admin/SELF-HOSTING.md does not name `cores_held_back`; any text that says a server holds about 200 people in
-  one place because of its processor, or that a person coming into view brings their whole key.
 ### 2026-12-24, glowing stones in every sidewalk of the ship (docs/design/surface-marks.md, "Glowing stones")
 
 - Player guides that describe walking on the ship at night, and any page that lists what "Surface marks" in Settings >
@@ -272,18 +120,6 @@ processor core of its computer. Whoever runs one on the computer they also use c
   the modder guides: `data/marks/living.ron` is new (every part, how many, how fast, and `uses: Show` or `Real`), beside its short entry
   in ship-and-home.md.
 
-### 2026-12-25, waking in a burst of light, and Soften flashes (docs/design/game-setting-and-intro.md 2.1)
-
-What a person sees: when they die the picture dims slowly instead of going dark at once; on waking it is white for a moment and clears
-into the room. Others near by see them flare. Settings, Basics has a new switch, Soften flashes: the burst, lightning and the
-flashes of magic and blasts come up gently.
-
-- Done in the same change: game-setting-and-intro.md, respawn-and-revival.md, visual-effects.md, lightning.md, settings-page.md,
-  FEATURES.md, the guide to making effects.
-- Out of date: any guide on dying and waking, or on comfort settings (motion sickness, bright flashes), says nothing of it.
-- Its four words are in English only (`settings.soft_flashes`, `settings.soft_flashes_hint`, `settings.find.words.flashes`,
-  `effects_row.name.asleep`).
-
 ### 2026-12-25, people under the ship's street lamps (lighting.md 2.4d, surface-finishes.md)
 
 What a person sees: at night on the ship's streets a face has a soft edge to its shade and a glint in its eyes, and the lit paving
@@ -307,25 +143,12 @@ Light comes through leaves from behind, leaves deep in a plant are darker, and l
 Graphics, "Leaves and grass in the light": Full or Simplified. A leaf's veins hold light back. For modders: `data/lighting/leaves.ron`. Updated in the commit: FEATURES.md,
 lighting.md, ship-generator.md, plant-impostors.md. Still to update: `docs/user/` where it lists the graphics settings, and
 `docs/user/creating/` where it lists the files under `data/lighting/`.
-### 2026-12-25, who sees your name in the world (docs/design/names-in-the-world.md)
+### 2026-12-28, emergency numbers for 15 more countries in the report window (findings/2026-12-28-emergency-numbers-22-countries-and-a-second-look.md)
 
-What a person sees: Safety > Who can reach me has a new row, "Your name in the world": nobody, friends (until you choose) or anyone. Whoever
-may not see a name sees none over the head and "Somebody" in an offer, at the door and in the list of who is in a home; the list of who
-is here counts them ("3 here: Ada and 2 others"). The card of a person in the world (face them, E) has two new buttons, Block and
-Report, which work for somebody without a name too. A report made there says "In the shared world" to the admins, who see who it was.
-
-- Done in the same change: names-in-the-world.md, blocking-and-safe-mode.md, cryptography.md, onboarding.md, FEATURES.md.
-- Out of date: guides, help and pictures that say everybody sees everybody's name in the game, or that list the rows of Who can reach
-  me; the guide on blocking and reporting (the card is a new place for both); the new words in the other languages.
-
-### 2026-12-28, emergency numbers for 22 more countries (findings/2026-12-28-emergency-numbers-22-countries-and-a-second-look.md)
-
-What a person sees: the table at the top of *First Aid Until Help Arrives* has 44 places, India, the Philippines, Brazil,
-Indonesia and Germany among them. El Salvador gives 132 for the ambulance, Honduras has a second number, and nine countries are
-named as not confirmed.
-
-- Done in the same change: the guide, the finding, the Spanish and Chinese guides.
-- Out of date: `data/safety/outside_help.json` (it lacks 15 of the 22 countries, and El Salvador's 132 and 913).
+`data/safety/outside_help.json`, the list the report window offers, still lacks 15 of the places in the table at the top of *First Aid
+Until Help Arrives*: Austria, Bangladesh, Belarus, Belgium, Cameroon, Côte d'Ivoire, Indonesia, Kazakhstan, Nepal, Portugal, Russia,
+Senegal, Switzerland, Tunisia and Ukraine. El Salvador's row there has 911 alone (132 and 913 are missing). A data file: the numbers
+and their sources are in the finding. Everything else of the day's entry is done.
 
 ### 2026-12-24, Main Street has a road and sidewalks, and ways are the shortest there are (home-grid.md 12.2, crowd-navigation.md 4.1)
 
@@ -376,17 +199,6 @@ render-frame.md, materials-and-pipelines.md, mirrors.md, blender-models.md, docs
 any list of the graphics settings, and the modder guides' list of files under `data/gui`. Its Chinese is in, to be
 read by somebody who speaks it (`graphics.surface_reflections*`, `graphics.pass.reflect*`, `graphics.pass.room_pictures*`,
 and the Performance page's "Screen effects" line, 反射 for reflections). Since 2026-12-25 skin, lacquer and eyes take part.
-
-### 2026-12-25, home numbers, homes held for somebody, and homes not open yet (ship-homes-and-logistics.md questions 19 and 20)
-
-What a person sees: every home has a number on its ring, 1 the nearest to the first town hall, on the map of homes (type a number and
-it shows that home, with the nearest free number beside one that is taken) and on a board by its front walk. A new server gives nobody
-a home until its owner opens them (Server Settings, Homes on the ship); people are guests until then. The owner can hold a home for one
-person, who may move there at any time, and keep numbers aside as gifts and prizes, which the map says; before homes are open,
-"Let every home go" (All actions) frees those given out so far, with what stood on them kept. The first time homes are open their
-numbers are written down and never change again. Data files: `data/server/homes.ron`, `data/ship/house_sign.ron`. Updated in the
-commits: ship-homes-and-logistics.md, FEATURES.md, ship-and-home.md. Out of date: the server guides and the play guides say none of
-this; `data/help/topics.json` has no line on choosing a home by its number.
 
 ### 2026-12-22, a server's books: what it costs and what comes in, at /money
 

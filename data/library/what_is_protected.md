@@ -37,6 +37,9 @@ the truth is uncomfortable, it says so.
   who may reach you in Settings, Safety in the app, or with the Safety button
   under your name in the website's chat. Two people who follow each other are
   friends at once, with nothing to accept.
+- **In the game, strangers do not see your name.** Your friends see it over
+  your head; to everybody else you are "Somebody". The row "Your name in the
+  world", in the same place, lets nobody see it, or anyone.
 - **Whoever you block stays blocked, on all your devices.** You see nothing
   more from them, and they are not told. Every device you use with the same
   recovery phrase blocks them too, also one you set up later. Your servers
