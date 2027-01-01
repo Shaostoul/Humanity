@@ -56,4 +56,6 @@ from a server among them. Server addresses and the person's own names are taken 
 
 ## To look at it
 
-A rig stops the game the way a real fault would: `{"stop_badly":"panic"}`, `"card"`, or an exit code, in the showcase request.
+`just verify-tray` stops the game four ways and reads what the base service said and opened: a panic, a lost graphics card in the world, an exit code nobody
+planned, and an end by another program (no window). Its way in is `{"stop_badly":"panic"}`, `"card"`, or an exit code, in the showcase request. The
+window itself is drawn by `just snapshot crash_window`, in each of its states.

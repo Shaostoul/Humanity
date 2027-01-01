@@ -16,6 +16,8 @@ const TJ = require("../lib/tray-judge.js");
 const MENU = ["play", "open:chat", "lock", "mute:1h", "mute:8h", "mute:until_unmuted", "quit"];
 const CRASH1 = ["play", "crash:log", "open:chat", "lock", "mute:1h", "mute:8h", "mute:until_unmuted", "quit"];
 const CRASH2 = ["play", "play:simplest", "crash:log", "crash:report", "open:chat", "lock", "mute:1h", "mute:8h", "mute:until_unmuted", "quit"];
+/** What the base service's log says when it opens the window that says why. */
+const why = (words) => `\n[Base] why the game stopped: ${words}\n[Base] the crash window opened in 150 ms (Hidden)`;
 const started = (cmd, gameLog) => ({ answer: { ok: true, menu: MENU }, game_started: true, first_frame: true, cmd, game_log: gameLog, base_log: "[Base] Play: started the game (process 11, Hidden)" });
 
 function good() {
@@ -42,11 +44,20 @@ function good() {
     panics: 0,
   };
 }
+/** A good run's four bad ends, each with the window that belongs to it. */
+function whole() {
+  const r = good();
+  r.crash1 = { ...r.crash1, how: "panic", base_log: r.crash1.base_log + why("A mistake in our code stopped it. It was nothing you did.") };
+  r.crash2 = { ...r.crash2, how: "card", game_log: "[persistence] World saved to C:\\rig\\saves\\offline_home.json", base_log: r.crash2.base_log + why("The graphics card stopped answering.") };
+  r.crash3 = { exited: true, base_running: true, how: "77", base_log: "[Base] the game (process 12) stopped unexpectedly, with exit code 77 (3 in a row)" + why("We do not know why. The game's log does not say.") };
+  r.crash4 = { exited: true, base_running: true, how: "forced", base_log: "[Base] the game (process 13) stopped unexpectedly, with exit code 1 (4 in a row)" };
+  return r;
+}
 
 const failed = (r) => r.checks.filter((c) => !c.ok).map((c) => c.id);
 
 test("a good run passes every link", () => {
-  const r = TJ.judgeTray(good());
+  const r = TJ.judgeTray(whole());
   assert.deepStrictEqual(failed(r), []);
   assert.strictEqual(r.ok, true);
   assert.match(TJ.verdictLines(r).at(-1), /RESULT: PASS/);
@@ -66,11 +77,16 @@ const broken = [
   ["Play started no game", (r) => (r.play.game_started = false), ["play_from_tray"]],
   ["the game it started drew nothing", (r) => (r.play.first_frame = false), ["play_from_tray"]],
   ["the base service ended with the crashed game", (r) => (r.crash1.base_running = false), ["crash_stays"]],
-  ["a crash read as a good end", (r) => (r.crash1.base_log = "[Base] the game (process 9) ended"), ["crash_stays"]],
+  ["a crash read as a good end", (r) => (r.crash1.base_log = "[Base] the game (process 9) ended"), ["crash_stays", "says_why"]],
   ["one crash already offered the simplest settings", (r) => (r.crash1.tray.menu = CRASH2), ["crash_stays"]],
   ["no crash log offered", (r) => (r.crash1.tray.menu = MENU), ["crash_stays"]],
-  ["the second crash was not counted in a row", (r) => (r.crash2.base_log = "[Base] the game (process 11) stopped unexpectedly, with exit code 1 (1 in a row)"), ["crash_twice_more"]],
+  ["the second crash was not counted in a row", (r) => (r.crash2.base_log = "[Base] the game (process 11) stopped unexpectedly, with exit code 103 (1 in a row)" + why("The graphics card stopped answering.")), ["crash_twice_more"]],
   ["two crashes offered nothing more", (r) => (r.crash2.tray.menu = CRASH1), ["crash_twice_more"]],
+  ["the window did not open", (r) => (r.crash1.base_log = r.crash1.base_log.replace("the crash window opened", "")), ["says_why"]],
+  ["a lost graphics card was called our mistake", (r) => (r.crash2.base_log = r.crash2.base_log.replace("The graphics card stopped answering.", "A mistake in our code stopped it.")), ["says_why"]],
+  ["it made up a reason it cannot know", (r) => (r.crash3.base_log = r.crash3.base_log.replace("We do not know why.", "The graphics card stopped answering.")), ["says_why"]],
+  ["a lost graphics card took the last minutes with it", (r) => (r.crash2.game_log = ""), ["card_saves"]],
+  ["a game ended by the Task Manager brought a window", (r) => (r.crash4.base_log += why("We do not know why.")), ["forced_says_nothing"]],
   ["Report this crash opened no window", (r) => (r.report.opened = false), ["report_opens_bugs"]],
   ["the simplest start lost --simplest", (r) => (r.simplest.cmd = "C:\\rig\\HumanityOS.exe --play"), ["simplest_start"]],
   ["--simplest laid nothing over", (r) => (r.simplest.game_log = "[Boot] first frame drawn 800 ms after the window opened"), ["simplest_start"]],
@@ -85,7 +101,7 @@ const broken = [
 
 for (const [what, breakIt, expect] of broken) {
   test(`one broken link fails its own check: ${what}`, () => {
-    const run = good();
+    const run = whole();
     breakIt(run);
     const r = TJ.judgeTray(run);
     assert.deepStrictEqual(failed(r), expect, what);

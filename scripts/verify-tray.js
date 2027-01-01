@@ -17,13 +17,17 @@
 //   launch 1  "Keep HumanityOS running in the background" on. The tray read, Mute everything for an
 //             hour and Unmute from its menu; world entry; the game's close button: the game must
 //             exit by itself with the world saved, and the base service must stay; the tray's Play
-//             starts the game again (its first frame). Then the game stops unexpectedly (ended
-//             outright by its process id, exit code 1, as a crash leaves it): the base service must
-//             stay and offer Start again and the crash log; started again and stopped once more, it
-//             must also offer the simplest settings and Report this crash, which opens the Bugs
-//             window (hidden); Start with the simplest settings starts the game with --simplest, the
-//             lowest graphics laid over that run. The tray's Quit: both must end, the game saved
-//             first. Open the crash log is never clicked: it opens Notepad on the operator's screen.
+//             starts the game again (its first frame). Then the game stops unexpectedly, by a panic
+//             made up for it (`{"stop_badly":"panic"}` in the showcase request): the base service must
+//             stay, open the window that says why (docs/design/crash-window.md; hidden) and offer
+//             Start again and the crash log; started again and stopped once more, by a lost graphics
+//             card pretended in the world, which must save first, it must also offer the simplest
+//             settings and Report this crash, which opens the Bugs window (hidden); Start with the
+//             simplest settings starts the game with --simplest, the lowest graphics laid over that
+//             run. An exit code nobody planned: the window says that it does not know why. Ended
+//             outright, as the Task Manager does it: no window. The tray's Quit: both must end, the
+//             game saved first. Open the crash log is never clicked: it opens Notepad on the
+//             operator's screen.
 //   launch 2  running in the background off: `taskkill /PID` without /F on the game (another
 //             program's close): it must close by itself, saved, never forced, and the base service
 //             must end with it.
@@ -270,9 +274,9 @@ async function main() {
   const run = { kind: RIG_NAME, stamp, exe: EXE, binary: bootRecord(FRESH, path.join(RIG, PLAT.EXE_NAME)), ...(OTHER_BUILD ? { other_build: OTHER_BUILD } : {}), panics: 0, builtin_data: [], error: null };
   const save = () => fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify(run, null, 2));
   /** Keep a log as evidence, and count its panics and built-in data lines. */
-  const keep = (from, name) => {
+  const keep = (from, name, meant = 0) => {
     const text = read(from);
-    run.panics += panics(text);
+    run.panics += Math.max(0, panics(text) - meant);
     if (from === LOG) run.builtin_data.push(...GL.builtinDataLines(text));
     fs.writeFileSync(path.join(OUT, name), text);
   };
@@ -294,12 +298,15 @@ async function main() {
     run.first = trayLine("state");
     run.muted = trayLine("mute:1h");
     run.unmuted = trayLine("unmute");
-    const apDone = path.join(DEBUG, "autopilot_done.json");
-    if (fs.existsSync(apDone)) fs.unlinkSync(apDone);
-    WR.writeRequest(path.join(DEBUG, "autopilot_request.json"), {});
-    const ap = await waitFile("autopilot_done.json", 300000);
-    if (!ap || ap.ok !== true) throw new Error(`world entry failed: ${JSON.stringify(ap)}`);
-    await sleep(3000);
+    const enterWorld = async () => {
+      const apDone = path.join(DEBUG, "autopilot_done.json");
+      if (fs.existsSync(apDone)) fs.unlinkSync(apDone);
+      WR.writeRequest(path.join(DEBUG, "autopilot_request.json"), {});
+      const ap = await waitFile("autopilot_done.json", 300000);
+      if (!ap || ap.ok !== true) throw new Error(`world entry failed: ${JSON.stringify(ap)}`);
+      await sleep(3000);
+    };
+    await enterWorld();
     // The game's close button.
     const closeFrom = logText().length;
     const baseFrom = baseLogText().length;
@@ -327,21 +334,26 @@ async function main() {
     log(`Play: ${started ? `a game started (process ${game.pid})` : "NO GAME STARTED"}, first frame ${!!frame}`);
     if (!started || !frame) throw new Error("the tray's Play did not bring a game to its first frame");
     await sleep(2000);
-    // ── The game stops unexpectedly (piece 1e, step 4): ended outright, as a crash leaves it, twice ──
-    // Only this rig's own game, by its process id; a forced end gives exit code 1, which the base
-    // service reads as a crash. The tray's Open the crash log is never clicked here: it would open
+    // ── The game stops unexpectedly (piece 1e, step 4; the window that says why, 2026-12-31), four ways ──
+    // `how` is what the showcase request asks for, or "forced": only this rig's own game, by its process
+    // id, which gives exit code 1. The tray's Open the crash log is never clicked here: it would open
     // Notepad on the operator's screen.
-    const crash = async (n) => {
+    const crash = async (n, how) => {
       const from = baseLogText().length;
+      const gameFrom = logText().length;
       try {
-        PLAT.killTree(game.pid, { force: true, tree: false });
+        if (how === "forced") PLAT.killTree(game.pid, { force: true, tree: false });
+        else WR.writeRequest(path.join(DEBUG, "showcase_request.json"), { stop_badly: how });
       } catch {}
-      const exited = await until(() => gone(game.pid), 15000);
-      keep(LOG, `game-crash-${n}.log`);
-      fs.truncateSync(LOG, 0);
+      const exited = await until(() => gone(game.pid), 30000);
+      const game_log = logText().slice(gameFrom);
+      // A panic that was asked for is no panic of the run's.
+      keep(LOG, `game-crash-${n}.log`, how === "panic" ? panics(game_log) : 0);
+      // The base service reads this log to say why, so it is emptied only after that.
       await sleep(STAY_WATCH_MS);
-      const result = { exited, base_running: !gone(base.pid), tray: trayLine("state"), base_log: baseLogText().slice(from) };
-      log(`crash ${n}: the game ${exited ? "ended" : "STILL RUNNING"}, the base service ${result.base_running ? "stayed" : "ENDED"}`);
+      fs.truncateSync(LOG, 0);
+      const result = { how, exited, base_running: !gone(base.pid), tray: trayLine("state"), game_log, base_log: baseLogText().slice(from) };
+      log(`crash ${n} (${how}): the game ${exited ? "ended" : "STILL RUNNING"}, the base service ${result.base_running ? "stayed" : "ENDED"}`);
       if (!exited || !result.base_running) throw new Error(`after crash ${n} the game ${exited ? "ended" : "still ran"} and the base service ${result.base_running ? "stayed" : "ended"}`);
       return result;
     };
@@ -356,9 +368,10 @@ async function main() {
       await sleep(2000);
       return { answer, game_started: ok, first_frame: !!drawn, cmd: String(game.cmd || ""), game_log: logText(), base_log: baseLogText().slice(from) };
     };
-    run.crash1 = await crash(1);
+    run.crash1 = await crash(1, "panic");
     run.again = await startFromTray("play");
-    run.crash2 = await crash(2);
+    await enterWorld();
+    run.crash2 = await crash(2, "card");
     // Report this crash: the Bugs window (hidden: a script's base service), its Send my log open.
     const reportFrom = baseLogText().length;
     run.report = { answer: trayLine("crash:report") };
@@ -367,6 +380,10 @@ async function main() {
     log(`Report this crash: the Bugs window ${run.report.opened ? "opened" : "DID NOT OPEN"}`);
     // Start with the simplest settings: the game again, the lowest graphics laid over for this run.
     run.simplest = await startFromTray("play:simplest");
+    run.crash3 = await crash(3, "77");
+    run.again3 = await startFromTray("play");
+    run.crash4 = await crash(4, "forced");
+    run.again4 = await startFromTray("play");
     // The tray's Quit: both end, the game saved first.
     const quitGameFrom = logText().length;
     const quitBaseFrom = baseLogText().length;
