@@ -1,0 +1,64 @@
+// A CAMERA FLIGHT FROM THE SHIP DOWN TO SILVERDALE, WASHINGTON, at sunrise late in December (film 4, asked for 2026-12-26). It
+// passes ahead of the open flower, falls to the Earth, and comes down on a golden spiral: through the northern lights off the coast,
+// in the dark, green and red on both sides and the first line of the dawn ahead; then once round to the left over the
+// Cascades, British Columbia and the Olympics, and in from the west. The Sun comes up three times: high up, before it sinks back
+// under the edge of the Earth as you come down faster than the Earth turns; over the Cascades, to the right of Mount Rainier; and
+// out from behind Rainier, on its left. Worked out with the true heights and the Sun of 26 December 2026, which `sun_north_deg` puts in
+// the sky; a week earlier or later it still goes behind the mountain. The Dev page plays and films it ("Films of the ship").
+(
+    name: "flight.silverdale",
+    about: "flight.silverdale_about",
+    seconds: 61.0,
+    // Second, and how high the Sun stands in Silverdale, degrees: the clock follows from it. Sunrise over the hills is at about 1.
+    morning: (at: (47.6455, -122.693), sun_north_deg: -23.33, sun_deg: [(0.0, -17.20), (9.0, -16.70), (12.6, -15.40), (15.2, -17.40), (18.0, -16.80), (20.0, -14.00), (22.0, -10.20), (24.0, -6.81), (28.0, -3.46), (34.0, -1.90), (36.5, -0.95), (38.5, -0.35), (41.0, -0.10), (44.0, 0.10), (47.0, 0.35), (52.5, 1.70), (61.0, 2.60)]),
+    // You, out of your body: the ghost flies ahead of you at first, then you look out of its eyes. Its hands spread wide through the
+    // northern lights, and one reaches out as it comes to the water's edge.
+    ghost: (
+        from_camera: [(0.0, (-1.8, -1.6, 12.0)), (2.5, (-1.2, -1.0, 8.0)), (4.6, (0.0, 0.0, 0.0))],
+        pace: [(0.0, 0.3), (5.0, 0.6), (9.0, 1.0), (19.0, 1.0), (24.0, 0.6), (36.0, 0.35), (61.0, 0.1)],
+        marks: [(0.0, "behind"), (4.6, "fly"), (11.2, "dive"), (20.5, "ease"), (55.5, "slow")],
+    ),
+    legs: [
+        (from_s: 0.0, takes_over_s: 0.0, way: ToGround((
+            // The water's edge at the head of Dyes Inlet, coming in from the southwest, over the hill of its west shore and the water.
+            lands: (47.6445, -122.691),
+            heading_deg: 38.0,
+            last_m: 37000.0,
+            turns_left: [(0.0, 1.5), (9.0, 1.5), (13.0, 1.47), (17.5, 1.3), (22.0, 1.0), (26.5, 0.7), (34.0, 0.305), (37.0, 0.228), (40.0, 0.188), (43.5, 0.152), (47.5, 0.108), (52.0, 0.04), (56.5, 0.006), (61.0, 0.0)],
+            // From second 14 to 18 it falls from 255 to 92 km through the curtains of a storm (data/environment/region_kinds.ron,
+            // `aurora`), which stand 95 to 325 km up and there 36 to 39.4 degrees from the magnetic pole.
+            high_m: [(0.0, 600000.0), (9.0, 560000.0), (12.5, 360000.0), (15.0, 195000.0), (18.0, 92000.0), (22.0, 27000.0), (26.5, 12500.0), (32.0, 6500.0), (36.0, 4200.0), (40.0, 2700.0), (43.5, 2000.0), (48.0, 1150.0), (52.5, 480.0), (55.0, 250.0), (57.0, 85.0), (59.0, 14.0), (61.0, 2.2)],
+            // 40 km over the ship and 12 km ahead of its bow, so that the way down goes past the flower and not through it.
+            from: (-12000.0, 40000.0, 2000.0),
+            fall: [(0.0, Gone(400.0)), (3.0, Gone(9000.0)), (5.5, Gone(60000.0)), (7.5, Gone(2200000.0)), (9.0, Gone(14000000.0)), (11.2, Left(3900000.0)), (12.9, Left(320000.0)), (14.8, Left(20000.0))],
+            on_spiral_s: (11.0, 15.0),
+            looks: [
+                // The ship above, the Earth below it; then the Earth alone.
+                (s: 0.0, toward_deg: 0.0, over_edge_deg: 2.0, lens_deg: 50.0),
+                (s: 5.0, toward_deg: 8.0, over_edge_deg: -8.0, lens_deg: 50.0),
+                // Toward the Sun, while it sinks back.
+                (s: 9.0, toward_deg: 78.0, over_edge_deg: -8.0, lens_deg: 52.0),
+                (s: 12.4, toward_deg: 113.0, over_edge_deg: -3.6, lens_deg: 52.0),
+                // Round to the left into the curtains, which hang along the way there, with the first line of the dawn behind them.
+                (s: 15.0, toward_deg: 80.0, over_edge_deg: 4.0, lens_deg: 62.0),
+                (s: 18.0, toward_deg: 72.0, over_edge_deg: 7.0, lens_deg: 62.0),
+                (s: 21.5, toward_deg: 55.0, over_edge_deg: 0.0, lens_deg: 60.0),
+                // Under the lights, round to the left, through north and west.
+                (s: 26.5, toward_deg: 15.0, over_edge_deg: -5.0, lens_deg: 58.0),
+                (s: 30.5, toward_deg: -90.0, over_edge_deg: -5.0, lens_deg: 58.0),
+                (s: 33.5, toward_deg: -168.0, over_edge_deg: -3.0, lens_deg: 50.0),
+                // The Sun and Rainier, with a long lens.
+                (s: 36.0, toward_deg: -218.0, over_edge_deg: -0.6, lens_deg: 34.0),
+                (s: 38.2, toward_deg: -235.0, over_edge_deg: 0.2, lens_deg: 22.0),
+                (s: 41.0, toward_deg: -235.0, over_edge_deg: 0.5, lens_deg: 18.0),
+                (s: 44.5, toward_deg: -233.0, over_edge_deg: 0.4, lens_deg: 18.0),
+                (s: 48.0, toward_deg: -232.0, over_edge_deg: -0.3, lens_deg: 28.0),
+                // The Narrows bridges have just passed under the Sun; now Seattle at the left edge, Rainier on the right.
+                (s: 51.0, toward_deg: -236.5, over_edge_deg: 0.0, lens_deg: 44.0),
+                (s: 53.5, toward_deg: -238.0, over_edge_deg: 0.2, lens_deg: 54.0),
+                (s: 57.0, toward_deg: -233.0, over_edge_deg: 1.0, lens_deg: 51.0),
+                (s: 61.0, toward_deg: -226.0, over_edge_deg: 2.0, lens_deg: 46.0),
+            ],
+        ))),
+    ],
+)

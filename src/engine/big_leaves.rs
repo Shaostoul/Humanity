@@ -3,8 +3,8 @@
 //! still_ring.ron (humanity_ship's leaves_and_armor/), their colors data/ship/outside_look.ron, how they are drawn
 //! renderer/big_leaves.rs and renderer/ship_outside.rs.
 //!
-//! HOW THEY STAND: in the everyday position of the file, cupped round the rings. Until something in the game opens or folds them they stay so;
-//! a rig's {"big_leaves":"0.4"} stands over it. The armor
+//! HOW THEY STAND: in the everyday position of the file, cupped round the rings; on a camera flight that has them open, as far
+//! open as the flight says at that second (data/cinema/, `leaves`); and a rig's {"big_leaves":"0.4"} stands over both. The armor
 //! stands open; a rig's {"ship_outside":"0.4"} shuts it so far.
 //!
 //! Only for the eye: nothing collides with a leaf, nothing is saved, and nothing of them is sent.
@@ -124,7 +124,7 @@ pub(crate) fn before_shadows(state: &mut EngineState, shut_in: bool) {
     let (open, to) = match &state.big_leaves.pin {
         Pin::Open(open) => (*open, flower.every_day.as_str()),
         Pin::At(to) => (1.0, to.as_str()),
-        _ => every_day,
+        _ => state.flying.as_ref().and_then(|f| f.leaves_at()).unwrap_or(every_day),
     };
     // A name that is none of the file's positions leaves them as they are every day.
     let to = flower.position(to).or_else(|| flower.position(&flower.every_day)).unwrap_or(0.0);
