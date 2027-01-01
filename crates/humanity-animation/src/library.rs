@@ -956,8 +956,9 @@ impl CharacterLibrary {
     /// points, and is counted as one.
     pub fn finer_room(&self, body: usize, garments: &[usize], plates: &[(usize, usize)], room: (u32, u32)) -> usize {
         let (Some(look), Some(b)) = (self.look.as_ref(), self.bodies.get(body)) else { return 0 };
-        let scalp = b.model.primitives.iter().filter(|p| p.material == "hair").map(|p| p.vertices.len()).sum::<usize>();
-        let own = (b.model.vertex_count() + 2 * scalp, b.model.primitives.iter().map(|p| p.indices.len()).sum::<usize>());
+        // (The scalp as in the plan: the hairline cuts its triangles too, and that room is not the skin's.)
+        let scalp = b.model.primitives.iter().filter(|p| p.material == "hair").fold((0, 0), |s, p| (s.0 + p.vertices.len(), s.1 + p.indices.len()));
+        let own = (b.model.vertex_count() + 2 * scalp.0, b.model.primitives.iter().map(|p| p.indices.len()).sum::<usize>() + scalp.1);
         let worn = garments.iter().filter_map(|&g| look.garments.get(g)).map(|g| g.built_size());
         let held = plates.iter().filter_map(|&(m, l)| {
             let (v, i) = crate::layers::plate_size(look.layers.layers.get(l)?);
