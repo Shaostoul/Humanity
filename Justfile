@@ -339,6 +339,11 @@ local-work *args:
 server-files:
     @node scripts/check-server-files.js
 
+# Are the shaders right? All of them, or the files named, read by the game's own shader library without the game: the first run builds that (under
+# a minute), the next ones take seconds. GitHub's test of every shader (src/renderer/all_shaders_tests.rs) stays the judge (2026-12-31).
+check-shaders *files:
+    @node scripts/check-shaders.js {{files}}
+
 # Each server's upkeep, read over ssh and changing nothing: waiting security updates (a warning
 # past 5, BUG-321), stale package lists, and an open call port with no TURN_PUBLIC_HOST in its
 # .env (BUG-322); `just brief` prints the same as its SERVERS row (2026-11-20).
