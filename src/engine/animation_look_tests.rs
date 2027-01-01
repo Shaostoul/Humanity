@@ -90,7 +90,7 @@ fn clothes_over_a_large_chest_are_smooth() {
     let lib = read_library(&repo_data()).unwrap();
     let bi = body_index(&lib, "female");
     let garments = &lib.look.as_ref().unwrap().garments;
-    let outfits: Vec<usize> = (0..garments.len()).filter(|&g| garments[g].def.id.starts_with("female_") && garments[g].def.kind == humanity_animation::look::GarmentKind::Clothes).collect();
+    let outfits: Vec<usize> = (0..garments.len()).filter(|&g| garments[g].def.id.starts_with("female_") && !garments[g].def.id.contains(':') && garments[g].def.kind == humanity_animation::look::GarmentKind::Clothes).collect();
     assert!(outfits.len() >= 4, "{} outfits", outfits.len());
     let ids: Vec<String> = outfits.iter().map(|&g| garments[g].def.id.clone()).collect();
     let as_sewn = with_the_points_as_made(read_library(&repo_data()).unwrap());

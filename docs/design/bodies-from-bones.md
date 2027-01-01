@@ -324,6 +324,13 @@ their own, in quarters. MakeHuman's ten models are there as they are. Under it l
 Cost, thirty people 18 m off in Town 1 (2026-12-28): 38 to 39 ms a picture, 37 with the paint, 35 with nobody there;
 with `share` 0.45 and `most` 300 the hair cost 4 to 6 ms instead of 2.
 
+**Long hair lies on the shoulders** (written 2026-12-31, not seen in the game yet; the operator: "Seems the hair and body 3D models don't want
+to touch", "With a large bust size the long hair clips through the shirt"). Fullness stands hair off the head. Past the jaw it comes down
+within 10 cm to what it falls on: 4 mm for the locks from low on the head, 12 mm for those from the crown, and a curl's own width more
+(`lies` in `hair.ron`). Where it lies it goes in steps of 2 cm instead of 4.5, because the long ones went straight through a shirt's round
+back, and the middles of a garment's large faces count as cloth too. A test grows it on the shipped body in a shirt, at both ends of the
+chest and the fullest hair.
+
 ## Single hairs up close (built 2026-12-25)
 
 The operator, 2026-12-25: "Hair is also a big one." People look at it and "possibly see low res hair". A strip with a picture of hairs on it is right from across a room; from half a metre it is a strip. So whoever stands close has their
@@ -551,6 +558,14 @@ trousers there. They are bound to the body as the rest is, so they follow every 
 on the way down, so that raised arms do not pull them up. The cloth goes on by mirroring its own picture, and its sewn edge moves
 to the new end. The numbers are in `data/characters/cuts.ron`, which also names the outfits that exist a second time as they were
 made: the cropped sports top is one somebody picks.
+
+**Shirts and trousers apart** (written 2026-12-31, not seen in the game yet; the operator, 2026-12-29, of looks that were only a colour:
+"work boots shows bare feet"). Ten of MakeHuman's twelve outfits are two pieces of cloth in one file. Each is now three garments: the
+whole, its top (`<id>:top`) and its trousers, shorts or skirt (`<id>:legs`), cut out as the files are read (`Garment::split`), with the
+same picture. A look names one in `cosmetics.csv`, or one for each body with a `/` between, and its cloth is dyed in the look's own
+colour (`cosmetics::piece_colour`): three T-shirts, a work jacket, jeans, work trousers and khakis have a shape for it. In
+`CharacterLibrary::dress_for` trousers chosen by themselves, or none, take the place of the outfit's; a top by itself comes with its
+outfit's own until others are chosen; none go over overalls; and where the chest or the hips would stay open the suit is worn under it.
 
 **Looking down at oneself** (built 2026-12-26). One's own eyes stay where they are with the head held straight and go along with
 the chest, not with the nod of the drawn head (`interact::first_person_eye`). With the nod they sank to 10 cm above the chest,

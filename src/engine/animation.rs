@@ -1764,7 +1764,14 @@ fn dye_of(lib: &CharacterLibrary, def: &humanity_animation::look::GarmentDef, p:
         let place = cloth.map(|c| (c.clamp(0.0, 1.0) * 255.0) as u8);
         return Some(humanity_animation::dyes::Dye { cloth, trim: None, own: None, stripes: false, whole: false, place });
     }
-    lib.look.as_ref().filter(|_| p.wearer != "player")?.dyes.dealt(&def.id, legs, figure_seed(p.key))
+    let (outfit, piece) = def.id.split_once(':').map_or((def.id.as_str(), false), |(outfit, _)| (outfit, true));
+    if let Some(cloth) = p.dress.outfit.get(if legs { "legs" } else { "chest" }).filter(|_| piece).and_then(|id| humanity_core::cosmetics::piece_colour(id)) {
+        // (Told apart from the file's own dyes by its first bit, and a top from trousers in one picture by its last.)
+        let [r, g, b] = cloth.map(|c| (c.clamp(0.0, 1.0) * 255.0) as u8);
+        let place = [0x80 | r >> 1, g, (b & 0xfe) | u8::from(legs)];
+        return Some(humanity_animation::dyes::Dye { cloth, trim: None, own: None, stripes: false, whole: legs, place });
+    }
+    lib.look.as_ref().filter(|_| p.wearer != "player")?.dyes.dealt(outfit, legs, figure_seed(p.key))
 }
 
 /// A garment's material in that dye, over the picture `template` holds. Kept with the garments' materials, so it lets its
@@ -3572,11 +3579,12 @@ pub(crate) fn draw_people(
                             }
                         }
                         humanity_animation::Part::Garment(g) | humanity_animation::Part::Legs(g) => {
+                            let own = &look.garments[g].def;
                             let g = look.picture_of(g);
                             let def = &look.garments[g].def;
                             let legs = matches!(*part, humanity_animation::Part::Legs(_));
                             let suit = def.kind == humanity_animation::GarmentKind::Suit;
-                            let c = if suit { suit_colour(lib, p, &over, legs) } else { garment_colour(lib, def, p, legs) };
+                            let c = if suit { suit_colour(lib, p, &over, legs) } else { garment_colour(lib, own, p, legs) };
                             let ready = if rt.textures_on {
                                 garment_texture(&mut rt.garment_tex, &rt.garment_materials, &mut rt.pools, renderer, &data_dir, look, &rt.garment_arts, lib.characters.tiers.near_cap, g, tex_size, rt.clock, &mut texture_uploads)
                             } else {
@@ -3596,7 +3604,7 @@ pub(crate) fn draw_people(
                                     core
                                 }
                                 Some((template, _, _)) if suit => suit_material(&mut rt.garment_materials, renderer, def, (g, template), c),
-                                Some((template, _, _)) => match dye_of(lib, def, p, legs) {
+                                Some((template, _, _)) => match dye_of(lib, own, p, legs) {
                                     Some(dye) => dyed_material(&mut rt.garment_materials, renderer, def, (g, template), legs, dye),
                                     None => template,
                                 },
@@ -3667,6 +3675,8 @@ pub(crate) fn draw_people(
                         crate::engine::shared_clothes::Piece::Body(k) => materials[k],
                         crate::engine::shared_clothes::Piece::Garment(g) | crate::engine::shared_clothes::Piece::Legs(g) => {
                             let legs = matches!(piece, crate::engine::shared_clothes::Piece::Legs(_));
+                            let own = &look.garments[g].def;
+                            let g = look.picture_of(g);
                             let def = &look.garments[g].def;
                             let picture = if pictures_fit && !def.alpha {
                                 garment_texture(&mut rt.garment_tex, &rt.garment_materials, &mut rt.pools, renderer, &data_dir, look, &rt.garment_arts, near_cap, g, tex_size, rt.clock, &mut texture_uploads)
@@ -3674,13 +3684,13 @@ pub(crate) fn draw_people(
                                 None
                             };
                             match picture {
-                                Some((template, _, _)) => match dye_of(lib, def, p, legs) {
+                                Some((template, _, _)) => match dye_of(lib, own, p, legs) {
                                     Some(dye) => dyed_material(&mut rt.garment_materials, renderer, def, (g, template), legs, dye),
                                     None => template,
                                 },
                                 None => {
                                     let finish = garment_finish(renderer, def);
-                                    tinted_material(&mut rt.materials, renderer, garment_colour(lib, def, p, legs), def.roughness, (finish, [1.0; 3]))
+                                    tinted_material(&mut rt.materials, renderer, garment_colour(lib, own, p, legs), def.roughness, (finish, [1.0; 3]))
                                 }
                             }
                         }

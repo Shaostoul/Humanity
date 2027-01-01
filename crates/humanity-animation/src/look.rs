@@ -361,6 +361,12 @@ pub struct Garment {
     both_legs: Vec<Option<BothLegs>>,
 }
 
+/// What an outfit's own top is called, behind the outfit's id, and its trousers, shorts or skirt (`Garment::split`).
+pub const TOP: &str = ":top";
+pub const LEGS: &str = ":legs";
+/// The cover regions that belong to what is worn on the legs.
+const ON_THE_LEGS: [&str; 4] = ["hips", "thighs", "shins", "feet"];
+
 /// Put the triangles of an outfit's trousers, shorts or skirt behind those of its top, and say where they begin, so that the two
 /// can have a colour each (`dyes`). They are the pieces of cloth whose middle lies in the lower half of the whole.
 fn legs_last(data: &mut GarmentData, pieces: &[u32]) {
@@ -629,6 +635,43 @@ impl Garment {
         Ok(Garment { def, grown: None, data, covers, hems, pieces, both_legs })
     }
 
+    /// An outfit's top, and its trousers, shorts or skirt, each a garment of its own (operator, 2026-12-29, of looks with no shape:
+    /// "work boots shows bare feet"): most of MakeHuman's outfits are two pieces of cloth in one file, so a T-shirt and jeans are
+    /// there, to be worn with others. None for what is one piece, as overalls are.
+    fn split(&self) -> Option<[Garment; 2]> {
+        let from = self.data.legs_from;
+        if self.def.legs.is_none() || from == 0 || from >= self.data.indices.len() {
+            return None;
+        }
+        Some([false, true].map(|legs| {
+            let mut g = self.clone();
+            // Only the points it draws.
+            let (mut new, mut drawn) = (vec![u32::MAX; self.data.drawn.len()], Vec::new());
+            let own = if legs { &self.data.indices[from..] } else { &self.data.indices[..from] };
+            g.data.indices = own
+                .iter()
+                .map(|&k| {
+                    let at = &mut new[k as usize];
+                    if *at == u32::MAX {
+                        *at = drawn.len() as u32;
+                        drawn.push(self.data.drawn[k as usize]);
+                    }
+                    *at
+                })
+                .collect();
+            g.data.drawn = drawn;
+            g.data.legs_from = if legs { 0 } else { g.data.indices.len() };
+            let used: std::collections::HashSet<u32> = g.data.drawn.iter().map(|d| d.0).collect();
+            g.hems.retain(|h| used.contains(h));
+            (g.def.covers, g.covers) = self.def.covers.iter().cloned().zip(self.covers.iter().copied()).filter(|(r, _)| ON_THE_LEGS.contains(&r.as_str()) == legs).unzip();
+            g.def.id = format!("{}{}", self.def.id, if legs { LEGS } else { TOP });
+            if !legs {
+                g.def.legs = None;
+            }
+            g
+        }))
+    }
+
     /// Does it leave nothing of the head to see: a closed helmet?
     pub fn closes_the_head(&self) -> bool {
         self.def.kind == GarmentKind::Hat && ["head", "scalp"].iter().all(|r| self.def.covers.iter().any(|c| c == r))
@@ -852,6 +895,9 @@ impl LookLibrary {
         }
         let dyes = crate::dyes::Dyes::read(&text("dyes.ron")?)?;
         let cloth = crate::cloth_moves::ClothMoves::read(&text("cloth.ron")?)?;
+        // (Behind everything else: a garment's place in the list is its picture's place in the files' rows.)
+        let pieces: Vec<Garment> = garments.iter().filter_map(Garment::split).flatten().collect();
+        garments.extend(pieces);
         let suit_net = layers::Net::new(garments[suit.1].data.bindings.len(), garments[suit.1].cloth());
         Ok(LookLibrary { finer, shared, details, details_def, slider_targets, garments, skin_ages: sf.ages, skins, suit, recipe, layers, suit_net, dyes, cloth, hair, faces: std::sync::Arc::new(faces) })
     }
@@ -865,6 +911,13 @@ impl LookLibrary {
     /// A garment's index by id.
     pub fn garment(&self, id: &str) -> Option<usize> {
         self.garments.iter().position(|g| g.def.id == id)
+    }
+
+    /// The garment a look names (`data/cosmetics/cosmetics.csv`'s `model`) for somebody with this body: of several ids with a `/`
+    /// between, the first made for that body, else the first there is.
+    pub fn garment_on(&self, model: &str, body: &str) -> Option<usize> {
+        let all: Vec<usize> = model.split('/').filter_map(|id| self.garment(id)).collect();
+        all.iter().find(|&&g| self.garments[g].def.tags.iter().any(|t| t == body)).or(all.first()).copied()
     }
 
     /// The skin of a body (choice id) and an age nearest a skin colour, light or dark: its index in

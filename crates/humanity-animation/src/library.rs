@@ -30,6 +30,7 @@ use serde::Deserialize;
 
 use crate::clip::{ClipSet, SourceClip};
 use crate::graph::Graph;
+use crate::look::{LEGS, TOP};
 use crate::retarget::retarget;
 use crate::{HumanoidDef, RoleMap, Skeleton, Tiers};
 
@@ -919,6 +920,10 @@ impl CharacterLibrary {
         let body = self.bodies.iter().filter(|b| b.base.is_some()).map(|b| (b.model.vertex_count() + 2 * scalp(b).0, b.model.primitives.iter().map(|p| p.indices.len()).sum::<usize>() + scalp(b).1)).fold(None, |m: Option<(usize, usize)>, (v, i)| Some(m.map_or((v, i), |(mv, mi)| (mv.max(v), mi.max(i)))))?;
         let mut kinds: Vec<(crate::look::GarmentKind, usize, usize)> = Vec::new();
         // (A closed helmet is not counted: whoever wears one has no hair, brows or lashes drawn, and those are more.)
+        // (A top and trousers from two outfits are two garments of one kind: the largest of each together.)
+        let largest = |end: &str| look.garments.iter().filter(|g| g.def.id.ends_with(end)).map(|g| g.built_size()).fold((0, 0), |s, x| (s.0.max(x.0), s.1.max(x.1)));
+        let (top, legs) = (largest(TOP), largest(LEGS));
+        kinds.push((crate::look::GarmentKind::Clothes, top.0 + legs.0, top.1 + legs.1));
         for g in look.garments.iter().filter(|g| !g.closes_the_head()) {
             let (v, i) = g.built_size();
             match kinds.iter_mut().find(|(k, _, _)| *k == g.def.kind) {
@@ -983,7 +988,7 @@ impl CharacterLibrary {
         let off = choice.outfit.get(humanity_core::cosmetics::UNDERSUIT).is_some_and(|id| id == WEAR_NONE);
         let mut out = if off { Vec::new() } else { vec![look.suit.1] };
         let mut push = |id: Option<String>| {
-            if let Some(i) = id.as_deref().and_then(|id| look.garment(id)) {
+            if let Some(i) = id.as_deref().and_then(|id| look.garment_on(id, choice_id)) {
                 if !out.contains(&i) {
                     out.push(i);
                 }
@@ -992,6 +997,9 @@ impl CharacterLibrary {
         let mut slots: Vec<&String> = def.outfit.keys().chain(choice.outfit.keys()).collect();
         slots.sort();
         slots.dedup();
+        // TROUSERS OF THEIR OWN, or none, take the place of an outfit's; and a top of its own comes with its outfit's own until
+        // others are chosen, so that whoever picks a red T-shirt is not in the legs of the space suit.
+        let own_legs = choice.outfit.get("legs").is_some_and(|id| id == WEAR_NONE || matches!(model_of(id), Some(Some(_))));
         // A hat somebody did not choose stays off hair it does not go over.
         let hair = choice.hair.clone().or_else(|| pick(&def.hair, "hair"));
         let hatless = hair.is_some_and(|h| def.hatless.contains(&h));
@@ -1003,7 +1011,20 @@ impl CharacterLibrary {
                 Some(g) => g,
                 None => pick(def.outfit.get(slot).map_or(&[][..], |v| v.as_slice()), &format!("outfit_{slot}")).and_then(|c| model_of(&c).flatten()),
             };
-            push(garment);
+            let Some(g) = garment.as_deref().filter(|_| slot != "legs").and_then(|id| look.garment_on(id, choice_id)).map(|g| look.garments[g].def.id.clone()) else {
+                push(garment);
+                continue;
+            };
+            let outfit = g.strip_suffix(TOP).unwrap_or(&g);
+            let two = look.garment(&format!("{outfit}{LEGS}")).is_some();
+            match own_legs {
+                true if two => push(Some(format!("{outfit}{TOP}"))),
+                false if two && g.ends_with(TOP) => {
+                    push(Some(format!("{outfit}{LEGS}")));
+                    push(Some(g));
+                }
+                _ => push(Some(g)),
+            }
         }
         use crate::look::GarmentKind as K;
         let mut one = |chosen: &Option<String>, list: &[String], what: &str, kind: K| {
@@ -1017,9 +1038,15 @@ impl CharacterLibrary {
         one(&choice.hair, &def.hair, "hair", K::Hair);
         one(&choice.brows, &def.brows, "brows", K::Brows);
         one(&choice.lashes, &def.lashes, "lashes", K::Lashes);
-        // Never barer than in a swimsuit: clothes that leave the hips open go over the suit all the same.
-        let open = |&g: &usize| look.garments[g].def.kind == K::Clothes && !look.garments[g].def.covers.iter().any(|r| r == "hips");
-        if off && out.iter().any(open) {
+        // Overalls and the like are one piece from top to legs: no trousers go over them.
+        let clothes = |g: usize| look.garments[g].def.kind == K::Clothes;
+        let covers = |g: usize, region: &str| look.garments[g].def.covers.iter().any(|r| r == region);
+        let legs = |g: usize| look.garments[g].def.id.ends_with(LEGS);
+        if out.iter().any(|&g| clothes(g) && !legs(g) && covers(g, "thighs")) {
+            out.retain(|&g| !legs(g));
+        }
+        // Never barer than in a swimsuit: clothes that leave the chest or the hips open go over the suit all the same.
+        if off && out.iter().any(|&g| clothes(g)) && !["torso", "hips"].iter().all(|r| out.iter().any(|&g| clothes(g) && covers(g, r))) {
             out.insert(0, look.suit.1);
         }
         out

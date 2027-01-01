@@ -46,6 +46,69 @@ fn near(lib: &CharacterLibrary, bi: usize, shape: &[(usize, f32)], worn: &[usize
     build_person(b, b.base.as_ref().unwrap(), lib.look.as_ref().unwrap(), &lib.humanoid, &inputs, look_key(bi, &inputs))
 }
 
+/// A SHIRT AND TROUSERS ARE TWO THINGS (operator, 2026-12-29, of looks that only painted the body: "work boots shows bare feet"): an
+/// outfit's top and its trousers together draw every triangle of it and none twice, and hide what it hides.
+#[test]
+fn an_outfits_two_pieces_are_the_whole_of_it() {
+    let lib = library();
+    let look = lib.look.as_ref().unwrap();
+    let mut two = 0;
+    for g in look.garments.iter().filter(|g| g.def.kind == humanity_animation::GarmentKind::Clothes && !g.def.id.contains(':')) {
+        let [top, legs] = [":top", ":legs"].map(|end| look.garment(&format!("{}{end}", g.def.id)).map(|i| &look.garments[i]));
+        let Some((top, legs)) = top.zip(legs) else { continue };
+        two += 1;
+        let drawn = |g: &humanity_animation::look::Garment| g.data.indices.iter().map(|&k| g.data.drawn[k as usize]).map(|(b, uv)| (b, uv.map(f32::to_bits))).collect::<Vec<_>>();
+        let (mut both, whole) = (drawn(top), drawn(g));
+        both.extend(drawn(legs));
+        assert!(both == whole, "{}: its pieces are not the whole", g.def.id);
+        assert!(top.data.drawn.len() + legs.data.drawn.len() <= g.data.drawn.len(), "{}: points nobody draws", g.def.id);
+        let mut covers = [top.def.covers.clone(), legs.def.covers.clone()].concat();
+        let mut all = g.def.covers.clone();
+        covers.sort();
+        all.sort();
+        assert_eq!(covers, all, "{}", g.def.id);
+        assert!(!legs.def.covers.iter().any(|r| r == "torso") && !top.def.covers.iter().any(|r| r == "hips"), "{}", g.def.id);
+    }
+    assert!(two >= 10, "{two} outfits in two pieces");
+}
+
+/// What goes on with what: a T-shirt by itself comes with trousers, trousers chosen take the place of an outfit's, none goes over overalls,
+/// and nobody is barer than in a swimsuit for it.
+#[test]
+fn a_shirt_and_trousers_are_chosen_apart() {
+    let lib = library();
+    let look = lib.look.as_ref().unwrap();
+    let cosmetics = humanity_core::cosmetics::load_cosmetics(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
+    let model_of = |id: &str| cosmetics.iter().find(|c| c.id == id).map(|c| c.model.clone());
+    let wears = |body: &str, chosen: &[(&str, &str)]| -> Vec<String> {
+        let mut choice = humanity_animation::DressChoice::default();
+        // (Hair, shoes and a hat are not what this is about.)
+        for (slot, id) in [("head", "none"), ("feet", "none")].iter().chain(chosen) {
+            choice.outfit.insert((*slot).into(), (*id).into());
+        }
+        let on = lib.dress_for(lib.body_index(body).unwrap(), "player", 1, &choice, &model_of);
+        use humanity_animation::GarmentKind as K;
+        let mut ids: Vec<String> = on.iter().map(|&g| &look.garments[g].def).filter(|d| matches!(d.kind, K::Clothes | K::Suit)).map(|d| d.id.clone()).collect();
+        ids.sort();
+        ids
+    };
+    let suit = look.garments[look.suit.1].def.id.clone();
+    let with_suit = |ids: &[&str]| {
+        let mut all: Vec<String> = ids.iter().map(|s| s.to_string()).chain([suit.clone()]).collect();
+        all.sort();
+        all
+    };
+    assert_eq!(wears("female", &[("chest", "red_tee")]), with_suit(&["female_casualsuit02:legs", "female_casualsuit02:top"]), "a T-shirt comes with its trousers");
+    assert_eq!(wears("male", &[("chest", "red_tee"), ("legs", "khakis")]), with_suit(&["male_casualsuit06:top", "male_elegantsuit01:legs"]), "each body its own cut");
+    assert_eq!(wears("male", &[("chest", "red_tee"), ("legs", "none")]), with_suit(&["male_casualsuit06:top"]), "no trousers are none");
+    assert_eq!(wears("female", &[("chest", "mh_female_casualsuit01"), ("legs", "work_pants")]), with_suit(&["female_casualsuit01:top", "male_casualsuit06:legs"]), "chosen trousers take the outfit's place");
+    assert_eq!(wears("male", &[("chest", "mh_male_casualsuit01"), ("legs", "jeans")]), with_suit(&["male_casualsuit01"]), "no trousers go over overalls");
+    let off = ("undersuit", "none");
+    assert_eq!(wears("female", &[("chest", "blue_tee"), ("legs", "jeans"), off]), ["female_casualsuit01:legs", "female_casualsuit02:top"], "dressed from neck to ankle, the suit stays off");
+    assert_eq!(wears("female", &[("chest", "none"), ("legs", "jeans"), off]), with_suit(&["female_casualsuit01:legs"]), "never barer than in a swimsuit");
+    assert_eq!(wears("male", &[("chest", "blue_tee"), ("legs", "none"), off]), with_suit(&["male_casualsuit06:top"]), "never barer than in a swimsuit");
+}
+
 /// The joints of both feet and their toes.
 fn feet(lib: &CharacterLibrary, bi: usize) -> Vec<u16> {
     lib.bodies[bi].feet.as_ref().unwrap().legs.iter().flat_map(|l| [l.foot as u16, l.toes as u16]).collect()
