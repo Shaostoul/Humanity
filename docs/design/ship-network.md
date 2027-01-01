@@ -293,6 +293,9 @@ of the line, where the towns' stairs are, and nobody could get on from a second 
 Every hall, lane, line, stop and town from the same rows, the trams' second track, and the tram round the ring. **You see it** by riding round the ring, 14.6 km,
 getting out at any of the eight towns and walking home under any street. **Checked** by a walk, worked out, from every home to every town.
 
+**And signs of use** (the Orchestrator, 2027-01-01, on seeing the first pictures: the walls and floors are very clean): tyre marks at the docks and
+where carts turn, a worn edge on the kerbs, a broom in a corner. Rows of data like the halls' other parts, near the eye only.
+
 ### Rung 3: from ring to ring, to the disc, and out
 
 - **No spokes, nothing across the middle.** The operator, 2026-12-29: "No ships could fly through that". Their rules go from the

@@ -19,6 +19,10 @@ const ASIDE_M: f64 = 1.2;
 const BEFORE_POD_M: (f64, f64) = (0.5, 2.0);
 /// A step before a door and one past it.
 const STEP_M: f64 = 0.9;
+/// So near a door's middle round the ring somebody at its wall goes straight on through it.
+const IN_ITS_WAY_M: f64 = 0.6;
+/// So far along the ship and round it a straight way through a yard keeps from a pod: clear of the shelf at its side, and of its walls.
+const ROUND_POD_M: (f64, f64) = (1.1, 0.5);
 /// So near to each other round the ring two places are walked between straight.
 const STRAIGHT_M: f64 = 6.0;
 /// How many plates round about a door is looked for.
@@ -72,7 +76,11 @@ impl Lowest {
             let on = if here < next { 1.0 } else { -1.0 };
             let end = if ends.0 && here == start { Some(from.1) } else if ends.1 && next == goal { Some(to.1) } else { None };
             let (wall, door) = (self.wall_x(strip, side), self.door_near(strip, side, end.unwrap_or(z))?);
-            self.within(here, &mut out, (wall - on * STEP_M, door));
+            let step = (wall - on * STEP_M, door);
+            // Somebody between the step before the door and its wall goes straight on, not back to the step first.
+            if out.len() > 1 || (from.0 - step.0) * on <= 0.0 || (from.1 - door).abs() > IN_ITS_WAY_M {
+                self.within(here, &mut out, step);
+            }
             out.push((wall + on * STEP_M, door));
             (here, z) = (next, if end.is_some() { z } else { door });
         }
@@ -84,13 +92,30 @@ impl Lowest {
     fn within(&self, space: usize, out: &mut Vec<At>, to: At) {
         let Some(&from) = out.last() else { return };
         let far = (to.1 - from.1).abs() > STRAIGHT_M;
-        if space % 2 == 1 && (to.1 - from.1).abs() > 0.6 {
+        if space % 2 == 1 && (to.1 - from.1).abs() > 0.6 && (far || !self.open_yard(space / 2, from, to)) {
             self.past_the_pods(space / 2, out, from.1, to.1);
         } else if far && space % 2 == 0 {
             let x = self.halls[space / 2][1] - BESIDE_ROAD_M;
             out.extend([(x, from.1), (x, to.1)]);
         }
         out.push(to);
+    }
+
+    /// Whether the straight way from `a` to `b` in `strip` goes over the yards alone: past every pod, and where no tram stops.
+    fn open_yard(&self, strip: usize, a: At, b: At) -> bool {
+        let mut plates = self.floor.plate_at(a.1.min(b.1) - ROUND_POD_M.1)..=self.floor.plate_at(a.1.max(b.1) + ROUND_POD_M.1);
+        plates.all(|n| {
+            let (Under::Cell(col), [z0, z1]) = (self.under(n), self.floor.plate(n).z) else { return false };
+            let pods = Self::rows_of(strip).into_iter().zip([false, true]).filter(|(row, _)| self.is_home(*row, col));
+            let mut boxes = pods.flat_map(|(row, aft)| [self.pod.room, self.pod.refuge, self.pod.shaft].map(|b| (row, if aft { self.pod.turned((self.cell.0 as f32, self.cell.1 as f32), b) } else { b })));
+            let stop = self.through.iter().any(|t| t.strip == strip && (z0..z1).contains(&t.opening.z[0]));
+            !stop && !boxes.any(|(row, (lo, hi))| {
+                let (x, z) = (self.row_x(row), z0);
+                let lo = (x + f64::from(lo.x) - ROUND_POD_M.0, z + f64::from(lo.z) - ROUND_POD_M.1);
+                let hi = (x + f64::from(hi.x) + ROUND_POD_M.0, z + f64::from(hi.z) + ROUND_POD_M.1);
+                crosses(a, b, lo, hi)
+            })
+        })
     }
 
     /// Through `strip` from `a` to `b` round the ring.
@@ -109,10 +134,21 @@ impl Lowest {
                 pods.push((z, x));
             }
         }
-        // Where the line lies at `z`: the middle, or aside of a pod.
-        let line = |z: f64| pods.iter().find(|(p, _)| (p[0]..=p[1]).contains(&z)).map_or(middle - BESIDE_MIDDLE_M, |(_, x)| *x);
-        let mut turns: Vec<f64> = pods.iter().flat_map(|(p, _)| [p[0] - BEFORE_POD_M.1, p[0], p[1], p[1] + BEFORE_POD_M.1]).filter(|z| (a.min(b)..a.max(b)).contains(z)).collect();
-        turns.sort_by(|p, q| if a < b { p.total_cmp(q) } else { q.total_cmp(p) });
+        // Where the line turns, and where it lies at `z`: the middle, or aside of a pod, and slantwise from one to the other.
+        let mut turns: Vec<f64> = pods.iter().flat_map(|(p, _)| [p[0] - BEFORE_POD_M.1, p[0], p[1], p[1] + BEFORE_POD_M.1]).collect();
+        turns.sort_by(f64::total_cmp);
+        let turn = |z: f64| pods.iter().find(|(p, _)| (p[0]..=p[1]).contains(&z)).map_or(middle - BESIDE_MIDDLE_M, |(_, x)| *x);
+        let line = |z: f64| {
+            let k = turns.partition_point(|t| *t <= z);
+            match (k.checked_sub(1).map(|k| turns[k]), turns.get(k)) {
+                (Some(p), Some(q)) => turn(p) + (turn(*q) - turn(p)) * (z - p) / (q - p).max(1e-6),
+                _ => turn(z),
+            }
+        };
+        let mut turns: Vec<f64> = turns.iter().copied().filter(|z| (a.min(b)..a.max(b)).contains(z)).collect();
+        if a > b {
+            turns.reverse();
+        }
         out.extend(std::iter::once(a).chain(turns).chain([b]).map(|z| (line(z), z)));
     }
 
@@ -138,6 +174,23 @@ impl Lowest {
         }
         best
     }
+}
+
+/// Whether the line from `a` to `b` touches the box from `lo` to `hi`.
+fn crosses(a: At, b: At, lo: At, hi: At) -> bool {
+    let (mut from, mut to) = (0.0_f64, 1.0_f64);
+    for (a, b, lo, hi) in [(a.0, b.0, lo.0, hi.0), (a.1, b.1, lo.1, hi.1)] {
+        let d = b - a;
+        if d.abs() < 1e-9 {
+            if a < lo || a > hi {
+                return false;
+            }
+            continue;
+        }
+        let (p, q) = ((lo - a) / d, (hi - a) / d);
+        (from, to) = (from.max(p.min(q)), to.min(p.max(q)));
+    }
+    from <= to
 }
 
 fn long(way: &[At]) -> f64 {

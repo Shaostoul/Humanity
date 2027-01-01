@@ -6,6 +6,52 @@ use super::*;
 use crate::ring_plots::world_ship;
 use crate::ways::halls::Halls;
 
+/// WHO IS ON THE WAY IS NEVER SENT BACK: asked for again from any place on it, or a step to either side, the way is no longer than what was left and the
+/// step back onto it. Along home 1's line: from its yard to the cargo hall and to the town's tram stop, and home.
+///
+/// Seen red 2027-01-01 with a walker that asks again every quarter metre: back to the step before a door from between it and the wall,
+/// for ever, and a metre aside on the slant past a pod.
+#[test]
+fn ways_a_walk_is_never_sent_back() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let ship = world_ship(&data).unwrap_or_else(|e| panic!("{e}"));
+    let low = ship.lowest.clone().expect("a lowest floor");
+    let m = low.middle_hall;
+    let yard = |strip: usize, z: f64| Vec3::new(((low.strips[strip][0] + low.strips[strip][1]) * 0.5 - BESIDE_MIDDLE_M) as f32, low.y as f32, z as f32);
+    let cargo = crate::ways::cargo::entrance(&data, &low).expect("the cargo hall's way in");
+    let length = |way: &[Vec3]| way.windows(2).map(|w| w[0].distance(w[1])).sum::<f32>();
+    let mut worst = Vec::new();
+    for (a, b) in [(yard(m - 2, 50.5), cargo), (cargo, yard(m - 2, 50.5)), (cargo, yard(m - 1, 26.0)), (yard(m - 1, 26.0), yard(m - 2, 50.5))] {
+        let way = low.walk(a, b).expect("a way");
+        let mut left = length(&way);
+        for w in way.windows(2) {
+            let (long, on) = (w[0].distance(w[1]), (w[1] - w[0]).normalize_or_zero());
+            for k in 0..(long / 0.25).ceil() as i32 {
+                let gone = k as f32 * 0.25;
+                for aside in [0.0, -0.4, 0.4] {
+                    let p = w[0] + on * gone + Vec3::new(-on.z, 0.0, on.x) * aside;
+                    let more = length(&low.walk(p, b).expect("a way")) - (left - gone) - aside.abs();
+                    if more > 0.1 {
+                        worst.push((more, p, aside));
+                    }
+                }
+            }
+            left -= long;
+        }
+    }
+    worst.sort_by(|p, q| q.0.total_cmp(&p.0));
+    assert!(worst.is_empty(), "{} places are sent back; by how much, from where and how far aside of the way: {:?}", worst.len(), &worst[..worst.len().min(8)]);
+}
+
+/// A STRAIGHT WAY THROUGH A YARD goes round no pod it does not meet, and is refused where it meets one.
+#[test]
+fn ways_a_line_meets_a_box() {
+    let (lo, hi) = ((1.0, 1.0), (3.0, 2.0));
+    for (a, b, meets) in [((0.0, 0.0), (4.0, 3.0), true), ((0.0, 1.5), (4.0, 1.5), true), ((0.0, 0.0), (4.0, 0.0), false), ((0.0, 1.5), (0.5, 1.5), false), ((2.0, 1.5), (2.0, 1.6), true), ((0.0, 2.5), (4.0, 2.2), false)] {
+        assert_eq!(crosses(a, b, lo, hi), meets, "{a:?} to {b:?}");
+    }
+}
+
 /// Between places all over the ship: a walk touches no fire wall, pod, post or kerb, and is no more than three homes longer than straight along and across; over many
 /// halls no more than to the next lane and back, which runs straight through them where parks have no doors.
 #[test]
