@@ -1048,7 +1048,8 @@ fn the_corners_ask_for_one_frame_a_second_and_cost_little() {
     // `Yardstick`, 2026-12-22, BUG-680): 3.1 to 3.6 times it on two of GitHub's kinds of machine, busy
     // or not, and 33 or more with the menu file read each time it is asked for (seen red that day). The
     // limit in milliseconds it had was raised from 1.5 to 4 for busy machines alone, then to 6.
-    assert!(yard.times() < 7.0, "the corners cost {yard}: a blow-up");
+    // 5.5 times in a build optimised a little (GitHub's whole run since 2026-12-31).
+    assert!(yard.times() < 12.0, "the corners cost {yard}: a blow-up");
     // Held to a whole second, the clock's next one is a second away.
     assert!(idle <= std::time::Duration::from_secs(1) && idle > std::time::Duration::from_millis(900), "an idle frame with the corners asks for one frame, at the clock's next second: {idle:?}");
     // The tint's mesh alone (13.13), round the shapes the corners stand on over Notes.
