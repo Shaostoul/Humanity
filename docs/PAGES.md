@@ -1,5 +1,8 @@
 # Pages Registry
 
+> **Pictures of every page in one go** (2027-01-01): the app's with `just snapshot walk`, the website's with
+> `node scripts/walk-web.js <folder>`. What a newcomer sees on each, with marks: docs/design/page-walk-2027-01.md.
+
 > **Re-audited 2026-06-30 (was 2026-05-03).** This is the canonical inventory of every
 > UI page in HumanityOS, native (Rust + egui) and web (HTML). Update this file in the
 > same commit as adding/removing/renaming a page so the registry never drifts. The
