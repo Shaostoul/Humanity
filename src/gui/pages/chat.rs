@@ -233,8 +233,8 @@ const MAX_PANEL_WIDTH: f32 = 400.0;
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     before(ctx, theme, state, true);
     // The rooms, the open room and the people: three columns on a desktop, one at a time on a
-    // phone (Android rung A1, chat/phone.rs).
-    if humanity_core::platform::device::phone() {
+    // phone (Android rung A1, chat/phone.rs) and in a window too narrow for three.
+    if phone::one_column(ctx) {
         phone::columns(ctx, theme, state);
     } else {
         desktop_columns(ctx, theme, state);
@@ -389,14 +389,19 @@ pub(crate) fn windows(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
 // ─────────────────────────────── CENTER PANEL ─────────────────────────────
 
 /// Chat's three columns on a desktop: the rooms, the people and the open room between them, and
-/// the lock buttons on the open room's top corners. A phone draws `phone::columns` instead.
+/// the lock buttons on the open room's top corners. A phone and a narrow window draw
+/// `phone::columns` instead.
 fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    // The side lists are never so wide that the conversation is squeezed out (BUG-NEW-9): two lists
+    // dragged wide on a large window still leave it its room in a small one.
+    let most = ((ctx.content_rect().width() - phone::CONVERSATION_LEAST) / 2.0).clamp(MIN_PANEL_WIDTH, MAX_PANEL_WIDTH);
+
     // ── LEFT PANEL ──
     let left_panel = egui::Panel::left("chat_left_panel")
         .frame(Frame::NONE.fill(theme.bg_sidebar_dark()).inner_margin(0.0))
-        .size_range(MIN_PANEL_WIDTH..=MAX_PANEL_WIDTH);
+        .size_range(MIN_PANEL_WIDTH..=most);
     let left_panel = if state.chat.chat_left_panel_locked {
-        left_panel.exact_size(state.chat.chat_left_panel_width).resizable(false)
+        left_panel.exact_size(state.chat.chat_left_panel_width.min(most)).resizable(false)
     } else {
         left_panel.default_size(state.chat.chat_left_panel_width).resizable(true)
     };
@@ -415,9 +420,9 @@ fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // ── RIGHT PANEL ──
     let right_panel = egui::Panel::right("chat_right_panel")
         .frame(Frame::NONE.fill(theme.bg_sidebar_dark()).inner_margin(0.0))
-        .size_range(MIN_PANEL_WIDTH..=MAX_PANEL_WIDTH);
+        .size_range(MIN_PANEL_WIDTH..=most);
     let right_panel = if state.chat.chat_right_panel_locked {
-        right_panel.exact_size(state.chat.chat_right_panel_width).resizable(false)
+        right_panel.exact_size(state.chat.chat_right_panel_width.min(most)).resizable(false)
     } else {
         right_panel.default_size(state.chat.chat_right_panel_width).resizable(true)
     };

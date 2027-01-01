@@ -13530,3 +13530,23 @@ light years away.
 **Fix:** `scripts/build-stars-named.js` takes every star with a name from `data/stars.csv` (462 of them) with the rotation of `build-stars-map-bin.js`, and writes
 `data/stars-named.json`. The website draws its stars from that file and the app's spare list is the same file. Our own names, words and temperatures are in
 `data/maps/star_notes.json`. A star's details on the website say how far it is. Test: scripts/tests/stars-named.test.js, seen red on both old lists.
+
+## BUG-NEW-8: the first-run window "Choose your privacy" was cut off in a small window (FIXED 2027-01-01)
+
+**Seen** by the Play pages session in the running game, a 412 x 915 window: the three cards ran on past the window's right edge. A phone is as wide, so its first window did too.
+
+**Why:** a card's name and its short line stood in one `ui.horizontal` row, which egui never breaks; the long line widened the card, and the card widened the window's body.
+
+**Fix:** the row wraps (src/gui/pages/privacy.rs, `tier_card`). Test: `the_first_run_windows_cards_are_not_cut_off_in_a_small_window` (gui/pages/privacy_click_tests.rs), at 360, 412 and 640 points.
+
+## BUG-NEW-9: Chat in a small window showed only its two side lists (FIXED 2027-01-01)
+
+**Seen** the same way: the rooms at the left, the people at the right, and no messages between them. Only an Android phone got the layout with one column at a time; a small window on a computer, or a large size of everything, kept three.
+
+**Fix:** under 720 points Chat shows one column at a time wherever it runs (`phone::one_column`); from there up the two side lists leave the conversation at least 280 points however wide they were dragged (chat.rs, `desktop_columns`); and the message bar puts its tools under the box where the two do not fit beside each other (chat/composer.rs, as the chat box has done since 2026-12-18). Test: `a_small_window_leaves_the_messages_room` (chat/phone_tests.rs).
+
+## BUG-NEW-10: in the world, words were drawn over other words (FIXED 2027-01-01)
+
+**Seen** the same way: the quest's line and the power's over each other at the top, the chat lines over the hotbar at the bottom. The second was no matter of a tiny window: with nine slots full the two crossed in any window under 1,300 points, so on a full-size screen at 150% too.
+
+**Fix** (src/gui/pages/hud.rs): under 800 points the needs, the quest and who is here start under the clock, the weather and the power (`words_top`); the chat lines stand on top of the hotbar where they would reach it, and are never wider than the window (`chat_feed_rect`). Test: `the_worlds_words_keep_off_each_other_in_a_small_window` (hud_corner_tests.rs), from 412 points to 2,560.

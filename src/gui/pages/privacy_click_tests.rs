@@ -52,6 +52,8 @@ struct World {
     theme: Theme,
     state: GuiState,
     t: f64,
+    /// The window's size, points: the rig's, or a small one.
+    size: egui::Vec2,
 }
 
 impl World {
@@ -71,7 +73,7 @@ impl World {
         state.shell.cursor_free = true;
         state.world.world_entered = true;
         assert!(state.prefs.settings.privacy_tier.is_empty(), "a new identity has chosen no level");
-        World { ctx, theme, state, t: 1.0 }
+        World { ctx, theme, state, t: 1.0, size: egui::vec2(W, H) }
     }
 
     /// One frame as the engine runs it: the world's frame note before the systems tick
@@ -81,7 +83,7 @@ impl World {
         self.t += 1.0 / 30.0;
         self.state.note_world_frame(true);
         let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(W, H))),
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, self.size)),
             time: Some(self.t),
             events,
             ..Default::default()
@@ -158,6 +160,45 @@ fn a_click_on_use_this_privacy_level_closes_the_first_run_window_over_the_world(
     let rect = World::apply_button(&out).expect("the window draws its button");
     let after = w.click(rect.center());
     w.assert_answered(&after, "nothing over the window");
+}
+
+/// THE FIRST-RUN WINDOW FITS A PHONE AND A SMALL WINDOW (BUG-NEW-8): every word of its three cards ends
+/// inside the part of the window that shows. Each card's name and its short line stood in a row that
+/// never breaks, so at 412 points the row ran on past the edge and took the cards with it.
+#[test]
+fn the_first_run_windows_cards_are_not_cut_off_in_a_small_window() {
+    fn walk(shape: &egui::Shape, f: &mut impl FnMut(&str, egui::Rect)) {
+        match shape {
+            egui::Shape::Text(t) => f(t.galley.text(), t.galley.rect.translate(t.pos.to_vec2())),
+            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, f)),
+            _ => {}
+        }
+    }
+    for size in [egui::vec2(412.0, 915.0), egui::vec2(360.0, 780.0), egui::vec2(640.0, 720.0)] {
+        let mut w = World::new();
+        w.size = size;
+        let out = w.settle(8);
+        assert!(w.state.profile.privacy_tier_prompt_open, "a new identity in the world is asked");
+        let tiers = w.state.profile.privacy_tiers_cache.clone();
+        assert!(tiers.len() >= 3, "the three levels are read");
+        for tier in &tiers {
+            for key in [&tier.name, &tier.tagline, &tier.description] {
+                let words = humanity_core::i18n::t_dyn(key);
+                let mut seen = false;
+                for cs in &out.shapes {
+                    walk(&cs.shape, &mut |text, rect| {
+                        // (The HUD under the window may hold a word like these: only what stands in the window.)
+                        if text == words {
+                            seen = true;
+                            let edge = cs.clip_rect.right().min(size.x);
+                            assert!(rect.right() <= edge + 0.5, "{size:?}: {words:?} ends at {:.0}, the window shows up to {edge:.0}", rect.right());
+                        }
+                    });
+                }
+                assert!(seen, "{size:?}: {words:?} is drawn");
+            }
+        }
+    }
 }
 
 /// TOASTS TAKE NO CLICK (BUG-316). The garden's notices already on screen when the window is

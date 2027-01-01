@@ -178,7 +178,9 @@ fn tier_card(ui: &mut egui::Ui, theme: &Theme, tier: &PrivacyTier, selected: boo
         .inner_margin(theme.card_padding)
         .show(ui, |ui| {
             ui.set_min_width(width - theme.card_padding as f32 * 2.0);
-            ui.horizontal(|ui| {
+            // Wrapped: in a plain row egui never breaks the line, so on a phone the line ran past the
+            // first-run window's edge and every card with it (BUG-NEW-8).
+            ui.horizontal_wrapped(|ui| {
                 ui.label(
                     RichText::new(humanity_core::i18n::t_dyn(&tier.name))
                         .size(theme.font_size_body)

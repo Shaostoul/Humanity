@@ -9440,6 +9440,54 @@ fn snapshot_phone_chat() {
     phone_snapshot("phone_chat", crate::gui::GuiPage::Chat);
 }
 
+/// A SMALL WINDOW ON A COMPUTER (412 by 915 points, no phone preview; 2027-01-01): Chat one column at a
+/// time, the first-run privacy window, and the world's words with the hotbar full.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_small_window_chat() {
+    render_page_png_at("small_window_chat", 824, 1830, 200.0, |ctx, theme, state| {
+        if state.chat.chat_messages.is_empty() {
+            state.chat.chat_active_channel = "general".into();
+            for (who, words) in [("Ana", "Good morning! The beans are up."), ("Ben", "Are you coming to the garden at noon?"), ("Ana", "Yes, I will bring the seeds.")] {
+                state.chat.chat_messages.push(crate::gui::ChatMessage { channel: "general".into(), sender_name: who.into(), content: words.into(), ..Default::default() });
+            }
+        }
+        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Chat);
+    });
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_small_window_privacy() {
+    render_page_png_at("small_window_privacy", 824, 1830, 200.0, |ctx, theme, state| {
+        state.profile.privacy_tier_prompt_open = true;
+        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Humanity);
+        crate::gui::pages::privacy::draw_privacy_tier_modal(ctx, theme, state);
+        crate::gui::layers::arrange(ctx);
+    });
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_small_window_world() {
+    render_page_png_at("small_window_world", 824, 1830, 200.0, |ctx, theme, state| {
+        state.world.vitals.hydration = 12.0;
+        state.world.vitals.hydration_max = 100.0;
+        (state.world.power_generation, state.world.power_consumption, state.world.power_balance) = (1234.0, 987.0, 247.0);
+        (state.world.power_battery_capacity_wh, state.world.power_battery_wh, state.world.power_autonomy_hours) = (20_000.0, 12_300.0, 9.5);
+        state.player.quests = vec![crate::gui::GuiQuest { name: "First Steps".into(), step_index: 1, step_total: 4, step_desc: "Plant a seed in the garden and water it before the evening comes".into(), ..Default::default() }];
+        state.acting.abilities = (0..8).map(|i| crate::gui::GuiAbility { id: format!("a{i}"), name: "First Aid".into(), castable_now: true, ..Default::default() }).collect();
+        if state.chat.chat_messages.is_empty() {
+            let channel = state.chat.chat_active_channel.clone();
+            for words in ["Good morning! The beans are up.", "Are you coming to the garden at noon?", "Yes, I will bring the seeds and the long hose from the shed."] {
+                state.chat.chat_messages.push(crate::gui::ChatMessage { channel: channel.clone(), sender_name: "Ana".into(), content: words.into(), ..Default::default() });
+            }
+        }
+        ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_primary())).show(root, |_ui| {}));
+        crate::gui::pages::hud::draw(ctx, theme, state, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO);
+    });
+}
+
 /// Settings on a phone: the left list, a section and the touch-sized controls.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]

@@ -51,6 +51,18 @@ const STRIP_TYPING_H_ID: &str = "chat_phone_strip_typing_h";
 /// on-screen keyboard (a phone's keyboard is a few hundred points tall, its bars under fifty).
 const KEYBOARD_LEAST: f32 = 120.0;
 
+/// The least width a conversation is given beside the two side lists.
+pub(super) const CONVERSATION_LEAST: f32 = 280.0;
+/// A window narrower than this shows Chat one column at a time, as a phone does (BUG-NEW-9): the two
+/// side lists at their first width (220 points each) and the least a conversation needs. Under it the
+/// lists took the whole window (412 points wide, the conversation had none of it).
+const THREE_COLUMNS: f32 = 2.0 * 220.0 + CONVERSATION_LEAST;
+
+/// Whether Chat shows one column at a time here: on a phone, and in any window too narrow for three.
+pub(super) fn one_column(ctx: &egui::Context) -> bool {
+    humanity_core::platform::device::phone() || ctx.content_rect().width() < THREE_COLUMNS
+}
+
 /// Note where the phone's control `name` was drawn this frame (its response's rectangle), for the
 /// layout tests (chat/phone_layout_tests.rs) to measure what was drawn, not what was meant.
 pub(super) fn note_drawn(ctx: &egui::Context, name: &'static str, rect: egui::Rect) {
