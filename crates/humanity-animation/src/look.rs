@@ -720,9 +720,19 @@ impl Garment {
     }
 
     /// Hide the skin its file says it does (MakeHuman's delete_verts), inside the regions it covers. `regions` is each
-    /// base vertex's.
-    fn hide_listed(&self, regions: &[u8], hidden: &mut [bool]) {
+    /// base vertex's, `skin` where it is. Half an outfit hides only what lies by its own cloth: the list is the whole
+    /// outfit's, and under a short top worn alone there was no belly (2026-12-31, 62 square centimetres to see through).
+    fn hide_listed(&self, regions: &[u8], skin: &[Vec3], hidden: &mut [bool]) {
+        let cell = |p: Vec3| (p / LISTED_M).floor().as_ivec3();
+        let by_its_cloth: Option<std::collections::HashSet<glam::IVec3>> = self.half_of.map(|_| {
+            let sewn_to = self.data.drawn.iter().filter_map(|d| self.data.bindings.get(d.0 as usize)).flat_map(|b| (0..3).filter(|&k| b.weights[k] != 0.0).map(|k| b.verts[k] as usize));
+            let cells: std::collections::HashSet<glam::IVec3> = sewn_to.filter_map(|v| skin.get(v)).map(|&p| cell(p)).collect();
+            cells.iter().flat_map(|&c| (0..27).map(move |k| c + glam::IVec3::new(k % 3 - 1, k / 3 % 3 - 1, k / 9 - 1))).collect()
+        });
         for &vi in &self.data.hidden {
+            if by_its_cloth.as_ref().is_some_and(|by| skin.get(vi as usize).is_none_or(|&p| !by.contains(&cell(p)))) {
+                continue;
+            }
             // (The eyeballs lie in no region: a closed helmet hides them with the head. A glove or a boot hides all it lists: the end of a
             // forearm or a shin under its cuff too, where the suit goes on inside it and may not be left out as covered.)
             let region = regions.get(vi as usize).copied().unwrap_or(255);
@@ -977,9 +987,11 @@ const COVER_REACH_M: f32 = 0.03;
 const OPENING_M: f32 = 0.04;
 
 /// So many times as far inside a shirt worn with no trousers: its whole lower hem is open, and with no more than that kept one looked up
-/// it and out at the neck, 13 to 63 square centimetres (2026-12-31; trousers close it, whose waistband lies inside it). At 3 times a top
-/// that ends at the ribs still showed 62.
-const NO_TROUSERS: f32 = 4.0;
+/// it and out at the neck, 13 to 63 square centimetres (2026-12-31; trousers close it, whose waistband lies inside it).
+const NO_TROUSERS: f32 = 3.0;
+
+/// What half an outfit's own list hides lies this near to its own cloth, or up to twice as far (`hide_listed`), metres.
+const LISTED_M: f32 = 0.04;
 
 /// Cloth evened out (`finer::even`) comes no nearer to the skin than this, where it was not nearer already, metres.
 const EVEN_KEEPS_M: f32 = 0.012;
@@ -1463,9 +1475,9 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     if inputs.covers {
         for &g in inputs.garments.iter().filter(|&&g| !is_suit(g)) {
             if let Some(gar) = look.garments.get(g) {
-                gar.hide_listed(&look.shared.regions, &mut hidden);
+                gar.hide_listed(&look.shared.regions, &shaped, &mut hidden);
                 if gar.ends_a_limb() {
-                    gar.hide_listed(&look.shared.regions, &mut in_shoe);
+                    gar.hide_listed(&look.shared.regions, &shaped, &mut in_shoe);
                 }
             }
         }

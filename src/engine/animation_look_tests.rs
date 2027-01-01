@@ -2343,7 +2343,12 @@ fn long_hair_lies_on_the_shirt_and_not_in_it() {
             state.step(rig, &lib.look.as_ref().unwrap().hair.moves, &frame);
         }
         state.rows(rig, &frame, &mut moved);
-        rows[rig.first * 3..][..moved.len()].copy_from_slice(&moved);
+        // (Its joints come after the skeleton's and the face's, which is at rest here.)
+        rows.truncate(rig.first * 3);
+        while rows.len() < rig.first * 3 {
+            rows.extend_from_slice(&pose::affine_rows(&(model[rig.joints[0]] * m.skeleton.inverse_bind[rig.joints[0]])));
+        }
+        rows.extend_from_slice(&moved);
         let drawn = skin_all(&m.model, &rows, &Mat4::IDENTITY);
         let of = |g: usize| (0..m.parts.len()).filter(|&i| matches!(m.parts[i], Part::Garment(k) | Part::Legs(k) if k == g)).collect::<Vec<_>>();
         // The shirt as it lies now, each place facing as its faces do.

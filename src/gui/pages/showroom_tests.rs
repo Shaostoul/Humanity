@@ -661,6 +661,7 @@ fn a_size_is_typed_in_edit_look() {
     gs.build.showroom_return_to_picker = true;
     let slider = |id: &str| DetailSliderView { id: id.into(), low: "decr".into(), high: "incr".into(), single: false, paired: false };
     let block = |group: &str, ids: &[&str]| DetailBlock { group: group.into(), sliders: ids.iter().map(|id| slider(id)).collect() };
+    gs.player.appearance.body_type = "female".into(); // (A grown-up's: a body nobody picked counts as none.)
     let blocks = vec![block("chest", &["breast_size"]), block("measure", &["m_waist_circ", "m_frontchest_dist"])];
     gs.player.characters.detail_sliders = [(gs.player.appearance.body_type.clone(), blocks)].into_iter().collect();
     gs.player.characters.adults_only = vec!["breast_size".into()];
