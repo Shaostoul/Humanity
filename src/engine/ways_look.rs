@@ -181,14 +181,18 @@ pub(crate) fn floor(state: &EngineState, p: Vec3) -> Option<(Vec3, Vec3)> {
     Some((Vec3::new(from, y - 0.5, p.z - ROUND_M), Vec3::new(to, y, p.z + ROUND_M)))
 }
 
-/// What stands in the way down there: fire walls, rails and posts, other homes' pods.
+/// What stands in the way down there: fire walls, rails and posts, other homes' pods. And there and up on the grass, the ring's ends.
 pub(crate) fn walls(state: &EngineState, p: Vec3) -> Vec<WallSegment> {
-    let Some(low) = lowest(state).filter(|l| l.holds(p)) else { return Vec::new() };
-    let real = real_pods(state, low);
-    match state.zone_view.halls() {
-        Some((halls, _)) => halls.walls_near(low, p, WALLS_M, |row, n| real.contains(&(row, low.floor.nearest(n)))),
-        None => low.walls_near(p, WALLS_M),
+    let Some(low) = lowest(state) else { return Vec::new() };
+    let mut out = low.ends_near(p, WALLS_M);
+    if low.holds(p) {
+        let real = real_pods(state, low);
+        out.extend(match state.zone_view.halls() {
+            Some((halls, _)) => halls.walls_near(low, p, WALLS_M, |row, n| real.contains(&(row, low.floor.nearest(n)))),
+            None => low.walls_near(p, WALLS_M),
+        });
     }
+    out
 }
 
 /// The pieces in sight, into the frame's list (frame_lists_home.rs).

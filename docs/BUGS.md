@@ -13766,3 +13766,11 @@ feet are, so the deck's flat underside hid all that hangs between there and the 
 **Fix:** `data/ship/gen_rules.ron`'s stack says how deep the open girders are (`girders_m`, 1.2 m, a part of `deck_m`). The deck's body ends at the
 plate; the halls' and strips' air, the fire walls and what hangs reach up to it. The clear height stays 13 m. Tests:
 `halls_the_ceiling_is_under_the_decks_plate`, and the underside's own in `ship_gen/tests.rs`.
+
+## BUG-NEW-2: nothing stopped a walker at the two ends of the ring (FIXED 2027-01-01)
+
+**Found** by reading, while every place aboard was being walked through on paper: the glass front and the steel wall at a ring's ends were drawn and
+stopped nobody, on the grass and on the lowest floor. Past them there is no floor.
+
+**Fix:** the walk asks the ship's plan where its rings end (`Lowest::close_ends`, `ends_near` in `ways/lowest.rs`) and is stopped by the same faces
+that are drawn, at both ends of every ring, on both floors. Test: `ways_the_rings_ends_stop_a_walker`.

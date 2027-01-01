@@ -420,6 +420,8 @@ With the rung that replaces it, in the same commit, no old name kept:
 4. Every home reaches a stop, a hall and a town. The check walks it from every home.
 5. Nothing that links the rings stands in the open middle.
 6. Every crate stands for something in the books, and nobody else can read whose it is.
+7. Every floor ends at something that stops a walker. At the two ends of a ring that is the plan's own glass front and steel wall
+   (`Lowest::ends_near`, on the lowest floor and up on the grass).
 
 ## 9. Not settled, and not for the operator
 

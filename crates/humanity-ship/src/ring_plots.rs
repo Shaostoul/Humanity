@@ -444,6 +444,7 @@ pub fn of_plan(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &Sha
     let lowest = ship.floor.zip(ship.rings.first()).and_then(|(floor, map)| Lowest::new(ring, rules, floor, pod, |row, col| home(map, row, col)));
     ship.lowest = lowest.map(|mut l| {
         l.open_for(&ship.zones);
+        l.close_ends(plan);
         std::sync::Arc::new(l)
     });
     Ok(ship)
