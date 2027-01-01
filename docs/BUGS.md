@@ -13555,10 +13555,11 @@ and lines are left out while the screen is open. Tests: `the_side_you_look_at_is
 
 ## BUG-NEW-22: the head of the inlet at Silverdale looks like wet sand (OPEN, found 2027-01-01)
 
-**Seen:** in Silverdale by day, looking at the head of the inlet from about 60 m, the shallow water there reads as wet sand, not as water: no glint, no edge,
-the color of the ground under it. Deeper water beside it looks right. **Cause:** not looked into. What to ask first: how deep the water is there by the map's
-own numbers (a few centimeters would be what it looks like), and whether the shallow sea's clearness (BUG-NEW-2's neighbor in docs/design/water-rendering.md)
-leaves it too little sky on its surface. It held up nothing that day.
+**Seen:** over Silverdale's waterfront at noon on 20 March, 86 m above the sea (the place `coast-silverdale-waterfront`), nearly all of the water in front of the town is
+sand-colored, with a few white flecks; only farther out is it blue. **What is known:** the map has water there, 2 to 6 m deep along the line that was measured
+(the place's `-shore.json`), so it is the sea's bottom that shows through almost undimmed. The game already takes Puget Sound to
+be murkier than the ocean (`data/water/seas.ron`: a white disc is seen 6 m down), so some of the bottom shows by rights. **Not looked into:** whether this
+inlet's head is murkier than the Sound's middle, and whether its bottom should be dark mud instead of pale sand.
 
 ## BUG-NEW-5: the glowing grass beside the streets grew through the front walk of every home (FIXED 2027-01-01, found 2027-01-01)
 
