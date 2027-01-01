@@ -10,7 +10,6 @@
 
 use egui::{Color32, Context, CornerRadius, Id, Mesh, Painter, Pos2, Rect, Shape, TextureId, Vec2};
 
-use super::icons;
 use crate::gui::theme::Theme;
 
 /// Where a context keeps that Reduce motion is on.
@@ -61,28 +60,37 @@ pub fn glow(painter: &Painter, rect: Rect, round: CornerRadius, color: Color32, 
     }
 }
 
-/// A round light on a surface, `radius` wide, brightest at `at`, kept inside `rect`.
-pub fn light(painter: &Painter, rect: Rect, at: Pos2, radius: f32, color: Color32, how: f32) {
-    if how <= 0.01 || radius <= 0.0 {
-        return;
+/// A round light on a surface, `radius` wide, brightest at `at`, kept inside `rect`. None where nothing of it shows.
+pub fn light_shape(rect: Rect, at: Pos2, radius: f32, color: Color32, how: f32) -> Option<Shape> {
+    let part = rect.intersect(Rect::from_center_size(at, Vec2::splat(2.0 * radius)));
+    if how <= 0.01 || radius <= 0.0 || !part.is_positive() {
+        return None;
     }
-    // Rings of a fan: the middle, half way out at a third of it, and nothing at the edge.
-    const ROUND: u32 = 40;
+    // A net of points over the part it reaches, each as bright as its distance from the middle says.
+    const ACROSS: u32 = 20;
     let mut mesh = Mesh::default();
-    mesh.colored_vertex(at, color.gamma_multiply(how));
-    for (far, strong) in [(0.5, 0.34), (1.0, 0.0)] {
-        for k in 0..ROUND {
-            let a = k as f32 / ROUND as f32 * std::f32::consts::TAU;
-            mesh.colored_vertex(at + Vec2::angled(a) * radius * far, color.gamma_multiply(how * strong));
+    for j in 0..=ACROSS {
+        for i in 0..=ACROSS {
+            let p = part.lerp_inside(Vec2::new(i as f32, j as f32) / ACROSS as f32);
+            let near = (1.0 - (p - at).length() / radius).max(0.0);
+            mesh.colored_vertex(p, color.gamma_multiply(how * near * near));
         }
     }
-    for k in 0..ROUND {
-        let next = (k + 1) % ROUND;
-        mesh.add_triangle(0, 1 + k, 1 + next);
-        mesh.add_triangle(1 + k, 1 + ROUND + k, 1 + ROUND + next);
-        mesh.add_triangle(1 + k, 1 + ROUND + next, 1 + next);
+    for j in 0..ACROSS {
+        for i in 0..ACROSS {
+            let k = j * (ACROSS + 1) + i;
+            mesh.add_triangle(k, k + 1, k + ACROSS + 1);
+            mesh.add_triangle(k + 1, k + ACROSS + 2, k + ACROSS + 1);
+        }
     }
-    painter.with_clip_rect(rect.intersect(painter.clip_rect())).add(Shape::mesh(mesh));
+    Some(Shape::mesh(mesh))
+}
+
+/// [`light_shape`], painted.
+pub fn light(painter: &Painter, rect: Rect, at: Pos2, radius: f32, color: Color32, how: f32) {
+    if let Some(shape) = light_shape(rect, at, radius, color, how) {
+        painter.add(shape);
+    }
 }
 
 /// A box shaded from one colour at its left to another at its right.
@@ -101,8 +109,6 @@ pub fn shaded(painter: &Painter, rect: Rect, left: Color32, right: Color32) {
 pub enum Picture<'a> {
     /// A picture of `size` pixels. It fills its room, cut at the sides or at the top and bottom alike.
     Texture(TextureId, Vec2),
-    /// A file of data/gui/icons.
-    Icon(&'a str),
     /// Drawn by the page, in the box it is given.
     Painted(&'a dyn Fn(&Painter, Rect)),
     /// Not read yet.
@@ -123,13 +129,6 @@ impl Picture<'_> {
             Picture::Texture(id, size) => {
                 let uv = part_shown(*size, rect.size(), zoom);
                 painter.add(egui::epaint::RectShape::filled(rect, round, Color32::WHITE).with_texture(*id, uv));
-            }
-            Picture::Icon(name) => {
-                painter.rect_filled(rect, round, theme.bg_tertiary());
-                let side = rect.width().min(rect.height()) * 0.5 * zoom.max(1.0);
-                if let Some(icon) = icons::named(name) {
-                    icon.paint(painter, Rect::from_center_size(rect.center(), Vec2::splat(side)), theme.text_primary());
-                }
             }
             Picture::Painted(draw) => {
                 painter.rect_filled(rect, round, theme.bg_tertiary());

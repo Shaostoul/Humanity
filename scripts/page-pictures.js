@@ -30,12 +30,16 @@ const VIEWS = [
   { name: 'phone', width: 412, height: 915, as: emulate },
 ];
 
-/** Run in the page: everything that waits to be scrolled to is asked for now, and how tall it all is. */
+/** Run in the page: everything that waits to be scrolled to is asked for now, and how tall a window would show it all:
+ *  a page scrolls in a box of its own between the corner menus, or as a whole. */
 async function WHOLE() {
   const pictures = [...document.images];
   pictures.forEach((i) => { i.loading = 'eager'; });
   await Promise.race([Promise.all(pictures.map((i) => i.decode().catch(() => null))), new Promise((r) => setTimeout(r, 8000))]);
-  return Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+  const scrolls = (e) => e.clientWidth > innerWidth / 2 && /auto|scroll/.test(getComputedStyle(e).overflowY);
+  const inside = [...document.querySelectorAll('body *')].filter(scrolls).map((e) => e.scrollHeight - e.clientHeight);
+  const more = inside.length ? Math.max(...inside) : Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) - innerHeight;
+  return innerHeight + Math.max(0, more);
 }
 
 async function main() {
@@ -63,7 +67,9 @@ async function main() {
         await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${page.url}` }, sessionId);
         await settled(browser.cdp, sessionId);
         const height = Math.min(await run(browser.cdp, sessionId, WHOLE), TALLEST);
-        const shot = await browser.cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: view.width, height, scale: 1 } }, sessionId);
+        await view.as(browser.cdp, sessionId, view.width, height);
+        await new Promise((r) => setTimeout(r, 700));
+        const shot = await browser.cdp('Page.captureScreenshot', { format: 'png' }, sessionId);
         const file = path.join(out, `${page.name}_${view.name}.png`);
         fs.writeFileSync(file, Buffer.from(shot.data, 'base64'));
         console.log(`[page-pictures] ${file} ${view.width} x ${height}`);

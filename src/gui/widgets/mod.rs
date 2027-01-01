@@ -114,6 +114,11 @@ pub mod lively;
 pub mod before_after;
 pub mod picture_cards;
 pub mod marked_slider;
+pub mod dial;
+pub mod swatches;
+pub mod sound_meter;
+pub mod ring;
+pub mod touches;
 pub mod data_table;
 // The dashboard's widgets (2026-12-18, Your home; docs/design/companion-play.md, "The dashboard"):
 // a tile that says how one thing stands, with a click to its widget; a grid of small tiles, one per
