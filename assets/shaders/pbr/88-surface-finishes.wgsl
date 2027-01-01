@@ -281,7 +281,7 @@ var<private> g_beside: vec3<f32> = vec3<f32>(0.0);
 var<private> g_cone_cos: f32 = -2.0;
 // WHERE THE TOLD SHADE ENDS, on the chest and the back, the pictures take over: both answers are worked out in full and then mixed by
 // the share. (Until 2027-01-01 the share moved the place the picture was asked about, so at one share it came out past the jaw all at once: dark
-// islands with hard edges on a chest far too light, BUG-NEW.) Ways that lean apart within a triangle are a little short between its
+// islands with hard edges on a chest far too light, BUG-NEW-4.) Ways that lean apart within a triangle are a little short between its
 // corners: from this long on it is all told.
 const SKIN_ALL: f32 = 0.85;
 // The light in a fold has been on skin before and is redder for it.
