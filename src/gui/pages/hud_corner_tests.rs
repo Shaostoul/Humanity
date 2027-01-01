@@ -132,7 +132,8 @@ fn the_room_card_and_the_chat_feed_never_overlap() {
 /// "150%" of a full-size screen too.
 ///
 /// Seen red 2027-01-01 on the HUD before: "[412.0 915.0]: the words at the left [[14.8 82.8] - [260.1
-/// 98.8]] cross those at the right [[183.3 73.8] - [394.8 88.8]]".
+/// 98.8]] cross those at the right [[183.3 73.8] - [394.8 88.8]]"; and for the hotbar "[412.0 915.0]: the
+/// slot [[-8.0 855.0] - [36.0 899.0]] is inside the window".
 #[test]
 fn the_worlds_words_keep_off_each_other_in_a_small_window() {
     let (made, used, kwh) = (1234.0_f32, 987.0_f32, 12.3_f32);
@@ -249,6 +250,9 @@ fn painted_words(gs: &GuiState, size: Vec2, yaw: f32) -> Vec<(String, Rect)> {
 /// THE COMPASS KEEPS OFF THE OTHER WORDS AT THE TOP (BUG-NEW-22, 2027-01-01). Aboard the ship, whichever way
 /// the eye turns, "STERN" is written clear of the health bar, the clock, the power, the quest and the line
 /// on how movement works, from a phone's width up.
+///
+/// Seen red 2027-01-01 on the HUD before: "[360.0 800.0], -1.5: the compass [[63.2 23.0] - [105.8 36.0]] lies
+/// over the health bar".
 #[test]
 fn the_compass_keeps_off_the_other_words_at_the_top() {
     for size in [Vec2::new(360.0, 800.0), Vec2::new(412.0, 915.0), Vec2::new(699.0, 600.0), Vec2::new(700.0, 600.0), Vec2::new(900.0, 700.0), Vec2::new(2560.0, 1440.0)] {
@@ -286,6 +290,9 @@ fn the_compass_keeps_off_the_other_words_at_the_top() {
 
 /// THE ROOM'S LINES STAY INSIDE A NARROW WINDOW, one under the other, and off the hotbar (BUG-NEW-22,
 /// 2027-01-01): with the chat feed, without it, and with nine things on the hotbar.
+///
+/// Seen red 2027-01-01 on the HUD before: "[360.0 800.0], feed true: the room's line [[16.0 617.0] - [438.8
+/// 632.0]] runs out of the window".
 #[test]
 fn the_room_card_stays_inside_a_narrow_window() {
     let room = great_room();
