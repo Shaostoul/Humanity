@@ -27,7 +27,8 @@ function goodRun() {
     game: { plot: "r0-30-0", entity: 4 },
     door: { axis: "x", mouth_zone: [-1, 0, 31], mouth_plot: [0, 0, 31], step_zone: [-2, 1.7, 31], step_plot: [1, 1.7, 31] },
     her_box: { min: [0, 0, 0], max: [34, 6, 55] },
-    shut: { track: [[-2, 1.7, 31], [0.7, 1.7, 31], [0.3, 1.7, 31]], end: [0.3, 1.7, 31], open_homes: [] },
+    gardens: { there: true, back: true, end: [72, 1.7, 27.5], corrections_before: 1, corrections_after: 1 },
+    shut: { target: [31.7, 1.7, 35.3], track: [[-2, 1.7, 31], [12, 1.7, 31], [31.7, 1.7, 32.6]], end: [31.7, 1.7, 32.6], arrived: false, corrections_before: 1, corrections_after: 1, open_homes: [] },
     opened: { answered: "everybody", told_after_s: 0.4 },
     walk_in: {
       at: [31.7, 1.7, 35.3],
@@ -42,7 +43,7 @@ function goodRun() {
     copied: { plot: "r0-30-0", bytes: 17102, machines: 88, name: "" },
     shut_again: { answered: "nobody", told_after_s: 0.6 },
     put_out: { track: [{ t_s: 2, at: [31.7, 1.7, 35.3] }, { t_s: 58, at: [31.7, 1.7, 35.3] }, { t_s: 62, at: [-1.5, 1.7, 31] }], reason: "visit_over" },
-    pictures: { gate: "gate.png", inside: "inside.png" },
+    pictures: { door: "door.png", gate: "gate.png", inside: "inside.png" },
     builtin_data: [],
     panics: 0,
     steps: [],
@@ -57,9 +58,15 @@ test("a run that went right passes, and each spoiled thing fails its own check",
   assert.equal(good.pass, true);
   for (const [id, spoil] of [
     ["homes", (m) => (m.game.plot = m.copied.plot = "r0-32-0")],
-    ["shut", (m) => (m.shut.end = [1, 1.7, 31])],
-    // Put back in the end, but far inside first: a gate that lets through and thinks better of it.
-    ["shut", (m) => m.shut.track.push([4, 1.7, 31])],
+    ["gardens", (m) => Object.assign(m.gardens, { there: false, back: false, end: [33.6, 1.7, 27.5] })],
+    ["gardens", (m) => (m.gardens.corrections_after = 2)],
+    ["gardens", (m) => (m.gardens = null)],
+    ["shut", (m) => Object.assign(m.shut, { arrived: true, end: [31.7, 1.7, 35.3] })],
+    // Outside in the end, but in the house first: a door that lets through and thinks better of it.
+    ["shut", (m) => m.shut.track.push([31.7, 1.7, 34.6])],
+    // Stopped at the gate, which is no line any more, or put back in the garden.
+    ["shut", (m) => (m.shut.end = [0.3, 1.7, 31])],
+    ["shut", (m) => (m.shut.corrections_after = 2)],
     ["shut", (m) => (m.shut.open_homes = ["r0-32-0"])],
     ["shut", (m) => (m.shut = null)],
     ["told_open", (m) => (m.opened.told_after_s = null)],
@@ -79,6 +86,7 @@ test("a run that went right passes, and each spoiled thing fails its own check",
     ["a_minute", (m) => m.put_out.track.pop()],
     ["a_minute", (m) => (m.put_out.reason = "too_fast")],
     ["pictures", (m) => delete m.pictures.gate],
+    ["pictures", (m) => delete m.pictures.door],
     ["clean", (m) => (m.panics = 1)],
     ["abort", (m) => m.steps.push({ id: "abort", ok: false, detail: "the game never reached Ada's gate" })],
   ]) {
@@ -116,7 +124,7 @@ test("--dry-verdict judges a saved --open-house run from its folder", () => {
     };
     const good = judge(goodRun());
     assert.equal(good.status, 0, good.text);
-    assert.match(good.text, /DRY VERDICT \(nothing was booted\): PASS {2}12\/12 open house checks passed/);
+    assert.match(good.text, /DRY VERDICT \(nothing was booted\): PASS {2}13\/13 open house checks passed/);
     const m = goodRun();
     m.walk_in.arrived = false;
     const bad = judge(m);

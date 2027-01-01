@@ -230,7 +230,7 @@
 // runs/<stamp>-starts/.
 //
 // WHO MAY COME IN (--open-house, `just verify-open-house`; docs/design/who-may-come-in.md). One game and one
-// scripted neighbour on a throwaway relay: her gate is shut, she opens her home to everybody and the game
+// scripted neighbour on a throwaway relay: her garden is open and her house shut, she opens her home to everybody and the game
 // walks into her house, she shuts it and the game is on the street a minute later. Judged by
 // scripts/lib/open-house-judge.js. Evidence, the pictures of the sign and the room too, in
 // runs/<stamp>-open-house/.
@@ -5842,11 +5842,8 @@ async function mainStarts() {
 
 const OPEN_ADA = { name: "TestBotAda", seed: "verify-copresence-open-house-ada" };
 const OPEN_GAME_NAME = "CopresenceVisitor";
-/** How far in the walk at the shut gate is sent, metres past the gate's inner step: far enough that a gate
- *  that lets through is seen to. */
-const OPEN_TRY_IN_M = 3;
-/** How long the game walks at the shut gate, ms. */
-const OPEN_TRY_MS = 8000;
+/** How fast the game walks through the gardens, metres a second: a brisk walk. */
+const OPEN_GARDEN_MPS = 2;
 /** From how far along the street the gate and its sign are photographed, metres. */
 const OPEN_GATE_SHOT_M = 4;
 /** How long the rig watches for the end of the visit, ms (the server gives a minute). */
@@ -5895,6 +5892,7 @@ async function runOpenHouseOnce(runStamp, cleanups) {
     game: null,
     door: null,
     her_box: null,
+    gardens: null,
     shut: null,
     opened: null,
     copied: null,
@@ -5956,29 +5954,31 @@ async function runOpenHouseOnce(runStamp, cleanups) {
    *  ground lies lower than the walk (2026-12-25: 6 cm, and the walk through her gate "never arrived"). */
   const onSpot = (a, b) => !!a && !!b && Math.hypot(a[0] - b[0], a[2] - b[2]) < 0.05 && Math.abs(a[1] - b[1]) < 0.5;
   const correctionsOf = (p) => (p && p.moves ? Number(p.moves.count) : null);
-  /** Walk the game to `p` and wait until it stands there or stops for good. True when it arrived. */
-  const walkGame = async (p, yaw, label, mps) => {
+  /** Walk the game to `p` and wait until it stands there or stops for good. True when it arrived. With `track`, where it was on the way
+   *  goes in there, and not arriving is no failure of the rig: a shut house is meant to stop it. */
+  const walkGame = async (p, yaw, label, mps, track = null) => {
     const from = await probe();
     const here = camOf(from) || p;
     await showcase({ walk_to: `${p.join(",")},${yaw === null ? walkYaw(here, p, from && from.camera_end ? from.camera_end.yaw : 0) : yaw},0,${mps}` });
     let last = null;
     for (const t0 = Date.now(); Date.now() - t0 < (gap3(p, here) / mps) * 1000 + 15000; ) {
       last = await probe();
+      if (track && camOf(last)) track.push(camOf(last));
       if (last && last.moves && last.moves.walking === false && onSpot(camOf(last), p)) break;
       await sleep(400);
     }
     const ok = onSpot(camOf(last), p);
     manifest.walks.push({ label, to: p, at: camOf(last), ok });
-    if (!ok) step(`${label}`, false, `the walk to ${fmt(p)} never arrived: it stands at ${camOf(last) ? fmt(camOf(last)) : "(unknown)"}`);
+    if (!ok && !track) step(`${label}`, false, `the walk to ${fmt(p)} never arrived: it stands at ${camOf(last) ? fmt(camOf(last)) : "(unknown)"}`);
     return ok;
   };
   TREE = CS.readTree(REPO);
   /** Walk the game from where it stands to `to` by the doors, round the furniture. True when it arrived. */
-  const walkThere = async (dp, to, label, mps) => {
+  const walkThere = async (dp, to, label, mps, track = null) => {
     const at = camOf(await probe());
     const route = at ? doorRoute(CS.furnished(dp, TREE).route, at, to, MEET_STEP_M) : { error: "the game never said where it stands" };
     if (route.error) return step(label, false, `no way to ${fmt(to)}: ${route.error}`);
-    for (const p of route.points) if (!(await walkGame(p, null, label, mps))) return false;
+    for (const p of route.points) if (!(await walkGame(p, null, label, mps, track))) return false;
     return true;
   };
   const picture = async (name) => {
@@ -6052,29 +6052,43 @@ async function runOpenHouseOnce(runStamp, cleanups) {
     if (!place || !place.door || !door) throw new Error(`the game's door points have no gate or front door for ${frame}`);
     manifest.door = door;
     manifest.her_box = { min: place.min, max: place.max };
-    const k = door.axis === "x" ? 0 : 2;
-    const way = Math.sign(door.step_plot[k] - door.step_zone[k]);
     save();
 
-    // ── 2. Shut: to her gate, and in. It has to end at the gate.
+    // ── 2. Everybody's gardens: along her street to the middle of her plot, through her garden and the one behind it to the next street,
+    // and back. No fence stands between homes, and nobody is put back for walking there.
     if (!(await walkThere(dp, door.step_zone, "to_gate", WALK_MPS))) throw new Error("the game never reached Ada's gate");
     {
-      const deep = door.step_plot.map((v, i) => (i === k ? v + way * OPEN_TRY_IN_M : v));
+      const k = door.axis === "x" ? 0 : 2;
+      const way = Math.sign(door.step_plot[k] - door.step_zone[k]);
+      const near = door.step_zone.map((v, i) => (i === 2 - k ? (place.min[i] + place.max[i]) / 2 : i === k ? v - way * 2 : v));
+      const far = near.map((v, i) => (i === k ? v + way * (2 * (place.max[k] - place.min[k]) + 2 * Math.abs(door.mouth_plot[k] - v)) : v));
       const track = [];
-      let last = null;
-      await showcase({ walk_to: `${deep.join(",")},${walkYaw(door.step_zone, deep, 0)},0,${HOUSE_DOOR_MPS}` });
-      for (const t0 = Date.now(); Date.now() - t0 < OPEN_TRY_MS; ) {
-        last = await probe();
-        if (camOf(last)) track.push(camOf(last));
-        await sleep(300);
-      }
-      const hh = HJ.householdOfProbe(last);
-      manifest.shut = { track, end: camOf(last), open_homes: hh ? hh.open_homes : null, reason: last && last.moves && last.moves.last ? last.moves.last.reason : null };
-      step("shut", true, `the walk in at her shut gate ended ${(OJ.pastGate(door, camOf(last)) ?? NaN).toFixed(2)} m past its line (${manifest.shut.reason || "never put back"})`);
-      await walkGame(door.step_zone, null, "back_to_street", HOUSE_DOOR_MPS);
+      const before = correctionsOf(await probe());
+      const there = (await walkGame(near, null, "gardens", WALK_MPS, track)) && (await walkGame(far, null, "gardens", OPEN_GARDEN_MPS, track));
+      const end = camOf(await probe());
+      await picture("gardens");
+      const back = there && (await walkGame(near, null, "gardens", OPEN_GARDEN_MPS, track));
+      manifest.gardens = { near, far, end, there, back, corrections_before: before, corrections_after: correctionsOf(await probe()), track };
+      step("gardens", there && back, `from her street to the next one through two gardens: ${there ? "there" : `stopped at ${end ? fmt(end) : "(unknown)"}`}${back ? " and back" : ""}`);
     }
 
-    // ── 3. Open to everybody: the gate with its sign, then in at the gate and the front door.
+    // ── 3. Shut: to her gate, through her garden, which is open to everybody, and to her front door, which has to stop it.
+    if (!(await walkThere(dp, door.step_zone, "to_gate_again", WALK_MPS))) throw new Error("the game never came back to Ada's gate");
+    {
+      const track = [];
+      const before = correctionsOf(await probe());
+      const arrived = await walkThere(dp, place.door, "shut_house", HOUSE_DOOR_MPS, track);
+      const last = await probe();
+      const hh = HJ.householdOfProbe(last);
+      manifest.shut = { target: place.door, track, arrived, end: camOf(last), open_homes: hh ? hh.open_homes : null, corrections_before: before, corrections_after: correctionsOf(last), reason: last && last.moves && last.moves.last ? last.moves.last.reason : null };
+      step("shut", !arrived, arrived ? "the walk ARRIVED in her house while it was shut" : `the walk to her shut house ended at ${fmt(camOf(last))}, ${(OJ.pastGate(door, camOf(last)) ?? NaN).toFixed(1)} m past her gate`);
+      await picture("door");
+      // Back the way it came: every point of the way in that it reached, last first.
+      const reached = manifest.walks.filter((w) => w.label === "shut_house" && w.ok).map((w) => w.to).reverse();
+      for (const p of [...reached, door.step_zone]) await walkGame(p, null, "back_to_street", WALK_MPS);
+    }
+
+    // ── 4. Open to everybody: the gate with its sign, then in at the gate and the front door.
     await showcase({ home_guests: "everybody" });
     manifest.opened = await adaSays("everybody", ada.plot);
     {
@@ -6115,7 +6129,7 @@ async function runOpenHouseOnce(runStamp, cleanups) {
       await picture("inside");
     }
 
-    // ── 4. Shut again: a minute to leave, then the street.
+    // ── 5. Shut again: a minute to leave, then the street.
     const t0 = Date.now();
     manifest.shut_again = await adaSays("nobody", ada.plot);
     {

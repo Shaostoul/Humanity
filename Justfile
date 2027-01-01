@@ -1200,8 +1200,8 @@ verify-household *ARGS:
     node scripts/verify-copresence.js --household "$@"
 
 # Proves in the REAL game that a home lets a visitor in exactly as long as its person says so
-# (docs/design/who-may-come-in.md). BOOTS ONE game and a throwaway relay with one scripted neighbour: her gate
-# is shut, she opens her home to everybody and the game walks into her house, she shuts it and the game is on the
+# (docs/design/who-may-come-in.md). BOOTS ONE game and a throwaway relay with one scripted neighbour: her garden
+# is open and her house shut, she opens her home to everybody and the game walks into her house, she shuts it and the game is on the
 # street a minute later. About 6 minutes. Exit 1 = refused (a game is already running, or the exe is older than
 # the source); exit 2 = a check failed. Evidence, with a picture of the sign at her gate and one of the room, in
 # .probe-rig/copresence/runs/<stamp>-open-house/.
