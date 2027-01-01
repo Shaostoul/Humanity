@@ -1,0 +1,36 @@
+{
+  "words": {
+    "warnings/money/title": "Une demande d’argent",
+    "warnings/money/explain": "Les arnaques finissent presque toujours par une demande d’argent : cartes-cadeaux, virements, cryptomonnaie, ou un placement qui ne peut pas perdre.",
+    "warnings/money/advice": "N’envoyez ni argent ni code de carte-cadeau à une personne que vous n’avez pas rencontrée en vrai. Si la demande vient d’un ami, vérifiez d’abord avec cette personne par un autre moyen.",
+    "warnings/recovery_phrase/title": "Une demande de votre phrase de récupération ou de vos clés",
+    "warnings/recovery_phrase/explain": "Votre phrase de récupération est votre identité. Toute personne qui l’a possède votre compte et tout ce qu’il contient.",
+    "warnings/recovery_phrase/advice": "Personne de HumanityOS ni d’aucun serveur ne vous demandera jamais votre phrase de récupération. Ne la tapez jamais dans un message.",
+    "warnings/staff_claim/title": "Prétendre faire partie de l’équipe",
+    "warnings/staff_claim/explain": "Une personne qui dit être de l’équipe de HumanityOS, de l’assistance ou admin d’un serveur ne l’est peut-être pas. Les vrais rôles d’un serveur s’affichent à côté des noms dans la liste des membres.",
+    "warnings/staff_claim/advice": "Vérifiez son rôle dans la liste des membres. Les vrais admins n’ont jamais besoin de votre phrase de récupération, de vos mots de passe ni d’argent.",
+    "warnings/move_elsewhere/title": "Déplacer la conversation ailleurs",
+    "warnings/move_elsewhere/explain": "Demander de continuer sur une autre application, par téléphone ou dans un appel vidéo privé vous éloigne des outils qui vous protègent ici : Bloquer, Signaler et vos réglages de sécurité.",
+    "warnings/move_elsewhere/advice": "Vous pouvez dire non. Restez ici jusqu’à ce que vous sachiez qui est cette personne.",
+    "warnings/urgency_secrecy/title": "Pression ou secret",
+    "warnings/urgency_secrecy/explain": "Vous presser d’agir tout de suite, vous menacer au sujet de votre compte ou vous demander de garder un secret : ce sont des moyens courants pour empêcher les gens de réfléchir ou de demander à une personne de confiance.",
+    "warnings/urgency_secrecy/advice": "Prenez votre temps. Vous pouvez toujours parler à une personne de confiance avant de faire quoi que ce soit."
+  },
+  "made_from": {
+    "warnings/money/title": "d97e33",
+    "warnings/money/explain": "e49db0",
+    "warnings/money/advice": "48a276",
+    "warnings/recovery_phrase/title": "c4a656",
+    "warnings/recovery_phrase/explain": "41906b",
+    "warnings/recovery_phrase/advice": "ae2118",
+    "warnings/staff_claim/title": "f3beee",
+    "warnings/staff_claim/explain": "2b2b9f",
+    "warnings/staff_claim/advice": "5b59ae",
+    "warnings/move_elsewhere/title": "0fc497",
+    "warnings/move_elsewhere/explain": "46770b",
+    "warnings/move_elsewhere/advice": "4a41e7",
+    "warnings/urgency_secrecy/title": "523f09",
+    "warnings/urgency_secrecy/explain": "5ab791",
+    "warnings/urgency_secrecy/advice": "656616"
+  }
+}

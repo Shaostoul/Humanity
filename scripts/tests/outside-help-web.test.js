@@ -166,6 +166,13 @@ test("which country first: the saved choice, then the language's region, then An
   assert.ok(/\*\*Never look up the person's location\*\*/.test(TEN_E_II));
 });
 
+test("the countries stand from A to Z, accents aside, so a person in danger finds theirs (issue 260)", () => {
+  const plain = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const names = FILE.countries.map((c) => c.name);
+  const sorted = [...names].sort((a, b) => (plain(a) < plain(b) ? -1 : 1));
+  assert.deepEqual(names, sorted);
+});
+
 test("the date line reads the file's date", () => {
   const v = report.outsideHelpView(help(), "someone_in_danger", "GB");
   assert.equal(v.dateLine, `Numbers checked on ${FILE.researched}. If one is wrong, tell us.`);
