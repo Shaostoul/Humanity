@@ -361,7 +361,7 @@ fn build(state: &EngineState, w: &mut HomeWaters, water: Vec<(usize, Vec3, HomeW
     };
     let home = state.home_frame();
     let pull = state.controller.interior_gravity();
-    let turn = crate::engine::zone_view::turning(state, home.to_render(first), pull).map_or(Vec3::ZERO, |t| home.turn_at(first.z).inverse() * t);
+    let turn = crate::engine::zone_view::turning(state, home.to_render(first), pull).map_or(Vec3::ZERO, |t| home.turn_at(first).inverse() * t);
     let of = Of {
         drawn: state.gui_state.build.construction_active,
         seen: w.seen,

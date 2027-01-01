@@ -349,7 +349,7 @@ pub(crate) fn run(state: &mut EngineState) {
         }
         if let Some(ship) = &ship {
             // Aboard, by where it is in the ship's plan, which does not move as somebody walks round the ring.
-            let (at, ahead) = (at_rest.home.to_render(s.at), at_rest.home.turn_at(s.at.z) * s.ahead);
+            let (at, ahead) = (at_rest.home.to_render(s.at), at_rest.home.turn_at(s.at) * s.ahead);
             let plan = ship.back();
             m.tread.step(&rules.grass, ABOARD, (s.who, s.left), plan.point(at.as_dvec3()), plan.turn * ahead.as_dvec3(), now_s);
         }

@@ -82,8 +82,8 @@ fn a_stone_is_placed_by_its_home() {
     let here = laid.groups(Vec3::new(50.0, 1.5, 0.9), AS_IT_IS, &|_, _| true);
     let there = laid.groups(
         home.0 * Vec3::new(50.0, 1.5, 0.9) + home.1,
-        &|z| {
-            assert_eq!(z, 0.0, "it asks for the plate its wall stands on");
+        &|p| {
+            assert_eq!(p.z, 0.0, "it asks for the plate its wall stands on");
             home
         },
         &|_, _| true,

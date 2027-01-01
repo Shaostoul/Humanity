@@ -4,6 +4,9 @@ Status: Stage 2 shipped (v0.583 placement + v0.584 walkable footing & teleporter
 helpers, decks, ladder and elevator, roads, curves and rail of v0.585 to v0.592 recorded below.
 Owner surface: `data/blueprints/structure_types.ron` + `crates/humanity-ship/src/structure.rs`.
 
+**Checked against the code 2027-01-01:** the road classes, with the rail track among them, and the
+rail line between paired platforms, which takes its gauge and ties from that class.
+
 **Checked against the code 2026-12-11:** the elevator paragraph described v0.590's one-storey car
 keyed by structure index with an `ELEVATOR_TRAVEL` constant. Ship homes increment 7 (2026-10-20
 and 21) replaced that: elevators are keyed by zone id and piece id and stop at every storey their
@@ -116,10 +119,12 @@ subgrade." On a wall (`InteriorWall.layers`):
   per-layer thickness). Console: `add_layer <wall> <mat> <thickness>` / `rm_layer <wall> <n>`.
 
 Road CLASSES are FIXED stacks in `data/blueprints/road_types.ron` (`structure::road_types()`):
-footpath / residential / highway / runway, each a `SurfaceLayer` stack so "a runway has
+footpath / residential / highway / runway / rail, each a `SurfaceLayer` stack so "a runway has
 different needs than a residential side road." A road piece / graph edge (v0.586) carries
 one of these. The stacks reuse the `wall_materials.ron` ids so they teach the same
-density / strength / cost.
+density / strength / cost. The class `rail` also says what lies on its bed of stone (`track`: the
+gauge and how far apart the ties are), so a rail track is drawn with the same nodes and edges as a
+road and bends like one (2027-01-01; until then rails had a second graph of their own).
 
 ## Deferred (next stages, intentionally NOT faked)
 

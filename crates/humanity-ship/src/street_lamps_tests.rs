@@ -58,7 +58,7 @@ fn street_lamps_stand_in_nobodys_way() {
     let doors: Vec<f64> = cell_designs(rules).into_iter().flatten().map(|[d, _]| f64::from(d.door.0)).collect();
     assert!(!doors.is_empty(), "no shared place opens onto Main Street");
     let along = rules.grid.cell_along_m;
-    let streets = Streets::load(&data_dir()).expect("streets.ron");
+    let streets = Streets::load(&data_dir()).expect("kinds.ron");
     for r in &lamps.avenues {
         for (way, wide, across) in [(Way::Avenue, main, r.across_m), (Way::TownAvenue, grid.town_path_m, r.in_town_m)] {
             let pole = f64::from(lamps.post.pole_m) / 2.0;

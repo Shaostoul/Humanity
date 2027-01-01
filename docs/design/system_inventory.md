@@ -14,7 +14,7 @@ reason in `DEFERRED_SYSTEMS` in `tests/engine_wiring_lint.rs`. Where each entry 
 - **Code but deferred (not ticking):** Ecology (`ecology.rs`), Population (`aging.rs`,
   `genetics.rs`), Governance (`governance.rs`; the platform's real voting is relay-side), Waste
   (`waste.rs`), Safety (`fire.rs`, `disasters.rs`), the water cycle (`hydrology.rs`) and cargo
-  routes (`transportation.rs`).
+  routes (`transportation.rs`, taken out 2026-12-31: nothing ever used it).
 - **No game system yet:** Conflict Resolution, Communications.
 
 The `systems/` folder this catalog points to below was never made; each system's design lives in

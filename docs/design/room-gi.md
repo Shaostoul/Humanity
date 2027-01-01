@@ -614,6 +614,9 @@ uses them three ways:
   of its open air (`renderer/ring_shade.rs`), in space nothing, and through a doorway the other room's own
   colour. That colour is the mean light arriving at the room's walls, which in a closed room is the mean
   leaving them, since the box's form factors are reciprocal.
+- **Under a ring's deck** there is no open air (checked against the code 2027-01-01). A door, a window or an open side of a room down there gives onto the halls of the lowest
+  floor, which send in their lamps' light and never the Sun (`Beyond::Halls`; `hall_boxes` and `room_openings` in `engine/room_gi.rs` go by `UNDER_DECK_M`, 3 m down).
+  The halls' light is `camera.ring_shade` row 3, and its twin for the probes is `GiParams.halls`.
 - **The Sun** reaches the floor or a wall through one, as through a glass roof.
 - **The room's one colour** takes the light entering at each. The Sun's beam is followed IN from 64
   spots of the opening to the face it meets, never by asking 64 spots of the floor whether they see the

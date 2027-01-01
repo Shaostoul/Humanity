@@ -23,6 +23,8 @@ assemble.
 `crates/humanity-ship/src/storey_edits.rs`; for a blueprint in hand `src/engine/build_place.rs`,
 `planet_build.rs`, `shared_build.rs` and `crates/humanity-systems/src/construction/`.
 
+**Checked against the code 2027-01-01:** roads and rail tracks are one graph with one panel; the separate rail graph is gone.
+
 **Checked against the code 2026-12-18:** the ship's files. The hand-made seed ship (`data/blueprints/ship_structure.ron` (removed)) and its hull wrap are gone; the ship is generated from `data/ship/` at every load ([ship-generator.md](ship-generator.md)).
 
 **Data:** `data/homes/<kind>.ron`, `data/machines/<kind>.ron`, `data/ship/` (the generated ship, read only),
@@ -111,7 +113,7 @@ with:
 | Lights | `lights: Vec<PlacedLight>` | The Lights palette |
 | Pools and spouts | `water: HomeWater` | The "Pools and spouts" palette: click a floor or a bowl; press and pull a spout (2026-12-24, [water-effects.md](water-effects.md) section 5) |
 | Spawn point | `spawn` | Drag the build avatar |
-| Road and rail graphs, zones | `road_nodes`, `road_edges`, `rail_nodes`, `zones` | Their panels |
+| Roads and rail tracks (one graph since 2027-01-01), zones | `road_nodes`, `road_edges`, `zones` | Their panels |
 
 Machines live in the other half of the home, a `MachineHome` (`crates/humanity-ship/src/machines.rs`):
 instances, utility connections and the conduit graph. Drag from a machine's port onto another

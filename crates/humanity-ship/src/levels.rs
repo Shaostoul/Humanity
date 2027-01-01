@@ -96,7 +96,7 @@ pub fn standing_bodies(ship: &ShipStructure) -> Vec<(Vec3, &HomeStructure)> {
 /// Whether a body (its corner at `o`) stands on `level`: the level's floor is within the body's
 /// height, a step's merge either way as the levels are merged (`levels_of`). A body wholly above
 /// or below a level is not on it, so the plan of a level draws neither (2026-12-18: the home pods
-/// 18 m under the homes, Basement 1, were drawn on the ground, every body at its nearest storey).
+/// 18 m under the homes were drawn on the ground, every body at its nearest storey).
 pub fn body_on_level(o: Vec3, b: &HomeStructure, level: &ShipLevel) -> bool {
     let step = crate::wall_collision::STEP_UP_M;
     level.floor > o.y - step && level.floor < o.y + b.height - step
