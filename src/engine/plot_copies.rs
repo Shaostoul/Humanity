@@ -319,11 +319,12 @@ impl PlotCopies {
 /// Choose what stands this frame and hand it to the renderer (frame_world_passes, before the scene
 /// pass, in render space): nothing while the ship is not drawn, the Maps page looks at it from its
 /// own camera, a home is looked at by itself (engine/home_look.rs `by_itself`), or the showcase pin `standing_homes` is "0".
+/// `under` the deck (engine/closed_rooms.rs) only what the home's pipes carry, for its pod has some.
 ///
 /// THE ORDER. A hidden pixel costs nothing when what hides it is drawn first. The ship's floor and
 /// frame lie behind all that stands on them, so `ship` (its place in `solids`, the scene's list) goes to
 /// the end, and the far homes, nearest first, between the rest and it.
-pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, ship: std::ops::Range<usize>) {
+pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, ship: std::ops::Range<usize>, under: bool) {
     // Four parts one after another, so that they add up (the row "Homes, lawns and lamp posts" of the Performance page).
     let lawns = humanity_core::frame_costs::stage("cpu.standing.lawns");
     let start = std::time::Instant::now();
@@ -354,11 +355,13 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     // are nearer than any far home. A home looked at by itself has them too.
     let (mut placed, mut draws) = (Vec::new(), Vec::new());
     if !maps {
+        // The beads in the home's clear pipes.
+        crate::engine::clear_pipes::place(&state.clear_vessels.pipes, &mut placed, &mut draws);
+    }
+    if !maps && !under {
         let (back, view) = (ways[0].back(), &views[0]);
         let in_view = |p: Vec3, radius: f32| view.sphere_visible(back.point(p.as_dvec3()), radius as f64);
         crate::engine::stones::place(state.camera.seen_from(), &|p| home.standing_at(p), &in_view, renderer, &mut placed, &mut draws);
-        // And the beads in the home's clear pipes.
-        crate::engine::clear_pipes::place(&state.clear_vessels.pipes, &mut placed, &mut draws);
         state.marks.living.place(renderer, zv.lamps_lit, &mut placed, &mut draws);
         crate::engine::lawns::place(state.camera.seen_from(), &|p| home.standing_at(p), &in_view, renderer, &mut placed, &mut draws);
     }
