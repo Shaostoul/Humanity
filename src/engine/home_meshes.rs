@@ -3925,8 +3925,10 @@ pub(crate) fn render_door_panels(
                 Some(m) => *m,
                 None => {
                     let (r, g, b) = leaf.color;
+                    // Brushed metal, or its plain colour: type 0 would lay the walls' panel joints over it, a line every metre.
+                    let kind = if leaf.metallic > 0.1 { 1.0 } else { crate::renderer::materials::MATERIAL_TYPE_CHARACTER };
                     // theme-exempt: world-object material, not a themed UI surface.
-                    let m = gpu!(state).renderer.add_material_full([r, g, b, 1.0], leaf.metallic, leaf.roughness, if leaf.metallic > 0.1 { 1.0 } else { 0.0 }, 0.0);
+                    let m = gpu!(state).renderer.add_material_full([r, g, b, 1.0], leaf.metallic, leaf.roughness, kind, 0.0);
                     state.door_leaf_mats.insert(p.style.clone(), m);
                     m
                 }

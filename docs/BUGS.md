@@ -13607,3 +13607,11 @@ there after 0.15 s where it was 0.94 s, everybody after 1.9 s where it was 13.2 
 place was tried too and left out: a tenth less work, and 4 people in a hundred fewer on the square. Tests: `a_plan_nobody_needs_is_stopped`,
 `the_first_people_show_before_the_others_are_worked_out`, `the_first_people_are_there_after_a_few_steps_of_work`,
 `the_ways_from_a_door_are_the_ways_asked_for_one_by_one`.
+
+## BUG-NEW-4: A thin line ran across the hens' gate at the height of its latch (fixed 2027-01-01)
+
+**Seen:** in the look at the gate, a hairline straight across every board and the brace, one metre over the ground. The wooden doors of the rooms had it too.
+
+**Why:** a leaf that isn't metal was made of material type 0, which is the walls' kind: it draws the joints of their panels, one every metre, wherever the leaf stands.
+
+**Fixed:** such a leaf is of the kind that draws nothing but its colour (`MATERIAL_TYPE_CHARACTER`, `render_door_panels` in `src/engine/home_meshes.rs`).
