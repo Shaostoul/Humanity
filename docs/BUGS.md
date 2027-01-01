@@ -13442,3 +13442,11 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 **Fix:** `src/engine/showroom_stage.rs` and `data/showroom/stage.ron`: five lamps that go round with the camera, so the side you look at is the lit one,
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
+
+## BUG-NEW: the glowing grass beside the streets grew through the front walk of every home (FIXED 2027-01-01, found 2027-01-01)
+
+**Symptom**: on the metre between the street and a garden, teal and mauve tufts stood on the pale paving of the way in.
+**Root cause**: `src/engine/street_grass.rs` laid its tufts all along the strip and left out only the avenues' own openings. Where the
+homes' walks cross it was known only to what lays the verges (`src/engine/plot_gardens.rs`).
+**Fix**: the walks are one list (`walks_over`), kept as the gardens are built (`front_walks`), and the tufts on them are taken away when they
+are looked up. Test: `no_grass_of_the_streets_stands_on_a_front_walk`.
