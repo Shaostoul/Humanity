@@ -38,6 +38,7 @@ fn shot<'a>(bodies: &'a [Body], ground: Option<&'a CreatureGround>, spread_deg: 
         bodies,
         targets: &[],
         ground,
+        wall: None,
     }
 }
 
@@ -122,6 +123,7 @@ fn it_hits_a_target() {
         bodies: &[],
         targets: &targets,
         ground: None,
+        wall: None,
     };
     let hit = first_hit(&shot);
     assert_eq!(hit.met, Met::Target(9), "a target in the line is hit: {hit:?}");

@@ -30,7 +30,7 @@ shared ship's rules are the same on both sides.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 196 of 200.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 19, `test-support` 7.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 169.
-- **May be used by** (the plan): systems, relay, gui, engine, base, app, big-part. **Used today by:** engine 741, gui 276, relay 97, systems 90.
+- **May be used by** (the plan): systems, relay, gui, engine, base, app, big-part. **Used today by:** engine 741, gui 276, relay 97, systems 93.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 877 tests, and this runs exactly them, checked against every test's name:
 
@@ -52,13 +52,13 @@ just test-lib --crate humanity-ship
 | `lock_types::LockState` | 16 | engine 9, gui 7 |
 | `zone_finder::Zones` | 15 | engine 7, gui 5, systems 3 |
 | `starts` | 14 | relay 7, engine 4, gui 3 |
+| `floor::Floor` | 13 | engine 7, systems 4, gui 1, relay 1 |
 | `machines::ConduitEnd` | 13 | gui 9, engine 4 |
 | `wall_collision::WallSegment` | 13 | engine 13 |
-| `floor::Floor` | 12 | engine 7, systems 3, gui 1, relay 1 |
 | `home_structure::HomeStructure` | 12 | engine 10, gui 2 |
 | `home_structure` | 11 | gui 6, engine 4, systems 1 |
 
-And 421 more items, 916 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
+And 421 more items, 918 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
 <!-- end generated -->
 
 ## Rules
