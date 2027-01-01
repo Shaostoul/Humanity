@@ -1236,7 +1236,7 @@ pub(crate) fn region_colour(lib: &CharacterLibrary, tint: &Tint, p: &Person) -> 
     match tint {
         Tint::Skin => skin,
         Tint::Hair => hair,
-        Tint::Eyes => p.eyes.or(wearer.map(|w| w.eyes)).unwrap_or([0.3, 0.45, 0.55]),
+        Tint::Eyes => p.eyes.or(wearer.map(|w| w.eyes)).unwrap_or([0.114, 0.195, 0.238]),
         Tint::Fixed(r, g, b) => [*r, *g, *b],
         Tint::Slot(slot) => {
             let equipped = p.outfit.as_ref().and_then(|o| match slot.as_str() {
