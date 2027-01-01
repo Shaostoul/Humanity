@@ -1401,6 +1401,13 @@ loses the oldest of it is told and asks again, as before.
 and out to the relay. `scripts/nginx/room.sh` sets both of its numbers (connections and open files for each process);
 `provision-vps.sh` runs it on a new server, and an older one needs it once by hand.
 
+**What else a server sets outside the relay** (live on both project servers since 2026-12-27, in the repo since 2026-12-31) is in one
+script, `scripts/server-settings.sh`. `apply` writes it, and `provision-vps.sh` runs that on a new server: a steady line for phones and
+people far away (bbr with fq), room for 4,096 who knock in the same moment, one connection for each browser instead of six (`http2 on;`,
+where nginx is 1.25.1 or newer), three tries at the ssh door and no windows through it. `check` changes nothing and names each one the
+running server lacks; `just server-files` and `just brief` ask both servers over ssh. The room at the website's doors (`backlog=4096`) is
+in the site's own files in `scripts/nginx/`.
+
 **Measured** (2026-12-26, GitHub, 4 cores, the crowd's own program on the same computer; run 52065632620):
 
 | Free at the start | Who came | Let in | The server at its largest | Never less free than |

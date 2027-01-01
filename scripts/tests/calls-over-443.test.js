@@ -78,9 +78,9 @@ test("the front door on 443: the TLS hello's name decides, and every hop names t
   const lines = directives(conf);
   assert.strictEqual(lines[0], "stream {", "one stream block, for nginx's top level");
   const servers = serverBlocks(conf);
-  const front = servers.find((s) => s.includes("listen 443;"));
+  const front = servers.find((s) => s.includes("listen 443 backlog=4096;"));
   assert.ok(front, "a server listens on 443");
-  assert.ok(front.includes("listen [::]:443;"), "and on IPv6");
+  assert.ok(front.includes("listen [::]:443 backlog=4096;"), "and on IPv6");
   assert.ok(front.includes("ssl_preread on;"), "it reads the name without decrypting");
   assert.ok(front.includes("proxy_pass $humanity_tls_route;"), "and passes by the map");
   assert.ok(front.includes("proxy_protocol on;"), "the front door names the caller to the inside listeners");
@@ -114,7 +114,7 @@ test("every https block listens behind the front door and takes the visitor's ad
     assert.ok(https.length > 0, `${name} has https blocks`);
     https.forEach((s, i) => {
       const at = `${name}'s block ${i + 1}`;
-      assert.ok(s.includes("listen 127.0.0.1:8443 ssl proxy_protocol;"), `${at} listens on 127.0.0.1:8443 with the PROXY header`);
+      assert.ok(s.some((l) => /^listen 127\.0\.0\.1:8443 ssl proxy_protocol( backlog=4096)?;$/.test(l)), `${at} listens on 127.0.0.1:8443 with the PROXY header`);
       assert.ok(s.includes("set_real_ip_from 127.0.0.1;") && s.includes("real_ip_header proxy_protocol;"), `${at} takes the visitor's address from it`);
       assert.ok(s.includes("port_in_redirect off;"), `${at} writes no inside port into its redirects`);
     });
