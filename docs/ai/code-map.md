@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2977 Rust files (1,275,326 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,572 lines) under `web/`.
+2977 Rust files (1,275,344 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,572 lines) under `web/`.
 
 ## Folders
 
@@ -500,7 +500,7 @@
 - `home_cells.rs` (605): WHICH CELLS OF THE RING PEOPLE CAN LIVE ON, AND WHAT EACH IS CALLED (docs/design/ship-homes-and-logistics.md section 10, rung 1, 2026-12-23). Main items: PlotKey, Homes, Stand, RingMap, plain_address, address_words, home_words, address_of (+9 more).
 - `home_exterior.rs` (446): A HOME'S OUTSIDE, as each plot finishes it (2026-12-22; docs/design/home-grid.md section 13.1 and its 13.6 rung 4): the roof covering a house wears, in the shape its plot was dealt, and the frames... Main items: Facet, face, smooth_face, plain_face, metre_box, in_metres, outside_faces, finished_outside (+3 more).
 - `home_fence.rs` (483): FENCES THICKER THAN BOARDS (2026-12-23; docs/design/home-grid.md section 13.1): a clipped hedge and a dry-stone wall, which a plot can be dealt, or a person can pick, for the edges of their plot. Main items: FenceForm, FenceShape, Stretch, Mesh, Chance, End, Run, FenceRun (+9 more).
-- `home_frame.rs` (351): WHERE THE HOME IS DRAWN (`HomeFrame`): ship metres, the plane the ring's floor is laid flat on (`crate::floor`), put into the space a frame is drawn in. Main items: HomeFrame, EyePlate, Moved.
+- `home_frame.rs` (369): WHERE THE HOME IS DRAWN (`HomeFrame`): ship metres, the plane the ring's floor is laid flat on (`crate::floor`), put into the space a frame is drawn in. Main items: HomeFrame, EyePlate, Moved.
 - `home_structure.rs` (4677): The home as a FIXED outer box + freely-designed INTERIOR WALLS (v0.532, the node/wall redesign). Main items: OpeningKind, ShellCut, OpenSpan, Opening, LockInstance, ShellPart, ShellGroup, InteriorWall (+45 more).
 - `home_variety.rs` (1027): HOME VARIETY: every home of a kind its own, picked per plot (2026-12-20; docs/design/home-grid.md section 13, "Homes: copies now, every home its own later"). Main items: Recipe, Choice, Pick, PlotLook, Surface, PlotFinish, Finishing, RoofForm (+25 more).
 - `home_water.rs` (266): WATER PUT INTO A HOME with the Pool and Spout tools (2026-12-24, docs/design/water-effects.md, section 5): a garden fountain, a sink and its tap, a bath. Main items: HomeWater, PlacedPool, PlacedSpout, REACHES_M, WIDE_M, RIM_M, ROUND_M.

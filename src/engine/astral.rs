@@ -248,7 +248,7 @@ fn bring_body(state: &mut EngineState) {
     if crate::engine::home_plot::aboard(state) {
         let home = state.home_frame();
         let at = home.to_home(state.camera.position + view.offset);
-        let look = home.turn_at(at.z).inverse() * look;
+        let look = home.turn_at(at).inverse() * look;
         (state.camera.yaw, state.camera.pitch) = humanity_core::dev_travel::look_angles(look.as_dvec3());
         state.put_eye(at);
     } else {

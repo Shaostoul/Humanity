@@ -95,7 +95,7 @@ impl QuadGeom {
 
     /// A screen of the home's as it is drawn this frame: on its own plate of the ring's floor, in render space.
     pub(crate) fn drawn(&self, home: &HomeFrame) -> QuadGeom {
-        let (turn, step) = home.standing_at(self.middle().z);
+        let (turn, step) = home.standing_at(self.middle());
         QuadGeom { origin: turn * self.origin + step, u_axis: turn * self.u_axis, v_axis: turn * self.v_axis, normal: turn * self.normal }
     }
 }

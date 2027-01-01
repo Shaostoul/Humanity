@@ -181,7 +181,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     lights.extend(crate::engine::screens::light::lamps(state));
                     let home = state.home_frame();
                     for l in lights.iter_mut() {
-                        let turn = home.turn_at(l.pos.z);
+                        let turn = home.turn_at(l.pos);
                         l.pos = home.to_render(l.pos);
                         if l.cos_outer <= -1.5 {
                             l.dir = home.to_render(l.dir);

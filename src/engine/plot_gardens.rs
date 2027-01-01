@@ -1708,7 +1708,7 @@ pub(crate) fn draw_impostors(state: &EngineState, view: &wgpu::TextureView) {
         let mut near = Vec::new();
         PICTURED.with(|pictured| {
             for p in pictured.borrow().iter() {
-                let turn = frame.turn_at(p.origin.z);
+                let turn = frame.turn_at(p.origin);
                 let up = turn * Vec3::Y;
                 for s in pictures.set.stands.get(&p.garden).into_iter().flatten() {
                     let Some(pf) = picture(s.layer) else { continue };

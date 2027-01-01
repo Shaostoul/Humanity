@@ -1037,7 +1037,7 @@ mod tests {
                 for k in 0..=20 {
                     let (x, z) = (x0 + 0.5 + (x1 - x0 - 1.0) * (k % 3) as f32 / 2.0, 0.5 + (long - 1.0) * k as f32 / 20.0);
                     let at = |y: f32| home.to_render(o + Vec3::new(x, y, z));
-                    let up = home.turn_at(o.z + z) * Vec3::Y;
+                    let up = home.turn_at(o + Vec3::new(x, 0.0, z)) * Vec3::Y;
                     let shaded = |y: f32| sun_walk(&rows, everywhere, at(y), up).0;
                     assert!(!shaded(3.6), "the roof is in its own shade at {x}, {z}, seen from {eye_z}");
                     assert!(shaded(3.0), "the light comes through the roof at {x}, {z}, seen from {eye_z}");
