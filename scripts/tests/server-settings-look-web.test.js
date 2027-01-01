@@ -85,7 +85,7 @@ const MOCK = `(() => {
   const stats = { user_count: 41, online_count: 3, total_messages: 12345, message_count_24h: 88, db_size_bytes: 44 << 20, upload_size_bytes: 300 << 20, uptime_seconds: 8239, hourly_messages: [{ hour: 3, count: 12 }, { hour: 20, count: 40 }, { hour: 23, count: 1 }],
     top_channels: [{ channel: 'global', count: 900 }], recent_joins: [{ name: 'Mira', role: 'member', joined_at: '2026-12-21 20:14:03' }, { name: null, role: 'verified', joined_at: '2026-12-20 01:00:00' }], queue: { behind: 3, size: 256, skips: 2 }, world_unread: { what: 'left_out', count: 2 }, game_players: 1, game_entities: 210, game_time_scale: 24,
     system: { version: 'b14c3e8', watchdog_state: 'up', disk: { used_pct: 84, used_bytes: 33e9, total_bytes: 40e9, avail_bytes: 7e9 }, backup: { newest_age_secs: 700, newest_size_bytes: 52428800, count: 48 } }, continuous_backup: { state: 'up_to_date', words: 'Every change is at https://public.guide.' } };
-  const flood = answers['flood.connections'] = answers['flood.status']; // answered with what is in force then
+  const flood = answers['flood.connections'] = answers['flood.limits'] = answers['flood.status']; // answered with what is in force then
   const say = (v, status) => Promise.resolve(new Response(JSON.stringify(v), { status: status || 200 }));
   window.fetch = (u, i) => {
     const at = String(u && u.url || u).replace(location.origin, ''), body = i && i.body ? JSON.parse(i.body) : {};
@@ -94,6 +94,7 @@ const MOCK = `(() => {
     if (at === '/api/admin/actions') return say(${JSON.stringify(REGISTRY)});
     if (at === '/api/admin/actions/run') { sent.push([body.action, JSON.parse(body.inputs), body.confirm]);
       if (body.action === 'flood.connections') flood.settings.connections = JSON.parse(body.inputs).most;
+      if (body.action === 'flood.limits') Object.assign(flood.settings, JSON.parse(body.inputs));
       return say({ ok: true, message: 'Done by the server.', data: answers[body.action] || answers[body.action.split('.')[0] + '.list'] }); }
     if (at === '/api/admin/backups') { sent.push(['backups ' + body.action, body.params ? JSON.parse(body.params) : {}]); return say({ ok: true, status: backups }); }
     return real(u, i);
@@ -266,4 +267,18 @@ test('the owner sees how many the server found room for, and fixes that number o
   assert.deepStrictEqual(await now(), [F.room_title, fixed('9,000'), F.room_over, [F.room_fix, F.room_let_it]]);
   assert.deepStrictEqual(await act(F.room_let_it), [{ most: 0 }]);
   assert.deepStrictEqual((await now())[3], [F.room_fix, 'Fix it at 4,100']);
+});
+
+// The app's panel has the same switch (server_settings/flood.rs `CROWD`).
+test('the switch for many people behind one address is off, says what it costs, and sends only itself', { skip }, async () => {
+  const p = await open(1280);
+  const press = () => p.run((w) => { window.__sent.length = 0; [...document.querySelectorAll('#flood-view label')].find((l) => l.textContent === w).querySelector('input').click(); }, EN.flood.crowd_at_one_address);
+  const now = () => p.run((w) => { const i = [...document.querySelectorAll('#flood-view label')].find((l) => l.textContent === w).querySelector('input');
+    return [i.checked, window.__sent.filter((s) => s[0] === 'flood.limits').map((s) => s[1])]; }, EN.flood.crowd_at_one_address);
+  assert.deepStrictEqual(await now(), [false, []]);
+  for (const on of [true, false]) {
+    await press();
+    await new Promise((r) => setTimeout(r, 200));
+    assert.deepStrictEqual(await now(), [on, [{ crowd_at_one_address: on }]], 'the page shows what the server holds then');
+  }
 });

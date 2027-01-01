@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, room for many people behind one address (branch local/three)
+- Server Settings, Flood defense has a new switch, "Room for many people behind one address", off as shipped: for a server whose people sit
+  in one school or behind one phone company. On: 150 connections at once from an address and then 5 a second (60 and 2 without it), and 20
+  signing in at once (8 without it). For data/help on running a server and `docs/admin/SELF-HOSTING.md`.
+  Facts: `docs/design/flood-defense.md` sections 3 and 5.
+
 ### 2026-12-31, which kind of door where (branch claude/doors-plan)
 - A bedroom's door stays as you leave it: look at it and press E to shut it. A front door falls shut gently. Shops, cafes, the food hall, the market, mess
   halls and the town hall's entrance stand open from 6 to 22 and have a shutter at night, which rises for whoever comes. Washrooms, first aid and quiet rooms
@@ -290,3 +296,5 @@ Single hairs (Off, Some, Full; Full as it ships).
 
 - 2026-12-29, for the Claude Duet: three unclear Spanish lines a second reader found, none dangerous: treating burns, the sign of infection drops "more than" the normal clear fluid ([issue 229](https://github.com/Shaostoul/Humanity/issues/229)); identifying wild plants, "lo que cuesta creer" ([issue 231](https://github.com/Shaostoul/Humanity/issues/231)); the update line about files left out ([issue 228](https://github.com/Shaostoul/Humanity/issues/228)).
 - 2026-12-30, for the Claude Duet: the privacy page was rewritten (`docs/outreach/privacy_policy.md`: four columns, what, why, who can see it, how long; calls, votes, groups, shared pages, backups and other companies are new). `data/i18n/es/library/privacy_policy.md` and `data/i18n/zh/library/privacy_policy.md` still hold the page of 26 December: translate them first, it is a legal page. The most important line: a private message stays 30 days on the server even after it is delivered.
+- 2027-01-01, for the Claude Duet: the corner menus are still English in German, French, Japanese and Russian, while the guides beside them already name them in the reader's language, so a German reader looks for "Leben" and finds "Life" ([issue 261](https://github.com/Shaostoul/Humanity/issues/261)). None of the 54 `realm.*` keys of `data/i18n/en.json` has a line in `de.json`, `fr.json`, `ja.json` or `ru.json`: translate these first, before any more guides, and use the same word as `nav.own_life` and its neighbours do. The Spanish menu's "Orgs" ([issue 252](https://github.com/Shaostoul/Humanity/issues/252)) goes with it.
+- 2027-01-01, camera flights round the ship (branch claude/film-5; docs/FEATURES.md, "Camera flights round the ship"): the Dev page has a card "Films of the ship" that plays a flight or films it into the pictures folder, and each flight is a text file in `data/cinema/`. The modders' guides in `docs/user/creating/` do not name that folder yet, nor the guide to the Dev page.

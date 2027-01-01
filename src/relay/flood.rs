@@ -376,6 +376,9 @@ pub struct FloodSettings {
     /// Sockets one address may have opening (not signed in yet) at once. Past it nothing is
     /// refused: the address's own oldest is closed to make room (a shared address is many people).
     pub opening_per_address: u32,
+    /// Room for many people behind one address, a school or a phone company (2027-01-01): its sockets go by `ip_limit::CROWD_SOCKETS`, and
+    /// [`CROWD_OPENING`] of them may be opening at once. Off: an attacker then needs fewer addresses to fill the newcomers' places.
+    pub crowd_at_one_address: bool,
     /// Sign-in attempts a minute one address shares before each further one needs the puzzle.
     pub sign_ins_per_minute_per_address: u32,
     /// An account with no role counts as known once it is this many days old here; 0 turns it off.
@@ -401,6 +404,7 @@ impl Default for FloodSettings {
             connections: 0,
             reserved_percent: 20,
             opening_per_address: 8,
+            crowd_at_one_address: false,
             sign_ins_per_minute_per_address: 30,
             known_after_days: 30,
             attack: AttackSwitch::Auto,
@@ -413,6 +417,10 @@ impl Default for FloodSettings {
         }
     }
 }
+
+/// The sockets that may be opening at once from an address that may hold a crowd. At five new ones a second a member there has the same four
+/// seconds to sign in that eight leave them at two a second.
+pub const CROWD_OPENING: u32 = 20;
 
 /// The fewest connections an owner may fix: with one or two they could not get in to change it back.
 pub const FEWEST: u32 = 10;
@@ -443,6 +451,11 @@ impl FloodSettings {
             s.allowances.set(t, Allowance { sign_ins_per_minute: a.sign_ins_per_minute.min(LIMIT_MAX), messages_per_minute: a.messages_per_minute.min(LIMIT_MAX) });
         }
         s
+    }
+
+    /// How many sockets one address may have opening at once.
+    pub fn opening_at_most(&self) -> u32 {
+        if self.crowd_at_one_address { self.opening_per_address.max(CROWD_OPENING) } else { self.opening_per_address }
     }
 
     /// The stored settings, or the defaults (nothing stored, or unreadable).
@@ -756,6 +769,11 @@ impl Flood {
         self.settings.read().unwrap_or_else(|poisoned| poisoned.into_inner()).clone()
     }
 
+    /// Whether the owner makes room for many people behind one address.
+    pub fn crowd_at_one_address(&self) -> bool {
+        self.settings.read().unwrap_or_else(|poisoned| poisoned.into_inner()).crowd_at_one_address
+    }
+
     /// The places this server has: the owner's own number where they fixed one, else what it found room for.
     pub fn most(&self) -> usize {
         let fixed = self.settings.read().unwrap_or_else(|poisoned| poisoned.into_inner()).connections as usize;
@@ -901,7 +919,7 @@ impl Flood {
         // short window. A member there gets in unless that many newer sockets from the same address
         // arrive during its one round trip.
         let opening = live.slots.by_address.get(address).map_or(0, |e| e.0);
-        let busy = opening >= s.opening_per_address;
+        let busy = opening >= s.opening_at_most();
         if busy && live.slots.evict_oldest(|u| u.address == address) {
             live.counts.closed_for_room += 1;
         }

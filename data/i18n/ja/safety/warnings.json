@@ -1,0 +1,36 @@
+{
+  "words": {
+    "warnings/money/title": "お金を求めている",
+    "warnings/money/explain": "詐欺は、ほとんどの場合、最後にお金を求めます。ギフトカード、送金、暗号資産、絶対に損をしないという投資などです。",
+    "warnings/money/advice": "直接会ったことのない人に、お金やギフトカードの番号を送らないでください。友だちから頼まれたときは、先に別の方法で本人に確かめてください。",
+    "warnings/recovery_phrase/title": "復元フレーズや鍵を求めている",
+    "warnings/recovery_phrase/explain": "復元フレーズは、デジタルIDそのものです。それを持つ人は誰でも、アカウントとその中のすべてを手に入れます。",
+    "warnings/recovery_phrase/advice": "HumanityOSの人も、どのサーバーの人も、復元フレーズを尋ねることは決してありません。復元フレーズを、絶対にメッセージに入力しないでください。",
+    "warnings/staff_claim/title": "スタッフだと名乗っている",
+    "warnings/staff_claim/explain": "HumanityOSのスタッフ、サポート、サーバーの管理者だと言っていても、本当は違うかもしれません。サーバーでの本当の役割は、メンバーの一覧の名前の横に表示されます。",
+    "warnings/staff_claim/advice": "メンバーの一覧で、その人の役割を確かめてください。本物の管理者には、復元フレーズも、パスワードも、お金も、決して必要ありません。",
+    "warnings/move_elsewhere/title": "会話をほかの場所に移そうとしている",
+    "warnings/move_elsewhere/explain": "別のアプリ、電話、非公開のビデオ通話で続けようと言われて移ると、ここで自分を守る道具から離れることになります。その道具は、「ブロック」、「通報」、自分の安全の設定です。",
+    "warnings/move_elsewhere/advice": "断ってもかまいません。相手が誰かわかるまで、ここにいてください。",
+    "warnings/urgency_secrecy/title": "急がせる、または秘密にさせる",
+    "warnings/urgency_secrecy/explain": "今すぐ動くように急がせる、アカウントのことで脅す、何かを秘密にするように頼む。どれも、よく考えたり、信頼できる人に聞いたりするのを止めるための、よくある手口です。",
+    "warnings/urgency_secrecy/advice": "急がなくてかまいません。何かをする前に、信頼できる人に話すのは、いつでもかまいません。"
+  },
+  "made_from": {
+    "warnings/money/title": "d97e33",
+    "warnings/money/explain": "e49db0",
+    "warnings/money/advice": "48a276",
+    "warnings/recovery_phrase/title": "c4a656",
+    "warnings/recovery_phrase/explain": "41906b",
+    "warnings/recovery_phrase/advice": "ae2118",
+    "warnings/staff_claim/title": "f3beee",
+    "warnings/staff_claim/explain": "2b2b9f",
+    "warnings/staff_claim/advice": "5b59ae",
+    "warnings/move_elsewhere/title": "0fc497",
+    "warnings/move_elsewhere/explain": "46770b",
+    "warnings/move_elsewhere/advice": "4a41e7",
+    "warnings/urgency_secrecy/title": "523f09",
+    "warnings/urgency_secrecy/explain": "5ab791",
+    "warnings/urgency_secrecy/advice": "656616"
+  }
+}

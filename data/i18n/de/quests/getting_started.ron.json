@@ -1,0 +1,24 @@
+{
+  "words": {
+    "name/First Steps": "Erste Schritte",
+    "description/Your first ten minutes aboard: check on yourself, eat, plant, make a tool, bring home a load of asteroid rock and make iron of it, build something, then step out of your own front door.": "Deine ersten zehn Minuten an Bord: Schau nach, wie es dir geht, iss etwas, pflanz etwas an, stell ein Werkzeug her, hol eine Ladung Asteroidengestein nach Hause und mach Eisen daraus, bau etwas, und dann geh mal zu deiner eigenen Haustür hinaus.",
+    "description/Check your vitals: press I, see Avatar > Status": "Schau nach deinen Vitalwerten: Drücke I, dann Avatar > Status",
+    "description/Eat something: press I, click a Basic Ration, then Eat": "Iss etwas: Drücke I, klicke auf eine Grundration, dann auf Essen",
+    "description/Plant: I > Your home > Garden > Variety Greens and Beans": "Pflanz etwas an: I > Dein Zuhause > Garten > Buntes Blattgemüse und Bohnen",
+    "description/Craft a tool: I > Workshop > Carve Fishing Rod > Craft": "Stell ein Werkzeug her: I > Werkstatt > Angelrute schnitzen > Herstellen",
+    "description/Get rock: I > Your home > Mining > M-12 > Launch drone": "Hol Gestein: I > Dein Zuhause > Abbau > M-12 > Drohne starten",
+    "description/Get iron: Workshop > Refine Metallic Rock, or just wait": "Hol dir Eisen: Werkstatt > Metallreiches Gestein raffinieren, oder warte einfach",
+    "description/Build a chest: Workshop > Structures > Build, aim, then E": "Bau eine Truhe: Werkstatt > Bauwerke > Bauen, zielen, dann E",
+    "description/Step out your front door and look out on {front_door_opens_on}": "Geh zu deiner Haustür hinaus und schau dich um: {front_door_opens_on}",
+    "name/Around the Ship": "Einmal durchs Schiff",
+    "description/A first look round the ship, home or no home: a word to the others aboard, a free meal, the town hall, and a ride on the tram.": "Ein erster Rundgang durchs Schiff, ob mit Zuhause oder ohne: ein Wort mit den anderen an Bord, ein kostenloses Essen, das Rathaus und eine Fahrt mit der Straßenbahn.",
+    "description/Say hello: Alt+C, write a line, Enter. Esc closes it": "Sag Hallo: Alt+C, schreib eine Zeile, Enter. Esc schließt den Chat",
+    "description/Walk to a free meal: follow the line on the floor": "Geh zu einem kostenlosen Essen: Folge der Linie auf dem Boden",
+    "description/Press E at the serving counter, then Take a meal": "Drücke E an der Essensausgabe, dann Mahlzeit nehmen",
+    "description/Walk to the town hall: follow the line on the floor": "Geh zum Rathaus: Folge der Linie auf dem Boden",
+    "description/Ride the tram by the town hall when its doors open": "Fahr mit der Straßenbahn am Rathaus, wenn ihre Türen aufgehen",
+    "name/Toolsmith": "Werkzeugschmiede",
+    "description/Put your metal to work, forge your first hand tool.": "Mach was aus deinem Metall: Schmiede dein erstes Handwerkzeug.",
+    "description/Forge a hammer: I > Workshop > Craft Hammer > Craft": "Schmiede einen Hammer: I > Werkstatt > Hammer schmieden > Herstellen"
+  }
+}

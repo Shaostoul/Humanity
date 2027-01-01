@@ -1,0 +1,20 @@
+{
+  "words": {
+    "name/Build First Habitat": "最初の住まいを建てる",
+    "description/Welcome! Start by building your first living space to establish a basic habitat for survival.": "ようこそ。まずは、生きていくための基本の住まいになる、最初の生活の場を建てましょう。",
+    "description/Lay a wood foundation for the floor": "床になる木の土台を敷きましょう",
+    "description/Raise a wood wall": "木の壁を立てましょう",
+    "description/Build a wall with a door in it for an entrance": "入り口になる、ドア付きの壁を建てましょう",
+    "description/Build a wall with a window in it": "窓付きの壁を建てましょう",
+    "name/Start Farming": "農業を始める",
+    "description/Establish a sustainable food source by learning the basics of farming and growing your first crops.": "農業の基本を覚えて、初めての作物を育てましょう。食べ物がずっと続くようになります。",
+    "description/Gather bags of soil for planting beds (3)": "栽培ベッドに使う培養土の袋を集めましょう（3袋）",
+    "description/Grow and harvest your first potatoes (3)": "初めてのジャガイモを育てて収穫しましょう（3個）",
+    "description/Stock 6 potatoes in your inventory": "所持品にジャガイモを6個ためましょう",
+    "name/Power Systems": "電気の設備",
+    "description/Learn to generate and distribute power throughout your habitat using basic electrical systems.": "基本の電気設備を使って、電気を作り、住まい全体に送る方法を覚えましょう。",
+    "description/Build a solar panel": "ソーラーパネルを作りましょう",
+    "description/Draw copper wire to connect systems (10 spools)": "設備をつなぐ銅線を引きましょう（10巻き）",
+    "description/Assemble a battery pack for energy storage": "電気をためるバッテリーパックを組み立てましょう"
+  }
+}

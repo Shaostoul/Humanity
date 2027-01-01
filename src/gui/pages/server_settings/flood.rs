@@ -30,6 +30,9 @@ pub(crate) const LIMITS: [(&str, &str, &str); 9] = [
     ("new_accounts_most_per_hour", "flood.new_accounts_most_per_hour", "flood.new_accounts_most_per_hour_hint"),
 ];
 
+/// The switch beside them: room for many people behind one address.
+pub(crate) const CROWD: &str = "crowd_at_one_address";
+
 /// The tiers an admin sets, as (key, label key). The owner's allowance is no limit, always, and
 /// has no row (flood.rs Tier::SETTABLE).
 pub(crate) const TIERS: [(&str, &str); 5] = [
@@ -177,6 +180,12 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.label(RichText::new(t("flood.limits_title")).size(theme.font_size_body).color(theme.text_primary()).strong());
         widgets::body_hint(ui, theme, t("flood.limits_hint"));
         let settings = view["settings"].clone();
+        let was = settings[CROWD] == true;
+        let mut crowd = was;
+        widgets::with_hint(ui, "flood.crowd_at_one_address_hint", |ui| widgets::toggle(ui, theme, t("flood.crowd_at_one_address"), &mut crowd));
+        if crowd != was {
+            to_run.push(("flood.limits", json!({ CROWD: crowd })));
+        }
         egui::Grid::new("flood_limits").num_columns(2).spacing([theme.spacing_sm, theme.spacing_xs]).show(ui, |ui| {
             for (field, label, hint) in LIMITS {
                 ui.label(RichText::new(t(label)).size(theme.font_size_small).color(theme.text_secondary())).hint(hint);
@@ -263,6 +272,7 @@ mod tests {
         for (f, _, _) in LIMITS {
             assert!(limits.contains(&f.to_string()), "flood.limits takes {f}");
         }
+        assert!(limits.contains(&CROWD.to_string()), "flood.limits takes the switch {CROWD}");
         assert_eq!(names("flood.connections"), ["most"]);
         let allowance = names("flood.allowance");
         for f in ["tier", "sign_ins_per_minute", "messages_per_minute"] {

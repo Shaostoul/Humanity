@@ -1,0 +1,20 @@
+{
+  "words": {
+    "name/Build First Habitat": "Die erste Unterkunft bauen",
+    "description/Welcome! Start by building your first living space to establish a basic habitat for survival.": "Willkommen! Bau zuerst deinen ersten Wohnraum, eine einfache Unterkunft zum Überleben.",
+    "description/Lay a wood foundation for the floor": "Leg ein Fundament aus Holz für den Boden",
+    "description/Raise a wood wall": "Stell eine Holzwand auf",
+    "description/Build a wall with a door in it for an entrance": "Bau eine Wand mit einer Tür darin, als Eingang",
+    "description/Build a wall with a window in it": "Bau eine Wand mit einem Fenster darin",
+    "name/Start Farming": "Mit dem Anbau beginnen",
+    "description/Establish a sustainable food source by learning the basics of farming and growing your first crops.": "Sorge für Nahrung, die immer wieder nachwächst: Lerne die Grundlagen des Anbaus und zieh deine ersten Pflanzen.",
+    "description/Gather bags of soil for planting beds (3)": "Sammle Säcke mit Blumenerde für die Beete (3)",
+    "description/Grow and harvest your first potatoes (3)": "Bau deine ersten Kartoffeln an und ernte sie (3)",
+    "description/Stock 6 potatoes in your inventory": "Leg dir 6 Kartoffeln ins Inventar",
+    "name/Power Systems": "Stromversorgung",
+    "description/Learn to generate and distribute power throughout your habitat using basic electrical systems.": "Lerne, wie du mit einfacher Elektrik Strom erzeugst und in deiner ganzen Unterkunft verteilst.",
+    "description/Build a solar panel": "Bau ein Solarmodul",
+    "description/Draw copper wire to connect systems (10 spools)": "Zieh Kupferdraht, um die Anlagen zu verbinden (10 Spulen)",
+    "description/Assemble a battery pack for energy storage": "Bau einen Akkupack zusammen, um Strom zu speichern"
+  }
+}

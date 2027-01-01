@@ -1,0 +1,36 @@
+{
+  "words": {
+    "warnings/money/title": "Просят денег",
+    "warnings/money/explain": "Обман почти всегда заканчивается просьбой о деньгах: подарочные карты, банковские переводы, криптовалюта или вложение, на котором будто бы нельзя потерять.",
+    "warnings/money/advice": "Не отправляйте деньги или коды подарочных карт человеку, с которым вы не встречались лично. Если просит кто-то из друзей, сначала проверьте это, связавшись с ним другим способом.",
+    "warnings/recovery_phrase/title": "Просят вашу фразу восстановления или ключи",
+    "warnings/recovery_phrase/explain": "Ваша фраза восстановления – это и есть ваш аккаунт. Любой, у кого она есть, владеет вашим аккаунтом и всем, что в нём.",
+    "warnings/recovery_phrase/advice": "Никто из HumanityOS и ни с одного сервера никогда не спросит вашу фразу восстановления. Никогда не вводите её в сообщение.",
+    "warnings/staff_claim/title": "Выдают себя за сотрудников",
+    "warnings/staff_claim/explain": "Тот, кто называет себя сотрудником HumanityOS, службой поддержки или администратором сервера, может им не быть. Настоящие роли на сервере показаны рядом с именами в списке участников.",
+    "warnings/staff_claim/advice": "Проверьте роль этого человека в списке участников. Настоящим администраторам никогда не нужны ваша фраза восстановления, пароли или деньги.",
+    "warnings/move_elsewhere/title": "Уводят разговор в другое место",
+    "warnings/move_elsewhere/explain": "Просьба продолжить в другом приложении, по телефону или в личном видеозвонке уводит вас от того, что защищает вас здесь: «Заблокировать», «Пожаловаться» и ваши настройки безопасности.",
+    "warnings/move_elsewhere/advice": "Вы можете отказаться. Оставайтесь здесь, пока не узнаете, кто это.",
+    "warnings/urgency_secrecy/title": "Давление или секретность",
+    "warnings/urgency_secrecy/explain": "Требование действовать прямо сейчас, угрозы, связанные с вашим аккаунтом, или просьба хранить что-то в секрете – частые способы не дать человеку подумать ещё раз или спросить того, кому он доверяет.",
+    "warnings/urgency_secrecy/advice": "Не спешите. Всегда можно поговорить с тем, кому вы доверяете, прежде чем что-то делать."
+  },
+  "made_from": {
+    "warnings/money/title": "d97e33",
+    "warnings/money/explain": "e49db0",
+    "warnings/money/advice": "48a276",
+    "warnings/recovery_phrase/title": "c4a656",
+    "warnings/recovery_phrase/explain": "41906b",
+    "warnings/recovery_phrase/advice": "ae2118",
+    "warnings/staff_claim/title": "f3beee",
+    "warnings/staff_claim/explain": "2b2b9f",
+    "warnings/staff_claim/advice": "5b59ae",
+    "warnings/move_elsewhere/title": "0fc497",
+    "warnings/move_elsewhere/explain": "46770b",
+    "warnings/move_elsewhere/advice": "4a41e7",
+    "warnings/urgency_secrecy/title": "523f09",
+    "warnings/urgency_secrecy/explain": "5ab791",
+    "warnings/urgency_secrecy/advice": "656616"
+  }
+}
