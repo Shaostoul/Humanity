@@ -11,6 +11,7 @@
   const at = (id) => document.getElementById(id);
   const make = (tag, set) => Object.assign(document.createElement(tag), set);
   function homes({ plans, build }, figures) {
+    // The pictures' folder stands whole in each address: scripts/tests/web-root-retired.test.js reads folder names from here.
     const TANKS = ['food', 'water', 'power', 'air'];
     const number = (n, places) => n.toLocaleString('en-US', { minimumFractionDigits: places, maximumFractionDigits: places });
     let now = plans[0], street = false;
@@ -25,7 +26,7 @@
     }
     function show() {
       const photo = street && now.street, picture = at('h-picture');
-      picture.src = '/data/gui/pictures/home_' + now.design + (photo ? '_street.webp' : '.svg');
+      picture.src = '/data/gui/pictures/' + 'home_' + now.design + (photo ? '_street.webp' : '.svg');
       picture.classList.toggle('photo', !!photo);
       at('h-views').hidden = !now.street;
       at('h-views').replaceChildren(...[['above', false], ['street', true]].map(([key, is]) => {
@@ -45,7 +46,7 @@
       const b = make('button', { type: 'button', onclick: () => { now = p; show(); } });
       b.dataset.design = p.design;
       b.dataset.tipDesc = i18n.t('home_plans.pick_hint');
-      b.append(make('img', { src: '/data/gui/pictures/home_' + p.design + '.svg', alt: '' }), i18n.t(p.name)); // the words say what it shows
+      b.append(make('img', { src: '/data/gui/pictures/' + 'home_' + p.design + '.svg', alt: '' }), i18n.t(p.name)); // the words say what it shows
       return b;
     }));
     at('h-real').onclick = () => {
