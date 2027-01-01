@@ -134,6 +134,11 @@ pub mod ops_registry;
 /// `crate::gui::Place` spellings they have always used. See `gui/loaders.rs`.
 mod loaders;
 pub use loaders::*;
+/// The Donate page's own files (`data/donate/`).
+#[cfg(feature = "native")]
+mod donate_data;
+#[cfg(feature = "native")]
+pub use donate_data::*;
 mod organize;
 pub use organize::*;
 /// The active relay connection: park, unpark, Disconnect, an erased account. See `gui/connections.rs`.

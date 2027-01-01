@@ -180,33 +180,33 @@ const PARITY_PAIRS: &[ParityPair] = &[
     },
     ParityPair {
         page: "Donate (its pictures, giving without money)",
-        native: &["src/gui/loaders.rs", "src/gui/mod.rs", "src/gui/pages/donate.rs"],
+        native: &["src/gui/donate_data.rs", "src/gui/mod.rs", "src/gui/pages/donate.rs"],
         web: &["web/pages/donate-app.js"],
         data_file: "donate/page.json",
         reads: &[
-            ("src/gui/loaders.rs", "(data_dir, \"donate/page.json\")"),
+            ("src/gui/donate_data.rs", "(data_dir, \"donate/page.json\")"),
             ("src/engine/engine_boot.rs", "crate::gui::load_donate_page(&data_dir)"),
             ("web/pages/donate-app.js", "loadLists('/data/donate/page.json', "),
         ],
     },
     ParityPair {
         page: "Donate (ways to give money)",
-        native: &["src/gui/loaders.rs", "src/gui/mod.rs", "src/gui/pages/donate.rs"],
+        native: &["src/gui/donate_data.rs", "src/gui/mod.rs", "src/gui/pages/donate.rs"],
         web: &["web/pages/donate-app.js"],
         data_file: "donate/methods.json",
         reads: &[
-            ("src/gui/loaders.rs", "(data_dir, \"donate/methods.json\")"),
+            ("src/gui/donate_data.rs", "(data_dir, \"donate/methods.json\")"),
             ("src/engine/engine_boot.rs", "crate::gui::load_donate_methods(&data_dir)"),
             ("web/pages/donate-app.js", "loadList('/data/donate/methods.json', 'methods')"),
         ],
     },
     ParityPair {
         page: "Donate (charities)",
-        native: &["src/gui/loaders.rs", "src/gui/mod.rs", "src/gui/pages/donate.rs"],
+        native: &["src/gui/donate_data.rs", "src/gui/mod.rs", "src/gui/pages/donate.rs"],
         web: &["web/pages/donate-app.js"],
         data_file: "donate/charities.json",
         reads: &[
-            ("src/gui/loaders.rs", "(data_dir, \"donate/charities.json\")"),
+            ("src/gui/donate_data.rs", "(data_dir, \"donate/charities.json\")"),
             ("src/engine/engine_boot.rs", "crate::gui::load_donate_charities(&data_dir)"),
             ("web/pages/donate-app.js", "loadList('/data/donate/charities.json', 'charities')"),
         ],
@@ -231,11 +231,11 @@ const PARITY_PAIRS: &[ParityPair] = &[
     },
     ParityPair {
         page: "Donate (FAQ)",
-        native: &["src/gui/loaders.rs", "src/gui/mod.rs", "src/gui/pages/donate.rs"],
+        native: &["src/gui/donate_data.rs", "src/gui/mod.rs", "src/gui/pages/donate.rs"],
         web: &["web/pages/donate-app.js"],
         data_file: "donate/faq.json",
         reads: &[
-            ("src/gui/loaders.rs", "(data_dir, \"donate/faq.json\")"),
+            ("src/gui/donate_data.rs", "(data_dir, \"donate/faq.json\")"),
             ("src/engine/engine_boot.rs", "crate::gui::load_donate_faq(&data_dir)"),
             ("web/pages/donate-app.js", "loadList('/data/donate/faq.json', 'entries')"),
         ],
