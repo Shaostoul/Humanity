@@ -655,6 +655,11 @@ impl Garment {
         Ok(Garment { def, grown: None, data, covers, hems, pieces, both_legs, half_of: None })
     }
 
+    /// It is worn on the legs alone: an outfit's trousers, or a skirt.
+    pub fn on_the_legs(&self) -> bool {
+        self.def.id.ends_with(LEGS) || self.def.tags.iter().any(|t| t == "skirt")
+    }
+
     /// An outfit's top, and its trousers, shorts or skirt, each a garment of its own (operator, 2026-12-29, of looks with no shape:
     /// "work boots shows bare feet"): most of MakeHuman's outfits are two pieces of cloth in one file, so a T-shirt and jeans are
     /// there, to be worn with others. None for what is one piece, as overalls are.
@@ -1764,7 +1769,30 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         g0 += prim.vertices.len();
     }
     let as_made: usize = pieces.iter().map(|p| p.verts.len()).sum();
-    let places = crate::finer::finer(&mut pieces, nb + blends.len(), &finer);
+    // Where the body's painted clothes meet (`seams`), and where each place was on the mesh as MakeHuman made it.
+    let region_of = |material: &str| body.def.regions.iter().position(|r| r.material == material);
+    let raw = |vi: u32| look.shared.raw.get(vi as usize).map_or(Vec3::ZERO, |&p| Vec3::from(p));
+    let mut was_at: Vec<Vec3> = (0..(nb + blends.len()) as u32).map(raw).collect();
+    let mut has: std::collections::HashMap<usize, std::collections::BTreeSet<u32>> = Default::default();
+    g0 = 0;
+    for (piece, region) in pieces.iter().zip(&regions_of) {
+        for (i, &w) in piece.weld.iter().enumerate() {
+            if (w as usize) < nb {
+                has.entry(*region).or_default().insert(w);
+            } else if let Some(f) = base.follow.get(g0 + i) {
+                was_at[w as usize] = f.iter().map(|&(vi, share)| raw(vi) * share).sum();
+            }
+        }
+        g0 += piece.verts.len();
+    }
+    let seams: Vec<crate::seams::Seam> = crate::seams::MEET
+        .iter()
+        .filter_map(|(above, below)| {
+            let (a, b) = (region_of(above)?, region_of(below)?);
+            crate::seams::Seam::new(a, b, has.get(&a)?.intersection(has.get(&b)?).map(|&vi| raw(vi)))
+        })
+        .collect();
+    let places = crate::finer::finer(&mut pieces, nb + blends.len(), &finer, &mut was_at);
     // What the skin left of the room is the clothes'.
     let mut cloth_finer = crate::finer::ClothDef { most_points: finer.cloth.most_points.min(inputs.finer.room.saturating_add(as_made).saturating_sub(pieces.iter().map(|p| p.verts.len()).sum())), ..finer.cloth };
     let mut as_drawn: Vec<AsDrawn> = vec![None; inputs.garments.len()];
@@ -1780,6 +1808,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         }
     }
     let mut prims: Vec<(usize, Vec<SkinnedVertex>, Vec<u32>)> = Vec::with_capacity(pieces.len());
+    let mut were_at: Vec<Vec<Vec3>> = Vec::with_capacity(pieces.len());
     for (region, mut piece) in regions_of.into_iter().zip(pieces) {
         for (v, &w) in piece.verts.iter_mut().zip(&piece.weld) {
             let n = normal_acc[w as usize];
@@ -1787,6 +1816,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
                 v.normal = n.normalize().to_array();
             }
         }
+        were_at.push(piece.weld.iter().map(|&w| was_at[w as usize]).collect());
         prims.push((region, piece.verts, piece.tris.iter().filter(|t| t.drawn).flat_map(|t| t.at).collect()));
     }
     // THE EYES (`eyes`): each ball from its front to its back (the uv is the ball laid flat round its front), and what
@@ -1823,7 +1853,6 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     });
     // Grown hair has a hairline of its own, and the head is painted up to it: the painted scalp outside it is skin, and
     // the skin inside it takes the hair's colour (the painted scalp ends in steps, two centimetres over the ears).
-    let region_of = |material: &str| body.def.regions.iter().position(|r| r.material == material);
     let line = inputs.garments.iter().any(|&g| look.garments.get(g).is_some_and(|x| x.grown.is_some())).then(|| hair_recipe::HairValues::of(inputs.detail));
     // Where the hair they wear is parted, metres from the middle.
     let parting = line.as_ref().and_then(|v| {
@@ -1835,7 +1864,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     let mut moved: Vec<(usize, Vec<SkinnedVertex>, Vec<u32>, Vec<f32>)> = Vec::new();
     let mut hairline: Option<(usize, Vec<f32>)> = None;
     g0 = 0;
-    for ((region, mut verts, mut indices), as_made) in prims.into_iter().zip(&body.model.primitives) {
+    for (((region, mut verts, mut indices), as_made), were_at) in prims.into_iter().zip(&body.model.primitives).zip(were_at) {
         // (The body's own points come first in each part; those `finer` put between them follow no one point of the base.)
         let made = as_made.vertices.len();
         g0 += made;
@@ -1843,6 +1872,17 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             continue;
         }
         let material = body.def.regions.get(region).map_or_else(String::new, |r| r.material.clone());
+        // Its painted edge, cut even: what lies past the line is the other part's. (A point an earlier cut made is on its own side.)
+        for seam in seams.iter().filter(|s| s.above == region || s.below == region) {
+            let over: Vec<f32> = (0..verts.len()).map(|k| were_at.get(k).map_or(seam.side(region), |&p| seam.over(p, region))).collect();
+            let (above, below) = cut_along(&mut verts, &indices, &over);
+            let (kept, goes, to) = if seam.above == region { (above, below, seam.below) } else { (below, above, seam.above) };
+            if !goes.is_empty() {
+                let (v, i) = only_used(&verts, &goes);
+                moved.push((to, v, i, Vec::new()));
+                indices = kept;
+            }
+        }
         if let Some((v, skin, haired)) = line.as_ref().filter(|(_, skin, haired)| region == *skin || region == *haired) {
             let first = g0 - made;
             let painted = region == *haired;

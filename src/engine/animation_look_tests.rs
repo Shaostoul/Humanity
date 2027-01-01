@@ -2203,6 +2203,46 @@ fn a_tape_measure_reads_peoples_sizes() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
+/// SHIRT AND TROUSERS MEET IN AN EVEN LINE on a body with nothing on, and so do shirt and neck (`seams`; the operator's picture of
+/// 2026-12-30 had steps there): no point of either edge lies more than 5 mm off those beside it. As made, by whole faces, they do.
+#[test]
+fn painted_clothes_meet_in_an_even_line() {
+    let lib = read_library(&repo_data()).unwrap();
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        // How far the worst point both parts have lies above or below the middle of those within 14 degrees of it, metres.
+        let steps = |parts: &[(usize, &humanity_core::skin_data::SkinnedPrimitiveData)], (above, below): (&str, &str)| -> (f32, usize) {
+            let has = |material: &str| -> std::collections::BTreeMap<[i32; 3], Vec3> {
+                let of = parts.iter().filter(|(r, _)| b.def.regions[*r].material == material);
+                of.flat_map(|(_, p)| p.indices.iter().map(|&i| Vec3::from(p.vertices[i as usize].position))).map(|p| ((p * 2.0e4).round().as_ivec3().to_array(), p)).collect()
+            };
+            let (a, c) = (has(above), has(below));
+            let on: Vec<Vec3> = a.iter().filter(|(k, _)| c.contains_key(*k)).map(|(_, p)| *p).collect();
+            assert!(on.len() > 30, "{choice}: {above} and {below} meet in {} points", on.len());
+            let (low, high) = on.iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(*p), h.max(*p)));
+            let middle = (low + high) * 0.5;
+            let round: Vec<(f32, f32)> = on.iter().map(|p| ((p.x - middle.x).atan2(p.z - middle.z), p.y)).collect();
+            let worst = round.iter().map(|&(t, y)| {
+                let (n, sum) = round.iter().filter(|(u, _)| ((u - t + 9.424_778).rem_euclid(6.283_185) - 3.141_593).abs() < 0.25).fold((0.0f32, 0.0f32), |s, x| (s.0 + 1.0, s.1 + x.1));
+                (y - sum / n).abs()
+            });
+            (worst.fold(0.0, f32::max), on.len())
+        };
+        let made: Vec<_> = b.primitive_regions.iter().copied().zip(&b.model.primitives).collect();
+        for detail in [vec![], vec![("breast_size".to_string(), 1.0f32)]] {
+            let m = build(&lib, bi, &detail.into_iter().collect(), &[], true, true);
+            let drawn: Vec<_> = m.parts.iter().zip(&m.model.primitives).filter_map(|(part, p)| if let Part::Region(r) = part { Some((*r, p)) } else { None }).collect();
+            for meet in humanity_animation::seams::MEET {
+                let (was, now) = (steps(&made, meet), steps(&drawn, meet));
+                eprintln!("{choice}, {meet:?}: {:.1} mm off those beside it at worst ({} points), as made {:.1} ({})", now.0 * 1e3, now.1, was.0 * 1e3, was.1);
+                assert!(now.0 < 0.005, "{choice}, {meet:?}: {:.1} mm", now.0 * 1e3);
+                assert!(was.0 > 0.006, "{choice}, {meet:?}: as made it is even too, {:.1} mm: cutting it is for nothing", was.0 * 1e3);
+            }
+        }
+    }
+}
+
 /// WHAT IS WORN ABOVE LIES OVER A SKIRT: seen from outside, at every point of the skirt beside a sweater or a lab coat, that is the outer
 /// of the two (2026-12-31: before `look::over_a_skirt` the skirt came through by 11 mm at a sweater's hem and by 13 mm at a coat's back).
 #[test]

@@ -2745,7 +2745,7 @@ pub(crate) fn shipped_garment_arts() -> (Vec<crate::gui::garment_textures::Garme
         }
     };
     add(12, "Clothes", 1024, 2048);
-    add(2, "Clothes", 1024, 1024);
+    add(4, "Clothes", 1024, 1024);
     add(2, "Hat", 1024, 2048);
     add(10, "Hair", 1024, 2048);
     add(6, "Shoes", 1024, 1024);
@@ -2754,7 +2754,7 @@ pub(crate) fn shipped_garment_arts() -> (Vec<crate::gui::garment_textures::Garme
     add(12, "Skin", 2048, 2048);
     add(1, "Suit", 2048, 2048);
     add(8, "Hair", 1024, 1024);
-    add(3, "Hat", 1024, 1024);
+    add(4, "Hat", 1024, 1024);
     add(1, "Pack", 1024, 1024);
     add(2, "Clothes", 512, 512);
     add(2, "Gloves", 1024, 1024);
@@ -2774,7 +2774,7 @@ pub(crate) fn shipped_garment_plan(compressed: bool) -> crate::gui::garment_text
 }
 
 /// The own-mesh pool's plan for the shipped library (2026-12-25, with the space suit, a plate on every mount and hair
-/// from a recipe, since 2026-12-28 the space suit's gloves and boots, and since 2026-12-31 a backpack): 150.8 MB for the 17 people of the near tier. The engine's test
+/// from a recipe, since 2026-12-28 the space suit's gloves and boots, and since 2026-12-31 a backpack and a coat over a skirt): 150.8 MB for the 17 people of the near tier. The engine's test
 /// `the_snapshot_shows_the_shipped_own_pool_plan` holds these equal to the plan the engine works out
 /// from the library (`engine::animation::own_pool_plan`), so the picture cannot drift from it (the
 /// GUI's tests may not reach the engine to work it out here: scripts/crate-layers.json).

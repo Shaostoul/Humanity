@@ -70,6 +70,7 @@ pub mod look;
 pub mod motion;
 pub mod muscles;
 pub mod pose;
+pub mod seams;
 pub mod poses;
 pub mod retarget;
 pub mod role_map;

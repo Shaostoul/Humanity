@@ -923,8 +923,12 @@ impl CharacterLibrary {
         let mut kinds: Vec<(crate::look::GarmentKind, usize, usize)> = Vec::new();
         // (A closed helmet is not counted: whoever wears one has no hair, brows or lashes drawn, and those are more.)
         // (A top and trousers from two outfits are two garments of one kind: the largest of each together.)
-        let largest = |end: &str| look.garments.iter().filter(|g| g.def.id.ends_with(end)).map(|g| g.built_size()).fold((0, 0), |s, x| (s.0.max(x.0), s.1.max(x.1)));
-        let (top, legs) = (largest(TOP), largest(LEGS));
+        // (And a coat or a sweater is a top of its own, a skirt legs of its own: over a skirt a coat is more than any two halves.)
+        let largest = |legs: bool| {
+            let worn = look.garments.iter().filter(|g| g.def.kind == crate::look::GarmentKind::Clothes && (g.on_the_legs() || g.def.legs.is_none()));
+            worn.filter(|g| g.on_the_legs() == legs).map(|g| g.built_size()).fold((0, 0), |s, x| (s.0.max(x.0), s.1.max(x.1)))
+        };
+        let (top, legs) = (largest(false), largest(true));
         kinds.push((crate::look::GarmentKind::Clothes, top.0 + legs.0, top.1 + legs.1));
         for g in look.garments.iter().filter(|g| !g.closes_the_head()) {
             let (v, i) = g.built_size();
@@ -1043,7 +1047,7 @@ impl CharacterLibrary {
         // Overalls and the like are one piece from top to legs: no trousers go over them.
         let clothes = |g: usize| look.garments[g].def.kind == K::Clothes;
         let covers = |g: usize, region: &str| look.garments[g].def.covers.iter().any(|r| r == region);
-        let legs = |g: usize| look.garments[g].def.id.ends_with(LEGS);
+        let legs = |g: usize| look.garments[g].on_the_legs();
         if out.iter().any(|&g| clothes(g) && !legs(g) && covers(g, "thighs")) {
             out.retain(|&g| !legs(g));
         }
