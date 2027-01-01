@@ -245,7 +245,7 @@
             (a: (0.0, 34.0), b: (13.0, 34.0), height: 0.03, material: 3, openings: [], thickness: Some(0.08), layers: [], divides: true),
             // ---- THE HENS' RUN (a wooden fence, 2 m), a gate to the grass ----
             (a: (0.0, 47.0), b: (5.0, 47.0), height: 2.0, material: 3, openings: [
-                (kind: Door, at: 2.0, width: 1.0, sill: 0.0, height: 1.9, style: "swing", open_dist: 1.2, locked: false, auto_open: true, control_panel: false, locks: []),
+                (kind: Door, at: 2.0, width: 1.0, sill: 0.0, height: 1.9, style: "gate", open_dist: 1.2, locked: false, auto_open: true, control_panel: false, locks: []),
             ], thickness: Some(0.06), layers: [], part: Fence),
             (a: (0.0, 54.97), b: (5.0, 54.97), height: 2.0, material: 3, openings: [], thickness: Some(0.06), layers: [], part: Fence),
             // Its lamp posts, each lamp at its head (`lights`).

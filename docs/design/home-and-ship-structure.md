@@ -264,7 +264,7 @@ The live-reload picture across the whole game is in [hot-reload.md](hot-reload.m
 - **Move a wall:** change its `a` and `b`. Keep corners on the 5 cm grid. A wall standing upstairs has
   `base: 3.0`.
 - **Which kind of door where** (the operator's plan, 2026-12-29: "Awesome!"; the kinds are rows of `data/blueprints/opening_styles.ron`, whose
-  head has the same table). A home's front door, a side door and a gate are `swing`: a hand opens them and they fall shut behind you,
+  head has the same table). A home's front door and a side door are `swing`: a hand opens them and they fall shut behind you, and so does a garden gate (`gate`, of boards with gaps between them: the hens' runs'),
   gently, with the sound of the latch. A room's door is `room`: it stays as you leave it until somebody looks at it and presses E
   (`src/engine/room_doors.rs`). A shop, a cafe, a hall and a workshop have a `shutter`: up from 6 to 22, silent, and at night it
   rises for whoever comes near. A washroom, a clinic and a quiet room `slide`, and so does a greenhouse's door, which is of its glass, in the

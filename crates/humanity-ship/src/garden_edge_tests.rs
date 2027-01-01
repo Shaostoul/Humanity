@@ -8,6 +8,22 @@ use glam::Vec3;
 
 const RADIUS: f32 = 0.3;
 
+/// EVERY GATE IN A FENCE IS A GATE: the hens' runs had the front door of a house in their fences, so a run looked like a shed.
+#[test]
+fn every_gate_in_a_fence_is_a_gate() {
+    let mut gates = 0;
+    for id in HomeDesign::built_in_of("homestead") {
+        let design = HomeDesign::built_in(id).expect("a shipped design");
+        for w in design.body.walls.iter().filter(|w| w.part == ShellPart::Fence) {
+            for o in w.openings.iter().filter(|o| o.kind == crate::home_structure::OpeningKind::Door) {
+                assert_eq!(o.style, "gate", "{id}: the fence from {:?} to {:?}", w.a, w.b);
+                gates += 1;
+            }
+        }
+    }
+    assert!(gates >= 5, "{gates} gates in the shipped homes");
+}
+
 /// The shipped ship, the player's home on r0-30-0, so the homes round it are others'.
 fn shipped() -> ShipStructure {
     ShipStructure::load_and_assemble_shipped(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), Some("r0-30-0")).expect("the shipped ship assembles")

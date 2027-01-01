@@ -3943,7 +3943,7 @@ pub(crate) fn render_door_panels(
                 opaque.push(RenderObject {
                     fade: 0.0,
                     position: from + rot * piece.foot,
-                    rotation: rot,
+                    rotation: rot * glam::Quat::from_rotation_z(piece.tilt),
                     scale: piece.size,
                     mesh,
                     material: if piece.metal { slab_mat } else { material },

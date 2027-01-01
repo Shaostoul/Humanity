@@ -292,7 +292,7 @@
                 height: 2.0,
                 material: 3,
                 openings: [
-                    (kind: Door, at: 2.0, width: 1.0, sill: 0.0, height: 1.9, style: "swing", open_dist: 1.2, locked: false, auto_open: true, control_panel: false, locks: []),
+                    (kind: Door, at: 2.0, width: 1.0, sill: 0.0, height: 1.9, style: "gate", open_dist: 1.2, locked: false, auto_open: true, control_panel: false, locks: []),
                 ],
                 thickness: Some(0.06),
                 layers: [],

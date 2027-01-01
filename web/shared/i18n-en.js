@@ -7314,6 +7314,7 @@ window.HOS_I18N_EN = {
       "energy": "Energy field",
       "fixed": "Fixed",
       "fold": "Fold",
+      "gate": "Garden gate (boards, falls shut)",
       "iris": "Iris",
       "nanowall": "Nanowall",
       "roll": "Roller door (shut until opened)",
