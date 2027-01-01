@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2931 Rust files (1,265,401 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,397 lines) under `web/`.
+2931 Rust files (1,265,506 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,402 lines) under `web/`.
 
 ## Folders
 
@@ -494,7 +494,7 @@
 - `half_turn.rs` (303): A HOME TURNED HALF ROUND (2026-12-23, docs/design/ship-generator.md section 11, rung F5). Main items: yaw, point, on_plot, rooms.
 - `hedge_leaves.rs` (233): A HEDGE CLOSE BY, LEAF BY LEAF (2026-12-24; docs/design/home-grid.md section 13.1). Main items: Leaves, Detail, Piece, Laid, laid_near, piece, end_piece, PIECE_M (+1 more).
 - `home_cells.rs` (605): WHICH CELLS OF THE RING PEOPLE CAN LIVE ON, AND WHAT EACH IS CALLED (docs/design/ship-homes-and-logistics.md section 10, rung 1, 2026-12-23). Main items: PlotKey, Homes, Stand, RingMap, plain_address, address_words, home_words, address_of (+9 more).
-- `home_exterior.rs` (445): A HOME'S OUTSIDE, as each plot finishes it (2026-12-22; docs/design/home-grid.md section 13.1 and its 13.6 rung 4): the roof covering a house wears, in the shape its plot was dealt, and the frames... Main items: Facet, face, smooth_face, plain_face, metre_box, in_metres, outside_faces, finished_outside (+3 more).
+- `home_exterior.rs` (446): A HOME'S OUTSIDE, as each plot finishes it (2026-12-22; docs/design/home-grid.md section 13.1 and its 13.6 rung 4): the roof covering a house wears, in the shape its plot was dealt, and the frames... Main items: Facet, face, smooth_face, plain_face, metre_box, in_metres, outside_faces, finished_outside (+3 more).
 - `home_fence.rs` (483): FENCES THICKER THAN BOARDS (2026-12-23; docs/design/home-grid.md section 13.1): a clipped hedge and a dry-stone wall, which a plot can be dealt, or a person can pick, for the edges of their plot. Main items: FenceForm, FenceShape, Stretch, Mesh, Chance, End, Run, FenceRun (+9 more).
 - `home_frame.rs` (351): WHERE THE HOME IS DRAWN (`HomeFrame`): ship metres, the plane the ring's floor is laid flat on (`crate::floor`), put into the space a frame is drawn in. Main items: HomeFrame, EyePlate, Moved.
 - `home_structure.rs` (4658): The home as a FIXED outer box + freely-designed INTERIOR WALLS (v0.532, the node/wall redesign). Main items: OpeningKind, ShellCut, OpenSpan, Opening, LockInstance, ShellPart, ShellGroup, InteriorWall (+45 more).
@@ -512,7 +512,7 @@
 - `machines.rs` (6510): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427). Main items: MachineStat, MachinePower, MachineDef, MirrorDef, FuelBurn, CameraPose, ScreenDef, MachineStorage (+55 more).
 - `moves.rs` (448): Moving aboard the shared ship (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale", and its section 5.10): how fast the relay lets a person go, how a game says a... Main items: SharedWorldRules, MovingRules, DeliveryRules, Pace, HomeRules, MoveDecl, floor_distance, feet_y (+9 more).
 - `neighbours.rs` (1303): NEIGHBOURS (increment 2 of docs/design/ship-homes-and-logistics.md, "Meet in the Commons"). Main items: Neighbour, NeighbourView, MadeView, glass_drawn, set_glass_drawn, views_made, views_alone, neighbour_view (+4 more).
-- `open_gardens.rs` (161): NO FENCES BETWEEN HOMES (operator, 2026-12-31: "I can't hop fences. Main items: Houses, Place, line_cuts, nearest_round, join_verges, house_doors, outside_doors.
+- `open_gardens.rs` (189): NO FENCES BETWEEN HOMES (operator, 2026-12-31: "I can't hop fences. Main items: Houses, Place, line_cuts, nearest_round, join_verges, house_doors, outside_doors.
 - `open_halls.rs` (224): A ROOFED HALL WITH AN OPEN SIDE (2026-12-24, docs/design/room-gi.md "Windows and doorways"): the mess hall whose south side stands open to its court. Main items: OpenHall, SIDES, CELL.
 - `pasture_fence.rs` (252): THE PASTURE BELT'S FENCE (docs/design/ship-animals.md section 3, rung 3, 2026-12-23): posts, rails and gates round every block of a ring's grass for its herds. Main items: PastureFence, Kind, Panel, RingFence, PASTURE_FENCE_FILE.
 - `paved_ways.rs` (145): WHAT PEOPLE WALK ON OUT OF DOORS (2026-12-24, BUG-783): the streets, the front walks from them to the homes and the shared places, and what no room of an open shared place covers, its paths. Main items: Paved, street_look, paved_ways.
@@ -1099,7 +1099,7 @@
 - `hit_feel.rs` (144): HOW A HIT FEELS, ON THIS COMPUTER (2026-12-23; docs/design/alien-invasions.md, section 14). Main items: BodyNow, frame, body, try_one, json.
 - `home_acts.rs` (156): THE HOME'S ACTIONS, JUDGED ON THIS COMPUTER (companion play rung 2, 2026-11-29; docs/design/companion-play.md sections 4.3 and 4.4): once a step, before the systems tick, every press the walk-up ca... Main items: carry.
 - `home_address.rs` (415): MOVING HOUSE (docs/design/ship-homes-and-logistics.md section 10.3, 2026-12-23): the home a person lives in, with everything in it, goes to another address on the ship. Main items: poll, hear, on_server.
-- `home_door.rs` (167): Knocking at a home, the engine's half (docs/design/who-may-come-in.md, section 3): the gate before the player, the E press there, and the messages. Main items: frame, activate, on_game_message.
+- `home_door.rs` (171): Knocking at a home, the engine's half (docs/design/who-may-come-in.md, section 3): the door before the player, the E press there, and the messages. Main items: frame, activate, on_game_message.
 - `home_look.rs` (295): LOOKING ROUND A COPY OF A HOME (the home showcase, docs/design/home-showcase.md): a copy (`humanity_systems::home_copy`) stands in the world in place of your own home, you walk through it, and one... Main items: Stands, poll, picture_due, pictured, as_it_stands, example, held, by_itself (+3 more).
 - `home_meshes.rs` (3924): The 3D home's meshes, built and uploaded: homestead rooms, hull wrap, machines and their pipes, the garden's plants, door and window panels, and room lights. Main items: Slot, ShellPiece, HomeDraw, ShellPart, MadeShell, GizmoRoom, GardenDraw, TentDraw (+70 more).
 - `home_plot.rs` (4525): Your home on the shared ship (increment 1b of docs/design/ship-homes-and-logistics.md). Main items: PlotBox, HomeMove, WelcomeHome, WelcomeContext, OtherKind, JoinGate, JoinStep, ServerFollow (+83 more).
@@ -1156,7 +1156,7 @@
 - `mod.rs` (661): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
 - `move_check.rs` (738): The game's half of the relay's speed check (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"; the relay's half is src/relay/handlers/move_check.rs). Main items: Correction, ScriptedWalk, WalkPose, ClientMoves, declare, teleport_rearm, teleporter_tick, teleport_landing (+13 more).
 - `movie.rs` (871): MOVIE MODE: record the live view to a video file, frame-exact (2026-09-30, the clip maker, `scripts/make-clips.js`). Main items: Key, RecordSpec, Recorder, Incoming, ease, pose_at, descend_mps, ffmpeg_args (+12 more).
-- `moving_house.rs` (104): MOVING INTO ANOTHER HOUSE (2026-12-22, docs/design/home-grid.md section 13.6, rung 6): the Home page's "Move into this house", done. Main items: poll, stand, settle.
+- `moving_house.rs` (105): MOVING INTO ANOTHER HOUSE (2026-12-22, docs/design/home-grid.md section 13.6, rung 6): the Home page's "Move into this house", done. Main items: poll, stand, settle.
 - `music_tests_back.rs` (166): BACK TO COMPOSED MUSIC (BUG-343, the operator on v0.1568.0: "I can't seem to play the procedural music any more.
 - `music_tests_v3.rs` (258): THE MUSIC PAGE, VERSION 3 RUNG 1, HEARD IN THE RUNTIME (docs/design/music-page.md sections 28 and 29).
 - `music.rs` (1348): The game's live music and the ship's hum, wired into the frame (docs/design/music.md, rungs 1 to 4 and section 7b; the engine is crates/humanity-music). Main items: Hearing, Inputs, Gains, Here, Built, ScorePlay, BedPlay, Mixer (+22 more).
@@ -1368,7 +1368,7 @@
 - `headless.rs` (176): A context with no painter, for the tests that draw headless (2026-12-07, the egui 0.36 step). Main items: Yardstick, context, no_painter.
 - `history.rs` (562): HISTORY: Back and Forward on the desktop, the way a web browser has them (navigation rung 4, 2026-11-04; docs/design/navigation.md section 10). Main items: How, At, Place, History, close_popup, ask_back, frame, MAX_STEPS.
 - `home_acts.rs` (486): THE HOME'S ACTIONS ON THE GUI SIDE (companion play rung 2, 2026-11-29; docs/design/companion-play.md sections 3, 4.3 and 4.6): what the walk-up card, the Mining panel and the Your home page set, qu... Main items: Surface, Pending, CardControls, HomeActs, act_words, refusal_words, draw_refusal, keep_step (+10 more).
-- `home_door.rs` (240): A knock at a home, as the two people see it (docs/design/who-may-come-in.md, section 3): what the crosshair says at a gate, what whoever knocked reads, and the card "Bo is at your door". Main items: AtDoor, HomeDoor, draw_card, WAIT.
+- `home_door.rs` (240): A knock at a home, as the two people see it (docs/design/who-may-come-in.md, section 3): what the crosshair says at a door, what whoever knocked reads, and the card "Bo is at your door". Main items: AtDoor, HomeDoor, draw_card, WAIT.
 - `home_look.rs` (341): Looking round a copy of a home, as the person sees it (the home showcase, docs/design/home-showcase.md): the card on the Your home page that opens one or posts it, Walk through on a home somebody p... Main items: Ask, HomeLook, Coming, Post, Looking, Back, draw_card, draw_closed (+9 more).
 - `kept_json.rs` (253): A data file a page reads, read again whenever the file's modified time changes (written 2026-12-17 for the Humanity row's pages: the Roadmap, Rules and Humanity pages read their words and lists fro... Main items: KeptJson, KeptRon, KeptJsonAt, DirRead, KeptJsonDir.
 - `laws.rs` (530): Location-aware rules ("Laws") loader (v0.496). Main items: Folder, Jurisdiction, Rule, Verified, Laws, RuleFolder, Nest, install.
@@ -1520,7 +1520,7 @@
 - `herd.rs` (197): Home > Animals (2026-10-12, first-hour audit S6): every farm animal the home keeps, how it is (fed, watered, hungry, sick) and what it needs a day, in plain words. Main items: draw_card, draw_rows, draw_rows_under_counts, VIEW_ID.
 - `home_loops.rs` (454): The Home page's loops as cards (operator, 2026-10-30: "the Closed-loop self-sufficiency areas are brutal walls of text. Main items: Gauge, GaugeKind, gauge_for, draw_home_loops, draw_outline, draw_cannot_close, OUTLINE_VIEW_ID.
 - `home_map.rs` (839): WHERE YOU LIVE, the map (2026-12-23; docs/design/ship-homes-and-logistics.md section 10): the ring's homes on Your home, where a person picks which one is theirs. Main items: Ask, HomeMap, address_words, draw.
-- `home_outside.rs` (473): HOW YOUR HOUSE LOOKS: the house itself, and the roof, the walls, the fence, the paint and the flowers a person picks for their own home (2026-12-22, docs/design/home-grid.md section 13.6, rungs 5 a... Main items: draw_card, shared_room.
+- `home_outside.rs` (499): HOW YOUR HOUSE LOOKS: the house itself, and the roof, the walls, the fence, the paint and the flowers a person picks for their own home (2026-12-22, docs/design/home-grid.md section 13.6, rungs 5 a... Main items: draw_card, shared_room.
 - `home_whose.rs` (90): WHOSE MACHINES THE FIGURES COUNT (2026-11-21, the operator's "Yes" to "Should a household's figures count only its own machines? Main items: Whose, whose, draw.
 - `homes.rs` (1152): Home: your offline homestead (v0.379). Main items: CannotCloseEntry, CannotCloseData, OutlineRequirement, OutlineLoop, HomeOutline, LoopFigures, load_cannot_close, load_home_outline (+4 more).
 - `host_node.rs` (2055): Host a node: run a HumanityOS relay on THIS machine, from inside the app. Main items: NodeStatus, HostNodeSettings, OwnNodePass, note_owner_key, autostart_if_configured, autostart_on_first_click, running_local_url, node_running (+7 more).
@@ -2956,7 +2956,7 @@
 - `home-map.js` (587): THE MAP OF THE SHIP'S HOMES (2026-12-23): a ring of the ship laid flat, every plot on it free or taken, Main items: makePlan, plotOfId, address, plotAt, round, numbered, nearestFreeNumber, walkMetres (+28 more).
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (28453): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (28458): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (288): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

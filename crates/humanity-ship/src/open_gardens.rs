@@ -20,13 +20,41 @@ use std::path::Path;
 use glam::Vec3;
 
 use crate::door_panels::PanelPlacement;
-use crate::home_structure::{FloorSlab, HomeStructure, ShellCut};
+use crate::home_structure::{FloorSlab, HomeStructure, OpenSpan, ShellCut, ShellPart};
 use crate::ship_structure::{along_edge, open_stretches, CorridorGeom, HomeDesign, ShipStructure};
 
 /// Two edges nearer to each other than this lie on one line, metres.
 const E: f32 = 1e-3;
 
+/// A garden's edge as every home has it: a mowing strip of concrete, 3 cm proud of the ground.
+fn strip(s: &OpenSpan) -> OpenSpan {
+    OpenSpan { height: 0.03, material: 2, thickness: None, part: ShellPart::Fixed, ..s.clone() }
+}
+
+/// The same edge with a fence on it, of what its person picked (`home_variety::FENCE_CHOICE`).
+fn fence(s: &OpenSpan) -> OpenSpan {
+    OpenSpan { height: 0.9, material: 3, thickness: Some(0.06), part: ShellPart::Fence, ..s.clone() }
+}
+
 impl HomeStructure {
+    /// Whether its person put a fence round their garden.
+    pub fn is_fenced(&self) -> bool {
+        self.open_shell.iter().any(|s| s.part == ShellPart::Fence)
+    }
+
+    /// Put a fence round the garden, or take it away: along every edge that is marked, so the gap stays where the front
+    /// walk comes in, and the house, whose own walls stand there, gets none.
+    pub fn put_fence(&mut self, fenced: bool) {
+        for s in &mut self.open_shell {
+            let marked = s.height > 0.0 && s.height <= crate::wall_collision::STEP_UP_M;
+            if fenced && marked {
+                *s = fence(s);
+            } else if !fenced && s.part == ShellPart::Fence {
+                *s = strip(s);
+            }
+        }
+    }
+
     /// The roofs of the house: what has eaves, and the greenhouses' glass. A balcony is neither.
     pub fn house_roofs(&self) -> impl Iterator<Item = &FloorSlab> {
         self.floors.iter().filter(|s| s.roof_eaves.is_some() || s.greenhouse.is_some())

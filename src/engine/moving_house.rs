@@ -47,6 +47,7 @@ fn move_into(state: &mut EngineState, id: &str) -> Result<Moved, String> {
     let mut to = HomeDesign::built_in(id).filter(|d| d.kind == from.kind).ok_or_else(|| format!("{id} is no {} design", from.kind))?;
     to.body.finishes = from.body.finishes.clone();
     to.body.finishes.insert(DESIGN_CHOICE.to_string(), id.to_string());
+    to.body.put_fence(from.body.is_fenced());
     let next = ship.ship_file().assemble(to.clone(), &plot.id)?;
 
     // The household's things. Its file is laid out for the house data/homes/<kind>.ron is.

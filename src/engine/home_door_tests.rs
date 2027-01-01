@@ -4,39 +4,40 @@ use super::*;
 const MINE: &str = "r0-30-0";
 const ANNS: &str = "r0-32-0";
 
-/// WHERE A KNOCK IS OFFERED: at the gate of a home that is not mine and not open to me, from the street, looking in; never from
-/// inside, with my back to it, from across the street, or at a park. For homes on both sides of a street.
+/// WHERE A KNOCK IS OFFERED: at the door of a house that is not mine and not open to me, standing in its garden and looking at the
+/// door; never at my own, with my back to it, from farther off, or at the garden's edge, which everybody walks over.
 #[test]
-fn a_knock_is_offered_at_the_gate_of_a_shut_home_only() {
-    let ship = ShipStructure::load_and_assemble_shipped(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data")), Some(MINE)).expect("the shipped ship");
+fn a_knock_is_offered_at_the_door_of_a_shut_house_only() {
+    let mut ship = ShipStructure::load_and_assemble_shipped(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data")), Some(MINE)).expect("the shipped ship");
     let mut me = Household { my_plot: Some(MINE.into()), ..Default::default() };
-    // The gate, and the way in from the street.
-    let gate = |id: &str| {
+    let drawn = |ship: &ShipStructure| humanity_ship::door_panels::ship_panel_placements(ship).into_iter().map(|p| (p, 0.0)).collect::<Vec<_>>();
+    // Before the front door of every house design, 2 m out in the garden, at an eye's height.
+    let spot = |ship: &ShipStructure, id: &str, x: f32, z: f32| {
         let p = ship.plots.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("the ship has {id}"));
-        let walk = ship.plot_door_tube(p, None).expect("its front walk");
-        let middle = Vec3::new(p.origin.0 + p.size.0 / 2.0, p.origin.1, p.origin.2 + p.size.2 / 2.0);
-        let inward = (walk.end_from - walk.end_to).normalize();
-        assert!(inward.dot(middle - walk.end_from) > 0.0, "{id}: from the street to the home");
-        (walk.end_from, inward)
+        p.home_to_ship(Vec3::new(x, 1.7, z))
     };
-    let eye = Vec3::Y * 1.7;
-    for id in [ANNS, "r0-31-0", "r0-33-0"] {
-        let (at, inward) = gate(id);
-        let (before, side) = (at - inward * 1.5 + eye, Vec3::new(-inward.z, 0.0, inward.x));
-        assert_eq!(gate_before(&ship, &me, before, inward), Some(id.to_string()));
-        assert_eq!(gate_before(&ship, &me, before, (inward - Vec3::Y * 0.6).normalize()), Some(id.to_string()), "looking down at the gate");
-        for (from, looks, why) in [(before, -inward, "with my back to it"), (before, side, "along the street"), (at + inward * 1.0 + eye, inward, "inside"), (at - inward * 3.5 + eye, inward, "from the middle of the street"), (before + side * 4.0, inward, "farther along its fence")] {
-            assert_eq!(gate_before(&ship, &me, from, looks), None, "{id}: {why}");
+    let doors = drawn(&ship);
+    let mut seen = 0;
+    for id in ship.standing_plots().iter().filter(|p| p.kind == "homestead" && p.id != MINE).map(|p| p.id.clone()).collect::<Vec<_>>() {
+        let (before, door) = (spot(&ship, &id, 31.5, 32.0), spot(&ship, &id, 31.5, 34.05));
+        let inward = (door - before).normalize();
+        assert_eq!(door_before(&ship, &me, &doors, before, inward).as_ref(), Some(&id));
+        assert_eq!(door_before(&ship, &me, &doors, before, (inward - Vec3::Y * 0.6).normalize()).as_ref(), Some(&id), "looking down at the step");
+        let (farther, edge) = (before - inward * 1.5, spot(&ship, &id, -1.5, 31.0));
+        for (from, looks, why) in [(before, -inward, "with my back to it"), (farther, inward, "from farther off"), (edge, spot(&ship, &id, 3.0, 31.0) - edge, "at the garden's edge")] {
+            assert_eq!(door_before(&ship, &me, &doors, from, looks), None, "{id}: {why}");
         }
+        seen += 1;
     }
-    let (at, inward) = gate(MINE);
-    assert_eq!(gate_before(&ship, &me, at - inward + eye, inward), None, "my own");
-    let (at, inward) = gate(ANNS);
+    assert!(seen >= 6, "{seen} homes stand round mine");
+    let mine = (spot(&ship, MINE, 31.5, 32.0), spot(&ship, MINE, 31.5, 34.05));
+    assert_eq!(door_before(&ship, &me, &doors, mine.0, mine.1 - mine.0), None, "my own");
+    // Let in, the door opens to me and there is nothing to knock at.
+    let anns = (spot(&ship, ANNS, 31.5, 32.0), spot(&ship, ANNS, 31.5, 34.05));
+    assert!(door_before(&ship, &me, &doors, anns.0, anns.1 - anns.0).is_some(), "Ann's home stands beside mine");
     me.walkable.insert(ANNS.into());
-    assert_eq!(gate_before(&ship, &me, at - inward + eye, inward), None, "open to me");
-    let mut parks = ship.plots.iter().filter(|p| humanity_ship::ring_plots::shared_cell_plot(&p.id).is_some());
-    let (at, inward) = gate(&parks.next().expect("a park").id);
-    assert_eq!(gate_before(&ship, &me, at - inward + eye, inward), None, "a park");
+    ship.open.plots.insert(ANNS.into());
+    assert_eq!(door_before(&ship, &me, &drawn(&ship), anns.0, anns.1 - anns.0), None, "open to me");
 }
 
 /// A KNOCK IS KEPT FROM ME, with nothing said to whoever knocked, when I blocked them, when I switched knocks off, and

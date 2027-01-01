@@ -1,5 +1,5 @@
 //! A knock at a home, as the two people see it (docs/design/who-may-come-in.md, section 3): what the crosshair says at a
-//! gate, what whoever knocked reads, and the card "Bo is at your door". Where a gate is, the E press and
+//! door, what whoever knocked reads, and the card "Bo is at your door". Where a shut door is, the E press and
 //! the messages are engine/home_door.rs.
 //!
 //! The server never answers a knock, so this clock is the only thing that says "Nobody answers", after the same half
@@ -46,7 +46,7 @@ struct Knocked {
 #[derive(Debug, Default)]
 pub struct HomeDoor {
     /// The home I stand before, whose door is not open to me: its plot.
-    pub gate: Option<String>,
+    pub before: Option<String>,
     /// What the crosshair says there.
     pub prompt: String,
     /// When the home before me was last looked for (engine/home_door.rs).

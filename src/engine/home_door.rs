@@ -1,4 +1,4 @@
-//! Knocking at a home, the engine's half (docs/design/who-may-come-in.md, section 3): the gate before the player, the E
+//! Knocking at a home, the engine's half (docs/design/who-may-come-in.md, section 3): the door before the player, the E
 //! press there, and the messages. What the two people read is gui/home_door.rs; the server's half is
 //! src/relay/handlers/home_knocks.rs.
 
@@ -8,6 +8,7 @@ use glam::{Vec2, Vec3};
 use humanity_core::i18n::{t, tf};
 use humanity_core::input::bindings::{pretty_key_name, GameAction};
 use humanity_core::person::Person;
+use humanity_ship::door_panels::PanelPlacement;
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_ship::starts::{IN_MY_HOME, KNOCK, LET_IN, SHOW_OUT};
 use serde_json::{json, Value};
@@ -18,33 +19,35 @@ use crate::gui::{GuiState, ToastKind};
 use crate::net::household::Household;
 use crate::net::sync::RemotePlayer;
 
-/// How near its gate somebody stands to knock, metres.
+/// How near its door somebody stands to knock, metres.
 const REACH_M: f32 = 3.0;
-/// And how squarely they look at the home: the cosine of 60 degrees.
+/// And how squarely they look at it: the cosine of 60 degrees.
 const FACING: f32 = 0.5;
-/// The home before the player is looked for this often: there may be 16,600 to look through.
+/// The door before the player is looked for this often: there may be 16,600 to look through.
 const LOOK_EVERY: Duration = Duration::from_millis(250);
 /// Who is in my home is looked for this often.
 const HOME_EVERY: Duration = Duration::from_secs(2);
 
-/// The home whose gate somebody stands at (`at`, ship metres) and looks through (`looks`), when it is not open to them: its plot.
-fn gate_before(ship: &ShipStructure, household: &Household, at: Vec3, looks: Vec3) -> Option<String> {
-    let far = |p: &humanity_ship::ship_structure::Plot| ship.off_plot(p, (at.x, at.z));
-    let near = ship.plots.iter().map(|p| (far(p), p)).filter(|(d, _)| *d > 0.0 && *d < REACH_M * REACH_M);
+/// The home at whose door somebody stands (`at`, ship metres) and looks (`looks`), when it is shut to them: its plot. `doors` are
+/// those the game draws (`EngineState::door_panels`), each of which says itself whether it is somebody else's. The garden is for
+/// everybody to walk through (2026-12-31), so nobody knocks at its edge.
+fn door_before(ship: &ShipStructure, household: &Household, doors: &[(PanelPlacement, f32)], at: Vec3, looks: Vec3) -> Option<String> {
+    let flat = |v: Vec3| Vec2::new(v.x, v.z);
+    let way = |p: &PanelPlacement| {
+        let d = p.center - humanity_core::round_the_ring::counted_near(at, p.center, ship.floor.map(|f| f.round_m() as f32));
+        (flat(d).length(), flat(d).normalize_or_zero(), d.y)
+    };
+    let shut = doors.iter().map(|(p, _)| p).filter(|p| p.others_only && !p.is_window).map(|p| (way(p), p));
+    let near = shut.filter(|((far, to, up), _)| *far < REACH_M && up.abs() < REACH_M && flat(looks).normalize_or_zero().dot(*to) > FACING);
+    let (_, door) = near.min_by(|(a, _), (b, _)| a.0.total_cmp(&b.0))?;
+    let far = |p: &humanity_ship::ship_structure::Plot| ship.off_plot(p, (door.center.x, door.center.z));
+    let near = ship.plots.iter().map(|p| (far(p), p)).filter(|(d, _)| *d < REACH_M * REACH_M);
     let (_, plot) = near.min_by(|a, b| a.0.total_cmp(&b.0))?;
     let shared = humanity_ship::ring_plots::shared_cell_plot(&plot.id).is_some();
-    if shared || household.my_plot.as_ref() == Some(&plot.id) || household.walkable.contains(&plot.id) {
-        return None;
-    }
-    // From the street to the home's own edge, which is where its fence has the gate.
-    let walk = ship.plot_door_tube(plot, None).ok()?;
-    let flat = |v: Vec3| Vec2::new(v.x, v.z);
-    let to_gate = humanity_core::round_the_ring::counted_near(at, walk.end_from, ship.floor.map(|f| f.round_m() as f32)) - walk.end_from;
-    let inward = flat(walk.end_from - walk.end_to).normalize_or_zero();
-    (flat(to_gate).length() < REACH_M && flat(looks).normalize_or_zero().dot(inward) > FACING).then(|| plot.id.clone())
+    (!shared && household.my_plot.as_ref() != Some(&plot.id) && !household.walkable.contains(&plot.id)).then(|| plot.id.clone())
 }
 
-/// Once a frame: the prompt at a gate, "Nobody answers", and what was said on the card.
+/// Once a frame: the prompt at a door, "Nobody answers", and what was said on the card.
 pub(crate) fn frame(state: &mut EngineState) {
     if !state.gui_state.homes.household.welcomed {
         state.gui_state.homes.door.left();
@@ -65,17 +68,18 @@ pub(crate) fn frame(state: &mut EngineState) {
     let taken = crate::engine::death_pack::e_is_taken(state) || !gs.world.death_pack.prompt.is_empty() || !gs.world.giving.prompt.is_empty() || !gs.world_dev.effects_row.prompt.is_empty() || gs.build.selected_machine.is_some();
     if taken || !gs.homes.door.may_knock(now) || !crate::engine::home_plot::aboard(state) {
         let door = &mut state.gui_state.homes.door;
-        (door.gate, door.prompt) = (None, String::new());
+        (door.before, door.prompt) = (None, String::new());
         return;
     }
     if gs.homes.door.looked.is_some_and(|at| now.duration_since(at) < LOOK_EVERY) {
         return;
     }
-    let gate = gs.build.ship_structure.as_ref().and_then(|ship| gate_before(ship, &gs.homes.household, state.camera.position, state.camera.forward()));
+    let (at, looks) = (state.camera.position, state.camera.forward());
+    let before = gs.build.ship_structure.as_ref().and_then(|ship| door_before(ship, &gs.homes.household, &state.door_panels, at, looks));
     let key = pretty_key_name(gs.prefs.keybinds.pair(GameAction::Interact).0);
-    let prompt = gate.as_ref().map(|_| tf("home_door.knock", &[("key", &key)])).unwrap_or_default();
+    let prompt = before.as_ref().map(|_| tf("home_door.knock", &[("key", &key)])).unwrap_or_default();
     let door = &mut state.gui_state.homes.door;
-    (door.gate, door.prompt, door.looked) = (gate, prompt, Some(now));
+    (door.before, door.prompt, door.looked) = (before, prompt, Some(now));
 }
 
 /// The ship and my home on it.
@@ -112,10 +116,10 @@ fn send(gs: &GuiState, message: Value) {
     }
 }
 
-/// The E press at a gate (the E chain in frame_keys.rs). False when there is none, so the chain carries on.
+/// The E press at a door (the E chain in frame_keys.rs). False when there is none, so the chain carries on.
 pub(crate) fn activate(state: &mut EngineState) -> bool {
     let gs = &mut state.gui_state;
-    let Some(plot) = gs.homes.door.gate.take() else { return false };
+    let Some(plot) = gs.homes.door.before.take() else { return false };
     gs.homes.door.prompt.clear();
     send(gs, json!({ "type": KNOCK, "plot": plot }));
     gs.homes.door.knock(plot, Instant::now());

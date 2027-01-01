@@ -127,15 +127,34 @@ fn a_body_walks_through_two_gardens_to_the_next_street() {
 fn a_fence_somebody_puts_up_stops_the_walk() {
     let mut design = HomeDesign::built_in("homestead").expect("the homestead");
     for fenced in [false, true] {
-        for s in design.body.open_shell.iter_mut().filter(|s| fenced && s.height > 0.0) {
-            s.height = 0.9;
-        }
+        design.body.put_fence(fenced);
         let ship = crate::test_homes::ship_with_columns(4).assemble(design.clone(), "r0-30-0").expect("a home on it");
         let walls = ship_wall_segments(&ship);
         let own = ship.home_plot().expect("its plot");
         let (garden, next) = (at(own, 30.0, 27.5), at(own, 38.0, 27.5));
         assert_eq!(arrives(garden, next, &walls), !fenced, "fenced: {fenced}");
         assert_eq!(arrives(next, garden, &walls), !fenced, "fenced: {fenced}, back again");
+    }
+}
+
+/// A FENCE COMES AND GOES: round every house design's garden, with the gap where the front walk comes in, and taken away again the
+/// home is as it was made, which is no work of its person's own on the house.
+#[test]
+fn a_fence_comes_and_goes() {
+    for id in HomeDesign::built_in_of("homestead") {
+        let built = &HomeDesign::built_in_ref(id).expect("a shipped design").body;
+        assert!(!built.is_fenced(), "{id} comes with a fence round it");
+        let mut body = built.clone();
+        body.put_fence(true);
+        let fenced = |x: f32, z: f32| {
+            let on = |p: f32, a: f32, b: f32| p >= a.min(b) && p <= a.max(b);
+            body.open_shell.iter().any(|s| s.part == ShellPart::Fence && s.height == 0.9 && on(x, s.a.0, s.b.0) && on(z, s.a.1, s.b.1))
+        };
+        assert!(body.is_fenced() && fenced(0.0, 10.0) && fenced(0.0, 45.0) && fenced(34.0, 27.5) && fenced(20.0, 0.0), "{id}: a side has none");
+        assert!(!fenced(0.0, 31.0) && !fenced(34.0, 45.0), "{id}: it stands across the front walk, or before the house's back wall");
+        assert!(body.same_plan(built), "{id}: a fence counts as a changed house");
+        body.put_fence(false);
+        assert_eq!(body.open_shell, built.open_shell, "{id}");
     }
 }
 

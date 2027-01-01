@@ -48,7 +48,8 @@ And under it, for all three, once your real rooms are shown (rung 3):
 - **Closed rooms.** The ticks the home showcase has (`home_look::draw_closed`), one list for both: a tick for each room, the bedroom
   and the bathroom ticked to begin with. A closed room's door stays closed for guests, and what is in it never leaves your computer
   (section 5).
-- **Garden.** "People may walk in the garden": with it off, the gate is where a guest stops.
+- ~~**Garden.** "People may walk in the garden": with it off, the gate is where a guest stops.~~ Since 2026-12-31 everybody walks
+  through every garden (home-grid.md 17.6, no fences between homes), and the house's doors are where a guest stops. So there is no such tick.
 
 Every home starts with "Nobody", because safe is the default. With the protected setup on, that is the only
 choice, as it already refuses permits: turning it on shuts a home that is open.
@@ -61,8 +62,8 @@ whole street whether you are there. So a home is open or it is not, whether you 
 
 ## 3. Knocking
 
-The simplest thing, and for most homes enough. At a gate that is not open to you the use key knocks: "[E] Knock", from the street, looking in, within
-3 m of it.
+The simplest thing, and for most homes enough. At a house door that is not open to you the use key knocks: "[E] Knock", from its garden, looking at
+it, within 3 m of it (`src/engine/home_door.rs` `door_before`; at the garden's gate until the gardens opened on 2026-12-31).
 
 - The person who lives there reads: "Somebody is at your door", with the name the visitor goes by here, and two buttons: **Let them in**
   (for one hour) and **Not now**. It is a card at the top of the screen, as a call's is, on whichever page they are, with one chime, and takes
