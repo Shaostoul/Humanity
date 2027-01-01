@@ -360,10 +360,17 @@ fn work_out(ctx: &egui::Context, theme: &Theme, menu: &Menu, screen: Rect, h: f3
         };
         mine.map(|(r, s)| one(r, s)).fold(0.0, f32::max)
     };
-    if width(true, show) + width(false, show) > screen.width() * NAMES_SHARE {
+    // Both as wide as the wider one, so the page between them stands in the middle of the window whatever the
+    // names are (2026-12-31: "Votes" is shorter than "Governance" was, and every page moved 5 to the right).
+    let widths = |show: rb::Show| {
+        let (l, r) = (width(true, show), width(false, show));
+        if l.min(r) > 0.0 { (l.max(r), l.max(r)) } else { (l, r) }
+    };
+    let (mut left, mut right) = widths(show);
+    if left + right > screen.width() * NAMES_SHARE {
         show = rb::Show::Icons;
+        (left, right) = widths(show);
     }
-    let (left, right) = (width(true, show), width(false, show));
     let placed = menu
         .realms
         .iter()

@@ -2715,6 +2715,12 @@
         wide = Math.max(wide, Math.ceil(c.el.getBoundingClientRect().width));
         c.el.style.width = '';
       });
+      s.wide = wide;
+    });
+    // Both as wide as the wider one, so the page between them stands in the middle of the window (corners.rs `widths`).
+    var both = sides[0].wide && sides[1].wide ? Math.max(sides[0].wide, sides[1].wide) : 0;
+    sides.forEach(function (s) {
+      var wide = both || s.wide;
       root.setProperty(s.width, wide + 'px');
       s.cols.forEach(function (c) { if (c && (under || c.chapters)) navUnderFit(c.el, wide - 2 * W.pad, font, line, two >= W.iconLeast ? two : 0); });
     });

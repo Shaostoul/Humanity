@@ -126,6 +126,8 @@ const FALLBACK_SITES = {
   "crates/humanity-systems/src/env_layer1.rs::shipped":
     "the climate table for a reader whose DataStore has none; engine::registries puts data/environment/climate.ron (disk first) in the game's DataStore at boot, so in the game it serves only tests",
 
+  "src/gui/pages/game.rs::shipped":
+    "the Game page's pictures and sizes: Look::read calls it after its kept file (KeptRon, the disk) is missing or does not parse, and so does a test",
   "crates/humanity-systems/src/farming/weeds.rs::shipped": "called by WeedData::load after the disk copy is missing or does not parse, and by tests",
   "crates/humanity-systems/src/farming/picking.rs::shipped":
     "called by HarvestWindows::load after the disk copy is missing or does not parse, and by DataStore readers when nothing registered the data; picking::register puts load() (disk first) there at boot; the no-DataStore model (self_sufficiency) uses current(), which is load()",

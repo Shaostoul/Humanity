@@ -562,6 +562,7 @@ fn every_page_is_an_icon_in_a_column_from_its_corner() {
         assert_eq!(l.show, want, "{w}x{h} {chosen:?}");
         assert!(want != rb::Show::Icons || (l.left, l.right, l.slant) == (bar, bar, bar), "{w}x{h}: the icons alone, each side as wide as a bar is tall");
         assert!(l.left + l.right <= (w * NAMES_SHARE).max(2.0 * bar), "{w}x{h}: the page keeps most of the window: {} and {}", l.left, l.right);
+        assert_eq!(l.left, l.right, "{w}x{h} {chosen:?}: both sides as wide, so the page stands in the middle");
         let mut row = 0.0_f32;
         for (r, p) in menu.realms.iter().zip(&l.placed) {
             let pages = rb::pages(r);
