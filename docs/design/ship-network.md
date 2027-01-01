@@ -37,7 +37,7 @@ place aboard, what stands in it and what it lacks).
 | Streets and avenues: sidewalk, planted strip, curb, road | Yes | `data/ship/streets.ron` (removed); widths in `data/ship/gen_rules.ron` (`path_min_m`) and `data/ship/shared_places.ron` (`path_m`) | `crates/humanity-ship/src/streets.rs`, `paved_ways.rs` (near) and `plot_floor.rs` (far) |
 | Road lines, glowing stones, chalk, the colored lines to places | Yes | `data/marks/paths.ron` | `src/engine/path_stones.rs`, `way_lines.rs`, `street_art.rs` |
 | The tiny trains on the sidewalks | Yes, as light | `data/marks/living.ron` | `src/engine/living_lines.rs` |
-| Benches along the streets; rows for taps, bins and notice boards | Yes, 2027-01-01 | `data/ship/street_things.ron` | `crates/humanity-ship/src/street_things.rs`, `src/engine/set_out.rs` |
+| Benches, taps, bins and notice boards along the streets | Yes, 2027-01-01 | `data/ship/street_things.ron` | `crates/humanity-ship/src/street_things.rs`, `src/engine/set_out.rs` |
 | One hall filled as it is used: the town's workshop, hall 19 under the town hall | Yes, 2027-01-01 | `data/ways/sets.ron`, `things.ron` | `crates/humanity-ship/src/ways/sets.rs`, `src/engine/hall_sets.rs`, `set_out.rs` |
 | Street lamps and trees | Yes | `data/ship/street_lamps.ron`, garden plans | `crates/humanity-ship/src/street_lamps.rs`, `street_trees.rs` |
 | The tram: one line, one car, three stops, in a closed tunnel on the lowest floor | Yes | `trams` in `data/ship/shared_places.ron`, `data/ship/tram_stop.ron` | `crates/humanity-ship/src/tram.rs` (the timetable), `src/engine/trams.rs`, `tram_look.rs` |
@@ -311,8 +311,9 @@ is still bare is [ship-inside.md](ship-inside.md). Checked against the code 2027
 - **Benches first.** On the towns' avenues four between two streets, on both sides under the trees, each in a bay 2 m long where the planted strip is paved
   (`openings_m` in `data/ways/kinds.ron`). More than half of a strip stays planted. On the streets between homes a bench stands beside a lamp about every 55 m, in
   the grass, first on one side and then on the other.
-- **Bins at the corners, taps by the gates, notice boards beside the town halls' doors** have their rows already. Each comes in with its machine: until then the
-  game's log says which ones it has no machine for, and they stand nowhere.
+- **Bins at the corners, taps by the gates, notice boards beside the town halls' doors,** in the benches' oak and dark iron (models of our own by Homes and gardens,
+  2027-01-01). Nobody can drink from a tap or read a paper on a board yet. A row whose machine an app does not have stands nowhere, and the game's log says so.
+- **Bicycles belong on the squares:** their stand is 1.8 m deep and a planted strip 0.85 m.
 - **You sit down with the use key,** you cannot walk through them, and others see you sit there (`src/engine/set_out.rs`, by the same rules as the furniture of
   an open home).
 - **What it costs.** Those within 90 m are drawn, about forty in a town's street, each kind with one set of shapes and materials. To be measured with the lamps'
@@ -327,7 +328,7 @@ the rest when it is right. Checked against the code 2027-01-01; not yet looked a
 - **The town's workshop,** the cell of hall 19 under the town hall and its square. The lower door of the town's tram stop opens into it, every tram out of town
   looks into it, and no home has its berth there. It is what a town mends, makes and keeps for everybody. On one side a cart's tug stands on a lift table under a
   crane, with benches, tools, a vise, shelves and a cup beside it; behind the wall are four runs of pallet shelves, a good three quarters full. On the other side are
-  lockers, a kitchen counter, tables with chairs and two couches; behind them the machines that make things, and what they made: benches for the streets and stalls
+  lockers, a notice board, a tap, bicycles, a kitchen counter, tables with chairs and two couches; behind them the machines that make things, and what they made: benches for the streets and stalls
   for the market. A loader stands at its charging post, and the free ways are painted on the floor.
 - **One file, two kinds of rows.** `data/ways/sets.ron` has each set as rows told from its cell's corner, and a list of where each set stands. A `Machine` is a row of
   `data/machines/catalog.ron`: it goes with what stands near you, as the benches on the streets do, so its seats are for sitting. A `Thing` is a few blocks of

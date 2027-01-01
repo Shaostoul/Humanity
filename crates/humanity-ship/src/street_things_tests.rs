@@ -8,10 +8,6 @@ use crate::ship_structure::{CorridorAxis, HomeDesign};
 use crate::street_lamps::StreetLamps;
 use crate::streets::Streets;
 
-/// What its rows ask for and the catalog has not got yet, with the room each is to keep to: (width, depth) in metres. A name leaves this
-/// list with the change that puts its machine in data/machines/catalog.ron.
-const AWAITED: [(&str, (f64, f64)); 3] = [("drinking_tap", (0.45, 0.45)), ("street_bins", (0.90, 0.40)), ("notice_board", (1.80, 0.35))];
-
 fn data_dir() -> std::path::PathBuf {
     Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
 }
@@ -35,10 +31,8 @@ struct Lies {
 fn lying(things: &StreetThings, home: &MachineHome, way: Way) -> Vec<Lies> {
     let mut out = Vec::new();
     for (row, r) in things.rows.iter().enumerate().filter(|(_, r)| r.way() == Some(way)) {
-        let (wide, deep) = match home.catalog.get(&r.machine) {
-            Some(d) => (f64::from(d.size.0), f64::from(d.size.2)),
-            None => AWAITED.iter().find(|a| a.0 == r.machine).unwrap_or_else(|| panic!("{} is in no catalog and nobody waits for it", r.machine)).1,
-        };
+        let size = home.catalog.get(&r.machine).unwrap_or_else(|| panic!("{} is in no catalog", r.machine)).size;
+        let (wide, deep) = (f64::from(size.0), f64::from(size.2));
         // Its back is to the road or the fence: it looks straight across its street.
         let straight = if way == Way::Street { [90.0, 270.0] } else { [0.0, 180.0] };
         assert!(straight.contains(&r.faces), "{r:?} does not look across its street");
@@ -49,13 +43,12 @@ fn lying(things: &StreetThings, home: &MachineHome, way: Way) -> Vec<Lies> {
     out
 }
 
-/// A FILE THAT CANNOT BE RIGHT SAYS WHERE, and the shipped one names machines this app has, or waits for.
+/// A FILE THAT CANNOT BE RIGHT SAYS WHERE, and the shipped one names machines this app has.
 #[test]
 fn street_things_file_reads_and_a_wrong_row_is_named() {
     let (things, home) = (shipped(), catalog());
     for r in &things.rows {
-        let (known, awaited) = (home.catalog.contains_key(&r.machine), AWAITED.iter().any(|a| a.0 == r.machine));
-        assert!(known != awaited, "{}: in the catalog {known}, waited for {awaited}", r.machine);
+        assert!(home.catalog.contains_key(&r.machine), "{} is in no catalog", r.machine);
     }
     let row = |on: &str, at: &str, every: &str| format!("(drawn_m: 90.0, rows: [(machine: \"street_bench\", on: \"{on}\", across_m: 1.0, faces: 0.0, at_m: [{at}], every: {every})])");
     StreetThings::from_ron(&row("street", "3.0", "(2, 1)")).expect("a good row");
