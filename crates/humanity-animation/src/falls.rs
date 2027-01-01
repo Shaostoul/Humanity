@@ -113,8 +113,8 @@ mod tests {
     /// them, above them it lies as it did; on the body as made not a point moves, nor does the back of the shirt.
     #[test]
     fn a_shirt_hangs_from_what_stands_out() {
-        let body = |y: f32| 0.02 * (y * 9.0).sin();
-        let chest = |x: f32, y: f32| body(y) + [-0.09, 0.09].map(|m: f32| (0.11f32.powi(2) - (x - m).powi(2) - (y - 1.1).powi(2)).max(0.0).sqrt()).into_iter().fold(0.0, f32::max);
+        let body = |_: f32, y: f32| 0.02 * (y * 9.0).sin();
+        let chest = |x: f32, y: f32| body(x, y) + [-0.09, 0.09].map(|m: f32| (0.11f32.powi(2) - (x - m).powi(2) - (y - 1.1).powi(2)).max(0.0).sqrt()).into_iter().fold(0.0, f32::max);
         let ((sewn, tris), (now, _)) = (sheet(body), sheet(chest));
         let share = vec![1.0; sewn.len()];
         let mut still = sewn.clone();
