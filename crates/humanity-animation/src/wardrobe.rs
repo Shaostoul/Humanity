@@ -215,7 +215,7 @@ pub fn outfit(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: 
     let mut hidden = vec![false; skin.len()];
     let mut clothes: Vec<Cloth> = Vec::new();
     for (_, gar, at) in &worn {
-        gar.hide_listed(&look.shared.regions, &skin, &mut hidden);
+        gar.hide_listed(&look.shared.regions, &mut hidden);
         let cloth = Cloth::new(gar, at, 0);
         gar.hide_under(&cloth, &look.shared.regions, &skin, &skin_n, &mut hidden);
         if gar.def.kind == GarmentKind::Clothes {

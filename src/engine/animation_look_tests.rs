@@ -1223,15 +1223,44 @@ fn no_skin_comes_through_the_swimwear() {
     assert!(fails.is_empty(), "{fails:#?}");
 }
 
+/// The side of a dot of `seen_from_twelve_sides`, metres, and how many lie side by side.
+const STEP: f32 = 0.004;
+const ACROSS: usize = 540;
+
 /// How much of a person one sees straight through, in square centimetres: where, seen from twelve sides, the
 /// only surface met is one turned away (the inside of a sleeve, a collar, a body with its front left out).
 fn seen_through(tris: &[[Vec3; 3]]) -> f32 {
-    const STEP: f32 = 0.004;
-    const ACROSS: usize = 540;
+    let open: usize = seen_from_twelve_sides(tris).iter().map(|seen| seen.iter().filter(|s| **s == 1).count()).sum();
+    open as f32 * STEP * STEP * 1e4 / 12.0
+}
+
+/// The largest hole one sees through, in square centimetres, and where it is: how far beside the middle and how high, metres.
+fn largest_hole(tris: &[[Vec3; 3]]) -> (f32, f32, f32) {
+    let mut most = (0.0, 0.0, 0.0);
+    for mut seen in seen_from_twelve_sides(tris) {
+        for at in 0..seen.len() {
+            let (mut next, mut dots) = (vec![at], 0);
+            while let Some(k) = next.pop() {
+                if seen.get(k) == Some(&1) {
+                    seen[k] = 0;
+                    dots += 1;
+                    next.extend([k + 1, k.wrapping_sub(1), k + ACROSS, k.wrapping_sub(ACROSS)]);
+                }
+            }
+            let hole = dots as f32 * STEP * STEP * 1e4;
+            if hole > most.0 {
+                most = (hole, ((at % ACROSS) as f32 - ACROSS as f32 * 0.5) * STEP, ((at / ACROSS) as f32 - ACROSS as f32 * 0.5) * STEP + 0.9);
+            }
+        }
+    }
+    most
+}
+
+/// What is seen of these triangles from twelve sides, dot by dot: 0 nothing, 1 only surfaces turned away, 2 one that faces us.
+fn seen_from_twelve_sides(tris: &[[Vec3; 3]]) -> Vec<Vec<u8>> {
     let views = (0..8).map(|k| (k as f32 * std::f32::consts::FRAC_PI_4, 0.0_f32)).chain((0..4).map(|k| (k as f32 * std::f32::consts::FRAC_PI_2 + 0.4, 0.6)));
-    let mut open = 0usize;
+    let mut all = Vec::new();
     for (yaw, pitch) in views {
-        // 0 nothing, 1 only surfaces turned away, 2 one that faces us.
         let mut seen = vec![0u8; ACROSS * ACROSS];
         let turn = Quat::from_rotation_x(pitch) * Quat::from_rotation_y(-yaw);
         for t in tris {
@@ -1258,9 +1287,9 @@ fn seen_through(tris: &[[Vec3; 3]]) -> f32 {
                 }
             }
         }
-        open += seen.iter().filter(|s| **s == 1).count();
+        all.push(seen);
     }
-    open as f32 * STEP * STEP * 1e4 / 12.0
+    all
 }
 
 /// A SHIRT GOES DOWN OVER THE WAISTBAND (2026-12-26, data/characters/cuts.ron): under every closed top, the whole way round,
@@ -1343,8 +1372,13 @@ fn nobody_is_seen_through_at_a_collar_a_sleeve_or_a_hem() {
         // Left out again: what is inside the clothes there, which is lower than the hem of a collar and
         // higher than the hem of a sleeve or a leg, so all of it near a hem.
         let was = seen_through(&tris(&|part, t| cloth(part) || !t.iter().any(|v| hems.iter().any(|h| h.distance_squared(*v) < 0.05 * 0.05))));
+        // And no top worn alone leaves a large hole: with the striped blouse one saw the road through the suit at the groin (2027-01-01, 10.9).
+        let (hole, beside, up) = largest_hole(&tris(&|_, _| true));
         if debug() {
-            eprintln!("{id}: seen through {now:.1} cm2, {was:.1} with 5 cm left out at the openings");
+            eprintln!("{id}: seen through {now:.1} cm2, {was:.1} with 5 cm left out at the openings; the largest hole {hole:.1}, {beside:.2} m beside the middle and {up:.2} m up");
+        }
+        if hole > 8.0 && id.ends_with(":top") {
+            fails.push(format!("{id}: a hole of {hole:.1} cm2, {beside:.2} m beside the middle and {up:.2} m up"));
         }
         if now > 12.0 {
             fails.push(format!("{id}: {now:.1} cm2"));
