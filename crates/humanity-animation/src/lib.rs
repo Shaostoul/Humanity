@@ -63,6 +63,7 @@ pub mod hair_moves;
 pub mod layers;
 pub mod brows;
 pub mod lashes;
+pub mod lean;
 pub mod library;
 pub mod look;
 pub mod motion;

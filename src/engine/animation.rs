@@ -329,6 +329,7 @@ enum OwnOutcome {
 struct Figure {
     animator: Animator,
     motion: MotionTracker,
+    lean: humanity_animation::lean::Lean,
     seen: u64,
     /// The person's skeleton reshaped for their shape weights, with the body and weights it was
     /// made for, and its legs and soles (rung 2a). Kept from frame to frame while both stay the
@@ -2791,6 +2792,7 @@ pub(crate) fn draw_people(
         let mut fig = rt.figures.remove(&p.key).unwrap_or_else(|| Figure {
             animator: Animator::with_offset(&lib.graph, hash, hash * 4.0),
             motion: MotionTracker::default(),
+            lean: Default::default(),
             seen: 0,
             shape: None,
             hair: Default::default(),
@@ -2810,7 +2812,7 @@ pub(crate) fn draw_people(
             struck: None,
         });
         fig.seen = rt.frame;
-        let Figure { animator, motion, shape, hair, cloth, feet, feels, air_s, own, away_s, building, pending, too_big, track, look, seat_drop, struck, .. } = &mut fig;
+        let Figure { animator, motion, lean, shape, hair, cloth, feet, feels, air_s, own, away_s, building, pending, too_big, track, look, seat_drop, struck, .. } = &mut fig;
         // THE LOOK (2026-11-09; humanity_animation::look): a near person, the player and the
         // showroom's figure are drawn with their OWN mesh, built once when their look changes (a
         // version made from everything it is built from), on a worker thread off the frame (at most
@@ -3170,6 +3172,11 @@ pub(crate) fn draw_people(
                 body.clips.get(clip).sample(skel, now.at_s, &mut rt.pose2);
                 humanity_animation::gesture::lay_over(part, skel, &lib.humanoid, &rt.pose2, now.weight, &mut rt.pose);
             }
+        }
+        // It leans into gathering speed and against a stop. (Not in first person: the head carries the view.)
+        lean.step(&lib.graph.lean, &input, dt);
+        if !p.first_person {
+            lean.lay(&lib.graph.lean, skel, &lib.humanoid, 1.0 - engage_w, &mut rt.pose);
         }
         // POSED FOR A PHOTOGRAPH (engine/photo_people.rs): that pose, and nothing they were doing.
         let posed = posing.poses.get(&p.key).filter(|_| hand_rig.is_some());
