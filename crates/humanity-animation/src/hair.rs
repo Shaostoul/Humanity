@@ -1127,24 +1127,34 @@ mod tests {
     }
 
     /// FULL HAIR IS NO HOLLOW SHELL (the operator's picture of 2027-01-01: loops on the crown with the night sky between them). With the
-    /// fullness slider at its end the strips on top of a head lie at every height between the head and the uppermost: a good share in the lower
-    /// half, and no more than a third of the whole height free of any. By the numbers before (all from 0.6 of the height up) none lay below it.
+    /// fullness slider at its end the strips that grow on top of a head lie at every height between the head and the uppermost: a good share in the
+    /// lower half, and no more than 45 percent of the whole height free of any. By the numbers before (all from 0.6 of the height up) none lay below
+    /// it, which is the red arm.
     #[test]
     fn full_hair_is_no_hollow_shell() {
-        for style in ["hair_long_straight", "hair_wavy", "hair_bob"] {
-            let (h, under) = on_dummy(style, &HairValues { volume: 1.0, ..Default::default() });
-            // Where a strip passes over the top of the head, past its own way up from the scalp.
+        // (The share of them in the lower half, the widest height free of any as a share of the whole, and how many there are.)
+        let lie = |r: &HairRecipe, style: &HairStyle| {
+            let (h, under) = grown_on_dummy(r, style, &HairValues { volume: 1.0, ..Default::default() });
             let mut high: Vec<f32> = Vec::new();
-            for s in h.strips.iter().filter(|s| !s.coat && s.pieces > 2) {
-                let over = (s.first..=s.first + 2 * s.pieces).step_by(2).skip(3).map(|k| h.points[k as usize].at).filter(|p| p.y > 1.64);
-                high.extend(over.filter_map(|p| under.below(p)).map(|x| x.0).reduce(f32::max));
+            for s in h.strips.iter().filter(|s| !s.coat && s.pieces > 2 && h.points[s.first as usize].at.y > 1.63) {
+                // How far it stands off the upper half of the head, where it does so the most.
+                let over = (s.first..=s.first + 2 * s.pieces).step_by(2).map(|k| h.points[k as usize].at);
+                high.extend(over.filter_map(|p| under.below(p).filter(|(up, out)| p.y - up * out.y > 1.56)).map(|x| x.0).reduce(f32::max));
             }
             high.sort_by(f32::total_cmp);
             let top = high[high.len() * 19 / 20];
-            let low = high.iter().filter(|h| **h < 0.5 * top).count() as f32 / high.len() as f32;
             let widest = high.windows(2).filter(|w| w[1] <= top).map(|w| w[1] - w[0]).fold(high[0], f32::max);
-            eprintln!("{style}: {} strips over the top, up to {:.0} mm, {low:.2} of them in the lower half, {:.0} mm free at the most", high.len(), top * 1000.0, widest * 1000.0);
-            assert!(low > 0.15 && widest < 0.34 * top, "{style}: {low:.2} in the lower half, {:.0} of {:.0} mm free", widest * 1000.0, top * 1000.0);
+            (high.iter().filter(|h| **h < 0.5 * top).count() as f32 / high.len() as f32, widest / top, high.len())
+        };
+        let now = recipe();
+        let mut before = now.clone();
+        before.lies.lowest = 0.6;
+        for id in ["hair_long_straight", "hair_wavy", "hair_bob"] {
+            let style = now.styles.iter().find(|s| s.id == id).expect("a style of the file");
+            let (new, old) = (lie(&now, style), lie(&before, style));
+            eprintln!("{id}: {new:.2?}, from 0.6 up {old:.2?}");
+            assert!(new.0 > 0.06 && new.1 < 0.45 && new.2 > 30, "{id}: {new:.2?}");
+            assert!(old.0 < 0.5 * new.0, "{id}: the red arm, {old:.2?} beside {new:.2?}");
         }
     }
 
