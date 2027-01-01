@@ -922,7 +922,7 @@ fn draw_providers(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
                 RichText::new(t("market.directory.no_providers_yet"))
                     .color(theme.text_muted()),
             );
-            draw_publish_line(ui, theme, state);
+            draw_first_offer(ui, theme, state);
         }
         return;
     }

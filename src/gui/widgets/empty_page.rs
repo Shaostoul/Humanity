@@ -54,7 +54,7 @@ mod tests {
         }
         for width in [380.0_f32, 1200.0] {
             let ctx = egui::Context::default();
-            let theme = Theme::default();
+            let theme = crate::gui::theme::load_theme();
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(width, 800.0))), ..Default::default() };
             let (words, says) = (t("votes.empty_words"), t("votes.new_proposal"));
             let out = ctx.run_ui(input, |ui| {
