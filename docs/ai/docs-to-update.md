@@ -69,9 +69,9 @@ Everything else in this entry was checked and put right by 2026-12-26. Left:
 - Comments in code, with the next change to each file: `src/engine/file_transfer.rs` line 9 ("straight to R's device") and
   `web/chat/chat-file-transfer.js` lines 11 and 12 (they quote the old "instead of through the server" line). A big file
   passes through the server's call relay by default, which keeps nothing. `src/net/outside_help.rs` lines 9 and 10 and
-  `web/shared/report.js` lines 329 and 330 name one finding behind `data/safety/outside_help.json`, which has three
-  since 2026-12-25, and `src/net/outside_help_tests.rs` (lines 3, 81 and 100) says no row there has a null
-  `child_report`; 19 of the 37 have.
+  `web/shared/report.js` lines 329 and 330 name one finding behind `data/safety/outside_help.json`, which has four
+  since 2026-12-28, and `src/net/outside_help_tests.rs` (lines 3, 81 and 100) says no row there has a null
+  `child_report`; 34 of the 52 have.
 
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
