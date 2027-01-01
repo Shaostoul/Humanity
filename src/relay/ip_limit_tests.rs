@@ -203,6 +203,9 @@ fn bug_593_a_signed_read_of_a_conversation_has_its_own_allowance_not_the_writes(
 /// MANY PEOPLE BEHIND ONE ADDRESS, WHERE THE OWNER MAKES ROOM FOR THEM (2027-01-01): 150 connections at once, then five a second, and
 /// whoever is refused waits a second however many were refused before. By the class's own allowance a crowd of 300 keeps itself out: after
 /// 60 each refusal holds everybody longer. What the address asks for besides its sockets keeps its usual allowance.
+///
+/// Seen red 2027-01-01 with each refusal holding the address longer, as for a script: "150 refusals later the next one still waits one
+/// second / left: Wait(21) / right: Wait(1)".
 #[test]
 fn a_crowd_at_one_address_has_room_and_waits_only_for_the_next_free_one() {
     let limits = IpLimits::default();
@@ -358,6 +361,8 @@ async fn the_websockets_limits_read_the_address_the_edge_decided() {
 
 /// THE OWNER'S SWITCH REACHES THE EDGE: off as shipped, an address gets 60 connections at once; turned on in Server Settings it gets 150 from
 /// then on, with no restart. A plain request for /ws is answered by the route (no socket is asked for), and 429 by the edge.
+///
+/// Seen red 2027-01-01 with the edge never asking for the switch: "with the switch on an address gets 150, not 60".
 #[tokio::test]
 async fn the_owners_switch_for_many_people_at_one_address_works_at_once() {
     let (state, base) = relay().await;

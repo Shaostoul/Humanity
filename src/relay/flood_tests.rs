@@ -923,6 +923,8 @@ fn a_busy_address_closes_its_own_oldest_and_is_never_refused() {
 /// ROOM FOR MANY PEOPLE BEHIND ONE ADDRESS (2027-01-01): off as shipped. Turned on, 20 of an address's sockets may be opening before its
 /// oldest makes room, so at the edge's five a second a member there keeps the four seconds to sign in that eight leave at two a second. An
 /// owner who set a higher number keeps theirs.
+///
+/// Seen red 2027-01-01 with the switch left out of `opening_at_most`: "with room for a crowd / left: Some(8) / right: Some(20)".
 #[test]
 fn a_crowd_at_one_address_may_have_twenty_signing_in() {
     let t = Instant::now();
