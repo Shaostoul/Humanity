@@ -6556,6 +6556,25 @@ fn snapshot_donate() {
     });
 }
 
+/// The owner's editor of what giving goes to (pages/server_settings/giving.rs): the lists, and a wish being
+/// written down, on a computer and on a phone.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_donate_editor() {
+    for (name, width, height, writing) in [("donate_editor", 1100, 2000, false), ("donate_editor_wish", 1100, 1500, true), ("donate_editor_phone", 412, 2600, true)] {
+        render_page_png(name, width, height, |ctx, theme, state| {
+            if writing {
+                crate::gui::pages::server_settings::giving::tests::writing_a_wish(state);
+            }
+            ctx.root_ui(|root| {
+                egui::CentralPanel::default().show(root, |ui| {
+                    egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::server_settings::giving::draw(ui, theme, state, "owner"))
+                })
+            });
+        });
+    }
+}
+
 /// The Donate page's Money part (2026-12-22, pages/money.rs) and its editor, with the invented books of
 /// scripts/tests/fixtures/server-books-v1.json: the closed bars, one bar opened to its payments with a
 /// corrected line and one with two kinds of income, the same at a phone's width, and the owner's editor with

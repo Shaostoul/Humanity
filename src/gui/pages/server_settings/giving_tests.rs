@@ -50,6 +50,15 @@ fn asked(state: &mut GuiState) -> Vec<(String, Value, Option<String>)> {
     std::mem::take(state.servers.admin_console.asked.as_mut().unwrap())
 }
 
+/// For the picture (ui_snapshots.rs): a wish with a price being written down.
+pub(crate) fn writing_a_wish(state: &mut GuiState) {
+    let ed = &mut state.servers.admin_console.giving;
+    if ed.form.is_none() {
+        let wish = [("kind", "want"), ("name", "A second screen"), ("why", "To see the game and the code at the same time."), ("icon", "monitor"), ("usd", "180"), ("usd_read", "2027-01-20")];
+        ed.form = Some(Form { action: "giving.wish", title: "giving_admin.add_wish", values: values(wish) });
+    }
+}
+
 /// Only the owner gets the buttons; anybody else reads why not.
 #[test]
 fn only_the_owner_can_change_it() {

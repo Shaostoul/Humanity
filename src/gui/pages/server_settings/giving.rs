@@ -391,4 +391,4 @@ fn text_box(ui: &mut egui::Ui, value: &mut String, max: usize, example: &str, la
 
 #[cfg(test)]
 #[path = "giving_tests.rs"]
-mod tests;
+pub(crate) mod tests;
