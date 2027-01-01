@@ -167,10 +167,9 @@ fn round_the_axis(x: f64, r: f64, turn: f64) -> DVec3 {
 fn pieces(shape: &SurfaceShape, set: &SmallModel) -> (u32, u32) {
     let part = |turn: f64| ((set.round as f64 * turn / TAU).ceil() as u32).max(1);
     match *shape {
-        SurfaceShape::Revolved { theta0, theta1, .. } | SurfaceShape::Leaning { theta0, theta1, .. } => (part(theta1 - theta0), 1),
+        SurfaceShape::Revolved { theta0, theta1, .. } => (part(theta1 - theta0), 1),
         SurfaceShape::RoundVault { theta0, theta1, .. } | SurfaceShape::FrontGlass { theta0, theta1, .. } => (part(theta1 - theta0), set.across_a_vault),
         SurfaceShape::Vaults { first, last, .. } => ((last - first) as u32 * set.across_a_vault, 1),
-        SurfaceShape::Ball { .. } => (24, 16),
         SurfaceShape::Flat { .. } | SurfaceShape::Walls { .. } | SurfaceShape::Members { .. } => (1, 1),
     }
 }

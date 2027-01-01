@@ -971,7 +971,6 @@ pub struct MassFigures {
     pub discs_back_t: f64,
     /// The still tube down the axis (master plan 1.19 and 1.26; none without a disc), measured from its
     /// parts (`generate`).
-    pub spine_t: f64,
 }
 
 /// Power, the whole ship, MW (master plan 3.18.1).
@@ -1210,17 +1209,11 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
 
     let locomotive = match order.head {
         Head::None => None,
-        Head::Mast => {
-            if rules.spine_for(order, radius_m).is_none() {
-                refusals.push(Refusal::MastNeedsASpine { from_radius_m: rules.spine.from_radius_m });
-            }
-            None
-        }
         Head::Locomotive { diameter_m, parking } => {
             if parking == Parking::InEndCaps && vaults.is_some() {
                 refusals.push(Refusal::NoEndCapsToBerthIn);
             }
-            let bearing = rules.bearing_for(order, radius_m);
+            let bearing = rules.bearing_radius_m;
             let caps = 2.0 * rings as f64 * PI * (hull_radius_m * hull_radius_m - bearing * bearing);
             Some(locomotive(rules, bow, homes, diameter_m, parking, caps))
         }
@@ -1251,7 +1244,6 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
             discs_water_t: discs_water_kg / 1e3,
             discs_frame_t: discs_frame_kg / 1e3,
             discs_back_t: if order.tail == Tail::Disc { rules.discs.back_t(radius_m + rules.discs.past_floor_m) } else { 0.0 },
-            spine_t: 0.0,
         },
         power,
         radiator_m2,

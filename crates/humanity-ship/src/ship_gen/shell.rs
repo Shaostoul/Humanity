@@ -59,7 +59,7 @@
 //! surface kept its key keeps its mesh, and only the changed surfaces' patches are built again
 //! (engine/zone_view.rs).
 
-use std::f64::consts::{PI, SQRT_2, TAU};
+use std::f64::consts::{PI, TAU};
 
 use glam::DVec3;
 use humanity_core::surface_patches::{PatchKey, PatchSurface};
@@ -118,13 +118,6 @@ pub enum SurfaceShape {
     /// meeting the ring at `x` and bowed `bow_m` toward the bow (-x) at its middle.
     /// u: round; v: out from the axis.
     FrontGlass { x: f64, r_in: f64, r_out: f64, bow_m: f64, theta0: f64, theta1: f64 },
-    /// A plate leaning 45 degrees over the axis (mast.rs), or a rim of one: from `r0` to `r1` out from
-    /// the axis and `d0` to `d1` aft of the plate's face, its middle at `x`, its face looking halfway
-    /// between aft and `film`. A face has d0 = d1, a rim r0 = r1. u: round; v: along the rest.
-    Leaning { x: f64, r0: f64, r1: f64, d0: f64, d1: f64, film: f64, theta0: f64, theta1: f64 },
-    /// Part of a ball round `x` on the axis, `from` to `to` radians round it from dead ahead (-x).
-    /// u: round the axis; v: from ahead.
-    Ball { x: f64, r: f64, from: f64, to: f64, theta0: f64, theta1: f64 },
     /// A flat rectangle on the half cut's plane (z = 0), above the axis (`up`) or below it.
     /// u: along x; v: out from the axis.
     Flat { x0: f64, x1: f64, r0: f64, r1: f64, up: bool },
@@ -167,10 +160,6 @@ pub enum Member {
     /// `r_out` (the grass) from straight down, each following the bowed glass (`Shape::FrontGlass`)
     /// `gap_m` outside it.
     FrontBars { x: f64, r_in: f64, r_out: f64, bow_m: f64, pitch_m: f64, count: u64, width_m: f64, gap_m: f64 },
-    /// The observatory's round bars, `width_m` across, along the edges of a ball of triangles
-    /// (`mast::ball_edges` for `cuts`), their middles `r` from `x`, as far as `to` radians round from dead
-    /// ahead. Each belongs to the patch its own middle is in.
-    BallBars { x: f64, r: f64, to: f64, cuts: u64, width_m: f64 },
 }
 
 /// How far a straight piece of a rib may stray from its arch, metres: under the gap it stands off the
@@ -185,7 +174,7 @@ impl Member {
     /// Its width across, metres: a coarse patch's error, and what sets how fine a patch must be.
     pub fn width_m(&self) -> f64 {
         match *self {
-            Member::Arches { width_m, .. } | Member::Bars { width_m, .. } | Member::Posts { width_m, .. } | Member::Rings { width_m, .. } | Member::FrontBars { width_m, .. } | Member::BallBars { width_m, .. } => width_m,
+            Member::Arches { width_m, .. } | Member::Bars { width_m, .. } | Member::Posts { width_m, .. } | Member::Rings { width_m, .. } | Member::FrontBars { width_m, .. } => width_m,
         }
     }
 
@@ -194,8 +183,6 @@ impl Member {
     fn pad_m(&self) -> f64 {
         match *self {
             Member::FrontBars { width_m, gap_m, .. } => gap_m + width_m,
-            // Half of its longest edge: an edge of the solid is 1.11 radians, a cut one a fifth more at most.
-            Member::BallBars { r, cuts, width_m, .. } => width_m + 0.7 * r / cuts.max(1) as f64,
             _ => self.width_m(),
         }
     }
@@ -205,7 +192,6 @@ impl Member {
         match *self {
             Member::Arches { depth_m, gap_m, spring_r, rise_m, .. } => (spring_r - rise_m - gap_m - depth_m, spring_r),
             Member::Bars { r_in, r_out, .. } | Member::Posts { r_in, r_out, .. } | Member::Rings { r_in, r_out, .. } | Member::FrontBars { r_in, r_out, .. } => (r_in, r_out),
-            Member::BallBars { r, width_m, .. } => (0.0, r + width_m / 2.0),
         }
     }
 
@@ -296,37 +282,6 @@ impl Member {
                 }
             }
             Member::FrontBars { .. } => self.build_front_bars(mesh, (ta, tb, t_end), (xa, xb)),
-            Member::BallBars { x: middle, r, to, cuts, width_m } => {
-                let rad = width_m / 2.0;
-                let step = 2.0 * (2.0 * ARCH_TOL_M * r).sqrt();
-                let edge = PI * width_m / ROUND_SIDES as f64;
-                for (a, b) in super::mast::ball_edges(cuts).into_iter().filter_map(|e| super::mast::edge_ahead(e, to)) {
-                    let mid = (a + b).normalize();
-                    if !in_x(middle + mid.x * r) || !in_t(det_math::atan2(mid.z, -mid.y).rem_euclid(TAU)) {
-                        continue;
-                    }
-                    // Along the ball between its two ends, its cross-section's two ways: out of the ball,
-                    // and across the plane the bar bends in.
-                    let w = a.cross(b).normalize_or_zero();
-                    let len = a.distance(b) * r;
-                    let n = (len / step).ceil().max(1.0) as usize;
-                    let at = |i: usize| (a + (b - a) * (i as f64 / n as f64)).normalize();
-                    let round = |nn: DVec3, k: usize| {
-                        let (sk, ck) = det_math::sin_cos(k as f64 / ROUND_SIDES as f64 * TAU);
-                        nn * ck + w * sk
-                    };
-                    for i in 0..n {
-                        let (n0, n1) = (at(i), at(i + 1));
-                        let (c0, c1) = (DVec3::X * middle + n0 * r, DVec3::X * middle + n1 * r);
-                        let (s0, s1) = (len * i as f64 / n as f64, len * (i + 1) as f64 / n as f64);
-                        for k in 0..ROUND_SIDES {
-                            let (a0, a1, b0, b1) = (round(n0, k), round(n1, k), round(n0, k + 1), round(n1, k + 1));
-                            let (v0, v1) = (k as f64 * edge, (k + 1) as f64 * edge);
-                            mesh.quad([c0 + a0 * rad, c1 + a1 * rad, c1 + b1 * rad, c0 + b0 * rad], [a0, a1, b1, b0], [(s0, v0), (s1, v0), (s1, v1), (s0, v1)]);
-                        }
-                    }
-                }
-            }
             Member::Arches { first_m, pitch_m, count, width_m, depth_m, round, gap_m, spring_r, rise_m, layout } => {
                 let VaultLayout::Along { count: vaults } = layout else {
                     self.build_round_arches(mesh, (ta, tb, t_end), (xa, xb));
@@ -826,8 +781,8 @@ pub struct Shell {
     pub grid: u32,
     /// Every opening through a surface.
     pub cuts: Vec<Cut>,
-    /// Faces drawn one by one (`SurfaceShape::Walls` ranges): every opening's side walls, facing into it, the mast's
-    /// struts, and what stands on the disc's back (fittings.rs).
+    /// Faces drawn one by one (`SurfaceShape::Walls` ranges): every opening's side walls, facing into it, and
+    /// what stands on the disc's back (fittings.rs).
     pub walls: Vec<Quad>,
     /// How many ships' plans it holds.
     pub ships: usize,
@@ -867,9 +822,6 @@ impl ShellSurface {
             SurfaceShape::Vaults { x0, x1, spring_r, count, first, last, .. } => (TAU * spring_r * (last - first) as f64 / count.max(1) as f64, x1 - x0),
             SurfaceShape::RoundVault { x0, x1, spring_r, theta0, theta1, .. } => (spring_r * (theta1 - theta0), x1 - x0),
             SurfaceShape::FrontGlass { r_in, r_out, theta0, theta1, .. } => (r_out * (theta1 - theta0), r_out - r_in),
-            // Its slope is no longer than its face at 45 degrees.
-            SurfaceShape::Leaning { r0, r1, d0, d1, theta0, theta1, .. } => (SQRT_2 * r0.max(r1) * (theta1 - theta0), SQRT_2 * (r1 - r0) + (d1 - d0).abs()),
-            SurfaceShape::Ball { r, from, to, theta0, theta1, .. } => (r * (theta1 - theta0), r * (to - from)),
             SurfaceShape::Flat { x0, x1, r0, r1, .. } => (x1 - x0, r1 - r0),
             SurfaceShape::Walls { .. } => (1.0, 1.0),
             SurfaceShape::Members { x0, x1, theta0, theta1, member, .. } => (member.radii().1 * (theta1 - theta0), x1 - x0),
@@ -975,10 +927,6 @@ impl ShellSurface {
                 let (s, c) = det_math::sin_cos(theta0 + (theta1 - theta0) * u);
                 DVec3::new(x - super::arch_height(r - (r_in + r_out) / 2.0, r_out - r_in, bow_m), -r * c, r * s)
             }
-            SurfaceShape::Leaning { x, r0, r1, d0, d1, film, theta0, theta1 } => {
-                super::mast::leaning_point(x + d0 + (d1 - d0) * v, r0 + (r1 - r0) * v, theta0 + (theta1 - theta0) * u, film)
-            }
-            SurfaceShape::Ball { x, r, from, to, theta0, theta1 } => super::mast::ball_point(x, r, from + (to - from) * v, theta0 + (theta1 - theta0) * u).0,
             SurfaceShape::Flat { x0, x1, r0, r1, up } => {
                 let r = r0 + (r1 - r0) * v;
                 DVec3::new(x0 + (x1 - x0) * u, if up { r } else { -r }, 0.0)
@@ -1030,16 +978,6 @@ impl ShellSurface {
             }
             SurfaceShape::RoundVault { x0, x1, spring_r, theta0, theta1, .. } => (x0 + (x1 - x0) * v, (theta0 + (theta1 - theta0) * u) * spring_r),
             SurfaceShape::FrontGlass { r_in, r_out, theta0, theta1, .. } => ((r_out - r_in) * (1.0 - v), (theta0 + (theta1 - theta0) * u) * r_out),
-            SurfaceShape::Leaning { r0, r1, d0, d1, film, theta0, theta1, .. } => {
-                let th = theta0 + (theta1 - theta0) * u;
-                if (r1 - r0).abs() < 1e-9 {
-                    return (th * r0, d0 + (d1 - d0) * v);
-                }
-                let (s, c) = det_math::sin_cos(th - film);
-                let r = r0 + (r1 - r0) * v;
-                (r * s, r * c * SQRT_2)
-            }
-            SurfaceShape::Ball { r, from, to, theta0, theta1, .. } => ((theta0 + (theta1 - theta0) * u) * r, (from + (to - from) * v) * r),
             SurfaceShape::Flat { .. } => {
                 let p = self.point(u, v);
                 (p.x, p.y)
@@ -1065,14 +1003,6 @@ impl ShellSurface {
                 let (s, c) = det_math::sin_cos(theta0 + (theta1 - theta0) * u);
                 DVec3::new(nx, -nr * c, nr * s)
             }
-            SurfaceShape::Leaning { r0, r1, film, theta0, theta1, .. } => {
-                if (r1 - r0).abs() >= 1e-9 {
-                    return super::mast::leaning_normal(film);
-                }
-                let (s, c) = det_math::sin_cos(theta0 + (theta1 - theta0) * u);
-                DVec3::new(0.0, -c, s)
-            }
-            SurfaceShape::Ball { x, r, from, to, theta0, theta1 } => super::mast::ball_point(x, r, from + (to - from) * v, theta0 + (theta1 - theta0) * u).1,
             SurfaceShape::Flat { .. } => DVec3::Z,
             SurfaceShape::Walls { .. } => DVec3::X,
             SurfaceShape::Members { theta0, theta1, .. } => {
@@ -1175,12 +1105,6 @@ impl ShellSurface {
                 let rho = sizing::vault_radius(r_out - r_in, bow_m);
                 let seg = (r_out - r_in) * (v1 - v0) / grid as f64;
                 round + rho * (1.0 - det_math::cos((seg / (2.0 * rho)).min(PI / 2.0)))
-            }
-            // Its rim's bow round, stretched by its lean.
-            SurfaceShape::Leaning { r0, r1, theta0, theta1, .. } => SQRT_2 * r0.max(r1) * (1.0 - det_math::cos((theta1 - theta0) * (u1 - u0) / grid as f64 / 2.0)),
-            SurfaceShape::Ball { r, from, to, theta0, theta1, .. } => {
-                let (round, over) = ((theta1 - theta0) * (u1 - u0) / grid as f64, (to - from) * (v1 - v0) / grid as f64);
-                r * (2.0 - det_math::cos(round / 2.0) - det_math::cos(over / 2.0))
             }
             SurfaceShape::Flat { .. } | SurfaceShape::Walls { .. } => 0.0,
             // How far its patch's sides bow from straight lines round, its bound's padding.
@@ -1624,57 +1548,22 @@ impl Shell {
                         ground: None,
                     });
                 }
-                // The mast's own shapes, ahead of every ring (mast.rs). An across cut aft of one leaves it
-                // whole; one it would cross takes it away.
-                Shape::Cone { x0, x1, r0, r1, wall_m } => {
-                    if clip_x1(x1) >= x1 - 1e-9 {
-                        surfaces.push(ShellSurface::revolved(i, &part.kind, (x0, r0, x1, r1), (t0, t1), 1.0, Face::Outer, wall_m));
-                    }
-                }
-                Shape::Leaning { x, r_in, r_out, thick_m, film } => {
-                    if clip_x1(x + r_out) < x + r_out - 1e-9 {
-                        continue;
-                    }
-                    // Its face, its back, and its two rims. The face looks aft, toward the ring.
-                    for (r0, r1, d0, d1, facing, face) in [
-                        (r_in, r_out, 0.0, 0.0, 1.0, Face::Inner),
-                        (r_in, r_out, -thick_m, -thick_m, -1.0, Face::Outer),
-                        (r_out, r_out, -thick_m, 0.0, 1.0, Face::Side),
-                        (r_in, r_in, -thick_m, 0.0, -1.0, Face::Side),
-                    ] {
-                        let mut s = ShellSurface::revolved(i, &part.kind, (x, r0, x, r1), (t0, t1), facing, face, thick_m);
-                        s.shape = SurfaceShape::Leaning { x, r0, r1, d0, d1, film, theta0: t0, theta1: t1 };
-                        s.roots_v = 1;
-                        surfaces.push(s);
-                    }
-                }
-                Shape::Ball { x, radius_m, from, to } => {
-                    if clip_x1(x + radius_m) < x + radius_m - 1e-9 {
-                        continue;
-                    }
-                    // Seen from inside and out.
-                    let mut s = ShellSurface::revolved(i, &part.kind, (x, radius_m, x, radius_m), (t0, t1), 1.0, Face::Side, 0.05);
-                    s.shape = SurfaceShape::Ball { x, r: radius_m, from, to, theta0: t0, theta1: t1 };
-                    s.two_sided = true;
-                    surfaces.push(s);
-                }
-                // The struts and the disc's fittings are faces of their own, added with the openings' walls below.
-                Shape::Struts { .. } | Shape::Fittings { .. } => {}
+                // The disc's fittings are faces of their own, added with the openings' walls below.
+                Shape::Fittings { .. } => {}
                 // Members (rung 4: drawn below when drums.ron names their role), paths and cores
                 // (rung 2).
-                Shape::BallBars { .. } | Shape::FrontBars { .. } | Shape::RingsAlong { .. } | Shape::BarsAround { .. } | Shape::UnderPaths { .. } | Shape::Posts { .. } | Shape::Arches { .. } | Shape::CellCores { .. } => {}
+                Shape::FrontBars { .. } | Shape::RingsAlong { .. } | Shape::BarsAround { .. } | Shape::UnderPaths { .. } | Shape::Posts { .. } | Shape::Arches { .. } | Shape::CellCores { .. } => {}
             }
         }
         let mut surfaces = resolve_coplanar_faces(surfaces);
         lay_floors(plan, &mut surfaces);
         let mut walls = Vec::new();
         let cuts = lift_openings(plan, &mut surfaces, &mut walls, (t0, t1));
-        // The struts of the mast's mirror and what stands on the disc's back: faces that need no splitting,
+        // What stands on the disc's back: faces that need no splitting,
         // drawn as an opening's walls are. An across cut ahead of one takes it away.
         for (i, part) in plan.parts.iter().enumerate() {
             let (aft, r_out, deep_m, faces) = match part.shape {
                 _ if leave_out(part.role) => continue,
-                Shape::Struts { x, r_out, width_m, .. } => (x + r_out, r_out, width_m, super::mast::strut_sides(&part.shape, (t0, t1)).into_iter().map(Quad::flat).collect()),
                 Shape::Fittings { x, out_m, .. } => (x, out_m, 1.0, super::fittings::quads(&part.shape, (t0, t1))),
                 _ => continue,
             };
@@ -1714,10 +1603,6 @@ impl Shell {
                 }
                 Shape::FrontBars { x, r_in, r_out, bow_m, pitch_m, count, width_m, gap_m } => {
                     (Member::FrontBars { x, r_in, r_out, bow_m, pitch_m, count, width_m, gap_m }, x - bow_m, x)
-                }
-                Shape::BallBars { x, radius_m, to, cuts, width_m } => {
-                    let half = width_m / 2.0;
-                    (Member::BallBars { x, r: radius_m, to, cuts, width_m }, x - radius_m - half, x - radius_m * det_math::cos(to) + half)
                 }
                 Shape::BarsAround { x0, x1, r_in, r_out, count, width_m } => (Member::Bars { count, width_m, r_in, r_out }, x0, x1),
                 Shape::Posts { x0, pitch_m, count_along, count_around, phase, width_m, r_in, r_out } => {

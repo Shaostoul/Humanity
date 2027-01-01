@@ -14,7 +14,7 @@
 //! whole disc is in view, nothing from aboard (each row is left out of a view it is not in); nothing sent.
 //!
 //! Not yet: ships at the berths, lights, the cranes at work, and the disc standing still while the
-//! rings turn (mast.rs says the same of its mirror).
+//! rings turn.
 
 use std::f64::consts::{PI, SQRT_2, TAU};
 

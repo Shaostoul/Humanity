@@ -109,16 +109,15 @@
     // NO SPOKES: the rings float on magnets in the still ring between them (still_ring.ron; master
     // plan 1.29: "No spokes, no cables", 2026-12-24), so the way through the middle is open. The
     // operator, 2026-12-29, of the 113 spokes and 37 lifts to the axis still drawn at each ring:
-    // "No ships could fly through that with the nested colony spaceships". The plan still counts them
-    // (crates/humanity-ship/src/ship_gen/parts.rs) until the eight still towers take their place;
-    // (role: "spokes", from_px: 0.5) and (role: "spoke_lifts", from_px: 0.5) here would draw them.
+    // "No ships could fly through that with the nested colony spaceships". Since 2027-01-01 the plan of a ring
+    // that is open at both ends lays none either (crates/humanity-ship/src/ship_gen/parts.rs), only a drum's does;
+    // (role: "spokes", from_px: 0.5) and (role: "spoke_lifts", from_px: 0.5) here would draw those.
     members: [
         (role: "roof_ribs", from_px: 1.5),
         (role: "roof_arches", from_px: 1.5),
         (role: "front_bars", from_px: 1.5),
         (role: "gutters", from_px: 0.5),
         (role: "roof_columns", from_px: 0.5),
-        (role: "observatory_bars", from_px: 0.5),
     ],
     materials: [
         // The pressure hull and its walls: the order's own material.
@@ -165,22 +164,7 @@
         (role: "disc_rail", material: "crane_yellow", natural: Some("bare_steel")),
         (role: "disc_hatch", material: "marking_red"),
         (role: "disc_yard_arm", material: "dark_bronze_steel", natural: Some("bare_steel")),
-        // The still tube down the axis: polished, for the light that glances along it (master plan 1.26).
-        (role: "spine", material: "mirror_steel"),
-        (role: "spine_end", material: "steel_panel", natural: Some("bare_steel")),
-        // The mast on its bow end (master plan 1.26). Light passes along the mast and its cone, so they
-        // are mirrors too. The turning mirror's face shows the dark sky until there is a film to light it;
-        // its back and rims are dark, and so is the jump field's pole, which never glows.
-        (role: "mast_cone", material: "mirror_steel"),
-        (role: "mast", material: "mirror_steel"),
-        (role: "mirror_collar", material: "dark_bronze_steel"),
-        (role: "mirror_struts", material: "dark_bronze_steel"),
-        (role: "turning_mirror", material: "silver_mirror", skin: Some("dark_bronze_steel"), shows: [Inner]),
-        (role: "jump_pole", material: "dark_bronze_steel"),
-        (role: "observatory_base", material: "steel_panel", natural: Some("bare_steel")),
-        (role: "observatory", material: "glass_dome", thickness_m: Some(0.06)),
-        (role: "observatory_bars", material: "dark_bronze_steel"),
-        // What each ring turns on: its spokes, and the lifts that climb every third one, from the edge
+        // What a drum turns on: its spokes, and the lifts that climb every third one, from the edge
         // wall's top to the bearing, dark as the roof's frame is, so they never whiten the view of the other ring.
         (role: "spokes", material: "dark_bronze_steel"),
         (role: "spoke_lifts", material: "dark_bronze_steel"),
