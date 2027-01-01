@@ -77,6 +77,32 @@ test("a corridor is not named, and a zone's floor is named as its zone", () => {
   assert.ok(Plan.roomIsNamed(studio) && !Plan.zoneFloor(studio));
 });
 
+// Seen red 2026-12-31 with the names drawn without `boxes`: "The square" over "The town centre" (GitHub issue 209).
+test("no name on the plan is written over another, the chosen place's too", () => {
+  const Find = require("../../web/shared/ship-find.js");
+  const finds = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "maps", "ship_find.json"), "utf8")).finds;
+  const square = finds.find((f) => f.name === "The square"), colours = { alpha: 0.3, halo: "halo", label: "label" };
+  assert.ok(square, "the town centre has its square");
+  let crowded = 0;
+  for (const scale of [1.6, 2, 3, 6, 12, 24]) {
+    const names = [];
+    const ctx = new Proxy({ measureText: (s) => ({ width: s.length * 6.5 }) }, {
+      get: (o, k) => (k in o ? o[k] : () => {}),
+      set: (o, k, v) => { o[k] = v; return true; },
+    });
+    ctx.fillText = (s, x, y) => { if (ctx.fillStyle === "label") names.push({ s, box: ctx.textAlign === "left" ? [x, y - 6, x + s.length * 6.5, y + 6] : [x - s.length * 3.25, y - 6, x + s.length * 3.25, y + 6] }); };
+    const view = { cx: square.at[0], cz: square.at[2], scale, w: 1400, h: 900 };
+    const level = plan.rooms.find((r) => r.name === "The square").level;
+    Plan.draw(ctx, plan, view, level, colours, Find.boxes(ctx, view, square));
+    const before = names.length;
+    Find.draw(ctx, view, null, square, colours, level);
+    assert.equal(names.length, before + 1, "the chosen place's own name");
+    crowded += before;
+    for (const [i, a] of names.entries()) for (const b of names.slice(i + 1)) assert.ok(a.box[2] <= b.box[0] || b.box[2] <= a.box[0] || a.box[3] <= b.box[1] || b.box[3] <= a.box[1], a.s + " over " + b.s + " at " + scale);
+  }
+  assert.ok(crowded > 5, "rooms are named round it: " + crowded);
+});
+
 test("a level's walls are those standing in its storey, body by body", () => {
   const home = plan.bodies.find((b) => b.id === "home");
   const [ox, , oz] = home.origin;

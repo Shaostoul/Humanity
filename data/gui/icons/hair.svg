@@ -1,0 +1,5 @@
+<!-- A comb. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M6,14 C6,9 10,8 14,8 L34,8 C38,8 42,9 42,14 L42,20 L6,20 Z"/>
+  <path d="M8,20 L8,38 M16,20 L16,38 M24,20 L24,38 M32,20 L32,38 M40,20 L40,38"/>
+</svg>

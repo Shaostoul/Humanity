@@ -576,13 +576,18 @@ impl Camera {
     /// Give the photograph's view the angles that look along `dir` in the active basis: called with where it
     /// looked before, whenever the basis changed under it.
     pub(crate) fn photo_looks(&mut self, dir: Option<Vec3>) {
-        let (Some(view), Some(dir)) = (&mut self.photo, dir) else { return };
-        if dir.dot(self.up).abs() < 0.999 {
-            (view.yaw, view.pitch) = if self.surface_mode {
-                humanity_core::camera_angles::surface_look_angles(self.up, dir)
-            } else {
-                humanity_core::camera_angles::world_look_angles(self.tilt.inverse() * dir)
-            };
+        let Some(angles) = dir.filter(|d| d.dot(self.up).abs() < 0.999).map(|d| self.angles_along(d)) else { return };
+        if let Some(view) = &mut self.photo {
+            (view.yaw, view.pitch) = angles;
+        }
+    }
+
+    /// The yaw and pitch that look along `dir` in the active basis (`toward` the other way round).
+    pub(crate) fn angles_along(&self, dir: Vec3) -> (f32, f32) {
+        if self.surface_mode {
+            humanity_core::camera_angles::surface_look_angles(self.up, dir)
+        } else {
+            humanity_core::camera_angles::world_look_angles(self.tilt.inverse() * dir)
         }
     }
 
@@ -1906,7 +1911,8 @@ impl CameraController {
     /// anything"). The keys say where to and how fast; the body's own speed follows them, quickly at first and then ever less,
     /// so that nineteen parts in twenty are there after `walk_gathers_s`, or gone after `walk_stops_s`. The way it goes and how
     /// fast, now. The stride is read from how the body really moves, so the first steps are slow ones by themselves.
-    fn gathered(&mut self, wish: Option<Vec3>, speed: f32, dt: f32) -> (Option<Vec3>, f32) {
+    /// (The walk on a planet goes by it too: engine/frame_planet_walk.rs, `on_foot`.)
+    pub(crate) fn gathered(&mut self, wish: Option<Vec3>, speed: f32, dt: f32) -> (Option<Vec3>, f32) {
         let want = wish.map_or(Vec3::ZERO, |w| w * speed);
         let takes = if want.length() >= self.walk_velocity.length() { self.walk_gathers_s } else { self.walk_stops_s };
         if takes <= 0.0 {

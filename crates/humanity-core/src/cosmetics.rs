@@ -20,8 +20,9 @@ pub struct Cosmetic {
     pub color: [f32; 3],
     pub description: String,
     /// The garment drawn for it (2026-11-09, "the look": an id of `data/characters/garments.ron`,
-    /// a MakeHuman garment fitted to each person's own shaped body), or None to tint the body's
-    /// painted region as before.
+    /// a MakeHuman garment fitted to each person's own shaped body; `<id>:top` or `<id>:legs` for that
+    /// half of an outfit, dyed in `color`; one for each body with a `/` between), or None to tint the
+    /// body's painted region as before.
     pub model: Option<String>,
     /// The body's cover regions it hides where its garment lies over them (the regions'
     /// names, `makehuman_base.bin`; docs/design/character-animation.md 2.4), so skin never pokes
@@ -89,6 +90,15 @@ pub fn look_colour(id: &str) -> Option<[f32; 3]> {
     static LOOKS: std::sync::LazyLock<std::collections::HashMap<String, [f32; 3]>> =
         std::sync::LazyLock::new(|| load_cosmetics(&crate::storage::data_dir()).into_iter().map(|c| (c.id, c.color)).collect());
     LOOKS.get(id).copied()
+}
+
+/// The colour its cloth is dyed for a look that is an outfit's top or trousers by themselves (`model` names one with a `:`): a red
+/// T-shirt and a green one are one shape. None for what is worn as it was made.
+pub fn piece_colour(id: &str) -> Option<[f32; 3]> {
+    static PIECES: std::sync::LazyLock<std::collections::HashMap<String, [f32; 3]>> = std::sync::LazyLock::new(|| {
+        load_cosmetics(&crate::storage::data_dir()).into_iter().filter(|c| c.model.as_ref().is_some_and(|m| m.contains(':'))).map(|c| (c.id, c.color)).collect()
+    });
+    PIECES.get(id).copied()
 }
 
 /// Put the looks of `other` on `outfit` in the place of its own. Every thing that is worn or held stays as it is, and none of

@@ -53,7 +53,7 @@ const PRICE_KEYS: &[&str] = &[
 /// The groups of data/i18n/en.json a person reads in the game.
 const GAME_WORDS: &[&str] = &[
     "abilities", "attack", "avatar", "campfire", "carry", "civilization", "colony", "combat", "construction", "cooking", "crafting", "animals",
-    "effects_row", "farming", "first_steps", "fleet", "furniture_detail", "game_example", "gameplay", "garden", "home_acts", "home_actions",
+    "effects_row", "farming", "first_steps", "fleet", "furniture_detail", "game", "game_example", "gameplay", "garden", "home_acts", "home_actions",
     "home_map", "home_outside", "home_systems", "household", "hud", "illness", "inventory", "livestock", "lock_gate", "medbay", "mining",
     "play_mode", "player", "preserving", "puzzle", "quests", "reach", "recycling", "refuge", "room_types", "shared_world", "ship_air",
     "ship_rooms", "ship_stores", "ship_zones", "sleep", "storage_card", "talk", "tank", "traffic_admin", "tram", "tram_stops", "treatment",
@@ -61,7 +61,7 @@ const GAME_WORDS: &[&str] = &[
 ];
 
 /// The help topics about the game.
-const GAME_TOPICS: &[&str] = &["avatar", "cheats", "colony", "quests", "workshop", "your-home"];
+const GAME_TOPICS: &[&str] = &["avatar", "cheats", "colony", "game", "quests", "workshop", "your-home"];
 
 /// Sentences that say there is no money, and the one about the real world's prices on Colony's Earth: what
 /// each begins with, as group.key (a line of the help is its own key).

@@ -248,7 +248,7 @@ scaling, a member override, or its promise taken out of this document):
   everybody there wait longer.** Right for a script, wrong for a crowd, in which each refusal is another person. Measured on 2026-12-31 on
   a server of our own, 300 newcomers arriving behind one address: 74 got in. With 150 at once, 5 a second and a wait for the next free one
   only, all of a crowd of 100 did. So an owner whose server is for a school or a phone company's customers can turn on **"Room for many
-  people behind one address"** (Server Settings, Flood defense; `crowd_at_one_address`, off as shipped, in force at once). It also lets 20
+  people behind one address"** (Server Settings, Security, For experts; `crowd_at_one_address`, off as shipped, in force at once). It also lets 20
   sockets open at once instead of 8, because at five new ones a second eight would leave a member there 1.6 seconds to sign in; with 20 it
   stays at four. **What it costs:** the places for people who have not signed in yet are filled from 2.5 times fewer addresses (500
   places: 20 addresses instead of 50). Members' places stay out of reach, and the puzzles work as before. The 20 is reckoned, not
@@ -394,8 +394,10 @@ looked at.
 ## 7. Server Settings (GUI-first, both apps)
 
 Every number in section 3 and the attack switch are set by an admin or the owner in Server Settings
-> ADMIN > Flood defense (native) and on the website's Server settings page (the same panel), with each word
-from `data/i18n/en.json` (`flood.*`) and a hint on every control. Both run four actions of the
+> Security (native: the switch is the line "Protection against attacks", the numbers stand under "For
+experts" at the topic's end) and on the website's Server settings page, with each word from
+`data/i18n/en.json` (`flood.*`) and a hint on every control. People never read "flood": Flood Day is
+the day everybody is invited, a feast (2026-12-25). Both run four actions of the
 server's action registry (`data/admin/actions.json`), so an AI or a script can run them too:
 
 | Action | Danger | What it does |
@@ -744,7 +746,7 @@ call.
 
 **Settings that help on the day** (no new build): `others_every_s` up to 0.35 and `nearest` down to
 15 in `data/ship/shared_world.ron` lower the traffic of a crowd (read when the relay starts); the
-most connections in Server Settings > Flood defense sets how many get in at all, at once (section 24).
+most connections in Server Settings > Security, For experts, sets how many get in at all, at once (section 24).
 
 **Two limits that are not the machine.** One address could make five new identities an hour
 (`handlers/sign_ups.rs`), and a phone company or a school can put hundreds of people behind one
@@ -778,7 +780,7 @@ the size of the files after compression. A thousand visitors who open both are a
 ## 15. The line for the shared world (planned 2026-12-23, built in rungs)
 
 **Who may enter it at all (2026-12-28).** The operator: "Only verified users get in. That's the hardlock. No spam accounts get into the
-MMO." `verified_only` in data/server/world_line.ron, on as shipped; Server Settings > The line for the shared world turns it off
+MMO." `verified_only` in data/server/world_line.ron, on as shipped; Server Settings > Waiting line turns it off
 for a server hosted for friends. The rule is the one of a chat channel for verified people (`ReadLevel::Verified` on
 `chat_access::rank_of`), so moderators, admins and the owner may enter too. The server asks it (`world_line::locked_out`) before a
 place in line is given (`POST /api/world-line`), at every `game_join` before anything of the world is touched, for every other
@@ -788,7 +790,7 @@ their app asks for their place. Playing in one's own world, the chat and the web
 
 **Ask to be let in (2026-12-31).** The operator: "People can bother me directly to get verified. I mostly just want to know where they came
 from, like X, reddit, youtube, pumpfun, wherever it is they had an account." The answer is `game_line {verified_only, owner, asked, days}`: on
-the Avatar page, in the app and on the website, they say in a line where they found the server (200 characters), and read first who
+the Game page, in the app and on the website, they say in a line where they found the server (200 characters), and read first who
 will see it and for how long. `POST /api/world-line/ask-in` (`src/relay/world_asks.rs`) is signed for `world_line_ask_in`, a line feed and the
 words themselves. The list is one row for each person (`asks_in`: key, words, when), shown to admins in Server Settings with
 "Mark verified" (`line.let_in`) and "Take off the list" (`line.ask_away`) beside each; the owner gets one message when somebody is the first on it.
@@ -1392,7 +1394,7 @@ Two things besides memory. Each connection is an open file, and the system lets 
 25 MB, however little memory is free: a few friends on a computer that is busy with something else. Where the computer does not say how
 much memory is free (a Mac), it takes 500.
 
-**The owner's own number** (Server Settings > Flood defense, the desktop's and the website's; the action `flood.connections`). It holds
+**The owner's own number** (Server Settings > Security, For experts, the desktop's and the website's; the action `flood.connections`). It holds
 exactly as typed, fewer than the server found or more, at once and after a restart, until they let the server work it out again. Beside
 it stays what the server found and why, and past that it says plainly what happens if so many come: the memory runs out and everybody
 is disconnected. One button fixes the number that was found. The fewest is 10: with one or two the owner might not get in to change it.

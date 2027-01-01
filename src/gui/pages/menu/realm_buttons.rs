@@ -5,7 +5,7 @@
 //! things, including profile."
 //!
 //! - **A corner opens its realm's own page** ([`opens`], [`own_page`]): the file's `page` for the
-//!   realm (data/gui/navigation.json: Life's Profile, System's Settings, Play's Avatar, Society's
+//!   realm (data/gui/navigation.json: Life's Profile, System's Settings, Game's own page, Society's
 //!   Humanity), one of its own pages. With the slanted words (the file's `realms.label_style`
 //!   "diagonal"), whose triangle leaves no room in the bar for buttons, it opens the realm's table of
 //!   contents (the Menu page holding the realm), or its one page at once (2026-12-19: a table of
@@ -26,7 +26,7 @@
 //! - **Room for the names** ([`named`]): on a lower window the buttons stand less tall, down to [`named_least`], then the
 //!   columns' slanted ends get shorter; where not even that leaves room, all four columns show their icons alone.
 //! - **The icons alone, as tall as the window lets them be, then More** ([`columns`]): the two columns on a side of the
-//!   window share its height, every icon as tall as the file's `realms.icon_height` (44 as shipped)
+//!   window share its height, every icon [`ROW_USUAL`] tall (with the names up to the file's `realms.icon_height`, [`named_most`])
 //!   where they fit, less on a lower window, down to [`ROW_LEAST`]; where even that is too tall, the last place in each column is More, which opens
 //!   the realm's table of contents. A realm whose table of contents ends in the Menu's chapters
 //!   (System's: Help and How buttons show, 13.19) always ends in More ([`holds_chapters`]).
@@ -56,8 +56,16 @@ const BUTTON_ID: &str = "nav_realm_buttons";
 const PAD: f32 = 10.0;
 /// The least an icon's button stands tall in a column before More takes the last places ([`columns`]).
 pub const ROW_LEAST: f32 = crate::gui::navigation::ICON_LEAST;
+/// How tall a button stands where there is room. With each name under its icon it grows from here to the file's `icon_height`
+/// in a window wide enough for it (`ROW_SHARE` of its width), its icon and its name as much larger ([`larger`], 13.40).
+pub const ROW_USUAL: f32 = 44.0;
+const ROW_SHARE: f32 = 0.03;
 /// The least a column's slanted end is long with the names under the icons, and the least an icon is tall over its name.
 pub const SLANT_LEAST: f32 = 12.0;
+/// A slanted end with the names under the icons, at most; and the room between a corner's bar and its first button, of a
+/// button's height, so the pages stand as clear of their corner as of each other (13.40).
+pub const SLANT_NAMED: f32 = 24.0;
+const AIR: f32 = 1.0 / 7.0;
 pub const UNDER_ICON: f32 = 15.0;
 /// From here up a name under an icon is written in the theme's small size, under it a size less; and with the icons alone
 /// the question mark has its word (13.34).
@@ -113,14 +121,41 @@ pub struct Side {
     pub room: f32,
 }
 
-/// How tall every button stands with its name under its icon, and how long the slanted ends are, both alike on both sides:
-/// `most` and `slant` where they fit; on a lower window the buttons less tall, down to `least`, then the ends
+/// The columns with each name under its icon ([`named`]), alike on both sides: how tall every button stands, how long the
+/// slanted ends are, and the room between a corner's bar and its first button ([`AIR`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Named {
+    pub row: f32,
+    pub slant: f32,
+    pub air: f32,
+}
+
+/// How tall a button may stand with its name under its icon in a window `wide`, the file's height `file` ([`ROW_USUAL`]).
+pub fn named_most(wide: f32, file: f32) -> f32 {
+    (wide * ROW_SHARE).floor().max(ROW_USUAL).min(file)
+}
+
+/// How much larger than usual a button `row` tall has its icon and its name ([`ROW_USUAL`]).
+pub fn larger(row: f32) -> f32 {
+    (row / ROW_USUAL).max(1.0)
+}
+
+/// The columns with each name under its icon: the buttons `most` tall and the ends `slant` long where they fit; on a lower
+/// window the buttons less tall, without the room before the first from [`UNDER_FULL`] down, as low as `least`, then the ends
 /// shorter, down to [`SLANT_LEAST`]. None where not even that leaves room for every button.
-pub fn named(sides: &[Side], slant: f32, least: f32, most: f32) -> Option<(f32, f32)> {
+pub fn named(sides: &[Side], slant: f32, least: f32, most: f32) -> Option<Named> {
     let held = || sides.iter().filter(|s| s.buttons > 0);
     let end = held().map(|s| ((s.room - s.buttons as f32 * least) / s.columns).floor()).fold(slant, f32::min);
-    let row = held().map(|s| ((s.room - s.columns * end) / s.buttons as f32).floor()).fold(most, f32::min);
-    (end >= SLANT_LEAST.min(slant)).then_some((row, end))
+    if end < SLANT_LEAST.min(slant) {
+        return None;
+    }
+    let row = |air: f32, most: f32| held().map(|s| ((s.room - s.columns * end) / (s.buttons as f32 + s.columns * air)).floor()).fold(most, f32::min);
+    let clear = row(AIR, most);
+    Some(if clear >= UNDER_FULL.max(least) {
+        Named { row: clear, slant: end, air: (clear * AIR).floor() }
+    } else {
+        Named { row: row(0.0, most.min((UNDER_FULL - 1.0).max(least))), slant: end, air: 0.0 }
+    })
 }
 
 /// The least a button stands tall with its name under its icon, in the theme's own text sizes: 29 as shipped.
@@ -155,7 +190,13 @@ pub fn own_page<'a>(menu: &Menu, r: &'a NavRealm) -> Option<&'a NavButton> {
     if menu.file.realms.label_style != LabelStyle::Level {
         return None;
     }
-    pages(r).into_iter().find(|b| b.id == r.page)
+    pages(r).into_iter().find(|b| b.id == r.page).or_else(|| r.corner_page())
+}
+
+/// Whether `r`'s corner is the chat button (the file's `chat_corner`, 13.38): only while its pages stand
+/// in a column, its own page among them; with the slanted words its corner opens them.
+pub fn is_chat(menu: &Menu, r: &NavRealm) -> bool {
+    r.chat_corner && in_column(menu, r).is_some()
 }
 
 /// The hint of `r`'s corner (and of its heading on the title screen), by key: what a press opens,
@@ -268,7 +309,7 @@ pub fn under_width(ctx: &egui::Context, theme: &Theme, r: &NavRealm, slots: &[Sl
 
 /// The size of a name under its icon in a button `row` tall.
 fn under_size(theme: &Theme, row: f32) -> f32 {
-    theme.font_size_small * if row >= UNDER_FULL { 1.0 } else { UNDER_LOW }
+    theme.font_size_small * if row >= UNDER_FULL { larger(row) } else { UNDER_LOW }
 }
 
 /// The width `r`'s column asks for with its names alone: its widest button's.
@@ -509,7 +550,7 @@ struct Under {
 
 /// `words` to stand under the icon in `rect` (13.36), whole: one of several words too long for the button on two rows where
 /// it is tall enough for them; else, and a single long word, on one row as much smaller as the width asks; never cut. The
-/// icon has the height the words leave it, up to the theme's own size. `framed`: the button has a frame inside its edge.
+/// icon has the height the words leave it, up to the theme's own size, as much larger as the button is. `framed`: the button has a frame inside its edge.
 fn word_under(p: &Painter, theme: &Theme, rect: Rect, words: &str, framed: bool, ink: egui::Color32) -> Under {
     let font = under_size(theme, rect.height());
     let (line, room) = (font * UNDER_LINE, rect.width() - 2.0 * UNDER_PAD);
@@ -528,7 +569,7 @@ fn word_under(p: &Painter, theme: &Theme, rect: Rect, words: &str, framed: bool,
     let (words, tall) = split.map_or_else(|| (fits(words), line), |s| (fits(&s), 2.0 * line));
     let tight = framed && rect.height() - tall < theme.nav_icon_size + UNDER_TIGHT;
     let [less, up] = if tight { UNDER_FRAMED } else { [0.0; 2] };
-    Under { icon: (rect.height() - tall - UNDER_FREE - less).min(theme.nav_icon_size), words, tall: tall + up }
+    Under { icon: (rect.height() - tall - UNDER_FREE - less).min((theme.nav_icon_size * larger(rect.height())).round()), words, tall: tall + up }
 }
 
 /// `words` broken in two between words where the longer row is the shortest (`wide`, how wide words are); None for one word.

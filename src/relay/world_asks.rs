@@ -69,7 +69,7 @@ pub async fn ask_in(State(state): State<Arc<RelayState>>, headers: HeaderMap, Js
     if first {
         // Once, and not for each: the list says the rest.
         for to in state.db.owner_keys().unwrap_or_default() {
-            let message = "Somebody asks to be let into the shared world. Who, and where they found this server, is in Server Settings under \"The line for the shared world\".".to_string();
+            let message = "Somebody asks to be let into the shared world. Who, and where they found this server, is in Server Settings, under Waiting line.".to_string();
             let _ = state.broadcast_tx.send(RelayMessage::Private { to, message });
         }
     }

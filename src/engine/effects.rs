@@ -330,7 +330,7 @@ pub(crate) fn eye_in(state: &EngineState, space: Space) -> Option<Vec3> {
 }
 
 /// The fountains the effects have standing now, for the renderer (renderer/moving_water/), and how things fall there: on a
-/// turning ring along a curve, on a planet straight down.
+/// turning ring along a curve, on a planet straight down. None round the Characters screen's figure.
 pub(crate) fn hand_over_water(state: &mut EngineState) {
     let level = crate::renderer::effect_levels::level(&state.gui_state.prefs.settings.effects);
     let aboard = state.controller.interior_gravity();
@@ -346,7 +346,11 @@ pub(crate) fn hand_over_water(state: &mut EngineState) {
     let dt = state.clock.dt;
     crate::engine::home_water::frame(state, dt);
     now.extend(crate::engine::home_water::fountains(state, state.gui_state.prefs.settings.reduce_motion));
-    let halls = crate::engine::flood_hall::halls(state);
+    let mut halls = crate::engine::flood_hall::halls(state);
+    if state.gui_state.build.showroom_active {
+        now.clear();
+        halls.clear();
+    }
     let water = &mut gpu!(state).renderer.moving_water;
     (water.now, water.halls, water.dt, water.share, water.cell_m) = (now, halls, dt, level.water, level.water_cell_m);
 }

@@ -67,7 +67,7 @@ played by a program, on rented computers, so leave some room above these figures
 **How many can be connected at once**, people who only chat included, the server works out by itself from the memory that is
 free: it counts half a megabyte for each, and leaves 1 GB (on a small computer a quarter of its memory) for everything
 else. To fix a number of your own,
-open **Server Settings > ADMIN > Flood defense**, **How many can be connected**. Some of the places are kept for people the
+open **Server Settings > Security**, **For experts**, **How many can be connected**. Some of the places are kept for people the
 server knows. In `data/server-config.json`, `cores_held_back` leaves that many processor cores to the other programs on the
 computer (0 as shipped; 1 or 2 is right for a computer you also work on), and `waiting_messages` and `waiting_mb` are
 the most that waits for one person whose connection is slow for a moment. What a crowd costs depends most on
@@ -362,10 +362,11 @@ ship yet. Both are switches of yours: see **Who may come in** and **Homes on the
 
 ## Backups and restore
 
-**Taking backups never needs the shell.** In the app: Server Settings > ADMIN >
+**Taking backups never needs the shell.** In the app: Server Settings >
 Backups lists every snapshot in the server's `backups/` folder and "Back up
 now" takes a consistent snapshot of the live database (SQLite `VACUUM INTO`)
-without stopping the server. Scheduled rotations (cron or a systemd timer
+without stopping the server. It holds the messages, the members and the settings, not the pictures and
+files people sent (`data/uploads/`): copy that folder too. Scheduled rotations (cron or a systemd timer
 calling the same folder) simply appear in the list alongside manual ones.
 
 **Continuous backup (recommended).** The snapshots above are taken every few
@@ -376,10 +377,11 @@ mounted share, an S3-compatible bucket (any provider, or your own Garage or
 MinIO), or another HumanityOS server you trust (each keeps the other's
 ciphertext, with a size limit you set; a server that keeps another's copies behind
 nginx needs `client_max_body_size 6m` on `location /api/backup-host/`, as
-`scripts/nginx/humanity.conf` has it, or every piece is refused with 413). Turn it on in Server Settings > ADMIN >
-Backups > Change where the copies go; the same panel shows how far behind it
-is, what can be restored, and runs a **Restore drill** (a restore into a
-scratch file, compared with the live database, which it only reads). A lost
+`scripts/nginx/humanity.conf` has it, or every piece is refused with 413). Turn it on in Server Settings >
+Backups > Where the second copy is kept (in the desktop app; on the website's page, Backups >
+Change where the copies go). The same page shows how old the newest copy is and
+what can be brought back, and **Try whether it works** (on the website, Restore drill) brings a copy
+back into a scratch file and compares it with the live database, which it only reads. A lost
 server is rebuilt with `HumanityOS --restore-backup <new-file>` on the new
 machine, to the newest state or any moment inside the history kept. Everything,
 including the exact steps for two servers backing each other up and a PC that
@@ -427,8 +429,8 @@ terminal.
 
 Every server starts with #announcements, #local, #global, #feedback, #help and #showcase, and, under the heading
 "The ship", #ship, #ring-1, #ring-2 and #town-1. Each has a few lines at its top that say what it is for. All of it
-is set in **Server Settings > ADMIN > Channels**, in the desktop app or on the website's Server settings page. Under
-each room's row:
+is set in **Server Settings > Channels**, in the desktop app or on the website's Server settings page. Each room
+has:
 
 - **Pinned text**: the lines at the room's top, at most 1,000 characters. Everybody sees them above the messages, and
   each person can fold them to one line. Write your own, or empty the box to take them away; a later release then
@@ -475,7 +477,7 @@ it shows your rules, greyed, marked "this server's rules", and leaving gives the
   its air. The other choice is **Combat**, where a fight can wound and kill. It stands at the top of the same panel and
   stays as you set it whichever preset you pick. People read it on your server's card before they join. Nobody can take
   another player's things in either (`docs/design/game-modes.md`, section 7).
-- To change it, open **Server Settings > ADMIN > Gameplay rules** in the desktop app (or the web
+- To change it, open **Server Settings > Rules of the game** in the desktop app (or the web
   chat's Game Admin window), pick **Forgiving**, **Realistic** (every setting at its full,
   real-world level) or **Custom** (choose a level for each setting), and press **Apply to the
   shared world**. Only an admin or the owner can change it. It reaches every player in the world
@@ -495,7 +497,7 @@ In your server's shared world, each ring of the ship has air of its own, worked 
 people, animals and machines, and it is the same for everyone. It never fails by itself. An admin or the
 owner can make one thing fail on purpose, as a drill:
 
-1. Open **Server Settings > ADMIN > Every admin action** (in the desktop app, or on the website).
+1. Open **Server Settings > Every action** (in the desktop app, or on the website).
 2. Choose **Start an air drill**. Under **What**, pick what stops: `lamps_out` (the lamps that light the
    plants), `condensers_down` (the machines that dry the air), `scrubbers_down` (the ones that take out
    carbon dioxide), `crop_failure` (the garden beds' crop) or `flock_lost` (the hens). Then type which
@@ -532,7 +534,7 @@ once in 16 to 28 hours; **Normal**, which the Realistic rules have, is about onc
 practice, where crew in bright tops play the attackers and everything is left as it was; **Off** has none. Those hours
 count only while at least two people are in the shared world, and a drill comes before the first real one.
 
-**To start one yourself,** open **Server Settings > ADMIN > Every admin action** (in the desktop app, or on the
+**To start one yourself,** open **Server Settings > Every action** (in the desktop app, or on the
 website) and find **Attacks on the ship**:
 
 - **Hold a drill** sounds the alarm for everyone in the shared world, about a minute before it begins.
@@ -551,34 +553,34 @@ the code, 2026-12-26.)
 
 ## When a crowd comes (the line, the month's traffic, the homes)
 
-Four parts of **Server Settings > ADMIN**, in the desktop app and on the website, are for the day when many people come at
+Four topics of **Server Settings**, in the desktop app and on the website, are for the day when many people come at
 once. You do not have to set any number: each works with those it comes with. Two switches are for you to decide, who may
 come in and whether homes are open. The chat and the website never have a line.
 
-**Who may come in.** **Only verified people may enter**, the first switch under **The line for the shared world**, is on for a
+**Who may come in.** **Only verified people may enter**, the first switch of the topic **Waiting line**, is on for a
 new server: the shared world is open to the people you marked as verified, and to moderators, admins and you. Everybody
 else plays in their own world, and is told to write to you in the chat. To verify somebody, press **Verify** in the
 menu on their name in the chat, or type `/verify <name>`. Whoever loses the badge leaves the shared world within ten
 seconds. On a server for your family or friends, turn the switch off: then everybody with an account there may come in.
 
-**The line for the shared world.** The server finds by itself how many people the shared world has room for: it lets more in
+**The line for the shared world** (the topic **Waiting line**). The server finds by itself how many people the shared world has room for: it lets more in
 as long as everybody sees the others move on time. When it is full, whoever comes next stands in a
 line, sees their place and about how long it takes, and plays in their own world meanwhile; at their turn they press
 **Go in**. The page says how many it has room for now.
 
-- **The most people at once** is a limit of your own; 0, as shipped, means you set none. A smaller number puts nobody out. The
+- **The most people in the shared world at once** is a limit of your own; 0, as shipped, means you set none. A smaller number puts nobody out. The
   table under Requirements says what more people cost.
-- **From one internet address (%)**: the most of the places that people behind one address may hold (10%, never fewer
+- **People from one internet address** (For experts): the most of the places that people behind one address may hold (10%, never fewer
   than 5 people). Raise it for a school or an office where everybody shares one address.
 - **Moderators and admins do not wait** (on), and **Members go before newcomers** (off).
-- **Places for friends who are brought ahead (%)** is 0: nobody goes ahead. Above 0, somebody in the shared world can press
+- **Friends brought ahead of the line** (For experts) is 0: nobody goes ahead. Above 0, somebody in the shared world can press
   **Bring into the shared world** on a friend's card.
-- The rest say how long a turn is held (120 seconds), how long a place is kept for somebody whose connection dropped (5
+- The rest, For experts too, say how long a turn is held (120 seconds), how long a place is kept for somebody whose connection dropped (5
   minutes), and after how long without doing anything somebody is asked whether they are still there (15 minutes while
   others wait).
 
-**Traffic this month.** Some hosts switch a server off for the rest of the month once it has sent more than the plan
-allows. The server cannot know what yours allows, so type it in: **Allowed in a month (GB)**, the day your host's
+**Traffic.** Some hosts switch a server off for the rest of the month once it has sent more than the plan
+allows. The server cannot know what yours allows, so type it in: **Your host allows**, the day your host's
 month begins, what your host's own page says is used so far, and whether it counts what comes in too. When the month
 would not last, the shared world takes fewer people at once; at 95% it takes nobody new, and the chat and the website
 keep the rest. Staff are told at 50, 75, 90 and 95%. With 0 (as shipped) it only counts.
@@ -602,13 +604,13 @@ themselves: on the map laid in the ground there, or on the Home page with **Live
 - **Days a home is kept** is 30. Nobody loses a home while any is free. Once every home is taken and somebody asks for one,
   the home of the person away longest goes to them, if that person has not signed in here for more than 30 days. What
   they had built is packed and kept, and is put up again on their next home. 0 keeps every home for good.
-- **Let every home go**, under **All actions**, frees the homes given out so far, so that everybody starts even on the day you
+- **Let every home go**, under **Every action**, frees the homes given out so far, so that everybody starts even on the day you
   open them. Only a person who lives in a home you hold for them keeps it. What was built is kept. The server refuses it while homes are open.
 
-**New accounts**, under **Flood defense**. When many people sign up from one address in the same hour (a class, a
+**New accounts**, under **Security**, For experts. When many people sign up from one address in the same hour (a class, a
 village behind one phone mast), the first 5 get in as usual and each further one's device does a short calculation
-first: **New accounts an hour per address**. Past 100 nobody new gets in from there until the hour is over: **The most
-new accounts an hour per address**. Raise that on the day of a big event in one place.
+first: **New people from one place, without the puzzle**. Past 100 nobody new gets in from there until the hour is over:
+**New people from one place, at most**. Raise that on the day of a big event in one place.
 
 **Is the server keeping up?** Look at **Slowest connection**, under **System health** on the website's Server settings page (in
 the desktop app on the page **Servers you run**, with the server's health): how many messages the slowest one is behind, and
@@ -626,7 +628,7 @@ all on the Donate page of your server, and it has an address of its own that is 
 `https://your-server/money`. Nothing is shown until you publish something, and only you, the server's
 owner, can. An admin cannot.
 
-1. Open **Server Settings > ADMIN > The server's books**, in the desktop app or on your server's website
+1. Open **Server Settings > Books**, in the desktop app or on your server's website
    (`/server-settings`).
 2. Press **Add a book**. The first one is called "Running this server". Give a separate thing its own book, so
    its money is never added to the server's.
@@ -658,8 +660,8 @@ Privacy Act, Section 16(b); Singapore's PDPA; the dated findings in `docs/refere
 2026-11-30). Every HumanityOS server's privacy page (`/privacy`) opens with a section about that
 server; until you fill it in, it says "This server's operator has not said who they are yet."
 
-- Open **Server Settings** in the desktop app: **Who runs this server** is at the top of the
-  Overview tab. As the owner (the one who claimed the server, above) you get its form: who is
+- Open **Server Settings** in the desktop app and pick **Who runs this server** in the list at the
+  left. As the owner (the one who claimed the server, above) you get its form: who is
   responsible (your name or your group's), one address for privacy questions and legal notices (an
   email or postal address that works without an account here), the country the server's computer
   is in, and the regulators people may complain to (tap a country: the Philippines' National
@@ -1452,12 +1454,12 @@ Once connected with your admin key, you have access to:
 | `/kick <name>` | Disconnect a user |
 | `/ban <name>` | Ban a user, until an admin types `/unban <name>` (admins only) |
 | `/mute <name>` | Mute a user, until you type `/unmute <name>`: a mute has no end time of its own |
-| `/lockdown` | Toggle lockdown (block new registrations) |
-| `/invite` | Generate a one-time invite code (24h validity) for lockdown bypass; admins and mods |
+| `/lockdown` | Close the server to new people, or open it again (in the app: Server Settings > Security, "Who may join") |
+| `/invite` | Make a code that lets one person in while it is closed, for 24 hours; admins and mods (in the app: Joining, "A code for one person") |
 | `/channel-create <name>` | Create a new channel |
 | `/channel-delete <name>` | Delete a channel |
-| `/wipe` | Clear all messages in the CURRENT channel (admin only) |
-| `/wipe-all` | Clear all messages across every channel (admin only) |
+| `/wipe` | Delete all messages in the CURRENT channel, without asking first (admin only; in the app: Clean up, where you pick the channel and it asks) |
+| `/wipe-all` | Delete all messages in every channel, without asking first (admin only; in the app: Clean up) |
 | `/server-add <url>` | Add a federated server |
 | `/server-trust <server_id> <0-3>` | Set federation trust tier |
 
@@ -1470,14 +1472,14 @@ market and turns away anything they send to it. Nothing is deleted: all of it is
 you lift the ban or the mute. They can still take down an offer of their own meanwhile, and votes and
 account recovery work as before. Other servers decide for themselves.
 
-**Who may go live** is a separate choice: Server Settings > Roles has a Stream column. Unticked in the
-**Server master** row, nobody can go live on your server; unticked for a role, nobody with that role
-can. Both start ticked for every role. Unticking one ends a stream that is already going within
+**Who may go live** is a separate choice: Server Settings > Roles has the switch **Going live with video**. Off under
+**The whole server**, nobody can go live on your server; off for a role, nobody with that role
+can. Both start on for every role. Turning one off ends a stream that is already going within
 seconds, and tells the person which of the two it was.
 
 Since 2026-12-18 (BUG-535) a kick, ban or mute and their undoing, whether typed here, pressed on a
 profile's buttons or decided on a report, and the typed `/verify`, `/unverify` and `/donor`, each
-write a row in **Server Settings > ADMIN > Every admin action > Admin log**: what was done, never to
+write a row in **Server Settings > Every action**: what was done, never to
 whom. Before that, only what Server Settings itself ran was logged.
 
 ---
@@ -1577,7 +1579,7 @@ newer), `sqlite3` and `flock`, all packaged in Debian and Ubuntu.
 - Verify TLS certificate is valid
 
 **Users can't register names:**
-- Check if lockdown is enabled (`/lockdown` to toggle)
+- Check whether joining is closed (Server Settings > Security, "Who may join", or `/lockdown` to turn it over)
 - Check server logs for rate limiting messages
 
 **Uploads failing:**

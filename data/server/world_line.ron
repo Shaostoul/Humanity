@@ -1,7 +1,7 @@
 // THE LINE FOR THE SHARED WORLD: how many people may be in it at once, and how the rest wait their turn.
 //
 // Read by the server (src/relay/world_line.rs), again within ten seconds of a change, no restart needed. The numbers most
-// owners want are also in Server Settings > The line for the shared world: one changed there is kept in the server's
+// owners want are also in Server Settings > Waiting line: one changed there is kept in the server's
 // database and wins over this file until it is set back. Design: docs/design/flood-defense.md, section 15.
 //
 // Chat, the website and playing in your own world are never in this line: it is only for the world everybody shares.
@@ -11,8 +11,8 @@
     // loses the badge while inside leaves within ten seconds. The chat and the website are open as before either way.
     verified_only: true,
 
-    // Whoever is not verified can ask to be let in, on the Avatar page of the app and the website: they say where they found this
-    // server, and you find name and answer in Server Settings > The line for the shared world, with "Mark verified" beside each.
+    // Whoever is not verified can ask to be let in, on the Game page of the app and the website: they say where they found this
+    // server, and you find name and answer in Server Settings > Waiting line, with "Mark verified" beside each.
     // The most on that list at once; how many days an ask is kept; and how many may ask in a day from ONE internet address.
     asks_kept: 1000,
     asks_kept_days: 30,

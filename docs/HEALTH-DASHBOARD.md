@@ -42,7 +42,7 @@
 | Metric | Target | Current measurement |
 |---|---|---|
 | Recovery point (data a dead disk would lose) | about 1 minute | Continuous backup (2026-10-22): the "Behind by" row in Server Settings > Backups; alert past the threshold (default 5 min) |
-| Restore proven | a passing drill every month | In-app Restore drill (on demand), and the PC's monthly `scripts/backup-drill-pc.ps1` (log in `%USERPROFILE%\HumanityBackups\backup-drill.log`) |
+| Restore proven | a passing drill every month | Server Settings > Backups > "Try whether it works" (on demand), and the PC's monthly `scripts/backup-drill-pc.ps1` (log in `%USERPROFILE%\HumanityBackups\backup-drill.log`) |
 | History restorable | the window set (default 72 h) | "Can restore: any moment from ... to ..." in the Backups panel |
 | Offline copy on the operator's PC | newest pulled snapshot under 2 h old | `scripts/backup-relay-from-vps.ps1` fails the run past 2 h |
 

@@ -13,6 +13,8 @@ pub struct PrefsArea {
     /// descriptions from. Set by every load and reload of the registries (engine/registry_reload.rs
     /// `mirror`, 2026-12-11; the card parsed items.csv itself until then).
     pub item_registry: humanity_systems::inventory::ItemRegistry,
+    /// What is worn and held, and what it does (data/equipment.csv), set with the item registry.
+    pub equipment: humanity_systems::equipment::EquipmentRegistry,
     /// Each plant's name by its id (data/plants.csv), set with the item registry.
     pub plant_names: std::collections::HashMap<String, String>,
     pub keymaps: Vec<crate::gui::pages::keymap::KeymapContext>,
@@ -81,6 +83,7 @@ impl Default for PrefsArea {
         Self {
             settings: SettingsState::default(),
             item_registry: Default::default(),
+            equipment: Default::default(),
             plant_names: Default::default(),
             credits: humanity_core::credits::Credits::default(),
             audio_input_device: String::new(),

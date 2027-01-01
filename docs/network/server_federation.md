@@ -426,7 +426,7 @@ A server's key is its identity, pinned by its peers at first contact. If it chan
 server's did on 2026-09-06, when server identity moved from Ed25519 to Dilithium3), its peers
 refuse its hello until they pin the new key, and the link drops within a second of each try. The
 log then says, once, that the peer may not trust this server's current key. To fix it, on EACH
-server, re-check the other's key: Server Settings > Federation > Re-check key (desktop), the Re-check
+server, re-check the other's key: Server Settings > Linked servers > Re-check key (desktop), the Re-check
 key button in the Server settings page's federation list (web), `/server-recheck <server_id>` in chat, or
 the admin API's `recheck` action. It re-reads the key from the peer's own /api/server-info over
 HTTPS and pins it; the next connection uses it. Both servers must run a version from after

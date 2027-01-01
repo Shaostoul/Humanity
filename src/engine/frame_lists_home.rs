@@ -229,18 +229,6 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         crate::engine::home_meshes::push_shell(state, true, &mut f.transparent_objects);
     }
 
-    // The stand the character stands on, on the Characters screen alone (2026-12-23): the home had it too,
-    // from the time a figure stood on it there, an empty grey drum in the middle of the living room.
-    let stand = if showroom { state.avatar_objects.as_slice() } else { &[] };
-    for &(mesh_idx, mat_idx, pos) in stand {
-        f.all_objects.push(RenderObject { fade: 0.0,
-            position: pos,
-            rotation: Quat::IDENTITY,
-            scale: Vec3::ONE,
-            mesh: mesh_idx,
-            material: mat_idx,
-        });
-    }
     // Home machines: a separate list so the construction editor can rebuild just
     // them on an edit. Hidden in the showroom (avatar-only). (v0.525)
     // v0.636: the per-type HIDE set skips a type's meshes to declutter a busy build.

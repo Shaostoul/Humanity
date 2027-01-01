@@ -1123,6 +1123,9 @@ pub struct AppConfig {
     /// Single hairs up close: a level's id (data/characters/hair.ron `single`, engine/single_hairs.rs).
     #[serde(default = "default_single_hairs")]
     pub single_hairs: String,
+    /// How smooth bare skin is up close: times the points of data/characters/finer.ron, 0 to SKIN_SMOOTHNESS_MAX.
+    #[serde(default = "default_skin_smoothness")]
+    pub skin_smoothness: f32,
     /// The whole picture's look: a row of data/looks.ron, or empty for the picture as it is.
     #[serde(default)]
     pub look: String,
@@ -1398,6 +1401,9 @@ pub struct AppConfig {
     /// configs written before the WHO/WHERE restructure still load.
     #[serde(default)]
     pub last_world: String,
+    /// What you wear and hold, kept under names, to be put on again with one press (Avatar, Equipment).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub saved_sets: Vec<humanity_systems::saved_sets::SavedSet>,
 }
 
 fn default_water_clarity_cfg() -> f32 { 0.35 }
@@ -1554,6 +1560,8 @@ pub const TREE_MODEL_MAX_M: f32 = 2000.0;
 /// Ceiling for `ship_detail`: three times data/ship/drums.ron's distances, where the homes stand on
 /// the whole of a ring's floor you can see from one place on it.
 pub const SHIP_DETAIL_MAX: f32 = 3.0;
+/// Ceiling for `skin_smoothness`: past three times data/characters/finer.ron's points nobody has room for more.
+pub const SKIN_SMOOTHNESS_MAX: f32 = 3.0;
 /// Ceiling for `veg_tree_card_m`. Cards only exist on terrain patches built at
 /// the 215 m detail level (terrain::planet_chunks::TREE_MIN_DEPTH), so pushing
 /// this past where that level reaches does nothing on its own; the Settings
@@ -1591,6 +1599,7 @@ fn default_plant_glow() -> f32 { 1.0 }
 pub const PLANT_GLOW_MAX: f32 = 2.0;
 fn default_effects() -> String { crate::renderer::effect_levels::DEFAULT_LEVEL.to_string() }
 fn default_single_hairs() -> String { humanity_core::hair_recipe::DEFAULT_SINGLE.to_string() }
+fn default_skin_smoothness() -> f32 { 1.0 }
 fn default_townspeople() -> String { humanity_ship::town_life::DEFAULT_LEVEL.to_string() }
 fn default_veg_tree_card_m() -> f32 { 1500.0 }
 fn default_aerial_strength() -> f32 { 1.0 }
@@ -2097,6 +2106,7 @@ impl AppConfig {
             effects: state.prefs.settings.effects.clone(),
             townspeople: state.prefs.settings.townspeople.clone(),
             single_hairs: state.prefs.settings.single_hairs.clone(),
+            skin_smoothness: state.prefs.settings.skin_smoothness,
             look: state.prefs.settings.look.clone(),
             outlines: state.prefs.settings.outlines,
             label_reach: state.prefs.settings.label_reach,
@@ -2165,6 +2175,7 @@ impl AppConfig {
             default_page: crate::gui::dispatch::page_id(state.shell.default_page).to_string(),
             default_character: state.player.launcher_last_character.clone(),
             last_world: state.player.launcher_last_world.clone(),
+            saved_sets: state.player.saved_sets.clone(),
         }
     }
 
@@ -2528,6 +2539,7 @@ impl AppConfig {
         state.prefs.settings.effects = self.effects.clone();
         state.prefs.settings.townspeople = self.townspeople.clone();
         state.prefs.settings.single_hairs = self.single_hairs.clone();
+        state.prefs.settings.skin_smoothness = self.skin_smoothness.clamp(0.0, SKIN_SMOOTHNESS_MAX);
         state.prefs.settings.look = self.look.clone();
         state.prefs.settings.outlines = self.outlines;
         state.prefs.settings.label_reach = self.label_reach;
@@ -2623,6 +2635,7 @@ impl AppConfig {
         // Play opens the picker and the next Enter records one.
         state.player.launcher_last_character = self.default_character.clone();
         state.player.launcher_last_world = self.last_world.clone();
+        state.player.saved_sets = self.saved_sets.clone();
         state.governance.donate_addresses = self.donate_addresses.iter().map(|a| crate::gui::DonateAddress {
             network: a.network.clone(),
             addr_type: a.addr_type.clone(),

@@ -265,6 +265,8 @@ function routeLegs(P) {
     // "Guide me" (Maps increment 4, rung 3), followed blind from the front door: out to the Commons, and
     // down the home lift to the pod's workbench and back up. The walk heads only for the guide's ring.
     { id: "guided_to_the_commons", place: P.front, floor: 0, yaw: 0, steps: [guide("zone:commons", 90)] },
+    // And home again from there, as the button "Take me home" leads (gui/pages/your_home.rs).
+    { id: "taken_home", steps: [guide("home:r0-32-0", 90)] },
     { id: "guided_down_to_the_pod", place: P.front, floor: 0, yaw: 0, steps: [guide("thing:pod_workbench", 90)] },
     { id: "guided_back_up", steps: [guide("home:r0-32-0", 90)] },
   ];

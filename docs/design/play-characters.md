@@ -1,5 +1,9 @@
 # Play and Characters: the WHO/WHERE restructure
 
+> **Since 2026-12-31 the two halves are two pages** ([top-menu-and-game-pages.md](top-menu-and-game-pages.md) section
+> 12): WHERE is the Game page, every place a person can play in, and WHO is the character picker, which has the whole
+> window. The ideas below stand; the one screen with two columns does not.
+
 **Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
 
 Status: SHIPPED v0.1147.0 (built 2026-08-17 exactly as proposed; all four open questions resolved per the recommendations, operator-approved). **Relaid out 2026-11-02** (the columns as shares of the window instead of 230 and 310 points, cards side by side, the server's details and each kind of home's long words folded): [top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 5, which also holds the plan for Play, Characters and Worlds and Servers pages. Section 2 describes the PRE-restructure surface, kept as the historical rationale. Originally: PROPOSAL (2026-08-16, from operator direction: "characters could go between worlds on
@@ -109,12 +113,25 @@ pairing is never a dead end.
 "My Homestead (new)", both preselected; the bar reads "Enter as Wanderer -> My Homestead
 (new)". One click in, same as today's implicit `NEW_HOMESTEAD` row but legible.
 
-(Checked against the code 2026-12-29: the editor is one column on the right, with Done at its top.)
-**Appearance editing.** "Edit look" opens the existing focused appearance editor (mode 1) over
-the same 3D stage; Done returns to the picker instead of the world (a small return-to flag).
-The Backdrop selector moves there: it is stage dressing, not launch flow. Since 2026-12-29 the
-wardrobe (mode 2) is a tab beside it, wherever the editor was opened from; a home's wardrobe
-still opens it directly.
+**Edit look in four corners** (2026-12-31; the operator, 2026-12-30: "We could add a four corner like
+menu to this page too for separating areas of concern and making full use of our available GUI state.").
+"Edit look" opens over the same 3D stage, with a corner of its own in each corner of the window, drawn as the
+app's own four are (those are away meanwhile; `menu/corners.rs`, `page_corner`): **Face** (people to start from, eye
+color, every part of the head), **Body** (which body, height, skin, shape, neck to feet), **Hair** (style and
+color, brows, lashes, the grown hair's sliders) and **Clothes** (sets, each place, the suit, armor). A press opens
+that corner's panel along its side of the window, in place of the other corner's there; a second press shuts it. The
+figure keeps the middle, which nothing covers: a panel is 32 % of the window, 380 to 520 points, and where two would
+leave the figure less than 360 points, one is open at a time (the operator's own window, 1024 points wide, is one).
+The name stands in the middle at the top; **Undo** (one change at a time, a slider's whole pull being one, back to
+how the look was when the page opened), the backdrop and **Done** in the middle at the bottom. Done returns to the
+picker, or into the world where a mirror or a wardrobe opened the page (a wardrobe opens it on Clothes, mode 2).
+Which corner holds what is a file, `data/characters/edit_look.ron`, read again when it is saved; a group of sliders no
+corner names shows under Body. Code: `src/gui/pages/showroom/edit.rs`, its tests `edit_tests.rs`; what the parts look
+like, `showroom.rs`. Checked against the code 2026-12-31.
+
+**The figure is always in view (2026-12-31).** Its stage is in no home and no ship: `src/engine/showroom_stage.rs` works out its place every frame
+from where the camera opened, so nothing a server says can move it away, and while the screen is open nothing but the figure, its stand and the
+backdrop is drawn. Notices wait until it is closed.
 
 **Pairing validity (first increment).** A local character stays bound to its own home until the
 character/world file split ships, and picking a character still previews it via
@@ -125,7 +142,7 @@ honest from day one; the split only removes grey.
 
 ## 4. Migration notes (showroom.rs keeps vs moves)
 
-Keeps: the SidePanel/SidePanel/center-gap architecture; modes 1 and 2 as-is; `section_card`,
+Keeps: the SidePanel/SidePanel/center-gap architecture; modes 1 and 2 as-is (one page in four corners since 2026-12-31); `section_card`,
 `hint`, `detail_row`; `fetch_server_info` / `drain_server_info` / the info cache and
 `CONNECTED_SERVER_ID` virtual-row logic; the Back button.
 

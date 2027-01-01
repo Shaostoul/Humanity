@@ -1,0 +1,53 @@
+// EDIT LOOK'S FOUR CORNERS (docs/design/play-characters.md, "Edit look in four corners"): which corner of the window
+// holds which parts of a look. Save this file and the page changes at once, also while it is open.
+//
+// A corner has:
+//   id      its name in data/i18n/en.json: `characters.corner_<id>` is its word, `characters.corner_<id>_hint` its hint.
+//   corner  where it stands: top_left, top_right, bottom_left or bottom_right. One corner each.
+//   colour  one of the menu's four: realm_life, realm_system, realm_play, realm_society.
+//   icon    a file in data/gui/icons/, without its ending.
+//   parts   what its panel shows, from the top down:
+//     faces             the wall of people to start from
+//     color(skin)       a color to choose: skin, hair or eyes
+//     body_type         which body the character starts from
+//     height            how tall, in metres
+//     shape             build, proportions and ancestry (the body's own `shape` sliders)
+//     wear(["hair"])    what is worn of these kinds: hair, brows, lashes, and the skin's age
+//     details(["nose"]) the sliders of these groups of data/characters/details.ron, people's muscles ("muscles"),
+//                       the grown hair ("hair") and the space suit ("suit")
+//     other_details     every group no corner names, so a new one always has a place
+//     wardrobe          clothes, shoes, whole sets and armor
+//
+// The first corner is open when the page opens; the one with the wardrobe when a wardrobe opened it.
+(
+    corners: [
+        (
+            id: "face", corner: top_left, colour: "realm_life", icon: "face",
+            parts: [
+                faces,
+                color(eyes),
+                details(["head", "forehead", "brows", "eyes", "nose", "cheeks", "mouth", "chin", "ears", "asymmetry"]),
+            ],
+        ),
+        (
+            id: "body", corner: top_right, colour: "realm_system", icon: "body",
+            parts: [
+                body_type,
+                height,
+                color(skin),
+                wear(["skin"]),
+                shape,
+                details(["muscles", "neck", "torso", "chest", "stomach", "hips", "arms", "hands", "legs", "feet", "bodyshape", "measure"]),
+                other_details,
+            ],
+        ),
+        (
+            id: "hair", corner: bottom_left, colour: "realm_play", icon: "hair",
+            parts: [color(hair), wear(["hair", "brows", "lashes"]), details(["hair"])],
+        ),
+        (
+            id: "clothes", corner: bottom_right, colour: "realm_society", icon: "shirt",
+            parts: [wardrobe, details(["suit"])],
+        ),
+    ],
+)

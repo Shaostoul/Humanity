@@ -469,9 +469,16 @@ pub(crate) fn run(state: &mut EngineState) {
             // root of every "I move parallel to the Earth
             // on takeoff" report. Same deliberate-input
             // dead zone as the radial axis.
-            if tangential.length() > humanity_systems::surface_move::RADIAL_WISH_EPS {
+            let way = (tangential.length() > humanity_systems::surface_move::RADIAL_WISH_EPS).then(|| tangential.normalize());
+            // On foot they gather speed and come to a stop, as aboard; who flies or swims goes at once.
+            let stride = if in_walk_band && !state.controller.fly_mode && !submerged {
+                on_foot(&mut state.controller, way, walk_speed, dt)
+            } else {
+                way.map(|w| w * step)
+            };
+            if let Some(stride) = stride {
                 let before = anchor;
-                anchor += tangential.normalize() * step;
+                anchor += stride;
                 // Built pieces are solid on the ground too (2026-09-28); fly mode stays noclip.
                 if !state.controller.fly_mode {
                     let eye_h = state.controller.eye_height();
@@ -901,4 +908,39 @@ pub(crate) fn run(state: &mut EngineState) {
         state.camera.clear_surface();
     }
 
+}
+
+/// One frame's move of a body on foot on a planet, metres: the way the keys point (`way`, None when they point nowhere) at `speed`,
+/// gathered over a moment and stopped over one (`CameraController::gathered`). None when it stands.
+fn on_foot(controller: &mut crate::renderer::camera::CameraController, way: Option<glam::DVec3>, speed: f64, dt: f32) -> Option<glam::DVec3> {
+    let (way, speed) = controller.gathered(way.map(|w| w.as_vec3()), speed as f32, dt);
+    way.map(|w| w.as_dvec3() * (speed as f64 * dt as f64))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A WALK ON A PLANET GATHERS SPEED TOO (operator, 2026-12-28: "movement looks unnatural/sudden"; until 2026-12-31 only the walk
+    /// aboard did), as far at 20 frames a second as at 60, and who stands stays where they are to the last bit.
+    #[test]
+    fn a_walk_on_a_planet_gathers_speed_and_comes_to_a_stop() {
+        let way = glam::DVec3::new(0.6, 0.0, -0.8);
+        let mut went = Vec::new();
+        for fps in [20u32, 60] {
+            let dt = 1.0 / fps as f32;
+            let mut c = crate::renderer::camera::CameraController::new(1.4, 0.1);
+            (c.walk_gathers_s, c.walk_stops_s) = (0.45, 0.25);
+            let first = on_foot(&mut c, Some(way), 1.4, dt).unwrap().length() / dt as f64;
+            assert!(first < 0.5, "{first} m/s in the first frame at {fps}");
+            let far: f64 = (1..2 * fps).filter_map(|_| on_foot(&mut c, Some(way), 1.4, dt)).map(|d| d.dot(way)).sum();
+            let full = on_foot(&mut c, Some(way), 1.4, dt).unwrap();
+            assert!((full.length() / dt as f64 - 1.4).abs() < 0.01 && full.normalize().dot(way) > 0.999_99, "{full:?}");
+            let stops: f64 = (0..fps).filter_map(|_| on_foot(&mut c, None, 1.4, dt)).map(|d| d.length()).sum();
+            assert!(stops > 0.02 && stops < 0.25, "{stops} m to a stop at {fps}");
+            assert_eq!(on_foot(&mut c, None, 1.4, dt), None, "then they stand");
+            went.push(far);
+        }
+        assert!((went[0] - went[1]).abs() < 0.08, "{went:?}");
+    }
 }

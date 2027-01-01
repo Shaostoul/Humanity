@@ -499,14 +499,16 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
     out
 }
 
-/// The entries `query` finds, best first, at most `most`: every word of the query (case aside) is
-/// in the entry's name or its other words. A name that starts with the query comes first, then a
+/// The entries `query` finds, best first, at most `most`: every word of the query (case and accents aside: "cafe" finds
+/// "Café") is in the entry's name or its other words. Of two that read the same, as two lifts side by side, the first.
+/// A name that starts with the query comes first, then a
 /// name holding it, then the rest; a park or a commons, one of several told apart by their addresses, comes
 /// after the places that have the word for a name of their own ("commons" is The Commons before "Commons, 1 Street
 /// 24"); among equals the nearer to `near` (where you stand, ship metres) first, else by name. An empty query
 /// finds nothing.
 pub fn search<'a>(list: &'a [Find], query: &str, near: Option<Vec3>, most: usize) -> Vec<&'a Find> {
-    let q = query.trim().to_lowercase();
+    let plain = |s: &str| humanity_core::text_find::fold(s, true).text;
+    let q = plain(query.trim());
     if q.is_empty() {
         return Vec::new();
     }
@@ -514,8 +516,8 @@ pub fn search<'a>(list: &'a [Find], query: &str, near: Option<Vec3>, most: usize
     let mut hits: Vec<(u8, bool, f32, &Find)> = list
         .iter()
         .filter_map(|f| {
-            let name = f.name.to_lowercase();
-            let all = format!("{name} {}", f.also.to_lowercase());
+            let name = plain(&f.name);
+            let all = format!("{name} {}", plain(&f.also));
             if !words.iter().all(|w| all.contains(w)) {
                 return None;
             }
@@ -531,7 +533,16 @@ pub fn search<'a>(list: &'a [Find], query: &str, near: Option<Vec3>, most: usize
         })
         .collect();
     hits.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)).then(a.2.total_cmp(&b.2)).then_with(|| a.3.name.cmp(&b.3.name)));
-    hits.into_iter().take(most).map(|h| h.3).collect()
+    let mut listed: Vec<&Find> = Vec::new();
+    for (_, _, _, f) in hits {
+        if listed.len() == most {
+            break;
+        }
+        if !listed.iter().any(|l| l.name == f.name && l.place == f.place) {
+            listed.push(f);
+        }
+    }
+    listed
 }
 
 #[cfg(test)]

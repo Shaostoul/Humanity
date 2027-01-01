@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// The sealed suit's gloves and boots (docs/design/bodies-from-bones.md, "Gloves and boots"): binds scripts/lib/limb-shape.js to
+// The sealed suit's gloves and boots, and leather work gloves and work boots from the same shapes (docs/design/bodies-from-bones.md,
+// "Gloves and boots"): binds scripts/lib/limb-shape.js to
 // MakeHuman's base mesh (CC0, the mesh both bodies share), paints them with the helmet's own paint and writes
-//   assets/models/characters/limbs/suit_gloves.bin, .dds, suit_boots.bin, .dds, SOURCE.md   the garments and their pictures
+//   assets/models/characters/limbs/suit_gloves, suit_boots, work_gloves, work_boots (.bin, .dds), SOURCE.md   the garments and their pictures
 //   data/characters/gloves_boots.ron                                                        their rows
 // The pictures' right halves say how each place shines, as the helmet's does (scripts/gen-helmet.js).
 //
@@ -23,13 +24,15 @@ const DIR = 'assets/models/characters/limbs';
 const RON = 'data/characters/gloves_boots.ron';
 const NOTE = `${DIR}/SOURCE.md`;
 const SIZE = 1024;
-const GARMENTS = [{ id: 'suit_gloves', kind: 'Gloves', shape: 'glove', covers: ['hands'] }, { id: 'suit_boots', kind: 'Shoes', shape: 'boot', covers: ['feet'] }];
+const GARMENTS = [{ id: 'suit_gloves', kind: 'Gloves', shape: 'glove', covers: ['hands'] }, { id: 'suit_boots', kind: 'Shoes', shape: 'boot', covers: ['feet'] },
+  { id: 'work_gloves', kind: 'Gloves', shape: 'work_glove', covers: ['hands'], tags: ['work'] }, { id: 'work_boots', kind: 'Shoes', shape: 'work_boot', covers: ['feet'], tags: ['work'] }];
 
 // ── Where each piece lies in its picture: u from, v from, u to, v to ─
 const PLACE = {
   glove: { cloth: [0.004, 0.004, 0.640, 0.640], back: [0.665, 0.01, 0.995, 0.34], finger: [0.665, 0.37, 0.845, 0.55], ring: [0, 0.665, 1, 0.725], cowl: [0, 0.745, 1, 0.835] },
   boot: { upper: [0, 0.005, 1, 0.40], toe: [0, 0.42, 1, 0.53], sole: [0, 0.55, 1, 0.68], ring: [0, 0.70, 1, 0.74], cowl: [0, 0.755, 1, 0.815], heel: [0.01, 0.835, 0.31, 0.995], instep: [0.34, 0.835, 0.54, 0.995], tread: [0.58, 0.835, 0.98, 0.995] },
 };
+{ const { upper, toe, sole, heel, tread } = PLACE.boot; PLACE.work_boot = { upper, toe, sole, collar: [0, 0.70, 1, 0.76], lace: [0, 0.78, 1, 0.815], heel, tread }; PLACE.work_glove = PLACE.glove; }
 /** Plates lie in the picture by their own measure, -1 to 1; a little is left round them. */
 const ROOM = 1.05;
 /** What is worn of the fine shape the paint is made on: the rows of each piece and every how manieth point round, and the triangles a hand's
@@ -38,6 +41,7 @@ const WORN = {
   glove: { cloth: 1500, back: [[0, 1, 3, 5, 7], 2], finger: [[0, 1, 3], 2], ring: [[0, 2, 3, 7, 8, 9], 2], cowl: [[0, 1, 4, 6], 2] },
   boot: { upper: [[0, 2, 4, 6, 8, 10, 12, 14, 15, 16, 17, 18, 19, 20, 22, 24, 26, 28, 30], 2], toe: [[0, 1, 3, 5, 7, 9, 11, 12], 2], heel: [[0, 1, 3, 5, 7, 9, 11], 2], instep: [[0, 1, 3, 5, 7], 2], sole: [[0, 1, 2, 4, 5, 7, 8, 10], 2], tread: [[0, 2], 2], ring: [[0, 2, 3, 7, 8, 9], 2], cowl: [[0, 1, 4, 6], 2] },
 };
+{ const { upper, toe, sole, tread } = WORN.boot; WORN.work_glove = WORN.glove; WORN.work_boot = { upper: [upper[0].filter((r) => r !== 15 && r !== 17), upper[1]], toe, heel: [[0, 1, 3, 6, 9, 11], 2], sole, tread, collar: [[0, 1, 2, 3, 4, 5, 6], 2], lace: [[0, 1, 2, 3], 1] }; }
 const PLATES = ['back', 'finger', 'heel', 'instep', 'tread'];
 
 /** The place on a body's skin nearest to `p`, as shares of three base vertices. */
@@ -81,11 +85,11 @@ function make(which) {
   const src = suit.source(), { X, shared, vt } = src, shape = M[which](src), place = PLACE[which], L = M.limb(src);
   const g = G.sewing(X), { points, faces, point, draw, sew } = g, byName = (n, side) => body.unorm16([[shared.jointIndex.get(`${n}.${side > 0 ? 'L' : 'R'}`), 1]]);
   const put = (part, [x, y]) => { const [u0, v0, u1, v1] = place[part], s = PLATES.includes(part) ? [(x / ROOM + 1) / 2, (y / ROOM + 1) / 2] : [x, y]; return [u0 + (u1 - u0) * s[0], v0 + (v1 - v0) * s[1]]; };
-  const regions = which === 'glove' ? ['hands', 'forearms'] : ['feet', 'shins'], cloth = [];
+  const hand = which.endsWith('glove'), regions = hand ? ['hands', 'forearms'] : ['feet', 'shins'], cloth = [];
   for (const side of [1, -1]) {
     const tris = L.tris(L.quads(regions, side)), turn = (p) => [p[0] * side, p[1], p[2]];
     // (A finger's plates hang on that finger's skin; everything else on the whole foot, or on the hand without its fingers.)
-    const skin = [...new Set(tris.flat())].filter((v) => which === 'boot' || !L.bone(v).startsWith('finger')), hung = smoothly(X, skin, which === 'boot' ? 0.030 : 0.018);
+    const skin = [...new Set(tris.flat())].filter((v) => !hand || !L.bone(v).startsWith('finger')), hung = smoothly(X, skin, hand ? 0.018 : 0.030);
     for (const fine of shape.pieces) {
       const piece = thinned(fine, ...WORN[which][fine.part]);
       const held = piece.stiff && (piece.stiff.joint ? byName(piece.stiff.joint, side) : G.jointsOf(shared, nearest(X, tris, turn(piece.stiff.near))));
@@ -117,9 +121,77 @@ function make(which) {
 
 // ── The picture ─────────────────────────────────────────────────────
 const RUBBER = { c: [0.020, 0.021, 0.023], coat: 0.25, rough: 0.5, back: 0.04 };
+const THREAD = { c: [0.46, 0.33, 0.16], coat: 0.1, rough: 0.7, back: 0.04 };
+const BUCK = { c: [0.300, 0.165, 0.062], coat: 0.10, rough: 0.68, back: 0.04 };
+const CANVAS = { c: [0.072, 0.084, 0.100], coat: 0.05, rough: 0.85, back: 0.04 };
 const SOFT = { c: [0.034, 0.036, 0.041], coat: 0.30, rough: 0.5, back: 0.04 };
 
+/** Leather at a place of the picture: `hide(m, k)` is `m` with its grain, its clouds and its rubbed places, `sewn(m, d, along)` with a seam
+ *  `d` metres off: a line pressed in, and stitches 3.4 mm long in it, `along` metres from where it begins. */
+function leatherAt(u, v) {
+  const cloud = noise(u * 7, v * 9) * 0.55 + noise(u * 31, v * 37) * 0.45 - 0.5, grain = noise(u * 420, v * 420) * 0.6 + noise(u * 190, v * 230) * 0.4 - 0.5, rub = H.smooth((noise(u * 23 + 5, v * 61) - 0.62) / 0.2);
+  const hide = (m, k) => { const n = tone(m, 1 + 0.34 * cloud * k + 0.26 * grain); return { ...n, c: n.c.map((c, i) => c * (1 + 0.22 * rub * k * [1, 0.9, 0.7][i])), rough: H.clamp(m.rough + 0.14 * grain + 0.10 * cloud, 0.05, 1) }; };
+  const sewn = (m, d, along) => mix(tone(m, 1 - 0.45 * near(d, 0.0009, 0.0008)), THREAD, 0.9 * near(d, 0.00045, 0.0003) * near((((along / 0.0034) % 1) + 1) % 1 - 0.5, 0.33, 0.08));
+  return { hide, sewn, grain, cloud };
+}
+
+/** Oiled brown leather with its seams sewn in pale thread, over a black rubber sole. `made.shape` says where the eyelets are. */
+function leather(made) {
+  const place = PLACE.work_boot, half = Object.fromEntries(made.shape.pieces.filter((p) => p.half).map((p) => [p.part, p.half])), { eyelets, laced, toes } = made.shape;
+  const HIDE = { c: [0.150, 0.068, 0.028], coat: 0.30, rough: 0.46, back: 0.04 }, SOFTER = { c: [0.062, 0.032, 0.017], coat: 0.15, rough: 0.62, back: 0.04 };
+  const CORD = { c: [0.34, 0.22, 0.075], coat: 0.05, rough: 0.8, back: 0.04 }, BRASS = { c: [0.42, 0.28, 0.10], coat: 1, rough: 0.28, back: 0.5 }, ROUND_M = 0.26;
+  return (u, v) => {
+    const [part, at] = Object.entries(place).find(([, [a, b, c, d]]) => u >= a - 0.006 && u <= c + 0.006 && v >= b - 0.006 && v <= d + 0.006) || [];
+    if (!part) return SOFTER;
+    const x = (u - at[0]) / (at[2] - at[0]), y = (v - at[1]) / (at[3] - at[1]);
+    const { hide, sewn, grain } = leatherAt(u, v);
+    if (part === 'lace') return tone(CORD, (0.72 + 0.28 * Math.sin(x * 62 + y * 12.566) * Math.sin(y * 25.13)) * (1 + 0.3 * grain));
+    if (part === 'collar') { const r = y * 6; return sewn(hide(SOFTER, 0.5), (r - 4.75) * 0.013, x * ROUND_M); }
+    if (part === 'upper') {
+      const off = Math.min(Math.abs(x), Math.abs(1 - x)) * ROUND_M, end = (y - laced) * 0.24, on = Math.hypot(Math.max(off, 0), Math.max(end, 0) * 1.2);
+      let m = hide(HIDE, 1);
+      // Where the foot bends the leather has folds across it.
+      const bend = near(y - (toes[0] + toes[1]) / 2, (toes[1] - toes[0]) * 0.32, 0.05) * near(off, 0.060, 0.03);
+      m = tone(m, 1 - 0.34 * bend * H.smooth((Math.sin(y * 300 + 9 * noise(x * 14 + 3, y * 30)) - 0.35) / 0.5));
+      // The flaps the eyelets are in, with their edge over the tongue.
+      m = sewn(sewn(m, on - 0.0300, y * 0.3 + x * ROUND_M), on - 0.0325, y * 0.3 + x * ROUND_M);
+      m = sewn(m, on - 0.0135, y * 0.3);
+      m = mix(m, hide(SOFTER, 0.6), H.smooth((0.0105 - on) / 0.0006));
+      m = tone(m, 1 - 0.6 * near(on - 0.0103, 0.0006, 0.0010));
+      // A seam up each side and one behind.
+      const side = Math.abs(Math.min(x, 1 - x) - 0.30) * ROUND_M, low = H.smooth((0.62 - y) / 0.02);
+      if (low > 0) m = mix(m, sewn(sewn(m, side - 0.0013, y * 0.3), side + 0.0013, y * 0.3), low);
+      for (const e of eyelets) {
+        const dx = ((x - e.x) % 1 + 1.5) % 1 - 0.5, d = Math.hypot(dx * e.wide, (y - e.y) * e.tall);
+        if (d < 0.008) m = mix(mix(m, BRASS, near(d, 0.0036, 0.0003)), PAINT.gap, near(d, 0.0017, 0.0003));
+      }
+      return m;
+    }
+    if (part === 'toe') {
+      const r = y * 12, m = mix(hide(HIDE, 1.3), PAINT.gap, 0.8 * H.smooth((1.1 - r) / 0.5));
+      return sewn(sewn(m, (r - 3.45) * 0.0062, x * ROUND_M), (r - 3.85) * 0.0062, x * ROUND_M);
+    }
+    if (part === 'sole') {
+      const r = y * 10, welt = tone(HIDE, 0.62 + 0.2 * grain);
+      let m = mix(welt, tone(RUBBER, 1.15 + 0.5 * grain), H.smooth((r - 2.75) / 0.12));
+      m = mix(m, THREAD, 0.9 * near(r - 0.85, 0.28, 0.1) * near(((x * 150) % 1) - 0.5, 0.33, 0.08));
+      m = mix(m, PAINT.gap, 0.8 * near(r - 2.85, 0.10, 0.1));
+      return mix(m, PAINT.gap, 0.8 * near(((x * 46) % 1) - 0.5, 0.13, 0.05) * H.smooth((r - 7.3) / 0.2));
+    }
+    const [a, b] = [(x * 2 - 1) * ROOM, (y * 2 - 1) * ROOM], h = half[part];
+    if (part === 'tread') {
+      const bar = near((((a * h[0] * 1000) / 11 - Math.abs(b) * 1.1) % 1 + 1) % 1 - 0.5, 0.30, 0.05);
+      return tone(RUBBER, 0.45 + 0.75 * bar + 0.3 * grain);
+    }
+    // The cup round the heel: how far a place of it is from its edge.
+    const [ax, by] = [Math.abs(a) ** 4, Math.abs(b) ** 4], edge = (1 - (ax + by) ** 0.25) * ((ax * h[0] + by * h[1]) / (ax + by || 1)), along = Math.atan2(b, a) * 0.055;
+    const m = mix(hide(HIDE, 1.2), PAINT.gap, 0.8 * H.smooth((-0.0005 - edge) / 0.0003));
+    return sewn(sewn(m, edge - 0.0042, along), edge - 0.0068, along);
+  };
+}
+
 function painter(which, made) {
+  if (which === 'work_boot') return leather(made);
   const place = PLACE[which], half = Object.fromEntries(made.shape.pieces.filter((p) => p.half).map((p) => [p.part, p.half]));
   // What lies at each texel of the glove's cloth: where on the hand it is, for the paint to ask.
   const map = new Array(made.cloth.length ? SIZE * SIZE : 0);
@@ -138,6 +210,22 @@ function painter(which, made) {
     const [part, at] = Object.entries(place).find(([, [a, b, c, d]]) => u >= a - 0.006 && u <= c + 0.006 && v >= b - 0.006 && v <= d + 0.006) || [];
     if (!part) return PAINT.cloth;
     const x = (u - at[0]) / (at[2] - at[0]), y = (v - at[1]) / (at[3] - at[1]);
+    if (which === 'work_glove') {
+      // A canvas back and cuff; leather on the palm, the thumb, the fingertips and across the knuckles, dark where it is used most.
+      const { hide, sewn, grain } = leatherAt(u, v), thread = 0.72 + 0.28 * Math.sin(u * SIZE * 1.1) * Math.sin(v * SIZE * 1.1), canvas = tone(CANVAS, thread * (1 + 0.25 * grain + 0.25 * spread));
+      if (part === 'ring') return sewn(sewn(hide(BUCK, 0.6), (y - 0.38) * 0.018, x * 0.2), (y - 0.68) * 0.018, x * 0.2);
+      if (part === 'cowl') return sewn(sewn(mix(canvas, hide(BUCK, 0.6), H.smooth((0.17 - y) / 0.01)), (y - 0.13) * 0.055, x * 0.24), (y - 0.10) * 0.055, x * 0.24);
+      const t = map[Math.min(Math.floor(v * SIZE), SIZE - 1) * SIZE + Math.min(Math.floor(u * SIZE), SIZE - 1)];
+      if (!t) return canvas;
+      const a = made.shape.about(t.p, t.n), on = a.d < 0.016 && a.high < -0.02, under = (on ? -a.side : -a.back) + 0.05, along = a.k + a.t;
+      // How far inside the leather a place is, metres: under the hand, past a finger's last joint, on the knuckles.
+      const inside = a.f === 0 && on ? 0.01 : Math.max(under * 0.010, on ? (along - 1.75) * a.long : -1, a.f > 0 ? 0.011 - Math.abs(a.high + 0.082) : -1);
+      const skin = hide(tone(BUCK, 1 - 0.45 * H.smooth((under - 0.25) / 0.3) * (0.35 + 1.1 * noise(u * 19, v * 19))), 1);
+      let m = mix(canvas, skin, H.smooth((inside + 0.0003) / 0.0006));
+      m = tone(m, 1 - 0.45 * near(inside + 0.0006, 0.0003, 0.0009));
+      if (a.f > 0 || !on) m = sewn(m, inside - 0.0024, t.p[0] + t.p[2]);
+      return m;
+    }
     if (part === 'ring') {
       let m = worn(PAINT.metal, 0.7);
       m = mix(m, PAINT.gap, near(y - 0.5, 0.06, 0.03));
@@ -203,13 +291,13 @@ function painter(which, made) {
 
 // ── The files ───────────────────────────────────────────────────────
 const ron = (rows) => `// GENERATED by scripts/gen-gloves-boots.js: never edit by hand, change the converter and run it again
-// (docs/design/bodies-from-bones.md, "Gloves and boots"). The sealed suit's gloves and boots, each a garment like those of garments.ron.
+// (docs/design/bodies-from-bones.md, "Gloves and boots"). The sealed suit's gloves and boots, and leather ones for work, each a garment like those of garments.ron.
 (
     garments: [
 ${rows.join('')}    ],
 )
 `;
-const note = (files, made) => `# The sealed suit's gloves and boots
+const note = (files, made) => `# The sealed suit's gloves and boots, and work gloves and work boots
 
 GENERATED by \`scripts/gen-gloves-boots.js\` (\`scripts/lib/limb-shape.js\`). Our own shape and paint, bound to MakeHuman's base mesh (CC0).
 ${made.map((m) => `- ${m.id}: ${m.points} bound points, ${m.drawn} vertices, ${m.triangles} triangles; picture ${SIZE} (colour ${m.psnr.colour} dB, coat ${m.psnr.normal} dB).`).join('\n')}
@@ -219,10 +307,10 @@ ${files.map(([r, b]) => `- \`${r}\` \`${G.sha256(b)}\``).join('\n')}
 
 function makeAll() {
   const files = [], made = [], rows = [];
-  for (const { id, kind, shape, covers } of GARMENTS) {
+  for (const { id, kind, shape, covers, tags } of GARMENTS) {
     const part = make(shape), { colour, coat } = G.picture(painter(shape, part), SIZE), { dds, psnr } = texture.encodeHalves(colour, coat, SIZE, false);
     files.push([`${DIR}/${id}.bin`, G.bin(part)], [`${DIR}/${id}.dds`, dds]);
-    rows.push(G.row({ id, kind, dir: DIR, size: SIZE, colour: G.meanColour(part, colour, SIZE), covers }));
+    rows.push(G.row({ id, kind, dir: DIR, size: SIZE, colour: G.meanColour(part, colour, SIZE), covers, tags }));
     made.push({ id, points: part.points.length, drawn: part.drawn.length, triangles: part.faces.length, hidden: part.hidden.length, psnr });
   }
   files.push([RON, Buffer.from(ron(rows))]);

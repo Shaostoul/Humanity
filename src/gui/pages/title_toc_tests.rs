@@ -226,7 +226,8 @@ fn with_the_corners_the_title_is_the_four_realms_in_their_corners() {
     assert!((bl.top() - br.top()).abs() < 1.0, "the bottom two level: {bl:?} {br:?}");
     // A press on the bottom left's heading opens its own page, never a submenu.
     let play = menu.realms.iter().find(|r| r.corner == Corner::BottomLeft).expect("a realm in the bottom left");
-    let own = play.groups.iter().flat_map(|g| g.items.iter()).find(|b| b.id == play.page).expect("its own page").page;
+    // In none of its groups since 2026-12-31: the Game page is its corner's alone.
+    let own = play.corner_page().or_else(|| play.groups.iter().flat_map(|g| g.items.iter()).find(|b| b.id == play.page)).expect("its own page").page;
     tap(&ctx, &theme, &mut state, tall, bl.center());
     assert_eq!((state.shell.active_page, state.shell.nav.realm.clone()), (own, None), "its heading opens its own page");
     // A press on a page opens it.

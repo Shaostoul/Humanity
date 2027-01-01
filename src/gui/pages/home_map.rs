@@ -1,5 +1,5 @@
 //! WHERE YOU LIVE, the map (2026-12-23; docs/design/ship-homes-and-logistics.md section 10): the
-//! ring's homes on Your home, where a person picks which one is theirs.
+//! ring's homes on the Home page, where a person picks which one is theirs.
 //!
 //! The operator, 2026-12-23: "Let's make every plot assignable." In the world a home is chosen on
 //! the map on the town square's floor; this is the same choice on a page, for anyone who cannot or

@@ -1319,6 +1319,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             log::info!("Showcase: {verb} -> {on}");
         }
     }
+    // {"skin_smoothness":"2"}: times the points of data/characters/finer.ron, "auto" is Settings.
+    if let Some(t) = grab("skin_smoothness") {
+        state.animation.smooth_pin = t.trim().parse::<f32>().ok().map(|v| v.clamp(0.0, crate::config::SKIN_SMOOTHNESS_MAX));
+        log::info!("Showcase: skin_smoothness -> {:?}", state.animation.smooth_pin);
+    }
     // {"single_hairs":"off"}: a level's id pins it, "auto" is Settings (engine/single_hairs.rs).
     if let Some(t) = grab("single_hairs") {
         log::info!("Showcase: single_hairs -> {t}");
@@ -1638,7 +1643,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(which) = grab("dev_home") {
         state.gui_state.homes.dev_home = Some(which == "own");
     }
-    // {"home_look":"mine"}, "example", "back" or "post" (2026-12-25): the buttons of the Your home page's Show
+    // {"home_look":"mine"}, "example", "back" or "post" (2026-12-25): the buttons of the Home page's Show
     // your home card (gui/home_look.rs); "walk:<id>" is Walk through on that item of the Files page's list.
     // Permanent dev tooling.
     if let Some(what) = grab("home_look") {
@@ -5849,8 +5854,8 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
         "copresence_active": state.gui_state.world_people.copresence_active,
         "home_plot": home_plot,
         "ship_plots": ship_plots,
-        // Where the home's own things stand (Respawn point, hologram, showroom stage, animals,
-        // plants): the --plots judge checks each is on the game's plot (home_plot.rs).
+        // Where the home's own things stand (Respawn point, hologram, animals, plants): the --plots
+        // judge checks each is on the game's plot (home_plot.rs).
         "home_things": crate::engine::home_plot::home_things_json(state),
         // Where the player may wake, where the last respawn woke them, the floor stood on and the
         // room the HUD names (game-setting-and-intro.md rung 2): what verify-respawn judges.
@@ -7443,7 +7448,7 @@ mod home_session_ipc_tests {
         let mut gs = GuiState::default();
         gs.profile.profile_public_key = me.clone();
         gs.servers.server_url = server.clone();
-        gs.player.launcher_last_world = format!("server:{}", crate::gui::pages::showroom::CONNECTED_SERVER_ID);
+        gs.player.launcher_last_world = format!("server:{}", crate::gui::pages::game::servers::CONNECTED_SERVER_ID);
         gs.player.save_slot = slot.clone();
         gs.build.ship_structure = Some(ship);
         gs.world.vitals.satiation = 70.0;

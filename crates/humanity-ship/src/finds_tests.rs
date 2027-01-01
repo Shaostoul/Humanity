@@ -268,6 +268,14 @@ fn the_search_finds_by_name_kind_and_place_best_first() {
     assert!(shown.iter().any(|f| f.kind == FindKind::Store) && shown.iter().any(|f| f.kind == FindKind::Thing), "the hatches and the stores both show");
     assert!(search(&l, "mushroom commons", None, MOST_RESULTS).iter().all(|f| f.name.to_lowercase().contains("mushroom")), "both words are needed");
     assert!(search(&l, "  ", None, MOST_RESULTS).is_empty());
+    // Accents aside, and no two rows that read the same (GitHub 131 and 118, 2026-12-31).
+    let ids = |q: &str| search(&l, q, None, 50).into_iter().map(|f| f.id.clone()).collect::<Vec<_>>();
+    assert!(!ids("cafe").is_empty() && ids("cafe") == ids("Café"), "{:?} and {:?}", ids("cafe"), ids("Café"));
+    for q in ["measuring rod", "lift"] {
+        let rows: Vec<_> = search(&l, q, None, 50).into_iter().map(|f| (f.name.as_str(), f.place.as_str())).collect();
+        let different: std::collections::HashSet<_> = rows.iter().collect();
+        assert!(!rows.is_empty() && different.len() == rows.len(), "'{q}': {rows:?}");
+    }
     assert!(search(&l, "e", None, 3).len() <= 3);
 }
 

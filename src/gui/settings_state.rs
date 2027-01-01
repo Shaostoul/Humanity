@@ -386,6 +386,8 @@ pub struct SettingsState {
     pub townspeople: String,
     /// Single hairs up close: a level's id (data/characters/hair.ron `single`).
     pub single_hairs: String,
+    /// How smooth bare skin is up close: times the points of data/characters/finer.ron, 0 the body as made.
+    pub skin_smoothness: f32,
     /// The whole picture's look: a row of data/looks.ron, or empty for the picture as it is.
     pub look: String,
     /// A line round the thing the use key would work on.
@@ -675,6 +677,7 @@ impl Default for SettingsState {
             effects: crate::renderer::effect_levels::DEFAULT_LEVEL.to_string(),
             townspeople: humanity_ship::town_life::DEFAULT_LEVEL.to_string(),
             single_hairs: humanity_core::hair_recipe::DEFAULT_SINGLE.to_string(),
+            skin_smoothness: 1.0,
             look: String::new(),
             outlines: true,
             label_reach: LabelReach::default(),

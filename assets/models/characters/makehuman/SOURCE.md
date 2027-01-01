@@ -15,6 +15,9 @@ section C: "These assets have been released under CC0 1.0 Universal."; `default.
 reads the data files' formats itself. Finding:
 `docs/reference/findings/2026-11-08-character-assets.md` (with its 2026-11-09 addendum).
 
+Not CC0: the files named in MHR-SOURCE.md. Their shape is derived from MHR (Copyright (c) Meta Platforms, Inc.
+and affiliates) and they are under the Apache License 2.0 (MHR-LICENSE.txt).
+
 ## Source
 
 - Repository: https://github.com/makehumancommunity/makehuman
@@ -56,6 +59,14 @@ reads the data files' formats itself. Finding:
   - `targets/macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions.target` `c0a95b13bd0d2a78b025da7502f7b5653f917904`
   - `targets/macrodetails/proportions/male-young-averagemuscle-averageweight-uncommonproportions.target` `4adadda4ad9c78086f309a47e2ece30670097a8c`
 
+## The figure
+
+Every point then goes where the figure "mhr" puts it: one movement a point, HumanityOS's own lists, made by
+fitting MakeHuman's points to a better figure's surface (`scripts/body/README.md`, with that figure's source and licence).
+
+- `scripts/body/moves/mhr-female.bin` `b57f92bc981793c5a7d0614b728510d7315197f8af648d83836e3c89d3d212eb`
+- `scripts/body/moves/mhr-male.bin` `8dfccbf85e9d7e6c5f8b8d048bf18a20de13ca7dd625203a6c8d149add9a42f7`
+
 ## What was made
 
 - `makehuman_female`: 15479 vertices, 27860 triangles, 56 joints, 15 shape targets, 1.590 m tall
@@ -67,10 +78,10 @@ reads the data files' formats itself. Finding:
 `node scripts/gen-makehuman-body.js --check` compares the files with these when the sources are
 not on the machine.
 
-- `makehuman_female.gltf` `614a89ea350e52f82598bae29fda823f0ee8e2602c10abb60076c2b2d3e29276`
-- `makehuman_female.bin` `396490d62b23bf1c568ed7efe1fb8a3d152c3d35b6ac3b83471ed7e6ac1c302e`
-- `makehuman_female.base.bin` `f0fde90c024955c83bc00b6c6745b13d9002ad31f237a0bee34b06df9de506e8`
-- `makehuman_male.gltf` `f642e2160827a7cd957c0836210ff9e494b002a54e75e1c54d6b636b20bc12f2`
-- `makehuman_male.bin` `5cb0fde671a7a9d92a32f349638d0aba5805af9a04e232a457739c77e237758e`
-- `makehuman_male.base.bin` `3d0ac43c7db8f4d0827ba6ee9e8117e71c4a35c12f2e3d9ad4ca1d195155269f`
+- `makehuman_female.gltf` `8150c2ed039ee585f84936599410d73b367e32b3ef4dbb6ebe753a450f23efc2`
+- `makehuman_female.bin` `9d19eb48cb43ccbfd329ef76947af3d4ea36dcf547842793085ced92b51857ec`
+- `makehuman_female.base.bin` `e2a1ce1381f270d9d5632397e64a7510c0299c0c4d447a02ebcc5387448f803f`
+- `makehuman_male.gltf` `986fb5431e51d8504f0231fed5102b86d80b43cc414658d7b00560cf281c124b`
+- `makehuman_male.bin` `aca03d81224412bf99fcf2f69b9473bb40a9a85560faae2928c7a19daa344f7b`
+- `makehuman_male.base.bin` `12a288fd793cb2b46dcd2666da5c950bece93cd8c8f58fadab6cd45d24d2aa89`
 - `makehuman_base.bin` `e54ed678e7d4cc27132aeafe18b9837d05a2820c0f166dca3bb32bf4dd9bd887`

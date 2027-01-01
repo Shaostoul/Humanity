@@ -29,6 +29,9 @@ pub mod drawing;
 pub mod drop_down;
 // The settings a page draws, by name, for the Settings page's search (2026-12-24).
 pub mod named_rows;
+// What a page's "Find a setting" is made of: how well a name is meant, a result's row, the ring round what was
+// gone to (2026-12-25): Settings and Server settings.
+pub mod finder;
 // Every window fits the visible area: a phone's, above its keyboard (2026-11-23).
 pub mod window_fit;
 // A finger's controls on a phone: the small button, text boxes and short buttons at the touch
@@ -84,8 +87,20 @@ pub mod coin_facts;
 // A library shelf (2026-10-19): the toolbar, the Grid and its tiles, the List, and the details panel
 // the Apps page's parts share.
 pub mod shelf;
-// One long list under headings that never leave it, like a table of contents (2026-12-24): the Apps page.
+// One long list under headings that never leave it, like a table of contents (2026-12-24): the Apps page,
+// Server settings.
 pub mod contents_list;
+/// A switch that says in words what it does now.
+pub mod said_switch;
+/// A row that says how something stands, with the one button that goes there.
+pub mod said_row;
+/// A press that asks first, and says what is lost.
+pub mod ask_first;
+/// What only an expert touches, folded away behind a row that says when it is needed.
+pub mod experts;
+/// Save, "Put back as it was", and "Everything saved".
+pub mod save_row;
+pub use said_switch::said_switch;
 // Cards that use the width (2026-10-30): a grid of cards in rows that fill the window, and a card's
 // parts (a status pill, a have-of-need gauge, a fold for the long words). The Home page first.
 pub mod cards;
@@ -119,6 +134,7 @@ pub mod waveform;
 // Panes side by side or stacked, each a card, with handles to drag between them (2026-10-19): the
 // Media page's list, viewer and details.
 pub mod panes;
+pub mod press_tiles;
 // One column at a time where a page's columns do not fit side by side (2026-12-07, a phone upright):
 // Crafting, Studio and the Solar System map.
 pub mod one_pane;
@@ -412,12 +428,13 @@ pub fn tinted_section(
 /// inside the Admin section of Server Settings). Pulls font + color from
 /// theme tokens so restyling propagates everywhere.
 pub fn subsection_label(ui: &mut Ui, theme: &Theme, text: &str) {
-    ui.label(
+    let words = ui.label(
         RichText::new(text)
             .size(theme.font_size_body)
             .color(theme.text_primary())
             .strong(),
     );
+    finder::note(ui, text, words.rect);
     ui.add_space(theme.spacing_xs);
 }
 
@@ -1169,7 +1186,7 @@ pub fn custom_slider_capped(
 /// button. The theme keeps it at `bg_card` so those boxes stay flat and dark
 /// like the house `custom_checkbox`, which on the near-black panels made the
 /// rail invisible: an egui slider drew as a lone hollow circle that read as a
-/// radio button (Cloud dev, Governance, Studio, Construction, found in the
+/// radio button (Cloud dev, Votes, Studio, Construction, found in the
 /// 2026-09-27 snapshot review). Scoping the change to the slider is the only
 /// way to fix the rail without restyling 90-odd checkboxes and radios.
 ///
@@ -1237,7 +1254,8 @@ pub fn custom_checkbox(ui: &mut Ui, theme: &Theme, value: &mut bool) -> bool {
             // (operator: "the outline of the setting is also black or very dark
             // gray, hard to read"). A faint fill lifts it off the background too.
             painter.rect_filled(rect, rounding, theme.bg_tertiary());
-            painter.rect_stroke(rect, rounding, Stroke::new(1.5_f32, theme.text_muted()), egui::epaint::StrokeKind::Outside);
+            // Inside, so an empty box is as big as a ticked one, and nothing cuts its side off at the edge of a pane.
+            painter.rect_stroke(rect, rounding, Stroke::new(1.5_f32, theme.text_muted()), egui::epaint::StrokeKind::Inside);
         }
     }
 
@@ -1671,7 +1689,12 @@ pub fn expandable_row_id(
     if let Some(open) = force {
         state.set_open(open);
     }
-    state.show_header(ui, |ui| header(ui)).body(|ui| body(ui));
+    match touch::target(ui.ctx()) {
+        Some(finger) => touch::opening_row(ui, state, finger, header, body),
+        None => {
+            state.show_header(ui, |ui| header(ui)).body(|ui| body(ui));
+        }
+    }
 }
 
 /// A fixed-width cell for an [`expandable_row`] header (or any aligned column row):
@@ -2250,12 +2273,13 @@ pub fn sidebar_dark_frame(theme: &Theme) -> egui::Frame {
 /// Section header with consistent styling across all pages.
 pub fn section_header(ui: &mut Ui, theme: &Theme, text: &str) {
     ui.add_space(theme.section_gap);
-    ui.label(
+    let words = ui.label(
         RichText::new(text)
             .size(theme.heading_size)
             .color(theme.text_primary())
             .strong(),
     );
+    finder::note(ui, text, words.rect);
     ui.add_space(theme.row_gap);
 }
 

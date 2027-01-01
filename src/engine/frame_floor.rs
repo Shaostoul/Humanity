@@ -189,6 +189,10 @@ fn lay(list: &mut Vec<RenderObject>, there: &std::ops::Range<usize>, in_order: b
 
 /// Every list of the home's, laid out from the eye's plate.
 pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
+    // The Characters screen's stage is no part of the ship, and all there is while it is open.
+    if f.showroom {
+        return crate::engine::showroom_stage::draw(state, f);
+    }
     let home = state.home_frame();
     if home.on.is_none() || !crate::engine::world_prep::drawn(state) {
         return;

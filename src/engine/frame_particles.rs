@@ -254,6 +254,7 @@ pub(crate) fn run(state: &mut EngineState) {
         }
         // Who stands on the town square's map, and what they hold down (engine/floor_map.rs).
         crate::engine::floor_map::tick(state, dt);
+        crate::engine::home_pillar::tick(state, dt);
         // A sandstorm blows past instead of falling (2026-12-26: until then it was a brown fog and nothing moved in it).
         let low = state.camera.surface_mode && state.gui_state.world.surface_altitude_m.is_some_and(|a| a < SAND_UP_TO_M);
         let sand = state.data_store.get::<std::sync::Mutex<Weather>>("weather").and_then(|m| m.lock().ok()).filter(|_| low).and_then(|w| sand_blows(&w, state.camera.up));

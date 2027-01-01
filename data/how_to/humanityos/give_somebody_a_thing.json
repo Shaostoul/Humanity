@@ -17,8 +17,8 @@
     {
       "id": "enter",
       "kind": "do",
-      "text": "Open the Avatar page, under Game, and enter the world of the server where the other person is.",
-      "detail": ["Pick the server under Choose who and where, then press Enter the world. What your character carries in one world does not come along into another, so give something you have there."],
+      "text": "Press Game in the menu, and go into the world of the server where the other person is.",
+      "detail": ["Press Continue if that server stands large at the top, or Play on its card. What your character carries in one world does not come along into another, so give something you have there."],
       "cites": ["giving", "design"]
     },
     {
@@ -172,7 +172,7 @@
       "note": "What is a thing stays in its world, and only the look goes along to a server."
     }
   ],
-  "review": { "status": "sourced", "hash": "c54c6763e8c27d0933a7d7ba3a3f58e25351482cc741558e493534cb0c3fdb30", "checked": "2026-12-26", "by": "written from the code (AI)", "person": null },
+  "review": { "status": "sourced", "hash": "adf275b5f2a8da6e22bd82722d297eb0ed475106a38cb4ff2436286a1a861c35", "checked": "2026-12-31", "by": "written from the code (AI)", "person": null },
   "written_by": "ai",
   "updated": "2026-12-31"
 }

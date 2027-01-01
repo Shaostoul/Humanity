@@ -45,6 +45,47 @@ Two skins over one recipe:
 NURBS: graphics cards draw triangles, and a smooth surface from blended shapes joins limbs without seams, which NURBS
 patches do badly. Lines stay in the recipe, where they are cheap to keep and to send.
 
+## The body people have, and how it is swapped (written 2027-01-01)
+
+Checked against the code 2027-01-01: `scripts/body/` (`README.md`, `fit.js`, `moves.js`), `scripts/gen-makehuman-body.js` (`PEOPLE`),
+`scripts/gen-makehuman-look.js`, `scripts/gen-makehuman-skins.js`, `scripts/lib/even-tip.js`.
+
+The operator, 2026-12-31: "The body definitely needs work or we need to find a better one." On 2027-01-01, with three bodies side by side
+in the game: "Let's go with MHR and plan for an upgrade if need be."
+
+**What a body is.** MakeHuman's 19,158 numbered points, and for the figure people have one movement for each of them
+(`scripts/body/moves/<name>-<female|male>.bin`, 115 KB). Everything else hangs on the numbers, not on the places: clothes, hair, the
+joints, sliders, the skin's pictures. So another figure needs no change in the game's code and none in the clothes' data.
+
+**Now: `mhr`.** Meta's Momentum Human Rig, at the build nearest to ours. It lies close to MakeHuman's own shape (5 to 6 mm from it on the
+average), with a smoother chest and waist. Chest, waist and hips: the woman (1.59 m) 79, 61 and 93 cm; the man (1.73 m) 92, 72 and 96.
+
+**The next candidate: `blender`.** The two realistic bodies of Blender Studio's Human Base Meshes (CC0), fitted and kept as the same kind
+of list. 88, 63 and 94 cm; 110, 82 and 96. What it does better: her chest is rounder and her waist clearer, both have fuller thighs and
+calves, and his chest, arms and legs show their muscles. It lies 12 mm (her) and 20 mm (him) from MakeHuman's shape: a sportier person.
+
+**To swap the body:**
+1. A new source: a reader for it in `scripts/body/sources.js` and a row in `fit.js`; then `node scripts/body/fit.js <name>`. Its licence
+   first: a dated finding (`docs/reference/findings/`), for a slider's far end as much as for the body itself, and its words in `SHAPE`
+   (`scripts/body/moves.js`), which the makers write into the files and their source notes. MHR's are Apache 2.0, not CC0
+   (`docs/reference/findings/2027-01-01-mhr-body-licence.md`): its two texts stay beside the files, and go when MHR goes.
+2. `node scripts/gen-makehuman-body.js --body <name> --out DIR` makes its game files without touching ours: look at them in a sandbox
+   beside today's, in swimwear at the least. Look before choosing.
+3. `PEOPLE` in `scripts/gen-makehuman-body.js`, then make again, in this order: `gen-makehuman-body.js`, `gen-makehuman-look.js` (the
+   chest past MakeHuman's largest is worked out on the figure), `gen-suit.js`, `gen-makehuman-skins.js` (the plain part of a skin ends at
+   places on the figure; 128 MB, so once, at the end). The other makers' `--check` says whether they change.
+4. Measure again: the sizes (`data/characters/sizes.ron`: what the tape reads, and a chest's far end), the chest's tip without and with
+   its sliders (`even-tip.js` is for the sliders; a source with a point of its own is smoothed in `finish.js`), folds and thin triangles
+   (`fit.js` prints them), cloth off the skin (the tests of `src/engine/animation_look_tests.rs`), the largest person's room.
+5. Hair and hats sit on the head, gloves and boots on hands and feet: these stay ours in every figure, so they need nothing.
+
+**Sliders to the other body.** Muscle, weight and proportions do not reach it: from MHR's woman to Blender's the points lie 12 mm apart on
+the average and the best setting still leaves 12; for the man 19 and 17. What does is five sliders of our own whose far end IS the other
+body: the way from one list to the other, cut into shoulders and chest, waist and belly, hips and seat, legs, and arms, each fading into
+the next, adding up to the whole. Needed: the five movements for each body in `makehuman_details.bin` (about 200 KB) and five rows in
+`details.ron` for the one body each belongs to (`bodies`, as the chest's rows have it); adults only; words by key. Clothes and bones
+follow by themselves. Not built.
+
 ## Photographed skin (rung 0, built 2026-12-24)
 
 Until now a person's skin was one flat colour, so a face had no lips, freckles, stubble or lines.
@@ -60,7 +101,9 @@ Until now a person's skin was one flat colour, so a face had no lips, freckles, 
   multiplied up with it; lids turned orange the same way. The converter now draws a dark picture's lighter parts nearer
   its middle, and its darker parts nearer the middle's hue (`evenLights`).
 - **Only what shows is a photograph.** From the collarbones to the knees the picture is one plain colour: the clothes are
-  over it.
+  over it. That colour is the face's. The photographed arms and lower legs beside it are brought to it as a whole
+  (`matchLimbs` in `scripts/lib/skin-texture.js`, 2027-01-01): on the light pictures the shins have as little as 0.57 of the
+  face's green, on the dark ones a man's arms are 1.7 times as light, so swimwear showed dark knees under plain thighs.
 - **A look names an age** (`young`, `middle`, `old`), `none` for one plain colour, or nothing for the wearer's default
   (`characters.ron`'s `dress`: players young or middle, others all three). It never names a picture, so a new skin needs
   no new words over the network.
@@ -86,8 +129,10 @@ what one notices:
 | A flat bald patch in the crown of the hair | The painted hair of a head without any stands 6 mm off the scalp, through most hairstyles | Under worn hair it lies on the scalp |
 | Bright torn triangles beside the nose and under the eyes | The contact shadow of `near_shade.wgsl` was left out on every triangle turned just away from the light | A flat turned a little past the light now asks what stands over it as its neighbours do; it only fades out 15 to 27 degrees past (2026-12-25; a first try faded it in as the surface turned to the light, and at noon the triangles were still there) |
 | White patches of sock on the ankles of jeans and leggings | A sock runs up inside the leg within 5 mm of the cloth, and nothing said which lies on top | Shoes lie under the clothes as the suit does: left out inside the leg, 3 to 15 mm under the cloth for the last 4 cm. Of 107 to 133 square centimetres of sock and shoe outside the women's trousers 2 to 11 are left, at the hem where the shoe's collar meets it |
+| Patches of jeans on a lab coat's thigh in every stride, khakis through a woman's T-shirt (2027-01-01) | Trousers were drawn whole under whatever was worn over them, and the two bend differently. A jumper's hem, folded in, was taken for closed because it looks at the trousers | Trousers lie under a top as shoes lie under trousers: left out deep inside it, drawn and laid deeper near its hem (`TROUSERS_UNDER` in `look.rs`), and a top's own edge is always open. Left: a strip at a coat's hem in a long stride and at any hem in a crouch. `no_trousers_come_through_a_top` |
 | A skirt torn open at the back | Each half of its vent went with its own leg: 13 to 23 cm open in a stride | Cloth round both legs goes with both of them within 6 cm of the middle (`both_legs` in `look.rs`, worked out when a garment is read, so for modded ones too). The vent stays as made, 2.4 cm |
 | A step down the front of a skirt, on somebody standing | Clothes are made on a body with its legs apart. Brought together, they squeezed the skirt's middle. And its front took four fifths of its bones from the hips, which went along when somebody put their weight on one leg: creases up to 94 degrees | Cloth round both legs is stored turned out by as much as standing turns it in (`Hang` in `look.rs`), so it hangs as tailored once the legs are straight down, and its middle goes with the cloth at both its sides (`BothLegs`). What is left, up to 37 degrees in the working drawing, are folds beside the slit at the back |
+| Shirt and trousers meet in steps on a body with nothing on (the operator's picture, 2026-12-30) | Each face of MakeHuman's mesh is painted in one colour, so the colours met along whole faces, up and down by 2.3 cm at the waist | An even line is laid through that edge on the mesh as made, and the triangles are cut along it, at the waist and round the neck (`seams.rs`). Only where nothing worn covers that edge (2027-01-01): under a collar it gave skin of the neck the painted shirt's colour |
 | Thighs through a skirt on a seat | The same: the front's middle stayed with the hips while the thighs went up, 12 cm through it | The middle goes with its sides: 1.3 cm in the working drawing, not looked at in the game yet |
 | Everybody looks cross | MakeHuman's face at rest has its brows drawn down to the nose and the corners of its mouth low | Two sliders rest off their middle (`rest` in `details.ron`, from `REST` in `scripts/gen-makehuman-look.js`): the brows half way up, the mouth's corners a third. The sliders still show 0 there and reach the same ends |
 | Spikes of cloth at the armpits | Clothes are made with the arms away from the body; a fighter's stance, elbows out and forward, pressed the cloth between them together | Mostly gone with the relaxed arms people stand with now: a small nick in the fold is left. Smoothing the clothes for that stance was tried and left out (2026-12-25): it takes sharp creases from 720 to 314 on the twelve outfits, held off the body so that nothing comes through, but close up one hardly sees a difference |
@@ -136,7 +181,7 @@ The operator: "We'll just have everyone wearing a skin tight spacesuit without a
 and under everything else. Nobody is ever drawn barer than in a swimsuit, in no page, picture or test, and a child is always in
 ordinary clothes. (Until 2026-12-29 the rule was: bare nowhere from the neck to the wrists and the ankles. The operator: "We're not
 making porn. A swim suit is acceptable attire. If we see the skin and it looks right then we know anything we put on top should
-look right too." The swimsuit is not built yet.)
+look right too." The swimwear: "Swimwear", below.)
 
 - **What it stands for:** a suit that presses with stretch cloth in place of air, which is real research (sources below).
   From the skin out: a soft knit with flat seams; pads where the body curves inward; the squeeze layer, a stretch net with
@@ -202,6 +247,124 @@ names looks that go on together ("Sealed suit"); the wardrobe lists them first. 
 close up, walking (the female body) and by lamplight; eight of them on the square cost about 1 ms a picture, less than eight people in
 clothes (2 ms and more). Not tried yet: the wardrobe's one press. Known: on the male body a few specks of the suit show at the helmet's
 collar from close by. Next: taking the helmet off by hand, and "no look yet" for newcomers.
+
+**Work gloves and work boots** (made 2026-12-31, drawn outside the game, not seen in it yet) come from the same two shapes and the same
+script. `work_boot` is the boot without its ring, its sleeve and its instep plate, with a padded collar round the opening and laces that
+cross from eyelet to eyelet; `work_glove` is the glove without its plates. Their paint (`leather`, `leatherAt`) is oiled brown leather
+over a black rubber sole, its seams sewn in pale thread, and a grey canvas back with leather on the palm, the thumb, the fingertips and
+across the knuckles. They are tagged `work`, so they are no part of the sealed suit. Like every glove and boot they hide all the skin
+their file lists, the end of the forearm and the shin inside them too. The sneakers are MakeHuman's white running shoes (`shoes05`).
+Every row of the wardrobe has a shape now.
+
+### Hats of our own (made 2026-12-31, drawn outside the game, not seen in it yet)
+
+A cloth cap and a hard hat: `scripts/gen-hats.js`, shapes in `scripts/lib/hat-shape.js`, rows in `data/characters/hats.ron`. Both stand off a
+smooth dome, a fit of twelve waves through the head as it is (0.8 mm off it on average), so no ear or brow shows through. The cap has six
+panels with sewn seams, eyelets, a button, a band inside and a peak bent like a tile; the hard hat three ribs, a brim all round and the
+black band that carries it. They hang on twelve points of the head, so they grow with it every way.
+
+**Hair under them is pressed flat** (tag `crown`, `hair::Crown`): the hat's own points say how low its edge comes at each turn, and over that
+edge hair lies at most `hat_mm` (`hair.ron`) off the head, without its curl; past it, it is free again. That goes for hair of ours, for
+MakeHuman's ready-made styles and for people far off. The two fedoras have no such tag: hair goes through them as before.
+
+### A backpack (made 2026-12-31, drawn outside the game, not seen in it yet)
+
+A canvas backpack for the `back` slot: `scripts/gen-pack.js`, its shape in `scripts/lib/pack-shape.js`, its row in `data/characters/packs.ron`.
+A sack with rounded corners that is fuller below and sags a little, a leather bottom, netting over a soft pad on the side that faces the
+back, a lid bound in leather, a pocket, two leather straps drawn taut over lid and pocket with brass buckles, and a loop to carry it by.
+5,264 points, 10,328 triangles, one picture of 1024.
+
+- **The shoulder straps** are a string drawn taut round the trunk (a line pulled straight again and again and pushed out of the body each
+  time), padded to below the chest and webbing from there to the bottom corner. Each place of a strap hangs on the skin under it, never on
+  an arm; the sack goes with the chest as one piece, and the straps' ends with the sack.
+- **Laid over what is worn** (kind `Pack`, `look::carry`): points that hang on the same place move in or out together until the lowest of
+  them lies 1.5 mm over the cloth, or over the skin where there is none; a place more than 2 cm off is stretched free and only follows its
+  neighbours. So it lies as well over a jacket as over a swimsuit. People far off wear it as it is sewn, 13 mm off the skin.
+- It holds nothing by itself: what somebody carries is the inventory's. Long hair falls between it and the back.
+
+### Sizes by number (written 2026-12-31, not seen in the app yet)
+
+The sliders of Edit look that stand for a size read it: "67 cm" beside the waist, "28C" beside the chest. Drag the number, or press it and
+type one (70, 70 cm, 28 in; 34D, or only D), and the body goes there, as near as the slider reaches.
+
+- **Measured, not looked up** (`crates/humanity-animation/src/sizes.rs`): a plane through the body as the sliders shape it, and the shortest
+  way round what it cuts, as a tape pulled tight runs over hollows. Limbs across their bone, the trunk level, lengths from joint to joint.
+  The engine measures while the page is open and the look changes (`publish_my_sizes`).
+- **Where the tape lies is data** (`data/characters/sizes.ron`): one line for each slider. Under the bust it reads the ribs, whatever hangs over
+  them (`without`).
+- **The chest's letters** are how much more it reads round the bust than under it, an inch a letter in the US and 2 cm by EN 13402-3 in
+  Europe; each way of counting is a row, the first is shown and the next is in the hint. By the engine's own tape the woman's body
+  is a 28DD (70A) as made and a 28H (70D) at the first slider's end.
+- **Up to an S** ("Breast size, larger still", `breast_larger`; the operator, 2026-12-28): MakeHuman's own movement made longer folds over and
+  spreads to the waist, so from its end on the shape is worked out (`scripts/lib/chest-shape.js`): grown skin with a weight in it, at rest on
+  the ribs, both sides alike. Typing "28S" moves the first slider to its end and this one on from there. A slider that `hangs` folds on
+  purpose, so the fold guard (`unfold_details`) leaves its movement alone and minds only the others. After a new base body it is worked out again.
+- **For adults only** (`grown_ups`): who looks younger (`player_look::grown_up`) has no chest sliders on the page, and a look that carries them
+  all the same is drawn without them.
+
+### A lab coat (made 2026-12-31, seen in the game 2027-01-01)
+
+White cotton to the middle of the thigh: `scripts/gen-coat.js`, its cut in `scripts/lib/coat-shape.js`, its row in `data/characters/coats.ron`.
+6,808 points, 13,108 triangles, one picture of 1024.
+
+- **Trunk and sleeves** are the body's own faces, cut along the neck, the wrists and the waist, let out by 12 to 14 mm and evened 26 times
+  over, each time kept off the skin; what lies below the chest and the shoulder blades is no narrower than they are, less a little, as cloth
+  that hangs. So shoulders and armpits bend as the body does, with no seam to part.
+- **The skirt** hangs from the waist over MakeHuman's own hidden skirt points, which follow every body and have weights of their own: row
+  under row the outline a string would take round it, a little wider below, with soft flutes.
+- **Sewn on it:** a strip with six buttons, a collar that stands, two pockets and one on the chest with a pen in it, a half belt with two
+  buttons behind. Each is held to the coat by one hidden face, so it is one piece of cloth for what moves it (`round_both_legs`).
+- It covers the trunk and the arms only, so any trousers go under it; what it is worn with stays as chosen. Loose ones stand further off the
+  hips than it was cut for (khakis 26 mm), so by its row's tag `over_trousers` it is laid over them (`over_trousers` in `look.rs`).
+- **Each point of its trunk goes with the body some centimetres round it** (`GOES_WITH`), not with the one point under it. Every figure
+  sets the base mesh's points a little otherwise, and sewn to them singly the cloth kept a fold under a man's chest and a ring at its tips,
+  5 mm off a smooth curve (2027-01-01; now 1.4).
+
+### A wool sweater (made 2026-12-31, seen in the game 2027-01-01)
+
+Cream wool to the hips: `scripts/gen-sweater.js`, its row in `data/characters/knits.ron`. It is the lab coat's cut with other numbers (`CUT`:
+how far down, how loose, the collar, and a ribbed band that draws it in at the hem and the cuffs), so the next jumper or cardigan is a file of
+numbers and a picture. Its knitting is painted stitch by stitch: plain Vs 6.6 mm wide, three cables down the front, two down the back and one
+down each arm, on a ground of small bumps. On top of the shoulders, where the picture is drawn out, the stitches fade.
+
+A **wool hat** goes with it (`wool_hat` in `scripts/lib/hat-shape.js`, made by `scripts/gen-hats.js`): a ribbed brim turned up, six cables and a
+ball of wool, its knitting from the same paint (`scripts/lib/knit-paint.js`). With every slider of the head at both ends no place of the head
+comes through it. Hair lies flat under it, as under the cap.
+
+### A pleated skirt (made 2026-12-31, seen in the game 2027-01-01)
+
+Checked wool to the knee: `scripts/gen-skirt.js`, its shape `pleated` in `scripts/lib/coat-shape.js`, its row in `data/characters/skirts.ron`. A band
+round the waist, and from it 24 folds over the furthest place of hips and thighs, wider toward the hem. The rows below the band hang on MakeHuman's
+own hidden skirt, so it goes with every body and both legs, and it swings as loose clothes do. It hides nothing of what is under it, for it is
+open below: the suit stays. What is worn above is laid over it
+(`over_a_skirt` in `look.rs`, by the row's tag `skirt`; not what is `skin_tight` or ends below its band). Toward the hem its pleats stand up to 5 cm
+outside a lab coat, so the two share the room (`over_skirt.rs`): the coat opens by at most 3 cm, the pleats close for the rest, and below the coat's hem
+the skirt opens again over 5 cm. The check is our own: two colours of thread cross in a twill, as a loom does it.
+
+### Swimwear (written 2026-12-31; seen in the game 2027-01-01)
+
+Code and data: `scripts/gen-swimwear.js`, `data/characters/swimwear.ron`, `assets/models/characters/swim/`,
+`Garment::skin_tight` in `crates/humanity-animation/src/look.rs`. A one-piece swimsuit with wide straps and short legs, and swim shorts
+from under the navel to the middle of the thigh: plain, dark, for adults. A body is judged in them.
+
+- **It lies on the skin at every shape.** Bare skin is drawn as a smooth surface through MakeHuman's points ("A finer body", below). Each
+  point of the cloth is a fixed blend of those points, the one that gives its place on that smooth surface, then 1.6 mm out. No slider
+  and no better base body needs it made again.
+- **The cut is a formula** (`CUT`: above 0 is cloth, 0 its hem), and the cloth is cut along it, so a hem is a line and not steps of faces.
+- **The skin ends 2.5 mm inside the hem,** and covers no region whole. A region that is covered whole is drawn as made, not finer, and his
+  chest above his shorts would be. The file lists the points whose faces all lie that far in (`hidden`), and for the faces a line 2.5 mm
+  inside the hem crosses how far in their corners lie (`under`): `look.rs` cuts the skin along that line once it is as fine as it
+  gets. Left out by whole faces only, skin reached 2 cm in, and between the legs of somebody who crouched, sat or climbed it stood before
+  the cloth (2027-01-01). What is left of it lies 8 mm under the cloth (`TUCKED`).
+- **The skin beside a hem goes with the cloth's bones** (`GoesWith`), all of it under the hem and a millimetre out of it, none 12 mm out. With
+  bones of their own the two parted in a stride, by up to 8 mm at a neckline; with the same bones they cannot. Only for cloth that lies on
+  the skin: tried on shirts and trousers too, it made them worse, as loose cloth lies now nearer and now farther.
+- **Nothing shows through it in any movement:** `no_skin_comes_through_the_swimwear` asks it standing, in two strides, a crouch, a seat and
+  a climb, near and far, on three bodies, straight up from the cloth. Only the fold of an armpit may give way, by 5 mm (4 measured).
+- Across the seat and between the legs the cloth is pulled straight, less so towards a hem, where skin is drawn close under it.
+- **Adults only.** `player_look::grown_up` says who looks like one: a known body, a known adult age of skin, a head not made much younger,
+  and under 1.45 m one not made younger at all. Everybody else keeps the space suit on whatever they chose, as `DressChoice::grown_up` is
+  false unless it was worked out. An adult wears swimwear in place of the suit; shorts made for a man's body do not take it off a woman.
 
 ## Layers: everything worn or held (first rows built 2026-12-24)
 
@@ -324,6 +487,19 @@ their own, in quarters. MakeHuman's ten models are there as they are. Under it l
 Cost, thirty people 18 m off in Town 1 (2026-12-28): 38 to 39 ms a picture, 37 with the paint, 35 with nobody there;
 with `share` 0.45 and `most` 300 the hair cost 4 to 6 ms instead of 2.
 
+**Long hair lies on the shoulders** (written 2026-12-31, not seen in the game yet; the operator: "Seems the hair and body 3D models don't want
+to touch", "With a large bust size the long hair clips through the shirt"). Fullness stands hair off the head. Past the jaw it comes down
+within 10 cm to what it falls on: 3 mm for the locks from low on the head, 9 mm for those from the crown, and a curl's own width more
+(`lies` in `hair.ron`). Where that faces up it settles on it (`settles`): a lock that slid off a shoulder flew on and hung 17 mm clear
+of the shirt. Under the chest and the shoulder blades it hangs free. Where it lies it goes in steps of 2 cm instead of 4.5, because the long ones went straight through a shirt's round
+back, and the middles of a garment's large faces count as cloth too. Moving, it goes with what it lies on (`On`, `hair_moves.rs`): arms
+that come down take the shoulders' cloth about a centimetre down, and hair that went with the chest's bone alone stood clear of it. A test grows it on the shipped body in a shirt, at both ends of the
+chest and the fullest hair.
+And what lies there is carried, so it pulls on nothing, and the cloth holds it (`grips` in `hair.ron`), less and less as it leaves the
+shoulder (2027-01-01). Before that the weight of long hair drew it straight across the hollow between neck and shoulder, and on somebody
+standing, whose chest leans a little, it slid 1 to 3 cm down the slope. Half of it was then within 23 mm of the shirt where 13 is how it
+was laid; now within 12.4. Twelve settings were measured: 20 a second is the softest that does it, and firmer ones bring nothing.
+
 ## Single hairs up close (built 2026-12-25)
 
 The operator, 2026-12-25: "Hair is also a big one." People look at it and "possibly see low res hair". A strip with a picture of hairs on it is right from across a room; from half a metre it is a strip. So whoever stands close has their
@@ -442,6 +618,22 @@ The operator: "I think we need to increase the polygon count, especially around 
 - **Its edge** (neck, wrists, ankles, a hem) keeps its points, and the coarse triangle beside it is cut at the same new point with the same bones,
   so nothing opens when the person moves.
 - **Room:** everybody's place in the own-mesh pool is as big as the largest dressed person, and who is bare there has the clothes' share free.
+- **In the app** (written 2026-12-31; the operator: "is there only one subsurf level or can i adjust it freely?"): Settings > Graphics,
+  "Smoothness of bare skin", 0 to 3 times the file's points (`FinerDef::of`: the longest side shrinks as much, and it goes over the body
+  as often as that takes). `CharacterLibrary::finer_room` caps it at what a person's place has left beside what they wear: until then a
+  mesh past its place was not drawn, and the coarse shared body stood in for it. No more memory at any value. Showcase `skin_smoothness`.
+- **The clothes too** (written 2026-12-31, not seen in the game yet; the operator: "it seems like the clothing is kind of blocky/low poly
+  around the breasts", "There's a weird deformation"). Cloth a large body stretches by more than 5 % is evened out first, as real cloth
+  spans what is under it (`finer::even`: in and out again, so it keeps its room; hems stay, and where the cloth
+  lay within 12 mm of the skin it comes no nearer), then every side longer than 12 mm is split
+  on the same smooth surface as the skin (`finer::finer_cloth`). Cloth that swings, flat cards, shoes and hats stay as sewn. Outside the
+  game, over the front of the chest, 95 of 100 neighbouring triangles turn less than 11 to 15 degrees, as sewn 25 to 36, and no more skin
+  comes through than before on any of the twelve outfits. Its numbers are `cloth: (evened: 12, longest_mm: 12.0, most_points: 9000)` in
+  `data/characters/finer.ron`; a file without that line has these. The smoothness slider moves them as it moves the skin's.
+- **A shirt hangs from a large chest** (written 2026-12-31, not seen in the game yet; `crates/humanity-animation/src/falls.rs`): sewn to the
+  skin's points it went in under the chest and between its sides like paint. Its front now runs back from what stands out by at most 0.8 metres
+  a metre, downward and to the sides (`falls` in data/characters/cuts.ron). Only what a slider adds counts, so on the body as made it lies as
+  sewn; sport tops, swimwear and the space suit cling, as they do.
 
 ## Faces toward a photograph (written 2026-12-28; not seen in the game yet)
 
@@ -540,6 +732,15 @@ trousers there. They are bound to the body as the rest is, so they follow every 
 on the way down, so that raised arms do not pull them up. The cloth goes on by mirroring its own picture, and its sewn edge moves
 to the new end. The numbers are in `data/characters/cuts.ron`, which also names the outfits that exist a second time as they were
 made: the cropped sports top is one somebody picks.
+
+**Shirts and trousers apart** (written 2026-12-31, not seen in the game yet; the operator, 2026-12-29, of looks that were only a colour:
+"work boots shows bare feet"). Ten of MakeHuman's twelve outfits are two pieces of cloth in one file. Each is now three garments: the
+whole, its top (`<id>:top`) and its trousers, shorts or skirt (`<id>:legs`), cut out as the files are read (`Garment::split`), with the
+same picture. A look names one in `cosmetics.csv`, or one for each body with a `/` between, and its cloth is dyed in the look's own
+colour (`cosmetics::piece_colour`): three T-shirts, a work jacket, jeans, work trousers and khakis have a shape for it. In
+`CharacterLibrary::dress_for` trousers chosen by themselves, or none, take the place of the outfit's; a top by itself comes with its
+outfit's own until others are chosen; none go over overalls; and where the chest or the hips would stay open the suit is worn under it.
+A half draws a run of its outfit's points (`half_of`), so whoever keeps the outfit on the graphics card has both halves without more.
 
 **Looking down at oneself** (built 2026-12-26). One's own eyes stay where they are with the head held straight and go along with
 the chest, not with the nod of the drawn head (`interact::first_person_eye`). With the nod they sank to 10 cm above the chest,

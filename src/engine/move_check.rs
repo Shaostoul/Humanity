@@ -224,6 +224,9 @@ pub(crate) fn apply_correction(state: &mut EngineState, v: &serde_json::Value) {
     let epoch_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64() * 1000.0).unwrap_or(0.0);
     state.moves.last = Some(Correction { seq, at, from, reason: reason.clone(), epoch_ms });
     log::warn!("Co-presence: the relay corrected our move ({reason}): from {from:?} back to {at:?} (correction {seq})");
+    if crate::gui::home_shut::stood_outside(&mut state.gui_state, &reason, std::time::Instant::now()) {
+        return;
+    }
     let due = state.moves.last_notice.is_none_or(|t| t.elapsed().as_secs_f32() >= NOTICE_GAP_S);
     if due {
         state.moves.last_notice = Some(std::time::Instant::now());

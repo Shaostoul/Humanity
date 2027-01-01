@@ -50,6 +50,8 @@ mod tests {
         assert!(notes.lost.len() >= 5, "{notes:?}");
         for l in &notes.lost {
             assert_ne!(crate::words::t_dyn(&l.words), l.words, "words for {}", l.words);
+            // A card may show two of them, so none may say that it is all of the rest (GitHub 117).
+            assert!(!crate::words::t_dyn(&l.words).contains("The rest"), "{}", l.words);
         }
         assert_eq!(notes.of("fire_brick"), ["crafting.lost.steam", "crafting.lost.smoke"]);
         assert!(notes.of("craft_ring_gold").is_empty());

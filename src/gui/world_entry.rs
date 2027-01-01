@@ -110,7 +110,7 @@ impl GuiState {
     /// notices on the same frame, eight four-line toasts stacked up the middle of the screen over
     /// the question and its "Use this privacy level" button. The world's words wait for the answer
     /// (`decision_open`, set from gui/layers.rs `deciding`) and are shown on the frame after it.
-    /// Replies and the app's own notices (`reply_notice`, the guest's arrival) are not held.
+    /// Replies (`reply_notice`) are not held.
     ///
     /// A COPY OF A HOME looked round says nothing (2026-12-25): "15 of your beds and towers are
     /// flowering" was said of somebody else's garden, of which nothing is kept.

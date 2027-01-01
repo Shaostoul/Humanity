@@ -1,5 +1,5 @@
 //! Looking round a copy of a home, as the person sees it (the home showcase, docs/design/home-showcase.md): the card on the
-//! Your home page that opens one or posts it, Walk through on a home somebody posted ([`walk_through`]), and what the game
+//! Home page that opens one or posts it, Walk through on a home somebody posted ([`walk_through`]), and what the game
 //! keeps of it (`GuiState.homes.look`). What a button asks for is done by engine/home_look.rs.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -111,7 +111,7 @@ impl HomeLook {
     }
 }
 
-/// The card on the Your home page (pages/your_home.rs, the widget "show"): a copy of your own home to walk through, or the example's.
+/// The card on the Home page (pages/your_home.rs, the widget "show"): a copy of your own home to walk through, or the example's.
 pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut ask = None;
     // A home is walked through from inside the world, once it is there.
@@ -295,8 +295,8 @@ mod tests {
     use crate::gui::pages::test_clicks::Kit;
     use crate::gui::ChatUser;
 
-    /// THE CARD IS WHERE THE WORDS SAY: on Your home, under Play, as the shipped layout has it, and on no second page. (It stood on
-    /// Life's Home plans until a try in the game on 2026-12-25 looked for it on Your home and found none.)
+    /// THE CARD IS WHERE THE WORDS SAY: on the Home page, under Game, as the shipped layout has it, and on no second page. (It stood on
+    /// Life's Home plans until a try in the game on 2026-12-25 looked for it on the Home page and found none.)
     #[test]
     fn the_card_stands_on_your_home_and_nowhere_else() {
         let mut state = GuiState::default();

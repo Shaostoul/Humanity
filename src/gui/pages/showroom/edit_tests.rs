@@ -1,0 +1,144 @@
+//! Tests of Edit look in four corners (edit.rs), drawn headlessly as the app draws it and read back from what was drawn, with
+//! the picker's helpers (showroom_tests.rs).
+
+use super::*;
+use crate::gui::pages::showroom::tests::{click_at_size, operator_picker, picker_at, texts, visit};
+use crate::gui::pages::showroom::{drawn, shift_for};
+
+/// Press the corner whose word is `word`: the corners are drawn last, so the last of that word is theirs.
+pub(in crate::gui::pages::showroom) fn press_corner(ctx: &Context, theme: &Theme, state: &mut GuiState, w: f32, h: f32, word: &str) {
+    let out = picker_at(ctx, theme, state, w, h, Vec::new());
+    let drawn = texts(&out).iter().filter(|x| x.as_str() == word).count();
+    click_at_size(ctx, theme, state, w, h, word, drawn.saturating_sub(1));
+}
+
+fn editor(w: f32, h: f32) -> (Context, Theme, GuiState) {
+    let (ctx, theme, mut state) = operator_picker(w, h);
+    state.build.showroom_mode = 1;
+    state.build.showroom_return_to_picker = true;
+    picker_at(&ctx, &theme, &mut state, w, h, Vec::new());
+    (ctx, theme, state)
+}
+
+/// Where `word` is drawn last.
+fn at(out: &egui::FullOutput, word: &str) -> Rect {
+    let mut found = None;
+    for cs in &out.shapes {
+        visit(&cs.shape, &mut |x| {
+            if x.galley.text() == word {
+                found = Some(Rect::from_min_size(x.pos, x.galley.size()));
+            }
+        });
+    }
+    found.unwrap_or_else(|| panic!("{word:?} is not drawn: {:?}", texts(out)))
+}
+
+/// THE FILE: four corners, each in its own place with an icon and words there are, every part once, and every group of sliders
+/// the game ships named by one of them (a new group still shows, under `other_details`).
+#[test]
+fn every_part_of_a_look_has_its_corner() {
+    let plan: Plan = ron::from_str(&std::fs::read_to_string(format!("data/{FILE}")).unwrap()).unwrap();
+    let words: serde_json::Value = serde_json::from_str(&std::fs::read_to_string("data/i18n/en.json").unwrap()).unwrap();
+    let mut places: Vec<Corner> = plan.corners.iter().map(|c| c.corner).collect();
+    places.dedup();
+    assert!(Corner::ALL.iter().all(|c| places.contains(c)) && places.len() == 4, "one in each corner: {places:?}");
+    for c in &plan.corners {
+        assert!(std::path::Path::new(&format!("data/gui/icons/{}.svg", c.icon)).exists(), "{}: no icon {}", c.id, c.icon);
+        assert!(realm_shades_of(&c.colour).is_some(), "{}: no color {}", c.id, c.colour);
+        for key in [format!("corner_{}", c.id), format!("corner_{}_hint", c.id)] {
+            assert!(words["characters"][&key].is_string(), "characters.{key} is not in en.json");
+        }
+    }
+    let parts: Vec<&Part> = plan.corners.iter().flat_map(|c| &c.parts).collect();
+    for want in [Part::Faces, Part::Color(Tint::Skin), Part::Color(Tint::Hair), Part::Color(Tint::Eyes), Part::BodyType, Part::Height, Part::Shape, Part::OtherDetails, Part::Wardrobe] {
+        assert_eq!(parts.iter().filter(|p| ***p == want).count(), 1, "{want:?} stands once");
+    }
+    let named: Vec<&String> = parts.iter().filter_map(|p| if let Part::Details(of) = p { Some(of) } else { None }).flatten().collect();
+    let shipped = std::fs::read_to_string("data/characters/details.ron").unwrap();
+    let mut groups: std::collections::BTreeSet<&str> = shipped.split("group: \"").skip(1).filter_map(|s| s.split('"').next()).collect();
+    groups.extend(["muscles", "suit", humanity_core::player_look::HAIR]);
+    for g in groups {
+        assert_eq!(named.iter().filter(|n| n.as_str() == g).count(), 1, "the group {g:?} is named once");
+    }
+}
+
+/// NOTHING COVERS THE FIGURE: at every size the panels stand between the two rows of corners, leave the figure its room in the
+/// middle, and the camera looks at the middle of what they leave; the name, Undo and Done stand clear of the corners.
+#[test]
+fn the_figure_keeps_the_middle_at_every_size() {
+    for (w, h, two) in [(1024.0, 576.0, false), (1240.0, 1030.0, true), (2048.0, 1152.0, true), (2560.0, 1440.0, true), (700.0, 900.0, false)] {
+        let (ctx, theme, mut gs) = editor(w, h);
+        let bar = corners::row_height(&ctx, &theme);
+        for word in ["Face", "Body", "Hair", "Clothes", "Face", "Body"] {
+            press_corner(&ctx, &theme, &mut gs, w, h, word);
+            picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+            let out = picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+            let d = drawn();
+            let open = [d.left, d.right].map(|r| r.is_positive());
+            assert!(two || open != [true, true], "{w} x {h}, {word}: one panel at a time");
+            let (left, right) = (if open[0] { d.left.right() } else { 0.0 }, if open[1] { d.right.left() } else { w });
+            assert!(right - left >= (w * (1.0 - PANEL_MOST)).min(STAGE_MIN) - 1.0, "{w} x {h}, {word}: the figure has {left} to {right}");
+            assert!((shift_for(&d) - ((left + right) / w - 1.0)).abs() < 1.0e-3, "{w} x {h}, {word}: the lens is moved by {}", shift_for(&d));
+            for r in [d.left, d.right].into_iter().filter(|r| r.is_positive()) {
+                assert!(r.top() >= bar - 1.0 && r.bottom() <= h - bar + 1.0, "{w} x {h}, {word}: a panel under a corner: {r:?}");
+            }
+            let (undo, done) = (at(&out, t("characters.undo")), at(&out, t("characters.done")));
+            let (hair, clothes) = (at(&out, "Hair"), at(&out, "Clothes"));
+            let beside = undo.left() > hair.right() && done.right() < clothes.left();
+            assert!((beside || undo.bottom() < hair.top()) && done.bottom() <= h && undo.left() > 0.0 && done.right() < w, "{w} x {h}: Undo {undo:?}, Done {done:?}, Hair {hair:?}, Clothes {clothes:?}");
+        }
+    }
+}
+
+/// A CORNER'S PANEL opens in place of the one on its side and shuts at a second press; at a wardrobe (mode 2) the page opens on
+/// the clothes, and opened again after it was away, it starts anew.
+#[test]
+fn a_corner_opens_and_shuts_its_panel() {
+    let (w, h) = (2048.0, 1152.0);
+    let (ctx, theme, mut gs) = editor(w, h);
+    let open = |gs: &GuiState| gs.build.edit_look.open.clone().map(|o| o.unwrap_or_default());
+    assert_eq!(open(&gs), ["face", ""], "it opens on the first corner");
+    press_corner(&ctx, &theme, &mut gs, w, h, "Body");
+    assert_eq!(open(&gs), ["face", "body"], "one on each side");
+    press_corner(&ctx, &theme, &mut gs, w, h, "Hair");
+    assert_eq!(open(&gs), ["hair", "body"], "in place of the one on its side");
+    press_corner(&ctx, &theme, &mut gs, w, h, "Hair");
+    assert_eq!(open(&gs), ["", "body"], "a second press shuts it");
+    gs.build.showroom_mode = 2;
+    picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+    assert_eq!(open(&gs), ["", "clothes"], "a wardrobe opens the clothes");
+}
+
+/// THE NAME'S BOX IS AS WIDE AS IT IS MEANT TO BE (its first picture, 2026-12-31, had room for two letters), and stands in the
+/// middle at the top.
+#[test]
+fn the_name_has_its_box() {
+    // Longer than the box: what egui clips a name that fits to is the name, never the box.
+    const NAME: &str = "Wanderer of the ring and the long road home";
+    for (w, h) in [(1024.0, 576.0), (2048.0, 1152.0)] {
+        let (ctx, theme, mut gs) = editor(w, h);
+        gs.player.character_name = NAME.into();
+        picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+        let out = picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+        let (word, name) = (at(&out, t("characters.name")), at(&out, NAME));
+        assert!(name.left() > word.right() && (word.left() + name.left() + NAME_WIDTH - w).abs() < 24.0, "{w} x {h}: {word:?}, {name:?}");
+        let clip = out.shapes.iter().filter(|s| matches!(&s.shape, egui::Shape::Text(x) if x.galley.text() == NAME)).map(|s| s.clip_rect.width()).fold(0.0, f32::max);
+        assert!(clip >= 0.8 * NAME_WIDTH, "{w} x {h}: the box shows {clip} points of it");
+    }
+}
+
+/// UNDO takes back one change at a time, and a slider's whole pull is one.
+#[test]
+fn undo_takes_back_a_whole_pull() {
+    let look = |height: f32| (Appearance { height_scale: height, ..Default::default() }, Outfit::default());
+    let mut e = EditLook::default();
+    e.keep(look(1.0), false);
+    for (height, busy) in [(1.02, true), (1.05, true), (1.1, true), (1.1, false), (1.1, false), (1.15, false)] {
+        e.keep(look(height), busy);
+    }
+    assert_eq!(e.undo().map(|l| l.0.height_scale), Some(1.1), "the last change");
+    e.keep(look(1.1), false);
+    assert_eq!(e.undo().map(|l| l.0.height_scale), Some(1.0), "then the whole pull");
+    e.keep(look(1.0), false);
+    assert_eq!(e.undo(), None, "and there is nothing more");
+}

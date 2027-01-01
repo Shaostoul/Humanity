@@ -1,4 +1,4 @@
-// The map of the ship's homes on the website's Your home page (web/pages/your-home-map.js): what it asks the
+// The map of the ship's homes on the website's Home page (web/pages/your-home-map.js): what it asks the
 // server, what it does with the answer, and that it never shows more than the answer's own fields. The page
 // runs as in the browser, in its own global scope (node:vm), over a small stand-in for the DOM; the signed-in
 // socket (/shared/relay-session.js, tested by its own file) is a stand-in that keeps what is sent and hands

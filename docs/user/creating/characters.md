@@ -26,10 +26,12 @@ clothes and sliders). How your characters relate to your saves and to servers is
 
 Your character's look is part of the character, saved with it, and changed inside the game:
 
-- **Edit look.** On the Avatar page (Game opens it) press **Choose who and where**; the list of characters has an
-  **Edit look** button. **Start from somebody** shows made-up people to start from, one or up to four mixed like a
-  family. Then choose the body, the skin, hair and eye colours, the height, the build and proportions, the face details, a
-  slider for each muscle, how tight the space suit sits, the hairstyle (eight of them with their own sliders for length, curl, fullness, frizz, parting and hairline), brows and lashes, and how old the skin looks.
+- **Edit look.** On the Avatar page (the icon above Game) press **New character or look**; the list of characters has an
+  **Edit look** button. Its four corners each open a panel. **Face**: **Start from somebody** shows made-up people to start
+  from, one or up to four mixed like a family; then the eye color and the face details. **Body**: which body, the height, the
+  skin, the build and proportions, a slider for each muscle. **Clothes**: what you wear and how tight the space suit sits.
+  **Hair**: its color, the hairstyle (eight of them with their own sliders for length, curl, fullness, frizz, parting and hairline), brows and lashes. Which
+  corner holds what is the file `characters/edit_look.ron`, which says at its top how to change it.
 - **The mirror.** In your home, walk up to the mirror over the basin and press E: the same look editor opens. (In a home
   with a bedroom, the standing mirror there does the same.)
 - **The wardrobe.** Walk up to the wardrobe in your home and press E: it lists every piece of clothing for
@@ -70,18 +72,22 @@ id,name,slot,r,g,b,description,model,covers
 | `slot` | Where it is worn: `head`, `chest`, `legs`, `feet`, `hands` or `back` (the slots in `inventory/equipment_slots.json`), or one of the space suit's mounts for armor in `characters/layers.ron`. |
 | `r`, `g`, `b` | Its colour: red, green and blue, each from 0 to 1. |
 | `description` | A short sentence. |
-| `model` | Optional. The id of a modelled garment in `characters/garments.ron`, `helmets.ron` or `gloves_boots.ron`, or of a plate in `characters/layers.ron`. Leave it out for a plain painted piece. |
+| `model` | Optional. The id of a modelled garment in `characters/garments.ron` or in one of the files of our own beside it (`helmets.ron`, `gloves_boots.ron`, `hats.ron`, `packs.ron`, `coats.ron`, `knits.ron`, `skirts.ron`, `swimwear.ron`), or of a plate in `characters/layers.ron`. `:top` or `:legs` behind an outfit's id is that half of it by itself. With a `/` between two ids, each body wears the one made for it. Leave it out for a plain painted piece. |
 | `covers` | Optional, only with a `model`: the parts of the body the garment hides, joined by `;` (for example `neck;torso;hips`), so skin never shows through it. |
 
-There are two kinds of clothing:
+There are three kinds of clothing:
 
-- **A painted piece** (no `model`), like the shipped Red Tee: no garment is drawn; the body's own
-  clothing area for that slot (the shirt area, for `chest`) is painted in the piece's colour. This
-  is the kind you can make with nothing but this file.
+- **Half of an outfit in a colour of your own** (a `model` with `:top` or `:legs`), like the shipped Red Tee
+  (`female_casualsuit02:top/male_casualsuit06:top`) and Jeans (`female_casualsuit01:legs/male_casualsuit06:legs`): most
+  outfits are a top and trousers, shorts or a skirt, and each half can be worn with any other. Its cloth is dyed in the
+  `r`, `g`, `b` you give. This is the kind you can make with nothing but this file: copy the Red Tee's line, give it a new
+  `id`, `name` and colour.
+- **A painted piece** (no `model`): no garment is drawn; the body's own clothing area for that slot is painted in the
+  piece's colour. The wardrobe does not offer these, because a painted foot is no boot.
 - **A modelled garment** (with a `model`), like the MakeHuman outfits: a real fitted garment is
   drawn, in the colours of its own texture, so the `r`, `g`, `b` numbers do not change it (they are
-  used only when the box figures stand in). Every garment there is was made by a converter: the clothes from MakeHuman, and
-  **Suit helmet**, **Suit gloves** and **Suit boots** by scripts of their own. So a new garment needs a new 3D model run through
+  used only when the box figures stand in). Every garment there is was made by a converter: most clothes from MakeHuman, and
+  the suit's helmet, gloves and boots, the hats, the backpack, the lab coat, the wool sweater and the pleated skirt by scripts of our own. So a new garment needs a new 3D model run through
   one, not a line in this file
   ([Character animation](../../design/character-animation.md), section 16).
 
@@ -94,7 +100,7 @@ There are two kinds of clothing:
    ```
    Seven values: a painted piece needs no `model` or `covers`, the same as the shipped Red Tee line.
 3. **Save, and restart the game.** The wardrobe reads this file once, when the 3D world first opens.
-4. **Enter the world**, walk to the Dressing Room, press E, and under **Chest** pick **Rust Tee**.
+4. Go into the world (**Continue** on the Game page), walk to the Dressing Room, press E, and under **Chest** pick **Rust Tee**.
 
 About the colours: the numbers are *linear* light, not the 0 to 255 of a paint program, so a number
 looks lighter on screen than you might expect. A middle grey is about 0.2, not 0.5. Copying the

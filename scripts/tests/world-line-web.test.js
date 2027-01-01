@@ -1,4 +1,4 @@
-// The line for the shared world on the website's Avatar page (web/shared/world-line.js, 2026-12-23,
+// The line for the shared world on the website's Game page (web/shared/world-line.js, 2026-12-23,
 // docs/design/flood-defense.md section 15), as a person meets it, in a real headless browser with the server's
 // answers made up: take a place, watch it move, be told it is your turn, miss it, leave.
 //
@@ -69,7 +69,7 @@ async function avatarPage() {
   const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
   await browser.cdp('Page.enable', {}, sessionId);
   await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: MOCK }, sessionId);
-  await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/avatar` }, sessionId);
+  await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/game` }, sessionId);
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
   const card = () => run(() => { const c = document.getElementById('world-line'); return c ? c.innerText : ''; });
   const until = async (words) => {

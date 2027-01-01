@@ -79,6 +79,8 @@ pub struct BuildArea {
     /// Character-select showroom (v0.441): when active, the home is hidden and the avatar is
     /// previewed against a backdrop with an orbit camera + the customization panel.
     pub showroom_active: bool,
+    /// When "Turn round" was last pressed there (`engine::showroom_stage::facing`).
+    pub showroom_turned: Option<std::time::Instant>,
     /// Construction EDITOR (v0.455): when active, a panel lets the player set each room's
     /// per-wall kind + the uniform height and rebuild the home live. Toggled with B in-world.
     pub construction_active: bool,
@@ -311,9 +313,11 @@ pub struct BuildArea {
     /// Set true by the "Enter your home" button; the main loop consumes it to leave the
     /// showroom (write appearance/outfit to the player, save, switch to first-person).
     pub showroom_confirm: bool,
-    /// Which showroom panel is shown: 0 = the Play picker, 1 = appearance editor
-    /// (wetroom mirror), 2 = wardrobe (bedroom).
+    /// Which showroom panel is shown: 0 = the Play picker, 1 = Edit look
+    /// (wetroom mirror), 2 = the same open on its clothes (bedroom wardrobe).
     pub showroom_mode: u8,
+    /// Edit look's open corners and what Undo takes back (pages/showroom/edit.rs).
+    pub edit_look: crate::gui::pages::showroom::EditLook,
     /// True while the appearance editor was opened by the picker's "Edit look",
     /// so Done (and Esc) return to the picker instead of entering the world.
     /// Launching must never walk through editing (play-characters.md, section 3).
@@ -376,6 +380,7 @@ impl Default for BuildArea {
             build_status: String::new(),
             machine_day_energy: Default::default(),
             showroom_active: false,
+            showroom_turned: None,
             construction_active: false,
             conduit_from: String::new(),
             conduit_to: String::new(),
@@ -455,6 +460,7 @@ impl Default for BuildArea {
             showroom_backdrop_names: Vec::new(),
             showroom_confirm: false,
             showroom_mode: 0,
+            edit_look: Default::default(),
             showroom_return_to_picker: false,
             showroom_cancel: false,
         }

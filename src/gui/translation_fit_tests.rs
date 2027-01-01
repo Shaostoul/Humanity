@@ -32,7 +32,7 @@ fn pages() -> Vec<Page> {
         })));
     }
     use GuiPage::*;
-    for page in [Title, Settings, Theme, Chat, Tasks, Market, Profile, Humanity, Library, Calculator, Music, Notes, Calendar, Wallet, Stuff, Orgs, BugReport, Donate, Studio, Watch, Files, Apps, People, Governance, Laws, Devlog, Roadmap, Rules, Mission, HowTo, Maps, Testing, Websites, Avatar, YourHome, Workshop, Colony, Menu] {
+    for page in [Title, Settings, Theme, Chat, Tasks, Market, Profile, Humanity, Library, Calculator, Music, Notes, Calendar, Wallet, Stuff, Orgs, BugReport, Donate, Studio, Watch, Files, Apps, People, Votes, Laws, Devlog, Roadmap, Rules, Mission, HowTo, Maps, Testing, Websites, Avatar, YourHome, Workshop, Colony, Menu] {
         all.push((format!("{page:?}"), page, Box::new(|_| {})));
     }
     // The map of homes on a server, with every home to pick from and all that is said of one.

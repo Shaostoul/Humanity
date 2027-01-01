@@ -400,8 +400,9 @@ pub(crate) fn run(state: &mut EngineState) {
     let equip_op = (
         state.gui_state.acting.pending_equip.take(),
         state.gui_state.acting.pending_unequip.take(),
+        state.gui_state.acting.pending_wear_set.take(),
     );
-    if equip_op.0.is_some() || equip_op.1.is_some() {
+    if equip_op.0.is_some() || equip_op.1.is_some() || equip_op.2.is_some() {
         let mut player: Option<hecs::Entity> = None;
         for (e, _c) in state.game_world.world.query::<(hecs::Entity, &Controllable)>().iter() {
             player = Some(e);
@@ -451,6 +452,11 @@ pub(crate) fn run(state: &mut EngineState) {
                     }
                     outfit.take_off(&slot);
                     Ok(humanity_core::i18n::tf("inventory.wear.removed", &[("item", &prev)]))
+                } else if let Some(set) = equip_op.2 {
+                    // A saved set: each thing in it by the same rule, and what stayed off is named.
+                    let goes_to = |on: &humanity_core::ecs::components::Outfit, id: &str| crate::engine::lending::goes_to(equip_reg, &two_hand_grips, on, id).ok();
+                    let off = humanity_systems::saved_sets::wear(&set, &mut inv, &mut outfit, goes_to, items);
+                    Ok(crate::gui::pages::avatar::gear::went_on(&state.gui_state, &set.name, &off))
                 } else {
                     Ok(String::new())
                 }

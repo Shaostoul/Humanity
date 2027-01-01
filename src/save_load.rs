@@ -226,7 +226,7 @@ pub fn closed_to_visitors(data: &humanity_core::hot_reload::data_store::DataStor
     data.get(CLOSED_TO_VISITORS_KEY)
 }
 
-/// Keep `rooms` for the next save (a load, a tick on the Your home page).
+/// Keep `rooms` for the next save (a load, a tick on the Home page).
 pub fn put_closed_to_visitors(data: &mut humanity_core::hot_reload::data_store::DataStore, rooms: BTreeMap<String, bool>) {
     data.insert(CLOSED_TO_VISITORS_KEY, rooms);
 }

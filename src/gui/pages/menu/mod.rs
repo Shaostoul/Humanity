@@ -333,6 +333,13 @@ fn realm_chapters(ui: &mut egui::Ui, theme: &Theme, mode: NavDisplayMode, menu: 
         if one.is_some() {
             ui.label(RichText::new(corners::view_note(r)).size(theme.font_size_body).color(theme.text_muted()));
         }
+        // What it opens with: the title screen, in System's (13.39).
+        for b in &r.first {
+            ui.add_space(theme.spacing_sm);
+            if page_row(ui, theme, mode, b, false).clicked() {
+                *chosen = Some(b.clone());
+            }
+        }
         for (words, items) in corners::sorted(r) {
             group_heading(ui, theme, words, c);
             for b in items {

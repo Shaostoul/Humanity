@@ -3,7 +3,7 @@
 //!
 //! WHY. The crafting tick has told the GUI what every AutoRefine machine is doing since v0.681
 //! ("Smelt Iron: waiting for Iron Ore x2"), first as English lines, one per machine with no
-//! machine named. The Your home page needs the same answer per machine and in the person's own
+//! machine named. The Home page needs the same answer per machine and in the person's own
 //! language, and the home's view
 //! (`home_view`) is a contract the server will send in rung 6, so it may carry no English
 //! (docs/crates/humanity-systems.md: "It speaks in word keys and arguments, never English").
