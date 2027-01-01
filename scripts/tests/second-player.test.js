@@ -488,9 +488,9 @@ test("--as-host names the server a player signs for, and the rig gives one besid
   }
   const rig = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "verify-copresence.js"), "utf8").split(/\r?\n/).filter((l) => !/^\s*(\/\/|\*)/.test(l)).join("\n");
   const addresses = rig.match(/"--forwarded-for", [^,\]]+,?\s*[^,\]]*/g);
-  assert.equal(addresses.length, 3, "the uses this test knows");
+  assert.equal(addresses.length, 2, "the uses this test knows");
   for (const use of addresses) assert.match(use, /"--as-host"/, use);
-  assert.equal(rig.match(/PUBLIC_HOSTS: OUTSIDE_HOST/g).length, 2, "the plots relay and the starts relay");
+  assert.equal(rig.match(/PUBLIC_HOSTS: OUTSIDE_HOST/g).length, 1, "the starts relay");
 });
 
 // ── Building in the shared world (ship homes increment 5, 2026-10-05) ──────────────────────────
