@@ -37,16 +37,16 @@
         open_roof: true,
         open_shell: [
             // The garden's line: a mowing strip of concrete set 3 cm proud of the ground, 2 m left clear where
-            // the front walk comes in, and a fence toward the plot behind (homestead.ron).
+            // the front walk comes in. No fence toward the homes beside and behind it (homestead.ron).
             (a: (0.0, 0.0), b: (0.0, 30.0), height: 0.03, material: 2),
             (a: (0.0, 30.0), b: (0.0, 32.0), height: 0.0, material: 2),
             (a: (0.0, 32.0), b: (0.0, 34.0), height: 0.03, material: 2),
-            (a: (34.0, 0.0), b: (34.0, 34.0), height: 0.9, material: 3, thickness: Some(0.06), part: Fence),
+            (a: (34.0, 0.0), b: (34.0, 34.0), height: 0.03, material: 2),
             (a: (0.0, 0.0), b: (34.0, 0.0), height: 0.03, material: 2),
-            // The hens' run has a 2 m fence along the street; the grass, one of 0.9 m.
+            // The hens' run has a 2 m fence along the street; the grass, the same strip as the garden.
             (a: (0.0, 34.0), b: (0.0, 42.0), height: 2.0, material: 3, thickness: Some(0.06), part: Fence),
-            (a: (0.0, 42.0), b: (0.0, 55.0), height: 0.9, material: 3, thickness: Some(0.06), part: Fence),
-            (a: (0.0, 55.0), b: (21.0, 55.0), height: 0.9, material: 3, thickness: Some(0.06), part: Fence),
+            (a: (0.0, 42.0), b: (0.0, 55.0), height: 0.03, material: 2),
+            (a: (0.0, 55.0), b: (21.0, 55.0), height: 0.03, material: 2),
             (a: (21.0, 55.0), b: (34.0, 55.0), height: 0.0, material: 2),
             (a: (34.0, 34.0), b: (34.0, 55.0), height: 0.0, material: 2),
         ],

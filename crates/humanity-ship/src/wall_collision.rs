@@ -686,11 +686,17 @@ enum Round {
 /// `sight`: windows open (glass).
 fn ship_segments_impl(ship: &crate::ship_structure::ShipStructure, sight: bool, round: Round) -> Vec<WallSegment> {
     let mut segs = Vec::new();
-    let (runs, index) = (ship.corridor_runs(), crate::zone_finder::ZoneIndex::of(ship));
+    let (mut runs, index) = (ship.corridor_runs(), crate::zone_finder::ZoneIndex::of(ship));
     let at = index.on(ship);
     let near = match round {
         Round::All => crate::neighbours::neighbour_view(ship),
-        Round::Walked => std::sync::Arc::new(crate::neighbours::walked_onto(&at)),
+        Round::Walked => {
+            let mut near = crate::neighbours::walked_onto(&at);
+            // The way along the gardens goes on from home to home.
+            let theirs = near.neighbours.iter_mut().filter_map(|n| n.tube.as_mut());
+            crate::garden_edge::join_verges(&mut runs.iter_mut().chain(theirs).collect::<Vec<_>>(), ship.round_m());
+            std::sync::Arc::new(near)
+        }
         Round::Shared => std::sync::Arc::new(crate::neighbours::parks(&at)),
     };
     let lines = if round == Round::Walked { near.garden_lines(&at) } else { Default::default() };

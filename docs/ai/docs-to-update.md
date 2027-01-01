@@ -33,6 +33,14 @@ make sure you inform the duet to update docs as you develop them."
   knock is offered at the gate as before, and now before the house as well. Hints changed: "Nobody" under Who may come in, and "Tell me when somebody knocks".
   For data/help on homes and visitors and docs/user on the shared world.
 
+### 2026-12-31, no fences between homes (branch claude/no-fences-joined)
+- Everybody walks through everybody's garden and over their grass; the house (its greenhouses too) is shut to whoever was not let in, and so are
+  taking, harvesting and building. The fences on the plots' edges and between a garden and its grass are gone; the hens' run, the pastures
+  and every safety rail keep theirs. A person can put a fence round their own garden: Home, "How your house looks", "Round your garden".
+  They see it, and so does everyone they let in. For `docs/FEATURES.md` (the entries "Open shell spans and fences on your plot line" and "Hedges
+  and dry-stone walls between the homes"), `docs/STATUS.md`, data/help on homes and visiting, and any page that says a neighbour's garden is closed.
+  Facts: `docs/design/home-grid.md` 17.6, `crates/humanity-ship/src/indoors.rs` and `garden_edge.rs`.
+
 ### 2026-12-28, nobody is given a home by joining: people pick their first one (branch claude/claim-your-home)
 - Whoever has no home comes into the shared world as a guest, at the map in Town 1's square, and picks a home there (look at a free one and hold the key
   for 3 seconds), on Your home ("Live here") or under Where you live. The message on arriving says so. A home held for somebody waits until they
