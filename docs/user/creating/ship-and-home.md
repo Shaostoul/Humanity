@@ -12,7 +12,8 @@ be `Bare`. **Checked against the code 2026-12-22:** the homesteads' five gardens
 Main Street, the files behind the ship's air and its yard, and the bead pipe. **2026-12-23:** what to do if
 the ship loses its air. **2026-12-26:** the homes on both sides of Main Street, the spine and the bow mast,
 `homes.ron`, `street_lamps.ron`, `lamps.ron` and `sunline.ron`, a lamp's `lumens`, and the settings
-quoted from `gen_rules.ron`, `drums.ron`, `looks.ron` and `homestead.ron`.
+quoted from `gen_rules.ron`, `drums.ron`, `looks.ron` and `homestead.ron`. **2027-01-01:** the benches along the streets,
+`street_things.ron`.
 
 This guide shows you how to change your own home in HumanityOS (move a wall, add a door or a window,
 name a room) and explains how the ship around it works. You do not need any programming experience.
@@ -369,6 +370,12 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   (Avenue 1, Avenue 2 and on). Each column makes the ship slower to read. `stand` is how many homes (`homes`, 12) and
   how many parks and commons (`shared`, 6) stand whole, with their rooms, lamps, doors and gardens, the nearest to where
   you are; the others are copies you see from outside. More of them cost more each frame.
+- **`data/ship/street_things.ron`**: the benches along every street and avenue, and the taps, bins and notice boards. Each row
+  is one thing, set out again and again: `machine` (a row of `data/machines/catalog.ron`, so any machine or piece of furniture
+  can stand there), `on` (`town_avenue`, `avenue` or `street`), `across_m` (how far its middle is from the street's edge),
+  `faces` (degrees), `at_m` (where along, one number for each) and, if it is not to stand everywhere, `every`: `(2, 0)` is every
+  second stretch. Save the file while the game runs and the street changes. On the avenues keep them where the planted strips
+  are paved (`openings_m` in `data/ways/kinds.ron`), or they stand in the flowers.
 - **`data/ship/street_lamps.ron`**: the lamp posts along every street and avenue, Main Street among them, which burn from the
   evening to dawn. `light` has the light's `colour`, its `lumens` (how much light one lamp gives, the number on a
   lamp's box: 4,800) and `reach_m`, past which it gives nothing. `post` has the post's height and sizes, its

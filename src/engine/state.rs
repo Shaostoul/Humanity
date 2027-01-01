@@ -1027,6 +1027,8 @@ pub(crate) struct EngineState {
     pub(crate) home_signs: crate::engine::home_sign::HomeSigns,
     /// The real rooms of the open home near you, on their way or standing (engine/shown_home.rs).
     pub(crate) shown_homes: crate::engine::shown_home::ShownHomes,
+    /// The benches, taps, bins and notice boards along the streets near you (engine/street_things.rs, 2027-01-01).
+    pub(crate) street_things: crate::engine::street_things::StreetThings,
     /// Live screenshot command counter (v0.639): monotonic per session, names
     /// `debug/screenshot_N.png` so repeated requests never collide.
     pub(crate) screenshot_counter: u32,

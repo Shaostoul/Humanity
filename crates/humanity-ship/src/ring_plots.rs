@@ -440,8 +440,7 @@ pub fn of_plan(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &Sha
         }
     }
     // What lies under it all: every cell the map has as a home has a pod down there.
-    let home = |map: &RingMap, row: u64, col: u64| map.kinds.as_bytes().get((row * map.cols + col) as usize).is_some_and(|k| b"htxgn".contains(k));
-    let lowest = ship.floor.zip(ship.rings.first()).and_then(|(floor, map)| Lowest::new(ring, rules, floor, pod, |row, col| home(map, row, col)));
+    let lowest = ship.floor.zip(ship.rings.first()).and_then(|(floor, map)| Lowest::new(ring, rules, floor, pod, |row, col| map.is_home(row, col)));
     ship.lowest = lowest.map(|mut l| {
         l.open_for(&ship.zones);
         l.close_ends(plan);

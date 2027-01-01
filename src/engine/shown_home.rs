@@ -41,7 +41,7 @@ const ASK_AGAIN: Duration = Duration::from_secs(60);
 /// How far from its plot you may go before a home you have left is a plain one again, metres: too far to tell.
 const GONE_M: f32 = 90.0;
 
-type Models = HashMap<String, Result<ReadModel, String>>;
+pub(crate) type Models = HashMap<String, Result<ReadModel, String>>;
 
 #[derive(Default)]
 pub(crate) struct ShownHomes {
@@ -96,10 +96,11 @@ pub(crate) struct Grown {
     pub(crate) plot_m2: Option<f32>,
 }
 
+/// One mesh of a piece, and the material it is drawn with.
 #[derive(Clone, Copy)]
-struct Body {
-    slot: Slot,
-    clear: bool,
+pub(crate) struct Body {
+    pub(crate) slot: Slot,
+    pub(crate) clear: bool,
 }
 
 impl Made {
@@ -189,7 +190,7 @@ pub(crate) fn step(state: &mut EngineState) {
         },
         Stage::Here(copy) if state.shown_homes.made.is_none() => match place(state, &near.plot, &copy) {
             Some(home) => {
-                let from = read(state, &home);
+                let from = read(state, &home.furniture);
                 Stage::Reading(home, copy.crops, from)
             }
             None => Stage::None(now + ASK_AGAIN),
@@ -258,18 +259,19 @@ fn growing(home: &ShownHome, crops: Vec<ShownCrop>, media: &[GrowMedium], towers
 }
 
 /// What Furniture detail divides a model's pictures by; 0: everything is drawn as plain boxes.
-fn divisor(state: &EngineState) -> u32 {
+pub(crate) fn divisor(state: &EngineState) -> u32 {
     crate::gui::furniture_detail::texture_divisor(&state.gui_state.prefs.settings.furniture_detail, crate::renderer::bounced_light_detail::adapter_memory())
 }
 
-/// Read the furniture's models on a thread of its own, without the pictures of those that are on the graphics card already.
-fn read(state: &EngineState, home: &Arc<ShownHome>) -> Receiver<Models> {
+/// Read the models of `pieces` on a thread of its own, without the pictures of those that are on the graphics card already.
+pub(crate) fn read(state: &EngineState, pieces: &[Shown]) -> Receiver<Models> {
     let (done, from) = channel();
-    let (home, divisor, reuse) = (home.clone(), divisor(state), humanity_core::reuse::enabled());
+    let (divisor, reuse) = (divisor(state), humanity_core::reuse::enabled());
+    let wanted: HashSet<String> = pieces.iter().filter(|_| divisor > 0).filter_map(|f| f.placed.model.clone()).collect();
     let kept: HashSet<String> = state.machine_model_materials.iter().filter(|(_, k)| crate::engine::home_reuse::model_material_kept(k.drawn_at, divisor, reuse)).map(|(m, _)| m.clone()).collect();
     let data = state.asset_manager.data_dir().to_path_buf();
     let work = move || {
-        let wanted: HashSet<&str> = home.furniture.iter().filter(|_| divisor > 0).filter_map(|f| f.placed.model.as_deref()).collect();
+        let wanted: HashSet<&str> = wanted.iter().map(String::as_str).collect();
         let kept = wanted.iter().copied().filter(|m| kept.contains(*m)).collect();
         done.send(read_models(&crate::assets::AssetManager::new(data), &wanted, &kept, divisor))
     };
@@ -315,14 +317,35 @@ fn make(state: &mut EngineState, start: Instant) {
     state.shown_homes.made = Some(made);
 }
 
-/// What `piece` is drawn with: its model's parts, or its plain shape.
+/// What `piece` is drawn with, each piece like another with the same.
 fn bodies(state: &mut EngineState, made: &mut Made, piece: &Shown) -> Vec<Body> {
-    let p = &piece.placed;
-    let key = format!("{}|{:?}|{:?}|{}|{:?}|{:?}", piece.kind, p.model, p.shape, p.model_yaw, p.size, p.color);
+    let key = look_of(piece);
     if let Some(have) = made.bodies.get(&key) {
         return have.clone();
     }
-    let model = p.model.as_ref().and_then(|m| Some((m, made.models.get(m)?.as_ref().ok()?)));
+    let took = &mut made.slots;
+    let got = make_bodies(state, &made.models, &made.towers, piece, |state| {
+        if *took == state.shown_homes.slots.len() {
+            let slot = new_slot(&mut gpu!(state).renderer);
+            state.shown_homes.slots.push(slot);
+        }
+        *took += 1;
+        state.shown_homes.slots[*took - 1]
+    });
+    made.bodies.insert(key, got.clone());
+    got
+}
+
+/// All that says how a piece looks: two with the same are drawn with the same meshes.
+pub(crate) fn look_of(piece: &Shown) -> String {
+    let p = &piece.placed;
+    format!("{}|{:?}|{:?}|{}|{:?}|{:?}", piece.kind, p.model, p.shape, p.model_yaw, p.size, p.color)
+}
+
+/// Put what `piece` is drawn with on the graphics card: its model's parts, or its plain shape, each in a slot that `slot` gives.
+pub(crate) fn make_bodies(state: &mut EngineState, models: &Models, towers: &[TowerConfig], piece: &Shown, mut slot: impl FnMut(&mut EngineState) -> Slot) -> Vec<Body> {
+    let p = &piece.placed;
+    let model = p.model.as_ref().and_then(|m| Some((m, models.get(m)?.as_ref().ok()?)));
     let color = [p.color.0, p.color.1, p.color.2, 1.0];
     let mut out: Vec<(Mesh, Option<usize>, bool)> = Vec::new();
     if let Some((path, model)) = model {
@@ -333,19 +356,14 @@ fn bodies(state: &mut EngineState, made: &mut Made, piece: &Shown) -> Vec<Body> 
             out.push((part_mesh(&gpu_ref!(state).renderer.device, &cpu, part), look, part.clear));
         }
     } else {
-        let tower = crate::engine::grow_tower::Helix::of_machine(&made.towers, &piece.kind);
+        let tower = crate::engine::grow_tower::Helix::of_machine(towers, &piece.kind);
         let mesh = machine_body_mesh(&gpu_ref!(state).renderer.device, &state.gui_state.homes.grow_media, tower, &piece.kind, &p.shape, p.size);
         let boards = plot_gardens::is_boards(&state.gui_state.homes.grow_media, &piece.kind).then(|| plot_gardens::boards_material(&mut gpu!(state).renderer)).flatten();
         out.push((mesh, boards, false));
     }
     let mut got = Vec::with_capacity(out.len());
     for (mesh, look, clear) in out {
-        if made.slots == state.shown_homes.slots.len() {
-            let slot = new_slot(&mut gpu!(state).renderer);
-            state.shown_homes.slots.push(slot);
-        }
-        let (mi, own) = state.shown_homes.slots[made.slots];
-        made.slots += 1;
+        let (mi, own) = slot(state);
         let r = &mut gpu!(state).renderer;
         r.replace_mesh(mi, mesh);
         let material = look.unwrap_or_else(|| {
@@ -354,7 +372,6 @@ fn bodies(state: &mut EngineState, made: &mut Made, piece: &Shown) -> Vec<Body> 
         });
         got.push(Body { slot: (mi, material), clear });
     }
-    made.bodies.insert(key, got.clone());
     got
 }
 
@@ -369,7 +386,7 @@ pub(crate) fn furniture(state: &EngineState) -> &[Shown] {
     standing(state).map_or(&[], |m| &m.home.furniture)
 }
 
-/// The seat in it that you look at and can reach, for the use key and its line at the crosshair. Asked once a frame, after which machine
+/// The seat in it, or along the street, that you look at and can reach, for the use key and its line at the crosshair. Asked once a frame, after which machine
 /// of your own you look at (engine/frame_look_env.rs): that one comes first.
 pub(crate) fn look(state: &mut EngineState) {
     let seat = seat_looked_at(state);
@@ -378,14 +395,15 @@ pub(crate) fn look(state: &mut EngineState) {
 }
 
 fn seat_looked_at(state: &EngineState) -> Option<(String, Placed)> {
-    let theirs = furniture(state);
+    // And a bench out on the street.
+    let theirs: Vec<&Shown> = furniture(state).iter().chain(crate::engine::street_things::at_hand(state)).collect();
     let gs = &state.gui_state;
     if theirs.is_empty() || gs.homes.targeted_machine.is_some() || gs.homes.targeted_control_panel.is_some() || state.interact.me.is_some() || gs.build.construction_active {
         return None;
     }
     let (lib, home) = (state.animation.library()?, gs.homes.home_machines.as_ref()?);
     let seats: Vec<(&Shown, usize)> = theirs
-        .iter()
+        .into_iter()
         .filter_map(|f| {
             let anchors = home.catalog.get(&f.kind)?.anchors.iter().filter_map(|id| lib.anchors.index(id));
             Some((f, anchors.into_iter().find(|&a| lib.anchors.anchors[a].kind == AnchorKind::Sit)?))

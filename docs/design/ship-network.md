@@ -37,6 +37,7 @@ place aboard, what stands in it and what it lacks).
 | Streets and avenues: sidewalk, planted strip, curb, road | Yes | `data/ship/streets.ron` (removed); widths in `data/ship/gen_rules.ron` (`path_min_m`) and `data/ship/shared_places.ron` (`path_m`) | `crates/humanity-ship/src/streets.rs`, `paved_ways.rs` (near) and `plot_floor.rs` (far) |
 | Road lines, glowing stones, chalk, the colored lines to places | Yes | `data/marks/paths.ron` | `src/engine/path_stones.rs`, `way_lines.rs`, `street_art.rs` |
 | The tiny trains on the sidewalks | Yes, as light | `data/marks/living.ron` | `src/engine/living_lines.rs` |
+| Benches along the streets; rows for taps, bins and notice boards | Yes, 2027-01-01 | `data/ship/street_things.ron` | `crates/humanity-ship/src/street_things.rs`, `src/engine/street_things.rs` |
 | Street lamps and trees | Yes | `data/ship/street_lamps.ron`, garden plans | `crates/humanity-ship/src/street_lamps.rs`, `street_trees.rs` |
 | The tram: one line, one car, three stops, in a closed tunnel on the lowest floor | Yes | `trams` in `data/ship/shared_places.ron`, `data/ship/tram_stop.ron` | `crates/humanity-ship/src/tram.rs` (the timetable), `src/engine/trams.rs`, `tram_look.rs` |
 | The other 15 tram lines and the line round the ring | Only as bars in the Construction page's model | `trams`, `underside_ways` in `data/ship/gen_rules.ron` | `crates/humanity-ship/src/ship_gen/parts.rs` |
@@ -297,6 +298,25 @@ getting out at any of the eight towns and walking home under any street. **Check
 
 **And signs of use** (the Orchestrator, 2027-01-01, on seeing the first pictures: the walls and floors are very clean): tyre marks at the docks and
 where carts turn, a worn edge on the kerbs, a broom in a corner. Rows of data like the halls' other parts, near the eye only.
+
+### Furnishing: the things along the streets
+
+Asked for by the operator on 2027-01-01 ("We need to finish fully furnishing everything with rooms, logistics, machines, piping, etc."); the whole list of what
+is still bare is [ship-inside.md](ship-inside.md). Checked against the code 2027-01-01; not yet looked at in the game.
+
+- **One file, no list.** `data/ship/street_things.ron` has a row for each thing: which machine of `data/machines/catalog.ron` it is, on which kind of
+  street, how far across, which way it faces, and where along. The rule (`crates/humanity-ship/src/street_things.rs`) gives those near a place, on every ring, as
+  the lamps' does. Nothing of it is sent or saved.
+- **Benches first.** On the towns' avenues four between two streets, on both sides under the trees, each in a bay 2 m long where the planted strip is paved
+  (`openings_m` in `data/ways/kinds.ron`). More than half of a strip stays planted. On the streets between homes a bench stands beside a lamp about every 55 m, in
+  the grass, first on one side and then on the other.
+- **Bins at the corners, taps by the gates, notice boards beside the town halls' doors** have their rows already. Each comes in with its machine: until then the
+  game's log says which ones it has no machine for, and they stand nowhere.
+- **You sit down with the use key,** you cannot walk through them, and others see you sit there (`src/engine/street_things.rs`, by the same rules as the furniture of
+  an open home).
+- **What it costs.** Those within 90 m are drawn, about forty in a town's street, each kind with one set of shapes and materials. To be measured with the lamps'
+  shadows before more is added.
+- **Where nothing may stand** is checked by the tests: front walks, gates, berths, lamps, the mouths of streets, the hedges, and the line where the floor bends.
 
 ### Rung 3: from ring to ring, to the disc, and out
 

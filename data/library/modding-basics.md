@@ -243,6 +243,7 @@ changed since it last read them. With nothing changed, it reads nothing.
 | `gui/your_home.ron` | the Home page: which widgets show, their order and pictures, which sections Your things holds, the tile and card sizes, each air reading's good range (with its source), and how far back the power, water and air graphs can go | [tuning-numbers.md](/library#tuning-numbers) |
 | `garden/plant_icons.json` | the picture each plant's tile shows on the Home page | |
 | `ship/gen_rules.ron`, `ship/drums.ron`, `ship/looks.ron` and the orders in `ship/orders/` | the generated ship's shape and look, drawn again about a second after you save (where the plots and homes stand waits for the next time the world is built) | [ship-and-home.md](/library#ship-and-home) |
+| `ship/street_things.ron` | the benches along the ship's streets, and the taps, bins and notice boards: which one stands where | [ship-and-home.md](/library#ship-and-home) |
 | `ship/street_lamps.ron`, `ship/lamps.ron` and `ship/sunline.ron` | the lamps along the ship's streets, the lamps that make its day between two stars, and its day itself | [ship-and-home.md](/library#ship-and-home) |
 | `sheets/ship.ron` | the rows of the ship's spec sheet, which opens from the Colony page. The game works out every number itself: a row says only which one it is | |
 | `crowd/town_day.ron` and `crowd/townspeople.ron` | the people on the town square through the day, and their names | [tuning-numbers.md](/library#tuning-numbers) |

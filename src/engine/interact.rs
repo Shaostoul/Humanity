@@ -404,8 +404,8 @@ pub(crate) fn machine_anchor_near(state: &EngineState, lib: &CharacterLibrary, a
         let mdef = types.get(&l.machine_id).and_then(|t| home.catalog.get(t))?;
         Some((mdef, obj.2, obj.3 + mdef.model_yaw, ObjectRef::Machine(i)))
     });
-    // And those of the home shown near you, where somebody else may be sitting too.
-    let theirs = crate::engine::shown_home::furniture(state).iter().filter_map(|f| {
+    // And those of the home shown near you and along the streets, where somebody else may be sitting too.
+    let theirs = crate::engine::shown_home::furniture(state).iter().chain(crate::engine::street_things::near(state)).filter_map(|f| {
         Some((home.catalog.get(&f.kind)?, Vec3::from(f.placed.pos), f.placed.anchor_yaw_deg(), ObjectRef::Shown))
     });
     let mut best: Option<(f32, Placed)> = None;
@@ -651,7 +651,7 @@ pub(crate) fn press_e(state: &mut EngineState) -> bool {
     let Some(lib) = state.animation.library() else { return false };
     let feet = state.camera.position - Vec3::Y * state.controller.eye_height();
     let Some(label) = state.gui_state.homes.targeted_machine else {
-        // Or a seat in somebody else's open home.
+        // Or a seat in somebody else's open home, or a bench out on the street.
         let Some(placed) = state.shown_homes.seat() else { return false };
         let facing = crate::engine::animation::facing_for_camera_yaw(state.camera.yaw);
         grant(state, placed, feet, facing);
