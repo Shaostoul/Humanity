@@ -34,8 +34,8 @@ Theme > Menu and corners, and saved as `nav_top_bar` in config.json. In the corn
 every category and item of section 3 in one of four realms: Life top left, System top right, Play
 bottom left, Society bottom right. Each realm has groups (navigation-redesign.md 13.7), and
 `src/gui/navigation.rs` refuses a file where an entry is in no group or in two. A corner opens its
-realm's own page (Life's Profile, System's Settings, Play's Avatar, Society's Humanity: the file's
-`page` for each), and every page of the realm is an icon in a column from it, down the window's side from
+realm's own page (Life's Profile, System's Settings, Game's Game page, Society's Humanity: the file's
+`page` for each; the Game page stands in no column, its corner being its one button), and every page of the realm is an icon in a column from it, down the window's side from
 a top corner and up it from a bottom one, in the file's order (`icon_height`; 13.25), by its icon alone
 unless "How buttons show" says otherwise. Pages that
 belong together share one button (an item's `parts`), with slanted tabs in the top bar, right of Back and

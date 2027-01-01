@@ -9766,11 +9766,11 @@ fn snapshot_corners_society() {
     render_page_png("corners_society", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Governance, None));
 }
 
-/// The four corners over the Play hub on the TV: Play lit, the tint green.
+/// The four corners over the Game page on the TV, which its corner opens: Game lit, the tint green.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_play() {
-    render_page_png("corners_play", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Avatar, None));
+    render_page_png("corners_play", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Game, None));
 }
 
 /// The pointer resting on the chat's corner (13.38) on the TV over Notes: its hover outline and its hint up.

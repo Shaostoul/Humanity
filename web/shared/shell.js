@@ -520,7 +520,9 @@
     else if (p.startsWith('/recovery'))   active = 'settings';
     else if (p.startsWith('/home'))      active = 'home';
     // The website's Avatar page (was Inventory until 2026-12-19, when the desktop's game pages folded into Play).
-    else if (p.startsWith('/avatar'))      active = 'play';
+    else if (p.startsWith('/avatar'))      active = 'avatar';
+    // The Game page (2026-12-31), which the corner named Game opens.
+    else if (p === '/game')              active = 'play';
     else if (p.startsWith('/tasks'))     active = 'tasks';
     else if (p.startsWith('/calendar'))  active = 'calendar';
     else if (p.startsWith('/notes'))     active = 'notes';
@@ -1658,7 +1660,7 @@
   var NAV_SOURCE = 'data/gui/navigation.json'; // the file this is written from (tests/page_parity_lint.rs looks for this line)
   var NAV_ROW = [
     { cls: "nav-group-sim", tabs: [
-      { id: "play", href: "/avatar", icon: "games", label: "Game", key: "nav.play", active: "play" }, // i18n-exempt: en.json's words for its key
+      { id: "play", href: "/game", icon: "games", label: "Game", key: "nav.game", active: "play" }, // i18n-exempt: en.json's words for its key
       { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", active: "apps" } // i18n-exempt: en.json's words for its key
     ] },
     { cls: "nav-group-red", tabs: [
@@ -1727,7 +1729,8 @@
     { id: "library", href: "/library", icon: "journal", label: "Library", key: "nav.library", hint: "Everything to read, and the step-by-step how-tos: the Humanity Accord, guides and the dictionary.", hintKey: "nav.library_hint", colour: "--nav-cat-library", items: [ // i18n-exempt: en.json's words for its key
       { id: "how_to", href: "/how-to", icon: "steps", label: "How-to", key: "nav.how_to", hint: "Step-by-step how-tos to follow and tick off, for real life and for this app.", hintKey: "nav.how_to_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "play", href: "/avatar", icon: "games", label: "Game", key: "nav.play", hint: "Game: opens Avatar, your character, with the world you go into. It never starts the game by itself: Continue, beside it, does.", hintKey: "nav.play_hint", colour: "--nav-cat-play", items: [ // i18n-exempt: en.json's words for its key
+    { id: "play", href: "/game", icon: "games", label: "Game", key: "nav.game", hint: "The worlds you can play in: the one you were in last, your own, and the servers. Nothing starts until you press a button.", hintKey: "nav.game_hint", colour: "--nav-cat-play", items: [ // i18n-exempt: en.json's words for its key
+      { id: "avatar", href: "/avatar", icon: "games", label: "Avatar", key: "nav.avatar", hint: "You in the game: your characters, what you wear and carry, your quests and skills.", hintKey: "nav.avatar_hint" }, // i18n-exempt: en.json's words for its key
       { id: "your_home", href: "/your-home", icon: "home", label: "Home", key: "nav.your_home", hint: "Your home in the game, all on one page: crops, animals, water, power, air, machines and your things.", hintKey: "nav.your_home_hint" }, // i18n-exempt: en.json's words for its key
       { id: "workshop", href: "/workshop", icon: "crafting", label: "Workshop", key: "nav.workshop", hint: "Make things: every recipe, your home's benches and printers, and the big machines the whole colony shares.", hintKey: "nav.workshop_hint" }, // i18n-exempt: en.json's words for its key
       { id: "colony", href: "/colony", icon: "mappin", label: "Colony", key: "nav.colony", hint: "The colonies: the mothership, where your home stands, and Earth, with what things really cost there.", hintKey: "nav.colony_hint" } // i18n-exempt: en.json's words for its key
@@ -1939,9 +1942,9 @@
         { id: "theme", href: "/theme", icon: "palette", label: "Theme", key: "nav.theme", hint: "How the whole app looks: its colors, icons, sizes, the four corners and what moves.", hintKey: "nav.theme_hint" } // i18n-exempt: en.json's words for its key
       ] }
     ] },
-    { id: "play", label: "Game", key: "realm.play", hint: "The game: Avatar (you, what you wear and carry, your quests and skills), Home, the Workshop and Colony. Opens everything in Game.", hintKey: "realm.play_hint", cornerHint: "Opens Avatar: you, what you wear and carry, your quests and skills. The game's other pages are the icons above it.", cornerHintKey: "realm.play_corner_hint", page: "play", icon: "helmet-seal", corner: "bottom_left", colour: "--realm-play", groups: [ // i18n-exempt: en.json's words for its key
+    { id: "play", label: "Game", key: "realm.play", hint: "The game: the worlds you can play in, Avatar (you, what you wear and carry, your quests and skills), Home, the Workshop and Colony. Opens everything in Game.", hintKey: "realm.play_hint", cornerHint: "Opens the worlds you can play in: the one you were in last, your own, and the servers. The game's other pages are the icons above it.", cornerHintKey: "realm.play_corner_hint", page: "play", icon: "helmet-seal", corner: "bottom_left", colour: "--realm-play", first: [{ id: "play", href: "/game", icon: "games", label: "Game", key: "nav.game", hint: "The worlds you can play in: the one you were in last, your own, and the servers. Nothing starts until you press a button.", hintKey: "nav.game_hint" }], groups: [ // i18n-exempt: en.json's words for its key
       { id: "start", label: "Start", key: "realm.group_start", items: [ // i18n-exempt: en.json's words for its key
-        { id: "play", href: "/avatar", icon: "games", label: "Avatar", key: "nav.avatar", hint: "You in the game: your characters, what you wear and carry, your quests and skills, and the way into the world.", hintKey: "nav.avatar_hint" } // i18n-exempt: en.json's words for its key
+        { id: "avatar", href: "/avatar", icon: "games", label: "Avatar", key: "nav.avatar", hint: "You in the game: your characters, what you wear and carry, your quests and skills.", hintKey: "nav.avatar_hint" } // i18n-exempt: en.json's words for its key
       ] },
       { id: "your_place", label: "Your place", key: "realm.group_your_place", items: [ // i18n-exempt: en.json's words for its key
         { id: "your_home", href: "/your-home", icon: "home", label: "Home", key: "nav.your_home", hint: "Your home in the game, all on one page: crops, animals, water, power, air, machines and your things.", hintKey: "nav.your_home_hint" }, // i18n-exempt: en.json's words for its key
@@ -2378,8 +2381,15 @@
           });
         });
       });
+      // Its own page where its corner is that page's one button (the file's `first`): the Game page.
+      var own = navCornerPage(r);
+      if (own && own.href === path && score < 2) { score = 2; best = { realm: r, item: own, part: own }; }
     });
     return best;
+  }
+  // A realm's own page where no group holds it: its corner is its one button, and its table of contents opens with it.
+  function navCornerPage(r) {
+    return (r.first || []).filter(function (p) { return p.id === r.page; })[0] || null;
   }
   // The pages folded together with the one on screen (13.23): filled again with the bar, shown while
   // the realms are how the pages are reached: with the corners tabs in the top bar (13.28, .hos-bar-tabs),
@@ -2466,7 +2476,7 @@
     return sec;
   }
   // A corner: its triangle with the icon in the very corner, its word beside it; opens the realm's
-  // own page (13.22: Life's Profile, System's Settings, Play's Avatar, Society's Humanity), or with the
+  // own page (13.22: Life's Profile, System's Settings, Game's own page, Society's Humanity), or with the
   // words slanted its table of contents (navRealmOpens).
   function navCornerEl(r, lit) {
     var word = navEntryWord(r);
@@ -2731,9 +2741,9 @@
   function navHoldsChapters(r) {
     return NAV_CHAPTERS.some(function (c) { return c.realm === r.id; });
   }
-  // The realm's own page (the file's `page`, one of its pages), if this website lists it.
+  // The realm's own page (the file's `page`: one of its pages, or the one its corner alone opens), if this website lists it.
   function navOwnPage(r) {
-    return r.page ? navRealmPages(r).filter(function (p) { return p.id === r.page; })[0] || null : null;
+    return r.page ? navRealmPages(r).filter(function (p) { return p.id === r.page; })[0] || navCornerPage(r) : null;
   }
   // What a press on a realm's corner opens: with the words level its own page (13.22); else its one
   // page at once (2026-12-19), or its table of contents.
@@ -3675,7 +3685,7 @@
       mobileLink('/',          'Front door', 'nav.front_door').replace('</a>', ' (' + location.host + ')</a>') +
       mobileLink('/humanity',  'Humanity', 'nav.humanity') +
       mobileLink('/chat',      'Chat', 'nav.chat') +
-      mobileLink('/avatar',      'Game', 'nav.play') +
+      mobileLink('/game',        'Game', 'nav.game') +
       // Apps: HumanityOS's own tools, free programs and real-world help (2026-10-20).
       mobileLink('/apps',      'Apps', 'nav.apps') +
       mobileLink('/profile',   'Profile', 'nav.profile') +

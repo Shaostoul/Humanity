@@ -244,8 +244,8 @@ test('the path never says Home for two places, and Play is Play on the website',
   const cat = (id) => web.tree.find((c) => c.id === id);
   assert.strictEqual(cat('own_life').label, words('nav.own_life'), 'own_life keeps its own word');
   assert.notStrictEqual(cat('own_life').label, words('nav.breadcrumb_home'));
-  assert.strictEqual(cat('play').label, words('nav.play'));
-  assert.strictEqual(cat('play').href, '/avatar');
+  assert.strictEqual(cat('play').label, words('nav.game'));
+  assert.strictEqual(cat('play').href, '/game');
 });
 
 // A DESKTOP-ONLY CATEGORY (Cheats, 2026-12-11; the operator: "Let's add a dedicated cheats button
