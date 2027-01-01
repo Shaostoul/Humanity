@@ -4,10 +4,11 @@
 //! that of the person who is looked at, which nobody else wants. In ONE message for each person, in this order:
 //! - who came into their view, whole (`game_player_joined` when they have just joined the world, else `game_in_view`), and
 //!   who left it (`game_player_left`, `game_out_of_view`): within `in_view_m`, and out again past `out_of_view_m`, the gap
-//!   keeping somebody at the edge from flickering;
+//!   keeping somebody at the edge from flickering. In a crowd the nearest `most_in_view` players, and out again when a quarter more than that
+//!   are nearer;
 //! - the news about whom they see ([`super::Crowd::tell`]);
 //! - the rows that are due (humanity_core::move_row): the few nearest whenever they move, the next ones several times a second,
-//!   everybody else in view once or twice (`paces`, `others_every_s`). Each row says how soon the next may be expected, and the
+//!   everybody else in view the less often the more are nearer (`paces`, `others_every_s`). Each row says how soon the next may be expected, and the
 //!   game draws people that much later, on a smooth curve (net/sync.rs), so nobody is seen to stop and start. A row that waits is never
 //!   lost: the newest goes when its time comes, with the moment it was true, so whoever stops is seen to stop there and
 //!   then. Of somebody who does not move only their place is said again now and then (`still_every_s`).
@@ -46,6 +47,8 @@ struct Near {
     z: Vec<f32>,
     /// Which move it is (0: none to send) and where in `rows` it stands.
     moves: Vec<(u64, u32, u32)>,
+    /// Whether it is a player, and not one of the crew.
+    players: Vec<bool>,
     rows: Vec<u8>,
     bodies: Vec<Body>,
 }
@@ -85,6 +88,8 @@ pub struct Beat {
 #[derive(Default)]
 pub struct Scratch {
     seen: Vec<Seen>,
+    /// How far each of `Near` is, squared.
+    far: Vec<f32>,
     /// Those in view who have a move: how far (squared), which of `Near`, which of `seen`.
     moving: Vec<(f32, u32, u32)>,
     away: Vec<f32>,
@@ -99,6 +104,22 @@ fn reaches(paces: &[Pace], away: &mut [f32]) -> Vec<f32> {
         if away.len() > p.nearest { within.min(*away.select_nth_unstable_by(p.nearest, f32::total_cmp).1) } else { within }
     };
     paces.iter().map(reach).collect()
+}
+
+/// How far somebody sees other players (squared) who has `players` at these distances: who comes into view, and who stays in it. `view` is that
+/// with few people about; with more than `most` near, as far as the nearest so many reach, and a quarter more of them.
+fn sees_to(view: (f32, f32), most: usize, away: &mut [f32]) -> (f32, f32) {
+    if away.len() <= most {
+        return view;
+    }
+    let (_, last, further) = away.select_nth_unstable_by(most - 1, f32::total_cmp);
+    let last = *last;
+    let stays = match most / 4 {
+        0 => last,
+        more if further.len() > more => *further.select_nth_unstable_by(more - 1, f32::total_cmp).1,
+        _ => view.1,
+    };
+    (view.0.min(last), view.1.min(stays))
 }
 
 /// A stretch whose beat is done may have its next.
@@ -138,6 +159,7 @@ impl Beat {
             near.x.push(at[0]);
             near.y.push(at[1]);
             near.z.push(counted_near(at.into(), Vec3::ZERO, ground.round_m).z);
+            near.players.push(body.player.is_some());
             near.bodies.push(body);
         };
         let of_crew = |c: &super::Crew| Body { player: None, card: c.card.clone(), at: c.at, rotation: c.rotation, came: 0, woke: false, comes: OnceLock::new(), met: OnceLock::new(), joins: OnceLock::new() };
@@ -220,9 +242,21 @@ impl Beat {
         let Ok(me) = near.ids.binary_search(&w.id) else { return };
         let (x, y, z) = (near.x[me], near.y[me], near.z[me]);
         let rules = &self.ground.rules.delivery;
-        let (in_view, out_of_view) = (rules.in_view_m * rules.in_view_m, rules.out_of_view_m * rules.out_of_view_m);
+        let view = (rules.in_view_m * rules.in_view_m, rules.out_of_view_m * rules.out_of_view_m);
         // (The shorter way round, as round_the_ring.rs `apart` has it.)
         let round = self.ground.round_m.filter(|r| *r > 0.0).unwrap_or(f32::INFINITY);
+        s.far.clear();
+        s.far.extend(near.x.iter().zip(&near.y).zip(&near.z).map(|((to_x, to_y), to_z)| {
+            let (dx, dy, dz) = (to_x - x, to_y - y, (to_z - z).abs());
+            let dz = if dz > round / 2.0 { round - dz } else { dz };
+            dx * dx + dy * dy + dz * dz
+        }));
+        s.away.clear();
+        if near.ids.len() > rules.most_in_view {
+            let players = s.far.iter().zip(&near.players).enumerate().filter(|(i, (away, player))| **player && **away <= view.1 && *i != me);
+            s.away.extend(players.map(|(_, (away, _))| *away));
+        }
+        let of_players = sees_to(view, rules.most_in_view, &mut s.away);
         let mut frames = std::mem::take(kept);
         s.seen.clear();
         s.moving.clear();
@@ -236,9 +270,8 @@ impl Beat {
             if i == me {
                 continue;
             }
-            let (dx, dy, dz) = (near.x[i] - x, near.y[i] - y, (near.z[i] - z).abs());
-            let dz = if dz > round / 2.0 { round - dz } else { dz };
-            let away = dx * dx + dy * dy + dz * dz;
+            let away = s.far[i];
+            let (in_view, out_of_view) = if near.players[i] { of_players } else { view };
             let one = match before {
                 Some(one) if away > out_of_view => {
                     frames.push(frame(&serde_json::json!({ "type": "game_out_of_view", "entity_id": one.id })));
@@ -247,7 +280,7 @@ impl Beat {
                 Some(one) => *one,
                 None if away <= in_view => {
                     frames.push(self.comes(crowd, w, i, last));
-                    Seen::new(*id, near.bodies[i].player.is_some())
+                    Seen::new(*id, near.players[i])
                 }
                 None => continue,
             };

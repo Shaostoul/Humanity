@@ -58,6 +58,9 @@
 //                    and out. Game messages only ever go to players in the shared world, never to
 //                    a socket that is only chatting. At most 400: a player's place is sent in few
 //                    bytes, which cannot say more (crates/humanity-core/src/move_row.rs).
+//   most_in_view     The most other players somebody has in view: the nearest so many. One more comes into view when
+//                    they are among those, and goes when a quarter more than that are nearer. So what a crowd costs each
+//                    person stops growing, however many stand in one square. The crew do not count.
 //   batch_every_s    How often each person is sent the movement around them, seconds: one message
 //                    with a row for each mover (src/relay/crowd/beat.rs). 0.033 is 30 a
 //                    second, twice as often as a game sends its own, so a move waits 0.017 s on
@@ -72,8 +75,7 @@
 //                    knows how often rows come and draws people that much later, on a smooth curve
 //                    from one to the next, so a slower pace is not seen, only a moment older. More
 //                    people in a faster group: their smallest movements are truer, more to send.
-//   others_every_s   The same for everyone farther off. This one decides what a crowd costs. At
-//                    most 0.8.
+//   others_every_s   The same for everyone farther off. At most 4.
 //   still_every_s    Nothing is sent about a player who does not move, but their place again this
 //                    often, seconds, for a game that missed it (a slow line).
 //
@@ -106,13 +108,16 @@
     delivery: (
         in_view_m: 250.0,
         out_of_view_m: 300.0,
+        most_in_view: 1000,
         batch_every_s: 0.033,
         stretch_m: 300.0,
         paces: [
             (nearest: 8, within_m: 25.0, every_s: 0.0),
             (nearest: 24, within_m: 80.0, every_s: 0.133),
+            (nearest: 120, within_m: 300.0, every_s: 0.6),
+            (nearest: 400, within_m: 300.0, every_s: 1.2),
         ],
-        others_every_s: 0.6,
+        others_every_s: 2.4,
         still_every_s: 10.0,
     ),
     homes: (

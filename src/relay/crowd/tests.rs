@@ -594,6 +594,59 @@ fn a_late_beat_of_the_stretch_they_came_from_takes_nothing_back() {
     assert_eq!(bobs.heard(), [look(2)]);
 }
 
+/// IN A CROWD EVERYBODY SEES THE NEAREST, however many stand there: with four at the most in view, eight stand in a row. Whoever comes to
+/// be one of the nearest four comes into view, and whoever was goes only when five are nearer, so nobody at the edge flickers.
+#[test]
+fn in_a_crowd_everybody_sees_the_nearest() {
+    let mut world = paced(&[(8, 100.0, 0.0)], 0.2);
+    world.rules.delivery.most_in_view = 4;
+    some_beats(&world);
+    let place = |n: usize| [60.0 + n as f32 * 5.0, 1.7, 60.0];
+    let others: Vec<u64> = (1..=8).map(|n| world.spawn_player(&format!("b{n}"), place(n))).collect();
+    let _theirs: Vec<Eyes> = others.iter().map(|id| Eyes::of(&world, *id)).collect();
+    let ann = world.spawn_player("aa", place(0));
+    let mut ann = Eyes::of(&world, ann);
+    let nth = |ids: BTreeSet<u64>| ids.iter().filter_map(|id| others.iter().position(|o| o == id)).map(|n| n + 1).collect::<Vec<_>>();
+    let sees = |world: &GameWorld| nth(world.walkers[&ann.id].sees().into_iter().collect());
+    (0..3).for_each(|_| beat(&world));
+    // (Her welcome listed them all; the beats after it leave the nearest.)
+    assert_eq!(sees(&world), [1, 2, 3, 4, 5], "the nearest four, and one more she saw already");
+    ann.heard();
+    // The eighth walks up to her.
+    walks(&world, others[7], place(0), 1.0);
+    let (came, went) = came_and_went(&ann.told(&world));
+    assert_eq!((nth(came), nth(went)), (vec![8], vec![5]), "one is nearer, and the last has five before them");
+    // The sixth comes to just behind the fourth, and then past the third.
+    walks(&world, others[5], [81.0, 1.7, 60.0], 2.0);
+    let (came, went) = came_and_went(&ann.told(&world));
+    assert_eq!((nth(came), nth(went)), (vec![], vec![]), "four are nearer");
+    walks(&world, others[5], [74.0, 1.7, 60.0], 3.0);
+    let (came, went) = came_and_went(&ann.told(&world));
+    assert_eq!((nth(came), nth(went)), (vec![6], vec![4]), "now three are");
+}
+
+/// WHAT A CROWD COSTS EACH PERSON STOPS GROWING: three times the people in one place, all walking, and each is sent as much.
+#[test]
+fn three_times_the_crowd_costs_each_person_the_same() {
+    let costs = |people: usize| -> usize {
+        let mut world = paced(&[(8, 25.0, 0.0), (24, 80.0, 0.1), (50, 300.0, 0.2)], 0.4);
+        world.rules.delivery.most_in_view = 100;
+        some_beats(&world);
+        let place = |n: usize, t: usize| [60.0 + (n % 20) as f32 * 1.5, 1.7, 60.0 + (n / 20) as f32 * 1.5 + t as f32 * 0.1];
+        let ids: Vec<u64> = (0..people).map(|n| world.spawn_player(&format!("p{n}"), place(n, 0))).collect();
+        let mut eyes: Vec<Eyes> = ids.iter().map(|id| Eyes::of(&world, *id)).collect();
+        (0..10).for_each(|_| drop(eyes[0].bytes(&world)));
+        let walk = |t: usize| {
+            ids.iter().enumerate().for_each(|(n, id)| walks(&world, *id, place(n, t), t as f64 / 15.0));
+            eyes[0].bytes(&world).map_or(0, |b| b.len())
+        };
+        (1..=24).map(walk).sum()
+    };
+    let (some, many) = (costs(300), costs(900));
+    println!("bytes of movement in 24 beats: {some} with 300 people, {many} with 900");
+    assert!(many * 4 < some * 5 && some > 1_000, "{some} bytes with 300 people, {many} with 900");
+}
+
 /// A WELCOME STAYS SHORT HOWEVER MANY ARE THERE: it lists the nearest, and the first beat brings everybody else in view, each
 /// once. Seen red 2026-12-26 with all of them in it: 500 where 64 were expected.
 #[test]

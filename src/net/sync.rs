@@ -219,7 +219,7 @@ pub fn pick_greeting(lines: &[String], seed: u64) -> Option<&str> {
 // next one at the most (`expect_next`), and:
 //   7. The figure is drawn that much further in the past (`behind`), so it is still always between
 //      two real updates. When somebody comes near, the drawing catches up a twentieth faster than they
-//      walk; when they go far, it falls back as gently as in step 2.
+//      walk (a quarter while they are more than 0.7 s behind: those far off in a big crowd); when they go far, it falls back as gently as in step 2.
 //   8. Between two updates that far apart it goes on a curve that leaves the first and reaches the
 //      second at the speed and in the direction they really had there (a cubic Hermite curve), so
 //      a turn is a turn and not a corner.
@@ -276,6 +276,8 @@ pub const TELEPORT_SPEED_MPS: f32 = 50.0;
 /// afresh from the next arrival (they left the shared world view, or the link
 /// stalled) instead of measuring the next update against the old ones.
 const RESYNC_GAP_S: f64 = 1.0;
+/// The longest until somebody's next update that is believed, seconds (step 7): `others_every_s` in data/ship/shared_world.ron is held to it.
+const SLOWEST_PACE_S: f64 = 4.0;
 
 /// The clock difference (step 2 of the note) is the smallest one seen over
 /// this long, seconds. A second holds about 15 updates, so it nearly always
@@ -303,6 +305,9 @@ const OFFSET_MAX_RATE: f64 = 0.25;
 /// scripts/verify-copresence.js allows a steady walk, as single frames measure up to 0.04 m/s
 /// more: the real game drew up to 1.56 at a tenth and 1.547 at 0.08 (2026-12-24).
 const CATCH_UP_RATE: f64 = 0.05;
+/// Somebody drawn longer behind than this, seconds, was one of hundreds of people far off in a crowd a moment ago: the drawing catches up at
+/// `OFFSET_MAX_RATE` until they are this near to now, so that they are by the time one meets them.
+const FAR_BEHIND_S: f64 = 0.7;
 /// Updates farther apart than this, seconds, are joined by a curve instead of a straight line
 /// (step 8). A desktop's own are at most 0.1 apart.
 const CURVE_FROM_S: f64 = 0.105;
@@ -450,6 +455,8 @@ pub struct SnapshotBuffer {
     /// How long until their next update at the most, seconds (`expect_next`), and how much further in
     /// the past than `INTERP_DELAY_S` they are drawn for it (step 7): the second follows the first.
     next_in: f64,
+    /// How long a silence may last that says nothing: as long as the update before promised, or this one.
+    quiet: f64,
     behind: f64,
     /// What came with the updates beside the place, each at its moment of the sender's clock: how
     /// fast they went, how they stood and what they did (`said`).
@@ -482,6 +489,7 @@ impl SnapshotBuffer {
             learned_at: arrival,
             phase: MotionPhase::Waiting,
             next_in: 0.0,
+            quiet: RESYNC_GAP_S,
             behind: 0.0,
             said: VecDeque::new(),
         }
@@ -490,7 +498,9 @@ impl SnapshotBuffer {
     /// Their next update is at most this far away, seconds; 0: as often as they send. Said with each
     /// update, before it is pushed.
     pub(crate) fn expect_next(&mut self, next_in_s: f32) {
-        self.next_in = f64::from(next_in_s).clamp(0.0, RESYNC_GAP_S);
+        let next_in = f64::from(next_in_s).clamp(0.0, SLOWEST_PACE_S);
+        self.quiet = RESYNC_GAP_S.max(1.5 * self.next_in.max(next_in));
+        self.next_in = next_in;
         if !self.drawn {
             self.behind = self.next_in;
         }
@@ -610,7 +620,7 @@ impl SnapshotBuffer {
         let x = arrival - sender_time;
         let newest = self.snaps.back().map(|n| n.s);
         let relearn = !self.clocked // the first stamped update (the buffer began from a join message)
-            || gap > RESYNC_GAP_S // a long silence
+            || gap > self.quiet // a long silence
             || newest.map_or(false, |n| sender_time <= n) // the clock went backwards: restarted
             || (x - self.offset_target()).abs() > CLOCK_JUMP_S; // or jumped
         if relearn {
@@ -719,7 +729,7 @@ impl SnapshotBuffer {
         }
         // And the time they are drawn behind, toward how long the next update takes (step 7).
         let to_go = self.next_in - self.behind;
-        let rate = if to_go > 0.0 { OFFSET_MAX_RATE } else { CATCH_UP_RATE };
+        let rate = if to_go > 0.0 || self.behind > FAR_BEHIND_S { OFFSET_MAX_RATE } else { CATCH_UP_RATE };
         self.behind += to_go.signum() * (rate * dt as f64).min(to_go.abs());
         let keep = (-dt / BLEND_BACK_S).exp();
         self.pos_error *= keep;
