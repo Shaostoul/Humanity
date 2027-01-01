@@ -7316,6 +7316,7 @@ window.HOS_I18N_EN = {
       "fold": "Fold",
       "iris": "Iris",
       "nanowall": "Nanowall",
+      "roll": "Roller door (shut until opened)",
       "room": "Room (stays as you leave it)",
       "rotate": "Rotate",
       "shutter": "Shutter (up by day)",

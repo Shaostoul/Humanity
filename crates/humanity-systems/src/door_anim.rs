@@ -53,7 +53,7 @@ pub fn panel_motion(style: &str, open: f32, width: f32, height: f32) -> PanelMot
         // Hinged swing, up to a quarter turn.
         "swing" => PanelMotion { hinge: t * (PI * 0.5), ..PanelMotion::CLOSED },
         // Rolls up into the box over the opening: its foot rises, its head stays.
-        "shutter" => PanelMotion { offset: (0.0, t * height, 0.0), scale: (1.0, 1.0 - t, 1.0), hidden: done, ..PanelMotion::CLOSED },
+        "shutter" | "roll" => PanelMotion { offset: (0.0, t * height, 0.0), scale: (1.0, 1.0 - t, 1.0), hidden: done, ..PanelMotion::CLOSED },
         // Spins about the hinge a half turn (a revolving panel).
         "rotate" => PanelMotion { hinge: t * PI, ..PanelMotion::CLOSED },
         // Iris: the panel scales toward nothing from every side.
@@ -495,6 +495,7 @@ mod tests {
         assert!(!is_heard("shutter") && is_heard("swing") && is_heard("no such style"));
         assert!(is_operable("shutter") && panel_motion("shutter", 1.0, 3.0, 2.6).hidden);
         let half = panel_motion("shutter", 0.5, 3.0, 2.6);
+        assert!(!stands_open("roll", 12.0) && panel_motion("roll", 0.5, 3.0, 2.6) == half, "a home's roller door is shut by day too");
         assert_eq!((half.offset.1, half.offset.1 + half.scale.1 * 2.6), (1.3, 2.6));
     }
 
