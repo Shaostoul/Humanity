@@ -13505,3 +13505,17 @@ for as long as you walk against it and four seconds more (`src/gui/home_shut.rs`
 
 **Cause:** the scale was worked out with numbers of its own and not with those the map is drawn with. **Fix:** `getScaleText` asks the same functions as the
 drawing (`stellarScale`, `galaxyScale`), and says light years as the app does. Test: fleet-voyage-web.test.js.
+
+## BUG-NEW-5: the ship's Find knew no "cafe", and listed one thing twice (FIXED 2026-12-31, issues 131 and 118)
+
+**Seen:** on the Maps page's ship plan "cafe" found nothing where "café" found three, and "measuring rod" gave two rows that read the same and led to the same
+spot. Two lifts side by side did the same.
+
+**Fix:** the search compares letters without accents, by the rule the rest of the app uses (`humanity_core::text_find`, `web/shared/text-find.js`), and lists
+each name in each place once, the nearest. In the app (`finds.rs` `search`) and on the website (`ship-find.js`). Tests: in `finds_tests.rs` and ship-find-web.test.js.
+
+## BUG-NEW-6: a recipe's card said twice what "the rest" is (FIXED 2026-12-31, issue 117)
+
+**Seen:** under Make Glue: "The rest is water that dries or boils away." and "The rest is peel, bones and trimmings."
+
+**Fix:** each line says "Lost on the way: ...", which is true of one and of two. Test: `the_shipped_notes_read_and_their_words_are_written`.

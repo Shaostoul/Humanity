@@ -23,6 +23,10 @@
 (function (root) {
   'use strict';
 
+  // Letters without case or accents: the app's own rule (/shared/text-find.js, loaded before this one).
+  const TextFind = typeof module !== 'undefined' && module.exports ? require('./text-find.js') : root.HosTextFind;
+  const plain = (s) => TextFind.fold(s, true).text;
+
   /** A walk to a point shorter than this, metres, is no walk: you are there; in a whole place you are
    *  there when you stand in it (directions.rs ARRIVED_M). */
   const ARRIVED_M = 2.0;
@@ -36,25 +40,29 @@
   }
 
   /** The finds `query` lists, best first, at most `most` (finds.rs `search`): every word of the
-   *  query, case aside, in the find's name or its other words; a name that starts with the query
+   *  query, case and accents aside ("cafe" finds "Café"), in the find's name or its other words; a name that starts with the query
    *  first, then a name holding it, then the rest; a park or a commons across Main Street, one of several
    *  with a number, after the places with the word for a name of their own; among equals the nearer to
-   *  `near` ([x, y, z]), else by name. An empty query lists nothing. */
+   *  `near` ([x, y, z]), else by name; of two that read the same, as two lifts side by side, the first. An empty query lists nothing. */
   function search(finds, query, near, most) {
-    const q = String(query || '').trim().toLowerCase();
+    const q = plain(String(query || '').trim());
     if (!q) return [];
     const words = q.split(/\s+/);
     const hits = [];
     for (const f of finds) {
-      const name = f.name.toLowerCase();
-      const all = name + ' ' + f.also.toLowerCase();
+      const name = plain(f.name);
+      const all = name + ' ' + plain(f.also);
       if (!words.every((w) => all.includes(w))) continue;
       const numbered = f.id.startsWith('plot:');
       const rank = name.startsWith(q) && !numbered ? 0 : name.includes(q) ? 1 : 2;
       hits.push([rank * 2 + (numbered ? 1 : 0), near ? dist3(near, f.at) : 0, f]);
     }
     hits.sort((a, b) => a[0] - b[0] || a[1] - b[1] || (a[2].name < b[2].name ? -1 : a[2].name > b[2].name ? 1 : 0));
-    return hits.slice(0, most).map((h) => h[2]);
+    const listed = new Set();
+    return hits.map((h) => h[2]).filter((f) => {
+      const words = f.name + '\n' + f.place;
+      return !listed.has(words) && listed.add(words);
+    }).slice(0, most);
   }
 
   /** An edge's seconds: its own, else its metres at the walking pace. */

@@ -8621,11 +8621,11 @@ window.HOS_I18N_EN = {
     "not_enough_ingredients": "Not enough ingredients: see what is short above",
     "no_room": "No room for the result here: {{why}}",
     "lost": {
-      "drained": "The rest runs off or is strained out.",
-      "gas": "The rest leaves as gas.",
-      "smoke": "The rest burns away as smoke and gas.",
-      "steam": "The rest is water that dries or boils away.",
-      "trimmings": "The rest is peel, bones and trimmings."
+      "drained": "Lost on the way: what runs off or is strained out.",
+      "gas": "Lost on the way: gas that leaves it.",
+      "smoke": "Lost on the way: what burns away as smoke and gas.",
+      "steam": "Lost on the way: water that dries or boils away.",
+      "trimmings": "Lost on the way: peel, bones and trimmings."
     },
     "make_room": "make room in your backpack",
     "needs_tool": "Needs a {{tool}} in your backpack",
