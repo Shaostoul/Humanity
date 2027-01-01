@@ -23,10 +23,14 @@ deploy takes.
   - `feature = "relay"`: `relay/`, `how_to/`
 - **Size:** 167,304 lines in 396 files, 42,198 of them in 132 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `relay/handlers/profile.rs` 636 of 650, `relay/files.rs` 1,610 of 1,650, `relay/relay.rs` 5,575 of 5,802, `relay/api.rs` 3,223 of 3,383, `relay/handlers/msg_handlers.rs` 4,172 of 4,660, `relay/api_market.rs` 479 of 800.
+- **Size:** 167,215 lines in 396 files, 42,139 of them in 132 test files.
+- **Size:** 167,361 lines in 397 files, 42,140 of them in 132 test files.
+- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `relay/handlers/profile.rs` 636 of 650, `relay/files.rs` 1,610 of 1,650, `relay/relay.rs` 5,570 of 5,802, `relay/api.rs` 3,223 of 3,383, `relay/handlers/msg_handlers.rs` 4,172 of 4,660, `relay/api_market.rs` 479 of 800.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 6, `relay` 5, `mesh` 1.
 - **May use** (the plan): core, protocol, ship, systems; through those, also terrain. **Uses today** (references in non-test code): protocol 236, core 106, ship 97, systems 56.
 - **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 128, engine 4.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
+- **Its lib tests:** 1,675 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 - **Its lib tests:** 1,677 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
 ```

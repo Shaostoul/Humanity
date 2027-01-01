@@ -13791,3 +13791,20 @@ out of sight behind one.
 screens, stools and cabinets on 2026-12-22 (`data/machines/ship.ron`), and its filler stayed. Filler is only drawn: it stops nobody.
 
 **Fix:** `medical` is no longer in that list. Test: `no_placeholder_stands_on_a_shared_place_s_furniture`, over every shared place.
+## BUG-928: With thousands aboard, the shared world stood still half of every second (fixed 2027-01-01)
+
+**Seen:** in a load test with 3,200 people, 3,180 of them at home all round the ring (GitHub run 53190626533, the relay on two cores of an AMD
+EPYC 9V45): joining, building and trading take turns at one lock, the world's, and it was held 0.48 s of each second while people
+were still arriving, 0.44 s while everybody walked to one square. Whoever wanted in waited 20 ms in the middle, and up to half a second.
+
+**Cause:** most of what was done under it went past everybody aboard, each time. Taking the lock copied where all of them stood
+(`GameWorld::places_now`), some sixty times a second. The world's clock looked for the crew among them twenty times a second. A look at who
+had moved far enough to see other building pieces went past every player. The building check every five seconds was made for everybody in one go,
+an eighth of a second. And each half minute a save wrote everybody down, half a second in which nobody could join: for nothing, since a
+server that starts takes nobody from that list. Twice the people made each of them twice as long, and a ship has homes for ten times as many.
+
+**Fix:** the world's things and its people are two lists (`src/relay/handlers/entities.rs`), and a person is found by their key at once. Only
+who stepped since is copied, only who went 10 m is looked at again, the check goes out 64 people at a time, and nobody aboard is stored with the
+world: their progress is saved when it changes and when they leave. Tests: `a_tick_looks_at_nobody`,
+`a_person_is_found_by_their_key_until_they_leave`, `whoever_takes_the_world_goes_past_only_who_stepped`,
+`world_save_restore_preserves_entities_time_and_next_id`. What it gave, measured: docs/design/flood-defense.md section 26.

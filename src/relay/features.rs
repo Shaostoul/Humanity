@@ -4511,8 +4511,15 @@ mod tests {
         let (state, port, server) = relay_on(&path).await;
         let (mut holder, holder_key) = bind_socket(&state, port, [126u8; 32], Some("PlotErasedCrash"), 1).await;
         welcome_after_join(&mut holder, "PlotErasedCrash").await;
-        // The periodic world save ran while they stood in the world.
+        // The periodic world save ran while they stood in the world: nobody aboard is in it (2027-01-01).
         state.game_world.read().await.save_to_db(&state.db).expect("the world saves");
+        let key = crate::relay::handlers::game_state::GameWorld::PERSIST_KEY;
+        let saved = state.db.load_game_world(key).unwrap().unwrap();
+        assert!(!saved.snapshot_json.contains(&holder_key), "the stored world says who was aboard");
+        // One stored before that holds their figure.
+        let mut older: serde_json::Value = serde_json::from_str(&saved.snapshot_json).unwrap();
+        older["entities"]["999999"] = serde_json::json!({ "entity_type": "player", "position": [0.0, 1.0, 0.0], "rotation": [0.0, 0.0, 0.0, 1.0], "owner": holder_key, "components": {}, "last_update": 0.0 });
+        state.db.save_game_world(key, &older.to_string(), saved.game_time, saved.next_entity_id).unwrap();
         // And a start kept a world it could not read all of (stored_world.rs), with them in it.
         let kept = crate::relay::handlers::stored_world::unread_key();
         state.db.copy_game_world(crate::relay::handlers::game_state::GameWorld::PERSIST_KEY, &kept).unwrap();

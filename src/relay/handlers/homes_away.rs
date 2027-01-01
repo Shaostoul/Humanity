@@ -285,7 +285,7 @@ fn away(world: &GameWorld, db: &Storage, kind: &str, days: u32) -> Result<Vec<(S
     if !away.is_empty() {
         let back = kept_back(world, &Rules::load(db));
         away.retain(|(plot, _)| !back.contains_key(plot));
-        let here: HashSet<String> = world.entities.values().filter(|e| e.entity_type == "player").filter_map(|e| e.owner.as_deref()).map(plot_owner_id).collect();
+        let here: HashSet<String> = world.everybody().map(plot_owner_id).collect();
         away.retain(|(_, holder)| !here.contains(holder));
     }
     Ok(away)

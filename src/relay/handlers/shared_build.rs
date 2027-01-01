@@ -127,18 +127,17 @@ struct Viewer {
     key: String,
     /// Their id as plots are held under it (`plot_owner_id`): what tells their own pieces apart.
     did: String,
-    /// The frames in their view, and where they were when that was last worked out.
+    /// The frames in their view.
     frames: BTreeSet<String>,
-    judged_at: Option<Vec3>,
 }
 
 /// Whoever walked less since is not looked at again, metres: a frame comes into view at 250 m or up to this much later, and goes out of
 /// it 50 m further off. (Every 2 m, a thousand people walking among their homes took a tenth of a processor core, 2026-12-26.)
-const LOOK_AGAIN_M: f32 = 10.0;
+pub(crate) const LOOK_AGAIN_M: f32 = 10.0;
 
 impl Viewer {
     fn new(key: &str) -> Viewer {
-        Viewer { key: key.to_string(), did: plot_owner_id(key), frames: BTreeSet::new(), judged_at: None }
+        Viewer { key: key.to_string(), did: plot_owner_id(key), frames: BTreeSet::new() }
     }
 }
 
@@ -222,7 +221,6 @@ impl PieceBook {
     /// Returns the frames that came into view and those that left it, in the ship's order.
     pub fn rejudge(&mut self, player: u64, at: Vec3, in_m: f32, out_m: f32) -> (Vec<String>, Vec<String>) {
         let Some(v) = self.views.get_mut(&player) else { return (Vec::new(), Vec::new()) };
-        v.judged_at = Some(at);
         let (mut came, mut went) = (Vec::new(), Vec::new());
         // Those near enough to come into view, and those in view now however far off they are since.
         let mut look = self.frames.around(at, out_m.max(in_m));
@@ -693,14 +691,17 @@ fn resend_frame(state: &RelayState, book: &PieceBook, frame: &str) {
     send_all(state, book.viewers(frame).flat_map(list).collect());
 }
 
-/// Each player's check (`game_pieces_check`; the review of increment 5, findings 1 and 5), as (to,
-/// message): every frame in their view that somebody has built in, with its `seq`, and `ranks`, their ranks as read just now
-/// ([`ranks_of`]). A player whose ranks were not read (they joined since) is left for the next one.
-pub fn check_messages(book: &PieceBook, ranks: &HashMap<String, Ranks>) -> Vec<(HashSet<String>, serde_json::Value)> {
-    book.views
-        .values()
-        .filter_map(|v| {
-            let ranks = *ranks.get(&v.key)?;
+/// How many people are sent their check while the world waits once.
+const CHECKS_AT_ONCE: usize = 64;
+
+/// The check of each of `people`, by their number in the world (`game_pieces_check`; the review of increment 5, findings 1 and 5), as (to,
+/// message): every frame in their view that somebody has built in, with its `seq`, and their ranks as read just now
+/// ([`ranks_of`]). Whoever left since has none.
+pub fn check_messages(book: &PieceBook, people: &[(u64, Ranks)]) -> Vec<(HashSet<String>, serde_json::Value)> {
+    people
+        .iter()
+        .filter_map(|&(id, ranks)| {
+            let v = book.views.get(&id)?;
             let frames = v.frames.iter().filter(|f| book.spoken_of(f)).map(|f| (f.clone(), book.seq_of(f))).collect();
             Some((HashSet::from([v.key.clone()]), wire(&FromRelay::Check { frames, ranks })))
         })
@@ -715,20 +716,16 @@ pub fn check_messages(book: &PieceBook, ranks: &HashMap<String, Ranks>) -> Vec<(
 /// another `seq` lost a message, never one still on its way. (A list someone asked for goes out
 /// under a read lock too, so its parts can straddle a check; the game leaves a list still
 /// arriving at the check's `seq` to its parts.)
+///
+/// [`CHECKS_AT_ONCE`] people at a time (2027-01-01): each check has to be in order with that person's news only, and whoever wants to join or
+/// to build waits for these few and not for everybody's, an eighth of a second with 3,200 people aboard.
 pub async fn send_checks(state: &Arc<RelayState>) {
-    let keys: Vec<String> = state.game_world.read().await.pieces.views.values().map(|v| v.key.clone()).collect();
-    if keys.is_empty() {
-        return;
+    let keys: Vec<(u64, String)> = state.game_world.read().await.pieces.views.iter().map(|(id, v)| (*id, v.key.clone())).collect();
+    for some in keys.chunks(CHECKS_AT_ONCE) {
+        let people: Vec<(u64, Ranks)> = some.iter().map(|(id, key)| (*id, ranks_of(state, key))).collect();
+        let world = state.game_world.read().await;
+        send_all(state, check_messages(&world.pieces, &people));
     }
-    let ranks: HashMap<String, Ranks> = keys
-        .into_iter()
-        .map(|k| {
-            let r = ranks_of(state, &k);
-            (k, r)
-        })
-        .collect();
-    let world = state.game_world.read().await;
-    send_all(state, check_messages(&world.pieces, &ranks));
 }
 
 // ── The world's comings and goings ────────────────────────────────────────
@@ -745,16 +742,11 @@ pub fn on_join(state: &RelayState, world: &mut GameWorld, player: u64, key: &str
     send_view_changes(state, &world.pieces, player, &came, &went);
 }
 
-/// People moved (crowd/mod.rs `after_steps`): for whoever is some steps from where they were last looked at, a frame that
-/// came into their view is sent whole, one that left it is said to have gone. Called with the
+/// People moved (crowd/mod.rs `after_steps`): for each of `further`, who are [`LOOK_AGAIN_M`] from where they were last looked at, a frame
+/// that came into their view is sent whole, one that left it is said to have gone. Called with the
 /// world's lock held, before it is let go (increment 4's P4 rule).
-pub fn on_moves(state: &RelayState, world: &mut GameWorld) {
-    let far = |v: &Viewer, at: Vec3| v.judged_at.is_none_or(|was| was.distance(at) >= LOOK_AGAIN_M);
-    let moved = |(id, v): (&u64, &Viewer)| {
-        let at = Vec3::from_array(world.entities.get(id)?.position);
-        far(v, at).then_some((*id, at))
-    };
-    let moved: Vec<(u64, Vec3)> = world.pieces.views.iter().filter_map(moved).collect();
+pub fn on_moves(state: &RelayState, world: &mut GameWorld, further: &[u64]) {
+    let moved: Vec<(u64, Vec3)> = further.iter().filter_map(|id| Some((*id, Vec3::from_array(world.entities.get(id)?.position)))).collect();
     let (in_m, out_m) = (world.rules.delivery.in_view_m, world.rules.delivery.out_of_view_m);
     for (player, at) in moved {
         let (came, went) = world.pieces.rejudge(player, at, in_m, out_m);

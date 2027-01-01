@@ -347,7 +347,7 @@ fn room_equipment(room_type: &str) -> Vec<String> {
 
 /// Server-authoritative game world state.
 pub struct GameWorld {
-    pub entities: HashMap<u64, GameEntity>,
+    pub entities: super::entities::Entities,
     pub next_entity_id: u64,
     /// The shared world's clock, game seconds since the world began. It runs
     /// `time_scale` game seconds per real second; every game in the world
@@ -415,8 +415,6 @@ pub struct GameWorld {
     pub walkers: HashMap<u64, Arc<Walker>>,
     /// Everybody who walks here, apart from the world's lock (crowd/mod.rs). Never saved.
     pub crowd: Arc<Crowd>,
-    /// How many times somebody had stepped when `entities` were last brought up to date (`places_now`).
-    pub(crate) places_at: u64,
     /// Which homes each player was let into, by entity id (home_doors.rs). Never saved.
     pub home_doors: super::home_doors::Doors,
     /// The ship file's transit links in its shared zones (crates/humanity-ship/src/transit.rs), what a declared
@@ -679,7 +677,7 @@ impl GameWorld {
     pub fn new() -> Self {
         let rules = humanity_ship::moves::SharedWorldRules::load(std::path::Path::new("data"));
         let mut world = Self {
-            entities: HashMap::new(),
+            entities: Default::default(),
             next_entity_id: 1,
             game_time: 0.0,
             time_scale: crate::relay::storage::default_world_time_scale(),
@@ -702,7 +700,6 @@ impl GameWorld {
             crowd: Arc::new(Crowd::new(Ground::bare(rules.clone()))),
             rules,
             walkers: HashMap::new(),
-            places_at: 0,
             home_doors: Default::default(),
             transit: Default::default(),
             round_m: None,
@@ -990,7 +987,7 @@ impl GameWorld {
     /// Used by handle_game_position_update on first room entry to surface
     /// "Welcome to medical, state your symptom" etc.
     pub fn pick_room_greeting(&self, room_id: &str) -> Option<(String, String)> {
-        let npc = self.entities.values().find(|e| {
+        let npc = self.entities.things().values().find(|e| {
             e.components.get("room_id").and_then(|v| v.as_str()) == Some(room_id)
                 && e.components.get("greetings").is_some()
         })?;
@@ -1105,7 +1102,7 @@ impl GameWorld {
     /// Total number of named crew NPCs (entities with both a `name` and a
     /// `dialog` field). Drives the meet_the_crew quest goal.
     fn crew_npc_count(&self) -> usize {
-        self.entities.values().filter(|e| {
+        self.entities.things().values().filter(|e| {
             e.components.get("name").is_some()
                 && e.components.get("dialog").is_some()
         }).count()
@@ -1115,7 +1112,7 @@ impl GameWorld {
     /// bins, etc. — anything with `components.storage == true`). Drives
     /// the survey_storage quest goal.
     fn storage_entity_count(&self) -> usize {
-        self.entities.values().filter(|e| {
+        self.entities.things().values().filter(|e| {
             e.components.get("storage").and_then(|v| v.as_bool()).unwrap_or(false)
         }).count()
     }
@@ -1360,14 +1357,12 @@ impl GameWorld {
     /// check compared keys as text, the release decoded them as hex, so a key pasted in upper
     /// case got past "refused while they are in the world").
     pub fn plot_holder_in_world(&self, owner: &str) -> bool {
-        self.entities.values().any(|e| e.entity_type == "player" && e.owner.as_deref().is_some_and(|k| plot_owner_id(k) == owner))
+        self.entities.people().values().any(|e| e.owner.as_deref().is_some_and(|k| plot_owner_id(k) == owner))
     }
 
     /// Remove the player entity owned by the given key. Returns the entity ID if found.
     pub fn despawn_player(&mut self, owner_key: &str) -> Option<u64> {
-        let id = self.entities.iter()
-            .find(|(_, e)| e.owner.as_deref() == Some(owner_key) && e.entity_type == "player")
-            .map(|(id, _)| *id);
+        let id = self.find_player_entity(owner_key);
         if let Some(id) = id {
             self.entities.remove(&id);
             // Whoever saw them is told so with the next beat (crowd/mod.rs), and the frames they had in view are forgotten
@@ -1384,9 +1379,7 @@ impl GameWorld {
 
     /// Find the entity ID for a player by their owner key.
     pub fn find_player_entity(&self, owner_key: &str) -> Option<u64> {
-        self.entities.iter()
-            .find(|(_, e)| e.owner.as_deref() == Some(owner_key) && e.entity_type == "player")
-            .map(|(id, _)| *id)
+        self.entities.person(owner_key)
     }
 
     /// Put an entity somewhere: a player stands there from now on, whatever their game last said (their steps go another
@@ -1453,7 +1446,8 @@ impl GameWorld {
         let mut rng = rand::rng();
         let dt_f = dt as f32;
 
-        let entity_ids: Vec<u64> = self.entities.keys().copied().collect();
+        // (The things: nobody aboard is moved by the clock, and a full ship has a hundred times as many of them.)
+        let entity_ids: Vec<u64> = self.entities.things().keys().copied().collect();
         for id in entity_ids {
             let Some(entity) = self.entities.get(&id) else { continue };
 
@@ -1669,7 +1663,7 @@ impl GameWorld {
 
     /// Get the number of player entities currently in the world.
     pub fn player_count(&self) -> usize {
-        self.entities.values().filter(|e| e.entity_type == "player").count()
+        self.entities.people().len()
     }
 
     /// Get the total entity count.
@@ -1748,8 +1742,9 @@ impl GameWorld {
     // The live world is in-memory; these methods make it durable across relay
     // restarts via two dedicated SQLite tables (see
     // storage/game_persistence.rs):
-    //   * game_world_snapshots — the whole entity set + game_time + next id.
-    //   * player_progress       — per-player quest/XP/reputation.
+    //   * game_world_snapshots — the world's things (entities.rs) + game_time + next id. Never who is aboard: nobody is when a
+    //     server starts, and where somebody stood is nothing to keep.
+    //   * player_progress       — per-player quest/XP/reputation, written when it changes and when they leave.
     // Static-ship fields (rooms, ship_name) are NEVER persisted; they reload
     // from the ship file on every boot so layout edits always propagate.
 
@@ -1796,7 +1791,7 @@ impl GameWorld {
             air_holes: &'a [humanity_systems::sealing::Hole],
         }
         let snap = Snapshot {
-            entities: &self.entities,
+            entities: self.entities.things(),
             next_entity_id: self.next_entity_id,
             game_time: self.game_time,
             air_events: &self.air_events,
@@ -1846,7 +1841,7 @@ impl GameWorld {
             // Every meal of an older copy is long overdue by today's clock.
             self.restart_meal_clocks();
         }
-        // Reap GHOST players (v0.779): no sockets exist at startup, so
+        // Reap GHOST players (v0.779), which a world stored before 2027-01-01 still holds: no sockets exist at startup, so
         // every restored player entity is connectionless — it inflated
         // the public game_players count forever (handle_game_disconnect
         // never fires without a socket) and made its owner's next
@@ -2349,12 +2344,12 @@ mod tests {
 
     /// save_to_db → restore_from_db must reconstruct the dynamic world:
     /// non-player entities, game_time, and next_entity_id all survive a
-    /// round-trip through SQLite (simulating a relay restart). PLAYER entities
-    /// are deliberately REAPED on restore (v0.779): no sockets exist at
+    /// round-trip through SQLite (simulating a relay restart). The PEOPLE aboard are
+    /// not stored at all (2027-01-01; until then a save wrote everybody down every half minute, half a second
+    /// with 3,200 people, and nobody could join or build meanwhile): no sockets exist at
     /// startup, so a restored player is a connectionless ghost that would
     /// inflate the public game_players count forever and silently block its
-    /// owner's next game_join. Their progress must be persisted to the
-    /// player_progress table before the reap so a rejoin re-seeds it.
+    /// owner's next game_join. Their progress is written when it changes.
     #[test]
     fn world_save_restore_preserves_entities_time_and_next_id() {
         let db = make_test_storage();
@@ -2370,34 +2365,29 @@ mod tests {
 
         // Persist it.
         world.save_to_db(&db).expect("save_to_db");
+        let stored = db.load_game_world(GameWorld::PERSIST_KEY).unwrap().unwrap().snapshot_json;
+        assert!(!stored.contains("pk_persist") && stored.contains("food_store"), "the things are stored, and nobody aboard is");
 
         // A FRESH world (as if the relay restarted) restores from the snapshot.
         let mut restored = GameWorld::new();
         let did_restore = restored.restore_from_db(&db);
         assert!(did_restore, "restore_from_db should find the saved snapshot");
 
-        // Everything EXCEPT the ghost player survives.
+        // Everything EXCEPT the player survives.
         assert_eq!(
             restored.entities.len(),
             saved_entity_count - 1,
-            "non-player entities preserved; the ghost player reaped"
+            "the world's things are as they were"
         );
         assert_eq!(restored.game_time, saved_game_time, "game_time preserved");
         assert!(restored.next_entity_id >= saved_next_id, "next_entity_id not regressed");
 
-        // The ghost is GONE (game_players stays honest; the owner can rejoin)...
+        // Nobody is aboard (game_players stays honest; the owner can rejoin).
         assert!(
             restored.entities.get(&player_id).is_none(),
-            "ghost player entity reaped on restore"
+            "a player came back without a connection"
         );
         assert_eq!(restored.player_count(), 0, "no phantom in-world players after restart");
-
-        // ...and their progress was persisted for the rejoin to re-seed.
-        let progress = db
-            .load_player_progress("pk_persist")
-            .expect("progress query")
-            .expect("ghost progress persisted before the reap");
-        assert_eq!(progress.xp, 0, "fresh player had zero xp to preserve");
     }
 
     /// restore_from_db on an empty DB returns false (no snapshot) and leaves

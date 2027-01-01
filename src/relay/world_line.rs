@@ -777,7 +777,7 @@ pub async fn badges_are_looked_at(state: &Arc<RelayState>, second: u64) {
     }
     let of_now: Vec<String> = {
         let world = state.game_world.read().await;
-        let players = world.entities.iter().filter(|(id, e)| e.entity_type == "player" && **id % READ_EVERY_S == second % READ_EVERY_S);
+        let players = world.entities.people().iter().filter(|(id, _)| **id % READ_EVERY_S == second % READ_EVERY_S);
         players.filter_map(|(_, e)| e.owner.clone()).collect()
     };
     for key in of_now {
@@ -823,8 +823,7 @@ pub fn friends_ahead(state: &RelayState) -> bool {
 
 /// Everybody in the shared world, for [`WorldLine::tick`].
 fn present(world: &GameWorld) -> Present<'_> {
-    let players = world.entities.values().filter(|e| e.entity_type == "player");
-    players.filter_map(|e| Some((e.owner.as_deref()?, (e.position, e.rotation)))).collect()
+    world.entities.people().values().filter_map(|e| Some((e.owner.as_deref()?, (e.position, e.rotation)))).collect()
 }
 
 /// The line for as long as the server runs: once a second, whoever left or went quiet; every ten, the rules from
