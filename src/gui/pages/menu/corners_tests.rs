@@ -1062,8 +1062,9 @@ fn the_corners_ask_for_one_frame_a_second_and_cost_little() {
     }
     let m = vignette_mesh(screen, &shapes, theme.realm_life().middle, theme.realm_area_alpha, TV.y * theme.realm_area_depth);
     println!("the tint's mesh: {yard}, {} points, {} triangles", m.vertices.len(), m.indices.len() / 3);
-    // 0.8 to 1.1 times it, and 7.2 to 8.6 with cells a quarter the size (seen red 2026-12-22).
-    assert!(yard.times() < 2.5, "the tint's mesh costs {yard}: a blow-up");
+    // 0.8 to 1.1 times it, and 7.2 to 8.6 with cells a quarter the size (seen red 2026-12-22). In a build optimised a little, as GitHub's
+    // whole run is since 2026-12-31, 2.8 to 3.1 times: egui's own drawing gains more by it.
+    assert!(yard.times() < 5.0, "the tint's mesh costs {yard}: a blow-up");
 }
 
 // ── 13.11: the operator's colours, the sections, the WIP badge (2026-12-14) ─────────────────────

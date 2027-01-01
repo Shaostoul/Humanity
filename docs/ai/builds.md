@@ -48,7 +48,7 @@ operator's PC. That is what the build slot prevents.
 
 Before a push, run only what the change can break (operator, 2026-12-20: "Yeah, let's try it and see
 how things go"). The rest still runs: GitHub's Verify (`.github/workflows/verify.yml`) runs every
-member's lib tests on every push (about 13 minutes, on Linux) besides check and lints, and a release
+member's lib tests on every push (about 40 minutes, on Linux) besides check and lints, and a release
 runs `just verify`, the whole battery.
 
 `just verify-changed` (`scripts/verify-changed.js`) compares your tree with the merge base with
@@ -124,7 +124,7 @@ rig-tests`).
 ### When the build line is long: the same checks on GitHub (2026-12-22)
 
 Only one of the engine's lib-test compiles fits on this PC at a time, and on 2026-12-22 four sessions
-stood in line for it. GitHub's Verify runs the full suite on any branch, in about 22 minutes, without
+stood in line for it. GitHub's Verify runs the full suite on any branch, in about 40 minutes (96 until 2026-12-31, when the tests began to run a little optimised there), without
 the line:
 
 1. Merge `origin/main` into your branch and commit.
