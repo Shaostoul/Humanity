@@ -3,7 +3,7 @@
 Asked for by the operator: "We really should do a Visual Quality / Quality of Life / Ease of Use audit/update on all pages. Just to
 make sure everything is synced and beautiful. We like simple and clean but, not bland."
 
-Every page of the app (44) and of the website (53 addresses) was drawn on 2027-01-01 and looked at with the eyes of somebody who sees
+Every page of the app (44) and of the website (54 addresses) was drawn on 2027-01-01 and looked at with the eyes of somebody who sees
 it for the first time. The measure is the rule of the friendlier pages: a picture before a sentence, one short line with the rest
 behind a press, one screen without scrolling. Never hidden: safety, prices, legal notes and what is public.
 
@@ -17,7 +17,7 @@ things in it, 1366 x 768); the website with `node scripts/walk-web.js <folder> -
 phone, with the words on the first screen and how many screens long the page is).
 
 **What the pictures do not show.** The app's are drawn by a test that reaches no server and starts no game: "the server did not answer",
-an empty Library, How-to, Apps or Websites and the black middle of the title screen are the test's, and no mark counts them. Nothing was
+an empty Library, How-to, Apps or Websites, Your home before its world has loaded and the black middle of the title screen are the test's, and no mark counts them. Nothing was
 pressed, so comfort is judged from the steps one can see.
 
 ## The ten worst, first
@@ -29,13 +29,13 @@ The lowest marks come first, and among near equals a wall of text and a page man
 | 1 | Home plans | 2 | 3 | 2 | 1 | Two different pages under one name: the app begins with permits for friends and an old spiral house, the website with seven cards of cut-off figures. | The plan as a picture first, with a tank each for water, power, food and air; the figures behind a press; permits move to Your home. | open |
 | 2 | Settings | 2 | 3 | 2 | 2 | The app opens on Account, with some 200 words about downloading and erasing your data; the website opens on Basics. | Open both on Basics; the erasing words appear when one presses Erase. | Menus and settings (being rebuilt) |
 | 3 | Profile | 2 | 2 | 2 | 4 | "This is you!" opens on eighteen empty boxes: neck, thighs, blood type. | Open on name and picture, as others see them; measurements last. | open |
-| 4 | Your home | 2 | 3 | 2 | 2 | Before one has played: four rows of small text, two gray buttons and three empty boxes. | The home's picture and one button, Start. On the website the same picture and one line. | Play pages |
-| 5 | Avatar | 2 | 3 | 2 | 3 | The page about you has no picture of you: it begins with eight bars and a paragraph on skills. | You, standing, at the left; the bars beside you with icons; the skills' explanation behind a press. | Play pages |
-| 6 | Music | 2 | 3 | 2 | 2 | 420 words round one Play button: tuning in Hz, semitones, off-beats. The website's buttons do nothing and 270 words say why. | Play, what is playing and the mood; everything else under "Sound settings", closed. On the website one line: the music plays in the app. | App and website pages |
-| 7 | Notes (website) | 3 | 1 | 2 | 2 | "Unlock your key to see and change them", and no button to do it: the page is a dead end. | A button that leads to signing in and back to the notes. | open |
-| 8 | Laws | 2 | 3 | 2 | 5 | 460 words, a warning in small gray and sixteen filters before the first law. | "Where do you live?" first, large; the warning in one clear line that stays; the filters behind one button. | open |
-| 9 | Library | 2 | 3 | 2 | 5 | Four rows with twenty filters stand between a newcomer and the first book. | The filters behind one button; the shelves as pictures. | open |
-| 10 | Colony | 2 | 3 | 2 | 4 | Eight cards, and six of them say that nothing is there yet. | A picture of the ship; the cards that have something to say; one quiet line for what comes later. | Play pages |
+| 4 | Avatar | 2 | 3 | 2 | 3 | The page about you has no picture of you: it begins with eight bars and a paragraph on skills. | You, standing, at the left; the bars beside you with icons; the skills' explanation behind a press. | Play pages |
+| 5 | Music | 2 | 3 | 2 | 2 | 420 words round one Play button: tuning in Hz, semitones, off-beats. The website's buttons do nothing and 270 words say why. | Play, what is playing and the mood; everything else under "Sound settings", closed. On the website one line: the music plays in the app. | App and website pages |
+| 6 | Notes (website) | 3 | 1 | 2 | 2 | "Unlock your key to see and change them", and no button to do it: the page is a dead end. | A button that leads to signing in and back to the notes. | open |
+| 7 | Laws | 2 | 3 | 2 | 5 | 460 words, a warning in small gray and sixteen filters before the first law. | "Where do you live?" first, large; the warning in one clear line that stays; the filters behind one button. | open |
+| 8 | Library | 2 | 3 | 2 | 5 | Four rows with twenty filters stand between a newcomer and the first book. | The filters behind one button; the shelves as pictures. | open |
+| 9 | Colony | 2 | 3 | 2 | 4 | Eight cards of sentences. Three always say that nobody and nothing is there yet, and until the world has loaded three more wait for it. | A picture of the ship; the cards that have something to say; one quiet line for what comes later. | Play pages |
+| 10 | Orgs | 2 | 2 | 2 | 4 | Two small gray sentences on a dark field, and buttons called "Open a text" and "Your key, for someone who wants to invite you". | Two large choices with a picture each: "Start one" and "I was invited". | open |
 
 **1. Home plans**
 ![Home plans in the app and on the website](page-walk-2027-01/02-home-plans.jpg)
@@ -46,26 +46,26 @@ The lowest marks come first, and among near equals a wall of text and a page man
 **3. Profile**
 ![Profile in the app and on the website](page-walk-2027-01/01-profile.jpg)
 
-**4. Your home**
-![Your home in the app before one has played, and on the website](page-walk-2027-01/07-your-home.jpg)
-
-**5. Avatar**
+**4. Avatar**
 ![Avatar in the app and on the website](page-walk-2027-01/08-avatar.jpg)
 
-**6. Music**
+**5. Music**
 ![Music in the app and on the website](page-walk-2027-01/06-music.jpg)
 
-**7. Notes**
+**6. Notes**
 ![Notes in the app, and the locked notes on the website](page-walk-2027-01/10-notes.jpg)
 
-**8. Laws**
+**7. Laws**
 ![Laws in the app and on the website](page-walk-2027-01/04-laws.jpg)
 
-**9. Library**
+**8. Library**
 ![The Library in the app and on the website](page-walk-2027-01/05-library.jpg)
 
-**10. Colony**
+**9. Colony**
 ![Colony in the app and on the website](page-walk-2027-01/09-colony.jpg)
+
+**10. Orgs**
+![Orgs in the app and on the website](page-walk-2027-01/07-orgs.jpg)
 
 ## Five mends that help many pages at once
 
@@ -122,7 +122,7 @@ Left out of the ten although their marks are as low, because few people open the
 | Game | 5 | 4 | 5 | 4 | "0 people in its world" is the first thing said about a server. | Say a count only when there is one. |
 | Colony | 2 | 3 | 2 | 4 | Above. | Above. |
 | Workshop | 3 | 3 | 3 | 4 | Over a thousand recipes as words; on a phone 55 screens long. | The picture of what is made in front of each; on a phone a bench is chosen first. |
-| Your home | 2 | 3 | 2 | 2 | Above. In a world it is a good board of tiles. | Above. |
+| Your home | 3 | 3 | 3 | 2 | The app's good board of tiles stands under three blocks of small words; the website's page is a list of chips, seven screens long, with no picture. | The tiles come first; on the website a picture of the home and one line. (Judged from a picture of the running game of the same day: the test draws the page before the world has loaded.) |
 | Avatar | 2 | 3 | 2 | 3 | Above. | Above. |
 
 ### Society
@@ -132,7 +132,7 @@ Left out of the ten although their marks are as low, because few people open the
 | Chat | 3 | 3 | 3 | 2 | Before it is connected the app shows "Not connected", a server's address and a dark room; the website a clear front door, with two boxes for codes nobody new has. | The website's front door in the app; the codes behind "I have a code". |
 | Watch | 2 | 3 | 3 | 5 | "Nobody is streaming right now" over a dark field. | A drawn screen, and what was shown last. |
 | Studio (app) | 2 | 2 | 2 | - | "Program", "Preview", "Cut to Program": for people who know a broadcast desk. | One button, Go live, with what people will see; the desk behind a press. |
-| Orgs | 2 | 2 | 2 | 4 | "Open a text", "Your key, for someone who wants to invite you". | "I was invited" and "Start one", each with a picture. |
+| Orgs | 2 | 2 | 2 | 4 | Above. | Above. |
 | Humanity | 3 | 4 | 4 | 5 | Nine equal cards of words. | A picture on each card. |
 | Mission | 3 | 4 | 4 | 5 | Long reading with no picture. | The evening street that was drawn for it. |
 | People | 3 | 3 | 4 | 5 | With no answer from the server the same yellow notice stands there four times. | Once, at the top. |
