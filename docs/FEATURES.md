@@ -3138,7 +3138,7 @@ steps). In testing on the operator's phone (2026-12-01: BUG-444 was found holdin
   key exists (`just android-signing-key`, `scripts/android-signing-key.sh`); else a test-signed
   workflow artifact. Tool comparison: `docs/reference/research/2026-11-14-android-build-tools/`.
 - Entry: `src/android.rs` (`android_main`; HOME and TMPDIR in the app's private folder; the APK's page
-  files, `scripts/lib/release-files.js --phone-list`, copied once per version; stdout and stderr to
+  files, `scripts/lib/release-files.js --first-list`, copied once per version; stdout and stderr to
   logcat).
 - Lifecycle: `src/engine/app_lifecycle.rs` (surface dropped on `suspended`, rebuilt on `resumed`;
   `Renderer::drop_surface` / `recreate_surface` in `src/renderer/surface.rs`).

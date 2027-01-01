@@ -196,11 +196,12 @@ pub fn every(id: &str) -> &'static Every {
     file.choices.iter().find(|c| c.id == id).or_else(|| file.choices.iter().find(|c| c.id == file.default)).unwrap_or(&file.choices[0])
 }
 
-/// When a desktop update asks before fetching the files its install never had
-/// (data/updater/large_download.json, the operator, 2026-11-29): above this many bytes together.
+/// How many bytes of files its install never had come with a desktop's update (data/updater/
+/// large_download.json). More than that is the game's world, which comes by itself beside the updates
+/// (world_files.rs, 2027-01-01).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct LargeDownload {
-    pub ask_above_bytes: u64,
+    pub with_an_update_bytes: u64,
 }
 
 /// Read `large_download.json`'s text.
@@ -208,13 +209,13 @@ pub fn parse_large_download(text: &str) -> Result<LargeDownload, String> {
     serde_json::from_str(text).map_err(|e| format!("large_download.json does not read: {e}"))
 }
 
-/// When a desktop update asks first, read once this run (100 MiB when the file cannot be read).
+/// [`LargeDownload`], read once this run (100 MiB when the file cannot be read).
 pub fn large_download() -> &'static LargeDownload {
     static FILE: std::sync::OnceLock<LargeDownload> = std::sync::OnceLock::new();
     FILE.get_or_init(|| {
         humanity_core::embedded_data::load_text_or_embedded(&humanity_core::storage::data_dir(), "updater/large_download.json", parse_large_download).unwrap_or_else(|e| {
-            log::warn!("Updater: {e}; asking above 100 MiB");
-            LargeDownload { ask_above_bytes: 100 * 1024 * 1024 }
+            log::warn!("Updater: {e}; 100 MiB stand");
+            LargeDownload { with_an_update_bytes: 100 * 1024 * 1024 }
         })
     })
 }

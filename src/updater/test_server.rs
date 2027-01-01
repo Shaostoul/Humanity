@@ -75,18 +75,19 @@ pub fn serve(files: Vec<(&'static str, Vec<u8>)>, mode: Mode) -> Server {
                 .as_deref()
                 .filter(|_| mode != Mode::IgnoreRanges)
                 .and_then(|r| r.strip_prefix("bytes="))
-                .and_then(|r| r.strip_suffix('-'))
-                .and_then(|n| n.parse::<usize>().ok());
+                .and_then(|r| r.split_once('-'))
+                // "N-" to the end, or "N-M", both included.
+                .and_then(|(from, to)| Some((from.parse::<usize>().ok()?, if to.is_empty() { body.len() } else { body.len().min(to.parse::<usize>().ok()? + 1) })));
             match start {
-                Some(start) if start >= body.len() => {
+                Some((start, _)) if start >= body.len() => {
                     let _ = write!(s, "HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */{}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", body.len());
                 }
-                Some(start) => {
-                    let rest = &body[start..];
+                Some((start, end)) => {
+                    let rest = &body[start..end];
                     let _ = write!(
                         s,
                         "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes {start}-{}/{}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                        body.len() - 1,
+                        end - 1,
                         body.len(),
                         rest.len()
                     );

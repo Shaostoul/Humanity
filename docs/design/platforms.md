@@ -266,7 +266,7 @@ Settings and the rest) run on the phone; the 3D world does not yet (A5).
   app's private folder before anything runs, so the storage root, the logs and the encrypted identity
   live there; storage is always the per-user mode on a phone. It writes the data compiled into the
   app, copies the page files the APK carries once per version (the release's files less the 3D world's
-  models, textures, planets and sky, and less the map packs, S8 below: `release-files.js --phone-list`),
+  models, textures, planets and sky, and less the map packs, S8 below: `release-files.js --first-list`),
   and pipes stdout and stderr to logcat.
 - **Leaving and coming back** ([app_lifecycle.rs](../../src/engine/app_lifecycle.rs)): `suspended`
   saves and drops the wgpu surface, and a later `resumed` makes a new one on the same window. While
