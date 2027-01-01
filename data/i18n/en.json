@@ -39,6 +39,8 @@
     "key_note": "Your account's address: what a server and other people know you by. Safe to share.",
     "known_as": "This server already knows you as {{name}}, so that is the name people see. To change it, open Settings, then Account, or type /nick and the new name.",
     "menu_hint": "The name people see on this server. Opens your profile, key, contact card, devices and security.",
+    "new_alike": "{{name}} looks too much like {{other}}, the name of somebody else on this server. Change it more, or choose another.",
+    "new_taken": "Somebody on this server is already called {{name}}. If that is you, bring your account back with your 24 words, below. If not, choose another name.",
     "no_account": "You have not started an account in this browser yet. Open Chat and choose a name.",
     "no_answer": "The server has not answered yet. If an answer comes, it shows here. If not, reload this page to ask again.",
     "none": "No name yet",
@@ -13706,6 +13708,7 @@
   "front_door": {
     "page_title": "HumanityOS: free tools for real life, and a 3D space game",
     "brand": "HumanityOS",
+    "welcome_unnamed": "Your account is back in this browser. This server has no name for it yet, so choose one.",
     "what": "One free app with two halves: everyday tools for real life (private chat, tasks, notes, a marketplace, votes, and a library of practical guides on food, water, power and first aid), and a 3D space game that teaches the same skills.",
     "facts": "No sign-up, no ads, nothing to buy. [[Open source|open_source]], built in the open since 2019.",
     "search_label": "What do you need?",

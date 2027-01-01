@@ -104,8 +104,28 @@
       var err = byId('fd-welcome-error');
       var saved = stored('humanity_name');
       if (saved) input.value = saved;
+      // Sent back by the chat (app.js `name_taken`): the name they chose, and why it did not go.
+      var taken = '';
+      try { taken = env.session ? env.session.getItem('hum_name_taken') || '' : ''; if (taken) env.session.removeItem('hum_name_taken'); } catch (e) { /* nothing kept */ }
+      // Sent back by the chat (chat-my-name.js): their account is here again, and has no name on this server.
+      var unnamed = '';
+      try { unnamed = env.session ? env.session.getItem('hum_name_wanted') || '' : ''; if (unnamed) env.session.removeItem('hum_name_wanted'); } catch (e) { /* nothing kept */ }
+      if (unnamed) { input.value = ''; err.textContent = T('front_door.welcome_unnamed'); }
+      if (taken) {
+        input.value = taken;
+        env.names.ask(taken, env.fetch).then(function (said) { err.textContent = whyNot(taken, said && said.refused ? said : { refused: 'taken' }); });
+      }
       if (input.focus) input.focus();
+      /** Why somebody new cannot go by `name` here. */
+      function whyNot(name, said) {
+        if (said.refused === 'taken') return T('names.new_taken', { name: name });
+        if (said.refused === 'alike') return T('names.new_alike', { name: name, other: said.close_to });
+        return T('names.refused.' + said.refused);
+      }
+      // Who goes by the name here is asked first, and nothing is kept until the answer: a name that
+      // was taken used to be learnt in the chat, with the account already made (2027-01-01).
       function go() {
+        if (join.disabled) return;
         var name = env.names.tidy(input.value);
         var refused = env.names.check(name);
         input.value = name;
@@ -113,6 +133,18 @@
         err.textContent = '';
         join.disabled = true;
         join.textContent = T('front_door.welcome_joining');
+        // An account that is not new here may well go by this name already: the chat's sign-in knows.
+        if ((stored('humanity_key_backup') || stored('humanity_key_wrapped')) && stored('humanity_phrase_unseen') !== '1') { handOver(name); return; }
+        env.names.ask(name, env.fetch).then(function (said) {
+          // A server that takes nobody new: the chat's own sign-in has the box for an invite code.
+          if (!said || !said.refused || said.refused === 'locked') return handOver(name);
+          err.textContent = whyNot(name, said);
+          join.disabled = false;
+          join.textContent = T('front_door.welcome_join');
+          if (input.focus) input.focus();
+        });
+      }
+      function handOver(name) {
         // Keep ONLY the chosen name and hand over. The chat makes the identity itself, which is what
         // makes it report `isNew`, which runs the wizard that SHOWS THE 24-WORD RECOVERY PHRASE.
         // This page once made the key here; the chat then found a key, reported `restored`, and a
@@ -407,12 +439,14 @@
     var go = function () {
       var storage = null;
       try { storage = win.localStorage; } catch (e) { storage = null; }
+      var session = null;
+      try { session = win.sessionStorage; } catch (e) { session = null; }
       doc.querySelectorAll('.pg-ico[data-icon]').forEach(function (e) {
         if (win.hosIcon) e.insertAdjacentHTML('beforeend', win.hosIcon(e.dataset.icon, parseInt(e.dataset.size, 10) || 20));
       });
       var reduce = doc.documentElement.hasAttribute('data-reduced-motion'); // shell.js: the person's choice, or the device's
       var page = createFrontDoor({
-        document: doc, fetch: function (u, i) { return win.fetch(u, i); }, storage: storage,
+        document: doc, fetch: function (u, i) { return win.fetch(u, i); }, storage: storage, session: session,
         t: function (k, v) { return i18n ? i18n.t(k, v) : k; },
         hint: function (e, k) { if (i18n) i18n.hint(e, k); },
         // Each data file in the reader's language where it is translated, and a search's words apart.

@@ -2202,6 +2202,18 @@ async function handleMessage(msg) {
       // Stop reconnecting, this is a permanent error, not a transient disconnect.
       clearTimeout(reconnectTimer);
       reconnectDelay = 1000;
+      // Somebody new, whose first name was taken (the chat never opened for them): back to the
+      // welcome step they came from, which says so beside the name they typed. The login screen
+      // below asks for link codes and invite codes, which nobody new has (2027-01-01).
+      // A server that takes nobody new stays there: that screen has the box for an invite code.
+      if (HosKey.phraseUnseen() && !localStorage.getItem('humanity_onboarding_done')
+        && ((await HosNames.ask(myName, (u, o) => fetch(u, o))) || {}).refused !== 'locked') {
+        try { sessionStorage.setItem('hum_name_taken', localStorage.getItem('humanity_name') || ''); } catch (e) { /* the page asks without the reason */ }
+        localStorage.removeItem('humanity_name');
+        if (ws) { ws.onclose = null; ws.close(); ws = null; }
+        location.replace('/start?welcome=1&return=/chat');
+        break;
+      }
       // Clear the saved name so auto-login doesn't loop.
       localStorage.removeItem('humanity_name');
       // Show login screen with error.

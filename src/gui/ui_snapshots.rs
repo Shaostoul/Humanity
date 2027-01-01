@@ -4937,6 +4937,21 @@ fn snapshot_onboarding_identity() {
         state.profile.user_name = "Explorer".to_string();
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         state.prefs.settings.seed_phrase_visible = true;
+        crate::gui::pages::own_name::first_run::answered(state, serde_json::json!({ "refused": null }));
+        crate::gui::pages::title::draw(ctx, theme, state);
+    });
+}
+
+/// The same step for somebody whose name is somebody else's here (2027-01-01): said under the box,
+/// before an account is made (pages/own_name/first_run.rs).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_onboarding_name_taken() {
+    render_page_png("onboarding_name_taken", 1280, 900, |ctx, theme, state| {
+        state.shell.onboarding_complete = false;
+        state.shell.onboarding_step = 2;
+        state.profile.user_name = "Maria-Lopez".to_string();
+        crate::gui::pages::own_name::first_run::answered(state, serde_json::json!({ "refused": "taken" }));
         crate::gui::pages::title::draw(ctx, theme, state);
     });
 }

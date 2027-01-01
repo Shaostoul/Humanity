@@ -2,9 +2,12 @@
 // Goal: walk brand-new users through what just happened (a cryptographic identity
 // was created for them), why they need to back it up, and what this platform is -
 // all in plain language a non-technical person can follow.
-// Called once from app.js when myIdentity.isNew is true, never shown again.
+// Called from app.js while myIdentity.isNew is true: until it has been gone through once
+// (HosKey.phraseSeen), since it is where a new account's 24 words are shown.
 
 const ONBOARD_DONE_KEY = 'humanity_onboarding_done';
+/** The guide on the page, while it is open. */
+let onboardingOpen = null;
 
 /**
  * Show the multi-step onboarding wizard to a first-time visitor.
@@ -15,7 +18,9 @@ const ONBOARD_DONE_KEY = 'humanity_onboarding_done';
  * @param {{reopened?: boolean}} [opts] - reopened from Help: the browser's language is not preselected.
  */
 async function showOnboardingWizard(mnemonic, opts) {
-  if (localStorage.getItem(ONBOARD_DONE_KEY)) return;
+  // A second account made in this browser has words of its own to show.
+  if (localStorage.getItem(ONBOARD_DONE_KEY) && !HosKey.phraseUnseen()) return;
+  if (onboardingOpen && onboardingOpen.isConnected) return; // open already: a reconnect asked again
   const reopened = !!(opts && opts.reopened);
 
   // The protected setup (step G, docs/design/blocking-and-safe-mode.md 10h):
@@ -37,6 +42,7 @@ async function showOnboardingWizard(mnemonic, opts) {
 
   const overlay = document.createElement('div');
   overlay.id = 'onboarding-overlay';
+  onboardingOpen = overlay;
   overlay.style.cssText = `
     position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:var(--z-shade);
     display:flex;align-items:center;justify-content:center;
@@ -53,7 +59,11 @@ async function showOnboardingWizard(mnemonic, opts) {
     const skip = overlay.querySelector('#ob-skip');
     if (prev) prev.addEventListener('click', () => { if (step > 0) { step--; render(); } });
     if (next) next.addEventListener('click', () => { if (step < TOTAL - 1) { step++; render(); } else { finish(); } });
-    if (skip) skip.addEventListener('click', finish);
+    // Skipping goes past the explaining, never past the 24 words: it stops at them once.
+    if (skip) skip.addEventListener('click', () => {
+      const words = steps.indexOf(step1);
+      if (step < words && !phraseLocked) { step = words; render(); } else { finish(); }
+    });
 
     // Step-specific wiring, by the step shown (its place moves with the language step).
     if (shown === stepLanguage) wireStepLanguage(overlay, render);
@@ -72,6 +82,7 @@ async function showOnboardingWizard(mnemonic, opts) {
 
   function finish() {
     localStorage.setItem(ONBOARD_DONE_KEY, '1');
+    HosKey.phraseSeen();
     overlay.remove();
   }
 

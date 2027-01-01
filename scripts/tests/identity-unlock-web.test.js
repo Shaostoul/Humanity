@@ -275,7 +275,9 @@ test("a new account beside a protected one is made only when the person chooses 
     assert.deepStrictEqual([id.isNew, list(id.seed32).join() === list(SEED).join()], [true, false], "a new account");
     assert.strictEqual(b.local.getItem("humanity_key_wrapped"), sealed, "the protected one is left where it was");
     assert.ok(!q.key.isProtected(), "and the new one is not protected by it");
-    assert.ok(!(await q.run("getOrCreateIdentity")()).isNew, "a second connect is no first run");
+    assert.ok((await q.run("getOrCreateIdentity")()).isNew, "new until its 24 words were shown, however often it connects");
+    q.key.phraseSeen();
+    assert.ok(!(await q.run("getOrCreateIdentity")()).isNew, "and then no more");
   }
 });
 

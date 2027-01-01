@@ -41,9 +41,8 @@ async function getOrCreateIdentity() {
     await requestPersistentStorage();
     seed = HosKey.make();
   }
-  const isNew = HosKey.isNew;
-  HosKey.isNew = false; // told once: a second connect on this page is no first run
-  return identityOf(seed, { isNew });
+  // New until the guide has shown the 24 words, however many connects, reloads or pages that takes.
+  return identityOf(seed, { isNew: HosKey.phraseUnseen() });
 }
 
 // ── The Solana wallet key ──

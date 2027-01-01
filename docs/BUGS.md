@@ -13754,3 +13754,32 @@ rig ends with the words "gave way to the operator's game" and exit code 75, neit
 game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-bg`. The rigs' own servers, which run from the scripts' scratch
 folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
 `scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.
+## BUG-NEW: the 24 words did not bring anybody back on the website
+
+**Status:** fixed 2027-01-01 (branch claude/keep-your-account). **Found by:** the first-hour walk (docs/design/first-hour-2027-01.md, points 1 and 13).
+
+**Symptom:** on the welcome step, "Restore from recovery phrase" ended on the reading page with "There is no channel #restore on this server." In a browser that held no account there was no other way to type the 24 words, so nobody could come back on a new device through the website. The box behind it also wanted the account's name, and said "That cannot be a name" without one.
+
+**Cause:** the link goes to `/chat#restore`, which chat-ui.js turns into the restore box. But `web/chat/index-preflight.js` runs before it and sent whoever has no key in this browser to `/chat/read`, carrying the hash along as a channel's name; and who wants to restore never has a key. Each half was tested by itself. The name was asked for since before the server told each app its name (2026-12-21).
+
+**Fix:** the preflight lets `#restore` through, and the box asks for the words alone: the server says the name. An account it has no name for is asked for one on the welcome step. `scripts/tests/newcomer-way-back-web.test.js` walks the whole way, from the welcome step into the account under its name.
+
+## BUG-NEW-2: whoever first picked a name that was taken never saw their 24 words
+
+**Status:** fixed 2027-01-01 (branch claude/keep-your-account). **Found by:** the same walk (point 2).
+
+**Symptom:** somebody who chose a name that was taken, then another, got into the Chat without the guide and without their 24 words, and nothing told them later. The same after a reload at the wrong moment, or after opening Settings before the Chat. The account was gone with the browser's data. The reason for the no stood small and grey on an older screen that asks for link and invite codes.
+
+**Cause:** "new" was a mark on the page that the first connect used up (`HosKey.isNew`), whether or not anything had been shown; and who holds a name was learnt only at the sign-in, with the account already made.
+
+**Fix:** the welcome step asks the server about the name first (`GET /api/names/<name>`), says the answer beside the box and keeps nothing until the name is theirs to take; the app's first run does the same under its name box (`src/gui/pages/own_name/first_run.rs`). The mark is kept in the browser (`humanity_phrase_unseen`, `HosKey.phraseUnseen()`) from the account's making until the guide that shows the words has ended, and "Skip intro" stops at the words once. A name that goes between the question and the sign-in leads back to the welcome step. Tests: `newcomer-way-back-web.test.js` 3 and 4, `a_name_can_be_asked_about_before_signing_up`, `a_taken_name_is_said_under_the_box`.
+
+## BUG-NEW-3: the app did not sign in after coming back with the 24 words and no name
+
+**Status:** fixed 2027-01-01 (branch claude/keep-your-account). **Found by:** checking the two bugs above in the app.
+
+**Symptom:** the app's first run brings an account back with its 24 words and does not ask for its name. Left empty, the app never connected by itself, at no start, so the name never came either.
+
+**Cause:** `GuiState::may_auto_connect` wanted a name on this device, from the time when the app offered the name and the server only took it.
+
+**Fix:** a name is no longer needed to sign in; the server says it (`my_name`). `the_auto_connect_never_dials_an_erased_server` holds it.

@@ -567,11 +567,11 @@ impl GuiState {
     /// BUG-160, or only an address being typed), never with no identity unlocked (a locked seed
     /// would register a keyless name-squatter), never after a Disconnect, and never on a server
     /// this identity erased its account on (BUG-135): that would sign up again without the
-    /// person asking.
+    /// person asking. A name is not needed: whoever brought their account here with its 24 words
+    /// and left the name empty waited for it in vain, as only the server could say it (2027-01-01).
     pub fn may_auto_connect(&self) -> bool {
         let Some(address) = self.dial_address() else { return false };
         self.chat.ws_client.is_none()
-            && !self.profile.user_name.is_empty()
             && self.shell.onboarding_complete
             && !self.chat.ws_manually_disconnected
             && !self.account_erased_here(address)
@@ -1522,6 +1522,10 @@ mod erased_account_tests {
         assert!(!state.may_auto_connect(), "the auto-connect would sign up again on the erased server");
         state.servers.server_url = "https://b.example".to_string();
         assert!(state.may_auto_connect(), "another server is still dialed");
+        // Their account brought here with the 24 words, the name left empty: the server says it.
+        // Seen red SEEN_RED: "signs in to learn its name".
+        state.profile.user_name.clear();
+        assert!(state.may_auto_connect(), "an account with no name on this device signs in to learn its name");
         // A locked identity never dials, erased or not.
         state.identity.identity_keys = None;
         assert!(!state.may_auto_connect());
