@@ -34,7 +34,7 @@ const WAYS: usize = 128;
 const UNDER_M: f32 = 0.01;
 
 /// A CORNER RIGHT UNDER CLOTH sees nothing, and told so it darkened the whole of its triangle, the part beside the cloth too: dark
-/// teeth one triangle high stood on a collar (BUG-NEW). Nobody sees that corner, so it is told what the corners beside it in the open
+/// teeth one triangle high stood on a collar (BUG-NEW-4). Nobody sees that corner, so it is told what the corners beside it in the open
 /// see, as the covered points of a light map are. `under`: which of the points those are; `triangles`: three points each.
 fn beside_the_cloth(points: &[(Vec3, Vec3)], triangles: impl Iterator<Item = [usize; 3]>, under: &[bool], cones: &mut [(Vec3, f32)]) {
     // The copies of a point along a seam of the skin's picture stay one: by its place, to a hundredth of a millimetre.
@@ -327,7 +327,7 @@ mod tests {
         assert!(worst < 0.08, "the light on the cheek is {worst} off");
     }
 
-    /// SKIN BESIDE A COLLAR IS LIT UP TO IT (BUG-NEW). A strip of skin in steps of a centimetre goes on under a collar that lies two
+    /// SKIN BESIDE A COLLAR IS LIT UP TO IT (BUG-NEW-4). A strip of skin in steps of a centimetre goes on under a collar that lies two
     /// millimetres off it and ends at 3.5 cm, between two rows of corners. Where light that comes
     /// low over the collar just clears it, two millimetres out, it arrives. Without `beside_the_cloth` a third of it does.
     #[test]

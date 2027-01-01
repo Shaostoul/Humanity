@@ -13531,7 +13531,7 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
 
-## BUG-NEW: dark islands with hard edges on people's chest and neck (FIXED 2027-01-01, found 2027-01-01)
+## BUG-NEW-4: dark islands with hard edges on people's chest and neck (FIXED 2027-01-01, found 2027-01-01)
 
 **Symptom:** aboard, from close by, skin between a neckline and the throat lay in hard-edged dark islands of 1 to 2 cm, with skin far too light for its place
 between them (People and clothes; `images/people/2027-01-01_shadow-triangles-at-a-collar.png` and `2027-01-01 dark patches on the skin at

@@ -40,7 +40,7 @@ fn the_shader_uses_the_formulas_tested_here() {
     }
 }
 
-/// WHERE A FACE'S OWN SHADE ENDS, ON THE CHEST (BUG-NEW). In the shade of a jaw 6 to 25 cm away skin stays as dark as it is, however much of
+/// WHERE A FACE'S OWN SHADE ENDS, ON THE CHEST (BUG-NEW-4). In the shade of a jaw 6 to 25 cm away skin stays as dark as it is, however much of
 /// its shade is told and however much the picture's, and in the open as light. Before, the share moved the place the picture was asked
 /// about, and the same chest got up to 0.7 of the light and then, a hair further on, none: dark islands with hard edges.
 #[test]
