@@ -78,10 +78,10 @@ fitting MakeHuman's points to a better figure's surface (`scripts/body/README.md
 `node scripts/gen-makehuman-body.js --check` compares the files with these when the sources are
 not on the machine.
 
-- `makehuman_female.gltf` `378004476682129a29a470a5334fd9aae6bbb89d908c52f3c801818813fc72f4`
-- `makehuman_female.bin` `62caa7d1876811b32975ca6087c7eafe11ee3b26bc47fc3a0735aeff97a87986`
-- `makehuman_female.base.bin` `d0d45ce2d047ad3be69fc797a1843c073f179e5a3ee3689b7fa2436d6205c257`
-- `makehuman_male.gltf` `a319eded2715c7e107fbdbaae3ed955466a5407a4cf83d39176fc1ce6254536f`
-- `makehuman_male.bin` `fb69c9fa52449332020d12f05229ed5ba58b247cf4e3c709ebf2050403e92626`
-- `makehuman_male.base.bin` `7d42deecdc69b44327db3680007b4047f88aafc9d3bf10d8eab7c62c51dc46d1`
+- `makehuman_female.gltf` `23ebee7230b5cf197e4adc0d5568a4e4ec8d16f0a87101bb5ee741e63a2f99db`
+- `makehuman_female.bin` `ca2ee484b3192855085f1c1c5846f97bbabb05e8dbcf4c9dd97d2481d6b2a23b`
+- `makehuman_female.base.bin` `c378b5b60ed322806e396ebad5ca9e7486659290ee900f02d9203096d1e631f7`
+- `makehuman_male.gltf` `bb6c5269a11539a0ec2f780f544c48bb8e2e65ec8bf540a33cf10b48e625b830`
+- `makehuman_male.bin` `52c879bc3ac50c05b030fd5001e52f2b3ed7e3b76f723340e5ec94e12d0a4784`
+- `makehuman_male.base.bin` `fa6967236247cba3fcd4b6dfe8db10ee1f2c17c8dbcc9636a9ae815df20f5311`
 - `makehuman_base.bin` `e54ed678e7d4cc27132aeafe18b9837d05a2820c0f166dca3bb32bf4dd9bd887`

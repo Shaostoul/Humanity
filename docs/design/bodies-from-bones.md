@@ -48,7 +48,7 @@ patches do badly. Lines stay in the recipe, where they are cheap to keep and to 
 ## The body people have, and how it is swapped (written 2027-01-01)
 
 Checked against the code 2027-01-01: `scripts/body/` (`README.md`, `fit.js`, `moves.js`), `scripts/gen-makehuman-body.js` (`PEOPLE`),
-`scripts/gen-makehuman-look.js`, `scripts/gen-makehuman-skins.js`, `scripts/lib/even-tip.js`.
+`scripts/gen-makehuman-look.js`, `scripts/gen-makehuman-skins.js`, `scripts/lib/thin-sheet.js`.
 
 The operator, 2026-12-31: "The body definitely needs work or we need to find a better one." On 2027-01-01, with three bodies side by side
 in the game: "Let's go with MHR and plan for an upgrade if need be."
@@ -66,12 +66,15 @@ calves, and his chest, arms and legs show their muscles. It lies 12 mm (her) and
 
 **The bare form** (2027-01-01; the operator: "I really just want to make sure the base model is good because them everything off of that can
 look good"). Edit look, Body, "Show the bare form": the figure as a sculptor's study, in one matt clay colour (`clay` in
-`data/characters/characters.ron`) under the page's lamps, with nothing on and no hair, standing, walking or sitting. The bodies are smooth,
-with no private part in any of them: MakeHuman's own had a small point at the tip of her chest, 2 to 4 mm out of the curve round it, and is made
-even there, as its chest and whole-body sliders are (`scripts/lib/even-tip.js`). Between the legs all of them are plain as a shop's mannequin is:
-the makers' folds and mounds there, 4 to 14 mm, are laid anew as a thin sheet held by the body round it (`scripts/lib/plain-front.js`, for every
-body and every shape at its end). `the_bare_form_is_smooth` reads both. Only an adult is shown so; on anybody else the switch changes nothing. It is never saved, is no part of the
+`data/characters/characters.ron`) under the page's lamps, with nothing on and no hair, standing, walking or sitting.
+Only an adult is shown so; on anybody else the switch changes nothing. It is never saved, is no part of the
 look and nobody else sees it. Code: `Study` in `src/gui/pages/showroom/figures.rs`, `clay` in `DressChoice`.
+
+**Every figure is smooth,** with no private part in any of them, as a shop's mannequin is: MakeHuman's own had a small point at the tip of her
+chest, 2 to 4 mm out, and the makers' bodies folds or mounds between the legs, 4 to 14 mm. Both places are laid anew as a thin sheet held by
+the body round them (`scripts/lib/thin-sheet.js`), in every body and in every slider, so none brings them back and no two together. At the
+neck the WAY from MakeHuman's body to the figure is laid so: it ended too soon there, and stood round the neck as a folded collar, seen for
+the first time in clay. `the_bare_form_is_smooth` reads the chest and the front.
 
 **To swap the body:**
 1. A new source: a reader for it in `scripts/body/sources.js` and a row in `fit.js`; then `node scripts/body/fit.js <name>`. Its licence
@@ -84,7 +87,7 @@ look and nobody else sees it. Code: `Study` in `src/gui/pages/showroom/figures.r
    chest past MakeHuman's largest is worked out on the figure), `gen-suit.js`, `gen-makehuman-skins.js` (the plain part of a skin ends at
    places on the figure; 128 MB, so once, at the end). The other makers' `--check` says whether they change.
 4. Measure again: the sizes (`data/characters/sizes.ron`: what the tape reads, and a chest's far end), the chest's tip without and with
-   its sliders (`even-tip.js` is for the sliders; a source with a point of its own is smoothed in `finish.js`), folds and thin triangles
+   its sliders (`thin-sheet.js` lays both plain), folds and thin triangles
    (`fit.js` prints them), cloth off the skin (the tests of `src/engine/animation_look_tests.rs`), the largest person's room.
 5. Hair and hats sit on the head, gloves and boots on hands and feet: these stay ours in every figure, so they need nothing.
 

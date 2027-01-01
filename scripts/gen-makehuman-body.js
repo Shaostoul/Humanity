@@ -86,7 +86,7 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { GltfBuilder, differing } = require('./lib/gltf-builder.js');
 const moves = require('./body/moves.js');
-const { plainFront } = require('./lib/plain-front.js');
+const { sheet } = require('./lib/thin-sheet.js');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'assets', 'models', 'characters', 'makehuman');
@@ -329,6 +329,7 @@ function build(src, moved = moves.read(PEOPLE)) {
   // triangles for both bodies).
   const bodyFaces = obj.faces.filter((f) => f.group === 'body');
   const base = obj.v;
+  const sheets = Object.fromEntries(['plain', 'neck'].map((field) => [field, sheet(field, base, bodyFaces.map((f) => f.v))]));
   const quadTris = (f) => {
     const [a, b, c, d] = f.v;
     if (f.v.length === 3) return [[0, 1, 2]];
@@ -383,7 +384,7 @@ function build(src, moved = moves.read(PEOPLE)) {
       if (len(mean(d, groundVerts)) > 1e-6) throw new Error(`target ${t.name} moves the ground helper`);
       return d;
     });
-    bodies[g] = makeBody(g, { obj, skel, shape, deltas, groundY, groupVerts, joints, jointIndex, keptParent, skinOf, bodyFaces, faceRegion, quadTris, moved: moved[g] });
+    bodies[g] = makeBody(g, { obj, skel, shape, deltas, groundY, groupVerts, joints, jointIndex, keptParent, skinOf, bodyFaces, faceRegion, quadTris, sheets, moved: moved[g] });
   }
   // What both bodies share (see THE BASE FILES in the header): the raw base mesh in metres with
   // the feet on the ground helper, and each kept joint's vertex list.
@@ -397,9 +398,7 @@ function build(src, moved = moves.read(PEOPLE)) {
   };
   const shared = {
     raw: base.map((p) => [p[0] * DM, (p[1] - groundY) * DM, p[2] * DM]),
-    // The same as the file has them (decimetres, not from the ground), and the skin's faces.
-    verts: base,
-    skin: bodyFaces.map((f) => f.v),
+    sheets,
     jointVerts: joints.map((b) => skel.joints[skel.bones[b].head].slice()),
     joints: joints.slice(),
     regions: base.map((_, vi) => regionIndex(vi)),
@@ -584,12 +583,12 @@ const EYE_RINGS = [[0, 'pupil'], [8, 'pupil'], [14, 'iris'], [25, 'iris'], [32, 
 const EYE_SEGMENTS = 20;
 
 function makeBody(gender, ctx) {
-  const { obj, shape, deltas, groundY, groupVerts, joints, jointIndex, keptParent, skinOf, bodyFaces, faceRegion, quadTris, skel, moved } = ctx;
+  const { obj, shape, deltas, groundY, groupVerts, joints, jointIndex, keptParent, skinOf, bodyFaces, faceRegion, quadTris, skel, moved, sheets } = ctx;
   const toM = (p) => [p[0] * DM, (p[1] - groundY) * DM, p[2] * DM];
-  // Plain between the legs (scripts/lib/plain-front.js), as made and with each shape at its end.
-  const plain = (at) => plainFront(at, obj.v, bodyFaces.map((f) => f.v));
-  const P = plain(shape.map(toM).map((p, i) => add(p, [moved[i * 3], moved[i * 3 + 1], moved[i * 3 + 2]])));
-  const D = deltas.map((d) => plain(d.map((v, i) => add(P[i], mul(v, DM)))).map((p, i) => sub(p, P[i])));
+  // Plain at the chest's tips and between the legs, as made and with any shape on it; the way there even at the neck (scripts/lib/thin-sheet.js).
+  const way = sheets.neck(shape.map((_, i) => [moved[i * 3], moved[i * 3 + 1], moved[i * 3 + 2]]));
+  const P = sheets.plain(shape.map(toM).map((p, i) => add(p, way[i])));
+  const D = deltas.map((d) => sheets.plain(d.map((v) => mul(v, DM))));
   // Every base vertex at the body's own shape (the base file).
   const P0 = P.map((p) => p.slice());
 

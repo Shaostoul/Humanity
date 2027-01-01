@@ -66,8 +66,6 @@ const garmentTexture = require('./lib/garment-texture.js');
 const { lowerPriority } = require('./lib/platform.js');
 const { bodyFaces } = require('./lib/suit-shape.js');
 const { larger } = require('./lib/chest-shape.js');
-const { patches, evened, FIGURE } = require('./lib/even-tip.js');
-const { plainFront } = require('./lib/plain-front.js');
 const moves = require('./body/moves.js');
 
 // Where the outputs are written and checked: the repo, or (HUMANITY_LOOK_ROOT, for the converter's
@@ -364,27 +362,13 @@ function makeSliders(src, mods, manifest, used) {
   return { sliders: own, targets };
 }
 
-/** The sliders that make the chest anew, its own and the whole bodies', without the small point MakeHuman's own shape has at the tip, which they would bring back to a figure that is smooth
- * there (scripts/lib/even-tip.js): at the largest size the surface bends there as round as further out. */
-function evenChests(targets, shared, sliders) {
-  const torso = shared.regions.flatMap((r, v) => (body.COVER_REGIONS[r] === 'torso' ? [v] : []));
-  const around = patches(shared.raw, torso), whole = (x) => Math.round(x / DELTA_UNIT_M) * DELTA_UNIT_M;
-  for (const name of new Set(sliders.filter((s) => ['chest', 'bodyshape'].includes(s.group) && !s.hangs).flatMap((s) => [...s.low, ...s.high]))) {
-    const moved = new Map(targets.get(name)), at = (v) => moved.get(v) || [0, 0, 0];
-    for (const [v, d] of around.flatMap((p) => evened(p, at))) moved.set(v, d.map(whole));
-    targets.set(name, [...moved].filter(([, d]) => d.some((x) => x !== 0)).sort((a, b) => a[0] - b[0]));
-  }
-}
-
-/** The whole bodies' sliders, plain between the legs at their ends (scripts/lib/plain-front.js), each on the body it was made for. */
-function plainShapes(targets, { shared, bodies }, sliders) {
-  for (const s of sliders.filter((s) => s.group === 'bodyshape')) {
-    for (const name of s.high) {
-      const P0 = bodies[s.bodies[0] || (name.includes('-man-') ? 'male' : 'female')].base.P0, moved = new Map(targets.get(name)), none = [0, 0, 0];
-      const at = P0.map((p, v) => p.map((x, k) => x + (moved.get(v) || none)[k])), even = plainFront(at, shared.verts, shared.skin);
-      even.forEach((p, v) => { if (p !== at[v]) moved.set(v, p.map((x, k) => Math.round((x - P0[v][k]) / DELTA_UNIT_M) * DELTA_UNIT_M)); });
-      targets.set(name, [...moved].filter(([, d]) => d.some((x) => x !== 0)).sort((a, b) => a[0] - b[0]));
-    }
+/** Every target laid plain at the chest's tips and between the legs (scripts/lib/thin-sheet.js), where MakeHuman's own shapes have details
+ * they would bring back: so a body stays smooth there with any slider anywhere, and with several. */
+function plainTargets(targets, shared) {
+  for (const [name, list] of targets) {
+    const d = shared.raw.map(() => [0, 0, 0]);
+    for (const [v, x] of list) d[v] = x;
+    targets.set(name, shared.sheets.plain(d).map((x, v) => [v, x.map((c) => Math.round(c / DELTA_UNIT_M) * DELTA_UNIT_M)]).filter(([, x]) => x.some((c) => c !== 0)));
   }
 }
 
@@ -406,18 +390,14 @@ function largerChests(targets, { shared, bodies }, sliders) {
 }
 
 /** The other figures there are lists for (scripts/body/moves/), and MakeHuman's own, each as the way there from the figure people have: a
- * slider of its own for each body, whose far end is that figure exactly. Edit look shows them side by side (docs/design/bodies-from-bones.md).
- * MakeHuman's own goes without the small point at the tip of its chest, which stood 2 to 4 mm out (scripts/lib/even-tip.js): the figure can be seen
- * as bare clay there, and the rule is that no shape has such a detail. */
+ * slider of its own for each body, whose far end is that figure exactly, smooth as every one is (scripts/lib/thin-sheet.js). Edit look shows
+ * them side by side (docs/design/bodies-from-bones.md). */
 function otherFigures(targets, { shared, bodies }, sliders) {
-  const torso = shared.regions.flatMap((r, v) => (body.COVER_REGIONS[r] === 'torso' ? [v] : [])), around = patches(shared.raw, torso, FIGURE);
   for (const name of ['makehuman', ...moves.names().filter((n) => n !== body.PEOPLE)]) {
     const there = name === 'makehuman' ? null : moves.read(name);
     for (const b of moves.GENDERS) {
-      const own = (v) => bodies[b].base.made[v];
-      const even = there ? new Map() : new Map(around.flatMap((p) => evened(p, own)).map(([v, at]) => [v, at.map((x, k) => x - own(v)[k])]));
-      const far = plainFront(shared.raw.map((_, v) => own(v).map((x, k) => x + (there ? there[b][v * 3 + k] : 0) + (even.get(v) || [0, 0, 0])[k])), shared.verts, shared.skin);
-      const list = far.map((p, v) => [v, p.map((x, k) => Math.round((x - bodies[b].base.P0[v][k]) / DELTA_UNIT_M) * DELTA_UNIT_M)]);
+      const { made, P0 } = bodies[b].base, way = made.map((_, v) => (there ? [0, 1, 2].map((k) => there[b][v * 3 + k]) : [0, 0, 0])), even = shared.sheets.neck(way);
+      const list = shared.sheets.plain(made.map((p, v) => p.map((x, k) => x + even[v][k]))).map((p, v) => [v, p.map((x, k) => Math.round((x - P0[v][k]) / DELTA_UNIT_M) * DELTA_UNIT_M)]);
       targets.set(`figure-${name}-${b}`, list.filter(([, d]) => d.some((x) => x !== 0)));
       sliders.push({ id: `figure_${name}`, group: 'figure', low: [], high: [`figure-${name}-${b}`], bodies: [b], ends: ['none', 'full'] });
     }
@@ -1147,9 +1127,8 @@ async function main() {
   const used = new Map();
   const { sliders, targets } = makeSliders(DETAIL_SRC, mods, manifest, used);
   const read = targets.size;
-  evenChests(targets, shared, sliders);
-  plainShapes(targets, made, sliders);
   largerChests(targets, made, sliders);
+  plainTargets(targets, shared);
   otherFigures(targets, made, sliders);
   const files = [];
   files.push([path.join(OUT, 'makehuman_details.bin'), writeDetails(targets, shared.raw.length)]);
