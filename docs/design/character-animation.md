@@ -1126,18 +1126,19 @@ than any face. Now everybody stands at ease, each in a way of their own, and the
   blended like a walk, so a crowd that stands costs a frame what one that walks does. Nothing of it crosses the network.
 - **Who stands how** (`stands` in `src/engine/animation.rs`, `Standing::way_at`) is worked out anew every frame from the
   person's own number (`figure_seed`) and the clock, with nothing remembered:
-  - the crew and the people of a town each take another way every 25 to 70 seconds, and half of them stand the other way
-    round, on the other leg, for good;
+  - the crew and the people of a town each take another way every 25 to 70 seconds;
+  - each time, and for you and other players as often, the weight goes over to the other leg, the arms and the back as in a mirror
+    (`Standing::sides_at`, 2027-01-01); half of them have the other foot in front, for good;
   - they talk with their hands only when somebody is within 1.8 m and the two face each other, and look around only when
     nobody has their eye;
   - you, another player, and whoever holds something, stand at ease;
   - whoever plays an attacker (`on_guard` in `characters.ron`), and anybody for 8 seconds after a blow given or taken,
     stands on guard: the clip `guard`.
-- **The change** from one way to another takes 0.9 seconds and moves no foot, because the feet and the hips are the same
-  in all of them (`Animator::stand_as`). Up to guard it is a quarter of a second, and the feet do move.
+- **The change** from one way to another takes 0.9 seconds and moves no foot: the feet are in the same place in all of them, and while
+  the hips go over to the other leg the ankles stay within 15 mm of it, which the planted feet hold (`Animator::stand_as`). Up to guard it is a quarter of a second, and the feet do move.
 - **The hands:** the grip `relaxed` lays the fingers side by side and the thumb beside the palm (`together`,
   `thumb_in_deg` in `grips.ron`). A hand can lie on a part of the body (`on`), in a photo pose too.
-- **Not built:** leaning on a wall or a rail, sitting down on what is near, shifting the weight from one leg to the other,
+- **Not built:** leaning on a wall or a rail, sitting down on what is near,
   and gestures that go with what is said. A hand on the hip is put there from the joints, so on somebody much heavier than
   the body as made it can go into them.
 

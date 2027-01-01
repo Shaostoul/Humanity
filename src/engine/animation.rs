@@ -2289,15 +2289,16 @@ const GUARD_UP_S: f32 = 0.25;
 /// HOW `p` STANDS NOW (humanity_animation::standing, data/characters/standing.ron): the clip, and how long they take to
 /// change to it. Whoever fights is on guard: a kind of person who always does, and anybody whose last blow, given or
 /// taken, was `struck_s` seconds ago, for a while. The crew and the people of a town each stand in a way of their own;
-/// you, another player and whoever holds something, at ease. It is worked out anew every frame.
+/// you, another player and whoever holds something, at ease; everybody's weight goes over to the other leg now and then. It is worked out
+/// anew every frame.
 fn stands(lib: &CharacterLibrary, clips: &humanity_animation::ClipSet, p: &Person, people: &[Person], clock: f32, struck_s: Option<f32>) -> Option<(usize, f32)> {
-    use humanity_animation::standing::{GUARD, STAND};
+    use humanity_animation::standing::GUARD;
     let ways = lib.standing.as_ref()?;
     if lib.wearer(p.wearer).is_some_and(|w| w.on_guard) || struck_s.is_some_and(|s| s < ways.guard_s) {
         return Some((clips.index(GUARD)?, GUARD_UP_S));
     }
     let own = matches!(p.key, FigureKey::Crew(_) | FigureKey::Crowd(_) | FigureKey::Town(_)) && p.held.iter().all(Option::is_none);
-    let clip = if own { ways.clip_for(clips, figure_seed(p.key), clock, p.look.is_some(), &|| face_to_face(p, people, ways.company_m)) } else { clips.index(STAND) };
+    let clip = if own { ways.clip_for(clips, figure_seed(p.key), clock, p.look.is_some(), &|| face_to_face(p, people, ways.company_m)) } else { ways.at_ease(clips, figure_seed(p.key), clock) };
     Some((clip?, ways.change_s))
 }
 
