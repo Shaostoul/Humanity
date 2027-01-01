@@ -180,7 +180,7 @@ pub(crate) fn frame(state: &mut EngineState, dt: f32) {
         if flat {
             s = Slosh::default();
         }
-        let (turn, off): (Quat, Vec3) = home.standing_at(f.foot.z);
+        let (turn, off): (Quat, Vec3) = home.standing_at(f.foot);
         let liquid = data(state).liquid(&f.tank.liquid).map_or((0.0, 0.0, 0.0), |l| l.takes);
         tubes.push(Tube {
             foot: turn * f.foot + off,

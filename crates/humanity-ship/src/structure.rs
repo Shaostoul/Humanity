@@ -551,7 +551,24 @@ pub struct RoadType {
     pub label: String,
     /// Layers from the wearing course (top) down to the subgrade (bottom).
     pub layers: Vec<crate::home_structure::SurfaceLayer>,
+    /// The rail track that lies on them; none on a road.
+    #[serde(default)]
+    pub track: Option<Track>,
     pub note: String,
+}
+
+/// A rail track: how far apart its rails are, and how far one tie is from the next, metres.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct Track {
+    pub gauge_m: f32,
+    pub ties_every_m: f32,
+}
+
+impl RoadType {
+    /// How high it lies over the floor, metres: its layers, of which 20 cm at most show.
+    pub fn slab_m(&self) -> f32 {
+        self.layers.iter().map(|l| l.thickness_m.max(0.0)).sum::<f32>().clamp(0.04, 0.2)
+    }
 }
 
 /// The road-class registry, parsed once + embedded (same pattern as the others).
@@ -1221,6 +1238,9 @@ mod tests {
         // The runway is the heaviest stack (operator: thickest of any class).
         let total = |id: &str| road_type(id).unwrap().layers.iter().map(|l| l.thickness_m).sum::<f32>();
         assert!(total("runway") > total("residential"), "runway is thicker than a residential road");
+        // One kind is a rail track, and its ties lie closer than its rails are apart.
+        let tracks: Vec<Track> = roads.iter().filter_map(|r| r.track).collect();
+        assert!(matches!(tracks[..], [t] if t.gauge_m > 0.5 && t.ties_every_m > 0.3 && t.ties_every_m < t.gauge_m), "{tracks:?}");
     }
 
     #[test]

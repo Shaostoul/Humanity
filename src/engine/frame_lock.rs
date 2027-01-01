@@ -661,7 +661,7 @@ pub(crate) fn save_location_bookmark(state: &mut EngineState) {
         // numbers, but for somebody flying across the ring.
         let home = state.home_frame();
         let at = state.eye_home();
-        (serde_json::json!(SHIP_BOOKMARK), at.as_dvec3(), (home.turn_at(at.z).inverse() * f).as_dvec3())
+        (serde_json::json!(SHIP_BOOKMARK), at.as_dvec3(), (home.turn_at(at).inverse() * f).as_dvec3())
     } else if let Some(body) = locked_body {
         let body_rel_earth = (humanity_core::cosmos::body_world_position_3d_au(body, sim_t)
             - earth_helio_au)

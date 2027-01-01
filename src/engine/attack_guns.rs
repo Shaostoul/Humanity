@@ -207,7 +207,7 @@ pub(crate) fn look_through(state: &mut EngineState) {
     let Some((middle, (_, gun, kick), lens)) = each(state, |g, at, now| (g.id == id).then(|| (at(g.at), pose(g, now), g.lens_deg))).pop() else { return };
     let home = state.home_frame();
     state.own_eye = Some(Box::new(state.camera.clone()));
-    let look = (home.turn_at(middle.z) * (gun * Vec3::Z)).normalize_or(Vec3::Z);
+    let look = (home.turn_at(middle) * (gun * Vec3::Z)).normalize_or(Vec3::Z);
     let c = &mut state.camera;
     c.position = home.to_render(middle + gun * (LENS - Vec3::Z * kick));
     (c.yaw, c.pitch) = (look.x.atan2(-look.z), look.y.clamp(-1.0, 1.0).asin());

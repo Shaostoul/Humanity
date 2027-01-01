@@ -532,41 +532,6 @@ pub struct StructureRules {
     pub front_bow_of_height: f64,
 }
 
-/// The tram's lines along the big rings, under the floor (home-grid.md section 12.6).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct TramRules {
-    /// Rings this wide and wider have them.
-    pub from_radius_m: f64,
-    /// A line under every this many cross paths, the lowest's (Main Street's) first; 0 for none.
-    /// On a ring whose blocks this does not divide, the largest number under it that does, so the
-    /// lines stay evenly round (`RingGrid::tram_lines`).
-    pub every_cross_paths: u64,
-    /// Each line stops under the ring's middle row pair and the next aft, and every this many pairs
-    /// outward from those two; 0 for no stops.
-    pub stop_every_pairs: u64,
-    /// A line's width, both tracks.
-    pub width_m: f64,
-}
-
-/// The underside's other ways on the rings with trams (home-grid.md sections 12.5 to 12.9). The
-/// data's comments say where each number comes from.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct UndersideWays {
-    /// The fire walls along both edges of every hangar hall.
-    pub fire_wall_m: f64,
-    /// The strip of the middle hall the round tram line takes.
-    pub round_line_m: f64,
-    /// The road along the edge of every hall, both its lanes, and its speed limit.
-    pub hall_road_m: f64,
-    pub hall_road_kmh: f64,
-    /// A lane under a cross path without a tram, the footway beside it, and its speed limit.
-    pub axis_lane_m: f64,
-    pub axis_footway_m: f64,
-    pub axis_lane_kmh: f64,
-}
-
 /// Power and heat per sector ring.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -661,8 +626,6 @@ pub struct GenRules {
     pub loads: Loads,
     pub hull_materials: Vec<HullMaterial>,
     pub structure: StructureRules,
-    pub trams: TramRules,
-    pub underside_ways: UndersideWays,
     pub power: PowerRules,
     pub air: AirRules,
     pub discs: DiscRules,
@@ -676,6 +639,9 @@ pub struct GenRules {
     /// The ring's town centres, data/ship/shared_places.ron's, which `GenData::load` reads.
     #[serde(skip)]
     pub centres: TownCentres,
+    /// The ways of the ship, data/ways/, which `GenData::load` reads.
+    #[serde(skip)]
+    pub ways: crate::ways::Ways,
 }
 
 impl GenRules {
@@ -1122,6 +1088,7 @@ impl GenData {
         rules.sections = GrassSection::from_ron(&read(SECTIONS_FILE)?, &rules.shared_cells).map_err(|e| format!("data/{SECTIONS_FILE}: {e}"))?;
         let places = crate::ring_plots::SHARED_PLACES_FILE;
         rules.centres = TownCentres::from_ron(&read(places)?).map_err(|e| format!("data/{places}: {e}"))?;
+        rules.ways = crate::ways::Ways::load(data_dir)?;
         let kinds = ZoneKinds::from_ron(&read(ZONE_KINDS_FILE)?).map_err(|e| format!("data/{ZONE_KINDS_FILE}: {e}"))?;
         let bow = BowProgram::from_toml(&read(SPACE_PROGRAM_FILE)?).map_err(|e| format!("data/{SPACE_PROGRAM_FILE}: {e}"))?;
         let orders = load_orders(data_dir)?;

@@ -324,9 +324,9 @@ file is a new size) and the rules in `data/ship/gen_rules.ron`. The **Compare sh
 **Maps** page shows every order side by side, and its **Change** button edits an order's fields in
 place. The shared places are `data/ship/shared_places.ron`, edited the same two ways as a home: the
 build editor in the Dev mode while you are not connected to a server, or a text editor. The pod under
-every home's plot is `data/ship/home_pod.ron`. The tram is there too: `trams` at the end of the shared
-places says where it stops, how fast it goes, how long it waits and how big its car is, a place with
-`tram_stop: Some("<id>")` has a stop under it, and `data/ship/tram_stop.ron` is what every stop is
+every home's plot is `data/ship/home_pod.ron`. The tram is there too: a shared place with
+`tram_stop: Some("<id>")` has a stop under it, the tram calls at every one, the `tram` row of `data/ways/kinds.ron`
+says how fast it goes, how long it waits and how big its car is, and `data/ship/tram_stop.ron` is what every stop is
 built from (its glass head, its hall and its platform; the platform's doors must stand opposite the
 car's, and the game says so if they do not).
 
@@ -396,11 +396,16 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   (plates, a grid of panes, mottled patches, smooth, or not drawn), its colours, the plate or panel
   size, the seam width, roughness and metallic. The roof's steel is `dark_bronze_steel`, and its
   bars are `roof_bar_steel`. The running game reads it again when you save.
-- **`data/ship/streets.ron`**: what lies across a street, band by band from one edge to the other: `to_m` is
-  where a band ends, in metres, and `look` is its row of `looks.ron` (leave it out and grass shows).
-  `town_avenues` are the eight streets along the ring that have a town centre, Main Street among them, `avenues` the
-  other 56 along it, and `streets` the ones round it. Up to nine bands to a street and four looks in the file.
-  `open` is what lies in a planted strip where it stands open, and `openings_m` says where that is.
+- **`data/ways/`**: the streets, roads, lanes and tram lines of the ship, as one network (`docs/design/ship-network.md`), in three
+  files that say at their heads what every field means. `kinds.ron` has a row for each kind of way: what lies across it, band by
+  band from one edge to the other (`to_m` is where a band ends, in metres, `look` its row of `looks.ron`; leave it out and what
+  lies under it shows), who may use each band, how fast they go, and for the tram how it runs and how big its car is.
+  `town_avenue` are the eight streets along the ring that have a town centre, Main Street among them, `avenue` the other 56
+  along it, and `street` the ones round it: up to nine bands to a street and four looks for all three. `open` is what lies in a
+  planted strip where it stands open, and `openings_m` says where that is. `ring.ron` says where each kind lies: a tram under every
+  fourth path along the ring, a lane under each of the others, a road in every hall, how often the tram stops, and how thick the
+  walls between the halls are. `meets.ron` says what happens where two of them cross. The game checks that all of it fits
+  together, and says in words what does not.
 - **`data/marks/paths.ron`**: what lies on those streets: the glowing stones, the painted lines, the colored lines that
   show the way, the grass and the chalk drawings. Its places are metres across the same streets, so when you make a
   sidewalk or a road wider, move them with it.
@@ -421,7 +426,7 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
 
 The world ship's order, `gen_rules.ron`, `world_ship` in `drums.ron` and `columns` in `homes.ron` make the ship
 itself, so the warning in Part 3 holds for them: a changed ship cannot join a server whose ship is
-different. How the ship is drawn (`looks.ron`, `streets.ron`, the two lamp files, `sunline.ron`, `house_sign.ron`, `stand` in
+different. How the ship is drawn (`looks.ron`, `kinds.ron`, the two lamp files, `sunline.ron`, `house_sign.ron`, `stand` in
 `homes.ron`, and `drums.ron`'s `lineup`, `patches`, `far_plots`, `members` and `materials`) is not part of that check.
 
 ## Seeing it in the game
@@ -537,8 +542,8 @@ Every number is in metres unless it says otherwise. Fields marked optional can b
   wood). The garden's two street sides are 0.03, a strip in the ground you walk over. For a fence
   there, change those lines' `height` to 0.9 and their `material` to 3. Anything up to 0.6 is
   stepped over; anything taller stops you.
-- `shell_thickness`, `road_nodes`, `road_edges`, `rail_nodes`, `rail_edges`: more
-  specialised parts; leave them as they are unless you know what they do. The design doc above
+- `shell_thickness`, `road_nodes`, `road_edges`: more specialised parts (the last two are roads
+  and rail tracks: points, and what joins them); leave them as they are unless you know what they do. The design doc above
   explains each.
 
 **Each wall**
@@ -647,18 +652,7 @@ on the Maps page's **Compare ships** view. Its sections:
   under the homes, 13 m, a proposal), `floor_zone_m` (the tanks over the hull) and `hangar_m` (how
   long each hangar under the homes is along the ship, 55 m: one under each pair of facing homes,
   0 for one open hall).
-- `trams`: the tram lines along the big rings, under the floor. `from_radius_m` (1,000 m): rings this
-  wide and wider have them. `every_cross_paths` (4): a line under every fourth cross path, Main
-  Street's first; 0 for no tram. `stop_every_pairs` (4): each line stops under the middle of the ring
-  and every fourth pair of rows outward. `width_m` (5.9 m): a line's two tracks. A public stair
-  stands over each stop: the kind in `shared_cells` that says `at_tram_stops: true`.
-- `underside_ways`: what else runs under the floor of the rings that have trams. `fire_wall_m` (0.3):
-  how thick the fire walls along both edges of every hangar hall are. `round_line_m` (14): the strip
-  of the middle hall that the one tram line round the ring takes. `hall_road_m` (7.3) and
-  `hall_road_kmh` (25): the road through every hall and its speed limit; faster than that round the
-  ring and you grow noticeably heavier one way and lighter the other. `axis_lane_m` (3.66),
-  `axis_footway_m` (3.8) and `axis_lane_kmh` (40): the one-way lane under each path without a tram, the
-  footway beside it and its limit; the two widths together must fit under the narrower paths, 7.5 m.
+- The streets, roads, lanes and tram lines are not in this file: they are `data/ways/`, below.
 - `hull_materials`: what a hull can be made of, each with the stress it is allowed to take
   (`working_mpa`) and its weight (`density_kg_m3`). An order picks one by its `id`.
 - `structure`: the steel that holds the ship together, the glass roof's included (below).

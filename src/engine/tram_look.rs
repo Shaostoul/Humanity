@@ -1,6 +1,6 @@
-//! WHAT A TRAM LOOKS LIKE (home-grid.md section 12.6): its car, its doors' leaves and the tunnel it runs
-//! in, as boxes and one rounded roof made from the line's own numbers (`humanity_ship::tram::Car`), so a
-//! car made longer or given another door in data/ship/shared_places.ron stays whole.
+//! WHAT A TRAM LOOKS LIKE (home-grid.md section 12.6, ship-network.md section 2.1): its car, its doors' leaves and the way it runs
+//! on, hung under the deck across the halls and open to them, as boxes and one rounded roof made from the line's own numbers
+//! (`humanity_ship::tram::Car`), so a car made longer or given another door in data/ways/kinds.ron stays whole.
 //!
 //! Metres from the middle of the car's floor: x along the line, y up, z across it, the platform's side
 //! the + side. Pure geometry; engine/trams.rs puts it on the GPU and in its place.
@@ -24,7 +24,8 @@ pub(crate) enum Stuff {
     Metal,
     Lamp,
     Glass,
-    Concrete,
+    /// The painted steel its way is made of.
+    Steel,
 }
 
 impl Stuff {
@@ -42,7 +43,7 @@ impl Stuff {
             // the tunnel lamp's 3 m by 10 cm come to.
             Stuff::Lamp => ([1.0, 0.96, 0.9, 1.0], 0.0, 0.4, 0.0, 1.0),
             Stuff::Glass => ([0.55, 0.7, 0.75, 0.16], 0.0, 0.05, 1.0, 0.0),
-            Stuff::Concrete => ([0.3, 0.31, 0.33, 1.0], 0.0, 0.85, 2.0, 0.0),
+            Stuff::Steel => ([0.2, 0.25, 0.28, 1.0], 0.0, 0.5, 0.0, 0.0),
         }
     }
 }
@@ -223,80 +224,113 @@ pub(crate) fn leaf(c: &Car) -> Parts {
     p
 }
 
-/// The tunnel's section, metres from the platforms' edge (z) and floor (y): two tracks' width.
-const FAR_M: f32 = -6.3;
-const NEAR_M: f32 = 0.3;
+/// THE WAY'S SECTION, metres from the platforms' edge (z) and floor (y): a trough between two girders, the track in it, and on the
+/// far side of it a footway with a rail, for who has to walk out of a tram that stands still. Eight metres stay clear under it
+/// (data/ways/kinds.ron), and its hangers go up to the beams of the halls' ceiling (data/ways/halls.ron).
+const GIRDER_M: f32 = -1.0;
 const BED_M: f32 = -0.5;
-const TOP_M: f32 = 3.0;
-const THICK_M: f32 = 0.3;
-/// How long one repeat of the tunnel's fittings is.
-pub(crate) const MODULE_M: f32 = 14.8;
-/// Its lamps: how high on the far wall, how long, and how far apart.
-pub(crate) const LAMP_Y_M: f32 = 2.35;
+const PLATE_M: f32 = 0.12;
+const FAR_M: f32 = -3.95;
+const FOOTWAY_M: (f32, f32) = (-3.73, -2.86);
+const RAIL_Z_M: f32 = -3.84;
+const CEILING_M: f32 = 5.2;
+/// The frames over it, which hold the lamps.
+const FRAME_M: (f32, f32) = (2.72, 2.9);
+/// A hanger on each of the halls' beams, which lie so far apart from the hall's fore edge on.
+const BEAMS_M: f32 = 5.5;
+const POST_EVERY_M: f32 = 1.85;
+/// Its lamps, over the footway.
+pub(crate) const LAMP_Y_M: f32 = 2.74;
 pub(crate) const LAMP_LONG_M: f32 = 3.0;
 pub(crate) const LAMP_LUMENS: f32 = 2200.0;
-pub(crate) const LAMP_EVERY_M: f32 = MODULE_M * 0.5;
-pub(crate) const LAMP_Z_M: f32 = FAR_M + 0.14;
+pub(crate) const LAMP_Z_M: f32 = -3.28;
 
-/// The tunnel as blocks, each its lowest and highest corner from the first stop's platform edge: the bed,
-/// the far wall, the roof, the ends, the rails of both tracks, and the near wall between the platforms
-/// (`platforms`: where each begins and ends along the line).
-pub(crate) fn tunnel(x: (f32, f32), platforms: &[(f32, f32)], c: &Car, gap_m: f32) -> Vec<(Stuff, Vec3, Vec3)> {
+/// What of it goes on from end to end, as blocks, each its lowest and highest corner from the first stop's platform edge: the girders, the
+/// trough's floor, the rails, the footway and its railing, and at both ends a frame with a buffer.
+pub(crate) fn way(x: (f32, f32), c: &Car, gap_m: f32) -> Vec<(Stuff, Vec3, Vec3)> {
     let mut out = Vec::new();
     let mut block = |of: Stuff, x: (f32, f32), y: (f32, f32), z: (f32, f32)| out.push((of, Vec3::new(x.0, y.0, z.0), Vec3::new(x.1, y.1, z.1)));
-    let deep = (BED_M - THICK_M, TOP_M + 1.2);
-    block(Stuff::Concrete, x, (BED_M - THICK_M, BED_M), (FAR_M, NEAR_M));
-    block(Stuff::Concrete, x, deep, (FAR_M - THICK_M, FAR_M));
-    // Its roof reaches the platform's own ceiling over the glass, and no farther.
-    block(Stuff::Concrete, x, (TOP_M, deep.1), (FAR_M, 0.0));
-    // Under the platforms' floor, the whole way.
-    block(Stuff::Concrete, x, (BED_M, -0.03), (0.0, 0.06));
-    for end in [(x.0 - THICK_M, x.0), (x.1, x.1 + THICK_M)] {
-        block(Stuff::Concrete, end, deep, (FAR_M - THICK_M, NEAR_M + THICK_M));
+    // The near girder is the platforms' edge too, where they stand.
+    block(Stuff::Steel, x, (GIRDER_M, -0.04), (0.0, 0.2));
+    block(Stuff::Steel, x, (GIRDER_M, -0.04), (FAR_M, FOOTWAY_M.0));
+    block(Stuff::Dark, x, (BED_M - PLATE_M, BED_M), (FOOTWAY_M.0, 0.0));
+    let track = -gap_m - c.width_m * 0.5;
+    for rail in [-0.7175f32, 0.7175] {
+        block(Stuff::Metal, x, (BED_M, -OVER_RAIL_M), (track + rail - 0.035, track + rail + 0.035));
     }
-    let mut from = x.0;
-    for &(a, b) in platforms.iter().chain([&(x.1, x.1)]) {
-        if a - from > 0.05 {
-            block(Stuff::Concrete, (from, a), deep, (0.06, NEAR_M));
+    // What it runs on, beside the track under the footway.
+    block(Stuff::Metal, x, (-0.32, -0.24), (FOOTWAY_M.1 - 0.1, FOOTWAY_M.1));
+    block(Stuff::Dark, x, (-0.05, 0.0), FOOTWAY_M);
+    for (lo, hi) in [(0.0, 0.1), (0.53, 0.57), (1.06, 1.11)] {
+        block(Stuff::Metal, x, (lo, hi), (RAIL_Z_M - 0.02, RAIL_Z_M + 0.02));
+    }
+    for (end, out_to) in [(x.0, 1.0f32), (x.1, -1.0)] {
+        let from = |a: f32, b: f32| (end + (a * out_to).min(b * out_to), end + (a * out_to).max(b * out_to));
+        for z in [(FAR_M - 0.16, FAR_M), (0.0, 0.16)] {
+            block(Stuff::Steel, from(0.0, 0.16), (BED_M, CEILING_M), z);
         }
-        from = b;
-    }
-    let near = -gap_m - c.width_m * 0.5;
-    let far = -5.9 + gap_m + c.width_m * 0.5;
-    for track in [near, far] {
+        block(Stuff::Steel, from(0.0, 0.16), FRAME_M, (FAR_M, 0.0));
+        block(Stuff::Steel, from(0.0, 0.3), (GIRDER_M, 0.25), (FOOTWAY_M.0, 0.0));
+        block(Stuff::Metal, from(0.1, 0.15), (1.06, 1.11), (RAIL_Z_M, 0.0));
         for rail in [-0.7175f32, 0.7175] {
-            block(Stuff::Metal, x, (BED_M, -OVER_RAIL_M), (track + rail - 0.035, track + rail + 0.035));
+            block(Stuff::Paint, from(0.3, 0.7), (-0.15, 0.25), (track + rail - 0.16, track + rail + 0.16));
         }
     }
     out
 }
 
-/// One repeat of the tunnel's fittings, from its own start along +x: a rib, sleepers, the cables on the
-/// far wall and two lamps.
-pub(crate) fn module(c: &Car, gap_m: f32) -> Parts {
+/// What repeats along it between two places `long` metres apart: cross beams under the trough, sleepers, the posts of the railing.
+fn along(p: &mut Parts, long: f32, c: &Car, gap_m: f32) {
+    let track = -gap_m - c.width_m * 0.5;
+    let evenly = |every: f32| {
+        let n = (long / every).round().max(1.0);
+        (0..n as i32).map(move |k| (k as f32 + 0.5) * long / n)
+    };
+    for x in evenly(POST_EVERY_M) {
+        p.block(Stuff::Steel, (x - 0.06, x + 0.06), (-0.9, BED_M - PLATE_M), (FOOTWAY_M.0, 0.0));
+        p.block(Stuff::Metal, (x - 0.02, x + 0.02), (-0.04, 1.06), (RAIL_Z_M - 0.02, RAIL_Z_M + 0.02));
+        p.block(Stuff::Steel, (x - 0.03, x + 0.03), (BED_M, -0.05), FOOTWAY_M);
+    }
+    for x in evenly(0.74) {
+        p.block(Stuff::Steel, (x - 0.13, x + 0.13), (BED_M, BED_M + 0.05), (track - 1.1, track + 1.1));
+    }
+    // What the lamps hang from, along the frames.
+    p.block(Stuff::Dark, (0.0, long), (FRAME_M.1 - 0.06, FRAME_M.1), (LAMP_Z_M - 0.03, LAMP_Z_M + 0.03));
+    for x in lamps_at(long) {
+        p.block(Stuff::Dark, (x - LAMP_LONG_M * 0.5 - 0.05, x + LAMP_LONG_M * 0.5 + 0.05), (LAMP_Y_M + 0.02, FRAME_M.1 - 0.06), (LAMP_Z_M - 0.08, LAMP_Z_M + 0.08));
+        p.block(Stuff::Lamp, (x - LAMP_LONG_M * 0.5, x + LAMP_LONG_M * 0.5), (LAMP_Y_M, LAMP_Y_M + 0.02), (LAMP_Z_M - 0.05, LAMP_Z_M + 0.05));
+    }
+}
+
+/// Across a hall `long` metres wide, from its fore edge: hung on every beam of its ceiling, by a hanger each side.
+pub(crate) fn over_hall(long: f32, c: &Car, gap_m: f32) -> Parts {
     let mut p = Parts::default();
-    p.block(Stuff::Concrete, (0.0, 0.5), (BED_M, TOP_M), (FAR_M, FAR_M + 0.18));
-    p.block(Stuff::Concrete, (0.0, 0.5), (TOP_M - 0.18, TOP_M), (FAR_M, 0.0));
-    let near = -gap_m - c.width_m * 0.5;
-    let far = -5.9 + gap_m + c.width_m * 0.5;
-    for k in 0..20 {
-        let x = 0.37 + 0.74 * k as f32;
-        for track in [near, far] {
-            p.block(Stuff::Dark, (x - 0.13, x + 0.13), (BED_M, BED_M + 0.05), (track - 1.1, track + 1.1));
+    along(&mut p, long, c, gap_m);
+    let mut x = BEAMS_M;
+    while x < long - 1.0 {
+        for z in [(FAR_M - 0.16, FAR_M), (0.0, 0.16)] {
+            p.block(Stuff::Steel, (x - 0.08, x + 0.08), (GIRDER_M + 0.1, CEILING_M), z);
         }
-    }
-    for y in [0.55f32, 0.75, 0.95] {
-        p.block(Stuff::Dark, (0.5, MODULE_M), (y, y + 0.07), (FAR_M, FAR_M + 0.1));
-    }
-    for k in 0..2 {
-        let x = lamp_at(k);
-        p.block(Stuff::Dark, (x - LAMP_LONG_M * 0.5 - 0.05, x + LAMP_LONG_M * 0.5 + 0.05), (LAMP_Y_M - 0.09, LAMP_Y_M + 0.09), (FAR_M, FAR_M + 0.08));
-        p.block(Stuff::Lamp, (x - LAMP_LONG_M * 0.5, x + LAMP_LONG_M * 0.5), (LAMP_Y_M - 0.05, LAMP_Y_M + 0.05), (FAR_M + 0.08, FAR_M + 0.11));
+        p.block(Stuff::Steel, (x - 0.06, x + 0.06), FRAME_M, (FAR_M, 0.0));
+        x += BEAMS_M;
     }
     p
 }
 
-/// Where along the tunnel lamp `k` has its middle, metres from the tunnel's start.
-pub(crate) fn lamp_at(k: i32) -> f32 {
-    LAMP_EVERY_M * (k as f32 + 0.5) + 0.25
+/// Through a strip of pods: its girders rest in the two fire walls, and its frames hang over the track, clear of a platform.
+pub(crate) fn over_strip(long: f32, c: &Car, gap_m: f32) -> Parts {
+    let mut p = Parts::default();
+    along(&mut p, long, c, gap_m);
+    for x in [long * 0.25, long * 0.75] {
+        p.block(Stuff::Steel, (x - 0.08, x + 0.08), (GIRDER_M + 0.1, CEILING_M), (FAR_M - 0.16, FAR_M));
+        p.block(Stuff::Steel, (x - 0.06, x + 0.06), FRAME_M, (FAR_M, -0.3));
+        p.block(Stuff::Steel, (x - 0.05, x + 0.05), (FRAME_M.1, CEILING_M), (-0.4, -0.3));
+    }
+    p
+}
+
+/// Where the lamps along `long` metres of it have their middles, metres from the start: one every 11 m or so.
+pub(crate) fn lamps_at(long: f32) -> impl Iterator<Item = f32> {
+    let n = (long / (2.0 * BEAMS_M)).round().max(1.0);
+    (0..n as i32).map(move |k| (k as f32 + 0.5) * long / n)
 }

@@ -1,0 +1,16 @@
+// HumanityOS WHAT MOVES UNDER THE HOMES, HEARD (2027-01-01; docs/design/ship-network.md). Everything there runs on electric motors and rubber,
+// so it hums softly, higher the faster it goes, and is silent when it stands. The sound is made from these numbers, no recording of
+// anything. Read by crates/humanity-core/src/audio/electric_drive.rs. Save this file and it sounds the new way a few seconds later. Settings, Audio,
+// Ambience turns it down or off with the ship's own hum.
+//
+//   loud          how loud it is beside you at its fastest, 0 to 1: keep it low, several may run at once
+//   loudest_m     as loud as it gets from here in; heard_m: not heard from here on, metres
+//   tone_hz       the deepest tone of its motor at its fastest; slowly, it goes down to half of that
+//   rolls         how much of the soft noise of its wheels lies under it, 0 none
+//   fastest_m_s   how fast it goes when it sounds that way
+{
+    "cart":   (loud: 0.10, loudest_m: 1.5, heard_m: 22.0, tone_hz: 118.0, rolls: 1.4, fastest_m_s: 2.5),
+    "crane":  (loud: 0.12, loudest_m: 2.0, heard_m: 34.0, tone_hz: 146.0, rolls: 0.7, fastest_m_s: 3.0),
+    "lifter": (loud: 0.11, loudest_m: 2.0, heard_m: 30.0, tone_hz: 98.0, rolls: 1.1, fastest_m_s: 2.5),
+    "tram":   (loud: 0.16, loudest_m: 3.0, heard_m: 45.0, tone_hz: 82.0, rolls: 1.8, fastest_m_s: 20.0),
+}

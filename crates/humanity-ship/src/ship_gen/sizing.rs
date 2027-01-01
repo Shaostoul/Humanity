@@ -9,6 +9,7 @@ use serde::Serialize;
 
 use super::{BowPer, BowProgram, GenRules, GrassSection, Head, Order, Parking, Refusal, RowAt, SharedCell, Shield, Tail, VaultLayout, Vaults, VaultsRun};
 use crate::det_math;
+use crate::ways::{At, Laid, LANE, TRAM};
 
 const PI: f64 = std::f64::consts::PI;
 
@@ -335,19 +336,21 @@ impl RingGrid {
         self.pairs.saturating_sub(1) / 2
     }
 
-    /// How many cross paths apart the tram's lines run: `trams.every_cross_paths`, or the largest
+    /// How many cross paths apart the tram's lines run: data/ways/ring.ron's `EveryBlock`, or the largest
     /// number under it that divides the ring's blocks, so the lines stay evenly round.
     pub fn tram_every(&self, rules: &GenRules) -> u64 {
-        (1..=rules.trams.every_cross_paths).rev().find(|e| self.blocks % e == 0).unwrap_or(1)
+        let nth = match rules.ways.laid(TRAM) {
+            Some((Laid { at: At::EveryBlock { nth }, .. }, _)) => *nth,
+            _ => 1,
+        };
+        (1..=nth).rev().find(|e| self.blocks % e == 0).unwrap_or(1)
     }
 
     /// The tram's lines along the ring, each under a cross path, the first under the lowest (line l
-    /// under cross path l x `tram_every`): 0 on a ring under `trams.from_radius_m`.
+    /// under cross path l x `tram_every`): 0 on a ring too small for
+    /// them (`from_radius_m`).
     pub fn tram_lines(&self, rules: &GenRules) -> u64 {
-        if self.radius_m < rules.trams.from_radius_m || rules.trams.every_cross_paths == 0 {
-            return 0;
-        }
-        self.blocks / self.tram_every(rules)
+        rules.ways.laid_on(TRAM, self.radius_m).map_or(0, |_| self.blocks / self.tram_every(rules))
     }
 
     /// The lanes along the ring on the underside's floor (home-grid.md 12.9): one under every cross
@@ -355,16 +358,17 @@ impl RingGrid {
     /// from the one before it (an odd number of lanes leaves the last and the first alike). None on
     /// a ring without trams.
     pub fn axis_lanes(&self, rules: &GenRules) -> Vec<(u64, bool)> {
-        if self.tram_lines(rules) == 0 {
+        if self.tram_lines(rules) == 0 || rules.ways.laid_on(LANE, self.radius_m).is_none() {
             return Vec::new();
         }
         let every = self.tram_every(rules);
         (0..self.blocks).filter(|p| p % every != 0).enumerate().map(|(i, p)| (p, i % 2 == 0)).collect()
     }
 
-    /// The row pairs a tram line stops under, the middle ones first (`trams.stop_every_pairs`).
+    /// The row pairs a tram line stops under, the middle ones first (data/ways/ring.ron's
+    /// `stop_every_pairs`).
     fn stop_pairs(&self, rules: &GenRules) -> Vec<u64> {
-        let (mid, n) = (self.mid_pair(), rules.trams.stop_every_pairs);
+        let (mid, n) = (self.mid_pair(), rules.ways.laid(TRAM).map_or(0, |(l, _)| l.stop_every_pairs));
         if n == 0 {
             return Vec::new();
         }

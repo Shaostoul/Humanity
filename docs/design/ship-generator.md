@@ -297,8 +297,8 @@ the structural solver or the operator to correct).
    - **Trams along the ring** (home-grid.md 12.6; built 2026-12-22): a walker at 1.4 m/s takes 3.6
      minutes along a 300 m sector ring but 111 minutes along a 9.3 km ring (derived). So rings of 1
      km in radius and up have tram lines along their length on the underside's floor, one under
-     every fourth cross path, Main Street's first (`gen_rules.ron`'s `trams`; the part
-     `tram_lines`): 16 on the steel ship, 912 m apart (every third, 21 of them, on the 63 blocks it had until
+     every fourth cross path, Main Street's first (the `tram` row of `data/ways/ring.ron`; the part
+     `tram_lines`, hung under the deck since 2026-12-31): 16 on the steel ship, 912 m apart (every third, 21 of them, on the 63 blocks it had until
      2026-12-23). Each stops under the middle row pair and the
      next, and every fourth pair outward, 10 stops a line, and a public stair stands over each of
      the 160 (`RingGrid::stop_cells`): the stair is the last plot before the line's cross path, or
@@ -307,7 +307,7 @@ the structural solver or the operator to correct).
      not divide takes the largest number under four that does. The lines are the superstructure's
      transit line (mothership-superstructure.md, M2). Not yet: the stops and the cars.
    - **The underside's other ways** (home-grid.md 12.5 to 12.9; built 2026-12-22 as parts of the plan,
-     `gen_rules.ron`'s `underside_ways`), on the rings that have trams:
+     `data/ways/` since 2026-12-31, docs/design/ship-network.md), on the rings that have trams:
      - a 3-hour **fire wall** round the ring along both edges of every hangar hall, so each hall and
        each strip of pods is a compartment of its own: 72 walls a ring on the steel ship
        (`fire_walls`);
@@ -849,7 +849,7 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        what its own lamps send it past the walls between, worked out once as the pictures are baked.
      - **The streets go on past the drawn ones:** the floor's shader paves the same strips between the
        plots, from where the near streets stop. Since 2026-12-24 a street is laid in bands, sidewalks, planted
-       strips, road and grass (`data/ship/streets.ron`, home-grid.md 12.2), the near ones by `paved_ways.rs` and the far
+       strips, road and grass (`data/ways/kinds.ron`, home-grid.md 12.2), the near ones by `paved_ways.rs` and the far
        ones by the shader from the same file. The front walks and the paths of the shared places are laid in the look the
        zone type "street" names (`data/blueprints/zone_types.ron`; BUG-783: until then the near ones were bare steel,
        white at noon).

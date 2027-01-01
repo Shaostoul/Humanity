@@ -33,6 +33,12 @@ Every home has a **stores hatch** (a `stores_hatch` machine), and some of the cr
 
 Vehicles are not on the shelves: they are built.
 
+**How it comes home** (built 2027-01-01) is a setting of your own, Settings, Gameplay, **Deliveries** (`deliveries` in
+`data/gameplay/levels.json`). **At once**, as shipped: it is there when you press. **By cart**: what you take at home comes to the shelf in your pod with the
+next freight cart, within about half an hour, and what you give back at home waits on the shelf until a cart takes it. At the counter in town you always get
+it in your hand. What is on its way is kept in your save (`crates/humanity-systems/src/parcels.rs`, `src/engine/parcels.rs`), so nothing is lost when
+you leave. The carts are [ship-network.md](ship-network.md), rung 1.
+
 ## 3. The fleet ledger
 
 On a server the relay writes down what each person used from the fleet (meals, electricity) and what

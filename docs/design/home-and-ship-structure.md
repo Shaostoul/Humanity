@@ -10,12 +10,13 @@
 deletion of the draft homes and Row Street on 2026-12-11 until the homestead's `open_shell` round
 its whole edge, 2026-12-18). Dormant: `crates/humanity-ship/src/assembly.rs` (a wall
 expanded from `data/assemblies/*.ron` into members and fasteners; only its own tests call it) and the
-road and rail graphs' cars. Planned work is in section 7.
+road graph with the cars on its rail tracks. Planned work is in section 7.
 **Code:** `crates/humanity-ship/src/ship_structure.rs`, `home_structure.rs`, `wall_collision.rs`,
 `sight.rs`, `standing.rs`, `door_panels.rs`, `ship_space.rs`, `levels.rs`, `neighbours.rs`,
 `room_types.rs`, `starts.rs`, `storey_edits.rs`, `hull.rs`; the engine's `src/engine/home_meshes.rs`,
 `world_sim.rs`, `home_plot.rs`, `save_slot.rs`, `own_home.rs`, `frame_save_editor.rs`.
 
+**Checked against the code 2027-01-01:** roads and rail tracks are one graph (`road_nodes`, `road_edges`); `rail_nodes` and `rail_edges` are gone.
 **Checked against the code 2026-12-21:** the design's fields, the parks and commons on the ring (section 2.1: `ship_structure.rs`, `ring_plots.rs`, `data/homes/shipped/`) and what moves with a home (section 2.2: `src/engine/home_plot.rs`).
 **Checked against the code 2026-12-20:** section 2.1's shipped kinds (`data/homes/shipped/homestead.ron`, `data/homes/starts.ron`, `ring_plots.rs`); section 2.5's character-select avatar (`src/engine/world_load.rs`, `data/rooms.ron`).
 **Checked against the code 2026-12-19:** the world ship is the steel ship on the 34 x 55 m plot.
@@ -147,7 +148,7 @@ convention; aboard, real north is worked out by `station::compass_north_yaw`).
 | `spawn` | (x, z) where a person arrives | none: the largest room |
 | `structures` | `PlacedStructure { id, type_id, pos, rot_deg, pair }`, types from `structure_types.ron`; ids are stable strings, never list positions | none |
 | `zones` | `Zone { id, type_id, origin, size, label, room_type, finish }`: labelled volumes; `room_type` is a `data/rooms.ron` key | none |
-| `road_nodes`/`road_edges`, `rail_nodes`/`rail_edges` | road and rail graphs | none |
+| `road_nodes`/`road_edges` | the graph of roads and rail tracks: a track is a road of the class `rail` in `data/blueprints/road_types.ron` | none |
 
 Corners are snapped to a 5 cm grid (`CORNER_GRID` = 20 per metre, `quantize_corner`) on every
 rebuild, so two corners meant to meet are byte-identical.

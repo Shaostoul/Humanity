@@ -932,6 +932,9 @@ pub struct ShipStructure {
     /// plan each time; None for a ship made by hand, whose metres are its own).
     #[serde(skip)]
     pub floor: Option<crate::floor::Floor>,
+    /// The floor under the halls and the homes' pods (ways/lowest.rs), which the plan makes too: never saved, never in the hash.
+    #[serde(skip)]
+    pub lowest: Option<std::sync::Arc<crate::ways::lowest::Lowest>>,
 }
 
 /// The neighbours' plots this game may walk into (ship homes 5b): those it holds a household
@@ -1050,6 +1053,8 @@ pub struct ShipPlots {
     nearest_first: Vec<usize>,
     /// `ShipStructure::rings`.
     pub rings: Vec<crate::home_cells::RingMap>,
+    /// The rooms under every home. None for a ship built by hand without them.
+    pub pod: Option<crate::ring_plots::PodRooms>,
     /// Where the house stands on each of `plots` (`indoors`). Empty for a ship built by hand without its rows (`of_ship`).
     houses: Vec<Option<&'static crate::indoors::Indoors>>,
 }
@@ -1138,6 +1143,7 @@ impl ShipPlots {
             door_zones,
             by_id,
             rings: ship.rings.clone(),
+            pod: ship.pod.as_ref().map(crate::ring_plots::PodRooms::of),
             ..Default::default()
         };
         plots.list_homes();
@@ -1905,6 +1911,7 @@ impl ShipStructure {
         // Through the room the home shares with the one behind it, which is no zone (joined.rs).
         cuts.extend((zone.id == HOME_ZONE_ID).then(|| crate::joined::line_cut(&zone.body)).flatten());
         cuts.extend(self.platform_edge_cuts(zi));
+        cuts.extend(self.lowest_floor_cuts(zi));
         cuts
     }
 
@@ -4672,9 +4679,11 @@ mod storey_fields_tests {
             // walk (2026-12-27; they were 760b331c039eabaf and d53be522f0c00a8d). Then its last fences came down, strips in
             // the ground on the plot's line and between garden and grass (no fences between homes, 2026-12-31; they were
             // dcc8a520ffd2946a and eb1c1f110b4bdbc4). Then its side door onto the greenhouse became a sliding one (the doors plan,
-            // 2026-12-31; they were 0afef8b06e6b4cd1 and 7ebe6de28b862c1d).
-            "df65c352e4b5ee48",
-            "2d51f7a18d5e88cc",
+            // 2026-12-31; they were 0afef8b06e6b4cd1 and 7ebe6de28b862c1d). Then a home no longer wrote its two empty lists of
+            // rails, which are roads of a kind now (ship-network.md step 1a, 2027-01-01; they were df65c352e4b5ee48 and
+            // 2d51f7a18d5e88cc).
+            "534973867a6815c1",
+            "8674f26cf4ce3913",
         ];
         let moved: Vec<String> = now
             .iter()

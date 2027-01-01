@@ -121,7 +121,7 @@
             ],
         ),
         (
-            // The planted strips along the streets (streets.ron), 35 and 85 cm wide: low leaves and flowers in drifts a few
+            // The planted strips along the streets (kinds.ron), 35 and 85 cm wide: low leaves and flowers in drifts a few
             // steps long, so that the colours change as you walk. A patch wider than its strip is squeezed into it, which
             // stands its leaves closer, so there are few to a square metre farther off.
             look: "street_strip",

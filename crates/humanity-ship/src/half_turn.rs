@@ -85,7 +85,6 @@ impl HomeStructure {
             s.rot_deg = yaw(s.rot_deg);
         }
         b.road_nodes.iter_mut().for_each(|n| at(&mut n.pos));
-        b.rail_nodes.iter_mut().for_each(|n| at(&mut n.pos));
         b.zones = rooms(size, &b.zones);
         b
     }

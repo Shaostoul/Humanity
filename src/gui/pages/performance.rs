@@ -546,6 +546,11 @@ mod tests {
              the meshes twice",
         ),
         (
+            "vram.halls",
+            "the lowest floor's halls and signs (engine/ways_look.rs), a share of vram.meshes, which counts every mesh: \
+             kept for the budget of docs/design/ship-network.md section 5, and a slice would count the meshes twice",
+        ),
+        (
             "cpu.look_build",
             "what the frame pays for near people's own meshes when their look changes (the look, \
              2026-11-09; engine/animation.rs): a finished mesh and a garment texture onto the GPU \

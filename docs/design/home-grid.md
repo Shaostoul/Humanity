@@ -48,8 +48,10 @@ owns it (made 2026-12-20).
   the cup (`src/engine/grow_tower.rs`). `data/towers/aeroponic_configs.ron` gives the height, the
   column's width, the cups' number, size and spiral, and the reservoir's litres.
 
-**Not built yet:** the underside's floor, lanes and columns as places to walk (the pod's roller
-door stays shut), the spiral stair, the house floor's own opening over the shaft (the ship's deck
+- **The lowest floor to walk, 2027-01-01** ([ship-network.md](ship-network.md), rung 1): the pod's roller
+  door opens onto the yard, and the halls, their roads, one lane and a cart on its round lead to the town.
+
+**Not built yet:** the spiral stair, the house floor's own opening over the shaft (the ship's deck
 under it is open since 2026-12-22: ship-geometry.md section 9, rung 1), the trunk's lines as pipe
 rows, the electrolyser, printers, mill, kiln and shredder, the odd rows and the cells further round
 (the generator's rung 3), and everything else in sections 10 to 13.
@@ -582,7 +584,7 @@ never a lorry or a craft (section 8's "paths, not streets for lorries"); everyth
 | Ramp cells | about 111 cells (weight 1) | one plot: a helix ramp 33 m across to the underside, for carts, small vehicles and animals (section 12.3) | spread evenly |
 | Shaft cells | about 111 cells (weight 1) | one plot: the ring's air intakes and returns, a small park over them | spread evenly |
 | The eight town centres | 96 cells, 12 each, and the middle street between them | the plan needs 4 plots at six of them and 8 at two: what each holds is in section 11.5 | the ring's middle, on Main Street and every 1,824 m round from there |
-| Paths | the rest | streets 6 m round the ring between pairs; cross paths along it between blocks, 11.5 m at the eight town centres and 7.5 m elsewhere (`data/ship/streets.ron`); Main Street, the cross path at column 0 | section 9 |
+| Paths | the rest | streets 6 m round the ring between pairs; cross paths along it between blocks, 11.5 m at the eight town centres and 7.5 m elsewhere (`data/ways/kinds.ron`); Main Street, the cross path at column 0 | section 9 |
 
 The shared cells' counts are the generator's (`gen_rules.ron`'s `shared_fraction` 0.06 and the
 `shared_cells` weights 2:4:2:1:1, spread evenly by `RingGrid::cell_kind`), worked for the steel ship
@@ -1008,6 +1010,10 @@ around the ship. All that stuff." Sized by the
 [ways scan](../reference/research/2026-12-20-ways-around-the-ring/README.md) (its source ids, S1 to
 S38, kept below).
 
+**Since 2026-12-31 the plan is [one network](ship-network.md)** of streets, trams, roads, lifts and freight. It hangs the trams under the
+deck instead of on the lowest floor (12.6) and takes over the roads (12.9) and the shorter trips (12.12), a rung at a time. Until a rung
+is built, this section says how it is.
+
 ### 12.1 The spin decides which way is fast
 
 A ring at 1 g turns its floor at 150.9 m/s (derived: the square root of 9.81 m/s2 x 2,322 m; 149.6 on the
@@ -1042,7 +1048,7 @@ the change on every rider; simplified mode shows none (the dual-mode rule).
   the underside. Section 8's "two carts pass and a small emergency vehicle" holds only with carts that
   narrow.
 - **What lies across a street** (built 2026-12-24, not seen in the game yet; the bands are
-  `data/ship/streets.ron`, a text file anybody can change). The operator: "the sidewalks would look one
+  `data/ways/kinds.ron`, a text file anybody can change). The operator: "the sidewalks would look one
   way and then the roads that vehicles can travel on look another with clear markings like the side
   lines and center line."
 
@@ -1195,7 +1201,10 @@ crosses the whole 14.4 km at 7 m/s:
   the platform is level with it and the track raised to the platform, so nobody meets a step. Where a lift or a stair of the lower zone comes up, the floor over it is
   open by the piece itself (`lifts::floor_openings`), drawn and walked from the same footprint, so no
   file says it twice; the home's floor over its own lift opened the same way.
-- **The first tram: built 2026-12-23** (rung 7a, `trams` in `data/ship/shared_places.ron`). One car
+- **The line hangs under the deck since 2026-12-31** ([ship-network.md](ship-network.md), rung 1, step 1e): its floor and its platforms are 9 m down, half way down
+  the stop's stair, and the stair goes on to the stop's foot on the lowest floor, which has a door to the yards and halls. There is no closed tunnel
+  any more: under the line the halls' road is open. Where the lines below speak of a tunnel on the lowest floor, this is what stands now.
+- **The first tram: built 2026-12-23** (rung 7a; how it runs is the `tram` row of `data/ways/kinds.ron` since 2026-12-31). One car
   goes there and back under Main Street between three stops: the glass front (pair -16), the town
   centre (pair 0) and the hub end (pair +17), 1,184 and 1,258 m apart. Each end has its stop under a
   new green, the Fore Green and the Hub Green, a cell of lawns and 42 fruit trees with the glass head
@@ -2063,7 +2072,7 @@ Each in its own lane's files, sent through the orchestrator (2026-12-20):
     (built 2026-12-22, `RingGrid::stop_cells`: the last plot before the path, on the pair's fore
     row);
     a 14 m strip of the middle hangar band (under Street 19) for the round line, its berths 41 m
-    (built 2026-12-22, `gen_rules.ron`'s `underside_ways`);
+    (built 2026-12-22, in `data/ways/` since 2026-12-31);
     `rail` respaced to run under every third cross path, 21 lines, Main Street's first (built
     2026-12-22, renamed `trams`);
   - fire walls round the ring along the edges of every hangar band (section 12.5; built 2026-12-22 as

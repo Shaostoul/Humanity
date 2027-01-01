@@ -246,7 +246,7 @@ pub(crate) fn ground(state: &mut EngineState) -> Option<Ground> {
 pub(crate) fn frames(state: &EngineState) -> Frames {
     let fx = &state.effects;
     let home = state.home_frame();
-    let home = std::rc::Rc::new(move |at: Vec3| home.standing_at(at.z));
+    let home = std::rc::Rc::new(move |at: Vec3| home.standing_at(at));
     let ground = fx.ground.as_ref().zip(fx.placed.as_ref()).filter(|(g, p)| g.0 == p.0).map(|((_, middle), (_, centre, turn))| (turn.as_quat(), (*centre + *turn * *middle).as_vec3()));
     Frames { home, ground }
 }
@@ -562,7 +562,7 @@ pub(crate) fn dev_verb(state: &mut EngineState, name: &str) -> String {
         return "all ended".into();
     }
     let feet = crate::engine::creature_ground::player_feet(state);
-    let look = state.home_frame().turn_at(feet.z).inverse() * state.camera.forward();
+    let look = state.home_frame().turn_at(feet).inverse() * state.camera.forward();
     let ahead = Vec3::new(look.x, 0.0, look.z).normalize_or(Vec3::Z);
     let at = feet + ahead * 3.0;
     if let Some((cloud, many)) = name.split_once('*') {

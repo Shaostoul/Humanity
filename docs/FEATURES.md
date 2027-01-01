@@ -4400,7 +4400,7 @@ sized for its 225 m end vaults.
 - **Streets with a road and sidewalks** (2026-12-24): the 64 paths along each ring
   have a sidewalk and a planted strip on both sides and a road of two lanes between them, 11.5 m wide at the eight town centres
   (Main Street among them) and 7.5 m elsewhere, and the streets round the ring a shared
-  lane between two strips of grass, all the way round and overhead. The bands are data/ship/streets.ron
+  lane between two strips of grass, all the way round and overhead. The bands are data/ways/kinds.ron
   (crates/humanity-ship/src/streets.rs; the far streets from the same bands in `ship_homes`,
   assets/shaders/pbr/90-fragment-main.wgsl; docs/design/home-grid.md 12.2).
 - **The homestead fills its plot** (2026-12-19): the house and its lift at the plot's back, the
@@ -4558,8 +4558,8 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
   workshop (workbench, smelter, electronics bench, mushroom cabinet), its battery, CO2 scrubber,
   cistern, greywater recycler and composter, and its stores (the Barn). Your lift stands in it:
   call it from the landing beside the house, step in, Shift rides down 18 m in 18 seconds, Space
-  rides up. First Steps is walked to its end at home. The pod's roller door onto the underside
-  stays shut until the underside can be walked; Maps shows the pods as Basement 1. No loops between
+  rides up. First Steps is walked to its end at home. The pod's roller door opens onto the
+  lowest floor since 2027-01-01 ("The lowest floor, one line complete"); Maps shows the pods on the lowest floor, Basement 2 (since 2027-01-01; Basement 1 is the trams' platforms). No loops between
   the machines yet.
 - **The refuge at the foot of every home's lift** (2026-12-22; the operator said yes to "A refuge at the
   foot of every home's lift, one room for both storms and lost air"): a steel room of 25 m3 beside the
@@ -6654,7 +6654,7 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Tests: `lawns::tests::every_green_ground_has_its_grass`, `lawns::tests::a_patch_is_blades_that_stand`, `lawns::tests::a_flower_has_its_head_on_top`, `lawns::tests::a_slip_in_the_file_is_said`, `engine::lawns::tests::a_lawn_keeps_to_its_budget`, `engine::lawns::tests::a_meadow_aboard_is_the_planets`, `engine::lawns::tests::the_lawns_follow_the_planets_grass_settings`, `engine::lawns::tests::a_lawns_patches_cover_it_and_end_where_it_does`, `engine::lawns::tests::flowers_stand_where_they_stood_and_in_drifts`
 
 **The streets' strips are planted (2026-12-25, docs/design/home-grid.md 13.7).** Beside both sidewalks of every street along the ring runs a strip, 85 cm wide where there is a town center and 35 cm elsewhere, that was bare mulch. Low leaves grow in it with alliums, cornflowers, daisies, marigolds, tulips and violets in drifts of a few steps, so the colors change as you walk; it stands open at crossings, gates and doors.
-- Data: `street_strip` in `data/ship/lawns.ron` (what grows, Notepad-editable) and in `data/ship/looks.ron` (its ground); where the strips lie: `data/ship/streets.ron`
+- Data: `street_strip` in `data/ship/lawns.ron` (what grows, Notepad-editable) and in `data/ship/looks.ron` (its ground); where the strips lie: `data/ways/kinds.ron`
 - Tests: `engine::lawns::tests::the_streets_strips_are_planted`, `lawns::tests::every_green_ground_has_its_grass`
 
 **The town hall's roof is a garden (2026-12-25, docs/design/home-grid.md section 11.11).** Go up the stair or the lift behind any town hall and you are among herbs and flowers to the knee, with lavender, rosemary, sage, roses, raspberries and coffee along the paths and small lemon, fig and olive trees farther in. The paths are wide enough for a gardener's cart. On the side of the square a terrace with four benches and a rail looks down on it, and four more benches stand in the middle. The hall's flowers hang over the edge between and above its windows, and in the rooms below steel posts and beams now carry the soil.
@@ -6744,9 +6744,16 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Tests: `footing::tests::the_public_stair_is_walked_from_the_station_to_the_square_and_back`, `home_structure::tests::a_floor_less_its_holes_covers_the_rest_once`, `ring_plots::tests::ring_plots_stand_on_the_floor`
 
 **The first tram: a ride under Main Street, end to end (2026-12-23, docs/design/home-grid.md section 12.6 and its rung 7).** The operator, 2026-12-20: "We need to figure out the ramps, walls, ladders, elevators, train rails around the ship. All that stuff." One car goes there and back between three stops, the glass front, the town centre and the hub end, 2.4 km in about two and a half minutes of riding. Each end has a green of its own over its stop: lawns, 42 fruit trees and the glass head with its two lifts and stair. You wait behind a glass wall, its doors open when the car stands behind them, you walk on, stand or walk about inside while the tunnel goes by, and walk off. The card in the corner says where it goes and when, in the car and on the platform; Directions on the map ride it when that is quicker than walking, and Find lists its stops under "tram". It runs by a timetable from the shared clock, so everyone aboard sees one car in one place and it costs the server nothing.
-- Data: `trams` in `data/ship/shared_places.ron` (its stops, cars, speed, times and the car's own size and doors), `data/ship/tram_stop.ron`, `data/homes/gardens/fore_green.ron`, `data/homes/gardens/hub_green.ron`; words `tram.*`, `tram_stops.*` and `ship_zones.*` in `data/i18n/en.json`
+- Since 2026-12-31 it hangs under the deck, 9 m down, with no tunnel (the entry after this one).
+- Data: the `tram` row of `data/ways/kinds.ron` (its cars, speed, times and the car's own size and doors), `data/ship/tram_stop.ron`, `data/homes/gardens/fore_green.ron`, `data/homes/gardens/hub_green.ron`; words `tram.*`, `tram_stops.*` and `ship_zones.*` in `data/i18n/en.json`
 - Native: `crates/humanity-ship/src/tram.rs` (`TramLine`, `Track`, `WayOff`), `src/engine/trams.rs` (the clock, a rider carried, the card, the lamps, the drawing), `src/engine/tram_look.rs` (the car, its doors and the tunnel), `src/engine/doors.rs` (the platforms' doors), `src/relay/handlers/move_check.rs` (`MoveDecl::OffTheTrack`)
 - Tests: `tram::tests` (the timetable, getting on, riding and getting off, the ship's own line), `engine::trams::tests` (the clock, a ride from the town, the boards, the car in its tunnel), `move_check::tests::a_tram_goes_no_faster_than_the_walk_is_allowed`, `move_check::tests::off_the_track_is_only_from_a_track_to_its_platforms`
+
+**The lowest floor, one line complete: halls, freight carts, a cargo hall, and the tram hung over them (2027-01-01, docs/design/ship-network.md section 4, rung 1).** The operator, 2026-12-31: "we need to do a massive logistics/roads/rails/etc. procedural gen overhaul." Your pod's roller door opens onto a floor as big as the ring, 18 m under the homes: halls 55 m wide with the homes' craft, roads, lanes along the ship and strips between the pods. A freight cart comes by your shelf every half hour by the ship's clock, waits if you stand in its way, and carries you if you step on. In the cargo hall under the first town a crane and a lifter put things in and out of 1,073 places all day, and you can watch. With Settings, Gameplay, Deliveries on "By cart", what you take from the ship's stores at home comes on that cart and what you give back leaves on it, and the map shows your crate wherever it is. The tram hangs 9 m down now, with the view into the halls, and each stop has a door to the lowest floor. Guide me leads over it all; every hall has its number on its walls, and boards with pictures point to the cargo hall and the tram. The carts, the crane and the tram hum softly as they go.
+- Data: `data/ways/kinds.ron`, `ring.ron`, `meets.ron` (the ways, where they lie, what gives way), `halls.ron` (what the floor looks like), `carts.ron`, `things.ron`, `cargo.ron`, `signs.ron`, `sounds.ron`; `deliveries` in `data/gameplay/levels.json`; words `carts.*`, `ways.*`, `gameplay.deliveries*`, `ship_stores.*`
+- Native: `crates/humanity-ship/src/ways/` (the arithmetic: `lowest`, `halls`, `carts`, `cargo`, `things`, `walk`, `plan`, `halls/signs`), `src/engine/ways_look.rs`, `src/engine/carts.rs`, `src/engine/cargo_hall.rs`, `src/engine/parcels.rs`, `src/engine/drive_sound.rs`, `src/gui/pages/maps/lowest_floor.rs`, `crates/humanity-systems/src/parcels.rs`, `crates/humanity-core/src/audio/electric_drive.rs`
+- Web: the map of the ship shows the lowest floor and its ways (`web/shared/ship-plan.js`, `ship-find.js`, from `data/maps/ship_plan.json` and `ship_find.json`)
+- Tests: `ways::` (walks through no wall, carts that keep clear all the way round, a crane whose work fits its beat, boards that lead there), `parcels::tests`, `drive_sound::tests`
 
 **A neighbour's glass is glass: their yards in the sun like your own (2026-11-14, BUG-307, docs/design/sun-cascades.md "a neighbour's roof is glass").** A neighbour's home used to be baked all opaque, its glass roof drawn as the concrete ceiling over its whole plot, house and yard, and the hull's top plating, open over every glass zone roof (your own home's among them), closed over every neighbour's plot; since the near sun view draws the homes and the hull near you into the sun's shadow map, the two put every neighbour's yard and upper rooms in shade at noon (82.6 of 255 against your own yard's 199.8). Now a neighbour's glass roof is drawn with the zones' glass roofs (the transparent ceiling pass), its glass slabs with the glass floors, and the hull is open over it, so the sun comes through as through your own; its walls, solid slabs, trim and an opaque roof (the cabin's steel, under shut plating) still cast, so each house's shadow across its own yard at a low sun stays. Showcase `{"neighbour_glass":"0"}` brings back the opaque bake and the shut plating (the red twin, same boot). Since 2026-12-18 the seed ship's hull plating is gone with it (ship generator goal 3, on the operator's "Yes, delete them"); the generated ship's shell is drawn by `engine/zone_view.rs`, so only the neighbour's glass half of this entry stands.
 - Native: `crates/humanity-ship/src/home_structure.rs` (`HomeStructure::bake_shell`, `ShellBake`; `bake_shell_groups` is the all-opaque bake), `crates/humanity-ship/src/neighbours.rs` (`GLASS_DRAWN`, `glass_drawn`, `set_glass_drawn`, the bake routing the glass), `crates/humanity-ship/src/hull.rs` (removed; `hull_geom` opens the plating over a neighbour's glass roof), `crates/humanity-ship/src/ship_structure.rs` (`any_glass_roof` counts a neighbour's), `src/engine/ipc.rs` (showcase `neighbour_glass`)
@@ -8356,8 +8363,8 @@ enter/exit arms), the buy-side order flow (gated on the wallet/currency decision
 
 > The old "Navigation" and "Logistics" support-module entries were removed 2026-07-02:
 > `crates/humanity-systems/src/navigation/` (deleted) and `crates/humanity-systems/src/logistics/` (deleted) were deleted in the v0.674.0
-> dead-code sweep (zero callers). `crates/humanity-systems/src/transportation.rs` (CargoVehicle routes)
-> still exists unregistered and is the Stage 3 raw material.
+> dead-code sweep (zero callers), and `transportation.rs` (CargoVehicle routes) with `data/transportation.ron` (removed) on 2026-12-31: the
+> ship's ways are one network now (`data/ways/`, docs/design/ship-network.md).
 
 ---
 
@@ -8478,12 +8485,10 @@ markers are small (0.10 m) beads with moderate emissive so they read as spheres,
 - Native: `src/lib.rs` (`connection_flow_paths` carries `(path, from_id, to_id)` from `rebuild_connection_objects`; the render loop animates only `from_id`/`to_id == construction_machine_selected` via the `flow_rgb_mats` rainbow), `crates/humanity-ship/src/machines.rs` (`connection_color` legend, read from the ship's marking scheme since 2026-10-04)
 
 ### Rail cars -- the rail line comes alive (M2b, v0.637)
-A small car now animates along each rail edge in build mode, so the rail graph (v0.635) reads as a living
-transit line rather than static topology. Render-only (no state, no new field): mirrors the conduit flow-
-marker pattern -- a box `RenderObject` slides from rail-node A to B by a `start_time`-driven phase, looping,
-oriented along the track, one per edge (staggered). Confirms the rail graph at a glance; full passenger/
-cargo routing + stops is later M2b.
-- Native: `src/lib.rs` (`rail_car_mesh`/`rail_car_mat` + the per-edge animated car in the render loop)
+While you build, a small car goes along each rail track drawn in the editor, round its bends, so the track
+reads as a living line. Render-only (no state, no new field): mirrors the conduit flow-marker pattern, one car
+a track (staggered). The ship's own trams are ways of `docs/design/ship-network.md`.
+- Native: `src/engine/frame_lists_home.rs` (`rail_car_mesh`, `rail_car_mat`)
 
 ### Viewport hide-per-type (declutter) (v0.636)
 A per-type HIDE toggle in the object browser, beside the existing Lock toggle, for each type group
@@ -8494,15 +8499,13 @@ pipes + conduit-node rings; Road hides the road-graph gizmo; all six disable pic
 group header shows a `[hidden]` badge. Not serialized (a pure view toggle), mirroring lock-per-type.
 - Native: `src/gui/mod.rs` (`construction_hidden_types`), `src/gui/pages/construction.rs` (Hide/Show toggle + `Act::ToggleHidden`), `src/lib.rs` (render + pick gating on the hidden set)
 
-### Mothership rail graph (M2 transit) (v0.635)
-The first transit network of superstructure M2 (`docs/design/mothership-superstructure.md`): a RAIL line as
-a NODE + EDGE graph, generalising the v0.592 paired-train-platform link into a multi-stop line. Mirrors the
-road graph exactly. `HomeStructure` gained `rail_nodes` + `rail_edges` (serde-default; `RailNode` = id +
-(x,z) like `RoadNode`, `RailEdge` = from/to) with `add_rail_node` / `remove_rail_node` (prunes touching
-edges) / `add_rail_edge` (refuses self-loop, unknown endpoint, or either-direction duplicate). A "Rail"
-editor panel drops stops + wires edges (from/to pickers); a gizmo renders each stop as a pale-gold ring
-and each edge as a straight track line. Cars + multi-stop routing are M2b.
-- Native: `crates/humanity-ship/src/home_structure.rs` (`RailNode`/`RailEdge` + the rail-graph methods + tests), `src/gui/pages/construction.rs` (`draw_rail_editor`), `src/lib.rs` (rail-graph gizmo render), `src/gui/mod.rs` (`rail_edge_from`/`rail_edge_to`)
+### Rail tracks in the home editor (v0.635; one graph with the roads since 2027-01-01)
+A rail track is a road of the class `rail`: the same points, joined the same way in the "Roads and rails"
+panel, with many stops if you like. It is drawn as it is built: two steel rails 1.435 m apart on oak ties in a
+bed of broken stone, round bends too. The numbers are in the data file. (From v0.635 to 2026 rails had a graph
+and a panel of their own, drawn only as lines.)
+- Native: `crates/humanity-ship/src/home_structure.rs` (`lay_track`), `crates/humanity-ship/src/structure.rs` (`Track`), `src/gui/pages/construction.rs` (`draw_roads_editor`)
+- Data: `data/blueprints/road_types.ron` (`rail`, its `track`)
 
 ### Zone interactivity -- click / drag / duplicate (v0.634)
 Zones (the macro districts from M1) became first-class gizmo objects, like machines/nodes. Click a zone
@@ -8863,7 +8866,7 @@ material STACK (wearing course down to subgrade). Edge centerlines curve through
 Catmull-Rom splines. Draggable road-node gizmos + per-node detail panels.
 - Native: `crates/humanity-ship/src/home_structure.rs` (`RoadNode`, `RoadEdge`, `road_edge_centerline`), `crates/humanity-ship/src/structure.rs` (`RoadType`, `road_types`)
 - Editor: `src/gui/pages/construction.rs` (`draw_roads_editor`, `draw_road_node_detail`)
-- Data: `data/blueprints/road_types.ron` (footpath, residential, highway, runway)
+- Data: `data/blueprints/road_types.ron` (footpath, residential, highway, runway, rail)
 
 ---
 
@@ -9452,7 +9455,7 @@ unregistered scaffolds (see `tests/engine_wiring_lint.rs::DEFERRED_SYSTEMS`); th
 nothing consumes them at runtime. EXCEPTIONS now LIVE: `ElectricalSystem` + `SolarSystem` (home power
 sim) and `PlumbingSystem` (home water sim, v0.608) -- see "Home Power and Electrical Sim" + "Utility
 Wiring" above. The old `plumbing.ron`/`WaterFixture` scaffold was removed when PlumbingSystem went live.**
-- Data: `data/electrical.ron`, `data/hvac.ron`, `data/transportation.ron`, `data/fire_system.ron`, `data/docking.ron`
+- Data: `data/electrical.ron`, `data/hvac.ron`, `data/fire_system.ron`, `data/docking.ron`
 
 ### Real-World Systems (v0.90.0)
 Data definitions for social and biological simulation. **⚠️ The consuming systems are scaffolds, NOT registered, they never tick (see the lint); data exists but isn't consumed at runtime.**

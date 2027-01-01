@@ -150,8 +150,8 @@ fn moved(o: RenderObject, by: Option<Pose>) -> RenderObject {
 /// body in the scene list at `at` (ship metres), to the last digit, so that no part of them stays behind on the flat (BUG-850).
 pub(crate) fn person(home: &HomeFrame, at: Vec3, rotation: Quat, scale: f32) -> Mat4 {
     let scale = Vec3::splat(scale);
-    let z = (at + rotation * (Vec3::from(crate::renderer::local_shadows::BODY_CENTRE) * scale)).z;
-    let o = moved(RenderObject { position: at, rotation, scale, mesh: 0, material: 0, fade: 0.0 }, home.apart(z));
+    let middle = at + rotation * (Vec3::from(crate::renderer::local_shadows::BODY_CENTRE) * scale);
+    let o = moved(RenderObject { position: at, rotation, scale, mesh: 0, material: 0, fade: 0.0 }, home.apart(middle));
     Mat4::from_scale_rotation_translation(scale, home.rot * o.rotation, home.rot * o.position + home.off)
 }
 
