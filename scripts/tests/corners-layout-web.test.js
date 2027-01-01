@@ -66,6 +66,8 @@ async function bars(touch, sizes) {
     await size(s);
     out.push(await PW.run(browser.cdp, sessionId, async () => {
       for (let i = 0; i < 80 && !document.querySelector('.hos-part'); i++) await new Promise((r) => setTimeout(r, 100));
+      // A page hears of its new size with the next frame it draws, which on a busy computer came after the 400 ms (2026-12-31).
+      await Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), new Promise((r) => setTimeout(r, 15000))]);
       await new Promise((r) => setTimeout(r, 400));
       const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, right: r.right, bottom: r.bottom, w: Math.round(r.width), h: Math.round(r.height) }; };
       const tall = (q) => { const e = document.querySelector(q); return e ? box(e).h : 0; };
