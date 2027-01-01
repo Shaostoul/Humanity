@@ -26,7 +26,7 @@ clothes and sliders). How your characters relate to your saves and to servers is
 
 Your character's look is part of the character, saved with it, and changed inside the game:
 
-- **Edit look.** On the Avatar page (Play opens it) press **Choose who and where**; the list of characters has an
+- **Edit look.** On the Avatar page (Game opens it) press **Choose who and where**; the list of characters has an
   **Edit look** button. **Start from somebody** shows made-up people to start from, one or up to four mixed like a
   family. Then choose the body, the skin, hair and eye colours, the height, the build and proportions, the face details, a
   slider for each muscle, how tight the space suit sits, the hairstyle (eight of them with their own sliders for length, curl, fullness, frizz, parting and hairline), brows and lashes, and how old the skin looks.
@@ -34,7 +34,8 @@ Your character's look is part of the character, saved with it, and changed insid
   with a bedroom, the standing mirror there does the same.)
 - **The wardrobe.** Walk up to the wardrobe in your home and press E: it lists every piece of clothing for
   each body slot (head, chest, legs, feet, hands, back), the color of the space suit under your clothes, and armor for the space suit's mounts. Pick
-  one to wear it, or **None** to go back to your default clothes.
+  one to wear it, or **None** to go back to your default clothes. **Whole sets**, above the slots, puts on everything of a set at
+  once: **Sealed suit** is the space suit's helmet, gloves and boots, worn without a top and trousers.
 
 Everything below is for changing what the game *offers*: new clothes in the wardrobe, the default
 looks of people who have none of their own, and how fast people move.
@@ -49,6 +50,7 @@ looks of people who have none of their own, and how fast people move.
 | What you want to change | File | When the change shows |
 |---|---|---|
 | Clothes in the wardrobe | `cosmetics/cosmetics.csv` | Restart |
+| Whole sets, put on with one press | `cosmetics/sets.csv` | Restart |
 | How fast people walk, run and crouch | `game.csv` | As soon as you save |
 | The default looks of people without a look of their own | `characters/characters.ron` | As soon as you save |
 | Bodies, sliders, animations | other files in `characters/` | As soon as you save (advanced) |
@@ -68,7 +70,7 @@ id,name,slot,r,g,b,description,model,covers
 | `slot` | Where it is worn: `head`, `chest`, `legs`, `feet`, `hands` or `back` (the slots in `inventory/equipment_slots.json`), or one of the space suit's mounts for armor in `characters/layers.ron`. |
 | `r`, `g`, `b` | Its colour: red, green and blue, each from 0 to 1. |
 | `description` | A short sentence. |
-| `model` | Optional. The id of a modelled garment in `characters/garments.ron`, or of a plate in `characters/layers.ron`. `:top` or `:legs` behind an outfit's id is that half of it by itself. With a `/` between two ids, each body wears the one made for it. Leave it out for a plain painted piece. |
+| `model` | Optional. The id of a modelled garment in `characters/garments.ron` or in one of the files of our own beside it (`helmets.ron`, `gloves_boots.ron`, `hats.ron`, `packs.ron`, `coats.ron`, `knits.ron`, `skirts.ron`, `swimwear.ron`), or of a plate in `characters/layers.ron`. `:top` or `:legs` behind an outfit's id is that half of it by itself. With a `/` between two ids, each body wears the one made for it. Leave it out for a plain painted piece. |
 | `covers` | Optional, only with a `model`: the parts of the body the garment hides, joined by `;` (for example `neck;torso;hips`), so skin never shows through it. |
 
 There are three kinds of clothing:
@@ -82,8 +84,9 @@ There are three kinds of clothing:
   piece's colour. The wardrobe does not offer these, because a painted foot is no boot.
 - **A modelled garment** (with a `model`), like the MakeHuman outfits: a real fitted garment is
   drawn, in the colours of its own texture, so the `r`, `g`, `b` numbers do not change it (they are
-  used only when the box figures stand in). Every garment there is comes from the MakeHuman
-  converter, so a new garment needs a new 3D model run through it, not a line in this file
+  used only when the box figures stand in). Every garment there is was made by a converter: most clothes from MakeHuman, and
+  the suit's helmet, gloves and boots, the hats, the backpack, the lab coat, the wool sweater and the pleated skirt by scripts of our own. So a new garment needs a new 3D model run through
+  one, not a line in this file
   ([Character animation](https://github.com/Shaostoul/Humanity/blob/main/docs/design/character-animation.md), section 16).
 
 ### Worked example: a rust-coloured tee
@@ -112,6 +115,20 @@ numbers of a shipped piece close to the colour you want and adjusting from there
   Settings > Data does not mention it. Keep a copy of the original before you edit.
 - **Everyone can wear everything.** The wardrobe lists every piece for every character; there is no
   owning or buying clothes yet.
+
+### Whole sets: `cosmetics/sets.csv`
+
+Each line is one button under **Whole sets**. The shipped one:
+
+```
+id,looks
+sealed_suit,head=suit_helmet;chest=;legs=;hands=suit_gloves;feet=suit_boots
+```
+
+`looks` names the slots the set is about, with a `;` between them, and for each the id of a piece in `cosmetics.csv`. Nothing after
+the `=` leaves that slot bare. A slot you do not name stays as it is, and so does a real thing you wear or hold. The button's name
+is the words `characters.set_<id>` in `i18n/en.json`. Try it: add `gardener,head=cap;chest=green_tee;hands=work_gloves` and those
+words, and restart.
 
 ## How fast people move: `game.csv`
 
@@ -237,9 +254,9 @@ How skin, cloth, leather and eyes take the light is in another folder, `material
 line `garments` says what each kind of clothing is made of (`"Clothes": "cotton"`, `"Hat": "felt"`); a change to that one
 is sure to show after a restart.
 
-**Do not edit `garments.ron`, `details.ron`, `skins.ron`, `suit.ron` or `garment_packs.ron`.** All are written by
+**Do not edit `garments.ron`, `helmets.ron`, `gloves_boots.ron`, `details.ron`, `skins.ron`, `suit.ron` or `garment_packs.ron`.** All are written by
 converters (`scripts/gen-makehuman-look.js`, `scripts/gen-makehuman-skins.js`, and `scripts/gen-suit.js` for the space suit
-everybody wears) from MakeHuman's data, say so on their first line, and are replaced whenever it runs again. `garment_packs.ron` is the list of optional sharper garment
+everybody wears, from MakeHuman's data; `scripts/gen-helmet.js` and `scripts/gen-gloves-boots.js` for what closes it), say so on their first line, and are replaced whenever it runs again. `garment_packs.ron` is the list of optional sharper garment
 textures offered in Settings > Graphics > Garment textures; it is built into the app, so editing the
 copy in your data folder changes nothing.
 

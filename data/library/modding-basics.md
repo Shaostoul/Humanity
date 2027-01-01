@@ -5,7 +5,7 @@ lists are now read again when you save one, or refused with the reason on screen
 (version 0.1593.0): Your home's two files added, the hull file gone with the seed ship; again
 2026-12-19: `gui/your_home.ron`'s graph spans (`src/gui/pages/your_home/layout.rs`) and the
 generated ship's files, which the world draws again when saved (`src/engine/zone_view.rs`); again
-2026-12-21: the files of Play's pages, Avatar, Your home, Colony and Market; again 2026-12-23: what
+2026-12-21: the files of the game's pages, Avatar, Home, Colony and Market; again 2026-12-23: what
 the screen says when a file does not read; again 2026-12-26: the files of the picture's light, weather, water and
 marks (`src/engine/hot_reload_gates.rs`), the ship's lamps and its day, its spec sheet and the town square's people.** Start here:
 every other guide in this folder assumes what this page explains.
@@ -240,8 +240,8 @@ changed since it last read them. With nothing changed, it reads nothing.
 | `gui/avatar.ron` | the Avatar page: which column each section stands in, and in what order (the page's Arrange button writes the same file) | |
 | `gui/workshop.json` | the Workshop page: its columns' order, and how narrow each may get | |
 | `gui/colony.json` | the Colony page: which widgets show, their order and pictures, and the card size | |
-| `gui/your_home.ron` | the Your home page: which widgets show, their order and pictures, which sections Your things holds, the tile and card sizes, each air reading's good range (with its source), and how far back the power, water and air graphs can go | [tuning-numbers.md](/library#tuning-numbers) |
-| `garden/plant_icons.json` | the picture each plant's tile shows on Your home | |
+| `gui/your_home.ron` | the Home page: which widgets show, their order and pictures, which sections Your things holds, the tile and card sizes, each air reading's good range (with its source), and how far back the power, water and air graphs can go | [tuning-numbers.md](/library#tuning-numbers) |
+| `garden/plant_icons.json` | the picture each plant's tile shows on Home | |
 | `ship/gen_rules.ron`, `ship/drums.ron`, `ship/looks.ron` and the orders in `ship/orders/` | the generated ship's shape and look, drawn again about a second after you save (where the plots and homes stand waits for the next time the world is built) | [ship-and-home.md](/library#ship-and-home) |
 | `ship/street_lamps.ron`, `ship/lamps.ron` and `ship/sunline.ron` | the lamps along the ship's streets, the lamps that make its day between two stars, and its day itself | [ship-and-home.md](/library#ship-and-home) |
 | `sheets/ship.ron` | the rows of the ship's spec sheet, which opens from the Colony page. The game works out every number itself: a row says only which one it is | |

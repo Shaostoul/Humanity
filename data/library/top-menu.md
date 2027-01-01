@@ -16,7 +16,7 @@ a file safely.
 ## What is the top menu?
 
 The app sorts its pages into ten sections, called categories in the file: Life, Stuff, Chat,
-Humanity, Apps, Library, Play, Dev, Cheats and Settings. Each category is a page of its own, and
+Humanity, Apps, Library, Game, Dev, Cheats and Settings. Each category is a page of its own, and
 most hold other pages (their items): Apps holds Notes, Calendar, Calculator, Music and Websites, for
 example. Cheats holds none: its page is the whole category.
 
@@ -28,19 +28,21 @@ page's list of every page, come from the same file.
 
 **The four corners** are a third choice under **Top bar**, on a computer (the website starts with
 them; a phone keeps the one-row bar, with each realm's colour and a Menu that opens on four big
-buttons, one for each realm): Life, System, Play and
+buttons, one for each realm): Life, System, Game and
 Society, each in a corner of the window in its own colour, with the clock, Back and Forward beside
 Life (no Menu button and no path there: the lit corner already says where you are). The corner itself
-opens the part's own page: Life opens your Profile, System Settings, Play Avatar and Society
+opens the part's own page: Life opens your Profile, System Settings, Game Avatar and Society
 Humanity. The part's pages stand as icons in a column along the side of the window, down from a top
-corner and up from a bottom one. Resting the pointer on an icon shows its name and what it is for
-(**Theme**, **Menu and corners**, **How the buttons show** can keep the names in view). Pages that belong
+corner and up from a bottom one. Each icon has its name under it, in a small window only when the pointer rests on it;
+the hint says what the page is for (**How buttons show** can leave only the icons, or only the names). Pages that belong
 together share one icon, and slanted tabs in the top bar, right of Back and Forward, go between them:
 Planner holds Tasks, Calendar and Notes (in a narrow window, and on a phone, they are a row under the
 bar). Beside System, from the right: the yellow WIP badge, how large everything is ("100%"), the language
 in short ("EN"), and the bell, which is yellow while a notice waits, with a number above it for notices from
 people and one below it for the game's. System's column ends with More, which opens
-the list of its pages, ending with Help and How buttons show. Which part and group each page sits
+the list of its pages, ending with Help and How buttons show, and a question mark, which shows the name of every button
+on the screen at once (so does the ? key). Beside Game a button with a door goes straight into the world; on the website
+it is **Download**. Which part and group each page sits
 in, which page each corner opens, the order of the icons and how tall they stand (`icon_height`)
 come from the same file too, under `realms` (below). The size, the language and the bell do not: they are
 always there. The sizes the size button offers are in the file, under `sizes`.

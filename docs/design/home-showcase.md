@@ -5,7 +5,7 @@
 >
 > Code: `crates/humanity-systems/src/home_copy.rs` (the copy and what may be in it; `home_copy/shut.rs`,
 > the rooms left out), `src/engine/home_look.rs` (walking
-> through one, and its picture), `src/gui/home_look.rs` (the card on the Your home page, and Walk through on a posted one),
+> through one, and its picture), `src/gui/home_look.rs` (the card on the Home page, and Walk through on a posted one),
 > `src/relay/upload_rules.rs` (what the server takes). Data: `data/homes/example.ron`, `data/files/kinds.json`.
 
 ## 1. What it is
@@ -46,7 +46,7 @@ more than 4,000 machines or a number no home has, or is damaged. A machine, a li
 
 The copy stands in the world in place of your own home. It is a save of its own (`SaveSlot::Shown`) that is never written:
 your own home is saved first and waits, and nothing you do in the copy is kept. You arrive with empty hands. H (a row in
-`data/keybinds.toml`) takes you back to where you stood, and so does Go back on the Your home page. While you look around you
+`data/keybinds.toml`) takes you back to where you stood, and so does Go back on the Home page. While you look around you
 are alone: you leave the server's shared world and join it again when you are back. What is still on its way to you as the
 copy opens (what a wall you took down was made of, what a build that never went had taken) is not given back into the copy,
 where it would be lost: it waits, and comes back once your own home stands again (`HomeLook::away`, read by
@@ -82,7 +82,7 @@ The **example home** is the homestead a new person starts with, with every bed a
    - **under the protected setup no copy of a home leaves the device**, as it gives no household permit: the button is not
      there, and the Files page's form, a file added to an item, an upload begun before and the chat's Attach refuse the file
      (`gui/home_look.rs` `stays_here`). Refused outright: the PIN doesn't let it through.
-5. **Taking it back**. Built 2026-12-25: "Homes you posted", in the same place on the Your home page, opens the Files page on
+5. **Taking it back**. Built 2026-12-25: "Homes you posted", in the same place on the Home page, opens the Files page on
    the person's own homes, each with its Remove. The card in the chat then says the home isn't there.
 
 ## 6. How it is held
@@ -106,7 +106,7 @@ A home's guests ("who may come in", planned by the homestead session) need the s
 built from a list of what may go in. `HomeCopy` is that copy for both, so there is never a second format.
 
 - **Which rooms are closed is one list per home**, whatever a visitor comes to see: the bathrooms and bedrooms to begin with
-  (`access: "private"` in data/rooms.ron), then as the owner ticks them on the Your home page. It is saved with the home
+  (`access: "private"` in data/rooms.ron), then as the owner ticks them on the Home page. It is saved with the home
   (`WorldSave.closed_to_visitors`, read through `home_copy::closed_rooms`). The example home has nothing closed.
 - **Shut rooms** are built (`HomeCopy::but_for`): a shut room's door is there, and its walls inside, furniture, machines and
   plants are not in the copy at all, nor is what stands past the line round the plot, where such a room goes on past it (a

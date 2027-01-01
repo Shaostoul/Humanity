@@ -36,7 +36,7 @@ under it).
 ## The idea that shapes everything: two realities
 
 Every domain exists twice: once as a real-life tool and once as a game system. The app's pages are
-your real life, always. The game is a place you walk into through **Play**, and stepping out puts
+your real life, always. The game is a place you walk into through **Game**, and stepping out puts
 you back in your life. There is no switch between the two; where you are is the boundary. The game
 exists to teach: it is the safe place to practise, with the same crop model, the same water and
 power arithmetic and the same skills that the Library teaches for your real garden, rain barrel and

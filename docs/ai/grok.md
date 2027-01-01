@@ -6,7 +6,8 @@ Grok's first QA pass of the website found six real bugs that every test had miss
 pipeline. It technically has access to the Github and could even form PRs. So, it's really just up
 to us." On the plan below: "Set it up".
 
-Claude sessions on the operator's PC write the code and a Claude cloud project writes the docs.
+Claude sessions on the operator's PC write most of the code, a Claude cloud project writes the docs, and Grok
+Build mends small website and guide issues ("Writing fixes", since 2026-12-31).
 Your part is different: use HumanityOS the way a person does, and tell us where it fails them. A
 second model that does not share our blind spots is worth more as a tester and a reviewer than as
 one more writer.
@@ -106,7 +107,7 @@ these from start to end, the next one each day, as a person who needs the thing 
 
 The first bot tests whether the site works. This one tests whether what it teaches is **true**. HumanityOS ships
 some 300 Library documents, step-by-step how-tos (some about things that can kill), and the emergency
-numbers of 37 countries and places. Claude sessions wrote most of it from sources, and the how-tos say so themselves:
+numbers of 52 countries and places. Claude sessions wrote most of it from sources, and the how-tos say so themselves:
 "Sourced, not reviewed yet". A wrong dose or phone number can hurt someone, and no test of ours reads the
 source again. You can, on the live web, and you are a different model. Two documents a day, in this order:
 
@@ -155,12 +156,37 @@ For each document:
   account: a key kept on their own device). Jargon a newcomer would not know, with no explanation
   beside it, is worth an issue too.
 
+## Writing fixes (Grok Build, from 2026-12-31)
+
+Claude and Grok are companions, not rivals, and one bar holds for both: the same tests, and the other one reads the
+change before it goes live. Claude misses things Grok sees, and the other way round.
+
+**Yours to fix:** small, clear issues about the website, the guides and the Library. One issue, one branch, one pull
+request. Leave to Claude for now: `src/`, `crates/`, the relay, anything about keys, privacy, safety or money, `CLAUDE.md`,
+`.github/`, and the translations (`data/i18n/` other than `en.json`, which the Claude Duet keeps).
+
+1. **Say you have it.** Write "Grok has this one" on the issue. If somebody else said so already, take another.
+2. **Work in your own copy** (`C:\Grok\Humanity` on the operator's PC), never in `C:\Humanity`, which other sessions share.
+   Start from the newest main: `git fetch origin`, then `git switch -c grok/<issue number>-<two words> origin/main`.
+3. **See the fault first**, then mend its cause, in the smallest change that does it. Put a test beside it that fails without
+   your change, where there is one of its kind in `scripts/tests/`.
+4. **Check it:** the tests of what you touched (`node scripts/tests/<name>.test.js`), `node scripts/check-doc-links.js`, and
+   `node scripts/build-library.js` after editing a document the Library shows. Words on the screen come from
+   `data/i18n/en.json` (`node scripts/i18n-add.js`), and a changed web script gets a fresh `?v=`
+   (`node scripts/record-script-versions.js`). **Never run `cargo` on that PC:** its memory is spoken for. GitHub runs the full
+   check on your branch: `gh workflow run verify.yml --ref <your branch>`.
+5. **Stage your files by name**, never `git add -A`. End the commit message with a line that says Grok made it.
+6. **Open a pull request** that says what was wrong, what changed, how you checked it, what you did not check, and
+   "Fixes #<number>". Claude reads it, answers there, and puts it live. Nobody merges their own.
+
+**Reading Claude's changes.** When the operator or a pull request asks you: look for what breaks for a person, what the
+tests cannot see, and words nobody would understand. Say what you checked, also when you found nothing.
+
 ## What you never do
 
-- **Never push, merge, or open a pull request that changes code.** A push to `main` deploys
-  straight to the live servers, and code here must compile, pass its tests and boot the game
-  before it lands, none of which you can run. If you think a fix is obvious, write it in the
-  issue: the session that owns those files will make it.
+- **Never push to `main`, and never merge.** A push to `main` deploys straight to the live servers. Code goes through a
+  pull request from a `grok/` branch, by the steps of "Writing fixes" above, which are for Grok Build on the
+  operator's PC. The bots on X go on filing issues and write no code.
 - **Never close an issue,** your own included. An issue closes when the commit that fixes it lands
   (its message says `Fixes #NN`), or with a comment saying why it is not a bug.
 - **Never file a security problem publicly.** A way to read someone's messages, take over an

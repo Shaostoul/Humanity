@@ -69,12 +69,12 @@ HumanityOS (native top menu, from data/gui/navigation.json)
 |   |- Notes | Calendar | Calculator | Music | Websites
 |- Library        -> Library page
 |   |- How-to            -> How-to page
-|- Play           -> Avatar page: you in the game (2026-12-20; the Play page from 2026-12-19). The
+|- Game           -> Avatar page: you in the game (2026-12-20; the Play page from 2026-12-19). The
 |   |                 world you go into, your characters and Enter the world across the top, then
 |   |                 You, Quests and the fleet, and Skills; the Inventory, Quests and Characters
-|   |                 pages folded into it on 2026-12-19. A press on Play
+|   |                 pages folded into it on 2026-12-19. A press on Game
 |   |                 never goes into the world (since 2026-11-11)
-|   |- Your home         -> Your home page (your things; power, water and air; the machines' controls)
+|   |- Home              -> Home page (your things; power, water and air; the machines' controls)
 |   |- Workshop          -> Workshop page (making things, 2026-12-24: Your workshop | The colony's laboratory)
 |   |- Colony            -> Colony page (the mothership and Earth)
 |   |  (planned, `new`, not drawn: Worlds, Servers)
