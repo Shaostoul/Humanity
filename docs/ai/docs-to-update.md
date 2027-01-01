@@ -449,6 +449,9 @@ Single hairs (Off, Some, Full; Full as it ships).
   "What giving goes to"). New to translate: `donate_goal` (52 lines) and `giving_admin` (80 lines) in `data/i18n/en.json`, `server_settings.topics.giving`, and the
   texts of `data/donate/steps.json` and `data/donate/wishlist.json`. **Never translate `cite` in steps.json**: it is the line MIT asks for, word for word. Guides
   that speak of a goal of $100,000 a year, or of a "funding goal", can say "what it costs each month" instead.
+- 2027-01-01, for the Claude Duet and Grok: a wish on the Donate page can open into its parts (docs/design/funding.md, "A wish that opens into its parts").
+  New to translate: `wish_parts` (24 lines) in `data/i18n/en.json`, one wish in `data/donate/wishlist.json`, and the texts of `data/donate/parts/dream-pc.json`
+  (names of products stay as they are).
 - 2027-01-01, the lowest floor is a place you can walk, ride and drive through (docs/FEATURES.md, "The lowest floor, one line complete"; docs/design/ship-network.md): your pod has a roller door into a yard, a hall road and a lane lead to the cargo hall and to the foot of the town's tram stop, and the tram hangs 9 m under the deck with a view into the halls. `docs/user/getting-started.md` says "ride the tram" and nothing about the floor under the homes; `docs/outreach/since-last-update.md` names the pod and the first tram only.
 - 2027-01-01, for the Claude Duet and Grok: pages with nothing in them yet, and Home plans (docs/FEATURES.md, "Pages with nothing in them yet"). New to
   translate: `home_plans` (14 lines), `market.empty_words`, `market.empty_offer`, `market.empty_app`, `market.empty_app_hint`, `votes.empty_words`,

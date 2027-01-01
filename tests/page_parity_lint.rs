@@ -230,6 +230,9 @@ const PARITY_PAIRS: &[ParityPair] = &[
             ("src/gui/donate_data.rs", "(data_dir, \"donate/wishlist.json\")"),
             ("src/engine/engine_boot.rs", "crate::gui::load_donate_giving(&data_dir)"),
             ("web/pages/donate-giving.js", "shipped('wishlist.json', words)"),
+            // A wish of several things names its list of parts (donate/parts/<id>.json) itself.
+            ("src/gui/donate_data.rs", "(data_dir, &format!(\"donate/parts/{id}.json\"))"),
+            ("web/pages/donate-giving.js", "shipped(`parts/${id}.json`, words)"),
         ],
     },
     ParityPair {

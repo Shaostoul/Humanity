@@ -49,10 +49,22 @@
 > - **The wishlist** (`data/donate/wishlist.json`): needs and wants, each with why it would help, a picture
 >   and a price only where one was read, with its day. What came stands last, with a thank-you. One line
 >   under it says that what is bought is used to build HumanityOS, does not become the giver's, earns
->   nothing in the game, and that wishes may change. A wish is a tip with a purpose, never a sale. No
->   wish asks for hardware and nothing on the page invites anybody to send a thing by post (operator,
->   2027-01-01: "I don't want people sending me old hardware. If they want to test on their end, sure"):
->   testing stands under "Give without money", on the person's own phone or computer.
+>   nothing in the game, and that wishes may change. A wish is a tip with a purpose, never a sale. Nothing
+>   on the page asks anybody to send a thing by post (operator, 2027-01-01: "I don't want people sending me
+>   old hardware. If they want to test on their end, sure"): testing stands under "Give without money", on
+>   the person's own phone or computer.
+> - **A wish that opens into its parts** (operator, 2027-01-01, of a dream PC: "Build it out as a single want
+>   with expanded info about all the individual parts and other details. That way people know exactly what
+>   we're working on and can critique it. We can also add like a top X options for computer case"). One card
+>   on the list; its button opens the parts under the cards (`src/gui/pages/wish_parts.rs`,
+>   `web/pages/donate-parts.js`; `/donate#dream-pc` opens it at once). `data/donate/parts/<id>.json`, named by
+>   the wish's `parts`: what it would change for HumanityOS, each part with why it is that one, its maker's
+>   page, its price with the shop and the day it was read, and one cheaper choice with what that loses; the
+>   cases to choose from; what was looked up so that it all fits, and what nobody has looked up yet. The card
+>   and the top say what the parts add up to, and no sum is typed. It stays a wish: it says "please send no
+>   parts", asks "What would you do differently?" with a button to the chat, and no link pays us. The pictures
+>   are drawn by `scripts/gen-pc-pictures.js`, the cases to one scale from their makers' measurements. To read
+>   the prices again: open each `shop_link`, write the price and the new day in `read`, and run the script.
 > - **A server near you** (`data/donate/servers.json`, read from the hosts' own pages:
 >   [research](../reference/research/2027-01-01-servers-by-region/README.md)): one card a part of the world,
 >   with what a server costs a month there, how many people it holds at the same moment and what that is

@@ -133,6 +133,8 @@ pub mod give_made;
 pub mod donate;
 /// What giving goes to, on the Donate page: the monthly steps, the wishlist, a server near you (2027-01-01).
 pub mod giving;
+/// A wish that opens into its parts, with prices and a cheaper choice for each (2027-01-01).
+pub mod wish_parts;
 pub mod studio;
 pub mod studio_live;
 pub mod watch;

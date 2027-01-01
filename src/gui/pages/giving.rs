@@ -14,9 +14,10 @@ use humanity_protocol::giving::{about, amounts, months, Amount, Kind, Line, Step
 use humanity_protocol::server_books::{cents, dollars, grouped, ordinary_month, Every};
 
 use super::money::{day_words, month_words};
+use super::wish_parts;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards, icons, view_toggle};
-use crate::gui::{DonateGiving, GuiState, ServerPrice};
+use crate::gui::{DonateGiving, GuiPage, GuiState, How, ServerPrice};
 
 /// The people of "For N people it takes N servers".
 const MANY: u32 = 10_000;
@@ -108,8 +109,8 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, today: i64) 
         draw_steps(ui, theme, given, &steps, comes_in, today);
         ui.add_space(theme.spacing_lg);
     }
+    let chat = !wishes.is_empty() && draw_wishes(ui, theme, given, &wishes);
     if !wishes.is_empty() {
-        draw_wishes(ui, theme, given, &wishes);
         ui.add_space(theme.spacing_lg);
     }
     if !given.servers.is_empty() {
@@ -118,6 +119,9 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, today: i64) 
         if guide {
             crate::gui::bottom_strip::open_library_doc(&ui.ctx().clone(), state, "self-hosting", "donate_goal.servers_own_hint");
         }
+    }
+    if chat {
+        state.go(GuiPage::Chat, How::From);
     }
 }
 
@@ -207,11 +211,14 @@ fn draw_lines(ui: &mut egui::Ui, theme: &Theme, given: &DonateGiving, step: &Ste
     }
 }
 
-fn draw_wishes(ui: &mut egui::Ui, theme: &Theme, given: &DonateGiving, wishes: &[Wish]) {
+/// True when an opened wish asked for the chat.
+fn draw_wishes(ui: &mut egui::Ui, theme: &Theme, given: &DonateGiving, wishes: &[Wish]) -> bool {
     heading(ui, theme, t("donate_goal.wishes_title"), t("donate_goal.wishes_line"));
     // What has come stands last: what would help now is what the list is for.
     let mut rows: Vec<&Wish> = wishes.iter().collect();
     rows.sort_by_key(|w| !w.got.is_empty());
+    let open = wish_parts::opened(ui.ctx());
+    let list = |w: &Wish| given.parts.get(&w.parts).filter(|_| w.got.is_empty());
     cards::Grid::new("giving_wishes").min_width(theme.font_size_body * 12.0).max_columns(4).gap(theme.spacing_sm).show(ui, theme, rows.len(), |ui, i| {
         let w = rows[i];
         let here = !w.got.is_empty();
@@ -233,16 +240,29 @@ fn draw_wishes(ui: &mut egui::Ui, theme: &Theme, given: &DonateGiving, wishes: &
             return;
         }
         words(ui, said(given, &w.why), theme.font_size_small, theme.text_secondary());
-        let price = match cents(&w.usd) {
-            Some(c) => tf("donate_goal.price", &[("amount", &dollars(c)), ("day", &day_words(&w.usd_read))]),
+        // A wish of several things costs what its parts add up to.
+        let price = match cents(&w.usd).map(|c| (c, &w.usd_read)).or_else(|| list(w).map(|l| (l.sums().0, &l.read))) {
+            Some((c, read)) => tf("donate_goal.price", &[("amount", &dollars(c)), ("day", &day_words(read))]),
             None => t("donate_goal.price_unknown").to_string(),
         };
         words(ui, &price, theme.font_size_small, theme.text_secondary());
         if !w.link.is_empty() && widgets::Button::secondary(t("donate_goal.wish_link")).hint("donate_goal.wish_link_hint").show(ui, theme) {
             ui.ctx().open_url(egui::OpenUrl::new_tab(&w.link));
         }
+        if list(w).is_some() {
+            let is_open = open.as_deref() == Some(w.parts.as_str());
+            let (says, hint) = if is_open { (t("wish_parts.close"), "wish_parts.close_hint") } else { (t("wish_parts.open"), "wish_parts.open_hint") };
+            if widgets::Button::primary(says).hint(hint).show(ui, theme) {
+                wish_parts::set_opened(ui.ctx(), (!is_open).then_some(w.parts.as_str()));
+            }
+        }
     });
     words(ui, t("donate_goal.wishes_plain"), theme.font_size_body, theme.text_secondary());
+    // Opened, it stands under all the cards, as wide as the page.
+    let Some(w) = rows.iter().copied().find(|w| open.as_deref() == Some(w.parts.as_str())) else { return false };
+    let Some(parts) = list(w) else { return false };
+    ui.add_space(theme.spacing_lg);
+    wish_parts::draw(ui, theme, given, said(given, &w.name), parts)
 }
 
 /// A card for each part of the world. True when the guide to running a server was pressed.

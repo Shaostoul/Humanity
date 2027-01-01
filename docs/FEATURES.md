@@ -2239,16 +2239,18 @@ On the Donate page of both apps, in place of one goal of $100,000 a year (`docs/
 month**: the bills, then the bills and one person full time; each step's amount is the sum of its lines on the day it is
 read, so a price known to change in April changes by itself, and every step opens to show its costs, whose figures they are
 and how old. What comes in is shown only where the server's books say it: no empty bar. **Wishlist**: needs and wants, with
-a price only where one was read, and a thank-you for what came. **A server near you**: what a server costs in nine parts of
+a price only where one was read, and a thank-you for what came; a wish of several things (the dream PC) opens into its
+parts, each with its price, a cheaper choice and why it is that one, with five cases to pick from and a button to say
+what you would change. **A server near you**: what a server costs in nine parts of
 the world and how many people it holds (measured), or the strongest one there with what we think it could hold (said to be
 an estimate). The server's owner changes the steps and the wishes in the app (Server settings, Goal and wishlist) or with
 the `giving.*` actions on the website.
-- Native: `src/gui/pages/giving.rs`, `src/gui/giving.rs`, `src/gui/donate_data.rs`, `src/gui/pages/server_settings/giving.rs`
-- Web: `web/pages/donate-giving.js`, `web/shared/giving.js`
+- Native: `src/gui/pages/giving.rs`, `src/gui/pages/wish_parts.rs`, `src/gui/giving.rs`, `src/gui/donate_data.rs`, `src/gui/pages/server_settings/giving.rs`
+- Web: `web/pages/donate-giving.js`, `web/pages/donate-parts.js`, `web/shared/giving.js`
 - Server: `src/relay/giving.rs` (`GET /api/giving`), `src/relay/admin/giving.rs`, `src/relay/storage/giving.rs`
 - Shared sums and checks: `crates/humanity-protocol/src/giving.rs`, both sides held to `scripts/tests/fixtures/giving-v1.json`
-- Data: `data/donate/steps.json`, `data/donate/wishlist.json`, `data/donate/servers.json`
-- Tests: `scripts/tests/giving-web.test.js`, `src/gui/pages/giving_tests.rs`, `src/gui/pages/server_settings/giving_tests.rs`
+- Data: `data/donate/steps.json`, `data/donate/wishlist.json`, `data/donate/parts/*.json` (pictures: `scripts/gen-pc-pictures.js`), `data/donate/servers.json`
+- Tests: `scripts/tests/giving-web.test.js`, `scripts/tests/wish-parts.test.js`, `src/gui/pages/wish_parts_tests.rs`, `src/gui/pages/giving_tests.rs`, `src/gui/pages/server_settings/giving_tests.rs`
 
 ### Wallet Guide
 Step-by-step beginner guide for all wallet operations (receive, send, buy, sell, tokens, backup, glossary).
