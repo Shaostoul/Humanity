@@ -49,6 +49,7 @@ pub mod dyes;
 pub mod ease;
 pub mod eyes;
 pub mod face;
+pub mod falls;
 pub mod feet;
 pub mod finer;
 pub mod gesture;

@@ -18,6 +18,8 @@ pub struct Cuts {
     pub ease_mm: f32,
     pub closes: f32,
     pub stitched_cm: f32,
+    /// How fast cloth may run back under a large chest (`falls`), metres a metre.
+    pub falls: f32,
     #[serde(default)]
     pub as_made: Vec<AsMade>,
 }
@@ -38,6 +40,7 @@ impl Cuts {
             (c.ease_mm, 1.0, 60.0, "ease_mm"),
             (c.closes, 0.0, 3.0, "closes"),
             (c.stitched_cm, 0.0, 6.0, "stitched_cm"),
+            (c.falls, 0.1, 10.0, "falls"),
         ] {
             if !(least..=most).contains(&v) {
                 return Err(format!("data/characters/cuts.ron: {what} is {v}, which is not between {least} and {most}"));

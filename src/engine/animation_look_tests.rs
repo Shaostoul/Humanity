@@ -2204,8 +2204,8 @@ fn a_tape_measure_reads_peoples_sizes() {
 }
 
 /// A CHEST UP TO AN S (operator, 2026-12-28: sizes by number, up to an S cup; `breast_larger`, adults only): typed, it is an S by the tape
-/// on both bodies; the skin opens nowhere and has room in the own-mesh pool; and no skin stands through any everyday outfit, standing and
-/// walking. The numbers it reads on the way are written out.
+/// on both bodies; the skin opens nowhere and has room in the own-mesh pool; and next to no skin stands through any everyday outfit, walking and
+/// sitting. The numbers it reads on the way are written out.
 #[test]
 fn clothes_go_over_the_largest_chest() {
     let lib = read_library(&repo_data()).unwrap();
@@ -2230,7 +2230,7 @@ fn clothes_go_over_the_largest_chest() {
             let m = build(&lib, bi, &detail, &worn, true, true);
             let size = m.model.primitives.iter().fold((0, 0), |s, p| (s.0 + p.vertices.len(), s.1 + p.indices.len()));
             let turn = chest_turns(&m, |part| matches!(part, Part::Garment(k) | Part::Legs(k) if k == g)).0;
-            for (clip, t) in [("idle", 0.5), ("walk", 0.3)] {
+            for (clip, t) in [("walk", 0.3), ("sit_idle", 1.0)] {
                 let (w, n, named) = poke_through(&lib, b, &m, clip, t);
                 eprintln!("{} {clip}: {n} points of skin out, worst {:.1} mm; neighbours turn {turn:.1} degrees; {size:?} of {room:?}", d.def.id, w * 1000.0);
                 if n > 24 || w >= 0.02 || size.0 > room.0 as usize || size.1 > room.1 as usize {

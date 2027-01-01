@@ -549,6 +549,10 @@ The operator: "I think we need to increase the polygon count, especially around 
   game, over the front of the chest, 95 of 100 neighbouring triangles turn less than 11 to 15 degrees, as sewn 25 to 36, and no more skin
   comes through than before on any of the twelve outfits. Its numbers are `cloth: (evened: 12, longest_mm: 12.0, most_points: 9000)` in
   `data/characters/finer.ron`; a file without that line has these. The smoothness slider moves them as it moves the skin's.
+- **A shirt hangs from a large chest** (written 2026-12-31, not seen in the game yet; `crates/humanity-animation/src/falls.rs`): sewn to the
+  skin's points it went in under the chest and between its sides like paint. Its front now runs back from what stands out by at most 0.8 metres
+  a metre, downward and to the sides (`falls` in data/characters/cuts.ron). Only what a slider adds counts, so on the body as made it lies as
+  sewn; sport tops, swimwear and the space suit cling, as they do.
 
 ## Faces toward a photograph (written 2026-12-28; not seen in the game yet)
 

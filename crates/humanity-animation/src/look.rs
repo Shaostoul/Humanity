@@ -714,6 +714,11 @@ impl Garment {
         !self.def.two_sided && matches!(self.def.kind, GarmentKind::Clothes | GarmentKind::Suit)
     }
 
+    /// Does it hang from the body as a shirt does, and not cling to it as sport tops, swimwear and trousers do?
+    fn hangs(&self) -> bool {
+        self.def.kind == GarmentKind::Clothes && !self.def.two_sided && !self.skin_tight() && !self.def.tags.iter().any(|t| t == "sport") && !self.def.id.ends_with(LEGS)
+    }
+
     /// Its triangles over the bound vertices.
     fn cloth(&self) -> Vec<[u32; 3]> {
         self.data.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| self.data.drawn[t[k] as usize].0)).collect()
@@ -813,6 +818,8 @@ pub struct LookLibrary {
     pub finer: crate::finer::FinerDef,
     /// What a tape measure reads on a body, and where (data/characters/sizes.ron).
     pub sizes: crate::sizes::SizesDef,
+    /// How fast a shirt may run back under a large chest, metres a metre (`falls`, data/characters/cuts.ron).
+    pub falls: f32,
 }
 
 impl LookLibrary {
@@ -934,7 +941,7 @@ impl LookLibrary {
         let pieces: Vec<Garment> = garments.iter().enumerate().filter_map(|(g, whole)| whole.split(g)).flatten().collect();
         garments.extend(pieces);
         let suit_net = layers::Net::new(garments[suit.1].data.bindings.len(), garments[suit.1].cloth());
-        Ok(LookLibrary { finer, sizes, shared, details, details_def, slider_targets, garments, skin_ages: sf.ages, skins, suit, recipe, layers, suit_net, dyes, cloth, hair, faces: std::sync::Arc::new(faces) })
+        Ok(LookLibrary { finer, sizes, falls: cuts.falls, shared, details, details_def, slider_targets, garments, skin_ages: sf.ages, skins, suit, recipe, layers, suit_net, dyes, cloth, hair, faces: std::sync::Arc::new(faces) })
     }
 
     /// What has a picture of its own to load, in the garments' order: everything but the halves of an outfit, which stand behind the rest.
@@ -1511,7 +1518,15 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         for (pts, gar) in placed.iter_mut().zip(inputs.garments).filter_map(|(p, &g)| Some((p, look.garments.get(g).filter(|g| g.is_cloth())?))) {
             let sewn: Vec<Vec3> = gar.data.place(&base.positions).iter().map(|&p| Vec3::from(p)).collect();
             let mut points: Vec<Vec3> = pts.iter().map(|&p| Vec3::from(p)).collect();
-            crate::finer::even(&mut points, &sewn, &gar.cloth(), finer.cloth.evened);
+            let cloth = gar.cloth();
+            crate::finer::even(&mut points, &sewn, &cloth, finer.cloth.evened);
+            // And a shirt hangs from a large chest: an outfit's trousers do not, nor does a sleeve.
+            if gar.hangs() {
+                let arms = arm_joints(&skeleton, humanoid);
+                let trunk: Vec<f32> = gar.data.skin.iter().map(|(j, w)| 1.0 - (0..4).filter(|&k| arms.get(j[k] as usize) == Some(&true)).map(|k| w[k] as f32 / 65535.0).sum::<f32>()).collect();
+                let top = if gar.data.legs_from == 0 { cloth.len() } else { gar.data.legs_from / 3 };
+                crate::falls::fall(&mut points, &sewn, &cloth[..top], &trunk, look.falls);
+            }
             // Evened it may stand further off the skin than it was sewn, and come closer where it stood well off; but not nearer
             // than it was within `EVEN_KEEPS_M`, or the suit came through a strong woman's shirt at the collar and under the arm.
             for (p, was) in points.iter_mut().zip(pts.iter().map(|&p| Vec3::from(p))).filter(|(p, was)| p.distance_squared(*was) > 1.0e-7) {
@@ -2442,6 +2457,16 @@ fn put_on_plates(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton
             }
         }
     }
+}
+
+/// Which joints are an arm's, from the upper arm on.
+fn arm_joints(skeleton: &Skeleton, humanoid: &HumanoidDef) -> Vec<bool> {
+    let upper = ["leftUpperArm", "rightUpperArm"].map(|r| skeleton.joint_by_role(humanoid, r));
+    let mut arm = vec![false; skeleton.joint_count()];
+    for &j in &skeleton.order {
+        arm[j] = upper.contains(&Some(j)) || skeleton.parents[j].is_some_and(|p| arm[p]);
+    }
+    arm
 }
 
 /// How many times `unfold_details` smooths the detail movement where the surface folded.
