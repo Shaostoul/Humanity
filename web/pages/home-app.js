@@ -11,7 +11,7 @@
       const card = document.createElement('div'), img = document.createElement('img');
       const name = document.createElement('div'), line = document.createElement('p');
       card.className = 'card-cell';
-      img.src = '/data/gui/pictures/home_' + p.design + '.svg';
+      img.src = '/data/gui/pictures/' + 'home_' + p.design + '.svg';
       img.alt = ''; // the words under it say what it shows
       name.className = 'card-name';
       name.textContent = i18n.t(p.name);
