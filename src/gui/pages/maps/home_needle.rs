@@ -1,5 +1,5 @@
 //! THE NEEDLE THAT POINTS HOME (docs/design/home-needle.md, rung 1, 2026-12-31): whenever Earth is out of the Solar System's or the
-//! Galaxy's picture, a small needle in Earth's own color at the edge points to it, with how far it is from the middle of the map and
+//! Galaxy's picture, a small needle in clear blue at the edge points to it, with how far it is from the middle of the map and
 //! how long light takes from there. A press goes there. The operator, 2026-12-29: "Like Earth can be our true north."
 //!
 //! Not drawn close to the ship: a ring turns once in 97 s, and the map turns with it there.
@@ -8,10 +8,12 @@ use egui::{Color32, FontId, Galley, Painter, Pos2, Rect, Sense, Shape, Stroke, U
 use glam::DVec3;
 use humanity_core::i18n::{labelled, tf};
 
-use super::camera::MapProjector;
-use super::{bodies, numbers};
+use super::camera::{MapProjector, MapScene};
+use super::{numbers, you_layer};
+use crate::gui::state_types::MapsState;
 use crate::gui::theme::Theme;
-use crate::gui::widgets::Hint;
+use crate::gui::widgets::label_placer::LabelPlacer;
+use crate::gui::widgets::{floating_card, Hint};
 
 /// Metres in a light year (a Julian year at the speed of light), and light's metres a second.
 pub(super) const M_PER_LY: f64 = 9_460_730_472_580_800.0;
@@ -96,14 +98,20 @@ impl Needle {
         Self { tip, way, words, at: centre - half, block }
     }
 
+    /// Drawn; a press takes the map to Earth.
+    pub(super) fn show_to_earth(self, ui: &mut Ui, theme: &Theme, focus: &mut Option<String>) {
+        if self.show(ui, theme) {
+            *focus = Some("earth".into());
+        }
+    }
+
     /// Drawn, over the map. True when it was pressed.
     pub(super) fn show(self, ui: &mut Ui, theme: &Theme) -> bool {
         let pressed = ui.interact(self.block, egui::Id::unique("maps_home_needle"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand).hint("maps.needle.hint");
         pressed.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, self.words.text()));
         let paint = ui.painter();
-        let blue = humanity_core::cosmos::find_body("earth").map_or(theme.info(), |e| bodies::map_color32(e.map_color));
         let (base, across) = (self.tip - self.way * LONG, Vec2::new(-self.way.y, self.way.x) * HALF);
-        paint.add(Shape::convex_polygon(vec![self.tip, base + across, base - across], blue, Stroke::new(1.0_f32, theme.map_label_halo())));
+        paint.add(Shape::convex_polygon(vec![self.tip, base + across, base - across], theme.info(), Stroke::new(1.0_f32, theme.map_label_halo())));
         for d in [Vec2::new(-1.0, 0.0), Vec2::new(1.0, 0.0), Vec2::new(0.0, -1.0), Vec2::new(0.0, 1.0)] {
             paint.galley_with_override_text_color(self.at + d, self.words.clone(), theme.map_label_halo());
         }
@@ -111,6 +119,23 @@ impl Needle {
         paint.galley_with_override_text_color(self.at, self.words, words);
         pressed.clicked()
     }
+}
+
+/// The needle of the solar system, laid out while Earth is out of the picture, under the switches and the credit at the top and
+/// clear of the readouts (`taken`) and the Find panel; its room is taken from `placer`. None near the ship, which turns.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn to_earth(ui: &Ui, paint: &Painter, theme: &Theme, rect: Rect, (proj, scene): (&MapProjector, &MapScene), maps: &MapsState, mut taken: Vec<Rect>, placer: &mut LabelPlacer) -> Option<Needle> {
+    if you_layer::near_the_ship(maps) {
+        return None;
+    }
+    let (at, radius) = (scene.body_m("earth")?, scene.radius_m(humanity_core::cosmos::find_body("earth")?));
+    let way = way_to(proj, at, radius)?;
+    let room = Rect::from_min_max(rect.min + Vec2::new(10.0, 104.0), rect.max - Vec2::splat(10.0));
+    taken.extend(floating_card::drawn_rect(ui.ctx(), super::search::CARD));
+    let far_m = (!maps.diagram).then(|| ((at - proj.pose.look_at).length() - radius).max(0.0));
+    let needle = Needle::lay_out(paint, theme, room, way, far_m, &taken);
+    placer.reserve(needle.block);
+    Some(needle)
 }
 
 #[cfg(test)]

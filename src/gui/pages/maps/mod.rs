@@ -50,6 +50,7 @@ mod galaxy_view;
 mod home_needle;
 mod voyage;
 mod labels;
+mod named_stars;
 pub mod lineup_view;
 mod follow_row;
 mod night_figures;

@@ -12,24 +12,11 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets::label_placer::{self, LabelPlacer};
 use crate::gui::GuiState;
 
-use super::{allocate_canvas, bodies, catalog_text, home_needle, spectral_color, voyage, MapFooter};
+use super::named_stars::{named_stars, NamedStar};
+use super::{allocate_canvas, bodies, home_needle, spectral_color, voyage, MapFooter};
 
 // ─────────────────────── Data layer (lazy-loaded caches) ────────────────────
 
-/// One named star in 3D galactic coordinates (light-years from Sol).
-#[derive(Debug, Clone)]
-struct NamedStar {
-    name: String,
-    /// 3D position in light-years from Sol.
-    pos_ly: glam::DVec3,
-    spectral: String,
-    apparent_magnitude: f64,
-    distance_ly: f64,
-    /// Alternate / common name, may equal `name`.
-    alt_name: String,
-}
-
-static NAMED_STARS: OnceLock<Vec<NamedStar>> = OnceLock::new();
 static MAP_STARS: OnceLock<Vec<MapStar>> = OnceLock::new();
 
 /// One star from `data/stars-map.bin` (HOSMAP01): true galactic cartesian
@@ -114,42 +101,6 @@ fn map_stars() -> &'static [MapStar] {
             log::warn!("Maps galaxy view: stars-map.bin missing/unreadable, using list of named stars");
         }
         loaded
-    })
-}
-
-fn named_stars() -> &'static [NamedStar] {
-    NAMED_STARS.get_or_init(|| {
-        let text = catalog_text("stars-named.json");
-        let json = text.as_str();
-        // Schema per data/stars-named.json:
-        //   [name, x_ly, y_ly, z_ly, spectral, apparent_mag, distance_ly, alt_name, ...]
-        // (written from the catalog by scripts/build-stars-named.js; the website reads it too).
-        let parsed: serde_json::Value = serde_json::from_str(json).unwrap_or(serde_json::Value::Null);
-        let mut out = Vec::new();
-        if let Some(arr) = parsed.as_array() {
-            for row in arr {
-                let r = match row.as_array() { Some(r) => r, None => continue };
-                if r.len() < 7 { continue; }
-                let name = r[0].as_str().unwrap_or("").to_string();
-                let x = r[1].as_f64().unwrap_or(0.0);
-                let y = r[2].as_f64().unwrap_or(0.0);
-                let z = r[3].as_f64().unwrap_or(0.0);
-                let spec = r[4].as_str().unwrap_or("").to_string();
-                let am = r[5].as_f64().unwrap_or(99.0);
-                let dist = r[6].as_f64().unwrap_or(0.0);
-                let alt = r.get(7).and_then(|v| v.as_str()).unwrap_or(&name).to_string();
-                out.push(NamedStar {
-                    name,
-                    pos_ly: glam::DVec3::new(x, y, z),
-                    spectral: spec,
-                    apparent_magnitude: am,
-                    distance_ly: dist,
-                    alt_name: alt,
-                });
-            }
-        }
-        log::info!("Maps: loaded {} named stars", out.len());
-        out
     })
 }
 

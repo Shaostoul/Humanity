@@ -116,7 +116,7 @@ impl Route {
             }
             paint.circle(at[i], 3.0, if i < self.here { ink } else { theme.bg_primary() }, Stroke::new(1.0_f32, ink));
             labels.reserve_exact(Rect::from_center_size(at[i], Vec2::splat(6.0)));
-            let spot = ui.interact(Rect::from_center_size(at[i], Vec2::splat(16.0)).intersect(paint.clip_rect()), ui.id().with(("maps_voyage_stop", i)), Sense::hover());
+            let spot = ui.interact(Rect::from_center_size(at[i], Vec2::splat(16.0)).intersect(paint.clip_rect()), ui.scope_id().with(("maps_voyage_stop", i)), Sense::hover());
             spot.on_hover_ui_at_pointer(|ui| {
                 ui.set_max_width(300.0);
                 let title = tf("maps.voyage.stop", &[("n", &self.stop_number(i)), ("ly", &format!("{:.1}", place.at.length()))]);

@@ -148,8 +148,8 @@ fn sets(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
     let mut words = ui.data(|m| m.get_temp::<String>(typed)).unwrap_or_default();
     ui.add_space(theme.spacing_xs);
     ui.horizontal_wrapped(|ui| {
-        let edit = egui::TextEdit::singleline(&mut words).desired_width(theme.font_size_body * 12.0).char_limit(saved_sets::NAME_LONG).hint_text(t("avatar.gear.name"));
-        widgets::emoji::text_box::show(edit, ui).response.response.hint("avatar.gear.name_hint");
+        let wide = theme.font_size_body * 12.0;
+        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut words).desired_width(wide).char_limit(saved_sets::NAME_LONG).hint_text(t("avatar.gear.name")), ui).response.response.hint("avatar.gear.name_hint");
         let now = SavedSet::of(&words, &state.player.outfit, |id| state.prefs.equipment.get(id).is_some());
         if Button::secondary(t("common.save")).size(ButtonSize::Small).disabled(now.is_none()).hint("avatar.gear.save_hint").show(ui, theme) {
             press = now.map(Press::Keep);
