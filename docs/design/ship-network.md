@@ -355,9 +355,9 @@ line and with it (the new bodies and menus of that day are in the second number 
 So under the deck a frame costs **6 to 9 ms more than the 0.8 allowed**, and the halls' shapes take 13 to 31 MB instead of 4. Down there
 the game shows 25 to 38 pictures a second. What it is spent on that nobody down there can see:
 
-- the Sun's shadows, 2.6 to 3.2 ms, and the clouds' shade on the ground, 0.9 ms;
-- on the processor, the lawns over the deck, 5 to 6 ms, and the people up there, about 3 ms (and 2 ms of the graphics card);
-- the lamps' shadows, 5 to 8 ms, are seen, and are the largest thing to make cheaper.
+- the Sun's shadows, 2.0 to 3.4 ms, and the clouds, 1.5 ms in every place;
+- on the processor, the lawns over the deck, 5 to 6 ms, and by the town and your home the people up there, about 3 ms (and 2 ms of the graphics card);
+- the lamps' shadows, 4.4 to 7.8 ms, are seen, and are the largest thing to make cheaper.
 
 The simplest setting is **not measured**: the run of that day was still at its best (`graphics_best` in the settings is laid over all others).
 
