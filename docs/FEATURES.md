@@ -9847,7 +9847,8 @@ changed in Server Settings > ADMIN > Shared world clock (native
 means from the data (at 1x a day takes a real day and a lettuce its real 45 days; at 72x a day passes in 20 minutes
 and a lettuce grows in about 15 hours). The relay applies it to the running world at
 once and sends a `game_time_sync` carrying `time_scale` to every game (`handlers/server_settings_update.rs`
-`set_world_clock`); a game runs at the host's speed between words (`time::HostClock`). Only the clock is scaled: the
+`set_world_clock`); a game runs at the host's speed between words (`time::HostClock`). The day such a clock has reached is set back
+with "Set the shared world's day" under "Every admin action" (2026-12-31, `world.day`, `handlers/world_date.rs`): the hour stays and nothing ages by it. Only the clock is scaled: the
 crew walk and do their chores in real seconds. Each other player looks like themselves (v0.1430.0 and v0.1431.0, `crates/humanity-core/src/player_look.rs`): their
 skin tone, hair colour and height travel in `game_join` (clamped by the relay and the client), and their figure's head
 and a cap of hair wear them, sized by their height (`net_route::remote_figure_parts`); the body stays teal.

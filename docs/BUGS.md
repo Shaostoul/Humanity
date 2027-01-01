@@ -350,6 +350,16 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-NEW-3: The shared world's day could not be set back (fixed 2026-12-31)
+
+**Seen:** the operator runs the shared world at 72 times real time while it is tried out, which is 72 days a day. The day is kept, and back at 1x the
+world stays hundreds of days ahead: opening day would not have been day 1.
+
+**Fix:** an action of the owner's, "Set the shared world's day" (Server Settings, "Every admin action"; `world.day`, `src/relay/handlers/world_date.rs`).
+The hour stays. Everything the server keeps a time for moves by as much as the clock, so the next meals, the food that lies about and what has failed in
+the ship's air are as far off as they were; each game moves its own crops and machines when it hears the clock, as on joining. Tests:
+`what_was_to_come_is_as_far_off_as_before`, `an_owner_sets_the_day_and_every_game_hears_it`.
+
 ## BUG-NEW-2: Messages gone in a blink in the shared world, and no swing at home after one there (fixed 2026-12-31)
 
 **Seen:** in the code, going through everything that reads the world's clock. "Nothing in reach", what a swing did, what you collected and what an ability

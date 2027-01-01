@@ -27,6 +27,10 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-31, the shared world's day can be set (branch claude/world-day)
+- Server Settings, "Every admin action": "Set the shared world's day" says which day it is in the shared world from now on, for everyone, at the same
+  hour. Crops, food, machines and the next meals are as far along as they were. For the hosting guides, wherever the Shared world clock is explained.
+
 ### 2026-12-31, what you watch runs on real seconds (branch claude/still-there)
 - Messages after a swing, a catch or an ability stay 3 to 4 real seconds in the shared world too, and "Your next crew meal is ready in" says real time. For
   any guide that says how long those take. docs/design/game-clock.md section 5.

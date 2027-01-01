@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2935 Rust files (1,266,485 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,397 lines) under `web/`.
+2938 Rust files (1,266,663 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,397 lines) under `web/`.
 
 ## Folders
 
@@ -118,11 +118,11 @@
 - `src/net/` (85 files): Multiplayer networking: WebSocket client and ECS state synchronization.
 - `src/notifications/` (15 files): Notifications: telling a person that something happened while they were looking elsewhere (docs/design/notifications.md, the whole plan;...
 - `src/relay/` (125 files): Humanity Network relay server.
-- `src/relay/admin/` (13 files): The admin action registry, and the two endpoints an app or an AI uses it through (2026-10-22; docs/design/in-app-ops.md, "North star: the...
+- `src/relay/admin/` (14 files): The admin action registry, and the two endpoints an app or an AI uses it through (2026-10-22; docs/design/in-app-ops.md, "North star: the...
 - `src/relay/backup_stream/` (12 files): Continuous backup of the relay's database (2026-10-22, PRIORITIES Tier 2 item 12).
 - `src/relay/crossing_tests/` (3 files): TESTS OF THE CRATES BELOW, TOGETHER WITH THE SERVER (the crate split, 2026-10-31, docs/design/crate-split.md, "Not counted, and needed be...
 - `src/relay/crowd/` (6 files): Everybody who walks in the shared world, apart from the world's own lock (2026-12-26, docs/design/flood-defense.md section 21).
-- `src/relay/handlers/` (113 files): Handler submodules for the relay server.
+- `src/relay/handlers/` (115 files): Handler submodules for the relay server.
 - `src/relay/storage/` (101 files): SQLite persistence for relay message history and peers.
 - `src/relay/transport/` (2 files): Transport layer (Phase 7b, LoRa mesh stub).
 - `src/renderer/` (224 files): Renderer, the `Renderer` struct, its construction, and its registries.
@@ -2349,10 +2349,11 @@
 - `flood.rs` (161): The registry's flood defense actions (2026-11-27, docs/design/flood-defense.md, section 7): `flood.status` (the settings and what the server sees now), `flood.connections` (the most connections, fi... Main items: show, connections, attack, limits, allowance.
 - `homes.rs` (232): The registry's actions for the homes on this server's ship (2026-12-24, handlers/homes_away.rs `Rules`): whether they are open, whether the map of them is shown, how long one is kept, which are hel... Main items: status, set, hold, aside, start_over, SWITCHES.
 - `members.rs` (97): The member moderation actions (kick, mute, unmute, ban, unban, mod, unmod) through the action registry (2026-10-22). Main items: is_refusal, log_moderation, moderate.
-- `mod.rs` (682): The admin action registry, and the two endpoints an app or an AI uses it through (2026-10-22; docs/design/in-app-ops.md, "North star: the admin action registry"). Main items: Registry, Reserved, Category, ActionDef, InputDef, Caller, Inputs, Ran (+22 more).
+- `mod.rs` (684): The admin action registry, and the two endpoints an app or an AI uses it through (2026-10-22; docs/design/in-app-ops.md, "North star: the admin action registry"). Main items: Registry, Reserved, Category, ActionDef, InputDef, Caller, Inputs, Ran (+22 more).
 - `operator.rs` (101): `operator.set`: the server's OWNER says who runs it (2026-11-30; storage/server_operator.rs says why, src/relay/server_operator.rs serves it). Main items: set.
 - `traffic.rs` (51): The registry's actions for the month's traffic (2026-12-23, traffic.rs): `traffic.status` and `traffic.set`. Main items: status, set, NUMBERS, SWITCHES.
 - `world_line.rs` (50): The registry's actions for the line for the shared world (2026-12-23, world_line.rs): `line.status` (the numbers in force, who is in and how many wait) and `line.set`. Main items: status, set, NUMBERS, SWITCHES.
+- `world.rs` (16): The registry's action on the shared world's clock: `world.day` sets its day (handlers/world_date.rs says what moves with it). Main items: day.
 - tests: `tests.rs`
 
 ## src/relay/backup_stream/
@@ -2425,7 +2426,7 @@
 - `map_suns.rs` (173): THE SUNS OVER THE TOWN SQUARE'S FLOOR MAP (docs/design/ship-homes-and-logistics.md section 10.4, 2026-12-23). Main items: MapSuns, handle.
 - `market_access.rs` (60): Whose offers this server's market shows and takes: nobody's who is banned or muted here, for as long as that lasts (operator, 2026-12-22; docs/design/market-directory.md, "Who is kept out"). Main items: refusal, object_refusal, hides, BANNED, MUTED.
 - `member_list.rs` (462): Who is here: short rows, a page of them to whoever has the list open, and what changes only to whoever is looking (2026-12-24, docs/design/flood-defense.md section 19). Main items: MemberRow, MemberList, Moved, Ask, View, counts, tell_of, tell_of_key (+4 more).
-- `mod.rs` (104): Handler submodules for the relay server.
+- `mod.rs` (105): Handler submodules for the relay server.
 - `move_check.rs` (1174): The relay's speed check (increment 4 of docs/design/ship-homes-and-logistics.md, section 5.10: "Replace the 100 m rule with a speed check ... Main items: MoveState, Verdict, MoveContext, JoinKind, relay_now_s, relay_unix_s, on_a_floor_of, on_plot (+5 more).
 - `msg_handlers.rs` (4167): Message handler functions extracted from handle_connection's match arms. Main items: is_sealed_sync_blob, handle_sync_save, handle_sync_load, handle_skill_update, handle_skill_verify_request, handle_skill_verify_response, handle_skill_endorsements_request, is_admin_role (+65 more).
 - `mute.rs` (77): What a mute stops, in one place (BUG-676, 2026-12-22; docs/design/chat-access.md section 8). Main items: muted, silenced, keeps_from, refused, WORDS.
@@ -2449,7 +2450,8 @@
 - `task_notice.rs` (121): A task given to you, or a task of yours changed (notifications rung 3, 2026-11-01; docs/design/notifications.md, section 11). Main items: Change, change, recipients, push_words, after_change, name_of.
 - `utils.rs` (177): Pure utility helpers extracted from relay.rs to reduce file size. Main items: is_room, fetch_link_preview, extract_meta, extract_meta_name, extract_tag, html_decode, shortKey_rust.
 - `voice_access.rs` (153): Who may be in a channel's voice room: whoever may read the channel, asked in the one place its messages ask (chat_access.rs `may_see`, docs/design/chat-access.md section 8), while voice is on there... Main items: refusal, may_be_in, for_socket, list_for, may_signal, is_in, take_out_the_refused, watch (+1 more).
-- tests: `attacks_tests.rs`, `chat_gate_tests.rs`, `chat_rate_tests.rs`, `dm_answer_tests.rs`, `dm_rate_tests.rs`, `door_tests.rs`, `federation_history_tests.rs`, `federation_log_tests.rs`, `federation_phase3_tests.rs`, `fleet_ledger_tests.rs`, `held_restore_tests.rs`, `held_round10_tests.rs`, `held_round8_tests.rs`, `held_tests.rs`, `home_doors_tests.rs`, `home_guests_tests.rs`, `home_houses_tests.rs`, `home_shared_tests.rs`, `homes_away_tests.rs`, `key_cards_tests.rs`, `lending_tests.rs`, `link_preview_tests.rs`, `lying_tests.rs`, `market_access_tests.rs`, `member_list_tests.rs`, `msg_handlers_mod_action_tests.rs`, `msg_handlers_notif_prefs_tests.rs`, `msg_handlers_pass_tests.rs`, `msg_handlers_reach_tests.rs`, `msg_handlers_sync_tests.rs`, `msg_handlers_task_rules_tests.rs`, `msg_handlers_voice_name_tests.rs`, `mute_tests.rs`, `name_held_tests.rs`, `names_shown_tests.rs`, `names_tests.rs`, `owner_tests.rs`, `presence_hidden_tests.rs`, `presence_tests.rs`, `profile_tests.rs`, `reach_file_pass_tests.rs`, `reach_group_report_tests.rs`, `reach_tests.rs`, `reports_tests.rs`, `reserved_names_tests.rs`, `role_commands_tests.rs`, `server_books_tests.rs`, `shared_build_tests.rs`, `stored_world_tests.rs`, `task_notice_tests.rs`, `voice_access_tests.rs`
+- `world_date.rs` (75): THE SHARED WORLD'S DAY, set by its owner (docs/design/in-app-ops.md, `world.day`). Main items: set.
+- tests: `attacks_tests.rs`, `chat_gate_tests.rs`, `chat_rate_tests.rs`, `dm_answer_tests.rs`, `dm_rate_tests.rs`, `door_tests.rs`, `federation_history_tests.rs`, `federation_log_tests.rs`, `federation_phase3_tests.rs`, `fleet_ledger_tests.rs`, `held_restore_tests.rs`, `held_round10_tests.rs`, `held_round8_tests.rs`, `held_tests.rs`, `home_doors_tests.rs`, `home_guests_tests.rs`, `home_houses_tests.rs`, `home_shared_tests.rs`, `homes_away_tests.rs`, `key_cards_tests.rs`, `lending_tests.rs`, `link_preview_tests.rs`, `lying_tests.rs`, `market_access_tests.rs`, `member_list_tests.rs`, `msg_handlers_mod_action_tests.rs`, `msg_handlers_notif_prefs_tests.rs`, `msg_handlers_pass_tests.rs`, `msg_handlers_reach_tests.rs`, `msg_handlers_sync_tests.rs`, `msg_handlers_task_rules_tests.rs`, `msg_handlers_voice_name_tests.rs`, `mute_tests.rs`, `name_held_tests.rs`, `names_shown_tests.rs`, `names_tests.rs`, `owner_tests.rs`, `presence_hidden_tests.rs`, `presence_tests.rs`, `profile_tests.rs`, `reach_file_pass_tests.rs`, `reach_group_report_tests.rs`, `reach_tests.rs`, `reports_tests.rs`, `reserved_names_tests.rs`, `role_commands_tests.rs`, `server_books_tests.rs`, `shared_build_tests.rs`, `stored_world_tests.rs`, `task_notice_tests.rs`, `voice_access_tests.rs`, `world_date_tests.rs`
 
 ## src/relay/storage/
 
@@ -2495,7 +2497,7 @@
 - `keep_time.rs` (166): How long each room keeps its messages (docs/design/chat-channels.md section 9), and the clean-up that deletes the ones past their time. Main items: Expired, SHORT.
 - `key_cards.rs` (163): Key cards kept on this server (2026-10-22, docs/design/key-cards.md, `core::key_card`): one row per person, the card their own app signed. Main items: CATCH_UP_CARDS_MAX.
 - `key_rotation.rs` (56): Storage methods for the inert `key_rotations` table, which nothing calls any more: the key-rotation route and its handler were deleted in Inc5b (v0.265.0).
-- `lying.rs` (269): WHAT PEOPLE PUT DOWN IN THE SHARED WORLD, OR HOLD OUT TO SOMEBODY THERE (2026-12-23; docs/design/game-modes.md, section 7.6, rungs G1 and G2). Main items: Now, Laid, Moved, Gone, PutDown.
+- `lying.rs` (274): WHAT PEOPLE PUT DOWN IN THE SHARED WORLD, OR HOLD OUT TO SOMEBODY THERE (2026-12-23; docs/design/game-modes.md, section 7.6, rungs G1 and G2). Main items: Now, Laid, Moved, Gone, PutDown.
 - `marketplace.rs` (416): Server storage for the marketplace's classified listings: create, update, delete, list and full-text search them (FTS5, with a LIKE fallback), and up to 5 images per listing. Main items: KEPT_OUT.
 - `members.rs` (657): Server storage for the member directory (`server_members`): joining and leaving, the paged and searchable member list, presence hiding and last seen, and the name a key goes by now. Main items: MemberRecord.
 - `messages.rs` (473): Server storage for chat messages and name registration: storing and loading messages, federated messages, the FTS5 rebuild, peers' last seen, names, and device link codes.

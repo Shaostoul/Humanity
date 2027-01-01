@@ -241,6 +241,11 @@ The server's `world_time_scale` is a row of the relay's server settings, changed
 Settings > ADMIN > Shared world clock or the web Game Admin window
 (`web/chat/chat-game-admin.js`).
 
+**The day is kept, and an owner can set it** (2026-12-31): at 72x a world gains 72 days a day, and 1x does not give them back. The
+admin action `world.day`, "Set the shared world's day" (`src/relay/handlers/world_date.rs`), says which day it is from now on, at the
+same hour. The next meals, the food that lies about and what has failed in the ship's air move by as much as the clock, and every
+game moves its own stamps by it (`rebase_total`), so nothing gets older or younger. The fleet's ledger keeps its times.
+
 ## 4. Interfaces
 
 - **DataStore slots** (`time.rs`): `game_time` (`Mutex<GameTime>`, the exported clock),

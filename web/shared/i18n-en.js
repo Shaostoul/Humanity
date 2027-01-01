@@ -12481,7 +12481,7 @@ window.HOS_I18N_EN = {
     "explain_real": "at 1x the world keeps real time: a day takes a real day.",
     "explain_real_crop": "at 1x the world keeps real time: a day takes a real day, and a lettuce its real {{crop}}.",
     "if_applied": "If applied: {{what}}",
-    "intro": "How fast time passes in this server's shared world, for everyone in it: the sun, crops, water tanks, batteries, the weather, and each player's hunger and thirst all follow this one clock. A player's own Time setting applies only when they play alone. A change reaches every connected game at once; the server does not restart, and the world keeps its date.",
+    "intro": "How fast time passes in this server's shared world, for everyone in it: the sun, crops, water tanks, batteries, the weather, and each player's hunger and thirst all follow this one clock. A player's own Time setting applies only when they play alone. A change reaches every connected game at once; the server does not restart, and the world keeps its date. To change the date: \"Set the shared world's day\", under Every admin action.",
     "no_server": "Connect to a server to see how fast its world runs.",
     "not_connected": "Not connected to the server.",
     "now": "Now: {{what}}",

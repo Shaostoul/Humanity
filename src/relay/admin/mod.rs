@@ -51,6 +51,7 @@ pub mod homes;
 pub mod members;
 pub mod operator;
 pub mod traffic;
+pub mod world;
 pub mod world_line;
 #[cfg(test)]
 mod tests;
@@ -410,6 +411,7 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("members.mod", |s, c, i| boxed(members::moderate(s, c, i, "/mod"))),
     ("members.unmod", |s, c, i| boxed(members::moderate(s, c, i, "/unmod"))),
     ("operator.set", |s, c, i| boxed(operator::set(s, c, i))),
+    ("world.day", |s, c, i| boxed(world::day(s, c, i))),
 ];
 
 /// The runner for `id`.
