@@ -596,8 +596,8 @@ pub struct Seen {
     pub around: Vec3,
 }
 
-/// Beyond `most_light`, this root of what there is more: five times the light is a quarter brighter.
-const BEYOND: f32 = 0.15;
+/// However much more light than `most_light` there is, it is at most this share of that brighter.
+const BEYOND: f32 = 0.25;
 
 impl Seen {
     /// The same with the light on a smoke held back where it would burn out. In black space the eyes open wide for the dark, and the Sun on
@@ -607,7 +607,7 @@ impl Seen {
         let lamp = self.lamp / (self.lamp_at - middle).length_squared().max(0.02);
         let gets = self.key.max_element().max(lamp.max_element()).max(self.around.max_element());
         if gets > most {
-            let keeps = (gets / most).powf(BEYOND) * most / gets;
+            let keeps = most * (1.0 + BEYOND * (1.0 - most / gets)) / gets;
             (self.key, self.lamp, self.around) = (self.key * keeps, self.lamp * keeps, self.around * keeps);
         }
         self

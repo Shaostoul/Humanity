@@ -13449,6 +13449,6 @@ and lines are left out while the screen is open. Tests: `the_side_you_look_at_is
 sunlight, the same cloud was dark violet, as it should be.
 **Root cause**: the light on the smoke follows the eye's exposure, as it must, and in black space the eyes open wide for the dark round
 them. The Sun on the cloud's thin edges was then many times what it is by day, and everything far beyond white turns pale.
-**Fix**: `most_light` in the smoke's file (4: a sunny day). Beyond it the light is held back, all lights alike, so five times the light is a
-quarter brighter (`Seen::held`, `src/renderer/smoke.rs`). By day and in rooms nothing changed. Test: `the_smoke_does_not_burn_out_for_wide_open_eyes`;
+**Fix**: `most_light` in the smoke's file (4: a sunny day). Beyond it the light is held back, all lights alike: however much
+there is, at most a quarter brighter (`Seen::held`, `src/renderer/smoke.rs`). By day and in rooms nothing changed. Test: `the_smoke_does_not_burn_out_for_wide_open_eyes`;
 pictures: `star_smoke`, the four with `wide_eyes` in their names, two of them as it was.

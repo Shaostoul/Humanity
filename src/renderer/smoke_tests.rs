@@ -337,8 +337,8 @@ fn picture(gpu: &Gpu, pass: &mut SmokePass, look: &SmokeLook, shot: &Shot) {
     paint(gpu, pass, look, &now, shot.place, shot.eye, shot.at, SIZE, &format!("star_smoke_{}", shot.name));
 }
 
-/// The Sun for eyes that have opened wide for the dark round them: five times what it is by day.
-const WIDE_OPEN: f32 = 20.0;
+/// The Sun for eyes that have opened wide for the dark round them: 25 times what it is by day (on the fifth film a fifth was still too much).
+const WIDE_OPEN: f32 = 100.0;
 
 /// THE SUN DOES NOT BURN THE SMOKE OUT: for eyes open wide in black space it is a little brighter than by day and no more, in the same
 /// colors; by day and in a dim room nothing is held back.
@@ -352,11 +352,12 @@ fn the_smoke_does_not_burn_out_for_wide_open_eyes() {
     }
     let (day, wide) = (at(0.0), held(at(-1.0)));
     let times = wide.key / day.key;
-    assert!((1.0..1.4).contains(&times.x), "the Sun on it is {} times as bright as by day", times.x);
+    assert!((1.0..1.3).contains(&times.x), "the Sun on it is {} times as bright as by day", times.x);
     assert!((times - Vec3::splat(times.x)).length() < 1e-4, "in the same color: {times}");
-    // And it never gets darker when there is more light.
-    let keys: Vec<f32> = (1..60).map(|k| held(Seen { key: Vec3::splat(k as f32), ..day }).key.x).collect();
-    assert!(keys.windows(2).all(|w| w[1] >= w[0]), "{keys:?}");
+    // And it never gets darker when there is more light,
+    // nor burns out for the widest eyes: these go to 30,000 times a sunny day.
+    let keys: Vec<f32> = (0..18).map(|k| held(Seen { key: Vec3::splat(2f32.powi(k)), ..day }).key.x).collect();
+    assert!(keys.windows(2).all(|w| w[1] >= w[0]) && keys[17] < 1.3 * look.most_light, "{keys:?}");
 }
 
 /// What the smoke is told of an eye there, with the light of so numbered a place (`Shot::place`).
