@@ -73,6 +73,8 @@ pub struct SmokeLook {
     pub clear_m: f32,
     /// How much of what lies behind it the smoke off somebody's own body may hide from their own eyes, at most.
     pub own_hides: f32,
+    /// How bright the light on it may be for the eye before it is held back (`Seen::held`): daylight is 3 to 4.
+    pub most_light: f32,
     /// What it has the shape of (renderer/smoke_form.rs), and how far its billows bulge out of that, metres.
     pub shape: Shape,
     pub bulges_m: f32,
@@ -118,6 +120,7 @@ impl Default for SmokeLook {
             star_m: 0.006,
             clear_m: 0.45,
             own_hides: 0.4,
+            most_light: 4.0,
             shape: Shape::Trail,
             bulges_m: 0.06,
             flows: 1.0,
@@ -204,6 +207,7 @@ impl SmokeLook {
         if self.steady.len() > smoke_form::STEADY {
             return Err(format!("steady: {} stars, and {} is the most", self.steady.len(), smoke_form::STEADY));
         }
+        ok("most_light", self.most_light, (0.1, 1000.0))?;
         ok("own_hides", self.own_hides, (0.0, 1.0))
     }
 }
@@ -592,7 +596,23 @@ pub struct Seen {
     pub around: Vec3,
 }
 
+/// Beyond `most_light`, this root of what there is more: five times the light is a quarter brighter.
+const BEYOND: f32 = 0.15;
+
 impl Seen {
+    /// The same with the light on a smoke held back where it would burn out. In black space the eyes open wide for the dark, and the Sun on
+    /// the smoke was then many times what it is by day: dark violet turned to glaring pink, and hid the ghost in it (2027-01-01). All
+    /// its lights are held back alike, so that its shape and its colors stay; what it sends by itself is not in them.
+    fn held(mut self, middle: Vec3, most: f32) -> Self {
+        let lamp = self.lamp / (self.lamp_at - middle).length_squared().max(0.02);
+        let gets = self.key.max_element().max(lamp.max_element()).max(self.around.max_element());
+        if gets > most {
+            let keeps = (gets / most).powf(BEYOND) * most / gets;
+            (self.key, self.lamp, self.around) = (self.key * keeps, self.lamp * keeps, self.around * keeps);
+        }
+        self
+    }
+
     /// Toward the light from behind the smoke and below it, as the eye sees it, and what it sends: `share` of the strongest one.
     fn from_behind(&self, middle: Vec3, share: f32) -> (Vec3, Vec3) {
         let to_lamp = self.lamp_at - middle;
@@ -950,6 +970,7 @@ impl SmokePass {
         let none = Wave { from: Vec3::ZERO, edge_m: 0.0, ahead_m: 1.0, behind_m: 1.0, strong: 0.0, ripples: 0, light: Vec3::ZERO };
         let w = wave.unwrap_or(none);
         let thick = look.thick * if trail.wisps { 1.0 - 0.5 * trail.lies } else { 1.0 };
+        let seen = seen.held(trail.middle(), look.most_light);
         let (behind_way, behind) = seen.from_behind(trail.middle(), look.behind_light);
         let spun = Mat3::from_quat(trail.spun);
         let told = Told {

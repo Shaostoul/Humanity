@@ -56,7 +56,7 @@ just test-lib --crate humanity-ship
 | `home_structure::HomeStructure` | 12 | engine 10, gui 2 |
 | `wall_collision::WallSegment` | 12 | engine 12 |
 | `home_structure` | 11 | gui 6, engine 4, systems 1 |
-| `structure::structure_type` | 11 | engine 6, gui 4, relay 1 |
+| `ship_gen` | 11 | engine 7, systems 3, gui 1 |
 
 And 411 more items, 890 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
 <!-- end generated -->

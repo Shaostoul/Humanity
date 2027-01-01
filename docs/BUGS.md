@@ -13442,3 +13442,13 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 **Fix:** `src/engine/showroom_stage.rs` and `data/showroom/stage.ron`: five lamps that go round with the camera, so the side you look at is the lit one,
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
+
+## BUG-NEW: star smoke glowed pink in black space and hid the ghost in it (FIXED 2027-01-01, found 2027-01-01)
+
+**Symptom**: on the fifth film's way through space the cloud behind the ghost was a glaring pink with no stars in it. Beside the ship, in full
+sunlight, the same cloud was dark violet, as it should be.
+**Root cause**: the light on the smoke follows the eye's exposure, as it must, and in black space the eyes open wide for the dark round
+them. The Sun on the cloud's thin edges was then many times what it is by day, and everything far beyond white turns pale.
+**Fix**: `most_light` in the smoke's file (4: a sunny day). Beyond it the light is held back, all lights alike, so five times the light is a
+quarter brighter (`Seen::held`, `src/renderer/smoke.rs`). By day and in rooms nothing changed. Test: `the_smoke_does_not_burn_out_for_wide_open_eyes`;
+pictures: `star_smoke`, the four with `wide_eyes` in their names, two of them as it was.
