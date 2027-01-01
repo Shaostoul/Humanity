@@ -48,6 +48,13 @@ fn ways_a_walk_goes_through_no_wall() {
             assert!(length < 130.0, "{length} m from the stop's yard {strip} into hall {hall}: {way:?}");
         }
     }
+    // The cargo hall has its own door beside where you watch it from: from home 1 and from the town's tram stop nobody walks round by its road.
+    let cargo = crate::ways::cargo::entrance(&data, &low).expect("the cargo hall's way in");
+    for (from, most) in [(yard(m - 2, 50.0), 290.0), (yard(m - 1, 24.0), 230.0)] {
+        let way = low.walk(from, cargo).expect("a way");
+        let length: f32 = way.windows(2).map(|w| w[0].distance(w[1])).sum();
+        assert!(length < most, "{length} m from {from:?} to the cargo hall: {way:?}");
+    }
     // From one yard into the next is a few steps, not round by a lane.
     let next = low.walk(yard(m - 2, 30.0), spot(m - 1, 50.0)).expect("a way");
     assert!(next.windows(2).map(|w| w[0].distance(w[1])).sum::<f32>() < 100.0, "{next:?}");

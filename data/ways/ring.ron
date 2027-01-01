@@ -41,6 +41,9 @@
     // most, and its finish.
     //   door_m     the doors in it, wide and high: one into each home's yard, and wider ones at the lanes. They stand open
     //              and shut by themselves on an alarm. 3.66 m is the lane's 12 feet
+    //   town_doors the plates that have one more, where no home asks for it: from the yard the town's tram stop comes down in to
+    //              the hall under the towns' street. 4 is the cargo hall (cargo.ron), whose place to watch from is beside it
     fire_wall_m: 0.3,
     door_m: (3.66, 3.0),
+    town_doors: [4],
 )

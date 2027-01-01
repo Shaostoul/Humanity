@@ -64,9 +64,10 @@ fn web_ship_plan() -> serde_json::Value {
             }))
         })
         .collect();
-    // The lowest floor of the block on either side of Main Street, which is where these homes are: what lies on it, and its fire walls.
+    // The lowest floor of the block on either side of Main Street, which is where these homes are, with the lanes at both ends of it: what
+    // lies on it, and its fire walls.
     let low = ship.lowest.as_ref().expect("a lowest floor");
-    let plates = -low.floor.per()..low.floor.per();
+    let plates = -low.floor.per()..low.floor.per() + 1;
     let d2 = |v: f64| (v * 100.0).round() / 100.0;
     let along = [low.halls[0][0], low.halls[low.halls.len() - 1][1]];
     let grounds: Vec<serde_json::Value> = plates

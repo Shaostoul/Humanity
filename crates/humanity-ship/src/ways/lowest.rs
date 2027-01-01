@@ -95,8 +95,9 @@ pub struct Lowest {
     pub tram_m: f64,
     pub fire_wall_m: f64,
     pub door_m: (f64, f64),
-    /// The hall under the towns' street.
+    /// The hall under the towns' street, and the plates with one more door into it.
     pub middle_hall: usize,
+    town_doors: Vec<i64>,
     /// A cell's size along the ring and round it, and where the first row begins.
     pub(super) cell: (f64, f64),
     row_x: Vec<f64>,
@@ -174,6 +175,7 @@ impl Lowest {
             fire_wall_m: w.ring.fire_wall_m,
             door_m: w.ring.door_m,
             middle_hall: g.mid_pair() as usize + 1,
+            town_doors: w.ring.town_doors.clone(),
             cell: (rules.grid.cell_along_m, rules.grid.cell_around_m),
             row_x: (0..rows).map(|r| g.row_x(rules, r) + from).collect(),
             tram_every: g.tram_every(rules),
@@ -260,7 +262,8 @@ impl Lowest {
                 let row = Self::rows_of(strip)[usize::from(side == Side::Aft)];
                 let whose = if side == Side::Fore { self.cell_before(n) } else { self.cell_after(n) };
                 let a_tram_stops = || self.through.iter().any(|t| t.strip == strip && (z0..z1).contains(&t.opening.z[0]));
-                if self.is_home(row, whose) || a_tram_stops() {
+                let to_the_town = || side == Side::Aft && strip + 1 == self.middle_hall && self.town_doors.contains(&self.floor.nearest(n));
+                if self.is_home(row, whose) || a_tram_stops() || to_the_town() {
                     let z = if side == Side::Fore { [z0 + PIER_M, z0 + PIER_M + self.door_m.0] } else { [z1 - PIER_M - self.door_m.0, z1 - PIER_M] };
                     out.push(Opening { z, sill_m: 0.0, top_m: self.door_m.1 });
                 }

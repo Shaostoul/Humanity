@@ -257,7 +257,8 @@ of the line, where the towns' stairs are, and nobody could get on from a second 
 
 - **Where.** Home 1's pod opens on its strip, 19 m wide between two halls of 55 m. The carts' round number (8, 0) passes it. The cargo hall is hall 19 (counted
   from the glass end, as the walls say), the piece of it just before avenue 1: 55 x 47 m beside the hall's road, not the 110 m the plan had. A cart drives
-  in from the lane, stands at its dock, and turns out again.
+  in from the lane, stands at its dock, and turns out again. People come in by a door from the yard beside it, which is also where the town's tram stop comes
+  down (`town_doors` in `data/ways/ring.ron`), right by the place to watch from: 264 m from home 1's pod, 211 m from the tram stop.
 - **The cart** comes by every 30 minutes at the same minute, 1 m/s where people walk and faster in the lanes. It stops at a shelf only where a crate comes or
   goes. Who stands in its way makes it wait, on their own screen; it catches up later.
 - **The cargo hall** keeps 928 crates in one rack and 145 pallets in the other. The crane puts one thing in and takes one out every 72 seconds, and

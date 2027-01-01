@@ -198,7 +198,7 @@ mod tests {
     use super::*;
 
     /// Draw Settings > Gameplay's levels once, clicking where `click` says (or nowhere), and
-    /// return the frame and the state.
+    /// return the frame and the state. On a screen high enough for every row of gameplay_levels.ron: what lies below it is not drawn.
     fn frame(state: &mut GuiState, click: Option<egui::Pos2>) -> egui::FullOutput {
         let theme = crate::gui::theme::load_theme();
         let ctx = crate::gui::headless::context();
@@ -212,7 +212,7 @@ mod tests {
                 events.push(egui::Event::PointerButton { pos: p, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() });
                 events.push(egui::Event::PointerButton { pos: p, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() });
             }
-            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 2800.0))), time: Some(i as f64 / 60.0), events, ..Default::default() };
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 3600.0))), time: Some(i as f64 / 60.0), events, ..Default::default() };
             out = Some(ctx.run_pass(input, |ctx| {
                 ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw(ui, &theme, state, HintDisplay::Full)));
             }));

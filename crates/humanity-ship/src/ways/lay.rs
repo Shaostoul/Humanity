@@ -47,6 +47,8 @@ pub struct RingWays {
     pub fire_wall_m: f64,
     /// A door in one: how wide and how high it opens.
     pub door_m: (f64, f64),
+    /// The plates with a door more from the strip before the hall under the towns' street into that hall.
+    pub town_doors: Vec<i64>,
 }
 
 impl RingWays {

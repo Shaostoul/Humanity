@@ -23,6 +23,8 @@ const STEP_M: f64 = 0.9;
 const STRAIGHT_M: f64 = 6.0;
 /// How many plates round about a door is looked for.
 const LOOKS: i64 = 12;
+/// Up to how many walls between two places the way is also looked for by their own nearest doors.
+const NEAR_WALLS: usize = 12;
 
 /// What the floor is called among the places of a walk (`route::WayPlace::id`).
 pub const PLACE: &str = "lowest:floor";
@@ -33,7 +35,11 @@ impl Lowest {
     /// The way on foot from `a` to `b`, both on this floor; none where no door leads there. `b` counted round the ring as near to `a` as it is.
     pub fn walk(&self, a: Vec3, b: Vec3) -> Option<Vec<Vec3>> {
         let (from, to) = ((f64::from(a.x), f64::from(a.z)), (f64::from(b.x), f64::from(b.z)));
-        let ways = [from.1, to.1].into_iter().flat_map(|z| self.crossings(z)).filter_map(|z| self.by_doors_at(from, to, z));
+        // The first wall and the last one also by the doors nearest to where you are and where you go; not on a long walk, where it is a few
+        // metres in a thousand and work for every wall between.
+        let ends = [(false, false), (true, false), (false, true), (true, true)];
+        let tries = if self.space(from.0).abs_diff(self.space(to.0)) <= NEAR_WALLS { &ends[..] } else { &ends[..1] };
+        let ways = [from.1, to.1].into_iter().flat_map(|z| self.crossings(z)).flat_map(|z| tries.iter().map(move |e| (z, *e))).filter_map(|(z, e)| self.by_doors_at(from, to, z, e));
         let way = ways.min_by(|p, q| long(p).total_cmp(&long(q)))?;
         let mut out: Vec<Vec3> = way.into_iter().map(|(x, z)| Vec3::new(x as f32, self.y as f32, z as f32)).collect();
         out.dedup_by(|q, p| q.distance(*p) < 0.02);
@@ -54,19 +60,21 @@ impl Lowest {
         if k < self.strips.len() && x > self.strips[k][0] { k * 2 + 1 } else { k * 2 }
     }
 
-    /// The way through every wall between by the doors nearest to `z`.
-    fn by_doors_at(&self, from: At, to: At, z: f64) -> Option<Vec<At>> {
+    /// The way through every wall between by the doors nearest to `z`; with `ends`, the first wall by the door nearest to `from` and the
+    /// last by the one nearest to `to`.
+    fn by_doors_at(&self, from: At, to: At, z: f64, ends: (bool, bool)) -> Option<Vec<At>> {
         let (mut here, goal) = (self.space(from.0), self.space(to.0));
-        let (mut out, mut z) = (vec![from], z);
+        let (mut out, mut z, start) = (vec![from], z, here);
         while here != goal {
             let next = if goal > here { here + 1 } else { here - 1 };
             let strip = if here % 2 == 1 { here / 2 } else { next / 2 };
             let side = if (here < next) == (here % 2 == 0) { Side::Fore } else { Side::Aft };
             let on = if here < next { 1.0 } else { -1.0 };
-            let (wall, door) = (self.wall_x(strip, side), self.door_near(strip, side, z)?);
+            let end = if ends.0 && here == start { Some(from.1) } else if ends.1 && next == goal { Some(to.1) } else { None };
+            let (wall, door) = (self.wall_x(strip, side), self.door_near(strip, side, end.unwrap_or(z))?);
             self.within(here, &mut out, (wall - on * STEP_M, door));
             out.push((wall + on * STEP_M, door));
-            (here, z) = (next, door);
+            (here, z) = (next, if end.is_some() { z } else { door });
         }
         self.within(goal, &mut out, to);
         Some(out)
