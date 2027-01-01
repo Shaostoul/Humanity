@@ -14,10 +14,10 @@ package; do not edit it by hand. Each package's licence files are reproduced as 
 carries them (line endings and trailing spaces aside). A text many packages share is printed once
 and named by its number.
 
-Fingerprint: b8b6e7afcb1f310c60f99034f3db0405ad5cbf904ef85b8d872ea59594bd3a26
-Body checksum: 95ae75df6ce6e71036f51dca612dc5f7d879401ccf411a412d7d2318b0ee803c
+Fingerprint: 0cedeef21bb6e7e7827697a2639d142d0960a56468c9cd3f2116d974bde91c5b
+Body checksum: 9db4684b2e1dcbf5c4ba3a41e0fa7e0ac24964af53f5050d1b496319973ba39a
 ================================================================================
-PART 1. RUST PACKAGES BUILT INTO THE PROGRAMS (722)
+PART 1. RUST PACKAGES BUILT INTO THE PROGRAMS (721)
 ================================================================================
 
 Which program each package is in, by the release download it comes in:
@@ -4092,12 +4092,6 @@ windows-interface 0.59.3
     Built into: windows-x64
     Texts: 406 license-apache-2.0; 407 license-mit
 
-windows-link 0.101.0
-    Licence: MIT OR Apache-2.0
-    Repository: https://github.com/microsoft/windows-rs
-    Built into: windows-x64
-    Texts: 406 license-apache-2.0; 407 license-mit
-
 windows-link 0.2.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
@@ -4128,13 +4122,13 @@ windows-strings 0.5.1
     Built into: windows-x64
     Texts: 406 license-apache-2.0; 407 license-mit
 
-windows-sys 0.101.0
+windows-sys 0.52.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
     Built into: windows-x64
     Texts: 406 license-apache-2.0; 407 license-mit
 
-windows-sys 0.52.0
+windows-sys 0.59.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
     Built into: windows-x64
@@ -4272,7 +4266,7 @@ yoke-derive 0.8.4
     Built into: every program (7)
     Texts: 195 LICENSE
 
-zbus 5.19.1
+zbus 5.19.2
     Licence: MIT
     Repository: https://github.com/z-galaxy/zbus/
     Built into: linux-x64
@@ -4284,7 +4278,7 @@ zbus-secret-service-keyring-store 1.0.1
     Built into: linux-x64
     Texts: 28 LICENSE-APACHE; 29 LICENSE-MIT
 
-zbus_macros 5.19.1
+zbus_macros 5.19.2
     Licence: MIT
     Repository: https://github.com/z-galaxy/zbus/
     Built into: linux-x64
@@ -4393,7 +4387,7 @@ zune-jpeg 0.5.15
     Built into: every program (7)
     Texts: 2 LICENSE-APACHE; 425 LICENSE-MIT; 426 LICENSE-ZLIB
 
-zvariant 5.15.1
+zvariant 5.15.2
     Licence: MIT
     Repository: https://github.com/z-galaxy/zbus/
     Built into: linux-x64
@@ -4405,7 +4399,7 @@ zvariant_derive 5.15.1
     Built into: linux-x64
     Texts: 420 LICENSE
 
-zvariant_utils 4.2.0
+zvariant_utils 4.2.1
     Licence: MIT
     Repository: https://github.com/z-galaxy/zbus/
     Built into: linux-x64
@@ -27268,7 +27262,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------- 406
-Text 406: license-apache-2.0, from windows 0.62.2 (and 16 more packages; Parts 1 and 2 name them)
+Text 406: license-apache-2.0, from windows 0.62.2 (and 15 more packages; Parts 1 and 2 name them)
 
                                  Apache License
                            Version 2.0, January 2004
@@ -27473,7 +27467,7 @@ Text 406: license-apache-2.0, from windows 0.62.2 (and 16 more packages; Parts 1
    limitations under the License.
 
 -------------------------------------------------------------------------------- 407
-Text 407: license-mit, from windows 0.62.2 (and 16 more packages; Parts 1 and 2 name them)
+Text 407: license-mit, from windows 0.62.2 (and 15 more packages; Parts 1 and 2 name them)
 
     MIT License
 
@@ -27973,7 +27967,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------- 420
-Text 420: LICENSE, from zbus 5.19.1 (and 4 more packages; Parts 1 and 2 name them)
+Text 420: LICENSE, from zbus 5.19.2 (and 4 more packages; Parts 1 and 2 name them)
 
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 

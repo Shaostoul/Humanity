@@ -34,7 +34,9 @@ const DOOR_ID: &str = "nav_door";
 /// (corners.rs `icon_band_width`, the chat button's too), along the outside of the bottom-left corner's
 /// `section`.
 pub fn band(ctx: &egui::Context, theme: &Theme, section: &[Pos2; 4]) -> [Pos2; 4] {
-    corners::sliver(section, Corner::BottomLeft, corners::icon_band_width(ctx, theme))
+    // As wide as the longer of its two words, so that the bar beside it never moves.
+    let words = [t("realm.door_continue"), t("realm.door_start")].map(|w| corners::word_room(ctx, theme, w));
+    corners::sliver(section, Corner::BottomLeft, corners::icon_band_width(ctx, theme) + words[0].max(words[1]))
 }
 
 /// Draw the door on `band` in the bottom bar's `ui`; a press goes into the world.
@@ -45,7 +47,10 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Pos2
     let resp = em::named(ui.interact(rect, Id::unique(DOOR_ID), Sense::click()), true, None, name).called(name).pictured("door").hint_at(at, pivot, "realm.door_hint");
     // Its corner's middle shade, edged in it too (white under the pointer).
     let fill = corners::band_colour(theme, Corner::BottomLeft);
-    corners::paint_icon_band(ui.painter(), theme, band, fill, theme.realm_ink_on(fill), "door", resp.hovered() || resp.has_focus(), resp.has_focus());
+    // It says what it does (operator, 2026-12-29: "Maybe the door is the problem without the text", "With game being the bottom with...
+    // continue?"): Continue goes back to the world they were in last, and somebody who has not played yet has nothing to continue.
+    let words = if state.player.launcher_last_world.is_empty() { t("realm.door_start") } else { t("realm.door_continue") };
+    corners::paint_named_band(ui, theme, band, fill, theme.realm_ink_on(fill), ("door", words), resp.hovered() || resp.has_focus(), resp.has_focus());
     if resp.clicked() {
         crate::gui::pages::avatar::enter_world(state, false);
     }
