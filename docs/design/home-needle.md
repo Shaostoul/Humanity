@@ -20,7 +20,7 @@ Agreed the same day ("Sounds good."):
 
 ## What a person sees
 
-1. **On the Maps page**, in the Solar System and the Galaxy view: when Earth is out of the picture, a small needle in Earth's color at the edge
+1. **On the Maps page**, in the Solar System and the Galaxy view: when Earth is out of the picture, a small needle in clear blue at the edge
    points to it, with how far it is from the middle of the map: "Earth: 384,400 km", "Earth: 2.1 light years". Under the distance stands how long
    light takes, "light takes 1.3 s", and no message is faster. A press goes there. With Earth in the picture there is no needle; Earth has its name.
 2. **On the pilot's screen**, of the ship's bridge and of every craft: a round view with ahead in its middle and up at its top. On its rim
