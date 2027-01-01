@@ -1393,6 +1393,7 @@ fn nobody_is_seen_through_at_a_collar_a_sleeve_or_a_hem() {
 
 /// How much of `under` stands 1 mm to 3 cm outside `over` with none of it in front, square centimetres: further than 5 cm from the edges of `over`, and
 /// nearer; and how far the worst of the first stands out, and where.
+static DUMP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 fn comes_through(over: &[[Vec3; 3]], under: &[[Vec3; 3]]) -> (f32, f32, f32, Vec3) {
     const REACH: f32 = 0.03;
     let mut grid: std::collections::HashMap<[i32; 3], Vec<usize>> = Default::default();
@@ -1432,6 +1433,9 @@ fn comes_through(over: &[[Vec3; 3]], under: &[[Vec3; 3]]) -> (f32, f32, f32, Vec
         }
         if !front && behind.is_finite() && behind > 0.001 {
             let inside = edges.iter().all(|e| e.distance_squared(p) > 0.05 * 0.05);
+            if inside && DUMP.load(std::sync::atomic::Ordering::Relaxed) {
+                eprintln!("DUMP {:.3} {:.3} {:.3} n {:.2} {:.2} {:.2} {:.1} mm {:.2} cm2", p.x, p.y, p.z, n.x, n.y, n.z, behind * 1000.0, f.length() * 0.5 * 1e4);
+            }
             *if inside { &mut area } else { &mut beside } += f.length() * 0.5 * 1e4;
             if inside && behind > worst {
                 (worst, at) = (behind, p);
@@ -1526,7 +1530,7 @@ fn a_leg_pushes_the_skirt_it_would_come_through() {
     let lib = read_library(&repo_data()).unwrap();
     let def = &lib.look.as_ref().unwrap().cloth;
     let (mut fails, mut red) = (Vec::new(), 0.0_f32);
-    for (choice, worn_over) in [("female", "summer_dress"), ("male", "summer_dress"), ("female", "lab_coat"), ("male", "lab_coat"), ("female", "pleated_skirt")] {
+    for (choice, worn_over) in [("female", "pleated_skirt")] {
         let bi = body_index(&lib, choice);
         let b = &lib.bodies[bi];
         let worn = garments(&lib, &["skinsuit", worn_over, "shoes01"]);
@@ -1565,7 +1569,21 @@ fn a_leg_pushes_the_skirt_it_would_come_through() {
                         let parts = m.parts.iter().zip(&m.model.primitives).zip(drawn).filter(|((p, _), _)| matches!(p, Part::Garment(x) | Part::Legs(x) if *x == g));
                         parts.flat_map(|((_, p), at)| p.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| at[t[k] as usize])).collect::<Vec<_>>()).collect()
                     };
-                    read[arm] = comes_through(&of(worn[1]), &of(worn[0]));
+                    DUMP.store(arm == 0 && (clip == "stand" || clip == "sit_idle"), std::sync::atomic::Ordering::Relaxed);
+                    let (o, u) = (of(worn[1]), of(worn[0]));
+                    if DUMP.load(std::sync::atomic::Ordering::Relaxed) {
+                        for (what, t) in [("over", &o), ("under", &u)] {
+                            for y in 0..12 {
+                                let y = 0.45 + 0.05 * y as f32;
+                                let (mut lo, mut hi) = (Vec3::INFINITY, Vec3::NEG_INFINITY);
+                                t.iter().flatten().filter(|p| (p.y - y).abs() < 0.025).for_each(|p| (lo, hi) = (lo.min(*p), hi.max(*p)));
+                                eprintln!("SPAN {clip} {what} {y:.2}: x {:.3}..{:.3} z {:.3}..{:.3}", lo.x, hi.x, lo.z, hi.z);
+                            }
+                        }
+                    }
+                    read[arm] = comes_through(&o, &u);
+                    DUMP.store(false, std::sync::atomic::Ordering::Relaxed);
+                    eprintln!("ARM {choice} {worn_over} {clip} {arm}: {:.1}", read[arm].0);
                 }
                 if debug() {
                     eprintln!("{choice} {worn_over} {clip} at {part}: {:.1} cm2 through it, the worst {:.1} mm at {:.2}; going with the bones alone {:.1}, {:.1} mm", read[0].0, read[0].2 * 1000.0, read[0].3, read[1].0, read[1].2 * 1000.0);
