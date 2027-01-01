@@ -6535,6 +6535,13 @@ fn snapshot_relay_control_host_node_running() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_donate() {
+    // What a server with a goal and no addresses shows, on a computer and on a phone.
+    for (name, width, height) in [("donate_computer", 1280, 1400), ("donate_phone", 412, 2400)] {
+        render_page_png(name, width, height, |ctx, theme, state| {
+            state.governance.donate_funding_goal = Some((100_000.0, "Full-time development for 1 year".into()));
+            crate::gui::pages::donate::draw(ctx, theme, state);
+        });
+    }
     render_page_png("donate", 1000, 1600, |ctx, theme, state| {
         state.governance.donate_addresses = vec![
             crate::gui::DonateAddress { network: "Solana (SOL)".into(), addr_type: "address".into(), value: "So1anaExampleAddress1111111111111111111111".into(), label: "Send SOL or SPL tokens".into() },
