@@ -298,7 +298,7 @@ https://creativecommons.org/publicdomain/zero/1.0/legalcode
 ## What was made
 
 - `makehuman_details.bin`: 585 detail targets driven by 244 sliders (`data/characters/details.ron`), and 2 of our own, a chest past MakeHuman's largest for each body (`scripts/lib/chest-shape.js`, 2026-12-31: grown skin with a weight in it at rest on MakeHuman's own ribs). And the way from the figure people have to 2 others, for each body, to look at beside it in Edit look (`scripts/body/moves/`).
-- 46 garments (`data/characters/garments.ron`): 12 clothes, 6 shoes, 2 hat, 10 hair, 12 brows, 4 lashes; 216 files, 270.9 MB in all.
+- 46 garments (`data/characters/garments.ron`): 12 clothes, 6 shoes, 2 hat, 10 hair, 12 brows, 4 lashes; 216 files, 271.0 MB in all.
 - Each garment's texture as the game draws it (`<id>.dds`, 90.7 MB for the 46): the colour (times its ambient occlusion map) beside the normal map, every level down to 4 texels a half, each half at most 1024 texels, BC7 (sRGB) by our own encoder (`scripts/lib/bc7.js`; the scan: `docs/reference/research/2026-11-10-bc7-encoders/`). The source PNGs beside them stay whole. Level 0 against the packed source, peak signal-to-noise ratio (dB; higher is closer, about 40 and over is hard to tell apart; a card's colour where its alpha is at least a half, where it shows):
 
   - `fedora01`: colour 43.86, normal map 50.08
@@ -415,7 +415,7 @@ Art sizes: 24 at 2048, 6 at 1024, 16 at 512. No colour map reaches 4096, so no 4
 `node scripts/gen-makehuman-look.js --check` compares the files with these when the sources are not
 on the machine.
 
-- `assets/models/characters/makehuman/makehuman_details.bin` `51714fd15fa961e4c63526a46b33177cc414955c25afcbec57a3aee74e6fad68`
+- `assets/models/characters/makehuman/makehuman_details.bin` `46c2c69b13558f0ecf6cb0b614ae065c5a6be339653e1703cc62f355ffa85073`
 - `data/characters/details.ron` `5d48528582584dc64cc3da06d6f01c25d5d3f5d886fbe8c518710e6273bf688b`
 - `assets/models/characters/makehuman/garments/fedora01/fedora01.bin` `d2ecb554e91c76af6b6d8079a3a826c54843c535082c686f4998707cf5c409d8`
 - `assets/models/characters/makehuman/garments/fedora01/fedora_diffuse.png` `5bd5e7dbf74f630327f8b3d45cd3e475e85088a8f9cf7f9719872a9fc0b0ae7f`

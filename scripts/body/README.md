@@ -9,6 +9,9 @@ how it is swapped".
     node scripts/body/fit.js mhr              make the lists again (about 20 seconds a body)
     node scripts/body/fit.js mhr --check      do the lists match their maker?
     node scripts/gen-makehuman-body.js --body blender --out DIR     another figure's game files, to look at beside ours
+    node scripts/body/measure.js              hands, feet, wrists, ankles and arms against measured people
+
+`limbs.json` says how much of MakeHuman's own shapes our figure's limbs take on top of its list, so `measure.js` reads near 0.
 
 ## The sources
 

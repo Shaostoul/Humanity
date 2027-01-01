@@ -67,6 +67,23 @@ fitting MakeHuman's points to a better figure's surface (`scripts/body/README.md
 - `scripts/body/moves/mhr-female.bin` `b57f92bc981793c5a7d0614b728510d7315197f8af648d83836e3c89d3d212eb`
 - `scripts/body/moves/mhr-male.bin` `8dfccbf85e9d7e6c5f8b8d048bf18a20de13ca7dd625203a6c8d149add9a42f7`
 
+Hands, feet, wrists, ankles and arms then take a little of these shapes of MakeHuman's (CC0 as well), as much as
+`scripts/body/limbs.json` says, so they have the sizes measured people have:
+
+- `targets/armslegs/l-foot-scale-incr.target` `57d2fdd5700589f8743d13f08ae591df428405cf`
+- `targets/armslegs/r-foot-scale-incr.target` `8301f90ae7fb219d4d62810da2829a6a4cad65a3`
+- `targets/armslegs/l-hand-scale-incr.target` `24782061e8fe3b1ecc46221c766cc0d25b8f1ef3`
+- `targets/armslegs/r-hand-scale-incr.target` `c58e5039db523f69b820d3ea38315991dac2bb06`
+- `targets/measure/measure-wrist-circ-incr.target` `1a145bf6d5e033736209fc41c9e19a7feb61f46d`
+- `targets/measure/measure-calf-circ-incr.target` `02e30bf99cbf7d71ae8a421070f8c6d0599b538c`
+- `targets/measure/measure-upperarm-circ-incr.target` `ecebf773cd60582350146b3b6d04efce6d25f383`
+- `targets/armslegs/l-lowerarm-muscle-incr.target` `92a959281fd60f90424d30f415f5f71a17194bce`
+- `targets/armslegs/r-lowerarm-muscle-incr.target` `444ab994bb2102f26baa867f1588febedea5d1de`
+- `targets/armslegs/l-hand-scale-decr.target` `d0818dbd1e4877912629c24d31d459fe31112907`
+- `targets/armslegs/r-hand-scale-decr.target` `c561f29b1d3e4ed6c0fcf2bea07f5c7221f6679d`
+- `targets/armslegs/l-upperarm-muscle-incr.target` `6d60be62441dddd428523bf1c1f01bb78a237631`
+- `targets/armslegs/r-upperarm-muscle-incr.target` `3c312e445189d836bf6413903207542955a15ca5`
+
 ## What was made
 
 - `makehuman_female`: 15479 vertices, 27860 triangles, 56 joints, 15 shape targets, 1.590 m tall
@@ -78,10 +95,10 @@ fitting MakeHuman's points to a better figure's surface (`scripts/body/README.md
 `node scripts/gen-makehuman-body.js --check` compares the files with these when the sources are
 not on the machine.
 
-- `makehuman_female.gltf` `23ebee7230b5cf197e4adc0d5568a4e4ec8d16f0a87101bb5ee741e63a2f99db`
-- `makehuman_female.bin` `ca2ee484b3192855085f1c1c5846f97bbabb05e8dbcf4c9dd97d2481d6b2a23b`
-- `makehuman_female.base.bin` `c378b5b60ed322806e396ebad5ca9e7486659290ee900f02d9203096d1e631f7`
-- `makehuman_male.gltf` `bb6c5269a11539a0ec2f780f544c48bb8e2e65ec8bf540a33cf10b48e625b830`
-- `makehuman_male.bin` `52c879bc3ac50c05b030fd5001e52f2b3ed7e3b76f723340e5ec94e12d0a4784`
-- `makehuman_male.base.bin` `fa6967236247cba3fcd4b6dfe8db10ee1f2c17c8dbcc9636a9ae815df20f5311`
+- `makehuman_female.gltf` `6360afdfbbb10db82a0ad8441b0ac974b2fccfb2e27b8c1c110f857ece0bb7cc`
+- `makehuman_female.bin` `2f5e8517547537b24cf2d81d431d01bfa21fab52aa7085ce29c04e29c68d47de`
+- `makehuman_female.base.bin` `61e3827cf14075cee8214ef70fd017fd34f472b842af82362fd4a03c9490e017`
+- `makehuman_male.gltf` `f500b1125e90fdfe63cea83a2d108088517068e850074b84c19d395e59039ec6`
+- `makehuman_male.bin` `0ce1fa179a9e43cf1c16a04e25ac7e1c31e95c4f35d3454347b4b5a5af007c44`
+- `makehuman_male.base.bin` `00dbf0c0f668c10db0f28afb7ab2511b5aad3bd227911b70e6b812fccfe1d535`
 - `makehuman_base.bin` `e54ed678e7d4cc27132aeafe18b9837d05a2820c0f166dca3bb32bf4dd9bd887`

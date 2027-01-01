@@ -87,11 +87,14 @@ const zlib = require('zlib');
 const { GltfBuilder, differing } = require('./lib/gltf-builder.js');
 const moves = require('./body/moves.js');
 const { sheet } = require('./lib/thin-sheet.js');
+const LIMBS = require('./body/limbs.json');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'assets', 'models', 'characters', 'makehuman');
 const ROLE_MAP = path.join(ROOT, 'data', 'characters', 'role_maps', 'makehuman_default.ron');
 const DEFAULT_SRC = process.env.HUMANITY_MAKEHUMAN_SRC || 'E:\\HumanityOS\\makehuman-src\\a8bc2d54';
+/** MakeHuman's detail shapes (scripts/gen-makehuman-look.js reads them all), of which our figure's limbs take a few. */
+const DETAIL_SRC = process.env.HUMANITY_MAKEHUMAN_DETAILS || path.join(DEFAULT_SRC, '..', 'detail-targets-a8bc2d54');
 const SOURCE = {
   repo: 'https://github.com/makehumancommunity/makehuman',
   commit: 'a8bc2d54ff0ac92e78ff71431b1023eda42bf482',
@@ -236,6 +239,13 @@ function parseObj(text) {
   return { v, vt, faces };
 }
 
+/** One of the shapes the limbs take, checked as every source is. */
+function limb(name) {
+  const p = path.join(DETAIL_SRC, 'targets', `${name}.target`), buf = fs.readFileSync(p), got = gitBlobSha1(buf);
+  if (got !== LIMBS.files[name]) throw new Error(`${p}: git blob ${got}, expected ${LIMBS.files[name]}; refusing a changed source`);
+  return parseTarget(buf.toString('utf8'));
+}
+
 function parseTarget(text) {
   const out = new Map();
   for (const raw of text.split(/\r?\n/)) {
@@ -259,7 +269,8 @@ function keptBones() {
 // ── The build ─────────────────────────────────────────────────────────────
 /** `moved`, by body: how far each base point goes from MakeHuman's own shape (metres, x y z by x y z), for a better figure on the
  * same points. */
-function build(src, moved = moves.read(PEOPLE)) {
+function build(src, other) {
+  const moved = other || moves.read(PEOPLE);
   const text = readSources(src);
   const obj = parseObj(text['3dobjs/base.obj']);
   const skel = JSON.parse(text['rigs/default.mhskel']);
@@ -367,6 +378,14 @@ function build(src, moved = moves.read(PEOPLE)) {
     if (faceRegion[i] === 'skin' && doms.every((b) => /^(head|neck)/.test(b)) && f.v.every((vi) => hairAt(base[vi]))) faceRegion[i] = 'hair';
   });
 
+  // Hands, feet, wrists, ankles and arms of the sizes measured people have: a little of MakeHuman's own shapes (scripts/body/limbs.json), on our
+  // figure alone. In decimetres, as the base is; the joints go along, as they do with any shape.
+  const limbs = (g) => {
+    const d = base.map(() => [0, 0, 0]);
+    if (!other) for (const [name, much] of Object.entries(LIMBS[g])) for (const [i, v] of limb(name)) for (let k = 0; k < 3; k++) d[i][k] += v[k] * much;
+    return d;
+  };
+
   // The targets, read once per gender.
   const bodies = {};
   for (const g of GENDERS) {
@@ -384,7 +403,7 @@ function build(src, moved = moves.read(PEOPLE)) {
       if (len(mean(d, groundVerts)) > 1e-6) throw new Error(`target ${t.name} moves the ground helper`);
       return d;
     });
-    bodies[g] = makeBody(g, { obj, skel, shape, deltas, groundY, groupVerts, joints, jointIndex, keptParent, skinOf, bodyFaces, faceRegion, quadTris, sheets, moved: moved[g] });
+    bodies[g] = makeBody(g, { obj, skel, shape, deltas, groundY, groupVerts, joints, jointIndex, keptParent, skinOf, bodyFaces, faceRegion, quadTris, sheets, moved: moved[g], limbs: limbs(g) });
   }
   // What both bodies share (see THE BASE FILES in the header): the raw base mesh in metres with
   // the feet on the ground helper, and each kept joint's vertex list.
@@ -583,11 +602,11 @@ const EYE_RINGS = [[0, 'pupil'], [8, 'pupil'], [14, 'iris'], [25, 'iris'], [32, 
 const EYE_SEGMENTS = 20;
 
 function makeBody(gender, ctx) {
-  const { obj, shape, deltas, groundY, groupVerts, joints, jointIndex, keptParent, skinOf, bodyFaces, faceRegion, quadTris, skel, moved, sheets } = ctx;
+  const { obj, shape, deltas, groundY, groupVerts, joints, jointIndex, keptParent, skinOf, bodyFaces, faceRegion, quadTris, skel, moved, limbs, sheets } = ctx;
   const toM = (p) => [p[0] * DM, (p[1] - groundY) * DM, p[2] * DM];
   // Plain at the chest's tips and between the legs, as made and with any shape on it; the way there even at the neck (scripts/lib/thin-sheet.js).
   const way = sheets.neck(shape.map((_, i) => [moved[i * 3], moved[i * 3 + 1], moved[i * 3 + 2]]));
-  const P = sheets.plain(shape.map(toM).map((p, i) => add(p, way[i])));
+  const P = sheets.plain(shape.map(toM).map((p, i) => add(add(p, way[i]), mul(limbs[i], DM))));
   const D = deltas.map((d) => sheets.plain(d.map((v) => mul(v, DM))));
   // Every base vertex at the body's own shape (the base file).
   const P0 = P.map((p) => p.slice());
@@ -751,7 +770,7 @@ function makeBody(gender, ctx) {
   }));
   let top = -Infinity;
   for (let i = 0; i < BODY_VERTS; i++) top = Math.max(top, P[i][1]);
-  return { gender, prims: MATERIALS.map((m) => prims[m]).filter((p) => p.idx.length), rig, jointDeltas, height: top, triangles: allTris.length, base: { P0, made: shape.map(toM), D } };
+  return { gender, prims: MATERIALS.map((m) => prims[m]).filter((p) => p.idx.length), rig, jointDeltas, height: top, triangles: allTris.length, base: { P0, made: shape.map(toM), D, tris: allTris } };
 }
 
 function newPrim(material) {
@@ -956,6 +975,11 @@ function sourceNote(files, bodies) {
     'fitting MakeHuman\'s points to a better figure\'s surface (`scripts/body/README.md`, with that figure\'s source and licence).',
     '',
     ...moves.GENDERS.map((g) => `- \`scripts/body/moves/${PEOPLE}-${g}.bin\` \`${sha(fs.readFileSync(moves.fileOf(PEOPLE, g)))}\``),
+    '',
+    'Hands, feet, wrists, ankles and arms then take a little of these shapes of MakeHuman\'s (CC0 as well), as much as',
+    '`scripts/body/limbs.json` says, so they have the sizes measured people have:',
+    '',
+    ...Object.entries(LIMBS.files).map(([name, s]) => `- \`targets/${name}.target\` \`${s}\``),
     '',
     '## What was made',
     '',

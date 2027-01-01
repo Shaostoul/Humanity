@@ -76,6 +76,12 @@ the body round them (`scripts/lib/thin-sheet.js`), in every body and in every sl
 neck the WAY from MakeHuman's body to the figure is laid so: it ended too soon there, and stood round the neck as a folded collar, seen for
 the first time in clay. `the_bare_form_is_smooth` reads the chest and the front.
 
+**Hands, feet, wrists and arms are as large as people's** (2027-01-01). Held against 1,986 women and 4,082 men of the US Army's survey of 2012
+at the same height, her feet were 11 % too short, her ankles 15 % and both wrists 13 % too thin, his hands 7 % too long and his upper arms
+25 % too thin. A little of MakeHuman's own shapes mends it (`scripts/body/limbs.json`): hands and feet are within 1 %, wrists and ankles
+within 6 %. Girths of flesh stay below the survey's, because our people are slim and soldiers tensed their arms for the tape. Only the
+figure people have takes them; the two others of Edit look are their makers' own. `node scripts/body/measure.js` reads it again.
+
 **To swap the body:**
 1. A new source: a reader for it in `scripts/body/sources.js` and a row in `fit.js`; then `node scripts/body/fit.js <name>`. Its licence
    first: a dated finding (`docs/reference/findings/`), for a slider's far end as much as for the body itself, and its words in `SHAPE`
@@ -86,7 +92,7 @@ the first time in clay. `the_bare_form_is_smooth` reads the chest and the front.
 3. `PEOPLE` in `scripts/gen-makehuman-body.js`, then make again, in this order: `gen-makehuman-body.js`, `gen-makehuman-look.js` (the
    chest past MakeHuman's largest is worked out on the figure), `gen-suit.js`, `gen-makehuman-skins.js` (the plain part of a skin ends at
    places on the figure; 128 MB, so once, at the end). The other makers' `--check` says whether they change.
-4. Measure again: the sizes (`data/characters/sizes.ron`: what the tape reads, and a chest's far end), the chest's tip without and with
+4. Measure again: the limbs (`scripts/body/measure.js`; what is off is mended in `limbs.json`), the sizes (`data/characters/sizes.ron`: what the tape reads, and a chest's far end), the chest's tip without and with
    its sliders (`thin-sheet.js` lays both plain), folds and thin triangles
    (`fit.js` prints them), cloth off the skin (the tests of `src/engine/animation_look_tests.rs`), the largest person's room.
 5. Hair and hats sit on the head, gloves and boots on hands and feet: these stay ours in every figure, so they need nothing.
@@ -876,6 +882,8 @@ Checked against the code 2026-12-24:
 - Lu and others, The International Skin Spectra Archive (ISSA): a multicultural human skin phenotype and colour spectra
   collection (Scientific Data 12:487, 2025), table 1 and figure 2, CC BY 4.0: https://doi.org/10.1038/s41597-025-04857-5
 - Müller and Chentanez, Wrinkle Meshes (Symposium on Computer Animation, 2010)
+- Gordon and others, 2012 Anthropometric Survey of U.S. Army Personnel (ANSUR II, NATICK/TR-15/007): the means of hands, feet, head and
+  girths: https://www.openlab.psu.edu/ansur2/
 - McIlroy and Maki, Preferred placement of the feet during quiet stance (Clinical Biomechanics, 1997; its abstract):
   17 cm between the heels, 14 degrees between the feet
 - Chris Hecker, My Liner Notes for Spore: https://www.chrishecker.com/My_Liner_Notes_for_Spore

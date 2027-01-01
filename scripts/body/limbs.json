@@ -1,0 +1,41 @@
+{
+ "about": "How much of MakeHuman's own shapes the people's limbs take, so hands, feet, wrists, ankles and arms have the sizes measured people have (docs/design/bodies-from-bones.md). files: each shape with its git blob SHA-1.",
+ "female": {
+  "armslegs/l-foot-scale-incr": 0.34,
+  "armslegs/r-foot-scale-incr": 0.34,
+  "armslegs/l-hand-scale-incr": 0.17,
+  "armslegs/r-hand-scale-incr": 0.17,
+  "measure/measure-wrist-circ-incr": 0.15,
+  "measure/measure-calf-circ-incr": 0.13,
+  "measure/measure-upperarm-circ-incr": 0.06,
+  "armslegs/l-lowerarm-muscle-incr": 0.1,
+  "armslegs/r-lowerarm-muscle-incr": 0.1
+ },
+ "male": {
+  "armslegs/l-foot-scale-incr": 0.1,
+  "armslegs/r-foot-scale-incr": 0.1,
+  "armslegs/l-hand-scale-decr": 0.33,
+  "armslegs/r-hand-scale-decr": 0.33,
+  "measure/measure-wrist-circ-incr": 0.34,
+  "measure/measure-upperarm-circ-incr": 0.16,
+  "armslegs/l-upperarm-muscle-incr": 0.2,
+  "armslegs/r-upperarm-muscle-incr": 0.2,
+  "armslegs/l-lowerarm-muscle-incr": 0.1,
+  "armslegs/r-lowerarm-muscle-incr": 0.1
+ },
+ "files": {
+  "armslegs/l-foot-scale-incr": "57d2fdd5700589f8743d13f08ae591df428405cf",
+  "armslegs/r-foot-scale-incr": "8301f90ae7fb219d4d62810da2829a6a4cad65a3",
+  "armslegs/l-hand-scale-incr": "24782061e8fe3b1ecc46221c766cc0d25b8f1ef3",
+  "armslegs/r-hand-scale-incr": "c58e5039db523f69b820d3ea38315991dac2bb06",
+  "measure/measure-wrist-circ-incr": "1a145bf6d5e033736209fc41c9e19a7feb61f46d",
+  "measure/measure-calf-circ-incr": "02e30bf99cbf7d71ae8a421070f8c6d0599b538c",
+  "measure/measure-upperarm-circ-incr": "ecebf773cd60582350146b3b6d04efce6d25f383",
+  "armslegs/l-lowerarm-muscle-incr": "92a959281fd60f90424d30f415f5f71a17194bce",
+  "armslegs/r-lowerarm-muscle-incr": "444ab994bb2102f26baa867f1588febedea5d1de",
+  "armslegs/l-hand-scale-decr": "d0818dbd1e4877912629c24d31d459fe31112907",
+  "armslegs/r-hand-scale-decr": "c561f29b1d3e4ed6c0fcf2bea07f5c7221f6679d",
+  "armslegs/l-upperarm-muscle-incr": "6d60be62441dddd428523bf1c1f01bb78a237631",
+  "armslegs/r-upperarm-muscle-incr": "3c312e445189d836bf6413903207542955a15ca5"
+ }
+}
