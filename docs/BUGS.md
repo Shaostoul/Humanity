@@ -13570,6 +13570,20 @@ since the rings turn (2026-12-28).
 **Fix**: `HomeFrame::standing_where` asks for the place itself, and `src/engine/effects.rs` and `src/engine/living_lines.rs` use it. Test:
 `home_frame_a_place_on_either_ring_is_put_on_that_ring`.
 
+## BUG-NEW-9: pale copies of a dark number on the wall round it (FIXED 2027-01-01)
+
+**Seen:** in a hall under the homes, beside the painted "18", at least two lighter copies of the digits, and a pale band over the dark stripe at the wall's foot. With the
+glow and the light shafts off they stood out more.
+
+**Cause:** the eye's own opening for what is in the shade (`own_share`, present.wgsl, since 2026-12-26 under lamps too) looks at twelve places round each spot and went
+by the dark ones. A lit wall counts little or nothing there, so one look that met the dark paint decided alone, and the wall was lifted where it did: a
+ring of copies, each as far from the number as one of the looks. Worked out for even walls: up to 27 steps of 255, by day and by night, on any lit thing
+beside a dark one. It is no light kept from frames before. The glow's blurred picture softened it, which is why it was stronger without.
+
+**Fix:** what is darker than the spot itself does not count, and the lift has faded out at 1.2 times where it begins, not at three. On a dark roof a rib and a plate
+stay 1.83 to 1.86 times apart where they were 1.95. Paler paint on a dark wall still leaves darker copies of up to 4 steps, as before. Test, on a graphics card:
+`a_dark_number_has_no_pale_copies_round_it`.
+
 ## BUG-NEW-4: dark islands with hard edges on people's chest and neck (FIXED 2027-01-01, found 2027-01-01)
 
 **Symptom:** aboard, from close by, skin between a neckline and the throat lay in hard-edged dark islands of 1 to 2 cm, with skin far too light for its place

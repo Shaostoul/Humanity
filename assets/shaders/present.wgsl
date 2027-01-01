@@ -270,6 +270,8 @@ const OWN_LOOKS: i32 = 12;
 // So many times brighter or darker than what is round it a thing keeps all of the difference: the lamp in the
 // room is white, and the chair in front of it dark.
 const OWN_APART: f32 = 3.0;
+// From so many times where the dark begins nothing is lifted; the lift fades out from half of it.
+const OWN_LIT: f32 = 1.2;
 
 // The scene's light at a place in the picture: from the glow's own picture where there is one, which is smoother.
 fn own_light(uv: vec2<f32>) -> f32 {
@@ -286,7 +288,7 @@ fn own_share(light: vec3<f32>, veil: f32, uv: vec2<f32>, does: f32) -> f32 {
     let y = dot(light, OWN_WEIGHTS);
     // The most it can be taken for is OWN_APART times itself, or that part of it, so nearly every pixel is done here.
     let closes = params.own.x > 0.0 && y * OWN_APART > params.own.x;
-    let opens = params.dark.x > 0.0 && y < params.dark.x * OWN_APART;
+    let opens = params.dark.x > 0.0 && y < params.dark.x * OWN_LIT;
     if (!closes && !opens) {
         return 1.0;
     }
@@ -307,10 +309,10 @@ fn own_share(light: vec3<f32>, veil: f32, uv: vec2<f32>, does: f32) -> f32 {
         let here = own_light(uv + off * wide) + veil;
         let there = max(here, least);
         let bright = smoothstep(0.5, 1.5, there / begins);
-        // Black space is no thing in the shade: where the first look fell into it the sea was lifted at a stroke, a sharp
-        // circle inside Earth's edge (2026-12-26).
-        let seen = smoothstep(begins / 256.0, begins / 32.0, here);
-        let look = vec2<f32>(log2(there), select((1.0 - bright) * seen, bright, closes));
+        // What is darker than the spot itself does not open it: each look that met a dark number painted on a lit wall printed a pale copy of it
+        // beside it, a ring of them (2027-01-01); and where the first look fell into black space the sea was lifted at a stroke.
+        let paler = 1.0 - smoothstep(0.0, 0.5, log2(max(y, least) / there));
+        let look = vec2<f32>(log2(there), select((1.0 - bright) * paler, bright, closes));
         sum = sum + vec2<f32>(look.x, 1.0) * look.y;
         top = select(top, look, look.x > top.x);
     }
@@ -327,8 +329,7 @@ fn own_share(light: vec3<f32>, veil: f32, uv: vec2<f32>, does: f32) -> f32 {
         let rounded = pow(1.0 + pow(over, 4.0), 0.25 * power);
         return mix(pow(max(over, 1.0), power), rounded, clamp(veil / max(y, 1.0e-9), 0.0, 1.0));
     }
-    // What is bright enough by itself is lifted the less for the dark beside it, and at OWN_APART times that not at all.
-    let dim = 1.0 - smoothstep(1.0, OWN_APART, y / begins);
+    let dim = 1.0 - smoothstep(0.5, OWN_LIT, y / begins);
     return min(pow(max(begins / max(round, least), 1.0), does * dim * (1.0 - params.dark.y)), params.dark.z);
 }
 
