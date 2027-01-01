@@ -48,6 +48,8 @@ pub enum Met {
     Target(u64),
     /// A wall or a shut door. `CreatureGround` holds both as walls.
     Wall,
+    /// The wall between the sides of ring 1 (combat-on-two-rings.md P3).
+    Side,
     Nothing,
 }
 
@@ -71,6 +73,8 @@ pub struct Shot<'a> {
     pub bodies: &'a [Body],
     pub targets: &'a [Target],
     pub ground: Option<&'a CreatureGround>,
+    /// The wall between the sides, when the shot is on the ship.
+    pub wall: Option<&'a crate::combat::wall::SideWall>,
 }
 
 /// The first thing the shot meets.
@@ -100,6 +104,14 @@ pub fn first_hit(shot: &Shot<'_>) -> Hit {
                 if far > 0.0 && far < best_far {
                     best_far = far;
                     best_met = Met::Target(t.id);
+                }
+            }
+        }
+        if let Some(wall) = shot.wall {
+            if let Some(far) = wall.along(shot.muzzle, flies, reach) {
+                if far >= 0.0 && far < best_far {
+                    best_far = far;
+                    best_met = Met::Side;
                 }
             }
         }
