@@ -178,7 +178,7 @@ test('the breadcrumb\'s path is the app\'s, on every page with a website address
   assert.deepStrictEqual(roles('/notes'), ['home humanity', 'parent apps', 'current notes']);
   assert.deepStrictEqual(roles('/pages/notes.html'), ['home humanity', 'parent apps', 'current notes'], 'the page\'s file address is the page');
   assert.deepStrictEqual(roles('/apps'), ['home humanity', 'current apps']);
-  assert.deepStrictEqual(roles('/governance'), ['home humanity', 'current governance'], 'under Home\'s own category, Home is the parent');
+  assert.deepStrictEqual(roles('/votes'), ['home humanity', 'current votes'], 'under Home\'s own category, Home is the parent');
   assert.deepStrictEqual(roles('/dev', '#claude'), ['home humanity', 'parent dev', 'current claude'], 'a Dev part is a page of the Dev row');
   assert.deepStrictEqual(roles('/dev'), ['home humanity', 'current dev']);
   assert.deepStrictEqual(roles('/menu'), ['home humanity', 'current menu'], 'a page outside the rows with words of its own');

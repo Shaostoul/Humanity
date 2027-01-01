@@ -74,7 +74,7 @@ so it always matches the app. (Contributors: `node scripts/gen-every-page.js` af
 | **Humanity** (the category's own page) | The overview: you, your character and the people here, and what HumanityOS is. | Desktop and website | `/humanity` |
 | Mission | Why HumanityOS exists, how it protects you, and how the work is going. | Desktop and website | `/mission` |
 | People | The people on this server, who looks after it, and the people who build HumanityOS. | Desktop and website | `/people` |
-| Governance | Shows Governance: the proposals people put forward, and where you vote on them. | Desktop and website | `/governance` |
+| Votes | What people propose, and where you vote on it. | Desktop and website | `/votes` |
 | Laws | Shows the rules that apply where you live, from the whole Earth down to your town. | Desktop and website | `/laws` |
 | Rules | This server's rules, who moderates it, and how to report a problem or appeal a decision. | Desktop and website | `/rules` |
 | Donate | Shows the ways to support HumanityOS: with money, or with something you made. | Desktop and website | `/donate` |

@@ -624,7 +624,7 @@ bodies with one job, such as the fire district, still set rules there
 The game itself has no laws. Its data holds sixteen law templates, a
 curfew and a building code among them, and civic roles such as a
 sheriff and a judge, meant for settlements one day (`data/governance.ron`),
-but no code in the game reads that file yet. The Governance page, where
+but no code in the game reads that file yet. The Votes page, where
 a group on a server writes down its own rules, is described in [Making
 an Agreement That Holds](making_an_agreement_that_holds.md). And the
 Apps page's Legal category, in its Help part, includes a Legal Aid entry

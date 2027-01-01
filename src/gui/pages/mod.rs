@@ -156,7 +156,7 @@ pub mod fleet_ledger;
 pub mod people;
 /// The People page's Look someone up asks the server through this (BUG-435).
 pub(crate) mod identity_lookup;
-pub mod governance;
+pub mod votes;
 pub mod laws;
 /// The Devlog (2026-12-17, docs/design/navigation.md section 8): every release, one update card each.
 pub mod devlog;

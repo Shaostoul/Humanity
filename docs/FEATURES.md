@@ -63,8 +63,8 @@ W3C-style VCs over the signed-object substrate. 12 indexed schemas. Issuer-auth-
 - API: `/api/v2/proposals`, `/api/v2/proposals/{id}`, `/api/v2/proposals/{id}/tally`, `/api/v2/proposal-types` in `src/relay/api_v2_governance.rs`
 - Types: `data/governance/proposal_types.ron`, served whole by `/api/v2/proposal-types` (GitHub issue 15, 2026-12-17): both apps' New proposal forms list the kinds the server serves, each by its words (`governance.type_<id>`, else the server's own description), its scope its own (no separate Scope choice) and its voting window starting at the kind's default. A kind a server owner adds to the file shows in both forms with no rebuild.
 
-### Native Governance page: live feed + signed voting + proposal form (v0.660)
-The native Governance page went from static instructional text to fully live: background
+### Native Votes page: live feed + signed voting + proposal form (v0.660)
+The native Votes page went from static instructional text to fully live: background
 fetch joins GET /api/v2/proposals with each proposal object's CBOR payload (title/body) and
 its weighted tally; proposals render as expandable rows (OPEN/CLOSED chip, scope, voting
 window, tally bars for yes/no/abstain weights); voting and proposal creation build
@@ -81,8 +81,8 @@ switch. 7 regression tests, including a full round-trip through the real relay s
 a wire-struct deserialization lock. Web voting became real on 2026-07-01 (d70cf340c:
 Dilithium3-signed vote_v1 from the browser, locked byte for byte to the relay by `just vote-kat`),
 and proposing from the web on 2026-09-06 (6966e3bf0).
-- Native: `src/gui/pages/governance.rs` (fetch/build/post/draw + tests), `src/gui/mod.rs` (`governance_*` GuiState fields; `apply_pq_identity` clears per-identity vote tracking)
-- Snapshot: `src/gui/ui_snapshots.rs::snapshot_governance` (state-injected feed render)
+- Native: `src/gui/pages/votes.rs` (fetch/build/post/draw + tests), `src/gui/mod.rs` (`governance_*` GuiState fields; `apply_pq_identity` clears per-identity vote tracking)
+- Snapshot: `src/gui/ui_snapshots.rs::snapshot_votes` (state-injected feed render)
 
 ### Laws (location-aware rules and rights) (v0.496, chips v0.661)
 Nested jurisdiction tree (Humanity -> Earth -> country -> state -> county -> town); pick where you live and see the rules that apply, or open the folders from Earth down. Two kinds: HumanityOS base set (our framework, from the Humanity Accord) and real laws (plain-language summaries with a source, not legal advice). Condense, do not ingest. v0.661: the data file's own `categories` list (loaded since v0.496 but never surfaced) renders as clickable filter chips (Rights, Privacy, Work and money, ...), and the BASE/REAL kind badge is a real bordered chip instead of bare text.

@@ -61,7 +61,7 @@ HumanityOS (native top menu, from data/gui/navigation.json)
 |   |- Organisations     -> Orgs page
 |- Humanity       -> Humanity page (the Mission Dashboard)
 |   |- People            -> People page (2026-12-19: the Directory and the Identity page folded in)
-|   |- Governance        -> Governance page
+|   |- Governance        -> Votes page
 |   |- Laws              -> Laws page
 |   |- Donate            -> Donate page
 |   |  (Mission, Rules, Roadmap and Devlog since 2026-12-17; People since 2026-12-19)
@@ -131,7 +131,7 @@ that opens `/download`), then the Help chapter and How buttons show. The notices
 in this bar: on the website it lives in the chat page's own header.
 
 **The menu file's website addresses**, by category (an item without one is desktop-only or not
-built): Humanity `/humanity` (`/mission`, `/people`, `/governance`, `/laws`, `/rules`, `/donate`,
+built): Humanity `/humanity` (`/mission`, `/people`, `/votes`, `/laws`, `/rules`, `/donate`,
 `/roadmap`, `/devlog`; all on the desktop too since 2026-12-17, People since 2026-12-19); Play `/avatar` (`/inventory` until 2026-12-19, `/play` until 2026-12-20, each gone with no redirect;
 `/your-home`, `/workshop`, `/colony`; Worlds and Servers have no website address yet); Chat `/chat` (`/watch`, `/orgs`); Life `/home` (`/profile`, `/tasks`,
 `/maps`); Stuff `/stuff` (`/files`, `/wallet`, `/market`); Apps `/apps` (`/notes`, `/calendar`,

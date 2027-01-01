@@ -56,6 +56,15 @@ What a person sees:
 Docs: any guide that describes the ship from outside, that says its hull is painted, or that lists the graphics settings; `docs/STATUS.md`.
 Not in it: the petals' power is not counted yet, and nothing in the game opens or folds them.
 
+### 2026-12-31, Governance, the page, is called Votes (branch claude/votes)
+
+The button, the title and the address (/votes) on both apps; /governance leads there until the DPG review ends (a dated comment in
+scripts/nginx/humanity.conf). What keeps its name: the relay's storage and API (proposals, votes, `api_v2_governance.rs`), `data/governance*`, the
+glossary's and the Library's books on governance as a subject.
+- Done in the same change: PAGES.md, FEATURES.md, OVERVIEW.md, the design documents, the skill guides and the help topic.
+- For the Claude Duet: the group `governance` in every language file is `votes` now, its words kept; to translate again: `nav.votes`,
+  `votes.title`, `votes.page_title`, `humanity.nav_votes_hint`, `humanity.shape_rules_hint`, `front_door.dest_decide_hint`, `rules.change_votes`, `rules.change_votes_hint`.
+
 ### 2026-12-31, Server Settings in topics and plain words is joined with what main gained since 12-25 (branch claude/server-settings-2)
 
 The five entries below land together with it. New since they were written:

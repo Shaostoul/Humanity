@@ -433,9 +433,9 @@ pub enum GuiPage {
     /// who looks after it, its member directory, Look someone up (the old Identity page's DID
     /// look-up, moved in) and who builds HumanityOS. Mirrors the web `/people` page.
     People,
-    /// Local + civilization-scope governance: proposals, votes, tally.
-    /// Mirrors the web `/governance` page.
-    Governance,
+    /// This server's and everybody's proposals, the votes on them and how they stand (Governance until 2026-12-31).
+    /// The website's is /votes.
+    Votes,
     /// Location-aware rules + rights, nested Humanity -> locality (v0.496).
     Laws,
     /// The Devlog (2026-12-17, docs/design/navigation.md section 8): every release of HumanityOS,
@@ -703,8 +703,8 @@ pub struct GuiState {
 
     // ── Chat panel resize/lock state ──
 
-    // ── Identity / Governance page state (v0.115.0), and Settings' Recovery lookups ──
-    // ── Governance live data (v0.660) ──
+    // ── Identity / Votes page state (v0.115.0), and Settings' Recovery lookups ──
+    // ── Votes live data (v0.660) ──
     // ── Laws page (v0.496) ──
 
     // v0.197.0: AI Usage page form state removed (page deleted).
@@ -799,13 +799,13 @@ impl GuiState {
                 // connect-to-all pass.
                 self.chat.connections.clear();
                 self.profile.own_profile = Default::default(); // the old identity's copies never go under the new key
-                // Governance vote tracking is PER IDENTITY (adversarial review
+                // Vote tracking is PER IDENTITY (adversarial review
                 // 2026-07-01): a different seed is a different voter DID, so the
                 // previous identity's session votes must not label rows or
                 // suppress vote buttons for this one.
-                self.governance.governance_my_votes.clear();
-                self.governance.governance_vote_rx = None;
-                self.governance.governance_vote_status.clear();
+                self.governance.my_votes.clear();
+                self.governance.vote_rx = None;
+                self.governance.vote_status.clear();
                 let kp = humanity_core::text::prefix(&self.profile.profile_public_key, 16);
                 log::info!("PQ identity applied (Dilithium {kp}…); reconnecting to send its key card");
             }

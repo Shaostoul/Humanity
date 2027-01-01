@@ -117,7 +117,7 @@
     "people": "Tattao",
     "front_door": "Ruangan",
     "front_door_hint": "Ipannaka iti bukod nga umuna a panid daytoy a server.",
-    "governance": "Panagturay",
+    "votes": "Panagturay",
     "language": "Pagsasao",
     "language_hint": "Baliwanna ti pagsasao dagiti balikas ditoy. Nailista ti tunggal pagsasao iti bukodna a nagan.",
     "laws": "Linteg",
@@ -2662,7 +2662,7 @@
       "too_long": "{{seconds}} s ti kaatiddogna, at-atiddog ngem iti mabalin ti mensahe a timek"
     }
   },
-  "governance": {
+  "votes": {
     "title": "Panagturay",
     "page_title": "Panagturay, HumanityOS",
     "subtitle": "Pannakiraman dagiti umili: agsingasing, agsasarita, agbotos.",
@@ -2736,7 +2736,7 @@
     "votes_final": "Final dagiti botos ken saan a mabalin a baliwan.",
     "no_kinds": "Saan pay nga imbaga daytoy a server no ania dagiti kita ti singasing nga awatenna, isu a saan pay a mabalin ti mangaramid iti singasing ditoy.",
     "no_match": "Awan ti singasing a maitutop kadagiti agdama a pinilim.",
-    "web_link": "Isu met laeng daytoy iti web: united-humanity.us/governance",
+    "web_link": "Isu met laeng daytoy iti web: united-humanity.us/votes",
     "kind_scope": "Sakop: {{scope}}",
     "load_failed": "Saan a naikarga dagiti singasing: {{error}}",
     "fetch_worker_exited": "Simmardeng a di nanamnama ti worker a mangala kadagiti singasing.",
@@ -6368,7 +6368,7 @@
       "people": "90068d",
       "front_door": "219edf",
       "front_door_hint": "ea0b43",
-      "governance": "20ce45",
+      "votes": "20ce45",
       "language": "73db01",
       "language_hint": "837259",
       "laws": "0538e5",
@@ -8913,7 +8913,7 @@
         "too_long": "347a58"
       }
     },
-    "governance": {
+    "votes": {
       "title": "20ce45",
       "page_title": "b59c8a",
       "subtitle": "45f1a5",

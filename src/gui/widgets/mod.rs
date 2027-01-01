@@ -1186,7 +1186,7 @@ pub fn custom_slider_capped(
 /// button. The theme keeps it at `bg_card` so those boxes stay flat and dark
 /// like the house `custom_checkbox`, which on the near-black panels made the
 /// rail invisible: an egui slider drew as a lone hollow circle that read as a
-/// radio button (Cloud dev, Governance, Studio, Construction, found in the
+/// radio button (Cloud dev, Votes, Studio, Construction, found in the
 /// 2026-09-27 snapshot review). Scoping the change to the slider is the only
 /// way to fix the rail without restyling 90-odd checkboxes and radios.
 ///

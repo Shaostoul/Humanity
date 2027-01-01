@@ -118,7 +118,7 @@ const CONVERTED: &[GuiPage] = &[
     GuiPage::Donate,
     GuiPage::BugReport,
     GuiPage::Orgs,
-    GuiPage::Governance,
+    GuiPage::Votes,
     GuiPage::Humanity,
     GuiPage::Market,
 ];

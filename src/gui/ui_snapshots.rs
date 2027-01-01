@@ -5000,24 +5000,24 @@ fn snapshot_first_run_what_is_protected() {
 
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_governance() {
-    render_page_png("governance", 1400, 1400, |ctx, theme, state| {
+fn snapshot_votes() {
+    render_page_png("votes", 1400, 1400, |ctx, theme, state| {
         // Inject a representative feed: the page loads live data on a background
         // thread from the connected server, which a snapshot doesn't have, so
         // seed two proposals (one open with a tally, one closed + already voted)
-        // and open the new-proposal form. Setting governance_fetched_for to the
+        // and open the new-proposal form. Setting votes_fetched_for to the
         // current server suppresses the auto-fetch.
-        if state.governance.governance_proposals.is_empty() {
-            use crate::gui::pages::governance::{ProposalView, TallyView};
+        if state.governance.votes_proposals.is_empty() {
+            use crate::gui::pages::votes::{ProposalView, TallyView};
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|d| d.as_millis() as i64)
                 .unwrap_or(0);
             state.servers.server_connected = true;
-            state.governance.governance_fetched_for = state.servers.server_url.trim_end_matches('/').to_string();
-            state.governance.governance_show_propose = true;
-            state.governance.governance_filter_tab = 1; // "All" so the closed one shows too
-            state.governance.governance_proposals = vec![
+            state.governance.votes_fetched_for = state.servers.server_url.trim_end_matches('/').to_string();
+            state.governance.votes_show_propose = true;
+            state.governance.votes_filter_tab = 1; // "All" so the closed one shows too
+            state.governance.votes_proposals = vec![
                 ProposalView {
                     id: "prop_open".to_string(),
                     proposer_did: "did:hum:ExampleProposer".to_string(),
@@ -5061,9 +5061,9 @@ fn snapshot_governance() {
                     }),
                 },
             ];
-            state.governance.governance_my_votes.insert("prop_closed".to_string(), "no".to_string());
+            state.governance.my_votes.insert("prop_closed".to_string(), "no".to_string());
         }
-        crate::gui::pages::governance::draw(ctx, theme, state);
+        crate::gui::pages::votes::draw(ctx, theme, state);
     });
 }
 
@@ -8269,7 +8269,7 @@ fn snapshot_library_things_phone_table() {
 fn snapshot_library_things_phone_entry() {
     library_things("library_things_phone_entry", PHONE_UPRIGHT, true, crate::gui::pages::library::ThingsView::Cards, "thing/plants/garlic", "");
 }
-// snapshot_governance is a hand-written test above (needs injected proposal
+// snapshot_votes is a hand-written test above (needs injected proposal
 // state to show the real feed; the bare macro version rendered an empty page).
 page_snapshot!(snapshot_wallet, "wallet", wallet, 1280, 900);
 
@@ -10103,11 +10103,11 @@ fn snapshot_corners_system() {
     render_page_png("corners_system", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Settings, None));
 }
 
-/// The four corners over Governance on the TV: Society lit, the tint blue.
+/// The four corners over Votes on the TV: Society lit, the tint blue.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_society() {
-    render_page_png("corners_society", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Governance, None));
+    render_page_png("corners_society", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Votes, None));
 }
 
 /// The four corners over the Play hub on the TV: Play lit, the tint green.

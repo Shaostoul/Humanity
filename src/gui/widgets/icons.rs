@@ -619,7 +619,7 @@ pub fn paint_key(painter: &egui::Painter, rect: Rect, color: Color32) {
     painter.line_segment([Pos2::new(c.x + w * 0.35, c.y), Pos2::new(c.x + w * 0.35, c.y + w * 0.15)], stroke);
 }
 
-/// Scroll / document — Governance.
+/// Scroll / document — Votes.
 pub fn paint_scroll(painter: &egui::Painter, rect: Rect, color: Color32) {
     if pictures::paint(painter, rect, color, "journal") {
         return;

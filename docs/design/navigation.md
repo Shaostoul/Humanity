@@ -368,7 +368,7 @@ side content mode". Plainly, **one column**, **two columns** and **three columns
 | **Three columns** | A list, the thing chosen, and its details or members | Chat (the conversations, the messages, the members), Files (the list, the item, its details), How-to (the rail, the list, the how-to), Characters (who, the stage, where), Maps (the bodies, the map, the details), Crafting (the recipes, the recipe, the queue), Studio (the scenes, the preview, the properties) |
 
 - **What changes:** the Humanity and Dev pages go from two columns to one, because their side lists
-  become secondary rows (their items are pages: the website already has `/governance`, `/laws`,
+  become secondary rows (their items are pages: the website already has `/votes`, `/laws`,
   `/donate`, `/bugs` as pages). Profile and Settings keep theirs: those are one page's parts.
 - **One widget each** (`widgets::layout::{one_column, two_columns, three_columns}`, with matching
   CSS classes `.layout-1`, `.layout-2`, `.layout-3`), the columns as shares of the width with a

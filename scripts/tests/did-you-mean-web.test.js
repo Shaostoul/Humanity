@@ -51,7 +51,7 @@ test('the same page written another way opens at once, with its ?part and #part'
 
 test('a typing mistake finds the page that was meant, in the reader\'s language too', () => {
   for (const [asked, page] of [['/donat', '/donate'], ['/libary', '/library'], ['/setings', '/settings'], ['/coloney', '/colony'], ['/lwas', '/laws'],
-    ['/calandar', '/calendar'], ['/roadmpa', '/roadmap'], ['/howto', '/how-to'], ['/how_to', '/how-to'], ['/goverance', '/governance'], ['/musicc', '/music'],
+    ['/calandar', '/calendar'], ['/roadmpa', '/roadmap'], ['/howto', '/how-to'], ['/how_to', '/how-to'], ['/vtoes', '/votes'], ['/musicc', '/music'],
     ['/chta', '/chat'], ['/donwload', '/download'], ['/libary/soap', '/library'], ['/Setings.html', '/settings'], ['/home-plan', '/home']]) {
     assert.strictEqual(near(asked)[0], page, page + ' from ' + asked + ': ' + near(asked));
   }

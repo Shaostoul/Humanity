@@ -14,7 +14,7 @@
     {"path":"/donate","name":"nav.donate","icon":"heart","about":"page_meta.donate"},
     {"path":"/download","name":"nav.download","icon":"download","about":"page_meta.download"},
     {"path":"/files","name":"nav.files","icon":"image","about":"page_meta.files"},
-    {"path":"/governance","name":"nav.governance","icon":"check","about":"governance.meta_description"},
+    {"path":"/votes","name":"nav.votes","icon":"check","about":"votes.meta_description"},
     {"path":"/join","about":"join_page.meta_description"},
     {"path":"/add","about":"page_meta.add"},
     {"path":"/home","name":"realm.home_plans","icon":"home","about":"page_meta.home"},

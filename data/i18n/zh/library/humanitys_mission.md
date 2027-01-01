@@ -136,7 +136,7 @@ HumanityOS 还在早期，我们有意在众人面前建设它。很多功能已
 - 熟悉环境：https://united-humanity.us/tasks
 - 下载应用：https://united-humanity.us/download
 - 资助这项工作：https://united-humanity.us/donate
-- 参与制定规则：https://united-humanity.us/governance
+- 参与制定规则：https://united-humanity.us/votes
 - 它具体能怎样帮到你：请看本图书馆的“有什么帮助”部分，里面有分别写给个人、家庭、公共事务领导者、资助者和合作伙伴的简介。
 
 ---

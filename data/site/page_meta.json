@@ -19,7 +19,7 @@
     { "file": "web/pages/donate.html", "path": "/donate", "description": "page_meta.donate" },
     { "file": "web/pages/download.html", "path": "/download", "description": "page_meta.download" },
     { "file": "web/pages/files.html", "path": "/files", "description": "page_meta.files" },
-    { "file": "web/pages/governance.html", "path": "/governance", "description": "governance.meta_description" },
+    { "file": "web/pages/votes.html", "path": "/votes", "description": "votes.meta_description" },
     { "file": "web/pages/hi.html", "path": "/", "description": "page_meta.hi", "forwards": true },
     { "file": "web/pages/join.html", "path": "/join", "description": "join_page.meta_description" },
     { "file": "web/pages/add.html", "path": "/add", "description": "page_meta.add" },

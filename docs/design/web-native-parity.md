@@ -525,7 +525,7 @@ here and built in rungs, each checked side by side before the next: the app's sn
      the note about the signature, which Submit's hint says; 22 words no page used any more. Kept
      apart: the link to the Humanity Accord after the two lines; the exact closing time, on the row's
      hint; what became of a vote is said on its own row (the app says it above the list). Tests:
-     `scripts/tests/governance-look-web.test.js`, four: one seen red on main at b14c3e8c8, three with
+     `scripts/tests/votes-look-web.test.js`, four: one seen red on main at b14c3e8c8, three with
      the page's rule for each taken out.
    - **Watch, 2026-12-21.** As the app's (`watch.rs`): the page's name and one line; the stream being
      watched, with LIVE, its name and Stop watching over the picture, only while there is one (the
