@@ -52,6 +52,10 @@ pub struct Now {
     pub(super) came: u64,
     /// They joined by waking after a death.
     pub(super) woke: bool,
+    /// They stepped since the world's own book was last brought up to date ([`GameWorld::places_now`](super::GameWorld)).
+    pub(super) stepped: bool,
+    /// Where they were when the building pieces in their view were last looked at.
+    pub(super) looked_from: [f32; 3],
     /// Where the world was last told they are, for their quest.
     pub(in crate::relay) somewhere: Option<Somewhere>,
 }
@@ -123,6 +127,8 @@ impl Walker {
             stretch: None,
             came: 0,
             woke: false,
+            stepped: false,
+            looked_from: at,
             somewhere: None,
         };
         Walker { id, key: key.to_string(), key_id: key_id(key), now: Mutex::new(now), view: Default::default() }
