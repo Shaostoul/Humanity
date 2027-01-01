@@ -139,7 +139,7 @@
             // The mean of European cheeks as measured (see `complexions` below).
             skin: (0.418, 0.244, 0.183),
             hair: (0.22, 0.15, 0.10),
-            eyes: (0.30, 0.45, 0.55),
+            eyes: (0.114, 0.195, 0.238),
             clothes: {
                 "head": Hair,
                 "chest": Rgb(0.15, 0.62, 0.72),
