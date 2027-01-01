@@ -244,7 +244,13 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
     // (What would be thinner than a pixel is a pixel wide or not there, as often as makes up for it: made thinner, thin hairs and the
     // points of all broke up into dashes, seen 2026-12-28.)
     var full_wide = max(strand_draw.hairs.y, pixel) * thick * here * taper;
-    if (full_wide < pixel) {
+    // With smoothing over time a line a pixel wide, which stands for several hairs side by side, lets through what lies behind it: as
+    // much of it as is hair covers, and no more than half where it stands for many. One that strays by itself is hardly there at all.
+    var covers = 1.0;
+    if (taa_hashed()) {
+        covers = mix(0.5, 1.0, seen) * clamp(full_wide / pixel, 0.0, 1.0) * select(1.0, mix(0.35, 1.0, seen), more > 1.5);
+        full_wide = max(full_wide, pixel);
+    } else if (full_wide < pixel) {
         full_wide = select(0.0, pixel, full_wide > pixel * (0.05 + 0.95 * strand_hash(id + 11u)));
     }
     let half_wide = 0.5 * full_wide;
@@ -261,8 +267,10 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
     // Lit as the head is round, square to itself.
     let round_way = faces - runs_to * dot(faces, runs_to);
     out.world_normal = round_way / max(length(round_way), 1.0e-6);
-    out.uv = vec2<f32>(across, down);
-    out.pack = vec2<f32>(select(8.0, 16.0, springs > 0u) + 0.999 * mix(strand_hash(id + 7u), strand_hash(lock_id + 3u), 0.5 * uneven), deep);
+    out.uv = vec2<f32>(covers, down);
+    // (Its own tone: several hairs in one pixel are nearer to the mean of all than one is, by the square root of how many.)
+    let own_tone = 0.5 + (strand_hash(id + 7u) - 0.5) * sqrt(max(seen, 0.02));
+    out.pack = vec2<f32>(select(8.0, 16.0, springs > 0u) + 0.999 * mix(own_tone, strand_hash(lock_id + 3u), 0.5 * uneven), deep);
     out.wind_offset = runs_to;
     return out;
 }
@@ -270,7 +278,10 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
 // The depth alone. While somebody's hair is changing over from strips to single hairs the two share the pixels between
 // them, as two levels of any thing do (80-fragment-shared.wgsl `frag_prologue`), so what is left out there is here too.
 @fragment
-fn fs_strand_depth(@builtin(position) at: vec4<f32>) {
+fn fs_strand_depth(@builtin(position) at: vec4<f32>, @location(2) uv: vec2<f32>, @location(4) @interpolate(flat) pack: vec2<f32>) {
+    // (What it covers of this pixel, each hair at its own turn: two that cross cover more than one. The picture is drawn where this
+    // depth stands, so nothing is left out there.)
+    if (uv.x < 0.999 && fract(taa_hash_threshold(at.xy) + pack.x * 61.7) >= uv.x) { discard; }
     let share = obj_lod_fade();
     if (share > 0.0) {
         if (taa_hashed()) {

@@ -28,7 +28,8 @@
     //                    plain view shows it (zoomed in twice, they come at twice as far)
     //   hair, lashes,
     //   brows            what the hairs of the head are like, the lashes and the brows:
-    //   cover            how much of a strip its hairs cover, side by side: more hairs the nearer one is
+    //   cover            how much of a strip its hairs cover, side by side: more hairs the nearer one is (where one line on the screen
+    //                    stands for many hairs it is half see-through, so twice as many of them are drawn)
     //   thick_mm         a hair's thickness, where a pixel is no wider
     //   locks            how many locks a strip falls into; gather: how far its hairs draw together in them
     //   deep_mm          how far a lock's hairs lie over and under one another; stray_mm: how far each goes its own way
@@ -54,7 +55,7 @@
     //                    thousands of triangles; past that every head has fewer, thicker ones (never fewer brows or lashes)
     single: (
         near_m: 1.6, gone_m: 2.4,
-        hair: (cover: 0.8, thick_mm: 0.09, locks: 3, gather: 0.35, deep_mm: 4, stray_mm: 1.1, loose: (0.07, 4.0), ends: 0.4, point: 0.3, uneven: 0.9),
+        hair: (cover: 1.6, thick_mm: 0.09, locks: 3, gather: 0.35, deep_mm: 4, stray_mm: 1.1, loose: (0.07, 4.0), ends: 0.4, point: 0.3, uneven: 0.9),
         lashes: (cover: 0.6, thick_mm: 0.09, locks: 2, gather: 0.55, deep_mm: 0.3, stray_mm: 0.3, loose: (0, 1), ends: 0.3, point: 0.65, uneven: 0),
         brows: (cover: 1.2, thick_mm: 0.08, locks: 1, gather: 0.05, deep_mm: 0.1, stray_mm: 0.5, loose: (0.1, 2.0), ends: 0.4, point: 0.5, uneven: 0),
         full: [1, 1, 0.6, 0.2, 1, 0.5, 1, 0.6],
