@@ -221,7 +221,8 @@ mod tests {
                     let [a, b, c] = [k[0], k[1], k[2]].map(|i| Vec3::from(v[i as usize].position));
                     let n = Vec3::from(v[k[0] as usize].normal) + Vec3::from(v[k[1] as usize].normal) + Vec3::from(v[k[2] as usize].normal);
                     assert!((b - a).cross(c - a).dot(n) > 0.0, "a face of '{}' looks into it at {a:?}", t.id);
-                    assert!(a.y + up >= 0.0, "'{}' goes into the floor at {a:?}", t.id);
+                    // (The halls' floor lies a centimetre under its zero, and what is painted on it between the two.)
+                    assert!(a.y + up >= -0.01, "'{}' goes into the floor at {a:?}", t.id);
                 }
             }
         }

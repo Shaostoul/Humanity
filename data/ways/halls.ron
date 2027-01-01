@@ -158,8 +158,8 @@
         // A post to charge it at, and one beside it for the hose and the foam.
         (of: "white", on: [Hall], x: (Fore(0.4), Fore(0.75)), y: (0.0, 1.5), z: At(26.7, 27.3), only: Some(ForeHome), stops: true),
         (of: "green", on: [Hall], x: (Fore(0.75), Fore(0.77)), y: (1.05, 1.35), z: At(26.8, 27.2), only: Some(ForeHome)),
-        (of: "white", on: [Hall], x: (Aft(8.6), Aft(8.25)), y: (0.0, 1.5), z: At(26.7, 27.3), only: Some(AftHome), stops: true),
-        (of: "green", on: [Hall], x: (Aft(8.62), Aft(8.6)), y: (1.05, 1.35), z: At(26.8, 27.2), only: Some(AftHome)),
+        (of: "white", on: [Hall], x: (Aft(8.2), Aft(7.85)), y: (0.0, 1.5), z: At(26.7, 27.3), only: Some(AftHome), stops: true),
+        (of: "green", on: [Hall], x: (Aft(8.22), Aft(8.2)), y: (1.05, 1.35), z: At(26.8, 27.2), only: Some(AftHome)),
         (of: "red", on: [Hall], x: (Fore(0.0), Fore(0.3)), y: (0.7, 1.7), z: At(33.4, 34.2)),
         (of: "red", on: [Hall], x: (Aft(0.28), Aft(0.0)), y: (0.7, 1.7), z: At(33.4, 34.2)),
         (of: "white", on: [Hall], x: (Fore(0.3), Fore(0.31)), y: (1.1, 1.5), z: At(33.55, 34.05)),

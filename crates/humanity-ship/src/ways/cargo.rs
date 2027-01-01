@@ -124,6 +124,8 @@ pub struct Work {
     pub gives: Vec3,
     /// When it is back in the aisle after the last of them.
     pub over_s: f64,
+    /// Where the moves counted so far leave its forks: round, up, out.
+    plan: (f32, f32, f32),
 }
 
 impl Work {
@@ -357,7 +359,7 @@ impl Store {
         let (takes, gives) = self.hands_at(beat, asks(beat));
         let (into, out) = (places[self.place(beat, places.len())], places[self.place(beat - self.kept(places.len()), places.len())]);
         let goes_out = beat - self.kept(places.len());
-        let mut w = Work { beat, t: left, z: was.z, y: was.y, reach: 0.0, load: None, done: [0.0; 4], takes, gives, over_s: 0.0 };
+        let mut w = Work { beat, t: left, z: was.z, y: was.y, reach: 0.0, load: None, done: [0.0; 4], takes, gives, over_s: 0.0, plan: (was.z, was.y, 0.0) };
         for (n, (spot, lifts, number)) in [(takes, true, beat), (into, false, beat), (out, true, goes_out), (gives, false, goes_out)].into_iter().enumerate() {
             self.fetch(&mut w, n, spot, lifts.then_some(number), &mut left);
         }
@@ -389,7 +391,9 @@ impl Store {
     /// The forks on their way to `to` (round, up, out), all at once, for `left` seconds or until they are there.
     fn go(&self, w: &mut Work, to: (f32, f32, f32), left: &mut f64) {
         let m = &self.machine;
-        let way = [(f64::from(to.0 - w.z), m.runs), (f64::from(to.1 - w.y), m.lifts), (f64::from(to.2 - w.reach), m.reaches)];
+        // (From where the last move leaves them, not from where they are: this one may be long after `left`.)
+        let from = std::mem::replace(&mut w.plan, to);
+        let way = [(f64::from(to.0 - from.0), m.runs), (f64::from(to.1 - from.1), m.lifts), (f64::from(to.2 - from.2), m.reaches)];
         let long = way.iter().map(|(d, p)| pace(*p).hop_s(d.abs())).fold(0.0, f64::max);
         w.over_s += long;
         if *left >= long {

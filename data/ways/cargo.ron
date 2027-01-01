@@ -24,7 +24,7 @@
 (
     plate: 4,
     enter: (2.0, 48.6),
-    dock: (12.5, 35.0),
+    dock: (12.35, 35.0),
     dock_store: "crates",
     stands: "cargo_hall",
     stops: [
@@ -54,7 +54,7 @@
             every_s: 72.0,
             things: ["crate"],
             stored: {"crate": "crate_stored"},
-            machine: (frame: "crane", carriage: "crane_carriage", forks: "crane_forks", runs: (3.0, 0.9), lifts: (1.2, 0.8), reaches: (0.7, 1.0)),
+            machine: (frame: "crane", carriage: "crane_carriage", forks: "crane_forks", runs: (3.2, 1.4), lifts: (1.3, 1.0), reaches: (0.8, 1.2)),
             hands: Belts(takes: (15.0, 0.8, 15.2), from_x: 19.4, gives: (12.6, 0.8, 14.2), to_x: 8.6, speed_m_s: 0.35),
             posts: "steel",
             boards: "zinc",
