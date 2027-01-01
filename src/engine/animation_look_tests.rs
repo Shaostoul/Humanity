@@ -1397,6 +1397,8 @@ fn nobody_is_seen_through_at_a_collar_a_sleeve_or_a_hem() {
 /// 5 cm from the top's own edges (nearer than that the trousers are drawn on under it, and a hem goes in and out of a thigh that bends; a coat's
 /// front is moved by both legs, and the leading thigh comes out at its hem: 26 measured). An open jacket leaves 10 beside its front in a crouch.
 /// And nobody is seen through at the top's hem for it, from twelve sides. The red arm, covers off: 187 of khakis through a woman's T-shirt.
+/// NOR THE SPACE SUIT, under a top with trousers and under one worn with none: it lies in the hollow of the armpit, where no cloth lies over it,
+/// and came out of the shirts there as the arms went down: 33 with the outfit's list of what it hides not asked, 66 of a T-shirt worn alone.
 #[test]
 fn no_trousers_come_through_a_top() {
     const REACH: f32 = 0.03;
@@ -1408,8 +1410,14 @@ fn no_trousers_come_through_a_top() {
     ] {
         let bi = body_index(&lib, choice);
         let b = &lib.bodies[bi];
-        for (top, lower) in tops.iter().flat_map(|t| lowers.iter().map(move |l| (*t, *l))) {
-            let worn = garments(&lib, &["skinsuit", top, lower, "shoes01"]);
+        // What is worn over what, and which of it is asked for.
+        let trousers = tops.iter().flat_map(|t| lowers.iter().map(move |l| (vec!["skinsuit", *t, *l, "shoes01"], *l)));
+        let suit = tops.iter().map(|t| (vec!["skinsuit", *t, lowers[0], "shoes01"], "skinsuit"));
+        let alone = tops.iter().filter(|t| t.ends_with(":top")).map(|t| (vec!["skinsuit", *t, "shoes01"], "skinsuit"));
+        for (ids, asked) in trousers.chain(suit).chain(alone) {
+            let (worn, top) = (garments(&lib, &ids), ids[1]);
+            let lower = ids[2..].join(" and ");
+            let asked_for = worn[ids.iter().position(|i| *i == asked).unwrap()];
             let (mut read, mut beside) = ([[0.0_f32; 5]; 2], [0.0_f32; 5]);
             let mut through = 0.0;
             for (arm, covers) in [true, false].into_iter().enumerate() {
@@ -1418,23 +1426,19 @@ fn no_trousers_come_through_a_top() {
                 if covers {
                     through = seen_through(&m.model.primitives.iter().flat_map(|p| p.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| Vec3::from(p.vertices[t[k] as usize].position)))).collect::<Vec<_>>());
                 }
-                for (k, (clip, t)) in [("", 0.0), ("walk", 0.3), ("walk", 0.8), ("crouch_walk", 0.4), ("sit_idle", 1.0)].into_iter().enumerate() {
-                    let drawn: Vec<Vec<Vec3>> = if clip.is_empty() {
-                        m.model.primitives.iter().map(|p| p.vertices.iter().map(|v| Vec3::from(v.position)).collect()).collect()
-                    } else {
-                        let (mut pose, mut model, mut rows) = (Pose::default(), Vec::new(), Vec::new());
-                        b.clips.get(b.clips.index(clip).unwrap()).sample(&pb.skeleton, t, &mut pose);
-                        humanity_animation::retarget::apply_twists(&pb.skeleton, &lib.humanoid, &mut pose);
-                        pose::model_matrices(&pb.skeleton, &pose, &mut model);
-                        pose::palette_rows(&pb.skeleton, &model, &mut rows);
-                        skin_all(&pb.model, &rows, &Mat4::IDENTITY)
-                    };
+                for (k, (clip, t)) in [("stand", 0.5), ("walk", 0.3), ("walk", 0.8), ("crouch_walk", 0.4), ("sit_idle", 1.0)].into_iter().enumerate() {
+                    let (mut pose, mut model, mut rows) = (Pose::default(), Vec::new(), Vec::new());
+                    b.clips.get(b.clips.index(clip).unwrap()).sample(&pb.skeleton, t, &mut pose);
+                    humanity_animation::retarget::apply_twists(&pb.skeleton, &lib.humanoid, &mut pose);
+                    pose::model_matrices(&pb.skeleton, &pose, &mut model);
+                    pose::palette_rows(&pb.skeleton, &model, &mut rows);
+                    let drawn = skin_all(&pb.model, &rows, &Mat4::IDENTITY);
                     let of = |g: usize| -> Vec<[Vec3; 3]> {
                         let parts = m.parts.iter().zip(&m.model.primitives).zip(&drawn).filter(|((p, _), _)| matches!(p, Part::Garment(x) | Part::Legs(x) if *x == g));
                         parts.flat_map(|((_, p), at)| p.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| at[t[k] as usize])).collect::<Vec<_>>()).collect()
                     };
-                    let (over, under) = (of(worn[1]), of(worn[2]));
-                    assert!(!over.is_empty() && !under.is_empty(), "{choice}: {top} and {lower} are drawn");
+                    let (over, under) = (of(worn[1]), of(asked_for));
+                    assert!(!over.is_empty() && !under.is_empty(), "{choice}: {top} and {asked} are drawn");
                     let mut grid: std::collections::HashMap<[i32; 3], Vec<usize>> = Default::default();
                     for (ti, t) in over.iter().enumerate() {
                         let mut keys = t.map(|p| (p / REACH).floor().as_ivec3().to_array()).to_vec();
@@ -1479,16 +1483,21 @@ fn no_trousers_come_through_a_top() {
                         }
                     }
                     if debug() && covers && read[arm][k] > 0.0 {
-                        eprintln!("  {choice} {top} over {lower} {clip}@{t}: worst {:.1} mm at {at:.2}", worst * 1000.0);
+                        eprintln!("  {choice} {asked} under {top} with {lower} {clip}@{t}: worst {:.1} mm at {at:.2}", worst * 1000.0);
                     }
                 }
             }
             if debug() {
-                eprintln!("{choice} {top} over {lower}: cm2 of it through the top {:.1?}, covers off {:.1?}, beside its edges {beside:.1?}; seen through {through:.1} cm2", read[0], read[1]);
+                eprintln!("{choice} {asked} under {top} with {lower}: cm2 of it through the top {:.1?}, covers off {:.1?}, beside its edges {beside:.1?}; seen through {through:.1} cm2", read[0], read[1]);
             }
-            let limits = if top == "lab_coat" { [2.0, 2.0, 35.0, 2.0, 2.0] } else { [2.0, 2.0, 2.0, 15.0, 15.0] };
+            // (An overshirt worn open and alone: 7 of the suit beside its front, at the armpit, in a stride.)
+            let limits = match (top, ids.len()) {
+                ("lab_coat", _) => [2.0, 2.0, 35.0, 2.0, 2.0],
+                (_, 3) => [2.0, 10.0, 10.0, 15.0, 15.0],
+                _ => [2.0, 2.0, 2.0, 15.0, 15.0],
+            };
             if read[0].iter().zip(limits).any(|(is, most)| *is > most) || through > 12.0 {
-                fails.push(format!("{choice} {top} over {lower}: {:.1?} cm2 of it through the top, seen through {through:.1} cm2", read[0]));
+                fails.push(format!("{choice} {asked} under {top} with {lower}: {:.1?} cm2 of it through the top, seen through {through:.1} cm2", read[0]));
             }
             (red, pairs) = (red + read[1].iter().sum::<f32>(), pairs + 1);
         }
