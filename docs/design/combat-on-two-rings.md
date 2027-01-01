@@ -1,6 +1,6 @@
 # Combat on two rings: a range on the front ring, a fight on the back ring
 
-<!-- planned files: data/combat/places.ron data/combat/shots.ron data/combat/targets.ron -->
+<!-- planned files: data/combat/shots.ron data/combat/targets.ron -->
 
 The plan for shooting, blasts and fighting aboard the mothership, as the operator decided it in December
 2026, cut into pieces that each fit one pull request. What is built is in

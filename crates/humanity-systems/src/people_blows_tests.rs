@@ -52,7 +52,7 @@ impl Yard {
 
 /// Somebody up and about, and not at a home.
 fn up(who: Who, feet: Vec3) -> Stands {
-    Stands { who, feet, out: false, home: false }
+    Stands { who, feet, out: false, home: false, hurt_here: true }
 }
 
 fn axe() -> Option<With> {
