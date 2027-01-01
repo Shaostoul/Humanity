@@ -1,7 +1,8 @@
-//! Knocking at a home, the engine's half (docs/design/who-may-come-in.md, section 3): the gate before the player, the E
-//! press there, and the messages. What the two people read is gui/home_door.rs; the server's half is
+//! Knocking at a home, the engine's half (docs/design/who-may-come-in.md, section 3): the gate or the house before the player, the E
+//! press there, and the messages. And what the server is told of where my own house stands (section 4). What the two people read is gui/home_door.rs; the server's half is
 //! src/relay/handlers/home_knocks.rs.
 
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use glam::{Vec2, Vec3};
@@ -9,7 +10,8 @@ use humanity_core::i18n::{t, tf};
 use humanity_core::input::bindings::{pretty_key_name, GameAction};
 use humanity_core::person::Person;
 use humanity_ship::ship_structure::ShipStructure;
-use humanity_ship::starts::{IN_MY_HOME, KNOCK, LET_IN, SHOW_OUT};
+use humanity_ship::indoors::Indoors;
+use humanity_ship::starts::{HOUSE, IN_MY_HOME, KNOCK, LET_IN, SHOW_OUT};
 use serde_json::{json, Value};
 
 use crate::engine::household::now_s;
@@ -27,18 +29,24 @@ const LOOK_EVERY: Duration = Duration::from_millis(250);
 /// Who is in my home is looked for this often.
 const HOME_EVERY: Duration = Duration::from_secs(2);
 
-/// The home whose gate somebody stands at (`at`, ship metres) and looks through (`looks`), when it is not open to them: its plot.
+/// The home whose gate somebody stands at (`at`, ship metres) and looks through (`looks`), or in whose garden they stand before the house
+/// and look at it, when it is not open to them: its plot.
 fn gate_before(ship: &ShipStructure, household: &Household, at: Vec3, looks: Vec3) -> Option<String> {
     let far = |p: &humanity_ship::ship_structure::Plot| ship.off_plot(p, (at.x, at.z));
-    let near = ship.plots.iter().map(|p| (far(p), p)).filter(|(d, _)| *d > 0.0 && *d < REACH_M * REACH_M);
-    let (_, plot) = near.min_by(|a, b| a.0.total_cmp(&b.0))?;
+    let near = ship.plots.iter().map(|p| (far(p), p)).filter(|(d, _)| *d < REACH_M * REACH_M);
+    let (off, plot) = near.min_by(|a, b| a.0.total_cmp(&b.0))?;
     let shared = humanity_ship::ring_plots::shared_cell_plot(&plot.id).is_some();
     if shared || household.my_plot.as_ref() == Some(&plot.id) || household.walkable.contains(&plot.id) {
         return None;
     }
-    // From the street to the home's own edge, which is where its fence has the gate.
-    let walk = ship.plot_door_tube(plot, None).ok()?;
     let flat = |v: Vec3| Vec2::new(v.x, v.z);
+    if off == 0.0 {
+        let ahead = flat(at) + flat(looks).normalize_or_zero() * REACH_M;
+        let off_house = |p: Vec2| humanity_ship::neighbours::off_house(ship, &plot.id, (p.x, p.y));
+        return (off_house(flat(at))? > 0.0 && off_house(ahead)? == 0.0).then(|| plot.id.clone());
+    }
+    // From the street to the home's own edge, which is where its gate is.
+    let walk = ship.plot_door_tube(plot, None).ok()?;
     let to_gate = humanity_core::round_the_ring::counted_near(at, walk.end_from, ship.floor.map(|f| f.round_m() as f32)) - walk.end_from;
     let inward = flat(walk.end_from - walk.end_to).normalize_or_zero();
     (flat(to_gate).length() < REACH_M && flat(looks).normalize_or_zero().dot(inward) > FACING).then(|| plot.id.clone())
@@ -54,6 +62,7 @@ pub(crate) fn frame(state: &mut EngineState) {
     after(&mut state.gui_state, now);
     if state.gui_state.homes.door.home_looked.is_none_or(|at| now.duration_since(at) >= HOME_EVERY) {
         state.gui_state.homes.door.home_looked = Some(now);
+        say_where_my_house_stands(&mut state.gui_state);
         let (blocked, guests): (Vec<_>, Vec<_>) = in_my_home(&state.game_world.world, &state.gui_state).into_iter().partition(|p| crate::engine::block::is_blocked_person(&state.gui_state, p));
         for p in blocked {
             let _ = crate::engine::household::show_out(&state.gui_state, &p.who, true);
@@ -84,12 +93,37 @@ pub(super) fn my_home(gs: &GuiState) -> Option<(&humanity_ship::ship_structure::
     Some((ship, ship.plots.iter().find(|p| p.id == *mine)?))
 }
 
-/// Whom I see in my home. Whoever of them I blocked is shown out, and nobody is told that I blocked them, the server
+/// The server hears where my house stands on my plot, when it has not yet or that changed: the garden round it is for everybody to walk
+/// through, and no step into the house is taken from whoever was not let in (src/relay/handlers/home_houses.rs).
+fn say_where_my_house_stands(gs: &mut GuiState) {
+    let rev = gs.build.ship_rev;
+    let Some(plot) = gs.homes.my_home_stands().map(str::to_string) else {
+        gs.homes.door.house = None;
+        return;
+    };
+    if gs.homes.door.house.as_ref().is_none_or(|(of, _)| *of != rev) {
+        let home = gs.build.ship_structure.as_ref().and_then(|ship| ship.zones.iter().find(|z| z.id == humanity_ship::ship_structure::HOME_ZONE_ID));
+        gs.homes.door.house = home.map(|z| (rev, Arc::new(Indoors::of(&z.body))));
+    }
+    let Some((_, house)) = gs.homes.door.house.clone() else { return };
+    // Said again after a move too, for the server forgets it with the old plot (relay/storage/home_guests.rs).
+    let tell = Some((plot, house));
+    if gs.homes.door.house_told != tell {
+        send(gs, json!({ "type": HOUSE, "boxes": tell.as_ref().map(|(_, house)| house.boxes()) }));
+        gs.homes.door.house_told = tell;
+    }
+}
+
+/// Whom I see in my home, in the house: the garden is for everybody to walk through. Whoever of them I blocked is shown out, and nobody is told that I blocked them, the server
 /// neither: it hears that I show this one out, and only when they are there. The rest are counted, for me alone.
 fn in_my_home(world: &hecs::World, gs: &GuiState) -> Vec<Person> {
-    let Some((ship, plot)) = my_home(gs) else { return Vec::new() };
+    let (Some((ship, plot)), Some((_, house))) = (my_home(gs), gs.homes.door.house.as_ref()) else { return Vec::new() };
+    let (o, middle) = (Vec3::from(plot.origin), Vec3::from(plot.origin) + Vec3::from(plot.size) * 0.5);
     let mut there = world.query::<&RemotePlayer>();
-    let there = there.iter().filter(|p| ship.off_plot(plot, (p.target_position.x, p.target_position.z)) == 0.0);
+    let there = there.iter().filter(|p| {
+        let at = humanity_core::round_the_ring::counted_near(p.target_position, middle, ship.round_m()) - o;
+        house.holds(at.x, at.z)
+    });
     there.map(|p| p.person.clone()).filter(|p| !p.who.is_empty()).collect()
 }
 

@@ -283,6 +283,8 @@ pub const HOME_GUESTS: &str = "game_home_guests";
 /// To everybody in the shared world: which homes everybody may now come into (`open`) and may no longer (`shut`),
 /// by their plots. The welcome's `open_homes` has them all.
 pub const OPEN_HOMES: &str = "game_open_homes";
+/// "Here the house stands on my plot" (`boxes`: x0, z0, x1, z1 in metres from the plot's corner, indoors.rs). Everything else there is garden.
+pub const HOUSE: &str = "game_house";
 /// "Which of my friends' homes may I come into?" (`passes`: whose `key`, and the `pass` they gave the asker), and its
 /// answer (`asked`, the serial numbers of the passes it is about; `homes`, a `serial` and a `plot` each).
 pub const FRIENDS_HOMES: &str = "game_friends_homes";

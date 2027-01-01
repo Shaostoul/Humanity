@@ -247,6 +247,40 @@ pub(crate) fn open_stretches(body: &HomeStructure, org: (f32, f32, f32), ei: usi
     out
 }
 
+/// Where a person steps across from one body to another beside it on the same deck (`OpenSpan`), each standing at its corner: what
+/// both are open over of the face they share, as a cut in the one's edge and in the other's, from the one's own floor to the lower
+/// roof. Nothing where they do not touch.
+pub(crate) fn steps_across((a, o): (&HomeStructure, (f32, f32, f32)), (b, oo): (&HomeStructure, (f32, f32, f32))) -> Vec<(ShellCut, ShellCut)> {
+    const E: f32 = 1e-3;
+    let (w, d, ow, od) = (a.width, a.depth, b.width, b.depth);
+    // Most bodies are nowhere near each other, whatever plane their edges lie in.
+    if (oo.1 - o.1).abs() > crate::wall_collision::STEP_UP_M + E || oo.0 > o.0 + w + E || oo.0 + ow < o.0 - E || oo.2 > o.2 + d + E || oo.2 + od < o.2 - E {
+        return Vec::new();
+    }
+    // This one's edge and the other's facing edge, when they lie in one plane.
+    let facing = [
+        (0usize, 2usize, (o.2 - (oo.2 + od)).abs() < E),
+        (2, 0, (o.2 + d - oo.2).abs() < E),
+        (1, 3, (o.0 + w - oo.0).abs() < E),
+        (3, 1, (o.0 - (oo.0 + ow)).abs() < E),
+    ];
+    let roof = (o.1 + a.height).min(oo.1 + b.height);
+    let mut out = Vec::new();
+    for (ei, ej, _) in facing.into_iter().filter(|f| f.2) {
+        let theirs = open_stretches(b, oo, ej);
+        for (a0, a1) in open_stretches(a, o, ei) {
+            for &(b0, b1) in &theirs {
+                let (lo, hi) = (a0.max(b0), a1.min(b1));
+                if hi - lo > E {
+                    let cut = |edge, size, org: (f32, f32, f32)| ShellCut { edge, at: along_edge(edge, size, org, lo, hi), width: hi - lo, base: 0.0, height: roof - org.1 };
+                    out.push((cut(ei, (w, d), o), cut(ej, (ow, od), oo)));
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Where the world stretch `lo`..`hi` starts along edge `ei` of a `w` x `d` body at `org`, in the
 /// edge's own winding (`ShellCut::at`).
 fn along_edge(ei: usize, (w, d): (f32, f32), org: (f32, f32, f32), lo: f32, hi: f32) -> f32 {
@@ -1016,6 +1050,8 @@ pub struct ShipPlots {
     nearest_first: Vec<usize>,
     /// `ShipStructure::rings`.
     pub rings: Vec<crate::home_cells::RingMap>,
+    /// Where the house stands on each of `plots` (`indoors`). Empty for a ship built by hand without its rows (`of_ship`).
+    houses: Vec<Option<&'static crate::indoors::Indoors>>,
 }
 
 impl ShipPlots {
@@ -1032,8 +1068,10 @@ impl ShipPlots {
     /// Read what the ship's machine rows say, data/machines/ship.ron under `data_dir`, disk first, else the
     /// copy built into the exe (`MachineHome::load_ship`), so a throwaway relay has the same: the ship's own
     /// respawners (`wake`), none when the rows do not load (a waking player then arrives at their door, a guest
-    /// in the Commons), and where newcomers find room to stand (`arrivals`).
+    /// in the Commons), and where newcomers find room to stand (`arrivals`). And which home is dealt to each plot, for where its
+    /// house stands (`indoors`).
     pub fn read_rows(&mut self, ship: &ShipStructure, data_dir: &Path) {
+        self.houses = self.dealt_houses(data_dir);
         let rows = crate::machines::MachineHome::load_ship(data_dir);
         if let Some(rows) = &rows {
             self.wake = crate::respawners::ship_wake(ship, rows);
@@ -1045,6 +1083,22 @@ impl ShipPlots {
             }
             Err(e) => log::error!("newcomers all arrive at one point, since the rule for it did not load: {e}"),
         }
+    }
+
+    /// The house of the home dealt to each plot, as everybody sees it there (`neighbours::neighbour_view`). None for a park's.
+    fn dealt_houses(&self, data_dir: &Path) -> Vec<Option<&'static crate::indoors::Indoors>> {
+        let home = |p: &PlotArrival| crate::ring_plots::shared_cell_plot(&p.id).is_none();
+        let looks = crate::home_variety::looks_of_plots(data_dir, &self.ship_id, self.plots.iter().filter(|p| home(p)).map(|p| (p.id.as_str(), p.kind.as_str())));
+        let house = |p: &PlotArrival| {
+            let (id, _) = crate::home_variety::design_of(&p.kind, looks.get(&p.id))?;
+            Some(&crate::indoors::ShippedHouse::on(id, p.turned)?.indoors)
+        };
+        self.plots.iter().map(|p| house(p).filter(|_| home(p))).collect()
+    }
+
+    /// Where the house stands on the plot that is number `i` of `plots`. None where that is not known.
+    pub fn indoors(&self, i: usize) -> Option<&'static crate::indoors::Indoors> {
+        *self.houses.get(i)?
     }
 
     /// Where the relay stands a player waking at the ship's respawner `place` (a zone id), who
@@ -1897,59 +1951,34 @@ impl ShipStructure {
 
     /// `open_span_joins`, for whoever asks it of every room (`ZoneIndex`).
     pub fn open_span_joins_by(&self, at: &Zones, zi: usize) -> Vec<(usize, ShellCut)> {
-        const E: f32 = 1e-3;
         let Some(z) = self.zones.get(zi) else { return Vec::new() };
         if z.body.open_shell.is_empty() || self.is_away_home(zi) {
             return Vec::new();
         }
         let (o, w, d) = (z.origin, z.body.width, z.body.depth);
         let mut out = Vec::new();
-        // Half way round a ring its numbers start again (`Floor::nearest_z`), at a plate's edge no more than one plate from there: a
-        // zone beside that line touches those on its other side too, whose z is the whole way round less.
-        let round = self.round_m().filter(|r| (o.2 + d).max(-o.2) > r / 2.0 - LINE_REACH_M);
-        let beside: Vec<(usize, f32)> = [Some(0.0), round.map(|r| r.copysign(o.2))]
-            .into_iter()
-            .flatten()
-            .flat_map(|less| at.near([o.0, o.2 - less, o.0 + w, o.2 + d - less]).into_iter().map(move |zj| (zj, less)))
-            .collect();
-        for (zj, less) in beside {
+        for (zj, less) in self.zones_beside(at, o, (w, d)) {
             let other = &self.zones[zj];
-            if zj == zi || other.body.open_shell.is_empty() || self.is_away_home(zj) || (other.origin.1 - o.1).abs() > crate::wall_collision::STEP_UP_M + E {
+            if zj == zi || other.body.open_shell.is_empty() || self.is_away_home(zj) {
                 continue;
             }
-            let (oo, ow, od) = ((other.origin.0, other.origin.1, other.origin.2 + less), other.body.width, other.body.depth);
-            // Most zones are nowhere near this one, whatever plane their edges lie in.
-            if oo.0 > o.0 + w + E || oo.0 + ow < o.0 - E || oo.2 > o.2 + d + E || oo.2 + od < o.2 - E {
-                continue;
-            }
-            // This zone's edge and the other's facing edge, when they lie in one plane.
-            let facing = [
-                (0usize, 2usize, (o.2 - (oo.2 + od)).abs() < E),
-                (2, 0, (o.2 + d - oo.2).abs() < E),
-                (1, 3, (o.0 + w - oo.0).abs() < E),
-                (3, 1, (o.0 - (oo.0 + ow)).abs() < E),
-            ];
-            // From this zone's floor to the lower of the two roofs, whichever floor is higher.
-            let height = (o.1 + z.body.height).min(oo.1 + other.body.height) - o.1;
-            for (ei, ej, touching) in facing {
-                if !touching {
-                    continue;
-                }
-                let mine = open_stretches(&z.body, o, ei);
-                let theirs = open_stretches(&other.body, oo, ej);
-                for &(a0, a1) in &mine {
-                    for &(b0, b1) in &theirs {
-                        let (lo, hi) = (a0.max(b0), a1.min(b1));
-                        if hi - lo <= E {
-                            continue;
-                        }
-                        let at = along_edge(ei, (w, d), o, lo, hi);
-                        out.push((zj, ShellCut { edge: ei, at, width: hi - lo, base: 0.0, height }));
-                    }
-                }
-            }
+            let oo = (other.origin.0, other.origin.1, other.origin.2 + less);
+            out.extend(steps_across((&z.body, o), (&other.body, oo)).into_iter().map(|(mine, _)| (zj, mine)));
         }
         out
+    }
+
+    /// How much less the z of what stands beside `o`, `d` metres deep, may be than it is counted from there: 0, and near the line half way
+    /// round a ring, where its numbers start again (`Floor::nearest_z`; at a plate's edge no more than one plate from there), the whole
+    /// way round too.
+    pub(crate) fn round_less(&self, o: (f32, f32, f32), d: f32) -> impl Iterator<Item = f32> {
+        let round = self.round_m().filter(|r| (o.2 + d).max(-o.2) > r / 2.0 - LINE_REACH_M);
+        [Some(0.0), round.map(|r| r.copysign(o.2))].into_iter().flatten()
+    }
+
+    /// The zones at or beside the box at `o`, `size` metres (x, z), each with `round_less`.
+    pub(crate) fn zones_beside(&self, at: &Zones, o: (f32, f32, f32), (w, d): (f32, f32)) -> Vec<(usize, f32)> {
+        self.round_less(o, d).flat_map(|less| at.near([o.0, o.2 - less, o.0 + w, o.2 + d - less]).into_iter().map(move |zj| (zj, less))).collect()
     }
 
     /// Every corridor door-mouth plane in world space (corridor door panels, v0.795): both tube
@@ -2531,11 +2560,18 @@ impl ShipStructure {
         self.home_plot().into_iter().chain(self.standing_neighbours()).collect()
     }
 
-    /// The plots this player walks onto besides their own: the open ones (`open`, a household
-    /// permit's) and every park and commons (`ring_plots::shared_cell_plot`), which is everyone's.
-    pub fn plots_walked_onto(&self) -> std::collections::BTreeSet<String> {
+    /// The plots besides their own whose houses let this player in: the open ones (`open`, a household permit's) and every park and
+    /// commons (`ring_plots::shared_cell_plot`), which is everyone's.
+    pub fn plots_open_to_me(&self) -> std::collections::BTreeSet<String> {
         let shared = self.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some());
         self.open.plots.iter().cloned().chain(shared.map(|p| p.id.clone())).collect()
+    }
+
+    /// The plots this player walks onto besides their own: those (`plots_open_to_me`), and every home that stands as itself
+    /// (`standing_neighbours`), whose garden is for everybody to walk through (docs/design/who-may-come-in.md, section 4). A home
+    /// farther off is a copy, and stands by the time anybody is there.
+    pub fn plots_walked_onto(&self) -> std::collections::BTreeSet<String> {
+        self.plots_open_to_me().into_iter().chain(self.standing_neighbours().into_iter().map(|p| p.id.clone())).collect()
     }
 
     /// TESTS ONLY: this ship with a wall along every zone's open edges, so every front walk is a tube
@@ -2939,9 +2975,9 @@ impl ShipStructure {
             fences: Vec::new(),
         };
         // NEIGHBOURS (increment 2): every other plot drawn as its kind's default design, with its
-        // door corridor, render only. Their corridors also open a hole in the shared zone they
-        // run to (the street's wall where a neighbour's corridor arrives); those holes are cut
-        // in the meshes only, so the wall still stops anyone walking into a neighbour's home.
+        // door corridor. Their corridors also open a hole in the shared zone they
+        // run to (the street's wall where a neighbour's corridor arrives), for the walk as for the eye:
+        // a garden is everybody's to walk through, and the house's own doors are shut.
         let neighbours = crate::neighbours::neighbour_view_at(self, level);
         // What the zones with a finish of their own are finished from (`HomeStructure::finishes`), read once.
         let finishing = self.zones.iter().any(|z| !z.body.finishes.is_empty()).then(|| crate::home_variety::Finishing::load(&humanity_core::storage::data_dir(), &self.id, std::iter::empty())).flatten();

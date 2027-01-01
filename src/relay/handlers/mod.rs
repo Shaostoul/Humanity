@@ -45,6 +45,7 @@ pub mod held;
 /// Who is let into whose home: the relay's own list of the permits that worked (2026-12-25).
 pub mod home_doors;
 pub mod home_guests;
+pub mod home_houses;
 pub mod home_knocks;
 pub mod home_watch;
 pub mod home_shared;

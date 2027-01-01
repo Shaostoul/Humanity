@@ -232,7 +232,7 @@ fn the_garden_is_walked_onto_from_its_streets() {
 /// one too, and Main Street's edge stopped a body in front of an open lawn. With no permit held, a
 /// body walks onto it from the way it is open on, Main Street or its own street on either side of it, anywhere along
 /// that side, over floor and through the ship's
-/// air, and is stopped at its low wall on the other sides. A home stays shut. With twelve columns open there are more of them
+/// air, and is stopped at its low wall on the other sides. (Since 2026-12-31 the gardens of the homes that stand are walked into as well.) With twelve columns open there are more of them
 /// than stand as themselves round one spot, and it is so of every one (found by a review, 2026-12-24: only those that stood
 /// were open and had walls).
 #[test]

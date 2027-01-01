@@ -82,6 +82,8 @@ pub mod house_move;
 pub mod joined;
 /// Somebody's own home on their plot, as a visitor sees it.
 pub mod shown_home;
+/// Where a home's house is on its plot: gardens are for everybody to walk through, the house is its household's.
+pub mod indoors;
 /// The ship's levels (its distinct storey floors), and the ship cut away at one (Maps increment 3:
 /// the Maps page's level picker, cutaway, room plan and plan tiles read one list).
 pub mod levels;

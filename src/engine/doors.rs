@@ -231,7 +231,9 @@ fn hand_door_actors(
     let normal = p.rotation * Vec3::Z;
     let along = p.rotation * Vec3::X;
     let mut out = HandDoorActors { hand: (f32::MAX, Vec3::ZERO), touch: (f32::MAX, Vec3::ZERO), fast: (f32::MAX, Vec3::ZERO) };
-    let walkers = camera.filter(|_| !me_sprinting).into_iter().chain(others.iter().filter(|o| o.1 <= h.sprint_mps).map(|o| o.0));
+    // Of the others, whoever stands outside a house opens no door of it (`PanelPlacement::into`).
+    let others = || others.iter().filter(|o| p.comes_through(o.0));
+    let walkers = camera.filter(|_| !me_sprinting).into_iter().chain(others().filter(|o| o.1 <= h.sprint_mps).map(|o| o.0));
     for a in walkers.filter(on_storey) {
         let d = a - p.center;
         let side = if d.dot(normal) >= 0.0 { 1.0 } else { -1.0 };
@@ -248,7 +250,7 @@ fn hand_door_actors(
             }
         }
     }
-    let fast = camera.filter(|_| me_sprinting).into_iter().chain(others.iter().filter(|o| o.1 > h.sprint_mps).map(|o| o.0)).chain(animals.iter().copied());
+    let fast = camera.filter(|_| me_sprinting).into_iter().chain(others().filter(|o| o.1 > h.sprint_mps).map(|o| o.0)).chain(animals.iter().copied());
     for a in fast.filter(on_storey) {
         let d = flat(a - p.center);
         if d < out.fast.0 {

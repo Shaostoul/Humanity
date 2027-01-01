@@ -57,6 +57,7 @@ const ANSWERS: &[(&str, Whose)] = &[
     ("game_friends_homes", Nobodys),
     ("game_home_guests", Own),
     ("game_home_request", Nobodys),
+    ("game_house", Own),
     ("game_in_my_home", Nobodys),
     ("game_interact", Ships),
     ("game_here", Own),

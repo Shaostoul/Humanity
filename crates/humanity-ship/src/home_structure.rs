@@ -1978,7 +1978,7 @@ impl HomeStructure {
     /// Bake this home's SHELL into local-space (min corner at the origin) per-colour groups: its
     /// outer box and interior walls, its placed structures, its floors, its ceiling and its trim,
     /// with `cuts` opened through the perimeter (a neighbour's door, increment 2). What a
-    /// NEIGHBOUR's home is drawn as (crates/humanity-ship/src/neighbours.rs): render only, so the home's zones,
+    /// NEIGHBOUR's home is drawn as (crates/humanity-ship/src/neighbours.rs): its shell alone, so the home's zones,
     /// lights, road and rail graphs and spawn are left out, and so are its machines, which are not
     /// part of the body at all. This is the ALL-OPAQUE bake, the neighbours' drawing before
     /// 2026-11-14 and now its red twin (showcase `neighbour_glass` "0"): its glass roof and glass

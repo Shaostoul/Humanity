@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-31, gardens are open to walk through and only the house is shut (branch claude/gardens-open)
+- On the ship anybody may walk through anybody's garden. Whoever was not let in is stopped at the doors of the house, with "That home is not open to you: its
+  owner has not let you in." Harvests, machines, building and beds stay the household's on the whole plot. Whoever was shown out keeps off the garden too. The
+  knock is offered at the gate as before, and now before the house as well. Hints changed: "Nobody" under Who may come in, and "Tell me when somebody knocks".
+  For data/help on homes and visitors and docs/user on the shared world.
+
 ### 2026-12-28, nobody is given a home by joining: people pick their first one (branch claude/claim-your-home)
 - Whoever has no home comes into the shared world as a guest, at the map in Town 1's square, and picks a home there (look at a free one and hold the key
   for 3 seconds), on Your home ("Live here") or under Where you live. The message on arriving says so. A home held for somebody waits until they

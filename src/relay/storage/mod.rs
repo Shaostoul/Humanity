@@ -842,6 +842,19 @@ impl Storage {
             BEGIN DELETE FROM game_home_copies WHERE world_id = OLD.world_id AND owner_did = OLD.owner_did; END;"
         )?;
 
+        // Where the house stands on a plot, by what its person's app said (handlers/home_houses.rs). It goes with the home, as that does.
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS game_houses (
+                world_id  TEXT NOT NULL,
+                owner_did TEXT NOT NULL,
+                plot_id   TEXT NOT NULL,
+                boxes     TEXT NOT NULL,
+                PRIMARY KEY (world_id, owner_did)
+            );
+            CREATE TRIGGER IF NOT EXISTS game_houses_go AFTER DELETE ON game_plots
+            BEGIN DELETE FROM game_houses WHERE world_id = OLD.world_id AND owner_did = OLD.owner_did; END;"
+        )?;
+
         // Who has a bunk in the barracks, and who is on the emergency transport list in the order they came
         // (storage/plots.rs `Waiting`). A row goes when its person gets a home.
         conn.execute_batch(

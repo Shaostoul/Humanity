@@ -392,7 +392,8 @@ pub(crate) fn shut_door_segments<'a>(
     panels.iter().enumerate().filter_map(move |(i, (p, open))| {
         let locked = crate::engine::home_meshes::door_locked_now(p, locks.get(i));
         let pushed = swings.get(i).is_some_and(|s| s.by_hand) && *open > 0.02;
-        if p.is_window || ((*open >= 0.5 || pushed) && !locked) {
+        // A neighbour's door that somebody else opens is no way in for this player.
+        if p.is_window || ((*open >= 0.5 || pushed) && !locked && !p.others_only) {
             return None;
         }
         Some(humanity_ship::wall_collision::door_panel_segment(p.center, p.rotation, p.size))

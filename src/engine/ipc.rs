@@ -7170,7 +7170,7 @@ mod household_ipc_tests {
     //! its judge reads.
     use super::*;
     use crate::net::household::{GivenPermit, GivenState, HeldPermit, Household, Judged, PermitKey, Verdict};
-    use humanity_ship::door_panels::{neighbour_panel_placements, ship_panel_placements, PanelPlacement};
+    use humanity_ship::door_panels::{neighbour_panel_placements, panels_of_homes_round, ship_panel_placements, PanelPlacement};
     use humanity_ship::ship_structure::{OpenPlots, ShipStructure};
     use humanity_core::build_permission::Permit;
     use std::collections::BTreeSet;
@@ -7240,7 +7240,7 @@ mod household_ipc_tests {
         // Every door of `ship`, a neighbour's that opens for me three quarters open.
         let doors_of = |ship: &ShipStructure| -> Vec<(PanelPlacement, f32)> {
             let all = ship_panel_placements(ship);
-            let first_tail = all.len() - neighbour_panel_placements(ship).len();
+            let first_tail = all.len() - neighbour_panel_placements(ship).len() - panels_of_homes_round(ship).len();
             all.into_iter().enumerate().map(|(i, p)| { let f = if i >= first_tail && !p.others_only { 0.75 } else { 0.0 }; (p, f) }).collect()
         };
         let doors = doors_of(&ship);

@@ -17,10 +17,10 @@ use humanity_core::build_permission::PermitMay;
 /// THE OPEN PLOTS NOW (plan 3.7; [`apply_open`]'s core, pure on its parts). Sets `household.usable`
 /// (and `building`, those of them that may be built on, and `living`, those I share) from the permits `held` (works this session, not run out at `now_s`, a neighbour's plot of
 /// `ship`), then `walkable` = usable, plus the nearest home open to friends, to everybody or to me after a knock ([`near_open`]), plus the
-/// plot the player stands in or in the corridor of
+/// plot in whose house the player stands
 /// (`standing`, ship metres; None while not aboard) when it was walkable already, plus the home behind that shares a
 /// room with mine, and `lit` = the plot stood in when walkable. Standing somewhere never opens a plot that was shut, so nobody opens a home
-/// by pressing into its corridor; a game restarted inside one is put at its own door on arrival
+/// by pressing against its door; a game restarted inside one is put at its own door on arrival
 /// instead (engine/home_plot.rs `plan_welcome`). Returns what `ship.open` should be.
 pub(crate) fn open_for(
     household: &mut hh::Household,
@@ -54,7 +54,9 @@ pub(crate) fn open_for(
     let here = standing.filter(|_| others).and_then(|p| crate::engine::home_plot::plot_ground_of(ship, p)).map(|p| p.id.clone());
     let mut walkable = household.usable.clone();
     walkable.extend(household.near.clone());
-    if let Some(h) = here.as_ref().filter(|h| household.walkable.contains(*h)) {
+    // Nobody is walled in where a door shut behind them; out in the garden nobody is.
+    let in_house = |h: &str| standing.and_then(|p| humanity_ship::neighbours::off_house(ship, h, (p.x, p.z))).is_none_or(|off| off == 0.0);
+    if let Some(h) = here.as_ref().filter(|h| !walkable.contains(*h) && household.walkable.contains(*h) && in_house(h)) {
         walkable.insert(h.clone());
     }
     walkable.extend(joined.clone());
@@ -261,13 +263,12 @@ fn standing_json(s: &Standing) -> serde_json::Value {
 /// door halves stand in it, whether they open only for the other players (`others_only`, null with
 /// none), and how far open they are (the larger fraction). A plot whose front walk has no doors (a
 /// path over open ground, `ship_structure::OpenGround`: every homestead's) is listed with none. The halves are found by where they stand
-/// among the neighbours' doors, which `ship_panel_placements` puts last.
+/// among the corridors' doors, which `ship_panel_placements` puts last but for those of the homes round the player.
 fn mouths_json(ship: &humanity_ship::ship_structure::ShipStructure, doors: &[(humanity_ship::door_panels::PanelPlacement, f32)]) -> serde_json::Value {
     use humanity_ship::ship_structure::CorridorAxis;
     let view = humanity_ship::neighbours::neighbour_view(ship);
     let tail_len = humanity_ship::door_panels::neighbour_panel_placements(ship).len();
-    // But for those inside a home shown (engine/shown_home.rs), which come after them.
-    let end = doors.len().saturating_sub(ship.shown.as_ref().map_or(0, |s| s.panels(ship).len()));
+    let end = doors.len().saturating_sub(humanity_ship::door_panels::panels_of_homes_round(ship).len());
     let tail = &doors[end.saturating_sub(tail_len)..end];
     let mut out: std::collections::BTreeMap<String, Vec<serde_json::Value>> =
         view.neighbours.iter().filter(|n| n.tube.is_some()).map(|n| (n.plot.id.clone(), Vec::new())).collect();
