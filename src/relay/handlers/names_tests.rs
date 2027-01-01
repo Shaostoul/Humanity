@@ -108,6 +108,29 @@ async fn a_name_is_changed_by_asking_and_never_by_signing_in() {
     assert_eq!(state.db.keys_for_name("QA-Tester").unwrap(), [key.clone()], "the old name is still theirs");
 }
 
+/// A NEWCOMER'S FIRST WORDS ARE TAKEN AS THEY WERE SIGNED, after the longest wait there is (BUG-NEW). Their app sends the very same frame
+/// again: its time is then more than a minute old, and it is no repeat of the one that was refused. It is posted once.
+#[tokio::test]
+async fn the_same_frame_is_taken_when_a_newcomers_whole_wait_is_over() {
+    let (state, port) = spawn_relay("same_frame").await;
+    let (mut ada, key, _) = sign_in(port, 5, Some("Ada")).await;
+    let dil = humanity_protocol::pq_crypto::DilithiumKeypair::from_seed(&humanity_protocol::pq_crypto::derive_dilithium_seed(&[5; 32]));
+    // (Typed 62 seconds before it is taken: here the clock of the account moves, and not the line's.)
+    let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64 - 62_000;
+    let signature = hex::encode(dil.sign(format!("Hello, everybody\n{at}").as_bytes()));
+    let frame = json!({ "type": "chat", "from": key, "content": "Hello, everybody", "timestamp": at, "channel": "global", "pq_signature": signature });
+    say(&mut ada, frame.clone()).await;
+    let refused = next_of(&mut ada, "chat_refused").await;
+    assert_eq!((refused["reason"].as_str(), refused["timestamp"].as_u64()), (Some("new_account_wait"), Some(at)), "{refused}");
+    let wait = refused["wait_s"].as_i64().unwrap();
+    state.db.with_conn(|c| c.execute("UPDATE registered_names SET registered_at = registered_at - ?1", [wait * 1_000])).unwrap();
+    say(&mut ada, frame).await;
+    let posted = next_of(&mut ada, "chat").await;
+    assert_eq!((posted["content"].as_str(), posted["timestamp"].as_u64()), (Some("Hello, everybody"), Some(at)), "{posted}");
+    let kept: i64 = state.db.with_conn(|c| c.query_row("SELECT COUNT(*) FROM messages WHERE content = 'Hello, everybody'", [], |r| r.get(0))).unwrap();
+    assert_eq!(kept, 1, "posted once");
+}
+
 /// A refusal says why and leaves them who they were; `/nick` is the same question.
 #[tokio::test]
 async fn a_refused_name_changes_nothing_and_says_why() {
