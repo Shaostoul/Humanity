@@ -19,9 +19,18 @@ pub struct Side<'a> {
 /// How far the arrow keys move the line.
 const KEY_STEP: f32 = 0.05;
 
+/// From how many points between the line and a name on it is as plain as it gets.
+const CLEAR: f32 = 16.0;
+
 /// How plain a name is that ends `room` points before the line (below 0: the line stands on it).
 fn plain(room: f32) -> f32 {
-    (room / 20.0).clamp(0.0, 1.0)
+    (room / CLEAR).clamp(0.0, 1.0)
+}
+
+/// How wide a name's words may run in a picture `wide` across, so that both are plain with the line in the middle: what is
+/// longer goes on another line.
+fn words_wide(wide: f32, edge: f32, pad: f32) -> f32 {
+    (wide / 2.0 - CLEAR - edge - 2.0 * pad).max(24.0)
 }
 
 /// Draw both in `size`. `at` is where the line stands: 0 at the left edge, 1 at the right.
@@ -65,7 +74,7 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, size: Vec2
     let pad = Vec2::new(theme.spacing_sm, theme.spacing_xs);
     let font = FontId::proportional(theme.font_size_small);
     for (side, name) in [(Align2::LEFT_BOTTOM, left.name), (Align2::RIGHT_BOTTOM, right.name)] {
-        let words = painter.layout(name.to_string(), font.clone(), Color32::PLACEHOLDER, rect.width() * 0.45);
+        let words = painter.layout(name.to_string(), font.clone(), Color32::PLACEHOLDER, words_wide(rect.width(), theme.spacing_md, pad.x));
         let pill = side.align_size_within_rect(words.size() + 2.0 * pad, rect.shrink(theme.spacing_md));
         let clear = plain(if side == Align2::LEFT_BOTTOM { x - pill.right() } else { pill.left() - x });
         if clear > 0.0 {
@@ -110,6 +119,16 @@ pub fn show_kept(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt + Copy
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// With the line in the middle both names are plain, however narrow the picture is and however long they are.
+    #[test]
+    fn both_names_are_plain_with_the_line_in_the_middle() {
+        for wide in [960.0_f32, 480.0, 380.0, 190.0] {
+            let (edge, pad) = (12.0, 8.0);
+            let pill = words_wide(wide, edge, pad) + 2.0 * pad;
+            assert_eq!(plain(wide / 2.0 - edge - pill), 1.0, "{wide} points wide: a name {pill} wide");
+        }
+    }
 
     /// A name is gone before the line reaches it, and plain once there is room.
     #[test]

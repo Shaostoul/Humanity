@@ -2,7 +2,7 @@
 //! at work on something harmless, so that they can be judged in one look and tried by hand. What is set here is
 //! kept by nobody. The website's twin is /widgets.
 
-use egui::{Color32, Painter, Pos2, Rect, RichText, Vec2};
+use egui::{Color32, Painter, Rect, RichText, Vec2};
 use humanity_core::i18n::{t, tf};
 
 use crate::gui::theme::Theme;
@@ -209,10 +209,10 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.horizontal_wrapped(|ui| {
         let since = now - set.sound_at;
         let on = (0.0..SOUND_S).contains(&since);
-        with_hint(ui, "lively.sound_hint", |ui| sound_meter::show(ui, theme, "testing_sound", Vec2::new(ui.available_width().min(260.0), 18.0), sample_level(since), on));
         if Button::secondary(t("lively.sound_try")).hint("lively.sound_try_hint").show(ui, theme) {
             set.sound_at = now;
         }
+        with_hint(ui, "lively.sound_hint", |ui| sound_meter::show(ui, theme, "testing_sound", Vec2::new(ui.available_width().min(260.0), 18.0), sample_level(since), on));
     });
 
     heading(ui, theme, t("lively.ring"), t("lively.ring_about"));
@@ -255,7 +255,7 @@ fn percent(v: f32) -> String {
 mod tests {
     use super::*;
     use crate::gui::pages::testing;
-    use crate::gui::ui_snapshots::{render_page_png, render_page_png_pointer};
+    use crate::gui::ui_snapshots::{render_page_png, render_page_png_at, render_page_png_pointer};
 
     fn frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
@@ -277,10 +277,16 @@ mod tests {
         render_page_png("testing_controls", 1280, 3100, frame);
     }
 
+    /// On a phone, with a finger's sizes; and there with everything twice as large.
     #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_testing_controls_phone() {
-        render_page_png("testing_controls_phone", 412, 4200, frame);
+        let touched = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
+            theme.touch_style(ctx);
+            frame(ctx, theme, state);
+        };
+        render_page_png("testing_controls_phone", 412, 4200, touched);
+        render_page_png_at("testing_controls_phone_twice", 412, 9000, 200, touched);
     }
 
     #[test]
