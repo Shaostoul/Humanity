@@ -21,6 +21,8 @@ pub mod shot;
 pub mod wall;
 /// How each gun behaves: rounds a minute, magazine, reload, spread and kick (combat-on-two-rings.md R1).
 pub mod shots;
+/// Targets: plates that fall and stand again, paper that counts rings, one on a rail (combat-on-two-rings.md R2).
+pub mod targets;
 
 use rand::RngExt;
 
