@@ -21,7 +21,7 @@
 //! written. It goes once the socket has signed in again; the server's copy coming back is its mark
 //! (chat/line_limit.rs `confirm`).
 //!
-//! A message waiting reads "Waiting to send"; one on its way "Sending..."; one the server has shows
+//! A message waiting reads "Waiting to send", or "Sends by itself in 42 s" while connected; one on its way "Sending..."; one the server has shows
 //! the mark ([`draw_mark`]); one refused "Not sent" with why, and "Edit and send again".
 //!
 //! Every frame: [`pump`] (frame_ws_poll.rs). The relay's answers: [`on_answer`] (engine/
@@ -120,30 +120,58 @@ pub(crate) fn line_may_go_now(gs: &GuiState, now: Instant) -> bool {
         && gs.chat.chat_outbox.next_line_at.is_none_or(|t| now >= t)
 }
 
-/// A room line went at once (chat.rs): the next keeps the relay's pace after it.
+/// A room line goes at once (chat.rs), and stays at hand until it is answered: one that came too soon goes again.
+pub(crate) fn send_line(gs: &mut GuiState, channel: &str, ts: u64, frame: String, now: Instant) {
+    let line = WaitingLine { server: dialled(gs), channel: channel.to_string(), ts, frame };
+    go(gs, line, now);
+}
+
+fn go(gs: &mut GuiState, line: WaitingLine, now: Instant) {
+    if let Some(c) = gs.chat.ws_client.as_ref() {
+        c.send(&line.frame);
+    }
+    line_went_now(gs, now);
+    gs.chat.chat_outbox.line_out = Some((line, now));
+}
+
+/// The relay counts a line of mine at `now`: the next keeps its pace after it.
 pub(crate) fn line_went_now(gs: &mut GuiState, now: Instant) {
     let slow = gs.chat.chat_outbox.slow_until.is_some_and(|u| now < u);
     gs.chat.chat_outbox.next_line_at = Some(now + line_gap(slow));
 }
 
-/// The relay refused one of my room lines (line_limit.rs `on_refused`, first). True when it was the
-/// waiting line on its way and the refusal was the relay's pace (`too_fast`) or a brand-new
-/// account's first minute (`new_account_wait`): it goes back first and goes again after the wait,
-/// so the person never sees "Not sent" for a line the app sent too soon.
-pub(crate) fn on_line_refused(gs: &mut GuiState, ts: u64, reason: &str) -> bool {
-    let wait = match reason {
-        "too_fast" => line_gap(true),
-        "new_account_wait" => std::time::Duration::from_secs(10),
-        _ => return false,
-    };
+/// The relay takes one of my room lines in `wait_s` seconds (line_limit.rs `on_refused`, first): it came faster than the
+/// relay's pace (`too_fast`), or in a brand-new account's first minute (`new_account_wait`). True when it was the line on
+/// its way: it goes back first and goes again then, and its row counts the seconds down. So nobody reads "Not sent" for
+/// a line that only came too soon (BUG-NEW). A second more than named: the relay counts whole seconds, and a line
+/// later than its wait starts the pace anew (chat_rate.rs `take`).
+pub(crate) fn on_line_refused(gs: &mut GuiState, ts: u64, reason: &str, wait_s: u64, now: Instant) -> bool {
     let Some((line, at)) = gs.chat.chat_outbox.line_out.take_if(|(l, _)| l.ts == ts) else { return false };
     if reason == "too_fast" {
         gs.chat.chat_outbox.slow_until = Some(at + std::time::Duration::from_secs(crate::relay::relay::NEW_ACCOUNT_WINDOW_SECS));
     }
-    gs.chat.chat_outbox.next_line_at = Some(at + wait);
-    set_row(gs, &line.channel, line.ts, LineSend::Waiting);
+    gs.chat.chat_outbox.next_line_at = Some(now + std::time::Duration::from_secs(wait_s + 1));
     gs.chat.chat_outbox.lines.insert(0, line);
+    say_when(gs, now);
     true
+}
+
+/// How a line of mine that did not go at once stands: it goes by itself in so many seconds, or when connected again.
+pub(crate) fn waits(gs: &GuiState, ts: u64, now: Instant) -> LineSend {
+    let here = dialled(gs);
+    let before = gs.chat.chat_outbox.lines.iter().filter(|l| l.server == here).position(|l| l.ts == ts);
+    let Some(before) = before.filter(|_| connected(gs) && gs.chat.ws_identified) else { return LineSend::Waiting };
+    let slow = gs.chat.chat_outbox.slow_until.is_some_and(|u| now < u);
+    let first = gs.chat.chat_outbox.next_line_at.map_or(std::time::Duration::ZERO, |t| t.saturating_duration_since(now));
+    LineSend::GoesAt(super::line_limit::now_ms() + (first + line_gap(slow) * before as u32).as_millis() as u64)
+}
+
+/// Every waiting line's row says when it goes: one was put back, one went, or the connection came or went.
+fn say_when(gs: &mut GuiState, now: Instant) {
+    for (channel, ts) in gs.chat.chat_outbox.lines.iter().map(|l| (l.channel.clone(), l.ts)).collect::<Vec<_>>() {
+        let to = waits(gs, ts, now);
+        set_row(gs, &channel, ts, to);
+    }
 }
 
 /// Send the next room line that waits, if the one before it was answered and the pace allows.
@@ -163,12 +191,9 @@ fn pump_lines(gs: &mut GuiState, now: Instant) {
     let here = dialled(gs);
     let Some(i) = gs.chat.chat_outbox.lines.iter().position(|l| l.server == here) else { return };
     let line = gs.chat.chat_outbox.lines.remove(i);
-    if let Some(c) = gs.chat.ws_client.as_ref() {
-        c.send(&line.frame);
-    }
     set_row(gs, &line.channel, line.ts, LineSend::Sending);
-    line_went_now(gs, now);
-    gs.chat.chat_outbox.line_out = Some((line, now));
+    go(gs, line, now);
+    say_when(gs, now);
 }
 
 /// The state of the row of `channel` written at `ts` by me, wherever it is listed.
@@ -234,6 +259,7 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant, pressed: bool) {
         // A room line on its way stays as it went: the relay may have posted it, and a room has no
         // answer to tell (its row says "not confirmed" after a while, line_limit.rs).
         gs.chat.chat_outbox.line_out = None;
+        say_when(gs, now);
         return;
     }
     pump_lines(gs, now);

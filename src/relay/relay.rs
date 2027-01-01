@@ -784,7 +784,7 @@ pub enum RelayMessage {
     /// One of the sender's channel chat lines was NOT posted (2026-10-24): which one (its
     /// `timestamp`, which the sender's own copy on the page also carries) and why, so the page can
     /// mark that copy "not sent" instead of leaving it looking sent. Reasons: `too_long` (with
-    /// `limit`), `too_fast`, `new_account_wait`. Delivered only to `to`, which is never sent.
+    /// `limit`), and `too_fast` and `new_account_wait` with `wait_s`. Delivered only to `to`, which is never sent.
     #[serde(rename = "chat_refused")]
     ChatRefused {
         #[serde(skip_serializing, default)]
@@ -797,6 +797,10 @@ pub enum RelayMessage {
         /// that room's, never as the sender's limit everywhere.
         #[serde(skip_serializing_if = "std::ops::Not::not", default)]
         channel_limit: bool,
+        /// The same line is taken in so many whole seconds: the app counts them down and sends it by itself (2027-01-01).
+        /// None: it never is.
+        #[serde(skip_serializing_if = "Option::is_none", default)]
+        wait_s: Option<u64>,
     },
 
     /// How long one of this person's chat lines may be here now (2026-10-24): their role's own

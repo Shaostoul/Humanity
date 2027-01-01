@@ -125,7 +125,9 @@ async fn a_refused_name_changes_nothing_and_says_why() {
     // Typed in a room, in a new account's first minute: words wait, an unknown command is answered to
     // them alone, and /nick works (spaces become dashes there, as they do in Settings).
     type_line(&state, &mut ada, 3, "Hello").await;
-    assert_eq!(next_of(&mut ada, "chat_refused").await["reason"], "new_account_wait", "words wait");
+    let refused = next_of(&mut ada, "chat_refused").await;
+    assert_eq!(refused["reason"], "new_account_wait", "words wait");
+    assert!((50..=60).contains(&refused["wait_s"].as_u64().unwrap()), "and are told how long: {refused}");
     type_line(&state, &mut ada, 3, "/hello").await;
     loop {
         let told = next_of(&mut ada, "system").await; // how a private answer arrives

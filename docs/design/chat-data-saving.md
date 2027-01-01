@@ -151,9 +151,12 @@ the desktop was shown as posted and never went; the website disabled the message
   than its wait starts its Fibonacci steps (1, 1, 2, 3, 5 s...) again; an account under ten minutes
   waits 5 s (`relay/handlers/chat_rate.rs`). So lines that waited go **one at a time**, each after
   the last one's echo, 2.2 s apart (6.2 s for a new account). The app does not know an account's
-  age; the relay's `too_fast` answer to a waiting line tells it, and that line goes back first and
-  goes again after 6.2 s (`new_account_wait`, a brand-new identity's first minute, waits 10 s and
-  goes again). A line the person writes while lines wait, or within the pace, waits behind them.
+  age; the relay's `too_fast` answer to a line tells it.
+- **A line that came too soon goes by itself** (2027-01-01, BUG-NEW). The relay's refusal names the seconds until it
+  takes the same line: `chat_refused` with `wait_s`, for `too_fast` and for `new_account_wait` (an identity's first
+  minute in public rooms). The app puts the line back first, counts down under it ("Sends by itself in 42 s") and
+  sends the same frame a second after that time. A refusal without `wait_s` is for good: "Not sent", with why.
+  A command (`/users`) has no line to count down under, so the relay says its wait in words. A line the person writes while lines wait, or within the pace, waits behind them.
 - **Where:** native `src/gui/pages/chat/outbox.rs` (`keep_dm`, `keep_line`, `pump` every frame from
   `engine/frame_ws_poll.rs`, `on_answer` from `engine/put_answer.rs`), the send path in
   `src/gui/pages/chat.rs send_composed_content`, the row states in `line_limit.rs`

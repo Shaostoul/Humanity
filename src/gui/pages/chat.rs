@@ -1472,20 +1472,19 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
             };
             // Before sign-in, behind lines that wait, or inside the relay's pace, it waits too.
             let now = std::time::Instant::now();
-            match (json_str_opt, state.chat.ws_client.as_ref().filter(|_| outbox::line_may_go_now(state, now))) {
-                (Some(json_str), Some(client)) => {
+            match json_str_opt {
+                Some(json_str) if outbox::line_may_go_now(state, now) => {
                     humanity_core::debug::push_debug(format!("WS >>> {}", json_str));
-                    client.send(&json_str);
                     room_line_sent = line_limit::measured(&channel);
                     state.chat.chat_sent_timestamps.push(ts);
-                    outbox::line_went_now(state, now);
+                    outbox::send_line(state, &wire_channel, ts, json_str, now);
                 }
                 // Not connected: a room line waits while the app runs (chat/outbox.rs).
-                (Some(json_str), None) => {
+                Some(json_str) => {
                     outbox::keep_line(state, &wire_channel, ts, json_str);
                     waiting = true;
                 }
-                (None, _) => send_aborted = true,
+                None => send_aborted = true,
             }
             if state.chat.chat_sent_timestamps.len() > 20 {
                 state.chat.chat_sent_timestamps.remove(0);
@@ -1601,7 +1600,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
         channel: wire_channel,
         reply_to: local_reply_to,
         server: norm_server_url(&state.servers.server_url),
-        send_state: if waiting { line_limit::LineSend::Waiting } else if room_line_sent { line_limit::LineSend::Sending } else { line_limit::LineSend::Posted },
+        send_state: if waiting { outbox::waits(state, ts, std::time::Instant::now()) } else if room_line_sent { line_limit::LineSend::Sending } else { line_limit::LineSend::Posted },
         ..Default::default()
     });
     state.chat.chat_reply_to = None;

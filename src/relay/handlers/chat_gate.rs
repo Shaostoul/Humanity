@@ -4,11 +4,13 @@
 //! server-wide length limit, in that order. Moved out of relay.rs's chat arm unchanged on
 //! 2026-10-24, under the file-size ratchet (tests/file_size_ratchet.rs).
 //!
-//! Each refusal tells the sender twice: in words (a `Private` message, except the limiter's,
-//! which never had words) and as `chat_refused` with the line's timestamp and a reason
-//! (`new_account_wait`, `too_long` with the limit, `too_fast`), so the sender's page and app mark
-//! their own copy "Not sent" instead of leaving it looking posted (gui/pages/chat/line_limit.rs,
-//! web/chat/app.js `markLineNotSent`).
+//! Each refusal tells the sender as `chat_refused` with the line's timestamp and a reason:
+//! - `too_long` with the limit, and in words (a `Private` message): their own copy is marked "Not sent"
+//!   (gui/pages/chat/line_limit.rs, web/chat/app.js `markLineNotSent`).
+//! - `new_account_wait` and `too_fast` with the seconds until the same line is taken (`wait_s`), and
+//!   nothing else: their app counts them down and sends it by itself (gui/pages/chat/outbox.rs,
+//!   web/chat/chat-outbox.js). Until 2027-01-01 a newcomer read "Not sent" in red under their first words,
+//!   and had to guess when to try again (BUG-NEW). A command has no line in the chat, so its wait is said in words.
 
 use std::sync::Arc;
 
@@ -29,10 +31,7 @@ pub async fn refused(state: &Arc<RelayState>, key: &str, role: &str, channel: &s
     // no room to flood. Held to it, someone's first `/nick` was refused for a minute (2026-12-22).
     let words_to_post = humanity_core::chat_commands::typed(content).is_none();
     if let Some(wait) = new_account_wait(state, key).filter(|_| words_to_post) {
-        let words = format!(
-            "Welcome! New accounts wait {NEW_IDENTITY_GRACE_SECS}s before posting in public channels (anti-spam). Try again in {wait}s. DMs work right away."
-        );
-        tell(state, key, Some(words), timestamp, "new_account_wait", None);
+        tell_wait(state, key, timestamp, "new_account_wait", wait as u64);
         return true;
     }
 
@@ -49,11 +48,7 @@ pub async fn refused(state: &Arc<RelayState>, key: &str, role: &str, channel: &s
             tell_limit(state, key, words, timestamp, own, true);
             return true;
         }
-        if !crate::relay::handlers::chat_rate::allow(state, key, role).await {
-            tell(state, key, None, timestamp, "too_fast", None);
-            return true;
-        }
-        return false;
+        return too_fast(state, key, role, timestamp, words_to_post).await;
     }
 
     // v0.200.0: enforce per-role message length limits. Reject (don't truncate) so the user knows
@@ -70,13 +65,12 @@ pub async fn refused(state: &Arc<RelayState>, key: &str, role: &str, channel: &s
             limit,
             if role.is_empty() { "unverified" } else { role },
         );
-        tell(state, key, Some(words), timestamp, "too_long", Some(limit));
+        tell_limit(state, key, words, timestamp, limit, false);
         return true;
     }
 
     // Channel chat's send limiter (handlers/chat_rate.rs); bots and admins skip it.
-    if !crate::relay::handlers::chat_rate::allow(state, key, role).await {
-        tell(state, key, None, timestamp, "too_fast", None);
+    if too_fast(state, key, role, timestamp, words_to_post).await {
         return true;
     }
 
@@ -86,7 +80,7 @@ pub async fn refused(state: &Arc<RelayState>, key: &str, role: &str, channel: &s
     let user_text_len: usize = content.lines().filter(|l| !l.starts_with("> ")).map(|l| l.len() + 1).sum();
     if user_text_len > char_limit + 1 {
         let words = format!("Message too long ({} chars, max {}). Please shorten it.", user_text_len.saturating_sub(1), char_limit);
-        tell(state, key, Some(words), timestamp, "too_long", Some(char_limit));
+        tell_limit(state, key, words, timestamp, char_limit, false);
         return true;
     }
     false
@@ -133,19 +127,29 @@ fn new_account_wait(state: &RelayState, key: &str) -> Option<i64> {
     (age_secs >= 0 && age_secs < NEW_IDENTITY_GRACE_SECS).then(|| (NEW_IDENTITY_GRACE_SECS - age_secs).max(1))
 }
 
-/// Tells the sender their line was refused: in words when there are any, and as `chat_refused`.
-fn tell(state: &RelayState, key: &str, words: Option<String>, timestamp: u64, reason: &str, limit: Option<usize>) {
-    if let Some(message) = words {
+/// Whether `key` writes faster than they may (chat_rate.rs). When they do, they have been told how long to wait: with
+/// their line (`words_to_post`), or in words for a command.
+async fn too_fast(state: &Arc<RelayState>, key: &str, role: &str, timestamp: u64, words_to_post: bool) -> bool {
+    let Err(wait) = crate::relay::handlers::chat_rate::take(state, key, role).await else { return false };
+    if words_to_post {
+        tell_wait(state, key, timestamp, "too_fast", wait);
+    } else {
+        let message = format!("⏳ Slow down! Please wait {wait} more second{}.", if wait == 1 { "" } else { "s" });
         let _ = state.broadcast_tx.send(RelayMessage::Private { to: key.to_string(), message });
     }
-    let _ = state.broadcast_tx.send(RelayMessage::ChatRefused { to: key.to_string(), timestamp, reason: reason.to_string(), limit, channel_limit: false });
+    true
 }
 
-/// Tells the sender their line was too long for a channel's own limit (`channel_limit`): the apps
-/// keep that as the room's limit, not as the sender's limit everywhere.
+/// Tells the sender their line is taken in `wait_s` seconds.
+fn tell_wait(state: &RelayState, key: &str, timestamp: u64, reason: &str, wait_s: u64) {
+    let _ = state.broadcast_tx.send(RelayMessage::ChatRefused { to: key.to_string(), timestamp, reason: reason.to_string(), limit: None, channel_limit: false, wait_s: Some(wait_s) });
+}
+
+/// Tells the sender their line was too long. `channel_limit`: for the channel's own limit, which the apps
+/// keep as the room's, not as the sender's everywhere.
 fn tell_limit(state: &RelayState, key: &str, words: String, timestamp: u64, limit: usize, channel_limit: bool) {
     let _ = state.broadcast_tx.send(RelayMessage::Private { to: key.to_string(), message: words });
-    let _ = state.broadcast_tx.send(RelayMessage::ChatRefused { to: key.to_string(), timestamp, reason: "too_long".to_string(), limit: Some(limit), channel_limit });
+    let _ = state.broadcast_tx.send(RelayMessage::ChatRefused { to: key.to_string(), timestamp, reason: "too_long".to_string(), limit: Some(limit), channel_limit, wait_s: None });
 }
 
 #[cfg(test)]
