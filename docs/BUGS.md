@@ -350,6 +350,16 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-NEW-5: Everybody who ever joined counted as new this week (fixed 2026-12-31)
+
+**Seen:** `/api/civilization` of united-humanity.us: 109 members, 109 of them new this week; the Civilization page said "+109 this week".
+
+**Cause:** the day somebody joined is kept as text ("2026-12-31 20:15:00") and was compared with a number of milliseconds. Every such text comes
+after every such number.
+
+**Fix:** it is compared with text, as it is written. The page's other counts compare numbers with numbers. Test:
+`new_this_week_is_who_joined_this_week`.
+
 ## BUG-NEW-4: Whoever waited in line when the shared world was locked waited for nothing (fixed 2026-12-31)
 
 **Seen:** in the code. When an owner turned on "Only verified people may enter" while people stood in line, whoever had no badge kept their place, waited until
