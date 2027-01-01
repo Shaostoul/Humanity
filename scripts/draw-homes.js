@@ -562,7 +562,7 @@ function main(argv) {
     }
   }
   const exe = browser();
-  const profile = path.join(require('os').tmpdir(), 'draw-homes-browser');
+  const profile = path.join(require('./lib/scratch.js').dir(), 'draw-homes-browser');
   for (const [design, o] of jobs) {
     for (const w of draw(design, out, o)) {
       console.log(w);

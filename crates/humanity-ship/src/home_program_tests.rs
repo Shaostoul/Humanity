@@ -214,6 +214,9 @@ fn reach_problems(h: &HomeDesign) -> Vec<String> {
             link(a, b);
         }
     }
+    for (a, b) in open_ground(h) {
+        link(room_of(&a).to_string(), room_of(&b).to_string());
+    }
     // The street: the plot's door point, a step inside.
     let (dx, dz) = h.door;
     let (w, d) = (h.body.width, h.body.depth);
@@ -367,16 +370,41 @@ fn wall_through_door_problems(h: &HomeDesign) -> Vec<String> {
     out
 }
 
+/// The gardens of `h` that run into each other, two and two: they share a line, and no wall stands across the middle of it.
+pub(crate) fn open_ground(h: &HomeDesign) -> Vec<(String, String)> {
+    let gardens: Vec<&Zone> = h.body.zones.iter().filter(|z| z.room_type.as_deref() == Some("garden")).collect();
+    let walled = |x: f32, z: f32| {
+        h.body.walls.iter().any(|w| {
+            let on = |p: f32, a: f32, b: f32| p >= a.min(b) - 0.1 && p <= a.max(b) + 0.1;
+            w.base < EPS && on(x, w.a.0, w.b.0) && on(z, w.a.1, w.b.1)
+        })
+    };
+    let mut out = Vec::new();
+    for (i, a) in gardens.iter().enumerate() {
+        for b in &gardens[i + 1..] {
+            let (p, q) = (rect(a), rect(b));
+            let (x0, x1, z0, z1) = (p.0.max(q.0), p.2.min(q.2), p.1.max(q.1), p.3.min(q.3));
+            let line = (x1 - x0 > 0.5 && (z1 - z0).abs() < EPS) || (z1 - z0 > 0.5 && (x1 - x0).abs() < EPS);
+            if line && !walled((x0 + x1) / 2.0, (z0 + z1) / 2.0) {
+                out.push((a.id.clone(), b.id.clone()));
+            }
+        }
+    }
+    out
+}
+
 /// The flood fill (`detect_rooms`, what the game's rooms are) finds every room: each zone with a
 /// room type names exactly one room (a part, "<room>-part-<n>", is its room's), and no room is left
 /// unnamed (an unnamed room means a wall stopped short and two rooms ran together, or a room lost its
-/// zone).
+/// zone). Two gardens side by side with no wall between them are one room, by the name of one of them.
 fn flood_problems(h: &HomeDesign) -> Vec<String> {
     let rooms = h.body.detect_rooms();
+    let open = open_ground(h);
+    let runs_on = |z: &Zone| open.iter().any(|(a, b)| (*a == z.id && rooms.iter().any(|r| r.id == *b)) || (*b == z.id && rooms.iter().any(|r| r.id == *a)));
     let mut out: Vec<String> = rooms.iter().filter(|r| !h.body.zones.iter().any(|z| z.id == r.id)).map(|r| format!("{} at {} is named by no zone", r.id, r.center)).collect();
     for z in h.body.zones.iter().filter(|z| z.room_type.is_some() && room_of(&z.id) == z.id) {
         let n = rooms.iter().filter(|r| r.id == z.id).count();
-        if n != 1 {
+        if n != 1 && !(n == 0 && runs_on(z)) {
             out.push(format!("{} names {n} rooms the game finds", z.id));
         }
     }
@@ -481,8 +509,7 @@ fn every_bedroom_meets_the_space_standard() {
 /// garden, and the same lift shaft, trunk and command center rooms. The lift's shaft is a box inside
 /// the warm glass's and the trunk one inside the command center's in every design, so the tiling is
 /// read without those two, and the rooms the game finds without the trunk (a frame, not a room).
-/// Seen red 2026-12-22 on the courtyard house's first draft, whose grass had no fence to the garden:
-/// "homestead_courtyard: room-grass names 0 rooms the game finds".
+/// The grass and the garden run into each other (2026-12-31, no fences between homes), one room to the game.
 #[test]
 fn every_house_of_a_kind_fits_the_same_plot() {
     let first = design("homestead");

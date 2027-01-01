@@ -168,6 +168,9 @@ and lies round their feet when they stand. Its look is our own.
   ghost's own eyes only its hands and forearms are there: they give off the wisps, which stream past the edges of the view, and
   the thick smoke comes off the rest of the body behind. However thick it gets there, to their own eyes it hides at most `own_hides`
   of the view (0.4), so that nobody is blinded by their own arm. Who has no such points smokes as a plain body does (`plain_body`).
+- **In black space it stays violet** (2027-01-01). The light on it follows the eye, and eyes open wide for the dark, so the Sun burnt it out
+  to pink and hid the ghost. Beyond `most_light` (4, a sunny day) all its lights are held back alike: at most a quarter brighter, however much there is
+  (`Seen::held` in `src/renderer/smoke.rs`). Its own glow and its stars are as bright on the screen everywhere.
 - **How it moves.** While the ghost flies the smoke streams back along it; where it stands, the smoke runs down its body in
   thin veils and lies round its feet as a low cloud up to the knees, which goes round once in twelve seconds, its billows with it. A puff keeps a part of the speed and comes to rest
   in its own air. It is told the way the body flies and a pace from 0 to 1, never the true speed: at thousands of kilometres an hour

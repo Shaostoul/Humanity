@@ -361,7 +361,7 @@ function darkBackgrounds(file) {
 }
 
 test('the background check catches what it is for (a check that cannot fail proves nothing)', () => {
-  const tmp = path.join(require('node:os').tmpdir(), 'hos-theme-lint-' + process.pid + '.css');
+  const tmp = path.join(require('../lib/scratch.js').dir(), 'hos-theme-lint-' + process.pid + '.css');
   fs.writeFileSync(tmp, [
     '.a { background: #181818; }',                      // caught
     '.b { background: linear-gradient(#0e0e0e, #fff); }', // caught (the dark stop)
@@ -576,7 +576,7 @@ test('the text check catches what it is for (a check that cannot fail proves not
   assert.deepStrictEqual(lines, [1, 2, 4, 11]);
   // An HTML page: its <style> only, its lines where they are in the page.
   const html = '<p style="color:#fff">x</p>\n<style>\n.a { color: #fff; }\n</style>\n<script>const o = { color: "#fff" };</script>';
-  const tmp = path.join(require('node:os').tmpdir(), 'hos-text-lint-' + process.pid + '.html');
+  const tmp = path.join(require('../lib/scratch.js').dir(), 'hos-text-lint-' + process.pid + '.html');
   fs.writeFileSync(tmp, html);
   try { assert.deepStrictEqual(lowContrastText(stylesheetText(tmp)).map((h) => +h.split(':')[0]), [3]); } finally { fs.unlinkSync(tmp); }
 });

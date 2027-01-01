@@ -12,6 +12,9 @@
   "cores_held_back": 0,
   "_comment_reconnect": "reconnect_grace_secs: how long a player keeps their place in the game world after their connection drops. They keep their position and in-progress state, and resume exactly where they were if they get back in time. Sized against the client's own reconnect ladder (0.75s doubling to 60s), so 90 covers several attempts and most home-internet hiccups. Raise it for players on bad connections; 0 restores the old behaviour of dropping them the instant the socket dies.",
   "reconnect_grace_secs": 90,
+  "_comment_quiet": "quiet_ask_secs: a connection that has said nothing for this long is asked whether somebody is still there, which every app and browser answers by itself; it also keeps routers from forgetting the line. quiet_answer_secs: how long it then has to say anything at all before it is closed, so that somebody whose laptop was shut leaves the list of who is here. Lower quiet_ask_secs when a service in front of your server closes quiet connections sooner. 10 is the least for either.",
+  "quiet_ask_secs": 60,
+  "quiet_answer_secs": 60,
   "features": {
     "_comment": "The capability manifest: what this server offers. A feature this block does not name is on, except wallet_payments, which passes people's signed payments on to Solana and stays off until you set it to true: whether that needs a licence depends on the law where you live, so read docs/reference/findings/2026-12-22-passing-on-payments.md first. Set one to false and the relay REFUSES that feature's endpoints with HTTP 403 and rejects its WebSocket message types; it is not merely hidden in the client. Always served regardless: /health, /api/stats, /api/peers, /api/members, /api/server-info, /api/profile, identity and moderation - an owner cannot lock themselves out of their own box. The live manifest is published on /api/server-info so clients hide what they cannot use. Details: docs/admin/SELF-HOSTING.md.",
     "chat": true,

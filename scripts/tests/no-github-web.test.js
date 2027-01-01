@@ -63,7 +63,7 @@ test("every deploy writes the Claude tab's /dev-info/ files, valid JSON whatever
   const start = sh.indexOf('mkdir -p "$DST/dev-info"');
   const end = sh.indexOf('echo "web root synced', start);
   assert.ok(start > 0 && end > start, 'the deploy writes /dev-info/');
-  const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'hos-devinfo-'));
+  const tmp = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-devinfo-'));
   const src = path.join(tmp, 'src');
   const dst = path.join(tmp, 'dst');
   fs.mkdirSync(path.join(src, 'docs'), { recursive: true });

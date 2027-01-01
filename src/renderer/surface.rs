@@ -103,6 +103,12 @@ pub fn gpu_lost() -> Option<&'static str> {
     GPU_LOST.get().map(String::as_str)
 }
 
+/// For a rig: the frame loop takes the way out it takes when a card stops answering.
+#[cfg(feature = "native")]
+pub(crate) fn pretend_lost() {
+    let _ = GPU_LOST.set("made up by a rig".into());
+}
+
 impl Renderer {
     /// Apply the Settings VSync toggle (v0.909 - the toggle used to save a
     /// value nothing read). AutoVsync caps at the monitor refresh;

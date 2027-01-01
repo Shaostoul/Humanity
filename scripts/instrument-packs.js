@@ -795,7 +795,7 @@ async function main(argv) {
   checkFfmpeg();
   const recipes = JSON.parse(fs.readFileSync(args.recipes, 'utf8'));
   const instruments = recipes.instruments.filter((r) => !args.only || args.only.has(r.id));
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-instruments-'));
+  const scratch = fs.mkdtempSync(path.join(require('./lib/scratch.js').dir(), 'hos-instruments-'));
   const opened = new Map();
   const built = [];
   try {

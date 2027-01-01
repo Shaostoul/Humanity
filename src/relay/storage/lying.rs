@@ -236,6 +236,11 @@ impl Storage {
         })
     }
 
+    /// The world's clock was set, `by` seconds on or back: what lies there is as old as it was.
+    pub fn lying_things_clock_moved(&self, by: f64) -> Result<(), rusqlite::Error> {
+        self.with_conn(|conn| conn.execute("UPDATE lying_things SET since_world_s = since_world_s + ?1", params![by])).map(|_| ())
+    }
+
     /// Everything that lies there for anybody, oldest first.
     pub fn all_lying(&self) -> Result<Vec<Laid>, rusqlite::Error> {
         self.look_up(|conn| {

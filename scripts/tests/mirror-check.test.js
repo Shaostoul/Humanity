@@ -65,7 +65,7 @@ test("the no-body control passes only by failing the figure check", () => {
   const path = require("path");
   const PNG = require("../lib/png.js");
   const { judgeMirror } = require("../lib/mirror-check.js");
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mirror-check-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "mirror-check-"));
   const write = (name, img) => {
     const p = path.join(dir, name);
     fs.writeFileSync(p, PNG.encode(img));

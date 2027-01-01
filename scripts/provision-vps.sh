@@ -625,6 +625,8 @@ gzip_comp_level 5;
 gzip_min_length 1024;
 gzip_types text/css text/plain text/xml text/javascript application/javascript application/xml image/svg+xml application/wasm application/manifest+json;
 GZIP
+# What else a server sets outside the relay: steady lines, room at the door, few tries at ssh, one connection for each browser (2026-12-31).
+bash "$REPO/scripts/server-settings.sh" apply
 # The web server's logs hold every visitor's internet address. Keep today's file and 2 older ones,
 # about 3 days (fail2ban reads them), as united-humanity.us has since 2026-10-12, because every
 # server's privacy page says "about 3 days on a server set up the standard way" (2026-11-30,
@@ -663,6 +665,7 @@ bash "$REPO/scripts/nginx/room.sh" /etc/nginx/nginx.conf
 nginx -t
 systemctl enable --now nginx
 systemctl reload nginx
+bash "$REPO/scripts/server-settings.sh" check || echo "!! the settings named above did not take; the server runs without them"
 # RENEWAL (2026-12-17). The certificate is first issued --standalone above (nginx cannot start
 # before it exists), but it RENEWS through the running nginx: --webroot, answered from
 # /var/www/letsencrypt by humanity.conf's port-80 server, and a deploy hook reloads nginx when a

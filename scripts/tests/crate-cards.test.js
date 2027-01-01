@@ -6,7 +6,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const C = require('../crate-cards.js');
 
@@ -79,7 +78,7 @@ test('the check never compares the numbers: a block whose every figure moved sti
 });
 
 test('a folder of cards: a missing card, a stray card and a missing index each fail; the full set passes', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-crate-cards-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-crate-cards-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const write = (f, text) => fs.writeFileSync(path.join(dir, f), text);
   const index = `# Cards\n\n${C.START}\n| [humanity-core](humanity-core.md) |\n| [humanity-gui](humanity-gui.md) |\n${C.END}\n`;

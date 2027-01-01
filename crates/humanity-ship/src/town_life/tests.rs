@@ -45,8 +45,8 @@ struct World {
     ground: Arc<Ground>,
 }
 
-fn ground_of(ship: &ShipStructure, day: &TownDay, walls: &[WallSegment], pieces: &[(String, Footprint)]) -> Ground {
-    let parts = Parts::of(ship, day, &sites(ship, day)[0], walls, pieces.iter().map(|(id, f)| (id.as_str(), *f)));
+fn ground_of(ship: &ShipStructure, day: &TownDay, pieces: &[(String, Footprint)]) -> Ground {
+    let parts = Parts::of(ship, day, &sites(ship, day)[0], pieces.iter().map(|(id, f)| (id.as_str(), *f)));
     parts.and_then(|p| Ground::build(day, &p)).unwrap_or_else(|e| panic!("the ground: {e}"))
 }
 
@@ -63,7 +63,7 @@ fn world_on(plot: Option<&str>, by: (f32, f32, f32)) -> World {
     let rows = MachineHome::load_file(&data().join("machines").join("ship.ron")).expect("data/machines/ship.ron parses");
     let pieces: Vec<(String, Footprint)> = rows.placements(&HashMap::new(), Some(&ship.zone_rects())).iter().map(|p| (p.id.clone(), Footprint::of_placed(p))).collect();
     let site = sites(&ship, &day()).into_iter().next().expect("the ship has a town centre");
-    let ground = ground_of(&ship, &day(), &walls, &pieces);
+    let ground = ground_of(&ship, &day(), &pieces);
     World { corner: site.corner, ship, walls, pieces, ground: Arc::new(ground) }
 }
 
@@ -284,7 +284,7 @@ fn the_square_s_ways_and_places_are_found_where_they_are_built() {
     let mut with = w.pieces.clone();
     let middle = w.ground.square.min.0 + 20.0;
     with.push(("fountain_0".into(), Footprint { centre: (w.corner.x + middle, w.corner.z + 35.0), half: (2.0, 2.0), yaw: 0.0, y0: w.corner.y, y1: w.corner.y + 0.5 }));
-    let there = ground_of(&w.ship, &day, &w.walls, &with);
+    let there = ground_of(&w.ship, &day, &with);
     let round = &there.spots[2];
     assert!(round.len() >= 16, "people can stop all round a fountain 4 m across: {}", round.len());
     assert!(round.iter().all(|s| (s.at - Vec2::new(middle, 35.0)).abs().max_element() > 2.2), "outside its rim: {round:?}");

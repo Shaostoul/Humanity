@@ -374,7 +374,7 @@ test("who may come in: what the server says stands, everybody is asked first, an
   page.answer(answer({ plot, starts, guests: "nobody" }));
   const pressed = () => ["nobody", "friends", "everybody"].filter((w) => who(w).getAttribute("aria-pressed") === "true");
   assert.deepEqual(pressed(), ["nobody"]);
-  assert.ok(page.text().includes("Your home is shut."));
+  assert.ok(page.text().includes("Your house is shut."));
   who("everybody").click();
   assert.equal(page.sock.sent.length, 1, "asked first: nothing is sent yet");
   assert.ok(page.text().includes("People will know that this is your home. Open it to everybody?"));

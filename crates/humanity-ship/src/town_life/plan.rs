@@ -824,10 +824,14 @@ impl Planner<'_> {
                 return None;
             }
             let ends = keys.last().map_or(t, |k| k.0.t);
+            // When they leave point `i`: all that is mended after it happens later, and is looked at from then.
+            let leaves = |i: usize| keys.iter().rev().find(|k| k.1 <= i).map_or(f32::NEG_INFINITY, |k| k.0.t);
+            let changed;
             let mut tries: Vec<Vec<Point>> = Vec::new();
             // The last point of open floor before it, and a wait there, but never where a door swings.
             let Some(back) = (0..=p).rev().find(|&i| !points[i].fixed) else { return None };
             if points[p].fixed || points[q].fixed {
+                changed = leaves(back);
                 for wait in [1.2, 2.5, 5.0].into_iter().filter(|_| !ground.in_a_door(flat(points[back].at))) {
                     let mut with = points.clone();
                     with[back].wait += wait;
@@ -835,6 +839,7 @@ impl Planner<'_> {
                 }
             } else {
                 let (i, a) = go_back(&points, p, hit.me, ROUND_M);
+                changed = leaves(i);
                 let (k, c) = go_on(&points, q, hit.me, ROUND_M);
                 let way = flat(points[q].at - points[p].at).normalize_or(Vec2::Y);
                 let theirs = hit.their_way.normalize_or(way);
@@ -867,7 +872,7 @@ impl Planner<'_> {
             for with in tries {
                 let keys = self.lay(&with, t, pace);
                 let end = keys.last().map_or(t, |k| k.0.t);
-                let next = self.first_hit(who, &keys, after).map_or(f32::INFINITY, |h| h.0.t);
+                let next = self.first_hit(who, &keys, after.min(changed)).map_or(f32::INFINITY, |h| h.0.t);
                 if next < hit.t + 0.25 {
                     continue;
                 }
@@ -877,7 +882,7 @@ impl Planner<'_> {
                 }
             }
             points = best?.1;
-            after = after.max(hit.t - 12.0);
+            after = after.max(hit.t);
         }
         None
     }

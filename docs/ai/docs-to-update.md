@@ -27,6 +27,69 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, room for many people behind one address (branch local/three)
+- Server Settings, Flood defense has a new switch, "Room for many people behind one address", off as shipped: for a server whose people sit
+  in one school or behind one phone company. On: 150 connections at once from an address and then 5 a second (60 and 2 without it), and 20
+  signing in at once (8 without it). For data/help on running a server and `docs/admin/SELF-HOSTING.md`.
+  Facts: `docs/design/flood-defense.md` sections 3 and 5.
+
+### 2026-12-31, which kind of door where (branch claude/doors-plan)
+- A bedroom's door stays as you leave it: look at it and press E to shut it. A front door falls shut gently. Shops, cafes, the food hall, the market, mess
+  halls and the town hall's entrance stand open from 6 to 22 and have a shutter at night, which rises for whoever comes. Washrooms, first aid and quiet rooms
+  have sliding doors, greenhouses sliding glass ones. For `docs/FEATURES.md`, `docs/STATUS.md` and data/help on doors and keys.
+  Facts: `docs/design/home-and-ship-structure.md` ("Which kind of door where"), `data/blueprints/opening_styles.ron`.
+
+### 2026-12-31, tests and rigs write outside the temp folder (branch claude/crash-window)
+- Every test, rig and lint run from `scripts/` writes into one folder of its own, `C:\HumanityScratch\run-...` (Linux and Mac: `~/.cache/humanity-scratch`;
+  `HUMANITY_SCRATCH` names another), and deletes it at the end, also after a failure. On GitHub a run that leaves a file in the system's temp folder
+  fails. For the contributor guides wherever they say how to run tests or where their files go: docs/ai/builds.md has the whole of it.
+
+### 2026-12-31, the game says why it stopped (branch claude/crash-window)
+- When the game stops unexpectedly a window opens: why in a sentence, what to do, when it was last saved, and Start again, Send feedback, Copy and
+  Close. Send feedback shows the whole text first, holds no names, addresses or keys, and goes to the Bugs page. Without a connection it is kept and offered
+  at the next start. On a phone the next start says it.
+- When the graphics card stops answering, the game saves before it closes.
+- For the help on problems with the game and on reporting a bug, `docs/STATUS.md`, and the guides that say where the crash log is. Design: `docs/design/crash-window.md`.
+
+### 2026-12-31, a new server gets the project servers' settings; the Download page on other servers (branch claude/server-batch)
+- `scripts/provision-vps.sh` now also sets the network, the ssh door and nginx as the two project servers have them (`scripts/server-settings.sh`;
+  docs/design/flood-defense.md, section 24). For docs/admin/SELF-HOSTING.md: what the setup does with ssh (three tries for each connection, so
+  whoever has more than three keys names the right one), and `sudo bash scripts/server-settings.sh apply` for a server set up before.
+- The Download page of a server without a release list offers the phone app from GitHub's newest release, and a server that follows releases
+  keeps the list by itself. For any guide that says the phone app shows "not published yet".
+
+### 2026-12-31, ask to be let in (branch claude/ask-in)
+- Whoever is not verified no longer has to write in a channel to get into the shared world: on the Avatar page, in the app and on the website, they say
+  where they found the server and press "Ask to be let in". The owner and admins read it in Server Settings > The line for the shared world and press "Mark
+  verified"; the person is told at once. For docs/user/getting-started.md (joining the shared world), the admin guides on verifying members,
+  data/help on the shared world, and the entry of 2026-12-28 below, whose "reads whom to write to in the chat" is out of date.
+
+### 2026-12-31, the shared world's day can be set (branch claude/world-day)
+- Server Settings, "Every admin action": "Set the shared world's day" says which day it is in the shared world from now on, for everyone, at the same
+  hour. Crops, food, machines and the next meals are as far along as they were. For the hosting guides, wherever the Shared world clock is explained.
+
+### 2026-12-31, what you watch runs on real seconds (branch claude/still-there)
+- Messages after a swing, a catch or an ability stay 3 to 4 real seconds in the shared world too, and "Your next crew meal is ready in" says real time. For
+  any guide that says how long those take. docs/design/game-clock.md section 5.
+
+### 2026-12-31, a connection that died quietly is noticed (branch claude/still-there)
+- Two new settings in data/server-config.json, `quiet_ask_secs` and `quiet_answer_secs` (60 and 60): for the guides on running a server, and on putting one
+  behind a service that closes quiet connections (lower the first). docs/design/flood-defense.md section 25.
+
+### 2026-12-31, gardens are open to walk through and only the house is shut (branch claude/gardens-open)
+- On the ship anybody may walk through anybody's garden. Whoever was not let in is stopped at the doors of the house, with "That home is not open to you: its
+  owner has not let you in." Harvests, machines, building and beds stay the household's on the whole plot. Whoever was shown out keeps off the garden too. The
+  knock is offered at the gate as before, and now before the house as well. Hints changed: "Nobody" under Who may come in, and "Tell me when somebody knocks".
+  For data/help on homes and visitors and docs/user on the shared world.
+
+### 2026-12-31, no fences between homes (branch claude/no-fences-joined)
+- Everybody walks through everybody's garden and over their grass; the house (its greenhouses too) is shut to whoever was not let in, and so are
+  taking, harvesting and building. The fences on the plots' edges and between a garden and its grass are gone; the hens' run, the pastures
+  and every safety rail keep theirs. A person can put a fence round their own garden: Home, "How your house looks", "Round your garden".
+  They see it, and so does everyone they let in. For `docs/FEATURES.md` (the entries "Open shell spans and fences on your plot line" and "Hedges
+  and dry-stone walls between the homes"), `docs/STATUS.md`, data/help on homes and visiting, and any page that says a neighbour's garden is closed.
+  Facts: `docs/design/home-grid.md` 17.6, `crates/humanity-ship/src/indoors.rs` and `garden_edge.rs`.
+
 ### 2026-12-22, a server's books: what it costs and what comes in, at /money
 
 Left, and only this: `docs/outreach/for_funders_and_sponsors.md` ("The books, itemized") points at `/money` once
@@ -234,3 +297,4 @@ Single hairs (Off, Some, Full; Full as it ships).
 - 2026-12-29, for the Claude Duet: three unclear Spanish lines a second reader found, none dangerous: treating burns, the sign of infection drops "more than" the normal clear fluid ([issue 229](https://github.com/Shaostoul/Humanity/issues/229)); identifying wild plants, "lo que cuesta creer" ([issue 231](https://github.com/Shaostoul/Humanity/issues/231)); the update line about files left out ([issue 228](https://github.com/Shaostoul/Humanity/issues/228)).
 - 2026-12-30, for the Claude Duet: the privacy page was rewritten (`docs/outreach/privacy_policy.md`: four columns, what, why, who can see it, how long; calls, votes, groups, shared pages, backups and other companies are new). `data/i18n/es/library/privacy_policy.md` and `data/i18n/zh/library/privacy_policy.md` still hold the page of 26 December: translate them first, it is a legal page. The most important line: a private message stays 30 days on the server even after it is delivered.
 - 2027-01-01, for the Claude Duet: the corner menus are still English in German, French, Japanese and Russian, while the guides beside them already name them in the reader's language, so a German reader looks for "Leben" and finds "Life" ([issue 261](https://github.com/Shaostoul/Humanity/issues/261)). None of the 54 `realm.*` keys of `data/i18n/en.json` has a line in `de.json`, `fr.json`, `ja.json` or `ru.json`: translate these first, before any more guides, and use the same word as `nav.own_life` and its neighbours do. The Spanish menu's "Orgs" ([issue 252](https://github.com/Shaostoul/Humanity/issues/252)) goes with it.
+- 2027-01-01, camera flights round the ship (branch claude/film-5; docs/FEATURES.md, "Camera flights round the ship"): the Dev page has a card "Films of the ship" that plays a flight or films it into the pictures folder, and each flight is a text file in `data/cinema/`. The modders' guides in `docs/user/creating/` do not name that folder yet, nor the guide to the Dev page.

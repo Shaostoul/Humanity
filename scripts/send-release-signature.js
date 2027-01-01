@@ -21,7 +21,6 @@
 'use strict';
 
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
@@ -59,7 +58,7 @@ function signedTags() {
 
 /** Download one release's pair into a fresh folder; returns the two files' text. */
 function download(tag) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-relsig-'));
+  const dir = fs.mkdtempSync(path.join(require('./lib/scratch.js').dir(), 'hos-relsig-'));
   try {
     execFileSync('gh', ['release', 'download', tag, '--repo', REPO, '-D', dir, '--pattern', MANIFEST, '--pattern', SIG], { stdio: 'ignore' });
     return { manifest: fs.readFileSync(path.join(dir, MANIFEST), 'utf8'), signature: fs.readFileSync(path.join(dir, SIG), 'utf8') };

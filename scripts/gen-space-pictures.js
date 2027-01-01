@@ -10,7 +10,6 @@
 "use strict";
 
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { execFileSync } = require("child_process");
 const png = require("./lib/png.js");
@@ -200,7 +199,7 @@ function sky() {
 }
 
 function save(name, picture) {
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "space-pictures-"));
+  const scratch = fs.mkdtempSync(path.join(require("./lib/scratch.js").dir(), "space-pictures-"));
   try {
     const from = path.join(scratch, name + ".png"), to = path.join(FOLDER, name + ".webp");
     fs.writeFileSync(from, png.encode(picture));

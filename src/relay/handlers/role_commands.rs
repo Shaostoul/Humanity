@@ -135,7 +135,7 @@ pub async fn name_command(state: &Arc<RelayState>, me: &str, cmd: &str, target: 
     }
     let _ = state.broadcast_tx.send(RelayMessage::Private { to: me.to_string(), message: words });
     if changed {
-        member_list::tell_of(state, &[target]).await;
+        role_given(state, target).await;
         // Whoever held a released name may be back under a name they had before it.
         for key in &holders {
             member_list::tell_of_key(state, key).await;
@@ -198,6 +198,14 @@ pub fn set_user_role_in(state: &RelayState, me: &str, target: &str, role_id: &st
     }
 }
 
+/// `name`'s role was changed: every list shows it, and who asked to be let into the shared world is told when they may come.
+pub async fn role_given(state: &RelayState, name: &str) {
+    member_list::tell_of(state, &[name]).await;
+    for key in state.db.keys_for_name(name).unwrap_or_default() {
+        crate::relay::world_asks::perhaps_let_in(state, &key);
+    }
+}
+
 /// [`set_user_role_in`], said to `me`, and the member list told when it changed.
 pub async fn set_user_role(state: &Arc<RelayState>, me: &str, target: &str, role_id: &str) {
     let (words, changed) = set_user_role_in(state, me, target, role_id);
@@ -206,6 +214,7 @@ pub async fn set_user_role(state: &Arc<RelayState>, me: &str, target: &str, role
     }
     if changed {
         member_list::tell_of_key(state, target).await;
+        crate::relay::world_asks::perhaps_let_in(state, target);
     }
 }
 

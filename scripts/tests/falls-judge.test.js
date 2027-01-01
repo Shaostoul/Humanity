@@ -30,7 +30,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -1214,7 +1213,7 @@ test("RED: a piece in a leg's way refuses before the boot; upstairs, under the k
 });
 
 test("the rig judges a saved run: green passes, the hand-off shape fails, nothing is booted", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hos-falls-judge-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-falls-judge-"));
   try {
     for (const [name, run, code, word] of [
       ["green", goodRun(), 0, /DRY VERDICT \(nothing was booted\): PASS/],

@@ -871,9 +871,9 @@ pub fn move_out(gs: &mut GuiState, from: &str, plot: &str) -> Result<(), String>
 //
 // WHAT OPENS (plan 3.7, engine/household_world.rs `open_for`, run every frame by `apply_open`). A
 // plot a permit lets this game into now (`Household::usable_plots`: the relay said works this session,
-// not run out, a neighbour's plot of this ship) is walkable; so is the plot the player stands in,
-// or in the corridor of, while it was walkable the frame before, so nobody is ever walled in when a
-// permit stops working or the session ends. The walkable plot the player stands in is lit.
+// not run out, a neighbour's plot of this ship) is walkable: its doors open to me. So is the plot in whose
+// house the player stands, while it was walkable the frame before, so nobody is ever walled in when a
+// permit stops working or the session ends. Gardens are for everybody to walk through, open or not. The walkable plot the player stands in is lit.
 
 /// After its last answer, a permit is asked about again this many seconds later (plan 3.4). 30 s,
 /// not the plan's 300 (2026-10-12 review): a permit taken back, or Block, refuses builds at once,

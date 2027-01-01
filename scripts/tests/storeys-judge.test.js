@@ -29,7 +29,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -621,7 +620,7 @@ test("a leg that never ran, a shot never taken, a panic or built-in data each fa
 });
 
 test("the rig re-judges a saved run without booting anything (--dry-verdict)", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "storeys-judge-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "storeys-judge-"));
   try {
     const green = path.join(dir, "green.json");
     const red = path.join(dir, "red.json");

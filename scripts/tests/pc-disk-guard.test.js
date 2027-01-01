@@ -37,7 +37,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawn, spawnSync } = require("child_process");
 
@@ -89,7 +88,7 @@ function fakeTarget(target, hours) {
 
 /** A made-up checkout: tests/ and crates/ (the guard reads our crates' names there), no target yet. */
 function fakeCheckout(tag) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), `hum_guard_${tag}_`));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), `hum_guard_${tag}_`));
   fs.mkdirSync(path.join(root, "tests"));
   fs.writeFileSync(path.join(root, "tests", "emdash_lint.rs"), "");
   fs.mkdirSync(path.join(root, "crates", "humanity-core"), { recursive: true });

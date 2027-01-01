@@ -51,6 +51,8 @@ for (let said = false; ; ) {
   // Each look asks the system when the holder started (a PowerShell on Windows): not more often than this.
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10000);
 }
+// What they write goes into one folder outside the system's temp folder, deleted at the end.
+require("./lib/scratch.js").strict("rig-tests");
 const r = spawnSync(process.execPath, ["--test", ...argv, ...files], { cwd: ROOT, stdio: "inherit", windowsHide: true });
 if (r.error) {
   console.error("rig-tests: could not start node --test: " + r.error.message);

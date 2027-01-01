@@ -48,7 +48,6 @@
  * Output is the Earth row's numbers and a check table against North et al.
  */
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const https = require('https');
 
@@ -145,7 +144,7 @@ function rowMean(grid, t, j, mask, want) {
 
 async function main() {
   const ci = process.argv.indexOf('--cache');
-  const cacheDir = ci > 0 ? process.argv[ci + 1] : path.join(os.tmpdir(), 'humanity-climate-fit');
+  const cacheDir = ci > 0 ? process.argv[ci + 1] : path.join(require('./lib/scratch.js').root(), 'humanity-climate-fit');
   fs.mkdirSync(cacheDir, { recursive: true });
   const air = await load('air', cacheDir);
   const uwnd = await load('uwnd', cacheDir);

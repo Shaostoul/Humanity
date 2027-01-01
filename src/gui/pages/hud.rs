@@ -718,6 +718,10 @@ pub fn draw(
             if !state.homes.door.prompt.is_empty() && !e_builds {
                 text_shadowed(painter, Pos2::new(center.x, center.y + 22.0), Align2::CENTER_TOP, &state.homes.door.prompt, 13.0, theme.accent());
             }
+            // A room's door that stands open (engine/room_doors.rs).
+            if !state.homes.door_to_shut_prompt.is_empty() && !e_builds {
+                text_shadowed(painter, Pos2::new(center.x, center.y + 22.0), Align2::CENTER_TOP, &state.homes.door_to_shut_prompt, 13.0, theme.accent());
+            }
             // Door control panel prompt at the crosshair (v0.567): looking at a panel within reach
             // shows [E] open/close (or "locked"). Precomputed in the walk-up block in lib.rs.
             if !state.homes.control_panel_prompt.is_empty() && state.world_people.npc_prompt.is_empty() && !e_taken {

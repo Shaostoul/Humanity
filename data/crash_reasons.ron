@@ -1,0 +1,32 @@
+// Why the game stopped unexpectedly, and what to do about it, as the crash window says it (src/crash.rs; docs/design/crash-window.md).
+//
+// The window reads the run's own log: what a panic said, and the errors in its last forty lines. The first reason here of which
+// one piece of text stands in those, or whose code the game ended with, is the one shown. Nothing fits: the window says that it is not known, and
+// never guesses. `why` and `todo` are keys of data/i18n/en.json, under "crash". Edit it with any text editor; it is read when a game has stopped.
+(
+    // Ends that are nobody's surprise, so no window opens: 1 is what Task Manager and other programs end one with, then Ctrl+C in a
+    // terminal (0xC000013A), and Windows signing out or shutting down (0x40010004 and 0xC000026B).
+    quiet_codes: [1, -1073741510, 1073807364, -1073741205],
+    reasons: [
+        (
+            any: ["out of video memory", "Out of GPU memory", "Not enough memory left", "0x8007000E"],
+            why: "why_graphics_memory",
+            todo: "do_graphics_memory",
+        ),
+        (
+            any: [
+                "The GPU was lost", "device instance has been suspended", "Parent device is lost", "Failed to create staging buffer",
+                "0x887A0005", "0x887A0006", "0x887A0007", "0x887A0020",
+            ],
+            why: "why_graphics",
+            todo: "do_graphics",
+        ),
+        // 0xC0000017 and 0xC000012D: Windows had no memory left to give.
+        (any: ["memory allocation of"], codes: [-1073741801, -1073741523], why: "why_memory", todo: "do_memory"),
+        // What was said names a file of the app's own, {file} in the words.
+        (names_a_file: true, why: "why_file", todo: "do_file"),
+    ],
+    // A panic that fits none of them is a mistake of ours.
+    ours: (why: "why_ours", todo: "do_ours"),
+    unknown: (why: "why_unknown", todo: "do_unknown"),
+)

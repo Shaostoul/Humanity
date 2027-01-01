@@ -5,7 +5,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { sweep, isBuildOrTest } = require('../clean-test-temp.js');
 
@@ -13,7 +12,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 /** A scratch folder holding old and new `hum_*` entries and things that are not ours. */
 function scratch() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'clean-test-temp-check-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'clean-test-temp-check-'));
   const old = new Date(Date.now() - 2 * DAY);
   const write = (rel, body) => {
     fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });

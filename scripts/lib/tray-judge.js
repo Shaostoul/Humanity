@@ -18,9 +18,13 @@
 //                      unexpectedly, and the menu offered Start again and the crash log, not yet more
 //   crash_twice_more   after a second crash in a row, the menu also offered the simplest settings and
 //                      Report this crash
-//   report_opens_bugs  Report this crash opened the Bugs window
+//   report_opens_why   Report this crash brought up the window that says why, where feedback is sent from
 //   simplest_start     Start with the simplest settings started the game with --simplest, which laid
 //                      the lowest graphics over that run (game.log says so) and drew its first frame
+//   says_why           each of three bad ends opened the window that says why, with the reason that is
+//                      true of it: our own mistake, the graphics card, and that nobody knows
+//   card_saves         a lost graphics card in the world: the game saved before it stopped
+//   forced_says_nothing  ended by the Task Manager or another program: no window
 //   quit_ends_both     the tray's Quit asked the game to save and close, and both programs ended
 //   taskkill_saves     `taskkill` without /F (another program's close) closed the game by itself,
 //                      saved, never forced
@@ -40,7 +44,8 @@ const hasMute = (menu) => menu.some((id) => id.startsWith("mute:"));
 ///   stayed       { base_running: bool, base_log: base.log since the close }
 ///   play         { answer: to `play`, game_started: bool, first_frame: bool, base_log }
 ///   crash1, crash2  { exited, base_running, tray: the answer to `state` after, base_log since }
-///   again        the game started from the tray after the first crash (as `simplest`)
+///                (how: "panic" and "card"; game_log since), crash3: an exit code nobody planned, crash4: "forced"
+///   again        the game started from the tray after the first crash (as `simplest`), again3, again4
 ///   report       { answer: to `crash:report`, opened: bool, base_log }
 ///   simplest     { answer, game_started, first_frame, cmd: the game's command line, game_log, base_log }
 ///   quit         { game_exited, base_exited, game_log, base_log } (since the Quit)
@@ -103,8 +108,23 @@ function judgeTray(run) {
     again.game_started === true && c2.base_running === true && has(c2.base_log, "(2 in a row)") && m2.includes("play:simplest") && m2.includes("crash:report"),
     `started again ${again.game_started}, after the second crash the base service stayed ${c2.base_running} (2 in a row ${has(c2.base_log, "(2 in a row)")}), menu ${JSON.stringify(m2)}`
   );
+  const OPENED = "the crash window opened";
+  const c3 = run.crash3 || {};
+  const c4 = run.crash4 || {};
+  const said = [[c1, "A mistake in our code"], [c2, "The graphics card stopped answering"], [c3, "We do not know why"]];
+  check(
+    "says_why",
+    said.every(([c, why]) => has(c.base_log, `why the game stopped: ${why}`) && has(c.base_log, OPENED)),
+    said.map(([c, why]) => `${c.how}: "${why}" ${has(c.base_log, `why the game stopped: ${why}`)}, its window opened ${has(c.base_log, OPENED)}`).join("; ")
+  );
+  check("card_saves", c2.exited === true && has(c2.game_log, "World saved to"), `world saved ${has(c2.game_log, "World saved to")}`);
+  check(
+    "forced_says_nothing",
+    c4.exited === true && !has(c4.base_log, "why the game stopped") && !has(c4.base_log, OPENED),
+    `the game ended ${c4.exited}, a window opened ${has(c4.base_log, OPENED)}`
+  );
   const report = run.report || {};
-  check("report_opens_bugs", report.opened === true, `the Bugs window opened ${report.opened}`);
+  check("report_opens_why", report.opened === true, `the window that says why opened ${report.opened}`);
   const simplest = run.simplest || {};
   check(
     "simplest_start",

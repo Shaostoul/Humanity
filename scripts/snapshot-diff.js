@@ -16,7 +16,6 @@
 
 const { execSync, spawnSync } = require('child_process');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 
 const repo = path.resolve(__dirname, '..');
@@ -54,7 +53,7 @@ try {
 
 function psnr(file) {
   // Extract the committed version to a temp file and compare.
-  const tmp = path.join(os.tmpdir(), 'snapdiff-head.png');
+  const tmp = path.join(require('./lib/scratch.js').dir(), 'snapdiff-head.png');
   try {
     const head = execSync(`git show HEAD:${file.replace(/\\/g, '/')}`, {
       cwd: repo,

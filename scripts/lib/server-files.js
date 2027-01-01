@@ -103,4 +103,12 @@ function judgeServer(server, files, remote, repoMd5) {
   };
 }
 
-module.exports = { parseManifest, filesFor, remoteScript, parseRemote, judgeServer, SERVER_REPO };
+// What scripts/server-settings.sh `check` said on a server: { ok, line }.
+function judgeSettings(server, { out, err }) {
+  const lacks = String(out).split(/\r?\n/).filter((l) => l.startsWith("LACKS ")).map((l) => l.slice(6));
+  if (lacks.length) return { ok: false, line: `STALE: ${server.name}: its settings lack ${lacks.join("; ")} (scripts/server-settings.sh apply sets them)` };
+  if (/^SETTINGS OK$/m.test(out)) return { ok: true, line: `${server.name}: its settings are the ones of scripts/server-settings.sh` };
+  return { ok: false, line: `UNREACHABLE: ${server.name}: could not read its settings over ssh (${(String(err).trim().split("\n").pop() || "no answer").slice(0, 120)})` };
+}
+
+module.exports = { parseManifest, filesFor, remoteScript, parseRemote, judgeServer, judgeSettings, SERVER_REPO };

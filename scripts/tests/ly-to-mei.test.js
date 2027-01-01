@@ -13,14 +13,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 
 const ly = require('../ly-to-mei.js');
 
 /** Convert LilyPond `text` (a whole file) with `settings`; the MEI text. */
 function convert(text, settings = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ly-to-mei-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'ly-to-mei-'));
   const file = path.join(dir, 'piece.ly');
   fs.writeFileSync(file, text);
   try {
@@ -117,7 +116,7 @@ test('the pieces file names a SHA-256 for every source, and a changed file is re
     for (const h of Object.values(p.sha256)) assert.match(h, /^[0-9a-f]{64}$/, `${id}: a SHA-256`);
     assert.ok(fs.existsSync(path.join(__dirname, '..', '..', 'data', 'music', 'scores', `${id}.mei`)), `${id}: its MEI is shipped`);
   }
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ly-to-mei-src-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'ly-to-mei-src-'));
   try {
     fs.writeFileSync(path.join(dir, 'fur_Elise_WoO59.ly'), 'not the file');
     const { spawnSync } = require('node:child_process');

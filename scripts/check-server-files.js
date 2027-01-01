@@ -15,8 +15,11 @@
  * commit (read from the local repo with git cat-file, as committed, so a Windows checkout's line
  * endings do not matter), or with the server checkout's copy when that commit is not here.
  *
- * Usage: node scripts/check-server-files.js   one line per server; exit 1 if any file differs
- *                                             or a server could not be read.
+ * And what each server sets outside the relay (2026-12-31): scripts/server-settings.sh, its `check`, goes over the same way and says
+ * each setting the running server lacks.
+ *
+ * Usage: node scripts/check-server-files.js   a line or two per server; exit 1 if any file differs, a
+ *                                             setting is lacking or a server could not be read.
  */
 "use strict";
 
@@ -24,13 +27,15 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { spawn, execFileSync } = require("child_process");
-const { parseManifest, filesFor, remoteScript, parseRemote, judgeServer } = require("./lib/server-files.js");
+const { parseManifest, filesFor, remoteScript, parseRemote, judgeServer, judgeSettings } = require("./lib/server-files.js");
 
 const ROOT = path.join(__dirname, "..");
 
-function sshRead(alias, script) {
+function sshRead(alias, script, input) {
   return new Promise((resolve) => {
-    const p = spawn("ssh", ["-o", "BatchMode=yes", "-o", "ConnectTimeout=8", alias, script], { stdio: ["ignore", "pipe", "pipe"] });
+    const p = spawn("ssh", ["-o", "BatchMode=yes", "-o", "ConnectTimeout=8", alias, script], { stdio: ["pipe", "pipe", "pipe"] });
+    p.stdin.on("error", () => {});
+    p.stdin.end(input || "");
     let out = "";
     let err = "";
     const timer = setTimeout(() => p.kill(), 30000);
@@ -42,7 +47,7 @@ function sshRead(alias, script) {
     });
     p.on("close", (code) => {
       clearTimeout(timer);
-      resolve({ ok: code === 0 && /^HEAD /m.test(out), out, err });
+      resolve({ ok: code === 0 && /^HEAD /m.test(out), code, out, err });
     });
   });
 }
@@ -73,6 +78,8 @@ async function main() {
       return judgeServer(s, files, remote, repoMd5At(remote.head));
     }),
   );
+  const script = fs.readFileSync(path.join(ROOT, "scripts", "server-settings.sh"), "utf8").replace(/\r/g, "");
+  results.push(...(await Promise.all(servers.map(async (s) => judgeSettings(s, await sshRead(s.alias, "bash -s check", script))))));
   for (const r of results) console.log(r.line);
   process.exit(results.every((r) => r.ok) ? 0 : 1);
 }

@@ -42,7 +42,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -51,7 +50,7 @@ const RG = require("../lib/rig-gameplay.js");
 const GL = require("../lib/game-launch.js");
 const G = require("../rig-graphics.js");
 
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "hos-rig-gameplay-test-"));
+const tmpRoot = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-rig-gameplay-test-"));
 process.on("exit", () => fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 // spawnGame takes the machine-wide rig boot lock (lib/boot-lock.js): this file's lock is its own,
 // so it never waits on, or holds up, a real rig running on this machine meanwhile.

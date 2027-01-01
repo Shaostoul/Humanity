@@ -145,7 +145,7 @@ pub fn take_meal_at(c: &mut Counter) -> Meal {
     let now = humanity_systems::time::elapsed_now(c.data);
     let mut after = meter(c.data);
     match ship_meals::serve(&mut after, now, &rules) {
-        Served::NotYet { ready_in_s } => Meal::No(ship_meals::not_yet_sentence(ready_in_s)),
+        Served::NotYet { ready_in_s } => Meal::No(ship_meals::not_yet_sentence(humanity_systems::time::real_wait_s(ready_in_s, c.data))),
         Served::Meal { item } => {
             let max_stack = humanity_systems::inventory::stack_limit(c.data.get::<humanity_systems::inventory::ItemRegistry>("item_registry"), &item);
             if !crate::engine::fleet::feed(c.world, c.gs, &item, max_stack) {

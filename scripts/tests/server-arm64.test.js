@@ -26,7 +26,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -49,7 +48,7 @@ const px = (p) => (WINDOWS ? p.replace(/\\/g, "/").replace(/^([A-Za-z]):/, (_, d
 
 // The stand-ins for uname and getconf (scripts/tests/fixtures/relay-follow/), at LF, in a folder
 // of their own put first on PATH.
-const stubDir = fs.mkdtempSync(path.join(os.tmpdir(), "hos-arm64-stubs-"));
+const stubDir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-arm64-stubs-"));
 for (const f of ["uname", "getconf"]) {
   fs.writeFileSync(path.join(stubDir, f), fs.readFileSync(path.join(STUBS, f), "utf8").replace(/\r\n/g, "\n"));
   fs.chmodSync(path.join(stubDir, f), 0o755);
