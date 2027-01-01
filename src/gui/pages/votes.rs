@@ -562,18 +562,18 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             widgets::glossary_words(ui, theme, t_marked("votes.unlock_to_propose"), theme.font_size_small, theme.warning());
                         }
                         ui.label(RichText::new(t("votes.title_label")).color(theme.text_secondary()).size(theme.font_size_small));
-                        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.governance.votes_new_title).desired_width(420.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response
+                        // A finger tall on a phone, and above its keyboard while typed in.
+                        crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.votes_new_title).desired_width(420.0).layouter(&mut widgets::emoji::text_box::one_line))
                             .hint("votes.title_hint");
                         ui.add_space(theme.spacing_xs);
                         ui.label(RichText::new(t("votes.body_label")).color(theme.text_secondary()).size(theme.font_size_small));
-                        widgets::emoji::text_box::show(
+                        crate::gui::visible_area::add_kept(
+                            ui,
                             egui::TextEdit::multiline(&mut state.governance.votes_new_body)
                                 .desired_width(420.0)
                                 .desired_rows(4)
                                 .layouter(&mut widgets::emoji::text_box::lines),
-                            ui,
                         )
-                        .response.response
                         .hint("votes.body_hint");
                         ui.add_space(theme.spacing_xs);
                         // The kinds this server takes (GitHub issue 15): the chosen one's scope is

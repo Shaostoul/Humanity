@@ -683,7 +683,8 @@ pub(super) fn scenes() -> Vec<Scene> {
         draw: page_draw(GuiPage::Calendar),
     });
     // The Votes page with two proposals and the form for a new one open, held at no fault. Seen red 2027-01-01 on the page with
-    // its choices ("Open now" at x 358..437), its buttons and each proposal's title on one line.
+    // its choices ("Open now" at x 358..437), its buttons and each proposal's title on one line, and the same day with the lines
+    // mended: 5 faults, its boxes 22 points tall and under the keyboard, a proposal opening by an arrow of 18 x 14.
     out.push(Scene {
         name: "page_votes_form".to_string(),
         held: true,

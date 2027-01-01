@@ -5001,13 +5001,15 @@ fn snapshot_first_run_what_is_protected() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_votes() {
-    for (name, w, h) in [("votes", 1400, 1400), ("votes_phone", 412, 915)] {
-        render_page_png(name, w, h, votes_page);
-    }
+    render_page_png("votes", 1400, 1400, |ctx, theme, state| {
+        votes_seed(state);
+        crate::gui::pages::votes::draw(ctx, theme, state);
+    });
+    phone_snapshot_of("votes_phone", crate::gui::GuiPage::Votes, votes_seed);
 }
 
-/// The Votes page with two proposals and the form open, what [`snapshot_votes`] draws on a wide window and a phone.
-fn votes_page(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
+/// Two proposals and the form open, for [`snapshot_votes`].
+fn votes_seed(state: &mut GuiState) {
     // Inject a representative feed: the page loads live data on a background
     // thread from the connected server, which a snapshot doesn't have, so
     // seed two proposals (one open with a tally, one closed + already voted)
@@ -5069,7 +5071,6 @@ fn votes_page(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
         ];
         state.governance.my_votes.insert("prop_closed".to_string(), "no".to_string());
     }
-    crate::gui::pages::votes::draw(ctx, theme, state);
 }
 
 // Whole-page reviews. Each is its own test so a panic in one (a page that needs
@@ -9403,6 +9404,11 @@ fn snapshot_phone_music_written() {
 /// touch sizes and its notices are what is drawn. The preview is the process-wide switch, so it is
 /// turned off again even when the render panics (snapshots run single-threaded).
 fn phone_snapshot(name: &str, page: crate::gui::GuiPage) {
+    phone_snapshot_of(name, page, |_| {});
+}
+
+/// [`phone_snapshot`] of a page with something on it: `seed` sets it up, each frame.
+fn phone_snapshot_of(name: &str, page: crate::gui::GuiPage, seed: impl Fn(&mut GuiState)) {
     struct PreviewOff;
     impl Drop for PreviewOff {
         fn drop(&mut self) {
@@ -9414,6 +9420,7 @@ fn phone_snapshot(name: &str, page: crate::gui::GuiPage) {
     render_page_png_at(name, 824, 1830, 200.0, |ctx, theme, state| {
         state.player.launcher_last_character = "Ana".to_string();
         state.player.launcher_last_world = "home:".to_string();
+        seed(state);
         wip_strip_frame(ctx, theme, state, page);
     });
 }
