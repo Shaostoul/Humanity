@@ -208,11 +208,56 @@ sizes and hashes match the uploaded files; the generated files say "Do not edit 
 
 Written plans:
 
-- **Project Universe's own data as a pack** ([base-service.md](base-service.md), rung 3; the operator,
-  2026-12-14: "Yes, tools first"): the first download holds HumanityOS without the game, and the game's
-  world, models, textures, shaders, sounds and game-only data files arrive as a pack the first time the
-  person presses Play. The largest pack of all, so it is the strongest reason to fold every pack into
-  the one installer below first.
+- **A small first download, and the game's world after it by itself** (the operator, 2027-01-01: "Why is
+  it so big?" and "Can we separate what is absolutely necessary from what can be loaded after?"). The
+  plan, one page; [base-service.md](base-service.md)'s rung 3 ("Yes, tools first", 2026-12-14) is its
+  rung 1, with one change: the world comes from the first start on, not from the first press of Play.
+
+  **Measured** in the Windows zip of v0.1601.0 (every file's packed size, read from the zip's own list;
+  1 MB = 1,000,000 bytes):
+
+  | Part | MB | Who reads it |
+  |---|---|---|
+  | The program and what lies beside it | 59 | everything |
+  | The pages, Chat and the tools: words, letters, icons, music, Library, emoji | 81 | the pages |
+  | The world: plants 116, people 92, ground 84, rooms and machines 84, planets and sky 128, water and clouds 21 | 525 | the 3D world |
+  | The map packs | 82 | the ground round home, the Maps page |
+  | **Together**, with the zip's own list of 9,084 files | **750** | |
+
+  **How it works.** One list says which part a file is in (`scripts/lib/release-files.js`, which the phone
+  already follows; the release's signed list of files carries the same mark). A release has two zips a
+  computer: `HumanityOS-windows-x64.zip` becomes the small one, so every link and guide that names it is
+  right at once, and `HumanityOS-windows-x64-whole.zip` is the whole package for a stick or a computer
+  without a good line. The small one carries the note an update already leaves when files were never there
+  (`updates/data-left-out.json`), so the app's own way of fetching them does the work
+  (`src/updater/desktop.rs`, `data_sync.rs`): no second downloader. Two things are added to it: it reads
+  each file out of the whole zip on the release, packed as it is (607 MB with the map packs; the host it uses today sends
+  the same files unpacked, about 960 MB), and a file that was never there takes its place as soon as it is
+  checked, without a restart. Whoever has the whole package has no such note and loads nothing.
+
+  | Rung | What a person gets | First download | Before Play opens |
+  |---|---|---|---|
+  | today | | 750 MB, 10 min at 10 Mbit/s | the same |
+  | 1. Two parts | Chat and the tools from the small download. The world comes by itself from the first start: a quiet line with what is left and how long, Pause, and a question first on a metered line. Play pressed early says the same and opens by itself when all is there | 141 MB, 2 min | 750 MB, behind the pages |
+  | 2. Only what is used | Files nothing reads leave the download and stay in the repository (the list below) | 141 MB | about 670 MB |
+  | 3. In the order of a newcomer's way | The title screen and one's look, then Town 1, then the rest while playing. The order is a data file; each step opens only when a game run has shown that it reads nothing missing | 141 MB | measured in this rung; about half is the aim |
+  | 4. Letters when they are wanted | Chinese, Japanese and Korean letters come when that language is chosen, is the computer's own, or such a text is on the screen; the names in the language list are drawn from a few kilobytes | 125 MB | |
+
+  **Files that could be smaller without looking worse** (nothing here is changed yet):
+
+  | What | MB | Changes the picture? |
+  |---|---|---|
+  | `*_merged` copies of plants, which nothing reads | 28 | no |
+  | `shrub_01`, `potted_plant_01`, `fern_02` without their merged copies: no data file places them | 23 | no |
+  | 21 of the 40 scanned workshop things: no catalogue names them | 18 | no |
+  | `data/stars.csv`: read only when `stars.bin` is missing | 12 | no |
+  | The ground's eight pictures as the graphics card's own format, like the clothes | 84 to about 45 | perhaps: shown first |
+  | The Milky Way's picture, the planets' colours | 70 | perhaps: shown first |
+  | Stronger packing of the rest | 7 in 100 less | no, and it costs Windows' own unpacking: not worth it |
+
+  **Must stay true:** a file is used only when its checksum is the one in the signed list; the download
+  goes on where it stopped; the world is never built from half its files; on a full disk the line says
+  how much is missing; the tools never wait for the world.
 - **humanity-packs** ([crate-split.md](crate-split.md), "More crates beyond the ten", proposed
   2026-11-14): "the three near-identical downloadable asset-pack systems (src/instrument_packs 2,590
   lines, src/model_packs 391, src/gui/garment_textures 440) merged into one crate for download,
