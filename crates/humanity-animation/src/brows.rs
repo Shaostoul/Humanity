@@ -111,7 +111,7 @@ pub fn brows(card: &[SkinnedVertex], tris: &[u32], skin: &[[Vec3; 3]], def: &Bro
                     points.push(SkinnedVertex { position: at.to_array(), normal: n.to_array(), uv, joints: [joint, 0, 0, 0], weights: [65535, 0, 0, 0] });
                 }
             }
-            hair.strips.push(HairStrip { first, pieces: PIECES, column: 0, coat: false, springs: 0, blunt: false, stands: 1.0 });
+            hair.strips.push(HairStrip { full: 1.0, first, pieces: PIECES, column: 0, coat: false, springs: 0, blunt: false, stands: 1.0 });
             full.push(cell(t).z);
         }
     }

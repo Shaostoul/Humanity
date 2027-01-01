@@ -237,8 +237,10 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
     let row = vec3<f32>(camera.view_proj[0].y, camera.view_proj[1].y, camera.view_proj[2].y);
     let mid_clip = camera.view_proj * vec4<f32>(world, 1.0);
     let pixel = 2.0 * max(mid_clip.w, 0.0) / (length(row) * strand_draw.hairs.w);
-    // (Some hairs are twice as thick as others.)
-    let thick = strand_draw.hairs.z * (1.0 + uneven * (1.2 * strand_hash(id + 10u) - 0.4));
+    // (Some hairs are twice as thick as others: as far as one can see how thick they are. Where a pixel is wider than a hair they
+    // are a pixel wide, and the thick ones stood out as wires, seen 2027-01-01.)
+    let seen = clamp(strand_draw.hairs.y / max(pixel, 1.0e-9), 0.0, 1.0);
+    let thick = strand_draw.hairs.z * (1.0 + uneven * seen * (1.2 * strand_hash(id + 10u) - 0.4));
     // (What would be thinner than a pixel is a pixel wide or not there, as often as makes up for it: made thinner, thin hairs and the
     // points of all broke up into dashes, seen 2026-12-28.)
     var full_wide = max(strand_draw.hairs.y, pixel) * thick * here * taper;

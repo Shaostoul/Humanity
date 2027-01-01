@@ -72,6 +72,8 @@ pub struct HairStrip {
     pub blunt: bool,
     /// How much it stands by itself, 0 falls to 1.
     pub stands: f32,
+    /// How full of hairs it is beside the rest, 0 to 1: few at the hairline.
+    pub full: f32,
 }
 
 /// Whose head it grows on.
@@ -410,6 +412,7 @@ struct Strip {
     /// How much hair the picture's whole height shows, metres; 0: the whole strip, however long.
     tall: f32,
     stands: f32,
+    full: f32,
 }
 
 /// Which lock hair rooted here falls in, and three numbers of that lock, 0 to 1.
@@ -565,7 +568,7 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer, far
         let near = part.filter(|_| !coat).map_or(0.0, |x| (1.0 - stand) * (1.0 - smooth(((root.raw.x - x - wanders(root.raw.z)).abs() - 0.004) / 0.016)) * smooth((z - 0.22) / 0.38));
         let lift = if coat { 0.0 } else { (stand + (1.0 - stand) * k.lift) * (1.0 - flat) * (1.0 - 0.8 * near) };
         let rank = y.max(0.0).powf(1.2);
-        let over = if coat { 0.0015 } else { 0.003 + k.rise * 0.001 * full * (1.0 - flat) * (0.35 + 0.65 * rank) * (0.6 + 0.4 * dice.next()) };
+        let over = if coat { 0.0015 } else { 0.003 + k.rise * 0.001 * full * (1.0 - flat) * (0.35 + 0.65 * rank) * (r.lies.lowest + (1.0 - r.lies.lowest) * dice.next().powf(0.6)) };
         // Past the jaw the fullness of the head is no more: hair lies on the shoulders, the locks from higher up on the others.
         let lies = ((r.lies.mm.0 + (r.lies.mm.1 - r.lies.mm.0) * rank) * 0.001 + coil * if k.wave > 0.5 { WAVES_OUT } else { 1.0 }).min(over);
         // (The fine hairs of the hairline lie every way: nobody combs them.)
@@ -680,6 +683,8 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer, far
             Kind::Fine => k.fine,
             Kind::Hair => k.columns[(dice.next() * k.columns.len() as f32) as usize % k.columns.len()],
         };
+        // (Along a parting there is no edge: its roots are in the middle of the hair.)
+        let full = if root.kind == Kind::Coat { 1.0 } else { r.single.edge.0 + (1.0 - r.single.edge.0) * smooth(root.deep * 1000.0 / r.single.edge.1) };
         let tip = TIP * if level.is_some() || at > 0.8 { 0.2 } else { 1.0 };
         let pieces = (cuts.ceil() as usize).clamp(1, line.len() - 1).max((turns * k.per).ceil() as usize);
         let springs = r.single.springs.side(column);
@@ -690,7 +695,7 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer, far
         let long = line[line.len() - 1].2;
         let stub = trimmed || (fine && long < STUB_M);
         let widest = if springs > 0 { f32::MAX } else { long * if coat { NARROW.1 } else if stub { STUB } else { NARROW.0 } };
-        strips.push(Strip { line, hat, column, coil, turns, start, waves, turn: k.turn, lean, width: (width * size).min(widest), root: if coat { COAT_ROOT } else { ROOT }, tip, pieces, coat, springs, tall, stands: k.stand });
+        strips.push(Strip { line, hat, column, coil, turns, start, waves, turn: k.turn, lean, width: (width * size).min(widest), root: if coat { COAT_ROOT } else { ROOT }, tip, pieces, coat, springs, tall, stands: k.stand, full });
     }
 
     if let Some(l) = style.locks {
@@ -785,7 +790,7 @@ fn draw(s: &Strip, pieces: usize, columns: u32, middle: Vec3, hair: &mut Hair) {
         .collect();
     let first = hair.points.len() as u32;
     hair.lines.extend(lines);
-    hair.strips.push(HairStrip { stands: s.stands, first, pieces: pieces as u32, column: s.column, coat: s.coat, springs: s.springs, blunt: s.tip < TIP * 0.5 });
+    hair.strips.push(HairStrip { full: s.full, stands: s.stands, first, pieces: pieces as u32, column: s.column, coat: s.coat, springs: s.springs, blunt: s.tip < TIP * 0.5 });
     let u = [s.column as f32 + 0.02, s.column as f32 + 0.98].map(|u| u / columns as f32);
     for (i, &(mid, o, across, turn, f)) in rings.iter().enumerate() {
         let along = (rings[(i + 1).min(rings.len() - 1)].0 - rings[i.saturating_sub(1)].0).normalize_or_zero();
@@ -1119,6 +1124,37 @@ mod tests {
                 assert!(hairs <= 1.0 || own < middle * 1.1, "{}: {hairs:.0} hairs in a strip {:.1} mm wide cover {own:.2} of it, in the middle strip {middle:.2}", style.id, wide * 1000.0);
             }
         }
+    }
+
+    /// FULL HAIR IS NO HOLLOW SHELL (the operator's picture of 2027-01-01: loops on the crown with the night sky between them). With the
+    /// fullness slider at its end the strips on top of a head lie at every height between the head and the uppermost: a good share in the lower
+    /// half, and no more than a third of the whole height free of any. By the numbers before (all from 0.6 of the height up) none lay below it.
+    #[test]
+    fn full_hair_is_no_hollow_shell() {
+        for style in ["hair_long_straight", "hair_wavy", "hair_bob"] {
+            let (h, under) = on_dummy(style, &HairValues { volume: 1.0, ..Default::default() });
+            // Where a strip passes over the top of the head, past its own way up from the scalp.
+            let mut high: Vec<f32> = Vec::new();
+            for s in h.strips.iter().filter(|s| !s.coat && s.pieces > 2) {
+                let over = (s.first..=s.first + 2 * s.pieces).step_by(2).skip(3).map(|k| h.points[k as usize].at).filter(|p| p.y > 1.64);
+                high.extend(over.filter_map(|p| under.below(p)).map(|x| x.0).reduce(f32::max));
+            }
+            high.sort_by(f32::total_cmp);
+            let top = high[high.len() * 19 / 20];
+            let low = high.iter().filter(|h| **h < 0.5 * top).count() as f32 / high.len() as f32;
+            let widest = high.windows(2).filter(|w| w[1] <= top).map(|w| w[1] - w[0]).fold(high[0], f32::max);
+            eprintln!("{style}: {} strips over the top, up to {:.0} mm, {low:.2} of them in the lower half, {:.0} mm free at the most", high.len(), top * 1000.0, widest * 1000.0);
+            assert!(low > 0.15 && widest < 0.34 * top, "{style}: {low:.2} in the lower half, {:.0} of {:.0} mm free", widest * 1000.0, top * 1000.0);
+        }
+    }
+
+    /// THE HAIRLINE BEGINS THIN: the strips along it have a few hairs each, and those further in as many as ever.
+    #[test]
+    fn the_hairline_begins_thin() {
+        let (h, _) = on_dummy("hair_wavy", &Default::default());
+        let full: Vec<f32> = h.strips.iter().filter(|s| !s.coat).map(|s| s.full).collect();
+        let share = |of: &dyn Fn(f32) -> bool| full.iter().filter(|f| of(**f)).count() as f32 / full.len() as f32;
+        assert!(share(&|f| f < 0.5) > 0.1 && share(&|f| f > 0.95) > 0.5 && full.iter().all(|f| (0.0..=1.0).contains(f)), "{:.2} thin, {:.2} full", share(&|f| f < 0.5), share(&|f| f > 0.95));
     }
 
     /// Whoever walks up to somebody sees the same hair from further off, thinned: as wide, as high and as long as it is near, and

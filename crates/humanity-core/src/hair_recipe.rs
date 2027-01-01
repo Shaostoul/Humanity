@@ -54,6 +54,8 @@ pub struct Single {
     pub brows: Strand,
     /// One for each column of the picture.
     pub full: Vec<f32>,
+    /// (how full of hairs the strips at the hairline are, how far inside it they are as full as the rest, millimetres).
+    pub edge: (f32, f32),
     pub springs: Springs,
     pub levels: Vec<SingleLevel>,
 }
@@ -83,6 +85,7 @@ pub struct Lies {
     pub mm: (f32, f32),
     pub settles: f32,
     pub hat_mm: f32,
+    pub lowest: f32,
 }
 
 /// Hair farther off than people have bodies of their own (docs/design/bodies-from-bones.md, "Hair from a recipe"): the
@@ -421,6 +424,8 @@ impl HairRecipe {
         let h = &r.single;
         within("single: near_m", h.near_m, 0.2, 10.0)?;
         within("single: gone_m", h.gone_m, h.near_m + 0.1, 20.0)?;
+        within("single: edge, how full", h.edge.0, 0.0, 1.0)?;
+        within("single: edge, how far in", h.edge.1, 0.1, 100.0)?;
         for (whose, s) in [("hair", &h.hair), ("lashes", &h.lashes), ("brows", &h.brows)] {
             for (what, v, lo, hi) in [
                 ("cover", s.cover, 0.1, 3.0),
@@ -448,7 +453,7 @@ impl HairRecipe {
         ] {
             within(&format!("far: {what}"), v, lo, hi)?;
         }
-        for (what, v, lo, hi) in [("over_cm", r.lies.over_cm, 0.1, 100.0), ("mm, the lowest", r.lies.mm.0, 0.0, 100.0), ("mm, the highest", r.lies.mm.1, 0.0, 100.0), ("settles", r.lies.settles, 0.0, 1.0), ("hat_mm", r.lies.hat_mm, 0.5, 20.0)] {
+        for (what, v, lo, hi) in [("over_cm", r.lies.over_cm, 0.1, 100.0), ("mm, the lowest", r.lies.mm.0, 0.0, 100.0), ("mm, the highest", r.lies.mm.1, 0.0, 100.0), ("settles", r.lies.settles, 0.0, 1.0), ("hat_mm", r.lies.hat_mm, 0.5, 20.0), ("lowest", r.lies.lowest, 0.0, 1.0)] {
             within(&format!("lies: {what}"), v, lo, hi)?;
         }
         let s = &h.springs;

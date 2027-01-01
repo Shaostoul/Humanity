@@ -530,6 +530,14 @@ in runs), `src/engine/single_hairs.rs` (who, and how much), `src/renderer/strand
   hung as a row of strings with gaps between them. Now a strip has two to five; one draws together early and closely, the next late and
   hardly; some hairs keep to none and lie between them; a lock ends as a brush does, at a height of its own, and has its own tone; and
   some hairs are twice as thick as others. The number of hairs is what it was.
+- **A mass, and no shell of wires** (2027-01-01, not yet seen in the game). The operator's picture, hair "like wire": loops on the crown with
+  the sky between them, every hair as thick and as bright as the next, a hairline like a comb. Counted first: the triangles were not the cause, one
+  long head asks for 1 to 2 million of the 3. Four things were. The strips of one place all lay in the upper 40 percent of its height, with the fullness
+  slider at its end 28 to 46 mm off the head and nothing beneath: now they lie at every height from 15 percent up (`lies.lowest`). Some hairs are
+  twice as thick as others, which from where a hair is thinner than a pixel showed as wires one and two pixels wide: that difference comes in only as
+  close as one can see it. The light that reaches a place in the hair was one number for all hairs of a lock: now those on top have up to
+  1.4 times of it and those beneath as little as 0.6. And the strips along the hairline have a quarter of the hairs, as many as
+  the rest from 16 mm inside it (`single.edge`).
 - **A narrow strip has few hairs** (2026-12-26, not yet seen in the game): they are counted for the head's middle strip, and a
   narrower one has fewer, as many for its width. With as many in each, the 2 mm wide stubs at the nape were solid dabs.
 - **Tight coils are drawn as springs**, two hairs to each, wound as the strip's picture shows them: every one with its own width,
