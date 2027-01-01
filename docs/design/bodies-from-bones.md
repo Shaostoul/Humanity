@@ -248,16 +248,14 @@ type one (70, 70 cm, 28 in; 34D, or only D), and the body goes there, as near as
 - **Where the tape lies is data** (`data/characters/sizes.ron`): one line for each slider. Under the bust it reads the ribs, whatever hangs over
   them (`without`).
 - **The chest's letters** are how much more it reads round the bust than under it, an inch a letter in the US and 2 cm by EN 13402-3 in
-  Europe; each way of counting is a row, the first is shown and the next is in the hint. By the tape outside the game the woman's body goes
-  from 28B over 28C as made to 28DDD.
+  Europe; each way of counting is a row, the first is shown and the next is in the hint. By the engine's own tape the woman's body
+  is a 28DD (70A) as made and a 28H (70D) at the first slider's end.
 - **Up to an S** ("Breast size, larger still", `breast_larger`; the operator, 2026-12-28): MakeHuman's own movement made longer folds over and
   spreads to the waist, so from its end on the shape is worked out (`scripts/lib/chest-shape.js`): grown skin with a weight in it, at rest on
   the ribs, both sides alike. Typing "28S" moves the first slider to its end and this one on from there. A slider that `hangs` folds on
   purpose, so the fold guard (`unfold_details`) leaves its movement alone and minds only the others. After a new base body it is worked out again.
 - **For adults only** (`grown_ups`): who looks younger (`player_look::grown_up`) has no chest sliders on the page, and a look that carries them
   all the same is drawn without them.
-- **Still to do:** sizes past the slider's end, up to S (19 inches), once the body itself is chosen (item 000): three times the present
-  movement folds the surface, so it needs a shape of its own.
 
 ### A lab coat (made 2026-12-31, drawn outside the game, not seen in it yet)
 
@@ -413,10 +411,11 @@ with `share` 0.45 and `most` 300 the hair cost 4 to 6 ms instead of 2.
 
 **Long hair lies on the shoulders** (written 2026-12-31, not seen in the game yet; the operator: "Seems the hair and body 3D models don't want
 to touch", "With a large bust size the long hair clips through the shirt"). Fullness stands hair off the head. Past the jaw it comes down
-within 10 cm to what it falls on: 4 mm for the locks from low on the head, 12 mm for those from the crown, and a curl's own width more
+within 10 cm to what it falls on: 3 mm for the locks from low on the head, 9 mm for those from the crown, and a curl's own width more
 (`lies` in `hair.ron`). Where that faces up it settles on it (`settles`): a lock that slid off a shoulder flew on and hung 17 mm clear
 of the shirt. Under the chest and the shoulder blades it hangs free. Where it lies it goes in steps of 2 cm instead of 4.5, because the long ones went straight through a shirt's round
-back, and the middles of a garment's large faces count as cloth too. A test grows it on the shipped body in a shirt, at both ends of the
+back, and the middles of a garment's large faces count as cloth too. Moving, it goes with what it lies on (`On`, `hair_moves.rs`): arms
+that come down take the shoulders' cloth about a centimetre down, and hair that went with the chest's bone alone stood clear of it. A test grows it on the shipped body in a shirt, at both ends of the
 chest and the fullest hair.
 
 ## Single hairs up close (built 2026-12-25)
