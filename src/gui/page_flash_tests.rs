@@ -10,6 +10,7 @@
 
 use crate::gui::dispatch::{draw_tool_page, page_id, ALL_PAGES};
 use crate::gui::theme::{load_theme, Theme};
+use crate::gui::widgets::thumbnails;
 use crate::gui::{GuiPage, GuiState, How};
 use egui::epaint::{ClippedPrimitive, Primitive, WHITE_UV};
 
@@ -139,18 +140,31 @@ fn most_in_a_box(points: &[Point]) -> usize {
     boxes.map(|(x, y)| sums[at(x + BOX.0, y + BOX.1)] + sums[at(x, y)] - sums[at(x, y + BOX.1)] - sums[at(x + BOX.0, y)]).max().unwrap_or(0)
 }
 
-/// Draw it for a few seconds and count.
+/// How long a page's pictures may take to be read, on the slowest computer.
+const PICTURES_WITHIN: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// Draw it for a few seconds and count, its pictures in before any frame is judged. They are read on workers, and one that came in
+/// seconds after the page opened was counted as a flash: 2027-01-01, "game with a used app: 2 in the worst second, at [2.75, 2.80]"
+/// on one of GitHub's computers. On the quicker and the slower ones it came before the count or after it, and nobody saw.
 fn watch(mut draw: impl FnMut(&egui::Context, &mut Theme)) -> Judge {
     let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     let mut theme = load_theme();
     theme.apply_to_egui(&ctx);
+    // None kept from the page before, whose textures were another window's.
+    thumbnails::forget_all();
+    let pictures_by = std::time::Instant::now() + PICTURES_WITHIN;
     let mut judge = Judge::new();
     let mut last = Vec::new();
     for frame in 0..(SECONDS * FRAMES_A_SECOND) as usize {
         let t = frame as f64 / FRAMES_A_SECOND;
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SIZE)), time: Some(t), ..Default::default() };
-        let out = ctx.run_pass(input, |ctx| draw(ctx, &mut theme));
+        let mut out = ctx.run_pass(input.clone(), |ctx| draw(ctx, &mut theme));
+        while thumbnails::busy() {
+            assert!(std::time::Instant::now() < pictures_by, "a page's pictures never came in");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            out = ctx.run_pass(input.clone(), |ctx| draw(ctx, &mut theme));
+        }
         // Most pages stand still: what did not change needs no painting, and cannot flash.
         if out.shapes != last {
             last.clone_from(&out.shapes);
