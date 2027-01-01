@@ -143,6 +143,14 @@ pub(crate) fn plan_to_render(state: &EngineState, part: Option<usize>) -> Option
     Some(Stands::of(&state.home_frame(), world, part).render)
 }
 
+/// The middle of the world ship's axis in render space, and how long or how wide its whole hull is, whichever is more, metres: what
+/// the Maps page stands back from, and by (engine/map_feed.rs). None while there is no ship.
+pub(crate) fn world_hull(state: &EngineState) -> Option<(DVec3, f64)> {
+    let world = state.zone_view.loaded.as_ref()?.result.as_ref().ok()?;
+    let ship = world.ships.first()?;
+    Some((Stands::of(&state.home_frame(), world, None).render.point(ship.middle), ship.half_m.max(ship.radius_m) * 2.0))
+}
+
 /// The scene pass's far plane is the Render distance setting (frame_tail.rs; 500 m unless changed,
 /// 2,000 m at most), which suits the rooms of a home and would cut the generated ships off a few
 /// hundred metres out: the far side of Drum 1 and every larger ship came out missing (2026-12-18).
@@ -866,13 +874,6 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
 }
 
 impl ZoneViewState {
-    /// How long or how wide the world ship's whole hull is, whichever is more, metres: what the Maps page stands back
-    /// from it by (engine/map_feed.rs). None while there is no ship.
-    pub(crate) fn world_ship_span_m(&self) -> Option<f64> {
-        let ship = self.loaded.as_ref()?.result.as_ref().ok()?.ships.first()?;
-        Some(ship.half_m.max(ship.radius_m) * 2.0)
-    }
-
     /// Each of the world ship's rings' floor radius, and how far from the eye the homes on them stand
     /// (engine/plot_copies.rs).
     pub(crate) fn world_rings(&self) -> Option<(Vec<f64>, Reach)> {

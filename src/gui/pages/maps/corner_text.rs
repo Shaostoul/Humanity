@@ -60,6 +60,10 @@ impl Hud {
         while sky_galleys.len() > 1 && base - sky_galleys.iter().map(high).sum::<f32>() < highest {
             sky_galleys.pop();
         }
+        // Nor the heading of what comes with nothing left under it.
+        if sky_galleys.last().is_some_and(|g| g.text() == t("maps.sky.upcoming")) {
+            sky_galleys.pop();
+        }
         let mut y = base - sky_galleys.iter().map(high).sum::<f32>();
         let sky = sky_galleys
             .into_iter()
@@ -154,6 +158,7 @@ fn anchor_name(maps: &crate::gui::state_types::MapsState) -> String {
             None => t("maps.camera.sun").to_string(),
         },
         MapAnchor::Aboard(_) => maps.find.chosen.as_ref().map(|f| f.name.clone()).unwrap_or_else(|| t("maps.find.aboard").to_string()),
+        MapAnchor::Beside(_) => tf("maps.camera.near", &[("body", &maps.me.as_ref().map_or("", |me| me.ship_name.as_str()))]),
         MapAnchor::Body(id) => find_body(id).map(|b| b.shown.clone()).unwrap_or_else(|| id.clone()),
         MapAnchor::Point { body, .. } => tf("maps.camera.near", &[("body", &body_name(body))]),
     }
@@ -188,5 +193,14 @@ mod tests {
         assert!(phone.len() > 1 && phone.iter().all(|r| rect.contains_rect(*r) && r.top() >= rect.top() + rect.height() * NARROW_SKY_TOP), "{phone:?}");
         assert!(phone.windows(2).all(|l| l[1].top() >= l[0].bottom() - 0.5), "one under the other: {phone:?}");
         assert_eq!(drawn[1].1.len(), 8, "a heading, nothing now, what comes, and five of them");
+        // However low the canvas, its last line is never a heading with nothing under it.
+        for h in (200..700).step_by(20) {
+            let rect = Rect::from_min_size(Pos2::new(50.0, 40.0), egui::vec2(300.0, h as f32));
+            let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
+                let proj = MapProjector::new(state.tools.maps.camera.pose(&super::super::camera::MapScene::new(None, 0.0, false)), rect);
+                let hud = Hud::layout(ui, &theme, &state, rect, &proj, (0.0, &[], None));
+                assert_ne!(hud.sky.last().map(|(_, g)| g.text()), Some(t("maps.sky.upcoming")), "on a canvas {h} points high");
+            });
+        }
     }
 }

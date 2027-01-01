@@ -34,6 +34,11 @@ not choose their clothes never wear a shirt, trousers or a skirt close to the co
 lines on ways of standing (one leg for good), on Edit look's lamps and on the colours of clothes. Right already:
 `docs/design/character-animation.md`, `docs/design/bodies-from-bones.md`, `docs/user/creating/characters.md`.
 
+### 2027-01-01, the ship hangs still on the Maps page (branch claude/still-map)
+- On Maps the whole ship stands still in the view and its rings turn. Before, your home stood still and the ship and the Sun went round it every 97 seconds.
+- After you drag the map or press "Stop following" near the ship, the view stays beside the ship as it flies, instead of losing it.
+- Docs: `docs/FEATURES.md` (the Maps entry, "Stop following"), `docs/user/` on the Maps page.
+
 ### 2026-12-31, the needle that points home on the Maps page (branch claude/home-needle)
 - The Galaxy view draws the fleet's way to the next star, from `data/fleet/voyage.json`, with its words in the corner.
 - While Earth is out of the picture in the Solar System or Galaxy view, a small needle at the map's edge points to it, with the distance and how long
@@ -440,3 +445,5 @@ Single hairs (Off, Some, Full; Full as it ships).
 - 2026-12-30, for the Claude Duet: the privacy page was rewritten (`docs/outreach/privacy_policy.md`: four columns, what, why, who can see it, how long; calls, votes, groups, shared pages, backups and other companies are new). `data/i18n/es/library/privacy_policy.md` and `data/i18n/zh/library/privacy_policy.md` still hold the page of 26 December: translate them first, it is a legal page. The most important line: a private message stays 30 days on the server even after it is delivered.
 - 2027-01-01, for the Claude Duet: the corner menus are still English in German, French, Japanese and Russian, while the guides beside them already name them in the reader's language, so a German reader looks for "Leben" and finds "Life" ([issue 261](https://github.com/Shaostoul/Humanity/issues/261)). None of the 54 `realm.*` keys of `data/i18n/en.json` has a line in `de.json`, `fr.json`, `ja.json` or `ru.json`: translate these first, before any more guides, and use the same word as `nav.own_life` and its neighbours do. The Spanish menu's "Orgs" ([issue 252](https://github.com/Shaostoul/Humanity/issues/252)) goes with it.
 - 2027-01-01, camera flights round the ship (branch claude/film-5; docs/FEATURES.md, "Camera flights round the ship"): the Dev page has a card "Films of the ship" that plays a flight or films it into the pictures folder, and each flight is a text file in `data/cinema/`. The modders' guides in `docs/user/creating/` do not name that folder yet, nor the guide to the Dev page.
+- 2027-01-01, for the Claude Duet: Server Settings in Spanish tells the owner to press a button under another name than the button has, calls the page itself by a second name in two hints, and says somebody "left" the chat who was put out of it ([issue 271](https://github.com/Shaostoul/Humanity/issues/271), with the words to use).
+- 2027-01-01, the Governance page is called Votes and lives at https://united-humanity.us/votes: `docs/outreach/dpg-application.md` still links the old address, and so do lines of `data/i18n/de.json`, `fr.json`, `ja.json` and `ru.json` (for the Duet). Dated findings stay as they are.
