@@ -609,7 +609,7 @@ fn the_snapshot_shows_the_shipped_garment_plan() {
     let lib = read_library(&repo_data()).unwrap();
     let look = lib.look.as_ref().expect("the look reads");
     let (arts, near_cap) = read_garment_arts(&repo_data()).expect("the garments' sizes read");
-    assert_eq!(arts, garment_arts(look.garments.iter().map(|g| g.def.clone())), "the data folder's sizes are the library's");
+    assert_eq!(arts, garment_arts(look.with_pictures()), "the data folder's sizes are the library's");
     assert_eq!(near_cap, lib.characters.tiers.near_cap);
     for g in &arts {
         assert!(g.art_px >= g.shipped_px, "{}: its art ({}) is smaller than its shipped file ({})", g.id, g.art_px, g.shipped_px);
@@ -670,7 +670,7 @@ fn a_level_change_plans_the_pools_once() {
             }
         }
         let g = if frame < 80 { frame } else { frame - 80 };
-        if g >= look.garments.len() {
+        if g >= arts.len() {
             continue;
         }
         let (path, file_px, max_px) = garment_read(&data, &look.garments[g].def, &arts[g], size);

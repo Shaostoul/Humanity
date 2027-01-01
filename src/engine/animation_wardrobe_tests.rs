@@ -61,6 +61,11 @@ fn an_outfits_two_pieces_are_the_whole_of_it() {
         let (mut both, whole) = (drawn(top), drawn(g));
         both.extend(drawn(legs));
         assert!(both == whole, "{}: its pieces are not the whole", g.def.id);
+        // Each is a run of the whole's points, so the whole on the graphics card holds both.
+        for half in [top, legs] {
+            let (whole, first) = half.half_of.expect("a half");
+            assert!(look.garments[whole].def.id == g.def.id && half.data.drawn[..] == g.data.drawn[first as usize..][..half.data.drawn.len()], "{}", half.def.id);
+        }
         assert!(top.data.drawn.len() + legs.data.drawn.len() <= g.data.drawn.len(), "{}: points nobody draws", g.def.id);
         let mut covers = [top.def.covers.clone(), legs.def.covers.clone()].concat();
         let mut all = g.def.covers.clone();
@@ -271,7 +276,8 @@ fn a_bodys_wardrobe_holds_the_whole_towns_clothes() {
     let lib = library();
     let look = lib.look.as_ref().unwrap();
     let shared = |g: &humanity_animation::look::Garment| matches!(g.def.kind, GarmentKind::Clothes | GarmentKind::Shoes | GarmentKind::Gloves | GarmentKind::Hat);
-    let all: usize = look.garments.iter().filter(|g| shared(g)).map(|g| g.built_size().0).sum();
+    // (An outfit's halves lie in the outfit.)
+    let all: usize = look.garments.iter().filter(|g| shared(g) && g.half_of.is_none()).map(|g| g.built_size().0).sum();
     let mut bytes = 0;
     for bi in 0..lib.bodies.len() {
         let b = &lib.bodies[bi];
@@ -298,7 +304,8 @@ fn a_bodys_wardrobe_holds_the_whole_towns_clothes() {
     }
     // (48 MB for the clothes, and since 2026-12-28 36 MB for the hair: eighteen styles and four of somebody's own, on both bodies. Seen
     // red at 99.7 MB with the two sides of a hair model kept apart.)
-    assert!(bytes < 84 << 20, "the wardrobes take {:.1} MB", bytes as f64 / 1_048_576.0);
+    // (And since 2026-12-31 work gloves, work boots, a swimsuit and swim shorts.)
+    assert!(bytes < 92 << 20, "the wardrobes take {:.1} MB", bytes as f64 / 1_048_576.0);
 }
 
 /// EVERY HEAD OF HAIR FITS the room that is kept for it, scalp and all: or the last ones of a full town would be painted.
@@ -325,7 +332,7 @@ fn every_far_hair_fits_its_room() {
 fn everybodys_clothes_have_their_pictures_at_every_level() {
     let lib = library();
     let look = lib.look.as_ref().unwrap();
-    let arts = garment_arts(look.garments.iter().map(|g| g.def.clone()));
+    let arts = garment_arts(look.with_pictures());
     for level_px in [512, 1024, 2048] {
         for compressed in [true, false] {
             assert!(every_picture_fits(&arts, lib.characters.tiers.near_cap, TexSize { level_px, compressed, packs: 0 }), "{level_px} texels, compressed: {compressed}");

@@ -890,7 +890,7 @@ pub(crate) fn ensure_loaded(state: &mut EngineState) {
             rt.garment_tex.clear();
             rt.garment_materials.clear();
             // The plan's view of this library's garments (Settings plans the levels from the same).
-            rt.garment_arts = lib.look.as_ref().map(|look| garment_arts(look.garments.iter().map(|g| g.def.clone()))).unwrap_or_default();
+            rt.garment_arts = lib.look.as_ref().map(|look| garment_arts(look.with_pictures())).unwrap_or_default();
             if lib.look.is_some() {
                 crate::gui::garment_textures::note_garments(Ok((rt.garment_arts.clone(), lib.characters.tiers.near_cap)));
             }

@@ -359,6 +359,9 @@ pub struct Garment {
     /// with both of them instead of its own: 1 in the middle, 0 at the sides (`round_both_legs`). None for the other
     /// pieces, trousers say. Empty when nothing it has goes round both.
     both_legs: Vec<Option<BothLegs>>,
+    /// An outfit's top or trousers by itself (`split`): which garment it is half of, and which of that one's drawn points is its first.
+    /// It draws a run of them, so whoever keeps the whole on the graphics card has both halves too.
+    pub half_of: Option<(usize, u32)>,
 }
 
 /// What an outfit's own top is called, behind the outfit's id, and its trousers, shorts or skirt (`Garment::split`).
@@ -367,8 +370,8 @@ pub const LEGS: &str = ":legs";
 /// The cover regions that belong to what is worn on the legs.
 const ON_THE_LEGS: [&str; 4] = ["hips", "thighs", "shins", "feet"];
 
-/// Put the triangles of an outfit's trousers, shorts or skirt behind those of its top, and say where they begin, so that the two
-/// can have a colour each (`dyes`). They are the pieces of cloth whose middle lies in the lower half of the whole.
+/// Put the triangles of an outfit's trousers, shorts or skirt behind those of its top, and its drawn points too, and say where the
+/// triangles begin, so that the two can have a colour each (`dyes`) and be worn apart (`Garment::split`). They are the pieces of cloth whose middle lies in the lower half of the whole.
 fn legs_last(data: &mut GarmentData, pieces: &[u32]) {
     let below = crate::cuts::leg_pieces(data, pieces);
     let is_legs = |t: &&[u32]| below.contains(&pieces[data.drawn[t[0] as usize].0 as usize]);
@@ -376,6 +379,12 @@ fn legs_last(data: &mut GarmentData, pieces: &[u32]) {
     let from = top.len() * 3;
     let sorted = top.into_iter().chain(legs).flatten().copied().collect();
     (data.indices, data.legs_from) = (sorted, from);
+    let (legs, top): (Vec<usize>, Vec<usize>) = (0..data.drawn.len()).partition(|&k| below.contains(&pieces[data.drawn[k].0 as usize]));
+    let order: Vec<usize> = top.into_iter().chain(legs).collect();
+    let mut new = vec![0u32; order.len()];
+    order.iter().enumerate().for_each(|(at, &k)| new[k] = at as u32);
+    data.drawn = order.iter().map(|&k| data.drawn[k]).collect();
+    data.indices.iter_mut().for_each(|k| *k = new[*k as usize]);
 }
 
 /// How a point of cloth round both legs goes with them.
@@ -638,34 +647,25 @@ impl Garment {
             legs_last(&mut data, &pieces);
         }
         let both_legs = round_both_legs(&data.reference, &data.skin, &pieces, &free);
-        Ok(Garment { def, grown: None, data, covers, hems, pieces, both_legs })
+        Ok(Garment { def, grown: None, data, covers, hems, pieces, both_legs, half_of: None })
     }
 
     /// An outfit's top, and its trousers, shorts or skirt, each a garment of its own (operator, 2026-12-29, of looks with no shape:
     /// "work boots shows bare feet"): most of MakeHuman's outfits are two pieces of cloth in one file, so a T-shirt and jeans are
     /// there, to be worn with others. None for what is one piece, as overalls are.
-    fn split(&self) -> Option<[Garment; 2]> {
+    fn split(&self, whole: usize) -> Option<[Garment; 2]> {
         let from = self.data.legs_from;
         if self.def.legs.is_none() || from == 0 || from >= self.data.indices.len() {
             return None;
         }
         Some([false, true].map(|legs| {
             let mut g = self.clone();
-            // Only the points it draws.
-            let (mut new, mut drawn) = (vec![u32::MAX; self.data.drawn.len()], Vec::new());
+            // Only the points it draws: they lie side by side (`legs_last`).
             let own = if legs { &self.data.indices[from..] } else { &self.data.indices[..from] };
-            g.data.indices = own
-                .iter()
-                .map(|&k| {
-                    let at = &mut new[k as usize];
-                    if *at == u32::MAX {
-                        *at = drawn.len() as u32;
-                        drawn.push(self.data.drawn[k as usize]);
-                    }
-                    *at
-                })
-                .collect();
-            g.data.drawn = drawn;
+            let (first, last) = own.iter().fold((u32::MAX, 0), |(a, b), &k| (a.min(k), b.max(k)));
+            g.data.indices = own.iter().map(|k| k - first).collect();
+            g.data.drawn = self.data.drawn[first as usize..=last as usize].to_vec();
+            g.half_of = Some((whole, first));
             g.data.legs_from = if legs { 0 } else { g.data.indices.len() };
             let used: std::collections::HashSet<u32> = g.data.drawn.iter().map(|d| d.0).collect();
             g.hems.retain(|h| used.contains(h));
@@ -707,10 +707,10 @@ impl Garment {
     /// base vertex's.
     fn hide_listed(&self, regions: &[u8], hidden: &mut [bool]) {
         for &vi in &self.data.hidden {
-            // (The eyeballs lie in no region: a closed helmet hides them with the head. What seals hides all it lists: the end of a
+            // (The eyeballs lie in no region: a closed helmet hides them with the head. A glove or a boot hides all it lists: the end of a
             // forearm or a shin under its cuff too, where the suit goes on inside it and may not be left out as covered.)
             let region = regions.get(vi as usize).copied().unwrap_or(255);
-            if self.covers.contains(&region) || self.seals() || (region == 255 && self.closes_the_head()) {
+            if self.covers.contains(&region) || self.seals() || self.ends_a_limb() || (region == 255 && self.closes_the_head()) {
                 hidden[vi as usize] = true;
             }
         }
@@ -849,7 +849,7 @@ impl LookLibrary {
                 return Err(format!("data/characters/skins.ron: skin {}'s mean colour {:?} is not above 0", s.id, s.mean));
             }
             let at = garments.len();
-            garments.push(Garment { def: s.as_garment(), grown: None, data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new(), both_legs: Vec::new() });
+            garments.push(Garment { def: s.as_garment(), grown: None, data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new(), both_legs: Vec::new(), half_of: None });
             skins.push((s, at));
         }
         let uf: SuitsFile = crate::parse_ron(&text("suit.ron")?, "data/characters/suit.ron")?;
@@ -888,7 +888,7 @@ impl LookLibrary {
             if garments.iter().any(|g: &Garment| g.def.id == s.id) {
                 return Err(format!("{hf}: style {} is a garment's id", s.id));
             }
-            garments.push(Garment { def: hair_garment(&hair.sheet, &s.id), grown: Some(i), data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new(), both_legs: Vec::new() });
+            garments.push(Garment { def: hair_garment(&hair.sheet, &s.id), grown: Some(i), data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new(), both_legs: Vec::new(), half_of: None });
         }
         let ff = "data/characters/faces.ron";
         let faces = Faces::parse(&text("faces.ron")?, details_def.sliders.iter().map(|s| (s.id.as_str(), s.group.as_str()))).map_err(|e| format!("{ff}: {e}"))?;
@@ -902,10 +902,15 @@ impl LookLibrary {
         let dyes = crate::dyes::Dyes::read(&text("dyes.ron")?)?;
         let cloth = crate::cloth_moves::ClothMoves::read(&text("cloth.ron")?)?;
         // (Behind everything else: a garment's place in the list is its picture's place in the files' rows.)
-        let pieces: Vec<Garment> = garments.iter().filter_map(Garment::split).flatten().collect();
+        let pieces: Vec<Garment> = garments.iter().enumerate().filter_map(|(g, whole)| whole.split(g)).flatten().collect();
         garments.extend(pieces);
         let suit_net = layers::Net::new(garments[suit.1].data.bindings.len(), garments[suit.1].cloth());
         Ok(LookLibrary { finer, shared, details, details_def, slider_targets, garments, skin_ages: sf.ages, skins, suit, recipe, layers, suit_net, dyes, cloth, hair, faces: std::sync::Arc::new(faces) })
+    }
+
+    /// What has a picture of its own to load, in the garments' order: everything but the halves of an outfit, which stand behind the rest.
+    pub fn with_pictures(&self) -> impl Iterator<Item = GarmentDef> + '_ {
+        self.garments.iter().filter(|g| g.half_of.is_none()).map(|g| g.def.clone())
     }
 
     /// The garment whose picture this one is drawn with: the first with the same (all hair grown from the recipe has one, and

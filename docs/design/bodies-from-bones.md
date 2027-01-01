@@ -203,6 +203,14 @@ close up, walking (the female body) and by lamplight; eight of them on the squar
 clothes (2 ms and more). Not tried yet: the wardrobe's one press. Known: on the male body a few specks of the suit show at the helmet's
 collar from close by. Next: taking the helmet off by hand, and "no look yet" for newcomers.
 
+**Work gloves and work boots** (made 2026-12-31, drawn outside the game, not seen in it yet) come from the same two shapes and the same
+script. `work_boot` is the boot without its ring, its sleeve and its instep plate, with a padded collar round the opening and laces that
+cross from eyelet to eyelet; `work_glove` is the glove without its plates. Their paint (`leather`, `leatherAt`) is oiled brown leather
+over a black rubber sole, its seams sewn in pale thread, and a grey canvas back with leather on the palm, the thumb, the fingertips and
+across the knuckles. They are tagged `work`, so they are no part of the sealed suit. Like every glove and boot they hide all the skin
+their file lists, the end of the forearm and the shin inside them too. The sneakers are MakeHuman's white running shoes (`shoes05`).
+Without a shape still: the cap, the hard hat, the lab coat and the backpack.
+
 ## Layers: everything worn or held (first rows built 2026-12-24)
 
 The operator: "I figure the suit could just be an extrusion of the skin for adding thickness? Then armor/technical pieces can
@@ -566,6 +574,7 @@ same picture. A look names one in `cosmetics.csv`, or one for each body with a `
 colour (`cosmetics::piece_colour`): three T-shirts, a work jacket, jeans, work trousers and khakis have a shape for it. In
 `CharacterLibrary::dress_for` trousers chosen by themselves, or none, take the place of the outfit's; a top by itself comes with its
 outfit's own until others are chosen; none go over overalls; and where the chest or the hips would stay open the suit is worn under it.
+A half draws a run of its outfit's points (`half_of`), so whoever keeps the outfit on the graphics card has both halves without more.
 
 **Looking down at oneself** (built 2026-12-26). One's own eyes stay where they are with the head held straight and go along with
 the chest, not with the nod of the drawn head (`interact::first_person_eye`). With the nod they sank to 10 cm above the chest,
