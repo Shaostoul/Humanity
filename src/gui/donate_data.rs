@@ -3,6 +3,11 @@
 //! (web/pages/donate-app.js; tests/page_parity_lint.rs holds the two to the same files). Out of loaders.rs
 //! since 2027-01-01.
 
+use std::collections::HashMap;
+
+use humanity_core::embedded_data::load_kept_file_or_embedded;
+use humanity_protocol::giving::{Step, Wish};
+
 use super::loaders::read_data_json;
 
 /// One Q&A entry on the Donate page FAQ.
@@ -103,4 +108,75 @@ pub struct DonateFree {
 pub fn load_donate_page(data_dir: &std::path::Path) -> DonatePage {
     read_data_json::<DonatePage>(data_dir, "donate/page.json")
         .unwrap_or_default()
+}
+
+/// What a server for the shared world costs a month in one place, and how many people it holds at the same
+/// moment (`data/donate/servers.json`, whose comment says what each figure is and where it was read).
+#[derive(Debug, Clone, Default, PartialEq, serde::Deserialize)]
+pub struct ServerPrice {
+    /// Its words are `donate_goal.region_<region>`, with _ for -.
+    pub region: String,
+    pub city: String,
+    pub host: String,
+    /// "middle", enough for today, or "strong".
+    pub size: String,
+    /// Measured.
+    pub people_today: u32,
+    /// With the traffic of that many people day and night. None: the host does not say.
+    pub full_today_usd: Option<f64>,
+    /// An estimate that waits for building and measuring: never shown without saying so.
+    pub people_planned: Option<u32>,
+    pub full_planned_usd: Option<f64>,
+    /// False: the host says what its traffic costs "from".
+    pub planned_price_sure: Option<bool>,
+    /// The day it was read.
+    pub read: String,
+    /// The host's own page.
+    pub source: String,
+}
+
+/// What giving goes to, as this app ships it (docs/design/funding.md): the monthly steps, the wishlist and
+/// what a server costs in each part of the world. In English, with the translated texts beside it, because
+/// a server's owner may have changed some rows and sends them in English (gui/giving.rs).
+#[derive(Debug, Clone, Default)]
+pub struct DonateGiving {
+    pub steps: Vec<Step>,
+    pub wishes: Vec<Wish>,
+    /// The pictures the owner's editor offers for a wish or a step.
+    pub icons: Vec<String>,
+    pub servers: Vec<ServerPrice>,
+    /// The person's language for each English text above that has one.
+    pub words: HashMap<String, String>,
+}
+
+/// Load `data/donate/steps.json`, `wishlist.json` and `servers.json`.
+pub fn load_donate_giving(data_dir: &std::path::Path) -> DonateGiving {
+    #[derive(serde::Deserialize)]
+    struct Steps { steps: Vec<Step> }
+    #[derive(serde::Deserialize)]
+    struct Wishes { icons: Vec<String>, wishes: Vec<Wish> }
+    #[derive(serde::Deserialize)]
+    struct Servers { servers: Vec<ServerPrice> }
+    fn read<T: serde::de::DeserializeOwned>(data_dir: &std::path::Path, file: &str) -> Option<(T, HashMap<String, String>)> {
+        load_kept_file_or_embedded(&data_dir.join(file), file, |bytes| {
+            let value = humanity_core::data_parse::parse_json::<T>(bytes)?;
+            Ok((value, humanity_core::i18n_texts::pairs(file, bytes)))
+        })
+        .map_err(|e| log::warn!("{e}"))
+        .ok()
+    }
+    let mut out = DonateGiving::default();
+    if let Some((f, words)) = read::<Steps>(data_dir, "donate/steps.json") {
+        out.steps = f.steps;
+        out.words.extend(words);
+    }
+    if let Some((f, words)) = read::<Wishes>(data_dir, "donate/wishlist.json") {
+        (out.wishes, out.icons) = (f.wishes, f.icons);
+        out.words.extend(words);
+    }
+    if let Some((f, words)) = read::<Servers>(data_dir, "donate/servers.json") {
+        out.servers = f.servers;
+        out.words.extend(words);
+    }
+    out
 }

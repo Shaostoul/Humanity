@@ -1,8 +1,8 @@
 //! The Donate page (2027-01-01: what giving is for comes first): the goal it serves, the ways to give money
 //! side by side (data/donate/methods.json, Patreon first), giving without money right after them
-//! (data/donate/page.json, then give_made.rs), the server's own goal and addresses, its Money part
-//! (pages/money.rs), endorsed charities, the questions, and the licences last. The web page
-//! (web/pages/donate-app.js) reads the same four data files;
+//! (data/donate/page.json, then give_made.rs), what giving goes to (pages/giving.rs), the server's own
+//! addresses, its Money part (pages/money.rs), endorsed charities, the questions, and the licences last.
+//! The web page (web/pages/donate-app.js) reads the same data files;
 //! tests/page_parity_lint.rs checks that both sides call the reads.
 //!
 //! What people give the maintainer is a tip, in words and in code (operator, 2026-12-23: "Let's go with
@@ -109,7 +109,7 @@ fn admit(
 /// v0.659), or failing that the locally-configured Settings list (a
 /// self-hosting operator's own). Every entry passes `admit`. How many of them
 /// are the page's own ways comes back too: those are drawn side by side, the
-/// server's under its goal.
+/// server's after what giving goes to.
 fn build_tip_sources(state: &GuiState) -> (Vec<TipSource>, usize) {
     let mut sources = Vec::new();
     let mut seen = std::collections::HashSet::new();
@@ -305,6 +305,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // The Money part (2026-12-22, pages/money.rs, docs/design/money-page.md): the connected server's
     // books. A server that publishes none, or an answer still on its way, leaves it off the page.
     crate::gui::server_books::poll(state, ctx);
+    crate::gui::giving::poll(state, ctx);
     let has_money = state.governance.books.published().is_some_and(|p| !p.books.books.is_empty());
 
     ctx.root_ui(|root| egui::CentralPanel::default()
@@ -365,45 +366,18 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 ui.add_space(theme.spacing_sm);
                 let opened = draw_without_money(ui, theme, state);
                 let top = ui.cursor().min;
-                widgets::card(ui, theme, |ui| crate::gui::pages::give_made::draw_section(ui, theme, state));
+                widgets::card(ui, theme, |ui| {
+                    ui.set_width(ui.available_width()); // as wide as the tiles above it
+                    crate::gui::pages::give_made::draw_section(ui, theme, state);
+                });
                 if opened {
                     ui.scroll_to_rect(egui::Rect::from_min_max(top, ui.min_rect().max), Some(egui::Align::Min));
                 }
                 ui.add_space(theme.spacing_lg);
 
-                // Funding goal -- the CONNECTED server's real goal from
-                // /api/server-info `funding.goal_usd`/`goal_label` (v0.659). Only
-                // renders when a real goal exists; the old card showed a hardcoded
-                // fake "$350 / $1000 -- 35% funded" progress bar regardless of
-                // reality (same honesty bug class as Studio's fake bitrate). No
-                // progress fraction is drawn because nothing tracks "raised so
-                // far" yet -- a bar would just be a fabricated number again. The
-                // web page drew one until 2026-10-04 and now matches this.
-                if let Some((goal_usd, goal_label)) = &state.governance.donate_funding_goal {
-                    widgets::card(ui, theme, |ui| {
-                        ui.label(
-                            RichText::new(t("donate.funding_goal_title"))
-                                .size(theme.font_size_heading)
-                                .color(theme.text_primary()),
-                        );
-                        ui.add_space(theme.spacing_sm);
-                        ui.horizontal(|ui| {
-                            ui.label(
-                                RichText::new(tf("donate.goal_usd", &[("amount", &format!("{:.0}", goal_usd))]))
-                                    .size(theme.title_size)
-                                    .color(theme.accent()),
-                            );
-                            if !goal_label.is_empty() {
-                                ui.label(
-                                    RichText::new(goal_label.as_str())
-                                        .size(theme.font_size_body)
-                                        .color(theme.text_secondary()),
-                                );
-                            }
-                        });
-                    });
-                    ui.add_space(theme.spacing_lg);
-                }
+                // What giving goes to (2027-01-01, pages/giving.rs): what it costs each month, in steps, the
+                // wishlist, and a server near you. It took the place of one goal of $100,000 a year.
+                super::giving::draw(ui, theme, state, crate::gui::server_books::today());
 
                 // The server's own addresses, each a card with the address to copy or the link to open.
                 for source in addresses {
@@ -628,26 +602,27 @@ mod tests {
         }
     }
 
-    /// The page as it ships, with a server's goal and a question.
+    /// The page as it ships.
     fn shipped() -> GuiState {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let mut state = GuiState::default();
         state.governance.donate_methods = crate::gui::load_donate_methods(&data);
         state.governance.donate_page = crate::gui::load_donate_page(&data);
         state.governance.donate_faq = crate::gui::load_donate_faq(&data);
-        state.governance.donate_funding_goal = Some((250.0, "a month for servers".into()));
+        state.governance.donate_giving = crate::gui::load_donate_giving(&data);
         state
     }
 
     /// Each thing is said once, and in this order: what giving is for, the ways to give money, the one line
-    /// that it is a tip and not tax-deductible, giving without money, the goal, the questions, the licences.
+    /// that it is a tip and not tax-deductible, giving without money, what it goes to, the questions, the licences.
     #[test]
     fn what_giving_is_for_comes_first_and_the_licences_last() {
         let out = draw_page(&mut shipped(), 1000.0);
         let at = |words: &str| find_text_in_shapes(&out.shapes, words).unwrap_or_else(|| panic!("nothing says {words}"));
         let order = [
             t("donate.subtitle"), t("donate.what"), "Growing food", t("donate.who"), t("donate.ways_to_give"), t("donate.why_several"), "Patreon",
-            t("donate.tip_line"), t("donate.without_money"), "Report a problem", t("give_made.heading"), t("donate.funding_goal_title"),
+            t("donate.tip_line"), t("donate.without_money"), "Report a problem", t("give_made.heading"), t("donate_goal.steps_title"), t("donate_goal.wishes_title"),
+            t("donate_goal.servers_title"),
             t("donate.faq"), "What is the HOS coin on Pump.fun?", "AGPL",
         ];
         for two in order.windows(2) {

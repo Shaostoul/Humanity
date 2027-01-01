@@ -5,11 +5,11 @@
  *   /data/donate/page.json           what a life needs, as pictures, and the ways to help without money
  *   /data/donate/charities.json      independent charities the maintainer stands behind
  *   /data/donate/faq.json            the questions
- * the books this server's owner publishes (the Money part, /shared/money-view.js), and the connected
- * server's funding block (/api/server-info): its goal and its own addresses.
+ * what giving goes to, by the month and by the wish (/pages/donate-giving.js), the books this server's
+ * owner publishes (the Money part, /shared/money-view.js), and the connected server's own addresses
+ * (/api/server-info).
  * That each way is a tip to the maintainer, and not tax-deductible, is the page's own line
- * (donate.tip_line), said once under them all. An entry with no link or address is not shown, and there is
- * no "raised so far" figure, because nothing tracks one: the goal stands on its own, as in the app.
+ * (donate.tip_line), said once under them all. An entry with no link or address is not shown.
  */
 (function () {
   'use strict';
@@ -46,11 +46,6 @@
   }
 
   // ── Helpers ──
-
-  /** Format USD amount with commas */
-  function fmtUSD(n) {
-    return i18n.t('donate.goal_usd', { amount: Math.round(n).toLocaleString('en-US') });
-  }
 
   /** An element with its words. */
   function el(tag, cls, words) {
@@ -227,23 +222,6 @@
     });
   }
 
-  /**
-   * The server's goal, shown as an amount and its label with no progress bar,
-   * the same as native. Until 2026-10-04 this page drew "$0 raised" against the
-   * goal, and $0 beside every source, because the only thing it could total was
-   * crypto balances and no address is configured; native had already dropped
-   * that figure as made up.
-   */
-  function renderGoal(funding) {
-    var section = document.getElementById('goal-section');
-    var goal = funding && Number(funding.goal_usd);
-    section.hidden = !goal || goal <= 0;
-    if (section.hidden) return false;
-    document.getElementById('goal-amount').textContent = fmtUSD(goal);
-    document.getElementById('goal-label').textContent = funding.goal_label || '';
-    return true;
-  }
-
   // ── Charities the maintainer endorses (data/donate/charities.json) ──
   // Independent nonprofits, not HumanityOS funding. Rendered into their own grid.
 
@@ -290,10 +268,20 @@
   // (/shared/books-desk.js) and drawn as the desktop app draws them (/shared/money-view.js; the
   // app's src/gui/pages/money.rs). A server that publishes none shows no part and no way down to it.
 
-  async function renderMoney() {
+  /** What the server answered about its books; nothing when it cannot be asked. */
+  async function askBooks() {
+    try {
+      return await (await import('/shared/books-desk.js')).askServer();
+    } catch (e) {
+      console.warn('[donate] the books could not be asked for', e);
+      return null;
+    }
+  }
+
+  async function renderMoney(asking) {
     var section = document.getElementById('money');
     try {
-      var answer = await (await import('/shared/books-desk.js')).askServer();
+      var answer = await asking;
       if (!answer || answer.state === 'nothing') return null;
       if (answer.state === 'refused') {
         section.replaceChildren(el('div', 'hos-card', i18n.t('books.page_refused')));
@@ -309,6 +297,18 @@
     } catch (e) {
       console.warn('[donate] the money part could not be drawn', e);
       return null;
+    }
+  }
+
+  // ── What giving goes to ──
+
+  async function renderGiving(asking) {
+    try {
+      var books = asking.then(function (a) { return a && a.published ? a.published.books : null; });
+      var today = (await import('/shared/money-view.js')).today();
+      await (await import('/pages/donate-giving.js')).draw(books, today);
+    } catch (e) {
+      console.warn('[donate] what giving goes to could not be drawn', e);
     }
   }
 
@@ -349,16 +349,16 @@
 
     var addresses = (funding && Array.isArray(funding.addresses) ? funding.addresses : []).filter(fresh);
     renderAddressCards(addresses);
-    var hasGoal = renderGoal(funding);
-    document.getElementById('direct-section').hidden = !(addresses.length || hasGoal);
+    document.getElementById('direct-section').hidden = !addresses.length;
 
     renderCharities(await loadList('/data/donate/charities.json', 'charities'));
     renderFaq(await loadList('/data/donate/faq.json', 'entries'));
   }
 
   // The Money part does not wait for the lists above it, but a link to it does: they push it down.
-  Promise.all([renderMoney(), init()]).then(function (both) {
-    goToMoney(both[0]);
-    addEventListener('hashchange', function () { goToMoney(both[0]); });
+  var asking = askBooks();
+  Promise.all([renderMoney(asking), init(), renderGiving(asking)]).then(function (all) {
+    goToMoney(all[0]);
+    addEventListener('hashchange', function () { goToMoney(all[0]); });
   });
 })();

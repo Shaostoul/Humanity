@@ -201,6 +201,39 @@ const PARITY_PAIRS: &[ParityPair] = &[
         ],
     },
     ParityPair {
+        page: "Donate (what it costs each month)",
+        native: &["src/gui/donate_data.rs", "src/gui/mod.rs", "src/gui/pages/giving.rs"],
+        web: &["web/pages/donate-giving.js"],
+        data_file: "donate/steps.json",
+        reads: &[
+            ("src/gui/donate_data.rs", "(data_dir, \"donate/steps.json\")"),
+            ("src/engine/engine_boot.rs", "crate::gui::load_donate_giving(&data_dir)"),
+            ("web/pages/donate-giving.js", "shipped('steps.json', words)"),
+        ],
+    },
+    ParityPair {
+        page: "Donate (wishlist)",
+        native: &["src/gui/donate_data.rs", "src/gui/mod.rs", "src/gui/pages/giving.rs"],
+        web: &["web/pages/donate-giving.js"],
+        data_file: "donate/wishlist.json",
+        reads: &[
+            ("src/gui/donate_data.rs", "(data_dir, \"donate/wishlist.json\")"),
+            ("src/engine/engine_boot.rs", "crate::gui::load_donate_giving(&data_dir)"),
+            ("web/pages/donate-giving.js", "shipped('wishlist.json', words)"),
+        ],
+    },
+    ParityPair {
+        page: "Donate (a server near you)",
+        native: &["src/gui/donate_data.rs", "src/gui/mod.rs", "src/gui/pages/giving.rs"],
+        web: &["web/pages/donate-giving.js"],
+        data_file: "donate/servers.json",
+        reads: &[
+            ("src/gui/donate_data.rs", "(data_dir, \"donate/servers.json\")"),
+            ("src/engine/engine_boot.rs", "crate::gui::load_donate_giving(&data_dir)"),
+            ("web/pages/donate-giving.js", "shipped('servers.json', words)"),
+        ],
+    },
+    ParityPair {
         page: "Donate (charities)",
         native: &["src/gui/donate_data.rs", "src/gui/mod.rs", "src/gui/pages/donate.rs"],
         web: &["web/pages/donate-app.js"],

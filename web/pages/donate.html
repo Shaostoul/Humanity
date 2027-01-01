@@ -18,6 +18,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/list-views.css">
   <link rel="stylesheet" href="/shared/money-view.css">
   <style>
     /* Donate as the app draws it (src/gui/pages/donate.rs): the shared widgets (theme.css), and here only
@@ -48,8 +49,32 @@
     .donate-url { min-width: 0; font-family: var(--font-mono, monospace); color: var(--info); overflow-wrap: anywhere; }
     .donate-url.address { color: var(--text); }
     .donate-qr svg { width: 120px; height: 120px; box-sizing: border-box; margin-top: var(--space-sm); padding: 6px; border-radius: var(--radius); background: #ffffff; /* a camera needs dark on white */ }
-    .goal-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-sm); margin-top: var(--space-sm); color: var(--text-secondary); }
-    .goal-amount { font-size: var(--text-3xl); color: var(--accent); }
+    /* What giving goes to (/pages/donate-giving.js, src/gui/pages/giving.rs): monthly steps, wishlist, servers. */
+    .giving-steps, .giving-wishes, .giving-servers { display: grid; gap: var(--space-sm); margin: var(--space-sm) 0; }
+    /* At most --across cards to a row; an opened step is a row of its own under the whole row (dense). */
+    .giving-steps { --gap: var(--space-sm); grid-auto-flow: dense; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(17rem, (100% - (var(--across) - 1) * var(--gap)) / var(--across))), 1fr)); }
+    .giving-lines { grid-column: 1 / -1; }
+    .giving-wishes { grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); }
+    .giving-servers { grid-template-columns: repeat(auto-fill, minmax(max(10rem, (100% - 2 * var(--space-sm)) / 3), 1fr)); }
+    .giving-step, .giving-wish, .giving-server { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); }
+    .giving-step { align-items: stretch; }
+    .giving-open { display: flex; align-items: center; gap: var(--space-sm); min-height: 24px; margin-top: auto; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-align: left; cursor: pointer; }
+    .giving-open::before { content: '\25BC' / ''; flex: none; font-size: 8px; line-height: 1; transform: rotate(-90deg); }
+    .giving-open[aria-expanded="true"]::before { transform: none; }
+    @media (pointer: coarse) { .giving-open { min-height: var(--touch-target); } }
+    .giving-name, .giving-head { display: flex; align-items: center; gap: var(--space-sm); }
+    .giving-name .hos-icon, .giving-head .hos-icon { flex: none; color: var(--accent); }
+    .giving-wish.got .hos-icon, #page-app .giving-came { color: var(--success); }
+    .giving-amount { font-size: var(--text-3xl); color: var(--accent); }
+    .giving-price { font-size: var(--text-xl); color: var(--accent); }
+    #page-app .giving-wish-name { font-size: var(--text-base); }
+    #page-app .giving-people, #page-app .giving-came { font-size: var(--text-sm); }
+    .giving-head .status-badge:not(.tone-neutral) { --tone: var(--accent); }
+    .giving-lines > p, .giving-lines > a { margin-top: var(--space-sm); }
+    .giving-line { display: flex; justify-content: space-between; gap: var(--space-md); padding: var(--space-xs) 0; }
+    .giving-line > .amount { flex: none; text-align: right; }
+    .giving-line.sum { color: var(--accent); }
+    .giving-line.first { border-top: var(--line); }
     #page-app .donate-jump { margin-top: var(--space-sm); }
     .faq-item { margin-bottom: var(--section-gap); }
     .faq-item > .faq-a { font-size: var(--text-sm); color: var(--text-secondary); }
@@ -133,19 +158,21 @@
     </div>
   </div>
 
-  <!-- What the connected server says of its own funding: its goal, and any addresses its owner set. -->
+  <!-- What giving goes to (2027-01-01, docs/design/funding.md): what it costs each month, the wishlist, and
+       a server near you. Filled by /pages/donate-giving.js; each is left out while it has nothing to show. -->
+  <section class="donate-section" id="giving-steps" hidden></section>
+  <section class="donate-section" id="giving-wishes" hidden></section>
+  <section class="donate-section" id="giving-servers" hidden></section>
+
+  <!-- The addresses the connected server's owner set. -->
   <div class="donate-section" id="direct-section" hidden>
-    <div class="hos-card donate-card" id="goal-section" hidden>
-      <h3 data-i18n="donate.funding_goal_title">Funding Goal</h3>
-      <div class="goal-row"><span class="goal-amount" id="goal-amount"></span> <span id="goal-label"></span></div>
-    </div>
     <div id="source-grid">
       <!-- Populated by donate-app.js -->
     </div>
   </div>
 
   <!-- The Money part (2026-12-22, docs/design/money-page.md): the books this server's owner publishes,
-       after every way to give and the goal. /money opens the page here. Left out while there are none. -->
+       after every way to give and what giving goes to. /money opens the page here. Left out while there are none. -->
   <section class="donate-section money-part" id="money" hidden></section>
 
   <!-- Charities the maintainer personally supports (curated, data-driven; hidden while the list is empty) -->

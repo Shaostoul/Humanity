@@ -120,6 +120,7 @@ pub(crate) fn demo_state() -> GuiState {
     s.governance.donate_faq = crate::gui::load_donate_faq(data);
     // The rest of the Donate page's data, loaded at startup the same way.
     s.governance.donate_page = crate::gui::load_donate_page(data);
+    s.governance.donate_giving = crate::gui::load_donate_giving(data);
     s.governance.donate_methods = crate::gui::load_donate_methods(data);
     s.governance.donate_charities = crate::gui::load_donate_charities(data);
     // The demo state renders the way every rig runs the game: the Dev mode, with its free
@@ -6535,10 +6536,14 @@ fn snapshot_relay_control_host_node_running() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_donate() {
-    // What a server with a goal and no addresses shows, on a computer and on a phone.
-    for (name, width, height) in [("donate_computer", 1280, 1400), ("donate_phone", 412, 2400)] {
+    // What a server with no addresses of its own shows, on a computer and on a phone; then with one step
+    // and the strongest servers opened.
+    for (name, width, height, open) in [("donate_computer", 1280, 2700, false), ("donate_phone", 412, 5200, false), ("donate_opened", 1280, 3200, true)] {
         render_page_png(name, width, height, |ctx, theme, state| {
-            state.governance.donate_funding_goal = Some((100_000.0, "Full-time development for 1 year".into()));
+            if open {
+                crate::gui::widgets::cards::set_fold_open(ctx, ("giving_step", "one-person"), true);
+                ctx.data_mut(|d| d.insert_temp(egui::Id::unique("giving_servers_strong"), 1_usize));
+            }
             crate::gui::pages::donate::draw(ctx, theme, state);
         });
     }
