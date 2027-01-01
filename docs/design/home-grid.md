@@ -1008,6 +1008,10 @@ around the ship. All that stuff." Sized by the
 [ways scan](../reference/research/2026-12-20-ways-around-the-ring/README.md) (its source ids, S1 to
 S38, kept below).
 
+**Since 2026-12-31 the plan is [one network](ship-network.md)** of streets, trams, roads, lifts and freight. It hangs the trams under the
+deck instead of on the lowest floor (12.6) and takes over the roads (12.9) and the shorter trips (12.12), a rung at a time. Until a rung
+is built, this section says how it is.
+
 ### 12.1 The spin decides which way is fast
 
 A ring at 1 g turns its floor at 150.9 m/s (derived: the square root of 9.81 m/s2 x 2,322 m; 149.6 on the

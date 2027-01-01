@@ -473,6 +473,9 @@ These keep "it makes logistical sense" true as the ship grows. They are also wha
 
 ## 5. Goods transport
 
+**Since 2026-12-31** the ways, carts and timetables aboard are planned in [one network](ship-network.md). Who owns what, the size classes and the
+ledger stay here.
+
 *Taken from:*
 - "one place at a time" and the size classes: Proposal 3;
 - the carrier table: all three, with speeds from the world survey;
