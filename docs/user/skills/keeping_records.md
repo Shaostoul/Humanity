@@ -391,7 +391,7 @@ for what they teach.
 - **A meter, not a diary.** In the default ship life support mode,
   Station-supplied, the Live power card on the Home plans page shows how much
   electricity your home has drawn from the ship's reactor and returned
-  to it, under "Metered from the ship"; the Colony page, under Play, shows
+  to it, under "Metered from the ship"; the Colony page, under Game, shows
   the same totals in The colony's power, to one decimal place. It is a
   running total. The game
   keeps it internally to the watt hour, but the card shows it in

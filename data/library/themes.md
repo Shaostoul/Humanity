@@ -36,7 +36,14 @@ The other parts are **Buttons and sizes**, **Menu and corners** (the four corner
 corner itself, the piece beside it (the clock, the door into the world, the chat button), and its name. The column of
 icons takes the name's shade, a step darker. Pick any colour you like: the app keeps the three in order, and turns an
 icon black or white where it could not be read. In `theme.ron` they are `realm_life_bright`, `realm_life` and
-`realm_life_deep`, and the same three for `play`, `society` and `system`.
+`realm_life_deep`, and the same three for `play` (the Game corner), `society` and `system`.
+
+### People's names and pictures
+
+Everybody in the chat has a color of their own, on their name and their round picture. It comes from their account, so a new name
+keeps it. **Theme > Colors**, under **People's names and pictures**, has two sliders: **How strong the colors are** (0% makes every name
+gray) and **How light the colors are**. In `theme.ron` they are `person_strength` and `person_light`. A color helps your
+eye and is no proof of who somebody is: two people can have nearly the same one.
 
 ### A whole look at once, and sharing yours
 

@@ -13,7 +13,7 @@ The **Menu** button opens one list of every page. After the pages it has **Help*
 the page you were on (the same words as the sections below this guide links to), and **How buttons
 show**, where you choose pictures, names or both on the buttons and which top bar you use. With the
 four corners (on a computer; the website starts with them) there is no Menu button. Each corner opens
-a page of its own: Life your Profile, System Settings, Play Avatar and Society Humanity. Its other
+a page of its own: Life your Profile, System Settings, Game Avatar and Society Humanity. Its other
 pages are icons in a column along the side of the window, and pages that belong together share one icon,
 with tabs in the top bar, after Back and Forward, to go between them (Planner, then Notes; Profile, then
 Wallet). Help and How buttons show are under **More**, the icon above the question mark in the column under System, top right.
@@ -24,9 +24,9 @@ shows what it means.
 
 Three things to know:
 
-- **The app's pages are your real life. The game is a place you go into through Play.** Pressing
-  Play opens the game's own page; only its Enter the world button (or, with the four corners, the door
-  beside Play) takes you into the 3D world, and the 3D world is in the desktop app only.
+- **The app's pages are your real life. The game is a place you go into through Game.** Pressing
+  Game opens the game's own page; only its Enter the world button (or, with the four corners, the button
+  with a door beside Game) takes you into the 3D world, and the 3D world is in the desktop app only.
 - **Desktop only** below means the page needs the desktop app, usually because it uses the game or
   this computer. On the website the Menu still lists it, dimmed, and opens the download page.
 - **The pages under Dev are for the people who build HumanityOS.** The desktop app lists them while
