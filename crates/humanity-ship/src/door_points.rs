@@ -29,9 +29,10 @@
 
 use crate::home_structure::STOREY_EPS;
 use crate::ship_structure::{CorridorAxis, CorridorGeom, HomeDesign, ShipStructure, HOME_ZONE_ID, SPAWN_EYE_HEIGHT_M};
-use crate::wall_collision::EYE_HEIGHT_M;
+use crate::wall_collision::{wall_segments, WallSegment, EYE_HEIGHT_M, PLAYER_RADIUS};
 use crate::zone_finder::ZoneIndex;
 use glam::Vec3;
+use humanity_core::round_the_ring::counted_near;
 use serde::Serialize;
 
 /// How far inside a place, from a door's mouth, its step stands, metres: past the mouth's door
@@ -114,6 +115,32 @@ fn door_of(from: String, to: String, g: &CorridorGeom) -> RouteDoor {
     }
 }
 
+/// Where people go through a stretch two places lie open to each other on: as near its middle `m` as there is room for a body among
+/// `walls`, from a step before it to a step past it. The stretch runs `half` metres to both sides of `m` along `across`; `out` leads over it.
+///
+/// 2027-01-01: the town's side of Main Street is open all its 68 m, and its middle is where the town hall's wall ends. Who went home from the square
+/// was led along that wall's face, and stood there.
+fn room_to_walk(m: Vec3, across: Vec3, out: Vec3, half: f32, walls: &[WallSegment]) -> Vec3 {
+    const ROOM_M: f32 = PLAYER_RADIUS + 0.2;
+    // The parts of the stretch where a wall is in the way.
+    let shut: Vec<(f32, f32)> = walls.iter().filter(|w| w.stops_body(m.y + EYE_HEIGHT_M)).filter_map(|w| {
+        let [a, b] = [w.a, w.b].map(|p| Vec3::new(p.0 - m.x, 0.0, p.1 - m.z)).map(|p| (p.dot(across), p.dot(out)));
+        let (reach, over) = (STEP_IN_M + w.half_thickness, b.1 - a.1);
+        let (t0, t1) = if over.abs() < 1e-4 {
+            if a.1.abs() > reach { return None }
+            (0.0, 1.0)
+        } else {
+            let (p, q) = ((-reach - a.1) / over, (reach - a.1) / over);
+            (p.min(q).max(0.0), p.max(q).min(1.0))
+        };
+        let [p, q] = [t0, t1].map(|t| a.0 + (b.0 - a.0) * t);
+        (t0 <= t1).then(|| (p.min(q) - w.half_thickness - ROOM_M, p.max(q) + w.half_thickness + ROOM_M))
+    }).collect();
+    let free = |at: &f32| at.abs() <= (half - ROOM_M).max(0.0) && !shut.iter().any(|(lo, hi)| lo + 1e-3 < *at && *at < hi - 1e-3);
+    let ends = shut.iter().flat_map(|(lo, hi)| [*lo, *hi]);
+    m + across * std::iter::once(0.0).chain(ends).filter(free).min_by(|p, q| p.abs().total_cmp(&q.abs())).unwrap_or(0.0)
+}
+
 /// The door points of the ship this game runs (see the top of this file). Pure.
 pub fn door_points(ship: &ShipStructure) -> DoorPoints {
     let mut places = Vec::new();
@@ -141,7 +168,8 @@ pub fn door_points(ship: &ShipStructure) -> DoorPoints {
     }
     // OPEN JOINS (2026-11-13, Row Street): two shared zones open to each other where they touch
     // (`ShipStructure::open_span_joins`) are a way through with no corridor, listed once as a door
-    // whose two mouths are the middle of the joined stretch and whose steps are a metre into each.
+    // whose two mouths are the middle of the joined stretch, or the nearest place to it with room between the walls, and whose
+    // steps are a metre into each.
     // The home's join to the green is its own yard's back line, not a shared place's door.
     for (zi, z) in ship.zones.iter().enumerate().filter(|(_, z)| z.id != HOME_ZONE_ID) {
         for (zj, cut) in ship.open_span_joins_by(&finder, zi) {
@@ -160,6 +188,10 @@ pub fn door_points(ship: &ShipStructure) -> DoorPoints {
             let eye = Vec3::Y * SPAWN_EYE_HEIGHT_M;
             let across = if axis == CorridorAxis::X { Vec3::Z } else { Vec3::X };
             let (lo, hi) = (m - across * cut.width * 0.5, m + across * cut.width * 0.5 + Vec3::Y * cut.height);
+            let other = &ship.zones[zj];
+            let beside = counted_near(other.origin_vec(), z.origin_vec(), ship.round_m());
+            let walls: Vec<WallSegment> = [(&z.body, z.origin_vec()), (&other.body, beside)].into_iter().flat_map(|(body, at)| wall_segments(body).into_iter().map(move |w| w.moved(at))).collect();
+            let m = room_to_walk(m, across, out, cut.width * 0.5, &walls);
             doors.push(RouteDoor {
                 from: format!("zone:{}", z.id),
                 to: format!("zone:{}", ship.zones[zj].id),
@@ -280,6 +312,39 @@ mod tests {
             .map(|i| ship.open_span_joins(i).into_iter().filter(|(j, _)| *j > i && ship.zones[*j].id != HOME_ZONE_ID).count())
             .sum();
         ship.corridors.iter().filter(|c| !ship.is_plot_door(c)).count() + joins + ship.plots.len()
+    }
+
+    /// WHERE TWO PLACES LIE OPEN TO EACH OTHER THERE IS ROOM TO WALK THROUGH where the way goes: no wall nearer than a body from a step before to
+    /// a step past it, all over the ship. The town's side of Main Street is crossed beside the town hall, not along its wall.
+    ///
+    /// Seen red 2027-01-01 by the walk in route_tests.rs that only ever heads for the next turn: "your door from the town's stop: still at
+    /// Vec3(108.3001, 0.0, 0.85771203) after 20 m, heading for Some(Vec3(108.0, 0.0, 0.85771513))".
+    #[test]
+    fn door_points_between_open_places_have_room_to_walk() {
+        let ship = on("r0-32-0");
+        let walls = crate::wall_collision::everyones_walls(&ship);
+        let d = door_points(&ship);
+        let joins: Vec<&RouteDoor> = d.doors.iter().filter(|x| x.mouths[0] == x.mouths[1]).collect();
+        assert!(joins.len() > 20, "{} open joins", joins.len());
+        let mut tight = Vec::new();
+        for j in &joins {
+            let [a, b] = j.steps.map(Vec3::from);
+            for w in walls.iter().filter(|w| w.stops_body(a.y)) {
+                let (wa, wb) = (glam::Vec2::new(w.a.0, w.a.1), glam::Vec2::new(w.b.0, w.b.1));
+                for k in 0..=8 {
+                    let p = a.lerp(b, k as f32 / 8.0);
+                    let p = glam::Vec2::new(p.x, p.z);
+                    let on = wa + (wb - wa) * ((p - wa).dot(wb - wa) / (wb - wa).length_squared().max(1e-6)).clamp(0.0, 1.0);
+                    if p.distance(on) < w.half_thickness + PLAYER_RADIUS {
+                        tight.push(format!("{} to {} at {p:?}: a wall from {wa:?} to {wb:?}", j.from, j.to));
+                        break;
+                    }
+                }
+            }
+        }
+        assert!(tight.is_empty(), "{} places without room:\n{}", tight.len(), tight[..tight.len().min(12)].join("\n"));
+        let town = joins.iter().find(|j| j.axis == "z" && j.mouths[0][2].abs() < 0.1 && (j.from == "zone:town-centre" || j.to == "zone:town-centre")).expect("the town lies open to Main Street");
+        assert!((108.3..109.5).contains(&town.lat), "crossed at {}", town.lat);
     }
 
     /// The shipped ship, from either plot: the shared zones and every plot are places; the doors

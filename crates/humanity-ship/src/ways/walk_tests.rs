@@ -10,8 +10,7 @@ use crate::ways::halls::Halls;
 /// step back onto it. Along home 1's line: from its yard to the cargo hall and to the town's tram stop, and home.
 ///
 /// Seen red 2027-01-01 with a walker that asks again every quarter metre: back to the step before a door from between it and the wall,
-/// for ever, and a metre aside on the slant past a pod. And with the door of a tram stop's foot counted as one into the yard behind it:
-/// out to the hall and back in, for ever (the headless walk, home from the town).
+/// for ever, and a metre aside on the slant past a pod.
 #[test]
 fn ways_a_walk_is_never_sent_back() {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
@@ -59,6 +58,9 @@ fn ways_a_line_meets_a_box() {
 
 /// Between places all over the ship: a walk touches no fire wall, pod, post or kerb, and is no more than three homes longer than straight along and across; over many
 /// halls no more than to the next lane and back, which runs straight through them where parks have no doors.
+///
+/// Seen red 2027-01-01 with the door of a tram stop's foot counted as one into the yard behind it: "at Vec3(117.17, -18.0, 6.0) the way goes
+/// through a tram stop's foot".
 #[test]
 fn ways_a_walk_goes_through_no_wall() {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");

@@ -265,10 +265,11 @@ of the line, where the towns' stairs are, and nobody could get on from a second 
   takes the crates off the cart and puts the next ones on it. The lifter does a pallet every 160 seconds. Which thing is where follows from the clock alone.
 - **Your own crates.** With Deliveries on "By cart" ([ship-stores.md](ship-stores.md)), what you take at home comes with the next cart that can still load it, and what you
   give back stands on your shelf until the cart takes it. The map shows your crate wherever it is.
-- **The tram** hangs 9 m down. Its stop's foot is a room of its own on the lowest floor with a door to the strip.
-- **Directions.** The lowest floor is one place in `route.rs`. A walk over it is worked out (`ways/walk.rs`; a stop's own door leads into the stop, never into the yard behind it, and along a hall people go beside its road, or along its fore wall between two places there): the doors nearest to where you are or to where you
+- **The tram** hangs 9 m down. Its stop's foot is a room of its own on the lowest floor with a door to the hall.
+- **Directions.** The lowest floor is one place in `route.rs`. A walk over it is worked out (`ways/walk.rs`): the doors nearest to where you are or to where you
   go, the strips down their middle with a step
-  aside of every pod, the halls beside their road. Over many halls it takes the doors on both sides of a joint, 5 m apart, or the next lane.
+  aside of every pod, the halls beside their road, or along the fore wall between two places there. A stop's own door leads into the stop, never into the
+  yard behind it. Over many halls it takes the doors on both sides of a joint, 5 m apart, or the next lane.
 - **Signs.** Each hall's number stands 1.7 m tall on both its walls. Before every avenue a board shows a crate and a tram, each with an arrow. A tram's
   picture hangs over every door that leads to a stop.
 - **Light and colour.** No day gets down there, whatever the distance. All the lamps together give a floor the same light everywhere
