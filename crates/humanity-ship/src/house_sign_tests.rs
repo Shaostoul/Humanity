@@ -24,7 +24,7 @@ fn shipped() -> HouseSign {
 fn ring() -> (ShipPlan, GenData, Floor, Cells, Signs, Vec<u32>) {
     let dir = data_dir();
     let (plan, data, floor) = world_plan(&dir).expect("the world ship generates");
-    let (streets, looks) = (Streets::load(&dir).expect("streets.ron"), ShipLooks::load(&dir).expect("looks.ron"));
+    let (streets, looks) = (Streets::load(&dir).expect("kinds.ron"), ShipLooks::load(&dir).expect("looks.ron"));
     let ring = &plan.rings[0];
     let deal = Deal {
         rules: &data.rules,

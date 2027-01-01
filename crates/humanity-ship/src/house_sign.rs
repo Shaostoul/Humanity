@@ -133,9 +133,14 @@ impl HouseSign {
 
     /// Letter `l`, `LETTER_M` tall, flat and facing -x: its lower left corner at the origin, to its right +z.
     pub fn letter_mesh(&self, l: &Letter) -> Mesh {
+        self.drawn(&l.1, self.stroke)
+    }
+
+    /// Any strokes, drawn as a letter's are with a round brush `wide` across.
+    pub fn drawn(&self, strokes: &[Stroke], wide: f32) -> Mesh {
         let mut mesh = Mesh::default();
-        let half = self.stroke / 2.0;
-        for stroke in &l.1 {
+        let half = wide / 2.0;
+        for stroke in strokes {
             let p: Vec<glam::Vec2> = stroke.points().into_iter().map(glam::Vec2::from).collect();
             let sides: Vec<glam::Vec2> = p.windows(2).map(|w| (w[1] - w[0]).normalize_or_zero().perp() * half).collect();
             for (w, n) in p.windows(2).zip(&sides) {

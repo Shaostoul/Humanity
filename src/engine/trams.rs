@@ -12,8 +12,8 @@
 //! lost in a car that has since gone on. It is stood on the nearest platform, and the relay is told how
 //! (`MoveDecl::OffTheTrack`).
 //!
-//! WHAT IT COSTS. Nothing is drawn and no lamp lit but near the track's own depth; near it, 14 blocks for
-//! the whole tunnel, its fittings to `FITTINGS_M` each way and a car of a few hundred triangles.
+//! WHAT IT COSTS. Nothing is drawn and no lamp lit but under the deck; there, some 25 blocks for the whole way, what repeats
+//! along it to `FITTINGS_M` each way (one shape for a hall, one for a strip) and a car of a few hundred triangles.
 
 use std::collections::BTreeMap;
 
@@ -21,7 +21,9 @@ use glam::{Quat, Vec3};
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_ship::tram::{platform_id, Car, Track, GAP_M, OVERRUN_M};
 use humanity_ship::wall_collision::{WallSegment, PLAYER_RADIUS};
+use humanity_ship::ways::lowest::Lowest;
 
+use crate::engine::drive_sound::Runs;
 use crate::engine::state::EngineState;
 use crate::engine::tram_look::{self, Parts, Stuff};
 use crate::gui::InTram;
@@ -33,8 +35,11 @@ use crate::renderer::{RenderObject, Renderer};
 /// which nobody aboard sees. Farther off than `JUMP_S` it is set at once.
 const SLIDE: f64 = 0.05;
 const JUMP_S: f64 = 3.0;
-/// How far each way along the tunnel its fittings are drawn, metres, and its lamps give light.
+/// How far each way along the line what repeats is drawn, metres, for an eye by it, and for one farther off round the ring, who sees
+/// it cross their own hall; how far off that is; and how far off its lamps give light.
 const FITTINGS_M: f32 = 240.0;
+const FITTINGS_ACROSS_M: f32 = 90.0;
+const BY_IT_M: f32 = 30.0;
 const LIT_M: f32 = 38.0;
 
 /// The trams' clock and what they are drawn with (`EngineState::trams`).
@@ -142,7 +147,7 @@ pub(crate) fn tick(state: &mut EngineState) {
         }
         None => (None, None, None),
     };
-    state.gui_state.world.tram_card = card;
+    state.gui_state.world.ride_card = card;
     if sets_off(state.gui_state.world.in_tram, aboard) {
         state.gui_state.player.quest_acts.push(humanity_systems::quests::ACT_TRAM);
     }
@@ -200,7 +205,7 @@ fn in_tram(tracks: &[Track<'_>], feet: Vec3, now: f64) -> Option<InTram> {
 }
 
 /// What a body aboard stands on that is no part of the ship's own rooms, as boxes: the finished pieces
-/// built aboard and the trams' floors.
+/// built aboard, the trams' floors and, down there, the halls'.
 pub(crate) fn built_aboard(state: &EngineState) -> Vec<(Vec3, Vec3)> {
     let mut out = crate::engine::build_place::built_piece_boxes(
         &state.game_world.world,
@@ -209,6 +214,8 @@ pub(crate) fn built_aboard(state: &EngineState) -> Vec<(Vec3, Vec3)> {
     );
     let now = state.trams.now_s();
     out.extend(ship(state).into_iter().flat_map(|s| s.tram_tracks()).flat_map(|t| t.floors(now)));
+    out.extend(crate::engine::ways_look::floor(state, state.camera.position));
+    out.extend(crate::engine::carts::floors(state));
     out
 }
 
@@ -232,7 +239,9 @@ impl Rides {
     pub fn of(state: &EngineState) -> Self {
         let now = state.trams.now_s();
         let tracks = ship(state).map(|s| s.tram_tracks()).unwrap_or_default();
-        Self::between(&tracks, state.trams.was_s.unwrap_or(now), now)
+        let mut rides = Self::between(&tracks, state.trams.was_s.unwrap_or(now), now);
+        rides.0.extend(crate::engine::carts::rides(state));
+        rides
     }
 
     fn between(tracks: &[Track<'_>], was: f64, now: f64) -> Self {
@@ -316,12 +325,14 @@ struct Drawn {
     unit: usize,
     body: Vec<(Stuff, usize)>,
     leaf: Vec<(Stuff, usize)>,
-    module: Vec<(Stuff, usize)>,
+    /// What repeats along its way: across a hall, and through a strip of pods; and how wide those are.
+    spans: [Vec<(Stuff, usize)>; 2],
+    wide: [f32; 2],
     paint: BTreeMap<Stuff, usize>,
 }
 
 impl Drawn {
-    fn new(r: &mut Renderer, car: &Car) -> Self {
+    fn new(r: &mut Renderer, car: &Car, wide: [f32; 2]) -> Self {
         let up = |r: &mut Renderer, p: Parts| -> Vec<(Stuff, usize)> {
             p.0.into_iter()
                 .map(|(of, (v, ix))| {
@@ -331,10 +342,11 @@ impl Drawn {
                 })
                 .collect()
         };
-        let (body, leaf, module) = (up(r, tram_look::car(car)), up(r, tram_look::leaf(car)), up(r, tram_look::module(car, GAP_M)));
+        let (body, leaf) = (up(r, tram_look::car(car)), up(r, tram_look::leaf(car)));
+        let spans = [up(r, tram_look::over_hall(wide[0], car, GAP_M)), up(r, tram_look::over_strip(wide[1], car, GAP_M))];
         let unit = Mesh::soft_box(&r.device, 1.0, 1.0, 1.0);
         let unit = r.add_mesh(unit);
-        let all = [Stuff::Paint, Stuff::Dark, Stuff::Floor, Stuff::Seat, Stuff::Metal, Stuff::Lamp, Stuff::Glass, Stuff::Concrete];
+        let all = [Stuff::Paint, Stuff::Dark, Stuff::Floor, Stuff::Seat, Stuff::Metal, Stuff::Lamp, Stuff::Glass, Stuff::Steel];
         let paint = all
             .into_iter()
             .map(|of| {
@@ -342,23 +354,32 @@ impl Drawn {
                 (of, r.add_material_full(color, metallic, rough, kind, glow))
             })
             .collect();
-        Drawn { car: car.clone(), unit, body, leaf, module, paint }
+        Drawn { car: car.clone(), unit, body, leaf, spans, wide, paint }
     }
 }
 
-/// Whether the eye is where a track can be seen from: at its own depth, near its line.
+/// Whether the eye is where a track can be seen from: under the deck, by one of the halls it crosses, and no farther round the
+/// ring than the floor's own curve lets anybody see.
 fn in_sight(t: &Track<'_>, eye: Vec3) -> bool {
     let d = eye - t.from;
     let last = t.stops_m.last().copied().unwrap_or(0.0) as f32;
-    (-4.0..9.0).contains(&d.y) && (-12.0..40.0).contains(&d.z) && (-60.0..last + 60.0).contains(&d.x)
+    (-10.0..4.6).contains(&d.y) && d.z.abs() < 470.0 && (-60.0..last + 60.0).contains(&d.x)
 }
 
-/// The nearest point the lamps and fittings are counted from: the tunnel's own start.
-fn start(t: &Track<'_>) -> Vec3 {
-    t.from + Vec3::new(-OVERRUN_M, 0.0, t.line.car.width_m * 0.5 + GAP_M)
+/// The halls (0) and the strips of pods (1) the line's way goes all through, each from where to where along the ship.
+fn spans(low: &Lowest, t: &Track<'_>) -> Vec<(usize, f32, f32)> {
+    let last = t.stops_m.last().copied().unwrap_or(0.0) as f32;
+    let (from, to) = (t.from.x - OVERRUN_M, t.from.x + last + OVERRUN_M);
+    let all = low.halls.iter().map(|a| (0, a[0] as f32, a[1] as f32)).chain(low.strips.iter().map(|a| (1, a[0] as f32, a[1] as f32)));
+    all.filter(|(_, a, b)| *a >= from && *b <= to).collect()
 }
 
-/// The tunnel's lamps near the eye and those of the cars near it (frame_world_passes.rs).
+/// The platforms' edge at the first stop, which the way is measured from.
+fn edge(t: &Track<'_>) -> Vec3 {
+    t.from + Vec3::Z * (t.line.car.width_m * 0.5 + GAP_M)
+}
+
+/// The way's lamps near the eye and those of the cars near it (frame_world_passes.rs).
 pub(crate) fn lamps(state: &EngineState) -> Vec<RoomLight> {
     let eye = state.camera.effective_position();
     let now = state.trams.now_s();
@@ -366,15 +387,13 @@ pub(crate) fn lamps(state: &EngineState) -> Vec<RoomLight> {
     // A line's strength is that of the lamp it would be from any one place along it.
     let sends = |lumens: f32| crate::renderer::light::units(lumens / (4.0 * std::f32::consts::PI), color);
     let mut out = Vec::new();
-    for t in ship(state).into_iter().flat_map(|s| s.tram_tracks()).filter(|t| in_sight(t, eye)) {
-        let from = start(&t);
-        let long = t.stops_m.last().copied().unwrap_or(0.0) as f32 + 2.0 * OVERRUN_M;
+    let Some(ship) = ship(state) else { return out };
+    for t in ship.tram_tracks().into_iter().filter(|t| in_sight(t, eye) && (eye.z - t.from.z).abs() < BY_IT_M) {
+        let edge = edge(&t);
         let half = Vec3::X * tram_look::LAMP_LONG_M * 0.5;
-        let (first, count) = (((eye.x - from.x - LIT_M) / tram_look::LAMP_EVERY_M).floor() as i32, (2.0 * LIT_M / tram_look::LAMP_EVERY_M) as i32 + 1);
-        for k in first..=first + count {
-            let x = tram_look::lamp_at(k);
-            if (0.0..long).contains(&x) {
-                let at = from + Vec3::new(x, tram_look::LAMP_Y_M, tram_look::LAMP_Z_M + 0.05);
+        for (_, a, b) in ship.lowest.iter().flat_map(|low| spans(low, &t)) {
+            for x in tram_look::lamps_at(b - a).map(|x| a + x).filter(|x| (x - eye.x).abs() < LIT_M) {
+                let at = Vec3::new(x, edge.y + tram_look::LAMP_Y_M, edge.z + tram_look::LAMP_Z_M);
                 out.push(RoomLight::line(at - half, at + half, color, sends(tram_look::LAMP_LUMENS), 9.0));
             }
         }
@@ -389,7 +408,14 @@ pub(crate) fn lamps(state: &EngineState) -> Vec<RoomLight> {
     out
 }
 
-/// The tunnels and cars in sight, into the frame's draw lists (frame_lists_home.rs).
+/// The cars, for what is heard of them (drive_sound.rs).
+pub(crate) fn runs(state: &EngineState) -> Vec<Runs> {
+    let now = state.trams.now_s();
+    let Some(ship) = ship(state) else { return Vec::new() };
+    ship.tram_tracks().iter().flat_map(|t| t.cars(now).map(|(at, c)| ("tram".to_string(), at, c.speed_m_s as f32)).collect::<Vec<_>>()).collect()
+}
+
+/// The ways and cars in sight, into the frame's draw lists (frame_lists_home.rs).
 pub(crate) fn push(state: &mut EngineState, opaque: &mut Vec<RenderObject>, clear: &mut Vec<RenderObject>) {
     let eye = state.camera.effective_position();
     let now = state.trams.now_s();
@@ -397,27 +423,30 @@ pub(crate) fn push(state: &mut EngineState, opaque: &mut Vec<RenderObject>, clea
     let Some(gpu) = state.gpu.as_mut() else { return };
     for t in ship.tram_tracks().iter().filter(|t| in_sight(t, eye)) {
         let c = &t.line.car;
-        if state.trams.drawn.as_ref().is_none_or(|d| d.car != *c) {
-            state.trams.drawn = Some(Drawn::new(&mut gpu.renderer, c));
+        let spans = ship.lowest.as_ref().map(|low| spans(low, t)).unwrap_or_default();
+        let wide = [0, 1].map(|k| spans.iter().find(|s| s.0 == k).map_or(1.0, |s| s.2 - s.1));
+        if state.trams.drawn.as_ref().is_none_or(|d| d.car != *c || d.wide != wide) {
+            state.trams.drawn = Some(Drawn::new(&mut gpu.renderer, c, wide));
         }
         let Some(d) = state.trams.drawn.as_ref() else { return };
         let mut one = |of: Stuff, mesh: usize, position: Vec3, scale: Vec3| {
             let obj = RenderObject { fade: 0.0, position, rotation: Quat::IDENTITY, scale, mesh, material: d.paint[&of] };
             if of == Stuff::Glass { &mut *clear } else { &mut *opaque }.push(obj);
         };
-        // The tunnel, whole, as blocks measured from the first stop's platform edge.
-        let edge = t.from + Vec3::Z * (c.width_m * 0.5 + GAP_M);
+        // Its way, what of it is the same from end to end, as blocks measured from the first stop's platform edge.
+        let edge = edge(t);
         let last = t.stops_m.last().copied().unwrap_or(0.0) as f32;
-        for (of, lo, hi) in tram_look::tunnel((-OVERRUN_M, last + OVERRUN_M), &t.platforms(ship), c, GAP_M) {
+        for (of, lo, hi) in tram_look::way((-OVERRUN_M, last + OVERRUN_M), c, GAP_M) {
             let mid = (lo + hi) * 0.5;
             one(of, d.unit, edge + Vec3::new(mid.x, lo.y, mid.z), hi - lo);
         }
-        let from = start(t);
-        let count = ((last + 2.0 * OVERRUN_M) / tram_look::MODULE_M).round() as i32;
-        let near = |x: f32| ((x - from.x) / tram_look::MODULE_M).floor() as i32;
-        for k in near(eye.x - FITTINGS_M).max(0)..=near(eye.x + FITTINGS_M).min(count - 1) {
-            for &(of, mesh) in &d.module {
-                one(of, mesh, from + Vec3::X * tram_look::MODULE_M * k as f32, Vec3::ONE);
+        let far = if (eye.z - t.from.z).abs() < BY_IT_M { FITTINGS_M } else { FITTINGS_ACROSS_M };
+        for (k, a, b) in spans.into_iter().filter(|(_, a, b)| *b > eye.x - far && *a < eye.x + far) {
+            // (The same width to the bit but for what an f32 drops far along the ship.)
+            if (b - a - wide[k]).abs() < 0.01 {
+                for &(of, mesh) in &d.spans[k] {
+                    one(of, mesh, Vec3::new(a, edge.y, edge.z), Vec3::ONE);
+                }
             }
         }
         for (at, car) in t.cars(now) {

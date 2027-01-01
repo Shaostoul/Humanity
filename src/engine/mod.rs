@@ -131,6 +131,7 @@ pub(crate) mod street_names;
 pub mod air;
 pub mod lightning;
 pub(crate) mod home_water;
+pub(crate) mod drive_sound;
 pub(crate) mod water_sound;
 pub(crate) mod water_tools;
 pub mod home_meshes;
@@ -407,10 +408,17 @@ pub mod frame_near_trees;
 /// The tree card stage in the frame loop: the depth floor the planet selection asks for, its
 /// showcase switch, and the per-frame card counter the done file and the rig's gate read (BUG-301).
 pub mod tree_card_stage;
-/// What a tram looks like: its car, its doors and its tunnel, made from the line's own numbers.
+/// What a tram looks like: its car, its doors and the way it runs on, hung under the deck, made from the line's own numbers.
 pub mod tram_look;
 /// Riding the tram: its clock, a rider carried, its doors, the card on the HUD, its lamps and drawing.
 pub mod trams;
+/// The carts that go round the homes' pods under the deck: waiting for people, carrying one, their shelves and crates.
+pub mod carts;
+/// What comes to your own shelf with the cart, and goes with it.
+pub mod parcels;
+/// The cargo hall under the town: its racks, its crane and its lifter, drawn by the clock.
+pub mod cargo_hall;
+pub mod ways_look;
 /// What a closed room hides from the scene's drawing.
 pub mod closed_rooms;
 /// The rig's readout of the ground under the near trees and the eye, against

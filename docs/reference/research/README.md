@@ -74,3 +74,4 @@ you add a folder.
 - [`2026-12-25-dictionaries/`](2026-12-25-dictionaries/README.md): Open data for one dictionary inside the app (read 2026-12-25)
 - [`2026-12-25-joined-home/`](2026-12-25-joined-home/README.md): A joined home for ten, seen from above: three layouts and the garage below, to scale (2026-12-25)
 - [`2026-12-25-language-projects/`](2026-12-25-language-projects/README.md): A small language game: how open projects do it, and what is known to work (read 2026-12-25)
+- [`2026-12-31-ship-network/`](2026-12-31-ship-network/README.md): The ship's one network: what moves, and real ways to measure ours by (2026-12-31)

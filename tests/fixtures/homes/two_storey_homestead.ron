@@ -2424,7 +2424,5 @@
                 room_type: Some("hall"),
             ),
         ],
-        rail_nodes: [],
-        rail_edges: [],
     ),
 )

@@ -96,7 +96,7 @@ mod tests {
 
         let ship = world_ship(&data_dir()).expect("the world ship reads");
         let view = neighbour_view(&ship);
-        let bands = Streets::load(&data_dir()).expect("streets.ron");
+        let bands = Streets::load(&data_dir()).expect("kinds.ron");
         let ways = paved_ways(&ship, &view, Some(&bands));
         let zones: Zones = (&ship).into();
         let mut streets = 0;

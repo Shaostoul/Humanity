@@ -18,7 +18,7 @@ which found the project's own figures unsourced:
    and between sites (walking, freight lifts, conveyors, pneumatic tubes,
    robots, light rail and metro, maglev), and how long does loading and
    handling take? And how do the speeds in
-   [`data/transportation.ron`](../../../data/transportation.ron) compare?
+   `data/transportation.ron` (taken out 2026-12-31) compare?
 
 Prepared for:
 

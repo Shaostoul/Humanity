@@ -109,10 +109,10 @@ makes the world, inserts the DataStore's slots and registers:
 | 24 | `QuestSystem` | `quests` | After the action and skill systems: sees this frame's `quest_events` |
 
 Counted 2026-12-11: 24 `system_runner.register(` calls in `sim_boot.rs`. `crates/humanity-systems`
-holds 39 `impl System` types plus the `SharedFarm` wrapper: the 24 above and the 15 deferred
+holds 38 `impl System` types plus the `SharedFarm` wrapper: the 24 above and the 14 deferred
 (`EcologySystem`, `HydrologySystem`, `DisasterSystem`, `AgingSystem`, `AstronomySystem`,
 `DockingSystem`, `CreativeArtsSystem`, `FireSystem`, `GeneticsSystem`, `GovernanceSystem`,
-`GeologySystem`, `WasteSystem`, `OfflineSystem`, `OceanographySystem`, `TransportationSystem`),
+`GeologySystem`, `WasteSystem`, `OfflineSystem`, `OceanographySystem`),
 each with its reason in `DEFERRED_SYSTEMS`. `NetSyncSystem` (`src/net/sync.rs`) lives on
 `EngineState::net_sync` and is ticked by the copresence stage (`frame_copresence.rs`) while the
 person is in the shared world.

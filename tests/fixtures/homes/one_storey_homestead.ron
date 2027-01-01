@@ -1664,7 +1664,5 @@
                 room_type: Some("depot"),
             ),
         ],
-        rail_nodes: [],
-        rail_edges: [],
     ),
 )

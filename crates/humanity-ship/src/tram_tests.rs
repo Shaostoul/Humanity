@@ -240,10 +240,10 @@ fn the_ship_s_line_calls_at_its_platforms() {
             assert!(went(on + beside, aboard + beside).z > aboard.z + 1.0, "{}: they walk through the glass beside the door at {on:?}", t.line.calls_at[stop]);
         }
     }
-    // Two lifts a stop, each from its hall to the place over it, 18 m up.
+    // Two lifts a stop, each from the lowest floor to its hall, 9 m up, and the place over it, 18 m up.
     for stop in &t.line.calls_at {
-        let up: Vec<_> = crate::lifts::lifts(&ship).into_iter().filter(|l| l.key.0 == station_id(stop)).map(|l| l.stops).collect();
+        let up: Vec<_> = crate::lifts::lifts(&ship).into_iter().filter(|l| l.key.0 == foot_id(stop)).map(|l| l.stops).collect();
         assert_eq!(up.len(), 2, "{stop} has its two lifts");
-        assert!(up.iter().all(|s| s.len() == 2 && (s[1] - 18.0).abs() < 0.01), "{stop}: {up:?}");
+        assert!(up.iter().all(|s| s.len() == 3 && (s[1] - 9.0).abs() < 0.01 && (s[2] - 18.0).abs() < 0.01), "{stop}: {up:?}");
     }
 }
