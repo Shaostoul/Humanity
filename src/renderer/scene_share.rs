@@ -371,6 +371,27 @@ impl Renderer {
             }
         }
         log::info!("[Triangles] the main scene ({first} things for their depth before it): {}", sum.said());
+        log::info!("[Alike] the main scene: {}", self.say_alike(things));
+    }
+
+    /// How many of the things are one mesh in one material and could be one draw: how many there are, how many different ones, and
+    /// those there are most of.
+    fn say_alike(&self, things: &[Thing<'_>]) -> String {
+        let mut of: std::collections::BTreeMap<(usize, usize, usize), usize> = std::collections::BTreeMap::new();
+        for t in things {
+            *of.entry((t.kind.0 as usize, t.mesh, t.material)).or_default() += 1;
+        }
+        let mut most: Vec<_> = of.iter().map(|(what, n)| (*n, *what)).collect();
+        most.sort_by(|a, b| b.cmp(a));
+        let changes = |same: fn(&Thing<'_>, &Thing<'_>) -> bool| things.windows(2).filter(|w| !same(&w[0], &w[1])).count() + 1;
+        let most: Vec<String> = most.iter().take(25).map(|(n, (class, mesh, material))| {
+            let of = self.materials.get(*material).map_or(0.0, |m| m.material_type);
+            format!("{n} x mesh {mesh} ({:.1} m) in {material} (type {of}, class {class})", self.meshes.get(*mesh).map_or(0.0, |m| m.bounds[3]))
+        }).collect();
+        format!(
+            "{} things, {} different; one after another the mesh changes {} times, the material {}; most: {}",
+            things.len(), of.len(), changes(|a, b| a.mesh == b.mesh), changes(|a, b| a.material == b.material), most.join(", ")
+        )
     }
 
     /// MEASURING ONLY: the scene as one pass for each kind, each with a time of its own (after the solid things' depth, where that goes first).

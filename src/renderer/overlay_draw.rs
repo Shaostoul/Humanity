@@ -187,7 +187,9 @@ impl Renderer {
         let on_smoke = (round + direct * 0.5) * (0.4 * camera.exposure);
         self.shape_pass.write(&self.device, &self.queue, pieces, on_smoke, if soft { 1.0 } else { 0.55 });
         let again = timer == "gpu.mirror_effects";
-        if !again {
+        // Asked only while there is a smoke: it takes the bare queue, and reaching for that waits until every pass so far is finished
+        // (renderer/hand_in.rs), the whole scene's among them (2026-12-25 to 2027-01-01 in every picture, smoke or none).
+        if !again && !pieces.smokes.is_empty() {
             let format = self.scene_format();
             self.smoke.ready(&self.device, &self.queue, format, pieces.smokes.len());
         }

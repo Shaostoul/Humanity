@@ -49,6 +49,11 @@ test("a program that spends three quarters of its time in one function is seen t
     assert.ok(share("busy::picture") > 0.98, `picture ${share("busy::picture")}`);
     assert.ok(Math.abs(share("busy::heavy") - 0.75) < 0.1, `heavy ${share("busy::heavy")}`);
     assert.ok(Math.abs(share("busy::light") - 0.25) < 0.1, `light ${share("busy::light")}`);
+    // Another of its threads, asked for by name, and one it has not got.
+    const look = (who) => spawnSync(d.exe, [String(child.pid), "--sample", "60", "--every", "10", "--thread", who], { encoding: "utf8", windowsHide: true });
+    const helper = W.shares(W.looks(look("helper 0").stdout), null);
+    assert.ok((helper.all.get("busy::light") || 0) > 0.95 * helper.total && !helper.all.get("busy::heavy"), JSON.stringify([...helper.all]));
+    assert.match(look("helper 7").stderr, /no thread is called "helper 7"/);
     assert.strictEqual(child.exitCode, null, "the program runs on");
   } finally {
     if (child) child.kill();

@@ -9,7 +9,7 @@
 //! libtest names each test's thread after its test, so the dump says which test is stuck where.
 //!
 //! Usage:  hos-stackdump <pid>
-//!         hos-stackdump <pid> --sample <how many> [--every <ms>]
+//!         hos-stackdump <pid> --sample <how many> [--every <ms>] [--thread <its name>]
 //! Prints to stdout: one header line, then each thread as `thread <id> "<name>":` followed by its
 //! frames, innermost first, as `    <module>!<function>+0x<offset>  (<file>:<line>)` when the
 //! program's debug file (PDB) has them, `    <module>+0x<offset>` when it does not.
@@ -410,9 +410,10 @@ unsafe fn function_at(proc_h: win::Handle, at: u64) -> String {
     }
 }
 
-/// The main thread's stack `times` times, `every` ms apart: each different one once, and how often it was met.
+/// The stack of the thread called `who` (none: the main one) `times` times, `every` ms apart: each different one once, and how often
+/// it was met.
 #[cfg(all(windows, target_arch = "x86_64"))]
-unsafe fn sample(proc_h: win::Handle, tids: &[u32], times: usize, every: u64) -> i32 {
+unsafe fn sample(proc_h: win::Handle, tids: &[u32], times: usize, every: u64, who: Option<&str>) -> i32 {
     use std::collections::{BTreeMap, HashMap};
     use win::*;
     let open = |tid: u32| OpenThread(THREAD_GET_CONTEXT | THREAD_SUSPEND_RESUME | THREAD_QUERY_LIMITED_INFORMATION, 0, tid);
@@ -425,14 +426,17 @@ unsafe fn sample(proc_h: win::Handle, tids: &[u32], times: usize, every: u64) ->
         LocalFree(p as *mut _);
         n
     };
-    // The one named so, else the program's first.
+    // The one named so, else the program's first, which the main one is.
     let named = tids.iter().copied().find(|t| {
         let th = open(*t);
-        let is = !th.is_null() && name(th) == "main";
+        let is = !th.is_null() && name(th) == who.unwrap_or("main");
         CloseHandle(th);
         is
     });
-    let Some(tid) = named.or(tids.first().copied()) else { return 1 };
+    let Some(tid) = named.or(tids.first().copied().filter(|_| who.is_none())) else {
+        eprintln!("hos-stackdump: no thread is called \"{}\"", who.unwrap_or("main"));
+        return 1;
+    };
     let th = open(tid);
     if th.is_null() {
         eprintln!("hos-stackdump: cannot open thread {tid} (error {})", GetLastError());
@@ -463,7 +467,7 @@ unsafe fn sample(proc_h: win::Handle, tids: &[u32], times: usize, every: u64) ->
 }
 
 #[cfg(all(windows, target_arch = "x86_64"))]
-fn run(pid: u32, looks: Option<(usize, u64)>) -> i32 {
+fn run(pid: u32, looks: Option<(usize, u64)>, who: Option<&str>) -> i32 {
     use win::*;
     unsafe {
         SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
@@ -482,7 +486,7 @@ fn run(pid: u32, looks: Option<(usize, u64)>) -> i32 {
         let sym_ok = SymInitializeW(proc_h, search.as_ptr(), 1) != 0;
         let tids = thread_ids(pid);
         if let Some((times, every)) = looks {
-            let code = sample(proc_h, &tids, times, every);
+            let code = sample(proc_h, &tids, times, every, who);
             if sym_ok {
                 SymCleanup(proc_h);
             }
@@ -507,7 +511,7 @@ fn run(pid: u32, looks: Option<(usize, u64)>) -> i32 {
 }
 
 #[cfg(not(all(windows, target_arch = "x86_64")))]
-fn run(_pid: u32, _looks: Option<(usize, u64)>) -> i32 {
+fn run(_pid: u32, _looks: Option<(usize, u64)>, _who: Option<&str>) -> i32 {
     eprintln!("hos-stackdump: x86-64 Windows only");
     1
 }
@@ -516,11 +520,12 @@ fn main() {
     let pid = match std::env::args().nth(1).and_then(|a| a.parse::<u32>().ok()) {
         Some(p) => p,
         None => {
-            eprintln!("usage: hos-stackdump <pid> [--sample <how many> [--every <ms>]]");
+            eprintln!("usage: hos-stackdump <pid> [--sample <how many> [--every <ms>] [--thread <its name>]]");
             std::process::exit(2);
         }
     };
     let args: Vec<String> = std::env::args().collect();
-    let of = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)?.parse::<u64>().ok());
-    std::process::exit(run(pid, of("--sample").map(|n| (n as usize, of("--every").unwrap_or(10)))));
+    let word = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).map(String::as_str);
+    let of = |flag: &str| word(flag)?.parse::<u64>().ok();
+    std::process::exit(run(pid, of("--sample").map(|n| (n as usize, of("--every").unwrap_or(10))), word("--thread")));
 }

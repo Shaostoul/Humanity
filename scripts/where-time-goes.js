@@ -1,6 +1,6 @@
 // Where the main thread's time goes in a running game (or any program), by function (2027-01-01).
 //
-//   node scripts/where-time-goes.js [--pid N] [--seconds 20] [--every 10] [--under <text>] [--least 1] [--save FILE] [--read FILE]
+//   node scripts/where-time-goes.js [--pid N] [--thread "helper 0"] [--seconds 20] [--every 10] [--under <text>] [--least 1] [--save FILE] [--read FILE]
 //
 // WHY. The Performance page's rows time what somebody thought of timing. On 2027-01-01 the row "lawns" took 4 ms outside the ship,
 // where there is no lawn: something else ran in that part, and no row could say what. This asks the running game itself: it looks at the
@@ -8,6 +8,7 @@
 // It starts nothing, changes nothing and needs no special build, only the .pdb file beside the program, which every build here leaves.
 //
 // It prints every function that was there in at least `--least` percent of the looks, with what it called in it and by itself.
+// `--thread` looks at another thread than the main one, by its name: the cores that help with a picture are "helper 0" and on.
 // What the compiler folded into its caller is counted as the caller's. `--under <text>` takes only the looks with a function whose name
 // holds the text, and only what lies under it. `--save` keeps the looks in a file, and `--read` reads them back in place of a game.
 "use strict";
@@ -86,7 +87,7 @@ function main(argv) {
     }
     const d = require("./lib/stack-dump.js").dumperExe();
     if (!d.ok) return console.error(d.error), 1;
-    const r = spawnSync(d.exe, [pid, "--sample", String(Math.round((seconds * 1000) / every)), "--every", String(every)], { encoding: "utf8", maxBuffer: 1 << 28, windowsHide: true });
+    const r = spawnSync(d.exe, [pid, "--sample", String(Math.round((seconds * 1000) / every)), "--every", String(every), ...(of("--thread", null) ? ["--thread", of("--thread")] : [])], { encoding: "utf8", maxBuffer: 1 << 28, windowsHide: true });
     if (r.status !== 0) return console.error(`where-time-goes: ${(r.stderr || "").trim() || r.error}`), 1;
     text = r.stdout;
   }
