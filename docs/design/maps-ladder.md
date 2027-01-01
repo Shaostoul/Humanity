@@ -19,7 +19,7 @@ Planet (GPS)  ->  Solar System  ->  Galaxy  ->  Cosmic Web
 
 ## Rung 1: Galaxy view on the real catalog (SHIPPED v0.1145)
 
-The Galaxy view (was "Galactic") previously drew `data/stars-nearby.json` (now `data/stars-named.json`, 2026-12-31, for when the big catalog is missing),
+The Galaxy view (was "Galactic") previously drew `data/stars-nearby.json` (deleted; now `data/stars-named.json`, 2026-12-31, for when the big catalog is missing),
 a curated ~50-star list. Now it draws `data/stars-map.bin`: the full HYG
 catalog (~119k stars) with true 3D galactic positions in light-years,
 generated from `data/stars.csv` by `scripts/build-stars-map-bin.js`

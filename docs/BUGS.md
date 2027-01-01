@@ -13524,7 +13524,7 @@ each name in each place once, the nearest. In the app (`finds.rs` `search`) and 
 
 **Seen:** the thirty stars typed into `web/pages/maps-app.js` were called galactic. Of the 26 that could be compared with the app's catalog by
 name, four (the three of Alpha Centauri and Barnard's Star) were right in another frame, the equatorial one, and the other 22 were 20 degrees or more off in
-both: Sirius stood 6.5 light years away instead of 8.6. `data/stars-nearby.json`, the app's spare list for when `data/stars-map.bin` is missing, had Sirius 2.2
+both: Sirius stood 6.5 light years away instead of 8.6. `data/stars-nearby.json` (deleted), the app's spare list for when `data/stars-map.bin` is missing, had Sirius 2.2
 light years away.
 
 **Fix:** `scripts/build-stars-named.js` takes every star with a name from `data/stars.csv` (462 of them) with the rotation of `build-stars-map-bin.js`, and writes

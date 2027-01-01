@@ -149,7 +149,8 @@ fn sets(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_xs);
     ui.horizontal_wrapped(|ui| {
         let wide = theme.font_size_body * 12.0;
-        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut words).desired_width(wide).char_limit(saved_sets::NAME_LONG).hint_text(t("avatar.gear.name")), ui).response.response.hint("avatar.gear.name_hint");
+        // On a phone a finger tall and kept above the keyboard.
+        crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut words).desired_width(wide).char_limit(saved_sets::NAME_LONG).hint_text(t("avatar.gear.name"))).hint("avatar.gear.name_hint");
         let now = SavedSet::of(&words, &state.player.outfit, |id| state.prefs.equipment.get(id).is_some());
         if Button::secondary(t("common.save")).size(ButtonSize::Small).disabled(now.is_none()).hint("avatar.gear.save_hint").show(ui, theme) {
             press = now.map(Press::Keep);

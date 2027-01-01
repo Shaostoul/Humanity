@@ -55,7 +55,7 @@ A staff that is unlike all others, standing on a map, would tell everybody who l
 
 Made from the player's own public key, like their sun on the map (`data/player_suns.ron`), so it needs no choice and no storage: the head's shape (one
 of a handful, each a data row), the wood or metal, the bands, and the two colors of the smoke. Somebody who has chosen a cloud for their astral body
-(`docs/design/astral-projection.md`) has that cloud's colors and stars instead. What a staff can be made of is a file, `data/claim_staff.ron`:
+(`docs/design/astral-projection.md`) has that cloud's colors and stars instead. What a staff can be made of is a file, `data/claim_staff.ron` (planned):
 shapes, materials, sizes, the thread, the pillar and every time and distance above, read again when it is saved.
 
 ## Rungs
