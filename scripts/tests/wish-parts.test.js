@@ -82,15 +82,17 @@ const look = () => {
 test('a wish opens into its parts, by its button and by its address', { skip }, async () => {
   const add = (prices) => prices.reduce((sum, p) => sum + Math.round(Number(p.usd) * 100) * (p.count || 1), 0) / 100;
   const dollars = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0 });
-  const [all, less] = [PC.parts, PC.parts.map((p) => p.less)].map(add).map(dollars);
+  const take = { top: (p) => p, middle: (p) => (p.less[1] ? p.less[0] : p), least: (p) => p.less.at(-1) };
+  const sums = PC.sums.map((s) => dollars(add(PC.parts.map(take[s.take]))));
+  assert.equal(new Set(sums).size, 3, 'three sums: ' + sums);
   const run = await open(1280, '/donate');
   const shut = await run(look);
-  assert.ok(shut.shut && shut.card.includes(all) && shut.card.includes(EN.open), shut.card);
+  assert.ok(shut.shut && shut.card.includes(sums[0]) && shut.card.includes(EN.open), shut.card);
   await run(() => document.querySelector('[aria-controls="giving-parts"]').click());
   const d = await run(look);
   assert.ok(!d.shut && d.card.includes(EN.close) && d.at === '#dream-pc', JSON.stringify([d.shut, d.card, d.at]));
-  const said = [fill(EN.sum, { amount: all }), fill(EN.sum_less, { amount: less }), EN.ask_button, PC.open,
-    ...PC.parts.flatMap((p) => [p.part, p.name, p.why, p.less.name, p.less.loses]), ...PC.cases.map((c) => c.name), ...PC.checks.map((c) => c.line)];
+  const said = [...PC.sums.map((s, i) => fill(EN.sum, { amount: sums[i], line: s.line })), EN.ask_button, PC.open,
+    ...PC.parts.flatMap((p) => [p.part, p.name, p.why, ...p.less.flatMap((l) => [l.name, l.loses])]), ...PC.cases.map((c) => c.name), ...PC.checks.map((c) => c.line)];
   for (const words of said) assert.ok(d.words.includes(words), words);
   assert.deepEqual(d.pictures, [PC, ...PC.parts, ...PC.cases].map((p) => p.picture + '.svg'));
   for (const [href, rel, hint] of d.links) assert.ok(hint && (href === '/chat' || (/^https:\/\//.test(href) && rel === 'noopener')), href);

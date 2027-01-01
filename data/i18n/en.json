@@ -13098,6 +13098,7 @@
     "less": "Cheaper",
     "maker": "The maker's page",
     "maker_hint": "Opens the maker's own page about it in your browser.",
+    "middle": "Middle",
     "open": "See the parts",
     "open_hint": "Shows every part with its price, a cheaper choice, and the cases to pick from.",
     "parts": "The parts",
@@ -13106,8 +13107,8 @@
     "read": "Prices were read on {{day}} and change often. We earn nothing from any link here.",
     "shop_hint": "Opens the shop's page this price was read on, in your browser. We earn nothing from it.",
     "sold_out": "Not in stock that day.",
-    "sum": "{{amount}}, without a case",
-    "sum_less": "{{amount}} with every cheaper choice"
+    "sum": "{{amount}}, {{line}}",
+    "sums_line": "No case is counted in. HumanityOS goes on without this computer too."
   },
   "workshop": {
     "all": "All benches",
