@@ -398,6 +398,7 @@ the world first opens is used when it opens, and otherwise needs a restart.
 - **`data/combat/places.ron`**: where guns fire and a person may be hurt ([combat-on-two-rings.md](combat-on-two-rings.md) P1).
 - **`data/combat/shots.ron`**: how each marksmanship gun behaves: rounds a minute, magazine, reload, spread and kick, each number with its source (combat-on-two-rings.md R1).
 - **`data/combat/targets.ron`**: plates that fall and stand again, paper that counts rings, and one paper that moves on a rail (combat-on-two-rings.md R2).
+- **`data/combat/range.ron`**: lanes, distances and the length of a round at the range (combat-on-two-rings.md R3).
 - **Hardcoded today** (`ai/mod.rs`, `combat/mod.rs`): how far a creature notices and
   reaches, bite damage and cooldown, corpse decay, bare hands' 3 damage and 1.5 m, the 0.8 s swing.
   [loadouts.md](loadouts.md) rung 8 moves the strike numbers to data.

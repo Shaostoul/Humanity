@@ -24,21 +24,24 @@
 //! (since 2026-12-25 Earth, once round the ship a day); by near space it has blended
 //! to the fixed stars (`ship_frame_weight`).
 //!
+//! The ship's own frame is the HULL's (2027-01-01), which hangs still round its
+//! turning rings. In the rooms of your home, and on a level shown cut open, it
+//! is the home's, whose floors then lie still (`axes`).
+//!
 //! Follow (decision 2): anchored on you, the camera keeps its offset from you
 //! however the ship moves. Rotating keeps follow; panning or picking another
 //! body ends it; "Back to me" (and the Home key) flies back and follows again.
 //! Letting go keeps the view exactly where it was: the anchor becomes a fixed
 //! point and the frame is held at the orientation it had (`MapFrame::Held`).
 //!
-//! Fly-to: the zoom-out, travel, zoom-in path of van Wijk and Nuij ("Smooth
-//! and efficient zooming and panning", 2003), the one Mapbox's flyTo cites,
-//! cut short the moment the person grabs the camera (Reach and North, 2018,
-//! made such paths interruptible).
+//! Flights from one view to another: `flight.rs`.
 
 use glam::{DQuat, DVec3};
 
 use humanity_core::cosmos::M_PER_AU;
 use crate::gui::state_types::MapSelf;
+
+use super::flight::FlyTo;
 
 /// The closest the camera comes to its anchor, metres.
 pub const MIN_DISTANCE_M: f64 = 10.0;
@@ -57,6 +60,10 @@ pub const STARS_FRAME_FULL_M: f64 = 2_000_000.0;
 /// from the anchor: the "Ship" band of the design's table (10 m to ~60 km).
 /// Beyond it the ship is an icon on its orbit line.
 pub const WORLD_LAYER_MAX_M: f64 = 60_000.0;
+/// Nearer than this to you, or to a place aboard, the view turns with the ring you are on; from farther the ring turns in it.
+pub const INSIDE_MAX_M: f64 = 1_000.0;
+/// How long the view takes to go over from the one to the other, seconds.
+const TURN_OVER_S: f64 = 1.0;
 /// The far edge of near space (the design's table, section 4): Earth and the
 /// Moon as globes, the ship an icon on its orbit. Beyond it the solar system.
 pub const NEAR_SPACE_MAX_M: f64 = 2.0e9;
@@ -65,14 +72,6 @@ pub const OVERVIEW_DISTANCE_M: f64 = 60.0 * M_PER_AU;
 /// The Diagram's overview: its whole family, Neptune at about 3 AU.
 pub const DIAGRAM_OVERVIEW_M: f64 = 9.0 * M_PER_AU;
 pub const OVERVIEW_PITCH_RAD: f64 = -70.0 * std::f64::consts::PI / 180.0;
-/// van Wijk and Nuij's rho: the trade between zooming and panning. 1.42 is
-/// the value their user study preferred (and Mapbox's default curve).
-const FLY_RHO: f64 = 1.42;
-/// Fly-to speed, in the path's own units per second, and its time limits.
-const FLY_SPEED: f64 = 3.0;
-const FLY_MIN_S: f64 = 0.6;
-const FLY_MAX_S: f64 = 3.0;
-
 /// What the camera is anchored to.
 #[derive(Debug, Clone, PartialEq)]
 pub enum MapAnchor {
@@ -84,6 +83,9 @@ pub enum MapAnchor {
     /// A point aboard your ship, in its own frame (metres), turning with it: what Find flies to
     /// (Maps increment 4, gui/pages/maps/search.rs).
     Aboard(DVec3),
+    /// A point by your ship, metres from its middle along the hull's own axes: what a pan near it leaves the camera on, so that
+    /// the ship, at three kilometers a second, is still there.
+    Beside(DVec3),
     /// A body of the Sun's family, by its `sol.json` id.
     Body(String),
     /// A fixed point: `offset_m` from a body's centre, in world axes. What a
@@ -91,30 +93,14 @@ pub enum MapAnchor {
     Point { body: String, offset_m: DVec3 },
 }
 
-/// The frame the camera's yaw and pitch are measured in.
+/// How the camera's yaw and pitch are measured, in the axes of its anchor (`axes`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum MapFrame {
-    /// The ship's own frame at ship scale, the fixed stars by near space
-    /// (decision 3), blended between by `ship_frame_weight`.
+    /// In those axes as they are.
     Auto,
-    /// Held at this orientation: what the view had when it stopped following,
-    /// so letting go never turns it.
+    /// Turned so far in them: what the view had when it was let go, so letting
+    /// go never turns it.
     Held(DQuat),
-}
-
-/// A flight in progress (see the module doc).
-#[derive(Debug, Clone, PartialEq)]
-pub struct FlyTo {
-    pub to: MapAnchor,
-    pub to_distance: f64,
-    pub to_yaw: f64,
-    pub to_pitch: f64,
-    /// Where the camera looked and how it was turned when the flight began.
-    pub from_look: DVec3,
-    pub from_distance: f64,
-    pub from_rot: DQuat,
-    pub elapsed: f64,
-    pub duration: f64,
 }
 
 /// The Maps page's camera.
@@ -131,6 +117,10 @@ pub struct MapCamera {
     pub pitch: f64,
     pub frame: MapFrame,
     pub fly: Option<FlyTo>,
+    /// How far the view has gone over from the hull's axes (0) to your home's (1); `tick` takes it there.
+    pub inside: f64,
+    /// A level of the ship is shown cut open: its floors lie still from any distance.
+    pub level_shown: bool,
 }
 
 impl Default for MapCamera {
@@ -144,6 +134,8 @@ impl Default for MapCamera {
             pitch: OVERVIEW_PITCH_RAD,
             frame: MapFrame::Auto,
             fly: None,
+            inside: 0.0,
+            level_shown: false,
         }
     }
 }
@@ -159,6 +151,25 @@ pub fn ship_frame_weight(distance: f64) -> f64 {
     let (a, b) = (SHIP_FRAME_FULL_M.ln(), STARS_FRAME_FULL_M.ln());
     let t = ((b - distance.max(1.0).ln()) / (b - a)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
+}
+
+/// The axes a view is turned in on `anchor` from `distance`, in the world. Round your ship they are the hull's, which hangs
+/// still while its rings turn; with `inside` 1, in the rooms of your home, they are the home's, which turn
+/// with its ring; far out (`ship_frame_weight`), and on anything else, the stars'.
+pub(super) fn axes(anchor: &MapAnchor, distance: f64, inside: f64, scene: &MapScene) -> DQuat {
+    let Some(me) = scene.me.filter(|m| m.aboard) else { return DQuat::IDENTITY };
+    let ship = match anchor {
+        MapAnchor::Me | MapAnchor::Beside(_) => me.hull_rot(),
+        MapAnchor::You | MapAnchor::Aboard(_) => me.hull_rot().slerp(me.ship_rot, inside * inside * (3.0 - 2.0 * inside)),
+        MapAnchor::Body(_) | MapAnchor::Point { .. } => return DQuat::IDENTITY,
+    };
+    DQuat::IDENTITY.slerp(ship, ship_frame_weight(distance)).normalize()
+}
+
+/// 1 where a view settled on `anchor` from `distance` turns with your home, else 0.
+pub(super) fn inside_of(anchor: &MapAnchor, distance: f64, level_shown: bool) -> f64 {
+    let aboard = matches!(anchor, MapAnchor::You | MapAnchor::Aboard(_));
+    f64::from(aboard && (level_shown || distance < INSIDE_MAX_M))
 }
 
 /// The rotation for a look direction of (`yaw`, `pitch`) in a frame: camera
@@ -182,7 +193,7 @@ pub struct MapPose {
 }
 
 impl MapPose {
-    fn from_rot(look_at: DVec3, rot: DQuat, distance: f64) -> Self {
+    pub(super) fn from_rot(look_at: DVec3, rot: DQuat, distance: f64) -> Self {
         let forward = (rot * DVec3::NEG_Z).normalize();
         let up = (rot * DVec3::Y).normalize();
         let right = forward.cross(up).normalize();
@@ -200,8 +211,7 @@ impl MapCamera {
             log_distance: distance.clamp(MIN_DISTANCE_M, MAX_DISTANCE_M).ln(),
             yaw: 0.0,
             pitch: -75.0_f64.to_radians(),
-            frame: MapFrame::Auto,
-            fly: None,
+            ..Self::default()
         }
     }
 
@@ -214,45 +224,30 @@ impl MapCamera {
         self.log_distance = metres.clamp(MIN_DISTANCE_M, MAX_DISTANCE_M).ln();
     }
 
-    /// Whether the camera follows something that moves (you or a body)
-    /// rather than sitting on a fixed point.
-    pub fn follows(&self) -> bool {
-        !matches!(self.anchor, MapAnchor::Point { .. })
-    }
-
     /// Whether it follows YOU.
     pub fn follows_me(&self) -> bool {
         matches!(self.anchor, MapAnchor::Me | MapAnchor::You) && self.fly.is_none()
     }
 
-    /// The frame's rotation (frame axes to world) at `distance` for `anchor`.
-    fn frame_rot_for(&self, anchor: &MapAnchor, distance: f64, scene: &MapScene) -> DQuat {
-        match self.frame {
-            MapFrame::Held(q) => q,
-            MapFrame::Auto => match (anchor, scene.me) {
-                (MapAnchor::Me | MapAnchor::You | MapAnchor::Aboard(_), Some(me)) if me.aboard => {
-                    DQuat::IDENTITY.slerp(me.ship_rot, ship_frame_weight(distance)).normalize()
-                }
-                _ => DQuat::IDENTITY,
-            },
-        }
-    }
-
-    /// The camera's orientation (camera space to world) when settled on
-    /// `anchor` at `distance` with this yaw and pitch.
-    fn settled_rot(&self, anchor: &MapAnchor, distance: f64, yaw: f64, pitch: f64, scene: &MapScene) -> DQuat {
-        (self.frame_rot_for(anchor, distance, scene) * yaw_pitch_rot(yaw, pitch)).normalize()
+    /// Whether it is on something it goes along with (you, your ship, a body), not on a point it was left at, which your ship
+    /// flies away from.
+    pub fn goes_along(&self) -> bool {
+        !matches!(self.anchor, MapAnchor::Point { .. })
     }
 
     /// The pose for this draw. An anchor that cannot be found (you, with no
     /// feed) is read as the Sun, so the map never loses itself.
     pub fn pose(&self, scene: &MapScene) -> MapPose {
         if let Some(fly) = &self.fly {
-            return fly_pose(self, fly, scene);
+            return fly.pose(self.level_shown, scene);
         }
-        let d = self.distance();
         let look = scene.anchor_m(&self.anchor).or_else(|| scene.body_m("sun")).unwrap_or(DVec3::ZERO);
-        MapPose::from_rot(look, self.settled_rot(&self.anchor, d, self.yaw, self.pitch, scene), d)
+        let held = match self.frame {
+            MapFrame::Auto => DQuat::IDENTITY,
+            MapFrame::Held(q) => q,
+        };
+        let rot = axes(&self.anchor, self.distance(), self.inside, scene) * held * yaw_pitch_rot(self.yaw, self.pitch);
+        MapPose::from_rot(look, rot.normalize(), self.distance())
     }
 
     // ── What the person does ──
@@ -271,8 +266,7 @@ impl MapCamera {
                     log_distance: d.clamp(MIN_DISTANCE_M, MAX_DISTANCE_M).ln(),
                     yaw,
                     pitch,
-                    frame: MapFrame::Auto,
-                    fly: None,
+                    ..Self::default()
                 };
             }
             None => *self = Self::default(),
@@ -296,8 +290,9 @@ impl MapCamera {
         self.fly_to(MapAnchor::Body(id.to_string()), distance, self.yaw, self.pitch.min(-0.35), scene);
     }
 
-    /// Stop following: the anchor becomes the point the camera looks at, and
-    /// the frame is held where it is, so nothing on screen moves.
+    /// Stop following: the anchor becomes the point the camera looks at, by
+    /// Earth or the Sun, and the view keeps its turn, so nothing on screen
+    /// moves, and your ship goes on without the camera.
     pub fn unfollow(&mut self, scene: &MapScene) {
         let pose = self.pose(scene);
         let rot = self.current_rot(scene);
@@ -322,20 +317,29 @@ impl MapCamera {
     }
 
     /// Slide the look point across the view by (`dx`, `dy`) pixels of a view
-    /// `view_h_px` tall (a shift or middle drag): ends following.
+    /// `view_h_px` tall (a shift or middle drag, and any drag on the plan):
+    /// ends following.
     pub fn pan_by(&mut self, dx: f64, dy: f64, view_h_px: f64, scene: &MapScene) {
-        self.unfollow(scene);
+        self.let_go(scene);
         let pose = self.pose(scene);
         let m_per_px = 2.0 * pose.distance * (pose.fov_y * 0.5).tan() / view_h_px.max(1.0);
         let shift = (-pose.right * dx + pose.up * dy) * m_per_px;
-        if let MapAnchor::Point { offset_m, .. } = &mut self.anchor {
-            *offset_m += shift;
+        match (&mut self.anchor, scene.me) {
+            (MapAnchor::Point { offset_m, .. }, _) => *offset_m += shift,
+            (MapAnchor::Beside(p), Some(me)) => *p += me.hull_rot().inverse() * shift,
+            (MapAnchor::Aboard(p), Some(me)) => *p = me.world_to_place(me.place_to_world(*p) + shift),
+            _ => {}
         }
     }
 
-    /// Advance a flight by `dt` seconds, landing it when it is done.
+    /// Advance a flight by `dt` seconds, landing it when it is done, and take
+    /// the view over between the hull's axes and your home's.
     pub fn tick(&mut self, dt: f64) {
-        let Some(fly) = self.fly.as_mut() else { return };
+        let Some(fly) = self.fly.as_mut() else {
+            let (to, step) = (inside_of(&self.anchor, self.distance(), self.level_shown), dt.max(0.0) / TURN_OVER_S);
+            self.inside += (to - self.inside).clamp(-step, step);
+            return;
+        };
         fly.elapsed += dt.max(0.0);
         if fly.elapsed >= fly.duration {
             let fly = self.fly.take().expect("checked above");
@@ -344,23 +348,45 @@ impl MapCamera {
             self.yaw = fly.to_yaw;
             self.pitch = fly.to_pitch;
             self.frame = MapFrame::Auto;
+            self.inside = inside_of(&self.anchor, self.distance(), self.level_shown);
         }
     }
 
     /// The person took hold of the camera mid-flight: stop exactly where it
-    /// is (Reach and North's interruptible path), on a fixed point.
+    /// is (Reach and North's interruptible path), on a place that stays.
     pub fn grab(&mut self, scene: &MapScene) {
-        if self.fly.is_none() {
+        if self.fly.is_some() {
+            self.let_go(scene);
+        }
+    }
+
+    /// Let go of what the camera follows or flies to, without moving anything on screen (`kept_to`).
+    fn let_go(&mut self, scene: &MapScene) {
+        if self.fly.is_none() && !matches!(self.anchor, MapAnchor::Me | MapAnchor::You | MapAnchor::Body(_)) {
             return;
         }
-        let pose = self.pose(scene);
-        let rot = self.current_rot(scene);
-        self.fly = None;
-        self.anchor = point_anchor(pose.look_at, scene);
-        self.log_distance = pose.distance.clamp(MIN_DISTANCE_M, MAX_DISTANCE_M).ln();
-        self.yaw = 0.0;
-        self.pitch = 0.0;
-        self.frame = MapFrame::Held(rot);
+        let (pose, rot) = (self.pose(scene), self.current_rot(scene));
+        self.anchor = self.kept_to(&pose, scene);
+        if self.fly.take().is_some() {
+            self.log_distance = pose.distance.clamp(MIN_DISTANCE_M, MAX_DISTANCE_M).ln();
+            (self.yaw, self.pitch) = (0.0, 0.0);
+        }
+        self.inside = inside_of(&self.anchor, self.distance(), self.level_shown);
+        let held = axes(&self.anchor, self.distance(), self.inside, scene).inverse() * rot * yaw_pitch_rot(self.yaw, self.pitch).inverse();
+        self.frame = MapFrame::Held(held.normalize());
+    }
+
+    /// Where a camera that is let go stays: near your ship on a place of the ship's, in the rooms of your home one that turns
+    /// with them; elsewhere on a point by Earth or the Sun.
+    fn kept_to(&self, pose: &MapPose, scene: &MapScene) -> MapAnchor {
+        let near = |m: &&MapSelf| !scene.diagram && pose.distance.max(pose.look_at.distance(m.ship_centre_m())) <= WORLD_LAYER_MAX_M;
+        let Some(me) = scene.me.filter(near) else { return point_anchor(pose.look_at, scene) };
+        let about = self.fly.as_ref().map_or([&self.anchor; 2], |f| [&f.from, &f.to]);
+        if me.aboard && about.iter().any(|a| inside_of(a, pose.distance, self.level_shown) > 0.0) {
+            MapAnchor::Aboard(me.world_to_place(pose.look_at))
+        } else {
+            MapAnchor::Beside(me.hull_rot().inverse() * (pose.look_at - me.ship_centre_m()))
+        }
     }
 
     /// The camera's current orientation, camera space to world.
@@ -371,26 +397,23 @@ impl MapCamera {
 
     /// Start a flight to `to`, ending `distance` from it at this yaw and pitch.
     pub fn fly_to(&mut self, to: MapAnchor, distance: f64, yaw: f64, pitch: f64, scene: &MapScene) {
-        let pose = self.pose(scene);
-        let from_rot = self.current_rot(scene);
+        let (pose, rot) = (self.pose(scene), self.current_rot(scene));
+        let from = if self.fly.is_some() { self.kept_to(&pose, scene) } else { self.anchor.clone() };
         let to_look = scene.anchor_m(&to).unwrap_or(pose.look_at);
         let to_distance = distance.clamp(MIN_DISTANCE_M, MAX_DISTANCE_M);
-        let w0 = view_width(pose.distance);
-        let w1 = view_width(to_distance);
-        let s = fly_path(w0, w1, (to_look - pose.look_at).length()).length;
+        let was = axes(&from, pose.distance, inside_of(&from, pose.distance, self.level_shown), scene);
         self.fly = Some(FlyTo {
             to,
             to_distance,
             to_yaw: yaw,
             to_pitch: pitch.clamp(-PITCH_LIMIT_RAD, PITCH_LIMIT_RAD),
-            from_look: pose.look_at,
+            from,
             from_distance: pose.distance,
-            from_rot,
+            from_turn: (was.inverse() * rot).normalize(),
             elapsed: 0.0,
-            duration: (s / FLY_SPEED).clamp(FLY_MIN_S, FLY_MAX_S),
+            duration: FlyTo::lasts(pose.distance, to_distance, (to_look - pose.look_at).length()),
         });
-        // From an anchor that turned with the ship, the flight's settled end
-        // is measured in the frame it lands in.
+        // A flight lands in its anchor's axes as they are.
         self.frame = MapFrame::Auto;
     }
 }
@@ -404,74 +427,6 @@ fn point_anchor(p: DVec3, scene: &MapScene) -> MapAnchor {
     let body = if p.length() < EARTH_SOI_M { "earth" } else { "sun" };
     let base = scene.body_m(body).unwrap_or(DVec3::ZERO);
     MapAnchor::Point { body: body.to_string(), offset_m: p - base }
-}
-
-/// The width of the view at `distance`, metres: the path's own unit.
-fn view_width(distance: f64) -> f64 {
-    2.0 * distance * (FOV_Y_RAD * 0.5).tan()
-}
-
-/// One van Wijk and Nuij path: from a view `w0` wide to one `w1` wide, `u1`
-/// apart. `at(s)` gives (fraction of the way across, view width) at path
-/// length `s` from 0 to `length`.
-#[derive(Debug, Clone, Copy)]
-pub struct FlyPath {
-    w0: f64,
-    w1: f64,
-    u1: f64,
-    r0: f64,
-    pub length: f64,
-    /// The two ends are (nearly) the same place: a pure zoom.
-    zoom_only: bool,
-}
-
-/// Build the path (van Wijk and Nuij 2003, section 3). `r` uses
-/// `-asinh(b)`, which equals the paper's `ln(-b + sqrt(b^2 + 1))` without its
-/// cancellation when `b` is large (a 1e12 m flight from a 1 km view).
-pub fn fly_path(w0: f64, w1: f64, u1: f64) -> FlyPath {
-    let rho = FLY_RHO;
-    let (w0, w1) = (w0.max(1e-9), w1.max(1e-9));
-    if u1 < 1e-9 * w0.max(w1) {
-        return FlyPath { w0, w1, u1, r0: 0.0, length: (w1 / w0).ln().abs() / rho, zoom_only: true };
-    }
-    let rho2 = rho * rho;
-    let b0 = (w1 * w1 - w0 * w0 + rho2 * rho2 * u1 * u1) / (2.0 * w0 * rho2 * u1);
-    let b1 = (w1 * w1 - w0 * w0 - rho2 * rho2 * u1 * u1) / (2.0 * w1 * rho2 * u1);
-    let r0 = -b0.asinh();
-    let r1 = -b1.asinh();
-    FlyPath { w0, w1, u1, r0, length: (r1 - r0) / rho, zoom_only: false }
-}
-
-impl FlyPath {
-    /// (fraction of the way across in 0..=1, view width) at path length `s`.
-    pub fn at(&self, s: f64) -> (f64, f64) {
-        let rho = FLY_RHO;
-        let s = s.clamp(0.0, self.length);
-        if self.zoom_only {
-            // No way to go across, only in or out: the fraction just tracks progress.
-            let k = if self.w1 >= self.w0 { 1.0 } else { -1.0 };
-            let along = if self.length > 0.0 { s / self.length } else { 1.0 };
-            return (along, self.w0 * (k * rho * s).exp());
-        }
-        let c0 = self.r0.cosh();
-        let u = self.w0 / (rho * rho) * c0 * ((rho * s + self.r0).tanh() - self.r0.tanh());
-        let w = self.w0 * c0 / (rho * s + self.r0).cosh();
-        ((u / self.u1).clamp(0.0, 1.0), w)
-    }
-}
-
-/// The pose part way through a flight. The far end is read live, so a
-/// flight to the ship lands on the ship even though it moved meanwhile.
-fn fly_pose(cam: &MapCamera, fly: &FlyTo, scene: &MapScene) -> MapPose {
-    let to_look = scene.anchor_m(&fly.to).unwrap_or(fly.from_look);
-    let path = fly_path(view_width(fly.from_distance), view_width(fly.to_distance), (to_look - fly.from_look).length());
-    let t = (fly.elapsed / fly.duration.max(1e-6)).clamp(0.0, 1.0);
-    let (u, w) = path.at(t * path.length);
-    let look = fly.from_look + (to_look - fly.from_look) * u;
-    let distance = (w / (2.0 * (FOV_Y_RAD * 0.5).tan())).clamp(MIN_DISTANCE_M, MAX_DISTANCE_M);
-    let to_rot = cam.settled_rot(&fly.to, fly.to_distance, fly.to_yaw, fly.to_pitch, scene);
-    let ease = t * t * (3.0 - 2.0 * t);
-    MapPose::from_rot(look, fly.from_rot.slerp(to_rot, ease).normalize(), distance)
 }
 
 /// Projects world points onto the canvas for one draw. The world layer's

@@ -10,11 +10,8 @@
 //! and where, and the clocks.
 //!
 //! ONE SOURCE. The feed copies; it never calls `orbit::propagate` itself.
-//! Two callers of the orbit maths drift apart (the v0.881 and BUG-090 history
-//! in lib.rs's station block is the warning), and a map whose ship sat a few
-//! degrees from the game's would show it hanging over the wrong place. The
-//! test `the_feed_copies_the_frames_pose_and_never_recomputes_it` holds this
-//! by handing the feed a pose no propagation would give.
+//! Two callers of the orbit maths drift apart (v0.881, BUG-090), and the ship would
+//! hang over the wrong place. `the_feed_copies_the_frames_pose_and_never_recomputes_it` holds it.
 //!
 //! Maps increment 3 adds, while the page is open and you are aboard, which
 //! LEVEL of the ship you are on (ship/levels.rs `level_at` of your feet, the
@@ -37,7 +34,7 @@ use glam::{DQuat, DVec3, Vec3};
 use crate::engine::state::EngineState;
 // (The rig's requests are applied by `map_rig::apply_verb`, Maps increment 2.)
 use crate::gui::pages::maps::MapView;
-use crate::gui::{MapSelf, MapsState};
+use crate::gui::{MapHull, MapSelf, MapsState};
 use crate::gui::GuiPage;
 
 /// What the frame already computed, as the feed reads it. A plain struct so
@@ -54,7 +51,10 @@ pub(crate) struct FeedInputs<'a> {
     /// The ring's floor and the plate that pose is for; None while the page shows the plan.
     pub floor: Option<(humanity_ship::floor::Floor, i64)>,
     pub aboard_bounds: Option<(Vec3, Vec3)>,
-    pub hull_span_m: Option<f64>,
+    /// The hull's middle (render frame) and its span, and the attitude the ring's turn came on top of.
+    pub hull: Option<(DVec3, f64)>,
+    pub hull_rot: DQuat,
+    pub spin: f64,
     pub sun: DVec3,
     pub riding: bool,
     /// In the hull (`aboard_station`): riding is wider since 2026-12-18, the ship's own frame
@@ -94,7 +94,8 @@ pub(crate) fn build(i: &FeedInputs) -> MapSelf {
         ship_rot: i.station_rot,
         floor: i.floor,
         ship_box_m: i.aboard_bounds.map(|(lo, hi)| (lo.as_dvec3(), hi.as_dvec3())),
-        hull_span_m: i.hull_span_m,
+        hull: i.hull.map(|(middle, span_m)| MapHull { middle_m: i.ship_world_pos + to_world * middle, rot: i.hull_rot, span_m }),
+        earth_spin_rad: i.spin,
         sun_pos_m: i.sun,
         aboard: i.aboard,
         you_ship_m: i.station_rot.inverse() * (you_world - i.station_pos),
@@ -126,8 +127,8 @@ fn where_aboard(state: &EngineState) -> (Option<i32>, Option<(String, String)>) 
 }
 
 /// Once a frame, from lib.rs's station block, after it has placed the ship
-/// (`vel` is the velocity it propagated with the pose).
-pub(crate) fn publish(state: &mut EngineState, vel: DVec3) {
+/// (`vel` is the velocity it propagated with the pose, `hull_rot` the attitude before the ring's turn).
+pub(crate) fn publish(state: &mut EngineState, vel: DVec3, hull_rot: DQuat) {
     let _cost = humanity_core::frame_costs::stage("cpu.maps_feed");
     let (game_seconds, game_day_s) = state
         .data_store
@@ -144,7 +145,9 @@ pub(crate) fn publish(state: &mut EngineState, vel: DVec3) {
         station_rot: state.station_world_rot,
         floor: state.home_frame().on.filter(|_| !crate::gui::pages::maps::ship_view::plan_shown(&state.gui_state.tools.maps)),
         aboard_bounds: state.aboard_bounds,
-        hull_span_m: state.zone_view.world_ship_span_m(),
+        hull: crate::engine::zone_view::world_hull(state),
+        hull_rot,
+        spin: state.current_spin,
         sun: state.sun_world_pos,
         riding: state.station_ride,
         aboard: state.aboard_station,
