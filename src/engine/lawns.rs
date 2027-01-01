@@ -825,7 +825,7 @@ impl<'a> Walk<'a> {
         for iz in between(self.eye.z - area.lo.z, reach.1 + 1.0, deep, nz) {
             let z = area.lo.z + deep * (iz as f32 + 0.5);
             // The eye as if the plate here went on flat to it.
-            let (turn, off) = (self.stands)(z);
+            let (turn, off) = (self.stands)(Vec3::new((area.lo.x + area.hi.x) * 0.5, area.lo.y, z));
             let eye = turn.inverse() * (self.from - off);
             let gone = reach.1 * reach.1 - (z - eye.z) * (z - eye.z);
             // Under the floor nothing of it is seen.
