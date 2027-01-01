@@ -351,16 +351,17 @@ function webRealms(nav, en, entry, need) {
     }).filter((g) => g.items.length);
     // 13.22: the realm's own page, which its corner opens: one of its own items, the website's
     // entry for it (its address, or /download for a page only the desktop has).
-    const own = r.page ? (r.groups || []).some((g) => (g.items || []).some((it) => (typeof it === 'string' ? it : it.id) === r.page)) : false;
-    if (r.page && !own) throw new Error(who + ': its page `' + r.page + '` is none of its own items');
+    const own = r.page ? (r.groups || []).some((g) => (g.items || []).some((it) => (typeof it === 'string' ? it : it.id) === r.page)) || (r.first || []).includes(r.page) : false;
+    if (r.page && !own) throw new Error(who + ': its page `' + r.page + '` is none of its own items, and not in `first`');
     return {
       id: r.id, label: need(r.label, who), key: r.label, hint: need(r.hint, who), hintKey: r.hint,
       cornerHint: r.corner_hint ? need(r.corner_hint, who) : '', cornerHintKey: r.corner_hint || '', page: r.page || '', chat: r.chat_corner === true,
       icon: r.icon || '', corner: r.corner, colour: '--' + r.colour.replace(/_/g, '-'), groups,
-      // 13.39: what its table of contents opens with: the entries outside the rows with a website address.
+      // 13.39: what its table of contents opens with: entries outside the rows, and its own page where its
+      // corner is that page's one button (the Game page); those with a website address.
       first: (r.first || []).map((id) => {
-        const o = (nav.outside || []).find((x) => x.id === id);
-        if (!o) throw new Error(who + ': `first` names `' + id + '`, which is no entry of `outside`');
+        const o = (nav.outside || []).find((x) => x.id === id) || (id === r.page ? byId.get(id) : null);
+        if (!o) throw new Error(who + ': `first` names `' + id + '`, which is no entry of `outside` and not its own page');
         return o;
       }).filter((o) => o.web).map(entry),
     };

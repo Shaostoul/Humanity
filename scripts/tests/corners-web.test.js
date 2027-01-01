@@ -11,7 +11,7 @@
 //     with a website address as they are, those the desktop has and the website does not opening
 //     /download marked as such, those neither app has built left out (as the desktop does).
 //  3. Each corner is a link to its realm's own page (13.22: Life's Profile, System's Settings,
-//     Play's Avatar, Society's Humanity), named and hinted from en.json (its corner hint); the realm of
+//     Game's own page, Society's Humanity), named and hinted from en.json (its corner hint); the realm of
 //     the page on screen is lit (aria-current), and on the Menu the one its #part names.
 //  4. The clock's words are the language's form (realm.clock_format), in this computer's time or UTC
 //     as Settings > Basics > Time zone says.
@@ -196,8 +196,8 @@ test('each corner opens its realm, named and hinted, the page\'s realm lit', () 
     const lit = String(c.className).includes('hos-lit');
     assert.strictEqual(lit, r.id === 'life', r.id + ': lit only where the page is (Notes is Life\'s)');
     const own = NAV.realms.list.find((x) => x.id === r.id).page;
-    const page = r.groups.flatMap((g) => g.items).find((p) => p.id === own);
-    assert.ok(page, r.id + ': its own page (the file\'s `page`, ' + own + ') is one of its pages');
+    const page = [...r.groups.flatMap((g) => g.items), ...(r.first || [])].find((p) => p.id === own);
+    assert.ok(page, r.id + ': its own page (the file\'s `page`, ' + own + ') is one of its pages, or the one its corner alone opens');
     assert.strictEqual(c.attrs.href, page.href, r.id + ': opens its own page, ' + own);
     assert.strictEqual(c.attrs['data-tip-desc'], t(r.cornerHintKey), r.id + ': its corner\'s hint, which says so');
     assert.strictEqual(c.attrs['aria-current'] === 'true', r.id === 'life', r.id + ': said lit to a screen reader only there');
@@ -266,7 +266,12 @@ test('a corner opens its realm\'s own page, never a submenu', () => {
     assert.ok(!ev.prevented, r.id + ': the press lets the link go to ' + corner.attrs.href);
   }
   assert.strictEqual(made(shipped, 'hos-realm-pop').length, 0, 'no list beside any corner');
-  assert.deepStrictEqual(NAV.realms.list.map((r) => r.page), ['profile', 'settings', 'play', 'humanity'], 'Life\'s Profile, System\'s Settings, Play\'s Avatar, Society\'s Humanity');
+  assert.deepStrictEqual(NAV.realms.list.map((r) => r.page), ['profile', 'settings', 'play', 'humanity'], 'Life\'s Profile, System\'s Settings, Play\'s Game, Society\'s Humanity');
+  // The Game page stands in no column: its corner is its one button, and its table of contents opens with it.
+  const game = shipped.ctx.hosNav.realms.find((r) => r.corner === 'bottom_left');
+  assert.strictEqual([...game.first, ...game.groups.flatMap((g) => g.items)].map((p) => p.href).join(' '), '/game /avatar /your-home /workshop /colony', 'Avatar nearest the corner, and no second Game');
+  const onIt = made(cornersOn({ path: '/game' }), 'hos-corner').find((c) => c.attrs['data-corner'] === 'bottom_left');
+  assert.ok(/\bhos-lit\b/.test(onIt.className), 'on the Game page its corner is the lit one: ' + onIt.className);
   // With the words slanted: the table of contents.
   const tilted = cornersOn({ path: '/settings', edit: (src) => slanted(playHolding(3)(src)) });
   const play = tilted.ctx.hosNav.realms.find((r) => r.corner === 'bottom_left');
@@ -278,7 +283,7 @@ test('a corner opens its realm\'s own page, never a submenu', () => {
   assert.strictEqual(tilted.ctx.location.href, '/menu#' + play.id, 'the press opens Play\'s table of contents');
   assert.strictEqual(tilted.ctx.hosNav.realmOpens(play).kind, 'contents', 'slanted, three pages: the table of contents');
   // One page opens at once; none, the table of contents.
-  const one = { groups: [{ items: [{ id: 'play', href: '/avatar', key: 'nav.play', label: 'Play' }] }] };
+  const one = { groups: [{ items: [{ id: 'avatar', href: '/avatar', key: 'nav.avatar', label: 'Avatar' }] }] };
   assert.strictEqual(tilted.ctx.hosNav.realmOpens(one).kind, 'page', 'one page: at once');
   assert.strictEqual(tilted.ctx.hosNav.inColumn(one), null, 'one page: no column (its corner opens it)');
   assert.strictEqual(tilted.ctx.hosNav.realmOpens({ groups: [] }).kind, 'contents', 'none: the table of contents');
@@ -329,8 +334,8 @@ test('every realm\'s pages stand as icons in a column from its corner, More afte
       assert.ok(ev.prevented, 'More goes to the table of contents itself');
       assert.strictEqual(shipped.ctx.location.href, '/menu#' + r.id, 'More opens ' + r.id + '\'s table of contents');
     }
-    // No button says its corner's word again (the Play category's page is Avatar, and Play's realm
-    // gives it Avatar's words, as Life's gives Home plans theirs).
+    // No button says its corner's word again (the Game page stands in no column, and Life's
+    // realm gives Home plans words of its own).
     for (const p of pages) assert.notStrictEqual(t(p.key), t(r.key), r.id + ': its page ' + p.id + ' does not say "' + t(r.key) + '" a second time');
   }
   // The file's order, not an alphabet's.

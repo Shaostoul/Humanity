@@ -283,11 +283,10 @@ fn the_preview_switch_off_means_no_preview() {
 }
 
 /// PLAY ONLY OPENS ITS HUB; THE HUB'S BUTTON GOES IN (the operator, 2026-11-11: "Let's remove
-/// clicking play immediately starting the game"). A tap on Play opens the Avatar page and does not go
+/// clicking play immediately starting the game"). A tap on Play opens the Game page and does not go
 /// in; a press held two seconds, far past rung 2's 800 ms hold, still never goes into the world,
-/// and its release opens the Avatar page as a tap does; on the Game page the large button goes in on a click,
-/// and on Enter while the keyboard is on it; and the page holds the game itself, its columns (You,
-/// Your home, Quests and the fleet, Crafting; 2026-12-19) rather than a card for each game page.
+/// and its release opens the Game page as a tap does, where the large button goes in on a click, and on
+/// Enter while the keyboard is on it.
 ///
 /// Seen red 2026-11-11 with the rung 2 hold put back in `category_button` (a press held 0.8 s
 /// calling `avatar::enter_world`): "a press held 2 s on Play never goes into the world; left: None,
@@ -302,7 +301,7 @@ fn play_only_opens_its_hub_and_the_hubs_button_enters() {
     let out = r.frame(Vec::new());
     let play = at(&out, &play_words);
     r.click(play);
-    assert_eq!(r.state.shell.active_page, GuiPage::Avatar, "a tap on Play opens the Avatar page");
+    assert_eq!(r.state.shell.active_page, GuiPage::Game, "a tap on Play opens the Game page");
     assert!(!r.state.player.launcher_open_select, "a tap does not go in");
     // A long press: held still for two seconds, then let go.
     let mut r = Rows::new(TV);
@@ -315,7 +314,7 @@ fn play_only_opens_its_hub_and_the_hubs_button_enters() {
     assert!(!r.state.player.launcher_open_select, "nor opens the character picker");
     r.press(play, false);
     r.frame(Vec::new());
-    assert_eq!(r.state.shell.active_page, GuiPage::Avatar, "letting go of a long press opens the Avatar page, as a tap does");
+    assert_eq!(r.state.shell.active_page, GuiPage::Game, "letting go of a long press opens the Game page, as a tap does");
     // The Game page's large button, a click and Enter.
     for keyboard in [false, true] {
         let mut r = Rows::new(TV);

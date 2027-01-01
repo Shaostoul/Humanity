@@ -49,8 +49,9 @@ make sure you inform the duet to update docs as you develop them."
   its address). The gear on a card shows its rules, and on the server you are connected to where you live. On the website: `/game`.
 - **Avatar holds only you**: its "Enter the world" and the world's name are gone from it, and "Choose who and where" reads "New character or look". The
   character picker asks only who; its bar still says where they go.
-- Docs: docs/user/getting-started.md (the way into the game, and "under Choose who and where on the Avatar page"), docs/user/every-page.md, docs/user/
-  creating/characters.md, docs/user/skills/how_your_body_works.md, docs/STATUS.md. data/help and the how-tos are done.
+- **The corner opens it** (branch claude/game-corner): Avatar is the first icon above the corner, and the planned Worlds and Servers pages are
+  gone from the menu. For the Claude Duet: new or changed `realm.play_hint`, `realm.play_corner_hint`, and the page's own `nav.game_hint`.
+- Docs: docs/STATUS.md. Done in the same change: getting-started.md, every-page.md, creating/characters.md, skills/how_your_body_works.md, the designs. data/help and the how-tos are done.
 
 ### 2026-12-31, the way home, and a home that is shut to you (branch claude/take-me-home)
 

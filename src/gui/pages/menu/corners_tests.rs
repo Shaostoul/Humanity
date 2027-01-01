@@ -172,7 +172,10 @@ fn every_page_sits_in_one_realm_and_each_realm_in_its_corner() {
     assert_eq!(realm(GuiPage::Settings, ""), Some("system"));
     assert_eq!(realm(GuiPage::Cheats, ""), Some("system"));
     assert_eq!(realm(GuiPage::RelayControl, ""), Some("system"), "the servers you run are System's");
-    assert_eq!(realm(GuiPage::Avatar, ""), Some("play"), "the Avatar page is Play's (the one it keeps once it holds all of Play)");
+    assert_eq!(realm(GuiPage::Avatar, ""), Some("play"), "the Avatar page is Play's");
+    // The Game page is in no group: its corner is its one button (2026-12-31).
+    assert_eq!(realm(GuiPage::Game, ""), Some("play"), "the Game page is Play's, by its corner");
+    assert_eq!(realm(GuiPage::Title, ""), None, "and a page a table of contents opens with is in no realm");
     assert_eq!(realm(GuiPage::Chat, ""), Some("society"));
     assert_eq!(realm(GuiPage::Governance, ""), Some("society"));
     let (_, claude) = menu.realm_button(GuiPage::Dev, "claude").expect("a Dev part has a realm");
@@ -258,21 +261,20 @@ fn groups_and_pages_read_a_to_z_in_the_words_shown() {
             assert_eq!(shown, want, "{} / {words}: {shown:?} is A to Z", r.id);
         }
     }
-    // The own-life category goes by its page's name here (13.8's exception), and so does Play's, whose
-    // page is Avatar (2026-12-20).
+    // The own-life category goes by its page's name here (13.8's exception). Play's page is the Game page,
+    // which no column holds: its corner says Game already (2026-12-31).
     let life = &menu.realms[menu.realm_index("life").expect("Life")];
     let homes = life.groups.iter().flat_map(|g| g.items.iter()).find(|b| b.id == "own_life").expect("the home planner is in Life");
     assert_eq!(t_dyn(&homes.label), "Home plans", "named for its page, not its category");
     let play = &menu.realms[menu.realm_index("play").expect("Play")];
-    let avatar = play.groups.iter().flat_map(|g| g.items.iter()).find(|b| b.id == "play").expect("the Avatar page is in Play");
-    assert_eq!(t_dyn(&avatar.label), "Avatar", "named for its page, not its category");
+    assert_eq!(play.corner_page().map(|b| (b.page, t_dyn(&b.label))), Some((GuiPage::Game, "Game")), "its corner's page, named as the corner is");
+    assert_eq!(super::super::realm_buttons::pages(play).iter().map(|b| b.id.as_str()).collect::<Vec<_>>(), ["avatar", "your_home", "workshop", "colony"], "the operator's order, Avatar nearest the corner, and no second Game");
     // So no button after a corner says its corner's word again (13.18), and the check sees it when
-    // one does: the shipped file with Play's page named by its category, as it was before this
-    // (Avatar's commit, 16d892012), says "Play" after "Play".
+    // one does: the shipped file with the Game page in the column too says "Game" after "Game".
     assert_eq!(repeats_its_corner(&menu), Vec::<String>::new(), "no button after a corner says its corner's word again");
-    let by_category = shipped_text().replacen(r#"{ "id": "play", "label": "nav.avatar", "hint": "nav.avatar_hint" }"#, r#""play""#, 1);
-    assert_ne!(by_category, shipped_text(), "the shipped file gives Play's page its own words");
-    assert_eq!(parse(&by_category).map(|m| repeats_its_corner(&m)), Ok(vec!["play: play".to_string()]), "named by its category, Play's page repeats the corner's word");
+    let in_column = shipped_text().replacen(r#""first": ["play"],"#, "", 1).replacen(r#""items": ["avatar"]"#, r#""items": ["avatar", "play"]"#, 1);
+    assert_ne!(in_column, shipped_text(), "the shipped file keeps the Game page out of the column");
+    assert_eq!(parse(&in_column).map(|m| repeats_its_corner(&m)), Ok(vec!["play: play".to_string()]), "in the column, the Game page repeats the corner's word");
 }
 
 /// Each page of a realm whose words are its realm's own (`"<realm>: <page>"`): a button after a corner
@@ -288,7 +290,7 @@ fn repeats_its_corner(menu: &crate::gui::navigation::Menu) -> Vec<String> {
 /// OPENS ITS REALM'S OWN PAGE, NEVER A SUBMENU (13.8 rung 1; 13.22, the operator, 2026-12-21: "Instead
 /// of clicking on life and going to a submenu, just go to the life page with its data and what not.
 /// Life could be a combination of things, including profile."): Life's Profile, System's Settings,
-/// Play's Avatar, Society's Humanity, by a click and by Enter, its hint saying so; Back returns to the
+/// Game's own page, Society's Humanity, by a click and by Enter, its hint saying so; Back returns to the
 /// page it was pressed over. System's More, the last of its buttons, opens System's table of contents
 /// (Help and How buttons show close it), where a row opens its page.
 /// Seen red 2026-12-14 with the bar's left room left at nothing: "Back stands clear of Life's corner:
@@ -318,7 +320,7 @@ fn the_corners_stand_in_the_corners_and_open_their_realms_own_page() {
     assert!(forward.right() < system.left(), "the bar's pieces end before System's");
     // Each corner opens its realm's own page, no table of contents; Back returns.
     let enter = |pressed| egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
-    for (id, at, want) in [("life", life, GuiPage::Profile), ("system", system, GuiPage::Settings), ("play", play, GuiPage::Avatar)] {
+    for (id, at, want) in [("life", life, GuiPage::Profile), ("system", system, GuiPage::Settings), ("play", play, GuiPage::Game)] {
         click(&ctx, &mut theme, &mut state, at.center());
         assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (want, None), "{id}'s corner opens its own page, never a submenu");
         assert!(state.back());
@@ -1749,7 +1751,7 @@ fn the_door_goes_straight_into_the_world() {
     settle(&ctx, &mut theme, &mut state);
     let play = drawn(&ctx, corner_id("play")).expect("Play's corner");
     click(&ctx, &mut theme, &mut state, play.center());
-    assert_eq!(state.shell.active_page, GuiPage::Avatar, "Play's corner opens Play's own page");
+    assert_eq!(state.shell.active_page, GuiPage::Game, "Play's corner opens Play's own page");
 }
 
 // ── 2026-12-17, the corners at 100% (the operator: "I really want to get that working 100%") ──

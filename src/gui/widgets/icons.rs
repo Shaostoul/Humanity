@@ -1191,12 +1191,7 @@ pub fn paint_server(painter: &egui::Painter, rect: Rect, color: Color32) {
 pub fn nav_icon(page: crate::gui::GuiPage) -> Option<Icon> {
     let menu = crate::gui::navigation::menu();
     let mut buttons = menu.desktop.iter().flat_map(|c| std::iter::once(&c.button).chain(&c.items)).chain(&menu.outside);
-    match buttons.find(|b| b.page == page && b.section.is_none()) {
-        Some(b) => named(&b.icon),
-        // You in the game: the rows hold the world itself, not this page of it.
-        None if page == crate::gui::GuiPage::Avatar => named("games"),
-        None => None,
-    }
+    buttons.find(|b| b.page == page && b.section.is_none()).and_then(|b| named(&b.icon))
 }
 
 /// Every icon name [`painted`] draws, read from this file's own arms of it (the tests), so a name

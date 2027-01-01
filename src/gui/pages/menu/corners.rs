@@ -17,7 +17,7 @@
 //!   the title screen yet (rungs 4 and 6).
 //! - **A corner opens its realm's own page** (13.22, 2026-12-21, the operator: "Instead of clicking on
 //!   life and going to a submenu, just go to the life page with its data and what not"): the file's
-//!   `page` for the realm (Life's Profile, System's Settings, Play's Avatar;
+//!   `page` for the realm (Life's Profile, System's Settings, Game's own page;
 //!   realm_buttons.rs `opens`). With the slanted words a corner opens its table of contents (the Menu
 //!   page holding that realm alone, its groups and their pages A to Z in the language shown,
 //!   [`sorted`]), or its one page. The Menu button still opens every page, grouped by realm while the

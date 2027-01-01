@@ -5,7 +5,7 @@
 //! things, including profile."
 //!
 //! - **A corner opens its realm's own page** ([`opens`], [`own_page`]): the file's `page` for the
-//!   realm (data/gui/navigation.json: Life's Profile, System's Settings, Play's Avatar, Society's
+//!   realm (data/gui/navigation.json: Life's Profile, System's Settings, Game's own page, Society's
 //!   Humanity), one of its own pages. With the slanted words (the file's `realms.label_style`
 //!   "diagonal"), whose triangle leaves no room in the bar for buttons, it opens the realm's table of
 //!   contents (the Menu page holding the realm), or its one page at once (2026-12-19: a table of
@@ -190,7 +190,7 @@ pub fn own_page<'a>(menu: &Menu, r: &'a NavRealm) -> Option<&'a NavButton> {
     if menu.file.realms.label_style != LabelStyle::Level {
         return None;
     }
-    pages(r).into_iter().find(|b| b.id == r.page)
+    pages(r).into_iter().find(|b| b.id == r.page).or_else(|| r.corner_page())
 }
 
 /// Whether `r`'s corner is the chat button (the file's `chat_corner`, 13.38): only while its pages stand

@@ -26,7 +26,7 @@ clothes and sliders). How your characters relate to your saves and to servers is
 
 Your character's look is part of the character, saved with it, and changed inside the game:
 
-- **Edit look.** On the Avatar page (Game opens it) press **Choose who and where**; the list of characters has an
+- **Edit look.** On the Avatar page (the icon above Game) press **New character or look**; the list of characters has an
   **Edit look** button. Its four corners each open a panel. **Face**: **Start from somebody** shows made-up people to start
   from, one or up to four mixed like a family; then the eye color and the face details. **Body**: which body, the height, the
   skin, the build and proportions, a slider for each muscle. **Clothes**: what you wear and how tight the space suit sits.

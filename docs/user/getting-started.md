@@ -151,7 +151,8 @@ the end of the list that opens):
   Chat bottom right, each in its own colour. Beside Life stand the date and time (press them to
   open the Calendar on the day they show; with Settings > Basics > Time zone set to UTC, the
   clock writes UTC after the time), then Back and Forward. Three
-  corners open a page of their own: Life opens your Profile, System opens Settings and Game opens Avatar.
+  corners open a page of their own: Life opens your Profile, System opens Settings and Game opens the worlds you can
+  play in.
   **Chat** opens the chat in a box at the bottom right of whatever page you are on, and closes it again
   (Alt+C does the same); a small dot on it means a conversation is unread. Each part's other pages are icons in a column
   along the side of the window, down from a top corner and up from a bottom one; the pages about you and other people
@@ -199,8 +200,8 @@ people who build HumanityOS, such as Dev and Testing, leave the menus. Bugs stay
 
 The game itself runs in the desktop app on a computer. Two things are yours to choose before anything else.
 
-**How you look.** Press **Game** (with the four corners it is at the bottom left) to open the Avatar page, press **Choose
-who and where**, then **Edit look**. In your home, the mirror over the basin opens the same page: stand in that room and press E.
+**How you look.** Press **Avatar** (with the four corners it is the icon above **Game**, at the bottom left), press **New
+character or look**, then **Edit look**. In your home, the mirror over the basin opens the same page: stand in that room and press E.
 Your character stands in the middle; drag to turn it and use the wheel to come closer. Each corner of the window opens a panel
 beside it, and **Undo** at the bottom takes your last change back:
 
@@ -366,7 +367,7 @@ Then please tell us which version it was, on the Bugs page, so that it can be he
   **Peaceful or Combat**, and you start in Peaceful: whoever takes too many blows rests for half a
   minute, and nobody is hurt or dies. (Hunger, cold, falls and wild animals can still hurt you, as
   their own rows there say.) On a server its owner chooses for everybody. The
-  server's card, under **Choose who and where** on the Avatar page, says which it is before you go in,
+  gear on the server's card, on the **Game** page, says which it is before you go in,
   and in a Combat world the word COMBAT stays on the screen. There, other people can hurt you too, but
   never at a home.
 - **Nobody can take your things from you.** You can give them: hold T to put down what is in your

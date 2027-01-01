@@ -2533,7 +2533,7 @@ Code: `src/gui/pages/menu/realm_buttons.rs` (`is_chat`), `src/gui/pages/menu/cor
 The operator could not find the way back to the title screen: it was in no menu, on purpose (section 3). It is now the first
 row of System's table of contents, which **More** opens, above every group; on the website the same place has the front page.
 It takes no icon in the column. In data/gui/navigation.json a realm's `first` names such pages: ids of `outside` entries,
-each shown where it exists. Code: `src/gui/navigation.rs` (`Realm::first`), `src/gui/pages/menu/mod.rs`
+each shown where it exists, and the realm's own `page` where its corner is that page's one button (13.42). Code: `src/gui/navigation.rs` (`Realm::first`), `src/gui/pages/menu/mod.rs`
 (`realm_chapters`), `scripts/gen-navigation.js`, `web/pages/menu-app.js`. Test: `corners_tests.rs`
 (`systems_list_opens_with_the_title_screen`).
 
@@ -2564,3 +2564,13 @@ GUI state", of Edit look. A page that has the whole window to itself may stand i
 app's four are away: `corners.rs` `PageCorner` and `page_corner`, the same button, colors, hint and keys as a realm's, lit while
 its panel is open. Edit look is the first (docs/design/play-characters.md, "Edit look in four corners"); the website has no such
 page. Tests: `src/gui/pages/showroom/edit_tests.rs`.
+
+### 13.42 The Game corner opens the Game page (2026-12-31)
+
+The operator, 2026-12-29: "Yeah, Play just takes me to the avatar page." The corner now opens the Game page, every place a
+person can play in ([top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 12), and its column holds Avatar, Home,
+Workshop and Colony, Avatar nearest the corner. The page has no icon of its own there, because the corner says Game already
+(13.18): a realm's `first` in data/gui/navigation.json names it, its `page`, so the table of contents opens with it and the
+corner is lit on it. The Worlds and Servers pages planned for this row went: the Game page holds both. In the rows and on a phone
+Game is the category and Avatar its first page. Code: `src/gui/navigation.rs` (`NavRealm::corner_page`), `web/shared/shell.js`
+(`navCornerPage`), `scripts/gen-navigation.js`. Tests: `navigation_tests.rs`, `corners_tests.rs`, `scripts/tests/corners-web.test.js`.

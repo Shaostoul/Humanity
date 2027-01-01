@@ -4995,7 +4995,7 @@ picture, who goes in and one button, Continue (Start for somebody new). Beside i
 in that world, only what is true for you there. Under it the other places as cards with pictures: your own worlds, the one you
 can still make, your servers with how many people are in each, and a friend's server by its address. The gear on a place
 shows its rules, and on the server you are on where you live. Avatar holds only you, and the character picker asks only
-who. On the website `/game` shows its own server so. Pictures and sizes: `data/gui/game_page.ron`. Code:
+who. The corner named Game opens it, and Avatar is the first icon above that corner. On the website `/game` shows its own server so. Pictures and sizes: `data/gui/game_page.ron`. Code:
 `src/gui/pages/game.rs`, `web/pages/game.html`. Design: docs/design/top-menu-and-game-pages.md section 12.
 
 ### The Workshop: one place to make things (2026-12-24)

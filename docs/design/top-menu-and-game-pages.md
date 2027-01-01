@@ -517,8 +517,8 @@ deep. If the dashboard comes down to what a column holds, it folds in too.
 and `GuiPage::Quests`, the Characters, Quests and Inventory items of Play's row and realm (the realm's
 Doing group with them), `data/gui/inventory.ron` (renamed: now `data/gui/avatar.ron`, with the sections
 `home` and `quests` added), the hub's cards (`play::cards`, each page's `hub_summary`), and the
-help topic `inventory` (its words are the `play` topic's). Worlds and Servers stay in Play's row,
-planned (section 4d).
+help topic `inventory` (its words are the `play` topic's). Worlds and Servers stayed in Play's row,
+planned (section 4d), until the Game page took their place on 2026-12-31 (section 12).
 
 **The website** mirrors it as far as a browser can: `/inventory` became `/play` (`/avatar` since section 10; `avatar.html`,
 `avatar-app.js`), and the website's Play tab opens it (it opened /download before; /download is now an
@@ -582,8 +582,8 @@ The operator, 2026-12-20 (relayed by the orchestrator, verbatim, in order):
 - On the Market: "I feel like we should incorporate the market already. That way we can start testing
   trading between players."
 
-The shape: **Play** (the corner's word, a button like Life's, opening Avatar, Play's own page, since
-2026-12-21: navigation-redesign.md 13.22), **Avatar**,
+The shape: **Play** (the corner's word, Game since 2026-12-29, a button like Life's, opening its own page since
+2026-12-21: Avatar until 2026-12-31, the Game page of section 12 since; navigation-redesign.md 13.22 and 13.42), **Avatar**,
 **Home**, **Colony**, **Market**, then the door into the world. The corner and its buttons are the four
 corners' ([navigation-redesign.md](navigation-redesign.md)); the pages are this section's, each a page
 of its own, built in that order, one working before the next.

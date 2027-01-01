@@ -23,7 +23,7 @@
     {"path":"/money","about":"page_meta.money"},
     {"path":"/music","name":"nav.music","icon":"music","about":"page_meta.music"},
     {"path":"/orgs","name":"nav.orgs","icon":"building","about":"page_meta.orgs"},
-    {"path":"/game","name":"nav.game","about":"page_meta.game"},
+    {"path":"/game","name":"nav.game","icon":"games","about":"page_meta.game"},
     {"path":"/avatar","name":"nav.avatar","icon":"games","about":"page_meta.avatar"},
     {"path":"/workshop","name":"nav.workshop","icon":"crafting","about":"page_meta.workshop"},
     {"path":"/your-home","name":"nav.your_home","icon":"home","about":"page_meta.your_home"},
