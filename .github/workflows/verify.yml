@@ -320,6 +320,14 @@ jobs:
           echo "peak memory used: $(sort -n /tmp/mem.log | tail -1) MB of $(free -m | awk 'NR==2{print $2}') MB"
           exit $status
 
+      - name: Write the map files anew
+        if: always()
+        run: |
+          HUMANITY_WRITE_SHIP_PLAN=1 node scripts/lib-tests.js --crate humanity-ship the_web_ship_plan_is_current | tail -3
+          node scripts/lib-tests.js --crate humanity-ship write_the_rigs_fixture --ignored | tail -3
+          git status --short
+          for f in $(git diff --name-only); do echo "FILE $f"; gzip -9c "$f" | base64 -w 200 | sed 's/^/B64 /'; done
+
       # Tests alone do not show that the app compiles: code that only the tests have (#[cfg(test)]) is there for
       # them and gone in the app. On 2026-12-28 main could not be built for ten minutes that way, after a run
       # of 128 green tests. A whole run needs no step here: its two build jobs compile the app.
