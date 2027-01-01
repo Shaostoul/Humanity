@@ -115,6 +115,8 @@ impl Storage {
             grab("home_guests", "SELECT world_id, plot_id, who FROM game_home_guests WHERE owner_did = ?1", &[&plot_owner]);
             // The copy of their home that visitors are shown (home_copies.rs).
             grab("home_copies", "SELECT world_id, length(copy) AS copy_bytes FROM game_home_copies WHERE owner_did = ?1", &[&plot_owner]);
+            // Where the house stands on their plot (handlers/home_houses.rs).
+            grab("house", "SELECT world_id, plot_id, boxes FROM game_houses WHERE owner_did = ?1", &[&plot_owner]);
             // Their bunk, or their place on the emergency transport list (storage/plots.rs).
             grab("ship_waiting", "SELECT world_id, bunk, since FROM game_waiting WHERE owner_did = ?1", &[&plot_owner]);
             // The pieces they built in the shared world, on every ship (ship homes increment 5,
@@ -425,6 +427,7 @@ impl Storage {
             del("ship_plots", "DELETE FROM game_plots WHERE owner_did = ?1", &[&plot_owner]);
             del("home_guests", "DELETE FROM game_home_guests WHERE owner_did = ?1", &[&plot_owner]);
             del("home_copies", "DELETE FROM game_home_copies WHERE owner_did = ?1", &[&plot_owner]);
+            del("house", "DELETE FROM game_houses WHERE owner_did = ?1", &[&plot_owner]);
             del("homes_let_go", "DELETE FROM homes_let_go WHERE owner_did = ?1", &[&plot_owner]);
             del("ship_waiting", "DELETE FROM game_waiting WHERE owner_did = ?1", &[&plot_owner]);
             // Every piece they built in the shared world, on every ship (ship homes increment 5).
@@ -618,6 +621,7 @@ impl Storage {
             OR EXISTS(SELECT 1 FROM game_plots WHERE owner_did = ?2)
             OR EXISTS(SELECT 1 FROM game_home_guests WHERE owner_did = ?2)
             OR EXISTS(SELECT 1 FROM game_home_copies WHERE owner_did = ?2)
+            OR EXISTS(SELECT 1 FROM game_houses WHERE owner_did = ?2)
             OR EXISTS(SELECT 1 FROM homes_let_go WHERE owner_did = ?2)
             OR EXISTS(SELECT 1 FROM world_pieces WHERE owner_did = ?2 OR packed_for = ?2)
             OR EXISTS(SELECT 1 FROM game_waiting WHERE owner_did = ?2)

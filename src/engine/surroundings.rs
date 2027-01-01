@@ -9,9 +9,9 @@
 //! WITHOUT A STUTTER. Once you are `MOVED_M` from where the dozen were last chosen, and others are nearer, a thread of its own
 //! makes the next dozen ready: their view (crates/humanity-ship/src/neighbours.rs), their meshes on the graphics card, plate
 //! by plate, the walls that hide what is behind them, and their gardens' ground. The frame that finds it done puts all of it
-//! in place at once: new meshes in the slots the old ones had. Your own home, its machines and the ship itself are not
-//! touched, and no wall you walk against changes: a neighbour's home stops nobody unless it is open to you (neighbours.rs,
-//! "render only"), and every park's walls are there wherever you are (`neighbours::walked_onto`).
+//! in place at once: new meshes in the slots the old ones had, and the walls and doors of those homes (`home_meshes::HomesRound`), for
+//! what is drawn on a neighbour's plot stops a body. Your own home, its machines and the ship itself are not
+//! touched, and every park's walls are there wherever you are (`neighbours::walked_onto`).
 //! A home looks the same as its copy and as itself (`home_variety::model_of`), so what you see change is its inside.
 //!
 //! THE SHIP MAY CHANGE MEANWHILE: a wall you build, a plot opened to you. Then what the thread made is thrown away
@@ -36,7 +36,7 @@ use humanity_ship::ship_structure::ShipStructure;
 use humanity_ship::shown_home::ShownHome;
 use humanity_ship::wall_collision::{ship_sight_segments, WallSegment};
 
-use crate::engine::home_meshes::{make_shell, put_shell, MadeShell, NEAR};
+use crate::engine::home_meshes::{make_shell, put_shell, HomesRound, MadeShell, NEAR};
 use crate::engine::plot_gardens::{self, WorkedOut};
 use crate::engine::state::EngineState;
 
@@ -73,6 +73,8 @@ struct Made {
     view: MadeView,
     shell: MadeShell,
     sight: Vec<WallSegment>,
+    /// Their walls and doors, for the walk.
+    walk: HomesRound,
     gardens: WorkedOut,
     ms: f64,
 }
@@ -235,8 +237,9 @@ fn start(ship: Arc<ShipStructure>, rev: u64, around: (f32, f32), shown: Option<A
         let view = made_apart(&ship);
         let shell = make_shell(&device, ship.floor.as_ref(), view.view().meshes(), true);
         let sight = ship_sight_segments(&ship);
+        let walk = HomesRound::of(&ship);
         let gardens = plot_gardens::work_out(&device, &ship, &data_dir);
-        let _ = tx.send(Made { rev, around, shown, view, shell, sight, gardens, ms: start.elapsed().as_secs_f64() * 1000.0 });
+        let _ = tx.send(Made { rev, around, shown, view, shell, sight, walk, gardens, ms: start.elapsed().as_secs_f64() * 1000.0 });
     });
     match spawned {
         Ok(_) => Some(rx),
@@ -270,9 +273,11 @@ fn put(state: &mut EngineState, made: Made) {
     // The Maps page's plan looks for what changed.
     state.home_draw.edits += 1;
     plot_gardens::plant(state, made.gardens, false);
-    // Its doors, and its walls to whoever goes in.
+    // Their walls and doors, which everybody meets who walks through a garden.
     if other {
         crate::engine::home_meshes::open_plots_changed(state);
+    } else {
+        made.walk.put(state);
     }
     log::info!(
         "The homes round you: {homes} stand whole round ({:.0}, {:.0}), made ready in {:.0} ms on their thread, put in place in {:.1} ms",

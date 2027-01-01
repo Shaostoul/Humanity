@@ -74,6 +74,7 @@ reports_v2     (id, reporter_key, target_key, context, reason, note, evidence, e
                -- a report with a held item (below) is kept while the item is.
                -- REPLACED the old name-and-reason `reports` table, which is dropped at start.
 game_home_guests (world_id, plot_id, owner_did, who)   -- whose home is open to 'friends' or 'everybody'; no row: nobody. Counts only while owner_did holds plot_id (home_guests.rs, 2026-12-25)
+game_houses (world_id, owner_did, plot_id, boxes)        -- where that person's own house stands on their plot, as their app said it (JSON boxes, metres): the line strangers are held at. Goes with the plot by a trigger (home_guests.rs, 2026-12-31)
 game_home_copies (world_id, owner_did, copy)           -- the copy of a home that visitors are shown (home_copies.rs, 2026-12-25): open to 'everybody', zlib of a HomeCopy the
                -- server read and wrote anew, without its name; otherwise sealed to those who may come in (home_seal.rs), which it cannot read. Exported as its size, erased. Deleted when `who` changes and at the app's word; trigger game_home_copies_go deletes it with the game_plots row
 game_plots     (world_id, plot_id, owner_did, assigned_at, last_here_day (alter))

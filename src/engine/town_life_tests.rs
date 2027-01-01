@@ -10,7 +10,7 @@ fn answered(town: &mut Option<Town>, hour: f64, afresh: bool) -> (Arc<TownDay>, 
     let ship = humanity_ship::ring_plots::world_ship(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the world ship");
     let day = told().day.expect("data/crowd/town_day.ron reads");
     let site = sites(&ship, &day).into_iter().next().expect("the ship has a town centre");
-    let parts = Parts::of(&ship, &day, &site, &humanity_ship::wall_collision::ship_wall_segments(&ship), std::iter::empty()).expect("the town centre's parts");
+    let parts = Parts::of(&ship, &day, &site, std::iter::empty()).expect("the town centre's parts");
     let what = What { site, ship: (1, 1), day: 1, groups: 1, rhythm: Rhythm { rate: 1.0, day_s: 86_400.0, ahead_h: 0.0 }, block: block_of((48.0 + hour) * 3600.0) };
     let a = answer(town, Job { what, day: day.clone(), parts, afresh });
     (day, a)

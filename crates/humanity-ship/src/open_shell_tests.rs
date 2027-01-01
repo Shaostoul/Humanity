@@ -4,7 +4,8 @@
 //! An open span is open to the EYE and not to the WALK: the mesh draws only what marks the line
 //! (a mowing strip, a kerb, a low wall), the sight blockers stand only to that height, and the
 //! walking line stays whole, except where two zones touch and are open over the same stretch
-//! (`ShipStructure::open_span_cuts`). A neighbour's plot is never a zone, so it is never joined.
+//! (`ShipStructure::open_span_cuts`). A neighbour's plot is never a zone; since 2026-12-31 its garden joins what is beside it in the
+//! same way (`neighbours::NeighbourView::garden_lines`).
 //! Each test is seen RED once, recorded in its comment. (The check that nothing stood open beside
 //! a Row Street gate, 2026-11-14, went with Row Street and the draft homes on 2026-12-11: no shipped
 //! zone or design has an open span since, so these hold the mechanism on bodies of their own.)
@@ -137,7 +138,7 @@ fn a_fence_on_an_open_line_is_not_walked_through() {
 /// homes past it; those before it have their back fence there) or on another avenue, from there onto the garden and round
 /// the verge's corner between the two, and from a shared place whose far side the garden's end lies along (with more columns
 /// of homes open), wherever no building of the place's stands on that line; the ground and the ship's air are under and round it all the way. It is
-/// still stopped at the fence of the hens' grass, at the back fence, and at a neighbour's line. The
+/// still stopped at the fence of the hens' grass and at the back fence, and steps over the line to the next garden where no fence stands on it. The
 /// front walk is a path on that ground, with no gate and no walls standing alone on the green.
 #[test]
 fn the_garden_is_walked_onto_from_its_streets() {
@@ -208,7 +209,14 @@ fn the_garden_is_walked_onto_from_its_streets() {
                 open((x, -3.0), (x, 3.0));
             }
         } else {
-            assert!(stopped((10.0, -3.0), (10.0, 3.0)), "{plot}: a body walks in from the next column of the ring");
+            // The next column's home: over the line where neither has a fence on it (2026-12-31), and nothing of theirs stands before it.
+            let (line, a, b) = (at((10.0, 0.0)), at((10.0, -3.0)), at((10.0, 3.0)));
+            let theirs: Vec<[f32; 4]> = crate::neighbours::walked_onto(&(&s).into()).neighbours.iter().flat_map(|n| {
+                let (o, walls) = (n.plot.origin, n.design.body.walls.iter().filter(|w| w.base < 1.0 && (w.height <= 0.0 || w.base + w.height >= 0.7)));
+                walls.map(|w| [o.0 + w.a.0, o.2 + w.a.1, o.0 + w.b.0, o.2 + w.b.1]).collect::<Vec<_>>()
+            }).collect();
+            let free = a_step_at(&s, (line.x, line.z)) && !crate::wall_collision::sight_blocked((a.x, a.z), (b.x, b.z), &theirs);
+            assert_eq!(stopped((10.0, -3.0), (10.0, 3.0)), !free, "{plot}: in from the next column of the ring");
             assert!(stopped((10.0, 58.0), (10.0, 52.0)), "{plot}: a body walks in over the back fence from Main Street");
             open((-3.5, 50.0), (-3.5, 59.0));
         }
@@ -232,7 +240,7 @@ fn the_garden_is_walked_onto_from_its_streets() {
 /// one too, and Main Street's edge stopped a body in front of an open lawn. With no permit held, a
 /// body walks onto it from the way it is open on, Main Street or its own street on either side of it, anywhere along
 /// that side, over floor and through the ship's
-/// air, and is stopped at its low wall on the other sides. A home stays shut. With twelve columns open there are more of them
+/// air, and is stopped at its low wall on the other sides. (Since 2026-12-31 the gardens of the homes that stand are walked into as well.) With twelve columns open there are more of them
 /// than stand as themselves round one spot, and it is so of every one (found by a review, 2026-12-24: only those that stood
 /// were open and had walls).
 #[test]
@@ -246,6 +254,27 @@ fn a_park_is_walked_into_from_the_way_it_is_open_on() {
     assert_eq!(sides_with(2), std::collections::BTreeMap::from([("far", 6)]), "all six on Main Street");
     let sides = sides_with(12);
     assert!(sides.len() == 3 && sides.values().sum::<usize>() > shared, "{sides:?}");
+}
+
+/// Whether the line at `p`, a spot on the floor (x, z), can be stepped over: two places meet on it, both are open there, and nothing
+/// either has on it is higher than a step. Read from the plots and the designs themselves, and never from what the walk makes of them.
+fn a_step_at(s: &ShipStructure, p: (f32, f32)) -> bool {
+    let near = crate::neighbours::walked_onto(&s.into());
+    let zones = s.zones.iter().map(|z| (z.origin, &z.body));
+    let meets: Vec<f32> = zones.chain(near.neighbours.iter().map(|n| (n.plot.origin, &n.design.body)))
+        .filter_map(|(o, body)| {
+            let round = s.round_m().unwrap_or_default();
+            [0.0, round, -round].into_iter().find_map(|by| {
+                let (x, z) = (p.0 - o.0, p.1 - o.2 - by);
+                let on = |span: &&OpenSpan| {
+                    let inside = |v: f32, a: f32, b: f32| a.min(b) - 1e-2 <= v && v <= a.max(b) + 1e-2;
+                    inside(x, span.a.0, span.b.0) && inside(z, span.a.1, span.b.1)
+                };
+                body.open_shell.iter().filter(on).map(|span| span.height).reduce(f32::max)
+            })
+        })
+        .collect();
+    meets.len() > 1 && meets.iter().all(|high| *high <= crate::wall_collision::STEP_UP_M)
 }
 
 /// Walks onto each park and commons of `s` from every side; how many are open on which.
@@ -274,7 +303,10 @@ fn parks_are_open(s: &ShipStructure) -> std::collections::BTreeMap<&'static str,
         *sides.entry(open).or_insert(0) += 1;
         for (side, long, at) in all {
             if side != open {
-                assert!(stopped(o, at(long / 2.0, -2.0), at(long / 2.0, 2.0)), "{}: its low wall on the {side} side is walked through", p.id);
+                // (Beside a garden or another park with no fence on the line, its low wall is stepped over.)
+                let line = at(long / 2.0, 0.0);
+                let low = a_step_at(s, (o.x + line.0, o.z + line.1));
+                assert!(low || stopped(o, at(long / 2.0, -2.0), at(long / 2.0, 2.0)), "{}: its low wall on the {side} side is walked through", p.id);
                 continue;
             }
             for along in [0.4, 8.0, long / 2.0, long - 0.4] {
@@ -287,8 +319,10 @@ fn parks_are_open(s: &ShipStructure) -> std::collections::BTreeMap<&'static str,
             }
         }
     }
+    // A home's garden is walked onto by everybody, where the home stands as itself (2026-12-31).
     let p3 = s.plots.iter().find(|p| p.id == "r0-38-0").expect("r0-38-0");
-    assert!(stopped(Vec3::from(p3.origin), (-3.5, 20.0), (3.0, 20.0)), "r0-38-0 is walked onto with no permit");
+    let stands = s.standing_neighbours().iter().any(|p| p.id == "r0-38-0");
+    assert_eq!(stopped(Vec3::from(p3.origin), (-3.5, 20.0), (3.0, 20.0)), !stands, "r0-38-0's garden, standing: {stands}");
     sides
 }
 
