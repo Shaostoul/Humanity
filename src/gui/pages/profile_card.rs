@@ -1,6 +1,6 @@
 //! Your profile as the others on a server see it, at the top of the Profile page and changing as you type (2027-01-01,
 //! docs/design/page-walk-2027-01.md: the page opened on measurements nobody else sees). Two ways to look: what everyone
-//! sees, and what your friends see. The website's is web/shared/profile-preview.js.
+//! sees, and what your friends see. The website's is web/pages/profile-card.js.
 
 use super::{own_profile, profile_links};
 use crate::gui::theme::Theme;

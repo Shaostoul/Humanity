@@ -77,7 +77,7 @@ fn lay_out(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, least: f32,
             let at = row * n + i;
             let id = base.with(at);
             let rect = Rect::from_min_size(place.min + Vec2::new(i as f32 * (width + gap), 0.0), Vec2::new(width, tall));
-            let resp = ui.interact(rect, id, Sense::click());
+            let resp = ui.interact(rect, id, Sense::click()); // hint-exempt: its name and its words are on the card
             let resp = super::hint::apply_pending(ui, resp);
             let on = chosen == Some(at);
             let said = [card.name, card.note, card.cost, card.tag].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ");

@@ -37,7 +37,7 @@ fn words_wide(wide: f32, edge: f32, pad: f32) -> f32 {
 pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, size: Vec2, left: &Side, right: &Side, at: &mut f32) -> Response {
     let id = Id::unique(("hos_before_after", id_salt));
     let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-    let resp = ui.interact(rect, id, Sense::click_and_drag());
+    let resp = ui.interact(rect, id, Sense::click_and_drag()); // hint-exempt: the caller's hint is waiting, and the next line puts it on
     let resp = super::hint::apply_pending(ui, resp);
     let moving = id.with("line");
     let ctx = ui.ctx().clone();

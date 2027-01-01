@@ -345,7 +345,7 @@ pub fn draw_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     });
 }
 
-/// Save to server, as the Network Profile's (the whole profile goes, links included), and how the
+/// Save to server, as You's (the whole profile goes, links included), and how the
 /// last save went.
 fn save_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let can_save = state.servers.server_connected && state.chat.ws_client.is_some();

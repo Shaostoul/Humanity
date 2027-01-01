@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, Notes, Stuff, Organisations and Profile (branch claude/five-pages)
+
+- Website: Notes, Stuff and Organisations show two large choices to somebody who is not signed in, "I am new here" and "I have an account",
+  and Chat then has a bar that leads back. App: a locked page has its own Unlock button.
+- Organisations opens on "Start one" and "I was invited". Profile opens on **You**: a card of yourself as everyone or your friends see it.
+  The parts Identity and Network Profile are gone (both are You); Market and Organisations are no longer in Profile's list.
+- The app's pages lie on our own galaxy, as the website's do; the Theme page, Panels and backgrounds, still has None.
+- Docs: `docs/user/` wherever it says Network Profile, Identity (the Profile page's part) or "Unlock your key first", `docs/user/every-page.md`, and
+  `docs/FEATURES.md`'s Profile entry. To translate: `sign_in.*`, and what is new or changed in `orgs.*`, `profile.*`,
+  `profile_form.bio_placeholder`, `notes.*` and `stuff.*` (the old translations of changed words were taken out, so a missing key is one to write).
+
 ### 2027-01-01, a walk through every page, and the first mends (branch claude/page-walk)
 
 Every page of the app and the website was drawn, marked and described: docs/design/page-walk-2027-01.md. The website's Avatar, Your home,

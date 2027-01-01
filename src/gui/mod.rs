@@ -587,7 +587,7 @@ pub struct GuiState {
 
     // ── Profile state ──
     // Body & Measurements: kept on this device, encrypted (`private_profile`, with the notes below).
-    // The Network Profile's pronouns, location and website, saved with the profile (own_profile.rs).
+    // Your pronouns, location and website (the Profile page's You), saved with the profile (own_profile.rs).
     /// Building and the construction editor (src/gui/areas/build.rs; docs/design/base-service.md, prep B).
     pub build: crate::gui::areas::build::BuildArea,
     /// Market, listings and wallet (src/gui/areas/market.rs; docs/design/base-service.md, prep B).

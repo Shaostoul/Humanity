@@ -447,9 +447,9 @@ here and built in rungs, each checked side by side before the next: the app's sn
      hint cut at a backslash. The website's own parts wear the same widgets: Personal details, the
      Skills tab (its families the shared side list, its skills shared cards; who has a skill is a
      dialog) and the stream keys. Kept apart: the page hint and eli5 words; Save All, though the page
-     also saves as you type; the app's Identity part, which the website has not (its Network Profile
-     holds the name); the character picker above the app's list; Market and Organisations in it, which
-     the website reaches from their own corners' buttons. The stream platforms are still written into
+     also saves as you type; the character picker under the app's list. (Since 2027-01-01 both open on
+     You, the card others see and its boxes, and neither has Market or Organisations in the list: those
+     have buttons of their own.) The stream platforms are still written into
      the page, not a data file (infinite-of-x). Tests: `scripts/tests/profile-look-web.test.js`, five,
      each seen red on main at b14c3e8c8.
      Its words come from the word file by key (the group `profile_form`) and every control on it has

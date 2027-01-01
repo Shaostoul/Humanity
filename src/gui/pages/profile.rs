@@ -237,7 +237,7 @@ pub(crate) fn bio_refusal(bio: &str) -> Option<String> {
     (n > max).then(|| humanity_core::i18n::tf("profile.bio_over_limit", &[("n", &n), ("limit", &max)]))
 }
 
-/// Under a Network Profile box: why the server would refuse what it holds (`own_profile::field_problem`),
+/// Under a box of You: why the server would refuse what it holds (`own_profile::field_problem`),
 /// in the danger colour, so the person sees it before and after a save sends the profile without it.
 fn problem_line(ui: &mut egui::Ui, theme: &Theme, field: &str, value: &str) {
     if let Some(why) = crate::gui::pages::own_profile::field_problem(field, value) {

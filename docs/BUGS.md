@@ -14005,3 +14005,12 @@ moved its boxes. A lamp under the ceiling at the far end was then outside its ow
 
 **Fix:** each room says how it is turned, its lamps are asked and sent as they hang in its own box, and a deep far room's box is taller by what its ends
 rise (`src/renderer/room_turn.rs`). Test: `a_room_on_another_plate_keeps_its_lamps_and_its_corners`.
+
+## BUG-NEW-2: "Restore from recovery phrase" opened the reading page, with no form to restore in (fixed 2027-01-01)
+
+**Seen:** on the website with no key in the browser, pressing "Restore from recovery phrase" on the welcome step, and the new "I have an account" on Notes.
+
+**Cause:** both lead to `/chat#restore`. Since BUG-558's fix the chat sends a browser with no key to `/chat/read` before anything is drawn
+(`web/chat/index-preflight.js`), and that page has no restore form, so a person with an account had no way in from there.
+
+**Fix:** the preflight lets `#restore` stay. Test: `scripts/tests/sign-in-web.test.js`, 1b, seen red on the pages before it.

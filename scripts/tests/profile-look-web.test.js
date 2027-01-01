@@ -19,6 +19,8 @@
 //     the links marked I stream here listed under I'm live.
 //  5. No field was lost, and the page has no bold, no colour of its own, no style in its markup, and
 //     every hint is whole.
+//  6. The card of yourself (2027-01-01): what you keep for friends is on it only where a friend looks, as
+//     the_page_opens_on_you_as_others_see_you has it for the app.
 //
 // HOS_WEB_DIR points the web checks at another copy of web/ (used to see each one red).
 
@@ -210,4 +212,19 @@ test('the checks can fail', () => {
   assert.equal(rule('.a { x: 1 }', '.b'), '', 'a rule the page lacks is not found');
   assert.throws(() => tag('no-such-element-here'), 'an element the page lacks fails');
   assert.throws(() => part('no-such-part'), 'a part the page lacks fails');
+});
+
+// Seen red 2027-01-01 with `open` giving every field: "everyone: no place kept for friends".
+test('6. the card shows what is kept for friends only where a friend looks', () => {
+  const src = read(path.join(WEB, 'pages', 'profile-card.js'));
+  const seen = (now, kept, links, friend) => vm.runInNewContext('(' + /function seen\(forFriend\) \{[\s\S]*?\n  \}/.exec(src)[0] + ')(friend)',
+    { field: (n) => now[n] || '', privacyWord: (n) => (kept.includes(n) ? 'friends' : 'public'), pageLinks: links, friend });
+  const now = { pronouns: 'they/them', location: 'Silverdale', website: 'https://example.org' };
+  const links = [{ url: 'https://example.org/a', friends: false }, { url: 'https://example.org/b', friends: true }];
+  const everyone = seen(now, ['location'], links, false), friend = seen(now, ['location'], links, true);
+  assert.equal(everyone.location, '', 'everyone: no place kept for friends');
+  assert.deepEqual([everyone.pronouns, everyone.website, everyone.links.length], ['they/them', 'https://example.org', 1], 'and the rest');
+  assert.deepEqual([friend.location, friend.links.length], ['Silverdale', 2], 'a friend sees both');
+  assert.equal(seen({ website: 'ftp://half' }, [], [], true).website, '', 'an address the server refuses is not shown');
+  assert.match(read(path.join(WEB, 'pages', 'profile.html')), /id="seen-card"/, 'and the page has the card');
 });
