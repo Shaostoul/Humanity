@@ -1,7 +1,8 @@
 //! ON FOOT OVER THE LOWEST FLOOR (2027-01-01, docs/design/ship-network.md step 1f): the line a person walks between two places down there, for the
 //! directions ("Guide me", route.rs). The floor is the same everywhere, halls and strips of pods by turns with a door in the fire
 //! wall at every home, so the way is arithmetic and nothing of it is kept: along a hall beside its road, across a strip by
-//! the doors nearest to where you are or to where you go, and through a strip down its middle, between the pods.
+//! the doors nearest to where you are or to where you go, and through a strip down its middle, a step aside of every pod that stands there:
+//! those of its two rows of homes reach its middle from both sides, each at its own place round the ring.
 
 use glam::Vec3;
 
@@ -12,6 +13,10 @@ use super::lowest::{Lowest, Side, Under};
 const BESIDE_ROAD_M: f64 = 8.6;
 /// How far fore of a strip's middle: clear of a tram stop's foot, which reaches nearly there.
 const BESIDE_MIDDLE_M: f64 = 0.5;
+/// How far from a strip's middle where a pod stands on the other side: clear of the shelf at its side.
+const ASIDE_M: f64 = 1.2;
+/// So far before a pod somebody is beside its wall's line, and so much farther they begin to step aside.
+const BEFORE_POD_M: (f64, f64) = (0.5, 2.0);
 /// A step before a door and one past it.
 const STEP_M: f64 = 0.9;
 /// So near to each other round the ring two places are walked between straight.
@@ -28,11 +33,19 @@ impl Lowest {
     /// The way on foot from `a` to `b`, both on this floor; none where no door leads there. `b` counted round the ring as near to `a` as it is.
     pub fn walk(&self, a: Vec3, b: Vec3) -> Option<Vec<Vec3>> {
         let (from, to) = ((f64::from(a.x), f64::from(a.z)), (f64::from(b.x), f64::from(b.z)));
-        let ways = [from.1, to.1].into_iter().filter_map(|z| self.by_doors_at(from, to, z));
+        let ways = [from.1, to.1].into_iter().flat_map(|z| self.crossings(z)).filter_map(|z| self.by_doors_at(from, to, z));
         let way = ways.min_by(|p, q| long(p).total_cmp(&long(q)))?;
         let mut out: Vec<Vec3> = way.into_iter().map(|(x, z)| Vec3::new(x as f32, self.y as f32, z as f32)).collect();
         out.dedup_by(|q, p| q.distance(*p) < 0.02);
         Some(out)
+    }
+
+    /// Where somebody at `z` may cross halls and strips: right there, where their plate meets the next ones (the doors of the homes on both
+    /// sides of a joint are 5 m apart), and by the nearest lane each way, which runs straight through them all.
+    fn crossings(&self, z: f64) -> impl Iterator<Item = f64> + '_ {
+        let n = self.floor.plate_at(z);
+        let lane = move |on: i64| (0..=LOOKS).map(|k| n + on * k).find(|k| matches!(self.under(*k), Under::Lane { .. })).map(|k| self.floor.plate(k).middle());
+        std::iter::once(z).chain(self.floor.plate(n).z).chain(lane(-1)).chain(lane(1))
     }
 
     /// Halls and strips by turns from the glass end: 0 the first hall, 1 the first strip.
@@ -64,14 +77,35 @@ impl Lowest {
         let Some(&from) = out.last() else { return };
         let far = (to.1 - from.1).abs() > STRAIGHT_M;
         if space % 2 == 1 && (to.1 - from.1).abs() > 0.6 {
-            let s = self.strips[space / 2];
-            let x = (s[0] + s[1]) * 0.5 - BESIDE_MIDDLE_M;
-            out.extend([(x, from.1), (x, to.1)]);
+            self.past_the_pods(space / 2, out, from.1, to.1);
         } else if far && space % 2 == 0 {
             let x = self.halls[space / 2][1] - BESIDE_ROAD_M;
             out.extend([(x, from.1), (x, to.1)]);
         }
         out.push(to);
+    }
+
+    /// Through `strip` from `a` to `b` round the ring.
+    fn past_the_pods(&self, strip: usize, out: &mut Vec<At>, a: f64, b: f64) {
+        let s = self.strips[strip];
+        let middle = (s[0] + s[1]) * 0.5;
+        // Each pod on the way: where one is beside it, and the line past it.
+        let (near, far) = (self.floor.plate_at(a.min(b) - BEFORE_POD_M.1), self.floor.plate_at(a.max(b) + BEFORE_POD_M.1));
+        let mut pods: Vec<([f64; 2], f64)> = Vec::new();
+        for n in near..=far {
+            let Under::Cell(col) = self.under(n) else { continue };
+            let z0 = self.floor.plate(n).z[0];
+            let (from, to) = (f64::from(self.pod.room.0.z) - BEFORE_POD_M.0, f64::from(self.pod.refuge.1.z) + BEFORE_POD_M.0);
+            for (_, aft) in Self::rows_of(strip).into_iter().zip([false, true]).filter(|(row, _)| self.is_home(*row, col)) {
+                let (z, x) = if aft { ([z0 + self.cell.1 - to, z0 + self.cell.1 - from], middle - ASIDE_M) } else { ([z0 + from, z0 + to], middle + ASIDE_M) };
+                pods.push((z, x));
+            }
+        }
+        // Where the line lies at `z`: the middle, or aside of a pod.
+        let line = |z: f64| pods.iter().find(|(p, _)| (p[0]..=p[1]).contains(&z)).map_or(middle - BESIDE_MIDDLE_M, |(_, x)| *x);
+        let mut turns: Vec<f64> = pods.iter().flat_map(|(p, _)| [p[0] - BEFORE_POD_M.1, p[0], p[1], p[1] + BEFORE_POD_M.1]).filter(|z| (a.min(b)..a.max(b)).contains(z)).collect();
+        turns.sort_by(|p, q| if a < b { p.total_cmp(q) } else { q.total_cmp(p) });
+        out.extend(std::iter::once(a).chain(turns).chain([b]).map(|z| (line(z), z)));
     }
 
     /// Where a person goes through the wall on `side` of `strip` nearest to `z`.
@@ -80,10 +114,10 @@ impl Lowest {
         // In a lane people walk where the carts drive, not among the cars.
         let feet = self.lane.across.iter().position(|b| b.takes.contains(&Traffic::Cart)).map(|k| k.checked_sub(1).map_or(0.0, |k| f64::from(self.lane.across[k].to_m)));
         let mut best: Option<f64> = None;
-        // From the nearest plate outward, and one more after a door has been found.
+        // From the nearest plate outward on both sides, as long as one may hold a nearer door than was found.
         for k in (0..=LOOKS).flat_map(|d| [n - d, n + d]) {
             if best.is_some_and(|b| (b - z).abs() < self.floor.plate(k).z.map(|e| (e - z).abs()).into_iter().fold(f64::MAX, f64::min) && k != n) {
-                break;
+                continue;
             }
             let lane = matches!(self.under(k), Under::Lane { .. });
             for o in self.openings(strip, side, k).into_iter().filter(|o| o.sill_m < 0.3) {

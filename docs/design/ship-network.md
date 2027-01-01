@@ -266,7 +266,8 @@ of the line, where the towns' stairs are, and nobody could get on from a second 
   give back stands on your shelf until the cart takes it. The map shows your crate wherever it is.
 - **The tram** hangs 9 m down. Its stop's foot is a room of its own on the lowest floor with a door to the strip.
 - **Directions.** The lowest floor is one place in `route.rs`. A walk over it is worked out (`ways/walk.rs`): the doors nearest to where you are or to where you
-  go, the strips down their middle, the halls beside their road.
+  go, the strips down their middle with a step
+  aside of every pod, the halls beside their road. Over many halls it takes the doors on both sides of a joint, 5 m apart, or the next lane.
 - **Signs.** Each hall's number stands 1.7 m tall on both its walls. Before every avenue a board shows a crate and a tram, each with an arrow.
 - **When the next one comes** is a line on your screen where you stand at a shelf, in the cargo hall or at a tram stop, not a board on the wall.
 - **Sounds.** What runs hums softly from where it is, higher the faster it goes (`data/ways/sounds.ron`, `src/engine/drive_sound.rs`), with the ship's ambience.

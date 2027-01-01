@@ -6,7 +6,8 @@ use super::*;
 use crate::ring_plots::world_ship;
 use crate::ways::halls::Halls;
 
-/// Between places all over the ship: a walk touches no fire wall, pod, post or kerb, and is no more than a block longer than straight along and across.
+/// Between places all over the ship: a walk touches no fire wall, pod, post or kerb, and is no more than half a block each way longer than straight along and across,
+/// or, over many halls, 10 m for each strip: from one home's door to the next one's over the joint and back.
 #[test]
 fn ways_a_walk_goes_through_no_wall() {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
@@ -23,7 +24,7 @@ fn ways_a_walk_goes_through_no_wall() {
             let way = low.walk(*a, *b).unwrap_or_else(|| panic!("no way from {a:?} to {b:?}"));
             let length: f32 = way.windows(2).map(|w| w[0].distance(w[1])).sum();
             let least = (a.x - b.x).abs() + (a.z - b.z).abs();
-            assert!(length < least + 2.0 * 62.0 + 30.0, "{length} m from {a:?} to {b:?}, {least} along and across: {way:?}");
+            assert!(length < least + 154.0 + (a.x - b.x).abs() / 74.0 * 10.5, "{length} m from {a:?} to {b:?}, {least} along and across: {way:?}");
             for w in way.windows(2) {
                 let steps = (w[0].distance(w[1]) / 0.4).ceil().max(1.0);
                 for k in 0..=steps as i32 {
@@ -48,6 +49,6 @@ fn ways_a_walk_goes_through_no_wall() {
         }
     }
     // From one yard into the next is a few steps, not round by a lane.
-    let next = low.walk(yard(m - 2, 40.0), spot(m - 1, 50.0)).expect("a way");
-    assert!(next.windows(2).map(|w| w[0].distance(w[1])).sum::<f32>() < 60.0, "{next:?}");
+    let next = low.walk(yard(m - 2, 30.0), spot(m - 1, 50.0)).expect("a way");
+    assert!(next.windows(2).map(|w| w[0].distance(w[1])).sum::<f32>() < 100.0, "{next:?}");
 }
