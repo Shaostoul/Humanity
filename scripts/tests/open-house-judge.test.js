@@ -134,3 +134,16 @@ test("--dry-verdict judges a saved --open-house run from its folder", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// Seen red 2027-01-01: on a run whose walk stopped in the garden, the check said the game was "still inside ... and never put on the street",
+// as if the house had kept a guest. A garden is everybody's: nobody is put out of one.
+test("a game that never came in is not reported as a guest the house kept", () => {
+  const m = goodRun();
+  m.walk_in.arrived = false;
+  m.walk_in.at = [1, 1.7, 31];
+  m.put_out = { track: [{ t_s: 2, at: [1, 1.7, 31] }, { t_s: 84, at: [1, 1.7, 31] }], reason: null };
+  const c = OJ.judgeOpenHouse(m, { relayLog: "" }).checks.find((x) => x.id === "a_minute");
+  assert.strictEqual(c.ok, false);
+  assert.match(c.detail, /never came into her house/);
+  assert.doesNotMatch(c.detail, /still inside/);
+});

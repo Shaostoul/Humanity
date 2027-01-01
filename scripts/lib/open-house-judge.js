@@ -134,6 +134,8 @@ function judgeOpenHouse(m, { relayLog = null } = {}) {
     on.length > 0 && off && off.t_s >= LEAVE_S && off.t_s <= LEAVE_S + LEAVE_LATE_S && out.reason === VISIT_OVER,
     !(out.track || []).length
       ? "not recorded"
+      : inside.arrived !== true
+      ? "not judged: the game never came into her house, and nobody is put out of a garden"
       : `still inside ${on.length ? m1(on[on.length - 1].t_s) : "0"} s after Ada shut her home, ${off ? `on the street at ${m1(off.t_s)} s` : "and never put on the street"} (${LEAVE_S} s, and at most ${LEAVE_LATE_S} s late); the server's word: ${out.reason || "none"}`
   );
 
