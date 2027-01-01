@@ -345,6 +345,9 @@ pub struct ServerInfo {
     /// The rules its shared world plays by: Peaceful or Combat, and the preset (2026-12-23).
     #[serde(default)]
     pub rules: Option<crate::relay::storage::GameplayRules>,
+    /// Its shared world lets in verified people only, for now (2027-01-01).
+    #[serde(default)]
+    pub world_verified_only: bool,
 }
 
 /// The WHERE half of a Play pairing (docs/design/play-characters.md): which

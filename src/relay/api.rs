@@ -1496,6 +1496,9 @@ pub struct ServerInfoResponse {
     /// The rules its shared world plays by, as a game is sent them (storage/gameplay_rules.rs): the preset, and
     /// whether it is Peaceful or Combat. Public, because a person has to know before they join.
     pub rules: serde_json::Value,
+    /// Its shared world lets in verified people only (world_line.rs `Rules::verified_only`). Public, because a person has to know
+    /// before they download the app for it. False too where there is no shared world.
+    pub world_verified_only: bool,
 }
 
 /// GET /api/server-info — public server metadata for federation discovery.
@@ -1556,6 +1559,7 @@ pub async fn get_server_info(
         f.get("enabled").and_then(|v| v.as_bool()).unwrap_or(false)
     });
 
+    let world_verified_only = state.features.enabled(crate::relay::features::Feature::Game) && state.line().rules.verified_only;
     Json(ServerInfoResponse {
         server_id: pk.clone(),
         name: server_name,
@@ -1577,6 +1581,7 @@ pub async fn get_server_info(
         // An unreadable setting is off: never seed on a guess.
         release_seeding: state.db.get_server_settings().map(|s| s.p2p_distribution_enabled).unwrap_or(false),
         rules: crate::relay::handlers::gameplay_rules::welcome_field(&state),
+        world_verified_only,
     })
 }
 

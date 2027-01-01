@@ -350,6 +350,19 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-NEW: Only after the download did anybody read that the shared world lets in verified people only (fixed 2027-01-01)
+
+**Seen:** on a walk through the website as a newcomer. The front page, the Download page and the Game page said to get the app, 750 MB, and nothing of it;
+it was read after "Take a place in line".
+
+**Cause:** nothing said before signing in whether a server's shared world is open to everybody, so no page could know.
+
+**Fix:** the three pages, and the app's Game page, say what anybody can do right away and that the shared world opens with a small group first, with the way
+to ask. `/api/server-info` has `world_verified_only`, which takes the words away where the world is open to everybody. Tests:
+`scripts/tests/world-line-web.test.js`, `the_small_group_is_said_before_going_in_with_the_way_to_ask`, `the_server_says_to_anybody_that_its_world_is_for_a_small_group`.
+The same look found that the words in the world sent people to the Avatar page for "Join the shared world", which has been on the Game page since
+2026-12-31. How it works: docs/design/flood-defense.md, section 15.
+
 ## BUG-924: The tram's station under the town was yellow-green, and everything beside it looked purple (fixed 2027-01-01)
 
 **Seen:** at the look at the lowest floor, in the station hall 9 m under the town's street and on its platform.

@@ -29,6 +29,7 @@
     #page-app a:not(.hos-button) { color: var(--accent); }
     #page-app .dl-lead { max-width: 80ch; margin-bottom: var(--space-md); color: var(--text-secondary); }
     #page-app [hidden] { display: none !important; } /* over the touch rule at the end */
+    .dl-lead a { display: inline-block; }
     .dl-links { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); }
     #page-app #dl-this + .dl-links { margin-top: var(--space-md); }
     #page-app .dl-runs, #page-app .dl-size, #page-app .dl-note, .dl-card > p:not(.dl-step) { font-size: var(--text-sm); color: var(--text-muted); }
@@ -69,7 +70,9 @@
 <script src="/shared/settings.js"></script>
 <main class="hos-page column" id="page-app">
   <h1 data-i18n="download.title">Download HumanityOS</h1>
-  <p class="dl-lead" data-i18n="download.lead">One free program for Windows, Mac and Linux. It holds the everyday tools, the 3D game and the server, with no sign-up. You can play the game now; it is still being built. On an Android phone, the app has the everyday tools but not the game.</p>
+  <p class="dl-lead" data-i18n="download.lead">One free program for Windows, Mac and Linux. It holds the everyday tools, the 3D game and the server, with no sign-up, and it is still being built. On an Android phone, the app has the everyday tools but not the game.</p>
+  <!-- What anybody can do right after installing, and what not yet, in the same words on the front page, here and on the Game page (/shared/small-group.js). -->
+  <p class="dl-lead" id="dl-first"><span data-i18n="line.right_away">With the desktop app you can play in your own world, chat and use every tool right away.</span> <span data-small-group><span data-i18n="line.small_group">The shared world, where you meet other players, opens with a small group first.</span> <a href="/game#world-line-card" data-i18n="line.how_to_ask" data-i18n-tip="line.how_to_ask_hint" data-tip-desc="Goes to the place on the Game page where anybody can ask to be let into the shared world.">How to ask to be let in</a></span></p>
 
   <!-- The card of the device this is read on, drawn from its own card below (download-app.js). Without the
        script the cards below still download. -->
@@ -239,6 +242,7 @@ cargo build --release</pre>
     <a class="listing-badge" href="https://alternativeto.net/software/humanityos/about/" target="_blank" rel="noopener" data-i18n-tip="download.alternativeto_badge_tip" data-tip-desc="Opens the HumanityOS page on AlternativeTo, a site where people look for apps to use instead of the ones they have. You can like it or leave a review there."><img src="/shared/badges/alternativeto.svg" alt="HumanityOS on AlternativeTo" data-i18n-alt="download.alternativeto_badge" width="244" height="79" loading="lazy"></a>
   </footer>
 </main>
+<script src="/shared/small-group.js?v=2027010111" data-ask></script>
 <script src="/pages/download-app.js"></script>
 </body>
 </html>

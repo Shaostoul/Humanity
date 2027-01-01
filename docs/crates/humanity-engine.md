@@ -28,7 +28,7 @@ edit re-checks the least.
   - `all(feature = "native", target_os = "android")`: `android.rs`
   - the crate root: `lib.rs`
   - test builds only: `save_load_body_tests.rs`, `save_load_slot_tests.rs`, `save_load_farm_tests.rs`
-- **Size:** 181,693 lines in 417 files, 37,809 of them in 120 test files.
+- **Size:** 181,713 lines in 417 files, 37,809 of them in 120 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `engine/map_feed.rs` 200 of 200, `engine/map_view.rs` 314 of 315, `lib.rs` 1,238 of 1,245, `engine/frame_near_trees.rs` 691 of 700, `engine/frame_sky_body.rs` 1,815 of 1,850, `engine/map_rig.rs` 244 of 250, `engine/frame_water.rs` 722 of 750, `engine/map_rig_ship.rs` 109 of 115, `engine/map_cut.rs` 68 of 75, `engine/map_tiles.rs` 374 of 450, `engine/frame_shells.rs` 922 of 1,300.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 41, `relay` 2, `wasm` 1.
 - **May use** (the plan): core, protocol, ship, terrain, systems, relay, net, renderer, gui, music, animation, art; through those, also first, ai-protocol. **Uses today** (references in non-test code): core 1,291, systems 950, gui 853, ship 780, renderer 725, animation 233, terrain 210, net 97, music 34, protocol 12, art 5, relay 4.
