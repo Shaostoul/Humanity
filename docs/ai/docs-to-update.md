@@ -27,178 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-28, the sunflower: the ship as one sees it from outside (branch claude/sunflower-land)
-
-What a person sees:
-- From outside the ship has 39 big petals of clear amber film with their numbers, brown solar cells at their feet, a lotus of steel armor round
-  its open bow, still rings beside the turning ones, and a hull of bare steel and aluminum. The two rings turn against each other.
-- Through the glass roof the petals and the stars go round, once in 97 seconds. With Reduce motion they stand still.
-- Settings > Graphics has a new row, "The ship's outside" (Simplified, Detailed, Full), with what it takes on this computer.
-
-Docs: any guide that describes the ship from outside, that says its hull is painted, or that lists the graphics settings; `docs/STATUS.md`.
-Not in it: the petals' power is not counted yet, and nothing in the game opens or folds them.
-
-### 2026-12-28, light, clouds and sea (branch claude/light-ready)
-
-What a person sees:
-- Clouds: Medium, High and Ultra all draw heaped clouds one can fly up to, with whole, soft shadows on land and sea. Low stays the
-  flat painted deck. The hint of Settings > Graphics > Clouds has new words (`cloud_quality_hint`), so the translations need them too.
-- The sea: deep water is blue, a bay is as murky as it is, weed grows in meadows with soft edges, and the Sun's glitter has streaks.
-- Evening: a low Sun keeps its colour. Light shafts follow the haze near the ground and thin out with height.
-- Aboard, the picture is the same and the graphics card has at least a quarter less to do for the scene (`docs/design/render-frame.md`, last section).
-
-Docs: any guide or help text that says what each cloud level draws, or that clouds are flat up close; `docs/FEATURES.md` and
-`docs/STATUS.md` where they list the clouds, the sea and the light shafts. Gone: `docs/design/cloud-far-rung.md` (gone) and its two scripts.
-
-### 2026-12-28, gloves, boots and the whole sealed suit (branch claude/people-gloves)
-
-What a person sees: in the wardrobe, new "Suit gloves" (hands) and "Suit boots" (feet), and above the slots a new row Whole sets whose
-"Sealed suit" puts on helmet, gloves and boots with one press and takes off top and trousers. Docs: any guide to the wardrobe and to
-the space suit, and the guide for people who add clothes (`docs/user/creating/`): the new kind Gloves, the tag `suit` and `data/cosmetics/sets.csv`.
-
-### 2026-12-28, the effects, the people, new clouds and friends' homes land together (branch claude/effects-land)
-
-Most of it has entries of its own further down (street art, the cloud of stars, people as real as the ship, light on leaves). New here:
-
-- **New clouds** (docs/design/clouds.md, atmosphere-and-sky.md): from the ground they have shaded sides and drift as one with their shadows,
-  and from space they are veils, bands and swirls. Docs with pictures of the old ones: any in `docs/user/` that show Earth or its sky.
-- **A home others may come into shows its real rooms while its person is away** (docs/design/who-may-come-in.md, rung 3): open to
-  everybody, the server keeps a copy without names; open to some, a copy sealed to them that the server cannot read. Rooms kept private are
-  left out. Docs: the player's guide to letting somebody in, `docs/user/` where it tells of privacy at home, and `docs/admin/` for what a
-  server keeps (`game_home_copies`).
-- **The town hall has beams, posts and a garden on its roof**, and the square planters, painted sidewalks and hanging shapes: new pictures of the
-  town wherever a guide shows it.
-
-### 2026-12-28, gardens with real leaves, borders and trees with wood of their own (branch claude/plants-land)
-
-- Every garden plant's leaves and petals have their kind's own shape, bent and toothed, from a few numbers in `data/plants_visual.ron`
-  (`leaf_shapes`, `leaves`, `flower`, `fruit`, `stem`); fruit trees have trunks and limbs of their own (`crown`, `wood`); a garden's cherry, birch
-  and maple are the planet's own trees with real leaves and flowers near you (`planet_tree`, `planet_leaf`).
-- Flower borders planted low in front and tall at the back, and flowers in lawns: `data/ship/lawns.ron`. The first garden to have them is
-  home 1's (`data/homes/gardens/lawn_and_beds.ron`), with a brick walk; cherries or maples along a town's streets (`street_*.ron`).
-- Docs: `docs/user/` where it shows or tells of a home's garden and of the town square (new pictures: home 1's borders, the apple tree);
-  `docs/user/creating/` where it lists the garden files, for `data/ship/lawns.ron` and `data/homes/gardens/street_*.ron`.
-
-### 2026-12-25, leaves and grass in the light (lighting.md 2.4e)
-
-Light comes through leaves from behind, leaves deep in a plant are darker, and leaves and lawns shine; a new choice in Settings >
-Graphics, "Leaves and grass in the light": Full or Simplified. A leaf's veins hold light back. For modders: `data/lighting/leaves.ron`. Updated in the commit: FEATURES.md,
-lighting.md, ship-generator.md, plant-impostors.md. Still to update: `docs/user/` where it lists the graphics settings, and
-`docs/user/creating/` where it lists the files under `data/lighting/`.
-
-### 2026-12-24, glowing stones in every sidewalk of the ship (docs/design/surface-marks.md, "Glowing stones")
-
-- Player guides that describe walking on the ship at night, and any page that lists what "Surface marks" in Settings >
-  Graphics turns off: the sidewalks are a mosaic of colored glass by day and
-  glow after dark, brightest round the eight town centres, each town in a pattern of its own and each street in a palette of its own
-  (Main Street the rainbow), and Off takes them away. They always glow, and need no charging: paint that runs on a little electricity.
-- The modder guides (docs/user/creating/): `data/marks/paths.ron` is a new file to change in Notepad (the colors by name, the palettes and what they glow: `Same`, `Inverse` or `Named`,
-  which side of which street, what a town may be dealt; how brightly which streets shine, `shines`; the roads' lines, crossings and reflectors; where the grass
-  stands and its up to five plants; `border`, the row of plain stones round every bed). It reloads live. `data/plants_visual.ron` has a new part, `glows`: how strongly a plant glows.
-- The same guides, and `docs/user/creating/plant.md` (2026-12-26): `data/plants_visual.ron` also has `leaf_lights`, which leaves and petals glow after dark
-  near the town centres and by which of six patterns, with two sets of numbers (`uses: Show` or `Real`). `docs/user/story/what_is_made_up_in_this_game.md`:
-  the brightness and colors are made up; a petunia that glows a faint green is real and on sale since 2024.
-- `docs/user/creating/weather-and-climate.md` (2026-12-26): `data/environment/region_kinds.ron` has a new part at its head, `aurora`: how strong the
-  auroras are, how often a storm comes, how folded and rayed, with two sets of numbers (`uses: Show` or `Real`). The same story page: over the
-  planet they are livelier and come far more often than real ones, which `Real` gives. The glossary: "aurora".
-- `docs/user/creating/effects.md` has the new `Flames` layer already. The user guides that show a campfire (2026-12-26): it is a ring of
-  stones round burning logs now, its flames can be walked round, its coals glow and its smoke is lit from below; `Real` in
-  `data/effects/campfire.ron` makes it smaller and calmer.
-- Fountains, pools and spouts (built 2026-12-24, joined 2026-12-26; docs/design/water-effects.md): the build editor has a "Pools and spouts" part
-  (B), for the building guide in `docs/user/`; `data/water/fountains.ron`, `data/water/flood.ron` and `data/player_suns.ron` are new files to change in
-  Notepad, the first with `show` and `real` numbers; Developer mode's effects street ends in a flood hall. The glossary: "spout".
-- The guide to the graphics settings, where there is one: a new slider, Glowing plants (the streets' grass, and leaves and flowers near the town centres). Surface marks has a new level, Detailed, between
-  Simplified and Full, and the levels now also say how many layers of art the ship's streets have (3, 6 and 8).
-- The modder guides, again: `among` in `data/marks/paths.ron` (what stones are made of, gold lines, small tiles, and the leaves, flowers
-  and fish of every pattern, one row a piece), and `art` in `data/marks/levels.ron` (which level shows which of them).
-- Player guides on finding your way aboard: colored lines on the sidewalks lead to the park, the town hall, the tram, the reactors
-  and your own home (only you see that one). The modder guides: `ways` in `data/marks/paths.ron`.
-- 2026-12-26: "Reload data files now" (Settings > Data) finds every saved file of the data folder and names it; a guide that says it reads
-  only the lists (items, recipes, plants) is out of date.
-- 2026-12-26: near you the five lines come alive (Surface marks on Detailed or Full): steam trains to the tram, a leafy vine to the park, a
-  stream with koi to the town hall, lightning to the reactors, little houses on the way home. Player guides that name the lines, and
-  the modder guides: `data/marks/living.ron` is new (every part, how many, how fast, and `uses: Show` or `Real`), beside its short entry
-  in ship-and-home.md.
-
-### 2026-12-25, people under the ship's street lamps (lighting.md 2.4d, surface-finishes.md)
-
-What a person sees: at night on the ship's streets a face has a soft edge to its shade and a glint in its eyes, and the lit paving
-throws some light back up, so chins, benches and the undersides of things are no longer black. No new setting.
-
-- Done in the same change: lighting.md, surface-finishes.md, FEATURES.md, BUGS.md.
-- Out of date: pictures of people on the ship's streets at night.
-
-### 2026-12-25, the picture is got ready on several cores (concurrency-roadmap.md)
-
-The game shares the work of getting a picture ready between up to five processor cores, always leaves one free, and sends the
-graphics card only what can be in view. Two new switches on the Performance page for chasing bugs: "Use one core only" and "Draw what
-is out of view too", with a line that says how many solid things were sent. Out of date after it:
-- `docs/dev/performance-profiling.md`: the two switches, the `counts` in the costs file, `just same-picture`;
-- any guide that says what the game needs of a processor, or that a faster single core is all that helps;
-- `docs/STATUS.md`: the row on multithreading, if it has one.
-
-### 2026-12-25, leaves and grass in the light (lighting.md 2.4e)
-
-Light comes through leaves from behind, leaves deep in a plant are darker, and leaves and lawns shine; a new choice in Settings >
-Graphics, "Leaves and grass in the light": Full or Simplified. A leaf's veins hold light back. For modders: `data/lighting/leaves.ron`. Updated in the commit: FEATURES.md,
-lighting.md, ship-generator.md, plant-impostors.md. Still to update: `docs/user/` where it lists the graphics settings, and
-`docs/user/creating/` where it lists the files under `data/lighting/`.
 ### 2026-12-28, emergency numbers for 15 more countries in the report window (findings/2026-12-28-emergency-numbers-22-countries-and-a-second-look.md)
 
 `data/safety/outside_help.json`, the list the report window offers, still lacks 15 of the places in the table at the top of *First Aid
 Until Help Arrives*: Austria, Bangladesh, Belarus, Belgium, Cameroon, Côte d'Ivoire, Indonesia, Kazakhstan, Nepal, Portugal, Russia,
 Senegal, Switzerland, Tunisia and Ukraine. El Salvador's row there has 911 alone (132 and 913 are missing). A data file: the numbers
 and their sources are in the finding. Everything else of the day's entry is done.
-
-### 2026-12-24, Main Street has a road and sidewalks, and ways are the shortest there are (home-grid.md 12.2, crowd-navigation.md 4.1)
-
-What a person sees: Main Street and every other path along the ring have a sandy sidewalk and a planted strip on both sides and a gray road of two lanes between
-them, 11.5 m wide in all at the eight town centres and 7.5 m elsewhere; the streets round the ring have a dark shared lane between two strips of grass. "Guide me" and Directions give the shortest way, and
-never send you back. What lies across a street is a text file, `data/ship/streets.ron`. Updated in the commits: home-grid.md, crowd-navigation.md,
-ship-generator.md, FEATURES.md and the guide ship-and-home.md. Out of date: nothing known.
-
-### 2026-12-24, the ship is the UHS Kintsugi everywhere (data/stations/home.ron)
-
-What a person sees: the marker, the maps and the website call the ship "UHS Kintsugi", the placeholder until a vote, where they said "UHS
-Mothership". "The mothership" is still the word for the kind of ship. The name is one line, `name` in `data/stations/home.ron`, with the
-website's copy in `data/fleet.json`. Out of date: the outreach notes that name the ship; pictures of the maps with the old name.
-
-### 2026-12-24, what stands on the back of the ship's disc (ship-generator.md section 3)
-
-What a person sees: from behind, the ship ends in a disc 60 m deep with its docks (eight piers, 16 berths, 16 cranes), eight tanks of
-water and eight of liquid air, engines, cooling blades, a repair bay, homes, dishes, rails, hatches and painted numbers, where it was a
-bare circle. Compare ships names each of them. The ship is 6,770 m long from the mast's tip to the blades' (6,275 before). Updated in the
-commit: ship-generator.md, FEATURES.md. The master plan's length is the fleet design's own to update. Nothing known out of date.
-
-### 2026-12-24, a park in every column, and eight town centres round a ring (ship-generator.md 11.3)
-
-What a person sees: the ring is 36 m wider across (2,322 m from its axis to the floor) and has 64 cross paths, so its trams, stops and
-town centres are evenly spaced, eight centres round. The ring keeps the cells of all eight, and each stands, with the same places as Main Street's and named by its
-avenue ("The mall, Avenue 15"), once its column is open; with two columns open that is Main Street's alone. A ring holds 16,005 homes, the ship 32,010:
-three rows a ring are kept free for a race track, a sea and a stream, and are meadow until those are built. Main Street has three parks on its
-far side. Every park and commons in a column that is open can be walked into, from Main Street or an avenue where it stands beside
-one and from its own street where it does not, and Find names it by its address: "Park, 3 Street 13". Updated in the commits: ship-generator.md, home-grid.md,
-the guides ship-and-home.md and how_big_a_ring_can_be.md, FEATURES.md. The mothership's master plan and ship-animals.md are the fleet
-design's own to update. Nothing known out of date.
-
-### 2026-12-24, stones, boards and doors look worn, not cut, and the town square has a floor (surface-relief.md, lighting.md 2.8b, room-gi.md)
-
-What a person sees: hard edges of stones, bricks, boards, doors, machines and trams are a little rounded and catch the light, and stone,
-brick, plaster, concrete, soil and rust keep their grain however close one stands. It belongs to the setting "Surface relief", whose words say
-so already; "Simplified" is without. A lit window seen from the street at night shows the room behind it. By day one can see into the dark under a
-roof from a sunlit square. The town square is paved like the streets; the Commons' mess hall is light by day.
-Out of date: the pictures of the town square and of a dry-stone wall in any guide, once new ones are taken.
-
-### 2026-12-22, "Everything glossy mirrors its room" (renderer-roadmap.md rungs 3a and 3b)
-
-What a person sees: every surface in the world, as much as it is smooth, mirrors what is round it. Indoors that is
-the room with its furniture; on the ship's deck the land overhead; on a planet the sky. People do not show in it yet,
-only in a mirror. New setting: Settings > Graphics > Light and sky > Surface reflections (Off, Low, Medium, High; High
-as it ships), its levels in `data/gui/reflection_levels.json`. Updated in the commit: renderer-roadmap.md,
-render-frame.md, materials-and-pipelines.md, mirrors.md, blender-models.md, docs/ai/renderer.md, FEATURES.md. To check:
-any list of the graphics settings, and the modder guides' list of files under `data/gui`. Its Chinese is in, to be
-read by somebody who speaks it (`graphics.surface_reflections*`, `graphics.pass.reflect*`, `graphics.pass.room_pictures*`,
-and the Performance page's "Screen effects" line, 反射 for reflections). Since 2026-12-25 skin, lacquer and eyes take part.
 
 ### 2026-12-22, a server's books: what it costs and what comes in, at /money
 
@@ -219,12 +53,14 @@ the spot air conditioner are not added up either.
 ### 2026-12-22, the ship's master plan cites the setting by old line numbers
 
 Not a code landing. docs/design/mothership-master-plan.md cites docs/design/game-setting-and-intro.md by line numbers that no
-longer fit. The Mothership session has this doc open: ask it first. The section each citation should name instead, by the
-plan's own lines on 2026-12-26:
+longer fit. The ship's own sessions still change this doc most days (71 commits from 2026-12-20 to 2026-12-29), so ask them
+first. The section each citation should name instead, by its old numbers and the plan's lines on 2026-12-31 (each section was
+looked up and says that):
 
-- 142: section 10.1. 1655: 6.2. 1701: 5.5 (General Services is in the town centre now). 1825: 5.2. 1828: 5.4. 1831: 5.6.
-  4311: 8.
-- Hangar Bay 1 still stands in the bow at 77, 1573, 1653, 1809, 1870 and 4502. The setting says that district is gone; the
+- `:1099-1116` (143): section 10.1. `:811` (1910): 6.2. `:730-732` (1956): 5.5 (General Services is in the town centre now).
+  `:645-647` (2080): 5.2. `:687-690` (2083): 5.4. `:747-760` (2086): 5.6. `:884-885` (4566): 8. New since: `:66` (142), the arrival
+  brief, which is section 0.1 (e).
+- Hangar Bay 1 still stands in the bow at 78, 1828, 1908, 2125 and 4757. The setting says that district is gone; the
   newer plan is home-grid.md 11.8 and the master plan's own 3.22.16.
 
 ### 2026-12-21, "Simplified Chinese": what is left of the English the translators questioned

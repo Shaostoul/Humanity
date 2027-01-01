@@ -268,6 +268,11 @@ file says how big and how soft-edged each kind of area is:
 For example, raising `default_radius_km` of `storm` from 600 to 1200 makes a storm's cloud mass
 twice as wide, which you see best from high up or from orbit. It changes a moment after you save.
 
+At the head of the file, `aurora` says how the auroras of every planet with air look: how strong they are when all is quiet and
+in the greatest storm (`calm`, `storm`), how many `minutes` pass from one storm to the next, how folded and how rayed the
+curtains are (`folds`, `rays`), and how far from the pole they stand (`ring_deg`). It holds two sets of numbers: `uses: Show` is
+bigger and livelier than life, and `Real` is as it would be, fainter, nearer the poles and with a storm far less often.
+
 ## If something goes wrong
 
 **First, look at "Live data files" in Settings, Data.** It says whether the game read your save

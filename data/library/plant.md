@@ -135,6 +135,15 @@ make it lighter for the computer, and over the cherry's row stands such a line.
 many `limbs` leave its trunk, how much of each is `bare`, and how much hangs on
 it (`fill`); `pruned` says where on the trunk it begins.
 
+The same file says what glows after dark aboard the ship. `glows` is the grass
+beside the streets: how bright it is (`nits`), and how much brighter it swells
+where a foot comes down (`step`). `leaf_lights` is the leaves and petals near the
+town centres: a row for each shape of `leaf_shapes`, with one of six patterns
+(`Smooth`, `Wisps`, `Cells`, `Freckles`, `Frost` or `Ripples`), its color and its
+brightness. A shape without a row does not glow. Write `uses: Real` instead of
+`Show` and all of them glow a dim green, as a plant with a mushroom's genes does
+today. **Glowing plants**, in Settings > Graphics, turns all of it up or down.
+
 ## Seeing it in the game
 
 1. Save your edits.

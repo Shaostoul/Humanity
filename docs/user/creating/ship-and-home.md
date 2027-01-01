@@ -134,7 +134,11 @@ What happens to an edit depends on the play mode, chosen in **Settings > Gamepla
    move and size it.
 6. **To name a room**, click the room's box in the 3D view and choose its **room type**. The room
    types themselves are a data file: see [Creating a Room Type](room-structure.md).
-7. Press **Save home** at the bottom of the left panel. The note under it says what was kept.
+7. **To add water**, choose **Pools and spouts**. **Pool**: click a floor or the inside of a bowl, and the water spreads from there
+   until walls, rims or objects stop it. Drag the handle on the water to set how high it stands. Where a floor has no edge, the
+   game offers a round pool with a stone rim of its own. **Spout**: press where the water comes out, pull while you hold, and a line
+   shows where it will land.
+8. Press **Save home** at the bottom of the left panel. The note under it says what was kept.
 
 ### Part 2: change your home's design file with a text editor
 
@@ -407,7 +411,8 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   its two lines say, and the shapes of its letters, stroke by stroke. Add a letter and the lines can use it.
 - **The ship's outside** has six files (2026-12-26), and a change shows as soon as you save: `data/ship/flower.ron`, the 39 big leaves before the disc, how long and wide they are, how far they lean in each
   position, and how they open; `armor_lotus.ron`, the steel petals round the bow; `still_ring.ron`, the one part that every joint is made of, its four
-  sizes, and our ship as a list from bow to stern; `outside_look.ron`, the colors by day, how the hull is painted, and what glows on the dark side;
+  sizes, and our ship as a list from bow to stern; `outside_look.ron`, what the hull and the petals wear (`wears: Natural`, the bare steel, aluminum and amber film the ship has, or the painted looks
+  that are kept in the file), and what glows on the dark side;
   `outside_lamps.ron`, the lamps that show the way in four colors and the edges they hang on, and the ship's own lights, with the arc each shines
   into and the beat of those that flash (a file that would flash more than once a second is refused), and rows of lamps on the disc's back
   (`DiscRows`, placed as `gen_rules.ron` places what stands there); and `letters.ron`, the strokes of the letters that the

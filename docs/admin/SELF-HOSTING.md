@@ -595,6 +595,10 @@ themselves: on the map laid in the ground there, or on the Home page with **Live
   everybody else it reads as taken.
 - **Home numbers kept aside** go to nobody until you hold one for somebody, so you can give them as gifts and prizes. The list
   comes filled in. 1 is the home nearest to the first town hall.
+- **Who may visit a home** is not yours to set: each person chooses it for their own (nobody, as every home starts, friends, or
+  everybody). For an open home your server keeps a copy for visitors (`game_home_copies`): the house and what stands and grows in
+  it, with no name. You could read the copy of a home open to everybody; one open to friends, or to somebody with a permit, is
+  sealed to them, and you cannot. It is deleted when the home is shut or given up, and with the account.
 - **Days a home is kept** is 30. Nobody loses a home while any is free. Once every home is taken and somebody asks for one,
   the home of the person away longest goes to them, if that person has not signed in here for more than 30 days. What
   they had built is packed and kept, and is put up again on their next home. 0 keeps every home for good.

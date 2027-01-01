@@ -210,8 +210,9 @@ who and where**, then **Edit look**. In your home, the mirror over the basin ope
 - Below that you choose your skin, hair and eye colours, a female or male body, your height and build, your hairstyle, and
   how old your skin looks (**Skin's age**).
 - **Face and body details** has sliders for every part of the face and body, down to each muscle.
-- Your clothes are in the wardrobe in your home: stand near it and press E. It also has armor plates for the thin space
-  suit that everybody wears under their clothes. They change how you look, not how well you are protected.
+- Your clothes are in the wardrobe in your home: stand near it and press E, or open the **Wardrobe** tab of Edit look. It also has armor plates for the thin space
+  suit that everybody wears under their clothes. They change how you look, not how well you are protected. Under **Whole
+  sets**, **Sealed suit** puts on the suit's helmet, gloves and boots with one press, and takes off your top and trousers.
 
 **Which home is yours.** The Home page starts with a map of the homes on the ship. Free homes are pale, taken ones
 amber, yours is pink. Click a free one, or find it without the map under **Find a home**, by its number, by its street and
@@ -230,6 +231,10 @@ house number, or from the list. Then press **Live here**. Everything in your hom
 - The same map is on the website, on [its Home page](https://united-humanity.us/your-home). You need no app for it, only
   the key that Chat makes in your browser.
 - The map never says who lives in a home.
+- **Who may come in** is under **Household** on the Home page: **Nobody**, as every home starts, **Friends** or **Everybody**.
+  Visitors look round; they take, move and build nothing. They see your real rooms, also while you are away, because the server
+  keeps a copy for them, without your name and without the rooms you keep closed. While only some people may come in, that copy
+  is sealed and the server cannot read it. It is deleted when you shut your home.
 - **Show your home**, under the map, puts a copy of your home where others can walk through it. The How-to page has the steps:
   "Show your home to others".
 
@@ -269,6 +274,11 @@ Main Street's other side. A small board beside each front walk shows the home's 
 its address under it. The easy way is to let the app lead you: on the Maps page, type
 "3 Street 16" in **Find aboard**, choose it, and press **Guide me**.
 
+**The coloured lines on the sidewalks** lead to five places without the map: a green vine to the nearest park, turquoise arrows to
+the town hall, pink rails to the tram, orange lightning to the reactors, and red little houses to your own home. Only you see
+the line to your home. They lie on the streets round each town centre, and wherever a way goes from there, and they glow after
+dark. With **Surface marks** in Settings > Graphics on Off, there are no lines.
+
 ## The icon beside the clock (computers)
 
 On a computer, HumanityOS puts its icon beside the clock (Windows calls this the notification
@@ -307,11 +317,13 @@ differently, and what it costs on this computer: go into the world once first, s
 1. **Render scale**, under **Image**. Quality, Balanced and Performance draw the world smaller than your window and
    build it up to its size, which costs a little sharpness; the menus and the text stay sharp. It shows only while
    **Anti-aliasing** is on Temporal, as it is unless you changed it.
-2. **Room light shadows**, **Near shade**, **Surface relief**, **Water surface** and **Light in the air**, under
-   **Light and sky**: choose Simplified, or Off.
+2. **Room light shadows**, **Near shade**, **Surface relief**, **Surface reflections**, **Surface marks**, **Water surface**
+   and **Light in the air**, under **Light and sky**: choose Simplified or Low, or Off. **Leaves and grass in the light** and
+   **The ship's outside**, in the same part, have a Simplified level too.
 3. **Effects** (Light, if the game slows down near smoke, rain or fires) and **Townspeople** (fewer people on the town
    square), in the same part.
-4. On a planet: **Cloud quality** in the same part, and under **Detail distances by item type** how far off trees are
+4. On a planet: **Cloud quality** in the same part (Low is a flat painted cloud deck; from Medium on, the clouds are heaped and
+   you can fly up to them), and under **Detail distances by item type** how far off trees are
    drawn as 3D models, and how many at once.
 
 If the game keeps stopping, right-click its icon beside the clock and choose **Start with the simplest settings**: that
@@ -325,7 +337,9 @@ yourself stays as you set it, and is listed under the buttons. Press it again, a
 **Colour look** (Warm, Cool, Soft, Vivid or Old photograph) and **HDR display**, for a display with HDR turned on in
 Windows' display settings; the line under it says why when it is not in use. **Depth of field** and **Motion blur** are
 off until you turn them on; motion blur can make people feel ill. Under **Light and sky**, **The ship's roof by day**
-makes the glass over the ship's streets clear, a pale blue sky or milk glass.
+makes the glass over the ship's streets clear, a pale blue sky or milk glass. Under **Detail distances by item
+type**, **Glowing plants** says how strongly the grass beside the ship's streets, and the leaves and flowers near the town
+centres, shine after dark.
 
 ## If HumanityOS will not open after an update (computers)
 

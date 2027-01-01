@@ -4751,7 +4751,7 @@ unarmed cases keep their existing paths.
 - Native: src/renderer/cloud_temporal.rs (size), src/lib.rs (Medium gate), assets/shaders/pbr/40-clouds.wgsl (dispatch + map texel angle), 45-cloud-temporal.wgsl (jitter stratum), src/renderer/clouds.rs (size-angle lock)
 
 ### Clouds You Can Fly Up To (2026-12-26)
-At High and Ultra, heaped clouds are bodies made ahead by our own simulation of rising damp air, with billows that get finer as you come
+At Medium, High and Ultra, heaped clouds are bodies made ahead by our own simulation of rising damp air, with billows that get finer as you come
 near, gray bases, bright rims against the Sun and soft shadows on the land and the sea. They stand in clumps with open sky between, small ones at the
 rim, and close into rolling stratocumulus under a gray sky. (Until then High's were carved from noise and turned into white balls near by.)
 A low Sun colours each cloud by the air at its own height and place: orange, then red, the backs in the sky's own colour, and the high clouds still
@@ -5670,6 +5670,8 @@ The sea takes the waves the wind really raises: glass with an old swell under it
 Near the sea you see the bottom through the water, bent as water bends it, with a moving net of light on the sand. The shore, boats and people in view stand in its mirror, and whoever wades in is cut by the surface. Dive, and daylight fades with depth, red first, while a lamp in your hand keeps its colours; look up, and the world above is one bright circle. Settings > Graphics > Water surface: Full, Simplified or Off.
 - Native: `src/renderer/clear_water.rs`, `src/renderer/scene_copy.rs`
 - Shaders: `assets/shaders/pbr/92-clear-water.wgsl`, `assets/shaders/scene_copy.wgsl`
+- Since 2026-12-26 deep water is a dark blue with green patches where much lives in it, a bay is as murky as it really is, weed grows in beds where light
+  reaches the bottom, and gusts and slicks draw streaks in the Sun's glitter.
 - Data: `data/water/clear_water.ron`, `data/water/seas.ron` (how clear each sea is; both reload live)
 - Design: docs/design/water-rendering.md 2.5 and 2.7
 
