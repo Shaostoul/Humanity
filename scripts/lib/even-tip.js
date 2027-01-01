@@ -10,7 +10,10 @@ const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l
 
 /** The left spot's middle on MakeHuman's body, and how far round it is made even, goes over, and is read, metres. */
 const MIDDLE = 8451;
-const INNER = 0.006, OVER = 0.012, READ = 0.030;
+const SLIDERS = { inner: 0.006, over: 0.012, read: 0.030 };
+/** The same for MakeHuman's own figure, whose whole spot goes and not a slider's share of it: its middle stood 2 mm out
+ * of the curve round it up and down and 4 mm across, and 0.1 mm now (rays at the surface 6 and 15 mm from it, 2027-01-01). */
+const FIGURE = { inner: 0.014, over: 0.024, read: 0.045 };
 const DEGREE = 2;
 
 /** Least squares for a few unknowns: `rows` of [terms, values], the answer per value. */
@@ -26,24 +29,24 @@ function fit(rows, n) {
 }
 
 /** The places round the spot on both sides, each with where it lies there (`raw`: MakeHuman's points, metres; `skin`: which are skin). */
-function patches(raw, skin) {
+function patches(raw, skin, { inner, over, read } = SLIDERS) {
   const spot = raw[MIDDLE];
   return [1, -1].map((side) => {
-    const c = [spot[0] * side, spot[1], spot[2]], all = skin.filter((v) => Math.hypot(...sub(raw[v], c)) < READ);
+    const c = [spot[0] * side, spot[1], spot[2]], all = skin.filter((v) => Math.hypot(...sub(raw[v], c)) < read);
     // Which way it faces: across its ring, as a flat piece of it would.
-    const ring = all.filter((v) => Math.hypot(...sub(raw[v], c)) > OVER), m = [0, 1, 2].map((k) => ring.reduce((s, v) => s + raw[v][k], 0) / ring.length), n = unit(sub(c, m));
+    const ring = all.filter((v) => Math.hypot(...sub(raw[v], c)) > over), m = [0, 1, 2].map((k) => ring.reduce((s, v) => s + raw[v][k], 0) / ring.length), n = unit(sub(c, m));
     const a = unit(cross([0, 1, 0], n)), b = cross(n, a);
-    return all.map((v) => { const p = sub(raw[v], c), x = dot(p, a) / READ, y = dot(p, b) / READ, far = Math.hypot(...p), t = []; for (let i = 0; i <= DEGREE; i++) for (let j = 0; i + j <= DEGREE; j++) t.push(x ** i * y ** j); return { v, t, far }; });
+    return Object.assign(all.map((v) => { const p = sub(raw[v], c), x = dot(p, a) / read, y = dot(p, b) / read, far = Math.hypot(...p), t = []; for (let i = 0; i <= DEGREE; i++) for (let j = 0; i + j <= DEGREE; j++) t.push(x ** i * y ** j); return { v, t, far }; }), { inner, over });
   });
 }
 
 /** What `at(v)` ([x, y, z]: a place or a movement) is to be at each place round the spot: [[v, value], …]. */
 function evened(patch, at) {
-  const ring = patch.filter((p) => p.far > OVER - 0.004).map((p) => [p.t, at(p.v), 1 / (0.01 + p.far)]), k = fit(ring, patch[0].t.length);
-  return patch.filter((p) => p.far < OVER).map((p) => {
-    const s = Math.min(1, Math.max(0, (OVER - p.far) / (OVER - INNER))), w = s * s * (3 - 2 * s), was = at(p.v), now = [0, 1, 2].map((c) => p.t.reduce((q, t, i) => q + t * k[i][c], 0));
+  const ring = patch.filter((p) => p.far > patch.over - 0.004).map((p) => [p.t, at(p.v), 1 / (0.01 + p.far)]), k = fit(ring, patch[0].t.length);
+  return patch.filter((p) => p.far < patch.over).map((p) => {
+    const s = Math.min(1, Math.max(0, (patch.over - p.far) / (patch.over - patch.inner))), w = s * s * (3 - 2 * s), was = at(p.v), now = [0, 1, 2].map((c) => p.t.reduce((q, t, i) => q + t * k[i][c], 0));
     return [p.v, was.map((x, c) => x + (now[c] - x) * w)];
   });
 }
 
-module.exports = { patches, evened };
+module.exports = { patches, evened, FIGURE };

@@ -86,6 +86,7 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { GltfBuilder, differing } = require('./lib/gltf-builder.js');
 const moves = require('./body/moves.js');
+const { plainFront } = require('./lib/plain-front.js');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'assets', 'models', 'characters', 'makehuman');
@@ -396,6 +397,9 @@ function build(src, moved = moves.read(PEOPLE)) {
   };
   const shared = {
     raw: base.map((p) => [p[0] * DM, (p[1] - groundY) * DM, p[2] * DM]),
+    // The same as the file has them (decimetres, not from the ground), and the skin's faces.
+    verts: base,
+    skin: bodyFaces.map((f) => f.v),
     jointVerts: joints.map((b) => skel.joints[skel.bones[b].head].slice()),
     joints: joints.slice(),
     regions: base.map((_, vi) => regionIndex(vi)),
@@ -582,8 +586,10 @@ const EYE_SEGMENTS = 20;
 function makeBody(gender, ctx) {
   const { obj, shape, deltas, groundY, groupVerts, joints, jointIndex, keptParent, skinOf, bodyFaces, faceRegion, quadTris, skel, moved } = ctx;
   const toM = (p) => [p[0] * DM, (p[1] - groundY) * DM, p[2] * DM];
-  const P = shape.map(toM).map((p, i) => add(p, [moved[i * 3], moved[i * 3 + 1], moved[i * 3 + 2]]));
-  const D = deltas.map((d) => d.map((v) => mul(v, DM)));
+  // Plain between the legs (scripts/lib/plain-front.js), as made and with each shape at its end.
+  const plain = (at) => plainFront(at, obj.v, bodyFaces.map((f) => f.v));
+  const P = plain(shape.map(toM).map((p, i) => add(p, [moved[i * 3], moved[i * 3 + 1], moved[i * 3 + 2]])));
+  const D = deltas.map((d) => plain(d.map((v, i) => add(P[i], mul(v, DM)))).map((p, i) => sub(p, P[i])));
   // Every base vertex at the body's own shape (the base file).
   const P0 = P.map((p) => p.slice());
 
@@ -746,7 +752,7 @@ function makeBody(gender, ctx) {
   }));
   let top = -Infinity;
   for (let i = 0; i < BODY_VERTS; i++) top = Math.max(top, P[i][1]);
-  return { gender, prims: MATERIALS.map((m) => prims[m]).filter((p) => p.idx.length), rig, jointDeltas, height: top, triangles: allTris.length, base: { P0, D } };
+  return { gender, prims: MATERIALS.map((m) => prims[m]).filter((p) => p.idx.length), rig, jointDeltas, height: top, triangles: allTris.length, base: { P0, made: shape.map(toM), D } };
 }
 
 function newPrim(material) {

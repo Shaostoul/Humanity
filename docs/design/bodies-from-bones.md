@@ -64,6 +64,11 @@ average), with a smoother chest and waist. Chest, waist and hips: the woman (1.5
 of list. 88, 63 and 94 cm; 110, 82 and 96. What it does better: her chest is rounder and her waist clearer, both have fuller thighs and
 calves, and his chest, arms and legs show their muscles. It lies 12 mm (her) and 20 mm (him) from MakeHuman's shape: a sportier person.
 
+**Every figure is smooth,** with no private part in any of them. MakeHuman's own had a small point at the tip of her chest, 2 to 4 mm out of the
+curve round it, and is made even there, as its chest and whole-body sliders are (`scripts/lib/even-tip.js`). Between the legs all of them are
+plain as a shop's mannequin is: the makers' folds and mounds there, 4 to 14 mm, are laid anew as a thin sheet held by the body round it
+(`scripts/lib/plain-front.js`, for every body and every shape at its end). `the_bare_form_is_smooth` reads both.
+
 **To swap the body:**
 1. A new source: a reader for it in `scripts/body/sources.js` and a row in `fit.js`; then `node scripts/body/fit.js <name>`. Its licence
    first: a dated finding (`docs/reference/findings/`), for a slider's far end as much as for the body itself, and its words in `SHAPE`
