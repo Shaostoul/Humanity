@@ -350,7 +350,7 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
-## BUG-NEW: On Chat the corner columns lay over the Account & Identity panel (fixed 2026-12-31, issue 223)
+## BUG-NEW-11: On Chat the corner columns lay over the Account & Identity panel (fixed 2026-12-31, issue 223)
 
 **Symptom**: on the website's Chat, System's and the bottom right corner's columns hid the end of the fingerprint, of several sentences and
 of "Erase account".
@@ -359,14 +359,14 @@ the flow clear of the columns).
 **Fix**: both stand in from the columns by their width, `--hos-side-r` (web/chat/index.html). **Test**: `corners-layout-web.test.js`, "a name
 several buttons have shows once, and none hides the rooms".
 
-## BUG-NEW-2: The question mark named neither the size of everything nor the WIP badge (fixed 2026-12-31, issue 224)
+## BUG-NEW-12: The question mark named neither the size of everything nor the WIP badge (fixed 2026-12-31, issue 224)
 
 **Symptom**: with every name showing, "100%" and "WIP" in the top bar had none, on the website and in the app.
 **Cause**: only the language's band was taken for one whose short word does not say what it is for.
 **Fix**: all three have their name and a picture (web/shared/every-name.js `SHORT_WORDS`; src/gui/pages/menu/word_button.rs, wip_badge.rs).
 **Tests**: `the_question_mark_shows_every_name`, `corners-layout-web.test.js`.
 
-## BUG-NEW-3: Settings showed the browser's names of keys, "Alt+KeyC" and "Shift+Slash" (fixed 2026-12-31, issue 213)
+## BUG-NEW-13: Settings showed the browser's names of keys, "Alt+KeyC" and "Shift+Slash" (fixed 2026-12-31, issue 213)
 
 **Cause**: Settings had its own, shorter rule beside the help panel's.
 **Fix**: one rule for both, `hosKeyName` (web/shared/shell.js), which also knows the signs (Comma is ","). **Test**:
@@ -13499,14 +13499,14 @@ while walking.
 for as long as you walk against it and four seconds more (`src/gui/home_shut.rs`). With a page open the notice still says it. Test:
 `whoever_is_stood_outside_a_home_reads_why_in_big_words`.
 
-## BUG-NEW-4: the website's map of the stars gave a scale 300 times too large (FIXED 2026-12-31)
+## BUG-NEW-14: the website's map of the stars gave a scale 300 times too large (FIXED 2026-12-31)
 
 **Seen:** "~14.8 pc/px" in the map's corner, where Alpha Centauri, 1.3 parsecs away, stood 90 pixels from Sol. Found while drawing the fleet's way.
 
 **Cause:** the scale was worked out with numbers of its own and not with those the map is drawn with. **Fix:** `getScaleText` asks the same functions as the
 drawing (`stellarScale`, `galaxyScale`), and says light years as the app does. Test: fleet-voyage-web.test.js.
 
-## BUG-NEW-5: the ship's Find knew no "cafe", and listed one thing twice (FIXED 2026-12-31, issues 131 and 118)
+## BUG-NEW-15: the ship's Find knew no "cafe", and listed one thing twice (FIXED 2026-12-31, issues 131 and 118)
 
 **Seen:** on the Maps page's ship plan "cafe" found nothing where "café" found three, and "measuring rod" gave two rows that read the same and led to the same
 spot. Two lifts side by side did the same.
@@ -13514,13 +13514,13 @@ spot. Two lifts side by side did the same.
 **Fix:** the search compares letters without accents, by the rule the rest of the app uses (`humanity_core::text_find`, `web/shared/text-find.js`), and lists
 each name in each place once, the nearest. In the app (`finds.rs` `search`) and on the website (`ship-find.js`). Tests: in `finds_tests.rs` and ship-find-web.test.js.
 
-## BUG-NEW-6: a recipe's card said twice what "the rest" is (FIXED 2026-12-31, issue 117)
+## BUG-NEW-16: a recipe's card said twice what "the rest" is (FIXED 2026-12-31, issue 117)
 
 **Seen:** under Make Glue: "The rest is water that dries or boils away." and "The rest is peel, bones and trimmings."
 
 **Fix:** each line says "Lost on the way: ...", which is true of one and of two. Test: `the_shipped_notes_read_and_their_words_are_written`.
 
-## BUG-NEW-7: the website's Galaxy view showed stars where they are not (FIXED 2026-12-31)
+## BUG-NEW-17: the website's Galaxy view showed stars where they are not (FIXED 2026-12-31)
 
 **Seen:** the thirty stars typed into `web/pages/maps-app.js` were called galactic. Of the 26 that could be compared with the app's catalog by
 name, four (the three of Alpha Centauri and Barnard's Star) were right in another frame, the equatorial one, and the other 22 were 20 degrees or more off in

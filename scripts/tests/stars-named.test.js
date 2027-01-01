@@ -1,4 +1,4 @@
-// The stars with names on the Maps page's Galaxy view stand where the catalog has them (BUG-NEW-7): data/stars-named.json is what
+// The stars with names on the Maps page's Galaxy view stand where the catalog has them (BUG-NEW-17): data/stars-named.json is what
 // scripts/build-stars-named.js makes of data/stars.csv today, and the website draws its stars from that file alone.
 //
 // Seen red 2026-12-31 on the two lists there were before (STARS_NAMED_FILE): on the website's, "Sirius stands at 6.5 light years".
