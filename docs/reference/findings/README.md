@@ -1215,3 +1215,7 @@ what we will say about it.
   its pages in our reader. eBay allows programs it approved in writing; other shops
   looked at. The FTC's words for the label and where it stands. Why we should never take the payment ourselves, and why
   the HOS coin must not be named as a way to pay. Not legal advice.
+- [2027-01-01: which real shops could we link to for a commission?](2027-01-01-shops-we-could-link-to.md): 71 shops by what
+  people need (seeds, water, power, repair, tools, clothes, books, health, used goods, electronics), each with what its own
+  page says about links in a program, and 15 networks. No plain yes: every yes needs the shop's approval first. eBay and the
+  network Awin open the most; Amazon is the no. The list itself is a data file beside it that can grow. Not legal advice.

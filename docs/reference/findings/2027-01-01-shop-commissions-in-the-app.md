@@ -213,6 +213,7 @@ it takes, in the same words for all of them. No shop was found or looked for tha
 - **Change "nothing to buy" on the front page on the same day,** because it would no longer be the whole truth. "No ads" too:
   a paid link is advertising.
 - **Start with one shop,** eBay first, once it has said yes in writing.
+  [71 shops, one by one](2027-01-01-shops-we-could-link-to.md) lists the others, by what people need.
 - **Never take the payment, in any coin.**
 
 *I am not a lawyer, and this is not legal advice.*
