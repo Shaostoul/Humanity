@@ -27941,6 +27941,44 @@
     "weight_title": "How thick the lines are",
     "yes": "Yes"
   },
+  "open_votes": {
+    "change": "You can change your vote at any time. The newest one counts, and your older one is kept.",
+    "chip_waits": "WAITS",
+    "choose": "Choose this",
+    "choose_hint": "Votes for this answer. You can choose another one later, and then that one counts.",
+    "closer": "Look closer",
+    "closer_hint": "Shows this picture as wide as the page.",
+    "counts_while": "It counts while \"{{answer}}\" is what was decided in this vote: {{question}}",
+    "decided": "Decided",
+    "in_front": {
+      "one": "In front for {{n}} day",
+      "other": "In front for {{n}} days"
+    },
+    "in_front_today": "In front since today",
+    "no_end": "no last day",
+    "open_button": "Open this vote",
+    "open_hint": "Signs this question with your key and opens it for everybody on this server.",
+    "opened_by": "Opened by {{name}}.",
+    "opened_ok": "The vote is open.",
+    "opening": "Opening the vote...",
+    "opens": "Opens another vote: {{question}}",
+    "people": {
+      "one": "{{n}} person",
+      "other": "{{n}} people"
+    },
+    "ready": "Ready to open",
+    "ready_line": "Only those who run this server see these. An opened vote stays open for everybody and cannot be changed or taken down.",
+    "ready_with": "Opens with it, and waits for its answer: {{question}}",
+    "rule": "An answer is decided once it has been in front for {{days}} days and at least {{people}} people have voted.",
+    "voted": {
+      "one": "{{n}} person voted",
+      "other": "{{n}} people voted"
+    },
+    "voted_ok": "Your vote counts. You can change it at any time.",
+    "waits": "Opens when \"{{answer}}\" is decided in this vote: {{question}}",
+    "written_by": "Written by {{writer}}.",
+    "yours": "Your vote"
+  },
   "ops_page": {
     "browser": "Browser",
     "checking": "Checking...",

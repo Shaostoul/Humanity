@@ -168,6 +168,8 @@ pub mod people;
 /// The People page's Look someone up asks the server through this (BUG-435).
 pub(crate) mod identity_lookup;
 pub mod votes;
+/// Open questions: votes with answers of their own and no last day (docs/design/votes-with-choices.md).
+pub mod votes_open;
 pub mod laws;
 /// The Devlog (2026-12-17, docs/design/navigation.md section 8): every release, one update card each.
 pub mod devlog;

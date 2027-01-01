@@ -85,6 +85,8 @@ pub const UPDATER_LARGE_DOWNLOAD_JSON: &str = include_str!(concat!(env!("HUMANIT
 pub const DONATE_STEPS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/donate/steps.json"));
 pub const DONATE_WISHLIST_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/donate/wishlist.json"));
 pub const DONATE_PARTS_DREAM_PC_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/donate/parts/dream-pc.json"));
+/// The votes that are ready to be opened (src/gui/pages/votes_open.rs).
+pub const FIRST_VOTES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/governance/first_votes.json"));
 /// 20,000 real minor-planet orbits from the Minor Planet Center's MPCORB
 /// (scripts/build-belts.js; its terms: docs/reference/findings/2026-10-21-mpc-orbit-data.md).
 #[cfg(feature = "native")]
@@ -708,6 +710,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "donate/steps.json" => Some(DONATE_STEPS_JSON),
         "donate/wishlist.json" => Some(DONATE_WISHLIST_JSON),
         "donate/parts/dream-pc.json" => Some(DONATE_PARTS_DREAM_PC_JSON),
+        "governance/first_votes.json" => Some(FIRST_VOTES_JSON),
         #[cfg(feature = "native")]
         "maps/layers.ron" => Some(MAPS_LAYERS_RON),
         #[cfg(feature = "native")]

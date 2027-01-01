@@ -1,0 +1,81 @@
+{
+  "_comment": "Votes that are ready to be opened (docs/design/votes-with-choices.md). Whoever runs a server sees them on the Votes page, each with a button that signs it with their own key and opens it; an opened one leaves the list. opens_after and opens_on: it waits until that answer of that vote is decided, and is opened together with it. picture: a file in governance/pictures/, without .jpg, 1200 x 600. Two to twelve answers. Change, add or take away whatever you like.",
+  "votes": [
+    {
+      "id": "plain-look",
+      "title": "Should the mothership keep its plain look?",
+      "body": "The ship shows its real materials today: golden film, steel, carbon and aluminum. It could be painted instead, and the plain look always stays as a choice on your own computer.",
+      "written_by": "Claude",
+      "choices": [
+        { "id": "keep", "label": "Keep it plain", "about": "The ship as it is today.", "picture": "look-plain" },
+        { "id": "paint", "label": "Paint it", "about": "This opens a second vote with ten looks to choose from.", "picture": "look-all-ten" }
+      ]
+    },
+    {
+      "id": "which-look",
+      "title": "Which look should the mothership wear?",
+      "body": "These ten are drawings: nothing is painted yet. Each picture shows the whole ship, one petal, a person standing on it, and the paint right in front of one's face.",
+      "written_by": "Claude",
+      "opens_after": "plain-look",
+      "opens_on": "paint",
+      "choices": [
+        { "id": "butterfly", "label": "Butterfly", "about": "Three crowns, sapphire, emerald and ruby, covered in scales. The colors turn as you move past.", "picture": "look-butterfly" },
+        { "id": "lagoon", "label": "Lagoon", "about": "Sand, turquoise, then deep sea toward the tips. Nets of light drift over coral.", "picture": "look-lagoon" },
+        { "id": "pearl", "label": "Mother of pearl", "about": "White with soft rose and green, in growth lines as in a shell. The sheen moves with you.", "picture": "look-pearl" },
+        { "id": "meadow", "label": "Night meadow", "about": "Flowers round the middle and dusk at the tips. Its small lights glow steadily.", "picture": "look-meadow" },
+        { "id": "mended", "label": "Mended with gold", "about": "Pale green porcelain with rivers of gold, after kintsugi, the Japanese craft of mending a broken bowl.", "picture": "look-mended" },
+        { "id": "feathers", "label": "Feathers", "about": "A fan from scarlet over gold to blue. Each petal is one feather with its shaft and an eye.", "picture": "look-feathers" },
+        { "id": "starmap", "label": "Star map", "about": "The stars one can see without a telescope, each in its true place, gold in blue stone.", "picture": "look-starmap" },
+        { "id": "seasons", "label": "The year", "about": "Every petal is one of 13 months: blossom, green, gold, red, frost. The seasons go round the ship once a year.", "picture": "look-seasons" },
+        { "id": "quilt", "label": "Quilt", "about": "Rings of warm and cool patches, sewn in old patterns that many peoples share.", "picture": "look-quilt" },
+        { "id": "flowers", "label": "Flower of flowers", "about": "One bloom from gold over red to blue, made of flowers that are made of flowers.", "picture": "look-flowers" }
+      ]
+    },
+    {
+      "id": "work-order",
+      "title": "What should we work on most after the town and the people look good?",
+      "body": "Everything on this list gets built. This only decides the order.",
+      "written_by": "Claude",
+      "choices": [
+        { "id": "second-ring", "label": "Fighting side by side on the second ring" },
+        { "id": "homes", "label": "More homes and gardens" },
+        { "id": "mall", "label": "The shopping mall with real makers" },
+        { "id": "phones", "label": "Phones and browsers" },
+        { "id": "vr", "label": "Virtual reality" }
+      ]
+    },
+    {
+      "id": "ask-again",
+      "title": "Should we ask big questions again once a year?",
+      "body": "People change, and so does the world. Asking again keeps old answers honest; not asking again saves everyone time.",
+      "written_by": "Claude",
+      "choices": [
+        { "id": "every-year", "label": "Yes, every year" },
+        { "id": "when-asked", "label": "Only when enough people ask for it" },
+        { "id": "no", "label": "No, an answer stands" }
+      ]
+    },
+    {
+      "id": "square-sound",
+      "title": "What should one hear in the town square?",
+      "body": "The square is where people arrive and meet. Whatever is chosen, everyone can turn it down or off on their own computer.",
+      "written_by": "Claude",
+      "choices": [
+        { "id": "nature", "label": "Birds, water and voices only" },
+        { "id": "music", "label": "Quiet music made by people here" },
+        { "id": "evening", "label": "Music in the evening only" }
+      ]
+    },
+    {
+      "id": "ring-names",
+      "title": "How should a ring get its name?",
+      "body": "Every ring has thousands of homes and no name yet. Whoever names it, the name is used on the map and on the signs.",
+      "written_by": "Claude",
+      "choices": [
+        { "id": "those-there", "label": "Those who live there vote" },
+        { "id": "everybody", "label": "Everybody votes" },
+        { "id": "place-on-earth", "label": "It is named after a place on Earth its first people come from" }
+      ]
+    }
+  ]
+}

@@ -6,7 +6,8 @@
 //     and humanity-protocol's open_votes.rs writes and reads the same ones.
 //  2. A vote names one of the question's own answers; on any other proposal yes, no or abstain, as before.
 //
-// Seen red: the order of an answer's rows, `about` left out, and a vote for an answer that is not there let through.
+// Seen red (2027-01-01): an answer's `about` or its picture left out (1), and a vote for an answer that is not there let
+// through (2).
 
 'use strict';
 const test = require('node:test');

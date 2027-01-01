@@ -43,7 +43,7 @@ fn member(db: &Storage, name: &str) -> DilithiumKeypair {
 }
 
 fn counts(db: &Storage, id: &str) -> Vec<(String, u64)> {
-    db.open_tally(id).unwrap().unwrap().choices.into_iter().map(|c| (c.id, c.people)).collect()
+    db.open_tally(id, "").unwrap().unwrap().choices.into_iter().map(|c| (c.id, c.people)).collect()
 }
 
 /// ONE PERSON, ONE VOTE: a newer vote takes the older one's place and both signed votes are kept; an older one, sent
@@ -67,7 +67,9 @@ fn one_person_has_one_vote_and_the_newest_counts() {
     db.put_signed_object(&vote(&ann, &id, "paint", t - 5_000), None).unwrap();
     db.put_signed_object(&vote(&ann, &id, "paint", t - 1_000), None).unwrap();
     assert_eq!(counts(&db, &id), [("keep".into(), 1), ("paint".into(), 1)], "an older one never takes a newer one's place");
-    assert_eq!(db.open_tally(&id).unwrap().unwrap().vote_count, 2, "two people, whatever they sent");
+    assert_eq!(db.open_tally(&id, "").unwrap().unwrap().vote_count, 2, "two people, whatever they sent");
+    let as_ann = db.open_tally(&id, &hex::encode(ann.public_key())).unwrap().unwrap();
+    assert_eq!((as_ann.yours.as_str(), db.open_tally(&id, "").unwrap().unwrap().yours.as_str()), ("keep", ""), "whoever asks is told their own");
 }
 
 /// What may not count does not, and the door says why: no such answer, nobody who joined, a clock that is ahead.
@@ -111,11 +113,11 @@ fn the_second_question_opens_when_the_first_is_decided() {
     db.put_signed_object(&vote(&people[1], &second, "keep", t), None).unwrap();
     assert_eq!(counts(&db, &second)[0].1, 0);
 
-    let since = db.open_tally(&first).unwrap().unwrap().led_since;
+    let since = db.open_tally(&first, "").unwrap().unwrap().led_since;
     db.settle_open_questions(since + 30 * DAY - 1).unwrap();
-    assert_eq!(db.open_tally(&first).unwrap().unwrap().decided, None, "one millisecond short");
+    assert_eq!(db.open_tally(&first, "").unwrap().unwrap().decided, None, "one millisecond short");
     db.settle_open_questions(since + 30 * DAY).unwrap();
-    let s = db.open_tally(&first).unwrap().unwrap();
+    let s = db.open_tally(&first, "").unwrap().unwrap();
     assert_eq!((s.decided.as_deref(), s.decided_at), (Some("paint"), since + 30 * DAY));
     assert_eq!(db.get_proposal(&second).unwrap().unwrap().opens_at, since + 30 * DAY, "it has opened");
     assert_eq!(db.get_proposal(&other).unwrap().unwrap().opens_at, NO_END, "the one for the other answer has not");
@@ -134,7 +136,7 @@ fn a_question_asked_on_another_server_is_not_asked_here() {
     let o = signed(&ann, &question("", ""));
     db.put_signed_object(&o, Some("https://linked.example")).unwrap();
     let id = o.object_id().unwrap().to_hex();
-    assert!(db.open_tally(&id).unwrap().is_none() && db.get_proposal(&id).unwrap().is_none());
+    assert!(db.open_tally(&id, "").unwrap().is_none() && db.get_proposal(&id).unwrap().is_none());
 }
 
 /// Only those who run the server open one, and the door says so.
@@ -168,7 +170,7 @@ fn erasing_an_account_takes_its_older_votes_too() {
     db.delete_account(&hex::encode(ann.public_key()), "Ann").unwrap();
     assert_eq!(db.count_signed_objects(Some("vote_v1")).unwrap(), 1, "only Bea's is left");
     db.settle_open_questions(now()).unwrap();
-    let s = db.open_tally(&id).unwrap().unwrap();
+    let s = db.open_tally(&id, "").unwrap().unwrap();
     assert_eq!((s.vote_count, s.leader.as_deref()), (1, Some("paint")), "and the lead is worked out anew");
 }
 

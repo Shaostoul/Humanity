@@ -28,6 +28,10 @@ pub struct OpenTally {
     /// What it waits for; empty when nothing.
     pub opens_after: String,
     pub opens_on: String,
+    /// The name of who opened it; empty for somebody who is not in the server's list of people.
+    pub opened_by: String,
+    /// The answer that counts for the person who asks; empty when they have not voted, or did not say who they are.
+    pub yours: String,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -92,7 +96,7 @@ impl Storage {
     /// Keep an open question, once its object is stored. False when it may not stand, or waits for a question that is
     /// not its author's: then it is only a signed statement, and no vote.
     pub(super) fn index_open_question(&self, object: &Object, now: i64) -> Result<bool, rusqlite::Error> {
-        let Some(q) = Question::read(&object.payload).filter(|_| self.may_open(object)) else { return Ok(false) };
+        let Some(q) = Question::read(&object.payload).filter(|_| self.may_open_questions(&hex::encode(&object.author_public_key))) else { return Ok(false) };
         let (id, author, rule) = (hex_id(object)?, did_for_pubkey(&object.author_public_key), rule());
         self.with_conn(|conn| {
             let tx = conn.unchecked_transaction()?;
@@ -177,13 +181,25 @@ impl Storage {
         })
     }
 
-    /// How an open question stands; None when `id` is none.
-    pub fn open_tally(&self, id: &str) -> Result<Option<OpenTally>, rusqlite::Error> {
+    /// How an open question stands, for the person with the public key `key` (empty for nobody); None when `id` is none.
+    pub fn open_tally(&self, id: &str, key: &str) -> Result<Option<OpenTally>, rusqlite::Error> {
+        let Some(mut tally) = self.open_tally_row(id, key)? else { return Ok(None) };
+        // As the list of people shows it: nobody who is not in it is named here.
+        tally.opened_by = self.get_member(&tally.opened_by)?.and_then(|m| m.name).unwrap_or_default();
+        Ok(Some(tally))
+    }
+
+    fn open_tally_row(&self, id: &str, key: &str) -> Result<Option<OpenTally>, rusqlite::Error> {
+        let voter = hex::decode(key).map(|k| did_for_pubkey(&k)).unwrap_or_default();
         self.with_conn(|conn| {
             let Some(answers) = answers(conn, id)? else { return Ok(None) };
             let (s, people) = (standing(conn, id)?, people(conn, id, &answers)?);
             let (opens_after, opens_on) =
                 conn.query_row("SELECT opens_after, opens_on FROM open_questions WHERE proposal_object_id = ?1", params![id], |r| Ok((r.get(0)?, r.get(1)?)))?;
+            let yours: Option<String> =
+                conn.query_row("SELECT choice FROM votes WHERE proposal_object_id = ?1 AND voter_did = ?2", params![id, voter], |r| r.get(0)).optional()?;
+            let author: Option<String> =
+                conn.query_row("SELECT lower(hex(author_pubkey)) FROM signed_objects WHERE object_id = ?1", params![id], |r| r.get(0)).optional()?;
             Ok(Some(OpenTally {
                 proposal_object_id: id.to_string(),
                 vote_count: people.iter().map(|(_, n)| n).sum(),
@@ -194,21 +210,23 @@ impl Storage {
                 decided_at: s.decided_at,
                 opens_after,
                 opens_on,
+                opened_by: author.unwrap_or_default(),
+                yours: yours.unwrap_or_default(),
             }))
         })
     }
 
     /// Who may open a question without a last day: the server's owner and its admins. It never leaves the page by
     /// itself, so until one can be taken down it is not for everybody.
-    fn may_open(&self, object: &Object) -> bool {
-        self.get_role(&hex::encode(&object.author_public_key)).is_ok_and(|r| crate::relay::handlers::msg_handlers::is_admin_role(&r))
+    pub fn may_open_questions(&self, key: &str) -> bool {
+        self.get_role(key).is_ok_and(|r| crate::relay::handlers::msg_handlers::is_admin_role(&r))
     }
 
     /// Why this server would not count `object`, a vote or an open question, in words for the person who sent it; None
     /// when it would, and for anything else, or a vote on something this server does not have.
     pub fn vote_refusal(&self, object: &Object, now: i64) -> Option<&'static str> {
         if object.object_type == "proposal_v1" && read_text(object, "proposal_type").as_deref() == Some(humanity_protocol::open_votes::KIND) {
-            if !self.may_open(object) {
+            if !self.may_open_questions(&hex::encode(&object.author_public_key)) {
                 return Some("Only those who run this server can open a question without a last day.");
             }
             return Question::read(&object.payload).is_none().then_some("This question cannot be opened: it needs 2 to 12 answers, each with words of its own.");

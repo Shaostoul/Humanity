@@ -5011,6 +5011,80 @@ fn snapshot_votes() {
     phone_snapshot_of("votes_phone", crate::gui::GuiPage::Votes, votes_seed);
 }
 
+/// Open questions (pages/votes_open.rs), as the server's owner sees them: two answers with their pictures, one in front
+/// for 9 days, with the ten looks that wait for it under them, and the votes that are ready; then the ten looks, once
+/// "Paint it" was decided.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_votes_open() {
+    fn seed(state: &mut GuiState, decided: bool) {
+        use crate::gui::pages::votes::ProposalView;
+        use crate::gui::pages::votes_open::{Count, OpenView, Standing, VoteWords};
+        if !state.governance.votes_proposals.is_empty() {
+            return;
+        }
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+        let words = VoteWords::load(&humanity_core::storage::data_dir());
+        let asked = |name: &str, id: &str, people: &[u64], opens_at: i64| {
+            let mut question = words.ready.iter().find(|v| v.id == name).unwrap().question.clone();
+            question.ready_made = name.into();
+            if !question.opens_after.is_empty() {
+                question.opens_after = "first".into();
+            }
+            let choices: Vec<Count> = question.choices.iter().zip(people).map(|(c, n)| Count { id: c.id.clone(), people: *n }).collect();
+            let most = people.iter().copied().max().unwrap_or(0);
+            let leader = people.iter().position(|n| *n == most && most > 0).map(|i| question.choices[i].id.clone());
+            ProposalView {
+                id: id.into(),
+                proposer_did: "did:hum:ExampleProposer".into(),
+                proposal_type: "open_question".into(),
+                scope: "local".into(),
+                opens_at,
+                closes_at: humanity_protocol::open_votes::NO_END,
+                title: question.title.clone(),
+                body: question.body.clone(),
+                tally: None,
+                open: Some(OpenView {
+                    standing: Standing { vote_count: people.iter().sum(), choices, yours: leader.clone().unwrap_or_default(), decided: leader.clone().filter(|_| decided && id == "first"), leader, led_since: now - 9 * 86_400_000, opened_by: "Example".into(), lead_days: 30, min_voters: 10, ..Default::default() },
+                    question,
+                }),
+            }
+        };
+        let days = now - 9 * 86_400_000;
+        state.governance.votes_proposals = if decided {
+            vec![asked("which-look", "second", &[4, 7, 2, 3, 1, 5, 6, 0, 2, 1], days), asked("plain-look", "first", &[6, 31], days)]
+        } else {
+            vec![asked("plain-look", "first", &[14, 6], days), asked("which-look", "second", &[], humanity_protocol::open_votes::NO_END)]
+        };
+        state.governance.votes_words = std::sync::Arc::new(words);
+        state.governance.votes_may_open = true;
+        state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+        state.servers.server_connected = true;
+        state.governance.votes_fetched_for = state.servers.server_url.trim_end_matches('/').to_string();
+    }
+    /// Every picture read before the page is drawn, in each size it may be asked for.
+    fn read_pictures(ctx: &egui::Context) {
+        use crate::gui::widgets::thumbnails;
+        let Ok(files) = std::fs::read_dir(humanity_core::storage::data_dir().join("governance/pictures")) else { return };
+        let files: Vec<_> = files.flatten().map(|f| f.path()).collect();
+        for _ in 0..500 {
+            let read = files.iter().filter(|p| [256.0, 512.0, 1024.0].iter().all(|px| thumbnails::get(ctx, p, *px).is_some())).count();
+            if read == files.len() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    }
+    for (name, decided, tall) in [("votes_open", false, 1900), ("votes_open_looks", true, 2600)] {
+        render_page_png(name, 1400, tall, |ctx, theme, state| {
+            seed(state, decided);
+            read_pictures(ctx);
+            crate::gui::pages::votes::draw(ctx, theme, state);
+        });
+    }
+    phone_snapshot_of("votes_open_phone", crate::gui::GuiPage::Votes, |state| seed(state, false));
+}
+
 /// The pages with nothing in them yet (widgets/empty_page.rs): Votes asked its server, and nothing is open.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
@@ -5064,6 +5138,7 @@ fn votes_seed(state: &mut GuiState) {
                     quorum_met: Some(true),
                     passing: Some(true),
                 }),
+                open: None,
             },
             ProposalView {
                 id: "prop_closed".to_string(),
@@ -5085,6 +5160,7 @@ fn votes_seed(state: &mut GuiState) {
                     quorum_met: Some(true),
                     passing: Some(false),
                 }),
+                open: None,
             },
         ];
         state.governance.my_votes.insert("prop_closed".to_string(), "no".to_string());

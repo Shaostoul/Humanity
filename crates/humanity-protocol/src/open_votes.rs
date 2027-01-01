@@ -158,7 +158,8 @@ pub fn with_those_that_wait<'a>(votes: &'a [Ready], id: &str) -> Vec<&'a Ready> 
     let mut out: Vec<&Ready> = votes.iter().filter(|v| v.id == id).take(1).collect();
     let mut at = 0;
     while at < out.len() {
-        for v in votes.iter().filter(|v| v.question.opens_after == out[at].id) {
+        let before = out[at];
+        for v in votes.iter().filter(|v| v.question.opens_after == before.id) {
             if !out.iter().any(|o| o.id == v.id) {
                 out.push(v);
             }

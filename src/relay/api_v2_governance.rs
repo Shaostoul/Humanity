@@ -212,6 +212,13 @@ pub struct ProposalTypeRegistry {
     pub open_question: OpenQuestionRule,
 }
 
+/// Who asks, for what the answer says about them: their public key, in hex. Empty for nobody.
+#[derive(Debug, Default, Deserialize)]
+pub struct Asker {
+    #[serde(default)]
+    pub key: String,
+}
+
 /// The two numbers of an open question's rule.
 #[derive(Debug, Clone, Copy, Deserialize, Serialize)]
 pub struct OpenQuestionRule {
@@ -281,9 +288,15 @@ pub fn tally_verdict(
 /// in their code while the file has nine, so a kind a server owner added or edited in the file
 /// (CLAUDE.md's Moddable-with-a-text-editor rule) showed in neither. 503 when neither the file
 /// nor the copy built into the exe reads.
-pub async fn list_proposal_types() -> impl IntoResponse {
+///
+/// `may_open`: whether the person who asks may open a question without a last day, so that both apps show
+/// them the votes that are ready to be opened (data/governance/first_votes.json).
+pub async fn list_proposal_types(State(state): State<Arc<RelayState>>, Query(asker): Query<Asker>) -> impl IntoResponse {
     match ProposalTypeRegistry::load() {
-        Some(reg) => (StatusCode::OK, Json(serde_json::json!({"version": reg.version, "types": reg.types}))).into_response(),
+        Some(reg) => {
+            let may_open = state.db.may_open_questions(&asker.key);
+            (StatusCode::OK, Json(serde_json::json!({"version": reg.version, "types": reg.types, "may_open": may_open}))).into_response()
+        }
         None => (
             StatusCode::SERVICE_UNAVAILABLE,
             Json(serde_json::json!({"error": "this server's proposal kinds could not be read"})),
@@ -297,8 +310,9 @@ pub async fn list_proposal_types() -> impl IntoResponse {
 pub async fn tally_proposal(
     State(state): State<Arc<RelayState>>,
     Path(id): Path<String>,
+    Query(asker): Query<Asker>,
 ) -> impl IntoResponse {
-    if let Ok(Some(open)) = state.db.open_tally(&id) {
+    if let Ok(Some(open)) = state.db.open_tally(&id, &asker.key) {
         let rule = ProposalTypeRegistry::load().map(|r| r.open_question).unwrap_or_default();
         let mut out = serde_json::to_value(&open).unwrap_or_default();
         out["lead_days"] = serde_json::json!(rule.lead_days);
