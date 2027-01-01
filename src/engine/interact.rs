@@ -405,7 +405,7 @@ pub(crate) fn machine_anchor_near(state: &EngineState, lib: &CharacterLibrary, a
         Some((mdef, obj.2, obj.3 + mdef.model_yaw, ObjectRef::Machine(i)))
     });
     // And those of the home shown near you and along the streets, where somebody else may be sitting too.
-    let theirs = crate::engine::shown_home::furniture(state).iter().chain(crate::engine::street_things::near(state)).filter_map(|f| {
+    let theirs = crate::engine::shown_home::furniture(state).iter().chain(crate::engine::set_out::near(state)).filter_map(|f| {
         Some((home.catalog.get(&f.kind)?, Vec3::from(f.placed.pos), f.placed.anchor_yaw_deg(), ObjectRef::Shown))
     });
     let mut best: Option<(f32, Placed)> = None;

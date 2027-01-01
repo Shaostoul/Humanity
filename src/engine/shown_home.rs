@@ -396,7 +396,7 @@ pub(crate) fn look(state: &mut EngineState) {
 
 fn seat_looked_at(state: &EngineState) -> Option<(String, Placed)> {
     // And a bench out on the street.
-    let theirs: Vec<&Shown> = furniture(state).iter().chain(crate::engine::street_things::at_hand(state)).collect();
+    let theirs: Vec<&Shown> = furniture(state).iter().chain(crate::engine::set_out::at_hand(state)).collect();
     let gs = &state.gui_state;
     if theirs.is_empty() || gs.homes.targeted_machine.is_some() || gs.homes.targeted_control_panel.is_some() || state.interact.me.is_some() || gs.build.construction_active {
         return None;

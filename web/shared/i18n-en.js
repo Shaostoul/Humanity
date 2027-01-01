@@ -17939,6 +17939,10 @@ window.HOS_I18N_EN = {
     "title": "Reports about your groups",
     "you_created": "You created this group: remove them from the group's member list."
   },
+  "hall_sets": {
+    "town_workshop": "Town workshop",
+    "town_workshop_about": "Here the town mends its carts, keeps its stores and makes things for everybody. The benches on the streets come from here."
+  },
   "held": {
     "action_held_destroy": "Destroy now",
     "action_held_export": "Export",

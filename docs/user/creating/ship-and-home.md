@@ -376,6 +376,12 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   `faces` (degrees), `at_m` (where along, one number for each) and, if it is not to stand everywhere, `every`: `(2, 0)` is every
   second stretch. Save the file while the game runs and the street changes. On the avenues keep them where the planted strips
   are paved (`openings_m` in `data/ways/kinds.ron`), or they stand in the flowers.
+- **`data/ways/sets.ron`**: what fills the halls under the homes. A set is everything in one cell of a hall, 55 by 55 m, as rows
+  measured from its corner: `Machine("workbench")` is any row of `data/machines/catalog.ron`, `Thing("loader")` is a few blocks
+  out of `data/ways/things.ron`, and `Lot([...], 0.8)` fills that share of the places with any of the things it names. `at` is
+  where (across, up, along), `faces` which way (degrees; things turn by quarters alone) and `again` repeats a row:
+  `(6, 2.8, 0.0, 0.0)` is six in all, each 2.8 m farther across. `stand` says which set stands in which hall (the number on its
+  walls). Save the file while the game runs and the hall changes. Keep the painted ways free, so a cart and a person get through.
 - **`data/ship/street_lamps.ron`**: the lamp posts along every street and avenue, Main Street among them, which burn from the
   evening to dawn. `light` has the light's `colour`, its `lumens` (how much light one lamp gives, the number on a
   lamp's box: 4,800) and `reach_m`, past which it gives nothing. `post` has the post's height and sizes, its

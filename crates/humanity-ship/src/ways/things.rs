@@ -101,26 +101,39 @@ impl Thing {
     /// Its meshes, by what they are made of.
     pub fn shapes(&self, halls: &Halls) -> Shapes {
         let mut out = Shapes::new();
-        self.stand(halls, Vec3::ZERO, &mut out);
+        self.stand(halls, Vec3::ZERO, 0, &mut out);
         out
     }
 
-    /// It standing at `at`, put among what `out` has.
-    pub fn stand(&self, halls: &Halls, at: Vec3, out: &mut Shapes) {
+    /// It standing at `at`, turned so many quarters round as `turn` does, put among what `out` has.
+    pub fn stand(&self, halls: &Halls, at: Vec3, turned: u32, out: &mut Shapes) {
         for b in &self.blocks {
             let (slot, colour) = halls.goes_in(&b.of);
             let (v, ix) = out.entry(slot).or_default();
             for (lo, hi) in b.boxes() {
+                let (lo, hi) = turn(lo, hi, turned);
                 let (lo, hi) = (lo + at, hi + at);
-                match b.form {
-                    Form::Box => block(v, ix, colour, lo, hi),
-                    Form::RoundX => round(v, ix, colour, lo, hi, 0),
-                    Form::RoundY => round(v, ix, colour, lo, hi, 1),
-                    Form::RoundZ => round(v, ix, colour, lo, hi, 2),
+                match (b.form, turned % 2) {
+                    (Form::Box, _) => block(v, ix, colour, lo, hi),
+                    (Form::RoundX, 0) | (Form::RoundZ, 1) => round(v, ix, colour, lo, hi, 0),
+                    (Form::RoundY, _) => round(v, ix, colour, lo, hi, 1),
+                    (Form::RoundX | Form::RoundZ, _) => round(v, ix, colour, lo, hi, 2),
                 }
             }
         }
     }
+}
+
+/// A box round the foot of a thing that is turned `quarters` of a turn: one quarter takes what looked along z to x, as a yaw of 90 does.
+pub fn turn(lo: Vec3, hi: Vec3, quarters: u32) -> (Vec3, Vec3) {
+    let one = |p: Vec3| match quarters % 4 {
+        0 => p,
+        1 => Vec3::new(p.z, p.y, -p.x),
+        2 => Vec3::new(-p.x, p.y, -p.z),
+        _ => Vec3::new(-p.z, p.y, p.x),
+    };
+    let (a, b) = (one(lo), one(hi));
+    (a.min(b), a.max(b))
 }
 
 /// A box made of `of`, put among what `out` has.

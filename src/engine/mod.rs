@@ -327,7 +327,8 @@ pub(crate) mod room_doors;
 pub(crate) mod home_sign;
 /// The real rooms of the open home near you: its copy fetched, its furniture made ready and drawn.
 pub(crate) mod shown_home;
-pub(crate) mod street_things;
+pub(crate) mod set_out;
+pub(crate) mod hall_sets;
 /// Waiting for a place in a server's shared world (docs/design/flood-defense.md section 15).
 pub(crate) mod world_line;
 /// Looking round a copy of a home, and back (the home showcase; what the person sees: gui/home_look.rs).

@@ -1,0 +1,112 @@
+// HumanityOS WHAT FILLS THE HALLS UNDER THE HOMES (2027-01-01; docs/design/ship-network.md section 4). Everything that stands in one cell of
+// a hall, 55 by 55 m, as a set, and where each set stands. Read by crates/humanity-ship/src/ways/sets.rs. Save this file and the hall
+// follows a few seconds later.
+//
+//   sets     each with an id and its rows. A row is one thing:
+//     is     Machine("x")          a row of data/machines/catalog.ron, drawn with its own model; you can sit on it if it has a seat
+//            Thing("x")            a few blocks of data/ways/things.ron
+//            Lot(["a", "b"], 0.8)  any of these things, drawn by lot, in this share of the places
+//     at     where the middle of its foot is, metres from the hall's corner: x across from its fore wall (0 to 55, the road from 47.5 on), y
+//            over the floor, z round the ring from the first edge of the plate (0 to 55). One place or more
+//     faces  which way its front looks, degrees: 0 toward z growing, 90 toward x growing, 180, 270. Things turn by quarters alone
+//     again  the same again: (so many in all, each so much farther x, y, z). More than one: a row of rows
+//   stand    which set stands where: the hall by the number on its walls, and the plate of the floor, counted round the ring from Main
+//            Street (0 is Main Street itself, 1 the first home's, 5 the next avenue)
+//
+// KEEP THE WAYS FREE. The tests say what stands in one (sets_tests.rs): along the fore wall to x 3.5, the road from x 46.6 on, across the
+// hall to z 8.6 and from z 50.3 on, and the loader's way between x 22.6 and 27.4.
+(
+    sets: [
+        // THE TOWN'S WORKSHOP, under the town hall and its square: the door at the foot of the town's tram stop opens into it. What a town
+        // mends, makes and keeps for everybody. On the left, seen from the tram: a cart is being mended, and behind the wall stand the
+        // shelves. On the right: lockers and a table to rest at, and behind them what the town makes, its own street benches among it.
+        (
+            id: "town_workshop",
+            rows: [
+                (is: Thing("workshop_floor"), at: [(0.0, 0.0, 0.0)]),
+
+                // ---- MENDING. The wall, and along it the benches with their tools over them. ----
+                (is: Thing("screen_wall"), at: [(13.0, 0.0, 25.0)]),
+                (is: Machine("workbench"), at: [(5.2, 0.0, 24.55), (7.3, 0.0, 24.55)], faces: 180.0),
+                (is: Machine("electronics_bench"), at: [(9.4, 0.0, 24.55)], faces: 180.0),
+                (is: Machine("tool_rack"), at: [(5.2, 1.3, 24.76), (7.3, 1.3, 24.76)], faces: 180.0),
+                (is: Machine("bench_vise"), at: [(4.6, 0.85, 24.4)], faces: 180.0),
+                (is: Machine("rolling_stool"), at: [(5.6, 0.0, 23.5), (9.2, 0.0, 23.6)]),
+                (is: Thing("cup"), at: [(8.0, 0.85, 24.4)], faces: 90.0),
+                (is: Machine("storage_crate"), at: [(6.7, 0.85, 24.62)], faces: 180.0),
+                (is: Machine("workshop_cabinet"), at: [(11.6, 0.0, 24.55), (13.1, 0.0, 24.55)], faces: 180.0),
+                (is: Machine("steel_shelf"), at: [(14.5, 0.0, 24.6), (15.5, 0.0, 24.6), (16.5, 0.0, 24.6)], faces: 180.0),
+                (is: Machine("storage_crate"), at: [(18.0, 0.0, 24.6), (18.0, 0.17, 24.6), (18.0, 0.34, 24.6), (18.75, 0.0, 24.6), (18.75, 0.17, 24.6)], faces: 180.0),
+                (is: Machine("water_drum"), at: [(19.7, 0.0, 24.6), (20.1, 0.0, 24.6), (20.5, 0.0, 24.6)]),
+                (is: Machine("recycler"), at: [(21.4, 0.0, 24.5)], faces: 180.0),
+                (is: Machine("extinguisher_stand"), at: [(4.1, 0.0, 9.3), (28.0, 0.0, 9.3), (22.0, 0.0, 49.6)], faces: 180.0),
+                // A cart's tug up on the table, a wheel off its trolley, and a bench for the parts.
+                (is: Thing("lift_table"), at: [(9.5, 0.0, 16.2)]),
+                (is: Thing("lift_post"), at: [(10.5, 0.0, 15.0)]),
+                (is: Thing("tug"), at: [(9.5, 0.52, 16.2)], faces: 180.0),
+                (is: Thing("post_crane"), at: [(9.5, 0.0, 18.8)], faces: 180.0),
+                (is: Thing("racks"), at: [(14.0, 0.0, 15.6)], faces: 90.0),
+                (is: Thing("wheel_off"), at: [(15.0, 0.0, 16.6), (11.0, 0.0, 14.5)]),
+                (is: Machine("steel_bench"), at: [(17.3, 0.0, 19.6)], faces: 180.0),
+                (is: Machine("plywood_crate"), at: [(5.2, 0.0, 12.0), (5.2, 1.02, 12.0), (5.3, 0.0, 13.3)]),
+                // The loader at its post, and two pallet trucks.
+                (is: Thing("charger"), at: [(22.1, 0.0, 12.6)], faces: 270.0),
+                (is: Thing("loader"), at: [(20.7, 0.0, 11.9)], faces: 180.0),
+                (is: Thing("pallet_truck"), at: [(20.1, 0.0, 15.9), (21.6, 0.0, 15.9)], faces: 180.0),
+
+                // ---- STORES. Four runs of shelves, the middle two back to back, with 4 m between for the loader. ----
+                (is: Thing("pallet_racks"), at: [(12.9, 0.0, 27.2), (12.9, 0.0, 32.4), (12.9, 0.0, 33.7), (12.9, 0.0, 38.9)]),
+                (is: Lot(["pallet_cartons", "pallet_sacks", "pallet_crates", "pallet_drums", "pallet_cartons", "pallet_planks"], 0.78),
+                    at: [(5.05, 0.0, 27.2), (5.95, 0.0, 27.2), (6.85, 0.0, 27.2), (5.05, 0.0, 32.4), (5.95, 0.0, 32.4), (6.85, 0.0, 32.4)],
+                    faces: 90.0, again: [(6, 2.8, 0.0, 0.0), (3, 0.0, 1.75, 0.0)]),
+                (is: Lot(["pallet_sacks", "pallet_cartons", "pallet_planks", "pallet_crates"], 0.74),
+                    at: [(5.05, 0.0, 33.7), (5.95, 0.0, 33.7), (6.85, 0.0, 33.7), (5.05, 0.0, 38.9), (5.95, 0.0, 38.9), (6.85, 0.0, 38.9)],
+                    faces: 90.0, again: [(6, 2.8, 0.0, 0.0), (3, 0.0, 1.75, 0.0)]),
+                // What came today and what goes up tonight, on the floor.
+                (is: Lot(["pallet_cartons", "pallet_crates", "pallet_sacks"], 0.7), at: [(5.2, 0.0, 44.0), (5.2, 0.0, 47.2)], faces: 90.0, again: [(9, 1.9, 0.0, 0.0)]),
+
+                // ---- REST. Lockers, a kitchen counter, a long table with its chairs, and a corner to sit in. ----
+                (is: Thing("screen_wall"), at: [(37.0, 0.0, 25.0)]),
+                (is: Machine("bench_locker"), at: [(28.7, 0.0, 24.45)], faces: 180.0, again: [(6, 0.68, 0.0, 0.0)]),
+                (is: Machine("kitchen_counter"), at: [(35.2, 0.0, 24.55)], faces: 180.0),
+                (is: Thing("cup"), at: [(36.1, 0.93, 24.3), (36.25, 0.93, 24.42)]),
+                (is: Machine("bookshelf"), at: [(37.6, 0.0, 24.6)], faces: 180.0),
+                (is: Machine("book_box"), at: [(38.6, 0.0, 24.6)], faces: 180.0),
+                (is: Machine("dining_table"), at: [(31.6, 0.0, 15.6), (35.4, 0.0, 15.6)]),
+                (is: Machine("chair"), at: [(30.95, 0.0, 14.8), (31.6, 0.0, 14.8), (32.25, 0.0, 14.8)], faces: 0.0, again: [(2, 3.8, 0.0, 0.0)]),
+                (is: Machine("chair"), at: [(30.95, 0.0, 16.4), (31.6, 0.0, 16.4), (32.25, 0.0, 16.4)], faces: 180.0, again: [(2, 3.8, 0.0, 0.0)]),
+                (is: Thing("cup"), at: [(31.2, 0.75, 15.35), (32.1, 0.75, 15.8), (35.0, 0.75, 15.4)]),
+                (is: Machine("rug"), at: [(42.6, 0.0, 17.0)]),
+                (is: Machine("side_table"), at: [(42.6, 0.02, 17.0)]),
+                (is: Thing("cup"), at: [(42.35, 0.48, 16.9)], faces: 180.0),
+                (is: Machine("couch"), at: [(42.6, 0.0, 18.6)], faces: 180.0),
+                (is: Machine("couch"), at: [(45.1, 0.0, 17.0)], faces: 270.0),
+
+                // ---- MAKING. Machines along the wall's other side, a bench in the middle, and what is ready to go up to the street. ----
+                (is: Machine("refinery"), at: [(28.7, 0.0, 25.5), (29.6, 0.0, 25.5)]),
+                (is: Machine("recycler"), at: [(30.6, 0.0, 25.5)]),
+                (is: Machine("rolling_mill"), at: [(31.7, 0.0, 25.45)]),
+                (is: Machine("metal_printer"), at: [(32.8, 0.0, 25.5), (33.6, 0.0, 25.5), (34.4, 0.0, 25.5)]),
+                (is: Machine("plastic_printer"), at: [(35.4, 0.0, 25.5), (36.2, 0.0, 25.5), (37.0, 0.0, 25.5)]),
+                (is: Machine("ceramic_printer"), at: [(37.9, 0.0, 25.5)]),
+                (is: Machine("steel_shelf"), at: [(39.0, 0.0, 25.45), (40.0, 0.0, 25.45)]),
+                (is: Machine("sewing_machine"), at: [(41.2, 0.0, 25.4)]),
+                (is: Machine("workshop_cabinet"), at: [(42.7, 0.0, 25.5)]),
+                (is: Machine("workbench"), at: [(31.0, 0.0, 31.0), (33.0, 0.0, 31.0)], faces: 180.0),
+                (is: Machine("workbench"), at: [(31.0, 0.0, 31.75), (33.0, 0.0, 31.75)]),
+                (is: Machine("bench_vise"), at: [(30.4, 0.85, 30.85), (33.6, 0.85, 31.9)], faces: 180.0),
+                (is: Thing("cup"), at: [(31.7, 0.85, 31.9)], faces: 270.0),
+                (is: Thing("pallet_planks"), at: [(36.2, 0.0, 31.4), (36.2, 0.40, 31.4)], faces: 90.0),
+                (is: Machine("market_stall"), at: [(31.0, 0.0, 36.6), (34.6, 0.0, 36.6)]),
+                (is: Machine("street_bench"), at: [(40.0, 0.0, 30.4), (40.0, 0.0, 32.2), (40.0, 0.0, 34.0), (43.2, 0.0, 30.4), (43.2, 0.0, 32.2), (43.2, 0.0, 34.0)]),
+                (is: Machine("book_box"), at: [(44.6, 0.0, 37.0), (45.5, 0.0, 37.0)]),
+                (is: Machine("plywood_crate"), at: [(29.2, 0.0, 41.6), (30.5, 0.0, 41.6), (29.2, 1.02, 41.6), (29.3, 0.0, 42.9)]),
+                (is: Machine("rain_tote"), at: [(34.0, 0.0, 45.6), (35.3, 0.0, 45.6), (36.6, 0.0, 45.6), (37.9, 0.0, 45.6)]),
+                (is: Lot(["pallet_planks", "pallet_sacks", "pallet_drums"], 0.8), at: [(41.0, 0.0, 44.0), (41.0, 0.0, 47.0)], faces: 90.0, again: [(4, 1.4, 0.0, 0.0)]),
+            ],
+        ),
+    ],
+    stand: [
+        (set: "town_workshop", hall: 19, plate: 1),
+    ],
+)

@@ -1,8 +1,8 @@
-//! THE THINGS ALONG THE STREETS NEAR YOU (2027-01-01, docs/design/ship-network.md section 4): the benches, taps, bins and notice boards
-//! that data/ship/street_things.ron sets out (crates/humanity-ship/src/street_things.rs), drawn with their machines' own models, solid to
-//! walk into, and the benches to sit down on with the use key, as what stands in an open home is (shown_home.rs).
+//! WHAT THE SHIP SETS OUT NEAR YOU (2027-01-01, docs/design/ship-network.md section 4): the benches, taps, bins and notice boards along the
+//! streets (data/ship/street_things.ron), and the machines and furniture that fill a hall under the homes (data/ways/sets.ron), drawn with
+//! their own models, solid to walk into, and the seats to sit down on with the use key, as what stands in an open home is (shown_home.rs).
 //!
-//! WHAT IT COSTS. Those within `drawn_m` of you are listed again every few metres you go, about forty of them in a town's street; each kind
+//! WHAT IT COSTS. Those within `drawn_m` of you are listed again every few metres you go, some forty in a town's street and eighty in a hall; each kind
 //! is read from disk once, on a thread, and every one of it drawn with the same shapes and materials. Nothing of it is sent or saved.
 
 use std::collections::HashMap;
@@ -12,7 +12,7 @@ use glam::{Quat, Vec3};
 use humanity_ship::crowd_nav::Footprint;
 use humanity_ship::plot_copies::fading_at;
 use humanity_ship::shown_home::Shown;
-use humanity_ship::street_things::placed;
+use humanity_ship::street_things::{placed, Stand};
 
 use crate::engine::home_meshes::{new_slot, park_slot, Slot};
 use crate::engine::machine_models::keep_materials;
@@ -24,11 +24,11 @@ use crate::renderer::RenderObject;
 const STEP_M: f32 = 8.0;
 /// Only those this near are looked at for the use key, metres: farther than anybody reaches.
 const AT_HAND_M: f32 = 6.0;
-/// From lower than this under a street nothing of it is seen: the halls under the homes are 18 m down.
+/// Lower than this under the streets is the deck: what stands on one side of it is not seen from the other.
 const UNDER_M: f32 = 4.0;
 
 #[derive(Default)]
-pub(crate) struct StreetThings {
+pub(crate) struct SetOut {
     /// Those round where you were when they were listed, and a number that changes with the list.
     near: Vec<Shown>,
     number: u64,
@@ -61,14 +61,19 @@ struct Kind {
 
 /// Once a frame, before anything asks for them (engine/hot_reload_gates.rs).
 pub(crate) fn step(state: &mut EngineState) {
-    let _cost = humanity_core::frame_costs::stage("cpu.street_things");
-    let mut own = std::mem::take(&mut state.street_things);
+    let _cost = humanity_core::frame_costs::stage("cpu.set_out");
+    let mut own = std::mem::take(&mut state.set_out);
     own.list(state);
     own.make(state);
-    state.street_things = own;
+    state.set_out = own;
 }
 
-impl StreetThings {
+/// Whether something at `a` and an eye at `b` are on the same side of the deck, by how high they are.
+fn one_side(a: f32, b: f32) -> bool {
+    (a < -UNDER_M) == (b < -UNDER_M)
+}
+
+impl SetOut {
     /// List those near you again, where you have gone far enough, or the ship or the machines were read again.
     fn list(&mut self, state: &EngineState) {
         let gs = &state.gui_state;
@@ -88,12 +93,19 @@ impl StreetThings {
             return;
         }
         self.near.clear();
+        let reach = things.drawn_m + STEP_M;
         for (floor, map) in floors.zip(&ship.rings).filter_map(|(f, map)| Some((f?, map))) {
-            things.near(&floor, map, now.at, things.drawn_m + STEP_M, |s| self.near.extend(placed(home, &things.rows[s.row].machine, &s)));
+            things.near(&floor, map, now.at, reach, |s| self.near.extend(placed(home, &things.rows[s.row].machine, &s)));
+        }
+        if let (Some(low), Some(moving)) = (crate::engine::ways_look::lowest(state), state.zone_view.moving()) {
+            for (set, corner) in moving.sets.near(low, now.at, reach) {
+                let stands = set.machines().map(|(kind, at, faces)| (kind, Stand { row: 0, foot: corner + at, faces }));
+                self.near.extend(stands.filter(|(_, s)| s.foot.distance(now.at) < reach).filter_map(|(kind, s)| placed(home, kind, &s)));
+            }
         }
         if self.listed.as_ref().is_none_or(|l| l.ship != now.ship) {
             let missing: std::collections::BTreeSet<&str> = things.rows.iter().map(|r| r.machine.as_str()).filter(|m| !home.catalog.contains_key(*m)).collect();
-            log::info!("Streets: {} things stand near you{}", self.near.len(), if missing.is_empty() { String::new() } else { format!("; this app has no machine for {missing:?}") });
+            log::info!("Streets and halls: {} things stand near you{}", self.near.len(), if missing.is_empty() { String::new() } else { format!("; this app has no machine for {missing:?}") });
         }
         self.drawn_m = things.drawn_m;
         self.number += 1;
@@ -151,7 +163,7 @@ impl StreetThings {
 
 /// Those round you, where they stand (ship metres).
 pub(crate) fn near(state: &EngineState) -> &[Shown] {
-    &state.street_things.near
+    &state.set_out.near
 }
 
 /// Those you could reach.
@@ -162,7 +174,7 @@ pub(crate) fn at_hand(state: &EngineState) -> impl Iterator<Item = &Shown> {
 
 /// A number that changes with those round you.
 pub(crate) fn number(state: &EngineState) -> u64 {
-    state.street_things.number
+    state.set_out.number
 }
 
 /// They as what stops whoever walks there (engine/crowd_walk.rs).
@@ -172,11 +184,11 @@ pub(crate) fn footprints(state: &EngineState) -> impl Iterator<Item = Footprint>
 
 /// They into this frame's draw lists, in ship metres (engine/frame_floor.rs lays them on the ring's floor).
 pub(crate) fn push_render_objects(state: &EngineState, out: &mut Vec<RenderObject>, clear: &mut Vec<RenderObject>) {
-    let (own, eye) = (&state.street_things, state.eye_home());
+    let (own, eye) = (&state.set_out, state.eye_home());
     for t in &own.near {
         let position = Vec3::from(t.placed.pos);
         let (Some(kind), Some(fade)) = (own.kinds.get(&t.kind), fading_at(f64::from(position.distance(eye)), f64::from(own.drawn_m))) else { continue };
-        if eye.y < position.y - UNDER_M {
+        if !one_side(position.y, eye.y) {
             continue;
         }
         let rotation = Quat::from_rotation_y(t.placed.rotation.to_radians());

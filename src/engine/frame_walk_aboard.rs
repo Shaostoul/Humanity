@@ -126,6 +126,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             gates.extend(crate::engine::trams::walls(state));
             gates.extend(crate::engine::ways_look::walls(state, prev_cam_pos));
             gates.extend(crate::engine::carts::walls(state, prev_cam_pos));
+            gates.extend(crate::engine::hall_sets::walls(state, prev_cam_pos));
             gates
         };
         let footing = crate::engine::footing::Footing {

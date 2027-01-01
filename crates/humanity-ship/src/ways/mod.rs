@@ -15,6 +15,7 @@ pub mod lay;
 pub mod lowest;
 pub mod meets;
 pub mod plan;
+pub mod sets;
 pub mod things;
 pub mod walk;
 

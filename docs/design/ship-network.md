@@ -37,7 +37,8 @@ place aboard, what stands in it and what it lacks).
 | Streets and avenues: sidewalk, planted strip, curb, road | Yes | `data/ship/streets.ron` (removed); widths in `data/ship/gen_rules.ron` (`path_min_m`) and `data/ship/shared_places.ron` (`path_m`) | `crates/humanity-ship/src/streets.rs`, `paved_ways.rs` (near) and `plot_floor.rs` (far) |
 | Road lines, glowing stones, chalk, the colored lines to places | Yes | `data/marks/paths.ron` | `src/engine/path_stones.rs`, `way_lines.rs`, `street_art.rs` |
 | The tiny trains on the sidewalks | Yes, as light | `data/marks/living.ron` | `src/engine/living_lines.rs` |
-| Benches along the streets; rows for taps, bins and notice boards | Yes, 2027-01-01 | `data/ship/street_things.ron` | `crates/humanity-ship/src/street_things.rs`, `src/engine/street_things.rs` |
+| Benches along the streets; rows for taps, bins and notice boards | Yes, 2027-01-01 | `data/ship/street_things.ron` | `crates/humanity-ship/src/street_things.rs`, `src/engine/set_out.rs` |
+| One hall filled as it is used: the town's workshop, hall 19 under the town hall | Yes, 2027-01-01 | `data/ways/sets.ron`, `things.ron` | `crates/humanity-ship/src/ways/sets.rs`, `src/engine/hall_sets.rs`, `set_out.rs` |
 | Street lamps and trees | Yes | `data/ship/street_lamps.ron`, garden plans | `crates/humanity-ship/src/street_lamps.rs`, `street_trees.rs` |
 | The tram: one line, one car, three stops, in a closed tunnel on the lowest floor | Yes | `trams` in `data/ship/shared_places.ron`, `data/ship/tram_stop.ron` | `crates/humanity-ship/src/tram.rs` (the timetable), `src/engine/trams.rs`, `tram_look.rs` |
 | The other 15 tram lines and the line round the ring | Only as bars in the Construction page's model | `trams`, `underside_ways` in `data/ship/gen_rules.ron` | `crates/humanity-ship/src/ship_gen/parts.rs` |
@@ -312,11 +313,31 @@ is still bare is [ship-inside.md](ship-inside.md). Checked against the code 2027
   the grass, first on one side and then on the other.
 - **Bins at the corners, taps by the gates, notice boards beside the town halls' doors** have their rows already. Each comes in with its machine: until then the
   game's log says which ones it has no machine for, and they stand nowhere.
-- **You sit down with the use key,** you cannot walk through them, and others see you sit there (`src/engine/street_things.rs`, by the same rules as the furniture of
+- **You sit down with the use key,** you cannot walk through them, and others see you sit there (`src/engine/set_out.rs`, by the same rules as the furniture of
   an open home).
 - **What it costs.** Those within 90 m are drawn, about forty in a town's street, each kind with one set of shapes and materials. To be measured with the lamps'
   shadows before more is added.
 - **Where nothing may stand** is checked by the tests: front walks, gates, berths, lamps, the mouths of streets, the hedges, and the line where the floor bends.
+
+### Furnishing: one hall filled as it is used
+
+"The hall itself is a fine building with nothing in it" (the session that leads the ship's work, 2027-01-01, of the tram's picture): one hall is filled first, and
+the rest when it is right. Checked against the code 2027-01-01; not yet looked at in the game.
+
+- **The town's workshop,** the cell of hall 19 under the town hall and its square. The lower door of the town's tram stop opens into it, every tram out of town
+  looks into it, and no home has its berth there. It is what a town mends, makes and keeps for everybody. On one side a cart's tug stands on a lift table under a
+  crane, with benches, tools, a vise, shelves and a cup beside it; behind the wall are four runs of pallet shelves, a good three quarters full. On the other side are
+  lockers, a kitchen counter, tables with chairs and two couches; behind them the machines that make things, and what they made: benches for the streets and stalls
+  for the market. A loader stands at its charging post, and the free ways are painted on the floor.
+- **One file, two kinds of rows.** `data/ways/sets.ron` has each set as rows told from its cell's corner, and a list of where each set stands. A `Machine` is a row of
+  `data/machines/catalog.ron`: it goes with what stands near you, as the benches on the streets do, so its seats are for sitting. A `Thing` is a few blocks of
+  `data/ways/things.ron`, and all of a set's things become one shape for each material, so two hundred pallets cost about a dozen draws. A `Lot` fills places by
+  lot, the same on every computer.
+- **The ways stay free,** and a test says what stands in one: the walk along the fore wall, the road, 5.5 m across the hall from the tram stop's door, the same at the
+  other end, and 4.8 m through the middle for the loader. Another says what stands in something else, or hangs in the air.
+- **What it costs.** Nothing where no set is within 140 m, and nothing above the deck. Near it about a dozen draws for the blocks and up to about 200 for the 96
+  machines; none of it is sent to anybody or saved. To be measured in the first game that holds it. If the machines are dear there, the ones behind the walls go first.
+- **Next from the same file:** the berths in use (six or so sets, dealt by lot among the homes) and the other halls under the towns.
 
 ### Rung 3: from ring to ring, to the disc, and out
 
