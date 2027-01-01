@@ -103,7 +103,7 @@ pub fn brows(card: &[SkinnedVertex], tris: &[u32], skin: &[[Vec3; 3]], def: &Bro
                 if k > 0 {
                     p += way * (long / PIECES as f32);
                 }
-                let on_skin = sole(p, n).unwrap_or(p) + n * (def.lift_mm * 0.001 * smooth(along * 1.5) - 0.0002);
+                let on_skin = sole(p, n).unwrap_or(p) + n * (def.lift_mm * 0.001 * smooth(along * 1.5) + 0.0001);
                 let wide = way.cross(n).normalize_or_zero() * (def.wide_mm * 0.0005 * size);
                 for (across, to) in [(0.0, -1.0), (1.0, 1.0)] {
                     let (at, uv) = (on_skin + wide * to, [across, along]);

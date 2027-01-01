@@ -27,6 +27,10 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, brows and lashes (branch claude/person-look)
+What a person sees: brows are dense and a shade darker than the hair, lashes darker and closer; before, close up, a few bright scratches. Nothing is out
+of date; right already: `docs/design/bodies-from-bones.md`.
+
 ### 2027-01-01, three bodies to compare in Edit look (branch claude/three-figures)
 What a person sees: under Body in Edit look a row "Figure" with three buttons, MakeHuman's, MHR (now) and Blender's. A press shows their own figure with
 that body, N goes back and forth between the last two, and "Keep this body" makes it theirs. Only for bodies that look like an adult's. Out of date:

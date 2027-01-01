@@ -1802,14 +1802,14 @@ fn dyed_material(
     made
 }
 
-/// A garment's colour for a person: hair, brows and lashes in their hair colour (lashes darker, as
-/// lashes read), anything else what it is dyed or its texture's mean colour (`garments.ron`), its legs' if those are asked for.
+/// A garment's colour for a person: hair in their hair colour, brows and lashes darker (`tone` in hair.ron), anything else what it is dyed or its texture's mean colour (`garments.ron`), its legs' if those are asked for.
 pub(crate) fn garment_colour(lib: &CharacterLibrary, def: &humanity_animation::look::GarmentDef, p: &Person, legs: bool) -> [f32; 3] {
     use humanity_animation::GarmentKind as K;
     let hair = p.hair.or(lib.wearer(p.wearer).map(|w| w.hair)).unwrap_or([0.2, 0.15, 0.1]);
     match def.kind {
-        K::Hair | K::Brows => hair,
-        K::Lashes => hair.map(|c| c * 0.35),
+        K::Hair => hair,
+        K::Brows => lib.look.as_ref().map_or(hair, |l| l.hair.brows.tone.of(hair)),
+        K::Lashes => lib.look.as_ref().map_or(hair, |l| l.hair.lashes.tone.of(hair)),
         _ => dye_of(lib, def, p, legs).map_or_else(|| def.legs.filter(|_| legs).unwrap_or(def.colour).into(), |d| d.cloth),
     }
 }
@@ -3730,6 +3730,7 @@ pub(crate) fn draw_people(
         });
         let near = pieces.is_none() && (tier[i] == DrawTier::Near || (!vs_ready && fallback_used < COMPUTE_FALLBACK_CAP));
         // The primitives that are their hair's strips and their lashes, and how much of each single hairs draw instead.
+        let under_brows = lib.look.as_ref().map_or(0.0, |l| l.hair.brows.under);
         let by_hair = |in_mirror: bool, model_index: u32, renderer: &mut crate::renderer::Renderer| -> Vec<(usize, f32)> {
             use crate::renderer::skinning::strands::{HairDraw, Hairs};
             let draws = strands.iter().filter_map(|s| {
@@ -3741,8 +3742,13 @@ pub(crate) fn draw_people(
                 };
                 Some((s.primitive, HairDraw { hairs, body: gpu_body, material, model_index, springs: s.springs, ..seen }))
             });
-            // (Tight coils come over their strips, which stay whole.)
-            draws.filter(|(_, d)| renderer.skin_hairs(*d)).map(|(k, d)| (k, if d.springs { 0.0 } else { d.share })).collect()
+            // (Tight coils come over their strips, which stay whole, and brows over some of their picture: a mirror draws a piece whole or not.)
+            let goes = |d: &HairDraw| match d.hairs {
+                Hairs::Brows if !in_mirror => d.share * (1.0 - under_brows),
+                _ if d.springs => 0.0,
+                _ => d.share,
+            };
+            draws.filter(|(_, d)| renderer.skin_hairs(*d)).map(|(k, d)| (k, goes(&d))).collect()
         };
         let part = |shares: &[(usize, f32)], k: usize| shares.iter().find(|s| s.0 == k).map_or(0.0, |s| s.1);
         if p.mirror_only {
