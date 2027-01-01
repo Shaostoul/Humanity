@@ -113,14 +113,16 @@ fn a_corner_opens_and_shuts_its_panel() {
 /// middle at the top.
 #[test]
 fn the_name_has_its_box() {
+    // Longer than the box: what egui clips a name that fits to is the name, never the box.
+    const NAME: &str = "Wanderer of the ring and the long road home";
     for (w, h) in [(1024.0, 576.0), (2048.0, 1152.0)] {
         let (ctx, theme, mut gs) = editor(w, h);
-        gs.player.character_name = "Wanderer of the ring".into();
+        gs.player.character_name = NAME.into();
         picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
         let out = picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
-        let (word, name) = (at(&out, t("characters.name")), at(&out, "Wanderer of the ring"));
+        let (word, name) = (at(&out, t("characters.name")), at(&out, NAME));
         assert!(name.left() > word.right() && (word.left() + name.left() + NAME_WIDTH - w).abs() < 24.0, "{w} x {h}: {word:?}, {name:?}");
-        let clip = out.shapes.iter().filter(|s| matches!(&s.shape, egui::Shape::Text(x) if x.galley.text() == "Wanderer of the ring")).map(|s| s.clip_rect.width()).fold(0.0, f32::max);
+        let clip = out.shapes.iter().filter(|s| matches!(&s.shape, egui::Shape::Text(x) if x.galley.text() == NAME)).map(|s| s.clip_rect.width()).fold(0.0, f32::max);
         assert!(clip >= 0.8 * NAME_WIDTH, "{w} x {h}: the box shows {clip} points of it");
     }
 }

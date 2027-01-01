@@ -201,8 +201,8 @@ fn a_malformed_row_fails_loudly() {
         }, "the entry `votes` opens nothing on either app"),
         ("an address without its slash", |v| entry(v, "tasks")["web"] = "tasks".into(), "the website address `tasks` does not start with /"),
         ("a page not built yet standing in", |v| {
-            entry(v, "servers")["page"] = "notes".into();
-        }, "the entry `servers` is a page not built yet (`new`), so it opens no desktop page"),
+            entry(v, "colony")["new"] = true.into();
+        }, "the entry `colony` is a page not built yet (`new`), so it opens no desktop page"),
         ("a colour that is not a token", |v| entry(v, "chat")["colour"] = "nav_cat_chatt".into(), "the category `chat`: `nav_cat_chatt` is not a theme token"),
         ("a category with no page", |v| entry(v, "library")["page"] = serde_json::Value::Null, "the category `library` opens no whole desktop page"),
         // A name no picture will ever have: "grid" stood here until a grid picture was drawn (2026-12-10).

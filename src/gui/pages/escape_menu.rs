@@ -572,9 +572,9 @@ fn category_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect:
     let b = &cat.button;
     let id = Id::unique(("nav_primary", cat.id.as_str()));
     let words = t_dyn(&b.label);
-    // Play's senses a drag too, so a press held past a click's length still reads as a press on
-    // it when let go (`drag_stopped` below): hands used to rung 2's hold land on the hub.
-    let drag = if b.page == GuiPage::Avatar { Sense::DRAG } else { Sense::empty() };
+    // Game's senses a drag too, so a press held past a click's length still reads as a press on
+    // it when let go (`drag_stopped` below): hands used to rung 2's hold land on the Game page.
+    let drag = if b.page == GuiPage::Game { Sense::DRAG } else { Sense::empty() };
     let resp = named(ui.interact(rect, id, Sense::click() | drag), true, Some(look == Look::Active), words);
     let col = colour(theme, cat);
     let look = if look == Look::Idle && resp.hovered() { Look::Hovered } else { look };
@@ -617,9 +617,10 @@ fn category_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect:
     // Its hint under both rows, never over the secondary row the pointer goes to next.
     let resp = if mode.show_label() { resp } else { resp.called(words) };
     let resp = resp.hint_dyn_below(rows_height(ui.ctx(), theme), &b.hint);
-    // egui counts a press up to `max_click_duration` (0.8 s) as a click; a longer press on Play is
-    // still a press on Play, so it opens the hub too rather than doing nothing.
-    let long_press = b.page == GuiPage::Avatar && resp.drag_stopped();
+    // egui counts a press up to `max_click_duration` (0.8 s) as a click; a longer press on Game is
+    // still a press on Game, so it opens its page too rather than doing nothing (red 2026-12-31, when it
+    // still asked for the Avatar page, which the button opened until that day).
+    let long_press = b.page == GuiPage::Game && resp.drag_stopped();
     if resp.clicked() || long_press {
         open(state, b);
         clicked = true;
