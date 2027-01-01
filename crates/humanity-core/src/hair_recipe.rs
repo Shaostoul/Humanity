@@ -27,6 +27,7 @@ pub struct HairRecipe {
     pub curls: Vec<Curl>,
     pub styles: Vec<HairStyle>,
     pub far: Far,
+    pub lies: Lies,
 }
 
 /// The picture of strands.
@@ -72,6 +73,14 @@ pub struct Strand {
     pub point: f32,
     /// How unlike one another its locks and hairs are, 0 all alike to 1.
     pub uneven: f32,
+}
+
+/// How hair that hangs past the jaw lies on the shoulders (docs/design/bodies-from-bones.md, "Hair from a recipe"): the file says
+/// what each number does.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Lies {
+    pub over_cm: f32,
+    pub mm: (f32, f32),
 }
 
 /// Hair farther off than people have bodies of their own (docs/design/bodies-from-bones.md, "Hair from a recipe"): the
@@ -421,6 +430,9 @@ impl HairRecipe {
             ("clothes_mm", f.clothes_mm, 0.0, 50.0),
         ] {
             within(&format!("far: {what}"), v, lo, hi)?;
+        }
+        for (what, v, lo, hi) in [("over_cm", r.lies.over_cm, 0.1, 100.0), ("mm, the lowest", r.lies.mm.0, 0.0, 100.0), ("mm, the highest", r.lies.mm.1, 0.0, 100.0)] {
+            within(&format!("lies: {what}"), v, lo, hi)?;
         }
         let s = &h.springs;
         for (what, v, lo, hi) in [

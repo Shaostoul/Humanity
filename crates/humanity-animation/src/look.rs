@@ -359,10 +359,19 @@ pub struct Garment {
     /// with both of them instead of its own: 1 in the middle, 0 at the sides (`round_both_legs`). None for the other
     /// pieces, trousers say. Empty when nothing it has goes round both.
     both_legs: Vec<Option<BothLegs>>,
+    /// An outfit's top or trousers by itself (`split`): which garment it is half of, and which of that one's drawn points is its first.
+    /// It draws a run of them, so whoever keeps the whole on the graphics card has both halves too.
+    pub half_of: Option<(usize, u32)>,
 }
 
-/// Put the triangles of an outfit's trousers, shorts or skirt behind those of its top, and say where they begin, so that the two
-/// can have a colour each (`dyes`). They are the pieces of cloth whose middle lies in the lower half of the whole.
+/// What an outfit's own top is called, behind the outfit's id, and its trousers, shorts or skirt (`Garment::split`).
+pub const TOP: &str = ":top";
+pub const LEGS: &str = ":legs";
+/// The cover regions that belong to what is worn on the legs.
+const ON_THE_LEGS: [&str; 4] = ["hips", "thighs", "shins", "feet"];
+
+/// Put the triangles of an outfit's trousers, shorts or skirt behind those of its top, and its drawn points too, and say where the
+/// triangles begin, so that the two can have a colour each (`dyes`) and be worn apart (`Garment::split`). They are the pieces of cloth whose middle lies in the lower half of the whole.
 fn legs_last(data: &mut GarmentData, pieces: &[u32]) {
     let below = crate::cuts::leg_pieces(data, pieces);
     let is_legs = |t: &&[u32]| below.contains(&pieces[data.drawn[t[0] as usize].0 as usize]);
@@ -370,6 +379,12 @@ fn legs_last(data: &mut GarmentData, pieces: &[u32]) {
     let from = top.len() * 3;
     let sorted = top.into_iter().chain(legs).flatten().copied().collect();
     (data.indices, data.legs_from) = (sorted, from);
+    let (legs, top): (Vec<usize>, Vec<usize>) = (0..data.drawn.len()).partition(|&k| below.contains(&pieces[data.drawn[k].0 as usize]));
+    let order: Vec<usize> = top.into_iter().chain(legs).collect();
+    let mut new = vec![0u32; order.len()];
+    order.iter().enumerate().for_each(|(at, &k)| new[k] = at as u32);
+    data.drawn = order.iter().map(|&k| data.drawn[k]).collect();
+    data.indices.iter_mut().for_each(|k| *k = new[*k as usize]);
 }
 
 /// How a point of cloth round both legs goes with them.
@@ -550,8 +565,8 @@ impl Hang {
         Some(Hang { legs: legs.to_vec(), turns, hip: (hips[0].y + hips[1].y) * 0.5, narrower })
     }
 
-    /// Where a point of the cloth is stored, and its normal, to hang at `p` when the legs are straight down.
-    fn stored(&self, p: Vec3, n: Vec3, joints: [u16; 4], weights: [u16; 4]) -> (Vec3, Vec3) {
+    /// How far a point goes with the left and with the right leg, of 1. One that goes with neither is stored where it is.
+    fn on_legs(&self, joints: [u16; 4], weights: [u16; 4]) -> [f32; 2] {
         let mut on = [0.0_f32; 2];
         for (&j, &w) in joints.iter().zip(&weights) {
             for &(l, r) in &self.legs {
@@ -559,6 +574,12 @@ impl Hang {
                 on[1] += if j == r { w as f32 / 65535.0 } else { 0.0 };
             }
         }
+        on
+    }
+
+    /// Where a point of the cloth is stored, and its normal, to hang at `p` when the legs are straight down.
+    fn stored(&self, p: Vec3, n: Vec3, joints: [u16; 4], weights: [u16; 4]) -> (Vec3, Vec3) {
+        let on = self.on_legs(joints, weights);
         let share = on[0] + on[1];
         if share <= 0.0 {
             return (p, n);
@@ -626,7 +647,35 @@ impl Garment {
             legs_last(&mut data, &pieces);
         }
         let both_legs = round_both_legs(&data.reference, &data.skin, &pieces, &free);
-        Ok(Garment { def, grown: None, data, covers, hems, pieces, both_legs })
+        Ok(Garment { def, grown: None, data, covers, hems, pieces, both_legs, half_of: None })
+    }
+
+    /// An outfit's top, and its trousers, shorts or skirt, each a garment of its own (operator, 2026-12-29, of looks with no shape:
+    /// "work boots shows bare feet"): most of MakeHuman's outfits are two pieces of cloth in one file, so a T-shirt and jeans are
+    /// there, to be worn with others. None for what is one piece, as overalls are.
+    fn split(&self, whole: usize) -> Option<[Garment; 2]> {
+        let from = self.data.legs_from;
+        if self.def.legs.is_none() || from == 0 || from >= self.data.indices.len() {
+            return None;
+        }
+        Some([false, true].map(|legs| {
+            let mut g = self.clone();
+            // Only the points it draws: they lie side by side (`legs_last`).
+            let own = if legs { &self.data.indices[from..] } else { &self.data.indices[..from] };
+            let (first, last) = own.iter().fold((u32::MAX, 0), |(a, b), &k| (a.min(k), b.max(k)));
+            g.data.indices = own.iter().map(|k| k - first).collect();
+            g.data.drawn = self.data.drawn[first as usize..=last as usize].to_vec();
+            g.half_of = Some((whole, first));
+            g.data.legs_from = if legs { 0 } else { g.data.indices.len() };
+            let used: std::collections::HashSet<u32> = g.data.drawn.iter().map(|d| d.0).collect();
+            g.hems.retain(|h| used.contains(h));
+            (g.def.covers, g.covers) = self.def.covers.iter().cloned().zip(self.covers.iter().copied()).filter(|(r, _)| ON_THE_LEGS.contains(&r.as_str()) == legs).unzip();
+            g.def.id = format!("{}{}", self.def.id, if legs { LEGS } else { TOP });
+            if !legs {
+                g.def.legs = None;
+            }
+            g
+        }))
     }
 
     /// Does it leave nothing of the head to see: a closed helmet?
@@ -650,6 +699,11 @@ impl Garment {
         matches!(self.def.kind, GarmentKind::Shoes | GarmentKind::Gloves)
     }
 
+    /// Is it sewn cloth over the body, and not flat cards, hair, a shoe or a hat?
+    fn is_cloth(&self) -> bool {
+        !self.def.two_sided && matches!(self.def.kind, GarmentKind::Clothes | GarmentKind::Suit)
+    }
+
     /// Its triangles over the bound vertices.
     fn cloth(&self) -> Vec<[u32; 3]> {
         self.data.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| self.data.drawn[t[k] as usize].0)).collect()
@@ -659,10 +713,10 @@ impl Garment {
     /// base vertex's.
     fn hide_listed(&self, regions: &[u8], hidden: &mut [bool]) {
         for &vi in &self.data.hidden {
-            // (The eyeballs lie in no region: a closed helmet hides them with the head. What seals hides all it lists: the end of a
+            // (The eyeballs lie in no region: a closed helmet hides them with the head. A glove or a boot hides all it lists: the end of a
             // forearm or a shin under its cuff too, where the suit goes on inside it and may not be left out as covered.)
             let region = regions.get(vi as usize).copied().unwrap_or(255);
-            if self.covers.contains(&region) || self.seals() || self.skin_tight() || (region == 255 && self.closes_the_head()) {
+            if self.covers.contains(&region) || self.seals() || self.skin_tight() || self.ends_a_limb() || (region == 255 && self.closes_the_head()) {
                 hidden[vi as usize] = true;
             }
         }
@@ -801,7 +855,7 @@ impl LookLibrary {
                 return Err(format!("data/characters/skins.ron: skin {}'s mean colour {:?} is not above 0", s.id, s.mean));
             }
             let at = garments.len();
-            garments.push(Garment { def: s.as_garment(), grown: None, data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new(), both_legs: Vec::new() });
+            garments.push(Garment { def: s.as_garment(), grown: None, data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new(), both_legs: Vec::new(), half_of: None });
             skins.push((s, at));
         }
         let uf: SuitsFile = crate::parse_ron(&text("suit.ron")?, "data/characters/suit.ron")?;
@@ -840,7 +894,7 @@ impl LookLibrary {
             if garments.iter().any(|g: &Garment| g.def.id == s.id) {
                 return Err(format!("{hf}: style {} is a garment's id", s.id));
             }
-            garments.push(Garment { def: hair_garment(&hair.sheet, &s.id), grown: Some(i), data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new(), both_legs: Vec::new() });
+            garments.push(Garment { def: hair_garment(&hair.sheet, &s.id), grown: Some(i), data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new(), both_legs: Vec::new(), half_of: None });
         }
         let ff = "data/characters/faces.ron";
         let faces = Faces::parse(&text("faces.ron")?, details_def.sliders.iter().map(|s| (s.id.as_str(), s.group.as_str()))).map_err(|e| format!("{ff}: {e}"))?;
@@ -853,8 +907,16 @@ impl LookLibrary {
         }
         let dyes = crate::dyes::Dyes::read(&text("dyes.ron")?)?;
         let cloth = crate::cloth_moves::ClothMoves::read(&text("cloth.ron")?)?;
+        // (Behind everything else: a garment's place in the list is its picture's place in the files' rows.)
+        let pieces: Vec<Garment> = garments.iter().enumerate().filter_map(|(g, whole)| whole.split(g)).flatten().collect();
+        garments.extend(pieces);
         let suit_net = layers::Net::new(garments[suit.1].data.bindings.len(), garments[suit.1].cloth());
         Ok(LookLibrary { finer, shared, details, details_def, slider_targets, garments, skin_ages: sf.ages, skins, suit, recipe, layers, suit_net, dyes, cloth, hair, faces: std::sync::Arc::new(faces) })
+    }
+
+    /// What has a picture of its own to load, in the garments' order: everything but the halves of an outfit, which stand behind the rest.
+    pub fn with_pictures(&self) -> impl Iterator<Item = GarmentDef> + '_ {
+        self.garments.iter().filter(|g| g.half_of.is_none()).map(|g| g.def.clone())
     }
 
     /// The garment whose picture this one is drawn with: the first with the same (all hair grown from the recipe has one, and
@@ -866,6 +928,13 @@ impl LookLibrary {
     /// A garment's index by id.
     pub fn garment(&self, id: &str) -> Option<usize> {
         self.garments.iter().position(|g| g.def.id == id)
+    }
+
+    /// The garment a look names (`data/cosmetics/cosmetics.csv`'s `model`) for somebody with this body: of several ids with a `/`
+    /// between, the first made for that body, else the first there is.
+    pub fn garment_on(&self, model: &str, body: &str) -> Option<usize> {
+        let all: Vec<usize> = model.split('/').filter_map(|id| self.garment(id)).collect();
+        all.iter().find(|&&g| self.garments[g].def.tags.iter().any(|t| t == body)).or(all.first()).copied()
     }
 
     /// The skin of a body (choice id) and an age nearest a skin colour, light or dark: its index in
@@ -1112,6 +1181,8 @@ pub struct PersonInputs<'a> {
     /// Measure the feet's soles from the mesh with the shoes on (off only for the foot probe's red
     /// arm: the soles of the body as made, so a shod foot sinks by its sole).
     pub soles: bool,
+    /// How smooth their bare skin is, and the room there is for it.
+    pub finer: crate::finer::Asked,
 }
 
 /// What a drawn primitive of a person's mesh is: one of the body's regions (index into
@@ -1192,6 +1263,8 @@ pub fn look_key(body: usize, inputs: &PersonInputs<'_>) -> u64 {
         eat(&(l as u64).to_le_bytes());
     }
     eat(&[inputs.covers as u8, inputs.soles as u8]);
+    eat(&inputs.finer.times.to_bits().to_le_bytes());
+    eat(&(inputs.finer.room as u64).to_le_bytes());
     h
 }
 
@@ -1312,6 +1385,16 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     // Each garment placed on the shaped base mesh (used again for its primitive below).
     let shaped_arr: Vec<[f32; 3]> = shaped.iter().map(|p| p.to_array()).collect();
     let mut placed: Vec<Vec<[f32; 3]>> = inputs.garments.iter().map(|&g| look.garments.get(g).map_or_else(Vec::new, |gar| gar.data.place(&shaped_arr))).collect();
+    // CLOTH STRETCHED BY A LARGE BODY is evened out, as real cloth spans what is under it (`finer::even`).
+    let finer = look.finer.of(inputs.finer);
+    if finer.cloth.evened > 0 && !inputs.detail.is_empty() {
+        for (pts, gar) in placed.iter_mut().zip(inputs.garments).filter_map(|(p, &g)| Some((p, look.garments.get(g).filter(|g| g.is_cloth())?))) {
+            let sewn: Vec<Vec3> = gar.data.place(&base.positions).iter().map(|&p| Vec3::from(p)).collect();
+            let mut points: Vec<Vec3> = pts.iter().map(|&p| Vec3::from(p)).collect();
+            crate::finer::even(&mut points, &sewn, &gar.cloth(), finer.cloth.evened);
+            *pts = points.iter().map(|p| p.to_array()).collect();
+        }
+    }
     // THE SPACE SUIT'S FIT (`layers::Net`, before anything is laid over it): from skin-tight to standing across
     // the body's hollows. Other clothes press it onto the body: it stays tight in the regions they cover.
     if let Some(gi) = inputs.garments.iter().position(|&g| g == look.suit.1) {
@@ -1528,7 +1611,10 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         regions_of.push(region);
         g0 += prim.vertices.len();
     }
-    let places = crate::finer::finer(&mut pieces, nb + blends.len(), &look.finer);
+    let as_made: usize = pieces.iter().map(|p| p.verts.len()).sum();
+    let places = crate::finer::finer(&mut pieces, nb + blends.len(), &finer);
+    // What the skin left of the room is the clothes'.
+    let mut cloth_finer = crate::finer::ClothDef { most_points: finer.cloth.most_points.min(inputs.finer.room.saturating_add(as_made).saturating_sub(pieces.iter().map(|p| p.verts.len()).sum())), ..finer.cloth };
     // The welded normal: each drawn face's area-weighted normal onto its corners' places.
     let mut normal_acc = vec![Vec3::ZERO; places];
     for piece in &pieces {
@@ -1706,33 +1792,37 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         let sewn = Sewn::new(gar, &placed[gi], hang.as_ref(), &legs);
         let vertex = |k: usize, flip: bool| sewn.vertex(k, flip);
         let gone = |k: u32| left_out[gi].get(gar.data.drawn[k as usize].0 as usize) == Some(&true);
-        if gar.data.legs_from < gar.data.indices.len() {
-            for (part, range) in [(Part::Garment(g), 0..gar.data.legs_from), (Part::Legs(g), gar.data.legs_from..gar.data.indices.len())] {
+        let n = gar.data.drawn.len();
+        let mut verts: Vec<SkinnedVertex> = (0..n).map(|k| vertex(k, false)).collect();
+        // Cloth is made finer where its sides are long, and a suit or an outfit whose legs have a colour of their own is two parts.
+        // (Hair and trims are flat cards, seen from both sides. Cloth that swings is kept as its swing stores it.)
+        if gar.is_cloth() {
+            let weld: Vec<u32> = gar.data.drawn.iter().map(|d| d.0).collect();
+            // (A shirt's hem goes round both legs too: of that shirt only what hangs on a leg swings. All of it was taken for a skirt
+            // at first, and its chest stayed as coarse as sewn: seen in the test, 2026-12-31.)
+            let swings = |k: u32| {
+                let v = &verts[k as usize];
+                matches!(gar.both_legs.get(weld[k as usize] as usize), Some(Some(_))) && hang.as_ref().is_some_and(|h| h.on_legs(v.joints, v.weights) != [0.0; 2])
+            };
+            let (top, legs) = gar.data.indices.split_at(gar.data.legs_from);
+            let mut pieces = [top, legs].map(|of| crate::finer::Piece {
+                verts: verts.clone(),
+                weld: weld.clone(),
+                tris: of.chunks_exact(3).map(|t| crate::finer::Tri { at: [t[0], t[1], t[2]], fine: !t.iter().any(|&k| swings(k)), drawn: !t.iter().any(|&k| gone(k)) }).collect(),
+            });
+            let added = crate::finer::finer_cloth(&mut pieces, placed[gi].len(), &cloth_finer);
+            cloth_finer.most_points = cloth_finer.most_points.saturating_sub(added);
+            for (part, piece) in [Part::Garment(g), Part::Legs(g)].into_iter().zip(pieces) {
                 // Only the vertices its triangles left use: under clothes most of the suit is not drawn.
-                let mut at = vec![u32::MAX; gar.data.drawn.len()];
-                let (mut verts, mut indices) = (Vec::new(), Vec::new());
-                for tri in gar.data.indices[range].chunks_exact(3) {
-                    if tri.iter().any(|&k| gone(k)) {
-                        continue;
-                    }
-                    for &k in tri {
-                        let slot = &mut at[k as usize];
-                        if *slot == u32::MAX {
-                            *slot = verts.len() as u32;
-                            verts.push(vertex(k as usize, false));
-                        }
-                        indices.push(*slot);
-                    }
-                }
-                if !indices.is_empty() {
-                    model.primitives.push(SkinnedPrimitiveData { material: gar.def.id.clone(), vertices: verts, indices, morphs: Vec::new() });
+                let of: Vec<u32> = piece.tris.iter().filter(|t| t.drawn).flat_map(|t| t.at).collect();
+                if !of.is_empty() {
+                    let (vertices, indices) = only_used(&piece.verts, &of);
+                    model.primitives.push(SkinnedPrimitiveData { material: gar.def.id.clone(), vertices, indices, morphs: Vec::new() });
                     parts.push(part);
                 }
             }
             continue;
         }
-        let n = gar.data.drawn.len();
-        let mut verts: Vec<SkinnedVertex> = (0..n).map(|k| vertex(k, false)).collect();
         let mut indices: Vec<u32> = gar.data.indices.chunks_exact(3).filter(|t| !t.iter().any(|&k| gone(k))).flatten().copied().collect();
         if gar.def.two_sided {
             // The back of every card: its own vertices with the normal turned round, wound the other way.
@@ -2053,6 +2143,12 @@ fn grow_hair(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton, we
         let out = outward(&at, &gar.cloth());
         let left_out = |i: usize| left_out[gi].get(i) == Some(&true);
         under.extend((0..at.len()).filter(|&i| out[i] != Vec3::ZERO && !left_out(i)).map(|i| (at[i], out[i].normalize_or_zero())));
+        // (Where a large body stretches the cloth its points are centimetres apart: the middles of its faces count too.)
+        under.extend(gar.cloth().iter().filter(|t| !t.iter().any(|&k| left_out(k as usize))).filter_map(|t| {
+            let [a, b, c] = t.map(|k| at[k as usize]);
+            let long = a.distance(b).max(b.distance(c)).max(c.distance(a));
+            (long > 0.015 * scale).then(|| ((a + b + c) / 3.0, (b - a).cross(c - a).normalize_or_zero())).filter(|x| x.1 != Vec3::ZERO)
+        }));
     }
     under.retain(|(p, _)| p.y > head.y - 0.9 * scale);
     let lies_on: Vec<Vec3> = under.iter().map(|(p, _)| *p).collect();
@@ -2348,7 +2444,7 @@ mod tests {
     #[test]
     fn a_persons_mesh_is_built_again_when_the_look_changes_and_always_with_reuse_off() {
         let detail: BTreeMap<String, f32> = [("nose_hump".to_string(), 0.4)].into_iter().collect();
-        let base = PersonInputs { shape: &[(1, 0.5)], detail: &detail, garments: &[3, 7], plates: &[], covers: true, soles: true };
+        let base = PersonInputs { shape: &[(1, 0.5)], detail: &detail, garments: &[3, 7], plates: &[], covers: true, soles: true, finer: Default::default() };
         let k = look_key(0, &base);
         assert!(rebuild_due(None, k, true), "no mesh yet");
         assert!(!rebuild_due(Some(k), k, true), "the same look, reuse on: kept");
@@ -2363,6 +2459,8 @@ mod tests {
             look_key(0, &PersonInputs { plates: &[(0, 1)], ..base.clone() }),
             look_key(0, &PersonInputs { covers: false, ..base.clone() }),
             look_key(0, &PersonInputs { soles: false, ..base.clone() }),
+            look_key(0, &PersonInputs { finer: crate::finer::Asked { times: 2.0, ..base.finer }, ..base.clone() }),
+            look_key(0, &PersonInputs { finer: crate::finer::Asked { room: 9, ..base.finer }, ..base.clone() }),
         ];
         for (i, c) in changed.iter().enumerate() {
             assert_ne!(*c, k, "input {i} changed and the key did not");

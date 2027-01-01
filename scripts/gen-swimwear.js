@@ -25,7 +25,7 @@ const { add, sub, mul, dot, len, norm, cross, combine, placeRow, span } = shape;
 const DIR = 'assets/models/characters/swim';
 const RON = 'data/characters/swimwear.ron';
 const NOTE = `${DIR}/SOURCE.md`;
-const SIZE = 256;
+const SIZE = 512;
 /** The cloth stands this far off the skin, metres; where a hem ends it goes in under the skin. */
 const THICK = 0.0016, UNDER = -0.0008;
 /** Skin this far inside a hem is left out of the body's drawing; nearer it stays, so no gap opens at the hem. */

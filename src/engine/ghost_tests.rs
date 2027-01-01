@@ -32,7 +32,7 @@ fn dressed(choice: &str) -> (usize, PersonMesh) {
     let cosmetics = humanity_core::cosmetics::load_cosmetics(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
     let garments = lib.dress_for(bi, "other", 5, &Default::default(), &|id| cosmetics.iter().find(|c| c.id == id).map(|c| c.model.clone()));
     let detail = Default::default();
-    let inputs = PersonInputs { shape: &[], detail: &detail, garments: &garments, plates: &[], covers: true, soles: true };
+    let inputs = PersonInputs { shape: &[], detail: &detail, garments: &garments, plates: &[], covers: true, soles: true, finer: Default::default() };
     (bi, humanity_animation::look::build_person(b, b.base.as_ref().expect("a body to dress"), lib.look.as_ref().expect("the look"), &lib.humanoid, &inputs, 1))
 }
 

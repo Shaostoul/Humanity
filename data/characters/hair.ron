@@ -70,6 +70,13 @@
     //   clothes_mm   how far off the shoulders it lies, for the clothes under it
     far: (on: true, share: 0.35, most: 220, spread: 0.8, pieces: 6, clothes_mm: 9),
 
+    // WHERE LONG HAIR LIES ON THE SHOULDERS, THE BACK AND THE CHEST. Fullness stands it off the head, not off the body: past the
+    // jaw it comes down to the skin or the cloth.
+    //   over_cm  how far below the jaw it has come all the way down
+    //   mm       how far off it lies there: the locks from low on the head, and those from the crown, which lie on them (hair that
+    //            curls lies its curl's own width further off)
+    lies: (over_cm: 10, mm: (4, 12)),
+
     // HAIR THAT MOVES. Some fifty strips of a head are guides that swing, fall and trail by themselves; every other strip
     // goes with the two nearest.
     //   on             true or false: hair stands still on the head

@@ -32,7 +32,9 @@ fn garments(lib: &CharacterLibrary, ids: &[&str]) -> Vec<usize> {
 
 /// Without the finer body (`humanity_animation::finer`): for a test that finds each point by its number in MakeHuman's body.
 fn with_the_points_as_made(mut lib: CharacterLibrary) -> CharacterLibrary {
-    lib.look.as_mut().expect("the look reads").finer.passes = 0;
+    let finer = &mut lib.look.as_mut().expect("the look reads").finer;
+    finer.passes = 0;
+    finer.cloth = humanity_animation::finer::ClothDef { evened: 0, most_points: 0, ..finer.cloth };
     lib
 }
 
@@ -45,26 +47,8 @@ fn a_bare_body_is_finer_and_opens_nowhere() {
     let lib = read_library(&repo_data()).unwrap();
     let bi = body_index(&lib, "female");
     let detail: std::collections::BTreeMap<String, f32> = [("breast_size".to_string(), 1.0)].into();
-    // How sharply neighbours turn over the front of the chest (95 of 100 less), and the sides one triangle has alone.
-    let turns = |lib: &CharacterLibrary, m: &PersonMesh| -> (f32, usize) {
-        let place = |p: Vec3| (p * 2.0e5).round().as_ivec3().to_array();
-        let mut on: std::collections::HashMap<([i32; 3], [i32; 3]), Vec<Vec3>> = std::collections::HashMap::new();
-        for (part, p) in m.parts.iter().zip(&m.model.primitives) {
-            let skin = matches!(*part, Part::Region(r) if lib.bodies[bi].def.regions[r].finish != "eye" && !["brows", "hair"].contains(&lib.bodies[bi].def.regions[r].material.as_str()));
-            for t in p.indices.chunks_exact(3).filter(|_| skin) {
-                let c = [t[0], t[1], t[2]].map(|i| Vec3::from(p.vertices[i as usize].position));
-                let n = (c[1] - c[0]).cross(c[2] - c[0]).normalize_or_zero();
-                for k in 0..3 {
-                    let (a, b) = (place(c[k]), place(c[(k + 1) % 3]));
-                    on.entry((a.min(b), a.max(b))).or_default().push(n);
-                }
-            }
-        }
-        let chest = |k: &([i32; 3], [i32; 3])| (204_000..264_000).contains(&k.0[1]) && k.0[0].abs() < 34_000 && k.0[2] > 0;
-        let mut turn: Vec<f32> = on.iter().filter(|(k, n)| chest(k) && n.len() == 2).map(|(_, n)| n[0].dot(n[1]).clamp(-1.0, 1.0).acos().to_degrees()).collect();
-        turn.sort_by(f32::total_cmp);
-        (turn[turn.len() * 95 / 100], on.values().filter(|n| n.len() == 1).count())
-    };
+    let skin = |lib: &CharacterLibrary, part: Part| matches!(part, Part::Region(r) if lib.bodies[bi].def.regions[r].finish != "eye" && !["brows", "hair"].contains(&lib.bodies[bi].def.regions[r].material.as_str()));
+    let turns = |lib: &CharacterLibrary, m: &PersonMesh| chest_turns(m, |part| skin(lib, part));
     let fine = build(&lib, bi, &detail, &[], true, true);
     let room = lib.largest_own_mesh().expect("the look reads");
     let size = fine.model.primitives.iter().fold((0, 0), |s, p| (s.0 + p.vertices.len(), s.1 + p.indices.len()));
@@ -76,13 +60,57 @@ fn a_bare_body_is_finer_and_opens_nowhere() {
     assert_eq!(finer.1, made.1, "no side opened");
 }
 
+/// How sharply neighbouring triangles turn over the front of a woman's chest (degrees; 95 of 100 turn less), and the sides one
+/// triangle has alone, over the parts `of` picks.
+fn chest_turns(m: &PersonMesh, of: impl Fn(Part) -> bool) -> (f32, usize) {
+    let place = |p: Vec3| (p * 2.0e5).round().as_ivec3().to_array();
+    let mut on: std::collections::HashMap<([i32; 3], [i32; 3]), Vec<Vec3>> = std::collections::HashMap::new();
+    for (_, p) in m.parts.iter().zip(&m.model.primitives).filter(|(part, _)| of(**part)) {
+        for t in p.indices.chunks_exact(3) {
+            let c = [t[0], t[1], t[2]].map(|i| Vec3::from(p.vertices[i as usize].position));
+            let n = (c[1] - c[0]).cross(c[2] - c[0]).normalize_or_zero();
+            for k in 0..3 {
+                let (a, b) = (place(c[k]), place(c[(k + 1) % 3]));
+                on.entry((a.min(b), a.max(b))).or_default().push(n);
+            }
+        }
+    }
+    let chest = |k: &([i32; 3], [i32; 3])| (204_000..264_000).contains(&k.0[1]) && k.0[0].abs() < 34_000 && k.0[2] > 0;
+    let mut turn: Vec<f32> = on.iter().filter(|(k, n)| chest(k) && n.len() == 2).map(|(_, n)| n[0].dot(n[1]).clamp(-1.0, 1.0).acos().to_degrees()).collect();
+    turn.sort_by(f32::total_cmp);
+    (turn[turn.len() * 95 / 100], on.values().filter(|n| n.len() == 1).count())
+}
+
+/// CLOTHES ARE SMOOTH OVER A LARGE CHEST (operator, 2026-12-28: "it seems like the clothing is kind of blocky/low poly around the
+/// breasts"; 2026-12-29: "There's a weird deformation"): at both ends of the size slider neighbouring triangles of every woman's
+/// outfit turn at most 6 tenths as sharply as with the points as sewn.
+/// Measured 2026-12-31 outside the game: 11 to 15 degrees, and 25 to 36 as sewn.
+#[test]
+fn clothes_over_a_large_chest_are_smooth() {
+    let lib = read_library(&repo_data()).unwrap();
+    let bi = body_index(&lib, "female");
+    let garments = &lib.look.as_ref().unwrap().garments;
+    let outfits: Vec<usize> = (0..garments.len()).filter(|&g| garments[g].def.id.starts_with("female_") && !garments[g].def.id.contains(':') && garments[g].def.kind == humanity_animation::look::GarmentKind::Clothes).collect();
+    assert!(outfits.len() >= 4, "{} outfits", outfits.len());
+    let ids: Vec<String> = outfits.iter().map(|&g| garments[g].def.id.clone()).collect();
+    let as_sewn = with_the_points_as_made(read_library(&repo_data()).unwrap());
+    for (&g, id) in outfits.iter().zip(&ids) {
+        for size in [-1.0, 1.0] {
+            let detail: std::collections::BTreeMap<String, f32> = [("breast_size".to_string(), size)].into();
+            let turn = |lib: &CharacterLibrary| chest_turns(&build(lib, bi, &detail, &[g], true, true), |part| matches!(part, Part::Garment(k) | Part::Legs(k) if k == g)).0;
+            let (now, sewn) = (turn(&lib), turn(&as_sewn));
+            assert!(now < sewn * 0.6, "{id}, size {size}: neighbours turn {now:.1} degrees, as sewn {sewn:.1}");
+        }
+    }
+}
+
 fn build(lib: &CharacterLibrary, bi: usize, detail: &std::collections::BTreeMap<String, f32>, worn: &[usize], covers: bool, soles: bool) -> PersonMesh {
     build_with(lib, bi, detail, worn, &[], covers, soles)
 }
 
 fn build_with(lib: &CharacterLibrary, bi: usize, detail: &std::collections::BTreeMap<String, f32>, worn: &[usize], plates: &[(usize, usize)], covers: bool, soles: bool) -> PersonMesh {
     let b = &lib.bodies[bi];
-    let inputs = PersonInputs { shape: &[], detail, garments: worn, plates, covers, soles };
+    let inputs = PersonInputs { shape: &[], detail, garments: worn, plates, covers, soles, finer: Default::default() };
     let key = look_key(bi, &inputs);
     build_person(b, b.base.as_ref().expect("a MakeHuman body has its base file"), lib.look.as_ref().unwrap(), &lib.humanoid, &inputs, key)
 }
@@ -378,7 +406,9 @@ fn the_face_sliders_at_full_value_fold_nothing() {
 /// two-sided cards: the build makes each card's vertices twice).
 #[test]
 fn the_own_mesh_pool_is_planned_for_the_largest_dressed_person() {
-    let lib = read_library(&repo_data()).unwrap();
+    // (Finer skin and cloth get what is left of the plan, so the plan itself is for the points as made.)
+    let finer = read_library(&repo_data()).unwrap();
+    let lib = with_the_points_as_made(finer.clone());
     let look = lib.look.as_ref().expect("the look reads");
     let (pv, pi) = lib.largest_own_mesh().expect("a plan with the look");
     let kinds = [GarmentKind::Clothes, GarmentKind::Shoes, GarmentKind::Gloves, GarmentKind::Hat, GarmentKind::Hair, GarmentKind::Brows, GarmentKind::Lashes, GarmentKind::Suit];
@@ -410,6 +440,14 @@ fn the_own_mesh_pool_is_planned_for_the_largest_dressed_person() {
             assert!(v <= pv, "{choice} in the largest of each kind by {what}: {v} vertices built over the {pv} planned");
             assert!(i <= pi, "{choice} in the largest of each kind by {what}: {i} indices built over the {pi} planned");
             most = (most.0.max(v), most.1.max(i));
+            // And as smooth as Settings goes, they still fit it: a mesh past its room is not drawn at all.
+            let b = &finer.bodies[bi];
+            let asked = humanity_animation::finer::Asked { times: 3.0, room: finer.finer_room(bi, &worn, &plates, (pv, pi)) };
+            let inputs = PersonInputs { shape: &[], detail: &Default::default(), garments: &worn, plates: &plates, covers: false, soles: true, finer: asked };
+            let m = build_person(b, b.base.as_ref().unwrap(), finer.look.as_ref().unwrap(), &finer.humanoid, &inputs, look_key(bi, &inputs));
+            let v = (m.model.vertex_count() + most_v) as u32;
+            let i = (m.model.primitives.iter().map(|p| p.indices.len()).sum::<usize>() + most_i) as u32;
+            assert!(v <= pv && i <= pi, "{choice} at the smoothest, in the largest of each kind by {what}: {v} vertices, {i} indices, planned {pv}, {pi}");
         }
     }
     assert!(pv - most.0 <= pv / 50 && pi - most.1 <= pi / 50, "the plan ({pv}, {pi}) is a sliver over the largest built ({}, {})", most.0, most.1);
@@ -476,7 +514,7 @@ fn every_plate_fits_every_body_and_nothing_reaches_into_it() {
             for worn in [vec![look.suit.1], [vec![look.suit.1], garments(&lib, &[outfit])].concat()] {
                 for round in 0..rounds {
                     let plates: Vec<(usize, usize)> = of.iter().enumerate().filter_map(|(m, l)| Some((m, *l.get(round)?))).collect();
-                    let inputs = PersonInputs { shape: &shape, detail: &detail, garments: &worn, plates: &plates, covers: true, soles: true };
+                    let inputs = PersonInputs { shape: &shape, detail: &detail, garments: &worn, plates: &plates, covers: true, soles: true, finer: Default::default() };
                     let mesh = build_person(b, b.base.as_ref().unwrap(), look, &lib.humanoid, &inputs, 0);
                     // The plates follow the rest, mount by mount, side by side, material by material.
                     let first = mesh.parts.iter().position(|p| matches!(p, Part::Ply(..))).expect("a plate is drawn");
@@ -571,7 +609,7 @@ fn the_snapshot_shows_the_shipped_garment_plan() {
     let lib = read_library(&repo_data()).unwrap();
     let look = lib.look.as_ref().expect("the look reads");
     let (arts, near_cap) = read_garment_arts(&repo_data()).expect("the garments' sizes read");
-    assert_eq!(arts, garment_arts(look.garments.iter().map(|g| g.def.clone())), "the data folder's sizes are the library's");
+    assert_eq!(arts, garment_arts(look.with_pictures()), "the data folder's sizes are the library's");
     assert_eq!(near_cap, lib.characters.tiers.near_cap);
     for g in &arts {
         assert!(g.art_px >= g.shipped_px, "{}: its art ({}) is smaller than its shipped file ({})", g.id, g.art_px, g.shipped_px);
@@ -632,7 +670,7 @@ fn a_level_change_plans_the_pools_once() {
             }
         }
         let g = if frame < 80 { frame } else { frame - 80 };
-        if g >= look.garments.len() {
+        if g >= arts.len() {
             continue;
         }
         let (path, file_px, max_px) = garment_read(&data, &look.garments[g].def, &arts[g], size);
@@ -1560,7 +1598,7 @@ fn everybody_wears_the_space_suit_and_no_body_is_bare_under_it() {
             }
             assert_eq!(lib.dress_for(bi, wearer, 1, &bare_choice, &|_| Some(None)), vec![look.suit.1], "{choice} {wearer} with nothing chosen on");
             // Taken off in the wardrobe it is off, under clothes too (all of them reach over the hips).
-            let mut off = bare_choice.clone();
+            let mut off = DressChoice { grown_up: true, ..bare_choice.clone() };
             off.outfit.insert(humanity_core::cosmetics::UNDERSUIT.into(), humanity_animation::library::WEAR_NONE.into());
             assert!(!lib.dress_for(bi, wearer, 1, &off, &|_| Some(None)).contains(&look.suit.1), "{choice} {wearer} took the suit off");
         }
@@ -2105,6 +2143,81 @@ fn pores_and_creases_lie_where_the_face_has_them() {
     }
 }
 
+/// LONG HAIR LIES ON THE SHIRT (operator, 2026-12-29: "Seems the hair and body 3D models don't want to touch"; 2026-12-28: "With a large
+/// bust size the long hair clips through the shirt"): past the shoulders, where the shirt faces up and so carries it, half of it is
+/// within 12 mm of the cloth, and next to none of it is inside, at the fullest hair and at both ends of the chest, as made and with the
+/// arms down. (Under the chest and the shoulder blades it hangs free, as hair does.) With the hair as far off the body as off the
+/// head it is red.
+#[test]
+fn long_hair_lies_on_the_shirt_and_not_in_it() {
+    let lib = read_library(&repo_data()).unwrap();
+    let mut off = lib.clone();
+    off.look.as_mut().unwrap().hair.lies.mm = (100.0, 100.0);
+    let bi = body_index(&lib, "female");
+    let b = &lib.bodies[bi];
+    let worn = garments(&lib, &["female_casualsuit02", "hair_long_straight"]);
+    struct Lies {
+        /// The nearest tenth and the middle where the shirt faces up, then everywhere, metres.
+        on: [f32; 2],
+        all: [f32; 2],
+        /// The share of it inside the shirt.
+        inside: f32,
+    }
+    let lies = |lib: &CharacterLibrary, detail: &std::collections::BTreeMap<String, f32>, stands: bool| -> Lies {
+        let m = build(lib, bi, detail, &worn, true, true);
+        let (mut pose, mut model, mut rows) = (Pose::default(), Vec::new(), Vec::new());
+        if stands {
+            b.clips.get(b.clips.index("idle").unwrap()).sample(&m.skeleton, 0.5, &mut pose);
+            humanity_animation::retarget::apply_twists(&m.skeleton, &lib.humanoid, &mut pose);
+        } else {
+            pose.joints.extend_from_slice(&m.skeleton.rest);
+        }
+        pose::model_matrices(&m.skeleton, &pose, &mut model);
+        pose::palette_rows(&m.skeleton, &model, &mut rows);
+        let drawn = skin_all(&m.model, &rows, &Mat4::IDENTITY);
+        let of = |g: usize| (0..m.parts.len()).filter(|&i| matches!(m.parts[i], Part::Garment(k) | Part::Legs(k) if k == g)).collect::<Vec<_>>();
+        // The shirt as it lies now, each place facing as its faces do.
+        let mut faces: std::collections::BTreeMap<[i32; 3], (Vec3, Vec3)> = Default::default();
+        for i in of(worn[0]) {
+            for t in m.model.primitives[i].indices.chunks_exact(3) {
+                let c = [t[0], t[1], t[2]].map(|k| drawn[i][k as usize]);
+                let n = (c[1] - c[0]).cross(c[2] - c[0]);
+                for p in c {
+                    faces.entry((p * 2.0e5).round().as_ivec3().to_array()).or_insert((p, Vec3::ZERO)).1 += n;
+                }
+            }
+        }
+        let shirt = humanity_animation::hair::Under::new(faces.into_values().map(|(p, n)| (p, n.normalize_or_zero())).collect());
+        let neck = model[m.skeleton.joint_by_role(&lib.humanoid, "neck").unwrap()].w_axis.y;
+        // (Two points to a ring, the strip's two sides: its middle.)
+        let middles = of(worn[1]).into_iter().flat_map(|i| drawn[i].chunks_exact(2).map(|v| (v[0] + v[1]) * 0.5).collect::<Vec<_>>());
+        let places: Vec<(f32, Vec3)> = middles.filter(|p| p.y < neck - 0.06).filter_map(|p| shirt.below(p)).collect();
+        let near = |up: f32| -> [f32; 2] {
+            let mut high: Vec<f32> = places.iter().filter(|x| x.1.y > up).map(|x| x.0).collect();
+            high.sort_by(f32::total_cmp);
+            assert!(high.len() > 100, "{} places past the shoulders", high.len());
+            [high[high.len() / 10], high[high.len() / 2]]
+        };
+        Lies { on: near(0.15), all: near(-2.0), inside: places.iter().filter(|x| x.0 < -0.001).count() as f32 / places.len() as f32 }
+    };
+    let mut bad = Vec::new();
+    for size in [-1.0, 0.0, 1.0] {
+        for volume in [0.0, 1.0] {
+            for stands in [false, true] {
+                let detail: std::collections::BTreeMap<String, f32> = [("breast_size".to_string(), size), ("hair_volume".to_string(), volume)].into();
+                let (now, was) = (lies(&lib, &detail, stands), lies(&off, &detail, stands));
+                let mm = |x: [f32; 2]| format!("{:.1} {:.1}", x[0] * 1e3, x[1] * 1e3);
+                let said = format!("chest {size}, fullness {volume}, {}: a tenth and half within {} mm where it is carried, {} everywhere, inside {:.3}; as off the head {}, {}, {:.3}", if stands { "standing" } else { "as made" }, mm(now.on), mm(now.all), now.inside, mm(was.on), mm(was.all), was.inside);
+                eprintln!("{said}");
+                if now.on[1] > 0.012 || now.inside > 0.01 || (volume == 1.0 && was.on[1] < 0.012) {
+                    bad.push(said);
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
 /// LIGHT THROUGH HAIR (docs/design/bodies-from-bones.md): every point of somebody's hair is told how much light reaches it, in the
 /// words the shaders read, with its own direction kept; the top of a head has the light from above and none through the
 /// head, and brows, lashes, skin and clothes are told nothing.
@@ -2117,7 +2230,7 @@ fn hair_is_told_how_much_light_reaches_it() {
         let bi = body_index(&lib, choice);
         let b = &lib.bodies[bi];
         let worn = garments(&lib, &["skinsuit", hair, "eyebrow001", "eyelashes01"]);
-        let inputs = humanity_animation::PersonInputs { shape: &[], detail: &Default::default(), garments: &worn, plates: &[], covers: true, soles: true };
+        let inputs = humanity_animation::PersonInputs { shape: &[], detail: &Default::default(), garments: &worn, plates: &[], covers: true, soles: true, finer: Default::default() };
         let base = b.base.as_ref().unwrap();
         let plain = humanity_animation::look::build_person(b, base, look, &lib.humanoid, &inputs, 1);
         let told = super::person_mesh(b, base, look, &lib.humanoid, &inputs, 1);

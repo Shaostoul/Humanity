@@ -42,8 +42,108 @@ fn outfits(lib: &CharacterLibrary) -> BTreeSet<(usize, Vec<usize>)> {
 fn near(lib: &CharacterLibrary, bi: usize, shape: &[(usize, f32)], worn: &[usize]) -> PersonMesh {
     let b = &lib.bodies[bi];
     let none = Default::default();
-    let inputs = PersonInputs { shape, detail: &none, garments: worn, plates: &[], covers: true, soles: true };
+    let inputs = PersonInputs { shape, detail: &none, garments: worn, plates: &[], covers: true, soles: true, finer: Default::default() };
     build_person(b, b.base.as_ref().unwrap(), lib.look.as_ref().unwrap(), &lib.humanoid, &inputs, look_key(bi, &inputs))
+}
+
+/// A SHIRT AND TROUSERS ARE TWO THINGS (operator, 2026-12-29, of looks that only painted the body: "work boots shows bare feet"): an
+/// outfit's top and its trousers together draw every triangle of it and none twice, and hide what it hides.
+#[test]
+fn an_outfits_two_pieces_are_the_whole_of_it() {
+    let lib = library();
+    let look = lib.look.as_ref().unwrap();
+    let mut two = 0;
+    for g in look.garments.iter().filter(|g| g.def.kind == humanity_animation::GarmentKind::Clothes && !g.def.id.contains(':')) {
+        let [top, legs] = [":top", ":legs"].map(|end| look.garment(&format!("{}{end}", g.def.id)).map(|i| &look.garments[i]));
+        let Some((top, legs)) = top.zip(legs) else { continue };
+        two += 1;
+        let drawn = |g: &humanity_animation::look::Garment| g.data.indices.iter().map(|&k| g.data.drawn[k as usize]).map(|(b, uv)| (b, uv.map(f32::to_bits))).collect::<Vec<_>>();
+        let (mut both, whole) = (drawn(top), drawn(g));
+        both.extend(drawn(legs));
+        assert!(both == whole, "{}: its pieces are not the whole", g.def.id);
+        // Each is a run of the whole's points, so the whole on the graphics card holds both.
+        for half in [top, legs] {
+            let (whole, first) = half.half_of.expect("a half");
+            assert!(look.garments[whole].def.id == g.def.id && half.data.drawn[..] == g.data.drawn[first as usize..][..half.data.drawn.len()], "{}", half.def.id);
+        }
+        assert!(top.data.drawn.len() + legs.data.drawn.len() <= g.data.drawn.len(), "{}: points nobody draws", g.def.id);
+        let mut covers = [top.def.covers.clone(), legs.def.covers.clone()].concat();
+        let mut all = g.def.covers.clone();
+        covers.sort();
+        all.sort();
+        assert_eq!(covers, all, "{}", g.def.id);
+        assert!(!legs.def.covers.iter().any(|r| r == "torso") && !top.def.covers.iter().any(|r| r == "hips"), "{}", g.def.id);
+    }
+    assert!(two >= 10, "{two} outfits in two pieces");
+}
+
+/// What goes on with what: a T-shirt by itself comes with trousers, trousers chosen take the place of an outfit's, none goes over overalls,
+/// and nobody is barer than in a swimsuit for it.
+#[test]
+fn a_shirt_and_trousers_are_chosen_apart() {
+    let lib = library();
+    let look = lib.look.as_ref().unwrap();
+    let cosmetics = humanity_core::cosmetics::load_cosmetics(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
+    let model_of = |id: &str| cosmetics.iter().find(|c| c.id == id).map(|c| c.model.clone());
+    let wears = |body: &str, chosen: &[(&str, &str)]| -> Vec<String> {
+        let mut choice = humanity_animation::DressChoice { grown_up: true, ..Default::default() };
+        // (Hair, shoes and a hat are not what this is about.)
+        for (slot, id) in [("head", "none"), ("feet", "none")].iter().chain(chosen) {
+            choice.outfit.insert((*slot).into(), (*id).into());
+        }
+        let on = lib.dress_for(lib.body_index(body).unwrap(), "player", 1, &choice, &model_of);
+        use humanity_animation::GarmentKind as K;
+        let mut ids: Vec<String> = on.iter().map(|&g| &look.garments[g].def).filter(|d| matches!(d.kind, K::Clothes | K::Suit)).map(|d| d.id.clone()).collect();
+        ids.sort();
+        ids
+    };
+    let suit = look.garments[look.suit.1].def.id.clone();
+    let with_suit = |ids: &[&str]| {
+        let mut all: Vec<String> = ids.iter().map(|s| s.to_string()).chain([suit.clone()]).collect();
+        all.sort();
+        all
+    };
+    assert_eq!(wears("female", &[("chest", "red_tee")]), with_suit(&["female_casualsuit02:legs", "female_casualsuit02:top"]), "a T-shirt comes with its trousers");
+    assert_eq!(wears("male", &[("chest", "red_tee"), ("legs", "khakis")]), with_suit(&["male_casualsuit06:top", "male_elegantsuit01:legs"]), "each body its own cut");
+    assert_eq!(wears("male", &[("chest", "red_tee"), ("legs", "none")]), with_suit(&["male_casualsuit06:top"]), "no trousers are none");
+    assert_eq!(wears("female", &[("chest", "mh_female_casualsuit01"), ("legs", "work_pants")]), with_suit(&["female_casualsuit01:top", "male_casualsuit06:legs"]), "chosen trousers take the outfit's place");
+    assert_eq!(wears("male", &[("chest", "mh_male_casualsuit01"), ("legs", "jeans")]), with_suit(&["male_casualsuit01"]), "no trousers go over overalls");
+    let off = ("undersuit", "none");
+    assert_eq!(wears("female", &[("chest", "blue_tee"), ("legs", "jeans"), off]), ["female_casualsuit01:legs", "female_casualsuit02:top"], "dressed from neck to ankle, the suit stays off");
+    assert_eq!(wears("female", &[("chest", "none"), ("legs", "jeans"), off]), with_suit(&["female_casualsuit01:legs"]), "never barer than in a swimsuit");
+    assert_eq!(wears("male", &[("chest", "blue_tee"), ("legs", "none"), off]), with_suit(&["male_casualsuit06:top"]), "never barer than in a swimsuit");
+}
+
+/// SWIMWEAR AND NOTHING ARE FOR ADULTS (operator, 2026-12-28 and 2026-12-31): an adult wears swimwear in place of the suit; whoever
+/// does not look like one keeps the suit on, whatever they chose, and so does a woman in a man's shorts.
+#[test]
+fn only_adults_are_seen_in_less_than_the_suit() {
+    use humanity_core::player_look::{grown_up, ADULT_AGES};
+    let lib = library();
+    let look = lib.look.as_ref().unwrap();
+    // A younger age, once there is one, is no adult's until somebody decides so here.
+    assert_eq!(look.skin_ages, ADULT_AGES, "an age was added to skins.ron: is it an adult's?");
+    let head = |v: f32| std::collections::BTreeMap::from([("head_age".to_string(), v)]);
+    let made = Default::default();
+    assert!(grown_up("female", "young", 1.0, &made) && grown_up("male", "", 0.8, &made) && grown_up("", "old", 1.25, &head(1.0)) && grown_up("female", "young", 1.0, &head(-0.3)));
+    for (body, age, height, v) in [("child", "young", 1.0, 0.0), ("female", "child", 1.0, 0.0), ("female", "young", 1.0, -1.0), ("female", "young", 0.8, -0.1), ("male", "young", 0.0, 0.0), ("male", "young", f32::NAN, 0.0)] {
+        assert!(!grown_up(body, age, height, &head(v)), "{body} {age} {height} {v}");
+    }
+    let wears = |body: &str, grown_up: bool, chest: &str| -> Vec<String> {
+        let mut choice = humanity_animation::DressChoice { grown_up, ..Default::default() };
+        for (slot, id) in [("head", "none"), ("feet", "none"), ("legs", "none"), (humanity_core::cosmetics::UNDERSUIT, "none"), ("chest", chest)] {
+            choice.outfit.insert(slot.into(), id.into());
+        }
+        let on = lib.dress_for(lib.body_index(body).unwrap(), "player", 1, &choice, &|id| Some(Some(id.to_string())));
+        use humanity_animation::GarmentKind as K;
+        on.iter().map(|&g| &look.garments[g].def).filter(|d| matches!(d.kind, K::Clothes | K::Suit)).map(|d| d.id.clone()).collect()
+    };
+    let suit = [look.garments[look.suit.1].def.id.clone()];
+    assert_eq!(wears("female", true, "swimsuit/swim_shorts"), ["swimsuit"]);
+    assert_eq!(wears("male", true, "swimsuit/swim_shorts"), ["swim_shorts"]);
+    for (body, adult, chest) in [("female", false, "swimsuit/swim_shorts"), ("male", false, "swimsuit/swim_shorts"), ("female", true, "swim_shorts"), ("female", false, "none"), ("male", false, "none")] {
+        assert_eq!(wears(body, adult, chest), suit, "{body}, adult {adult}, {chest}");
+    }
 }
 
 /// The joints of both feet and their toes.
@@ -208,7 +308,8 @@ fn a_bodys_wardrobe_holds_the_whole_towns_clothes() {
     let lib = library();
     let look = lib.look.as_ref().unwrap();
     let shared = |g: &humanity_animation::look::Garment| matches!(g.def.kind, GarmentKind::Clothes | GarmentKind::Shoes | GarmentKind::Gloves | GarmentKind::Hat);
-    let all: usize = look.garments.iter().filter(|g| shared(g)).map(|g| g.built_size().0).sum();
+    // (An outfit's halves lie in the outfit.)
+    let all: usize = look.garments.iter().filter(|g| shared(g) && g.half_of.is_none()).map(|g| g.built_size().0).sum();
     let mut bytes = 0;
     for bi in 0..lib.bodies.len() {
         let b = &lib.bodies[bi];
@@ -235,7 +336,8 @@ fn a_bodys_wardrobe_holds_the_whole_towns_clothes() {
     }
     // (48 MB for the clothes, and since 2026-12-28 36 MB for the hair: eighteen styles and four of somebody's own, on both bodies. Seen
     // red at 99.7 MB with the two sides of a hair model kept apart.)
-    assert!(bytes < 84 << 20, "the wardrobes take {:.1} MB", bytes as f64 / 1_048_576.0);
+    // (And since 2026-12-31 work gloves, work boots, a swimsuit and swim shorts.)
+    assert!(bytes < 92 << 20, "the wardrobes take {:.1} MB", bytes as f64 / 1_048_576.0);
 }
 
 /// EVERY HEAD OF HAIR FITS the room that is kept for it, scalp and all: or the last ones of a full town would be painted.
@@ -262,7 +364,7 @@ fn every_far_hair_fits_its_room() {
 fn everybodys_clothes_have_their_pictures_at_every_level() {
     let lib = library();
     let look = lib.look.as_ref().unwrap();
-    let arts = garment_arts(look.garments.iter().map(|g| g.def.clone()));
+    let arts = garment_arts(look.with_pictures());
     for level_px in [512, 1024, 2048] {
         for compressed in [true, false] {
             assert!(every_picture_fits(&arts, lib.characters.tiers.near_cap, TexSize { level_px, compressed, packs: 0 }), "{level_px} texels, compressed: {compressed}");

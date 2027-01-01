@@ -1316,6 +1316,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             log::info!("Showcase: {verb} -> {on}");
         }
     }
+    // {"skin_smoothness":"2"}: times the points of data/characters/finer.ron, "auto" is Settings.
+    if let Some(t) = grab("skin_smoothness") {
+        state.animation.smooth_pin = t.trim().parse::<f32>().ok().map(|v| v.clamp(0.0, crate::config::SKIN_SMOOTHNESS_MAX));
+        log::info!("Showcase: skin_smoothness -> {:?}", state.animation.smooth_pin);
+    }
     // {"single_hairs":"off"}: a level's id pins it, "auto" is Settings (engine/single_hairs.rs).
     if let Some(t) = grab("single_hairs") {
         log::info!("Showcase: single_hairs -> {t}");

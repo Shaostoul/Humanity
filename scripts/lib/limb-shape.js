@@ -234,7 +234,48 @@ function boot(src) {
   const hidden = X.map((_, i) => i).filter((i) => src.region(i) === 'feet' || (src.region(i) === 'shins' && dot(sub([Math.abs(X[i][0]), X[i][1], X[i][2]], ankle), up) < ANKLE.skin));
   /** How much of a place on the left boot bends with the toes; undefined on the shaft, which hangs on what is under it. */
   const bends = (p) => (on(p) > 0.07 ? smooth((on(p) - 0.122) / 0.034) : undefined);
-  return { pieces, hidden, X, N: L.N, bends, on, stations: S };
+  return { pieces, hidden, X, N: L.N, bends, on, stations: S, upper: { place, way, forward, ankle, up, round: ROUND } };
 }
 
-module.exports = { glove, boot, limb, CLOTH, UPPER, PLATE, RING, SOLE, WRIST, ANKLE };
+/** A leather work glove: the suit's glove without its plates, its ring a strap round the wrist and its sleeve a cuff. */
+function work_glove(src) {
+  const g = glove(src);
+  return { ...g, pieces: g.pieces.filter((p) => !['back', 'finger'].includes(p.part)) };
+}
+
+// ── A work boot ─────────────────────────────────────────────────────
+/** A laced leather boot: the suit's boot without its ring, its sleeve and the plate on its instep, with a padded collar and laces. */
+function work_boot(src) {
+  const b = boot(src), { place, way, forward, ankle, up, round } = b.upper, X = src.X;
+  const pieces = b.pieces.filter((p) => !['ring', 'cowl', 'instep'].includes(p.part));
+  // The collar: a soft roll round the opening, from inside the shaft over its edge and down the outside.
+  const aside = Array.from({ length: round }, (_, k) => { const w = way(0, k); return norm(sub(w, mul(up, dot(w, up)))); });
+  const roll = (o, h) => aside.map((a, k) => add(place(0, k), add(mul(a, o), mul(up, h))));
+  const rolled = [[-0.0032, -0.010], [-0.0032, 0.003], [-0.0006, 0.0058], [0.0019, 0.0032], [0.0028, -0.0060], [0.0024, -0.0190], [0.0002, -0.0235]].map(([o, h]) => roll(o, h)), core = roll(0.0006, -0.004);
+  pieces.push({ part: 'collar', rows: rolled, out: (p) => sub(p, core.reduce((c, q) => (len(sub(p, q)) < len(sub(p, c)) ? q : c))), uv: (r, k) => [k / round, r / (rolled.length - 1)] });
+  // The laces cross from eyelet to eyelet, evenly down the front; one of each pair lies over the other.
+  const ROWS = 6, HALF = 3.9, from = 0.9, to = forward(0.108), far = [0], fine = 120, s = (i) => from + ((to - from) * i) / fine;
+  for (let i = 1; i <= fine; i++) far.push(far[i - 1] + len(sub(place(s(i), 0), place(s(i - 1), 0))));
+  const row = (j) => s(far.findIndex((x) => x >= (j / ROWS) * far[fine] - 1e-9)), eyelets = [];
+  for (let j = 0; j <= ROWS; j++) for (const side of [1, -1]) {
+    const k = side * HALF, y = row(j), wide = len(sub(place(y, k + 0.5), place(y, k - 0.5))) * round, tall = len(sub(place(y + 0.5, k), place(y - 0.5, k))) * b.stations;
+    eyelets.push({ x: k / round, y: y / b.stations, wide, tall });
+  }
+  const LACE = [[-0.0023, 0.0001], [-0.0014, 0.0017], [0.0014, 0.0017], [0.0023, 0.0001], [0, -0.0008]];
+  const lace = (a, c, over) => {
+    const at = (t) => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t], on = (t) => place(...at(t)), steps = 4;
+    const rows = Array.from({ length: steps }, (_, i) => {
+      const t = i / (steps - 1), n = way(...at(t)), ahead = norm(sub(on(Math.min(t + 0.05, 1)), on(Math.max(t - 0.05, 0)))), across = norm(cross(n, ahead)), high = 0.0006 + (over ? 0.0017 * Math.sin(Math.PI * t) : 0);
+      return LACE.map(([x, y]) => add(on(t), add(mul(across, x), mul(n, y + high))));
+    });
+    const mid = rows.map((r) => mul(r.reduce(add), 1 / r.length));
+    pieces.push({ part: 'lace', rows, out: (p) => sub(p, mid.reduce((m, q) => (len(sub(p, q)) < len(sub(p, m)) ? q : m))), uv: (r, k) => [r / (steps - 1), k / LACE.length] });
+  };
+  lace([row(0), -HALF], [row(0), HALF], false);
+  for (let j = 0; j < ROWS; j++) for (const side of [1, -1]) lace([row(j), side * HALF], [row(j + 1), -side * HALF], side > 0);
+  // (Nothing of the leg above the collar is hidden: with shorts it is seen.)
+  const hidden = X.map((_, i) => i).filter((i) => src.region(i) === 'feet' || (src.region(i) === 'shins' && dot(sub([Math.abs(X[i][0]), X[i][1], X[i][2]], ankle), up) < 0.080));
+  return { ...b, pieces, hidden, eyelets, laced: to / b.stations, toes: [0.100, 0.140].map((f) => forward(f) / b.stations) };
+}
+
+module.exports = { glove, boot, work_glove, work_boot, limb, CLOTH, UPPER, PLATE, RING, SOLE, WRIST, ANKLE };

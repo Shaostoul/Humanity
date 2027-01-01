@@ -665,6 +665,8 @@ pub(crate) struct AnimationRuntime {
     /// The textures' A/B (showcase `garment_textures` 0): garments drawn in their mean colour, for a
     /// same-boot measure of what the textured and hair materials cost.
     pub(crate) textures_on: bool,
+    /// How smooth bare skin is (showcase `skin_smoothness`), whatever Settings says.
+    pub(crate) smooth_pin: Option<f32>,
     /// How many single hairs whoever is close gets (showcase `single_hairs`): a level's id, whatever Settings says.
     pub(crate) hairs_pin: Option<String>,
     /// Each worn garment's texture, by garment index (forgotten when the library is read again).
@@ -707,6 +709,7 @@ impl Default for AnimationRuntime {
             clock: 0.0,
             ground_place: None,
             bodies_on: true,
+            smooth_pin: None,
             fallback_only: false,
             crew_hidden: false,
             varied_shapes: true,
@@ -887,7 +890,7 @@ pub(crate) fn ensure_loaded(state: &mut EngineState) {
             rt.garment_tex.clear();
             rt.garment_materials.clear();
             // The plan's view of this library's garments (Settings plans the levels from the same).
-            rt.garment_arts = lib.look.as_ref().map(|look| garment_arts(look.garments.iter().map(|g| g.def.clone()))).unwrap_or_default();
+            rt.garment_arts = lib.look.as_ref().map(|look| garment_arts(look.with_pictures())).unwrap_or_default();
             if lib.look.is_some() {
                 crate::gui::garment_textures::note_garments(Ok((rt.garment_arts.clone(), lib.characters.tiers.near_cap)));
             }
@@ -1761,7 +1764,14 @@ fn dye_of(lib: &CharacterLibrary, def: &humanity_animation::look::GarmentDef, p:
         let place = cloth.map(|c| (c.clamp(0.0, 1.0) * 255.0) as u8);
         return Some(humanity_animation::dyes::Dye { cloth, trim: None, own: None, stripes: false, whole: false, place });
     }
-    lib.look.as_ref().filter(|_| p.wearer != "player")?.dyes.dealt(&def.id, legs, figure_seed(p.key))
+    let (outfit, piece) = def.id.split_once(':').map_or((def.id.as_str(), false), |(outfit, _)| (outfit, true));
+    if let Some(cloth) = p.dress.outfit.get(if legs { "legs" } else { "chest" }).filter(|_| piece).and_then(|id| humanity_core::cosmetics::piece_colour(id)) {
+        // (Told apart from the file's own dyes by its first bit, and a top from trousers in one picture by its last.)
+        let [r, g, b] = cloth.map(|c| (c.clamp(0.0, 1.0) * 255.0) as u8);
+        let place = [0x80 | r >> 1, g, (b & 0xfe) | u8::from(legs)];
+        return Some(humanity_animation::dyes::Dye { cloth, trim: None, own: None, stripes: false, whole: legs, place });
+    }
+    lib.look.as_ref().filter(|_| p.wearer != "player")?.dyes.dealt(outfit, legs, figure_seed(p.key))
 }
 
 /// A garment's material in that dye, over the picture `template` holds. Kept with the garments' materials, so it lets its
@@ -1904,7 +1914,7 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
             // Their face and body details and what they wear, as their look carried it (the look,
             // 2026-11-09; cleaned by PlayerLook's one reader, so only known ids arrive).
             detail: r.look.as_ref().map(|l| l.detail.clone()).unwrap_or_default(),
-            dress: r.look.as_ref().map(|l| dress_of_wear(&l.wear)).unwrap_or_default(),
+            dress: r.look.as_ref().map(|l| dress_of_look(l)).unwrap_or_default(),
             act: None,
             // Where they look (rung 2b): their yaw and the pitch their update carried.
             look: Some(t.position + Vec3::new(yaw.sin() * r.doing.pitch.cos(), r.doing.pitch.sin(), -yaw.cos() * r.doing.pitch.cos()) * 6.0),
@@ -2200,9 +2210,10 @@ fn face_anchor(lib: &CharacterLibrary, placed: &crate::engine::interact::Placed,
 }
 
 /// What another player's look says they wear ("" is the viewer's default for that part).
-pub(crate) fn dress_of_wear(w: &humanity_core::player_look::LookWear) -> humanity_animation::DressChoice {
+pub(crate) fn dress_of_look(l: &humanity_core::player_look::PlayerLook) -> humanity_animation::DressChoice {
+    let w = &l.wear;
     let id = |s: &str| (!s.is_empty()).then(|| s.to_string());
-    humanity_animation::DressChoice { hair: id(&w.hair), brows: id(&w.brows), lashes: id(&w.lashes), skin: id(&w.skin), outfit: w.outfit.clone() }
+    humanity_animation::DressChoice { hair: id(&w.hair), brows: id(&w.brows), lashes: id(&w.lashes), skin: id(&w.skin), outfit: w.outfit.clone(), grown_up: humanity_core::player_look::grown_up(&l.body, &w.skin, l.height, &l.detail) }
 }
 
 /// What the player's look says they wear: the hair, brows and lashes chosen on the character page
@@ -2216,6 +2227,7 @@ pub(crate) fn my_dress(app: &humanity_core::ecs::components::Appearance, outfit:
         lashes: id(&app.lashes),
         skin: id(&app.skin_age),
         outfit: outfit.equipped.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
+        grown_up: humanity_core::player_look::grown_up(&app.body_type, &app.skin_age, app.height_scale, &app.detail),
     }
 }
 
@@ -2666,6 +2678,7 @@ pub(crate) fn draw_people(
     let mirror_me = crate::engine::mirrors::wants_my_body(state);
     let hair_eye = super::single_hairs::Eye::of(state);
     let hair_level = state.gui_state.prefs.settings.single_hairs.clone();
+    let smoothness = state.gui_state.prefs.settings.skin_smoothness;
     let rt = &mut state.animation;
     let renderer = &mut gpu!(state).renderer;
     let lib = rt.lib.as_ref().expect("draws_bodies checked it");
@@ -2740,6 +2753,14 @@ pub(crate) fn draw_people(
             (unit, bone, joint)
         })
     });
+    // How smooth bare skin is (Settings, Graphics), in the room each person's own mesh has beside what they wear. More room than it
+    // asks for is told as what it asks for, so a hat taken off builds nobody again for that.
+    let smoothness = rt.smooth_pin.unwrap_or(smoothness);
+    let own_room = renderer.skin_own_pool_stats().map_or((u32::MAX, u32::MAX), |s| (s.class.vertices, s.class.indices));
+    let smooth = |body: usize, look: &humanity_animation::LookLibrary, garments: &[usize], plates: &[(usize, usize)]| {
+        let most = ((look.finer.most_points + look.finer.cloth.most_points) as f32 * smoothness) as usize;
+        humanity_animation::finer::Asked { times: smoothness, room: lib.finer_room(body, garments, plates, own_room).min(most) }
+    };
     for (i, p) in people.iter().enumerate() {
         let hash = stagger(p.key);
         let bi = if rt.fallback_only {
@@ -2792,7 +2813,7 @@ pub(crate) fn draw_people(
             *away_s = 0.0;
             let garments = lib.dress_for(bi, p.wearer, figure_seed(p.key), &p.dress, &model_of);
             let plates = lib.plates_for(&p.dress, &model_of);
-            let inputs = humanity_animation::PersonInputs { shape: &weights, detail: &p.detail, garments: &garments, plates: &plates, covers: rt.covers_on, soles: rt.soles_on };
+            let inputs = humanity_animation::PersonInputs { shape: &weights, detail: &p.detail, garments: &garments, plates: &plates, covers: rt.covers_on, soles: rt.soles_on, finer: smooth(bi, look, &garments, &plates) };
             let key = humanity_animation::look::look_key(bi, &inputs);
             own_key = Some(key);
             // A build that finished on its worker comes onto the GPU (even if their look moved on
@@ -2836,11 +2857,11 @@ pub(crate) fn draw_people(
                 let (tx, rx) = std::sync::mpsc::channel();
                 let job_lib = std::sync::Arc::clone(lib);
                 let (job_shape, job_detail, job_garments, job_plates) = (weights.clone(), p.detail.clone(), garments.clone(), plates.clone());
-                let (covers, soles) = (rt.covers_on, rt.soles_on);
+                let (covers, soles, finer) = (rt.covers_on, rt.soles_on, inputs.finer);
                 let spawned = std::thread::Builder::new().name("look-build".into()).spawn(move || {
                     let body = &job_lib.bodies[bi];
                     let (Some(look), Some(base)) = (job_lib.look.as_ref(), body.base.as_ref()) else { return };
-                    let inputs = humanity_animation::PersonInputs { shape: &job_shape, detail: &job_detail, garments: &job_garments, plates: &job_plates, covers, soles };
+                    let inputs = humanity_animation::PersonInputs { shape: &job_shape, detail: &job_detail, garments: &job_garments, plates: &job_plates, covers, soles, finer };
                     let t0 = std::time::Instant::now();
                     let mesh = person_mesh(body, base, look, &job_lib.humanoid, &inputs, key);
                     let _ = tx.send((mesh, t0.elapsed().as_secs_f32() * 1000.0));
@@ -3560,11 +3581,12 @@ pub(crate) fn draw_people(
                             }
                         }
                         humanity_animation::Part::Garment(g) | humanity_animation::Part::Legs(g) => {
+                            let own = &look.garments[g].def;
                             let g = look.picture_of(g);
                             let def = &look.garments[g].def;
                             let legs = matches!(*part, humanity_animation::Part::Legs(_));
                             let suit = def.kind == humanity_animation::GarmentKind::Suit;
-                            let c = if suit { suit_colour(lib, p, &over, legs) } else { garment_colour(lib, def, p, legs) };
+                            let c = if suit { suit_colour(lib, p, &over, legs) } else { garment_colour(lib, own, p, legs) };
                             let ready = if rt.textures_on {
                                 garment_texture(&mut rt.garment_tex, &rt.garment_materials, &mut rt.pools, renderer, &data_dir, look, &rt.garment_arts, lib.characters.tiers.near_cap, g, tex_size, rt.clock, &mut texture_uploads)
                             } else {
@@ -3584,7 +3606,7 @@ pub(crate) fn draw_people(
                                     core
                                 }
                                 Some((template, _, _)) if suit => suit_material(&mut rt.garment_materials, renderer, def, (g, template), c),
-                                Some((template, _, _)) => match dye_of(lib, def, p, legs) {
+                                Some((template, _, _)) => match dye_of(lib, own, p, legs) {
                                     Some(dye) => dyed_material(&mut rt.garment_materials, renderer, def, (g, template), legs, dye),
                                     None => template,
                                 },
@@ -3655,6 +3677,8 @@ pub(crate) fn draw_people(
                         crate::engine::shared_clothes::Piece::Body(k) => materials[k],
                         crate::engine::shared_clothes::Piece::Garment(g) | crate::engine::shared_clothes::Piece::Legs(g) => {
                             let legs = matches!(piece, crate::engine::shared_clothes::Piece::Legs(_));
+                            let own = &look.garments[g].def;
+                            let g = look.picture_of(g);
                             let def = &look.garments[g].def;
                             let picture = if pictures_fit && !def.alpha {
                                 garment_texture(&mut rt.garment_tex, &rt.garment_materials, &mut rt.pools, renderer, &data_dir, look, &rt.garment_arts, near_cap, g, tex_size, rt.clock, &mut texture_uploads)
@@ -3662,13 +3686,13 @@ pub(crate) fn draw_people(
                                 None
                             };
                             match picture {
-                                Some((template, _, _)) => match dye_of(lib, def, p, legs) {
+                                Some((template, _, _)) => match dye_of(lib, own, p, legs) {
                                     Some(dye) => dyed_material(&mut rt.garment_materials, renderer, def, (g, template), legs, dye),
                                     None => template,
                                 },
                                 None => {
                                     let finish = garment_finish(renderer, def);
-                                    tinted_material(&mut rt.materials, renderer, garment_colour(lib, def, p, legs), def.roughness, (finish, [1.0; 3]))
+                                    tinted_material(&mut rt.materials, renderer, garment_colour(lib, own, p, legs), def.roughness, (finish, [1.0; 3]))
                                 }
                             }
                         }
@@ -3873,6 +3897,7 @@ pub(crate) fn draw_people(
     }
     renderer.skin_submit();
     state.gui_state.world.single_hairs = renderer.skin_hairs_drawn();
+    state.gui_state.world.skin_points = lib.look.as_ref().map_or(0, |l| l.finer.most_points);
     let list = if me_in_render_space { render_space } else { all_objects };
     crate::engine::photo_people::draw_things(state, &posing, list, transparent);
     state.ghost.stood = ghost_stood;

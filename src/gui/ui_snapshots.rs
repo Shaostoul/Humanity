@@ -2755,8 +2755,9 @@ pub(crate) fn shipped_garment_arts() -> (Vec<crate::gui::garment_textures::Garme
     add(1, "Suit", 2048, 2048);
     add(8, "Hair", 1024, 1024);
     add(1, "Hat", 1024, 1024);
-    add(1, "Gloves", 1024, 1024);
-    add(1, "Shoes", 1024, 1024);
+    add(2, "Clothes", 512, 512);
+    add(2, "Gloves", 1024, 1024);
+    add(2, "Shoes", 1024, 1024);
     (out, 16)
 }
 

@@ -106,11 +106,11 @@ pub(crate) struct Wardrobe {
     sewing: Vec<(usize, Job, mpsc::Receiver<Made>)>,
 }
 
-/// The room a body's wardrobe is given, vertices and indices: every garment the library has once, and what shows of the
-/// body under them.
+/// The room a body's wardrobe is given, vertices and indices: every garment the library has once (an outfit's top and trousers lie in
+/// the outfit), and what shows of the body under them.
 pub(crate) fn room(lib: &CharacterLibrary, body: usize) -> (usize, usize) {
     let Some(look) = lib.look.as_ref().filter(|_| lib.bodies[body].base.is_some()) else { return (0, 0) };
-    let every = look.garments.iter().filter(|g| wardrobe::is_shared(g.def.kind)).map(|g| g.built_size());
+    let every = look.garments.iter().filter(|g| wardrobe::is_shared(g.def.kind) && g.half_of.is_none()).map(|g| g.built_size());
     let hair = look.garments.iter().filter(|g| look.hair.far.on && g.def.kind == humanity_animation::GarmentKind::Hair);
     let grown = hair.clone().find(|g| g.grown.is_some()).into_iter().flat_map(|g| std::iter::repeat_n(g, OWN_HAIR));
     let hair = hair.chain(grown).map(|g| wardrobe::shared_hair_size(&lib.bodies[body], look, g));
@@ -119,12 +119,20 @@ pub(crate) fn room(lib: &CharacterLibrary, body: usize) -> (usize, usize) {
     (v, i + whole * SHOWN_BODIES)
 }
 
+/// The garment whose points are kept for `g`, and which of them is its first: the outfit it is half of, or itself.
+fn whole_of(look: &humanity_animation::LookLibrary, g: usize) -> (usize, u32) {
+    look.garments[g].half_of.unwrap_or((g, 0))
+}
+
 /// Sew an outfit and every garment in it.
 pub(crate) fn sew(lib: &CharacterLibrary, body: usize, garments: &[usize]) -> Option<Sewn> {
     let b = &lib.bodies[body];
     let (look, base) = (lib.look.as_ref()?, b.base.as_ref()?);
     let outfit = wardrobe::outfit(b, base, look, &lib.humanoid, garments);
-    let sewn = outfit.worn.iter().filter_map(|&(g, _)| Some((g, wardrobe::shared_garment(b, base, look, &lib.humanoid, g)?))).collect();
+    let mut whole: Vec<usize> = outfit.worn.iter().map(|&(g, _)| whole_of(look, g).0).collect();
+    whole.sort_unstable();
+    whole.dedup();
+    let sewn = whole.into_iter().filter_map(|g| Some((g, wardrobe::shared_garment(b, base, look, &lib.humanoid, g)?))).collect();
     Some((outfit, sewn))
 }
 
@@ -319,12 +327,16 @@ impl OfBody {
             first += prim.vertices.len() as u32;
         }
         for (g, shows) in outfit.worn.iter().filter(|(_, shows)| !shows.is_empty()) {
-            let data = &lib.look.as_ref()?.garments[*g].data;
+            let look = lib.look.as_ref()?;
+            let data = &look.garments[*g].data;
+            let (whole, first) = whole_of(look, *g);
+            let (base, all) = *self.garments.get(&whole)?;
+            let points = (base + first, if whole == *g { all } else { data.drawn.len() as u32 });
             let below: std::collections::HashSet<u32> = data.indices[data.legs_from..].iter().copied().collect();
             let (legs, top): (Vec<&[u32]>, Vec<&[u32]>) = shows.chunks_exact(3).partition(|t| below.contains(&t[0]));
             for (piece, shows) in [(Piece::Garment(*g), top), (Piece::Legs(*g), legs)] {
                 if !shows.is_empty() {
-                    pieces.push((piece, region(Some(*self.garments.get(g)?), shows.concat())?));
+                    pieces.push((piece, region(Some(points), shows.concat())?));
                 }
             }
         }
