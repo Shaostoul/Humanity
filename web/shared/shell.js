@@ -2566,6 +2566,14 @@
     NAV_COLUMNS[r.corner] = { el: col, links: links, more: more, chapters: !more.hidden, show: show };
     return col;
   }
+  // A key as a person calls it, from the browser's codes ("Alt+KeyC" is "Alt + C", "Shift+Slash" "?"): the help panel's and
+  // Settings' (issue 213).
+  var KEY_SIGNS = { Slash: '/', Backslash: '\\', Comma: ',', Period: '.', Minus: '-', Equal: '=', Semicolon: ';', Quote: "'", Backquote: '`', BracketLeft: '[', BracketRight: ']' };
+  function hosKeyName(combo) {
+    if (combo === 'Shift+Slash') return '?';
+    return String(combo).split('+').map(function (k) { return KEY_SIGNS[k] || k.replace(/^(?:Key|Digit)(?=.$)/, '').replace(/^Control$/, 'Ctrl'); }).join(' + ');
+  }
+  window.hosKeyName = hosKeyName;
   // Show every button's name, or take the names away (web/shared/every-name.js, loaded on the first press).
   function navEveryName() {
     if (window.HosEveryName) { window.HosEveryName.toggle(); return; }
@@ -4443,14 +4451,6 @@
     }
 
     // "Ctrl+KeyK" is the capture format Settings writes. Humans read "Ctrl + K".
-    function prettyCombo(combo) {
-      return String(combo)
-        .replace(/^Shift\+Slash$/, '?')
-        .replace(/\bKey([A-Z])\b/g, '$1')
-        .replace(/\bDigit(\d)\b/g, '$1')
-        .replace(/\+/g, ' + ');
-    }
-
     // What a shortcut does, by the key Settings names it with, else the registry's English.
     function bindName(bind) {
       var key = 'settings.web.shortcuts.bind.' + bind.id, w = navWord(key);
@@ -4468,7 +4468,7 @@
       keybindGroups.forEach(function (group) {
         (group.binds || []).forEach(function (bind) {
           var combo = stored[bind.id] !== undefined ? stored[bind.id] : bind.default;
-          if (combo) rows.push([prettyCombo(combo), bindName(bind)]);
+          if (combo) rows.push([hosKeyName(combo), bindName(bind)]);
         });
       });
       return rows;

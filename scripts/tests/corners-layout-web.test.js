@@ -378,7 +378,7 @@ test('the question mark shows every name at once, none over another', { skip }, 
       // Its name on it already: the line says what the button does (13.36).
       assert.ok(l && l.says && i.says.startsWith(l.says) && l.at[3] <= i.at[3] + 1, p.who + ': ' + i.name + ' has its line in its own row: ' + JSON.stringify([i.at, l]));
     }
-    for (const n of ['Back', 'Forward', 'Language', 'Notices']) assert.ok(p.seen.some((s) => !s.line && (s.name === n || s.name.startsWith(n + ': '))), p.who + ': ' + n + ' is named');
+    for (const n of ['Back', 'Forward', 'Language', 'Size of everything', 'Unfinished software warning', 'Notices']) assert.ok(p.seen.some((s) => !s.line && (s.name === n || s.name.startsWith(n + ': '))), p.who + ': ' + n + ' is named');
     assert.ok(!p.seen.some((s) => !s.line && (s.name === 'Download' || s.name === 'Chat')), p.who + ': Download and the corner Chat show their own words');
     p.seen.forEach((a, k) => {
       assert.ok(a.at[0] >= 0 && a.at[1] >= 0 && a.at[2] <= p.wide + 0.5 && a.at[3] <= p.high, p.who + ': ' + a.name + ' is in the window');
@@ -416,7 +416,10 @@ test('a name several buttons have shows once, and none hides the rooms', { skip 
     });
     const bells = [...document.querySelectorAll('.srv-chan .row-mute')].filter((e) => getComputedStyle(e).opacity === '1').length;
     document.querySelector('.hos-corner-names').click();
-    return { names, words, bells, after: [...document.querySelectorAll('.srv-chan .row-mute')].filter((e) => getComputedStyle(e).opacity === '1').length };
+    // What the header's buttons open at the window's right (issue 223: System's column lay on the fingerprint).
+    const menus = ['identity-menu', 'sound-menu'].map((id) => { const e = document.getElementById(id), was = e.style.display; e.style.display = 'block'; const at = box(e); e.style.display = was; return [id, at]; });
+    const column = Math.min(...[...document.querySelectorAll('.hos-col[data-corner$="right"]')].map((e) => box(e)[0]));
+    return { names, words, bells, menus, column, keys: ['Alt+KeyC', 'Shift+Slash', 'F1', 'Control+Comma'].map(hosKeyName), after: [...document.querySelectorAll('.srv-chan .row-mute')].filter((e) => getComputedStyle(e).opacity === '1').length };
   });
   await browser.cdp('Target.closeTarget', { targetId });
   const said = p.names.map((n) => n.name);
@@ -426,6 +429,8 @@ test('a name several buttons have shows once, and none hides the rooms', { skip 
   const over = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1;
   for (const n of p.names) assert.ok(!p.words.some((w) => over(n.at, w.at)), n.name + ' hides no room: ' + JSON.stringify([n, p.words.find((w) => over(n.at, w.at))]));
   assert.deepEqual([p.bells, p.after], [1, 0], 'the named bell is in sight while its name is');
+  for (const [id, at] of p.menus) assert.ok(at[0] >= 0 && at[2] > at[0] && at[2] <= p.column, id + ' stands clear of the columns: ' + at + ', ' + p.column);
+  assert.deepEqual(p.keys, ['Alt + C', '?', 'F1', 'Ctrl + ,'], 'keys as people call them (issue 213)');
 });
 
 test('one key does one thing: ? the names, F1 the help, one Escape closes', { skip }, async () => {
