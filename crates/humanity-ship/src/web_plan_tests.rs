@@ -77,12 +77,19 @@ fn web_ship_plan() -> serde_json::Value {
             serde_json::json!([what.id(), d2(x[0]), d2(z[0]), d2(x[1]), d2(z[1])])
         })
         .collect();
+    let cargo = crate::ways::cargo::entrance(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), low);
+    let says = |k: Option<usize>| k.map_or_else(|| humanity_core::i18n::t("carts.hall").to_string(), |k| humanity_core::i18n::tf("maps.hall", &[("n", &k)]));
+    let names: Vec<serde_json::Value> = plates
+        .clone()
+        .flat_map(|n| low.names(n, along, cargo).into_iter().map(move |(k, x)| (n, k, x)))
+        .map(|(n, k, x)| serde_json::json!([says(k), d2(x), d2(low.floor.plate(n).middle())]))
+        .collect();
     let mut fire_walls: Vec<[f64; 3]> = Vec::new();
     for (strip, side) in (0..low.strips.len()).flat_map(|s| [(s, crate::ways::lowest::Side::Fore), (s, crate::ways::lowest::Side::Aft)]) {
         let pieces = plates.clone().flat_map(|n| low.wall_pieces(strip, side, n));
         fire_walls.extend(pieces.map(|z| [d2(low.wall_x(strip, side)), d2(z[0]), d2(z[1])]));
     }
-    let lowest = serde_json::json!({ "level": levels[levels::level_at(&levels, low.y as f32 + 0.1).expect("its level")].ordinal, "grounds": grounds, "walls": fire_walls });
+    let lowest = serde_json::json!({ "level": levels[levels::level_at(&levels, low.y as f32 + 0.1).expect("its level")].ordinal, "grounds": grounds, "walls": fire_walls, "names": names });
     serde_json::json!({
         "_generated": "By the app (crates/humanity-ship/src/web_plan_tests.rs, `the_web_ship_plan_is_current`) from the ship generated from data/ship/, data/homes/ and data/rooms.ron. Do not edit by hand: run HUMANITY_WRITE_SHIP_PLAN=1 node scripts/lib-tests.js the_web_ship_plan to write it and ship_find.json again after a change to the ship (it alone, in about two minutes: --crate humanity-ship).",
         "ship": ship.id,

@@ -24202,6 +24202,7 @@ window.HOS_I18N_EN = {
     "controls_planet": "2D map · scroll to zoom · click-drag to pan",
     "controls_ship": "2D plan · drag to move · scroll to zoom",
     "controls_system": "3D camera · drag to turn · scroll to zoom",
+    "hall": "Hall {{n}}",
     "help_system": "Drag to turn · scroll to zoom · click a body for details",
     "layer": {
       "belts": "Belts",

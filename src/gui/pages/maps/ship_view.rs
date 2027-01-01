@@ -310,6 +310,9 @@ pub(super) fn draw_inside(paint: &egui::Painter, theme: &Theme, proj: &MapProjec
             drawn.rooms_named.push(r.display_name.clone());
         }
     }
+    if let Some(low) = state.build.ship_structure.as_ref().and_then(|s| s.lowest.as_ref()) {
+        super::lowest_floor::draw_names(paint, theme, proj, state, &me, low, &level, floor, placer);
+    }
     super::lowest_floor::draw_crates(paint, theme, proj, state, &me, placer);
     if let Some((at, ahead)) = you_at {
         draw_you_here(paint, theme, at, ahead);

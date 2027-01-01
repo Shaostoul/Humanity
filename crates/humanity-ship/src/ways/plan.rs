@@ -1,6 +1,8 @@
 //! THE LOWEST FLOOR AS A MAP SHOWS IT (2027-01-01, docs/design/ship-network.md step 1f): what lies on a plate of it, and its fire walls between their
 //! doors. The app's map (gui/pages/maps/lowest_floor.rs) and the website's (web_plan_tests.rs writes it down for them) both draw this.
 
+use glam::Vec3;
+
 use super::lowest::{Lowest, Side, Under};
 
 /// What a stretch of the floor is.
@@ -35,6 +37,16 @@ impl Lowest {
             _ => {}
         }
         out
+    }
+
+    /// What the halls are called on plate `n` of `x`, and the middle of each across the ship: its number, as its walls say it, or none for the
+    /// cargo hall, which you come into at `cargo`. Nothing under a path.
+    pub fn names(&self, n: i64, x: [f64; 2], cargo: Option<Vec3>) -> Vec<(Option<usize>, f64)> {
+        if !matches!(self.under(n), Under::Cell(_)) {
+            return Vec::new();
+        }
+        let is_cargo = |h: &[f64; 2]| cargo.is_some_and(|c| (h[0]..h[1]).contains(&f64::from(c.x)) && self.floor.nearest(self.floor.plate_at(f64::from(c.z))) == self.floor.nearest(n));
+        self.halls.iter().enumerate().filter(|(_, h)| h[1] > x[0] && h[0] < x[1]).map(|(k, h)| ((!is_cargo(h)).then_some(k + 1), (h[0] + h[1]) * 0.5)).collect()
     }
 
     /// The fire wall on `side` of `strip` on plate `n`, as a map draws it: its pieces round the ring between the doors a person can go through.

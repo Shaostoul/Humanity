@@ -118,7 +118,7 @@
     const low = plan.lowest && plan.lowest.level === ordinal ? plan.lowest : null;
     if (low) {
       for (const [what, x0, z0, x1, z1] of low.grounds) {
-        ctx.globalAlpha = what === 'yard' ? 0.5 : what === 'road' ? 0.25 : 1;
+        ctx.globalAlpha = what === 'yard' ? colours.alpha * 0.5 : what === 'road' ? 0.25 : colours.alpha;
         ctx.fillStyle = what === 'road' ? colours.edge : colours.fill;
         ctx.fillRect(sx(x0), sz(z0), (x1 - x0) * view.scale, (z1 - z0) * view.scale);
       }
@@ -164,6 +164,14 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       const taken = [];
+      const write = (words, x, y) => {
+        ctx.fillStyle = colours.halo;
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(words, x + dx, y + dy);
+        ctx.fillStyle = colours.label;
+        ctx.fillText(words, x, y);
+      };
+      // The halls' numbers on the lowest floor, as their walls say them.
+      for (const [words, x, z] of (low && low.names) || []) write(words, sx(x), sz(z));
       const namedZones = new Set();
       const sorted = rooms.slice().sort((a, b) => (b.max[0] - b.min[0]) * (b.max[1] - b.min[1]) - (a.max[0] - a.min[0]) * (a.max[1] - a.min[1]));
       for (const r of sorted) {
@@ -177,10 +185,7 @@
         const box = [x - w / 2, y - 8, x + w / 2, y + 8];
         if (taken.some((t) => t[0] < box[2] && box[0] < t[2] && t[1] < box[3] && box[1] < t[3])) continue;
         taken.push(box);
-        ctx.fillStyle = colours.halo;
-        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(r.name, x + dx, y + dy);
-        ctx.fillStyle = colours.label;
-        ctx.fillText(r.name, x, y);
+        write(r.name, x, y);
         if (zoneFloor(r)) namedZones.add(r.name);
         named++;
       }

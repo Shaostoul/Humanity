@@ -15,7 +15,7 @@ use crate::gui::state_types::MapSelf;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::label_placer::LabelPlacer;
 use crate::gui::GuiState;
-use humanity_core::i18n::t;
+use humanity_core::i18n::{t, tf};
 
 /// Coarser than this, metres to a pixel, the floor's parts are thinner than a line and it is left out.
 const COARSEST_M: f64 = 2.5;
@@ -64,6 +64,29 @@ pub(super) fn draw(paint: &egui::Painter, theme: &Theme, proj: &MapProjector, me
                         paint.line_segment([p, q], stroke);
                     }
                 }
+            }
+        }
+    }
+}
+
+/// The halls' numbers, as their walls say them, and the cargo hall's name: one on every plate, or close to one a block from farther off.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn draw_names(paint: &egui::Painter, theme: &Theme, proj: &MapProjector, state: &GuiState, me: &MapSelf, low: &Lowest, level: &ShipLevel, floor: f64, placer: &mut LabelPlacer) {
+    let Some(h) = floor_hits(proj, me, floor).filter(|_| is_it(low, level)) else { return };
+    let m_per_px = (h[1] - h[0]).length() / f64::from(proj.rect.width().max(1.0));
+    if m_per_px > COARSEST_M * 0.5 {
+        return;
+    }
+    let (x0, x1) = h.iter().fold((f64::MAX, f64::MIN), |a, p| (a.0.min(p.x), a.1.max(p.x)));
+    let (z0, z1) = h.iter().fold((f64::MAX, f64::MIN), |a, p| (a.0.min(p.z), a.1.max(p.z)));
+    let cargo = state.tools.maps.find.list.iter().find(|f| f.id == "hall:cargo").map(|f| f.at);
+    for n in (low.floor.plate_at(z0)..=low.floor.plate_at(z1)).filter(|n| m_per_px < WALLS_M || n.rem_euclid(low.floor.per()) == low.floor.per() - 1) {
+        for (number, x) in low.names(n, [x0, x1], cargo) {
+            let Some((p, _)) = proj.project(me.place_to_world(DVec3::new(x, floor, low.floor.plate(n).middle()))) else { continue };
+            let words = number.map_or_else(|| t("carts.hall").to_string(), |k| tf("maps.hall", &[("n", &k)]));
+            let size = paint.layout_no_wrap(words.clone(), egui::FontId::proportional(theme.map_label_size), theme.map_label()).size();
+            if let Some(spot) = placer.place([Rect::from_center_size(p, size)]) {
+                paint_with_halo(paint, theme, spot.min, words, theme.map_label_size, theme.map_label());
             }
         }
     }
