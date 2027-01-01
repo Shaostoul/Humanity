@@ -80,7 +80,7 @@ kitchen, 7 on the square, 6 under the deck and 4 far outside the ship, where the
 before the lawns in every picture: which homes stand as themselves, for which the names of all the ring's plots were read. Since that day only the
 nearest plots' names are (`ShipStructure::standing_from`), and it has a row of its own, `cpu.standing.which`.
 
-**Asking the running game itself** (2027-01-01): `node scripts/where-time-goes.js` looks at the main thread's stack a hundred times a second
+**Asking the running game itself** (2027-01-01): `node scripts/where-time-goes.js` looks at the main thread's stack (or a helper's, `--thread "helper 0"`) a hundred times a second
 and adds up in which functions it was, whether anybody timed them or not. A release built with `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only`
 names every function; an ordinary one names many of them, and the rest by where they start.
 
@@ -89,6 +89,13 @@ names every function; an ordinary one names many of them, and the rest by where 
 NOT part of `cpu.span.world_passes`; `cpu.screen_ui` is inside `cpu.span.screens`; `cpu.patch_build` is
 inside `cpu.span.sky_bodies`; `cpu.film_blur` is inside `cpu.transparent`; every `cpu.system.*` is inside
 `cpu.systems`, inside `cpu.span.ecs`. Only the `cpu.span.*` numbers add up to the frame.
+
+**Like things are one draw, and no thing has a binding to itself** (2027-01-01, written, not seen or measured in the game yet; `renderer/scene_share.rs`): the
+scene's things, 2,300 to 2,700 a picture aboard and nearly all of them twice with their depth first, each had a binding and a draw of their own, and writing
+those down and finishing them is most of the main thread's two dearest rows (the scene 7 to 10 ms, handing in 7 to 10). Now the numbers of 64 things are bound
+at once and each draw's instance says which are its own (`row_told`, 00-bindings-vertex.wgsl); neighbours with the same mesh and material go as one draw.
+What has a binding to itself, every other pass, is drawn as before. It is the first half of step 5: one buffer of objects, asked by number. The twin is the showcase
+`{"one_by_one":"1"}`; `{"by_kind":"1","triangles":"1"}` says in the log how many things became how many draws.
 
 ## The steps, in their order
 

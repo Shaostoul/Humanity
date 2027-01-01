@@ -968,9 +968,9 @@ pub struct Renderer {
     /// multi-draw needs since wgpu 27) with INDIRECT_FIRST_INSTANCE granted (increment 2): true =
     /// the celestial batch is one indirect submit.
     pub patch_indirect: bool,
-    /// One INSTANCE_STRIDE of zeros bound at vertex slot 1 for every CLASSIC
-    /// draw (the pipelines declare the per-instance attributes; non-batched
-    /// draws read element 0 = zeros, which the classic accessors ignore).
+    /// Bound at vertex slot 1 for every CLASSIC draw (the pipelines declare the
+    /// per-instance attributes): `copies::rows`. A draw with a binding to
+    /// itself reads element 0, all zeros; the scene's things each read their row.
     dummy_instance_buf: wgpu::Buffer,
     /// ── Near-field grass strands (v0.1091) ──
     /// ONE shared unit-height tiller mesh, drawn once per visible tiller
@@ -1453,17 +1453,15 @@ impl Renderer {
         let uniform_align = 256_u64; // minimum uniform buffer offset alignment
         let object_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Object Uniform Buffer (Dynamic)"),
-            size: uniform_align * MAX_OBJECTS as u64,
+            size: uniform_align * MAX_OBJECTS as u64 + pipeline::OBJECT_WINDOW,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
             mapped_at_creation: false,
         });
 
-        // Zero per-instance data for classic draws (vertex slot 1; see the
-        // dummy_instance_buf field doc). Must be a whole INSTANCE_STRIDE or
-        // the layout's location-6 attribute reads past the buffer.
+        // Per-instance data for classic draws (vertex slot 1; see the dummy_instance_buf field doc).
         let dummy_instance_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Dummy Instance Data"),
-            contents: &[0u8; mesh::INSTANCE_STRIDE as usize],
+            contents: bytemuck::cast_slice(&copies::rows()),
             usage: wgpu::BufferUsages::VERTEX,
         });
 
@@ -1475,7 +1473,7 @@ impl Renderer {
                 resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
                     buffer: &object_buffer,
                     offset: 0,
-                    size: wgpu::BufferSize::new(std::mem::size_of::<ObjectUniforms>() as u64),
+                    size: wgpu::BufferSize::new(pipeline::OBJECT_WINDOW),
                 }),
             }],
         });

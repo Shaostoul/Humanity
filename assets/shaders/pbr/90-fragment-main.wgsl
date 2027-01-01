@@ -3491,6 +3491,7 @@ fn fs_shadow(in: VertexOutput) {
     // discard or type branch - so the textureSampleGrad calls below are legal
     // where they sit.
     g_inst_data = in.inst_data;
+    row_told(in.inst_data.x);
     let uv_dx = dpdx(in.uv);
     let uv_dy = dpdy(in.uv);
 

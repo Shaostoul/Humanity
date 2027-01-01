@@ -95,6 +95,23 @@ pub(crate) fn set_by_kind(on: bool) {
     BY_KIND.store(on, Ordering::Relaxed);
 }
 
+/// For measuring: whether every thing is a draw of its own with a binding of its own, as before 2027-01-01 (the showcase's `one_by_one`).
+/// The picture is the same.
+static ONE_BY_ONE: AtomicBool = AtomicBool::new(false);
+
+#[cfg(feature = "native")]
+pub(crate) fn set_one_by_one(on: bool) {
+    ONE_BY_ONE.store(on, Ordering::Relaxed);
+}
+
+/// How many of these, from the first on, go to the card as one draw: what is alike in every way, its numbers one after another in the
+/// object buffer and bound at once with the first one's (`pipeline::OBJECT_ROWS`). Each comes with what it is and its place there.
+fn together<K: PartialEq>(mut things: impl Iterator<Item = (K, u32)>) -> u32 {
+    let Some((what, first)) = things.next() else { return 0 };
+    let bound = first + 1..(first / pipeline::OBJECT_ROWS + 1) * pipeline::OBJECT_ROWS;
+    1 + things.zip(bound).take_while(|((w, slot), next)| *w == what && slot == next).count() as u32
+}
+
 /// The kinds in the order they are drawn, near and large ones first; the copies and the bodies come by themselves.
 const KINDS: [&str; 7] = ["gpu.kind_ship", "gpu.kind_models", "gpu.kind_plain", "gpu.kind_people", "gpu.kind_leaves", "gpu.kind_lawns", "gpu.kind_ground"];
 
@@ -122,7 +139,7 @@ pub(super) struct Thing<'a> {
 pub(super) struct Shared<'a> {
     camera: &'a wgpu::BindGroup,
     objects: &'a wgpu::BindGroup,
-    /// Slot 1 for a thing that is no copy: one instance of nothing.
+    /// Slot 1 for a thing that is no copy: an instance for each row of things bound at once (`copies::rows`).
     still: &'a wgpu::Buffer,
 }
 
@@ -140,15 +157,27 @@ impl Shared<'_> {
 
     /// The same, all through one pipeline where one is given.
     fn draw_with(&self, pass: &mut wgpu::RenderPass<'_>, things: &[Thing<'_>], one: Option<&wgpu::RenderPipeline>) {
-        let (mut kind, mut material, mut mesh) = (None, usize::MAX, usize::MAX);
-        for t in things {
+        let (mut kind, mut material, mut mesh, mut bound) = (None, usize::MAX, usize::MAX, u32::MAX);
+        let alone = ONE_BY_ONE.load(Ordering::Relaxed);
+        let mut at = 0;
+        while let Some(t) = things.get(at) {
+            let (from, row, many) = if alone {
+                (t.slot, 0, 1)
+            } else {
+                let row = t.slot % pipeline::OBJECT_ROWS;
+                (t.slot - row, row, together(things[at..].iter().map(|t| ((t.kind, t.material, t.mesh), t.slot))))
+            };
+            at += many as usize;
             if kind != Some(t.kind) {
                 kind = Some(t.kind);
                 pass.set_pipeline(one.unwrap_or(t.pipeline));
                 pass.set_vertex_buffer(1, self.still.slice(..));
-                material = usize::MAX;
+                (material, bound) = (usize::MAX, u32::MAX);
             }
-            pass.set_bind_group(1, self.objects, &[256 * t.slot]);
+            if bound != from {
+                bound = from;
+                pass.set_bind_group(1, self.objects, &[pipeline::OBJECT_STEP as u32 * from]);
+            }
             // Things that stand together in the list often share a material (3,000 patches of ground one, v0.891) or a mesh.
             if material != t.material {
                 material = t.material;
@@ -160,7 +189,7 @@ impl Shared<'_> {
                 t.shape.bind_vertices(pass);
                 pass.set_index_buffer(t.shape.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
             }
-            pass.draw_indexed(t.shape.indices(), t.shape.base_vertex, 0..1);
+            pass.draw_indexed(t.shape.indices(), t.shape.base_vertex, row..row + many);
         }
     }
 }
@@ -273,7 +302,7 @@ impl Renderer {
     /// leaves; a garden bed is a planter beside its plant), so the pipeline would change hundreds of times a picture. Solid
     /// things with a depth test give the same picture in any order, so which class comes first is a matter of cost alone.
     ///
-    /// The objects' numbers must be in the object buffer, object `i` at `256 * i` (`upload_object_uniforms`).
+    /// The objects' numbers must be in the object buffer, object `i` at `OBJECT_STEP * i` (`upload_object_uniforms`).
     ///
     /// A shell, cloud or water material in an opaque list is a caller's mistake: a debug build stops here and names the place
     /// (`site`), a release build draws it last through the surface pipeline (`opaque_for` falls back), which has no branch for
@@ -383,13 +412,18 @@ impl Renderer {
         }
         let mut most: Vec<_> = of.iter().map(|(what, n)| (*n, *what)).collect();
         most.sort_by(|a, b| b.cmp(a));
+        let (mut at, mut draws) = (0, 0);
+        while at < things.len() {
+            at += together(things[at..].iter().map(|t| ((t.kind, t.material, t.mesh), t.slot))) as usize;
+            draws += 1;
+        }
         let changes = |same: fn(&Thing<'_>, &Thing<'_>) -> bool| things.windows(2).filter(|w| !same(&w[0], &w[1])).count() + 1;
         let most: Vec<String> = most.iter().take(25).map(|(n, (class, mesh, material))| {
             let of = self.materials.get(*material).map_or(0.0, |m| m.material_type);
             format!("{n} x mesh {mesh} ({:.1} m) in {material} (type {of}, class {class})", self.meshes.get(*mesh).map_or(0.0, |m| m.bounds[3]))
         }).collect();
         format!(
-            "{} things, {} different; one after another the mesh changes {} times, the material {}; most: {}",
+            "{} things in {draws} draws, {} different; one after another the mesh changes {} times, the material {}; most: {}",
             things.len(), of.len(), changes(|a, b| a.mesh == b.mesh), changes(|a, b| a.material == b.material), most.join(", ")
         )
     }
@@ -634,6 +668,59 @@ mod tests {
             assert!(!goes_first(NONE_FIRST, true, radius) && !goes_first(SOLID_ALONE, true, radius) && goes_first(ALL_FIRST, true, radius));
             assert_eq!(goes_first(LARGE_FIRST, true, radius), !(radius < 1.0), "{radius} m");
         }
+    }
+
+    /// WHAT IS ALIKE AND SIDE BY SIDE IS ONE DRAW, AND NOTHING ELSE IS: every thing of a long mixed row is drawn once, with its own
+    /// numbers, and a draw ends only where the next thing is another, or its numbers are not the next ones, or are not bound with these.
+    #[test]
+    fn what_is_alike_goes_to_the_card_together() {
+        let rows = pipeline::OBJECT_ROWS;
+        let mut seed = 20_270_101u32;
+        let mut dice = |n: u32| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (seed >> 16) % n
+        };
+        let mut slot = 0;
+        let mut things: Vec<(u32, u32)> = Vec::new();
+        for _ in 0..400 {
+            let (what, many) = (dice(5), 1 + dice(150));
+            for _ in 0..many {
+                things.push((what, slot));
+                slot += 1;
+            }
+            // Something that is not drawn in this pass lies between them in the buffer.
+            slot += u32::from(dice(3) == 0);
+        }
+        let (mut at, mut draws) = (0, 0);
+        while at < things.len() {
+            let many = together(things[at..].iter().copied()) as usize;
+            let (what, first) = things[at];
+            // The vertex step takes the number `first % rows + n` of those bound from `first - first % rows` on.
+            assert!(things[at..at + many].iter().enumerate().all(|(n, t)| *t == (what, first + n as u32)) && first % rows + many as u32 <= rows, "the draw at {at}");
+            let next = things.get(at + many);
+            assert!(next.is_none_or(|n| n.0 != what || n.1 != first + many as u32 || n.1 % rows == 0), "the draw at {at} ends too early");
+            (at, draws) = (at + many, draws + 1);
+        }
+        assert_eq!(at, things.len());
+        assert!(draws * 20 < things.len(), "{draws} draws for {} things", things.len());
+        assert_eq!(together(std::iter::empty::<(u8, u32)>()), 0);
+    }
+
+    /// The shader and the processor mean the same things' numbers: as many bound at once, each instance tells its own row (`row_told`),
+    /// the first is nought all through, and the weakest card lets a shader see them all.
+    #[test]
+    fn a_things_row_is_the_same_to_the_card() {
+        let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl"));
+        assert!(shader.contains(&format!("const OBJECT_ROWS: u32 = {}u;", pipeline::OBJECT_ROWS)));
+        assert!(shader.contains("fn row_told(x: f32) { g_row = select(0u, u32(0.5 - x), x < -0.5); }"));
+        for (row, told) in copies::rows().into_iter().enumerate() {
+            let x = told.tint[3];
+            assert_eq!(if x < -0.5 { (0.5 - x) as usize } else { 0 }, row);
+            assert_eq!(told, copies::CopyInstance { tint: [0.0, 0.0, 0.0, x], ..Default::default() });
+        }
+        assert_eq!(bytemuck::bytes_of(&copies::rows()[0]), [0u8; mesh::INSTANCE_STRIDE as usize]);
+        assert!(std::mem::size_of::<ObjectUniforms>() as u64 <= pipeline::OBJECT_STEP);
+        assert!(pipeline::OBJECT_WINDOW <= u64::from(wgpu::Limits::downlevel_webgl2_defaults().max_uniform_buffer_binding_size));
     }
 
     /// What everyone plays with leaves out what is hidden before it is lit.

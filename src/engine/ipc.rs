@@ -2030,6 +2030,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("by_kind") {
         crate::renderer::scene_share::set_by_kind(t.trim() == "1");
     }
+    // MEASURING ONLY: {"one_by_one":"0"|"1"} (renderer/scene_share.rs).
+    if let Some(t) = grab("one_by_one") {
+        crate::renderer::scene_share::set_one_by_one(t.trim() == "1");
+    }
     // MEASURING ONLY: {"nearest":"0"|"1"|"2"} (renderer/scene_share.rs).
     if let Some(t) = grab("nearest") {
         crate::renderer::scene_share::set_nearest(t.trim().parse().unwrap_or(0));

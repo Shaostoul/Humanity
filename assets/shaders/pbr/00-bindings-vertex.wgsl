@@ -154,7 +154,11 @@ struct ObjectUniforms {
     normal_matrix: mat4x4<f32>,
     // Last frame's model matrix in this frame's render space (the motion target, renderer/taa.rs).
     prev_model: mat4x4<f32>,
+    // Up to the 256 bytes from one thing's numbers to the next one's.
+    rest: mat4x4<f32>,
 };
+// How many things' numbers are bound at once (pipeline::OBJECT_ROWS).
+const OBJECT_ROWS: u32 = 64u;
 
 struct MaterialUniforms {
     base_color: vec4<f32>,
@@ -511,7 +515,7 @@ const TILE_COLS: u32 = 16u;
 const TILE_ROWS: u32 = 9u;
 const TILE_CAP: u32 = 64u;
 // BEGIN OBJECT-SOURCE. Everything between these markers is the CLASSIC
-// per-draw object plumbing (one uniform slot per draw, dynamic offset).
+// object plumbing (one uniform slot per thing, dynamic offset).
 // The terrain-batch pipeline compiles a SECOND module where
 // shader_loader::batched_variant_of() replaces this whole block with a
 // version that rebuilds the model matrix from the per-INSTANCE vertex
@@ -521,23 +525,29 @@ const TILE_CAP: u32 = 64u;
 // and multi_draw_indexed_indirect, because instance-rate ATTRIBUTE fetch
 // respects first_instance everywhere (unlike the instance_index builtin,
 // which this DX12 adapter reports broken for indirect draws). Shared code
-// must therefore NEVER touch `object.` directly: go through obj_model() /
+// must therefore NEVER touch `objects` directly: go through obj_model() /
 // obj_normal_matrix() / obj_lod_fade(), which both variants define.
 // g_inst_data is set at the top of vs_main (the attribute) and of every
 // fragment entry (flat varying, in frag_prologue and in fs_shadow) so the
 // accessors work identically in both stages; the
 // classic variant ignores it (classic draws bind a 16-byte zero dummy at
 // slot 1).
-@group(1) @binding(0) var<uniform> object: ObjectUniforms;
+// OBJECT_ROWS slots are bound at once, from the dynamic offset on, and a draw's instance says which of them is its own: none said, the
+// first, as where every draw has an offset to itself. So the scene's things need no binding each, and those that are alike and lie one
+// after another are one draw (renderer/scene_share.rs, 2027-01-01).
+@group(1) @binding(0) var<uniform> objects: array<ObjectUniforms, OBJECT_ROWS>;
 var<private> g_inst_data: vec4<f32> = vec4<f32>(0.0);
-fn obj_model() -> mat4x4<f32> { return object.model; }
-fn obj_normal_matrix() -> mat4x4<f32> { return object.normal_matrix; }
-fn obj_prev_model() -> mat4x4<f32> { return object.prev_model; }
+var<private> g_row: u32 = 0u;
+// The row as a vertex's or a fragment's own numbers carry it: below nought, where a copy or a tuft has what is its own.
+fn row_told(x: f32) { g_row = select(0u, u32(0.5 - x), x < -0.5); }
+fn obj_model() -> mat4x4<f32> { return objects[g_row].model; }
+fn obj_normal_matrix() -> mat4x4<f32> { return objects[g_row].normal_matrix; }
+fn obj_prev_model() -> mat4x4<f32> { return objects[g_row].prev_model; }
 // (A copy of a mesh drawn many times, renderer/copies.rs, rides an object slot whose fade is 0 and
 // brings its own; every other draw's per-instance fade is the zero dummy's.)
-fn obj_lod_fade() -> f32 { return object.model[0].w + g_inst_data.w; }
+fn obj_lod_fade() -> f32 { return objects[g_row].model[0].w + g_inst_data.w; }
 // One number the mesh tells its draws (mesh::Mesh::told): how a patch of the sea meets its neighbours.
-fn obj_told() -> f32 { return object.model[1].w; }
+fn obj_told() -> f32 { return objects[g_row].model[1].w; }
 // END OBJECT-SOURCE
 @group(2) @binding(0) var<uniform> material: MaterialUniforms;
 // Per-pixel planet albedo imagery (v0.811): an equirectangular sRGB texture
@@ -2034,6 +2044,7 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     }
     // One of many copies of a mesh (renderer/copies.rs): turned and placed by its own instance.
     let is_copy = !is_grass && vertex.inst_grass.w > 0.5;
+    if (!is_grass) { row_told(vertex.inst_grass.w); }
     if (is_copy) {
         let q = vertex.inst_up_scale;
         let q2 = q.xyz * 2.0;
@@ -2315,7 +2326,8 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         out.inst_data = vec4<f32>(vertex.inst_grass.xyz, vertex.inst_pos_fade.w);
     } else {
         out.inst_data = vertex.inst_pos_fade;
-        // A pane of glass says which room it stands in (85-room-gi.wgsl `pane_room`, read in frag_tail); x stays 0,
+        if (g_row > 0u) { out.inst_data.x = -f32(g_row); }
+        // A pane of glass says which room it stands in (85-room-gi.wgsl `pane_room`, read in frag_tail); x is never over 0,
         // by which the fragment knows it is no copy.
         if (HAS_ROOM_GI && abs(material.params.z - 1.0) < 0.5 && material.base_color.a < 0.999) {
             out.inst_data.y = pane_room(world_pos.xyz);

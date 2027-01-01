@@ -104,6 +104,7 @@ fn frag_setup(in: VertexOutput) -> FragSetup {
     // zero for classic draws, the batched patch's translation + fade for
     // terrain-batch draws).
     g_inst_data = in.inst_data;
+    row_told(in.inst_data.x);
     // Whose light falls here: the ship's own or the Sun's.
     stand_at(in.world_position);
     // Screen-space derivatives of the world position, taken FIRST - before
