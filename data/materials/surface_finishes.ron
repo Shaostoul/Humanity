@@ -82,5 +82,5 @@
         "eye": Eye( ball: 15.4, iris: 5.2, cornea: 7.83, bends: 1.336, pupil: (2.0, 7.0), white: (0.66, 0.61, 0.57), spreads: (0.9, 0.45, 0.35), tears: 0.06 ),
     },
     // What people's clothes are made of, by the kind of thing, and by its id where one is different.
-    garments: { "Clothes": "cotton", "Hat": "felt", "Shoes": "leather", "Gloves": "leather", "Suit": "knit", "suit_helmet": "helmet", "suit_gloves": "helmet", "suit_boots": "helmet" },
+    garments: { "Clothes": "cotton", "Hat": "felt", "Shoes": "leather", "Gloves": "leather", "Suit": "knit", "suit_helmet": "helmet", "suit_gloves": "helmet", "suit_boots": "helmet", "work_gloves": "helmet", "work_boots": "helmet", "cap": "helmet", "hard_hat": "helmet", "wool_hat": "helmet", "Pack": "helmet", "lab_coat": "helmet", "wool_sweater": "helmet", "pleated_skirt": "helmet" },
 )

@@ -9,6 +9,7 @@
     ease_mm: 8,      // how far it stands off the body and the trousers under it
     closes: 0.22,    // how fast it may draw in toward the waist as it hangs: metres of width a metre down
     stitched_cm: 2.2, // the sewn edge at the end of the made shirt: it moves down to the new end
+    falls: 0.8,      // under and between a large chest: how fast a shirt may run back to the body, metres a metre (sport tops and swimwear cling)
 
     // Outfits that also come as they were made, short: a second id for the same clothes. (Its row in
     // data/cosmetics/cosmetics.csv is what a person picks.)

@@ -154,6 +154,14 @@ page. What can't be undone asks first and says what is lost. The website's page 
   table and its "Server master" row, of typing somebody's name into a box to mute or ban them, of Restore drill in the app
   (now "Try whether it works"), of "Change where the copies go" (now "Where the second copy is kept") or of Services
   (now Helper programs, for experts, under Health).
+### 2027-01-01, people stand on a better body, and adults can wear swimwear (branch claude/better-body)
+What a person sees: woman and man have smoother, truer shapes at every slider (Meta's MHR, Apache 2.0, carried onto MakeHuman's points,
+so sliders, clothes and hair fit as before). The space suit lies smooth. Adults can wear a swimsuit or swim shorts in place of the suit.
+Shirts, coat and jumper lie better over a large chest, and trousers no longer come through them. Out of date: `docs/FEATURES.md`, the
+paragraph "The bodies are MakeHuman's (CC0)" (and the heights in it); `docs/user/creating/characters.md`, the lines on the sliders, on the
+suit under the clothes, on the files of our own (add `swimwear.ron`) and on `clothes`. Right already: `docs/design/bodies-from-bones.md`,
+the finding and the notices.
+
 ### 2027-01-01, room for many people behind one address (branch local/three)
 - Server Settings, Flood defense has a new switch, "Room for many people behind one address", off as shipped: for a server whose people sit
   in one school or behind one phone company. On: 150 connections at once from an address and then 5 a second (60 and 2 without it), and 20
@@ -186,7 +194,7 @@ page. What can't be undone asks first and says what is lost. The website's page 
   keeps the list by itself. For any guide that says the phone app shows "not published yet".
 
 ### 2026-12-31, ask to be let in (branch claude/ask-in)
-- Whoever is not verified no longer has to write in a channel to get into the shared world: on the Game page, in the app and on the website, they say
+- Whoever is not verified no longer has to write in a channel to get into the shared world: on the Avatar page, in the app and on the website, they say
   where they found the server and press "Ask to be let in". The owner and admins read it in Server Settings > The line for the shared world and press "Mark
   verified"; the person is told at once. For docs/user/getting-started.md (joining the shared world), the admin guides on verifying members,
   data/help on the shared world, and the entry of 2026-12-28 below, whose "reads whom to write to in the chat" is out of date.

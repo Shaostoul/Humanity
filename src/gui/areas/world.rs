@@ -364,6 +364,8 @@ pub struct WorldArea {
     pub homes_reach: Option<humanity_ship::plot_copies::Reach>,
     /// How many heads stand close enough for single hairs, and their triangles, for Settings > Graphics to say.
     pub single_hairs: (u32, u32),
+    /// The most points finer skin adds to one person at a smoothness of 1 (data/characters/finer.ron), for Settings > Graphics to say.
+    pub skin_points: usize,
     /// A showcase pin over drums.ron's world ship (`zone_view_ship`): a rig's vantage per size.
     pub zone_view_ship: Option<String>,
     /// F11 live weather panel (v0.1050). Permanent operator tooling: the
@@ -564,6 +566,7 @@ impl Default for WorldArea {
             ship_stands_ask: None,
             homes_reach: None,
             single_hairs: (0, 0),
+            skin_points: 0,
             zone_view_ship: None,
             show_weather_panel: false,
             astral: Default::default(),

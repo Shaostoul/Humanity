@@ -347,6 +347,36 @@ mod tests {
         assert!(not > 0.01, "a tram nobody told the cloth of moves it {:.1} mm: this test sees nothing", not * 1000.0);
     }
 
+    /// A HEM TRAILS A WALK (2026-12-31; as hair does, `hair_moves`): a few centimetres behind somebody who walks and further behind one
+    /// who runs, as far at 20 frames a second as at 60; and it hangs as it was made again once that one stands.
+    #[test]
+    fn a_hem_trails_a_walk() {
+        let (_, rig) = bell();
+        let hem: Vec<usize> = (0..rig.points.len()).filter(|&k| rig.points[k].at.y < 0.6).collect();
+        assert!(hem.len() > 8, "{} points at the hem", hem.len());
+        let behind = |speed: f32, fps: u32| -> [f32; 2] {
+            let (mut s, dt) = (ClothState::default(), 1.0 / fps as f32);
+            let at = |i: u32| Mat4::from_translation(Vec3::new(0.0, 0.02 * (i as f32 * dt * 4.0 * std::f32::consts::PI).sin(), speed * i as f32 * dt));
+            let mut mean = 0.0;
+            for i in 0..4 * fps {
+                s.step(&rig, &def(), 1, &at(i), &[Mat4::IDENTITY], dt);
+                if i >= 2 * fps {
+                    mean -= hem.iter().map(|&k| s.off[k].z).sum::<f32>() / (hem.len() as u32 * 2 * fps) as f32;
+                }
+            }
+            (0..3 * fps).for_each(|_| s.step(&rig, &def(), 1, &at(4 * fps - 1), &[Mat4::IDENTITY], dt));
+            [mean, s.off.iter().map(|o| o.length()).fold(0.0, f32::max)]
+        };
+        for (speed, least, most) in [(1.4, 0.01, 0.08), (5.0, 0.03, 0.17)] {
+            let (slow, fast) = (behind(speed, 20), behind(speed, 60));
+            eprintln!("at {speed} m/s the hem is {:.1} cm behind at 20 frames a second, {:.1} at 60; {:.1} and {:.1} from rest after it", slow[0] * 100.0, fast[0] * 100.0, slow[1] * 100.0, fast[1] * 100.0);
+            for [mean, after] in [slow, fast] {
+                assert!((least..most).contains(&mean) && after < 0.01, "at {speed} m/s {mean} m behind, {after} m from rest after it");
+            }
+            assert!((slow[0] - fast[0]).abs() < 0.3 * fast[0], "{slow:?} {fast:?}");
+        }
+    }
+
     /// CLOTH AT REST HANGS AS IT WAS MADE, wherever the body has gone, and its tight end stays on the body's own joint.
     #[test]
     fn cloth_at_rest_hangs_as_it_was_made() {

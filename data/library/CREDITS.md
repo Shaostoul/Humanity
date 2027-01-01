@@ -123,6 +123,11 @@ listed here for a kindness they did not ask credit for.
   detail targets and its system asset pack's clothes, shoes, hats, hair, brows and lashes
   with their textures, CC0 too, converted by `scripts/gen-makehuman-look.js` (the sources and
   hashes in `assets/models/characters/makehuman/LOOK-SOURCE.md`).
+- **MHR, Momentum Human Rig** (https://github.com/facebookresearch/MHR) - the shape of the female and
+  male bodies, Copyright (c) Meta Platforms, Inc. and affiliates, Apache License 2.0. Changed by
+  HumanityOS: our own body's points were moved onto its surface (release v1.2.2; the changes in
+  `assets/models/characters/makehuman/MHR-SOURCE.md`, the licence text beside it). Not public domain. Meta does
+  not endorse HumanityOS. Thank you for publishing it openly.
 - **Quaternius** (https://quaternius.com) - the Universal Animation Library's CC0
   clips people walk, jog, sprint, stand, crouch, jump and sit with (downloaded
   2026-11-09, zip SHA-256 `cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724`),

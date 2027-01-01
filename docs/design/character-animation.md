@@ -10,7 +10,10 @@ design. Every question in section 12 is decided.
 
 **Gathering speed (2026-12-28).** Aboard, a body no longer goes at full speed in the frame the key goes down: it gathers it
 over `walk_gathers_s` and stops over `walk_stops_s` (data/game.csv; `gathered` in src/renderer/camera.rs), and the gaits
-follow the speed. Not yet: clips for starting and stopping, a lean into them, and the walk on a planet.
+follow the speed. The walk on a planet does the same since 2026-12-31 (`on_foot`, src/engine/frame_planet_walk.rs). Not yet: clips for starting and stopping.
+And a body leans into it (2026-12-31, not seen in the game yet): the trunk 6 degrees forward in a start to a walk and back in a stop, 9 at
+most in a run, and into the curve it walks, with the eyes level (`crates/humanity-animation/src/lean.rs`; `lean` in
+data/characters/locomotion.ron). Everybody does, the crew and the other players too; nobody's own view moves.
 
 **Code:** the pure part (skeletons, poses, clips, the state machine, the feet, the interactions, a
 person's own mesh) is the crate `crates/humanity-animation/`; its card,

@@ -79,6 +79,8 @@ pub struct BuildArea {
     /// Character-select showroom (v0.441): when active, the home is hidden and the avatar is
     /// previewed against a backdrop with an orbit camera + the customization panel.
     pub showroom_active: bool,
+    /// When "Turn round" was last pressed there (`engine::showroom_stage::facing`).
+    pub showroom_turned: Option<std::time::Instant>,
     /// Construction EDITOR (v0.455): when active, a panel lets the player set each room's
     /// per-wall kind + the uniform height and rebuild the home live. Toggled with B in-world.
     pub construction_active: bool,
@@ -381,6 +383,7 @@ impl Default for BuildArea {
             build_status: String::new(),
             machine_day_energy: Default::default(),
             showroom_active: false,
+            showroom_turned: None,
             construction_active: false,
             conduit_from: String::new(),
             conduit_to: String::new(),
