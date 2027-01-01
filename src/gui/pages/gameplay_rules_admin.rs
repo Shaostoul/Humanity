@@ -1,4 +1,4 @@
-//! Server Settings > ADMIN > Gameplay rules (2026-11-21; docs/design/server-rules.md). The
+//! Server Settings > Rules of the game (2026-11-21; docs/design/server-rules.md). The
 //! operator, that day: "Let's make sure the first server we have setup, via united-humanity is the
 //! forgiving game mode. I think realistic will be too much for most people."
 //!
@@ -14,6 +14,7 @@
 use egui::RichText;
 use humanity_core::i18n::{t, t_dyn, tf};
 
+use crate::gui::areas::servers::StatusLine;
 use crate::gui::gameplay_levels;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Hint};
@@ -69,10 +70,10 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let differs = current.as_ref() != Some(&chosen);
     ui.add_enabled_ui(differs, |ui| {
         if widgets::Button::primary(t("server_rules.apply")).hint("server_rules.apply_hint").show(ui, theme) {
-            state.servers.game_admin_status = if send(state, &chosen) {
-                tf("server_rules.asked", &[("preset", &super::settings_gameplay::rules_name(&chosen))])
+            state.servers.server_settings_status = if send(state, &chosen) {
+                StatusLine::done(tf("server_rules.asked", &[("preset", &super::settings_gameplay::rules_name(&chosen))]))
             } else {
-                t("server_rules.not_sent").to_string()
+                StatusLine::problem(t("server_rules.not_sent"))
             };
         }
     });

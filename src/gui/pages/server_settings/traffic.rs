@@ -1,41 +1,41 @@
-//! Server Settings > ADMIN > Traffic this month (2026-12-23, docs/design/flood-defense.md section 17): what the host
+//! Server Settings > Traffic (2026-12-23, docs/design/flood-defense.md section 17): what the host
 //! allows, what is used and how long it lasts at this rate, and what the server does about it. Runs the registry's
 //! `traffic.*` actions (src/relay/admin/traffic.rs); the website's Server settings page has the same panel
-//! (web/pages/server-settings-console.js). A box left empty keeps the server's number.
+//! (web/pages/server-settings-console.js).
 
 use egui::RichText;
 use humanity_core::i18n::{t, tf};
 use serde_json::{json, Value};
 
 use super::admin_api::{run_action, server_base};
-use super::flood::{number_box, typed_numbers};
+use super::numbers::{self, Number};
 use crate::gui::pages::money::day_words;
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, Button, Hint};
+use crate::gui::widgets::{self, Button};
 use crate::gui::GuiState;
 
-/// The numbers, as (the action's input, label key, hint key).
-pub(crate) const NUMBERS: [(&str, &str, &str); 3] = [
-    ("allowance_gb", "traffic_admin.allowance_gb", "traffic_admin.allowance_gb_hint"),
-    ("begins_on", "traffic_admin.begins_on", "traffic_admin.begins_on_hint"),
-    ("used_gb", "traffic_admin.used_gb", "traffic_admin.used_gb_hint"),
+pub(crate) const NUMBERS: [Number; 3] = [
+    Number { field: "allowance_gb", label: "traffic_admin.allowance_gb", hint: "traffic_admin.allowance_gb_hint", unit: "numbers.gb_month", zero: "numbers.no_limit" },
+    Number { field: "begins_on", label: "traffic_admin.begins_on", hint: "traffic_admin.begins_on_hint", unit: "numbers.day_of_month", zero: "" },
+    Number { field: "used_gb", label: "traffic_admin.used_gb", hint: "traffic_admin.used_gb_hint", unit: "numbers.gb", zero: "" },
 ];
 
 /// What the server says of its month, in sentences: how much is used, how long it lasts, and what it does about it.
 fn sentences(view: &Value) -> Vec<String> {
     let date = |v: &Value| day_words(v.as_str().unwrap_or(""));
     let ends = date(&view["ends"]);
-    let used = &view["used_gb"];
+    // Under ten, a tenth more or less says something; over it nobody needs it.
+    let used = view["used_gb"].as_f64().map_or_else(String::new, |n| if n < 10.0 { format!("{n:.1}") } else { format!("{n:.0}") });
     let mut says = Vec::new();
-    if view["percent"].is_number() {
-        says.push(tf("traffic_admin.used_of", &[("used", used), ("allowed", &view["rules"]["allowance_gb"]), ("percent", &view["percent"]), ("date", &ends)]));
+    if let Some(percent) = view["percent"].as_f64() {
+        says.push(tf("traffic_admin.used_of", &[("used", &used), ("allowed", &view["rules"]["allowance_gb"]), ("percent", &format!("{percent:.0}")), ("date", &ends)]));
         says.push(match view["lasts"].as_str() {
             Some("until") => tf("traffic_admin.lasts_until", &[("date", &date(&view["until"]))]),
             Some(_) => t("traffic_admin.lasts_month").to_string(),
             None => t("traffic_admin.lasts_unknown").to_string(),
         });
     } else {
-        says.push(tf("traffic_admin.used", &[("used", used), ("date", &ends)]));
+        says.push(tf("traffic_admin.used", &[("used", &used), ("date", &ends)]));
     }
     match view["people"].as_u64() {
         Some(0) => says.push(tf("traffic_admin.closed", &[("date", &ends)])),
@@ -50,9 +50,8 @@ fn sentences(view: &Value) -> Vec<String> {
 }
 
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::subsection_label(ui, theme, t("traffic_admin.title"));
     widgets::body_hint(ui, theme, t("traffic_admin.intro"));
-    ui.add_space(theme.spacing_xs);
+    ui.add_space(theme.spacing_sm);
     if server_base(state).is_none() {
         widgets::body_hint(ui, theme, t("flood.connect_first"));
         return;
@@ -61,48 +60,28 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         state.servers.admin_console.traffic_status = (true, t("traffic_admin.loading").to_string());
         run_action(state, "traffic.status", json!({}), None);
     }
-    let mut to_run: Option<(&'static str, Value)> = None;
     if let Some(view) = state.servers.admin_console.traffic.clone() {
         for (n, words) in sentences(&view).into_iter().enumerate() {
-            if n == 0 {
-                ui.label(RichText::new(words).size(theme.font_size_body).color(theme.text_primary()));
-            } else {
-                widgets::body_hint(ui, theme, &words);
-            }
+            let (size, ink) = if n == 0 { (theme.font_size_body, theme.text_primary()) } else { (theme.font_size_small, theme.text_secondary()) };
+            ui.add(egui::Label::new(RichText::new(words).size(size).color(ink)).wrap());
         }
-        ui.add_space(theme.spacing_xs);
-        let drafts = &mut state.servers.admin_console.traffic_drafts;
-        egui::Grid::new("traffic_numbers").num_columns(2).spacing([theme.spacing_sm, theme.spacing_xs]).show(ui, |ui| {
-            for (name, label, hint) in NUMBERS {
-                ui.label(RichText::new(t(label)).size(theme.font_size_small).color(theme.text_secondary())).hint(hint);
-                let now = if name == "used_gb" { json!(view[name].as_f64().map(|n| n.round() as u64)) } else { view["rules"][name].clone() };
-                number_box(ui, drafts, name, &now, hint);
-                ui.end_row();
-            }
-        });
-        let was = view["rules"]["count_incoming"] == true;
-        let mut on = was;
-        widgets::with_hint(ui, "traffic_admin.count_incoming_hint", |ui| widgets::toggle(ui, theme, t("traffic_admin.count_incoming"), &mut on));
-        if on != was {
-            to_run = Some(("traffic.set", json!({ "count_incoming": on })));
+        ui.add_space(theme.spacing_md);
+        let mut now = view["rules"].clone();
+        now["used_gb"] = json!(view["used_gb"].as_f64().map_or(0, |n| n.round() as i64));
+        numbers::form(ui, theme, state, "traffic.set", json!({}), &now, &NUMBERS);
+        ui.add_space(theme.spacing_md);
+        let on = view["rules"]["count_incoming"] == true;
+        let words = ["traffic_admin.count_incoming", "traffic_admin.count_incoming_hint", "traffic_admin.count_incoming_on", "traffic_admin.count_incoming_off"];
+        if numbers::switch(ui, theme, words, on) {
+            run_action(state, "traffic.set", json!({ "count_incoming": !on }), None);
         }
-        widgets::body_hint(ui, theme, t("line_admin.empty_keeps"));
-        ui.horizontal_wrapped(|ui| {
-            if Button::primary(t("line_admin.save")).hint("line_admin.save_hint").show(ui, theme) {
-                to_run = Some(("traffic.set", typed_numbers(drafts, NUMBERS.iter().map(|(f, _, _)| (*f, *f)))));
-                drafts.clear();
-            }
-            if Button::secondary(t("line_admin.refresh")).hint("traffic_admin.refresh_hint").show(ui, theme) {
-                to_run = Some(("traffic.status", json!({})));
-            }
-        });
-    }
-    if let Some((action, inputs)) = to_run {
-        run_action(state, action, inputs, None);
     }
     let (ok, words) = &state.servers.admin_console.traffic_status;
     if !words.is_empty() {
-        ui.label(RichText::new(words).size(theme.font_size_small).color(if *ok { theme.text_muted() } else { theme.danger() }));
+        ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(if *ok { theme.text_muted() } else { theme.danger() })).wrap());
+    }
+    if Button::ghost(t("line_admin.refresh")).hint("traffic_admin.refresh_hint").show(ui, theme) {
+        run_action(state, "traffic.status", json!({}), None);
     }
 }
 
@@ -116,7 +95,7 @@ mod tests {
     fn the_panel_sends_what_the_registry_takes() {
         let reg: crate::relay::admin::Registry = serde_json::from_str(crate::relay::admin::REGISTRY_JSON).unwrap();
         let takes: Vec<String> = reg.actions.iter().find(|a| a.id == "traffic.set").unwrap().inputs.iter().map(|i| i.name.clone()).collect();
-        let sends: Vec<&str> = NUMBERS.iter().map(|(f, _, _)| *f).chain(["count_incoming"]).collect();
+        let sends: Vec<&str> = NUMBERS.iter().map(|n| n.field).chain(["count_incoming"]).collect();
         assert_eq!(takes, sends);
         let reads: Vec<&str> = crate::relay::admin::traffic::NUMBERS.into_iter().chain(crate::relay::admin::traffic::SWITCHES).collect();
         assert_eq!(reads, sends);
@@ -131,11 +110,14 @@ mod tests {
         };
         let says = |v: &Value| sentences(v).join(" ");
         let now = says(&view(json!("until"), json!("2026-12-28"), json!(104)));
-        assert!(now.starts_with("1512.3 of 3000 GB used (50.4%). The count begins again on 1 January 2027. At this rate it lasts until 28 December 2026. The shared world takes 104 people"), "{now}");
+        assert!(now.starts_with("1512 of 3000 GB used (50%). The count begins again on 1 January 2027. At this rate it lasts until 28 December 2026. The shared world takes 104 people"), "{now}");
         assert!(says(&view(json!("month"), Value::Null, Value::Null)).contains("it lasts the month. One person in the shared world costs 7.9 KB"));
         assert!(says(&view(Value::Null, Value::Null, json!(0))).contains("We can't tell yet how long it lasts: the server has counted for less than an hour. The shared world takes nobody new until 1 January 2027."));
         let mut open = view(Value::Null, Value::Null, Value::Null);
         open["percent"] = Value::Null;
-        assert!(says(&open).starts_with("1512.3 GB used, with no limit set."), "{}", says(&open));
+        open["used_gb"] = json!(1.26);
+        assert!(says(&open).starts_with("1.3 GB used"), "a tenth counts while it is little: {}", says(&open));
+        open["used_gb"] = json!(1512.3);
+        assert!(says(&open).starts_with("1512 GB used, with no limit set."), "{}", says(&open));
     }
 }

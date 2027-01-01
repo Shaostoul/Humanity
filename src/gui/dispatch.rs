@@ -20,9 +20,9 @@
 //! either drawn by this table or explicitly listed as engine-bound.
 
 use super::pages::{
-    apps, bugs, calculator, calendar, chat, cheats, colony, devlog, donate, governance,
+    apps, bugs, calculator, calendar, chat, cheats, colony, devlog, donate,
     avatar, dev_tab, homes, how_to, humanity, laws, library, maps, market, mission, music, notes, orgs, people, profile_page,
-    files, game, relay_control, roadmap, rules, server_settings, settings, studio, stuff, tasks, testing,
+    files, game, relay_control, roadmap, rules, server_settings, settings, studio, stuff, tasks, testing, votes,
     wallet, watch, websites, workshop, your_home,
 };
 use super::theme::Theme;
@@ -82,7 +82,7 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         GuiPage::ServerSettings => server_settings::draw(ctx, theme, state),
         GuiPage::RelayControl => relay_control::draw(ctx, theme, state),
         GuiPage::People => people::draw(ctx, theme, state),
-        GuiPage::Governance => governance::draw(ctx, theme, state),
+        GuiPage::Votes => votes::draw(ctx, theme, state),
         GuiPage::Laws => laws::draw(ctx, theme, state),
         GuiPage::Devlog => devlog::draw(ctx, theme, state),
         GuiPage::Roadmap => roadmap::draw(ctx, theme, state),
@@ -148,7 +148,7 @@ pub fn page_id(page: GuiPage) -> &'static str {
         GuiPage::ServerSettings => "server_settings",
         GuiPage::RelayControl => "relay_control",
         GuiPage::People => "people",
-        GuiPage::Governance => "governance",
+        GuiPage::Votes => "votes",
         GuiPage::Laws => "laws",
         GuiPage::Devlog => "devlog",
         GuiPage::Roadmap => "roadmap",
@@ -210,7 +210,7 @@ pub const ALL_PAGES: &[GuiPage] = &[
     GuiPage::ServerSettings,
     GuiPage::RelayControl,
     GuiPage::People,
-    GuiPage::Governance,
+    GuiPage::Votes,
     GuiPage::Laws,
     GuiPage::Devlog,
     GuiPage::Roadmap,

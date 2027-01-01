@@ -547,7 +547,7 @@ switch on. The game starts in the Normal play mode, where it is greyed.
 Outside the game, HumanityOS's chat has a Report entry on a message's
 menu. It files a report about the sender with the server and tells the
 server's admins and moderators who are online; the server accepts only
-a few reports from each person per hour. The Governance page is how a
+a few reports from each person per hour. The Votes page is how a
 group on a server writes down a decision; [Making an Agreement That
 Holds](making_an_agreement_that_holds.md) describes it. And you
 can close a contact pathway yourself, without asking a moderator, as the

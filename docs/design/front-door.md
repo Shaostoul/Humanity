@@ -186,7 +186,7 @@ Laws, Market, Trade, Wallet and Watch all use it), with a 16 px gutter.
   | Chat | `/start?welcome=1&return=/chat` (the existing first-visit step) | Chat |
   | Everyday tools | `/apps` | Apps |
   | Why this exists | `/humanity` | Humanity |
-  | Decide together | `/governance` | Governance |
+  | Decide together | `/votes` | Votes |
   | What is being built | `/roadmap` | none (the roadmap is web only) |
 
   Four across on a desktop and a laptop, two on a tablet and a phone. The Chat button stays: it

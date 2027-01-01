@@ -7,7 +7,7 @@
     {"id": "chat", "icon": "chat", "href": "/start?welcome=1&return=/chat", "native": "Chat", "name": "front_door.dest_chat", "line": "front_door.dest_chat_line", "hint": "front_door.dest_chat_hint"},
     {"id": "tools", "icon": "apps", "href": "/apps", "native": "Apps", "name": "front_door.dest_tools", "line": "front_door.dest_tools_line", "hint": "front_door.dest_tools_hint"},
     {"id": "mission", "icon": "heart", "href": "/humanity", "native": "Humanity", "name": "front_door.dest_mission", "line": "front_door.dest_mission_line", "hint": "front_door.dest_mission_hint"},
-    {"id": "decide", "icon": "users", "href": "/governance", "native": "Governance", "name": "front_door.dest_decide", "line": "front_door.dest_decide_line", "hint": "front_door.dest_decide_hint"},
+    {"id": "decide", "icon": "users", "href": "/votes", "native": "Votes", "name": "front_door.dest_decide", "line": "front_door.dest_decide_line", "hint": "front_door.dest_decide_hint"},
     {"id": "progress", "icon": "compass", "href": "/roadmap", "native": null, "name": "front_door.dest_progress", "line": "front_door.dest_progress_line", "hint": "front_door.dest_progress_hint"}
   ]
 }

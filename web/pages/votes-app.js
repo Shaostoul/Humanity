@@ -1,7 +1,7 @@
-// Moved out of web/pages/governance.html (2026-11-20) so the site's Content-Security-Policy can refuse
+// Moved out of web/pages/votes.html (2026-11-20) so the site's Content-Security-Policy can refuse
 // inline script (docs/PRIORITIES.md item 6b). It runs at the same place in the page as before.
     'use strict';
-    // The desktop's Governance (src/gui/pages/governance.rs), its parts in its order. Every proposal is
+    // The desktop's Votes (src/gui/pages/votes.rs), its parts in its order. Every proposal is
     // asked for once; the two tab rows choose among them here, as the desktop's do.
     let activeScope = '';
     let activeFilter = 'open';
@@ -34,27 +34,27 @@
       try { return new Date(ms).toLocaleString(); } catch(_) { return String(ms); }
     }
 
-    /** [open for votes, "closes in 4d"]: governance.rs fmt_window. */
+    /** [open for votes, "closes in 4d"]: votes.rs fmt_window. */
     function windowWords(opensAt, closesAt, now) {
       function span(ms) {
         const mins = Math.floor(ms / 60000);
-        if (mins >= 2880) return i18n.t('governance.span_days', { n: Math.floor(mins / 1440) });
-        if (mins >= 120) return i18n.t('governance.span_hours', { n: Math.floor(mins / 60) });
-        return i18n.t('governance.span_minutes', { n: Math.max(1, mins) });
+        if (mins >= 2880) return i18n.t('votes.span_days', { n: Math.floor(mins / 1440) });
+        if (mins >= 120) return i18n.t('votes.span_hours', { n: Math.floor(mins / 60) });
+        return i18n.t('votes.span_minutes', { n: Math.max(1, mins) });
       }
-      if (now < opensAt) return [false, i18n.t('governance.opens_in', { time: span(opensAt - now) })];
-      if (now < closesAt) return [true, i18n.t('governance.closes_in', { time: span(closesAt - now) })];
-      return [false, i18n.t('governance.closed')];
+      if (now < opensAt) return [false, i18n.t('votes.opens_in', { time: span(opensAt - now) })];
+      if (now < closesAt) return [true, i18n.t('votes.closes_in', { time: span(closesAt - now) })];
+      return [false, i18n.t('votes.closed')];
     }
 
     /** What a row says after its title: when it closes, how many voted, and how it stands. */
     function metaWords(windowLabel, tally) {
       let meta = windowLabel;
       if (tally) {
-        meta += ' \u00b7 ' + i18n.tn('governance.votes_count', tally.vote_count);
+        meta += ' \u00b7 ' + i18n.tn('votes.votes_count', tally.vote_count);
         if (typeof tally.quorum_met === 'boolean' && typeof tally.passing === 'boolean') {
-          meta += ' \u00b7 ' + i18n.t(!tally.quorum_met ? 'governance.verdict_below_quorum'
-            : tally.passing ? 'governance.verdict_passing' : 'governance.verdict_not_passing');
+          meta += ' \u00b7 ' + i18n.t(!tally.quorum_met ? 'votes.verdict_below_quorum'
+            : tally.passing ? 'votes.verdict_passing' : 'votes.verdict_not_passing');
         }
       }
       return meta;
@@ -65,16 +65,16 @@
       if (!tally) { box.replaceChildren(); return; }
       const grid = el('div', 'gov-tally');
       [['yes', tally.yes_weight], ['no', tally.no_weight], ['abstain', tally.abstain_weight]].forEach(function (r) {
-        grid.appendChild(el('span', '', i18n.t('governance.' + r[0])));
+        grid.appendChild(el('span', '', i18n.t('votes.' + r[0])));
         const meter = el('div', 'gov-meter'), part = el('i', r[0]);
         part.style.width = (tally.total_weight > 0 ? r[1] / tally.total_weight * 100 : 0) + '%';
         meter.append(part, el('b', '', r[1].toFixed(2)));
         grid.appendChild(meter);
       });
-      const parts = [grid, el('div', 'gov-small', i18n.tn('governance.tally_summary', tally.vote_count, { weight: tally.total_weight.toFixed(2) }))];
+      const parts = [grid, el('div', 'gov-small', i18n.tn('votes.tally_summary', tally.vote_count, { weight: tally.total_weight.toFixed(2) }))];
       if (typeof tally.quorum_fraction === 'number' && typeof tally.electorate === 'number') {
         const needed = Math.max(1, Math.ceil(tally.quorum_fraction * tally.electorate));
-        parts.push(el('div', 'gov-small', i18n.t('governance.quorum', { needed: needed, electorate: tally.electorate, n: tally.vote_count })));
+        parts.push(el('div', 'gov-small', i18n.t('votes.quorum', { needed: needed, electorate: tally.electorate, n: tally.vote_count })));
       }
       box.replaceChildren.apply(box, parts);
     }
@@ -84,7 +84,7 @@
      * object id. The title and body a person actually reads live only inside
      * the signed CBOR payload, so this page used to head each card with the
      * proposal_type ("local_rule") and fill its body with an object id. Native
-     * has always decoded them (payload_texts in src/gui/pages/governance.rs);
+     * has always decoded them (payload_texts in src/gui/pages/votes.rs);
      * only this page did not.
      *
      * Fixed on the CLIENT with ONE extra bulk request, not by teaching the
@@ -124,13 +124,13 @@
       } catch (e) {
         // A federated relay may not serve the objects query. Cards then fall
         // back to the type heading, which is what they showed before.
-        console.warn('governance: could not load proposal texts', e);
+        console.warn('votes: could not load proposal texts', e);
       }
       return texts;
     }
 
     async function loadProposals() {
-      setStatus(i18n.t('governance.loading'));
+      setStatus(i18n.t('votes.loading'));
       try {
         const got = await Promise.all([window.HumOS.pq.listProposals({ limit: 100 }), loadProposalTexts()]);
         const texts = got[1];
@@ -138,19 +138,19 @@
           const said = texts[row.proposal_object_id] || {};
           let tally = null;
           try { tally = await window.HumOS.pq.getProposalTally(row.proposal_object_id); } catch (_) { /* the row shows without its count */ }
-          return { row: row, title: said.title || i18n.t('governance.untitled'), body: said.body || '', tally: tally };
+          return { row: row, title: said.title || i18n.t('votes.untitled'), body: said.body || '', tally: tally };
         }));
         setStatus('');
         showProposals();
       } catch (err) {
-        setStatus(i18n.t('governance.load_failed', { error: String(err && err.message || err) }), 'err');
+        setStatus(i18n.t('votes.load_failed', { error: String(err && err.message || err) }), 'err');
       }
     }
 
     /** The proposals the two tab rows choose, each a row that opens; those open stay open. */
     function showProposals() {
       if (!proposals) return;
-      if (!proposals.length) { listEl.replaceChildren(el('div', 'hos-card', i18n.t('governance.no_proposals'))); return; }
+      if (!proposals.length) { listEl.replaceChildren(el('div', 'hos-card', i18n.t('votes.no_proposals'))); return; }
       const opened = new Set([...listEl.querySelectorAll('.hos-fold[open]')].map(function (d) { return d.dataset.pid; }));
       const now = Date.now(), rows = [];
       proposals.forEach(function (p) {
@@ -159,7 +159,7 @@
         if (activeFilter === 'open' && !w[0]) return;
         rows.push(proposalRow(p, w[0], w[1], opened.has(p.row.proposal_object_id)));
       });
-      if (!rows.length) rows.push(el('p', 'gov-small', i18n.t('governance.no_match')));
+      if (!rows.length) rows.push(el('p', 'gov-small', i18n.t('votes.no_match')));
       listEl.replaceChildren.apply(listEl, rows);
       showMyVotes();
     }
@@ -171,26 +171,26 @@
       row.open = opened;
       const head = el('summary');
       const meta = el('span', 'gov-meta', metaWords(windowLabel, p.tally));
-      meta.dataset.tipDesc = i18n.t('governance.closes_at', { time: fmtTime(Number(p.row.closes_at)) });
-      head.append(el('span', 'gov-chip' + (isOpen ? ' open' : ''), i18n.t(isOpen ? 'governance.chip_open' : 'governance.chip_closed')),
-        el('span', 'gov-small', p.row.scope), el('span', 'gov-name', p.title), meta);
+      meta.dataset.tipDesc = i18n.t('votes.closes_at', { time: fmtTime(Number(p.row.closes_at)) });
+      head.append(el('span', 'gov-chip' + (isOpen ? ' open' : ''), i18n.t(isOpen ? 'votes.chip_open' : 'votes.chip_closed')),
+        el('span', 'gov-small', scopeWords(p.row.scope)), el('span', 'gov-name', p.title), meta);
       const inside = el('div', 'gov-in');
       if (p.body) inside.appendChild(el('div', 'gov-body', p.body));
-      inside.appendChild(el('div', 'gov-by', i18n.t('governance.type_proposer', { type: typeWords(p.row.proposal_type), proposer: p.row.proposer_did })));
+      inside.appendChild(el('div', 'gov-by', i18n.t('votes.type_proposer', { type: typeWords(p.row.proposal_type), proposer: p.row.proposer_did })));
       const tally = el('div', 'gov-tally-wrap');
       drawTally(tally, p.tally);
       inside.appendChild(tally);
       if (isOpen) {
         const votes = el('div', 'gov-line gov-votes');
         [['yes', 'vote_yes'], ['no', 'vote_no'], ['abstain', 'abstain']].forEach(function (c) {
-          const b = el('button', 'hos-button secondary', i18n.t('governance.' + c[1]));
+          const b = el('button', 'hos-button secondary', i18n.t('votes.' + c[1]));
           b.type = 'button';
           b.dataset.choice = c[0];
-          b.dataset.tipDesc = i18n.t('governance.' + c[1] + '_hint');
+          b.dataset.tipDesc = i18n.t('votes.' + c[1] + '_hint');
           b.addEventListener('click', function () { castVote(p, c[0], row); });
           votes.appendChild(b);
         });
-        votes.appendChild(el('span', 'gov-small', i18n.t('governance.votes_final')));
+        votes.appendChild(el('span', 'gov-small', i18n.t('votes.votes_final')));
         inside.appendChild(votes);
       }
       inside.appendChild(el('p', 'gov-status'));
@@ -212,7 +212,7 @@
         import('/shared/pq-object.js'),
         import('/shared/vendor/noble-pq.bundle.js'),
       ]);
-      if (!noble.blake3) throw new Error(i18n.t('governance.bundle_failed'));
+      if (!noble.blake3) throw new Error(i18n.t('votes.bundle_failed'));
       const blake3 = function(d){ return noble.blake3.create({ dkLen: 32 }).update(d).digest(); };
       _pqmods = { obj: obj, blake3: blake3 };
       return _pqmods;
@@ -248,7 +248,7 @@
         for (let i = 0; i < 16; i++) fp += h[i].toString(16).padStart(2, '0');
         return { id: id, pub: pub, fp: fp };
       })().catch(function(e){
-        console.warn('governance: identity load failed', e);
+        console.warn('votes: identity load failed', e);
         return null;
       });
       _me = look;
@@ -269,7 +269,7 @@
 
     /** The words for a vote choice ("yes", "no", "abstain" on the wire). */
     function choiceWord(choice) {
-      return i18n.has('governance.choice_' + choice) ? i18n.t('governance.choice_' + choice) : String(choice);
+      return i18n.has('votes.choice_' + choice) ? i18n.t('votes.choice_' + choice) : String(choice);
     }
 
     /** In place of the vote buttons: what was voted, or that this browser has no key to vote with. */
@@ -283,8 +283,8 @@
       const votes = me ? readMyVotes(me.fp) : {};
       listEl.querySelectorAll('.hos-fold').forEach(function (row) {
         const v = votes[row.dataset.pid];
-        if (v && v.choice) insteadOfVotes(row, i18n.t('governance.your_vote', { choice: choiceWord(v.choice) }), 'gov-mine');
-        else if (!me) insteadOfVotes(row, i18n.t('governance.web_sign_in_vote'), 'gov-small');
+        if (v && v.choice) insteadOfVotes(row, i18n.t('votes.your_vote', { choice: choiceWord(v.choice) }), 'gov-mine');
+        else if (!me) insteadOfVotes(row, i18n.t('votes.web_sign_in_vote'), 'gov-small');
       });
     }
 
@@ -294,11 +294,11 @@
       const buttons = row.querySelectorAll('.gov-votes button');
       const say = function (words, kind) { st.textContent = words; st.className = 'gov-status' + (kind ? ' ' + kind : ''); };
       buttons.forEach(function(b){ b.disabled = true; });
-      say(i18n.t('governance.checking_identity'));
+      say(i18n.t('votes.checking_identity'));
       try {
         const me = await myIdentity();
-        if (!me) { say(''); insteadOfVotes(row, i18n.t('governance.web_sign_in_vote'), 'gov-small'); return; }
-        say(i18n.t('governance.signing_vote'));
+        if (!me) { say(''); insteadOfVotes(row, i18n.t('votes.web_sign_in_vote'), 'gov-small'); return; }
+        say(i18n.t('votes.signing_vote'));
         const mods = await pqMods();
         const built = await mods.obj.buildVoteV1({
           proposalId: proposalId,
@@ -306,21 +306,21 @@
           authorPublicKey: me.pub,
           sign: async function(bytes){
             const sig = await window.pqSignMessage(me.id.dilithiumSecret, bytes);
-            if (!sig) throw new Error(i18n.t('governance.signing_failed'));
+            if (!sig) throw new Error(i18n.t('votes.signing_failed'));
             return sig;
           },
           blake3: mods.blake3,
         });
-        say(i18n.t('governance.submitting_vote'));
+        say(i18n.t('votes.submitting_vote'));
         await window.HumOS.pq.postObject(built.submission);
         recordMyVote(me.fp, proposalId, choice);
-        insteadOfVotes(row, i18n.t('governance.your_vote', { choice: choiceWord(choice) }), 'gov-mine');
+        insteadOfVotes(row, i18n.t('votes.your_vote', { choice: choiceWord(choice) }), 'gov-mine');
         // The server keeps the first vote per person and answers a second one the same way, so the
         // words say so, as the desktop's do.
-        say(i18n.t('governance.vote_submitted'), 'ok');
+        say(i18n.t('votes.vote_submitted'), 'ok');
         refreshTally(p, row);
       } catch (err) {
-        say(i18n.t('governance.vote_failed', { error: String(err && err.message || err) }), 'err');
+        say(i18n.t('votes.vote_failed', { error: String(err && err.message || err) }), 'err');
         buttons.forEach(function(b){ b.disabled = false; });
       }
     }
@@ -334,7 +334,7 @@
     }
 
     /* ── New proposal: Dilithium3-signed proposal_v1 objects ────────
-     * Web mirror of the native form (src/gui/pages/governance.rs, the
+     * Web mirror of the native form (src/gui/pages/votes.rs, the
      * "New proposal" card + build_proposal). Same identity path, same builder
      * shape and the same canonical CBOR payload the relay indexes in
      * storage/governance.rs::index_proposal, so a proposal made here is
@@ -358,7 +358,7 @@
     let canSign = false, sending = false;
 
     function showDays() {
-      fDaysSaid.textContent = fDays.value + ' ' + i18n.t('governance.days_unit');
+      fDaysSaid.textContent = fDays.value + ' ' + i18n.t('votes.days_unit');
       if (window.HosWidgets) window.HosWidgets.sliderFill(fDays);
     }
     /** Submit is on once there is a key, a kind, a title and a body (the desktop's `ready`). */
@@ -380,28 +380,28 @@
     /* The kinds of proposal this server takes (GitHub issue 15, 2026-12-17): GET
      * /api/v2/proposal-types serves the rows of the server's
      * data/governance/proposal_types.ron, the list the desktop's form reads too
-     * (src/gui/pages/governance.rs, ProposalKind). Both forms offered three kinds
+     * (src/gui/pages/votes.rs, ProposalKind). Both forms offered three kinds
      * written in their code while the file has nine. A kind's scope is its own,
      * said beside it (there is no separate Scope choice, which could only pair a
      * kind with the wrong voters), and it starts the voting window at the kind's
-     * own. Its words: governance.type_<id>, else the server's own description (a
+     * own. Its words: votes.type_<id>, else the server's own description (a
      * kind a server owner added), else the id. */
     let proposalKinds = [];
     function typeWords(id) {
-      const key = 'governance.type_' + id;
+      const key = 'votes.type_' + id;
       if (i18n.has(key)) return i18n.t(key);
       const k = proposalKinds.find(function(x){ return x.id === id; });
       return (k && typeof k.description === 'string' && k.description.trim()) || id;
     }
     function scopeWords(scope) {
-      return i18n.t(scope === 'local' ? 'governance.scope_local' : 'governance.scope_civilization');
+      return i18n.t(scope === 'local' ? 'votes.scope_local' : 'votes.scope_civilization');
     }
     function chosenKind() {
       return proposalKinds.find(function(k){ return k.id === fType.value; }) || null;
     }
     function showChosenKind(setDays) {
       const k = chosenKind();
-      fScope.textContent = k ? i18n.t('governance.kind_scope', { scope: scopeWords(k.scope) }) : '';
+      fScope.textContent = k ? i18n.t('votes.kind_scope', { scope: scopeWords(k.scope) }) : '';
       if (k && setDays) {
         const days = Math.round(Number(k.default_duration_ms) / 86400000);
         fDays.value = String(Math.min(30, Math.max(1, Number.isFinite(days) ? days : 7)));
@@ -446,20 +446,20 @@
       showReady();
       proposeNote.hidden = false;
       proposeNote.className = 'gov-small';
-      proposeNote.textContent = i18n.t('governance.checking_identity');
+      proposeNote.textContent = i18n.t('votes.checking_identity');
       const mine = !!(await myIdentity());
       if (turn !== identityTurn) return; // the form was opened again since; that look answers
       canSign = mine;
       proposeNote.hidden = canSign;
       proposeNote.className = 'gov-warn';
-      proposeNote.textContent = canSign ? '' : i18n.t('governance.web_sign_in_propose');
+      proposeNote.textContent = canSign ? '' : i18n.t('votes.web_sign_in_propose');
       showReady();
     }
 
     proposeToggle.addEventListener('click', function(){
       const opening = proposeForm.hidden;
       proposeForm.hidden = !opening;
-      proposeToggle.textContent = opening ? i18n.t('governance.close_form') : i18n.t('governance.new_proposal');
+      proposeToggle.textContent = opening ? i18n.t('votes.close_form') : i18n.t('votes.new_proposal');
       if (opening) {
         setProposeStatus('');
         loadKinds();
@@ -474,16 +474,16 @@
       const body = fBody.value.trim();
       const days = Number(fDays.value);
       const kind = chosenKind();
-      if (!kind) { setProposeStatus(i18n.t('governance.no_kinds'), 'err'); fType.focus(); return null; }
-      if (!title) { setProposeStatus(i18n.t('governance.err_title_missing'), 'err'); fTitle.focus(); return null; }
+      if (!kind) { setProposeStatus(i18n.t('votes.no_kinds'), 'err'); fType.focus(); return null; }
+      if (!title) { setProposeStatus(i18n.t('votes.err_title_missing'), 'err'); fTitle.focus(); return null; }
       if (title.length > TITLE_MAX) {
-        setProposeStatus(i18n.t('governance.err_title_long', { n: title.length, max: TITLE_MAX }), 'err');
+        setProposeStatus(i18n.t('votes.err_title_long', { n: title.length, max: TITLE_MAX }), 'err');
         fTitle.focus();
         return null;
       }
-      if (!body) { setProposeStatus(i18n.t('governance.err_body_missing'), 'err'); fBody.focus(); return null; }
+      if (!body) { setProposeStatus(i18n.t('votes.err_body_missing'), 'err'); fBody.focus(); return null; }
       if (body.length > BODY_MAX) {
-        setProposeStatus(i18n.t('governance.err_body_long', { n: body.length, max: BODY_MAX }), 'err');
+        setProposeStatus(i18n.t('votes.err_body_long', { n: body.length, max: BODY_MAX }), 'err');
         fBody.focus();
         return null;
       }
@@ -500,7 +500,7 @@
       if (!fields) return;
       sending = true;
       showReady();
-      setProposeStatus(i18n.t('governance.checking_identity'));
+      setProposeStatus(i18n.t('votes.checking_identity'));
       try {
         const me = await myIdentity();
         if (!me) {
@@ -508,7 +508,7 @@
           await refreshProposeIdentity(); // says why, with the button off: there is nothing to retry
           return;
         }
-        setProposeStatus(i18n.t('governance.signing_proposal'));
+        setProposeStatus(i18n.t('votes.signing_proposal'));
         const mods = await pqMods();
         const built = await mods.obj.buildProposalV1({
           proposalType: fields.type,
@@ -519,23 +519,23 @@
           authorPublicKey: me.pub,
           sign: async function(bytes){
             const sig = await window.pqSignMessage(me.id.dilithiumSecret, bytes);
-            if (!sig) throw new Error(i18n.t('governance.signing_failed'));
+            if (!sig) throw new Error(i18n.t('votes.signing_failed'));
             return sig;
           },
           blake3: mods.blake3,
         });
-        setProposeStatus(i18n.t('governance.submitting_proposal'));
+        setProposeStatus(i18n.t('votes.submitting_proposal'));
         await window.HumOS.pq.postObject(built.submission);
         setProposeStatus('');
         fTitle.value = '';
         fBody.value = '';
         proposeForm.hidden = true;
-        proposeToggle.textContent = i18n.t('governance.new_proposal');
+        proposeToggle.textContent = i18n.t('votes.new_proposal');
         // The new proposal is open, so it shows under either filter.
         await loadProposals();
-        setStatus(i18n.t('governance.proposal_submitted'), 'ok');
+        setStatus(i18n.t('votes.proposal_submitted'), 'ok');
       } catch (err) {
-        setProposeStatus(i18n.t('governance.proposal_failed', { error: String(err && err.message || err) }), 'err');
+        setProposeStatus(i18n.t('votes.proposal_failed', { error: String(err && err.message || err) }), 'err');
       } finally {
         sending = false;
         showReady();

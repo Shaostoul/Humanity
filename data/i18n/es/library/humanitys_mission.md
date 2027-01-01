@@ -256,7 +256,7 @@ persona que se une y cada aporte cuentan.
 - Para orientarte: https://united-humanity.us/tasks
 - Descargar la app: https://united-humanity.us/download
 - Financiar el trabajo: https://united-humanity.us/donate
-- Dar forma a las reglas: https://united-humanity.us/governance
+- Dar forma a las reglas: https://united-humanity.us/votes
 - Cómo te ayuda a ti en particular: mira la sección “Cómo ayuda” de esta Biblioteca, con
   resúmenes para personas, familias, líderes públicos, quienes financian y socios.
 

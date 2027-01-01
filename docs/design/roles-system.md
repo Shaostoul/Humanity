@@ -178,7 +178,11 @@ are its own.
 - **User-profile modal** (operator's chosen assignment path): admins
   see a role dropdown listing every `role_list` entry; selecting one
   sends `set_user_role`. Replaces/augments the mod/unmod buttons.
-- **Server Settings → Roles**: ONE cohesive table. The header is
+- **Server Settings → Roles** (checked against the code 2026-12-25): a list, "The whole server" and every role, and
+  the one pressed beside it, each capability a switch that says in words what people with the role can do
+  ([server-settings-page.md](server-settings-page.md), 2.3.3; `server_settings/roles.rs`). The rule is as below: effective =
+  the whole server's switch ∧ the role's, and a switch that is on and does nothing says why. Until that day it was ONE
+  cohesive table. The header was
   followed by a single **"Server master"** row (accent-colored, no
   swatch) carrying the 4 server-wide kill-switches in the
   Stream/Voice/Image/File columns (`Upload` is a dash, legacy general
@@ -189,12 +193,9 @@ are its own.
   the operator read that as a *duplicate* of the per-role
   Stream/Voice/Image/File columns. They are not duplicates (effective =
   master ∧ role) but two detached checkbox groups looked redundant, so
-  they were folded into this table's top row. Both the Server-policy
-  "Save Changes" button and the master row's own Save send the *same*
-  `server_settings_update` payload via the shared
-  `send_server_settings_update` helper (one builder, can't drift). Only
-  the genuinely-global `require_pq_signatures` gate (no per-role column)
-  remains in *Server policy*.
+  they were folded into this table's top row. Its Save sends those four
+  fields alone (`settings_draft.rs`, `MASTER`; checked against the code
+  2026-12-25, when each topic of Server Settings got its own Save).
 - **Badges**: one badge everywhere a role is shown beside a name (the
   member list, a person's card, a chat line on the website): the first
   letter of the role's name, in `RoleDef.color`, with what the role is

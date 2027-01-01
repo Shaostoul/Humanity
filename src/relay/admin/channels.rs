@@ -2,8 +2,10 @@
 //! (every channel with who can read it, who can post, its longest line and its pinned text),
 //! `channels.access` (set who can read and post), `channels.length` (set its longest line, GitHub
 //! #85, 2026-12-21), `channels.pinned_text` (the text at its top, 2026-12-24), `channels.keep` (how
-//! long it keeps its messages, or the whole server's time, 2026-12-24) and `channels.heading` (what it stands under, 2026-12-24). The website's Server settings page draws its Channels panel from these, and an AI can list and run them; the
-//! desktop app's Server Settings > Channels sets the same levels through `channel_update`.
+//! long it keeps its messages, or the whole server's time, 2026-12-24) and `channels.heading` (what it stands under, 2026-12-24)
+//! and `channels.order` (the whole list's order, 2026-12-25). The website's Server settings page draws its Channels panel from these, and an AI can list and run them; the
+//! desktop app's Server Settings > Channels sets the same levels through `channel_update`, and moves a channel
+//! with `channels.order`.
 
 use std::sync::Arc;
 
@@ -118,6 +120,25 @@ pub async fn heading(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) ->
         Ok(false) => Err(Refusal::not_found(format!("There is no channel #{id}."))),
         Err(e) => Err(Refusal::with(axum::http::StatusCode::INTERNAL_SERVER_ERROR, format!("Database error: {e}"))),
     }
+}
+
+/// `channels.order`: put the channels in this order, by their ids with spaces between them (2026-12-25). The whole
+/// list at once, so what an admin saw when they moved one is what everybody gets; a channel it does not name (made
+/// meanwhile) stands after them.
+pub async fn order(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> Result<Ran, Refusal> {
+    let ids: Vec<String> = inputs.text("order").unwrap_or_default().split_whitespace().map(|c| c.trim_start_matches('#').to_lowercase()).collect();
+    if ids.is_empty() {
+        return Err(Refusal::bad("Name the channels in the order they should stand, with spaces between them."));
+    }
+    if let Some(id) = ids.iter().find(|id| !state.db.channel_exists(id).unwrap_or(false)) {
+        return Err(Refusal::not_found(format!("There is no channel #{id}.")));
+    }
+    if let Err(e) = state.db.set_channel_order(&ids) {
+        return Err(Refusal::with(axum::http::StatusCode::INTERNAL_SERVER_ERROR, format!("Database error: {e}")));
+    }
+    crate::relay::handlers::broadcast::broadcast_channel_list(&state);
+    let said = "The channels stand in a new order.";
+    Ok(Ran::said(said).logged_as(said).with_data(view(&state)))
 }
 
 /// `channels.keep`: how long a channel keeps its messages (2026-12-24, docs/design/chat-channels.md

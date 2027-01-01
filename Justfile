@@ -174,7 +174,7 @@ group-kat:
     node scripts/object-verify-kat.mjs
 
 # Cross-language vote_v1 KAT: the web governance page's Dilithium-signed votes
-# (web/pages/governance.html via pq-object.js buildVoteV1) must be byte-identical
+# (web/pages/votes.html via pq-object.js buildVoteV1) must be byte-identical
 # to the Rust relay encoder. Pairs with object.rs::vote_v1_cross_language_kat.
 vote-kat:
     node scripts/vote-object-kat.mjs

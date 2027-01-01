@@ -481,7 +481,7 @@ it or they do not. A gift asks nothing back, so there are no terms to keep. The
 agreements this guide is about are the real ones: with a housemate, a
 neighbour, or the people you share a home or a job with.
 
-**Outside the game, HumanityOS's Governance page is how a group writes
+**Outside the game, HumanityOS's Votes page is how a group writes
 down a decision.** On a server you are connected to, a proposal has a
 title and a full text, a kind (the form lists every kind the server
 takes: among them a local rule, a change to one of the server's
@@ -637,7 +637,7 @@ and documents were read on 4 October 2026.
 ### Inside this project
 
 - Who may hold something out to you: `src/relay/handlers/reach.rs`.
-- The Governance page: `src/gui/pages/governance.rs` (title, text,
+- The Votes page: `src/gui/pages/votes.rs` (title, text,
   kind, scope and a voting window of 1 to 30 days; votes final), the
   rules per kind of proposal in `data/governance/proposal_types.ron`,
   read by `src/relay/api_v2_governance.rs` (turnout counted against the

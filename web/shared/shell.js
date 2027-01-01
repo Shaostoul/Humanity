@@ -514,7 +514,7 @@
     else if (p.startsWith('/watch'))     active = 'watch';
     else if (p.startsWith('/profile'))   active = 'profile';
     else if (p.startsWith('/people'))     active = 'people';
-    else if (p.startsWith('/governance')) active = 'governance';
+    else if (p.startsWith('/votes')) active = 'votes';
     else if (p.startsWith('/laws'))       active = 'laws';
     // Recovery through trusted people is a part of Settings in the app (2026-10-20).
     else if (p.startsWith('/recovery'))   active = 'settings';
@@ -752,7 +752,7 @@
     .hub-nav .mobile-menu-btn {
       /* v0.699.2: shown on desktop too as a "More" overflow menu. The drawer
          holds every page that doesn't fit the 14-tab app-mirror row, so on
-         desktop those pages (Organisations, Wallet, Market, Governance,
+         desktop those pages (Organisations, Wallet, Market, Votes,
          Calendar, Notes, ...) were unreachable by click -- exactly the
          "hidden pages I can't access" the 2026-07-04 audit surfaced. */
       display: inline-flex;
@@ -1712,7 +1712,7 @@
     { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "The overview: you, your character and the people here, and what HumanityOS is.", hintKey: "nav.humanity_hint", colour: "--nav-cat-humanity", items: [ // i18n-exempt: en.json's words for its key
       { id: "mission", href: "/mission", icon: "star", label: "Mission", key: "nav.mission", hint: "Why HumanityOS exists, how it protects you, and how the work is going.", hintKey: "nav.mission_hint" }, // i18n-exempt: en.json's words for its key
       { id: "people", href: "/people", icon: "users", label: "People", key: "nav.people", hint: "The people on this server, who looks after it, and the people who build HumanityOS.", hintKey: "nav.people_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "governance", href: "/governance", icon: "check", label: "Governance", key: "nav.governance", hint: "Shows Governance: the proposals people put forward, and where you vote on them.", hintKey: "humanity.nav_governance_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "votes", href: "/votes", icon: "check", label: "Votes", key: "nav.votes", hint: "What people propose, and where you vote on it.", hintKey: "humanity.nav_votes_hint" }, // i18n-exempt: en.json's words for its key
       { id: "laws", href: "/laws", icon: "shield", label: "Laws", key: "nav.laws", hint: "Shows the rules that apply where you live, from the whole Earth down to your town.", hintKey: "humanity.nav_laws_hint" }, // i18n-exempt: en.json's words for its key
       { id: "rules", href: "/rules", icon: "info", label: "Rules", key: "nav.rules", hint: "This server's rules, who moderates it, and how to report a problem or appeal a decision.", hintKey: "nav.rules_hint" }, // i18n-exempt: en.json's words for its key
       { id: "donate", href: "/donate", icon: "heart", label: "Donate", key: "nav.donate", hint: "Shows the ways to support HumanityOS: with money, or with something you made.", hintKey: "humanity.nav_donate_hint" }, // i18n-exempt: en.json's words for its key
@@ -1969,7 +1969,7 @@
         ] } // i18n-exempt: en.json's words for its key
       ] },
       { id: "rules", label: "Rules", key: "realm.group_rules", items: [ // i18n-exempt: en.json's words for its key
-        { id: "governance", href: "/governance", icon: "check", label: "Governance", key: "nav.governance", hint: "Shows Governance: the proposals people put forward, and where you vote on them.", hintKey: "humanity.nav_governance_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "votes", href: "/votes", icon: "check", label: "Votes", key: "nav.votes", hint: "What people propose, and where you vote on it.", hintKey: "humanity.nav_votes_hint" }, // i18n-exempt: en.json's words for its key
         { id: "rules", href: "/rules", icon: "info", label: "Rules", key: "nav.rules", hint: "This server's rules and how to report a problem, and the laws that apply where you live.", hintKey: "realm.rules_hint", parts: [ // i18n-exempt: en.json's words for its key
           { id: "rules", href: "/rules", icon: "info", label: "Rules", key: "nav.rules", hint: "This server's rules, who moderates it, and how to report a problem or appeal a decision.", hintKey: "nav.rules_hint" }, // i18n-exempt: en.json's words for its key
           { id: "laws", href: "/laws", icon: "shield", label: "Laws", key: "nav.laws", hint: "Shows the rules that apply where you live, from the whole Earth down to your town.", hintKey: "humanity.nav_laws_hint" } // i18n-exempt: en.json's words for its key
@@ -3714,7 +3714,7 @@
       mobileLink('/donate',    'Donate', 'nav.donate') +
       // Mission (2026-12-17): the Mission Dashboard, which took in the old /civilization numbers.
       mobileLink('/mission',   'Mission', 'nav.mission') +
-      mobileLink('/governance', 'Governance', 'nav.governance') +
+      mobileLink('/votes', 'Votes', 'nav.votes') +
       mobileLink('/rules',     'Rules', 'nav.rules') +
       mobileLink('/laws',      'Laws', 'nav.laws') +
       // People (2026-12-19): the counts, who looks after the server, the member directory, Look

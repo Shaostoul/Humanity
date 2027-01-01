@@ -115,7 +115,7 @@
     "people": "Orang",
     "front_door": "Halaman depan",
     "front_door_hint": "Menuju halaman depan milik server ini.",
-    "governance": "Tata kelola",
+    "votes": "Tata kelola",
     "language": "Bahasa",
     "language_hint": "Mengganti bahasa tulisan di sini. Setiap bahasa tercantum dengan namanya sendiri.",
     "laws": "Hukum",
@@ -2657,7 +2657,7 @@
       "too_long": "panjangnya {{seconds}} detik, lebih dari yang boleh untuk pesan suara"
     }
   },
-  "governance": {
+  "votes": {
     "title": "Tata kelola",
     "page_title": "Tata kelola, HumanityOS",
     "subtitle": "Ikut serta sebagai warga: mengusulkan, membahas, memberikan suara.",
@@ -2731,7 +2731,7 @@
     "votes_final": "Suara bersifat final dan tidak bisa diubah.",
     "no_kinds": "Server ini belum menyebutkan jenis usulan yang diterimanya, jadi usulan belum bisa dibuat di sini.",
     "no_match": "Tidak ada usulan yang cocok dengan saringan saat ini.",
-    "web_link": "Tampilan yang sama di web: united-humanity.us/governance",
+    "web_link": "Tampilan yang sama di web: united-humanity.us/votes",
     "kind_scope": "Cakupan: {{scope}}",
     "load_failed": "Usulan tidak bisa dimuat: {{error}}",
     "fetch_worker_exited": "Proses pengambil usulan berhenti tiba-tiba.",
@@ -6364,7 +6364,7 @@
       "people": "90068d",
       "front_door": "219edf",
       "front_door_hint": "ea0b43",
-      "governance": "20ce45",
+      "votes": "20ce45",
       "language": "73db01",
       "language_hint": "837259",
       "laws": "0538e5",
@@ -8906,7 +8906,7 @@
         "too_long": "347a58"
       }
     },
-    "governance": {
+    "votes": {
       "title": "20ce45",
       "page_title": "b59c8a",
       "subtitle": "45f1a5",

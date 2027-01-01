@@ -351,6 +351,7 @@ fn list(ui: &mut Ui, theme: &Theme, state: &GuiState, bring: bool, acts: &mut Ve
         &groups,
         chosen,
         bring,
+        contents_list::Rows::default(),
         |g, r| name_of(state, &shown[g].1[r]).to_string(),
         |g, r| Kind::of(state, &shown[g].1[r]).words(),
         |ui, rect, g, r| line(ui, theme, state, rect, &shown[g].1[r], shown[g].0 == Heading::NotHere),
@@ -363,6 +364,7 @@ fn list(ui: &mut Ui, theme: &Theme, state: &GuiState, bring: bool, acts: &mut Ve
                 acts.push(Act::Select(shown[g].1[r].clone()));
                 acts.extend(open_act(state, &shown[g].1[r]));
             }
+            Did::Move { .. } => {}
         }
     }
 }

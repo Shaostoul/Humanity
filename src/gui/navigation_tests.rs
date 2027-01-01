@@ -106,7 +106,7 @@ fn every_page_in_the_rows_exists() {
         ("chat", vec!["watch", "studio", "orgs"]),
         // Mission, Rules, Roadmap and Devlog joined on 2026-12-17, when each got its desktop page;
         // People took the Directory's place on 2026-12-19, taking in its look-up.
-        ("humanity", vec!["mission", "people", "governance", "laws", "rules", "donate", "roadmap", "devlog"]),
+        ("humanity", vec!["mission", "people", "votes", "laws", "rules", "donate", "roadmap", "devlog"]),
         ("apps", vec!["notes", "calendar", "calculator", "music", "websites"]),
         ("library", vec!["how_to"]),
         // Crafting folded into Inventory on 2026-12-19 (its Crafting column), then Characters, Quests
@@ -196,9 +196,9 @@ fn a_malformed_row_fails_loudly() {
         }, "the entry `colony`: a section is a part of a page, and it has no page"),
         ("a part the page does not have", |v| entry(v, "claude")["section"] = "claud".into(), "the entry `claude`: the desktop page `dev` has no part `claud`"),
         ("an entry that opens nothing", |v| {
-            entry(v, "governance")["page"] = serde_json::Value::Null;
-            entry(v, "governance")["web"] = serde_json::Value::Null;
-        }, "the entry `governance` opens nothing on either app"),
+            entry(v, "votes")["page"] = serde_json::Value::Null;
+            entry(v, "votes")["web"] = serde_json::Value::Null;
+        }, "the entry `votes` opens nothing on either app"),
         ("an address without its slash", |v| entry(v, "tasks")["web"] = "tasks".into(), "the website address `tasks` does not start with /"),
         ("a page not built yet standing in", |v| {
             entry(v, "servers")["page"] = "notes".into();

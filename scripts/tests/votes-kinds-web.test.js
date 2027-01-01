@@ -1,13 +1,13 @@
 // The website's New proposal form lists the kinds of proposal the server takes (GitHub issue 15,
-// 2026-12-17), as the desktop's does (src/gui/pages/governance.rs, ProposalKind).
+// 2026-12-17), as the desktop's does (src/gui/pages/votes.rs, ProposalKind).
 //
-// Run: node --test scripts/tests/governance-kinds-web.test.js
+// Run: node --test scripts/tests/votes-kinds-web.test.js
 //
 // Both forms offered three kinds written in their code while the server's
 // data/governance/proposal_types.ron has nine, so a kind a server owner added or edited in the file
 // showed in neither. The relay now serves the file's rows (GET /api/v2/proposal-types, tested by
 // api_v2_governance::proposal_rules_tests::the_server_serves_its_proposal_kinds); this runs the real
-// web/pages/governance-app.js against a served list with a DOM stub that keeps what is written to
+// web/pages/votes-app.js against a served list with a DOM stub that keeps what is written to
 // it, and the real web/shared/pq-object.js building the proposal (only the identity, the signature
 // and the network are stand-ins). HOS_WEB_DIR points it at another copy of web/ (used to see it red).
 //
@@ -18,7 +18,7 @@
 //  2. Choosing another kind says that kind's scope and starts the window at its default.
 //  3. A proposal sent from the form carries the chosen kind and that kind's own scope (there is no
 //     Scope choice to pair a kind with the wrong voters).
-//  4. Every kind the shipped file lists has its words in data/i18n/en.json (governance.type_<id>).
+//  4. Every kind the shipped file lists has its words in data/i18n/en.json (votes.type_<id>).
 //
 // Red first, 2026-12-17, against web/ as it was before the fix (HOS_WEB_DIR at a copy of web/ with
 // the page and its script as they were): 1 failed with "the form lists the kinds the server serves"
@@ -113,9 +113,9 @@ async function page() {
   const localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
   // The page's import('/shared/...') calls go to the real modules in web/ (node:vm's own import hook
   // needs --experimental-vm-modules, so the calls are renamed to a loader passed in).
-  const src = fs.readFileSync(path.join(WEB, 'pages', 'governance-app.js'), 'utf8').replace(/\bimport\(/g, 'pageImport(');
+  const src = fs.readFileSync(path.join(WEB, 'pages', 'votes-app.js'), 'utf8').replace(/\bimport\(/g, 'pageImport(');
   const pageImport = (spec) => import(pathToFileURL(path.join(WEB, spec)).href);
-  const run = vm.runInThisContext('(function (window, document, i18n, fetch, localStorage, pageImport) {\n' + src + '\n})', { filename: 'governance-app.js' });
+  const run = vm.runInThisContext('(function (window, document, i18n, fetch, localStorage, pageImport) {\n' + src + '\n})', { filename: 'votes-app.js' });
   run(window, document, i18n, fetch, localStorage, pageImport);
   await settle();
   return { els, posted };
@@ -126,11 +126,11 @@ test('the form lists the kinds the server serves, each by its words, the first o
   const options = els['prop-type'].children.map((o) => [o.value, o.textContent]);
   assert.deepStrictEqual(options.map((o) => o[0]), SERVED.map((k) => k.id), 'the form lists the kinds the server serves');
   assert.deepStrictEqual(options.map((o) => o[1]), [
-    EN.governance.type_treasury_grant,
-    EN.governance.type_accord_amendment,
+    EN.votes.type_treasury_grant,
+    EN.votes.type_accord_amendment,
     'A rule for the shared garden',
   ], 'ours for a kind we know, the server\'s own words for one it added');
-  assert.strictEqual(els['prop-scope'].textContent, i18n.t('governance.kind_scope', { scope: EN.governance.scope_local }), 'the first kind\'s scope is said');
+  assert.strictEqual(els['prop-scope'].textContent, i18n.t('votes.kind_scope', { scope: EN.votes.scope_local }), 'the first kind\'s scope is said');
   assert.strictEqual(els['prop-days'].value, '7', 'the first kind\'s own window');
   assert.strictEqual(els['prop-no-kinds'].hidden, true, 'no "the server did not say" while it did');
 });
@@ -139,7 +139,7 @@ test('choosing a kind says its scope and starts its own voting window', async ()
   const { els } = await page();
   els['prop-type'].value = 'accord_amendment';
   els['prop-type'].fire('change');
-  assert.strictEqual(els['prop-scope'].textContent, i18n.t('governance.kind_scope', { scope: EN.governance.scope_civilization }));
+  assert.strictEqual(els['prop-scope'].textContent, i18n.t('votes.kind_scope', { scope: EN.votes.scope_civilization }));
   assert.strictEqual(els['prop-days'].value, '30', 'its 60 days, inside the form\'s 1 to 30');
   els['prop-type'].value = 'garden_rule';
   els['prop-type'].fire('change');
@@ -169,6 +169,6 @@ test('every kind the shipped file lists has its words', () => {
   const ron = fs.readFileSync(path.join(ROOT, 'data', 'governance', 'proposal_types.ron'), 'utf8');
   const ids = [...ron.matchAll(/^\s*id:\s*"([a-z0-9_]+)"/gm)].map((m) => m[1]);
   assert.ok(ids.length >= 9, 'read the shipped kinds (' + ids.length + ')');
-  const missing = ids.filter((id) => !i18n.has('governance.type_' + id));
+  const missing = ids.filter((id) => !i18n.has('votes.type_' + id));
   assert.deepStrictEqual(missing, [], 'every shipped kind has words');
 });

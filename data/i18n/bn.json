@@ -115,7 +115,7 @@
     "people": "মানুষ",
     "front_door": "প্রথম পেজ",
     "front_door_hint": "এই সার্ভারের নিজের প্রথম পেজে যায়।",
-    "governance": "পরিচালনা",
+    "votes": "পরিচালনা",
     "language": "ভাষা",
     "language_hint": "এখানকার লেখার ভাষা বদলায়। তালিকায় প্রতিটি ভাষা তার নিজের নামেই আছে।",
     "laws": "আইন",
@@ -2656,7 +2656,7 @@
       "too_long": "এটি {{seconds}} s লম্বা, ভয়েস মেসেজ যত লম্বা হতে পারে তার চেয়ে বেশি"
     }
   },
-  "governance": {
+  "votes": {
     "title": "পরিচালনা",
     "page_title": "পরিচালনা, HumanityOS",
     "subtitle": "নাগরিক অংশগ্রহণ: প্রস্তাব দিন, আলোচনা করুন, ভোট দিন।",
@@ -2730,7 +2730,7 @@
     "votes_final": "ভোট চূড়ান্ত, বদলানো যায় না।",
     "no_kinds": "এই সার্ভার কোন কোন ধরনের প্রস্তাব নেয় তা জানায়নি, তাই এখানে এখনো প্রস্তাব দেওয়া যাচ্ছে না।",
     "no_match": "এই বাছাইয়ের সঙ্গে কোনো প্রস্তাব মেলে না।",
-    "web_link": "ওয়েবে একই জিনিস দেখুন: united-humanity.us/governance",
+    "web_link": "ওয়েবে একই জিনিস দেখুন: united-humanity.us/votes",
     "kind_scope": "পরিধি: {{scope}}",
     "load_failed": "প্রস্তাব লোড করা যায়নি: {{error}}",
     "fetch_worker_exited": "প্রস্তাব আনার কাজটি হঠাৎ থেমে গেছে।",
@@ -6358,7 +6358,7 @@
       "people": "90068d",
       "front_door": "219edf",
       "front_door_hint": "ea0b43",
-      "governance": "20ce45",
+      "votes": "20ce45",
       "language": "73db01",
       "language_hint": "837259",
       "laws": "0538e5",
@@ -8899,7 +8899,7 @@
         "too_long": "347a58"
       }
     },
-    "governance": {
+    "votes": {
       "title": "20ce45",
       "page_title": "b59c8a",
       "subtitle": "45f1a5",

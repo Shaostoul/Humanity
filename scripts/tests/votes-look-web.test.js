@@ -1,11 +1,11 @@
-// The website's Governance looks and works like the app's (2026-12-21, docs/design/web-native-parity.md,
-// rung 4). The app's (src/gui/pages/governance.rs): the two tab rows with New proposal and Refresh at
+// The website's Votes looks and works like the app's (2026-12-21, docs/design/web-native-parity.md,
+// rung 4). The app's (src/gui/pages/votes.rs): the two tab rows with New proposal and Refresh at
 // the right, then each proposal as a row that opens, saying how long it has left, how many voted and
 // whether it is passing. The website had big cards with a closing date, no word of the quorum or of who
 // is ahead, vote buttons for a browser with no key to vote with, a form with controls of its own, and
 // it asked the server again at each press of a tab.
 //
-// Run: node --test scripts/tests/governance-look-web.test.js
+// Run: node --test scripts/tests/votes-look-web.test.js
 //
 // What it proves:
 //  1. The frame, the tabs, the buttons, the boxes and the slider are the shared ones, with no bold and
@@ -30,9 +30,9 @@ const ROOT = path.join(__dirname, '..', '..');
 const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
 const PW = require(path.join(ROOT, 'scripts', 'phone-web.js'));
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8').replace(/\r\n/g, '\n');
-const HTML = read(WEB, 'pages', 'governance.html'), APP = read(WEB, 'pages', 'governance-app.js');
+const HTML = read(WEB, 'pages', 'votes.html'), APP = read(WEB, 'pages', 'votes-app.js');
 const CSS = (HTML.match(/<style>([\s\S]*?)<\/style>/) || [, ''])[1].replace(/\/\*[\s\S]*?\*\//g, '');
-const EN = JSON.parse(read(ROOT, 'data', 'i18n', 'en.json')).governance;
+const EN = JSON.parse(read(ROOT, 'data', 'i18n', 'en.json')).votes;
 
 test('the frame and the controls are the shared ones, and nothing is bold', () => {
   assert.match(HTML, /<main id="page-app" class="hos-page dense column">\s*<h1 class="hos-section-header" /, "the shared page frame and the app's section_header");
@@ -42,7 +42,7 @@ test('the frame and the controls are the shared ones, and nothing is bold', () =
   assert.match(APP, /el\('details', 'hos-fold'\)/, 'a proposal is a row that opens');
   assert.doesNotMatch(CSS, /font-weight:\s*(500|600|700|800|bold)|text-transform/, 'no bold, no capitals');
   assert.doesNotMatch(CSS, /#[0-9a-fA-F]{6}\b|rgba?\(/, 'theme tokens only');
-  for (const m of (HTML + APP).matchAll(/'governance\.(\w+)'|"governance\.(\w+)"/g)) if (!/_$/.test(m[1] || m[2])) assert.ok(EN[m[1] || m[2]], 'the words are in the word file: ' + (m[1] || m[2]));
+  for (const m of (HTML + APP).matchAll(/'votes\.(\w+)'|"votes\.(\w+)"/g)) if (!/_$/.test(m[1] || m[2])) assert.ok(EN[m[1] || m[2]], 'the words are in the word file: ' + (m[1] || m[2]));
 });
 
 const DAY = 864e5, NOW = Date.now();
@@ -72,7 +72,7 @@ async function open(width) {
       if (m) return J(d.tallies[m[1]]); if (/proposal-types/.test(u)) return J(d.kinds);
       if (/api\\/v2\\/proposals/.test(u)) return J(d.rows); if (/api\\/v2\\/objects/.test(u)) return J(d.objs); return real(u, i); }; })()` }, sessionId);
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
-  await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/governance` }, sessionId);
+  await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/votes` }, sessionId);
   await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 60 && !document.querySelector('.hos-fold'); i++) await new Promise((r) => setTimeout(r, 100)); });
   return (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
 }
@@ -91,16 +91,16 @@ test("a row says what the app's row says, and the tabs choose without asking aga
     return { first, all, civilization, again: window.asked.length - asked, shut, open: row.offsetHeight, body: row.querySelector('.gov-body').textContent,
       by: row.querySelector('.gov-by').textContent, bars: [...row.querySelectorAll('.gov-meter')].map((m) => [m.textContent, m.querySelector('i').style.width]), said: [...row.querySelectorAll('.gov-tally-wrap .gov-small')].map((e) => e.textContent) };
   });
-  const quiet = ['OPEN', 'local', 'Quiet hours', 'closes in 4d · 5 votes · quorum met · passing'], cap = ['CLOSED', 'civilization', 'A larger cap', 'closed · 1 vote · below quorum'];
+  const quiet = ['OPEN', 'This server', 'Quiet hours', 'closes in 4d · 5 votes · enough votes · passing'], cap = ['CLOSED', 'Every server', 'A larger cap', 'closed · 1 vote · too few votes'];
   assert.deepEqual(d.first, [quiet], 'the open ones first');
-  assert.deepEqual(d.all, [quiet, cap], 'All shows the closed one too');
-  assert.deepEqual(d.civilization, [cap], 'Civilization');
+  assert.deepEqual(d.all, [quiet, cap], 'Closed too shows the closed one as well');
+  assert.deepEqual(d.civilization, [cap], 'Every server');
   assert.equal(d.again, 0, 'no new question to the server');
   assert.ok(d.shut < 40 && d.open > d.shut + 60, 'it opens: ' + d.shut + ', ' + d.open);
   assert.equal(d.body, 'From ten at night.');
   assert.equal(d.by, 'Type: Local rule   Proposer: did:hum:abc');
   assert.deepEqual(d.bars, [['1.90', '76%'], ['0.60', '24%'], ['0.00', '0%']], 'the three weights');
-  assert.deepEqual(d.said, ['5 votes, 2.50 total weight (weight = trust score, capped 0.95)', 'Quorum: 3 of 30 members must vote (5 have)']);
+  assert.deepEqual(d.said, ['5 votes, worth 2.50 together', '3 of 30 members must vote (5 have)']);
 });
 
 test('no key: words where the vote buttons go; a key: one vote, said on its row', { skip }, async () => {
@@ -108,7 +108,7 @@ test('no key: words where the vote buttons go; a key: one vote, said on its row'
   const d = await run(async () => {
     // Each step waits for what it waits for, not for a time: a busy machine is slower than any number here.
     const until = async (f, what) => { for (let i = 0; i < 300; i++) { if (f()) return; await new Promise((r) => setTimeout(r, 50)); } throw new Error('never came: ' + what); };
-    const votes = () => document.querySelector('.gov-votes'), submit = document.getElementById('prop-submit'), note = document.getElementById('propose-identity-note'), checking = window.i18n.t('governance.checking_identity');
+    const votes = () => document.querySelector('.gov-votes'), submit = document.getElementById('prop-submit'), note = document.getElementById('propose-identity-note'), checking = window.i18n.t('votes.checking_identity');
     const refresh = async (what, f) => { const old = votes(); document.getElementById('gov-refresh').click(); await until(() => votes() && votes() !== old && f(), what); };
     await until(() => votes() && votes().textContent, 'the row');
     const none = { buttons: votes().querySelectorAll('button').length, words: votes().textContent };

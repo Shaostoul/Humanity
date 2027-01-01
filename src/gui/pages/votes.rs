@@ -1,5 +1,5 @@
-//! Governance page: LIVE proposals + weighted tallies + Dilithium-signed voting
-//! and proposal creation (v0.660). Mirrors web/pages/governance.html's read path
+//! Votes, called Governance until 2026-12-31: LIVE proposals + weighted tallies + Dilithium-signed voting
+//! and proposal creation (v0.660). Mirrors web/pages/votes.html's read path
 //! and goes beyond it: the native write path builds `vote_v1`/`proposal_v1`
 //! signed objects with the SAME in-crate `ObjectBuilder`/`DilithiumKeypair` the
 //! relay verifies with, so canonical-CBOR signing can never drift between what
@@ -75,10 +75,10 @@ pub struct Feed {
     pub kinds: Vec<ProposalKind>,
 }
 
-/// The words for a kind of proposal, by its wire id: `governance.type_<id>` from the words file,
+/// The words for a kind of proposal, by its wire id: `votes.type_<id>` from the words file,
 /// else the server's own description of it (a kind a server owner added), else the id itself.
 fn type_words(id: &str, kinds: &[ProposalKind]) -> String {
-    let key = format!("governance.type_{id}");
+    let key = format!("votes.type_{id}");
     if humanity_core::i18n::has(&key) {
         return humanity_core::i18n::t_dyn(&key).to_string();
     }
@@ -102,20 +102,20 @@ fn kinds_from(text: &str) -> Vec<ProposalKind> {
     serde_json::from_str::<Served>(text).map(|s| s.types).unwrap_or_default()
 }
 
-/// The words for a scope.
+/// The words for a scope: whose vote it is.
 fn scope_label(id: &str) -> &'static str {
     match id {
-        "local" => t("governance.scope_local"),
-        _ => t("governance.scope_civilization"),
+        "local" => t("votes.scope_local"),
+        _ => t("votes.scope_civilization"),
     }
 }
 
 /// The words for a vote choice ("yes", "no", "abstain" on the wire).
 fn choice_label(choice: &str) -> String {
     match choice {
-        "yes" => t("governance.choice_yes").to_string(),
-        "no" => t("governance.choice_no").to_string(),
-        "abstain" => t("governance.choice_abstain").to_string(),
+        "yes" => t("votes.choice_yes").to_string(),
+        "no" => t("votes.choice_no").to_string(),
+        "abstain" => t("votes.choice_abstain").to_string(),
         other => other.to_string(),
     }
 }
@@ -125,13 +125,13 @@ fn choice_label(choice: &str) -> String {
 /// check holds in every language rather than only for the English "failed".
 fn is_failure_status(status: &str) -> bool {
     [
-        t("governance.vote_failed"),
-        t("governance.proposal_failed"),
-        t("governance.vote_worker_exited"),
-        t("governance.proposal_worker_exited"),
+        t("votes.vote_failed"),
+        t("votes.proposal_failed"),
+        t("votes.vote_worker_exited"),
+        t("votes.proposal_worker_exited"),
         // A vote that was not sent is a failure too (it showed in the success
         // green before, 2026-10-23, found by the ELI5 conversion).
-        t("governance.not_connected_vote"),
+        t("votes.not_connected_vote"),
     ]
     .iter()
     .any(|words| {
@@ -152,19 +152,19 @@ fn fmt_window(opens_at: i64, closes_at: i64, now: i64) -> (bool, String) {
     fn span(ms: i64) -> String {
         let mins = ms / 60_000;
         if mins >= 2880 {
-            tf("governance.span_days", &[("n", &(mins / 1440))])
+            tf("votes.span_days", &[("n", &(mins / 1440))])
         } else if mins >= 120 {
-            tf("governance.span_hours", &[("n", &(mins / 60))])
+            tf("votes.span_hours", &[("n", &(mins / 60))])
         } else {
-            tf("governance.span_minutes", &[("n", &mins.max(1))])
+            tf("votes.span_minutes", &[("n", &mins.max(1))])
         }
     }
     if now < opens_at {
-        (false, tf("governance.opens_in", &[("time", &span(opens_at - now))]))
+        (false, tf("votes.opens_in", &[("time", &span(opens_at - now))]))
     } else if now < closes_at {
-        (true, tf("governance.closes_in", &[("time", &span(closes_at - now))]))
+        (true, tf("votes.closes_in", &[("time", &span(closes_at - now))]))
     } else {
-        (false, t("governance.closed").to_string())
+        (false, t("votes.closed").to_string())
     }
 }
 
@@ -259,7 +259,7 @@ fn fetch_proposals_blocking(base: &str) -> Result<Feed, String> {
         let (title, body) = joined
             .and_then(|s| serde_json::from_str::<ObjectResp>(&s).ok())
             .and_then(|o| payload_texts(&o.payload_b64))
-            .unwrap_or_else(|| (t("governance.untitled").to_string(), String::new()));
+            .unwrap_or_else(|| (t("votes.untitled").to_string(), String::new()));
         let tally = if consecutive_failures < GIVE_UP_AFTER {
             get(&format!("{base}/api/v2/proposals/{}/tally", r.proposal_object_id)).ok()
         } else {
@@ -372,94 +372,94 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // referencing A's proposal to B -- which stores it as an orphan and 200s,
     // so the user believed a vote A never received was "recorded". Same rule
     // the Donate money-routing fix follows.
-    if !state.governance.governance_fetched_for.is_empty() && state.governance.governance_fetched_for != base {
-        state.governance.governance_proposals.clear();
-        state.governance.governance_kinds.clear();
-        state.governance.governance_fetched_for.clear();
-        state.governance.governance_error.clear();
+    if !state.governance.votes_fetched_for.is_empty() && state.governance.votes_fetched_for != base {
+        state.governance.votes_proposals.clear();
+        state.governance.votes_kinds.clear();
+        state.governance.votes_fetched_for.clear();
+        state.governance.votes_error.clear();
     }
 
     // ── Land finished background work (fetch / vote / propose) ──
-    if let Some((from_url, rx)) = &state.governance.governance_rx {
+    if let Some((from_url, rx)) = &state.governance.votes_rx {
         match rx.try_recv() {
             Ok(res) => {
                 let from_url = from_url.clone();
-                state.governance.governance_rx = None;
+                state.governance.votes_rx = None;
                 // A result from a server we've since switched away from is dropped.
                 if from_url == base {
                     // Tag the data's origin even on error (stops a refetch loop
                     // against a failing server; Refresh retries explicitly).
-                    state.governance.governance_fetched_for = from_url;
+                    state.governance.votes_fetched_for = from_url;
                     match res {
                         Ok(feed) => {
-                            state.governance.governance_proposals = feed.proposals;
+                            state.governance.votes_proposals = feed.proposals;
                             // A chosen kind this server does not take gives way to its first, with
                             // that kind's own voting window.
-                            if !feed.kinds.iter().any(|k| k.id == state.governance.governance_new_kind) {
+                            if !feed.kinds.iter().any(|k| k.id == state.governance.votes_new_kind) {
                                 if let Some(first) = feed.kinds.first() {
-                                    state.governance.governance_new_kind = first.id.clone();
-                                    state.governance.governance_new_days = default_days(first);
+                                    state.governance.votes_new_kind = first.id.clone();
+                                    state.governance.votes_new_days = default_days(first);
                                 }
                             }
-                            state.governance.governance_kinds = feed.kinds;
-                            state.governance.governance_error.clear();
+                            state.governance.votes_kinds = feed.kinds;
+                            state.governance.votes_error.clear();
                         }
-                        Err(e) => state.governance.governance_error = tf("governance.load_failed", &[("error", &e)]),
+                        Err(e) => state.governance.votes_error = tf("votes.load_failed", &[("error", &e)]),
                     }
                 }
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                state.governance.governance_rx = None;
-                state.governance.governance_error = t("governance.fetch_worker_exited").to_string();
+                state.governance.votes_rx = None;
+                state.governance.votes_error = t("votes.fetch_worker_exited").to_string();
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
         }
     }
-    if let Some(rx) = &state.governance.governance_vote_rx {
+    if let Some(rx) = &state.governance.vote_rx {
         match rx.try_recv() {
             Ok(Ok((pid, choice))) => {
-                state.governance.governance_vote_rx = None;
+                state.governance.vote_rx = None;
                 // Skills rung 1: a vote cast is civics practice (taught on the next tick).
                 humanity_systems::skills::queue_practice("cast_vote");
-                state.governance.governance_my_votes.insert(pid, choice);
+                state.governance.my_votes.insert(pid, choice);
                 // Honest wording: the server keeps the FIRST vote per voter
                 // (INSERT OR IGNORE) but still 200s a duplicate submission, so
                 // a re-vote from an earlier session cannot be detected here.
-                state.governance.governance_vote_status = t("governance.vote_submitted").to_string();
-                // Refetch so the tally reflects the new vote. governance_refresh
+                state.governance.vote_status = t("votes.vote_submitted").to_string();
+                // Refetch so the tally reflects the new vote. votes_refresh
                 // is cleared only when a fetch SPAWNS, so this survives a fetch
                 // that is already in flight (no clobbered invalidation).
-                state.governance.governance_refresh = true;
+                state.governance.votes_refresh = true;
             }
             Ok(Err(e)) => {
-                state.governance.governance_vote_rx = None;
-                state.governance.governance_vote_status = tf("governance.vote_failed", &[("error", &e)]);
+                state.governance.vote_rx = None;
+                state.governance.vote_status = tf("votes.vote_failed", &[("error", &e)]);
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                state.governance.governance_vote_rx = None;
-                state.governance.governance_vote_status = t("governance.vote_worker_exited").to_string();
+                state.governance.vote_rx = None;
+                state.governance.vote_status = t("votes.vote_worker_exited").to_string();
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
         }
     }
-    if let Some(rx) = &state.governance.governance_propose_rx {
+    if let Some(rx) = &state.governance.votes_propose_rx {
         match rx.try_recv() {
             Ok(Ok(())) => {
-                state.governance.governance_propose_rx = None;
+                state.governance.votes_propose_rx = None;
                 humanity_systems::skills::queue_practice("submit_proposal");
-                state.governance.governance_vote_status = t("governance.proposal_submitted").to_string();
-                state.governance.governance_new_title.clear();
-                state.governance.governance_new_body.clear();
-                state.governance.governance_show_propose = false;
-                state.governance.governance_refresh = true;
+                state.governance.vote_status = t("votes.proposal_submitted").to_string();
+                state.governance.votes_new_title.clear();
+                state.governance.votes_new_body.clear();
+                state.governance.votes_show_propose = false;
+                state.governance.votes_refresh = true;
             }
             Ok(Err(e)) => {
-                state.governance.governance_propose_rx = None;
-                state.governance.governance_vote_status = tf("governance.proposal_failed", &[("error", &e)]);
+                state.governance.votes_propose_rx = None;
+                state.governance.vote_status = tf("votes.proposal_failed", &[("error", &e)]);
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                state.governance.governance_propose_rx = None;
-                state.governance.governance_vote_status = t("governance.proposal_worker_exited").to_string();
+                state.governance.votes_propose_rx = None;
+                state.governance.vote_status = t("votes.proposal_worker_exited").to_string();
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
         }
@@ -469,20 +469,20 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // in-flight fetch aimed at a DIFFERENT server is replaced outright (its
     // receiver drops; the late send fails harmlessly) so a slow or hung old
     // server can never block loading the new one.
-    let fetch_wanted = state.governance.governance_fetched_for != base || state.governance.governance_refresh;
-    let fetching_this_server = state.governance.governance_rx.as_ref().map_or(false, |(u, _)| *u == base);
+    let fetch_wanted = state.governance.votes_fetched_for != base || state.governance.votes_refresh;
+    let fetching_this_server = state.governance.votes_rx.as_ref().map_or(false, |(u, _)| *u == base);
     if state.servers.server_connected && !base.is_empty() && fetch_wanted && !fetching_this_server {
         let (tx, rx) = std::sync::mpsc::channel();
         let url = base.clone();
         std::thread::spawn(move || {
             let _ = tx.send(fetch_proposals_blocking(&url));
         });
-        state.governance.governance_rx = Some((base.clone(), rx));
-        state.governance.governance_refresh = false;
+        state.governance.votes_rx = Some((base.clone(), rx));
+        state.governance.votes_refresh = false;
     }
-    if state.governance.governance_rx.is_some()
-        || state.governance.governance_vote_rx.is_some()
-        || state.governance.governance_propose_rx.is_some()
+    if state.governance.votes_rx.is_some()
+        || state.governance.vote_rx.is_some()
+        || state.governance.votes_propose_rx.is_some()
     {
         ctx.request_repaint_after(std::time::Duration::from_millis(200));
     }
@@ -494,89 +494,89 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(widgets::page_frame(theme))
         .show(root, |ui| {
-            widgets::single_column::scroll(ui, theme, "governance_page", state.prefs.settings.reduce_motion, |ui| {
+            widgets::single_column::scroll(ui, theme, "votes_page", state.prefs.settings.reduce_motion, |ui| {
                 // Heading = the nav label; the old "Civic Participation"
                 // phrase survives as the subtitle (naming rule 2026-08-16).
-                widgets::section_header(ui, theme, t("governance.title"));
+                widgets::section_header(ui, theme, t("votes.title"));
                 ui.label(
-                    RichText::new(t("governance.subtitle"))
+                    RichText::new(t("votes.subtitle"))
                         .size(theme.font_size_small)
                         .color(theme.text_secondary()),
                 );
                 ui.add_space(theme.spacing_sm);
-                widgets::glossary_words(ui, theme, t_marked("governance.explainer"), theme.font_size_small, theme.text_muted());
+                widgets::glossary_words(ui, theme, t_marked("votes.explainer"), theme.font_size_small, theme.text_muted());
                 ui.add_space(theme.spacing_md);
 
                 // Scope + open/all filters, refresh, and the new-proposal toggle.
                 ui.horizontal(|ui| {
-                    let scopes = [t("governance.scope_all"), t("governance.tab_local"), t("governance.tab_civilization")];
-                    with_hint(ui, "governance.scope_tabs_hint", |ui| widgets::tab_bar(ui, theme, &scopes, &mut state.governance.governance_scope_tab));
+                    let scopes = [t("votes.scope_all"), t("votes.tab_local"), t("votes.tab_civilization")];
+                    with_hint(ui, "votes.scope_tabs_hint", |ui| widgets::tab_bar(ui, theme, &scopes, &mut state.governance.votes_scope_tab));
                     ui.add_space(theme.spacing_sm);
-                    let filters = [t("governance.filter_open"), t("governance.filter_all")];
-                    with_hint(ui, "governance.filter_tabs_hint", |ui| widgets::tab_bar(ui, theme, &filters, &mut state.governance.governance_filter_tab));
+                    let filters = [t("votes.filter_open"), t("votes.filter_all")];
+                    with_hint(ui, "votes.filter_tabs_hint", |ui| widgets::tab_bar(ui, theme, &filters, &mut state.governance.votes_filter_tab));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if with_hint(ui, "governance.refresh_hint", |ui| widgets::secondary_button(ui, theme, t("common.refresh"))) {
+                        if with_hint(ui, "votes.refresh_hint", |ui| widgets::secondary_button(ui, theme, t("common.refresh"))) {
                             // A flag, not a state clear: survives an in-flight
                             // fetch (the spawn logic runs it as soon as the
                             // current one lands) instead of being a no-op.
-                            state.governance.governance_refresh = true;
+                            state.governance.votes_refresh = true;
                         }
-                        let label = if state.governance.governance_show_propose {
-                            t("governance.close_form")
+                        let label = if state.governance.votes_show_propose {
+                            t("votes.close_form")
                         } else {
-                            t("governance.new_proposal")
+                            t("votes.new_proposal")
                         };
-                        if widgets::Button::primary(label).hint("governance.toggle_form_hint").show(ui, theme) {
-                            state.governance.governance_show_propose = !state.governance.governance_show_propose;
+                        if widgets::Button::primary(label).hint("votes.toggle_form_hint").show(ui, theme) {
+                            state.governance.votes_show_propose = !state.governance.votes_show_propose;
                         }
                     });
                 });
                 ui.add_space(theme.spacing_sm);
 
                 // Status lines.
-                if !state.governance.governance_vote_status.is_empty() {
-                    let col = if is_failure_status(&state.governance.governance_vote_status) {
+                if !state.governance.vote_status.is_empty() {
+                    let col = if is_failure_status(&state.governance.vote_status) {
                         theme.danger()
                     } else {
                         theme.success()
                     };
-                    ui.label(RichText::new(&state.governance.governance_vote_status).color(col).size(theme.font_size_small));
+                    ui.label(RichText::new(&state.governance.vote_status).color(col).size(theme.font_size_small));
                 }
-                if !state.governance.governance_error.is_empty() {
-                    ui.label(RichText::new(&state.governance.governance_error).color(theme.danger()).size(theme.font_size_small));
+                if !state.governance.votes_error.is_empty() {
+                    ui.label(RichText::new(&state.governance.votes_error).color(theme.danger()).size(theme.font_size_small));
                 }
-                if state.governance.governance_rx.is_some() {
-                    ui.label(RichText::new(t("governance.loading")).color(theme.text_muted()).size(theme.font_size_small));
+                if state.governance.votes_rx.is_some() {
+                    ui.label(RichText::new(t("votes.loading")).color(theme.text_muted()).size(theme.font_size_small));
                 }
 
                 // ── New-proposal form ──
-                if state.governance.governance_show_propose {
+                if state.governance.votes_show_propose {
                     ui.add_space(theme.spacing_sm);
-                    widgets::card_with_header(ui, theme, t("governance.new_proposal"), |ui| {
+                    widgets::card_with_header(ui, theme, t("votes.new_proposal"), |ui| {
                         if !can_sign {
-                            widgets::glossary_words(ui, theme, t_marked("governance.unlock_to_propose"), theme.font_size_small, theme.warning());
+                            widgets::glossary_words(ui, theme, t_marked("votes.unlock_to_propose"), theme.font_size_small, theme.warning());
                         }
-                        ui.label(RichText::new(t("governance.title_label")).color(theme.text_secondary()).size(theme.font_size_small));
-                        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.governance.governance_new_title).desired_width(420.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response
-                            .hint("governance.title_hint");
+                        ui.label(RichText::new(t("votes.title_label")).color(theme.text_secondary()).size(theme.font_size_small));
+                        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.governance.votes_new_title).desired_width(420.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response
+                            .hint("votes.title_hint");
                         ui.add_space(theme.spacing_xs);
-                        ui.label(RichText::new(t("governance.body_label")).color(theme.text_secondary()).size(theme.font_size_small));
+                        ui.label(RichText::new(t("votes.body_label")).color(theme.text_secondary()).size(theme.font_size_small));
                         widgets::emoji::text_box::show(
-                            egui::TextEdit::multiline(&mut state.governance.governance_new_body)
+                            egui::TextEdit::multiline(&mut state.governance.votes_new_body)
                                 .desired_width(420.0)
                                 .desired_rows(4)
                                 .layouter(&mut widgets::emoji::text_box::lines),
                             ui,
                         )
                         .response.response
-                        .hint("governance.body_hint");
+                        .hint("votes.body_hint");
                         ui.add_space(theme.spacing_xs);
                         // The kinds this server takes (GitHub issue 15): the chosen one's scope is
                         // its own, said beside it.
-                        let kinds = state.governance.governance_kinds.clone();
-                        let chosen = kinds.iter().find(|k| k.id == state.governance.governance_new_kind).cloned();
+                        let kinds = state.governance.votes_kinds.clone();
+                        let chosen = kinds.iter().find(|k| k.id == state.governance.votes_new_kind).cloned();
                         if kinds.is_empty() {
-                            ui.label(RichText::new(t("governance.no_kinds")).color(theme.text_muted()).size(theme.font_size_small));
+                            ui.label(RichText::new(t("votes.no_kinds")).color(theme.text_muted()).size(theme.font_size_small));
                         }
                         ui.horizontal(|ui| {
                             if let Some(chosen) = &chosen {
@@ -584,16 +584,16 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                     .selected_text(type_words(&chosen.id, &kinds))
                                     .show_ui(ui, |ui| {
                                         for k in &kinds {
-                                            if ui.selectable_label(k.id == chosen.id, type_words(&k.id, &kinds)).hint("governance.type_option_hint").clicked() {
-                                                state.governance.governance_new_kind = k.id.clone();
-                                                state.governance.governance_new_days = default_days(k);
+                                            if ui.selectable_label(k.id == chosen.id, type_words(&k.id, &kinds)).hint("votes.type_option_hint").clicked() {
+                                                state.governance.votes_new_kind = k.id.clone();
+                                                state.governance.votes_new_days = default_days(k);
                                             }
                                         }
                                     })
                                     .response
-                                    .hint("governance.type_hint");
+                                    .hint("votes.type_hint");
                                 ui.label(
-                                    RichText::new(tf("governance.kind_scope", &[("scope", &scope_label(&chosen.scope))]))
+                                    RichText::new(tf("votes.kind_scope", &[("scope", &scope_label(&chosen.scope))]))
                                         .color(theme.text_secondary())
                                         .size(theme.font_size_small),
                                 );
@@ -601,46 +601,46 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             widgets::slider(
                                 ui,
                                 theme,
-                                egui::Slider::new(&mut state.governance.governance_new_days, 1.0..=30.0)
+                                egui::Slider::new(&mut state.governance.votes_new_days, 1.0..=30.0)
                                     .step_by(1.0)
                                     .fixed_decimals(0)
-                                    .suffix(format!(" {}", t("governance.days_unit")))
-                                    .text(t("governance.voting_window")),
+                                    .suffix(format!(" {}", t("votes.days_unit")))
+                                    .text(t("votes.voting_window")),
                             )
-                            .hint("governance.days_hint");
+                            .hint("votes.days_hint");
                         });
                         ui.add_space(theme.spacing_sm);
                         let ready = can_sign
                             && chosen.is_some()
                             && state.servers.server_connected
-                            && state.governance.governance_propose_rx.is_none()
-                            && !state.governance.governance_new_title.trim().is_empty()
-                            && !state.governance.governance_new_body.trim().is_empty();
-                        if state.governance.governance_propose_rx.is_some() {
-                            ui.label(RichText::new(t("governance.submitting_proposal")).color(theme.text_muted()).size(theme.font_size_small));
+                            && state.governance.votes_propose_rx.is_none()
+                            && !state.governance.votes_new_title.trim().is_empty()
+                            && !state.governance.votes_new_body.trim().is_empty();
+                        if state.governance.votes_propose_rx.is_some() {
+                            ui.label(RichText::new(t("votes.submitting_proposal")).color(theme.text_muted()).size(theme.font_size_small));
                         }
                         ui.add_enabled_ui(ready, |ui| {
-                            if widgets::Button::primary(t("governance.submit_proposal"))
-                                .hint("governance.submit_proposal_hint")
+                            if widgets::Button::primary(t("votes.submit_proposal"))
+                                .hint("votes.submit_proposal_hint")
                                 .show(ui, theme)
                             {
-                                let words = [state.governance.governance_new_title.clone(), state.governance.governance_new_body.clone()];
+                                let words = [state.governance.votes_new_title.clone(), state.governance.votes_new_body.clone()];
                                 if crate::engine::warnings::guard_stops(state, &[&words[0], &words[1]]) {
                                     // Step F's guard: nothing is signed or sent, and the text stays.
                                 } else if let (Some(keys), Some(kind)) = (state.identity.identity_keys.clone(), chosen.clone()) {
                                     let (tx, rx) = std::sync::mpsc::channel();
                                     let url = base.clone();
                                     let (ptype, scope) = (kind.id, kind.scope);
-                                    let title = state.governance.governance_new_title.trim().to_string();
-                                    let body = state.governance.governance_new_body.trim().to_string();
-                                    let days = state.governance.governance_new_days;
+                                    let title = state.governance.votes_new_title.trim().to_string();
+                                    let body = state.governance.votes_new_body.trim().to_string();
+                                    let days = state.governance.votes_new_days;
                                     std::thread::spawn(move || {
                                         let res = build_proposal(&keys, &ptype, &scope, &title, &body, days)
                                             .and_then(|obj| post_signed_object(&url, &obj));
                                         let _ = tx.send(res);
                                     });
-                                    state.governance.governance_propose_rx = Some(rx);
-                                    state.governance.governance_vote_status.clear();
+                                    state.governance.votes_propose_rx = Some(rx);
+                                    state.governance.vote_status.clear();
                                 }
                             }
                         });
@@ -653,14 +653,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 if !state.servers.server_connected {
                     widgets::card(ui, theme, |ui| {
                         ui.label(
-                            RichText::new(t("governance.not_connected_feed"))
+                            RichText::new(t("votes.not_connected_feed"))
                                 .color(theme.text_muted()),
                         );
                     });
-                } else if state.governance.governance_proposals.is_empty() && state.governance.governance_rx.is_none() {
+                } else if state.governance.votes_proposals.is_empty() && state.governance.votes_rx.is_none() {
                     widgets::card(ui, theme, |ui| {
                         ui.label(
-                            RichText::new(t("governance.no_proposals"))
+                            RichText::new(t("votes.no_proposals"))
                                 .color(theme.text_muted()),
                         );
                     });
@@ -670,21 +670,21 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // before a disconnect must not present live vote buttons (the
                 // vote would go nowhere or to the wrong server).
                 let proposals = if state.servers.server_connected {
-                    state.governance.governance_proposals.clone()
+                    state.governance.votes_proposals.clone()
                 } else {
                     Vec::new()
                 };
                 let mut shown = 0usize;
                 for p in &proposals {
                     // Scope tab: 0 = all, 1 = local, 2 = civilization.
-                    if state.governance.governance_scope_tab == 1 && p.scope != "local" { continue; }
-                    if state.governance.governance_scope_tab == 2 && p.scope != "civilization" { continue; }
+                    if state.governance.votes_scope_tab == 1 && p.scope != "local" { continue; }
+                    if state.governance.votes_scope_tab == 2 && p.scope != "civilization" { continue; }
                     let (is_open, window_label) = fmt_window(p.opens_at, p.closes_at, now);
                     // Filter tab: 0 = open only, 1 = all.
-                    if state.governance.governance_filter_tab == 0 && !is_open { continue; }
+                    if state.governance.votes_filter_tab == 0 && !is_open { continue; }
                     shown += 1;
 
-                    let my_vote = state.governance.governance_my_votes.get(&p.id).cloned();
+                    let my_vote = state.governance.my_votes.get(&p.id).cloned();
                     widgets::expandable_row(
                         ui,
                         ("proposal", p.id.as_str()),
@@ -692,13 +692,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         None,
                         |ui| {
                             let (chip, chip_col) = if is_open {
-                                (t("governance.chip_open"), theme.success())
+                                (t("votes.chip_open"), theme.success())
                             } else {
-                                (t("governance.chip_closed"), theme.text_muted())
+                                (t("votes.chip_closed"), theme.text_muted())
                             };
                             ui.label(RichText::new(chip).strong().color(chip_col).size(theme.font_size_small));
                             ui.add_space(theme.spacing_sm);
-                            ui.label(RichText::new(&p.scope).color(theme.text_muted()).size(theme.font_size_small));
+                            ui.label(RichText::new(scope_label(&p.scope)).color(theme.text_muted()).size(theme.font_size_small));
                             ui.add_space(theme.spacing_sm);
                             ui.add(
                                 egui::Label::new(RichText::new(&p.title).strong().color(theme.text_primary()))
@@ -707,15 +707,15 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             ui.add_space(theme.spacing_sm);
                             let mut meta = window_label.clone();
                             if let Some(tally) = &p.tally {
-                                let votes = tn("governance.votes_count", tally.vote_count as i64, &[]);
+                                let votes = tn("votes.votes_count", tally.vote_count as i64, &[]);
                                 meta = format!("{meta} \u{00b7} {votes}");
                                 // Data-driven verdicts (v0.759): the server's
                                 // proposal-type rules say what this needs.
                                 if let (Some(qm), Some(pass)) = (tally.quorum_met, tally.passing) {
                                     let verdict = match (qm, pass) {
-                                        (true, true) => t("governance.verdict_passing"),
-                                        (true, false) => t("governance.verdict_not_passing"),
-                                        (false, _) => t("governance.verdict_below_quorum"),
+                                        (true, true) => t("votes.verdict_passing"),
+                                        (true, false) => t("votes.verdict_not_passing"),
+                                        (false, _) => t("votes.verdict_below_quorum"),
                                     };
                                     meta = format!("{meta} \u{00b7} {verdict}");
                                 }
@@ -730,8 +730,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             }
                             ui.label(
                                 RichText::new(tf(
-                                    "governance.type_proposer",
-                                    &[("type", &type_words(&p.proposal_type, &state.governance.governance_kinds)), ("proposer", &p.proposer_did)],
+                                    "votes.type_proposer",
+                                    &[("type", &type_words(&p.proposal_type, &state.governance.votes_kinds)), ("proposer", &p.proposer_did)],
                                 ))
                                     .color(theme.text_muted())
                                     .size(theme.font_size_small),
@@ -740,9 +740,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 ui.add_space(theme.spacing_xs);
                                 let total = tally.total_weight.max(f64::EPSILON);
                                 for (label, weight, col) in [
-                                    (t("governance.yes"), tally.yes_weight, theme.success()),
-                                    (t("governance.no"), tally.no_weight, theme.danger()),
-                                    (t("governance.abstain"), tally.abstain_weight, theme.text_muted()),
+                                    (t("votes.yes"), tally.yes_weight, theme.success()),
+                                    (t("votes.no"), tally.no_weight, theme.danger()),
+                                    (t("votes.abstain"), tally.abstain_weight, theme.text_muted()),
                                 ] {
                                     ui.horizontal(|ui| {
                                         ui.add_sized(
@@ -762,7 +762,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 }
                                 ui.label(
                                     RichText::new(tn(
-                                        "governance.tally_summary",
+                                        "votes.tally_summary",
                                         tally.vote_count as i64,
                                         &[("weight", &format!("{:.2}", tally.total_weight))],
                                     ))
@@ -774,7 +774,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                     let needed = ((qf * el as f64).ceil() as i64).max(1);
                                     ui.label(
                                         RichText::new(tf(
-                                            "governance.quorum",
+                                            "votes.quorum",
                                             &[("needed", &needed), ("electorate", &el), ("n", &tally.vote_count)],
                                         ))
                                         .color(theme.text_muted())
@@ -785,20 +785,20 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             ui.add_space(theme.spacing_xs);
                             if let Some(choice) = &my_vote {
                                 ui.label(
-                                    RichText::new(tf("governance.your_vote", &[("choice", &choice_label(choice))]))
+                                    RichText::new(tf("votes.your_vote", &[("choice", &choice_label(choice))]))
                                         .color(theme.accent())
                                         .size(theme.font_size_small),
                                 );
                             } else if is_open {
                                 if !can_sign {
                                     ui.label(
-                                        RichText::new(t("governance.unlock_to_vote"))
+                                        RichText::new(t("votes.unlock_to_vote"))
                                             .color(theme.text_muted())
                                             .size(theme.font_size_small),
                                     );
-                                } else if state.governance.governance_vote_rx.is_some() {
+                                } else if state.governance.vote_rx.is_some() {
                                     ui.label(
-                                        RichText::new(t("governance.submitting_vote"))
+                                        RichText::new(t("votes.submitting_vote"))
                                             .color(theme.text_muted())
                                             .size(theme.font_size_small),
                                     );
@@ -806,16 +806,16 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                     ui.horizontal(|ui| {
                                         for choice in ["yes", "no", "abstain"] {
                                             let (label, hint) = match choice {
-                                                "yes" => (t("governance.vote_yes"), "governance.vote_yes_hint"),
-                                                "no" => (t("governance.vote_no"), "governance.vote_no_hint"),
-                                                _ => (t("governance.abstain"), "governance.abstain_hint"),
+                                                "yes" => (t("votes.vote_yes"), "votes.vote_yes_hint"),
+                                                "no" => (t("votes.vote_no"), "votes.vote_no_hint"),
+                                                _ => (t("votes.abstain"), "votes.abstain_hint"),
                                             };
                                             if with_hint(ui, hint, |ui| widgets::secondary_button(ui, theme, label)) {
                                                 vote_click = Some((p.id.clone(), choice.to_string()));
                                             }
                                         }
                                         ui.label(
-                                            RichText::new(t("governance.votes_final"))
+                                            RichText::new(t("votes.votes_final"))
                                                 .color(theme.text_muted())
                                                 .size(theme.font_size_small),
                                         );
@@ -825,9 +825,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         },
                     );
                 }
-                if shown == 0 && !state.governance.governance_proposals.is_empty() {
+                if shown == 0 && !state.governance.votes_proposals.is_empty() {
                     ui.label(
-                        RichText::new(t("governance.no_match"))
+                        RichText::new(t("votes.no_match"))
                             .color(theme.text_muted())
                             .size(theme.font_size_small),
                     );
@@ -835,7 +835,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
                 ui.add_space(theme.spacing_md);
                 ui.label(
-                    RichText::new(t("governance.web_link"))
+                    RichText::new(t("votes.web_link"))
                         .color(theme.text_muted())
                         .size(theme.font_size_small),
                 );
@@ -848,7 +848,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // list is on screen.
     if let Some((pid, choice)) = vote_click {
         if !state.servers.server_connected {
-            state.governance.governance_vote_status = t("governance.not_connected_vote").to_string();
+            state.governance.vote_status = t("votes.not_connected_vote").to_string();
         } else if let Some(keys) = state.identity.identity_keys.clone() {
             let (tx, rx) = std::sync::mpsc::channel();
             let url = base.clone();
@@ -860,8 +860,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     .map(|_| (pid_for_result, choice_for_result));
                 let _ = tx.send(res);
             });
-            state.governance.governance_vote_rx = Some(rx);
-            state.governance.governance_vote_status = t("governance.submitting_vote").to_string();
+            state.governance.vote_rx = Some(rx);
+            state.governance.vote_status = t("votes.submitting_vote").to_string();
         }
     }
 }
@@ -942,7 +942,7 @@ mod tests {
     /// FULL LOOP against the real relay storage: a natively-built proposal
     /// stores + indexes, a natively-built vote referencing it stores + tallies.
     /// This is the end-to-end guarantee (minus HTTP transport, which the wire
-    /// test above covers) that the native Governance page's write path works
+    /// test above covers) that the native Votes page's write path works
     /// against the actual server logic.
     #[test]
     fn native_built_proposal_and_vote_round_trip_through_relay_storage() {
@@ -1022,7 +1022,7 @@ mod tests {
     async fn the_form_lists_the_kinds_the_server_takes() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
-        let _state = crate::relay::serve_relay(crate::relay::storage::Storage::open_temp("governance_kinds"), listener).await;
+        let _state = crate::relay::serve_relay(crate::relay::storage::Storage::open_temp("votes_kinds"), listener).await;
         let feed = tokio::task::spawn_blocking(move || fetch_proposals_blocking(&base)).await.unwrap().expect("the feed loads");
         let shipped = crate::relay::api_v2_governance::ProposalTypeRegistry::from_ron(
             &std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/data/governance/proposal_types.ron")).unwrap(),
@@ -1033,7 +1033,7 @@ mod tests {
         assert_eq!(ids, want, "the server's kinds arrive with the proposals ({} of {})", ids.len(), want.len());
         for (k, s) in feed.kinds.iter().zip(&shipped.types) {
             assert_eq!((k.scope.as_str(), k.default_duration_ms), (s.scope.as_str(), s.default_duration_ms), "{}", k.id);
-            assert!(humanity_core::i18n::has(&format!("governance.type_{}", k.id)), "{}: a shipped kind has our words", k.id);
+            assert!(humanity_core::i18n::has(&format!("votes.type_{}", k.id)), "{}: a shipped kind has our words", k.id);
         }
         let added = ProposalKind { id: "garden_rule".into(), scope: "local".into(), description: " A rule for the shared garden ".into(), default_duration_ms: 3 * 86_400_000 };
         let kinds = vec![added.clone()];

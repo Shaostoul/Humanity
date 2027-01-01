@@ -5,7 +5,7 @@
 //!
 //! What it has, top to bottom: its heading, "Files on united-humanity.us" (the server it is for,
 //! Media round 5), with the page's buttons and the view, Panes or Gallery; then three panes, whose
-//! left one starts with the PLACES (2026-10-19, files/places.rs), in the launcher's red, green and
+//! left one starts with the PLACES (2026-10-19, files/places.rs), in red, green and
 //! blue since 2026-11-03 (operator: "R for private, B for servers"). RED, private, on this
 //! computer: "HumanityOS folder" (the app's own folder, to read and edit: files/app_folder.rs) and
 //! "Your folders" (folders on this computer to pick files from, files/your_folders.rs, 2026-10-18,
@@ -242,7 +242,7 @@ pub struct FilesAdmin {
 }
 
 /// The page's places (2026-10-19, files/places.rs; they were its tabs since round 5), listed in
-/// the launcher's red, green and blue since 2026-11-03 (places.rs `Group`): on this computer, the
+/// red, green and blue since 2026-11-03 (places.rs `Group`): on this computer, the
 /// app's own folder and Your folders, folders on this computer to pick from (2026-10-18,
 /// files/your_folders.rs, desktop only); what you share, your own part of the server's Files page
 /// and of its shared files; what everyone shares, the server's Files page, its shared files, and

@@ -308,7 +308,7 @@ Each of these is decided here, so rung 1 starts on solid ground:
    renamed in rung 1, with everything that reads them: CLAUDE.md, the incident playbook, the MCP link).
 2. **A signing policy, because the game can still ask.** Keeping the key out of the game stops a bad mod
    from copying it, but the game can ask the base service to sign. Today about 46 places in the desktop
-   code sign something (messages, organisations, votes on the governance page, market listings, file
+   code sign something (messages, organisations, votes on the Votes page, market listings, file
    offers, update checks). So the base service signs what the game asks only for the kinds it expects
    from the game (world actions, chat the person typed there) and at a sane rate. Anything with lasting
    weight (a vote, an organisation's decision, a market listing, money, a change to the key card or the
