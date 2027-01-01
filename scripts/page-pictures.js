@@ -38,8 +38,8 @@ async function WHOLE() {
   await Promise.race([Promise.all(pictures.map((i) => i.decode().catch(() => null))), new Promise((r) => setTimeout(r, 8000))]);
   const scrolls = (e) => e.clientWidth > innerWidth / 2 && /auto|scroll/.test(getComputedStyle(e).overflowY);
   const inside = [...document.querySelectorAll('body *')].filter(scrolls).map((e) => e.scrollHeight - e.clientHeight);
-  const more = inside.length ? Math.max(...inside) : Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) - innerHeight;
-  return innerHeight + Math.max(0, more);
+  const page = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) - innerHeight;
+  return innerHeight + Math.max(0, page, ...inside);
 }
 
 async function main() {
@@ -66,9 +66,15 @@ async function main() {
         await browser.cdp('Page.navigate', { url: 'about:blank' }, sessionId);
         await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${page.url}` }, sessionId);
         await settled(browser.cdp, sessionId);
-        const height = Math.min(await run(browser.cdp, sessionId, WHOLE), TALLEST);
-        await view.as(browser.cdp, sessionId, view.width, height);
-        await new Promise((r) => setTimeout(r, 700));
+        // A taller window may show more that wants room (what fills in as it is seen): asked again until it is enough.
+        let height = view.height;
+        for (let n = 0; n < 4; n++) {
+          const whole = Math.min(await run(browser.cdp, sessionId, WHOLE), TALLEST);
+          if (whole <= height) break;
+          height = whole;
+          await view.as(browser.cdp, sessionId, view.width, height);
+          await new Promise((r) => setTimeout(r, 700));
+        }
         const shot = await browser.cdp('Page.captureScreenshot', { format: 'png' }, sessionId);
         const file = path.join(out, `${page.name}_${view.name}.png`);
         fs.writeFileSync(file, Buffer.from(shot.data, 'base64'));

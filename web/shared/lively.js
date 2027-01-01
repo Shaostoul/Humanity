@@ -289,7 +289,7 @@
   }
 
   function headingGround(box) {
-    var canvas = document.createElement('canvas'), c = canvas.getContext('2d'), lean = [0, 0], to = [0, 0], frame = 0;
+    var canvas = document.createElement('canvas'), c = canvas.getContext('2d'), lean = [0, 0], to = [0, 0], frame = 0, words = [];
     canvas.setAttribute('aria-hidden', 'true');
     box.insertBefore(canvas, box.firstChild);
     function paint() {
@@ -306,13 +306,25 @@
       });
       c.fillStyle = token('--text-strong');
       for (var k = 0; k < 46; k++) {
-        var near = ofStar(k, 3), deep = 3 + 12 * near;
+        var near = ofStar(k, 3), deep = 3 + 12 * near, x0 = ofStar(k, 1) * w, y0 = ofStar(k, 2) * h;
+        if (words.some(function (r) { return x0 > r[0] && y0 > r[1] && x0 < r[2] && y0 < r[3]; })) continue;
         c.globalAlpha = 0.18 + 0.45 * near;
         c.beginPath();
         c.arc(ofStar(k, 1) * w - lean[0] * deep, ofStar(k, 2) * h - lean[1] * deep, 0.5 + 0.9 * near * near, 0, TAU);
         c.fill();
       }
       c.globalAlpha = 1;
+    }
+    /** Where the lines of words are, with room round them: no star stands there, for one beside a letter reads as a comma. */
+    function measure() {
+      var from = box.getBoundingClientRect(), texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), line = document.createRange(), text;
+      words = [];
+      while ((text = texts.nextNode())) {
+        if (!text.data.trim()) continue;
+        line.selectNodeContents(text);
+        for (var r of line.getClientRects()) words.push([r.left - from.left - 17, r.top - from.top - 17, r.right - from.left + 17, r.bottom - from.top + 17]);
+      }
+      paint();
     }
     function go() {
       frame = 0;
@@ -329,8 +341,9 @@
       to = [2 * e.clientX / innerWidth - 1, 2 * e.clientY / innerHeight - 1];
       if (!frame) frame = requestAnimationFrame(go);
     }, { passive: true });
-    if (window.ResizeObserver) new ResizeObserver(paint).observe(box);
-    paint();
+    if (window.ResizeObserver) new ResizeObserver(measure).observe(box);
+    window.addEventListener('languagechange', measure);
+    measure();
   }
 
   function glide(box) {

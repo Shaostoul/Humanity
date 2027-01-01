@@ -81,6 +81,9 @@ pub(super) fn of_star(k: u32, what: u32) -> f32 {
     (h ^ (h >> 15)) as f32 / u32::MAX as f32
 }
 
+/// How far the nearest star shifts, in points.
+const MOST_SHIFT: f32 = 15.0;
+
 /// A quiet ground behind a heading: three soft lights and a handful of stars at different depths, which shift a
 /// little against each other as the pointer moves over the window, and stand still when it does.
 pub fn heading_ground<R>(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, add: impl FnOnce(&mut Ui) -> R) -> R {
@@ -88,9 +91,11 @@ pub fn heading_ground<R>(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSal
     let under = ui.painter().add(Shape::Noop);
     let inner = egui::Frame::new().inner_margin(egui::Margin::symmetric(theme.spacing_lg as i8, theme.spacing_lg as i8)).show(ui, |ui| {
         ui.set_min_width(ui.available_width());
-        add(ui)
+        ui.scope(add)
     });
     let rect = inner.response.rect;
+    // No star among the words: one beside a letter reads as a comma.
+    let words = inner.inner.response.rect.expand(MOST_SHIFT + 2.0);
     let ctx = ui.ctx();
     let window = ctx.input(|i| i.viewport_rect());
     // Where the pointer is in the window, -1 to 1 each way; where it was last, once it has left.
@@ -105,15 +110,16 @@ pub fn heading_ground<R>(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSal
     }
     for k in 0..STARS {
         let near = of_star(k, 3);
-        let at = rect.min + Vec2::new(of_star(k, 1) * wide, of_star(k, 2) * rect.height()) - lean * (3.0 + 12.0 * near);
+        let rests = rect.min + Vec2::new(of_star(k, 1) * wide, of_star(k, 2) * rect.height());
+        let at = rests - lean * (3.0 + (MOST_SHIFT - 3.0) * near);
         let r = 0.5 + 0.9 * near * near;
-        if rect.shrink(r + 1.0).contains(at) {
+        if !words.contains(rests) && rect.shrink(r + 1.0).contains(at) {
             shapes.push(Shape::circle_filled(at, r, theme.text_strong().gamma_multiply(0.18 + 0.45 * near)));
         }
     }
     shapes.push(Shape::Rect(egui::epaint::RectShape::stroke(rect, round, Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Inside)));
     ui.painter().set(under, Shape::Vec(shapes));
-    inner.inner
+    inner.inner.inner
 }
 
 /// Where a star stands at rest, for the website's twin, which draws the same ones (scripts/tests/lively-web.test.js).
