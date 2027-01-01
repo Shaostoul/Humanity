@@ -9489,12 +9489,28 @@ fn snapshot_small_window_privacy() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_small_window_world() {
     render_page_png_at("small_window_world", 824, 1830, 200.0, |ctx, theme, state| {
+        // Aboard, a room with long lines, the eye turned so that the compass's word stands at its left end, where
+        // it was written over the health bar (BUG-NEW-22).
+        state.world.compass = humanity_ship::station::Compass::Ship;
+        let types = humanity_ship::room_types::RoomTypeRegistry::load(std::path::Path::new("data"));
+        state.world.room_bounds = vec![humanity_ship::room_types::RoomBounds {
+            id: "room".into(),
+            room_type: "livingroom".into(),
+            min: glam::Vec3::splat(-3.0),
+            max: glam::Vec3::splat(3.0),
+            display_name: types.name("livingroom"),
+            purpose: types.purpose("livingroom"),
+            actions: types.action_labels("livingroom"),
+            action_pages: Vec::new(),
+            access: String::new(),
+            fill: None,
+        }];
         state.world.vitals.hydration = 12.0;
         state.world.vitals.hydration_max = 100.0;
         (state.world.power_generation, state.world.power_consumption, state.world.power_balance) = (1234.0, 987.0, 247.0);
         (state.world.power_battery_capacity_wh, state.world.power_battery_wh, state.world.power_autonomy_hours) = (20_000.0, 12_300.0, 9.5);
         state.player.quests = vec![crate::gui::GuiQuest { name: "First Steps".into(), step_index: 1, step_total: 4, step_desc: "Plant a seed in the garden and water it before the evening comes".into(), ..Default::default() }];
-        state.acting.abilities = (0..8).map(|i| crate::gui::GuiAbility { id: format!("a{i}"), name: "First Aid".into(), castable_now: true, ..Default::default() }).collect();
+        state.acting.abilities = (0..9).map(|i| crate::gui::GuiAbility { id: format!("a{i}"), name: "First Aid".into(), castable_now: true, ..Default::default() }).collect();
         if state.chat.chat_messages.is_empty() {
             let channel = state.chat.chat_active_channel.clone();
             for words in ["Good morning! The beans are up.", "Are you coming to the garden at noon?", "Yes, I will bring the seeds and the long hose from the shed."] {
@@ -9502,7 +9518,7 @@ fn snapshot_small_window_world() {
             }
         }
         ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_primary())).show(root, |_ui| {}));
-        crate::gui::pages::hud::draw(ctx, theme, state, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO);
+        crate::gui::pages::hud::draw(ctx, theme, state, std::f32::consts::FRAC_PI_2 + 1.08, glam::Mat4::IDENTITY, glam::Vec3::ZERO);
     });
 }
 
