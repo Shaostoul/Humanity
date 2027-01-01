@@ -180,13 +180,28 @@ impl Town {
 
     /// The blocks that hold everybody of the first `groups` groups from `t` to a block later.
     pub fn around(&mut self, groups: usize, t: f64) -> Vec<(i64, Arc<Block>)> {
-        self.around_while(groups, t, &|| true).unwrap_or_default()
+        self.in_turn(groups, t, &|| true, &mut |_, _| ()).unwrap_or_default()
     }
 
-    /// `around`, given up as soon as `go_on` says no. What was worked out by then is kept for the next asking.
-    pub fn around_while(&mut self, groups: usize, t: f64, go_on: &dyn Fn() -> bool) -> Option<Vec<(i64, Arc<Block>)>> {
-        let n = block_of(t);
-        (0..groups.min(self.groups.len())).flat_map(|g| [(g, n - 1), (g, n), (g, n + 1)]).map(|(g, n)| Some((n, self.block_while(g, n, go_on)?))).collect()
+    /// `around`, whoever is wanted first before the others: `tell` hears each group's people of this half hour as soon as they are
+    /// worked out, with those of the groups before it and how many groups that is. Those of the next half hour come last. None
+    /// when `go_on` said no, asked before every visit; what was worked out by then is kept for the next asking.
+    ///
+    /// The first group of this half hour needs two or three blocks, all of it together one or two dozen (`block`), and until
+    /// 2027-01-01 nobody was seen before the last of them was done.
+    pub fn in_turn(&mut self, groups: usize, t: f64, go_on: &dyn Fn() -> bool, tell: &mut dyn FnMut(usize, &[(i64, Arc<Block>)])) -> Option<Vec<(i64, Arc<Block>)>> {
+        let (n, groups) = (block_of(t), groups.min(self.groups.len()));
+        let mut all = Vec::new();
+        for g in 0..groups {
+            for m in [n - 1, n] {
+                all.push((m, self.block_while(g, m, go_on)?));
+            }
+            tell(g + 1, &all);
+        }
+        for g in 0..groups {
+            all.push((n + 1, self.block_while(g, n + 1, go_on)?));
+        }
+        Some(all)
     }
 
     /// The visits of group `g` that begin in block `n`. The even blocks need only the groups before

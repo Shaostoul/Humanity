@@ -321,7 +321,7 @@ fn a_plan_told_to_stop_works_out_nobody_more() {
         asked.set(asked.get() + 1);
         asked.get() <= 25
     };
-    assert!(town.around_while(1, t, &a_few).is_none());
+    assert!(town.in_turn(1, t, &a_few, &mut |_, _| ()).is_none());
     assert_eq!(asked.get(), 26, "asked before each visit, and not once after the no");
     assert_eq!(town.around(1, t), town_on(&w.ground, 1.0).around(1, t), "nobody is half worked out");
 }

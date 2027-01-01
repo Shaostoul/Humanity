@@ -18,7 +18,7 @@ fn job(hour: f64, afresh: bool) -> Job {
 /// The thread's answer to that.
 fn answered(town: &mut Option<Town>, hour: f64, afresh: bool) -> (Arc<TownDay>, Answer) {
     let job = job(hour, afresh);
-    (job.day.clone(), answer(town, job).expect("nobody stops it"))
+    (job.day.clone(), answer(town, job, &mut |_| ()).expect("nobody stops it"))
 }
 
 /// PEOPLE NOBODY NEEDS ARE NOT WORKED OUT TO THE END (2026-12-31: the world came up at midnight, was told it was evening, and the square
@@ -46,6 +46,31 @@ fn a_plan_nobody_needs_is_stopped() {
         std::thread::sleep(Duration::from_millis(5));
     }
     assert!(life.shown.is_none() && life.worker.is_some(), "the thread is there for the evening, and nobody of the midnight came");
+}
+
+/// THE FIRST SHOW BEFORE THE OTHERS ARE WORKED OUT (until 2027-01-01 nobody did): each group's people are told of as soon as they are
+/// known, and they are the same people at the same places as when all of them are. Fewer never take the place of more.
+#[test]
+fn the_first_people_show_before_the_others_are_worked_out() {
+    let mut asked = job(2.6, false);
+    asked.what.groups = asked.day.groups_of("busy");
+    let (groups, from, mut told) = (asked.what.groups, asked.what.block as f64 * BLOCK_S, Vec::new());
+    let all = answer(&mut None, asked, &mut |some| told.push(some)).expect("nobody stops it");
+    assert!(all.whole && groups > 1);
+    assert_eq!(told.iter().map(|a| (a.what.groups, a.whole)).collect::<Vec<_>>(), (1..=groups).map(|g| (g, false)).collect::<Vec<_>>());
+    let about = |a: &Answer| people_at(&a.blocks, from).iter().map(|p| (p.id, p.feet)).collect::<Vec<_>>();
+    let everybody = about(&all);
+    for some in &told {
+        let some = about(some);
+        assert!(!some.is_empty() && some.iter().all(|p| everybody.contains(p)), "{some:?} of {everybody:?}");
+    }
+
+    assert!(told[0].adds_to(None) && told[1].adds_to(Some(&told[0])) && all.adds_to(told.last()));
+    assert!(!told[0].adds_to(Some(&all)), "nobody goes when it is asked again");
+    told[0].what.block += 1;
+    assert!(!told[0].adds_to(Some(&all)), "nor at the next half hour");
+    told[0].what.block += 20;
+    assert!(told[0].adds_to(Some(&all)), "another time's people are no use");
 }
 
 /// The clock: the game's own, put right by a little more or less speed when a server's word moves it a

@@ -111,15 +111,24 @@ struct Answer {
     blocks: Vec<(i64, Arc<Block>)>,
     /// Where they can stand, for the ones who step aside; None when there is nobody.
     ground: Option<Arc<Ground>>,
+    /// False while more of them are being worked out: the other groups, and the next half hour.
+    whole: bool,
 }
 
 impl Answer {
     fn nobody(what: What) -> Answer {
-        Answer { what, blocks: Vec::new(), ground: None }
+        Answer { what, blocks: Vec::new(), ground: None, whole: true }
+    }
+
+    /// Whether this shows more than `shown` does. The first people of a new plan are fewer than those of the one before, who
+    /// are about until all of the new ones are there.
+    fn adds_to(&self, shown: Option<&Answer>) -> bool {
+        self.whole || shown.is_none_or(|s| s.what.groups < self.what.groups || !self.what.served_by(&s.what))
     }
 }
 
-/// The thread that plans, and what it is at, with the word that stops it. It answers None when it was stopped.
+/// The thread that plans, and what it is at, with the word that stops it. It answers as the people are worked out, the last time
+/// with the whole of them (`Answer::whole`), or None when it was stopped.
 struct Worker {
     jobs: Sender<Job>,
     answers: Receiver<Option<Answer>>,
@@ -223,7 +232,8 @@ impl TownLife {
             let started = std::thread::Builder::new().name("town-life".into()).spawn(move || {
                 let mut town: Option<Town> = None;
                 while let Ok(job) = to_do.recv() {
-                    if done.send(answer(&mut town, job)).is_err() {
+                    let last = answer(&mut town, job, &mut |some| drop(done.send(Some(some))));
+                    if done.send(last).is_err() {
                         break;
                     }
                 }
@@ -250,22 +260,25 @@ impl TownLife {
         }
     }
 
-    /// Take the thread's answer, if it has one.
+    /// Take what the thread has answered.
     fn hear(&mut self) {
-        let Some(w) = &mut self.worker else { return };
-        match w.answers.try_recv() {
-            Ok(a) => {
-                w.at_it = None;
-                if a.is_some() {
-                    self.shown = a;
+        while let Some(w) = &mut self.worker {
+            match w.answers.try_recv() {
+                Ok(a) => {
+                    if a.as_ref().is_none_or(|a| a.whole) {
+                        w.at_it = None;
+                    }
+                    if a.as_ref().is_some_and(|a| a.adds_to(self.shown.as_ref())) {
+                        self.shown = a;
+                    }
                 }
-            }
-            Err(TryRecvError::Empty) => {}
-            Err(TryRecvError::Disconnected) => {
-                // Whatever it failed at is not tried again until something about it changes.
-                log::error!("The thread that plans the town's people failed; nobody comes for now");
-                self.shown = w.at_it.take().map(|(what, _)| Answer::nobody(what));
-                self.worker = None;
+                Err(TryRecvError::Empty) => return,
+                Err(TryRecvError::Disconnected) => {
+                    // Whatever it failed at is not tried again until something about it changes.
+                    log::error!("The thread that plans the town's people failed; nobody comes for now");
+                    self.shown = w.at_it.take().map(|(what, _)| Answer::nobody(what));
+                    self.worker = None;
+                }
             }
         }
     }
@@ -277,8 +290,9 @@ fn words_for(errand: &str) -> String {
     if humanity_core::i18n::has(&key) { humanity_core::i18n::t_dyn(&key).to_string() } else { errand.to_string() }
 }
 
-/// What the thread does with a job, `town` being what it worked out last. None when it is stopped.
-fn answer(town: &mut Option<Town>, job: Job) -> Option<Answer> {
+/// What the thread does with a job, `town` being what it worked out last. `tell` hears the first of them before the rest is
+/// worked out. None when it is stopped.
+fn answer(town: &mut Option<Town>, job: Job, tell: &mut dyn FnMut(Answer)) -> Option<Answer> {
     let Job { what, day, parts, afresh, stop } = job;
     let began = Instant::now();
     let ground = match Ground::build(&day, &parts) {
@@ -296,14 +310,22 @@ fn answer(town: &mut Option<Town>, job: Job) -> Option<Answer> {
     let Some(t) = town else { return Some(Answer::nobody(what)) };
     let from = what.block as f64 * humanity_ship::town_life::plan::BLOCK_S;
     t.forget_before(from);
-    let Some(blocks) = t.around_while(what.groups, from, &|| !stop.load(Ordering::Relaxed)) else {
-        log::info!("The town's people: the plan for half hour {} at {:?} is stopped after {:.0} ms, nobody needs it any more", what.block, what.site.id, began.elapsed().as_secs_f64() * 1000.0);
+    let ground = t.ground.clone();
+    let took = || began.elapsed().as_secs_f64() * 1000.0;
+    let mut some = |groups: usize, blocks: &[(i64, Arc<Block>)]| {
+        if groups == 1 {
+            log::info!("The town's people: the first {} at {:?} are there after {:.0} ms", people_at(blocks, from).len(), what.site.id, took());
+        }
+        tell(Answer { what: What { groups, ..what.clone() }, blocks: blocks.to_vec(), ground: Some(ground.clone()), whole: false });
+    };
+    let Some(blocks) = t.in_turn(what.groups, from, &|| !stop.load(Ordering::Relaxed), &mut some) else {
+        log::info!("The town's people: the plan for half hour {} at {:?} is stopped after {:.0} ms, nobody needs it any more", what.block, what.site.id, took());
         return None;
     };
     let visits: usize = blocks.iter().map(|b| b.1.visits.len()).sum();
     let away: u32 = blocks.iter().map(|b| b.1.turned_away).sum();
-    log::info!("The town's people: {visits} visits to {:?} round half hour {} planned in {:.0} ms ({away} found no way through)", what.site.id, what.block, began.elapsed().as_secs_f64() * 1000.0);
-    Some(Answer { what, blocks, ground: Some(t.ground.clone()) })
+    log::info!("The town's people: {visits} visits to {:?} round half hour {} planned in {:.0} ms ({away} found no way through)", what.site.id, what.block, took());
+    Some(Answer { what, blocks, ground: Some(ground), whole: true })
 }
 
 /// Where somebody looks from: the player's eye while they are aboard, then each camera whose screen was
@@ -515,7 +537,7 @@ pub(crate) fn step(state: &mut EngineState, dt: f32, showroom: bool) {
     here.extend(on_rounds(&what.site, &day, rhythm, t, &eyes));
     let corner = what.site.corner;
     let shown = state.town_life.shown.as_ref();
-    let wanted = !reuse || shown.is_none_or(|s| s.what != what);
+    let wanted = !reuse || shown.is_none_or(|s| !s.whole || s.what != what);
     if wanted && !state.town_life.worker.as_ref().is_some_and(|w| w.at_it.is_some()) {
         let pieces: Vec<(String, Footprint)> = crate::engine::home_meshes::placements_now(state).unwrap_or_default().iter().map(|p| (p.id.clone(), Footprint::of_placed(p))).collect();
         match Parts::of(ship, &day, &what.site, pieces.iter().map(|(id, f)| (id.as_str(), *f))) {
