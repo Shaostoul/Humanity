@@ -540,6 +540,7 @@
         { "name": "friends_share_percent", "label": "Places for friends who are brought ahead of the line (%, 0 = nobody goes ahead)", "kind": "number", "required": false, "min": 0, "max": 100, "hint": "0" },
         { "name": "turn_seconds", "label": "How long a turn is held for a yes (seconds)", "kind": "number", "required": false, "min": 20, "max": 900, "hint": "120" },
         { "name": "kept_minutes", "label": "How long a place is kept for somebody who dropped out (minutes)", "kind": "number", "required": false, "min": 1, "max": 60, "hint": "5" },
+        { "name": "app_minutes", "label": "How long a place is kept for somebody who is still getting the app (minutes, from their turn on)", "kind": "number", "required": false, "min": 5, "max": 1440, "hint": "60" },
         { "name": "idle_minutes_in_line", "label": "Ask whoever does nothing for this long, while others wait (minutes, 0 = never)", "kind": "number", "required": false, "min": 0, "max": 1440, "hint": "15" },
         { "name": "idle_minutes_always", "label": "Ask whoever does nothing for this long, always (minutes, 0 = never)", "kind": "number", "required": false, "min": 0, "max": 1440, "hint": "0" },
         { "name": "verified_only", "label": "Only verified people may enter the shared world (off = everybody)", "kind": "bool", "required": false },
