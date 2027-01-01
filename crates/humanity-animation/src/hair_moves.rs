@@ -115,7 +115,8 @@ pub struct On {
     pub much: f32,
 }
 
-/// How far hair goes up or down with what it lies on, metres: an arm held up takes the shoulder's cloth further than hair follows.
+/// How far hair goes up or down with what it lies on, metres (an arm held up takes the shoulder's cloth further than hair follows), and
+/// how far off it nothing of its weight is carried any more.
 const LIFTS_M: f32 = 0.05;
 
 /// A guide's point at rest.
@@ -128,6 +129,8 @@ struct Rest {
     /// How much it goes with the chest and not the head.
     chest: f32,
     on: Option<On>,
+    /// How much of its weight that carries, 0 to 1: all of it where it faces up by 30 degrees or more, none where it is upright.
+    carried: f32,
     /// How strongly it is held to where it was combed, 1 over seconds squared.
     held: f32,
     /// How much of the head's and the chest's reach it stays out of (hair that lay a little within it stays there).
@@ -208,7 +211,8 @@ impl HairRig {
                 let out = [0, 1].map(|k| (1.0 + above[k].min(0.0) / (p.distance(middles[k]) - above[k]).max(0.01)).clamp(0.5, 1.0));
                 let runs = (at((i + 1).min(pieces)) - at(i.saturating_sub(1))).normalize_or(Vec3::NEG_Y);
                 let (chest, on) = goes(p);
-                rest.push(Rest { at: p, along: runs, long: step, chest, on, held, out });
+                let carried = on.map_or(0.0, |o: On| o.much * (o.faces.y / 0.5).clamp(0.0, 1.0));
+                rest.push(Rest { at: p, along: runs, long: step, chest, on, carried, held, out });
             }
             guides.push(Guide { first, points: pieces + 1 });
         }
@@ -335,7 +339,9 @@ impl HairState {
         // Everything is pulled down. What the hair was combed into it holds by itself, as a wire does, and that turns with the
         // head: all of the pull that does not run along the hair toward its end (where the hair is a rope and holds by its
         // length). So combed hair at rest stays, and hair that swung out comes down again. (Until 2026-12-26 it held the whole
-        // pull, and after a turn of the head long hair floated.)
+        // pull, and after a turn of the head long hair floated.) What lies on the shoulders is carried by them, less and less as it
+        // leaves them: it pulls on nothing. (Until 2026-12-31 it did, and drew long hair straight across the hollow between neck and
+        // shoulder, 14 to 26 mm clear of the cloth.)
         let down = -f.world.transform_vector3(Vec3::Y).normalize_or(Vec3::Y);
         let hung = by.map(|m| -m.transform_vector3(Vec3::Y).normalize_or(Vec3::Y));
         let back = by.map(|m| m.inverse());
@@ -363,9 +369,10 @@ impl HairState {
                     v += (f.wind - v) * drag;
                     let hung = hung[0].lerp(hung[1], r.chest);
                     let runs = by[0].transform_vector3(r.along).lerp(by[1].transform_vector3(r.along), r.chest).normalize_or_zero();
-                    v += ((down - hung + runs * runs.dot(hung).max(0.0)) * PULL + stir) * h;
-                    // Held to where it was combed, worked out so that no stiffness can shake it apart.
                     let old = self.at[i];
+                    let lies = r.carried * (1.0 - old.distance(goal) / (LIFTS_M * size)).max(0.0);
+                    v += ((down - hung + runs * runs.dot(hung).max(0.0) * (1.0 - lies)) * PULL + stir) * h;
+                    // Held to where it was combed, worked out so that no stiffness can shake it apart.
                     self.speed[i] = (v + (goal - old) * (r.held * h)) / (1.0 + r.held * h * h);
                     self.at[i] = old + self.speed[i] * h;
                 }
@@ -475,7 +482,8 @@ mod tests {
     }
 
     /// HAIR GOES WITH THE CLOTH IT LIES ON (2026-12-31): with that 2 cm further out, and the head and the chest where they were, what
-    /// lies on it is 2 cm further out too, moved or still; what hangs clear of it stays. Not told what it lies on, none of it goes.
+    /// lies on it is 2 cm further out too when nothing moves by itself. Moving, hair that hangs beside upright cloth ends between there
+    /// and plumb: about half way. What hangs clear of it stays. Not told what it lies on, none of it goes.
     #[test]
     fn hair_goes_with_what_it_lies_on() {
         let (hair, skin) = long_hair();
@@ -498,7 +506,7 @@ mod tests {
         };
         let ((lies, hangs), (alone, _)) = (goes(true), goes(false));
         eprintln!("the cloth 2 cm further out: what lies on it {lies:?}, what does not {hangs:?}; untold {alone:?}");
-        assert!(lies.2 > 20.0 && (lies.1 - 0.02).abs() < 1.0e-4 && lies.0 > 0.012 && lies.0 < 0.024, "{lies:?}");
+        assert!(lies.2 > 20.0 && (lies.1 - 0.02).abs() < 1.0e-4 && lies.0 > 0.006 && lies.0 < 0.024, "{lies:?}");
         assert!(hangs.1.abs() < 1.0e-5 && alone.0.abs() < 0.002 && alone.1.abs() < 1.0e-5, "{hangs:?} {alone:?}");
     }
 
