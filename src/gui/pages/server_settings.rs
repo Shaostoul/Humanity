@@ -84,6 +84,7 @@ pub(crate) mod flood;
 // the registry's `line.*`, `traffic.*` and `homes.*` actions.
 pub(crate) mod homes;
 pub(crate) mod traffic;
+pub(crate) mod all_servers;
 pub(crate) mod world_line;
 pub(crate) mod federation;
 pub(crate) mod all_actions;
@@ -141,6 +142,7 @@ const PARTS: &[(&str, Draw, &settings_draft::Fields)] = &[
     ("continuous", continuous_backup::draw, &[]),
     ("continuous_more", continuous_backup::draw_more, &[]),
     ("traffic", traffic::draw, &[]),
+    ("all_servers", all_servers::draw, &[]),
     ("books", |ui, theme, state| books::draw(ui, theme, state, &current_user_role(state)), &[]),
     ("cleanup", cleanup::draw, &[]),
     ("actions", all_actions::draw, &[]),

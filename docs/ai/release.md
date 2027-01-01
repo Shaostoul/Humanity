@@ -232,6 +232,7 @@ vanished for eight weeks unseen: `docs/admin/forgejo-setup.md`.
 | The release copies and the release's post (`build-desktop.yml`) | the servers with `keeps_releases`, and the one that `announces` |
 | The check from outside, every 15 minutes (`uptime.yml`, `scripts/check-servers-up.js`) | every server: website, relay, every name in DNS, every certificate |
 | `just servers` | all of it in one table within seconds, with version, disk, memory, people in and the last backup; what is wrong stands under it |
+| Server Settings in the app and on the website, All our servers | the same table for its admins (`servers.list`, `src/relay/admin/servers.rs`). The list is the one in the server's own data folder, and a server that stands in none shows nothing |
 | `just brief`, `just server-files`, `just server-upkeep` | every server, and how it is updated |
 | `just add-server <name>` | the new server's `node.env`: with it its web server, certificate, call port and firewall |
 | Server Settings on the website, Federation | the suggestions for a new server's first peers (`as_first_peer`) |

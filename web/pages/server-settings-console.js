@@ -365,6 +365,69 @@
     run('traffic.status', {}, 'traffic-status', function (r) { status('traffic-status', '', true); renderTraffic(r.data); });
   }
 
+  // ── All our servers (2027-01-01; the desktop's twin is src/gui/pages/server_settings/all_servers.rs: the same columns, the
+  // same numbers from which something counts as a fault, the same sentences). A browser may not ask another server, so what
+  // one tells only its own admins is a dash here, and its name leads to its own page. ──
+
+  const DISK_FULL = 90, MEMORY_FULL = 92, CERTIFICATE_DAYS = 14, BACKUP_S = 7 * 60 * 60;
+
+  /** A time gone by in round words: "40 minutes", "2 hours", "3 days" (overview.rs `age_words`). */
+  function ageWords(secs) {
+    const m = Math.max(1, Math.floor(secs / 60));
+    return window.HosKeepTime.words(m < 60 ? m : m < 2880 ? Math.floor(m / 60) * 60 : Math.floor(m / 1440) * 1440);
+  }
+
+  /** One server of `servers.list`, as far as it was told; null is "nobody told", and never a zero. */
+  function serverLine(row) {
+    const s = row.system || {}, memory = s.memory, days = row.certificate_days;
+    const number = function (n) { return typeof n === 'number' ? n : null; };
+    return { name: row.name, here: row.here === true, does: row.does || '', up: row.up === true, people: number(row.people), version: s.version || null, disk: number(s.disk && s.disk.used_pct),
+      memory: memory && memory.total_mb ? Math.floor(memory.used_mb * 100 / memory.total_mb) : null, certificate: number(days) === null ? null : Math.max(0, days),
+      names: row.names || 0, astray: row.astray || [], backup: number(s.backup && s.backup.newest_age_secs), told: !!row.system };
+  }
+
+  /** What is wrong with a server, a sentence each. */
+  function serverFaults(l) {
+    const server = l.name;
+    if (!l.up) return [t('all_servers.wrong_down', { server: server })];
+    const out = l.astray.map(function (name) { return t('all_servers.wrong_name', { name: name, server: server }); });
+    if (l.certificate !== null && l.certificate < CERTIFICATE_DAYS) out.push(i18n.tn('all_servers.wrong_certificate', l.certificate, { server: server }));
+    if (l.disk !== null && l.disk >= DISK_FULL) out.push(t('all_servers.wrong_disk', { n: l.disk, server: server }));
+    if (l.memory !== null && l.memory >= MEMORY_FULL) out.push(t('all_servers.wrong_memory', { n: l.memory, server: server }));
+    if (l.backup !== null && l.backup > BACKUP_S) out.push(t('all_servers.wrong_backup', { age: ageWords(l.backup), server: server }));
+    if (l.backup === null && l.told) out.push(t('all_servers.wrong_no_backup', { server: server }));
+    return out;
+  }
+
+  function renderServers(rows) {
+    const box = document.getElementById('all-servers-view');
+    if (!box) return;
+    if (!rows.length) { box.replaceChildren(small(t('all_servers.in_no_list'))); return; }
+    const lines = rows.map(serverLine);
+    const cell = function (words, bad) { return el('td', { cls: bad ? 'err' : '', text: words === null ? '-' : String(words) }); };
+    const percent = function (n) { return n === null ? null : n + '%'; };
+    const head = el('tr', {}, ['server', 'up', 'people', 'version', 'disk', 'memory', 'certificate', 'names', 'backup'].map(function (k) { return el('th', { scope: 'col', text: t('all_servers.' + k) }); }));
+    const body = lines.map(function (l) {
+      const name = l.here ? el('span', { text: l.name }) : hint(el('a', { href: 'https://' + l.name + '/server-settings', text: l.name }), 'all_servers.open_hint');
+      return el('tr', {}, [el('td', {}, [name]), cell(t(l.up ? 'all_servers.yes' : 'all_servers.no'), !l.up), cell(l.people), cell(l.version && 'v' + l.version), cell(percent(l.disk), l.disk !== null && l.disk >= DISK_FULL),
+        cell(percent(l.memory), l.memory !== null && l.memory >= MEMORY_FULL), cell(l.certificate === null ? null : i18n.tn('all_servers.days', l.certificate), l.certificate !== null && l.certificate < CERTIFICATE_DAYS),
+        cell(t('all_servers.names_right', { n: l.names - l.astray.length, all: l.names }), l.astray.length > 0), cell(l.backup === null ? null : ageWords(l.backup), l.backup === null ? l.told : l.backup > BACKUP_S)]);
+    });
+    const faults = [].concat.apply([], lines.map(serverFaults));
+    box.replaceChildren(el('div', { cls: 'data-table-wrap' }, [el('table', { cls: 'data-table' }, [el('thead', {}, [head]), el('tbody', {}, body)])]),
+      ...(faults.length ? faults.map(function (words) { return el('p', { cls: 'err', text: words }); }) : [el('p', { text: t('all_servers.all_well') })]),
+      ...lines.map(function (l) { return small(t('all_servers.what_it_does', { server: l.name, does: l.does })); }),
+      ...(lines.some(function (l) { return !l.told; }) ? [small(t('all_servers.ask_there'))] : []));
+  }
+
+  function loadServers() {
+    run('servers.list', {}, 'all-servers-status', async function (r) {
+      // What a server is for is words of the list, which is translated.
+      const data = await i18n.texts('admin/servers.json', r.data || {});
+      renderServers(data.servers || []);
+    });
+  }
+
   // ── Homes: open or not, the map of them, how long one is kept, whom one is held for and the numbers kept aside (2026-12-24,
   // docs/design/ship-homes-and-logistics.md questions 19 and 20; the desktop's twin is src/gui/pages/server_settings/homes.rs, the same fields) ──
 
@@ -973,6 +1036,9 @@
     loadTraffic();
     const trafficRefresh = document.getElementById('traffic-refresh');
     if (trafficRefresh) trafficRefresh.addEventListener('click', loadTraffic);
+    loadServers();
+    const serversRefresh = document.getElementById('all-servers-refresh');
+    if (serversRefresh) serversRefresh.addEventListener('click', loadServers);
     loadHomes();
     loadFederation();
     loadChannels();

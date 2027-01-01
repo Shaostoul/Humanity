@@ -550,6 +550,16 @@
       "run": "here"
     },
     {
+      "id": "servers.list",
+      "label": "All our servers",
+      "description": "Every server the same people run (data/admin/servers.json), one line each: whether it answers, how many people are in, how long its certificate lasts, whether its names lead to it, and of this server its version, disk, memory and last backup.",
+      "category": "system",
+      "role": "admin",
+      "danger": "read",
+      "inputs": [],
+      "run": "here"
+    },
+    {
       "id": "traffic.status",
       "label": "See this month's traffic",
       "description": "What is used of the month's traffic, how long the rest lasts at the pace of the last day, what one person in the shared world costs, and how many people the shared world takes because of it.",

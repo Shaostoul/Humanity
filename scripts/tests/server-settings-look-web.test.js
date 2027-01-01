@@ -43,7 +43,7 @@ test("the frame and the controls are the shared ones, with the app's parts and w
   // Each panel is a part the app has for admins (data/gui/server_settings.json). The app shows them a topic
   // at a time since 2026-12-25; here they stand one under another until this page has its list too.
   const parts = JSON.parse(read(ROOT, 'data', 'gui', 'server_settings.json')).headings.flatMap((h) => h.topics.flatMap((t) => t.parts));
-  const panels = { health: 'server_settings.page.health_title', warnings: 'server_settings.alerts.title', flood_more: 'flood.title', line: 'line_admin.title', traffic: 'traffic_admin.title', homes: 'homes_admin.title', backups: 'server_settings.page.backups_title',
+  const panels = { health: 'server_settings.page.health_title', warnings: 'server_settings.alerts.title', flood_more: 'flood.title', line: 'line_admin.title', traffic: 'traffic_admin.title', all_servers: 'all_servers.title', homes: 'homes_admin.title', backups: 'server_settings.page.backups_title',
     channels: 'admin.channels_title', files_page: 'server_settings.page.files_title', linked: 'server_settings.federation.title', actions: 'server_settings.all_actions.title' };
   let onPage = 0;
   for (const [id, key] of Object.entries(panels)) {
@@ -76,6 +76,8 @@ const MOCK = `(() => {
     'flood.status': { room: { connected: 1034, found: 4100, by: 'memory' }, attack: { on: false, why: 'Nothing unusual in the last five minutes.' }, slots: { newcomers: 2, known: 5, opening: 1, max: 1000, reserved: 200 }, counts: {}, settings: { attack: 'auto', reserved_percent: 20, known_after_days: 30, allowances: { new: tier, member: tier } } },
     'line.status': { asks: { of: 52, first: [{ who: 'a1', name: 'Mia', found: 'X, @humanity', at: Math.floor(now / 1000) - 7200 }, { who: 'b2', name: '', found: '<b>Reddit</b>', at: Math.floor(now / 1000) - 90 }] }, rules: { verified_only: true, people: 200, address_share_percent: 10, friends_share_percent: 0, turn_seconds: 120, kept_minutes: 5, idle_minutes_in_line: 15, idle_minutes_always: 0, staff_go_ahead: true, members_go_ahead: false }, in_world: 200, waiting: 1356, freed: 12, people_now: 104 },
     'homes.status': { rules: { open: false, may_reset: true, map: false, away_days: 30 } },
+    'servers.list': { servers: [{ name: 'example.org', does: 'The main one.', here: true, up: true, people: 12, certificate_days: 75, names: 3, astray: [], system: { version: '0.1601.0', disk: { used_pct: 95 }, memory: { total_mb: 6000, used_mb: 900 }, backup: { newest_age_secs: 1800 } } },
+      { name: 'example.net', does: 'The <b>second</b>.', here: false, up: true, people: 0, certificate_days: 3, names: 2, astray: ['www.example.net'] }, { name: 'down.example', does: '', here: false, up: false, people: null, certificate_days: null, names: 1, astray: [] }] },
     'traffic.status': { rules: { allowance_gb: 3000, begins_on: 1, count_incoming: false }, used_gb: 1512.3, percent: 50.4, ends: '2027-01-01', lasts: 'until', until: '2026-12-28', person_kb_s: 7.9, counts: 'machine', people: 104 },
     'channels.list': { server_keep_minutes: 525600, channels: [{ id: 'announcements', name: 'announcements', read_level: 'anyone', post_level: 'mods' }, { id: 'lounge', name: 'lounge', read_level: 'members', post_level: 'members', max_chars: 4000, keep_minutes: 30 }] },
     'log.recent': { entries: [{ at: now - 125000, who: 'Shaostoul', label: 'Add a peer', summary: 'Added Alpha.', ok: true }, { at: now - 9e6, who: 'Mira', label: 'Send test', summary: 'The address did not answer.', ok: false }] } };
@@ -136,6 +138,19 @@ const press = (p, list, name, words) => p.run(([l, n, w]) => {
   b.click();
   return window.__sent.length;
 }, [list, name, words]);
+
+/** The same table as the app's (src/gui/pages/server_settings/all_servers.rs, whose tests hold the same cells and sentences). */
+test('every server stands in one table, what nobody told is a dash, and what is wrong is said under it', { skip }, async () => {
+  const p = await open(1280);
+  await p.until(() => document.querySelectorAll('#all-servers-view tbody tr').length === 3, null, 'the table');
+  const got = await p.run(() => ({ rows: [...document.querySelectorAll('#all-servers-view tbody tr')].map((r) => [...r.children].map((c) => c.textContent).join(' | ')), bad: [...document.querySelectorAll('#all-servers-view td.err')].map((c) => c.textContent),
+    links: [...document.querySelectorAll('#all-servers-view a')].map((a) => a.href), faults: [...document.querySelectorAll('#all-servers-view p.err')].map((e) => e.textContent), bold: document.querySelectorAll('#all-servers-view b').length }));
+  assert.deepStrictEqual(got.rows, ['example.org | Yes | 12 | v0.1601.0 | 95% | 15% | 75 days | 3 of 3 | 30 minutes', 'example.net | Yes | 0 | - | - | - | 3 days | 1 of 2 | -', 'down.example | No | - | - | - | - | - | 1 of 1 | -']);
+  assert.deepStrictEqual(got.bad, ['95%', '3 days', '1 of 2', 'No']);
+  assert.deepStrictEqual(got.links, ['https://example.net/server-settings', 'https://down.example/server-settings'], 'the others lead to their own page');
+  assert.deepStrictEqual(got.faults.map((w) => w.split(/ (is|does|lasts) /)[0]), ['The disk of example.org', 'The name www.example.net', 'The certificate of example.net', 'down.example']);
+  assert.strictEqual(got.bold, 0, 'a list is text only');
+});
 
 test("an admin sees the server's numbers and every panel; anyone else sees why not", { skip }, async () => {
   const p = await open(1280);
@@ -239,8 +254,8 @@ test('a phone holds the page with everything open', { skip }, async () => {
     document.querySelectorAll('.srv-action button').forEach((b) => b.click());
     ['folder', 's3', 'server'].forEach((k) => { document.getElementById('bk-fields-' + k).hidden = false; });
     await new Promise((r) => setTimeout(r, 400));
-    // The channels and the log scroll sideways in their own boxes.
-    return [document.documentElement.scrollWidth, ...[...document.querySelectorAll('.hos-page *')].filter((e) => e.offsetWidth && !e.closest('.channel-access-grid > *, #adminlog-scroll table') && e.getBoundingClientRect().right > 413).map((e) => e.tagName + ' ' + e.className + ' ' + e.textContent.slice(0, 40)).slice(0, 5)];
+    // The channels, the servers and the log scroll sideways in their own boxes.
+    return [document.documentElement.scrollWidth, ...[...document.querySelectorAll('.hos-page *')].filter((e) => e.offsetWidth && !e.closest('.channel-access-grid > *, .data-table-wrap > *, #adminlog-scroll table') && e.getBoundingClientRect().right > 413).map((e) => e.tagName + ' ' + e.className + ' ' + e.textContent.slice(0, 40)).slice(0, 5)];
   });
   assert.deepStrictEqual(over, [412], 'past the right edge');
 });

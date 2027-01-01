@@ -3820,6 +3820,11 @@
         "called": "log, history of changes, commands, everything, map, list",
         "name": "Every action"
       },
+      "all_servers": {
+        "about": "Every server we run in one table, and what is wrong with any of them.",
+        "called": "list of servers, other server, domain, certificate, DNS, VPS, backup, version, up, down, public.guide",
+        "name": "All our servers"
+      },
       "backups": {
         "about": "Copies of the messages, members and settings, so that they are not lost.",
         "called": "backup, copy, restore, save everything, snapshot, disaster, second place",
@@ -9178,6 +9183,43 @@
     "view_code_hint": "Opens the HumanityOS code on GitHub in a new tab, where anyone can read it.",
     "no_funds_held": "No funds are held on behalf of donors.",
     "donate_button": "Donate"
+  },
+  "all_servers": {
+    "all_well": "Nothing is wrong with any of them.",
+    "ask_there": "A website may not ask another server, so what a server tells only its own admins stands on its own page: press its name. The desktop app shows it here.",
+    "backup": "Last backup",
+    "certificate": "Certificate",
+    "days": {
+      "one": "{{n}} day",
+      "other": "{{n}} days"
+    },
+    "disk": "Disk used",
+    "in_no_list": "This server stands in no list of servers. Whoever runs several writes them into the file data/admin/servers.json, and this page then shows them together.",
+    "intro": "Every server the same people run, side by side. Anybody can see whether a server answers, how many people are in it and how long its certificate lasts: that is what proves to a browser that it reached the right server, and it renews itself. Version, disk, memory and backup each server tells only to its own admins.",
+    "loading": "Looking at every server...",
+    "memory": "Memory used",
+    "names": "Names right",
+    "names_right": "{{n}} of {{all}}",
+    "no": "No",
+    "open_hint": "Opens that server's own settings, where its admins see the rest.",
+    "people": "People in",
+    "refresh_hint": "Ask every server again how it is.",
+    "server": "Server",
+    "title": "All our servers",
+    "up": "Answers",
+    "version": "Version",
+    "what_it_does": "{{server}}: {{does}}",
+    "wrong_backup": "The last backup of {{server}} is {{age}} old. A new one should be made every half hour.",
+    "wrong_certificate": {
+      "one": "The certificate of {{server}} lasts only {{n}} more day, and it should have renewed itself long before. Without one, browsers warn people away.",
+      "other": "The certificate of {{server}} lasts only {{n}} more days, and it should have renewed itself long before. Without one, browsers warn people away."
+    },
+    "wrong_disk": "The disk of {{server}} is {{n}}% full. A server without room stops saving.",
+    "wrong_down": "{{server}} does not answer.",
+    "wrong_memory": "The memory of {{server}} is {{n}}% full. With too little of it a server slows down or stops.",
+    "wrong_name": "The name {{name}} does not lead to {{server}}. It is set where the domain was bought, under DNS.",
+    "wrong_no_backup": "{{server}} has no backup of its own.",
+    "yes": "Yes"
   },
   "animals": {
     "an_animal": "animal",

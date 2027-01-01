@@ -113,6 +113,8 @@ fn note(state: &mut GuiState, action: &str, ok: bool, message: String) {
         c.line_status = (ok, message.clone());
     } else if action.starts_with("traffic.") {
         c.traffic_status = (ok, message.clone());
+    } else if action.starts_with("servers.") {
+        c.servers_status = (ok, message.clone());
     } else if action.starts_with("homes.") {
         c.homes_status = (ok, message.clone());
     } else if action == "log.recent" {
@@ -173,6 +175,9 @@ pub(crate) fn drain(state: &mut GuiState, ctx: &egui::Context) {
                     }
                     if action.starts_with("traffic.") && data.get("rules").is_some() {
                         c.traffic = Some(data.clone());
+                    }
+                    if action == "servers.list" {
+                        c.servers = Some(super::all_servers::in_our_words(data));
                     }
                     if action.starts_with("homes.") && data.get("rules").is_some() {
                         c.homes = Some(data.clone());

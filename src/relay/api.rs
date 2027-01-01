@@ -2703,7 +2703,7 @@ pub async fn post_admin_stats(
 /// so the admin endpoint can't be taken down by a flaky probe.
 /// (in-app-ops first slice, v0.286.x — see docs/design/in-app-ops.md.)
 #[cfg(feature = "relay")]
-fn gather_system_health() -> serde_json::Value {
+pub(crate) fn gather_system_health() -> serde_json::Value {
     use std::process::Command;
 
     // Build version (compile-time).
@@ -2767,6 +2767,8 @@ fn gather_system_health() -> serde_json::Value {
     serde_json::json!({
         "version": version,
         "disk": disk,
+        // What programs have taken of it; the file cache, which gives way, is not counted.
+        "memory": humanity_core::memory::now().map(|m| serde_json::json!({ "total_mb": m.total_mb, "used_mb": m.total_mb.saturating_sub(m.free_mb) })),
         "watchdog_state": watchdog_state,
         "backup": backup,
     })

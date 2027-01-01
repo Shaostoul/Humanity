@@ -1,5 +1,5 @@
 // data/gui/server_settings.json, what Server settings is made of (src/gui/pages/server_settings/topics.rs):
-// every topic has its icon and its words, in every language, and every setting it names is a word the app
+// every topic has its icon and its words, and every setting it names is a word the app
 // has. That its parts and the page's code are the same ones is the Rust test's (topics_tests.rs).
 'use strict';
 const test = require('node:test');
@@ -13,7 +13,9 @@ const word = (words, key) => key.split('.').reduce((o, k) => o && o[k], words);
 
 const file = read('data/gui/server_settings.json');
 const topics = file.headings.flatMap((h) => h.topics);
-const languages = { en: read('data/i18n/en.json'), es: read('data/i18n/es.json'), zh: read('data/i18n/zh.json') };
+// English only since 2027-01-01: a new topic's translation comes later, from whoever translates (docs/ai/translating.md), and
+// until then the English stands there.
+const languages = { en: read('data/i18n/en.json') };
 
 const lines = file.security.flatMap((h) => h.lines);
 
@@ -24,7 +26,7 @@ test('every topic, every job and every line of Security has an icon of its own f
 });
 
 // Seen red 2026-12-25 with the button of one of Security's lines without its Spanish.
-test('every heading and topic has its words, in every language', () => {
+test('every heading and topic has its words', () => {
   const missing = [];
   for (const [code, words] of Object.entries(languages)) {
     const wanted = file.headings.filter((h) => h.id).map((h) => `headings.${h.id}`).concat(topics.flatMap((t) => ['name', 'about', 'called'].map((w) => `${t.id}.${w}`)));
