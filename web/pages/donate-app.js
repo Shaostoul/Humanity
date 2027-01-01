@@ -1,21 +1,15 @@
 /**
- * Donate page logic. Mirrors the desktop app's Donate page
- * (src/gui/pages/donate.rs) and reads the same data files, which
- * tests/page_parity_lint.rs checks on both sides:
- *
- *   /data/donate/routes.json     the ways to give, shown first, in file order:
- *                                today the maintainer on Patreon, each with one
- *                                plain sentence saying where the money goes and
- *                                whether it is tax-deductible
- *   /data/donate/methods.json    more direct links to the maintainer
- *   /data/donate/charities.json  charities the maintainer endorses
- *   /data/donate/faq.json        the FAQ
- *
- * plus the Money part (the books this server's owner publishes, /shared/money-view.js) and the connected server's funding block from /api/server-info (its goal
- * and any addresses it lists). Entries with no link or address are not shown,
- * the same as native: a "coming soon" card is a dead end for someone trying to
- * give. There is no "raised so far" figure, because nothing tracks one; the
- * goal is shown on its own, as native does.
+ * The Donate page (/donate), as the desktop app draws it (src/gui/pages/donate.rs). Both read the
+ * same four files (tests/page_parity_lint.rs):
+ *   /data/donate/methods.json        the ways to give money, side by side in the file's order
+ *   /data/donate/page.json           what a life needs, as pictures, and the ways to help without money
+ *   /data/donate/charities.json      independent charities the maintainer stands behind
+ *   /data/donate/faq.json            the questions
+ * the books this server's owner publishes (the Money part, /shared/money-view.js), and the connected
+ * server's funding block (/api/server-info): its goal and its own addresses.
+ * That each way is a tip to the maintainer, and not tax-deductible, is the page's own line
+ * (donate.tip_line), said once under them all. An entry with no link or address is not shown, and there is
+ * no "raised so far" figure, because nothing tracks one: the goal stands on its own, as in the app.
  */
 (function () {
   'use strict';
@@ -98,13 +92,18 @@
     return box;
   }
 
-  /** What every card starts with (donate.rs paint_icon): the service's circle, its name, and a line under it. */
-  function headOf(abbrev, color, name, line, lineClass) {
-    var head = el('div', 'donate-head');
+  /** donate.rs paint_icon: a circle in the service's own colour, its letters white. */
+  function iconOf(abbrev, color) {
     var icon = el('span', 'donate-icon', abbrev);
     icon.setAttribute('aria-hidden', 'true');
     icon.style.backgroundColor = color;
-    head.appendChild(icon);
+    return icon;
+  }
+
+  /** What an address's card starts with: the circle, the name, and a line under it. */
+  function headOf(abbrev, color, name, line, lineClass) {
+    var head = el('div', 'donate-head');
+    head.appendChild(iconOf(abbrev, color));
     var words = el('div');
     words.appendChild(el('h3', '', name));
     if (line) words.appendChild(el('div', lineClass, line));
@@ -122,17 +121,21 @@
     return a;
   }
 
-  /** Fetch one data file and return the named array (empty on any failure). */
-  async function loadList(path, key) {
+  /** Fetch one data file and return its named arrays, in an object (each empty on any failure). */
+  async function loadLists(path, keys) {
+    var json = null;
     try {
       var resp = await fetch(path, { cache: 'no-cache' });
       // In the person's language, where there is a translation (docs/design/words-i18n.md, section 10).
-      var json = await i18n.texts(path.replace('/data/', ''), await resp.json());
-      return (json && Array.isArray(json[key])) ? json[key] : [];
-    } catch (e) {
-      return [];
-    }
+      json = await i18n.texts(path.replace('/data/', ''), await resp.json());
+    } catch (e) { /* the page's own words still stand */ }
+    var lists = {};
+    keys.forEach(function (key) { lists[key] = (json && Array.isArray(json[key])) ? json[key] : []; });
+    return lists;
   }
+
+  /** The one list a file has. */
+  async function loadList(path, key) { return (await loadLists(path, [key]))[key]; }
 
   /** Compare links loosely: case, a trailing slash and http/https do not make two different links. */
   function sameLink(a, b) {
@@ -140,30 +143,60 @@
     return norm(a) !== '' && norm(a) === norm(b);
   }
 
-  // ── Ways to give (data/donate/routes.json) ──
+  /** An icon from /shared/icons.js, in the colour of what it stands in. */
+  function addIcon(to, name, size) { to.insertAdjacentHTML('afterbegin', hosIcon(name, size)); }
 
-  function renderRoutes(routes) {
-    var section = document.getElementById('routes-section');
-    var grid = document.getElementById('routes-grid');
+  // ── Ways to give (data/donate/methods.json) ──
+
+  /** One card: the service's circle, its name, how often, and Give. All are one size (donate.html). */
+  function renderWays(ways) {
+    var grid = document.getElementById('ways-grid');
     grid.replaceChildren();
-    routes.forEach(function (r) {
-      if (!r || !String(r.name || '').trim() || !String(r.url || '').trim()) return;
-      var card = el('div', 'hos-card donate-card');
-      card.appendChild(headOf(r.abbrev || networkAbbrev(r.name), r.color || networkColor(r.name), r.name, r.kind, 'donate-kind'));
-      card.appendChild(el('span', 'hos-badge sm ' + (r.tax_deductible ? 'success' : 'no'), i18n.t(r.tax_deductible ? 'donate.tax_deductible' : 'donate.not_tax_deductible')));
-      if (r.about) card.appendChild(el('p', 'donate-about', r.about));
-      card.appendChild(el('p', '', r.goes_to || ''));
-      if (r.note) card.appendChild(el('p', 'donate-small', r.note));
-      var act = el('div', 'donate-do');
-      act.appendChild(openLink(r.url, r.button || i18n.t('donate.open'), 'donate.route_open_hint'));
-      act.appendChild(el('span', 'donate-url small', r.url));
-      card.appendChild(act);
+    ways.forEach(function (w) {
+      var card = el('div', 'hos-card donate-way');
+      card.appendChild(iconOf(w.abbrev || networkAbbrev(w.network), w.color || networkColor(w.network)));
+      card.appendChild(el('h3', '', w.network));
+      if (w.label) card.appendChild(el('p', 'donate-about', w.label));
+      var give = openLink(w.value, i18n.t('donate.give'), 'donate.link_open_hint');
+      give.setAttribute('aria-label', i18n.t('donate.give_on', { network: w.network })); // four buttons say Give
+      card.appendChild(give);
       grid.appendChild(card);
     });
-    section.hidden = !grid.children.length;
+    document.getElementById('ways-section').hidden = !grid.children.length;
   }
 
-  // ── More direct links + the server's addresses ──
+  // ── What a life needs, and giving without money (data/donate/page.json) ──
+
+  /** A picture each, its word under it. */
+  function renderNeeds(needs) {
+    var row = document.getElementById('donate-needs');
+    row.replaceChildren.apply(row, needs.map(function (n) {
+      var li = el('li');
+      li.appendChild(el('span', '', i18n.t(n.name)));
+      addIcon(li, n.icon, 32);
+      return li;
+    }));
+  }
+
+  function renderFree(ways) {
+    var grid = document.getElementById('free-grid');
+    grid.replaceChildren();
+    ways.forEach(function (w) {
+      if (!w || !w.name || !w.href) return;
+      var tile = el('a', 'hos-card clickable');
+      tile.href = w.href;
+      if (/^https?:/.test(w.href)) { tile.target = '_blank'; tile.rel = 'noopener'; }
+      var words = el('span');
+      words.appendChild(el('span', 'name', i18n.t(w.name)));
+      if (w.line) words.appendChild(el('span', 'sub', i18n.t(w.line)));
+      tile.appendChild(words);
+      addIcon(tile, w.icon, 28);
+      if (w.hint) i18n.hint(tile, w.hint);
+      grid.appendChild(tile);
+    });
+  }
+
+  // ── The server's own addresses ──
 
   function renderAddressCards(addresses) {
     var grid = document.getElementById('source-grid');
@@ -174,7 +207,7 @@
       var act = el('div', 'donate-do');
       if (entry.type === 'url') {
         act.appendChild(el('span', 'donate-url', entry.value));
-        act.appendChild(openLink(entry.value, i18n.t('donate.open'), 'donate.link_open_hint'));
+        act.appendChild(openLink(entry.value, i18n.t('donate.give'), 'donate.link_open_hint'));
       } else {
         act.appendChild(el('span', 'donate-url address', entry.value));
         var copy = el('button', 'hos-button secondary', i18n.t('donate.copy'));
@@ -291,6 +324,22 @@
   // ── Init ──
 
   async function init() {
+    // The ways to give money, then the server's addresses: each service once, by its name and by its link.
+    // Native's build_tip_sources applies the same rules.
+    var seen = {}, links = [];
+    function fresh(e) {
+      if (!e || !e.network || !String(e.value || '').trim()) return false;
+      if (seen[e.network.toLowerCase()] || links.some(function (l) { return sameLink(l, e.value); })) return false;
+      seen[e.network.toLowerCase()] = true;
+      links.push(e.value);
+      return true;
+    }
+    var page = loadLists('/data/donate/page.json', ['needs', 'without_money']); // both files at once
+    renderWays((await loadList('/data/donate/methods.json', 'methods')).filter(fresh));
+    page = await page;
+    renderNeeds(page.needs);
+    renderFree(page.without_money);
+
     var funding = null;
     try {
       var resp = await fetch('/api/server-info');
@@ -298,28 +347,10 @@
       funding = (info && info.funding) ? info.funding : null;
     } catch (e) { /* offline or no relay: the data files below still render */ }
 
-    var routes = await loadList('/data/donate/routes.json', 'routes');
-    renderRoutes(routes);
-
-    // More direct links first (data/donate/methods.json), then the server's
-    // addresses, de-duped by network name and by link, and never repeating a
-    // route that already has its own card above. Native's build_tip_sources
-    // applies the same three rules.
-    var entries = [];
-    var seenNetwork = {};
-    function add(e) {
-      if (!e || !e.network || !String(e.value || '').trim()) return;
-      if (seenNetwork[e.network.toLowerCase()]) return;
-      if (routes.some(function (r) { return sameLink(r.url, e.value); })) return;
-      if (entries.some(function (x) { return sameLink(x.value, e.value); })) return;
-      seenNetwork[e.network.toLowerCase()] = true;
-      entries.push(e);
-    }
-    (await loadList('/data/donate/methods.json', 'methods')).forEach(add);
-    if (funding && Array.isArray(funding.addresses)) funding.addresses.forEach(add);
-    renderAddressCards(entries);
+    var addresses = (funding && Array.isArray(funding.addresses) ? funding.addresses : []).filter(fresh);
+    renderAddressCards(addresses);
     var hasGoal = renderGoal(funding);
-    document.getElementById('direct-section').hidden = !(entries.length || hasGoal);
+    document.getElementById('direct-section').hidden = !(addresses.length || hasGoal);
 
     renderCharities(await loadList('/data/donate/charities.json', 'charities'));
     renderFaq(await loadList('/data/donate/faq.json', 'entries'));

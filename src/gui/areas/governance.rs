@@ -64,12 +64,12 @@ pub struct GovernanceArea {
     pub donate_new_label: String,
     /// Donate page FAQ entries (`data/donate/faq.json`).
     pub donate_faq: Vec<DonateFaqEntry>,
-    /// More ways to send the maintainer a tip (`data/donate/methods.json`).
+    /// The ways to give money on the Donate page (`data/donate/methods.json`).
     pub donate_methods: Vec<DonateMethod>,
     /// Endorsed charities (`data/donate/charities.json`).
     pub donate_charities: Vec<DonateCharity>,
-    /// The ways to give shown first on the Donate page (`data/donate/routes.json`).
-    pub donate_routes: Vec<DonateRoute>,
+    /// The Donate page's pictures, and its ways to help without money (`data/donate/page.json`).
+    pub donate_page: DonatePage,
     /// Active scope tab on the Votes page (0=All, 1=Local, 2=Civilization).
     pub votes_scope_tab: usize,
     /// Proposals joined from GET /api/v2/proposals + each object's payload +
@@ -150,7 +150,7 @@ impl Default for GovernanceArea {
             donate_faq: Vec::new(),
             donate_methods: Vec::new(),
             donate_charities: Vec::new(),
-            donate_routes: Vec::new(),
+            donate_page: DonatePage::default(),
             votes_scope_tab: 0,
             votes_proposals: Vec::new(),
             votes_rx: None,

@@ -119,7 +119,7 @@ pub(crate) fn demo_state() -> GuiState {
     // snapshot ended on a "Frequently Asked Questions" heading over nothing.
     s.governance.donate_faq = crate::gui::load_donate_faq(data);
     // The rest of the Donate page's data, loaded at startup the same way.
-    s.governance.donate_routes = crate::gui::load_donate_routes(data);
+    s.governance.donate_page = crate::gui::load_donate_page(data);
     s.governance.donate_methods = crate::gui::load_donate_methods(data);
     s.governance.donate_charities = crate::gui::load_donate_charities(data);
     // The demo state renders the way every rig runs the game: the Dev mode, with its free
@@ -6528,9 +6528,8 @@ fn snapshot_relay_control_host_node_running() {
     crate::gui::pages::host_node::reset_for_snapshot();
 }
 
-/// Native donate page: the ways to give (the maintainer on Patreon, from the
-/// shipped data/donate/routes.json) above the
-/// other direct links and the crypto cards. The data files come from the base
+/// Native donate page: what giving is for, the four ways to give money, giving without money, and the
+/// crypto cards. The data files come from the base
 /// fixture, so the snapshot shows what ships; only the two example crypto
 /// addresses are made up, to show those cards.
 #[test]

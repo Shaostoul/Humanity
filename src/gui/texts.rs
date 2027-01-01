@@ -46,7 +46,6 @@ fn follow_catalog_words(state: &mut GuiState, data_dir: &std::path::Path) {
     state.governance.donate_faq = super::load_donate_faq(data_dir);
     state.governance.donate_methods = super::load_donate_methods(data_dir);
     state.governance.donate_charities = super::load_donate_charities(data_dir);
-    state.governance.donate_routes = super::load_donate_routes(data_dir);
     if let Some(home) = &mut state.homes.home_machines {
         home.resolve_catalog(&humanity_ship::machines::catalog::MachineCatalog::load(Some(&data_dir.join("machines"))));
     }

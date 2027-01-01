@@ -185,7 +185,7 @@ impl EngineState {
         gui_state.governance.donate_faq = crate::gui::load_donate_faq(&data_dir);
         gui_state.governance.donate_methods = crate::gui::load_donate_methods(&data_dir);
         gui_state.governance.donate_charities = crate::gui::load_donate_charities(&data_dir);
-        gui_state.governance.donate_routes = crate::gui::load_donate_routes(&data_dir);
+        gui_state.governance.donate_page = crate::gui::load_donate_page(&data_dir);
         gui_state.tools.qa_test_tasks = crate::gui::load_qa_test_tasks(&data_dir);
         gui_state.tools.web_sites = crate::gui::load_web_sites(&data_dir); // data/web/sites.json, both clients
         gui_state.tools.web_view.rules = crate::gui::load_web_read_rules(&data_dir);

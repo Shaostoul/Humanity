@@ -2222,15 +2222,17 @@ page does not contact.
 - Web: `web/shared/wallet.js`
 
 ### Donation Page
-Leads with the ways to give (`data/donate/routes.json`): today the maintainer on
-Patreon (who receives it personally, not tax-deductible), the card saying so in one
-sentence with a badge. The nonprofit Sponsor-a-Can's card was taken out for now on 2026-12-22. Then more direct links, the server's funding goal (no "raised so far": nothing
-tracks it) and any addresses it lists, endorsed charities, and the FAQ. Entries with
+Says what giving is for first, then the four ways to give money side by side and one size (Patreon, GitHub Sponsors,
+PayPal, Cash App), with one line under them that each is a tip to the maintainer, not tax-deductible; then giving
+without money (try it, report a problem, translate, code, pictures, guides) with "Give something you made"; then the
+server's funding goal (no "raised so far": nothing tracks it) and any addresses it lists, endorsed charities, the
+questions, and the licences last (rewritten 2027-01-01; the order and why: `docs/design/funding.md`). The nonprofit
+Sponsor-a-Can's card was taken out for now on 2026-12-22. Entries with
 no link or address are not shown. Native and web read the same four data files.
 - Web: `web/pages/donate.html`, `web/pages/donate-app.js`
 - Native: `src/gui/pages/donate.rs`
-- Data: `data/donate/routes.json`, `methods.json`, `charities.json`, `faq.json`; `data/server-config.json` (funding goal + addresses array)
-- Tests: `tests/page_parity_lint.rs` (both sides read all four files: it matches the read calls, the native loader, the startup line and the web fetch, not just a mention of the path), `src/gui/pages/donate.rs` tests (each route's sentence agrees with its tax flag, no route listed twice, never the viewer's own wallet, and, drawn headlessly, no card for a route with no link and no FAQ heading over an empty FAQ)
+- Data: `data/donate/methods.json`, `page.json` (its pictures, giving without money), `charities.json`, `faq.json`; `data/server-config.json` (funding goal + addresses array)
+- Tests: `tests/page_parity_lint.rs` (both sides read all four files: it matches the read calls, the native loader, the startup line and the web fetch, not just a mention of the path), `src/gui/pages/donate.rs` tests (the order on the page, the tax line said once, the four ways one size and in line, every way without money going to a place there is, no link listed twice, never the viewer's own wallet, no card for a way with no link and no FAQ heading over an empty FAQ)
 
 ### Wallet Guide
 Step-by-step beginner guide for all wallet operations (receive, send, buy, sell, tokens, backup, glossary).
@@ -5326,7 +5328,7 @@ changes (money-routing data: server A's addresses must never display as server B
 only when one exists. Preference order on the page: server list > local Settings
 list (the two single-address Settings fields for Solana and Bitcoin that stood
 beside it were removed on 2026-12-15; the list takes any network). Since 2026-10-04 the page
-leads with the giving routes (`data/donate/routes.json`, see "Donation Page"
+leads with the ways to give (see "Donation Page"
 above), and the old fallback that offered an address derived from the VIEWER'S
 OWN key as the place to send money is gone.
 - Native: `src/gui/pages/donate.rs` (`build_tip_sources`), `src/gui/mod.rs` (`ServerInfo.funding`, `DonateAddress::from_funding_json`, `GuiState::apply_server_funding`), `src/lib.rs` (connect-time fetch in the `peer_list` handler + per-frame drain)

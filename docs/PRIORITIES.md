@@ -283,7 +283,7 @@ them up.
    gift to him directly (he receives it, not tax-deductible) goes to
    https://www.patreon.com/Shaostoul "for the time being". Done the same day:
    both are the two "ways to give" cards at the top of the Donate page on both
-   clients (`data/donate/routes.json`), each with one sentence saying where the
+   clients (`data/donate/methods.json` since 2027-01-01), each with one sentence saying where the
    money goes and whether it is tax-deductible, and in the FAQ, README, website
    docs and outreach guides. Sponsor-a-Can's 501(c)(3) status checked against
    IRS data: `docs/reference/findings/2026-10-04-sponsor-a-can-tax-status.md`.

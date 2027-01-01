@@ -1487,10 +1487,9 @@ pub fn load_donate_faq(data_dir: &std::path::Path) -> Vec<DonateFaqEntry> {
         .unwrap_or_default()
 }
 
-/// One more direct link for tips (GitHub Sponsors, PayPal, Cash App;
-/// Patreon is a route, see `DonateRoute`). These go to the maintainer
-/// and are not tax-deductible. Data-driven
-/// from `data/donate/methods.json` so adding a method needs no code change; the
+/// One way to give money on the Donate page (Patreon, GitHub Sponsors, PayPal, Cash App): a tip to the
+/// maintainer, not tax-deductible, as the page says once under them all. From
+/// `data/donate/methods.json`, so adding a way needs no code change; the
 /// same file is read by the web donate page.
 #[cfg(feature = "native")]
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -1505,7 +1504,7 @@ pub struct DonateMethod {
     #[serde(default)] pub color: String,
 }
 
-/// Load the direct ways to send a tip from `data/donate/methods.json`.
+/// Load the ways to give money from `data/donate/methods.json`.
 #[cfg(feature = "native")]
 pub fn load_donate_methods(data_dir: &std::path::Path) -> Vec<DonateMethod> {
     #[derive(serde::Deserialize)]
@@ -1541,33 +1540,42 @@ pub fn load_donate_charities(data_dir: &std::path::Path) -> Vec<DonateCharity> {
         .unwrap_or_default()
 }
 
-/// One of the ways to give shown first on the Donate page: today the
-/// maintainer on Patreon (not tax-deductible), as the operator set it on 2026-10-04. `goes_to` is the one plain sentence saying
-/// where the money goes and whether it is tax-deductible; it must agree with
-/// `tax_deductible` (checked by a test in pages/donate.rs). Shared with the web
-/// donate page through `data/donate/routes.json`.
+/// What the Donate page draws of its own, from `data/donate/page.json`, which the web donate page reads too.
 #[cfg(feature = "native")]
-#[derive(Debug, Clone, serde::Deserialize)]
-pub struct DonateRoute {
-    pub name: String,
-    #[serde(default)] pub kind: String,
-    #[serde(default)] pub about: String,
-    pub url: String,
-    #[serde(default)] pub button: String,
-    pub goes_to: String,
-    pub tax_deductible: bool,
-    #[serde(default)] pub note: String,
-    #[serde(default)] pub abbrev: String,
-    #[serde(default)] pub color: String,
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+pub struct DonatePage {
+    /// What a life needs, as pictures under the page's first words.
+    pub needs: Vec<DonateNeed>,
+    /// Giving without money: a tile each.
+    pub without_money: Vec<DonateFree>,
 }
 
-/// Load the giving routes from `data/donate/routes.json`.
+/// A picture (a file in data/gui/icons) and the key of the word under it.
 #[cfg(feature = "native")]
-pub fn load_donate_routes(data_dir: &std::path::Path) -> Vec<DonateRoute> {
-    #[derive(serde::Deserialize)]
-    struct File { routes: Vec<DonateRoute> }
-    read_data_json::<File>(data_dir, "donate/routes.json")
-        .map(|f| f.routes)
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct DonateNeed {
+    pub icon: String,
+    pub name: String,
+}
+
+/// One way to help without money. `name`, `line` and the hints are keys in data/i18n/en.json; `app` is where
+/// a press goes in this app (pages/donate.rs `place`).
+#[cfg(feature = "native")]
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct DonateFree {
+    pub icon: String,
+    pub name: String,
+    pub line: String,
+    pub hint: String,
+    /// This app's own hint, where it opens another place than the website.
+    #[serde(default)] pub app_hint: String,
+    pub app: String,
+}
+
+/// Load the Donate page's pictures and its ways to help without money from `data/donate/page.json`.
+#[cfg(feature = "native")]
+pub fn load_donate_page(data_dir: &std::path::Path) -> DonatePage {
+    read_data_json::<DonatePage>(data_dir, "donate/page.json")
         .unwrap_or_default()
 }
 

@@ -1,9 +1,9 @@
 {
-  "_purpose": "Donate page FAQ entries, read by BOTH the web donate page (web/pages/donate-app.js) and the native one (src/gui/pages/donate.rs); tests/page_parity_lint.rs fails if either stops. Edit to add/remove/reword without recompiling. Order in this file is the display order. Rewritten 2026-10-04 from the operator's answer on where each kind of gift goes: say only what is true, with no amounts and no promises of what a gift pays for.",
+  "_purpose": "Donate page FAQ entries, read by BOTH the web donate page (web/pages/donate-app.js) and the native one (src/gui/pages/donate.rs); tests/page_parity_lint.rs fails if either stops. Giving without money is not a question here any more: it has its own part of the page (page.json, 2027-01-01). Edit to add/remove/reword without recompiling. Order in this file is the display order. Rewritten 2026-10-04 from the operator's answer on where each kind of gift goes: say only what is true, with no amounts and no promises of what a gift pays for.",
   "entries": [
     {
       "question": "Where does my money go?",
-      "answer": "To Shaostoul, the maintainer, personally, whether you give through Patreon, GitHub Sponsors, PayPal or Cash App. The project's actual monthly income and costs are itemized in the For Funders and Sponsors guide in the Library."
+      "answer": "To Shaostoul, who builds HumanityOS. The For Funders and Sponsors guide in the Library lists what the project costs and what comes in each month."
     },
     {
       "question": "Is my tip tax-deductible?",
@@ -11,11 +11,7 @@
     },
     {
       "question": "What is the HOS coin on Pump.fun?",
-      "answer": "HOS, at the address AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump, is a meme coin that somebody else made and named after HumanityOS. A coin using the name at any other address is a different one. Some people buy it to show support, so here is the difference. A tip on this page goes to Shaostoul, who makes HumanityOS. When you buy HOS, almost all of the money goes to whoever sells the coin, and he gets a small commission on the trade: between 5 and 95 cents of each $100, set by Pump.fun, which calls it the creator fee. He also holds some HOS, so he gains when people trade it. That money is his own, and is kept apart from what HumanityOS costs and receives. Holding HOS doesn't give you a share of HumanityOS, or any claim on its money. You don't need it to have a say, either: Shaostoul listens to everyone, coin or no coin. Nothing is promised about the coin, or about how he will use the money. He may buy or sell HOS at any time without saying so first. He doesn't control its price, which can fall to nothing. HumanityOS sells no coin or token of its own, and it stays free and open source either way."
-    },
-    {
-      "question": "Can I contribute without money?",
-      "answer": "Absolutely! Code contributions, bug reports, translations, documentation, and community building are all incredibly valuable."
+      "answer": "HOS, at the address AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump, is a meme coin that somebody else made and named after HumanityOS. A coin using the name at any other address is a different one. Some people buy it to show support, so here is the difference. A tip on this page goes to Shaostoul, who makes HumanityOS. When you buy HOS, almost all of the money goes to whoever sells the coin, and he gets a small commission on the trade: between 5 and 95 cents of each $100, set by Pump.fun, which calls it the creator fee. It reaches him in SOL, not in HOS, and works a bit like an affiliate link. He also holds some HOS, so he gains when people trade it. That money is his own, and is kept apart from what HumanityOS costs and receives. Holding HOS doesn't give you a share of HumanityOS, or any claim on its money. You don't need it to have a say, either: Shaostoul listens to everyone, coin or no coin. Nothing is promised about the coin, or about how he will use the money. He may buy or sell HOS at any time without saying so first. Its price is set by the people who buy and sell it, and he is one of them. A few big holders can move it a lot, and it can fall to nothing. HumanityOS sells no coin or token of its own, and it stays free and open source either way."
     }
   ]
 }

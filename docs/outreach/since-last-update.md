@@ -329,3 +329,4 @@ Each line is written the way a player would hear it; the release notes and
 - A mirror hangs by the map in the town square: press E to change how you look, as a guest of a server too.
 - None in the wardrobe really takes a piece off, down to the space suit.
 - The middle of the ship is open from ring to ring.
+- The Donate page says what giving is for, puts the ways to give side by side, and shows six ways to help without money.

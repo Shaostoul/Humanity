@@ -232,8 +232,8 @@ paragraphs; no code holds them. The Donate page's question about HOS (`data/dona
 >
 > Holding HOS doesn't give you a share of HumanityOS, or any claim on its money. You don't need it to have a say,
 > either: Shaostoul listens to everyone, coin or no coin. Nothing is promised about the coin, or about how he will
-> use the money. He may buy or sell HOS at any time without saying so first. He doesn't control its price, which
-> can fall to nothing.
+> use the money. He may buy or sell HOS at any time without saying so first. Its price is set by the people who buy
+> and sell it, and he is one of them. A few big holders can move it a lot, and it can fall to nothing.
 
 In Chinese, for the same book's note in that language (the sentences of the Chinese Donate page):
 
