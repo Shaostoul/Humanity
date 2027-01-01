@@ -1012,6 +1012,10 @@ const EVEN_KEEPS_M: f32 = 0.012;
 /// Cloth and skin bend differently in a pose, and more so farther in.
 const UNDER_CLOTH_M: (f32, f32) = (0.003, 0.012);
 
+/// The share of that under swimwear: 6 mm in all. With 3 a large belly and strong shoulders still came through by 1.6 to 2.6 mm where the
+/// skin is rounded between its points.
+const TUCKED: f32 = 0.25;
+
 /// A point may stand this far through the cloth over it and still be laid under it near an opening. What stands
 /// further through (a sole in a tight shoe) is left out there too.
 const OWN_CLOTH_M: f32 = 0.01;
@@ -1714,7 +1718,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
                     });
                 }
                 if tucked[vi] {
-                    near.insert(vi as u32, 0.0);
+                    near.insert(vi as u32, TUCKED);
                 }
             }
             lay_under(&mut skin_at, &skin_tris, &skin_n, &near, &tight);

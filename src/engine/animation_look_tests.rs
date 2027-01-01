@@ -423,14 +423,19 @@ fn the_own_mesh_pool_is_planned_for_the_largest_dressed_person() {
     let look = lib.look.as_ref().expect("the look reads");
     let (pv, pi) = lib.largest_own_mesh().expect("a plan with the look");
     let kinds = [GarmentKind::Clothes, GarmentKind::Shoes, GarmentKind::Gloves, GarmentKind::Hat, GarmentKind::Pack, GarmentKind::Hair, GarmentKind::Brows, GarmentKind::Lashes, GarmentKind::Suit];
+    // (Clothes are two: what is worn on top, and what is worn on the legs.)
     let largest_by = |pick: fn((usize, usize)) -> usize| -> Vec<usize> {
-        kinds.iter().filter_map(|k| look.garments.iter().enumerate().filter(|(_, g)| g.def.kind == *k && !g.closes_the_head()).max_by_key(|(_, g)| pick(g.built_size())).map(|(i, _)| i)).collect()
+        let of = |k: GarmentKind, legs: bool| {
+            let halves = |g: &humanity_animation::look::Garment| k != GarmentKind::Clothes || (g.on_the_legs() == legs && (legs || g.def.legs.is_none()));
+            look.garments.iter().enumerate().filter(|(_, g)| g.def.kind == k && !g.closes_the_head() && halves(g)).max_by_key(|(_, g)| pick(g.built_size())).map(|(i, _)| i)
+        };
+        kinds.iter().filter_map(|&k| of(k, false)).chain(of(GarmentKind::Clothes, true)).collect()
     };
     let mut most = (0u32, 0u32);
     for choice in ["female", "male"] {
         let bi = body_index(&lib, choice);
         for (what, worn) in [("vertices", largest_by(|s| s.0)), ("indices", largest_by(|s| s.1))] {
-            assert_eq!(worn.len(), kinds.len(), "a garment of every kind");
+            assert_eq!(worn.len(), kinds.len() + 1, "a garment of every kind, and one on the legs");
             // And a plate on every mount.
             let w = &look.layers;
             let plates: Vec<(usize, usize)> = w.mounts.iter().enumerate().filter_map(|(i, m)| Some((i, w.layers.iter().filter_map(|l| w.plate(&m.id, &l.id)).max_by_key(|&l| humanity_animation::layers::plate_size(&w.layers[l]))?))).collect();
@@ -1103,6 +1108,9 @@ fn no_skin_comes_through_the_swimwear() {
                 let inputs = PersonInputs { shape: &shape, detail, garments: &worn, plates: &[], covers, soles: true, finer: asked };
                 let m = build_person(b, b.base.as_ref().unwrap(), look, &lib.humanoid, &inputs, look_key(bi, &inputs));
                 let pb = as_body(b, &m);
+                // Which places of the skin the cloth lies over on somebody standing: of a walk only these are asked for (an arm or a thigh
+                // that is folded against the suit lies over its cloth, and that is right).
+                let mut beneath: std::collections::HashSet<(usize, usize)> = Default::default();
                 for (clip_id, t) in [("", 0.0), ("walk", 0.3), ("crouch_walk", 0.4)] {
                     let drawn: Vec<Vec<Vec3>> = if clip_id.is_empty() {
                         m.model.primitives.iter().map(|p| p.vertices.iter().map(|v| Vec3::from(v.position)).collect()).collect()
@@ -1128,9 +1136,12 @@ fn no_skin_comes_through_the_swimwear() {
                         }
                     }
                     let (mut out, mut worst) = (0usize, (0.0_f32, Vec3::ZERO));
-                    for t in &skin {
+                    for (ti, t) in skin.iter().enumerate() {
                         let n = (t[1] - t[0]).cross(t[2] - t[0]).normalize_or_zero();
-                        for p in [t[0], t[1], t[2], (t[0] + t[1]) * 0.5, (t[1] + t[2]) * 0.5, (t[2] + t[0]) * 0.5, (t[0] + t[1] + t[2]) / 3.0] {
+                        for (pi, p) in [t[0], t[1], t[2], (t[0] + t[1]) * 0.5, (t[1] + t[2]) * 0.5, (t[2] + t[0]) * 0.5, (t[0] + t[1] + t[2]) / 3.0].into_iter().enumerate() {
+                            if !clip_id.is_empty() && covers && !beneath.contains(&(ti, pi)) {
+                                continue;
+                            }
                             let c = cell(p);
                             let (mut front, mut behind) = (false, f32::INFINITY);
                             for &ti in (0..27).flat_map(|k| grid.get(&(c + glam::IVec3::new(k % 3 - 1, k / 3 % 3 - 1, k / 9 - 1))).into_iter().flatten()) {
@@ -1143,6 +1154,9 @@ fn no_skin_comes_through_the_swimwear() {
                                     Some(d) if (-0.01..0.0).contains(&d) => behind = behind.min(-d),
                                     _ => {}
                                 }
+                            }
+                            if clip_id.is_empty() && front {
+                                beneath.insert((ti, pi));
                             }
                             if !front && behind.is_finite() && behind > 0.0005 {
                                 out += 1;
