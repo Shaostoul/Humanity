@@ -7,6 +7,7 @@
 //! (`ship_gen::RingGrid`) whenever it is asked for. `lowest` does it for the floor under the halls and the homes' pods.
 
 pub mod check;
+pub mod halls;
 pub mod kinds;
 pub mod lay;
 pub mod lowest;

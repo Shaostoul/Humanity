@@ -137,7 +137,7 @@ impl Floor {
     }
 
     /// How many to a block: its path and its cells.
-    fn per(&self) -> i64 {
+    pub fn per(&self) -> i64 {
         self.plane.per + 1
     }
 

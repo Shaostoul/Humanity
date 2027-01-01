@@ -27,6 +27,9 @@ pub const PIER_M: f64 = 0.67;
 /// The free height of a lane's way through a fire wall.
 pub const LANE_DOOR_M: f64 = 4.5;
 
+/// How deep the hung ways' floor is with what carries it.
+pub const TRAM_FLOOR_M: f64 = 0.35;
+
 /// A stretch along x, ship metres.
 pub type Along = [f64; 2];
 
@@ -48,10 +51,11 @@ pub enum Side {
     Aft,
 }
 
-/// An opening in a fire wall: where it is along the wall, metres of the plane, and how high.
+/// An opening in a fire wall: where it is along the wall, metres of the plane, and from how high to how high over the floor.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Opening {
     pub z: [f64; 2],
+    pub sill_m: f64,
     pub top_m: f64,
 }
 
@@ -245,14 +249,15 @@ impl Lowest {
         let [z0, z1] = self.floor.plate(n).z;
         let mut out = Vec::new();
         match self.under(n) {
-            Under::Lane { .. } => out.push(Opening { z: [z0, z1], top_m: LANE_DOOR_M }),
-            Under::Tram => {}
+            Under::Lane { .. } => out.push(Opening { z: [z0, z1], sill_m: 0.0, top_m: LANE_DOOR_M }),
+            // The tram goes through under the deck, its floor's beams with it.
+            Under::Tram => out.push(Opening { z: [z0, z1], sill_m: self.hung_y - TRAM_FLOOR_M - self.y, top_m: self.ceiling_y - self.y }),
             Under::Cell(_) => {
                 let row = Self::rows_of(strip)[usize::from(side == Side::Aft)];
                 let whose = if side == Side::Fore { self.cell_before(n) } else { self.cell_after(n) };
                 if self.is_home(row, whose) {
                     let z = if side == Side::Fore { [z0 + PIER_M, z0 + PIER_M + self.door_m.0] } else { [z1 - PIER_M - self.door_m.0, z1 - PIER_M] };
-                    out.push(Opening { z, top_m: self.door_m.1 });
+                    out.push(Opening { z, sill_m: 0.0, top_m: self.door_m.1 });
                 }
             }
         }
@@ -291,7 +296,7 @@ impl Lowest {
                 for n in from..=to {
                     let [z0, z1] = self.floor.plate(n).z;
                     let mut wall = |z: [f64; 2], y: [f64; 2], kind: SegmentKind| {
-                        if z[1] - z[0] > 1e-3 {
+                        if z[1] - z[0] > 1e-3 && y[1] - y[0] > 1e-3 {
                             out.push(WallSegment {
                                 a: (x, z[0] as f32),
                                 b: (x, z[1] as f32),
@@ -306,6 +311,7 @@ impl Lowest {
                     let mut at = z0;
                     for o in self.openings(strip, side, n) {
                         wall([at, o.z[0]], [0.0, high], SegmentKind::Wall);
+                        wall(o.z, [0.0, o.sill_m], SegmentKind::Wall);
                         wall(o.z, [o.top_m, high], SegmentKind::Lintel);
                         at = o.z[1];
                     }
@@ -353,7 +359,7 @@ impl Lowest {
                     for strip in 0..self.strips.len() {
                         for side in [Side::Fore, Side::Aft] {
                             if (self.wall_x(strip, side) - x).abs() < AGAINST_M {
-                                through.push(Through { strip, side, opening: Opening { z, top_m: f64::from(o.height) } });
+                                through.push(Through { strip, side, opening: Opening { z, sill_m: 0.0, top_m: f64::from(o.height) } });
                             }
                         }
                     }
