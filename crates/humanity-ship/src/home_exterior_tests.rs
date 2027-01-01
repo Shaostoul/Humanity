@@ -103,7 +103,8 @@ fn a_roofs_faces_look_out_and_its_texture_runs_in_metres() {
 /// Seen red 2026-12-22 with the frames left out: "no Trim in the homestead's shell".
 #[test]
 fn the_homestead_shell_comes_in_parts_with_a_frame_round_each_opening() {
-    let body = homestead();
+    let mut body = homestead();
+    body.put_fence(true);
     let shell = body.bake_shell(&[], true);
     let count = |part| shell.opaque.iter().filter(|g| g.part == part).count();
     for part in [ShellPart::Fixed, ShellPart::Walls, ShellPart::Fence, ShellPart::Screen, ShellPart::Trim] {

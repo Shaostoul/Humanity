@@ -12,6 +12,9 @@ use crate::ship_structure::CorridorGeom;
 /// Two edges nearer to each other than this lie on one line, metres.
 const E: f32 = 1e-3;
 
+/// No fence round a garden is higher than this, metres. What is, is the hens': a fox climbs no 2 m of it.
+const GARDEN_FENCE_M: f32 = 1.5;
+
 /// A garden's edge as every home has it: a mowing strip of concrete, 3 cm proud of the ground.
 fn strip(s: &OpenSpan) -> OpenSpan {
     OpenSpan { height: 0.03, material: 2, thickness: None, part: ShellPart::Fixed, ..s.clone() }
@@ -22,10 +25,15 @@ fn fence(s: &OpenSpan) -> OpenSpan {
     OpenSpan { height: 0.9, material: 3, thickness: Some(0.06), part: ShellPart::Fence, ..s.clone() }
 }
 
+/// Whether `s` is an edge somebody put a fence on.
+fn put_up(s: &OpenSpan) -> bool {
+    s.part == ShellPart::Fence && s.height <= GARDEN_FENCE_M
+}
+
 impl HomeStructure {
     /// Whether its person put a fence round their garden.
     pub fn is_fenced(&self) -> bool {
-        self.open_shell.iter().any(|s| s.part == ShellPart::Fence)
+        self.open_shell.iter().any(put_up)
     }
 
     /// Put a fence round the garden, or take it away: along every edge that is marked, so the gap stays where the front
@@ -35,7 +43,7 @@ impl HomeStructure {
             let marked = s.height > 0.0 && s.height <= crate::wall_collision::STEP_UP_M;
             if fenced && marked {
                 *s = fence(s);
-            } else if !fenced && s.part == ShellPart::Fence {
+            } else if !fenced && put_up(s) {
                 *s = strip(s);
             }
         }

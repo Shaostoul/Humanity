@@ -302,13 +302,6 @@ fn parks_are_open(s: &ShipStructure) -> std::collections::BTreeMap<&'static str,
         let open = if p.door.zone == crate::ring_plots::SPINE_ID || crate::ring_plots::avenue_number(&p.door.zone).is_some() { "far" } else if p.half_turn() { "aft" } else { "fore" };
         *sides.entry(open).or_insert(0) += 1;
         for (side, long, at) in all {
-            // A home's garden beside it runs on into it (open_gardens.rs), where that home stands.
-            let (x, z) = at(long / 2.0, 2.0);
-            let (x, z) = (o.x + x, o.z + z);
-            let garden = s.standing_plots().iter().any(|h| h.kind == "homestead" && x > h.origin.0 && x < h.origin.0 + h.size.0 && z > h.origin.2 && z < h.origin.2 + h.size.2);
-            if side != open && garden {
-                continue;
-            }
             if side != open {
                 // (Beside a garden or another park with no fence on the line, its low wall is stepped over.)
                 let line = at(long / 2.0, 0.0);

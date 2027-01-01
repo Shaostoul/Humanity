@@ -255,7 +255,7 @@ mod tests {
     use super::*;
 
     fn wall(a: (f32, f32), b: (f32, f32), material: u32) -> InteriorWall {
-        InteriorWall { part: Default::default(), finish: Default::default(), a, b, base: 0.0, height: 3.0, material, openings: Vec::new(), thickness: None, layers: Vec::new() }
+        InteriorWall { divides: false, part: Default::default(), finish: Default::default(), a, b, base: 0.0, height: 3.0, material, openings: Vec::new(), thickness: None, layers: Vec::new() }
     }
 
     #[test]

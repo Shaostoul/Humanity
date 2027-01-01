@@ -50,6 +50,9 @@ fn a_body_walks_through_two_gardens_to_the_next_street() {
     let homes = homes(&ship);
     let behind = |p: &Plot, q: &Plot| (q.origin.0 - p.origin.0 - p.size.0).abs() < 0.01 && (q.origin.2 - p.origin.2).abs() < 0.01;
     let (mut through, mut along) = (0, 0);
+    let view = crate::neighbours::neighbour_view(&ship);
+    let own = ship.corridors.iter().find(|c| ship.is_plot_door(c)).and_then(|c| ship.corridor_geometry(c).expect("the front walk resolves").ground);
+    let ground = |p: &Plot| view.on_plot(&p.id).map_or(own, |n| n.tube.as_ref().and_then(|t| t.ground)).unwrap_or_else(|| panic!("{} is not open to its street", p.id));
     for p in &homes {
         for q in homes.iter().filter(|q| behind(p, q) && p.turned != q.turned) {
             let (a, b) = (at(p, -3.5, 27.5), at(q, -3.5, 27.5));
@@ -59,6 +62,11 @@ fn a_body_walks_through_two_gardens_to_the_next_street() {
         }
         // The home beside it on its street: along the metre of ground between the gardens and the street.
         for q in homes.iter().filter(|q| q.turned == p.turned && (q.origin.0 - p.origin.0).abs() < 0.01 && (q.origin.2 - p.origin.2 - p.size.2).abs() < 0.01) {
+            // Where hens' run stands on the street at the line, the way goes round it by the street.
+            let (here, there) = (ground(p), ground(q));
+            if here.hi < q.origin.2 - 0.01 || there.lo > q.origin.2 + 0.01 {
+                continue;
+            }
             let (a, b) = (Vec3::from(p.origin) + Vec3::new(0.0, 1.7, p.size.2 - 4.0), Vec3::from(q.origin) + Vec3::new(0.0, 1.7, 4.0));
             let off = if p.turned { p.size.0 + 0.5 } else { -0.5 };
             let (a, b) = (a + Vec3::X * off, b + Vec3::X * off);

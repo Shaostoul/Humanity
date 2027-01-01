@@ -2263,7 +2263,8 @@ Each has a recommendation; the work goes ahead on the recommendation until he sa
     walked over anywhere along the garden, the front walk a path on it with no gate. Until an owner's
     pick is a choice of the recipe (13.2), a fence on the line is one they build: the 1 m and 1.8 m
     fences of `data/blueprints/basic.ron`, which snap onto it. **Since 2026-12-31 no side has a fence** (section 17.6): the grass's,
-    the one toward the plot behind and the one between garden and grass are gone, and a fence is a choice of the owner's.
+    the one toward the plot behind and the one between garden and grass are gone, and a fence is a choice of the owner's. Between garden
+    and grass the same strip lies in the ground, a wall 3 cm high that parts them as rooms (`divides` in `home_structure.rs`) and stops nobody.
 15. **Does the barracks stand on the street or below it?** **Answered 2026-12-23: below**, under each full-size town centre, beside the
     visitors' hangar (11.7, 11.8). It takes no plot, so every plot stays a home. The price is daylight and half the garden.
 16. **How many town centres a ring?** **Decided 2026-12-23: eight** (11.5). Offered two or seven, he said: "Let's do 8. That way the drum divides evenly easily." So the ring

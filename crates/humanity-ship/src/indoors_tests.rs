@@ -34,11 +34,10 @@ fn rooms_are_indoors_and_gardens_are_not() {
     assert!(rooms >= 2 * 5 * 8 && gardens >= 2 * 5, "{rooms} rooms and {gardens} gardens");
 }
 
-/// EVERY HOME IS ENTERED BY A DOOR and every door into it says which way the house is; its garden gate leads from garden to garden. What a
+/// EVERY HOME IS ENTERED BY A DOOR and every door into it says which way the house is. What a
 /// passer-by meets there hangs on no lock and has no panel to press.
 #[test]
-fn a_passer_by_meets_the_doors_into_a_house_and_its_gates() {
-    let mut gates = 0;
+fn a_passer_by_meets_the_doors_into_a_house() {
     for (id, design) in homes() {
         for (body, turned) in [(design.body.clone(), false), (design.body.half_turned(), true)] {
             let house = ShippedHouse::on(id, turned).expect("a shipped design");
@@ -53,10 +52,8 @@ fn a_passer_by_meets_the_doors_into_a_house_and_its_gates() {
                 assert!(!p.comes_through(p.center - way) && p.comes_through(p.center) && p.comes_through(inside), "{id}: whom it opens to");
             }
             assert!(house.doors.iter().all(|p| !p.is_window && p.auto_open && p.locks.is_empty() && !p.locked && !p.control_panel), "{id}");
-            gates += house.doors.iter().filter(|p| p.into.is_none()).count();
         }
     }
-    assert!(gates > 0, "no garden gate in any of them");
 }
 
 /// A plot of 20 by 20 m with a house of 6 by 6 m in it and `walls` more, its edge open over what is `fence_m` high, or walled.

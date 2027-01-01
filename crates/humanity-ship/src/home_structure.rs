@@ -368,6 +368,10 @@ pub struct InteriorWall {
     /// fence, which each plot finishes its own way. Left out of the file while it is `Fixed`.
     #[serde(default, skip_serializing_if = "ShellPart::is_fixed")]
     pub part: ShellPart,
+    /// It parts two rooms however low it is: a strip in the ground between a garden and its grass, which everybody steps over and
+    /// each of which is a place of its own. A wall as tall as a person parts them anyway (`wall_divides_storey`).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub divides: bool,
 }
 
 /// One material layer applied to a surface (v0.585): a `wall_materials.ron` id + its thickness. A
@@ -657,6 +661,9 @@ pub const ROOM_DIVIDER_MIN_M: f32 = 2.0;
 pub fn wall_divides_storey(storeys: &[Storey], wall: &InteriorWall, k: usize) -> bool {
     if !wall_in_storey(storeys, wall, k) {
         return false;
+    }
+    if wall.divides {
+        return true;
     }
     let s = storeys[k];
     let (base, top) = wall.y_range();

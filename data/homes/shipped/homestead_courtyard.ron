@@ -241,6 +241,8 @@
             ], thickness: Some(0.1), layers: []),
             (a: (5.05, 54.95), b: (21.0, 54.95), height: 4.0, material: 11, openings: [], thickness: Some(0.1), layers: []),
             (a: (5.05, 47.0), b: (5.05, 55.0), height: 4.0, material: 11, openings: [], thickness: Some(0.1), layers: []),
+            // The line between the garden and the grass, the same strip: each is a place of its own, and everybody steps over it.
+            (a: (0.0, 34.0), b: (13.0, 34.0), height: 0.03, material: 2, openings: [], thickness: Some(0.2), layers: [], divides: true),
             // ---- THE HENS' RUN (a wooden fence, 2 m), a gate to the grass ----
             (a: (0.0, 47.0), b: (5.0, 47.0), height: 2.0, material: 3, openings: [
                 (kind: Door, at: 2.0, width: 1.0, sill: 0.0, height: 1.9, style: "swing", open_dist: 1.2, locked: false, auto_open: true, control_panel: false, locks: []),
