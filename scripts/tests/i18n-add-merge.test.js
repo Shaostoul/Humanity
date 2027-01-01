@@ -23,7 +23,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 
@@ -62,7 +61,7 @@ function git(cwd, ...args) {
  * Returns { status, out, merged } (merged = the file after the merge, or null on a conflict).
  */
 function mergeTwoBranches(editA, editB) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hos-i18n-merge-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-i18n-merge-"));
   try {
     const file = path.join(dir, "en.json");
     assert.strictEqual(git(dir, "init", "-q", "-b", "main").status, 0, "git init");

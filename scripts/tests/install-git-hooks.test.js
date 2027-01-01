@@ -8,11 +8,10 @@
 const { test, after } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hum_githooks_test_'));
+const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hum_githooks_test_'));
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'install-git-hooks.js')], { env: { ...process.env, GIT_HOOKS_DIR: dir }, encoding: 'utf8' });
 const preCommit = fs.readFileSync(path.join(dir, 'pre-commit'), 'utf8');

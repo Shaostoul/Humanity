@@ -5083,6 +5083,19 @@ mod tests {
         game_messages_for(sock, ms).await.into_iter().filter(|g| SHARED_BUILD_TYPES.iter().any(|t| g["type"] == *t)).collect()
     }
 
+    /// The same, a second at a time until `enough` of it came, ten at most: on a busy computer a message takes longer than a second
+    /// (seen on GitHub 2026-12-26 and 2026-12-28, and right alone each time). What else comes in that second is in it too.
+    async fn shared_build_messages_until(sock: &mut TestSocket, enough: impl Fn(&[Value]) -> bool) -> Vec<Value> {
+        let mut news = shared_build_messages_for(sock, 1000).await;
+        for _ in 0..9 {
+            if enough(&news) {
+                break;
+            }
+            news.extend(shared_build_messages_for(sock, 1000).await);
+        }
+        news
+    }
+
     /// Keep `n` foundations in `frame` straight in the relay's world (rows and all), built by
     /// `owner`, as if built: for a frame nobody in the test holds, or a list too long to build by
     /// hand. Their numbers.
@@ -5752,7 +5765,7 @@ mod tests {
         let on_p12 = keep_pieces(&state, "plot:r0-18-0", 1, "did:hum:TheHolderOfP12").await[0];
         let (mut j, j_key, plot) = joiner(&state, port, 58, "ViewJoiner").await;
         assert_eq!(plot.as_deref(), Some("r0-33-0"));
-        let lists = shared_build_messages_for(&mut j, 800).await;
+        let lists = shared_build_messages_until(&mut j, |n| !n.is_empty()).await;
         let in_view = frames_within(where_stands(&state, &j_key).await, 250.0);
         for must in ["plot:r0-33-0", "plot:r0-30-0", "plot:r0-38-0", "zone:commons"] {
             assert!(in_view.contains(must), "{must} is within 250 m of r0-33-0's door: {in_view:?}");
@@ -5771,14 +5784,7 @@ mod tests {
         // where it last was, shared_build.rs `LOOK_AGAIN_M`: she stands far from there).
         stand_at(&state, &j_key, [there[0] - 2.2, 1.7, -0.5]).await;
         step_applied(&mut j, there, 0).await;
-        // (On a busy computer the list can take longer than a second: seen 2026-12-28 on GitHub, and it passed alone.)
-        let mut news = shared_build_messages_for(&mut j, 1000).await;
-        for _ in 0..9 {
-            if news.len() > 1 && news.iter().any(|g| g["frame"] == "plot:r0-18-0") {
-                break;
-            }
-            news.extend(shared_build_messages_for(&mut j, 1000).await);
-        }
+        let news = shared_build_messages_until(&mut j, |n| n.len() > 1 && n.iter().any(|g| g["frame"] == "plot:r0-18-0")).await;
         let p12 = news.iter().find(|g| g["frame"] == "plot:r0-18-0").expect("r0-18-0 came into view");
         assert_eq!(ids_of(p12["pieces"].as_array().unwrap()), vec![on_p12], "with its piece");
         let still = frames_within(there, 300.0);
@@ -5790,7 +5796,7 @@ mod tests {
         // Back to 311 m from r0-18-0's floor: out of view past 300 m, or up to ten metres later (`LOOK_AGAIN_M`).
         stand_at(&state, &j_key, [p12_x - 309.0, 1.7, -0.5]).await;
         step_applied(&mut j, [p12_x - 311.0, 1.7, -0.5], 0).await;
-        let news = shared_build_messages_for(&mut j, 1000).await;
+        let news = shared_build_messages_until(&mut j, |n| !n.is_empty()).await;
         assert_eq!((frames_gone(&news), news.len()), (["plot:r0-18-0".to_string()].into(), 1), "r0-18-0 left the view by 311 m, and that is all they are told: {news:?}");
 
         j.close(None).await.ok();

@@ -173,7 +173,7 @@ if (!(WAIT_MIN > 0)) {
 }
 const WAIT_MS = WAIT_MIN * 60 * 1000;
 const DEFAULT_RIG = SHIPPED_ASSETS
-  ? path.join(process.env.LOCALAPPDATA || require("os").tmpdir(), "HumanityOS-probe-rig-shipped")
+  ? path.join(process.env.LOCALAPPDATA || require("./lib/scratch.js").root(), "HumanityOS-probe-rig-shipped")
   : path.join(REPO, ".probe-rig");
 const RIG = path.resolve(opt("--rig", DEFAULT_RIG));
 const EXE_SRC = path.resolve(opt("--exe", PLAT.builtExe(REPO)));

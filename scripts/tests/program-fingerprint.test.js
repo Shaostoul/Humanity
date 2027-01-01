@@ -12,13 +12,12 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { execFileSync } = require("child_process");
 const { programFingerprint } = require("../lib/program-fingerprint.js");
 
 function repo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hos-program-fp-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-program-fp-"));
   const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", ...args], { cwd: dir });
   const write = (rel, text) => {
     fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });

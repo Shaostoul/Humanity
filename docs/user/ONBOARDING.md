@@ -41,7 +41,7 @@ A free game teaching practical skills, homesteading, agriculture, building, heal
 survival. The game uses the same data layer as the platform. Skills you develop in the
 game reflect real-world capability. The game is how people learn to use the tools for
 real. There is no switch between the two: the app's pages are your real life, always,
-and the game is a place you walk into through Play, with its own character, inventory
+and the game is a place you walk into through Game, in the menu, with its own character, inventory
 and crafting ([Two Realities](../design/two-realities.md)).
 
 ### The Humanity Accord

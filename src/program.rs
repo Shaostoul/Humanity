@@ -259,6 +259,10 @@ pub fn main() {
                             }
                             let _boot = humanity_engine::engine::boot_ledger::EngineBoot::start();
                             humanity_engine::run_here(&why);
+                            if let Some(code) = humanity_engine::crash::end_code() {
+                                drop(_boot);
+                                std::process::exit(code);
+                            }
                             start.ended_well();
                             return;
                         }
@@ -279,6 +283,11 @@ pub fn main() {
             // out (engine/boot_ledger.rs; a person's own launch writes nothing).
             let _boot = humanity_engine::engine::boot_ledger::EngineBoot::start();
             humanity_engine::run();
+            #[cfg(not(target_os = "android"))]
+            if let Some(code) = humanity_engine::crash::end_code() {
+                drop(_boot);
+                std::process::exit(code);
+            }
             #[cfg(not(target_os = "android"))]
             start.ended_well();
         }

@@ -83,6 +83,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
   (each system's free route, the phone app's rungs, the updater's rules and what protects a person;
   how it was built, the reviews and the measurements: [the build record](../history/2026-11-platforms.md))
 - [The base service: HumanityOS running light in the background, tools opened from the tray (planned, 2026-12-13)](base-service.md)
+- [The crash window: why the game stopped, with a report to send or copy (built 2026-12-31)](crash-window.md)
 - [HumanityOS Linux: HumanityOS as the whole screen of a computer, never a distribution of its own (planned, 2026-12-16)](humanityos-linux.md)
 - [Developing on macOS and Linux: what the dev tooling needs (feasibility, 2026-11-16)](cross-platform-dev.md)
 - [system_inventory.md](system_inventory.md)
@@ -226,6 +227,8 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Death and your pack](death-and-your-pack.md)
 - [Respawn and revival: the field lifeline, Hardcore's costs, and magic](respawn-and-revival.md)
 - [Creatures and combat: damage, hits, death, loot and creature behaviour as built](creatures-and-combat.md)
+- [AI rooms: a public chat room for each AI that works on HumanityOS (a plan)](ai-rooms.md)
+- [Combat on two rings: a range on the front ring, a fight on the back ring (a plan, in pieces of one pull request each)](combat-on-two-rings.md)
 - [Alien invasions: endless attackers from data, an attack from first warning to clean-up, other forms of existence, and raids on derelict stations (direction decided 2026-12-22)](alien-invasions.md)
 - [Drills: practice for a fire, a power failure, an air leak or an attack, where nothing is really damaged (a plan)](drills.md)
 - [Detection & sensing -- multi-modal "seeing" (sight / RF / smell / sound / seismic)](detection-sensing.md)

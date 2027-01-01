@@ -5,12 +5,11 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 
 /** A scratch repo holding the script and a journal of `n` decisions, newest at the bottom. */
 function scratch(t, n) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rotate-journal-'));
+  const root = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'rotate-journal-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.mkdirSync(path.join(root, 'scripts'));
   fs.mkdirSync(path.join(root, 'data', 'coordination'), { recursive: true });

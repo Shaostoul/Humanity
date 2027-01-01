@@ -82,7 +82,6 @@
 const { spawn, execSync } = require("node:child_process");
 const fs = require("node:fs");
 const crypto = require("node:crypto");
-const os = require("node:os");
 const net = require("node:net");
 const http = require("node:http");
 const path = require("node:path");
@@ -512,7 +511,7 @@ async function startRelay({
     );
   }
   hookProcessExit();
-  let dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  let dir = fs.mkdtempSync(path.join(require("./scratch.js").dir(), prefix));
   let proc = null;
   let exited = false;
   const h = {

@@ -55,7 +55,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const PLAT = require("../lib/platform.js");
 const crypto = require("node:crypto");
@@ -63,7 +62,7 @@ const { spawn, execSync } = require("node:child_process");
 
 const REPO = path.resolve(__dirname, "..", "..");
 const SCRIPT = path.join(REPO, "scripts", "verify-runtime.js");
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "hos-verify-runtime-gate-test-"));
+const tmpRoot = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-verify-runtime-gate-test-"));
 process.env.HUMANITY_RIG_LOCK = path.join(tmpRoot, "default.lock"); // never the real machine lock
 process.on("exit", () => {
   removeJunctions(tmpRoot);

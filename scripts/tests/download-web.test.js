@@ -64,10 +64,10 @@ test('each kind of device gets its own card', () => {
   }
 });
 
-test('with no script the phone app is not published yet', () => {
+test('with no script the phone app is there, as every other file is', () => {
   const parts = [...HTML.matchAll(/<[a-z0-9]+[^>]*\bdata-when="(there|none)"[^>]*>/g)];
   assert.ok(parts.length >= 8, 'the two states are in the markup');
-  for (const m of parts) assert.equal(/\shidden[\s>]/.test(m[0]), m[1] === 'there', m[0].slice(0, 100));
+  for (const m of parts) assert.equal(/\shidden[\s>]/.test(m[0]), m[1] === 'none', m[0].slice(0, 100));
 });
 
 let server = null, browser = null, last = null;
@@ -134,6 +134,13 @@ test('a Mac that will not say its chip is offered both; with no list, from the n
   assert.deepEqual(d.buttons, [['Download for Mac with an Apple chip', at + 'HumanityOS-macos-arm64.zip'], ['My Mac has an Intel chip', at + 'HumanityOS-macos-x64.zip']]);
   assert.equal(d.intel, at + 'HumanityOS-macos-x64.zip', "the card's own button is untouched");
   assert.equal(d.steps, 3);
+});
+
+// Seen red 2026-12-31 on the page before it: "Use the website", and that no release carried the phone app (issue 232).
+test('a server with no list does not say the phone app is missing: its button goes to the newest release', { skip }, async () => {
+  const d = await shown(PHONE, null);
+  assert.deepEqual(d.buttons, [['Download the phone app', 'https://github.com/Shaostoul/Humanity/releases/latest/download/HumanityOS-android-arm64.apk']]);
+  assert.ok(d.phone >= 5 && d.none === 0, 'its card and its install steps show: ' + d.phone + ', ' + d.none);
 });
 
 test('on an Android phone the big button is the phone app, in reach without scrolling', { skip }, async () => {

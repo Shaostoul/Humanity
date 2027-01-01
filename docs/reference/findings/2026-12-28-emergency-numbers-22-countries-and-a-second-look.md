@@ -645,5 +645,5 @@ Against a new row:
 
 ## Where these numbers are used
 
-The table at the top of *First Aid Until Help Arrives*. `data/safety/outside_help.json`, the list the report window offers,
-does not have them yet: it lacks 15 of the 22 countries, and El Salvador's 132 and 913.
+The table at the top of *First Aid Until Help Arrives*, and since 2026-12-31 `data/safety/outside_help.json`, the list the
+report window offers: the 15 of the 22 countries it lacked, and El Salvador's 132 and 913.

@@ -158,7 +158,7 @@ const HEADLESS = args.includes("--headless");
 const RIG = HEADLESS
   ? path.join(REPO, ".probe-rig", "storeys-headless")
   : SANDBOX
-    ? path.join(require("os").tmpdir(), "hos-verify-storeys-sandbox")
+    ? path.join(require("./lib/scratch.js").dir(), "hos-verify-storeys-sandbox")
     : path.join(REPO, ".probe-rig", "storeys");
 const RUNS = path.join(REPO, ".probe-rig", "storeys", "runs");
 const DEBUG = path.join(RIG, "debug");

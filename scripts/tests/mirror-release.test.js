@@ -256,7 +256,7 @@ async function world(opts) {
   await gh.start();
   servers.push(gh);
   const release = gh.addRelease(TAG, opts);
-  const releases = fs.mkdtempSync(path.join(os.tmpdir(), "hos-mirror-"));
+  const releases = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-mirror-"));
   scratch.push(releases);
   return { gh, release, releases, published: path.join(releases, TAG), staging: path.join(releases, `.${TAG}.partial`) };
 }
@@ -686,7 +686,7 @@ test("a manifest command that fails is exit 9, the files published", async () =>
 // manifest script as it was): the manifest listed "v0.9.2.partial" and ".v0.9.1.partial" beside
 // v0.9.0, the dot one sorted as the newest release.
 test("the manifest lists published releases only, never a staging folder", () => {
-  const releases = fs.mkdtempSync(path.join(os.tmpdir(), "hos-regen-"));
+  const releases = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-regen-"));
   scratch.push(releases);
   for (const dir of ["v0.9.0", ".v0.9.1.partial", "v0.9.2.partial"]) {
     fs.mkdirSync(path.join(releases, dir));
@@ -720,7 +720,7 @@ test("published files are 644 and the folder 755, even under umask 077", { skip:
 // The real thing, by hand: HOS_MIRROR_LIVE=1. Fetches GitHub's listing of v0.1552.0 and its
 // 305,320-byte data manifest into a temp folder, never the archives.
 test("live: the dry run against the real v0.1552.0 release", { skip: !process.env.HOS_MIRROR_LIVE && "set HOS_MIRROR_LIVE=1 (needs the network)" }, async () => {
-  const releases = fs.mkdtempSync(path.join(os.tmpdir(), "hos-mirror-live-"));
+  const releases = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-mirror-live-"));
   scratch.push(releases);
   const r = await new Promise((resolve) => {
     const env = { ...process.env, HUMANITY_RELEASES_DIR: releases };

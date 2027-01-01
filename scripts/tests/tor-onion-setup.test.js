@@ -20,7 +20,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -44,7 +43,7 @@ test.after(() => {
   for (const d of scratch) fs.rmSync(d, { recursive: true, force: true });
 });
 function tmp(prefix) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  const d = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), prefix));
   scratch.push(d);
   return d;
 }

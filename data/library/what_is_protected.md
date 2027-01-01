@@ -3,7 +3,8 @@
 *Checked against the app's code, and the settings of united-humanity.us, on 9
 December 2026; what is taken out of photos and videos, again on 23
 December 2026; blocking, friends, how long rooms keep messages and the copy of
-a home, again on 26 December 2026. The long version is
+a home, again on 26 December 2026; who may come into a home in the game, on 31
+December 2026. The long version is
 [How Your Privacy Is Built](/library#how-your-privacy-is-built).*
 
 This page is for anyone new to HumanityOS. It says, in plain words, what the
@@ -37,6 +38,16 @@ the truth is uncomfortable, it says so.
   who may reach you in Settings, Safety in the app, or with the Safety button
   under your name in the website's chat. Two people who follow each other are
   friends at once, with nothing to accept.
+- **In the game, strangers do not see your name.** Your friends see it over
+  your head; to everybody else you are "Somebody". The row "Your name in the
+  world", in the same place, lets nobody see it, or anyone.
+- **Your home in the game is shut until you open it.** Under Household on the
+  Home page you choose who may come in: nobody, friends or everybody. The
+  server then keeps a copy of your rooms to show them, without your name, what
+  is in your cupboards, or the rooms you keep closed. If only some people may
+  come in, the copy is sealed to them and the server cannot read it. It goes
+  when you shut your home. If you open it, people will know that the home is
+  yours.
 - **Whoever you block stays blocked, on all your devices.** You see nothing
   more from them, and they are not told. Every device you use with the same
   recovery phrase blocks them too, also one you set up later. Your servers
@@ -102,7 +113,8 @@ the truth is uncomfortable, it says so.
   started the group, erases their account there.
 - **A bug report is seen.** Anyone can read what a bug report says. Who sent
   it, and the page and the browser it came from, only the server's admins and
-  moderators can see.
+  moderators can see. A report about the game stopping carries no name at all,
+  and the app shows you all of its text before you send it.
 
 ## Your recovery phrase is your account
 

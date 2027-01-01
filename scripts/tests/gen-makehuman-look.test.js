@@ -48,7 +48,7 @@ test("a hand-edited BC7 garment texture fails the check", () => {
   const rels = [...fs.readFileSync(note, "utf8").replace(/\r\n/g, "\n").matchAll(/^- `([^`]+)` `[0-9a-f]{64}`$/gm)].map((m) => m[1]);
   const dds = rels.filter((r) => r.endsWith(".dds"));
   assert.ok(dds.length >= 40, `LOOK-SOURCE.md lists the BC7 textures (found ${dds.length})`);
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "look-check-"));
+  const tmp = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "look-check-"));
   try {
     const place = (rel) => {
       const to = path.join(tmp, rel);
@@ -86,7 +86,7 @@ test("a hand-edited BC7 garment texture fails the check", () => {
 test("a hand-edited garment pack hash fails --check-pack", (t) => {
   const fs = require("fs");
   const os = require("os");
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "look-pack-check-"));
+  const tmp = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "look-pack-check-"));
   try {
     const rel = path.join("data", "characters", "garment_packs.ron");
     const text = fs.readFileSync(path.join(ROOT, rel), "utf8");

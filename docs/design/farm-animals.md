@@ -128,7 +128,7 @@ The details of what moves while away are in [offline-progression.md](offline-pro
 - **Home page, Animals card** (`src/gui/pages/herd.rs`, from `animal_care::herd_rows` each frame): each
   animal's name ("Chicken 1"), condition, what it makes and when, and its feed and water a day; as
   cards or as a table (`widgets::view_toggle`). Hidden when the home keeps no animals that need care.
-  The Your home page shows the same rows ([companion-play.md](companion-play.md)).
+  The Home page shows the same rows ([companion-play.md](companion-play.md)).
 - Settings > Gameplay > Farm animals, with a hint read from the data (`animal_care::mode_hint`).
 
 ## 3. Data and modding
@@ -197,7 +197,7 @@ world the level is the server's ([server-rules.md](server-rules.md)).
 - **Out:** `player_notices`, skills practice and quest events (from the E collect), water drawn from
   the tank entities, items taken from `home_stock`.
 - **Save:** `WorldSave::herd`, `herd_care`, `herd_lost` (`crates/humanity-systems/src/persistence.rs`).
-- **GUI:** `GuiState.world_people.herd` (`Vec<HerdRow>`), `livestock_notice`; the Your home page's view
+- **GUI:** `GuiState.world_people.herd` (`Vec<HerdRow>`), `livestock_notice`; the Home page's view
   (`home_view::HomeView`) carries the same rows.
 - **Combat:** a farm animal has `Health` and a `LootTable`, so F can kill it; its slot goes on the lost
   list with the cause "killed" ([creatures-and-combat.md](creatures-and-combat.md)).

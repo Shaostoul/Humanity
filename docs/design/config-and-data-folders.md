@@ -74,7 +74,7 @@ the exe has no `data/` beside it and the OS folder holds nothing.
 | `config.json` (settings only) | `HUMANITY_DATA_DIR`, else the test stand-in, else beside the exe when Portable, else Windows `%APPDATA%\HumanityOS\config.json`, other systems `~/.config/HumanityOS/config.json` | `AppConfig::config_path`, `per_user_config_path` (`src/config.rs:1455`) |
 | `identity.json` and its kept copies | beside `config.json` | `src/config/identity_file.rs` |
 | `keybinds.toml` and `keybinds.kept-<n>.toml` | beside `config.json` | `src/config/keybinds_file.rs:45` |
-| the other files beside `config.json` | `protected_setup.json`, `media_from_here.json`, `file_picker.json`, `config.identity-kept.json` | `storage::PERSON_FILES` (`storage.rs:550`) |
+| the other files beside `config.json` | `protected_setup.json`, `media_from_here.json`, `file_picker.json`, `config.identity-kept.json`, `crash-report.json` (why the game stopped, until it is sent or deleted) | `storage::PERSON_FILES` (`storage.rs:550`) |
 | folders beside `config.json` | `profile/`, `orgs/`, `tasks/`, `relay/` (the desktop's own relay), `music/`, `stuff/` (what you own, sealed), `calendar/` (my own events, sealed), `notes/` (your notes, sealed), `synced/` (synced folders' state and kept copies), `books/` (your server's books before you publish them, sealed) | `storage::PERSON_DIRS` (`storage.rs:569`) |
 | `saves/` | beside the exe when Portable, else the OS folder | `persistence::saves_dir` (`crates/humanity-systems/src/persistence.rs:553`) |
 | `backups/saves/` | beside `saves/` | `persistence::backups_dir` |

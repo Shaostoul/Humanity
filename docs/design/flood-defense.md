@@ -772,8 +772,19 @@ for a server hosted for friends. The rule is the one of a chat channel for verif
 `chat_access::rank_of`), so moderators, admins and the owner may enter too. The server asks it (`world_line::locked_out`) before a
 place in line is given (`POST /api/world-line`), at every `game_join` before anything of the world is touched, for every other
 `game_*` message of somebody who is not in the world (all but the few that only read or leave, `OUTSIDE_TOO`), and every ten seconds of
-everybody inside: whoever lost the badge leaves. The answer is `game_line {verified_only, owner}`: both apps then say whom to write to, by
-the name of the server's owner, with a button to the chat. Playing in one's own world, the chat and the website stay open.
+everybody inside: whoever lost the badge leaves. Whoever stands in line without the badge when the world is locked hears it the next time
+their app asks for their place. Playing in one's own world, the chat and the website stay open.
+
+**Ask to be let in (2026-12-31).** The operator: "People can bother me directly to get verified. I mostly just want to know where they came
+from, like X, reddit, youtube, pumpfun, wherever it is they had an account." The answer is `game_line {verified_only, owner, asked, days}`: on
+the Avatar page, in the app and on the website, they say in a line where they found the server (200 characters), and read first who
+will see it and for how long. `POST /api/world-line/ask-in` (`src/relay/world_asks.rs`) is signed for `world_line_ask_in`, a line feed and the
+words themselves. The list is one row for each person (`asks_in`: key, words, when), shown to admins in Server Settings with
+"Mark verified" (`line.let_in`) and "Take off the list" (`line.ask_away`) beside each; the owner gets one message when somebody is the first on it.
+Whoever gets the badge by any door, or when the world is opened to everybody, is told at once (`game_line {let_in: true}`) and is off the list. A
+row also goes when they are banned, with their account (and is in its export), and after `asks_kept_days` (30). Limits, all in
+`data/server/world_line.ron`: `asks_kept` on the list and taken in a day, `asks_an_address_a_day` from one address (counted in memory, under a
+secret drawn anew each day). Only an account with a name on the server may ask, since the badge goes to a name.
 
 The operator, 2026-12-23: "Can we add a join queue where people can sit and wait for their spot in line to
 join? So they could see like I'm spot 1,356 in line and it might take X minutes to join." Section 14 says
@@ -1390,6 +1401,13 @@ loses the oldest of it is told and asks again, as before.
 and out to the relay. `scripts/nginx/room.sh` sets both of its numbers (connections and open files for each process);
 `provision-vps.sh` runs it on a new server, and an older one needs it once by hand.
 
+**What else a server sets outside the relay** (live on both project servers since 2026-12-27, in the repo since 2026-12-31) is in one
+script, `scripts/server-settings.sh`. `apply` writes it, and `provision-vps.sh` runs that on a new server: a steady line for phones and
+people far away (bbr with fq), room for 4,096 who knock in the same moment, one connection for each browser instead of six (`http2 on;`,
+where nginx is 1.25.1 or newer), three tries at the ssh door and no windows through it. `check` changes nothing and names each one the
+running server lacks; `just server-files` and `just brief` ask both servers over ssh. The room at the website's doors (`backlog=4096`) is
+in the site's own files in `scripts/nginx/`.
+
 **Measured** (2026-12-26, GitHub, 4 cores, the crowd's own program on the same computer; run 52065632620):
 
 | Free at the start | Who came | Let in | The server at its largest | Never less free than |
@@ -1425,3 +1443,25 @@ nginx takes nearly as much processor as the relay, since everything passes it tw
 there, and some 0.13 MB a person, which the relay sees as memory that is no longer free. At 2,000 the processor is what is full.
 Whoever opens the website held up to 22 of nginx's connections for a minute in this test: six of the browser's, three of nginx's to each,
 and the four of the chat. Over HTTP/2 a browser opens one and not six, which makes seven (counted, not measured).
+
+## 25. Is anybody still there (built 2026-12-31)
+
+A connection can die without either end hearing of it: a laptop is shut, a router forgets a quiet line, something between cuts it and
+tells one side only. Each side now asks a connection that has gone quiet, and closes one that gives no sign of life.
+
+| Who asks | After | Waits | Then |
+|---|---|---|---|
+| The server (`src/relay/still_there.rs`) | 60 s in which they said nothing (`quiet_ask_secs`) | 60 s (`quiet_answer_secs`) | Closes it: off the list of who is here and out of calls; their place in the shared world is held for `reconnect_grace_secs` as after any dropped line |
+| The server, somebody in the shared world | its pings every 2 s (section 22) count as asking | the same | the same |
+| The app (`src/net/ws_client.rs`) | 45 s in which nothing went out, or nothing came in | 15 s | Dials again after 0.75 s |
+
+- The question is a WebSocket ping, which every browser and WebSocket library answers by itself, so the website needed no change. Anything at all
+  that comes is an answer.
+- The app asks sooner than the server, so the server hears from an app in use without asking. That matters on a slow line, where the server's
+  question waits behind everything else it is sending.
+- A minute is less than what the strictest routers, and services that stand in front of a server, allow a quiet line.
+- When the line drops while somebody is in the shared world, the app takes the other people and the pieces the server keeps out of its world,
+  dials, joins again, and the server puts them where they were. That is a second or two of an emptier world.
+
+**Left open.** Keeping that world standing for those two seconds instead of taking it down and up again. A phone that runs the app with no window
+is woken by the question once in 45 seconds.

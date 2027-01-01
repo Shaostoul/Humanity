@@ -44,7 +44,6 @@ const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
 const net = require("net");
-const os = require("os");
 const path = require("path");
 const { spawn, spawnSync } = require("child_process");
 const RC = require("../lib/rustc-cache.js");
@@ -93,7 +92,7 @@ function sccWrapper() {
 }
 
 function tmp(prefix) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `hum_build_slot_${prefix}_`));
+  return fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), `hum_build_slot_${prefix}_`));
 }
 
 /** Environment for one test: its own slot folder and fake memory. */

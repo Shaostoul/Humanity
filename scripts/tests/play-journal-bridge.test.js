@@ -11,13 +11,12 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 
 const bridge = require('../mcp-server.js');
 
 function journal() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-play-journal-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-play-journal-'));
   fs.mkdirSync(path.join(dir, 'marks'));
   const lines = (rows) => rows.map((r) => JSON.stringify(r)).join('\n') + '\n';
   fs.writeFileSync(path.join(dir, 'log.jsonl'), lines([

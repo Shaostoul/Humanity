@@ -26,7 +26,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const C = require("../obj-to-plant-gltf.js");
 
@@ -141,7 +140,7 @@ function oldModel(dir) {
 }
 
 test("--restamp encodes an old palette once, leaves the fill, and refuses a second time", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "obj2gltf-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "obj2gltf-"));
   try {
     const p = oldModel(dir);
     C.restamp(p, "linear");
@@ -161,7 +160,7 @@ test("--restamp encodes an old palette once, leaves the fill, and refuses a seco
 });
 
 test("a fresh conversion encodes its Kd and stamps its colour space", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "obj2gltf-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "obj2gltf-"));
   try {
     fs.writeFileSync(path.join(dir, "Sprout.mtl"), "newmtl Leaf\nKd 0.118 0.133 0.075\n");
     fs.writeFileSync(path.join(dir, "Sprout.obj"), "mtllib Sprout.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nusemtl Leaf\nf 1 2 3\n");
@@ -191,7 +190,7 @@ test("a fresh conversion encodes its Kd and stamps its colour space", () => {
 });
 
 test("a concave OBJ face converts to triangles that all face its normal", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "obj2gltf-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "obj2gltf-"));
   try {
     // The arrowhead above as one OBJ quad, normal +z, in the same order.
     fs.writeFileSync(path.join(dir, "Dart.mtl"), "newmtl Leaf\nKd 0.2 0.4 0.1\n");

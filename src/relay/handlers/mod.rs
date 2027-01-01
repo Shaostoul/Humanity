@@ -94,6 +94,7 @@ pub(crate) mod stored_world;
 pub mod task_notice;
 pub mod utils;
 pub mod voice_access;
+pub mod world_date;
 
 pub use broadcast::*;
 pub use federation::*;

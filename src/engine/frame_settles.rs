@@ -16,13 +16,9 @@ pub(crate) fn run(state: &mut EngineState) {
     }
     // ── Bridge ECS/DataStore state into GuiState for GUI pages ──
 
-    // The world's game clock, for what below runs on game time (the attack alert does not: it
-    // runs on real time, gui/attack_alert.rs).
-    let now_s = state
-        .data_store
-        .get::<std::sync::Mutex<humanity_systems::time::GameTime>>("game_time")
-        .and_then(|m| m.lock().ok().map(|t| t.elapsed_seconds as f64))
-        .unwrap_or(0.0);
+    // Real seconds: messages to read and the time between swings (tests/game_clock_lint.rs). On the world's clock until 2026-12-31, which
+    // in the shared world goes 72 times as fast, and leaps back when you come home from it.
+    let now_s = state.clock.real_s;
     // Bridge player health and inventory from ECS
     for (health, _ctrl) in state.game_world.world.query::<(&Health, &Controllable)>().iter() {
         settle_health(&mut state.gui_state, health.current, health.max);
@@ -80,8 +76,7 @@ pub(crate) fn run(state: &mut EngineState) {
         state.gui_state.world_people.livestock_notice = notice;
         state.gui_state.world_people.livestock_notice_at = now_s;
     }
-    // The collect notice fades after 3 game-seconds (same clock
-    // as the attack pulse above).
+    // The collect notice fades after 3 seconds.
     if !state.gui_state.world_people.livestock_notice.is_empty()
         && now_s - state.gui_state.world_people.livestock_notice_at > 3.0
     {
@@ -327,7 +322,7 @@ pub(crate) fn run(state: &mut EngineState) {
             }
         }
     }
-    // Fade the cast feedback after 4 game-seconds (the Profile
+    // Fade the cast feedback after 4 seconds (the Profile
     // panel and the HUD ability bar both draw it while set).
     if !state.gui_state.acting.ability_status.is_empty()
         && now_s - state.gui_state.acting.ability_status_at > 4.0

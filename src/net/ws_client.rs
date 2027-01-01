@@ -10,6 +10,11 @@
 //! reads the network thread waits on its outgoing queue ([`IDLE_FIRST`] to [`IDLE_MOST`]): a message
 //! to send leaves the moment it is queued, and a quiet link wakes ten times a second instead of the
 //! 200 a fixed 5 ms sleep cost every link, all day.
+//!
+//! IS THE SERVER STILL THERE (2026-12-31): a line can die and neither end hear of it, after the computer slept or when something between
+//! cuts it. Once nothing went out or nothing came in for a while the app asks with a ping ([`Quiet`]), and a server that says nothing at
+//! all after that is a dropped connection like any other, so the app dials again. The server does the same from its side
+//! (src/relay/still_there.rs).
 
 use std::sync::mpsc;
 use std::thread;
@@ -212,7 +217,7 @@ impl WsClient {
     /// the card its own app signed, engine/key_cards.rs; empty sends none). The card is how anyone
     /// learns, and checks, the Kyber768 key to seal private messages to us with (2026-10-22).
     pub fn connect_with_key_card(url: &str, name: &str, pubkey_hex: &str, key_card_json: &str) -> Self {
-        Self::connect_identifying(url, name, pubkey_hex, key_card_json, false)
+        Self::connect_identifying(url, name, pubkey_hex, key_card_json, false, QUIET)
     }
 
     /// The Chat page's Connect pressed on a server whose account this identity erased
@@ -220,10 +225,10 @@ impl WsClient {
     /// and signs the person up again (relay handlers/sign_ups.rs). Every other connect, and
     /// every automatic reconnect, uses `connect_with_key_card`, which never says it.
     pub fn connect_signing_up_again(url: &str, name: &str, pubkey_hex: &str, key_card_json: &str) -> Self {
-        Self::connect_identifying(url, name, pubkey_hex, key_card_json, true)
+        Self::connect_identifying(url, name, pubkey_hex, key_card_json, true, QUIET)
     }
 
-    fn connect_identifying(url: &str, name: &str, pubkey_hex: &str, key_card_json: &str, sign_up_again: bool) -> Self {
+    fn connect_identifying(url: &str, name: &str, pubkey_hex: &str, key_card_json: &str, sign_up_again: bool, quiet: Quiet) -> Self {
         let (tx_to_net, rx_from_game) = mpsc::channel::<String>();
         let (tx_to_game, rx_from_net) = mpsc::channel::<String>();
         let (tx_bytes, rx_bytes) = mpsc::sync_channel::<Vec<u8>>(BYTES_WAITING);
@@ -234,7 +239,7 @@ impl WsClient {
         let card_owned = key_card_json.to_string();
 
         thread::spawn(move || {
-            run_connection(url_owned, name_owned, pubkey_owned, card_owned, sign_up_again, rx_from_game, ToApp(tx_to_game, tx_bytes));
+            run_connection(url_owned, name_owned, pubkey_owned, card_owned, sign_up_again, quiet, rx_from_game, ToApp(tx_to_game, tx_bytes));
         });
 
         // Mail to myself an earlier client of this server left waiting (a reconnect) goes out on
@@ -573,6 +578,7 @@ fn run_connection(
     pubkey: String,
     key_card_json: String,
     sign_up_again: bool,
+    quiet: Quiet,
     rx_from_game: mpsc::Receiver<String>,
     tx_to_game: ToApp,
 ) {
@@ -627,6 +633,9 @@ fn run_connection(
     let mut queued: Option<String> = None;
     // The keys this connection has brought: each comes whole once (humanity_protocol::keys_once).
     let mut keys = humanity_protocol::keys_once::Brought::default();
+    // When something last went out and came in, and since when the server owes an answer.
+    let (mut said, mut heard) = (std::time::Instant::now(), std::time::Instant::now());
+    let mut asked: Option<std::time::Instant> = None;
     loop {
         // ── Send outbound messages ──
         loop {
@@ -652,6 +661,7 @@ fn run_connection(
             };
             // Traffic: the server is likely to answer, so the next waits start short again.
             idle = IDLE_FIRST;
+            said = std::time::Instant::now();
             match socket.send(tungstenite::Message::Text(msg.into())) {
                 Ok(_) => {
                     // Flush to ensure TLS actually sends the data
@@ -680,8 +690,21 @@ fn run_connection(
             }
         }
 
+        // ── Is the server still there? ──
+        if asked.is_none() && said.min(heard).elapsed() >= quiet.ask {
+            // (A line that is down already says so at the read below.)
+            let _ = socket.send(tungstenite::Message::Ping(Vec::new().into()));
+            said = std::time::Instant::now();
+            asked = Some(said);
+        }
+
         // ── Receive inbound messages ──
-        match socket.read() {
+        let came = socket.read();
+        if came.is_ok() {
+            heard = std::time::Instant::now();
+            asked = None;
+        }
+        match came {
             Ok(tungstenite::Message::Text(text)) => {
                 idle = IDLE_FIRST;
                 let Some(text) = keys.whole(text.to_string()) else {
@@ -707,6 +730,13 @@ fn run_connection(
             Err(tungstenite::Error::Io(ref e))
                 if e.kind() == std::io::ErrorKind::WouldBlock =>
             {
+                // Nothing came, and it owes an answer for too long. (Only here, where all that did come is read: a computer that slept
+                // finds the answer first.)
+                if asked.is_some_and(|since| since.elapsed() >= quiet.answer) {
+                    log::warn!("WsClient: {url} says nothing any more, asked {} s ago; the connection is gone", quiet.answer.as_secs());
+                    let _ = tx_to_game.send("__DISCONNECTED__".to_string());
+                    return;
+                }
                 // Nothing from the server: wait for something to send, at most `idle`, which grows
                 // while the link stays quiet. A message queued meanwhile ends the wait at once and
                 // goes first on the next turn; the program letting the client go ends it too (the
@@ -779,6 +809,17 @@ fn set_nonblocking(
         }
     }
 }
+
+/// When the app asks whether the server is still there, and how long that may take.
+#[derive(Clone, Copy)]
+struct Quiet {
+    ask: Duration,
+    answer: Duration,
+}
+
+/// Sooner than the server asks (60 seconds), so that it hears from an app in use without asking, even down a line so slow that its question
+/// waits behind everything else.
+const QUIET: Quiet = Quiet { ask: Duration::from_secs(45), answer: Duration::from_secs(15) };
 
 #[cfg(test)]
 mod tests {
@@ -1023,6 +1064,41 @@ mod tests {
         c.disconnect();
         let next = closed.recv_timeout(Duration::from_secs(5)).expect("the socket stayed open after Disconnect");
         assert!(!next.contains("Text"), "after Disconnect the client sent more: {next}");
+    }
+
+    /// A SERVER THAT IS NO LONGER THERE IS A DROPPED CONNECTION, though the line never said so: it is open, and nothing answers, as after the
+    /// computer slept. One that only has nothing to say answers the ping and stays.
+    ///
+    /// Seen red 2026-12-31 without the asking: "the app still says it is connected".
+    #[test]
+    fn a_server_that_is_gone_is_noticed_and_a_quiet_one_is_kept() {
+        let quiet = Quiet { ask: Duration::from_millis(200), answer: Duration::from_millis(800) };
+        let connect = |answers: bool| {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+            let port = listener.local_addr().unwrap().port();
+            std::thread::spawn(move || {
+                let (stream, _) = listener.accept().unwrap();
+                let mut ws = tungstenite::accept(stream).unwrap();
+                let _identify = ws.read();
+                while answers && ws.read().is_ok() {} // (reading on answers every ping)
+                std::thread::sleep(Duration::from_secs(20));
+            });
+            WsClient::connect_identifying(&format!("ws://127.0.0.1:{port}/ws"), "t", "00", "", false, quiet)
+        };
+        let (mut gone, mut kept) = (connect(false), connect(true));
+        let until = std::time::Instant::now() + Duration::from_secs(10);
+        while !gone.is_dropped() {
+            assert!(std::time::Instant::now() < until, "the app still says it is connected");
+            gone.poll_messages();
+            kept.poll_messages();
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let until = std::time::Instant::now() + Duration::from_secs(3);
+        while std::time::Instant::now() < until {
+            kept.poll_messages();
+            assert!(kept.is_connected(), "a server that answered was given up");
+            std::thread::sleep(Duration::from_millis(10));
+        }
     }
 
     /// The chat socket offers the hybrid post-quantum key exchange (2026-12-06,

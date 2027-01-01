@@ -162,9 +162,10 @@ fn init_now(names: &LogNames) {
     std::panic::set_hook(Box::new(move |info| {
         let bt = std::backtrace::Backtrace::force_capture();
         let body = format!(
-            "\n========== PANIC (HumanityOS v{}) ==========\n{}\n--- backtrace ---\n{}\n============================================\n",
+            "\n========== PANIC (HumanityOS v{}) ==========\n{}\n{}--- backtrace ---\n{}\n============================================\n",
             env!("CARGO_PKG_VERSION"),
             info,
+            crate::crash::front_line(), // the window that says why opens where the game was
             bt
         );
         if let Ok(mut f) = panic_file.lock() {

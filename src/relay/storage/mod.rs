@@ -1856,6 +1856,9 @@ impl Storage {
             conn.execute_batch("ALTER TABLE fleet_ledger DROP COLUMN value;")?;
         }
 
+        // Who asks to be let into the shared world (2026-12-31, storage/asks_in.rs). A batch of its own (BUG-046).
+        conn.execute_batch("CREATE TABLE IF NOT EXISTS asks_in (public_key TEXT NOT NULL PRIMARY KEY, found TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID;")?;
+
         // What people put down in the shared world, and each person's own list of what they put down and picked up
         // (2026-12-23, storage/lying.rs). New tables in a batch of their own (BUG-046).
         conn.execute_batch(
@@ -3639,6 +3642,9 @@ mod world_pieces;
 pub use world_pieces::{NewPiece, StoredPiece};
 pub mod fleet_ledger;
 pub mod lying;
+/// Who asks to be let into the shared world.
+mod asks_in;
+pub use asks_in::Asks;
 pub use fleet_ledger::real_day_now;
 pub use fleet_ledger::{Adjusted, FleetEntry, FleetGiveRecord, FleetSum, FleetTotals, NewFleetEntry, Recorded};
 // Withdrawn friendship passes (2026-10-09, blocking-and-safe-mode.md 10b).
