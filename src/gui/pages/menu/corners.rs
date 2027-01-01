@@ -379,11 +379,11 @@ fn work_out(ctx: &egui::Context, theme: &Theme, menu: &Menu, screen: Rect, h: f3
 /// One realm's corner alone ([`cell`], its word measured): its click area with the words level.
 fn own_cell(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm) -> Rect {
     let style = menu.file.realms.label_style;
-    cell(ctx.content_rect(), r.corner, style, side(ctx, theme, style), word_size(ctx, theme, word(menu, r)))
+    cell(ctx.content_rect(), r.corner, style, side(ctx, theme, style), word_size(ctx, theme, corner_word(menu, r)))
 }
 
 /// The word on `r`'s corner: its realm's, or the chat's where the corner is the chat button.
-fn word(menu: &Menu, r: &NavRealm) -> &'static str {
+fn corner_word(menu: &Menu, r: &NavRealm) -> &'static str {
     if rb::is_chat(menu, r) { t("chat_box.button") } else { t_dyn(&r.label) }
 }
 
@@ -1244,7 +1244,7 @@ fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: R
     let style = menu.file.realms.label_style;
     let screen = ctx.content_rect();
     let s = side(ctx, theme, style);
-    let face = Face { word: word(menu, r), icon: if chat.is_some() { "chat" } else { &r.icon }, dot: chat.is_some_and(|c| c.chats > 0) };
+    let face = Face { word: corner_word(menu, r), icon: if chat.is_some() { "chat" } else { &r.icon }, dot: chat.is_some_and(|c| c.chats > 0) };
     let name = chat.map_or(face.word, |c| c.label.as_str());
     // The corner's hint says what it opens: its own page (13.22), or its table of contents. It opens
     // beside a slanted corner, whose triangle reaches past the bar.
