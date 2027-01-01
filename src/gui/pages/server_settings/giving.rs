@@ -202,7 +202,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, role:
         form_under(ui, theme, &mut ed, &mut press, &icons_offered, ("giving.step", &s.id, None), today);
         ui.indent(("giving_lines", &s.id), |ui| {
             for l in &s.lines {
-                let (now, from) = line_words(l, today);
+                let (now, from) = line_words(l, false, today);
                 let under = format!("{now}. {from}");
                 row(ui, theme, &mut ed, &mut press, Row { list: "line", id: &l.id, step: Some(&s.id), name: &l.what, under: &under, icon: "", up: None, values: line_values(&s.id, l) });
                 form_under(ui, theme, &mut ed, &mut press, &icons_offered, ("giving.line", &l.id, Some(&s.id)), today);

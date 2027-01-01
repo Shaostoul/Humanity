@@ -76,7 +76,7 @@ const fill = (words, vars) => words.replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k])
 // Seen red 2027-01-01 with the words' places written {amount}: "1280: no word of the page has an empty place";
 // with no estimate said of the strongest: "only the strongest have an estimate, and it says so"; with a bar
 // drawn without books: "closed, and no bar without books"; and with the grid not dense: "1280: opening the
-// first moves no card".
+// first moves no card"; and with the month under each line: "1280: one month for them all is said once, on the card".
 test('the shipped lists: steps whose costs open, a wishlist, and a server near you', { skip }, async () => {
   for (const width of [1280, 412]) {
     const run = await open(width, { steps: null, wishes: null });
@@ -117,6 +117,7 @@ test('the shipped lists: steps whose costs open, a wishlist, and a server near y
     for (const words of ['About $400 a month', 'About $440 from April 2027', 'About $5,010 a month', 'Figures from August 2026 to January 2027.']) assert.ok(d.closed.text.includes(words), width + ': ' + words + ' in ' + d.closed.text);
     assert.ok(!d.closed.text.includes('$19,057') && !d.closed.gauge, 'closed, and no bar without books');
     for (const words of ['$19,057 a year', '$4,609.58 a month', '$5,010.58 a month', 'a university', 'Living wage data sourced from the Living Wage Institute']) assert.ok(d.opened.text.includes(words), width + ': ' + words + ' in ' + d.opened.text);
+    assert.ok(!d.opened.text.includes('From February 2026.'), width + ': one month for them all is said once, on the card');
     assert.deepEqual([d.opened.said, d.opened.under, d.opened.link], ['true', true, 'https://livingwage.mit.edu/states/53'], width + ': under the cards, with its source');
     assert.deepEqual([d.opened.wide, d.opened.same], [d.opened.grid, d.wide], width + ': it takes the whole row, and no card changes its width');
     if (width > 700) assert.deepEqual(d.moved, d.tops, width + ': opening the first moves no card');

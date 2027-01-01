@@ -51,19 +51,17 @@ pub fn figures_words(lines: &[Line]) -> Option<String> {
     })
 }
 
-/// What one line costs each time, and under it the month that is from and what it changes to.
-pub fn line_words(l: &Line, today: i64) -> (String, String) {
+/// What one line costs each time, and under it the month that is from and what it changes to. The month is
+/// not said again on each line when they are all from the one the step names (`one_month`).
+pub fn line_words(l: &Line, one_month: bool, today: i64) -> (String, String) {
     let from = parse_date(&l.later_from);
     let later = from.is_some_and(|d| today >= d);
     let amount = |text: &str| dollars(cents(text).unwrap_or(0));
     let key = if l.every == Every::Year { "donate_goal.a_year" } else { "donate_goal.a_month" };
     let now = tf(key, &[("amount", &amount(if later { &l.later_usd } else { &l.usd }))]);
-    let mut under = tf("donate_goal.line_from", &[("month", &month_words(&l.as_of))]);
-    if let Some(day) = from.filter(|_| !later) {
-        under.push(' ');
-        under.push_str(&tf("donate_goal.line_later", &[("amount", &amount(&l.later_usd)), ("when", &when_words(day))]));
-    }
-    (now, under)
+    let month = (!one_month).then(|| tf("donate_goal.line_from", &[("month", &month_words(&l.as_of))]));
+    let change = from.filter(|_| !later).map(|day| tf("donate_goal.line_later", &[("amount", &amount(&l.later_usd)), ("when", &when_words(day))]));
+    (now, month.into_iter().chain(change).collect::<Vec<_>>().join(" "))
 }
 
 /// What one person's share of a full server comes to: cents under a dollar, dollars from there on.
@@ -84,7 +82,7 @@ fn words(ui: &mut egui::Ui, text: &str, size: f32, color: egui::Color32) {
 
 fn heading(ui: &mut egui::Ui, theme: &Theme, title: &str, under: &str) {
     words(ui, title, theme.font_size_heading, theme.text_primary());
-    words(ui, under, theme.font_size_small, theme.text_muted());
+    words(ui, under, theme.font_size_body, theme.text_secondary());
     ui.add_space(theme.spacing_sm);
 }
 
@@ -158,7 +156,7 @@ fn draw_steps(ui: &mut egui::Ui, theme: &Theme, given: &DonateGiving, steps: &[S
                 return false;
             }
             if let Some(figures) = figures_words(&step.lines) {
-                words(ui, &figures, theme.font_size_small, theme.text_muted());
+                words(ui, &figures, theme.font_size_small, theme.text_secondary());
             }
             ui.add_space(theme.spacing_xs);
             cards::fold(ui, theme, ("giving_step", &step.id), t("donate_goal.step_open"), "donate_goal.step_open_hint")
@@ -178,7 +176,7 @@ fn draw_lines(ui: &mut egui::Ui, theme: &Theme, given: &DonateGiving, step: &Ste
                 ui.set_min_width(left);
                 words(ui, what, theme.font_size_body, if strong { theme.accent() } else { theme.text_primary() });
                 if !under.is_empty() {
-                    words(ui, under, theme.font_size_small, theme.text_muted());
+                    words(ui, under, theme.font_size_small, theme.text_secondary());
                 }
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
@@ -186,8 +184,9 @@ fn draw_lines(ui: &mut egui::Ui, theme: &Theme, given: &DonateGiving, step: &Ste
             });
         });
     };
+    let one_month = months(&step.lines).is_some_and(|(first, last)| first == last);
     for l in &step.lines {
-        let (amount, under) = line_words(l, today);
+        let (amount, under) = line_words(l, one_month, today);
         row(ui, said(given, &l.what), &amount, &under, false);
     }
     ui.separator();
@@ -237,12 +236,12 @@ fn draw_wishes(ui: &mut egui::Ui, theme: &Theme, given: &DonateGiving, wishes: &
             Some(c) => tf("donate_goal.price", &[("amount", &dollars(c)), ("day", &day_words(&w.usd_read))]),
             None => t("donate_goal.price_unknown").to_string(),
         };
-        words(ui, &price, theme.font_size_small, theme.text_muted());
+        words(ui, &price, theme.font_size_small, theme.text_secondary());
         if !w.link.is_empty() && widgets::Button::secondary(t("donate_goal.wish_link")).hint("donate_goal.wish_link_hint").show(ui, theme) {
             ui.ctx().open_url(egui::OpenUrl::new_tab(&w.link));
         }
     });
-    words(ui, t("donate_goal.wishes_plain"), theme.font_size_small, theme.text_secondary());
+    words(ui, t("donate_goal.wishes_plain"), theme.font_size_body, theme.text_secondary());
 }
 
 /// A card for each part of the world. True when the guide to running a server was pressed.

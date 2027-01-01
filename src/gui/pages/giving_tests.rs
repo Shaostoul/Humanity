@@ -51,12 +51,14 @@ fn a_step_says_its_amount_and_the_change_that_is_known() {
         assert!(says(&now, words), "{words}");
     }
     assert!(!says(&now, "$41 a month"), "the first step is closed");
+    assert!(!says(&now, "From February 2026."), "one month for them all is said once, on the card");
     let april = drawn(&mut state, 1000.0, "2027-04-01", Some("bills"), false);
     assert!(says(&april, "About $440 a month") && !says(&april, "April 2027"), "April's price is the price");
     let steps = crate::gui::giving::steps(&state);
     let grok = &steps[0].lines[1];
-    assert_eq!(line_words(grok, day("2027-01-01")), ("$160 a month".into(), "From January 2027. $200 from April 2027.".into()));
-    assert_eq!(line_words(grok, day("2027-04-01")).0, "$200 a month");
+    assert_eq!(line_words(grok, false, day("2027-01-01")), ("$160 a month".into(), "From January 2027. $200 from April 2027.".into()));
+    assert_eq!(line_words(grok, true, day("2027-01-01")).1, "$200 from April 2027.");
+    assert_eq!(line_words(grok, false, day("2027-04-01")).0, "$200 a month");
 }
 
 /// What comes in is said only where the server's books say it: without them there is no bar and no words.

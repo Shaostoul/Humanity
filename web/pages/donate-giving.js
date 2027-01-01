@@ -45,15 +45,16 @@ export function figuresWords(lines) {
     : t('donate_goal.figures_range', { first: monthWords(first), last: monthWords(last) });
 }
 
-/** What one line costs each time, and under it the month that is from and what it changes to. */
-export function lineWords(l, today) {
+/** What one line costs each time, and under it the month that is from and what it changes to. The month is not
+ *  said again on each line when they are all from the one the step names (`oneMonth`). */
+export function lineWords(l, oneMonth, today) {
   const from = parseDate(l.later_from);
   const later = from !== null && today >= from;
   const amount = (text) => dollars(cents(text) || 0);
   const now = t(l.every === 'year' ? 'donate_goal.a_year' : 'donate_goal.a_month', { amount: amount(later ? l.later_usd : l.usd) });
-  let under = t('donate_goal.line_from', { month: monthWords(l.as_of) });
-  if (from !== null && !later) under += ' ' + t('donate_goal.line_later', { amount: amount(l.later_usd), when: whenWords(from) });
-  return [now, under];
+  const under = oneMonth ? [] : [t('donate_goal.line_from', { month: monthWords(l.as_of) })];
+  if (from !== null && !later) under.push(t('donate_goal.line_later', { amount: amount(l.later_usd), when: whenWords(from) }));
+  return [now, under.join(' ')];
 }
 
 /** What one person's share of a full server comes to: cents under a dollar, dollars from there on. */
@@ -152,8 +153,9 @@ function linesOf(step, sum, laterStep, today, said) {
     r.append(left, el('div', 'amount', amount));
     box.append(r);
   };
+  const both = months(step.lines), oneMonth = !!both && both[0] === both[1];
   for (const l of step.lines) {
-    const [amount, under] = lineWords(l, today);
+    const [amount, under] = lineWords(l, oneMonth, today);
     row(said(l.what), amount, under);
   }
   row(t('donate_goal.sum_own'), t('donate_goal.a_month', { amount: dollars(sum.own) }), '', ' sum first');
@@ -248,7 +250,7 @@ export function drawWishes(section, g) {
     }
     grid.append(card);
   }
-  section.append(grid, el('p', 'donate-about', t('donate_goal.wishes_plain')));
+  section.append(grid, el('p', 'donate-note', t('donate_goal.wishes_plain')));
 }
 
 /** A server near you: a card for each part of the world, the computers for today or the strongest. */
