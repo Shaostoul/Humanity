@@ -89,7 +89,7 @@
     },
     {
       "id": "cannot_press",
-      "sign": "The buttons under Show your home cannot be pressed, and the card says Press Play first.",
+      "sign": "The buttons under Show your home cannot be pressed, and the card says Enter the world first.",
       "why": "You walk through a copy inside the game's world, and you are not in it yet.",
       "fix": "Open Avatar and press Enter the world. Then open Home again.",
       "cites": ["card", "avatar"]
@@ -194,7 +194,7 @@
       "note": "home_copy_allowed: no copy of a home is posted or sent while it is on, with or without the PIN."
     }
   ],
-  "review": { "status": "sourced", "hash": "93e1ef36093f0a7c60cc201ee039eb329b792e3e4941c1e7159d1b437f8427ea", "checked": "2026-12-26", "by": "written from the code (AI)", "person": null },
+  "review": { "status": "sourced", "hash": "665c9aaac6e1e370f1d7ef547856de2f696d0d1e9e8b345a99f6f9bd068cdf67", "checked": "2026-12-26", "by": "written from the code (AI)", "person": null },
   "written_by": "ai",
   "updated": "2026-12-31"
 }
