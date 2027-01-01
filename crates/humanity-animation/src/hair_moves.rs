@@ -339,9 +339,10 @@ impl HairState {
         // Everything is pulled down. What the hair was combed into it holds by itself, as a wire does, and that turns with the
         // head: all of the pull that does not run along the hair toward its end (where the hair is a rope and holds by its
         // length). So combed hair at rest stays, and hair that swung out comes down again. (Until 2026-12-26 it held the whole
-        // pull, and after a turn of the head long hair floated.) What lies on the shoulders is carried by them, less and less as it
-        // leaves them: it pulls on nothing. (Until 2026-12-31 it did, and drew long hair straight across the hollow between neck and
-        // shoulder, 14 to 26 mm clear of the cloth.)
+        // pull, and after a turn of the head long hair floated.) What lies on the shoulders is carried by them and held by
+        // their cloth, less and less as it leaves them: it pulls on nothing and does not slide. (Until 2026-12-31 it did both. Its
+        // weight drew long hair straight across the hollow between neck and shoulder, and as a chest leans a little when somebody
+        // stands, it slid 1 to 3 cm down the slope: half of it was within 23 mm of the shirt instead of 13.)
         let down = -f.world.transform_vector3(Vec3::Y).normalize_or(Vec3::Y);
         let hung = by.map(|m| -m.transform_vector3(Vec3::Y).normalize_or(Vec3::Y));
         let back = by.map(|m| m.inverse());
@@ -371,9 +372,10 @@ impl HairState {
                     let runs = by[0].transform_vector3(r.along).lerp(by[1].transform_vector3(r.along), r.chest).normalize_or_zero();
                     let old = self.at[i];
                     let lies = r.carried * (1.0 - old.distance(goal) / (LIFTS_M * size)).max(0.0);
-                    v += ((down - hung + runs * runs.dot(hung).max(0.0) * (1.0 - lies)) * PULL + stir) * h;
+                    v += ((down - hung + runs * runs.dot(hung).max(0.0)) * (PULL * (1.0 - lies)) + stir) * h;
+                    let held = r.held + def.grips * def.grips * lies;
                     // Held to where it was combed, worked out so that no stiffness can shake it apart.
-                    self.speed[i] = (v + (goal - old) * (r.held * h)) / (1.0 + r.held * h * h);
+                    self.speed[i] = (v + (goal - old) * (held * h)) / (1.0 + held * h * h);
                     self.at[i] = old + self.speed[i] * h;
                 }
                 // Hair does not stretch, and it goes round the head and the shoulders.

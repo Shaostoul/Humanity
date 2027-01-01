@@ -439,8 +439,10 @@ of the shirt. Under the chest and the shoulder blades it hangs free. Where it li
 back, and the middles of a garment's large faces count as cloth too. Moving, it goes with what it lies on (`On`, `hair_moves.rs`): arms
 that come down take the shoulders' cloth about a centimetre down, and hair that went with the chest's bone alone stood clear of it. A test grows it on the shipped body in a shirt, at both ends of the
 chest and the fullest hair.
-And what lies there is carried: it pulls on nothing (2026-12-31). Before that the weight of long hair drew it straight across the hollow
-between neck and shoulder, 14 to 26 mm clear of the shirt.
+And what lies there is carried, so it pulls on nothing, and the cloth holds it (`grips` in `hair.ron`), less and less as it leaves the
+shoulder (2027-01-01). Before that the weight of long hair drew it straight across the hollow between neck and shoulder, and on somebody
+standing, whose chest leans a little, it slid 1 to 3 cm down the slope. Half of it was then within 23 mm of the shirt where 13 is how it
+was laid; now within 12.4. Twelve settings were measured: 20 a second is the softest that does it, and firmer ones bring nothing.
 
 ## Single hairs up close (built 2026-12-25)
 
