@@ -1250,8 +1250,8 @@ fn copies_left_from_a_finished_put_back_are_never_taken_for_a_new_move() {
     want(&root, "data/c.bin", EDIT_C).unwrap();
 }
 
-/// A SECOND MOVE OF THE SAME RELEASE IS ROLLED BACK WITH THE FIRST (the world files its first download
-/// left out, updater.rs `download_left_out`, are a second move of the release): the record of the folder
+/// A SECOND MOVE OF THE SAME RELEASE IS ROLLED BACK WITH THE FIRST (files staged after a release's
+/// first move are a second one): the record of the folder
 /// names what both wrote, and a roll back puts back what each replaced and removes what each added.
 ///
 /// Seen red 2026-11-29 with each move's copies told apart by an id: "a.bin is \"a of v0.1591.0\"" after
