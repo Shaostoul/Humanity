@@ -52,6 +52,8 @@ pub fn panel_motion(style: &str, open: f32, width: f32, height: f32) -> PanelMot
         "slide" => PanelMotion { offset: (t * width, 0.0, 0.0), hidden: done, ..PanelMotion::CLOSED },
         // Hinged swing, up to a quarter turn.
         "swing" => PanelMotion { hinge: t * (PI * 0.5), ..PanelMotion::CLOSED },
+        // A pressure door: first its wheel turns, then it swings.
+        "pressure" => PanelMotion { hinge: Wheel::leaf_open(t) * (PI * 0.5), ..PanelMotion::CLOSED },
         // Rolls up into the box over the opening: its foot rises, its head stays.
         "shutter" | "roll" => PanelMotion { offset: (0.0, t * height, 0.0), scale: (1.0, 1.0 - t, 1.0), hidden: done, ..PanelMotion::CLOSED },
         // Spins about the hinge a half turn (a revolving panel).
@@ -106,6 +108,60 @@ pub struct OpeningStyle {
     /// What its leaf is made of (None: a plain slab of metal).
     #[serde(default)]
     pub leaf: Option<crate::door_leaf::Leaf>,
+    /// It is heavy and a wheel holds it shut (None: it eases open as a light door does).
+    #[serde(default)]
+    pub wheel: Option<Wheel>,
+}
+
+/// A HEAVY DOOR WORKED BY A WHEEL (docs/design/ship-life-support.md 13.5: "One person can work it by hand, without tools, from either
+/// side"): the wheel turns and draws the clamps back, then the leaf swings; shutting it is the same the other way round. In how many
+/// seconds each, and how many turns.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize)]
+pub struct Wheel {
+    pub turn_s: f32,
+    pub swing_s: f32,
+    pub turns: f32,
+}
+
+impl Wheel {
+    /// The share of the door's way open that is the wheel's: a door counts as open from half its way, and by then its leaf has to be
+    /// out of a person's way.
+    const SHARE: f32 = 0.1;
+
+    /// How far open the door is `dt` seconds later, on its way to `target`. Every frame rate gives the same.
+    pub fn step(&self, open: f32, target: f32, dt: f32) -> f32 {
+        let (turn, swing) = (self.turn_s.max(1e-3), self.swing_s.max(1e-3));
+        let seconds = |o: f32| if o < Self::SHARE { o / Self::SHARE * turn } else { turn + (o - Self::SHARE) / (1.0 - Self::SHARE) * swing };
+        let (now, to) = (seconds(open.clamp(0.0, 1.0)), seconds(target.clamp(0.0, 1.0)));
+        let then = now + (to - now).clamp(-dt.max(0.0), dt.max(0.0));
+        if then < turn { then / turn * Self::SHARE } else { (Self::SHARE + (then - turn) / swing * (1.0 - Self::SHARE)).min(1.0) }
+    }
+
+    /// How far its clamps are drawn back, 0 to 1.
+    pub fn drawn_back(open: f32) -> f32 {
+        gently(open / Self::SHARE)
+    }
+
+    /// How far its leaf has swung, 0 to 1: nothing while the clamps hold.
+    pub fn leaf_open(open: f32) -> f32 {
+        gently((open - Self::SHARE) / (1.0 - Self::SHARE))
+    }
+
+    /// How far the wheel has turned, radians.
+    pub fn turned(&self, open: f32) -> f32 {
+        Self::drawn_back(open) * self.turns * PI * 2.0
+    }
+}
+
+/// From 0 to 1, slow at both ends: something heavy.
+fn gently(t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// The wheel of a door of `style` (`OpeningStyle::wheel`).
+pub fn wheel_of(style: &str) -> Option<&'static Wheel> {
+    opening_styles().iter().find(|s| s.id == style)?.wheel.as_ref()
 }
 
 /// What a door of `style` is made of (`OpeningStyle::leaf`).
@@ -261,7 +317,7 @@ pub fn opening_styles() -> &'static [OpeningStyle] {
             Ok(v) if !v.is_empty() => v,
             Ok(_) | Err(_) => {
                 log::error!("opening_styles.ron missing/invalid; using fallback");
-                ["swing", "fixed"].iter().map(|s| OpeningStyle { id: s.to_string(), anchors: Vec::new(), hand: None, stands_open: None, quiet: false, leaf: None }).collect()
+                ["swing", "fixed"].iter().map(|s| OpeningStyle { id: s.to_string(), anchors: Vec::new(), hand: None, stands_open: None, quiet: false, leaf: None, wheel: None }).collect()
             }
         }
     })
@@ -327,7 +383,7 @@ mod tests {
 
     #[test]
     fn closed_at_zero_for_every_style() {
-        for s in ["swing", "slide", "iris", "rotate", "fold", "energy", "nanowall", "organic", "fixed"] {
+        for s in ["swing", "pressure", "slide", "iris", "rotate", "fold", "energy", "nanowall", "organic", "fixed"] {
             let m = panel_motion(s, 0.0, 1.0, 2.1);
             assert_eq!(m.offset, (0.0, 0.0, 0.0), "{s} should not translate when closed");
             assert_eq!(m.hinge, 0.0, "{s} should not rotate when closed");
@@ -342,6 +398,32 @@ mod tests {
         assert_eq!(panel_motion("fixed", 1.0, 1.0, 1.2), PanelMotion::CLOSED);
         assert!(!is_operable("fixed"));
         assert!(is_operable("swing"));
+    }
+
+    /// A PRESSURE DOOR'S LEAF STANDS STILL UNTIL ITS WHEEL HAS DRAWN THE CLAMPS BACK, whether it is opened or shut, and it takes as long as
+    /// its row says at any frame rate. Half way, from where the walk goes through, the leaf leaves a body room.
+    #[test]
+    fn a_pressure_door_s_wheel_turns_first() {
+        let w = wheel_of("pressure").expect("a pressure door's wheel");
+        for fps in [7.0, 60.0, 240.0] {
+            let (mut open, mut t) = (0.0, 0.0);
+            while open < 1.0 {
+                let before = open;
+                open = w.step(open, 1.0, 1.0 / fps);
+                t += 1.0 / fps;
+                assert!(open > before && t < 20.0, "stuck at {open}");
+                assert!(Wheel::leaf_open(open) == 0.0 || Wheel::drawn_back(open) == 1.0, "at {open} the leaf moves in its clamps");
+            }
+            assert!((t - w.turn_s - w.swing_s).abs() <= 1.01 / fps + 1e-3, "{t} s at {fps} frames a second");
+            while open > 0.0 {
+                open = w.step(open, 0.0, 1.0 / fps);
+                t -= 1.0 / fps;
+            }
+            assert!(t.abs() <= 2.1 / fps, "{t} s longer one way than the other");
+        }
+        let aside = 2.0 * 0.9 * crate::det_math::sin(panel_motion("pressure", 0.5, 0.9, 2.0).hinge * 0.5);
+        assert!(aside > 0.5, "{aside} m past the leaf's edge");
+        assert!(w.turned(0.05) > 0.0 && w.turned(1.0) == w.turns * PI * 2.0);
     }
 
     #[test]

@@ -68,8 +68,16 @@ pub enum Form {
     Dish { radius_m: f64, deep_m: f64 },
     /// A track round the whole disc, `wide_m` across.
     Hoop { wide_m: f64, high_m: f64 },
-    /// A painted figure, its head away from the axis: 1 on the first, 2 on the next.
-    Figure { tall_m: f64, stroke_m: f64 },
+    /// A painted figure: 1 on the first, 2 on the next.
+    Figure { tall_m: f64, stroke_m: f64, head: Head },
+}
+
+/// Which way a painted figure's head points. A runway's numbers stand upright to whoever comes in over them, so on the disc, where craft
+/// come in from the rim, it is toward the axis.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Head {
+    Axis,
+    Rim,
 }
 
 /// A flat or bent face of four corners, seen from the side its normals point to: corner 0-1 across corner 0-3.
@@ -106,7 +114,7 @@ impl Form {
             Form::Dish { radius_m, deep_m } => (radius_m, radius_m, deep_m),
             Form::Hoop { wide_m, high_m } => (wide_m / 2.0, 0.0, high_m),
             // A slanted stroke's square end reaches past its corner by the square's diagonal.
-            Form::Figure { tall_m, stroke_m } => ((tall_m + stroke_m * SQRT_2) / 2.0, (tall_m * FIGURE_WIDE + stroke_m * SQRT_2) / 2.0, PAINT_M),
+            Form::Figure { tall_m, stroke_m, .. } => ((tall_m + stroke_m * SQRT_2) / 2.0, (tall_m * FIGURE_WIDE + stroke_m * SQRT_2) / 2.0, PAINT_M),
         }
     }
 
@@ -117,7 +125,7 @@ impl Form {
             Form::Ball { radius_m } | Form::Dome { radius_m } => [radius_m, 1.0, 1.0],
             Form::Dish { radius_m, deep_m } => [radius_m, deep_m, 1.0],
             Form::Hoop { wide_m, high_m } => [wide_m, high_m, 1.0],
-            Form::Figure { tall_m, stroke_m } => [tall_m, stroke_m, 1.0],
+            Form::Figure { tall_m, stroke_m, .. } => [tall_m, stroke_m, 1.0],
         }
     }
 }
@@ -220,7 +228,7 @@ pub(super) fn quads(shape: &Shape, (t0, t1): (f64, f64)) -> Vec<Quad> {
                     }
                 }
             }
-            Form::Figure { tall_m, stroke_m } => figure(&mut list, &at, k + 1, tall_m, stroke_m),
+            Form::Figure { tall_m, stroke_m, head } => figure(&mut list, &at, k + 1, (tall_m, stroke_m), head),
         }
     }
     list
@@ -309,16 +317,17 @@ fn strokes(digit: u64) -> &'static [&'static [(f64, f64)]] {
     }
 }
 
-/// `number` painted at `at`, read from behind the ship with its head away from the axis.
-fn figure(list: &mut Vec<Quad>, at: &Stand, number: u64, tall_m: f64, stroke_m: f64) {
+/// `number` painted at `at`, read from behind the ship, its head the way `head` says.
+fn figure(list: &mut Vec<Quad>, at: &Stand, number: u64, (tall_m, stroke_m): (f64, f64), head: Head) {
     let digits: Vec<u64> = number.to_string().bytes().map(|b| u64::from(b - b'0')).collect();
     let (wide, step) = (tall_m * FIGURE_WIDE, tall_m * FIGURE_WIDE + 2.0 * stroke_m);
     // Reading runs to the right with the head up. Seen from behind (looking along -x) that is this way round.
-    let right = at.out.cross(DVec3::X);
+    let up = if head == Head::Axis { -at.out } else { at.out };
+    let right = up.cross(DVec3::X);
     let half = stroke_m / 2.0;
     for (n, digit) in digits.iter().enumerate() {
         let from = (n as f64 - (digits.len() - 1) as f64 / 2.0) * step - wide / 2.0;
-        let place = |(u, v): (f64, f64)| at.up(PAINT_M) + right * (from + u * wide) + at.out * ((v - 0.5) * tall_m);
+        let place = |(u, v): (f64, f64)| at.up(PAINT_M) + right * (from + u * wide) + up * ((v - 0.5) * tall_m);
         for line in strokes(*digit) {
             for w in line.windows(2) {
                 let (a, b) = (place(w[0]), place(w[1]));
@@ -476,6 +485,25 @@ mod tests {
         let (whole, half) = (faces(Cutaway::Whole), faces(Cutaway::Half));
         assert_eq!(whole, all * 2);
         assert!((0.3..0.7).contains(&(half as f64 / whole as f64)), "{half} of {whole}");
+    }
+
+    /// A NUMBER READS UPRIGHT TO WHOEVER FLIES IN FROM THE RIM, as a runway's does, and is never mirrored (the Orchestrator, 2026-12-28: "so
+    /// that somebody who flies in from the rim reads them upright"). Held on the 1: its foot lies nearer the rim than its head, and its
+    /// flag is on the left of its stem for somebody behind the ship who flies toward the axis.
+    #[test]
+    fn fittings_figures_read_upright_from_the_rim() {
+        let (_, p) = steel_ship();
+        let rows: Vec<_> = p.parts.iter().filter(|q| q.role == "disc_figure").collect();
+        assert!(rows.len() >= 2, "{} rows of numbers", rows.len());
+        for row in rows {
+            let all = quads(&row.shape, WHOLE);
+            // Its strokes in the order `strokes` has them: the flag, the stem, the foot.
+            let [flag, stem, foot] = [0, 1, 2].map(|i: usize| all[i].at.iter().sum::<DVec3>() / 4.0);
+            let out = DVec3::new(0.0, stem.y, stem.z).normalize();
+            assert!((foot - stem).dot(out) > 1.0, "{}: its foot is toward the axis", row.id);
+            let right = DVec3::NEG_X.cross(-out);
+            assert!((flag - stem).dot(right) < -1.0, "{}: it is mirrored", row.id);
+        }
     }
 
     /// The figures run 1 to 8 and each is its own.

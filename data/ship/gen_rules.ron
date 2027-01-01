@@ -346,7 +346,8 @@
     //     role      its look (drums.ron) and its name (en.json's ship_gen.parts)
     //     form      Box(out_m, round_m, high_m), Drum(radius_m, high_m), Ball(radius_m), Dome(radius_m),
     //               Dish(radius_m, deep_m), Hoop(wide_m, high_m) a track round the whole disc,
-    //               Figure(tall_m, stroke_m) a painted number, 1 on the first
+    //               Figure(tall_m, stroke_m, head) a painted number, 1 on the first; its head points to the Axis, upright
+    //               for somebody who flies in from the rim, or to the Rim
     //     count     how many, evenly round. The first stands out from the axis toward the middle of the
     //               first town centre: eight of nearly everything, one for each town centre of a ring
     //     out       Axis(m): its middle this far from the axis; Rim(m): this far out from the rim, under 0 in
@@ -371,7 +372,7 @@
             // Eight piers with a berth on each side, for a ship 400 m long; two cranes a pier, each on a
             // rail at one edge, reaching 75 m across a whole ship.
             (role: "disc_pier", form: Box(out_m: 530.0, round_m: 40.0, high_m: 60.0), count: 8, out: Axis(415.0)),
-            (role: "disc_figure", form: Figure(tall_m: 50.0, stroke_m: 6.0), count: 8, out: Axis(640.0), foot_m: 60.4),
+            (role: "disc_figure", form: Figure(tall_m: 50.0, stroke_m: 6.0, head: Axis), count: 8, out: Axis(640.0), foot_m: 60.4),
             // THE DOCKS' EDGES, seen by day and by night (master plan 1.36): stripes of orange along both sides and the outer end of a
             // pier, a band beside them that glows in the dark, and glowing paint behind its number.
             (role: "disc_edge", form: Box(out_m: 530.0, round_m: 4.0, high_m: 0.3), count: 8, out: Axis(415.0), beside_m: 18.0, foot_m: 60.0),
@@ -414,7 +415,7 @@
             (role: "disc_dish_mast", form: Box(out_m: 120.0, round_m: 5.0, high_m: 5.0), count: 3, out: Rim(55.0), turned: 0.1),
             (role: "disc_dish", form: Dish(radius_m: 35.0, deep_m: 9.0), count: 3, out: Rim(120.0), turned: 0.1, foot_m: 6.0),
             // The figures, 200 m tall: a pilot can read which eighth it is from 70 km away.
-            (role: "disc_figure", form: Figure(tall_m: 200.0, stroke_m: 24.0), count: 8, out: Axis(1980.0), foot_m: 0.4),
+            (role: "disc_figure", form: Figure(tall_m: 200.0, stroke_m: 24.0, head: Axis), count: 8, out: Axis(1980.0), foot_m: 0.4),
             // Behind each a field that glows in the dark, so the dark number is read by night too; two lines from there in to each
             // pier; and a ring at the disc's edge.
             (role: "disc_glow", form: Box(out_m: 256.0, round_m: 180.0, high_m: 0.3), count: 8, out: Axis(1980.0)),

@@ -78,7 +78,10 @@ not a sum of the game's, so it has no row until the game works it out. The weigh
 - **A ship is one small model made from its plan** (`ship_model.rs`): the surfaces the world draws it from, a circle in 96 pieces, each in
   its material's own colour as seen from far off (a glass roof's bars are their share of the glass). What the hull hides is left out. The
   floor is one picture from above of what the ring's grid deals each cell: homes with their gardens, parks, streets, the herds'
-  grass. `data/ship/drums.ron`'s `small_model` holds the numbers.
+  grass. `data/ship/drums.ron`'s `small_model` holds the numbers. Round the hull stand, since 2027-01-01 (GitHub issue 220), the 39 leaves
+  of film with their solar cells and keels, the open lotus of armor, the still rings and their posts, from the same files as in the world
+  (`leaves_and_armor`), so the whole picture is 31 km across and the hull a sixth of that. Not on it: the leaves' numbers and ribs, the
+  armor's girders and rams, any lamp, and on the disc's back what is finer than a pixel (rails, hatches, glowing paint).
 - **It is a `.glb` file in memory**, so the app's viewer and the website's read the same bytes, and the website's copy is checked against it.
 - **Cost:** made on a worker, once, when the sheet opens. The picture is drawn again only when it is turned. Budget: 2 ms of GPU a frame at
   most, nothing while hidden or still, one view at a time; a rebuild (rung 2) never blocks a frame.

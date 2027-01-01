@@ -13743,3 +13743,10 @@ rig ends with the words "gave way to the operator's game" and exit code 75, neit
 game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-bg`. The rigs' own servers, which run from the scripts' scratch
 folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
 `scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.
+
+## BUG-NEW: The ship's 3D model on her spec sheet was a bare gray cylinder, without leaves, armor or still rings (2027-01-01)
+
+- **Symptom**: on https://united-humanity.us/colony, and on the same sheet in the app, the ship one can turn round was the hull alone ([issue 220](https://github.com/Shaostoul/Humanity/issues/220)), while the game shows her with 39 leaves 31 km across.
+- **Cause**: `crates/humanity-ship/src/ship_model.rs` made the model from the generator's surfaces only. The leaves, the armor and the still rings are not among them: the world draws those with shaders of their own, from `leaves_and_armor/`.
+- **Fix**: the model takes the same files and draws them as sheets: film and solar cells one sees through, a keel under each leaf, the open armor, three still rings and their long posts. To stay under 105,000 triangles it leaves out the disc's rails, hatches and glowing paint, and arches the glass roof in four pieces instead of six.
+- **Held by**: `ship_model_tests.rs` `the_small_model_has_the_leaves_the_armor_and_the_still_rings`, and `src/gui/widgets/spec_sheet_tests.rs` `the_viewer_reads_the_ships_model_to_its_size` (31 km across).

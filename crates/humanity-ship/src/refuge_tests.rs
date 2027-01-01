@@ -127,7 +127,7 @@ fn the_refuge_s_door_opens_inward_by_hand_from_either_side() {
     let mid = Vec3::new(r.origin.0 + r.size.0 / 2.0, 0.0, r.origin.2 + r.size.2 / 2.0);
     let d = door(&body);
     assert!(!d.auto_open && !d.locked && d.locks.is_empty() && d.control_panel, "worked by hand, and never locked");
-    assert_eq!(d.style, "swing", "one leaf on hinges");
+    assert_eq!(d.style, "pressure", "steel, held shut by a wheel");
     // A door nobody pushes turns the way its hinge angle grows (systems::door_anim, `Swing::default`),
     // a small turn of the leaf about its hinge:
     let turned = d.hinge + Quat::from_rotation_y(0.2) * (d.center - d.hinge);

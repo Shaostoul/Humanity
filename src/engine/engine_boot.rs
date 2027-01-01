@@ -490,6 +490,7 @@ impl EngineState {
             door_glass_mat: None,
             door_pane_mats: Default::default(),
             door_leaf_mats: Default::default(),
+            door_wheel_meshes: Default::default(),
             door_energy_open_mat: None,
             door_energy_locked_mat: None,
             door_nanowall_mat: None,
