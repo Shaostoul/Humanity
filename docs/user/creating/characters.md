@@ -252,7 +252,7 @@ is sure to show after a restart.
 
 **Do not edit `garments.ron`, `helmets.ron`, `gloves_boots.ron`, `details.ron`, `skins.ron`, `suit.ron` or `garment_packs.ron`.** All are written by
 converters (`scripts/gen-makehuman-look.js`, `scripts/gen-makehuman-skins.js`, and `scripts/gen-suit.js` for the space suit
-everybody wears) from MakeHuman's data, say so on their first line, and are replaced whenever it runs again. `garment_packs.ron` is the list of optional sharper garment
+everybody wears, from MakeHuman's data; `scripts/gen-helmet.js` and `scripts/gen-gloves-boots.js` for what closes it), say so on their first line, and are replaced whenever it runs again. `garment_packs.ron` is the list of optional sharper garment
 textures offered in Settings > Graphics > Garment textures; it is built into the app, so editing the
 copy in your data folder changes nothing.
 
