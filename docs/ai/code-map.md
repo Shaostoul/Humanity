@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3028 Rust files (1,286,750 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,576 lines) under `web/`.
+3028 Rust files (1,287,015 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,576 lines) under `web/`.
 
 ## Folders
 
@@ -171,7 +171,7 @@
 - `clip.rs` (284): Clips: an imported animation sampled from its keys (`SourceClip`, on the rig it was made for) and a clip baked onto a body (`Clip`, uniform frames on the body's skeleton, what plays). Main items: SourceClip, Clip, ClipSet.
 - `cloth_moves.rs` (438): CLOTHES THAT MOVE (docs/design/bodies-from-bones.md, "Clothes that move"). Main items: ClothMoves, ClothRig, ClothState.
 - `cuts.rs` (318): Shirts down to the waistband (docs/design/bodies-from-bones.md; the numbers: data/characters/cuts.ron). Main items: Cuts, AsMade, leg_pieces, down_to_the_waistband.
-- `dyes.rs` (241): WHAT COLOURS CLOTHES COME IN (`data/characters/dyes.ron`, docs/design/bodies-from-bones.md). Main items: Dye, Dyes.
+- `dyes.rs` (370): WHAT COLOURS CLOTHES COME IN (`data/characters/dyes.ron`, docs/design/bodies-from-bones.md). Main items: Dye, Dyes.
 - `ease.rs` (34): A CLIP MADE EASIER, at load (2026-12-24, docs/design/character-animation.md section 9): the CC0 library our clips come from is made for a fighter, who walks with closed fists. Main items: HandsDef, ease_hands.
 - `eyes.rs` (216): THE OPENING BETWEEN THE LIDS (2026-12-25, docs/design/surface-finishes.md): where it lies on a person's own eyeball, measured on their shaped face, so the shader can draw what goes with it: the upp... Main items: Lids, Opening, Ball.
 - `face.rs` (725): A FACE THAT LIVES (2026-12-25, docs/design/character-animation.md, "A face that lives"): people near you blink, look about, now and then meet your eye, look content and now and then smile. Main items: FaceDef, Warms, Mood, About, Met, Feeling, Moves, Eye (+4 more).
@@ -193,7 +193,7 @@
 - `lean.rs` (132): A BODY LEANS INTO IT (operator, 2026-12-28: "movement looks unnatural/sudden. Main items: LeanDef, Lean.
 - `lib.rs` (110): humanity-animation: one body and one animation system for the player, the other players and the crew (docs/design/character-animation.md; its card is docs/crates/humanity-animation.md). Main items: parse_ron.
 - `library.rs` (1253): The data files that make a character, read and tied together (plan section 9): Main items: Tint, Fallback, Wearer, Complexion, DressDef, DressChoice, CharactersDef, RegionDef (+13 more).
-- `look.rs` (3069): THE LOOK: each person's own shaped and dressed mesh (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: DetailsDef, DetailSliderDef, GarmentKind, GarmentDef, SkinDef, SuitDef, Garment, LookLibrary (+18 more).
+- `look.rs` (3074): THE LOOK: each person's own shaped and dressed mesh (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: DetailsDef, DetailSliderDef, GarmentKind, GarmentDef, SkinDef, SuitDef, Garment, LookLibrary (+18 more).
 - `motion.rs` (84): Speed and turn rate read from where a body went (plan 8.5: "Speed and direction are not sent: they come from the interpolated positions, which feed the same locomotion solver the local player uses"). Main items: MotionTracker, wrap_angle.
 - `muscles.rs` (195): How a person's skin moves when a muscle grows or shrinks (docs/design/bodies-from-bones.md, rung 1), worked out once for each body when the library loads: for each value a look can carry (`BodyReci... Main items: MuscleMoves, muscle_moves.
 - `over_skirt.rs` (225): A TOP AND THE SKIRT UNDER IT SHARE THE ROOM. Main items: over, share.
@@ -205,7 +205,7 @@
 - `sizes.rs` (325): A TAPE MEASURE FOR THE BODY (2026-12-31; docs/design/bodies-from-bones.md, "Sizes by number"; the operator's wish of 28 Dec: the chest's size by number). Main items: SizesDef, TapeDef, Tape, Take, CupDef, CupWay, Shaped, Sizes (+2 more).
 - `skeleton.rs` (210): A skeleton: one rig's joints as the file gave them (the skin's joint order, which is the order of the pose palette and of the vertices' joint indices), with each joint's humanoid role from the rig'... Main items: Skeleton.
 - `skin_light.rs` (377): HOW OPEN EACH PLACE OF A FACE IS (docs/design/bodies-from-bones.md, "Light on a face"). Main items: Told, sees, cones, of, SELF_M, EDGE.
-- `standing.rs` (502): HOW PEOPLE STAND WHEN THEY DO NOTHING (2026-12-25, docs/design/character-animation.md section 19). Main items: Standing, FeetAt, HipsAt, Breath, When, Way, Move, Stander (+4 more).
+- `standing.rs` (532): HOW PEOPLE STAND WHEN THEY DO NOTHING (2026-12-25, docs/design/character-animation.md section 19). Main items: Standing, FeetAt, HipsAt, Breath, When, Way, Move, Stander (+5 more).
 - `strands.rs` (166): SINGLE HAIRS UP CLOSE (2026-12-25, docs/design/bodies-from-bones.md, "Single hairs up close"; the operator: "Hair is also a big one."). Main items: Which, Strands, Run, strands, RUN_PIECES, PART, MOST_HAIR_RUNS, MOST_RUNS.
 - `tiers.rs` (42): Which bodies are skinned how (plan section 8.4): the nearest, up to a budgeted count, are skinned once a frame by a compute pass (their skinned vertices then serve the depth, shadow and colour pass... Main items: Tiers, DrawTier, assign.
 - `wardrobe.rs` (277): THE SHARED WARDROBE (2026-12-25; docs/design/character-animation.md section 16): the clothes of everybody farther off than the near tier. Main items: SharedGarment, Outfit, SharedHair, is_shared, shared_garment, painted_hair, shared_hair_size, shared_hair (+1 more).
@@ -266,7 +266,7 @@
 - `run_materials.rs` (556): THE ONE CATALOG of what a run is made of: `data/piping/pipe_materials.ron` (2026-10-04, the pipe looks; grown into the one catalog 2026-11-02, spline routing rung 0, `docs/design/spline-routing.md`... Main items: Behaviour, Form, BendMethod, TagRow, KindMaterial, Look, BendRadius, RunSize (+5 more).
 - `scenic_views.rs` (116): Scenic views (v0.825): curated named viewpoints on planet surfaces, the data foundation for the camera-hub arc (task #77). Main items: ScenicView, ScenicViews.
 - `sealed_file.rs` (150): One encrypted file per identity on this device, for a person's own records that no server ever holds (2026-12-10, written for the Stuff page, docs/design/stuff.md, as `gui::sealed_file`). Main items: Problem, path_in, key, seal, open, set_aside, read_json, write.
-- `showroom.rs` (117): Character-select showroom data (v0.441): the backdrops you can preview your avatar against. Main items: Backdrop, StageLamp, Stage, load_backdrops, STAGE_FILE.
+- `showroom.rs` (121): Character-select showroom data (v0.441): the backdrops you can preview your avatar against. Main items: Backdrop, StageLamp, Stage, load_backdrops, STAGE_FILE.
 - `skin_data.rs` (130): Skinned models and animation clips as plain imported data (character animation rung 1, 2026-11-08, docs/design/character-animation.md section 2.2). Main items: SkinJointData, SkinnedPrimitiveData, MorphDeltas, ChannelPath, Interpolation, AnimChannelData, AnimClipData, SkinnedModelData (+1 more).
 - `spec_sheet.rs` (244): SPEC SHEETS (docs/design/spec-sheets.md): the rows of one kind of thing's sheet, as data. Main items: Sheet, Group, Row, Unit, Answer, number, said, words.
 - `stance.rs` (296): HOW A PERSON STANDS, AS THE NETWORK CARRIES IT (character animation rung 2a, 2026-11-09; docs/design/character-animation.md section 8.5, "What crosses the network"). Main items: Stance, Posture, AnchorIds, Act, Doing, pitch_to_json, pitch_from_json, AIRBORNE_BIT (+3 more).
@@ -987,7 +987,7 @@
 - `account_erase.rs` (130): An erased account, the engine's side (BUG-135): what the app does when a server confirms it erased our account (the relay's `account_erased`, sent after the erase's receipt). Main items: on_active_server, erased_by_admin_hud, erase_refusal.
 - `air.rs` (236): WHAT IS IN THE AIR, this frame (2026-12-23, docs/design/lit-air.md): the dust of a lived-in room, the smoke over every burning fire. Main items: Air, show_smoke, run, FOLDER.
 - `anchor_probe.rs` (345): THE INTERACTION PROBE: how far the DRAWN body is from what it touches (character animation rung 2b, 2026-11-10; docs/design/character-animation.md section 17 and its proof). Main items: Measure, ProbeRow, AnchorProbe, key_name, reshaped, skinned, moved_by, skinned_drawn (+11 more).
-- `animation.rs` (4023): CHARACTERS ON SCREEN (character animation rung 1, 2026-11-08; docs/design/character-animation.md). Main items: FigureKey, Person, ActIn, ShapeValues, CrowdMotion, CrowdFigure, CrowdAct, CrowdLook (+42 more).
+- `animation.rs` (4029): CHARACTERS ON SCREEN (character animation rung 1, 2026-11-08; docs/design/character-animation.md). Main items: FigureKey, Person, ActIn, ShapeValues, CrowdMotion, CrowdFigure, CrowdAct, CrowdLook (+42 more).
 - `app_lifecycle.rs` (198): The app going to the background and coming back: Android's drawing surface taken away and given back (Android rung A1, 2026-11-14, docs/design/platforms.md). Main items: suspended, resumed, activity_ended, ended, run_then_code, skip_event, hold_hidden_while_away.
 - `arriving.rs` (231): COMING ABOARD A SHARED WORLD: a plain picture until there is something to see (BUG-847, 2026-12-28). Main items: Step, Signs, Arriving, Do, before_the_first_look, step, draw, ANSWER_WITHIN (+1 more).
 - `astral_thread.rs` (132): THE THREAD OF LIGHT between a ghost and the body it left (engine/astral.rs, docs/design/astral-projection.md): it hangs from the ghost's chest to the body's, sways a little, and beads of light run... Main items: Thread, CHEST_M.
@@ -1241,7 +1241,7 @@
 - `ship_outside_fill.rs` (245): THE NUMBERS OF THE SHIP'S OUTSIDE FOR A FRAME: from the files of the ship (humanity_ship's leaves_and_armor/), how its rings, its leaves and its armor stand, and where its star is. Main items: Stand, MadeFor, fill.
 - `shore_probe.rs` (241): THE SHORE PROBE: the ground along a transect across a coast, read out for the rig (whole-Earth maps, rung 1, 2026-11-09; docs/design/whole-earth-maps.md section 5.5). Main items: parse_ends, transect, report, write_report, REPORT_PATH, STEP_M_DEFAULT.
 - `shown_home.rs` (507): THE REAL ROOMS OF THE OPEN HOME NEAR YOU (docs/design/who-may-come-in.md, rung 3): when you come near a home that is open to everybody, or to you, the copy its owner's app sent is fetched from the... Main items: ShownHomes, Grown, step, furniture, look, number, grown, has_door (+4 more).
-- `showroom_stage.rs` (272): THE CHARACTERS SCREEN'S STAGE (2026-12-28, the operator: "It's kinda hard to see my character", "I can't really zoom in further than this making looking at the face difficult"): lamps of its own ro... Main items: open, close, look, facing, stand, draw, lamps, STAND_M (+1 more).
+- `showroom_stage.rs` (322): THE CHARACTERS SCREEN'S STAGE (2026-12-28, the operator: "It's kinda hard to see my character", "I can't really zoom in further than this making looking at the face difficult"): lamps of its own ro... Main items: open, close, look, facing, stand, draw, lamps, STAND_M (+1 more).
 - `sim_boot.rs` (668): The world's simulation, built without the GPU (headless sim runner increment 1, 2026-11-15, docs/design/headless-sim-runner.md section 5). Main items: SimBootOptions, SimBoot, boot, starter_vehicles, park_arrivals, seed_home_storage, apply_home_save.
 - `sim_home.rs` (402): The homestead's simulation with no GPU, entered and stepped (the headless sim runner's increment 2, 2026-11-15; docs/design/headless-sim-runner.md). Main items: Homestead, Reading, Observable, enter, OBSERVABLES.
 - `sim_routine.rs` (669): A person's daily routine for the soak (the headless sim runner's increment 3, 2026-11-15; docs/design/headless-sim-runner.md). Main items: ActKind, Act, Routine, RoutineLog, PracticeTry, RoutineRun, practice_since, local_hours (+5 more).

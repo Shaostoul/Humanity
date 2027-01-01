@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use glam::{Mat4, Vec3};
-use humanity_animation::standing::{Way, When, GUARD, STAND};
+use humanity_animation::standing::{Sides, Way, When, GUARD, STAND};
 use humanity_animation::{pose, Clip, LoadedBody, Pose, Standing};
 
 use super::*;
@@ -24,14 +24,14 @@ fn people() -> impl Iterator<Item = &'static LoadedBody> {
     library().bodies.iter().filter(|b| b.choice != "hos_test_figure")
 }
 
-/// Every way on every body, with the weight on the right leg (as the file says it) and on the left.
-fn each(mut f: impl FnMut(&LoadedBody, &Way, bool, &Clip, &str)) {
+/// Every way on every body, on each of its four sides: the feet and the weight as the file says it, or changed over.
+fn each(mut f: impl FnMut(&LoadedBody, &Way, Sides, &Clip, &str)) {
     for b in people() {
         let first = b.clips.index(STAND).expect("somebody can stand");
         for (i, way) in ways().ways.iter().enumerate() {
-            for other in [false, true] {
-                let clip = b.clips.get(first + i * 2 + usize::from(other));
-                f(b, way, other, clip, &format!("{} {}{}", b.choice, way.id, if other { ", the other way round" } else { "" }));
+            for sides in Sides::ALL {
+                let clip = b.clips.get(first + i * Sides::ALL.len() + sides.nth());
+                f(b, way, sides, clip, &format!("{} {}{}{}", b.choice, way.id, if sides.feet { ", the feet changed over" } else { "" }, if sides.weight { ", the weight on the other leg" } else { "" }));
             }
         }
     }
@@ -73,6 +73,38 @@ fn seen<'a>(b: &'a LoadedBody, clip: &Clip, through: f32) -> Seen<'a> {
 
 const LOOKS: usize = 24;
 
+/// THE FEET STAY WHERE THEY ARE WHILE THE WEIGHT GOES OVER to the other leg (2027-01-01), in every way of standing: a quarter, half and three
+/// quarters of the way between the two clips no ankle is further than 15 mm from its place, which the planted feet hold (`feet.rs`); and it
+/// goes over indeed: the hips move by 3 cm or more.
+#[test]
+fn the_feet_stay_while_the_weight_goes_over() {
+    let mut worst = (0.0_f32, String::new());
+    for b in people() {
+        let first = b.clips.index(STAND).unwrap();
+        for (i, way) in ways().ways.iter().enumerate() {
+            for feet in [false, true] {
+                let [one, other] = [false, true].map(|weight| seen(b, b.clips.get(first + i * Sides::ALL.len() + Sides { feet, weight }.nth()), 0.0));
+                let over = (one.at("hips") - other.at("hips")).x.abs();
+                assert!(over > 0.03, "{} {}: the hips go over by {over:.3} m", b.choice, way.id);
+                for share in [0.25, 0.5, 0.75] {
+                    let (mut p, mut model) = (Pose::default(), Vec::new());
+                    pose::blend_into(&one.pose, &other.pose, share, &mut p);
+                    pose::model_matrices(&b.skeleton, &p, &mut model);
+                    let between = Seen { b, pose: p, model };
+                    for foot in ["leftFoot", "rightFoot"] {
+                        let off = between.at(foot).distance(one.at(foot));
+                        if off > worst.0 {
+                            worst = (off, format!("{} {}, {foot}, {share} of the way", b.choice, way.id));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    eprintln!("the ankle furthest off: {:.1} mm, {}", worst.0 * 1000.0, worst.1);
+    assert!(worst.0 < 0.015, "an ankle goes {:.3} m from its place: {}", worst.0, worst.1);
+}
+
 /// THE FEET ARE UNDER THE HIPS AND THE WEIGHT IS ON ONE LEG, in every way of standing and all through it: each ankle
 /// where the file puts it and as high as it was made, never sliding; the hips nearer the foot that carries them, whose
 /// knee is all but straight, and the other hip let down; and the hands open.
@@ -83,13 +115,13 @@ const LOOKS: usize = 24;
 #[test]
 fn everybody_stands_at_ease() {
     let feet = ways().feet;
-    each(|b, _, other, clip, who| {
-        let [carries, free] = if other { ["left", "right"] } else { ["right", "left"] };
+    each(|b, _, sides, clip, who| {
+        let [carries, free] = if sides.weight { ["left", "right"] } else { ["right", "left"] };
         for k in 0..LOOKS {
             let s = seen(b, clip, k as f32 / LOOKS as f32);
             let ankle = |side: &str| s.at(&format!("{side}Foot"));
             let made = |side: &str| b.skeleton.rest_position(s.joint(&format!("{side}Foot")));
-            let ahead = if other { -feet.ahead_m } else { feet.ahead_m };
+            let ahead = if sides.feet { -feet.ahead_m } else { feet.ahead_m };
             let apart = ankle("left") - ankle("right");
             assert!((apart.x - feet.apart_m).abs() < 0.004 && (apart.z - ahead - (made("left").z - made("right").z)).abs() < 0.004, "{who}: the feet are {:.3} m apart and {:.3} m ahead", apart.x, apart.z);
             for side in ["left", "right"] {
@@ -117,7 +149,8 @@ fn everybody_stands_at_ease() {
 #[test]
 fn hands_rest_where_their_way_says() {
     let mut laid = 0;
-    each(|b, way, other, clip, who| {
+    each(|b, way, sides, clip, who| {
+        let other = sides.weight;
         let hands = b.hands.as_ref().expect("somebody with arms");
         for k in 0..LOOKS {
             let s = seen(b, clip, k as f32 / LOOKS as f32);
@@ -184,13 +217,20 @@ fn a_crowd_is_no_row_of_copies() {
         *many.entry(*clip).or_insert(0) += 1;
     }
     let alone = ways().ways.iter().filter(|w| w.when != When::WithSomebody).count();
-    assert_eq!(many.len(), alone * 2, "{many:?}");
+    assert!(many.len() > alone * 3, "{many:?}");
     assert!(many.values().all(|n| *n < 34), "{many:?}");
     let later = stand(3700.0);
     assert!(now.iter().zip(&later).filter(|(a, b)| a != b).count() > 50);
-    // On which leg somebody stands is their own.
+    // Which foot somebody puts first is their own for good. The weight goes over to the other leg, for everybody within twice the longest time
+    // one way is kept (70 s), and lies about half the time on each. (Red 2027-01-01: everybody kept one leg for good.)
     let first = b.clips.index(STAND).unwrap();
-    assert!(now.iter().zip(&later).all(|(a, b)| (a - first) % 2 == (b - first) % 2));
+    let feet = |clip: usize| (clip - first) % 4 / 2;
+    assert!(now.iter().zip(&later).all(|(a, b)| feet(*a) == feet(*b)));
+    let looks: Vec<Vec<usize>> = (0..28).map(|k| stand(100.0 + k as f32 * 5.0)).collect();
+    for person in 0..town.len() {
+        let left = looks.iter().filter(|l| (l[person] - first) % 2 == 1).count();
+        assert!((5..=23).contains(&left), "person {person}: {left} of 28 looks on the one leg");
+    }
 }
 
 /// WHO STANDS HOW: fists are for fights. Somebody who plays an attacker is on guard, and anybody for a while after a
@@ -208,13 +248,14 @@ fn fists_are_for_fights_and_talk_is_face_to_face() {
     assert_ne!(clip(&crew(3), &[], 0.0, Some(over + 0.1)), guard);
     let holds = Person { held: [Some(0), None], ..crew(3) };
     let me = Person { key: FigureKey::Me, ..super::tests::person("player") };
-    for clock in [0.0, 500.0, 1000.0] {
-        assert_eq!(clip(&holds, &[], clock, None), first);
-        assert_eq!(clip(&me, &[], clock, None), first);
-    }
+    // (You too, on the one leg and the other: the operator of their own figure, 2026-12-28, "My character seems to favor leaning left".)
+    let at_ease: BTreeSet<usize> = (0..40).flat_map(|k| [clip(&holds, &[], k as f32 * 30.0, None), clip(&me, &[], k as f32 * 30.0, None)]).collect();
+    assert!(at_ease.iter().all(|c| (first..first + Sides::ALL.len()).contains(c)), "{at_ease:?}");
+    let mine: BTreeSet<usize> = (0..40).map(|k| clip(&me, &[], k as f32 * 30.0, None) - first).collect();
+    assert_eq!((mine.len(), mine.iter().map(|c| c % 2).collect::<BTreeSet<_>>().len()), (2, 2), "{mine:?}");
     // Somebody a metre and a half ahead who faces them, who has turned away, and who is across the street.
     let talks = |all: &[Person]| -> bool {
-        let talking: BTreeSet<usize> = ways().ways.iter().enumerate().filter(|(_, w)| w.when == When::WithSomebody).flat_map(|(i, _)| [first + i * 2, first + i * 2 + 1]).collect();
+        let talking: BTreeSet<usize> = ways().ways.iter().enumerate().filter(|(_, w)| w.when == When::WithSomebody).flat_map(|(i, _)| (0..Sides::ALL.len()).map(move |k| first + i * Sides::ALL.len() + k)).collect();
         (0..40).any(|k| talking.contains(&clip(&crew(3), all, k as f32 * 100.0, None)))
     };
     let there = |z: f32, facing: f32| Person { feet: Vec3::Z * z, facing, ..crew(4) };

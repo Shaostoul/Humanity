@@ -54,6 +54,13 @@ ship the day is twelve hours all year, as it was.
   people behind the person sign. "Choose your privacy" is no longer cut off. In the world the needs and the quest stand under the clock and the power.
 - Docs: `docs/user/` on Chat, where it describes three columns.
 
+### 2027-01-01, people shift their weight, Edit look is lit like the place behind it, and no clothes in the colour of skin (branch claude/other-leg)
+What a person sees: everybody who stands, their own figure too, moves their weight to the other leg every 25 to 70 seconds and keeps their
+feet where they are. In Edit look the lamps follow how bright the backdrop is, so the figure is well lit before all of them. People who did
+not choose their clothes never wear a shirt, trousers or a skirt close to the colour of their own skin. Out of date: `docs/FEATURES.md`, the
+lines on ways of standing (one leg for good), on Edit look's lamps and on the colours of clothes. Right already:
+`docs/design/character-animation.md`, `docs/design/bodies-from-bones.md`, `docs/user/creating/characters.md`.
+
 ### 2026-12-31, the needle that points home on the Maps page (branch claude/home-needle)
 - The Galaxy view draws the fleet's way to the next star, from `data/fleet/voyage.json`, with its words in the corner.
 - While Earth is out of the picture in the Solar System or Galaxy view, a small needle at the map's edge points to it, with the distance and how long
