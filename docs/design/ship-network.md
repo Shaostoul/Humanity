@@ -48,7 +48,7 @@ cables), [crowd-simulation.md](crowd-simulation.md) (who walks there), [vehicles
 | Directions ("Guide me") | Yes, over doors, lifts and the tram | the ship itself | `crates/humanity-ship/src/route.rs` |
 | Goods between homes | No. What you take from the ship's stores is yours at once | `data/ship/stores.ron` | `crates/humanity-systems/src/stores.rs` |
 | A list of roads, rails and carriers with costs | **Nothing uses it** | `data/transportation.ron` (removed) | `crates/humanity-systems/src/transportation.rs` (removed), never started |
-| Roads and rails drawn by hand in the home editor | Yes, as flat ribbons | `road_nodes`, `road_edges`, `rail_nodes`, `rail_edges` in a home; `data/blueprints/road_types.ron` | `crates/humanity-ship/src/home_structure.rs` |
+| Roads and rail tracks drawn by hand in the home editor | Yes: ribbons, and tracks with rails and ties | `road_nodes`, `road_edges` in a home; `data/blueprints/road_types.ron` | `crates/humanity-ship/src/home_structure.rs` |
 
 So the same street's width stands in three files, a tram's numbers in two, and a road's in three. Nothing knows that a way is there to
 carry something, and nothing checks that two ways fit where they cross.
@@ -277,8 +277,11 @@ of the line, where the towns' stairs are, and nobody could get on from a second 
 - **Who gets into a pod.** The household and whoever it let in. Its roller door (`style: "roll"`) is shut until somebody opens it, and it opens on the
   screen of the one who did: on everybody else's a pod is a closed shell. The server holds the same line for a changed game
   (`ring_plots::PodRooms`, who-may-come-in.md section 4): a step into it without leave is not taken. The yard before it is everybody's.
-- **Still missing:** the costs of section 5 measured in the game; and the home editor's own two graphs for roads and rails (section 7, step 1a), which
-  become ways of a kind once the gardens and the doors have landed, because those change the same file (`home_structure.rs`).
+- **The home editor's own roads and rails** (section 7, step 1a) are one graph: points, and stretches of a kind of
+  `data/blueprints/road_types.ron`, where a rail track is one kind more, with its gauge and its ties. It is drawn with its
+  rails and ties on a bed of stone, and it bends like a road. These stay a home's own, apart from the ship's ways: a path in
+  somebody's garden is drawn by hand and belongs to the home.
+- **Still missing:** the costs of section 5 measured in the game.
 
 ### Rung 2: the whole ring
 
@@ -368,7 +371,7 @@ With the rung that replaces it, in the same commit, no old name kept:
 |---|---|
 | 1a | `data/transportation.ron` (removed), `crates/humanity-systems/src/transportation.rs` (removed) and the `CargoVehicle` part: nothing has ever used them |
 | 1a | `data/ship/streets.ron` (removed); `trams` and `underside_ways` in `data/ship/gen_rules.ron`; `trams` in `data/ship/shared_places.ron`. Their numbers move into the kinds. (`data/blueprints/road_types.ron` stays: the home editor draws its own roads from it.) |
-| 1a | The home editor's two hand-made graphs for roads and rails. A road in a home becomes a way of a kind, drawn point by point as now |
+| 1a | The home editor's second graph, for rails (removed 2027-01-01): `rail_nodes` and `rail_edges` in every home, its panel and its words. A rail track is a kind of `data/blueprints/road_types.ron` |
 | 1e | The tram's closed tunnel on the lowest floor and its platforms there |
 | 3 | Spokes, spoke lifts and the lifts up the edge wall: their rules, parts and looks |
 | 3 | The disc's rails as shapes of their own (role `disc_rail` in `data/ship/gen_rules.ron`, `data/ship/drums.ron`, `fittings.rs` and the word list, all together; the lamps in `data/ship/outside_lamps.ron` are checked against them by Ship design and films) |

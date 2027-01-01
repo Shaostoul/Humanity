@@ -77,7 +77,5 @@
         zones: [
             (id: "park-green", type_id: "room_garden", origin: (0.0, 0.0, 0.0), size: (34.0, 3.0, 55.0), label: "Park", room_type: Some("garden")),
         ],
-        rail_nodes: [],
-        rail_edges: [],
     ),
 )

@@ -25,7 +25,9 @@ placed sub-structure. Reuse, don't reinvent.
 - **Transit networks** tie zones together, each its OWN node graph (mirror `conduit_nodes/edges` +
   `road_nodes/edges`, which already exist and already have draggable gizmos + auto-routing):
   - **Rail**: stations (we have train platforms + rail links, v0.592) -> a rail GRAPH (line nodes + edges)
-    so a line can have many stops, not just a pair. Cars run the graph.
+    so a line can have many stops, not just a pair. Cars run the graph. (2027-01-01: a track is one
+    class of the road graph, `rail` in `data/blueprints/road_types.ron`, and the ship's own trams are ways
+    of [ship-network.md](ship-network.md).)
   - **Elevators / lifts**: vertical transit between decks (we have the elevator ride, v0.590). A shaft is
     a node spanning decks; a bank of lifts serves a zone.
   - **Teleporters**: instant point-to-point (we have the teleporter machine). A teleporter PAIR/graph is a

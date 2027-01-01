@@ -8427,12 +8427,10 @@ markers are small (0.10 m) beads with moderate emissive so they read as spheres,
 - Native: `src/lib.rs` (`connection_flow_paths` carries `(path, from_id, to_id)` from `rebuild_connection_objects`; the render loop animates only `from_id`/`to_id == construction_machine_selected` via the `flow_rgb_mats` rainbow), `crates/humanity-ship/src/machines.rs` (`connection_color` legend, read from the ship's marking scheme since 2026-10-04)
 
 ### Rail cars -- the rail line comes alive (M2b, v0.637)
-A small car now animates along each rail edge in build mode, so the rail graph (v0.635) reads as a living
-transit line rather than static topology. Render-only (no state, no new field): mirrors the conduit flow-
-marker pattern -- a box `RenderObject` slides from rail-node A to B by a `start_time`-driven phase, looping,
-oriented along the track, one per edge (staggered). Confirms the rail graph at a glance; full passenger/
-cargo routing + stops is later M2b.
-- Native: `src/lib.rs` (`rail_car_mesh`/`rail_car_mat` + the per-edge animated car in the render loop)
+While you build, a small car goes along each rail track drawn in the editor, round its bends, so the track
+reads as a living line. Render-only (no state, no new field): mirrors the conduit flow-marker pattern, one car
+a track (staggered). The ship's own trams are ways of `docs/design/ship-network.md`.
+- Native: `src/engine/frame_lists_home.rs` (`rail_car_mesh`, `rail_car_mat`)
 
 ### Viewport hide-per-type (declutter) (v0.636)
 A per-type HIDE toggle in the object browser, beside the existing Lock toggle, for each type group
@@ -8443,15 +8441,13 @@ pipes + conduit-node rings; Road hides the road-graph gizmo; all six disable pic
 group header shows a `[hidden]` badge. Not serialized (a pure view toggle), mirroring lock-per-type.
 - Native: `src/gui/mod.rs` (`construction_hidden_types`), `src/gui/pages/construction.rs` (Hide/Show toggle + `Act::ToggleHidden`), `src/lib.rs` (render + pick gating on the hidden set)
 
-### Mothership rail graph (M2 transit) (v0.635)
-The first transit network of superstructure M2 (`docs/design/mothership-superstructure.md`): a RAIL line as
-a NODE + EDGE graph, generalising the v0.592 paired-train-platform link into a multi-stop line. Mirrors the
-road graph exactly. `HomeStructure` gained `rail_nodes` + `rail_edges` (serde-default; `RailNode` = id +
-(x,z) like `RoadNode`, `RailEdge` = from/to) with `add_rail_node` / `remove_rail_node` (prunes touching
-edges) / `add_rail_edge` (refuses self-loop, unknown endpoint, or either-direction duplicate). A "Rail"
-editor panel drops stops + wires edges (from/to pickers); a gizmo renders each stop as a pale-gold ring
-and each edge as a straight track line. Cars + multi-stop routing are M2b.
-- Native: `crates/humanity-ship/src/home_structure.rs` (`RailNode`/`RailEdge` + the rail-graph methods + tests), `src/gui/pages/construction.rs` (`draw_rail_editor`), `src/lib.rs` (rail-graph gizmo render), `src/gui/mod.rs` (`rail_edge_from`/`rail_edge_to`)
+### Rail tracks in the home editor (v0.635; one graph with the roads since 2027-01-01)
+A rail track is a road of the class `rail`: the same points, joined the same way in the "Roads and rails"
+panel, with many stops if you like. It is drawn as it is built: two steel rails 1.435 m apart on oak ties in a
+bed of broken stone, round bends too. The numbers are in the data file. (From v0.635 to 2026 rails had a graph
+and a panel of their own, drawn only as lines.)
+- Native: `crates/humanity-ship/src/home_structure.rs` (`lay_track`), `crates/humanity-ship/src/structure.rs` (`Track`), `src/gui/pages/construction.rs` (`draw_roads_editor`)
+- Data: `data/blueprints/road_types.ron` (`rail`, its `track`)
 
 ### Zone interactivity -- click / drag / duplicate (v0.634)
 Zones (the macro districts from M1) became first-class gizmo objects, like machines/nodes. Click a zone
@@ -8812,7 +8808,7 @@ material STACK (wearing course down to subgrade). Edge centerlines curve through
 Catmull-Rom splines. Draggable road-node gizmos + per-node detail panels.
 - Native: `crates/humanity-ship/src/home_structure.rs` (`RoadNode`, `RoadEdge`, `road_edge_centerline`), `crates/humanity-ship/src/structure.rs` (`RoadType`, `road_types`)
 - Editor: `src/gui/pages/construction.rs` (`draw_roads_editor`, `draw_road_node_detail`)
-- Data: `data/blueprints/road_types.ron` (footpath, residential, highway, runway)
+- Data: `data/blueprints/road_types.ron` (footpath, residential, highway, runway, rail)
 
 ---
 

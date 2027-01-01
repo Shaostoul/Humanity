@@ -542,8 +542,8 @@ Every number is in metres unless it says otherwise. Fields marked optional can b
   wood). The garden's two street sides are 0.03, a strip in the ground you walk over. For a fence
   there, change those lines' `height` to 0.9 and their `material` to 3. Anything up to 0.6 is
   stepped over; anything taller stops you.
-- `shell_thickness`, `road_nodes`, `road_edges`, `rail_nodes`, `rail_edges`: more
-  specialised parts; leave them as they are unless you know what they do. The design doc above
+- `shell_thickness`, `road_nodes`, `road_edges`: more specialised parts (the last two are roads
+  and rail tracks: points, and what joins them); leave them as they are unless you know what they do. The design doc above
   explains each.
 
 **Each wall**
