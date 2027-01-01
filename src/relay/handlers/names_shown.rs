@@ -181,7 +181,7 @@ impl GameWorld {
 
     /// Everybody in the world, by their keys.
     pub fn everybody(&self) -> impl Iterator<Item = &str> {
-        self.entities.values().filter(|e| e.entity_type == "player").filter_map(|e| e.owner.as_deref())
+        self.entities.people().values().filter_map(|e| e.owner.as_deref())
     }
 }
 

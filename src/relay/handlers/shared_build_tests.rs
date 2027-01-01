@@ -501,7 +501,7 @@ fn a_frame_comes_into_view_at_250_m_and_leaves_past_300() {
     book.views.insert(id, Viewer::new(&key(1)));
     let mut at = |x: f32| {
         let (came, went) = book.rejudge(id, Vec3::new(x, door.y, door.z), in_m, out_m);
-        (this_side(came), this_side(went))
+        (this_side(book.names(&came).collect()), this_side(book.names(&went).collect()))
     };
     let (came, went) = at(door.x);
     assert_eq!(came, want, "the frames in view at r0-32-0's door");
@@ -516,7 +516,9 @@ fn a_frame_comes_into_view_at_250_m_and_leaves_past_300() {
     let mut still = want.clone();
     still.push(p5_street);
     still.sort();
-    assert_eq!(this_side(world.pieces.frames_in_view(id)), still);
+    let mut sees = this_side(world.pieces.frames_in_view(id));
+    sees.sort();
+    assert_eq!(sees, still);
 }
 
 /// THE CAPS HOLD (shared.rs: 512 pieces to a frame, 512 to a builder, 4,096 to a ship). Ann
@@ -597,13 +599,10 @@ fn one_piece_to_a_box() {
     assert_eq!(db.load_world_pieces(&world.ship_plots.ship_id).unwrap().len(), 4, "and four rows");
 }
 
-/// A CROWD'S CHECK IS ONE MESSAGE IN THE RELAY'S QUEUE, each player's own in it (2026-12-23,
-/// game_interest.rs `send_all`): every socket reads that queue and skips what it missed past 256
-/// messages, so a message a player made all of a crowd of 300 skip, every 5 seconds.
-///
-/// Seen red 2026-12-23 with a message a player: "the checks are not one message".
+/// A CROWD'S CHECK IS A FEW MESSAGES IN THE RELAY'S QUEUE (2026-12-23, game_interest.rs `send_all`), one for each time the world
+/// waits for it (2027-01-01, `CHECKS_AT_ONCE`), and each player's own is in one of them.
 #[tokio::test]
-async fn a_crowds_check_is_one_message_in_the_relays_queue() {
+async fn a_crowds_check_is_a_few_messages_in_the_relays_queue() {
     let st = Arc::new(RelayState::new(Storage::open_temp("sb_crowd")));
     let keys: Vec<String> = (0..300).map(|n| format!("k{n:03}")).collect();
     {
@@ -615,10 +614,15 @@ async fn a_crowds_check_is_one_message_in_the_relays_queue() {
     }
     let mut rx = st.broadcast_tx.subscribe();
     send_checks(&st).await;
-    let Ok(crate::relay::relay::RelayMessage::GameEach(each)) = rx.try_recv() else { panic!("the checks are not one message") };
-    assert!(rx.try_recv().is_err(), "and nothing more");
-    let own = |k: &String| matches!(each.for_key(&crate::relay::flood::key_id(k)), [frame] if frame.to_text().unwrap().contains("game_pieces_check"));
-    assert!(keys.iter().all(own), "each player finds their own");
+    let mut pieces = Vec::new();
+    while let Ok(crate::relay::relay::RelayMessage::GameEach(each)) = rx.try_recv() {
+        pieces.push(each);
+    }
+    assert_eq!(pieces.len(), 300usize.div_ceil(CHECKS_AT_ONCE), "one message for each time the world waits");
+    for k in keys.iter().map(|k| crate::relay::flood::key_id(k)) {
+        let own: Vec<_> = pieces.iter().flat_map(|each| each.for_key(&k)).collect();
+        assert!(matches!(own[..], [frame] if frame.to_text().unwrap().contains("game_pieces_check")), "each player finds their own, once");
+    }
 }
 
 /// THE CHECK GOES OUT WITH THE TIME SYNC (the review of increment 5, findings 1 and 5): the loop in

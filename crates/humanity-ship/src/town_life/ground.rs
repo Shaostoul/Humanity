@@ -48,12 +48,13 @@ const WAY_CLEAR_M: f32 = 2.5;
 const ON_THE_SQUARE_M: f32 = 1.0;
 
 /// A town centre as it stands in a ship: its zone, the ship's place of its low corner, and its square's
-/// floor as measured from there.
+/// floor as measured from there, and the doors that stand on that floor: those of the station's glass head, not the ones round it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Site {
     pub id: String,
     pub corner: Vec3,
     pub square: FloorRect,
+    pub doors: Vec<Vec3>,
 }
 
 impl Site {
@@ -67,7 +68,13 @@ impl Site {
 
 /// Every town centre of `ship`: the places that hold a room called `day.square`.
 pub fn sites(ship: &ShipStructure, day: &TownDay) -> Vec<Site> {
-    ship.zones.iter().filter_map(|z| Some(Site { id: z.id.clone(), corner: z.origin_vec(), square: floor_of(square_in(z, day)?) })).collect()
+    let site = |z: &ShipZone| {
+        let square = floor_of(square_in(z, day)?);
+        let on_it = |p: Vec3| square.contains(p.x, p.z) && feet_reach_door(0.0, p.y, p.y + 1.0);
+        let doors = panel_placements(&z.body).iter().filter(|p| !p.is_window && on_it(p.hinge)).map(|p| p.center).collect();
+        Some(Site { id: z.id.clone(), corner: z.origin_vec(), square, doors })
+    };
+    ship.zones.iter().filter_map(site).collect()
 }
 
 fn floor_of(room: &Zone) -> FloorRect {
@@ -171,7 +178,7 @@ fn doors_of(ship: &ShipStructure, site: &Site, near: impl Fn(f32, f32, f32, f32)
     let off = |z: &ShipZone| z.origin_vec() - site.corner;
     let mut out = Vec::new();
     for z in ship.zones.iter().filter(|z| near(off(z).x, off(z).z, off(z).x + z.body.width, off(z).z + z.body.depth)) {
-        for p in panel_placements(&z.body).iter().filter(|p| !p.is_window && matches!(p.style.as_str(), "swing" | "room")) {
+        for p in panel_placements(&z.body).iter().filter(|p| !p.is_window && matches!(p.style.as_str(), "swing" | "room" | "gate")) {
             let (hinge, middle) = (p.hinge + off(z), p.center + off(z));
             let at = |v: Vec3| Vec2::new(mm(v.x), mm(v.z));
             let door = Hinged { hinge: at(hinge), edge: at(hinge + (middle - hinge) * 2.0), y0: mm(hinge.y), y1: mm(hinge.y + p.size.y) };
