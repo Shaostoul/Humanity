@@ -87,7 +87,9 @@ fn the_wishlist_says_what_would_help() {
             let at = find_text_in_shapes(&shapes, &w.name).unwrap_or_else(|| panic!("no {} at {width}", w.name)).rect;
             assert!(at.left() >= 0.0 && at.right() <= width, "{} at {width}: {at:?}", w.name);
         }
-        assert_eq!(find_text_in_shapes(&shapes, t("donate_goal.price_unknown")).unwrap().matches, 4, "no price is made up");
+        let unpriced = state.governance.donate_giving.wishes.iter().filter(|w| w.usd.is_empty()).count();
+        assert!(unpriced > 0, "the shipped list has a wish without a price");
+        assert_eq!(find_text_in_shapes(&shapes, t("donate_goal.price_unknown")).unwrap().matches, unpriced, "no price is made up");
     }
     state.governance.giving.take(&serde_json::json!({ "wishes": [
         { "id": "a", "name": "An old phone", "kind": "need", "got": "2027-02-03", "thanks": "Thank you!" },
