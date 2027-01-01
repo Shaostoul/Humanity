@@ -489,7 +489,7 @@ fn nothing_of_a_lawn_grows_through_a_bed() {
 fn a_plant_behind_you_is_not_drawn() {
     let g = grown("garden_border", Vec3::ZERO, Vec3::new(20.0, 0.0, 2.0));
     let eye = Vec3::new(10.0, 1.7, 1.0);
-    let feet = |in_view: &dyn Fn(Vec3, f32) -> bool| -> Vec<(f32, f32)> {
+    let feet = |in_view: InView| -> Vec<(f32, f32)> {
         let plants = g.groups(eye, AS_IT_IS, in_view).into_iter().filter(|(p, _)| matches!(p, Part::Plant { .. }));
         plants.flat_map(|(_, group)| group.into_iter().map(|c| (c.pos_fade[0], c.pos_fade[2])).collect::<Vec<_>>()).collect()
     };
