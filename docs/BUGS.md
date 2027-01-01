@@ -13754,3 +13754,19 @@ rig ends with the words "gave way to the operator's game" and exit code 75, neit
 game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-bg`. The rigs' own servers, which run from the scripts' scratch
 folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
 `scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.
+
+## BUG-925: Whoever sent a burst of messages lost the next one, even the request to enter the shared world (fixed 2027-01-01)
+
+**Seen:** in the checks where two players meet (`just verify-copresence --plots`), the 129th player to join one relay got no answer: not to its
+join, nor to its pick of a home. It waited until it gave up.
+
+**Cause:** past the allowance of messages a person has (`src/relay/flood.rs`, a burst of 180 for a new account) the relay dropped every message
+until there was room again, and said so once in the chat. A test player asked for the key of everybody the server lists as it signed in; what came
+right after that, `game_join` and `game_choose_home`, was dropped. The app and the website ask only for the keys they need, so nobody is known to
+have met it, but any app that catches up after a pause could have.
+
+**Fix:** past the allowance a message waits for its turn, at most a second each, and what comes after it stays with the sender until then: a burst
+loses nothing. Only whoever keeps on too fast for ten seconds has messages dropped, and is told. The server holds one message more a connection and
+does no more work than before. The test player asks only for the keys of those it writes to. Tests: `a_burst_is_read_slower_and_loses_nothing`,
+`the_message_allowance_is_by_key_and_told_once`, `a_flood_is_dropped_after_ten_seconds` (src/relay/flood_tests.rs). Design:
+docs/design/flood-defense.md.

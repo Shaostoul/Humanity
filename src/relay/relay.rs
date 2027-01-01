@@ -3508,15 +3508,20 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             if state_clone.kicked_keys.read().await.contains(&my_key_for_recv) {
                 break;
             }
-            // The key's message allowance by its tier (flood.rs): over it, a message is dropped and
-            // the person told once per wait; the socket stays open.
+            // The key's message allowance by its tier (flood.rs): past it a message waits for its turn, and what comes after it on this
+            // socket stays with the sender until then. Who keeps on too fast has messages dropped and is told once per wait; the
+            // socket stays open.
             if matches!(msg, Message::Text(_) | Message::Binary(_)) {
-                if let Err(told) = state_clone.flood.take_message(&my_id, my_tier, Instant::now()) {
-                    if let Some(wait) = told {
-                        let message = format!("You are sending faster than this server allows for your account; messages are dropped for the next {wait} second{}.", if wait == 1 { "" } else { "s" });
-                        let _ = state_clone.broadcast_tx.send(RelayMessage::Private { to: my_key_for_recv.clone(), message });
+                match state_clone.flood.take_message(&my_id, my_tier, Instant::now()) {
+                    Ok(turn) if turn.is_zero() => {}
+                    Ok(turn) => tokio::time::sleep(turn).await,
+                    Err(told) => {
+                        if let Some(wait) = told {
+                            let message = format!("You are sending faster than this server allows for your account; messages are dropped for the next {wait} second{}.", if wait == 1 { "" } else { "s" });
+                            let _ = state_clone.broadcast_tx.send(RelayMessage::Private { to: my_key_for_recv.clone(), message });
+                        }
+                        continue;
                     }
-                    continue;
                 }
             }
             match msg {

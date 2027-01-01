@@ -1105,6 +1105,10 @@ test("each member's DM key comes only from a key card checked here", async () =>
   const client = sp.wrapSocket(fakeWs);
   const deliver = async (m) => { handlers.forEach((fn) => fn({ data: JSON.stringify(m) })); await client.cardsChecked; };
   await deliver({ type: "peer_list", peers: [{ public_key: game.publicKeyHex, display_name: "Game", key_card_at: 5, kyber_public: "KYB-bare" }, { public_key: cy.publicKeyHex, display_name: "Cy" }] });
+  assert.deepEqual(fakeWs.sent, [], "a walker that writes to nobody asks for nobody's key (BUG-921)");
+  assert.equal(await sp.meet(client, { name: "Game" }, { timeoutMs: 0 }), undefined, "it is known once the list was read");
+  await client.cardsChecked;
+  assert.equal(await sp.meet(client, { name: "Game" }, { timeoutMs: 0 }), game.publicKeyHex);
   assert.equal(client.kyber.has(game.publicKeyHex), false, "a list's bare key gives nothing");
   const asks = fakeWs.sent.filter((f) => f.type === "key_card_request");
   assert.deepEqual(asks.map((f) => f.keys), [[game.publicKeyHex]], "the card of the member who has one is asked for, once");
@@ -1113,7 +1117,7 @@ test("each member's DM key comes only from a key card checked here", async () =>
   assert.equal(client.kyber.get(game.publicKeyHex), undefined, "a card whose key the server swapped gives no key");
   await deliver({ type: "key_cards", to: "me", cards: [sp.keyCardOf(game, 5)], missing: [] });
   assert.equal(client.kyber.get(game.publicKeyHex), game.kyberPublicB64, "the member's own card gives their key");
-  assert.deepEqual(fakeWs.sent.filter((f) => f.type === "members_list"), [{ type: "members_list", open: true, search: "", from: 0 }], "the list is opened as it signs in");
+  assert.deepEqual(fakeWs.sent.filter((f) => f.type === "members_list"), [{ type: "members_list", open: true, search: "", from: 0 }], "the list is opened once");
   // The list names people by an id: their whole key is asked for, and taken only when it has that id.
   const id = (who) => ADD_LINK.idOfKey(who.publicKeyHex, BLAKE3.hash);
   await deliver({ type: "members_page", search: "", from: 0, more: true, total: 3, online: 2, rows: [{ id: id(game), name: "Game", online: true, card: 5 }, { id: id(cy), name: "Cy", online: true, card: 7 }] });

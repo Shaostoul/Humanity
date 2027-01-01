@@ -109,8 +109,12 @@ making many in advance runs into the new-account cap per address an hour (sign_u
 Each allowance is a bucket that refills at its rate: sign-ins hold a full minute's worth at once,
 messages a tenth of a minute's worth (at least 60). 1,800 messages a minute is 30 a second: twice
 what the game sends while walking (positions at 15 a second, `net/sync.rs SEND_INTERVAL_S`) with
-room for chat, calls and the rest. A message over the allowance is dropped and the sender is told,
-once per wait, how long to wait; the socket stays open. The chat send limiter (handlers/chat_rate.rs,
+room for chat, calls and the rest. A message over the allowance waits for its turn, and the socket is not
+read further until then, so a burst (an app that catches up as it signs in) loses nothing. What comes after
+ten seconds of that without a break (`SLOWED_AT_MOST`), or has its turn more than a second off (`TURN_AT_MOST`:
+many sockets of one key at once, or an allowance of a few messages a minute), is dropped and the sender is told,
+once per wait, how long to wait; the socket stays open. (Until 2027-01-01 every message over it was dropped, and with it the request to
+enter the shared world: BUG-921.) The chat send limiter (handlers/chat_rate.rs,
 Fibonacci per sender) still applies to chat lines on top of this.
 
 **Per address, before sign-in** (none of these turns a person away; section 5 says why):
@@ -1302,8 +1306,8 @@ full processor, a full line to the internet, the web server in between. Somebody
 nobody moves nobody is asked, and an answer older than ten seconds says nothing: an app that is sent nothing looks at its
 connection only every 100 ms, and that wait would be taken for the server's.
 
-**When it is too much** (`Room`). More than 25 of 100 people are over 100 ms late at one look. One phone in a lift says nothing about
-the server, a quarter of everybody at once does. Then nobody new goes in; nobody is put out. After 10 seconds on time the places that
+**When it is too much** (`Room`). More than 25 of 100 people, and five of them at least, are over 100 ms late at one look. One phone in a lift says
+nothing about the server, nor do two slow computers among six people; a quarter of everybody at once does. Then nobody new goes in; nobody is put out. After 10 seconds on time the places that
 come free are given again, two at first and twice as many at every look. More people than it was too much with come only after a
 wait: 10 seconds the first time, because a rush of sign-ins is over soon and says little about how many it carries afterwards; twice
 as long each time about the same number is too much again, at most 10 minutes. So one late moment costs seconds, and a server that is
