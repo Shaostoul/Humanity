@@ -862,6 +862,13 @@ How many are on the square at once, "as in life", by the hour aboard:
   needs a handful of half hours, never the day before it.
 - **The levels are nested.** "A few" is planned first, "As in life" round them, "Busy" round those. The
   people of a lower level are the same people at the same places on every computer, whatever its own level.
+- **The first show first** (2027-01-01). "A few" of this half hour are seen as soon as they are worked out, the others a level at
+  a time, the next half hour last. A plan that nobody needs any more (another hour, another square) is stopped. Until
+  then the square stayed empty for 20 to 45 seconds after somebody came in, for the plan of the hour the world began at was
+  finished first and nobody was seen before the last of all three levels. A test holds the first people to a count of steps of
+  work, which a slow machine cannot turn red.
+- **Every way from a door is found at once** (2027-01-01, `Ways`, docs/design/crowd-navigation.md section 4). Every visit begins and
+  ends at one of ten doors, and the searches, one by one, were five sixths of the work.
 - **What stands on the square is taken from the ship,** never from a list: the walls and the furniture
   that stop a body make the walking map, and the places to stop at are found on it: beside any low wall (a
   planter's), beside any tall thin one (a lamp post), round anything called `fountain`, and on open ground.
@@ -895,11 +902,15 @@ How many are on the square at once, "as in life", by the hour aboard:
 | The relay, the network | nothing; a test looks for the town's name in every file that talks to either |
 | A frame, looking everybody up | 0.12 ms of the processor, 0.44 ms at the worst (`cpu.town_life`) |
 | A frame, drawing about 120 of them | processor: 2.8 ms to move and dress them (`cpu.animation`) and 0.9 ms for their shadows; the whole frame 2.7 ms longer. Graphics card: 3.4 ms (the picture 1.6, their shadows 1.1, bending their bodies 0.7), from 31.5 to 34.9 ms |
-| Planning a half hour, on its own thread | 3.4 to 11 seconds the first time, 22 to 42 ms after ("The town's people: ... planned in ... ms" in the log). The square is empty until then |
+| Planning a half hour, on its own thread: the first people | 0.15 s, 0.94 s until 2027-01-01 ("The town's people: the first ... are there after ... ms" in the log). The square is empty until then |
+| The same, everybody at "Busy" | 1.9 s, 13.2 s until 2027-01-01 ("... planned in ... ms"); with the clock 20 times as fast as life 9.4 s, 40.9 s until then |
+| The ways from the ten doors | 0.08 s of each of those, and about 19 MB while the square is planned for |
 
 Measured in the game 2026-12-25 on an i7-8700K with an RTX 4070, 2560 by 1387, the operator's own settings (each at its
 best), on the view `town-square-evening-people` at 18:27: "Busy" against "Nobody", three pairs one after the other in one
 run, the middle one of each three. The frame's length swings more than the difference, so read the stages, not the frame.
+The planning was measured on one of GitHub's machines on 2027-01-01, at 18:06, the ship's crate fully optimised; another of them took
+1.7 times as long for the same, and the operator's computer has not been measured since.
 
 ### What it does not do yet
 

@@ -10,9 +10,13 @@
 //! its opening (A*) and the row of rectangles pulled tight after (the funnel). A way was up to 45% longer than it had
 //! to be, and a person who asked again a step later could be sent back past the gate they were walking to. On the
 //! shortest walk the rest of it is the shortest walk from wherever they are, so asking again never turns anybody round.
+//!
+//! WHAT IT COSTS. Round a town square's planters and station a way takes some 2,200 looks, near a millisecond, for most of the floor is
+//! looked over before the shortest is known. A place that many set out from or go to has all its ways found at once instead ([`Ways`]).
 
 use super::mesh::NavMesh;
 use glam::{DVec2, Vec2};
+use std::cell::Cell;
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap};
 
@@ -30,8 +34,23 @@ fn cross(a: DVec2, b: DVec2) -> f64 {
     a.x * b.y - a.y * b.x
 }
 
+thread_local! {
+    static STEPS: Cell<u64> = const { Cell::new(0) };
+}
+
+/// How many steps of work this thread has done: the looks gone through here, and whatever else counts its own (`worked`). A test that
+/// holds something quick holds it by these, which are the same on every machine, and not by seconds.
+pub fn steps() -> u64 {
+    STEPS.get()
+}
+
+/// Count `n` more.
+pub fn worked(n: usize) {
+    STEPS.set(STEPS.get() + n as u64);
+}
+
 /// A stretch of an opening, looked through from the last corner on the way.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 struct Look {
     /// That corner (or the start of the way), and how far it is along the way to it.
     corner: DVec2,
@@ -69,7 +88,8 @@ impl PartialOrd for Open {
 
 struct Search<'a> {
     mesh: &'a NavMesh,
-    to: DVec2,
+    /// Where the way ends; None to find the ways to everywhere.
+    to: Option<DVec2>,
     looks: Vec<Look>,
     open: BinaryHeap<Open>,
     /// The way to the corner of each look there has been: the same one again is only worth it by a shorter way.
@@ -89,31 +109,90 @@ pub fn find_path(mesh: &NavMesh, from: Vec2, to: Vec2) -> Option<Vec<Vec2>> {
     if start == goal {
         return Some(vec![from, to]);
     }
-    // Where an end stands in the rectangle that holds it. A door's middle often is the very line between two cells: worked
-    // out a hair past it, its own rectangle's openings would be seen from behind.
-    let cells = |p: Vec2, poly: u32| {
-        let c = (p.as_dvec2() - mesh.origin.as_dvec2()) / f64::from(mesh.cell);
-        let on = c.round();
-        let p = &mesh.polys[poly as usize];
-        let (lo, hi) = (DVec2::new(f64::from(p.x0), f64::from(p.z0)), DVec2::new(f64::from(p.x1), f64::from(p.z1)));
-        DVec2::select((c - on).abs().cmplt(DVec2::splat(ON_LINE)), on, c).clamp(lo, hi)
-    };
-    let corner = cells(from, start);
-    let mut s = Search { mesh, to: cells(to, goal), looks: Vec::new(), open: BinaryHeap::new(), seen: HashMap::new(), turned: HashMap::new() };
-    for l in mesh.links(start) {
-        s.look(Look { corner, gone: 0.0, a: l.a.as_dvec2(), b: l.b.as_dvec2(), into: l.to, out_of: start, came: NONE });
-    }
-    while let Some(Open { look, .. }) = s.open.pop() {
-        if s.looks[look as usize].into == goal {
-            let mut path = vec![from];
-            path.extend(s.corners(look).into_iter().map(|c| mesh.origin + c.as_vec2() * mesh.cell));
-            path.push(to);
-            path.dedup_by(|q, p| q.distance_squared(*p) < 1e-10);
-            return Some(path);
+    let end = in_cells(mesh, to, goal);
+    let mut s = Search::from(mesh, from, start, Some(end));
+    let found = s.go_on(Some(goal));
+    worked(s.looks.len());
+    Some(walk(mesh, &s.looks, found?, from, to, end))
+}
+
+/// Every shortest walk from one place, found in one search that goes on until nothing is left to look through: the way to anywhere is
+/// then the best of the few looks into the rectangle it ends in. For a door, where many come in and go out; a way to it is one from it,
+/// walked backwards.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Ways {
+    pub from: Vec2,
+    looks: Vec<Look>,
+    /// By rectangle: the looks that lead into it.
+    into: Vec<Vec<u32>>,
+}
+
+impl Ways {
+    /// None when `from` is off the walkable floor.
+    pub fn from(mesh: &NavMesh, from: Vec2) -> Option<Ways> {
+        let mut s = Search::from(mesh, from, mesh.poly_at(from)?, None);
+        s.go_on(None);
+        worked(s.looks.len());
+        let mut into = vec![Vec::new(); mesh.polys.len()];
+        for (n, l) in s.looks.iter().enumerate() {
+            into[l.into as usize].push(n as u32);
         }
-        s.go_through(look);
+        Some(Ways { from, looks: s.looks, into })
     }
-    None
+
+    /// The shortest walk to `to` over the same `mesh`, as `find_path` gives it.
+    pub fn to(&self, mesh: &NavMesh, to: Vec2) -> Option<Vec<Vec2>> {
+        let goal = mesh.poly_at(to)?;
+        if mesh.poly_at(self.from)? == goal {
+            return Some(vec![self.from, to]);
+        }
+        let end = in_cells(mesh, to, goal);
+        let looks = &self.into[goal as usize];
+        worked(looks.len());
+        let best = looks.iter().min_by(|a, b| self.looks[**a as usize].least(end).total_cmp(&self.looks[**b as usize].least(end)).then(a.cmp(b)))?;
+        Some(walk(mesh, &self.looks, *best, self.from, to, end))
+    }
+}
+
+/// Where `p`, an end of a way, stands in the rectangle that holds it, in cells. A door's middle often is the very line between two
+/// cells: worked out a hair past it, its own rectangle's openings would be seen from behind.
+fn in_cells(mesh: &NavMesh, p: Vec2, poly: u32) -> DVec2 {
+    let c = (p.as_dvec2() - mesh.origin.as_dvec2()) / f64::from(mesh.cell);
+    let on = c.round();
+    let p = &mesh.polys[poly as usize];
+    let (lo, hi) = (DVec2::new(f64::from(p.x0), f64::from(p.z0)), DVec2::new(f64::from(p.x1), f64::from(p.z1)));
+    DVec2::select((c - on).abs().cmplt(DVec2::splat(ON_LINE)), on, c).clamp(lo, hi)
+}
+
+/// The walk from `from` to `to` (`end` in cells) that comes in by look `n`, as its corners and both ends.
+fn walk(mesh: &NavMesh, looks: &[Look], n: u32, from: Vec2, to: Vec2, end: DVec2) -> Vec<Vec2> {
+    let mut path = vec![from];
+    path.extend(corners(looks, n, end).into_iter().map(|c| mesh.origin + c.as_vec2() * mesh.cell));
+    path.push(to);
+    path.dedup_by(|q, p| q.distance_squared(*p) < 1e-10);
+    path
+}
+
+/// The corners of the way to `to` that comes in through look `n`, in the order they are walked, without its two ends.
+fn corners(looks: &[Look], n: u32, to: DVec2) -> Vec<DVec2> {
+    let l = &looks[n as usize];
+    let p = l.passes(to);
+    let mut back = Vec::new();
+    if cross(p - l.corner, to - l.corner).abs() > EPS {
+        back.push(p);
+    }
+    let mut at = n;
+    while at != NONE {
+        let l = &looks[at as usize];
+        if back.last() != Some(&l.corner) {
+            back.push(l.corner);
+        }
+        at = l.came;
+    }
+    // The last is where the way starts.
+    back.pop();
+    back.reverse();
+    back
 }
 
 /// How much of an opening is in sight past one edge of a look: from what share of it to what share. `past`: how far past
@@ -134,17 +213,51 @@ fn in_sight(past: [f64; 2]) -> (f64, f64) {
     }
 }
 
-impl Search<'_> {
-    /// Where the shortest line from `corner` through the stretch from `a` to `b` to the end of the way passes it: straight
-    /// on, or its nearer end.
-    fn passes(&self, corner: DVec2, a: DVec2, b: DVec2) -> DVec2 {
+impl Look {
+    /// Where the shortest line from its corner through its stretch to `to` passes it: straight on, or its nearer end.
+    fn passes(&self, to: DVec2) -> DVec2 {
+        let (corner, a, b) = (self.corner, self.a, self.b);
         // The stretch lies along one axis (`k`) of the grid.
         let (k, o) = if a.x == b.x { (1, 0) } else { (0, 1) };
-        let (before, after) = ((corner[o] - a[o]).abs(), (self.to[o] - a[o]).abs());
-        let at = if before + after < EPS { corner[k] } else { (corner[k] * after + self.to[k] * before) / (before + after) };
+        let (before, after) = ((corner[o] - a[o]).abs(), (to[o] - a[o]).abs());
+        let at = if before + after < EPS { corner[k] } else { (corner[k] * after + to[k] * before) / (before + after) };
         let mut p = a;
         p[k] = at.clamp(a[k].min(b[k]), a[k].max(b[k]));
         p
+    }
+
+    /// The least a way through it to `to` can be.
+    fn least(&self, to: DVec2) -> f64 {
+        let p = self.passes(to);
+        self.gone + self.corner.distance(p) + p.distance(to)
+    }
+
+    /// The least a way is that comes as far as it.
+    fn nearest(&self) -> f64 {
+        self.gone + self.corner.distance(self.corner.clamp(self.a.min(self.b), self.a.max(self.b)))
+    }
+}
+
+impl<'a> Search<'a> {
+    /// A search from `from`, in rectangle `start`, with a look through each opening out of it.
+    fn from(mesh: &'a NavMesh, from: Vec2, start: u32, to: Option<DVec2>) -> Search<'a> {
+        let corner = in_cells(mesh, from, start);
+        let mut s = Search { mesh, to, looks: Vec::new(), open: BinaryHeap::new(), seen: HashMap::new(), turned: HashMap::new() };
+        for l in mesh.links(start) {
+            s.look(Look { corner, gone: 0.0, a: l.a.as_dvec2(), b: l.b.as_dvec2(), into: l.to, out_of: start, came: NONE });
+        }
+        s
+    }
+
+    /// Go through the looks, the one with the shortest way first, until one leads into `goal` or there are no more.
+    fn go_on(&mut self, goal: Option<u32>) -> Option<u32> {
+        while let Some(Open { look, .. }) = self.open.pop() {
+            if Some(self.looks[look as usize].into) == goal {
+                return Some(look);
+            }
+            self.go_through(look);
+        }
+        None
     }
 
     /// Put a look with the others, unless it is empty or the same was had by a way no longer.
@@ -158,8 +271,7 @@ impl Search<'_> {
             return;
         }
         self.seen.insert(id, l.gone);
-        let p = self.passes(l.corner, l.a, l.b);
-        self.open.push(Open { f: l.gone + l.corner.distance(p) + p.distance(self.to), look: self.looks.len() as u32 });
+        self.open.push(Open { f: self.to.map_or_else(|| l.nearest(), |to| l.least(to)), look: self.looks.len() as u32 });
         self.looks.push(l);
     }
 
@@ -219,27 +331,5 @@ impl Search<'_> {
                 self.turn(n, l.corner + edge, at(to), b, link.to);
             }
         }
-    }
-
-    /// The corners of the way that comes through look `n` to the end, in the order they are walked, without its two ends.
-    fn corners(&self, n: u32) -> Vec<DVec2> {
-        let l = self.looks[n as usize];
-        let p = self.passes(l.corner, l.a, l.b);
-        let mut back = Vec::new();
-        if cross(p - l.corner, self.to - l.corner).abs() > EPS {
-            back.push(p);
-        }
-        let mut at = n;
-        while at != NONE {
-            let l = self.looks[at as usize];
-            if back.last() != Some(&l.corner) {
-                back.push(l.corner);
-            }
-            at = l.came;
-        }
-        // The last is where the way starts.
-        back.pop();
-        back.reverse();
-        back
     }
 }

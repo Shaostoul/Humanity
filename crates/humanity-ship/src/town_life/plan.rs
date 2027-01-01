@@ -14,6 +14,7 @@
 use super::ground::{flat, Ground, Spot};
 use super::people::{is_free, on_a_round, person, Person};
 use super::{mix, Dice, Errand, TownDay};
+use crate::crowd_nav::path::{worked, Ways};
 use glam::{Vec2, Vec3};
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::Arc;
@@ -28,6 +29,10 @@ pub const FASTEST: f64 = 120.0;
 const SHORTEST_STOP_S: f32 = 40.0;
 /// The share of a block one of the crew's rounds lasts: the rest is their break.
 const ROUND: f32 = 0.85;
+/// How many places a party looks at before they try it all over, by another door, up to four times. Giving up sooner was tried on
+/// 2027-01-01: with 5 after the first time the square held 4 people in a hundred fewer at 18:00 (82.3 on average and not 86.1, over
+/// four seeds), for a tenth less work.
+const PLACES: u32 = 14;
 /// How long somebody turns over as they stop and start, seconds each side.
 const TURN_S: f32 = 0.3;
 /// Two bodies this far apart in height never meet, metres.
@@ -163,6 +168,9 @@ pub struct Town {
     pub seed: u64,
     pub rhythm: Rhythm,
     groups: Vec<(f32, f32)>,
+    /// The ways to everywhere from each place somebody comes in at or goes out from: every visit begins and ends at one.
+    /// reuse: site: found with the town and as its ground was then; with the switch off every asking makes a new one.
+    doors: Vec<Ways>,
     /// How long one of each errand's people is on the square, seconds.
     lasts_s: Vec<f32>,
     /// reuse: site: the blocks worked out so far, which the one switch empties before every asking
@@ -173,7 +181,14 @@ pub struct Town {
 impl Town {
     pub fn new(day: Arc<TownDay>, ground: Arc<Ground>, seed: u64, rhythm: Rhythm) -> Town {
         let groups = day.groups();
-        let mut town = Town { day, ground, seed, rhythm, groups, lasts_s: Vec::new(), made_cache: BTreeMap::new() };
+        let mut ends: Vec<Vec2> = Vec::new();
+        for p in ground.ways.iter().flatten().flat_map(|w| [w.come.last(), w.go.first()]).flatten().map(|p| flat(*p)) {
+            if !ends.contains(&p) {
+                ends.push(p);
+            }
+        }
+        let doors = ends.into_iter().filter_map(|p| ground.ways_from(p)).collect();
+        let mut town = Town { day, ground, seed, rhythm, groups, doors, lasts_s: Vec::new(), made_cache: BTreeMap::new() };
         town.lasts_s = (0..town.day.errands.len()).map(|e| town.lasts(e)).collect();
         town
     }
@@ -233,6 +248,17 @@ impl Town {
         Some(made)
     }
 
+    /// The shortest walk from `a` to `b` (`Ground::walk`). Most begin or end at a door, whose ways are all known.
+    fn walk(&self, a: Vec2, b: Vec2) -> Option<Vec<Vec2>> {
+        if let Some(door) = self.doors.iter().find(|d| d.from == a) {
+            return self.ground.walk_by(door, b);
+        }
+        if let Some(door) = self.doors.iter().find(|d| d.from == b) {
+            return self.ground.walk_by(door, a).map(|p| p.into_iter().rev().collect());
+        }
+        self.ground.walk(a, b)
+    }
+
     /// Let go of the blocks long over at `t`.
     pub fn forget_before(&mut self, t: f64) {
         let n = block_of(t) - 8;
@@ -253,7 +279,7 @@ impl Town {
         let middle = Vec2::new((ground.square.min.0 + ground.square.max.0) * 0.5, (ground.square.min.1 + ground.square.max.1) * 0.5);
         let middle = ground.spots.iter().flatten().map(|s| s.at).min_by(|a, b| a.distance(middle).total_cmp(&b.distance(middle))).unwrap_or(middle);
         let walk = |points: &[Vec3]| ground.metres_on_the_square(points) / pace;
-        let between = |a: Vec2, b: Vec2| -> Vec<Vec3> { ground.walk(a, b).unwrap_or_default().into_iter().map(|p| Vec3::new(p.x, 0.0, p.y)).collect() };
+        let between = |a: Vec2, b: Vec2| -> Vec<Vec3> { self.walk(a, b).unwrap_or_default().into_iter().map(|p| Vec3::new(p.x, 0.0, p.y)).collect() };
         let way = |id: &str| self.day.ways_in.iter().position(|w| w.id == id).and_then(|i| ground.ways[i].as_ref());
         let stops = (errand.stops.0 + errand.stops.1) as f32 * 0.5;
         let (mut sum, mut weight) = (0.0, 0.0);
@@ -474,7 +500,9 @@ impl Book {
         let mine = Seg { who, a, b };
         let mut first: Option<Hit> = None;
         for c in Self::cells_of(&mine, self.apart) {
-            for i in self.cells.get(&c).into_iter().flatten() {
+            let near = self.cells.get(&c).map_or(&[][..], |n| n.as_slice());
+            worked(near.len());
+            for i in near {
                 let s = &self.segs[*i as usize];
                 if s.who == who {
                     continue;
@@ -662,7 +690,7 @@ impl Planner<'_> {
     /// has changed then.
     fn go_and_stop(&mut self, walkers: &mut Vec<Walker>, errand: &Errand, ask: &Ask, (come, start, pace, lane, stay): (&[Vec3], f32, f32, f32, f32), dice: &mut Dice) -> bool {
         let here = walkers[0].at().map(|k| flat(k.at)).or(come.last().map(|p| flat(*p)));
-        for _ in 0..14 {
+        for _ in 0..PLACES {
             let Some(goal) = self.a_place(errand, walkers.len(), ask.round.is_some(), dice) else { continue };
             // Not a place somebody will walk through meanwhile, as near as can be told before the walk.
             let about = start + here.map_or(0.0, |h| h.distance(goal.places[0].0)) / pace + 5.0;
@@ -771,7 +799,7 @@ impl Planner<'_> {
     /// do not walk in one another's steps.
     fn route(&self, a: Vec2, b: Vec2, lane: f32) -> Option<Vec<Vec2>> {
         let ground = &self.town.ground;
-        let corners = ground.walk(a, b)?;
+        let corners = self.town.walk(a, b)?;
         let mut line = vec![*corners.first()?];
         for ab in corners.windows(2) {
             let n = (ab[0].distance(ab[1]) / 3.0).ceil().max(1.0) as u32;

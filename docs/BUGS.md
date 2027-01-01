@@ -13591,3 +13591,19 @@ doors are. The station's glass head stands in the middle of the square.
 **Fixed:** whoever is near a door that stands on the square is in the list too (`Site::doors`, `by_a_door` in
 `src/engine/town_life.rs`). And a sliding door in a wall of glass is of that glass now, in a steel frame, not a plain steel slab
 (`PanelPlacement::glazed`). Tests: `whoever_comes_to_the_station_s_door_opens_it`, `a_sliding_door_in_a_wall_of_glass_is_of_glass`.
+
+## BUG-NEW-3: The town square stayed empty for 20 to 45 seconds after somebody came in (fixed 2027-01-01)
+
+**Seen:** the square is a newcomer's first sight of the ship, and there was nobody on it. The log of one visit: 2,186 visits planned in
+25 seconds, and the plan before it, for the hour the world had begun at, in as many again.
+
+**Why:** three things on top of each other. The thread that plans the people finished a plan nobody needed any more before it began the
+right one. Nobody was shown before the last of all three levels was planned. And since the search for a way finds the very shortest
+one (2026-12-24), ten thousand of them for one evening were five sixths of all the work.
+
+**Fixed:** a plan nobody needs is stopped (`TownLife::keep_at_it`), "A few" of this half hour are shown as soon as they are
+worked out and the others after them (`Town::in_turn`), and every way from a door is found at once (`Ways`, crowd_nav/path.rs). The first are
+there after 0.15 s where it was 0.94 s, everybody after 1.9 s where it was 13.2 s (on one of GitHub's machines). Giving up sooner on a visit that finds no
+place was tried too and left out: a tenth less work, and 4 people in a hundred fewer on the square. Tests: `a_plan_nobody_needs_is_stopped`,
+`the_first_people_show_before_the_others_are_worked_out`, `the_first_people_are_there_after_a_few_steps_of_work`,
+`the_ways_from_a_door_are_the_ways_asked_for_one_by_one`.

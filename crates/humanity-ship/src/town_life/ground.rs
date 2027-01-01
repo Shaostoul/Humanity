@@ -16,7 +16,7 @@
 //! where a game puts its ship.
 
 use super::{mix, Find, TownDay};
-use crate::crowd_nav::path::find_path;
+use crate::crowd_nav::path::{find_path, Ways};
 use crate::crowd_nav::{FloorRect, Footprint, NavInput, NavMesh, BODY_RADIUS_M};
 use crate::door_panels::{feet_reach_door, panel_placements};
 use crate::home_structure::Zone;
@@ -300,6 +300,18 @@ impl Ground {
         let on = |p: Vec2| self.mesh.nearest_walkable_in(p, 0.3, self.main);
         let mut path = find_path(&self.mesh, on(a)?, on(b)?)?;
         *path.first_mut()? = a;
+        *path.last_mut()? = b;
+        Some(path)
+    }
+
+    /// The walks from `a` to everywhere; None where a walk from it starts a little way off (`walk`).
+    pub fn ways_from(&self, a: Vec2) -> Option<Ways> {
+        (self.mesh.nearest_walkable_in(a, 0.3, self.main)? == a).then(|| Ways::from(&self.mesh, a))?
+    }
+
+    /// `walk` from where `ways` are from to `b`, which costs next to nothing.
+    pub fn walk_by(&self, ways: &Ways, b: Vec2) -> Option<Vec<Vec2>> {
+        let mut path = ways.to(&self.mesh, self.mesh.nearest_walkable_in(b, 0.3, self.main)?)?;
         *path.last_mut()? = b;
         Some(path)
     }
