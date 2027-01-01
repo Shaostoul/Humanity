@@ -84,13 +84,24 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         }
     });
+    // Under the row always as much room, whether one looks at another body or not: whoever flips between them has the sliders below stand still.
     let small = |words: String| RichText::new(words).size(theme.font_size_small).color(theme.text_muted());
-    if seen == own {
-        ui.label(small(tf("characters.figure_key", &[("key", &state.prefs.keybinds.key_words(GameAction::CompareBodies))])));
-        return;
-    }
-    ui.label(small(t("characters.figure_looking").to_string()));
-    if widgets::Button::secondary(t("characters.figure_keep")).hint("characters.figure_keep_hint").show(ui, theme) {
+    let (looking, wide) = (seen != own, ui.available_width());
+    let words = [t("characters.figure_looking").to_string(), tf("characters.figure_key", &[("key", &state.prefs.keybinds.key_words(GameAction::CompareBodies))])];
+    let tall = |w: &String| egui::WidgetText::from(small(w.clone())).into_galley(ui, Some(egui::TextWrapMode::Wrap), wide, egui::TextStyle::Body).size().y;
+    let tall = words.iter().map(tall).fold(0.0, f32::max);
+    ui.allocate_ui_with_layout(egui::vec2(wide, tall), egui::Layout::top_down(egui::Align::Min), |ui| {
+        ui.set_min_height(tall);
+        ui.add(egui::Label::new(small(words[usize::from(!looking)].clone())).wrap());
+    });
+    let keep = ui.scope(|ui| {
+        if !looking {
+            // (Neither painted nor pressable, and its room stays.)
+            ui.set_invisible();
+        }
+        widgets::Button::secondary(t("characters.figure_keep")).hint("characters.figure_keep_hint").show(ui, theme)
+    });
+    if looking && keep.inner {
         state.player.appearance.detail = with_figure(&state.player.appearance.detail, &seen);
         state.player.appearance_dirty = true;
     }
