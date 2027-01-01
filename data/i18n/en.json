@@ -5827,7 +5827,7 @@
       "ship_rank": "the ship's shared spaces are built by people this server has given that rank",
       "take_down_elsewhere": "this is someone else's plot, and you cannot take down what stands on it",
       "visitor": "you are a visitor here, and building is for people this server has verified",
-      "world_full": "the server already keeps as many pieces as it allows ({{n}})"
+      "world_full": "this server's computer has no room for more pieces"
     },
     "why_driving": "get out of the vehicle to place it",
     "why_not_first_person": "go to first person, on foot, to place it",

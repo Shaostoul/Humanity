@@ -1571,7 +1571,7 @@ everybody the list of who is in voice.
    hundred times that: more than the people's own movement. A channel for each place ([place channels](chat-channels.md)) is the answer; slow mode helps meanwhile.
 2. **Everybody in one square.** Each is sent all the others, so it grows with the square of the people. 32,010 in one place is not possible on any machine:
    each has to be sent the nearest and the rest less often, or not at all.
-3. **The pieces people build:** a ship holds 4,096 of them (`MAX_PIECES_PER_WORLD`), which is one for every eight homes.
+3. **The pieces people build:** a ship held 4,096 of them, which is one for every eight homes. Done: section 27.
 4. **Coming in.** The line lets some 16 people a second in, so a full ship takes 35 minutes to fill. Each is sent 150 KB to begin with.
 5. **The look ten times a second at who stands where, for an attack on the ship:** 1 ms with 3,200 people, so 10 with 32,010. Nobody waits for it but whoever wants
    the world alone.

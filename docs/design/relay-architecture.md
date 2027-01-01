@@ -269,7 +269,7 @@ of Rust must also pass `cargo check --features relay --no-default-features`
 
 | File | Format | Read | What it holds |
 |---|---|---|---|
-| `data/server-config.json` | JSON | once at start (restart to change) | `server_name`, `server_description`, `owner_key`, `memory_a_person_mb` and `memory_kept_free_mb` (how many can be connected: flood-defense.md section 24), `waiting_messages`, `waiting_mb` (default 256), `reconnect_grace_secs` (a dropped player keeps their place, default 90), `features` (3.2), `funding` |
+| `data/server-config.json` | JSON | once at start (restart to change) | `server_name`, `server_description`, `owner_key`, `memory_for_pieces_percent`, `memory_a_person_mb` and `memory_kept_free_mb` (how many can be connected: flood-defense.md section 24), `waiting_messages`, `waiting_mb` (default 256), `reconnect_grace_secs` (a dropped player keeps their place, default 90), `features` (3.2), `funding` |
 | `data/admin/actions.json` | JSON | compiled in (`include_str!`) | the admin action registry (section 4.2) |
 | `data/admin/ops_registry.json` | JSON | read by the apps | the Admin map: every owner task, in the app or not |
 | `data/server/default_channels.json` | JSON | compiled in | the channels every server makes (#global, #local, #announcements, #feedback) |

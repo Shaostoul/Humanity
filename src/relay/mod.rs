@@ -1274,6 +1274,7 @@ pub async fn run_relay() {
         let game_state = state.clone();
         tokio::spawn(async move {
             let mut interval = tokio::time::interval(tokio::time::Duration::from_secs(5));
+            let mut round = 0;
             loop {
                 interval.tick().await;
                 let world = game_state.game_world.read().await;
@@ -1287,7 +1288,8 @@ pub async fn run_relay() {
                         message: format!("__game__:{}", sync_msg),
                     });
                     // And each player's check of the building pieces in their view and of their ranks (shared_build.rs `send_checks`).
-                    crate::relay::handlers::shared_build::send_checks(&game_state).await;
+                    round += 1;
+                    crate::relay::handlers::shared_build::send_checks(&game_state, Some(round)).await;
                 }
             }
         });

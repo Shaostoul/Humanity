@@ -31,6 +31,7 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 89, `test-support` 19, `wasm` 5.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
 - **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, art, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 2,120, engine 1,291, systems 657, renderer 214, ship 175, net 128, relay 109, animation 49, base 22, terrain 21, first 7, art 1.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, art, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 2,117, engine 1,291, systems 657, renderer 214, ship 175, net 128, relay 107, animation 49, base 22, terrain 21, first 7, art 1.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 419 tests, and this runs exactly them, checked against every test's name:
 
@@ -59,6 +60,7 @@ just test-lib --crate humanity-core
 | `ecs::components::Transform` | 66 | engine 49, systems 14, gui 1, relay 1, ship 1 |
 
 And 489 more items, 2,311 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
+And 489 more items, 2,309 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
 <!-- end generated -->
 
 ## Rules

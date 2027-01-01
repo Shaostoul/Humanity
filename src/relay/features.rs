@@ -6020,7 +6020,7 @@ mod tests {
         let checks = |v: &Value| game_payload(v).filter(|g| g["type"] == "game_pieces_check");
         let none = serde_json::json!({ "can_edit_ship": false, "take_down_any": false });
 
-        crate::relay::handlers::shared_build::send_checks(&state).await;
+        crate::relay::handlers::shared_build::send_checks(&state, None).await;
         let c = next_frame_with(&mut ann, checks).await.expect("Ann's check");
         let near = frames_within(where_stands(&state, &ann_key).await, 250.0);
         assert!(near.contains("zone:commons") && near.contains(&second_frame), "the Commons and {second} are in view of r0-33-0's door: {near:?}");
@@ -6032,7 +6032,7 @@ mod tests {
         assert_eq!(b["ranks"], none);
 
         state.db.set_role(&ann_key, "shipwright").expect("the rank given");
-        crate::relay::handlers::shared_build::send_checks(&state).await;
+        crate::relay::handlers::shared_build::send_checks(&state, None).await;
         let c = next_frame_with(&mut ann, checks).await.expect("Ann's next check");
         let given = serde_json::json!({ "can_edit_ship": true, "take_down_any": false });
         assert_eq!(c["ranks"], given, "a rank given mid-session reaches the next check / left: {} / right: {given}", c["ranks"]);
@@ -6041,7 +6041,7 @@ mod tests {
         assert_eq!(answer(&mut ann, 2).await["type"], "game_built", "her wall in the Commons is kept");
 
         state.db.set_role(&ann_key, "verified").expect("the rank taken away");
-        crate::relay::handlers::shared_build::send_checks(&state).await;
+        crate::relay::handlers::shared_build::send_checks(&state, None).await;
         let c = next_frame_with(&mut ann, checks).await.expect("the check after");
         assert_eq!(c["ranks"], none, "taken away: {c}");
         assert_eq!(c["frames"]["zone:commons"], 1, "the Commons at its one change: {c}");

@@ -180,9 +180,10 @@ impl GameWorld {
 }
 
 /// `game_view_again {drawn}`: `who`'s connection missed messages, and these are the people and crew they draw. The next beat
-/// sends them what is not so.
+/// sends them what is not so, and their next check names the building pieces they should hold (shared_build.rs `send_checks`).
 pub fn view_again(state: &RelayState, who: &KeyId, asked: &serde_json::Value) {
     let (Some(drawn), Some(w)) = (asked["drawn"].as_array(), state.game_world.crowd.walker(who)) else { return };
+    w.now().missed = true;
     w.draws(drawn.iter().take(DRAWN_MOST).filter_map(|id| id.as_u64()), AGAIN_AFTER);
 }
 

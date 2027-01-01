@@ -17,11 +17,12 @@ the relay rather than on top of it.
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "native"`: `net/`
 - **Size:** 44,971 lines in 85 files, 7,814 of them in 27 test files.
+- **Size:** 44,998 lines in 85 files, 7,845 of them in 27 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 59.
 - **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 128, protocol 85.
 - **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 714, engine 98, base 12.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 432 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
+- **Its lib tests:** 433 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
 ```
 just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gui::pages::settings::recovery_net::

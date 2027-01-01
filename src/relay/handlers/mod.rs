@@ -85,6 +85,7 @@ pub mod reach;
 pub mod reports;
 pub mod server_settings_update;
 pub mod shared_build;
+mod standing_pieces;
 /// What has failed in the ship's air, kept and told to every game (2026-12-22).
 pub mod ship_air_events;
 pub mod ship_stores;

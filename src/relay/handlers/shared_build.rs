@@ -52,8 +52,9 @@
 //! WHAT A GAME MISSED (the review of increment 5, findings 1, 2 and 5). A socket that falls
 //! behind that queue skips what it missed and stays open (post.rs), so a game
 //! can lose any of these messages without a word. Every 5 s, with the `game_time_sync`, each
-//! player is sent a check ([`send_checks`], `game_pieces_check`): each frame in their view that was ever built in, with
-//! its `seq`, and their ranks as they stand now. Their game asks again for the list of any frame
+//! player is sent a check ([`send_checks`], `game_pieces_check`): their ranks as they stand now, and once a minute, or at once
+//! when their game said that it missed something (`game_view_again`), each frame in their view that was ever built in, with
+//! its `seq`. Their game asks again for the list of any frame
 //! it holds at another `seq`, or does not hold, and forgets one the check does not name. A list
 //! asked for (`game_pieces_request`) comes even for a frame out of the asker's view, followed by a
 //! `game_view` that says it is gone, so a game can settle a build or take-down whose answer it lost
@@ -72,6 +73,7 @@
 
 use super::game_interest::{send_all, send_to};
 use super::game_state::{plot_owner_id, GameEntity, GameWorld};
+use super::standing_pieces::StandingPieces;
 use humanity_core::ecs::components::Transform;
 use humanity_protocol::pq_crypto::{verify_plot_permit, PlotPermitError};
 use crate::relay::relay::RelayState;
@@ -106,8 +108,9 @@ pub struct PieceBook {
     frames: BuildFrames,
     /// What a piece may be: data/blueprints/basic.ron (the file on disk, else the copy built in).
     blueprints: BlueprintRegistry,
-    /// The pieces, by frame and then by number.
-    by_frame: BTreeMap<String, FrameBook>,
+    standing: StandingPieces,
+    /// The most this server's computer has room for (`connections::Rules::pieces`): `world_full` from there on.
+    most: usize,
     /// Each frame's count of changes, by its place in `frames`: up by one for every piece built or taken down in it since the relay started.
     /// (Beside the pieces, not with them: a check looks at it for each of some 650 frames in each person's view.)
     seqs: Vec<u64>,
@@ -115,12 +118,6 @@ pub struct PieceBook {
     /// view. Made on their join ([`on_join`]), forgotten when they leave
     /// (`GameWorld::despawn_player`).
     views: HashMap<u64, Viewer>,
-}
-
-/// One frame's pieces.
-#[derive(Default)]
-struct FrameBook {
-    pieces: BTreeMap<u64, StoredPiece>,
 }
 
 /// One player, as building news is sent to them.
@@ -152,7 +149,8 @@ impl Default for PieceBook {
         PieceBook {
             frames: BuildFrames::default(),
             blueprints: BlueprintRegistry::new(),
-            by_frame: BTreeMap::new(),
+            standing: StandingPieces::default(),
+            most: usize::MAX,
             seqs: Vec::new(),
             views: HashMap::new(),
         }
@@ -173,14 +171,14 @@ impl PieceBook {
         self.views.remove(&entity);
     }
 
-    /// Piece `piece_id`, wherever it stands.
-    fn piece(&self, piece_id: u64) -> Option<&StoredPiece> {
-        self.by_frame.values().find_map(|f| f.pieces.get(&piece_id))
+    /// How many pieces there is room for, those that stand included.
+    pub fn room_for(&mut self, most: usize) {
+        self.most = most;
     }
 
     /// The pieces kept in `frame`, by number.
     pub fn pieces_in(&self, frame: &str) -> Vec<&StoredPiece> {
-        self.by_frame.get(frame).map(|f| f.pieces.values().collect()).unwrap_or_default()
+        self.standing.in_frame(frame).collect()
     }
 
     /// The names of those of `frames` that players are told of at all: somebody has built in them, whether or not anything stands there now.
@@ -204,16 +202,6 @@ impl PieceBook {
     /// `frame`'s count of changes since the relay started, which counts the pieces it found there as the first.
     pub fn seq_of(&self, frame: &str) -> u64 {
         self.frames.index_of(frame).map_or(0, |i| self.seqs[i])
-    }
-
-    /// How many pieces `owner_did` keeps on this ship.
-    fn count_of(&self, owner_did: &str) -> usize {
-        self.by_frame.values().map(|f| f.pieces.values().filter(|p| p.owner_did == owner_did).count()).sum()
-    }
-
-    /// How many pieces this ship holds.
-    fn count_all(&self) -> usize {
-        self.by_frame.values().map(|f| f.pieces.len()).sum()
     }
 
     /// The name a refusal gives a piece of blueprint `id`: its own ("Wood Wall"), or "piece".
@@ -316,10 +304,10 @@ pub fn load_pieces(world: &mut GameWorld, db: &Storage) {
         if let Some(i) = book.frames.index_of(&p.frame) {
             book.seqs[i] = 1;
         }
-        book.by_frame.entry(p.frame.clone()).or_default().pieces.insert(p.piece_id, p);
+        book.standing.stand(p);
         kept += 1;
     }
-    tracing::info!("Game: ship {ship} keeps {kept} building piece(s) in its shared world ({left_out} left out)");
+    tracing::info!("Game: ship {ship} keeps {kept} building piece(s) in its shared world ({left_out} left out), with room for {}", book.most);
 }
 
 // ── Who is asking ─────────────────────────────────────────────────────────
@@ -541,18 +529,17 @@ pub fn judge_build(world: &GameWorld, db: &Storage, who: &Asker, ask: &BuildAsk,
     }
     let exact = shared::pose_in_frame(bp, frame, &ask.local).map_err(refused)?;
     may_build(db, &world.ship_plots.ship_id, frame, who, ask.permit.as_ref(), now_s).map_err(refused)?;
-    let here = book.by_frame.get(&frame.id);
-    if here.is_some_and(|f| f.pieces.values().any(|p| shared::same_box(&local_pose(p), &exact))) {
+    if book.standing.in_frame(&frame.id).any(|p| shared::same_box(&local_pose(p), &exact)) {
         return Err(refused(Refusal::new(Reason::Occupied, format!("a piece with that box stands on {} already", frame.id))));
     }
-    if here.map_or(0, |f| f.pieces.len()) >= shared::MAX_PIECES_PER_FRAME {
+    if book.standing.how_many_in(&frame.id) >= shared::MAX_PIECES_PER_FRAME {
         return Err(refused(Refusal::new(Reason::FrameFull, format!("{} holds {} pieces", frame.id, shared::MAX_PIECES_PER_FRAME))));
     }
-    if book.count_of(&who.did) >= shared::MAX_PIECES_PER_OWNER {
+    if book.standing.how_many_of(&who.did) >= shared::MAX_PIECES_PER_OWNER {
         return Err(refused(Refusal::new(Reason::OwnerFull, format!("the builder keeps {} pieces", shared::MAX_PIECES_PER_OWNER))));
     }
-    if book.count_all() >= shared::MAX_PIECES_PER_WORLD {
-        return Err(refused(Refusal::new(Reason::WorldFull, format!("the ship holds {} pieces", shared::MAX_PIECES_PER_WORLD))));
+    if book.standing.len() >= book.most {
+        return Err(refused(Refusal::new(Reason::WorldFull, format!("the ship holds {} pieces, as many as this computer has room for", book.most))));
     }
     Ok(Accepted {
         piece: NewPiece {
@@ -577,7 +564,7 @@ pub fn keep(world: &mut GameWorld, db: &Storage, a: Accepted) -> Result<(StoredP
         .insert_world_piece(&a.piece)
         .map_err(|e| Refused::of(&a.name, Refusal::new(Reason::StorageError, format!("the piece was not written: {e}"))))?;
     let kept = a.piece.kept_as(id);
-    world.pieces.by_frame.entry(kept.frame.clone()).or_default().pieces.insert(id, kept.clone());
+    world.pieces.standing.stand(kept.clone());
     let seq = world.pieces.changed(&kept.frame, 1);
     Ok((kept, seq))
 }
@@ -586,7 +573,7 @@ pub fn keep(world: &mut GameWorld, db: &Storage, a: Accepted) -> Result<(StoredP
 /// down ([`may_remove`]). Ok holds the piece as kept.
 pub fn judge_unbuild(world: &GameWorld, db: &Storage, who: &Asker, piece_id: u64, permit: Option<&Permit>, now_s: u64) -> Result<StoredPiece, Refused> {
     let book = &world.pieces;
-    let Some(piece) = book.piece(piece_id) else {
+    let Some(piece) = book.standing.get(piece_id) else {
         return Err(Refused::of("piece", Refusal::new(Reason::NoSuchPiece, format!("no piece {piece_id} on this ship"))));
     };
     let name = book.name_of(&piece.blueprint_id);
@@ -610,7 +597,7 @@ pub fn take_down(world: &mut GameWorld, db: &Storage, piece: &StoredPiece) -> Re
                 // down here too, so every game agrees with the database.
                 tracing::warn!("Game: piece {} on {} had no row left; taken down all the same", piece.piece_id, piece.frame);
             }
-            world.pieces.by_frame.entry(piece.frame.clone()).or_default().pieces.remove(&piece.piece_id);
+            world.pieces.standing.take(piece.piece_id);
             Ok(world.pieces.changed(&piece.frame, 1))
         }
     }
@@ -711,18 +698,22 @@ fn resend_frame(state: &RelayState, book: &PieceBook, frame: &str) {
     send_all(state, book.viewers(frame).flat_map(list).collect());
 }
 
+/// Each player's check names the frames in their view this often, in checks: once a minute, a twelfth of the people at each. (At each
+/// check, with something standing on every plot of a full ring, it was 13 kilobytes to everybody every five seconds.)
+const FRAMES_EVERY: u64 = 12;
+
 /// How many people are sent their check while the world waits once.
 const CHECKS_AT_ONCE: usize = 64;
 
 /// The check of each of `people`, by their number in the world (`game_pieces_check`; the review of increment 5, findings 1 and 5), as (to,
-/// message): every frame in their view that somebody has built in, with its `seq`, and their ranks as read just now
-/// ([`ranks_of`]). Whoever left since has none.
-pub fn check_messages(book: &PieceBook, people: &[(u64, Ranks)]) -> Vec<(HashSet<String>, serde_json::Value)> {
+/// message): their ranks as read just now ([`ranks_of`]) and, for whoever is down as true, every frame in their view that somebody has
+/// built in, with its `seq`. Whoever left since has none.
+pub fn check_messages(book: &PieceBook, people: &[(u64, Ranks, bool)]) -> Vec<(HashSet<String>, serde_json::Value)> {
     people
         .iter()
-        .filter_map(|&(id, ranks)| {
+        .filter_map(|&(id, ranks, frames)| {
             let v = book.views.get(&id)?;
-            let frames = book.spoken_of(&v.frames).map(|(f, seq)| (f.clone(), seq)).collect();
+            let frames = frames.then(|| book.spoken_of(&v.frames).map(|(f, seq)| (f.clone(), seq)).collect());
             Some((HashSet::from([v.key.clone()]), wire(&FromRelay::Check { frames, ranks })))
         })
         .collect()
@@ -737,12 +728,19 @@ pub fn check_messages(book: &PieceBook, people: &[(u64, Ranks)]) -> Vec<(HashSet
 /// under a read lock too, so its parts can straddle a check; the game leaves a list still
 /// arriving at the check's `seq` to its parts.)
 ///
+/// `round` counts the checks since the relay started, which decides whose check names the frames this time ([`FRAMES_EVERY`]); None: all.
+///
 /// [`CHECKS_AT_ONCE`] people at a time (2027-01-01): each check has to be in order with that person's news only, and whoever wants to join or
 /// to build waits for these few and not for everybody's, an eighth of a second with 3,200 people aboard.
-pub async fn send_checks(state: &Arc<RelayState>) {
-    let keys: Vec<(u64, String)> = state.game_world.read().await.pieces.views.iter().map(|(id, v)| (*id, v.key.clone())).collect();
-    for some in keys.chunks(CHECKS_AT_ONCE) {
-        let people: Vec<(u64, Ranks)> = some.iter().map(|(id, key)| (*id, ranks_of(state, key))).collect();
+pub async fn send_checks(state: &Arc<RelayState>, round: Option<u64>) {
+    let all: Vec<(u64, String, bool)> = {
+        let world = state.game_world.read().await;
+        let due = |id: u64| round.is_none_or(|n| (id + n) % FRAMES_EVERY == 0);
+        let missed = |id: u64| world.walkers.get(&id).is_some_and(|w| std::mem::take(&mut w.now().missed));
+        world.pieces.views.iter().map(|(id, v)| (*id, v.key.clone(), missed(*id) || due(*id))).collect()
+    };
+    for some in all.chunks(CHECKS_AT_ONCE) {
+        let people: Vec<(u64, Ranks, bool)> = some.iter().map(|(id, key, frames)| (*id, ranks_of(state, key), *frames)).collect();
         let world = state.game_world.read().await;
         send_all(state, check_messages(&world.pieces, &people));
     }
@@ -799,12 +797,12 @@ pub fn take_down_frame(state: &RelayState, world: &mut GameWorld, db: &Storage, 
 /// The relay's copies of every piece in `frame` go, their rows being gone or packed (homes_away.rs): the frame's count
 /// of changes moves on by one for each piece, and every player with it in view is sent its new, empty list.
 pub fn forget_frame(state: &RelayState, world: &mut GameWorld, frame: &str) {
-    let Some(f) = world.pieces.by_frame.get_mut(frame) else { return };
-    let had = f.pieces.len() as u64;
-    f.pieces.clear();
-    world.pieces.changed(frame, had);
-    if had > 0 {
-        resend_frame(state, &world.pieces, frame);
+    let book = &mut world.pieces;
+    let there: Vec<u64> = book.standing.in_frame(frame).map(|p| p.piece_id).collect();
+    there.iter().for_each(|id| drop(book.standing.take(*id)));
+    if !there.is_empty() {
+        book.changed(frame, there.len() as u64);
+        resend_frame(state, book, frame);
     }
 }
 
@@ -812,10 +810,9 @@ pub fn forget_frame(state: &RelayState, world: &mut GameWorld, frame: &str) {
 /// frame in view hears so, and `key` too.
 pub fn things_gone(state: &RelayState, world: &mut GameWorld, key: &str, packed: &[StoredPiece]) {
     for piece in packed {
-        let Some(f) = world.pieces.by_frame.get_mut(&piece.frame) else { continue };
-        if f.pieces.remove(&piece.piece_id).is_some() {
-            let seq = world.pieces.changed(&piece.frame, 1);
-            send_all(state, unbuilt_messages(&world.pieces, key, None, piece, seq));
+        if let Some(stood) = world.pieces.standing.take(piece.piece_id) {
+            let seq = world.pieces.changed(&stood.frame, 1);
+            send_all(state, unbuilt_messages(&world.pieces, key, None, &stood, seq));
         }
     }
 }
@@ -861,8 +858,8 @@ pub fn that_fit(world: &GameWorld, frame: &str, pieces: &[StoredPiece]) -> Vec<S
         let exact = shared::pose_in_frame(blueprint, place, &with_the_home(place, p)).ok()?;
         Some((standing_at(p, frame, &exact), exact))
     };
-    let mut standing: Vec<Transform> = book.by_frame.get(frame).into_iter().flat_map(|f| f.pieces.values()).map(local_pose).collect();
-    let room = shared::MAX_PIECES_PER_WORLD.saturating_sub(book.count_all()).min(shared::MAX_PIECES_PER_FRAME.saturating_sub(standing.len()));
+    let mut standing: Vec<Transform> = book.standing.in_frame(frame).map(local_pose).collect();
+    let room = book.most.saturating_sub(book.standing.len()).min(shared::MAX_PIECES_PER_FRAME.saturating_sub(standing.len()));
     let mut fit = Vec::new();
     for (piece, pose) in pieces.iter().filter_map(moved) {
         if fit.len() < room && !standing.iter().any(|s| shared::same_box(s, &pose)) {
@@ -879,9 +876,8 @@ pub fn put_up(state: &RelayState, world: &mut GameWorld, frame: &str, pieces: Ve
     if pieces.is_empty() {
         return;
     }
-    let f = world.pieces.by_frame.entry(frame.to_string()).or_default();
     let more = pieces.len() as u64;
-    f.pieces.extend(pieces.into_iter().map(|p| (p.piece_id, p)));
+    pieces.into_iter().for_each(|p| world.pieces.standing.stand(p));
     world.pieces.changed(frame, more);
     resend_frame(state, &world.pieces, frame);
 }
@@ -895,8 +891,7 @@ pub fn take_down_plot(state: &RelayState, world: &mut GameWorld, db: &Storage, p
 /// (`Storage::move_plot`): so do the relay's copies, and every player with either in view is sent its new list.
 pub fn pieces_moved(state: &RelayState, world: &mut GameWorld, from: &str, to: &str, mut pieces: Vec<StoredPiece>) {
     // A piece of no blueprint any more is in no view, there or here.
-    let had = world.pieces.by_frame.get(from);
-    pieces.retain(|p| had.is_some_and(|f| f.pieces.contains_key(&p.piece_id)));
+    pieces.retain(|p| world.pieces.standing.get(p.piece_id).is_some_and(|stood| stood.frame == from));
     forget_frame(state, world, from);
     put_up(state, world, to, pieces);
 }
@@ -910,13 +905,10 @@ pub fn pieces_moved(state: &RelayState, world: &mut GameWorld, from: &str, to: &
 pub fn erase_account(state: &RelayState, world: &mut GameWorld, db: &Storage, key: &str, freed_plot: Option<&str>) -> usize {
     let on_plot = freed_plot.map_or(0, |plot| take_down_plot(state, world, db, plot));
     let did = plot_owner_id(key);
-    let mut changed = Vec::new();
-    for (frame, f) in world.pieces.by_frame.iter_mut() {
-        let before = f.pieces.len();
-        f.pieces.retain(|_, p| p.owner_did != did);
-        let gone = (before - f.pieces.len()) as u64;
-        if gone > 0 {
-            changed.push((frame.clone(), gone));
+    let mut changed: BTreeMap<String, u64> = BTreeMap::new();
+    for id in world.pieces.standing.of(&did) {
+        if let Some(piece) = world.pieces.standing.take(id) {
+            *changed.entry(piece.frame).or_default() += 1;
         }
     }
     for (frame, gone) in &changed {
