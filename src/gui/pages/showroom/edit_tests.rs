@@ -109,6 +109,22 @@ fn a_corner_opens_and_shuts_its_panel() {
     assert_eq!(open(&gs), ["", "clothes"], "a wardrobe opens the clothes");
 }
 
+/// THE NAME'S BOX IS AS WIDE AS IT IS MEANT TO BE (its first picture, 2026-12-31, had room for two letters), and stands in the
+/// middle at the top.
+#[test]
+fn the_name_has_its_box() {
+    for (w, h) in [(1024.0, 576.0), (2048.0, 1152.0)] {
+        let (ctx, theme, mut gs) = editor(w, h);
+        gs.player.character_name = "Wanderer of the ring".into();
+        picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+        let out = picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+        let (word, name) = (at(&out, t("characters.name")), at(&out, "Wanderer of the ring"));
+        assert!(name.left() > word.right() && (word.left() + name.left() + NAME_WIDTH - w).abs() < 24.0, "{w} x {h}: {word:?}, {name:?}");
+        let clip = out.shapes.iter().filter(|s| matches!(&s.shape, egui::Shape::Text(x) if x.galley.text() == "Wanderer of the ring")).map(|s| s.clip_rect.width()).fold(0.0, f32::max);
+        assert!(clip >= 0.8 * NAME_WIDTH, "{w} x {h}: the box shows {clip} points of it");
+    }
+}
+
 /// UNDO takes back one change at a time, and a slider's whole pull is one.
 #[test]
 fn undo_takes_back_a_whole_pull() {

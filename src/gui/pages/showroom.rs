@@ -1255,7 +1255,7 @@ fn draw_wearables(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, kinds:
 /// values go into `appearance.detail` by slider id (and to everyone you meet in your look, when Done
 /// is pressed); each group has its own reset, and one resets them all. `of`: the groups shown, by id.
 fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, of: impl Fn(&str) -> bool) {
-    use humanity_core::i18n::{t_dyn, t_marked};
+    use humanity_core::i18n::t_dyn;
     let all = match state.player.characters.detail_sliders.get(&state.player.appearance.body_type).or_else(|| state.player.characters.detail_sliders.values().next()) {
         Some(b) if !b.is_empty() => b.clone(),
         _ => return,
@@ -1270,8 +1270,7 @@ fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, of: impl
     // One group by itself stands open, its own name over it.
     let alone = blocks.len() == 1;
     if !alone {
-        rows::section(ui, theme, t("characters.detail"));
-        widgets::glossary_words(ui, theme, t_marked("characters.detail_note"), theme.font_size_small, theme.text_muted());
+        rows::section(ui, theme, t("characters.detail")).hint("characters.detail_note");
     }
     for block in &blocks {
         let hint_key = format!("characters.detail_group_{}_hint", block.group);

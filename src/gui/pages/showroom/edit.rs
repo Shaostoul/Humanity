@@ -106,7 +106,8 @@ pub struct EditLook {
 
 impl EditLook {
     /// Opened anew: nothing to undo, and open on what it was opened for: the clothes at a wardrobe (mode 2), else the first.
-    fn begin(&mut self, plan: &Plan, mode: u8, pass: u64) {
+    /// Whether it was open already.
+    fn begin(&mut self, plan: &Plan, mode: u8, pass: u64) -> bool {
         let again = self.drawn != 0 && (self.drawn..=self.drawn + 1).contains(&pass);
         if !again {
             (self.now, self.past) = (None, Vec::new());
@@ -119,6 +120,7 @@ impl EditLook {
             }
         }
         (self.mode, self.drawn) = (mode, pass);
+        again
     }
 
     /// `c`'s corner was pressed: its panel opens in place of the one on its side, or closes. `both`: the window has room for a
@@ -182,7 +184,11 @@ pub(super) fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     let plan = plan.as_deref().unwrap_or(&none);
     let screen = ctx.content_rect();
     let (wide, both) = panels(screen.width());
-    state.build.edit_look.begin(plan, state.build.showroom_mode, ctx.cumulative_pass_nr());
+    let pass = ctx.cumulative_pass_nr();
+    let again = state.build.edit_look.begin(plan, state.build.showroom_mode, pass);
+    // The wall of people keeps its order, and who was picked on it, while the page is open, its corner or not (faces.rs).
+    let wall = &mut state.player.characters.wall;
+    wall.drawn = if again && wall.drawn != 0 { pass } else { 0 };
     let sides = [0, 1].map(|side| state.build.edit_look.shown(plan, side, both));
 
     // The corners: each one's words and shades, and the panel it has open.
@@ -259,6 +265,10 @@ pub(super) fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
         if let Some((appearance, outfit)) = state.build.edit_look.undo() {
             (state.player.appearance, state.player.outfit) = (appearance, outfit);
             (state.player.appearance_dirty, state.player.outfit_dirty) = (true, true);
+            // Whoever was picked on the wall is not what they look like any more.
+            let wall = &mut state.player.characters.wall;
+            wall.picked.clear();
+            wall.before = None;
         }
     }
     let look = (state.player.appearance.clone(), state.player.outfit.clone());
@@ -296,7 +306,7 @@ fn strip(ctx: &Context, theme: &Theme, top: bool, ends: [f32; 2], add: impl FnOn
                 (false, true) => all.with_min_y(all.bottom() - bar),
                 (false, false) => all.with_max_y(all.top() + bar),
             };
-            let at = Rect::from_center_size(row.center(), Vec2::new(need.min(row.width()), bar));
+            let at = row.with_min_x((row.center().x - 0.5 * need).max(row.left()));
             let plate = Frame::NONE.fill(theme.bg_panel()).corner_radius(theme.border_radius).inner_margin(Margin::symmetric(theme.spacing_sm as i8, 0));
             let layout = Layout::left_to_right(egui::Align::Center);
             let got = ui.scope_builder(UiBuilder::new().max_rect(at).layout(layout), |ui| plate.show(ui, add).response.rect.width()).inner.ceil();
