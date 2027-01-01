@@ -2530,33 +2530,19 @@ fn put_on_plates(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton
     }
 }
 
-/// A top over a skirt, metres: what lay between the first two of these off it (below 0: under it) comes to lie between the last two, in
-/// the same order, so that a pocket stays outside the coat it is sewn on. Past the skirt's ends that fades out over the third.
-const OVER_SKIRT_M: ([f32; 2], [f32; 2], f32) = ([-0.020, 0.012], [0.004, 0.012], 0.04);
-
-/// WHAT IS WORN ABOVE LIES OVER A SKIRT (tag `skirt`): that stands off the hips further than trousers do, and came through the hem of
-/// a sweater and the back of a lab coat (measured 2026-12-31: by up to 13 mm).
+/// WHAT IS WORN ABOVE LIES OVER A SKIRT (tag `skirt`), which gives way where the top has no room for it (`over_skirt`). Not what is worn
+/// under it: boots and socks end below its band, swimwear is `skin_tight`.
 fn over_a_skirt(look: &LookLibrary, garments: &[usize], placed: &mut [Vec<[f32; 3]>]) {
     let clothes = |i: usize| garments.get(i).and_then(|&g| look.garments.get(g)).filter(|g| g.def.kind == GarmentKind::Clothes);
-    let Some((si, skirt)) = (0..placed.len()).find_map(|i| clothes(i).filter(|g| g.def.tags.iter().any(|t| t == "skirt")).map(|g| (i, g))) else { return };
-    let at: Vec<Vec3> = placed[si].iter().map(|&p| Vec3::from(p)).collect();
-    let middle = at.iter().sum::<Vec3>() / at.len().max(1) as f32;
-    let out = outward(&at, &skirt.cloth());
-    // (Its outside: not what is turned in at the band and the hem.)
-    let outside = (0..at.len()).filter(|&i| out[i].dot((at[i] - middle) * Vec3::new(1.0, 0.0, 1.0)) > 0.0);
-    let skirt = crate::hair::Under::new(outside.map(|i| (at[i], out[i].normalize_or_zero())).collect());
-    let (low, top) = at.iter().fold((f32::MAX, f32::MIN), |(l, t), p| (l.min(p.y), t.max(p.y)));
-    let ([from, to], [least, most], fades) = OVER_SKIRT_M;
-    for (_, points) in placed.iter_mut().enumerate().filter(|(i, _)| *i != si && clothes(*i).is_some()) {
-        for p in points {
-            let was = Vec3::from(*p);
-            let beside = 1.0 - ((was.y - top).max(low - was.y) / fades).clamp(0.0, 1.0);
-            if let Some((high, faces)) = skirt.below(was).filter(|x| x.0 < to && beside > 0.0) {
-                let lies = least + (most - least) * ((high - from) / (to - from)).clamp(0.0, 1.0);
-                *p = (was + faces * (lies - high) * beside).to_array();
-            }
-        }
-    }
+    let tagged = |g: &Garment, tag: &str| g.def.tags.iter().any(|t| t == tag);
+    let Some(si) = (0..placed.len()).find(|&i| clothes(i).is_some_and(|g| tagged(g, "skirt"))) else { return };
+    let high = |points: &[[f32; 3]]| points.iter().map(|p| p[1]).fold(f32::MIN, f32::max);
+    let mut skirt = std::mem::take(&mut placed[si]);
+    let band = high(&skirt);
+    let over: Vec<(usize, Vec<[u32; 3]>)> = (0..placed.len()).filter_map(|i| clothes(i).filter(|g| i != si && !tagged(g, "skin_tight") && high(&placed[i]) > band).map(|g| (i, g.cloth()))).collect();
+    let mut tops: Vec<(&mut Vec<[f32; 3]>, &[[u32; 3]])> = placed.iter_mut().enumerate().filter_map(|(i, points)| over.iter().find(|o| o.0 == i).map(|o| (points, o.1.as_slice()))).collect();
+    crate::over_skirt::share(&mut skirt, &mut tops);
+    placed[si] = skirt;
 }
 
 /// Which joints are an arm's, from the upper arm on.
