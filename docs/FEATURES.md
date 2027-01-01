@@ -7174,6 +7174,9 @@ gloves" for the hands (every finger on its own, white plates on the back of the 
 wrist) and "Suit boots" for the feet (white toe, heel and instep, a real sole, a ring above the ankle), in the helmet's paint and the
 suit's own colour; no skin is drawn in them. In the wardrobe under Whole sets, "Sealed suit" puts on helmet, gloves and boots and takes
 off top and trousers. Data: `data/characters/gloves_boots.ron`, `data/cosmetics/sets.csv`; made by `scripts/gen-gloves-boots.js`.
+An adult with everything off wears swimwear of real cloth, in any color they like (2027-01-01, `swim_color`; before, the skin itself was
+colored as a shirt and trousers). "Show the bare form" shows the body alone as a sculptor's study, smooth, in one clay color, for an adult only,
+and beside it the figure stands, walks or sits on the spot (src/gui/pages/showroom/figures.rs, `Study`; not seen in the game yet).
 
 **The space suit everybody wears (2026-12-24; `docs/design/bodies-from-bones.md`)**: a skin-tight suit of cloth, always on under
 the clothes and in the colours of the person's own, so nobody is ever drawn bare; it follows every body and slider, and spans

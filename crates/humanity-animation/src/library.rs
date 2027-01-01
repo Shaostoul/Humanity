@@ -59,6 +59,10 @@ pub enum Fallback {
     Rgb(f32, f32, f32),
 }
 
+fn clay() -> [f32; 3] {
+    [0.40, 0.33, 0.28]
+}
+
 fn default_eyes() -> [f32; 3] {
     [0.114, 0.195, 0.238]
 }
@@ -160,6 +164,11 @@ pub struct DressChoice {
     pub outfit: BTreeMap<String, String>,
     /// Do they look like an adult (`humanity_core::player_look::grown_up`)? Nobody else is seen in less than the space suit.
     pub grown_up: bool,
+    /// The colour of their swimwear; None: as it is for whoever has not chosen.
+    pub swim: Option<[f32; 3]>,
+    /// The bare form, as a sculptor's study in clay: nothing on, no hair, and one colour all over (Edit look's "Show the bare form"). An
+    /// adult's alone: on anybody else it changes nothing.
+    pub clay: bool,
 }
 
 /// The id a choice says wears nothing.
@@ -216,6 +225,9 @@ pub struct CharactersDef {
     /// Frames a second clips are baked at.
     pub clip_fps: f32,
     pub tiers: Tiers,
+    /// The colour of the clay the bare form is shown in, linear.
+    #[serde(default = "clay")]
+    pub clay: [f32; 3],
     /// Defaults by wearer kind ("player", "crew").
     pub wearers: BTreeMap<String, Wearer>,
     /// Colors that living people have, linear, to click in Edit look beside the free picker: of "skin", "hair" and "eyes".
@@ -981,7 +993,7 @@ impl CharacterLibrary {
     /// it). The space suit first, under everything, on everybody who did not take it off; then the outfit's slots in order, then hair,
     /// brows and lashes.
     pub fn dress_for(&self, body: usize, wearer: &str, seed: u64, choice: &DressChoice, model_of: &dyn Fn(&str) -> Option<Option<String>>) -> Vec<usize> {
-        let Some(look) = self.look.as_ref() else { return Vec::new() };
+        let Some(look) = self.look.as_ref().filter(|_| !(choice.clay && choice.grown_up)) else { return Vec::new() };
         let choice_id = self.bodies.get(body).map_or("", |b| b.choice.as_str());
         let empty = DressDef::default();
         let def = self.wearer(wearer).and_then(|w| w.dress.get(choice_id)).unwrap_or(&empty);
@@ -993,8 +1005,7 @@ impl CharacterLibrary {
             Some(list[k].clone())
         };
         // THE SUIT COMES OFF TOO (operator, 2026-12-29: "Can we disable clothes just so we can find out if the deformation
-        // effect is still there"): with nothing over it the body's own regions are colored as a shirt and trousers, so its
-        // shape is seen with no cloth on it, and with clothes over it the arms and the legs are skin.
+        // effect is still there"): with nothing over it one wears swimwear (below), and with clothes over it the arms and the legs are skin.
         let off = choice.grown_up && choice.outfit.get(humanity_core::cosmetics::UNDERSUIT).is_some_and(|id| id == WEAR_NONE);
         let mut out = if off { Vec::new() } else { vec![look.suit.1] };
         let mut push = |id: Option<String>| {
@@ -1065,6 +1076,13 @@ impl CharacterLibrary {
         let chosen = out.len();
         out.retain(|&g| !look.garments[g].skin_tight());
         let refused = out.len() < chosen;
+        // WITH NOTHING ON ONE WEARS SWIMWEAR, of real cloth (operator, 2026-12-29: "A swim suit is acceptable attire. If we see the skin and it
+        // looks right then we know anything we put on top should look right too"). Until 2027-01-01 the body's own regions were coloured as a
+        // shirt and trousers then, which looked like a ragged shirt without thickness.
+        if off && !refused && !out.iter().any(|&g| clothes(g)) {
+            out.insert(0, (0..look.garments.len()).find(|&g| swims(g)).unwrap_or(look.suit.1));
+            return out;
+        }
         // Never barer than in a swimsuit: clothes that leave the chest or the hips open go over the suit all the same.
         if off && (refused || out.iter().any(|&g| clothes(g))) && !["torso", "hips"].iter().all(|r| out.iter().any(|&g| clothes(g) && covers(g, r))) {
             out.insert(0, look.suit.1);
@@ -1075,7 +1093,7 @@ impl CharacterLibrary {
     /// The plates on their suit's mounts (indices into `look.layers`): what their look names for a mount's
     /// place in the wardrobe, when it is one that goes there. `model_of` as in `dress_for`.
     pub fn plates_for(&self, choice: &DressChoice, model_of: &dyn Fn(&str) -> Option<Option<String>>) -> Vec<(usize, usize)> {
-        let Some(layers) = self.look.as_ref().map(|l| &l.layers) else { return Vec::new() };
+        let Some(layers) = self.look.as_ref().filter(|_| !(choice.clay && choice.grown_up)).map(|l| &l.layers) else { return Vec::new() };
         let worn = |m: &humanity_core::worn_layers::Mount| layers.plate(&m.id, &model_of(choice.outfit.get(&m.id)?)??);
         layers.mounts.iter().enumerate().filter_map(|(i, m)| Some((i, worn(m)?))).collect()
     }

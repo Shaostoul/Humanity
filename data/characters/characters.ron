@@ -119,11 +119,15 @@
     // encodes each at 1024 texels a half, BC7, with every level below it (garments.ron's texture),
     // and Settings > Graphics > Garment textures chooses Full or Low memory
     // (data/gui/garment_textures.json).
+    // THE CLAY the bare form is shown in (Edit look, "Show the bare form"), linear: one matt color all over, so light alone tells the shape.
+    clay: (0.40, 0.33, 0.28),
     // REAL COLORS, to click in Edit look beside the free picker (2027-01-01), linear, 0 to 1. Skin is red by its blood and yellow by its
     // pigment, whoever's: a color picked freely is easily paler and greyer than anybody's, and a face of it looks like plaster. The skins
     // are the measured ones of `complexions` below, lightest first. The hair and the eyes are theirs too, and between and beyond them
     // colors of our own judgment: ginger, copper, strawberry blond, light blond, grey and white hair, hazel and grey eyes.
+    // "swim": of swimwear, which an adult wears who takes everything else off; any color can be picked beside them.
     real_colors: {
+        "swim": [(0.020, 0.100, 0.200), (0.012, 0.014, 0.018), (0.016, 0.028, 0.100), (0.010, 0.140, 0.140), (0.030, 0.130, 0.040), (0.380, 0.020, 0.024), (0.480, 0.140, 0.010), (0.560, 0.400, 0.020), (0.140, 0.030, 0.180), (0.620, 0.620, 0.600)],
         "skin": [(0.581, 0.405, 0.328), (0.542, 0.360, 0.285), (0.493, 0.306, 0.236), (0.431, 0.247, 0.184), (0.362, 0.200, 0.133), (0.310, 0.155, 0.098), (0.254, 0.130, 0.077), (0.190, 0.101, 0.065), (0.118, 0.066, 0.047), (0.080, 0.044, 0.032)],
         "hair": [(0.005, 0.003, 0.003), (0.012, 0.007, 0.005), (0.068, 0.033, 0.016), (0.195, 0.093, 0.037), (0.346, 0.221, 0.103), (0.554, 0.422, 0.234), (0.405, 0.205, 0.093), (0.297, 0.102, 0.031), (0.203, 0.056, 0.020), (0.102, 0.030, 0.009), (0.175, 0.167, 0.153), (0.524, 0.497, 0.446)],
         "eyes": [(0.012, 0.006, 0.004), (0.023, 0.010, 0.005), (0.044, 0.019, 0.008), (0.120, 0.067, 0.024), (0.133, 0.168, 0.091), (0.114, 0.195, 0.238), (0.159, 0.270, 0.352), (0.177, 0.206, 0.226)],

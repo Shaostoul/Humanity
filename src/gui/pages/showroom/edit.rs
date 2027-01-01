@@ -75,6 +75,8 @@ pub enum Tint {
     Skin,
     Hair,
     Eyes,
+    /// The swimwear's, which an adult wears who wears nothing else.
+    Swim,
 }
 
 /// The file's corners.
@@ -104,6 +106,8 @@ pub struct EditLook {
     turned: bool,
     /// Whose figure is looked at.
     pub(super) looked: super::figures::Looked,
+    /// What the figure is seen as, and doing.
+    pub study: super::figures::Study,
 }
 
 impl EditLook {
@@ -117,7 +121,7 @@ impl EditLook {
     fn begin(&mut self, plan: &Plan, mode: u8, pass: u64) -> bool {
         let again = self.drawn != 0 && (self.drawn..=self.drawn + 1).contains(&pass);
         if !again {
-            (self.now, self.past, self.looked) = (None, Vec::new(), Default::default());
+            (self.now, self.past, self.looked, self.study) = (None, Vec::new(), Default::default(), Default::default());
         }
         if !again || self.mode != mode {
             let clothes = plan.corners.iter().find(|c| mode == 2 && c.parts.contains(&Part::Wardrobe));

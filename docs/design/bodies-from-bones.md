@@ -64,6 +64,13 @@ average), with a smoother chest and waist. Chest, waist and hips: the woman (1.5
 of list. 88, 63 and 94 cm; 110, 82 and 96. What it does better: her chest is rounder and her waist clearer, both have fuller thighs and
 calves, and his chest, arms and legs show their muscles. It lies 12 mm (her) and 20 mm (him) from MakeHuman's shape: a sportier person.
 
+**The bare form** (2027-01-01; the operator: "I really just want to make sure the base model is good because them everything off of that can
+look good"). Edit look, Body, "Show the bare form": the figure as a sculptor's study, in one matt clay colour (`clay` in
+`data/characters/characters.ron`) under the page's lamps, with nothing on and no hair, standing, walking or sitting. The bodies are smooth,
+with no private part in any of them: MakeHuman's own had a small point at the tip of her chest, 2 to 4 mm out of the curve round it, and is made
+even there, as its chest and whole-body sliders are (`scripts/lib/even-tip.js`). Only an adult is shown so; on anybody else the switch changes nothing. It is never saved, is no part of the
+look and nobody else sees it. Code: `Study` in `src/gui/pages/showroom/figures.rs`, `clay` in `DressChoice`.
+
 **To swap the body:**
 1. A new source: a reader for it in `scripts/body/sources.js` and a row in `fit.js`; then `node scripts/body/fit.js <name>`. Its licence
    first: a dated finding (`docs/reference/findings/`), for a slider's far end as much as for the body itself, and its words in `SHAPE`
@@ -361,7 +368,12 @@ the skirt opens again over 5 cm. The check is our own: two colours of thread cro
 
 Code and data: `scripts/gen-swimwear.js`, `data/characters/swimwear.ron`, `assets/models/characters/swim/`,
 `Garment::skin_tight` in `crates/humanity-animation/src/look.rs`. A one-piece swimsuit with wide straps and short legs, and swim shorts
-from under the navel to the middle of the thigh: plain, dark, for adults. A body is judged in them.
+from under the navel to the middle of the thigh: plain, for adults, in any colour the person likes (`swim_color` in their look; the colours
+to click are `real_colors` in `data/characters/characters.ron`). A body is judged in them.
+
+- **With everything off an adult wears it** (2027-01-01, `dress_for`): the suit's None and no clothes give the body's own swimwear, real
+  cloth. Before, the skin itself was coloured as a shirt and trousers then, which looked like a ragged shirt without thickness. Whoever
+  does not look like an adult keeps the suit, always.
 
 - **It lies on the skin at every shape.** Bare skin is drawn as a smooth surface through MakeHuman's points ("A finer body", below). Each
   point of the cloth is a fixed blend of those points, the one that gives its place on that smooth surface, then 1.6 mm out. No slider

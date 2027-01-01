@@ -50,7 +50,7 @@ fn every_part_of_a_look_has_its_corner() {
         }
     }
     let parts: Vec<&Part> = plan.corners.iter().flat_map(|c| &c.parts).collect();
-    for want in [Part::Faces, Part::Color(Tint::Skin), Part::Color(Tint::Hair), Part::Color(Tint::Eyes), Part::BodyType, Part::Height, Part::Shape, Part::OtherDetails, Part::Wardrobe] {
+    for want in [Part::Faces, Part::Color(Tint::Skin), Part::Color(Tint::Hair), Part::Color(Tint::Eyes), Part::Color(Tint::Swim), Part::BodyType, Part::Height, Part::Shape, Part::OtherDetails, Part::Wardrobe] {
         assert_eq!(parts.iter().filter(|p| ***p == want).count(), 1, "{want:?} stands once");
     }
     let named: Vec<&String> = parts.iter().filter_map(|p| if let Part::Details(of) = p { Some(of) } else { None }).flatten().collect();

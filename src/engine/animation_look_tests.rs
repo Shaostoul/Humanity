@@ -2579,6 +2579,55 @@ fn another_makers_figure_is_that_makers_body() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
+/// THE BARE FORM IS SMOOTH (2027-01-01): no figure has a raised point at the foremost place of its chest, as made or with its chest or whole
+/// body shaped. Read by rays at the surface 6 and 15 mm from there: the middle stands at most 0.9 mm out of the wider curve. MakeHuman's own
+/// did by 2.1 mm up and down and 4.4 across (read outside the game), and a 3 mm one put there is seen.
+#[test]
+fn the_bare_form_has_no_point_on_its_chest() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    let over = |tris: &[[Vec3; 3]]| -> f32 {
+        let depth = |x: f32, y: f32| {
+            let of = |[a, b, c]: &[Vec3; 3]| {
+                let d = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+                let (u, v) = (((x - a.x) * (c.y - a.y) - (c.x - a.x) * (y - a.y)) / d, ((b.x - a.x) * (y - a.y) - (x - a.x) * (b.y - a.y)) / d);
+                (d.abs() > 1e-12 && u > -1e-4 && v > -1e-4 && u + v < 1.0002).then(|| a.z + u * (b.z - a.z) + v * (c.z - a.z))
+            };
+            tris.iter().filter_map(of).fold(f32::MIN, f32::max)
+        };
+        let tip = *tris.iter().flatten().max_by(|a, b| a.z.total_cmp(&b.z)).unwrap();
+        let bend = |by: [f32; 2], h: f32| (2.0 * depth(tip.x, tip.y) - depth(tip.x + by[0] * h, tip.y + by[1] * h) - depth(tip.x - by[0] * h, tip.y - by[1] * h)) / (h * h);
+        [[1.0, 0.0], [0.0, 1.0]].map(|by| (bend(by, 0.006) - bend(by, 0.015)) * 0.006 * 0.006 * 500.0).into_iter().fold(f32::MIN, f32::max)
+    };
+    let mut wrong = Vec::new();
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        // The left half of the chest's front.
+        let chest = |detail: &std::collections::BTreeMap<String, f32>| -> Vec<[Vec3; 3]> {
+            let m = build(&lib, bi, detail, &[], false, false);
+            let skin = m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| matches!(p, Part::Region(_)));
+            let all: Vec<[Vec3; 3]> = skin.flat_map(|(_, p)| p.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| Vec3::from(p.vertices[t[k] as usize].position))).collect::<Vec<_>>()).collect();
+            let tall = all.iter().flatten().map(|p| p.y).fold(f32::MIN, f32::max);
+            all.into_iter().filter(|t| t.iter().all(|p| (0.01..0.25).contains(&p.x) && (0.62..0.82).contains(&(p.y / tall)) && p.z > 0.0)).collect()
+        };
+        for figure in ["", "figure_makehuman", "figure_blender"] {
+            let as_made = humanity_core::player_look::with_figure(&Default::default(), figure);
+            let shaped = look.sliders_for(choice).filter(|s| ["chest", "bodyshape"].contains(&s.group.as_str())).map(|s| [as_made.clone(), [(s.id.clone(), 1.0)].into()].into_iter().flatten().collect::<std::collections::BTreeMap<_, _>>());
+            for detail in std::iter::once(as_made.clone()).chain(shaped) {
+                let read = over(&chest(&detail));
+                if read.is_nan() || read > 0.9 {
+                    wrong.push(format!("{choice} {detail:?}: {read:.1} mm"));
+                }
+            }
+            let mut raised = chest(&as_made);
+            let tip = *raised.iter().flatten().max_by(|a, b| a.z.total_cmp(&b.z)).unwrap();
+            raised.iter_mut().flatten().filter(|p| p.distance(tip) < 0.005).for_each(|p| p.z += 0.003);
+            assert!(over(&raised) > 1.0, "{choice} {figure:?}: a raised point is not seen, {:.1} mm", over(&raised));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
 /// SHIRT AND TROUSERS MEET IN AN EVEN LINE on a body with nothing on, and so do shirt and neck (`seams`; the operator's picture of
 /// 2026-12-30 had steps there): no point of either edge lies more than 5 mm off those beside it. As made, by whole faces, they do.
 #[test]

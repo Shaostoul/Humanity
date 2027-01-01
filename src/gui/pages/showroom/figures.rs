@@ -36,6 +36,37 @@ impl Looked {
     }
 }
 
+/// THE BARE FORM (2027-01-01; the operator: "I really just want to make sure the base model is good because them everything off of that can look
+/// good"): the figure as a sculptor's study, smooth, in one matt clay colour, with nothing on and no hair, standing, walking or sitting.
+/// An adult's alone. Never saved, and no part of the look.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Study {
+    pub clay: bool,
+    pub stance: Stance,
+}
+
+/// What the figure on the page does on its spot.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub enum Stance {
+    #[default]
+    Stands,
+    Walks,
+    Sits,
+}
+
+impl Stance {
+    const ALL: [(Self, &'static str); 3] = [(Self::Stands, "characters.stance_stands"), (Self::Walks, "characters.stance_walks"), (Self::Sits, "characters.stance_sits")];
+
+    /// Its clip (data/characters/clips.ron); None: as everybody stands.
+    pub fn clip(self) -> Option<&'static str> {
+        match self {
+            Self::Stands => None,
+            Self::Walks => Some("walk"),
+            Self::Sits => Some("sit_idle"),
+        }
+    }
+}
+
 /// The figures there are for the look's body: a maker's first, then the one people have (""), then the rest. Nothing for somebody who looks
 /// younger than an adult.
 fn figures(state: &GuiState) -> Vec<String> {
@@ -105,4 +136,14 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         state.player.appearance.detail = with_figure(&state.player.appearance.detail, &seen);
         state.player.appearance_dirty = true;
     }
+    let study = &mut state.build.edit_look.study;
+    widgets::with_hint(ui, "characters.bare_form_hint", |ui| widgets::toggle(ui, theme, t("characters.bare_form"), &mut study.clay));
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(t("characters.stance")).color(theme.text_secondary())).hint("characters.stance_hint");
+        for (stance, word) in Stance::ALL {
+            if ui.selectable_label(study.stance == stance, t_dyn(word)).hint_dyn(&format!("{word}_hint")).clicked() {
+                study.stance = stance;
+            }
+        }
+    });
 }

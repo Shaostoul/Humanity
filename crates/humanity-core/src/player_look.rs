@@ -174,11 +174,13 @@ pub struct LookWear {
     /// The age of their photographed skin, one of `data/characters/skins.ron`'s (2026-12-24).
     pub skin: String,
     pub outfit: BTreeMap<String, String>,
+    /// The colour of their swimwear, linear RGB 0 to 1; None: as it is for whoever has not chosen.
+    pub swim: Option<[f32; 3]>,
 }
 
 impl LookWear {
     fn is_empty(&self) -> bool {
-        self.hair.is_empty() && self.brows.is_empty() && self.lashes.is_empty() && self.skin.is_empty() && self.outfit.is_empty()
+        self.hair.is_empty() && self.brows.is_empty() && self.lashes.is_empty() && self.skin.is_empty() && self.outfit.is_empty() && self.swim.is_none()
     }
 }
 
@@ -301,7 +303,7 @@ pub fn clean_wear(hair: &str, brows: &str, lashes: &str, skin: &str, outfit: imp
         .take(OUTFIT_MAX)
         .collect();
     let skin = if skin == "none" || ids.skins.contains(skin) { skin.to_string() } else { String::new() };
-    LookWear { hair: garment(hair), brows: garment(brows), lashes: garment(lashes), skin, outfit }
+    LookWear { hair: garment(hair), brows: garment(brows), lashes: garment(lashes), skin, outfit, swim: None }
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -402,7 +404,7 @@ impl PlayerLook {
                 .and_then(|o| o.as_object())
                 .map(|o| o.iter().take(OUTFIT_MAX * 4).filter_map(|(slot, id)| Some((slot.clone(), id.as_str()?.to_string()))).collect::<Vec<_>>())
                 .unwrap_or_default();
-            clean_wear(s("hair"), s("brows"), s("lashes"), s("skin"), outfit, ids)
+            LookWear { swim: colour(w.get("swim")), ..clean_wear(s("hair"), s("brows"), s("lashes"), s("skin"), outfit, ids) }
         });
         Some(Self { skin, hair, height: h.clamp(HEIGHT_MIN, HEIGHT_MAX), body, shape, eyes, detail, wear })
     }
@@ -433,6 +435,9 @@ impl PlayerLook {
             if !self.wear.outfit.is_empty() {
                 w.insert("outfit".to_string(), json!(self.wear.outfit));
             }
+            if let Some(c) = self.wear.swim {
+                w.insert("swim".to_string(), json!(c));
+            }
             v["wear"] = Value::Object(w);
         }
         v
@@ -455,7 +460,10 @@ impl PlayerLook {
             shape: clean_shape(a.shape.iter().map(|(k, v)| (k.as_str(), *v))),
             eyes: Some(a.eye_color.map(|c| c.clamp(0.0, 1.0))),
             detail: clean_detail(a.detail.iter().map(|(k, v)| (k.as_str(), *v)), ids),
-            wear: clean_wear(&a.hair_style, &a.brows, &a.lashes, &a.skin_age, outfit.iter().map(|(k, v)| (k.clone(), v.clone())), ids),
+            wear: LookWear {
+                swim: (a.swim_color != crate::ecs::components::swim_color()).then(|| a.swim_color.map(|c| c.clamp(0.0, 1.0))),
+                ..clean_wear(&a.hair_style, &a.brows, &a.lashes, &a.skin_age, outfit.iter().map(|(k, v)| (k.clone(), v.clone())), ids)
+            },
         }
     }
 }
@@ -592,7 +600,7 @@ mod tests {
             body: "female".into(),
             eyes: Some([0.2, 0.3, 0.4]),
             detail,
-            wear: LookWear { hair: "bob01".into(), brows: "none".into(), lashes: String::new(), skin: "old".into(), outfit: [("feet".to_string(), "mh_shoes01".to_string())].into_iter().collect() },
+            wear: LookWear { swim: Some([0.5, 0.25, 0.125]), hair: "bob01".into(), brows: "none".into(), lashes: String::new(), skin: "old".into(), outfit: [("feet".to_string(), "mh_shoes01".to_string())].into_iter().collect() },
             ..Default::default()
         };
         assert_eq!(PlayerLook::from_json(&good.to_json()), Some(good.clone()), "a good look round-trips");
