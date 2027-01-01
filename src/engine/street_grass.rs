@@ -38,6 +38,7 @@ pub(crate) struct Walks<'a> {
 
 impl Walks<'_> {
     /// Whether a place in the ship's metres is on one of them, or right at its edge.
+    #[cfg(test)]
     pub(crate) fn over(&self, p: Vec3) -> bool {
         self.laid.iter().any(|w| on(w, p, CLEAR_M))
     }
