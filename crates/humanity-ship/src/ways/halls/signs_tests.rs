@@ -54,7 +54,21 @@ fn halls_a_sign_is_read_from_its_front() {
     let (low, halls, signs, cargo) = aboard();
     let hall = low.middle_hall;
     let says = Signs::says(&low, &Signs::leads(&low, cargo), hall, 0);
-    let shapes = signs.shapes(&halls, &low, hall, 0, &says);
+    // Every door to a tram has its picture over it, in one hall's wall and block alone.
+    let blocks = 0..low.floor.plates() / low.floor.per();
+    let stops: Vec<_> = blocks.flat_map(|b| (0..low.halls.len()).map(move |h| (h, b))).filter_map(|(h, b)| Some((h, b, Signs::stops(&low, h, b))).filter(|s| !s.2.is_empty())).collect();
+    assert_eq!(stops.iter().map(|s| s.2.len()).sum::<usize>(), low.through.len(), "{stops:?}");
+    let (at, block, doors) = stops.first().expect("a door to a tram");
+    let with = signs.shapes(&halls, &low, *at, *block, &says, doors);
+    let count = |s: &Shapes| s.values().map(|(v, _)| v.len()).sum::<usize>();
+    assert!(count(&with) > count(&signs.shapes(&halls, &low, *at, *block, &says, &Vec::new())), "no picture over the door");
+    let mut shapes = signs.shapes(&halls, &low, hall, 0, &says, &Vec::new());
+    for (k, (v, ix)) in with {
+        let (into, iix) = shapes.entry(k).or_default();
+        let base = into.len() as u32;
+        into.extend(v);
+        iix.extend(ix.iter().map(|i| base + i));
+    }
     let faces: usize = shapes.values().map(|(_, i)| i.len() / 3).sum();
     assert!((200..30_000).contains(&faces), "{faces} faces");
     for (v, ix) in shapes.values() {

@@ -19,7 +19,7 @@ use humanity_ship::home_cells::PlotKey;
 use humanity_ship::ship_looks::ShipLooks;
 use humanity_ship::wall_collision::WallSegment;
 use humanity_ship::ways::carts::Moving;
-use humanity_ship::ways::halls::signs::{Says, Signs};
+use humanity_ship::ways::halls::signs::{Says, Signs, Stops};
 use humanity_ship::ways::halls::{self, Halls, Key, Made, Space};
 use humanity_ship::ways::lowest::{Lowest, Under};
 
@@ -39,6 +39,10 @@ const ALONG: i64 = 6;
 /// Lamps this near give light of their own, and fade in over the last of it, metres.
 const LAMPS_M: f32 = 26.0;
 const LAMPS_FADE_M: f32 = 8.0;
+/// How far under the middle of a lamp its light begins: just under its glass, metres.
+const UNDER_LAMP_M: f32 = 0.03;
+/// Over how many metres outside a closed room's door the lamps of the hall take over from its even light.
+const ROOM_FADE_M: f32 = 2.0;
 /// Walls and rails this near are in the way.
 const WALLS_M: f32 = 12.0;
 /// How high over the floor the eye sees the halls from: a little under the deck's top.
@@ -52,7 +56,7 @@ pub(crate) struct WaysLook {
     materials: Vec<usize>,
     pieces: BTreeMap<Key, Piece>,
     /// The signs of the halls in sight, by the hall and what its boards say, and what they were made from.
-    signs: BTreeMap<(usize, Says), Piece>,
+    signs: BTreeMap<(usize, Says, Stops), Piece>,
     signs_of: Option<Arc<Moving>>,
     /// The mesh slots let go.
     free: Vec<usize>,
@@ -119,12 +123,30 @@ fn light_colour(h: &Halls) -> [f32; 3] {
     [h.light.0, h.light.1, h.light.2].map(srgb_to_linear)
 }
 
+/// How far out of the closed rooms down there (a tram stop, a home's pod) the eye is, 0 inside one to 1 from `ROOM_FADE_M` on.
+/// From inside a room its walls hide the halls' lamps, and each costs as much there as in the hall: 6.5 ms of an RTX 4070's
+/// picture in the town's station (2027-01-01). So in there the halls have their even light alone.
+fn out_of_rooms(rooms: impl Iterator<Item = (Vec3, Vec3)>, eye: Vec3) -> f32 {
+    rooms.map(|(lo, hi)| eye.distance(eye.clamp(lo, hi)) / ROOM_FADE_M).fold(1.0, f32::min)
+}
+
+/// The closed rooms under the deck, from corner to corner.
+fn rooms_down_there(state: &EngineState) -> impl Iterator<Item = (Vec3, Vec3)> + '_ {
+    let zones = state.gui_state.build.ship_structure.as_ref().map(|s| s.zones.as_slice()).unwrap_or_default();
+    zones.iter().map(|z| (z.origin_vec(), Vec3::new(z.body.width, z.body.height, z.body.depth))).filter(|(at, _)| at.y < -3.0).map(|(at, size)| (at, at + size))
+}
+
+/// The share of the halls' light that the lamps near the eye give themselves.
+fn near_share(state: &EngineState, halls: &Halls) -> f32 {
+    halls.near * out_of_rooms(rooms_down_there(state), state.camera.effective_position())
+}
+
 /// WHAT LIGHTS THE WHOLE OF IT (renderer/ring_shade.rs `hall`): the lamps' light as it falls on the floor of any hall, but for the
-/// share the lamps near the eye give themselves, and how far from the ring's axis the halls begin. Zeros on a ring without them.
+/// share the lamps near the eye give themselves (`near_share`), and how far from the ring's axis the halls begin. Zeros on a ring without them.
 pub(crate) fn even_light(state: &EngineState, floor_radius_m: f64) -> [f32; 4] {
     let (Some(low), Some((halls, _))) = (lowest(state), state.zone_view.halls()) else { return [0.0; 4] };
     let colour = light_colour(&halls);
-    let on = crate::renderer::light::units(halls.lux(low) * (1.0 - halls.near) * std::f32::consts::FRAC_1_PI, colour);
+    let on = crate::renderer::light::units(halls.lux(low) * (1.0 - near_share(state, &halls)) * std::f32::consts::FRAC_1_PI, colour);
     [colour[0] * on, colour[1] * on, colour[2] * on, (floor_radius_m - low.y) as f32 - halls.wall.top_m - 0.2]
 }
 
@@ -132,16 +154,19 @@ pub(crate) fn even_light(state: &EngineState, floor_radius_m: f64) -> [f32; 4] {
 pub(crate) fn lamps(state: &EngineState) -> Vec<RoomLight> {
     let eye = state.camera.effective_position();
     let (Some(low), Some((halls, _))) = (lowest(state).filter(|l| l.holds(eye)), state.zone_view.halls()) else { return Vec::new() };
-    let colour = light_colour(&halls);
+    let (colour, share) = (light_colour(&halls), near_share(state, &halls));
+    if share < 0.01 {
+        return Vec::new();
+    }
     halls
         .lamps_near(low, eye, LAMPS_M)
         .into_iter()
         .map(|l| {
             let off = eye.distance((l.a + l.b) * 0.5);
             let in_ = ((LAMPS_M - off) / LAMPS_FADE_M).clamp(0.0, 1.0);
-            // They send all of it down: half the ways there are.
-            let sends = crate::renderer::light::units(l.lumens * halls.near * in_ / (2.0 * std::f32::consts::PI), colour);
-            RoomLight::line(l.a, l.b, colour, sends, LAMPS_M)
+            // A sheet that faces down: none of it goes up past the lamp's own housing, and its shade is one picture, not six.
+            let sends = crate::renderer::light::units(l.lumens * share * in_ / std::f32::consts::PI, colour);
+            RoomLight::sheet((l.a + l.b) * 0.5 - Vec3::Y * UNDER_LAMP_M, colour, sends, LAMPS_M, Vec3::NEG_Y, (l.a.distance(l.b) * 0.5, 0.15))
         })
         .collect()
 }
@@ -196,13 +221,13 @@ pub(crate) fn push(state: &mut EngineState, out: &mut Vec<RenderObject>) {
         let position = halls::origin(&low, space, block).as_vec3();
         out.extend(piece.meshes.iter().map(|&(of, mesh)| RenderObject { fade: 0.0, position, rotation: Quat::IDENTITY, scale: Vec3::ONE, mesh, material: ways.materials[of] }));
         let (Space::Hall(hall), Some(m), Some(leads)) = (space, &moving, &leads) else { continue };
-        let key = (hall, Signs::says(&low, leads, hall, block));
+        let key = (hall, Signs::says(&low, leads, hall, block), Signs::stops(&low, hall, block));
         if !ways.signs.contains_key(&key) {
             if may_make == 0 {
                 continue;
             }
             may_make -= 1;
-            let piece = ways.make(r, m.signs.shapes(&halls, &low, hall, block, &key.1), &halls);
+            let piece = ways.make(r, m.signs.shapes(&halls, &low, hall, block, &key.1, &key.2), &halls);
             ways.signs.insert(key.clone(), piece);
         }
         let Some(piece) = ways.signs.get_mut(&key) else { continue };
@@ -236,7 +261,7 @@ impl WaysLook {
                 Made::Paint(..) if first_paint != Some(n) => self.materials[first_paint.unwrap_or(0)],
                 Made::Paint(..) => {
                     let (w, h, rgba) = halls.picture();
-                    r.add_textured_material([1.0; 4], 0.0, 0.5, 0.0, 0.0, &rgba, w, h)
+                    r.add_textured_material([1.0; 4], 0.0, 0.5, crate::renderer::materials::MATERIAL_TYPE_PAINTED, 0.0, &rgba, w, h)
                 }
                 Made::Glow(red, green, blue, times) => {
                     let c = [*red, *green, *blue].map(srgb_to_linear);

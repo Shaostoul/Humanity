@@ -268,7 +268,10 @@
                 (a: (0.1, 21.5), b: (0.1, 0.0), height: 4.0, material: 2, thickness: Some(0.2), layers: []),
             ],
             // Slabs at its top, none over the shafts.
+            // And what it stands on, seen from the floor 9 m down.
             floors: [
+                (a: (0.0, 0.0), b: (5.4, 21.5), top: -0.005, thickness: 0.3, label: Some("The station's floor")),
+                (a: (5.4, 0.0), b: (8.6, 8.1), top: -0.005, thickness: 0.3, label: Some("The station's floor")),
                 (a: (0.0, 0.0), b: (5.4, 21.5), top: 4.0, thickness: 0.25, label: Some("The station's ceiling")),
                 (a: (5.4, 0.0), b: (8.6, 8.1), top: 4.0, thickness: 0.25, label: Some("The station's ceiling")),
             ],
@@ -320,6 +323,7 @@
                 (a: (18.7, 0.0), b: (18.7, 3.0), height: 4.0, material: 2, thickness: Some(0.2), layers: []),
             ],
             floors: [
+                (a: (0.0, 0.0), b: (18.8, 3.0), top: -0.005, thickness: 0.3, label: Some("The platform's floor")),
                 (a: (0.0, 0.0), b: (18.8, 3.0), top: 4.0, thickness: 0.25, label: Some("The platform's ceiling")),
             ],
             lights: [

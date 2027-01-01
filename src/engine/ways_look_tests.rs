@@ -31,3 +31,22 @@ fn the_halls_in_sight_are_the_ones_the_eye_can_see() {
     assert_eq!(first.len(), 5 + 3, "{first:?}");
     assert!(at(low.halls[0][0] as f32 - 5.0, 90.0).is_empty());
 }
+
+/// FROM INSIDE A CLOSED ROOM THE HALLS HAVE THEIR EVEN LIGHT ALONE: none of their lamps is worked out in the town's station or in
+/// a home's pod, all of them two metres out of its door, and by and by in between. The even light takes over what they give up.
+#[test]
+fn the_halls_lamps_stop_at_a_rooms_door() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the ship with home 1");
+    let at = |id: &str| ship.zones.iter().find(|z| z.id == id).map(|z| (z.origin_vec(), z.origin_vec() + Vec3::new(z.body.width, z.body.height, z.body.depth)));
+    for id in ["town-station", "town-platform", "town-foot"] {
+        let (lo, hi) = at(id).expect(id);
+        assert!(lo.y < -3.0, "{id} is not under the deck");
+        let share = |p: Vec3| out_of_rooms([(lo, hi)].into_iter(), p);
+        let (mid, out) = ((lo + hi) * 0.5, Vec3::new(lo.x, (lo.y + hi.y) * 0.5, (lo.z + hi.z) * 0.5));
+        assert_eq!(share(mid), 0.0, "{id}");
+        assert!((share(out - Vec3::X) - 0.5).abs() < 1e-3, "{id}");
+        assert_eq!(share(out - Vec3::X * 5.0), 1.0, "{id}");
+    }
+    assert_eq!(out_of_rooms(std::iter::empty(), Vec3::ZERO), 1.0, "no rooms, all the lamps");
+}

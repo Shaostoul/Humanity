@@ -1872,6 +1872,8 @@ pub struct GiParamsGpu {
     /// how near a wall and a lamp count as them, and the frame's number.
     pub blocks: [f32; 4],
     pub things: [f32; 4],
+    /// rgb = the lamps' even light in the halls under the deck (`RingShade::hall`).
+    pub halls: [f32; 4],
 }
 
 /// What a planet's ground outside a window sends back of the light falling on it: grass and soil,
@@ -2149,6 +2151,7 @@ impl Twin {
             Some(o) => {
                 let beyond = match o.beyond {
                     Beyond::OpenAir => self.outside.along(d),
+                    Beyond::Halls => self.outside.in_halls(d),
                     Beyond::Room(i) => self.stored_ambient(i),
                 };
                 (l * (1.0 - o.passes) + beyond * o.passes, t)

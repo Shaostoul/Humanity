@@ -1445,6 +1445,11 @@ fn fs_surface(in: VertexOutput) -> FragOut {
     // Its own place and its edges, and how they change to the next pixel (taken before any branch).
     let near = Near(in.edges, dpdx(in.edges), dpdy(in.edges), in.own, dpdx(in.own), dpdy(in.own), wp_dx, wp_dy, is_stretched(obj_model()));
 
+    if (material_type >= 32.5 && material_type < 33.5) {
+        // Type 33: A PAINTED THING (2027-01-01, engine/ways_look.rs): its colour is where its corners point in its picture, a row of
+        // plain squares. No pattern lies over it, and it has no holes, so the solid pipelines draw it.
+        albedo = albedo * textureSampleGrad(albedo_texture, albedo_sampler, in.uv, uv_dx, uv_dy).rgb;
+    }
     if (material_type >= 18.5 && material_type < 19.5) {
         // Type 19: TEXTURED MESH (v0.909, the photoscanned-plant path):
         // the material's albedo texture times base_color, alpha-cutout for

@@ -11,7 +11,7 @@
 //             turned for the other ways. Line: from point to point. Round: a middle, so far to the side and up, from one share
 //             of a turn to another, as the letters of data/ship/house_sign.ron, which the numbers are written with
 (
-    numbers: (ink: "white", tall_m: 1.7, up_m: 3.4, every_m: (16.3, 22.0)),
+    numbers: (ink: "blue", tall_m: 1.7, up_m: 3.4, every_m: (16.3, 22.0)),
     boards: (face: "blue", ink: "white", up_m: 4.6, picture_m: 0.72, edge_m: 0.14, before_m: 7.5, aft_m: 3.65, rod: ("zinc", 12.1)),
     stroke: 0.1,
     pictures: {

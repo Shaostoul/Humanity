@@ -115,6 +115,11 @@ fn halls_lamps_and_rails_are_where_they_are_drawn() {
     let p = Vec3::new(21.0, low.y as f32 + 1.7, 30.0);
     let lamps = halls.lamps_near(&low, p, 20.0);
     assert!(!lamps.is_empty() && lamps.iter().all(|l| (l.a.y - (low.y as f32)) > 2.0 && l.lumens > 0.0), "{lamps:?}");
+    // Those behind the fire wall come in by and by as somebody walks up to it, and in the middle of the hall there are none of them.
+    let wall = low.strips[low.strip_at(30.0).expect("the strip beside home 1")][0] as f32;
+    let behind = |x: f32| halls.lamps_near(&low, Vec3::new(x, p.y, p.z), 26.0).iter().filter(|l| l.a.x > wall).map(|l| l.lumens).fold(0.0, f32::max);
+    assert_eq!(behind(wall - 5.0), 0.0, "lamps behind the wall light the hall");
+    assert!(behind(wall - 2.0) > 0.0 && behind(wall - 0.5) > behind(wall - 2.0), "{} then {}", behind(wall - 2.0), behind(wall - 0.5));
     let rail = (24.5 - 1.68) as f32;
     let walls = halls.walls_near(&low, p, 6.0, |_, _| false);
     assert!(walls.iter().any(|w| (w.a.0 - rail).abs() < 0.05 && w.a.1 < 30.0 && w.b.1 > 30.0), "no rail at {rail}: {walls:?}");

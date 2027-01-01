@@ -26,6 +26,8 @@ pub const HALLS_FILE: &str = "ways/halls.ron";
 
 /// The colours of the painted things, each a square of this many pixels in their one picture.
 pub const SQUARE: u32 = 16;
+/// From how near the wall the lamps of the hall behind it begin to be lit as well, metres.
+const NEXT_HALL_M: f32 = 4.0;
 /// How far under the floor's own height it is drawn, metres: a pod's or a station's own floor lies over it.
 const UNDER_M: f32 = 0.01;
 /// How far over it the roads' paint is drawn.
@@ -152,6 +154,8 @@ pub struct PodLook {
     pub shaft: String,
     pub door: String,
     pub edge: String,
+    /// The ground before its roller door and beside its refuge, painted as the carts' way is. Under every home's, your own too.
+    pub apron: String,
     pub lamp: String,
     pub lumens: f32,
 }
@@ -238,7 +242,7 @@ impl Halls {
             return Err("`made_of` is empty".into());
         }
         let w = &self.wall;
-        let named = [&w.face, &w.jamb, &w.casing, &w.lamp, &self.pod.room, &self.pod.refuge, &self.pod.shaft, &self.pod.door, &self.pod.edge, &self.pod.lamp, &self.road.line, &self.road.middle];
+        let named = [&w.face, &w.jamb, &w.casing, &w.lamp, &self.pod.room, &self.pod.refuge, &self.pod.shaft, &self.pod.door, &self.pod.edge, &self.pod.apron, &self.pod.lamp, &self.road.line, &self.road.middle];
         for id in named.into_iter().chain(self.parts.iter().map(|p| &p.of)) {
             self.made(id).ok_or_else(|| format!("nothing is made of '{id}': `made_of` has no such row"))?;
         }
@@ -344,6 +348,9 @@ impl Halls {
                 b.lane(aft, key.hall);
             }
             for side in 0..2 {
+                if !key.hall && key.homes[k][side] {
+                    b.apron(side == 1);
+                }
                 if key.pods[k][side] {
                     b.pod(side == 1);
                 }
@@ -352,16 +359,22 @@ impl Halls {
         b.out
     }
 
-    /// The lamps within `reach` metres of `p`, ship metres.
+    /// The lamps within `reach` metres of `p`, ship metres: those of the hall or strip `p` is in, and of the one beside it as `p`
+    /// comes up to the wall between them, which hides them from everywhere else.
     pub fn lamps_near(&self, low: &Lowest, p: Vec3, reach: f32) -> Vec<Lamp> {
         let mut out = Vec::new();
         let near = |lo: Vec3, hi: Vec3| p.distance_squared(p.clamp(lo, hi)) < reach * reach;
         for (space, n) in spaces_near(low, p, reach) {
+            let [from, to] = span(low, space).map(|x| x as f32);
+            let share = 1.0 - (p.x - p.x.clamp(from, to)).abs() / NEXT_HALL_M;
+            if share <= 0.0 {
+                continue;
+            }
             self.each(low, space, n, |part| part.lumens > 0.0, |part, lo, hi| {
                 if near(lo, hi) {
                     let (mid, half) = ((lo + hi) * 0.5, (hi - lo) * 0.5);
                     let along = if half.x > half.z { Vec3::X * half.x } else { Vec3::Z * half.z };
-                    out.push(Lamp { a: mid - along, b: mid + along, lumens: part.lumens });
+                    out.push(Lamp { a: mid - along, b: mid + along, lumens: part.lumens * share });
                 }
             });
             // The one over each door.
@@ -371,7 +384,7 @@ impl Halls {
                 for o in low.openings(strip, of, n).iter().filter(|o| is_door(o)) {
                     let at = Vec3::new(x, (low.y + o.top_m) as f32 + 0.75, ((o.z[0] + o.z[1]) * 0.5) as f32);
                     if near(at, at) {
-                        out.push(Lamp { a: at - Vec3::Z * 0.5, b: at + Vec3::Z * 0.5, lumens: self.wall.lumens });
+                        out.push(Lamp { a: at - Vec3::Z * 0.5, b: at + Vec3::Z * 0.5, lumens: self.wall.lumens * share });
                     }
                 }
             }
@@ -825,19 +838,30 @@ impl<'a> Builder<'a> {
         }
     }
 
+    /// A box of the home's pod on the strip's fore or aft side, from its plot's corner.
+    fn by_pod(&mut self, aft: bool, of: &str, lo: Vec3, hi: Vec3) {
+        let cell = (self.low.cell_m().0 as f32, self.long);
+        // The cell's corner from the strip's: the fore row's cells begin before it.
+        let row = Lowest::rows_of(match self.space { Space::Strip(s) => s, Space::Hall(h) => h })[usize::from(aft)];
+        let corner = Vec3::new((self.low.row_x(row) - self.origin.x) as f32, 0.0, 0.0);
+        let (lo, hi) = if aft { self.low.pod.turned(cell, (lo, hi)) } else { (lo, hi) };
+        self.block(of, corner + lo, corner + hi);
+    }
+
+    /// The ground on both sides of the refuge, a hair over the floor that the pod's own room brings along.
+    fn apron(&mut self, aft: bool) {
+        let (p, of) = (self.low.pod, self.halls.pod.apron.clone());
+        for (x0, x1) in [(p.room.0.x, p.refuge.0.x), (p.refuge.1.x, p.room.1.x)] {
+            self.by_pod(aft, &of, Vec3::new(x0, -0.005, p.room.1.z), Vec3::new(x1, 0.006, p.refuge.1.z));
+        }
+    }
+
     /// Another home's pod, shut: its room, its refuge, its lift's shaft and its roller door, with a lamp over it. An aft row's is
     /// turned half round.
     fn pod(&mut self, aft: bool) {
         let (p, l) = (self.low.pod, self.halls.pod.clone());
         let top = self.halls.wall.top_m;
-        let cell = (self.low.cell_m().0 as f32, self.long);
-        // The cell's corner from the strip's: the fore row's cells begin before it.
-        let row = Lowest::rows_of(match self.space { Space::Strip(s) => s, Space::Hall(h) => h })[usize::from(aft)];
-        let corner = Vec3::new((self.low.row_x(row) - self.origin.x) as f32, 0.0, 0.0);
-        let mut put = |of: &str, lo: Vec3, hi: Vec3| {
-            let (lo, hi) = if aft { p.turned(cell, (lo, hi)) } else { (lo, hi) };
-            self.block(of, corner + lo, corner + hi);
-        };
+        let mut put = |of: &str, lo: Vec3, hi: Vec3| self.by_pod(aft, of, lo, hi);
         let box_ = |b: (Vec3, Vec3)| (b.0, Vec3::new(b.1.x, b.1.y.min(top), b.1.z));
         let (lo, hi) = box_(p.room);
         put(&l.room, lo, hi);

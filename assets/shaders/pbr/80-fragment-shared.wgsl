@@ -513,9 +513,8 @@ const RING_PLANT_SEEN: f32 = 0.6;
 // 18 m under the homes lies the lowest floor, lit by rows of lamps, thousands to a ring. What a place there gets of all of them together
 // is the same everywhere: camera.ring_shade row 3 (engine/ways_look.rs `even_light`) is what a floor sends back of it. A wall
 // gets a little over half as much, and a ceiling what the floor gives it. The lamps near you give their own share as any lamp does. None of the
-// day gets down there: past where the shadow views see the deck over it, it is left out by hand.
-const HALL_UNDER: f32 = 0.22;
-const HALL_NO_DAY_M: f32 = 60.0;
+// day gets down there: it is left out by hand, for the deck over it is in no shadow view.
+const HALL_UNDER: f32 = 0.3;
 fn in_the_halls(t: f32, r: f32) -> bool {
     let hall = camera.ring_shade[3];
     return hall.w > 0.0 && r > hall.w && r < camera.ring_key[1].w && t > camera.ring_shade[2].x && t < camera.ring_shade[2].y;
@@ -969,9 +968,10 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // for skin, which takes light in past the edge of its own shade: g_soft_low).
     let sun_lit = max(sun_ndl, g_soft_low);
     var sun_seen = 0.0;
+    let in_halls = under_the_deck(in.world_position);
     g_shadow_tint = vec3<f32>(1.0);
     if (sun_lit > 0.0 && (!pane || pane_glints(normalize(key_dir), normal, view_dir))) {
-        if (!(distance(in.world_position, camera.view_pos.xyz) > HALL_NO_DAY_M && under_the_deck(in.world_position))) {
+        if (!in_halls) {
             sun_seen = sun_shadow_offset(shade_at, sun_lit, normal);
         }
     }
@@ -1397,7 +1397,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                 // spot it reaches has open air over it, and is taken as open.
                 let unseen = max(g_pictured, smoothstep(RING_LIT_FROM, RING_LIT_WHOLE, sun_seen * sun_ndl));
                 seen = vec4<f32>(1.0);
-                if (unseen < 0.999 && !under_the_deck(in.world_position)) {
+                if (unseen < 0.999 && !in_halls) {
                     let looks = select(normal, ring_up(in.world_position).xyz, grass);
                     seen = mix(ring_visibility(in.world_position, looks, in.clip_position.xy, select(1u, 4u, grass)), seen, unseen);
                     g_deck_open = mix(g_deck_open, vec2<f32>(1.0), unseen);
@@ -1572,7 +1572,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // (not a mirror's glass, which shows light). The meter leaves such a surface out (frag_out).
     if (emissive_strength < 0.0 || (screen_emitter && !(material_type < 24.5 && material.params2.y > 0.5))) {
         g_mark = 3.0;
-    } else if (sun_held() && (on_deck || 2.0 * sunlit > dot(color, vec3<f32>(0.2126, 0.7152, 0.0722)))) {
+    } else if (!in_halls && sun_held() && (on_deck || 2.0 * sunlit > dot(color, vec3<f32>(0.2126, 0.7152, 0.0722)))) {
         // Sunlight held back looks the same at every exposure too, but what it was before is known, and
         // the meter puts it back.
         g_mark = 5.0;

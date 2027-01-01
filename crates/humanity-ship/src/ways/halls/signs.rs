@@ -17,6 +17,8 @@ pub const SIGNS_FILE: &str = "ways/signs.ron";
 /// How far the paint lies before what it is on.
 const PROUD_M: f32 = 0.008;
 const THICK_M: f32 = 0.05;
+/// How far over a door its picture hangs: over the lamp there.
+const OVER_DOOR_M: f32 = 1.0;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -64,6 +66,10 @@ pub enum Arrow {
 
 /// What the boards of a hall's block say: one before each avenue, read going on round the ring and going back, each its picture and its arrow.
 pub type Says = [Vec<(&'static str, Arrow)>; 2];
+
+/// The doors of a hall's block behind which a tram stops: the plate, the door's middle from the plate's edge and its top, millimetres, and
+/// whether it is in the hall's aft wall.
+pub type Stops = Vec<(i64, i64, i64, bool)>;
 
 /// What a board can lead to: its picture, its hall and where it is round the ring.
 pub type Leads = Vec<(&'static str, usize, f64)>;
@@ -116,8 +122,26 @@ impl Signs {
         })
     }
 
+    /// The doors to a tram in the walls of hall `hall`'s block `block`, each with its picture over it.
+    pub fn stops(low: &Lowest, hall: usize, block: i64) -> Stops {
+        let mm = |m: f64| (m * 1000.0).round() as i64;
+        let first = plates(low, block).start;
+        plates(low, block)
+            .flat_map(|n| {
+                let z = low.floor.plate(n).z;
+                low.through
+                    .iter()
+                    .filter(move |t| (if t.side == Side::Fore { t.strip } else { t.strip + 1 }) == hall)
+                    // (From the plate's edge, the ring's whole round taken off.)
+                    .map(move |t| (t, ((t.opening.z[0] + t.opening.z[1]) * 0.5 - z[0]).rem_euclid(low.floor.round_m())))
+                    .filter(move |(_, mid)| *mid < z[1] - z[0])
+                    .map(move |(t, mid)| (n - first, mm(mid), mm(t.opening.top_m), t.side == Side::Fore))
+            })
+            .collect()
+    }
+
     /// The signs of hall `hall` in the block `block`, in the same frame as the hall's own shapes.
-    pub fn shapes(&self, halls: &Halls, low: &Lowest, hall: usize, block: i64, says: &Says) -> Shapes {
+    pub fn shapes(&self, halls: &Halls, low: &Lowest, hall: usize, block: i64, says: &Says, stops: &Stops) -> Shapes {
         let mut b = Builder::new(halls, low, Space::Hall(hall), block);
         let wide = b.wide;
         let number = (hall + 1).to_string();
@@ -131,6 +155,16 @@ impl Signs {
                     self.write(&mut b, &n.ink, &number, Vec3::new(x, n.up_m, at), normal, n.tall_m);
                 }
             }
+        }
+        let start = plates(low, block).start;
+        for &(plate, mid, top, aft) in stops {
+            b.stand_on(start + plate);
+            let (x, normal) = if aft { (wide, Vec3::NEG_X) } else { (0.0, Vec3::X) };
+            let (half, foot, z) = (o.picture_m * 0.5 + o.edge_m, top as f32 * 0.001 + OVER_DOOR_M, mid as f32 * 0.001);
+            let face = x + normal.x * THICK_M;
+            slab(&mut b, &o.face, Vec3::new(x.min(face), foot, z - half), Vec3::new(x.max(face), foot + half * 2.0, z + half));
+            let from = Vec3::new(face, foot + o.edge_m, z) + normal * PROUD_M - Vec3::Y.cross(normal) * (o.picture_m * 0.5);
+            self.picture(&mut b, &o.ink, &self.pictures["tram"], from, normal, o.picture_m);
         }
         let (Some(first), Some(last)) = (cells.first(), cells.last()) else { return b.out };
         for (rows, (plate, way)) in says.iter().zip([(*last, 1.0_f32), (*first, -1.0)]) {
