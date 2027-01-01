@@ -35,7 +35,7 @@ pub(super) fn size(ui: &mut Ui, v: &mut f32, range: RangeInclusive<f32>, shown: 
     let was = n;
     let size = egui::vec2(WIDTH - ui.spacing().item_spacing.x, ui.spacing().interact_size.y);
     let ends = f64::from(*range.start()) * 100.0..=f64::from(*range.end()) * 100.0;
-    let field = DragValue::new(&mut n).range(ends).speed(0.5).update_while_editing(false).custom_formatter(|_, _| shown.to_string()).custom_parser(|text| {
+    let field = DragValue::new(&mut n).range(ends).speed(0.5).update_while_editing(false).custom_formatter(|_, _| shown.to_string()).custom_parser(|text| { // hint-exempt: its words have the size in them, `show_words` puts them on it below
         if text.trim() != shown && !text.trim().is_empty() {
             *typed.borrow_mut() = Some(text.trim().to_string());
         }
