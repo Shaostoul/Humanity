@@ -1454,8 +1454,8 @@ fn a_skirt_stays_closed_in_a_stride() {
     let m = build(&lib, bi, &Default::default(), &garments(&lib, &["skinsuit", "female_elegantsuit01"]), true, true);
     let at = m.parts.iter().position(|p| matches!(p, Part::Legs(x) if *x == g)).unwrap();
     let made: Vec<Vec3> = m.model.primitives[at].vertices.iter().map(|v| Vec3::from(v.position)).collect();
-    // The vent's two sides: 17 cm at the back over the hem, 3 to 13 mm off the middle.
-    let side = |s: f32| (0..made.len()).filter(|&i| made[i].z < -0.05 && made[i].y < 0.66 && (0.002..0.014).contains(&(made[i].x * s))).collect::<Vec<_>>();
+    // The vent's two sides: 17 cm at the back over the hem, 5 to 16 mm off the middle (3 to 13 before MHR's figure).
+    let side = |s: f32| (0..made.len()).filter(|&i| made[i].z < -0.05 && made[i].y < 0.66 && (0.002..0.017).contains(&(made[i].x * s))).collect::<Vec<_>>();
     let (left, right) = (side(1.0), side(-1.0));
     let pairs: Vec<(usize, usize)> = left.iter().flat_map(|&l| right.iter().map(move |&r| (l, r))).filter(|&(l, r)| (made[l].y - made[r].y).abs() < 0.005).collect();
     assert!(pairs.len() >= 4, "the vent's sides were not found: {} and {} points", left.len(), right.len());

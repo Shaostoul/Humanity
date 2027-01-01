@@ -1455,6 +1455,15 @@ fn shape_body(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, shape: &[(
             }
         }
     }
+    if muscle.iter().any(|m| *m != Vec3::ZERO) {
+        let mut with: Vec<Vec3> = base.positions.iter().zip(&muscle).map(|(p, m)| Vec3::from(*p) + *m).collect();
+        for (vi, d, w) in shape.iter().filter_map(|&(t, w)| Some((base.targets.get(t)?, w))).flat_map(|(list, w)| list.iter().map(move |(vi, d)| (vi, d, w))) {
+            if let Some(p) = with.get_mut(*vi as usize) {
+                *p += Vec3::from(*d) * w;
+            }
+        }
+        unfold_details(body, base, &mut muscle, &mut with, WIDER_EVERY);
+    }
     for (d, m) in detail.iter_mut().zip(&muscle) {
         *d += *m;
     }
@@ -1468,7 +1477,7 @@ fn shape_body(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, shape: &[(
             }
         }
     }
-    unfold_details(body, base, &mut detail, &mut shaped);
+    unfold_details(body, base, &mut detail, &mut shaped, UNFOLD_PASSES);
     for (d, h) in detail.iter_mut().zip(&hung) {
         *d += *h;
     }
@@ -2747,6 +2756,12 @@ fn arm_joints(skeleton: &Skeleton, humanoid: &HumanoidDef) -> Vec<bool> {
 /// How many times `unfold_details` smooths the detail movement where the surface folded.
 const UNFOLD_PASSES: usize = 32;
 
+/// For the muscles it smooths one ring of neighbours more after every so many passes. With the fold's corners and the ring round them
+/// alone, all muscles at their most left the man of 2027-01-01 a crease of 115 degrees in the middle line of the seat, however many
+/// passes: the corners there are millimetres apart. So he takes 13 passes, and the woman 9. (Not for the other sliders: a large chest
+/// has a fold under it that belongs there, and smoothed this widely an S was a P.)
+const WIDER_EVERY: usize = 4;
+
 /// How much sharper than on the body as made an edge of the body may crease before
 /// `unfold_details` smooths it (radians; 60 degrees). Measured 2026-11-11 on the female body: each
 /// of the face vantage's twelve sliders alone at full value creases an edge by at most 52 degrees
@@ -2761,9 +2776,9 @@ const CREASE_RISE: f32 = std::f32::consts::FRAC_PI_3;
 /// anim-look-face vantages. So wherever a body triangle (by its base vertices) faces the other way
 /// from the body as made, or an edge creases `CREASE_RISE` sharper than as made, the corners'
 /// detail movement is smoothed toward their neighbours' (pass after pass, the fold's corners and
-/// the ring around them only), until nothing is folded. A look that folds nothing is untouched,
+/// the ring around them, one ring more after every `wider` passes), until nothing is folded. A look that folds nothing is untouched,
 /// and a look with no detail value costs nothing here.
-fn unfold_details(body: &LoadedBody, base: &BodyBase, detail: &mut [Vec3], shaped: &mut [Vec3]) {
+fn unfold_details(body: &LoadedBody, base: &BodyBase, detail: &mut [Vec3], shaped: &mut [Vec3], wider: usize) {
     if detail.iter().all(|d| *d == Vec3::ZERO) {
         return;
     }
@@ -2805,7 +2820,7 @@ fn unfold_details(body: &LoadedBody, base: &BodyBase, detail: &mut [Vec3], shape
     let mut sum = vec![Vec3::ZERO; detail.len()];
     let mut count = vec![0u32; detail.len()];
     let mut now = vec![Vec3::ZERO; tris.len()];
-    for _ in 0..UNFOLD_PASSES {
+    for pass in 0..UNFOLD_PASSES {
         let mut any = false;
         for (ti, t) in tris.iter().enumerate() {
             now[ti] = unit(&|k| shaped[k as usize], t);
@@ -2829,9 +2844,11 @@ fn unfold_details(body: &LoadedBody, base: &BodyBase, detail: &mut [Vec3], shape
         }
         // The fold's ring too: smoothing the turned corners alone toward neighbours that moved as
         // far left 6 of the 24 turned over after 32 passes (the test's first run).
-        let ring: Vec<u32> = tris.iter().filter(|t| t.iter().any(|&k| fold[k as usize])).flatten().copied().collect();
-        for k in ring {
-            fold[k as usize] = true;
+        for _ in 0..=pass / wider {
+            let ring: Vec<u32> = tris.iter().filter(|t| t.iter().any(|&k| fold[k as usize])).flatten().copied().collect();
+            for k in ring {
+                fold[k as usize] = true;
+            }
         }
         for t in &tris {
             for (i, &k) in t.iter().enumerate() {
