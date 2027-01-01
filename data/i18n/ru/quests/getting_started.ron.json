@@ -1,0 +1,24 @@
+{
+  "words": {
+    "name/First Steps": "Первые шаги",
+    "description/Your first ten minutes aboard: check on yourself, eat, plant, make a tool, bring home a load of asteroid rock and make iron of it, build something, then step out of your own front door.": "Ваши первые десять минут на борту: проверьте, как вы себя чувствуете, поешьте, посадите что-нибудь, сделайте инструмент, привезите домой груз породы с астероида и получите из неё железо, постройте что-нибудь, а потом выйдите из своей двери.",
+    "description/Check your vitals: press I, see Avatar > Status": "Проверьте свои показатели: нажмите I, Аватар > Состояние",
+    "description/Eat something: press I, click a Basic Ration, then Eat": "Поешьте: нажмите I, выберите «Простой паёк», затем «Съесть»",
+    "description/Plant: I > Your home > Garden > Variety Greens and Beans": "Посадка: I > Ваш дом > Огород > Разная зелень и фасоль",
+    "description/Craft a tool: I > Workshop > Carve Fishing Rod > Craft": "Инструмент: I > Мастерская > Вырезать удочку > Изготовить",
+    "description/Get rock: I > Your home > Mining > M-12 > Launch drone": "Порода: I > Ваш дом > Добыча > M-12 > Запустить дрон",
+    "description/Get iron: Workshop > Refine Metallic Rock, or just wait": "Железо: Мастерская > Переработать металлическую породу или ждите",
+    "description/Build a chest: Workshop > Structures > Build, aim, then E": "Сундук: Мастерская > Конструкции > Построить, наведите, затем E",
+    "description/Step out your front door and look out on {front_door_opens_on}": "Выйдите из своей двери и посмотрите: {front_door_opens_on}",
+    "name/Around the Ship": "Прогулка по кораблю",
+    "description/A first look round the ship, home or no home: a word to the others aboard, a free meal, the town hall, and a ride on the tram.": "Первая прогулка по кораблю, есть у вас тут дом или нет: скажите пару слов тем, кто на борту, поешьте бесплатно, загляните в ратушу и прокатитесь на трамвае.",
+    "description/Say hello: Alt+C, write a line, Enter. Esc closes it": "Поздоровайтесь: Alt+C, напишите пару слов, Enter. Esc закроет",
+    "description/Walk to a free meal: follow the line on the floor": "Идите к бесплатной еде: следуйте за линией на полу",
+    "description/Press E at the serving counter, then Take a meal": "У раздачи нажмите E, затем «Взять еду»",
+    "description/Walk to the town hall: follow the line on the floor": "Идите к ратуше: следуйте за линией на полу",
+    "description/Ride the tram by the town hall when its doors open": "Прокатитесь на трамвае от ратуши, когда откроются двери",
+    "name/Toolsmith": "Мастер инструментов",
+    "description/Put your metal to work, forge your first hand tool.": "Пустите металл в дело: скуйте свой первый ручной инструмент.",
+    "description/Forge a hammer: I > Workshop > Craft Hammer > Craft": "Молоток: I > Мастерская > Изготовить молоток > Изготовить"
+  }
+}

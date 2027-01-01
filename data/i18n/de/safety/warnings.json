@@ -1,0 +1,36 @@
+{
+  "words": {
+    "warnings/money/title": "Bitte um Geld",
+    "warnings/money/explain": "Betrug endet fast immer mit der Bitte um Geld: Geschenkkarten, Überweisungen, Kryptowährung oder eine Geldanlage, die angeblich nicht verlieren kann.",
+    "warnings/money/advice": "Schick kein Geld und keine Codes von Geschenkkarten an jemanden, den du nicht persönlich getroffen hast. Bittet dich jemand von deinen Freunden darum, frag bei der Person zuerst auf einem anderen Weg nach.",
+    "warnings/recovery_phrase/title": "Frage nach deiner Wiederherstellungsphrase oder deinen Schlüsseln",
+    "warnings/recovery_phrase/explain": "Deine Wiederherstellungsphrase ist deine Identität. Wer sie hat, besitzt dein Konto und alles darin.",
+    "warnings/recovery_phrase/advice": "Niemand von HumanityOS oder irgendeinem Server wird je nach deiner Wiederherstellungsphrase fragen. Gib sie nie in eine Nachricht ein.",
+    "warnings/staff_claim/title": "Behauptung, zum Team zu gehören",
+    "warnings/staff_claim/explain": "Wer behauptet, zum Team von HumanityOS, zum Support oder zu den Admins eines Servers zu gehören, gehört vielleicht nicht dazu. Die echten Rollen eines Servers stehen in der Mitgliederliste neben den Namen.",
+    "warnings/staff_claim/advice": "Prüfe die Rolle der Person in der Mitgliederliste. Echte Admins brauchen nie deine Wiederherstellungsphrase, Passwörter oder Geld.",
+    "warnings/move_elsewhere/title": "Das Gespräch woandershin verlegen",
+    "warnings/move_elsewhere/explain": "Wer dich bittet, in einer anderen App, am Telefon oder in einem privaten Videoanruf weiterzumachen, bringt dich weg von den Werkzeugen, die dich hier schützen: Blockieren, Melden und deine Einstellungen zur Sicherheit.",
+    "warnings/move_elsewhere/advice": "Du kannst Nein sagen. Bleib hier, bis du weißt, wer die Person ist.",
+    "warnings/urgency_secrecy/title": "Druck oder Geheimhaltung",
+    "warnings/urgency_secrecy/explain": "Druck, jetzt sofort zu handeln, Drohungen wegen deines Kontos oder die Bitte, etwas geheim zu halten: So werden Leute oft davon abgehalten, noch einmal nachzudenken oder jemanden zu fragen, dem sie vertrauen.",
+    "warnings/urgency_secrecy/advice": "Lass dir Zeit. Es ist immer in Ordnung, mit jemandem zu reden, dem du vertraust, bevor du etwas tust."
+  },
+  "made_from": {
+    "warnings/money/title": "d97e33",
+    "warnings/money/explain": "e49db0",
+    "warnings/money/advice": "48a276",
+    "warnings/recovery_phrase/title": "c4a656",
+    "warnings/recovery_phrase/explain": "41906b",
+    "warnings/recovery_phrase/advice": "ae2118",
+    "warnings/staff_claim/title": "f3beee",
+    "warnings/staff_claim/explain": "2b2b9f",
+    "warnings/staff_claim/advice": "5b59ae",
+    "warnings/move_elsewhere/title": "0fc497",
+    "warnings/move_elsewhere/explain": "46770b",
+    "warnings/move_elsewhere/advice": "4a41e7",
+    "warnings/urgency_secrecy/title": "523f09",
+    "warnings/urgency_secrecy/explain": "5ab791",
+    "warnings/urgency_secrecy/advice": "656616"
+  }
+}

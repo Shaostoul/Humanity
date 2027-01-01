@@ -494,7 +494,7 @@ and give a new store its folder from one of those resolvers, never from `APPDATA
 lib tests once saved over the operator's real config.json and emptied his desktop identity.
 `config/stand_in_tests.rs` pins each resolver.
 
-### Nothing stays in the temp folder (BUG-NEW-8, 2026-12-31)
+### Nothing stays in the temp folder (BUG-899, 2026-12-31)
 
 Windows reads the temp folder when it loads a profile. On 2026-12-31 it held 1.25 million files of ours, and the operator's PC took
 274 seconds to let them in; with most of them gone, 53.

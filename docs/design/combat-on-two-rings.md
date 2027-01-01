@@ -1,6 +1,6 @@
 # Combat on two rings: a range on the front ring, a fight on the back ring
 
-<!-- planned files: data/combat/places.ron data/combat/shots.ron data/combat/targets.ron -->
+<!-- planned files: data/combat/shots.ron data/combat/targets.ron -->
 
 The plan for shooting, blasts and fighting aboard the mothership, as the operator decided it in December
 2026, cut into pieces that each fit one pull request. What is built is in
@@ -68,7 +68,7 @@ back ring. Do them in this order; say on the pull request which one it is.
 
 | Piece | What it does | Done when |
 |---|---|---|
-| **P1 Harm by place** | One function says, for a spot on the ship, whether guns fire there and whether a person may be hurt; the rows are in `data/combat/places.ron`. The server's rule of [game-modes.md](game-modes.md) 7.5 asks it. | Tests: each row of section 2, both sides of each line, and a home stays safe |
+| **P1 Harm by place** | **Built 2027-01-01 (pull request 263).** One function says, for a spot on the ship, whether guns fire there and whether a person may be hurt; the rows are in `data/combat/places.ron`. The server's rule of [game-modes.md](game-modes.md) 7.5 asks it. | Tests: each row of section 2, both sides of each line, and a home stays safe |
 | **P2 A shot is a line** | From the muzzle, a direction and a seed: the first thing it meets among bodies, walls, shut doors and targets, with its spread. New file `combat/shot.rs`; walls and doors from `CreatureGround::between`, as the yard gun does. | Tests: it hits, misses, stops at a wall, goes over a low fence, and gives the same answer for the same seed |
 | **P3 The wall between the sides** | A shot that crosses from the guns side to the quiet side ends at the line. People and trams pass. | Tests: both directions, along the line, and a shot that starts on it |
 | **R1 How each gun behaves** | `data/combat/shots.ron`: rounds a minute, magazine, time to reload, spread, kick, for the 18 rows of `data/equipment.csv` whose skill is marksmanship. Each number with its source. | A test fails for a gun without a row and for a number outside the range real guns have |

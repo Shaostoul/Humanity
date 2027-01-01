@@ -100,6 +100,7 @@ who stands. Each puff leaves when the one before it has gone, so a smoke never b
 | `stars`, `star_color`, `star_light`, `star_m` | How many tiny stars, their color, how bright they are and how big, metres | 3200, white, 9, 0.006 |
 | `clear_m` | How near the eye there is none of it, metres | 0.45 |
 | `own_hides` | How much of your view the smoke off your own body may hide from you, at most (0 to 1) | 0.4 |
+| `most_light` | How bright the light on it may be for your eyes before it is held back: daylight is 3 to 4. In black space your eyes open wide for the dark, and without this the Sun burns the smoke out to pink (0.1 to 1000) | 4 |
 | `shape` | What the smoke has the shape of. `Trail`: nothing, it only trails. `Body`: the body it comes off, with its hair and clothes, and no skin is drawn. `Star`: a ball round one bright star, for who has no body yet. `Inside`: dark billows all round the eye, and a doorway of white light that holds them off | Trail |
 | `bulges_m` | How far the billows of a shape bulge out of it, metres (0.01 to 0.6) | 0.06 |
 | `flows` | How fast the stars of a shape run in their streams, 0 to 3 | 1 |

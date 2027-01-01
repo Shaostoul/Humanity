@@ -119,6 +119,7 @@ Fibonacci per sender) still applies to chat lines on top of this.
 |---|---|---|
 | Sign-in attempts a minute, every claim (a bucket of 30 that refills at 30 a minute); past it, a puzzle | 30 | yes |
 | Sockets opening at once (not signed in yet); past it, the address's own oldest is closed to make room | 8 | yes |
+| Room for many people behind one address (since 2027-01-01, section 5): 150 connections at once and then 5 a second instead of 60 and 2, and 20 opening at once | off | yes |
 | Of those, in the proving pool at once; past it, the address's own oldest there is closed | 2 | no |
 | Sign-in attempts on one socket before it is closed | 5 | no |
 | New accounts an hour before each further one is asked for a puzzle (since 2026-12-24; the sixth was refused before) | 5 | yes |
@@ -243,6 +244,16 @@ scaling, a member override, or its promise taken out of this document):
   (below, built 2026-11-29) ends it; for an ordinary shared address the remedy is a later rung
   (section 11), an answer per member, so that a member's proven key, not its address, keeps its
   place.
+- **Connections (60 at once, then 2 a second, ip_limit.rs): the one limit here that refuses for an address, and each refusal makes
+  everybody there wait longer.** Right for a script, wrong for a crowd, in which each refusal is another person. Measured on 2026-12-31 on
+  a server of our own, 300 newcomers arriving behind one address: 74 got in. With 150 at once, 5 a second and a wait for the next free one
+  only, all of a crowd of 100 did. So an owner whose server is for a school or a phone company's customers can turn on **"Room for many
+  people behind one address"** (Server Settings, Flood defense; `crowd_at_one_address`, off as shipped, in force at once). It also lets 20
+  sockets open at once instead of 8, because at five new ones a second eight would leave a member there 1.6 seconds to sign in; with 20 it
+  stays at four. **What it costs:** the places for people who have not signed in yet are filled from 2.5 times fewer addresses (500
+  places: 20 addresses instead of 50). Members' places stay out of reach, and the puzzles work as before. The 20 is reckoned, not
+  measured. Two limits stay beside it: 100 new accounts an hour from one address, which the owner sets in the same panel, and, on a server behind
+  nginx, its own limit on five read pages (`api_read_limit`, 10 a second and 10 at once), which the server's keeper raises in nginx.
 - **A mark** (someone failed a known key's signature from there): members there are asked for the
   puzzle, never refused, and their verified signature signs them in.
 - **Bots** answer no puzzle, so a bot past its address's sign-in allowance is refused, as before
@@ -391,7 +402,7 @@ server's action registry (`data/admin/actions.json`), so an AI or a script can r
 |---|---|---|
 | `flood.status` | read | The settings in force and what the server sees now: the attack state and why, the puzzle's size, the open share, the room kept and the proving pool in use, sockets opening, puzzles asked and answered, sockets closed to make room, refusals |
 | `flood.attack` | safe | The attack switch: auto, on, off |
-| `flood.limits` | safe | The share kept, the per-address numbers, the account age that counts as known, the attack threshold, the puzzle's first and largest size (1 to 16 bits) |
+| `flood.limits` | safe | The share kept, the per-address numbers and the switch for many people behind one address, the account age that counts as known, the attack threshold, the puzzle's first and largest size (1 to 16 bits) |
 | `flood.allowance` | safe | One tier's sign-ins a minute and messages a minute (new, member, verified, mod or admin; the owner's is no limit and has no setting) |
 
 The settings live in the relay's database (`server_state`, key `flood_defense`, JSON), are kept

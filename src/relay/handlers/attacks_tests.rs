@@ -65,18 +65,27 @@ fn a_restart_ends_one_under_way() {
     }
 }
 
+/// Feet on ring 2, past the first ring's aft end, `dx` metres apart along x. Ring 1 is where the mall stands, and there
+/// nobody is hurt by a person (combat-on-two-rings.md section 2).
+fn on_ring_2(dx: f32) -> [Vec3; 2] {
+    let floor = shipped().floor.expect("the ring's floor");
+    let at = Vec3::new((floor.ends_x[1] + 20.0) as f32, 0.0, 0.0);
+    [at, at + Vec3::X * dx]
+}
+
 /// A PERSON'S BLOW ON ANOTHER, with no attack under way: it lands in the open, and through a door that stands open because
-/// somebody is at it, and not through the wall beside the door; and in Peaceful it takes nothing. Whoever is near hears of it
-/// once, and whoever struck does not.
+/// somebody is at it, and not through the wall beside the door; and in Peaceful it takes nothing. On ring 1 it takes nothing
+/// even in Combat. Whoever is near hears of it once, and whoever struck does not.
 ///
 /// RED 2026-12-23 with each of: the server tells nobody; every wall is open; nobody opens the doors.
+/// RED 2027-01-01 with the mall still hurting in Combat: ring 1 is nobody hurt by a person.
 #[test]
 fn a_person_strikes_another_where_no_wall_is_between() {
     use humanity_systems::attacks::WAYS_FILE;
     let way = Ways::from_ron(&std::fs::read(humanity_core::storage::data_dir().join(WAYS_FILE)).unwrap()).unwrap().get("mall_goods_door").unwrap().clone();
     // Either side of the wall the goods door is in, 1.4 m apart: `along` metres from the middle of the door.
     let sides = |along: f32| [way.outside, way.inside].map(|(x, z)| in_the_mall((x, z + along)));
-    for (rules, hurts) in [(combat(), true), (GameplayRules::default(), false)] {
+    for (rules, hurts) in [(combat(), false), (GameplayRules::default(), false)] {
         let mut s = ship();
         s.play_by(&rules);
         let stand = |s: &mut ShipAttacks, at: [Vec3; 2], seconds: f32| {
@@ -108,6 +117,10 @@ fn a_person_strikes_another_where_no_wall_is_between() {
         stand(&mut s, open, 1.0);
         assert_eq!((s.strike_person("key1", &ask), s.strike_person("key2", &people_blows::Strike { whom: 1, with: None })), (Err(No::Nobody), Err(No::Nobody)));
     }
+    // Ring 2, Combat: the same blow takes something.
+    let mut s = ship();
+    s.play_by(&combat());
+    assert_eq!(strikes(&mut s, on_ring_2(1.2), false, 11.0), Ok(true), "ring 2, Combat");
 }
 
 /// Two people where `at` says for `seconds`, the second of them `away` or not; then the first strikes the second: does it hurt?
@@ -121,9 +134,10 @@ fn strikes(s: &mut ShipAttacks, at: [Vec3; 2], away: bool, seconds: f32) -> Resu
 }
 
 /// A HOME IS A SAFE PLACE on the ship as it is: in somebody's garden and in the room at the foot of their lift a blow takes
-/// nothing, in the mall it does.
+/// nothing. On ring 1 the mall takes nothing either; on ring 2 a blow in the open does.
 ///
 /// RED 2026-12-23 with each of: nobody looks where the homes are; the server never says which it is.
+/// RED 2027-01-01 with a home on ring 2 still hurt.
 #[test]
 fn a_blow_at_somebodys_home_takes_nothing() {
     let mut s = ship();
@@ -132,7 +146,8 @@ fn a_blow_at_somebodys_home_takes_nothing() {
     let (low, _) = home.aabb();
     let pod = shipped().pod.as_ref().unwrap().under(home).origin_vec();
     let beside = |at: Vec3| [at, at + Vec3::X * 1.2];
-    assert_eq!(strikes(&mut s, beside(in_the_mall((50.0, 30.0))), false, 11.0), Ok(true));
+    assert_eq!(strikes(&mut s, beside(in_the_mall((50.0, 30.0))), false, 11.0), Ok(false), "ring 1, the mall");
+    assert_eq!(strikes(&mut s, on_ring_2(1.2), false, 11.0), Ok(true), "ring 2");
     assert_eq!(strikes(&mut s, beside(low + Vec3::new(3.0, 0.0, 3.0)), false, 11.0), Ok(false));
     // All over the pod's floor, where its walls are not between the two.
     let there: Vec<_> = (0..12).map(|i| strikes(&mut s, beside(pod + Vec3::new(1.5 + 3.0 * (i % 3) as f32, 0.0, 2.0 + 3.0 * (i / 3) as f32)), false, 11.0)).collect();
@@ -147,7 +162,7 @@ fn a_blow_at_somebodys_home_takes_nothing() {
 fn whoever_comes_back_is_safe_for_a_while() {
     let mut s = ship();
     s.play_by(&combat());
-    let at = [in_the_mall((50.0, 30.0)), in_the_mall((51.2, 30.0))];
+    let at = on_ring_2(1.2);
     assert_eq!(strikes(&mut s, at, false, 11.0), Ok(true));
     s.down("key2", true);
     assert_eq!(strikes(&mut s, at, false, 1.0), Err(No::Nobody), "dead");

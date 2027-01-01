@@ -1,0 +1,20 @@
+{
+  "words": {
+    "name/Build First Habitat": "Первое жильё",
+    "description/Welcome! Start by building your first living space to establish a basic habitat for survival.": "Добро пожаловать! Начните с первого жилья: простого места, где можно выжить.",
+    "description/Lay a wood foundation for the floor": "Уложите деревянное основание для пола",
+    "description/Raise a wood wall": "Поставьте деревянную стену",
+    "description/Build a wall with a door in it for an entrance": "Постройте стену с дверью, чтобы был вход",
+    "description/Build a wall with a window in it": "Постройте стену с окном",
+    "name/Start Farming": "Свой огород",
+    "description/Establish a sustainable food source by learning the basics of farming and growing your first crops.": "Узнайте, как выращивать еду, и соберите первый урожай: так у вас всегда будет что есть.",
+    "description/Gather bags of soil for planting beds (3)": "Соберите мешки грунта для грядок (3)",
+    "description/Grow and harvest your first potatoes (3)": "Вырастите и соберите свой первый картофель (3)",
+    "description/Stock 6 potatoes in your inventory": "Запасите в инвентаре 6 картофелин",
+    "name/Power Systems": "Электричество в доме",
+    "description/Learn to generate and distribute power throughout your habitat using basic electrical systems.": "Научитесь вырабатывать электричество и проводить его по всему жилью с помощью простых электрических систем.",
+    "description/Build a solar panel": "Соберите солнечную панель",
+    "description/Draw copper wire to connect systems (10 spools)": "Вытяните медную проволоку, чтобы соединить системы (10 катушек)",
+    "description/Assemble a battery pack for energy storage": "Соберите аккумуляторный блок, чтобы запасать энергию"
+  }
+}
