@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, people shift their weight, Edit look is lit like the place behind it, and no clothes in the colour of skin (branch claude/other-leg)
+What a person sees: everybody who stands, their own figure too, moves their weight to the other leg every 25 to 70 seconds and keeps their
+feet where they are. In Edit look the lamps follow how bright the backdrop is, so the figure is well lit before all of them. People who did
+not choose their clothes never wear a shirt, trousers or a skirt close to the colour of their own skin. Out of date: `docs/FEATURES.md`, the
+lines on ways of standing (one leg for good), on Edit look's lamps and on the colours of clothes. Right already:
+`docs/design/character-animation.md`, `docs/design/bodies-from-bones.md`, `docs/user/creating/characters.md`.
+
 ### 2027-01-01, people stand on a better body, and adults can wear swimwear (branch claude/better-body)
 What a person sees: woman and man have smoother, truer shapes at every slider (Meta's MHR, Apache 2.0, carried onto MakeHuman's points,
 so sliders, clothes and hair fit as before). The space suit lies smooth. Adults can wear a swimsuit or swim shorts in place of the suit.
