@@ -175,6 +175,51 @@ fn undo_takes_back_a_whole_pull() {
     assert_eq!(e.undo(), None, "and there is nothing more");
 }
 
+/// NOTHING JUMPS WHILE ONE FLIPS, AND NO NAME IS CUT: the row of bodies takes the same height with each of the three, in panels from a wide one
+/// down to a phone's with words at 200 %, where the names go on on a second line whole.
+#[test]
+fn the_row_of_bodies_keeps_its_height_and_its_names() {
+    use humanity_core::player_look::{DetailBlock, DetailSliderView, FIGURE};
+    let (ctx, theme, mut state) = editor(1240.0, 900.0);
+    let slider = |id: &str| DetailSliderView { id: id.into(), low: "none".into(), high: "full".into(), single: true, paired: false };
+    let block = DetailBlock { group: FIGURE.into(), sliders: vec![slider("figure_makehuman"), slider("figure_blender")] };
+    state.player.characters.detail_sliders = [("female".to_string(), vec![block])].into();
+    state.player.appearance.body_type = "female".into();
+    let names = ["characters.figure_now", "characters.detail_figure_makehuman", "characters.detail_figure_blender"].map(|k| t_dyn(k).to_string());
+    for wide in [380.0_f32, 260.0, 170.0] {
+        let mut tall = Vec::new();
+        for name in &names {
+            let mut row = |state: &mut GuiState, press: Option<egui::Pos2>| {
+                let mut input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(wide + 40.0, 600.0))), ..Default::default() };
+                if let Some(pos) = press {
+                    let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+                    input.events = vec![egui::Event::PointerMoved(pos), button(true), button(false)];
+                }
+                let mut used = 0.0;
+                let out = ctx.run_ui(input, |ui| {
+                    egui::Area::new("figures".into()).fixed_pos((10.0, 10.0)).show(ui.ctx(), |ui| {
+                        ui.set_width(wide);
+                        let top = ui.cursor().top();
+                        crate::gui::pages::showroom::figures::draw(ui, &theme, state);
+                        used = ui.cursor().top() - top;
+                    });
+                });
+                (out, used)
+            };
+            row(&mut state, None);
+            let (out, _) = row(&mut state, None);
+            for n in &names {
+                let r = at(&out, n);
+                assert!(r.left() >= 9.0 && r.right() <= wide + 11.0, "{wide}: {n:?} is cut, {r:?}");
+            }
+            let press = at(&out, name).center();
+            row(&mut state, Some(press));
+            tall.push(row(&mut state, None).1);
+        }
+        assert!(tall.iter().all(|h| *h > 20.0 && (h - tall[0]).abs() < 0.5), "{wide}: the row is {tall:?} high with {names:?}");
+    }
+}
+
 /// THREE BODIES TO COMPARE (operator, 2027-01-01): a press shows another maker's and changes nothing of the look, N goes back and forth
 /// between the last two, "Keep this body" makes it one's own, and nobody who looks younger than an adult has the row.
 #[test]
