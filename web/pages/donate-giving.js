@@ -126,7 +126,7 @@ function el(tag, cls, words) {
   return e;
 }
 
-const icon = (to, name, size) => to.insertAdjacentHTML('afterbegin', window.hosIcon(name, size));
+const icon = (to, name, size) => to.insertAdjacentHTML('afterbegin', hosIcon(name, size));
 
 function link(url, words, hint, cls) {
   const a = el('a', cls, words);
@@ -269,7 +269,7 @@ export function drawServers(section, g) {
     );
     const planned = strong && plannedWords(s);
     if (planned) card.append(el('p', 'donate-about', planned));
-    if (isLink(s.source)) card.append(link(s.source, `${s.host}, ${s.city}`, 'donate_goal.servers_source_hint', 'donate-small'));
+    if (isLink(s.source)) card.append(link(s.source, `${s.host}, ${s.city}`, 'donate_goal.servers_source_hint', 'hos-button ghost'));
     return card;
   }));
   const pick = el('div', 'view-toggle giving-pick');
