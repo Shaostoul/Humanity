@@ -132,6 +132,13 @@
       ]
     },
     {
+      "id": "deliveries", "words": "gameplay.deliveries", "note": "gameplay.deliveries_note", "default": "at_once", "personal": true,
+      "levels": [
+        { "id": "at_once", "words": "gameplay.level.simplified", "says": "gameplay.deliveries_at_once" },
+        { "id": "by_cart", "words": "gameplay.level.realistic", "says": "gameplay.deliveries_by_cart" }
+      ]
+    },
+    {
       "id": "garden_pests", "group": "garden", "words": "gameplay.garden_pests", "note": "gameplay.garden_pests_note", "default": "gentle",
       "levels": [
         { "id": "off", "words": "gameplay.level.off", "says": "gameplay.garden_pests_off", "value": 0.0 },

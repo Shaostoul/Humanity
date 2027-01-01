@@ -35,7 +35,7 @@ fn found_on(ship: ShipStructure) -> (ShipStructure, Vec<RoomBounds>, Vec<Footpri
     let rooms = humanity_ship::room_types::RoomTypeRegistry::load(&data()).room_bounds(&ship.generate_meshes().room_info);
     let (things, prints) = finds::things_of(&household(), &ship);
     let hangars = finds::hangars(&data()).expect("the plan has hangars");
-    let list = finds::finds(&FindInputs { ship: &ship, rooms: &rooms, things: &things, hangars: &hangars });
+    let list = finds::finds(&FindInputs { ship: &ship, rooms: &rooms, things: &things, hangars: &hangars, cargo_hall: ship.lowest.as_ref().and_then(|l| humanity_ship::ways::cargo::entrance(&data(), l)) });
     (ship, rooms, prints, list)
 }
 
@@ -114,7 +114,7 @@ fn directions_ride_your_lift_down_to_your_pod_and_say_so() {
     let down = tf("maps.find.lift_down", &[("place", &pod), ("seconds", &18)]);
     assert!(legs.len() == 3 && legs[0].starts_with(home) && legs[1] == down && legs[2].starts_with(pod), "home, the lift, the pod: {legs:?}");
     assert!(rides == BY_LIFT && walk_words(length_m, time_s, rides).contains("by lift"), "{}", walk_words(length_m, time_s, rides));
-    assert_eq!((line.first().map(|p| p.1), line.last().map(|p| p.1)), (Some(0), Some(-1)), "from the ground to the level below");
+    assert_eq!((line.first().map(|p| p.1), line.last().map(|p| p.1)), (Some(0), Some(-2)), "from the ground to the lowest level");
     let commons = by_id(&list, "zone:commons");
     let MapDirections::Walk { legs, .. } = directions(&ship, &mut ways, bench.at, None, commons) else { panic!("no way up from the pod") };
     assert_eq!(legs[1], tf("maps.find.lift_up", &[("place", &home), ("seconds", &18)]), "{legs:?}");
@@ -394,10 +394,13 @@ fn web_ship_find() -> serde_json::Value {
         })
         .collect();
     let levels = humanity_ship::levels::ship_levels(&ship);
+    // The lowest floor's walks, which the app works out, are edges there.
+    let (lowest, walks) = ways.lowest_edges();
     let places: Vec<serde_json::Value> = ways
         .places
         .iter()
-        .map(|p| {
+        .enumerate()
+        .map(|(i, p)| {
             let floors: Vec<serde_json::Value> = p
                 .floors
                 .iter()
@@ -405,7 +408,7 @@ fn web_ship_find() -> serde_json::Value {
                     let level = humanity_ship::levels::level_at(&levels, f.y + ON_FLOOR_M).map_or(0, |i| levels[i].ordinal);
                     let mut floor = serde_json::json!({ "level": level, "words": finds::level_words(&levels, f.y) });
                     // Its nodes join one another straight, which no edge says (`Ways::edges`).
-                    if f.open {
+                    if f.open && lowest != Some(i) {
                         floor["open"] = true.into();
                     }
                     floor
@@ -418,6 +421,7 @@ fn web_ship_find() -> serde_json::Value {
     let edges: Vec<serde_json::Value> = ways
         .edges
         .iter()
+        .chain(&walks)
         .map(|e| {
             let line: Vec<f64> = e.line.iter().flat_map(|p| [r1(p.x), r1(p.z)]).collect();
             // The shapes ship-find.js reads (its BY): the seconds only where they are not the walk's.
@@ -437,7 +441,7 @@ fn web_ship_find() -> serde_json::Value {
         })
         .collect();
     // The app's answers, by the rule `directions` uses.
-    let mut targets: Vec<&str> = vec!["zone:commons", "zone:town-centre", "zone:commons-2", "zone:hub-green", "home:r0-38-0"];
+    let mut targets: Vec<&str> = vec!["zone:commons", "zone:town-centre", "zone:commons-2", "zone:hub-green", "home:r0-38-0", "hall:cargo"];
     let commons_thing = list.iter().find(|f| f.kind == FindKind::Thing && f.goal.as_ref().is_some_and(|g| g.0 == "zone:commons")).expect("the Commons holds a machine");
     let home_room = list.iter().find(|f| f.kind == FindKind::Room && f.goal.as_ref().is_some_and(|g| g.0 == "plot:r0-32-0")).expect("your home has a named room");
     let bench = list.iter().find(|f| f.name.starts_with("Workbench") && f.goal.as_ref().is_some_and(|g| g.0 == "zone:pod-r0-32-0")).expect("your pod has a workbench");

@@ -1,0 +1,19 @@
+// HumanityOS WHAT HAPPENS WHERE TWO WAYS MEET (2026-12-31; docs/design/ship-network.md section 2.4). Two ways that cross are
+// looked up here, in order: the first row that fits them, whichever of the two comes first, is used. Where no row fits, the
+// ship is not made, and the message says which two and where. Read by crates/humanity-ship/src/ways.
+//
+//   a, b     a kind of data/ways/kinds.ron, or a level: "Grass", "Hung", "Lowest"
+//   meets    Level   they cross on one floor: the one that `goes_first` in kinds.ron has the way, and the other has a line
+//                    to stop at
+//            Apart   one goes over the other. `clear_m` of the lower one is kept free under the upper one
+//            Clock   both run by the timetable, and never cross at the same moment
+(
+    meets: [
+        (a: "tram", b: "round_tram", meets: Clock),
+        (a: "Hung", b: "Lowest", meets: Apart),
+        (a: "Hung", b: "Grass", meets: Apart),
+        (a: "Lowest", b: "Grass", meets: Apart),
+        (a: "Grass", b: "Grass", meets: Level),
+        (a: "Lowest", b: "Lowest", meets: Level),
+    ],
+)

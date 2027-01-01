@@ -1,7 +1,8 @@
 // Road classes (v0.585) -- each a FIXED top-to-bottom material STACK, the operator's "an airplane
 // runway has different needs than a residential side road." Layers run from the wearing course (what
 // tyres touch) down to the subgrade. material ids come from wall_materials.ron (shared registry, so
-// the stack teaches density / strength / cost). A road piece / graph edge carries one of these.
+// the stack teaches density / strength / cost). A road piece / graph edge carries one of these. The last is no road but a
+// rail track, on its bed of stone.
 //   1 Steel  2 Concrete  3 Oak  4 Glass  5 Aluminum  6 Pine  7 Granite(aggregate)  8 HDPE
 [
     (
@@ -38,5 +39,15 @@
             (material: 2, thickness_m: 0.25),   // stabilised subbase
         ],
         note: "Aircraft point loads + jet blast: the thickest slab + base of any class. Built to last decades.",
+    ),
+    (
+        id: "rail", label: "Rail track",
+        layers: [
+            (material: 7, thickness_m: 0.20),   // ballast: broken granite, which holds the ties and drains
+            (material: 7, thickness_m: 0.10),   // finer granite under it
+        ],
+        // track: the rails on it, gauge_m apart (1.435 m, the width most of the world's railways have), and a tie every ties_every_m
+        track: Some((gauge_m: 1.435, ties_every_m: 0.6)),
+        note: "Two steel rails on oak ties in a bed of broken stone. Steel on steel rolls with a fraction of a tyre's drag.",
     ),
 ]

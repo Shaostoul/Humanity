@@ -1123,6 +1123,8 @@ pub(crate) fn whole_save(
     save.hauler_share = humanity_systems::hauler::share(data);
     // And what it gave the yard (systems::yard).
     save.yard_given_t = humanity_systems::yard::given_t(data);
+    // And what is on its way to it (systems::parcels).
+    save.parcels = humanity_systems::parcels::with(data, |p| p.clone()).unwrap_or_default();
     // And what the person set on the home's machines (companion play rung 2): the recipes and keep
     // targets, the switches, the thermostats, the host's record (BUG-433).
     save.machine_settings = humanity_systems::home_actions::settings_for_save(data);
@@ -1606,6 +1608,7 @@ pub fn resume_home(
     // The share of the ship's hauler too: its loads go on coming while away.
     humanity_systems::hauler::set_share(data, save.hauler_share.clone());
     humanity_systems::yard::set_given_t(data, save.yard_given_t);
+    humanity_systems::parcels::with(data, |p| *p = save.parcels.clone());
     // WHAT THE PERSON SET ON THE MACHINES comes back as saved (companion play rung 2, BUG-433): the
     // host's record, put back on the machines now and on every step after (`home_actions::enforce`),
     // whenever they spawn from the layout.

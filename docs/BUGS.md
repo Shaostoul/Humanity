@@ -350,6 +350,17 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-924: The tram's station under the town was yellow-green, and everything beside it looked purple (fixed 2027-01-01)
+
+**Seen:** at the look at the lowest floor, in the station hall 9 m under the town's street and on its platform.
+
+**Cause:** the room light took every open side and doorway for a way to the open air. Under the deck of a ring there is none, yet the station got
+the light of the sunlit lawn 9 m over it, which is yellow-green. The eye's white balance then turned whatever had only lamp light purple.
+
+**Fix:** what lies beyond an opening more than 3 m under the deck is the halls of the lowest floor: their lamps' light, and no Sun (`Beyond::Halls` in
+`src/renderer/room_openings.rs`, `src/engine/room_gi.rs`, `assets/shaders/room_probes_update.wgsl`). Test:
+`nothing_under_the_deck_opens_onto_the_open_air`. How it works: docs/design/room-gi.md.
+
 ## BUG-899: The tests' leftovers in the temp folder made the PC take minutes to let its person in (fixed 2026-12-31)
 
 **Seen:** the operator's PC took 274 seconds to load their profile after a start. `%LOCALAPPDATA%\Temp` held 1.25 million files of ours; with 217,000
@@ -4614,8 +4625,8 @@ vantage list.
 
 **Seen (by the leaving-the-ship design proposal, confirmed):** `data/docking.ron` writes
 `docking_ports: [...]` and `docking_procedures: [...]`, but `crates/humanity-systems/src/docking.rs` reads
-`ports` and `procedures`; `data/transportation.ron` writes `space: [...]`, but
-`crates/humanity-systems/src/transportation.rs` reads `space_infrastructure`. Every one of those loader
+`ports` and `procedures`; `data/transportation.ron` (removed) writes `space: [...]`, but
+`crates/humanity-systems/src/transportation.rs` (removed) reads `space_infrastructure`. Every one of those loader
 fields is `#[serde(default)]`, so each mismatched list loads as EMPTY with no error and no
 warning: the ports, procedures and space infrastructure written in the data never reach
 the game. Three module headers also name data files that do not exist (`data/vehicles.csv` (never made),
@@ -13729,3 +13740,17 @@ ship that was grabbed on its way, by scrolling say, did the same, and a flight a
 **Fix:** let go of near the ship, the camera stays by the ship (`MapAnchor::Beside`); in your rooms and on the plan, on the same floor. A flight leaves from where
 the ship is now (`flight.rs`). "Stop following" still lets the ship go on without the camera. Tests: `a_pan_or_a_grabbed_flight_stays_by_the_ship`,
 `a_flight_leaves_from_the_ship_as_it_moves`.
+
+## BUG-923: A test's game went on beside the operator's own and held it at 3 to 6 frames a second (fixed 2027-01-01)
+
+**Seen** (operator, 2027-01-01, 09:58 to 10:01): their own game crawled at 3 to 6 frames a second. Less than three seconds after a two-player
+check had ended it ran at 23 to 28.
+
+**Cause:** every rig asks whether one of the operator's games is open before it starts its own, and nothing looked again. The check had begun eleven
+minutes before the operator opened theirs.
+
+**Fix:** while a rig's game runs, `scripts/lib/give-way.js` looks every 3 seconds, closes the rig's game at once when one of theirs opens, and the
+rig ends with the words "gave way to the operator's game" and exit code 75, neither a pass nor a failure. It is started in the one place every rig's
+game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-bg`. The rigs' own servers, which run from the scripts' scratch
+folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
+`scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.

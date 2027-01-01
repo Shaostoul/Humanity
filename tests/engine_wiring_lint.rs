@@ -77,7 +77,6 @@ const DEFERRED_SYSTEMS: &[(&str, &str)] = &[
     // MedicalSystem entry removed 2026-10-12 (first-hour audit S8): medical.rs and its
     // never-read data/medical.ron were deleted. Wounds and healing are systems::wounds,
     // applied by the registered FoodSystem, which owns the body.
-    ("TransportationSystem", "scaffold; needs a transit network"),
     // HvacSystem was DELETED (2026-10-05): never registered, superseded by the farming air
     // step's heat model (crates/humanity-systems/src/farming/heat.rs, BUG-155).
     // PlumbingSystem is now REGISTERED (v0.608): the live home water sim, coupled to power. It ticks

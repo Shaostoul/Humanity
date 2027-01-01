@@ -300,7 +300,7 @@ mod tests {
         let dir = data_dir();
         let ring = &plan.rings[i];
         let mut pictures = Vec::new();
-        let (streets, looks) = (Streets::load(&dir).expect("streets.ron"), ShipLooks::load(&dir).expect("looks.ron"));
+        let (streets, looks) = (Streets::load(&dir).expect("kinds.ron"), ShipLooks::load(&dir).expect("looks.ron"));
         let deal = Deal {
             rules: &d.rules,
             ship: &plan.order_id,
@@ -382,7 +382,7 @@ mod tests {
         let whole = TAU * plan.rings[0].radius_m;
         let on = |x: f64, z: f64| floor.street(flat.round_at(z).rem_euclid(whole), x + flat.origin_x);
         let paved = |x: f64, z: f64| on(x, z).is_some();
-        let streets = Streets::load(&data_dir()).expect("streets.ron");
+        let streets = Streets::load(&data_dir()).expect("kinds.ron");
         let look = |name: &str| streets.looks().iter().position(|l| *l == name);
         let mut seen = 0;
         // Every piece of a street that stands as itself, near its four corners and in its middle: the same look, and the one

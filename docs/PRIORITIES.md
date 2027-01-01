@@ -314,6 +314,10 @@ them up.
    bill author's office. Until decided the button is fine to ship (the act is not in force).
    Detail: `docs/reference/findings/2026-10-19-tools-page-install-launch-and-icons.md`, 2.10.
    Told to the operator once, 2026-10-19.
+   **Read again 2027-01-01, the day the act took effect:** more likely outside than inside, not
+   settled; a button that opens the maker's own page is clearly outside. Recommended until it is
+   clear: that button in place of Install. Waits for the operator's word.
+   `docs/reference/findings/2027-01-01-install-button-and-california-app-stores.md`.
 12. **DONE 2026-10-22: the file edited and tested by the AI (backup
    `/root/nginx-humanity.bak-20261022`), the reload run by the operator; `/files/<n>` now reaches
    the relay's item page (checked: its og:title).** Was: one
