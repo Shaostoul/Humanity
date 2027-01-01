@@ -721,6 +721,10 @@ var<private> g_key_dir: vec3<f32>;
 var<private> g_unviewed: bool = false;
 fn sun_shadow_offset(world_pos: vec3<f32>, n_dot_l: f32, n: vec3<f32>) -> f32 {
     g_shadow_tint = vec3<f32>(1.0);
+    // None of the day gets under a ring's deck, and with the eye down there no map of the Sun's is drawn (80-fragment-shared.wgsl).
+    if (under_the_deck(world_pos)) {
+        return 0.0;
+    }
     if (HAS_SLAB_OCCLUSION && room_gi.header.atlas.w > 0u) {
         if (slab_sun_blocked(world_pos, select(camera.sun_direction.xyz, g_key_dir, g_unviewed))) {
             return 0.0;

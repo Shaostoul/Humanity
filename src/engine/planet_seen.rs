@@ -2,8 +2,11 @@
 //! the whole picture, marched, kept and laid over it again, wherever the planet is; so they are asked for only while it can show.
 //! What counts is the ball with all of its air, a twentieth wider than the ground.
 //!
-//! It cannot show past the edges of the picture, nor behind the deck of the ring the eye is in (`zone_view::ring_hides`). Where neither
+//! It cannot show past the edges of the picture, nor behind the deck of the ring the eye is in (`zone_view::ring_hides`), nor anywhere
+//! while the eye is in the halls under that deck (`closed_rooms::around_the_eye`). Where none of these
 //! is certain the answer is "it shows": the picture stays the same to the dot either way.
+//!
+//! Camera screens and the Maps page draw the same lists from elsewhere, so while one of them shows the world nothing is left out.
 //!
 //! NOT KEPT between frames, so there is nothing to go stale. `{"behind_deck":"1"}` (engine/ipc.rs) works everything out as before, the
 //! twin a picture is held against.
@@ -23,13 +26,15 @@ pub(crate) fn out_of_the_picture(view_proj: &DMat4, middle: DVec3, radius_m: f64
     !FrustumPlanes::from_view_proj(view_proj).sphere_visible(middle, radius_m * WIDER)
 }
 
-/// Whether nothing of a ball of `radius_m` at `middle` (render space) can show in this frame's picture.
+/// Whether nothing of a ball of `radius_m` at `middle` (render space) can show in this frame's picture, a camera screen's or the map's.
 pub(crate) fn nothing_shows(state: &EngineState, middle: DVec3, radius_m: f64) -> bool {
-    if state.zone_view.behind_deck {
+    if state.zone_view.behind_deck || crate::engine::home_meshes::seen_from_elsewhere(state) {
         return false;
     }
     let proj = celestial_projection_f64(f64::from(state.camera.fov_degrees.max(1.0)), f64::from(state.camera.aspect.max(0.01)));
-    out_of_the_picture(&(proj * state.camera.view_matrix().as_dmat4()), middle, radius_m) || crate::engine::zone_view::ring_hides(state, middle, radius_m)
+    out_of_the_picture(&(proj * state.camera.view_matrix().as_dmat4()), middle, radius_m)
+        || crate::engine::zone_view::ring_hides(state, middle, radius_m)
+        || crate::engine::closed_rooms::around_the_eye(state).is_some()
 }
 
 #[cfg(test)]

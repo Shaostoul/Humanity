@@ -5,8 +5,12 @@
 //!
 //! THE RULE. The one way out is up a lift or a stair, whose wells come up in the open. With the eye down there and in no
 //! well, what stands over the deck is behind a ceiling from everywhere the eye can be, and is left out of the scene's colour
-//! passes; so is what is down there but past where the floor has curved out of sight. Shadows are drawn before that and keep
-//! every caster: the deck still keeps the sun out.
+//! passes; so is what is down there but past where the floor has curved out of sight. The lamps' shadows keep every caster.
+//!
+//! NOR IS IT MADE READY (`nobody_sees_over`, 2027-01-01): the people on the deck are not posed, its lawns and dry-stone walls not laid
+//! out, the clouds not drawn and the Sun's shadows neither, for no daylight falls down there (00-bindings-vertex.wgsl
+//! `sun_shadow_offset`). That was 3.5 to 7 ms of the graphics card's and 5 to 9 of the processor's, by the place. While a camera's screen or the
+//! Maps page shows the ship, all of it is made ready as before.
 //!
 //! NOT KEPT between frames, so there is nothing to go stale. `{"closed_rooms":"0"}` (engine/ipc.rs) draws
 //! everything, the twin a picture is held against.
@@ -47,6 +51,11 @@ impl ClosedRooms {
 pub(crate) fn around_the_eye(state: &EngineState) -> Option<ClosedRooms> {
     let ship = state.gui_state.build.ship_zones().filter(|_| state.aboard_station && !state.closed_rooms_off && !state.gui_state.build.showroom_active)?;
     ClosedRooms::around(ship, state.camera.effective_position())
+}
+
+/// The same space while nobody sees what is over it in any other way either: on a camera's screen, or on the Maps page.
+pub(crate) fn nobody_sees_over(state: &EngineState) -> Option<ClosedRooms> {
+    around_the_eye(state).filter(|_| !crate::engine::home_meshes::seen_from_elsewhere(state))
 }
 
 /// Take what a closed room hides out of `list`, whose objects stand in render space: returned, to be put
