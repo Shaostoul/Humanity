@@ -77,8 +77,11 @@
         // Beams along them, 0.5 m deep.
         (of: "steel", on: [Hall, HallLane, HallTram], x: (Fore(5.4), Fore(5.6)), y: (13.7, 14.2), again: (9, 5.5)),
         // The posts of the walls, under the girders' ends.
-        (of: "steel", on: [Hall, Strip], x: (Fore(0), Fore(0.22)), y: (0.0, 13.0), z: Every(10.82, 11.0, 0.36)),
-        (of: "steel", on: [Hall, Strip], x: (Aft(0.22), Aft(0)), y: (0.0, 13.0), z: Every(10.82, 11.0, 0.36)),
+        (of: "steel", on: [Hall], x: (Fore(0), Fore(0.22)), y: (0.0, 13.0), z: Every(10.82, 11.0, 0.36)),
+        (of: "steel", on: [Hall], x: (Aft(0.22), Aft(0)), y: (0.0, 13.0), z: Every(10.82, 11.0, 0.36)),
+        // (A strip has its fire walls inside it, 0.3 m thick, so what stands at them begins there.)
+        (of: "steel", on: [Strip], x: (Fore(0.3), Fore(0.52)), y: (0.0, 13.0), z: Every(10.82, 11.0, 0.36)),
+        (of: "steel", on: [Strip], x: (Aft(0.52), Aft(0.3)), y: (0.0, 13.0), z: Every(10.82, 11.0, 0.36)),
         // A kerb that a wheel stops at, along the fore wall, between its doors.
         (of: "floor", on: [Hall], x: (Fore(0), Fore(0.35)), y: (-0.02, 0.18), z: At(0.9, 50.4)),
 
@@ -88,10 +91,10 @@
         (of: "white", on: [Hall], x: (Fore(0), Fore(0.014)), y: (1.15, 1.23), z: At(5.0, 50.1)),
         (of: "crate", on: [Hall], x: (Aft(0.012), Aft(0)), y: (0.0, 1.15), z: At(5.0, 50.1)),
         (of: "white", on: [Hall], x: (Aft(0.014), Aft(0)), y: (1.15, 1.23), z: At(5.0, 50.1)),
-        (of: "green", on: [Strip], x: (Fore(0), Fore(0.012)), y: (0.0, 1.15), z: At(5.0, 50.1)),
-        (of: "white", on: [Strip], x: (Fore(0), Fore(0.014)), y: (1.15, 1.23), z: At(5.0, 50.1)),
-        (of: "green", on: [Strip], x: (Aft(0.012), Aft(0)), y: (0.0, 1.15), z: At(5.0, 50.1)),
-        (of: "white", on: [Strip], x: (Aft(0.014), Aft(0)), y: (1.15, 1.23), z: At(5.0, 50.1)),
+        (of: "green", on: [Strip], x: (Fore(0.3), Fore(0.312)), y: (0.0, 1.15), z: At(5.0, 50.1)),
+        (of: "white", on: [Strip], x: (Fore(0.3), Fore(0.314)), y: (1.15, 1.23), z: At(5.0, 50.1)),
+        (of: "green", on: [Strip], x: (Aft(0.312), Aft(0.3)), y: (0.0, 1.15), z: At(5.0, 50.1)),
+        (of: "white", on: [Strip], x: (Aft(0.314), Aft(0.3)), y: (1.15, 1.23), z: At(5.0, 50.1)),
 
         // ---- LIGHT ----
         // Five rows of lamps, 1.5 m long and 20,000 lumens each: about 100 lux on the floor, as in a good vehicle hall.

@@ -81,6 +81,29 @@ fn halls_most_pieces_are_alike_and_each_is_small() {
     assert!(keys.len() < 700, "{} kinds of piece", keys.len());
 }
 
+/// WHAT RUNS ALONG A WALL STOPS AT ITS DOORS, by their jambs, and what is over a door goes on. At every tram stop the door is one of those.
+///
+/// Seen 2027-01-01 in the game: the painted band and the kerb went across the door of the town's stop.
+#[test]
+fn halls_a_band_on_a_wall_stops_at_a_door() {
+    let door = [[4800, 7200, 0, 2500]];
+    let near = |a: Vec<(f32, f32)>, b: &[(f32, f32)]| a.len() == b.len() && a.iter().zip(b).all(|(p, q)| (p.0 - q.0).abs() < 1e-3 && (p.1 - q.1).abs() < 1e-3);
+    assert!(near(past_doors((5.0, 50.1), (0.0, 1.15), &door, 0.3), &[(7.5, 50.1)]));
+    assert!(near(past_doors((0.0, 50.1), (0.0, 0.18), &door, 0.3), &[(0.0, 4.5), (7.5, 50.1)]));
+    assert!(near(past_doors((0.0, 50.1), (12.1, 12.4), &door, 0.3), &[(0.0, 50.1)]));
+    let (low, halls) = shipped();
+    for t in &low.through {
+        let hall = if t.side == Side::Fore { t.strip } else { t.strip + 1 };
+        let mid = (t.opening.z[0] + t.opening.z[1]) * 0.5;
+        let plate = low.floor.plate_at(mid);
+        let block = block_of(&low, plate);
+        let key = halls.key(&low, Space::Hall(hall), block, |_, _| false);
+        let doors = &key.doors[(plate - plates(&low, block).start) as usize][usize::from(t.side == Side::Fore)];
+        let at = ((mid - low.floor.plate(plate).z[0]) * 1000.0) as i64;
+        assert!(doors.iter().any(|d| d[0] < at && at < d[1] && d[2] == 0), "the stop at {mid} has no door in hall {hall}: {doors:?}");
+    }
+}
+
 /// A PIECE ENDS WHERE THE NEXT BEGINS: the floor of a hall's block and the next one's meet at their joint to the millimetre, each
 /// seen from its own middle plate.
 #[test]

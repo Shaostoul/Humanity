@@ -26,6 +26,8 @@ pub const HALLS_FILE: &str = "ways/halls.ron";
 
 /// The colours of the painted things, each a square of this many pixels in their one picture.
 pub const SQUARE: u32 = 16;
+/// What lies this near a wall runs along it, metres.
+const AT_A_WALL_M: f32 = 0.5;
 /// From how near the wall the lamps of the hall behind it begin to be lit as well, metres.
 const NEXT_HALL_M: f32 = 4.0;
 /// How far under the floor's own height it is drawn, metres: a pod's or a station's own floor lies over it.
@@ -546,6 +548,17 @@ fn stretches(z: Round, long: f32) -> Vec<(f32, f32)> {
     }
 }
 
+/// The stretch `z` without the doors (`Key::doors`) that a thing from `y.0` to `y.1` over the floor would stand before, their jambs with them.
+fn past_doors(z: (f32, f32), y: (f32, f32), doors: &[[i64; 4]], jamb: f32) -> Vec<(f32, f32)> {
+    let mut left = vec![z];
+    for [z0, z1, sill, top] in doors.iter().map(|d| d.map(|mm| mm as f32 * 0.001)) {
+        if y.0 < top && y.1 > sill {
+            left = left.into_iter().flat_map(|(a, b)| [(a, b.min(z0 - jamb)), (a.max(z1 + jamb), b)]).filter(|(a, b)| b - a > 0.05).collect();
+        }
+    }
+    left
+}
+
 /// A part as boxes in a cell `wide` metres along the ship and `long` round the ring: x, y over the floor, z.
 fn boxes(part: &Part, wide: f32, long: f32) -> Vec<(Vec3, Vec3)> {
     let (x0, x1) = (part.x.0.at(wide), part.x.1.at(wide));
@@ -716,7 +729,11 @@ impl<'a> Builder<'a> {
             for (lo, hi) in boxes(part, self.wide, self.long) {
                 let (lo, hi) = self.across(lo, hi);
                 match part.form {
-                    Form::Box => self.block(&part.of, lo, hi),
+                    Form::Box => {
+                        for (a, b) in self.beside_doors(key, k, lo, hi) {
+                            self.block(&part.of, Vec3::new(lo.x, lo.y, a), Vec3::new(hi.x, hi.y, b));
+                        }
+                    }
                     Form::Mark => self.mark(&part.of, lo, hi),
                     Form::Pipe => self.pipe(&part.of, lo, hi),
                     Form::Outline(w) => self.outline(&part.of, w, lo, hi),
@@ -724,6 +741,18 @@ impl<'a> Builder<'a> {
                 }
             }
         }
+    }
+
+    /// From where to where a box goes: what runs along a wall at its foot, a band of paint or a kerb, stops at the doors in it.
+    fn beside_doors(&self, key: &Key, k: usize, lo: Vec3, hi: Vec3) -> Vec<(f32, f32)> {
+        let wall = if key.hall { 0.0 } else { self.low.fire_wall_m as f32 };
+        let side = match () {
+            _ if hi.z - lo.z < 1.0 => None,
+            _ if hi.x < wall + AT_A_WALL_M => Some(0),
+            _ if lo.x > self.wide - wall - AT_A_WALL_M => Some(1),
+            _ => None,
+        };
+        side.map_or_else(|| vec![(lo.z, hi.z)], |s| past_doors((lo.z, hi.z), (lo.y, hi.y), &key.doors[k][s], self.halls.wall.jamb_m))
     }
 
     /// The halves of the fire walls that face this space, with their doors.

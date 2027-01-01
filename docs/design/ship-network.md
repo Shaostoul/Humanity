@@ -274,7 +274,7 @@ of the line, where the towns' stairs are, and nobody could get on from a second 
 - **Light and colour.** No day gets down there, whatever the distance. All the lamps together give a floor the same light everywhere
   (`even_light` in `src/engine/ways_look.rs`, `HALL_UNDER` in the shader), and the lamps near you cast shadows: those of the hall or strip you are in, and
   the next one's from 4 m before its wall. They send nothing up, and inside a closed room they are off. A band of colour as high as a cart runs along the walls,
-  blue-green in the halls and green in the strips, and the ground before every pod is painted like the carts' way.
+  blue in the halls and green in the strips, and the ground before every pod is painted like the carts' way.
 - **When the next one comes** is a line on your screen where you stand at a shelf, in the cargo hall or at a tram stop, not a board on the wall.
 - **Sounds.** What runs hums softly from where it is, higher the faster it goes (`data/ways/sounds.ron`, `src/engine/drive_sound.rs`), with the ship's ambience.
 - **Doors at the stops.** The fire walls have a door at every home's yard, so under a town, where nobody lives, there was none for 130 m. A strip where a tram stops has the same doors into both halls.

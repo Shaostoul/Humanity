@@ -2322,7 +2322,7 @@
             rows: 2,
             cols: 1,
             spacing: (0.0, 6.5),
-            rotation: 270.0,
+            rotation: 90.0,
             id_prefix: "foot_bench",
             zone: "town-foot",
         ),
