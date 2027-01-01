@@ -212,6 +212,7 @@ fn a_malformed_row_fails_loudly() {
         // Play's press and hold was taken out on 2026-11-11 (a press on Play only opens its hub):
         // a file still giving it a length is refused, not quietly read.
         ("Play's old hold coming back", |v| v["timings"]["play_hold_ms"] = 800.into(), "unknown field `play_hold_ms`"),
+        ("a realm's list opening with a page that is nowhere", |v| v["realms"]["list"][1]["first"] = serde_json::json!(["no_such_page"]), "realms: the realm `system`: `first` names `no_such_page`"),
         ("an outside entry with no reason", |v| entry(v, "hi")["why"] = " ".into(), "the entry `hi` is outside the rows and does not say why"),
         ("today's website row naming a desktop-only page", |v| v["today_row"]["web"][0]["items"][0] = "studio".into(), "today's website row names `studio`, which has no website address"),
         ("web_active for a tab not in the row", |v| v["today_row"]["web_active"]["studio"] = "studio".into(), "web_active names `studio`"),

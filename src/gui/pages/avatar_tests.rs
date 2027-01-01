@@ -1,7 +1,7 @@
 //! The Avatar page holding all of Play (2026-12-19, the operator: "How about instead of just a menu
-//! we actually move all of the data onto the play page?"), drawn headless: the banner and every
+//! we actually move all of the data onto the play page?"), drawn headless: the characters and every
 //! column's sections at his TV, a section opened from elsewhere showing its column where only one
-//! fits, a character chosen in the banner becoming what Enter the world goes in as, and the home
+//! fits, a character chosen becoming who Continue on the Game page goes in as, and the home
 //! section's button opening Your home's full dashboard.
 
 use super::*;
@@ -83,20 +83,19 @@ fn state() -> GuiState {
     state
 }
 
-/// THE BANNER AND EVERY SECTION, AT HIS TV: the world Enter the world goes into, its button and the
-/// character picker's, then each column's heading and each section's title (the inventory's, Your
+/// THE CHARACTERS AND EVERY SECTION, AT HIS TV: who you play and the character picker's button, then each column's heading and each section's title (the inventory's, Your
 /// home's, the quests' and the recipe book's), all on the one page.
 ///
 /// Seen red 2026-12-19 by leaving `"quests"` out of `section`'s match: "quests.title is drawn".
 #[test]
-fn the_banner_and_every_section_draw_at_his_tv() {
+fn the_characters_and_every_section_draw_at_his_tv() {
     let (ctx, theme) = ctx();
     let mut state = state();
     let page = state.shell.active_page;
     frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
     let out = frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
     for key in [
-        "avatar.world", "avatar.enter", "avatar.choose", "avatar.characters_none",
+        "avatar.characters", "avatar.choose", "avatar.characters_none",
         "avatar.col_you", "avatar.col_quests",
         "inventory.status", "inventory.equipment", "inventory.backpack", "quests.title", "inventory.fleet",
     ] {
@@ -132,39 +131,17 @@ fn opening_avatar_at_a_section_shows_its_column_where_one_fits() {
     assert_eq!(state.shell.avatar_focus, None, "the focus is used once");
 }
 
-/// THE BANNER SAYS A SERVER'S NAME (BUG-890): the operator's page read "in srv_https://united-humanity.us", the id the
-/// list keeps a server under. A server no longer listed goes by its address.
-#[test]
-fn the_banner_names_a_server_as_the_list_does() {
-    let mut state = state();
-    state.player.launcher_last_world = "server:srv_https://ridge.example".into();
-    let said = next_pairing(&state);
-    assert!(said.contains("ridge.example") && !said.contains("srv_"), "not listed: {said}");
-    state.chat.chat_servers.push(crate::gui::ChatServer {
-        id: "srv_https://ridge.example".into(),
-        name: "The Ridge".into(),
-        url: "https://ridge.example".into(),
-        connected: false,
-        channels: Vec::new(),
-        voice_channels: Vec::new(),
-    });
-    let said = next_pairing(&state);
-    assert!(said.contains("The Ridge") && !said.contains("srv_"), "listed: {said}");
-}
-
-/// A CHARACTER CHOSEN IN THE BANNER is who Enter the world goes in as, in their home: the banner's
-/// line says so, and the pairing is the one the picker preselects.
+/// A CHARACTER CHOSEN HERE is who goes in, in their home, which then stands large on the Game page.
 ///
-/// Seen red 2026-12-19 with `choose` setting the world only: "the line names the character".
+/// Seen red 2026-12-19 with `choose` setting the world only.
 #[test]
-fn a_character_chosen_in_the_banner_is_who_goes_in() {
+fn a_character_chosen_here_is_who_goes_in() {
     let (ctx, theme) = ctx();
     let mut state = state();
     state.player.launcher_homes = vec![
         crate::gui::LauncherHome { world: "Ridge".into(), character: "Ada".into(), design: "homestead".into(), timestamp: 1 },
         crate::gui::LauncherHome { world: "Coast".into(), character: "Coast".into(), design: "cabin".into(), timestamp: 2 },
     ];
-    assert_eq!(next_pairing(&state), t("avatar.none"), "nothing chosen yet");
     let page = state.shell.active_page;
     frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
     let out = frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
@@ -175,8 +152,9 @@ fn a_character_chosen_in_the_banner_is_who_goes_in() {
     frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, vec![egui::Event::PointerButton { pos: chip.center(), button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }]);
     frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, vec![egui::Event::PointerButton { pos: chip.center(), button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() }]);
     assert_eq!((state.player.launcher_last_world.as_str(), state.player.launcher_last_character.as_str()), ("home:Ridge", "Ridge"));
-    assert_eq!(next_pairing(&state), tf("avatar.next", &[("character", &"Ada"), ("world", &"Ridge")]), "the line names the character");
-    assert_eq!(state.shell.active_page, page, "choosing goes nowhere: Enter the world does");
+    let large = places::large(&state);
+    assert_eq!((&large, places::who(&state, &large).as_deref()), (&places::Place::Own("Ridge".into()), Some("Ada")));
+    assert_eq!(state.shell.active_page, page, "choosing goes nowhere: Continue does");
 }
 
 /// THE HOME'S THINGS ARE YOUR HOME'S, NOT AVATAR'S (2026-12-20, top-menu-and-game-pages.md section
@@ -282,7 +260,7 @@ fn nothing_in_a_column_runs_into_the_next() {
 ///
 /// The fault it holds: with a column's least width raised to 420, the page showed one column at a
 /// time below 1680 points, so a 1280 wall showed only You (seen by the four corners lane on main,
-/// 2026-12-19, through the screens rig's Home header, which is on Your home since 2026-12-20).
+/// 2026-12-19, through the screens rig's Home header, which is on the Home page since 2026-12-20).
 #[test]
 fn a_window_shows_as_many_columns_as_fit() {
     assert_eq!(across(2560.0, 420.0, 3), 3, "his TV: all three");

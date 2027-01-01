@@ -1635,7 +1635,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(which) = grab("dev_home") {
         state.gui_state.homes.dev_home = Some(which == "own");
     }
-    // {"home_look":"mine"}, "example", "back" or "post" (2026-12-25): the buttons of the Your home page's Show
+    // {"home_look":"mine"}, "example", "back" or "post" (2026-12-25): the buttons of the Home page's Show
     // your home card (gui/home_look.rs); "walk:<id>" is Walk through on that item of the Files page's list.
     // Permanent dev tooling.
     if let Some(what) = grab("home_look") {

@@ -2,7 +2,7 @@
 // Every page of the site that is open to everybody: its address, and its name, icon and description (words by key).
 (function (root) {
   const pages = [
-    {"path":"/","about":"page_meta.hi"},
+    {"path":"/","name":"nav.front_page","icon":"humanity","about":"page_meta.hi"},
     {"path":"/start","about":"front_door.description"},
     {"path":"/privacy","name":"footer.privacy","icon":"shield","about":"privacy_page.meta_description"},
     {"path":"/accord","name":"humanity.card_accord","icon":"journal","about":"page_meta.accord"},

@@ -422,7 +422,7 @@ function getKeybind(id, def) { return keybinds[id] !== undefined ? keybinds[id] 
 
 function formatKey(code) {
   if (!code) return i18n.t('settings.web.shortcuts.not_set');
-  return code.replace(/^Key/, '').replace(/^Digit/, '').replace(/Control/,'Ctrl');
+  return hosKeyName(code);
 }
 
 function renderKeybinds() {

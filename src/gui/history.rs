@@ -221,7 +221,7 @@ impl GuiState {
         self.go(GuiPage::Avatar, how);
     }
 
-    /// Open the Your home page at one of its parts (2026-12-20, top-menu-and-game-pages.md section
+    /// Open the Home page at one of its parts (2026-12-20, top-menu-and-game-pages.md section
     /// 10): a widget by its layout id, or a section of Your things, which left Avatar that day, as
     /// "things/" and its id (a stored chest's Open storage at "things/storage", an asteroid on the
     /// Maps page at "things/mining"; the prefix keeps Your things' storage apart from the

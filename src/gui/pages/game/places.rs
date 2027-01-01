@@ -50,6 +50,11 @@ pub(crate) fn own_home() -> Option<String> {
     OWN_HOME.with(|o| o.borrow().clone())
 }
 
+#[cfg(test)]
+pub(crate) fn set_own_home(name: Option<&str>) {
+    OWN_HOME.with(|o| *o.borrow_mut() = name.map(str::to_string));
+}
+
 /// Read the saves folder into the (character, home) rows, newest first.
 ///
 /// This reads the files itself instead of calling `persistence::list_saves`, which returns only (world name, timestamp): a card

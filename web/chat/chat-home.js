@@ -405,7 +405,7 @@
         if (shown.own_home) body.appendChild(ownPart());
         else if (shown.held_for_you) body.appendChild(el('p', '', T('home_map.held_for_you', { held: addressOf(shown.held_for_you) })));
         else if (!shown.open) body.appendChild(el('p', '', T('where_you_live.refused_not_open')));
-        // Said before one is picked, as on the Your home page's map.
+        // Said before one is picked, as on the Home page's map.
         var canPick = !shown.own_home && (shown.open || shown.held_for_you);
         if (shown.may_reset && canPick) body.appendChild(el('p', '', T('home_map.may_reset')));
         // While homes are not open and none is held for them there is nothing to choose, and nothing here asks to.

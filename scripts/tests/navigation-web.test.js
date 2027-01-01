@@ -183,7 +183,7 @@ test('the breadcrumb\'s path is the app\'s, on every page with a website address
   assert.deepStrictEqual(roles('/dev'), ['home humanity', 'current dev']);
   assert.deepStrictEqual(roles('/menu'), ['home humanity', 'current menu'], 'a page outside the rows with words of its own');
   assert.deepStrictEqual(roles('/chat/read'), ['home humanity', 'current chat'], 'a page under a page\'s address is that page');
-  assert.deepStrictEqual(roles('/'), ['home humanity'], 'the front door, outside the rows with no words: the H alone, a link');
+  assert.deepStrictEqual(roles('/'), ['home humanity'], 'the front page: the H alone, a link (its words are for System\'s table of contents, 13.39)');
   // Every page with a website address: starts at Home, ends at the page, never names a page twice,
   // at most three levels. Every such page is in the tree, so the Menu page lists it.
   const home = NAV.breadcrumb.home;
@@ -192,7 +192,7 @@ test('the breadcrumb\'s path is the app\'s, on every page with a website address
     if (c.web) pages.push(c);
     for (const i of c.items || []) if (i.web) pages.push(i);
   }
-  for (const o of NAV.outside) if (o.web && o.label) pages.push(o);
+  for (const o of NAV.outside) if (o.web && o.label && o.web !== '/') pages.push(o);
   assert.ok(pages.length > 30, 'sanity: ' + pages.length + ' pages with an address');
   for (const p of pages) {
     const [pathPart, hashPart] = p.web.split('#');

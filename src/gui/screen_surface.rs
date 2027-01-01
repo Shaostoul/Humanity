@@ -39,7 +39,7 @@
 //! page state (`pages/inventory.rs` has one, others do too). That state is
 //! per THREAD, not per context, so the main UI and a screen showing the same
 //! page share it: opening the inventory's garden editor on a wall screen
-//! opens it on the full-screen Your home page as well. Acceptable for rung 1; the
+//! opens it on the full-screen Home page as well. Acceptable for rung 1; the
 //! fix is moving that state into egui memory (`ctx.data`), page by page.
 
 use super::dispatch::{draw_tool_page, page_from_id};
@@ -397,7 +397,7 @@ pub struct FoundText {
 /// tiers, best first: an EXACT match (the galley's whole text equals
 /// `query`), then a text that STARTS WITH it, then one that merely
 /// CONTAINS it; within a tier the first in drawing order wins. So asking
-/// for "Home" on the Your home page finds the container header "Home" before the
+/// for "Home" on the Home page finds the container header "Home" before the
 /// heading "Home storage" and the person row "You  (Home)" that only mentions it.
 /// Texts clipped entirely away (a label scrolled out of its scroll area)
 /// are skipped. This is the only per-widget text lookup egui affords:
@@ -1791,13 +1791,13 @@ mod tests {
             find(&mut core, &mut theme, &mut state, "Weight").is_none(),
             "clicking the Status TITLE must collapse the section (its Weight card must no longer be drawn)"
         );
-        // The Home container header is on Your home's wall (wall_screen_1 shows Your home since
+        // The Home container header is on the Home page's wall (wall_screen_1 shows the Home page since
         // 2026-12-20, its Your things the home's storage), with nothing clicked first. Found by its
         // own word, no place being chosen (scripts/verify-screens.js INVENTORY_TARGET).
         let mut core = ScreenCore::new_headless("wall_screen_1", "your_home", w, h, &theme);
         core.run(&mut theme, &mut state);
         core.run(&mut theme, &mut state);
-        let home = find(&mut core, &mut theme, &mut state, "Home").expect("Home is drawn on Your home's wall");
+        let home = find(&mut core, &mut theme, &mut state, "Home").expect("Home is drawn on the Home page's wall");
         assert_eq!(home.text, "Home");
         let hc = home.rect.center();
         assert!(
@@ -1839,7 +1839,7 @@ mod tests {
         // The header itself, never the person row "You  (Home)" that only mentions it.
         const HOME: &str = "Home";
         let header = |f: Option<FoundText>| f.filter(|f| f.text == HOME);
-        // Home's header stands in the upper half of the rig's 1280 x 720 wall (on Your home since
+        // Home's header stands in the upper half of the rig's 1280 x 720 wall (on the Home page since
         // 2026-12-20, near the top of its Your things). So the wall here is a short one, as tall as
         // starts Home's header 10 points under its middle: measured on a 720 wall first (the page
         // lays out from the top, so the header stands at the same height on both), so whatever the

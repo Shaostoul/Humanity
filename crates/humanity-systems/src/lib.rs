@@ -87,11 +87,11 @@ pub mod livestock;
 /// Farm animals need care: feed from home storage, water from the tanks, and what going
 /// without does in each mode (2026-10-12, first-hour audit S6).
 pub mod animal_care;
-/// The home's view: the whole home read only, for the Your home page and, from rung 6, the
+/// The home's view: the whole home read only, for the Home page and, from rung 6, the
 /// server's panel (docs/design/companion-play.md, rung 1, 2026-11-28). No gate: the relay builds it.
 pub mod home_view;
 /// The home's actions and the one judge every sender goes through: the walk-up card, the Mining
-/// panel and the Your home page (docs/design/companion-play.md, rung 2, 2026-11-29). No gate.
+/// panel and the Home page (docs/design/companion-play.md, rung 2, 2026-11-29). No gate.
 pub mod home_actions;
 /// A copy of a home, to show to others: the house and what is in it, nothing of who lives there
 /// (docs/design/home-showcase.md).

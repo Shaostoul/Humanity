@@ -1,8 +1,8 @@
 //! The character picker and the look editor: one stage with your character turning on it, in three modes:
 //!   0 = the picker: WHO you go in as (a column on the left), and one Enter bar along the bottom that says who goes where.
-//!   1 = the look editor: a mirror in the world, and the picker's "Edit look" (whose Done returns to the picker, not the world).
-//!   2 = the wardrobe: what you wear in each place, "Done". A home's wardrobe opens it, and so does the tab beside the look
-//!       editor's, wherever that was opened from (2026-12-29).
+//!   1 = Edit look, its four corners Face, Body, Hair and Clothes (edit.rs, 2026-12-31): a mirror in the world, and the picker's
+//!       "Edit look" (whose Done returns to the picker, not the world).
+//!   2 = the same page open on its clothes: a home's wardrobe opens it.
 //! It only edits `gui_state` (the look, the clothes, the backdrop, who is picked, the confirm); the main loop applies it to the
 //! figure, the camera, the backdrop and the save. Design: docs/design/play-characters.md.
 //!
@@ -22,9 +22,12 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Hint};
 use crate::gui::{GuiState, LauncherWhere};
 
+mod edit;
 mod faces;
 mod rows;
 mod typed;
+
+pub use edit::EditLook;
 
 // Wardrobe slots come from data/inventory/equipment_slots.json (v0.942
 // infinite-of-x: was a hardcoded array duplicating that registry). The
@@ -39,14 +42,9 @@ mod typed;
 pub const WHO_SHARE: f32 = 0.20;
 const WHO_MIN: f32 = 260.0;
 const WHO_MAX: f32 = 520.0;
-/// The most of the window either column takes: the stage keeps the rest, at least a quarter, so that on a very small window the
+/// The most of the window the column takes: the stage keeps the rest, at least a quarter, so that on a very small window the
 /// column gives up its share before the character disappears behind it.
 const COLUMN_AT_MOST: f32 = 0.75;
-/// The look editor's one column: its share of the window's width, between the narrowest its rows fit and the widest
-/// that helps them, points.
-const EDITOR_SHARE: f32 = 0.32;
-const EDITOR_MIN: f32 = 380.0;
-const EDITOR_MAX: f32 = 520.0;
 /// The room kept at the WHO column's foot for the Name field and Edit look, under the list of
 /// characters (which scrolls on its own when there are more than fit above it).
 const WHO_FOOT: f32 = 110.0;
@@ -56,19 +54,19 @@ pub fn who_width(screen_w: f32) -> f32 {
     (screen_w * WHO_SHARE).clamp(WHO_MIN, WHO_MAX).min((screen_w * COLUMN_AT_MOST).max(1.0))
 }
 
-/// Where the parts were drawn on the last frame: the screen, the picker's WHO column, and the look editor's column on the right
-/// (each a rectangle with no width where it is not drawn). The layout tests read it (showroom_tests.rs), and lib.rs centres the
-/// character in the stage between them (`stage_shift`).
+/// Where the parts were drawn on the last frame: the screen, and what stands at its left and at its right, each a rectangle with
+/// no width where nothing does: the picker's WHO column at the left, Edit look's open panels at either side. The layout tests
+/// read it (showroom_tests.rs), and lib.rs centres the character in the stage between them (`stage_shift`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Drawn {
     pub screen: egui::Rect,
-    pub who: egui::Rect,
-    pub editor: egui::Rect,
+    pub left: egui::Rect,
+    pub right: egui::Rect,
 }
 
 impl Default for Drawn {
     fn default() -> Self {
-        Self { screen: egui::Rect::NOTHING, who: egui::Rect::NOTHING, editor: egui::Rect::NOTHING }
+        Self { screen: egui::Rect::NOTHING, left: egui::Rect::NOTHING, right: egui::Rect::NOTHING }
     }
 }
 
@@ -95,8 +93,8 @@ pub fn shift_for(d: &Drawn) -> f32 {
     if !(w > 1.0) {
         return 0.0;
     }
-    let left = if d.who.is_positive() { d.who.right() } else { d.screen.left() };
-    let right = if d.editor.is_positive() { d.editor.left() } else { d.screen.right() };
+    let left = if d.left.is_positive() { d.left.right() } else { d.screen.left() };
+    let right = if d.right.is_positive() { d.right.left() } else { d.screen.right() };
     (((left + right) * 0.5 - d.screen.center().x) / (w * 0.5)).clamp(-1.0, 1.0)
 }
 
@@ -104,7 +102,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     if state.build.showroom_mode == 0 {
         draw_picker(ctx, theme, state);
     } else {
-        draw_editor(ctx, theme, state);
+        edit::draw(ctx, theme, state);
     }
     // (No CentralPanel: the 3D avatar renders in the room the column leaves.)
 }
@@ -204,7 +202,7 @@ fn draw_picker(ctx: &Context, theme: &Theme, state: &mut GuiState) {
         .response
         .rect;
 
-    DRAWN.with(|d| d.set(Drawn { screen: ctx.content_rect(), who: who_rect, editor: egui::Rect::NOTHING }));
+    DRAWN.with(|d| d.set(Drawn { screen: ctx.content_rect(), left: who_rect, right: egui::Rect::NOTHING }));
 }
 
 /// Somebody new: no home yet, a name to change, and a face from the wall of faces, somebody else each time, not the last one you
@@ -359,84 +357,6 @@ fn new_home_name() -> String {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Modes 1/2: the focused editors (wetroom mirror, bedroom wardrobe)
-// ─────────────────────────────────────────────────────────────────────────
-
-fn draw_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
-    let wardrobe = state.build.showroom_mode == 2;
-    // "Edit look" from the picker borrows this same editor, so Done has to go
-    // back where it came from instead of dropping you into the world.
-    let from_picker = state.build.showroom_return_to_picker;
-    // ONE column (2026-12-29; the operator, with the app in half a screen: "make the character editor fit properly on a
-    // half-screen"): the one on the left held the character's name alone, and took a fifth of the window from the stage.
-    let screen = ctx.content_rect();
-    let width = (screen.width() * EDITOR_SHARE).clamp(EDITOR_MIN, EDITOR_MAX).min(screen.width() * COLUMN_AT_MOST);
-    let right = ctx.root_ui(|root| egui::Panel::right("showroom_details")
-        .resizable(false)
-        .exact_size(width)
-        .show(root, |ui| {
-            ui.add_space(theme.spacing_md);
-            ui.label(RichText::new(t("characters.edit_look")).size(theme.font_size_heading).strong().color(theme.text_primary()));
-            hint(ui, theme, t("characters.orbit_line"));
-            ui.add_space(theme.spacing_sm);
-            // Done stands beside the tabs, in reach however far down the sliders somebody is (at the title it lay under the
-            // page's own "?").
-            let mut done = false;
-            // The body and its clothes, one press apart (2026-12-29): the clothes were only at the
-            // wardrobe in a home, and the operator, in "Edit look", found no way to try any on.
-            ui.horizontal(|ui| {
-                if widgets::Button::tab(t("characters.appearance"), !wardrobe).hint("characters.appearance_tab_hint").show(ui, theme) {
-                    state.build.showroom_mode = 1;
-                }
-                if widgets::Button::tab(t("characters.wardrobe"), wardrobe).hint("characters.wardrobe_tab_hint").show(ui, theme) {
-                    state.build.showroom_mode = 2;
-                }
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    done = widgets::Button::primary(t("characters.done")).hint("characters.done_hint").show(ui, theme);
-                });
-            });
-            if done {
-                // The look goes to the shared world now (the look, 2026-11-09): once, when
-                // Done is pressed, never while a slider is dragged.
-                state.player.characters.look_send = true;
-                if from_picker {
-                    state.build.showroom_return_to_picker = false;
-                    state.build.showroom_mode = 0;
-                } else {
-                    state.build.showroom_confirm = true;
-                }
-            }
-            ui.add_space(theme.spacing_sm);
-
-            // Scrolls (2026-11-09): with the body shape sliders the editor is taller than a small window.
-            ScrollArea::vertical().id_salt("showroom_editor_scroll").auto_shrink([false, false]).show(ui, |ui| {
-                if wardrobe {
-                    draw_wardrobe(ui, theme, state);
-                } else {
-                    // The GAME character's name (separate from your chat profile).
-                    // The picker has its own inline Name field; this one serves the
-                    // in-world mirror, where there is no WHO column.
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new(t("characters.name")).color(theme.text_secondary()));
-                        ui.text_edit_singleline(&mut state.player.character_name).hint("characters.name_in_mirror_hint");
-                    });
-                    ui.add_space(theme.spacing_sm);
-                    draw_appearance(ui, theme, state);
-                }
-
-                ui.add_space(theme.spacing_sm);
-                // Backdrop lives here, not in the picker: it is stage dressing for
-                // editing, not part of the launch flow.
-                draw_backdrop(ui, theme, state);
-                ui.add_space(theme.spacing_md);
-            });
-        }))
-        .response
-        .rect;
-    DRAWN.with(|d| d.set(Drawn { screen, who: egui::Rect::NOTHING, editor: right }));
-}
-
-// ─────────────────────────────────────────────────────────────────────────
 // Shared pieces
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -477,43 +397,46 @@ fn display_name(name: &str) -> String {
     }
 }
 
-fn draw_appearance(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    faces::draw(ui, theme, state);
-    rows::section(ui, theme, t("characters.body"));
-    ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(t("characters.skin")).color(theme.text_secondary()));
-        if ui.color_edit_button_rgb(&mut state.player.appearance.skin_tone).hint("characters.skin_hint").changed() {
-            state.player.appearance_dirty = true;
-        }
-        ui.add_space(theme.spacing_md);
-        ui.label(RichText::new(t("characters.hair")).color(theme.text_secondary()));
-        if ui.color_edit_button_rgb(&mut state.player.appearance.hair_color).hint("characters.hair_hint").changed() {
-            state.player.appearance_dirty = true;
-        }
-        ui.add_space(theme.spacing_md);
-        ui.label(RichText::new(t("characters.eyes")).color(theme.text_secondary()));
-        if ui.color_edit_button_rgb(&mut state.player.appearance.eye_color).hint("characters.eyes_hint").changed() {
+/// A color of the look: the skin's, the hair's or the eyes'.
+fn draw_color(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tint: edit::Tint) {
+    let look = &mut state.player.appearance;
+    let (words, hint_key, colour) = match tint {
+        edit::Tint::Skin => (t("characters.skin"), "characters.skin_hint", &mut look.skin_tone),
+        edit::Tint::Hair => (t("characters.hair"), "characters.hair_hint", &mut look.hair_color),
+        edit::Tint::Eyes => (t("characters.eyes"), "characters.eyes_hint", &mut look.eye_color),
+    };
+    ui.add_space(theme.spacing_sm);
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(words).color(theme.text_secondary()));
+        if ui.color_edit_button_rgb(colour).hint_dyn(hint_key).changed() {
             state.player.appearance_dirty = true;
         }
     });
-    // The body (2026-11-09): one of the bodies data/characters/characters.ron lists (a female and a
-    // male MakeHuman body), published by engine::animation; everyone you meet sees the one chosen.
-    if !state.player.characters.body_choices.is_empty() {
-        ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(t("characters.body")).color(theme.text_secondary())).hint("characters.body_hint");
-            for id in state.player.characters.body_choices.clone() {
-                let selected = state.player.appearance.body_type == id;
-                let label = humanity_core::i18n::t_dyn(&format!("characters.body_{id}"));
-                if ui.selectable_label(selected, label).hint_dyn(&format!("characters.body_{id}_hint")).clicked() && !selected {
-                    state.player.appearance.body_type = id;
-                    state.player.appearance_dirty = true;
-                }
-            }
-        });
+}
+
+/// The body (2026-11-09): one of the bodies data/characters/characters.ron lists (a female and a
+/// male MakeHuman body), published by engine::animation; everyone you meet sees the one chosen.
+fn draw_body_type(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    if state.player.characters.body_choices.is_empty() {
+        return;
     }
-    // The height in metres (character animation rung 2a, 2026-11-09): the chosen body's own height
-    // with the look's height, build and ancestry, measured from the body (engine::animation
-    // publishes it), in place of the bare multiplier the slider carries underneath.
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(t("characters.body")).color(theme.text_secondary())).hint("characters.body_hint");
+        for id in state.player.characters.body_choices.clone() {
+            let selected = state.player.appearance.body_type == id;
+            let label = humanity_core::i18n::t_dyn(&format!("characters.body_{id}"));
+            if ui.selectable_label(selected, label).hint_dyn(&format!("characters.body_{id}_hint")).clicked() && !selected {
+                state.player.appearance.body_type = id;
+                state.player.appearance_dirty = true;
+            }
+        }
+    });
+}
+
+/// The height in metres (character animation rung 2a, 2026-11-09): the chosen body's own height
+/// with the look's height, build and ancestry, measured from the body (engine::animation
+/// publishes it), in place of the bare multiplier the slider carries underneath.
+fn draw_height(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let metres = state.player.characters.my_height_m;
     const SCALES: std::ops::RangeInclusive<f32> = 0.8..=1.2;
     let height_changed = rows::row(ui, theme, t("characters.height"), "characters.height_hint", ("", ""), |ui, piece| match piece {
@@ -529,9 +452,6 @@ fn draw_appearance(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if height_changed {
         state.player.appearance_dirty = true;
     }
-    draw_body_shape(ui, theme, state);
-    draw_wearables(ui, theme, state);
-    draw_details(ui, theme, state);
 }
 
 /// THE BODY'S SHAPE (2026-11-09; docs/design/character-animation.md section 14, the sliders): the chosen body's
@@ -583,14 +503,11 @@ const WEAR_NONE: &str = humanity_core::cosmetics::NOTHING;
 /// THE HAIR, BROWS, LASHES AND THE SKIN'S AGE (2026-11-09, the look; docs/design/character-animation.md section 16):
 /// MakeHuman's own, fitted to the body whatever its shape, chosen by id (data/characters/garments.ron)
 /// and coloured by the hair colour above. "Default" leaves the choice to the wearer's defaults,
-/// "None" wears none. Everyone you meet sees what you choose.
-fn draw_wearables(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+/// "None" wears none. Everyone you meet sees what you choose. `kinds`: those shown, in this order.
+fn draw_wearables(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, kinds: &[String]) {
     use humanity_core::i18n::t_dyn;
     let lists = state.player.characters.wearables.clone();
-    if lists.is_empty() {
-        return;
-    }
-    for (kind, ids) in &lists {
+    for (kind, ids) in kinds.iter().filter_map(|k| lists.get_key_value(k)) {
         let current = match kind.as_str() {
             "hair" => state.player.appearance.hair_style.clone(),
             "brows" => state.player.appearance.brows.clone(),
@@ -641,19 +558,26 @@ fn draw_wearables(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// middle, with how many in its heading). A slider with two ends runs from one to
 /// the other with the body as made in the middle; one with a single end from none to full. The
 /// values go into `appearance.detail` by slider id (and to everyone you meet in your look, when Done
-/// is pressed); each group has its own reset, and one resets them all.
-fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    use humanity_core::i18n::{t_dyn, t_marked};
-    let blocks = match state.player.characters.detail_sliders.get(&state.player.appearance.body_type).or_else(|| state.player.characters.detail_sliders.values().next()) {
+/// is pressed); each group has its own reset, and one resets them all. `of`: the groups shown, by id.
+fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, of: impl Fn(&str) -> bool) {
+    use humanity_core::i18n::t_dyn;
+    let all = match state.player.characters.detail_sliders.get(&state.player.appearance.body_type).or_else(|| state.player.characters.detail_sliders.values().next()) {
         Some(b) if !b.is_empty() => b.clone(),
         _ => return,
     };
-    ui.add_space(theme.spacing_sm);
-    rows::section(ui, theme, t("characters.detail"));
-    widgets::glossary_words(ui, theme, t_marked("characters.detail_note"), theme.font_size_small, theme.text_muted());
     // The hair's sliders are for the styles grown from the recipe.
     let grown = state.player.characters.grown_hair.contains(&state.player.appearance.hair_style);
-    for block in blocks.iter().filter(|b| grown || b.group != humanity_core::player_look::HAIR) {
+    let blocks: Vec<_> = all.into_iter().filter(|b| of(&b.group) && (grown || b.group != humanity_core::player_look::HAIR)).collect();
+    if blocks.is_empty() {
+        return;
+    }
+    ui.add_space(theme.spacing_sm);
+    // One group by itself stands open, its own name over it.
+    let alone = blocks.len() == 1;
+    if !alone {
+        rows::section(ui, theme, t("characters.detail")).hint("characters.detail_hint");
+    }
+    for block in &blocks {
         let hint_key = format!("characters.detail_group_{}_hint", block.group);
         let detail = &state.player.appearance.detail;
         let of = |id: &String| detail.get(id).copied().unwrap_or(0.0);
@@ -668,7 +592,7 @@ fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // Each group's name on a bar of its own, the whole bar to press.
         ui.visuals_mut().collapsing_header_frame = true;
         let title = RichText::new(title).strong().color(if set > 0 { theme.accent() } else { theme.text_primary() });
-        let r = egui::CollapsingHeader::new(title).id_salt(("detail_group", &block.group)).default_open(set > 0).show(ui, |ui| {
+        let r = egui::CollapsingHeader::new(title).id_salt(("detail_group", &block.group)).default_open(set > 0 || alone).show(ui, |ui| {
             let mut same = !state.player.characters.sides_apart && !differ;
             if muscles && widgets::with_hint(ui, "characters.muscle_same_sides_hint", |ui| widgets::toggle(ui, theme, t("characters.muscle_same_sides"), &mut same)) {
                 state.player.characters.sides_apart = !same;
@@ -704,9 +628,10 @@ fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         r.header_response.hint_dyn(&hint_key);
     }
     ui.add_space(theme.spacing_xs);
-    if !state.player.appearance.detail.is_empty() && ui.button(t("characters.detail_reset_all")).hint("characters.detail_reset_all_hint").clicked() {
-        state.player.appearance.detail.clear();
-        state.player.appearance_dirty = true;
+    let ids: Vec<String> = blocks.iter().flat_map(|b| &b.sliders).flat_map(|s| s.value_ids()).collect();
+    let changed = ids.iter().any(|id| state.player.appearance.detail.contains_key(id));
+    if !alone && changed && ui.button(t("characters.detail_reset_all")).hint("characters.detail_reset_all_hint").clicked() {
+        set_detail(state, &ids, 0.0);
     }
 }
 
@@ -869,10 +794,11 @@ fn draw_wardrobe(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
 }
 
+/// What stands behind the character: stage dressing for editing, no part of the look.
 fn draw_backdrop(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    rows::section(ui, theme, t("characters.backdrop"));
     let n = state.build.showroom_backdrop_names.len().max(1);
     ui.horizontal(|ui| {
+        ui.label(RichText::new(t("characters.backdrop")).color(theme.text_secondary()));
         if ui.button(RichText::new("  <  ")).hint("characters.backdrop_prev_hint").clicked() {
             state.build.showroom_backdrop = (state.build.showroom_backdrop + n - 1) % n;
         }
@@ -900,4 +826,3 @@ fn cap(s: &str) -> String {
 #[cfg(test)]
 #[path = "showroom_tests.rs"]
 pub(crate) mod tests;
-

@@ -1384,7 +1384,7 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
 /// the page. Read from the two pages' own layout files (data/gui/avatar.ron, data/gui/your_home.ron).
 ///
 /// Seen red 2026-12-22 on the steps as they were: "Plant: press I, Garden > Variety Greens and Beans >
-/// Plant: Garden is on Your home".
+/// Plant: Garden is on the Home page".
 #[test]
 fn every_quest_step_names_the_page_its_section_is_on() {
     use crate::gui::pages::{avatar, your_home};

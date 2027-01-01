@@ -350,6 +350,28 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-NEW: On Chat the corner columns lay over the Account & Identity panel (fixed 2026-12-31, issue 223)
+
+**Symptom**: on the website's Chat, System's and the bottom right corner's columns hid the end of the fingerprint, of several sentences and
+of "Erase account".
+**Cause**: the panel, and the sounds' beside it, stand at the window's right edge (their place is the body's, whose padding keeps only what is in
+the flow clear of the columns).
+**Fix**: both stand in from the columns by their width, `--hos-side-r` (web/chat/index.html). **Test**: `corners-layout-web.test.js`, "a name
+several buttons have shows once, and none hides the rooms".
+
+## BUG-NEW-2: The question mark named neither the size of everything nor the WIP badge (fixed 2026-12-31, issue 224)
+
+**Symptom**: with every name showing, "100%" and "WIP" in the top bar had none, on the website and in the app.
+**Cause**: only the language's band was taken for one whose short word does not say what it is for.
+**Fix**: all three have their name and a picture (web/shared/every-name.js `SHORT_WORDS`; src/gui/pages/menu/word_button.rs, wip_badge.rs).
+**Tests**: `the_question_mark_shows_every_name`, `corners-layout-web.test.js`.
+
+## BUG-NEW-3: Settings showed the browser's names of keys, "Alt+KeyC" and "Shift+Slash" (fixed 2026-12-31, issue 213)
+
+**Cause**: Settings had its own, shorter rule beside the help panel's.
+**Fix**: one rule for both, `hosKeyName` (web/shared/shell.js), which also knows the signs (Comma is ","). **Test**:
+`corners-layout-web.test.js`.
+
 ## BUG-891: The little trains on the sidewalks were sunk into the paving (fixed 2026-12-29)
 
 **Symptom** (operator, of a close picture of one): "Sunk into the ground maybe?" The wheels and the whole track were out of sight.

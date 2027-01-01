@@ -81,11 +81,11 @@
        visitor it sends on to /chat/read does not fetch every word first. -->
   <script src="/shared/i18n-en.js"></script>
   <script src="/shared/i18n.js"></script>
-  <script src="/shared/icons.js?v=2026122802"></script>
+  <script src="/shared/icons.js?v=2026123101"></script>
   <script src="/shared/notices.js?v=3"></script>
   <script src="/shared/events.js?v=1"></script>
   <script src="/shared/hold-confirm.js?v=2026122451"></script>
-  <script src="/shared/shell.js?v=2026123001" data-active="chat"></script>
+  <script src="/shared/shell.js?v=2026123103" data-active="chat"></script>
   <!-- Which server this page is on, held under the nav (media-round-5-plan.md 3.11). Needs nothing
        from the chat scripts; asks Chat's protectedHidesRooms only when Switch opens, long after load. -->
   <script src="/shared/server-strip.js?v=2026122306"></script>
@@ -150,7 +150,7 @@
           style="background:none;border:none;color:var(--text);cursor:pointer;font-size:1.1rem;padding:0.2rem;">👤 <span id="account-name" style="font-size:0.85rem;"></span></button>
         <div id="status" class="disconnected"><span class="dot"></span><span id="status-text"><span data-i18n="chat.disconnected">Disconnected</span></span></div>
       </div>
-      <div id="sound-menu" style="display:none;position:absolute;top:3rem;right:5rem;background:var(--bg-secondary);border:var(--line);border-radius:8px;padding:0.6rem;z-index:var(--z-page-float);min-width:200px;box-shadow:0 4px 12px rgba(0,0,0,0.3);">
+      <div id="sound-menu" style="display:none;position:absolute;top:3rem;right:calc(5rem + var(--hos-side-r, 0px));background:var(--bg-secondary);border:var(--line);border-radius:8px;padding:0.6rem;z-index:var(--z-page-float);min-width:200px;box-shadow:0 4px 12px rgba(0,0,0,0.3);">
         <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.4rem;font-weight:600;" data-i18n="chat.sound_menu.title">NOTIFICATION SOUND</div>
         <div id="sound-options" style="display:flex;flex-direction:column;gap:0.25rem;"></div>
         <div style="border-top:var(--line);margin-top:0.5rem;padding-top:0.4rem;">
@@ -164,7 +164,7 @@
            #sidebar) is relocated here at runtime by relocateIdentityToMenu()
            in chat-ui.js, matching native's clean left rail (no identity
            header in the channel list). -->
-      <div id="identity-menu" style="display:none;position:absolute;top:3rem;right:1rem;background:var(--bg-secondary);border:var(--line);border-radius:8px;padding:0.6rem;z-index:var(--z-page-float);min-width:264px;max-width:340px;box-shadow:0 4px 12px rgba(0,0,0,0.3);">
+      <div id="identity-menu" style="display:none;position:absolute;top:3rem;right:calc(1rem + var(--hos-side-r, 0px));background:var(--bg-secondary);border:var(--line);border-radius:8px;padding:0.6rem;z-index:var(--z-page-float);min-width:264px;max-width:340px;box-shadow:0 4px 12px rgba(0,0,0,0.3);">
         <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.45rem;font-weight:600;" data-i18n="chat.identity_menu.title">ACCOUNT &amp; IDENTITY</div>
       </div>
     </header>
@@ -961,7 +961,7 @@
   <!-- Where you live (ship homes increment 6): your own home on this server's ship, or the kinds of
        home it offers with how many are free and a Choose for each; every name and sentence is the
        server's own (command palette). Like chat-fleet.js, it builds its window when first opened. -->
-  <script src="/chat/chat-home.js?v=13"></script>
+  <script src="/chat/chat-home.js?v=14"></script>
   <!-- Onboarding wizard: first-time user guide (ELI5 identity + recovery phrase) -->
   <script src="/chat/chat-onboarding.js?v=2026122803"></script>
   <!-- qrcode-generator (public domain, ~18 KB), used by chat-p2p.js (the device link) and chat-people.js (My code) -->

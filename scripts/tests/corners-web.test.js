@@ -186,6 +186,12 @@ test('each corner opens its realm, named and hinted, the page\'s realm lit', () 
   assert.deepStrictEqual(corners.map((c) => c.attrs['data-corner']).sort(), ['bottom_left', 'bottom_right', 'top_left', 'top_right'], 'four corners, one in each of the window\'s');
   for (const c of corners) {
     const r = shell.ctx.hosNav.realms.find((x) => x.corner === c.attrs['data-corner']);
+    if (r.chat) {
+      // The chat button (13.38; chat-box-web.test.js): no address, and what its corner opened is in its column.
+      assert.deepStrictEqual([r.id, c.attrs['data-chat-kind'], c.attrs.href, c.attrs['aria-label']], ['society', 'corner', undefined, t('chat_box.button')]);
+      assert.ok(r.groups.flatMap((g) => g.items).some((p) => p.id === r.page), 'Humanity is one of its column\'s');
+      continue;
+    }
     assert.strictEqual(c.attrs['aria-label'], t(r.key), r.id + ': named by its word');
     const lit = String(c.className).includes('hos-lit');
     assert.strictEqual(lit, r.id === 'life', r.id + ': lit only where the page is (Notes is Life\'s)');
@@ -244,7 +250,7 @@ function press(el, keys) {
  * clicking on life and going to a submenu, just go to the life page with its data and what not. Life
  * could be a combination of things, including profile."), as the desktop's realm_buttons.rs `opens`:
  * each corner a link to the file's `page` for its realm (Life's Profile, System's Settings, Play's
- * Avatar, Society's Humanity), and a press lets the link go there. With the words slanted (no columns)
+ * Avatar; Society's corner is the chat button, 13.38), and a press lets the link go there. With the words slanted (no columns)
  * the corner is a link to its table of contents, and a press goes there; one page opens at once; none,
  * the table of contents.
  */
@@ -254,6 +260,7 @@ test('a corner opens its realm\'s own page, never a submenu', () => {
     const own = NAV.realms.list.find((x) => x.id === r.id).page;
     const opens = shipped.ctx.hosNav.realmOpens(r);
     assert.deepStrictEqual([opens.kind, opens.pages[0] && opens.pages[0].id], ['page', own], r.id + ': its own page, ' + own);
+    if (r.chat) continue; // The chat button opens its box instead (13.38, chat-box-web.test.js).
     const corner = made(shipped, 'hos-corner').find((c) => c.attrs['data-corner'] === r.corner);
     const ev = press(corner, false);
     assert.ok(!ev.prevented, r.id + ': the press lets the link go to ' + corner.attrs.href);
@@ -401,13 +408,16 @@ test('the corners\' buttons have their names under their icons unless chosen oth
  */
 test('on a lower window the named buttons stand less tall, then the slanted ends get shorter, then the names go', () => {
   const tall = NAV.realms.icon_height, { named } = cornersOn().ctx.hosNav;
-  const at = (high, least = 29) => JSON.parse(JSON.stringify(named([13, 17].map((n) => ({ buttons: n, columns: 2, room: high - 2 * 48 - 8 })), 48, least)));
-  assert.deepStrictEqual([at(1440), at(1080)], [{ slant: 48, row: tall }, { slant: 48, row: tall }], 'room: as tall as the file says');
-  assert.deepStrictEqual(at(730), { slant: 48, row: 31 }, 'a laptop: less tall, the ends whole');
-  assert.deepStrictEqual(at(650), { slant: 26, row: 29 }, 'a smaller one: as low as a name can be read, the ends shorter');
-  assert.deepStrictEqual(at(621), { slant: 12, row: 29 }, 'the lowest window with the names');
+  const at = (high, most = 44, least = 29) => JSON.parse(JSON.stringify(named([13, 17].map((n) => ({ buttons: n, columns: 2, room: high - 2 * 48 - 8 })), 24, least, most)));
+  assert.deepStrictEqual(at(1440, tall), { slant: 24, row: tall, air: 8 }, 'room: as tall as the file says, the first as clear of its corner');
+  assert.deepStrictEqual(at(1080, 57), { slant: 24, row: 53, air: 7 }, 'a screen of 1920 by 1080: as tall as its height allows');
+  assert.deepStrictEqual(at(884), { slant: 24, row: 42, air: 6 }, 'lower');
+  assert.deepStrictEqual(at(730), { slant: 24, row: 34, air: 0 }, 'a laptop: less tall, the ends whole');
+  assert.deepStrictEqual(at(650), { slant: 24, row: 29, air: 0 }, 'a smaller one: as low as a name can be read');
+  assert.deepStrictEqual(at(621), { slant: 12, row: 29, air: 0 }, 'the lowest window with the names, the ends shorter');
   assert.strictEqual(at(620), null, 'one point lower: the icons alone');
-  assert.strictEqual(at(730, 44), null, 'a finger\'s buttons do not fit there');
+  assert.deepStrictEqual(at(900, 44, 44), { slant: 24, row: 44, air: 0 }, 'a finger\'s buttons, never less tall than a finger');
+  assert.strictEqual(at(730, 44, 44), null, 'nor do they fit there');
 });
 
 /**
@@ -415,13 +425,13 @@ test('on a lower window the named buttons stand less tall, then the slanted ends
  * holds these same numbers): a side's two columns share the window's height by their count of buttons.
  */
 test('a side\'s two columns share the window\'s height, then end in More', () => {
-  const tall = NAV.realms.icon_height;
+  const tall = 44;
   const { columns } = cornersOn().ctx.hosNav;
   const side = (top, bottom, room, least = 28) => JSON.parse(JSON.stringify(columns(top, bottom, room, least)));
   // Life's nine and Play's four; System's six with More and the question mark after them, and Society's nine.
   const life = { pages: 9, chapters: false }, play = { pages: 4, chapters: false };
   const system = { pages: 6, chapters: true }, society = { pages: 9, chapters: false };
-  assert.deepStrictEqual(side(life, play, 13 * tall), { row: tall, shown: [9, 4] }, 'room for every icon at the file\'s height');
+  assert.deepStrictEqual(side(life, play, 13 * tall), { row: tall, shown: [9, 4] }, 'room for every icon at its usual height (realm_buttons.rs ROW_USUAL)');
   assert.deepStrictEqual(side(life, play, 5000), { row: tall, shown: [9, 4] }, 'never taller');
   assert.deepStrictEqual(side(life, play, 13 * 30 + 5), { row: 30, shown: [9, 4] }, 'a lower window: every icon, less tall');
   assert.deepStrictEqual(side(system, society, 17 * 28), { row: 28, shown: [6, 9] }, 'as low as they go, every one still');

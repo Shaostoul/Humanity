@@ -1960,12 +1960,12 @@
     "homestead": {
       "term": "Homestead",
       "category": "homestead",
-      "definition": "A home built to supply as much of its own water, food, power, and air as it can. In HumanityOS your homestead is the place you build and live, and the Your home page scores how many of its loops actually close."
+      "definition": "A home built to supply as much of its own water, food, power, and air as it can. In HumanityOS your homestead is the place you build and live, and the Home page scores how many of its loops actually close."
     },
     "closed_loop": {
       "term": "Closed Loop",
       "category": "homestead",
-      "definition": "A system that feeds its own outputs back into its inputs, so little or nothing has to be brought in from outside. The Your home page tracks seven of them (power, water, food, air, climate, nutrients, shelter), and you are only as self-sufficient as the weakest one."
+      "definition": "A system that feeds its own outputs back into its inputs, so little or nothing has to be brought in from outside. The Home page tracks seven of them (power, water, food, air, climate, nutrients, shelter), and you are only as self-sufficient as the weakest one."
     },
     "self_sufficiency": {
       "term": "Self-Sufficiency",
@@ -2063,7 +2063,7 @@
     "bill_of_materials": {
       "term": "Bill of Materials",
       "category": "homestead",
-      "definition": "The complete list of every part needed to build something, with quantities. The Your home page generates one for a homestead design so you can price, print, or trade for each piece.",
+      "definition": "The complete list of every part needed to build something, with quantities. The Home page generates one for a homestead design so you can price, print, or trade for each piece.",
       "link": "https://en.wikipedia.org/wiki/Bill_of_materials"
     },
     "tool_library": {
@@ -2081,7 +2081,7 @@
     "reservoir": {
       "term": "Reservoir (growing)",
       "category": "homestead",
-      "definition": "The tank of water and dissolved nutrients a soil-free growing system pumps around its plants. Everything sharing one reservoir has to accept the same water, so the Your home page checks whether your chosen plants agree on acidity, temperature, and humidity before you plant them together."
+      "definition": "The tank of water and dissolved nutrients a soil-free growing system pumps around its plants. Everything sharing one reservoir has to accept the same water, so the Home page checks whether your chosen plants agree on acidity, temperature, and humidity before you plant them together."
     },
     "ph": {
       "term": "pH",
@@ -2164,7 +2164,7 @@
     "atm": {
       "term": "atm (Atmosphere)",
       "category": "engineering",
-      "definition": "A unit of air pressure: 1 atm is the ordinary pressure of the air at sea level on Earth, 101,325 pascals. The Your home page shows your home's air pressure in atm, so a reading near 1.00 is normal Earth air, and a person needs oxygen at enough pressure: ordinary air at 0.53 atm or less, as thin as it is 5,000 m (16,400 ft) up, runs the Oxygen meter down.",
+      "definition": "A unit of air pressure: 1 atm is the ordinary pressure of the air at sea level on Earth, 101,325 pascals. The Home page shows your home's air pressure in atm, so a reading near 1.00 is normal Earth air, and a person needs oxygen at enough pressure: ordinary air at 0.53 atm or less, as thin as it is 5,000 m (16,400 ft) up, runs the Oxygen meter down.",
       "link": "https://en.wikipedia.org/wiki/Standard_atmosphere_(unit)"
     },
     "kelvin": {

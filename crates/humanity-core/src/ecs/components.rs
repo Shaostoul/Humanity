@@ -1551,7 +1551,7 @@ pub struct PlumbingCircuit {
 /// bedroom wardrobe. `body_type` / `hair_style` are ids into future data/appearance/*.ron;
 /// colors are linear RGB. Designed to persist in WorldSave (the public half can later ride
 /// the signed-profile gossip so visitors render each other).
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Appearance {
     pub body_type: String,
     /// Avatar height multiplier (1.0 = ~1.7 m).

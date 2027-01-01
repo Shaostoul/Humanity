@@ -3504,7 +3504,7 @@ mod tests {
         });
         let said = guest_arrival(&w, &starts);
         assert!(said.starts_with(GUEST_ARRIVAL_START), "{said}");
-        assert!(said.contains("Homesteads are free: choose one on this server's card under Choose who and where, on the Avatar page."), "the guest is not told a homestead is free: {said}");
+        assert!(said.contains("Homesteads are free: press the gear on this server on the Game page to choose one."), "the guest is not told a homestead is free: {said}");
         assert!(said.contains("no cottage is free on its ship"), "{said}");
         assert!(said.contains("cannot build"), "{said}");
         assert!(!said.contains("Cottages are free") && !said.contains("no such start"), "{said}");
@@ -3521,7 +3521,7 @@ mod tests {
         // They can pick one: how, and nothing of a server with none free.
         let pick = guest_arrival(&serde_json::json!({ "home_free": { "homestead": 3 } }), &starts);
         assert_eq!(pick, i18n::t("shared_world.guest_arrival_pick"));
-        assert!(pick.contains("pick a home") && pick.contains("Your home") && pick.contains("cannot build"), "{pick}");
+        assert!(pick.contains("pick a home") && pick.contains("open Home") && pick.contains("cannot build"), "{pick}");
     }
 
     /// WHOEVER COMES BACK AFTER A LONG TIME IS TOLD WHAT BECAME OF THEIR HOME, ONCE (2026-12-24): with a new home from

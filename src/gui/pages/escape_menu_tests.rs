@@ -285,7 +285,7 @@ fn the_preview_switch_off_means_no_preview() {
 /// PLAY ONLY OPENS ITS HUB; THE HUB'S BUTTON GOES IN (the operator, 2026-11-11: "Let's remove
 /// clicking play immediately starting the game"). A tap on Play opens the Avatar page and does not go
 /// in; a press held two seconds, far past rung 2's 800 ms hold, still never goes into the world,
-/// and its release opens the Avatar page as a tap does; on the hub, Enter the world goes in on a click,
+/// and its release opens the Avatar page as a tap does; on the Game page the large button goes in on a click,
 /// and on Enter while the keyboard is on it; and the page holds the game itself, its columns (You,
 /// Your home, Quests and the fleet, Crafting; 2026-12-19) rather than a card for each game page.
 ///
@@ -316,31 +316,32 @@ fn play_only_opens_its_hub_and_the_hubs_button_enters() {
     r.press(play, false);
     r.frame(Vec::new());
     assert_eq!(r.state.shell.active_page, GuiPage::Avatar, "letting go of a long press opens the Avatar page, as a tap does");
-    // The hub's Enter the world, a click and Enter.
+    // The Game page's large button, a click and Enter.
     for keyboard in [false, true] {
         let mut r = Rows::new(TV);
         r.with_page = true;
-        r.state.shell.active_page = GuiPage::Avatar;
+        r.state.shell.active_page = GuiPage::Game;
         r.frame(Vec::new());
         let out = r.frame(Vec::new());
-        let enter = at(&out, t("avatar.enter"));
+        // Nobody has played in a test's own folder: the world they have not made yet.
+        let enter = at(&out, t("realm.door_start"));
         if keyboard {
-            // Tab until the keyboard is on Enter the world, then Enter.
+            // Tab until the keyboard is on it, then Enter.
             let mut on_it = false;
             for _ in 0..40 {
                 let out = r.key(egui::Key::Tab);
-                let focused = out.platform_output.events.iter().any(|e| matches!(e, egui::output::OutputEvent::FocusGained(i) if i.label.as_deref() == Some(t("avatar.enter"))));
+                let focused = out.platform_output.events.iter().any(|e| matches!(e, egui::output::OutputEvent::FocusGained(i) if i.label.as_deref() == Some(t("realm.door_start"))));
                 if focused {
                     on_it = true;
                     break;
                 }
             }
-            assert!(on_it, "Tab reaches Enter the world");
+            assert!(on_it, "Tab reaches Start");
             r.key(egui::Key::Enter);
         } else {
             r.click(enter);
         }
-        assert_eq!(r.state.shell.active_page, GuiPage::None, "Enter the world goes in ({})", if keyboard { "Enter" } else { "a click" });
+        assert_eq!(r.state.shell.active_page, GuiPage::None, "Start goes in ({})", if keyboard { "Enter" } else { "a click" });
     }
     // The game itself on the page: a heading (or a pane button) for each column, and the You
     // column's Status section, with nothing entered.

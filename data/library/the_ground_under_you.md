@@ -500,7 +500,7 @@ slope debris have been added.
   `data/geology.ron`, listing rock types (granite, basalt and others in
   the three families of this guide), ore veins and soil types, but in
   the current build nothing reads it during play.
-- **Mining happens in space.** Open Your home, then Mining under Your
+- **Mining happens in space.** Open Home, then Mining under Your
   things. Three asteroids are listed: M-12 is metallic rock, S-7 stony and
   C-3 carbon-rich (`data/asteroids/belt.ron`). An asteroid here is what a
   real one is, one great lump of rock with no rich veins in it: M-12 is

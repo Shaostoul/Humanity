@@ -250,7 +250,8 @@ function webNav(navText, enText, noticesText) {
     e.items = (c.items || []).filter((i) => i.web).map(entry);
     return e;
   });
-  const outside = (nav.outside || []).filter((o) => o.web && o.label).map(entry);
+  // (Not the front page: a path names it by the H at its start, alone there.)
+  const outside = (nav.outside || []).filter((o) => o.web && o.label && o.web !== '/').map(entry);
   const b = nav.breadcrumb || {};
   const separators = (b.separators || []).map((s) => {
     const who = 'the separator `' + s.id + '`';
@@ -354,12 +355,18 @@ function webRealms(nav, en, entry, need) {
     if (r.page && !own) throw new Error(who + ': its page `' + r.page + '` is none of its own items');
     return {
       id: r.id, label: need(r.label, who), key: r.label, hint: need(r.hint, who), hintKey: r.hint,
-      cornerHint: r.corner_hint ? need(r.corner_hint, who) : '', cornerHintKey: r.corner_hint || '', page: r.page || '',
+      cornerHint: r.corner_hint ? need(r.corner_hint, who) : '', cornerHintKey: r.corner_hint || '', page: r.page || '', chat: r.chat_corner === true,
       icon: r.icon || '', corner: r.corner, colour: '--' + r.colour.replace(/_/g, '-'), groups,
+      // 13.39: what its table of contents opens with: the entries outside the rows with a website address.
+      first: (r.first || []).map((id) => {
+        const o = (nav.outside || []).find((x) => x.id === id);
+        if (!o) throw new Error(who + ': `first` names `' + id + '`, which is no entry of `outside`');
+        return o;
+      }).filter((o) => o.web).map(entry),
     };
   });
-  // 13.25: how tall each icon stands in a corner's column where the window has the room.
-  const tall = r0.icon_height === undefined ? 44 : r0.icon_height;
+  // 13.25, 13.40: how tall each icon with its name stands at most in a corner's column.
+  const tall = r0.icon_height === undefined ? 60 : r0.icon_height;
   if (!(tall >= 28 && tall <= 96)) throw new Error('realms: icon_height `' + r0.icon_height + '` is not a height from 28 to 96');
   // 13.36: the widest a column stands with each page's name under its icon.
   const names = r0.names_width === undefined ? 84 : r0.names_width;
@@ -429,8 +436,8 @@ function block(row, web) {
     lines.push('  var NAV_REALMS = [');
     realms.list.forEach((r, ri) => {
       lines.push('    { id: ' + q(r.id) + ', label: ' + q(r.label) + ', key: ' + q(r.key) + ', hint: ' + q(r.hint) + ', hintKey: ' + q(r.hintKey) +
-        ', cornerHint: ' + q(r.cornerHint) + ', cornerHintKey: ' + q(r.cornerHintKey) + ', page: ' + q(r.page) +
-        ', icon: ' + q(r.icon) + ', corner: ' + q(r.corner) + ', colour: ' + q(r.colour) + ', groups: [' + EX);
+        ', cornerHint: ' + q(r.cornerHint) + ', cornerHintKey: ' + q(r.cornerHintKey) + ', page: ' + q(r.page) + (r.chat ? ', chat: true' : '') +
+        ', icon: ' + q(r.icon) + ', corner: ' + q(r.corner) + ', colour: ' + q(r.colour) + (r.first.length ? ', first: [' + r.first.map((i) => one(i) + ' }').join(', ') + ']' : '') + ', groups: [' + EX);
       r.groups.forEach((g, gi) => {
         lines.push('      { id: ' + q(g.id) + ', label: ' + q(g.label) + ', key: ' + q(g.key) + ', items: [' + EX);
         g.items.forEach((i, ii) => {

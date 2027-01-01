@@ -54,9 +54,11 @@ pub struct Look {
     pictures: Pictures,
     large_share: f32,
     large_high: (f32, f32),
+    large_tall: f32,
     beside_from: f32,
     card_least: f32,
     card_shape: f32,
+    card_tall: f32,
     waiting_most: usize,
 }
 
@@ -133,14 +135,19 @@ fn act(ctx: &egui::Context, state: &mut GuiState, press: Press) {
         Press::HomeNeeds => state.go_your_home_at("needs", How::From),
         Press::Quests => state.go_avatar_at("quests", How::From),
         Press::Gear(place) => {
-            let open = geared(ctx).filter(|p| *p == place).is_none().then_some(place);
-            ctx.data_mut(|d| d.insert_temp(gear_id(), open));
+            let open = (geared(ctx).as_ref() != Some(&place)).then_some(place);
+            set_gear(ctx, open);
         }
     }
 }
 
 fn gear_id() -> egui::Id {
     egui::Id::unique("game_page_gear")
+}
+
+/// Open what the gear of `place` opens, and shut any other.
+pub(crate) fn set_gear(ctx: &egui::Context, place: Option<Place>) {
+    ctx.data_mut(|d| d.insert_temp(gear_id(), place));
 }
 
 /// The place whose gear is open.
@@ -164,7 +171,17 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     }
     let rows = servers::rows(state);
     servers::ask(state, &rows);
-    if rows.iter().any(|r| r.live) {
+    show(ctx, theme, state);
+    // The servers' answers come between two frames nobody asked for.
+    if state.servers.server_info_loader.is_some() {
+        ctx.request_repaint_after(std::time::Duration::from_millis(200));
+    }
+}
+
+/// The page over the saves and the servers' answers as they are known, asking no address on the network for anything (the tests
+/// and the pictures draw it so).
+pub(crate) fn show(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    if servers::rows(state).iter().any(|r| r.live) {
         home_here::ask(state);
     }
     let look = Look::read();
@@ -179,10 +196,6 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     }
     if let Some(press) = press {
         act(ctx, state, press);
-    }
-    // The servers' answers come between two frames nobody asked for.
-    if state.servers.server_info_loader.is_some() {
-        ctx.request_repaint_after(std::time::Duration::from_millis(200));
     }
 }
 
@@ -322,8 +335,7 @@ fn large_card(ui: &mut Ui, theme: &Theme, state: &GuiState, look: &Look, place: 
         let beside = room >= look.beside_from;
         let wide = if beside { room * look.large_share } else { room };
         let (least, most) = look.large_high;
-        // Half the window at most, so that the other places show under it.
-        let high = (wide * 9.0 / 16.0).min(ui.ctx().content_rect().height() * 0.5).clamp(least, most.max(least));
+        let high = (wide * 9.0 / 16.0).min(ui.ctx().content_rect().height() * look.large_tall).clamp(least, most.max(least));
         let picture = |ui: &mut Ui| {
             let (rect, _) = ui.allocate_exact_size(Vec2::new(wide, high), Sense::hover());
             paint_picture(ui, theme, look, state, place, rect);
@@ -407,7 +419,8 @@ fn waiting(state: &GuiState, place: &Place) -> Vec<(String, Press)> {
 
 fn small_card(ui: &mut Ui, theme: &Theme, state: &GuiState, look: &Look, place: &Place, press: &mut Option<Press>) {
     let wide = ui.available_width();
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(wide, (wide / look.card_shape.max(0.5)).round()), Sense::hover());
+    let high = (wide / look.card_shape.max(0.5)).min(ui.ctx().content_rect().height() * look.card_tall).round();
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(wide, high), Sense::hover());
     paint_picture(ui, theme, look, state, place, rect);
     ui.add_space(theme.spacing_xs);
     title(ui, theme, &name(state, place), theme.font_size_body);
@@ -479,4 +492,4 @@ fn own_rules(ui: &mut Ui, theme: &Theme, state: &GuiState, press: &mut Option<Pr
 
 #[cfg(test)]
 #[path = "game_tests.rs"]
-mod tests;
+pub(crate) mod tests;

@@ -142,7 +142,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect:
     let panel = Id::unique(PANEL_ID);
     let was_open = egui::Popup::is_id_open(&ctx, panel);
     let percent = font_size::checked(state.prefs.settings.font_size);
-    let resp = word_button::draw(ui, theme, BUTTON_ID, rect, at, &font_size::written(percent), &name(percent), "size_button.hint", was_open, None);
+    let resp = word_button::draw(ui, theme, BUTTON_ID, rect, at, &font_size::written(percent), &name(percent), "size_button.hint", was_open, "search");
     let menu = crate::gui::navigation::menu();
     let offered = &menu.file.sizes.offered;
     let kept = Id::unique(PLACE_ID);
