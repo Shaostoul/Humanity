@@ -16,6 +16,9 @@ assets. MakeHuman's source code is AGPL and none of it is used: the converter re
 formats itself. Finding: `docs/reference/findings/2026-11-08-character-assets.md` (its 2026-11-09
 addenda: the asset pack, and the detail targets).
 
+Not CC0: the files named in MHR-SOURCE.md. Their shape is derived from MHR (Copyright (c) Meta Platforms, Inc.
+and affiliates) and they are under the Apache License 2.0 (MHR-LICENSE.txt).
+
 CC0 1.0 Universal, the operative words of its section 2: "To the greatest extent permitted by, but
 not in contravention of, applicable law, Affirmer hereby overtly, fully, permanently, irrevocably and
 unconditionally waives, abandons, and surrenders all of Affirmer's Copyright and Related Rights and
@@ -412,7 +415,7 @@ Art sizes: 24 at 2048, 6 at 1024, 16 at 512. No colour map reaches 4096, so no 4
 `node scripts/gen-makehuman-look.js --check` compares the files with these when the sources are not
 on the machine.
 
-- `assets/models/characters/makehuman/makehuman_details.bin` `9cb78b51bc58b4d4c7c9a69f0226d93792c6505eab5af3cc74c854189f9602da`
+- `assets/models/characters/makehuman/makehuman_details.bin` `2f5673ebdcf4253677e4219ef66ea4eebb27ed00d1333546c2624f28395a4512`
 - `data/characters/details.ron` `c9f9ec5960942c6d9e3157168168c656b683cad9a11a0fe6bd7b2a11aaa47c3e`
 - `assets/models/characters/makehuman/garments/fedora01/fedora01.bin` `d2ecb554e91c76af6b6d8079a3a826c54843c535082c686f4998707cf5c409d8`
 - `assets/models/characters/makehuman/garments/fedora01/fedora_diffuse.png` `5bd5e7dbf74f630327f8b3d45cd3e475e85088a8f9cf7f9719872a9fc0b0ae7f`

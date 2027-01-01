@@ -15,7 +15,7 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 const bc7 = require("../lib/bc7.js");
 const { plainAt, prepare, relief, lightKept, evenLights, AS_TALL, TEXEL_MM_2048 } = require("../lib/skin-texture.js");
-const { toSrgb } = require("../lib/garment-texture.js");
+const { toSrgb, TO_LINEAR } = require("../lib/garment-texture.js");
 
 const ROOT = path.join(__dirname, "..", "..");
 const SCRIPT = path.join(ROOT, "scripts", "gen-makehuman-skins.js");
@@ -128,6 +128,32 @@ test("the shipped skins keep the photograph from the chin up", () => {
     }
     assert.ok(seen > 200, `${r.id}: only ${seen} places looked at`);
     assert.ok(same < seen * 0.02, `${r.id}: ${same} of ${seen} places from the chin to the mouth are plain`);
+  }
+});
+
+// Where the plain part ends the limb goes on in its colour: no dark knees under plain thighs, no pale arms at a dark chest.
+// Seen red 2027-01-01 on the skins as they were (the operator's picture of three bodies side by side): "skin_young_female_light:
+// the shins are 0.72 0.57 0.58 of the plain colour".
+test("the shipped skins' arms and legs begin in the plain part's colour", () => {
+  const body = { female: triangles("makehuman_female"), male: triangles("makehuman_male") };
+  const beside = { "the shins": (c) => c.y > 0.38 && c.y < 0.5, "the upper arms": (c) => c.y > 0.6 && Math.abs(c.x) > 0.27 && Math.abs(c.x) < 0.35 };
+  for (const r of rows) {
+    const dds = bc7.readDds(fs.readFileSync(path.join(ROOT, r.texture)));
+    const img = bc7.decodeImage(dds.levels[Math.log2(r.px / 256)], 512, 256);
+    for (const [what, here] of Object.entries(beside)) {
+      const sum = [0, 0, 0];
+      let seen = 0;
+      for (const t of body[r.body]) {
+        if (!t.every(here)) continue;
+        const u = (t[0].u + t[1].u + t[2].u) / 3, v = (t[0].v + t[1].v + t[2].v) / 3;
+        const o = (Math.floor(v * 256) * 512 + Math.floor(u * 256)) * 4;
+        for (let k = 0; k < 3; k++) sum[k] += TO_LINEAR[img[o + k]];
+        seen++;
+      }
+      assert.ok(seen > 100, `${r.id}: only ${seen} places looked at on ${what}`);
+      const share = sum.map((s, k) => s / seen / r.mean[k]);
+      assert.ok(share.every((s) => s > 0.9 && s < 1.1), `${r.id}: ${what} are ${share.map((s) => s.toFixed(2)).join(" ")} of the plain colour`);
+    }
   }
 });
 

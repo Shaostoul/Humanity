@@ -64,6 +64,7 @@ const garmentTexture = require('./lib/garment-texture.js');
 const { lowerPriority } = require('./lib/platform.js');
 const { bodyFaces } = require('./lib/suit-shape.js');
 const { larger } = require('./lib/chest-shape.js');
+const { patches, evened } = require('./lib/even-tip.js');
 
 // Where the outputs are written and checked: the repo, or (HUMANITY_LOOK_ROOT, for the converter's
 // own test) a copy of its outputs elsewhere, so a hand-edited file can be checked without touching
@@ -357,6 +358,18 @@ function makeSliders(src, mods, manifest, used) {
   const own = sliders.filter((s) => ![...s.low, ...s.high].every((t) => shapes.has(shapeOf(t))));
   for (const n of shapes) if (![...targets.keys()].some((t) => shapeOf(t) === n)) fail(`person.ron names the shape ${n}, which MakeHuman's sliders do not have`);
   return { sliders: own, targets };
+}
+
+/** The chest's sliders without the small point MakeHuman's own shape has at the tip, which they would bring back to a figure that is smooth
+ * there (scripts/lib/even-tip.js): at the largest size the surface bends there as round as further out. */
+function evenChests(targets, shared, sliders) {
+  const torso = shared.regions.flatMap((r, v) => (body.COVER_REGIONS[r] === 'torso' ? [v] : []));
+  const around = patches(shared.raw, torso), whole = (x) => Math.round(x / DELTA_UNIT_M) * DELTA_UNIT_M;
+  for (const name of new Set(sliders.filter((s) => s.group === 'chest' && !s.hangs).flatMap((s) => [...s.low, ...s.high]))) {
+    const moved = new Map(targets.get(name)), at = (v) => moved.get(v) || [0, 0, 0];
+    for (const [v, d] of around.flatMap((p) => evened(p, at))) moved.set(v, d.map(whole));
+    targets.set(name, [...moved].filter(([, d]) => d.some((x) => x !== 0)).sort((a, b) => a[0] - b[0]));
+  }
 }
 
 /** How much more hangs in a chest at the far end of `breast_larger` (litres), how much longer its skin is, and how it weighs: an S by the
@@ -981,6 +994,7 @@ function noteText(files, inputs, sliders, garments, totals) {
     'formats itself. Finding: `docs/reference/findings/2026-11-08-character-assets.md` (its 2026-11-09',
     'addenda: the asset pack, and the detail targets).',
     '',
+    ...body.figureNote(),
     'CC0 1.0 Universal, the operative words of its section 2: "To the greatest extent permitted by, but',
     'not in contravention of, applicable law, Affirmer hereby overtly, fully, permanently, irrevocably and',
     'unconditionally waives, abandons, and surrenders all of Affirmer\'s Copyright and Related Rights and',
@@ -1075,6 +1089,7 @@ async function main() {
   const used = new Map();
   const { sliders, targets } = makeSliders(DETAIL_SRC, mods, manifest, used);
   const read = targets.size;
+  evenChests(targets, shared, sliders);
   largerChests(targets, made, sliders);
   const files = [];
   files.push([path.join(OUT, 'makehuman_details.bin'), writeDetails(targets, shared.raw.length)]);

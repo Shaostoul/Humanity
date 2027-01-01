@@ -45,6 +45,47 @@ Two skins over one recipe:
 NURBS: graphics cards draw triangles, and a smooth surface from blended shapes joins limbs without seams, which NURBS
 patches do badly. Lines stay in the recipe, where they are cheap to keep and to send.
 
+## The body people have, and how it is swapped (written 2027-01-01)
+
+Checked against the code 2027-01-01: `scripts/body/` (`README.md`, `fit.js`, `moves.js`), `scripts/gen-makehuman-body.js` (`PEOPLE`),
+`scripts/gen-makehuman-look.js`, `scripts/gen-makehuman-skins.js`, `scripts/lib/even-tip.js`.
+
+The operator, 2026-12-31: "The body definitely needs work or we need to find a better one." On 2027-01-01, with three bodies side by side
+in the game: "Let's go with MHR and plan for an upgrade if need be."
+
+**What a body is.** MakeHuman's 19,158 numbered points, and for the figure people have one movement for each of them
+(`scripts/body/moves/<name>-<female|male>.bin`, 115 KB). Everything else hangs on the numbers, not on the places: clothes, hair, the
+joints, sliders, the skin's pictures. So another figure needs no change in the game's code and none in the clothes' data.
+
+**Now: `mhr`.** Meta's Momentum Human Rig, at the build nearest to ours. It lies close to MakeHuman's own shape (5 to 6 mm from it on the
+average), with a smoother chest and waist. Chest, waist and hips: the woman (1.59 m) 79, 61 and 93 cm; the man (1.73 m) 92, 72 and 96.
+
+**The next candidate: `blender`.** The two realistic bodies of Blender Studio's Human Base Meshes (CC0), fitted and kept as the same kind
+of list. 88, 63 and 94 cm; 110, 82 and 96. What it does better: her chest is rounder and her waist clearer, both have fuller thighs and
+calves, and his chest, arms and legs show their muscles. It lies 12 mm (her) and 20 mm (him) from MakeHuman's shape: a sportier person.
+
+**To swap the body:**
+1. A new source: a reader for it in `scripts/body/sources.js` and a row in `fit.js`; then `node scripts/body/fit.js <name>`. Its licence
+   first: a dated finding (`docs/reference/findings/`), for a slider's far end as much as for the body itself, and its words in `SHAPE`
+   (`scripts/body/moves.js`), which the makers write into the files and their source notes. MHR's are Apache 2.0, not CC0
+   (`docs/reference/findings/2027-01-01-mhr-body-licence.md`): its two texts stay beside the files, and go when MHR goes.
+2. `node scripts/gen-makehuman-body.js --body <name> --out DIR` makes its game files without touching ours: look at them in a sandbox
+   beside today's, in swimwear at the least. Look before choosing.
+3. `PEOPLE` in `scripts/gen-makehuman-body.js`, then make again, in this order: `gen-makehuman-body.js`, `gen-makehuman-look.js` (the
+   chest past MakeHuman's largest is worked out on the figure), `gen-suit.js`, `gen-makehuman-skins.js` (the plain part of a skin ends at
+   places on the figure; 128 MB, so once, at the end). The other makers' `--check` says whether they change.
+4. Measure again: the sizes (`data/characters/sizes.ron`: what the tape reads, and a chest's far end), the chest's tip without and with
+   its sliders (`even-tip.js` is for the sliders; a source with a point of its own is smoothed in `finish.js`), folds and thin triangles
+   (`fit.js` prints them), cloth off the skin (the tests of `src/engine/animation_look_tests.rs`), the largest person's room.
+5. Hair and hats sit on the head, gloves and boots on hands and feet: these stay ours in every figure, so they need nothing.
+
+**Sliders to the other body.** Muscle, weight and proportions do not reach it: from MHR's woman to Blender's the points lie 12 mm apart on
+the average and the best setting still leaves 12; for the man 19 and 17. What does is five sliders of our own whose far end IS the other
+body: the way from one list to the other, cut into shoulders and chest, waist and belly, hips and seat, legs, and arms, each fading into
+the next, adding up to the whole. Needed: the five movements for each body in `makehuman_details.bin` (about 200 KB) and five rows in
+`details.ron` for the one body each belongs to (`bodies`, as the chest's rows have it); adults only; words by key. Clothes and bones
+follow by themselves. Not built.
+
 ## Photographed skin (rung 0, built 2026-12-24)
 
 Until now a person's skin was one flat colour, so a face had no lips, freckles, stubble or lines.
@@ -60,7 +101,9 @@ Until now a person's skin was one flat colour, so a face had no lips, freckles, 
   multiplied up with it; lids turned orange the same way. The converter now draws a dark picture's lighter parts nearer
   its middle, and its darker parts nearer the middle's hue (`evenLights`).
 - **Only what shows is a photograph.** From the collarbones to the knees the picture is one plain colour: the clothes are
-  over it.
+  over it. That colour is the face's. The photographed arms and lower legs beside it are brought to it as a whole
+  (`matchLimbs` in `scripts/lib/skin-texture.js`, 2027-01-01): on the light pictures the shins have as little as 0.57 of the
+  face's green, on the dark ones a man's arms are 1.7 times as light, so swimwear showed dark knees under plain thighs.
 - **A look names an age** (`young`, `middle`, `old`), `none` for one plain colour, or nothing for the wearer's default
   (`characters.ron`'s `dress`: players young or middle, others all three). It never names a picture, so a new skin needs
   no new words over the network.
