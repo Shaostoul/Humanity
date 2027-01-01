@@ -1082,6 +1082,92 @@ fn no_skin_pokes_through_the_clothes_in_poses() {
     assert!(red_total > 400, "the red arm (covers off) should show skin through the clothes, found {red_total}");
 }
 
+/// NO SKIN THROUGH THE SWIMWEAR (2027-01-01, seen in its first pictures in the game: small pale nicks along the hems of both suits). It lies 1.6 mm off the skin, and the skin beside a hem is drawn on under it. Every corner, side and middle of the
+/// drawn skin is looked at, standing as made and in a stride and a crouch, near (smooth) and far (as MakeHuman's points), on the body as
+/// made, a strong and a large one: none stands through the cloth by more than half a millimetre. The red arm: covers off.
+#[test]
+fn no_skin_comes_through_the_swimwear() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    let strong: std::collections::BTreeMap<String, f32> = look.recipe.value_ids().into_iter().map(|id| (id, 1.0)).collect();
+    let large: std::collections::BTreeMap<String, f32> = ["breast_size", "hip_horiz", "stomach_navel_out"].into_iter().map(|id| (id.to_string(), 1.0)).collect();
+    let (mut fails, mut red) = (Vec::new(), 0usize);
+    for (choice, suit) in [("female", "swimsuit"), ("male", "swim_shorts")] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        let worn = garments(&lib, &[suit]);
+        for (who, detail, heavy) in [("as made", &Default::default(), 0.5), ("strong", &strong, 0.5), ("large", &large, 1.0)] {
+            let shape = b.shape_for(1.0, &|k| (k == "weight").then_some(heavy)).0;
+            for (far, times, covers) in [("near", 1.0, true), ("far", 0.0, true), ("covers off", 0.0, false)] {
+                let asked = humanity_animation::finer::Asked { times, room: usize::MAX };
+                let inputs = PersonInputs { shape: &shape, detail, garments: &worn, plates: &[], covers, soles: true, finer: asked };
+                let m = build_person(b, b.base.as_ref().unwrap(), look, &lib.humanoid, &inputs, look_key(bi, &inputs));
+                let pb = as_body(b, &m);
+                for (clip_id, t) in [("", 0.0), ("walk", 0.3), ("crouch_walk", 0.4)] {
+                    let drawn: Vec<Vec<Vec3>> = if clip_id.is_empty() {
+                        m.model.primitives.iter().map(|p| p.vertices.iter().map(|v| Vec3::from(v.position)).collect()).collect()
+                    } else {
+                        let (mut pose, mut model, mut rows) = (Pose::default(), Vec::new(), Vec::new());
+                        b.clips.get(b.clips.index(clip_id).unwrap()).sample(&pb.skeleton, t, &mut pose);
+                        humanity_animation::retarget::apply_twists(&pb.skeleton, &lib.humanoid, &mut pose);
+                        pose::model_matrices(&pb.skeleton, &pose, &mut model);
+                        pose::palette_rows(&pb.skeleton, &model, &mut rows);
+                        skin_all(&pb.model, &rows, &Mat4::IDENTITY)
+                    };
+                    let tris = |want: &dyn Fn(&Part) -> bool| -> Vec<[Vec3; 3]> {
+                        let of = m.parts.iter().zip(&m.model.primitives).zip(&drawn).filter(|((p, _), _)| want(p));
+                        of.flat_map(|((_, prim), pts)| prim.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| pts[t[k] as usize])).collect::<Vec<_>>()).collect()
+                    };
+                    let skin = tris(&|p| matches!(p, Part::Region(r) if b.def.regions.get(*r).is_some_and(|r| r.material != "hands")));
+                    let cloth = tris(&|p| matches!(p, Part::Garment(g) | Part::Legs(g) if worn.contains(g)));
+                    let cell = |p: Vec3| (p / 0.02).floor().as_ivec3();
+                    let mut grid: std::collections::HashMap<glam::IVec3, Vec<usize>> = Default::default();
+                    for (ti, t) in cloth.iter().enumerate() {
+                        for c in t.iter().map(|&p| cell(p)).collect::<std::collections::HashSet<_>>() {
+                            grid.entry(c).or_default().push(ti);
+                        }
+                    }
+                    let (mut out, mut worst) = (0usize, (0.0_f32, Vec3::ZERO));
+                    for t in &skin {
+                        let n = (t[1] - t[0]).cross(t[2] - t[0]).normalize_or_zero();
+                        for p in [t[0], t[1], t[2], (t[0] + t[1]) * 0.5, (t[1] + t[2]) * 0.5, (t[2] + t[0]) * 0.5, (t[0] + t[1] + t[2]) / 3.0] {
+                            let c = cell(p);
+                            let (mut front, mut behind) = (false, f32::INFINITY);
+                            for &ti in (0..27).flat_map(|k| grid.get(&(c + glam::IVec3::new(k % 3 - 1, k / 3 % 3 - 1, k / 9 - 1))).into_iter().flatten()) {
+                                let w = &cloth[ti];
+                                if (w[1] - w[0]).cross(w[2] - w[0]).normalize_or_zero().dot(n) < 0.3 {
+                                    continue;
+                                }
+                                match ray_hit(p, n, w[0], w[1], w[2]) {
+                                    Some(d) if (0.0..0.01).contains(&d) => front = true,
+                                    Some(d) if (-0.01..0.0).contains(&d) => behind = behind.min(-d),
+                                    _ => {}
+                                }
+                            }
+                            if !front && behind.is_finite() && behind > 0.0005 {
+                                out += 1;
+                                if behind > worst.0 {
+                                    worst = (behind, p);
+                                }
+                            }
+                        }
+                    }
+                    if covers {
+                        eprintln!("{choice} {who} {far} {clip_id} @{t}: {out} places, the worst {:.1} mm at {:.2?}", worst.0 * 1000.0, worst.1);
+                        if out > 0 {
+                            fails.push(format!("{choice} {who} {far} {clip_id} at {t} s: {out} places of the skin through {suit}, the worst {:.1} mm at {:.2?}", worst.0 * 1000.0, worst.1));
+                        }
+                    } else {
+                        red += out;
+                    }
+                }
+            }
+        }
+    }
+    assert!(red > 100, "the red arm (covers off) should show skin through the swimwear, found {red}");
+    assert!(fails.is_empty(), "{fails:#?}");
+}
+
 /// How much of a person one sees straight through, in square centimetres: where, seen from twelve sides, the
 /// only surface met is one turned away (the inside of a sleeve, a collar, a body with its front left out).
 fn seen_through(tris: &[[Vec3; 3]]) -> f32 {

@@ -1698,6 +1698,29 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         }
     }
 
+    // SWIMWEAR lies a millimetre and a half off the skin as it is drawn smooth. The skin beside a hem is drawn on under it, and its
+    // points as MakeHuman made them stand further out than that on a round thigh: they came through the cloth in pale nicks a
+    // centimetre above the hem (2027-01-01). So they lie a little under it there, smooth or not.
+    let mut tucked = vec![false; nb];
+    if inputs.covers {
+        let tight: Vec<Cloth> = inputs.garments.iter().zip(&placed).filter_map(|(&g, pts)| Some((look.garments.get(g).filter(|g| g.skin_tight())?, pts))).map(|(gar, pts)| Cloth::new(gar, pts, 0)).collect();
+        if !tight.is_empty() {
+            let mut near: std::collections::BTreeMap<u32, f32> = Default::default();
+            for vi in (0..nb).filter(|&vi| !hidden[vi] && skin_n[vi] != Vec3::ZERO) {
+                for cloth in &tight {
+                    cloth.along(skin_at[vi], skin_n[vi].normalize_or_zero(), |d, _| {
+                        tucked[vi] |= d.abs() <= OWN_CLOTH_M;
+                        tucked[vi]
+                    });
+                }
+                if tucked[vi] {
+                    near.insert(vi as u32, 0.0);
+                }
+            }
+            lay_under(&mut skin_at, &skin_tris, &skin_n, &near, &tight);
+        }
+    }
+
     let legs = leg_pairs(&skeleton, humanoid);
     let hang = Hang::new(&skeleton, humanoid, &legs);
 
@@ -1752,7 +1775,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
                     }
                 }
             }
-            if let Some(vi) = base.sole(g0 + i).filter(|&vi| under[look.shared.regions.get(vi as usize).copied().unwrap_or(255) as usize]) {
+            if let Some(vi) = base.sole(g0 + i).filter(|&vi| tucked[vi as usize] || under[look.shared.regions.get(vi as usize).copied().unwrap_or(255) as usize]) {
                 p = skin_at[vi as usize];
             }
             v.position = p.to_array();

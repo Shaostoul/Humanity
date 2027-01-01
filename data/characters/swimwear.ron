@@ -6,13 +6,13 @@
         (
             id: "swimsuit", kind: Clothes, file: "assets/models/characters/swim/swimsuit.bin",
             texture: "assets/models/characters/swim/swimsuit.dds", texture_px: 512, art_px: 512, normal_map: false, luma: 0.050,
-            colour: (0.017, 0.056, 0.087), roughness: 0.5, alpha: false, two_sided: false,
+            colour: (0.017, 0.057, 0.087), roughness: 0.5, alpha: false, two_sided: false,
             covers: [], tags: ["female", "sport", "skin_tight"],
         ),
         (
             id: "swim_shorts", kind: Clothes, file: "assets/models/characters/swim/swim_shorts.bin",
             texture: "assets/models/characters/swim/swim_shorts.dds", texture_px: 512, art_px: 512, normal_map: false, luma: 0.050,
-            colour: (0.017, 0.056, 0.086), roughness: 0.5, alpha: false, two_sided: false,
+            colour: (0.017, 0.056, 0.087), roughness: 0.5, alpha: false, two_sided: false,
             covers: [], tags: ["male", "sport", "skin_tight"],
         ),
     ],

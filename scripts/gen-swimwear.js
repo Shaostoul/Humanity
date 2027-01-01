@@ -26,8 +26,8 @@ const DIR = 'assets/models/characters/swim';
 const RON = 'data/characters/swimwear.ron';
 const NOTE = `${DIR}/SOURCE.md`;
 const SIZE = 512;
-/** The cloth stands this far off the skin, metres; where a hem ends it goes in under the skin. */
-const THICK = 0.0016, UNDER = -0.0008;
+/** The cloth stands this far off the skin, metres; where a hem ends it goes in under the skin, which dips a little there (`look.rs` lays it under the cloth). */
+const THICK = 0.0016, UNDER = -0.0030;
 /** Skin this far inside a hem is left out of the body's drawing; nearer it stays, so no gap opens at the hem. */
 const HIDE_IN = 0.004;
 /** A point this near a hem goes onto it, so that no slivers are cut. */
