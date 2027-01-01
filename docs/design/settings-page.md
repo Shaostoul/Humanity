@@ -225,13 +225,61 @@ Snapshots: `tests/snapshots/settings_*.png` (`settings_full`, `settings_basics_1
   setting row (Look for updates, the recovery phrase) is found by its section's other words.
 - **The website's sections differ** from the desktop's (2.7), with no written reason per section.
 
-## 7. What is next
+## 7. The new look (plan, 2027-01-01, not built; the operator sees the drawing first)
 
-Written plans: BUG-234's decision (a light palette in `theme.ron`, or the toggle out). No other
-written plan names the Settings page as a whole; its sections follow their systems' own design docs
-(graphics-settings.md, notifications.md, embeddable-ai.md, synced-folders.md).
+The operator: "It's a wall of text. It is very overwhelming, especially the graphics section. For some stuff is there
+any way to show a live preview [...]? Also, we can use a larger variety of widgets [...] We like simple and clean but,
+not bland."
 
-Suggestions (not written plans): write the desktop-to-website section map with a reason for each difference.
+**Settings opens on nine pictures** instead of 16 sections in one scroll. Each says in one line how it stands now,
+and its picture is made of the setting itself (the volume, your colours, your last notification):
+
+| Picture | Sections of today inside it |
+|---|---|
+| Graphics | Graphics |
+| Sound | Audio, Music, Media |
+| Look and language | Basics, and the door to the Theme page |
+| Controls | Controls |
+| The game | Gameplay |
+| Notifications | Notifications |
+| Privacy and safety | Privacy, Safety |
+| Account | Account, Wallet |
+| This computer | Data, Updates, AI, Credits |
+
+The website has the same page without Graphics and The game, with Chat in their place; Accessibility goes to Look and
+language, Security to Privacy and safety, Vault to Account, and "This browser" holds Storage, App, AI, Advanced and
+Server Info. Which section stands under which picture is data (`data/gui/settings_groups.json`). Links and How-to steps that open
+a section (`Place::settings`) still land on it, and "Find a setting" still finds every row, also those not showing.
+
+**Graphics** has one choice at the top: Smooth, Balanced (what the app comes with), Beautiful ("Everything at its
+best", which stays chosen) and My own, which lights up by itself when one setting is changed. Under each stand the frames a
+second it gives on this computer. They are measured, a few seconds each, when somebody presses "Measure here" in
+the world; until then it says "not measured yet", never a guess. Below are the six settings people ask for (brightness, shadows,
+plants, water, how far you see, smooth edges) beside a picture with a line to drag: as it is now on the left, the other
+choice on the right. "All graphics settings" holds every one, in nine groups; the test presets Ultra and
+Extreme move there.
+
+**One line a setting:** its name, the control that fits it, and four small bars for what it costs here. A press on the row
+opens what it changes, its cost in frames, memory and download, and its picture. So the rule that every
+graphics setting says what it changes and costs stays, without a paragraph under each row.
+
+**To see or hear at once:** graphics (the real world drawn twice, or pictures taken in the game when no world is open), size of
+everything and language (a sample line), sounds (press to hear, a level that moves), notifications (a real one appears),
+mouse speed (a field to try it in), what the screen shows while you play (a small screen). Colours are on the Theme page.
+
+**Who builds what:** the controls and the graphics preview are new widgets by Effects and street art
+(`src/gui/widgets/`: picture cards, before and after, slider with marks, dial, swatches, sound level); the pages are Menus
+and settings.
+
+**In steps, each on the app and the website together:** 1. the nine pictures, the groups, Find and the links; 2. rows of one
+line that open; 3. Graphics with its choice, its six and its nine groups; 4. the measuring; 5. the live pictures;
+6. sound, size, notifications, mouse.
+
+**What must hold:** nothing that can be set today is lost (a test compares the rows before and after); every control works with the
+keyboard, says its name and value to a screen reader, and fits a phone and 200 percent size; with Reduce motion on nothing
+moves, and nothing ever flashes.
+
+Older suggestion, now part of step 1: a reason for each difference between the desktop's sections and the website's.
 
 ## 8. Where to look
 
