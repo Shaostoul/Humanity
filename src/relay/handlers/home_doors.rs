@@ -418,9 +418,15 @@ impl Ground {
         counted_both_ways(p, HOME_LONG_M, self.round_m).any(|q| humanity_ship::build_frames::box_holds(Vec3::from(h.origin) - off, Vec3::from(h.size) + 2.0 * off, q))
     }
 
-    /// On the street outside home `plot`, as near to `from` as it gets, at eye height. With no such street (a
-    /// ship made by hand) where a guest arrives.
+    /// On the street outside home `plot`, as near to `from` as it gets, at eye height; from the rooms under it, in the yard before their
+    /// door. With no such street (a ship made by hand) where a guest arrives.
     pub(crate) fn outside_of(&self, plot: &str, from: Vec3) -> [f32; 3] {
+        if let Some((home, pod)) = self.ship_plots.plot(plot).zip(self.ship_plots.pod.as_ref()) {
+            let middle = Vec3::from(home.origin) + Vec3::from(home.size) * 0.5;
+            if self.in_pod(home, counted_near(from, middle, self.round_m)) {
+                return (pod.yard(home) + Vec3::Y * humanity_core::ecs::components::EYE_HEIGHT_M as f32).to_array();
+            }
+        }
         let street = self.ship_plots.door_zones.iter().find(|(p, _)| p == plot).and_then(|(_, zone)| self.room_finder.room(&self.rooms, zone));
         let Some(r) = street else { return self.default_spawn_position() };
         let on = |v: f32, k: usize| {

@@ -114,17 +114,36 @@ impl HomePod {
 }
 
 /// THE ROOMS UNDER EVERY HOME, as a server asks about them: the pod and its refuge, but not the ground before their doors, which is the
-/// yard's and everybody's. The household's, as its house is: the public lane runs past them (ship-network.md, rung 1).
+/// yard's and everybody's. The household's, as its house is: the public lane runs past them (ship-network.md, rung 1). With all that is over
+/// them up to the deck, so nobody stands on their ceiling and looks in.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PodRooms {
     at: glam::Vec3,
     size: glam::Vec3,
     rooms: crate::indoors::Indoors,
+    /// On the yard's floor before the widest door into them, in the pod file's own metres: where somebody is stood whose visit is over.
+    before: glam::Vec3,
 }
+
+/// How far before that door, metres.
+const BEFORE_POD_M: f32 = 1.2;
 
 impl PodRooms {
     pub fn of(pod: &HomePod) -> Self {
-        Self { at: pod.at.into(), size: glam::Vec3::new(pod.body.width, pod.body.height, pod.body.depth), rooms: crate::indoors::Indoors::of(&pod.body) }
+        let (at, rooms) = (glam::Vec3::from(pod.at), crate::indoors::Indoors::of(&pod.body));
+        let size = glam::Vec3::new(pod.body.width, pod.body.height.max(-at.y), pod.body.depth);
+        let doors = crate::door_panels::panel_placements(&pod.body);
+        let ways_in = doors.iter().filter(|p| !p.is_window).filter_map(|p| match rooms.way(p, glam::Vec3::ZERO) {
+            crate::indoors::Way::In(way) => Some((p.size.x, p.center - way * BEFORE_POD_M)),
+            _ => None,
+        });
+        let before = ways_in.max_by(|a, b| a.0.total_cmp(&b.0)).map_or(size * glam::Vec3::new(0.5, 0.0, 1.0), |(_, p)| p);
+        Self { at, size, rooms, before: glam::Vec3::new(before.x, 0.0, before.z) }
+    }
+
+    /// The spot in the yard before the door of those of `home`, on its floor, in ship metres.
+    pub fn yard(&self, home: &crate::ship_structure::PlotArrival) -> glam::Vec3 {
+        glam::Vec3::from(home.origin) + crate::half_turn::on_plot(home.turned, home.size, self.at + self.before)
     }
 
     /// Whether `p`, in ship metres, is in those of `home`, no nearer than `edge_m` to their outside.

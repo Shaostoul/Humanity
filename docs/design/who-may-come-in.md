@@ -116,7 +116,8 @@ The rule of the house stays: no server keeps a list of who your friends are.
   minute to go; then they are stood on the street. The server reads every half minute whether it still works, so a game that never asks
   gains nothing; and it goes round every two seconds, so whoever keeps still when their minute is over is stood on the street too. Whoever drops in from over the roof lands on the street as well. This holds for every home, lived in or empty, also for
   somebody flying low over the roofs. Since 2027-01-01 it also holds for the rooms at the foot of a home's lift, 18 m down, because the lowest
-  floor's yard and its public lane lie before their door (`ring_plots::PodRooms`): whoever walks in there without leave stays in the yard. What truly keeps a room private is section 5: what a guest may not see is never sent to them.
+  floor's yard and its public lane lie before their door (`ring_plots::PodRooms`): whoever walks in there without leave stays in the yard, and a visit that ends
+  there ends in the yard too. Everything over those rooms up to the deck counts with them, so nobody looks in over their walls. What truly keeps a room private is section 5: what a guest may not see is never sent to them.
 
 ## 5. What a guest sees
 

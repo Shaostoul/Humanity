@@ -115,6 +115,14 @@ fn a_stranger_stays_in_the_yard_before_a_homes_pod() {
         assert_eq!(stands(&world, bo), yard, "where they stood, in the yard, not on the street above");
         world.home_doors.change().lets_in(bo, &permit(&home.id, "5e"), relay_now_s());
         assert_eq!(step(&mut world, bo, into, 1).0, Verdict::Accept, "{}: let in", home.id);
+        // Over its walls the hall is 14 m high: nobody stands on its ceiling and looks in. And a visit that ends there ends in the yard.
+        let over = into + Vec3::Y * 3.5;
+        assert!(world.ground().home_at(over, false).is_some_and(|(h, in_it)| h.id == home.id && in_it), "{}: over its pod is its house too", home.id);
+        assert!(world.ground().home_at(yard + Vec3::Y * 3.5, false).is_none(), "{}: over the yard is the yard", home.id);
+        for from in [into, over] {
+            let out = Vec3::from(world.ground().outside_of(&home.id, from));
+            assert!(world.ground().home_at(out, false).is_none() && (out.y - yard.y).abs() < 0.1 && out.distance(into) < 5.0, "{}: out of the pod is {out}", home.id);
+        }
     }
 }
 
