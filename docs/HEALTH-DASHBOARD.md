@@ -102,7 +102,7 @@ Better (future): Prometheus `/metrics` (needs a `prometheus` crate + RelayState 
 - **SQLite corruption resilience** (v0.286.0): boot-time integrity check + restore-from-healthy-backup or refuse-to-start.
 - **journalctl logs** for `humanity-relay.service` capture `tracing` output. `RUST_LOG=info` default, configurable in `.env`. Watchdog logs under tag `humanity-relay-watchdog`; disk-guard under `humanity-disk-guard`.
 - **GitHub deploy log** for CI run history.
-- **Deploy Bot's announcements** in `#announcements` for successful deploys, semi-passive monitoring (a missing announcement = something is wrong).
+- **A release's post** in `#announcements` and in our Telegram group's Welcome topic, semi-passive monitoring (a missing announcement = something is wrong).
 
 ## Alert configuration (per server admin)
 

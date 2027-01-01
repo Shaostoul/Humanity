@@ -308,7 +308,7 @@ more than what goes in fails `tests/recipe_mass_lint.rs`.
   stock button); `stock_piles` (the `home_stock` mirror before the tick, taking what was spent and
   filing what was made after it); `save_load` (the save and the time away).
 - **Pages:** the Workshop (`src/gui/pages/workshop.rs` over `src/gui/pages/crafting.rs`, with `cooking_panel.rs` and
-  `preserving_panel.rs`), the Avatar page's factory lines (drawn by `src/gui/pages/inventory.rs`), the Your home page.
+  `preserving_panel.rs`), the Avatar page's factory lines (drawn by `src/gui/pages/inventory.rs`), the Home page.
 - **Dev tooling:** the Cheats page's "Stock all materials" (Dev mode with the cheats switch on; on Crafting until 2026-12-11) puts a full
   stack of every recipe input in the backpack; the dev IPC's `{"stock":"1"}` does the same
   (`src/engine/ipc.rs:1438`).

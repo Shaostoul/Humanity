@@ -5,7 +5,7 @@ megashader's source was split into numbered parts on v0.973 (2026-07-26); its pi
 material class in the frame-cost arc's P1 to P3 (2026-09-18); the skinned-body pipelines joined the
 registry on 2026-11-08 and 2026-11-10; the shadow atlas twins on 2026-11-12. There are **32
 material types (0 to 31)**, **7 shader classes** (the grass on its own since 2026-12-25), **18 registered megashader pipelines** (plus 8
-shadow atlas twins and 7 registry-exempt fullscreen pipelines), **28 megashader parts** (types, parts and files counted again 2026-12-27), and **74 of
+shadow atlas twins and 7 registry-exempt fullscreen pipelines), **41 megashader parts** (`PBR_PARTS`, counted again 2026-12-31; types and files 2026-12-27), and **74 of
 the 109 `.wgsl` files under `assets/shaders/` are loaded** (35 are loaded by nothing; section 2.9).
 **Code:** `src/renderer/pipeline.rs`, `materials.rs`, `material_bind_groups.rs`, `shader_loader.rs`
 (and `shader_loader/wgsl_eval.rs`), `assets/shaders/pbr/*.wgsl`. **Data:** none for the type space;
@@ -40,28 +40,42 @@ WGSL has no `#include`, so the module is the parts concatenated in name order:
 | `05-overrides.wgsl` | 102 | the eight `override` switches (section 2.4) |
 | `07-tone-curve.wgsl` | 47 | the one tone curve, its inverse and `light_out`, what every scene shader writes through; also compiled in front of the present pass and every other module that touches the scene target (`renderer/tone_curve.rs`) |
 | `08-sky-light.wgsl` | 234 | what the clouds leave of the Sun and the sky over a place |
+| `09-ship-shade.wgsl` | 106 | the shade the ship's hull, rings and armor throw on each other over kilometres ([sun-cascades.md](sun-cascades.md), section 6) |
 | `10-lighting-patterns.wgsl` | 424 | lighting constants, hashes and lattice noise, procedural patterns |
 | `20-surface-detail.wgsl` | 1,529 | planet surface detail: ocean waves and land texture, ground material weights |
 | `30-atmosphere.wgsl` | 451 | scattering, the sky-view hybrid, aerial perspective |
 | `31-aurora.wgsl` | 375 | the aurora's curtains, `aurora_emission` |
 | `40-clouds.wgsl` | 6,469 | the volumetric cloud march |
 | `41-cloud-bodies.wgsl` | 1,373 | cloud primitives and their per-invocation tables |
+| `42-cloud-far.wgsl` | 168 | clouds from far away: how thick the cover is from place to place |
 | `45-cloud-temporal.wgsl` | 1,218 | the cloud fullscreen entries (`fs_cloud_screen` and five bake entries) |
 | `50-brdf.wgsl` | 80 | Cook-Torrance BRDF, geometric specular anti-aliasing, `is_film` |
 | `80-fragment-shared.wgsl` | 888 | `frag_prologue` and `frag_tail` (lighting, shadows, fog; the result is light) |
+| `81-leaves.wgsl` | 226 | leaves and grass in the light: what shines off them and what comes through ([lighting.md](lighting.md), section 2.4e) |
 | `82-from-above.wgsl`, `83-open-sky.wgsl` | 32, 143 | the view from above, and how much sky a place on a planet sees ([open-sky.md](open-sky.md)) |
 | `84-ground-cover.wgsl` | 133 | rain, puddles and snow on what is open to the sky |
+| `84-lasting-snow.wgsl` | 84 | snow that lies for weeks, by the place and the day of the year ([snow.md](snow.md)) |
 | `85-room-gi.wgsl` | 621 | the room probe sample, and what a shiny thing sees of its room (also compiled by the probe update shader) |
 | `86-shiny.wgsl` | 135 | what a model with its own metal and gloss reflects: its room, the ring's deck, a lamp's shape (type 30) |
+| `87-art.wgsl` | 87 | marks whose shape is a picture, such as what a hand drew with chalk ([surface-marks.md](surface-marks.md)) |
 | `87-floor-map.wgsl` | 195 | the floor map in the town square: each dot of the screen draws the lines of the plot it lies on (type 31) |
 | `87-marks.wgsl` | 190 | stains, scorches and prints ([surface-marks.md](surface-marks.md)) |
+| `87-path-art.wgsl` | 396 | what lies among a path's stones, and what each stone is made of ("Layers of the mosaic" there) |
 | `87-road-paint.wgsl` | 86 | the roads' lines, crossings and reflectors, and what glowing grass shines far off ([surface-marks.md](surface-marks.md), "Road lines") |
 | `87-path-stones.wgsl` | 386 | which street a spot is on, and the glowing stones in its sidewalks ("Glowing stones" there) |
 | `87-way-lines.wgsl` | 296 | the colored lines on the sidewalks that show the way, with their names ("Lines that show the way" there) |
+| `87-street-lamps.wgsl` | 147 | the light of the streets' lamps ([ship-generator.md](ship-generator.md), section 9) |
+| `88-leaf-light.wgsl` | 231 | leaves and petals that glow ("Plants that glow" in [surface-marks.md](surface-marks.md)) |
+| `88-skin-relief.wgsl` | 213 | skin up close: pores and fine lines ([surface-finishes.md](surface-finishes.md)) |
 | `88-surface-finishes.wgsl` | 223 | skin, cloth, clear coats and eyes ([surface-finishes.md](surface-finishes.md)) |
 | `89-surface-relief.wgsl` | 386 | raised ground, bark and joints ([surface-relief.md](surface-relief.md)) |
 | `90-fragment-main.wgsl` | 3,006 | the six class entries and `fs_shadow` |
+| `91-lived-in.wgsl` | 174 | what time leaves on a surface, worked out at the pixel ([surface-relief.md](surface-relief.md)) |
+| `92-clear-water.wgsl` | 395 | the clear sea near you ([water-rendering.md](water-rendering.md), section 2.7) |
+| `93-lakes.wgsl` | 119 | lakes, ponds and rivers (section 2.8 there) |
+| `94-sea-waves.wgsl` | 140 | the sea's waves, read from the four squares of water worked out each frame ([sea-waves.md](sea-waves.md)) |
 | `95-emission-pass.wgsl` | 152 | `fs_emission_pass`, the additive aurora pass |
+| `96-reflect.wgsl` | 170 | `fs_reflect`, what a glossy surface mirrors, added in a full-screen pass ([renderer-roadmap.md](renderer-roadmap.md), section 4) |
 
 Three modules are compiled from this source at start (`renderer/mod.rs:1235` to `:1246`):
 
@@ -281,7 +295,7 @@ body's last pose, otherwise the mesh's own buffer again). A new draw site binds 
 
 ### 2.8 The other live shaders
 
-Besides the 27 parts, these files under `assets/shaders/` are loaded, each by the module named:
+Besides the 41 parts, these files under `assets/shaders/` are loaded, each by the module named:
 
 | Shader | Loaded by | What |
 |---|---|---|

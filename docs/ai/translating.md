@@ -1,6 +1,6 @@
 # Translating HumanityOS (the brief for whoever translates)
 
-For the HumanityOS cloud project (the Duet), which does all translating since 2026-12-25, and for
+For the HumanityOS cloud project (the Duet), for Grok since 2027-01-01 (the table below), and for
 anybody after it. How the system works inside, and why: [words-i18n.md](../design/words-i18n.md),
 sections 9 to 12. Its general rules still hold: [cloud-project.md](cloud-project.md) (pull requests,
 never code). Everything here runs on Linux with Node alone.
@@ -21,6 +21,22 @@ never code). Everything here runs on Linux with Node alone.
 
 `node scripts/i18n-translate.js status <code>`, and the same with `--texts all`, gives today's count.
 Traditional Chinese is not started, on purpose: do not make one by converting the Simplified.
+
+## Who writes which language (from 2027-01-01)
+
+The operator wants every language that has begun to reach 100%. One helper writes a language and the other reads it, so each
+text meets two different models, and no two helpers change the same file.
+
+| Language | Writes | Reads |
+|---|---|---|
+| Spanish, Simplified Chinese | The Duet | Grok |
+| French, Japanese, German, Russian | The Duet, which has them begun | Grok |
+| Portuguese, then Indonesian, Hindi, Filipino, Bengali | Grok, one after the other | The Duet |
+| Turkish | The contributor of pull requests 211 and 215. Ask there before anybody else writes a part | The Duet |
+| Ilocano | The Duet, last | A speaker: little of it is on the web to learn from |
+
+The reader looks at about one line in twenty and at every line on safety, and answers on the pull request. First aid, safe
+water, medicines and electricity still wait for a person who speaks the language.
 
 ## The order
 

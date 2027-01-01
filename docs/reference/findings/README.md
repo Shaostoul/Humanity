@@ -213,8 +213,9 @@ what we will say about it.
   reporting online child sexual exploitation in 18 countries, each quoted from
   the government's or the body's own page, with INHOPE's member directory as
   the fallback. The data is `data/safety/outside_help.json`, which has the emergency
-  numbers of five more places from `2026-12-23-emergency-and-crisis-lines.md` and of 14 more from
-  `2026-12-25-emergency-numbers-spanish-speaking-countries.md`. Canada is not in
+  numbers of five more places from `2026-12-23-emergency-and-crisis-lines.md`, of 14 more from
+  `2026-12-25-emergency-numbers-spanish-speaking-countries.md` and of 15 more from
+  `2026-12-28-emergency-numbers-22-countries-and-a-second-look.md`. Canada is not in
   INHOPE's directory; Mexico, the Philippines and Nigeria have INHOPE-member
   hotlines but no confirmed government line.
 - [`2026-10-10-report-duties-child-abuse-material.md`](2026-10-10-report-duties-child-abuse-material.md),
@@ -1169,8 +1170,8 @@ what we will say about it.
   the ambulance, the fire brigade and the police in 22 countries where Filipino, Hindi, Bengali, Portuguese, Indonesian,
   French, German, Russian and Japanese are spoken, each on a page of the country's own, and the guide's earlier rows read a
   second time, which changed El Salvador, Honduras and Argentina. Algeria, Angola, the Democratic Republic of the Congo,
-  Haiti, Morocco and Mozambique could not be confirmed and are left out. A source of *First Aid Until Help Arrives*. Not
-  legal or medical advice.
+  Haiti, Morocco and Mozambique could not be confirmed and are left out. A source of *First Aid Until Help Arrives* and
+  of `data/safety/outside_help.json`. Not legal or medical advice.
 
 - [`2026-12-25-measured-skin-tones.md`](2026-12-25-measured-skin-tones.md),
   whether the game may set its African skin tones by the International Skin Spectra Archive (147
