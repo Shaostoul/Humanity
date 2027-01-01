@@ -1,0 +1,96 @@
+/* shared/lively.css: the lively controls (2027-01-01, docs/design/ui-system.md, "Lively controls"), as the app's
+   src/gui/widgets/{before_after,picture_cards,marked_slider}.rs draw them. A page that uses one loads this and
+   lively.js. They move only as an answer to a hand, for less than half a second, and not at all with
+   Reduce motion on (data-reduced-motion on <html>). Nothing flashes. */
+@property --at { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
+@property --held { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+/* Two pictures of one place, and a line between them. */
+.hos-before-after {
+  position: relative; display: block; overflow: hidden; max-width: 640px; aspect-ratio: 16 / 9;
+  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-tertiary);
+  cursor: ew-resize; transition: --at .3s cubic-bezier(.2, .8, .3, 1), --held .2s;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none;
+}
+.hos-before-after.held { transition: --held .2s; }
+.hos-before-after:hover, .hos-before-after.held, .hos-before-after:focus-within { --held: 1; }
+.hos-before-after:focus-within:has(:focus-visible) { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.hos-before-after > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.hos-before-after > img + img { clip-path: inset(0 0 0 var(--at)); }
+.hos-before-after > span {
+  position: absolute; bottom: var(--space-md); left: var(--space-md); max-width: 45%;
+  padding: var(--space-xs) var(--space-sm); border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg) 72%, transparent); color: var(--text-strong, var(--text)); font-size: var(--text-sm);
+  pointer-events: none; transition: opacity .15s;
+}
+.hos-before-after > span + span { left: auto; right: var(--space-md); text-align: right; }
+.hos-before-after > span.under { opacity: 0; }
+.hos-before-after > i { position: absolute; inset: 0 auto 0 var(--at); width: 2px; margin-left: -1px; background: var(--text-strong, var(--text)); box-shadow: 0 0 8px var(--bg); pointer-events: none; }
+.hos-before-after > i::before {
+  content: '\2039\2002\203A'; position: absolute; top: 50%; left: 50%; width: 30px; height: 30px; transform: translate(-50%, -50%) scale(calc(1 + .13 * var(--held)));
+  display: grid; place-items: center; box-sizing: border-box; border: 2px solid color-mix(in srgb, var(--accent) calc(100% * var(--held)), var(--text-strong, var(--text))); border-radius: 50%;
+  background: color-mix(in srgb, var(--bg) 85%, transparent); color: var(--text-strong, var(--text)); font: 700 18px/1 var(--font); white-space: pre;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) calc(60% * var(--held)), transparent);
+}
+.hos-before-after > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+
+/* Cards to choose from, by their pictures. Each is a <label> round its radio button. */
+.hos-picture-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: var(--space-md); max-width: 980px; }
+.hos-picture-card {
+  position: relative; display: flex; flex-direction: column; overflow: hidden; cursor: pointer;
+  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); color: var(--text);
+  transition: border-color .2s, box-shadow .2s, background-color .2s;
+}
+.hos-picture-card > input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.hos-picture-card > .pic { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--bg-tertiary); }
+.hos-picture-card > .pic > img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .3s cubic-bezier(.2, .8, .3, 1); }
+.hos-picture-card > strong { padding: var(--space-sm) var(--space-sm) 0; font-size: var(--text-base); font-weight: 400; transition: color .2s; }
+.hos-picture-card > small { padding: var(--space-xs) var(--space-sm) var(--space-sm); font-size: var(--text-sm); color: var(--text-secondary); }
+.hos-picture-card > .tag { position: absolute; top: var(--space-sm); left: var(--space-sm); padding: 2px var(--space-sm); border-radius: var(--radius); background: color-mix(in srgb, var(--bg) 72%, transparent); font-size: var(--text-sm); }
+/* The light that follows the pointer (lively.js says where it is). */
+.hos-picture-card::before, .hos-lit::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: 0; transition: opacity .2s;
+  background: radial-gradient(circle 11em at var(--px, 50%) var(--py, 50%), color-mix(in srgb, var(--text-strong, var(--text)) 16%, transparent), transparent);
+}
+.hos-picture-card:hover::before, .hos-lit:hover::before { opacity: 1; }
+.hos-picture-card:hover, .hos-picture-card:focus-within { border-color: var(--text-secondary); }
+.hos-picture-card:hover img, .hos-picture-card:focus-within img { transform: scale(1.06); }
+.hos-picture-card:has(:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 16px color-mix(in srgb, var(--accent) 50%, transparent); background: color-mix(in srgb, var(--accent) 10%, var(--bg-card)); }
+.hos-picture-card:has(:checked) > strong { color: var(--accent); }
+.hos-picture-card:has(:focus-visible) { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.hos-picture-card::after {
+  content: ''; position: absolute; z-index: 2; top: var(--space-sm); right: var(--space-sm); width: 22px; height: 22px; border-radius: 50%; transform: scale(0); transition: transform .22s cubic-bezier(.2, .8, .3, 1.2);
+  background: var(--accent); pointer-events: none;
+  box-shadow: 0 0 0 1.5px var(--bg);
+}
+.hos-picture-card > .tick { position: absolute; z-index: 3; top: var(--space-sm); right: var(--space-sm); width: 22px; height: 22px; pointer-events: none; stroke: var(--text-on-accent); stroke-width: 2.2; fill: none; stroke-dasharray: 16; stroke-dashoffset: 16; transition: stroke-dashoffset .2s .1s; }
+.hos-picture-card:has(:checked)::after { transform: scale(1); }
+.hos-picture-card:has(:checked) > .tick { stroke-dashoffset: 0; }
+
+/* A slider with marks: a .hos-slider in a box that lively.js gives its marks (from the slider's datalist)
+   and the words over its knob. */
+.hos-marked-slider { position: relative; display: block; max-width: 460px; padding: 1.9em 0 1.5em; font-size: var(--text-sm); --r: 8px; }
+.hos-marked-slider > .hos-slider { position: relative; z-index: 1; display: block; width: 100%; height: 22px; }
+.hos-marked-slider > .hos-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, color-mix(in srgb, var(--accent) 45%, transparent), var(--accent) var(--p, 0%), color-mix(in srgb, var(--slider-track) 55%, transparent) var(--p, 0%)); }
+.hos-marked-slider > .hos-slider::-moz-range-track { height: 4px; background: color-mix(in srgb, var(--slider-track) 55%, transparent); }
+.hos-marked-slider > .hos-slider::-moz-range-progress { height: 4px; background: linear-gradient(to right, color-mix(in srgb, var(--accent) 45%, transparent), var(--accent)); }
+.hos-marked-slider > .hos-slider::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -6px; box-sizing: border-box; border: 2.5px solid var(--accent); background: var(--text-strong, var(--text)); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 45%, transparent); transition: box-shadow .2s; }
+.hos-marked-slider > .hos-slider::-moz-range-thumb { width: 16px; height: 16px; box-sizing: border-box; border: 2.5px solid var(--accent); background: var(--text-strong, var(--text)); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 45%, transparent); }
+.hos-marked-slider > .hos-slider:is(:hover, :active, :focus-visible)::-webkit-slider-thumb { background: var(--text-strong, var(--text)); box-shadow: 0 0 18px var(--accent); }
+.hos-marked-slider > .mark { position: absolute; top: calc(1.9em + 11px); left: calc(var(--r) + (100% - 2 * var(--r)) * var(--m)); width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--text-muted); box-shadow: 0 0 0 1.5px var(--bg); pointer-events: none; }
+.hos-marked-slider > .mark.past { background: var(--accent); }
+.hos-marked-slider > .mark.best { z-index: 1; width: 8px; height: 8px; margin: -5px; border: 1.8px solid var(--accent); border-radius: 0; background: var(--bg); transform: rotate(45deg); box-shadow: none; }
+.hos-marked-slider > .name { position: absolute; top: calc(1.9em + 26px); left: 0; color: var(--text-secondary); white-space: nowrap; cursor: pointer; }
+.hos-marked-slider > .name.best { color: var(--text); }
+.hos-marked-slider > .name.on { color: var(--accent); }
+.hos-marked-slider > output { position: absolute; top: 0; left: 0; padding: 1px var(--space-sm); border-radius: 5px; color: var(--text); white-space: nowrap; pointer-events: none; transition: background-color .2s, color .2s, translate .22s cubic-bezier(.2, .8, .3, 1); }
+.hos-marked-slider > output::after { content: ''; position: absolute; top: 100%; left: 50%; margin-left: -5px; border: 5px solid transparent; border-top-color: currentColor; border-bottom: 0; opacity: 0; transition: opacity .2s; }
+.hos-marked-slider:has(.hos-slider:is(:hover, :active, :focus-visible)) > output { background: var(--accent); color: var(--text-on-accent); }
+.hos-marked-slider:has(.hos-slider:is(:hover, :active, :focus-visible)) > output::after { opacity: 1; border-top-color: var(--accent); }
+
+@media (pointer: coarse) { .hos-marked-slider > .hos-slider { height: var(--touch-target); } .hos-marked-slider > .mark { top: calc(1.9em + var(--touch-target) / 2); } .hos-marked-slider > .name { top: calc(1.9em + var(--touch-target)); } }
+
+[data-reduced-motion] :is(.hos-before-after, .hos-picture-card, .hos-marked-slider, .hos-lit),
+[data-reduced-motion] :is(.hos-before-after, .hos-picture-card, .hos-marked-slider, .hos-lit) *,
+[data-reduced-motion] :is(.hos-before-after, .hos-picture-card, .hos-marked-slider, .hos-lit)::before,
+[data-reduced-motion] :is(.hos-before-after, .hos-picture-card, .hos-marked-slider, .hos-lit)::after { transition: none !important; }

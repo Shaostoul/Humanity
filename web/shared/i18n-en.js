@@ -24341,7 +24341,8 @@ window.HOS_I18N_EN = {
     "slider": "A slider with marks",
     "slider_about": "The knob holds on lightly to the marked places. The diamond is the best one for most people.",
     "slider_hint": "Drag the knob, or use the arrow keys. Page Up and Page Down go from mark to mark.",
-    "still_note": "With Reduce motion on, or Movement off on the Theme page, nothing here moves."
+    "still_note": "With Reduce motion on, or Movement off on the Theme page, nothing here moves.",
+    "title": "Lively controls"
   },
   "livestock": {
     "full": "Your pack is full",
