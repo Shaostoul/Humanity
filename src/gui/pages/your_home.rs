@@ -84,12 +84,12 @@ use humanity_systems::home_actions::Act;
 use humanity_systems::home_view::{AutoMachine, GrowArea, HomeView, Need, Rules};
 
 use crate::gui::home_acts::{self, Surface};
-use crate::gui::pages::{home_map, inventory};
+use crate::gui::pages::{home_map, inventory, maps::search};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::stat_tile::{self, Stat};
 use crate::gui::widgets::tint_section::{self, Tint};
 use crate::gui::widgets::{self, cards, Hint};
-use crate::gui::GuiState;
+use crate::gui::{GuideTo, GuiState};
 
 mod garden;
 pub mod layout;
@@ -208,7 +208,7 @@ fn draw_and_send(ui: &mut Ui, theme: &Theme, state: &mut GuiState, acts: &mut in
 
 fn draw_page(ui: &mut Ui, theme: &Theme, state: &mut GuiState, sends: &mut Vec<Act>, acts: &mut inventory::Acts) {
     let layout = layout::layout();
-    let arranging = title_row(ui, theme);
+    let arranging = title_row(ui, theme, state);
     widgets::glossary_note(ui, theme, "your_home.lead");
     ui.add_space(theme.spacing_sm);
     // A guest in a shared world has no home aboard to run: that, and why (2026-12-27).
@@ -341,12 +341,29 @@ fn things(ui: &mut Ui, theme: &Theme, state: &mut GuiState, layout: &Layout, act
     ui.add_space(theme.spacing_md);
 }
 
-/// The page's title, with the Arrange button at its right. Returns whether the Arrange panel is open.
-fn title_row(ui: &mut Ui, theme: &Theme) -> bool {
+/// TAKE ME HOME (the operator, 2026-12-29: "I can't find my way to the home easily."): one press, and the Map's guide leads you through
+/// the world to your front door (maps/search.rs `guide_me`), by lift and tram where that is the way. On this page and on Avatar. Not
+/// drawn for a guest, who has no home there, nor while you are in no world.
+pub(crate) fn take_me_home(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
+    let Some(id) = state.build.ship_structure.as_ref().filter(|_| state.world.world_entered).and_then(|s| s.home_plot()).map(|p| format!("home:{}", p.id)) else { return };
+    if state.world.guide.as_ref().is_some_and(|g| matches!(&g.to, GuideTo::Find(f) if f.id == id)) {
+        if widgets::Button::secondary(t("talk.guide_clear")).hint("talk.guide_clear_hint").show(ui, theme) {
+            state.world.guide = None;
+        }
+    } else if widgets::Button::primary(t("your_home.take_me")).hint("your_home.take_me_hint").show(ui, theme) {
+        if let Some(home) = search::own_home(state) {
+            search::guide_me(state, &home);
+        }
+    }
+}
+
+/// The page's title and Take me home, with the Arrange button at its right. Returns whether the Arrange panel is open.
+fn title_row(ui: &mut Ui, theme: &Theme, state: &mut GuiState) -> bool {
     let id = egui::Id::unique("your_home_arranging");
     let mut open = ui.data(|m| m.get_temp::<bool>(id)).unwrap_or(false);
     ui.horizontal(|ui| {
         widgets::section_header(ui, theme, t("your_home.title"));
+        take_me_home(ui, theme, state);
         ui.with_layout(Lay::right_to_left(Align::Center), |ui| {
             let words = if open { t("your_home.arrange_done") } else { t("your_home.arrange") };
             if widgets::Button::secondary(words).hint("your_home.arrange_hint").show(ui, theme) {

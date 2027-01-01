@@ -559,6 +559,42 @@ fn the_pages_controls_send_through_the_one_judge_with_the_views_version() {
     assert_eq!(state.homes.home_acts.queue, vec![warmer], "a degree warmer, then Set");
 }
 
+/// ONE PRESS LEADS YOU HOME (the operator, 2026-12-29: "I can't find my way to the home easily."): on this page and on Avatar, into the
+/// world with the way to your own front door, and the same button stops it. A guest, who has no home there, is offered no such thing, nor
+/// is anybody who is in no world yet.
+#[test]
+fn take_me_home_leads_to_your_own_front_door() {
+    use crate::gui::{screen_surface::find_text_in_shapes, GuiPage};
+    humanity_core::platform::device::set_phone_preview_here(Some(false));
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship with a home on it");
+    let away = ship.put_home_away().expect("the home can be put away");
+    let mut state = GuiState::default();
+    let (ctx, theme) = phone_ctx();
+    let offered = |state: &mut GuiState| {
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(1200.0, 1000.0));
+        let input = || egui::RawInput { screen_rect: Some(screen), ..Default::default() };
+        let pages: [fn(&egui::Context, &Theme, &mut GuiState); 2] = [draw, crate::gui::pages::avatar::draw];
+        pages.map(|page| find_text_in_shapes(&ctx.run_pass(input(), |ctx| page(ctx, &theme, state)).shapes, t("your_home.take_me")).is_some())
+    };
+    state.build.ship_structure = Some(ship);
+    assert_eq!(offered(&mut state), [false; 2], "in no world yet");
+    state.world.world_entered = true;
+    assert_eq!(offered(&mut state), [true; 2], "on Your home and on Avatar");
+
+    state.shell.active_page = GuiPage::YourHome;
+    click_page(&ctx, &theme, &mut state, t("your_home.take_me"));
+    let guide = state.world.guide.clone().expect("the game leads you");
+    assert!(matches!(&guide.to, crate::gui::GuideTo::Find(f) if f.id == "home:r0-32-0" && f.goal.is_some()), "{:?}", guide.to);
+    assert_eq!((guide.label.as_str(), state.shell.active_page), (t("maps.find.your_home"), GuiPage::None), "to your home, and into the world");
+    click_page(&ctx, &theme, &mut state, t("talk.guide_clear"));
+    assert_eq!(state.world.guide, None, "stopped");
+
+    state.build.ship_structure = Some(away);
+    assert_eq!(offered(&mut state), [false; 2], "a guest has no home here");
+    humanity_core::platform::device::set_phone_preview_here(None);
+}
+
 /// NO WATER LINE PRINTS A ZERO RATE FOR SOMETHING FLOWING (the review of BUG-428, 2026-11-28): a
 /// small flow shows its hundredths ("0.01 L a minute", the least the view keeps for any flow), a
 /// machine running with nothing flowing says so in words, and one not running shows no rate. Seen

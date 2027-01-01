@@ -185,7 +185,7 @@ fn title_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> inventor
 
 /// The banner: the world Enter the world goes into and who goes in, the characters saved on this
 /// computer, the full character picker, and Enter the world.
-fn banner(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, press: &mut Option<Press>) {
+fn banner(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, press: &mut Option<Press>) {
     use humanity_core::platform::device::{self, Capability};
     tint_section::show(ui, theme, WORLD_TINT, t("avatar.world"), |ui| {
         ui.label(RichText::new(next_pairing(state)).size(theme.font_size_body).color(theme.text_primary()));
@@ -200,6 +200,7 @@ fn banner(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, press: &mut Option
             if widgets::Button::primary(t("avatar.enter")).hint("avatar.enter_hint").show(ui, theme) {
                 *press = Some(Press::Enter { picker: false });
             }
+            super::your_home::take_me_home(ui, theme, state);
             widgets::row_gap(ui, theme.spacing_md);
             ui.label(RichText::new(t("avatar.characters")).size(theme.font_size_body).color(theme.text_secondary()));
             let chosen = state.player.launcher_last_world.strip_prefix("home:");

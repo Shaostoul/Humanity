@@ -27,6 +27,15 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-31, the way home, and a home that is shut to you (branch claude/take-me-home)
+
+- **"Take me home"** stands at the top of the pages Your home and Avatar while you are in a world where you have a home: one press goes into the
+  world and leads you to your own front door, with the ring and the line on the floor that "Guide me" on the Map has, by lift and tram too.
+  The same button then reads "Stop showing the way". A guest has no such button.
+- **Stood outside a home that is shut to you**, you read why in big words over the middle of the screen: "This home is shut", "Your visit is over" or
+  "You were shown out", each with what you can do.
+- Docs: `docs/user/` on finding your way and on visiting, `docs/FEATURES.md` (Maps, Your home), `docs/design/who-may-come-in.md` section 4.
+
 ### 2026-12-31, the Characters screen and the server owner's own home (branch claude/picker-and-owner-home)
 - The Characters screen always shows your character, as a guest on a server too, and no notice lies over it. On a server whose homes are closed its
   card says so and offers nothing to choose. "12 members" now reads "12 listed members".

@@ -107,6 +107,7 @@ pub mod world_prep_choice;
 pub mod layers;
 pub mod kept_json; // a data file a page reads, read again when it changes (the Humanity row's pages)
 #[cfg(feature = "native")] pub mod home_door; // a knock at a home, as the two people see it (engine/home_door.rs)
+#[cfg(feature = "native")] pub mod home_shut; // "This home is shut", in big words (relay/handlers/move_check.rs stands you outside)
 pub mod home_look; // looking round a copy of a home (engine/home_look.rs)
 pub mod world_line; // waiting for a place in a server's shared world (engine/world_line.rs)
 pub mod wake_view; // the death screen's list of where to wake (game-setting-and-intro.md 5.6)

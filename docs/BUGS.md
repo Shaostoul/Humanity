@@ -13467,3 +13467,12 @@ its rooms' names apart, but the name of the place chosen in Find was written aft
 
 **Fix:** a planet answers only while the mouse is on its own map. The chosen place's pin and name get their room first, and the plan leaves out a name
 that would touch them (`ship-find.js` `boxes`; in the app `route_line.rs` `reserve_find`). Tests: maps-look-web.test.js, level-picker-web.test.js.
+
+## BUG-894: a visitor put back outside a shut home never saw why (FIXED 2026-12-31, found 2026-12-30)
+
+**Seen:** the operator, a guest on their own server, was put back 57 times at a home's edge, and the reason stood in a small notice nobody reads
+while walking.
+
+**Fix:** "This home is shut", "Your visit is over" and "You were shown out" stand in big words over the middle of the screen, each with what can be done,
+for as long as you walk against it and four seconds more (`src/gui/home_shut.rs`). With a page open the notice still says it. Test:
+`whoever_is_stood_outside_a_home_reads_why_in_big_words`.

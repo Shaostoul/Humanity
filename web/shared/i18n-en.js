@@ -12836,6 +12836,8 @@ window.HOS_I18N_EN = {
     },
     "switches": "Switches and thermostats",
     "switches_on": "{{n}} switched on, set them in Machines",
+    "take_me": "Take me home",
+    "take_me_hint": "Goes into the world and leads you to your front door: a ring on your screen marks the next turn, with the distance left, and a line on the floor shows the way, by lift and by tram too.",
     "tank_inflow": "{{what}} adds {{n}} L a minute",
     "things": "Your things",
     "things_hint": "What your home keeps: every room and container with what is in it, the garden to sow and harvest by hand, the asteroids your drone can mine, and your vehicles.",
@@ -20676,6 +20678,14 @@ window.HOS_I18N_EN = {
       "town_roof": "The town hall's roof",
       "town_square": "The square"
     }
+  },
+  "home_shut": {
+    "not_let_in": "This home is shut",
+    "not_let_in_line": "Knock at its door, and somebody may let you in.",
+    "shown_out": "You were shown out",
+    "shown_out_line": "This home is shut to you for a day.",
+    "visit_over": "Your visit is over",
+    "visit_over_line": "You stand outside again. Knock at the door to come back in."
   },
   "home_systems": {
     "air": "Air",
