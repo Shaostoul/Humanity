@@ -1531,12 +1531,14 @@ impl HomeStructure {
         }
     }
 
-    /// The build of the greenhouse right beside `m`, a spot of a wall that stands on `base`: what a door there leads into.
+    /// The build of the greenhouse whose edge `m` is on, a spot of a wall that stands on `base`: what a door there leads into. A
+    /// wall that stands out on its floor, as the lift's shaft does, is no edge of it.
     pub(crate) fn greenhouse_beside(&self, m: glam::Vec2, base: f32) -> Option<&str> {
         const BESIDE_M: f32 = 0.3;
         let near = |s: &FloorSlab| {
             let (x0, z0, x1, z1) = s.rect();
-            m.x > x0 - BESIDE_M && m.x < x1 + BESIDE_M && m.y > z0 - BESIDE_M && m.y < z1 + BESIDE_M
+            let inside_by = (m.x - x0).min(x1 - m.x).min(m.y - z0).min(z1 - m.y);
+            inside_by.abs() < BESIDE_M
         };
         self.floors.iter().filter(|s| base < 0.5 && near(s)).find_map(|s| s.greenhouse.as_ref()).map(|g| g.build.as_str())
     }

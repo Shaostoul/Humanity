@@ -157,7 +157,7 @@ pub(crate) fn tick(state: &mut EngineState) {
         // And pushed ahead of anyone walking through it: never so little open that the panel passes
         // through a body near it (a door a hand opened swings at the push's pace, slower than a walk
         // through it near the hinge).
-        if hand.is_some() && swings[di].by_hand && (target > 0.5 || (swings[di].shut && *open > 0.02)) {
+        if hand.is_some() && ((swings[di].by_hand && target > 0.5) || (swings[di].shut && *open > 0.02)) {
             for a in camera_actor.into_iter().chain(others.iter().copied()) {
                 if (a - p.hinge).length_squared() < 2.25 && humanity_ship::door_panels::feet_reach_door(a.y, p.center.y, p.center.y + p.size.y) {
                     *open = open.max(humanity_systems::door_anim::push_open(p.hinge, p.center, swings[di].side, a, PUSH_CLEAR_M));

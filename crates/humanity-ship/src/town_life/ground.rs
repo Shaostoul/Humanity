@@ -171,7 +171,7 @@ fn doors_of(ship: &ShipStructure, site: &Site, near: impl Fn(f32, f32, f32, f32)
     let off = |z: &ShipZone| z.origin_vec() - site.corner;
     let mut out = Vec::new();
     for z in ship.zones.iter().filter(|z| near(off(z).x, off(z).z, off(z).x + z.body.width, off(z).z + z.body.depth)) {
-        for p in panel_placements(&z.body).iter().filter(|p| !p.is_window && p.style == "swing") {
+        for p in panel_placements(&z.body).iter().filter(|p| !p.is_window && matches!(p.style.as_str(), "swing" | "room")) {
             let (hinge, middle) = (p.hinge + off(z), p.center + off(z));
             let at = |v: Vec3| Vec2::new(mm(v.x), mm(v.z));
             let door = Hinged { hinge: at(hinge), edge: at(hinge + (middle - hinge) * 2.0), y0: mm(hinge.y), y1: mm(hinge.y + p.size.y) };
