@@ -1,0 +1,52 @@
+// A TAPE MEASURE FOR THE BODY (docs/design/bodies-from-bones.md, "Sizes by number"): what the sliders of Edit look read in
+// centimetres and inches, measured on the body as it is shaped, and the chest's size in letters. Read by
+// crates/humanity-animation/src/sizes.rs; change a line, save, and the app reads it again.
+(
+    // slider    whose number it is (its id in details.ron)
+    // how       Level(points, on)                  level round the trunk, at the height of these points of the base mesh
+    //           Around(from, to, at, take, on)     round a limb between two joints (roles of data/characters/skeletons/humanoid.ron), somewhere
+    //                                              between these two shares of the way, where it is Least or Most
+    //           LevelAround(from, to, at, take, on)   the same level round the trunk
+    //           Between(from, to)                  from one joint to the other; Rise(from, to): how much higher one is than the other
+    // on        the regions of the body that the tape goes round
+    // without   sliders it does not see: under the bust one measures the ribs, whatever hangs over them
+    tapes: [
+        (slider: "m_neck_circ", how: Around("neck", "head", (0.1, 0.9), Least, ["neck", "head"])),
+        (slider: "m_bust_circ", how: Level([8473, 1801], ["torso"])),
+        (slider: "m_underbust_circ", how: Level([10724, 4072], ["torso"]), without: ["breast_size", "breast_firmness", "breast_trans", "breast_dist", "breast_point", "breast_volume_vert", "asym_breast_1"]),
+        (slider: "m_waist_circ", how: LevelAround("spine", "chest", (0.6, 1.8), Least, ["torso", "hips"])),
+        (slider: "m_hips_circ", how: LevelAround("leftUpperLeg", "chest", (-0.5, 0.3), Most, ["torso", "hips", "thighs"])),
+        (slider: "m_thigh_circ", how: Around("leftUpperLeg", "leftLowerLeg", (0.15, 0.5), Most, ["thighs"])),
+        (slider: "m_knee_circ", how: Around("leftUpperLeg", "leftLowerLeg", (0.97, 1.03), Least, ["thighs", "shins"])),
+        (slider: "m_calf_circ", how: Around("leftLowerLeg", "leftFoot", (0.1, 0.6), Most, ["shins"])),
+        (slider: "m_ankle_circ", how: Around("leftLowerLeg", "leftFoot", (0.7, 0.95), Least, ["shins", "feet"])),
+        (slider: "m_upperarm_circ", how: Around("leftUpperArm", "leftLowerArm", (0.4, 0.8), Most, ["upper_arms"])),
+        (slider: "m_wrist_circ", how: Around("leftLowerArm", "leftHand", (0.8, 1.0), Least, ["forearms", "hands"])),
+        (slider: "m_neck_height", how: Between("neck", "head")),
+        (slider: "m_shoulder_dist", how: Between("leftUpperArm", "rightUpperArm")),
+        (slider: "m_upperarm_length", how: Between("leftUpperArm", "leftLowerArm")),
+        (slider: "m_lowerarm_length", how: Between("leftLowerArm", "leftHand")),
+        (slider: "m_upperleg_height", how: Between("leftUpperLeg", "leftLowerLeg")),
+        (slider: "m_lowerleg_height", how: Between("leftLowerLeg", "leftFoot")),
+        (slider: "m_napetowaist_dist", how: Rise("chest", "neck")),
+        (slider: "m_waisttohip_dist", how: Rise("leftUpperLeg", "chest")),
+    ],
+
+    // THE CHEST'S SIZE IN LETTERS: how much more the tape reads round the bust than under it. Countries count differently, so there is a
+    // row for each way; the first is shown, and all of them in the number's hint.
+    //   from_m, step_m   where the first letter begins, and how much each letter is, metres
+    //   band             what the number is counted in (metres) and rounded to
+    // "us": an inch a letter, A at 1, D at 4, DD at 5, G at 7 (the chart of barenecessities.com, "how to measure your bra size"; makers
+    // differ). "eu": EN 13402-3, AA from 10 to 12 cm, A to 14, and 2 cm a letter from there, the number in steps of 5 cm.
+    cup: (
+        slider: "breast_size", round: "m_bust_circ", under: "m_underbust_circ",
+        ways: [
+            (id: "us", from_m: -0.0127, step_m: 0.0254, band: (0.0254, 2), letters: ["AA", "A", "B", "C", "D", "DD", "DDD", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S"]),
+            (id: "eu", from_m: 0.10, step_m: 0.02, band: (0.01, 5), letters: ["AA", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S"]),
+        ],
+    ),
+
+    // FOR ADULTS ONLY: nobody who looks younger (`player_look::grown_up`) has these sliders, and a look that carries them all the same is
+    // drawn without them.
+    grown_ups: ["breast_size", "breast_firmness", "breast_trans", "breast_dist", "breast_point", "breast_volume_vert", "asym_breast_1", "m_bust_circ", "m_underbust_circ"],
+)

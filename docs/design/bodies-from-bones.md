@@ -237,6 +237,24 @@ back, a lid bound in leather, a pocket, two leather straps drawn taut over lid a
   neighbours. So it lies as well over a jacket as over a swimsuit. People far off wear it as it is sewn, 13 mm off the skin.
 - It holds nothing by itself: what somebody carries is the inventory's. Long hair falls between it and the back.
 
+### Sizes by number (written 2026-12-31, not seen in the app yet)
+
+The sliders of Edit look that stand for a size read it: "67 cm" beside the waist, "28C" beside the chest. Drag the number, or press it and
+type one (70, 70 cm, 28 in; 34D, or only D), and the body goes there, as near as the slider reaches.
+
+- **Measured, not looked up** (`crates/humanity-animation/src/sizes.rs`): a plane through the body as the sliders shape it, and the shortest
+  way round what it cuts, as a tape pulled tight runs over hollows. Limbs across their bone, the trunk level, lengths from joint to joint.
+  The engine measures while the page is open and the look changes (`publish_my_sizes`).
+- **Where the tape lies is data** (`data/characters/sizes.ron`): one line for each slider. Under the bust it reads the ribs, whatever hangs over
+  them (`without`).
+- **The chest's letters** are how much more it reads round the bust than under it, an inch a letter in the US and 2 cm by EN 13402-3 in
+  Europe; each way of counting is a row, the first is shown and the next is in the hint. By the tape outside the game the woman's body goes
+  from 28B over 28C as made to 28DDD.
+- **For adults only** (`grown_ups`): who looks younger (`player_look::grown_up`) has no chest sliders on the page, and a look that carries them
+  all the same is drawn without them.
+- **Still to do:** sizes past the slider's end, up to S (19 inches), once the body itself is chosen (item 000): three times the present
+  movement folds the surface, so it needs a shape of its own.
+
 ### A lab coat (made 2026-12-31, drawn outside the game, not seen in it yet)
 
 White cotton to the middle of the thigh: `scripts/gen-coat.js`, its cut in `scripts/lib/coat-shape.js`, its row in `data/characters/coats.ron`.

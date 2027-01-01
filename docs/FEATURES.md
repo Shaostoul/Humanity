@@ -7012,6 +7012,9 @@ body with the look's build and ancestry.
   `crouch_speed_*_mps`
 - Settings: Gameplay > Animation (`animation` in `data/gameplay/levels.json`, Realistic by default); Controls > Crouch;
   the character page's height in metres (`my_height_m`, `src/gui/characters.rs`)
+- **Sizes by number in Edit look (2026-12-31, not seen in the app yet):** the sliders that stand for a girth or a length read it in
+  centimetres, and the chest in shop sizes (28C), measured on the body as it is shaped; a size can be typed and the body goes there
+  (`crates/humanity-animation/src/sizes.rs`, `data/characters/sizes.ron`, `publish_my_sizes`). Chest sliders are for adults only.
 - Dev: the Dev page's Feet on the world (Show skeletons also marks where each foot found the
   ground); showcase verbs `feet`, `animation_mode`, `crowd_crouch`, `foot_probe`, `hold` with
   `crouch`; vantages `anim-stairs`, `anim-ramp`, `anim-crouch`, `anim-slope-map` with the

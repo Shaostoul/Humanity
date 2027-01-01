@@ -644,6 +644,8 @@ pub(crate) struct AnimationRuntime {
     /// measured for (body, look height, shape): a value keyed by its own inputs, measured again
     /// every frame with the reuse switch off.
     my_height: Option<(usize, f32, std::collections::BTreeMap<String, f32>, f32)>,
+    /// What the tape read on the player's own body, and the look it was read for (`publish_my_sizes`).
+    my_sizes: Option<(usize, f32, [std::collections::BTreeMap<String, f32>; 2], bool)>,
     /// What one body's full foot solve has been costing on this machine, microseconds (eased over
     /// frames; 0 until the first is timed): the feet's automatic budget (question 5, "simplified
     /// automatically below it") gives the full solve to as many of the nearest bodies as
@@ -723,6 +725,7 @@ impl Default for AnimationRuntime {
             rows: Vec::new(),
             probe: None,
             my_height: None,
+            my_sizes: None,
             full_solve_us: 0.0,
             look_on: true,
             ghost_spots: Default::default(),
@@ -911,6 +914,7 @@ pub(crate) fn ensure_loaded(state: &mut EngineState) {
             state.gui_state.player.characters.body_sliders = lib.bodies.iter().filter(|b| lib.characters.bodies.contains_key(&b.choice)).map(|b| (b.choice.clone(), b.slider_blocks.clone())).collect();
             // The look (2026-11-09): each body's detail sliders in the page's groups, and the hair
             // styles, brows and lashes a character can wear.
+            state.gui_state.player.characters.adults_only = lib.look.as_ref().map(|l| l.sizes.grown_ups.clone()).unwrap_or_default();
             state.gui_state.player.characters.detail_sliders = match lib.look.as_ref() {
                 Some(look) => lib.characters.bodies.keys().map(|choice| (choice.clone(), detail_blocks(look, choice))).collect(),
                 None => Default::default(),
@@ -2536,6 +2540,7 @@ pub(crate) fn draw_people(
     let _cost = humanity_core::frame_costs::stage("cpu.animation");
     ensure_loaded(state);
     publish_my_height(state);
+    publish_my_sizes(state);
     let show_skeletons = state.gui_state.player.characters.show_skeletons;
     let dt = if dt.is_finite() { dt.clamp(0.0, 0.25) } else { 0.0 };
     state.animation.clock += dt;
@@ -2557,6 +2562,12 @@ pub(crate) fn draw_people(
     }
     state.animation.frame += 1;
     let mut people = gather(state, showroom);
+    // (Nobody who looks younger than an adult has a slider that is for adults' bodies, whatever their look says.)
+    if let Some(look) = state.animation.lib.as_ref().and_then(|l| l.look.as_ref()) {
+        for p in people.iter_mut().filter(|p| !p.dress.grown_up) {
+            look.sizes.as_a_child(&mut p.detail);
+        }
+    }
     let cam = state.camera.effective_position();
     let in_picture = if showroom { &[][..] } else { &state.gui_state.world.photo.people[..] };
     // THE GROUND under everyone's feet this frame (rung 2a, engine::feet_ground): aboard the
@@ -3931,6 +3942,47 @@ fn publish_my_height(state: &mut EngineState) {
     let shape = app.shape.clone();
     state.animation.my_height = Some((bi, h, shape, m));
     state.gui_state.player.characters.my_height_m = Some(m);
+}
+
+/// What a tape measure reads on the player's own body, for the sliders of Edit look (2026-12-31, `humanity_animation::sizes`), and a size
+/// they typed there turned into where the sliders stand. Only while the page is open, and measured again when the look changes.
+fn publish_my_sizes(state: &mut EngineState) {
+    let asked = state.gui_state.player.characters.size_asked.take();
+    if !std::mem::take(&mut state.gui_state.player.characters.sizes_shown) && asked.is_none() {
+        return;
+    }
+    let Some(lib) = state.animation.lib.as_ref() else { return };
+    let Some(look) = lib.look.as_ref() else { return };
+    let app = &state.gui_state.player.appearance;
+    let bi = lib.body_for(Some(&app.body_type), "player", stagger(FigureKey::Me));
+    let h = app.height_scale.clamp(0.5, 2.0);
+    let grown_up = humanity_core::player_look::grown_up(&app.body_type, &app.skin_age, app.height_scale, &app.detail);
+    if humanity_core::reuse::enabled() && asked.is_none() && state.animation.my_sizes.as_ref().is_some_and(|(b, hh, [s, d], g)| *b == bi && *hh == h && *s == app.shape && *d == app.detail && *g == grown_up) {
+        return;
+    }
+    let body = &lib.bodies[bi];
+    let Some(base) = body.base.as_ref() else { return };
+    let (weights, scale) = body.shape_for(h, &|id| app.shape.get(id).copied());
+    let moved = asked.and_then(|(slider, text)| {
+        let theirs = grown_up || !look.sizes.grown_ups.contains(&slider);
+        theirs.then(|| humanity_animation::look::values_for_size(body, base, look, &lib.humanoid, &weights, &app.detail, scale, &slider, &text)).flatten()
+    });
+    let mut detail = app.detail.clone();
+    for (id, v) in moved.iter().flatten() {
+        // (To a hundredth, as a look carries it; 0 is the body as made and leaves it.)
+        let v = (v * 100.0).round() / 100.0;
+        if v == 0.0 { detail.remove(id) } else { detail.insert(id.clone(), v) };
+    }
+    let sizes = humanity_animation::look::sizes_of(body, base, look, &lib.humanoid, &weights, &detail, scale, grown_up);
+    let cup_slider = look.sizes.cup.slider.clone();
+    state.animation.my_sizes = Some((bi, h, [app.shape.clone(), detail.clone()], grown_up));
+    let characters = &mut state.gui_state.player.characters;
+    characters.my_sizes = sizes.metres;
+    characters.my_cups = (cup_slider, sizes.cups.into_iter().map(|c| c.1).collect());
+    if moved.is_some() {
+        state.gui_state.player.appearance.detail = detail;
+        state.gui_state.player.appearance_dirty = true;
+    }
 }
 
 #[cfg(test)]

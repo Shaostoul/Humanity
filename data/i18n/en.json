@@ -13702,6 +13702,7 @@
     "just_now": "just now",
     "min_ago": "{{n}} min ago",
     "hours_ago": "{{n}} h ago",
+    "cup_hint": "{{size}} as shops in the US count it, {{other}} as shops in Europe do. It is the tape round the bust against the tape under it, so makers differ. Drag it, or press it and type a size: 34D, or only D.",
     "days_ago": {
       "one": "{{n}} day ago",
       "other": "{{n}} days ago"
@@ -13771,6 +13772,7 @@
     "orbit_line": "Drag to turn. Use the wheel to come closer, right up to the face. Drag with the right mouse button to look higher or lower.",
     "done": "Done",
     "done_hint": "Keeps this look. From the picker it goes back there; in the world it closes the mirror.",
+    "size_hint": "{{cm}} cm, or {{in}} inches, as a tape measure reads it on your body. Drag the number, or press it and type a size: 70, 70 cm or 28 in.",
     "skin": "Skin",
     "skin_age_hint": "Gives your character's skin the marks of this age. It changes the skin, not the shape of the face.",
     "skin_age_middle": "Middle-aged",

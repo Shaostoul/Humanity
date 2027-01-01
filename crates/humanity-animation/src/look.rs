@@ -798,6 +798,8 @@ pub struct LookLibrary {
     pub faces: std::sync::Arc<Faces>,
     /// How much finer than MakeHuman's the bare body is drawn (`data/characters/finer.ron`).
     pub finer: crate::finer::FinerDef,
+    /// What a tape measure reads on a body, and where (data/characters/sizes.ron).
+    pub sizes: crate::sizes::SizesDef,
 }
 
 impl LookLibrary {
@@ -913,12 +915,13 @@ impl LookLibrary {
             }
         }
         let dyes = crate::dyes::Dyes::read(&text("dyes.ron")?)?;
+        let sizes = crate::sizes::SizesDef::read(&text("sizes.ron")?, |id| details_def.sliders.iter().any(|s| s.id == id))?;
         let cloth = crate::cloth_moves::ClothMoves::read(&text("cloth.ron")?)?;
         // (Behind everything else: a garment's place in the list is its picture's place in the files' rows.)
         let pieces: Vec<Garment> = garments.iter().enumerate().filter_map(|(g, whole)| whole.split(g)).flatten().collect();
         garments.extend(pieces);
         let suit_net = layers::Net::new(garments[suit.1].data.bindings.len(), garments[suit.1].cloth());
-        Ok(LookLibrary { finer, shared, details, details_def, slider_targets, garments, skin_ages: sf.ages, skins, suit, recipe, layers, suit_net, dyes, cloth, hair, faces: std::sync::Arc::new(faces) })
+        Ok(LookLibrary { finer, sizes, shared, details, details_def, slider_targets, garments, skin_ages: sf.ages, skins, suit, recipe, layers, suit_net, dyes, cloth, hair, faces: std::sync::Arc::new(faces) })
     }
 
     /// What has a picture of its own to load, in the garments' order: everything but the halves of an outfit, which stand behind the rest.
@@ -971,8 +974,9 @@ const COVER_REACH_M: f32 = 0.03;
 const OPENING_M: f32 = 0.04;
 
 /// So many times as far inside a shirt worn with no trousers: its whole lower hem is open, and with no more than that kept one looked up
-/// it and out at the neck, 13 to 63 square centimetres (2026-12-31; trousers close it, whose waistband lies inside it).
-const NO_TROUSERS: f32 = 3.0;
+/// it and out at the neck, 13 to 63 square centimetres (2026-12-31; trousers close it, whose waistband lies inside it). At 3 times a top
+/// that ends at the ribs still showed 62.
+const NO_TROUSERS: f32 = 4.0;
 
 /// Cloth evened out (`finer::even`) comes no nearer to the skin than this, where it was not nearer already, metres.
 const EVEN_KEEPS_M: f32 = 0.012;
@@ -1290,20 +1294,8 @@ pub fn rebuild_due(have: Option<u64>, want: u64, reuse: bool) -> bool {
     !reuse || have != Some(want)
 }
 
-/// Build a person's own mesh (the module notes). `body` must carry its base file.
-pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: &HumanoidDef, inputs: &PersonInputs<'_>, key: u64) -> PersonMesh {
-    // UNDER A CLOSED HELMET there is no head to see: its skin is left out as under any clothes (`covers`), and so are its hair,
-    // brows and lashes, which are garments of their own.
-    let closed = inputs.covers && inputs.garments.iter().any(|&g| look.garments.get(g).is_some_and(Garment::closes_the_head));
-    let grows = |g: &usize| look.garments.get(*g).is_some_and(|g| matches!(g.def.kind, GarmentKind::Hair | GarmentKind::Brows | GarmentKind::Lashes));
-    let bald: Vec<usize> = if closed { inputs.garments.iter().copied().filter(|g| !grows(g)).collect() } else { Vec::new() };
-    let without;
-    let inputs = if closed {
-        without = PersonInputs { garments: &bald, ..inputs.clone() };
-        &without
-    } else {
-        inputs
-    };
+/// A body shaped by a look's sliders: each base vertex's detail movement and its whole shaped place, and the skeleton in it.
+fn shape_body(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, shape: &[(usize, f32)], values: &BTreeMap<String, f32>) -> (Vec<Vec3>, Vec<Vec3>, Skeleton) {
     let nb = base.positions.len();
     // 1. Each base vertex's detail movement, and its whole shaped place.
     let mut detail = vec![Vec3::ZERO; nb];
@@ -1311,7 +1303,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         if !s.for_body(&body.choice) {
             continue;
         }
-        let v = s.moves(inputs.detail.get(&s.id).copied().unwrap_or(0.0));
+        let v = s.moves(values.get(&s.id).copied().unwrap_or(0.0));
         if v == 0.0 {
             continue;
         }
@@ -1327,7 +1319,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     // The muscles, kept apart too: they move the skin and no bone (5, below).
     let mut muscle = vec![Vec3::ZERO; nb];
     for m in &body.muscles {
-        let v = inputs.detail.get(&m.id).map_or(0.0, |v| v.clamp(-1.0, 1.0));
+        let v = values.get(&m.id).map_or(0.0, |v| v.clamp(-1.0, 1.0));
         if v != 0.0 {
             for &(vi, d) in if v < 0.0 { &m.low } else { &m.high } {
                 muscle[vi as usize] += d * v.abs();
@@ -1338,7 +1330,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         *d += *m;
     }
     let mut shaped: Vec<Vec3> = base.positions.iter().zip(&detail).map(|(p, d)| Vec3::from(*p) + *d).collect();
-    for &(t, w) in inputs.shape {
+    for &(t, w) in shape {
         if let Some(list) = base.targets.get(t) {
             for &(vi, d) in list {
                 if let Some(p) = shaped.get_mut(vi as usize) {
@@ -1362,7 +1354,96 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             _ => Vec3::ZERO,
         })
         .collect();
-    let skeleton = body.skeleton.reshaped(&moves);
+    (detail, shaped, body.skeleton.reshaped(&moves))
+}
+
+/// What a tape measure reads on a body with these sliders, by the slider whose number each is (`sizes::SizesDef`), metres; `scale` is how
+/// much bigger than made it stands. The chest's size in letters too, for a grown-up.
+pub fn sizes_of(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: &HumanoidDef, shape: &[(usize, f32)], values: &BTreeMap<String, f32>, scale: f32, grown_up: bool) -> crate::sizes::Sizes {
+    let all: Vec<&crate::sizes::TapeDef> = look.sizes.tapes.iter().filter(|t| grown_up || !look.sizes.grown_ups.contains(&t.slider)).collect();
+    let metres = measure(body, base, look, humanoid, shape, values, scale, &all);
+    let cup = &look.sizes.cup;
+    let cups = match (metres.get(&cup.round), metres.get(&cup.under)) {
+        (Some(&round), Some(&under)) if grown_up => cup.ways.iter().map(|w| (w.id.clone(), w.of(round, under))).collect(),
+        _ => Vec::new(),
+    };
+    crate::sizes::Sizes { metres, cups }
+}
+
+/// Where the slider `slider` stands when somebody types `text` as its size ("67 cm", "26 in", and for the chest "34DD", by the way of
+/// counting that is shown, the first): the sliders to move, each to its value, as near as they reach. None when it is no size.
+pub fn values_for_size(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: &HumanoidDef, shape: &[(usize, f32)], values: &BTreeMap<String, f32>, scale: f32, slider: &str, text: &str) -> Option<Vec<(String, f32)>> {
+    let low = |id: &str| if look.details_def.sliders.iter().any(|s| s.id == id && s.for_body(&body.choice) && s.single()) { 0.0 } else { -1.0 };
+    let reads = |values: &BTreeMap<String, f32>, id: &str, v: f32, tapes: &[&crate::sizes::TapeDef]| {
+        let mut values = values.clone();
+        values.insert(id.to_string(), v);
+        measure(body, base, look, humanoid, shape, &values, scale, tapes)
+    };
+    let cup = &look.sizes.cup;
+    if slider != cup.slider {
+        let (tape, wanted) = (look.sizes.tape(slider)?, crate::sizes::length_typed(text)?);
+        let v = crate::sizes::value_for(wanted, low(slider), 1.0, |v| reads(values, slider, v, &[tape]).get(slider).copied())?;
+        return Some(vec![(slider.to_string(), v)]);
+    }
+    let (round, under) = (look.sizes.tape(&cup.round)?, look.sizes.tape(&cup.under)?);
+    let (band, more) = cup.ways.first()?.typed(text)?;
+    let (mut values, mut moved) = (values.clone(), Vec::new());
+    // The ribs first, where a number was typed: how full the chest is counts from there.
+    if let Some(band) = band {
+        let v = crate::sizes::value_for(band, low(&cup.under), 1.0, |v| reads(&values, &cup.under, v, &[under]).get(&cup.under).copied())?;
+        values.insert(cup.under.clone(), v);
+        moved.push((cup.under.clone(), v));
+    }
+    let v = crate::sizes::value_for(more, low(slider), 1.0, |v| {
+        let m = reads(&values, slider, v, &[round, under]);
+        Some(m.get(&cup.round)? - m.get(&cup.under)?)
+    })?;
+    moved.push((slider.to_string(), v));
+    Some(moved)
+}
+
+/// What these tapes read.
+fn measure(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: &HumanoidDef, shape: &[(usize, f32)], values: &BTreeMap<String, f32>, scale: f32, tapes: &[&crate::sizes::TapeDef]) -> BTreeMap<String, f32> {
+    let tris = skin_triangles(body, base);
+    let region = |name: &str| look.shared.region(name);
+    let mut out = BTreeMap::new();
+    // (Each set of sliders that some tape does not see is a body of its own; most see them all.)
+    let mut bodies: Vec<(Vec<&String>, Vec<Vec3>, Skeleton)> = Vec::new();
+    for t in tapes {
+        let unseen: Vec<&String> = t.without.iter().filter(|id| values.contains_key(*id)).collect();
+        let k = bodies.iter().position(|b| b.0 == unseen).unwrap_or_else(|| {
+            let seen: BTreeMap<String, f32> = values.iter().filter(|(id, _)| !unseen.contains(id)).map(|(id, v)| (id.clone(), *v)).collect();
+            let (_, at, skeleton) = shape_body(body, base, look, shape, &seen);
+            bodies.push((unseen, at, skeleton));
+            bodies.len() - 1
+        });
+        let (_, at, skeleton) = &bodies[k];
+        let joint = |role: &str| skeleton.joint_by_role(humanoid, role).map(|j| skeleton.rest_position(j));
+        let shaped = crate::sizes::Shaped { at, tris: &tris, regions: &look.shared.regions, region: &region, joint: &joint };
+        if let Some(m) = shaped.measure(&t.how) {
+            out.insert(t.slider.clone(), m * scale);
+        }
+    }
+    out
+}
+
+/// Build a person's own mesh (the module notes). `body` must carry its base file.
+pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: &HumanoidDef, inputs: &PersonInputs<'_>, key: u64) -> PersonMesh {
+    // UNDER A CLOSED HELMET there is no head to see: its skin is left out as under any clothes (`covers`), and so are its hair,
+    // brows and lashes, which are garments of their own.
+    let closed = inputs.covers && inputs.garments.iter().any(|&g| look.garments.get(g).is_some_and(Garment::closes_the_head));
+    let grows = |g: &usize| look.garments.get(*g).is_some_and(|g| matches!(g.def.kind, GarmentKind::Hair | GarmentKind::Brows | GarmentKind::Lashes));
+    let bald: Vec<usize> = if closed { inputs.garments.iter().copied().filter(|g| !grows(g)).collect() } else { Vec::new() };
+    let without;
+    let inputs = if closed {
+        without = PersonInputs { garments: &bald, ..inputs.clone() };
+        &without
+    } else {
+        inputs
+    };
+    let nb = base.positions.len();
+    // 1. Each base vertex's detail movement, its whole shaped place, and the skeleton in it.
+    let (detail, shaped, skeleton) = shape_body(body, base, look, inputs.shape, inputs.detail);
 
     // 2. The hidden base vertices: each garment's own, inside the regions it covers.
     let mut hidden = vec![false; nb];

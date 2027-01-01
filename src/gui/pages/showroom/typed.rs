@@ -27,6 +27,27 @@ pub(super) fn number(ui: &mut Ui, v: &mut f32, range: RangeInclusive<f32>, middl
     changed
 }
 
+/// The number of a slider that a tape measure has a size for, which reads `shown` ("67 cm", "34D"). Dragged it moves the slider; the
+/// second of the pair is what was typed in its place.
+pub(super) fn size(ui: &mut Ui, v: &mut f32, range: RangeInclusive<f32>, shown: &str, hint: &str) -> (bool, Option<String>) {
+    let typed = std::cell::RefCell::new(None);
+    let mut n = f64::from(*v) * 100.0;
+    let was = n;
+    let size = egui::vec2(WIDTH - ui.spacing().item_spacing.x, ui.spacing().interact_size.y);
+    let ends = f64::from(*range.start()) * 100.0..=f64::from(*range.end()) * 100.0;
+    let field = DragValue::new(&mut n).range(ends).speed(0.5).update_while_editing(false).custom_formatter(|_, _| shown.to_string()).custom_parser(|text| {
+        if text.trim() != shown && !text.trim().is_empty() {
+            *typed.borrow_mut() = Some(text.trim().to_string());
+        }
+        Some(was)
+    });
+    let changed = crate::gui::widgets::hint::show_words(ui.add_sized(size, field), hint).changed() && n != was;
+    if changed {
+        *v = (n as f32 / 100.0).clamp(*range.start(), *range.end());
+    }
+    (changed, typed.into_inner())
+}
+
 /// The height, `metres` as measured at the look's height `scale`: the new scale when it was changed.
 /// The body grows evenly with its scale, so the height asked for is the scale times the same share.
 pub(super) fn height(ui: &mut Ui, metres: f32, scale: f32, scales: RangeInclusive<f32>) -> Option<f32> {
