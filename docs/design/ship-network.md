@@ -424,8 +424,8 @@ With the rung that replaces it, in the same commit, no old name kept:
 
 - **The beam the tram hangs from:** a car of about 30 t (judgement) over a hall 55 m wide, with the deck above. Worked out in 1e. If it must be
   deeper than 1 m, the room under it shrinks, and the largest mining truck no longer fits.
-- **No still towers in the middle at all**, folding or not ([mothership-master-plan.md](mothership-master-plan.md) 1.32, gone over again on
-  2027-01-01). That is Ship design's recommendation; the operator has not decided it, and nothing in rung 1 or 2 depends on it. The rim car stays
+- **No still towers in the middle at all**, folding or not ([mothership-master-plan.md](mothership-master-plan.md) 1.32). Decided
+  2027-01-01 with the spine: a tower would lead to nothing. The rim car stays
   the way from ring to ring. The second way off a ring is the still ring at its other end, and every home's own craft.
 - **One pair of spiral roads at the disc's end of the stern ring** (the same section): one kind more in the ways file, after rung 4, if the operator wants them.
 - **Whether the rim car can take a person's car along.** The bow ring has no spiral road of its own, so its people ask this first. Rung 3 works it out.
