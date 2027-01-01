@@ -618,10 +618,9 @@ impl Grown {
         self.lay = Some(lay);
     }
 
-    /// What to draw for an eye at `from` in render space, by what draws it.
-    /// What grows round the eye at `from` and can be seen, by what draws it.
+    /// What grows round the eye at `from` (render space) and can be seen, by what draws it.
     fn groups(&self, from: Vec3, stands: Stands, in_view: InView) -> BTreeMap<Part, Vec<CopyInstance>> {
-        self.groups_between(cores::hands(), CELLS_A_PIECE, from, stands, in_view)
+        self.groups_between(if cores::off(8) { 1 } else { cores::hands() }, CELLS_A_PIECE, from, stands, in_view)
     }
 
     /// The same between `hands` threads (humanity_core::cores), each ground's walks cut into pieces of about `cells` cells. It was
