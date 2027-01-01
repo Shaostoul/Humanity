@@ -1610,11 +1610,13 @@ launch:
 # HUMANITY_DEV_IPC=1 (2026-12-12, BUG-524): with that sandbox, it lets the game run the request files
 # dropped in this folder's debug/ (a person's own game ignores them: src/engine/ipc_gate.rs).
 #
+# It closes by itself when the operator opens a game of their own (scripts/lib/give-way.js).
+#
 # Launch the freshly built exe behind your work, no focus steal, menu only.
 launch-bg:
     @node scripts/check-fresh-exe.js --quiet
     @node scripts/dxc-beside-exe.js
-    HUMANITY_DATA_DIR="{{justfile_directory()}}/target/dev-data" HUMANITY_DEV_IPC=1 HUMANITY_NO_FOCUS=1 HUMANITY_NO_HANDOFF=1 ./target/release/{{game_exe}} --play
+    HUMANITY_DATA_DIR="{{justfile_directory()}}/target/dev-data" HUMANITY_DEV_IPC=1 HUMANITY_NO_FOCUS=1 HUMANITY_NO_HANDOFF=1 node scripts/lib/give-way.js --run ./target/release/{{game_exe}} --play
 
 # Game days of the homestead's systems stepped in seconds, with no window, no GPU and no
 # listener (the headless sim runner, docs/design/headless-sim-runner.md): `just sim-soak` (7

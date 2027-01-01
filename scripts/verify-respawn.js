@@ -30,6 +30,7 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 const RJ = require("./lib/respawn-judge.js");
 const PLAT = require("./lib/platform.js");
+const { GAVE_WAY_EXIT } = require("./lib/give-way.js");
 const { runFreshGate } = require("./lib/src-fingerprint.js");
 
 const REPO = path.resolve(__dirname, "..");
@@ -83,6 +84,7 @@ const sweep = spawnSync(
   [path.join(__dirname, "probe-sweep.js"), "--rig", rig, "--out", out, "--vantages", path.join(REPO, "tests", "visual", "respawn-vantages.json"), ...args],
   { stdio: "inherit" },
 );
+if (sweep.status === GAVE_WAY_EXIT) process.exit(GAVE_WAY_EXIT); // the sweep has said it: nothing was judged
 if (sweep.status === 1) {
   console.log("verify-respawn: REFUSED before booting (see above); nothing was judged");
   process.exit(1);

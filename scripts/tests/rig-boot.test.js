@@ -93,6 +93,7 @@ const BOOTS_THE_GAME = [
   "scripts/verify-phone-start.js",
 ];
 const NOT_A_RIG = {
+  "scripts/lib/give-way.js": "`just launch-bg`, a look at the fresh build (the recipe asks check-fresh-exe.js first), and the watch beside a rig's game; it judges nothing",
   "scripts/archive-build.js":
     "`just launch` / `just play`: boots the newest ARCHIVE for the operator to play, on purpose; it verifies nothing, so there is no claim for the gate to protect",
   "scripts/lib/throwaway-relay.js":

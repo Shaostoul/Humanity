@@ -13709,3 +13709,17 @@ is drawn while the screen is open (`big_leaves::before_shadows`), nor the town's
 **Seen:** on the Home page after "Give me this home", until they were back in the world, where the home stood as it should.
 
 **Fix:** the line says the home is ready and how to go to it (`where_you_live::guest_lines`). Test: `a_home_taken_waits_for_you`.
+
+## BUG-923: A test's game went on beside the operator's own and held it at 3 to 6 frames a second (fixed 2027-01-01)
+
+**Seen** (operator, 2027-01-01, 09:58 to 10:01): their own game crawled at 3 to 6 frames a second. Less than three seconds after a two-player
+check had ended it ran at 23 to 28.
+
+**Cause:** every rig asks whether one of the operator's games is open before it starts its own, and nothing looked again. The check had begun eleven
+minutes before the operator opened theirs.
+
+**Fix:** while a rig's game runs, `scripts/lib/give-way.js` looks every 3 seconds, closes the rig's game at once when one of theirs opens, and the
+rig ends with the words "gave way to the operator's game" and exit code 75, neither a pass nor a failure. It is started in the one place every rig's
+game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-bg`. The rigs' own servers, which run from the scripts' scratch
+folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
+`scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.
