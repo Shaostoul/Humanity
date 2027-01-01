@@ -160,6 +160,8 @@ pub mod sleep;
 pub mod death_pack;
 /// Putting a thing down so that somebody else can have it, and picking one up (2026-12-23).
 pub mod giving;
+/// What somebody wears and holds, kept under a name and put on again with one press (2026-12-31).
+pub mod saved_sets;
 /// Fluids are litres: tap water for recipes, vessels filled at a tank.
 pub mod fluids;
 /// The words a person reads, by key, in the app's build and the server's (2026-12-22).

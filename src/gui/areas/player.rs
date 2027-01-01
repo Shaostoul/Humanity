@@ -93,6 +93,8 @@ pub struct PlayerArea {
     /// `AppConfig.last_world` as "home:<save name>" or "server:<id>". Empty
     /// means no pairing yet, so Play opens the picker instead of entering.
     pub launcher_last_world: String,
+    /// What you wear and hold, kept under names (pages/avatar/gear.rs), persisted to `AppConfig.saved_sets`.
+    pub saved_sets: Vec<humanity_systems::saved_sets::SavedSet>,
     /// A save the picker asked to load; lib.rs applies it to the live player
     /// after the world loads, then clears this.
     pub launcher_pending_load: Option<String>,
@@ -134,6 +136,7 @@ impl Default for PlayerArea {
             launcher_selected_server: None,
             launcher_last_character: String::new(),
             launcher_last_world: String::new(),
+            saved_sets: Vec::new(),
             launcher_pending_load: None,
             launcher_open_select: false,
             launcher_new_character: false,

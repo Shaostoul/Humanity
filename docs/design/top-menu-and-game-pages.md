@@ -790,3 +790,24 @@ waits in a world that is not running, kept in its save.
 
 Checked against the code 2026-12-31 (`src/gui/pages/game.rs` and `game/`, `src/gui/pages/showroom.rs`,
 `web/pages/game.html`).
+
+## 13. Armed and armored: the foot of Avatar's Equipment (built 2026-12-31)
+
+The operator, 2026-12-29: "I guess armory is part of avatar". So there is no Armory page: under the slots, Avatar's
+Equipment says (`src/gui/pages/avatar/gear.rs`):
+
+1. **What your clothes and armor keep off**, each kind of harm with its share, from everything worn together (the number
+   the combat uses, `EquipmentRegistry::armor_from_worn`).
+2. **The weapons in your backpack**, each with what a hit does and how far it reaches, and Hold.
+3. **Ammunition**, how much of each kind is carried. No weapon uses it up yet.
+4. **Saved sets**: what you wear and hold, kept under a name and put on again with one press
+   (`crates/humanity-systems/src/saved_sets.rs`). A set names things and holds none: it is put on out of the backpack, each
+   thing by the same rule as one thing is, what was on goes back into the backpack, and what is missing is named. What was
+   borrowed is never in one. They are the app's, in config.json (`saved_sets`), so every character can use them.
+
+A part with nothing to show is not there. The sets are the first and simplest loadouts of [loadouts.md](loadouts.md), whose
+designer (section 9) will keep each one as a file of its own.
+
+**Still to come**: the racks of an armory in the world opening Avatar here; a set put on at home out of the home's storage.
+
+Checked against the code 2026-12-31 (`src/gui/pages/avatar/gear.rs`, `src/engine/frame_settles.rs`).

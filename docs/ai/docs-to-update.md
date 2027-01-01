@@ -27,6 +27,11 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-31, weapons, armor and saved sets on Avatar (branch claude/avatar-gear)
+- Avatar's Equipment now also says what your clothes and armor keep off you, lists the weapons in your backpack (Hold takes one in your hand) and your
+  ammunition, and keeps **saved sets**: put on what belongs together, type a name, Save; "Put on" changes into it with one press, out of the backpack.
+- Docs: `docs/user/` on what you wear and on fighting, `docs/user/every-page.md`.
+
 ### 2026-12-31, a pillar over your own home (branch claude/home-pillar)
 - While you stand at a town square, and for as long as "Take me home" or "Guide me" leads you home, a tall pillar of glowing smoke stands over your own
   home, which nobody but you sees. It is gone once you are there. Its look: `data/effects/home_pillar.ron`; when it stands: the `pillar` line of

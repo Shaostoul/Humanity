@@ -15,7 +15,7 @@ const TV_WHOLE_PAGE: egui::Vec2 = egui::Vec2::new(2560.0, 6000.0);
 /// A phone held upright (a OnePlus 9 Pro), where one column shows at a time.
 const PHONE: egui::Vec2 = egui::Vec2::new(412.0, 915.0);
 
-fn ctx() -> (egui::Context, Theme) {
+pub(super) fn ctx() -> (egui::Context, Theme) {
     let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = load_theme();
@@ -30,7 +30,7 @@ fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, screen: egui:
 }
 
 /// Every text drawn this frame, with its rectangle.
-fn texts(out: &egui::FullOutput) -> Vec<(String, egui::Rect)> {
+pub(super) fn texts(out: &egui::FullOutput) -> Vec<(String, egui::Rect)> {
     fn walk(shape: &egui::Shape, found: &mut Vec<(String, egui::Rect)>) {
         match shape {
             egui::Shape::Text(t) => {

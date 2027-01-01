@@ -54,6 +54,7 @@ use crate::gui::widgets::tint_section::{self, Tint};
 use crate::gui::widgets::{self, Hint};
 use crate::gui::GuiState;
 
+pub(crate) mod gear;
 pub mod layout;
 pub mod skills;
 
