@@ -313,10 +313,11 @@ impl GameWorld {
     pub(crate) fn stock_stores(&mut self, dt: f64) {
         let homesteads = self
             .entities
+            .things()
             .values()
             .filter(|e| e.components.get("household").and_then(|v| v.as_str()) == Some("homestead"))
             .count() as f64;
-        let ids: Vec<u64> = self.entities.iter().filter(|(_, e)| e.entity_type == "food_store").map(|(id, _)| *id).collect();
+        let ids: Vec<u64> = self.entities.things().iter().filter(|(_, e)| e.entity_type == "food_store").map(|(id, _)| *id).collect();
         // Each town centre that stands has its farms.
         let centres = ids.len() as f64 / self.provisions.stores.len().max(1) as f64;
         let per_day = self.provisions.ship_farms_meals_per_day * centres + homesteads * self.provisions.npc_homestead_fleet_meals_per_day;

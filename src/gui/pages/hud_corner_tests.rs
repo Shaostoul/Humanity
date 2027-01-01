@@ -124,3 +124,97 @@ fn the_room_card_and_the_chat_feed_never_overlap() {
         assert_eq!(corner(&typing, size), (None, None), "{what}: the chat panel open draws neither");
     }
 }
+
+/// NO WORDS OVER OTHER WORDS IN A SMALL WINDOW (BUG-942, 2027-01-01). With a quest, the home's power
+/// and battery, the chat feed full and nine things on the hotbar: the quest's lines and the needs keep
+/// off the lines at the top right, and the chat feed keeps off the hotbar, from a phone's width up to a
+/// large screen. The feed and the hotbar crossed in any window under 1,300 points, so at the size
+/// "150%" of a full-size screen too.
+///
+/// Seen red 2027-01-01 on the HUD before: "[412.0 915.0]: the words at the left [[14.8 82.8] - [260.1
+/// 98.8]] cross those at the right [[183.3 73.8] - [394.8 88.8]]".
+#[test]
+fn the_worlds_words_keep_off_each_other_in_a_small_window() {
+    let (made, used, kwh) = (1234.0_f32, 987.0_f32, 12.3_f32);
+    for size in [
+        Vec2::new(412.0, 915.0),
+        Vec2::new(640.0, 720.0),
+        Vec2::new(799.0, 600.0),
+        Vec2::new(800.0, 600.0),
+        Vec2::new(1280.0, 720.0),
+        Vec2::new(2560.0, 1440.0),
+    ] {
+        let mut gs = in_the_great_room(7);
+        gs.world.vitals = crate::gui::GuiVitals {
+            satiation: 90.0,
+            satiation_max: 100.0,
+            hydration: 12.0,
+            hydration_max: 100.0,
+            energy: 90.0,
+            energy_max: 100.0,
+            ..Default::default()
+        };
+        gs.world.power_generation = made;
+        gs.world.power_consumption = used;
+        gs.world.power_balance = made - used;
+        gs.world.power_battery_capacity_wh = 20_000.0;
+        gs.world.power_battery_wh = kwh * 1000.0;
+        gs.world.power_autonomy_hours = 9.5;
+        gs.player.quests = vec![crate::gui::GuiQuest {
+            name: "First Steps in the Garden Beside Your Home".into(),
+            step_index: 1,
+            step_total: 4,
+            step_desc: "Plant a seed in the garden and water it before the evening comes".into(),
+            ..Default::default()
+        }];
+        gs.acting.abilities = (0..9)
+            .map(|i| crate::gui::GuiAbility { id: format!("a{i}"), name: format!("First Aid {i}"), castable_now: true, ..Default::default() })
+            .collect();
+        let ctx = crate::gui::headless::context();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        ctx.all_styles_mut(|s| s.animation_time = 0.0);
+        let mut out = None;
+        for _ in 0..2 {
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)), ..Default::default() };
+            out = Some(ctx.run_pass(input, |ctx| draw(ctx, &theme, &gs, 0.0, Mat4::IDENTITY, Vec3::ZERO)));
+        }
+        let shapes = out.expect("a frame").shapes;
+        let words = |start: &str| find_text_in_shapes(&shapes, start).unwrap_or_else(|| panic!("{size:?}: {start:?} is drawn")).rect;
+        let left = [words("First Steps in the Garden"), words(t("hud.vital.water"))];
+        let right = [words(&format!("Power: gen {made:.0}W")), words(&format!("Battery: {:.0}%", kwh * 1000.0 / 200.0))];
+        for l in &left {
+            for r in &right {
+                assert!(!l.intersects(*r), "{size:?}: the words at the left {l:?} cross those at the right {r:?}");
+            }
+        }
+        // The hotbar's nine slots and the feed's block, by their grounds.
+        let mut slots: Vec<Rect> = Vec::new();
+        fn rects(shape: &egui::Shape, f: &mut impl FnMut(&egui::epaint::RectShape)) {
+            match shape {
+                egui::Shape::Vec(v) => v.iter().for_each(|s| rects(s, f)),
+                egui::Shape::Rect(r) => f(r),
+                _ => {}
+            }
+        }
+        let (slot, feed_fill) = (Theme::c32(&theme.game.bar_ground), look::feed_ground(&theme.game));
+        let mut feed = None;
+        for cs in &shapes {
+            rects(&cs.shape, &mut |r| {
+                if r.fill == slot && (r.rect.width() - HOTBAR_SLOT).abs() < 0.5 {
+                    slots.push(r.rect);
+                }
+                if r.fill == feed_fill {
+                    feed = Some(r.rect);
+                }
+            });
+        }
+        assert_eq!(slots.len(), 9, "{size:?}: nine slots");
+        let feed = feed.expect("the chat feed's block");
+        assert!(feed.left() >= 0.0 && feed.right() <= size.x, "{size:?}: the feed {feed:?} is inside the window");
+        for s in &slots {
+            assert!(!feed.intersects(*s), "{size:?}: the chat feed {feed:?} crosses a slot {s:?}");
+        }
+    }
+}

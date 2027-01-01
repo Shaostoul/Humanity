@@ -60,7 +60,7 @@ impl WorldLock {
         async move {
             let asked = self.crowd.times.now();
             let mut world = self.world.read().await;
-            if world.places_at != self.crowd.steps() {
+            if self.crowd.somebody_stepped() {
                 drop(world);
                 let mut to_bring_up_to_date = self.world.write().await;
                 to_bring_up_to_date.places_now();

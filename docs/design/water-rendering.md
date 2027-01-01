@@ -74,6 +74,9 @@ by the same wave and glint code (`fs_terrain`, 2.6).
 
 Each vertex carries the sea depth under it (baked in `uv.x`, decimetres) and its cell size, which
 the fragment shader uses for shore colour and for fading waves the mesh is too coarse to draw.
+Where the sea is painted at all (`sea_painted` in `90-fragment-main.wgsl`) goes by the depth while cells are
+under 100 m wide, and from 400 m on by how much of the cell round each point is sea (`sea_share` in
+`water_patches.rs`, 2026-12-25): the depth alone left every wide shelf bare from afar.
 Both shells go in the celestial transparent list; `celestial_order.rs` draws the water last when
 the camera is inside the air or under the sea. The water pipelines are `water_transparent_pipeline`
 and `water_overlay_pipeline` (`pipeline.rs:85-91`); the overlay writes depth while the camera is

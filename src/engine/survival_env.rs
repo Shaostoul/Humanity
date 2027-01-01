@@ -301,10 +301,9 @@ pub(crate) fn publish(world: &hecs::World, data: &mut DataStore, gui: &mut crate
                         air.upwind = Vec3::ZERO;
                     }
                 }
-                // The sun's height where the player is, from the hour there:
-                // the clock the weather's day warmth reads
-                // (`weather::local_solar_hour`), on the gameplay sun's arc
-                // (`solar::sun_factor`), the one the crops and panels use.
+                // The sun's height where the player is: on a body's ground the
+                // one that place has on that date (`solar::sun_over_ground`), aboard
+                // the ship's own day (`solar::sun_factor`), as the panels have it.
                 air.sun_sin = data
                     .get::<std::sync::Mutex<humanity_systems::time::GameTime>>("game_time")
                     .and_then(|m| m.lock().ok().map(|gt| gt.clone()))
@@ -314,7 +313,11 @@ pub(crate) fn publish(world: &hecs::World, data: &mut DataStore, gui: &mut crate
                             .cloned()
                             .unwrap_or_default();
                         let home_lon = humanity_systems::time::home_longitude_deg(data);
-                        humanity_systems::solar::sun_factor(humanity_systems::weather::local_solar_hour(&gt, &env, home_lon))
+                        if env.locked {
+                            humanity_systems::solar::sun_over_ground(&env.body_id, env.up_dir, &gt)
+                        } else {
+                            humanity_systems::solar::sun_factor(gt.solar_hour_at(home_lon))
+                        }
                     });
                 sheltered_air = air;
                 // A campfire's warmth (BUG-153): the fires burning near
