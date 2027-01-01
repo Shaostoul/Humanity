@@ -48,7 +48,7 @@ fn outlined(state: &EngineState) -> Vec<Outlined> {
         .filter(|i| g.homes.targeted_machine == Some(*i) || near(state.machine_objects[*i].2))
         .flat_map(|i| crate::engine::home_meshes::machine_whole(state, i, &slid))
         .map(|mut o| {
-            (o.position, o.rotation) = (home.to_render(o.position), home.turn_at(o.position.z) * o.rotation);
+            (o.position, o.rotation) = (home.to_render(o.position), home.turn_at(o.position) * o.rotation);
             Outlined::Thing(o)
         })
         .collect();
@@ -78,7 +78,7 @@ fn warm(state: &EngineState, frames: &Frames) -> Vec<Warm> {
     let eye = state.camera.seen_from();
     let home = state.home_frame();
     let mut all: Vec<Warm> = crate::engine::effects::fires(state, frames).into_iter().map(|(foot, up)| standing(foot, up, 1.0, 0.55, 1.0)).collect();
-    let mut add = |foot: Vec3, tall: f32, reach_m: f32, warmth: f32| all.push(standing(home.to_render(foot), home.turn_at(foot.z) * Vec3::Y, tall, reach_m, warmth));
+    let mut add = |foot: Vec3, tall: f32, reach_m: f32, warmth: f32| all.push(standing(home.to_render(foot), home.turn_at(foot) * Vec3::Y, tall, reach_m, warmth));
     // Where a crew member is, is over their feet; where a player is, is their eye.
     for (tf, _) in world.query::<(&Transform, &RemoteNpc)>().iter() {
         add(tf.position - Vec3::Y * crate::engine::animation::CREW_POSITION_OVER_FEET_M, 1.8, 0.38, 0.78);

@@ -8,7 +8,7 @@
 // town, and so on round the ring.
 //
 // WHERE. Metres: x along the ship, 0 to 74 from the fore edge of the crossing street; z across the street, 0 to 11.5. The
-// trees stand in the two planted strips (data/ship/streets.ron), whose middles are z 2.43 and 9.07. Leave free: the
+// trees stand in the two planted strips (data/ways/kinds.ron), whose middles are z 2.43 and 9.07. Leave free: the
 // strips' openings (x 0 to 8, 20.5 to 25.5, 36 to 44.5, 54.5 to 61 and 69.5 to 74), and three metres round each lamp
 // (data/ship/street_lamps.ron: x 8.25, 26.75, 45.25 and 63.75 in the first strip, 17.5, 36, 54.5 and 73 in the second).
 // A test says which tree stands in the way (src/engine/street_trees_tests.rs).

@@ -309,7 +309,5 @@
             (id: "room-garden", type_id: "room_garden", origin: (0.0, 0.0, 0.0), size: (34.0, 3.0, 34.0), label: "Garden", room_type: Some("garden")),
             (id: "room-grass", type_id: "room_garden", origin: (0.0, 0.0, 34.0), size: (13.0, 3.0, 13.0), label: "Open grass", room_type: Some("garden")),
         ],
-        rail_nodes: [],
-        rail_edges: [],
     ),
 )

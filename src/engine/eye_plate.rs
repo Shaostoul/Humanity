@@ -44,6 +44,7 @@ pub(crate) fn step(state: &mut EngineState) {
     if !state.station_ride {
         // Off the ship the numbers are another frame's; back beside it they are the held plate's, laid flat.
         state.eye_plate.aloft = true;
+        state.camera.joint_shift = 0.0;
         return;
     }
     over(state);
@@ -136,7 +137,9 @@ pub(crate) fn over(state: &mut EngineState) {
     }
     let at = if building { state.camera.orbit_target } else { state.camera.position }.as_dvec3();
     let before = state.eye_plate.plate;
-    let Some(moved) = state.eye_plate.step(&floor, at) else { return };
+    let moved = state.eye_plate.step(&floor, at);
+    state.camera.joint_shift = if building || state.eye_plate.aloft { 0.0 } else { floor.over_a_joint(at) as f32 };
+    let Some(moved) = moved else { return };
     // A view away from the body (a photograph's, a ghost's) is seen from where it was, looking as it did.
     let turn = moved.by.turn.as_quat();
     let seen = state.camera.photo.map(|_| turn * state.camera.view_dir());

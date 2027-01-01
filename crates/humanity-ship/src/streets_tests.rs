@@ -10,22 +10,31 @@ fn data_dir() -> std::path::PathBuf {
 }
 
 /// THE FILE SAYS WHAT IS WRONG WITH IT: a band that ends before it begins, more bands, looks or openings than the shader's
-/// table holds, a word it does not know.
+/// table holds, strips that stand open in one avenue and not in the other, a word it does not know.
 #[test]
 fn streets_file_is_checked() {
-    let file = |town: &str, more: &str| format!("(town_avenues: [{town}], avenues: [(to_m: 8.0)], streets: [(to_m: 6.0, look: \"b\")]{more})");
-    let s = Streets::from_ron(&file("(to_m: 2.0, look: \"a\", open: \"c\"), (to_m: 8.0)", "")).expect("this one reads");
+    let kind = |id: &str, bands: &str, more: &str| format!("(id: \"{id}\", name: \"n\", level: Grass, speed_kmh: 25.0, goes_first: 1, across: [{bands}]{more})");
+    let file = |town: &str, open: &str, open_too: &str| {
+        let street = kind("street", "(to_m: 6.0, look: \"b\")", "");
+        format!("(kinds: [{}, {}, {street}])", kind("town_avenue", town, open), kind("avenue", "(to_m: 8.0)", open_too))
+    };
+    let read = |text: &str| Kinds::from_ron(text).and_then(|k| Streets::of(&k));
+    let s = read(&file("(to_m: 2.0, look: \"a\", open: \"c\"), (to_m: 8.0)", "", "")).expect("this one reads");
     assert_eq!(s.looks(), ["a", "c", "b"]);
+    let ten: Vec<String> = (1..=10).map(|m| format!("(to_m: {m}.0)")).collect();
+    let both = |o: &str| file("(to_m: 2.0)", o, o);
     for (bad, says) in [
-        (file("", ""), "1 to 9 bands"),
-        (file("(to_m: 2.0), (to_m: 2.0)", ""), "must end past"),
-        (file("(to_m: 1.0, look: \"a\"), (to_m: 2.0, look: \"c\", open: \"d\"), (to_m: 3.0, look: \"e\")", ""), "5"),
-        (file("(to_m: 2.0, colour: 3)", ""), "colour"),
-        (file("(to_m: 2.0)", ", openings_m: [(3.0, 5.0), (4.0, 6.0)]"), "openings_m"),
-        (file("(to_m: 2.0)", ", openings_m: [(1.0, 2.0), (3.0, 4.0), (5.0, 6.0), (7.0, 8.0), (9.0, 10.0), (11.0, 12.0), (13.0, 14.0)]"), "up to 6"),
+        (file("", "", ""), "one band at least"),
+        (file(&ten.join(", "), "", ""), "1 to 9 bands"),
+        (file("(to_m: 2.0), (to_m: 2.0)", "", ""), "must end past"),
+        (file("(to_m: 1.0, look: \"a\"), (to_m: 2.0, look: \"c\", open: \"d\"), (to_m: 3.0, look: \"e\")", "", ""), "5"),
+        (file("(to_m: 2.0, colour: 3)", "", ""), "colour"),
+        (both(", openings_m: [(3.0, 5.0), (4.0, 6.0)]"), "openings_m"),
+        (both(", openings_m: [(1.0, 2.0), (3.0, 4.0), (5.0, 6.0), (7.0, 8.0), (9.0, 10.0), (11.0, 12.0), (13.0, 14.0)]"), "up to 6"),
+        (file("(to_m: 2.0)", ", openings_m: [(1.0, 2.0)]", ", openings_m: [(1.0, 3.0)]"), "must be alike"),
     ] {
-        let e = Streets::from_ron(&bad).expect_err(&bad);
-        assert!(e.contains(says) && e.contains(STREETS_FILE), "{bad}: {e}");
+        let e = read(&bad).expect_err(&bad);
+        assert!(e.contains(says) && e.contains(KINDS_FILE), "{bad}: {e}");
     }
 }
 
@@ -33,7 +42,7 @@ fn streets_file_is_checked() {
 /// is a row of looks.ron.
 #[test]
 fn streets_bands_fill_the_whole_width() {
-    let s = Streets::load(&data_dir()).expect("streets.ron");
+    let s = Streets::load(&data_dir()).expect("kinds.ron");
     for way in Way::ALL {
         for wide in [7.5012, 11.5, 5.0, 14.0] {
             let laid = s.laid(way, wide);
@@ -54,7 +63,7 @@ fn streets_bands_fill_the_whole_width() {
 #[test]
 fn streets_strips_stand_open_where_people_cross() {
     let (plan, _, floor) = world_plan(&data_dir()).expect("the world ship generates");
-    let streets = Streets::load(&data_dir()).expect("streets.ron");
+    let streets = Streets::load(&data_dir()).expect("kinds.ron");
     let looks = streets.looks();
     let grid = &plan.rings[0].grid;
     for (way, wide, walk_m, road_m) in [(Way::TownAvenue, grid.town_path_m, 2.0, 5.5), (Way::Avenue, grid.path_around_m, 1.5, 3.5)] {
@@ -102,7 +111,7 @@ fn under(pieces: &[Stretch], x: f64, z: f64) -> Vec<usize> {
 fn streets_near_floor_is_laid_in_bands() {
     let ship = world_ship(&data_dir()).expect("the world ship reads");
     let flat = ship.floor.expect("the ship has its floor");
-    let streets = Streets::load(&data_dir()).expect("streets.ron");
+    let streets = Streets::load(&data_dir()).expect("kinds.ron");
     let looks = streets.looks();
     let is = |name: &str| looks.iter().position(|l| *l == name).expect(name);
     let [walk, strip, curb, road] = ["street_sidewalk", "street_strip", "street_curb", "street_road"].map(is);

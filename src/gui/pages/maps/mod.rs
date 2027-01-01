@@ -53,6 +53,7 @@ mod voyage;
 mod labels;
 mod named_stars;
 pub mod lineup_view;
+mod lowest_floor;
 pub(crate) mod flight;
 mod follow_row;
 mod night_figures;

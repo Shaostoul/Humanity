@@ -11,6 +11,7 @@ pub(crate) fn run(state: &mut EngineState, full_output: &egui::FullOutput) {
     crate::engine::music::frame(state);
     // A fountain within hearing (2026-12-24, engine/water_sound.rs).
     crate::engine::water_sound::frame(state);
+    crate::engine::drive_sound::frame(state);
     if let Some(audio) = state.audio.as_mut() {
         // The Media page's video (and its window over the chat) and a video posted
         // in chat play their sound here.

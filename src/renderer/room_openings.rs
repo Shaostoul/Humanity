@@ -38,6 +38,8 @@ use super::room_probes::{face_area, face_normal, sky_dir, trace_box, RoomBox, Su
 pub enum Beyond {
     /// The open air: the sky over the horizon and the lit ground under it, and the Sun.
     OpenAir,
+    /// The halls under a ring's deck (docs/design/ship-network.md): their lamps' light, day and night, and never the Sun.
+    Halls,
     /// Another room of the home, by its place in the rooms' list.
     Room(usize),
 }
@@ -87,9 +89,20 @@ impl RoomOpening {
 pub struct Outside {
     pub above: Vec3,
     pub below: Vec3,
+    /// The lamps' even light in the halls under the deck, on a floor.
+    pub halls: Vec3,
 }
 
+/// How much of the halls' light comes from below, off their floors. WGSL `GI_HALL_UNDER`, and `HALL_UNDER` in
+/// pbr/80-fragment-shared.wgsl.
+pub const HALL_UNDER: f32 = 0.3;
+
 impl Outside {
+    /// The halls' light along `d`. WGSL `gi_beyond`.
+    pub fn in_halls(&self, d: Vec3) -> Vec3 {
+        self.halls * (HALL_UNDER + (1.0 - HALL_UNDER) * (0.5 + 0.5 * d.y))
+    }
+
     pub fn along(&self, d: Vec3) -> Vec3 {
         if d.y > 0.0 {
             self.above
@@ -159,6 +172,7 @@ pub fn faces_with_openings(room: &RoomBox, openings: &[RoomOpening], outside: &O
         let share = o.passes * o.area() / face_area(room, o.face).max(1.0e-6);
         let light = match o.beyond {
             Beyond::OpenAir => outside.before(o.face),
+            Beyond::Halls => outside.in_halls(-face_normal(o.face)),
             Beyond::Room(i) => others.get(i).copied().unwrap_or(Vec3::ZERO),
         };
         entering[o.face] += light * (share * std::f32::consts::PI);
@@ -169,7 +183,7 @@ pub fn faces_with_openings(room: &RoomBox, openings: &[RoomOpening], outside: &O
 
 /// The openings as the shader reads them, each moved by what `off` says of its room into render space: a row per room by its own index (its first
 /// opening's row and how many), then two rows an opening (its corners; how much it passes; what is
-/// beyond it, -1 the open air). `openings` in any order; one of a room that is not there is left out.
+/// beyond it, -1 the open air, -2 the halls under the deck). `openings` in any order; one of a room that is not there is left out.
 pub fn pack_openings(openings: &[RoomOpening], rooms: usize, off: impl Fn(usize) -> Vec3) -> Vec<[f32; 4]> {
     let mut rows = vec![[0.0f32; 4]; rooms.max(1)];
     let mut sorted: Vec<&RoomOpening> = openings.iter().filter(|o| o.room < rooms && o.passes > 0.0).collect();
@@ -185,6 +199,7 @@ pub fn pack_openings(openings: &[RoomOpening], rooms: usize, off: impl Fn(usize)
         let (a, b) = (o.min + off, o.max + off);
         let beyond = match o.beyond {
             Beyond::OpenAir => -1.0,
+            Beyond::Halls => -2.0,
             Beyond::Room(i) => i as f32,
         };
         rows.push([a.x, a.y, a.z, o.passes]);
@@ -218,7 +233,7 @@ mod tests {
     #[test]
     fn a_window_lets_the_day_in() {
         let room = kitchen();
-        let day = Outside { above: Vec3::splat(0.3), below: Vec3::splat(0.2) };
+        let day = Outside { above: Vec3::splat(0.3), below: Vec3::splat(0.2), halls: Vec3::ZERO };
         let night = Outside::default();
         let w = [window(0.65, Beyond::OpenAir)];
         let by = |o: &[RoomOpening], out: &Outside| room_ambient_open(&room, o, out, &[], &DARK, &[], |_| Vec3::ZERO);

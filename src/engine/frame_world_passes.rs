@@ -128,6 +128,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // The lamps over a door under attack (engine/attacks.rs).
                     lights.extend(crate::engine::attacks::lamps(state));
                     lights.extend(crate::engine::trams::lamps(state));
+                    lights.extend(crate::engine::ways_look::lamps(state));
+                    lights.extend(crate::engine::carts::lamps(state));
                     // EMISSIVE surfaces emit light (v0.576): an ENERGY door is a glowing
                     // field, so add a local point light at it (green unlocked / red
                     // locked) -- regardless of the GI toggle, since it's a local source.
@@ -179,7 +181,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     lights.extend(crate::engine::screens::light::lamps(state));
                     let home = state.home_frame();
                     for l in lights.iter_mut() {
-                        let turn = home.turn_at(l.pos.z);
+                        let turn = home.turn_at(l.pos);
                         l.pos = home.to_render(l.pos);
                         if l.cos_outer <= -1.5 {
                             l.dir = home.to_render(l.dir);

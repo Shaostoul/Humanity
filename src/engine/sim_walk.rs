@@ -35,6 +35,8 @@ const STUCK_M: f32 = 0.03;
 const PULSE_TAIL_S: f32 = 0.8;
 const SETTLE_S: f32 = 1.5;
 const AFTER_S: f32 = 1.5;
+/// From how far a door's button can be pressed, metres.
+const DOOR_REACH_M: f32 = 3.0;
 
 #[derive(serde::Deserialize)]
 struct Route {
@@ -234,7 +236,7 @@ impl Walk {
         let (place, at) = find.goal.clone().ok_or_else(|| format!("no way leads to {}", find.name))?;
         search::guide_me(gs, &find);
         let forward = [GameAction::MoveForward];
-        let mut until_press = 0.0;
+        let (mut until_press, mut stood) = (0.0, 0.0);
         for _ in 0..(s / STEP_S) as u32 {
             let before = self.here();
             self.step();
@@ -252,6 +254,12 @@ impl Walk {
                 self.state.camera.yaw = yaw_to([h[0], h[2]], [r.x, r.z]);
             }
             self.keys(&forward, across > ARRIVE_M);
+            // Held up by a shut door that opens by hand: press its button.
+            stood = if across > ARRIVE_M && (h[0] - before[0]).hypot(h[2] - before[2]) < STUCK_M * STEP_S { stood + STEP_S } else { 0.0 };
+            if stood > 0.5 {
+                stood = 0.0;
+                self.press_door();
+            }
             until_press -= STEP_S;
             let lift_key = [if r.y > h[1] { GameAction::Jump } else { GameAction::Sprint }];
             let press = across <= ARRIVE_M && (r.y - h[1]).abs() > self.eye && until_press <= 0.0;
@@ -263,6 +271,17 @@ impl Walk {
         self.keys(&[GameAction::MoveForward, GameAction::Jump, GameAction::Sprint], false);
         let (h, guide) = (self.here(), self.state.gui_state.world.guide.take());
         Err(format!("still at ({:.2}, {:.2}, {:.2}) {s} s on, led to {}: {:?}", h[0], h[1], h[2], find.name, guide.map(|g| (g.mark, g.way))))
+    }
+
+    /// The button of the nearest shut door within reach that opens by hand, pressed.
+    fn press_door(&mut self) {
+        let at = self.state.home_frame().to_home(self.state.camera.position);
+        let doors = self.state.door_panels.iter().enumerate();
+        let near = doors.filter(|(_, (p, open))| *open < 0.02 && !p.is_window && !p.auto_open).map(|(i, (p, _))| (i, (p.center - at).length())).filter(|d| d.1 < DOOR_REACH_M);
+        let Some((i, _)) = near.min_by(|a, b| a.1.total_cmp(&b.1)) else { return };
+        if let Some(open) = self.state.door_manual_open.get_mut(i) {
+            *open = true;
+        }
     }
 
     /// Whether the body stands where `find` is: in its place's box, for a find that is a whole place, else

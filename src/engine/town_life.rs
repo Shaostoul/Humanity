@@ -427,7 +427,7 @@ fn in_a_turn(since: f32, left: f32) -> Option<(f32, f32)> {
 }
 
 /// The feet of everybody the day's plan does not know: the players and the ship's own crew.
-fn the_others(state: &EngineState) -> Vec<Vec3> {
+pub(crate) fn the_others(state: &EngineState) -> Vec<Vec3> {
     use humanity_core::ecs::components::{Transform, EYE_HEIGHT_M};
     let world = &state.game_world.world;
     let mut out: Vec<Vec3> = state.aboard_station.then(|| crate::engine::creature_ground::player_feet(state)).into_iter().collect();
