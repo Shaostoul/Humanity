@@ -125,7 +125,8 @@ impl Signs {
         let cells: Vec<i64> = plates(low, block).filter(|k| matches!(low.under(*k), Under::Cell(_))).collect();
         for &k in &cells {
             b.stand_on(k);
-            for at in (0..).map(|i| n.every_m.0 + n.every_m.1 * i as f32).take_while(|z| *z < b.long - 2.0) {
+            let long = b.long;
+            for at in (0..).map(|i| n.every_m.0 + n.every_m.1 * i as f32).take_while(|z| *z < long - 2.0) {
                 for (x, normal) in [(PROUD_M, Vec3::X), (wide - PROUD_M, Vec3::NEG_X)] {
                     self.write(&mut b, &n.ink, &number, Vec3::new(x, n.up_m, at), normal, n.tall_m);
                 }

@@ -71,7 +71,7 @@ pub(crate) fn tick(state: &mut EngineState) {
 
 /// Where your own crates are, for the map, while it is open.
 fn where_they_are(state: &mut EngineState, now: f64) -> Vec<(glam::Vec3, &'static str)> {
-    if state.gui_state.active_page != crate::gui::GuiPage::Maps || yours(state).is_none() {
+    if state.gui_state.shell.active_page != crate::gui::GuiPage::Maps || yours(state).is_none() {
         return Vec::new();
     }
     let own = own_crates(state);
