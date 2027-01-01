@@ -343,6 +343,14 @@ open below: the suit stays. What is worn above is laid over it
 outside a lab coat, so the two share the room (`over_skirt.rs`): the coat opens by at most 3 cm, the pleats close for the rest, and below the coat's hem
 the skirt opens again over 5 cm. The check is our own: two colours of thread cross in a twill, as a loom does it.
 
+### A summer dress (made 2027-01-01, drawn outside the game, not seen in it yet)
+
+Cotton to the knee with short sleeves and small cream flowers: `scripts/gen-dress.js`, its row in `data/characters/dresses.ron`. It is the lab coat's
+cut once more, with numbers of its own (`CUT`: how far down, half a sleeve, a wide round neckline, drawn in at the waist, soft flutes below) and no
+strip, collar or pockets. Its skirt has a lining, so from below one sees cloth, and its hem is a fold. The flowers are strewn over the cloth itself,
+by distance in space and not in the picture, so none is cut by a seam or drawn out. It hides the trunk and the upper arms; the legs of the space suit,
+or of trousers chosen with it, stay. It is the first garment whose skirt needed the legs to push it: see "Clothes that move".
+
 ### Swimwear (written 2026-12-31; seen in the game 2027-01-01)
 
 Code and data: `scripts/gen-swimwear.js`, `data/characters/swimwear.ron`, `assets/models/characters/swim/`,
@@ -581,8 +589,16 @@ Cloth went with the bones under it as if it were painted on. Files: `crates/huma
   in than the skin. So nothing has to look for places where cloth and body meet.
 - **The further off the slower**: a wide hem swings slowly, a loose sleeve quickly.
 - Its points are joints to the graphics card, after the hair's.
+- **Round both legs the front lies on the leg before and the back on the one behind** (2027-01-01). Made, the middle of a skirt or a coat goes with both
+  legs by halves, and the leading knee came out of it in every stride: of a coat 60 square centimetres walking, 110 jogging. Now all of it that is on the
+  legs moves by itself, and from the hips down it goes over to the leg that is further forward in front, to the other one behind (`lead`). What a
+  thigh or a shin would still come through it pushes out, `leg_mm` clear of it: each is taken for a limb as thick as what is drawn on it, asked in
+  eight directions at five places (`Limb`). Walking, jogging and sitting no leg comes through a dress or a coat any more
+  (`a_leg_pushes_the_skirt_it_would_come_through`). In a deep crouch spots of it still do.
+- **What goes round both legs** is found from the cloth (`round_both_legs`): its lowest edge does, or, where the hem is a fold, its lowest 3 cm are one
+  band across both with an opening between front and back (a swimsuit goes through between the legs there).
 
-Next: a skirt that a raised knee pushes, folds that come and go with the movement, wind.
+Next: a deep crouch, folds that come and go with the movement, wind.
 
 ## Light through hair (written 2026-12-25)
 

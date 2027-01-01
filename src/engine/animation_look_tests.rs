@@ -1391,6 +1391,56 @@ fn nobody_is_seen_through_at_a_collar_a_sleeve_or_a_hem() {
     assert!(red / n > 15.0, "the red arm shows only {:.1} cm2 an outfit", red / n);
 }
 
+/// How much of `under` stands 1 mm to 3 cm outside `over` with none of it in front, square centimetres: further than 5 cm from the edges of `over`, and
+/// nearer; and how far the worst of the first stands out, and where.
+fn comes_through(over: &[[Vec3; 3]], under: &[[Vec3; 3]]) -> (f32, f32, f32, Vec3) {
+    const REACH: f32 = 0.03;
+    let mut grid: std::collections::HashMap<[i32; 3], Vec<usize>> = Default::default();
+    for (ti, t) in over.iter().enumerate() {
+        let mut keys = t.map(|p| (p / REACH).floor().as_ivec3().to_array()).to_vec();
+        keys.sort();
+        keys.dedup();
+        keys.into_iter().for_each(|k| grid.entry(k).or_default().push(ti));
+    }
+    // The top's edges: sides only one of its triangles has (its corners welded by place).
+    let mut sides: std::collections::HashMap<[[i32; 3]; 2], (u32, Vec3)> = Default::default();
+    for t in over {
+        for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
+            let mut e = [a, b].map(|v| (v * 1e5).round().as_ivec3().to_array());
+            e.sort();
+            sides.entry(e).or_insert((0, a)).0 += 1;
+        }
+    }
+    let edges: Vec<Vec3> = sides.into_values().filter(|(n, _)| *n == 1).map(|(_, p)| p).collect();
+    let (mut area, mut beside, mut worst, mut at) = (0.0_f32, 0.0_f32, 0.0_f32, Vec3::ZERO);
+    for &[a, b, c] in under {
+        let f = (b - a).cross(c - a);
+        let n = f.normalize_or_zero();
+        let p = (a + b + c) / 3.0;
+        let cell = (p / REACH).floor().as_ivec3();
+        let (mut front, mut behind) = (false, f32::INFINITY);
+        for i in 0..27 {
+            for &ti in grid.get(&(cell + glam::IVec3::new(i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1)).to_array()).into_iter().flatten() {
+                let t = &over[ti];
+                let Some(d) = ray_hit(p, n, t[0], t[1], t[2]).filter(|d| d.abs() <= REACH) else { continue };
+                if d >= 0.0 {
+                    front = true;
+                } else if (t[1] - t[0]).cross(t[2] - t[0]).normalize_or_zero().dot(n) > 0.3 {
+                    behind = behind.min(-d);
+                }
+            }
+        }
+        if !front && behind.is_finite() && behind > 0.001 {
+            let inside = edges.iter().all(|e| e.distance_squared(p) > 0.05 * 0.05);
+            *if inside { &mut area } else { &mut beside } += f.length() * 0.5 * 1e4;
+            if inside && behind > worst {
+                (worst, at) = (behind, p);
+            }
+        }
+    }
+    (area, beside, worst, at)
+}
+
 /// NO TROUSERS THROUGH WHAT IS WORN OVER THEM (2027-01-01, seen in the game: a patch of jeans on a lab coat's thigh in every stride, two dark spots
 /// on the back of a T-shirt): every shirt, jumper, jacket and coat over every pair of trousers that can be put on by itself, standing, in two
 /// strides, a crouch and a seat. Counted is the trousers' surface that stands 1 mm to 3 cm outside the top with none of it in front, further than
@@ -1401,7 +1451,6 @@ fn nobody_is_seen_through_at_a_collar_a_sleeve_or_a_hem() {
 /// and came out of the shirts there as the arms went down: 33 with the outfit's list of what it hides not asked, 66 of a T-shirt worn alone.
 #[test]
 fn no_trousers_come_through_a_top() {
-    const REACH: f32 = 0.03;
     let lib = read_library(&repo_data()).unwrap();
     let (mut fails, mut red, mut pairs) = (Vec::new(), 0.0_f32, 0usize);
     for (choice, tops, lowers) in [
@@ -1439,48 +1488,10 @@ fn no_trousers_come_through_a_top() {
                     };
                     let (over, under) = (of(worn[1]), of(asked_for));
                     assert!(!over.is_empty() && !under.is_empty(), "{choice}: {top} and {asked} are drawn");
-                    let mut grid: std::collections::HashMap<[i32; 3], Vec<usize>> = Default::default();
-                    for (ti, t) in over.iter().enumerate() {
-                        let mut keys = t.map(|p| (p / REACH).floor().as_ivec3().to_array()).to_vec();
-                        keys.sort();
-                        keys.dedup();
-                        keys.into_iter().for_each(|k| grid.entry(k).or_default().push(ti));
-                    }
-                    // The top's edges: sides only one of its triangles has (its corners welded by place).
-                    let mut sides: std::collections::HashMap<[[i32; 3]; 2], (u32, Vec3)> = Default::default();
-                    for t in &over {
-                        for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
-                            let mut e = [a, b].map(|v| (v * 1e5).round().as_ivec3().to_array());
-                            e.sort();
-                            sides.entry(e).or_insert((0, a)).0 += 1;
-                        }
-                    }
-                    let edges: Vec<Vec3> = sides.into_values().filter(|(n, _)| *n == 1).map(|(_, p)| p).collect();
-                    let (mut worst, mut at) = (0.0_f32, Vec3::ZERO);
-                    for &[a, b, c] in &under {
-                        let f = (b - a).cross(c - a);
-                        let n = f.normalize_or_zero();
-                        let p = (a + b + c) / 3.0;
-                        let cell = (p / REACH).floor().as_ivec3();
-                        let (mut front, mut behind) = (false, f32::INFINITY);
-                        for i in 0..27 {
-                            for &ti in grid.get(&(cell + glam::IVec3::new(i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1)).to_array()).into_iter().flatten() {
-                                let t = &over[ti];
-                                let Some(d) = ray_hit(p, n, t[0], t[1], t[2]).filter(|d| d.abs() <= REACH) else { continue };
-                                if d >= 0.0 {
-                                    front = true;
-                                } else if (t[1] - t[0]).cross(t[2] - t[0]).normalize_or_zero().dot(n) > 0.3 {
-                                    behind = behind.min(-d);
-                                }
-                            }
-                        }
-                        if !front && behind.is_finite() && behind > 0.001 {
-                            let inside = edges.iter().all(|e| e.distance_squared(p) > 0.05 * 0.05);
-                            *if inside { &mut read[arm][k] } else if covers { &mut beside[k] } else { continue } += f.length() * 0.5 * 1e4;
-                            if inside && behind > worst {
-                                (worst, at) = (behind, p);
-                            }
-                        }
+                    let (area, near, worst, at) = comes_through(&over, &under);
+                    read[arm][k] = area;
+                    if covers {
+                        beside[k] = near;
                     }
                     if debug() && covers && read[arm][k] > 0.0 {
                         eprintln!("  {choice} {asked} under {top} with {lower} {clip}@{t}: worst {:.1} mm at {at:.2}", worst * 1000.0);
@@ -1504,6 +1515,73 @@ fn no_trousers_come_through_a_top() {
     }
     assert!(fails.is_empty(), "{fails:#?}");
     assert!(red / pairs as f32 > 20.0, "the red arm shows only {:.1} cm2 a pair", red / pairs as f32);
+}
+
+/// A SKIRT'S FRONT LIES ON THE LEG BEFORE (2027-01-01): made, the middle of a dress, a coat and a skirt goes with both legs by halves, and the leading
+/// knee came out of it in every stride: of a coat's wearer 60 square centimetres walking and 110 jogging. With the cloth's own points as the game steps
+/// them (`cloth_moves`) the legs stay inside. Asked at four places of a stride, walking and jogging, and in a seat; more than when one stands still is
+/// a fault. The red arm: the cloth goes with the bones alone.
+#[test]
+fn a_leg_pushes_the_skirt_it_would_come_through() {
+    let lib = read_library(&repo_data()).unwrap();
+    let def = &lib.look.as_ref().unwrap().cloth;
+    let (mut fails, mut red) = (Vec::new(), 0.0_f32);
+    for (choice, worn_over) in [("female", "summer_dress"), ("male", "summer_dress"), ("female", "lab_coat"), ("male", "lab_coat"), ("female", "pleated_skirt")] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        let worn = garments(&lib, &["skinsuit", worn_over, "shoes01"]);
+        let m = build(&lib, bi, &Default::default(), &worn, true, true);
+        let (pb, rig) = (as_body(b, &m), m.cloth.as_ref().expect("its cloth is loose"));
+        let mut still = 0.0;
+        for (clip, asked) in [("stand", 1), ("walk", 4), ("jog", 4), ("sit_idle", 1)] {
+            let of = b.clips.get(b.clips.index(clip).unwrap());
+            let mut state = humanity_animation::cloth_moves::ClothState::default();
+            let (mut pose, mut model, mut rows) = (Pose::default(), Vec::new(), Vec::new());
+            // A second and a bit to settle, then once through it.
+            let (lead, whole) = (80, ((of.duration * 60.0) as u32 / asked).clamp(1, 20) * asked);
+            for f in 0..lead + whole {
+                of.sample(&pb.skeleton, ((f as f32 - lead as f32) / whole as f32).rem_euclid(1.0) * of.duration, &mut pose);
+                humanity_animation::retarget::apply_twists(&pb.skeleton, &lib.humanoid, &mut pose);
+                pose::model_matrices(&pb.skeleton, &pose, &mut model);
+                let skins: Vec<Mat4> = model.iter().zip(&pb.skeleton.inverse_bind).map(|(m, b)| *m * *b).collect();
+                state.step(rig, def, 1, &Mat4::IDENTITY, &skins, of.duration / whole as f32);
+                if f < lead || (f - lead) % (whole / asked) != 0 {
+                    continue;
+                }
+                let part = (f - lead) as f32 / whole as f32;
+                rows.clear();
+                pose::palette_rows(&pb.skeleton, &model, &mut rows);
+                let stiff = skin_all(&pb.model, &rows, &Mat4::IDENTITY);
+                // (What has no row of its own between the body's joints and the cloth's goes with its parent.)
+                for j in rows.len() / 3..rig.first {
+                    let on = pb.model.joints[j].parent.unwrap_or(0) * 3;
+                    rows.extend_from_within(on..on + 3);
+                }
+                state.rows(rig, &skins, &mut rows);
+                let loose = skin_all(&pb.model, &rows, &Mat4::IDENTITY);
+                let mut read = [(0.0, 0.0, 0.0, Vec3::ZERO); 2];
+                for (arm, drawn) in [&loose, &stiff].into_iter().enumerate() {
+                    let of = |g: usize| -> Vec<[Vec3; 3]> {
+                        let parts = m.parts.iter().zip(&m.model.primitives).zip(drawn).filter(|((p, _), _)| matches!(p, Part::Garment(x) | Part::Legs(x) if *x == g));
+                        parts.flat_map(|((_, p), at)| p.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| at[t[k] as usize])).collect::<Vec<_>>()).collect()
+                    };
+                    read[arm] = comes_through(&of(worn[1]), &of(worn[0]));
+                }
+                if debug() {
+                    eprintln!("{choice} {worn_over} {clip} at {part}: {:.1} cm2 through it, the worst {:.1} mm at {:.2}; going with the bones alone {:.1}, {:.1} mm", read[0].0, read[0].2 * 1000.0, read[0].3, read[1].0, read[1].2 * 1000.0);
+                }
+                if clip == "stand" {
+                    still = read[0].0;
+                }
+                if read[0].0 > still + 5.0 {
+                    fails.push(format!("{choice} {worn_over} {clip} at {part}: {:.1} cm2 through it, {still:.1} standing, {:.1} mm at {:.2}", read[0].0, read[0].2 * 1000.0, read[0].3));
+                }
+                red += read[1].0;
+            }
+        }
+    }
+    assert!(fails.is_empty(), "{fails:#?}");
+    assert!(red > 60.0, "the red arm shows only {red:.1} cm2");
 }
 
 /// NO SOCK THROUGH THE TROUSERS (2026-12-25): every pair of shoes under every outfit, on its body as made. A sock or

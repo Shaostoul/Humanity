@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, a summer dress, and skirts and coats that follow the legs (branch claude/a-dress)
+What a person sees: a new piece in the wardrobe, Summer Dress, a cotton dress to the knee with short sleeves and small flowers. And the front of every
+skirt, dress and long coat now lies on the leg that steps forward and its back on the other one, so knees no longer come through the cloth in a walk or
+a jog. Out of date: `docs/FEATURES.md`, the lists of clothes and the lines on clothes that move. Right already: `docs/design/bodies-from-bones.md`,
+`docs/user/creating/characters.md`.
+
 ### 2027-01-01, people shift their weight, Edit look is lit like the place behind it, and no clothes in the colour of skin (branch claude/other-leg)
 What a person sees: everybody who stands, their own figure too, moves their weight to the other leg every 25 to 70 seconds and keeps their
 feet where they are. In Edit look the lamps follow how bright the backdrop is, so the figure is well lit before all of them. People who did
