@@ -111,7 +111,7 @@ The first kinds, with the real thing each is taken from:
 |---|---|---|---|
 | Street, round the ring | 6 m: a shared lane of 4 m in the grass | walking, 25 km/h at most | home-grid 12.2; a fire engine wants 3.7 m (Manual for Streets) |
 | Avenue, along the ring | 7.5 m; at a town 11.5 m | walking, 25 km/h at most | the same. 1.8 m of sidewalk takes any number of people without passing places (Approved Document M) |
-| Cycle band, later | 3.0 m, both ways | 25 km/h | one English county's table, up to 300 riders an hour (N9) |
+| Cycle band, later; on a street only once no car stands at the kerb | 3.0 m, both ways | 25 km/h | one English county's table, up to 300 riders an hour (N9) |
 | Hall road, round the ring | 7.3 m: a cart track of 1.6 and two lanes of 2.85 | 25 km/h | a lane is 2.74 m at the least, 3.66 for industry (TxDOT). Together it is still the 7 m a walking machine needs |
 | Lane, along the ring | 7.5 m: one lane of 3.66, one way, and a footway of 3.8 | 40 km/h | home-grid 12.9 |
 | Yard, between two homes' pods | 47 x 19 m | walking | a tow truck with carts turns round in 3.57 m (N5) |
@@ -303,10 +303,14 @@ Budgets, to be measured at each rung; a rung that goes over is mended before the
 
 - **Plots and fences.** No way needs a fence. The fences between homes are going (Homes and gardens, `claude/no-fences`): one may walk through the
   gardens, and who wants a fence round their own can still choose one. So no public way is laid across a plot, and "Guide me" keeps to the
-  streets. The pasture keeps its fence, and a stair that stands in it gets a gate.
+  streets: a garden is a neighbour's that anybody may cross, not a way.
+- **The 1 m of green between a plot and its street stays 1 m** (`VERGE_M` in `crates/humanity-ship/src/ring_plots.rs`): every home's front walk
+  is made to cross just that. A kerb or a cycle band goes inside the street's 6 m, and a kerb at a front walk is no higher than a step.
+- The pasture keeps its fence, and a stair that stands in it gets a gate.
 - **Doors.** They follow the door plan: a roll-up at the pod, open while you work; steel doors between the halls that stand open
   and shut on an alarm; glass doors at a platform; two doors in a row at the rim car, where the other side is space.
-- **Deliveries never come to the garden.** The crate is handed over in the pod, on a shelf by the roller door.
+- **Deliveries never come to the garden.** The crate is handed over in the pod, on a shelf by the roller door. The shelf and the cart leave
+  three things clear: the door's own 2.5 m, the refuge's door beside it, and the apron in front of both.
 - **Pipes and cables** keep their own plan. The network only keeps the deck's trusses free for them.
 - **The halls stay whole.** A tunnel on the floor would have made 16 pieces of each, with a way out to space for every piece. Hung, a
   hall keeps the four to ten locks it was planned with.
@@ -330,7 +334,7 @@ With the rung that replaces it, in the same commit, no old name kept:
 | 1e | The tram's closed tunnel on the lowest floor and its platforms there |
 | 3 | Spokes, spoke lifts and the lifts up the edge wall: their rules, parts and looks |
 | 3 | The disc's rails as shapes of their own (role `disc_rail` in `data/ship/gen_rules.ron`, `data/ship/drums.ron`, `fittings.rs` and the word list, all together; the lamps in `data/ship/outside_lamps.ron` are checked against them by Ship design and films) |
-| 4 | The car's place at the kerb (`HomeBerth`), the straight-line drive of a called car |
+| 4 | The car's place at the kerb, the straight-line drive of a called car. `HomeBerth` gets a height first, since it holds only a place on the house's own level; then its line moves in all six home designs |
 
 ## 8. Rules that must stay true
 
