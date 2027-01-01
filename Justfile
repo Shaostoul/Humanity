@@ -339,6 +339,11 @@ local-work *args:
 server-files:
     @node scripts/check-server-files.js
 
+# Are the shaders right? All of them, or the files named, read by the game's own shader library without the game: the first run builds that (under
+# a minute), the next ones take seconds. GitHub's test of every shader (src/renderer/all_shaders_tests.rs) stays the judge (2026-12-31).
+check-shaders *files:
+    @node scripts/check-shaders.js {{files}}
+
 # Each server's upkeep, read over ssh and changing nothing: waiting security updates (a warning
 # past 5, BUG-321), stale package lists, and an open call port with no TURN_PUBLIC_HOST in its
 # .env (BUG-322); `just brief` prints the same as its SERVERS row (2026-11-20).
@@ -444,7 +449,8 @@ build-slot-check:
 
 # Delete what test runs left in the temp folder (BUG-159, 2026-10-05): the `hum_*`
 # files and folders nothing has touched for a day. The tests delete their own now
-# (crates/humanity-core/src/test_temp.rs); this sweeps the old pile and whatever a killed run leaves.
+# (crates/humanity-core/src/test_temp.rs), and no run writes there any more (scripts/lib/scratch.js);
+# this sweeps what older checkouts leave.
 # Refuses while cargo, rustc or a test binary runs. Prints the count and the space.
 # --dry-run only reports; --dir <folder> sweeps another folder; --days <n> the age.
 clean-test-temp *args:
@@ -805,7 +811,7 @@ verify-relay-compiles:
 # member's (since the crate split's rung 1, 2026-11-01, the core's and the protocol's are
 # programs of their own: --workspace runs them too; 3,201 tests on 2026-11-01).
 verify-relay:
-    cargo test --workspace --features relay --no-default-features --lib
+    node scripts/lib/scratch.js cargo test --workspace --features relay --no-default-features --lib
 
 # The calls' and the device-to-device files' WebRTC against a REAL browser (2026-11-07, after the
 # str0m 0.20 -> 0.25 move put a different DTLS stack, dimpl 0.9, under both, and every other test

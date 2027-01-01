@@ -11,6 +11,13 @@
     // loses the badge while inside leaves within ten seconds. The chat and the website are open as before either way.
     verified_only: true,
 
+    // Whoever is not verified can ask to be let in, on the Game page of the app and the website: they say where they found this
+    // server, and you find name and answer in Server Settings > Waiting line, with "Mark verified" beside each.
+    // The most on that list at once; how many days an ask is kept; and how many may ask in a day from ONE internet address.
+    asks_kept: 1000,
+    asks_kept_days: 30,
+    asks_an_address_a_day: 20,
+
     // The most people who may ever be in the shared world at once. 0: you set none, and the server goes by what it carries:
     // it looks every few seconds whether people see each other move on time, lets more in while they do, and holds the others in
     // the line while they do not. That covers the processor, the connection to the internet and whatever else is slow. How many

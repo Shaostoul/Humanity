@@ -22,7 +22,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 const { execFileSync, spawnSync } = require('node:child_process');
@@ -202,7 +201,7 @@ test('the areas say who reads a line and in what mood: the closest key first, th
 // ── A batch out and back ────────────────────────────────────────────────────
 
 test('a batch goes out, its answers come back, and a wrong answer is refused by name', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-i18n-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-i18n-'));
   try {
     const run = (...args) => {
       try {
@@ -243,7 +242,7 @@ test('a batch goes out, its answers come back, and a wrong answer is refused by 
 
 test('a batch holding a document gives every line in the one form, and is merged only as what it is', () => {
   // A document's section and "2|..." lines in one file were answered so too (issue 104).
-  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-i18n-'));
+  const data = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-i18n-'));
   try {
     const dir = path.join(data, 'i18n');
     const put = (file, text) => {

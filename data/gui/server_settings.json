@@ -30,7 +30,7 @@
       ] },
       { "id": "security", "icon": "shield", "wide": true, "parts": [
         { "id": "security", "who": "admin", "settings": ["server_settings.security.joining.name", "server_settings.security.attacks.name", "server_settings.security.accounts.name", "server_settings.security.files.name", "server_settings.security.kept_out.name", "server_settings.security.linked.name", "server_settings.security.powers.name", "server_settings.security.log.name", "server_settings.security.successor.name"] },
-        { "id": "flood_more", "who": "admin", "experts": true, "settings": ["flood.room_title", "flood.room_most", "flood.allowances_title", "flood.limits_title", "flood.reserved_percent", "flood.opening_per_address", "flood.sign_ins_per_minute_per_address", "flood.known_after_days", "flood.attack_sign_ins_per_minute", "flood.puzzle_bits", "flood.puzzle_max_bits", "flood.new_accounts_per_hour", "flood.new_accounts_most_per_hour"] }
+        { "id": "flood_more", "who": "admin", "experts": true, "settings": ["flood.room_title", "flood.room_most", "flood.allowances_title", "flood.limits_title", "flood.crowd_at_one_address", "flood.reserved_percent", "flood.opening_per_address", "flood.sign_ins_per_minute_per_address", "flood.known_after_days", "flood.attack_sign_ins_per_minute", "flood.puzzle_bits", "flood.puzzle_max_bits", "flood.new_accounts_per_hour", "flood.new_accounts_most_per_hour"] }
       ] }
     ] },
     { "id": "you", "topics": [

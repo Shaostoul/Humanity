@@ -17,7 +17,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const MC = require("../make-clips.js");
@@ -30,7 +29,7 @@ const stoppedTpl = MOVIE_RS.match(/log::info!\("(\[Movie\] cancelled at frame \{
 const nothingLine = MOVIE_RS.match(/log::info!\("(\[Movie\] cancel requested with no recording running: nothing to stop)"\)/);
 
 function scratch(name) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `make-clips-${name}-`));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), `make-clips-${name}-`));
   fs.mkdirSync(path.join(dir, "debug"), { recursive: true });
   fs.mkdirSync(path.join(dir, "logs"), { recursive: true });
   fs.writeFileSync(path.join(dir, "logs", "game.log"), "");
@@ -173,7 +172,7 @@ test("the still is cut as yuv420p with the full range set explicitly", () => {
 test("the still cut runs clean on the installed ffmpeg and keeps the colour", (t) => {
   const ffmpeg = MC.findFfmpeg();
   if (!ffmpeg) return t.skip("no ffmpeg installed");
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "make-clips-still-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "make-clips-still-"));
   const run = (argv) => spawnSync(ffmpeg, ["-hide_banner", "-loglevel", "warning", "-y", ...argv], { encoding: "buffer" });
   const master = path.join(dir, "x-master.mp4");
   // The engine's own master encoding (movie.rs ffmpeg_args), from RGB.

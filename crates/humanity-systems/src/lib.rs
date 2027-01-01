@@ -57,6 +57,7 @@ pub mod attacks;
 pub mod farming;
 pub mod construction;
 pub mod door_anim;
+pub mod door_leaf;
 pub mod inventory;
 /// Carrying weight: the limit where the player stands (it follows gravity)
 /// and what an overload does in each mode (BUG-136, 2026-10-04).

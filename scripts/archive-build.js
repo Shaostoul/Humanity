@@ -28,7 +28,6 @@
 // PC's hourly task (`just install-release-pickup`) does that by itself, with --when-idle.
 
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { execSync, execFileSync, spawn, spawnSync } = require("child_process");
 const PLAT = require("./lib/platform.js");
@@ -397,7 +396,7 @@ async function fromRelease(tagArg, whenIdle = false) {
     /* the tag is not fetched here; the stamp falls back to HEAD */
   }
   const asset = releaseAsset();
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hos-release-"));
+  const tmp = fs.mkdtempSync(path.join(require("./lib/scratch.js").dir(), "hos-release-"));
   const clean = () => fs.rmSync(tmp, { recursive: true, force: true });
   let got = false;
   try {
@@ -434,11 +433,13 @@ function launch(exePath) {
     process.exit(1);
   }
   console.log(`Launching ${path.basename(exePath)}`);
+  // It goes on when this is over, so its temp folder is the system's, not this run's.
+  const env = require("./lib/scratch.js").without(process.env);
   if (IS_WINDOWS) {
     // No pipe of ours: the base service it starts would keep one open, and this would wait for its end.
-    execSync(`start "" "${exePath}"`, { shell: true, stdio: "ignore" });
+    execSync(`start "" "${exePath}"`, { shell: true, stdio: "ignore", env });
   } else {
-    spawn(exePath, [], { cwd: BINDIR, detached: true, stdio: "ignore" }).unref();
+    spawn(exePath, [], { cwd: BINDIR, detached: true, stdio: "ignore", env }).unref();
   }
 }
 

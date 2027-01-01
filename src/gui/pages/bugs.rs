@@ -237,7 +237,7 @@ fn relay_category(label: &str) -> String {
 /// since `create_bug` never checks it. We do send our real public key and name
 /// so a maintainer can follow up.
 #[allow(clippy::too_many_arguments)]
-fn submit_bug_blocking(
+pub(crate) fn submit_bug_blocking(
     server_url: &str,
     title: &str,
     description: &str,

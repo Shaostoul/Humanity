@@ -30,7 +30,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
@@ -124,7 +123,7 @@ test("agrees with the Rust's describe on every fixture and thousands of generate
   const rustc = spawnSync('rustc', ['--version'], { encoding: 'utf8' });
   if (rustc.status !== 0) return t.skip('rustc is not installed here, so the Rust cannot be run');
 
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hum_describe_agree_'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hum_describe_agree_'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   fs.writeFileSync(path.join(dir, 'main.rs'), harnessSource());
   const exe = path.join(dir, process.platform === 'win32' ? 'harness.exe' : 'harness');

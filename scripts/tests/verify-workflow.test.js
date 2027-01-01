@@ -39,7 +39,10 @@ test('with tests named only the test job runs, and nothing else makes a job be l
 });
 
 test('the tests typed never become the shell\'s own text, and only plain ones pass', () => {
-  const lines = YML.split('\n').filter((l) => /\$\{\{[^}]*(inputs|github\.event)/.test(l) && !/^\s*if: /.test(l));
+  // Asking only whether any were typed, for one of two values written here, carries nothing of them.
+  const whether = /\$\{\{ inputs\.tests && '[a-z0-9-]+' \|\| '[a-z0-9-]+' \}\}/g;
+  assert.match('A: ${{ inputs.tests }}'.replace(whether, ''), /inputs/, 'the text itself is not let through');
+  const lines = YML.replace(whether, '').split('\n').filter((l) => /\$\{\{[^}]*(inputs|github\.event)/.test(l) && !/^\s*if: /.test(l));
   assert.deepStrictEqual(lines.map((l) => l.trim()), ['TESTS: ${{ inputs.tests }}'], 'they reach the shell through the environment');
   const plain = /plain='([^']+)'/.exec(YML);
   assert.ok(plain && YML.indexOf('=~ $plain') < YML.indexOf('node scripts/lib-tests.js'), 'they are checked before they are used');

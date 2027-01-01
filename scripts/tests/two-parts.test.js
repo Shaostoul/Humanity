@@ -9,7 +9,6 @@
 const test = require('node:test');
 const assert = require('assert');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { join } = require('../join-program.js');
 const { inTwoParts, changeOver, stackAsked, sameStack } = require('../lib/two-parts.js');
@@ -18,7 +17,7 @@ const ROOT = path.resolve(__dirname, '..', '..');
 
 /** A folder with the plain program `HumanityOS.exe` and `new.exe`, in two parts. */
 function folder(run) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'two-parts-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'two-parts-'));
   try {
     const [exe, file] = [path.join(dir, 'HumanityOS.exe'), path.join(dir, 'new.exe')];
     fs.writeFileSync(exe, 'MZ the copy until now');
@@ -81,7 +80,7 @@ function header(stack) {
 }
 
 test('a small program with less stack than the whole one is refused: the game runs on its first thread (BUG-852)', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'two-parts-stack-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'two-parts-stack-'));
   try {
     const [small, whole] = [path.join(dir, 'HumanityFirst.exe'), path.join(dir, 'HumanityOS.exe')];
     fs.writeFileSync(whole, header(8 << 20));

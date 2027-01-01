@@ -606,6 +606,7 @@ pub const PERSON_FILES: &[&str] = &[
     "protected_setup.json",
     "media_from_here.json",
     "file_picker.json",
+    "crash-report.json",
 ];
 
 /// Numbered kept copies beside config.json, by the start of their names: an identity an action
@@ -949,6 +950,7 @@ pub(crate) mod tests {
             ("protected_setup.json", "{}"),
             ("media_from_here.json", "[]"),
             ("file_picker.json", "{}"),
+            ("crash-report.json", "{}"),
             ("profile/private.json", "p"),
             ("orgs/one.json", "o"),
             ("tasks/today.json", "t"),

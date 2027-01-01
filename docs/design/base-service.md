@@ -86,7 +86,7 @@ Steam down with it.
 - **The game** is the same exe, started by the base service as `HumanityOS --play`: the full renderer,
   the world and the full interface. Quitting it ends that program, so all of its memory and video memory
   goes back to the computer while the base service carries on light. If it crashes, the tray stays,
-  chat windows stay, remaps keep working, and the tray offers to start the game again, with the crash
+  chat windows stay, remaps keep working, a window says why it stopped ([crash-window.md](crash-window.md)), and the tray offers to start the game again, with the crash
   log one click away. If the game fails twice in a row while starting, the tray also offers **Start with
   the simplest settings** (the lowest graphics, no mods, no packs) and **Report this crash** (the Bugs
   page, the log attached, nothing sent until the person presses Send). Not called "safe mode": that word

@@ -165,7 +165,7 @@ test('the counting reads a binary through the library, and test code file by fil
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'crate-graph-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'crate-graph-'));
   try {
     const src = path.join(dir, 'src');
     fs.mkdirSync(src);
@@ -213,7 +213,7 @@ test('a path to a crate-root item, lower or upper case, is a reference into the 
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'crate-graph-root-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'crate-graph-root-'));
   try {
     const src = path.join(dir, 'src');
     fs.mkdirSync(src);
@@ -240,7 +240,7 @@ test('a test reaching another crate\'s test-only module is listed; its own crate
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'crate-graph-fx-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'crate-graph-fx-'));
   try {
     const src = path.join(dir, 'src');
     fs.mkdirSync(src);
@@ -267,7 +267,7 @@ test('a cut crate is read in its own folder and by its name; a wrong-way use bet
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'crate-graph-cut-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'crate-graph-cut-'));
   try {
     const write = (rel, text) => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), text); };
     write('crates/x-low/src/lib.rs', 'pub mod a;\n');

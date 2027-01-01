@@ -842,6 +842,19 @@ impl Storage {
             BEGIN DELETE FROM game_home_copies WHERE world_id = OLD.world_id AND owner_did = OLD.owner_did; END;"
         )?;
 
+        // Where the house stands on a plot, by what its person's app said (handlers/home_houses.rs). It goes with the home, as that does.
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS game_houses (
+                world_id  TEXT NOT NULL,
+                owner_did TEXT NOT NULL,
+                plot_id   TEXT NOT NULL,
+                boxes     TEXT NOT NULL,
+                PRIMARY KEY (world_id, owner_did)
+            );
+            CREATE TRIGGER IF NOT EXISTS game_houses_go AFTER DELETE ON game_plots
+            BEGIN DELETE FROM game_houses WHERE world_id = OLD.world_id AND owner_did = OLD.owner_did; END;"
+        )?;
+
         // Who has a bunk in the barracks, and who is on the emergency transport list in the order they came
         // (storage/plots.rs `Waiting`). A row goes when its person gets a home.
         conn.execute_batch(
@@ -1844,6 +1857,9 @@ impl Storage {
         if conn.prepare("SELECT value FROM fleet_ledger LIMIT 0").is_ok() {
             conn.execute_batch("ALTER TABLE fleet_ledger DROP COLUMN value;")?;
         }
+
+        // Who asks to be let into the shared world (2026-12-31, storage/asks_in.rs). A batch of its own (BUG-046).
+        conn.execute_batch("CREATE TABLE IF NOT EXISTS asks_in (public_key TEXT NOT NULL PRIMARY KEY, found TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID;")?;
 
         // What people put down in the shared world, and each person's own list of what they put down and picked up
         // (2026-12-23, storage/lying.rs). New tables in a batch of their own (BUG-046).
@@ -3628,6 +3644,9 @@ mod world_pieces;
 pub use world_pieces::{NewPiece, StoredPiece};
 pub mod fleet_ledger;
 pub mod lying;
+/// Who asks to be let into the shared world.
+mod asks_in;
+pub use asks_in::Asks;
 pub use fleet_ledger::real_day_now;
 pub use fleet_ledger::{Adjusted, FleetEntry, FleetGiveRecord, FleetSum, FleetTotals, NewFleetEntry, Recorded};
 // Withdrawn friendship passes (2026-10-09, blocking-and-safe-mode.md 10b).

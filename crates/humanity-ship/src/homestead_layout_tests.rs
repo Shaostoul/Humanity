@@ -348,12 +348,13 @@ fn every_door_and_window_is_on_its_wall_and_every_door_joins_two_rooms() {
     }
 }
 
-/// The rooms as a graph: each door, and the stair, the elevator and the ladder between storeys.
+/// The rooms as a graph: each door, the gardens that run into each other, and the stair, the elevator and the ladder between storeys.
 /// (from, to, by what, the storey a door is on, or None for a way between storeys).
 fn links(h: &HomeDesign) -> Vec<(String, String, String, Option<usize>)> {
     let storeys = h.body.storeys();
     let mut out = Vec::new();
     let mut lifts: HashMap<String, Vec<String>> = HashMap::new();
+    out.extend(crate::home_program_tests::open_ground(h).into_iter().map(|(a, b)| (a, b, "open ground".into(), Some(0))));
     for (k, what, a, b) in doors(h) {
         match (a, b) {
             (Some(Side::Room(a)), Some(Side::Room(b))) => out.push((a, b, what, Some(k))),

@@ -23,7 +23,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -48,7 +47,7 @@ test.after(() => {
 // A scratch server: a checkout with the bot secret in .env (the old notice's credential), the
 // alert script and a relay program, and the stand-ins.
 function makeServer() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum-watchdog-"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum-watchdog-"));
   worlds.push(root);
   const w = { root, repo: path.join(root, "opt", "Humanity"), bin: path.join(root, "stubs"), log: path.join(root, "stub.log") };
   w.state = path.join(root, "run", "humanity-relay-watchdog.state");

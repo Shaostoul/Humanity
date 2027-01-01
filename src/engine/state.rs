@@ -722,6 +722,8 @@ pub(crate) struct EngineState {
     pub(crate) door_glass_mat: Option<usize>,
     /// The panes of greenhouse doors, a material a glass (its wall material's id).
     pub(crate) door_pane_mats: std::collections::BTreeMap<u32, usize>,
+    /// The materials of the leaves that say what they are made of, by their style (`door_anim::leaf_of`).
+    pub(crate) door_leaf_mats: std::collections::BTreeMap<String, usize>,
     /// Energy/nanowall door materials (v0.554): glowing green (open) / red (locked) energy field
     /// + a metallic semi-transparent nanowall. All render in the transparent pass.
     pub(crate) door_energy_open_mat: Option<usize>,

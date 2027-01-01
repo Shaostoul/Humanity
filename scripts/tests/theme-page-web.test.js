@@ -438,7 +438,8 @@ test('what is pointed at glows, a press is shaded, one that is off is faint, and
 test('a pattern or a picture lies behind every page and not behind a window, and nothing is left of it after', { skip }, async () => {
   const run = await open('/theme#panels');
   // A sheet that comes late, with a panel, a box, a window over the page and a box in it.
-  const page = (at) => run(async (at) => {
+  // After another page is opened, `comes` is what its ground turns into once the picture is read: a busy computer may need seconds.
+  const page = (at, comes) => run(async (at, comes) => {
     const tile = () => document.querySelector('[data-ground-file="' + at + '"]');
     for (let i = 0; at && i < 200 && !tile(); i++) await new Promise((r) => setTimeout(r, 50));
     if (at) tile().click();
@@ -450,23 +451,24 @@ test('a pattern or a picture lies behind every page and not behind a window, and
     await new Promise((r) => setTimeout(r, 400));
     const css = (sel, pseudo) => getComputedStyle(document.querySelector(sel), pseudo);
     const has = (sel, pseudo) => { const i = css(sel, pseudo).backgroundImage; return /url\("data:image\/svg/.test(i) ? 'pattern' : /url\("blob:/.test(i) ? 'picture' : 'plain'; };
+    for (let i = 0; comes && i < 200 && has('html', '::before') !== comes; i++) await new Promise((r) => setTimeout(r, 50));
     const solid = (sel) => { const m = /(?:\/|rgba\(\d+, \d+, \d+,)\s*([\d.]+)\)/.exec(css(sel).backgroundColor); return m ? Number(m[1]) : 1; };
     return { page: has('html', '::before'), panel: has('.a-panel'), tinted: has('.a-tint'), held: css('.a-panel').backgroundAttachment, window: has('.a-window'), dialog: has('[role="dialog"] .a-panel'), box: solid('.a-box'), windowBox: solid('.a-window .hos-card'), sky: css('#hos-space-bg').display, colour: css('.a-panel').backgroundColor };
-  }, at);
+  }, at, comes);
   const everything = () => run(() => [...document.querySelectorAll('body, body *')].filter((e) => !e.closest('.theme-ground') && !e.getAnimations().length).map((e) => { const s = getComputedStyle(e); return [s.backgroundImage, s.backgroundColor, s.boxShadow].join(); }).filter((s, i, all) => all.indexOf(s) === i).sort());
   const plain = await page(), was = await everything();
   assert.deepEqual([plain.page, plain.panel, plain.tinted], ['plain', 'plain', 'plain']);
-  const on = await page('hexagons.svg');
+  const on = await page('hexagons.svg', 'pattern');
   assert.deepEqual([on.page, on.panel, on.tinted, on.window, on.dialog, on.sky], ['pattern', 'pattern', 'pattern', 'plain', 'plain', 'none']);
   assert.match(on.held, /fixed, fixed, fixed/, 'held to the window, so it is one piece');
   assert.equal(on.colour, plain.colour, "over the panel's own colour");
   await run(() => window.hosSettings.changeAll({ ground_boxes: 0.5, ground_tint: '#ff000040', line_glow: 4 }));
-  const both = await page('galaxy.jpg');
+  const both = await page('galaxy.jpg', 'picture');
   assert.deepEqual([both.page, both.panel, both.window, both.box, both.windowBox], ['picture', 'picture', 'plain', 0.5, 1], 'a box is see-through and a window\'s is not');
   assert.equal(await run(() => window.hosSettings.load().ground_strength), 0.5, 'a picture starts stronger than a pattern');
   for (const at of ['/tasks', '/library', '/settings']) {
     await run.goTo(at);
-    const there = await page();
+    const there = await page(null, 'picture');
     assert.deepEqual([there.page, there.panel, there.window, there.box], ['picture', 'picture', 'plain', 0.5], at);
   }
   // High contrast is a palette of its own, on a plain page.

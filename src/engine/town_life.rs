@@ -485,7 +485,7 @@ pub(crate) fn step(state: &mut EngineState, dt: f32, showroom: bool) {
     let wanted = !reuse || shown.is_none_or(|s| s.what != what);
     if wanted && !state.town_life.worker.as_ref().is_some_and(|w| w.at_it.is_some()) {
         let pieces: Vec<(String, Footprint)> = crate::engine::home_meshes::placements_now(state).unwrap_or_default().iter().map(|p| (p.id.clone(), Footprint::of_placed(p))).collect();
-        match Parts::of(ship, &day, &what.site, &state.wall_colliders, pieces.iter().map(|(id, f)| (id.as_str(), *f))) {
+        match Parts::of(ship, &day, &what.site, pieces.iter().map(|(id, f)| (id.as_str(), *f))) {
             Ok(parts) => state.town_life.ask(Job { what, day: day.clone(), parts, afresh: !reuse }),
             Err(e) => {
                 log::warn!("Nobody comes to the square: {e}");

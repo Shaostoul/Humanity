@@ -53,6 +53,7 @@ pub mod members;
 pub mod operator;
 pub mod registration;
 pub mod traffic;
+pub mod world;
 pub mod world_line;
 #[cfg(test)]
 mod tests;
@@ -402,6 +403,8 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("homes.start_over", |s, c, i| boxed(homes::start_over(s, c, i))),
     ("line.status", |s, c, i| boxed(world_line::status(s, c, i))),
     ("line.set", |s, c, i| boxed(world_line::set(s, c, i))),
+    ("line.let_in", |s, c, i| boxed(world_line::let_in(s, c, i))),
+    ("line.ask_away", |s, c, i| boxed(world_line::ask_away(s, c, i))),
     ("log.recent", |s, c, i| boxed(log_recent(s, c, i))),
     ("traffic.status", |s, c, i| boxed(traffic::status(s, c, i))),
     ("traffic.set", |s, c, i| boxed(traffic::set(s, c, i))),
@@ -425,6 +428,7 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("registration.status", |s, c, i| boxed(registration::status(s, c, i))),
     ("registration.open", |s, c, i| boxed(registration::open(s, c, i))),
     ("registration.invite", |s, c, i| boxed(registration::invite(s, c, i))),
+    ("world.day", |s, c, i| boxed(world::day(s, c, i))),
 ];
 
 /// The runner for `id`.

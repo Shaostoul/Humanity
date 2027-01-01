@@ -1205,7 +1205,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
             let inst = &mut state.grass_instances;
             inst.clear();
             // Where feet are and were (engine/tread.rs), in the same frame the grass below is placed in.
-            let now_s = humanity_systems::time::elapsed_now(&state.data_store);
+            let now_s = state.start_time.elapsed().as_secs_f64(); // the clock of marks.rs, `clock_s`
             let eye = ((render_off + rot_d * cam_local).as_vec3(), (rot_d * cam_dir).as_vec3());
             let feet = state.marks.underfoot(&b.id, now_s, eye, |p| (render_off + rot_d * p).as_vec3(), |d| (rot_d * d).as_vec3());
             for t in &state.near_grass {

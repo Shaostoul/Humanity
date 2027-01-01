@@ -350,6 +350,93 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-NEW-8: The tests' leftovers in the temp folder made the PC take minutes to let its person in (fixed 2026-12-31)
+
+**Seen:** the operator's PC took 274 seconds to load their profile after a start. `%LOCALAPPDATA%\Temp` held 1.25 million files of ours; with 217,000
+left it took 53 seconds.
+
+**Cause:** 117 scripts and about 120 places in the Rust tests each made files or folders in the system's temp folder and deleted them at their
+own end. A test that failed, a run that was stopped and the browsers and games that runs start (Edge's `HeadlessEdge*` folders, for one) left theirs.
+BUG-159 mended the Rust databases alone, and nothing looked at what a run left.
+
+**Fix:** `scripts/lib/scratch.js`: a run has one folder outside Temp, which is the temp folder of everything it starts, and deletes it when it ends,
+however it ends; a killed run's goes with the next. The runners of the tests look at the system's temp folder before and after, and on GitHub
+anything new there fails them. Tests: `scripts/tests/scratch.test.js`. How to use it: docs/ai/builds.md, "Nothing stays in the temp folder".
+
+## BUG-NEW-7: A graphics card that stopped answering took the game down before it could save (fixed 2026-12-31)
+
+**Symptom** (operator, 2026-12-30, 19:30): the game was gone in the middle of playing, with nothing said and the last five minutes not saved.
+**Cause**: the frame loop has a way out for a lost card: it saves and closes (src/renderer/surface.rs `gpu_lost`, src/lib.rs). That evening's log has the card's loss
+("The GPU device instance has been suspended", 0x887A0005) and, a millisecond later on the same frame, a panic of egui's, which gets no room to
+write the pages in from a card that is gone (egui-wgpu `update_buffers`). The game died of the panic before the loop could ask.
+**Fix**: that panic is caught where the pages are uploaded (src/engine/frame_ui_paint.rs), and only when the card is known to be lost. The game then
+saves, closes and ends with code 103, and the crash window says why (docs/design/crash-window.md).
+**Test**: `crash_tests.rs` reads the log of that evening as the graphics card's end. The way out itself is looked at in the game with
+`{"stop_badly":"card"}`.
+
+## BUG-NEW-6: public.guide said that no release carried the phone app (fixed 2026-12-31; GitHub issue 232)
+
+**Seen:** on https://public.guide/download the Android card said "Phone app · not published yet" and hid its download, while the newest release
+carried it. That server holds no release files, so it had no `/releases/manifest.json`, and the page took "no list" for "no phone app".
+
+**Fix:** only a list that lacks the phone app says so, in words that are true of that release; without a list the button goes to GitHub's newest
+release, as on every other card. And a server that follows releases now keeps the list (names, sizes and addresses, no files), from the answer it
+asks GitHub for every hour anyway, so its cards show sizes and versions too. Visitors' browsers still never ask GitHub for it (BUG-281). Tests:
+`scripts/tests/download-web.test.js` and `relay-follow.test.js`.
+
+## BUG-NEW-5: Everybody who ever joined counted as new this week (fixed 2026-12-31)
+
+**Seen:** `/api/civilization` of united-humanity.us: 109 members, 109 of them new this week; the Civilization page said "+109 this week".
+
+**Cause:** the day somebody joined is kept as text ("2026-12-31 20:15:00") and was compared with a number of milliseconds. Every such text comes
+after every such number.
+
+**Fix:** it is compared with text, as it is written. The page's other counts compare numbers with numbers. Test:
+`new_this_week_is_who_joined_this_week`.
+
+## BUG-NEW-4: Whoever waited in line when the shared world was locked waited for nothing (fixed 2026-12-31)
+
+**Seen:** in the code. When an owner turned on "Only verified people may enter" while people stood in line, whoever had no badge kept their place, waited until
+it was their turn, and was refused only then.
+
+**Fix:** the line remembers who had the badge when they asked last. Whoever had none hears of the lock the next time their app asks for their place (every
+5 to 60 seconds), leaves the line, and can ask to be let in. Test: `whoever_waits_without_the_badge_hears_of_the_lock`.
+
+## BUG-NEW-3: The shared world's day could not be set back (fixed 2026-12-31)
+
+**Seen:** the operator runs the shared world at 72 times real time while it is tried out, which is 72 days a day. The day is kept, and back at 1x the
+world stays hundreds of days ahead: opening day would not have been day 1.
+
+**Fix:** an action of the owner's, "Set the shared world's day" (Server Settings, "Every admin action"; `world.day`, `src/relay/handlers/world_date.rs`).
+The hour stays. Everything the server keeps a time for moves by as much as the clock, so the next meals, the food that lies about and what has failed in
+the ship's air are as far off as they were; each game moves its own crops and machines when it hears the clock, as on joining. Tests:
+`what_was_to_come_is_as_far_off_as_before`, `an_owner_sets_the_day_and_every_game_hears_it`.
+
+## BUG-NEW-2: Messages gone in a blink in the shared world, and no swing at home after one there (fixed 2026-12-31)
+
+**Seen:** in the code, going through everything that reads the world's clock. "Nothing in reach", what a swing did, what you collected and what an ability
+did were to stay for 3 or 4 seconds of the world's clock: in the shared world, which goes 72 times as fast, that is a twentieth of a second. The 0.8
+seconds between two swings were 0.01 there. And that clock leaps back when you come home from the shared world, so whoever had swung a weapon there
+could not swing one at home again until the app was closed. Footprints were gone and trodden grass stood up within seconds there, and the word that somebody teaches you
+was gone in under two.
+
+**Fix:** they run on real seconds (`src/engine/frame_settles.rs`, `src/engine/marks.rs`, `crates/humanity-systems/src/skills/quality.rs`), and "Your next crew meal is
+ready in" says how long you will wait, not how long the world will. Test: `tests/game_clock_lint.rs` holds the list of files that may read the world's clock, each
+with its reason, so a new one is thought about; `a_wait_is_said_in_real_time`, `a_teacher_s_line_stays_as_long_in_a_fast_world`. Design: docs/design/game-clock.md
+section 5.
+
+## BUG-NEW: A connection that died quietly still looked connected, on both sides (fixed 2026-12-31)
+
+**Seen:** the operator's app lost united-humanity.us three times in four days and was back within a second each time, because the line said so (os error 10054,
+something between cut it; the server had not closed it). Looking at what happens when the line does not say so: nobody asked. The server kept whoever had
+shut their laptop on the list of who is here, in their call and standing in the shared world until a write at last failed, a quarter of an hour or a day
+later. An app whose computer had slept showed "connected" while nothing came, until the person sent something.
+
+**Fix:** both sides ask a connection that went quiet, with a WebSocket ping, and close one that gives no sign of life. The app asks after 45 seconds and
+waits 15, then dials again after 0.75 seconds. The server asks after 60 and waits 60 (`quiet_ask_secs`, `quiet_answer_secs` in data/server-config.json).
+The pings also keep routers, and services in front of a server, from dropping a line for being quiet. `src/relay/still_there.rs`, `src/net/ws_client.rs`.
+Tests: `whoever_is_gone_is_let_go_and_whoever_is_quiet_is_not`, `a_quiet_line_is_asked_and_then_gone`,
+`a_server_that_is_gone_is_noticed_and_a_quiet_one_is_kept`. Design: docs/design/flood-defense.md section 25.
 ## BUG-NEW-11: On Chat the corner columns lay over the Account & Identity panel (fixed 2026-12-31, issue 223)
 
 **Symptom**: on the website's Chat, System's and the bottom right corner's columns hid the end of the fingerprint, of several sentences and
@@ -13465,6 +13552,15 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
 
+## BUG-NEW-9: Two of the town's people stood in one spot at the top of the station's stair (fixed 2026-12-31)
+
+- **Seen**: `nobody_stands_in_a_wall_or_in_another_person` went red on GitHub with the doors plan's doors in the town ("1126 (errand 4) and 5382
+  (errand 4) stand 0.13 m apart"). The doors only moved the walks a little; the hole was there before.
+- **Cause**: the plan of the town's day (`town_life/plan.rs`, `mended`) makes somebody wait on the last open floor before whoever is in their way, and
+  then looked for others only from 12 seconds before that meeting. On a stair nobody can wait, so the wait is at its top, more than 12 seconds
+  earlier, and whoever walked through them there was never found.
+- **Fix**: each mend is looked at from the moment it changes anything.
+- **Guard**: that test, over twenty minutes of a busy evening and twelve of the night.
 ## BUG-892: the Characters screen showed the ship's hull in place of your character (FIXED 2026-12-31, found 2026-12-30)
 
 **Seen:** by the operator, on their own server as a guest: "The character selector isn't pointing at my character". The middle of the screen was the

@@ -10,7 +10,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { ID, DIR, RON, NOTE } = require("../gen-suit.js");
@@ -25,7 +24,7 @@ test("the committed suit matches the converter", () => {
 });
 
 test("without the sources the hashes are checked, and a hand-edited file fails", () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "suit-check-"));
+  const tmp = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "suit-check-"));
   try {
     for (const rel of [`${DIR}/${ID}.bin`, `${DIR}/${ID}.dds`, RON, NOTE]) {
       fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true });

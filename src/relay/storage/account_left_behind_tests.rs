@@ -35,6 +35,7 @@ fn seed(db: &Storage, key: &str, name: &str, other: &str) {
         x("INSERT INTO system_profiles (public_key, profile, updated_at) VALUES (?1, '{\"cpu\":\"x\"}', 1)", &[&key]);
         x("INSERT INTO pinned_messages (channel, from_key, from_name, content, original_timestamp, pinned_by, pinned_at) VALUES ('general', ?1, ?2, 'my words', 1, ?3, 2)", &[&key, &name, &other]);
         x("INSERT INTO pinned_messages (channel, from_key, from_name, content, original_timestamp, pinned_by, pinned_at) VALUES ('general', ?1, 'Other', 'their words', 3, ?2, 4)", &[&other, &key]);
+        x("INSERT INTO asks_in (public_key, found, at) VALUES (?1, 'Reddit', 1)", &[&key]);
         x("INSERT INTO task_comments (task_id, author_key, author_name, content, created_at) VALUES (?3, ?1, ?2, 'a comment', 1)", &[&key, &name, &task]);
         // A group they started (with the other person in it), and their place in another's.
         let gid = format!("group-of-{key}");

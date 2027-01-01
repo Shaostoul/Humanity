@@ -331,7 +331,7 @@ mod tests {
     /// the hash, which the routes never read. When the ship changes this fails: rewrite the fixture
     /// with `write_the_rigs_fixture` (below), then run that test file, which says whether the changed
     /// ship still has a stage. Seen red 2026-10-04 with the steps taken a metre outward
-    /// (the red check above): "the report differs from the rig's fixture; the report is: ...".
+    /// (the red check above): "the report differs from the rig's fixture".
     /// (Parked from 2026-12-18 to 2026-12-23, while the fixture was the deleted seed ship's; that
     /// report is kept as door-points-seed-ship.json, for the judge's own routing tests.)
     #[test]
@@ -344,7 +344,8 @@ mod tests {
         ours.as_object_mut().unwrap().remove("ship_hash");
         fixture.as_object_mut().unwrap().remove("ship_hash");
         let ours_f32 = |v: &serde_json::Value| -> String { serde_json::to_string(&round_floats(v)).unwrap() };
-        assert_eq!(ours_f32(&ours), ours_f32(&fixture), "the report differs from the rig's fixture; the report is:\n{}", serde_json::to_string_pretty(&door_points(&on_nearest("r0-33-0"))).unwrap());
+        // (Never the report itself: its 32,000 lines hid every other test's words in the log, 2026-12-31.)
+        assert!(ours_f32(&ours) == ours_f32(&fixture), "the report differs from the rig's fixture: write it again with `node scripts/lib-tests.js write_the_rigs_fixture --ignored`");
     }
 
     /// Rewrite the rig's fixture from what the game reports (dev tooling: run with `--ignored`

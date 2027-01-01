@@ -49,14 +49,13 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const PLAT = require("../lib/platform.js");
 const crypto = require("node:crypto");
 const { spawn, spawnSync, execSync } = require("node:child_process");
 
 const REPO = path.resolve(__dirname, "..", "..");
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "hos-boot-lock-test-"));
+const tmpRoot = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-boot-lock-test-"));
 // Nothing below may reach the real lock: a lock any code here takes without naming a file lands
 // in this folder.
 process.env.HUMANITY_RIG_LOCK = path.join(tmpRoot, "default.lock");

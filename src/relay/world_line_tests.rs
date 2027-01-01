@@ -4,9 +4,9 @@
 use super::*;
 use crate::relay::storage::Storage;
 
-/// The shipped numbers with `people` places, and a line this long at most.
+/// The shipped numbers with `people` places, and a line this long at most, open to everybody.
 fn line(people: u32, most_waiting: u32, t0: Instant) -> WorldLine {
-    WorldLine::new(Rules { people, most_waiting, ..Rules::from_file() }, t0)
+    WorldLine::new(Rules { people, most_waiting, verified_only: false, ..Rules::from_file() }, t0)
 }
 
 fn secs(t0: Instant, s: u64) -> Instant {
@@ -385,6 +385,12 @@ fn a_restart_does_not_empty_the_line() {
     after.restore(&kept, t0);
     assert_eq!(place(after.ask_again(&c2, t0).expect("the ticket still counts")).place, 3);
     assert_eq!(place(new(&mut after, "ben", "ben's", t0)).place, 3, "behind zoe, before the crowd's second");
+    // Nor does it throw anybody out of a world for verified people: who has the badge is not in the list.
+    let mut locked = line(5, 100, t0);
+    fill(&mut locked, 5, t0);
+    locked.rules.verified_only = true;
+    locked.restore(&kept, t0);
+    assert_eq!(place(locked.ask_again(&c2, t0).expect("the ticket still counts")).place, 3);
     assert_eq!(l.waiting.len(), 3);
     for key in ["c1", "c2", "zoe"] {
         l.leave(key);

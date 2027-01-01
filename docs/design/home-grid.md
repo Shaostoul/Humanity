@@ -1084,9 +1084,10 @@ the change on every rider; simplified mode shows none (the dual-mode rule).
   23 min. Nobody walks round the ring; the trams do that (12.6).
 - **Main Street**, the cross path at the floor's lowest point, the ring's whole length, is its one
   named way along: the town centre stands on it (section 11) and an along line runs under it (12.6).
-- **Fences and walls topside**: a garden is open to its street and to Main Street, the plot's line a
-  mowing strip set in the ground (open question 14, decided 2026-12-22); the hens' grass keeps a
-  0.9 m fence and the garden and the run their 2 m ones (`data/homes/homestead.ron`); a park's or a
+- **Fences and walls topside**: no home keeps a fence (the operator, 2026-12-31, section 17.6). A garden and its grass
+  are open to their streets and to the homes beside and behind, the plot's line a mowing strip set in the
+  ground, with low flowers along it, and everybody walks through; the house is the household's own. The hens' run
+  keeps its 2 m fence and its gate (`data/homes/homestead.ron`), and the pastures theirs; a park's or a
   commons' low wall, never a wall across a path. The
   ring's edge walls close its two ends (the generator's).
 
@@ -1526,7 +1527,7 @@ the homes keep the 144 m2 of beds each that the ring's air balance counts on.
 | Garden | kitchen garden, orchard, meadow and pond, lawn and beds, market garden, wild (each a plan file in `data/homes/gardens/`) | what fills the 34 x 34 m garden: beds, trees, paths, a pond, a seat |
 | Cladding (`walls`) | timber boards, painted boards, painted render (2026-12-25), lime render, brick slips, standing-seam steel, cob | the house's walls (a look and, painted, the plot's tint) |
 | Roof (`roof`) | flat green roof, solar tiles on a gable or a shed, timber shingles, a steel barrel | the house's roof: its shape and its covering |
-| Fence (`fence`) | boards, painted boards, weathered boards, wattle; a clipped hedge and a dry-stone wall, half a metre thick, on the plot's edges only (2026-12-23), and never where the next home's house stands on the line (2026-12-25) | the garden's and the hens' fences; a street fence stays the owner's own pick |
+| Fence (`fence`) | boards, painted boards, weathered boards, wattle; a clipped hedge and a dry-stone wall, half a metre thick, on the plot's edges only (2026-12-23), and never where the next home's house stands on the line (2026-12-25) | the hens' run, and the edges of a garden whose person puts a fence round it (2026-12-31: none is dealt one; `HomeStructure::put_fence`, the card "How your house looks") |
 | Tint (`tint`) | a palette of 18: 12 earth and garden colours and six bright ones (coral, lavender, mint, raspberry, sky blue, sunflower; 2026-12-25), dealt twice as often; charcoal only on frames and roof edges, never a whole wall or fence (2026-12-23) | the door and window frames, the roof's edges, painted boards and render, steel and fences |
 | Flowers (`flowers`) | daisies, geraniums, lobelias, marigolds, petunias, all kinds together, or none (2026-12-25) | what grows in the boxes under the windows and the tubs beside the doors (13.7) |
 | Trees | none of its own: each garden plan names its trees, so a plot's come with its garden | - |
@@ -2261,7 +2262,9 @@ Each has a recommendation; the work goes ahead on the recommendation until he sa
     verge between a garden and its own street is open ground with it (`ship_structure::OpenGround`):
     walked over anywhere along the garden, the front walk a path on it with no gate. Until an owner's
     pick is a choice of the recipe (13.2), a fence on the line is one they build: the 1 m and 1.8 m
-    fences of `data/blueprints/basic.ron`, which snap onto it.
+    fences of `data/blueprints/basic.ron`, which snap onto it. **Since 2026-12-31 no side has a fence** (section 17.6): the grass's,
+    the one toward the plot behind and the one between garden and grass are gone, and a fence is a choice of the owner's. Between garden
+    and grass the same strip lies in the ground, a wall 3 cm high that parts them as rooms (`divides` in `home_structure.rs`) and stops nobody.
 15. **Does the barracks stand on the street or below it?** **Answered 2026-12-23: below**, under each full-size town centre, beside the
     visitors' hangar (11.7, 11.8). It takes no plot, so every plot stays a home. The price is daylight and half the garden.
 16. **How many town centres a ring?** **Decided 2026-12-23: eight** (11.5). Offered two or seven, he said: "Let's do 8. That way the drum divides evenly easily." So the ring
@@ -2463,6 +2466,16 @@ What they built and still runs is documented beside its code:
   in the ground on the street and on Main Street, only the grass the hens forage is still fenced
   there, and the raspberries that grew along the fence stand on posts and wires of their own
   (`TrainedRow` in `crates/humanity-ship/src/gardens.rs`).
+- **2026-12-31** (no fences between homes at all): "I can't hop fences. At this point they mostly just seem like a waste on
+  a ship where everyone is united in peaceful harmony." So a garden is for everybody to walk through and the house alone is
+  shut to those who were not let in: `crates/humanity-ship/src/indoors.rs` says where a home's house stands (its rooms, its
+  greenhouses, the hens' run), for the server's rule and the game's. The line between two places is open to the walk wherever neither side
+  marks it with more than a step (`NeighbourView::garden_lines`), and so is the metre of ground along the gardens from home to home (`garden_edge.rs`).
+  The homes that stand round you have solid walls, and outside doors that open to you once you were let in
+  (`NeighbourView::house_doors`). Taking, harvesting and building stay the household's. What keeps animals in stays, with its gates,
+  and so does every rail where somebody could fall. Whoever wants a fence has one put up on the page Home
+  (`src/gui/pages/home_outside.rs`); it is part of their own home, so those they let in see it and a stranger, who is
+  shown the plain house of that plot, does not. The berries stand in short rows with a way through between them.
 - **His performance note, the same day** (no quote; the room program gave it in its own words):
   an open view shows every neighbour's garden, so gardens past the near range draw through the
   instanced, levelled vegetation path, never one draw per plant. **Still holds**, built 2026-11-14

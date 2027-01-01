@@ -65,9 +65,9 @@ struct Press {
     left: bool,
     at: DVec3,
     ahead: DVec3,
-    /// When it came down, on the game's clock.
+    /// When it came down, on marks.rs `clock_s`.
     down_s: f64,
-    /// When it lifted, on the game's clock; none while it stands there.
+    /// When it lifted; none while it stands there.
     lifted_s: Option<f64>,
 }
 

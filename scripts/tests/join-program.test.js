@@ -10,7 +10,6 @@ const test = require('node:test');
 const assert = require('assert');
 const crypto = require('crypto');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
@@ -55,7 +54,7 @@ test('something that is no Windows program, or no version, is refused', () => {
 });
 
 test('the command: one stamp in the joined file, as in a plain exe; a big part without one is refused', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'join-program-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'join-program-'));
   try {
     const at = (name) => path.join(dir, name);
     // A stamp as build.rs writes one, of a tree of one file.

@@ -94,6 +94,11 @@ pub struct Allowance {
     pub per_minute: f64,
 }
 
+/// The sockets of one address where the owner makes room for many people behind it (`FloodSettings::crowd_at_one_address`, 2027-01-01): the
+/// apps of 150 people at once, then five a second. Measured with 300 arriving behind one address: 74 got in by the class's own allowance, and
+/// with this one as many as the new accounts of an hour let (docs/design/flood-defense.md, section 5).
+pub const CROWD_SOCKETS: Allowance = Allowance { burst: 150.0, per_minute: 300.0 };
+
 impl Class {
     /// Every class, for the admin view and the tests.
     pub const ALL: [Class; 8] = [Class::Bot, Class::Costly, Class::Write, Class::ChatRead, Class::Upload, Class::Read, Class::Socket, Class::Static];
@@ -281,6 +286,17 @@ impl IpLimits {
     /// Take one request of `class` from `bucket` at `now`. `via_proxy`: the address is a trusted
     /// proxy's own, so the allowance is ten times the class's.
     pub fn take(&self, class: Class, bucket: &str, via_proxy: bool, now: Instant) -> Verdict {
+        self.take_within(class, class.allowance(), true, bucket, via_proxy, now)
+    }
+
+    /// One socket from an address that may hold a crowd ([`CROWD_SOCKETS`]). Whoever is refused waits for the next free one only: in a crowd
+    /// each refusal is another person, and a wait that grows with every refusal would keep them all out.
+    pub fn take_crowd_socket(&self, bucket: &str, via_proxy: bool, now: Instant) -> Verdict {
+        self.take_within(Class::Socket, CROWD_SOCKETS, false, bucket, via_proxy, now)
+    }
+
+    /// `grows`: each refusal holds the address longer than the one before.
+    fn take_within(&self, class: Class, allowance: Allowance, grows: bool, bucket: &str, via_proxy: bool, now: Instant) -> Verdict {
         let Ok(mut table) = self.table.lock() else {
             return Verdict::Go;
         };
@@ -302,7 +318,6 @@ impl IpLimits {
                 key = (class, OVERFLOW.to_string());
             }
         }
-        let allowance = class.allowance();
         let scale = if via_proxy { VIA_PROXY_SCALE } else { 1.0 };
         let (burst, per_sec) = (allowance.burst * scale, allowance.per_minute * scale / 60.0);
         let entry = table.entries.entry(key).or_insert(Entry {
@@ -322,10 +337,12 @@ impl IpLimits {
         }
         // `strikes` points at the NEXT delay in the sequence: each refusal waits that long (or for
         // the next token, when that is longer) and moves it one step on.
-        let held = entry.held_until.is_some_and(|until| until > now);
+        let held = grows && entry.held_until.is_some_and(|until| until > now);
         let verdict = if !held && entry.tokens >= 1.0 {
             entry.tokens -= 1.0;
             Verdict::Go
+        } else if !grows {
+            Verdict::Wait(((1.0 - entry.tokens) / per_sec).ceil().max(1.0) as u64)
         } else {
             // Refused: the bucket is empty, or it asked again during its hold.
             let refill = if held { 0 } else { ((1.0 - entry.tokens) / per_sec).ceil().max(1.0) as u64 };
@@ -384,7 +401,12 @@ pub async fn edge(State(state): State<Arc<RelayState>>, mut req: Request, next: 
     let class = Class::of(req.method(), req.uri().path());
     // The owner's door keeps its own allowance (audience.rs `door_key`, round 7).
     let bucket = crate::relay::audience::door_key(client_addr::bucket(decided.ip), door);
-    match state.ip_limits.take(class, &bucket, decided.via_proxy, Instant::now()) {
+    let now = Instant::now();
+    let verdict = match class {
+        Class::Socket if state.flood.crowd_at_one_address() => state.ip_limits.take_crowd_socket(&bucket, decided.via_proxy, now),
+        _ => state.ip_limits.take(class, &bucket, decided.via_proxy, now),
+    };
+    match verdict {
         Verdict::Go => next.run(req).await,
         Verdict::Wait(secs) => {
             tracing::debug!("Too many {} requests from {bucket}: wait {secs}s", class.key());

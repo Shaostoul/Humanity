@@ -53,6 +53,13 @@ pub(crate) fn on_welcome(state: &mut EngineState, v: &Value) {
 pub(crate) fn on_game_message(state: &mut EngineState, v: &Value) -> bool {
     let now = Instant::now();
     match v["type"].as_str() {
+        // They asked to be let in, and were.
+        Some("game_line") if v["let_in"] == true => {
+            if matches!(state.gui_state.world_people.line.wait, Some(Wait::VerifiedOnly { .. })) {
+                state.gui_state.world_people.line.wait = Some(Wait::Out(Why::LetIn));
+                ring(state, "world_turn", t("line.let_in"));
+            }
+        }
         Some("game_line") => {
             // An answer to a join we have since taken back (solo play).
             if state.game_joined {
@@ -96,7 +103,8 @@ fn out_of_the_world(state: &mut EngineState, wait: Wait) {
     let base = base(state);
     let line = &mut state.gui_state.world_people.line;
     log::info!("Co-presence: not in the shared world: {wait:?}");
-    *line = Line { wait: Some(wait), server, base, last_input: line.last_input, ..Default::default() };
+    let found = std::mem::take(&mut line.found);
+    *line = Line { wait: Some(wait), server, base, last_input: line.last_input, found, ..Default::default() };
 }
 
 /// The server's address for requests, or nothing when no server is chosen.
@@ -215,8 +223,33 @@ fn heard(answer: Result<http::Response, ureq::Error>) -> Heard {
     match http::refusal(answer) {
         Ok(r) => http::text(r).ok().and_then(|t| serde_json::from_str(&t).ok()).map_or(Heard::Nothing, Heard::Said),
         Err(http::Failed::Refused(404, _)) => Heard::Gone,
+        Err(http::Failed::Refused(409, _)) => Heard::Refused("line.ask_name_first"),
+        Err(http::Failed::Refused(429 | 503, _)) => Heard::Refused("line.ask_full"),
         Err(_) => Heard::Nothing,
     }
+}
+
+/// Ask to be let in, with where they found the server (relay: world_asks.rs).
+fn let_me_in(state: &mut EngineState) {
+    let found = state.gui_state.world_people.line.found.trim().to_string();
+    let (gs, base) = (&state.gui_state, state.gui_state.world_people.line.base.clone());
+    let key = &gs.profile.profile_public_key;
+    let body = gs.identity.identity_keys.as_ref().filter(|_| !base.is_empty() && !key.is_empty()).map(|keys| {
+        let at = crate::net::identity::next_request_timestamp();
+        let sig = keys.sign_request(&base, &format!("world_line_ask_in\n{found}"), at);
+        json!({ "key": key, "timestamp": at, "sig": sig, "found": found }).to_string()
+    });
+    let line = &mut state.gui_state.world_people.line;
+    let Some(body) = body else {
+        line.not_sent = Some("line.web_no_answer");
+        return;
+    };
+    let (tx, rx) = channel();
+    std::thread::spawn(move || {
+        let url = format!("{base}/api/world-line/ask-in");
+        let _ = tx.send(heard(http::post(&url).within(REQUEST).keep_refusals().header("Content-Type", "application/json").send(&body)));
+    });
+    (line.answer, line.not_sent) = (Some(rx), None);
 }
 
 /// Tell the server the place is free. Not waited for: a place nobody asks about goes by itself.
@@ -239,6 +272,20 @@ fn hear(state: &mut EngineState, heard: Heard, now: Instant) {
         }
         return;
     }
+    if matches!(line.wait, Some(Wait::VerifiedOnly { .. })) {
+        // What came of asking to be let in.
+        line.not_sent = match &heard {
+            Heard::Said(v) => {
+                if let Some((wait, _)) = read(v, now) {
+                    line.wait = Some(wait);
+                }
+                None
+            }
+            Heard::Refused(why) => Some(*why),
+            Heard::Gone | Heard::Nothing => Some("line.web_no_answer"),
+        };
+        return;
+    }
     let was_turn = matches!(line.wait, Some(Wait::Turn { .. }));
     let next = match &heard {
         Heard::Said(v) => read(v, now),
@@ -248,7 +295,7 @@ fn hear(state: &mut EngineState, heard: Heard, now: Instant) {
             line.wait = was_turn.then_some(Wait::Out(Why::Missed));
             return;
         }
-        Heard::Nothing => None,
+        Heard::Refused(_) | Heard::Nothing => None,
     };
     let Some((wait, again)) = next else {
         line.next_ask = Some(now + REQUEST);
@@ -278,7 +325,7 @@ fn act(state: &mut EngineState, ask: Ask) {
             line.ticket.clear();
             line.wait = Some(Wait::Out(Why::Left));
         }
-        Ask::Chat => state.gui_state.go(GuiPage::Chat, crate::gui::How::From),
+        Ask::LetMeIn => let_me_in(state),
         // The place is theirs meanwhile: in, as soon as there is a connection.
         Ask::GoIn if !state.gui_state.chat.ws_identified => state.gui_state.world_people.line.asked = Some(Ask::GoIn),
         Ask::GoIn | Ask::Join => {

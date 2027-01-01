@@ -351,7 +351,7 @@ async function main(argv, cases = CASES) {
   const standin = fs.readFileSync(opt('--standin', path.join(release, 'humanity_first.dll')));
   const at = standin.indexOf('stand-in version: ');
   assert.ok(at > 0, 'the stand-in holds no place for its version');
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-first-'));
+  const work = fs.mkdtempSync(path.join(require('./lib/scratch.js').dir(), 'hos-first-'));
   const shots = path.resolve(opt('--shots', path.join(work, 'shots')));
   fs.mkdirSync(shots, { recursive: true });
   const script = path.join(work, 'press.ps1');

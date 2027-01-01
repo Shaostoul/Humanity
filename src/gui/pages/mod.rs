@@ -119,6 +119,9 @@ pub mod medbay;
 // Guilds retired into Organisations (orgs) on 2026-11-15: docs/design/organisations.md, "Decided".
 pub mod orgs;
 pub mod bugs;
+// Why the game stopped, with a report to send or copy: the base service's window, and over the next start's first page.
+#[cfg(feature = "native")]
+pub(crate) mod crash;
 /// "Send my log": a scrubbed copy of the app's log, sent to someone helping (2026-12-03).
 pub mod send_log;
 /// "Give something you made": a file or folder given to HumanityOS from the Donate page, with its

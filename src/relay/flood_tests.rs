@@ -920,6 +920,28 @@ fn a_busy_address_closes_its_own_oldest_and_is_never_refused() {
     assert!(mine[1..].iter().all(|o| !kicked(o)) && !kicked(&other), "and no other");
 }
 
+/// ROOM FOR MANY PEOPLE BEHIND ONE ADDRESS (2027-01-01): off as shipped. Turned on, 20 of an address's sockets may be opening before its
+/// oldest makes room, so at the edge's five a second a member there keeps the four seconds to sign in that eight leave at two a second. An
+/// owner who set a higher number keeps theirs.
+#[test]
+fn a_crowd_at_one_address_may_have_twenty_signing_in() {
+    let t = Instant::now();
+    let first_busy = |settings: &FloodSettings| {
+        let flood = Flood::default();
+        flood.set_for_test(settings.clone());
+        (0..60).position(|i| flood.open("10.5.1.1", 500, t + Duration::from_millis(i)).unwrap().busy)
+    };
+    let mut s = FloodSettings::default();
+    assert!(!s.crowd_at_one_address, "off until the owner turns it on");
+    assert_eq!(first_busy(&s), Some(8), "as shipped");
+    s.crowd_at_one_address = true;
+    assert_eq!(first_busy(&s), Some(20), "with room for a crowd");
+    s.opening_per_address = 40;
+    assert_eq!(first_busy(&s), Some(40), "the owner's own higher number");
+    let (fast, usual) = (f64::from(CROWD_OPENING) / (crate::relay::ip_limit::CROWD_SOCKETS.per_minute / 60.0), 8.0 / (crate::relay::ip_limit::Class::Socket.allowance().per_minute / 60.0));
+    assert!(fast >= usual, "a member at the address has {fast} s to sign in against a neighbour who opens sockets without a stop, and {usual} s without the switch");
+}
+
 /// The proving pool's two per address at once work the same way as the opening limit (third round,
 /// finding 1): past them the address's own oldest in the pool makes room, never another address's
 /// place and never a refusal; and there is no limit a minute on starting in the pool (it refused a

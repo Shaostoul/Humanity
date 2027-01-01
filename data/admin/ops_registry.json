@@ -440,10 +440,10 @@
     },
     {
       "name": "Tune the connection limits",
-      "what": "Sets what the server goes by when it works out how many people it has room for (how much memory one of them takes, and how much stays free), how many messages wait for a connection that has fallen behind before it skips ahead (default 256), and how many seconds a player keeps their place in the game after their connection drops (default 90).",
+      "what": "Sets what the server goes by when it works out how many people it has room for (how much memory one of them takes, and how much stays free), how many messages wait for a connection that has fallen behind before it skips ahead (default 256), how many seconds a player keeps their place in the game after their connection drops (default 90), and when a quiet connection is asked whether somebody is still there and closed without an answer (default 60 seconds each).",
       "where": "config-file",
       "audience": "owner",
-      "how": "Set memory_a_person_mb, memory_kept_free_mb, waiting_messages, waiting_mb and reconnect_grace_secs in data/server-config.json, then restart the relay: the file is read once, when it starts (src/relay/relay.rs). To fix the most connections yourself, use Server Settings > Security, For experts: it holds at once."
+      "how": "Set memory_a_person_mb, memory_kept_free_mb, waiting_messages, waiting_mb, reconnect_grace_secs, quiet_ask_secs and quiet_answer_secs in data/server-config.json, then restart the relay: the file is read once, when it starts (src/relay/relay.rs). To fix the most connections yourself, use Server Settings > Security, For experts: it holds at once."
     },
     {
       "name": "Configure the donations/funding panel",
