@@ -209,7 +209,18 @@ cross from eyelet to eyelet; `work_glove` is the glove without its plates. Their
 over a black rubber sole, its seams sewn in pale thread, and a grey canvas back with leather on the palm, the thumb, the fingertips and
 across the knuckles. They are tagged `work`, so they are no part of the sealed suit. Like every glove and boot they hide all the skin
 their file lists, the end of the forearm and the shin inside them too. The sneakers are MakeHuman's white running shoes (`shoes05`).
-Without a shape still: the cap, the hard hat, the lab coat and the backpack.
+Without a shape still: the lab coat and the backpack.
+
+### Hats of our own (made 2026-12-31, drawn outside the game, not seen in it yet)
+
+A cloth cap and a hard hat: `scripts/gen-hats.js`, shapes in `scripts/lib/hat-shape.js`, rows in `data/characters/hats.ron`. Both stand off a
+smooth dome, a fit of twelve waves through the head as it is (0.8 mm off it on average), so no ear or brow shows through. The cap has six
+panels with sewn seams, eyelets, a button, a band inside and a peak bent like a tile; the hard hat three ribs, a brim all round and the
+black band that carries it. They hang on five points of the head, so they grow with it every way.
+
+**Hair under them is pressed flat** (tag `crown`, `hair::Crown`): the hat's own points say how low its edge comes at each turn, and over that
+edge hair lies at most `hat_mm` (`hair.ron`) off the head, without its curl; past it, it is free again. That goes for hair of ours, for
+MakeHuman's ready-made styles and for people far off. The two fedoras have no such tag: hair goes through them as before.
 
 ### Swimwear (written 2026-12-31; not seen in the game yet)
 

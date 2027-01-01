@@ -197,7 +197,8 @@ fn the_shared_clothes_stand_where_a_near_persons_do() {
     let mut lib = library();
     // (Cloth that swings hangs on joints of its own, for near people only.)
     lib.look.as_mut().unwrap().cloth.on = false;
-    let lib = lib;
+    // (Nor is the cloth of somebody far off made smooth.)
+    let lib = super::look_tests::with_the_points_as_made(lib);
     let look = lib.look.as_ref().unwrap();
     let (mut done, mut wrong) = (BTreeSet::new(), Vec::new());
     for (bi, worn) in outfits(&lib) {
@@ -348,7 +349,7 @@ fn every_far_hair_fits_its_room() {
     let b = lib.bodies.iter().find(|b| b.base.is_some()).unwrap();
     for (g, gar) in look.garments.iter().enumerate().filter(|(_, g)| g.def.kind == GarmentKind::Hair) {
         let room = wardrobe::shared_hair_size(b, look, gar);
-        let made = wardrobe::shared_hair(b, b.base.as_ref().unwrap(), look, &lib.humanoid, g, &Default::default()).expect("every style is made for everybody");
+        let made = wardrobe::shared_hair(b, b.base.as_ref().unwrap(), look, &lib.humanoid, g, &Default::default(), None).expect("every style is made for everybody");
         let takes = (made.made.vertices.len(), made.hair.len() + made.scalp.len() + made.skin.len());
         println!("{}: {takes:?} of {room:?}", gar.def.id);
         assert!(takes.0 <= room.0 && takes.1 <= room.1, "{} takes {takes:?} points and indices, the room is {room:?}", gar.def.id);

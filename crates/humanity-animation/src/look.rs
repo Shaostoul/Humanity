@@ -179,7 +179,7 @@ struct GarmentsFile {
 /// them, the second cuts of `cuts.ron`, in the library's order. `text`: a file of data/characters, read.
 pub fn read_garment_defs(text: &dyn Fn(&str) -> Result<String, String>, cuts: &crate::cuts::Cuts) -> Result<Vec<GarmentDef>, String> {
     let mut all = crate::parse_ron::<GarmentsFile>(&text("garments.ron")?, "data/characters/garments.ron")?.garments;
-    for own in ["helmets.ron", "gloves_boots.ron", "swimwear.ron"] {
+    for own in ["helmets.ron", "gloves_boots.ron", "hats.ron", "swimwear.ron"] {
         all.extend(crate::parse_ron::<GarmentsFile>(&text(own)?, &format!("data/characters/{own}"))?.garments);
     }
     for c in &cuts.as_made {
@@ -688,6 +688,11 @@ impl Garment {
         self.def.kind != GarmentKind::Suit && self.def.tags.iter().any(|t| t == "suit")
     }
 
+    /// Is it a hat whose crown the hair goes under (`hair::Crown`)?
+    pub fn has_crown(&self) -> bool {
+        self.def.tags.iter().any(|t| t == "crown")
+    }
+
     /// Does it lie on the skin itself, a blend of the same points the skin is drawn from (swimwear): then its own file says which skin
     /// it hides, and the skin beside it stays bare skin, as fine as anywhere.
     pub fn skin_tight(&self) -> bool {
@@ -963,6 +968,10 @@ const COVER_REACH_M: f32 = 0.03;
 /// a centimetre more showed no less, and let more of it through the clothes in a stride and a seat).
 const OPENING_M: f32 = 0.04;
 
+/// So many times as far inside a shirt worn with no trousers: its whole lower hem is open, and with no more than that kept one looked up
+/// it and out at the neck, 13 to 63 square centimetres (2026-12-31; trousers close it, whose waistband lies inside it).
+const NO_TROUSERS: f32 = 3.0;
+
 /// How deep they lie under the cloth there: at the opening, and how much deeper at the end of `OPENING_M`.
 /// Cloth and skin bend differently in a pose, and more so farther in.
 const UNDER_CLOTH_M: (f32, f32) = (0.003, 0.012);
@@ -1024,9 +1033,9 @@ impl Cloth {
     }
 }
 
-/// The openings of the worn clothes: points along their edges and the piece each is on, in a grid of `OPENING_M`.
-#[derive(Default)]
-struct Openings(std::collections::HashMap<(i32, i32, i32), Vec<(Vec3, u32)>>);
+/// The openings of the worn clothes: points along their edges and the piece each is on, in a grid of `OPENING_M`; and how many times
+/// `OPENING_M` counts as inside one (`NO_TROUSERS`).
+struct Openings(std::collections::HashMap<(i32, i32, i32), Vec<(Vec3, u32)>>, f32);
 
 impl Openings {
     fn cell(p: Vec3) -> (i32, i32, i32) {
@@ -1042,9 +1051,10 @@ impl Openings {
     fn near(&self, p: Vec3, of: Option<u32>) -> Option<f32> {
         let (cx, cy, cz) = Self::cell(p);
         let mut d = f32::MAX;
-        for dx in -1..=1 {
-            for dy in -1..=1 {
-                for dz in -1..=1 {
+        let r = self.1.ceil() as i32;
+        for dx in -r..=r {
+            for dy in -r..=r {
+                for dz in -r..=r {
                     for (o, piece) in self.0.get(&(cx + dx, cy + dy, cz + dz)).into_iter().flatten() {
                         if of.is_none_or(|q| q == *piece) {
                             d = d.min(o.distance_squared(p));
@@ -1053,7 +1063,7 @@ impl Openings {
                 }
             }
         }
-        let share = d.sqrt() / OPENING_M;
+        let share = d.sqrt() / (OPENING_M * self.1);
         (share < 1.0).then_some(share)
     }
 
@@ -1438,7 +1448,9 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     let mut shoes: Vec<Cloth> = Vec::new();
     // `cloths[..clothes]` is what may lie over a shoe.
     let mut clothes = 0usize;
-    let mut openings = Openings::default();
+    let worn = || inputs.garments.iter().filter_map(|&g| look.garments.get(g)).filter(|g| g.def.kind == GarmentKind::Clothes);
+    let top_alone = worn().any(|g| g.def.id.ends_with(TOP)) && !worn().any(|g| g.def.covers.iter().any(|r| r == "hips"));
+    let mut openings = Openings(Default::default(), if top_alone { NO_TROUSERS } else { 1.0 });
     let mut edges: Vec<(Vec3, Vec3, u32)> = Vec::new();
     let skin_tris = skin_triangles(body, base);
     let mut skin_n: Vec<Vec3> = Vec::new();
@@ -1742,6 +1754,16 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             }
             model.primitives.push(SkinnedPrimitiveData { material: body.def.regions[region].material.clone(), vertices, indices, morphs: Vec::new() });
             parts.push(Part::Region(region));
+        }
+    }
+
+    // (Ready-made hair is pressed flat under a hat here; what we grow goes flat as it grows.)
+    let ready = |g: usize| look.garments.get(g).is_some_and(|x| x.def.kind == GarmentKind::Hair && x.grown.is_none());
+    if inputs.garments.iter().any(|&g| ready(g)) {
+        if let Some((crown, head, most)) = crown_on(look, skeleton.joint_by_role(humanoid, "head").map(|j| skeleton.rest_position(j)), inputs.garments, &placed, (&skin_at, &skin_tris)) {
+            for (pts, _) in placed.iter_mut().zip(inputs.garments).filter(|(_, &g)| ready(g)) {
+                pts.iter_mut().for_each(|p| *p = crown.press(Vec3::from(*p), &head, most).to_array());
+            }
         }
     }
 
@@ -2114,6 +2136,19 @@ pub const HAIRED_M: f32 = 0.003;
 /// on the base body): the ends of long hair stay on the shoulders when the head turns.
 const HAIR_LEAVES_M: (f32, f32) = (0.02, 0.16);
 
+/// The crown of the hat among what somebody wears, the skin of their head, and how far off it hair may lie under the hat. `joint` is the
+/// head's, `placed` each garment's points on them, `skin` their skin's points and triangles.
+pub(crate) fn crown_on(look: &LookLibrary, joint: Option<Vec3>, garments: &[usize], placed: &[Vec<[f32; 3]>], skin: (&[Vec3], &[[u32; 3]])) -> Option<(crate::hair::Crown, crate::hair::Under, f32)> {
+    let (_, pts) = garments.iter().zip(placed).find(|(&g, _)| look.garments.get(g).is_some_and(Garment::has_crown))?;
+    let about: Vec<u8> = ["scalp", "head"].iter().filter_map(|r| look.shared.region(r)).collect();
+    let out = outward(skin.0, skin.1);
+    let on_head = |v: &usize| look.shared.regions.get(*v).is_some_and(|r| about.contains(r)) && out[*v] != Vec3::ZERO;
+    let head = crate::hair::Under::new((0..skin.0.len()).filter(on_head).map(|v| (skin.0[v], out[v].normalize_or_zero())).collect());
+    let scale = (joint?.y / look.layers.head_m).max(0.1);
+    let pts: Vec<Vec3> = pts.iter().map(|&p| Vec3::from(p)).collect();
+    Some((crate::hair::Crown::new(&pts, &head, scale)?, head, look.hair.lies.hat_mm * 0.001 * scale))
+}
+
 /// Grow a hair style on this person (`crate::hair`) over their skin and what they wear, with the joints that move
 /// each point of it: the head, and the chest lower down. `far`: as it is drawn from far off, over clothes it does not know.
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
@@ -2152,7 +2187,8 @@ fn grow_hair(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton, we
     }
     under.retain(|(p, _)| p.y > head.y - 0.9 * scale);
     let lies_on: Vec<Vec3> = under.iter().map(|(p, _)| *p).collect();
-    let who = crate::hair::Wearer { raw: &look.shared.raw, at: shaped, scalp: &scalp, under: &crate::hair::Under::new(under), head, scale };
+    let crown = crown_on(look, Some(head), garments, placed, (skin_at, skin_tris)).map(|x| x.0);
+    let who = crate::hair::Wearer { raw: &look.shared.raw, at: shaped, scalp: &scalp, under: &crate::hair::Under::new(under), crown: crown.as_ref(), head, scale };
     let hair = crate::hair::grow(&look.hair, &look.hair.styles[style], &hair_recipe::HairValues::of(detail), &who, far);
     let moves = move |p: Vec3| {
         let t = ((head.y - HAIR_LEAVES_M.0 * scale - p.y) / (HAIR_LEAVES_M.1 * scale)).clamp(0.0, 1.0);

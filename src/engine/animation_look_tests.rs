@@ -31,7 +31,7 @@ fn garments(lib: &CharacterLibrary, ids: &[&str]) -> Vec<usize> {
 }
 
 /// Without the finer body (`humanity_animation::finer`): for a test that finds each point by its number in MakeHuman's body.
-fn with_the_points_as_made(mut lib: CharacterLibrary) -> CharacterLibrary {
+pub(super) fn with_the_points_as_made(mut lib: CharacterLibrary) -> CharacterLibrary {
     let finer = &mut lib.look.as_mut().expect("the look reads").finer;
     finer.passes = 0;
     finer.cloth = humanity_animation::finer::ClothDef { evened: 0, most_points: 0, ..finer.cloth };
@@ -466,7 +466,8 @@ fn suit_points(look: &humanity_animation::LookLibrary, m: &PersonMesh) -> std::c
 /// Seen red 2026-12-25 with the pulling left out: "female: the usual fit stands off over 5 mm at 0 of 5109 points".
 #[test]
 fn the_suit_stands_off_with_its_slider_and_stays_tight_under_clothes() {
-    let lib = read_library(&repo_data()).unwrap();
+    // (A point is told by its place in the picture, which one a finer suit adds may share with another.)
+    let lib = with_the_points_as_made(read_library(&repo_data()).unwrap());
     let look = lib.look.as_ref().expect("the look reads");
     let fit = |v: f32| std::collections::BTreeMap::from([(look.layers.fit.id.clone(), v)]);
     for (choice, outfit) in [("female", "female_casualsuit01"), ("male", "male_casualsuit04")] {
@@ -2299,7 +2300,7 @@ fn an_outfit_is_drawn_as_top_and_legs() {
     let lib = read_library(&repo_data()).unwrap();
     let look = lib.look.as_ref().unwrap();
     let mut split = 0;
-    for gar in look.garments.iter().filter(|g| g.def.legs.is_some() && g.grown.is_none()) {
+    for gar in look.garments.iter().filter(|g| g.def.legs.is_some() && g.grown.is_none() && g.half_of.is_none()) {
         let d = &gar.data;
         let sets = |r: std::ops::Range<usize>| d.indices[r].iter().map(|&k| d.drawn[k as usize].0).collect::<std::collections::BTreeSet<u32>>();
         let (top, legs) = (sets(0..d.legs_from), sets(d.legs_from..d.indices.len()));

@@ -390,7 +390,7 @@
                     outfit: {
                         // (What stands twice is worn twice as often. Their colours: dyes.ron.)
                         "chest": ["mh_female_casualsuit01", "mh_female_casualsuit02", "mh_female_elegantsuit01", "mh_female_elegantsuit01", "mh_female_sportsuit01", "mh_male_casualsuit03", "mh_male_casualsuit05", "mh_male_worksuit01"],
-                        "head": ["none", "none", "none", "none", "none", "none", "none", "mh_fedora01", "mh_fedora_cocked"],
+                        "head": ["none", "none", "none", "none", "none", "none", "none", "mh_fedora01", "mh_fedora_cocked", "cap", "cap"],
                         "feet": ["mh_shoes01", "mh_shoes02", "mh_shoes04", "sneakers"],
                     },
                 ),
@@ -402,7 +402,7 @@
                     hatless: ["bob01", "bob02", "hair_afro", "hair_ringlets", "hair_short_coils"],
                     outfit: {
                         "chest": ["mh_male_casualsuit01", "mh_male_casualsuit02", "mh_male_casualsuit03", "mh_male_casualsuit04", "mh_male_casualsuit05", "mh_male_casualsuit06", "mh_male_elegantsuit01", "mh_male_worksuit01"],
-                        "head": ["none", "none", "none", "none", "none", "none", "mh_fedora01", "mh_fedora_cocked"],
+                        "head": ["none", "none", "none", "none", "none", "none", "mh_fedora01", "mh_fedora_cocked", "cap", "cap"],
                         "feet": ["mh_shoes01", "mh_shoes03", "sneakers", "mh_shoes06"],
                     },
                 ),

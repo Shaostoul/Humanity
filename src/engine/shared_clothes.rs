@@ -46,14 +46,15 @@ pub(crate) struct Dressed {
 /// An outfit as it comes from its thread, with every garment in it.
 type Sewn = (Outfit, Vec<(usize, SharedGarment)>);
 
-/// A style of hair as somebody wears it: the garment, and their six hair sliders in quarters (nobody sees less from afar).
+/// A style of hair as somebody wears it: the garment, their six hair sliders in quarters (nobody sees less from afar), and the hat
+/// with a crown it goes under.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub(crate) struct HairKey(usize, [i8; 6]);
+pub(crate) struct HairKey(usize, [i8; 6], Option<usize>);
 
 impl HairKey {
-    fn new(lib: &CharacterLibrary, g: usize, detail: &BTreeMap<String, f32>) -> Self {
+    fn new(lib: &CharacterLibrary, g: usize, detail: &BTreeMap<String, f32>, hat: Option<usize>) -> Self {
         let grown = lib.look.as_ref().and_then(|l| l.garments.get(g)).is_some_and(|x| x.grown.is_some());
-        HairKey(g, hair_recipe::SLIDERS.map(|(id, _, _)| if grown { (detail.get(id).copied().unwrap_or(0.0).clamp(-1.0, 1.0) * 4.0).round() as i8 } else { 0 }))
+        HairKey(g, hair_recipe::SLIDERS.map(|(id, _, _)| if grown { (detail.get(id).copied().unwrap_or(0.0).clamp(-1.0, 1.0) * 4.0).round() as i8 } else { 0 }), hat)
     }
 
     fn detail(&self) -> BTreeMap<String, f32> {
@@ -173,7 +174,8 @@ impl Wardrobe {
             return None;
         }
         let g = worn.iter().copied().find(|g| of(g).is_some_and(|x| x.def.kind == humanity_animation::GarmentKind::Hair))?;
-        let key = HairKey::new(lib, g, detail);
+        let hat = worn.iter().copied().find(|g| of(g).is_some_and(|x| x.has_crown()));
+        let key = HairKey::new(lib, g, detail, hat);
         if let Some(have) = self.bodies.get(&body).and_then(|b| b.hairs.get(&key)) {
             return have.map(|h| (g, h));
         }
@@ -286,7 +288,7 @@ impl Wardrobe {
 /// Grow the hair of this key on a body.
 fn grow(lib: &CharacterLibrary, body: usize, key: HairKey) -> Option<SharedHair> {
     let b = &lib.bodies[body];
-    wardrobe::shared_hair(b, b.base.as_ref()?, lib.look.as_ref()?, &lib.humanoid, key.0, &key.detail())
+    wardrobe::shared_hair(b, b.base.as_ref()?, lib.look.as_ref()?, &lib.humanoid, key.0, &key.detail(), key.2)
 }
 
 /// Put hair on the graphics card. None when it does not fit.

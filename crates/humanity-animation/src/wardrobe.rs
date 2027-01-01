@@ -123,14 +123,16 @@ pub fn shared_hair_size(body: &LoadedBody, look: &LookLibrary, gar: &Garment) ->
     (own.0 + scalp.0, own.1 + scalp.1)
 }
 
-/// Grow or place the hair `g` on a body as made, with these slider values, as it is drawn from far off.
-pub fn shared_hair(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: &HumanoidDef, g: usize, detail: &BTreeMap<String, f32>) -> Option<SharedHair> {
+/// Grow or place the hair `g` on a body as made, with these slider values and under this hat, as it is drawn from far off.
+pub fn shared_hair(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: &HumanoidDef, g: usize, detail: &BTreeMap<String, f32>, hat: Option<usize>) -> Option<SharedHair> {
     let gar = look.garments.get(g).filter(|x| x.def.kind == GarmentKind::Hair)?;
     let mut out = SharedHair::default();
+    let skin: Vec<Vec3> = base.positions.iter().map(|&p| Vec3::from(p)).collect();
+    let hats: Vec<usize> = hat.into_iter().filter(|&h| look.garments.get(h).is_some_and(Garment::has_crown)).collect();
+    let placed: Vec<Vec<[f32; 3]>> = hats.iter().map(|&h| look.garments[h].data.place(&base.positions)).collect();
     if let Some(style) = gar.grown {
-        let skin: Vec<Vec3> = base.positions.iter().map(|&p| Vec3::from(p)).collect();
         let hidden = vec![false; skin.len()];
-        let (hair, moves, _, _) = grow_hair(look, humanoid, &body.skeleton, (detail, &[]), style, (&skin, &skin, &skin_triangles(body, base)), &hidden, &[], &[], Some(&look.hair.far));
+        let (hair, moves, _, _) = grow_hair(look, humanoid, &body.skeleton, (detail, &hats), style, (&skin, &skin, &skin_triangles(body, base)), &hidden, &placed, &[], Some(&look.hair.far));
         out.made.vertices = hair.points.iter().map(|p| {
             let (joints, weights) = moves(p.at);
             SkinnedVertex { position: p.at.to_array(), normal: p.out.to_array(), uv: p.uv, joints, weights }
@@ -141,6 +143,10 @@ pub fn shared_hair(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, human
         // (Its two sides share their points, as grown hair's do: from afar nobody sees that the inside is lit as the outside is, and a
         // point carries fifteen shapes of the body.)
         out.made = sewn_for_all(body, base, humanoid, gar, &[false]);
+        let joint = body.skeleton.joint_by_role(humanoid, "head").map(|j| body.skeleton.rest_position(j));
+        if let Some((crown, head, most)) = super::crown_on(look, joint, &hats, &placed, (&skin, &skin_triangles(body, base))) {
+            out.made.vertices.iter_mut().for_each(|v| v.position = crown.press(Vec3::from(v.position), &head, most).to_array());
+        }
         out.hair = gar.data.indices.chunks_exact(3).flat_map(|t| [t[0], t[1], t[2], t[0], t[2], t[1]]).collect();
     }
     if let Some((painted, _)) = painted_hair(body) {

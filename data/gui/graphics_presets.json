@@ -203,7 +203,7 @@
         "near_shade": "off",
         "single_hairs": "off",
 
-        "skin_smoothness": 0.5,
+        "skin_smoothness": 0.0,
         "screens_light": false,
         "surface_relief": "off",
         "leaf_light": "simplified",
