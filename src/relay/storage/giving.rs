@@ -15,15 +15,14 @@ pub fn shipped() -> (Vec<Step>, Vec<Wish>) {
     struct Steps { steps: Vec<Step> }
     #[derive(serde::Deserialize)]
     struct Wishes { wishes: Vec<Wish> }
-    fn read<T: serde::de::DeserializeOwned>(file: &str, built_in: &str) -> T {
-        let path = humanity_core::storage::data_dir().join("donate").join(file);
-        std::fs::read_to_string(path)
-            .ok()
-            .and_then(|text| serde_json::from_str(&text).ok())
-            .unwrap_or_else(|| serde_json::from_str(built_in).expect("the built-in list parses (humanity_protocol::giving's tests)"))
+    // In English, as it is written: each app shows its person their own language.
+    fn read<T: serde::de::DeserializeOwned>(rel: &str) -> T {
+        let path = humanity_core::storage::data_dir().join(rel);
+        humanity_core::embedded_data::load_kept_file_or_embedded(&path, rel, |bytes| serde_json::from_slice(bytes).map_err(|e| e.to_string()))
+            .expect("the built-in list parses (humanity_protocol::giving's tests)")
     }
-    let steps: Steps = read("steps.json", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/donate/steps.json")));
-    let wishes: Wishes = read("wishlist.json", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/donate/wishlist.json")));
+    let steps: Steps = read("donate/steps.json");
+    let wishes: Wishes = read("donate/wishlist.json");
     (steps.steps, wishes.wishes)
 }
 

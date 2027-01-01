@@ -81,6 +81,9 @@ pub const UPDATER_MIRRORS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_
 /// src/updater/choices.rs).
 #[cfg(feature = "native")]
 pub const UPDATER_LARGE_DOWNLOAD_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/updater/large_download.json"));
+/// What giving goes to, as the Donate page and the server ship it (src/relay/storage/giving.rs).
+pub const DONATE_STEPS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/donate/steps.json"));
+pub const DONATE_WISHLIST_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/donate/wishlist.json"));
 /// 20,000 real minor-planet orbits from the Minor Planet Center's MPCORB
 /// (scripts/build-belts.js; its terms: docs/reference/findings/2026-10-21-mpc-orbit-data.md).
 #[cfg(feature = "native")]
@@ -700,6 +703,8 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "updater/mirrors.json" => Some(UPDATER_MIRRORS_JSON),
         #[cfg(feature = "native")]
         "updater/large_download.json" => Some(UPDATER_LARGE_DOWNLOAD_JSON),
+        "donate/steps.json" => Some(DONATE_STEPS_JSON),
+        "donate/wishlist.json" => Some(DONATE_WISHLIST_JSON),
         #[cfg(feature = "native")]
         "maps/layers.ron" => Some(MAPS_LAYERS_RON),
         #[cfg(feature = "native")]

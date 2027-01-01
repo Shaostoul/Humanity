@@ -97,7 +97,8 @@ fn a_wish_is_added_in_a_minute() {
 fn taking_out_asks_first() {
     let mut s = owner();
     s.governance.giving.take(&json!({ "steps": [], "wishes": [{ "id": "vr", "name": "A VR headset", "kind": "want" }] }));
-    assert!(find_text_in_shapes(&frame(&mut s, "owner", Some(t("giving_admin.change"))), t("giving_admin.take_out")).is_none(), "no row has a red button of its own");
+    assert!(find_text_in_shapes(&frame(&mut s, "owner", None), t("giving_admin.take_out")).is_none(), "no row has a red button of its own");
+    frame(&mut s, "owner", Some(t("giving_admin.change")));
     frame(&mut s, "owner", Some(t("giving_admin.take_out")));
     assert!(asked(&mut s).is_empty(), "nothing is sent before the yes");
     frame(&mut s, "owner", Some(t("giving_admin.take_out_yes")));

@@ -242,7 +242,7 @@ mod tests {
         assert!(v["wishes"].is_null(), "the wishlist is still the shipped one");
         let v = act(&st, "owner_key", "giving.line", json!({ "step": step, "id": "a-test-server", "what": "A test server", "usd": "25", "every": "month", "as_of": "2027-03" })).await.unwrap();
         assert!(lines(&v).contains(&("a-test-server".into(), "25".into())), "{:?}", lines(&v));
-        let said = act(&st, "owner_key", "giving.line", json!({ "step": step, "what": "Another", "usd": "20", "every": "month", "as_of": "last month" })).await.unwrap_err();
+        let said = act(&st, "owner_key", "giving.line", json!({ "step": step, "what": "Another", "usd": "20", "every": "month", "as_of": "January" })).await.unwrap_err();
         assert!(said.contains("2027-01"), "{said}");
         let v = act(&st, "owner_key", "giving.step", json!({ "id": step, "name": "What it costs", "brings": "It all keeps running." })).await.unwrap();
         assert_eq!((v["steps"][0]["name"].as_str(), lines(&v).len()), (Some("What it costs"), before.len() + 1), "its lines stay");
