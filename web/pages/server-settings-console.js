@@ -483,7 +483,7 @@
   }
 
   /**
-   * Suggested first peers, read from data/federation/seed_servers.json. The
+   * Suggested first peers, read from data/admin/servers.json (`as_first_peer`). The
    * list is DATA, and nothing here joins itself: each entry is a button. A
    * seed list that auto-peered would quietly make whoever ships it the root
    * of the network. A suggestion already in the peer table, or this server itself, is hidden.
@@ -493,8 +493,8 @@
     if (!box) return;
     let data = null;
     try {
-      const res = await fetch('/data/federation/seed_servers.json', { cache: 'no-cache' });
-      if (res.ok) data = await i18n.texts('federation/seed_servers.json', await res.json());
+      const res = await fetch('/data/admin/servers.json', { cache: 'no-cache' });
+      if (res.ok) data = await i18n.texts('admin/servers.json', await res.json());
     } catch (e) { /* handled below */ }
     box.textContent = '';
     if (!data || !Array.isArray(data.servers)) {
@@ -503,7 +503,10 @@
     }
     const have = new Set((existing || []).map(function (s) { return String(s.url || '').replace(/\/+$/, ''); }));
     have.add(location.origin);
-    const rows = data.servers.filter(function (s) { return !have.has(String(s.url || '').replace(/\/+$/, '')); });
+    const rows = data.servers
+      .filter(function (s) { return s.as_first_peer; })
+      .map(function (s) { return { name: s.name, url: 'https://' + s.name, operator: s.run_by, description: s.as_first_peer }; })
+      .filter(function (s) { return !have.has(s.url); });
     if (!rows.length) {
       box.appendChild(small(t('server_admin_page.suggested_all')));
       return;

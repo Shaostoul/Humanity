@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3058 Rust files (1,292,752 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,584 lines) under `web/`.
+3058 Rust files (1,292,752 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,587 lines) under `web/`.
 
 ## Folders
 
@@ -2992,7 +2992,7 @@
 - `roadmap-path.js` (409): The Roadmap as a path to fly along (2026-12-25, docs/design/roadmap-flight.md): every item is a world, alive Main items: createPath.
 - `server-settings-app.js` (177): HumanityOS Server settings (the website's page, named Admin until 2026-12-11): the sign-in, and what Main items: el, when, fetchStats, gate, offerClaim, renderHealth, renderActivity, renderList (+3 more).
 - `server-settings-books.js` (594): server-settings-books.js: Server settings > The server's books (docs/design/money-page.md, 2026-12-22): Main items: el, watched, names, incomeKinds, start.
-- `server-settings-console.js` (984): The Server settings page's console on the server's action registry (2026-10-22; Main items: el, btn, box, askFirst, small, status, run, kindWords (+34 more).
+- `server-settings-console.js` (987): The Server settings page's console on the server's action registry (2026-10-22; Main items: el, btn, box, askFirst, small, status, run, kindWords (+34 more).
 - `settings-account.js` (228): settings-account.js: Settings > Account on the website (2026-12-21, GitHub #87, #88 and #90; Main items: answerWords, createAccountSection, pageIdentity, pageSession, forgetOldAccount, replaceAccount.
 - `settings-app.js` (2542): The web Settings page's script (pages/settings.html): preferences, accessibility, keybinds, devices, notifications, wallet, Vault and backup. Main items: settingsIdentity, loadPrefs, saveEli5Pref, savePref, applyPrefs, showTextSize, saveTextSize, showSection (+123 more).
 - `settings-find.js` (121): Settings > "Find a setting" (2026-12-24), as the app's (src/gui/pages/settings/find.rs): a word typed over Main items: read, rank, found, mark, draw.

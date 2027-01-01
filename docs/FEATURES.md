@@ -2961,6 +2961,14 @@ colorblind filters, 2026-12-23, BUG-722). The text size is `web/shared/settings.
 
 ## Server and Infrastructure
 
+### One list of all our servers, and `just servers` (2027-01-01)
+Every server we run is one entry in `data/admin/servers.json`; the deploy, the release copies, the check from outside every
+15 minutes, `just brief` and the setup of a new server all read it. `just servers` shows all of them in one table within seconds
+(up, people in, version, disk, memory, certificate, names, last backup, what the domains are paid until) and says what is wrong.
+`just add-server <name>` sets up a new one from its entry. What is private stands in a file outside the repository.
+- Scripts: `scripts/servers.js`, `scripts/lib/servers.js`, `scripts/lib/servers-look.js`, `scripts/deploy-plan.js`, `scripts/check-servers-up.js`
+- Docs: `docs/ai/release.md` ("Our servers: one list"); Test: `scripts/tests/servers.test.js`
+
 ### Licences: which licence covers what (2026-11-14)
 Plan B of the licence findings: the code is AGPL-3.0-or-later (root `LICENSE`, every `Cargo.toml`), the Library
 and docs CC BY-SA 4.0 (`docs/LICENSE`, `data/library/LICENSE`), the data and the Humanity Accord CC0
@@ -3013,10 +3021,10 @@ works in the Pi's browser, the desktop app's 3D world has no Pi build).
 `HUMANITY_SSH_KEYS` names a file of keys, which it adds (never replacing or removing a key); and it
 turns password login off only once root has a key, so it cannot lock anyone out. Until then it
 defaulted to united-humanity.us and installed the project operator's keys as root's only keys on
-every machine. The project's own servers keep their settings in the repo (all but the certificate
-mail address, a personal address set on each server by hand) and copy them to `node.env` on a rebuild.
+every machine. The project's own servers are listed in `data/admin/servers.json`, and `just add-server`
+writes their `node.env` from there (the certificate's mail address comes from a private file outside the repo).
 - Script: `scripts/provision-vps.sh` (the identity checks; section 5); template `scripts/node.env.example`
-- The project's servers: `ops/vps/node.env.united-humanity.us`, `ops/vps/node.env.public.guide`
+- The project's servers: `data/admin/servers.json`, `scripts/servers.js`, `scripts/lib/servers.js`
 - Docs: `docs/admin/SELF-HOSTING.md` ("What provision-vps.sh does with SSH, and with your identity"), `docs/INCIDENT-PLAYBOOK.md` (the recovery sequence)
 - Test: `scripts/tests/provision-identity.test.js`
 

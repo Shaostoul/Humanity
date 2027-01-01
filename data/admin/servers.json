@@ -1,0 +1,36 @@
+{
+  "_comment": "EVERY SERVER WE RUN, one entry each (operator, 2027-01-01: \"we'll likely need more domains and more VPS ... and more everything else\"). Everything that needs to know them reads this file: the deploy and the release copies (.github/workflows), the check from outside every 15 minutes (uptime.yml), `just servers`, `just brief`, the setup of a new server (`just add-server <name>`: its node.env, so its web server, its certificate and its call port), Server Settings, All servers, and the suggestions for a new server's first peers. TO ADD A SERVER: one entry here, its names pointed to it in DNS, then `just add-server <name>`. THE FIELDS. name: the domain it answers at, which is also how it is reached over ssh. run_by: who looks after it. does: what it is for, one sentence. updates: \"main\" (the deploy brings it every push to main) or \"releases\" (it fetches each release itself, every hour). ssh: a short name for it in the operator's own ssh settings, for when its domain does not resolve; without one it is root@<name>. domains: each domain we pay for that leads to it: where its DNS records are kept, and the names that must point to this server (\"\" is the domain itself). call_port: its relay passes calls on, so that port is open. calls_over_443: the name calls can use on port 443, which goes on its certificate. keeps_releases: it holds a copy of every release's files. announces: the post about a release comes from it. host: whom the machine is rented from. size: what it has. as_first_peer: shown to whoever sets up a server of their own, under Federation, as a suggestion; nothing connects by itself. NOT HERE, because this repository is public: what a server costs, when it is paid for next, the account it is paid from, and the mail address on its certificate. Those stand in servers-private.json in the HumanityBackups folder of the operator's home folder (`just servers` says what is missing there).",
+  "servers": [
+    {
+      "name": "united-humanity.us",
+      "run_by": "Shaostoul",
+      "does": "The main server: the website, the shared world, the chat, and a copy of every release.",
+      "updates": "main",
+      "ssh": "humanity-vps",
+      "domains": [
+        { "domain": "united-humanity.us", "dns": "Namecheap", "names": ["", "www", "chat", "turn", "git"] }
+      ],
+      "call_port": true,
+      "calls_over_443": "turn.united-humanity.us",
+      "keeps_releases": true,
+      "announces": true,
+      "host": "Namecheap",
+      "size": { "cores": 4, "memory_gb": 6, "disk_gb": 118 },
+      "as_first_peer": "The project's own server, and the largest. Most existing members are here, so peering with it is the shortest route to reaching people."
+    },
+    {
+      "name": "public.guide",
+      "run_by": "Shaostoul",
+      "does": "The second server: the same website and chat at another host, so that one host's trouble never takes everything down.",
+      "updates": "releases",
+      "ssh": "humanity-vps2",
+      "domains": [
+        { "domain": "public.guide", "dns": "DreamHost", "names": ["", "www", "chat"] }
+      ],
+      "call_port": true,
+      "host": "DreamHost",
+      "size": { "cores": 2, "memory_gb": 4, "disk_gb": 74 },
+      "as_first_peer": "A second server run by the same operator. Useful mainly as a second peer while the network is small."
+    }
+  ]
+}
