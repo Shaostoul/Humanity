@@ -82,7 +82,7 @@ fn build(lib: &CharacterLibrary, bi: usize, detail: &std::collections::BTreeMap<
 
 fn build_with(lib: &CharacterLibrary, bi: usize, detail: &std::collections::BTreeMap<String, f32>, worn: &[usize], plates: &[(usize, usize)], covers: bool, soles: bool) -> PersonMesh {
     let b = &lib.bodies[bi];
-    let inputs = PersonInputs { shape: &[], detail, garments: worn, plates, covers, soles };
+    let inputs = PersonInputs { shape: &[], detail, garments: worn, plates, covers, soles, finer: Default::default() };
     let key = look_key(bi, &inputs);
     build_person(b, b.base.as_ref().expect("a MakeHuman body has its base file"), lib.look.as_ref().unwrap(), &lib.humanoid, &inputs, key)
 }
@@ -476,7 +476,7 @@ fn every_plate_fits_every_body_and_nothing_reaches_into_it() {
             for worn in [vec![look.suit.1], [vec![look.suit.1], garments(&lib, &[outfit])].concat()] {
                 for round in 0..rounds {
                     let plates: Vec<(usize, usize)> = of.iter().enumerate().filter_map(|(m, l)| Some((m, *l.get(round)?))).collect();
-                    let inputs = PersonInputs { shape: &shape, detail: &detail, garments: &worn, plates: &plates, covers: true, soles: true };
+                    let inputs = PersonInputs { shape: &shape, detail: &detail, garments: &worn, plates: &plates, covers: true, soles: true, finer: Default::default() };
                     let mesh = build_person(b, b.base.as_ref().unwrap(), look, &lib.humanoid, &inputs, 0);
                     // The plates follow the rest, mount by mount, side by side, material by material.
                     let first = mesh.parts.iter().position(|p| matches!(p, Part::Ply(..))).expect("a plate is drawn");
@@ -2117,7 +2117,7 @@ fn hair_is_told_how_much_light_reaches_it() {
         let bi = body_index(&lib, choice);
         let b = &lib.bodies[bi];
         let worn = garments(&lib, &["skinsuit", hair, "eyebrow001", "eyelashes01"]);
-        let inputs = humanity_animation::PersonInputs { shape: &[], detail: &Default::default(), garments: &worn, plates: &[], covers: true, soles: true };
+        let inputs = humanity_animation::PersonInputs { shape: &[], detail: &Default::default(), garments: &worn, plates: &[], covers: true, soles: true, finer: Default::default() };
         let base = b.base.as_ref().unwrap();
         let plain = humanity_animation::look::build_person(b, base, look, &lib.humanoid, &inputs, 1);
         let told = super::person_mesh(b, base, look, &lib.humanoid, &inputs, 1);

@@ -665,6 +665,8 @@ pub(crate) struct AnimationRuntime {
     /// The textures' A/B (showcase `garment_textures` 0): garments drawn in their mean colour, for a
     /// same-boot measure of what the textured and hair materials cost.
     pub(crate) textures_on: bool,
+    /// How smooth bare skin is (showcase `skin_smoothness`), whatever Settings says.
+    pub(crate) smooth_pin: Option<f32>,
     /// How many single hairs whoever is close gets (showcase `single_hairs`): a level's id, whatever Settings says.
     pub(crate) hairs_pin: Option<String>,
     /// Each worn garment's texture, by garment index (forgotten when the library is read again).
@@ -2666,6 +2668,7 @@ pub(crate) fn draw_people(
     let mirror_me = crate::engine::mirrors::wants_my_body(state);
     let hair_eye = super::single_hairs::Eye::of(state);
     let hair_level = state.gui_state.prefs.settings.single_hairs.clone();
+    let smoothness = state.gui_state.prefs.settings.skin_smoothness;
     let rt = &mut state.animation;
     let renderer = &mut gpu!(state).renderer;
     let lib = rt.lib.as_ref().expect("draws_bodies checked it");
@@ -2740,6 +2743,14 @@ pub(crate) fn draw_people(
             (unit, bone, joint)
         })
     });
+    // How smooth bare skin is (Settings, Graphics), in the room each person's own mesh has beside what they wear. More room than it
+    // asks for is told as what it asks for, so a hat taken off builds nobody again for that.
+    let smoothness = rt.smooth_pin.unwrap_or(smoothness);
+    let own_room = renderer.skin_own_pool_stats().map_or((u32::MAX, u32::MAX), |s| (s.class.vertices, s.class.indices));
+    let smooth = |body: usize, look: &humanity_animation::LookLibrary, garments: &[usize], plates: &[(usize, usize)]| {
+        let most = (look.finer.most_points as f32 * smoothness) as usize;
+        humanity_animation::finer::Asked { times: smoothness, room: lib.finer_room(body, garments, plates, own_room).min(most) }
+    };
     for (i, p) in people.iter().enumerate() {
         let hash = stagger(p.key);
         let bi = if rt.fallback_only {
@@ -2792,7 +2803,7 @@ pub(crate) fn draw_people(
             *away_s = 0.0;
             let garments = lib.dress_for(bi, p.wearer, figure_seed(p.key), &p.dress, &model_of);
             let plates = lib.plates_for(&p.dress, &model_of);
-            let inputs = humanity_animation::PersonInputs { shape: &weights, detail: &p.detail, garments: &garments, plates: &plates, covers: rt.covers_on, soles: rt.soles_on };
+            let inputs = humanity_animation::PersonInputs { shape: &weights, detail: &p.detail, garments: &garments, plates: &plates, covers: rt.covers_on, soles: rt.soles_on, finer: smooth(bi, look, &garments, &plates) };
             let key = humanity_animation::look::look_key(bi, &inputs);
             own_key = Some(key);
             // A build that finished on its worker comes onto the GPU (even if their look moved on
@@ -2836,11 +2847,11 @@ pub(crate) fn draw_people(
                 let (tx, rx) = std::sync::mpsc::channel();
                 let job_lib = std::sync::Arc::clone(lib);
                 let (job_shape, job_detail, job_garments, job_plates) = (weights.clone(), p.detail.clone(), garments.clone(), plates.clone());
-                let (covers, soles) = (rt.covers_on, rt.soles_on);
+                let (covers, soles, finer) = (rt.covers_on, rt.soles_on, inputs.finer);
                 let spawned = std::thread::Builder::new().name("look-build".into()).spawn(move || {
                     let body = &job_lib.bodies[bi];
                     let (Some(look), Some(base)) = (job_lib.look.as_ref(), body.base.as_ref()) else { return };
-                    let inputs = humanity_animation::PersonInputs { shape: &job_shape, detail: &job_detail, garments: &job_garments, plates: &job_plates, covers, soles };
+                    let inputs = humanity_animation::PersonInputs { shape: &job_shape, detail: &job_detail, garments: &job_garments, plates: &job_plates, covers, soles, finer };
                     let t0 = std::time::Instant::now();
                     let mesh = person_mesh(body, base, look, &job_lib.humanoid, &inputs, key);
                     let _ = tx.send((mesh, t0.elapsed().as_secs_f32() * 1000.0));
@@ -3873,6 +3884,7 @@ pub(crate) fn draw_people(
     }
     renderer.skin_submit();
     state.gui_state.world.single_hairs = renderer.skin_hairs_drawn();
+    state.gui_state.world.skin_points = lib.look.as_ref().map_or(0, |l| l.finer.most_points);
     let list = if me_in_render_space { render_space } else { all_objects };
     crate::engine::photo_people::draw_things(state, &posing, list, transparent);
     state.ghost.stood = ghost_stood;

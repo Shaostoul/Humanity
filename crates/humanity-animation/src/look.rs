@@ -1106,6 +1106,8 @@ pub struct PersonInputs<'a> {
     /// Measure the feet's soles from the mesh with the shoes on (off only for the foot probe's red
     /// arm: the soles of the body as made, so a shod foot sinks by its sole).
     pub soles: bool,
+    /// How smooth their bare skin is, and the room there is for it.
+    pub finer: crate::finer::Asked,
 }
 
 /// What a drawn primitive of a person's mesh is: one of the body's regions (index into
@@ -1186,6 +1188,8 @@ pub fn look_key(body: usize, inputs: &PersonInputs<'_>) -> u64 {
         eat(&(l as u64).to_le_bytes());
     }
     eat(&[inputs.covers as u8, inputs.soles as u8]);
+    eat(&inputs.finer.times.to_bits().to_le_bytes());
+    eat(&(inputs.finer.room as u64).to_le_bytes());
     h
 }
 
@@ -1522,7 +1526,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         regions_of.push(region);
         g0 += prim.vertices.len();
     }
-    let places = crate::finer::finer(&mut pieces, nb + blends.len(), &look.finer);
+    let places = crate::finer::finer(&mut pieces, nb + blends.len(), &look.finer.of(inputs.finer));
     // The welded normal: each drawn face's area-weighted normal onto its corners' places.
     let mut normal_acc = vec![Vec3::ZERO; places];
     for piece in &pieces {
@@ -2342,7 +2346,7 @@ mod tests {
     #[test]
     fn a_persons_mesh_is_built_again_when_the_look_changes_and_always_with_reuse_off() {
         let detail: BTreeMap<String, f32> = [("nose_hump".to_string(), 0.4)].into_iter().collect();
-        let base = PersonInputs { shape: &[(1, 0.5)], detail: &detail, garments: &[3, 7], plates: &[], covers: true, soles: true };
+        let base = PersonInputs { shape: &[(1, 0.5)], detail: &detail, garments: &[3, 7], plates: &[], covers: true, soles: true, finer: Default::default() };
         let k = look_key(0, &base);
         assert!(rebuild_due(None, k, true), "no mesh yet");
         assert!(!rebuild_due(Some(k), k, true), "the same look, reuse on: kept");
@@ -2357,6 +2361,8 @@ mod tests {
             look_key(0, &PersonInputs { plates: &[(0, 1)], ..base.clone() }),
             look_key(0, &PersonInputs { covers: false, ..base.clone() }),
             look_key(0, &PersonInputs { soles: false, ..base.clone() }),
+            look_key(0, &PersonInputs { finer: crate::finer::Asked { times: 2.0, ..base.finer }, ..base.clone() }),
+            look_key(0, &PersonInputs { finer: crate::finer::Asked { room: 9, ..base.finer }, ..base.clone() }),
         ];
         for (i, c) in changed.iter().enumerate() {
             assert_ne!(*c, k, "input {i} changed and the key did not");

@@ -18,6 +18,9 @@ use glam::Vec3;
 use humanity_core::vertex::SkinnedVertex;
 use serde::Deserialize;
 
+/// Each time makes four triangles of one.
+const MOST_PASSES: u32 = 4;
+
 /// `data/characters/finer.ron`.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct FinerDef {
@@ -31,12 +34,40 @@ pub struct FinerDef {
     pub most_points: usize,
 }
 
+/// What one person gets of it: how smooth Settings wants bare skin, and the room their mesh has left.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Asked {
+    /// Times the file's points: 0 is the body as made, 1 what the file says.
+    pub times: f32,
+    /// The most points there is room for beside what they wear: a mesh past its room is not drawn at all, and the shared
+    /// body stands in for it.
+    pub room: usize,
+}
+
+impl Default for Asked {
+    fn default() -> Self {
+        Self { times: 1.0, room: usize::MAX }
+    }
+}
+
 impl FinerDef {
+    /// The file's numbers for somebody: `times` the points, on sides as much shorter, going over the body as often as that takes.
+    pub fn of(&self, asked: Asked) -> Self {
+        let times = if asked.times.is_finite() { asked.times.max(0.0) } else { 1.0 };
+        let more = if times > 1.0 { times.log2().ceil() as u32 } else { 0 };
+        Self {
+            passes: if times == 0.0 || self.passes == 0 { 0 } else { (self.passes + more).min(MOST_PASSES) },
+            longest_mm: if times == 0.0 { self.longest_mm } else { (self.longest_mm / times).clamp(1.0, 1000.0) },
+            regions: self.regions.clone(),
+            most_points: ((self.most_points as f32 * times) as usize).min(asked.room),
+        }
+    }
+
     /// Read, and refuse what would hang the game or do nothing by mistake.
     pub fn read(text: &str, known: &[String]) -> Result<Self, String> {
         let def: Self = crate::parse_ron(text, "data/characters/finer.ron")?;
-        if def.passes > 4 {
-            return Err(format!("data/characters/finer.ron: passes is {}, at most 4 (each makes four triangles of one)", def.passes));
+        if def.passes > MOST_PASSES {
+            return Err(format!("data/characters/finer.ron: passes is {}, at most {MOST_PASSES} (each makes four triangles of one)", def.passes));
         }
         if !(1.0..=1000.0).contains(&def.longest_mm) {
             return Err(format!("data/characters/finer.ron: longest_mm is {}, from 1 to 1000", def.longest_mm));
@@ -335,5 +366,21 @@ mod tests {
         let wrong = |from: &str, to: &str| FinerDef::read(&text.replace(from, to), &known).expect_err("refused");
         assert!(wrong("passes: 2", "passes: 9").contains("at most 4"));
         assert!(wrong("\"torso\"", "\"tail\"").contains("no region \"tail\""));
+    }
+
+    #[test]
+    fn a_person_gets_what_settings_ask_for_and_no_more_than_their_room() {
+        let file = FinerDef { passes: 2, longest_mm: 10.0, regions: Vec::new(), most_points: 18_000 };
+        let of = |times: f32, room: usize| file.of(Asked { times, room });
+        assert_eq!(file.of(Asked::default()), file, "1 is what the file says");
+        assert_eq!(of(0.0, 9_999_999).passes, 0, "0 is the body as made");
+        let twice = of(2.0, 9_999_999);
+        assert_eq!((twice.passes, twice.longest_mm, twice.most_points), (3, 5.0, 36_000));
+        assert_eq!(of(3.0, 9_999_999).passes, 4);
+        assert_eq!(of(50.0, 9_999_999).passes, MOST_PASSES, "never past what the file itself may ask");
+        assert_eq!(of(3.0, 20_000).most_points, 20_000, "what they wear leaves this much");
+        assert_eq!(of(f32::NAN, 9_999_999), file);
+        let off = FinerDef { passes: 0, ..file.clone() };
+        assert_eq!(off.of(Asked { times: 3.0, room: 9 }).passes, 0, "a file that turns it off stays off");
     }
 }

@@ -42,7 +42,7 @@ fn outfits(lib: &CharacterLibrary) -> BTreeSet<(usize, Vec<usize>)> {
 fn near(lib: &CharacterLibrary, bi: usize, shape: &[(usize, f32)], worn: &[usize]) -> PersonMesh {
     let b = &lib.bodies[bi];
     let none = Default::default();
-    let inputs = PersonInputs { shape, detail: &none, garments: worn, plates: &[], covers: true, soles: true };
+    let inputs = PersonInputs { shape, detail: &none, garments: worn, plates: &[], covers: true, soles: true, finer: Default::default() };
     build_person(b, b.base.as_ref().unwrap(), lib.look.as_ref().unwrap(), &lib.humanoid, &inputs, look_key(bi, &inputs))
 }
 

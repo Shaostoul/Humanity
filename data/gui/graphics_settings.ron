@@ -28,6 +28,7 @@
 (
     passes: {
         "gpu.scene": "graphics.pass.scene",
+        "gpu.skinning": "graphics.pass.skinning",
         "cpu.zone_view": "graphics.pass.zone_view",
         "vram.zone_view": "graphics.pass.zone_view_memory",
         "gpu.transparent": "graphics.pass.transparent",
@@ -302,6 +303,9 @@
         (id: "townspeople", cost: [Cpu(["cpu.animation"]), Shares(["gpu.scene"])]),
         // Single hairs (2026-12-25, renderer/strands.rs): drawn with everything solid; where each lies is 1 MB.
         (id: "single_hairs", cost: [Shares(["gpu.scene", "gpu.mirror_scene"])]),
+        // Smoothness of bare skin (2026-12-31, humanity_animation::finer): more triangles on people near you, in the room their
+        // meshes have anyway, so no more memory.
+        (id: "skin_smoothness", cost: [Shares(["gpu.scene", "gpu.skinning"])]),
         // Look (2026-12-22, renderer/effect_looks.rs): one pass over the finished picture, none with no
         // look chosen; and the mask and the line round what can be used, none while nothing is.
         (id: "look", cost: [Gpu(["gpu.look"])]),

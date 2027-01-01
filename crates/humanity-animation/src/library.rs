@@ -940,6 +940,24 @@ impl CharacterLibrary {
         Some((u32::try_from(v).ok()?, u32::try_from(i).ok()?))
     }
 
+    /// How many points finer skin may add to somebody: what `room` (the own-mesh pool's vertices and indices for one person)
+    /// has left beside their body, garments and plates. A thirtieth stays free: a side on a seam of the picture makes two
+    /// points, and is counted as one.
+    pub fn finer_room(&self, body: usize, garments: &[usize], plates: &[(usize, usize)], room: (u32, u32)) -> usize {
+        let (Some(look), Some(b)) = (self.look.as_ref(), self.bodies.get(body)) else { return 0 };
+        let scalp = b.model.primitives.iter().filter(|p| p.material == "hair").map(|p| p.vertices.len()).sum::<usize>();
+        let own = (b.model.vertex_count() + 2 * scalp, b.model.primitives.iter().map(|p| p.indices.len()).sum::<usize>());
+        let worn = garments.iter().filter_map(|&g| look.garments.get(g)).map(|g| g.built_size());
+        let held = plates.iter().filter_map(|&(m, l)| {
+            let (v, i) = crate::layers::plate_size(look.layers.layers.get(l)?);
+            let sides = if look.layers.mounts.get(m)?.paired { 2 } else { 1 };
+            Some((v * sides, i * sides))
+        });
+        let used = worn.chain(held).fold(own, |s, x| (s.0 + x.0, s.1 + x.1));
+        let left = (room.0 as usize).saturating_sub(used.0).min((room.1 as usize).saturating_sub(used.1) / 6);
+        left - left / 30
+    }
+
     /// The garments a person wears (indices into the look's garments): what their look chooses, else
     /// their wearer kind's default on this body, each list's item picked by `seed` (stable per
     /// person). `model_of` gives a cosmetic's garment (its `model` in cosmetics.csv): `None` for a

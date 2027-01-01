@@ -442,6 +442,10 @@ The operator: "I think we need to increase the polygon count, especially around 
 - **Its edge** (neck, wrists, ankles, a hem) keeps its points, and the coarse triangle beside it is cut at the same new point with the same bones,
   so nothing opens when the person moves.
 - **Room:** everybody's place in the own-mesh pool is as big as the largest dressed person, and who is bare there has the clothes' share free.
+- **In the app** (written 2026-12-31; the operator: "is there only one subsurf level or can i adjust it freely?"): Settings > Graphics,
+  "Smoothness of bare skin", 0 to 3 times the file's points (`FinerDef::of`: the longest side shrinks as much, and it goes over the body
+  as often as that takes). `CharacterLibrary::finer_room` caps it at what a person's place has left beside what they wear: until then a
+  mesh past its place was not drawn, and the coarse shared body stood in for it. No more memory at any value. Showcase `skin_smoothness`.
 
 ## Faces toward a photograph (written 2026-12-28; not seen in the game yet)
 
