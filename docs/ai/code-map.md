@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2966 Rust files (1,277,196 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,609 lines) under `web/`.
+2966 Rust files (1,277,224 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,609 lines) under `web/`.
 
 ## Folders
 
@@ -492,7 +492,7 @@
 - `drums.rs` (554): `data/ship/drums.ron`: the generated ship the world shows, where it stands in the ship's frame, and the patch tree's settings for drawing its shell (docs/design/ship-geometry.md section 9, rung 1;... Main items: PatchSettings, FarPlots, DrawnMember, Lineup, RoleMaterial, Drums, DRUMS_FILE, PATCH_IDLE_FRAMES.
 - `fibonacci.rs` (2029): Room layout generator. Main items: LayoutStyle, WallKind, WallSet, OpeningKind, Opening, RoomConfig, HomesteadLayout, TrimProfiles (+16 more).
 - `finds.rs` (531): FIND ABOARD (Maps increment 4, rungs 1 and 2, 2026-12-20; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"). Main items: FindKind, Find, Thing, Hangar, FindInputs, ship_things, things_of, hangars (+11 more).
-- `flights_ground.rs` (361): DOWN FROM THE SHIP TO A PLACE ON EARTH (2026-12-26, film 4, docs/design/mothership-master-plan.md 1.33): the way `ToGround` of a camera flight (`flights.rs`), and the hour at which the Sun stands a... Main items: ToGround, Fall, Look, Earth, Morning, toward.
+- `flights_ground.rs` (363): DOWN FROM THE SHIP TO A PLACE ON EARTH (2026-12-26, film 4, docs/design/mothership-master-plan.md 1.33): the way `ToGround` of a camera flight (`flights.rs`), and the hour at which the Sun stands a... Main items: ToGround, Fall, Look, Earth, Morning, toward.
 - `flights.rs` (611): CAMERA FLIGHTS ROUND THE SHIP (2026-12-26, master plan 1.33 rung 1): `data/cinema/`, one file a flight, for a text editor. Main items: Flight, Ghost, Opens, Leg, Way, Row, Around, View (+4 more).
 - `floor_map.rs` (678): THE FLOOR MAP: the whole ship laid flat on the town square's floor (docs/design/ship-homes-and-logistics.md section 10.4, 2026-12-23). Main items: FloorMapFile, Colours, Suns, FloorMap, Face, Patch, Sun, lies_in (+9 more).
 - `floor.rs` (521): THE FLOOR LAID FLAT (2026-12-23, docs/design/ship-generator.md section 11; the operator: "Let's make every plot assignable."): the whole floor of a ring as one level plane, and the ring it really is. Main items: Plate, Pose, Floor, round_the_axis, HOME.
@@ -616,7 +616,7 @@
 ## crates/humanity-ship/src/station/
 
 - `mod.rs` (251): Crewed stations: the player's homestead as a real orbiting, pointed object. Main items: Compass, hull_frame_rot, render_to_world_rot, home_render_rot, to_hull, load_all, home, default_home.
-- `orbit.rs` (612): Orbital state for crewed stations: where the homestead IS, and which way it is POINTING, as a pure function of the game clock. Main items: PeriodSpec, OrbitDef, AttitudeMode, HullEnd, PointsAt, StationDef, sim_seconds, semi_major_axis_m (+9 more).
+- `orbit.rs` (620): Orbital state for crewed stations: where the homestead IS, and which way it is POINTING, as a pure function of the game clock. Main items: PeriodSpec, OrbitDef, AttitudeMode, HullEnd, PointsAt, StationDef, sim_seconds, semi_major_axis_m (+9 more).
 - `ride.rs` (213): The ride: which frame the player is in near the ship, and how they leave it and come back (docs/design/world-frames-and-coordinates.md, section 2.2a, 2026-12-18). Main items: LocalFrameDef, Reach, RideIn, Change, RideOut, step, home_landing.
 - `station_keeping.rs` (398): Station-keeping: what it costs to stay where you parked, and what happens when you stop paying. Main items: BallisticCoefficient, atmospheric_density, decay_rate_m_per_s, time_to_reentry_s, collinear_efold_time, triangular_points_stable, drag_makeup_dv_per_year, MU_EARTH (+2 more).
 - tests: `ride_tests.rs`
@@ -1133,7 +1133,7 @@
 - `interact.rs` (848): INTERACTIONS IN THE WORLD (character animation rung 2b, 2026-11-10; docs/design/character-animation.md sections 3.3 and 17; the anchors and their poses are `humanity_animation::interact`). Main items: Placed, ObjectRef, SeatPlan, Engaged, InteractRuntime, ChairSlide, Handle, plan_seat (+17 more).
 - `ipc_gate.rs` (236): Which games answer dev request FILES (2026-12-12, a security fix: BUG-524, docs/ai/mcp.md, "Safety"). Main items: FileRequests, decide, now, now, set_for_this_thread, ENV_SWITCH.
 - `ipc_parse.rs` (307): Parsers and formatters lifted out of the dev IPC and the socket pump so they can be tested alone: screenshot request and done file, screen status, notification prefs, planet tooltip. Main items: ScreenshotSize, parse_screenshot_request, parse_screenshot_find, screenshot_output_path, screenshot_done_json, merge_provider_status, planet_tooltip_info, parse_pose5.
-- `ipc.rs` (7555): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+70 more).
+- `ipc.rs` (7568): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+70 more).
 - `key_cards.rs` (412): Key cards in the desktop app (2026-10-22, docs/design/key-cards.md): signing our own card, asking servers for other people's, checking every one, pinning, and the change notice. Main items: KeyCardsState, sign_own_card, on_identity, ensure_pins, want, people_to_seal_to, want_people, note_listed (+11 more).
 - `keybind_capture.rs` (213): Keybind CAPTURE step (Settings > Controls, 2026-08-12), extracted from lib.rs's raw winit keyboard arm per the monolith ratchet. Main items: handle_keybind_capture.
 - `lasting_snow.rs` (122): SNOW CAPS (2026-12-26, docs/design/snow.md): hands the planet's lasting snow to the shader and to the ground under your feet. Main items: Caps, rows, run.
@@ -2659,7 +2659,7 @@
 - `patch_arena.rs` (614): Terrain patch mega-buffer arena (draw-batching increment 1, v0.1001). Main items: RangeAlloc, PatchInstance, IndirectArgs, PatchArena, MAX_PATCH_DRAWS.
 - `patch_pack.rs` (190): THE PATCHES' MEMORY GIVEN BACK (2026-12-26).
 - `picture_look.rs` (199): THE LOOK OF THE PICTURE (colour grading, 2026-12-23; docs/design/picture-looks.md): how the finished frame is shown, as a photographer finishes a picture. Main items: Look, PictureLook, looks, FILE, NATURAL, DEFAULT_STRENGTH.
-- `pipeline.rs` (5104): Render pipeline management, creates and caches wgpu render pipelines. Main items: ObjectUniforms, MaterialUniforms, Pipeline, RebuiltPipelines, CloudPsos, CloudsReady, AtlasStep, ShaderClass (+35 more).
+- `pipeline.rs` (5109): Render pipeline management, creates and caches wgpu render pipelines. Main items: ObjectUniforms, MaterialUniforms, Pipeline, RebuiltPipelines, CloudPsos, CloudsReady, AtlasStep, ShaderClass (+35 more).
 - `plainer_shapes.rs` (134): A PLAINER SHAPE WHERE A SHADOW MAP IS COARSE (2026-12-26, docs/design/local-light-shadows.md section 10). Main items: Shape, PlainerShapes.
 - `planet_light.rs` (93): WHAT A PLANET GIVES A SHIP BESIDE IT (2026-12-25): the sunlight it sends back. Main items: PlanetLight.
 - `plant_impostors.rs` (1397): THE PLANT IMPOSTORS (docs/design/plant-impostors.md, rung 1, 2026-12-21): a garden's lone plants past the far mesh level, out to 600 m, as pictures lit live. Main items: PartColour, PicturePart, PictureFrame, ImpostorInstance, PlantImpostors, hemi_oct_encode, hemi_oct_decode, frame_dir (+8 more).
