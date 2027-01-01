@@ -23,6 +23,8 @@ pub mod wall;
 pub mod shots;
 /// Targets: plates that fall and stand again, paper that counts rings, one on a rail (combat-on-two-rings.md R2).
 pub mod targets;
+/// A round at the range: pick a gun, a lane, a distance; shots, hits and the time (combat-on-two-rings.md R3).
+pub mod range;
 
 use rand::RngExt;
 

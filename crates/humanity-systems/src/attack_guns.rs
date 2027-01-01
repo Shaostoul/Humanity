@@ -33,6 +33,7 @@ use crate::ai;
 use crate::attack_jobs::Fighting;
 use crate::attacks::{who_is, Attack, Attacker, Body, BodyIs, Sound, Who};
 use crate::combat::damage::{DamageEvent, DamageType};
+use crate::combat::shot::{ball_along, body_along, spread_from_draws};
 use crate::harm::Harm;
 use crate::hit_feel::{self, Hit, What};
 use crate::people_blows::{self, Blow};
@@ -330,17 +331,14 @@ pub fn way_of((yaw, pitch): (f32, f32)) -> Vec3 {
 }
 
 /// How far along the line from `from` the way `dir` points it meets a ball of `half` metres about `to`.
+/// The maths is `combat::shot`'s, so the yard gun and a shot of the range agree.
 fn met(from: Vec3, dir: Vec3, to: Vec3, half: f32) -> Option<f32> {
-    let along = (to - from).dot(dir);
-    (along > 0.0 && (to - from - dir * along).length() <= half).then_some(along)
+    ball_along(from, dir, to, half)
 }
 
 /// The same for a body that stands with its feet at `feet`, `tall` and `wide` metres.
 fn meets(from: Vec3, dir: Vec3, feet: Vec3, tall: f32, wide: f32) -> Option<f32> {
-    let half = wide * 0.5;
-    let balls = ((tall - wide) / half).ceil().max(0.0) as usize;
-    let up = |i: usize| half + (tall - wide).max(0.0) * i as f32 / balls.max(1) as f32;
-    (0..=balls).filter_map(|i| met(from, dir, feet + Vec3::Y * up(i), half)).min_by(f32::total_cmp)
+    body_along(from, dir, feet, tall, wide)
 }
 
 /// The shortest way round from one direction to another, radians.
@@ -430,11 +428,8 @@ pub(crate) fn step(now: &mut Attack, guns: &Guns, goal: Vec3, place: impl Fn((f3
                         g.wear(gun, &mut roll);
                     }
                     sounds.push((Sound::Shot, at));
-                    // Anywhere in the round spot its rounds spread over.
-                    let off = det_math::tan(gun.spread_deg.to_radians()) * roll().sqrt();
-                    let turn = std::f32::consts::TAU * roll();
-                    let side = dir.cross(Vec3::Y).normalize_or_zero();
-                    let flies = (dir + side * off * det_math::cos(turn) + side.cross(dir) * off * det_math::sin(turn)).normalize();
+                    // Anywhere in the round spot its rounds spread over. The maths is combat::shot's.
+                    let flies = spread_from_draws(dir, gun.spread_deg, roll(), roll());
                     let struck = now.bodies.iter().enumerate().filter(|(_, b)| sees(b)).filter_map(|(i, b)| {
                         let (to, side) = middle(b);
                         met(at, flies, to, side * 0.5).map(|far| (far, i))
