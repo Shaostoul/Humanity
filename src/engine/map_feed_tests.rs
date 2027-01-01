@@ -157,6 +157,8 @@ fn opening_the_page_frames_you_and_requests_come_after() {
 
 /// THE HULL, which does not go round with your ring, is where the picture has it: its middle put back from the render frame
 /// (the home's axes aboard, the world's off the ship), its attitude the one the ring's turn came on top of.
+///
+/// Seen red 2027-01-01 with the middle left in the render frame's axes: "aboard: [30000300, 2300, -29000000]".
 #[test]
 fn the_hull_hangs_where_it_is_drawn() {
     let (hull_rot, pos) = (DQuat::from_rotation_y(0.8), DVec3::new(3.0e7, 0.0, -2.9e7));
