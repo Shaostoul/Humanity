@@ -24210,6 +24210,17 @@ window.HOS_I18N_EN = {
     "whole_hint": "Shows the whole solar system again.",
     "zoom_in_hint": "Comes closer to what you are looking at.",
     "zoom_out_hint": "Goes further out, as far as the whole galaxy.",
+    "voyage": {
+      "at_earth": "The fleet is at home, at Earth.",
+      "at_star": "The fleet is at {{star}}, {{ly}} light years from Earth.",
+      "at_stop": "The fleet is at stop {{n}}, {{ly}} light years from Earth.",
+      "fleet": "The fleet",
+      "hint": "Brings the fleet's way to the next star into view, with the stops between its jumps. The jumps are made up for the game: no real ship can do this.",
+      "next": "Next star: {{star}}, {{ly}} light years away. Jumps: {{jumps}}. Days on the way: {{days}}.",
+      "show": "Show the way",
+      "stop": "Stop {{n}}, {{ly}} light years from Earth",
+      "stop_why": "The fleet stays here {{days}} days: it gathers material and charges the drive for the next jump."
+    },
     "web": {
       "view_galaxy_hint": "The stars near the Sun. Scroll out to see the whole Milky Way.",
       "view_planet_hint": "The real Earth from above, down to its streets, from OpenStreetMap.",

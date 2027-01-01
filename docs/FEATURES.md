@@ -4257,7 +4257,9 @@ against a throwaway `--headless` relay).
 
 ### Maps: the needle that points home (2026-12-31)
 While Earth is out of the Solar System's or the Galaxy's picture, a small needle at the edge points to it, with how far it is and how long light takes; a press goes there. In the app and on the website.
-- Native: `src/gui/pages/maps/home_needle.rs`; web: `web/shared/home-needle.js`; plan: `docs/design/home-needle.md`
+- **The fleet's way (the same day):** the Galaxy view draws the line from Sol to the next star, the stops between the jumps and where the fleet is, and its corner
+  says the jumps and days left; a press brings the whole way into view. Where it goes, how far a jump reaches and how long a stop lasts: `data/fleet/voyage.json`.
+- Native: `src/gui/pages/maps/home_needle.rs`, `voyage.rs`; web: `web/shared/home-needle.js`, `fleet-voyage.js`; plan: `docs/design/home-needle.md`
 
 ### Maps Galaxy View on the Real Catalog (v0.1145)
 The Maps page's Galaxy view draws data/stars-map.bin: the full HYG catalog

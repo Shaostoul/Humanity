@@ -1,6 +1,6 @@
 # The needle that points home, and the flight map (a plan)
 
-**Status:** planned 2026-12-31; rung 1 written the same day for the app and the website. **Builds on:** the Maps page ([maps-zoom-to-anything.md](maps-zoom-to-anything.md),
+**Status:** planned 2026-12-31; rungs 1 and 2 written the same day for the app and the website. **Builds on:** the Maps page ([maps-zoom-to-anything.md](maps-zoom-to-anything.md),
 `src/gui/pages/maps/`), the journey in hops ([mothership-master-plan.md](mothership-master-plan.md), 1.23 and 3.14), how range shows
 ([game-setting-and-intro.md](game-setting-and-intro.md), 3.7).
 
@@ -44,8 +44,8 @@ of the eye that never stands still says nothing and makes some people sick. Whoe
 
 - **Now:** `MapSelf` has the ship's place with Earth's centre at the origin, in metres and f64, every frame (`engine/map_feed.rs`). The needle is
   its opposite direction, seen by the map's camera (`MapProjector`). Nothing new is computed in the engine.
-- **The voyage** is data: `data/fleet/voyage.ron`, the stops with their names and places in light years (the galactic axes of
-  `data/stars-map.bin`: X to the galaxy's middle, Z to its north), and the rules (a hop's reach, hours to charge). **Where the fleet is** on
+- **The voyage** is data: `data/fleet/voyage.json`, the stars it goes to by their names in the star catalog (`data/stars-map.bin`, which has
+  their places), and the rules (how far a jump goes, how long a stop lasts). The stops between are worked out from it. **Where the fleet is** on
   it is the world's: a server keeps its own, a world of your own keeps it in its save, so a fleet of your own can be elsewhere than the big one.
 - **Which stop comes next** is the crew's vote, by the votes there are ([organisations.md](organisations.md)), not a button.
 - Places are f64 all the way; only the offset from the camera is narrowed (the planet-scale rule).
@@ -57,7 +57,7 @@ Each is working and looked at before the next.
 | | What | Needs |
 |---|---|---|
 | 1 | The needle on the Maps page, with the distance and how long light takes, in the app and on the website | written 2026-12-31 (`src/gui/pages/maps/home_needle.rs`, `web/shared/home-needle.js`) |
-| 2 | The voyage file, the stop the fleet is at, and the line on the Galaxy view | the stops' places and names, each from the star catalog |
+| 2 | The voyage file, the stop the fleet is at, and the line on the Galaxy view | written 2026-12-31 (`data/fleet/voyage.json`, `src/gui/pages/maps/voyage.rs`, `web/shared/fleet-voyage.js`) |
 | 3 | The pilot's round view, as a part of the Maps page that a screen in the world can show | a screen on the bridge (Ships in the game) |
 | 4 | The fleet moves: the charge, the hop, the arrival, kept by the server | the vote; the jump's look (Effects) |
 | 5 | The sky as it is from there: the near stars stand elsewhere, the Sun is one of them | the star renderer (Light and sky) |
@@ -67,6 +67,14 @@ nothing in between.
 
 **MMO and worlds of your own.** On the big server the fleet leaves the Solar System, and Earth is where the needle points and nobody can go. In a
 world of your own, and on private servers, the same needle can be followed home.
+
+## As built (rung 2)
+
+- The first star is Alpha Centauri A, by its catalog name Rigil Kentaurus: 4.3 light years, five jumps of one light year, four stops of a week, as
+  the master plan's 1.23 works out. Nobody has decided which star comes first; it is one line in the file.
+- The corner's words say where the fleet is, the next star, the jumps and the days left. A press brings the whole way into view.
+- `jumps_made` in the file says where the fleet is until rung 4 gives that to the world.
+- The website draws its own thirty stars, turned another way than the app's catalog; each finds the file's star by either of its names.
 
 ## As built (rung 1)
 

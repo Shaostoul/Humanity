@@ -13498,3 +13498,10 @@ while walking.
 **Fix:** "This home is shut", "Your visit is over" and "You were shown out" stand in big words over the middle of the screen, each with what can be done,
 for as long as you walk against it and four seconds more (`src/gui/home_shut.rs`). With a page open the notice still says it. Test:
 `whoever_is_stood_outside_a_home_reads_why_in_big_words`.
+
+## BUG-NEW-4: the website's map of the stars gave a scale 300 times too large (FIXED 2026-12-31)
+
+**Seen:** "~14.8 pc/px" in the map's corner, where Alpha Centauri, 1.3 parsecs away, stood 90 pixels from Sol. Found while drawing the fleet's way.
+
+**Cause:** the scale was worked out with numbers of its own and not with those the map is drawn with. **Fix:** `getScaleText` asks the same functions as the
+drawing (`stellarScale`, `galaxyScale`), and says light years as the app does. Test: fleet-voyage-web.test.js.

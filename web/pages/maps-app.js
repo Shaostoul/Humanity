@@ -485,6 +485,7 @@ function render(ts) {
   }
 
   updateView();
+  updateVoyage();
   updateNeedle();
 
   // Continue animating for system/globe views (ambient motion; skipped under reduced motion)
@@ -525,13 +526,16 @@ function smoothstep(edge0, edge1, x) {
 // ============================================================================
 // GALAXY RENDERER (3D tilt)
 // ============================================================================
+/** How many pixels a thousand parsecs are in the whole galaxy, at zoom z. */
+function galaxyScale(z) { return Math.min(W, H) / 35 * Math.pow(1.4, z); }
+
 function renderGalaxy(ctx, alpha) {
   ctx.save();
   ctx.globalAlpha = alpha;
 
   const cx = W / 2 + state.panX;
   const cy = H / 2 + state.panY;
-  const scale = Math.min(W, H) / 35 * Math.pow(1.4, state.zoomLevel);
+  const scale = galaxyScale(state.zoomLevel);
 
   // Central glow
   const bulgeR = 3 * scale;
@@ -638,6 +642,11 @@ function renderStellar(ctx, alpha) {
       rings.push({ pr, text: `${r} pc` }); // i18n-exempt: a unit (parsecs)
     }
   }
+
+  // The corner's words, and the fleet's way, under the stars.
+  const corner = document.getElementById('maps-voyage');
+  if (!corner.hidden) labels.reserve({ x0: 0, y0: 0, x1: corner.offsetLeft + corner.offsetWidth, y1: corner.offsetTop + corner.offsetHeight });
+  drawVoyage(ctx, cx, cy, scale, labels);
 
   // Draw stars with 3D projection; names are placed after every dot is down.
   const named = [];
@@ -1262,6 +1271,67 @@ function updateView() {
   if (html !== shownFooter) { shownFooter = html; mapFooter.innerHTML = html; }
 }
 
+// ---- The fleet's way (shared/fleet-voyage.js; /data/fleet/voyage.json; a file that is not there means no line) ----
+let voyage = null;
+fetch('/data/fleet/voyage.json').then((r) => (r.ok ? r.json() : null)).then((file) => {
+  const ly = HosHomeNeedle.LY_PER_PC;
+  voyage = file && HosFleetVoyage.route(file, (star) => {
+    const s = STARS.find((o) => o.name === star.star || o.name === star.also);
+    return s && [s.x * ly, s.y * ly, s.z * ly];
+  });
+  requestRender();
+}).catch(() => {});
+
+/** The line from Sol to the next star, flown and still to fly, its stops, and a ring round where the fleet is. */
+function drawVoyage(ctx, cx, cy, scale, labels) {
+  if (!voyage) return;
+  const at = voyage.places.map((p) => project3D(p.at[0], p.at[2], p.at[1], cx, cy, scale / HosHomeNeedle.LY_PER_PC));
+  ctx.save();
+  ctx.strokeStyle = ctx.fillStyle = cssVar('--accent', '#ff8811');
+  for (let i = 1; i < at.length; i++) {
+    const flown = i <= voyage.here;
+    ctx.lineWidth = flown ? 1.5 : 1;
+    ctx.setLineDash(flown ? [] : [5, 4]);
+    ctx.beginPath(); ctx.moveTo(at[i - 1].sx, at[i - 1].sy); ctx.lineTo(at[i].sx, at[i].sy); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  voyage.places.forEach((p, i) => {
+    if (p.star || Math.hypot(at[i].sx - at[i - 1].sx, at[i].sy - at[i - 1].sy) < 12) return;
+    ctx.beginPath(); ctx.arc(at[i].sx, at[i].sy, 3, 0, TWO_PI);
+    if (i < voyage.here) ctx.fill(); else { ctx.save(); ctx.fillStyle = cssVar('--map-space', '#04060a'); ctx.fill(); ctx.restore(); ctx.stroke(); }
+    labels.reserveExact({ x0: at[i].sx - 3, y0: at[i].sy - 3, x1: at[i].sx + 3, y1: at[i].sy + 3 });
+  });
+  const here = at[voyage.here], word = mapT('maps.voyage.fleet');
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(here.sx, here.sy, 14, 0, TWO_PI); ctx.stroke();
+  ctx.font = '11px ' + MAP_FONT;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  const spot = labels.place(HosLabels.pointCandidates(here.sx, here.sy, 14, ctx.measureText(word).width, 13, 3));
+  if (spot) ctx.fillText(word, spot.x0, spot.y0);
+  ctx.restore();
+}
+
+/** The same in words, in the map's corner while the near stars are shown. */
+function updateVoyage() {
+  const corner = document.getElementById('maps-voyage'), z = state.zoomLevel;
+  const shown = !!voyage && !shipOpen() && z >= ZOOM_STELLAR_MIN && z < ZOOM_SYSTEM_MIN;
+  if (corner.hidden === shown) corner.hidden = !shown;
+  if (!shown) return;
+  const lines = HosFleetVoyage.words(voyage, mapT), spans = corner.querySelectorAll('span');
+  [0, 1].forEach((i) => { if (spans[i].textContent !== (lines[i] || '')) spans[i].textContent = lines[i] || ''; });
+}
+
+/** A press on it brings the whole way into the middle, and large. */
+function showVoyage() {
+  state.zoomLevel = ZOOM_SYSTEM_MIN - 0.1;
+  const k = stellarScale(state.zoomLevel) / HosHomeNeedle.LY_PER_PC;
+  const at = voyage.places.map((p) => project3D(p.at[0], p.at[2], p.at[1], 0, 0, k));
+  const middle = (f) => (Math.min(...at.map(f)) + Math.max(...at.map(f))) / 2;
+  state.panX = -middle((p) => p.sx);
+  state.panY = -middle((p) => p.sy);
+  requestRender();
+}
+
 /** The needle home (shared/home-needle.js): to Earth in the solar system, to Sol among the stars. Close to a planet, over the whole
  *  galaxy and on the ship's plan there is none. */
 function updateNeedle() {
@@ -1329,10 +1399,11 @@ function switchLayer(id) {
   requestRender();
 }
 
+/** The scale at the map's corner: what one of its pixels is, by the same numbers the map is drawn with. */
 function getScaleText() {
   const z = state.zoomLevel;
-  if (z < ZOOM_STELLAR_MIN) return `~${(100000 / Math.pow(1.5, z)).toFixed(0)} ly/px`;
-  if (z < ZOOM_SYSTEM_MIN) return `~${(50 / Math.pow(1.5, z - ZOOM_STELLAR_MIN)).toFixed(1)} pc/px`;
+  if (z < ZOOM_STELLAR_MIN) return `~${(1000 * HosHomeNeedle.LY_PER_PC / galaxyScale(z)).toFixed(0)} ly/px`;
+  if (z < ZOOM_SYSTEM_MIN) return `~${(HosHomeNeedle.LY_PER_PC / stellarScale(z)).toFixed(3)} ly/px`;
   if (z < ZOOM_GLOBE_MIN) return `~${(40 / Math.pow(1.4, z - ZOOM_SYSTEM_MIN)).toFixed(1)} AU/px`;
   if (z < ZOOM_TILE_MIN) return `~${(10000 / Math.pow(1.3, z - ZOOM_GLOBE_MIN)).toFixed(0)} km/px`;
   const tileZoom = Math.floor(z - ZOOM_TILE_MIN + 2);

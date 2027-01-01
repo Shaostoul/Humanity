@@ -339,6 +339,7 @@ fn gear(ui: &mut Ui, theme: &Theme, place: &Place, press: &mut Option<Press>) {
 fn large_card(ui: &mut Ui, theme: &Theme, state: &GuiState, look: &Look, place: &Place, press: &mut Option<Press>) {
     widgets::card(ui, theme, |ui| {
         let room = ui.available_width();
+        ui.set_min_width(room);
         let beside = room >= look.beside_from;
         let wide = if beside { room * look.large_share } else { room };
         let (least, most) = look.large_high;

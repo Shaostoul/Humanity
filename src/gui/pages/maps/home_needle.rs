@@ -99,6 +99,7 @@ impl Needle {
     /// Drawn, over the map. True when it was pressed.
     pub(super) fn show(self, ui: &mut Ui, theme: &Theme) -> bool {
         let pressed = ui.interact(self.block, egui::Id::unique("maps_home_needle"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand).hint("maps.needle.hint");
+        pressed.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, self.words.text()));
         let paint = ui.painter();
         let blue = humanity_core::cosmos::find_body("earth").map_or(theme.info(), |e| bodies::map_color32(e.map_color));
         let (base, across) = (self.tip - self.way * LONG, Vec2::new(-self.way.y, self.way.x) * HALF);
