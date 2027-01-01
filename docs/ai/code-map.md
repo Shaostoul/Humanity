@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3059 Rust files (1,292,720 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,540 lines) under `web/`.
+3062 Rust files (1,293,223 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,540 lines) under `web/`.
 
 ## Folders
 
@@ -33,7 +33,7 @@
 - `crates/humanity-protocol/src/coin_facts/` (4 files): What the Solana blockchain says about who can change a coin (2026-12-22, step 4 of docs/design/money-page.md; docs/design/wallet.md, "Che...
 - `crates/humanity-ship/src/` (128 files)
 - `crates/humanity-ship/src/crowd_nav/` (7 files): CROWD NAVIGATION (rung 1, 2026-11-13; the whole plan is docs/design/crowd-navigation.md): people who walk somewhere, through doors, round...
-- `crates/humanity-ship/src/leaves_and_armor/` (9 files): THE LEAVES AND THE ARMOR: what stands on a ship's three still rings, and what it wears (master plan 1.31, chosen 2026-12-26; docs/design/...
+- `crates/humanity-ship/src/leaves_and_armor/` (10 files): THE LEAVES AND THE ARMOR: what stands on a ship's three still rings, and what it wears (master plan 1.31, chosen 2026-12-26; docs/design/...
 - `crates/humanity-ship/src/machines/` (6 files): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427).
 - `crates/humanity-ship/src/ship_gen/` (7 files): The SHIP GENERATOR: every size of colony ship from one short order (docs/design/ship-generator.md).
 - `crates/humanity-ship/src/station/` (5 files): Crewed stations: the player's homestead as a real orbiting, pointed object.
@@ -64,7 +64,7 @@
 - `src/assets/` (5 files): Asset manager, loads and caches game data with hot-reload support.
 - `src/base/` (10 files): The base service: `HumanityOS --background` (docs/design/base-service.md; rung 0, the skeleton, 2026-12-15).
 - `src/config/` (8 files): Persistent configuration for the native desktop app.
-- `src/engine/` (419 files): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
+- `src/engine/` (420 files): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
 - `src/engine/crossing_tests/` (26 files): TESTS OF THE CRATES BELOW, TOGETHER WITH THE ENGINE (the crate split, 2026-10-31, docs/design/crate-split.md, "Not counted, and needed be...
 - `src/engine/mcp/` (6 files): The dev MCP endpoint (2026-10-22): the running game serves the Model Context Protocol on 127.0.0.1, so an AI session drives and inspects...
 - `src/engine/screens/` (10 files): In-world screens (rungs 1 and 2 of the screens ladder, docs/design/in-world-screens.md): the engine side of a native egui page shown on a...
@@ -128,7 +128,7 @@
 - `src/relay/handlers/` (118 files): Handler submodules for the relay server.
 - `src/relay/storage/` (102 files): SQLite persistence for relay message history and peers.
 - `src/relay/transport/` (2 files): Transport layer (Phase 7b, LoRa mesh stub).
-- `src/renderer/` (224 files): Renderer, the `Renderer` struct, its construction, and its registries.
+- `src/renderer/` (225 files): Renderer, the `Renderer` struct, its construction, and its registries.
 - `src/renderer/moving_water/` (13 files): MOVING WATER (2026-12-24, docs/design/water-effects.md): fountains, splashes and the pools they fall into.
 - `src/renderer/shader_loader/` (1 files): WGSL shader loading with optional hot-reload (native only).
 - `src/software/` (8 files): The readers of the Apps page's "Other programs" (2026-10-19; the operator: "What if we make the tools page like the games page?
@@ -243,7 +243,7 @@
 - `debug.rs` (126): In-app debug console: captures log messages for display in an egui overlay. Main items: push_debug, drain_debug_log, draw_debug_console.
 - `det_math.rs` (296): DETERMINISTIC MATHS: the same bits on every computer (BUG-426, 2026-11-28). Main items: Float, exp, exp2, exp_m1, ln, ln_1p, log2, log10 (+19 more).
 - `dev_travel.rs` (368): Dev travel math (v0.791.x, Dev > Dev > Travel) - pure helpers for the teleport tool that lets the operator inspect any solar body up close. Main items: teleport_viewpoint, look_angles, look_dir, planet_spin_from_time, frame_lock_capture, frame_lock_ship_pos, format_multiplier, VIEW_DISTANCE_RADII.
-- `embedded_data.rs` (1963): Compile-time embedded data files for offline operation. Main items: UnusedFile, LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_file_or_embedded (+323 more).
+- `embedded_data.rs` (1966): Compile-time embedded data files for offline operation. Main items: UnusedFile, LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_file_or_embedded (+324 more).
 - `faces.rs` (432): THE WALL OF FACES (docs/design/bodies-from-bones.md, "A wall of faces"): `data/characters/faces.ron`, the made-up people the Avatar page offers to start from, one or a few mixed like a family. Main items: Faces, Face, Take.
 - `frame_costs.rs` (1539): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+39 more).
 - `hair_recipe.rs` (680): Hair as a recipe (docs/design/bodies-from-bones.md, "Hair"): `data/characters/hair.ron`, whose head explains every number for whoever edits it. Main items: HairRecipe, Sheet, Single, Strand, Lies, Far, HairMoves, Lashes (+14 more).
@@ -593,8 +593,9 @@
 - `lamps.rs` (370): `data/ship/outside_lamps.ron`: the lamps on the ship's outside. Main items: OutsideLamps, LampKind, LampLook, Beat, LampString, Edge, DiscRows, Side (+3 more).
 - `letters.rs` (45): `data/ship/letters.ron`: the letters of the ship's name on its hull, as strokes of a broad brush. Main items: Letters.
 - `look.rs` (545): `data/ship/outside_look.ron`: the colors of the leaves and the armor by day, and what they glow in on the dark side. Main items: Color, OutsideLook, Wears, PetalsWear, HullWear, Natural, BareArmor, Brackets (+29 more).
-- `mod.rs` (155): THE LEAVES AND THE ARMOR: what stands on a ship's three still rings, and what it wears (master plan 1.31, chosen 2026-12-26; docs/design/outside-spec-sheet.md). Main items: LeavesAndArmor, Skin, FILES.
+- `mod.rs` (157): THE LEAVES AND THE ARMOR: what stands on a ship's three still rings, and what it wears (master plan 1.31, chosen 2026-12-26; docs/design/outside-spec-sheet.md). Main items: LeavesAndArmor, Skin, FILES.
 - `outside.rs` (237): What the ship's outside is built of beside its leaves and petals: the still rings' faces, the skin over the drums' hulls, and the posts that carry the leaves and the petals. Main items: Kind, Hoop, Bar, SKIN_OFF_M.
+- `paint.rs` (316): `data/ship/paint/<name>.ron`: a look the whole ship can be painted in (docs/design/ship-looks.md). Main items: ShipPaint, Ground, LayerKind, Over, Way, Finish, Between, Rays (+5 more).
 - `still_ring.rs` (166): `data/ship/still_ring.ron`: the one still ring that every joint of a ship is made of, its four sizes, and our ship as a list of parts from bow to stern. Main items: StillRing, Size, Slot, Rim, Posts, ShipList, Piece, Carries (+1 more).
 - tests: `tests.rs`
 
@@ -1025,8 +1026,8 @@
 - `base_line.rs` (295): The game's line to its base service (docs/design/base-service.md, rung 1 piece 1a, 2026-12-15). Main items: start, pump.
 - `bed_probe.rs` (204): THE BED PROBE: a road's cross-section and a building's footing, read out for the rig (whole-Earth maps, the rung between 2 and 3, 2026-11-09; docs/design/whole-earth-maps.md 6.1 and 6.2). Main items: parse, report, write_report, REPORT_PATH.
 - `bg_connections.rs` (1045): Background relay connections pump (multi-connection stage 3). Main items: pump_background_connections, link_frame, redial_due, erased_link, given_at, bg_begin_fetch, bg_resync, bg_dm_new (+2 more).
-- `big_leaves_fill.rs` (197): THE BIG LEAVES' NUMBERS FOR A FRAME: from the files of the ship (humanity_ship's leaves_and_armor/) and how the leaves stand, the lines the shader puts a leaf's corners on, its colors, and which le... Main items: Stand, even, fill.
-- `big_leaves.rs` (193): THE BIG LEAVES AND THE SHIP'S OUTSIDE, the engine's half (master plan 1.31 and 1.33 rungs 4 and 5): where the 39 leaves of the world ship, its armor, its still rings and its lamps stand this frame. Main items: State, Outside, Pin, outside_level, all_of_it, before_shadows, reach_m, json.
+- `big_leaves_fill.rs` (201): THE BIG LEAVES' NUMBERS FOR A FRAME: from the files of the ship (humanity_ship's leaves_and_armor/) and how the leaves stand, the lines the shader puts a leaf's corners on, its colors, and which le... Main items: Stand, even, fill.
+- `big_leaves.rs` (207): THE BIG LEAVES AND THE SHIP'S OUTSIDE, the engine's half (master plan 1.31 and 1.33 rungs 4 and 5): where the 39 leaves of the world ship, its armor, its still rings and its lamps stand this frame. Main items: State, Outside, Pin, outside_level, all_of_it, before_shadows, reach_m, json.
 - `block.rs` (1243): Block (step C of docs/design/blocking-and-safe-mode.md, section 10d, 2026-10-09): the native client's half that touches the app state and the socket. Main items: blocked_line, unblocked_line, ensure_block_list, is_blocked, blocked_since, date_for, is_blocked_person, hides_player (+23 more).
 - `body_probe.rs` (253): What the dev IPC reports of the player's body (2026-10-20): health, the wounds on it, and the landings the walk handed to it. Main items: health, wounds, vitals_json, falls_core, planet_climb_m_s, planet_walk, falls_json, parse_illness_mode.
 - `boot_ledger.rs` (177): The machine-wide boot ledger, the game's own half (2026-11-14). Main items: EngineBoot, ledger_path, worktree_name, checkout_of, iso_utc, append, engine_writes, LEDGER_OWNER_ENV (+3 more).
@@ -1166,7 +1167,7 @@
 - `interact.rs` (848): INTERACTIONS IN THE WORLD (character animation rung 2b, 2026-11-10; docs/design/character-animation.md sections 3.3 and 17; the anchors and their poses are `humanity_animation::interact`). Main items: Placed, ObjectRef, SeatPlan, Engaged, InteractRuntime, ChairSlide, Handle, plan_seat (+17 more).
 - `ipc_gate.rs` (236): Which games answer dev request FILES (2026-12-12, a security fix: BUG-524, docs/ai/mcp.md, "Safety"). Main items: FileRequests, decide, now, now, set_for_this_thread, ENV_SWITCH.
 - `ipc_parse.rs` (307): Parsers and formatters lifted out of the dev IPC and the socket pump so they can be tested alone: screenshot request and done file, screen status, notification prefs, planet tooltip. Main items: ScreenshotSize, parse_screenshot_request, parse_screenshot_find, screenshot_output_path, screenshot_done_json, merge_provider_status, planet_tooltip_info, parse_pose5.
-- `ipc.rs` (7552): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+70 more).
+- `ipc.rs` (7557): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+70 more).
 - `key_cards.rs` (412): Key cards in the desktop app (2026-10-22, docs/design/key-cards.md): signing our own card, asking servers for other people's, checking every one, pinning, and the change notice. Main items: KeyCardsState, sign_own_card, on_identity, ensure_pins, want, people_to_seal_to, want_people, note_listed (+11 more).
 - `keybind_capture.rs` (213): Keybind CAPTURE step (Settings > Controls, 2026-08-12), extracted from lib.rs's raw winit keyboard arm per the monolith ratchet. Main items: handle_keybind_capture.
 - `lasting_snow.rs` (122): SNOW CAPS (2026-12-26, docs/design/snow.md): hands the planet's lasting snow to the shader and to the ground under your feet. Main items: Caps, rows, run.
@@ -1201,7 +1202,7 @@
 - `mine_tasks.rs` (152): Tasks of my own: the desktop's half that touches the app and the sockets (docs/design/tasks.md rung 1, 2026-11-02, fixing BUG-217). Main items: ensure, add, change, delete, flush, screens_dm.
 - `miniatures.rs` (527): SMALL THINGS MADE OF PARTS (2026-12-26, docs/design/surface-marks.md, "Living lines"): an engine, a coach or a piece of track, as boxes and turned shapes in data/marks/living.ron, and the meshes th... Main items: Axis, Part, Shape, Shapes, shapes.
 - `mirrors.rs` (496): MIRRORS: the engine's side of the planar reflection (2026-11-21, docs/design/mirrors.md). Main items: MirrorQuad, Active, Pane, Mirrors, Probe, start_probe, glass_box, eye_home (+13 more).
-- `mod.rs` (672): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
+- `mod.rs` (673): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
 - `move_check.rs` (741): The game's half of the relay's speed check (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"; the relay's half is src/relay/handlers/move_check.rs). Main items: Correction, ScriptedWalk, WalkPose, ClientMoves, declare, teleport_rearm, teleporter_tick, teleport_landing (+13 more).
 - `movie.rs` (919): MOVIE MODE: record the live view to a video file, frame-exact (2026-09-30, the clip maker, `scripts/make-clips.js`). Main items: Key, RecordSpec, Recorder, Incoming, ease, pose_at, descend_mps, ffmpeg_args (+13 more).
 - `moving_house.rs` (105): MOVING INTO ANOTHER HOUSE (2026-12-22, docs/design/home-grid.md section 13.6, rung 6): the Home page's "Move into this house", done. Main items: poll, stand, settle.
@@ -1267,7 +1268,8 @@
 - `shared_clothes.rs` (348): THE CLOTHES OF EVERYBODY PAST THE NEAR TIER (2026-12-25; docs/design/character-animation.md section 16): who wears what from the shared wardrobe, sewn off the frame the first time anybody wears it. Main items: Piece, Dressed, HairKey, Haired, Wardrobe, room, sew.
 - `shared_room.rs` (111): A ROOM SHARED WITH THE HOME BEHIND (2026-12-25, docs/design/joined-homes.md, rung 2): the Home page's "Build a room between the two houses" and "Take it down", done. Main items: poll.
 - `ship_air_events.rs` (188): What has failed in the shared world's air, into the game (2026-12-22; docs/design/ship-life-support.md 12.11). Main items: on_welcome, on_game_message, forget.
-- `ship_outside_fill.rs` (245): THE NUMBERS OF THE SHIP'S OUTSIDE FOR A FRAME: from the files of the ship (humanity_ship's leaves_and_armor/), how its rings, its leaves and its armor stand, and where its star is. Main items: Stand, MadeFor, fill.
+- `ship_outside_fill.rs` (249): THE NUMBERS OF THE SHIP'S OUTSIDE FOR A FRAME: from the files of the ship (humanity_ship's leaves_and_armor/), how its rings, its leaves and its armor stand, and where its star is. Main items: Stand, MadeFor, fill.
+- `ship_paint.rs` (94): THE SHIP'S PAINT, the engine's half (docs/design/ship-looks.md): a file of data/ship/paint/ as the numbers the painter on the card reads (renderer/ship_paint.rs, assets/shaders/ship_paint.wgsl). Main items: told.
 - `shore_probe.rs` (241): THE SHORE PROBE: the ground along a transect across a coast, read out for the rig (whole-Earth maps, rung 1, 2026-11-09; docs/design/whole-earth-maps.md section 5.5). Main items: parse_ends, transect, report, write_report, REPORT_PATH, STEP_M_DEFAULT.
 - `shown_home.rs` (507): THE REAL ROOMS OF THE OPEN HOME NEAR YOU (docs/design/who-may-come-in.md, rung 3): when you come near a home that is open to everybody, or to you, the copy its owner's app sent is fetched from the... Main items: ShownHomes, Grown, step, furniture, look, number, grown, has_door (+4 more).
 - `showroom_stage.rs` (272): THE CHARACTERS SCREEN'S STAGE (2026-12-28, the operator: "It's kinda hard to see my character", "I can't really zoom in further than this making looking at the face difficult"): lamps of its own ro... Main items: open, close, look, facing, stand, draw, lamps, STAND_M (+1 more).
@@ -2651,7 +2653,7 @@
 - `atmosphere.rs` (413): Analytic atmosphere scattering: the Rust mirror of the WGSL math. Main items: near_haze_scale, shell_packing, erfcx, chapman, od_to_space, rayleigh_phase, hg_phase, rayleigh_beta (+6 more).
 - `aurora.rs` (132): HOW STRONG THE AURORA IS (2026-12-26). Main items: AuroraLook, Aurora, Now, BODY_KM.
 - `bc7.rs` (497): BC7 TEXTURES (2026-11-10, the look's garment textures; docs/design/character-animation.md section 16): the DDS files our converter writes (`scripts/gen-makehuman-look.js` through `scripts/lib/bc7.j... Main items: Bc7File, decode_block, decode_level, level_bytes, read_dds, PARTITIONS2, ANCHORS2.
-- `big_leaves.rs` (483): THE BIG LEAVES (master plan 1.31 and 1.33 rung 4): the 39 leaves of colored solar film round the ship, and their keels. Main items: Line, Crown, Told, Leaf, BigLeaves, shade_source, source, OUTSIDE_LEVELS (+10 more).
+- `big_leaves.rs` (496): THE BIG LEAVES (master plan 1.31 and 1.33 rung 4): the 39 leaves of colored solar film round the ship, and their keels. Main items: Line, Crown, Told, Leaf, BigLeaves, shade_source, source, OUTSIDE_LEVELS (+10 more).
 - `billboard_bake.rs` (4913): Automated billboard sprite baker (v0.959, operator call 2026-07-25: "bake our own... Main items: BakeMode, BakePart, BakeCpuModel, ClusterSpriteImage, BakeReport, CpuSprite, proc_key, crown_depth_extinction (+16 more).
 - `bloom.rs` (360): GLOW AROUND BRIGHT LIGHTS (bloom, rebuilt 2026-12-22; docs/design/renderer-roadmap.md rung 5b). Main items: BloomLook, BloomPass, BloomChain, Bloom, base_size, levels_for, chain_bytes, level_weights (+3 more).
 - `bounced_light_detail.rs` (563): BOUNCED LIGHT DETAIL (2026-10-20): Settings > Graphics > Light and sky. Main items: DetailLevel, AdapterMemory, probe_memory_bytes, memory_words, mb_words, atlas_max_probes, parse_detail_levels, detail_levels (+12 more).
@@ -2725,7 +2727,7 @@
 - `mesh_pool.rs` (506): THE OWN-MESH POOL (2026-11-10, the look's follow-up; docs/design/character-animation.md section 16): each near person's own shaped and dressed mesh lives in ranges of a few GPU buffers allocated ON... Main items: MeshClass, Held, Refusal, Side, Step, MeshPool, VERTEX_BYTES, INDEX_BYTES.
 - `mesh.rs` (1311): Mesh primitives, vertex/index buffers for renderable geometry. Main items: GrassInstance, Mesh, vertex_layout, prev_position_layout, instance_layout, bounding_sphere, triangles_facing_against_their_normals, INSTANCE_STRIDE (+1 more).
 - `mirror.rs` (392): THE MIRROR VIEW: a planar reflection (2026-11-21, docs/design/mirrors.md). Main items: MirrorLevel, MirrorView, parse_levels, levels, is_level, level, picture_size, reflection_bytes (+12 more).
-- `mod.rs` (2627): Renderer, the `Renderer` struct, its construction, and its registries. Main items: PatchDraw, RenderObject, AlbedoBindGroup, Material, Renderer, SUN_SHADOW_MAP_SIZE, SUN_SHADOW_EXTENT_M, WEATHER_MAP_MIPS.
+- `mod.rs` (2628): Renderer, the `Renderer` struct, its construction, and its registries. Main items: PatchDraw, RenderObject, AlbedoBindGroup, Material, Renderer, SUN_SHADOW_MAP_SIZE, SUN_SHADOW_EXTENT_M, WEATHER_MAP_MIPS.
 - `model_materials.rs` (501): A MODEL'S OWN SURFACE (docs/design/blender-models.md, 2026-12-22): the material a home's machine or piece of furniture draws with when its file says what each spot is made of. Main items: Picture, SurfacePictures, ModelPictures, Levels, ModelLook, to_light, to_srgb, picture_levels (+3 more).
 - `near_shade.rs` (350): THE NEAR SHADE (2026-12-23, renderer roadmap rung 9, docs/design/near-shade.md): what a thing a hand's breadth away keeps off a place. Main items: Level, Look, NearShade, levels, FILE, DEFAULT_LEVEL, SHARE_FORMAT.
 - `open_sky.rs` (118): HOW MUCH OF THE SKY A PLACE SEES, on a planet (2026-12-22, docs/design/open-sky.md; the shader half: assets/shaders/pbr/83-open-sky.wgsl). Main items: OpenGround, View, directions, look_round, views, HIGHEST_EYE_M.
@@ -2766,7 +2768,8 @@
 - `shadow_gpu.rs` (1100): GPU-DRIVEN SHADOW CASTERS (2026-11-13; docs/design/local-light-shadows.md section 10, "Built: GPU-driven casters"). Main items: Granted, DrawPath, CullParams, CullView, CullCaster, CullBatch, SetKind, DrawSet (+28 more).
 - `shadow_pool.rs` (327): THE MIDDLE TIER'S SHADOW POOL (2026-11-14, rung 4 of the room light shadows; docs/design/local-light-shadows.md section 10, "Built: the film pyramid as one compute pass, the swaying leaves and the... Main items: PoolJob, ShadowPool, plan, pooled_base.
 - `shadow_transmit.rs` (342): THE PARTIAL CASTERS: glass and frosted film in the shadows (2026-11-13; docs/design/ local-light-shadows.md section 10, "Built: partial casters", and sun-cascades.md increment 4). Main items: Partial, TransmitPass, partial_of, transmittance, receiver_transmit, transmit_side, transmit_bytes, transmit_tile (+11 more).
-- `ship_outside.rs` (388): THE SHIP'S OUTSIDE (master plan 1.31 and 1.33 rung 5): the still rings, the plates over the drums' hulls, the posts, the lotus of armor, and the lamps (assets/shaders/ship_outside.wgsl). Main items: Told, PetalLine, Piece, Petal, Lamp, ShipOutside, source, shade_source (+14 more).
+- `ship_outside.rs` (399): THE SHIP'S OUTSIDE (master plan 1.31 and 1.33 rung 5): the still rings, the plates over the drums' hulls, the posts, the lotus of armor, and the lamps (assets/shaders/ship_outside.wgsl). Main items: Told, PetalLine, Piece, Petal, Lamp, ShipOutside, source, shade_source (+14 more).
+- `ship_paint.rs` (35): THE SHIP'S PAINT ON THE CARD (docs/design/ship-looks.md): the numbers assets/shaders/ship_paint.wgsl reads, for whoever wears the paint. Main items: Layer, Paint, PAINTER, LAYERS, PAINT.
 - `ship_shade_pictures.rs` (132): The ship's shade in a picture without the game: the camera's group with the shadow atlas in it, and one frame's view from the star (ship_shade.rs), for the snapshot tests of the leaves and the outs... Main items: Shades.
 - `ship_shade.rs` (147): THE SHADE OF THE SHIP'S OUTSIDE (2026-12-26, docs/design/sun-cascades.md section 6). Main items: ShipShadeAsk, Told, ShipShade, view_layout, view, row, told, SEEN_WITHIN (+1 more).
 - `side_view.rs` (70): A SIDE VIEW: the near scene drawn once more from somewhere else in the same frame, into textures of its own: a mirror's reflection ([`super::mirror`]) or a room's picture for the glossy things in i...

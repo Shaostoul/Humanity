@@ -99,7 +99,8 @@ struct Outside {
     petal_point: vec4<f32>,
     petal_rim: vec4<f32>,
     petal_glows: vec4<f32>,
-    // Bare metal (ship_metal.wgsl). 0: steel, and which look the outside has: 0 painted, 1 bare metal. 1: aluminum, and the setting, 0 to 2.
+    // Bare metal (ship_metal.wgsl). 0: steel, and which look the outside has: 0 painted, 1 bare metal, 2 bare metal with
+    // a paint on its plates. 1: aluminum, and the setting, 0 to 2.
     // 2: the lamps of the dark side, and how much one plate's tone differs from the next. 3: how rough steel is along its rolling lines and
     // across them, and how far a plate leans. 4: a plate and a block of them, along and across. 5: half a weld's width and how far its
     // colors reach, from plate to plate and from block to block. 6: a hull's lamps, how far apart, half as wide, how far their light
@@ -113,6 +114,8 @@ struct Outside {
     petals: array<PetalLine, 99>,
 };
 @group(1) @binding(0) var<uniform> ship: Outside;
+// The look its plates are painted in (ship_paint.wgsl).
+@group(1) @binding(1) var<uniform> paint: ShipPaint;
 
 struct Seen {
     @builtin(position) clip: vec4<f32>,
@@ -127,6 +130,11 @@ struct Seen {
     @location(4) before: vec3<f32>,
     // Its kind, its part (0 stands still), how long it is in whole metres. A petal: its row, 0, its number less one.
     @location(5) @interpolate(flat) which: vec3<u32>,
+    // For the paint, on the hull and the petals: whole metres across and along, the same for all of a triangle, and the rest of them; and
+    // the sine and cosine of a petal's place round the ship.
+    @location(6) @interpolate(flat) base: vec2<i32>,
+    @location(7) off: vec2<f32>,
+    @location(8) @interpolate(flat) turn: vec2<f32>,
 };
 
 fn seen_at(plan: vec3<f32>, plan_before: vec3<f32>, out: vec3<f32>, part: u32) -> Seen {
@@ -168,6 +176,10 @@ fn vs_hoop(@builtin(vertex_index) i: u32, h: Piece) -> Seen {
     let part = u32(h.what.y);
     var s = seen_at(plan, plan, vec3<f32>(n.x, n.y * sc.y, n.y * sc.x), part);
     s.on = vec4<f32>(length_m * f32(c.x), f32(nth) / f32(ROUND), cut.y, cut.x);
+    let one_m = TAU * ship.sizes.x / f32(ROUND);
+    let whole = round(vec2<f32>(f32(i / 6u) * one_m, h.a.x));
+    s.base = vec2<i32>(whole);
+    s.off = vec2<f32>(f32(nth) * one_m, cut.x) - whole;
     s.which = vec3<u32>(u32(h.what.x), part, u32(h.what.z));
     return s;
 }
@@ -265,6 +277,12 @@ fn vs_petal(@builtin(vertex_index) i: u32, p: Petal) -> Seen {
     let n = cross(up, to_side);
     var s = seen_at(plan, petal_place(line.before, line.shape, line.more.x, across, 0.0, sc), n / max(length(n), 1.0e-6), 0u);
     s.on = vec4<f32>(line.more.y, line.shape.x * across, line.shape.x, 0.0);
+    let corner = vec2<u32>(square / PETAL_ACROSS, square % PETAL_ACROSS);
+    let at_corner = ship.petals[row * PETAL_LINES + corner.x];
+    let whole = round(vec2<f32>((f32(corner.y) / f32(PETAL_ACROSS) * 2.0 - 1.0) * at_corner.shape.x, at_corner.more.y));
+    s.base = vec2<i32>(whole);
+    s.off = s.on.yx - whole;
+    s.turn = sc;
     s.which = vec3<u32>(row, 0u, u32(p.place.w));
     return s;
 }
@@ -757,7 +775,15 @@ fn fs_solid(s: Seen) -> FragOut {
         } else {
             m = still_metal(s, span, dark);
         }
-        return shown_metal(m, s, n, shade, select(s.on.x, s.on.w, s.which.x == KIND_HULL), s.on.y);
+        // The drums are painted; the still rings and the posts stay bare.
+        m.plain *= select(0.0, 1.0, s.which.x == KIND_HULL);
+        let round_m = TAU * ship.sizes.x;
+        let aft = s.on.w - ship.drums[0].x;
+        let ends = ship.drums[max(s.which.y, 1u) - 1u];
+        // The drum is unrolled into 13 straight petals.
+        let aside = abs(fract(s.on.y * 13.0) * 2.0 - 1.0);
+        let place = PaintPlace(s.base, s.off, vec2<f32>(s.on.y * round_m, aft), 2400.0 + aft, s.on.y, clamp((s.on.w - ends.x) / (ends.y - ends.x), 0.0, 1.0), aside, paint_foot(s.off));
+        return shown_metal(m, s, n, shade, select(s.on.x, s.on.w, s.which.x == KIND_HULL), s.on.y, place, ship.lit.y * dark);
     }
     var p: Paint;
     if (s.which.x == KIND_HULL) {
@@ -788,7 +814,10 @@ fn fs_petal(s: Seen) -> FragOut {
     if (ship.bare[0].w > 0.5) {
         let ways = ways_on(s, n, own, s.on.y);
         let past = select(past_frames(own, s.on.y, half, n, ways, vec2<f32>(foot_own, foot_d)), 1.0, outer);
-        return shown_metal(petal_metal(s, outer, length_m, vec2<f32>(foot_own, foot_d), glow), s, n, shade * past, own, s.on.y);
+        let out_m = ship.sizes.x + own;
+        let whole = vec2<f32>(s.turn.y * out_m - s.turn.x * s.on.y, s.turn.x * out_m + s.turn.y * s.on.y);
+        let place = PaintPlace(s.base, s.off, whole, out_m, atan2(whole.y, whole.x) / TAU, clamp(u, 0.0, 1.0), clamp(d / half, 0.0, 1.0), paint_foot(s.off));
+        return shown_metal(petal_metal(s, outer, length_m, vec2<f32>(foot_own, foot_d), glow), s, n, shade * past, own, s.on.y, place, glow);
     }
 
     // White at the foot, pink toward the point; steel plates of 12 by 6 metres.
@@ -828,7 +857,7 @@ fn fs_frame(s: Seen) -> FragOut {
     let n = select(out, -out, dot(out, s.at) > 0.0);
     let shade = shade_here(s, n);
     let m = frame_metal(s, foot, ship.lit.y * in_the_dark(n, shade));
-    return shown_metal(m, s, n, shade, s.on.x, s.on.y);
+    return drawn(light_of_metal(m, s, n, shade, s.on.x, s.on.y), s);
 }
 
 // ---- The lamps ----

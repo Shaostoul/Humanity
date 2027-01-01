@@ -2539,6 +2539,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.big_leaves.detail = (t != "auto").then(|| crate::engine::big_leaves::outside_level(&t));
         log::info!("Showcase: outside_detail -> {t}");
     }
+    // {"ship_paint":"lagoon"}: the whole ship in that paint, a file of data/ship/paint/; "off" is the bare ship.
+    if let Some(t) = grab("ship_paint") {
+        state.big_leaves.wears = if t == "off" { String::new() } else { t.clone() };
+        log::info!("Showcase: ship_paint -> {t}");
+    }
     // {"ship_outside":"0.4"}: its armor so far shut, 1 closed over the bow; "off" shows no still ring, armor, hull nor lamp,
     // "auto" the armor open.
     if let Some(t) = grab("ship_outside") {

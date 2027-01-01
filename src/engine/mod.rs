@@ -559,6 +559,7 @@ pub mod clear_vessels;
 pub mod big_leaves;
 mod big_leaves_fill;
 mod ship_outside_fill;
+mod ship_paint;
 mod clear_pipes;
 mod slosh;
 /// The grass and the flowers of the gardens' and shared places' grounds, round the eye.

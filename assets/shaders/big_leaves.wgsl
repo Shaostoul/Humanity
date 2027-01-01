@@ -66,7 +66,8 @@ struct Leaves {
     waves: vec4<f32>,
     // The panes: how large, how far apart the strong tapes; a strip of cells, and how near a hinge nothing glows.
     film: vec4<f32>,
-    // How thick the keel's tubes are; how much of the glow the backs have now; nothing.
+    // How thick the keel's tubes are; how much of the glow the backs have now; how far the leaves' feet
+    // stand from the ship's middle line.
     parts: vec4<f32>,
     // The numbers' color.
     number: vec4<f32>,
@@ -80,7 +81,7 @@ struct Leaves {
     // much clear color lies over it at least, and how much more in a pane's middle. 4, near by: how large a scale is, from one of its
     // ridges to the next, from one rivet to the next, and its radius. 5: from one engraved line of the gold to the next; how much light
     // the gold has from the ship's side, as a share of the star's; how much the scales' color turns as one moves; and which look the
-    // leaves have: 0 this one, 1 the bare film.
+    // leaves have: 0 this one, 1 the bare film, 2 a painted look.
     wing: array<vec4<f32>, 6>,
     // The bare film (leaf_film.wgsl). 0: what one layer lets through, and how much its faces mirror. 1: the same of its cells, and how much
     // it throws to the sides. 2: what the film throws back, and from one rib to the next. 3: the cells the same, and how wide a rib's tape
@@ -95,6 +96,8 @@ struct Leaves {
 // The leaf nearest to the star at each place of the star's view: what it lets through, and how far along the light it is
 // (`ship_metric` in ship_view.wgsl).
 @group(1) @binding(1) var nearest_leaf: texture_2d<f32>;
+// The look the petals are painted in (ship_paint.wgsl).
+@group(1) @binding(2) var<uniform> paint: ShipPaint;
 
 struct Leaf {
     // The sine and cosine of its place round the ship, its crown, its number less one.
@@ -117,6 +120,11 @@ struct Seen {
     @location(5) @interpolate(flat) which: vec2<u32>,
     // How many layers of film lie on each other while it is folded; 1 when it is spread.
     @location(6) layers: f32,
+    // For the paint: whole metres across and along the leaf, the same for all of a triangle; the rest of them; and the sine and cosine of
+    // its place round the ship.
+    @location(7) @interpolate(flat) base: vec2<i32>,
+    @location(8) off: vec2<f32>,
+    @location(9) @interpolate(flat) turn: vec2<f32>,
 };
 
 // A place of a leaf, `across` from -1 to 1: aft, out, and to the side. LOCKSTEP: flower.rs `Row::place`.
@@ -168,6 +176,12 @@ fn vs_leaf(@builtin(vertex_index) i: u32, leaf: Leaf) -> Seen {
     s.on = vec4<f32>(line.size.z, across * line.film.z, line.film.z, line.size.w);
     s.which = vec2<u32>(crown, u32(leaf.place.w));
     s.layers = line.film.z / max(line.size.x, 0.01);
+    let first_corner = vec2<u32>(i / 6u / (ACROSS / step), i / 6u % (ACROSS / step)) * step;
+    let first_line = leaves.lines[first + first_corner.x];
+    let whole = round(vec2<f32>((f32(first_corner.y) / f32(ACROSS) * 2.0 - 1.0) * first_line.film.z, first_line.size.z));
+    s.base = vec2<i32>(whole);
+    s.off = s.on.yx - whole;
+    s.turn = leaf.place.xy;
     return s;
 }
 
@@ -537,6 +551,72 @@ fn fs_leaf(s: Seen) -> FragOut {
         let clear = (1.0 - w.gold) * (1.0 - w.black);
         seen += bright * (c.glows.rgb * lives * 0.9 * w.line * w.gold + colored(w.color, 0.6 + w.depth) * clear * (0.13 + 1.1 * w.light));
         seen += bright * leaves.number.rgb * (1.5 * w.number + 0.14 * w.shine * (1.0 - w.gold));
+    }
+    return drawn(seen, s);
+}
+
+// THE PAINT at a place of a leaf. `foot`: how many metres a pixel spans there.
+fn paint_on_leaf(s: Seen, foot: f32) -> Coat {
+    let c = leaves.crowns[s.which.x];
+    let out = leaves.parts.z + s.on.x;
+    // Pressed flat, the flower's middle is the ship's middle line.
+    let whole = vec2<f32>(s.turn.y * out - s.turn.x * s.on.y, s.turn.x * out + s.turn.y * s.on.y);
+    let round = atan2(whole.y, whole.x) / PAINT_TAU;
+    return paint_at(PaintPlace(s.base, s.off, whole, out, round, clamp(s.on.x / c.glows.w, 0.0, 1.0), clamp(abs(s.on.y) / max(s.on.z, 0.01), 0.0, 1.0), foot));
+}
+
+// What of the star's light comes through a painted leaf: the ink colors it, and where the keel stands behind it less comes.
+fn through_paint(color: vec3<f32>, f: Film) -> vec3<f32> {
+    return colored(color, 0.8 * (0.5 + 0.5 * min(f.layers, 8.0))) * (1.0 - 0.55 * f.keel) * (1.0 - f.stem) * (1.0 - 0.35 * f.cells);
+}
+
+@fragment
+fn fs_painted(s: Seen) -> FragOut {
+    let c = leaves.crowns[s.which.x];
+    let f = film_of(s);
+    let foot = paint_foot(s.off);
+    let coat = paint_on_leaf(s, foot);
+
+    let to_eye = -normalize(s.at);
+    let out = normalize(s.out);
+    let bow_side = dot(out, to_eye) > 0.0;
+    let face = select(-out, out, bow_side);
+    let star = camera.true_sun.xyz;
+    let side = (leaves.now * vec4<f32>(round_the_ship(vec3<f32>(0.0, 0.0, 1.0), s.turn), 0.0)).xyz;
+    let across = normalize(side - out * dot(side, out));
+    let along = cross(out, across);
+    let light = star_light(leaves.lets.z) / PI * shade_on_leaf(s.at + camera.view_pos.xyz, out);
+    var seen = light * paint_lit(coat, face, across, along, to_eye, star, planet_in(reflect(-to_eye, face), 0.2));
+
+    // LIGHT THROUGH IT, as through a church window.
+    let straight = dot(face, star);
+    let ahead = max(dot(-to_eye, star), 0.0);
+    let faces = smoothstep(0.02, 0.4, abs(dot(face, to_eye)));
+    let shines = max(-straight, 0.0) * (0.55 + 1.6 * pow(ahead, 14.0) + 5.0 * pow(ahead, 190.0)) * (0.35 + 0.65 * faces) * 1.6;
+    seen += light * through_paint(coat.color, f) * shines * 1.5 * leaves.lets.x;
+    // What the hull and the other leaves throw back, from the bow.
+    let bow = normalize((leaves.now * vec4<f32>(-1.0, 0.0, 0.0, 0.0)).xyz);
+    seen += light * coat.color * leaves.wing[5].y * (0.3 + 0.5 * max(dot(face, bow), 0.0));
+
+    // ITS NUMBER: white, on black that is solid at the strokes and thins out into the paint.
+    let reads = as_one_reads(s, bow_side);
+    let tall = c.out.y * 0.5;
+    let p = vec2<f32>(s.on.y, s.on.x - c.colors[0].w) / tall;
+    var number = 0.0;
+    if (dot(p, p) < 5.0) {
+        let away = number_edge(vec2<f32>(dot(p, reads[0]), dot(p, reads[1])), s.which.y + 1u);
+        seen = mix(seen, light * vec3<f32>(0.006, 0.006, 0.010), max(paint_within(away - 0.16, foot / tall), 0.8 * smoothstep(0.55, 0.16, away)));
+        number = paint_within(away, foot / tall);
+        seen = mix(seen, light * leaves.number.rgb * 0.95 * (max(straight, 0.0) + shines), number);
+    }
+    // The stem at its foot is bare steel.
+    seen = mix(seen, light * vec3<f32>(0.55, 0.41, 0.22) * (max(straight, 0.0) + 0.12 * max(-straight, 0.0)), f.stem);
+
+    // ON THE DARK SIDE the paint glows softly in its own colors, steadily.
+    let shines_here = select(leaves.parts.y, 1.0, bow_side);
+    if (shines_here > 0.0) {
+        let bright = shines_here * leaves.lets.w * smoothstep(leaves.film.w, leaves.film.w + 500.0, s.on.x) * (1.0 - f.stem);
+        seen += bright * (mix(0.22 * coat.color + coat.glow, 1.5 * leaves.number.rgb, number));
     }
     return drawn(seen, s);
 }

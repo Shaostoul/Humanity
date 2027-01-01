@@ -44,15 +44,21 @@ Two seeds became one (water and coral are the lagoon) and one is new. **Flower o
 
 ## How a look is made
 
-**One painter, and a look is a list.** `data/ship/looks/<name>.ron` holds 2 to 12 layers. Each layer names one of the painter's kinds (wash,
+**One painter, and a look is a list.** `data/ship/paint/<name>.ron` holds 2 to 12 layers. Each layer names one of the painter's kinds (wash,
 veins, scales, cells, light net, bands, barbs, flowers, stems, points, stars, patches, weave, eye, rim, grain), its size in metres, its
 colors and what it is: matte, clear-coated, pearl, metal or glowing. All ten drawings come out of one painter that knows no look by name, so
 the form is enough for ten looks, and an eleventh needs no code. A file is 1 to 5 KB of text, read again when it is saved.
 
 - **Every distance is one rule.** A layer fades into its own average before a dot of the screen is as large as its pieces. So nothing
   shimmers, and a dot pays only for the three to six layers one could see there.
-- **Near by, places are counted from the eye.** A petal is 14 km long, and the graphics card's numbers step by 1 mm there, too coarse for a
-  hand's breadth. So the processor works out, for each fine layer, which piece the eye is over, and the shader counts on from there.
+- **Near by, whole metres are counted for themselves.** A petal is 14 km long, and the graphics card's numbers step by 1 mm there, too coarse
+  for a hand's breadth. So every triangle of a petal brings its whole metres as integers, and the shader divides those by a layer's size as
+  integers too; only what is left over is a fraction.
+- **In the code:** the file's form and its checks are `crates/humanity-ship/src/leaves_and_armor/paint.rs`, its numbers for the graphics card
+  `src/engine/ship_paint.rs`, the painter `assets/shaders/ship_paint.wgsl`, which stands in front of the petals' shader and the hull's. Four
+  kinds are there as of 2027-01-01, those of the lagoon: wash, cells, light net, points. A rig's `{"ship_paint":"lagoon"}` puts it on.
+- **On the drums and the armor** the paint covers the plates only. Under it lies the bare steel as it is, so each weld and joint is seen through
+  the paint, and windows, pipes, lamps and warning stripes stay bare.
 - **It wears:** the 39 petals, the 39 petals of armor and the drums. Still rings, posts, the disc's back, hinges and lamps stay bare.
 - **What must be read stays calm:** round each number, lamp, hatch and door mark the paint goes down to one tone, at least 4.5 to 1 against the
   sign (WCAG 2.2, 1.4.3). The warning stripes stay as they are.

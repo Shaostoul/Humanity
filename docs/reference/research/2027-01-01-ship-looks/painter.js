@@ -1,6 +1,6 @@
 // THE PAINTER (2027-01-01): one painter for every look of the ship. A look is a list of layers (looks.js); each layer is one of the KINDS
 // below with its own sizes in metres, colors and place. The painter knows no look by name. In the game the same kinds become one shader
-// and the same lists become files, data/ship/looks/<name>.ron (docs/design/ship-looks.md).
+// and the same lists become files, data/ship/paint/<name>.ron (docs/design/ship-looks.md).
 //
 // The rule that lets one picture hold from 30 km to a hand's breadth: every layer knows how large its pieces are, and before a dot of
 // the picture is as large as a piece, the layer has become its own average. So nothing shimmers, and nothing is worked out unseen.

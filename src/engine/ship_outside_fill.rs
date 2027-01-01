@@ -12,6 +12,7 @@ use humanity_ship::leaves_and_armor::{Beat, Color, Hangs, HullWear, LeavesAndArm
 use crate::engine::big_leaves_fill::even;
 use crate::renderer::camera::Camera;
 use crate::renderer::light::LUX_PER_UNIT;
+use crate::renderer::ship_paint::Paint;
 use crate::renderer::ship_outside::{PetalLine, ShipOutside, Told, DRUMS, LETTERS, PARTS, PETAL_LINES, PETAL_ROWS, STROKES};
 
 /// How large a lamp is, metres.
@@ -35,6 +36,8 @@ pub(crate) struct Stand<'a> {
     pub steady: bool,
     /// How finely bare metal is drawn (ship_metal.wgsl): 0 Simplified, 1 Detailed, 2 Full.
     pub layers: u8,
+    /// The paint on its plates; None for what the file says it wears (outside_look.ron `wears`).
+    pub paint: Option<&'a Paint>,
     /// What stands on its hull.
     pub name: &'a str,
 }
@@ -117,8 +120,9 @@ pub(crate) fn fill(o: &mut ShipOutside, made: &mut Option<MadeFor>, camera: &Cam
     (told.petal_foot, told.petal_point, told.petal_rim) = (four(armor.foot, 0.0), four(armor.point, 0.0), four(armor.rim, 0.0));
     told.petal_glows = four(even(armor.glows), f64::from(look.glow.half_m));
     let (m, frames, long) = (&look.natural.metal, &look.natural.armor, s.parts.armor.scale(ship.blocks));
+    o.paint = s.paint.map(|p| Box::new(*p));
     told.bare = [
-        four(m.steel, if look.wears.hull == HullWear::Natural { 1.0 } else { 0.0 }),
+        four(m.steel, if s.paint.is_some() { 2.0 } else if look.wears.hull == HullWear::Natural { 1.0 } else { 0.0 }),
         four(m.aluminum, f64::from(s.layers)),
         four(even(m.lights), f64::from(m.differs)),
         [m.rough.0, m.rough.1, m.warps, 0.0],

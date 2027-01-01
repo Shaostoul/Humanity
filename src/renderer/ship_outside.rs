@@ -13,6 +13,7 @@
 use glam::Mat4;
 
 use super::hand_in::TakesWork;
+use super::ship_paint::{Paint, PAINT, PAINTER};
 use super::{big_leaves, scene_target::SCENE_FORMAT, ship_shade, taa, Renderer};
 
 pub const BODY: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/ship_outside.wgsl"));
@@ -104,12 +105,15 @@ struct Step {
     shade: [wgpu::RenderPipeline; 3],
     group: wgpu::BindGroup,
     told: wgpu::Buffer,
+    paint: wgpu::Buffer,
 }
 
 /// The renderer's own.
 #[derive(Default)]
 pub struct ShipOutside {
     pub told: Option<Told>,
+    /// The paint on its plates; None for none.
+    pub paint: Option<Box<Paint>>,
     pub strokes: Vec<[f32; 4]>,
     /// `PETAL_LINES` for each row.
     pub lines: Vec<PetalLine>,
@@ -152,6 +156,7 @@ pub fn source() -> String {
         out.push('\n');
     }
     out.push_str(&big_leaves::shade_text());
+    out.push_str(&PAINTER.replace("\r\n", "\n"));
     out.push_str(&METAL.replace("\r\n", "\n"));
     out.push_str(&BODY.replace("\r\n", "\n"));
     out
@@ -165,23 +170,25 @@ pub fn shade_source() -> String {
 fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout) -> Step {
     let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
         label: Some("ship_outside"),
-        entries: &[wgpu::BindGroupLayoutEntry {
-            binding: 0,
-            visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+        entries: &[(0, wgpu::ShaderStages::VERTEX_FRAGMENT), (1, wgpu::ShaderStages::FRAGMENT)].map(|(binding, visibility)| wgpu::BindGroupLayoutEntry {
+            binding,
+            visibility,
             ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None },
             count: None,
-        }],
+        }),
     });
-    let told = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("ship_outside"),
-        size: TOLD as u64,
-        usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
+    let [told, paint] = [TOLD, PAINT].map(|size| {
+        device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("ship_outside"),
+            size: size as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        })
     });
     let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("ship_outside"),
         layout: &layout,
-        entries: &[wgpu::BindGroupEntry { binding: 0, resource: told.as_entire_binding() }],
+        entries: &[wgpu::BindGroupEntry { binding: 0, resource: told.as_entire_binding() }, wgpu::BindGroupEntry { binding: 1, resource: paint.as_entire_binding() }],
     });
     let module = |text: String| device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("ship_outside"), source: wgpu::ShaderSource::Wgsl(text.into()) });
     let (eye, star) = (module(source()), module(shade_source()));
@@ -230,6 +237,7 @@ fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout) -> Step {
         shade: [("vs_hoop", 4), ("vs_bar", 4), ("vs_petal", 1)].map(|(vertex, rows)| pipeline(vertex, None, rows, None, true)),
         group,
         told,
+        paint,
     }
 }
 
@@ -239,6 +247,9 @@ impl ShipOutside {
         let Some(told) = &self.told else { return };
         let step = self.step.get_or_insert_with(|| build(device, camera));
         queue.write_buffer(&step.told, 0, bytemuck::bytes_of(told));
+        if let Some(paint) = &self.paint {
+            queue.write_buffer(&step.paint, 0, bytemuck::bytes_of(&**paint));
+        }
         queue.write_buffer(&step.told, STROKES_AT as u64, bytemuck::cast_slice(&self.strokes[..self.strokes.len().min(STROKES)]));
         queue.write_buffer(&step.told, PETALS_AT as u64, bytemuck::cast_slice(&self.lines[..self.lines.len().min(PETAL_ROWS * PETAL_LINES)]));
         if std::mem::take(&mut self.changed) {

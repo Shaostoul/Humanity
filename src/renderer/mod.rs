@@ -109,6 +109,7 @@ pub mod clear_water;
 pub mod clear_vessels;
 pub mod big_leaves;
 pub mod ship_outside;
+pub mod ship_paint;
 pub mod moving_water;
 mod scene_copy;
 pub mod surface_relief;
