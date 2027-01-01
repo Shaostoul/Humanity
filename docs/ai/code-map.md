@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2949 Rust files (1,268,936 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,511 lines) under `web/`.
+2949 Rust files (1,269,011 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,511 lines) under `web/`.
 
 ## Folders
 
@@ -727,7 +727,7 @@
 
 - `hunt.rs` (302): HOW A CREATURE GETS TO WHAT IT IS AFTER (alien invasions rung 1, 2026-12-22; docs/design/alien-invasions.md, section 10): it walks the crowd's own paths (`humanity_ship::crowd_nav`: the navigation... Main items: CreatureGround, near, NEAR_M.
 - `mod.rs` (828): AI system, behavior state machine for NPCs and creatures. Main items: Errand, AISystem, Raider, OutOfIt, bite_dps, people, make_attacker, hostile (+5 more).
-- `ship_ground.rs` (113): THE SHIP UNDER THE FEET OF THOSE A SERVER MOVES (alien invasions rung 5b, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: ShipGround, walk_from_ron.
+- `ship_ground.rs` (173): THE SHIP UNDER THE FEET OF THOSE A SERVER MOVES (alien invasions rung 5b, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: ShipGround, walk_from_ron.
 - tests: `attacker_tests.rs`
 
 ## crates/humanity-systems/src/combat/
@@ -2396,7 +2396,7 @@
 
 - `account_erase.rs` (303): Erasing an account at the relay: the steps every erase takes, and an admin erasing another person's data (2026-10-10, docs/design/blocking-and-safe-mode.md 10i, which is the specification: the mess... Main items: ErasedBy, Refused, carry_out, sign_out_erased, erased_counts, is_partial, admin_erase_check, handle_admin_erase.
 - `announce.rs` (104): Server-side announcements (v0.119.0). Main items: announce, announce_to, announce_async, DEFAULT_ANNOUNCEMENT_CHANNEL.
-- `attacks.rs` (801): ONE ATTACK FOR EVERYBODY ON THIS SERVER (alien invasions rung 5a, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: Here, Aim, Word, ShipAttacks, run, welcome_field, handle, shipped (+1 more).
+- `attacks.rs` (809): ONE ATTACK FOR EVERYBODY ON THIS SERVER (alien invasions rung 5a, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: Here, Aim, Word, ShipAttacks, run, welcome_field, handle, shipped (+1 more).
 - `block_lists.rs` (64): A person's block list, kept for all their devices (2026-12-24, BUG-437, docs/design/blocking-and-safe-mode.md 10d). Main items: frame, failed_frame, handle_put.
 - `broadcast.rs` (534): Broadcast and state-update helper functions extracted from relay.rs. Main items: broadcast_channel_list, line_limit_message, send_line_limit, send_line_limits_for_role, build_task_list, build_channel_list, verify_dilithium_signature, verify_dilithium_b64 (+7 more).
 - `chat_gate.rs` (154): The checks a channel chat line meets before it is posted, after the mute and shared-room ban checks: a new account's wait, the length limit (the channel's own when it has one, else the role's), the... Main items: refused, line_limit, edit_refused.
