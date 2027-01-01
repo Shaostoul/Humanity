@@ -4,7 +4,6 @@
 
 use super::*;
 use crate::gui::pages::showroom::tests::{ctx_and_theme, make_operator, missing, present, texts, the_starts, visit};
-use crate::gui::ServerInfo;
 use humanity_ship::starts::{HomeAnswer, Starts};
 use humanity_systems::home_view::{HomeView, Need};
 use places::set_own_home;
@@ -288,6 +287,23 @@ fn every_button_does_what_it_says() {
     assert!(gs.player.launcher_open_select && gs.player.launcher_new_character, "a world not made yet starts with who you are");
 }
 
+/// WHILE THE WORLD GETS READY, how far along it is stands where Continue stood, with a way to stay on the pages after all; the
+/// engine reads that press (src/engine/world_prep.rs `draw`).
+#[test]
+fn continue_turns_into_how_far_along_the_world_is() {
+    let (ctx, theme) = ctx_and_theme();
+    let (mut gs, _rx) = operator();
+    let words = [t("realm.door_continue").to_string(), t("game.who").to_string()];
+    let out = page(&ctx, &theme, &mut gs, Vec::new());
+    assert_eq!(missing(&out, &words), Vec::<String>::new(), "nobody waits");
+    gs.world.getting_ready = Some(crate::gui::world_prep_choice::GettingReady { line: "Step 3 of 9: the ground".into(), done: 0.2, stay: false });
+    let out = page(&ctx, &theme, &mut gs, Vec::new());
+    assert_eq!(missing(&out, &["Step 3 of 9: the ground".to_string()]), Vec::<String>::new());
+    assert_eq!(present(&out, &words), Vec::<String>::new(), "pressed already");
+    click(&ctx, &theme, &mut gs, t("world_prep.cancel"), 0);
+    assert!(gs.world.getting_ready.is_some_and(|g| g.stay));
+}
+
 /// A GEAR OPENS AND SHUTS, one at a time, for the place it is on.
 #[test]
 fn one_gear_is_open_at_a_time() {
@@ -387,7 +403,7 @@ fn a_server_card_shows_where_you_live_or_the_choice() {
     want.push(t("where_you_live.server_note").to_string());
     assert_eq!(missing(&out, &want), Vec::<String>::new(), "a guest's card");
     assert_eq!(present(&out, &[held_line.clone()]), Vec::<String>::new());
-    click(&ctx, &theme, &mut gs, t("where_you_live.choose"));
+    click(&ctx, &theme, &mut gs, t("where_you_live.choose"), 0);
     assert_eq!(sent(&rx), vec![serde_json::json!({"type": "game_choose_home", "start": "homestead"})], "Choose on the Homestead asks for a homestead");
     let out = page(&ctx, &theme, &mut gs, Vec::new());
     assert_eq!(missing(&out, &[t("where_you_live.asking").to_string()]), Vec::<String>::new(), "asking until the reply");

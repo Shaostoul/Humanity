@@ -21,6 +21,18 @@ pub(crate) enum Choice {
     AtStart,
 }
 
+/// The world getting ready while somebody waits to go in, as a page shows it (the Game page, in the place of its Continue button).
+/// The engine writes it every frame (src/engine/world_prep.rs).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct GettingReady {
+    /// "Step 3 of 9: ..."
+    pub line: String,
+    /// How far along, 0 to 1.
+    pub done: f32,
+    /// The person pressed "Stay on the pages" there.
+    pub stay: bool,
+}
+
 impl Choice {
     /// Every choice, in the order Settings shows them (the default first).
     pub(crate) const ALL: [Choice; 3] = [Choice::OnPlay, Choice::Background, Choice::AtStart];

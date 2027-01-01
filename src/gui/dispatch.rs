@@ -22,7 +22,7 @@
 use super::pages::{
     apps, bugs, calculator, calendar, chat, cheats, colony, devlog, donate, governance,
     avatar, dev_tab, homes, how_to, humanity, laws, library, maps, market, mission, music, notes, orgs, people, profile_page,
-    files, relay_control, roadmap, rules, server_settings, settings, studio, stuff, tasks, testing,
+    files, game, relay_control, roadmap, rules, server_settings, settings, studio, stuff, tasks, testing,
     wallet, watch, websites, workshop, your_home,
 };
 use super::theme::Theme;

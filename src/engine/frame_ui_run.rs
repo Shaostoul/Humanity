@@ -47,6 +47,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     crate::gui::text_input::before_frame(&state.egui_ctx, &mut raw_input);
     // The card while Play waits for the 3D world to be ready (engine/world_prep.rs).
     let world_prep_view = crate::engine::world_prep::view(state);
+    state.gui_state.world.getting_ready = world_prep_view.as_ref().map(crate::engine::world_prep::for_pages);
     // The picture over the world while you come aboard a shared one (engine/arriving.rs).
     let arriving = state.arriving.waits_for().filter(|_| state.gui_state.in_a_world(state.world_loaded));
     // The attack alert's look this frame, on a page while a hit (or Settings' test) is under 3 s
@@ -579,7 +580,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // note over everything so actions are never silent.
         crate::gui::widgets::draw_toasts(ctx, &state.theme, &mut state.gui_state);
         if let Some(v) = &world_prep_view {
-            crate::engine::world_prep::draw(ctx, &state.theme, v, &mut state.world_prep);
+            let on_page = state.gui_state.world.getting_ready.as_ref().filter(|_| state.gui_state.shell.active_page == GuiPage::Game).map(|g| g.stay);
+            crate::engine::world_prep::draw(ctx, &state.theme, v, &mut state.world_prep, on_page);
         }
         // The first five minutes' tour card (gui/first_minutes.rs): bottom right,
         // over the open page, never over the world.

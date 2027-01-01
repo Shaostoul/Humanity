@@ -119,11 +119,18 @@ enum Press {
     Quests,
     /// Open what the gear of this place opens, or shut it.
     Gear(Place),
+    /// The world is getting ready to be gone into: stay on the pages after all.
+    Stay,
 }
 
 fn act(ctx: &egui::Context, state: &mut GuiState, press: Press) {
     match press {
         Press::Play(place) => places::play(state, &place),
+        Press::Stay => {
+            if let Some(ready) = state.world.getting_ready.as_mut() {
+                ready.stay = true;
+            }
+        }
         Press::Connect(row) => {
             if state.switch_to_server(&row.url, &row.name) == connections::Switched::Locked {
                 state.shell.pending_notices.push(connections::unlock_to_switch().to_string());
@@ -366,6 +373,14 @@ fn large_words(ui: &mut Ui, theme: &Theme, state: &GuiState, look: &Look, place:
     ui.add_space(theme.spacing_md);
     if !device::has(Capability::World3d) {
         widgets::alert(ui, theme, widgets::AlertKind::Info, t(device::notice_key(Capability::World3d)));
+    } else if let Some(ready) = &state.world.getting_ready {
+        // Continue was pressed: where it stood, how far along the world is. It opens by itself.
+        ui.add(egui::Label::new(RichText::new(&ready.line).size(theme.font_size_body).color(theme.text_primary())).wrap());
+        ui.add(egui::ProgressBar::new(ready.done).fill(theme.accent()).animate(true));
+        ui.add_space(theme.spacing_sm);
+        if Button::secondary(t("world_prep.cancel")).hint("world_prep.cancel_hint").show(ui, theme) {
+            *press = Some(Press::Stay);
+        }
     } else {
         ui.horizontal_wrapped(|ui| {
             // The same two words as on the door beside the Game corner (pages/menu/door.rs).

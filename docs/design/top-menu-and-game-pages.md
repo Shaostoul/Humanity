@@ -762,7 +762,8 @@ the page.
 **What stands on it**, one screen without a scroll at 1280 by 720 and at the operator's own size of words:
 
 1. **The world you were in last, large**: its picture, its name, who goes in, and one button, Continue. Start, for
-   somebody who has not played yet. Beside it "Who plays" opens the character picker.
+   somebody who has not played yet. Beside it "Who plays" opens the character picker. While the 3D world is still being
+   built after the press, how far along it is stands in the button's place (`src/engine/world_prep.rs`).
 2. **Waiting for you**, at most three lines: what needs a hand in that home, a home that is a server owner's for the
    asking, and the quest under way. The operator, 2026-12-29: "No one is going to have a home on the mmo to have
    plants. Are they still going to get prompts?" So a line is only ever about that world and only what is true for

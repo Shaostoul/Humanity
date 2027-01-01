@@ -7181,6 +7181,17 @@ fn snapshot_game_in_world() {
         in_their_world(state);
         game::show(ctx, theme, state);
     });
+    // Continue pressed while the 3D world is still being built.
+    let (ws, _sent) = crate::net::ws_client::WsClient::recording();
+    let ws = std::cell::RefCell::new(Some(ws));
+    render_page_png("game_getting_ready", 1707, 960, |ctx, theme, state| {
+        if let Some(ws) = ws.borrow_mut().take() {
+            showroom::tests::make_operator(state, ws);
+        }
+        let line = humanity_core::i18n::tf("world_prep.progress", &[("n", &3), ("total", &9), ("step", &humanity_core::i18n::t("world_prep.step.stars"))]);
+        state.world.getting_ready = Some(crate::gui::world_prep_choice::GettingReady { line, done: 0.25, stay: false });
+        game::show(ctx, theme, state);
+    });
 }
 
 /// The Game page for somebody who has not played yet, the kinds of home behind the gear of the world they can make.
