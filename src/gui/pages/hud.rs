@@ -32,6 +32,13 @@ pub mod hit;
 
 /// The hotbar's slots, points, and where their top edge stands: markers keep over it (hud_markers.rs).
 const HOTBAR_SLOT: f32 = 44.0;
+const HOTBAR_GAP: f32 = 4.0;
+/// How wide one of `n` slots is in a window `width` points wide: its full size, or less where the row
+/// would reach past the window's edges (BUG-NEW-22: nine slots were cut at both ends of a phone's width).
+fn hotbar_slot(width: f32, n: usize) -> f32 {
+    let n = n.max(1) as f32;
+    HOTBAR_SLOT.min((width - 16.0 - HOTBAR_GAP * (n - 1.0)) / n).max(1.0)
+}
 pub(crate) fn hotbar_top(screen: Rect) -> f32 {
     screen.bottom() - HOTBAR_SLOT - 16.0
 }
@@ -205,7 +212,17 @@ pub fn draw(
             // the player and the HUD showed one of them. Which rows show is
             // decided by `vital_rows` (pure, tested); drawing stacks them
             // under the health bar, then the quest, then the co-presence block.
-            let mut y = words_top(screen.width(), under + 6.0);
+            // How movement works now, when it is worth a line: under the compass, below.
+            let moves = movement_line(
+                state.world_dev.cheat_fly_mode,
+                state.world_dev.cheat_hover,
+                state.world_dev.cheat_fly_speed_mult,
+                state.world.surface_altitude_m.is_some(),
+                state.world_dev.cheat_travel_away,
+            );
+            let compass_y = compass_top(screen.width());
+            let compass_ends = compass_y + if moves.is_some() { 36.0 } else if state.world.compass.marks().is_empty() { 0.0 } else { 20.0 };
+            let mut y = words_top(screen.width(), under + 6.0, compass_ends);
             for row in vital_rows(&state.world.vitals, state.prefs.settings.hud_vitals) {
                 y = draw_vital_row(painter, theme, y, &row);
             }
@@ -444,8 +461,7 @@ pub fn draw(
             // here stacked over it (2026-10-21).
             let center = screen.center();
 
-            // ── Compass (top-center) ──
-            let compass_y = 20.0;
+            // ── Compass (top-center; its height: `compass_top`, above) ──
             let compass_width = 200.0;
             // North on a planet's ground; aboard, where north names nothing on the
             // floor, the bow and the stern (station::Compass).
@@ -467,14 +483,7 @@ pub fn draw(
             // above 1x. The text is decided by `movement_line` (pure, tested;
             // BUG-149: it read only the F9 hover bit, so the fly mode Land and
             // Travel leave behind read WALK).
-            let on_surface = state.world.surface_altitude_m.is_some();
-            if let Some((label, warn)) = movement_line(
-                state.world_dev.cheat_fly_mode,
-                state.world_dev.cheat_hover,
-                state.world_dev.cheat_fly_speed_mult,
-                on_surface,
-                state.world_dev.cheat_travel_away,
-            ) {
+            if let Some((label, warn)) = moves {
                 // Plain walking is the NORMAL state, so it reads as secondary
                 // text; anything that changes how the player moves keeps the
                 // warning colour it has always had.
@@ -798,7 +807,6 @@ pub fn draw(
             // (operator 2026-07-18: "we have two hotbars... only one set of
             // the 10 number keys") and is gone - carried items live on the
             // Avatar page; the HUD shows only the bar the keys drive.
-            let slot_size = HOTBAR_SLOT;
             let start_y = hotbar_top(screen);
             // Where the slots begin, when any is drawn: the chat feed keeps clear of them, below.
             let mut hotbar_left: Option<f32> = None;
@@ -812,8 +820,8 @@ pub fn draw(
                 if !castable.is_empty() {
                     // Full hotbar size at the bottom slot row (it IS the
                     // hotbar now, not a mini strip above one).
-                    let a_size = slot_size;
-                    let a_gap = 4.0;
+                    let a_gap = HOTBAR_GAP;
+                    let a_size = hotbar_slot(screen.width(), castable.len());
                     let a_total = castable.len() as f32 * a_size
                         + (castable.len() - 1) as f32 * a_gap;
                     let ax0 = center.x - a_total / 2.0;
@@ -1025,8 +1033,8 @@ pub fn draw(
                 let current_room_info = room_card_at(&state.world.room_bounds, state.build.ship_zones(), &state.prefs.keybinds, cam_pos);
                 // In a tram or on its platform, where it goes and when (engine/trams.rs).
                 if let Some(room) = state.world.tram_card.as_ref().or(current_room_info.as_deref()) {
-                    let base = Pos2::new(screen.left() + ROOM_CARD_X, room_card_base(screen, feed_block));
-                    paint_room_card(painter, theme, room, base);
+                    let (foot, wide) = room_card_place(screen, feed_block, hotbar_left);
+                    paint_room_card(painter, theme, room, Pos2::new(screen.left() + ROOM_CARD_X, foot), wide);
                 }
             }
 
@@ -1699,35 +1707,53 @@ pub(crate) fn chat_feed_rect(screen: Rect, rows: usize, hotbar_left: Option<f32>
 const TOP_WORDS_BESIDE: f32 = 800.0;
 const TOP_RIGHT_ENDS: f32 = 106.0;
 
-/// Where the words under the health bar start, in a window `width` points wide: at `y`, or under the
-/// right-hand words where the two would cross (BUG-NEW-18: the quest was written over the power).
-fn words_top(width: f32, y: f32) -> f32 {
-    if width < TOP_WORDS_BESIDE { y.max(TOP_RIGHT_ENDS) } else { y }
+/// The narrowest window where the compass stands between the health bar and the clock: its words reach 125
+/// points to either side of the middle, and the bar ends at 216.
+const COMPASS_BESIDE: f32 = 700.0;
+
+/// Where the compass stands in a window `width` points wide: at the top, or under the words at the top
+/// right where it would be written over the health bar (BUG-NEW-22).
+fn compass_top(width: f32) -> f32 {
+    if width < COMPASS_BESIDE { TOP_RIGHT_ENDS } else { 20.0 }
 }
 
-/// Where the room card's lowest line stands (the bottom of its text, points): a gap above the
-/// chat feed's block when the feed is drawn (`feed`), else the corner, where it always stood.
-pub(crate) fn room_card_base(screen: Rect, feed: Option<Rect>) -> f32 {
-    feed.map_or(screen.bottom() - 14.0, |f| f.top() - ROOM_CARD_GAP)
+/// Where the words under the health bar start, in a window `width` points wide: at `y`, or under the
+/// right-hand words where the two would cross (BUG-NEW-18: the quest was written over the power), and
+/// under the compass and its line (`compass_ends`) where that stands there too.
+fn words_top(width: f32, y: f32, compass_ends: f32) -> f32 {
+    let y = if width < TOP_WORDS_BESIDE { y.max(TOP_RIGHT_ENDS) } else { y };
+    if width < COMPASS_BESIDE { y.max(compass_ends) } else { y }
+}
+
+/// Where the room card's lowest line stands (the bottom of its text) and how wide its lines may be, points:
+/// a gap above the chat feed's block when the feed is drawn (`feed`), else the corner, where it always
+/// stood, beside the hotbar (its slots begin at `hotbar_left`) where there is room for it, over it where not.
+pub(crate) fn room_card_place(screen: Rect, feed: Option<Rect>, hotbar_left: Option<f32>) -> (f32, f32) {
+    let wide = screen.width() - 2.0 * ROOM_CARD_X;
+    let beside = hotbar_left.map_or(wide, |slots| slots - screen.left() - 2.0 * ROOM_CARD_X);
+    match feed {
+        Some(f) => (f.top() - ROOM_CARD_GAP, wide),
+        None if beside >= CHAT_FEED_WIDTH || hotbar_left.is_none() => (screen.bottom() - 14.0, beside),
+        None => (hotbar_top(screen) - 10.0, wide),
+    }
 }
 
 /// The room card: the room's name, its purpose and its "Here: ..." actions, laid upward from
 /// `base` (the bottom of the lowest line) at the pitches the card always had. A line the room
 /// lacks takes no room (the name no longer floats over an empty purpose), and a room with no name
-/// draws nothing.
-fn paint_room_card(painter: &egui::Painter, theme: &Theme, room: &humanity_ship::room_types::RoomBounds, base: Pos2) {
+/// draws nothing. A line longer than `wide` goes on below itself (BUG-NEW-22: in a narrow window it ran
+/// out at the edge).
+fn paint_room_card(painter: &egui::Painter, theme: &Theme, room: &humanity_ship::room_types::RoomBounds, base: Pos2, wide: f32) {
     if room.display_name.is_empty() {
         return;
     }
     let mut y = base.y;
     if !room.actions.is_empty() {
         let here = humanity_core::i18n::tf("hud.room_here", &[("actions", &room.actions.join("  /  "))]);
-        text_shadowed(painter, Pos2::new(base.x, y), Align2::LEFT_BOTTOM, &here, 10.0, theme.text_muted());
-        y -= 16.0;
+        y -= look::words_up(painter, Pos2::new(base.x, y), &here, 10.0, theme.text_muted(), wide).max(16.0);
     }
     if !room.purpose.is_empty() {
-        text_shadowed(painter, Pos2::new(base.x, y), Align2::LEFT_BOTTOM, &room.purpose, 11.0, theme.text_secondary());
-        y -= 18.0;
+        y -= look::words_up(painter, Pos2::new(base.x, y), &room.purpose, 11.0, theme.text_secondary(), wide).max(18.0);
     }
     text_shadowed(painter, Pos2::new(base.x, y), Align2::LEFT_BOTTOM, &room.display_name, 15.0, theme.text_primary());
 }

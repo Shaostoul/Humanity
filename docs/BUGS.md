@@ -13861,3 +13861,11 @@ moved its boxes. A lamp under the ceiling at the far end was then outside its ow
 
 **Fix:** each room says how it is turned, its lamps are asked and sent as they hang in its own box, and a deep far room's box is taller by what its ends
 rise (`src/renderer/room_turn.rs`). Test: `a_room_on_another_plate_keeps_its_lamps_and_its_corners`.
+
+## BUG-NEW-22: in a phone-sized window the compass was written over the health bar, and the room's line and the hotbar ran out at the edge (FIXED 2027-01-01)
+
+**Seen** in the running game (the shared build 174aaa4525) in a 412 x 915 window, while looking at BUG-NEW-18's fix: "STERN" across the health bar, "One person's room to live, cook and sleep in: the bed and wardrobe, the kitch", and the first and last of nine slots cut.
+
+**Why:** the compass reaches 125 points to either side of the window's middle whatever the width, the room's lines were laid out on one line each, and nine slots of 44 points and their gaps are 428 wide.
+
+**Fix** (src/gui/pages/hud.rs): under 700 points the compass and the line on how movement works stand under the words at the top right, the needs and the quest under them (`compass_top`, `words_top`); a room's line goes on below itself (`look::words_up`); the slots are as small as the window asks (`hotbar_slot`). With the chat feed switched off the room card also keeps off the hotbar (`room_card_place`). Tests: `the_compass_keeps_off_the_other_words_at_the_top`, `the_room_card_stays_inside_a_narrow_window`, and the slots in `the_worlds_words_keep_off_each_other_in_a_small_window` (hud_corner_tests.rs).

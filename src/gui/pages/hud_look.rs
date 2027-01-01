@@ -104,6 +104,21 @@ pub(crate) fn words(painter: &Painter, pos: Pos2, anchor: Align2, text: &str, si
     painter.text(pos, anchor, text, font, color);
 }
 
+/// [`words`] on as many lines as `wide` points ask for, the lowest standing on `foot` (its bottom left).
+/// Says how tall they are, points.
+pub(crate) fn words_up(painter: &Painter, foot: Pos2, text: &str, size: f32, color: Color32, wide: f32) -> f32 {
+    let (ways, ink) = edge(&GameLook::of(painter.ctx()));
+    let lines = |c: Color32| painter.layout(text.to_string(), FontId::proportional(size), c, wide);
+    let (body, under) = (lines(color), lines(ink));
+    let tall = body.size().y;
+    let at = foot - Vec2::new(0.0, tall);
+    for way in ways {
+        painter.galley(at + way, under.clone(), ink);
+    }
+    painter.galley(at, body, color);
+    tall
+}
+
 #[cfg(test)]
 #[path = "hud_look_tests.rs"]
 mod tests;

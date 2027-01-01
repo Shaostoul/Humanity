@@ -202,7 +202,7 @@ fn the_worlds_words_keep_off_each_other_in_a_small_window() {
         let mut feed = None;
         for cs in &shapes {
             rects(&cs.shape, &mut |r| {
-                if r.fill == slot && (r.rect.width() - HOTBAR_SLOT).abs() < 0.5 {
+                if r.fill == slot && (r.rect.width() - hotbar_slot(size.x, 9)).abs() < 0.5 {
                     slots.push(r.rect);
                 }
                 if r.fill == feed_fill {
@@ -214,7 +214,103 @@ fn the_worlds_words_keep_off_each_other_in_a_small_window() {
         let feed = feed.expect("the chat feed's block");
         assert!(feed.left() >= 0.0 && feed.right() <= size.x, "{size:?}: the feed {feed:?} is inside the window");
         for s in &slots {
+            assert!(s.left() >= 0.0 && s.right() <= size.x, "{size:?}: the slot {s:?} is inside the window");
             assert!(!feed.intersects(*s), "{size:?}: the chat feed {feed:?} crosses a slot {s:?}");
+        }
+    }
+}
+
+/// Every piece of text one settled frame of the HUD paints on a screen of `size` points, the eye turned by
+/// `yaw`, each with its whole rect: `find_text_in_shapes` cuts a rect at the window's edge, so words that
+/// run out of the window would look as if they ended there.
+fn painted_words(gs: &GuiState, size: Vec2, yaw: f32) -> Vec<(String, Rect)> {
+    let ctx = crate::gui::headless::context();
+    crate::gui::fonts::install_font_fallbacks(&ctx);
+    let theme = crate::gui::theme::load_theme();
+    theme.apply_to_egui(&ctx);
+    ctx.all_styles_mut(|s| s.animation_time = 0.0);
+    let mut out = None;
+    for _ in 0..2 {
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)), ..Default::default() };
+        out = Some(ctx.run_pass(input, |ctx| draw(ctx, &theme, gs, yaw, Mat4::IDENTITY, Vec3::ZERO)));
+    }
+    fn walk(shape: &egui::Shape, all: &mut Vec<(String, Rect)>) {
+        match shape {
+            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, all)),
+            egui::Shape::Text(t) => all.push((t.galley.text().to_string(), t.galley.rect.translate(t.pos.to_vec2()))),
+            _ => {}
+        }
+    }
+    let mut all = Vec::new();
+    out.expect("a frame").shapes.iter().for_each(|cs| walk(&cs.shape, &mut all));
+    all
+}
+
+/// THE COMPASS KEEPS OFF THE OTHER WORDS AT THE TOP (BUG-NEW-22, 2027-01-01). Aboard the ship, whichever way
+/// the eye turns, "STERN" is written clear of the health bar, the clock, the power, the quest and the line
+/// on how movement works, from a phone's width up.
+#[test]
+fn the_compass_keeps_off_the_other_words_at_the_top() {
+    for size in [Vec2::new(360.0, 800.0), Vec2::new(412.0, 915.0), Vec2::new(699.0, 600.0), Vec2::new(700.0, 600.0), Vec2::new(900.0, 700.0), Vec2::new(2560.0, 1440.0)] {
+        for fast in [1.0_f32, 4.0] {
+            for off in [-1.5_f32, -0.8, 0.0, 0.8, 1.5] {
+                let mut gs = in_the_great_room(3);
+                gs.world.compass = humanity_ship::station::Compass::Ship;
+                gs.world.player_health = 100.0;
+                gs.world.player_health_max = 100.0;
+                gs.world.power_generation = 1234.0;
+                gs.world.power_battery_capacity_wh = 20_000.0;
+                gs.world.power_battery_wh = 9_000.0;
+                gs.world_dev.cheat_fly_speed_mult = fast;
+                gs.player.quests = vec![crate::gui::GuiQuest {
+                    name: "First Steps".into(),
+                    step_index: 1,
+                    step_total: 4,
+                    step_desc: "Check your vitals: press I, see Avatar > Status".into(),
+                    ..Default::default()
+                }];
+                let all = painted_words(&gs, size, std::f32::consts::FRAC_PI_2 - off);
+                let stern = t("hud.compass.stern");
+                // The letters themselves, without the empty strip a line of text has over and under them.
+                let mark = all.iter().filter(|w| w.0 == stern).last().unwrap_or_else(|| panic!("{size:?}, {off}: the compass is drawn")).1.shrink2(Vec2::new(0.0, 3.0));
+                let health = Rect::from_min_size(Pos2::new(16.0, 16.0), Vec2::new((size.x * 0.4).min(200.0), 16.0));
+                assert!(!mark.intersects(health), "{size:?}, {off}: the compass {mark:?} lies over the health bar");
+                assert!(mark.left() >= 0.0 && mark.right() <= size.x, "{size:?}, {off}: the compass {mark:?} is inside the window");
+                for (words, rect) in all.iter().filter(|w| w.0 != stern && !w.0.trim().is_empty()) {
+                    assert!(!mark.intersects(*rect), "{size:?}, {off}, {fast}x: the compass {mark:?} crosses {words:?} at {rect:?}");
+                }
+            }
+        }
+    }
+}
+
+/// THE ROOM'S LINES STAY INSIDE A NARROW WINDOW, one under the other, and off the hotbar (BUG-NEW-22,
+/// 2027-01-01): with the chat feed, without it, and with nine things on the hotbar.
+#[test]
+fn the_room_card_stays_inside_a_narrow_window() {
+    let room = great_room();
+    for size in [Vec2::new(360.0, 800.0), Vec2::new(412.0, 915.0), Vec2::new(900.0, 700.0), Vec2::new(2560.0, 1440.0)] {
+        for feed in [true, false] {
+            let mut gs = in_the_great_room(3);
+            gs.shell.hud_chat_feed_visible = feed;
+            gs.acting.abilities = (0..9)
+                .map(|i| crate::gui::GuiAbility { id: format!("a{i}"), name: format!("First Aid {i}"), castable_now: true, ..Default::default() })
+                .collect();
+            let all = painted_words(&gs, size, 0.0);
+            // The last of each: the words themselves, on top of their edge.
+            let line = |is: &str| all.iter().filter(|w| w.0 == is).last().unwrap_or_else(|| panic!("{size:?}: {is:?} is drawn")).1;
+            let here = humanity_core::i18n::tf("hud.room_here", &[("actions", &room.actions.join("  /  "))]);
+            let lines = [line(&room.display_name), line(&room.purpose), line(&here)];
+            for l in &lines {
+                assert!(l.left() >= 0.0 && l.right() <= size.x, "{size:?}, feed {feed}: the room's line {l:?} runs out of the window");
+            }
+            assert!(lines[0].bottom() <= lines[1].top() + 2.0 && lines[1].bottom() <= lines[2].top() + 2.0, "{size:?}, feed {feed}: one under the other: {lines:?}");
+            let screen = Rect::from_min_size(Pos2::ZERO, size);
+            let slots = hotbar_slot(size.x, 9) * 9.0 + HOTBAR_GAP * 8.0;
+            let hotbar = Rect::from_min_max(Pos2::new((size.x - slots) / 2.0, hotbar_top(screen)), Pos2::new((size.x + slots) / 2.0, size.y));
+            for l in &lines {
+                assert!(!l.intersects(hotbar), "{size:?}, feed {feed}: the room's line {l:?} crosses the hotbar {hotbar:?}");
+            }
         }
     }
 }
