@@ -134,10 +134,10 @@
   ],
   "outside": [
     { "id": "world", "page": "none", "why": "The world itself, first person: the Enter the world button on Avatar's banner and the character picker's Enter go in (section 11: entering the world is never a menu step)." },
-    { "id": "title_screen", "label": "nav.title_screen", "hint": "nav.title_screen_hint", "page": "title", "why": "The title screen, what the app opens on (the Boot page's first choice and its default, Settings > Account, 2026-12-11) and on return from the tray in the world; never in a menu (section 3). Its words name it in the Boot page's list." },
+    { "id": "title_screen", "label": "nav.title_screen", "hint": "nav.title_screen_hint", "icon": "humanity", "page": "title", "why": "The title screen, first in System's table of contents (More; 2026-12-31, the operator could not find it), and what the app opens on (the Boot page's first choice and its default, Settings > Account, 2026-12-11) and on return from the tray in the world; never in a menu (section 3). Its words name it in the Boot page's list." },
     { "id": "relay_control", "label": "nav.relay_control", "hint": "nav.relay_control_hint", "icon": "server", "page": "relay_control", "why": "The servers you run (the Relay Control page), opened from the chat's sidebar: it becomes the Servers page's Yours part when Servers is built (section 8, rung 7). Its words name it in the breadcrumb." },
     { "id": "menu", "label": "nav.menu", "hint": "nav.menu_hint", "page": "menu", "web": "/menu", "why": "The Menu page, every page in one list (docs/design/navigation-redesign.md section 4): the top bar's Menu button opens it, so it is never a row of its own. The website's /menu since 2026-12-01 (section 11)." },
-    { "id": "front_door", "web": "/", "why": "The website's front door: shell.js draws it itself at the row's left end (section 3: it becomes the site's name)." },
+    { "id": "front_door", "label": "nav.front_page", "hint": "nav.front_page_hint", "icon": "humanity", "web": "/", "why": "The website's front door: shell.js draws it itself at the row's left end (section 3: it becomes the site's name)." },
     { "id": "download", "label": "nav.download", "hint": "nav.download_hint", "icon": "download", "web": "/download", "why": "The desktop app's download: the website's Avatar page, the corner's door and each desktop-only page open it. It was the website's Play tab until that tab opened /play (2026-12-19; /avatar since 2026-12-20), so it is never a row of its own." },
     { "id": "accord", "web": "/accord", "why": "An address to share: it opens the Library at the Humanity Accord (section 9)." },
     { "id": "money", "web": "/money", "why": "An address to share: it opens the Donate page at its Money part (docs/design/money-page.md)." },
@@ -188,7 +188,7 @@
         ]
       },
       {
-        "id": "system", "label": "realm.system", "hint": "realm.system_hint", "icon": "settings", "colour": "realm_system", "corner": "top_right", "page": "settings", "corner_hint": "realm.system_corner_hint",
+        "id": "system", "label": "realm.system", "hint": "realm.system_hint", "icon": "settings", "colour": "realm_system", "corner": "top_right", "page": "settings", "corner_hint": "realm.system_corner_hint", "first": ["title_screen", "front_door"],
         "groups": [
           { "id": "cheats", "label": "realm.group_cheats", "items": ["cheats"] },
           { "id": "dev", "label": "realm.group_dev", "items": ["bugs", { "id": "dev", "label": "nav.dev", "hint": "realm.dev_hint", "parts": ["ai", "claude", "journal", "performance", "planet_tuner", "testing", "widgets"] }] },
@@ -204,7 +204,7 @@
         ]
       },
       {
-        "id": "society", "label": "realm.society", "hint": "realm.society_hint", "icon": "users", "colour": "realm_society", "corner": "bottom_right", "page": "humanity", "corner_hint": "realm.society_corner_hint",
+        "id": "society", "label": "realm.society", "hint": "realm.society_hint", "icon": "users", "colour": "realm_society", "corner": "bottom_right", "page": "humanity", "corner_hint": "realm.society_corner_hint", "chat_corner": true,
         "groups": [
           { "id": "groups", "label": "realm.group_groups", "items": ["orgs", "people"] },
           { "id": "humanityos", "label": "realm.group_humanityos", "items": ["donate", { "id": "humanity", "label": "nav.humanity", "hint": "realm.humanity_hint", "parts": ["mission"] }, { "id": "roadmap", "label": "nav.roadmap", "hint": "realm.roadmap_hint", "parts": ["devlog"] }] },

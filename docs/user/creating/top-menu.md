@@ -28,8 +28,8 @@ page's list of every page, come from the same file.
 
 **The four corners** are a third choice under **Top bar**, on a computer (the website starts with
 them; a phone keeps the one-row bar, with each realm's colour and a Menu that opens on four big
-buttons, one for each realm): Life, System, Play and
-Society, each in a corner of the window in its own colour, with the clock, Back and Forward beside
+buttons, one for each realm): Life, System, Game and
+Chat, each in a corner of the window in its own colour, with the clock, Back and Forward beside
 Life (no Menu button and no path there: the lit corner already says where you are). The corner itself
 opens the part's own page: Life opens your Profile, System Settings, Play Avatar and Society
 Humanity. The part's pages stand as icons in a column along the side of the window, down from a top
@@ -110,6 +110,10 @@ Each of the four parts looks like this (shortened):
 - `corner_hint`: the words that show when the pointer rests on the corner, a key in `en.json`. They
   say what the corner opens, so change them when you change `page`. (`hint` is the part's own
   words, shown where a press lists its pages: on a phone's Menu, for example.)
+- `chat_corner`: `true` makes the corner the chat button: it says Chat and opens the chat box, and the part's pages stay
+  in the column. Only the bottom right one has it.
+- `first`: pages from `outside` that the part's list (More) opens with, above its groups. System's names the title screen
+  and the website's front page; each shows where it exists.
 - `colour`: one of `realm_life`, `realm_system`, `realm_play`, `realm_society`, theme colours you
   can change on the **Theme** page, **Menu and corners**, under **The four corners** (or in
   `data/gui/theme.ron`). Each comes with a brighter shade for the corner itself and a darker one for

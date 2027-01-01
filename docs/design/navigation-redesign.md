@@ -2503,3 +2503,36 @@ waits for the 3D world, a band in Play's dark green stands after the door's alon
 page behind it is no longer covered. The band is as wide as the longest step's words from the first step on, so its button
 stands still; in a narrow window or with large text the title goes first, then the step's words are cut with an ellipsis.
 Where the corners do not show, `src/engine/world_prep.rs` still draws its card in the middle.
+
+### 13.38 The bottom right corner is the chat button (operator, 2026-12-24; built on main 2026-12-31)
+
+> What if we make the only button on the bottom right the chat button? Then the single tooltip would fit
+> cleanly. How much would that right vertical menu grow?
+
+It does not grow: Society's corner opened Humanity, which has its icon in the column already.
+
+1. **The corner says Chat**, with the chat's icon in its triangle, in Society's colours, and nothing stands on its
+   slanted end. A press opens the chat box over the page and closes it again; on the Chat page it goes back. The
+   key (Alt+C) presses it as before.
+2. **It is lit while the box is open or the Chat page shows**, not for being on one of Society's pages: those are
+   marked by their icon in the column and by the blue at the window's edges.
+3. **A conversation unread puts the dot at its word.** The numbers of notices stay the bell's (13.32).
+4. **Society keeps its name** where its pages are listed: the title screen (whose heading opens Humanity), a
+   phone's Menu and the tables of contents. With the words set slanted there are no columns, so there the corner
+   opens Society's table of contents, Chat in it.
+
+It is one line of data/gui/navigation.json: `"chat_corner": true` on the realm.
+
+Code: `src/gui/pages/menu/realm_buttons.rs` (`is_chat`), `src/gui/pages/menu/corners.rs` (`corner`, `word`, `Face`),
+`src/gui/chat_box.rs` (`shown`, `button`), `src/gui/widgets/chat_button.rs` (`paint_dot`); `web/shared/shell.js`
+(`chatButtonEl` 'corner', `navCornerParts`). The chat band of 13.12 and 13.17 is gone. Tests: `corners_tests.rs`
+(`the_bottom_right_corner_is_the_chat_button`), `scripts/tests/chat-box-web.test.js`, `scripts/tests/corners-web.test.js`.
+
+### 13.39 The title screen heads System's list (2026-12-31)
+
+The operator could not find the way back to the title screen: it was in no menu, on purpose (section 3). It is now the first
+row of System's table of contents, which **More** opens, above every group; on the website the same place has the front page.
+It takes no icon in the column. In data/gui/navigation.json a realm's `first` names such pages: ids of `outside` entries,
+each shown where it exists. Code: `src/gui/navigation.rs` (`Realm::first`), `src/gui/pages/menu/mod.rs`
+(`realm_chapters`), `scripts/gen-navigation.js`, `web/pages/menu-app.js`. Test: `corners_tests.rs`
+(`systems_list_opens_with_the_title_screen`).

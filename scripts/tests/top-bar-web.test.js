@@ -140,7 +140,7 @@ test('the bell, the language, the size and WIP, each a darker yellow than the ne
     const all = () => ['bell', 'lang', 'size', 'wip'].map((k) => { const e = B.one('.hos-band-' + k); return Object.assign(B.at('.hos-band-' + k), { ground: seen(e, '::before'), edge: seen(e), waits: e.textContent.trim() }); });
     const none = all();
     window.dispatchEvent(new CustomEvent('hos-chat-counts', { detail: { unseen: 7, groups: [3, 4], chats: 0 } }));
-    const some = all(), chat = B.one('.hos-band-chat').textContent.trim();
+    const some = all(), chat = B.one('[data-chat-kind="corner"]').textContent.trim();
     // Along the slant: what stands on each band is turned to it, the numbers on either side of the bell.
     const turned = ['.hos-band-wip .hos-slant', '.hos-band-size .hos-slant', '.hos-band-lang .hos-slant', '.hos-band-bell .hos-chat-mark', '.hos-bell-n[data-place="above"]', '.hos-bell-n[data-place="below"]'].map((q) => { const m = new DOMMatrix(getComputedStyle(B.one(q)).transform); return Math.round(Math.atan2(m.b, m.a) * 180 / Math.PI); });
     const mid = (q) => { const r = B.one(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
@@ -163,7 +163,7 @@ test('the bell, the language, the size and WIP, each a darker yellow than the ne
   const [bell, lang, size, wip] = d.some;
   assert.ok(light(bell.ground) < light(lang.ground) && light(lang.ground) < light(size.ground) && light(size.ground) < light(wip.ground), 'darker each time: ' + JSON.stringify([bell.ground, lang.ground, size.ground, wip.ground]));
   assert.ok(bell.ground[0] > bell.ground[2] + 40, 'the bell a yellow while a notice waits: ' + bell.ground);
-  assert.deepEqual([bell.waits, d.none[0].waits, d.chat], ['34', '', ''], 'the numbers on the bell, and there alone');
+  assert.deepEqual([bell.waits, d.none[0].waits, d.chat], ['34', '', 'Chat'], 'the numbers on the bell, and there alone');
   assert.deepEqual([lang.waits, size.waits], ['EN', '100%'], 'each its own choice in short');
   assert.ok(Math.max(...d.none[0].ground) <= 16, 'black with none: ' + d.none[0].ground);
   assert.deepEqual(d.none[0].edge, bell.edge, 'edged in its yellow all the same');
@@ -191,17 +191,20 @@ test('the bell opens the chat box at the Notices and closes it, and what comes w
     await B.until(() => (listed = listed || comes('k1')));
     await B.until(() => bell.textContent.trim() === '1');
     const waits = now();
-    B.one('.hos-band-chat').click();
+    const chat = B.one('[data-chat-kind="corner"]'), lit = () => chat.classList.contains('hos-lit'), corner = [lit()];
+    chat.click();
     await B.until(() => bell.textContent.trim() === '');
+    corner.push(lit());
     const again = now();
     comes('k2');
     await new Promise((r) => setTimeout(r, 300));
-    return { there, opened, closed, listed, waits, again, shown: now(), list: N().list().length };
+    return { there, opened, closed, listed, waits, corner, again, shown: now(), list: N().list().length };
   });
   assert.deepEqual(d.opened, { box: true, lit: 'true', number: '', notices: true });
   assert.deepEqual(d.closed, { box: false, lit: 'false', number: '' });
   assert.deepEqual(d.waits, { box: false, lit: 'false', number: '1' }, 'the bell says so');
   assert.deepEqual(d.again, { box: true, lit: 'true', number: '' }, 'open again as it was, it is seen');
+  assert.deepEqual(d.corner, [false, true], 'the bottom right corner, the chat button, is lit while the box is open');
   assert.deepEqual([d.listed, d.shown.number, d.list], [true, '', 2], 'one that comes while they show is seen as it comes');
   assert.ok(d.there, 'the Notices showed');
 });

@@ -9804,7 +9804,7 @@ fn snapshot_corners_play() {
     render_page_png("corners_play", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Avatar, None));
 }
 
-/// The pointer resting on Society's corner on the TV over Notes: the corner lit and its hint up.
+/// The pointer resting on the chat's corner (13.38) on the TV over Notes: its hover outline and its hint up.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_hover() {
