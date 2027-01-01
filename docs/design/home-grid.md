@@ -48,8 +48,10 @@ owns it (made 2026-12-20).
   the cup (`src/engine/grow_tower.rs`). `data/towers/aeroponic_configs.ron` gives the height, the
   column's width, the cups' number, size and spiral, and the reservoir's litres.
 
-**Not built yet:** the underside's floor, lanes and columns as places to walk (the pod's roller
-door stays shut), the spiral stair, the house floor's own opening over the shaft (the ship's deck
+- **The lowest floor to walk, 2027-01-01** ([ship-network.md](ship-network.md), rung 1): the pod's roller
+  door opens onto the yard, and the halls, their roads, one lane and a cart on its round lead to the town.
+
+**Not built yet:** the spiral stair, the house floor's own opening over the shaft (the ship's deck
 under it is open since 2026-12-22: ship-geometry.md section 9, rung 1), the trunk's lines as pipe
 rows, the electrolyser, printers, mill, kiln and shredder, the odd rows and the cells further round
 (the generator's rung 3), and everything else in sections 10 to 13.

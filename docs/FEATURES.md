@@ -4507,8 +4507,8 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
   workshop (workbench, smelter, electronics bench, mushroom cabinet), its battery, CO2 scrubber,
   cistern, greywater recycler and composter, and its stores (the Barn). Your lift stands in it:
   call it from the landing beside the house, step in, Shift rides down 18 m in 18 seconds, Space
-  rides up. First Steps is walked to its end at home. The pod's roller door onto the underside
-  stays shut until the underside can be walked; Maps shows the pods as Basement 1. No loops between
+  rides up. First Steps is walked to its end at home. The pod's roller door opens onto the
+  lowest floor since 2027-01-01 ("The lowest floor, one line complete"); Maps shows the pods on the lowest floor, Basement 2 (since 2027-01-01; Basement 1 is the trams' platforms). No loops between
   the machines yet.
 - **The refuge at the foot of every home's lift** (2026-12-22; the operator said yes to "A refuge at the
   foot of every home's lift, one room for both storms and lost air"): a steel room of 25 m3 beside the
