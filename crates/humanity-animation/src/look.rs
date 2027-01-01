@@ -1785,11 +1785,18 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         }
         g0 += piece.verts.len();
     }
+    // (Only where the edge is seen all round. Under clothes the cut gave skin of the neck to the painted shirt, which a collar leaves
+    // open to view: a rim in the shirt's colour over the real one.)
+    let covered = |vi: u32| hidden[vi as usize] || look.shared.regions.get(vi as usize).is_some_and(|&r| under[r as usize]);
     let seams: Vec<crate::seams::Seam> = crate::seams::MEET
         .iter()
         .filter_map(|(above, below)| {
             let (a, b) = (region_of(above)?, region_of(below)?);
-            crate::seams::Seam::new(a, b, has.get(&a)?.intersection(has.get(&b)?).map(|&vi| raw(vi)))
+            let on: Vec<u32> = has.get(&a)?.intersection(has.get(&b)?).copied().collect();
+            if on.iter().any(|&vi| covered(vi)) {
+                return None;
+            }
+            crate::seams::Seam::new(a, b, on.into_iter().map(raw))
         })
         .collect();
     let places = crate::finer::finer(&mut pieces, nb + blends.len(), &finer, &mut was_at);

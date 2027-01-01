@@ -272,7 +272,8 @@ fn face_details(v: f32) -> std::collections::BTreeMap<String, f32> {
 /// Each body vertex's angle (degrees) between the normal it carries and the normal of the surface
 /// it is drawn on: every triangle's area-weighted normal summed onto its corners, the corners welded
 /// the way the build welds them (by base vertex; a generated eye or brow vertex by its place in
-/// its primitive), so a UV seam shades as one surface. `normals` gives each body primitive's normals (the built ones, or a red
+/// its primitive), so a UV seam shades as one surface. Points beside a cut (the hairline, the painted clothes' even edges) are left
+/// out: some of their faces are in the other part, and a cut face weighs less than the whole one the build took. `normals` gives each body primitive's normals (the built ones, or a red
 /// arm's), laid over the built positions. Returns (worst angle, vertices over 10 degrees, vertices).
 fn shading_error(b: &LoadedBody, m: &PersonMesh, normals: &dyn Fn(usize, usize) -> Vec3) -> (f32, usize, usize) {
     let base = b.base.as_ref().unwrap();
@@ -284,29 +285,39 @@ fn shading_error(b: &LoadedBody, m: &PersonMesh, normals: &dyn Fn(usize, usize) 
         Some(vi) => (usize::MAX, [vi, 0, 0]),
         None => (pi, b.model.primitives[pi].vertices[i].position.map(f32::to_bits)),
     };
+    let place = |v: &humanity_core::vertex::SkinnedVertex| (Vec3::from(v.position) * 2.0e5).round().as_ivec3().to_array();
+    let (mut beside_a_cut, mut brought) = (std::collections::HashSet::new(), std::collections::HashSet::new());
     let mut acc: std::collections::HashMap<(usize, [u32; 3]), Vec3> = std::collections::HashMap::new();
     let mut g0 = 0;
     for (pi, p) in m.model.primitives[..body_prims].iter().enumerate() {
+        // (What a cut made, and what it brought over from the other part, comes behind the part's own points.)
+        let own = b.model.primitives[pi].vertices.len();
         for tri in p.indices.chunks_exact(3) {
             let at = |k: u32| Vec3::from(p.vertices[k as usize].position);
             let f = (at(tri[1]) - at(tri[0])).cross(at(tri[2]) - at(tri[0]));
-            for &k in tri {
+            let cut = tri.iter().any(|&k| k as usize >= own);
+            brought.extend(tri.iter().filter(|&&k| k as usize >= own).map(|&k| place(&p.vertices[k as usize])));
+            for &k in tri.iter().filter(|&&k| (k as usize) < own) {
                 *acc.entry(key(pi, g0, k as usize)).or_insert(Vec3::ZERO) += f;
+                if cut {
+                    beside_a_cut.insert(key(pi, g0, k as usize));
+                }
             }
         }
-        g0 += p.vertices.len();
+        g0 += own;
     }
     let (mut worst, mut over, mut count) = (0.0_f32, 0usize, 0usize);
     g0 = 0;
     for (pi, p) in m.model.primitives[..body_prims].iter().enumerate() {
-        for i in 0..p.vertices.len() {
+        let own = b.model.primitives[pi].vertices.len();
+        for i in (0..own).filter(|&i| !beside_a_cut.contains(&key(pi, g0, i)) && !brought.contains(&place(&p.vertices[i]))) {
             let Some(want) = acc.get(&key(pi, g0, i)).filter(|n| n.length_squared() > 1e-20) else { continue };
             let deg = normals(pi, i).normalize_or_zero().dot(want.normalize()).clamp(-1.0, 1.0).acos().to_degrees();
             worst = worst.max(deg);
             over += usize::from(deg > 10.0);
             count += 1;
         }
-        g0 += p.vertices.len();
+        g0 += own;
     }
     (worst, over, count)
 }

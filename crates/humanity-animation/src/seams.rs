@@ -2,6 +2,8 @@
 //! with nothing on is painted as if it wore a shirt and trousers, each face of MakeHuman's mesh in one colour, so the colours met along
 //! whole faces, up and down by as much as 2.3 cm. Here an even line is laid through that edge, on the mesh as MakeHuman made it, and the
 //! triangles are cut along it (`look.rs`, as the hairline is): every body's sliders then carry the line along.
+//! Only where nothing worn covers any of that edge: a collar leaves the neck open to view, and what the line gave to the painted shirt
+//! there stood over the real one in the shirt's colour.
 
 use glam::{Vec2, Vec3};
 
