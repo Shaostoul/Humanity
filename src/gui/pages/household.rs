@@ -1,6 +1,6 @@
 //! Home > Household (ship homes increment 5b, lane 2B, 2026-10-12;
 //! docs/design/ship-homes-increment-5b-plan.md section 3.9, with the amendments in its section 8,
-//! which win where they differ): the card at the top of the Home page where a person gives a
+//! which win where they differ): the card on Home, under Game, where a person gives a
 //! friend a household permit for their home on this server (to come in, to come in and build, or to live there with
 //! them, docs/design/who-may-come-in.md rung 1 and joined-homes.md section 5), renews one, changes which it is, or takes one back, and sees the
 //! permits friends gave them.
@@ -167,10 +167,8 @@ enum Act {
 
 // ── Drawing ──────────────────────────────────────────────────────────────────────────────────────
 
-/// The Household card, first on the Home page (homes.rs `draw`, with or without a design loaded):
-/// a collapsible card. Its whole body shows: the Home page is one scroll since 2026-10-30 (the
-/// operator: "We should join the two areas"), so the card's own scroll, capped at 360 points so
-/// the rest of the page stayed in view (plan 3.9), went with the page's still top.
+/// The Household card, a widget of Home, under Game (your_home.rs): a collapsible card. Its whole body
+/// shows: the page is one scroll (the operator, 2026-10-30: "We should join the two areas"), so the card has none of its own.
 pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     draw_card_from(ui, theme, state, &humanity_core::storage::data_dir());
 }

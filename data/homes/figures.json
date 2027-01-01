@@ -1,0 +1,92 @@
+{
+  "homestead": {
+    "air": {
+      "needs": 0.0,
+      "makes": 0.0
+    },
+    "food": {
+      "needs": 0.0,
+      "makes": 0.0
+    },
+    "power": {
+      "needs": 0.0,
+      "makes": 0.0
+    },
+    "water": {
+      "needs": 0.0,
+      "makes": 0.0
+    }
+  },
+  "homestead_barn": {
+    "air": {
+      "needs": 0.0,
+      "makes": 0.0
+    },
+    "food": {
+      "needs": 0.0,
+      "makes": 0.0
+    },
+    "power": {
+      "needs": 0.0,
+      "makes": 0.0
+    },
+    "water": {
+      "needs": 0.0,
+      "makes": 0.0
+    }
+  },
+  "homestead_courtyard": {
+    "air": {
+      "needs": 0.0,
+      "makes": 0.0
+    },
+    "food": {
+      "needs": 0.0,
+      "makes": 0.0
+    },
+    "power": {
+      "needs": 0.0,
+      "makes": 0.0
+    },
+    "water": {
+      "needs": 0.0,
+      "makes": 0.0
+    }
+  },
+  "homestead_long": {
+    "air": {
+      "needs": 0.0,
+      "makes": 0.0
+    },
+    "food": {
+      "needs": 0.0,
+      "makes": 0.0
+    },
+    "power": {
+      "needs": 0.0,
+      "makes": 0.0
+    },
+    "water": {
+      "needs": 0.0,
+      "makes": 0.0
+    }
+  },
+  "homestead_tower": {
+    "air": {
+      "needs": 0.0,
+      "makes": 0.0
+    },
+    "food": {
+      "needs": 0.0,
+      "makes": 0.0
+    },
+    "power": {
+      "needs": 0.0,
+      "makes": 0.0
+    },
+    "water": {
+      "needs": 0.0,
+      "makes": 0.0
+    }
+  }
+}

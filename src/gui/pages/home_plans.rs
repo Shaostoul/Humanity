@@ -1,30 +1,79 @@
-//! Home plans opens with the houses themselves (2027-01-01): each plan of `data/homes/plans.json` as a picture from
-//! above, its name and one line, before any of the person's own figures. A newcomer met "5 of 7 loops close" first, and
-//! read a worksheet. The worksheet (home_loops.rs `draw_outline`) is behind a press now.
+//! Home plans: real homes, one shown large (2027-01-01, docs/design/homes-as-profiles.md). Each plan of
+//! `data/homes/plans.json` is a house the game builds. The one chosen stands large, from above or from the street; beside
+//! it are four tanks, food, water, power and air, filled by what its day makes out of what its day needs; and two buttons:
+//! walk through it, in the game, and build it for real, in the Library's books. The others are small pictures to press.
 //!
-//! The pictures are drawn from the files the game builds the houses from (`scripts/gen-home-pictures.js`), and the
-//! website shows the same ones (`web/pages/home-app.js`).
+//! No number is written here. The tanks are `data/homes/figures.json`, which the game's own measured day writes and holds
+//! true (engine/crossing_tests/farming_life_support.rs `the_home_plans_page_shows_what_the_game_measures`). The pictures
+//! from above are drawn from the files the game builds the houses from (`scripts/gen-home-pictures.js`); those from the
+//! street are photographs of the game. The website shows the same page (`web/pages/home-app.js`).
+
+use std::collections::BTreeMap;
 
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{cards, drawing};
-use egui::{RichText, Ui, Vec2};
-use humanity_core::i18n::{t, t_dyn};
+use crate::gui::widgets::level::{self, Shape};
+use crate::gui::widgets::{self, cards, drawing, press_tiles, touch, Hint};
+use crate::gui::GuiState;
+use egui::{Color32, Rect, RichText, Sense, Stroke, StrokeKind, Ui, Vec2};
+use humanity_core::i18n::{t, t_dyn, tf, tn};
+use humanity_core::platform::device::{self, Capability};
+use humanity_core::spec_sheet::number;
 
 /// How high a picture is for its width: a plot of 55 by 34 m and the strip of street before it.
 const TALL: f32 = 434.0 / 660.0;
+/// Narrower than this, in lines of body text, the words go under the large picture.
+const BESIDE: f32 = 58.0;
 
 #[derive(Debug, Clone, Default, serde::Deserialize)]
 pub struct HomePlans {
     pub plans: Vec<HomePlan>,
+    /// The Library's documents about building one for real, by slug, in the order one needs them.
+    #[serde(default)]
+    pub build: Vec<String>,
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct HomePlan {
     /// A file of `data/homes/shipped/`; the picture is `data/gui/pictures/home_<design>.svg`.
     pub design: String,
+    /// The garden of `data/homes/gardens/` it stands in, in the picture and when one walks through it.
+    pub garden: String,
+    /// How many people it is made for, and its figures are measured with.
+    pub people: u32,
+    /// Its photograph from the street is there: `data/gui/pictures/home_<design>_street.webp`.
+    #[serde(default)]
+    pub street: bool,
     /// Keys of `data/i18n/en.json`.
     pub name: String,
     pub line: String,
+}
+
+/// One tank of one home: what a day needs, and what the home makes of it itself.
+#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct DayOf {
+    pub needs: f64,
+    pub makes: f64,
+}
+
+/// `data/homes/figures.json`: each plan's tanks by their ids ([`TANKS`]).
+pub type HomeFigures = BTreeMap<String, BTreeMap<String, DayOf>>;
+
+/// The four tanks in their order: the id in the figures, its name, "so much of so much", and what its hint says.
+const TANKS: [(&str, &str, &str, &str); 4] = [
+    ("food", "home_plans.food", "home_plans.food_of", "home_plans.food_hint"),
+    ("water", "home_plans.water", "home_plans.water_of", "home_plans.water_hint"),
+    ("power", "home_plans.power", "home_plans.power_of", "home_plans.power_hint"),
+    ("air", "home_plans.air", "home_plans.air_of", "home_plans.air_hint"),
+];
+
+/// What fills the tank `id`. The website's are the same four (`web/pages/home.html`).
+fn ink(theme: &Theme, id: &str) -> Color32 {
+    match id {
+        "food" => theme.success(),
+        "water" => theme.info(),
+        "power" => theme.warning(),
+        _ => theme.section_cyan(),
+    }
 }
 
 /// `data/homes/plans.json`, the built-in copy where that cannot be read; without either the page opens with what follows.
@@ -36,53 +85,253 @@ pub fn load(data_dir: &std::path::Path) -> HomePlans {
         })
 }
 
-fn plans() -> &'static HomePlans {
-    /// reuse: the house plans, read once per run from their data file: data read once per run, not a reuse that can go
-    /// stale within it.
-    static CACHE: std::sync::OnceLock<HomePlans> = std::sync::OnceLock::new();
-    CACHE.get_or_init(|| load(&humanity_core::storage::data_dir()))
+/// `data/homes/figures.json`, the same way; a home without figures is shown without its tanks.
+pub fn figures(data_dir: &std::path::Path) -> HomeFigures {
+    humanity_core::embedded_data::load_data_or_embedded(data_dir, "homes/figures.json", humanity_core::data_parse::parse_json::<HomeFigures>)
+        .unwrap_or_else(|e| {
+            log::warn!("{e}; the house plans are shown without their tanks");
+            HomeFigures::new()
+        })
 }
 
-pub fn draw(ui: &mut Ui, theme: &Theme) {
-    let plans = &plans().plans;
+fn shipped() -> &'static (HomePlans, HomeFigures) {
+    /// reuse: the house plans and their figures, read once per run from their data files: data read once per run, not a
+    /// reuse that can go stale within it.
+    static CACHE: std::sync::OnceLock<(HomePlans, HomeFigures)> = std::sync::OnceLock::new();
+    CACHE.get_or_init(|| {
+        let dir = humanity_core::storage::data_dir();
+        (load(&dir), figures(&dir))
+    })
+}
+
+/// What a person pressed on the page, kept while the app runs.
+#[derive(Clone, Copy, Default)]
+struct Shown {
+    /// Which plan stands large.
+    plan: usize,
+    /// From the street, not from above.
+    street: bool,
+    /// The books about building one are open.
+    books: bool,
+}
+
+fn shown_id() -> egui::Id {
+    egui::Id::unique("home_plans_shown")
+}
+
+/// What was pressed, for after the page is drawn.
+enum Press {
+    Walk(String),
+    Book(String),
+}
+
+pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
+    let (plans, figures) = shipped();
+    draw_from(ui, theme, state, plans, figures);
+}
+
+/// [`draw`] with the plans and the figures given.
+fn draw_from(ui: &mut Ui, theme: &Theme, state: &mut GuiState, all: &HomePlans, figures: &HomeFigures) {
+    let plans = &all.plans;
     if plans.is_empty() {
         return;
     }
+    let mut shown: Shown = ui.data(|d| d.get_temp(shown_id())).unwrap_or_default();
+    shown.plan = shown.plan.min(plans.len() - 1);
+    let plan = &plans[shown.plan];
+    let mut press = None;
+
     cards::group_heading(ui, theme, t("home_plans.title"), None);
     ui.label(RichText::new(t("home_plans.line")).size(theme.font_size_body).color(theme.text_secondary()));
     ui.add_space(theme.spacing_sm);
-    cards::Grid::new("home_plans").min_width(330.0).max_columns(5).show(ui, theme, plans.len(), |ui, i| {
-        let plan = &plans[i];
+    widgets::card(ui, theme, |ui| {
+        ui.set_min_width(ui.available_width());
         let wide = ui.available_width();
-        let (rect, _) = ui.allocate_exact_size(Vec2::new(wide, wide * TALL), egui::Sense::hover());
-        if ui.is_rect_visible(rect) {
-            ui.painter().add(drawing::shape(ui.ctx(), rect, &format!("home_{}", plan.design), drawing::Fit::Stand));
+        if wide >= theme.font_size_body * BESIDE {
+            ui.horizontal_top(|ui| {
+                // All of it on one screen: the picture gives way before the small ones under it are pushed off.
+                let room = (ui.ctx().content_rect().height() * 0.56).max(theme.touch_target * 5.0);
+                let picture = (wide * 0.58).min(room / TALL);
+                ui.allocate_ui(Vec2::new(picture, 0.0), |ui| ui.vertical(|ui| large(ui, theme, plan, &mut shown, picture)));
+                ui.add_space(theme.spacing_lg);
+                ui.vertical(|ui| about(ui, theme, plan, figures, &mut shown, &mut press));
+            });
+        } else {
+            large(ui, theme, plan, &mut shown, wide);
+            ui.add_space(theme.spacing_sm);
+            about(ui, theme, plan, figures, &mut shown, &mut press);
         }
-        ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(t_dyn(&plan.name)).size(theme.font_size_body).color(theme.text_primary()));
-        ui.label(RichText::new(t_dyn(&plan.line)).size(theme.font_size_small).color(theme.text_secondary()));
+        if shown.books {
+            books(ui, theme, state, &all.build, &mut press);
+        }
     });
+    ui.add_space(theme.spacing_md);
+    if let Some(i) = pick(ui, theme, plans, shown.plan) {
+        shown.plan = i;
+    }
     ui.add_space(theme.section_gap);
+    ui.data_mut(|d| d.insert_temp(shown_id(), shown));
+
+    match press {
+        Some(Press::Walk(design)) => crate::gui::home_look::walk_plan(state, &design),
+        Some(Press::Book(slug)) => crate::gui::bottom_strip::open_library_doc(&ui.ctx().clone(), state, &slug, "home_plans.real_hint"),
+        None => {}
+    }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// The photograph of `plan` from the street, where the game's has been taken.
+fn photograph(ctx: &egui::Context, plan: &HomePlan) -> Option<egui::TextureHandle> {
+    plan.street.then(|| drawing::texture(ctx, &format!("home_{}_street", plan.design))).flatten()
+}
 
-    /// Every plan is a house the game builds, has its picture and its words, and the built-in list is the file's.
-    #[test]
-    fn every_plan_is_a_house_with_a_picture_and_words() {
-        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let plans = load(&data).plans;
-        assert!(plans.len() >= 5, "{}", plans.len());
-        assert_eq!(load(std::path::Path::new("no such folder")).plans.len(), plans.len(), "the built-in copy");
-        let ctx = egui::Context::default();
-        for p in &plans {
-            assert!(data.join(format!("homes/shipped/{}.ron", p.design)).is_file(), "{}", p.design);
-            assert!(drawing::drawn(&ctx, &format!("home_{}", p.design), Vec2::new(330.0, 217.0)).is_some(), "{}", p.design);
-            for key in [&p.name, &p.line] {
-                assert_ne!(t_dyn(key), key.as_str(), "{key} has words");
+/// The chosen home's picture, `wide` points wide, and over it the press that turns it from above to the street.
+fn large(ui: &mut Ui, theme: &Theme, plan: &HomePlan, shown: &mut Shown, wide: f32) {
+    let street = photograph(ui.ctx(), plan);
+    if street.is_some() {
+        ui.horizontal(|ui| {
+            for (words, hint, is) in [
+                (t("home_plans.above"), "home_plans.above_hint", false),
+                (t("home_plans.street"), "home_plans.street_hint", true),
+            ] {
+                if widgets::Button::tab(words, shown.street == is).hint(hint).show(ui, theme) {
+                    shown.street = is;
+                }
             }
+        });
+        ui.add_space(theme.spacing_xs);
+    }
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(wide, wide * TALL), Sense::hover());
+    if !ui.is_rect_visible(rect) {
+        return;
+    }
+    match street.filter(|_| shown.street) {
+        Some(photo) => {
+            let radius = egui::CornerRadius::same(theme.border_radius as u8);
+            egui::Image::new(&photo).corner_radius(radius).uv(cut(photo.size_vec2(), rect.size())).paint_at(ui, rect);
+        }
+        None => {
+            ui.painter().add(drawing::shape(ui.ctx(), rect, &format!("home_{}", plan.design), drawing::Fit::Stand));
         }
     }
 }
+
+/// The part of a photograph of `size` that covers a box of `into`'s shape, its middle kept.
+fn cut(size: Vec2, into: Vec2) -> Rect {
+    let whole = Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0));
+    if size.min_elem() <= 0.0 || into.min_elem() <= 0.0 {
+        return whole;
+    }
+    let (have, want) = (size.x / size.y, into.x / into.y);
+    let part = if have > want { Vec2::new(want / have, 1.0) } else { Vec2::new(1.0, have / want) };
+    Rect::from_center_size(whole.center(), part)
+}
+
+/// Beside the picture: its name and line, for how many people, its four tanks and the two buttons.
+fn about(ui: &mut Ui, theme: &Theme, plan: &HomePlan, figures: &HomeFigures, shown: &mut Shown, press: &mut Option<Press>) {
+    ui.label(RichText::new(t_dyn(&plan.name)).size(theme.font_size_title).color(theme.text_primary()));
+    ui.label(RichText::new(t_dyn(&plan.line)).size(theme.font_size_body).color(theme.text_secondary()));
+    ui.label(RichText::new(tn("home_plans.people", i64::from(plan.people), &[])).size(theme.font_size_body).color(theme.text_primary()));
+    ui.add_space(theme.spacing_md);
+    if let Some(day) = figures.get(&plan.design) {
+        cards::Grid::new("home_plans_tanks").plain().min_width(theme.font_size_body * 13.0).max_columns(2).show(ui, theme, TANKS.len(), |ui, i| {
+            let (id, name, of, hint) = TANKS[i];
+            let Some(day) = day.get(id) else { return };
+            tank(ui, theme, *day, ink(theme, id), name, of, hint);
+        });
+        ui.add_space(theme.spacing_xs);
+        ui.label(RichText::new(t("home_plans.rest")).size(theme.font_size_small).color(theme.text_muted()));
+        ui.add_space(theme.spacing_md);
+    }
+    let walks = device::has(Capability::World3d);
+    ui.horizontal_wrapped(|ui| {
+        if walks && widgets::Button::primary(t("home_plans.walk")).hint("home_plans.walk_hint").show(ui, theme) {
+            *press = Some(Press::Walk(plan.design.clone()));
+        }
+        if widgets::Button::secondary(t("home_plans.real")).active(shown.books).hint("home_plans.real_hint").show(ui, theme) {
+            shown.books = !shown.books;
+        }
+    });
+    if !walks {
+        widgets::body_hint(ui, theme, t(device::notice_key(Capability::World3d)));
+    }
+}
+
+/// One tank: how full it is, and at its side its name and how much of how much.
+fn tank(ui: &mut Ui, theme: &Theme, day: DayOf, ink: Color32, name: &'static str, of: &'static str, hint: &'static str) {
+    let size = Vec2::new(theme.touch_target * 0.8, theme.touch_target * 1.2);
+    // The smaller figures have a place after the point, the same place in both.
+    let places = usize::from(day.needs < 100.0);
+    let words = tf(of, &[("makes", &number(day.makes, places)), ("needs", &number(day.needs, places))]);
+    ui.horizontal(|ui| {
+        level::show(ui, theme, Shape::Tank, size, day.makes as f32, day.needs as f32, ink);
+        ui.add_space(theme.spacing_xs);
+        ui.vertical(|ui| {
+            ui.add_space(theme.spacing_xs);
+            ui.label(RichText::new(t(name)).size(theme.font_size_body).color(theme.text_primary()));
+            ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_secondary()));
+        });
+    })
+    .response
+    .hint(hint);
+}
+
+/// The Library's books about building one for real, in their order, each a press that opens it.
+fn books(ui: &mut Ui, theme: &Theme, state: &GuiState, slugs: &[String], press: &mut Option<Press>) {
+    let title = |slug: &str| {
+        let docs = state.tools.library.iter().flat_map(|s| &s.categories).flat_map(|c| &c.entries);
+        docs.into_iter().find(|e| e.slug == slug).map(|e| e.title.clone())
+    };
+    let found: Vec<(&String, String)> = slugs.iter().filter_map(|s| Some((s, title(s)?))).collect();
+    ui.add_space(theme.spacing_md);
+    ui.label(RichText::new(t("home_plans.books")).size(theme.font_size_body).color(theme.text_primary()));
+    ui.add_space(theme.spacing_xs);
+    let tiles: Vec<press_tiles::Tile> = found
+        .iter()
+        .enumerate()
+        .map(|(i, (_, title))| press_tiles::Tile {
+            icon: "book".into(),
+            ink: theme.info(),
+            big: None,
+            name: format!("{}. {title}", i + 1),
+            more: String::new(),
+            full: None,
+            tip: t("home_plans.book_hint").into(),
+        })
+        .collect();
+    if let Some(i) = press_tiles::grid(ui, theme, "home_plans_books", theme.font_size_body * 16.0, &tiles) {
+        *press = Some(Press::Book(found[i].0.clone()));
+    }
+}
+
+/// The homes as small pictures in a row, the one shown framed. The one pressed comes back.
+fn pick(ui: &mut Ui, theme: &Theme, plans: &[HomePlan], now: usize) -> Option<usize> {
+    let mut pressed = None;
+    cards::Grid::new("home_plans_pick").plain().min_width(theme.font_size_body * 10.0).max_columns(plans.len()).show(ui, theme, plans.len(), |ui, i| {
+        let name = t_dyn(&plans[i].name);
+        let wide = ui.available_width();
+        let line = theme.font_size_body * 1.4;
+        let (rect, resp) = ui.allocate_exact_size(Vec2::new(wide, (wide * TALL + theme.spacing_xs + line).max(touch::min(ui).y)), Sense::click());
+        let resp = resp.hint("home_plans.pick_hint");
+        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, i == now, name));
+        if ui.is_rect_visible(rect) {
+            let picture = Rect::from_min_size(rect.min, Vec2::new(wide, wide * TALL));
+            ui.painter().add(drawing::shape(ui.ctx(), picture, &format!("home_{}", plans[i].design), drawing::Fit::Stand));
+            let radius = egui::CornerRadius::same(theme.border_radius as u8);
+            if i == now || resp.hovered() || resp.has_focus() {
+                let edge = Stroke::new(if i == now { 3.0 } else { 1.0_f32 }, theme.accent());
+                ui.painter().rect_stroke(picture, radius, edge, StrokeKind::Outside);
+            }
+            let words = if i == now { theme.text_primary() } else { theme.text_secondary() };
+            let font = egui::FontId::proportional(theme.font_size_body);
+            ui.painter().text(egui::pos2(rect.center().x, rect.max.y), egui::Align2::CENTER_BOTTOM, name, font, words);
+        }
+        if resp.clicked() {
+            pressed = Some(i);
+        }
+    });
+    pressed
+}
+
+#[cfg(test)]
+#[path = "home_plans_tests.rs"]
+mod tests;

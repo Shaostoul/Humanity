@@ -479,6 +479,7 @@ pub const MINING_HAULER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROO
 pub const AEROPONIC_CONFIGS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/towers/aeroponic_configs.ron"));
 pub const PLACES_SEED_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/places/seed.json"));
 pub const HOMES_PLANS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/plans.json"));
+pub const HOMES_FIGURES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/figures.json"));
 pub const HOME_OUTLINE_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/home_outline.json"));
 pub const FIBONACCI_HOMESTEAD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/fibonacci_homestead.ron"));
 pub const EQUIPMENT_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/equipment.csv"));
@@ -917,6 +918,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "places/seed.json" => Some(PLACES_SEED_JSON),
         "home_outline.json" => Some(HOME_OUTLINE_JSON),
         "homes/plans.json" => Some(HOMES_PLANS_JSON),
+        "homes/figures.json" => Some(HOMES_FIGURES_JSON),
         "blueprints/fibonacci_homestead.ron" => Some(FIBONACCI_HOMESTEAD_RON),
         "equipment.csv" => Some(EQUIPMENT_CSV),
         "things/categories.csv" => Some(THINGS_CATEGORIES_CSV),
@@ -1620,6 +1622,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "places/seed.json",
     "home_outline.json",
     "homes/plans.json",
+    "homes/figures.json",
     "blueprints/fibonacci_homestead.ron",
     "equipment.csv",
     "creatures.csv",

@@ -1644,8 +1644,8 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.gui_state.homes.dev_home = Some(which == "own");
     }
     // {"home_look":"mine"}, "example", "back" or "post" (2026-12-25): the buttons of the Home page's Show
-    // your home card (gui/home_look.rs); "walk:<id>" is Walk through on that item of the Files page's list.
-    // Permanent dev tooling.
+    // your home card (gui/home_look.rs); "plan:homestead_barn" is Walk through on that home of the Home plans page;
+    // "walk:<id>" is Walk through on that item of the Files page's list. Permanent dev tooling.
     if let Some(what) = grab("home_look") {
         use crate::gui::home_look::{walk_through, Ask};
         let gui = &mut state.gui_state;
@@ -1659,8 +1659,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
                 "example" => Some(Ask::Example),
                 "back" => Some(Ask::Back),
                 "post" => Some(Ask::Post),
+                plan if plan.starts_with("plan:") => Some(Ask::Plan(plan["plan:".len()..].to_string())),
                 _ => {
-                    log::warn!("Showcase: home_look wants mine, example, back, post or walk:<id>, not {what:?}");
+                    log::warn!("Showcase: home_look wants mine, example, plan:<house>, back, post or walk:<id>, not {what:?}");
                     None
                 }
             },

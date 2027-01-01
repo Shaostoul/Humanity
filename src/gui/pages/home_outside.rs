@@ -1,6 +1,6 @@
 //! HOW YOUR HOUSE LOOKS: the house itself, and the roof, the walls, the fence, the paint and the flowers a person
-//! picks for their own home (2026-12-22, docs/design/home-grid.md section 13.6, rungs 5 and 6), a card on the
-//! Home page.
+//! picks for their own home (2026-12-22, docs/design/home-grid.md section 13.6, rungs 5 and 6), a
+//! widget of Home, under Game (your_home.rs).
 //!
 //! WHY. The neighbours' homes are each dealt a roof, walls, a fence, a paint and flowers, so no two match (the
 //! operator, 2026-12-22: "clone to all the other plots with a bit of variation"). A person's own home

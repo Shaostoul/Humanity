@@ -39,11 +39,36 @@
     .outline-bar .fold { flex: 1 1 320px; }
     .fold-body { max-width: calc(var(--text-sm) * 60); margin: 0; }
 
-    /* The houses first, as pictures (2027-01-01; the app's src/gui/pages/home_plans.rs): five to a row on a wide screen. */
+    /* Real homes, one large (2027-01-01; the app's src/gui/pages/home_plans.rs): its picture, its four tanks and its two
+       presses in a card, the others small under it to pick from. All of it on one screen of a computer. */
     .plans-line { margin: 0 0 var(--space-sm); color: var(--text-secondary); }
-    .plans { --card-min: max(330px, 18%); margin-bottom: var(--space-lg); }
-    .plans img { display: block; width: 100%; height: auto; aspect-ratio: 660 / 434; }
-    .plans .words { margin-top: 0; }
+    .plan-large { display: flex; flex-wrap: wrap; gap: var(--space-md) var(--space-lg); margin-bottom: var(--space-md); }
+    .plan-view { flex: 0 1 auto; width: min(58%, calc(56vh * 660 / 434)); min-width: 320px; }
+    .plan-view img { display: block; width: 100%; aspect-ratio: 660 / 434; object-fit: contain; border-radius: var(--radius); }
+    .plan-view img.photo { object-fit: cover; }
+    .plan-views { display: flex; gap: var(--space-xs); margin-bottom: var(--space-xs); }
+    .plan-words { flex: 1 1 320px; min-width: 0; }
+    .plan-words h3 { margin: 0; font-size: var(--text-3xl); font-weight: var(--text-weight); color: var(--text); }
+    .plan-words p { margin: 0; }
+    .plan-words .line { color: var(--text-secondary); }
+    .plan-tanks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: var(--space-sm) var(--space-md); margin: var(--space-md) 0 var(--space-xs); }
+    .plan-tank { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
+    .plan-tank .much { display: block; font-size: var(--text-sm); color: var(--text-secondary); }
+    /* The app's widgets/level.rs tank: filling from the bottom, with quarter marks on its side. */
+    .tank { position: relative; flex: none; width: calc(var(--touch-target) * 0.8); height: calc(var(--touch-target) * 1.2); overflow: hidden; border: 1.5px solid var(--border); border-radius: 18% / 12%; background: var(--slider-track); }
+    .tank i { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--full, 0) * 100%); background: var(--ink); }
+    .tank::after { content: ''; position: absolute; left: 0; bottom: 0; width: 22%; height: 75%; background: repeating-linear-gradient(to top, transparent 0 calc(33.33% - 1px), var(--border) calc(33.33% - 1px) 33.33%); }
+    .tank.food { --ink: var(--success); } .tank.water { --ink: var(--info); } .tank.power { --ink: var(--warning); } .tank.air { --ink: var(--section-cyan); }
+    .plan-buttons { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: var(--space-md) 0 var(--space-xs); }
+    .plan-books { flex: 1 1 100%; }
+    .plan-books p { margin: 0 0 var(--space-xs); }
+    .plan-books ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: var(--space-xs) var(--space-lg); margin: 0; padding-left: 1.6rem; }
+    .plan-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-md); margin-bottom: var(--space-lg); }
+    .plan-pick button { padding: 0; border: 0; background: none; color: var(--text-secondary); font: inherit; cursor: pointer; }
+    .plan-pick img { display: block; width: 100%; aspect-ratio: 660 / 434; margin-bottom: var(--space-xs); border-radius: var(--radius); }
+    .plan-pick button:hover img { outline: 1px solid var(--accent); }
+    .plan-pick button[aria-pressed="true"] { color: var(--text); }
+    .plan-pick button[aria-pressed="true"] img { outline: 3px solid var(--accent); }
 
     .req { margin-top: var(--space-sm); }
     .req .qty { color: var(--text); }
@@ -72,7 +97,29 @@
   <section id="h-plans" hidden>
     <div class="group"><h2 data-i18n="home_plans.title">Homes to live in</h2></div>
     <p class="plans-line" data-i18n="home_plans.line">Every home has a small house, four greenhouses, hens and a garden. You look down on them here, with the street along the bottom.</p>
-    <div class="card-grid plans" id="h-list"></div>
+    <div class="hos-card plan-large">
+      <div class="plan-view">
+        <div class="plan-views" id="h-views" hidden></div>
+        <img id="h-picture" alt="">
+      </div>
+      <div class="plan-words">
+        <h3 id="h-name"></h3>
+        <p class="line" id="h-line"></p>
+        <p id="h-people"></p>
+        <div class="plan-tanks" id="h-tanks"></div>
+        <p class="words" data-i18n="home_plans.rest">Where a tank is not full, the ship gives the rest.</p>
+        <div class="plan-buttons">
+          <a class="hos-button primary" href="/download" data-i18n="home_plans.walk" data-i18n-tip="home_plans.walk_web" data-tip-desc="You walk through a house in the free desktop app. This opens its download page.">Walk through it</a>
+          <button type="button" class="hos-button secondary" id="h-real" aria-expanded="false" aria-controls="h-books" data-i18n="home_plans.real" data-i18n-tip="home_plans.real_hint" data-tip-desc="Opens the books about building a real house, in the order you need them.">Build it for real</button>
+        </div>
+        <p class="words" data-i18n="home_plans.walk_web">You walk through a house in the free desktop app. This opens its download page.</p>
+      </div>
+      <div class="plan-books" id="h-books" hidden>
+        <p data-i18n="home_plans.books">Read these one after the other:</p>
+        <ol id="h-book-list"></ol>
+      </div>
+    </div>
+    <div class="plan-pick" id="h-list"></div>
   </section>
   <details class="fold" id="o-worksheet">
   <summary data-i18n="home_plans.worksheet" data-i18n-tip="home_plans.worksheet_hint" data-tip-desc="Opens the sums behind a home: its food, water, power and air, what comes back and what is still missing.">How a home makes what it needs, in numbers</summary>
@@ -98,6 +145,6 @@
   </details>
 </main>
 
-<script src="/pages/home-app.js?v=2027010101"></script>
+<script src="/pages/home-app.js?v=2027010102"></script>
 </body>
 </html>
