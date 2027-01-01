@@ -1587,19 +1587,21 @@ impl Updater {
         }
     }
 
-    /// What bringing the game's world needs: this version's release and its whole package, on GitHub and
-    /// then on the project's servers.
+    /// What bringing the game's world needs: this version's release and its whole package.
     fn world_job(&self) -> Option<world_files::Job> {
         let files = self.files_job(&self.current_version)?;
         let (tag, whole) = (files.tag.clone(), world_files::WHOLE);
         let on_host = |name: &str| format!("{}/{tag}/{name}", files.releases);
         let (manifest, sig, list) = (on_host(MANIFEST_NAME), on_host(MANIFEST_SIG_NAME), files.data_manifest_url.clone().unwrap_or_default());
+        let rules = choices::large_download();
         Some(world_files::Job {
-            packages: download_urls(&tag, whole, &on_host(whole)),
+            packages: world_urls(&tag, whole, &on_host(whole), self.world.tries()),
             signed_list: Box::new(move || signed_list(&tag, &manifest, &sig, &list, &humanity_protocol::release_signature::embedded_pubkeys())),
             metered: crate::gui::new_packs::metered,
             free: |folder| crate::ai::hardware::disk_free_mb(folder).map(|mb| mb * 1024 * 1024),
-            keep_free: (crate::gui::new_packs::rules().keep_free_gb * 1e9) as u64,
+            keep_free: (rules.keep_free_gb * 1e9) as u64,
+            busy_share: rules.while_busy_share,
+            busy_start: rules.while_busy_start_kb_s * 1000.0,
             files,
         })
     }
@@ -2522,6 +2524,19 @@ fn phone_download(d: PhoneDownload, reply: &Reply) {
 #[cfg(feature = "native")]
 fn download_urls(tag: &str, name: &str, first: &str) -> Vec<String> {
     std::iter::once(first.to_string()).chain(choices::mirrors().iter().map(|m| m.url_of(tag, name))).collect()
+}
+
+/// Where the game's world may come from ([`world_files`]) after `tries` in a row that brought nothing: GitHub.
+/// The project's own servers are for emergencies: 607 MB a person would use up a month of one's traffic after
+/// about 5,000 people, so they are asked only once GitHub has brought nothing a few times in a row (about
+/// twenty minutes), and then send no more than scripts/nginx/humanity.conf lets them.
+#[cfg(feature = "native")]
+fn world_urls(tag: &str, name: &str, first: &str, tries: usize) -> Vec<String> {
+    let mut urls = download_urls(tag, name, first);
+    if tries < choices::large_download().own_server_after_tries {
+        urls.truncate(1);
+    }
+    urls
 }
 
 /// Whether `url` answers at all (any HTTP answer, a refusal included; not a connection that fails):

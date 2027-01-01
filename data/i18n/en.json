@@ -13050,6 +13050,7 @@
     "go_on_hint": "Brings the rest of the game's world, from where it stopped. You can use everything else meanwhile.",
     "here": "The game's world is here. Press Play whenever you like.",
     "no_room": "The game's world needs {{size}} more room on this disk. It goes on by itself once there is enough.",
+    "no_write": "HumanityOS may not write into its own folder, {{folder}}, so the game's world cannot come. Move the whole folder to one of yours, such as Documents, and start it from there.",
     "pause": "Pause",
     "pause_hint": "Stops bringing the game's world until you press Go on. What has arrived stays.",
     "paused": "The game's world waits for you: {{size}} left.",

@@ -11,6 +11,12 @@ use crate::gui::GuiState;
 use crate::updater::world_files::{Left, Step, World};
 use egui::RichText;
 
+/// Whether somebody needs the line and the disk for something else: a call, a voice channel, or the game.
+/// The world's files then take only a share of both (data/updater/large_download.json).
+pub fn line_is_needed(state: &GuiState, world_loaded: bool) -> bool {
+    state.calls.call_active.is_some() || state.calls.voice_active_room.is_some() || state.in_a_world(world_loaded)
+}
+
 fn size(bytes: u64) -> String {
     widgets::file_browser::human_size(bytes)
 }
@@ -29,6 +35,7 @@ pub fn words(world: &World) -> Option<String> {
         Step::Paused => tf("world_files.paused", &[("size", &size_left)]),
         Step::Asks => tf("world_files.asks", &[("size", &size_left)]),
         Step::NoRoom(short) => tf("world_files.no_room", &[("size", &size(short))]),
+        Step::NoWrite(folder) => tf("world_files.no_write", &[("folder", &folder)]),
         Step::Failed(_) => tf("world_files.failed", &[("size", &size_left)]),
     })
 }
@@ -71,7 +78,7 @@ pub fn row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, closes: bool)
     let Some(said) = words(world) else { return };
     let (waiting, step, before) = (world.waiting(), world.step(), world.choice);
     ui.horizontal_wrapped(|ui| {
-        let warns = waiting && matches!(step, Step::NoRoom(_) | Step::Failed(_));
+        let warns = waiting && matches!(step, Step::NoRoom(_) | Step::NoWrite(_) | Step::Failed(_));
         widgets::glossary_words(ui, theme, &said, theme.font_size_body, if warns { theme.warning() } else { theme.text_primary() });
         if waiting {
             match &step {
@@ -90,7 +97,7 @@ pub fn row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, closes: bool)
                         world.go_on(true);
                     }
                 }
-                Step::NoRoom(_) | Step::Failed(_) => {
+                Step::NoRoom(_) | Step::NoWrite(_) | Step::Failed(_) => {
                     if widgets::Button::primary(t("app_update.try_again")).hint("world_files.try_again_hint").show(ui, theme) {
                         world.go_on(false);
                     }

@@ -103,6 +103,8 @@ fn job(c: &Computer, packages: Vec<String>) -> Job {
         metered: || None,
         free: |_| None,
         keep_free: 0,
+        busy_share: 0.25,
+        busy_start: 1e9,
     }
 }
 
@@ -231,9 +233,10 @@ fn a_connection_paid_by_the_amount_is_asked_about_first() {
     assert_eq!(arrive(&j, &told, &|| {}), End::Whole);
 }
 
-/// A FULL DISK SAYS HOW MUCH IT LACKS, counting what is to stay free, and nothing is written.
+/// A FULL DISK SAYS HOW MUCH IT LACKS BEFORE THE FIRST BYTE: the files, the stretch beside them and what is to
+/// stay free; no address is asked and nothing is written.
 #[test]
-fn a_full_disk_says_how_much_it_lacks() {
+fn a_full_disk_says_how_much_it_lacks_before_the_first_byte() {
     let (pine, rock) = (vec![7u8; 60_000], sample(30_000));
     let (all, zip) = three(&pine, &rock);
     let s = serve(vec![("/whole.zip", zip)], Mode::Ranges);
@@ -241,9 +244,112 @@ fn a_full_disk_says_how_much_it_lacks() {
     let mut j = job(&c, vec![whole(&s)]);
     j.free = |_| Some(50_000);
     j.keep_free = 1_000_000;
-    let End::NoRoom(short) = bring_all(&j) else { panic!("a full disk was filled") };
-    assert!((1_040_000..1_100_000).contains(&short), "it says it lacks {short} bytes");
-    assert!(!c.root.join(PINE).exists());
+    assert_eq!(bring_all(&j), End::NoRoom(90_000 + 90_000 + 1_000_000 - 50_000));
+    assert!(s.seen.lock().unwrap().is_empty(), "something was asked for with no room for it");
+    assert!(!c.root.join(PINE).exists() && !c.updates.join(FOLDER).exists());
+    j.free = |_| Some(1_180_000);
+    assert_eq!(bring_all(&j), End::Whole, "just enough room, and it did not come");
+}
+
+/// A FOLDER THE APP MAY NOT WRITE TO GETS A PLAIN ANSWER with the folder's name, before anything is asked for.
+#[cfg(unix)]
+#[test]
+fn a_folder_it_may_not_write_to_is_named() {
+    use std::os::unix::fs::PermissionsExt;
+    let (pine, rock) = (vec![7u8; 60_000], sample(30_000));
+    let (all, zip) = three(&pine, &rock);
+    let s = serve(vec![("/whole.zip", zip)], Mode::Ranges);
+    let c = computer("world_no_write", &all);
+    let may = |mode: u32| std::fs::set_permissions(&c.root, std::fs::Permissions::from_mode(mode)).unwrap();
+    may(0o555);
+    // Whoever may do everything (root, in a container) may write here too: nothing to see then.
+    let everything = std::fs::write(c.root.join("x"), b"").is_ok();
+    let end = bring_all(&job(&c, vec![whole(&s)]));
+    may(0o755);
+    if !everything {
+        assert_eq!(end, End::NoWrite(c.root.display().to_string()));
+        assert!(s.seen.lock().unwrap().is_empty());
+    }
+    assert!(!c.root.join(".may-write").exists(), "the try left a file");
+}
+
+/// HALF A FILE NEVER COUNTS: the power went while a stretch was written (its part is as long as it should be and
+/// holds zeros, as a disk leaves it) and while a file was unpacked (half of it lies beside). Nothing of either
+/// stands in the app's folder, the stretch comes whole once more, and every file is the list's.
+#[test]
+fn half_a_file_never_counts() {
+    let (pine, rock) = (vec![7u8; 60_000], sample(30_000));
+    let (all, zip) = three(&pine, &rock);
+    let s = serve(vec![("/whole.zip", zip)], Mode::Ranges);
+    let c = computer("world_power_cut", &all);
+    let dir = directory(&fetch::agent(), &whole(&s)).unwrap();
+    let list = data_sync::list_beside(&c.updates, "0.1600.8").unwrap();
+    let gone = missing(&list, &Held::default(), &c.root);
+    let folder = c.updates.join(FOLDER);
+    std::fs::create_dir_all(&folder).unwrap();
+    for part in stretches(&dir, &gone).unwrap() {
+        std::fs::write(folder.join(part_name("0.1600.8", &part)), vec![0u8; part.len as usize]).unwrap();
+    }
+    std::fs::write(folder.join("file"), &rock[..9_000]).unwrap();
+    // Whenever it looks, what stands there is whole.
+    let whole_or_nothing = || {
+        for (path, bytes) in [(PINE, &pine), (ROCK, &rock)] {
+            assert!(std::fs::read(c.root.join(path)).map_or(true, |now| now == **bytes), "{path} stands there and is not whole");
+        }
+    };
+    assert_eq!(arrive(&job(&c, vec![whole(&s)]), &Told::default(), &whole_or_nothing), End::Whole);
+    whole_or_nothing();
+    assert!(c.root.join(PINE).exists() && c.root.join(ROCK).exists());
+}
+
+/// WHILE SOMEBODY PLAYS OR TALKS IT TAKES A SHARE: a quarter of the speed the line gave before, and no burst
+/// afterwards for what it did not take; before that speed is known, the fixed start.
+#[test]
+fn while_somebody_plays_it_takes_a_share_of_the_line() {
+    let t0 = Instant::now();
+    let at = |ms: u64| t0 + Duration::from_millis(ms);
+    let mut p = Pace::new(0.25, 250_000.0);
+    assert_eq!(p.came(0, false, at(0)), Duration::ZERO);
+    for n in 1..=4 {
+        assert_eq!(p.came(1_000_000, false, at(n * 250)), Duration::ZERO, "nobody needs the line, and it waits");
+    }
+    // 4 MB in that second. Now a call: 1 MB a second.
+    assert_eq!(p.came(500_000, true, at(1_000)), Duration::from_millis(500));
+    assert_eq!(p.came(500_000, true, at(1_500)), Duration::from_millis(500));
+    // The line itself was slow for ten seconds: what was not taken is not taken back at once.
+    assert_eq!(p.came(500_000, true, at(11_500)), Duration::ZERO);
+    assert_eq!(p.came(500_000, true, at(11_500)), Duration::from_millis(500));
+    assert_eq!(p.came(9_000_000, false, at(12_000)), Duration::ZERO, "the call is over, and it still waits");
+    assert_eq!(Pace::new(0.25, 250_000.0).came(250_000, true, at(0)), Duration::from_secs(1), "in a call from the start");
+    assert_eq!(p.rest(Duration::from_millis(100)), Duration::from_millis(300), "the disk rests three times as long as it works");
+}
+
+/// The same from end to end: 30 KB at 60 KB a second while somebody plays, and a Pause is heard meanwhile.
+#[test]
+fn it_gives_way_while_it_comes() {
+    let rock = sample(30_000);
+    let all = vec![(ROCK, &rock[..])];
+    let s = serve(vec![("/whole.zip", package(&[(ROCK, &rock, false)]))], Mode::Ranges);
+    let c = computer("world_gives_way", &all);
+    let mut j = job(&c, vec![whole(&s)]);
+    j.busy_start = 60_000.0;
+    let told = Told::default();
+    told.busy.store(true, Ordering::Relaxed);
+    let t0 = Instant::now();
+    assert_eq!(arrive(&j, &told, &|| {}), End::Whole);
+    assert!(t0.elapsed() >= Duration::from_millis(450), "it took the whole line: {:?}", t0.elapsed());
+    std::fs::remove_file(c.root.join(ROCK)).unwrap();
+    std::fs::write(c.updates.join(desktop::LEFT_OUT_NAME), br#"{"version":"0.1600.8","files":1,"bytes":30000}"#).unwrap();
+    j.busy_start = 1_000.0;
+    let told = Arc::new(Told::default());
+    told.busy.store(true, Ordering::Relaxed);
+    let (stop, t0) = (told.clone(), Instant::now());
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(300));
+        stop.stop.store(true, Ordering::Relaxed);
+    });
+    assert_eq!(arrive(&j, &told, &|| {}), End::Stopped);
+    assert!(t0.elapsed() < Duration::from_secs(10), "the Pause waited for the whole stretch");
 }
 
 /// Pause stops it and keeps what came; the next try brings the rest.
@@ -328,6 +434,15 @@ fn the_app_follows_it() {
         assert!(!w.due(s(from + wait - 1)) && w.due(s(from + wait)), "after {from} s not tried again in {wait} s");
         assert_eq!(w.step(), Step::Failed("no line".into()));
     }
+    assert_eq!(w.tries(), 4, "our own server is asked after a few tries that brought nothing");
+    w.told = Some(Arc::new(Told { end: Mutex::new(Some(End::NoWrite("/opt/HumanityOS".into()))), ..Default::default() }));
+    w.follow(s(2_000));
+    assert_eq!(w.step(), Step::NoWrite("/opt/HumanityOS".into()));
+    // Somebody plays: the thread under way is told, and so is the next one.
+    let told = Arc::new(Told::default());
+    w.told = Some(told.clone());
+    w.give_way(true);
+    assert!(told.busy.load(Ordering::Relaxed) && w.busy);
     w.told = Some(Arc::new(Told { end: Mutex::new(Some(End::Whole)), ..Default::default() }));
     assert!(w.follow(s(5_000)), "the frame the last file came is not told");
     assert!(!w.waiting() && w.just_came && w.on_line() && w.left().is_none());

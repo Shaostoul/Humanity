@@ -45,6 +45,9 @@ pub const STRETCH_BYTES: u64 = 8 * 1024 * 1024;
 /// In the updates folder: the stretch under way and the file being unpacked.
 const FOLDER: &str = "world-arriving";
 
+/// How long a wait for the line's sake is at the most before it asks again whether it still has to be.
+const LOOK_UP: Duration = Duration::from_millis(100);
+
 /// The longest list a whole package may carry at its end (v0.1601.0's is 1 MB for 9,084 files).
 const DIRECTORY_MAX: u64 = 32 * 1024 * 1024;
 
@@ -241,6 +244,8 @@ fn place(root: &Path, m: &Missing, from: &Path) -> Result<(), String> {
     if let Some(dir) = to.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
+    // On the disk itself before it has its name: after a power cut a file that stands there is whole.
+    std::fs::OpenOptions::new().write(true).open(from).and_then(|f| f.sync_all()).map_err(|e| format!("{}: {e}", from.display()))?;
     std::fs::rename(from, &to).map_err(|e| format!("{}: {e}", to.display()))
 }
 
@@ -259,6 +264,10 @@ pub struct Job {
     /// Free bytes on the disk of a folder, and how many of them are to stay free.
     pub free: fn(&Path) -> Option<u64>,
     pub keep_free: u64,
+    /// While somebody plays or talks: this share of the line's speed, and so many bytes a second as long as
+    /// that speed is not known.
+    pub busy_share: f64,
+    pub busy_start: f64,
 }
 
 /// What the thread that brings them and the app tell each other.
@@ -268,6 +277,8 @@ pub struct Told {
     pub stop: AtomicBool,
     /// The app: the person said yes to a connection that is paid by the amount.
     pub any_line: AtomicBool,
+    /// The app: somebody plays or talks, so only a share of the line and of the disk is taken.
+    pub busy: AtomicBool,
     /// The thread: the first stretch is on its way, and this many packed bytes are still to come.
     pub coming: AtomicBool,
     pub left: AtomicU64,
@@ -285,7 +296,72 @@ pub enum End {
     Metered,
     /// The disk lacks this many bytes.
     NoRoom(u64),
+    /// This folder may not be written to.
+    NoWrite(String),
     Failed(String),
+}
+
+/// How fast it may go: as fast as the line gives while nobody else needs it, and a share of that while
+/// somebody plays or talks.
+struct Pace {
+    share: f64,
+    start: f64,
+    /// Bytes a second the line gave when nobody else needed it, 0 until that is known.
+    full: f64,
+    busy: bool,
+    done: u64,
+    since: Option<(Instant, u64)>,
+}
+
+impl Pace {
+    fn new(share: f64, start: f64) -> Self {
+        Self { share: share.clamp(0.01, 1.0), start: start.max(1.0), full: 0.0, busy: false, done: 0, since: None }
+    }
+
+    /// `bytes` more have come at `now`: how long to wait before the next ones.
+    fn came(&mut self, bytes: u64, busy: bool, now: Instant) -> Duration {
+        if self.busy != busy || self.since.is_none() {
+            self.busy = busy;
+            self.since = Some((now, self.done));
+        }
+        let (t0, b0) = self.since.unwrap_or((now, self.done));
+        self.done += bytes;
+        let (took, came) = (now.saturating_duration_since(t0).as_secs_f64(), (self.done - b0) as f64);
+        if !busy {
+            if took >= 1.0 {
+                // A moment's dip does not count as the line's speed at once.
+                self.full = (came / took).max(self.full * 0.8);
+                self.since = Some((now, self.done));
+            }
+            return Duration::ZERO;
+        }
+        let wait = came / if self.full > 0.0 { self.full * self.share } else { self.start } - took;
+        if wait <= 0.0 && took >= 1.0 {
+            // What it did not take is not saved up for a burst.
+            self.since = Some((now, self.done));
+        }
+        Duration::from_secs_f64(wait.max(0.0))
+    }
+
+    /// How long the disk rests after work that `took` so long.
+    fn rest(&self, took: Duration) -> Duration {
+        took.mul_f64(1.0 / self.share - 1.0).min(Duration::from_secs(2))
+    }
+}
+
+/// Wait `long`, unless the person stops it or nobody needs the line any more. False: stopped.
+fn give_way(told: &Told, long: Duration) -> bool {
+    let until = Instant::now() + long;
+    loop {
+        if told.stop.load(Ordering::Relaxed) {
+            return false;
+        }
+        let rest = until.saturating_duration_since(Instant::now());
+        if rest.is_zero() || !told.busy.load(Ordering::Relaxed) {
+            return true;
+        }
+        std::thread::sleep(rest.min(LOOK_UP));
+    }
 }
 
 /// Bring every missing file (the module docs). `wake` is called when there is news to draw.
@@ -299,6 +375,7 @@ pub fn arrive(job: &Job, told: &Told, wake: &dyn Fn()) -> End {
 fn bring(job: &Job, told: &Told, wake: &dyn Fn()) -> Result<(), End> {
     may_go_on(job, told)?;
     let (root, updates, version) = (&job.files.root, &job.files.updates, job.files.running.trim_start_matches('v'));
+    may_write(root)?;
     let list = list_of(job, version).map_err(End::Failed)?;
     let held = {
         // Never against a folder half put back (a held version's files still going back).
@@ -308,13 +385,16 @@ fn bring(job: &Job, told: &Told, wake: &dyn Fn()) -> Result<(), End> {
         }
         desktop::held_files(&job.files)
     };
+    // Said before the first byte of it is asked for.
+    enough_room(job, &missing(&list, &held, root))?;
+    let mut pace = Pace::new(job.busy_share, job.busy_start);
     let mut last = String::from("no address to ask");
     for url in &job.packages {
         let wanted = missing(&list, &held, root);
         if wanted.is_empty() {
             break;
         }
-        match from_package(job, told, wake, url, &wanted) {
+        match from_package(job, told, wake, url, &wanted, &mut pace) {
             Err(End::Failed(why)) => {
                 log::warn!("World files: {url} could not be used ({why}); the next address is asked");
                 last = why;
@@ -349,6 +429,27 @@ fn may_go_on(job: &Job, told: &Told) -> Result<(), End> {
     Ok(())
 }
 
+/// Whether the app may write into its own folder `root`, tried with a file of no length.
+fn may_write(root: &Path) -> Result<(), End> {
+    let probe = root.join(".may-write");
+    let tried = std::fs::File::create(&probe);
+    let _ = std::fs::remove_file(&probe);
+    tried.map(|_| ()).map_err(|e| {
+        log::warn!("World files: {} may not be written to ({e})", root.display());
+        End::NoWrite(root.display().to_string())
+    })
+}
+
+/// Whether the disk has room for `wanted`, for the longest stretch beside them, and for what is to stay free.
+fn enough_room(job: &Job, wanted: &[Missing]) -> Result<(), End> {
+    let (all, longest) = wanted.iter().fold((0u64, 0u64), |(all, longest), m| (all + m.file.size, longest.max(m.file.size)));
+    let need = all + longest.max(STRETCH_BYTES).min(all) + job.keep_free;
+    match (job.free)(&job.files.root).and_then(|free| need.checked_sub(free)) {
+        Some(short) if short > 0 && !wanted.is_empty() => Err(End::NoRoom(short)),
+        _ => Ok(()),
+    }
+}
+
 /// The list of `version`'s files: the one in the updates folder, else the signed one, kept there.
 fn list_of(job: &Job, version: &str) -> Result<DataManifest, String> {
     if let Some(list) = data_sync::list_beside(&job.files.updates, version) {
@@ -362,17 +463,13 @@ fn list_of(job: &Job, version: &str) -> Result<DataManifest, String> {
 }
 
 /// Bring `wanted` out of the package at `url`.
-fn from_package(job: &Job, told: &Told, wake: &dyn Fn(), url: &str, wanted: &[Missing]) -> Result<(), End> {
+fn from_package(job: &Job, told: &Told, wake: &dyn Fn(), url: &str, wanted: &[Missing], pace: &mut Pace) -> Result<(), End> {
     let (root, updates, version) = (&job.files.root, &job.files.updates, job.files.running.trim_start_matches('v'));
     // One agent for all of it, so its connections stay open between the stretches.
     let agent = fetch::agent();
     let dir = directory(&agent, url).map_err(End::Failed)?;
     let stretches = stretches(&dir, wanted).map_err(End::Failed)?;
     let mut left: u64 = stretches.iter().map(|s| s.len).sum();
-    let need = wanted.iter().map(|m| m.file.size).sum::<u64>() + stretches.iter().map(|s| s.len).max().unwrap_or(0) + job.keep_free;
-    if let Some(short) = (job.free)(root).and_then(|free| need.checked_sub(free)).filter(|short| *short > 0) {
-        return Err(End::NoRoom(short));
-    }
     log::info!("World files: {} files of v{version} in {} stretches, {left} bytes packed, from {url}", wanted.len(), stretches.len());
     let folder = updates.join(FOLDER);
     std::fs::create_dir_all(&folder).map_err(|e| End::Failed(format!("{}: {e}", folder.display())))?;
@@ -382,10 +479,7 @@ fn from_package(job: &Job, told: &Told, wake: &dyn Fn(), url: &str, wanted: &[Mi
     wake();
     for s in &stretches {
         may_go_on(job, told)?;
-        bring_stretch(&agent, url, &folder, version, root, s, &mut |share| {
-            told.left.store(left.saturating_sub((share as f64 * s.len as f64) as u64), Ordering::Relaxed);
-            !told.stop.load(Ordering::Relaxed)
-        })?;
+        bring_stretch(&agent, url, &folder, version, root, s, told, pace, left)?;
         note_held(updates, s).map_err(End::Failed)?;
         left -= s.len;
         told.left.store(left, Ordering::Relaxed);
@@ -396,15 +490,31 @@ fn from_package(job: &Job, told: &Told, wake: &dyn Fn(), url: &str, wanted: &[Mi
 
 /// One stretch: its bytes, then each of its files checked and put in its place. Bytes that do not hold the
 /// files the list names are fetched whole once more when an earlier try's took part, else refused.
-fn bring_stretch(agent: &ureq::Agent, url: &str, folder: &Path, version: &str, root: &Path, s: &Stretch, progress: &mut dyn FnMut(f32) -> bool) -> Result<(), End> {
+#[allow(clippy::too_many_arguments)]
+fn bring_stretch(agent: &ureq::Agent, url: &str, folder: &Path, version: &str, root: &Path, s: &Stretch, told: &Told, pace: &mut Pace, left: u64) -> Result<(), End> {
     let part = folder.join(part_name(version, s));
     let out = folder.join("file");
+    let busy = || told.busy.load(Ordering::Relaxed);
     loop {
-        let got = fetch::slice_to_part(agent, url, &part, s.start, s.len, progress).map_err(|e| if e == fetch::STOPPED { End::Stopped } else { End::Failed(e) })?;
+        // What an earlier try left of it came without waiting.
+        let mut before = std::fs::metadata(&part).map_or(0, |m| m.len());
+        let mut progress = |share: f32| {
+            let here = (share as f64 * s.len as f64) as u64;
+            told.left.store(left.saturating_sub(here), Ordering::Relaxed);
+            let wait = pace.came(here.saturating_sub(before), busy(), Instant::now());
+            before = here;
+            give_way(told, wait)
+        };
+        let got = fetch::slice_to_part(agent, url, &part, s.start, s.len, &mut progress).map_err(|e| if e == fetch::STOPPED { End::Stopped } else { End::Failed(e) })?;
         let bytes = std::fs::read(&part).map_err(|e| End::Failed(format!("{}: {e}", part.display())))?;
         let taken = s.files.iter().try_for_each(|(m, entry)| {
+            let t0 = Instant::now();
             unpack(&bytes, s.start, entry, m.file, &out)?;
-            place(root, m, &out)
+            place(root, m, &out)?;
+            if busy() {
+                give_way(told, pace.rest(t0.elapsed()));
+            }
+            Ok::<(), String>(())
         });
         let _ = std::fs::remove_file(&part);
         match taken {
@@ -485,6 +595,8 @@ pub enum Step {
     Asks,
     /// The disk lacks this many bytes.
     NoRoom(u64),
+    /// The app's own folder, this one, may not be written to.
+    NoWrite(String),
     /// It broke off, and why; it is tried again by itself.
     Failed(String),
 }
@@ -499,7 +611,8 @@ pub struct Left {
 
 /// How long after a try that broke off the next one is, the last for every one after.
 const TRY_AGAIN: [Duration; 3] = [Duration::from_secs(30), Duration::from_secs(120), Duration::from_secs(600)];
-/// How often a connection paid by the amount, and a full disk, are looked at again.
+/// How often a connection paid by the amount, a full disk and a folder that may not be written to are looked
+/// at again.
 const LOOK_AGAIN: Duration = Duration::from_secs(60);
 /// How far back the speed is measured, and the least it is measured over.
 const SPEED_OVER: Duration = Duration::from_secs(30);
@@ -518,6 +631,8 @@ pub struct World {
     /// A person pressed Go on or Try again in this run: a build that does nothing by itself (a developer's,
     /// or one a script started) begins then.
     pub asked: bool,
+    /// Somebody plays or talks (gui/bottom_strip/world_files.rs `line_is_needed`).
+    busy: bool,
     told: Option<Arc<Told>>,
     /// What the last run of the thread came to.
     ended: Option<End>,
@@ -559,9 +674,23 @@ impl World {
         match &self.ended {
             Some(End::Metered) => Step::Asks,
             Some(End::NoRoom(short)) => Step::NoRoom(*short),
+            Some(End::NoWrite(folder)) => Step::NoWrite(folder.clone()),
             Some(End::Failed(why)) => Step::Failed(why.clone()),
             _ => Step::Arriving,
         }
+    }
+
+    /// Whether somebody plays or talks: then it takes only a share of the line and of the disk.
+    pub fn give_way(&mut self, busy: bool) {
+        self.busy = busy;
+        if let Some(told) = &self.told {
+            told.busy.store(busy, Ordering::Relaxed);
+        }
+    }
+
+    /// How many tries in a row brought nothing: after a few of them our own server is asked too.
+    pub fn tries(&self) -> usize {
+        self.tries
     }
 
     pub fn pause(&mut self) {
@@ -596,6 +725,7 @@ impl World {
     pub fn start(&mut self, job: Job, wake: impl Fn() + Send + 'static) {
         let told = Arc::new(Told::default());
         told.any_line.store(self.choice == Choice::AnyLine, Ordering::Relaxed);
+        told.busy.store(self.busy, Ordering::Relaxed);
         self.told = Some(told.clone());
         self.speed.clear();
         let spawned = std::thread::Builder::new().name("world-files".into()).spawn(move || {
@@ -650,7 +780,7 @@ impl World {
             }
             // Paused, and told to go on before the thread had stopped: at once again.
             End::Stopped => self.again_at = None,
-            End::Metered | End::NoRoom(_) => self.again_at = Some(now + LOOK_AGAIN),
+            End::Metered | End::NoRoom(_) | End::NoWrite(_) => self.again_at = Some(now + LOOK_AGAIN),
             End::Failed(why) => {
                 log::warn!("World files: {why}");
                 self.again_at = Some(now + TRY_AGAIN[self.tries.min(TRY_AGAIN.len() - 1)]);

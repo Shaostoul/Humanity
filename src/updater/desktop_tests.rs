@@ -1675,3 +1675,90 @@ fn in_two_parts_a_version_that_is_one_file_becomes_the_exe() {
     assert!(d.job.place.found().is_none() && !part_of(&d).exists(), "a big part or the download stayed");
     assert!(way_back::can_go_back(&Place::whole(&d.job.place.exe), "0.1600.9"), "the way back from it was not written down");
 }
+
+/// WHOEVER HAS THE WHOLE PACKAGE KEEPS IT WHEN ITS NAME HOLDS THE SMALL ONE (2027-01-01: from the next release on
+/// HumanityOS-windows-x64.zip is the small first download, and everything is in ...-whole.zip): an update takes
+/// the program by its own name and the files that changed one by one, never a package, so the world's files stay
+/// as they are, and so does one the next release no longer carries.
+///
+/// The same test ran on v0.1601.0's own code on 2027-01-01, whose updater is the one that meets the small
+/// package first: it passed there too.
+#[test]
+fn whoever_has_the_whole_package_keeps_it_when_its_name_holds_the_small_one() {
+    let (pubs, sign) = keys();
+    let p = program(5);
+    let sample = crate::updater::test_server::sample;
+    let (pine, rock, unused) = (sample(40_000), sample(30_000), sample(20_000));
+    let world: [(&str, &Vec<u8>); 3] = [("assets/models/pine.glb", &pine), ("assets/textures/rock.png", &rock), ("assets/models/unused.glb", &unused)];
+    let tool = ("data/tool.json", b"old words".to_vec());
+    let of = |p: &str, b: &[u8]| DataFile { world: p.starts_with("assets/"), ..listed(p, b) };
+    let mut before: Vec<DataFile> = world.iter().map(|(p, b)| of(p, b)).collect();
+    before.push(of(tool.0, &tool.1));
+    let mut after: Vec<DataFile> = world.iter().take(2).map(|(p, b)| of(p, b)).collect();
+    after.push(of(tool.0, b"new words"));
+    let (dm, base) = (data_manifest("0.1600.9", &after), data_manifest("0.1600.8", &before));
+    let small = sample(5_000);
+    let manifest = release_manifest("0.1600.9", &[(ASSET, &p), ("HumanityOS-windows-x64.zip", &small), ("data-manifest-v0.1600.9.json", &dm)]);
+    let server = serve(
+        vec![
+            (leak(format!("/v0.1600.9/{ASSET}")), p.clone()),
+            (leak("/v0.1600.9/HumanityOS-windows-x64.zip".into()), small),
+            (leak("/v0.1600.9/release-manifest.json".into()), manifest.clone()),
+            (leak("/v0.1600.9/release-manifest.json.sig.json".into()), sign(&manifest)),
+            (leak("/v0.1600.9/data-manifest-v0.1600.9.json".into()), dm),
+            (leak("/v0.1600.8/data-manifest-v0.1600.8.json".into()), base),
+            (leak("/v0.1600.9/data/tool.json".into()), b"new words".to_vec()),
+        ],
+        Mode::Ranges,
+    );
+    let dir = humanity_core::test_temp::dir("whole_package_kept");
+    for (path, bytes) in world.iter().map(|(p, b)| (*p, *b)).chain([(tool.0, &tool.1)]) {
+        let at = dir.path().join(path);
+        std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+        std::fs::write(at, bytes).unwrap();
+    }
+    let exe = dir.path().join("HumanityOS.exe");
+    std::fs::write(&exe, b"v0.1600.8").unwrap();
+    let job = DesktopDownload {
+        version: "v0.1600.9".into(),
+        asset_name: ASSET.into(),
+        urls: vec![format!("{}/v0.1600.9/{ASSET}", server.base)],
+        size: p.len() as u64,
+        manifest_url: Some(format!("{}/v0.1600.9/release-manifest.json", server.base)),
+        sig_url: Some(format!("{}/v0.1600.9/release-manifest.json.sig.json", server.base)),
+        keys: pubs,
+        place: Place::whole(&exe),
+        in_place: InPlace::default(),
+        charging: None,
+        files_must_come: true,
+        gate: |_| hold::Read::NoHold,
+        trial: None,
+        current: "0.1600.8".into(),
+        notes: NotesJob::default(),
+        files: Some(Job {
+            tag: "v0.1600.9".into(),
+            running: "0.1600.8".into(),
+            data_manifest_url: Some(format!("{}/v0.1600.9/data-manifest-v0.1600.9.json", server.base)),
+            releases: server.base.clone(),
+            archive_urls: Vec::new(),
+            archive_size: 0,
+            root: dir.path().to_path_buf(),
+            updates: dir.path().join("updates"),
+            sources: vec![server.base.clone()],
+            never_had_up_to: 100 * 1024 * 1024,
+        }),
+    };
+    let (r, _rx) = reply();
+    let got = download_and_apply(&job, &r);
+    assert!(got.is_ok(), "{got:?}");
+    assert_eq!(std::fs::read(&exe).unwrap(), p, "the program did not go in");
+    let updates = dir.path().join("updates");
+    let moved = data_sync::commit(&updates, dir.path(), "0.1600.9", &data_sync::AtStart { held: &nothing_held, now: data_sync::now_secs(), desktop: true });
+    println!("WHOLE PACKAGE: {moved:?}; asked for {:?}", server.seen.lock().unwrap().iter().map(|(p, _)| p.clone()).collect::<Vec<_>>());
+    assert_eq!(std::fs::read(dir.path().join(tool.0)).unwrap(), b"new words", "the changed file did not come");
+    for (path, bytes) in world {
+        assert!(std::fs::read(dir.path().join(path)).is_ok_and(|now| now == *bytes), "{path} is gone or another");
+    }
+    assert!(!server.seen.lock().unwrap().iter().any(|(p, _)| p.ends_with(".zip")), "a package was asked for");
+    assert_eq!(left_out_of(&updates), None, "something is said to be missing");
+}
