@@ -972,6 +972,9 @@ const OPENING_M: f32 = 0.04;
 /// it and out at the neck, 13 to 63 square centimetres (2026-12-31; trousers close it, whose waistband lies inside it).
 const NO_TROUSERS: f32 = 3.0;
 
+/// Cloth evened out (`finer::even`) comes no nearer to the skin than this, where it was not nearer already, metres.
+const EVEN_KEEPS_M: f32 = 0.012;
+
 /// How deep they lie under the cloth there: at the opening, and how much deeper at the end of `OPENING_M`.
 /// Cloth and skin bend differently in a pose, and more so farther in.
 const UNDER_CLOTH_M: (f32, f32) = (0.003, 0.012);
@@ -1398,10 +1401,22 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     // CLOTH STRETCHED BY A LARGE BODY is evened out, as real cloth spans what is under it (`finer::even`).
     let finer = look.finer.of(inputs.finer);
     if finer.cloth.evened > 0 && !inputs.detail.is_empty() {
+        let mut skin: Option<crate::hair::Under> = None;
         for (pts, gar) in placed.iter_mut().zip(inputs.garments).filter_map(|(p, &g)| Some((p, look.garments.get(g).filter(|g| g.is_cloth())?))) {
             let sewn: Vec<Vec3> = gar.data.place(&base.positions).iter().map(|&p| Vec3::from(p)).collect();
             let mut points: Vec<Vec3> = pts.iter().map(|&p| Vec3::from(p)).collect();
             crate::finer::even(&mut points, &sewn, &gar.cloth(), finer.cloth.evened);
+            // Evened it may stand further off the skin than it was sewn, and come closer where it stood well off; but not nearer
+            // than it was within `EVEN_KEEPS_M`, or the suit came through a strong woman's shirt at the collar and under the arm.
+            for (p, was) in points.iter_mut().zip(pts.iter().map(|&p| Vec3::from(p))).filter(|(p, was)| p.distance_squared(*was) > 1.0e-7) {
+                let skin = skin.get_or_insert_with(|| {
+                    let out = outward(&shaped, &skin_triangles(body, base));
+                    crate::hair::Under::new((0..shaped.len()).filter(|&v| out[v] != Vec3::ZERO).map(|v| (shaped[v], out[v].normalize_or_zero())).collect())
+                });
+                if let Some(((stood, _), (high, faces))) = skin.below(was).zip(skin.below(*p)) {
+                    *p += faces * (stood.min(EVEN_KEEPS_M) - high).max(0.0);
+                }
+            }
             *pts = points.iter().map(|p| p.to_array()).collect();
         }
     }

@@ -23,8 +23,9 @@ const RON = 'data/characters/hats.ron';
 const NOTE = `${DIR}/SOURCE.md`;
 const SIZE = 1024;
 const HATS = ['cap', 'hard_hat'];
-/** The base vertices a hat hangs on: the crown, over both ears, the forehead, the back of the head. So it grows with the head every way. */
-const HEAD = [881, 5399, 11998, 983, 5389];
+/** The base vertices a hat hangs on, so that it grows with the head every way: the crown, over both ears, the forehead and its corners,
+ * the back of the head, and high on it behind and on both sides. */
+const HEAD = [881, 5399, 11998, 983, 7018, 248, 5389, 5368, 7584, 880, 11975, 5374];
 
 // ── Where each piece lies in the picture (v from, v to) ─────────────
 const STRIP = {
@@ -37,7 +38,7 @@ function make(id) {
   const src = suit.source(), { X, shared } = src, shape = S[id](src), { points, drawn, faces, point, draw, sew } = G.sewing(X);
   const stiff = body.unorm16([[shared.jointIndex.get('head'), 1]]), ways = HEAD.map((v) => norm(sub(X[v], S.MIDDLE)));
   const bind = (p) => {
-    const d = norm(sub(p, S.MIDDLE)), w = ways.map((q) => Math.max(dot(d, q), 0) ** 2 + 0.01), all = w.reduce((a, b) => a + b, 0);
+    const d = norm(sub(p, S.MIDDLE)), w = ways.map((q) => Math.max(dot(d, q), 0) ** 6 + 0.002), all = w.reduce((a, b) => a + b, 0);
     return point(p, HEAD.map((v, i) => [v, w[i] / all]), stiff);
   };
   const strip = STRIP[id], place = (name, t) => strip[name][0] + (strip[name][1] - strip[name][0]) * t;

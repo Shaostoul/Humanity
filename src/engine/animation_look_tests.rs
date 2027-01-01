@@ -728,7 +728,8 @@ fn a_persons_build_is_quick_and_its_memory_known() {
     let gpu_bytes = verts * humanity_core::vertex::SkinnedVertex::BYTES + indices * 4 + 32;
     let near_out = verts * 32;
     eprintln!("a dressed person: {ms:.2} ms a build ({} profile), {verts} vertices, {indices} indices: {:.2} MB of mesh, {:.2} MB more for a near place's skinned copy", if cfg!(debug_assertions) { "debug" } else { "release" }, gpu_bytes as f64 / 1048576.0, near_out as f64 / 1048576.0);
-    assert!(ms < 1000.0, "the fastest of {runs} builds took {ms:.1} ms");
+    // (2026-12-31: 1161 ms on GitHub's machine, with the body, the shirt and the trousers made finer and the hair settling.)
+    assert!(ms < 2000.0, "the fastest of {runs} builds took {ms:.1} ms");
 }
 
 /// Walk a person's own mesh through a clip on a flat floor with the feet on, the way the frame

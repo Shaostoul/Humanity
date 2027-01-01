@@ -216,7 +216,7 @@ Without a shape still: the lab coat and the backpack.
 A cloth cap and a hard hat: `scripts/gen-hats.js`, shapes in `scripts/lib/hat-shape.js`, rows in `data/characters/hats.ron`. Both stand off a
 smooth dome, a fit of twelve waves through the head as it is (0.8 mm off it on average), so no ear or brow shows through. The cap has six
 panels with sewn seams, eyelets, a button, a band inside and a peak bent like a tile; the hard hat three ribs, a brim all round and the
-black band that carries it. They hang on five points of the head, so they grow with it every way.
+black band that carries it. They hang on twelve points of the head, so they grow with it every way.
 
 **Hair under them is pressed flat** (tag `crown`, `hair::Crown`): the hat's own points say how low its edge comes at each turn, and over that
 edge hair lies at most `hat_mm` (`hair.ron`) off the head, without its curl; past it, it is free again. That goes for hair of ours, for
@@ -492,7 +492,8 @@ The operator: "I think we need to increase the polygon count, especially around 
   mesh past its place was not drawn, and the coarse shared body stood in for it. No more memory at any value. Showcase `skin_smoothness`.
 - **The clothes too** (written 2026-12-31, not seen in the game yet; the operator: "it seems like the clothing is kind of blocky/low poly
   around the breasts", "There's a weird deformation"). Cloth a large body stretches by more than 5 % is evened out first, as real cloth
-  spans what is under it (`finer::even`: in and out again, so it keeps its room; hems stay), then every side longer than 12 mm is split
+  spans what is under it (`finer::even`: in and out again, so it keeps its room; hems stay, and where the cloth
+  lay within 12 mm of the skin it comes no nearer), then every side longer than 12 mm is split
   on the same smooth surface as the skin (`finer::finer_cloth`). Cloth that swings, flat cards, shoes and hats stay as sewn. Outside the
   game, over the front of the chest, 95 of 100 neighbouring triangles turn less than 11 to 15 degrees, as sewn 25 to 36, and no more skin
   comes through than before on any of the twelve outfits. Its numbers are `cloth: (evened: 12, longest_mm: 12.0, most_points: 9000)` in
