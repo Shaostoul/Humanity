@@ -1,5 +1,5 @@
 // MANY ATTACKERS (2027-01-01; docs/design/combat-on-two-rings.md, piece B1; read by
-// crates/humanity-systems/src/combat/many.rs). A person can edit this in Notepad.
+// crates/humanity-systems/src/combat/many.rs in tests only). A person can edit this in Notepad.
 //
 // How many attackers one server step is timed with, and how that step is run. Six an attack is
 // the most measured so far (data/attacks/schedule.ron `most`). The other counts are the ones
@@ -16,4 +16,12 @@
     species: "hive_drone",
     // Metres between bodies when they are stood in a grid, as an attack stands them in a row.
     apart_m: 0.9,
+    // How many people the fight is timed with: one, and twenty as a server with an attack on.
+    people: [1, 20],
+    // Metres between people, spread outside the door.
+    people_apart_m: 3.0,
+    // Seconds the fight runs before the "at the people" moment is timed.
+    fight_s: 8.0,
+    // The least hits that prove it was a fight, once the fight has run.
+    least_hits: 1,
 )

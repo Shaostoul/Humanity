@@ -399,7 +399,7 @@ the world first opens is used when it opens, and otherwise needs a restart.
 - **`data/combat/shots.ron`**: how each marksmanship gun behaves: rounds a minute, magazine, reload, spread and kick, each number with its source (combat-on-two-rings.md R1).
 - **`data/combat/targets.ron`**: plates that fall and stand again, paper that counts rings, and one paper that moves on a rail (combat-on-two-rings.md R2).
 - **`data/combat/range.ron`**: lanes, distances and the length of a round at the range (combat-on-two-rings.md R3).
-- **`data/combat/many.ron`**: the counts a server step is timed with, 6, 50, 100 and 200 (combat-on-two-rings.md B1).
+- **`data/combat/many.ron`**: the counts a server step is timed with, 6, 50, 100 and 200, with one person and with twenty (combat-on-two-rings.md B1). Test data: the app does not read it.
 - **Hardcoded today** (`ai/mod.rs`, `combat/mod.rs`): how far a creature notices and
   reaches, bite damage and cooldown, corpse decay, bare hands' 3 damage and 1.5 m, the 0.8 s swing.
   [loadouts.md](loadouts.md) rung 8 moves the strike numbers to data.

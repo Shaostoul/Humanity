@@ -9,7 +9,7 @@ The plan for shooting, blasts and fighting aboard the mothership, as the operato
 
 Written 2027-01-01. **Checked against the code 2027-01-01:** nobody can fire a gun from the hand yet, the range is not
 drawn in Town 5, a whole round can be fired without a screen, Peaceful or Combat is asked by place, a shot is a line,
-and a test times a server step with 6, 50, 100 and 200 attackers.
+and a test times a fight with 6, 50, 100 and 200 attackers, with one person and with twenty.
 Code it builds on: `crates/humanity-systems/src/combat/`, `crates/humanity-systems/src/attack_guns.rs`,
 `crates/humanity-systems/src/ai/hunt.rs` (`CreatureGround`), `src/engine/attack_guns.rs`, `data/equipment.csv`, `data/combat/`.
 R3 also made the yard gun call `combat::shot`, stopped a shot leaving its own ring, and scored paper by each target's facing.
@@ -76,8 +76,8 @@ back ring. Do them in this order; say on the pull request which one it is.
 | **R1 How each gun behaves** | **Built 2027-01-01.** `data/combat/shots.ron`: rounds a minute, magazine, time to reload, spread, kick, for the 18 rows of `data/equipment.csv` whose skill is marksmanship. Each number with its source. | A test fails for a gun without a row and for a number outside the range real guns have |
 | **R2 Targets** | **Built 2027-01-01.** Plates that fall and stand up again, paper that counts rings, one that moves on a rail; `data/combat/targets.ron`. | Tests: a hit counts once, the ring is right, the plate stands again |
 | **R3 A round at the range** | **Built 2027-01-01.** Pick a gun off the rack, a lane, a distance; shots, hits and the time; the best try is kept on your own computer only. `data/combat/range.ron`. | Tests of a whole round without a screen |
-| **B1 Many attackers** | **Built 2027-01-01.** A measured answer to how many attackers one server step can bear. Six an attack is the most measured so far. `data/combat/many.ron`. | A test that prints the time for 6, 50, 100 and 200, and what costs the most |
-| **B2 A place held or lost** | Who holds a street and a town, by how many stand there and for how long; it goes back slowly when nobody does, and never so far that few people have nothing to do. | Tests with made-up crowds, hour by hour |
+| **B1 Many attackers** | **Built 2027-01-01.** A measured answer to how many attackers one server step can bear. Six an attack is the most measured so far. `data/combat/many.ron` (tests only). Release, Linux VM, Intel Xeon, 4 cores: later step at the people, one person, 6 / 50 / 100 / 200 attackers: 0.076 / 0.236 / 0.500 / 1.268 ms; with twenty people: 0.121 / 0.289 / 0.522 / 0.760 ms. AI costs the most at every count. Hits landed at every count. | A test that prints the time for 6, 50, 100 and 200, and what costs the most |
+| **B2 A place held or lost** | Who holds a street and a town, by how many stand there and for how long; it goes back slowly when nobody does, and never so far that few people have nothing to do. Later, a piece of its own: time `ShipAttacks::step` with the picture packing. | Tests with made-up crowds, hour by hour |
 | **B3 Ways in** | Every street of the back ring has several ways in (street, tram tunnel, below, lifts); the other side closes and opens them. | A test: no street is ever without a way in |
 
 After these, and by the people who can look at the game: firing from the hand and how it feels, the armory and range in

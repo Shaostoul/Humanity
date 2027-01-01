@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3030 Rust files (1,285,702 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,516 lines) under `web/`.
+3030 Rust files (1,285,814 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,516 lines) under `web/`.
 
 ## Folders
 
@@ -241,7 +241,7 @@
 - `debug.rs` (126): In-app debug console: captures log messages for display in an egui overlay. Main items: push_debug, drain_debug_log, draw_debug_console.
 - `det_math.rs` (296): DETERMINISTIC MATHS: the same bits on every computer (BUG-426, 2026-11-28). Main items: Float, exp, exp2, exp_m1, ln, ln_1p, log2, log10 (+19 more).
 - `dev_travel.rs` (368): Dev travel math (v0.791.x, Dev > Dev > Travel) - pure helpers for the teleport tool that lets the operator inspect any solar body up close. Main items: teleport_viewpoint, look_angles, look_dir, planet_spin_from_time, frame_lock_capture, frame_lock_ship_pos, format_multiplier, VIEW_DISTANCE_RADII.
-- `embedded_data.rs` (1957): Compile-time embedded data files for offline operation. Main items: UnusedFile, LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_file_or_embedded (+321 more).
+- `embedded_data.rs` (1953): Compile-time embedded data files for offline operation. Main items: UnusedFile, LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_file_or_embedded (+320 more).
 - `faces.rs` (432): THE WALL OF FACES (docs/design/bodies-from-bones.md, "A wall of faces"): `data/characters/faces.ron`, the made-up people the Avatar page offers to start from, one or a few mixed like a family. Main items: Faces, Face, Take.
 - `frame_costs.rs` (1539): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+39 more).
 - `hair_recipe.rs` (680): Hair as a recipe (docs/design/bodies-from-bones.md, "Hair"): `data/characters/hair.ron`, whose head explains every number for whoever edits it. Main items: HairRecipe, Sheet, Single, Strand, Lies, Far, HairMoves, Lashes (+14 more).
@@ -743,8 +743,8 @@
 
 - `damage.rs` (45): Damage types and resistance calculations. Main items: DamageType, With, DamageEvent.
 - `effects.rs` (32): Status effects with duration, buffs, debuffs, damage-over-time. Main items: StatusEffect.
-- `many.rs` (280): MANY ATTACKERS (2027-01-01; docs/design/combat-on-two-rings.md, piece B1): a measured answer to how many attackers one server step can bear. Main items: Many, Part, Counted, measure_all, FILE.
-- `mod.rs` (814): Combat system, damage processing, hit detection, death, status effects. Main items: Weapon, CombatSystem, faced_creature, faced_person, feet_of, can_be_struck, player_swing, TARGET_BODY_M (+2 more).
+- `many.rs` (381): MANY ATTACKERS (2027-01-01; docs/design/combat-on-two-rings.md, piece B1): a measured answer to how many attackers one server step can bear. Main items: Many, Part, Counted, measure_all, FILE.
+- `mod.rs` (815): Combat system, damage processing, hit detection, death, status effects. Main items: Weapon, CombatSystem, faced_creature, faced_person, feet_of, can_be_struck, player_swing, TARGET_BODY_M (+2 more).
 - `places.rs` (266): HARM BY PLACE (2027-01-01; docs/design/combat-on-two-rings.md, piece P1): for a spot on the ship, whether guns fire there and whether a person may be hurt. Main items: Guns, Aliens, Hurt, Row, Places, Spot, HarmHere, harm_by_place (+2 more).
 - `range.rs` (382): A ROUND AT THE RANGE (2027-01-01; docs/design/combat-on-two-rings.md, piece R3): pick a gun off the rack, a lane, a distance; shots, hits and the time. Main items: Lane, Range, Pick, Try, Best, Refuse, Fired, Round (+4 more).
 - `shot.rs` (196): A SHOT IS A LINE (2027-01-01; docs/design/combat-on-two-rings.md, piece P2): from the muzzle, a direction and a seed, the first thing it meets among bodies, walls, shut doors and targets, with its... Main items: Body, Target, Met, Hit, Shot, first_hit, ball_along, body_along (+2 more).
