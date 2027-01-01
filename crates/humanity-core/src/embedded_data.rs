@@ -506,6 +506,8 @@ pub const PEOPLE_BLOWS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT
 pub const COMBAT_PLACES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/combat/places.ron"));
 /// How each gun behaves (combat-on-two-rings.md R1, 2027-01-01).
 pub const COMBAT_SHOTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/combat/shots.ron"));
+/// Range targets: plates, paper and a rail (combat-on-two-rings.md R2, 2027-01-01).
+pub const COMBAT_TARGETS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/combat/targets.ron"));
 /// What a person can do about one without fighting (rung 3a, 2026-12-22).
 pub const ATTACK_JOBS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/jobs.ron"));
 /// The ship's guard guns (rung 4a, 2026-12-23).
@@ -670,6 +672,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "combat/people.ron" => Some(PEOPLE_BLOWS_RON),
         "combat/places.ron" => Some(COMBAT_PLACES_RON),
         "combat/shots.ron" => Some(COMBAT_SHOTS_RON),
+        "combat/targets.ron" => Some(COMBAT_TARGETS_RON),
         "entities/wild_spawns.ron" => Some(WILD_SPAWNS_RON),
         "weather/events.ron" => Some(WEATHER_EVENTS_RON),
         "weather/seasons.ron" => Some(WEATHER_SEASONS_RON),
@@ -1632,6 +1635,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "combat/people.ron",
     "combat/places.ron",
     "combat/shots.ron",
+    "combat/targets.ron",
     "entities/wild_spawns.ron",
     "weather/events.ron",
     "weather/seasons.ron",
