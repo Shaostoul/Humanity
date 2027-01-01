@@ -56,11 +56,14 @@ fn world_on(plot: Option<&str>, by: (f32, f32, f32)) -> World {
     // A passage between two rooms lies across the ship at a number of its own.
     let across: Vec<f32> = ship.corridors.iter().map(|c| if ship.corridor_geometry(c).expect("a passage").axis == CorridorAxis::X { by.2 } else { by.0 }).collect();
     ship.corridors.iter_mut().zip(across).for_each(|(c, off)| c.lat += off);
+    // So does a plot's way in.
+    let ways: Vec<f32> = ship.plots.iter().map(|p| ship.plot_door_tube(p, None).map_or(0.0, |g| if g.axis == CorridorAxis::X { by.2 } else { by.0 })).collect();
     for z in &mut ship.zones {
         z.origin = (z.origin.0 + by.0, z.origin.1 + by.1, z.origin.2 + by.2);
     }
-    for p in &mut ship.plots {
+    for (p, off) in ship.plots.iter_mut().zip(ways) {
         p.origin = (p.origin.0 + by.0, p.origin.1 + by.1, p.origin.2 + by.2);
+        p.door.lat += off;
     }
     let walls = ship_wall_segments(&ship);
     let rows = MachineHome::load_file(&data().join("machines").join("ship.ron")).expect("data/machines/ship.ron parses");
