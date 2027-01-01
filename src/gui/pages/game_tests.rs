@@ -3,6 +3,7 @@
 // what was drawn.
 
 use super::*;
+use crate::gui::GuiPage;
 use crate::gui::pages::showroom::tests::{ctx_and_theme, make_operator, missing, present, texts, the_starts, visit};
 use humanity_ship::starts::{HomeAnswer, Starts};
 use humanity_systems::home_view::{HomeView, Need};

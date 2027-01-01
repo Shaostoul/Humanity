@@ -120,15 +120,15 @@
       <p id="propose-identity-note" hidden></p>
       <label for="prop-title" data-i18n="votes.title_label">Title</label>
       <input type="text" id="prop-title" class="hos-text" maxlength="200" autocomplete="off" data-i18n-tip="votes.title_hint" data-tip-desc="Type a short line that says what you are proposing. People see it first.">
-      <label for="prop-body" data-i18n="votes.body_label">Body</label>
+      <label for="prop-body" data-i18n="votes.body_label">What would change, and why</label>
       <textarea id="prop-body" class="hos-text" rows="4" maxlength="8000" data-i18n-tip="votes.body_hint" data-tip-desc="Explain what would change, why, and what happens if it passes. People read this before they vote."></textarea>
       <p id="prop-no-kinds" class="gov-small" data-i18n="votes.no_kinds" hidden>This server has not said which kinds of proposal it takes, so a proposal cannot be made here yet.</p>
       <div class="gov-line">
         <select id="prop-type" class="hos-select" aria-label="Type" data-i18n-aria-label="votes.type_label" data-i18n-tip="votes.type_hint" data-tip-desc="Chooses what kind of proposal this is. This server's own list: each kind has its own scope and its own rules for how many people must vote and how many must agree."></select>
         <span id="prop-scope" class="gov-scope-words"></span>
-        <input type="range" class="hos-slider" id="prop-days" min="1" max="30" step="1" value="7" aria-label="voting window" data-i18n-aria-label="votes.voting_window" data-i18n-tip="votes.days_hint" data-tip-desc="Sets how many days people have to vote before the proposal closes.">
+        <input type="range" class="hos-slider" id="prop-days" min="1" max="30" step="1" value="7" aria-label="to vote" data-i18n-aria-label="votes.voting_window" data-i18n-tip="votes.days_hint" data-tip-desc="Sets how many days people have to vote before the proposal closes.">
         <output id="prop-days-said" for="prop-days"></output>
-        <span data-i18n="votes.voting_window">voting window</span>
+        <span data-i18n="votes.voting_window">to vote</span>
       </div>
       <button type="submit" class="hos-button primary" id="prop-submit" disabled data-i18n="votes.submit_proposal" data-i18n-tip="votes.submit_proposal_hint" data-tip-desc="Signs your proposal with your key and sends it to this server. Voting on it starts right away, and it cannot be changed or taken back.">Submit proposal</button>
       <p class="gov-status" id="propose-status" aria-live="polite"></p>

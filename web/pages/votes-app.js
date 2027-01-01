@@ -134,7 +134,9 @@
       try {
         const got = await Promise.all([window.HumOS.pq.listProposals({ limit: 100 }), loadProposalTexts()]);
         const texts = got[1];
-        proposals = await Promise.all((got[0] || []).map(async function (row) {
+        // A server without this list answers "not found", with an error instead of the list.
+        if (!Array.isArray(got[0])) throw new Error(i18n.t('votes.no_list'));
+        proposals = await Promise.all(got[0].map(async function (row) {
           const said = texts[row.proposal_object_id] || {};
           let tally = null;
           try { tally = await window.HumOS.pq.getProposalTally(row.proposal_object_id); } catch (_) { /* the row shows without its count */ }

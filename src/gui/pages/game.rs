@@ -38,7 +38,7 @@ use crate::gui::kept_json::KeptRon;
 use crate::gui::pages::where_you_live as wyl;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards, cover_tile, icons, thumbnails, Button, ButtonSize, Hint};
-use crate::gui::{connections, GuiPage, GuiState, How, SettingsCategory};
+use crate::gui::{connections, GuiState, How, SettingsCategory};
 
 pub mod home_here;
 pub mod places;
@@ -83,6 +83,7 @@ impl Look {
     }
 
     fn shipped() -> Look {
+        humanity_core::embedded_data::note_builtin_copy("gui/game_page.ron", "it is missing or does not read");
         ron::from_str(SHIPPED).expect("data/gui/game_page.ron reads (game_tests.rs)")
     }
 

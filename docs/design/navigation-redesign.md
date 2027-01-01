@@ -2462,6 +2462,8 @@ icon with profile text below it", and on the picture of it: "Yes, make it normal
 
 1. **Each icon has its name centred under it.** A column is as wide as its longest name asks, at least a bar's 48 and at most
    `realms.names_width` (84 as shipped; on the website it grows with the text size). The page starts where the column ends.
+   Since 2026-12-31 both sides are as wide as the wider one: each had its own width before, so the page stood off the
+   middle of the window as soon as one side's longest name was shorter ("Votes" in place of "Governance" moved it 5).
    A name too long for that is shown whole all the same, never with dots: one of several words on two rows, broken between
    words, where the button is tall enough for both (44; Spanish "Planos de casa"); else, and a single long word, on one row
    drawn a little smaller ("Organizaciones" at 10 points instead of 12). The button to Organisations says **Orgs** (the
