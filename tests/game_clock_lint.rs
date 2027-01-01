@@ -20,6 +20,7 @@ use std::{env, fs};
 
 /// The files that may read the world's clock, in how many places, and for what.
 const WORLD: &[(&str, usize, &str)] = &[
+    ("src/engine/flights.rs", 1, "the hour before a camera flight with a morning of its own, to put it back after"),
     ("src/engine/frame_cards.rs", 1, "the home's graphs: what its machines made and used"),
     ("src/engine/frame_ground_cover.rs", 1, "rain drying and snow melting"),
     ("src/engine/frame_lists_world.rs", 1, "the time of day on the screen"),
