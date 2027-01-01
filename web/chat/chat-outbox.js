@@ -16,10 +16,12 @@
 // that went on a connection that closed before its answer goes again on the next one; the
 // recipient's app keeps a message once however many copies arrive (its signature dedupes it).
 //
-// A ROOM LINE is not sealed (a room is public), and no unsealed message is written to storage, so
-// a room line waits only while the page is open (`lines`), signed when it was written. It goes once
-// the socket's mailbox is read again; the server's copy coming back is its mark (app.js
-// markLineSent).
+// A ROOM LINE is not sealed, so it waits in this page's memory (`lines`), signed when it was written.
+// It goes once the socket's mailbox is read again; the server's copy coming back is its mark (app.js
+// markLineSent). One that came too soon, as a newcomer's first does, is refused with the seconds
+// until it is taken (`wait_s`): it counts down under itself and goes then (BUG-NEW). Only a line for
+// a room ANYONE reads is also kept in the tab's own storage (`KEPT`) until it went, so a reload does
+// not lose it: its words were for everybody from the start. No other unsealed message is ever stored.
 //
 // app.js calls flush() when this connection's mailbox was read, socketGone() when the socket
 // closes, and answer() for dm_put_ok / dm_put_refused. Node tests: scripts/tests/chat-outbox-web.test.js.
@@ -84,9 +86,9 @@
     }
     const m = el.querySelector(':scope > .sent-mark');
     if (m) m.remove();
-    if (state === 'waiting') {
+    if (state === 'waiting' || (state && state.goesIn)) {
       el.classList.add('line-waiting');
-      statusOf(el).textContent = T('chat.line_waiting');
+      statusOf(el).textContent = state.goesIn ? T('chat.line_sends_in', { seconds: state.goesIn }) : T('chat.line_waiting');
     } else if (state === 'sending') {
       el.classList.add('line-sending');
       statusOf(el).textContent = T('chat.line_sending');
@@ -131,6 +133,19 @@
   const NEW_ACCOUNT_LINE_GAP_MS = 6200;
   const UNANSWERED_MS = 20000;
 
+  // Where the tab keeps the lines that wait for a room anyone reads (sessionStorage: gone with the
+  // tab), and how old one may be and still go by itself after a reload: nobody expects words from
+  // yesterday to be sent when a browser opens its tabs again.
+  const KEPT = 'humanity_lines_waiting';
+  const KEPT_MS = 600 * 1000;
+  function anyoneReads(channel) {
+    const ch = typeof channelList !== 'undefined' && Array.isArray(channelList) ? channelList.find((c) => c.id === channel) : null;
+    return !!ch && !!root.HosChatAccess && root.HosChatAccess.readLevel(ch.read_level) === 'anyone';
+  }
+  function frameOf(line) {
+    try { return JSON.parse(line.frame) || {}; } catch (e) { return {}; }
+  }
+
   const hosOutbox = {
     /** The pace's budget: puts that may go now (below zero: reserved ahead), when it was last
      *  refilled (ms), and until when it refills at the new-account pace. */
@@ -146,6 +161,10 @@
     /** When the next room line may go (ms), and until when lines go at the new-account pace. */
     nextLineAt: 0,
     lineSlowUntil: 0,
+    /** Kept lines too old to go by themselves after a reload: shown "Not sent", to send again. */
+    late: [],
+    keptRead: false,
+    ticking: null,
     /** Direct messages sent on this connection whose answer has not come: {ref, peer, ts}. */
     went: [],
 
@@ -171,7 +190,50 @@
     /** Keep a room line written while not connected (`msg`: the signed `chat` frame). */
     keepLine(channel, ts, msg) {
       this.lines.push({ channel, ts, frame: JSON.stringify(msg) });
-      show(ts, 'waiting');
+      this.linesChanged(Date.now());
+    },
+
+    /** The lines that wait changed: what the tab keeps, and what each row says. */
+    linesChanged(now) {
+      try {
+        const open = this.lines.filter((l) => anyoneReads(l.channel));
+        if (open.length) root.sessionStorage.setItem(KEPT, JSON.stringify({ at: this.nextLineAt, lines: open }));
+        else root.sessionStorage.removeItem(KEPT);
+      } catch (e) { /* no storage in this browser: they wait in memory */ }
+      this.sayWhen(now);
+    },
+
+    /** Each waiting line says when it goes: in so many seconds, or when connected again. */
+    sayWhen(now) {
+      const gap = now < this.lineSlowUntil ? NEW_ACCOUNT_LINE_GAP_MS : LINE_GAP_MS;
+      const first = Math.max(0, this.nextLineAt - now);
+      const on = signedIn();
+      this.lines.forEach((l, i) => show(l.ts, on ? { goesIn: Math.max(1, Math.ceil((first + gap * i) / 1000)) } : 'waiting'));
+      if (this.ticking || !this.lines.length || !on || typeof root.setTimeout !== 'function') return;
+      this.ticking = root.setTimeout(() => { this.ticking = null; this.sayWhen(Date.now()); }, 1000);
+    },
+
+    /** Once, signed in: the lines this tab kept over a reload wait again (`KEPT`). */
+    takeKept(now) {
+      if (this.keptRead) return;
+      this.keptRead = true;
+      let kept = null;
+      try { kept = JSON.parse(root.sessionStorage.getItem(KEPT)); } catch (e) { /* none, or not ours */ }
+      if (!kept || !Array.isArray(kept.lines)) return;
+      const mine = kept.lines.filter((l) => l && typeof l.frame === 'string' && !this.lines.some((x) => x.ts === l.ts) && frameOf(l).from === me());
+      this.late = mine.filter((l) => now - l.ts > KEPT_MS);
+      this.lines = mine.filter((l) => now - l.ts <= KEPT_MS).concat(this.lines);
+      if (this.lines.length && Number(kept.at) - now < KEPT_MS) this.nextLineAt = Math.max(this.nextLineAt, Number(kept.at));
+      this.linesChanged(now);
+      if (mine.length && typeof roomDrawWaiting === 'function') roomDrawWaiting();
+    },
+
+    /** My lines for `channel` the server has not taken: [{ts, msg, late}], for a room drawn again. */
+    waitingIn(channel) {
+      const of = (l, late) => ({ ts: l.ts, msg: frameOf(l), late });
+      const late = this.late.filter((l) => l.channel === channel);
+      this.late = this.late.filter((l) => l.channel !== channel);
+      return late.map((l) => of(l, true)).concat(this.lines.filter((l) => l.channel === channel).map((l) => of(l, false)));
     },
 
     /** How my message to `peer` at `ts` stands: 'waiting', 'sending', 'sent' or {notSent}. */
@@ -202,8 +264,10 @@
       const now = Number.isFinite(opts.now) ? opts.now : Date.now();
       if (!send && !signedIn()) {
         if (!open()) this.socketGone();
+        this.sayWhen(now);
         return;
       }
+      this.takeKept(now);
       // One timer for the next flush: a sooner need replaces a later one (a line's 2.2 s gap
       // must not wait behind the 20 s wait for an answer that has since come).
       const again = (ms) => {
@@ -265,6 +329,7 @@
       }
       this.lineWentNow(now);
       this.lineOut = { line: l, at: now };
+      this.linesChanged(now);
       return this.lines.length ? this.nextLineAt - now : 0;
     },
 
@@ -279,6 +344,13 @@
       this.nextLineAt = now + (now < this.lineSlowUntil ? NEW_ACCOUNT_LINE_GAP_MS : LINE_GAP_MS);
     },
 
+    /** A line the person wrote went at once (app.js sendMessage): it is at hand until it is
+     *  answered, and goes again if it came too soon. */
+    lineWent(channel, ts, msg, now) {
+      this.lineWentNow(now);
+      this.lineOut = { line: { channel, ts, frame: JSON.stringify(msg) }, at: now };
+    },
+
     /** The server's copy of my line at `ts` came back (app.js markLineSent): the next may go.
      *  `now` stands in for the clock in tests (no flush then). */
     lineAnswered(ts, now) {
@@ -289,21 +361,27 @@
     },
 
     /**
-     * The relay refused my line at `ts` (app.js chat_refused). True when it was the waiting line
-     * on its way and the reason was the relay's pace (`too_fast`) or a brand-new account's first
-     * minute (`new_account_wait`): it goes back first and goes again after the wait, never "Not
-     * sent". `now` stands in for the clock in tests.
+     * The relay refused my line at `ts` (app.js chat_refused). `waitS`, the seconds until it takes
+     * the same line, comes with one that was only too soon: faster than its pace (`too_fast`), or in
+     * a brand-new account's first minute (`new_account_wait`). True then: it goes back first, counts
+     * down and goes again, never "Not sent". A second more than named: the relay counts whole
+     * seconds, and a line later than its wait starts the pace anew. `now` stands in for the clock in
+     * tests.
      */
-    lineRefused(ts, reason, now) {
+    lineRefused(ts, reason, waitS, now) {
       const out = this.lineOut;
-      if (!out || out.line.ts !== Number(ts) || (reason !== 'too_fast' && reason !== 'new_account_wait')) return false;
+      if (!out || out.line.ts !== Number(ts)) return false;
       this.lineOut = null;
-      if (reason === 'too_fast') this.lineSlowUntil = out.at + SLOW_FOR_MS;
-      this.nextLineAt = out.at + (reason === 'too_fast' ? NEW_ACCOUNT_LINE_GAP_MS : 10000);
-      this.lines.unshift(out.line);
-      show(out.line.ts, 'waiting');
+      const soon = Number.isFinite(waitS);
+      const at = Number.isFinite(now) ? now : Date.now();
+      if (soon) {
+        if (reason === 'too_fast') this.lineSlowUntil = out.at + SLOW_FOR_MS;
+        this.nextLineAt = at + (waitS + 1) * 1000;
+        this.lines.unshift(out.line);
+        this.linesChanged(at);
+      }
       if (!Number.isFinite(now)) this.flush();
-      return true;
+      return soon;
     },
 
     /** Bring the pace's budget up to `now` (ms). */
@@ -357,6 +435,10 @@
       const went = this.went;
       this.went = [];
       for (const w of went) show(w.ts, 'waiting');
+      // A room line on its way stays as it went: the relay may have posted it, and a room has no
+      // answer to tell (the desktop's pump does the same).
+      this.lineOut = null;
+      this.sayWhen(Date.now());
     },
 
     /** The relay's answer to a put (`dm_put_ok` / `dm_put_refused`): true when it was for one of ours. */
