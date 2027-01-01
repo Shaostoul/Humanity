@@ -94,7 +94,7 @@ pub const COASTLINES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"
 pub const CONSTELLATIONS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/constellations.json"));
 pub const MILKY_WAY_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/milky-way.json"));
 pub const STARS_CATALOG_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/stars-catalog.json"));
-pub const STARS_NEARBY_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/stars-nearby.json"));
+pub const STARS_NAMED_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/stars-named.json"));
 
 // ── TOML config ─────────────────────────────────────────────────────
 pub const CONFIG_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/config.toml"));
@@ -717,7 +717,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "constellations.json" => Some(CONSTELLATIONS_JSON),
         "milky-way.json" => Some(MILKY_WAY_JSON),
         "stars-catalog.json" => Some(STARS_CATALOG_JSON),
-        "stars-nearby.json" => Some(STARS_NEARBY_JSON),
+        "stars-named.json" => Some(STARS_NAMED_JSON),
 
         // TOML
         "config.toml" => Some(CONFIG_TOML),
@@ -1470,7 +1470,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "constellations.json",
     "milky-way.json",
     "stars-catalog.json",
-    "stars-nearby.json",
+    "stars-named.json",
     // The safety lists (2026-10-17): read from the data folder first, so each ships into it like
     // the rest. Until then they were never extracted, so every installed app served the built-in
     // copy and logged that it had, the first time a report dialog, the warnings or a file card

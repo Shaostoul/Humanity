@@ -78,39 +78,24 @@ const ZOOM_GLOBE_MIN = 16;
 const ZOOM_GLOBE_MAX = 24;
 const ZOOM_TILE_MIN = 22;
 
-// ---- Star catalog (30 named stars with galactic x,y,z in parsecs) ----
+// ---- Stars: Sol here, and every star with a name from /data/stars-named.json (scripts/build-stars-named.js takes them from the
+// catalog the app draws). A star's x, y, z are parsecs: x to the galactic center, z to the galactic north. ----
 const STARS = [
   { key: 'sol', name: 'Sol', x: 0, y: 0, z: 0, mag: -26.74, absMag: 4.83, spectral: 'G2V', color: '#fff8e7', radius: 1, temp: 5778 },
-  { key: 'alpha_centauri_a', name: 'Alpha Centauri A', x: -0.50, y: -0.36, z: -1.17, mag: -0.01, absMag: 4.38, spectral: 'G2V', color: '#fff8e7', temp: 5790 },
-  { key: 'alpha_centauri_b', name: 'Alpha Centauri B', x: -0.50, y: -0.36, z: -1.17, mag: 1.33, absMag: 5.71, spectral: 'K1V', color: '#ffd2a1', temp: 5260 },
-  { key: 'proxima_centauri', name: 'Proxima Centauri', x: -0.47, y: -0.36, z: -1.15, mag: 11.13, absMag: 15.53, spectral: 'M5.5V', color: '#ffb56c', temp: 3042 },
-  { key: 'barnards_star', name: "Barnard's Star", x: -0.01, y: -1.82, z: -0.02, mag: 9.51, absMag: 13.22, spectral: 'M4V', color: '#ffb56c', temp: 3134 },
-  { key: 'sirius', name: 'Sirius', x: -1.61, y: 0.47, z: -1.05, mag: -1.46, absMag: 1.42, spectral: 'A1V', color: '#cad8ff', temp: 9940 },
-  { key: 'procyon', name: 'Procyon', x: -2.05, y: -0.88, z: -0.66, mag: 0.34, absMag: 2.66, spectral: 'F5IV', color: '#f8f7ff', temp: 6530 },
-  { key: 'vega', name: 'Vega', x: 0.86, y: -3.60, z: 7.11, mag: 0.03, absMag: 0.58, spectral: 'A0V', color: '#cad8ff', temp: 9602 },
-  { key: 'altair', name: 'Altair', x: -2.32, y: -3.36, z: 2.04, mag: 0.76, absMag: 2.21, spectral: 'A7V', color: '#d3e0ff', temp: 7670 },
-  { key: 'arcturus', name: 'Arcturus', x: -9.90, y: 3.19, z: 10.26, mag: -0.05, absMag: -0.31, spectral: 'K1.5III', color: '#ffd2a1', temp: 4286 },
-  { key: 'capella', name: 'Capella', x: 2.94, y: 4.22, z: 12.17, mag: 0.08, absMag: -0.48, spectral: 'G8III', color: '#fff4e8', temp: 4970 },
-  { key: 'rigel', name: 'Rigel', x: -81, y: -135, z: -241, mag: 0.13, absMag: -7.84, spectral: 'B8Ia', color: '#aabfff', temp: 12100 },
-  { key: 'betelgeuse', name: 'Betelgeuse', x: -38, y: -108, z: -197, mag: 0.42, absMag: -6.05, spectral: 'M1Ia', color: '#ffb56c', temp: 3600 },
-  { key: 'aldebaran', name: 'Aldebaran', x: -8.08, y: -7.38, z: 11.71, mag: 0.85, absMag: -0.63, spectral: 'K5III', color: '#ffc56c', temp: 3910 },
-  { key: 'spica', name: 'Spica', x: -30.2, y: -17.5, z: 77.1, mag: 0.97, absMag: -3.55, spectral: 'B1III', color: '#aabfff', temp: 22400 },
-  { key: 'antares', name: 'Antares', x: -35.8, y: -15.4, z: -145, mag: 1.09, absMag: -5.28, spectral: 'M1.5Iab', color: '#ffb56c', temp: 3660 },
-  { key: 'pollux', name: 'Pollux', x: -4.89, y: 1.30, z: 9.37, mag: 1.14, absMag: 1.09, spectral: 'K0III', color: '#ffd2a1', temp: 4666 },
-  { key: 'fomalhaut', name: 'Fomalhaut', x: -2.21, y: -6.06, z: -3.76, mag: 1.16, absMag: 1.72, spectral: 'A3V', color: '#d3e0ff', temp: 8590 },
-  { key: 'deneb', name: 'Deneb', x: 113, y: 267, z: 431, mag: 1.25, absMag: -8.38, spectral: 'A2Ia', color: '#cad8ff', temp: 8525 },
-  { key: 'regulus', name: 'Regulus', x: -11.9, y: -0.99, z: 23.4, mag: 1.40, absMag: -0.52, spectral: 'B7V', color: '#aabfff', temp: 12460 },
-  { key: 'castor', name: 'Castor', x: 2.73, y: 5.50, z: 14.5, mag: 1.58, absMag: 0.59, spectral: 'A1V', color: '#cad8ff', temp: 10286 },
-  { key: 'polaris', name: 'Polaris', x: 14.2, y: 50.2, z: 117, mag: 1.98, absMag: -3.64, spectral: 'F7Ib', color: '#f8f7ff', temp: 6015 },
-  { key: 'tau_ceti', name: 'Tau Ceti', x: -2.73, y: -2.05, z: -1.54, mag: 3.50, absMag: 5.69, spectral: 'G8.5V', color: '#fff4e8', temp: 5344 },
-  { key: 'epsilon_eridani', name: 'Epsilon Eridani', x: -1.82, y: -1.90, z: -0.99, mag: 3.73, absMag: 6.19, spectral: 'K2V', color: '#ffd2a1', temp: 5084 },
-  { key: 'wolf_359', name: 'Wolf 359', x: -0.97, y: -1.89, z: 0.49, mag: 13.54, absMag: 16.64, spectral: 'M6.5V', color: '#ffb56c', temp: 2800 },
-  { key: 'cygni_61_a', name: '61 Cygni A', x: 1.94, y: -2.38, z: 2.25, mag: 5.21, absMag: 7.49, spectral: 'K5V', color: '#ffd2a1', temp: 4526 },
-  { key: 'ross_128', name: 'Ross 128', x: -1.39, y: -2.98, z: 0.46, mag: 11.13, absMag: 13.51, spectral: 'M4V', color: '#ffb56c', temp: 3192 },
-  { key: 'luytens_star', name: "Luyten's Star", x: -0.85, y: -3.26, z: -1.55, mag: 9.86, absMag: 11.97, spectral: 'M3.5V', color: '#ffb56c', temp: 3382 },
-  { key: 'canopus', name: 'Canopus', x: -19.4, y: 5.64, z: -94.2, mag: -0.74, absMag: -5.71, spectral: 'A9II', color: '#f8f7ff', temp: 7400 },
-  { key: 'achernar', name: 'Achernar', x: -7.31, y: -25.1, z: -38.5, mag: 0.46, absMag: -1.46, spectral: 'B6V', color: '#aabfff', temp: 14500 },
 ];
+/** The color of a star by its type's letter; white dwarfs (D) and types without one of these are white. */
+const STAR_COLORS = { O: '#aabfff', B: '#aabfff', A: '#cad8ff', F: '#f8f7ff', G: '#fff4e8', K: '#ffd2a1', M: '#ffb56c' };
+const starsLoaded = fetch('/data/stars-named.json').then((r) => (r.ok ? r.json() : [])).catch(() => []).then((rows) => {
+  for (const [name, x, y, z, spectral, mag, ly, catalog, key, temp] of rows) {
+    const pc = ly / HosHomeNeedle.LY_PER_PC;
+    const letter = spectral.startsWith('D') ? '' : (spectral.match(/[OBAFGKM]/) || [''])[0];
+    STARS.push({
+      key: key || undefined, name, catalog, ly, spectral, mag, temp: temp === null ? undefined : temp, color: STAR_COLORS[letter] || '#ffffff',
+      x: x / HosHomeNeedle.LY_PER_PC, y: y / HosHomeNeedle.LY_PER_PC, z: z / HosHomeNeedle.LY_PER_PC, absMag: mag - 5 * Math.log10(pc / 10),
+    });
+  }
+  requestRender();
+});
 
 // ---- Planet data ----
 const PLANETS = [
@@ -659,15 +644,17 @@ function renderStellar(ctx, alpha) {
     const sizeFactor = Math.max(1.5, 8 - star.absMag * 0.4);
     const r = sizeFactor * Math.min(1, scale / 50);
 
-    // Glow
-    const glow = ctx.createRadialGradient(p.sx, p.sy, 0, p.sx, p.sy, r * 3);
-    glow.addColorStop(0, star.color);
-    glow.addColorStop(0.3, star.color.replace(')', ',0.3)').replace('rgb', 'rgba'));
-    glow.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(p.sx, p.sy, r * 3, 0, TWO_PI);
-    ctx.fill();
+    // Glow, round a dot wide enough to show one.
+    if (r > 1) {
+      const glow = ctx.createRadialGradient(p.sx, p.sy, 0, p.sx, p.sy, r * 3);
+      glow.addColorStop(0, star.color);
+      glow.addColorStop(0.3, star.color.replace(')', ',0.3)').replace('rgb', 'rgba'));
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, r * 3, 0, TWO_PI);
+      ctx.fill();
+    }
 
     ctx.fillStyle = star.color;
     ctx.beginPath();
@@ -1273,10 +1260,10 @@ function updateView() {
 
 // ---- The fleet's way (shared/fleet-voyage.js; /data/fleet/voyage.json; a file that is not there means no line) ----
 let voyage = null;
-fetch('/data/fleet/voyage.json').then((r) => (r.ok ? r.json() : null)).then((file) => {
+starsLoaded.then(() => fetch('/data/fleet/voyage.json')).then((r) => (r.ok ? r.json() : null)).then((file) => {
   const ly = HosHomeNeedle.LY_PER_PC;
   voyage = file && HosFleetVoyage.route(file, (star) => {
-    const s = STARS.find((o) => o.name === star.star || o.name === star.also);
+    const s = STARS.find((o) => o.catalog === star.star || o.name === star.also);
     return s && [s.x * ly, s.y * ly, s.z * ly];
   });
   requestRender();
@@ -1451,7 +1438,7 @@ function otherFacts(obj) {
   if (obj.period) rows.push([mapT('maps.fact.orbital_period'), mapT('maps.fact.years', { n: obj.period })]);
   if (obj.mag !== undefined) rows.push([mapT('maps.fact.apparent_magnitude'), obj.mag.toFixed(2)]);
   if (obj.absMag !== undefined) rows.push([mapT('maps.fact.absolute_magnitude'), obj.absMag.toFixed(2)]);
-  return { name: nameOf(obj), sub: obj.type ? mapT(obj.type) : '', sections: rows.length ? [{ rows }] : [], about: lineOf(obj) || '' };
+  return { name: nameOf(obj), sub: obj.type ? mapT(obj.type) : obj.ly ? mapT('maps.stars.from_sol', { n: obj.ly.toFixed(1) }) : '', sections: rows.length ? [{ rows }] : [], about: lineOf(obj) || '' };
 }
 
 const findBody = (id) => (SOL ? SOL.bodies.get(id) : null);

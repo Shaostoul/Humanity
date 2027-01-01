@@ -1,5 +1,5 @@
 //! The Maps page's Galaxy view: the real HYG catalog (`data/stars-map.bin`)
-//! drawn top-down around Sol at light-year scale, with the curated nearby list
+//! drawn top-down around Sol at light-year scale, with the list of named stars
 //! as the fallback when the catalog file is missing.
 //! Moved out of `gui/pages/cosmos.rs` in Maps increment 0 (2026-10-20).
 
@@ -16,9 +16,9 @@ use super::{allocate_canvas, bodies, catalog_text, home_needle, spectral_color, 
 
 // ─────────────────────── Data layer (lazy-loaded caches) ────────────────────
 
-/// One nearby star in 3D galactic coordinates (light-years from Sol).
+/// One named star in 3D galactic coordinates (light-years from Sol).
 #[derive(Debug, Clone)]
-struct NearbyStar {
+struct NamedStar {
     name: String,
     /// 3D position in light-years from Sol.
     pos_ly: glam::DVec3,
@@ -29,7 +29,7 @@ struct NearbyStar {
     alt_name: String,
 }
 
-static NEARBY_STARS: OnceLock<Vec<NearbyStar>> = OnceLock::new();
+static NAMED_STARS: OnceLock<Vec<NamedStar>> = OnceLock::new();
 static MAP_STARS: OnceLock<Vec<MapStar>> = OnceLock::new();
 
 /// One star from `data/stars-map.bin` (HOSMAP01): true galactic cartesian
@@ -48,7 +48,7 @@ pub(super) struct MapStar {
 
 /// Parse stars-map.bin. Returns None (not empty) on any structural problem
 /// so the galaxy view can distinguish "file missing/corrupt" (fall back to
-/// the curated nearby list) from "loaded fine".
+/// the list of named stars) from "loaded fine".
 pub(super) fn parse_stars_map(bytes: &[u8]) -> Option<Vec<MapStar>> {
     if bytes.len() < 16 || &bytes[0..8] != b"HOSMAP01" {
         return None;
@@ -93,7 +93,7 @@ pub(super) fn parse_stars_map(bytes: &[u8]) -> Option<Vec<MapStar>> {
 }
 
 /// The full-catalog map stars, loaded once. Empty slice = file missing or
-/// corrupt (the galaxy view then falls back to the curated nearby list).
+/// corrupt (the galaxy view then falls back to the list of named stars).
 fn map_stars() -> &'static [MapStar] {
     MAP_STARS.get_or_init(|| {
         let dir = humanity_core::storage::DATA_DIR
@@ -111,18 +111,19 @@ fn map_stars() -> &'static [MapStar] {
                 loaded.iter().filter(|s| s.name.is_some()).count()
             );
         } else {
-            log::warn!("Maps galaxy view: stars-map.bin missing/unreadable, using curated nearby list");
+            log::warn!("Maps galaxy view: stars-map.bin missing/unreadable, using list of named stars");
         }
         loaded
     })
 }
 
-fn nearby_stars() -> &'static [NearbyStar] {
-    NEARBY_STARS.get_or_init(|| {
-        let text = catalog_text("stars-nearby.json");
+fn named_stars() -> &'static [NamedStar] {
+    NAMED_STARS.get_or_init(|| {
+        let text = catalog_text("stars-named.json");
         let json = text.as_str();
-        // Schema per data/stars-nearby.json:
-        //   [name, x_ly, y_ly, z_ly, spectral, apparent_mag, distance_ly, alt_name]
+        // Schema per data/stars-named.json:
+        //   [name, x_ly, y_ly, z_ly, spectral, apparent_mag, distance_ly, alt_name, ...]
+        // (written from the catalog by scripts/build-stars-named.js; the website reads it too).
         let parsed: serde_json::Value = serde_json::from_str(json).unwrap_or(serde_json::Value::Null);
         let mut out = Vec::new();
         if let Some(arr) = parsed.as_array() {
@@ -137,7 +138,7 @@ fn nearby_stars() -> &'static [NearbyStar] {
                 let am = r[5].as_f64().unwrap_or(99.0);
                 let dist = r[6].as_f64().unwrap_or(0.0);
                 let alt = r.get(7).and_then(|v| v.as_str()).unwrap_or(&name).to_string();
-                out.push(NearbyStar {
+                out.push(NamedStar {
                     name,
                     pos_ly: glam::DVec3::new(x, y, z),
                     spectral: spec,
@@ -147,7 +148,7 @@ fn nearby_stars() -> &'static [NearbyStar] {
                 });
             }
         }
-        log::info!("Maps: loaded {} nearby stars", out.len());
+        log::info!("Maps: loaded {} named stars", out.len());
         out
     })
 }
@@ -329,9 +330,9 @@ fn draw_stars(
         return;
     }
 
-    // Fallback (stars-map.bin missing/corrupt): the curated nearby list.
-    let stars = nearby_stars();
-    let mut hovered_star: Option<&NearbyStar> = None;
+    // Fallback (stars-map.bin missing/corrupt): the list of named stars.
+    let stars = named_stars();
+    let mut hovered_star: Option<&NamedStar> = None;
     let mut named: Vec<(&str, Pos2, f32)> = Vec::new();
     for star in stars {
         let px = center.x + (star.pos_ly.x * scale) as f32;
@@ -355,7 +356,7 @@ fn draw_stars(
         tf("maps.stars.footer_nearby", &[("stars", &stars.len())]),
     );
     labels.reserve(footer.backing);
-    // The curated list is nearest-first, not brightest-first: label the
+    // The list is nearest-first, not brightest-first: label the
     // brightest first so they keep their names when two collide.
     named.sort_by(|a, b| b.2.total_cmp(&a.2));
     label_stars(&paint, theme, &mut labels, &named);

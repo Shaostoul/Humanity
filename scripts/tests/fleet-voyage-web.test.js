@@ -23,8 +23,9 @@ const find = (s) => ({ Alpha: [3.09, -3.02, -0.05], Beyond: [3.09, -3.02, 2.45] 
 const at = (jumps) => V.route({ ...PLAN, jumps_made: jumps }, find);
 
 test('every star of the file is on the page, by one of its names', () => {
-  const app = fs.readFileSync(path.join(WEB, 'pages', 'maps-app.js'), 'utf8');
-  for (const s of FILE.way) assert.ok([s.star, s.also].some((n) => n && app.includes(`name: '${n}'`)), s.star);
+  // Sol stands in the page; the others come from the file of named stars: [name, x, y, z, type, magnitude, light years, its name in the catalog, ...].
+  const stars = JSON.parse(fs.readFileSync(path.join(WEB, '..', 'data', 'stars-named.json'), 'utf8'));
+  for (const s of FILE.way.slice(1)) assert.ok(stars.some((r) => r[7] === s.star || r[0] === s.also), s.star);
 });
 
 test('no jump is longer than the drive reaches, and the stops are counted from the last star', () => {

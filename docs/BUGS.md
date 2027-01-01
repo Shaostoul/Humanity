@@ -13519,3 +13519,14 @@ each name in each place once, the nearest. In the app (`finds.rs` `search`) and 
 **Seen:** under Make Glue: "The rest is water that dries or boils away." and "The rest is peel, bones and trimmings."
 
 **Fix:** each line says "Lost on the way: ...", which is true of one and of two. Test: `the_shipped_notes_read_and_their_words_are_written`.
+
+## BUG-NEW-7: the website's Galaxy view showed stars where they are not (FIXED 2026-12-31)
+
+**Seen:** the thirty stars typed into `web/pages/maps-app.js` were called galactic. Of the 26 that could be compared with the app's catalog by
+name, four (the three of Alpha Centauri and Barnard's Star) were right in another frame, the equatorial one, and the other 22 were 20 degrees or more off in
+both: Sirius stood 6.5 light years away instead of 8.6. `data/stars-nearby.json`, the app's spare list for when `data/stars-map.bin` is missing, had Sirius 2.2
+light years away.
+
+**Fix:** `scripts/build-stars-named.js` takes every star with a name from `data/stars.csv` (462 of them) with the rotation of `build-stars-map-bin.js`, and writes
+`data/stars-named.json`. The website draws its stars from that file and the app's spare list is the same file. Our own names, words and temperatures are in
+`data/maps/star_notes.json`. A star's details on the website say how far it is. Test: scripts/tests/stars-named.test.js, seen red on both old lists.

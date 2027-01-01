@@ -29,7 +29,7 @@
 //!
 //! Operator 2026-05-10: "We at least want our galaxy and solar system
 //! ... see the real stars and real constellations." This page reads
-//! from the existing data files (constellations.json, stars-nearby.json,
+//! from the existing data files (constellations.json, stars-named.json,
 //! stars-catalog.json, sol.json, stars-map.bin, data/maps/packs/).
 
 use egui::{Align2, Color32, Frame, Pos2, Rect, RichText, Sense, Stroke, Vec2};
