@@ -1237,3 +1237,8 @@ what we will say about it.
   diamonds, log cabin, running stitch, stripes, twill, zigzag) are free; Aboriginal, adinkra, Guna, kente, Maasai, Māori and
   Navajo designs wait until somebody from there makes the patch, two of them by law; batik and kintsugi as techniques only; what a
   credit line says. Not legal advice.
+- [`2027-01-01-real-makers-products-in-the-app.md`](2027-01-01-real-makers-products-in-the-app.md),
+  may we show real makers and their products, and how? Free: the name in plain letters, facts we write down ourselves, a simple
+  shape of our own, a link to the maker's shop, US recall notices. Logos, photos, faithful 3D models and live prices only with the
+  maker's yes; no reading of shop pages by program. Who gives models and data away, what Apple asks of a web app, and a letter the
+  operator can send. Not legal advice.
