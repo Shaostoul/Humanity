@@ -9461,6 +9461,10 @@ fn snapshot_small_window_chat() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_people_guide_and_chat_box() {
     render_page_png("people_guide_and_chat_box", 2560, 1387, |ctx, theme, state| {
+        if state.shell.help_registry.topics_for_page("People").is_empty() {
+            let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+            state.shell.help_registry = crate::gui::widgets::help_modal::load_help_registry(&data);
+        }
         state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
         state.chat.chat_box.open = true;
         wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::People);

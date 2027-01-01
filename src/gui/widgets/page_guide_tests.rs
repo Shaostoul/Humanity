@@ -244,6 +244,8 @@ fn the_tab_covers_no_words_on_any_page() {
 /// THE CHAT BOX COVERS THE GUIDE, never the guide the box (BUG-NEW-11): open over the bottom of the guide's
 /// strip, the box is nearer the viewer on the page it was opened on, on the page gone to with it open, and
 /// after a press on the guide.
+///
+/// Seen red 2027-01-01 with `layers::arrange` as before: "opened together: the guide is drawn over the chat box".
 #[test]
 fn the_chat_box_lies_over_the_guide() {
     let mut b = Bench::new(GuiPage::Mission, TopBar::Corners, vec2(2560.0, 1387.0), GuiState::default(), |s| s.chat.chat_box.open = true);
