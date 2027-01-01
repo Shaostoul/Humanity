@@ -4424,7 +4424,7 @@ what it costs.**
   section 9. His thirds fit there: a third of the output on mobile things is about what the United
   States spent on arms in 1945.
 
-To build: the Your home page shows, beside the home's power, the floor's rating and the berth,
+To build: the Home page shows, beside the home's power, the floor's rating and the berth,
 each with what the home holds against it. Nothing is refused until the ledger's rung 3, and the
 simplified mode only shows it, so play never waits on a scale.
 

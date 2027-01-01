@@ -593,7 +593,7 @@ toxinas tienen, por su propia naturaleza, un intervalo sin síntomas. La FDA da 
 latencia de las amatoxinas como de 6 a 48 horas sin síntomas, y los CDC describen una segunda
 fase, entre las 24 y las 36 horas, en la que el paciente parece
 recuperarse, antes de que llegue la falla del
-hígado entre el tercer y el quinto día. Lo que cuesta creer en esa segunda fase se puede medir:
+hígado entre el tercer y el quinto día. El precio de creer en esa segunda fase se puede medir:
 las cifras de la FDA ponen la mortalidad en cerca del 10 % para los pacientes que recibieron un
 tratamiento de apoyo intensivo casi de inmediato, frente a un 50 a 90 % para los que ingresaron 60
 horas o más después de comer. **El tiempo que pasas esperando a ver si te sientes mal es, de todo

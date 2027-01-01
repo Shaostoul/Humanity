@@ -3,10 +3,11 @@
   "findings": [
     "docs/reference/findings/2026-10-09-outside-help-lines.md",
     "docs/reference/findings/2026-12-23-emergency-and-crisis-lines.md",
-    "docs/reference/findings/2026-12-25-emergency-numbers-spanish-speaking-countries.md"
+    "docs/reference/findings/2026-12-25-emergency-numbers-spanish-speaking-countries.md",
+    "docs/reference/findings/2026-12-28-emergency-numbers-22-countries-and-a-second-look.md"
   ],
   "fields": {
-    "researched": "The day the oldest numbers here were checked, which the app shows. The first 18 countries: 2026-10-09. Hong Kong, Macao, Mainland China, Singapore and Taiwan: 2026-12-23. The last 14, Argentina to Venezuela: 2026-12-25.",
+    "researched": "The day the oldest numbers here were checked, which the app shows. The first 18 countries: 2026-10-09. Hong Kong, Macao, Mainland China, Singapore and Taiwan: 2026-12-23. The 14 from Argentina to Venezuela: 2026-12-25, but El Salvador's 132 and 913: 2026-12-28. The last 15, Austria to Ukraine: 2026-12-28.",
     "findings": "The dated documents that quote the pages, in the same order.",
     "emergency": "The number to show first when someone is in danger right now.",
     "also": "Optional. Other numbers an official source named, with what each is for.",
@@ -25,61 +26,18 @@
   },
   "countries": [
     {
-      "code": "US",
-      "name": "United States",
+      "code": "AR",
+      "name": "Argentina",
       "emergency": "911",
-      "child_report": {
-        "name": "NCMEC CyberTipline",
-        "url": "https://report.cybertip.org/"
-      },
-      "source": [
-        "https://www.911.gov/",
-        "https://www.missingkids.org/gethelpnow/cybertipline",
-        "https://report.cybertip.org/"
-      ]
-    },
-    {
-      "code": "CA",
-      "name": "Canada",
-      "emergency": "911",
-      "child_report": {
-        "name": "Cybertip.ca",
-        "url": "https://www.cybertip.ca/en/report/"
-      },
-      "source": [
-        "https://rcmp.ca/en/child-sexual-exploitation/online-child-sexual-exploitation",
-        "https://www.canada.ca/en/public-safety-canada/news/2018/02/funding_for_the_canadiancentreforchildprotection.html",
-        "https://www.cybertip.ca/en/report/"
-      ]
-    },
-    {
-      "code": "GB",
-      "name": "United Kingdom",
-      "emergency": "999",
-      "child_report": {
-        "name": "CEOP Safety Centre (National Crime Agency)",
-        "url": "https://www.ceop.police.uk/Safety-Centre/"
-      },
-      "source": [
-        "https://www.ceop.police.uk/ceop-reporting/",
-        "https://www.ceop.police.uk/Safety-Centre/"
-      ]
-    },
-    {
-      "code": "IE",
-      "name": "Ireland",
-      "emergency": "112",
       "also": [
-        { "number": "999", "for": "emergency (either number works)" }
+        { "number": "107", "for": "ambulance" },
+        { "number": "100", "for": "fire" }
       ],
-      "child_report": {
-        "name": "Hotline.ie (Irish Internet Hotline)",
-        "url": "https://hotline.ie/report/"
-      },
+      "child_report": null,
       "source": [
-        "https://hotline.ie/",
-        "https://hotline.ie/report/",
-        "https://digital-strategy.ec.europa.eu/en/policies/112"
+        "https://www.gov.uk/foreign-travel-advice/argentina/getting-help",
+        "https://travel.gc.ca/destinations/argentina",
+        "https://www.argentina.gob.ar/tema/emergencias"
       ]
     },
     {
@@ -100,109 +58,56 @@
       ]
     },
     {
-      "code": "NZ",
-      "name": "New Zealand",
-      "emergency": "111",
-      "child_report": {
-        "name": "Department of Internal Affairs: Report Online Child Exploitation Material",
-        "url": "https://www.dia.govt.nz/Digital-Safety-Report-Online-Child-Exploitation-material"
-      },
-      "source": [
-        "https://www.police.govt.nz/contact-us/111-police-emergency",
-        "https://www.dia.govt.nz/Digital-Safety-Report-Online-Child-Exploitation-material"
-      ]
-    },
-    {
-      "code": "DE",
-      "name": "Germany",
+      "code": "AT",
+      "name": "Austria",
       "emergency": "112",
       "also": [
-        { "number": "110", "for": "police" }
+        { "number": "133", "for": "police" },
+        { "number": "144", "for": "ambulance" },
+        { "number": "122", "for": "fire" }
       ],
-      "child_report": {
-        "name": "jugendschutz.net",
-        "url": "https://www.jugendschutz.net/verstoss-melden"
-      },
+      "child_report": null,
       "source": [
-        "https://digital-strategy.ec.europa.eu/en/policies/112",
-        "https://www.bundesnetzagentur.de/DE/Fachthemen/Telekommunikation/Unternehmenspflichten/Notruf/start.html",
-        "https://www.berlin.de/polizei/service/so-erreichen-sie-uns/notruf/",
-        "https://www.jugendschutz.net/ueber-uns/wer-wir-sind",
-        "https://www.jugendschutz.net/verstoss-melden"
+        "https://www.oesterreich.gv.at/en/themen/notfaelle_unfaelle_und_kriminalitaet/notrufnummern",
+        "https://www.polizei.gv.at/alle/notrufe.html"
       ]
     },
     {
-      "code": "FR",
-      "name": "France",
+      "code": "BD",
+      "name": "Bangladesh",
+      "emergency": "999",
+      "child_report": null,
+      "source": [
+        "https://telecom-police.portal.gov.bd/site/page/bab5f1d2-32fd-43ed-b3ce-4d2d321650c1/-",
+        "https://bangladesh.gov.bd/pages/static-pages/69a55ba386514399668e4e89"
+      ]
+    },
+    {
+      "code": "BY",
+      "name": "Belarus",
+      "emergency": "102",
+      "also": [
+        { "number": "103", "for": "ambulance" },
+        { "number": "101", "for": "fire" },
+        { "number": "112", "for": "fire" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://slonim.gov.by/ru/telslu-ru/",
+        "https://lida.gov.by/ru/ekstr-ru/"
+      ]
+    },
+    {
+      "code": "BE",
+      "name": "Belgium",
       "emergency": "112",
       "also": [
-        { "number": "17", "for": "police" },
-        { "number": "119", "for": "a child in danger" }
+        { "number": "101", "for": "police" }
       ],
-      "child_report": {
-        "name": "PHAROS (Ministère de l'Intérieur)",
-        "url": "https://www.internet-signalement.gouv.fr/"
-      },
+      "child_report": null,
       "source": [
-        "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954",
-        "https://internet-signalement.gouv.fr/assets/i18n/lang.json"
-      ]
-    },
-    {
-      "code": "ES",
-      "name": "Spain",
-      "emergency": "112",
-      "child_report": {
-        "name": "INCIBE: Línea de Reporte de Contenido de Abuso Sexual Infantil",
-        "url": "https://www.incibe.es/menores/hotline"
-      },
-      "source": [
-        "https://digital-strategy.ec.europa.eu/en/policies/112",
-        "https://www.incibe.es/menores/hotline",
-        "https://www.incibe.es/incibe/informacion-corporativa/que-es-incibe"
-      ]
-    },
-    {
-      "code": "IT",
-      "name": "Italy",
-      "emergency": "112",
-      "also": [
-        { "number": "113", "for": "law enforcement (the source gives 112 or 113)" }
-      ],
-      "child_report": {
-        "name": "Polizia Postale: Segnala online",
-        "url": "https://www.commissariatodips.it/segnalazioni/segnala-online/index.html"
-      },
-      "source": [
-        "https://www.commissariatodips.it/segnalazioni/segnala-online/index.html",
-        "https://www.commissariatodips.it/profilo/centro-nazionale-contrasto-pedopornografia-on-line/index.html"
-      ]
-    },
-    {
-      "code": "NL",
-      "name": "Netherlands",
-      "emergency": "112",
-      "child_report": {
-        "name": "Offlimits Meldpunt",
-        "url": "https://meldpunt.offlimits.nl/"
-      },
-      "source": [
-        "https://www.politie.nl/",
-        "https://meldpunt.offlimits.nl/wat-melden",
-        "https://meldpunt.offlimits.nl/over-ons"
-      ]
-    },
-    {
-      "code": "MX",
-      "name": "Mexico",
-      "emergency": "911",
-      "child_report": {
-        "name": "Te Protejo México",
-        "url": "https://teprotejomexico.org/"
-      },
-      "source": [
-        "https://www.gob.mx/911",
-        "https://teprotejomexico.org/"
+        "https://112.be/en",
+        "https://digital-strategy.ec.europa.eu/en/policies/112"
       ]
     },
     {
@@ -225,153 +130,33 @@
       ]
     },
     {
-      "code": "IN",
-      "name": "India",
-      "emergency": "112",
-      "child_report": {
-        "name": "National Cyber Crime Reporting Portal",
-        "url": "https://cybercrime.gov.in/"
-      },
+      "code": "CM",
+      "name": "Cameroon",
+      "emergency": "117",
+      "also": [
+        { "number": "119", "for": "ambulance" },
+        { "number": "118", "for": "fire" }
+      ],
+      "child_report": null,
+      "note": "These numbers are for a mobile phone. From a fixed line they are 17 (police), 19 (ambulance) and 18 (fire).",
       "source": [
-        "https://www.mha.gov.in/en/commoncontent/emergency-response-support-system-erss",
-        "https://cybercrime.gov.in/Webform/FAQ.aspx"
+        "https://minat.gov.cm/contacts-generaux/",
+        "https://www.crtv.cm/news/news/gender-based-violence-how-to-seek-help",
+        "https://cameroon-tribune.cm/article.html/32515/fr.html/details_2"
       ]
     },
     {
-      "code": "PH",
-      "name": "Philippines",
+      "code": "CA",
+      "name": "Canada",
       "emergency": "911",
       "child_report": {
-        "name": "ECPAT Philippines: eProtectKids hotline",
-        "url": "https://ecpat.org.ph/report/"
+        "name": "Cybertip.ca",
+        "url": "https://www.cybertip.ca/en/report/"
       },
       "source": [
-        "https://calabarzon.dilg.gov.ph/one-number-for-all-emergencies-unified-911-to-launch-nationwide/",
-        "https://ecpat.org.ph/report/"
-      ]
-    },
-    {
-      "code": "JP",
-      "name": "Japan",
-      "emergency": "110",
-      "child_report": {
-        "name": "Internet Hotline Center Japan",
-        "url": "https://www.internethotline.jp/"
-      },
-      "source": [
-        "https://www.pref.aichi.jp/police/anzen/110/index.html",
-        "https://www.internethotline.jp/",
-        "https://www.internethotline.jp/about/construction"
-      ]
-    },
-    {
-      "code": "ZA",
-      "name": "South Africa",
-      "emergency": "10111",
-      "child_report": {
-        "name": "Film and Publication Board Hotline",
-        "url": "https://apps.fpb.org.za/hotline/"
-      },
-      "source": [
-        "https://www.saps.gov.za/",
-        "https://apps.fpb.org.za/hotline/",
-        "https://www.fpb.org.za/"
-      ]
-    },
-    {
-      "code": "NG",
-      "name": "Nigeria",
-      "emergency": "112",
-      "note": "112 reaches the emergency centre of the caller's state; the source does not say every state has one running.",
-      "child_report": {
-        "name": "Action Against Child Sexual Abuse Initiative (ACSAI)",
-        "url": "https://acsaing.org/report.html"
-      },
-      "source": [
-        "https://ncc.gov.ng/node/3132",
-        "https://acsaing.org/report.html"
-      ]
-    },
-    {
-      "code": "HK",
-      "name": "Hong Kong",
-      "emergency": "999",
-      "also": [
-        { "number": "112", "for": "emergency, from a mobile phone" }
-      ],
-      "child_report": null,
-      "source": [
-        "https://www.hkengage.gov.hk/en/essentials/basics/emergency-ambulance-services",
-        "https://www.gov.hk/en/residents/communication/mobilecomm/stayingintouch/index.htm"
-      ]
-    },
-    {
-      "code": "MO",
-      "name": "Macao",
-      "emergency": "999",
-      "also": [
-        { "number": "119", "for": "ambulance and fire" },
-        { "number": "120", "for": "ambulance and fire" }
-      ],
-      "child_report": null,
-      "source": [
-        "https://www.gov.mo/zh-hant/services/ps-1486/ps-1486a/",
-        "https://www.gov.mo/zh-hant/services/ps-1526/"
-      ]
-    },
-    {
-      "code": "CN",
-      "name": "Mainland China",
-      "emergency": "110",
-      "also": [
-        { "number": "120", "for": "ambulance" },
-        { "number": "119", "for": "fire" }
-      ],
-      "child_report": null,
-      "source": [
-        "https://www.gov.cn/ztzl/yjzn/content_562406.htm",
-        "https://www.gov.cn/zhengce/2013-11/29/content_5713800.htm"
-      ]
-    },
-    {
-      "code": "SG",
-      "name": "Singapore",
-      "emergency": "999",
-      "also": [
-        { "number": "995", "for": "ambulance and fire, and someone about to harm themselves" }
-      ],
-      "child_report": null,
-      "source": [
-        "https://www.gov.sg/contact-us/",
-        "https://www.sos.org.sg/"
-      ]
-    },
-    {
-      "code": "TW",
-      "name": "Taiwan",
-      "emergency": "110",
-      "also": [
-        { "number": "119", "for": "ambulance and fire, and someone about to harm themselves" }
-      ],
-      "child_report": null,
-      "source": [
-        "https://www.nfa.gov.tw/cht/index.php?code=list&flag=detail&ids=66&article_id=795",
-        "https://www.nfa.gov.tw/pro/index.php?code=list&flag=detail&ids=113&article_id=31"
-      ]
-    },
-    {
-      "code": "AR",
-      "name": "Argentina",
-      "emergency": "911",
-      "also": [
-        { "number": "107", "for": "ambulance" },
-        { "number": "100", "for": "fire" }
-      ],
-      "child_report": null,
-      "source": [
-        "https://www.gov.uk/foreign-travel-advice/argentina/getting-help",
-        "https://travel.gc.ca/destinations/argentina",
-        "https://www.argentina.gob.ar/tema/emergencias"
+        "https://rcmp.ca/en/child-sexual-exploitation/online-child-sexual-exploitation",
+        "https://www.canada.ca/en/public-safety-canada/news/2018/02/funding_for_the_canadiancentreforchildprotection.html",
+        "https://www.cybertip.ca/en/report/"
       ]
     },
     {
@@ -409,6 +194,22 @@
       "source": [
         "https://www.gov.uk/foreign-travel-advice/costa-rica/getting-help",
         "https://travel.gc.ca/destinations/costa-rica"
+      ]
+    },
+    {
+      "code": "CI",
+      "name": "Côte d'Ivoire",
+      "emergency": "100",
+      "also": [
+        { "number": "185", "for": "ambulance" },
+        { "number": "180", "for": "fire" }
+      ],
+      "child_report": null,
+      "note": "We could not confirm that 100 answers outside Abidjan.",
+      "source": [
+        "https://www.diplomatie.gouv.ci/numeros-utiles",
+        "https://diplomatie.gouv.ci/informations-utiles/conseils-aux-voyageurs",
+        "https://www.gouv.ci/uploads/publications/175142849282.pdf"
       ]
     },
     {
@@ -451,10 +252,54 @@
       "code": "SV",
       "name": "El Salvador",
       "emergency": "911",
+      "also": [
+        { "number": "132", "for": "ambulance" },
+        { "number": "913", "for": "fire" }
+      ],
       "child_report": null,
+      "note": "132 and 913 are from newspapers and the UN refugee agency. We could not read a government page that gives them.",
       "source": [
         "https://www.gov.uk/foreign-travel-advice/el-salvador/getting-help",
-        "https://travel.gc.ca/destinations/el-salvador"
+        "https://travel.gc.ca/destinations/el-salvador",
+        "https://diarioelsalvador.com/depais/gobierno-despliega-a-20925-personas-para-cubrir-emergencias-de-salud/891227",
+        "https://help.unhcr.org/elsalvador/donde-encontrar-ayuda/numeros-de-telefonos-de-emergencia/",
+        "https://www.elsalvador.com/noticias/nacional/emergencias-proteccion-civil-bomberos-cruz-roja-salvadorena-polvora-quemados-por-prevencion-de-accidentes/1310333/2026/"
+      ]
+    },
+    {
+      "code": "FR",
+      "name": "France",
+      "emergency": "112",
+      "also": [
+        { "number": "17", "for": "police" },
+        { "number": "119", "for": "a child in danger" }
+      ],
+      "child_report": {
+        "name": "PHAROS (Ministère de l'Intérieur)",
+        "url": "https://www.internet-signalement.gouv.fr/"
+      },
+      "source": [
+        "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954",
+        "https://internet-signalement.gouv.fr/assets/i18n/lang.json"
+      ]
+    },
+    {
+      "code": "DE",
+      "name": "Germany",
+      "emergency": "112",
+      "also": [
+        { "number": "110", "for": "police" }
+      ],
+      "child_report": {
+        "name": "jugendschutz.net",
+        "url": "https://www.jugendschutz.net/verstoss-melden"
+      },
+      "source": [
+        "https://digital-strategy.ec.europa.eu/en/policies/112",
+        "https://www.bundesnetzagentur.de/DE/Fachthemen/Telekommunikation/Unternehmenspflichten/Notruf/start.html",
+        "https://www.berlin.de/polizei/service/so-erreichen-sie-uns/notruf/",
+        "https://www.jugendschutz.net/ueber-uns/wer-wir-sind",
+        "https://www.jugendschutz.net/verstoss-melden"
       ]
     },
     {
@@ -479,6 +324,209 @@
       "source": [
         "https://www.gov.uk/foreign-travel-advice/honduras/getting-help",
         "https://travel.gc.ca/destinations/honduras"
+      ]
+    },
+    {
+      "code": "HK",
+      "name": "Hong Kong",
+      "emergency": "999",
+      "also": [
+        { "number": "112", "for": "emergency, from a mobile phone" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.hkengage.gov.hk/en/essentials/basics/emergency-ambulance-services",
+        "https://www.gov.hk/en/residents/communication/mobilecomm/stayingintouch/index.htm"
+      ]
+    },
+    {
+      "code": "IN",
+      "name": "India",
+      "emergency": "112",
+      "child_report": {
+        "name": "National Cyber Crime Reporting Portal",
+        "url": "https://cybercrime.gov.in/"
+      },
+      "source": [
+        "https://www.mha.gov.in/en/commoncontent/emergency-response-support-system-erss",
+        "https://cybercrime.gov.in/Webform/FAQ.aspx"
+      ]
+    },
+    {
+      "code": "ID",
+      "name": "Indonesia",
+      "emergency": "110",
+      "also": [
+        { "number": "119", "for": "ambulance" },
+        { "number": "113", "for": "fire" },
+        { "number": "112", "for": "ambulance and fire" }
+      ],
+      "child_report": null,
+      "note": "112 works only in some places.",
+      "source": [
+        "https://humas.polri.go.id/news/detail/2241183-layanan-contact-center-110-berlaku-nasional-polri-pastikan-bisa-diakses-gratis-di-seluruh-indonesia",
+        "https://kemkes.go.id/id/menkes-jangan-ragu-hubungi-119-saat-mudik",
+        "https://damkar.bontangkota.go.id/page/faq-page",
+        "https://infradigital.komdigi.go.id/berita-kolaborasi-komdigi-kemendagri-perluas-akses-layanan-darurat-112-di-indonesia-27-6780"
+      ]
+    },
+    {
+      "code": "IE",
+      "name": "Ireland",
+      "emergency": "112",
+      "also": [
+        { "number": "999", "for": "emergency (either number works)" }
+      ],
+      "child_report": {
+        "name": "Hotline.ie (Irish Internet Hotline)",
+        "url": "https://hotline.ie/report/"
+      },
+      "source": [
+        "https://hotline.ie/",
+        "https://hotline.ie/report/",
+        "https://digital-strategy.ec.europa.eu/en/policies/112"
+      ]
+    },
+    {
+      "code": "IT",
+      "name": "Italy",
+      "emergency": "112",
+      "also": [
+        { "number": "113", "for": "law enforcement (the source gives 112 or 113)" }
+      ],
+      "child_report": {
+        "name": "Polizia Postale: Segnala online",
+        "url": "https://www.commissariatodips.it/segnalazioni/segnala-online/index.html"
+      },
+      "source": [
+        "https://www.commissariatodips.it/segnalazioni/segnala-online/index.html",
+        "https://www.commissariatodips.it/profilo/centro-nazionale-contrasto-pedopornografia-on-line/index.html"
+      ]
+    },
+    {
+      "code": "JP",
+      "name": "Japan",
+      "emergency": "110",
+      "child_report": {
+        "name": "Internet Hotline Center Japan",
+        "url": "https://www.internethotline.jp/"
+      },
+      "source": [
+        "https://www.pref.aichi.jp/police/anzen/110/index.html",
+        "https://www.internethotline.jp/",
+        "https://www.internethotline.jp/about/construction"
+      ]
+    },
+    {
+      "code": "KZ",
+      "name": "Kazakhstan",
+      "emergency": "112",
+      "also": [
+        { "number": "102", "for": "police" },
+        { "number": "103", "for": "ambulance" },
+        { "number": "101", "for": "fire" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.gov.kz/article/19305?lang=ru",
+        "https://www.gov.kz/org/emer/press/news/details/438709?lang=ru"
+      ]
+    },
+    {
+      "code": "MO",
+      "name": "Macao",
+      "emergency": "999",
+      "also": [
+        { "number": "119", "for": "ambulance and fire" },
+        { "number": "120", "for": "ambulance and fire" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.gov.mo/zh-hant/services/ps-1486/ps-1486a/",
+        "https://www.gov.mo/zh-hant/services/ps-1526/"
+      ]
+    },
+    {
+      "code": "CN",
+      "name": "Mainland China",
+      "emergency": "110",
+      "also": [
+        { "number": "120", "for": "ambulance" },
+        { "number": "119", "for": "fire" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.gov.cn/ztzl/yjzn/content_562406.htm",
+        "https://www.gov.cn/zhengce/2013-11/29/content_5713800.htm"
+      ]
+    },
+    {
+      "code": "MX",
+      "name": "Mexico",
+      "emergency": "911",
+      "child_report": {
+        "name": "Te Protejo México",
+        "url": "https://teprotejomexico.org/"
+      },
+      "source": [
+        "https://www.gob.mx/911",
+        "https://teprotejomexico.org/"
+      ]
+    },
+    {
+      "code": "NP",
+      "name": "Nepal",
+      "emergency": "100",
+      "also": [
+        { "number": "102", "for": "ambulance" },
+        { "number": "101", "for": "fire" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.nta.gov.np/uploads/contents/National%20Numbering%20Allocation%20Plan.pdf",
+        "https://kirtipurmun.gov.np/incident-report?lang=en",
+        "https://www.nepalpolice.gov.np/tourist-police/"
+      ]
+    },
+    {
+      "code": "NL",
+      "name": "Netherlands",
+      "emergency": "112",
+      "child_report": {
+        "name": "Offlimits Meldpunt",
+        "url": "https://meldpunt.offlimits.nl/"
+      },
+      "source": [
+        "https://www.politie.nl/",
+        "https://meldpunt.offlimits.nl/wat-melden",
+        "https://meldpunt.offlimits.nl/over-ons"
+      ]
+    },
+    {
+      "code": "NZ",
+      "name": "New Zealand",
+      "emergency": "111",
+      "child_report": {
+        "name": "Department of Internal Affairs: Report Online Child Exploitation Material",
+        "url": "https://www.dia.govt.nz/Digital-Safety-Report-Online-Child-Exploitation-material"
+      },
+      "source": [
+        "https://www.police.govt.nz/contact-us/111-police-emergency",
+        "https://www.dia.govt.nz/Digital-Safety-Report-Online-Child-Exploitation-material"
+      ]
+    },
+    {
+      "code": "NG",
+      "name": "Nigeria",
+      "emergency": "112",
+      "note": "112 reaches the emergency centre of the caller's state; the source does not say every state has one running.",
+      "child_report": {
+        "name": "Action Against Child Sexual Abuse Initiative (ACSAI)",
+        "url": "https://acsaing.org/report.html"
+      },
+      "source": [
+        "https://ncc.gov.ng/node/3132",
+        "https://acsaing.org/report.html"
       ]
     },
     {
@@ -508,6 +556,188 @@
         "https://www.gov.uk/foreign-travel-advice/peru/getting-help",
         "https://travel.gc.ca/destinations/peru",
         "https://www.gob.pe/institucion/minsa/noticias/1436318-ministerio-de-salud-mas-de-diez-mil-emergencias-por-accidentes-de-transito-atendio-el-samu-en-lo-que-va-del-2026"
+      ]
+    },
+    {
+      "code": "PH",
+      "name": "Philippines",
+      "emergency": "911",
+      "child_report": {
+        "name": "ECPAT Philippines: eProtectKids hotline",
+        "url": "https://ecpat.org.ph/report/"
+      },
+      "source": [
+        "https://calabarzon.dilg.gov.ph/one-number-for-all-emergencies-unified-911-to-launch-nationwide/",
+        "https://ecpat.org.ph/report/"
+      ]
+    },
+    {
+      "code": "PT",
+      "name": "Portugal",
+      "emergency": "112",
+      "child_report": null,
+      "source": [
+        "https://www.anacom-consumidor.pt/-/dia-europeu-do-112-saiba-como-pedir-ajuda-em-segundos",
+        "https://www.gov.pt/guias/contactos-de-emergencia-em-portugal",
+        "https://digital-strategy.ec.europa.eu/en/policies/112"
+      ]
+    },
+    {
+      "code": "RU",
+      "name": "Russia",
+      "emergency": "102",
+      "also": [
+        { "number": "103", "for": "ambulance" },
+        { "number": "101", "for": "fire" },
+        { "number": "112", "for": "police, ambulance and fire" }
+      ],
+      "child_report": null,
+      "note": "We could not confirm that 112 works in every region.",
+      "source": [
+        "https://krasnoe-r20.gosweb.gosuslugi.ru/deyatelnost/napravleniya-deyatelnosti/go-i-chs/dlya-vyzova-extrennyh-operativnyh-sluzhb/",
+        "https://shixany-r64.gosweb.gosuslugi.ru/dlya-zhiteley/novosti-i-reportazhi/novosti_1727.html"
+      ]
+    },
+    {
+      "code": "SN",
+      "name": "Senegal",
+      "emergency": "17",
+      "also": [
+        { "number": "1515", "for": "ambulance" },
+        { "number": "18", "for": "fire" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.interieur.gouv.sn/",
+        "https://samu.sn/"
+      ]
+    },
+    {
+      "code": "SG",
+      "name": "Singapore",
+      "emergency": "999",
+      "also": [
+        { "number": "995", "for": "ambulance and fire, and someone about to harm themselves" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.gov.sg/contact-us/",
+        "https://www.sos.org.sg/"
+      ]
+    },
+    {
+      "code": "ZA",
+      "name": "South Africa",
+      "emergency": "10111",
+      "child_report": {
+        "name": "Film and Publication Board Hotline",
+        "url": "https://apps.fpb.org.za/hotline/"
+      },
+      "source": [
+        "https://www.saps.gov.za/",
+        "https://apps.fpb.org.za/hotline/",
+        "https://www.fpb.org.za/"
+      ]
+    },
+    {
+      "code": "ES",
+      "name": "Spain",
+      "emergency": "112",
+      "child_report": {
+        "name": "INCIBE: Línea de Reporte de Contenido de Abuso Sexual Infantil",
+        "url": "https://www.incibe.es/menores/hotline"
+      },
+      "source": [
+        "https://digital-strategy.ec.europa.eu/en/policies/112",
+        "https://www.incibe.es/menores/hotline",
+        "https://www.incibe.es/incibe/informacion-corporativa/que-es-incibe"
+      ]
+    },
+    {
+      "code": "CH",
+      "name": "Switzerland",
+      "emergency": "112",
+      "also": [
+        { "number": "117", "for": "police" },
+        { "number": "144", "for": "ambulance" },
+        { "number": "118", "for": "fire" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.ch.ch/fr/securite-et-droit/dangers-et-urgences/",
+        "https://www.bakom.admin.ch/fr/autres-numeros-payants-ou-gratuits"
+      ]
+    },
+    {
+      "code": "TW",
+      "name": "Taiwan",
+      "emergency": "110",
+      "also": [
+        { "number": "119", "for": "ambulance and fire, and someone about to harm themselves" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.nfa.gov.tw/cht/index.php?code=list&flag=detail&ids=66&article_id=795",
+        "https://www.nfa.gov.tw/pro/index.php?code=list&flag=detail&ids=113&article_id=31"
+      ]
+    },
+    {
+      "code": "TN",
+      "name": "Tunisia",
+      "emergency": "197",
+      "also": [
+        { "number": "193", "for": "police outside the towns (National Guard)" },
+        { "number": "190", "for": "ambulance" },
+        { "number": "198", "for": "fire" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://services.interieur.gov.tn/wap/fr/",
+        "https://discovertunisia.com/infos-pratiques/informations-generales",
+        "https://commune-batenelghazel.gov.tn/numero_utile.html"
+      ]
+    },
+    {
+      "code": "UA",
+      "name": "Ukraine",
+      "emergency": "102",
+      "also": [
+        { "number": "103", "for": "ambulance" },
+        { "number": "101", "for": "fire" },
+        { "number": "112", "for": "police, ambulance and fire" }
+      ],
+      "child_report": null,
+      "note": "We could not confirm that 112 works in every region.",
+      "source": [
+        "https://www.kmu.gov.ua/news/moz-rekomenduye-yak-povoditis-v-razi-avarij-v-budinkah",
+        "https://npu.gov.ua/news/zastosunok-112-ukraine-alternatyvnyi-sposib-vyklyku-ekstrenykh-sluzhb-bez-mobilnoho-zviazku"
+      ]
+    },
+    {
+      "code": "GB",
+      "name": "United Kingdom",
+      "emergency": "999",
+      "child_report": {
+        "name": "CEOP Safety Centre (National Crime Agency)",
+        "url": "https://www.ceop.police.uk/Safety-Centre/"
+      },
+      "source": [
+        "https://www.ceop.police.uk/ceop-reporting/",
+        "https://www.ceop.police.uk/Safety-Centre/"
+      ]
+    },
+    {
+      "code": "US",
+      "name": "United States",
+      "emergency": "911",
+      "child_report": {
+        "name": "NCMEC CyberTipline",
+        "url": "https://report.cybertip.org/"
+      },
+      "source": [
+        "https://www.911.gov/",
+        "https://www.missingkids.org/gethelpnow/cybertipline",
+        "https://report.cybertip.org/"
       ]
     },
     {

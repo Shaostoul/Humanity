@@ -22,6 +22,16 @@ made up, so you always know which is which. The story itself is on the page [The
    with the word "fantasy" where your abilities are listed, on the Avatar page under Skills.
 6. **The fleet's own inventions.** Abilities such as Nano Heal and Energy Shield are made up too,
    even though they sound like technology. Nothing real heals a wound or stops a blow that way.
+7. **How brightly the ship's plants glow.** At night the grass beside the streets, and leaves and
+   flowers near the town centres, shine in many colors and patterns. Real plants can glow, but
+   faintly: since 2024 a petunia that carries a mushroom's genes has been on sale in the United States,
+   and it shines a dim green all night.
+8. **How lively the aurora is.** Over the game's planets it is brighter, more colorful and farther from the poles
+   than real ones, and its storms come far more often.
+
+For the last two, and for fountains and campfires, the game's files hold a second set of numbers, `Real`, as it would be. The guides
+[Plant](/library#plant), [Weather and climate](/library#weather-and-climate),
+[Effects](/library#effects) and [Tuning numbers](/library#tuning-numbers) say how to choose it.
 
 ## Everything else is as real as we can make it
 
@@ -47,4 +57,4 @@ in a teaching game is a bug.
 The project says plainly what it will not build and why, and it says just as plainly what it made
 up. That way nobody has to guess which parts of the game they can trust in real life.
 
-*Checked against the game 2026-12-21: every ability named above is a row of `data/abilities.csv`, the spells marked `fantasy` and Nano Heal and Energy Shield `tech`, and the Avatar page's Skills show each one's kind beside its school. The reactors, 2026-12-23: `data/ship_power.ron`, which names its sources.*
+*Checked against the game 2026-12-21: every ability named above is a row of `data/abilities.csv`, the spells marked `fantasy` and Nano Heal and Energy Shield `tech`, and the Avatar page's Skills show each one's kind beside its school. The reactors, 2026-12-23: `data/ship_power.ron`, which names its sources. The glowing plants and the aurora, 2026-12-31: `data/plants_visual.ron` and `data/environment/region_kinds.ron`.*

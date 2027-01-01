@@ -395,8 +395,7 @@ una sábana limpia.
 Una quemadura es una herida abierta sin sus defensas, y el riesgo de infección dura días después
 de la lesión.
 
-MedlinePlus enumera las señales que hay que vigilar: secreción o pus de la piel quemada (no
-el líquido claro que se describe más abajo, que es normal), fiebre, más dolor, rayas rojas que se extienden desde
+MedlinePlus enumera las señales que hay que vigilar: secreción o pus de la piel quemada (más que el líquido claro que se describe más abajo), fiebre, más dolor, rayas rojas que se extienden desde
 la quemadura, y ganglios linfáticos inflamados. Las rayas rojas en particular significan que hay
 que ir al médico ahora, no mañana.
 

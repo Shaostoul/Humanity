@@ -7,17 +7,19 @@ questions, who, what, when, where, why, and how, so you can start with confidenc
 Settings > Account's Recovery through trusted people, Settings > Privacy's Pictures on mobile data,
 Settings > Notifications' Stay connected while HumanityOS is closed) are where it says.*
 
-(Finding your way around and the icon beside the clock checked against the code on 2026-12-16, Play's
+(Finding your way around and the icon beside the clock checked against the code on 2026-12-16, the game's
 pages on 2026-12-26, and
 the four corners again on 2026-12-25: the page each corner opens, the icons in a column down the
 side from it, the tabs of the pages that share a button, the size, the language and the bell beside the
 WIP badge, and System's **More** with each page's help and the choice of top bar in it (`data/gui/navigation.json`, `src/gui/pages/menu/`,
 `web/shared/shell.js`). The words come from the app's own word list, `data/i18n/en.json`. Checked again on
-2026-12-26: Play's pages, the guide beside each page, Find a setting, Size of everything, Developer mode, and the
+2026-12-26: the game's pages, the guide beside each page, Find a setting, Size of everything, Developer mode, and the
 language choice in Settings on the website; your character and your home in the game, with how a home's address works (`src/gui/pages/showroom.rs`,
 `src/gui/pages/home_map.rs`, `crates/humanity-ship/src/home_cells.rs`); the lines at the top of a room, Peaceful or
 Combat, giving a thing, the line for the shared world and the home of somebody who stays away; the picture settings, the
-keys and what is said of flashing (`data/keybinds.toml`, `src/renderer/flash_guard.rs`).)
+keys and what is said of flashing (`data/keybinds.toml`, `src/renderer/flash_guard.rs`). Again on 2026-12-31: the names Game
+and Home in the menu, the question mark that shows every name, and the first minutes in a server's shared world
+(`data/server/world_line.ron`, `data/server/homes.ron`, `data/ship/floor_map.ron`, `data/quests/getting_started.ron`).)
 
 ---
 
@@ -131,8 +133,8 @@ Everything in HumanityOS sits in one of four groups:
   you are learning.
 - **Society**: you and other people. Chat, groups and organisations, rules and votes, and
   HumanityOS itself.
-- **Play**: the game, in four pages. **Avatar** is you: your character, the way into the world, what
-  you wear and carry, your skills and your quests. **Your home** is your home there, with its
+- **Game**: the game, in four pages. **Avatar** is you: your character, the way into the world, what
+  you wear and carry, your skills and your quests. **Home** is your home there, with its
   storage, garden, mining and vehicles. **Workshop** is where you make things. **Colony** is the place
   your home stands in.
 - **System**: how the app itself works. Its settings, the servers you run, and the developer's
@@ -140,26 +142,26 @@ Everything in HumanityOS sits in one of four groups:
 
 The bar at the top of the window can show these three ways. Pick one in Theme > Menu and corners,
 under **Top bar**, or under **How buttons show** at the end of the Menu (with the four corners there
-is no Menu button: press **More**, the last icon in the column under System, top right, and it is at
-the end of the list that opens):
+is no Menu button: press **More**, the icon above the question mark at the end of the column under System,
+top right, and it is at the end of the list that opens):
 
 - **Two rows** (what the desktop app starts with on a computer): every section along the top, and the pages of the
   one you are in under it. It needs a wide screen.
 - **Menu and path** (what a phone shows): one row with Back, Forward, the Menu button and
   where you are.
-- **Four corners** (what the website starts with on a computer): Life top left, System top right, Play bottom left and
+- **Four corners** (what the website starts with on a computer): Life top left, System top right, Game bottom left and
   Society bottom right, each in its own colour. Beside Life stand the date and time (press them to
   open the Calendar on the day they show; with Settings > Basics > Time zone set to UTC, the
   clock writes UTC after the time), then Back and Forward. Each corner
-  opens a page of its own: Life opens your Profile, System opens Settings, Play opens Avatar and
+  opens a page of its own: Life opens your Profile, System opens Settings, Game opens Avatar and
   Society opens Humanity. The part's other pages are icons in a column along the side of the window,
   down from a top corner and up from a bottom one. Each icon has its name under it (in a
   small window the icons stand alone). Rest the pointer on one to read what it is for. If you would rather have only the
   icons, or only the names, choose so under **How buttons show**. Pages that belong together share one icon, and slanted tabs in the top bar,
   after Back and Forward, go between them (in a narrow window they are a row under the bar): for your
   notes press Planner, then Notes; for your wallet, Profile, then Wallet. On a window too low for all of a part's icons, the last one is **More**, which lists
-  every page of that part. Beside Play a door takes you straight
-  into the world, as the character you played last (on the website it opens the Download page).
+  every page of that part. Beside Game, the button with a door, **Continue** (**Start** the first time), takes you straight
+  into the world, as the character you played last. On the website the button there is **Download**, which opens the Download page.
   Beside Society, the chat button opens the chat in a box at the bottom right of whatever page you
   are on (Alt+C does the same), and a small dot on it means a conversation is unread. The **bell**, at
   the top right, is yellow while there are notices you have not opened, and black when
@@ -168,9 +170,11 @@ the end of the list that opens):
   of the bell and goes away by itself. Buttons light up with an outline under the pointer, and Tab
   goes from each corner along its column. The small yellow **WIP** band beside
   System is the unfinished-software warning: press it to read what that means. Beside it stand
-  how large everything is and the language in use (both below). System's column always ends in **More**: its list closes with **Help**
-  for the page you were on and
-  **How buttons show**, where you can choose another top bar. On a phone (the app or the website) the bar stays one row, but each part keeps its colour: the Menu opens on four big buttons, Life, System, Play and Society, placed as the corners stand on a computer, and each page shows its part's colour at the screen's edges.
+  how large everything is and the language in use (both below). System's column always ends in **More** and a **question mark**. More's list closes with **Help**
+  for the page you were on and **How buttons show**, where you can choose another top bar. The question mark shows the
+  name of every button on the screen at once; press anywhere and the names go away. The **?** key does the same.
+
+  On a phone (the app or the website) the bar stays one row, but each part keeps its colour: the Menu opens on four big buttons, Life, System, Game and Society, placed as the corners stand on a computer, and each page shows its part's colour at the screen's edges.
 
 **To make everything larger or smaller**, press the button that shows a number like **100%**. With the four
 corners it is beside the WIP band, top right; with the two rows it stands near the right end of the bar; on a
@@ -198,7 +202,7 @@ people who build HumanityOS, such as Dev and Testing, leave the menus. Bugs stay
 
 The game itself runs in the desktop app on a computer. Two things are yours to choose before anything else.
 
-**How you look.** Press **Play** (with the four corners it is at the bottom left) to open the Avatar page, press **Choose
+**How you look.** Press **Game** (with the four corners it is at the bottom left) to open the Avatar page, press **Choose
 who and where**, then **Edit look**. In your home, the mirror over the basin opens the same page: stand in that room and press E.
 
 - **Start from somebody** shows made-up people from all over the world. Click one to start from them, or up to four to mix
@@ -206,25 +210,52 @@ who and where**, then **Edit look**. In your home, the mirror over the basin ope
 - Below that you choose your skin, hair and eye colours, a female or male body, your height and build, your hairstyle, and
   how old your skin looks (**Skin's age**).
 - **Face and body details** has sliders for every part of the face and body, down to each muscle.
-- Your clothes are in the wardrobe in your home: stand near it and press E. It also has armor plates for the thin space
-  suit that everybody wears under their clothes. They change how you look, not how well you are protected.
+- Your clothes are in the wardrobe in your home: stand near it and press E, or open the **Wardrobe** tab of Edit look. It also has armor plates for the thin space
+  suit that everybody wears under their clothes. They change how you look, not how well you are protected. Under **Whole
+  sets**, **Sealed suit** puts on the suit's helmet, gloves and boots with one press, and takes off your top and trousers.
 
-**Which home is yours.** The Your home page starts with a map of the homes on the ship. Free homes are pale, taken ones
-amber, yours is pink. Click a free one, or find it without the map under **Find a home**, by its street and house number or
-from the list. Then press **Live here**. Everything in your home comes along.
+**Which home is yours.** The Home page starts with a map of the homes on the ship. Free homes are pale, taken ones
+amber, yours is pink. Click a free one, or find it without the map under **Find a home**, by its number, by its street and
+house number, or from the list. Then press **Live here**. Everything in your home comes along.
 
-- In a world of your own you can do this at once. On a server, its owner opens the homes first. Until then nobody can pick
-  one there, unless the owner holds one for them. Joining gives you no home: you come in as a guest, at the map in the first town's
-  square, and pick one yourself, there (look at a free home and hold the key shown) or on Your home. After that you can move once a minute.
+- In a world of your own you can do this at once. On a server, joining gives you no home: you come in as a guest and pick one
+  yourself, on the Home page or on the map in the first town's square. There, look at a free home and hold the key shown for three
+  seconds. After that you can move once a minute.
+- A server's owner opens the homes first. Until then everybody there is a guest, unless the owner holds a home for them.
+- Every home has a number on its ring, and 1 is the nearest to the first town hall. Type a number and the map shows that home. If it
+  is taken, the page offers the nearest free number. Some numbers are kept for a prize, and the map says so.
 - While the ship is still being built, a server's homes may be reset later, and the page says so above **Live here**. Then you
   pick a new one; what you built there and what you carry are kept for you.
 - When every home on a server is taken, the page offers you a bunk in the barracks, if the ship has one free, or a place on
   the list for the next ship.
-- The same map is on the website, on [its Your home page](https://united-humanity.us/your-home). You need no app for it, only
+- The same map is on the website, on [its Home page](https://united-humanity.us/your-home). You need no app for it, only
   the key that Chat makes in your browser.
 - The map never says who lives in a home.
+- **Who may come in** is under **Household** on the Home page: **Nobody**, as every home starts, **Friends** or **Everybody**.
+  Visitors look round; they take, move and build nothing. They see your real rooms, also while you are away, because the server
+  keeps a copy for them, without your name and without the rooms you keep closed. While only some people may come in, that copy
+  is sealed and the server cannot read it. It is deleted when you shut your home.
 - **Show your home**, under the map, puts a copy of your home where others can walk through it. The How-to page has the steps:
   "Show your home to others".
+
+### Your first minutes in a shared world
+
+Every server has a world that all its people share: one great ship, with streets, parks and town squares. To go in, press
+**Choose who and where** on the Avatar page, pick the server under **Where**, and press **Enter**.
+
+- **You may have to be verified first.** Our own server, and any new one, lets in only people who have its **verified**
+  badge. Until you have it, the game says whom to write to: say hello in any room of the chat, and where you found us.
+  Everybody can read what you write there. Meanwhile your own world is yours to play in, and the chat is open to you.
+- **Coming aboard.** You see the ship's name on a plain picture while the town round you is put up, for about 18 seconds at most.
+- **You arrive as a guest**, in the first town's square, at a glowing map of the whole ship laid in the ground. Every home is a
+  small light on it. Once you have a home there, you arrive at that home instead.
+- **Your first quest is Around the Ship.** A line on the ground leads you about: look how you are, say hello in the chat, eat a
+  free meal in the mall's food hall beside the square, find the town hall, ride the tram. The quests done at home wait until you
+  have one.
+- **Your name.** Only your friends see it over your head, until you choose otherwise in Settings > Safety, in the row **Your
+  name in the world**. To everybody else you are "Somebody".
+- **Somebody bothers you?** Face them and press E. The card that opens has **Block** and **Report**, and both work for a person whose
+  name you cannot see too.
 
 ### Finding a home by its address
 
@@ -242,6 +273,11 @@ bottom left of your screen. Number 3 is the first house on one side of Main Stre
 Main Street's other side. A small board beside each front walk shows the home's number on the ring, large, and
 its address under it. The easy way is to let the app lead you: on the Maps page, type
 "3 Street 16" in **Find aboard**, choose it, and press **Guide me**.
+
+**The coloured lines on the sidewalks** lead to five places without the map: a green vine to the nearest park, turquoise arrows to
+the town hall, pink rails to the tram, orange lightning to the reactors, and red little houses to your own home. Only you see
+the line to your home. They lie on the streets round each town centre, and wherever a way goes from there, and they glow after
+dark. With **Surface marks** in Settings > Graphics on Off, there are no lines.
 
 ## The icon beside the clock (computers)
 
@@ -281,11 +317,13 @@ differently, and what it costs on this computer: go into the world once first, s
 1. **Render scale**, under **Image**. Quality, Balanced and Performance draw the world smaller than your window and
    build it up to its size, which costs a little sharpness; the menus and the text stay sharp. It shows only while
    **Anti-aliasing** is on Temporal, as it is unless you changed it.
-2. **Room light shadows**, **Near shade**, **Surface relief**, **Water surface** and **Light in the air**, under
-   **Light and sky**: choose Simplified, or Off.
+2. **Room light shadows**, **Near shade**, **Surface relief**, **Surface reflections**, **Surface marks**, **Water surface**
+   and **Light in the air**, under **Light and sky**: choose Simplified or Low, or Off. **Leaves and grass in the light** and
+   **The ship's outside**, in the same part, have a Simplified level too.
 3. **Effects** (Light, if the game slows down near smoke, rain or fires) and **Townspeople** (fewer people on the town
    square), in the same part.
-4. On a planet: **Cloud quality** in the same part, and under **Detail distances by item type** how far off trees are
+4. On a planet: **Cloud quality** in the same part (Low is a flat painted cloud deck; from Medium on, the clouds are heaped and
+   you can fly up to them), and under **Detail distances by item type** how far off trees are
    drawn as 3D models, and how many at once.
 
 If the game keeps stopping, right-click its icon beside the clock and choose **Start with the simplest settings**: that
@@ -299,7 +337,9 @@ yourself stays as you set it, and is listed under the buttons. Press it again, a
 **Colour look** (Warm, Cool, Soft, Vivid or Old photograph) and **HDR display**, for a display with HDR turned on in
 Windows' display settings; the line under it says why when it is not in use. **Depth of field** and **Motion blur** are
 off until you turn them on; motion blur can make people feel ill. Under **Light and sky**, **The ship's roof by day**
-makes the glass over the ship's streets clear, a pale blue sky or milk glass.
+makes the glass over the ship's streets clear, a pale blue sky or milk glass. Under **Detail distances by item
+type**, **Glowing plants** says how strongly the grass beside the ship's streets, and the leaves and flowers near the town
+centres, shine after dark.
 
 ## If HumanityOS will not open after an update (computers)
 
@@ -385,7 +425,9 @@ Then please tell us which version it was, on the Bugs page, so that it can be he
   page too, and **P** opens a camera to photograph the world with. Your pictures go to a HumanityOS folder in your
   Pictures. Change any key in Settings > Controls.
 - **If moving or flashing pictures trouble you,** turn on **Reduce motion** in Settings > Basics: your view stays
-  steady as you walk, hot air and blasts no longer bend the picture, and lightning is a slow glow. With it on or off,
+  steady as you walk, hot air and blasts no longer bend the picture, and lightning is a slow glow. **Soften
+  flashes**, in the same place in the desktop app, lets bright flashes come up slowly, such as the burst of light when you wake
+  after dying; Reduce motion does that too. With them on or off,
   the game's own effects never flash more than three times in a second, and a film that flashes quickly gets darker
   for a moment; on the website, up to three flashes can come through first. Stripes and patterns in a film can cause
   seizures too, and the app does not stop those.

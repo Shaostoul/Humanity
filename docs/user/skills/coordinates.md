@@ -334,7 +334,7 @@ the lines are marked before you start (PHMSA).
 The game uses real latitude and longitude in a few places you can see,
 and in more that you cannot.
 
-- **Your home has no coordinate.** On the Your home page, under Your
+- **Your home has no coordinate.** On the Home page, under Your
   things, Home storage's Home card names the place you chose on How-to or
   Laws, and no place until you choose one. It never shows a coordinate:
   by the table above, four decimal places name one house, and a guide

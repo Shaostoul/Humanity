@@ -1,0 +1,20 @@
+{
+  "words": {
+    "name/Build First Habitat": "Construire un premier habitat",
+    "description/Welcome! Start by building your first living space to establish a basic habitat for survival.": "Bienvenue ! Commencez par construire votre premier lieu de vie : un habitat simple, pour survivre.",
+    "description/Lay a wood foundation for the floor": "Posez une fondation en bois pour le sol",
+    "description/Raise a wood wall": "Montez un mur en bois",
+    "description/Build a wall with a door in it for an entrance": "Construisez un mur avec une porte, pour l’entrée",
+    "description/Build a wall with a window in it": "Construisez un mur avec une fenêtre",
+    "name/Start Farming": "Commencer à cultiver",
+    "description/Establish a sustainable food source by learning the basics of farming and growing your first crops.": "Donnez-vous une source de nourriture qui dure : apprenez les bases de la culture et faites pousser vos premières récoltes.",
+    "description/Gather bags of soil for planting beds (3)": "Rassemblez des sacs de terre pour les bacs de culture (3)",
+    "description/Grow and harvest your first potatoes (3)": "Faites pousser et récoltez vos premières pommes de terre (3)",
+    "description/Stock 6 potatoes in your inventory": "Ayez 6 pommes de terre dans votre inventaire",
+    "name/Power Systems": "Systèmes électriques",
+    "description/Learn to generate and distribute power throughout your habitat using basic electrical systems.": "Apprenez à produire de l’électricité et à la distribuer dans tout votre habitat, avec une installation électrique simple.",
+    "description/Build a solar panel": "Construisez un panneau solaire",
+    "description/Draw copper wire to connect systems (10 spools)": "Étirez du fil de cuivre pour relier les systèmes (10 bobines)",
+    "description/Assemble a battery pack for energy storage": "Assemblez une batterie externe pour stocker l’énergie"
+  }
+}

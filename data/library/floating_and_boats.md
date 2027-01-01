@@ -578,7 +578,7 @@ buoyancy and no boating.
   so in Normal, where the game starts, the sea is out of reach. The
   Cheats page's Travel and "Land on the surface" buttons (they work in the
   Dev play mode, with "Cheats on" ticked) both leave fly mode on, and the line under the compass says so ("FLY x1 -
-  gravity on [F9 to hover]"). Until you press F9 twice, or untick Fly
+  gravity on [F9 to walk]"). Until you press F9, or untick Fly
   mode on the Cheats page, you swim at 5 metres a second.
   Nothing about your own density,
   clothing or a life jacket changes how you float. The game's code calls
