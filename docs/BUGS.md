@@ -13610,8 +13610,10 @@ a neckline, its own shade on and off.png`: gone with the showcase's `skin_light`
    from under it. (Found in a model of one collar; not what the second picture shows.)
 
 **Fix:** where the told shade ends, both answers are worked out in full and mixed, for the ship's light and for lamps
-(`assets/shaders/pbr/80-fragment-shared.wgsl`, `face_part`); and a corner with cloth less than a centimetre over it is told what the corners beside it
-in the open see (`beside_the_cloth`). Tests: `a_chest_below_a_jaw_is_shaded_evenly_where_the_told_shade_ends`, `skin_is_lit_up_to_the_cloth_over_it`.
+(`assets/shaders/pbr/80-fragment-shared.wgsl`, `face_part`). That left soft pale patches on the chest and dark teeth beside a hem (People and clothes, the same day).
+So the told shade now ends on the neck, where it is dark either way, and the chest lies in the picture's alone (`ALL_M`, `NONE_M`); and cloth within a centimetre and a
+half of a corner is left to the screen's own shade (`CLOTH_M`).
+Tests: `a_chest_below_a_jaw_is_shaded_evenly_where_the_told_shade_ends`, `skin_is_lit_up_to_the_cloth_over_it`. Not seen in the game yet.
 
 ## BUG-900: Two of the town's people stood in one spot at the top of the station's stair (fixed 2026-12-31)
 
