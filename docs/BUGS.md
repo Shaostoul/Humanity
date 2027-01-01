@@ -13618,9 +13618,9 @@ And one rule left them out behind the ring's deck alone, which since the ship's 
 **Fix:** the map and the sunlight among the clouds are drawn only where something can read them (`cloud_shade::read_from`); a planet's clouds and air only while
 some of it can show in the picture (`engine/planet_seen.rs`). The picture is the same dot for dot. When a planet comes back into sight its clouds begin
 anew and do not show the last ones kept, which they could after the deck had hidden them. `{"behind_deck":"1"}` works a planet out always, as before. While a camera's
-screen or the map shows the ship's surroundings nothing is left out: both draw the same lists from elsewhere, and the map's Earth could stand without clouds or
-air while your own eye was behind the deck. In the halls under the deck none of it is worked out. Tests, seen
-red: `cloud_shade_is_drawn_only_where_it_can_be_read`, `planet_seen_is_left_out_only_while_no_dot_shows_it`.
+screen or the map shows the ship's surroundings everything is made ready and only your own picture goes without: both draw the same lists from elsewhere, and
+the map's Earth could stand without clouds or air while your own eye was behind the deck. In the halls under the deck none of it is worked out. Tests, seen
+red: `cloud_shade_is_drawn_only_where_it_can_be_read`, `planet_seen_is_left_out_only_while_no_dot_shows_it`; `planet_seen_from_the_map_alone_is_not_in_your_picture`.
 
 ## BUG-NEW-10: a black line along people's jaws, like a beard's shadow (FIXED 2027-01-01)
 
