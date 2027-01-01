@@ -26,8 +26,24 @@ test("the committed MakeHuman bodies match the converter", () => {
 test("without the sources the committed bodies still match the hashes SOURCE.md records", () => {
   const r = spawnSync(process.execPath, [SCRIPT, "--check", "--src", path.join(ROOT, "no-such-folder")], { encoding: "utf8" });
   assert.strictEqual(r.status, 0, `${r.stdout}\n${r.stderr}`);
-  // The two bodies' glTF and .bin, their base files and the shared base file (the look, 2026-11-09).
-  assert.match(r.stdout, /checked the 7 committed files against SOURCE\.md's hashes only/);
+  // The two bodies' glTF and .bin, their base files and the shared base file (the look, 2026-11-09), and the figure's two movements.
+  assert.match(r.stdout, /checked the 9 committed files against SOURCE\.md's hashes only/);
+});
+
+// The lists a figure is kept as (scripts/body/moves.js, 2027-01-01): every one covers every base point and reads back as written. Seen red
+// with the reader's unit ten times too large: "blender female: a point goes 0.2634 m".
+test("every figure's movements cover every point and read back as they were written", () => {
+  const moves = require("../body/moves.js");
+  assert.ok(moves.names().includes("mhr") && moves.names().includes("blender"), "the figure people have, and the next candidate");
+  for (const name of moves.names()) for (const [gender, m] of Object.entries(moves.read(name))) {
+    assert.strictEqual(m.length, 19158 * 3, `${name} ${gender}`);
+    const most = m.reduce((a, x) => Math.max(a, Math.abs(x)), 0);
+    assert.ok(most > 0.005 && most < 0.12, `${name} ${gender}: a point goes ${most} m`);
+    assert.deepStrictEqual(moves.decode(moves.encode(m)), m);
+  }
+  const far = new Float64Array(3);
+  far[1] = 0.5;
+  assert.throws(() => moves.encode(far), /more than a body's movement file holds/);
 });
 
 test("weights are four unorm16 shares summing to exactly 65535", () => {

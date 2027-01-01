@@ -1266,11 +1266,16 @@ fn draw_body_shape(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
     }
     ui.add_space(theme.spacing_xs);
-    if ui.button(t("characters.shape_reset")).hint("characters.shape_reset_hint").clicked() {
-        state.player.appearance.shape.clear();
-        state.player.appearance.height_scale = 1.0;
-        state.player.appearance_dirty = true;
-    }
+    ui.horizontal_wrapped(|ui| {
+        if ui.button(t("characters.shape_reset")).hint("characters.shape_reset_hint").clicked() {
+            state.player.appearance.shape.clear();
+            state.player.appearance.height_scale = 1.0;
+            state.player.appearance_dirty = true;
+        }
+        if ui.button(t("characters.turn_round")).hint("characters.turn_round_hint").clicked() {
+            state.build.showroom_turned = Some(std::time::Instant::now());
+        }
+    });
 }
 
 /// The id a look uses for "wears none" (a data id, not words).
@@ -1344,6 +1349,19 @@ fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         Some(b) if !b.is_empty() => b.clone(),
         _ => return,
     };
+    // Some are for adults' bodies only: a look that is younger does not have them.
+    let app = &state.player.appearance;
+    let grown_up = humanity_core::player_look::grown_up(&app.body_type, &app.skin_age, app.height_scale, &app.detail);
+    let adults_only = &state.player.characters.adults_only;
+    let blocks: Vec<_> = blocks
+        .into_iter()
+        .map(|mut b| {
+            b.sliders.retain(|s| grown_up || !adults_only.contains(&s.id));
+            b
+        })
+        .filter(|b| !b.sliders.is_empty())
+        .collect();
+    state.player.characters.sizes_shown = true;
     ui.add_space(theme.spacing_sm);
     rows::section(ui, theme, t("characters.detail"));
     widgets::glossary_words(ui, theme, t_marked("characters.detail_note"), theme.font_size_small, theme.text_muted());
@@ -1428,10 +1446,29 @@ fn draw_detail_slider(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, s:
     let range = if s.single { 0.0..=1.0 } else { -1.0..=1.0 };
     let mut v = state.player.appearance.detail.get(&ids[0]).copied().unwrap_or(0.0);
     let end = |id: &str| t_dyn(&format!("characters.detail_end_{id}"));
-    let changed = rows::slider(ui, theme, name, hint_key, (end(&s.low), end(&s.high)), &mut v, range, (0.0, 0.01, ""));
+    // What a tape measure reads there, if it is a size: to be typed as one too.
+    let (changed, typed) = match size_of(&state.player.characters, &s.id) {
+        Some((shown, hint)) => rows::sized(ui, theme, name, hint_key, (end(&s.low), end(&s.high)), &mut v, range, (&shown, &hint)),
+        None => (rows::slider(ui, theme, name, hint_key, (end(&s.low), end(&s.high)), &mut v, range, (0.0, 0.01, "")), None),
+    };
     if changed {
         set_detail(state, ids, v);
     }
+    if let Some(text) = typed {
+        state.player.characters.size_asked = Some((s.id.clone(), text));
+    }
+}
+
+/// What a slider reads as a size, and the words that say it in full: the chest's in letters ("34D"), the rest in centimetres ("67 cm").
+fn size_of(c: &crate::gui::characters::CharactersGui, slider: &str) -> Option<(String, String)> {
+    let both = |m: f32| (format!("{:.0}", m * 100.0), format!("{:.1}", m / 0.0254));
+    if c.my_cups.0 == slider {
+        let (first, rest) = c.my_cups.1.split_first()?;
+        let other = rest.first().unwrap_or(first);
+        return Some((first.clone(), tf("characters.cup_hint", &[("size", first), ("other", other)])));
+    }
+    let (cm, inches) = both(*c.my_sizes.get(slider)?);
+    Some((format!("{cm} cm"), tf("characters.size_hint", &[("cm", &cm), ("in", &inches)])))
 }
 
 /// One slider from its low end to its high end, the body as made in the middle: its name, then the

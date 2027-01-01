@@ -73,6 +73,22 @@ pub(super) fn row(ui: &mut Ui, theme: &Theme, name: &str, hint_key: &str, ends: 
     changed
 }
 
+/// A row for a slider that a tape measure has a size for, `size` being what it reads and its number's hint. What was typed there is the
+/// second of the pair.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn sized(ui: &mut Ui, theme: &Theme, name: &str, hint_key: &str, ends: (&str, &str), v: &mut f32, range: RangeInclusive<f32>, size: (&str, &str)) -> (bool, Option<String>) {
+    let mut typed_there = None;
+    let changed = row(ui, theme, name, hint_key, ends, |ui, piece| match piece {
+        Piece::Number => {
+            let (changed, text) = typed::size(ui, v, range.clone(), size.0, size.1);
+            typed_there = text;
+            changed
+        }
+        Piece::Track => widgets::slider(ui, theme, egui::Slider::new(&mut *v, range.clone()).show_value(false)).hint_dyn(hint_key).changed(),
+    });
+    (changed, typed_there)
+}
+
 /// A row for a plain value: `middle` is what its number reads as 0, `per` how much one of the number is worth.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn slider(ui: &mut Ui, theme: &Theme, name: &str, hint_key: &str, ends: (&str, &str), v: &mut f32, range: RangeInclusive<f32>, number: (f32, f32, &str)) -> bool {

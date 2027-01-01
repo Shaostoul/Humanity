@@ -23,4 +23,6 @@
     // the nearest. The right mouse button, dragged up and down, looks higher or lower from there.
     looks_at_far: 0.52,
     looks_at_near: 0.93,
+    // "Turn round", to see hair and loose clothes swing: how long the figure takes for one whole turn, seconds.
+    turns_s: 3.0,
 )
