@@ -13564,6 +13564,13 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
 
+## BUG-NEW-24: by night aboard, smoke on a street was black under its lamps (FIXED 2027-01-01, found 2027-01-01)
+
+**Seen:** the smoke round a ghost was nearly black at night on both rings, and only its stars showed. **Cause, by reading:** smoke, steam and dust are told the light of
+the lamps in the list and of the sky. A ring's 55,000 street lamps stand in no list; the main shader reckons them from their pattern. So on a street by night
+smoke had the dark sky's light alone. **Fix:** particles, strips of smoke and smoke with a body are told the street lamps' light where they are
+(`src/renderer/street_light.rs`, which the eye already asks). Test: `smoke_under_a_street_lamp_has_its_light`. Not seen in the game yet.
+
 ## BUG-NEW-23: after a jump of the clock a glass hall stood bright green in the night (FIXED 2027-01-01, found 2027-01-01)
 
 **Seen:** before the glass hall at the square's station, at the ship's midnight, after the clock had jumped there from noon: the whole hall glowed bright green at
