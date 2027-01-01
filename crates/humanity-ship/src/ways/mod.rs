@@ -9,6 +9,7 @@
 pub mod check;
 pub mod kinds;
 pub mod lay;
+pub mod lowest;
 pub mod meets;
 
 use std::path::Path;

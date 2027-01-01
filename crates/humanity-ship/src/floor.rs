@@ -173,6 +173,13 @@ impl Floor {
         (n.rem_euclid(self.per()) == 0).then(|| n.div_euclid(self.per()).rem_euclid(self.blocks) as u64)
     }
 
+    /// The column of the cell that plate `n` is under, counted round from Main Street as the grid does (`plate_of`'s way back); None
+    /// under a cross path.
+    pub fn cell_col(&self, n: i64) -> Option<u64> {
+        let (block, k) = (n.div_euclid(self.per()).rem_euclid(self.blocks), n.rem_euclid(self.per()));
+        (k > 0).then(|| (block * self.plane.per + k - 1) as u64)
+    }
+
     /// The same plate as `n`, counted the way round that is nearest to the first.
     pub fn nearest(&self, n: i64) -> i64 {
         let half = self.plates() / 2;

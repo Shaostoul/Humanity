@@ -932,6 +932,9 @@ pub struct ShipStructure {
     /// plan each time; None for a ship made by hand, whose metres are its own).
     #[serde(skip)]
     pub floor: Option<crate::floor::Floor>,
+    /// The floor under the halls and the homes' pods (ways/lowest.rs), which the plan makes too: never saved, never in the hash.
+    #[serde(skip)]
+    pub lowest: Option<std::sync::Arc<crate::ways::lowest::Lowest>>,
 }
 
 /// The neighbours' plots this game may walk into (ship homes 5b): those it holds a household

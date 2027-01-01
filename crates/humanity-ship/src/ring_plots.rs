@@ -62,6 +62,7 @@ use crate::ship_gen::sizing::RingGrid;
 use crate::ship_gen::{self, CellKind, GenData, GenRules, ShipPlan};
 use crate::ship_structure::{HomeDesign, Plot, PlotDoor, ShipCorridor, ShipStructure, ShipZone};
 use crate::tram::{TramLine, TramStop};
+use crate::ways::lowest::Lowest;
 use crate::ways::{Ways, TRAM};
 
 /// The home pod's file (`HomePod`), relative to the data dir.
@@ -398,6 +399,13 @@ pub fn of_plan(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &Sha
             map.hall_m = (z + map.cross_m / 2.0, x - f64::from(corner) + map.row_x(row));
         }
     }
+    // What lies under it all: every cell the map has as a home has a pod down there.
+    let home = |map: &RingMap, row: u64, col: u64| map.kinds.as_bytes().get((row * map.cols + col) as usize).is_some_and(|k| b"htxgn".contains(k));
+    let lowest = ship.floor.zip(ship.rings.first()).and_then(|(floor, map)| Lowest::new(ring, rules, floor, pod, |row, col| home(map, row, col)));
+    ship.lowest = lowest.map(|mut l| {
+        l.open_for(&ship.zones);
+        std::sync::Arc::new(l)
+    });
     Ok(ship)
 }
 
