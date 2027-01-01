@@ -536,6 +536,8 @@ mod tests {
     use super::*;
     use humanity_ship::home_cells::plain_address;
 
+    mod visitors;
+
     #[test]
     fn a_feature_the_settings_do_not_name_is_on_but_for_payments() {
         // No config file at all.
@@ -1348,8 +1350,13 @@ mod tests {
 
     /// The rule for who may enter the shared world, as an owner sets it in Server Settings.
     fn verified_only(state: &crate::relay::relay::RelayState, on: bool) {
+        open_to(state, if on { "verified" } else { "everybody" });
+    }
+
+    /// Who may enter the shared world, as the owner sets it (world_line.rs `Who`).
+    fn open_to(state: &crate::relay::relay::RelayState, who: &str) {
         use crate::relay::owner_rules::OwnerRules;
-        let rule = [("verified_only".to_string(), serde_json::json!(on))].into_iter().collect();
+        let rule = [("who".to_string(), serde_json::json!(who))].into_iter().collect();
         state.line().rules = crate::relay::world_line::Rules::change(&state.db, &rule).unwrap();
     }
 
@@ -1368,7 +1375,7 @@ mod tests {
     #[test]
     fn a_new_servers_shared_world_is_for_verified_people() {
         use crate::relay::owner_rules::OwnerRules;
-        assert!(crate::relay::world_line::Rules::from_file().verified_only);
+        assert_eq!(crate::relay::world_line::Rules::from_file().who, crate::relay::world_line::Who::Verified);
     }
 
     /// ONLY VERIFIED PEOPLE COME IN: whoever sends the join straight away is refused all the same, is told whom to write to, and is
@@ -1399,7 +1406,7 @@ mod tests {
 
         // A restart reads the rule and the badges from the database again.
         let after = crate::relay::world_line::WorldLine::load(&state.db, std::time::Instant::now());
-        assert!(after.rules.verified_only);
+        assert_eq!(after.rules.who, crate::relay::world_line::Who::Verified);
         *state.line() = after;
         let mia = people.iter_mut().find(|(_, _, name)| *name == "Mia").unwrap();
         assert_eq!(enters(&mut mia.0, "Mia").await, Err("Olive".to_string()), "after a restart");

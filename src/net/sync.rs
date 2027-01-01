@@ -1145,6 +1145,15 @@ impl System for NetSyncSystem {
                     }
                 }
 
+                NetMessage::PlayerVisitor { player_id, visitor } => {
+                    for r in world.query_mut::<&mut RemotePlayer>() {
+                        if r.player_id == player_id {
+                            r.person.visitor = visitor;
+                            break;
+                        }
+                    }
+                }
+
                 NetMessage::PlayerJoined { player_id, person, is, position, look, woke } => {
                     // Never spawn a remote avatar for ourselves (the relay echoes our join).
                     if self.local_player_id == Some(player_id) {
@@ -1555,7 +1564,7 @@ pub(crate) mod tests {
     use humanity_core::ecs::systems::System;
 
     fn ada() -> Person {
-        Person { who: "a5".into(), name: Some("Ada".into()), key: None }
+        Person { who: "a5".into(), name: Some("Ada".into()), ..Default::default() }
     }
 
     /// WHO SOMEBODY IS IS WHAT THE SERVER SAID LAST. A move of theirs may come before their entry (the co-presence proof of v0.796):
@@ -1585,7 +1594,7 @@ pub(crate) mod tests {
         sys.tick(&mut world, 0.016, &data);
         let people = |w: &mut hecs::World| -> Vec<(u32, Person, String)> { w.query_mut::<(&RemotePlayer, &Name)>().into_iter().map(|(r, n)| (r.player_id, r.person.clone(), n.0.clone())).collect() };
         assert_eq!(people(&mut world), [(42, Person::default(), "Somebody".to_string())], "drawn, and nobody we know");
-        let pilot = Person { who: "c0de".into(), name: Some("Test Pilot A".into()), key: Some("pilot-a-key".into()) };
+        let pilot = Person { who: "c0de".into(), name: Some("Test Pilot A".into()), key: Some("pilot-a-key".into()), ..Default::default() };
 
         let look = humanity_core::player_look::PlayerLook { skin: [0.7, 0.5, 0.4], hair: [0.1, 0.1, 0.1], height: 1.05, body: String::new(), shape: Default::default(), ..Default::default() };
         sys.queue_messages(vec![NetMessage::PlayerJoined {

@@ -46,6 +46,11 @@ pub enum NetMessage {
         #[serde(skip)]
         look: Option<humanity_core::player_look::PlayerLook>,
     },
+    /// Somebody we see is a visitor from now on, or is one no more (`game_visitor`, the relay's visitors.rs).
+    PlayerVisitor {
+        player_id: u32,
+        visitor: bool,
+    },
 
     // ── State sync ──
     /// Position/rotation update for a player (sent frequently).

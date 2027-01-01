@@ -11,7 +11,7 @@
 
   const KEPT = 'humanity_world_line';
 
-  /** What the server says of a place: { kind: 'line' | 'next' | 'turn' | 'in' | 'full' | 'closed' | 'verified' | 'let_in', ... }, or null for words this page
+  /** What the server says of a place: { kind: 'line' | 'next' | 'turn' | 'in' | 'full' | 'closed' | 'shut' | 'sent_out' | 'verified' | 'let_in', ... }, or null for words this page
    *  does not know. */
   function read(v) {
     if (!v) return null;
@@ -19,7 +19,10 @@
     if (v.full === true) return { kind: 'full' };
     if (v.closed === true) return { kind: 'closed', until: String(v.until || '') };
     if (v.verified_only === true) return { kind: 'verified', owner: String(v.owner || ''), asked: v.asked === true, days: Number(v.days) || 0 };
-    if (v.let_in === true) return { kind: 'let_in' };
+    if (v.shut === true) return { kind: 'shut' };
+    if (v.sent_out === true) return { kind: 'sent_out', minutes: Number(v.minutes) || 0 };
+    // (Or as a visitor, for somebody who asked while only verified people could.)
+    if (v.let_in === true || v.visitor === true) return { kind: 'let_in' };
     if (v.next === true) return { kind: 'next', seconds: Number(v.seconds) || 0, again: Math.max(Number(v.again_s) || 0, 5) };
     if (v.turn === true) return { kind: 'turn', seconds: Number(v.seconds) || 0, again: Math.min(Number(v.seconds) || 0, 10) + 1 };
     if (!Number.isInteger(v.place) || !Number.isInteger(v.of)) return null;
@@ -135,9 +138,9 @@
       const was = now && now.kind;
       now = read(v);
       if (v && v.ticket) keep(v.ticket);
-      if (!now || now.kind === 'full' || now.kind === 'closed') {
+      if (!now || ['full', 'closed', 'shut', 'sent_out'].includes(now.kind)) {
         keep('');
-        said = !now ? '' : now.kind === 'full' ? t('line.out_full') : t('line.out_closed', { date: dateWords(i18n, now.until) });
+        said = !now ? '' : now.kind === 'full' ? t('line.out_full') : now.kind === 'shut' ? t('line.out_shut') : now.kind === 'sent_out' ? t('line.out_sent_out', { minutes: now.minutes }) : t('line.out_closed', { date: dateWords(i18n, now.until) });
         now = null;
       } else if (now.kind === 'verified' || now.kind === 'let_in') {
         keep('');

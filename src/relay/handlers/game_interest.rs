@@ -95,7 +95,7 @@ impl GameEntity {
     /// What the crowd's beats read of this one. Of a player, more than everybody is told: names_shown.rs `person_seen` says
     /// what of it a viewer is.
     fn card(&self) -> Arc<Card> {
-        let of_player = || ["name", "is", "appearance"].iter().filter_map(|k| Some((k.to_string(), self.components.get(*k)?.clone()))).collect();
+        let of_player = || ["name", "is", "visitor", "appearance"].iter().filter_map(|k| Some((k.to_string(), self.components.get(*k)?.clone()))).collect();
         let components = if self.entity_type == "player" { serde_json::Value::Object(of_player()) } else { anybody_told(self) };
         Arc::new(Card { kind: self.entity_type.clone(), components })
     }

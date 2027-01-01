@@ -3518,7 +3518,7 @@ impl Storage {
         // And everybody may enter the shared world, as on a server somebody hosts for friends: a test's people have fresh keys.
         // The lock's own tests (features.rs) set data/server/world_line.ron's rule back.
         if self.get_state("world_line").expect("the test db reads").is_none() {
-            self.set_state("world_line", r#"{"verified_only":false}"#).expect("the test db writes");
+            self.set_state("world_line", r#"{"who":"everybody"}"#).expect("the test db writes");
         }
         self
     }

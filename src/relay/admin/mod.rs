@@ -54,6 +54,7 @@ pub mod operator;
 pub mod registration;
 pub mod servers;
 pub mod traffic;
+pub mod visitors;
 pub mod world;
 pub mod world_line;
 #[cfg(test)]
@@ -409,6 +410,9 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("log.recent", |s, c, i| boxed(log_recent(s, c, i))),
     ("servers.list", |s, c, i| boxed(servers::list(s, c, i))),
     ("traffic.status", |s, c, i| boxed(traffic::status(s, c, i))),
+    ("visitors.mute", |s, c, i| boxed(visitors::mute(s, c, i))),
+    ("visitors.send_out", |s, c, i| boxed(visitors::send_out(s, c, i))),
+    ("visitors.keep_out", |s, c, i| boxed(visitors::keep_out(s, c, i))),
     ("traffic.set", |s, c, i| boxed(traffic::set(s, c, i))),
     ("members.kick", |s, c, i| boxed(members::moderate(s, c, i, "/kick"))),
     ("members.mute", |s, c, i| boxed(members::moderate(s, c, i, "/mute"))),

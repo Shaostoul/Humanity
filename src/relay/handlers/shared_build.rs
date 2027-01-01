@@ -950,6 +950,13 @@ pub async fn handle(state: &Arc<RelayState>, key: &str, kind: &str, raw: &serde_
     }
 }
 
+/// Refuse a build or a take-down before it is looked at, because of who sends it (visitors.rs).
+pub(crate) fn refuse_all(state: &RelayState, key: &str, kind: &str, raw: &serde_json::Value, why: Why) {
+    let action = if kind == shared::msg::BUILD { Action::Build } else { Action::Unbuild };
+    let piece = raw["blueprint_id"].as_str().filter(|id| id.len() <= shared::MAX_BLUEPRINT_ID_LEN).map_or_else(|| "piece".to_string(), clean);
+    refuse(state, key, action, req_id_of(raw), "", &Refused::of(&piece, Refusal::not_allowed(why)));
+}
+
 /// The `req_id` a request carries, when it can be read (a refusal echoes it).
 fn req_id_of(raw: &serde_json::Value) -> Option<u32> {
     raw.get("req_id").and_then(|v| v.as_u64()).and_then(|n| u32::try_from(n).ok())

@@ -784,13 +784,40 @@ the size of the files after compression. A thousand visitors who open both are a
 ## 15. The line for the shared world (planned 2026-12-23, built in rungs)
 
 **Who may enter it at all (2026-12-28).** The operator: "Only verified users get in. That's the hardlock. No spam accounts get into the
-MMO." `verified_only` in data/server/world_line.ron, on as shipped; Server Settings > Waiting line turns it off
-for a server hosted for friends. The rule is the one of a chat channel for verified people (`ReadLevel::Verified` on
+MMO." `who` in data/server/world_line.ron, `verified` as shipped; Server Settings > Waiting line changes it. Four positions: `verified` (people
+the owner checked), `visitors` (everybody, and whoever is not verified as a visitor, below), `everybody` (as people who live here: a server
+hosted for friends) and `nobody` (closed for now: staff alone). `GET /api/server-info` says which one holds as `world_for`, so a page can tell
+people before they fetch the app. The rule for verified people is the one of a chat channel for verified people (`ReadLevel::Verified` on
 `chat_access::rank_of`), so moderators, admins and the owner may enter too. The server asks it (`world_line::locked_out`) before a
 place in line is given (`POST /api/world-line`), at every `game_join` before anything of the world is touched, for every other
 `game_*` message of somebody who is not in the world (all but the few that only read or leave, `OUTSIDE_TOO`), and every ten seconds of
 everybody inside: whoever lost the badge leaves. Whoever stands in line without the badge when the world is locked hears it the next time
 their app asks for their place. Playing in one's own world, the chat and the website stay open.
+
+**Visitors (2027-01-01).** The operator: "What if we allow unverified people in? No one can claim a home at the moment but, they can all get in to
+test server load. They still have to load the app onto their device and launch the game. That's a significant step." Switched on by nobody but
+the owner. What a visitor is, all of it in `src/relay/visitors.rs`:
+
+- **One list says what they may do** (`MAY`): come and go, walk, look about, change their look, ride, and ask what only reads. Every other
+  message about the world is refused before its handler runs, so a new kind is not for visitors until it is named there, and a test reads the
+  kinds from relay.rs itself (`features/tests/visitors.rs`). So no home, no bunk, no moving house, no building, nothing put down, picked up, held out
+  or given to the ship, no meal from its stores, nobody let in, shown out or knocked for, no work at the ship's machines and guns, no blow at
+  another person. (Against an attack on the ship they may defend themselves.) Each refusal is the one their game
+  knows, so a wall or a rope comes back to the backpack. A home stays shut to them as to anybody it is not open to.
+- **Nothing they bring can be a link or a picture.** The shared world carries neither, and no written words: their name is the one this server
+  knows them by, never one their game sent, and none with a dot, a colon or a slash in it.
+- **Everybody who sees them sees that they are one** (`visitor` beside their look, for somebody who hides their name too), and can switch
+  visitors off for themselves: Settings > Safety, "See and hear visitors". That is the app's alone; they are not told.
+- **They keep nobody out who lives here.** Together they hold at most `visitors_share_percent` of the places (80); whoever is verified stands before
+  all of them in line; and while only visitors wait for a visitor's place, only a visitor who does nothing is asked to make room. The limits for each
+  address and each key (sections 3 and 15) are the same for everybody.
+- **A moderator has three buttons on their card** (Use in front of them, then the button): mute, send out (out now, back after `sent_out_minutes`, 60,
+  kept in memory alone), keep out (a game ban, which an admin lifts). Actions `visitors.mute`, `.send_out` and `.keep_out`; none works on somebody
+  who is verified.
+- **Verified meanwhile, they live here from then on**, where they stand, within ten seconds, and whoever sees them hears of it. They ask for it on
+  the Game page, with the same form as below.
+
+There is no talking to those nearby in the world yet, so a visitor talks in the chat, where the rules are each channel's own.
 
 **Ask to be let in (2026-12-31).** The operator: "People can bother me directly to get verified. I mostly just want to know where they came
 from, like X, reddit, youtube, pumpfun, wherever it is they had an account." The answer is `game_line {verified_only, owner, asked, days}`: on

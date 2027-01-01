@@ -83,7 +83,7 @@ the name in lower case (`pages/how_to.rs`). The scroll draws each section with t
 | Gameplay | `draw_gameplay_content` (3265) | Survival tuning and which home design loads (born from "disable the wolves... extend the dehydration time") |
 | Controls | `draw_controls_content` (3444) | The key bindings, the key file and the reserved keys (`settings_controls.rs`) |
 | Privacy | `draw_privacy_content` (3498), mostly `pages/privacy.rs` | Privacy levels, presence, Files in messages (`files/in_messages.rs`), Calls and voice rooms (`settings/calls.rs`) |
-| Safety | `pages/safety.rs` `draw_safety_content` | Warnings on messages, the protected setup |
+| Safety | `pages/safety.rs` `draw_safety_content` | Warnings on messages, visitors in the shared world, the protected setup |
 | Media | `draw_media_content` (3551) | The ffmpeg path (auto-detected unless set), for videos the app converts |
 | AI | `settings/ai.rs` | "No AI is installed", what this computer can run, what each AI choice will need |
 | Data | `draw_data_content` (3904) | Storage (portable or per-user, `storage_switch.rs`), Synced folders, the data folder after an update (`data_folder.rs`), map packs, save snapshots, Kept files, Send my log |

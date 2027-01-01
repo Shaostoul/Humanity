@@ -150,6 +150,7 @@ pub(crate) fn refused_words(why: HomeRefusal, wait_s: Option<u32>) -> String {
         HomeRefusal::BunkFree => "where_you_live.refused_bunk_free",
         HomeRefusal::NoBunk => "where_you_live.refused_no_bunk",
         HomeRefusal::NotOpen => "where_you_live.refused_not_open",
+        HomeRefusal::Visitor => "where_you_live.refused_visitor",
     })
     .to_string()
 }

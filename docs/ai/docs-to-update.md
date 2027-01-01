@@ -33,6 +33,13 @@ make sure you inform the duet to update docs as you develop them."
 - Server Settings has a new topic for the operator of such a server, "All our servers", in the app and on the website.
 - Docs: `docs/admin/` on Server Settings (one more topic). The commands themselves are in `docs/ai/release.md`, already true.
 
+### 2027-01-01, visitors in the shared world (branch claude/visitors)
+- The owner of a server chooses who may enter the shared world: verified people only (as it stays until they change it), visitors too, everybody, or nobody.
+- A visitor walks, looks round and rides. They can't have a home, build, or put down or take things. "Visitor" stands under their name, and they ask to be verified on
+  the Game page while they are inside.
+- Settings, Safety has a new switch, "See and hear visitors". Moderators find Mute, Send out and Keep out on a visitor's card in the world.
+- Docs: `docs/user/` on the shared world and on Safety, `docs/admin/` on Server Settings, Waiting line, and on moderating.
+
 ### 2027-01-01, a newcomer's first hour (branch claude/newcomer-waits)
 - A message written too soon after joining, or right after another, is no longer "Not sent": under it stands "Sends by itself in 42 s", and it goes then.
 - Who stands in line for the shared world on the website keeps the place for an hour while the app downloads. Nobody has to be there within two minutes any more.

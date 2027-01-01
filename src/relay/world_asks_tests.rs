@@ -18,7 +18,7 @@ fn locked(tag: &str) -> (Arc<RelayState>, String) {
 }
 
 fn lock(state: &RelayState, on: bool) {
-    let rule = [("verified_only".to_string(), json!(on))].into_iter().collect();
+    let rule = [("who".to_string(), json!(if on { "verified" } else { "everybody" }))].into_iter().collect();
     state.line().rules = world_line::Rules::change(&state.db, &rule).unwrap();
 }
 
@@ -114,7 +114,7 @@ async fn whoever_gets_the_badge_any_way_is_told() {
     assert_eq!(heard(&mut rx, &key_of(3)).0, let_in, "the button on his profile");
     role_commands::set_user_role(&state, &olive, &key_of(4), "mod").await;
     assert_eq!(heard(&mut rx, &key_of(4)).0, let_in, "a role above it");
-    let open = Inputs(json!({ "verified_only": false }).as_object().unwrap().clone());
+    let open = Inputs(json!({ "who": "everybody" }).as_object().unwrap().clone());
     actions::set(state.clone(), admin(&olive), open).await.expect("open to everybody");
     assert_eq!(heard(&mut rx, &key_of(5)).0, let_in, "the world is open");
     assert_eq!(state.db.who_asks_in(10).unwrap().0, 0);
@@ -165,7 +165,7 @@ async fn whoever_waits_without_the_badge_hears_of_the_lock() {
     use super::super::world_line::{Answer, WorldLine};
     use std::time::Instant;
     let now = Instant::now();
-    let rules = world_line::Rules { verified_only: false, people: 1, ..world_line::Rules::from_file() };
+    let rules = world_line::Rules { who: world_line::Who::Everybody, people: 1, ..world_line::Rules::from_file() };
     let mut line = WorldLine::new(rules, now);
     assert_eq!(line.enter("first", "a", Tier::New, now), Answer::In);
     let mut ticket = |key: &str, tier: Tier| match line.ask(key, key, tier, now) {
@@ -173,7 +173,7 @@ async fn whoever_waits_without_the_badge_hears_of_the_lock() {
         other => panic!("{key}: {other:?}"),
     };
     let (new, badge) = (ticket("new", Tier::New), ticket("badge", Tier::Verified));
-    line.rules.verified_only = true;
+    line.rules.who = world_line::Who::Verified;
     assert!(matches!(line.ask_again(&new, now), Some(Answer::VerifiedOnly { .. })), "still in a line for a world that is shut to them");
     assert_eq!(line.ask_again(&new, now), None, "and their place is gone");
     assert!(matches!(line.ask_again(&badge, now), Some(Answer::Wait { .. })), "a verified person lost their place");

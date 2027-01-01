@@ -374,6 +374,10 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world.giving.person.is_some() {
             crate::gui::pages::person_card::draw(ctx, &state.theme, &mut state.gui_state);
         }
+        // What the server said to a moderator's button on it.
+        if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.servers.admin_console.in_flight > 0 {
+            crate::gui::pages::person_card::hear(ctx, &mut state.gui_state);
+        }
         // Reporting somebody met here, from their card.
         if state.gui_state.reports_in_world() {
             chat::draw_report_dialog(ctx, &state.theme, &mut state.gui_state);

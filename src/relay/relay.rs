@@ -3621,6 +3621,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // ── Game state messages ──
                             // The shared world for verified people only (world_line.rs): nothing about it from anybody else.
                             Some(kind) if crate::relay::world_line::refuses(&state_clone, &my_key_for_recv, &my_id, kind) => continue,
+                            // And from a visitor in it only what visitors may do (visitors.rs).
+                            Some(kind) if crate::relay::visitors::refuses(&state_clone, &my_key_for_recv, kind, &raw).await => continue,
                             Some("game_join") => {
                                 handle_game_join(&state_clone, &my_key_for_recv, (my_conn_id, &crowd_lines), &raw, (&client_ip, my_tier)).await;
                                 continue;

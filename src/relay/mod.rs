@@ -27,6 +27,7 @@ pub mod ip_limit;
 pub mod flood;
 /// Who may be in the shared world, and the line for the rest (docs/design/flood-defense.md section 15).
 pub mod world_line;
+pub mod visitors;
 /// What this server sends in a month, and how that lasts (docs/design/flood-defense.md section 17).
 pub mod post;
 pub mod queue_watch;

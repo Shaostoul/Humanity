@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 
 use crate::engine::state::EngineState;
-use crate::gui::world_line::{brought_words, read, Ask, Heard, Line, Wait, Why};
+use crate::gui::world_line::{brought_words, read, Ask, Heard, Line, Unverified, Wait, Why};
 use crate::gui::GuiPage;
 use crate::net::http::{self, RequestExt};
 use humanity_core::i18n::t;
@@ -46,16 +46,43 @@ pub(crate) fn done(state: &mut EngineState) {
 
 /// In the shared world: whether friends may be brought ahead of the line there.
 pub(crate) fn on_welcome(state: &mut EngineState, v: &Value) {
-    state.gui_state.world_people.line.friends_ahead = v["friends_ahead"] == true;
+    let (server, base) = (state.gui_state.active_server_key(), base(state));
+    let line = &mut state.gui_state.world_people.line;
+    line.friends_ahead = v["friends_ahead"] == true;
+    line.visitor = Unverified::read(&v["visitor"]);
+    if line.visitor.is_some() {
+        // What the form on the Game page is sent to.
+        (line.server, line.base) = (server, base);
+        state.gui_state.shell.pending_notices.push(t("visitors.arrived").to_string());
+    }
 }
 
-/// `game_line`, `game_idle`, `game_idle_out` and `game_brought`. True when it was one of them.
+/// About visitors (relay: visitors.rs): that somebody we see is one from now on, or is none any more; the same of ourselves; or that
+/// what we asked for is not for visitors.
+fn on_visitor(state: &mut EngineState, v: &Value) {
+    if let (Some(id), Some(visitor)) = (v["player_id"].as_u64(), v["visitor"].as_bool()) {
+        state.net_sync.queue_messages(vec![crate::net::protocol::NetMessage::PlayerVisitor { player_id: id as u32, visitor }]);
+        return;
+    }
+    let line = &mut state.gui_state.world_people.line;
+    let said = match v.get("you") {
+        None => "visitors.not_for_visitors",
+        Some(you) => {
+            line.visitor = Unverified::read(you);
+            if line.visitor.is_some() { "visitors.no_more_badge" } else { "visitors.verified_now" }
+        }
+    };
+    state.gui_state.shell.pending_notices.push(t(said).to_string());
+}
+
+/// `game_line`, `game_idle`, `game_idle_out`, `game_brought` and `game_visitor`. True when it was one of them.
 pub(crate) fn on_game_message(state: &mut EngineState, v: &Value) -> bool {
     let now = Instant::now();
     match v["type"].as_str() {
+        Some("game_visitor") => on_visitor(state, v),
         // They asked to be let in, and were.
         Some("game_line") if v["let_in"] == true => {
-            if matches!(state.gui_state.world_people.line.wait, Some(Wait::VerifiedOnly { .. })) {
+            if matches!(state.gui_state.world_people.line.wait, Some(Wait::VerifiedOnly(_))) {
                 state.gui_state.world_people.line.wait = Some(Wait::Out(Why::LetIn));
                 ring(state, "world_turn", t("line.let_in"));
             }
@@ -265,6 +292,19 @@ fn give_up(line: &Line) {
 
 fn hear(state: &mut EngineState, heard: Heard, now: Instant) {
     let line = &mut state.gui_state.world_people.line;
+    if line.wait.is_none() && line.visitor.is_some() {
+        // What came of a visitor asking to be verified.
+        line.not_sent = match &heard {
+            Heard::Said(v) => {
+                // ("let_in": verified meanwhile. The world itself says so within ten seconds.)
+                line.visitor = Unverified::read(v).or(line.visitor.take());
+                None
+            }
+            Heard::Refused(why) => Some(*why),
+            Heard::Gone | Heard::Nothing => Some("line.web_no_answer"),
+        };
+        return;
+    }
     if line.wait.is_none() {
         // Asked without a connection. ("In" is a place kept since the connection dropped: it is dialled anyway.)
         if let Heard::Said(v) = &heard {
@@ -272,7 +312,7 @@ fn hear(state: &mut EngineState, heard: Heard, now: Instant) {
         }
         return;
     }
-    if matches!(line.wait, Some(Wait::VerifiedOnly { .. })) {
+    if matches!(line.wait, Some(Wait::VerifiedOnly(_))) {
         // What came of asking to be let in.
         line.not_sent = match &heard {
             Heard::Said(v) => {
@@ -302,7 +342,7 @@ fn hear(state: &mut EngineState, heard: Heard, now: Instant) {
         return;
     };
     let turn = matches!(wait, Wait::Turn { .. });
-    if matches!(wait, Wait::Out(_) | Wait::VerifiedOnly { .. }) {
+    if matches!(wait, Wait::Out(_) | Wait::VerifiedOnly(_)) {
         line.ticket.clear();
     }
     (line.wait, line.next_ask) = (Some(wait), Some(now + again));

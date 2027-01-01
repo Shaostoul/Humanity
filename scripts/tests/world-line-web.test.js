@@ -39,21 +39,25 @@ test("a place and a time are said as the desktop app says them", () => {
   assert.deepEqual(L.read({ closed: true, until: '2027-01-01' }), { kind: 'closed', until: '2027-01-01' });
   assert.deepEqual(L.read({ verified_only: true, owner: 'Olive', asked: false, days: 30, message: '...' }), { kind: 'verified', owner: 'Olive', asked: false, days: 30 });
   assert.deepEqual(L.read({ let_in: true }), { kind: 'let_in' });
+  assert.deepEqual(L.read({ verified_only: false, visitor: true, asked: true }), { kind: 'let_in' });
+  assert.deepEqual([L.read({ shut: true }), L.read({ sent_out: true, minutes: 42 })], [{ kind: 'shut' }, { kind: 'sent_out', minutes: 42 }]);
   assert.equal(L.read({ something: 'new' }), null);
 });
 
-// What the made-up server answers, in order; `asked` is every request the page made of it.
+// What the made-up server answers, in order; `asked` is every request the page made of it. While `held`, a look at one's place gets its answer
+// later: on a busy computer two seconds pass before the test has read what the card says.
 const MOCK = `(() => {
-  window.asked = []; window.answers = []; window.signed = true; window.rang = 0;
+  window.asked = []; window.answers = []; window.signed = true; window.rang = 0; window.held = false;
   const real = window.fetch.bind(window);
   Object.defineProperty(window, 'getPqSignedAuth', { get: () => async (purpose) => (window.signed ? { key: 'k', timestamp: 1, sig: 's ' + purpose } : null), set() {} });
   window.Audio = function () { this.play = () => { window.rang += 1; return Promise.resolve(); }; };
-  window.fetch = (u, i) => {
+  window.fetch = async (u, i) => {
     const at = String(u && u.url || u).replace(location.origin, '');
     if (!at.startsWith('/api/world-line')) return real(u, i);
     window.asked.push(((i && i.method) || 'GET') + ' ' + at + (i && i.body ? ' ' + JSON.parse(i.body).sig + (JSON.parse(i.body).getting_app ? ' getting the app' : '') : ''));
+    while (window.held && !(i && i.method)) await new Promise((r) => setTimeout(r, 50));
     const [status, v] = window.answers.shift() || [500, {}];
-    return Promise.resolve(new Response(status === 204 ? null : JSON.stringify(v), { status }));
+    return new Response(status === 204 ? null : JSON.stringify(v), { status });
   };
 })()`;
 
@@ -98,9 +102,11 @@ test('a place is taken, moves, and becomes a turn; a missed turn and leaving are
   assert.deepEqual(await run(() => window.asked), [], 'nothing is asked without an account');
 
   const id = 'ab'.repeat(16);
+  await run(() => { window.held = true; });
   await press(EN.stand, [[200, { place: 12, of: 40, again_s: 2, minutes: null, why: 'full', ticket: id }], [200, { turn: true, seconds: 90, ticket: id }], [404, {}]]);
   await until('You are number 12 of 40 in line');
   assert.ok((await card()).includes(EN.time_unknown));
+  await run(() => { window.held = false; });
   await until(EN.turn_title);
   assert.equal(await run(() => window.rang), 1, 'one sound for a turn');
   assert.deepEqual(await run(() => window.asked), ['POST /api/world-line s world_line getting the app', 'GET /api/world-line?ticket=' + id]);

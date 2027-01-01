@@ -281,8 +281,9 @@
   // ── The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15; the desktop's
   // twin is src/gui/pages/server_settings/world_line.rs, the same fields in the same order) ──
 
-  const LINE_NUMBERS = ['people', 'address_share_percent', 'friends_share_percent', 'turn_seconds', 'kept_minutes', 'app_minutes', 'idle_minutes_in_line', 'idle_minutes_always'];
-  const LINE_SWITCHES = ['verified_only', 'staff_go_ahead', 'members_go_ahead'];
+  const LINE_NUMBERS = ['people', 'visitors_share_percent', 'sent_out_minutes', 'address_share_percent', 'friends_share_percent', 'turn_seconds', 'kept_minutes', 'app_minutes', 'idle_minutes_in_line', 'idle_minutes_always'];
+  const LINE_SWITCHES = ['staff_go_ahead', 'members_go_ahead'];
+  const LINE_WHO = ['verified', 'visitors', 'everybody', 'nobody'];
 
   /** Who asks to be let in (src/relay/world_asks.rs `list`): name, when and what they wrote, with what an admin can do about each. */
   function lineAsks(asks, drawn) {
@@ -315,8 +316,17 @@
     const room = view.full === true ? [small(t('line_admin.room_full'))] : Number.isInteger(view.room_now) ? [small(t('line_admin.room', { people: view.room_now }))] : [];
     const getting = view.getting_app > 0 ? [small(t('line_admin.getting_app', { people: view.getting_app }))] : [];
     const fewer = Number.isInteger(view.people_now) ? [small(t('line_admin.traffic_fewer', { people: view.people_now }))] : [];
-    const asks = view.rules.verified_only === true ? lineAsks(view.asks, drawn).filter(Boolean) : [];
-    box.replaceChildren(el('p', { text: t('line_admin.now', { inside: view.in_world || 0, waiting: view.waiting || 0 }) }), ...getting, ...room, ...fewer, ...asks, small(t('line_admin.cost')),
+    const asks = ['verified', 'visitors'].includes(view.rules.who) ? lineAsks(view.asks, drawn).filter(Boolean) : [];
+    const visitors = view.visitors > 0 ? [small(t('line_admin.visitors_now', { n: view.visitors }))] : [];
+    const choice = hint(el('select', { cls: 'hos-select' }, LINE_WHO.map(function (who) {
+      const one = el('option', { text: t('line_admin.who_' + who) });
+      one.value = who;
+      return one;
+    })), 'line_admin.who_hint');
+    choice.value = view.rules.who;
+    choice.addEventListener('change', function () { run('line.set', { who: choice.value }, 'line-status', drawn); });
+    const who = [el('label', { cls: 'srv-row' }, [el('span', { text: t('line_admin.who') }), choice]), small(t('line_admin.who_' + view.rules.who + '_is'))];
+    box.replaceChildren(el('p', { text: t('line_admin.now', { inside: view.in_world || 0, waiting: view.waiting || 0 }) }), ...visitors, ...getting, ...room, ...fewer, ...who, ...asks, small(t('line_admin.cost')),
       numbers, ...switches, small(t('line_admin.empty_keeps')), el('div', { cls: 'srv-row' }, [save]));
   }
 

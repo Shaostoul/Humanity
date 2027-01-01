@@ -188,6 +188,7 @@ pub fn meal_sentence(v: &serde_json::Value, eaten: bool) -> String {
         "too_far" => i18n::t("fleet.meal_too_far").into(),
         "empty" => i18n::t("fleet.meal_none_left").into(),
         "not_in_game" => i18n::t("fleet.meal_join_first").into(),
+        "visitor" => i18n::t("fleet.meal_visitor").into(),
         other => i18n::tf("fleet.meal_refused", &[("why", &other)]),
     }
 }
@@ -244,6 +245,7 @@ fn refusal_words(code: &str) -> &'static str {
         "not_in_game" => "fleet.why_not_in_world",
         "not_a_store" | "entity_not_found" => "fleet.why_not_a_store",
         "too_many" => "fleet.why_too_many",
+        "visitor" => "fleet.why_visitor",
         _ => "fleet.why_not_recorded",
     })
 }

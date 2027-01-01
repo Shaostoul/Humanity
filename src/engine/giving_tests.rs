@@ -14,7 +14,7 @@ fn goods(item: &str, qty: u32) -> Goods {
 
 /// Somebody whose code is `who`, and who goes by that in capitals.
 fn somebody(who: &str) -> Person {
-    Person { who: who.into(), name: Some(who.to_uppercase()), key: None }
+    Person { who: who.into(), name: Some(who.to_uppercase()), ..Default::default() }
 }
 
 fn hammer() -> Goods {

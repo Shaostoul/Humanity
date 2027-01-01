@@ -2642,7 +2642,7 @@ fn server_settings_answered(name: &str, width: u32, height: u32, percent: f32, w
             let console = &mut state.servers.admin_console;
             console.server.clone_from(&state.servers.server_url);
             console.asked = Some(Vec::new());
-            console.line = Some(json!({ "in_world": 12, "waiting": 0, "room_now": 260, "rules": { "verified_only": true, "people": 200, "address_share_percent": 20, "friends_share_percent": 50, "turn_seconds": 60, "kept_minutes": 5, "idle_minutes_in_line": 15, "idle_minutes_always": 0, "staff_go_ahead": true, "members_go_ahead": false } }));
+            console.line = Some(json!({ "in_world": 12, "waiting": 0, "room_now": 260, "rules": { "who": "verified", "people": 200, "address_share_percent": 20, "friends_share_percent": 50, "turn_seconds": 60, "kept_minutes": 5, "idle_minutes_in_line": 15, "idle_minutes_always": 0, "staff_go_ahead": true, "members_go_ahead": false } }));
             console.traffic = Some(json!({ "used_gb": 1500.0, "percent": 50, "lasts": "month", "ends": "2027-01-01", "rules": { "allowance_gb": 3000, "begins_on": 1, "count_incoming": false } }));
             console.servers = Some(json!({ "servers": [{ "name": "riverside.example", "does": "The main server.", "here": true, "up": true, "people": 12, "certificate_days": 75, "names": 3, "astray": [], "system": { "version": "0.1601.0", "disk": { "used_pct": 74 }, "memory": { "total_mb": 6000, "used_mb": 900 }, "backup": { "newest_age_secs": 1800 } } },
                 { "name": "hillside.example", "does": "The second server, at another host.", "here": false, "up": true, "people": 0, "certificate_days": 9, "names": 2, "astray": ["www.hillside.example"] }] }));

@@ -68,7 +68,7 @@ pub fn may_come_at_all(state: &RelayState, key: &str) -> Result<(), Refused> {
 pub async fn stand(State(state): State<Arc<RelayState>>, headers: HeaderMap, Json(ask): Json<Stand>) -> Result<Json<Value>, Refused> {
     signed_request::check(&state, &ask.key, ask.timestamp, &ask.sig, PURPOSE, PURPOSE).await?;
     may_come_at_all(&state, &ask.key)?;
-    // Nobody waits in line for a world that is not open to them (`verified_only`).
+    // Nobody waits in line for a world that is not open to them (`world_line::Who`).
     if let Some(why) = world_line::locked_out(&state, &ask.key) {
         state.line().leave(&ask.key);
         return Ok(Json(why.json()));

@@ -409,7 +409,7 @@ think of. Just gotta make it tech illiterate friendly is the main thing." That i
 | People | Roles | admins | Roles; Upload limits per role (for experts) |
 | People | Muted and banned | moderators | Muted users; Banned users and Game world bans (admins) |
 | The ship | Homes | admins | Homes on the ship; letting one home go |
-| The ship | Waiting line | admins | The line for the shared world (its finer numbers for experts) |
+| The ship | Waiting line | admins | Who may enter the shared world, and the line for it (its finer numbers for experts) |
 | The ship | Rules of the game | admins | Gameplay rules; Shared world clock and Fleet supply (for experts) |
 | The server | Name and welcome | admins | Server name; Server description |
 | The server | What the server keeps | admins | Rooms' keep time; DM mailbox; Upload disk cap; the way to the Files page's Admin place; Organisation updates and Erased accounts (for experts) |

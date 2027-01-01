@@ -292,6 +292,7 @@ fn why_clause(why: Why) -> String {
         Why::PermitWithdrawn => words::t("building.why.permit_withdrawn").into(),
         Why::PermitOnlyToComeIn => words::t("building.why.permit_only_to_come_in").into(),
         Why::ShipRank => words::t("building.why.ship_rank").into(),
+        Why::Visitor => words::t("building.why.visitor").into(),
         Why::Unknown => disagree().into(),
     }
 }

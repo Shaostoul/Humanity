@@ -1452,6 +1452,9 @@ pub struct ServerInfoResponse {
     /// The public, unauthenticated mirror of the in-world roster (v0.774), so
     /// co-presence can be confirmed from outside without an admin signature.
     pub game_players: usize,
+    /// Who may enter the shared world (world_line.rs `Who`): "verified", "visitors" (whoever is not verified looks round), "everybody"
+    /// or "nobody". What a page tells people before they fetch the app.
+    pub world_for: crate::relay::world_line::Who,
     pub accord_compliant: bool,
     /// This server's full Dilithium3 public key, for pinning and verification.
     pub public_key: String,
@@ -1564,6 +1567,7 @@ pub async fn get_server_info(
         channels,
         users_online,
         game_players,
+        world_for: state.line().rules.who,
         accord_compliant: accord,
         server_did: state.db.server_did().unwrap_or_default(),
         public_key: pk,

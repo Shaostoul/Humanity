@@ -6,7 +6,7 @@ use crate::relay::storage::Storage;
 
 /// The shipped numbers with `people` places, and a line this long at most, open to everybody.
 fn line(people: u32, most_waiting: u32, t0: Instant) -> WorldLine {
-    WorldLine::new(Rules { people, most_waiting, verified_only: false, ..Rules::from_file() }, t0)
+    WorldLine::new(Rules { people, most_waiting, who: Who::Everybody, ..Rules::from_file() }, t0)
 }
 
 fn secs(t0: Instant, s: u64) -> Instant {
@@ -276,6 +276,36 @@ fn who_goes_ahead_is_the_owners_to_say() {
     assert_eq!(l.enter("ada", "ada's", Tier::New, now), Answer::In);
 }
 
+/// VISITORS NEVER KEEP OUT WHOEVER LIVES HERE (2027-01-01): together they hold no more than their share of the places, whoever is verified
+/// stands before all of them in line, and while only visitors wait nobody who lives here leaves for having gone away from the keyboard.
+#[test]
+fn visitors_take_no_place_from_whoever_lives_here() {
+    let t0 = Instant::now();
+    let mut l = line(5, 100, t0);
+    (l.rules.who, l.rules.visitors_share_percent) = (Who::Visitors, 60); // three of the five places
+    fill(&mut l, 3, t0);
+    assert_eq!(place(new(&mut l, "v3", "v3's", t0)).place, 1, "a fourth visitor waits, with two places free");
+    assert!(matches!(l.ask("vera", "vera's", Tier::Verified, t0), Answer::Turn { .. }), "and somebody who lives here walks in");
+    assert_eq!(l.enter("vera", "vera's", Tier::Verified, t0), Answer::In);
+    assert_eq!(l.enter("mo", "mo's", Tier::Verified, t0), Answer::In);
+    assert_eq!(place(new(&mut l, "v4", "v4's", t0)).place, 2);
+    assert_eq!(place(l.ask("finn", "finn's", Tier::Verified, t0)).place, 1, "before every visitor");
+
+    // There is room for one more: it is Finn's. Now only visitors wait, for a visitor's place.
+    l.rules.people = 6;
+    assert!(matches!(new(&mut l, "v3", "v3's", t0), Answer::Wait { .. }));
+    assert_eq!(l.enter("finn", "finn's", Tier::Verified, t0), Answer::In);
+    let later = secs(t0, 14 * 60);
+    new(&mut l, "v3", "v3's", later);
+    let mut asked: Vec<String> = a_second(&mut l, &[], later).into_iter().map(|q| match q { Quiet::Ask { key, .. } | Quiet::Out { key } => key }).collect();
+    asked.sort();
+    assert_eq!(asked, ["in0", "in1", "in2"], "only a visitor is asked whether they are there");
+    // One of the visitors inside is verified: that is a visitor's place, and somebody else's turn.
+    assert!(l.visits("in0", false) && !l.visits("in0", false));
+    (l.rules.people, l.rules.visitors_share_percent) = (7, 43); // still three of theirs
+    assert!(matches!(new(&mut l, "v3", "v3's", later), Answer::Turn { .. }), "a place of theirs is free");
+}
+
 /// A FRIEND GOES AHEAD ONLY AS FAR AS THE OWNER SAYS (2026-12-24): nobody as shipped. Where it is allowed, somebody in the
 /// world brings one ahead who waits, or who comes within the hour; two an hour each; and never more at one time than a
 /// share of the places, so that friends of friends cannot keep the world to themselves.
@@ -447,7 +477,7 @@ fn a_restart_does_not_empty_the_line() {
     // Nor does it throw anybody out of a world for verified people: who has the badge is not in the list.
     let mut locked = line(5, 100, t0);
     fill(&mut locked, 5, t0);
-    locked.rules.verified_only = true;
+    locked.rules.who = Who::Verified;
     locked.restore(&kept, t0);
     assert_eq!(place(locked.ask_again(&c2, t0).expect("the ticket still counts")).place, 3);
     assert_eq!(l.waiting.len(), 3);
@@ -504,15 +534,19 @@ fn a_number_from_server_settings_wins_over_the_file() {
     assert_eq!((file.people, file.idle_minutes_always, file.idle_minutes_in_line), (0, 0, 15), "as shipped: no number of people is set by hand");
     assert_eq!(file.clone().in_range(), file, "a shipped number is out of its range");
     // (A test's server lets everybody in, storage/mod.rs `homes_open`; as shipped only verified people get in.)
-    assert!(file.verified_only, "as shipped, anybody at all may enter the shared world");
-    assert_eq!(Rules::load(&db), Rules { verified_only: false, ..file });
+    assert_eq!(file.who, Who::Verified, "as shipped, anybody at all may enter the shared world");
+    assert_eq!(Rules::load(&db), Rules { who: Who::Everybody, ..file });
     let set = |name: &str, value: Value| Rules::change(&db, &[(name.to_string(), value)].into_iter().collect());
     assert_eq!(set("people", json!(80)).unwrap().people, 80);
     let now = set("turn_seconds", json!(5)).unwrap();
     assert_eq!((now.people, now.turn_seconds), (80, 20), "the first change was lost, or the second is out of its range");
     assert!(set("peeple", json!(1)).is_err(), "a name that is no number of ours");
     set("people", json!(0)).unwrap();
-    assert_eq!(crate::relay::owner_rules::changed::<Rules>(&db).keys().collect::<Vec<_>>(), ["turn_seconds", "verified_only"]);
+    assert_eq!(crate::relay::owner_rules::changed::<Rules>(&db).keys().collect::<Vec<_>>(), ["turn_seconds", "who"]);
+    // A name from before, which the rules have no more, takes none of the others with it.
+    db.set_state("world_line", r#"{"people":70,"verified_only":false}"#).unwrap();
+    assert_eq!((Rules::load(&db).people, Rules::load(&db).who), (70, Who::Verified));
+    assert_eq!(set("turn_seconds", json!(40)).map(|r| (r.people, r.turn_seconds)), Ok((70, 40)));
 }
 
 /// THE SERVER'S OWN LOOK AT IT IS THE LIMIT WHERE THE OWNER SET NONE (world_room.rs), and never more than theirs where they did; while

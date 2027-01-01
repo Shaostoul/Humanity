@@ -55,6 +55,7 @@ pub(crate) fn draw_safety_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         // The warnings switch and the block list are this device's, not a server's, so they are
         // shown offline too.
         draw_warnings_switch(ui, theme, state, accent);
+        draw_visitors_switch(ui, theme, state, accent);
         draw_blocked_people(ui, theme, state, accent);
         super::safety_protected::draw_protected_section(ui, theme, state, accent);
         super::safety_content_policy::draw_section(ui, theme, state, accent);
@@ -126,6 +127,7 @@ pub(crate) fn draw_safety_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
     super::safety_group_reports::draw_section(ui, theme, state, accent);
 
     draw_warnings_switch(ui, theme, state, accent);
+    draw_visitors_switch(ui, theme, state, accent);
     draw_blocked_people(ui, theme, state, accent);
     super::safety_protected::draw_protected_section(ui, theme, state, accent);
     // What is not allowed, and how to report it: the content policy, last (safety_content_policy.rs).
@@ -136,6 +138,18 @@ pub(crate) fn draw_safety_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
 /// "Warnings on messages" switch, On by default and saved with the other settings (AppConfig
 /// `warnings_on_messages`, through `settings_dirty`), and the plain account of what the warnings
 /// and the recovery-phrase guard do and cannot do (6.5).
+/// "See and hear visitors" (relay: visitors.rs; engine/block.rs `hides`): this device's, whatever server one is on.
+pub(crate) fn draw_visitors_switch(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: egui::Color32) {
+    widgets::subsection_header(ui, theme, accent, t("visitors.see_title"), t("visitors.see_intro"));
+    widgets::card(ui, theme, |ui| {
+        ui.set_min_width(ui.available_width());
+        if widgets::toggle(ui, theme, t("visitors.see"), &mut state.prefs.settings.see_visitors) {
+            state.prefs.settings_dirty = true;
+        }
+        widgets::body_hint(ui, theme, t("visitors.see_hint"));
+    });
+}
+
 pub(crate) fn draw_warnings_switch(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: egui::Color32) {
     widgets::subsection_header(
         ui,
