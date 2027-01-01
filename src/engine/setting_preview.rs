@@ -297,7 +297,7 @@ mod tests {
 
     #[test]
     fn a_dot_counts_when_it_is_seen_to_differ() {
-        let a = [10, 10, 10, 255].repeat(100);
+        let a = [10u8, 10, 10, 255].repeat(100);
         let mut b = a.clone();
         assert_eq!(share_that_differs(&a, &b, 12), 0.0);
         b[1] = 22;
