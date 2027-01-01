@@ -60,7 +60,7 @@ pub enum Fallback {
 }
 
 fn default_eyes() -> [f32; 3] {
-    [0.30, 0.45, 0.55]
+    [0.114, 0.195, 0.238]
 }
 
 /// One kind of wearer's defaults (a player, a crew member).

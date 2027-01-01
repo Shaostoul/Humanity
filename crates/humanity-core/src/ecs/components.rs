@@ -1592,7 +1592,7 @@ impl Default for Appearance {
             skin_tone: [0.418, 0.244, 0.183],
             hair_style: "short".to_string(),
             hair_color: [0.25, 0.18, 0.10],
-            eye_color: [0.30, 0.45, 0.55],
+            eye_color: [0.114, 0.195, 0.238],
             shape: std::collections::BTreeMap::new(),
             detail: std::collections::BTreeMap::new(),
             brows: String::new(),
