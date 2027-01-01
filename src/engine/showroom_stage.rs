@@ -33,6 +33,13 @@ pub(crate) fn look(state: &mut EngineState) {
     state.camera.orbit_target = stand(state) + Vec3::Y * at;
 }
 
+/// Which way the figure stands, radians to its left of facing you: it turns round once when asked to, so that one sees hair and loose
+/// clothes swing (the operator, 2026-12-28: "Is there a preview", and a way to try out how they move).
+pub(crate) fn facing(state: &EngineState) -> f32 {
+    let turned = state.gui_state.build.showroom_turned.map(|t| t.elapsed().as_secs_f32());
+    state.showroom_stage.as_ref().zip(turned).map_or(0.0, |(stage, s)| stage.turned(s))
+}
+
 /// How high the camera looks, metres over the stand, never off the figure; and what of the drag that leaves.
 fn looks_at(stage: &Stage, tall: f32, away: f32, raise: f32) -> (f32, f32) {
     let own = stage.looks_at(tall, away);
@@ -66,6 +73,19 @@ mod tests {
 
     fn shipped() -> Stage {
         Stage::read(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"))
+    }
+
+    /// "TURN ROUND" IS ONE WHOLE TURN, gently: slow at its two ends, quick enough in the middle for the turning steps and for hair to
+    /// swing (over 2.5 radians a second), always the same way, and at its end the figure looks at you as before.
+    #[test]
+    fn it_turns_round_once() {
+        let stage = shipped();
+        let at: Vec<f32> = (0..=(stage.turns_s * 60.0) as i32 + 30).map(|i| stage.turned(i as f32 / 60.0)).collect();
+        let round = &at[..(stage.turns_s * 60.0) as usize];
+        let fast = round.windows(2).map(|w| (w[1] - w[0]) * 60.0).collect::<Vec<_>>();
+        assert!(fast.iter().all(|v| *v >= 0.0) && fast[0] < 0.2 && fast[fast.len() - 1] < 0.2, "{fast:?}");
+        assert!(fast.iter().copied().fold(0.0, f32::max) > 2.5 && round[round.len() - 1] > 6.27, "{round:?}");
+        assert!(at[0] == 0.0 && at[at.len() - 1] == 0.0);
     }
 
     /// THE SIDE YOU LOOK AT IS THE LIT ONE: from whichever side, the figure's face toward the camera has at least 150 lux,

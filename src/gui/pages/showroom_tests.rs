@@ -650,6 +650,45 @@ fn a_height_is_typed_in_edit_look() {
     assert!(gs.player.appearance_dirty, "and the body is made again");
 }
 
+/// A SIZE IS SHOWN AND TYPED, AND A YOUNGER LOOK HAS NO CHEST SLIDERS (2026-12-31): a slider with a size reads what the tape does, what
+/// is typed there goes to the engine as it was typed, and the rows that are for adults are not drawn for a child.
+#[test]
+fn a_size_is_typed_in_edit_look() {
+    use humanity_core::player_look::{DetailBlock, DetailSliderView};
+    let (w, h) = (1240.0, 4000.0);
+    let (ctx, theme, mut gs) = operator_picker(w, h);
+    gs.build.showroom_mode = 1;
+    gs.build.showroom_return_to_picker = true;
+    let slider = |id: &str| DetailSliderView { id: id.into(), low: "decr".into(), high: "incr".into(), single: false, paired: false };
+    let block = |group: &str, ids: &[&str]| DetailBlock { group: group.into(), sliders: ids.iter().map(|id| slider(id)).collect() };
+    gs.player.appearance.body_type = "female".into(); // (A grown-up's: a body nobody picked counts as none.)
+    let blocks = vec![block("chest", &["breast_size"]), block("measure", &["m_waist_circ", "m_frontchest_dist"])];
+    gs.player.characters.detail_sliders = [(gs.player.appearance.body_type.clone(), blocks)].into_iter().collect();
+    gs.player.characters.adults_only = vec!["breast_size".into()];
+    gs.player.characters.my_sizes = [("m_waist_circ".to_string(), 0.672)].into_iter().collect();
+    gs.player.characters.my_cups = ("breast_size".into(), vec!["28C".into(), "70A".into()]);
+    gs.player.appearance.detail = [("breast_size".to_string(), 0.1), ("m_waist_circ".to_string(), 0.1)].into_iter().collect(); // Their groups open.
+    picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+    let out = picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+    assert!(gs.player.characters.sizes_shown, "the engine is asked to measure");
+    let drawn = texts(&out);
+    assert!(["28C", "67 cm"].iter().all(|x| drawn.iter().any(|d| d == x)), "{drawn:?}");
+    for (shown, typed, slider) in [("67 cm", "28 in", "m_waist_circ"), ("28C", "30 dd", "breast_size")] {
+        click_at_size(&ctx, &theme, &mut gs, w, h, shown, 0);
+        let key = |key: egui::Key| egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::default() };
+        picker_at(&ctx, &theme, &mut gs, w, h, vec![egui::Event::Text(typed.into())]);
+        picker_at(&ctx, &theme, &mut gs, w, h, vec![key(egui::Key::Enter)]);
+        picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+        assert_eq!(gs.player.characters.size_asked.take(), Some((slider.to_string(), typed.to_string())));
+        assert_eq!(gs.player.appearance.detail.get(slider), Some(&0.1), "the engine moves it, which knows the body");
+    }
+    gs.player.appearance.skin_age = "child".into();
+    picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+    let out = picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+    let drawn = texts(&out);
+    assert!(!drawn.iter().any(|d| d == "28C") && drawn.iter().any(|d| d == "67 cm"), "{drawn:?}");
+}
+
 /// BOTH ENDS OF A SLIDER STAND ON ITS LINE (2026-12-29). In the operator's window (about 1240 x 1030 points) "longer",
 /// "curlier" and "fuller" had dropped under their sliders: the number box beside each had not been taken off the row.
 #[test]

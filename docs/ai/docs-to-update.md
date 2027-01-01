@@ -49,6 +49,14 @@ day: the noon Sun stands low in December and high in June, days are short and lo
 winter. A guide that calls the days equally long on a planet's ground, or a panel's yield the same all year, is out of date; aboard the
 ship the day is twelve hours all year, as it was.
 
+### 2027-01-01, people stand on a better body, and adults can wear swimwear (branch claude/better-body)
+What a person sees: woman and man have smoother, truer shapes at every slider (Meta's MHR, Apache 2.0, carried onto MakeHuman's points,
+so sliders, clothes and hair fit as before). The space suit lies smooth. Adults can wear a swimsuit or swim shorts in place of the suit.
+Shirts, coat and jumper lie better over a large chest, and trousers no longer come through them. Out of date: `docs/FEATURES.md`, the
+paragraph "The bodies are MakeHuman's (CC0)" (and the heights in it); `docs/user/creating/characters.md`, the lines on the sliders, on the
+suit under the clothes, on the files of our own (add `swimwear.ron`) and on `clothes`. Right already: `docs/design/bodies-from-bones.md`,
+the finding and the notices.
+
 ### 2027-01-01, room for many people behind one address (branch local/three)
 - Server Settings, Flood defense has a new switch, "Room for many people behind one address", off as shipped: for a server whose people sit
   in one school or behind one phone company. On: 150 connections at once from an address and then 5 a second (60 and 2 without it), and 20

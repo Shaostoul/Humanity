@@ -38,34 +38,34 @@ game is dressed, and nothing under the clothes is shipped. Level 0 against its s
 signal-to-noise ratio in dB (about 40 and over is hard to tell apart), and how steep the relief is on
 the average:
 
-  - `skin_young_female_light`: colour 48.97, relief 51.37, slope 0.0198
-  - `skin_young_female_dark`: colour 51.71, relief 51.31, slope 0.0235
-  - `skin_young_male_light`: colour 50.37, relief 51.44, slope 0.0151
-  - `skin_young_male_dark`: colour 51.33, relief 51.41, slope 0.0238
-  - `skin_middle_female_light`: colour 50.49, relief 51.18, slope 0.021
-  - `skin_middle_female_dark`: colour 50.82, relief 51.35, slope 0.0222
-  - `skin_middle_male_light`: colour 50.25, relief 51.26, slope 0.0199
-  - `skin_middle_male_dark`: colour 51.83, relief 51.42, slope 0.0248
-  - `skin_old_female_light`: colour 49.16, relief 50.75, slope 0.0301
-  - `skin_old_female_dark`: colour 51.27, relief 51.27, slope 0.0229
-  - `skin_old_male_light`: colour 48.72, relief 50.42, slope 0.0348
-  - `skin_old_male_dark`: colour 51.01, relief 51.32, slope 0.0264
+  - `skin_young_female_light`: colour 49.45, relief 51.36, slope 0.0199
+  - `skin_young_female_dark`: colour 51.94, relief 51.29, slope 0.0234
+  - `skin_young_male_light`: colour 50.19, relief 51.44, slope 0.0152
+  - `skin_young_male_dark`: colour 51.24, relief 51.34, slope 0.0233
+  - `skin_middle_female_light`: colour 50.27, relief 51.17, slope 0.021
+  - `skin_middle_female_dark`: colour 50.61, relief 51.34, slope 0.022
+  - `skin_middle_male_light`: colour 49.71, relief 51.24, slope 0.0199
+  - `skin_middle_male_dark`: colour 52.04, relief 51.38, slope 0.0243
+  - `skin_old_female_light`: colour 49.76, relief 50.74, slope 0.03
+  - `skin_old_female_dark`: colour 51.2, relief 51.25, slope 0.0225
+  - `skin_old_male_light`: colour 48.7, relief 50.4, slope 0.0346
+  - `skin_old_male_dark`: colour 50.86, relief 51.29, slope 0.0259
 
 ## Output hashes (SHA-256)
 
 `node scripts/gen-makehuman-skins.js --check` compares the files with these when the sources are not on
 the machine.
 
-- `assets/models/characters/makehuman/skins/skin_young_female_light.dds` `60caadbfdc2efed9b911c22d77e684dbcb651cd798cc768da5fce94837cbcb71`
-- `assets/models/characters/makehuman/skins/skin_young_female_dark.dds` `77c63d008fd56cc8c64e024da1f9654317a48479cbdbea676f643a2b7dde9146`
-- `assets/models/characters/makehuman/skins/skin_young_male_light.dds` `40f06ae89745129a5f59371dd6ffa27ff6af4613d77116c0642046ca9d7243da`
-- `assets/models/characters/makehuman/skins/skin_young_male_dark.dds` `f882f15b54fc17fd823bff89e3c9a24d1a3cd0e1fc7f2a123195b7cdeed56c6b`
-- `assets/models/characters/makehuman/skins/skin_middle_female_light.dds` `ac5028fa006474548fc7d6ee963f409e7cb10a50024d034398516fc5b6f3869b`
-- `assets/models/characters/makehuman/skins/skin_middle_female_dark.dds` `960925205e5eb7ae72c46f171b0ca6c6681d09fd69c6f6fff9ff53229772e88e`
-- `assets/models/characters/makehuman/skins/skin_middle_male_light.dds` `8d19933af35c19eb42a9e907614edf7ed3be19eab7ba1fb676cf0dd421160011`
-- `assets/models/characters/makehuman/skins/skin_middle_male_dark.dds` `91ef0222256a0c0a1b40f6fa237985b819032a76f4c1cce4ca72785dbc934f64`
-- `assets/models/characters/makehuman/skins/skin_old_female_light.dds` `0e04268dff83c656fe612917f13d7c5b571f7970c84f2982cfe43119fdc36a9a`
-- `assets/models/characters/makehuman/skins/skin_old_female_dark.dds` `9c65456a2433e1581cdc6ee29da508fec44ad73793ddd88ae5495559c9120bc2`
-- `assets/models/characters/makehuman/skins/skin_old_male_light.dds` `411370638d94405977127e8fd7277b6f7171e0b8ecf984a9c0133dfaf3edbcd7`
-- `assets/models/characters/makehuman/skins/skin_old_male_dark.dds` `8fc2482922f85df32a11cc421a435f47883a8be3a888aad56d30a305188a72f5`
-- `data/characters/skins.ron` `37d8da7b860f37fce2490198f0bb8fcc2e1bf71f5ee5157b664f205e3581bee8`
+- `assets/models/characters/makehuman/skins/skin_young_female_light.dds` `89d99be05126f16e882d0f809fd1479ba432e6c1e680aa37dba54a076a134cd9`
+- `assets/models/characters/makehuman/skins/skin_young_female_dark.dds` `b8ea61ba98c53059d405b20ae9ac93a53cdb364b4780684b688dec0cd2a49718`
+- `assets/models/characters/makehuman/skins/skin_young_male_light.dds` `5d8b4493a8ba9d1b75fbf44eb4608799f0f847f0f930be30feec6f5f4e2966fb`
+- `assets/models/characters/makehuman/skins/skin_young_male_dark.dds` `4169e5e8d6091414d5eeef11a12f69b713dac7fa656abd83db1da630f2f585ea`
+- `assets/models/characters/makehuman/skins/skin_middle_female_light.dds` `98e1058b14eba3ae1b8c7579bfa8b0a7daa2dea2e1503d3e8192240d54ef5482`
+- `assets/models/characters/makehuman/skins/skin_middle_female_dark.dds` `0425f578b14308e8ef282a280b6399a05299d17a37a27a4a8b2d6481e4087d6f`
+- `assets/models/characters/makehuman/skins/skin_middle_male_light.dds` `2611596b9f49edca223ed4c8d40f5e173fef032460fba8b97cb222939347fbe8`
+- `assets/models/characters/makehuman/skins/skin_middle_male_dark.dds` `dd9a3061d6e0b7044d828fb931d4650a3792dde30c23ddb586ea7aa5304f4e0e`
+- `assets/models/characters/makehuman/skins/skin_old_female_light.dds` `5be53f1bb3d551899dd59b344ebe9b59a46471be684fe0a0af3ff030a3f4ac32`
+- `assets/models/characters/makehuman/skins/skin_old_female_dark.dds` `81b0713d28bd8b941dc664ac0ee62c382eb6a478a90ef051e35e413d2ec6aff3`
+- `assets/models/characters/makehuman/skins/skin_old_male_light.dds` `eb09411b2c9c0f2e667bfbb6c05a830d72cd0dcbabe6c4c46b6c83a3636b6fba`
+- `assets/models/characters/makehuman/skins/skin_old_male_dark.dds` `d2e591b0643daf25a7bbdae746fdf04e63d2f1a710fd7dde2b3f0a7a5b290105`
+- `data/characters/skins.ron` `28e09905add31ab853c8f7befb7541fa6e0ad1d30d05765f7653ebb356b61cfb`

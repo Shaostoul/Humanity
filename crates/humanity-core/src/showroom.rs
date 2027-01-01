@@ -48,6 +48,8 @@ pub struct Stage {
     /// What the camera looks at, as a share of the figure's height: from `opens_m` and farther, and at the nearest.
     pub looks_at_far: f32,
     pub looks_at_near: f32,
+    /// How long "Turn round" takes for one whole turn, seconds.
+    pub turns_s: f32,
 }
 
 /// The stage's file under the data folder.
@@ -57,6 +59,13 @@ impl Stage {
     /// The person's own `data/showroom/stage.ron`, or the one built into the exe when theirs is absent or does not read.
     pub fn read(data_dir: &Path) -> Self {
         crate::embedded_data::load_data_or_embedded(data_dir, STAGE_FILE, crate::data_parse::parse_ron::<Stage>).expect("the built-in stage.ron reads (a test reads it)")
+    }
+
+    /// How far round the figure is `s` seconds after "Turn round" was pressed, radians to its left: one whole turn that starts and
+    /// stops gently, and then it looks at you again.
+    pub fn turned(&self, s: f32) -> f32 {
+        let t = s / self.turns_s.max(0.1);
+        if t < 1.0 { std::f32::consts::TAU * t * t * (3.0 - 2.0 * t) } else { 0.0 }
     }
 
     /// How high the camera looks, metres over the stand, at a figure `height_m` tall from `away_m`: the whole of it from

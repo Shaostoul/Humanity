@@ -76,8 +76,10 @@ function source(src = body.DEFAULT_SRC) {
   }
   // The neckline (2026-12-26): it stood 4 cm up the neck and showed above every shirt. The collars of the wardrobe's shirts lie
   // 7 to 8 cm from this middle all the way round (measured on the base body), the lowest in front 8.8.
+  // (8.8 until 2027-01-01: on MHR's figure the suit's edge then stood through the woman's shirt beside the neck, up to 7 points of it
+  // in a stride. At 9.2 two at most, at 9.6 three, at 10 seven.)
   const neck = joint('neck01');
-  hems.push({ id: 'neck', on: ['neck', 'torso'], side: 0, at: add(neck, [0, 0, 0.025]), r: 0.088 });
+  hems.push({ id: 'neck', on: ['neck', 'torso'], side: 0, at: add(neck, [0, 0, 0.025]), r: 0.092 });
   const inside = X.map((p, i) => {
     const r = region(i);
     // (The head is outside, and so is the neck above the ball.)
@@ -270,13 +272,15 @@ function make(srcDir) {
   let tip = null;
   F.forEach((p, i) => { if (inside[i] > 0 && region(i) === 'torso' && p[0] > 0.05 && p[0] < 0.13 && p[1] > 1.1 && p[1] < 1.28 && (!tip || p[2] > tip[2])) tip = p; });
   const other = [-tip[0], tip[1], tip[2]], fromTips = (p) => Math.min(len(sub(p, tip)), len(sub(p, other)));
-  // (Over 4.5 cm and less tight, as first made, the cloth pinched in under each side.)
-  stretch(laid, (p) => fromTips(p) < 0.06, 0.6);
+  // (Over 6 cm and tight it was drawn on MakeHuman's own figure. On this one the same points end along the lower edge of a man's
+  // chest, and the cloth broke there in ridges: 2.6 mm off a smooth curve, 0.8 so. 2027-01-01.)
+  stretch(null, (p) => fromTips(p) < 0.045, 0);
   stretch(null, (p) => p[2] > 0.05 && Math.abs(p[1] - tip[1]) < 0.08 && Math.abs(p[0]) < 0.062, 1, (p) => 0.4 * clamp01((0.08 - Math.abs(p[1] - tip[1])) / 0.06));
   // The seat, and between the legs.
   const hip = joint('upperleg01.L')[1];
   stretch(null, (p) => p[2] < 0.03 && Math.abs(p[1] - hip) < 0.1 && Math.abs(p[0]) < 0.045, 1, () => 0.8);
-  stretch(null, (p) => p[1] > hip - 0.13 && p[1] < hip + 0.03 && Math.abs(p[0]) < 0.03, 1);
+  // (Down to where the thighs have parted on this figure: 6 cm higher the span ended above the fork and left a deep crease there.)
+  stretch(null, (p) => p[1] > hip - 0.19 && p[1] < hip + 0.03 && Math.abs(p[0]) < 0.04, 1);
 
   // Hidden: every base vertex whose faces all lie well inside the suit, so a face a hem crosses stays.
   const deep = X.map((_, i) => near[i].size > 0);
@@ -284,4 +288,4 @@ function make(srcDir) {
   return { src, verts, rows, spanned: [...spanned].sort((a, b) => a - b), faces, hidden: deep.flatMap((h, i) => (h ? [i] : [])) };
 }
 
-module.exports = { make, source, insideHem, pack, unpack, placeRow, THICK, WAIST, MID, sub, add, mul, dot, len, norm, cross, clamp01 };
+module.exports = { bodyFaces, make, source, span, combine, insideHem, pack, unpack, placeRow, THICK, WAIST, MID, sub, add, mul, dot, len, norm, cross, clamp01 };

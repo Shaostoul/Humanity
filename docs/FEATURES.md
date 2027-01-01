@@ -7035,6 +7035,17 @@ body with the look's build and ancestry.
   `crouch_speed_*_mps`
 - Settings: Gameplay > Animation (`animation` in `data/gameplay/levels.json`, Realistic by default); Controls > Crouch;
   the character page's height in metres (`my_height_m`, `src/gui/characters.rs`)
+- **"Turn round" on the look page (2026-12-31, not seen in the game yet):** the figure makes one whole turn, so one sees every side of it and how
+  its hair and loose clothes swing (`turns_s` in data/showroom/stage.ron; `src/engine/showroom_stage.rs`, `facing`).
+- **Long hair and shirts lie as cloth does (2026-12-31, not seen in the game yet):** a shirt hangs from a large chest (`falls.rs`), and long hair
+  goes up and down with the shoulders it lies on (`On` in `hair_moves.rs`).
+- **A body gathers speed, leans into it, and stops (2026-12-28 and 31; the lean and the walk on a planet not seen in the game yet):** aboard and
+  on a planet (`walk_gathers_s`, `walk_stops_s` in data/game.csv); the trunk leans into a start and a curve and against a stop, the eyes stay level
+  (`crates/humanity-animation/src/lean.rs`, `lean` in data/characters/locomotion.ron). Hair 40 cm long trails a walk by 6 to 10 cm.
+- **Sizes by number in Edit look (2026-12-31, not seen in the app yet):** the sliders that stand for a girth or a length read it in
+  centimetres, and the chest in shop sizes (28C), measured on the body as it is shaped; a size can be typed and the body goes there
+  (`crates/humanity-animation/src/sizes.rs`, `data/characters/sizes.ron`, `publish_my_sizes`). Chest sliders are for adults only.
+  Chest sizes go on to an S, for adults only ("Breast size, larger still", `scripts/lib/chest-shape.js`).
 - Dev: the Dev page's Feet on the world (Show skeletons also marks where each foot found the
   ground); showcase verbs `feet`, `animation_mode`, `crowd_crouch`, `foot_probe`, `hold` with
   `crouch`; vantages `anim-stairs`, `anim-ramp`, `anim-crouch`, `anim-slope-map` with the
@@ -7055,7 +7066,7 @@ from the person's own mesh with their shoes on (a shoe's sole lifts them). Cloth
 texture, ambient occlusion and normal map; hair, brows and lashes as alpha cards in two passes (a
 solid core and a blended fringe) with Karis's hair shading, coloured by the look's hair colour. The
 character page gains the detail sliders (folded by group, a reset per group and for all) and choosers
-for hair style, brows and lashes; the wardrobe lists the MakeHuman garments, and only pieces that have a shape. Since 2026-12-29 "Edit look" has two tabs, Appearance
+for hair style, brows and lashes; the wardrobe lists the MakeHuman garments, and only pieces that have a shape: since 2026-12-31 (not seen in the game yet) also T-shirts, a work jacket, jeans, work trousers, khakis, sneakers, leather work boots and gloves, a cloth cap, a hard hat and a knitted wool hat (hair under them lies flat), a knitted wool sweater, a pleated skirt, a canvas backpack (its straps lie over whatever is worn), a white lab coat (any trousers go under it), with shirts and trousers chosen apart. Since 2026-12-29 "Edit look" has two tabs, Appearance
 and Wardrobe, so clothes can be tried on without walking home (src/gui/pages/showroom.rs), and every slider starts with its number,
 which can be typed (src/gui/pages/showroom/typed.rs: the height as 1.72, 172 cm or 5'8). The look reaches other
 players when Done is pressed, at most once every 10 seconds, read through one clamping reader at
