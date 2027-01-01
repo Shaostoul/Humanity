@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2962 Rust files (1,274,954 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,551 lines) under `web/`.
+2964 Rust files (1,275,393 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,551 lines) under `web/`.
 
 ## Folders
 
@@ -40,7 +40,7 @@
 - `crates/humanity-ship/src/town_life/` (8 files): A TOWN'S PEOPLE THROUGH THE DAY (2026-12-23, docs/design/crowd-simulation.md, "One town's day"): who is on a town square at a moment, whe...
 - `crates/humanity-systems/src/` (128 files)
 - `crates/humanity-systems/src/ai/` (4 files): AI system, behavior state machine for NPCs and creatures.
-- `crates/humanity-systems/src/combat/` (7 files): Combat system, damage processing, hit detection, death, status effects.
+- `crates/humanity-systems/src/combat/` (9 files): Combat system, damage processing, hit detection, death, status effects.
 - `crates/humanity-systems/src/construction/` (10 files): Construction system: blueprint placement, building progress, snap grid.
 - `crates/humanity-systems/src/crafting/` (10 files): Crafting system, recipe validation, crafting queue, and output production.
 - `crates/humanity-systems/src/crossing_tests/` (8 files): TESTS OF THE SHIP AND TERRAIN, TOGETHER WITH THE SIMULATION (the crate split, 2026-10-31, docs/design/crate-split.md, "Not counted, and n...
@@ -741,10 +741,11 @@
 
 - `damage.rs` (45): Damage types and resistance calculations. Main items: DamageType, With, DamageEvent.
 - `effects.rs` (32): Status effects with duration, buffs, debuffs, damage-over-time. Main items: StatusEffect.
-- `mod.rs` (804): Combat system, damage processing, hit detection, death, status effects. Main items: Weapon, CombatSystem, faced_creature, faced_person, feet_of, can_be_struck, player_swing, TARGET_BODY_M (+2 more).
+- `mod.rs` (806): Combat system, damage processing, hit detection, death, status effects. Main items: Weapon, CombatSystem, faced_creature, faced_person, feet_of, can_be_struck, player_swing, TARGET_BODY_M (+2 more).
 - `places.rs` (266): HARM BY PLACE (2027-01-01; docs/design/combat-on-two-rings.md, piece P1): for a spot on the ship, whether guns fire there and whether a person may be hurt. Main items: Guns, Aliens, Hurt, Row, Places, Spot, HarmHere, harm_by_place (+2 more).
-- `shot.rs` (171): A SHOT IS A LINE (2027-01-01; docs/design/combat-on-two-rings.md, piece P2): from the muzzle, a direction and a seed, the first thing it meets among bodies, walls, shut doors and targets, with its... Main items: Body, Target, Met, Hit, Shot, first_hit, PERSON_M.
-- tests: `places_tests.rs`, `shot_tests.rs`
+- `shot.rs` (183): A SHOT IS A LINE (2027-01-01; docs/design/combat-on-two-rings.md, piece P2): from the muzzle, a direction and a seed, the first thing it meets among bodies, walls, shut doors and targets, with its... Main items: Body, Target, Met, Hit, Shot, first_hit, PERSON_M.
+- `wall.rs` (161): THE WALL BETWEEN THE SIDES (2027-01-01; docs/design/combat-on-two-rings.md, piece P3): a shot that crosses from the guns side of ring 1 to the quiet side ends at the line. Main items: Line, SideWall.
+- tests: `places_tests.rs`, `shot_tests.rs`, `wall_tests.rs`
 
 ## crates/humanity-systems/src/construction/
 
