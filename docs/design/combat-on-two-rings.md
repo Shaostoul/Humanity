@@ -1,6 +1,6 @@
 # Combat on two rings: a range on the front ring, a fight on the back ring
 
-<!-- planned files: data/combat/targets.ron -->
+<!-- planned files: (none: shots.ron and targets.ron are built) -->
 
 The plan for shooting, blasts and fighting aboard the mothership, as the operator decided it in December
 2026, cut into pieces that each fit one pull request. What is built is in
@@ -72,7 +72,7 @@ back ring. Do them in this order; say on the pull request which one it is.
 | **P2 A shot is a line** | **Built 2027-01-01 (pull request 265).** From the muzzle, a direction and a seed: the first thing it meets among bodies, walls, shut doors and targets, with its spread. New file `combat/shot.rs`; walls and doors from `CreatureGround::between`, as the yard gun does. | Tests: it hits, misses, stops at a wall, goes over a low fence, and gives the same answer for the same seed |
 | **P3 The wall between the sides** | **Built 2027-01-01 (pull request 267).** A shot that crosses from the guns side to the quiet side ends at the line. People and trams pass. | Tests: both directions, along the line, and a shot that starts on it |
 | **R1 How each gun behaves** | **Built 2027-01-01.** `data/combat/shots.ron`: rounds a minute, magazine, time to reload, spread, kick, for the 18 rows of `data/equipment.csv` whose skill is marksmanship. Each number with its source. | A test fails for a gun without a row and for a number outside the range real guns have |
-| **R2 Targets** | Plates that fall and stand up again, paper that counts rings, one that moves on a rail; `data/combat/targets.ron`. | Tests: a hit counts once, the ring is right, the plate stands again |
+| **R2 Targets** | **Built 2027-01-01.** Plates that fall and stand up again, paper that counts rings, one that moves on a rail; `data/combat/targets.ron`. | Tests: a hit counts once, the ring is right, the plate stands again |
 | **R3 A round at the range** | Pick a gun off the rack, a lane, a distance; shots, hits and the time; the best try is kept on your own computer only. | Tests of a whole round without a screen |
 | **B1 Many attackers** | A measured answer to how many attackers one server step can bear. Six an attack is the most measured so far. | A test that prints the time for 6, 50, 100 and 200, and what costs the most |
 | **B2 A place held or lost** | Who holds a street and a town, by how many stand there and for how long; it goes back slowly when nobody does, and never so far that few people have nothing to do. | Tests with made-up crowds, hour by hour |
