@@ -27,9 +27,18 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-31, the Game page (branch claude/game-page)
+- **A page of its own for every place you can play in**, opened by the Game corner: the world you were in last large with Continue (or Start), up to
+  three lines of what waits for you there, and the other places as cards (your own worlds, one you can still make, your servers, a friend's server by
+  its address). The gear on a card shows its rules, and on the server you are connected to where you live. On the website: `/game`.
+- **Avatar holds only you**: its "Enter the world" and the world's name are gone from it, and "Choose who and where" reads "New character or look". The
+  character picker asks only who; its bar still says where they go.
+- Docs: docs/user/getting-started.md (the way into the game, and "under Choose who and where on the Avatar page"), docs/user/every-page.md, docs/user/
+  creating/characters.md, docs/user/skills/how_your_body_works.md, docs/STATUS.md. data/help and the how-tos are done.
+
 ### 2026-12-31, the way home, and a home that is shut to you (branch claude/take-me-home)
 
-- **"Take me home"** stands at the top of the pages Your home and Avatar while you are in a world where you have a home: one press goes into the
+- **"Take me home"** stands at the top of the pages Home and Game while you are in a world where you have a home: one press goes into the
   world and leads you to your own front door, with the ring and the line on the floor that "Guide me" on the Map has, by lift and tram too.
   The same button then reads "Stop showing the way". A guest has no such button.
 - **Stood outside a home that is shut to you**, you read why in big words over the middle of the screen: "This home is shut", "Your visit is over" or

@@ -4982,6 +4982,15 @@ amounts decimal text (`dirDecimal`), never floats; encoder untouched, byte-lock 
 `scripts/group-object-kat.mjs`.
 - Web: `web/pages/market-app.js`, `web/pages/market.html`, `web/shared/canonical-cbor.js`
 
+### The Game page: every place you can play in (2026-12-31)
+The operator, 2026-12-29: "Yeah, Play just takes me to the avatar page." The world you were in last stands large with its
+picture, who goes in and one button, Continue (Start for somebody new). Beside it up to three lines of what waits for you
+in that world, only what is true for you there. Under it the other places as cards with pictures: your own worlds, the one you
+can still make, your servers with how many people are in each, and a friend's server by its address. The gear on a place
+shows its rules, and on the server you are on where you live. Avatar holds only you, and the character picker asks only
+who. On the website `/game` shows its own server so. Pictures and sizes: `data/gui/game_page.ron`. Code:
+`src/gui/pages/game.rs`, `web/pages/game.html`. Design: docs/design/top-menu-and-game-pages.md section 12.
+
 ### The Workshop: one place to make things (2026-12-24)
 The operator, 2026-12-24: "For play, let's change the market to the laboratory. That'll make it less confusing.
 Or even the workshop that's in ever player home. We could have a communal lab for bigger projects too." A page of

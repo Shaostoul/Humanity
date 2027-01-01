@@ -16,7 +16,8 @@ game's hub and never goes into the world by itself. **Section 9 (2026-12-19)**: 
 of Play, and the Characters, Quests, Inventory and Crafting pages folded into it. **Section 10
 (2026-12-20)** is the newest: Play names the realm and its button, and its pages are Avatar (the page
 section 9 built, renamed), Your home and Colony. **Section 11 (2026-12-24)** adds the Workshop, and
-says why the game has no market.
+says why the game has no market. **Section 12 (2026-12-31)** adds the Game page, every place to play in, and
+Avatar is only you.
 
 Checked against the code 2026-12-20 (src/gui/pages/avatar.rs, avatar/layout.rs, data/gui/avatar.ron).
 
@@ -288,9 +289,8 @@ start playing. The new pages deepen it; they never become steps.
 ## 5. The Characters page relayout (decided; built 2026-11-02)
 
 **What it fixes:** the operator's "The left and right bar areas are small so a lot of text is
-crammed vertically." Snapshots before and after, at the app's own restored window, his size, and
-4K: `tests/snapshots/picker_small.png` (1280 x 720), `picker_operator.png` (2000 x 1125),
-`picker_4k.png` (3840 x 2160); the before pictures are in the commit that added those tests.
+crammed vertically." The picture is
+`tests/snapshots/picker_operator.png`. (The worlds column went on 2026-12-31: section 12.)
 
 **The layout, and why.** A person new to tech choosing who they are and where they go needs to see
 all their choices at once and read each in sentences, not columns of three words.
@@ -750,3 +750,42 @@ doing when it works by itself. What a machine keeps in stock is still set on You
    is worth making when a second player can stand beside the first; its plan is written then, from what the yard's
    gifts (`data/ship/yard.ron`) already do.
 5. **In the world**: E at a bench opens the Workshop at that bench, and the Workshop's own screen on its wall.
+
+## 12. The Game page (built 2026-12-31)
+
+The operator, 2026-12-29: "Yeah, Play just takes me to the avatar page." Which world a person goes into was asked in
+two places, a banner on Avatar and half of the character picker, and neither was called what it is. Agreed with the
+operator the same day: the corner is named Game, its page holds every place a person can play in, and Avatar holds only
+you. The corner and the band beside it ("Start", "Continue") are the menu's ([navigation.md](navigation.md)); this is
+the page.
+
+**What stands on it**, one screen without a scroll at 1280 by 720 and at the operator's own size of words:
+
+1. **The world you were in last, large**: its picture, its name, who goes in, and one button, Continue. Start, for
+   somebody who has not played yet. Beside it "Who plays" opens the character picker.
+2. **Waiting for you**, at most three lines: what needs a hand in that home, a home that is a server owner's for the
+   asking, and the quest under way. The operator, 2026-12-29: "No one is going to have a home on the mmo to have
+   plants. Are they still going to get prompts?" So a line is only ever about that world and only what is true for
+   this person in it, and with nothing waiting the whole part is gone.
+3. **The other places**, a card with a picture each: your own worlds, the one you can still make, and your servers with
+   how many people are in each world; then a friend's server, added by its address.
+4. **The gear on a place** opens its rules in plain sentences (Peaceful or Combat first), a server's own words, and on
+   the server you are connected to where you live (`where_you_live.rs`, as the picker had it). On the world you have
+   not made yet it opens the kinds of home.
+
+**The character picker asks only who.** Its second column went; the bar along the bottom still says where the chosen
+character goes, and whoever is made from "Make it" gets the home picked behind that card's gear.
+
+**What is data**: `data/gui/game_page.ron` holds the pictures (one for each kind of place, and one for a server by its
+address), the sizes and how many lines may wait. It is read again when it is saved.
+
+**A phone** shows the places, and says what the 3D world needs where the large button would be.
+
+**The website** (`/game`) shows the server it belongs to, large, as that server describes itself (`/api/server-info`),
+with the download where the app has Continue.
+
+**Still to come**: a picture of your own last view, taken as you leave a world, in place of the shipped one; and what
+waits in a world that is not running, kept in its save.
+
+Checked against the code 2026-12-31 (`src/gui/pages/game.rs` and `game/`, `src/gui/pages/showroom.rs`,
+`web/pages/game.html`).
