@@ -13677,7 +13677,8 @@ and by the ship's night that piece was black before a black Earth. On a phone th
 **Fix:** before you go in it opens on the whole Solar System. Aboard it stands back by the hull's own size (`world_ship_span_m`, not one floor's box) on the
 side the Sun lights, and comes down as far as the Sun is below (`opening_view`). The buttons take a second line, and what stands under them stands lower by
 as much. Still so: the map turns with the ring your home is on, so the Sun goes round the ship in under two minutes, and the ship's outermost petals and leaves
-are not on the map. Test:
+are not on the map. The sky events at the right ran off a phone's left edge and through the level picker's buttons: they take a second line, keep to the
+lowest part of a narrow map, and leave out what comes last (`corner_text.rs`). Test: `the_sky_events_keep_to_their_corner`; and
 `the_page_opens_on_the_lit_side_of_the_whole_ship`.
 
 ## BUG-NEW-21: a new home had "272 crops from an older home" (FIXED 2027-01-01)
@@ -13693,12 +13694,14 @@ are not on the map. Test:
 
 **Cause:** the first save is made at the picker's Enter, a moment before the person chosen is put on the world, and it was made of the world's plain character, who
 then took the place of the one chosen. **Fix:** at that Enter the save takes the person from the screen (`Look::chosen`, `save_slot::follow`). The Avatar page's
-list, which still said "No character saved on this computer yet", reads the saves again. Test: `a_first_home_is_made_for_the_person_chosen`.
+list, which still said "No character saved on this computer yet", reads the saves again. And the Start button in the corner opened the picker on the
+world's own plain "Player"; with nobody saved yet it opens on somebody new, as the Game page's Start does. Tests: `a_first_home_is_made_for_the_person_chosen`,
+`the_first_opening_is_on_somebody_new`.
 
 ## BUG-NEW-23: in the picker and Edit look the ship's leaves blazed behind a dark person (FIXED 2027-01-01)
 
 **Cause:** the ship's outside is drawn by a pass of its own, which the Characters screen did not leave out, and the eye shut down for the bright leaves. **Fix:** none of it
-is drawn while the screen is open (`big_leaves::before_shadows`). Seen in the game.
+is drawn while the screen is open (`big_leaves::before_shadows`), nor the town's trees far off, which stood as a black row beside the figure. Seen in the game.
 
 ## BUG-NEW-24: a server's owner who had just taken a home read "the server had no home free for you" (FIXED 2027-01-01)
 

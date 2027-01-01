@@ -44,6 +44,7 @@ mod bodies;
 mod body_list;
 pub mod camera;
 mod controls;
+mod corner_text;
 mod diagram;
 pub mod directions;
 mod galaxy_view;

@@ -10,7 +10,7 @@
 //!
 //! NOTHING LIES OVER IT: while the screen is open the scene is this stage alone (`draw`), whatever else a frame listed.
 //! What is drawn from no list is left out where it is made: the home's lamps and the rooms' light (`RoomGi::on_stage`),
-//! the ship's sunline (frame_sky_light.rs), its leaves, hull and armor (big_leaves.rs), the dust in the air (air.rs), the lawns (plot_copies.rs), the grass beside the
+//! the ship's sunline (frame_sky_light.rs), its leaves, hull and armor (big_leaves.rs), the dust in the air (air.rs), the lawns (plot_copies.rs), the far gardens' pictures (frame_world_passes.rs), the grass beside the
 //! streets (marks.rs), the fountains and every other effect (effects.rs), and the line round what you look at (looks.rs).
 
 use glam::{Quat, Vec3};

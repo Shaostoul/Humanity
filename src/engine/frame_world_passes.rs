@@ -684,7 +684,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // Pass 2.05: THE FAR GARDENS' PICTURES (renderer/plant_impostors.rs): every lone
                 // plant past the far mesh level, one draw, into the scene's colour, motion and depth
                 // before the glass is blended over them (engine/plot_gardens.rs `draw_impostors`).
-                if rooms.is_none() {
+                // None behind the Characters screen's figure.
+                if rooms.is_none() && !f.showroom {
                     let _cost = humanity_core::frame_costs::stage("cpu.impostors");
                     crate::engine::plot_gardens::draw_impostors(state, &view);
                 }

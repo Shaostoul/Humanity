@@ -231,6 +231,18 @@ fn a_world_not_made_yet_opens_on_somebody_new() {
     assert!(!gs.player.launcher_new_character, "once");
 }
 
+/// SO DOES EVERY OTHER WAY IN WHILE THERE IS NOBODY TO GO ON WITH (2027-01-01): the corner's Start opened it on the world's own plain
+/// "Player". Not once somebody is saved here, nor on the way to a server.
+#[test]
+fn the_first_opening_is_on_somebody_new() {
+    let mut gs = new_home_state();
+    assert!(nobody_yet(&gs));
+    gs.player.launcher_where_kind = LauncherWhere::Server;
+    assert!(!nobody_yet(&gs), "a server they were last on");
+    let (_, _, gs) = operator_picker(1280.0, 720.0);
+    assert!(!gs.player.launcher_homes.is_empty() && !nobody_yet(&gs));
+}
+
 // ── The layout (the operator, 2026-11-02: "The left and right bar areas are small so a lot of
 // text is crammed vertically. We need to even things out.") ──────────────────────────────────────
 

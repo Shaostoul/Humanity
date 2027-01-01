@@ -154,7 +154,7 @@ pub fn showing(state: &GuiState, id: &str, band: Band) -> bool {
 pub(super) const BAR_BOTTOM: f32 = 62.0;
 
 /// A canvas under this, points, gives the bar its whole width.
-const NARROW_PX: f32 = 600.0;
+pub(super) const NARROW_PX: f32 = 600.0;
 
 /// The bar of switches in the canvas's top-right corner, one per layer that
 /// can be seen in this band, then the Diagram switch. Returns the bar's

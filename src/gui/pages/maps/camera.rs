@@ -58,9 +58,8 @@ pub const STARS_FRAME_FULL_M: f64 = 2_000_000.0;
 pub const WORLD_LAYER_MAX_M: f64 = 60_000.0;
 /// The opening view: this many ship lengths from the ship's centre.
 pub const OPEN_SHIP_LENGTHS: f64 = 1.5;
-/// The opening view's yaw from the Sun's side, and its pitch in the ship's frame: looking down past
-/// the hull at Earth (a pitch below about -60 degrees keeps Earth's disc,
-/// straight below the ship, inside the 60 degree view).
+/// The opening view's yaw from the Sun's side, and its pitch in the ship's frame: looking down past the hull at
+/// Earth (a pitch below about -60 degrees keeps Earth's disc, straight below the ship, inside the 60 degree view).
 pub const OPEN_YAW_RAD: f64 = 20.0 * std::f64::consts::PI / 180.0;
 pub const OPEN_PITCH_RAD: f64 = -68.0 * std::f64::consts::PI / 180.0;
 /// The far edge of near space (the design's table, section 4): Earth and the

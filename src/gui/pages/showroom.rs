@@ -127,8 +127,11 @@ fn draw_picker(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     // Rescan the saves once per opening; the openers clear the flag.
     if !state.player.launcher_homes_loaded {
         places::load_homes(state);
+        // So does any other way in when there is nobody to go on with: from the corner's Start everybody began as the same
+        // plain "Player" (2027-01-01).
+        state.player.launcher_new_character |= nobody_yet(state);
     }
-    // The Game page's "Make it" opens it on somebody new.
+    // The Game page's Start opens it on somebody new.
     if std::mem::take(&mut state.player.launcher_new_character) {
         state.player.launcher_where_kind = LauncherWhere::Home;
         new_character(state);
@@ -203,6 +206,11 @@ fn draw_picker(ctx: &Context, theme: &Theme, state: &mut GuiState) {
         .rect;
 
     DRAWN.with(|d| d.set(Drawn { screen: ctx.content_rect(), left: who_rect, right: egui::Rect::NOTHING }));
+}
+
+/// Whether nobody was ever made here: no character saved on this computer, and no server they were last on.
+fn nobody_yet(state: &GuiState) -> bool {
+    state.player.launcher_homes.is_empty() && state.player.launcher_where_kind == LauncherWhere::Home
 }
 
 /// Somebody new: no home yet, a name to change, and a face from the wall of faces, somebody else each time, not the last one you
