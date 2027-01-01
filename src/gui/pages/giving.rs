@@ -169,7 +169,8 @@ fn draw_steps(ui: &mut egui::Ui, theme: &Theme, given: &DonateGiving, steps: &[S
 fn draw_lines(ui: &mut egui::Ui, theme: &Theme, given: &DonateGiving, step: &Step, sum: &Amount, later_step: bool, today: i64) {
     cards::detail_heading(ui, theme, said(given, &step.name), t("donate_goal.step_open"));
     let row = |ui: &mut egui::Ui, what: &str, amount: &str, under: &str, strong: bool| {
-        ui.horizontal(|ui| {
+        // From the top: a plain `horizontal` centred the name, and the amount stood higher than it.
+        ui.horizontal_top(|ui| {
             let amount_w = theme.font_size_body * 9.0;
             let left = (ui.available_width() - amount_w - ui.spacing().item_spacing.x).max(1.0);
             ui.allocate_ui_with_layout(egui::vec2(left, 0.0), egui::Layout::top_down(egui::Align::Min), |ui| {

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3038 Rust files (1,287,273 lines) under `src/` and `crates/*/src/`; 270 JavaScript files (155,055 lines) under `web/`.
+3038 Rust files (1,287,289 lines) under `src/` and `crates/*/src/`; 270 JavaScript files (155,055 lines) under `web/`.
 
 ## Folders
 
@@ -1536,7 +1536,7 @@
 - `dev.rs` (147): Dev page (v0.777) - operator-facing developer tools, the Dev tab's Dev section. Main items: draw.
 - `devlog.rs` (229): The Devlog (built on the desktop 2026-12-17; docs/design/navigation.md section 8, "Devlog, on the desktop"): every release of HumanityOS, newest first, one update card each, a page at a time from t... Main items: DevlogState, FollowLink, FollowFile, new_visit, follow_links, card_sizes, ask, pump_list (+2 more).
 - `diagnostics.rs` (194): Diagnostics dev-HUD overlays (v0.482). Main items: draw, ID.
-- `donate.rs` (817): The Donate page (2027-01-01: what giving is for comes first): the goal it serves, the ways to give money side by side (data/donate/methods.json, Patreon first), giving without money right after the... Main items: draw.
+- `donate.rs` (821): The Donate page (2027-01-01: what giving is for comes first): the goal it serves, the ways to give money side by side (data/donate/methods.json, Patreon first), giving without money right after the... Main items: draw.
 - `escape_menu.rs` (933): The top menu: TWO ROWS since navigation rung 2 (2026-11-03; docs/design/navigation.md, sections 3, 4.1, 7 and 14). Main items: draw_nav_bar, menu_bar, help_button_shown, end_preview, corner_y, rows_height, primary_height, secondary_height (+23 more).
 - `files.rs` (1240): The Files page (called the Media page until 2026-10-19; increment 2 of docs/design/files-showcase.md, 2026-10-11): the pictures, videos, 3D models, sounds and files people on this server chose to s... Main items: Job, FilesAdmin, Place, FilesState, sync_sound, server_here, base_of, host_here (+41 more).
 - `fleet_ledger.rs` (847): THE FLEET LEDGER in the game (2026-10-04): Avatar > The fleet, and Server Settings > Rules of the game > Fleet supply. Main items: FleetStore, FleetKindLine, FleetLine, FleetBalance, FleetLedger, FleetGive, FleetTotals, FleetView (+27 more).
@@ -1545,7 +1545,7 @@
 - `gameplay_rules_admin.rs` (204): Server Settings > Rules of the game (2026-11-21; docs/design/server-rules.md). Main items: draw, update_frame.
 - `give_made.rs` (726): "Give something you made" (docs/design/contributions.md): a person gives a program, a picture, a sound, a translation or a fix to the people who look after HumanityOS, from inside the app, and the... Main items: Chosen, FolderInfo, What, NameChoice, Sending, Panel, View, Next (+13 more).
 - `give_pack.rs` (284): Packing a chosen folder into one file for "Give something you made" (2026-12-12, pages/give_made.rs, docs/design/contributions.md). Main items: Packed, PackError, matches, pack, MAX_FILES.
-- `giving.rs` (290): What giving goes to, on the Donate page (2027-01-01, docs/design/funding.md): what HumanityOS costs a month in steps, the wishlist, and what a server costs in each part of the world. Main items: amount_words, figures_words, line_words, each_words, planned_words, draw.
+- `giving.rs` (291): What giving goes to, on the Donate page (2027-01-01, docs/design/funding.md): what HumanityOS costs a month in steps, the wishlist, and what a server costs in each part of the world. Main items: amount_words, figures_words, line_words, each_words, planned_words, draw.
 - `herd.rs` (197): Home > Animals (2026-10-12, first-hour audit S6): every farm animal the home keeps, how it is (fed, watered, hungry, sick) and what it needs a day, in plain words. Main items: draw_card, draw_rows, draw_rows_under_counts, VIEW_ID.
 - `home_loops.rs` (454): The Home page's loops as cards (operator, 2026-10-30: "the Closed-loop self-sufficiency areas are brutal walls of text. Main items: Gauge, GaugeKind, gauge_for, draw_home_loops, draw_outline, draw_cannot_close, OUTLINE_VIEW_ID.
 - `home_map.rs` (839): WHERE YOU LIVE, the map (2026-12-23; docs/design/ship-homes-and-logistics.md section 10): the ring's homes on the Home page, where a person picks which one is theirs. Main items: Ask, HomeMap, address_words, draw.
@@ -1939,7 +1939,7 @@
 - `doing.rs` (95): A press on this page whose answer is said on this page (2026-12-25): it runs an action of the server's registry, and once the server has answered, the line under the topic says what happened, in th... Main items: Doing.
 - `federation.rs` (415): Server Settings > Linked servers (rebuilt 2026-10-22 on the server's action registry, `federation.*`, src/relay/admin/federation.rs; first built v0.722 on chat commands): the other servers this one... Main items: peer_state_words, link_words, ask_once, draw, draw_by_key.
 - `flood.rs` (206): The protection against attacks (2026-11-27, docs/design/flood-defense.md, section 7): a crowd of strangers at once. Main items: typed_numbers, number_box, draw_more, MOST, LIMITS, ALLOWANCE, CROWD, TIERS.
-- `giving.rs` (395): Server settings > Goal and wishlist (2027-01-01, docs/design/funding.md): where the server's owner changes what the Donate page says giving goes to. Main items: Editor, draw.
+- `giving.rs` (402): Server settings > Goal and wishlist (2027-01-01, docs/design/funding.md): where the server's owner changes what the Donate page says giving goes to. Main items: Editor, draw.
 - `held.rs` (225): Server Settings > Moderator > Held copies (2026-11-20, docs/design/hide-and-keep.md rung 5), for admins: the posts an admin hid and kept from a report, each sealed so only the server's owner can op... Main items: draw_refusal, draw.
 - `homes.rs` (143): Server Settings > Homes (2026-12-24, questions 19 and 20 of docs/design/ship-homes-and-logistics.md): whether people may have a home yet, whether the map of homes is shown, how many days a home is... Main items: draw, NUMBERS, SWITCHES, HOLD, ASIDE.
 - `joining.rs` (86): Whether new people can join this server (2026-12-25): a line of Security, where it is set ([`choice`]), a word about it under Inviting people, and there a code that lets one person in while they ca...

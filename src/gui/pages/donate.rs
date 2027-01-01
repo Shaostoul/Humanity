@@ -201,7 +201,11 @@ fn draw_needs(ui: &mut egui::Ui, theme: &Theme, needs: &[crate::gui::DonateNeed]
     let wide = (ui.available_width() / needs.len() as f32).min(theme.font_size_body * 9.0);
     let words: Vec<_> = needs
         .iter()
-        .map(|n| ui.painter().layout(t_dyn(&n.name).to_string(), egui::FontId::proportional(theme.font_size_body), theme.text_primary(), wide - theme.spacing_sm))
+        .map(|n| {
+            let mut word = egui::text::LayoutJob::simple(t_dyn(&n.name).to_string(), egui::FontId::proportional(theme.font_size_body), theme.text_primary(), wide - theme.spacing_sm);
+            word.halign = egui::Align::Center; // both lines of a word that takes two stand under its picture
+            ui.painter().layout_job(word)
+        })
         .collect();
     let tall = icon + theme.spacing_xs + words.iter().map(|w| w.size().y).fold(0.0, f32::max);
     let (row, _) = ui.allocate_exact_size(Vec2::new(wide * needs.len() as f32, tall), egui::Sense::hover());
@@ -210,7 +214,7 @@ fn draw_needs(ui: &mut egui::Ui, theme: &Theme, needs: &[crate::gui::DonateNeed]
         if let Some(picture) = icons::named(&need.icon) {
             picture.paint(ui.painter(), egui::Rect::from_center_size(egui::pos2(middle, row.top() + icon / 2.0), Vec2::splat(icon)), theme.accent());
         }
-        ui.painter().galley(egui::pos2(middle - word.size().x / 2.0, row.top() + icon + theme.spacing_xs), word, theme.text_primary());
+        ui.painter().galley(egui::pos2(middle, row.top() + icon + theme.spacing_xs), word, theme.text_primary());
     }
 }
 

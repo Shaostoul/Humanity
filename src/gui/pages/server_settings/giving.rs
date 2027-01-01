@@ -185,40 +185,41 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, role:
         let kind = if w.kind == Kind::Want { t("donate_goal.want") } else { t("donate_goal.need") };
         let under = if w.why.is_empty() { kind.to_string() } else { format!("{kind}: {}", w.why) };
         row(ui, theme, &mut ed, &mut press, Row { list: "wish", id: &w.id, step: None, name: &w.name, under: &under, icon: &w.icon, up: (i > 0).then_some(i), values: wish_values(w) });
-        form_under(ui, theme, &mut ed, &mut press, &icons_offered, ("giving.wish", &w.id, None), today);
+        form_under(ui, theme, &mut ed, &mut press, &icons_offered, ("giving.wish", &w.id, None), Some(("wish", w.name.as_str())), today);
     }
     if widgets::Button::primary(t("giving_admin.add_wish")).hint("giving_admin.add_wish_hint").show(ui, theme) {
         ed.form = Some(Form { action: "giving.wish", title: "giving_admin.add_wish", values: values([("kind", "need")]) });
     }
-    form_under(ui, theme, &mut ed, &mut press, &icons_offered, ("giving.wish", "", None), today);
+    form_under(ui, theme, &mut ed, &mut press, &icons_offered, ("giving.wish", "", None), None, today);
     as_shipped(ui, theme, &mut ed, &mut press, "wishes", state.governance.giving.changed.wishes.is_some());
     ui.add_space(theme.spacing_lg);
 
     widgets::subsection_label(ui, theme, t("donate_goal.steps_title"));
-    words(ui, t("giving_admin.steps_line"), small, theme.text_muted());
+    words(ui, t("giving_admin.steps_line"), theme.font_size_body, theme.text_secondary());
+    ui.add_space(theme.spacing_xs);
     for (i, (s, sum)) in steps.iter().zip(amounts(&steps, today)).enumerate() {
         let under = if sum.total > 0 { amount_words(&sum).0 } else { String::new() };
         row(ui, theme, &mut ed, &mut press, Row { list: "step", id: &s.id, step: None, name: &s.name, under: &under, icon: &s.icon, up: (i > 0).then_some(i), values: step_values(s) });
-        form_under(ui, theme, &mut ed, &mut press, &icons_offered, ("giving.step", &s.id, None), today);
+        form_under(ui, theme, &mut ed, &mut press, &icons_offered, ("giving.step", &s.id, None), Some(("step", s.name.as_str())), today);
         ui.indent(("giving_lines", &s.id), |ui| {
             for l in &s.lines {
                 let (now, from) = line_words(l, false, today);
                 let under = format!("{now}. {from}");
                 row(ui, theme, &mut ed, &mut press, Row { list: "line", id: &l.id, step: Some(&s.id), name: &l.what, under: &under, icon: "", up: None, values: line_values(&s.id, l) });
-                form_under(ui, theme, &mut ed, &mut press, &icons_offered, ("giving.line", &l.id, Some(&s.id)), today);
+                form_under(ui, theme, &mut ed, &mut press, &icons_offered, ("giving.line", &l.id, Some(&s.id)), Some(("line", l.what.as_str())), today);
             }
             if widgets::Button::secondary(t("giving_admin.add_line")).hint("giving_admin.add_line_hint").show(ui, theme) {
                 let month = humanity_core::text::prefix(&date_string(today), 7).to_string();
                 ed.form = Some(Form { action: "giving.line", title: "giving_admin.add_line", values: values([("step", &s.id), ("every", "month"), ("as_of", &month)]) });
             }
-            form_under(ui, theme, &mut ed, &mut press, &icons_offered, ("giving.line", "", Some(&s.id)), today);
+            form_under(ui, theme, &mut ed, &mut press, &icons_offered, ("giving.line", "", Some(&s.id)), None, today);
         });
         ui.add_space(theme.spacing_sm);
     }
     if widgets::Button::secondary(t("giving_admin.add_step")).hint("giving_admin.add_step_hint").show(ui, theme) {
         ed.form = Some(Form { action: "giving.step", title: "giving_admin.add_step", values: BTreeMap::new() });
     }
-    form_under(ui, theme, &mut ed, &mut press, &icons_offered, ("giving.step", "", None), today);
+    form_under(ui, theme, &mut ed, &mut press, &icons_offered, ("giving.step", "", None), None, today);
     as_shipped(ui, theme, &mut ed, &mut press, "steps", state.governance.giving.changed.steps.is_some());
 
     state.servers.admin_console.giving = ed;
@@ -242,27 +243,17 @@ struct Row<'a> {
     values: BTreeMap<&'static str, String>,
 }
 
-/// Its picture, name and what it says, then Change, Up and Take out.
+/// Its picture, name and what it says, with Change and Move up at the right. Taking it out is in its form: a red
+/// button on every row made the page a wall of them (seen in its first picture, 2027-01-01).
 fn row(ui: &mut egui::Ui, theme: &Theme, ed: &mut Editor, press: &mut Option<(&'static str, Value)>, r: Row) {
     let (change, title) = match r.list {
         "wish" => ("giving.wish", "giving_admin.change_wish"),
         "step" => ("giving.step", "giving_admin.change_step"),
         _ => ("giving.line", "giving_admin.change_line"),
     };
-    ui.horizontal(|ui| {
-        if let Some(picture) = icons::named(r.icon) {
-            let (rect, _) = ui.allocate_exact_size(egui::Vec2::splat(theme.font_size_heading), egui::Sense::hover());
-            picture.paint(ui.painter(), rect, theme.accent());
-        }
-        ui.vertical(|ui| {
-            words(ui, r.name, theme.font_size_body, theme.text_primary());
-            if !r.under.is_empty() {
-                words(ui, r.under, theme.font_size_small, theme.text_muted());
-            }
-        });
-    });
-    ui.horizontal_wrapped(|ui| {
-        ui.push_id(("giving_row", r.list, r.step, r.id), |ui| {
+    ui.push_id(("giving_row", r.list, r.step, r.id), |ui| {
+        // The buttons first, from the right, so the words have all that is left, whatever a language's buttons take.
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
             if widgets::Button::secondary(t("giving_admin.change")).hint("giving_admin.change_hint").show(ui, theme) {
                 ed.form = Some(Form { action: change, title, values: r.values.clone() });
                 ed.said = None;
@@ -274,23 +265,21 @@ fn row(ui: &mut egui::Ui, theme: &Theme, ed: &mut Editor, press: &mut Option<(&'
                     *press = Some((change, Value::Object(inputs)));
                 }
             }
-            let ask = ask_first::Ask {
-                id: &[r.list, r.step.unwrap_or_default(), r.id].join(":"),
-                button: t("giving_admin.take_out"),
-                hint: "giving_admin.take_out_hint",
-                lost: &tf("giving_admin.take_out_lost", &[("name", &r.name)]),
-                yes: t("giving_admin.take_out_yes"),
-            };
-            if ask_first::show(ui, theme, &mut ed.asking, ask) {
-                let mut inputs = json!({ "list": r.list, "id": r.id });
-                if let Some(step) = r.step {
-                    inputs["step"] = step.into();
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Min), |ui| {
+                if let Some(picture) = icons::named(r.icon) {
+                    let (rect, _) = ui.allocate_exact_size(egui::Vec2::splat(theme.font_size_heading), egui::Sense::hover());
+                    picture.paint(ui.painter(), rect, theme.accent());
                 }
-                *press = Some(("giving.remove", inputs));
-            }
+                ui.vertical(|ui| {
+                    words(ui, r.name, theme.font_size_body, theme.text_primary());
+                    if !r.under.is_empty() {
+                        words(ui, r.under, theme.font_size_small, theme.text_secondary());
+                    }
+                });
+            });
         });
     });
-    ui.add_space(theme.spacing_xs);
+    ui.add_space(theme.spacing_sm);
 }
 
 /// "Use the list HumanityOS ships with", once the owner has changed it.
@@ -311,8 +300,9 @@ fn as_shipped(ui: &mut egui::Ui, theme: &Theme, ed: &mut Editor, press: &mut Opt
 }
 
 /// The open form, drawn under what it changes: `of` is its action, the row's id ("" for a new one) and, for
-/// a line, its step.
-fn form_under(ui: &mut egui::Ui, theme: &Theme, ed: &mut Editor, press: &mut Option<(&'static str, Value)>, icons_offered: &[String], of: (&str, &str, Option<&str>), today: i64) {
+/// a line, its step. `old`: the list and name of what is there already, which can be taken out.
+#[allow(clippy::too_many_arguments)]
+fn form_under(ui: &mut egui::Ui, theme: &Theme, ed: &mut Editor, press: &mut Option<(&'static str, Value)>, icons_offered: &[String], of: (&str, &str, Option<&str>), old: Option<(&str, &str)>, today: i64) {
     let holds = |f: &Form, k: &str| f.values.get(k).cloned().unwrap_or_default();
     if !ed.form.as_ref().is_some_and(|f| f.action == of.0 && holds(f, "id") == of.1 && of.2.is_none_or(|s| holds(f, "step") == s)) {
         return;
@@ -377,6 +367,23 @@ fn form_under(ui: &mut egui::Ui, theme: &Theme, ed: &mut Editor, press: &mut Opt
                 close = true;
             }
         });
+        if let Some((list, name)) = old {
+            ui.add_space(theme.spacing_sm);
+            let ask = ask_first::Ask {
+                id: &[list, of.2.unwrap_or_default(), of.1].join(":"),
+                button: t("giving_admin.take_out"),
+                hint: "giving_admin.take_out_hint",
+                lost: &tf("giving_admin.take_out_lost", &[("name", &name)]),
+                yes: t("giving_admin.take_out_yes"),
+            };
+            if ask_first::show(ui, theme, &mut ed.asking, ask) {
+                let mut inputs = json!({ "list": list, "id": of.1 });
+                if let Some(step) = of.2 {
+                    inputs["step"] = step.into();
+                }
+                *press = Some(("giving.remove", inputs));
+            }
+        }
     });
     ui.add_space(theme.spacing_sm);
     if !close {

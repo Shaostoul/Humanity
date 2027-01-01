@@ -51,6 +51,9 @@ fn a_step_says_its_amount_and_the_change_that_is_known() {
         assert!(says(&now, words), "{words}");
     }
     assert!(!says(&now, "$41 a month"), "the first step is closed");
+    // Seen 2027-01-01 in the picture donate_opened, the amounts 9 points above their names.
+    let top = |words: &str| find_text_in_shapes(&now, words).map_or(0.0, |f| f.rect.top());
+    assert!((top("A place to live") - top("$19,057 a year")).abs() < 2.0, "an amount stands beside its name: {} and {}", top("A place to live"), top("$19,057 a year"));
     assert!(!says(&now, "From February 2026."), "one month for them all is said once, on the card");
     let april = drawn(&mut state, 1000.0, "2027-04-01", Some("bills"), false);
     assert!(says(&april, "About $440 a month") && !says(&april, "April 2027"), "April's price is the price");
