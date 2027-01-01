@@ -152,10 +152,15 @@ fn both_bones(a: &SkinnedVertex, b: &SkinnedVertex) -> ([u16; 4], [u16; 4]) {
 
 /// The bones of the point `f` of the way from one to the other: both points' shares in that proportion, the four largest kept.
 pub(crate) fn bones_between(a: &SkinnedVertex, b: &SkinnedVertex, f: f32) -> ([u16; 4], [u16; 4]) {
-    let of_b = (f.clamp(0.0, 1.0) * 1024.0).round() as u32;
-    let mut shares: Vec<(u16, u32)> = Vec::with_capacity(8);
-    for (v, part) in [(a, 1024 - of_b), (b, of_b)] {
-        for (j, w) in v.joints.iter().zip(&v.weights).filter(|(_, w)| **w > 0 && part > 0) {
+    bones_of(&[(a.joints, a.weights, 1.0 - f.clamp(0.0, 1.0)), (b.joints, b.weights, f)])
+}
+
+/// The bones of a point that goes with several, each by its share (which add up to 1).
+pub(crate) fn bones_of(parts: &[([u16; 4], [u16; 4], f32)]) -> ([u16; 4], [u16; 4]) {
+    let mut shares: Vec<(u16, u32)> = Vec::with_capacity(parts.len() * 4);
+    for (joints, weights, share) in parts {
+        let part = (share.clamp(0.0, 1.0) * 1024.0).round() as u32;
+        for (j, w) in joints.iter().zip(weights).filter(|(_, w)| **w > 0 && part > 0) {
             match shares.iter_mut().find(|s| s.0 == *j) {
                 Some(s) => s.1 += u32::from(*w) * part,
                 None => shares.push((*j, u32::from(*w) * part)),

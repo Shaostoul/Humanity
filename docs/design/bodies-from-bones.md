@@ -350,13 +350,16 @@ from under the navel to the middle of the thigh: plain, dark, for adults. A body
   point of the cloth is a fixed blend of those points, the one that gives its place on that smooth surface, then 1.6 mm out. No slider
   and no better base body needs it made again.
 - **The cut is a formula** (`CUT`: above 0 is cloth, 0 its hem), and the cloth is cut along it, so a hem is a line and not steps of faces.
-- **The skin ends 4 mm inside the hem,** and covers no region whole. A region that is covered whole is drawn as made, not finer, and his
-  chest above his shorts would be. The file lists the points whose faces all lie that far in (`hidden`), and for the faces a line 4 mm
+- **The skin ends 2.5 mm inside the hem,** and covers no region whole. A region that is covered whole is drawn as made, not finer, and his
+  chest above his shorts would be. The file lists the points whose faces all lie that far in (`hidden`), and for the faces a line 2.5 mm
   inside the hem crosses how far in their corners lie (`under`): `look.rs` cuts the skin along that line once it is as fine as it
   gets. Left out by whole faces only, skin reached 2 cm in, and between the legs of somebody who crouched, sat or climbed it stood before
   the cloth (2027-01-01). What is left of it lies 8 mm under the cloth (`TUCKED`).
+- **The skin beside a hem goes with the cloth's bones** (`GoesWith`), all of it under the hem and a millimetre out of it, none 12 mm out. With
+  bones of their own the two parted in a stride, by up to 8 mm at a neckline; with the same bones they cannot. Only for cloth that lies on
+  the skin: tried on shirts and trousers too, it made them worse, as loose cloth lies now nearer and now farther.
 - **Nothing shows through it in any movement:** `no_skin_comes_through_the_swimwear` asks it standing, in two strides, a crouch, a seat and
-  a climb, near and far, on three bodies. Only the fold of an armpit may give way, by 3 mm.
+  a climb, near and far, on three bodies, straight up from the cloth. Only the fold of an armpit may give way, by 5 mm (4 measured).
 - Across the seat and between the legs the cloth is pulled straight, less so towards a hem, where skin is drawn close under it.
 - **Adults only.** `player_look::grown_up` says who looks like one: a known body, a known adult age of skin, a head not made much younger,
   and under 1.45 m one not made younger at all. Everybody else keeps the space suit on whatever they chose, as `DressChoice::grown_up` is

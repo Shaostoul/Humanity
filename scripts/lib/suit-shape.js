@@ -76,8 +76,10 @@ function source(src = body.DEFAULT_SRC) {
   }
   // The neckline (2026-12-26): it stood 4 cm up the neck and showed above every shirt. The collars of the wardrobe's shirts lie
   // 7 to 8 cm from this middle all the way round (measured on the base body), the lowest in front 8.8.
+  // (8.8 until 2027-01-01: on MHR's figure the suit's edge then stood through the woman's shirt beside the neck, up to 7 points of it
+  // in a stride. At 9.2 two at most, at 9.6 three, at 10 seven.)
   const neck = joint('neck01');
-  hems.push({ id: 'neck', on: ['neck', 'torso'], side: 0, at: add(neck, [0, 0, 0.025]), r: 0.088 });
+  hems.push({ id: 'neck', on: ['neck', 'torso'], side: 0, at: add(neck, [0, 0, 0.025]), r: 0.092 });
   const inside = X.map((p, i) => {
     const r = region(i);
     // (The head is outside, and so is the neck above the ball.)

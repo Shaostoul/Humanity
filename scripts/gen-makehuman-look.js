@@ -744,7 +744,8 @@ function blendSkin(b, shared, id) {
  *     MakeHuman fitted it on the raw base mesh;
  *   Nv x (4 x u8 joint, 4 x u16 weight summing to 65535): the skin;
  *   Nd x (u32 bound vertex, f32 u, f32 v); Ni x u32 (triangles over the drawn vertices);
- *   Nh x u32: the base vertices it hides (MakeHuman's delete_verts).
+ *   Nh x u32: the base vertices it hides (MakeHuman's delete_verts);
+ *   and, where the skin is cut along a line under it (swimwear), u32 count, then count x (u32 base vertex, f32 metres past that line).
  */
 function writeGarment(g) {
   const b = new body.Bin();

@@ -1013,8 +1013,106 @@ const EVEN_KEEPS_M: f32 = 0.012;
 const UNDER_CLOTH_M: (f32, f32) = (0.003, 0.012);
 
 /// The share of that under swimwear: 8 mm in all. With 3 a large belly and strong shoulders still came through by 1.6 to 2.6 mm where the
-/// skin is rounded between its points; with 6 a neckline still did in a climb.
+/// skin is rounded between its points; with 6 a neckline still did in a climb. Less or more of it lets more through since the skin goes with
+/// the cloth's bones too (`GoesWith`; measured 2027-01-01 at 3, 4, 5, 7, 9 and 11 mm).
 const TUCKED: f32 = 5.0 / 12.0;
+
+/// Beside a hem of swimwear the skin goes with the cloth's bones this far out of it, less and less, metres.
+const GOES_WITH_M: f32 = 0.012;
+
+/// SKIN UNDER AND BESIDE SWIMWEAR GOES WITH THE CLOTH. A point of the skin has the bones MakeHuman gave it, one of the cloth a blend of those
+/// round it, and where they change fast, at an armhole or a neckline, skin that lay well under the hem came out beside it in a stride, a
+/// crouch or a climb, by up to 8 mm (2027-01-01). With the same bones they cannot part.
+struct GoesWith {
+    /// The cloth's triangles, and the bones of their corners.
+    tris: Vec<[(Vec3, [u16; 4], [u16; 4]); 3]>,
+    /// Which of them come within `GOES_WITH_M` of a cell of that size.
+    grid: std::collections::HashMap<glam::IVec3, Vec<u32>>,
+}
+
+impl GoesWith {
+    fn cell(p: Vec3) -> glam::IVec3 {
+        (p / GOES_WITH_M).floor().as_ivec3()
+    }
+
+    fn new<'a>(worn: impl Iterator<Item = (&'a Garment, &'a Vec<[f32; 3]>)>) -> Self {
+        let mut me = GoesWith { tris: Vec::new(), grid: Default::default() };
+        for (gar, at) in worn {
+            for t in gar.cloth() {
+                let t = t.map(|v| (Vec3::from(at[v as usize]), gar.data.skin[v as usize].0.map(u16::from), gar.data.skin[v as usize].1));
+                let low = Self::cell(t[0].0.min(t[1].0).min(t[2].0)) - 1;
+                let high = Self::cell(t[0].0.max(t[1].0).max(t[2].0)) + 1;
+                for (x, y) in (low.x..=high.x).flat_map(|x| (low.y..=high.y).map(move |y| (x, y))) {
+                    for z in low.z..=high.z {
+                        me.grid.entry(glam::IVec3::new(x, y, z)).or_default().push(me.tris.len() as u32);
+                    }
+                }
+                me.tris.push(t);
+            }
+        }
+        me
+    }
+
+    /// Give a point of the skin the bones of the cloth over it, or beside it less and less.
+    fn take(&self, v: &mut SkinnedVertex) {
+        let (p, n) = (Vec3::from(v.position), Vec3::from(v.normal).normalize_or_zero());
+        let Some(near) = self.grid.get(&Self::cell(p)) else { return };
+        let mut best = (GOES_WITH_M, 0usize, Vec3::ZERO);
+        for &ti in near {
+            let t = &self.tris[ti as usize];
+            if (t[1].0 - t[0].0).cross(t[2].0 - t[0].0).normalize_or_zero().dot(n) < 0.3 {
+                continue;
+            }
+            let share = nearest_on(p, t.map(|c| c.0));
+            let way = t[0].0 * share.x + t[1].0 * share.y + t[2].0 * share.z - p;
+            // (How far beside it, and a little of how far over it: of two layers the nearer.)
+            let high = way.dot(n);
+            let beside = (way - n * high).length() + 0.1 * high.abs();
+            if beside < best.0 {
+                best = (beside, ti as usize, share);
+            }
+        }
+        let with = 1.0 - ((best.0 - 0.1 * GOES_WITH_M) / (0.9 * GOES_WITH_M)).clamp(0.0, 1.0);
+        if with > 0.0 {
+            let t = &self.tris[best.1];
+            let part = |k: usize| (t[k].1, t[k].2, best.2[k] * with);
+            (v.joints, v.weights) = crate::finer::bones_of(&[(v.joints, v.weights, 1.0 - with), part(0), part(1), part(2)]);
+        }
+    }
+}
+
+/// The place of a triangle nearest to `p`, as its corners' shares (Ericson, Real-Time Collision Detection, 5.1.5).
+fn nearest_on(p: Vec3, [a, b, c]: [Vec3; 3]) -> Vec3 {
+    let (ab, ac) = (b - a, c - a);
+    let (d1, d2) = (ab.dot(p - a), ac.dot(p - a));
+    if d1 <= 0.0 && d2 <= 0.0 {
+        return Vec3::X;
+    }
+    let (d3, d4) = (ab.dot(p - b), ac.dot(p - b));
+    if d3 >= 0.0 && d4 <= d3 {
+        return Vec3::Y;
+    }
+    let vc = d1 * d4 - d3 * d2;
+    if vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0 {
+        let k = d1 / (d1 - d3);
+        return Vec3::new(1.0 - k, k, 0.0);
+    }
+    let (d5, d6) = (ab.dot(p - c), ac.dot(p - c));
+    if d6 >= 0.0 && d5 <= d6 {
+        return Vec3::Z;
+    }
+    let vb = d5 * d2 - d1 * d6;
+    if vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0 {
+        let k = d2 / (d2 - d6);
+        return Vec3::new(1.0 - k, 0.0, k);
+    }
+    let va = d3 * d6 - d5 * d4;
+    if va <= 0.0 && d4 >= d3 && d5 >= d6 {
+        let k = (d4 - d3) / ((d4 - d3) + (d5 - d6));
+        return Vec3::new(0.0, 1.0 - k, k);
+    }
+    Vec3::new(va, vb, vc) / (va + vb + vc)
+}
 
 /// A point may stand this far through the cloth over it and still be laid under it near an opening. What stands
 /// further through (a sole in a tight shoe) is left out there too.
@@ -1909,6 +2007,8 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     let mut moved: Vec<(usize, Vec<SkinnedVertex>, Vec<u32>, Vec<f32>)> = Vec::new();
     let mut hairline: Option<(usize, Vec<f32>)> = None;
     g0 = 0;
+    let tight = inputs.covers.then(|| inputs.garments.iter().zip(&placed).filter_map(|(&g, pts)| Some((look.garments.get(g).filter(|g| g.skin_tight())?, pts))));
+    let goes_with = tight.map(GoesWith::new).filter(|g| !g.tris.is_empty());
     for (((region, mut verts, mut indices), as_made), mut were_at) in prims.into_iter().zip(&body.model.primitives).zip(were_at) {
         // (The body's own points come first in each part; those `finer` put between them follow no one point of the base.)
         let made = as_made.vertices.len();
@@ -1924,6 +2024,9 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             let Cut { more: _, less, made } = cut_along(&mut verts, &indices, &deep);
             were_at.extend(made.iter().map(|&(a, b, f)| were_at[a as usize].lerp(were_at[b as usize], f)).collect::<Vec<_>>());
             indices = less;
+        }
+        if let Some(cloth) = &goes_with {
+            verts.iter_mut().for_each(|v| cloth.take(v));
         }
         // Its painted edge, cut even: what lies past the line is the other part's. (A point an earlier cut made is on its own side.)
         for seam in seams.iter().filter(|s| s.above == region || s.below == region) {

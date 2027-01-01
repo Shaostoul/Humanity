@@ -30,7 +30,7 @@ const SIZE = 512;
 const THICK = 0.0016, UNDER = -0.0050;
 /** The skin ends this far inside a hem, cut along a line of its own; nearer it stays, so no gap opens at the hem. Further in nothing may show
  * between the legs and at the chest in any pose: cloth is pulled straight there and bends otherwise than skin. */
-const HIDE_IN = 0.004;
+const HIDE_IN = 0.0025; // (At 4 mm the corner of a neckline still folded through in a crouch.)
 /** A point this near a hem goes onto it, so that no slivers are cut. */
 const SNAP = 0.0008;
 /** The picture runs from the hem this far into the cloth; further in it is plain. */
