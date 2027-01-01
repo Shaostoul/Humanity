@@ -3,8 +3,8 @@
 > **What the Donate page does today (2027-01-01).** Much of this document is the
 > original plan and no longer matches the page. In the app and on the website, in this order:
 >
-> 1. **What giving is for**: nobody should have to live in poverty; people practise what a life
->    needs in a free game, then do it at home with their neighbours (four pictures, from
+> 1. **What giving is for**: nobody should have to live in poverty; people practice what a life
+>    needs in a free game, then do it at home with their neighbors (four pictures, from
 >    `data/donate/page.json`); one person builds it all day, every day, with AI helping.
 > 2. **The ways to give money**, side by side and one size (`data/donate/methods.json`): Patreon
 >    first, then GitHub Sponsors, PayPal and Cash App, with the reason there are several: "Use the
@@ -26,11 +26,14 @@
 >
 > **The HOS coin stays a question at the bottom, never a way to give.** Its answer changed on
 > 2027-01-01: "He doesn't control its price" became "Its price is set by the people who buy and sell
-> it, and he is one of them. A few big holders can move it a lot, and it can fall to nothing.", because
+> it, and Shaostoul is one of them", and "A few big holders can move the price a lot, and it can fall to
+> nothing.", because
 > somebody who holds and trades a coin has some hold on its price. It also says now that the commission
 > reaches him in SOL, not in HOS
 > ([finding of 17 December 2026](../reference/findings/2026-12-17-hos-coin-notice.md), Finding 4), and
-> works a bit like an affiliate link. Everything the findings of 17 and 22 December ask for stays in it.
+> works a bit like an affiliate link. It stands in four short
+> paragraphs: what it is, how the commission works, what holding it does not give, and what can happen
+> to the price. Everything the findings of 17 and 22 December ask for stays in it.
 >
 > **Sponsor-a-Can was taken out on 2026-12-22.** The operator: "How about we just remove
 > sponsor-a-can for now?" From 2026-10-04 a second card had offered the nonprofit

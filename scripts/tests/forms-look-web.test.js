@@ -111,7 +111,8 @@ const DONATE_DRAWN = 'body:has(#ways-grid .donate-icon):has(#free-grid .hos-icon
 // The page says what giving is for, each thing once (2027-01-01). Before, the licences came first, Patreon stood
 // alone above the other three, and "not tax-deductible" was said five times.
 // Seen red 2027-01-01 with Patreon's card given a row of its own: "1280: one size"; and with a card saying it too:
-// "'not tax-deductible' once on the page and once in its question, the licences once", 2 for 1.
+// "'not tax-deductible' once on the page and once in its question, the licences once", 2 for 1. And with the coin's
+// address, one long word, not allowed to break: "412: nor with the questions open: 463".
 test('Donate starts with what giving is for, has four equal ways, and says each thing once', { skip }, async () => {
   for (const [width, across] of [[1280, 4], [412, 2]]) {
     const d = await (await open('donate', width, DONATE_DRAWN))(() => {
@@ -119,7 +120,7 @@ test('Donate starts with what giving is for, has four equal ways, and says each 
       const ways = [...document.querySelectorAll('#ways-grid > *')], page = document.querySelector('#page-app');
       const order = ['.donate-for', '#donate-needs .hos-icon', '#ways-section', '#free-section', '#goal-section', '#faq-section', '.donate-licence'].map((s) => at(document.querySelector(s))[1]);
       return {
-        names: ways.map((w) => w.querySelector('h3').textContent), says: ways.map((w) => w.querySelector('a').getAttribute('aria-label')), at: ways.map(at), order, widest: widest(),
+        names: ways.map((w) => w.querySelector('h3').textContent), says: ways.map((w) => w.querySelector('a').getAttribute('aria-label')), at: ways.map(at), order, widest: widest(), opened: (document.querySelectorAll('.faq-item').forEach((q) => { q.open = true; }), widest()), coin: document.querySelector('.faq-item:last-child .faq-a').textContent,
         gives: ways.map((w) => at(w.querySelector('a'))[1] - at(w)[1]), links: ways.map((w) => w.querySelector('a').href), free: [...document.querySelectorAll('#free-grid > a')].map((a) => [a.getAttribute('href'), a.innerText, !!a.dataset.tipDesc]),
         tax: page.textContent.split('not tax-deductible').length - 1, folded: [...document.querySelectorAll('.faq-a')].map((a) => a.textContent).join(' ').split('not tax-deductible').length - 1, agpl: page.textContent.split('AGPL').length - 1,
         made: document.querySelector('#free-section #give-made-section h3').textContent,
@@ -136,6 +137,9 @@ test('Donate starts with what giving is for, has four equal ways, and says each 
     assert.ok(d.free.length >= 6 && d.free.every(([href, words, hint]) => href && words.includes('\n') && hint), 'a way without money: its place, name, line and hint: ' + JSON.stringify(d.free));
     assert.equal(d.made, EN.give_made.heading, 'giving something you made is with them');
     assert.ok(d.widest <= width, width + ': nothing past the edge: ' + d.widest);
+    assert.ok(d.opened <= width, width + ': nor with the questions open: ' + d.opened);
+    // What the coin is, how the commission works, what holding it does not give, what can happen to the price.
+    assert.deepEqual([d.coin.split('\n\n').length, /\b(he|him|his)\b/i.test(d.coin)], [4, false], 'the coin in four short paragraphs, nobody called he');
   }
 });
 

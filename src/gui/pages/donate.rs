@@ -345,7 +345,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // maintainer, not tax-deductible, is said once, under them all (the page said it
                 // five times until 2027-01-01).
                 let heading = |ui: &mut egui::Ui, words: &str| ui.label(RichText::new(words).size(theme.font_size_heading).color(theme.text_primary()));
-                let note = |ui: &mut egui::Ui, words: &str| ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));
+                // Read from across a room: the body size, one tone under the page's own words.
+                let note = |ui: &mut egui::Ui, words: &str| ui.label(RichText::new(words).size(theme.font_size_body).color(theme.text_secondary()));
                 if !ways.is_empty() {
                     heading(ui, t("donate.ways_to_give"));
                     note(ui, t("donate.why_several"));
@@ -504,8 +505,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     );
                     ui.label(
                         RichText::new(t("donate.charities_note"))
-                            .size(theme.font_size_small)
-                            .color(theme.text_muted()),
+                            .size(theme.font_size_body)
+                            .color(theme.text_secondary()),
                     );
                     ui.add_space(theme.spacing_sm);
                     for c in &state.governance.donate_charities {
@@ -599,7 +600,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             ui.add_space(theme.spacing_xs);
                             ui.label(
                                 RichText::new(&entry.answer)
-                                    .size(theme.font_size_small)
+                                    .size(theme.font_size_body)
                                     .color(theme.text_secondary()),
                             );
                         }
@@ -608,7 +609,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 }
 
                 // The licences, last and short.
-                widgets::glossary_words(ui, theme, t_marked("donate.free_open_source"), theme.font_size_small, theme.text_muted());
+                widgets::glossary_words(ui, theme, t_marked("donate.free_open_source"), theme.font_size_small, theme.text_secondary());
                 ui.add_space(theme.spacing_xl);
             });
         }));
