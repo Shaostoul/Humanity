@@ -3442,7 +3442,10 @@ pub(crate) fn draw_people(
         with_face(&rt.model, &mut rt.rows);
         match hair_rig {
             // (Folded away with the head for the eye that looks out of it.)
-            Some((rig, _)) if p.first_person && fp_head_hidden => rig.still(rig.joints.map(|j| rt.model[j] * skel.inverse_bind[j]), &mut rt.rows),
+            Some((rig, key)) if p.first_person && fp_head_hidden => {
+                let folded = humanity_animation::hair_moves::HairFrame { key, world, by: rig.joints.map(|j| rt.model[j] * skel.inverse_bind[j]), skins: &[], wind: Vec3::ZERO, dt };
+                rig.still(&folded, &mut rt.rows)
+            }
             _ => with_hair(&mut rt.rows),
         }
         with_cloth(&rt.model, &mut rt.rows);

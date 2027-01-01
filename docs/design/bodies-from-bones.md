@@ -278,6 +278,10 @@ how far down, how loose, the collar, and a ribbed band that draws it in at the h
 numbers and a picture. Its knitting is painted stitch by stitch: plain Vs 6.6 mm wide, three cables down the front, two down the back and one
 down each arm, on a ground of small bumps. On top of the shoulders, where the picture is drawn out, the stitches fade.
 
+A **wool hat** goes with it (`wool_hat` in `scripts/lib/hat-shape.js`, made by `scripts/gen-hats.js`): a ribbed brim turned up, six cables and a
+ball of wool, its knitting from the same paint (`scripts/lib/knit-paint.js`). With every slider of the head at both ends no place of the head
+comes through it. Hair lies flat under it, as under the cap.
+
 ### Swimwear (written 2026-12-31; not seen in the game yet)
 
 Code and data: `scripts/gen-swimwear.js`, `data/characters/swimwear.ron`, `assets/models/characters/swim/`,

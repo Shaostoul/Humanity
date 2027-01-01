@@ -1,10 +1,11 @@
-// The shapes of a cap and a hard hat (docs/design/bodies-from-bones.md, "Hats of our own"). Numbers of our own, metres, on the base mesh
+// The shapes of a cap, a hard hat and a wool hat (docs/design/bodies-from-bones.md, "Hats of our own"). Numbers of our own, metres, on the base mesh
 // both bodies share. scripts/gen-hats.js binds them to that mesh and paints them.
 //
 // A hat stands off a smooth dome that goes round the head's top: a fit of few waves through the head as it is, so no ear, brow or
 // bump shows through it. Each is made of closed rings of points, `rows`, sewn one to the next:
 //   cap       band (inside), crown (six panels), peak, button
 //   hard_hat  inside, brim and shell in one, and the band that carries it
+//   wool_hat  inside, a brim turned up, crown, and a ball of wool on top
 'use strict';
 
 const { sub, add, mul, dot, len, norm, cross } = require('./suit-shape.js');
@@ -122,4 +123,28 @@ function hard_hat(src) {
   return { D, at, edge, lowest, turns, inside, rim, shell, pole: at(0, top), band, reach };
 }
 
-module.exports = { MIDDLE, dome, cap, hard_hat, way, smooth, clamp, mixed, len };
+/** A WOOL HAT: knitted, its brim turned up once, a ball of wool on its top. It sits above the ears, as the cap does. */
+function wool_hat(src) {
+  const ROUND = 72, D = dome(src), turns = turnsOf(ROUND), top = Math.PI / 2, ROWS = 16, CUFF = 0.046;
+  // (It stands up a little over the crown, as wool does that is not pulled down all the way.)
+  const off = (turn, high) => 0.0090 + 0.0030 * smooth(Math.cos(turn) * 1.4) + 0.0140 * Math.sin(clamp(high, 0, top)) ** 3;
+  const at = (turn, high, more = 0) => add(MIDDLE, mul(way(turn, high), D.far(turn, high) + off(turn, high) + more));
+  const edge = (turn) => { const c = Math.cos(turn), back = smooth(-c); return 1.575 + 0.010 * smooth(c) - 0.028 * back * back; };
+  const lowest = turns.map((t) => level(at, t, edge(t)));
+  const row = (k, more) => lowest.map((low, i) => at(turns[i], low + (top - low) * k, more));
+  const inside = [[0.34, -0.0024], [0.16, -0.0022], [0.02, -0.0020]].map(([k, more]) => row(k, more));
+  // The brim: from its fold at the edge up the outside, and in over its upper end.
+  const high = lowest.map((low, i) => level(at, turns[i], edge(turns[i]) + CUFF) - low), cuffed = (k, more) => lowest.map((low, i) => at(turns[i], low + high[i] * k, more + 0.0007 * Math.cos(turns[i] * 3) * k));
+  const fold = lowest.map((low, i) => add(at(turns[i], low, 0.0018), [0, -0.0026, 0]));
+  const cuff = [[0.02, 0.0052], [0.10, 0.0068], [0.30, 0.0074], [0.55, 0.0076], [0.80, 0.0074], [0.94, 0.0066], [1.00, 0.0048], [0.985, 0.0016], [0.90, 0.0002], [0.78, -0.0012]].map(([k, more]) => cuffed(k, more));
+  const from = (i) => high[i] * 0.74 / (top - lowest[i]);
+  const crown = Array.from({ length: ROWS }, (_, r) => lowest.map((low, i) => at(turns[i], low + (top - low) * (from(i) + (1 - from(i)) * (r / ROWS) ** 0.94))));
+  const pole = at(0, top);
+  // The ball: yarn ends that stand out every way, so its skin is uneven.
+  const BALL = 0.0235, around = turnsOf(22), middle = add(pole, [0, BALL * 0.80, 0]);
+  const rough = (a, b) => 1 + 0.045 * Math.sin(a * 5 + b * 9) + 0.04 * Math.sin(a * 11 - b * 7 + 1.3) + 0.03 * Math.sin(a * 8 + b * 17 + 4);
+  const ball = Array.from({ length: 11 }, (_, r) => { const b = -1.25 + (r / 11) * (top + 1.25); return around.map((a) => add(middle, mul(way(a, b), BALL * rough(a, b)))); });
+  return { D, at, edge, lowest, turns, inside, fold, cuff, crown, from, pole, ball, tip: add(middle, [0, BALL * 1.01, 0]), high: CUFF };
+}
+
+module.exports = { MIDDLE, dome, cap, hard_hat, wool_hat, way, smooth, clamp, mixed, len };

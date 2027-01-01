@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// A cloth cap and a hard hat (docs/design/bodies-from-bones.md, "Hats of our own"): binds the shapes of scripts/lib/hat-shape.js to
+// A cloth cap, a hard hat and a wool hat (docs/design/bodies-from-bones.md, "Hats of our own"): binds the shapes of scripts/lib/hat-shape.js to
 // MakeHuman's base mesh (CC0, the mesh both bodies share), paints them and writes
-//   assets/models/characters/hats/cap.bin, .dds, hard_hat.bin, .dds, SOURCE.md   the garments and their pictures
-//   data/characters/hats.ron                                                              their rows
+//   assets/models/characters/hats/cap, hard_hat and wool_hat (.bin, .dds), SOURCE.md   the garments and their pictures
+//   data/characters/hats.ron                                                            their rows
 // A picture's left half is its colour, its right half how each place shines, which the finish "helmet" reads (scripts/gen-helmet.js).
 //
 //   node scripts/gen-hats.js            write them (needs the MakeHuman sources)
@@ -14,6 +14,7 @@ const texture = require('./lib/garment-texture.js');
 const suit = require('./lib/suit-shape.js');
 const S = require('./lib/hat-shape.js');
 const G = require('./lib/shell-garment.js');
+const knit = require('./lib/knit-paint.js');
 const { noise, mix, near, tone } = G;
 const { sub, dot, norm } = suit;
 const { clamp, smooth } = S;
@@ -22,7 +23,7 @@ const DIR = 'assets/models/characters/hats';
 const RON = 'data/characters/hats.ron';
 const NOTE = `${DIR}/SOURCE.md`;
 const SIZE = 1024;
-const HATS = ['cap', 'hard_hat'];
+const HATS = ['cap', 'hard_hat', 'wool_hat'];
 /** The base vertices a hat hangs on, so that it grows with the head every way: the crown, over both ears, the forehead and its corners,
  * the back of the head, and high on it behind and on both sides. */
 const HEAD = [881, 5399, 11998, 983, 7018, 248, 5389, 5368, 7584, 880, 11975, 5374];
@@ -31,6 +32,7 @@ const HEAD = [881, 5399, 11998, 983, 7018, 248, 5389, 5368, 7584, 880, 11975, 53
 const STRIP = {
   cap: { crown: [0.005, 0.60], inside: [0.625, 0.675], peak: [0.70, 0.965], button: [0.98, 0.995] },
   hard_hat: { shell: [0.005, 0.62], rim: [0.64, 0.74], inside: [0.76, 0.86], band: [0.88, 0.98] },
+  wool_hat: { crown: [0.005, 0.50], cuff: [0.525, 0.70], inside: [0.72, 0.79], ball: [0.82, 0.99] },
 };
 
 /** A hat as a garment: points bound to the head, what is drawn of them, and how far round it is at each height of its crown. */
@@ -61,6 +63,13 @@ function make(id) {
     }
     const t = ring(shape.button, 'button', (r) => r / shape.button.length);
     close(t.at(-1), shape.button[0].length, [shape.pole[0], shape.pole[1] + 0.0042, shape.pole[2]], (u) => [u, place('button', 1)]);
+  } else if (id === 'wool_hat') {
+    ring([...shape.inside, shape.fold, shape.cuff[0]], 'inside', (r) => r / (shape.inside.length + 1));
+    ring(shape.cuff, 'cuff', (r) => Math.min(r / (shape.cuff.length - 4), 1));
+    const d = ring(shape.crown, 'crown', (r) => r / shape.crown.length);
+    close(d.at(-1), shape.turns.length, shape.pole, (u) => [u, place('crown', 1)]);
+    const b = ring(shape.ball, 'ball', (r) => r / shape.ball.length);
+    close(b.at(-1), shape.ball[0].length, shape.tip, (u) => [u, place('ball', 1)]);
   } else {
     const rim = [...shape.rim, shape.shell[0]];
     ring([...shape.inside, shape.rim[0]], 'inside', (r) => r / shape.inside.length);
@@ -77,6 +86,8 @@ const TWILL = { c: [0.050, 0.056, 0.078], coat: 0.25, rough: 0.78, back: 0.035 }
 const THREAD = { c: [0.120, 0.128, 0.155], coat: 0.3, rough: 0.7, back: 0.035 };
 const LINING = { c: [0.020, 0.021, 0.025], coat: 0.2, rough: 0.85, back: 0.03 };
 const YELLOW = { c: [0.80, 0.46, 0.015], coat: 1, rough: 0.20, back: 0.045 };
+const RED = { c: [0.300, 0.050, 0.036], coat: 0.02, rough: 0.92, back: 0.05 };
+const CREAM = { c: [0.560, 0.500, 0.395], coat: 0.02, rough: 0.92, back: 0.05 };
 const BLACK = { c: [0.018, 0.018, 0.020], coat: 0.4, rough: 0.55, back: 0.035 };
 
 /** How many metres once round is at a height of the crown: `k` of the way from the edge to the top. */
@@ -117,6 +128,18 @@ function painter(id, { shape }) {
       return tone(m, 1 + 0.12 * (noise(u * 7, k * 5) - 0.5));
     };
   }
+  if (id === 'wool_hat') {
+    const ROUND = 0.60, CABLES = 6, tall = 0.155;
+    return (u, v) => {
+      const n = name(v), t = part(n, v), x = u * ROUND;
+      if (n === 'ball') return tone(CREAM, 0.72 + 0.20 * t + 0.34 * (noise(u * 46, t * 15) - 0.5) + 0.30 * (noise(u * 120, t * 40) - 0.5));
+      if (n === 'inside') return tone(RED, 0.62 * knit.ribs(x, t * 0.05) * (1 + knit.fuzz(x, t)));
+      if (n === 'cuff') return tone(RED, knit.ribs(x, t * shape.high) * (1 - 0.30 * near(t - 1, 0.01, 0.06)) * (1 + knit.fuzz(x, t * shape.high)));
+      // Six cables that run up to the ball, and the stitches between them, which fade where they come close together.
+      const k = 0.22 + 0.78 * t, w = across(k), y = t * tall, off = (((u * CABLES) % 1) - 0.5) / CABLES * w, close = smooth((t - 0.62) / 0.3);
+      return tone(RED, (knit.knit(off, y, [0]) * (1 - close) + close * (0.90 + 0.12 * Math.cos(2 * Math.PI * u * CABLES * 2))) * (1 - 0.35 * near(t, 0.004, 0.03)) * (1 + knit.fuzz(x + 3, y)));
+    };
+  }
   return (u, v) => {
     const n = name(v), t = part(n, v), spread = noise(u * 60, v * 60) * 0.5 + noise(u * 260, v * 260) * 0.5 - 0.5;
     if (n === 'band') {
@@ -142,7 +165,7 @@ ${rows.join('')}    ],
 )
 `;
 
-const note = (files, made) => `# A cap and a hard hat
+const note = (files, made) => `# A cap, a hard hat and a wool hat
 
 GENERATED by \`scripts/gen-hats.js\` (\`scripts/lib/hat-shape.js\`). Our own shape and paint, bound to MakeHuman's base mesh (CC0).
 ${made.map((m) => `- ${m.id}: ${m.points} bound points, ${m.drawn} vertices, ${m.triangles} triangles; picture ${SIZE} (colour ${m.psnr.colour} dB, coat ${m.psnr.normal} dB).`).join('\n')}
