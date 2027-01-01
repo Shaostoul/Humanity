@@ -167,7 +167,7 @@ fn the_row_of_bodies_keeps_its_height_and_its_names() {
                 }
                 let mut used = 0.0;
                 let out = ctx.run_ui(input, |ui| {
-                    egui::Area::new("figures".into()).fixed_pos((10.0, 10.0)).show(ui.ctx(), |ui| {
+                    egui::Area::new(Id::new("figures")).fixed_pos((10.0, 10.0)).show(ui.ctx(), |ui| {
                         ui.set_width(wide);
                         let top = ui.cursor().top();
                         crate::gui::pages::showroom::figures::draw(ui, &theme, state);
