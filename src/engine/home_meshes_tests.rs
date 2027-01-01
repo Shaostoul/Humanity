@@ -311,7 +311,10 @@ fn the_doors_inside_a_shown_home_come_and_go() {
     use humanity_ship::door_panels::ship_panel_placements;
     let mut s = opened(ship("r0-30-0"), &["r0-32-0"], None);
     let mut doors: Vec<_> = ship_panel_placements(&s).into_iter().map(|p| (p, 0.0)).collect();
-    let aboard = doors.len();
+    // The doors of the houses round you are the list's last, and change as you walk.
+    let houses = |s: &humanity_ship::ship_structure::ShipStructure| humanity_ship::open_gardens::house_doors(s).len();
+    let outside = houses(&s);
+    let aboard = doors.len() - outside;
     doors[0].1 = 1.0;
     let design = humanity_ship::ship_structure::HomeDesign::built_in("homestead").expect("the homestead");
     let mine = humanity_systems::grow_machines::load_home(&data_dir().join("machines/home.ron")).expect("the household's machines");
@@ -325,11 +328,11 @@ fn the_doors_inside_a_shown_home_come_and_go() {
     assert_eq!(swap_door_placements(&mut doors, ship_panel_placements(&s), inside), Some(aboard + inside), "they step onto the plot");
     assert_eq!(doors[aboard].1, 0.5);
     s.shown = None;
-    assert_eq!(swap_door_placements(&mut doors, ship_panel_placements(&s), 0), Some(aboard), "they are gone");
-    assert_eq!((doors.len(), doors[0].1), (aboard, 1.0));
+    assert_eq!(swap_door_placements(&mut doors, ship_panel_placements(&s), outside), Some(aboard), "they are gone");
+    assert_eq!((doors.len(), doors[0].1), (aboard + outside, 1.0));
     doors.remove(1);
-    assert_eq!(swap_door_placements(&mut doors, ship_panel_placements(&s), 0), None, "another ship");
-    assert_eq!(doors.len(), aboard - 1);
+    assert_eq!(swap_door_placements(&mut doors, ship_panel_placements(&s), outside), None, "another ship");
+    assert_eq!(doors.len(), aboard + outside - 1);
 }
 
 /// AN ELEVATOR'S LANDING DOOR OPENS ONLY WITH THE CAR THERE (ship homes increment 7 review,

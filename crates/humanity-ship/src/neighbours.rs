@@ -88,6 +88,9 @@ pub struct NeighbourView {
     /// (zone index, the hole, the index in `neighbours` of the one whose corridor makes it) for
     /// each neighbour corridor's end on a shared zone.
     zone_cuts: Vec<(usize, ShellCut, usize)>,
+    /// (the index in `neighbours`, the cut) for each stretch of a neighbour's own edges that the walk crosses, from the garden
+    /// beside it or the street (open_gardens.rs). Only for whoever walks there (`walked_onto`): what is drawn has none.
+    lines: Vec<(usize, ShellCut)>,
     /// The neighbours' shells and corridor tubes, ready to append (`draw_into`).
     meshes: HomesteadMeshes,
     /// How many shells were baked for it: one per (design, door), however many plots use it.
@@ -323,18 +326,72 @@ fn make_view(ship: &ShipStructure, level: Option<f32>, glass: bool) -> Neighbour
     let lines = Lines::of(ship);
     let walled: Vec<Vec<Stretch>> = neighbours.iter().map(|n: &Neighbour| lines.taken(n.plot.origin, &n.design.body)).collect();
     let (meshes, shells_baked) = bake(&neighbours, &walled, level, glass, finishing.as_ref());
-    NeighbourView { neighbours, zone_cuts, meshes, shells_baked }
+    NeighbourView { neighbours, zone_cuts, lines: Vec::new(), meshes, shells_baked }
 }
 
-/// The plots this player walks onto besides their own (`ShipStructure::plots_walked_onto`), with nothing drawn: what stands on
-/// each and the hole its way in makes. All of them, however many stand as themselves: a park a thousand metres off has its
-/// walls and its open side from the start, and on a server, where nobody stands anywhere (wall_collision.rs).
+/// The plots this player walks onto besides their own, with nothing drawn: what stands on
+/// each and the hole its way in makes. All of `ShipStructure::plots_walked_onto`, however many stand as themselves: a park a
+/// thousand metres off has its walls and its open side from the start, and on a server, where nobody stands anywhere
+/// (wall_collision.rs). And the homes that stand round you, whose gardens are open to everybody (open_gardens.rs): the line
+/// between two of them, and between one and the street, is crossed wherever nothing higher than a step marks it.
 pub fn walked_onto(at: &crate::zone_finder::Zones) -> NeighbourView {
-    let open = at.ship.plots_walked_onto();
-    let plots: Vec<&Plot> = if open.is_empty() { Vec::new() } else { at.ship.neighbour_plots().filter(|p| open.contains(&p.id)).collect() };
-    let looks = looks_of(&humanity_core::storage::data_dir(), &at.ship.id, &plots);
-    let (neighbours, zone_cuts) = on_plots(at, plots, &looks);
-    NeighbourView { neighbours, zone_cuts, meshes: empty_meshes(), shells_baked: 0 }
+    let ship = at.ship;
+    let mut open = ship.plots_walked_onto();
+    let let_in = open.clone();
+    if ship.stand.is_some() {
+        open.extend(ship.standing_neighbours().into_iter().map(|p| p.id.clone()));
+    }
+    let plots: Vec<&Plot> = if open.is_empty() { Vec::new() } else { ship.neighbour_plots().filter(|p| open.contains(&p.id)).collect() };
+    let looks = looks_of(&humanity_core::storage::data_dir(), &ship.id, &plots);
+    let (mut neighbours, mut zone_cuts) = on_plots(at, plots, &looks);
+    // Behind a street with walls a home's garden is its own, and its way in a tube with doors: only whoever was let in.
+    let mine = |n: &Neighbour| n.garden_is_open() || let_in.contains(&n.plot.id);
+    let kept: Vec<bool> = neighbours.iter().map(mine).collect();
+    zone_cuts.retain(|(_, _, k)| kept[*k]);
+    zone_cuts.iter_mut().for_each(|(_, _, k)| *k = kept[..*k].iter().filter(|kept| **kept).count());
+    neighbours.retain(mine);
+    let mut lines = Vec::new();
+    if ship.stand.is_some() {
+        lines = line_crossings(ship, &neighbours, &mut zone_cuts);
+    }
+    NeighbourView { neighbours, zone_cuts, lines, meshes: empty_meshes(), shells_baked: 0 }
+}
+
+/// Where the walk crosses the edges of the homes among `neighbours` whose gardens are open: for each, the cuts in its own edges
+/// and in those of the neighbours beside it, and, put with `zone_cuts`, those in the rooms beside it: a street, the player's
+/// own home.
+fn line_crossings(ship: &ShipStructure, neighbours: &[Neighbour], zone_cuts: &mut Vec<(usize, ShellCut, usize)>) -> Vec<(usize, ShellCut)> {
+    use crate::open_gardens::{line_cuts, nearest_round};
+    let round = ship.round_m();
+    let mut lines = Vec::new();
+    for (i, n) in neighbours.iter().enumerate().filter(|(_, n)| n.garden_is_open()) {
+        let mine = (&n.design.body, n.plot.origin);
+        for (zi, z) in ship.zones.iter().enumerate().filter(|(zi, z)| !z.body.open_shell.is_empty() && !ship.is_away_home(*zi)) {
+            let there = nearest_round(round, n.plot.origin, z.origin);
+            let onto_it = line_cuts(mine, (&z.body, there));
+            if !onto_it.is_empty() {
+                lines.extend(onto_it.into_iter().map(|c| (i, c)));
+                zone_cuts.extend(line_cuts((&z.body, there), mine).into_iter().map(|c| (zi, c, i)));
+            }
+        }
+        for (k, other) in neighbours.iter().enumerate().filter(|(k, _)| *k != i) {
+            let theirs = (&other.design.body, nearest_round(round, n.plot.origin, other.plot.origin));
+            lines.extend(line_cuts(mine, theirs).into_iter().map(|c| (i, c)));
+            // A park beside it has no open garden of its own to be asked from.
+            if !other.garden_is_open() {
+                lines.extend(line_cuts(theirs, mine).into_iter().map(|c| (k, c)));
+            }
+        }
+    }
+    lines
+}
+
+impl Neighbour {
+    /// Whether this is a home whose garden everybody walks through (open_gardens.rs): its front walk crosses open
+    /// ground to an open street. Not a park's or a commons', which is everybody's as it is.
+    pub fn garden_is_open(&self) -> bool {
+        crate::ring_plots::shared_cell_plot(&self.plot.id).is_none() && self.tube.as_ref().is_some_and(|g| g.ground.is_some())
+    }
 }
 
 /// What stands on each of `plots` in the shipped design it is dealt, the holes their ways in make in the shared zones
@@ -659,9 +716,10 @@ impl NeighbourView {
     pub fn segments(&self, sight: bool) -> Vec<crate::wall_collision::WallSegment> {
         use crate::wall_collision::{corridor_side_walls, sight_segments_with_shell_cuts, wall_segments_with_shell_cuts};
         let mut out = Vec::new();
-        for n in &self.neighbours {
-            // Its door, and where the room it shares with the player's own home goes on past the line.
-            let cuts: Vec<ShellCut> = own_cut(n).into_iter().chain(crate::joined::line_cut(&n.design.body)).collect();
+        for (i, n) in self.neighbours.iter().enumerate() {
+            // Its door, where the room it shares with the player's own home goes on past the line, and where its garden does.
+            let crossed = self.lines.iter().filter(|(k, _)| *k == i).map(|(_, c)| *c);
+            let cuts: Vec<ShellCut> = own_cut(n).into_iter().chain(crate::joined::line_cut(&n.design.body)).chain(crossed).collect();
             let origin = glam::Vec3::new(n.plot.origin.0, n.plot.origin.1, n.plot.origin.2);
             let own = if sight { sight_segments_with_shell_cuts(&n.design.body, &cuts) } else { wall_segments_with_shell_cuts(&n.design.body, &cuts) };
             // Body-local to world, heights included (`WallSegment::moved`).
@@ -993,10 +1051,12 @@ mod tests {
         let view = neighbour_view(&ship);
         let p1_street = ship.plots.iter().find(|p| p.id == "r0-32-0").map(|p| p.door.zone.clone()).expect("r0-32-0");
         let street = ship.zone_index(&p1_street).expect("r0-32-0's street");
-        let shut = walked_onto(&(&ship).into());
-        ship.open = OpenPlots { plots: p1.clone(), lit: None };
-        let open = walked_onto(&(&ship).into());
-        ship.open = OpenPlots::default();
+        // (Where no home stands round anybody: round a player every garden is open, open_gardens.rs.)
+        let mut alone = ship.clone();
+        alone.stand = None;
+        let shut = walked_onto(&(&alone).into());
+        alone.open = OpenPlots { plots: p1.clone(), lit: None };
+        let open = walked_onto(&(&alone).into());
         assert_eq!((open.zone_cuts(street).count(), shut.zone_cuts(street).count()), (1, 0), "r0-32-0's corridor cuts its street's wall once, open");
         assert!(open.on_plot("r0-32-0").is_some() && shut.on_plot("r0-32-0").is_none() && open.segments(false).len() > shut.segments(false).len());
         assert_eq!(view.mouths_by_plot(&ship).iter().filter(|(p, _)| *p == "r0-32-0").count(), 0, "r0-32-0's front walk is a path over open ground, with no doors");
@@ -1162,20 +1222,18 @@ mod tests {
         assert!(sight_blocked(street_eye, in_corridor, &walk), "the street's wall has a walking gap at r0-30-0's corridor");
         assert!(!sight.blocked(eye(street_eye), eye(in_corridor)), "the hole into r0-30-0's corridor hides a nameplate in it");
         // On the shipped ship the same walk crosses open ground: no gate, and this player still sees
-        // onto r0-30-0's garden and does not walk onto it.
-        assert!(ship_panel_placements(&shipped).iter().all(|p| !p.others_only), "a neighbour's front walk has a gate on open ground");
+        // onto r0-30-0's garden, and walks onto it (2026-12-31, open_gardens.rs).
+        assert!(crate::door_panels::neighbour_panel_placements(&shipped).is_empty(), "a neighbour's front walk has a gate on open ground");
         let walk = pack(ship_wall_segments(&shipped));
         let sight = crate::sight::SightBlockers { walls: ship_sight_segments(&shipped), slabs: Vec::new(), pieces: Vec::new() };
-        assert!(sight_blocked(street_eye, in_corridor, &walk), "this player walks onto r0-30-0's garden");
+        assert!(!sight_blocked(street_eye, in_corridor, &walk), "this player is kept off r0-30-0's garden");
         assert!(!sight.blocked(eye(street_eye), eye(in_corridor)), "r0-30-0's open garden hides a nameplate in it");
         // The neighbour's own walls block sight as they are drawn: from its front walk, over its
-        // garden's street side (open, its line a strip in the ground) and through the garden's 2 m
-        // fence to its grass (beside its gate), onto the grass. Until the homestead turned onto the 34 x 55 m
-        // plot (2026-12-19) the house stood on the street and this looked through its street wall
-        // into the cool greenhouse.
+        // garden's street side (open, its line a strip in the ground), and through the front wall of its house, beside
+        // the door, into the living room.
         let p2 = ship.plots.iter().find(|p| p.id == "r0-30-0").expect("r0-30-0");
         assert!(!sight.blocked(eye(in_corridor), eye((p2.origin.0 + 3.0, p2.origin.2 + 31.0))), "the garden's open street side hides nothing");
-        assert!(sight.blocked(eye(in_corridor), eye((p2.origin.0 + 3.0, p2.origin.2 + 37.0))), "a nameplate inside r0-30-0's home shows through its walls");
+        assert!(sight.blocked(eye(in_corridor), eye((p2.origin.0 + 30.2, p2.origin.2 + 36.0))), "a nameplate inside r0-30-0's home shows through its walls");
     }
 
     /// EVERY NEIGHBOUR'S HOME WEARS ITS OWN PLOT'S FINISH (2026-12-22, home-grid.md 13.6 rung 4; the

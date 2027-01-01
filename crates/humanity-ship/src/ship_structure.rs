@@ -249,7 +249,7 @@ pub(crate) fn open_stretches(body: &HomeStructure, org: (f32, f32, f32), ei: usi
 
 /// Where the world stretch `lo`..`hi` starts along edge `ei` of a `w` x `d` body at `org`, in the
 /// edge's own winding (`ShellCut::at`).
-fn along_edge(ei: usize, (w, d): (f32, f32), org: (f32, f32, f32), lo: f32, hi: f32) -> f32 {
+pub(crate) fn along_edge(ei: usize, (w, d): (f32, f32), org: (f32, f32, f32), lo: f32, hi: f32) -> f32 {
     match ei {
         0 => lo - org.0,
         1 => lo - org.2,
@@ -1859,8 +1859,8 @@ impl ShipStructure {
     /// are joined there for the walk, the stretch cut through both shells' walking line from the
     /// floor to the lower roof. So the row houses' green, its alleys and its street join one
     /// another with no corridor, and a household's own yard (its home is the zone "home" here)
-    /// joins the green behind it. A neighbour's plot is not a zone, so nothing is ever cut into
-    /// it: its lawn is seen across the line and never walked onto. "One deck" is floors a step apart
+    /// joins the green behind it. A neighbour's plot is not a zone: the ways onto its garden are
+    /// `neighbours::walked_onto`'s, by the same rule (`open_gardens::line_cuts`). "One deck" is floors a step apart
     /// or nearer (`wall_collision::STEP_UP_M`, 2026-12-18): on the generated ring the floor curves
     /// up between cells, so the street of a shared place two cells round stands 0.24 m over the
     /// spine it meets, and a person steps up onto it (crates/humanity-ship/src/ring_plots.rs). A span
@@ -1897,7 +1897,6 @@ impl ShipStructure {
 
     /// `open_span_joins`, for whoever asks it of every room (`ZoneIndex`).
     pub fn open_span_joins_by(&self, at: &Zones, zi: usize) -> Vec<(usize, ShellCut)> {
-        const E: f32 = 1e-3;
         let Some(z) = self.zones.get(zi) else { return Vec::new() };
         if z.body.open_shell.is_empty() || self.is_away_home(zi) {
             return Vec::new();
@@ -1914,40 +1913,11 @@ impl ShipStructure {
             .collect();
         for (zj, less) in beside {
             let other = &self.zones[zj];
-            if zj == zi || other.body.open_shell.is_empty() || self.is_away_home(zj) || (other.origin.1 - o.1).abs() > crate::wall_collision::STEP_UP_M + E {
+            if zj == zi || other.body.open_shell.is_empty() || self.is_away_home(zj) {
                 continue;
             }
-            let (oo, ow, od) = ((other.origin.0, other.origin.1, other.origin.2 + less), other.body.width, other.body.depth);
-            // Most zones are nowhere near this one, whatever plane their edges lie in.
-            if oo.0 > o.0 + w + E || oo.0 + ow < o.0 - E || oo.2 > o.2 + d + E || oo.2 + od < o.2 - E {
-                continue;
-            }
-            // This zone's edge and the other's facing edge, when they lie in one plane.
-            let facing = [
-                (0usize, 2usize, (o.2 - (oo.2 + od)).abs() < E),
-                (2, 0, (o.2 + d - oo.2).abs() < E),
-                (1, 3, (o.0 + w - oo.0).abs() < E),
-                (3, 1, (o.0 - (oo.0 + ow)).abs() < E),
-            ];
-            // From this zone's floor to the lower of the two roofs, whichever floor is higher.
-            let height = (o.1 + z.body.height).min(oo.1 + other.body.height) - o.1;
-            for (ei, ej, touching) in facing {
-                if !touching {
-                    continue;
-                }
-                let mine = open_stretches(&z.body, o, ei);
-                let theirs = open_stretches(&other.body, oo, ej);
-                for &(a0, a1) in &mine {
-                    for &(b0, b1) in &theirs {
-                        let (lo, hi) = (a0.max(b0), a1.min(b1));
-                        if hi - lo <= E {
-                            continue;
-                        }
-                        let at = along_edge(ei, (w, d), o, lo, hi);
-                        out.push((zj, ShellCut { edge: ei, at, width: hi - lo, base: 0.0, height }));
-                    }
-                }
-            }
+            let there = (other.origin.0, other.origin.1, other.origin.2 + less);
+            out.extend(crate::open_gardens::line_cuts((&z.body, o), (&other.body, there)).into_iter().map(|cut| (zj, cut)));
         }
         out
     }

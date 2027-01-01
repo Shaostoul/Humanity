@@ -413,11 +413,11 @@ pub(crate) fn grown(state: &EngineState) -> Arc<Vec<Grown>> {
     standing(state).map(|m| m.grown.clone()).unwrap_or_default()
 }
 
-/// Whether `door`, of the ship's doors (`EngineState::door_panels`), is one inside it: they are the last of them.
+/// Whether `door`, of the ship's doors (`EngineState::door_panels`), is one inside it.
 pub(crate) fn has_door(state: &EngineState, door: usize) -> bool {
-    let Some(ship) = state.gui_state.build.ship_structure.as_ref() else { return false };
-    let inside = ship.shown.as_ref().map_or(0, |s| s.panels(ship).len());
-    door + inside >= state.door_panels.len()
+    let ship = state.gui_state.build.ship_structure.as_ref();
+    let Some((ship, shown)) = ship.and_then(|s| Some((s, s.shown.as_ref()?))) else { return false };
+    state.door_panels.get(door).is_some_and(|(p, _)| shown.panels(ship).iter().any(|q| q.center == p.center))
 }
 
 /// Its furniture into this frame's draw lists, in ship metres (engine/frame_floor.rs lays it on the ring's floor).

@@ -71,7 +71,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             state.camera.position,
             state.interact.me.is_some(),
         ));
-        state.walls_near.gather(&state.wall_colliders, state.gui_state.build.ship_rev, state.camera.position);
+        let rev = crate::engine::surroundings::walls_rev(state);
+        state.walls_near.gather(&state.wall_colliders, rev, state.camera.position);
         let resolved = humanity_ship::wall_collision::resolve(
             prev_cam_pos,
             state.camera.position,

@@ -626,7 +626,7 @@ pub(crate) fn auto_room_lights(
 ///   home walls stop this player, and its street or Commons wall lets them through.
 /// - The door placements (`door_panels::ship_panel_placements`): an open plot's corridor doors
 ///   open for this player. The list keeps its length and order whatever is open, but for the doors
-///   inside a home shown, which are its last (engine/shown_home.rs), so each door is
+///   inside a home shown (engine/shown_home.rs) and those of the houses round you, which are its last, so each door is
 ///   swapped in place and keeps its open fraction, its manual-open flag and its live lock states.
 ///   (`rebuild_door_panels` resets the last two, which is right after a structure edit and wrong
 ///   here: this runs while walking, as the player steps onto or off a plot.)
@@ -647,16 +647,24 @@ pub(crate) fn open_plots_changed(state: &mut EngineState) {
     let placements = humanity_ship::door_panels::ship_panel_placements(ship);
     let auto = || auto_room_lights(Some(ship), state.gui_state.world.room_bounds.iter().map(|r| ((r.min + r.max) * 0.5, r.max - r.min)));
     state.room_lights = home_lights(Some(ship), auto, state.gui_state.world_dev.gi_enabled);
-    let inside = ship.shown.as_ref().map_or(0, |s| s.panels(ship).len());
     set_walls(state, walls);
     crate::engine::room_gi::other_home_entered(state);
+    swap_doors(state, placements);
+}
+
+/// Put the ship's doors in place as they are now, those of the houses round you and of the home shown being others, more or
+/// fewer than they were: every other door keeps how far it is open, and its locks.
+pub(crate) fn swap_doors(state: &mut EngineState, placements: Vec<humanity_ship::door_panels::PanelPlacement>) {
+    let Some(ship) = state.gui_state.build.ship_structure.as_ref() else { return };
+    let inside = ship.shown.as_ref().map_or(0, |s| s.panels(ship).len()) + humanity_ship::open_gardens::house_doors(ship).len();
     let locks: Vec<Vec<humanity_ship::lock_types::LockState>> = placements.iter().map(|p| p.locks.iter().map(|l| l.state).collect()).collect();
     let Some(kept) = swap_door_placements(&mut state.door_panels, placements, inside) else {
         // Other doors than there were means the structure changed under us: the full rebuild.
         rebuild_door_panels(state);
         return;
     };
-    // The doors inside a home shown (engine/shown_home.rs) come and go at the end of the list: shut, and their locks as they were set.
+    // The doors inside a home shown (engine/shown_home.rs) and those of the houses round you come and go at the end of the list:
+    // shut, and their locks as they were set.
     let doors = state.door_panels.len();
     state.door_manual_open.truncate(kept);
     state.door_manual_open.resize(doors, false);
@@ -668,8 +676,8 @@ pub(crate) fn open_plots_changed(state: &mut EngineState) {
 }
 
 /// Put `placements` in place of the doors' placements, each door that stands where it stood keeping its open fraction, and how many
-/// of them do. The last `inside` of the placements are the doors inside a home shown, which may be others or none; when any
-/// before those is another door, None, and nothing changes. `open_plots_changed`.
+/// of them do. The last `inside` of the placements are the doors inside a home shown and those of the houses round you, which may
+/// be others or none; when any before those is another door, None, and nothing changes. `swap_doors`.
 fn swap_door_placements(
     doors: &mut Vec<(humanity_ship::door_panels::PanelPlacement, f32)>,
     placements: Vec<humanity_ship::door_panels::PanelPlacement>,

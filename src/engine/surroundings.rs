@@ -31,10 +31,11 @@ use std::sync::mpsc;
 use std::sync::Arc;
 use std::time::Instant;
 
+use humanity_ship::door_panels::{ship_panel_placements, PanelPlacement};
 use humanity_ship::neighbours::{made_apart, neighbour_view, MadeView, NeighbourView};
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_ship::shown_home::ShownHome;
-use humanity_ship::wall_collision::{ship_sight_segments, WallSegment};
+use humanity_ship::wall_collision::{ship_sight_segments, ship_wall_segments, WallSegment};
 
 use crate::engine::home_meshes::{make_shell, put_shell, MadeShell, NEAR};
 use crate::engine::plot_gardens::{self, WorkedOut};
@@ -52,6 +53,8 @@ pub(crate) struct Surroundings {
     drawn: Option<Arc<NeighbourView>>,
     /// The next ones, on their way.
     making: Option<mpsc::Receiver<Made>>,
+    /// How many times a walk's walls were changed by other homes standing round you, the ship as it was (`walls_rev`).
+    walls_put: u64,
     /// The ship as the thread that makes them is given it, with the `ship_rev` it was copied at: a copy of all of it is several
     /// milliseconds with every home of the ring open, and the thread is asked again every dozen steps.
     /// reuse: site: the ship for the thread; with the switch off it is copied each time.
@@ -73,6 +76,9 @@ struct Made {
     view: MadeView,
     shell: MadeShell,
     sight: Vec<WallSegment>,
+    /// What a walk meets, the houses round you among it, and every door of the ship, theirs the last.
+    walls: Vec<WallSegment>,
+    doors: Vec<PanelPlacement>,
     gardens: WorkedOut,
     ms: f64,
 }
@@ -141,6 +147,11 @@ pub(crate) fn stand_here(state: &EngineState) -> bool {
     }
     let at = (state.camera.position.x, state.camera.position.z);
     !crate::engine::home_plot::aboard(state) || state.gui_state.build.ship_structure.as_ref().map_or(true, |s| s.stand.is_none() || off(s.stands_round(), at) < MOVED_M)
+}
+
+/// Another number whenever a walk's walls (`EngineState::wall_colliders`) are others: the ship changed, or the homes round you did.
+pub(crate) fn walls_rev(state: &EngineState) -> u64 {
+    state.gui_state.build.ship_rev + state.surroundings.walls_put
 }
 
 fn off(a: (f32, f32), b: (f32, f32)) -> f32 {
@@ -235,8 +246,9 @@ fn start(ship: Arc<ShipStructure>, rev: u64, around: (f32, f32), shown: Option<A
         let view = made_apart(&ship);
         let shell = make_shell(&device, ship.floor.as_ref(), view.view().meshes(), true);
         let sight = ship_sight_segments(&ship);
+        let (walls, doors) = (ship_wall_segments(&ship), ship_panel_placements(&ship));
         let gardens = plot_gardens::work_out(&device, &ship, &data_dir);
-        let _ = tx.send(Made { rev, around, shown, view, shell, sight, gardens, ms: start.elapsed().as_secs_f64() * 1000.0 });
+        let _ = tx.send(Made { rev, around, shown, view, shell, sight, walls, doors, gardens, ms: start.elapsed().as_secs_f64() * 1000.0 });
     });
     match spawned {
         Ok(_) => Some(rx),
@@ -270,9 +282,14 @@ fn put(state: &mut EngineState, made: Made) {
     // The Maps page's plan looks for what changed.
     state.home_draw.edits += 1;
     plot_gardens::plant(state, made.gardens, false);
-    // Its doors, and its walls to whoever goes in.
     if other {
+        // Its doors, and its walls to whoever goes in.
         crate::engine::home_meshes::open_plots_changed(state);
+    } else {
+        // The walls and the doors of the houses round you: the ship itself is as it was.
+        state.wall_colliders = made.walls;
+        state.surroundings.walls_put += 1;
+        crate::engine::home_meshes::swap_doors(state, made.doors);
     }
     log::info!(
         "The homes round you: {homes} stand whole round ({:.0}, {:.0}), made ready in {:.0} ms on their thread, put in place in {:.1} ms",

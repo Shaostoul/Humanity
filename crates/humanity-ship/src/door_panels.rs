@@ -94,6 +94,15 @@ pub struct LeafPiece {
 }
 
 impl PanelPlacement {
+    /// The same door, `by` further on.
+    pub(crate) fn moved(mut self, by: Vec3) -> PanelPlacement {
+        self.center += by;
+        self.hinge += by;
+        self.control_panel_pos += by;
+        self.locks.iter_mut().for_each(|l| l.pos += by);
+        self
+    }
+
     /// What a glazed leaf is made of: a stile down each side, a rail across the top, the kick board, a
     /// handle on the side it is pulled open from, and the pane. None for a plain leaf, drawn whole.
     pub fn pieces(&self) -> Option<[LeafPiece; 6]> {
@@ -132,21 +141,14 @@ pub fn ship_panel_placements(ship: &crate::ship_structure::ShipStructure) -> Vec
     out.extend(neighbour_panel_placements(ship));
     // And after those the doors inside the one home that is shown as its owner built it: they come and go as you walk.
     out.extend(ship.shown.iter().flat_map(|s| s.panels(ship)));
+    // The doors of the houses round you the very last: they change as you walk.
+    out.extend(crate::open_gardens::house_doors(ship));
     out
 }
 
 /// `panel_placements` of a body that stands at `o`.
 pub(crate) fn panels_at(body: &HomeStructure, o: Vec3) -> Vec<PanelPlacement> {
-    let moved = |mut p: PanelPlacement| {
-        p.center += o;
-        p.hinge += o;
-        p.control_panel_pos += o;
-        for l in p.locks.iter_mut() {
-            l.pos += o;
-        }
-        p
-    };
-    panel_placements(body).into_iter().map(moved).collect()
+    panel_placements(body).into_iter().map(|p| p.moved(o)).collect()
 }
 
 /// A sliding door pair at each NEIGHBOUR corridor mouth, both ends (crates/humanity-ship/src/neighbours.rs
@@ -675,7 +677,7 @@ mod tests {
         use crate::ship_structure::OpenPlots;
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let shipped = ShipStructure::load_and_assemble_shipped(&data, Some("r0-30-0")).expect("the shipped ship assembles");
-        assert!(ship_panel_placements(&shipped).iter().all(|p| !p.others_only), "a neighbour's front walk has a gate standing on open ground");
+        assert!(neighbour_panel_placements(&shipped).is_empty(), "a neighbour's front walk has a gate standing on open ground");
         let closed = shipped.with_walled_streets();
         let mut open = closed.clone();
         open.open = OpenPlots { plots: ["r0-32-0".to_string()].into_iter().collect(), lit: None };

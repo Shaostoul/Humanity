@@ -38,15 +38,15 @@
         open_roof: true,
         open_shell: [
             // The garden's line: a mowing strip of concrete set 3 cm proud of the ground, 2 m left clear where
-            // the front walk comes in, and a fence toward the plot behind (homestead.ron).
+            // the front walk comes in. No fence toward the homes beside and behind it (homestead.ron).
             (a: (0.0, 0.0), b: (0.0, 30.0), height: 0.03, material: 2),
             (a: (0.0, 30.0), b: (0.0, 32.0), height: 0.0, material: 2),
             (a: (0.0, 32.0), b: (0.0, 34.0), height: 0.03, material: 2),
-            (a: (34.0, 0.0), b: (34.0, 34.0), height: 0.9, material: 3, thickness: Some(0.06), part: Fence),
+            (a: (34.0, 0.0), b: (34.0, 34.0), height: 0.03, material: 2),
             (a: (0.0, 0.0), b: (34.0, 0.0), height: 0.03, material: 2),
-            // The grass's fence, 0.9 m.
-            (a: (0.0, 34.0), b: (0.0, 55.0), height: 0.9, material: 3, thickness: Some(0.06), part: Fence),
-            (a: (0.0, 55.0), b: (5.0, 55.0), height: 0.9, material: 3, thickness: Some(0.06), part: Fence),
+            // The grass's line, the same strip.
+            (a: (0.0, 34.0), b: (0.0, 55.0), height: 0.03, material: 2),
+            (a: (0.0, 55.0), b: (5.0, 55.0), height: 0.03, material: 2),
             (a: (5.0, 55.0), b: (34.0, 55.0), height: 0.0, material: 2),
             (a: (34.0, 34.0), b: (34.0, 55.0), height: 0.0, material: 2),
         ],
@@ -238,14 +238,11 @@
                 (kind: Door, at: 5.5, width: 1.2, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
             ], thickness: Some(0.1), layers: []),
             (a: (5.05, 54.95), b: (21.0, 54.95), height: 4.0, material: 11, openings: [], thickness: Some(0.1), layers: []),
-            // ---- THE HENS' RUN AND THE GRASS (wooden fences, 2 m) ----
+            // ---- THE HENS' RUN (a wooden fence, 2 m) ----
             (a: (13.0, 34.0), b: (13.0, 39.0), height: 2.0, material: 3, openings: [
                 (kind: Door, at: 2.0, width: 1.0, sill: 0.0, height: 1.9, style: "swing", open_dist: 1.2, locked: false, auto_open: true, control_panel: false, locks: []),
             ], thickness: Some(0.06), layers: [], part: Fence),
             (a: (13.0, 34.0), b: (21.0, 34.0), height: 2.0, material: 3, openings: [], thickness: Some(0.06), layers: [], part: Fence),
-            (a: (0.0, 34.0), b: (13.0, 34.0), height: 2.0, material: 3, openings: [
-                (kind: Door, at: 6.0, width: 1.0, sill: 0.0, height: 1.9, style: "swing", open_dist: 1.2, locked: false, auto_open: true, control_panel: false, locks: []),
-            ], thickness: Some(0.06), layers: [], part: Fence),
             // Its lamp posts, each lamp at its head (`lights`).
             (a: (16.95, 36.5), b: (17.05, 36.5), height: 2.3, material: 1, thickness: Some(0.1)),
             (a: (6.95, 37.6), b: (7.05, 37.6), height: 2.3, material: 1, thickness: Some(0.1)),

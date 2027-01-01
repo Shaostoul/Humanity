@@ -77,6 +77,8 @@ pub mod home_structure;
 /// plot is dealt (`plot_looks`; docs/design/home-grid.md section 13).
 pub mod home_variety;
 pub mod home_water;
+/// No fences between homes: whose house a spot is in, and where the walk crosses from one garden into the next.
+pub mod open_gardens;
 pub mod house_move;
 /// The room two homes back to back share (data/homes/joined.ron).
 pub mod joined;

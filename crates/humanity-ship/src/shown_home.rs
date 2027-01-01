@@ -179,7 +179,8 @@ mod tests {
                 let view = neighbour_view(ship);
                 (view.on_plot(plot).expect("it stands").design.body.walls.len(), view.meshes().material_walls.iter().map(|w| w.0.len()).sum::<usize>())
             };
-            let (plain, doors, solid) = (stands(&ship), ship_panel_placements(&ship), ship_wall_segments(&ship).len());
+            let (plain, mut doors, solid) = (stands(&ship), ship_panel_placements(&ship), ship_wall_segments(&ship).len());
+            doors.truncate(doors.len() - crate::open_gardens::house_doors(&ship).len());
             // Theirs has one wall inside it less, one with a doorway.
             let mut design = HomeDesign::built_in(&ship.plots.iter().find(|p| p.id == plot).unwrap().kind).expect("a home's kind");
             let taken = design.body.walls.iter().position(|w| w.openings.len() == 1).expect("a wall with one doorway");
@@ -189,8 +190,10 @@ mod tests {
             let theirs = stands(&ship);
             assert_eq!(theirs.0, design.body.walls.len(), "{plot}: the walls they have");
             assert!(theirs.1 != plain.1 && ship_wall_segments(&ship).len() < solid, "{plot}: to the eye and to a body");
+            // (The doors of the houses round it are the list's last, and change as you walk.)
+            let houses = crate::open_gardens::house_doors(&ship).len();
             let now = ship_panel_placements(&ship);
-            assert_eq!(now.len(), doors.len() + crate::door_panels::panel_placements(&design.body).len(), "{plot}: and their doors");
+            assert_eq!(now.len() - houses, doors.len() + crate::door_panels::panel_placements(&design.body).len(), "{plot}: and their doors");
             assert!(doors.iter().zip(&now).all(|(a, b)| a.center == b.center), "{plot}: after every other");
             ship.shown = None;
             assert_eq!(stands(&ship), plain, "{plot}: shown no longer");

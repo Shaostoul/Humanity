@@ -266,8 +266,9 @@ fn mouths_json(ship: &humanity_ship::ship_structure::ShipStructure, doors: &[(hu
     use humanity_ship::ship_structure::CorridorAxis;
     let view = humanity_ship::neighbours::neighbour_view(ship);
     let tail_len = humanity_ship::door_panels::neighbour_panel_placements(ship).len();
-    // But for those inside a home shown (engine/shown_home.rs), which come after them.
-    let end = doors.len().saturating_sub(ship.shown.as_ref().map_or(0, |s| s.panels(ship).len()));
+    // But for those inside a home shown (engine/shown_home.rs) and those of the houses round you, which come after them.
+    let after = ship.shown.as_ref().map_or(0, |s| s.panels(ship).len()) + humanity_ship::open_gardens::house_doors(ship).len();
+    let end = doors.len().saturating_sub(after);
     let tail = &doors[end.saturating_sub(tail_len)..end];
     let mut out: std::collections::BTreeMap<String, Vec<serde_json::Value>> =
         view.neighbours.iter().filter(|n| n.tube.is_some()).map(|n| (n.plot.id.clone(), Vec::new())).collect();
