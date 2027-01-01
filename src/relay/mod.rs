@@ -36,6 +36,7 @@ pub mod cores;
 /// How many connections this server has room for (docs/design/flood-defense.md section 24).
 pub mod connections;
 pub mod crowd;
+pub mod by_key;
 pub mod world_lock;
 pub mod world_room;
 /// Numbers an owner sets in a data file and in Server Settings.
