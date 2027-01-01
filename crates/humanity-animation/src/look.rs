@@ -556,8 +556,8 @@ impl Hang {
         Some(Hang { legs: legs.to_vec(), turns, hip: (hips[0].y + hips[1].y) * 0.5, narrower })
     }
 
-    /// Where a point of the cloth is stored, and its normal, to hang at `p` when the legs are straight down.
-    fn stored(&self, p: Vec3, n: Vec3, joints: [u16; 4], weights: [u16; 4]) -> (Vec3, Vec3) {
+    /// How far a point goes with the left and with the right leg, of 1. One that goes with neither is stored where it is.
+    fn on_legs(&self, joints: [u16; 4], weights: [u16; 4]) -> [f32; 2] {
         let mut on = [0.0_f32; 2];
         for (&j, &w) in joints.iter().zip(&weights) {
             for &(l, r) in &self.legs {
@@ -565,6 +565,12 @@ impl Hang {
                 on[1] += if j == r { w as f32 / 65535.0 } else { 0.0 };
             }
         }
+        on
+    }
+
+    /// Where a point of the cloth is stored, and its normal, to hang at `p` when the legs are straight down.
+    fn stored(&self, p: Vec3, n: Vec3, joints: [u16; 4], weights: [u16; 4]) -> (Vec3, Vec3) {
+        let on = self.on_legs(joints, weights);
         let share = on[0] + on[1];
         if share <= 0.0 {
             return (p, n);
@@ -1781,7 +1787,12 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         // (Hair and trims are flat cards, seen from both sides. Cloth that swings is kept as its swing stores it.)
         if gar.is_cloth() {
             let weld: Vec<u32> = gar.data.drawn.iter().map(|d| d.0).collect();
-            let swings = |k: u32| hang.is_some() && matches!(gar.both_legs.get(weld[k as usize] as usize), Some(Some(_)));
+            // (A shirt's hem goes round both legs too: of that shirt only what hangs on a leg swings. All of it was taken for a skirt
+            // at first, and its chest stayed as coarse as sewn: seen in the test, 2026-12-31.)
+            let swings = |k: u32| {
+                let v = &verts[k as usize];
+                matches!(gar.both_legs.get(weld[k as usize] as usize), Some(Some(_))) && hang.as_ref().is_some_and(|h| h.on_legs(v.joints, v.weights) != [0.0; 2])
+            };
             let (top, legs) = gar.data.indices.split_at(gar.data.legs_from);
             let mut pieces = [top, legs].map(|of| crate::finer::Piece {
                 verts: verts.clone(),

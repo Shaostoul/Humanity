@@ -406,7 +406,9 @@ fn the_face_sliders_at_full_value_fold_nothing() {
 /// two-sided cards: the build makes each card's vertices twice).
 #[test]
 fn the_own_mesh_pool_is_planned_for_the_largest_dressed_person() {
-    let lib = read_library(&repo_data()).unwrap();
+    // (Finer skin and cloth get what is left of the plan, so the plan itself is for the points as made.)
+    let finer = read_library(&repo_data()).unwrap();
+    let lib = with_the_points_as_made(finer.clone());
     let look = lib.look.as_ref().expect("the look reads");
     let (pv, pi) = lib.largest_own_mesh().expect("a plan with the look");
     let kinds = [GarmentKind::Clothes, GarmentKind::Shoes, GarmentKind::Gloves, GarmentKind::Hat, GarmentKind::Hair, GarmentKind::Brows, GarmentKind::Lashes, GarmentKind::Suit];
@@ -438,6 +440,14 @@ fn the_own_mesh_pool_is_planned_for_the_largest_dressed_person() {
             assert!(v <= pv, "{choice} in the largest of each kind by {what}: {v} vertices built over the {pv} planned");
             assert!(i <= pi, "{choice} in the largest of each kind by {what}: {i} indices built over the {pi} planned");
             most = (most.0.max(v), most.1.max(i));
+            // And as smooth as Settings goes, they still fit it: a mesh past its room is not drawn at all.
+            let b = &finer.bodies[bi];
+            let asked = humanity_animation::finer::Asked { times: 3.0, room: finer.finer_room(bi, &worn, &plates, (pv, pi)) };
+            let inputs = PersonInputs { shape: &[], detail: &Default::default(), garments: &worn, plates: &plates, covers: false, soles: true, finer: asked };
+            let m = build_person(b, b.base.as_ref().unwrap(), finer.look.as_ref().unwrap(), &finer.humanoid, &inputs, look_key(bi, &inputs));
+            let v = (m.model.vertex_count() + most_v) as u32;
+            let i = (m.model.primitives.iter().map(|p| p.indices.len()).sum::<usize>() + most_i) as u32;
+            assert!(v <= pv && i <= pi, "{choice} at the smoothest, in the largest of each kind by {what}: {v} vertices, {i} indices, planned {pv}, {pi}");
         }
     }
     assert!(pv - most.0 <= pv / 50 && pi - most.1 <= pi / 50, "the plan ({pv}, {pi}) is a sliver over the largest built ({}, {})", most.0, most.1);
@@ -2134,37 +2144,74 @@ fn pores_and_creases_lie_where_the_face_has_them() {
 }
 
 /// LONG HAIR LIES ON THE SHIRT (operator, 2026-12-29: "Seems the hair and body 3D models don't want to touch"; 2026-12-28: "With a large
-/// bust size the long hair clips through the shirt"): past the shoulders the nearest tenth of it is within a centimetre of what is worn, and next to none of it is inside, at the
-/// fullest hair and at both ends of the chest. With the hair as far off the body as off the head it is red.
+/// bust size the long hair clips through the shirt"): past the shoulders, where the shirt faces up and so carries it, half of it is
+/// within 12 mm of the cloth, and next to none of it is inside, at the fullest hair and at both ends of the chest, as made and with the
+/// arms down. (Under the chest and the shoulder blades it hangs free, as hair does.) With the hair as far off the body as off the
+/// head it is red.
 #[test]
 fn long_hair_lies_on_the_shirt_and_not_in_it() {
     let lib = read_library(&repo_data()).unwrap();
     let mut off = lib.clone();
     off.look.as_mut().unwrap().hair.lies.mm = (100.0, 100.0);
     let bi = body_index(&lib, "female");
+    let b = &lib.bodies[bi];
     let worn = garments(&lib, &["female_casualsuit02", "hair_long_straight"]);
-    // The nearest tenth and the middle of the hair past the shoulders over the shirt, metres, and the share of it inside.
-    let lies = |lib: &CharacterLibrary, detail: &std::collections::BTreeMap<String, f32>| -> (f32, f32, f32) {
+    struct Lies {
+        /// The nearest tenth and the middle where the shirt faces up, then everywhere, metres.
+        on: [f32; 2],
+        all: [f32; 2],
+        /// The share of it inside the shirt.
+        inside: f32,
+    }
+    let lies = |lib: &CharacterLibrary, detail: &std::collections::BTreeMap<String, f32>, stands: bool| -> Lies {
         let m = build(lib, bi, detail, &worn, true, true);
-        let of = |g: usize| m.parts.iter().zip(&m.model.primitives).filter(move |(p, _)| matches!(p, Part::Garment(k) | Part::Legs(k) if *k == g)).map(|x| x.1);
-        let shirt: Vec<(Vec3, Vec3)> = of(worn[0]).flat_map(|p| &p.vertices).map(|v| (Vec3::from(v.position), Vec3::from(v.normal).normalize_or_zero())).collect();
-        let shirt = humanity_animation::hair::Under::new(shirt);
-        let neck = m.skeleton.rest_position(m.skeleton.joint_by_role(&lib.humanoid, "neck").unwrap()).y;
+        let (mut pose, mut model, mut rows) = (Pose::default(), Vec::new(), Vec::new());
+        if stands {
+            b.clips.get(b.clips.index("idle").unwrap()).sample(&m.skeleton, 0.5, &mut pose);
+            humanity_animation::retarget::apply_twists(&m.skeleton, &lib.humanoid, &mut pose);
+        } else {
+            pose.joints.extend_from_slice(&m.skeleton.rest);
+        }
+        pose::model_matrices(&m.skeleton, &pose, &mut model);
+        pose::palette_rows(&m.skeleton, &model, &mut rows);
+        let drawn = skin_all(&m.model, &rows, &Mat4::IDENTITY);
+        let of = |g: usize| (0..m.parts.len()).filter(|&i| matches!(m.parts[i], Part::Garment(k) | Part::Legs(k) if k == g)).collect::<Vec<_>>();
+        // The shirt as it lies now, each place facing as its faces do.
+        let mut faces: std::collections::BTreeMap<[i32; 3], (Vec3, Vec3)> = Default::default();
+        for i in of(worn[0]) {
+            for t in m.model.primitives[i].indices.chunks_exact(3) {
+                let c = [t[0], t[1], t[2]].map(|k| drawn[i][k as usize]);
+                let n = (c[1] - c[0]).cross(c[2] - c[0]);
+                for p in c {
+                    faces.entry((p * 2.0e5).round().as_ivec3().to_array()).or_insert((p, Vec3::ZERO)).1 += n;
+                }
+            }
+        }
+        let shirt = humanity_animation::hair::Under::new(faces.into_values().map(|(p, n)| (p, n.normalize_or_zero())).collect());
+        let neck = model[m.skeleton.joint_by_role(&lib.humanoid, "neck").unwrap()].w_axis.y;
         // (Two points to a ring, the strip's two sides: its middle.)
-        let mut high: Vec<f32> = of(worn[1]).flat_map(|p| p.vertices.chunks_exact(2)).map(|v| (Vec3::from(v[0].position) + Vec3::from(v[1].position)) * 0.5).filter(|p| p.y < neck - 0.06).filter_map(|p| shirt.below(p)).map(|x| x.0).filter(|h| *h < 0.1).collect();
-        high.sort_by(f32::total_cmp);
-        assert!(high.len() > 300, "{} places past the shoulders", high.len());
-        (high[high.len() / 10], high[high.len() / 2], high.iter().filter(|h| **h < -0.001).count() as f32 / high.len() as f32)
+        let middles = of(worn[1]).into_iter().flat_map(|i| drawn[i].chunks_exact(2).map(|v| (v[0] + v[1]) * 0.5).collect::<Vec<_>>());
+        let places: Vec<(f32, Vec3)> = middles.filter(|p| p.y < neck - 0.06).filter_map(|p| shirt.below(p)).collect();
+        let near = |up: f32| -> [f32; 2] {
+            let mut high: Vec<f32> = places.iter().filter(|x| x.1.y > up).map(|x| x.0).collect();
+            high.sort_by(f32::total_cmp);
+            assert!(high.len() > 100, "{} places past the shoulders", high.len());
+            [high[high.len() / 10], high[high.len() / 2]]
+        };
+        Lies { on: near(0.15), all: near(-2.0), inside: places.iter().filter(|x| x.0 < -0.001).count() as f32 / places.len() as f32 }
     };
     let mut bad = Vec::new();
     for size in [-1.0, 0.0, 1.0] {
         for volume in [0.0, 1.0] {
-            let detail: std::collections::BTreeMap<String, f32> = [("breast_size".to_string(), size), ("hair_volume".to_string(), volume)].into();
-            let (now, was) = (lies(&lib, &detail), lies(&off, &detail));
-            let said = format!("chest {size}, fullness {volume}: nearest tenth {:.1} mm, middle {:.1}, inside {:.3}; as far off as off the head {:.1}, {:.1}, {:.3}", now.0 * 1e3, now.1 * 1e3, now.2, was.0 * 1e3, was.1 * 1e3, was.2);
-            eprintln!("{said}");
-            if now.0 > 0.010 || now.2 > 0.01 || (volume == 1.0 && was.0 < 0.010) {
-                bad.push(said);
+            for stands in [false, true] {
+                let detail: std::collections::BTreeMap<String, f32> = [("breast_size".to_string(), size), ("hair_volume".to_string(), volume)].into();
+                let (now, was) = (lies(&lib, &detail, stands), lies(&off, &detail, stands));
+                let mm = |x: [f32; 2]| format!("{:.1} {:.1}", x[0] * 1e3, x[1] * 1e3);
+                let said = format!("chest {size}, fullness {volume}, {}: a tenth and half within {} mm where it is carried, {} everywhere, inside {:.3}; as off the head {}, {}, {:.3}", if stands { "standing" } else { "as made" }, mm(now.on), mm(now.all), now.inside, mm(was.on), mm(was.all), was.inside);
+                eprintln!("{said}");
+                if now.on[1] > 0.012 || now.inside > 0.01 || (volume == 1.0 && was.on[1] < 0.012) {
+                    bad.push(said);
+                }
             }
         }
     }

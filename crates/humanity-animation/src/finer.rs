@@ -572,7 +572,7 @@ mod tests {
 
     #[test]
     fn cloth_that_swings_stays_as_it_is_stored_and_short_sides_stay_whole() {
-        let (mut swings, mut short) = (pieces(12, 0.08, false), pieces(12, 0.02, true));
+        let (mut swings, mut short) = (pieces(12, 0.08, false), pieces(12, 0.014, true));
         let was = swings[0].verts.clone();
         assert_eq!(finer_cloth(&mut swings, 200, &ClothDef::default()), 0);
         assert!(swings[0].verts.iter().zip(&was).all(|(a, b)| a.position == b.position && a.normal == b.normal));
