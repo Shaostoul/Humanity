@@ -37,13 +37,37 @@ fn halls_the_shipped_file_fits() {
     assert!((75.0..150.0).contains(&lux), "{lux} lux in the halls");
 }
 
+/// THE DECK DOES NOT HIDE THE HALLS' CEILING (BUG-NEW): its plate lies over the ceiling, and the walls reach up to it. The deck was drawn
+/// down to the girders' feet, so the halls had a flat dark slab over them in place of their girders, ribs and ducts.
+#[test]
+fn halls_the_ceiling_is_under_the_decks_plate() {
+    let (low, halls) = shipped();
+    let (plan, ..) = crate::ring_plots::world_plan(&data_dir()).unwrap_or_else(|e| panic!("{e}"));
+    // How high over the halls' floor the plate is, on the plane, whose y 0 is LEVEL_M over the grass.
+    let plate = plan
+        .parts
+        .iter()
+        .filter(|p| p.role == "deck")
+        .map(|p| match p.shape {
+            crate::ship_gen::Shape::Ring { r_out, .. } => (low.floor.radius_m - r_out - crate::ship_gen::LEVEL_M - low.y) as f32,
+            _ => panic!("the deck is a ring"),
+        })
+        .fold(f32::MAX, f32::min);
+    let ceilings: Vec<&Part> = halls.parts.iter().filter(|p| p.of == "ceiling").collect();
+    assert!(!ceilings.is_empty(), "the halls have a ceiling");
+    for p in ceilings {
+        assert!(p.y.0 < plate - 0.02 && p.y.1 > plate, "a ceiling {:?} over the floor, and the deck's plate at {plate}", p.y);
+    }
+    assert!(halls.wall.top_m > plate, "the walls reach the plate: {} and {plate}", halls.wall.top_m);
+}
+
 /// WHAT IS WRONG IN THE FILE IS SAID BY NAME.
 #[test]
 fn halls_that_do_not_fit_are_refused_by_name() {
     let text = std::fs::read_to_string(data_dir().join(HALLS_FILE)).expect("halls.ron");
     for (from, to, says) in [
         ("(of: \"ceiling\", on", "(of: \"cieling\", on", "cieling"),
-        ("y: (14.2, 14.3)", "y: (14.3, 14.2)", "ends under where it begins"),
+        ("y: (14.1, 14.3)", "y: (14.3, 14.1)", "ends under where it begins"),
         ("z: At(0.9, 50.4)", "z: At(50.4, 0.9)", "no length round the ring"),
         ("lumens: 20000.0),\n        (of: \"dark\"", "lumens: 20000.0),\n        (of: \"dark\", lumens: 5.0", "is no Lamp"),
     ] {

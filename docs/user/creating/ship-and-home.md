@@ -648,7 +648,9 @@ on the Maps page's **Compare ships** view. Its sections:
   file in `data/homes/shipped/`, or `None` to leave those cells soil). Its door must be on the side
   that faces Main Street, its far side round (z = its depth). Nobody can claim one: no start in
   `data/homes/starts.ron` offers its kind.
-- `stack`: what lies under the grass: `deck_m` (soil and the deck), `underside_m` (the open space
+- `stack`: what lies under the grass: `deck_m` (soil and the deck), `girders_m` (how much of that, at
+  its foot, is open girders you see from below; keep the ceiling in `data/ways/halls.ron` just under
+  the plate they carry), `underside_m` (the open space
   under the homes, 13 m, a proposal), `floor_zone_m` (the tanks over the hull) and `hangar_m` (how
   long each hangar under the homes is along the ship, 55 m: one under each pair of facing homes,
   0 for one open hall).

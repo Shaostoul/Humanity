@@ -2521,6 +2521,69 @@ mod tests {
         assert_eq!(closed_off(&walls).len(), 1);
     }
 
+    /// THE DECK IS WHOLE ROUND THE RING, top and underside, whatever shafts go through it: over every plate, on a patch
+    /// of any size, a face looks the right way. (A stretch of the halls beside Main Street showed no deck over it, 2027-01-01.)
+    #[test]
+    fn ship_shell_the_deck_is_whole_round_the_ring() {
+        use crate::ship_gen::shafts::tall_walls;
+        let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let (plan, _, floor) = crate::ring_plots::world_plan(&dir).expect("the world ship");
+        let ship = crate::ring_plots::world_ship(&dir).expect("the world ship as it stands");
+        let mut shell = Shell::of_without(&plan, Cutaway::Whole, 16, &|role| role == "underside" || role == "hangars");
+        shell.open_shafts(&plan, &floor, &tall_walls(&ship));
+        let ring = &plan.rings[0];
+        let mut lacks: Vec<String> = Vec::new();
+        for (s, surf) in shell.surfaces.iter().enumerate() {
+            let SurfaceShape::Revolved { x0, r0, x1, r1, .. } = surf.shape else { continue };
+            if plan.parts[surf.part].role != "deck" || surf.disc_x().is_some() || x0 < ring.x0 - 1.0 || x1 > ring.x1 + 1.0 || (r0 - r1).abs() > 1e-9 {
+                continue;
+            }
+            for n in 0..floor.plates() {
+                // A little off the middle, where no line of a patch's grid runs.
+                let u = ((floor.plate(n).turn + 3.1 / r0) / TAU).rem_euclid(1.0);
+                for along in [71.0, -447.0] {
+                    let v = (along + floor.origin_x - x0) / (x1 - x0);
+                    if !(0.0..1.0).contains(&v) {
+                        continue;
+                    }
+                    let holds = |k: &PatchKey| shell.patch_rect(k).is_some_and(|(of, u0, v0, u1, v1)| of == s && (u0..=u1).contains(&u) && (v0..=v1).contains(&v));
+                    let mut key = (0..shell.roots.len() as u32).map(PatchKey::root).find(|k| holds(k)).expect("a root over every place");
+                    let p = surf.point(u, v);
+                    let out = DVec3::new(0.0, p.y, p.z).normalize();
+                    let round = DVec3::X.cross(out);
+                    for depth in 0..6 {
+                        let m = shell.patch_mesh(&key).expect("a patch");
+                        let at = |i: u32| {
+                            let q = m.vertices[i as usize].position;
+                            let d = m.anchor + DVec3::new(q[0] as f64, q[1] as f64, q[2] as f64) - p;
+                            (d.x, d.dot(round))
+                        };
+                        // Triangles round the place as the face is seen from its front: over 0 the right way, under 0 from behind.
+                        let (mut right, mut wrong) = (0, 0);
+                        for t in m.indices.chunks(3) {
+                            let (a, b, c) = (at(t[0]), at(t[1]), at(t[2]));
+                            let turn = |a: (f64, f64), b: (f64, f64)| a.0 * b.1 - a.1 * b.0;
+                            let (i, j, k) = (turn(a, b), turn(b, c), turn(c, a));
+                            if (i + j + k).abs() < 1e-3 {
+                                continue;
+                            }
+                            // X by `round` is `out` turned over or not: the sign of (X x round) . out.
+                            let side = DVec3::X.cross(round).dot(out) * surf.facing;
+                            if i > 0.0 && j > 0.0 && k > 0.0 || i < 0.0 && j < 0.0 && k < 0.0 {
+                                if i * side > 0.0 { right += 1 } else { wrong += 1 }
+                            }
+                        }
+                        if right == 0 || wrong > 0 {
+                            lacks.push(format!("{:?} face, plate {}, x {along}, patch {depth} deep: {right} faces right, {wrong} wrong, {} openings", surf.face, floor.nearest(n), surf.cuts.len()));
+                        }
+                        key = (0..4).map(|q| key.child(q)).find(|k| holds(k)).expect("a child over every place");
+                    }
+                }
+            }
+        }
+        assert!(lacks.is_empty(), "{} places lack their deck:\n{}", lacks.len(), lacks.iter().take(40).cloned().collect::<Vec<_>>().join("\n"));
+    }
+
     /// SHIPS STAND WHERE THEY ARE PUT, AND MANY SHARE ONE TREE (the lineup): a shell placed 20 km off
     /// draws every patch exactly where the unplaced one does, moved by the placement; appended after
     /// another ship, its roots, openings and patches are its own still.

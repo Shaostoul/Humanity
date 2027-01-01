@@ -70,7 +70,9 @@
         // ---- THE FLOOR, THE CEILING AND WHAT CARRIES IT ----
         (of: "floor", on: [Hall, HallTram], x: (Fore(0), Aft(7.3)), y: (-0.31, -0.01)),
         (of: "floor", on: [Strip, StripTram], x: (Fore(0), Aft(0)), y: (-0.31, -0.01)),
-        (of: "ceiling", on: [Hall, HallLane, HallTram, Strip, StripLane, StripTram], x: (Fore(0), Aft(0)), y: (14.2, 14.3)),
+        (of: "ceiling", on: [Hall, HallLane, HallTram, Strip, StripLane, StripTram], x: (Fore(0), Aft(0)), y: (14.1, 14.3)),
+        // The ceiling lies a little under the deck's own plate, which is 14.14 m up (gen_rules.ron's stack, whose girders_m is how
+        // deep these girders are): lower than the plate, or the plate hides it.
         // Girders 1.2 m deep across the ship every 11 m, a flange under and a web over it.
         (of: "steel", on: [Hall, Strip], x: (Fore(0), Aft(0)), y: (13.0, 13.04), z: Every(10.82, 11.0, 0.36)),
         (of: "steel", on: [Hall, Strip], x: (Fore(0), Aft(0)), y: (13.04, 14.2), z: Every(10.985, 11.0, 0.03)),

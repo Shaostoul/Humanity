@@ -13754,3 +13754,15 @@ rig ends with the words "gave way to the operator's game" and exit code 75, neit
 game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-bg`. The rigs' own servers, which run from the scripts' scratch
 folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
 `scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.
+
+## BUG-NEW: the halls under the homes had a flat dark slab for a ceiling (FIXED 2027-01-01)
+
+**Seen** in the game on 2027-01-01, in the first build with the whole line in it: no girders, ribs or ducts over the halls and the strips, except in one
+stretch 45 m long beside Main Street. It had been so since the halls were first drawn.
+
+**Cause:** the generator drew the deck as one body down to the clear height of the underside, 13.0 m over the floor. That is where the girders'
+feet are, so the deck's flat underside hid all that hangs between there and the plate, 14.2 m up. `data/ways/halls.ron` was written for the plate.
+
+**Fix:** `data/ship/gen_rules.ron`'s stack says how deep the open girders are (`girders_m`, 1.2 m, a part of `deck_m`). The deck's body ends at the
+plate; the halls' and strips' air, the fire walls and what hangs reach up to it. The clear height stays 13 m. Tests:
+`halls_the_ceiling_is_under_the_decks_plate`, and the underside's own in `ship_gen/tests.rs`.
