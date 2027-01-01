@@ -360,6 +360,9 @@ the game shows 25 to 38 pictures a second. What it is spent on that nobody down 
 - on the processor, the lawns over the deck, 5 to 6 ms, and by the town and your home the people up there, about 3 ms (and 2 ms of the graphics card);
 - the lamps' shadows, 4.4 to 7.8 ms, are seen, and are the largest thing to make cheaper.
 
+**To be measured again:** a hung command of ours kept about one and a half processor cores busy all through that run (found 2027-01-01, 11:32). The
+processor's milliseconds and the pictures a second are too bad by an unknown amount; the graphics card's may be out too.
+
 The simplest setting is **not measured**: the run of that day was still at its best (`graphics_best` in the settings is laid over all others).
 
 - **Nothing below is drawn from above, and nothing above from below.** The closed-room rule the tram's halls use today
