@@ -617,7 +617,8 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer, far
                     let held = (faces.y * 4.0).clamp(0.0, 1.0) * smooth((want + 0.03 - high) / 0.015);
                     to -= faces * ((high - want) * held * down * r.lies.settles);
                 }
-                out = out.lerp(faces, 0.6).normalize_or_zero();
+                // (Pressed flat it lies with its whole width on the head: turned a little, an afro's wide strips had an edge 8 mm off it.)
+                out = out.lerp(faces, if covered { 1.0 } else { 0.6 }).normalize_or_zero();
                 // On a shoulder it slides to the front or to the back.
                 if high < want * 1.5 && to.y < who.head.y - 0.03 * size && faces.y > 0.25 {
                     let to_front = goes_to.unwrap_or(if faces.z + (root.at.z - middle.z) * 3.0 < 0.0 { -1.0 } else { 1.0 });
@@ -876,9 +877,11 @@ mod tests {
             let through = |hat: bool| {
                 let (h, under) = hatted_dummy(&r, style, &Default::default(), None, hat);
                 // (At the cloth's very edge a strip is on its way out.)
-                let mut high: Vec<f32> = h.points.iter().filter(|p| p.at.y > 1.60).filter_map(|p| under.below(p.at)).map(|x| x.0).collect();
-                high.sort_by(f32::total_cmp);
-                (high[high.len() - 1 - high.len() / 200], h)
+                let mut high: Vec<(f32, Vec3)> = h.points.iter().filter(|p| p.at.y > 1.60).filter_map(|p| under.below(p.at).map(|x| (x.0, p.at))).collect();
+                high.sort_by(|a, b| a.0.total_cmp(&b.0));
+                let (worst, at) = high[high.len() - 1 - high.len() / 200];
+                eprintln!("{id}, hat {hat}: half within {:.1} mm, a twentieth past {:.1}, the 200th {:.1} at {at}", high[high.len() / 2].0 * 1e3, high[high.len() - 1 - high.len() / 20].0 * 1e3, worst * 1e3);
+                (worst, h)
             };
             let ((flat, under_it), (free, _)) = (through(true), through(false));
             eprintln!("{id}: {:.1} mm off the head under a cap, {:.1} without", flat * 1e3, free * 1e3);

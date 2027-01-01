@@ -2237,6 +2237,15 @@ fn long_hair_lies_on_the_shirt_and_not_in_it() {
         }
         pose::model_matrices(&m.skeleton, &pose, &mut model);
         pose::palette_rows(&m.skeleton, &model, &mut rows);
+        // (Its hair as the game moves it, two seconds after they came to stand so. By the skeleton alone all of it goes with the head.)
+        let rig = m.hair.as_ref().expect("long hair moves");
+        let frame = humanity_animation::hair_moves::HairFrame { key: 1, world: Mat4::IDENTITY, by: rig.joints.map(|j| model[j] * m.skeleton.inverse_bind[j]), wind: Vec3::ZERO, dt: 1.0 / 60.0 };
+        let (mut state, mut moved) = (humanity_animation::hair_moves::HairState::default(), Vec::new());
+        for _ in 0..120 {
+            state.step(rig, &lib.look.as_ref().unwrap().hair.moves, &frame);
+        }
+        state.rows(rig, &frame, &mut moved);
+        rows[rig.first * 3..][..moved.len()].copy_from_slice(&moved);
         let drawn = skin_all(&m.model, &rows, &Mat4::IDENTITY);
         let of = |g: usize| (0..m.parts.len()).filter(|&i| matches!(m.parts[i], Part::Garment(k) | Part::Legs(k) if k == g)).collect::<Vec<_>>();
         // The shirt as it lies now, each place facing as its faces do.
@@ -2261,6 +2270,15 @@ fn long_hair_lies_on_the_shirt_and_not_in_it() {
             assert!(high.len() > 100, "{} places past the shoulders", high.len());
             [high[high.len() / 10], high[high.len() / 2]]
         };
+        // Where it is inside the shirt, and how deep: before or behind the neck, and by height below it.
+        let neck_at = model[m.skeleton.joint_by_role(&lib.humanoid, "neck").unwrap()].w_axis.truncate();
+        let mut zones: std::collections::BTreeMap<(bool, i32), (usize, usize, f32)> = Default::default();
+        for p in of(worn[1]).into_iter().flat_map(|i| drawn[i].chunks_exact(2).map(|v| (v[0] + v[1]) * 0.5).collect::<Vec<_>>()).filter(|p| p.y < neck - 0.06) {
+            let Some((high, _)) = shirt.below(p) else { continue };
+            let z = zones.entry((p.z > neck_at.z, ((neck - p.y) / 0.05) as i32)).or_default();
+            (z.0, z.1, z.2) = (z.0 + 1, z.1 + usize::from(high < -0.001), z.2.min(high));
+        }
+        eprintln!("zones {}", zones.iter().map(|((front, k), (n, i, d))| format!("{}{}cm {i}/{n} {:.0}mm", if *front { "f" } else { "b" }, k * 5, d * 1e3)).collect::<Vec<_>>().join(", "));
         Lies { on: near(0.15), all: near(-2.0), inside: places.iter().filter(|x| x.0 < -0.001).count() as f32 / places.len() as f32 }
     };
     let mut bad = Vec::new();
