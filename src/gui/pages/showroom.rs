@@ -409,10 +409,10 @@ fn display_name(name: &str) -> String {
 /// A color of the look: the skin's, the hair's or the eyes'.
 fn draw_color(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tint: edit::Tint) {
     let look = &mut state.player.appearance;
-    let (words, hint_key, colour) = match tint {
-        edit::Tint::Skin => (t("characters.skin"), "characters.skin_hint", &mut look.skin_tone),
-        edit::Tint::Hair => (t("characters.hair"), "characters.hair_hint", &mut look.hair_color),
-        edit::Tint::Eyes => (t("characters.eyes"), "characters.eyes_hint", &mut look.eye_color),
+    let (of, words, hint_key, colour) = match tint {
+        edit::Tint::Skin => ("skin", t("characters.skin"), "characters.skin_hint", &mut look.skin_tone),
+        edit::Tint::Hair => ("hair", t("characters.hair"), "characters.hair_hint", &mut look.hair_color),
+        edit::Tint::Eyes => ("eyes", t("characters.eyes"), "characters.eyes_hint", &mut look.eye_color),
     };
     ui.add_space(theme.spacing_sm);
     ui.horizontal(|ui| {
@@ -421,6 +421,13 @@ fn draw_color(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tint: edit
             state.player.appearance_dirty = true;
         }
     });
+    // Those that living people have: what is picked freely is easily paler and greyer than anybody's.
+    if let Some(real) = state.player.characters.real_colors.get(of).filter(|r| !r.is_empty()) {
+        if let Some(one) = rows::swatches(ui, theme, real, *colour, &format!("characters.real_{of}_hint")) {
+            *colour = one;
+            state.player.appearance_dirty = true;
+        }
+    }
 }
 
 /// The body (2026-11-09): one of the bodies data/characters/characters.ron lists (a female and a

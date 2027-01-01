@@ -31,6 +31,25 @@ pub(super) fn part(ui: &mut Ui, theme: &Theme, words: &str) -> egui::Response {
     ui.add(Label::new(RichText::new(words).strong().color(theme.accent())).selectable(false))
 }
 
+/// A row of colors to click, the one worn with a ring: the one clicked. Linear, as a look has them.
+pub(super) fn swatches(ui: &mut Ui, theme: &Theme, colors: &[[f32; 3]], worn: [f32; 3], hint_key: &str) -> Option<[f32; 3]> {
+    let side = theme.font_size_body * 1.4;
+    let same = |c: [f32; 3]| c.iter().zip(worn).all(|(a, b)| (a - b).abs() < 2.0e-3);
+    let mut clicked = None;
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = egui::Vec2::splat(theme.spacing_xs);
+        for &c in colors {
+            let (rect, resp) = ui.allocate_exact_size(egui::Vec2::splat(side), egui::Sense::click());
+            let ring = if same(c) || resp.hovered() || resp.has_focus() { theme.accent() } else { theme.border() };
+            ui.painter().rect(rect, theme.border_radius, egui::Rgba::from_rgb(c[0], c[1], c[2]), egui::Stroke::new(if same(c) { 3.0_f32 } else { 1.0_f32 }, ring), egui::StrokeKind::Inside);
+            if resp.hint_dyn(hint_key).clicked() {
+                clicked = Some(c);
+            }
+        }
+    });
+    clicked
+}
+
 /// What a row asks for: its number, then its track.
 pub(super) enum Piece {
     Number,

@@ -932,6 +932,7 @@ pub(crate) fn ensure_loaded(state: &mut EngineState) {
                     .collect(),
                 None => Default::default(),
             };
+            state.gui_state.player.characters.real_colors = lib.characters.real_colors.clone();
             state.gui_state.player.characters.grown_hair = lib.look.iter().flat_map(|l| &l.garments).filter(|g| g.grown.is_some()).map(|g| g.def.id.clone()).collect();
             state.gui_state.player.characters.faces = lib.look.as_ref().map(|l| l.faces.clone());
             rt.lib = Some(std::sync::Arc::new(lib));

@@ -152,6 +152,11 @@ what one notices:
 | From 15 m on, and past the sixteenth person, everybody walked barefoot, their toes in the colour of their shoes | Clothes out there were painted on the shared body | They wear the same clothes as people near, each garment sewn once for the body ([character-animation.md](character-animation.md) section 16, "The shared wardrobe") |
 | Eyes without a glint, hair that shines only in sunlight, no pores up close, painted folds | Shading and textures | Next, in this order |
 
+**Real colors to click** (2027-01-01). In the operator's own picture of a face that "seems... off" the cheek read L* 82, a* 2, b* 9; under the same
+lamps a figure with a measured skin reads a* 11, b* 14. So the plaster was neither the lamps nor the tone curve: skin is picked from any color there is, and that
+one is paler and greyer than anybody's. Beside the free picker Edit look now has a row of tones living people have, for skin, hair and eyes
+(`real_colors` in `characters.ron`; the skins are the measured ones below). Nobody's look is changed by itself: a color out of the ordinary may be meant.
+
 **Skin tones.** Every tone is set by measured skin, in L*a*b* (how light, how red, how yellow). The European and Asian ones are
 those of Xiao and others (sources below), measured on cheeks. That survey has no African faces, so the African ones come
 from the International Skin Spectra Archive (Lu and others, 2025; since 2026-12-25, our own estimates before): 147 African

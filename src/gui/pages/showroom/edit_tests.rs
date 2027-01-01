@@ -174,3 +174,30 @@ fn a_press_looks_at_another_body_and_keeps_nothing() {
     state.player.appearance.height_scale = 0.6;
     assert!(!texts(&picker_at(&ctx, &theme, &mut state, w, h, Vec::new())).iter().any(|x| x == t("characters.figure")), "not for a child's height");
 }
+
+/// REAL COLORS TO CLICK (2027-01-01): the operator's face was paler and greyer than any skin there is, picked freely. A click on one of the
+/// swatches the file has puts it on, as it is there.
+#[test]
+fn a_real_color_is_a_click_away() {
+    let (w, h) = (1240.0, 900.0);
+    let (ctx, theme, mut state) = editor(w, h);
+    let real = [[0.581_f32, 0.405, 0.328], [0.254, 0.130, 0.077]];
+    state.player.characters.real_colors = [("skin".to_string(), real.to_vec())].into();
+    press_corner(&ctx, &theme, &mut state, w, h, t("characters.corner_body"));
+    let fill = egui::Color32::from(egui::Rgba::from_rgb(real[1][0], real[1][1], real[1][2]));
+    fn square(shape: &egui::Shape, fill: egui::Color32) -> Option<Rect> {
+        match shape {
+            egui::Shape::Rect(r) if r.fill == fill => Some(r.rect),
+            egui::Shape::Vec(all) => all.iter().find_map(|s| square(s, fill)),
+            _ => None,
+        }
+    }
+    picker_at(&ctx, &theme, &mut state, w, h, Vec::new());
+    let out = picker_at(&ctx, &theme, &mut state, w, h, Vec::new());
+    let at = out.shapes.iter().find_map(|cs| square(&cs.shape, fill)).expect("the tone is drawn").center();
+    let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    picker_at(&ctx, &theme, &mut state, w, h, vec![egui::Event::PointerMoved(at)]);
+    picker_at(&ctx, &theme, &mut state, w, h, vec![button(true)]);
+    picker_at(&ctx, &theme, &mut state, w, h, vec![button(false)]);
+    assert_eq!(state.player.appearance.skin_tone, real[1]);
+}

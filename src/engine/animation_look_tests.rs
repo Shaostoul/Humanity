@@ -2464,6 +2464,23 @@ fn a_tape_measure_reads_peoples_sizes() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
+/// REAL COLORS ARE LIVING ONES: every skin to click in Edit look is between red and yellow as skin is, with color enough, and no lighter than
+/// the lightest measured. (A face picked freely read L* 80 and a red of 2 where living skin has 10: plaster, the operator's picture of 2027-01-01.)
+#[test]
+fn the_skins_to_click_are_living_ones() {
+    let lib = read_library(&repo_data()).unwrap();
+    let real = &lib.characters.real_colors;
+    assert!(["skin", "hair", "eyes"].iter().all(|of| real.get(*of).is_some_and(|l| l.len() >= 6)), "{real:?}");
+    for c in &real["skin"] {
+        let f = |t: f32| if t > 0.008856 { t.cbrt() } else { 7.787 * t + 16.0 / 116.0 };
+        let x = f((0.4124 * c[0] + 0.3576 * c[1] + 0.1805 * c[2]) / 0.9505);
+        let y = f(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]);
+        let z = f((0.0193 * c[0] + 0.1192 * c[1] + 0.9505 * c[2]) / 1.089);
+        let (light, red, yellow) = (116.0 * y - 16.0, 500.0 * (x - y), 200.0 * (y - z));
+        assert!((20.0..=73.5).contains(&light) && red >= 6.0 && (30.0..70.0).contains(&yellow.atan2(red).to_degrees()), "{c:?}: L* {light:.0}, a* {red:.0}, b* {yellow:.0}");
+    }
+}
+
 /// THREE FIGURES TO COMPARE (the operator, 2027-01-01; Edit look's buttons under Body): with a figure's slider at its end the tape reads that
 /// maker's body, round the chest, the waist and the hips, and the body stays as tall. Centimetres, as measured when the lists were made
 /// (docs/design/bodies-from-bones.md, "The body people have, and how it is swapped").

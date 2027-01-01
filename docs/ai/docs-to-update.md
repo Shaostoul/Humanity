@@ -27,8 +27,8 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2027-01-01, brows and lashes (branch claude/person-look)
-What a person sees: brows are dense and a shade darker than the hair, lashes darker and closer; before, close up, a few bright scratches. Nothing is out
+### 2027-01-01, real colors, brows and lashes (branch claude/person-look)
+What a person sees: in Edit look a row of real tones to click beside the free picker of skin, hair and eyes. Brows are dense and a shade darker than the hair, lashes darker and closer; before, close up, a few bright scratches. Nothing is out
 of date; right already: `docs/design/bodies-from-bones.md`.
 
 ### 2027-01-01, three bodies to compare in Edit look (branch claude/three-figures)

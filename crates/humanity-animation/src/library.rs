@@ -218,6 +218,9 @@ pub struct CharactersDef {
     pub tiers: Tiers,
     /// Defaults by wearer kind ("player", "crew").
     pub wearers: BTreeMap<String, Wearer>,
+    /// Colors that living people have, linear, to click in Edit look beside the free picker: of "skin", "hair" and "eyes".
+    #[serde(default)]
+    pub real_colors: BTreeMap<String, Vec<[f32; 3]>>,
     /// The feet's numbers (rung 2a, 2026-11-09: `feet`): how far the pelvis may drop, how fast a
     /// lock takes hold and lets go, how a clip's contacts are labelled. A file without them takes
     /// the shipped values.
