@@ -14,10 +14,10 @@ use glam::Vec3;
 
 use crate::floor::Floor;
 use crate::home_cells::PlotKey;
-use crate::home_structure::OpeningKind;
+use crate::home_structure::{OpeningKind, ShellCut};
 use crate::ring_plots::HomePod;
 use crate::ship_gen::{GenRules, RingGrid, RingPlan};
-use crate::ship_structure::ShipZone;
+use crate::ship_structure::{ShipStructure, ShipZone};
 use crate::wall_collision::{SegmentKind, WallSegment};
 
 use super::{At, Kind, HALL_ROAD, LANE, TRAM};

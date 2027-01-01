@@ -293,6 +293,11 @@ impl Running {
         Hop { dist_m, top_m_s, ramp_s, whole_s }
     }
 
+    /// How far it has come on a way of `dist_m` metres `t` seconds after it set off, and how fast it goes.
+    pub fn along(&self, dist_m: f64, t: f64) -> (f64, f64) {
+        self.hop(dist_m).at(t)
+    }
+
     /// How long a car takes from one stop to the next, `dist_m` metres on, from moving to standing.
     pub fn hop_s(&self, dist_m: f64) -> f64 {
         self.hop(dist_m).whole_s

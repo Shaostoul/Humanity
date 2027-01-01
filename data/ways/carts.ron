@@ -1,0 +1,30 @@
+// HumanityOS THE CARTS OF THE LOWEST FLOOR (2027-01-01; docs/design/ship-network.md sections 3 and 4). A small tow truck with nobody at
+// the wheel goes round its own homes with a few trolleys behind it, whether there is much to carry or little, as factories
+// run their parts: it takes your crate along from the shelf by your pod's roller door and puts down what comes for you. Each
+// goes round two strips of pods, aft through the one and back through the other, between two lanes, so a ring of 64 streets
+// has 576 of them. By the clock: everybody sees the same cart at the same place, and nothing is sent for it. Read by
+// crates/humanity-ship/src/ways/carts.rs. Save this file and the carts follow a few seconds later.
+//
+//   every_s       how long a round takes, seconds: you never wait longer than this. What is left of it when the cart has been
+//                 everywhere it stands at its charger, in the hall between the two strips
+//   running       speed_m_s, its fastest: 1.7 is a quick walk, since people walk where it drives (6 km/h). push_m_s2, how hard it
+//                 starts and stops. stand_s, how long it stands at a shelf, seconds; doors_s and shut_s are for what has doors
+//   blocks        how many blocks of homes between its two lanes: 2, so that every second avenue has its turning
+//   turn_m        the circle it turns in, its radius. A tow truck with trolleys needs 3.6 m, or 4.1 with long ones
+//   tug, trolley  long, wide, and how high its deck is; `trolleys` of them, `gap_m` between two
+//   shelf         at every pod, outside, against the wall beside the roller door: how long and how deep it is, how far it stands from
+//                 the corner, and how high its boards are. The cart stops beside it, `beside_m` off, and slides a crate across
+//   crate_m       a crate: 600 x 400 x 280 mm, the size that goes sixteen to a pallet
+(
+    every_s: 1800.0,
+    running: (speed_m_s: 1.7, push_m_s2: 0.5, stand_s: 28.0, doors_s: 0.5, shut_s: 0.0),
+    blocks: 2,
+    turn_m: 3.6,
+    tug: (long_m: 1.9, wide_m: 0.9, deck_m: 0.22),
+    trolley: (long_m: 1.3, wide_m: 0.9, deck_m: 0.34),
+    trolleys: 3,
+    gap_m: 0.45,
+    shelf: (long_m: 1.5, deep_m: 0.5, from_corner_m: 0.5, boards_m: [0.34, 0.95]),
+    beside_m: 0.25,
+    crate_m: (0.6, 0.4, 0.28),
+)

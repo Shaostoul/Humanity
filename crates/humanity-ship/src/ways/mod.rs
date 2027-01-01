@@ -6,6 +6,7 @@
 //! NO LIST OF WAYS IS KEPT. A ring is one pattern repeated, so where a way lies is worked out from the ring's grid
 //! (`ship_gen::RingGrid`) whenever it is asked for. `lowest` does it for the floor under the halls and the homes' pods.
 
+pub mod carts;
 pub mod check;
 pub mod halls;
 pub mod kinds;

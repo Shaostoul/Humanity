@@ -63,7 +63,7 @@ use crate::ship_gen::{self, CellKind, GenData, GenRules, ShipPlan};
 use crate::ship_structure::{HomeDesign, Plot, PlotDoor, ShipCorridor, ShipStructure, ShipZone};
 use crate::tram::{TramLine, TramStop};
 use crate::ways::lowest::Lowest;
-use crate::ways::{Ways, TRAM};
+use crate::ways::Ways;
 
 /// The home pod's file (`HomePod`), relative to the data dir.
 pub const HOME_POD_FILE: &str = "ship/home_pod.ron";
