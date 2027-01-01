@@ -99,12 +99,12 @@ so it always matches the app. (Contributors: `node scripts/gen-every-page.js` af
 | **Library** (the category's own page) | Everything to read, and the step-by-step how-tos: the Humanity Accord, guides and the dictionary. | Desktop and website | `/library` |
 | How-to | Step-by-step how-tos to follow and tick off, for real life and for this app. | Desktop and website | `/how-to` |
 
-### Play
+### Game
 
 | Page | What it is for | Where | Website address |
 |---|---|---|---|
-| **Play** (the category's own page) | Play: the game. Opens Avatar, your character, with the world you go into and its Enter the world button. It never starts the game by itself. | Desktop and website | `/avatar` |
-| Your home | Your home in the game, all on one page: crops, animals, water, power, air, machines and your things. | Desktop and website | `/your-home` |
+| **Game** (the category's own page) | Game: opens Avatar, your character, with the world you go into. It never starts the game by itself: Continue, beside it, does. | Desktop and website | `/avatar` |
+| Home | Your home in the game, all on one page: crops, animals, water, power, air, machines and your things. | Desktop and website | `/your-home` |
 | Workshop | Make things: every recipe, your home's benches and printers, and the big machines the whole colony shares. | Desktop and website | `/workshop` |
 | Colony | The colonies: the mothership, where your home stands, and Earth, with what things really cost there. | Desktop and website | `/colony` |
 

@@ -1543,7 +1543,8 @@ fn draw_wardrobe(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
         ui.horizontal_wrapped(|ui| {
             // A place the game dresses by itself (the top and the shoes) has Default, no choice made, beside None, nothing worn.
-            let dressed = state.player.characters.dressed_slots.contains(slot);
+            // The space suit is one too: everybody has it on who did not take it off.
+            let dressed = state.player.characters.dressed_slots.contains(slot) || slot == humanity_core::cosmetics::UNDERSUIT;
             if dressed && ui.selectable_label(current.is_none(), t("characters.wear_default")).hint("characters.wear_default_hint").clicked() {
                 state.player.outfit.take_off(slot);
                 state.player.outfit_dirty = true;
