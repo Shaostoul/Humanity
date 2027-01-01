@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3016 Rust files (1,279,985 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,506 lines) under `web/`.
+3016 Rust files (1,279,982 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,506 lines) under `web/`.
 
 ## Folders
 
@@ -1222,7 +1222,7 @@
 - `room_doors.rs` (92): SHUTTING A ROOM'S DOOR (the operator's doors plan, 2026-12-29: "Rooms in a home: wooden, hinged, by hand, stays as left"). Main items: frame, activate.
 - `room_gi.rs` (1503): Room GI glue (rung 1, 2026-09-27, docs/design/room-gi.md). Main items: ShipRooms, Hall, rooms_changed, other_home_entered, stand_in, hall_boxes, room_openings, occluder_slabs (+7 more).
 - `same_picture.rs` (308): IS IT THE SAME PICTURE? Main items: poll.
-- `save_slot.rs` (1075): Which save is live, and the home it builds (ship homes increment 6, docs/design/ship-homes-increment-6-plan.md sections 3.6 and 3.7). Main items: Look, Boot, TakenUp, AfterChoice, wanted, boot_slot, boot, slot_ready (+33 more).
+- `save_slot.rs` (1073): Which save is live, and the home it builds (ship homes increment 6, docs/design/ship-homes-increment-6-plan.md sections 3.6 and 3.7). Main items: Look, Boot, TakenUp, AfterChoice, wanted, boot_slot, boot, slot_ready (+33 more).
 - `screens.rs` (1653): In-world screens (rungs 1 and 2 of the screens ladder, docs/design/in-world-screens.md): the engine side of a native egui page shown on a flat display placed in the 3D world. Main items: QuadGeom, ScreenQuad, ScreenIpc, IpcStage, Screens, Aimed, quad_from_placement, ray_hit_uv (+27 more).
 - `sea.rs` (65): THE SEA'S WAVES in the running game (2026-12-23; docs/design/sea-waves.md): which wind the sea near the eye stands under, the frame's order to the graphics card, and the same water's height for wha... Main items: run, rows, height_at.
 - `server_rules.rs` (151): A server's gameplay rules into the game (2026-11-21; docs/design/server-rules.md). Main items: on_welcome, on_game_message, forget.

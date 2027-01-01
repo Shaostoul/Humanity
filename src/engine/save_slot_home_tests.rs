@@ -345,26 +345,25 @@ fn the_slot_rules_at_boot_and_in_the_frame() {
 }
 
 /// A NEWCOMER GOES IN AS THE PERSON THEY CHOSE (BUG-NEW-22): at the first Enter there is no save yet, and the one made then, the
-/// character in the world and the screen's own copy all carry the name and the face from the Characters screen.
+/// character in the world and the screen's own copy all carry the name and the face from the Characters screen. Any other time a home
+/// is made for whoever is in the world.
 #[test]
 fn a_first_home_is_made_for_the_person_chosen() {
-    use humanity_systems::persistence;
-    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let mut s = crate::engine::sim_verbs::Session::boot(&data).expect("the homestead entered with no GPU");
-    let state = &mut s.state;
-    let path = persistence::slot_path(&persistence::saves_dir(), &persistence::SaveSlot::Offline);
-    let _ = std::fs::remove_file(&path);
-    state.gui_state.player.launcher_last_world.clear();
-    state.gui_state.player.save_slot = persistence::SaveSlot::Offline;
-    state.gui_state.player.character_name = "Astra".into();
-    state.gui_state.player.appearance.skin_tone = [0.11, 0.22, 0.33];
-    let face = state.gui_state.player.appearance.clone();
-    persistence::live_save::choose_new_home("homestead", "");
-    state.gui_state.build.showroom_confirm = true;
-    super::follow(state);
-    assert!(path.exists(), "no first save was made");
-    let saved = persistence::load_world(&path).expect("the first save reads");
-    let there = super::Look::of_world(&state.game_world.world);
-    assert_eq!((saved.character_name.as_str(), there.name.as_str(), state.gui_state.player.character_name.as_str()), ("Astra", "Astra", "Astra"));
-    assert!(saved.appearance == face && there.appearance == face && state.gui_state.player.appearance == face, "the face chosen was lost on the way in");
+    let data_dir = data_dir();
+    let saves = humanity_core::test_temp::dir("first_home_person");
+    let (mut data, mut gui, mut world) = (data_store(), GuiState::default(), hecs::World::new());
+    crate::save_load::spawn_fresh_player(&mut world, &data_dir, "homestead");
+    gui.player.character_name = " Astra ".into();
+    gui.player.appearance.skin_tone = [0.11, 0.22, 0.33];
+    let face = gui.player.appearance.clone();
+    assert_eq!(Look::going_in(&gui, &world).name, Look::of_world(&world).name, "no Enter: whoever is in the world");
+    gui.build.showroom_confirm = true;
+    let look = Look::going_in(&gui, &world);
+    let starts = Starts::load(&data_dir);
+    let made = take_up_before_home(&mut world, &mut data, &mut gui, &saves, &data_dir, &starts, &SaveSlot::Offline, Some("homestead"), None, &look).unwrap();
+    take_up_after_home(&mut world, &data, &mut gui, &made, &look);
+    let there = Look::of_world(&world);
+    assert!(made.fresh, "a first home");
+    assert_eq!((made.save.character_name.as_str(), there.name.as_str(), gui.player.character_name.as_str()), ("Astra", "Astra", "Astra"));
+    assert!(made.save.appearance == face && there.appearance == face && gui.player.appearance == face, "the face chosen was lost on the way in");
 }
