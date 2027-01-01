@@ -1923,6 +1923,12 @@ async function handleMessage(msg) {
       applyEditToDOM('fed:' + msg.from, msg.timestamp, msg.new_content);
       break;
     }
+    case 'room_more': {
+      // A room was busier than anybody can read: how many lines there were beside those that came (relay, room_pace.rs).
+      const more = Number(msg.count) || 0;
+      if (msg.channel === activeChannel && more > 0 && roomViewOpen()) appLine('chat.room_more', { count: more });
+      break;
+    }
     case 'messages_expired': {
       // Past their room's keep time and gone from the server (chat-keep-time.js).
       if (typeof takeOffExpired === 'function') takeOffExpired(msg);

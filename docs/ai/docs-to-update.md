@@ -44,6 +44,9 @@ make sure you inform the duet to update docs as you develop them."
 - A message written too soon after joining, or right after another, is no longer "Not sent": under it stands "Sends by itself in 42 s", and it goes then.
 - Who stands in line for the shared world on the website keeps the place for an hour while the app downloads. Nobody has to be there within two minutes any more.
 - Docs: `docs/user/` on the chat's first minute and the line for the shared world, `docs/admin/` on Server Settings, Waiting line (one more number).
+- **A full ship's crowd** (2027-01-01, flood-defense.md section 27): with over 120 people near, those further off are sent less often, and only the nearest 1,000 are
+  drawn; a chat room busier than one can read says how many more lines there were; a ship holds as many built pieces as its server's memory has room for (it was 4,096).
+  Pages that say who sees whom, how many pieces a ship holds, or how the chat works in a crowd.
 
 ### 2027-01-01, the ship hangs still on the Maps page (branch claude/still-map)
 - On Maps the whole ship stands still in the view and its rings turn. Before, your home stood still and the ship and the Sun went round it every 97 seconds.

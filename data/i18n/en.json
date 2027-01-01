@@ -2198,6 +2198,7 @@
     "room_heading": {
       "ship": "The ship"
     },
+    "room_more": "{{count}} more messages came faster than anybody can read. None is lost: open this room again to see them.",
     "room_read_busy": "Too many requests came from your address at once, so the server asked this one to wait. This channel's messages load by themselves in {{seconds}} seconds.",
     "room_read_failed": "This channel's messages could not be read just now.",
     "room_read_retry": "Try again",

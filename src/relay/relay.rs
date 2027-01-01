@@ -290,6 +290,8 @@ pub struct RelayState {
     pub attack_pictures: tokio::sync::watch::Sender<Arc<HashMap<u64, Vec<u8>>>>,
     /// What the server goes by to find how many connections it has room for (connections.rs).
     pub connection_rules: crate::relay::connections::Rules,
+    /// The pace at which each room's lines go to everybody.
+    pub room_pace: crate::relay::handlers::room_pace::RoomPace,
     /// How long a disconnected player keeps their place in the world before
     /// being despawned (`reconnect_grace_secs` in server-config.json). Zero
     /// restores the pre-v0.1313 behaviour of dropping them immediately.
@@ -376,6 +378,7 @@ impl RelayState {
 
         // Read tunable limits from server-config.json (fall back to compiled defaults).
         let connection_rules = crate::relay::connections::Rules::of(&server_config);
+        let room_pace = crate::relay::handlers::room_pace::RoomPace::of(&server_config);
         let still_there = crate::relay::still_there::Rules::of(&server_config);
         let number = |name: &str, shipped: usize| server_config.get(name).and_then(|v| v.as_u64()).map_or(shipped, |v| v as usize);
         let waiting = crate::relay::post::Most { messages: number("waiting_messages", DEFAULT_WAITING_MESSAGES), bytes: number("waiting_mb", DEFAULT_WAITING_MB) << 20 };
@@ -486,6 +489,7 @@ impl RelayState {
             lending: Default::default(),
             live: crate::relay::live::LiveRegistry::new(),
             connection_rules,
+            room_pace,
             reconnect_grace: std::time::Duration::from_secs(reconnect_grace_secs),
             still_there,
             link_dead: RwLock::new(HashMap::new()),
@@ -822,6 +826,14 @@ pub enum RelayMessage {
     GameTo {
         to: std::sync::Arc<std::collections::HashSet<String>>,
         message: String,
+    },
+
+    /// A room's line, past the pace at which its lines go to everybody, for those it is about (handlers/room_pace.rs). Made by the relay,
+    /// never read from a client or written as is: the send loop sends the line.
+    #[serde(skip)]
+    LineFor {
+        to: std::sync::Arc<std::collections::HashSet<String>>,
+        line: Box<RelayMessage>,
     },
 
     /// Many players' game messages, each person's own (handlers/game_interest.rs `send_all`).
@@ -1611,6 +1623,14 @@ pub enum RelayMessage {
     PinsSync {
         channel: String,
         pins: Vec<PinData>,
+    },
+
+    /// So many lines were written in `channel` beside those that went to everybody (handlers/room_pace.rs): faster than anybody
+    /// reads. The room has them all.
+    #[serde(rename = "room_more")]
+    RoomMore {
+        channel: String,
+        count: u32,
     },
 
     /// Messages past their room's time were deleted (handlers/keep_time.rs): the apps take the lines
@@ -3408,6 +3428,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     continue;
                 }
             };
+            let msg = match msg { RelayMessage::LineFor { line, .. } => *line, other => other };
             // Check if this user has been kicked — if so, close the connection.
             if state_for_broadcast.kicked_keys.read().await.contains(&my_key_for_broadcast) {
                 let kick_notice = RelayMessage::System {
@@ -4579,8 +4600,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 }
                                 // The poster's files this line links to, bound to its room (BUG-282).
                                 crate::relay::upload_rooms::note_posted(&state_clone.db, &my_key_for_recv, &content, &ch);
-                                // Broadcast to all (clients filter by their active channel).
-                                let _ = state_clone.broadcast_tx.send(chat);
+                                // To everybody (clients filter by their active channel), as fast as one can read.
+                                let answers = reply_to.as_ref().map_or("", |r| r.from.as_str());
+                                crate::relay::handlers::room_pace::say(&state_clone, &ch, chat, &content, &[&my_key_for_recv, answers]);
 
                                 // Notify webhook for human messages (non-bot keys).
                                 if !my_key_for_recv.starts_with("bot_") {
@@ -4649,7 +4671,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                     from: my_key_for_recv.clone(),
                                     from_name: display,
                                 };
-                                let _ = state_clone.broadcast_tx.send(typing);
+                                if state_clone.room_pace.typing(state_clone.flood.connected(), now) {
+                                    let _ = state_clone.broadcast_tx.send(typing);
+                                }
                             }
                             // Reaction — persist and broadcast to all peers.
                             RelayMessage::Reaction { target_from, target_timestamp, emoji, channel: reaction_channel, .. } => {

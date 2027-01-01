@@ -1568,9 +1568,9 @@ everybody the list of who is in voice.
 **What still grows with everybody aboard**, and has to be looked at before a ship is full:
 
 1. **One chat channel that everybody reads.** Every line goes to everybody: with 3,200 people 21 to 27 Mbit/s, with ten times as many, writing as much each, a
-   hundred times that: more than the people's own movement. A channel for each place ([place channels](chat-channels.md)) is the answer; slow mode helps meanwhile.
+   hundred times that: more than the people's own movement. Done: section 27, with a channel for each place ([place channels](chat-channels.md)).
 2. **Everybody in one square.** Each is sent all the others, so it grows with the square of the people. 32,010 in one place is not possible on any machine:
-   each has to be sent the nearest and the rest less often, or not at all.
+   each has to be sent the nearest and the rest less often, or not at all. Done: section 27.
 3. **The pieces people build:** a ship held 4,096 of them, which is one for every eight homes. Done: section 27.
 4. **Coming in.** The line lets some 16 people a second in, so a full ship takes 35 minutes to fill. Each is sent 150 KB to begin with.
 5. **The look ten times a second at who stands where, for an attack on the ship:** 1 ms with 3,200 people, so 10 with 32,010. Nobody waits for it but whoever wants
@@ -1585,3 +1585,49 @@ GB of memory and a line of 5 Gbit/s, once the first three of these are dealt wit
 
 The same again: `gh workflow run load-test.yml -f steps=3200 -f rate=14 -f homes=3180 -f columns=256 -f all_round=true -f to_square=18 -f cores=2 -f crowd_threads=2 -f world_people=100000`.
 Always against a server of its own on the same computer.
+
+## 27. Room for a full ship: the nearest, a readable room, and what people build (built 2027-01-01)
+
+The first three points that section 26 named as growing with everybody aboard.
+
+**Everybody gets the nearest.** Until now each person in a square was sent everybody else in it, all equally often but for the nearest 32: with 3,200
+there 5,580 rows a second each, and that again for each of the 3,200. Now (`data/ship/shared_world.ron`, `delivery`):
+
+| Those nearer to you | Their steps come |
+|---|---|
+| the nearest 8, within 25 m | each one, some 15 a second |
+| the next 24, up to 80 m | 7 a second |
+| up to the 120th | every 0.6 s, as everybody did |
+| up to the 400th | every 1.2 s |
+| up to the 1,000th (`most_in_view`) | every 2.4 s |
+| further | not at all, and they are not drawn |
+
+So with more than a thousand in one place nobody is sent more, however many come: some 930 rows a second. With up to 120 people near, nothing is different. Whoever is at the edge
+goes only when a quarter more than the thousand are nearer, so nobody flickers in and out; the crew are not counted and stay. The app
+draws somebody as much later as their next step may take (section 21), so those far off in a crowd are drawn up to 2.4 s late, moving as smoothly
+as anybody, and catch up a quarter faster than they walk as they come near (`src/net/sync.rs`).
+
+**A room as fast as one can read** (`src/relay/handlers/room_pace.rs`). Every chat line goes to everybody who is connected. With 32,010 aboard and one
+in a hundred writing, that is 25 lines a second and 2.1 Gbit/s, more than all their steps, for a room nobody could follow. Now a room has a share of the line to the
+internet, `chat_mbit` in `data/server-config.json` (20):
+
+- While its lines fit into that, everybody has every line. That is 140 lines a second with 50 people, 7 with 1,000.
+- Past it, as many go to everybody as fit, and never fewer than two a second. On a full ship that is 180 Mbit/s instead of 2.1 Gbit/s.
+- A line past that still goes at once to who wrote it, whom it names and whom it answers.
+- Everybody else reads "23 more messages came faster than anybody can read", every ten seconds while it lasts. The room keeps them all, and whoever opens it again has them.
+- "Somebody is typing" has a quarter of that share, and is not told at all past it.
+
+A room for each place ([chat-channels.md](chat-channels.md) section 10) is the other half: people who talk in their town's room leave the big one readable. The rooms of the ship,
+its two rings and its first town are there.
+
+**What people build** has as much room as the server's memory gives it: a twentieth, a kilobyte each (`memory_for_pieces_percent`), so 200,000 pieces with 4 GB and 1.6 million
+with 32. It was 4,096 on any computer. Whatever looked through all of them, at each build and each take-down, finds them at once now
+(`standing_pieces.rs`; in the database two indexes). And each person's check of what is built names the plots in their view once a minute, or at once when their
+connection missed something, instead of every five seconds: 13 KB each time where something stands on every plot.
+
+**What still grows:**
+
+- **Reactions** go to everybody too: an announcement that 10,000 people answer with a heart is 10,000 messages to each of them. They have to become counts before such a day.
+- **The steps themselves come in one by one**, 15 a second from everybody who walks: with a full ship 480,000 messages a second to read, which is most of its 36 to 45 cores. An
+  app could send several steps in one message while nobody is near enough to see each of them. Not built; the largest saving left.
+- Coming in, giving out homes, and everybody on a journey at once: section 26, points 4, 6 and 7.

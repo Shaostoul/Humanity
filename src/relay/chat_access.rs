@@ -110,6 +110,7 @@ pub fn line_channel(msg: &RelayMessage) -> Option<&str> {
         | RelayMessage::PinAdded { channel, .. }
         | RelayMessage::PinRemoved { channel, .. }
         | RelayMessage::LinkPreviews { channel, .. }
+        | RelayMessage::RoomMore { channel, .. }
         | RelayMessage::MessageDeleted { channel, .. } => Some(channel.as_str()),
         _ => None,
     }

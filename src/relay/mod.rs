@@ -1177,6 +1177,8 @@ pub async fn run_relay() {
     }
     // How many people there is room for (connections.rs): looked at once before anybody can connect, then every second.
     crate::relay::connections::watch(state.clone());
+    // How many lines there were beside those everybody saw, in a room too busy to read (handlers/room_pace.rs).
+    tokio::spawn(crate::relay::handlers::room_pace::run(state.clone()));
     // The month's traffic (traffic.rs).
     tokio::spawn(crate::relay::traffic::run(state.clone()));
     // Who was here today, for the homes on the ship (handlers/homes_away.rs): the days this server was off first.
