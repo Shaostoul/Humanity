@@ -63,3 +63,16 @@ test("every port-80 server answers Let's Encrypt's check from the webroot", () =
   const main = port80Servers(read("scripts/nginx/humanity.conf"));
   assert.ok(main.some((s) => /listen 80 default_server;/.test(s) && /listen \[::\]:80 default_server;/.test(s)), "the main site's port-80 server is not the default on both IPv4 and IPv6");
 });
+
+// The address with www in front (2027-01-01) sends people on to the one without it, the page they asked for kept: with and without HTTPS.
+// Nothing of the site itself is served under it: two addresses for one page would be two sign-ins and two sets of settings in the browser.
+test("the www address sends people on to the address without it", () => {
+  const www = fs.readFileSync(path.join(ROOT, "scripts", "nginx", "humanity.conf"), "utf8").split(/^server \{/m).slice(1).filter((s) => /server_name [^;]*\bwww\./.test(s));
+  assert.deepEqual(www.map((s) => s.match(/listen ([^;]+);/)[1]), ["127.0.0.1:8443 ssl proxy_protocol", "80"]);
+  for (const s of www) {
+    assert.match(s, /server_name www\.united-humanity\.us;/);
+    assert.match(s, /return 301 https:\/\/united-humanity\.us\$request_uri;/);
+    assert.ok(!/\broot \/var\/www\/humanity\b|proxy_pass/.test(s), "nothing of the site");
+  }
+  assert.match(www[1], /acme-challenge/, "a certificate for it can be asked for");
+});

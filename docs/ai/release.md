@@ -220,6 +220,27 @@ ship` pushes only to `origin`; the local `forge` remote is
 setup no longer applies: a pull mirror refuses pushes). Health: `just brief`'s MIRROR row. It once
 vanished for eight weeks unseen: `docs/admin/forgejo-setup.md`.
 
+## The www address (prepared 2027-01-01, not switched on)
+
+`scripts/nginx/humanity.conf` sends `www.<domain>` on to the address without www, the page kept. Nobody gets there until two
+things are done, in this order, for each server:
+
+1. **The name.** At the company the domain is registered with: a record `www` pointing to the same address as the domain itself (an A
+   record, and an AAAA one if the domain has one). Only the operator can do this. `nslookup www.<domain>` shows when it is there.
+2. **The certificate.** It has to name www too, else a browser shows a warning, and one that has been on our site before lets nobody past it. On
+   the server, after the record is there (before it the whole order fails, and the old certificate stays as it is), with EVERY name the certificate has
+   now, or it loses one (`certbot certificates` lists them):
+
+   ```bash
+   certbot certonly --webroot -w /var/www/letsencrypt --cert-name united-humanity.us --expand -d united-humanity.us -d chat.united-humanity.us -d turn.united-humanity.us -d www.united-humanity.us
+   systemctl reload nginx
+   ```
+
+   The site stays up meanwhile, and renewals keep the name. On public.guide: `--cert-name public.guide`, its two names and `www.public.guide`.
+
+The nginx file itself reaches a server by hand, as every change to it does (copy, `nginx -t`, reload). `HUMANITY_CERT_EXTRA=www.<domain>` in
+`/opt/Humanity/node.env` makes a server set up anew ask for the name by itself.
+
 ## The server's copy of each release (the mirror)
 
 united-humanity.us keeps its own copy of each release at <https://united-humanity.us/releases/>
