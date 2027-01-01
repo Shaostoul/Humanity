@@ -969,8 +969,6 @@ pub struct MassFigures {
     pub discs_frame_t: f64,
     /// What stands on the disc's back, its tanks full (gen_rules.ron's `discs.back`).
     pub discs_back_t: f64,
-    /// The still tube down the axis (master plan 1.19 and 1.26; none without a disc), measured from its
-    /// parts (`generate`).
 }
 
 /// Power, the whole ship, MW (master plan 3.18.1).

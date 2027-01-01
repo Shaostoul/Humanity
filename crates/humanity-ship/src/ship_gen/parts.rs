@@ -10,8 +10,6 @@
 //! grass at the ring's radius, the deck, underside and floor zone outward, then the hull and the
 //! shield; houses, a band's roof, the spokes and the hub inward.
 
-use crate::det_math;
-
 use super::sizing::{self, car_length, Figures, RingGrid};
 use super::{GenRules, Head, Order, Parking, Part, RingPlan, Shape, Shield, Tail, VaultLayout};
 
