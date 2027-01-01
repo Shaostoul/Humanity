@@ -35,7 +35,11 @@
 .hos-before-after > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
 
 /* Cards to choose from, by their pictures. Each is a <label> round its radio button. */
-.hos-picture-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: var(--space-md); max-width: 980px; }
+.hos-picture-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: var(--space-md); max-width: 980px; }
+/* Its words at the left on a phone too, where theme.css centers what a label holds. */
+.hos-picture-cards > .hos-picture-card {
+  align-items: stretch; justify-content: flex-start; text-align: left;
+}
 .hos-picture-card {
   position: relative; display: flex; flex-direction: column; overflow: hidden; cursor: pointer;
   border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); color: var(--text);
