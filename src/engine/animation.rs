@@ -45,8 +45,6 @@ const COMPUTE_FALLBACK_CAP: usize = 64;
 /// A crew member's position is their standing height, this far over their feet
 /// (`net_route`'s figure, net/sync.rs `NPC_LOCAL_STANDING_Y`).
 pub(crate) const CREW_POSITION_OVER_FEET_M: f32 = 1.0;
-/// The showroom's podium height (`world_load::place_avatar`).
-pub(crate) const SHOWROOM_PODIUM_M: f32 = 0.15;
 
 /// Who a figure is, so its state machine and smoothed motion follow it from frame to frame.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -1822,7 +1820,7 @@ pub(crate) fn garment_colour(lib: &CharacterLibrary, def: &humanity_animation::l
 }
 
 /// Everyone to draw this frame.
-fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
+pub(crate) fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
     // People with no look of their own take varied shapes, unless the A/B (showcase
     // `varied_shapes` 0) draws them all as the body as made, as before the sliders.
     let varied = state.animation.varied_shapes;
@@ -1858,7 +1856,8 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         }
     };
     if showroom {
-        out.push(me(FigureKey::Showroom, state.avatar_base + Vec3::new(0.0, SHOWROOM_PODIUM_M, 0.0), super::showroom_stage::facing(state), Vec3::Y, false, false));
+        let (feet, up) = crate::engine::showroom_stage::stand(state);
+        out.push(me(FigureKey::Showroom, feet, super::showroom_stage::facing(state), up, false, false));
         return out;
     }
     if let Some(def) = lib.as_deref().and_then(|l| l.ghost.as_ref()) {
@@ -2602,7 +2601,8 @@ pub(crate) fn draw_people(
     let ground = if !need_ground {
         WorldGround::None
     } else if showroom {
-        WorldGround::Flat(state.avatar_base.y + SHOWROOM_PODIUM_M)
+        let (on, up) = crate::engine::showroom_stage::stand(state);
+        WorldGround::Flat { on, up }
     } else if state.aboard_station {
         WorldGround::Ship { rooms: &state.gui_state.world.room_bounds, ship: state.gui_state.build.ship_zones(), cars: &state.elevator_state, built: &built }
     } else if let (Some((def, cs, hm)), Some(rot)) = (planet_parts, planet_rot) {

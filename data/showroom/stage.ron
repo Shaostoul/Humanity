@@ -22,6 +22,8 @@
     reach_m: 9.0,
     // How far from the figure the camera starts, and how near and how far the wheel takes it, metres.
     opens_m: 3.2,
+    // How far round from straight in front of the figure it starts, degrees: 0 is face to face, 90 its side.
+    opens_round: 18.0,
     nearest_m: 0.4,
     farthest_m: 8.0,
     // What it looks at, as a share of the figure's height: the whole figure from `opens_m` and farther, the face at

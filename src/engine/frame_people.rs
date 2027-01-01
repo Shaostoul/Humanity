@@ -1,13 +1,13 @@
-//! Other players and the showroom ground (the file-size split, step 1, 2026-11-14), moved out of
-//! `window_event` in src/lib.rs as they were: the remote players' bodies, the showroom's ground,
-//! the solar-system hologram and the planet-pin raycast.
+//! Other players (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they
+//! were: the remote players' bodies, the solar-system hologram and the planet-pin raycast.
 
 use crate::engine::frame_prelude::*;
 
-/// Draws the players around you, the showroom ground and the hologram.
+/// Draws the players around you and the hologram. The Characters screen draws its one figure itself
+/// (engine/showroom_stage.rs).
 pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // Nothing to draw into before the world's renderer is built (a pages-only start, a phone:
-    // engine/renderer_slot.rs): the other players' bodies, the showroom ground and the hologram.
+    // engine/renderer_slot.rs): the other players' bodies and the hologram.
     if !crate::engine::world_prep::drawn(state) { // or before the world is entered (world_prep.rs)
         return;
     }
@@ -27,7 +27,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // On a planet the player's own body is already in render space: it joins the
     // scene list AFTER the station shift below, as `planet_ghost` does (rung 2a).
     f.people_render_space = Vec::new();
-    let bodies_drawn = crate::engine::animation::draw_people(state, &mut f.all_objects, &mut f.people_render_space, &mut f.transparent_objects, &mut f.overlay_objects, showroom, dt);
+    let bodies_drawn = !showroom && crate::engine::animation::draw_people(state, &mut f.all_objects, &mut f.people_render_space, &mut f.transparent_objects, &mut f.overlay_objects, showroom, dt);
     // Each door's swing this frame, for the door hand's "is it opening" (rung 2b).
     crate::engine::interact::note_doors(state);
     if !showroom && !bodies_drawn {
@@ -140,39 +140,6 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             }
         }
     }
-    // Showroom ground under the avatar (tinted by the backdrop): a planet
-    // SPHERE the avatar stands on for body backdrops (Earth/Mars/Moon), else
-    // a flat disc. The sphere (radius 30) is centered 30 below the avatar so
-    // its top is the standing surface; you see the surface curve away. (v0.449)
-    if showroom {
-        if let Some((gm, gmat)) = state.showroom_ground {
-            let is_sphere = state
-                .showroom_backdrops
-                .get(state.gui_state.build.showroom_backdrop)
-                .map(|b| b.sphere)
-                .unwrap_or(false);
-            if is_sphere {
-                if let Some(bm) = state.showroom_body {
-                    f.all_objects.push(RenderObject { fade: 0.0,
-                        position: state.avatar_base - Vec3::new(0.0, 30.0, 0.0),
-                        rotation: Quat::IDENTITY,
-                        scale: Vec3::ONE,
-                        mesh: bm,
-                        material: gmat,
-                    });
-                }
-            } else {
-                f.all_objects.push(RenderObject { fade: 0.0,
-                    position: state.avatar_base,
-                    rotation: Quat::IDENTITY,
-                    scale: Vec3::ONE,
-                    mesh: gm,
-                    material: gmat,
-                });
-            }
-        }
-    }
-
     // Solar system hologram centered in the designated hologram room (1m above floor)
     let hologram_center = state.hologram_room_center;
 

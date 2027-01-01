@@ -1,5 +1,5 @@
 //! The Maps page's Galaxy view: the real HYG catalog (`data/stars-map.bin`)
-//! drawn top-down around Sol at light-year scale, with the curated nearby list
+//! drawn top-down around Sol at light-year scale, with the list of named stars
 //! as the fallback when the catalog file is missing.
 //! Moved out of `gui/pages/cosmos.rs` in Maps increment 0 (2026-10-20).
 
@@ -12,24 +12,11 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets::label_placer::{self, LabelPlacer};
 use crate::gui::GuiState;
 
-use super::{allocate_canvas, bodies, catalog_text, spectral_color, MapFooter};
+use super::named_stars::{named_stars, NamedStar};
+use super::{allocate_canvas, bodies, home_needle, spectral_color, voyage, MapFooter};
 
 // ─────────────────────── Data layer (lazy-loaded caches) ────────────────────
 
-/// One nearby star in 3D galactic coordinates (light-years from Sol).
-#[derive(Debug, Clone)]
-struct NearbyStar {
-    name: String,
-    /// 3D position in light-years from Sol.
-    pos_ly: glam::DVec3,
-    spectral: String,
-    apparent_magnitude: f64,
-    distance_ly: f64,
-    /// Alternate / common name, may equal `name`.
-    alt_name: String,
-}
-
-static NEARBY_STARS: OnceLock<Vec<NearbyStar>> = OnceLock::new();
 static MAP_STARS: OnceLock<Vec<MapStar>> = OnceLock::new();
 
 /// One star from `data/stars-map.bin` (HOSMAP01): true galactic cartesian
@@ -48,7 +35,7 @@ pub(super) struct MapStar {
 
 /// Parse stars-map.bin. Returns None (not empty) on any structural problem
 /// so the galaxy view can distinguish "file missing/corrupt" (fall back to
-/// the curated nearby list) from "loaded fine".
+/// the list of named stars) from "loaded fine".
 pub(super) fn parse_stars_map(bytes: &[u8]) -> Option<Vec<MapStar>> {
     if bytes.len() < 16 || &bytes[0..8] != b"HOSMAP01" {
         return None;
@@ -93,7 +80,7 @@ pub(super) fn parse_stars_map(bytes: &[u8]) -> Option<Vec<MapStar>> {
 }
 
 /// The full-catalog map stars, loaded once. Empty slice = file missing or
-/// corrupt (the galaxy view then falls back to the curated nearby list).
+/// corrupt (the galaxy view then falls back to the list of named stars).
 fn map_stars() -> &'static [MapStar] {
     MAP_STARS.get_or_init(|| {
         let dir = humanity_core::storage::DATA_DIR
@@ -111,44 +98,9 @@ fn map_stars() -> &'static [MapStar] {
                 loaded.iter().filter(|s| s.name.is_some()).count()
             );
         } else {
-            log::warn!("Maps galaxy view: stars-map.bin missing/unreadable, using curated nearby list");
+            log::warn!("Maps galaxy view: stars-map.bin missing/unreadable, using list of named stars");
         }
         loaded
-    })
-}
-
-fn nearby_stars() -> &'static [NearbyStar] {
-    NEARBY_STARS.get_or_init(|| {
-        let text = catalog_text("stars-nearby.json");
-        let json = text.as_str();
-        // Schema per data/stars-nearby.json:
-        //   [name, x_ly, y_ly, z_ly, spectral, apparent_mag, distance_ly, alt_name]
-        let parsed: serde_json::Value = serde_json::from_str(json).unwrap_or(serde_json::Value::Null);
-        let mut out = Vec::new();
-        if let Some(arr) = parsed.as_array() {
-            for row in arr {
-                let r = match row.as_array() { Some(r) => r, None => continue };
-                if r.len() < 7 { continue; }
-                let name = r[0].as_str().unwrap_or("").to_string();
-                let x = r[1].as_f64().unwrap_or(0.0);
-                let y = r[2].as_f64().unwrap_or(0.0);
-                let z = r[3].as_f64().unwrap_or(0.0);
-                let spec = r[4].as_str().unwrap_or("").to_string();
-                let am = r[5].as_f64().unwrap_or(99.0);
-                let dist = r[6].as_f64().unwrap_or(0.0);
-                let alt = r.get(7).and_then(|v| v.as_str()).unwrap_or(&name).to_string();
-                out.push(NearbyStar {
-                    name,
-                    pos_ly: glam::DVec3::new(x, y, z),
-                    spectral: spec,
-                    apparent_magnitude: am,
-                    distance_ly: dist,
-                    alt_name: alt,
-                });
-            }
-        }
-        log::info!("Maps: loaded {} nearby stars", out.len());
-        out
     })
 }
 
@@ -156,6 +108,41 @@ fn nearby_stars() -> &'static [NearbyStar] {
 
 pub(super) fn draw_galactic_view(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let (rect, response, center, zoom) = allocate_canvas(ui, state);
+    // The needle home, while Sol is out of the picture (home_needle.rs): laid out first so that no name stands under it.
+    let half = rect.width().min(rect.height()) as f64 / 2.0 - 30.0;
+    let ly_a_point = 50.0 / (half * zoom as f64);
+    // The fleet's way (voyage.rs), and its words in the corner.
+    let route = voyage::Route::read(|name| {
+        map_stars().iter().find(|s| s.name.as_deref() == Some(name)).map(|s| glam::DVec3::new(s.x as f64, s.y as f64, s.z as f64))
+    });
+    let corner = route.as_ref().map(|r| voyage::Corner::lay_out(ui.painter(), theme, rect, r));
+    let taken: Vec<Rect> = corner.iter().map(|c| c.block).collect();
+    let off = center - rect.center();
+    let needle = (!rect.contains(center)).then(|| {
+        let room = rect.shrink(10.0).with_max_y(rect.bottom() - 48.0); // the footer's line
+        let far_m = off.length() as f64 * ly_a_point * home_needle::M_PER_LY;
+        home_needle::Needle::lay_out(ui.painter(), theme, room, off.normalized(), Some(far_m), &taken)
+    });
+    let keep_off: Vec<Rect> = taken.into_iter().chain(needle.as_ref().map(|n| n.block)).collect();
+    draw_stars(ui, theme, (rect, response, center, zoom), &keep_off, route.as_ref());
+    if corner.is_some_and(|c| c.show(ui, theme)) {
+        if let Some(route) = &route {
+            (state.tools.maps.zoom, state.tools.maps.pan) = route.in_view(half);
+        }
+    }
+    if needle.is_some_and(|n| n.show(ui, theme)) {
+        state.tools.maps.pan = Vec2::ZERO;
+    }
+}
+
+/// The stars, the rings round Sol, the fleet's `route` and the names, none of them in `keep_off`.
+fn draw_stars(
+    ui: &mut egui::Ui,
+    theme: &Theme,
+    (rect, response, center, zoom): (Rect, egui::Response, Pos2, f32),
+    keep_off: &[Rect],
+    route: Option<&voyage::Route>,
+) {
     let paint = ui.painter_at(rect);
     paint.rect_filled(rect, CornerRadius::ZERO, Color32::from_rgb(5, 5, 12));  // theme-exempt: deep-space backdrop
 
@@ -171,6 +158,7 @@ pub(super) fn draw_galactic_view(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     // footer reserved, then stars brightest-first, then the ring labels, so
     // no two names print over each other.
     let mut labels = LabelPlacer::new(rect.shrink(2.0), label_placer::LABEL_GAP);
+    keep_off.iter().for_each(|r| labels.reserve(*r));
 
     // Distance rings on a 1-2-5 ladder: whichever rings land visibly inside
     // the current view, up to the whole catalog span. Their labels are
@@ -200,6 +188,9 @@ pub(super) fn draw_galactic_view(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         theme.text_primary(),
     );
     labels.reserve(sol_label);
+    if let Some(route) = route {
+        route.draw(ui, theme, &paint, &mut labels, |p| center + Vec2::new((p.x * scale) as f32, (-p.y * scale) as f32));
+    }
 
     let hover_pos = ui.input(|i| i.pointer.hover_pos());
 
@@ -290,9 +281,9 @@ pub(super) fn draw_galactic_view(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         return;
     }
 
-    // Fallback (stars-map.bin missing/corrupt): the curated nearby list.
-    let stars = nearby_stars();
-    let mut hovered_star: Option<&NearbyStar> = None;
+    // Fallback (stars-map.bin missing/corrupt): the list of named stars.
+    let stars = named_stars();
+    let mut hovered_star: Option<&NamedStar> = None;
     let mut named: Vec<(&str, Pos2, f32)> = Vec::new();
     for star in stars {
         let px = center.x + (star.pos_ly.x * scale) as f32;
@@ -316,7 +307,7 @@ pub(super) fn draw_galactic_view(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         tf("maps.stars.footer_nearby", &[("stars", &stars.len())]),
     );
     labels.reserve(footer.backing);
-    // The curated list is nearest-first, not brightest-first: label the
+    // The list is nearest-first, not brightest-first: label the
     // brightest first so they keep their names when two collide.
     named.sort_by(|a, b| b.2.total_cmp(&a.2));
     label_stars(&paint, theme, &mut labels, &named);

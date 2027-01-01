@@ -218,6 +218,13 @@ fn draw_directions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, find:
     });
 }
 
+/// YOUR OWN HOME, as Find names it; None for a guest, whose home stands on no plot of the ship they are on.
+pub(crate) fn own_home(state: &mut GuiState) -> Option<Find> {
+    let id = format!("home:{}", state.build.ship_structure.as_ref()?.home_plot()?.id);
+    refresh_list(state);
+    state.tools.maps.find.list.iter().find(|f| f.id == id).cloned()
+}
+
 /// GUIDE ME: into the world, led to `find` (engine/guide.rs), in place of whatever led you before.
 pub(crate) fn guide_me(state: &mut GuiState, find: &Find) {
     state.world.guide = Some(Guide::to(GuideTo::Find(find.clone()), find.name.clone()));

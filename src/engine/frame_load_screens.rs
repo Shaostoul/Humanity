@@ -32,13 +32,13 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     let page_before_frame = state.gui_state.shell.active_page;
 
     // A phone has no 3D world yet (Android rung A1, humanity_core::platform::device): whatever
-    // asked for it (a key, a notice, a first step) lands on the Play hub, which says why in words,
+    // asked for it (a key, a notice, a first step) lands on the Game page, which says why in words,
     // and the world is never loaded. `GuiState::enter_world` does the same at the click.
     if state.gui_state.shell.active_page == GuiPage::None
         && !humanity_core::platform::device::has(humanity_core::platform::device::Capability::World3d)
     {
         state.gui_state.player.launcher_open_select = false;
-        state.gui_state.go(GuiPage::Avatar, crate::gui::How::Beside);
+        state.gui_state.go(GuiPage::Game, crate::gui::How::Beside);
     }
 
     // The world's preparation beside the pages (engine/world_prep.rs): the finished renderer
@@ -65,7 +65,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         state.gui_state.player.launcher_open_select = false;
         // Rescan the saves and re-derive the WHO/WHERE selection from
         // the last pairing, so the picker always opens on rows that
-        // still exist (showroom::load_homes -> preselect).
+        // still exist (pages/game/places.rs `load_homes`).
         state.gui_state.player.launcher_homes_loaded = false;
         state.gui_state.enter_world();
         open_showroom(state, 0); // mode 0 = the Play picker

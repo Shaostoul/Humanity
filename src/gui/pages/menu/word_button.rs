@@ -53,9 +53,9 @@ fn font(theme: &Theme) -> FontId {
 
 /// Draw the button in `rect` showing `word`, by the egui id `id`; `name` is what a screen reader says and
 /// the hint opens with, `hint` its key. While it is `open` what it opened stands where the hint would. `picture`: the icon
-/// its name has where every button's name shows (13.33), for a word that does not say what the button is for ("EN").
+/// its name has where every button's name shows (13.33): a short word ("EN", "150%") does not say what the button is for.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn draw(ui: &egui::Ui, theme: &Theme, id: &str, rect: Rect, at: At, word: &str, name: &str, hint: &'static str, open: bool, picture: Option<&'static str>) -> Response {
+pub(crate) fn draw(ui: &egui::Ui, theme: &Theme, id: &str, rect: Rect, at: At, word: &str, name: &str, hint: &'static str, open: bool, picture: &'static str) -> Response {
     let ctx = ui.ctx();
     let resp = em::named(ui.interact(rect, Id::unique(id), Sense::click()), true, Some(open), name);
     let resp = match at {
@@ -63,11 +63,7 @@ pub(crate) fn draw(ui: &egui::Ui, theme: &Theme, id: &str, rect: Rect, at: At, w
         At::Bar(foot) => resp.called(name).hint_below(foot, hint),
         At::Band(..) => {
             let (spot, pivot) = corners::hint_spot(ctx, theme, rect);
-            let told = resp.called(name);
-            match picture {
-                Some(icon) => told.pictured(icon).hint_at(spot, pivot, hint),
-                None => told.hint_at(spot, pivot, hint),
-            }
+            resp.called(name).pictured(picture).hint_at(spot, pivot, hint)
         }
     };
     let strong = resp.hovered() || resp.has_focus() || open;

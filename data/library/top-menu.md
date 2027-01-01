@@ -29,12 +29,12 @@ page's list of every page, come from the same file.
 **The four corners** are a third choice under **Top bar**, on a computer (the website starts with
 them; a phone keeps the one-row bar, with each realm's colour and a Menu that opens on four big
 buttons, one for each realm): Life, System, Game and
-Society, each in a corner of the window in its own colour, with the clock, Back and Forward beside
+Chat, each in a corner of the window in its own colour, with the clock, Back and Forward beside
 Life (no Menu button and no path there: the lit corner already says where you are). The corner itself
-opens the part's own page: Life opens your Profile, System Settings, Game Avatar and Society
-Humanity. The part's pages stand as icons in a column along the side of the window, down from a top
-corner and up from a bottom one. Each icon has its name under it, in a small window only when the pointer rests on it;
-the hint says what the page is for (**How buttons show** can leave only the icons, or only the names). Pages that belong
+opens the part's own page: Life opens your Profile, System Settings and Game Avatar; Chat opens the
+chat in a box over the page you are on. The part's pages stand as icons in a column along the side of the window, down from a top
+corner and up from a bottom one. Resting the pointer on an icon shows its name and what it is for
+(**Theme**, **Menu and corners**, **How the buttons show** can keep the names in view). Pages that belong
 together share one icon, and slanted tabs in the top bar, right of Back and Forward, go between them:
 Planner holds Tasks, Calendar and Notes (in a narrow window, and on a phone, they are a row under the
 bar). Beside System, from the right: the yellow WIP badge, how large everything is ("100%"), the language
@@ -112,6 +112,10 @@ Each of the four parts looks like this (shortened):
 - `corner_hint`: the words that show when the pointer rests on the corner, a key in `en.json`. They
   say what the corner opens, so change them when you change `page`. (`hint` is the part's own
   words, shown where a press lists its pages: on a phone's Menu, for example.)
+- `chat_corner`: `true` makes the corner the chat button: it says Chat and opens the chat box, and the part's pages stay
+  in the column. Only the bottom right one has it.
+- `first`: pages from `outside` that the part's list (More) opens with, above its groups. System's names the title screen
+  and the website's front page; each shows where it exists.
 - `colour`: one of `realm_life`, `realm_system`, `realm_play`, `realm_society`, theme colours you
   can change on the **Theme** page, **Menu and corners**, under **The four corners** (or in
   `data/gui/theme.ron`). Each comes with a brighter shade for the corner itself and a darker one for
@@ -134,10 +138,11 @@ Each of the four parts looks like this (shortened):
 - `label_style`, at the top of `realms`: `level` (the picture in the corner and the word beside
   it) or `diagonal` (the word at 45 degrees on a bigger triangle, whose size is **Corner triangle**
   on the **Theme** page, **Menu and corners**). Save, and the corners change at once.
-- `icon_height`, at the top of `realms` (44 as it comes): how tall each page's icon stands in its
-  corner's column, where the window is tall enough for them all. On a lower window they stand closer
+- `icon_height`, at the top of `realms` (60 as it comes): how tall each page's icon with its name stands at most in its
+  corner's column. A large screen shows them that tall, a smaller one 44 (the icons alone are always 44), where the window is
+  tall enough for them all. On a lower window they stand closer
   together, down to 28, and where even that is too tall the last icon is **More**, which opens the list
-  of all the part's pages. Any number from 28 to 96: try `56` for bigger targets, `32` to keep them
+  of all the part's pages. Any number from 28 to 96: try `72` for bigger targets, `32` to keep them
   close to their corners. With `label_style` set to `diagonal` there are no columns of icons, so a
   corner opens the list of its pages instead. Save, and the corners change at once.
 - `names_width`, beside it (84 as it comes): the widest a corner's column may be with each page's name under its icon. A

@@ -1,12 +1,12 @@
 //! THE HOME'S ACTIONS AND THE ONE JUDGE (companion play rung 2, 2026-11-29;
 //! docs/design/companion-play.md sections 3, 4.3, 4.4 and 4.6): what a person may set on their home's
-//! machines, from the walk-up card standing at a machine, the Mining panel or the Your home page, and
+//! machines, from the walk-up card standing at a machine, the Mining panel or the Home page, and
 //! the one judge every one of those goes through.
 //!
 //! WHY ONE JUDGE. The operator, 2026-11-24: "We also need to think of how players could do some
 //! gameplay stuff in a non-3D game wise." The plan's rule (section 3): without the 3D world you do what
 //! your home's machines can do, and nothing a panel does may skip anything the world makes you pay. If
-//! the walk-up card set a machine one way and the Your home page another, the page would become a
+//! the walk-up card set a machine one way and the Home page another, the page would become a
 //! second, cheaper path. So every sender builds an [`Action`] and hands it to [`act`], which asks the
 //! same questions of all of them, applies it the same way and answers in the same words (by key,
 //! [`Reason::key`]). In rung 6 the server runs this very function for a phone's press; only where the

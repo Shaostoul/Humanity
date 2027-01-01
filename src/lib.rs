@@ -356,8 +356,8 @@ mod native_app {
 
     /// Open the character showroom in the given mode (1 = appearance / wetroom mirror,
     /// 2 = wardrobe / bedroom). Syncs the edit buffers from the live player, orbits the
-    /// avatar, and frees the cursor. Aboard, the figure stands where the player stands: at the home's respawner a
-    /// shared world's guest, whose home is put away, saw nobody. The home is hidden while the showroom is open.
+    /// avatar, and frees the cursor. The figure stands where the player stands (engine/showroom_stage.rs), and the home
+    /// is hidden while the showroom is open.
     pub(crate) fn open_showroom(state: &mut EngineState, mode: u8) {
         let (name, app, outfit) = state
             .game_world
@@ -378,8 +378,8 @@ mod native_app {
         state.gui_state.build.showroom_mode = mode;
         state.gui_state.player.appearance_dirty = true; // rebuild the avatar to match the player
         state.gui_state.player.outfit_dirty = true;
-        if crate::engine::home_plot::aboard(state) {
-            state.avatar_base = crate::engine::creature_ground::player_feet(state);
+        if !state.gui_state.build.showroom_active {
+            state.showroom_return_look = (state.camera.yaw, state.camera.pitch);
         }
         state.gui_state.build.showroom_active = true;
         state.showroom_return_pos = state.camera.position;

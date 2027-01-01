@@ -437,6 +437,27 @@ waits 15, then dials again after 0.75 seconds. The server asks after 60 and wait
 The pings also keep routers, and services in front of a server, from dropping a line for being quiet. `src/relay/still_there.rs`, `src/net/ws_client.rs`.
 Tests: `whoever_is_gone_is_let_go_and_whoever_is_quiet_is_not`, `a_quiet_line_is_asked_and_then_gone`,
 `a_server_that_is_gone_is_noticed_and_a_quiet_one_is_kept`. Design: docs/design/flood-defense.md section 25.
+## BUG-904: On Chat the corner columns lay over the Account & Identity panel (fixed 2026-12-31, issue 223)
+
+**Symptom**: on the website's Chat, System's and the bottom right corner's columns hid the end of the fingerprint, of several sentences and
+of "Erase account".
+**Cause**: the panel, and the sounds' beside it, stand at the window's right edge (their place is the body's, whose padding keeps only what is in
+the flow clear of the columns).
+**Fix**: both stand in from the columns by their width, `--hos-side-r` (web/chat/index.html). **Test**: `corners-layout-web.test.js`, "a name
+several buttons have shows once, and none hides the rooms".
+
+## BUG-905: The question mark named neither the size of everything nor the WIP badge (fixed 2026-12-31, issue 224)
+
+**Symptom**: with every name showing, "100%" and "WIP" in the top bar had none, on the website and in the app.
+**Cause**: only the language's band was taken for one whose short word does not say what it is for.
+**Fix**: all three have their name and a picture (web/shared/every-name.js `SHORT_WORDS`; src/gui/pages/menu/word_button.rs, wip_badge.rs).
+**Tests**: `the_question_mark_shows_every_name`, `corners-layout-web.test.js`.
+
+## BUG-906: Settings showed the browser's names of keys, "Alt+KeyC" and "Shift+Slash" (fixed 2026-12-31, issue 213)
+
+**Cause**: Settings had its own, shorter rule beside the help panel's.
+**Fix**: one rule for both, `hosKeyName` (web/shared/shell.js), which also knows the signs (Comma is ","). **Test**:
+`corners-layout-web.test.js`.
 
 ## BUG-891: The little trains on the sidewalks were sunk into the paving (fixed 2026-12-29)
 
@@ -9671,9 +9692,9 @@ he noticed the "2+ hour task".
 - **The class**: a reader that decodes CBOR with the plain decoder (no check that the bytes are the canonical encoding: a repeated key, unsorted keys, a longer integer than needed, an indefinite length, a float or bytes left over all read), or reads a signed JSON's fields loosely (defaults filled in, loose base64, `1.0` read as `1` on one side and refused or zero on the other), can give the desktop, the website and the relay different answers for the same signed bytes. Where the answer decides who may do what or what a signature covers, members or servers disagree.
 - **The sharpest one** (proved by a test and fixed 2026-12-13, below): a DM's inner part, `src/net/dm_pq.rs:504` `parse_verify_inner` against `web/chat/crypto.js:1342` `pqOpenDmEnvelope`: a `ts` written `1.0` reads as 0 on the desktop and 1 on the website, so its signature checks only on the website; the website also takes loose `atob` base64.
 - **CBOR read with the plain decoder**:
-  - desktop: `crates/humanity-protocol/src/encoding.rs` `from_canonical_bytes` itself; `crates/humanity-protocol/src/recovery.rs:398`; `crates/humanity-protocol/src/market_payloads.rs:297, 394` (raw ciborium); `src/gui/pages/market_directory.rs:160, 184` (raw ciborium); `src/gui/pages/governance.rs:140`; `src/net/group_e2ee.rs:111, 239, 262, 288`; `src/net/owner.rs:335`.
+  - desktop: `crates/humanity-protocol/src/encoding.rs` `from_canonical_bytes` itself; `crates/humanity-protocol/src/recovery.rs:398`; `crates/humanity-protocol/src/market_payloads.rs:297, 394` (raw ciborium); `src/gui/pages/market_directory.rs:160, 184` (raw ciborium); `src/gui/pages/votes.rs:140`; `src/net/group_e2ee.rs:111, 239, 262, 288`; `src/net/owner.rs:335`.
   - relay: `src/relay/api_v2_objects.rs:505` and `SignedObjectSubmission::to_object` at `:154`; `src/relay/api_v2_zk.rs:144, 186`; `src/relay/governance_revotes.rs:139, 172`; `src/relay/storage/ai_status.rs:68`; `src/relay/storage/credentials.rs:63, 85`; `src/relay/storage/governance.rs:56, 73`; `src/relay/storage/groups_p2p.rs:80, 100, 119, 143`; `src/relay/storage/issuer_trust.rs:44`; `src/relay/storage/moderation.rs:80, 112, 206`; `src/relay/storage/signed_objects.rs:82` `put_signed_object` (it verifies over a re-encoded envelope and stores any payload unchecked).
-  - website: `web/shared/canonical-cbor.js` `decodeCanonicalCbor` (keeps the last repeated key, strips a leading byte-order mark); `web/shared/pq-object.js:113` `verifyObjectSubmission` (defaults, loose `atob`) and `:479, 632, 703, 716`; `web/shared/recovery.js:325`, and `:380` through `verifyObjectSubmission`; `web/pages/governance-app.js:79`; `web/pages/market-app.js:776, 798`; `web/chat/chat-groups-p2p.js:250, 549, 574` (through `verifyObjectSubmission`).
+  - website: `web/shared/canonical-cbor.js` `decodeCanonicalCbor` (keeps the last repeated key, strips a leading byte-order mark); `web/shared/pq-object.js:113` `verifyObjectSubmission` (defaults, loose `atob`) and `:479, 632, 703, 716`; `web/shared/recovery.js:325`, and `:380` through `verifyObjectSubmission`; `web/pages/votes-app.js:79`; `web/pages/market-app.js:776, 798`; `web/chat/chat-groups-p2p.js:250, 549, 574` (through `verifyObjectSubmission`).
 - **Signed JSON read loosely** (fixed 2026-12-13, below): the DM inner part (above); profile copies, `crates/humanity-protocol/src/profile_copy.rs:227`; key cards, `crates/humanity-protocol/src/key_card.rs:134` against `web/shared/key-card.js:105` (the website already has `canonicalB64`); task notes, `src/gui/mine_tasks.rs:297` against `web/shared/mine-tasks.js:147`.
 - **The fix to reuse**: `encoding::from_canonical_bytes_strict` and `decodeCanonicalCborStrict` (BUG-516; since the CBOR half below, `from_canonical_bytes` and `decodeCanonicalCbor`, the one decoder in each language), and one strict field reader per format held by a shared fixture both apps read, as `scripts/tests/fixtures/org-canonical-v1.json` does. Each reader is judged on its own: where the answer is advisory (a display), loose may be fine; where it decides a signature, a permission or a fold, it must be strict and alike.
 - **Signed JSON: fixed 2026-12-13 (the four formats above; the CBOR half stays open)**. Each reader was proved red against a shared fixture first, then made strict and alike in both apps:
@@ -9854,9 +9875,9 @@ he noticed the "2+ hour task".
 ## BUG-539: the New proposal forms offered three kinds written in their code, while the server's file has nine (FIXED 2026-12-17, found 2026-12-17)
 
 - **Found by**: GitHub issue 15 (the cloud project's documentation pass, 2026-12-17).
-- **Seen**: the Governance page's New proposal form, in the app (`src/gui/pages/governance.rs` `PROPOSAL_TYPES`, `SCOPES`) and on the website (`web/pages/governance-app.js` `PROPOSAL_TYPES`, `PROPOSAL_SCOPES`), offered the same three kinds of proposal and two scopes written in the code, while the relay tallies by `data/governance/proposal_types.ron`, nine kinds with their own scope, quorum, pass threshold and voting window. No route served the file, so a kind a server owner added or edited there (CLAUDE.md's Infinite-of-X and Moddable-with-a-text-editor rules) showed in neither form, and the separate Scope choice could pair a kind with the wrong voters. The app's feed also showed a proposal's kind as its wire id.
+- **Seen**: the Governance page's New proposal form, in the app (`src/gui/pages/votes.rs` `PROPOSAL_TYPES`, `SCOPES`) and on the website (`web/pages/votes-app.js` `PROPOSAL_TYPES`, `PROPOSAL_SCOPES`), offered the same three kinds of proposal and two scopes written in the code, while the relay tallies by `data/governance/proposal_types.ron`, nine kinds with their own scope, quorum, pass threshold and voting window. No route served the file, so a kind a server owner added or edited there (CLAUDE.md's Infinite-of-X and Moddable-with-a-text-editor rules) showed in neither form, and the separate Scope choice could pair a kind with the wrong voters. The app's feed also showed a proposal's kind as its wire id.
 - **Fix (2026-12-17)**: the relay serves the file whole, `GET /api/v2/proposal-types` (`src/relay/api_v2_governance.rs` `list_proposal_types`, read per request as the tally reads it). Both forms list what it serves, in its order, each kind by its words (`governance.type_<id>` in `data/i18n/en.json`, six added; else the server's own description, for a kind a server owner added; else the id), with its scope said beside it (the Scope choice is gone, its three words keys with it) and the voting window starting at the kind's own default, inside the forms' 1 to 30 days. Until the server has said, or when it does not, the form says so and cannot be sent. The app's feed names a proposal's kind in words too.
-- **Held by**: `the_server_serves_its_proposal_kinds` (`src/relay/api_v2_governance.rs`, through the relay's own router: every row of the shipped file, with its scope, thresholds and window), `the_form_lists_the_kinds_the_server_takes` (`src/gui/pages/governance.rs`, the app's fetch against a relay on loopback, the words and the window), and `scripts/tests/governance-kinds-web.test.js` (the real page script against a served list: what it lists and in which words, the scope and window that follow a choice, the kind and scope a sent proposal carries, and words for every shipped kind). Seen red 2026-12-17: the web test against the page as it was ("the form lists the kinds the server serves", and the two after it), its words check against the words file as it was (six of nine kinds had none); with the route removed, `the_server_serves_its_proposal_kinds` got 404 where 200 was due and `the_form_lists_the_kinds_the_server_takes` "the server's kinds arrive with the proposals (0 of 9)".
+- **Held by**: `the_server_serves_its_proposal_kinds` (`src/relay/api_v2_governance.rs`, through the relay's own router: every row of the shipped file, with its scope, thresholds and window), `the_form_lists_the_kinds_the_server_takes` (`src/gui/pages/votes.rs`, the app's fetch against a relay on loopback, the words and the window), and `scripts/tests/votes-kinds-web.test.js` (the real page script against a served list: what it lists and in which words, the scope and window that follow a choice, the kind and scope a sent proposal carries, and words for every shipped kind). Seen red 2026-12-17: the web test against the page as it was ("the form lists the kinds the server serves", and the two after it), its words check against the words file as it was (six of nine kinds had none); with the route removed, `the_server_serves_its_proposal_kinds` got 404 where 200 was due and `the_form_lists_the_kinds_the_server_takes` "the server's kinds arrive with the proposals (0 of 9)".
 
 ## BUG-540: code still named the Host Node page and Settings > Identity after their words were renamed (FIXED 2026-12-17, found 2026-12-17)
 
@@ -10772,8 +10793,8 @@ he noticed the "2+ hour task".
 
 - **Found by**: the four-corners lane, a check of the page that failed now and then on a busy machine.
 - **Cause**: opening the proposal form looks for your key. Opened again while the first look was still under way, it shared that look, and its "no key" (true when it began) stood for good: the form went on asking you to sign in, with Submit off.
-- **Fix**: a look's "no key" is never handed to a later asker, who looks again, and only the latest opening of the form writes its answer (`web/pages/governance-app.js`).
-- **Held by**: `scripts/tests/governance-look-web.test.js`, "no key: words where the vote buttons go", which lets the first look answer last; seen red before the fix.
+- **Fix**: a look's "no key" is never handed to a later asker, who looks again, and only the latest opening of the form writes its answer (`web/pages/votes-app.js`).
+- **Held by**: `scripts/tests/votes-look-web.test.js`, "no key: words where the vote buttons go", which lets the first look answer last; seen red before the fix.
 
 ## BUG-642: 21 recipes gave something else than their name, and 53 made more than went in (FIXED 2026-12-22, found 2026-12-22)
 
@@ -13566,3 +13587,125 @@ them. The Sun on the cloud's thin edges was then many times what it is by day, a
 **Fix**: `most_light` in the smoke's file (4: a sunny day). Beyond it the light is held back, all lights alike: however much
 there is, at most a quarter brighter (`Seen::held`, `src/renderer/smoke.rs`). By day and in rooms nothing changed. Test: `the_smoke_does_not_burn_out_for_wide_open_eyes`;
 pictures: `star_smoke`, the four with `wide_eyes` in their names, two of them as it was.
+
+## BUG-918: the Characters screen showed the ship's hull in place of your character (FIXED 2026-12-31, found 2026-12-30)
+
+**Seen:** by the operator, on their own server as a guest: "The character selector isn't pointing at my character". The middle of the screen was the
+ship's hull. "The ship was rebuilt" stood on the server's card and again as a notice over it, "Choose where you live" stood big over a Choose that did
+nothing because homes there are closed, and "12 members" counted only the people in the member directory.
+
+**Cause:** the figure's stage was a place in ship metres in the home. A guest's welcome puts the home a kilometre and a half away, and the stage went with it,
+while the camera stayed. The figure's place also went through the ring's turning plates and the home's frame, which the camera's does not.
+
+**Fix:** `src/engine/showroom_stage.rs`. The stage is worked out every frame from where you stood when the screen opened, in the same space as the
+camera, and while it is open nothing else is drawn with it. What a welcome says waits until you are back in the world (`world_notice`). The server's card
+offers kinds of home only to somebody who can have one, and the count says "listed members". Tests: `the_figure_stands_where_the_camera_looks`,
+`where_you_live_in_words`, chat-home.test.js.
+
+## BUG-919: on the Maps page, planets answered the mouse through the ship's plan, and its names ran into one another (FIXED 2026-12-31, found 2026-12-28)
+
+**Seen:** on the website, Maps > Your ship (GitHub issues 208 and 209): "Jupiter - 5.203 AU" over the Council chamber, and "The square" written across
+"The town centre". The names did the same in the app.
+
+**Cause:** `web/pages/maps-app.js` looked for a planet under the mouse wherever the mouse was, also on the plan that covers the map. The plan kept
+its rooms' names apart, but the name of the place chosen in Find was written afterwards without asking.
+
+**Fix:** a planet answers only while the mouse is on its own map. The chosen place's pin and name get their room first, and the plan leaves out a name
+that would touch them (`ship-find.js` `boxes`; in the app `route_line.rs` `reserve_find`). Tests: maps-look-web.test.js, level-picker-web.test.js.
+
+## BUG-920: a visitor put back outside a shut home never saw why (FIXED 2026-12-31, found 2026-12-30)
+
+**Seen:** the operator, a guest on their own server, was put back 57 times at a home's edge, and the reason stood in a small notice nobody reads
+while walking.
+
+**Fix:** "This home is shut", "Your visit is over" and "You were shown out" stand in big words over the middle of the screen, each with what can be done,
+for as long as you walk against it and four seconds more (`src/gui/home_shut.rs`). With a page open the notice still says it. Test:
+`whoever_is_stood_outside_a_home_reads_why_in_big_words`.
+
+## BUG-907: the website's map of the stars gave a scale 300 times too large (FIXED 2026-12-31)
+
+**Seen:** "~14.8 pc/px" in the map's corner, where Alpha Centauri, 1.3 parsecs away, stood 90 pixels from Sol. Found while drawing the fleet's way.
+
+**Cause:** the scale was worked out with numbers of its own and not with those the map is drawn with. **Fix:** `getScaleText` asks the same functions as the
+drawing (`stellarScale`, `galaxyScale`), and says light years as the app does. Test: fleet-voyage-web.test.js.
+
+## BUG-908: the ship's Find knew no "cafe", and listed one thing twice (FIXED 2026-12-31, issues 131 and 118)
+
+**Seen:** on the Maps page's ship plan "cafe" found nothing where "café" found three, and "measuring rod" gave two rows that read the same and led to the same
+spot. Two lifts side by side did the same.
+
+**Fix:** the search compares letters without accents, by the rule the rest of the app uses (`humanity_core::text_find`, `web/shared/text-find.js`), and lists
+each name in each place once, the nearest. In the app (`finds.rs` `search`) and on the website (`ship-find.js`). Tests: in `finds_tests.rs` and ship-find-web.test.js.
+
+## BUG-909: a recipe's card said twice what "the rest" is (FIXED 2026-12-31, issue 117)
+
+**Seen:** under Make Glue: "The rest is water that dries or boils away." and "The rest is peel, bones and trimmings."
+
+**Fix:** each line says "Lost on the way: ...", which is true of one and of two. Test: `the_shipped_notes_read_and_their_words_are_written`.
+
+## BUG-910: the website's Galaxy view showed stars where they are not (FIXED 2026-12-31)
+
+**Seen:** the thirty stars typed into `web/pages/maps-app.js` were called galactic. Of the 26 that could be compared with the app's catalog by
+name, four (the three of Alpha Centauri and Barnard's Star) were right in another frame, the equatorial one, and the other 22 were 20 degrees or more off in
+both: Sirius stood 6.5 light years away instead of 8.6. `data/stars-nearby.json` (deleted), the app's spare list for when `data/stars-map.bin` is missing, had Sirius 2.2
+light years away.
+
+**Fix:** `scripts/build-stars-named.js` takes every star with a name from `data/stars.csv` (462 of them) with the rotation of `build-stars-map-bin.js`, and writes
+`data/stars-named.json`. The website draws its stars from that file and the app's spare list is the same file. Our own names, words and temperatures are in
+`data/maps/star_notes.json`. A star's details on the website say how far it is. Test: scripts/tests/stars-named.test.js, seen red on both old lists.
+
+## BUG-911: your character stood sideways in the picker and in Edit look (FIXED 2027-01-01)
+
+**Seen:** opened from inside the world, the Who screen and Edit look showed the person from the side.
+
+**Cause:** the camera kept the way you had been looking in the world, and the figure always stands the same way. **Fix:** the screen opens in front of the
+figure, 18 degrees to one side (`opens_round` in `data/showroom/stage.ron`), and gives you your own view back when it closes (`showroom_stage::open` and
+`close`, the one way out for all three that there were). Test: `the_screen_opens_on_the_figures_front`.
+
+## BUG-912: somebody who had never played was told "Continue, last played just now" (FIXED 2027-01-01)
+
+**Seen:** in a new install, after two minutes on any page, the Game page offered Continue instead of Start, and no longer the kind of home to start in.
+
+**Cause:** the save of every two minutes and the one on the way out were written whether or not anybody had gone into the world. **Fix:** going in makes the
+first save (`quit::made_here`). A save that keeps only the character carries no time, and its card now says no "last played" instead of "just now". Test:
+`a_world_nobody_went_into_is_not_saved`.
+
+## BUG-913: the Maps page opened on grey, or on a black piece of the ship (FIXED 2027-01-01)
+
+**Seen:** before the world was entered the page opened 50 m from nowhere, on plain grey. In the world it opened so near that only a piece of the hull showed,
+and by the ship's night that piece was black before a black Earth. On a phone the first of the buttons at the top ran off the left edge.
+
+**Fix:** before you go in it opens on the whole Solar System. Aboard it stands back by the hull's own size (`world_ship_span_m`, not one floor's box) on the
+side the Sun lights, and comes down as far as the Sun is below (`opening_view`). The buttons take a second line, and what stands under them stands lower by
+as much. Still so: the map turns with the ring your home is on, so the Sun goes round the ship in under two minutes, and the ship's outermost petals and leaves
+are not on the map. The sky events at the right ran off a phone's left edge and through the level picker's buttons: they take a second line, keep to the
+lowest part of a narrow map, and leave out what comes last (`corner_text.rs`). Test: `the_sky_events_keep_to_their_corner`; and
+`the_page_opens_on_the_lit_side_of_the_whole_ship`.
+
+## BUG-914: a new home had "272 crops from an older home" (FIXED 2027-01-01)
+
+**Seen:** on the Home page, until the world was entered.
+
+**Cause:** the farm says which machine each growing place is only once the world runs. **Fix:** until then the home's own list of machines says it
+(`garden.rs` `kind_of`). Test: `a_homes_plants_are_its_own_before_the_world_is_entered`.
+
+## BUG-915: a newcomer lost the name, face and clothes they had just chosen (FIXED 2027-01-01)
+
+**Seen:** in a new install, chosen as "Wanderer" with black hair, the person went in as "Player", bald. Everybody's first character.
+
+**Cause:** the first save is made at the picker's Enter, a moment before the person chosen is put on the world, and it was made of the world's plain character, who
+then took the place of the one chosen. **Fix:** at that Enter the save takes the person from the screen (`Look::chosen`, `save_slot::follow`). The Avatar page's
+list, which still said "No character saved on this computer yet", reads the saves again. And the Start button in the corner opened the picker on the
+world's own plain "Player"; with nobody saved yet it opens on somebody new, as the Game page's Start does. Tests: `a_first_home_is_made_for_the_person_chosen`,
+`the_first_opening_is_on_somebody_new`.
+
+## BUG-916: in the picker and Edit look the ship's leaves blazed behind a dark person (FIXED 2027-01-01)
+
+**Cause:** the ship's outside is drawn by a pass of its own, which the Characters screen did not leave out, and the eye shut down for the bright leaves. **Fix:** none of it
+is drawn while the screen is open (`big_leaves::before_shadows`), nor the town's trees far off, which stood as a black row beside the figure. Seen in the game.
+
+## BUG-917: a server's owner who had just taken a home read "the server had no home free for you" (FIXED 2027-01-01)
+
+**Seen:** on the Home page after "Give me this home", until they were back in the world, where the home stood as it should.
+
+**Fix:** the line says the home is ready and how to go to it (`where_you_live::guest_lines`). Test: `a_home_taken_waits_for_you`.

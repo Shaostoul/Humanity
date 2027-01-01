@@ -331,7 +331,7 @@ mod tests {
         for (bad, why) in [
             (good.replace("\"fleet\"", "\"fleets\""), "an unknown section"),
             (good.replace("\"fleet\"", "\"quests\""), "a section twice"),
-            (good.replace("\"fleet\"", "\"garden\""), "a section Your home draws, not this page"),
+            (good.replace("\"fleet\"", "\"garden\""), "a section the Home page draws, not this page"),
             (good.replace("avatar.col_quests\"", "avatar.col_questz\""), "a heading with no words"),
             (good.replace("column_width: 420.0", "column_width: 20.0"), "a sliver of a column"),
         ] {

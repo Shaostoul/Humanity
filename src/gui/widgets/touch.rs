@@ -18,6 +18,7 @@
 //!   has it, held there by gui/phone_path_tests.rs; the shared secret field and search bar carry it);
 //! - the universal [`super::Button`] takes [`min`] as its least size.
 
+use super::hint::Hint as _;
 use egui::{Context, Id, Response, Ui, Vec2, WidgetText};
 
 fn flag() -> Id {
@@ -66,6 +67,35 @@ pub fn link(ui: &mut Ui, text: impl Into<WidgetText>) -> Response {
     }
 }
 
+/// A row that opens, on a phone ([`super::expandable_row`]): a tap anywhere on its line opens or shuts it, and the line is at
+/// least `finger` tall. egui's own opens by its arrow alone, 18 x 14 points (the Votes page's proposals, 2027-01-01). A button
+/// in the line keeps its own taps.
+pub(super) fn opening_row(ui: &mut Ui, mut state: egui::collapsing_header::CollapsingState, finger: f32, header: impl FnOnce(&mut Ui), body: impl FnOnce(&mut Ui)) {
+    let line = ui.scope_builder(egui::UiBuilder::new().id_salt(state.id().with("line")).sense(egui::Sense::click()), |ui| {
+        ui.set_min_width(ui.available_width());
+        ui.horizontal(|ui| {
+            ui.set_min_height(finger);
+            // egui's arrow, in its place, with no tap of its own.
+            let (gap, size) = (ui.spacing().item_spacing, Vec2::new(ui.spacing().indent, ui.spacing().icon_width));
+            ui.spacing_mut().item_spacing.x = 0.0;
+            let arrow = ui.allocate_response(size, egui::Sense::hover());
+            ui.spacing_mut().item_spacing = gap;
+            let (mut at, _) = ui.spacing().icon_rectangles(arrow.rect);
+            at.set_center(egui::pos2(arrow.rect.left() + 0.5 * size.x, arrow.rect.center().y));
+            let openness = state.openness(ui.ctx());
+            egui::collapsing_header::paint_default_icon(ui, openness, &arrow.with_new_rect(at));
+            // A word that can be selected takes the tap for itself.
+            ui.style_mut().interaction.selectable_labels = false;
+            header(ui);
+        });
+    });
+    let line = line.response.hint("widgets.open_row_hint");
+    if line.clicked() {
+        state.toggle(ui);
+    }
+    state.show_body_indented(&line, ui, body);
+}
+
 /// A text box a finger can tap: at least a touch target tall on a phone, unchanged on a desktop.
 pub trait TouchField {
     fn touch(self, ui: &Ui) -> Self;
@@ -79,6 +109,49 @@ impl TouchField for egui::TextEdit<'_> {
             // instead (egui 0.36 honours it again; a text box's text otherwise sits at its top left).
             Some(t) => self.min_size(Vec2::new(0.0, t)).align(egui::Align2::LEFT_CENTER),
             None => self,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A TAP ON A ROW'S WORDS OPENS IT ON A PHONE, and a second one shuts it; on a desktop its arrow alone does, as egui has it.
+    #[test]
+    fn a_tap_on_its_words_opens_a_row_on_a_phone() {
+        for (finger, opens) in [(Some(44.0), true), (None, false)] {
+            let ctx = crate::gui::headless::context();
+            ctx.all_styles_mut(|s| s.animation_time = 0.0);
+            set(&ctx, finger);
+            let mut time = 1.0;
+            let mut frame = |events: Vec<egui::Event>| {
+                time += 1.0 / 60.0;
+                let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(412.0, 915.0));
+                let input = egui::RawInput { screen_rect: Some(screen), time: Some(time), events, ..Default::default() };
+                let (mut words, mut body) = (egui::Rect::NOTHING, false);
+                let _ = ctx.run_pass(input, |ctx| {
+                    egui::Area::new(Id::unique("row_here")).fixed_pos(egui::pos2(6.0, 60.0)).show(ctx, |ui| {
+                        ui.set_width(400.0);
+                        super::super::expandable_row(ui, "a_row", false, None, |ui| words = ui.label("Quiet hours").rect, |_| body = true);
+                    });
+                });
+                (words, body)
+            };
+            let mut at = egui::Pos2::ZERO;
+            for _ in 0..3 {
+                let (words, body) = frame(Vec::new());
+                assert!(!body, "{finger:?}: shut at first");
+                at = words.center();
+            }
+            for open in [opens, false] {
+                let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+                frame(vec![egui::Event::PointerMoved(at)]);
+                frame(vec![press(true)]);
+                frame(vec![press(false)]);
+                let (_, body) = (0..40).map(|_| frame(Vec::new())).last().expect("frames");
+                assert_eq!(body, open, "{finger:?}: after a tap on its words");
+            }
         }
     }
 }

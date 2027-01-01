@@ -94,7 +94,7 @@ pub const COASTLINES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"
 pub const CONSTELLATIONS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/constellations.json"));
 pub const MILKY_WAY_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/milky-way.json"));
 pub const STARS_CATALOG_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/stars-catalog.json"));
-pub const STARS_NEARBY_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/stars-nearby.json"));
+pub const STARS_NAMED_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/stars-named.json"));
 
 // ── TOML config ─────────────────────────────────────────────────────
 pub const CONFIG_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/config.toml"));
@@ -500,6 +500,8 @@ pub const HIT_FEEL_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), 
 pub const PEOPLE_BLOWS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/combat/people.ron"));
 /// Where guns fire and a person may be hurt (combat-on-two-rings.md P1, 2027-01-01).
 pub const COMBAT_PLACES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/combat/places.ron"));
+/// How each gun behaves (combat-on-two-rings.md R1, 2027-01-01).
+pub const COMBAT_SHOTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/combat/shots.ron"));
 /// What a person can do about one without fighting (rung 3a, 2026-12-22).
 pub const ATTACK_JOBS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/jobs.ron"));
 /// The ship's guard guns (rung 4a, 2026-12-23).
@@ -663,6 +665,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "combat/hit_feel.ron" => Some(HIT_FEEL_RON),
         "combat/people.ron" => Some(PEOPLE_BLOWS_RON),
         "combat/places.ron" => Some(COMBAT_PLACES_RON),
+        "combat/shots.ron" => Some(COMBAT_SHOTS_RON),
         "entities/wild_spawns.ron" => Some(WILD_SPAWNS_RON),
         "weather/events.ron" => Some(WEATHER_EVENTS_RON),
         "weather/seasons.ron" => Some(WEATHER_SEASONS_RON),
@@ -720,7 +723,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "constellations.json" => Some(CONSTELLATIONS_JSON),
         "milky-way.json" => Some(MILKY_WAY_JSON),
         "stars-catalog.json" => Some(STARS_CATALOG_JSON),
-        "stars-nearby.json" => Some(STARS_NEARBY_JSON),
+        "stars-named.json" => Some(STARS_NAMED_JSON),
 
         // TOML
         "config.toml" => Some(CONFIG_TOML),
@@ -1473,7 +1476,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "constellations.json",
     "milky-way.json",
     "stars-catalog.json",
-    "stars-nearby.json",
+    "stars-named.json",
     // The safety lists (2026-10-17): read from the data folder first, so each ships into it like
     // the rest. Until then they were never extracted, so every installed app served the built-in
     // copy and logged that it had, the first time a report dialog, the warnings or a file card
@@ -1618,6 +1621,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "combat/hit_feel.ron",
     "combat/people.ron",
     "combat/places.ron",
+    "combat/shots.ron",
     "entities/wild_spawns.ron",
     "weather/events.ron",
     "weather/seasons.ron",

@@ -225,6 +225,8 @@ pub(crate) fn hear(gui: &mut GuiState, answer: &HomeAnswer) {
         }
         let words = moved_in(gui, words);
         tell(gui, words, true);
+    } else if answer.gave_back {
+        tell(gui, t("where_you_live.own_gave_back").to_string(), true);
     } else if gui.homes.home_map.asking_a_place() && here {
         // The page says where they stand now by itself.
         tell(gui, String::new(), true);
@@ -388,6 +390,11 @@ mod tests {
             assert_eq!(told.contains("what does not fit here is kept for you"), may_reset, "and what became of their old home's things: {told}");
             assert_eq!(told.ends_with(t("home_map.may_reset_short")), may_reset, "{told}");
         }
+
+        // A server's owner gave theirs back.
+        gui.homes.move_house_asked = Some(Instant::now());
+        hear(&mut gui, &HomeAnswer { gave_back: true, ..said(Some(false)) });
+        assert_eq!(gui.shell.pending_notices.pop().as_deref(), Some(t("where_you_live.own_gave_back")));
 
         let refused = HomeAnswer { refused: Some(humanity_ship::starts::HomeRefusal::Taken), ..Default::default() };
         gui.homes.home_map.ask_for(Ask::Home { row: 30, col: 0 });

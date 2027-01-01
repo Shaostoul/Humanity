@@ -475,7 +475,10 @@ What changes:
   1e14 m, follow, LVLH frame at ship scale, Home and "Back to me", fly-to.
 - **Opens on you.** Opening the page from the game sets follow on and the anchor to
   your ship at a distance that frames the whole hull with Earth behind it (about 1.5
-  ship lengths).
+  times the hull's length or breadth, whichever is more), from the side the Sun lights; by
+  the ship's night, when hull and Earth are both black from above, the camera comes down as
+  far as the Sun is below (2027-01-01). Before you have gone into the world it opens on the
+  whole Solar System.
 - **The ship drawn there, from its meshes.** New `src/engine/map_view.rs`: owns the
   texture, registers it with the main egui renderer, converts the map camera into the
   render frame (the hull frame while riding: `station::to_hull`), and renders with

@@ -1401,6 +1401,9 @@ pub struct AppConfig {
     /// configs written before the WHO/WHERE restructure still load.
     #[serde(default)]
     pub last_world: String,
+    /// What you wear and hold, kept under names, to be put on again with one press (Avatar, Equipment).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub saved_sets: Vec<humanity_systems::saved_sets::SavedSet>,
 }
 
 fn default_water_clarity_cfg() -> f32 { 0.35 }
@@ -2172,6 +2175,7 @@ impl AppConfig {
             default_page: crate::gui::dispatch::page_id(state.shell.default_page).to_string(),
             default_character: state.player.launcher_last_character.clone(),
             last_world: state.player.launcher_last_world.clone(),
+            saved_sets: state.player.saved_sets.clone(),
         }
     }
 
@@ -2631,6 +2635,7 @@ impl AppConfig {
         // Play opens the picker and the next Enter records one.
         state.player.launcher_last_character = self.default_character.clone();
         state.player.launcher_last_world = self.last_world.clone();
+        state.player.saved_sets = self.saved_sets.clone();
         state.governance.donate_addresses = self.donate_addresses.iter().map(|a| crate::gui::DonateAddress {
             network: a.network.clone(),
             addr_type: a.addr_type.clone(),

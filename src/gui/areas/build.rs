@@ -316,9 +316,11 @@ pub struct BuildArea {
     /// Set true by the "Enter your home" button; the main loop consumes it to leave the
     /// showroom (write appearance/outfit to the player, save, switch to first-person).
     pub showroom_confirm: bool,
-    /// Which showroom panel is shown: 0 = the Play picker, 1 = appearance editor
-    /// (wetroom mirror), 2 = wardrobe (bedroom).
+    /// Which showroom panel is shown: 0 = the Play picker, 1 = Edit look
+    /// (wetroom mirror), 2 = the same open on its clothes (bedroom wardrobe).
     pub showroom_mode: u8,
+    /// Edit look's open corners and what Undo takes back (pages/showroom/edit.rs).
+    pub edit_look: crate::gui::pages::showroom::EditLook,
     /// True while the appearance editor was opened by the picker's "Edit look",
     /// so Done (and Esc) return to the picker instead of entering the world.
     /// Launching must never walk through editing (play-characters.md, section 3).
@@ -463,6 +465,7 @@ impl Default for BuildArea {
             showroom_backdrop_names: Vec::new(),
             showroom_confirm: false,
             showroom_mode: 0,
+            edit_look: Default::default(),
             showroom_return_to_picker: false,
             showroom_cancel: false,
         }

@@ -135,7 +135,7 @@ fn switching_servers_swaps_saves_before_the_join() {
     let mut data = data_store();
     let mut gui = GuiState::default();
     gui.profile.profile_public_key = "AB".repeat(32);
-    gui.player.launcher_last_world = format!("server:{}", crate::gui::pages::showroom::CONNECTED_SERVER_ID);
+    gui.player.launcher_last_world = format!("server:{}", crate::gui::pages::game::servers::CONNECTED_SERVER_ID);
     gui.chat.connected_server_url = "https://a.example/".into();
     let mut world = hecs::World::new();
     crate::save_load::spawn_fresh_player(&mut world, &data_dir, "homestead");
@@ -342,4 +342,28 @@ fn the_slot_rules_at_boot_and_in_the_frame() {
     assert!(may_swap(true, false, false));
     assert!(!may_swap(false, false, false) && !may_swap(true, true, false) && !may_swap(true, false, true));
     assert_eq!(boot_slot(None), SaveSlot::Offline, "a first run is your own home");
+}
+
+/// A NEWCOMER GOES IN AS THE PERSON THEY CHOSE (BUG-915): at the first Enter there is no save yet, and the one made then, the
+/// character in the world and the screen's own copy all carry the name and the face from the Characters screen. Any other time a home
+/// is made for whoever is in the world.
+#[test]
+fn a_first_home_is_made_for_the_person_chosen() {
+    let data_dir = data_dir();
+    let saves = humanity_core::test_temp::dir("first_home_person");
+    let (mut data, mut gui, mut world) = (data_store(), GuiState::default(), hecs::World::new());
+    crate::save_load::spawn_fresh_player(&mut world, &data_dir, "homestead");
+    gui.player.character_name = " Astra ".into();
+    gui.player.appearance.skin_tone = [0.11, 0.22, 0.33];
+    let face = gui.player.appearance.clone();
+    assert_eq!(Look::going_in(&gui, &world).name, Look::of_world(&world).name, "no Enter: whoever is in the world");
+    gui.build.showroom_confirm = true;
+    let look = Look::going_in(&gui, &world);
+    let starts = Starts::load(&data_dir);
+    let made = take_up_before_home(&mut world, &mut data, &mut gui, &saves, &data_dir, &starts, &SaveSlot::Offline, Some("homestead"), None, &look).unwrap();
+    take_up_after_home(&mut world, &data, &mut gui, &made, &look);
+    let there = Look::of_world(&world);
+    assert!(made.fresh, "a first home");
+    assert_eq!((made.save.character_name.as_str(), there.name.as_str(), gui.player.character_name.as_str()), ("Astra", "Astra", "Astra"));
+    assert!(made.save.appearance == face && there.appearance == face && gui.player.appearance == face, "the face chosen was lost on the way in");
 }

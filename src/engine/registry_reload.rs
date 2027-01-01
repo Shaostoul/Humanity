@@ -66,7 +66,7 @@ pub(crate) fn load(data_dir: &Path) -> (GameData, LoadReport) {
 }
 
 /// Set the GUI's copies of registries from the store: the quality grades and tap-water litres (the
-/// Workshop page), the item registry (the Inventory card), the plants' names, the spawnable species (the Cheats page) and
+/// Workshop page), the item registry (the Inventory card), what gear does (Avatar), the plants' names, the spawnable species (the Cheats page) and
 /// the stores' shelves (emptied, so they are built again). Called after the
 /// load at start and after every swap, so they are as fresh as the registries and nothing copies
 /// them per frame (until 2026-12-11 each was copied once, while empty, so an edit never reached it).
@@ -74,6 +74,7 @@ pub(crate) fn mirror(store: &DataStore, gui: &mut crate::gui::GuiState) {
     gui.world_dev.quality_levels = store.get::<humanity_systems::crafting::quality::QualityLevels>("quality_levels").cloned().unwrap_or_default();
     gui.world.tap_litres = store.get::<humanity_systems::fluids::FluidTable>("fluid_table").map(|t| t.tap.clone()).unwrap_or_default();
     gui.prefs.item_registry = store.get::<humanity_systems::inventory::ItemRegistry>("item_registry").cloned().unwrap_or_default();
+    gui.prefs.equipment = store.get::<humanity_systems::equipment::EquipmentRegistry>("equipment_registry").cloned().unwrap_or_default();
     gui.prefs.plant_names = store
         .get::<humanity_systems::farming::PlantRegistry>("plant_registry")
         .map(|r| r.plants.iter().map(|(id, p)| (id.clone(), p.name.clone())).collect())

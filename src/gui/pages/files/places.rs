@@ -41,7 +41,7 @@ use crate::gui::widgets::{self, SectionNavItem};
 use crate::gui::GuiState;
 use humanity_core::i18n::{t, tf};
 
-/// The places' three groups, top to bottom, in the launcher's red, green and blue.
+/// The places' three groups, top to bottom, in red, green and blue.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Group {
     /// RED: on this computer, yours alone.
@@ -75,9 +75,8 @@ impl Group {
         }
     }
 
-    /// The group's colour: the character and server picker's for the same trust model
-    /// (showroom.rs `section_card`: Your Homes `danger`, Open Net `success`, Closed Net `info`).
-    /// `the_groups_draw_in_the_launchers_colours` draws both and holds them equal.
+    /// The group's colour (the operator: "R for private, B for servers"), a theme token
+    /// (`the_groups_draw_in_their_colours`).
     pub fn color(self, theme: &Theme) -> egui::Color32 {
         match self {
             Group::Private => theme.danger(),

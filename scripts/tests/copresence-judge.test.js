@@ -436,7 +436,6 @@ const walkInPlot = (spawn) => framesFrom(frameTimes(RECORD_S), (t) => (t < APPEA
 const thingsAt = (dz) => ({
   respawn: [53.5, 1.7, 40.5 + dz],
   hologram: [-0.5, 1, 2.5 + dz],
-  showroom: [20, 0, 30 + dz],
   animals: [[9, 0, 78 + dz], [9, 0, 78 + dz], [15, 0, 78 + dz]],
   plants: [[30, 0, 60 + dz], [12, 0, 20 + dz]],
 });
@@ -471,14 +470,14 @@ test("plots: the 1a shape (no plots handed out, the game still at p1) FAILS came
 
 // The shape the first 1b build left (the critic's findings 1 and 3): the home
 // and the camera moved to p2, but the Respawn point, the farm animals, the
-// plants, the hologram and the showroom stage stayed on p1, somebody else's.
+// plants and the hologram stayed on p1, somebody else's.
 // Seen red 2026-10-03: with the check made to pass anything, this test failed
 // "home_things_on_its_plot should fail".
 test("plots: the home's own things left on p1 while the home moved to p2 FAIL home_things_on_its_plot", () => {
   const r = plotsRun({ homeThings: thingsAt(0) });
   const c = r.checks.find((x) => x.id === "home_things_on_its_plot");
   assert.equal(c.ok, false, "home_things_on_its_plot should fail");
-  assert.match(c.detail, /^8 of 8 of the home's things are not on p2: the Respawn point at \(53\.5, 1\.7, 40\.5\) by p1/);
+  assert.match(c.detail, /^7 of 7 of the home's things are not on p2: the Respawn point at \(53\.5, 1\.7, 40\.5\) by p1/);
   // Only the Respawn point left behind is enough to fail.
   const one = thingsAt(99);
   one.respawn = P1_SPAWN;
@@ -1098,9 +1097,9 @@ const PLOTS2 = [
 ];
 const GUEST_ARRIVAL = [82, 1.7, 47.5];
 const AWAY = [-1000, -200, 0];
-const THINGS_AWAY = { respawn: GUEST_ARRIVAL, hologram: [-990, -199, 10], showroom: [-980, -199, 20], animals: [[-970, -200, 30]], plants: [[-960, -199, 40]], structures: [], vehicles: [[-950, -200, 50]] };
+const THINGS_AWAY = { respawn: GUEST_ARRIVAL, hologram: [-990, -199, 10], animals: [[-970, -200, 30]], plants: [[-960, -199, 40]], structures: [], vehicles: [[-950, -200, 50]] };
 // The hologram hangs half a metre outside the home's west wall, as the game reports it.
-const THINGS_BACK = { respawn: P1_SPAWN, hologram: [-0.5, 1, 2.5], showroom: [20, 1, 20], animals: [[30, 0, 30]], plants: [[40, 1, 40]], structures: [], vehicles: [[50, 0, 50]] };
+const THINGS_BACK = { respawn: P1_SPAWN, hologram: [-0.5, 1, 2.5], animals: [[30, 0, 30]], plants: [[40, 1, 40]], structures: [], vehicles: [[50, 0, 50]] };
 const GUEST_OK = {
   plots: PLOTS2,
   doors: DOORS.doors,

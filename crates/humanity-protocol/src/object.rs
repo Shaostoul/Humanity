@@ -439,7 +439,7 @@ mod tests {
 
     // ── vote_v1 cross-language KAT (web governance voting) ──────────────
     // Fixed, language-neutral vote object shared with scripts/vote-object-kat.mjs.
-    // The web page (web/pages/governance.html) builds vote_v1 objects with
+    // The web page (web/pages/votes.html) builds vote_v1 objects with
     // web/shared/{canonical-cbor,pq-object}.js and the relay verifies them by
     // recomputing these exact signable bytes — any drift makes every web vote
     // unverifiable (401) — DO NOT SHIP a change that breaks this.

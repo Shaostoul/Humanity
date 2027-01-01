@@ -1,7 +1,7 @@
 //! The line for a server's shared world, as the person in it sees it (2026-12-23, docs/design/flood-defense.md
 //! section 15): "You are number 1,356 in line", "about 25 minutes", their turn, and "are you still there?". While they
 //! wait they play in their own world. The HUD says where they stand ([`Line::hud_lines`]); their turn and the question
-//! open a small panel in the world ([`draw_panel`]); the Avatar page has the same words with every button
+//! open a small panel in the world ([`draw_panel`]); the Game page has the same words with every button
 //! ([`draw_card`]). What a button asks for is done by `engine/world_line.rs`.
 
 use std::sync::mpsc::Receiver;
@@ -321,7 +321,7 @@ pub fn draw_panel(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.request_repaint_after(Duration::from_millis(500));
 }
 
-/// On the Avatar page, above its columns, while there is anything to say.
+/// On the Game page, above the last world, while there is anything to say.
 pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let line = &mut state.world_people.line;
     if line.wait.is_none() && line.still_there.is_none() {
@@ -339,7 +339,7 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    /// What somebody without the badge sees on the Avatar page: before they ask to be let in, and after.
+    /// What somebody without the badge sees on the Game page: before they ask to be let in, and after.
     #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_ask_to_be_let_in() {

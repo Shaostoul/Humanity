@@ -1,4 +1,4 @@
-// The line for the shared world, on the website's Avatar page (2026-12-23, docs/design/flood-defense.md section 15;
+// The line for the shared world, on the website's Game page (2026-12-23, docs/design/flood-defense.md section 15;
 // the desktop app's: src/gui/world_line.rs, whose words and rules these are). The game runs in the desktop app, so
 // here a person can take a place in line, watch it move while the app downloads, and be told when it is their turn:
 // the place belongs to their account, and the app they open then goes in with it.

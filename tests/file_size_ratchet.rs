@@ -492,6 +492,8 @@ fn repo() -> &'static Path {
 ///   new route to a file of its own) and `web/pages/files-app.js` (then media-app.js) 2_338; the
 ///   budgets are the plan's, 1_650 and 2_500, which leave the lanes that must
 ///   touch them (1A, 1G, 2A) their room and no more.
+/// - 2026-12-31: `maps/galaxy_view.rs` 395 -> 380. Its list of named stars moved to `maps/named_stars.rs`, which made the room for the
+///   needle home and the fleet's way.
 const BUDGETS: &[(&str, usize)] = &[
     ("src/lib.rs", 1_245),
     ("src/engine/frame_sky_body.rs", 1_850),
@@ -538,7 +540,7 @@ const BUDGETS: &[(&str, usize)] = &[
     ("crates/humanity-ship/src/levels.rs", 200),
     ("src/gui/widgets/level_picker.rs", 160),
     ("src/gui/pages/maps/planet_view.rs", 435),
-    ("src/gui/pages/maps/galaxy_view.rs", 395),
+    ("src/gui/pages/maps/galaxy_view.rs", 380),
     ("src/gui/pages/maps/night_sky.rs", 265),
     ("src/gui/pages/maps/sky_events.rs", 465),
     ("src/gui/pages/maps/time_bar.rs", 250),

@@ -1,5 +1,5 @@
 //! Humanity: what the **H** button opens, the Humanity row's hub (2026-12-17). One card per page of
-//! the row, from `data/humanity/cards.json`: Mission, Governance, Laws, Rules, the Directory,
+//! the row, from `data/humanity/cards.json`: Mission, Votes, Laws, Rules, the Directory,
 //! Donate, the Roadmap, the Devlog and the Humanity Accord. Each card says what its page is for and
 //! opens it as a step from here (Escape comes back).
 //!

@@ -1607,6 +1607,9 @@ impl Storage {
         // Admin section. WS protocol: server_settings_request /
         // server_settings_update broadcast a fresh server_settings_state
         // to all clients on change.
+        // (A database from before 2026-12-25 also has `allowed_file_extensions`, which nothing reads or writes any
+        // more: which files are taken is src/relay/upload_rules.rs. It has a default, so it stays there unused, and
+        // the program from before still starts on that database.)
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS server_settings (
                 id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -1619,7 +1622,6 @@ impl Storage {
                 max_upload_mb             INTEGER NOT NULL DEFAULT 25,
                 voice_channels_enabled    INTEGER NOT NULL DEFAULT 1,
                 video_streaming_enabled   INTEGER NOT NULL DEFAULT 1,
-                allowed_file_extensions   TEXT    NOT NULL DEFAULT 'png,jpg,jpeg,gif,webp,pdf,txt,md',
                 max_uploads_per_user      INTEGER NOT NULL DEFAULT 4,
                 max_total_upload_mb       INTEGER NOT NULL DEFAULT 500,
                 max_uploads_per_user_unverified INTEGER NOT NULL DEFAULT 4,
@@ -1792,7 +1794,7 @@ impl Storage {
 
         // Guarded ALTER (the fleet's supply, 2026-10-04): "unlimited" (the operator: "the fleet
         // has unlimited of everything" during early development) until an admin picks
-        // "stocked", the stores that can run empty, in Server Settings > ADMIN > Fleet supply.
+        // "stocked", the stores that can run empty, in Server Settings > Rules of the game > Fleet supply.
         if conn.prepare("SELECT fleet_supply_mode FROM server_settings LIMIT 0").is_err() {
             conn.execute_batch(
                 "ALTER TABLE server_settings ADD COLUMN fleet_supply_mode TEXT NOT NULL DEFAULT 'unlimited';"
@@ -1812,7 +1814,7 @@ impl Storage {
             ("media_budget_mb", "ALTER TABLE server_settings ADD COLUMN media_budget_mb INTEGER NOT NULL DEFAULT 2048;"),
             ("media_per_person_mb", "ALTER TABLE server_settings ADD COLUMN media_per_person_mb INTEGER NOT NULL DEFAULT 512;"),
             // A server's gameplay rules (2026-11-21, storage/gameplay_rules.rs): Forgiving until an
-            // admin picks another in Server Settings > ADMIN > Gameplay rules.
+            // admin picks another in Server Settings > Rules of the game.
             ("gameplay_preset", "ALTER TABLE server_settings ADD COLUMN gameplay_preset TEXT NOT NULL DEFAULT 'forgiving';"),
             ("gameplay_levels", "ALTER TABLE server_settings ADD COLUMN gameplay_levels TEXT NOT NULL DEFAULT '{}';"),
             // Who runs this server (2026-11-30, storage/server_operator.rs): nothing said until its

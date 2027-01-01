@@ -49,4 +49,8 @@
     // homes in it, never over a home, and all of them move together this often. `apart_m` is how far from each
     // other they keep on the map, middle to middle, where there is room: one is 5 cm across.
     suns: (homes_least: 50, low_m: 0.10, high_m: 0.30, every_s: 60, apart_m: 0.06),
+    // The pillar of smoke over your own home, which only you see (data/effects/home_pillar.ron is its look): it stands while you are
+    // within square_m metres of this map, and for as long as you are led home, and is gone once you are within home_m of your plot.
+    // fade_s is how long it takes to come and to go.
+    pillar: (effect: "home_pillar", square_m: 90.0, home_m: 6.0, fade_s: 4.0),
 )

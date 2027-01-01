@@ -70,7 +70,7 @@ pub enum At {
     Page,
     /// A Settings section, chosen (its sidebar or a link to it).
     Settings(SettingsCategory),
-    /// A Dev page section, or a part of the Profile or the Theme page, by id.
+    /// A Dev page section, a part of the Profile or the Theme page, or a Server settings topic, by id.
     Section(String),
     /// A chat channel or conversation on one server (`norm_server_url`). In memory only.
     Chat { server: String, channel: String },
@@ -221,7 +221,7 @@ impl GuiState {
         self.go(GuiPage::Avatar, how);
     }
 
-    /// Open the Your home page at one of its parts (2026-12-20, top-menu-and-game-pages.md section
+    /// Open the Home page at one of its parts (2026-12-20, top-menu-and-game-pages.md section
     /// 10): a widget by its layout id, or a section of Your things, which left Avatar that day, as
     /// "things/" and its id (a stored chest's Open storage at "things/storage", an asteroid on the
     /// Maps page at "things/mining"; the prefix keeps Your things' storage apart from the
@@ -303,8 +303,8 @@ impl GuiState {
 
     /// Into the 3D world. Never a step: the history stays on the page you left.
     ///
-    /// On a phone there is no 3D world yet (Android rung A1): the Play hub opens instead, where
-    /// the world's section says why (`humanity_core::platform::device::Capability::World3d`).
+    /// On a phone there is no 3D world yet (Android rung A1): the Game page opens instead, where
+    /// the world's card says why (`humanity_core::platform::device::Capability::World3d`).
     pub fn enter_world(&mut self) {
         use humanity_core::platform::device::{has, Capability};
         self.enter_world_if(has(Capability::World3d));
@@ -315,8 +315,8 @@ impl GuiState {
     pub(crate) fn enter_world_if(&mut self, world: bool) {
         if !world {
             self.player.launcher_open_select = false;
-            if self.shell.active_page != GuiPage::Avatar {
-                self.go(GuiPage::Avatar, How::Beside);
+            if self.shell.active_page != GuiPage::Game {
+                self.go(GuiPage::Game, How::Beside);
             }
             return;
         }
@@ -372,6 +372,7 @@ impl GuiState {
             }
             At::Section(id) if place.page == GuiPage::Dev => self.shell.active_dev_section = id.clone(),
             At::Section(id) if place.page == GuiPage::Theme => self.prefs.theme_page.part = id.clone(),
+            At::Section(id) if place.page == GuiPage::ServerSettings => self.servers.server_settings_page.topic = id.clone(),
             At::Section(id) => self.profile.active_profile_section = id.clone(),
             At::Chat { server, channel } => self.return_to_channel(server, channel),
             At::Files { place: p, item } => {
@@ -456,6 +457,7 @@ impl GuiState {
             GuiPage::Maps => At::Maps(self.tools.maps.view),
             GuiPage::Dev => At::Section(self.shell.active_dev_section.clone()),
             GuiPage::Theme => At::Section(self.prefs.theme_page.part.clone()),
+            GuiPage::ServerSettings => At::Section(self.servers.server_settings_page.topic.clone()),
             GuiPage::Profile => At::Section(self.profile.active_profile_section.clone()),
             _ => return None,
         })

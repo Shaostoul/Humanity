@@ -26,10 +26,12 @@ clothes and sliders). How your characters relate to your saves and to servers is
 
 Your character's look is part of the character, saved with it, and changed inside the game:
 
-- **Edit look.** On the Avatar page (Game opens it) press **Choose who and where**; the list of characters has an
-  **Edit look** button. **Start from somebody** shows made-up people to start from, one or up to four mixed like a
-  family. Then choose the body, the skin, hair and eye colours, the height, the build and proportions, the face details, a
-  slider for each muscle, how tight the space suit sits, the hairstyle (eight of them with their own sliders for length, curl, fullness, frizz, parting and hairline), brows and lashes, and how old the skin looks.
+- **Edit look.** On the Avatar page (the icon above Game) press **New character or look**; the list of characters has an
+  **Edit look** button. Its four corners each open a panel. **Face**: **Start from somebody** shows made-up people to start
+  from, one or up to four mixed like a family; then the eye color and the face details. **Body**: which body, the height, the
+  skin, the build and proportions, a slider for each muscle. **Clothes**: what you wear and how tight the space suit sits.
+  **Hair**: its color, the hairstyle (eight of them with their own sliders for length, curl, fullness, frizz, parting and hairline), brows and lashes. Which
+  corner holds what is the file `characters/edit_look.ron`, which says at its top how to change it.
 - **The mirror.** In your home, walk up to the mirror over the basin and press E: the same look editor opens. (In a home
   with a bedroom, the standing mirror there does the same.)
 - **The wardrobe.** Walk up to the wardrobe in your home and press E: it lists every piece of clothing for
@@ -98,7 +100,7 @@ There are three kinds of clothing:
    ```
    Seven values: a painted piece needs no `model` or `covers`, the same as the shipped Red Tee line.
 3. **Save, and restart the game.** The wardrobe reads this file once, when the 3D world first opens.
-4. **Enter the world**, walk to the Dressing Room, press E, and under **Chest** pick **Rust Tee**.
+4. Go into the world (**Continue** on the Game page), walk to the Dressing Room, press E, and under **Chest** pick **Rust Tee**.
 
 About the colours: the numbers are *linear* light, not the 0 to 255 of a paint program, so a number
 looks lighter on screen than you might expect. A middle grey is about 0.2, not 0.5. Copying the

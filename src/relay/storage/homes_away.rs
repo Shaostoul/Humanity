@@ -97,6 +97,18 @@ impl Storage {
         })
     }
 
+    /// `owner` gives their home `plot` (in `frame`) back: it is free, and every piece standing on it is packed for them, whoever built it. How
+    /// many pieces.
+    pub fn give_home_back(&self, world: &str, plot: &str, frame: &str, owner: &str) -> Result<usize, rusqlite::Error> {
+        self.with_conn_mut(|c| {
+            let tx = c.transaction()?;
+            tx.execute("DELETE FROM game_plots WHERE world_id = ?1 AND plot_id = ?2 AND owner_did = ?3", params![world, plot, owner])?;
+            let packed = tx.execute("UPDATE world_pieces SET packed_for = ?3 WHERE world_id = ?1 AND frame = ?2 AND packed_for IS NULL", params![world, frame, owner])?;
+            tx.commit()?;
+            Ok(packed)
+        })
+    }
+
     /// Every home somebody holds here, as (ship, plot, holder), the longest held first.
     pub fn all_homes(&self) -> Result<Vec<(String, String, String)>, rusqlite::Error> {
         self.with_conn(|c| {

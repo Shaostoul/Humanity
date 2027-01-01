@@ -199,12 +199,12 @@ fn hold_entry(state: &mut EngineState, page_before: GuiPage) {
         // The page Play was pressed on: the frame before's, or the step the history is on (Play
         // sets the page to the world in the frame it is pressed, before this one began).
         let history = state.gui_state.shell.history.current().map(|p| p.page).filter(|p| *p != GuiPage::None);
-        wp.back_page = Some(if page_before == GuiPage::None { history.unwrap_or(GuiPage::Avatar) } else { page_before });
+        wp.back_page = Some(if page_before == GuiPage::None { history.unwrap_or(GuiPage::Game) } else { page_before });
         log::info!("[WorldPrep] Play pressed before the world was ready: finishing it now, the page shows how far along it is");
     }
     // Back on that page through the history (Replace: the step it is already on), so Back and
     // Escape still know where they are (docs/design/navigation.md 10.2).
-    let back = wp.back_page.unwrap_or(GuiPage::Avatar);
+    let back = wp.back_page.unwrap_or(GuiPage::Game);
     state.gui_state.go(back, crate::gui::How::Replace);
 }
 
@@ -502,6 +502,16 @@ fn line(step_key: &str, number: usize, total: usize) -> String {
     tf("world_prep.progress", &[("n", &number), ("total", &total), ("step", &t_dyn(step_key))])
 }
 
+/// The same for the page that shows it in its own place (the Game page).
+pub(crate) fn for_pages(view: &View) -> crate::gui::world_prep_choice::GettingReady {
+    crate::gui::world_prep_choice::GettingReady { line: line(&view.step_key, view.number, view.total), done: done(view), stay: false }
+}
+
+/// How far along, 0 to 1: the steps behind the one under way.
+fn done(view: &View) -> f32 {
+    view.number.saturating_sub(1) as f32 / view.total.max(1) as f32
+}
+
 /// Every line the band may show, so its room is the widest one's (prep_band.rs).
 fn lines(total: usize) -> Vec<String> {
     Step::ALL.iter().map(|s| s.key()).chain(["stars", "planets"]).map(|k| line(&format!("world_prep.step.{k}"), total, total)).collect()
@@ -509,16 +519,17 @@ fn lines(total: usize) -> Vec<String> {
 
 /// What shows while Play waits for the world (the module docs): the step in words, a bar, and a button that stays on the
 /// pages (the preparation goes on behind it). In Play's corner at the bottom left where the four corners show
-/// (gui/pages/menu/prep_band.rs, 2026-12-29), and a card in the middle of the page where they do not.
-pub(crate) fn draw(ctx: &egui::Context, theme: &crate::gui::theme::Theme, view: &View, state: &mut WorldPrep) {
+/// (gui/pages/menu/prep_band.rs, 2026-12-29), and a card in the middle of the page where they do not. `on_page`: the page
+/// itself shows it (the Game page), with whether its own button was pressed, so no card lies over it.
+pub(crate) fn draw(ctx: &egui::Context, theme: &crate::gui::theme::Theme, view: &View, state: &mut WorldPrep, on_page: Option<bool>) {
     use crate::gui::pages::menu::prep_band;
     let words = line(&view.step_key, view.number, view.total);
-    let done = view.number.saturating_sub(1) as f32 / view.total.max(1) as f32;
+    let done = done(view);
     let mut stay = prep_band::draw(ctx, theme, &prep_band::Preparing { line: &words, lines: &lines(view.total), done });
-    if stay.is_none() {
+    if stay.is_none() && on_page.is_none() {
         stay = Some(card(ctx, theme, &words, done));
     }
-    if stay == Some(true) {
+    if stay == Some(true) || on_page == Some(true) {
         state.pending_enter = false;
         log::info!("[WorldPrep] the person stayed on the pages; the world keeps getting ready behind them");
     }
