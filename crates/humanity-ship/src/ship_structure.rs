@@ -4669,9 +4669,11 @@ mod storey_fields_tests {
             // strength in `lumens`, no longer `intensity` (lighting.md 2.2, 2026-12-22; they were 53b1764f6d1d428f
             // and 69b36635f1747589). Then its four garden lamps stood on posts (BUG-791, 2026-12-25; they were
             // 7eab6266b044637d and dae1ec2a6e661815). Then the second of them moved out of the middle of the brick
-            // walk (2026-12-27; they were 760b331c039eabaf and d53be522f0c00a8d).
-            "dcc8a520ffd2946a",
-            "eb1c1f110b4bdbc4",
+            // walk (2026-12-27; they were 760b331c039eabaf and d53be522f0c00a8d). Then its last fences came down, strips in
+            // the ground on the plot's line and between garden and grass (no fences between homes, 2026-12-31; they were
+            // dcc8a520ffd2946a and eb1c1f110b4bdbc4).
+            "0afef8b06e6b4cd1",
+            "7ebe6de28b862c1d",
         ];
         let moved: Vec<String> = now
             .iter()

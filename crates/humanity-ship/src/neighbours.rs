@@ -954,12 +954,12 @@ mod tests {
                 };
                 let (fore, aft) = (verge(p.origin.0 - VERGE_M), verge(p.origin.0 + 34.0 + VERGE_M));
                 (0, p.origin.0 - fore - o.0, 34.0 + fore + aft)
-            } else if p.half_turn() {
-                // Beside a cross path its street runs on over the verge to it, and so does the open ground.
-                let verge = o.2 + ship.zones[street].body.depth - (p.origin.2 + p.size.2);
-                (3, 0.0, long + verge)
             } else {
-                (1, p.origin.2 - o.2, long)
+                // Beside a cross path its street runs on over the verge to it, and so does the open ground: at its garden's end, and
+                // at its grass's where that lies open to the plot's own end.
+                let verge = |m: f32| if long > p.size.2 - 1e-3 && m < crate::ring_plots::VERGE_M + 1e-3 { m } else { 0.0 };
+                let (before, after) = (p.origin.2 - o.2, o.2 + ship.zones[street].body.depth - (p.origin.2 + p.size.2));
+                if p.half_turn() { (3, 0.0, long + after + verge(before)) } else { (1, before, long + verge(after)) }
             };
             assert_eq!(c.edge, edge, "{}'s hole is in the wall its front walk meets: {c:?}", p.id);
             assert!((c.at - at).abs() < 1e-3 && (c.width - width).abs() < 1e-3, "{}: {} m wide, edge-local at {}, not {width} at {at}", p.id, c.width, c.at);
@@ -1283,13 +1283,13 @@ mod tests {
         assert!(!sight_blocked(street_eye, in_corridor, &walk), "this player is kept off r0-30-0's garden");
         assert!(!sight.blocked(eye(street_eye), eye(in_corridor)), "r0-30-0's open garden hides a nameplate in it");
         // The neighbour's own walls block sight as they are drawn: from its front walk, over its
-        // garden's street side (open, its line a strip in the ground) and through the garden's 2 m
-        // fence to its grass (beside its gate), onto the grass. Until the homestead turned onto the 34 x 55 m
-        // plot (2026-12-19) the house stood on the street and this looked through its street wall
-        // into the cool greenhouse.
+        // garden's street side and on over the strip to its grass, both open (no fence since 2026-12-31), and
+        // from its garden not through the house's front wall, between the door and a window.
         let p2 = ship.plots.iter().find(|p| p.id == "r0-30-0").expect("r0-30-0");
         assert!(!sight.blocked(eye(in_corridor), eye((p2.origin.0 + 3.0, p2.origin.2 + 31.0))), "the garden's open street side hides nothing");
-        assert!(sight.blocked(eye(in_corridor), eye((p2.origin.0 + 3.0, p2.origin.2 + 37.0))), "a nameplate inside r0-30-0's home shows through its walls");
+        assert!(!sight.blocked(eye(in_corridor), eye((p2.origin.0 + 3.0, p2.origin.2 + 37.0))), "something hides the grass beyond the garden");
+        let front = |z: f32| eye((p2.origin.0 + 30.75, p2.origin.2 + z));
+        assert!(sight.blocked(front(31.0), front(37.0)), "a nameplate inside r0-30-0's home shows through its walls");
     }
 
     /// EVERY NEIGHBOUR'S HOME WEARS ITS OWN PLOT'S FINISH (2026-12-22, home-grid.md 13.6 rung 4; the
