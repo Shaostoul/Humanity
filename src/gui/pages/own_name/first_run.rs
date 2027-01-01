@@ -134,7 +134,7 @@ mod tests {
     /// The word once the box has rested.
     fn rested(gs: &mut GuiState) -> Word {
         assert!(matches!(word(gs, 10.0), Word::Asking | Word::No(_) | Word::Fine));
-        word(gs, 10.0 + REST_S)
+        word(gs, 11.0)
     }
 
     /// A NAME SOMEBODY ELSE HAS IS SAID UNDER THE BOX, before the setup is finished; a changed one is
@@ -160,7 +160,7 @@ mod tests {
         assert_eq!(word(&mut gs, 10.0), Word::Asking, "the box is still being typed in");
         assert!(asked.borrow().is_empty(), "not asked at every letter");
         let taken = Word::No(tf("names.new_taken", &[("name", &"Maria-Lopez")]));
-        assert_eq!(word(&mut gs, 10.0 + REST_S), taken);
+        assert_eq!(word(&mut gs, 11.0), taken);
         assert_eq!(word(&mut gs, 20.0), taken, "it stays");
         assert_eq!(*asked.borrow(), ["https://one.invalid/api/names/Maria-Lopez"], "asked once");
         gs.profile.user_name = "Maria 9".into();

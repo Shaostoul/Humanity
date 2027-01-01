@@ -1523,7 +1523,7 @@ mod erased_account_tests {
         state.servers.server_url = "https://b.example".to_string();
         assert!(state.may_auto_connect(), "another server is still dialed");
         // Their account brought here with the 24 words, the name left empty: the server says it.
-        // Seen red SEEN_RED: "signs in to learn its name".
+        // Seen red 2027-01-01 with a name still wanted: "signs in to learn its name".
         state.profile.user_name.clear();
         assert!(state.may_auto_connect(), "an account with no name on this device signs in to learn its name");
         // A locked identity never dials, erased or not.

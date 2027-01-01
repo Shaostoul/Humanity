@@ -168,7 +168,7 @@ async fn a_first_name_is_a_sign_up() {
 /// in the words the website's welcome step and the app's first run draw. And whoever comes back with
 /// their 24 words, offering no name, is signed in under their own.
 ///
-/// Seen red SEEN_RED.
+/// Seen red 2027-01-01 with the answer not looking anybody up: `refused` Null where "taken" is wanted.
 #[tokio::test]
 async fn a_name_can_be_asked_about_before_signing_up() {
     use tower::ServiceExt;
