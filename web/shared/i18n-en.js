@@ -23257,6 +23257,8 @@ window.HOS_I18N_EN = {
     "col_sign_ins": "Sign-ins a minute",
     "connect_first": "Connect to the server to see and change its flood defense.",
     "counts": "Since the server started: {{asked}} calculations asked, {{answered}} answered, {{refused}} refused; {{no_room}} connections turned away for lack of room; {{held}} messages held back.",
+    "crowd_at_one_address": "Room for many people behind one address",
+    "crowd_at_one_address_hint": "For a school, a dormitory or a phone company, where hundreds of people can share one internet address. Off: an address gets 60 connections at once and then 2 a second, and a big group there waits for minutes. On: 150 at once and then 5 a second, and 20 may be signing in at the same moment. What it costs: somebody who wants to fill the places for newcomers needs fewer addresses for it. Members still get in.",
     "intro": "How this server keeps a flood of strangers from crowding out the people it knows: room kept for known members (a member signing in when the server is full closes a connection that has not signed in, never the other way round), allowances by role counted by each person's key once they have proven it, and a short calculation newcomers' devices do while the server is under heavy load, or when many new accounts come from one address. Known members (verified, moderators, admins, the owner and long-standing accounts) are spared it unless their own address used up its sign-in allowance or a failed sign-in from it put it under watch.",
     "known_after_days": "An account counts as known after (days)",
     "known_after_days_hint": "An account with no role counts as a known member once it is this many days old on this server. 0 means only roles count.",

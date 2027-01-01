@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, room for many people behind one address (branch local/three)
+- Server Settings, Flood defense has a new switch, "Room for many people behind one address", off as shipped: for a server whose people sit
+  in one school or behind one phone company. On: 150 connections at once from an address and then 5 a second (60 and 2 without it), and 20
+  signing in at once (8 without it). For data/help on running a server and `docs/admin/SELF-HOSTING.md`.
+  Facts: `docs/design/flood-defense.md` sections 3 and 5.
+
 ### 2026-12-31, which kind of door where (branch claude/doors-plan)
 - A bedroom's door stays as you leave it: look at it and press E to shut it. A front door falls shut gently. Shops, cafes, the food hall, the market, mess
   halls and the town hall's entrance stand open from 6 to 22 and have a shutter at night, which rises for whoever comes. Washrooms, first aid and quiet rooms

@@ -200,6 +200,27 @@ fn bug_593_a_signed_read_of_a_conversation_has_its_own_allowance_not_the_writes(
     assert_eq!(limits.take(Class::Write, home, false, at(t0, 30.0)), Verdict::Go, "a write after its own hold, the reads held meanwhile");
 }
 
+/// MANY PEOPLE BEHIND ONE ADDRESS, WHERE THE OWNER MAKES ROOM FOR THEM (2027-01-01): 150 connections at once, then five a second, and
+/// whoever is refused waits a second however many were refused before. By the class's own allowance a crowd of 300 keeps itself out: after
+/// 60 each refusal holds everybody longer. What the address asks for besides its sockets keeps its usual allowance.
+#[test]
+fn a_crowd_at_one_address_has_room_and_waits_only_for_the_next_free_one() {
+    let limits = IpLimits::default();
+    let t0 = Instant::now();
+    let school = "203.0.113.40";
+    let go = |when: Instant, n: usize| (0..n).filter(|_| limits.take_crowd_socket(school, false, when) == Verdict::Go).count();
+    assert_eq!(go(t0, 300), 150, "how many of 300 get a connection at once");
+    assert_eq!(limits.take_crowd_socket(school, false, t0), Verdict::Wait(1), "150 refusals later the next one still waits one second");
+    assert_eq!(go(at(t0, 2.01), 300), 10, "five a second after that");
+    assert_eq!(go(at(t0, 32.02), 300), 150, "half a minute later there is room for 150 again");
+    for i in 0..20 {
+        assert_eq!(limits.take(Class::Bot, school, false, t0), Verdict::Go, "request {i} of another kind");
+    }
+    assert_eq!(limits.take(Class::Bot, school, false, t0), Verdict::Wait(1), "another kind of request has its usual allowance");
+    let usual = (0..300).filter(|_| limits.take(Class::Socket, "198.51.100.40", false, t0) == Verdict::Go).count();
+    assert_eq!(usual, 60, "without the switch an address has 60 at once");
+}
+
 // ── Through a real relay on a real socket ──
 
 /// One relay on loopback, served the way production serves it (`serve_relay`).
@@ -333,4 +354,29 @@ async fn the_websockets_limits_read_the_address_the_edge_decided() {
         asked.push(sign_up_asked(&base, 110 + i, &format!("203.0.113.{i}")).await);
     }
     assert_eq!(asked, vec![false; 6], "through nginx, six addresses are six people");
+}
+
+/// THE OWNER'S SWITCH REACHES THE EDGE: off as shipped, an address gets 60 connections at once; turned on in Server Settings it gets 150 from
+/// then on, with no restart. A plain request for /ws is answered by the route (no socket is asked for), and 429 by the edge.
+#[tokio::test]
+async fn the_owners_switch_for_many_people_at_one_address_works_at_once() {
+    let (state, base) = relay().await;
+    let client = humanity_protocol::http_client::client();
+    let let_through = |ip: &'static str| {
+        let (client, url) = (client.clone(), format!("{base}/ws"));
+        async move {
+            let mut n = 0;
+            for _ in 0..155 {
+                let code = client.get(&url).header("x-real-ip", ip).send().await.expect("the relay answers").status().as_u16();
+                n += usize::from(code != 429);
+            }
+            n
+        }
+    };
+    let before = let_through("203.0.113.41").await;
+    assert!((60..75).contains(&before), "as shipped an address gets 60 and the few that come free meanwhile, not {before}");
+    let on = crate::relay::flood::FloodSettings { crowd_at_one_address: true, ..state.flood.settings() };
+    state.flood.save(&state.db, &on).unwrap();
+    let after = let_through("203.0.113.42").await;
+    assert!(after >= 150, "with the switch on an address gets 150, not {after}");
 }

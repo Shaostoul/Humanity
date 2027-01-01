@@ -485,6 +485,7 @@
       "inputs": [
         { "name": "reserved_percent", "label": "Share kept for known members (%)", "kind": "number", "required": false, "min": 0, "max": 90, "hint": "20" },
         { "name": "opening_per_address", "label": "Connections opening at once, per address", "kind": "number", "required": false, "min": 1, "max": 1000, "hint": "8" },
+        { "name": "crowd_at_one_address", "label": "Room for many people behind one address (a school, a phone company)", "kind": "bool", "required": false },
         { "name": "sign_ins_per_minute_per_address", "label": "Sign-ins a minute per address before the puzzle", "kind": "number", "required": false, "min": 1, "max": 1000000, "hint": "30" },
         { "name": "known_after_days", "label": "An account counts as known after (days; 0 = roles only)", "kind": "number", "required": false, "min": 0, "max": 3650, "hint": "30" },
         { "name": "attack_sign_ins_per_minute", "label": "Newcomer sign-ins a minute that start the defense", "kind": "number", "required": false, "min": 1, "max": 1000000, "hint": "300" },

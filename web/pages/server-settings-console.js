@@ -242,6 +242,10 @@
     // The shared limits.
     box.appendChild(el('h3', { text: t('flood.limits_title') }));
     box.appendChild(small(t('flood.limits_hint')));
+    const crowd = hint(el('input', { type: 'checkbox', cls: 'hos-check' }), 'flood.crowd_at_one_address_hint');
+    crowd.checked = set.crowd_at_one_address === true;
+    crowd.addEventListener('change', function () { run('flood.limits', { crowd_at_one_address: crowd.checked }, 'flood-status', drawn); });
+    box.appendChild(el('label', { cls: 'srv-row' }, [crowd, el('span', { text: t('flood.crowd_at_one_address') })]));
     const limitBoxes = {};
     const limits = el('div', { cls: 'srv-fields' });
     FLOOD_LIMITS.forEach(function (name) {
