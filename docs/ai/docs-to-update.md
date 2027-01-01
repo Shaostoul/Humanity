@@ -27,6 +27,11 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, the ship's petals and leaves on the Maps page (branch claude/map-outside)
+- Maps shows the ship's petals, leaves and still rings, opens far enough off to have all of them in view, and shows the ship itself from much farther away
+  before it becomes an icon.
+- Docs: the same as the entry below.
+
 ### 2027-01-01, the ship hangs still on the Maps page (branch claude/still-map)
 - On Maps the whole ship stands still in the view and its rings turn. Before, your home stood still and the ship and the Sun went round it every 97 seconds.
 - After you drag the map or press "Stop following" near the ship, the view stays beside the ship as it flies, instead of losing it.
