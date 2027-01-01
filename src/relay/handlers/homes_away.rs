@@ -178,11 +178,17 @@ pub fn refusal(world: &GameWorld, db: &Storage, key: &str, plot: &str) -> Option
 pub fn homes_for<'a>(world: &'a GameWorld, db: &Storage, kind: &str, key: &str) -> Vec<&'a str> {
     let rules = Rules::load(db);
     let (back, me) = (kept_back(world, &rules), Back::For(plot_owner_id(key)));
-    let mine = |id: &str| back.get(id).map(|b| *b == me);
-    let mut ids = world.plot_ids_of_kind(kind);
-    ids.retain(|id| mine(id).unwrap_or(rules.open));
-    ids.sort_by_key(|id| mine(id).is_none());
-    ids
+    // (A ring has 16,005 homes, and each is looked up once.)
+    let (mut mine, mut rest) = (Vec::new(), Vec::new());
+    for id in world.plot_ids_of_kind(kind) {
+        match back.get(id) {
+            Some(b) if *b == me => mine.push(id),
+            None if rules.open => rest.push(id),
+            _ => {}
+        }
+    }
+    mine.append(&mut rest);
+    mine
 }
 
 /// The ring `map` as the person with `key` sees it, None for anybody at all: a home somebody lives in (`lived_in`) or that is held for
@@ -321,8 +327,10 @@ fn try_make_room(state: &RelayState, world: &mut GameWorld, key: &str, kind: &st
     if world.ship_plots.ship_hash.is_empty() || !Rules::load(db).open || db.held_by(&ship, &plot_owner_id(key))?.is_some_and(|plot| world.ship_plots.plot(&plot).is_some()) {
         return Ok(());
     }
+    // Fewer homes held than there are to give: one is free, whichever they are, and nobody has to look which.
+    let held = db.count_held(&ship)?;
     for start in world.starts.offered() {
-        if free_of(world, db, &start.plot_kind, key)? > 0 {
+        if homes_for(world, db, &start.plot_kind, key).len() as u32 > held || free_of(world, db, &start.plot_kind, key)? > 0 {
             return Ok(());
         }
     }

@@ -23,6 +23,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+use super::by_key::ByKey;
 use super::flood::{key_id, KeyId, Tier};
 use super::handlers::game_state::GameWorld;
 use humanity_protocol::chat_access::ReadLevel;
@@ -254,7 +255,7 @@ pub enum Quiet {
 }
 
 /// Where a player stands and looks, by their key.
-pub type Present<'a> = HashMap<&'a str, ([f32; 3], [f32; 4])>;
+pub type Present<'a> = ByKey<&'a str, ([f32; 3], [f32; 4])>;
 
 /// The door and the line in front of it.
 #[derive(Debug)]
@@ -273,7 +274,7 @@ pub struct WorldLine {
     /// The round being served, of whoever goes ahead and of the rest.
     round: [u64; 2],
     came: u64,
-    inside: HashMap<String, Inside>,
+    inside: ByKey<String, Inside>,
     /// When places came free, and whose address left them.
     freed: VecDeque<(Instant, Option<KeyId>)>,
     /// Whose turn it is now.
@@ -304,7 +305,7 @@ impl WorldLine {
             tickets: HashMap::new(),
             round: [0; 2],
             came: 0,
-            inside: HashMap::new(),
+            inside: ByKey::default(),
             freed: VecDeque::new(),
             turns: Vec::new(),
             invited: HashMap::new(),

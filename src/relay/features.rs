@@ -5787,7 +5787,7 @@ mod tests {
         // Along Main Street (z -0.5, just fore of the plots' ends) to 249 m from r0-18-0's floor.
         let p12_x = humanity_ship::ship_structure::ShipPlots::load(std::path::Path::new("data")).expect("the ship loads").plot("r0-18-0").expect("the ship has r0-18-0").origin.0;
         let there = [p12_x - 249.0, 1.7, -0.5];
-        // A metre out of its view, and one step into it (what is in view is looked at again ten metres from
+        // A metre out of its view, and one step into it (what is in view is looked at again 25 metres from
         // where it last was, shared_build.rs `LOOK_AGAIN_M`: she stands far from there).
         stand_at(&state, &j_key, [there[0] - 2.2, 1.7, -0.5]).await;
         step_applied(&mut j, there, 0).await;
@@ -5800,7 +5800,7 @@ mod tests {
         assert_eq!(seen(state.clone(), j_key.clone()).await, want, "the far end of the row behind is out of view");
         assert_eq!((frames_gone(&news), news.len()), (["plot:r0-30-0".to_string()].into(), 2), "of all that came and went, only these two have a piece on them: {news:?}");
 
-        // Back to 311 m from r0-18-0's floor: out of view past 300 m, or up to ten metres later (`LOOK_AGAIN_M`).
+        // Back to 311 m from r0-18-0's floor: out of view past 300 m, or up to 25 metres later (`LOOK_AGAIN_M`).
         stand_at(&state, &j_key, [p12_x - 309.0, 1.7, -0.5]).await;
         step_applied(&mut j, [p12_x - 311.0, 1.7, -0.5], 0).await;
         let news = shared_build_messages_until(&mut j, |n| !n.is_empty()).await;

@@ -11,6 +11,7 @@ use std::iter::Chain;
 use std::ops::Index;
 
 use super::game_state::GameEntity;
+use crate::relay::by_key::ByKey;
 
 /// What a person's entry says it is.
 pub const PLAYER: &str = "player";
@@ -20,7 +21,7 @@ pub struct Entities {
     people: HashMap<u64, GameEntity>,
     things: HashMap<u64, GameEntity>,
     /// Each person's number, by their key.
-    by_key: HashMap<String, u64>,
+    by_key: ByKey<String, u64>,
 }
 
 impl Entities {
