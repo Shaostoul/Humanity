@@ -281,6 +281,9 @@ fn no_shortcuts_help_button_on_a_phone() {
 /// messages had no room at all. Under 720 points it shows one at a time, as a phone does; at 720 and
 /// over, three, the messages keeping at least 260 points however wide the side lists were dragged or
 /// fixed; and the message bar stays inside the window.
+///
+/// Seen red 2027-01-01 on the page before, "412 points wide: the messages have 53 points", and with the
+/// lists' first width not held to the room, "900 points wide: the messages have 100 points".
 #[test]
 fn a_small_window_leaves_the_messages_room() {
     for (width, lists, fixed) in [

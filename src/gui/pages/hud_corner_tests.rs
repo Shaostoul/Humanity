@@ -130,6 +130,9 @@ fn the_room_card_and_the_chat_feed_never_overlap() {
 /// off the lines at the top right, and the chat feed keeps off the hotbar, from a phone's width up to a
 /// large screen. The feed and the hotbar crossed in any window under 1,300 points, so at the size
 /// "150%" of a full-size screen too.
+///
+/// Seen red 2027-01-01 on the HUD before: "[412.0 915.0]: the words at the left [[14.8 82.8] - [260.1
+/// 98.8]] cross those at the right [[183.3 73.8] - [394.8 88.8]]".
 #[test]
 fn the_worlds_words_keep_off_each_other_in_a_small_window() {
     let (made, used, kwh) = (1234.0_f32, 987.0_f32, 12.3_f32);

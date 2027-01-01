@@ -165,6 +165,9 @@ fn a_click_on_use_this_privacy_level_closes_the_first_run_window_over_the_world(
 /// THE FIRST-RUN WINDOW FITS A PHONE AND A SMALL WINDOW (BUG-NEW-8): every word of its three cards, and
 /// each card's own border, ends inside the part of the window that shows. A card was drawn its border's
 /// width wider than its room, so a small screen's window cut its right edge off.
+///
+/// Seen red 2027-01-01 on the page before: "[412.0 915.0]: the card of "Private" ends at 398.0, the
+/// window shows up to 394.0".
 #[test]
 fn the_first_run_windows_cards_are_not_cut_off_in_a_small_window() {
     /// Each text (its words and place) and each bordered box (no words, its outer edge).
