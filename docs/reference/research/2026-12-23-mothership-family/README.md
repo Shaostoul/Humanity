@@ -612,6 +612,7 @@ The operator: "I feel like the smaller lotus panels in the back could be moved t
 
 - The disc faces the star, so the bow is dark. There edges, ribs and veins glow in the inverse of the sunlit colour: blue behind gold, lime behind violet, turquoise behind rose. Slow waves run outward through it, one in 16 seconds.
 - The four lamp colours keep their meaning (`outside-lamps.js`), and no glow comes within 1,300 m of a hinge.
+- **Floodlights on the hull** (`node floodlights.js`, 2027-01-01): 26 lamps on the still rings, low along the steel, at 180 kW together; what the steel throws back beside the windows; and what the open leaves throw on the hull. The plan is in master plan 1.36.
 - Amber and black stripes on edges that move, white and black on the still rings, numbers up to 620 m tall, arrows toward the open bow. Dock mouths and stripes that throw a headlight back are not drawn yet.
 - **What the glow takes** (`node dark-side.js`): of the leaves' 701 km2 the glowing net is 59 and the amber of the stripes 28. In the Earth's shadow 10 candela a square meter are plenty, and that is 20 MW, about a ninth of the ship's ordinary 176. **By day it is another matter:** glass with the Sun behind it shines with some 2,000 to 8,500 cd/m2, so a net at 10 would look black against it. At 500, as drawn, it took 1.0 GW, and in the game's code it still looked black; at 3,000 it is seen and takes 5.9 GW, a third of what the leaves make in the same light. So it is bright only while they are lit. The 100 lumens a watt are judged.
 

@@ -1786,8 +1786,54 @@ The distances are the sea's rule with no air in between: the square root of the 
 
 1. **Found and read from every side:** the backs glow; port, starboard and stern lights; the flashes. Two new things in the lamps' data: an arc a lamp shines into, counted from the ship's middle axis (the two side lights hang 31 km apart, and counted from each lamp nobody right ahead would see either), with a soft edge of 5 degrees, and a beat (`every_s`, `lasts_s`, `starts_s`). At most one flash a second over the whole ship, held by a test. With "reduce motion" on, the flashes burn steadily. A far lamp is drawn as a point already, its light by candela and distance, so it never falls under a pixel. This adds some 45 lamps to 6,400; the cost of a frame is read before and after and written here.
 2. **The whole ship as one star**, past the distance where she is drawn: one point with the sum of her lights toward the watcher, in their color, and with the sun's light on her by day.
-3. **Soft floodlights** on the hull, the drums' outer walls and the disc's back.
+3. **Soft floodlights** on the hull, the drums' outer walls and the disc's back: planned in full below.
 4. **Docking lights.** The berths' green rows and the engines' red ones came with the paint below.
+
+**THE FLOODLIGHTS, worked out 2027-01-01, nothing of it built.** Asked for so that whoever flies in at nine sees the ship as well as whoever films her at twenty, and so that "it looks like a ship at night and not like a stage". Sums: `node floodlights.js` in [the study](../reference/research/2026-12-23-mothership-family/README.md), with the steel as the game's own shader draws it.
+
+*First, what lights the hull today,* with the disc kept to the star:
+
+| When | What falls on the hull | Is a lamp needed? |
+|---|---|---|
+| The leaves are open and the star shines on them, at any hour | 2,100 lux at the disc to 5,300 at the bow, amber, through the film (an overcast day). The Earth adds its own around twenty | No. If the ship looks black then, the fault is in the leaves' light or in how the picture is exposed, and is mended there |
+| The ship is in the Earth's shadow: at most 72 minutes a day, on 94 days a year | nothing but her own lamps | **Yes** |
+| The leaves are put away while the star shines: at a jump, and the first 12 seconds of the flight `flower` | nothing, for the disc's shade lies on all of her | **Yes** |
+
+*The lamps.* All of them hang on still rings and shine toward the bow, low along the steel:
+
+| | Lights | Where | Warmth | On the steel | Each lamp |
+|---|---|---|---|---|---|
+| 1 | the rear drum | 13, one on each post of a large leaf on the still ring before the disc, 228 m off the hull | 3,000 K | 0.6 lux at the foot of a pool, 0.2 at its end, 0.18 on average | 0.9 million lumens, 7 kW, a face of 2 square meters |
+| 2 | the bow drum | 13, each on a new mast of 150 m on the middle still ring, set between those of the rear drum, so that the pools do not stand in rows | 3,000 K | the same | the same light, a narrower beam: a face of 12 square meters |
+| 3 | the disc's back | 8, on an arm at the inner edge of each cooling blade, 430 m up, shining in toward the hub and down over the docks. The star lights this side whenever the ship is not in shadow, so it comes last | 4,000 K, the color of work, in which numbers and stripes keep theirs | to be worked out with its rung | |
+
+- **Why from behind toward the bow.** Rolled steel is half a mirror. Light that runs low along it toward whoever arrives comes back as long flames on the steel, and every seam and frame shows. Lamps out on the petals would light it evenly, like a wall on a stage, and would shine elsewhere whenever a leaf turns.
+- **The turning is seen.** The lamps stand still and the hull goes past under them at 152 m a second, so plates and frames run through the pools. Between two pools it stays nearly dark.
+- **Darker than her own windows.** A lit window is 25 candela a square meter. Of the steel, seen from ahead, half lies under 0.04, a tenth over 0.16, a hundredth over 0.5. A row of windows mixed by the distance still has 1.1 there. So the order is always windows, then the pools, then the hull. One number (`lx`) makes it lighter or darker, and a test holds the brightest steel under the windows.
+- **Warmth.** The windows and work lamps are a little whiter (about 4,500 K), so the eye takes them for the people aboard and the amber steel for what lies round them.
+- **Nobody is dazzled.** Each lamp has a hood that ends its light at the far end of its own drum. From ahead one sees the pools and not the lamps.
+- **No blinking and no waves.** They come up as the star goes, over the minutes the shadow takes, and go down as it comes. At "lights out" they are out with the rest.
+- **With the leaves put away and the star shining,** the whole glow burns 300 times as bright (`glow.day_cd_m2`), or it would look black beside sunlit film. The pools go with it, or they would be lost beside the windows. Open: a lamp for that would need a face 20 to 60 m square. Whether it is wanted is seen in the game first.
+
+*One list as data:* a second list, `floods`, in `data/ship/outside_lamps.ron`, where the ship's other outside lamps are. A new ring of lamps is a new row, and it holds for a ship of any size:
+
+```
+floods: [
+    (on: LeafPosts,                  lights: Hull, lx: 0.6, far_end: 0.35, half_deg: 8.0, kelvin: 3000),
+    (on: Masts(ring: 1, high_m: 150.0, turned: 0.5), lights: Hull, lx: 0.6, far_end: 0.35, half_deg: 8.0, kelvin: 3000),
+],
+```
+
+*What it costs,* an estimate until it is measured:
+
+| | |
+|---|---|
+| Graphics time | The shader works the lamps out by rule: for each point of the hull the three nearest, about 250 steps of arithmetic, no lamp list, no shadow maps. With the hull filling a picture of 2560 x 1440 about 0.1 ms on an RTX 4070, in the films' views 0.02. **The limit is 0.1 ms,** of 10 to 12 in all. Over it, two lamps a point instead of three |
+| Simplified setting | the same pools without the flames: a third of it |
+| Processor, memory, network | 64 bytes a ship; nothing is sent |
+| Aboard | 180 kW for both drums, a thousandth of the ship's ordinary power |
+
+*The rungs, each looked at in the game before the next:* (a) the rear drum from the leaves' posts, without one new part: in the Earth's shadow, in the bud, and from near by with the flashes counted, for plates of different tone run through a pool there; `gpu.ship_outside` before and after; (b) the masts and the bow drum; (c) the disc's back. Code: `leaves_and_armor/lamps.rs` and `outside.rs`, `src/engine/ship_outside_fill.rs`, `assets/shaders/ship_metal.wgsl`; the disc is drawn by the game's ordinary shader, so (c) uses its ordinary lamps.
 
 **Paint that glows, asked for the same day:** "Okay, now I want to see this backside at night time with the highviz stuff. Like glow in the dark and lights?" On the disc's back (`data/ship/gen_rules.ron` `discs.back`, roles `disc_glow` and `disc_edge`; the looks `glow_paint`, `hazard_stripes` and `marking_dark` in `data/ship/looks.ron`):
 
