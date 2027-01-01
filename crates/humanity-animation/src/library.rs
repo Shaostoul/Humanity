@@ -1053,9 +1053,12 @@ impl CharacterLibrary {
             out.retain(|&g| g != look.suit.1);
             return out;
         }
+        // (Another body's swimwear is not put on, and the suit stays in its place.)
+        let chosen = out.len();
         out.retain(|&g| !look.garments[g].skin_tight());
+        let refused = out.len() < chosen;
         // Never barer than in a swimsuit: clothes that leave the chest or the hips open go over the suit all the same.
-        if off && out.iter().any(|&g| clothes(g)) && !["torso", "hips"].iter().all(|r| out.iter().any(|&g| clothes(g) && covers(g, r))) {
+        if off && (refused || out.iter().any(|&g| clothes(g))) && !["torso", "hips"].iter().all(|r| out.iter().any(|&g| clothes(g) && covers(g, r))) {
             out.insert(0, look.suit.1);
         }
         out
