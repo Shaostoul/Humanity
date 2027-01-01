@@ -13576,7 +13576,8 @@ lamps and windows give it in that picture (`src/renderer/room_day.rs`, docs/desi
 `a_jump_of_the_clock_starts_the_rooms_anew_once`, `a_passing_day_never_starts_the_rooms_anew`, `a_turning_ring_is_no_jump`. Not seen in the game yet.
 
 **Still to look at:** in the same pictures the hall's left glass wall had a zigzag edge, steps about 20 cm high, where the green light met the dark. In the white
-pictures it is not to be seen.
+pictures it is not to be seen. Not proved: the steps are as high as the blocks by which a room's light knows what stands in the room
+(`src/renderer/room_blocks.rs`), so beside a pane each block seems to let the light through or not, and it shows once inside and outside differ very much.
 
 ## BUG-NEW-22: the head of the inlet at Silverdale looks like wet sand (OPEN, found 2027-01-01)
 
