@@ -670,7 +670,7 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
                 slab_rb: slab_rb as f64,
             };
             // From far over the clouds nothing reads them (renderer/cloud_shade.rs).
-            if crate::renderer::cloud_shade::read_from(cam_r_ratio * d.radius as f64, &plan) {
+            if crate::renderer::cloud_shade::read_from(f64::from(cam_r_ratio) * d.radius, &plan) {
                 state.renderer.cloud_light_plan(plan);
             }
         }
