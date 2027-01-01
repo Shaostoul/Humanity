@@ -1713,6 +1713,13 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         }
         let mut held: Vec<bool> = gar.data.bindings.iter().map(|b| look.shared.regions.get(b.verts[0] as usize).is_some_and(|&r| pressed[r as usize])).collect();
         gar.hems.iter().for_each(|&h| held[h as usize] = true);
+        // (A skirt covers no part of the body whole, but its band presses too, and so does the cloth down to the widest of the hips: the suit
+        // stood across the small of the back, up to 2 cm off it and 11 mm out of a pleated skirt's band, measured 2027-01-01.)
+        let skirts = inputs.garments.iter().zip(&placed).filter(|(&g, _)| look.garments.get(g).is_some_and(|g| g.def.tags.iter().any(|t| t == "skirt")));
+        let band = skirts.flat_map(|(_, points)| points).map(|p| p[1]).fold(f32::MIN, f32::max);
+        for (h, p) in held.iter_mut().zip(&placed[gi]) {
+            *h |= (band - 0.22..band + 0.015).contains(&p[1]) && p[0].abs() < 0.25;
+        }
         let along = limb_ways(&skeleton, humanoid);
         let limb: Vec<Vec3> = gar
             .data

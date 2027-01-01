@@ -227,11 +227,9 @@ function pleated(src, { top, tall, hem, pleats, each, rows, flare, deep }) {
     // (Round the hips it goes over them, and from there on it falls wider and wider.)
     let radius = spanning(turns, even(turns.map((t, i) => Math.max(most(t, y, 0.024) + lerp(0.0060, 0.0105, smooth((k - 0.12) * 5)) + deep * 0.55 * smooth((k - 0.10) * 2.2), last[i] + (r ? flare * fall * smooth((k - 0.12) * 3) : 0))), 3));
     last = radius;
-    // (Down to the widest of the hips it goes with the skin it lies on, and only from there on with both legs: with half of it on the legs at
-    // the small of the back, the hips came 11 mm out of it standing still, measured 2027-01-01.)
     // A fold: its face lies out, and its edge goes back in under the next one's.
     const fold = (i) => { const u = (i % each) / each; return u < 0.72 ? u / 0.72 : 1 - (u - 0.72) / 0.28; };
-    list.push(ring(radius.map((x, i) => x + deep * smooth((k - 0.10) * 2.2) * (0.35 + 0.65 * k) * (fold(i) - 0.55)), y, (p) => S_mix(trunk(p), cloth(p), smooth((k - 0.20) / 0.40))));
+    list.push(ring(radius.map((x, i) => x + deep * smooth((k - 0.10) * 2.2) * (0.35 + 0.65 * k) * (fold(i) - 0.55)), y, (p) => S_mix(trunk(p), cloth(p), smooth((k - 0.02) / 0.35))));
   }
   const inner = list.at(-1).map((q) => ({ p: [q.p[0] * 0.988, hem + 0.010, AXIS + (q.p[2] - AXIS) * 0.988], w: q.w }));
   list.push(inner);
