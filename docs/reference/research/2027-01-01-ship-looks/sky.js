@@ -1,0 +1,16 @@
+// sky.js (2027-01-01): the real stars for the star map's drawing, out of data/stars.csv (the HYG catalogue, CC BY-SA 4.0, credited in
+// data/credits.ron), laid on the open flower as on a turning star map: the sky's north pole at the ship's middle, a petal's length reaching
+// down to 37 degrees south. The far south is on the drums.
+const fs = require('fs'), path = require('path'), { abs, floor, hypot, atan2, sin, cos, asin, exp, PI } = Math, TAU = 2 * PI, rad = PI / 180;
+let grid = null, hull = null, named = {}; const list = []; const CELL = 700, R = (dec) => 16000 * (90 - dec) / 130;
+const color = (ci) => { const t = Math.min(1, Math.max(0, (ci + 0.3) / 1.9)); return t < 0.35 ? [0.62 + t, 0.78 + 0.5 * t, 1] : [1, 0.98 - 0.55 * (t - 0.35), 0.95 - 1.05 * (t - 0.35)]; };
+function use() { if (grid) return; grid = new Map(); hull = new Map(); const rows = fs.readFileSync(path.join(__dirname, '../../../../data/stars.csv'), 'latin1').split('\n'); for (let i = 2; i < rows.length; i++) { const c = rows[i].split(','), mag = +c[13]; if (!(mag < 6.2)) continue; const ra = +c[7] * 15 * rad, dec = +c[8], s = { ra, dec, mag, color: color(+c[16] || 0.5), size: 46 * 1.52 ** (6.2 - Math.max(mag, -0.5)) };
+    const put = (g, x, y, size) => { const o = { x, y, color: s.color, size }; for (let a = floor((x - size) / CELL); a <= floor((x + size) / CELL); a++) for (let b = floor((y - size) / CELL); b <= floor((y + size) / CELL); b++) { const k = a * 4096 + b; if (!g.has(k)) g.set(k, []); g.get(k).push(o); } };
+    list.push(s); const r = R(dec); put(grid, r * cos(ra), r * sin(ra), s.size); if (dec < -20) put(hull, ra * 2400, (dec + 90) / 70 * 5400, s.size * 0.5); const n = c[6].replace(/"/g, ''); if (n) named[n] = s; } }
+const near = (p) => ((p.part === 'hull' ? hull : grid).get(floor(p.x / CELL) * 4096 + floor(p.y / CELL)) || []).map((s) => { const x = p.x - s.x, y = p.y - s.y, d = hypot(x, y); return { d, a: atan2(y, x), size: s.size, color: s.color }; }).filter((s) => s.d < s.size * 2.2);
+const dec = (p) => p.part === 'hull' ? p.y / 5400 * 70 - 90 : 90 - hypot(p.x, p.y) * 130 / 16000, { fbm } = require('./painter.js');
+// How bright the Milky Way is there: by the distance from the galaxy's plane, with its dark rifts.
+function milky(p) { const d = dec(p) * rad, a = (p.part === 'hull' ? p.x / 2400 : p.th), b = asin(sin(27.13 * rad) * sin(d) + cos(27.13 * rad) * cos(d) * cos(a - 192.86 * rad)) / rad, n = fbm(p.x / 2600, p.y / 2600, 31, 6), rift = fbm(p.x / 1500, p.y / 1500, 37, 6); return Math.max(0, exp(-(((b + 5 * n) / 9.5) ** 2)) * (0.75 + 0.9 * n) - 0.75 * exp(-(((b - 1 + 6 * rift) / 3) ** 2)) * (0.5 + rift)); }
+// The map's lines: a ring every 30 degrees from the pole, one for each hour, and the Sun's way through the year. Distance, half width.
+function lines(p) { if (p.part === 'hull') return []; const r = hypot(p.x, p.y), step = 16000 * 30 / 130, k = Math.round(r / step) * step, h = TAU / 24, t = p.th / h, out = [[abs(r - k), abs(k - 16000 * 90 / 130) < 1 ? 26 : 13], [abs(t - Math.round(t)) * h * r, 9]]; const e = 23.44 * rad, d = atan2(sin(p.th) * Math.tan(e), 1); out.push([abs(r - R(d / rad)) * 0.9, 20]); return out; }
+module.exports = { use, all: () => list, near, milky, lines, named, R };
