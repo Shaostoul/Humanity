@@ -19,7 +19,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -492,7 +491,7 @@ test("wood is the wall's material, never the floor, the crew or a scaffold", () 
 // the run above written out (its recordings, its two pictures, the relay's log), then one record
 // doctored. Red first, 2026-10-05, before verify-copresence.js knew a --build manifest (see the top).
 test("--dry-verdict judges a saved --build run from its folder", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hum_shared-build-judge-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_shared-build-judge-"));
   try {
     const { run, evidence } = goodRun();
     const write = (name, body) => fs.writeFileSync(path.join(dir, name), body);

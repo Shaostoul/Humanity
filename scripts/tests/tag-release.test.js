@@ -11,7 +11,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
@@ -22,7 +21,7 @@ const toml = (version) =>
   `[package]\nname = "humanity-engine"\nversion = ${JSON.stringify(version)}\nedition = "2021"\n\n[dependencies.serde]\nversion = "9.9.9"\n`;
 
 function repo(version = '1.2.3') {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tag-release-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'tag-release-'));
   const g = (...args) => {
     const r = spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
     if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);

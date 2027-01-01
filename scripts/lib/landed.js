@@ -42,7 +42,6 @@
 'use strict';
 
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
@@ -178,7 +177,7 @@ function isAncestor(cwd, a, b) {
  */
 function scratchObjects(cwd) {
   const common = gitOk(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hum_cleanwt_objects_'));
+  const dir = fs.mkdtempSync(path.join(require('./scratch.js').dir(), 'hum_cleanwt_objects_'));
   return {
     env: { GIT_OBJECT_DIRECTORY: dir, GIT_ALTERNATE_OBJECT_DIRECTORIES: path.join(common, 'objects') },
     dispose: () => fs.rmSync(dir, { recursive: true, force: true }),

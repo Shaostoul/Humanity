@@ -50,6 +50,7 @@ pub mod door_panels;
 pub mod door_points;
 pub mod fibonacci;
 pub mod floor_map;
+pub mod garden_edge;
 pub mod gardens;
 /// A home's outside as its plot finishes it: the roof coverings and the frames round its doors and
 /// windows.
@@ -82,6 +83,8 @@ pub mod house_move;
 pub mod joined;
 /// Somebody's own home on their plot, as a visitor sees it.
 pub mod shown_home;
+/// Where a home's house is on its plot: gardens are for everybody to walk through, the house is its household's.
+pub mod indoors;
 /// The ship's levels (its distinct storey floors), and the ship cut away at one (Maps increment 3:
 /// the Maps page's level picker, cutaway, room plan and plan tiles read one list).
 pub mod levels;
@@ -188,6 +191,9 @@ pub mod open_halls;
 pub mod ring_ground;
 /// How far each ring of the ship has turned, and which part of it the eye turns with.
 pub mod ring_turns;
+/// The camera flights round the ship (data/cinema/): what one can be, and where the camera is at each second of it.
+pub mod flights;
+pub mod flights_ground;
 /// The whole floor of a ring laid flat, and the ring of flat plates it is (living at any plot,
 /// docs/design/ship-generator.md section 11).
 pub mod floor;

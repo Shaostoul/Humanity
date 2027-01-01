@@ -3,14 +3,13 @@ const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
 const http = require("http");
-const os = require("os");
 const path = require("path");
 const { html, telegramCalls, discordCalls, main } = require("../post-news.js");
 
 const TOKEN = "123:not-a-real-token";
 
 function folder(t, words, pictures = []) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "post-news-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "post-news-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   fs.writeFileSync(path.join(dir, "post.txt"), words);
   for (const p of pictures) fs.writeFileSync(path.join(dir, p), "picture " + p);

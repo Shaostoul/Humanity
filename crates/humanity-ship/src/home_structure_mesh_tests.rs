@@ -202,7 +202,7 @@ fn slab(a: (f32, f32), b: (f32, f32), top: f32) -> FloorSlab {
 
 /// A wall from `a` to `b`, standing on `base`, `height` tall, of `material`.
 fn wall_on(a: (f32, f32), b: (f32, f32), base: f32, height: f32, material: u32) -> InteriorWall {
-    InteriorWall { part: Default::default(), finish: Default::default(), a, b, base, height, material, openings: Vec::new(), thickness: None, layers: Vec::new() }
+    InteriorWall { divides: false, part: Default::default(), finish: Default::default(), a, b, base, height, material, openings: Vec::new(), thickness: None, layers: Vec::new() }
 }
 
 /// Every triangle of a mesh: its three corners and the normal its first corner declares.

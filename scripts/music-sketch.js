@@ -41,7 +41,7 @@ function arg(name, dflt) {
   const i = args.indexOf(name);
   return i >= 0 && i + 1 < args.length ? args[i + 1] : dflt;
 }
-const OUTDIR = arg('--outdir', path.join(require('os').tmpdir(), 'humanityos-music-sketch'));
+const OUTDIR = arg('--outdir', path.join(require('./lib/scratch.js').root(), 'humanityos-music-sketch'));
 fs.mkdirSync(OUTDIR, { recursive: true });
 const SECONDS = Number(arg('--seconds', '90'));
 const TARGET_LUFS = Number(arg('--music-lufs', '-18')); // the listening files' loudness

@@ -21,7 +21,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -590,7 +589,7 @@ test("the walks against and through her corridor are at walking pace", () => {
 // doctored. Red first, 2026-10-12, before verify-copresence.js knew a --household manifest (see the
 // top).
 test("--dry-verdict judges a saved --household run from its folder", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hum_household-judge-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_household-judge-"));
   try {
     const { run, evidence } = goodRun();
     const write = (name, body) => fs.writeFileSync(path.join(dir, name), body);

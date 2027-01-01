@@ -37,7 +37,6 @@
 const { test, after } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
@@ -47,7 +46,7 @@ const CW = require(path.join(ROOT, 'clean-worktrees.js'));
 const MB = require(path.join(ROOT, 'merged-branches.js'));
 
 function makeRepo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hum_cleanwt_test_'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hum_cleanwt_test_'));
   const hooks = path.join(dir, '.nohooks');
   const g = (cwd, ...args) => {
     const r = spawnSync('git', args, { cwd, encoding: 'utf8', env: L.cleanEnv() });

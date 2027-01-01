@@ -84,12 +84,12 @@ pub struct ActingArea {
     pub pending_cast: Option<(String, Option<u64>)>,
     /// One-line cast feedback from AbilitySystem ("First Aid restores 35 health").
     pub ability_status: String,
-    /// game_time when ability_status was set; lib.rs fades it after a few
+    /// When ability_status was set, in seconds since the app started; lib.rs fades it after a few
     /// seconds so the HUD line does not linger forever. (v0.754)
     pub ability_status_at: f64,
     /// F pressed: swing the held tool (or bare hands) at the faced creature.
     pub pending_swing: bool,
-    /// game_time when the next swing is allowed (0.8s between swings). (v0.765)
+    /// When the next swing is allowed (0.8 s between swings), in seconds since the app started. (v0.765)
     pub swing_ready_at: f64,
     /// Set by the Travel bookmark list; lib.rs teleports to this F6
     /// bookmark id and clears it.

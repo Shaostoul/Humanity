@@ -275,6 +275,7 @@ pub mod home_probe;
 /// Movie mode: record the live view to video, frame-exact, for the clip
 /// maker (scripts/make-clips.js, 2026-09-30).
 pub mod movie;
+pub mod flights;
 pub(crate) mod moving_house;
 pub(crate) mod shared_room;
 pub(crate) mod photo_mode;
@@ -320,6 +321,7 @@ pub mod medbay;
 pub mod wake;
 /// Knocking at a home (docs/design/who-may-come-in.md, section 3): the gate before the player, the E press, the messages.
 pub(crate) mod home_door;
+pub(crate) mod room_doors;
 pub(crate) mod home_sign;
 /// The real rooms of the open home near you: its copy fetched, its furniture made ready and drawn.
 pub(crate) mod shown_home;

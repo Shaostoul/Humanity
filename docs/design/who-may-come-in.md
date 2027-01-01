@@ -1,14 +1,15 @@
 # Who may come into your home
 
 A plan (2026-12-25). Rungs 1 and 2, the choice and knocking, are written, and so are showing somebody out and the sign at the gate (from rung 4). None of it has been walked
-by two players yet; the rest is not built. It is for one choice every person makes about their home on a server: who may walk
+by two players yet; the rest is not built. **Since 2026-12-31 the line is the house, and every garden is open to walk through** (section 2). It is for one choice every person makes about their home on a server: who may walk
 in, which rooms they see, and how somebody at the door asks. The operator wants their own home on the ship "fully unlocked and
 explorable" for everybody, so **home number 1 is the first open house**. The list of who decides what gives this choice to the person who
 lives there, never to the server's owner and never to a vote.
 
 It builds on the household permits, which exist: [ship-homes-increment-5b-plan.md](ship-homes-increment-5b-plan.md), sections
 3.1 to 3.8. Code and data today: `src/engine/household.rs`, `src/engine/household_world.rs`, `src/net/household.rs`,
-`src/relay/handlers/shared_build.rs`, `src/relay/handlers/home_doors.rs` (the server's own line at the gate),
+`src/relay/handlers/shared_build.rs`, `src/relay/handlers/home_doors.rs` (the server's own line at the house),
+`crates/humanity-ship/src/indoors.rs` and `src/relay/handlers/home_houses.rs` (where a house stands on its plot),
 `src/relay/handlers/home_watch.rs` (the server's own round every two seconds: whoever may no longer be where they are, and what opened),
 `src/relay/handlers/home_guests.rs` and `src/relay/storage/home_guests.rs` (the choice: who is told, and what is kept),
 `src/engine/home_door.rs`, `src/gui/home_door.rs` and `src/relay/handlers/home_knocks.rs` (knocking),
@@ -18,8 +19,8 @@ It builds on the household permits, which exist: [ship-homes-increment-5b-plan.m
 
 ## 1. What there was before
 
-- **Nobody walks in unless you gave them a permit.** Everyone else is stopped at the edge of the street, and
-  the home beyond it is only drawn for them (`ship_segments` in `crates/humanity-ship/src/wall_collision.rs`).
+- **Nobody walks in unless you gave them a permit.** Everyone else was stopped at the edge of the street until 2026-12-31, and
+  the home beyond it was only drawn for them (`ship_segments` in `crates/humanity-ship/src/wall_collision.rs`).
 - **A household permit is one thing with two powers**: whoever holds it may come in and may build. You cannot let a friend
   look round without also letting them build.
 - **You give each one by hand**, to one friend, for 90 days at most.
@@ -48,7 +49,19 @@ And under it, for all three, once your real rooms are shown (rung 3):
 - **Closed rooms.** The ticks the home showcase has (`home_look::draw_closed`), one list for both: a tick for each room, the bedroom
   and the bathroom ticked to begin with. A closed room's door stays closed for guests, and what is in it never leaves your computer
   (section 5).
-- **Garden.** "People may walk in the garden": with it off, the gate is where a guest stops.
+
+**Gardens are everybody's to walk through** (built 2026-12-31), whatever is chosen here. The operator: "I can't hop fences. At this point they
+mostly just seem like a waste on a ship where everyone is united in peaceful harmony." So the choice is about the house, and the tick "People may
+walk in the garden" that stood here is not built.
+
+- **What the house is** (`humanity_ship::indoors`): every room of a homestead's ground floor that can only be reached through a door of the house or the greenhouse; the
+  grass, the beds, the hens' run and the front walk are garden. The server starts with the home dealt to the plot; the person's own app then says
+  where their house really stands, as up to 256 boxes on the plot, and again after they build on. It is kept beside the claim
+  (`game_houses`) while they are away as well, since a line that went back to the dealt house would tell the street that they left. Nobody is told of it.
+- **What stays the household's everywhere on the plot**: harvests, machines, building, lying down in a bed. Nobody takes anything from a garden they walk through.
+- **Whoever was shown out** keeps off the garden too, for their day (section 6).
+- **In the game** what is drawn on a neighbour's plot stops a body, and the doors into the house are shut to whoever may not come in. The line between
+  two gardens is walked over where nothing on it is higher than a step; where a fence or a hedge still stands, it holds you as it looks.
 
 Every home starts with "Nobody", because safe is the default. With the protected setup on, that is the only
 choice, as it already refuses permits: turning it on shuts a home that is open.
@@ -61,8 +74,8 @@ whole street whether you are there. So a home is open or it is not, whether you 
 
 ## 3. Knocking
 
-The simplest thing, and for most homes enough. At a gate that is not open to you the use key knocks: "[E] Knock", from the street, looking in, within
-3 m of it.
+The simplest thing, and for most homes enough. At a home that is not open to you the use key knocks: "[E] Knock", from the street, looking in, within
+3 m of its gate, or from its garden, looking at the house, within 3 m of that.
 
 - The person who lives there reads: "Somebody is at your door", with the name the visitor goes by here, and two buttons: **Let them in**
   (for one hour) and **Not now**. It is a card at the top of the screen, as a call's is, on whichever page they are, with one chime, and takes
@@ -99,10 +112,10 @@ The rule of the house stays: no server keeps a list of who your friends are.
   home within two minutes can be let in so: nobody can be sent a door they did not ask for.
 - **The server holds the line, not only the app.** An app somebody changed can walk through any wall it draws. The server already checks
   how fast a person moves (`src/relay/handlers/move_check.rs`); with this it also refuses a step into somebody's home without a permit it
-  has checked (`home_doors.rs`): they stay where they stood, outside. A permit that stops while its holder is inside leaves them a
+  has checked (`home_doors.rs`): they stay where they stood, outside the house. A permit that stops while its holder is inside leaves them a
   minute to go; then they are stood on the street. The server reads every half minute whether it still works, so a game that never asks
   gains nothing; and it goes round every two seconds, so whoever keeps still when their minute is over is stood on the street too. Whoever drops in from over the roof lands on the street as well. This holds for every home, lived in or empty, also for
-  somebody flying low over the gardens, and not yet for the rooms under the deck, where only a home's own lift goes. What truly keeps a room private is section 5: what a guest may not see is never sent to them.
+  somebody flying low over the roofs, and not yet for the rooms under the deck, where only a home's own lift goes. What truly keeps a room private is section 5: what a guest may not see is never sent to them.
 
 ## 5. What a guest sees
 
@@ -148,8 +161,9 @@ the street at once, also when they do not move, and the door stays shut to them 
 - **Let them come again**, on the same card while you are in the world, ends it sooner. It holds when they leave the world and come back, and when
   you move house, and they are not told where to, not even as your friend, unless that home is open to everybody; it ends when the server starts again;
 - a friend who should stay out for longer gets a friendship pass that leaves the door out: one more word in what a pass allows.
-  Blocking somebody takes back pass and permit, as before, and your app shows them out when it sees them in your home, so that a home open to
-  everybody is not open to them while you are there. The server hears that you show this one out, and never whom you blocked.
+  Blocking somebody takes back pass and permit, as before, and your app shows them out when it sees them in your house, so that a home open to
+  everybody is not open to them while you are there. In the garden they are left alone: being sent away from one where everybody else walks would
+  tell them that you are at home. The server hears that you show this one out, and never whom you blocked.
 
 They are told: "You were shown out. That home is shut to you for a day." Not why, and not by whom.
 
@@ -186,7 +200,7 @@ They are told: "You were shown out. That home is shut to you for a day." Not why
 2. **Who may come in**, all three choices (written 2026-12-25: the choice, the server's side, the card in the app and the website's
    Where you live window; and knocking, which only the app shows, for only it has a world to walk in). Proof: a new friend walks in with nothing pressed; a removed one is stopped; a knock at an
    empty home and at one whose person said no look the same to the visitor, by a test that reads what was sent. In the real game: `just
-   verify-open-house` (`scripts/verify-copresence.js --open-house`; one game, one scripted neighbour): a shut gate stops the game, an open one
+   verify-open-house` (`scripts/verify-copresence.js --open-house`; one game, one scripted neighbour): a shut house stops the game at its door and the garden before it does not (2027-01-01; the gate did before), an open one
    lets it into the house, and a home shut again puts it on the street a minute later.
 3. **Your real rooms**, with the home showcase's copy, an open house first and friends' homes after it. How, from the code as it stands on
    2026-12-25:
@@ -216,6 +230,10 @@ who live together hold one of each other's.
 
 ## 10. Left open
 
+- **The outline of a house you changed can be felt out.** A neighbour's home is drawn as it was dealt until you open yours, while the line is where your own
+  house stands. Somebody who walks at it from every side can find where that is. Nobody hears more than that, and not who lives there.
+- **A cabin built of pieces in a garden** is not part of the house to the server: it is the walls and the door of it that keep people out.
+- **Beds and trees in a neighbour's garden** are drawn and stop nobody yet.
 - **Whether a guest may open your fridge** and be given a meal. Kind, but it takes something out of your home; later, as an offer you make.
 - **A party**: an open house for one evening, with its own end. An end to the open choice would do it.
 - **Fighting in a home** follows the server's rule for the place, not this choice.

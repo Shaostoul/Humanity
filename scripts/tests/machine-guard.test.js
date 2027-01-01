@@ -685,7 +685,7 @@ function childExit(how) {
   const fs = require("node:fs");
   const path = require("node:path");
   const { spawnSync } = require("node:child_process");
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mg-hold-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "mg-hold-"));
   const logFile = path.join(dir, "calls.txt");
   const script = path.join(dir, "child.js");
   fs.writeFileSync(
@@ -770,7 +770,7 @@ test("on Windows, the real PowerShell lowers a real rustc this test started, and
     // too (and only they are taken out again), never written over another run's.
     const fsx = require("node:fs");
     const pathx = require("node:path");
-    const statusDir = pathx.join(process.env.LOCALAPPDATA || require("node:os").tmpdir(), "HumanityOS");
+    const statusDir = pathx.join(process.env.LOCALAPPDATA || require("../lib/scratch.js").dir(), "HumanityOS");
     const ignoreFile = pathx.join(statusDir, `share-guard-ignore-${process.pid}.json`);
     const sharedIgnore = pathx.join(statusDir, "share-guard-ignore.json");
     const mine = [child.pid, notBuild.pid];

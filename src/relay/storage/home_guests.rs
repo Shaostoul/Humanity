@@ -10,16 +10,22 @@
 //! everybody and never longer, and a sealed one while it is not. It goes whenever the choice becomes another: it was made for whoever
 //! might come in before, and the owner's app sends the next one at once.
 
+//!
+//! And where the house stands on a plot whose person's app said so (handlers/home_houses.rs), in `game_houses`: flat boxes, read while
+//! its person holds that very plot, and by nobody but the gate.
+
 use super::Storage;
 use humanity_core::build_permission::HomeGuests;
 use rusqlite::{params, OptionalExtension};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 /// The one reading of a row: with the plot its person really holds.
 const HELD: &str = "FROM game_home_guests g JOIN game_plots p ON p.world_id = g.world_id AND p.plot_id = g.plot_id AND p.owner_did = g.owner_did";
 /// The same from the plot's side: a home with no row is there too. Whether it is open to everybody is [`TO_ALL`].
 const HOME: &str = "FROM game_plots p LEFT JOIN game_home_guests g ON g.world_id = p.world_id AND g.plot_id = p.plot_id AND g.owner_did = p.owner_did";
 const TO_ALL: &str = "COALESCE(g.who, '') = 'everybody'";
+/// A house with the plot its person really holds.
+const STANDS: &str = "FROM game_houses h JOIN game_plots p ON p.world_id = h.world_id AND p.plot_id = h.plot_id AND p.owner_did = h.owner_did WHERE p.world_id = ?1";
 const FORGET_COPY: &str = "DELETE FROM game_home_copies WHERE world_id = ?1 AND owner_did = ?2";
 
 impl Storage {
@@ -64,6 +70,29 @@ impl Storage {
             let rows = stmt.query_map(params![world, HomeGuests::Everybody.as_str()], |r| r.get(0))?;
             rows.collect()
         })
+    }
+
+    /// `boxes` are where the house of `owner` stands on `plot` of `world`, in place of what was said before. False, and nothing is kept, when
+    /// that plot is not theirs.
+    pub fn keep_house(&self, world: &str, owner: &str, plot: &str, boxes: &str) -> Result<bool, rusqlite::Error> {
+        self.with_conn(|conn| {
+            let sql = "INSERT OR REPLACE INTO game_houses (world_id, owner_did, plot_id, boxes) SELECT world_id, owner_did, plot_id, ?4 FROM game_plots WHERE world_id = ?1 AND owner_did = ?2 AND plot_id = ?3";
+            Ok(conn.execute(sql, params![world, owner, plot, boxes])? > 0)
+        })
+    }
+
+    /// The plots of `world` whose people's apps said where the house stands, and whose each is.
+    pub fn houses(&self, world: &str) -> Result<HashMap<String, String>, rusqlite::Error> {
+        self.look_up(|conn| {
+            let mut stmt = conn.prepare(&format!("SELECT p.plot_id, p.owner_did {STANDS}"))?;
+            let rows = stmt.query_map(params![world], |r| Ok((r.get(0)?, r.get(1)?)))?;
+            rows.collect()
+        })
+    }
+
+    /// Where the house of `owner` stands on their plot, as their app said it.
+    pub fn house_of(&self, world: &str, owner: &str) -> Result<Option<String>, rusqlite::Error> {
+        self.with_conn(|conn| conn.query_row(&format!("SELECT h.boxes {STANDS} AND p.owner_did = ?2"), params![world, owner], |r| r.get(0)).optional())
     }
 
     /// Keep `copy` of the home `owner` holds on `world` in place of the one before. False, and nothing is kept, when they

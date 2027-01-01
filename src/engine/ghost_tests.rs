@@ -119,7 +119,24 @@ fn from_outside_it_is_whole() {
 }
 
 fn told(marks: &[(&str, f32)], t: f32) -> Told {
-    Told { from_camera: Vec3::ZERO, ahead: Vec3::NEG_Z, up: Vec3::Y, way: Vec3::NEG_X, pace: 0.5, marks: marks.iter().map(|(m, s)| ((*m).to_string(), *s)).collect(), t, glass_m: None, sleeper: None, color: None, there: 1.0, thread: Vec::new() }
+    Told { from_camera: Vec3::ZERO, ahead: Vec3::NEG_Z, up: Vec3::Y, stands: Vec3::Y, way: Vec3::NEG_X, pace: 0.5, marks: marks.iter().map(|(m, s)| ((*m).to_string(), *s)).collect(), t, glass_m: None, sleeper: None, color: None, there: 1.0, thread: Vec::new() }
+}
+
+/// Hanging still it stands with its head where up is for it, and looks where it looks, however the picture lies; at full pace its head
+/// goes first. In a flight up was the turning ring's floor, and the ghost hung head down before the ship (film 5, 2027-01-01).
+#[test]
+fn hanging_still_it_stands_upright_in_any_picture() {
+    let seen = |pace: f32| Told { from_camera: Vec3::Z * 9.0, pace, ..told(&[], 0.0) };
+    let (still, flies) = (turn(&seen(0.0), def()), turn(&seen(1.0), def()));
+    assert!((still * Vec3::Y).dot(Vec3::Y) > 0.999 && (flies * Vec3::Y).dot(Vec3::NEG_X) > 0.999);
+    for lies in [Quat::from_rotation_z(2.6), Quat::from_rotation_x(-1.9), Quat::from_euler(glam::EulerRot::YXZ, 1.0, 2.0, 3.0), Quat::from_rotation_x(std::f32::consts::PI)] {
+        for (pace, want) in [(0.0, still), (1.0, flies)] {
+            let t = seen(pace);
+            let t = Told { ahead: lies * t.ahead, up: lies * t.up, stands: lies * t.stands, way: lies * t.way, ..t };
+            let got = turn(&t, def());
+            assert!(got.dot(lies * want).abs() > 0.9999, "pace {pace}: {got:?}, not {:?}", lies * want);
+        }
+    }
 }
 
 /// A body made of two rows of points where the arms are, for the sparks to come off.

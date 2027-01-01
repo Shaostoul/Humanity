@@ -125,6 +125,9 @@ pub mod links;
 // folder. lib.rs `init_logging` writes them; "Send my log" (gui/pages/send_log.rs) reads them.
 #[cfg(feature = "native")]
 pub(crate) mod log_files;
+// Why the game stopped unexpectedly, read from its log (2026-12-31): the crash window's words and its report.
+#[cfg(feature = "native")]
+pub mod crash;
 
 // The folder the app works in, whoever started it (BUG-725). A phone's entry point (android.rs) does this itself.
 #[cfg(all(feature = "native", not(target_os = "android")))]
@@ -1033,17 +1036,7 @@ mod native_app {
             crate::engine::world_line::note_input(state, &event); // the person is there
             crate::renderer::scene_target::hdr_display::note_event(&event); // perhaps on another display now
             match event {
-                WindowEvent::Focused(focused) => {
-                    // Drives the foreground/background FPS cap (v0.1016).
-                    state.window_focused = focused;
-                    if !focused {
-                        state.giving.lose_key();
-                    }
-                    // NOTE (v0.1072): this arm no longer clears background_no_cursor. Windows delivers Focused(true)
-                    // during creation with no user action, which disarmed the background guard before the boot frame
-                    // and let apply_window_mode's maximize steal focus anyway. The deliberate click-in path lives in
-                    // MouseInput now: the launch flag still only means "don't steal focus", never "stay half-dead".
-                }
+                WindowEvent::Focused(focused) => crate::engine::event_loop::focused(state, focused),
                 WindowEvent::CloseRequested => {
                     // Closing the window quits the game (base service piece 1e): HumanityOS itself
                     // stays beside the clock only as the base service, when the person chose that.
@@ -1146,7 +1139,7 @@ mod native_app {
                     }
                     // A lost GPU (out of video memory, a driver reset: renderer/surface.rs).
                     if let Some(why) = crate::renderer::surface::gpu_lost() {
-                        log::error!("The GPU was lost ({why}): saving and closing");
+                        log::error!("The GPU was lost ({why}): saving and closing {}", if state.window_focused { crate::crash::IN_FRONT } else { "" });
                         crate::engine::quit::save_before_exit(state);
                         event_loop.exit();
                     }

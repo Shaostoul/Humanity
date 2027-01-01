@@ -21,7 +21,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import scratch from './lib/scratch.js';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -56,7 +56,7 @@ function main() {
     console.log(JSON.stringify(pins));
     return 0;
   }
-  const work = mkdtempSync(join(tmpdir(), 'vendored-audit-'));
+  const work = mkdtempSync(join(scratch.dir(), 'vendored-audit-'));
   try {
     writeFileSync(join(work, 'package.json'), JSON.stringify({ name: 'vendored-audit', private: true, dependencies: pins }, null, 2));
     const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';

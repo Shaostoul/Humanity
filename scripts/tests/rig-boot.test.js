@@ -28,7 +28,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const PLAT = require("../lib/platform.js");
 const crypto = require("node:crypto");
@@ -37,7 +36,7 @@ const { spawnSync } = require("node:child_process");
 const REPO = path.resolve(__dirname, "..", "..");
 const L = require("../lib/src-fingerprint.js");
 
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "hos-rig-boot-test-"));
+const tmpRoot = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-rig-boot-test-"));
 process.on("exit", () => fs.rmSync(tmpRoot, { recursive: true, force: true }));
 let n = 0;
 const sha256 = (b) => crypto.createHash("sha256").update(b).digest("hex");
@@ -79,6 +78,7 @@ const BOOTS_THE_GAME = [
   "scripts/probe-sweep.js",
   "scripts/photograph-home.js",
   "scripts/make-clips.js",
+  "scripts/films.js",
   "scripts/boot-timing.js",
   "scripts/verify-copresence.js",
   "scripts/verify-newcomers.js",
@@ -258,6 +258,7 @@ function stoppedAt(out, ms, last) {
 const RIG_EXES = {
   "scripts/photograph-home.js": ".probe-rig/home-photos/HumanityOS.exe",
   "scripts/make-clips.js": ".probe-rig/clips/HumanityOS.exe",
+  "scripts/films.js": ".probe-rig/films/HumanityOS.exe",
   "scripts/verify-copresence.js": ".probe-rig/copresence/HumanityOS.exe",
   "scripts/verify-newcomers.js": ".probe-rig/newcomers/HumanityOS.exe",
   "scripts/verify-live-screen.js": ".probe-rig/live-screen/HumanityOS.exe",
@@ -288,7 +289,7 @@ test("every rig refuses an unchecked exe on the freshness gate, before it copies
     // boot-timing takes --rig: a folder that must not even be created.
     { f: "scripts/boot-timing.js", rigExe: path.join(tmpRoot, "boot-rig", PLAT.EXE_NAME), args: ["--exe", exe, "--rig", path.join(tmpRoot, "boot-rig"), "--runs", "1"] },
     // verify-start-folder's rig stands outside any source tree.
-    { f: "scripts/verify-start-folder.js", rigExe: path.join(process.env.LOCALAPPDATA || os.tmpdir(), "HumanityOS-start-folder-rig", "portable", PLAT.EXE_NAME), args: ["--exe", exe] },
+    { f: "scripts/verify-start-folder.js", rigExe: path.join(process.env.LOCALAPPDATA || require("../lib/scratch.js").dir(), "HumanityOS-start-folder-rig", "portable", PLAT.EXE_NAME), args: ["--exe", exe] },
   ];
   assert.deepStrictEqual(
     [...runs.map((r) => r.f), "scripts/probe-sweep.js"].sort(),

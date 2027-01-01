@@ -36,7 +36,8 @@ test("a place and a time are said as the desktop app says them", () => {
   assert.equal(L.read({ place: 2, of: 3, minutes: null, why: 'address' }).address, true);
   assert.deepEqual(L.read({ turn: true, seconds: 120 }), { kind: 'turn', seconds: 120, again: 11 });
   assert.deepEqual(L.read({ closed: true, until: '2027-01-01' }), { kind: 'closed', until: '2027-01-01' });
-  assert.deepEqual(L.read({ verified_only: true, owner: 'Olive', message: '...' }), { kind: 'verified', owner: 'Olive' });
+  assert.deepEqual(L.read({ verified_only: true, owner: 'Olive', asked: false, days: 30, message: '...' }), { kind: 'verified', owner: 'Olive', asked: false, days: 30 });
+  assert.deepEqual(L.read({ let_in: true }), { kind: 'let_in' });
   assert.equal(L.read({ something: 'new' }), null);
 });
 
@@ -60,9 +61,10 @@ const skip = Browser ? false : 'no Chromium on this machine';
 let server = null, browser = null;
 test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
 
-test('a place is taken, moves, and becomes a turn; a missed turn and leaving are said', { skip }, async () => {
-  server = await PW.serve();
-  browser = await PW.openBrowser();
+/** The Avatar page in a tab of its own, with what its card says and a way to press what is on it. */
+async function avatarPage() {
+  if (!server) server = await PW.serve();
+  if (!browser) browser = await PW.openBrowser();
   const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
   await browser.cdp('Page.enable', {}, sessionId);
@@ -84,7 +86,11 @@ test('a place is taken, moves, and becomes a turn; a missed turn and leaving are
     window.signed = s;
     [...document.querySelectorAll('#world-line button')].find((b) => b.textContent === w).click();
   }, [words, answers, signed !== false]);
+  return { run, card, until, press };
+}
 
+test('a place is taken, moves, and becomes a turn; a missed turn and leaving are said', { skip }, async () => {
+  const { run, card, until, press } = await avatarPage();
   await until(EN.stand);
   await press(EN.stand, [], false);
   await until(EN.web_no_account);
@@ -109,8 +115,34 @@ test('a place is taken, moves, and becomes a turn; a missed turn and leaving are
   // The month's traffic is nearly used up (src/relay/traffic.rs): nobody new, and until when.
   await press(EN.stand, [[200, { closed: true, until: '2027-01-01', message: '...' }]]);
   await until(fill(EN.out_closed, { date: '1 January 2027' }));
-  // For verified people only: whom to write to, by the name the server gives, and a way to the chat.
-  await press(EN.stand, [[200, { verified_only: true, owner: 'Olive', message: '...' }]]);
-  await until(fill(EN.verified_only, { owner: 'Olive' }));
-  await until(EN.open_chat);
+});
+
+// For verified people only: somebody says where they found the server, and reads first who will see that and for how long. What they wrote
+// is what is signed, and stays when the server does not take it.
+test('whoever is not verified asks to be let in', { skip }, async () => {
+  const { run, until, press } = await avatarPage();
+  const locked = { verified_only: true, owner: 'Olive', asked: false, days: 30, message: '...' };
+  const write = (words) => run((w) => {
+    const f = document.querySelector('#world-line input');
+    f.value = w;
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+  }, words);
+  const send = () => run((w) => [...document.querySelectorAll('#world-line button')].find((b) => b.textContent === w).disabled, EN.ask);
+
+  await until(EN.stand);
+  await press(EN.stand, [[200, locked]]);
+  const card = await until(fill(EN.ask_who, { owner: 'Olive', days: 30 }));
+  assert.ok(card.includes(EN.verified_only) && card.includes(EN.ask_found), card);
+  assert.equal(await send(), true, 'nothing written, nothing to send');
+  await write('  Reddit, r/Futurology ');
+  assert.equal(await send(), false);
+  await press(EN.ask, [[409, {}]]);
+  await until(EN.ask_name_first);
+  assert.equal(await run(() => document.querySelector('#world-line input').value), '  Reddit, r/Futurology ', 'what they wrote is gone');
+  await press(EN.ask, [[200, { ...locked, asked: true }]]);
+  const after = await until(EN.asked);
+  assert.ok(!after.includes(EN.ask_found), after);
+  assert.equal(await run(() => window.asked.at(-1)), 'POST /api/world-line/ask-in s world_line_ask_in\nReddit, r/Futurology');
+  await press(EN.try_again, [[200, { place: 1, of: 1, again_s: 60, minutes: null, why: 'full', ticket: 'ab'.repeat(16) }]]);
+  await until('You are number 1 of 1 in line');
 });

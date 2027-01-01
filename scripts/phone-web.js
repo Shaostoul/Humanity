@@ -37,7 +37,6 @@
  */
 'use strict';
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const { spawn } = require('node:child_process');
@@ -335,7 +334,7 @@ function parseArgs(argv) {
 async function openBrowser() {
   const exe = findBrowser();
   if (!exe) return null;
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), `hum_phone_web_${process.pid}_`));
+  const profile = fs.mkdtempSync(path.join(require('./lib/scratch.js').dir(), `hum_phone_web_${process.pid}_`));
   // The operator keeps a share of his PC (CLAUDE.md): a test and the browser it starts run below normal
   // priority, as builds and rigs do. On Windows a child of a below-normal process starts below normal too,
   // so this one is lowered first. 2026-12-23: 214 browser processes at normal priority starved a game.

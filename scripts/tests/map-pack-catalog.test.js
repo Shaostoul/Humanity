@@ -15,7 +15,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -30,7 +29,7 @@ test('the committed catalog matches the committed map packs', () => {
 
 test('a pack whose bytes changed, or a pack added, makes the catalog stale (the check can fail)', () => {
   // A root that is not a git work tree: release-files.js walks it whole.
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-map-catalog-'));
+  const root = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-map-catalog-'));
   try {
     fs.mkdirSync(path.join(root, 'data', 'maps', 'packs'), { recursive: true });
     fs.writeFileSync(path.join(root, 'data', 'maps', 'packs', 'f01-000000.hmpack'), 'the first pack');

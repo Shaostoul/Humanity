@@ -26,7 +26,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
@@ -51,7 +50,7 @@ test('the pages load versioned scripts at all, and the table holds them', () => 
 
 test('the recorder refuses to give a recorded version other bytes', () => {
   // A copy of one page and one script in a scratch folder, with a table of its own.
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-script-versions-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-script-versions-'));
   try {
     fs.mkdirSync(path.join(dir, 'web', 'chat'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'web', 'index.html'), '<script src="/chat/x.js?v=1"></script>');
@@ -82,7 +81,7 @@ test('the recorder refuses to give a recorded version other bytes', () => {
 // evidence (2026-11-21, `newVersionProblem` made to answer '' always): "a lower number is refused"
 // failed, left 0.
 test('the recorder refuses a reused or lower version number', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-script-versions-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-script-versions-'));
   try {
     fs.mkdirSync(path.join(dir, 'web', 'chat'), { recursive: true });
     const page = (v) => fs.writeFileSync(path.join(dir, 'web', 'index.html'), '<script src="/chat/x.js?v=' + v + '"></script>');
@@ -128,7 +127,7 @@ test('the recorder refuses a reused or lower version number', () => {
 // bytes (chat/index.html)" and "pages/settings-app.js changed but ?v=20261122 already meant other
 // bytes (pages/settings.html)".
 test('a release bump leaves every versioned script recorded with exactly its bytes', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-bump-versions-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-bump-versions-'));
   try {
     const copy = (rel) => {
       fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });

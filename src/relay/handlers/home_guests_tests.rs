@@ -76,11 +76,10 @@ impl Relay {
         world.update_position(player, at, [0.0, 0.0, 0.0, 1.0]);
     }
 
-    /// `player` stands in the garden of the home on `plot`.
+    /// `player` stands in the house on `plot`.
     async fn stands_in(&self, player: u64, plot: &str) {
         let mut world = self.state.game_world.write().await;
-        let p = world.ship_plots.plot(plot).expect("a home of the ship");
-        let at = Vec3::from(p.origin) + Vec3::new(p.size.0 * 0.5, 1.7, p.size.2 * 0.5);
+        let at = world.spots(plot).room;
         world.update_position(player, at.to_array(), [0.0, 0.0, 0.0, 1.0]);
     }
 
@@ -159,13 +158,11 @@ impl Relay {
         told
     }
 
-    /// Whether the gate of home `plot` is shut to `player`, who comes from outside, or who is `inside` it, `later`
+    /// Whether the house on `plot` is shut to `player`, who comes from outside, or who is `inside` it, `later`
     /// seconds from now.
     async fn shut(&self, player: u64, plot: &str, inside: bool, later: f64) -> bool {
         let world = self.state.game_world.read().await;
-        let p = world.ship_plots.plot(plot).expect("a home of the ship");
-        let garden = Vec3::from(p.origin) + Vec3::new(p.size.0 * 0.5, 1.7, p.size.2 * 0.5);
-        world.shut_home(player, garden, inside, relay_now_s() + later).is_some()
+        world.shut_home(player, world.spots(plot).room, inside, relay_now_s() + later).is_some()
     }
 }
 
@@ -393,16 +390,15 @@ fn an_hour_after_a_knock_is_an_hour() {
     db.claim_plot(&ship, &plot_owner_id("a11ce0"), &[ANNS], &[ANNS]).expect("the database answers");
     let at = world.default_spawn_position();
     let bo = world.spawn_player("b0b0b0", at);
-    let p = world.ship_plots.plot(ANNS).expect("a home of the ship");
-    let garden = Vec3::from(p.origin) + Vec3::new(p.size.0 * 0.5, 1.7, p.size.2 * 0.5);
+    let room = world.spots(ANNS).room;
 
     let now = relay_now_s();
     assert!(world.home_doors.change().knock(bo, ANNS, now - LET_IN_FOR_S - 1.0));
     assert!(!world.home_doors.change().knock(bo, NEXT, now - LET_IN_FOR_S), "at whichever door");
     assert!(world.home_doors.change().opens_after_knock(bo, ANNS, "a11ce0", now - LET_IN_FOR_S));
-    world.ground().reread_let_in(bo, garden.to_array(), &db);
-    assert_eq!(world.shut_home(bo, garden, true, now), None, "a minute to go");
-    assert!(world.shut_home(bo, garden, false, now).is_some(), "and not to come back in");
+    world.ground().reread_let_in(bo, room.to_array(), &db);
+    assert_eq!(world.shut_home(bo, room, true, now), None, "a minute to go");
+    assert!(world.shut_home(bo, room, false, now).is_some(), "and not to come back in");
     assert!(world.home_doors.change().knock(bo, ANNS, now - LET_IN_FOR_S + KNOCK_AGAIN_S), "he may knock again");
     assert!(!world.home_doors.change().opens_after_knock(bo, ANNS, "a11ce0", now), "which she has to hear in time");
 }

@@ -19,7 +19,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
@@ -46,7 +45,7 @@ function fixture() {
     return null;
   })();
   if (!lic) return null;
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-simready-pack-'));
+  const tmp = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-simready-pack-'));
   const folder = 'appliance_fixture';
   const src = path.join(tmp, 'src');
   const build = path.join(tmp, 'build');

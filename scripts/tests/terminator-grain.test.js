@@ -29,7 +29,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const sharp = require("sharp");
@@ -132,7 +131,7 @@ async function png(L, file) {
 
 let dir, files;
 test.before(async () => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "grain-test-"));
+  dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "grain-test-"));
   const clean = scene();
   const base = noisy(clean, 11);
   files = {

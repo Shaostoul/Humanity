@@ -6,6 +6,9 @@ Date: 2026-10-12. Read against main at 401d21114 (v0.1487.1). Sources: docs/desi
 gives the first unless "Walk in and build" is picked: docs/design/who-may-come-in.md, rung 1. The words quoted below
 are those of 2026-10-12; the ones in force are `household.*` in data/i18n/en.json.
 
+**Since 2026-12-31 every garden is open to walk through**, and a permit opens the doors of the house alone: who-may-come-in.md, section 2. The two tests
+named below whose subject that was are `a_neighbours_garden_is_walked_into_from_its_street` and `a_house_stays_open_until_you_step_out_of_it` now.
+
 ## 0. In short
 
 - **Increment 5 is built and released (v0.1464.0).** The relay already checks household permits on `game_build` / `game_unbuild` (src/relay/handlers/shared_build.rs:396-409). The game neither mints nor sends one: both its requests go out with `permit: None` (src/engine/shared_build.rs:1061, :1084).

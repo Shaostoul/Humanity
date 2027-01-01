@@ -5083,6 +5083,19 @@ mod tests {
         game_messages_for(sock, ms).await.into_iter().filter(|g| SHARED_BUILD_TYPES.iter().any(|t| g["type"] == *t)).collect()
     }
 
+    /// The same, a second at a time until `enough` of it came, ten at most: on a busy computer a message takes longer than a second
+    /// (seen on GitHub 2026-12-26 and 2026-12-28, and right alone each time). What else comes in that second is in it too.
+    async fn shared_build_messages_until(sock: &mut TestSocket, enough: impl Fn(&[Value]) -> bool) -> Vec<Value> {
+        let mut news = shared_build_messages_for(sock, 1000).await;
+        for _ in 0..9 {
+            if enough(&news) {
+                break;
+            }
+            news.extend(shared_build_messages_for(sock, 1000).await);
+        }
+        news
+    }
+
     /// Keep `n` foundations in `frame` straight in the relay's world (rows and all), built by
     /// `owner`, as if built: for a frame nobody in the test holds, or a list too long to build by
     /// hand. Their numbers.
@@ -5338,10 +5351,10 @@ mod tests {
         serde_json::json!({ "type": "game_permit_check", "req_id": req_id, "permit": p })
     }
 
-    /// THE SERVER ITSELF KEEPS A HOME SHUT, on a real relay: Bo's game sends steps into Ann's garden, as one
-    /// that ignores every wall would. Without a permit he is put back on the street and told why, and Ann never
-    /// sees him in her garden; once the relay has checked her permit for him, only to come in, the same step
-    /// is taken and she does.
+    /// THE SERVER ITSELF KEEPS A HOUSE SHUT, on a real relay: Bo walks into Ann's garden, which is everybody's to walk through, and she
+    /// sees him there. Then his game sends a step into her house, as one that ignores every wall would. Without a permit he is put back
+    /// before it and told why, and Ann never sees him in her house; once the relay has checked her permit for him, only to come in, the
+    /// same step is taken and she does.
     #[tokio::test]
     async fn nobody_steps_into_a_home_they_were_not_let_into() {
         let path = plots_db("home_doors");
@@ -5350,19 +5363,23 @@ mod tests {
         let (mut ann, ann_key, ann_plot) = joiner(&state, port, 96, "DoorAnn").await;
         let (mut bo, bo_key, _) = joiner(&state, port, 97, "DoorBo").await;
         assert_eq!(ann_plot.as_deref(), Some("r0-33-0"));
-        let (gate, garden) = {
+        let (gate, garden, at) = {
             let w = state.game_world.read().await;
-            let p = w.ship_plots.plot("r0-33-0").cloned().expect("Ann's plot");
-            let mid = glam::Vec3::from(p.origin) + glam::Vec3::new(p.size.0 * 0.5, 1.7, p.size.2 * 0.5);
-            let gate = glam::Vec3::from(w.ground().outside_of("r0-33-0", mid));
-            (gate.to_array(), (gate + (mid - gate).normalize() * 12.0).to_array())
+            let at = w.spots("r0-33-0");
+            let gate = glam::Vec3::from(w.ground().outside_of("r0-33-0", at.garden));
+            (gate.to_array(), (gate + (at.garden - gate).normalize() * 12.0).to_array(), at)
         };
         stand_at(&state, &bo_key, gate).await;
         step_applied(&mut bo, garden, 0).await;
+        next_move(&mut ann, garden).await.expect("Ann sees him walk through her garden");
+
+        let (before, room) = (at.before.to_array(), at.behind.to_array());
+        stand_at(&state, &bo_key, before).await;
+        step_applied(&mut bo, room, 0).await;
         let c = next_game_of(&mut bo, &["game_position_correction"]).await.expect("Bo is put back");
-        assert_eq!((c["reason"].as_str(), c["position"].clone()), (Some("not_let_in"), serde_json::json!(gate)), "{c}");
-        let seen: Vec<Value> = game_messages_for(&mut ann, 400).await.into_iter().flat_map(|g| moves_in(&g, garden)).filter(|m| dist_v(&m["position"], garden) < 1.0).collect();
-        assert!(seen.is_empty(), "Ann saw somebody in her garden: {seen:?}");
+        assert_eq!((c["reason"].as_str(), c["position"].clone()), (Some("not_let_in"), serde_json::json!(before)), "{c}");
+        let seen: Vec<Value> = game_messages_for(&mut ann, 400).await.into_iter().flat_map(|g| moves_in(&g, room)).filter(|m| dist_v(&m["position"], room) < 1.0).collect();
+        assert!(seen.is_empty(), "Ann saw somebody in her house: {seen:?}");
 
         let here = crate::relay::audience::test_pass_audience(&state);
         let now = unix_now();
@@ -5373,9 +5390,9 @@ mod tests {
         later(&clock);
         send_json(&mut bo, permit_check_msg(1, &permit)).await;
         assert_eq!(permit_status_of(&mut bo, 1).await["ok"], true, "Ann's permit works");
-        step_applied(&mut bo, garden, 1).await;
-        next_move(&mut ann, garden).await.expect("Ann sees her guest come in");
-        assert!(dist(relay_position(&state, &bo_key).await, garden) < 1e-3, "the relay holds him in her garden");
+        step_applied(&mut bo, room, 1).await;
+        next_move(&mut ann, room).await.expect("Ann sees her guest come in");
+        assert!(dist(relay_position(&state, &bo_key).await, room) < 1e-3, "the relay holds him in her house");
 
         ann.close(None).await.ok();
         bo.close(None).await.ok();
@@ -5748,7 +5765,7 @@ mod tests {
         let on_p12 = keep_pieces(&state, "plot:r0-18-0", 1, "did:hum:TheHolderOfP12").await[0];
         let (mut j, j_key, plot) = joiner(&state, port, 58, "ViewJoiner").await;
         assert_eq!(plot.as_deref(), Some("r0-33-0"));
-        let lists = shared_build_messages_for(&mut j, 800).await;
+        let lists = shared_build_messages_until(&mut j, |n| !n.is_empty()).await;
         let in_view = frames_within(where_stands(&state, &j_key).await, 250.0);
         for must in ["plot:r0-33-0", "plot:r0-30-0", "plot:r0-38-0", "zone:commons"] {
             assert!(in_view.contains(must), "{must} is within 250 m of r0-33-0's door: {in_view:?}");
@@ -5767,14 +5784,7 @@ mod tests {
         // where it last was, shared_build.rs `LOOK_AGAIN_M`: she stands far from there).
         stand_at(&state, &j_key, [there[0] - 2.2, 1.7, -0.5]).await;
         step_applied(&mut j, there, 0).await;
-        // (On a busy computer the list can take longer than a second: seen 2026-12-28 on GitHub, and it passed alone.)
-        let mut news = shared_build_messages_for(&mut j, 1000).await;
-        for _ in 0..9 {
-            if news.len() > 1 && news.iter().any(|g| g["frame"] == "plot:r0-18-0") {
-                break;
-            }
-            news.extend(shared_build_messages_for(&mut j, 1000).await);
-        }
+        let news = shared_build_messages_until(&mut j, |n| n.len() > 1 && n.iter().any(|g| g["frame"] == "plot:r0-18-0")).await;
         let p12 = news.iter().find(|g| g["frame"] == "plot:r0-18-0").expect("r0-18-0 came into view");
         assert_eq!(ids_of(p12["pieces"].as_array().unwrap()), vec![on_p12], "with its piece");
         let still = frames_within(there, 300.0);
@@ -5786,7 +5796,7 @@ mod tests {
         // Back to 311 m from r0-18-0's floor: out of view past 300 m, or up to ten metres later (`LOOK_AGAIN_M`).
         stand_at(&state, &j_key, [p12_x - 309.0, 1.7, -0.5]).await;
         step_applied(&mut j, [p12_x - 311.0, 1.7, -0.5], 0).await;
-        let news = shared_build_messages_for(&mut j, 1000).await;
+        let news = shared_build_messages_until(&mut j, |n| !n.is_empty()).await;
         assert_eq!((frames_gone(&news), news.len()), (["plot:r0-18-0".to_string()].into(), 1), "r0-18-0 left the view by 311 m, and that is all they are told: {news:?}");
 
         j.close(None).await.ok();

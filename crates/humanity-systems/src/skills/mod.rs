@@ -602,6 +602,7 @@ impl System for SkillSystem {
                             stage_index,
                             now: ctx.now,
                             day_s: ctx.day_s,
+                            speed: ctx.speed,
                             full_override: reg.practices.get(task.as_str()).and_then(|p| p.full_attempts),
                         };
                         Some(skills.memory.weigh(&ctx.rules, &attempt, &ctx.helpers, &reg.stage_ids))

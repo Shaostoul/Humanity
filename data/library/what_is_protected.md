@@ -113,7 +113,8 @@ the truth is uncomfortable, it says so.
   started the group, erases their account there.
 - **A bug report is seen.** Anyone can read what a bug report says. Who sent
   it, and the page and the browser it came from, only the server's admins and
-  moderators can see.
+  moderators can see. A report about the game stopping carries no name at all,
+  and the app shows you all of its text before you send it.
 
 ## Your recovery phrase is your account
 

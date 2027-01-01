@@ -96,6 +96,7 @@ function runLint(exe) {
 }
 
 async function main() {
+  require("./lib/scratch.js").strict("run-lints");
   const t0 = Date.now();
   const missing = names.filter((n) => !fs.existsSync(path.join(ROOT, "tests", `${n}.rs`)));
   if (missing.length) {

@@ -15,7 +15,7 @@ const LOCK = require("../lib/boot-lock.js");
 const RUN = path.join(__dirname, "..", "rig-tests.js");
 
 test("a second whole batch waits for the first, and runs below normal priority", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hum_rig_turn_"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_rig_turn_"));
   const lock = path.join(dir, "turn.lock");
   assert.ok(LOCK.tryAcquire(lock, { rig: "the first batch" }).ok);
   // A name no test has, so once it has its turn it runs the files and no test in them.

@@ -40,6 +40,8 @@ pub mod world_lock;
 pub mod world_room;
 /// Numbers an owner sets in a data file and in Server Settings.
 pub mod owner_rules;
+/// Asking to be let into a shared world for verified people only.
+pub mod world_asks;
 pub mod world_line_api;
 /// The onion door: Tor's onion service on a listener of its own, each circuit counted as its own
 /// address from the PROXY line Tor writes (2026-11-29, docs/admin/tor-onion-service.md).
@@ -141,6 +143,7 @@ pub mod push_routes;
 /// `hum/request/v2\n{audience}\n{purpose}\n{timestamp}` for THIS relay (never a chat message's
 /// shape, never another server's), and used once.
 pub mod signed_request;
+pub mod still_there;
 /// The addresses this relay answers to, which every signature made for it names (2026-11-21).
 pub mod audience;
 /// Signed requests already accepted: bounded, fixed-size entries, oldest forgotten first.
@@ -1590,6 +1593,7 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/members/{key}", get(api::get_member_by_key))
         .route("/api/server-info", get(api::get_server_info))
         .route("/api/world-line", get(world_line_api::ask_again).post(world_line_api::stand).delete(world_line_api::leave))
+        .route("/api/world-line/ask-in", post(world_asks::ask_in))
         .route("/api/ship/homes", get(handlers::home_plots::get_ship_homes))
         // Who runs this server and how long it keeps things, for the privacy page (2026-11-30).
         .route("/api/server-operator", get(server_operator::get_server_operator))

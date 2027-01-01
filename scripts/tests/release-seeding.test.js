@@ -101,7 +101,7 @@ elif cmd == "transmission-show":
 const scratch = [];
 test.after(() => { for (const d of scratch) fs.rmSync(d, { recursive: true, force: true }); });
 function world(rules) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hos-seed-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-seed-"));
   scratch.push(dir);
   const w = {
     dir,

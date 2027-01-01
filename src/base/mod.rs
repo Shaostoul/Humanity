@@ -78,6 +78,8 @@
 //! open). Where no icon shows, the base service says so in its log and ends with the game. When the
 //! version came with an update and has never once ended well, two crashes in a row also bring Go back to the
 //! version before (crates/humanity-first, way_back.rs), which asks first, in a program run of its own.
+//! And a window says why it stopped (2026-12-31, docs/design/crash-window.md; gui/pages/crash.rs), unless another
+//! program ended it or the computer was shutting down.
 //!
 //! EVERY GAME HAS ONE (piece 1f step 1, 2026-12-16). A game started by `--play` (a rig, `just
 //! launch-bg`, the dev tools, a shell) that finds no base service at its folder's address starts one
@@ -314,6 +316,7 @@ pub fn run_background(for_game: bool, person: bool) -> i32 {
         quitting: false,
         crashes: 0,
         crash_log: None,
+        stopped: None,
         can_go_back: false,
     };
     if let Err(e) = event_loop.run_app(&mut app) {
@@ -554,6 +557,8 @@ struct BaseApp {
     crashes: u8,
     /// The log that says why the last crash happened.
     crash_log: Option<std::path::PathBuf>,
+    /// Why it stopped, where its end was nobody's doing.
+    stopped: Option<crate::crash::Crash>,
     /// Going back to the version before this one can be offered (crates/humanity-first, way_back.rs), as it was when
     /// the game last stopped unexpectedly.
     can_go_back: bool,
@@ -589,6 +594,7 @@ impl BaseApp {
                 return FromBase::Refused { why: format!("the game could not start: {e}") };
             }
         };
+        self.windows.retain(|w| w.page != tool_window::CRASH_PAGE); // started again, from it or from the tray
         let pid = child.id();
         let (tx, rx) = mpsc::channel();
         if let Ok(mut slot) = self.shared.lock() {
@@ -666,8 +672,52 @@ impl BaseApp {
                 log::warn!("[Base] the game (process {pid}) stopped unexpectedly, {how} ({} in a row): {} says why", self.crashes, log.display());
                 self.crash_log = Some(log);
                 self.can_go_back = humanity_first::way_back::can_go_back(&humanity_first::Place::here(), VERSION);
+                self.stopped = read_why(code);
+                // In front if the game was; else it waits in the taskbar.
+                let show = match self.tray_show() {
+                    Show::Focus if self.stopped.as_ref().is_some_and(|c| !c.in_front) => Show::Behind,
+                    show => show,
+                };
+                self.say_why(event_loop, show);
             }
         }
+        self.end_if_done(event_loop);
+    }
+
+    /// The window that says why the game stopped; where none can be drawn, the system's own plain one.
+    fn say_why(&mut self, event_loop: &ActiveEventLoop, show: Show) {
+        let Some(crash) = self.stopped.clone() else { return };
+        log::info!("[Base] why the game stopped: {}", crash.why());
+        crate::gui::pages::crash::open(crash.clone(), self.crashes, self.can_go_back);
+        match self.open_window(event_loop, tool_window::CRASH_PAGE, show) {
+            Ok(()) => crate::gui::pages::crash::told(&crate::log_files::log_dir(), &crash),
+            Err(why) => {
+                log::error!("[Base] the crash window could not open: {why}");
+                if self.person {
+                    let title = humanity_core::i18n::t("crash.title");
+                    // On a thread of its own: the box waits for the person, and this base service must not.
+                    std::thread::spawn(move || humanity_first::ask::ask(title, &format!("{}\n\n{}", crash.why(), crash.todo()), None));
+                }
+            }
+        }
+    }
+
+    /// What was pressed in the crash window that only this base service can do.
+    fn after_crash_window(&mut self, event_loop: &ActiveEventLoop) {
+        use crate::gui::pages::crash::Asked;
+        let Some(asked) = crate::gui::pages::crash::asked() else { return };
+        log::info!("[Base] the crash window: {asked:?}");
+        match asked {
+            Asked::GoBack => return go_back(),
+            Asked::StartAgain => {
+                let _ = self.play(self.tray_show());
+            }
+            Asked::StartSimplest => {
+                let _ = self.start_game(self.tray_show(), true);
+            }
+            Asked::Close => {}
+        }
+        self.windows.retain(|w| w.page != tool_window::CRASH_PAGE);
         self.end_if_done(event_loop);
     }
 
@@ -737,6 +787,9 @@ impl BaseApp {
         if let Some(keys) = found {
             let id = self.windows[i].id();
             self.hold(keys, Some(id), "unlocked in a window");
+        }
+        if self.windows[i].page == tool_window::CRASH_PAGE {
+            return self.after_crash_window(event_loop);
         }
         if self.windows[i].finished() {
             let w = self.windows.remove(i);
@@ -890,19 +943,14 @@ impl BaseApp {
             Action::PlaySimplest => {
                 let _ = self.start_game(self.tray_show(), true);
             }
-            Action::GoBack => {
-                // It asks first, and stops this base service on a yes (crates/humanity-first, way_back.rs).
-                let asking = std::env::current_exe().and_then(|exe| std::process::Command::new(exe).arg(humanity_first::way_back::FLAG).spawn());
-                if let Err(why) = asking {
-                    log::error!("[Base] tray: going back to the version before could not be asked: {why}");
-                }
-            }
+            Action::GoBack => go_back(),
             Action::CrashLog => {
                 let log = self.crash_log.clone().unwrap_or_else(|| crate::log_files::log_dir().join(crate::log_files::CRASH));
                 if let Err(why) = crate::config::keybinds_file::open_in_text_editor(&log) {
                     log::error!("[Base] tray: the crash log could not open: {why}");
                 }
             }
+            Action::CrashReport if self.stopped.is_some() => self.say_why(event_loop, self.tray_show()),
             Action::CrashReport => match self.open_window(event_loop, tool_window::BUGS_PAGE, self.tray_show()) {
                 Ok(()) => {
                     if let Some(w) = self.windows.iter().find(|w| w.page == tool_window::BUGS_PAGE) {
@@ -1066,6 +1114,22 @@ pub fn spawn_game(show: Show, priority: Option<u32>, simplest: bool) -> std::io:
     #[cfg(not(windows))]
     let _ = priority;
     cmd.spawn()
+}
+
+/// Ask about going back to the version before: it asks first, and stops this base service on a yes (crates/humanity-first, way_back.rs).
+fn go_back() {
+    let asking = std::env::current_exe().and_then(|exe| std::process::Command::new(exe).arg(humanity_first::way_back::FLAG).spawn());
+    if let Err(why) = asking {
+        log::error!("[Base] going back to the version before could not be asked: {why}");
+    }
+}
+
+/// Why the game that just ended with `code` stopped (src/crash.rs), from its log; None when its end was somebody's doing.
+fn read_why(code: Option<i32>) -> Option<crate::crash::Crash> {
+    let log = std::fs::read(crate::log_files::log_dir().join(crate::log_files::RUN)).unwrap_or_default();
+    let reasons = crate::crash::Reasons::read(&humanity_core::storage::data_dir()).map_err(|e| log::error!("[Base] data/crash_reasons.ron: {e}")).ok()?;
+    let mine = [crate::config::AppConfig::load().user_name];
+    crate::crash::Crash::of(&String::from_utf8_lossy(&log), crate::crash::End::Code(code), &reasons, &mine)
 }
 
 /// The log that says why a game that started at `started` stopped: game-crash.log when this run added
