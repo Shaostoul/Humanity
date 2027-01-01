@@ -86,6 +86,7 @@ pub mod cover_tile;
 pub mod coin_facts;
 // A library shelf (2026-10-19): the toolbar, the Grid and its tiles, the List, and the details panel
 // the Apps page's parts share.
+pub mod look_field;
 pub mod setting_preview;
 pub mod shelf;
 // One long list under headings that never leave it, like a table of contents (2026-12-24): the Apps page,

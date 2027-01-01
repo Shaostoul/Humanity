@@ -74,7 +74,7 @@ pub fn counted(ctx: &Context, theme: &Theme, id_salt: impl egui::AsIdSalt, to: f
 const STARS: u32 = 46;
 
 /// A number from 0 to 1 for a star, always the same one for the same star.
-fn of_star(k: u32, what: u32) -> f32 {
+pub(super) fn of_star(k: u32, what: u32) -> f32 {
     let mut h = k.wrapping_mul(0x9E37_79B9) ^ what.wrapping_mul(0x85EB_CA6B).wrapping_add(0x1234_5678);
     h = (h ^ (h >> 15)).wrapping_mul(0x2C1B_3C6D);
     h = (h ^ (h >> 12)).wrapping_mul(0x297A_2D39);

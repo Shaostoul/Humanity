@@ -1183,6 +1183,8 @@ mod native_app {
                     if (delta.0.abs() + delta.1.abs()) > 0.5 && state.probe_hold.is_some() {
                         state.probe_hold = None;
                     }
+                } else {
+                    crate::gui::widgets::look_field::moved(&state.egui_ctx, delta); // Settings > Controls
                 }
             }
         }

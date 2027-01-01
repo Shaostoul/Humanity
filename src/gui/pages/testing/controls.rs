@@ -10,6 +10,7 @@ use crate::gui::widgets::before_after::{self, Side};
 use crate::gui::widgets::dial::{self, Look as DialLook};
 use crate::gui::widgets::hint::with_hint;
 use crate::gui::widgets::lively::Picture;
+use crate::gui::widgets::look_field::{self, Look as LookRound};
 use crate::gui::widgets::marked_slider::{self, Look, Mark};
 use crate::gui::widgets::picture_cards::{self, Card};
 use crate::gui::widgets::setting_preview::{self, Ask};
@@ -188,6 +189,11 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let look = DialLook { range: 0.0..=24.0, step: 0.25, round: true, size: 150.0, say: &clock, name: t("lively.dial_time") };
         with_hint(ui, "lively.dial_hint", |ui| dial::show(ui, theme, "testing_hour", &mut set.hour, &look));
     });
+
+    heading(ui, theme, t("lively.field"), t("lively.field_about"));
+    let s = &state.prefs.settings;
+    let look = LookRound { speed: s.mouse_sensitivity, invert_y: s.invert_y, fov: s.fov, how: t("lively.field_how") };
+    with_hint(ui, "lively.field_hint", |ui| look_field::show(ui, theme, "testing_field", Vec2::new(ui.available_width().min(480.0), 220.0), &look));
 
     heading(ui, theme, t("lively.colors"), t("lively.colors_about"));
     let colors = COLORS.map(|(key, color)| Swatch { color, name: humanity_core::i18n::t_dyn(key) });

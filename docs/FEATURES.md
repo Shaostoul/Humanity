@@ -10064,15 +10064,15 @@ waits for one funnel (docs/design/cheats.md, section 5). The Dev page keeps the 
 ### Lively controls, and a setting shown before it is chosen (2027-01-01)
 
 Controls that show what they bring: two pictures with a line between them, cards to choose by looking, a slider with
-marks, a dial, colors to press, a level that moves with sound, a switch whose light glides, a ring that fills, and small
-touches for any page (light that follows the pointer, a glow when something is done, numbers that count up, a quiet
+marks, a dial, colors to press, a level that moves with sound, a switch whose light glides, a ring that fills, a field to
+try the mouse speed in, and small touches for any page (light that follows the pointer, a glow when something is done, numbers that count up, a quiet
 ground behind a heading). A setting of the picture can be tried out before it is chosen: the world you stand in is drawn
 as it is and as it would be, and you drag the line between the two. Nothing moves by itself, nothing flashes, and with
 Reduce motion on, or Movement off on the Theme page, nothing moves at all. Which one for what, and how to use them in a
 page: `docs/design/ui-system.md`, "Lively controls".
 
 - Native: `src/gui/widgets/`: `lively.rs` (the rules), `before_after.rs`, `picture_cards.rs`, `marked_slider.rs`,
-  `dial.rs`, `swatches.rs`, `sound_meter.rs`, `ring.rs`, `touches.rs`, `view_toggle.rs`, `setting_preview.rs`; all of them
+  `dial.rs`, `swatches.rs`, `sound_meter.rs`, `ring.rs`, `look_field.rs`, `touches.rs`, `view_toggle.rs`, `setting_preview.rs`; all of them
   on the Testing page, Controls (`src/gui/pages/testing/controls.rs`); the world drawn behind a page:
   `src/engine/setting_preview.rs`
 - Web: `web/shared/lively.css`, `web/shared/lively.js`; on `/widgets` (`web/pages/widgets-lively.js`)
