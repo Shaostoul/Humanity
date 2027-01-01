@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3053 Rust files (1,290,808 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,567 lines) under `web/`.
+3054 Rust files (1,291,045 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,568 lines) under `web/`.
 
 ## Folders
 
@@ -128,7 +128,7 @@
 - `src/relay/handlers/` (117 files): Handler submodules for the relay server.
 - `src/relay/storage/` (102 files): SQLite persistence for relay message history and peers.
 - `src/relay/transport/` (2 files): Transport layer (Phase 7b, LoRa mesh stub).
-- `src/renderer/` (224 files): Renderer, the `Renderer` struct, its construction, and its registries.
+- `src/renderer/` (225 files): Renderer, the `Renderer` struct, its construction, and its registries.
 - `src/renderer/moving_water/` (13 files): MOVING WATER (2026-12-24, docs/design/water-effects.md): fountains, splashes and the pools they fall into.
 - `src/renderer/shader_loader/` (1 files): WGSL shader loading with optional hot-reload (native only).
 - `src/software/` (8 files): The readers of the Apps page's "Other programs" (2026-10-19; the operator: "What if we make the tools page like the games page?
@@ -245,7 +245,7 @@
 - `dev_travel.rs` (368): Dev travel math (v0.791.x, Dev > Dev > Travel) - pure helpers for the teleport tool that lets the operator inspect any solar body up close. Main items: teleport_viewpoint, look_angles, look_dir, planet_spin_from_time, frame_lock_capture, frame_lock_ship_pos, format_multiplier, VIEW_DISTANCE_RADII.
 - `embedded_data.rs` (1959): Compile-time embedded data files for offline operation. Main items: UnusedFile, LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_file_or_embedded (+322 more).
 - `faces.rs` (432): THE WALL OF FACES (docs/design/bodies-from-bones.md, "A wall of faces"): `data/characters/faces.ron`, the made-up people the Avatar page offers to start from, one or a few mixed like a family. Main items: Faces, Face, Take.
-- `frame_costs.rs` (1539): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+39 more).
+- `frame_costs.rs` (1541): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+39 more).
 - `hair_recipe.rs` (680): Hair as a recipe (docs/design/bodies-from-bones.md, "Hair"): `data/characters/hair.ron`, whose head explains every number for whoever edits it. Main items: HairRecipe, Sheet, Single, Strand, Lies, Far, HairMoves, Lashes (+14 more).
 - `i18n_texts.rs` (416): The longer texts in the person's language (2026-12-21, docs/design/words-i18n.md section 10): the dictionary, the help topics, the how-tos, the Library's documents, and any other words that live in... Main items: data, json, said, markdown.
 - `i18n.rs` (888): Every word a person reads in the app, by key, from `data/i18n/<language>.json` (the ELI5 mandate, docs/PRIORITIES.md TIER 3). Main items: fingerprint, t, on_signs, on_signs_in, t_in, t_dyn, t_marked, t_marked_dyn (+14 more).
@@ -643,12 +643,12 @@
 - `halls.rs` (921): WHAT STANDS ON THE LOWEST FLOOR, as shapes (2026-12-31, docs/design/ship-network.md section 4, step 1b): data/ways/halls.ron's parts, and what `super::lowest` works out: the walls with their doors,... Main items: Made, MadeOf, On, Across, Round, Form, Only, Part (+17 more).
 - `kinds.rs` (150): THE KINDS OF WAY: data/ways/kinds.ron (its head says what every field means). Main items: Level, Traffic, Way, Band, LampsAlong, TramKind, Kind, Kinds (+1 more).
 - `lay.rs` (71): WHERE THE WAYS LIE ROUND A RING: data/ways/ring.ron (its head says what every field means). Main items: At, Laid, RingWays, RING_FILE.
-- `lowest.rs` (394): THE LOWEST FLOOR (2026-12-31, docs/design/ship-network.md section 4, step 1b; home-grid.md sections 12.5 to 12.9): what stands 18 m under the homes, worked out from where you are. Main items: Along, Under, Side, Opening, Through, PodBoxes, Lowest, PIER_M (+2 more).
+- `lowest.rs` (403): THE LOWEST FLOOR (2026-12-31, docs/design/ship-network.md section 4, step 1b; home-grid.md sections 12.5 to 12.9): what stands 18 m under the homes, worked out from where you are. Main items: Along, Under, Side, Opening, Through, PodBoxes, Lowest, PIER_M (+2 more).
 - `meets.rs` (53): WHAT HAPPENS WHERE TWO WAYS MEET: data/ways/meets.ron (its head says what every field means). Main items: Meet, Rule, Meets, MEETS_FILE.
 - `mod.rs` (81): THE WAYS OF THE SHIP (2026-12-31, docs/design/ship-network.md): every street, road, lane and tram line as one network. Main items: Ways, m_s, TOWN_AVENUE, AVENUE, STREET, TRAM, ROUND_TRAM, HALL_ROAD (+1 more).
 - `plan.rs` (68): THE LOWEST FLOOR AS A MAP SHOWS IT (2027-01-01, docs/design/ship-network.md step 1f): what lies on a plate of it, and its fire walls between their doors. Main items: Ground.
 - `things.rs` (231): THE SHAPES OF WHAT MOVES AND STANDS ON THE LOWEST FLOOR (2027-01-01, docs/design/ship-network.md section 4): data/ways/things.ron's blocks, as meshes in the same paints as the halls (`halls::Halls:... Main items: Form, Block, Thing, Things, a_box, THINGS_FILE.
-- `walk.rs` (203): ON FOOT OVER THE LOWEST FLOOR (2027-01-01, docs/design/ship-network.md step 1f): the line a person walks between two places down there, for the directions ("Guide me", route.rs). Main items: PLACE.
+- `walk.rs` (225): ON FOOT OVER THE LOWEST FLOOR (2027-01-01, docs/design/ship-network.md step 1f): the line a person walks between two places down there, for the directions ("Guide me", route.rs). Main items: PLACE.
 - tests: `cargo_tests.rs`, `carts_tests.rs`, `halls_tests.rs`, `tests.rs`, `walk_tests.rs`
 
 ## crates/humanity-ship/src/ways/halls/
@@ -2703,7 +2703,7 @@
 - `head_shade.rs` (73): A FACE CLOSE BY (2026-12-26, docs/design/sun-cascades.md section 5). Main items: Heads, views.
 - `hologram.rs` (552): Solar system hologram, miniature display for room-scale rendering. Main items: BodyType, HologramBody, SolarSystemHologram, generate_hologram_from_cosmos, sphere_mesh, pin_marker_mesh, pin_marker_data, orbit_ring_mesh (+3 more).
 - `in_view.rs` (160): ONLY WHAT IS IN VIEW IS DRAWN (2026-12-25, docs/design/concurrency-roadmap.md). Main items: draws_unseen, set_draws_unseen, hold.
-- `kept_lamps.rs` (390): A SMALL SHADOW MAP KEPT FOR EVERY NEAR LAMP (2026-12-23, docs/design/local-light-shadows.md rung 2): a lamp's light stops at walls, shut doors and furniture, however many lamps there are. Main items: Fresh, Thing, Round, KeptLamps, slots_in, rounds, KIND_KEPT, FACE (+1 more).
+- `kept_lamps.rs` (390): A SMALL SHADOW MAP KEPT FOR EVERY NEAR LAMP (2026-12-23, docs/design/local-light-shadows.md rung 2): a lamp's light stops at walls, shut doors and furniture, however many lamps there are. Main items: Fresh, Thing, Round, KeptLamps, slots_in, rounds, KIND_KEPT, FACE (+2 more).
 - `key_lights.rs` (944): The engine's KEY lights, as testable math (extracted from `lib.rs`'s frame loop in v0.1104 alongside the indirect-light work; it is the same subject and it was the only untested part of it). Main items: LeadingMoon, Standing, BodyDraw, CameraAir, DiscCandidate, moon_phase_light, leading_moon, sky_body_sun (+22 more).
 - `lamp_slabs.rs` (167): WHICH LAMPS CAN REACH A PLACE (2026-12-22): the box round every lamp's reach (`light::reach_rows`) cut into `SLABS` slices along each of its three sides, and for each slice one bit a lamp, set when... Main items: keep_nearest, bits, SLABS, WORDS, MOST.
 - `lattice_noise.rs` (667): CPU twin of the megashader's shared 2D lattice value noise (`lattice_hash` / `value_noise` in `assets/shaders/pbr/10-lighting-patterns.wgsl`), plus the old float `hash21` that the per-pixel jitters... Main items: lattice_hash, value_noise_corners, value_noise, hash21, LATTICE_HASH_KX, LATTICE_HASH_KY, LATTICE_HASH_M1, LATTICE_HASH_M2.
@@ -2715,13 +2715,13 @@
 - `lightning.rs` (316): A FLASH OF LIGHTNING, as the picture has it (2026-12-23, docs/design/lightning.md). Main items: Strip, Flash, FlashPass, Lightning, COLOR, NEAREST_M.
 - `line.rs` (254): World-space thin-line renderer (v0.262.20). Main items: LineVertex, push_circle, push_circle_3d, push_polyline, build_line_pipeline.
 - `lit_air.rs` (600): AIR THAT HOLDS LIGHT, the graphics half (2026-12-23, docs/design/lit-air.md): dust in a sunbeam, fog round a lamp, smoke over a fire (assets/shaders/lit_air.wgsl, lit_air_through.wgsl). Main items: AirLevel, Haze, Plume, AirNow, LitAir, parse_levels, levels, level (+3 more).
-- `local_shadows.rs` (2999): SHADOWS FROM ROOM LIGHTS AND THE SUN NEAR YOU, RUNG 1 (2026-11-10; docs/design/local-light-shadows.md, the plan of record). Main items: ShadowLevel, FaceTest, AtlasView, FromAbove, ShadowStats, FastRun, CasterList, LocalShadows (+51 more).
+- `local_shadows.rs` (3048): SHADOWS FROM ROOM LIGHTS AND THE SUN NEAR YOU, RUNG 1 (2026-11-10; docs/design/local-light-shadows.md, the plan of record). Main items: ShadowLevel, FaceTest, AtlasView, FromAbove, ShadowStats, FastRun, CasterList, LocalShadows (+51 more).
 - `material_bind_groups.rs` (236): GROUP 3 BIND GROUPS: the entry lists that hand the shader its albedo and the engine-global texture set, and the ONE place a binding may be added.
 - `materials.rs` (500): Material registry: everything that creates, textures or rewrites the `Material` slots the render passes bind at group 2 (uniforms) and group 3 (albedo + the engine-global texture set). Main items: MATERIAL_TYPE_SCREEN, MATERIAL_TYPE_CHARACTER, MATERIAL_TYPE_HAIR, MATERIAL_TYPE_SNOW, HAIR_CUTOFF.
 - `mesh_pool.rs` (506): THE OWN-MESH POOL (2026-11-10, the look's follow-up; docs/design/character-animation.md section 16): each near person's own shaped and dressed mesh lives in ranges of a few GPU buffers allocated ON... Main items: MeshClass, Held, Refusal, Side, Step, MeshPool, VERTEX_BYTES, INDEX_BYTES.
 - `mesh.rs` (1311): Mesh primitives, vertex/index buffers for renderable geometry. Main items: GrassInstance, Mesh, vertex_layout, prev_position_layout, instance_layout, bounding_sphere, triangles_facing_against_their_normals, INSTANCE_STRIDE (+1 more).
 - `mirror.rs` (392): THE MIRROR VIEW: a planar reflection (2026-11-21, docs/design/mirrors.md). Main items: MirrorLevel, MirrorView, parse_levels, levels, is_level, level, picture_size, reflection_bytes (+12 more).
-- `mod.rs` (2627): Renderer, the `Renderer` struct, its construction, and its registries. Main items: PatchDraw, RenderObject, AlbedoBindGroup, Material, Renderer, SUN_SHADOW_MAP_SIZE, SUN_SHADOW_EXTENT_M, WEATHER_MAP_MIPS.
+- `mod.rs` (2628): Renderer, the `Renderer` struct, its construction, and its registries. Main items: PatchDraw, RenderObject, AlbedoBindGroup, Material, Renderer, SUN_SHADOW_MAP_SIZE, SUN_SHADOW_EXTENT_M, WEATHER_MAP_MIPS.
 - `model_materials.rs` (501): A MODEL'S OWN SURFACE (docs/design/blender-models.md, 2026-12-22): the material a home's machine or piece of furniture draws with when its file says what each spot is made of. Main items: Picture, SurfacePictures, ModelPictures, Levels, ModelLook, to_light, to_srgb, picture_levels (+3 more).
 - `near_shade.rs` (350): THE NEAR SHADE (2026-12-23, renderer roadmap rung 9, docs/design/near-shade.md): what a thing a hand's breadth away keeps off a place. Main items: Level, Look, NearShade, levels, FILE, DEFAULT_LEVEL, SHARE_FORMAT.
 - `open_sky.rs` (118): HOW MUCH OF THE SKY A PLACE SEES, on a planet (2026-12-22, docs/design/open-sky.md; the shader half: assets/shaders/pbr/83-open-sky.wgsl). Main items: OpenGround, View, directions, look_round, views, HIGHEST_EYE_M.
@@ -2775,6 +2775,7 @@
 - `smoke_form.rs` (393): A SMOKE WITH A SHAPE (2026-12-28; the operator: "Your own shape in smoke. Main items: Shape, Steady, Form, Lamp, steady_words, grown_m, ball_skin, cave_skin (+6 more).
 - `smoke.rs` (1128): SMOKE WITH A BODY, AND STARS IN IT (2026-12-26, docs/design/visual-effects.md, "Smoke with a body"; assets/shaders/smoke.wgsl, which draws it): a thick cloud that a moving point leaves behind. Main items: SmokeLook, Puff, Flight, Skin, Wave, WaveLook, Trail, Seen (+7 more).
 - `soft_edges.rs` (198): SOFT EDGES (2026-12-24, docs/design/surface-relief.md): a board's or a stone's hard edges catch the light as real ones do, without more triangles. Main items: pack_two, takes, mark, NO_EDGE, EDGES.
+- `standing.rs` (137): WHAT STANDS STILL (2027-01-01, docs/design/local-light-shadows.md rung 2d): a list of things to draw says nothing of what moves, and a lamp's shadow map may be kept only for what does not. Main items: Standing, SETTLES.
 - `stars.rs` (3328): Star skybox renderer, draws the real star catalog as colored points. Main items: StarRenderer, StarCatalogTier, StarCatalog, star_light, dir_to_equirect_uv, equirect_uv_to_dir, ci_to_rgb, GALAXY_GLOW_ULTRA_FILE (+5 more).
 - `strands.rs` (402): SINGLE HAIRS UP CLOSE, on the graphics card (2026-12-25; docs/design/bodies-from-bones.md, "Single hairs up close"). Main items: Hairs, HairDraw, MOST_RUNS.
 - `stream_capture.rs` (323): Non-blocking swapchain readback for live streaming (v0.853.0). Main items: StreamCapture.
@@ -3057,7 +3058,7 @@
 - `home-needle.js` (32): THE NEEDLE THAT POINTS HOME, on the website's Maps page (docs/design/home-needle.md, rung 1): while Earth, or Sol among the stars, Main items: place, words.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (29185): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (29186): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (301): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

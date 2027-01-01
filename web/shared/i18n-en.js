@@ -25582,6 +25582,7 @@ window.HOS_I18N_EN = {
       "grass": "the grass",
       "particles_memory": "the effects and their pictures",
       "shadow_near": "the shadow pass for the sun near you",
+      "shadow_cull": "finding out which things cast a shadow into which map",
       "shadow_kept": "the small shadow maps of the lamps near you",
       "shadow_local": "the room lights' shadow pass",
       "shadow_local_cpu": "choosing the room lights and drawing their shadows",

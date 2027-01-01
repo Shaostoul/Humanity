@@ -211,6 +211,19 @@ Off.
    their number to 16 or 32; since the graphics card draws the casters itself (rung 1c), a face costs so little
    that all lamps can have one, and what was missing was any shadow at all from the ninth lamp on.
 2b. **Softer with distance** (built 2026-12-23, section 10): PCSS with the size each lamp is drawn at.
+2d. **The sharp maps kept too** (begun 2027-01-01): a lamp that stands still over things that stand still need not draw its faces again every frame.
+   In the halls under the homes they cost 3.3 to 4.7 ms on the RTX 4070 (`gpu.shadow_local`, [ship-network.md](ship-network.md) section 5) and as much on the
+   town's square; the small kept maps 0.9 to 1.7.
+   - **What stands still** is a book of each thing's shape and place (`src/renderer/standing.rs`, built): the same for 20 frames. Bodies, swaying plants, carts,
+     trams and doors under way move, and so does whatever the book does not know yet.
+   - **The count first** (built): `shadow.lamp_faces` and `shadow.lamp_faces_moving`, how many faces are drawn and how many have something in them that moves; with
+     `shadow.lamp_triangles_still` and `shadow.lamp_triangles_moving`. The cull's compute pass has a timer of its own, `gpu.shadow_cull`: these say whether the rest pays.
+   - **A layer of its own** (planned): a fixed place for each sharp lamp, +64 MB on Full, +16 MB on Simplified, with what stands still and nothing else, drawn again
+     when its surroundings are others (`Round`), when its faces change their size, and the oldest in turn. Glass and film the same, in a second layer of the
+     transmittance atlas. A lamp with nothing moving in its light is looked up there; for one with something moving the depth is laid over into the first
+     layer, and only what moves is drawn on top.
+   - **Nothing dearer than now** (planned): at most one lamp's place is drawn anew a frame, and until its turn comes it is drawn as today. Shown by a walk down Main
+     Street. With reuse off everything is drawn every frame. A test counts the drawings in a hall where nothing moves.
 3. **Line lights (strips) and area lights**: shadowed from sample points along the strip, then the
    PCSS penumbra of the strip's length. Until then a strip of up to 3 m has a small kept map taken from its
    middle, and a longer one lights without shadows.
@@ -259,7 +272,7 @@ Off.
   path. The classic views' cameras share ONE buffer (a slot each, one upload a frame), and a view
   with no classic caster and no skinned body binds nothing classic. Showcase `shadow_fast` "0" is
   the red twin; the picture is the same (below).
-- **Costs**: `gpu.shadow_near`, `gpu.shadow_local`, `cpu.shadow_near`, `cpu.shadow_local`,
+- **Costs**: `gpu.shadow_near`, `gpu.shadow_local`, `gpu.shadow_cull` (since 2027-01-01 by itself), `cpu.shadow_near`, `cpu.shadow_local`,
   `vram.shadow_atlas`, on the Performance page's Shadows row and under the Settings control. The
   log line (`[Shadows] cpu this frame`) splits `cpu.shadow_local` into culling, uploads, the near
   bodies' skinning (which moved into this stage: the atlas needs this frame's vertices, so it is not

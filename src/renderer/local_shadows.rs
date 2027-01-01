@@ -882,6 +882,8 @@ struct Caster {
     pool: Option<shadow_gpu::CullBatch>,
     /// Which of a thing's two shapes it is, for one that has a plainer (renderer/plainer_shapes.rs).
     shape: Option<Shape>,
+    /// It has stood in its place for a while (renderer/standing.rs); no body does, and nothing that sways.
+    still: bool,
 }
 
 impl Caster {
@@ -1139,6 +1141,10 @@ pub struct LocalShadows {
     atlas: Option<(wgpu::Texture, wgpu::TextureView, Vec<wgpu::TextureView>, u32)>,
     /// The small maps kept for every near lamp (renderer/kept_lamps.rs).
     pub kept: kept_lamps::KeptLamps,
+    /// What of the scene stands still.
+    pub standing: super::standing::Standing,
+    /// The frames whose faces were counted (`shadow.lamp_faces`).
+    frames_counted: u64,
     dummy_view: wgpu::TextureView,
     sampler: wgpu::Sampler,
     table: wgpu::Buffer,
@@ -1243,6 +1249,8 @@ impl LocalShadows {
             soft_off: false,
             atlas: None,
             kept: Default::default(),
+            standing: Default::default(),
+            frames_counted: 0,
             dummy_view,
             sampler,
             table,
@@ -1522,6 +1530,17 @@ impl Renderer {
         });
         let fresh = self.local_shadows.kept.choose(&lights, eye, level, humanity_core::reuse::enabled(), |asked| kept_lamps::rounds(asked, things));
         self.local_shadows.kept.ready(&self.device);
+        // What of them stands still, in the home's own space (the ship goes on with everything aboard).
+        let (turn, home) = self.local_shadows.kept.home;
+        self.local_shadows.standing.begin(humanity_core::reuse::enabled());
+        let mut still: Vec<Vec<bool>> = Vec::with_capacity(lists.len());
+        for &(list, off, kind) in lists {
+            let of = if kind == CasterList::CelestialSurfaces { &[][..] } else { list };
+            still.push(of.iter().map(|o| {
+                let at = turn.conjugate() * (o.position + off + o.rotation * (o.scale * kept_lamps::ODD) - home);
+                self.local_shadows.standing.still(self.mesh_serials.get(o.mesh), at)
+            }).collect());
+        }
         drop(local_cost);
 
         // ── 2. The casters near enough to matter: inside the near sun view or a picked light's reach,
@@ -1547,9 +1566,9 @@ impl Renderer {
             let wide = if lights[li].cos_outer > -1.0 { lights[li].cos_outer.clamp(0.0, 1.0).acos().tan().min(1.0) } else { 1.0 };
             2.0 * wide * face_tan_half(res, margin_of(res)) / res as f32
         }).collect();
-        for &(list, off, kind) in lists {
+        for (&(list, off, kind), still) in lists.iter().zip(&still) {
             let plainer = &self.local_shadows.plainer;
-            for (o, (mesh_at, material_at, shape)) in list.iter().flat_map(move |o| plainer.shapes(o, off, coarse_from).map(move |s| (o, s))) {
+            for ((n, o), (mesh_at, material_at, shape)) in list.iter().enumerate().flat_map(move |(n, o)| plainer.shapes(o, off, coarse_from).map(move |s| ((n, o), s))) {
                 let Some(mesh) = self.meshes.get(mesh_at) else { continue };
                 if mesh.index_count == 0 {
                     continue;
@@ -1672,7 +1691,8 @@ impl Renderer {
                 if gpu_on && gpu.is_none() && fast {
                     fast_left += 1;
                 }
-                casters.push(Caster { obj, centre, radius, cutout, fast, sun_only, model, gpu, partial, pool: None, shape });
+                let still = !skinned && !sway && still.get(n).is_some_and(|s| *s);
+                casters.push(Caster { obj, centre, radius, cutout, fast, sun_only, model, gpu, partial, pool: None, shape, still });
                 if casters.len() >= MAX_OBJECTS {
                     break;
                 }
@@ -1972,6 +1992,35 @@ impl Renderer {
             // Out of rounds: nothing is left half placed.
             excluded.iter_mut().for_each(|e| *e = true);
         }
+        // HOW MUCH OF IT STANDS STILL, for what keeping those maps would save (rung 2d): the faces drawn, those with something that moves
+        // in them, and now and then the triangles of both kinds, which takes a test of every caster against every face.
+        let weigh = self.local_shadows.frames_counted % 64 == 0;
+        self.local_shadows.frames_counted += 1;
+        let (mut all, mut moving, mut tris) = (0u64, 0u64, [0u64; 2]);
+        for (k, fl) in face_lists.iter().enumerate().filter(|(k, _)| !excluded[*k]) {
+            let (lamp, texel_m) = (lights[picked[k]].pos, 2.0 * tan_half_of(k, picked[k], faces[k]) / faces[k] as f32);
+            for (vp, ..) in fl.iter().zip(&placed[k]).filter(|(_, p)| p.is_some()).map(|(f, _)| f) {
+                let planes = frustum_planes(vp);
+                let mut of_it = in_reach[k].iter().map(|&i| &casters[i as usize]).filter(|c| (weigh || !c.still) && c.casts(Some(lamp), texel_m) && matches!(face_test(&planes, &cam_planes, lamp, reaches[k], texel_m, margin, cull_off, c.centre, c.radius), FaceTest::Kept));
+                all += 1;
+                if weigh {
+                    let mut moves = false;
+                    for c in of_it {
+                        moves |= !c.still;
+                        tris[usize::from(!c.still)] += c.pool.as_ref().map_or_else(|| self.meshes.get(c.obj.mesh).map_or(0, |m| u64::from(m.index_count)), |b| u64::from(b.index_count)) / 3;
+                    }
+                    moving += u64::from(moves);
+                } else {
+                    moving += u64::from(of_it.next().is_some());
+                }
+            }
+        }
+        frame_costs::set_count("shadow.lamp_faces", all);
+        frame_costs::set_count("shadow.lamp_faces_moving", moving);
+        if weigh {
+            frame_costs::set_count("shadow.lamp_triangles_still", tris[0]);
+            frame_costs::set_count("shadow.lamp_triangles_moving", tris[1]);
+        }
         lap(0, &mut mark);
         let mut lookups: Vec<(usize, u32)> = Vec::new();
         let mut shadowed_keys: Vec<(i32, i32, i32)> = Vec::new();
@@ -2229,7 +2278,7 @@ impl Renderer {
         self.encode_shadow_pool(&mut encoder);
         lap(2, &mut mark);
         // The arena's copies and the GPU's cull, before either atlas pass reads what they write.
-        let cull_timer = if self.local_shadows.gpu.n_views > 0 { self.gpu_timers.as_ref().and_then(|t| t.compute_writes("gpu.shadow_local")) } else { None };
+        let cull_timer = if self.local_shadows.gpu.n_views > 0 { self.gpu_timers.as_ref().and_then(|t| t.compute_writes("gpu.shadow_cull")) } else { None };
         let gpu_copies = self.local_shadows.gpu.encode(&mut encoder, &self.meshes, cull_timer);
         lap(3, &mut mark);
         let mut classic_draws = 0u32;
