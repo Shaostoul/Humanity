@@ -19,6 +19,9 @@
     // glows the eye closes and the figure would be a dark shape, in front of something dark it would be washed out. So a white shirt facing
     // you is always shown this bright (1 is the screen's own white), and the lamps get at most so many times dimmer or brighter for it.
     white_shown: 0.6,
+    // For a dark face a photographer opens the lens: skin that gives back less than this share of the light (the darkest skin there is: 0.05)
+    // has the lamps brighter, at the most so many times. With none of it the darkest faces were nearly black even in full light.
+    dark_skin: (0.25, 1.5),
     brighter: (0.1, 500.0),
     // How far a lamp's light goes, metres.
     reach_m: 9.0,
