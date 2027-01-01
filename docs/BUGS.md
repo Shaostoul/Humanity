@@ -13770,3 +13770,14 @@ loses nothing. Only whoever keeps on too fast for ten seconds has messages dropp
 does no more work than before. The test player asks only for the keys of those it writes to. Tests: `a_burst_is_read_slower_and_loses_nothing`,
 `the_message_allowance_is_by_key_and_told_once`, `a_flood_is_dropped_after_ten_seconds` (src/relay/flood_tests.rs). Design:
 docs/design/flood-defense.md.
+
+## BUG-926: Two slow computers among six people closed the shared world to newcomers (fixed 2027-01-01)
+
+**Seen:** a relay with six people in its world said "Shared world: full for now, 2 of 6 see the others late", and a newcomer waited in line, each
+time longer, up to ten minutes.
+
+**Cause:** the shared world stops taking people when more than a part of those inside see the others' movement late
+(`src/relay/world_room.rs`). It asked that five people had ANSWERED before it believed that; two slow computers of six are a third.
+
+**Fix:** at least five have to be LATE at one time. A server that is too busy is late for everybody, so a fuller world is judged as before.
+Test: `a_few_who_are_late_say_nothing_about_the_server`.
