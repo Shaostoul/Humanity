@@ -100,7 +100,7 @@ mod tests {
     #[test]
     fn every_leaf_is_whole() {
         let styles: Vec<_> = opening_styles().iter().filter_map(|s| Some((s.id.as_str(), s.leaf.as_ref()?))).collect();
-        for id in ["swing", "room", "shutter"] {
+        for id in ["swing", "room", "shutter", "roll"] {
             assert!(styles.iter().any(|(s, _)| *s == id), "{id} has no leaf of its own");
         }
         for (id, leaf) in styles {
