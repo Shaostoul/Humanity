@@ -276,7 +276,7 @@ fn no_shortcuts_help_button_on_a_phone() {
     }
 }
 
-/// A SMALL WINDOW ON A COMPUTER SHOWS THE CONVERSATION (BUG-NEW-17, 2027-01-01). Chat put its three
+/// A SMALL WINDOW ON A COMPUTER SHOWS THE CONVERSATION (BUG-941, 2027-01-01). Chat put its three
 /// columns in a window of any width: at 412 points the rooms and the people took all of it and the
 /// messages had no room at all. Under 720 points it shows one at a time, as a phone does; at 720 and
 /// over, three, the messages keeping at least 260 points however wide the side lists were dragged or

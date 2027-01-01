@@ -433,6 +433,36 @@ fn where_all_may_walk(world: &GameWorld) -> [f32; 3] {
     world.default_spawn_position()
 }
 
+/// WHOEVER TAKES THE WORLD GOES PAST ONLY THOSE WHO STEPPED since it was last taken (2027-01-01), and finds them where they are. It is
+/// taken some hundred times a second, and until then each time went past everybody aboard: with 3,200 people that alone was a
+/// fifth of each second.
+///
+/// Seen red 2027-01-01 with everybody looked at each time: 0.6 microseconds with 10 people and 537 with 6,000.
+#[tokio::test]
+async fn whoever_takes_the_world_goes_past_only_who_stepped() {
+    async fn takes(people: usize) -> Duration {
+        let state = RelayState::new(Storage::open_temp("who_stepped"));
+        let [x, y, z] = where_all_may_walk(&*state.game_world.read().await);
+        let ids: Vec<u64> = {
+            let mut world = state.game_world.write().await;
+            (0..people).map(|n| world.spawn_player(&format!("s{n}"), [x, y, z])).collect()
+        };
+        let (crowd, ann) = (&state.game_world.crowd, state.game_world.read().await.walkers[&ids[0]].clone());
+        let mut quickest = Duration::MAX;
+        for n in 0..50 {
+            let at = [x + (n % 2) as f32, y, z];
+            ann.is_put(crowd, &crowd.ground(), at, [0.0, 0.0, 0.0, 1.0]);
+            let asked = std::time::Instant::now();
+            let world = state.game_world.write().await;
+            quickest = quickest.min(asked.elapsed());
+            assert_eq!(world.entities[&ids[0]].position, at, "the world's book says where she is now");
+        }
+        quickest
+    }
+    let (few, many) = (takes(10).await, takes(6_000).await);
+    assert!(many < few * 10 + Duration::from_micros(50), "taking the world took {few:?} with 10 people aboard and {many:?} with 6,000");
+}
+
 /// NOBODY'S STEP WAITS FOR THE WORLD: while something else has the world for itself, Bob walks, and Ann hears of it with the next beat.
 /// Whoever takes the world next finds him where he went.
 ///

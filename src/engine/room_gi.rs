@@ -1071,7 +1071,7 @@ mod tests {
         }
     }
 
-    /// A ROOM ON ANOTHER PLATE OF THE RING KEEPS ITS LAMPS AND ITS CORNERS (BUG-NEW-3): the town centre's and the mall's rooms,
+    /// A ROOM ON ANOTHER PLATE OF THE RING KEEPS ITS LAMPS AND ITS CORNERS (BUG-932): the town centre's and the mall's rooms,
     /// seen from their own plate and from up to the reach of the room light either way. Every lamp is still in the room it hangs
     /// in, and the corners of each floor and ceiling are near enough to the box the pixels ask.
     #[test]

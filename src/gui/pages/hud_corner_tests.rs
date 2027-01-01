@@ -125,7 +125,7 @@ fn the_room_card_and_the_chat_feed_never_overlap() {
     }
 }
 
-/// NO WORDS OVER OTHER WORDS IN A SMALL WINDOW (BUG-NEW-18, 2027-01-01). With a quest, the home's power
+/// NO WORDS OVER OTHER WORDS IN A SMALL WINDOW (BUG-942, 2027-01-01). With a quest, the home's power
 /// and battery, the chat feed full and nine things on the hotbar: the quest's lines and the needs keep
 /// off the lines at the top right, and the chat feed keeps off the hotbar, from a phone's width up to a
 /// large screen. The feed and the hotbar crossed in any window under 1,300 points, so at the size

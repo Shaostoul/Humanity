@@ -24,7 +24,7 @@ const ALL_TOLD: f32 = 0.85;
 
 /// How far a point with this share of its cone counts by it, and from how far on the shadow pictures answer for it: past the whole
 /// head, which stands the further over a point the lower that is. (30 cm for every point, until 2027-01-01, came out within the crown for the pit of
-/// the neck: no light from ahead and behind arrived there either, and a green patch with a hard edge lay under the throat, BUG-NEW-4.)
+/// the neck: no light from ahead and behind arrived there either, and a green patch with a hard edge lay under the throat, BUG-933.)
 /// LOCKSTEP with `skin_reach` there.
 pub fn reach(share: f32) -> f32 {
     SELF_M + (1.0 - (share / ALL_TOLD).clamp(0.0, 1.0)) * LOWER_M
@@ -34,7 +34,7 @@ pub fn reach(share: f32) -> f32 {
 pub const EDGE: f32 = 0.25;
 /// Round the middle of the head this far every point has its cone, and by `NONE_M` none has any more: it ends on the neck, under the chin, where
 /// it is dark either way. (Until 2027-01-01 it went on over the chest, from where one cone cannot tell of a head that stands free before the sky:
-/// pale patches, BUG-NEW-4.)
+/// pale patches, BUG-933.)
 const ALL_M: f32 = 0.17;
 const NONE_M: f32 = 0.24;
 /// Points this much further are asked too, only for how wide: between a corner that knows and one that does not the numbers mean nothing.
@@ -45,7 +45,7 @@ const MIDDLE_M: f32 = 0.07;
 const OFF_M: f32 = 0.0006;
 const WAYS: usize = 128;
 /// Cloth closer than this to a point is left out: its corners stand a centimetre or two apart, and the narrow shade beside a hem came
-/// out as dark teeth as wide as a triangle (BUG-NEW-4). What lies so close is the screen's own shade to draw.
+/// out as dark teeth as wide as a triangle (BUG-933). What lies so close is the screen's own shade to draw.
 const CLOTH_M: f32 = 0.015;
 
 /// What a point is told: the way it is most open, times how much of the light goes by its cone (0 where the head ends), and the cosine
@@ -294,7 +294,7 @@ mod tests {
         0.5 * (cap_open(cosine - SPREAD, way.dot(n)) + cap_open(cosine + SPREAD, way.dot(n)))
     }
 
-    /// UNDER A JAW IT IS AS DARK AS WHAT THE SKIN THERE SEES, and not black (BUG-NEW-10): skin that faces down, behind it a neck that leans over it or
+    /// UNDER A JAW IT IS AS DARK AS WHAT THE SKIN THERE SEES, and not black (BUG-939): skin that faces down, behind it a neck that leans over it or
     /// away. Seen red with the formula until 2027-01-01, `(1 - cosine^2) * n.way`: 0 for 0.07, and 0.07 for 0.18.
     #[test]
     fn under_a_jaw_skin_is_as_open_as_what_it_sees() {
@@ -358,7 +358,7 @@ mod tests {
         assert!(worst < 0.08, "the light on the cheek is {worst} off");
     }
 
-    /// SKIN BESIDE A HEM IS AS LIT AS THE SKIN ROUND IT (BUG-NEW-4): a row of corners a centimetre apart that goes on under a hem four
+    /// SKIN BESIDE A HEM IS AS LIT AS THE SKIN ROUND IT (BUG-933): a row of corners a centimetre apart that goes on under a hem four
     /// millimetres high, and light low over the hem. Seen red with cloth counted from the skin on: the corner under the hem saw nothing of it.
     #[test]
     fn skin_is_lit_up_to_the_cloth_over_it() {

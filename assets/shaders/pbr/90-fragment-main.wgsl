@@ -360,7 +360,7 @@ fn water_shore_feather_top(cell_m: f32) -> f32 {
 }
 // How much of the sea is painted here, 0 to 1. That rule alone left every wide shelf bare from afar: with cells of 3 to 25 km
 // it asked for 150 to 1,250 m of water, so the Sun's glint ended in steps well before the coast of the Bay of Bengal
-// (BUG-NEW-2). So a coarse patch goes by how much of the cell round each of its points is sea
+// (BUG-931). So a coarse patch goes by how much of the cell round each of its points is sea
 // (`share`; water_patches.rs `sea_share`): none where half of it is land, so dry land has none, and all from nine tenths on.
 fn sea_painted(depth_m: f32, cell_m: f32, share: f32) -> f32 {
     let by_depth = smoothstep(0.02, water_shore_feather_top(cell_m), depth_m);

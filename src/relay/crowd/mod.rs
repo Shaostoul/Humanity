@@ -243,10 +243,12 @@ pub struct Crowd {
     pub names: KnownNames,
     /// How many beats there were.
     beats: AtomicU64,
-    /// How many times somebody's place changed ([`GameWorld::places_now`]).
-    steps: AtomicU64,
+    /// Who is somewhere else than in the world's own book ([`GameWorld::places_now`]).
+    stepped: Mutex<Vec<u64>>,
     /// Who came into a place a quest may ask for, and where they stood ([`after_steps`]).
     visits: Mutex<Vec<(u64, [f32; 3])>>,
+    /// Who is some steps from where the building pieces in their view were last looked at ([`after_steps`]).
+    further: Mutex<Vec<u64>>,
     /// How much news there was. Held while a piece of it is put into its stretches, so each has them in this order.
     said: Mutex<u64>,
     turns: Turns,
@@ -262,8 +264,9 @@ impl Crowd {
             crew: Default::default(),
             names: Default::default(),
             beats: AtomicU64::new(0),
-            steps: AtomicU64::new(0),
+            stepped: Default::default(),
             visits: Default::default(),
+            further: Default::default(),
             said: Default::default(),
             turns: Turns::default(),
             times: WorldTimes::from_env(),
@@ -307,9 +310,9 @@ impl Crowd {
         people.iter().filter_map(|w| w.view().trip.is_late(most, now)).fold(Late::default(), |l, late| Late { late: l.late + usize::from(late), of: l.of + 1 })
     }
 
-    /// How many times somebody's place changed.
-    pub fn steps(&self) -> u64 {
-        self.steps.load(Ordering::Acquire)
+    /// Whether somebody is somewhere else than in the world's own book.
+    pub fn somebody_stepped(&self) -> bool {
+        !held(&self.stepped).is_empty()
     }
 
     /// The crew as they are now.
@@ -369,7 +372,14 @@ impl Crowd {
                 held(&self.visits).push((w.id, now.at));
             }
         }
-        self.steps.fetch_add(1, Ordering::Release);
+        let far = glam::Vec3::from(now.looked_from).distance(now.at.into()) >= super::handlers::shared_build::LOOK_AGAIN_M;
+        if far {
+            now.looked_from = now.at;
+            held(&self.further).push(w.id);
+        }
+        if !std::mem::replace(&mut now.stepped, true) {
+            held(&self.stepped).push(w.id);
+        }
     }
 
     /// `msg`, about somebody (a player or one of the crew), for whoever has them in view: with the next beat of each stretch
@@ -409,15 +419,19 @@ impl Crowd {
 }
 
 impl GameWorld {
-    /// Where everybody is now, in the world's own book.
+    /// Where everybody is now, in the world's own book: of those who stepped since the last time, whoever else is aboard. It is asked for
+    /// whenever anybody takes the world, some hundred times a second.
     pub fn places_now(&mut self) {
-        let steps = self.crowd.steps();
-        if std::mem::replace(&mut self.places_at, steps) == steps {
-            return;
-        }
-        for (id, w) in &self.walkers {
-            let (at, rotation) = w.now().place();
-            if let Some(e) = self.entities.get_mut(id).filter(|e| (e.position, e.rotation) != (at, rotation)) {
+        let stepped = std::mem::take(&mut *held(&self.crowd.stepped));
+        for id in stepped {
+            let Some(w) = self.walkers.get(&id) else { continue };
+            // (A step from here on puts them on the next list.)
+            let (at, rotation) = {
+                let mut now = w.now();
+                now.stepped = false;
+                now.place()
+            };
+            if let Some(e) = self.entities.get_mut(&id) {
                 (e.position, e.rotation, e.last_update) = (at, rotation, self.game_time);
             }
         }
@@ -426,16 +440,15 @@ impl GameWorld {
 
 /// What the steps since the last time set off in the world: a quest's room visited, a frame of building pieces that came into
 /// view or left it.
-pub async fn after_steps(state: &Arc<RelayState>, done: &mut u64) {
+pub async fn after_steps(state: &Arc<RelayState>) {
     let crowd = &state.game_world.crowd;
-    let steps = crowd.steps();
-    if std::mem::replace(done, steps) == steps {
+    let (visits, further) = (std::mem::take(&mut *held(&crowd.visits)), std::mem::take(&mut *held(&crowd.further)));
+    if visits.is_empty() && further.is_empty() {
         return;
     }
-    let visits = std::mem::take(&mut *held(&crowd.visits));
     let mut world = state.game_world.write().await;
     let quests: Vec<_> = visits.into_iter().filter_map(|(id, at)| Some((world.walkers.get(&id)?.key.clone(), id, world.quest_step_at(id, at)))).collect();
-    super::handlers::shared_build::on_moves(state, &mut world);
+    super::handlers::shared_build::on_moves(state, &mut world, &further);
     drop(world);
     for (key, id, (progress, greeting)) in quests {
         super::handlers::msg_handlers::quest_news(state, &key, id, progress, greeting).await;
@@ -463,10 +476,9 @@ pub fn start(state: Arc<RelayState>) {
     tokio::spawn(async move {
         let mut every = tokio::time::interval(AFTER_STEPS_EVERY);
         every.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-        let mut done = 0;
         loop {
             every.tick().await;
-            after_steps(&state, &mut done).await;
+            after_steps(&state).await;
         }
     });
 }

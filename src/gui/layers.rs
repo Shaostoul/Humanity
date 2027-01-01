@@ -447,7 +447,7 @@ pub fn arrange(ctx: &Context) {
 
     // The Background ones too: the page's own Areas (a guide beside its column, its tab) under the chat
     // box and the menus' Areas. egui puts an Area on top the frame it first shows, so a page opened
-    // after the chat box stood over it, its words written across the box's (BUG-NEW-19). Only Areas:
+    // after the chat box stood over it, its words written across the box's (BUG-943). Only Areas:
     // what is merely painted on a layer stays where egui paints it, over them.
     let (areas, new_on_the_page) = ctx.memory(|m| {
         let areas: Vec<LayerId> = m.layer_ids().filter(|l| l.order == Order::Background).collect();

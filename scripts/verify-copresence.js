@@ -150,15 +150,13 @@
 // joins, and its welcome only confirm it (reboot_* ids).
 //
 // THE GUEST (--order guest; the increment 2 review, finding 2: no rig run had a
-// guest in it, though the thirteenth person to join any server running the
-// shipped ship is one). The plots walker and a second identity take the first
-// two plots and stay, walking at home; households (second-player.js, each from
-// an address of its own) take the rest one after another and step out again,
-// until one is given none; the game comes in after them all. Judged under guest_* ids
+// guest in it). The plots walker and a second identity take the first
+// two plots and stay, walking at home; the game comes in after them and picks no home,
+// as everybody does until they pick one (2026-12-28). Judged under guest_* ids
 // (scripts/lib/copresence-judge.js judgeGuest): its welcome is a guest's and its
 // home is put away, a notice on screen tells it so in the guest's own sentence
 // (engine/home_plot.rs GUEST_ARRIVAL), none of the home's things (hologram, animals,
-// plants, built pieces, vehicles) stands on a plot, it stands in the Commons and
+// plants, built pieces, vehicles) stands on a plot, it stands in the first town's square and
 // its Respawn point is there; B opens no build editor and says why (the probe's
 // notices); walked through the ship as far as the walker at home still sees it, it wakes after Respawn in
 // General Services, at the ship's public respawner, where the relay spawns it; stepping out brings the home back onto the
@@ -839,6 +837,23 @@ async function ui(body, timeoutMs = 15000) {
   req("ui_request.json", body);
   return waitFile("ui_request_done.json", timeoutMs);
 }
+/** Whether the probe `p` says the game stands in the shared world with its welcome done. */
+const inSharedWorld = (p) => !!(p && p.ok && p.world_loaded && p.game_joined && p.copresence_active && p.welcomed !== false);
+/** The game's probe once it stands in the shared world with a home of its own. Coming in gives nobody a home (2026-12-28): a newcomer is a
+ *  guest until they pick one, and then comes in again to take it, under a new number. `pj` is the probe of a game that came in; a game that
+ *  was refused, never came in or holds a home already is given back as it is. */
+async function withAHome(pj) {
+  if (!inSharedWorld(pj) || pj.home_plot) return pj;
+  clearDone("showcase_done.json");
+  req("showcase_request.json", { choose_start: "homestead" });
+  let p = pj;
+  for (const t0 = Date.now(); Date.now() - t0 < 120000; ) {
+    await sleep(1000);
+    p = await probe();
+    if (p && (p.copresence_refused || (inSharedWorld(p) && p.home_plot))) break;
+  }
+  return p;
+}
 /** A window screenshot. `find` names a drawn text: the game then says where THE CAPTURED FRAME
  *  drew it (the done file's `find`, src/engine/capture_find.rs), returned as `find`. */
 async function screenshot(name, find = null) {
@@ -1007,9 +1022,10 @@ async function main() {
     let pr = null;
     for (const t0 = Date.now(); Date.now() - t0 < 120000; ) {
       pr = await probe();
-      if (pr && pr.ok && pr.world_loaded && pr.game_joined && pr.copresence_active && pr.welcomed !== false) break;
+      if (inSharedWorld(pr)) break;
       await sleep(1000);
     }
+    pr = await withAHome(pr);
     const joined = !!(pr && pr.ok && pr.world_loaded && pr.game_joined && pr.copresence_active && pr.welcomed !== false);
     manifest.steps_ok.joined = {
       ok: joined,
@@ -1282,26 +1298,12 @@ function contaminatedHelp(out) {
 const PLOTS_WALKER_NAME = "TestBotPlots"; // the TestBot prefix keeps it off the member list
 const PLOTS_WALKER_SEED = "verify-copresence-plots-walker";
 // The guest order's second scripted player (the increment 2 review, finding 2): with it and the
-// plots walker holding the first two plots, and the households below the rest, the game comes in
-// after them all, a guest.
+// plots walker at home on the first two plots, the game comes in after them, a guest.
 const GUEST_SECOND_NAME = "TestBotPlotsTwo";
 const GUEST_SECOND_SEED = "verify-copresence-plots-walker-two";
-// THE REST OF THE SHIP, for the guest order (56 homes since 2026-12-23):
-// households of second-player.js, FILL_AT_ONCE at a time, each taking the next free plot and stepping
-// out again (a plot once given is held whether or not its holder stands in the world), until one
-// is given none. Each comes from an address of its own (`--forwarded-for`, FILL_NET.<n>): the
-// relay signs up at most five new accounts an hour from one address (src/relay/handlers/
-// sign_ups.rs), reading it from X-Forwarded-For as nginx writes it in front of
-// the live relay, and the rig's two walkers and the game already share the one every socket
-// with no header has. FILL_MAX stops a ship that never fills.
-const FILL_NAME = "TestBotPlotsFill"; // the TestBot prefix keeps them off the member list
-const FILL_SEED = "verify-copresence-plots-fill";
-const FILL_NET = "10.77.0";
 /** The name the walkers from an address of their own sign for (second-player.js --as-host): the
- *  relays below have it in PUBLIC_HOSTS, and no real server can have it (RFC 2606). */
+ *  relay of --starts has it in PUBLIC_HOSTS, and no real server can have it (RFC 2606). */
 const OUTSIDE_HOST = "copresence.example";
-const FILL_AT_ONCE = 8;
-const FILL_MAX = 200;
 // How long the guest leg's dropped connection stays down, seconds: long enough for the rig to
 // walk the camera into the home that came back, far inside the relay's 90 s grace (its entity is
 // alive when the game joins again, so the welcome says rejoin). The relay sees the old socket
@@ -2329,49 +2331,6 @@ async function runPlotsOnce(order, runStamp, cleanups) {
     const start = [Number(inWorld.m[2]), Number(inWorld.m[3]), Number(inWorld.m[4])];
     return { name: who.name, id: Number(inWorld.m[1]), plot: hp ? hp.id : null, from, start };
   };
-  /** One household of the guest order's fill (FILL_NAME): second-player.js from an address of
-   *  its own, which joins, takes the next free plot, walks a second and steps out again. Its
-   *  lines go into walkerOut under its name (walker.log). Not started through spawnWalker, which
-   *  makes each new walker THE walker that waitLine and stopWalker follow. Resolves with
-   *  { name, id, plot } (plot null for a guest: the ship is full); throws when it never said. */
-  const holdOnePlot = async (k) => {
-    const who = { name: `${FILL_NAME}${k}`, seed: `${FILL_SEED}-${k}` };
-    const args = [
-      path.join(__dirname, "second-player.js"),
-      "--server", relay.url,
-      "--name", who.name,
-      "--seed", who.seed,
-      "--path", "line",
-      "--axis", "z",
-      "--radius", "1",
-      "--speed", String(SPEED),
-      "--seconds", "1",
-      "--forwarded-for", `${FILL_NET}.${k}`,
-      "--as-host", OUTSIDE_HOST,
-    ];
-    const started = Date.now();
-    const lines = [];
-    const child = spawn(process.execPath, args, { cwd: REPO, stdio: ["ignore", "pipe", "pipe"] });
-    walkers.push(child);
-    const take = (b) => {
-      for (const line of String(b).split(/\r?\n/).filter(Boolean)) {
-        lines.push(line);
-        walkerOut.push({ at_s: (Date.now() - started) / 1000, epoch: Date.now(), line, who: who.name });
-      }
-    };
-    child.stdout.on("data", take);
-    child.stderr.on("data", take);
-    const code = await Promise.race([new Promise((r) => child.on("exit", r)), sleep(60000).then(() => "still running")]);
-    if (code === "still running") {
-      try {
-        PLAT.killTree(child.pid, { force: true });
-      } catch {}
-    }
-    const plotLine = lines.map((l) => l.match(/home_plot (null|missing|\{.*\})/)).find(Boolean);
-    const inWorld = lines.map((l) => l.match(/in the world as entity (\d+)/)).find(Boolean);
-    if (!plotLine || plotLine[1] === "missing") throw new Error(`${who.name} never said which plot it was given (exit ${code}): ${lines.join(" | ")}`);
-    return { name: who.name, id: inWorld ? Number(inWorld[1]) : null, plot: plotLine[1] === "null" ? null : JSON.parse(plotLine[1]).id };
-  };
   /** Positions walker `name` logged the relay passing on for `entity`, from walkerOut index `from`. */
   const seenBy = (name, from, entity) =>
     walkerOut
@@ -2398,33 +2357,22 @@ async function runPlotsOnce(order, runStamp, cleanups) {
   const camOf = (p) => (p && p.camera_end ? p.camera_end.pos : null);
 
   /** THE GUEST (the increment 2 review, finding 2). Two scripted players take the
-   *  first two plots and stay, walking at home; households take the rest, FILL_AT_ONCE
-   *  at a time, until one is given none; the game comes in after them all, a guest. Recorded under
+   *  first two plots and stay, walking at home; the game comes in after them and picks none, a guest. Recorded under
    *  manifest.guest and judged by judgeGuest. */
   const guestRun = async () => {
     const A = await startHomeWalker({ name: PLOTS_WALKER_NAME, seed: PLOTS_WALKER_SEED });
     const B = await startHomeWalker({ name: GUEST_SECOND_NAME, seed: GUEST_SECOND_SEED });
-    const fill = [];
-    let full = null;
-    for (let k = 1; !full; k += FILL_AT_ONCE) {
-      if (k > FILL_MAX) throw new Error(`the ship never filled: ${FILL_MAX} households each got a plot`);
-      const came = await Promise.all(Array.from({ length: FILL_AT_ONCE }, (_, i) => holdOnePlot(k + i)));
-      fill.push(...came.filter((h) => h.plot !== null));
-      full = came.find((h) => h.plot === null) || null;
-    }
-    // Their last lines (a walker seeing them leave) settle before the game's join is looked for.
-    await sleep(1500);
     manifest.steps_ok.walker = {
       ok: true,
-      detail: `${A.name} (entity ${A.id}) holds ${A.plot}, ${B.name} (entity ${B.id}) holds ${B.plot}, both walking at home; ${fill.length} households took ${fill.map((h) => h.plot).join(", ") || "nothing"} and stepped out; ${full.name} was given none (the ship is full)`,
+      detail: `${A.name} (entity ${A.id}) holds ${A.plot}, ${B.name} (entity ${B.id}) holds ${B.plot}, both walking at home`,
     };
     step("walkers", true, manifest.steps_ok.walker.detail);
-    const g = { walkers: [A, B, ...fill].map(({ name, id, plot }) => ({ name, id, plot })), full: { name: full.name, id: full.id } };
+    const g = { walkers: [A, B].map(({ name, id, plot }) => ({ name, id, plot })) };
     manifest.guest = g;
     // Entities that are not the game, for every "in view" the rig reads from here on.
-    const notGame = [A.id, B.id, ...fill.map((h) => h.id), full.id].filter((x) => x !== null);
+    const notGame = [A.id, B.id].filter((x) => x !== null);
 
-    // The game comes in after them all.
+    // The game comes in after them.
     const markJoin = walkerOut.length;
     const pr = await bootAndEnter(manifest.entry, "");
     const joined = !!(pr && pr.ok && pr.game_joined && pr.copresence_active && pr.welcomed !== false);
@@ -2440,7 +2388,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
     if (!dp || dp.ok !== true) throw new Error(`the game reported no door points: ${JSON.stringify(dp)}`);
     manifest.door_points = dp;
     manifest.plots = pj && Array.isArray(pj.ship_plots) ? pj.ship_plots : null;
-    const commons = dp.places.find((p) => p.purpose === "commons");
+    const commons = dp.places.find((p) => p.id === "zone:town-centre"); // the square with the map, where a guest arrives
     g.plots = manifest.plots;
     g.doors = dp.doors;
     g.commons = commons ? { min: commons.min, max: commons.max } : null;
@@ -2449,8 +2397,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
     g.generalServices = services ? { min: services.min, max: services.max } : null;
     // The ship's default plot: the first the relay hands out, where a guest's home comes back.
     g.defaultPlot = firstHomePlot(manifest.plots);
-    // The kind of plot the game, asking for no start, would be given (data/homes/starts.ron): full
-    // means every one of these is held, whatever other kinds (the parks) stand free.
+    // The kind of plot the game could pick (data/homes/starts.ron), whatever other kinds (the parks) there are.
     g.kind = TREE.home.plotKind;
     // The report a walk is planned on: with the furniture that stops one in it.
     const on = CS.furnished(dp, TREE);
@@ -2568,7 +2515,6 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       expectSha256: fresh.result && fresh.result.exe_sha256,
       prefix: "verify-copresence-relay-",
       config: { server_name: "verify-copresence plots relay" },
-      env: { PUBLIC_HOSTS: OUTSIDE_HOST },
     });
     manifest.relay = { url: relay.httpUrl, pid: relay.pid, dir: relay.dir, health: relay.health, listening: relay.listening.map((x) => x.line) };
     manifest.steps_ok.relay = relay.health
@@ -2582,7 +2528,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
     } else {
       if (order === "walker-first") await startWalker();
 
-      const pr = await bootAndEnter(manifest.entry, "");
+      const pr = await withAHome(await bootAndEnter(manifest.entry, ""));
       const joined = !!(pr && pr.ok && pr.game_joined && pr.copresence_active && pr.welcomed !== false);
       manifest.steps_ok.joined = {
         ok: joined,
@@ -3880,6 +3826,7 @@ async function runBuildOnce(runStamp, cleanups) {
       if (pj && pj.copresence_refused) break;
       await sleep(1000);
     }
+    pj = await withAHome(pj);
     const joined = !!(pj && pj.ok && pj.game_joined && pj.copresence_active && pj.welcomed !== false);
     manifest.steps_ok.joined = {
       ok: joined,
@@ -4692,6 +4639,7 @@ async function runHouseholdOnce(runStamp, cleanups) {
       if (pj && pj.copresence_refused) break;
       await sleep(1000);
     }
+    pj = await withAHome(pj);
     const joined = !!(pj && pj.ok && pj.game_joined && pj.copresence_active && pj.welcomed !== false);
     manifest.steps_ok.joined = {
       ok: joined,
@@ -6035,24 +5983,15 @@ async function runOpenHouseOnce(runStamp, cleanups) {
     const ap = await waitFile("autopilot_done.json", 300000);
     if (!ap || ap.ok !== true) throw new Error(`the autopilot did not run: ${ap ? ap.error || JSON.stringify(ap) : "no answer in 300 s"}`);
     let pj = null;
-    const inWorld = (p) => p && p.ok && p.world_loaded && p.game_joined && p.copresence_active && p.welcomed !== false;
-    const until = async (ready) => {
-      for (const t0 = Date.now(); Date.now() - t0 < 120000 && !ready(pj); ) {
-        pj = await probe();
-        if (pj && pj.copresence_refused) break;
-        if (!ready(pj)) await sleep(1000);
-      }
-    };
-    await until(inWorld);
-    // Coming in gives nobody a home (2026-12-28): a newcomer is a guest until they pick one, and then comes in again to take it.
-    if (inWorld(pj) && !pj.home_plot) {
-      await showcase({ choose_start: "homestead" });
-      pj = null;
-      await until((p) => inWorld(p) && p.home_plot);
+    for (const t0 = Date.now(); Date.now() - t0 < 120000; ) {
+      pj = await probe();
+      if (inSharedWorld(pj) || (pj && pj.copresence_refused)) break;
+      await sleep(1000);
     }
+    pj = await withAHome(pj);
     const view = await clearFirstRunWindows({ mustAsk: true, out });
     step("view", view.ok, view.detail);
-    if (!inWorld(pj) || !pj.home_plot) throw new Error(`the game never stood in the shared world with a home of its own: ${pj ? `joined=${pj.game_joined} welcomed=${pj.welcomed} refused=${pj.copresence_refused}` : "no answer"}`);
+    if (!inSharedWorld(pj) || !pj.home_plot) throw new Error(`the game never stood in the shared world with a home of its own: ${pj ? `joined=${pj.game_joined} welcomed=${pj.welcomed} refused=${pj.copresence_refused}` : "no answer"}`);
     manifest.game = { plot: pj.home_plot.id };
     step("game", true, `the game holds ${manifest.game.plot}`);
     // It came in twice, as a guest and with its home: the last number Ada saw it under is the one it has.

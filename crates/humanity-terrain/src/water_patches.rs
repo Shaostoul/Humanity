@@ -241,7 +241,7 @@ pub fn build_water_patch_mesh_at(
             c
         })
         .collect();
-    // How much of the cell round each point is sea (BUG-NEW-2). A finer patch is painted by its depth and does not ask.
+    // How much of the cell round each point is sea (BUG-931). A finer patch is painted by its depth and does not ask.
     let cell_m = vertex_spacing_m(id.depth, radius_m);
     let wet = |d: DVec3| -> bool {
         let (lat, lon) = crate::planet_heightmap::dir_to_latlon_deg(d.as_vec3());
@@ -292,7 +292,7 @@ mod tests {
         by_depth + (smoothstep(0.5, 0.9, share) - by_depth) * smoothstep(SHARE_FROM_CELL_M, 400.0, cell_m)
     }
 
-    /// A SHALLOW SEA IS PAINTED TO ITS COAST FROM AFAR (2026-12-25, BUG-NEW-2): a flat shelf 50 m deep along a straight coast,
+    /// A SHALLOW SEA IS PAINTED TO ITS COAST FROM AFAR (2026-12-25, BUG-931): a flat shelf 50 m deep along a straight coast,
     /// at every level a coarse patch is drawn at. The sea has its paint to within a cell and a half of the coast,
     /// and dry land has none. By the depth alone the shelf kept a tenth of it with cells of 5 km and none past that.
     #[test]

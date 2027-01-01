@@ -3,7 +3,7 @@
 //! A ring's floor is laid in flat plates, each turned a little to the next, and what stands on another plate than
 //! the eye's is drawn turned with it (`HomeFrame::laid`). The room light knows a room as a box square to the axes,
 //! and only moved it: the far end of a room two plates on is drawn a hand higher than its box, so a lamp under the
-//! ceiling there hung outside its own room and lit it no more (BUG-NEW-3), and far on the floor of a deep hall at
+//! ceiling there hung outside its own room and lit it no more (BUG-932), and far on the floor of a deep hall at
 //! one end, and its ceiling at the other, picked no room at all.
 //!
 //! WHAT THIS DOES. Each frame a room says how it is turned (`RoomTurn::of`). Its lamps are asked, and sent to the

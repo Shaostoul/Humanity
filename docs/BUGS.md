@@ -13564,6 +13564,8 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
 
+## BUG-946: the head of the inlet at Silverdale looks like wet sand (OPEN, found 2027-01-01)
+
 ## BUG-NEW-25: a Sun far out of the picture laid a grey haze over the night sky (FIXED 2027-01-01, found 2027-01-01)
 
 **Seen:** in a film still from behind the ship, 42 km off in the dark, the lower half of the sky was a grey-brown haze, the stars in it were weak and the petals had a purple
@@ -13594,15 +13596,7 @@ lamps and windows give it in that picture (`src/renderer/room_day.rs`, docs/desi
 pictures it is not to be seen. Not proved: the steps are as high as the blocks by which a room's light knows what stands in the room
 (`src/renderer/room_blocks.rs`), so beside a pane each block seems to let the light through or not, and it shows once inside and outside differ very much.
 
-## BUG-NEW-22: the head of the inlet at Silverdale looks like wet sand (OPEN, found 2027-01-01)
-
-**Seen:** over Silverdale's waterfront at noon on 20 March, 86 m above the sea (the place `coast-silverdale-waterfront`), nearly all of the water in front of the town is
-sand-colored, with a few white flecks; only farther out is it blue. **What is known:** the map has water there, 2 to 6 m deep along the line that was measured
-(the place's `-shore.json`), so it is the sea's bottom that shows through almost undimmed. The game already takes Puget Sound to
-be murkier than the ocean (`data/water/seas.ron`: a white disc is seen 6 m down), so some of the bottom shows by rights. **Not looked into:** whether this
-inlet's head is murkier than the Sound's middle, and whether its bottom should be dark mud instead of pale sand.
-
-## BUG-NEW-5: the glowing grass beside the streets grew through the front walk of every home (FIXED 2027-01-01, found 2027-01-01)
+## BUG-934: the glowing grass beside the streets grew through the front walk of every home (FIXED 2027-01-01, found 2027-01-01)
 
 **Symptom**: on the metre between the street and a garden, teal and mauve tufts stood on the pale paving of the way in.
 **Root cause**: `src/engine/street_grass.rs` laid its tufts all along the strip and left out only the avenues' own openings. Where the
@@ -13610,7 +13604,7 @@ homes' walks cross it was known only to what lays the verges (`src/engine/plot_g
 **Fix**: the walks are one list (`walks_over`), kept as the gardens are built (`front_walks`), and the tufts on them are taken away when they
 are looked up. Test: `no_grass_of_the_streets_stands_on_a_front_walk`.
 
-## BUG-NEW-6: effects on the second ring were drawn where the home's ring has that place (FIXED 2027-01-01, found 2027-01-01)
+## BUG-935: effects on the second ring were drawn where the home's ring has that place (FIXED 2027-01-01, found 2027-01-01)
 
 **Symptom**: none seen yet; found by reading. Steam of the little trains, sparks and lights of effects on the second ring would be somewhere
 else on the circle, further off the longer the rings have turned against each other.
@@ -13618,6 +13612,8 @@ else on the circle, further off the longer the rings have turned against each ot
 since the rings turn (2026-12-28).
 **Fix**: `HomeFrame::standing_at` takes the place itself, never how far round it is alone. Test:
 `home_frame_a_place_on_either_ring_is_put_on_that_ring`.
+
+## BUG-939: a black line along people's jaws, like a beard's shadow (FIXED 2027-01-01)
 
 ## BUG-NEW-11: aboard the ship every picture worked out the sky for nobody (FIXED 2027-01-01)
 
@@ -13637,18 +13633,7 @@ screen or the map shows the ship's surroundings everything is made ready and onl
 the map's Earth could stand without clouds or air while your own eye was behind the deck. In the halls under the deck none of it is worked out. Tests, seen
 red: `cloud_shade_is_drawn_only_where_it_can_be_read`, `planet_seen_is_left_out_only_while_no_dot_shows_it`; `planet_seen_from_the_map_alone_is_not_in_your_picture`.
 
-## BUG-NEW-10: a black line along people's jaws, like a beard's shadow (FIXED 2027-01-01)
-
-**Seen:** aboard, on dark skin from 60 cm a hard black line along the whole jaw; at one metre a dark smear under the jaws of women and men, at four metres still there on men
-(People and clothes; `images/people/2027-01-01 jaw at one metre, male, as it is.png`). Gone with the showcase's `skin_light` 0.
-
-**Cause:** how much light from all round a place on a head gets is worked out from the cone it is told (`skin_open`, pbr/88-surface-finishes.wgsl), by a
-formula that holds only while the whole cone lies over the skin's own horizon. Under a jaw the neck hides the half behind, the cone nearest to what is left
-lies level with the skin, and the formula gave nothing: 0.00 and 0.07 of the light where 0.07 and 0.18 come in.
-
-**Fix:** the light by a cone the horizon cuts, in closed form (`cap_open`), with the cone's soft edge counted. Test: `under_a_jaw_skin_is_as_open_as_what_it_sees`.
-
-## BUG-NEW-9: pale copies of a dark number on the wall round it (FIXED 2027-01-01)
+## BUG-938: pale copies of a dark number on the wall round it (FIXED 2027-01-01)
 
 **Seen:** in a hall under the homes, beside the painted "18", at least two lighter copies of the digits, and a pale band over the dark stripe at the wall's foot. With the
 glow and the light shafts off they stood out more.
@@ -13662,7 +13647,7 @@ beside a dark one. It is no light kept from frames before. The glow's blurred pi
 stay 1.83 to 1.86 times apart where they were 1.95. Paler paint on a dark wall still leaves darker copies of up to 4 steps, as before. Test, on a graphics card:
 `a_dark_number_has_no_pale_copies_round_it`.
 
-## BUG-NEW-4: dark islands with hard edges on people's chest and neck (FIXED 2027-01-01, found 2027-01-01)
+## BUG-933: dark islands with hard edges on people's chest and neck (FIXED 2027-01-01, found 2027-01-01)
 
 **Symptom:** aboard, from close by, skin between a neckline and the throat lay in hard-edged dark islands of 1 to 2 cm, with skin far too light for its place
 between them (People and clothes; `images/people/2027-01-01_shadow-triangles-at-a-collar.png` and `2027-01-01 dark patches on the skin at
@@ -13723,7 +13708,7 @@ them. The Sun on the cloud's thin edges was then many times what it is by day, a
 there is, at most a quarter brighter (`Seen::held`, `src/renderer/smoke.rs`). By day and in rooms nothing changed. Test: `the_smoke_does_not_burn_out_for_wide_open_eyes`;
 pictures: `star_smoke`, the four with `wide_eyes` in their names, two of them as it was.
 
-## BUG-NEW-7: Behind some gardens the open field could not be walked on (fixed 2027-01-01)
+## BUG-936: Behind some gardens the open field could not be walked on (fixed 2027-01-01)
 
 **Seen:** in the homes at the row kept free for the stream (43 of them on the first ring) a person who walked out of the garden at
 its back was stopped at its edge, with a green field before them and nothing to see that stopped them. Found by the
@@ -13737,7 +13722,7 @@ floor. While every garden had a fence, nobody came that far.
 `data/ship/gen_rules.ron`), the way a park does: tall grass with flowers and a mown way across to the next street. Tests:
 `a_body_walks_from_the_last_garden_over_the_meadow`, `something_stands_behind_every_garden` (garden_edge_tests.rs).
 
-## BUG-NEW-8: The town's people walked through the shut door of the station's glass head (fixed 2027-01-01)
+## BUG-937: The town's people walked through the shut door of the station's glass head (fixed 2027-01-01)
 
 **Seen:** on the square, a body half in the gray leaf of the sliding door beside the stair. Found by the session Server and bugs while
 watching the stair for two minutes.
@@ -13904,7 +13889,75 @@ game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-
 folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
 `scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.
 
-## BUG-NEW-16: the first-run window "Choose your privacy" was cut off in a small window (FIXED 2027-01-01)
+## BUG-925: Whoever sent a burst of messages lost the next one, even the request to enter the shared world (fixed 2027-01-01)
+
+**Seen:** in the checks where two players meet (`just verify-copresence --plots`), the 129th player to join one relay got no answer: not to its
+join, nor to its pick of a home. It waited until it gave up.
+
+**Cause:** past the allowance of messages a person has (`src/relay/flood.rs`, a burst of 180 for a new account) the relay dropped every message
+until there was room again, and said so once in the chat. A test player asked for the key of everybody the server lists as it signed in; what came
+right after that, `game_join` and `game_choose_home`, was dropped. The app and the website ask only for the keys they need, so nobody is known to
+have met it, but any app that catches up after a pause could have.
+
+**Fix:** past the allowance a message waits for its turn, at most a second each, and what comes after it stays with the sender until then: a burst
+loses nothing. Only whoever keeps on too fast for ten seconds has messages dropped, and is told. The server holds one message more a connection and
+does no more work than before. The test player asks only for the keys of those it writes to. Tests: `a_burst_is_read_slower_and_loses_nothing`,
+`the_message_allowance_is_by_key_and_told_once`, `a_flood_is_dropped_after_ten_seconds` (src/relay/flood_tests.rs). Design:
+docs/design/flood-defense.md.
+
+## BUG-926: Two slow computers among six people closed the shared world to newcomers (fixed 2027-01-01)
+
+**Seen:** a relay with six people in its world said "Shared world: full for now, 2 of 6 see the others late", and a newcomer waited in line, each
+time longer, up to ten minutes.
+
+**Cause:** the shared world stops taking people when more than a part of those inside see the others' movement late
+(`src/relay/world_room.rs`). It asked that five people had ANSWERED before it believed that; two slow computers of six are a third.
+
+**Fix:** at least five have to be LATE at one time. A server that is too busy is late for everybody, so a fuller world is judged as before.
+Test: `a_few_who_are_late_say_nothing_about_the_server`.
+
+## BUG-927: Nine pink stalls stood in the medbay, over its beds, and nobody bumped into them (fixed 2027-01-01)
+
+**Seen:** in a picture of two people meeting in the town centre's medbay: plain pink boxes with posts and roofs between them, and the other person
+out of sight behind one.
+
+**Cause:** a kind of room without furniture of its own is filled with plain boxes (`data/blueprints/zone_filler.ron`). The medbay got its beds,
+screens, stools and cabinets on 2026-12-22 (`data/machines/ship.ron`), and its filler stayed. Filler is only drawn: it stops nobody.
+
+**Fix:** `medical` is no longer in that list. Test: `no_placeholder_stands_on_a_shared_place_s_furniture`, over every shared place.
+
+## BUG-928: With thousands aboard, the shared world stood still half of every second (fixed 2027-01-01)
+
+**Seen:** in a load test with 3,200 people, 3,180 of them at home all round the ring (GitHub run 53190626533, the relay on two cores of an AMD
+EPYC 9V45): joining, building and trading take turns at one lock, the world's, and it was held 0.48 s of each second while people
+were still arriving, 0.44 s while everybody walked to one square. Whoever wanted in waited 20 ms in the middle, and up to half a second.
+
+**Cause:** most of what was done under it went past everybody aboard, each time. Taking the lock copied where all of them stood
+(`GameWorld::places_now`), some sixty times a second. The world's clock looked for the crew among them twenty times a second. A look at who
+had moved far enough to see other building pieces went past every player. The building check every five seconds was made for everybody in one go,
+an eighth of a second. And each half minute a save wrote everybody down, half a second in which nobody could join: for nothing, since a
+server that starts takes nobody from that list. Twice the people made each of them twice as long, and a ship has homes for ten times as many.
+
+**Fix:** the world's things and its people are two lists (`src/relay/handlers/entities.rs`), and a person is found by their key at once. Only
+who stepped since is copied, only who went 25 m is looked at again, the check goes out 64 people at a time, and nobody aboard is stored with the
+world: their progress is saved when it changes and when they leave. Which plots somebody has in view is kept by number,
+not by name. Tables of people by their key go by its last 32 letters (`src/relay/by_key.rs`), for a key has 3,904. Tests: `a_tick_looks_at_nobody`,
+`a_person_is_found_by_their_key_until_they_leave`, `whoever_takes_the_world_goes_past_only_who_stepped`,
+`world_save_restore_preserves_entities_time_and_next_id`. What it gave, measured: docs/design/flood-defense.md section 26.
+
+## BUG-929: Everybody was sent the list of who is in voice each time anybody signed out (fixed 2027-01-01)
+
+**Seen:** in a load test with 3,200 people (GitHub run 53193610830): 80 of them left, none had ever been in voice, and everybody who stayed was sent the
+list each time: 226,276 messages and 76 MB in a minute.
+
+**Cause:** when a person's last connection closes, a voice room that still lists them forgets them (BUG-765), and the list was sent
+afterwards whether or not anything had changed. Saying "leave" without being in a room did the same. So the work grew with the
+square of the people: each one's going was told to all the others.
+
+**Fix:** the list is sent when somebody was in it (`take_out_of` in `src/relay/handlers/live_conns.rs` says so). Test:
+`a_sign_out_says_nothing_of_voice_when_they_were_not_in_it`.
+
+## BUG-940: the first-run window "Choose your privacy" was cut off in a small window (FIXED 2027-01-01)
 
 **Seen** by the Play pages session in the running game, a 412 x 915 window: the three cards were cut off at the window's right edge. A phone is as wide, so its first window did it too.
 
@@ -13912,19 +13965,19 @@ folder since 2026-12-31, no longer look like the operator's game (`isOperatorGam
 
 **Fix:** the card takes the room inside its border, and its first line wraps where a longer one would push it out again (src/gui/pages/privacy.rs, `tier_card`). Test: `the_first_run_windows_cards_are_not_cut_off_in_a_small_window` (gui/pages/privacy_click_tests.rs), at 360, 412 and 640 points.
 
-## BUG-NEW-17: Chat in a small window showed only its two side lists (FIXED 2027-01-01)
+## BUG-941: Chat in a small window showed only its two side lists (FIXED 2027-01-01)
 
 **Seen** the same way: the rooms at the left, the people at the right, and no messages between them. Only an Android phone got the layout with one column at a time; a small window on a computer, or a large size of everything, kept three.
 
 **Fix:** under 720 points Chat shows one column at a time wherever it runs (`phone::one_column`); from there up the two side lists leave the conversation at least 280 points however wide they were dragged (chat.rs, `desktop_columns`); and the message bar puts its tools under the box where the two do not fit beside each other (chat/composer.rs, as the chat box has done since 2026-12-18). Test: `a_small_window_leaves_the_messages_room` (chat/phone_tests.rs).
 
-## BUG-NEW-18: in the world, words were drawn over other words (FIXED 2027-01-01)
+## BUG-942: in the world, words were drawn over other words (FIXED 2027-01-01)
 
 **Seen** the same way: the quest's line and the power's over each other at the top, the chat lines over the hotbar at the bottom. The second was no matter of a tiny window: with nine slots full the two crossed in any window under 1,300 points, so on a full-size screen at 150% too.
 
 **Fix** (src/gui/pages/hud.rs): under 800 points the needs, the quest and who is here start under the clock, the weather and the power (`words_top`); the chat lines stand on top of the hotbar where they would reach it, and are never wider than the window (`chat_feed_rect`). Test: `the_worlds_words_keep_off_each_other_in_a_small_window` (hud_corner_tests.rs), from 412 points to 2,560.
 
-## BUG-NEW-19: the guide's words were written across the chat box (FIXED 2027-01-01)
+## BUG-943: the guide's words were written across the chat box (FIXED 2027-01-01)
 
 **Seen** by the Play pages session in the running game, the People page on a 2560 x 1387 screen with the guide and the chat corner's box open: the two texts crossed. On Colony and Server Settings the box covered the guide as it should.
 
@@ -13932,7 +13985,7 @@ folder since 2026-12-31, no longer look like the operator's game (`isOperatorGam
 
 **Fix:** once a frame `layers::arrange` keeps the chat box and the menus' Areas over the page's own (src/gui/layers.rs). Test: `the_chat_box_lies_over_the_guide` (widgets/page_guide_tests.rs).
 
-## BUG-NEW-20: Edit look's words on turning the figure were a column of single words over it (FIXED 2027-01-01)
+## BUG-944: Edit look's words on turning the figure were a column of single words over it (FIXED 2027-01-01)
 
 **Seen** the same way, a 412 x 915 window with a panel open: "Drag to turn. Use the wheel..." ran down the figure, one or two words a line.
 
@@ -13940,13 +13993,13 @@ folder since 2026-12-31, no longer look like the operator's game (`isOperatorGam
 
 **Fix:** they are written only where there are 200 points for them, and wait until the panel is shut (src/gui/pages/showroom/edit.rs, `say_how_to_turn`). The words speak of a mouse because only a computer shows the figure: the phone's app opens no 3D world. Test: `the_words_on_turning_have_room_or_wait` (edit_tests.rs).
 
-## BUG-NEW-21: the Chat corner's own hint lay over the line to write in (FIXED 2027-01-01)
+## BUG-945: the Chat corner's own hint lay over the line to write in (FIXED 2027-01-01)
 
 **Seen** in a picture of the running game (Server Settings, 2560 x 1387): a press on the Chat corner opens its box and leaves the pointer on the corner, so the corner's hint came up across the box's bottom, over the message line and Send.
 
 **Fix:** while the box is open the corner's hint stands above it (src/gui/pages/menu/corners.rs, `hint_above`). Test: `the_chat_corners_hint_keeps_off_its_open_box` (corners_tests.rs).
 
-## BUG-NEW: every autumn crop grew out of season in autumn (FIXED 2026-12-24, found 2026-12-24)
+## BUG-930: every autumn crop grew out of season in autumn (FIXED 2026-12-24, found 2026-12-24)
 
 **Symptom:** none that anyone reported. A field crop that `data/plants.csv` says grows in autumn (90 rows: kale, garlic, spinach and
 others) grew at a quarter of its pace through the game's autumn, as it does out of season.
@@ -13958,7 +14011,7 @@ season was never said anywhere.
 game's own `Season` when the file is loaded, and a word that is none is said in the log. Test:
 `every_season_in_the_shipped_plants_is_one`.
 
-## BUG-NEW-2: from afar the Sun's glint on the sea ended in steps well before the coast (FIXED 2026-12-25, found 2026-12-23)
+## BUG-931: from afar the Sun's glint on the sea ended in steps well before the coast (FIXED 2026-12-25, found 2026-12-23)
 
 **Symptom:** from high over the Bay of Bengal the glint and the sea's own blue stopped along a stepped line in open water, and the shallow sea from
 there to the coast showed its floor with no shine. Seen in the operator's flight of 2026-12-23.
@@ -13970,7 +14023,7 @@ over islands it cannot resolve. With cells of 3 to 25 km that is 150 to 1,250 m 
 paint goes by that: none where half of it is land, all from nine tenths on. Fine patches, at the beach, go by the depth as before.
 Test: `a_shallow_sea_is_painted_to_its_coast_from_afar`.
 
-## BUG-NEW-3: at night a room further round the ring lost the light of its far lamps (FIXED 2026-12-25, found 2026-12-25)
+## BUG-932: at night a room further round the ring lost the light of its far lamps (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** none reported; found by reading the code after BUG-785, not seen in the game. A lit room two or more plates of the ring's floor away
 is dimmer than when you stand beside it, and the ends of a deep hall's floor and ceiling take no light of the room from 66 m on.

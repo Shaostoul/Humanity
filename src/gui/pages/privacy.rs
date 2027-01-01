@@ -178,7 +178,7 @@ fn tier_card(ui: &mut egui::Ui, theme: &Theme, tier: &PrivacyTier, selected: boo
         .show(ui, |ui| {
             // The room inside the card, its border counted: the room outside less the padding alone
             // made each card its border's width too wide, its right edge cut off by the first-run
-            // window on a small screen (BUG-NEW-16).
+            // window on a small screen (BUG-940).
             ui.set_min_width(ui.available_width());
             // Wrapped: in a plain row egui never breaks the line, and a longer one would do the same.
             ui.horizontal_wrapped(|ui| {

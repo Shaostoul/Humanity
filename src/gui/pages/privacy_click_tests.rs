@@ -162,7 +162,7 @@ fn a_click_on_use_this_privacy_level_closes_the_first_run_window_over_the_world(
     w.assert_answered(&after, "nothing over the window");
 }
 
-/// THE FIRST-RUN WINDOW FITS A PHONE AND A SMALL WINDOW (BUG-NEW-16): every word of its three cards, and
+/// THE FIRST-RUN WINDOW FITS A PHONE AND A SMALL WINDOW (BUG-940): every word of its three cards, and
 /// each card's own border, ends inside the part of the window that shows. A card was drawn its border's
 /// width wider than its room, so a small screen's window cut its right edge off.
 ///

@@ -241,7 +241,7 @@ fn the_tab_covers_no_words_on_any_page() {
     assert!(bad.is_empty(), "the tab stands on words:\n{}", bad.join("\n"));
 }
 
-/// THE CHAT BOX COVERS THE GUIDE, never the guide the box (BUG-NEW-19): open over the bottom of the guide's
+/// THE CHAT BOX COVERS THE GUIDE, never the guide the box (BUG-943): open over the bottom of the guide's
 /// strip, the box is nearer the viewer on the page it was opened on, on the page gone to with it open, and
 /// after a press on the guide.
 ///
