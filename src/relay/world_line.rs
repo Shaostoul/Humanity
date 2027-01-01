@@ -23,6 +23,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+use super::by_key::ByKey;
 use super::flood::{key_id, KeyId, Tier};
 use super::handlers::game_state::GameWorld;
 use humanity_protocol::chat_access::ReadLevel;
@@ -254,7 +255,7 @@ pub enum Quiet {
 }
 
 /// Where a player stands and looks, by their key.
-pub type Present<'a> = HashMap<&'a str, ([f32; 3], [f32; 4])>;
+pub type Present<'a> = ByKey<&'a str, ([f32; 3], [f32; 4])>;
 
 /// The door and the line in front of it.
 #[derive(Debug)]
@@ -273,7 +274,7 @@ pub struct WorldLine {
     /// The round being served, of whoever goes ahead and of the rest.
     round: [u64; 2],
     came: u64,
-    inside: HashMap<String, Inside>,
+    inside: ByKey<String, Inside>,
     /// When places came free, and whose address left them.
     freed: VecDeque<(Instant, Option<KeyId>)>,
     /// Whose turn it is now.
@@ -304,7 +305,7 @@ impl WorldLine {
             tickets: HashMap::new(),
             round: [0; 2],
             came: 0,
-            inside: HashMap::new(),
+            inside: ByKey::default(),
             freed: VecDeque::new(),
             turns: Vec::new(),
             invited: HashMap::new(),
@@ -777,7 +778,7 @@ pub async fn badges_are_looked_at(state: &Arc<RelayState>, second: u64) {
     }
     let of_now: Vec<String> = {
         let world = state.game_world.read().await;
-        let players = world.entities.iter().filter(|(id, e)| e.entity_type == "player" && **id % READ_EVERY_S == second % READ_EVERY_S);
+        let players = world.entities.people().iter().filter(|(id, _)| **id % READ_EVERY_S == second % READ_EVERY_S);
         players.filter_map(|(_, e)| e.owner.clone()).collect()
     };
     for key in of_now {
@@ -823,8 +824,7 @@ pub fn friends_ahead(state: &RelayState) -> bool {
 
 /// Everybody in the shared world, for [`WorldLine::tick`].
 fn present(world: &GameWorld) -> Present<'_> {
-    let players = world.entities.values().filter(|e| e.entity_type == "player");
-    players.filter_map(|e| Some((e.owner.as_deref()?, (e.position, e.rotation)))).collect()
+    world.entities.people().values().filter_map(|e| Some((e.owner.as_deref()?, (e.position, e.rotation)))).collect()
 }
 
 /// The line for as long as the server runs: once a second, whoever left or went quiet; every ten, the rules from

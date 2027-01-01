@@ -350,7 +350,7 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
-## BUG-NEW: The tram's station under the town was yellow-green, and everything beside it looked purple (fixed 2027-01-01)
+## BUG-924: The tram's station under the town was yellow-green, and everything beside it looked purple (fixed 2027-01-01)
 
 **Seen:** at the look at the lowest floor, in the station hall 9 m under the town's street and on its platform.
 
@@ -13761,3 +13761,71 @@ folder since 2026-12-31, no longer look like the operator's game (`isOperatorGam
 - **Cause**: `crates/humanity-ship/src/ship_model.rs` made the model from the generator's surfaces only. The leaves, the armor and the still rings are not among them: the world draws those with shaders of their own, from `leaves_and_armor/`.
 - **Fix**: the model takes the same files and draws them as sheets: film and solar cells one sees through, a keel under each leaf, the open armor, three still rings and their long posts. To stay under 105,000 triangles it leaves out the disc's rails, hatches and glowing paint, and arches the glass roof in four pieces instead of six.
 - **Held by**: `ship_model_tests.rs` `the_small_model_has_the_leaves_the_armor_and_the_still_rings`, and `src/gui/widgets/spec_sheet_tests.rs` `the_viewer_reads_the_ships_model_to_its_size` (31 km across).
+
+## BUG-925: Whoever sent a burst of messages lost the next one, even the request to enter the shared world (fixed 2027-01-01)
+
+**Seen:** in the checks where two players meet (`just verify-copresence --plots`), the 129th player to join one relay got no answer: not to its
+join, nor to its pick of a home. It waited until it gave up.
+
+**Cause:** past the allowance of messages a person has (`src/relay/flood.rs`, a burst of 180 for a new account) the relay dropped every message
+until there was room again, and said so once in the chat. A test player asked for the key of everybody the server lists as it signed in; what came
+right after that, `game_join` and `game_choose_home`, was dropped. The app and the website ask only for the keys they need, so nobody is known to
+have met it, but any app that catches up after a pause could have.
+
+**Fix:** past the allowance a message waits for its turn, at most a second each, and what comes after it stays with the sender until then: a burst
+loses nothing. Only whoever keeps on too fast for ten seconds has messages dropped, and is told. The server holds one message more a connection and
+does no more work than before. The test player asks only for the keys of those it writes to. Tests: `a_burst_is_read_slower_and_loses_nothing`,
+`the_message_allowance_is_by_key_and_told_once`, `a_flood_is_dropped_after_ten_seconds` (src/relay/flood_tests.rs). Design:
+docs/design/flood-defense.md.
+
+## BUG-926: Two slow computers among six people closed the shared world to newcomers (fixed 2027-01-01)
+
+**Seen:** a relay with six people in its world said "Shared world: full for now, 2 of 6 see the others late", and a newcomer waited in line, each
+time longer, up to ten minutes.
+
+**Cause:** the shared world stops taking people when more than a part of those inside see the others' movement late
+(`src/relay/world_room.rs`). It asked that five people had ANSWERED before it believed that; two slow computers of six are a third.
+
+**Fix:** at least five have to be LATE at one time. A server that is too busy is late for everybody, so a fuller world is judged as before.
+Test: `a_few_who_are_late_say_nothing_about_the_server`.
+
+## BUG-927: Nine pink stalls stood in the medbay, over its beds, and nobody bumped into them (fixed 2027-01-01)
+
+**Seen:** in a picture of two people meeting in the town centre's medbay: plain pink boxes with posts and roofs between them, and the other person
+out of sight behind one.
+
+**Cause:** a kind of room without furniture of its own is filled with plain boxes (`data/blueprints/zone_filler.ron`). The medbay got its beds,
+screens, stools and cabinets on 2026-12-22 (`data/machines/ship.ron`), and its filler stayed. Filler is only drawn: it stops nobody.
+
+**Fix:** `medical` is no longer in that list. Test: `no_placeholder_stands_on_a_shared_place_s_furniture`, over every shared place.
+
+## BUG-928: With thousands aboard, the shared world stood still half of every second (fixed 2027-01-01)
+
+**Seen:** in a load test with 3,200 people, 3,180 of them at home all round the ring (GitHub run 53190626533, the relay on two cores of an AMD
+EPYC 9V45): joining, building and trading take turns at one lock, the world's, and it was held 0.48 s of each second while people
+were still arriving, 0.44 s while everybody walked to one square. Whoever wanted in waited 20 ms in the middle, and up to half a second.
+
+**Cause:** most of what was done under it went past everybody aboard, each time. Taking the lock copied where all of them stood
+(`GameWorld::places_now`), some sixty times a second. The world's clock looked for the crew among them twenty times a second. A look at who
+had moved far enough to see other building pieces went past every player. The building check every five seconds was made for everybody in one go,
+an eighth of a second. And each half minute a save wrote everybody down, half a second in which nobody could join: for nothing, since a
+server that starts takes nobody from that list. Twice the people made each of them twice as long, and a ship has homes for ten times as many.
+
+**Fix:** the world's things and its people are two lists (`src/relay/handlers/entities.rs`), and a person is found by their key at once. Only
+who stepped since is copied, only who went 25 m is looked at again, the check goes out 64 people at a time, and nobody aboard is stored with the
+world: their progress is saved when it changes and when they leave. Which plots somebody has in view is kept by number,
+not by name. Tables of people by their key go by its last 32 letters (`src/relay/by_key.rs`), for a key has 3,904. Tests: `a_tick_looks_at_nobody`,
+`a_person_is_found_by_their_key_until_they_leave`, `whoever_takes_the_world_goes_past_only_who_stepped`,
+`world_save_restore_preserves_entities_time_and_next_id`. What it gave, measured: docs/design/flood-defense.md section 26.
+
+## BUG-929: Everybody was sent the list of who is in voice each time anybody signed out (fixed 2027-01-01)
+
+**Seen:** in a load test with 3,200 people (GitHub run 53193610830): 80 of them left, none had ever been in voice, and everybody who stayed was sent the
+list each time: 226,276 messages and 76 MB in a minute.
+
+**Cause:** when a person's last connection closes, a voice room that still lists them forgets them (BUG-765), and the list was sent
+afterwards whether or not anything had changed. Saying "leave" without being in a room did the same. So the work grew with the
+square of the people: each one's going was told to all the others.
+
+**Fix:** the list is sent when somebody was in it (`take_out_of` in `src/relay/handlers/live_conns.rs` says so). Test:
+`a_sign_out_says_nothing_of_voice_when_they_were_not_in_it`.
