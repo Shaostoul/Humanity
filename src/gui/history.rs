@@ -70,7 +70,7 @@ pub enum At {
     Page,
     /// A Settings section, chosen (its sidebar or a link to it).
     Settings(SettingsCategory),
-    /// A Dev page section, or a part of the Profile or the Theme page, by id.
+    /// A Dev page section, a part of the Profile or the Theme page, or a Server settings topic, by id.
     Section(String),
     /// A chat channel or conversation on one server (`norm_server_url`). In memory only.
     Chat { server: String, channel: String },
@@ -372,6 +372,7 @@ impl GuiState {
             }
             At::Section(id) if place.page == GuiPage::Dev => self.shell.active_dev_section = id.clone(),
             At::Section(id) if place.page == GuiPage::Theme => self.prefs.theme_page.part = id.clone(),
+            At::Section(id) if place.page == GuiPage::ServerSettings => self.servers.server_settings_page.topic = id.clone(),
             At::Section(id) => self.profile.active_profile_section = id.clone(),
             At::Chat { server, channel } => self.return_to_channel(server, channel),
             At::Files { place: p, item } => {
@@ -456,6 +457,7 @@ impl GuiState {
             GuiPage::Maps => At::Maps(self.tools.maps.view),
             GuiPage::Dev => At::Section(self.shell.active_dev_section.clone()),
             GuiPage::Theme => At::Section(self.prefs.theme_page.part.clone()),
+            GuiPage::ServerSettings => At::Section(self.servers.server_settings_page.topic.clone()),
             GuiPage::Profile => At::Section(self.profile.active_profile_section.clone()),
             _ => return None,
         })

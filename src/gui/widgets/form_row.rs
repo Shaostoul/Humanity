@@ -63,7 +63,8 @@ fn form_row_inner(
     // (2026-11-27, docs/design/phone-tester-path.md: Profile's boxes were squeezed to 32 points).
     let least = if humanity_core::platform::device::phone() { NARROW_CONTROL_PHONE } else { NARROW_CONTROL };
     if ui.available_width() < label_width + least {
-        ui.label(RichText::new(label).size(theme.font_size_body).color(theme.text_primary()));
+        let words = ui.label(RichText::new(label).size(theme.font_size_body).color(theme.text_primary()));
+        super::finder::note(ui, label, words.rect);
         if let Some(h) = help {
             ui.label(RichText::new(h).size(theme.font_size_small).color(theme.text_secondary()));
         }
@@ -71,9 +72,13 @@ fn form_row_inner(
         ui.add_space(theme.spacing_sm);
         return;
     }
-    ui.horizontal(|ui| {
+    let row = ui.horizontal(|ui| {
+        // As tall as its words, so the row's middle runs through them and the control alike (2026-12-25: a cell of no
+        // height grew downward from the middle, and every label stood a few points lower than its box).
+        let tall = |words: &str, size: f32| ui.painter().layout(words.to_string(), egui::FontId::proportional(size), theme.text_primary(), label_width).size().y;
+        let height = tall(label, theme.font_size_body) + help.map_or(0.0, |h| ui.spacing().item_spacing.y + tall(h, theme.font_size_small));
         ui.allocate_ui_with_layout(
-            egui::vec2(label_width, 0.0),
+            egui::vec2(label_width, height),
             egui::Layout::top_down(egui::Align::Min),
             |ui| {
                 // PIN the label column. allocate_ui_with_layout's size is
@@ -102,5 +107,36 @@ fn form_row_inner(
         ui.add_space(theme.spacing_md);
         content(ui);
     });
+    super::finder::note(ui, label, row.response.rect);
     ui.add_space(theme.spacing_sm);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::gui::widgets::tint_section::texts_at;
+
+    /// A LABEL STANDS AS HIGH AS ITS CONTROL: the middle of its words is the middle of the box beside it, one line or two.
+    /// Seen red 2026-12-25 with a cell of no height.
+    #[test]
+    fn a_label_stands_as_high_as_its_control() {
+        let ctx = crate::gui::headless::context();
+        crate::gui::install_fonts(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        for label in ["Biggest file", "People in the shared world at once, and more words than one line holds"] {
+            let mut control = egui::Rect::NOTHING;
+            let mut n = 200;
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 400.0))), ..Default::default() };
+            let out = ctx.run_pass(input, |ctx| {
+                ctx.root_ui(|root| {
+                    egui::CentralPanel::default().show(root, |ui| {
+                        form_row_wide(ui, &theme, label, |ui| control = ui.add(egui::DragValue::new(&mut n)).rect); // hint-exempt: a test's own number
+                    });
+                });
+            });
+            let words = texts_at(&out, label)[0];
+            assert!((words.center().y - control.center().y).abs() < 1.5, "{label:?}: the words at {words:?}, the box at {control:?}");
+        }
+    }
 }

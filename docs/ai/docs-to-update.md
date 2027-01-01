@@ -56,6 +56,63 @@ What a person sees:
 Docs: any guide that describes the ship from outside, that says its hull is painted, or that lists the graphics settings; `docs/STATUS.md`.
 Not in it: the petals' power is not counted yet, and nothing in the game opens or folds them.
 
+### 2026-12-25, Server Settings is a list of topics, one shown at a time (docs/design/server-settings-page.md, 2.2 and 7.1)
+
+What a person sees: the topics at the left under six headings (You, Talking, People, The ship, The server, Upkeep), the one
+they press at the right, and "Find a setting" on top. A member has three topics, a moderator five more, an admin the
+rest; what only an expert needs is folded away under "For experts". Each topic saves only its own settings. In a narrow window the list is a menu. The website's page is as it was.
+- Done in the same change: server-settings-page.md, in-app-ops.md, PAGES.md, FEATURES.md, SELF-HOSTING.md, breach-plan.md,
+  the incident playbook, ops_registry.json (the Admin map), and every "Server Settings > ADMIN > ..." in the docs.
+- Out of date: any help text, how-to, post or picture that speaks of the page's USER, MODERATOR and ADMIN parts, of its
+  Overview and Members tabs, or of "Server policy". The new names: Alert channels are under Health, Federation under
+  Linked servers, Flood defense is Security's "Protection against attacks", Registration is Security's "Who may join",
+  the invite codes are under Inviting people, Server maintenance under Clean up.
+
+### 2026-12-25, Server Settings has a Security topic (docs/design/server-settings-page.md, 2.3.4)
+
+Right under the first page, for admins: one sentence for whether anything wants a look, then what protects the server from
+outside and from inside, each with its state in plain words. "Flood defense" is called "Protection against attacks"
+everywhere people read it, on the website too.
+- Done in the same change: server-settings-page.md, flood-defense.md, FEATURES.md, PAGES.md, SELF-HOSTING.md, the incident
+  playbook, SECURITY-CADENCE.md, breach-plan.md, ops_registry.json, actions.json.
+- Keeping somebody out of the game is a switch on their page under Members now ("Playing"), and the list is under Muted
+  and banned: a guide that asks for a player's public key is out of date.
+- Out of date: any guide or post that says "flood defense" to people, or sends them to a place called Safety, Joining,
+  Warnings, Files and sizes, Invites and codes or Banned from the game.
+
+### 2026-12-25, Server Settings opens at an Overview (docs/design/server-settings-page.md, 2.3.2)
+
+What whoever looks after a server sees first: a sentence for how it does, a tile for each number (people here, reports,
+disk, this month's traffic, the last backup), "Needs you" with one button to each place, and the commonest jobs. A member's
+page opens at You on this server, as before.
+- Done in the same change: server-settings-page.md, PAGES.md, FEATURES.md.
+- Out of date: any guide that tells a server's owner to open Health, Traffic and Backups one by one to see how the server
+  does. The first page answers it, and a guide can begin there.
+
+### 2026-12-25, Server Settings > Channels is a list with one channel open (docs/design/server-settings-page.md, 2.3.1)
+
+What a person sees: the channels at the left as everybody has them in the chat, the one they press at the right with a
+word over every box, one Save beside its name, "Put back as it was", and Delete at the end, which asks first. A drag or
+Move up and Move down moves a channel. The website's Channels panel is as it was.
+- Done in the same change: server-settings-page.md, chat-access.md, chat-channels.md, federation-live-check.md, FEATURES.md,
+  ops_registry.json (the Admin map). The chat command `/channel-reorder` is gone.
+- Out of date: any help text, how-to, post or picture that shows the channels as a table with a row for each and one Save
+  at the end of the column titles, or says that Delete asks no question.
+
+### 2026-12-25, Server Settings in plain words (docs/design/server-settings-page.md, 2.2 and 2.3.3)
+
+What a person sees: every topic in words for somebody who never ran a server, numbers with their unit beside them, one Save
+and one "Put back as it was" that works after a Save too, and what only an expert needs under "For experts" at the end of
+its topic. Members is a list with the person pressed beside it (mute, put out, role, ban, free the name, erase). Roles is a
+list too, each permission a switch that says what it does. Joining has one switch and a code for one person, shown on the
+page. What can't be undone asks first and says what is lost. The website's page is as it was.
+- Done in the same change: server-settings-page.md, SELF-HOSTING.md, continuous-backup.md, roles-system.md,
+  services-toggles.md, FEATURES.md, ops_registry.json (the Admin map, with its Chinese), actions.json's group names.
+- Out of date: any help text, how-to, post or picture that speaks of lockdown as a button, of "User management", of the Roles
+  table and its "Server master" row, of typing somebody's name into a box to mute or ban them, of Restore drill in the app
+  (now "Try whether it works"), of "Change where the copies go" (now "Where the second copy is kept") or of Services
+  (now Helper programs, for experts, under Health).
+
 ### 2026-12-25, the top right corner is four slanted bands: bell, language, size, WIP (docs/design/navigation-redesign.md 13.32)
 
 What a person sees, in the app and on the website: before System, four narrow bands of one width, everything on them along

@@ -97,8 +97,8 @@ pub(crate) static DRAFTS: &[Draft] = &[
         },
     },
     Draft {
-        name: "server settings or a new channel",
-        files: &["src/gui/pages/server_settings.rs"],
+        name: "server settings, a channel's boxes or a new channel",
+        files: &["src/gui/pages/server_settings.rs", "src/gui/pages/server_settings/channels.rs"],
         unsent: |gs| {
             let new_channel = words(&gs.servers.server_settings_new_channel.name) || words(&gs.servers.server_settings_new_channel.description);
             // A copy being edited whose saved settings are not known counts (fail safe).
@@ -107,7 +107,7 @@ pub(crate) static DRAFTS: &[Draft] = &[
                 (Some(_), None) => true,
                 (None, _) => false,
             };
-            new_channel || edited
+            new_channel || edited || !gs.servers.server_settings_channel_drafts.is_empty()
         },
     },
     Draft {

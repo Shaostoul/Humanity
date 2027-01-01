@@ -45,7 +45,7 @@ pub async fn handle(state: &Arc<RelayState>, my_key: &str, upd: RelayMessage) {
         image_sharing_enabled, file_sharing_enabled, max_upload_mb,
         max_upload_mb_unverified, max_upload_mb_verified,
         max_upload_mb_mod, max_upload_mb_admin,
-        voice_channels_enabled, video_streaming_enabled, allowed_file_extensions,
+        voice_channels_enabled, video_streaming_enabled,
         max_uploads_per_user, max_total_upload_mb,
         max_uploads_per_user_unverified, max_uploads_per_user_verified,
         max_uploads_per_user_mod, max_uploads_per_user_admin,
@@ -102,14 +102,6 @@ pub async fn handle(state: &Arc<RelayState>, my_key: &str, upd: RelayMessage) {
         if let Some(v) = max_upload_mb_admin      { current.max_upload_mb_admin      = clamp_mb(v); }
         if let Some(v) = voice_channels_enabled  { current.voice_channels_enabled  = v; }
         if let Some(v) = video_streaming_enabled { current.video_streaming_enabled = v; }
-        if let Some(v) = allowed_file_extensions {
-            // Light hygiene — lowercase, strip whitespace, drop empties.
-            let cleaned: Vec<String> = v.split(',')
-                .map(|s| s.trim().to_lowercase())
-                .filter(|s| !s.is_empty())
-                .collect();
-            current.allowed_file_extensions = cleaned.join(",");
-        }
         // v0.237 upload-storage limits. Per-user
         // FIFO clamped 1..=1000; total disk cap
         // clamped 1..=1_000_000 MB (1 TB ceiling).

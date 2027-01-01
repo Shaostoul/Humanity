@@ -77,6 +77,71 @@ pub fn log_moderation(state: &RelayState, caller_key: &str, cmd: &str, applied: 
     }
 }
 
+/// `members.powers`: everybody who can do more here than write, by name and role, the owner first. Unlike the
+/// People page's list (`/api/members?staff=1`) nobody can stay out of this one: only admins read it, and it is
+/// where somebody who got powers without anybody knowing is found. Each is a row as the member list has it.
+pub async fn powers(state: Arc<RelayState>, _caller: Caller, _inputs: Inputs) -> Result<Ran, Refusal> {
+    let read = crate::relay::handlers::member_list::with_powers(&state).await;
+    let people = read.ok_or_else(|| Refusal::failed("The roles could not be read; the server's log says why."))?;
+    Ok(Ran::said(format!("{} with powers here.", people.len())).with_data(serde_json::json!({ "people": people })))
+}
+
+/// `members.role`: the person called `name` gets the role `role`, whichever this server has.
+pub async fn role(state: Arc<RelayState>, caller: Caller, inputs: Inputs) -> Result<Ran, Refusal> {
+    let name = inputs.text("name").ok_or_else(|| Refusal::bad("Whose? Give their name."))?;
+    let role = inputs.text("role").ok_or_else(|| Refusal::bad("Which role?"))?;
+    match crate::relay::handlers::role_commands::give_role(&state, &caller.key, &name, &role).await {
+        Ok(words) => Ok(Ran::said(words).logged_as("Gave a member a role.")),
+        Err(why) => Err(refused(why)),
+    }
+}
+
+/// `members.game_ban` (`out`) and `members.game_unban`: the person called `name` is put out of the game now and
+/// can't come aboard, on any device of theirs, or can again. Never the chat: that is a ban of its own
+/// (storage/game_bans.rs says why).
+pub async fn game(state: Arc<RelayState>, caller: Caller, inputs: Inputs, out: bool) -> Result<Ran, Refusal> {
+    use crate::relay::handlers::msg_handlers::{game_ban_refusal, keep_out_of_game};
+    let name = inputs.text("name").ok_or_else(|| Refusal::bad("Whose? Give their name."))?;
+    let keys = state.db.keys_for_name(&name).unwrap_or_default();
+    if keys.is_empty() {
+        return Err(refused(format!("User '{name}' not found.")));
+    }
+    if !out {
+        for key in &keys {
+            if let Err(e) = state.db.game_unban(key, None) {
+                tracing::error!("members.game_unban: {e}");
+                return Err(Refusal::failed("The game ban could not be lifted; the server's log says why."));
+            }
+        }
+        return Ok(Ran::said(format!("{name} can play here again.")).logged_as("Let a member play again."));
+    }
+    // All of them before any: one device of somebody who can't be banned is enough.
+    if let Some(why) = keys.iter().find_map(|k| game_ban_refusal(&state, &caller.key, k)) {
+        return Err(refused(why.to_string()));
+    }
+    let reason = inputs.text("reason").unwrap_or_default();
+    for key in &keys {
+        keep_out_of_game(&state, &caller.key, key, &reason).await.map_err(|why| refused(why.to_string()))?;
+    }
+    Ok(Ran::said(format!("{name} can't play here now.")).logged_as("Kept a member out of the game."))
+}
+
+/// `members.name_release`: free a name, so somebody else can take it.
+pub async fn release(state: Arc<RelayState>, caller: Caller, inputs: Inputs) -> Result<Ran, Refusal> {
+    let name = inputs.text("name").ok_or_else(|| Refusal::bad("Which name?"))?;
+    match crate::relay::handlers::role_commands::run_name_command(&state, &caller.key, "/name-release", &name).await {
+        (words, true) => Ok(Ran::said(words).logged_as("Released a name.")),
+        (why, false) => Err(refused(why)),
+    }
+}
+
+/// A refusal in the server's own words, which name the person; the log keeps only that it did not apply.
+fn refused(why: String) -> Refusal {
+    let nobody = why.starts_with("User '") || why.starts_with("Name '");
+    let status = if nobody { axum::http::StatusCode::NOT_FOUND } else { axum::http::StatusCode::FORBIDDEN };
+    Refusal::with(status, why).logged_as(NOT_APPLIED)
+}
+
 /// Run one moderation command for `caller` on the member named in `inputs`.
 pub async fn moderate(state: Arc<RelayState>, caller: Caller, inputs: Inputs, cmd: &'static str) -> Result<Ran, Refusal> {
     let name = inputs.text("name").ok_or_else(|| Refusal::bad("Whose? Give their name."))?;
@@ -88,9 +153,7 @@ pub async fn moderate(state: Arc<RelayState>, caller: Caller, inputs: Inputs, cm
     };
     let answer = crate::relay::handlers::broadcast::handle_mod_command(&state, cmd, role, &name, &caller.key).await;
     if is_refusal(&answer) {
-        let status = if answer.starts_with("User '") { axum::http::StatusCode::NOT_FOUND } else { axum::http::StatusCode::FORBIDDEN };
-        // The answer names the person; the log keeps only that it did not apply.
-        return Err(Refusal::with(status, answer).logged_as(NOT_APPLIED));
+        return Err(refused(answer));
     }
     Ok(Ran::said(answer).logged_as(log_words(cmd)))
 }

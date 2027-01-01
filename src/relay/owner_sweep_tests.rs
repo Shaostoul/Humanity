@@ -283,7 +283,7 @@ const BOUND: Duration = Duration::from_secs(10);
 /// and one it refuses gets "Only admins ..." (or "Only admins and mods ..."). `/gc` is last: it may
 /// clear the test's names.
 const ADMIN_COMMANDS: &[&str] = &[
-    "/channel-create", "/channel-edit", "/channel-delete", "/channel-readonly", "/channel-reorder", "/invite",
+    "/channel-create", "/channel-edit", "/channel-delete", "/channel-readonly", "/invite",
     "/name-release", "/verify", "/donor", "/unverify", "/pin", "/unpin", "/server-add", "/server-add-key",
     "/server-remove", "/server-recheck", "/server-trust", "/server-federate", "/server-connect", "/wipe", "/wipe-all", "/lockdown", "/gc",
 ];

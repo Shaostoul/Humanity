@@ -4,8 +4,7 @@
 //!   can read this, even without signing up." and so on), then why you cannot post there, or, for a
 //!   member not yet verified, the one-link rule with a glossary card saying what Verified means,
 //!   and last how long the room keeps its messages (chat/keep_time.rs, BUG-469).
-//! - **The pickers** an admin sets a channel's levels with: Server Settings > Channels and the
-//!   channel's own editor (chat/modals.rs) both draw these two.
+//! - **The two choices** an admin sets a channel's levels with, in Server Settings > Channels.
 //! - **Whether a poster's links show as links.** A line from someone below Verified on this server
 //!   has its links and its picture and file addresses drawn as plain words: no picture pulled in,
 //!   no card, nothing to click (the website draws them the same way, web/chat/app.js `formatBody`).
@@ -204,36 +203,33 @@ fn post_hint(level: PostLevel) -> &'static str {
     }
 }
 
-/// The "Who can read" picker, `width` wide, for the channel `salt` names. True when it changed.
-pub(crate) fn read_picker(ui: &mut egui::Ui, salt: &str, width: f32, level: &mut ReadLevel) -> bool {
-    let mut changed = false;
-    egui::ComboBox::from_id_salt(("channel_read_level", salt))
-        .width(width)
-        .selected_text(read_word(*level))
-        .show_ui(ui, |ui| {
-            for l in ReadLevel::ALL {
-                changed |= ui.selectable_value(level, l, read_word(l)).on_hover_text(read_hint(l)).changed();
-            }
-        })
-        .response
-        .on_hover_text(t("chat.level_read_hint"));
+/// Choose who can read: a pill for each, and under them what the chosen one means. True when it changed.
+pub(crate) fn read_choice(ui: &mut egui::Ui, theme: &Theme, level: &mut ReadLevel) -> bool {
+    let all: Vec<_> = ReadLevel::ALL.iter().map(|l| (*l, read_word(*l), read_hint(*l))).collect();
+    choice(ui, theme, &all, level)
+}
+
+/// Choose who can post, of those who may read: nobody posts where they cannot read.
+pub(crate) fn post_choice(ui: &mut egui::Ui, theme: &Theme, read: ReadLevel, level: &mut PostLevel) -> bool {
+    let all: Vec<_> = PostLevel::ALL.iter().filter(|l| access::normalized_post(read, **l) == **l).map(|l| (*l, post_word(*l), post_hint(*l))).collect();
+    let mut shown = access::normalized_post(read, *level);
+    let changed = choice(ui, theme, &all, &mut shown);
+    if changed {
+        *level = shown;
+    }
     changed
 }
 
-/// The "Who can post" picker, `width` wide, for the channel `salt` names. True when it changed.
-pub(crate) fn post_picker(ui: &mut egui::Ui, salt: &str, width: f32, level: &mut PostLevel) -> bool {
-    let mut changed = false;
-    egui::ComboBox::from_id_salt(("channel_post_level", salt))
-        .width(width)
-        .selected_text(post_word(*level))
-        .show_ui(ui, |ui| {
-            for l in PostLevel::ALL {
-                changed |= ui.selectable_value(level, l, post_word(l)).on_hover_text(post_hint(l)).changed();
-            }
-        })
-        .response
-        .on_hover_text(t("chat.level_post_hint"));
-    changed
+fn choice<L: Copy + PartialEq>(ui: &mut egui::Ui, theme: &Theme, all: &[(L, &'static str, &'static str)], level: &mut L) -> bool {
+    let words: Vec<String> = all.iter().map(|(_, word, _)| word.to_string()).collect();
+    let hints: Vec<&str> = all.iter().map(|(.., hint)| *hint).collect();
+    let now = all.iter().position(|(l, ..)| l == level).unwrap_or(0);
+    let picked = ui.horizontal_wrapped(|ui| widgets::cover_tile::choice_pills(ui, theme, &words, now, &hints)).inner;
+    ui.add(egui::Label::new(RichText::new(hints[picked.unwrap_or(now)]).size(theme.font_size_small).color(theme.text_secondary())).wrap());
+    if let Some(i) = picked {
+        *level = all[i].0;
+    }
+    picked.is_some()
 }
 
 #[cfg(test)]

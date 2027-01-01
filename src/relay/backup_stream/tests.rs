@@ -207,7 +207,7 @@ async fn the_restore_drill_passes_on_a_good_copy_and_fails_on_a_damaged_one() {
     let before = capture::file_digest(&live).unwrap();
     let d = drill(rig.db.clone()).await;
     assert_eq!(d.ok, Some(true), "{}", d.words);
-    assert!(d.words.starts_with("Passed"), "{}", d.words);
+    assert!(d.words.starts_with("It works"), "{}", d.words);
     assert_eq!(capture::file_digest(&live).unwrap(), before, "the drill changed the live database file");
     assert!(!work_dir(&live).join("drill").exists(), "the scratch copy was left behind");
 

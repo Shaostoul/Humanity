@@ -352,10 +352,11 @@ scripted deployments; it never makes an owner.
 
 ## Backups and restore
 
-**Taking backups never needs the shell.** In the app: Server Settings > ADMIN >
+**Taking backups never needs the shell.** In the app: Server Settings >
 Backups lists every snapshot in the server's `backups/` folder and "Back up
 now" takes a consistent snapshot of the live database (SQLite `VACUUM INTO`)
-without stopping the server. Scheduled rotations (cron or a systemd timer
+without stopping the server. It holds the messages, the members and the settings, not the pictures and
+files people sent (`data/uploads/`): copy that folder too. Scheduled rotations (cron or a systemd timer
 calling the same folder) simply appear in the list alongside manual ones.
 
 **Continuous backup (recommended).** The snapshots above are taken every few
@@ -366,10 +367,11 @@ mounted share, an S3-compatible bucket (any provider, or your own Garage or
 MinIO), or another HumanityOS server you trust (each keeps the other's
 ciphertext, with a size limit you set; a server that keeps another's copies behind
 nginx needs `client_max_body_size 6m` on `location /api/backup-host/`, as
-`scripts/nginx/humanity.conf` has it, or every piece is refused with 413). Turn it on in Server Settings > ADMIN >
-Backups > Change where the copies go; the same panel shows how far behind it
-is, what can be restored, and runs a **Restore drill** (a restore into a
-scratch file, compared with the live database, which it only reads). A lost
+`scripts/nginx/humanity.conf` has it, or every piece is refused with 413). Turn it on in Server Settings >
+Backups > Where the second copy is kept (in the desktop app; on the website's page, Backups >
+Change where the copies go). The same page shows how old the newest copy is and
+what can be brought back, and **Try whether it works** (on the website, Restore drill) brings a copy
+back into a scratch file and compares it with the live database, which it only reads. A lost
 server is rebuilt with `HumanityOS --restore-backup <new-file>` on the new
 machine, to the newest state or any moment inside the history kept. Everything,
 including the exact steps for two servers backing each other up and a PC that
@@ -465,7 +467,7 @@ it shows your rules, greyed, marked "this server's rules", and leaving gives the
   its air. The other choice is **Combat**, where a fight can wound and kill. It stands at the top of the same panel and
   stays as you set it whichever preset you pick. People read it on your server's card before they join. Nobody can take
   another player's things in either (`docs/design/game-modes.md`, section 7).
-- To change it, open **Server Settings > ADMIN > Gameplay rules** in the desktop app (or the web
+- To change it, open **Server Settings > Rules of the game** in the desktop app (or the web
   chat's Game Admin window), pick **Forgiving**, **Realistic** (every setting at its full,
   real-world level) or **Custom** (choose a level for each setting), and press **Apply to the
   shared world**. Only an admin or the owner can change it. It reaches every player in the world
@@ -485,7 +487,7 @@ In your server's shared world, each ring of the ship has air of its own, worked 
 people, animals and machines, and it is the same for everyone. It never fails by itself. An admin or the
 owner can make one thing fail on purpose, as a drill:
 
-1. Open **Server Settings > ADMIN > Every admin action** (in the desktop app, or on the website).
+1. Open **Server Settings > Every action** (in the desktop app, or on the website).
 2. Choose **Start an air drill**. Under **What**, pick what stops: `lamps_out` (the lamps that light the
    plants), `condensers_down` (the machines that dry the air), `scrubbers_down` (the ones that take out
    carbon dioxide), `crop_failure` (the garden beds' crop) or `flock_lost` (the hens). Then type which
@@ -594,7 +596,7 @@ all on the Donate page of your server, and it has an address of its own that is 
 `https://your-server/money`. Nothing is shown until you publish something, and only you, the server's
 owner, can. An admin cannot.
 
-1. Open **Server Settings > ADMIN > The server's books**, in the desktop app or on your server's website
+1. Open **Server Settings > Books**, in the desktop app or on your server's website
    (`/server-settings`).
 2. Press **Add a book**. The first one is called "Running this server". Give a separate thing its own book, so
    its money is never added to the server's.
@@ -626,8 +628,8 @@ Privacy Act, Section 16(b); Singapore's PDPA; the dated findings in `docs/refere
 2026-11-30). Every HumanityOS server's privacy page (`/privacy`) opens with a section about that
 server; until you fill it in, it says "This server's operator has not said who they are yet."
 
-- Open **Server Settings** in the desktop app: **Who runs this server** is at the top of the
-  Overview tab. As the owner (the one who claimed the server, above) you get its form: who is
+- Open **Server Settings** in the desktop app and pick **Who runs this server** in the list at the
+  left. As the owner (the one who claimed the server, above) you get its form: who is
   responsible (your name or your group's), one address for privacy questions and legal notices (an
   email or postal address that works without an account here), the country the server's computer
   is in, and the regulators people may complain to (tap a country: the Philippines' National
@@ -1420,12 +1422,12 @@ Once connected with your admin key, you have access to:
 | `/kick <name>` | Disconnect a user |
 | `/ban <name>` | Ban a user, until an admin types `/unban <name>` (admins only) |
 | `/mute <name>` | Mute a user, until you type `/unmute <name>`: a mute has no end time of its own |
-| `/lockdown` | Toggle lockdown (block new registrations) |
-| `/invite` | Generate a one-time invite code (24h validity) for lockdown bypass; admins and mods |
+| `/lockdown` | Close the server to new people, or open it again (in the app: Server Settings > Security, "Who may join") |
+| `/invite` | Make a code that lets one person in while it is closed, for 24 hours; admins and mods (in the app: Joining, "A code for one person") |
 | `/channel-create <name>` | Create a new channel |
 | `/channel-delete <name>` | Delete a channel |
-| `/wipe` | Clear all messages in the CURRENT channel (admin only) |
-| `/wipe-all` | Clear all messages across every channel (admin only) |
+| `/wipe` | Delete all messages in the CURRENT channel, without asking first (admin only; in the app: Clean up, where you pick the channel and it asks) |
+| `/wipe-all` | Delete all messages in every channel, without asking first (admin only; in the app: Clean up) |
 | `/server-add <url>` | Add a federated server |
 | `/server-trust <server_id> <0-3>` | Set federation trust tier |
 
@@ -1438,14 +1440,14 @@ market and turns away anything they send to it. Nothing is deleted: all of it is
 you lift the ban or the mute. They can still take down an offer of their own meanwhile, and votes and
 account recovery work as before. Other servers decide for themselves.
 
-**Who may go live** is a separate choice: Server Settings > Roles has a Stream column. Unticked in the
-**Server master** row, nobody can go live on your server; unticked for a role, nobody with that role
-can. Both start ticked for every role. Unticking one ends a stream that is already going within
+**Who may go live** is a separate choice: Server Settings > Roles has the switch **Going live with video**. Off under
+**The whole server**, nobody can go live on your server; off for a role, nobody with that role
+can. Both start on for every role. Turning one off ends a stream that is already going within
 seconds, and tells the person which of the two it was.
 
 Since 2026-12-18 (BUG-535) a kick, ban or mute and their undoing, whether typed here, pressed on a
 profile's buttons or decided on a report, and the typed `/verify`, `/unverify` and `/donor`, each
-write a row in **Server Settings > ADMIN > Every admin action > Admin log**: what was done, never to
+write a row in **Server Settings > Every action**: what was done, never to
 whom. Before that, only what Server Settings itself ran was logged.
 
 ---
@@ -1545,7 +1547,7 @@ newer), `sqlite3` and `flock`, all packaged in Debian and Ubuntu.
 - Verify TLS certificate is valid
 
 **Users can't register names:**
-- Check if lockdown is enabled (`/lockdown` to toggle)
+- Check whether joining is closed (Server Settings > Security, "Who may join", or `/lockdown` to turn it over)
 - Check server logs for rate limiting messages
 
 **Uploads failing:**
