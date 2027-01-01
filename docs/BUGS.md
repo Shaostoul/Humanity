@@ -13740,3 +13740,17 @@ ship that was grabbed on its way, by scrolling say, did the same, and a flight a
 **Fix:** let go of near the ship, the camera stays by the ship (`MapAnchor::Beside`); in your rooms and on the plan, on the same floor. A flight leaves from where
 the ship is now (`flight.rs`). "Stop following" still lets the ship go on without the camera. Tests: `a_pan_or_a_grabbed_flight_stays_by_the_ship`,
 `a_flight_leaves_from_the_ship_as_it_moves`.
+
+## BUG-923: A test's game went on beside the operator's own and held it at 3 to 6 frames a second (fixed 2027-01-01)
+
+**Seen** (operator, 2027-01-01, 09:58 to 10:01): their own game crawled at 3 to 6 frames a second. Less than three seconds after a two-player
+check had ended it ran at 23 to 28.
+
+**Cause:** every rig asks whether one of the operator's games is open before it starts its own, and nothing looked again. The check had begun eleven
+minutes before the operator opened theirs.
+
+**Fix:** while a rig's game runs, `scripts/lib/give-way.js` looks every 3 seconds, closes the rig's game at once when one of theirs opens, and the
+rig ends with the words "gave way to the operator's game" and exit code 75, neither a pass nor a failure. It is started in the one place every rig's
+game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-bg`. The rigs' own servers, which run from the scripts' scratch
+folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
+`scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.
