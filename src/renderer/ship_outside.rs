@@ -151,6 +151,8 @@ pub fn source() -> String {
         out.push_str(super::clear_vessels::block(&leaves, start));
         out.push('\n');
     }
+    out.push_str(&super::clear_vessels::block(&big_leaves::SHARED.replace("\r\n", "\n"), "fn planet_shines_on("));
+    out.push('\n');
     out.push_str(&big_leaves::shade_text());
     out.push_str(&METAL.replace("\r\n", "\n"));
     out.push_str(&BODY.replace("\r\n", "\n"));

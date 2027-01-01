@@ -6,7 +6,7 @@
 //! Home" at Earth's centre. Now, once a frame, right after the station block
 //! in lib.rs has placed the ship, `publish` copies what that block and the
 //! frame before it already computed into `GuiState.tools.maps.me` (`MapSelf`): the
-//! ship's pose, its velocity, Earth's spin, the Sun, whether you are aboard
+//! ship's pose, its velocity, the Sun, whether you are aboard
 //! and where, and the clocks.
 //!
 //! ONE SOURCE. The feed copies; it never calls `orbit::propagate` itself.

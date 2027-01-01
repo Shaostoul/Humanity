@@ -119,6 +119,8 @@ pub mod leaves;
 pub mod open_sky;
 /// The light in the shade on a ring's open deck (ship generator rung 3f).
 pub mod ring_shade;
+/// What a planet gives a ship beside it.
+pub mod planet_light;
 /// The shade the ship's outside throws on itself.
 pub mod ship_shade;
 pub(crate) mod street_light;
@@ -184,6 +186,8 @@ pub mod view_distance;
 pub mod room_probes;
 pub mod room_probes_gpu;
 pub mod room_stands;
+/// A room on another plate of a ring's floor than the eye's.
+pub mod room_turn;
 /// What stands in a room, for the probes' rays (rung 2, 2026-12-23).
 pub mod room_blocks;
 pub mod bounced_light_detail;
@@ -887,6 +891,8 @@ pub struct Renderer {
     /// The camera uniform's rows for the world ship's far bars (engine/zone_view.rs `ship_lines`), set
     /// each frame, inside a ring or not; all zero with no ship.
     pub ship_lines: [[f32; 4]; 5],
+    /// The light of the planet beside the ship (renderer/planet_light.rs), set beside `ring_light`; None far from the ship.
+    pub planet_light: Option<planet_light::PlanetLight>,
     /// What the ground round the eye sends up, set beside it (`far_plots::ground_squares`); None
     /// while there is no picture of the ground.
     pub ring_ground: Option<ring_shade::GroundSquares>,
@@ -1389,7 +1395,7 @@ impl Renderer {
                 street_lamps: [[0.0; 4]; 8],
                 ship_lines: [[0.0; 4]; 5],
                 exposure: camera::exposure_row(1.0, 0.0),
-                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], leaves: [[0.0; 4]; 2], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
+                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], leaves: [[0.0; 4]; 2], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2], planet_light: [[0.0; 4]; 2],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
         });
@@ -2038,6 +2044,7 @@ impl Renderer {
             ring_light: ring_shade::RingLights::default(),
             ring_shade: None,
             ship_lines: [[0.0; 4]; 5],
+            planet_light: None,
             ring_ground: None,
             street_lamps: [[0.0; 4]; 8],
             street_lamps_off: false,
@@ -2526,6 +2533,7 @@ impl Renderer {
             u.street_lamps = self.street_lamps;
         }
         u.ship_lines = self.ship_lines;
+        u.planet_light = self.planet_light.map_or([[0.0; 4]; 2], |l| l.rows());
         u
     }
 

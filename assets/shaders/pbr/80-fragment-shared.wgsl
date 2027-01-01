@@ -489,10 +489,27 @@ fn key_light(p: vec3<f32>) -> vec4<f32> {
 }
 // Ask it all once for this fragment, or this place in the air, before anything about the key light is asked.
 var<private> g_key: vec4<f32>;
+// Whether it is the rings' own light that falls here.
+var<private> g_rings: bool = false;
 fn stand_at(p: vec3<f32>) {
     g_key = key_light(p);
     g_key_dir = key_light_dir(p);
-    g_unviewed = (ring_up(p).w > 0.5) != (camera.ring_light[1].w > 0.5);
+    g_rings = ring_up(p).w > 0.5;
+    g_unviewed = g_rings != (camera.ring_light[1].w > 0.5);
+}
+
+// THE LIGHT OF THE PLANET beside the ship (2026-12-25, renderer/planet_light.rs) on a face turned to `n` outside the
+// rings, in the unit sky_ambient returns (irradiance over pi). Earth is 17 degrees wide from there, so it goes down behind
+// a face's own horizon by degrees. Where the ship itself hides more of it (a pier on the hull, the mast) nothing asks:
+// such a light throws no edge one would miss. The shaders of the hull and the leaves take it too.
+fn planet_shines_on(n: vec3<f32>) -> vec3<f32> {
+    let it = camera.planet_light[0];
+    if (it.w <= 0.0) {
+        return vec3<f32>(0.0);
+    }
+    let c = dot(n, it.xyz);
+    let over = clamp(c + it.w, 0.0, 2.0 * it.w);
+    return camera.planet_light[1].rgb * max(select(over * over / (4.0 * it.w), c, c > it.w), 0.0);
 }
 
 // ── THE LIGHT IN THE SHADE ON A RING'S DECK (ship generator rung 3f, 2026-12-22) ──
@@ -927,7 +944,11 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // light in past the edge of its own shade (g_soft_out, 88-surface-finishes.wgsl).
     // (Under the strip of a ring a face knows its own shade: 88-surface-finishes.wgsl, "Light on a face". The Sun's has an edge, and stays a picture's.)
     let on_face = HAS_FINISHES && g_cone.w > 0.0 && ring_up(in.world_position).w > 0.5;
-    let shade_at = in.world_position + normalize(in.world_normal) * g_soft_out + normalize(key_dir) * max(g_through_out, select(0.0, g_self_out, on_face));
+    // (Past the face where all of its shade is told; where that ends, on the chest, from here too, and the two are mixed below.)
+    let face_part = select(0.0, g_cone.w, on_face);
+    let soft_at = in.world_position + normalize(in.world_normal) * g_soft_out;
+    let past_face = soft_at + normalize(key_dir) * max(g_through_out, SKIN_SELF);
+    let shade_at = select(soft_at + normalize(key_dir) * g_through_out, past_face, face_part >= 1.0);
     // A body in the sky takes its own sun (body_sun above), never the
     // camera's, which is shut at night.
     let bsun = body_sun();
@@ -947,10 +968,15 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     } else {
         lo = evaluate_light(key_dir, bsun.rgb, bsun.w, normal, view_dir, albedo, metallic, roughness, f0);
     }
+    lo = lo * sun_seen;
     if (on_face) {
-        lo = mix(lo, skin_strip(in.world_position, bsun.rgb * bsun.w, normal, view_dir, albedo, roughness, f0), g_cone.w);
+        let untold = lo;
+        if (face_part < 1.0 && sun_lit > 0.0) {
+            sun_seen = sun_shadow_offset(past_face, sun_lit, normal);
+        }
+        lo = mix(untold, skin_strip(in.world_position, bsun.rgb * bsun.w, normal, view_dir, albedo, roughness, f0) * sun_seen, face_part);
     }
-    lo = lo * sun_seen * sun_gate * g_relief_lit;
+    lo = lo * sun_gate * g_relief_lit;
     if (g_bar > 0.0) {
         var bars = ship_bar_lit(g_bar_way, view_dir, normalize(key_dir), g_bar_colour, SHIP_BAR_ROUGH, f0);
         if (g_arch > 0.0) {
@@ -1165,11 +1191,21 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             // A leaf with the lamp behind it is asked about from its far side.
             let from_side = select(normal, -normal, leaf && dot(normal, light_dir) < 0.0);
             if (HAS_SHADOW_ATLAS && f32(i) < shadow_table[0].x) {
-                attenuation = attenuation * local_light_visibility(u32(i), in.world_position + normalize(in.world_normal) * g_soft_out + light_dir * min(max(g_through_out, g_self_out), dist * 0.5),
-                    from_side, max(dot(from_side, light_dir), g_soft_low));
-                shadowed_color = light_color * g_shadow_tint;
-            }
-            if (HAS_FINISHES && g_finish) {
+                let asks = max(dot(from_side, light_dir), g_soft_low);
+                let told = select(0.0, g_cone.w, HAS_FINISHES && g_finish);
+                var open = 0.0;
+                if (told < 1.0) {
+                    open = local_light_visibility(u32(i), soft_at + light_dir * min(g_through_out, dist * 0.5), from_side, asks);
+                    shadowed_color = light_color * g_shadow_tint;
+                }
+                if (told > 0.0) {
+                    // Skin told its own shade asks past its face, and where that ends both ways (as for the key light above).
+                    let past = local_light_visibility(u32(i), soft_at + light_dir * min(max(g_through_out, SKIN_SELF), dist * 0.5), from_side, asks);
+                    shadowed_color = mix(shadowed_color * open, light_color * g_shadow_tint * past * skin_cone(light_dir), told);
+                } else {
+                    attenuation = attenuation * open;
+                }
+            } else if (HAS_FINISHES && g_finish) {
                 shadowed_color = shadowed_color * skin_sees(light_dir);
             }
             let before = lo;
@@ -1399,6 +1435,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                 behind_it = behind_it + ring_env(in.world_position, -g_leaf_n, g_open_back)
                     + ring_along(in.world_position, -g_leaf_n, bsun_open) * g_open_back.x;
             }
+        }
+        if (open_air && !g_rings) {
+            room_rgb = room_rgb + planet_shines_on(normal);
         }
         if (open_air && camera.street_lamps[0].w > 0.0) {
             room_rgb = room_rgb + street_back(in.world_position, normal, deck.yzw);

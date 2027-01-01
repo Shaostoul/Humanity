@@ -52,6 +52,8 @@ struct World {
     theme: Theme,
     state: GuiState,
     t: f64,
+    /// The window's size, points: the rig's, or a small one.
+    size: egui::Vec2,
 }
 
 impl World {
@@ -71,7 +73,7 @@ impl World {
         state.shell.cursor_free = true;
         state.world.world_entered = true;
         assert!(state.prefs.settings.privacy_tier.is_empty(), "a new identity has chosen no level");
-        World { ctx, theme, state, t: 1.0 }
+        World { ctx, theme, state, t: 1.0, size: egui::vec2(W, H) }
     }
 
     /// One frame as the engine runs it: the world's frame note before the systems tick
@@ -81,7 +83,7 @@ impl World {
         self.t += 1.0 / 30.0;
         self.state.note_world_frame(true);
         let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(W, H))),
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, self.size)),
             time: Some(self.t),
             events,
             ..Default::default()
@@ -158,6 +160,60 @@ fn a_click_on_use_this_privacy_level_closes_the_first_run_window_over_the_world(
     let rect = World::apply_button(&out).expect("the window draws its button");
     let after = w.click(rect.center());
     w.assert_answered(&after, "nothing over the window");
+}
+
+/// THE FIRST-RUN WINDOW FITS A PHONE AND A SMALL WINDOW (BUG-NEW-16): every word of its three cards, and
+/// each card's own border, ends inside the part of the window that shows. A card was drawn its border's
+/// width wider than its room, so a small screen's window cut its right edge off.
+///
+/// Seen red 2027-01-01 on the page before: "[412.0 915.0]: the card of "Private" ends at 398.0, the
+/// window shows up to 394.0".
+#[test]
+fn the_first_run_windows_cards_are_not_cut_off_in_a_small_window() {
+    /// Each text (its words and place) and each bordered box (no words, its outer edge).
+    fn walk(shape: &egui::Shape, f: &mut impl FnMut(Option<&str>, egui::Rect)) {
+        match shape {
+            egui::Shape::Text(t) => f(Some(t.galley.text()), t.galley.rect.translate(t.pos.to_vec2())),
+            egui::Shape::Rect(r) if r.stroke.width > 0.0 => f(None, r.visual_bounding_rect()),
+            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, f)),
+            _ => {}
+        }
+    }
+    for size in [egui::vec2(412.0, 915.0), egui::vec2(360.0, 780.0), egui::vec2(640.0, 720.0)] {
+        let mut w = World::new();
+        w.size = size;
+        let out = w.settle(8);
+        assert!(w.state.profile.privacy_tier_prompt_open, "a new identity in the world is asked");
+        let tiers = w.state.profile.privacy_tiers_cache.clone();
+        assert!(tiers.len() >= 3, "the three levels are read");
+        for tier in &tiers {
+            for key in [&tier.name, &tier.tagline, &tier.description] {
+                let words = humanity_core::i18n::t_dyn(key);
+                let (mut at, mut edge) = (None, size.x);
+                for cs in &out.shapes {
+                    walk(&cs.shape, &mut |text, rect| {
+                        if text == Some(words) {
+                            at = Some(rect);
+                            edge = cs.clip_rect.right().min(size.x);
+                        }
+                    });
+                }
+                let at = at.unwrap_or_else(|| panic!("{size:?}: {words:?} is drawn"));
+                assert!(at.right() <= edge + 0.5, "{size:?}: {words:?} ends at {:.1}, the window shows up to {edge:.1}", at.right());
+                // The card: the smallest bordered box round the words.
+                let mut card: Option<egui::Rect> = None;
+                for cs in &out.shapes {
+                    walk(&cs.shape, &mut |text, rect| {
+                        if text.is_none() && rect.contains_rect(at) && card.is_none_or(|c| rect.area() < c.area()) {
+                            card = Some(rect);
+                        }
+                    });
+                }
+                let card = card.unwrap_or_else(|| panic!("{size:?}: {words:?} stands in a card"));
+                assert!(card.right() <= edge + 0.5, "{size:?}: the card of {words:?} ends at {:.1}, the window shows up to {edge:.1}", card.right());
+            }
+        }
+    }
 }
 
 /// TOASTS TAKE NO CLICK (BUG-316). The garden's notices already on screen when the window is

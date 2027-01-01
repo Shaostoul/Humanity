@@ -667,7 +667,8 @@ The operator, 2026-12-28: "We need to get people closer to photorealistic lookin
   skin and of its eyes keeps the part of the world it sees past nose, brow, collar, hat and hair, as a cone (a way and an angle),
   worked out once when the person's mesh is made (`crates/humanity-animation/src/skin_light.rs`; ambient aperture lighting, Oat and Sander
   2007). Sun, lamps, the ship's strip of light and the sky all go through it (`assets/shaders/pbr/88-surface-finishes.wgsl`, "Light on a
-  face"); the shadow pictures still say what stands further than 0.3 m from the face. Under open sky on a planet the Sun's shade stays the
+  face"); the shadow pictures still say what stands further than 0.3 m from the face. On the chest and the back, where the told shade ends, both
+  answers are worked out in full and mixed (since 2027-01-01, BUG-NEW-4). Under open sky on a planet the Sun's shade stays the
   shadow picture's.
 - **The ship's strip of light is as long on skin as it is overhead**: six places along it, and one long shine.
 - **A face is not one colour.** Nose, ears, cheeks, chin, lips, eye sockets and forehead are a list in

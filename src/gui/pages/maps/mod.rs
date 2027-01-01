@@ -58,6 +58,7 @@ mod follow_row;
 mod night_figures;
 mod night_sky;
 mod numbers;
+mod opening;
 use numbers::{body_name, body_type_word, format_km, format_with_commas};
 mod orbits;
 pub mod overlays;

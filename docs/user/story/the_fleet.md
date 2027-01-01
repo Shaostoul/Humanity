@@ -73,5 +73,5 @@ aboard.
 ## Where the game is today
 
 The story's present is between the stars. The game is not there yet: for now the ship you play on
-waits in orbit above Earth, and you can see Earth below it. The trip out between the stars, the
+waits in orbit round Earth, its great disc turned to the Sun, and Earth goes round it once a day. The trip out between the stars, the
 lifeline's edge and the arrival on a transport are still being built.

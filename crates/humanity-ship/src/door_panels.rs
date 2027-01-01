@@ -79,13 +79,18 @@ pub struct PanelPlacement {
     pub glazed: Option<Glazed>,
 }
 
-/// What a greenhouse's door is glazed with (`PanelPlacement::glazed`): how high its kick board is,
-/// metres, and its glass, the wall material the panes beside it are.
+/// What a greenhouse's door, or a sliding one in a wall of glass, is glazed with (`PanelPlacement::glazed`): how high its kick board
+/// is, metres, its glass, the wall material the panes beside it are, and whether it hangs in front of its wall, where it is still to
+/// see once it is open.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Glazed {
     pub kick_m: f32,
     pub glass: u32,
+    pub hangs: bool,
 }
+
+/// The rail along the foot of a sliding door in a wall of glass, metres high.
+const FOOT_RAIL_M: f32 = 0.1;
 
 /// One piece of a door's leaf (`PanelPlacement::pieces`): the middle of its foot from the leaf's own,
 /// along the leaf, up and out; its size; and whether it is glass.
@@ -415,7 +420,9 @@ pub fn panel_placements(home: &HomeStructure) -> Vec<PanelPlacement> {
             // damp in") and slides into that wall.
             let m = a + dir * (op.at + op.width * 0.5);
             let into = || if op.style == "slide" { home.greenhouse_beside(m, wall.base).and_then(|id| builds.of(id)) } else { None };
-            let glazed = greenhouse.or_else(into).filter(|_| !is_window).map(|b| Glazed { kick_m: b.low_wall.1, glass: b.glass });
+            let of_glass = || (op.style == "slide" && crate::home_structure::wall_material(wall.material).is_some_and(|m| m.category == "glass")).then_some(Glazed { kick_m: FOOT_RAIL_M, glass: wall.material, hangs: false });
+            let of_a_house = greenhouse.or_else(into).map(|b| Glazed { kick_m: b.low_wall.1, glass: b.glass, hangs: true });
+            let glazed = of_a_house.or_else(of_glass).filter(|_| !is_window);
             let (off, lap) = if greenhouse.is_some() && glazed.is_some() && op.style == "slide" { (crate::greenhouse::DOOR_OFF_M, crate::greenhouse::DOOR_LAP_M) } else { (0.0, 0.0) };
             out.push(PanelPlacement {
                 center: Vec3::new(c_xz.x, cy + inset * 0.5, c_xz.y) + rotation * Vec3::new(0.0, 0.0, off),

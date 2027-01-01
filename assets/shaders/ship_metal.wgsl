@@ -539,9 +539,13 @@ fn petal_metal(s: Seen, outer: bool, length_m: f32, foot: vec2<f32>, glow: f32) 
     return m;
 }
 
-// The planet below in a surface as rough as rolled steel: it fills a small part of what such a mirror gathers.
+// The planet beside the ship in a surface as rough as rolled steel: it fills a small part of what such a mirror gathers. It goes round the
+// ship once a day (the camera's row).
 fn planet_on(way: vec3<f32>) -> vec3<f32> {
-    let down = normalize((ship.now[0] * vec4<f32>(0.0, -1.0, 0.0, 0.0)).xyz);
+    if (camera.planet_light[0].w <= 0.0) {
+        return vec3<f32>(0.0);
+    }
+    let down = camera.planet_light[0].xyz;
     let day = clamp(0.5 + 0.5 * dot(-down, camera.true_sun.xyz), 0.0, 1.0);
     return vec3<f32>(0.055, 0.070, 0.095) * pow(max(dot(way, down), 0.0), 9.0) * day;
 }
