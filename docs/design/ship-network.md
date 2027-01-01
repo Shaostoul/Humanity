@@ -275,7 +275,8 @@ of the line, where the towns' stairs are, and nobody could get on from a second 
 - **Who gets into a pod.** The household and whoever it let in. Its roller door (`style: "roll"`) is shut until somebody opens it, and it opens on the
   screen of the one who did: on everybody else's a pod is a closed shell. The server holds the same line for a changed game
   (`ring_plots::PodRooms`, who-may-come-in.md section 4): a step into it without leave is not taken. The yard before it is everybody's.
-- **Still missing:** the costs of section 5 measured in the game.
+- **Still missing:** the costs of section 5 measured in the game; and the home editor's own two graphs for roads and rails (section 7, step 1a), which
+  become ways of a kind once the gardens and the doors have landed, because those change the same file (`home_structure.rs`).
 
 ### Rung 2: the whole ring
 
