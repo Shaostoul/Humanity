@@ -1917,11 +1917,17 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             let (hair, head, under, middles) = grow_hair(look, humanoid, &skeleton, (inputs.detail, inputs.garments), style, (&shaped, &skin_at, &skin_tris), &hidden, &as_drawn, &placed, &left_out, None);
             let size = (middles[0].y / look.layers.head_m).max(0.1);
             let ([on_head, on_chest, ..], _) = head(Vec3::ZERO);
-            let chest = |p: Vec3| f32::from(head(p).1[1]) / f32::from(u16::MAX);
             // (The head's joint is at its base: its middle is a hand higher, and forward. The chest's is the spine's.)
             let middles = [middles[0] + Vec3::new(0.0, 0.085, 0.02) * size, middles[1]];
             let moving = Some(&look.hair.moves).filter(|m| m.on && hair_rig.is_none());
-            let moving = moving.and_then(|m| crate::hair_moves::HairRig::new(&hair, m, [on_head.into(), on_chest.into()], hair_first, middles, size, &under, chest));
+            let moving = moving.and_then(|m| {
+                let on = carriers(look, &model, &parts, first, 0.05 * size);
+                let goes = |p: Vec3| {
+                    let chest = f32::from(head(p).1[1]) / f32::from(u16::MAX);
+                    (chest, on(p).filter(|_| chest > 0.0).map(|o| crate::hair_moves::On { much: o.much * chest, ..o }))
+                };
+                crate::hair_moves::HairRig::new(&hair, m, [on_head.into(), on_chest.into()], hair_first, middles, size, &under, goes)
+            });
             let (rig, hangs) = moving.unzip();
             hair_rig = hair_rig.or(rig);
             let vertices: Vec<SkinnedVertex> = hair
@@ -2425,6 +2431,30 @@ fn grow_hair(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton, we
         ([head_joint as u16, chest_joint as u16, 0, 0], [u16::MAX - chest, chest, 0, 0])
     };
     (hair, moves, lies_on, [head, skeleton.rest_position(chest_joint)])
+}
+
+/// What of a body's skin and its clothes hair near a place lies on, by its nearest point as drawn: all of it within half of `reach`
+/// metres, less and less up to it, and nothing further (`first`: the first joint that is not the body's own).
+fn carriers<'a>(look: &LookLibrary, model: &'a SkinnedModelData, parts: &[Part], first: usize, reach: f32) -> impl Fn(Vec3) -> Option<crate::hair_moves::On> + 'a {
+    let cloth = |g: usize| look.garments.get(g).is_some_and(|x| matches!(x.def.kind, GarmentKind::Clothes | GarmentKind::Suit));
+    let cell = move |p: Vec3| (p / reach).floor().as_ivec3();
+    let mut near: std::collections::HashMap<glam::IVec3, Vec<&'a SkinnedVertex>> = Default::default();
+    for (p, _) in model.primitives.iter().zip(parts).filter(|(_, part)| match part {
+        Part::Region(_) => true,
+        Part::Garment(g) => cloth(*g),
+        _ => false,
+    }) {
+        for v in p.vertices.iter().filter(|v| (0..4).all(|k| v.weights[k] == 0 || (v.joints[k] as usize) < first)) {
+            near.entry(cell(v.position.into())).or_default().push(v);
+        }
+    }
+    move |p| {
+        let c = cell(p);
+        let all = (0..27).filter_map(|k| near.get(&(c + glam::IVec3::new(k % 3, k / 3 % 3, k / 9) - 1))).flatten();
+        let (far, v) = all.map(|v| (p.distance_squared(v.position.into()), v)).min_by(|a, b| a.0.total_cmp(&b.0))?;
+        let t = (far.sqrt() / reach * 2.0 - 1.0).clamp(0.0, 1.0);
+        Some(crate::hair_moves::On { at: v.position.into(), joints: v.joints, shares: v.weights.map(|w| f32::from(w) / f32::from(u16::MAX)), faces: Vec3::from(v.normal).normalize_or_zero(), much: 1.0 - t * t * (3.0 - 2.0 * t) })
+    }
 }
 
 /// Lay each plate over the skin and everything worn in the regions its mount lies on (`layers::plate`), a

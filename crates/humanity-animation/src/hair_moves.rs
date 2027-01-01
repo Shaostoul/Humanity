@@ -84,11 +84,11 @@ impl Shell {
         r - self.at(d / r.max(1.0e-4))
     }
 
-    /// `p` pushed out of it, but no further than `least` times its reach.
-    fn out_of(&self, p: Vec3, least: f32) -> Option<Vec3> {
+    /// `p` pushed out of it, but no further than `least` times its reach, which is `lifts` metres more there now.
+    fn out_of(&self, p: Vec3, least: f32, lifts: f32) -> Option<Vec3> {
         let d = p - self.middle;
         let r = d.length().max(1.0e-4);
-        let reach = self.at(d / r) * least;
+        let reach = self.at(d / r) * least + lifts;
         (r < reach).then(|| self.middle + d * (reach / r))
     }
 }
@@ -100,6 +100,24 @@ struct Guide {
     points: usize,
 }
 
+/// What a point of hair on the shoulders lies on. Arms that come down take the shoulders' cloth a centimetre down with them, and the
+/// chest's bone knows nothing of it: with the chest alone long hair then stood clear of the shirt (measured 2026-12-31: half of it
+/// within 24 mm of the cloth, as made within 14).
+#[derive(Debug, Clone, Copy)]
+pub struct On {
+    /// A point of the cloth or the skin there, the body's joints it hangs on and its shares of them.
+    pub at: Vec3,
+    pub joints: [u16; 4],
+    pub shares: [f32; 4],
+    /// Which way it faces.
+    pub faces: Vec3,
+    /// How much the hair goes with it, 0 to 1.
+    pub much: f32,
+}
+
+/// How far hair goes up or down with what it lies on, metres: an arm held up takes the shoulder's cloth further than hair follows.
+const LIFTS_M: f32 = 0.05;
+
 /// A guide's point at rest.
 #[derive(Debug, Clone, Copy)]
 struct Rest {
@@ -109,6 +127,7 @@ struct Rest {
     long: f32,
     /// How much it goes with the chest and not the head.
     chest: f32,
+    on: Option<On>,
     /// How strongly it is held to where it was combed, 1 over seconds squared.
     held: f32,
     /// How much of the head's and the chest's reach it stays out of (hair that lay a little within it stays there).
@@ -132,8 +151,8 @@ pub type Hangs = ([u16; 4], [u16; 4]);
 
 impl HairRig {
     /// The guides of a head of hair, and what each of its points hangs on (none: the head and the chest, as before). `skin` is
-    /// what it lies on; `chest` says how much of a place goes with the chest.
-    pub fn new(hair: &Hair, def: &HairMoves, joints: [usize; 2], first: usize, middles: [Vec3; 2], size: f32, skin: &[Vec3], chest: impl Fn(Vec3) -> f32) -> Option<(Self, Vec<Option<Hangs>>)> {
+    /// what it lies on; `goes` says how much of a place goes with the chest, and what carries it there.
+    pub fn new(hair: &Hair, def: &HairMoves, joints: [usize; 2], first: usize, middles: [Vec3; 2], size: f32, skin: &[Vec3], goes: impl Fn(Vec3) -> (f32, Option<On>)) -> Option<(Self, Vec<Option<Hangs>>)> {
         // Each strip's middle line, with how far along it each ring lies.
         let line = |k: usize| -> Vec<(Vec3, f32)> {
             let s = &hair.strips[k];
@@ -188,7 +207,8 @@ impl HairRig {
                 let held = if free == 0.0 { (def.held * def.held).max(swings) } else { swings };
                 let out = [0, 1].map(|k| (1.0 + above[k].min(0.0) / (p.distance(middles[k]) - above[k]).max(0.01)).clamp(0.5, 1.0));
                 let runs = (at((i + 1).min(pieces)) - at(i.saturating_sub(1))).normalize_or(Vec3::NEG_Y);
-                rest.push(Rest { at: p, along: runs, long: step, chest: chest(p), held, out });
+                let (chest, on) = goes(p);
+                rest.push(Rest { at: p, along: runs, long: step, chest, on, held, out });
             }
             guides.push(Guide { first, points: pieces + 1 });
         }
@@ -238,11 +258,23 @@ impl HairRig {
         self.rest.iter().map(|r| r.at)
     }
 
-    /// Its joints when nothing of it moves by itself: with the head and the chest.
-    pub fn still(&self, by: [Mat4; 2], out: &mut Vec<[f32; 4]>) {
+    /// Its joints when nothing of it moves by itself: with the head, the chest and what it lies on.
+    pub fn still(&self, f: &HairFrame, out: &mut Vec<[f32; 4]>) {
         for r in &self.rest {
-            out.extend_from_slice(&crate::pose::affine_rows(&mixed(by, r.chest)));
+            out.extend_from_slice(&crate::pose::affine_rows(&(Mat4::from_translation(r.lifted(f).0) * mixed(f.by, r.chest))));
         }
+    }
+}
+
+impl Rest {
+    /// How what it lies on moved it from where the head and the chest have it, in the body's own space: the way, and how far out.
+    fn lifted(&self, f: &HairFrame) -> (Vec3, f32) {
+        let Some(on) = self.on.filter(|o| o.joints.iter().zip(o.shares).all(|(&j, w)| w == 0.0 || (j as usize) < f.skins.len())) else { return (Vec3::ZERO, 0.0) };
+        let now: Vec3 = on.joints.iter().zip(on.shares).filter(|x| x.1 > 0.0).map(|(&j, w)| f.skins[j as usize].transform_point3(on.at) * w).sum();
+        let with = f.by.map(|m| (m.transform_point3(on.at), m.transform_vector3(on.faces)));
+        let faces = with[0].1.lerp(with[1].1, self.chest).normalize_or_zero();
+        let far = (now - with[0].0.lerp(with[1].0, self.chest)).dot(faces).clamp(-LIFTS_M, LIFTS_M) * on.much;
+        (faces * far, far)
     }
 }
 
@@ -264,13 +296,15 @@ pub struct HairState {
 
 /// The frame, for one head of hair.
 #[derive(Debug, Clone, Copy)]
-pub struct HairFrame {
+pub struct HairFrame<'a> {
     /// Which mesh this is.
     pub key: u64,
     /// The body's own space to the world.
     pub world: Mat4,
     /// How the head and the chest moved from where they rest, in the body's own space.
     pub by: [Mat4; 2],
+    /// How each joint of the body moved from where it rests, the same way (none: hair goes with the head and the chest alone).
+    pub skins: &'a [Mat4],
     /// The air's speed there, metres a second.
     pub wind: Vec3,
     pub dt: f32,
@@ -285,7 +319,8 @@ impl HairState {
     /// Move the hair on by a frame.
     pub fn step(&mut self, rig: &HairRig, def: &HairMoves, f: &HairFrame) {
         let by = f.by.map(|m| f.world * m);
-        let goals: Vec<Vec3> = rig.rest.iter().map(|r| by[0].transform_point3(r.at).lerp(by[1].transform_point3(r.at), r.chest)).collect();
+        let lifted: Vec<(Vec3, f32)> = rig.rest.iter().map(|r| r.lifted(f)).collect();
+        let goals: Vec<Vec3> = rig.rest.iter().zip(&lifted).map(|(r, l)| by[0].transform_point3(r.at).lerp(by[1].transform_point3(r.at), r.chest) + f.world.transform_vector3(l.0)).collect();
         let new = self.key != f.key || self.at.len() != rig.rest.len() || !self.at.iter().all(|p| p.is_finite());
         if new || rig.guides.iter().any(|g| goals[g.first].distance(self.goal[g.first]) > JUMP_M) {
             *self = Self { key: f.key, at: goals.clone(), speed: vec![Vec3::ZERO; goals.len()], goal: goals, clock: self.clock };
@@ -349,7 +384,7 @@ impl HairState {
                     }
                     for i in k + 1..k + g.points {
                         for (s, shell) in rig.shells.iter().enumerate() {
-                            if let Some(out) = shell.out_of(back[s].transform_point3(self.at[i]), rig.rest[i].out[s]) {
+                            if let Some(out) = shell.out_of(back[s].transform_point3(self.at[i]), rig.rest[i].out[s], if s == 1 { lifted[i].1 } else { 0.0 }) {
                                 self.at[i] = by[s].transform_point3(out);
                             }
                         }
@@ -365,7 +400,7 @@ impl HairState {
     /// Its joints as it lies now, in the body's own space, as the palette stores them.
     pub fn rows(&self, rig: &HairRig, f: &HairFrame, out: &mut Vec<[f32; 4]>) {
         if self.at.len() != rig.rest.len() {
-            return rig.still(f.by, out);
+            return rig.still(f, out);
         }
         let home = f.world.inverse();
         let turns = f.by.map(|m| Quat::from_mat3(&Mat3::from_cols(m.x_axis.truncate().normalize_or(Vec3::X), m.y_axis.truncate().normalize_or(Vec3::Y), m.z_axis.truncate().normalize_or(Vec3::Z))).normalize());
@@ -426,17 +461,45 @@ mod tests {
 
     fn rig() -> (HairRig, Vec<Option<Hangs>>, Hair) {
         let (hair, skin) = long_hair();
-        let (rig, hangs) = HairRig::new(&hair, &def(), [3, 2], 10, [HEAD, CHEST], 1.0, &skin, |_| 0.0).expect("long hair moves");
+        let (rig, hangs) = HairRig::new(&hair, &def(), [3, 2], 10, [HEAD, CHEST], 1.0, &skin, |_| (0.0, None)).expect("long hair moves");
         (rig, hangs, hair)
     }
 
-    fn frame(head: Quat, at: Vec3, dt: f32) -> HairFrame {
+    fn frame(head: Quat, at: Vec3, dt: f32) -> HairFrame<'static> {
         let by = Mat4::from_translation(HEAD) * Mat4::from_quat(head) * Mat4::from_translation(-HEAD);
-        HairFrame { key: 1, world: Mat4::from_translation(at), by: [by, Mat4::IDENTITY], wind: Vec3::ZERO, dt }
+        HairFrame { key: 1, world: Mat4::from_translation(at), by: [by, Mat4::IDENTITY], skins: &[], wind: Vec3::ZERO, dt }
     }
 
     fn tips(rig: &HairRig, s: &HairState) -> Vec<Vec3> {
         rig.guides.iter().map(|g| s.at[g.first + g.points - 1]).collect()
+    }
+
+    /// HAIR GOES WITH THE CLOTH IT LIES ON (2026-12-31): with that 2 cm further out, and the head and the chest where they were, what
+    /// lies on it is 2 cm further out too, moved or still; what hangs clear of it stays. Not told what it lies on, none of it goes.
+    #[test]
+    fn hair_goes_with_what_it_lies_on() {
+        let (hair, skin) = long_hair();
+        let on = |p: Vec3| On { at: p, joints: [1, 0, 0, 0], shares: [1.0, 0.0, 0.0, 0.0], faces: Vec3::X, much: if p.y < 1.5 { 1.0 } else { 0.0 } };
+        let goes = |told: bool| {
+            let (rig, _) = HairRig::new(&hair, &def(), [3, 2], 10, [HEAD, CHEST], 1.0, &skin, |p| (1.0, told.then(|| on(p)))).expect("long hair moves");
+            let skins = [Mat4::IDENTITY, Mat4::from_translation(Vec3::new(0.02, 0.01, 0.0))];
+            let f = HairFrame { skins: &skins, ..frame(Quat::IDENTITY, Vec3::ZERO, 1.0 / 60.0) };
+            let mut s = HairState::default();
+            s.step(&rig, &def(), &frame(Quat::IDENTITY, Vec3::ZERO, 1.0 / 60.0));
+            (0..240).for_each(|_| s.step(&rig, &def(), &f));
+            let mut still = Vec::new();
+            rig.still(&f, &mut still);
+            let by = |lies: bool| -> (f32, f32, f32) {
+                let of: Vec<usize> = (0..rig.rest.len()).filter(|&k| (on(rig.rest[k].at).much > 0.0) == lies && !rig.guides.iter().any(|g| g.first == k)).collect();
+                let mean = |v: &dyn Fn(usize) -> f32| of.iter().map(|&k| v(k)).sum::<f32>() / of.len() as f32;
+                (mean(&|k| s.at[k].x - rig.rest[k].at.x), mean(&|k| still[k * 3][3]), of.len() as f32)
+            };
+            (by(true), by(false))
+        };
+        let ((lies, hangs), (alone, _)) = (goes(true), goes(false));
+        eprintln!("the cloth 2 cm further out: what lies on it {lies:?}, what does not {hangs:?}; untold {alone:?}");
+        assert!(lies.2 > 20.0 && (lies.1 - 0.02).abs() < 1.0e-4 && lies.0 > 0.012 && lies.0 < 0.024, "{lies:?}");
+        assert!(hangs.1.abs() < 1.0e-5 && alone.0.abs() < 0.002 && alone.1.abs() < 1.0e-5, "{hangs:?} {alone:?}");
     }
 
     /// IN A TRAM HAIR HANGS AS IT DOES ON THE SQUARE (2026-12-26): the air in the car goes along. Not told of the car, the same

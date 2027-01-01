@@ -78,7 +78,7 @@
     //   settles  how much of the way down to what carries it a lock comes with every step (of 2 cm), where that faces up: at 0 a
     //            lock that slides off a shoulder flies on and hangs two centimetres clear of the chest and the shoulder blades
     //   hat_mm   how far off the head hair lies at most under a hat with a crown (a cap, a hard hat)
-    lies: (over_cm: 10, mm: (4, 12), settles: 0.6, hat_mm: 3),
+    lies: (over_cm: 10, mm: (3, 9), settles: 0.85, hat_mm: 3),
 
     // HAIR THAT MOVES. Some fifty strips of a head are guides that swing, fall and trail by themselves; every other strip
     // goes with the two nearest.

@@ -3368,8 +3368,11 @@ pub(crate) fn draw_people(
         };
         // And their hair's after those, moved on by this frame.
         let hair_rig = mine.and_then(|o| o.mesh.hair.as_ref().map(|rig| (rig, o.mesh.key)));
+        let skins = |model: &[Mat4]| -> Vec<Mat4> { model.iter().zip(&skel.inverse_bind).map(|(m, b)| *m * *b).collect() };
+        let moves = mine.is_some_and(|o| o.mesh.hair.is_some() || o.mesh.cloth.is_some());
+        let skins_now = if moves { skins(&rt.model) } else { Vec::new() };
         let hair_frame = hair_rig.map(|(rig, key)| {
-            let frame = humanity_animation::hair_moves::HairFrame { key, world, by: rig.joints.map(|j| rt.model[j] * skel.inverse_bind[j]), wind: Vec3::ZERO, dt };
+            let frame = humanity_animation::hair_moves::HairFrame { key, world, by: rig.joints.map(|j| skins_now[j]), skins: &skins_now, wind: Vec3::ZERO, dt };
             if let Some(look) = lib.look.as_ref() {
                 hair.carried(took);
                 hair.step(rig, &look.hair.moves, &frame);
@@ -3384,10 +3387,9 @@ pub(crate) fn draw_people(
         };
         // And their clothes', last.
         let cloth_rig = mine.and_then(|o| o.mesh.cloth.as_ref().map(|rig| (rig, o.mesh.key)));
-        let skins = |model: &[Mat4]| -> Vec<Mat4> { model.iter().zip(&skel.inverse_bind).map(|(m, b)| *m * *b).collect() };
         if let (Some((rig, key)), Some(look)) = (cloth_rig, lib.look.as_ref()) {
             cloth.carried(took);
-            cloth.step(rig, &look.cloth, key, &world, &skins(&rt.model), dt);
+            cloth.step(rig, &look.cloth, key, &world, &skins_now, dt);
         }
         let cloth_state = &*cloth;
         let with_cloth = |model: &[Mat4], rows: &mut Vec<[f32; 4]>| {
