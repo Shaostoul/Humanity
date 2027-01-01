@@ -51,8 +51,8 @@ pub(crate) struct FeedInputs<'a> {
     /// The ring's floor and the plate that pose is for; None while the page shows the plan.
     pub floor: Option<(humanity_ship::floor::Floor, i64)>,
     pub aboard_bounds: Option<(Vec3, Vec3)>,
-    /// The hull's middle (render frame) and its span, and the attitude the ring's turn came on top of.
-    pub hull: Option<(DVec3, f64)>,
+    /// The hull's middle (render frame), its span and how far its leaves reach; the attitude the ring's turn came on top of.
+    pub hull: Option<(DVec3, f64, f64)>,
     pub hull_rot: DQuat,
     pub spin: f64,
     pub sun: DVec3,
@@ -94,7 +94,7 @@ pub(crate) fn build(i: &FeedInputs) -> MapSelf {
         ship_rot: i.station_rot,
         floor: i.floor,
         ship_box_m: i.aboard_bounds.map(|(lo, hi)| (lo.as_dvec3(), hi.as_dvec3())),
-        hull: i.hull.map(|(middle, span_m)| MapHull { middle_m: i.ship_world_pos + to_world * middle, rot: i.hull_rot, span_m }),
+        hull: i.hull.map(|(middle, span_m, out_m)| MapHull { middle_m: i.ship_world_pos + to_world * middle, rot: i.hull_rot, span_m, out_m }),
         earth_spin_rad: i.spin,
         sun_pos_m: i.sun,
         aboard: i.aboard,

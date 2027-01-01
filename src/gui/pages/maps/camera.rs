@@ -55,12 +55,14 @@ pub const PITCH_LIMIT_RAD: f64 = 89.0 * std::f64::consts::PI / 180.0;
 pub const SHIP_FRAME_FULL_M: f64 = 60_000.0;
 /// From this distance on the camera holds the fixed stars entirely.
 pub const STARS_FRAME_FULL_M: f64 = 2_000_000.0;
-/// The world layer (the ship from its real meshes) is drawn up to this far
-/// from the anchor: the "Ship" band of the design's table (10 m to ~60 km).
-/// Beyond it the ship is an icon on its orbit line.
+/// The "Ship" band of the design's table (10 m to ~60 km). The ship is drawn
+/// from its real meshes at least that far off, a wide one farther
+/// (`MapSelf::drawn_within_m`); beyond, it is an icon on its orbit line.
 pub const WORLD_LAYER_MAX_M: f64 = 60_000.0;
-/// The opening view: this many ship lengths from the ship's centre.
+/// The opening view: this many ship lengths from the ship's centre, or this many times as far as its leaves stand out from
+/// there, whichever is more.
 pub const OPEN_SHIP_LENGTHS: f64 = 1.5;
+const OPEN_LEAF_LENGTHS: f64 = 2.1;
 /// The opening view's yaw from the Sun's side, and its pitch in the ship's frame: looking down past the hull at
 /// Earth (a pitch below about -60 degrees keeps Earth's disc, straight below the ship, inside the 60 degree view).
 pub const OPEN_YAW_RAD: f64 = 20.0 * std::f64::consts::PI / 180.0;
@@ -143,6 +145,11 @@ impl Default for MapCamera {
             level_shown: false,
         }
     }
+}
+
+/// How far from its centre the page opens on the ship, metres: with all of it in the picture.
+pub fn opens_at_m(me: &MapSelf) -> f64 {
+    (me.ship_length_m() * OPEN_SHIP_LENGTHS).max(me.hull.map_or(0.0, |h| h.out_m) * OPEN_LEAF_LENGTHS)
 }
 
 /// The opening view aboard, yaw and pitch in the hull's axes: a little to one side of where the Sun stands, looking
@@ -274,7 +281,7 @@ impl MapCamera {
     pub fn open_on_me(&mut self, me: Option<&MapSelf>) {
         match me.filter(|m| m.world_loaded) {
             Some(me) => {
-                let d = if me.aboard { me.ship_length_m() * OPEN_SHIP_LENGTHS } else { 50.0 };
+                let d = if me.aboard { opens_at_m(me) } else { 50.0 };
                 let (yaw, pitch) = if me.aboard { opening_view(me) } else { (OPEN_YAW_RAD, OPEN_PITCH_RAD) };
                 *self = Self {
                     anchor: MapAnchor::Me,
@@ -394,7 +401,7 @@ impl MapCamera {
     /// Where a camera that is let go stays: near your ship on a place of the ship's, in the rooms of your home one that turns
     /// with them; elsewhere on a point by Earth or the Sun.
     fn kept_to(&self, pose: &MapPose, scene: &MapScene) -> MapAnchor {
-        let near = |m: &&MapSelf| !scene.diagram && pose.distance.max(pose.look_at.distance(m.ship_centre_m())) <= WORLD_LAYER_MAX_M;
+        let near = |m: &&MapSelf| !scene.diagram && pose.distance.max(pose.look_at.distance(m.ship_centre_m())) <= m.drawn_within_m();
         let Some(me) = scene.me.filter(near) else { return point_anchor(pose.look_at, scene) };
         let about = self.fly.as_ref().map_or([&self.anchor; 2], |f| [&f.from, &f.to]);
         if me.aboard && about.iter().any(|a| inside_of(a, pose.distance, self.level_shown) > 0.0) {

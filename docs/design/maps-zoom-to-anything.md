@@ -543,8 +543,7 @@ Built as planned above, with these differences, each for a stated reason:
   the velocity it copies (`vel`) is local to that block. The map view's call line sits
   just before the page/world branch rather than inside it, so it also runs on the frame
   the page closes and gives back its textures and view buffers.
-- **The world layer is drawn aboard only, within 60 km of the ship**
-  (`camera::WORLD_LAYER_MAX_M`, the "Ship" band). Aboard, the draw lists in the page
+- **The world layer is drawn aboard only.** Aboard, the draw lists in the page
   branch are already in the render frame (`station_off` is zero while riding); off the
   ship they are not, and the cloud history is fitted to the player's camera, which a map
   camera far away would smear (risk 1). Beyond the band the ship is an icon on its orbit
@@ -738,7 +737,13 @@ Built as planned above, file by file, with these differences, each for a stated 
   lane's), so the glare is the symbol layer's point-spread function above. The
   WHOLE world (`Draw`) now reaches out to the edge of near space (2 million km)
   instead of 60 km, as increment 1 left for this one; the ship's own draw lists
-  go in only within 60 km, where it is more than a pixel.
+  go in while it is some five pixels wide or more (`MapSelf::drawn_within_m`; a flat
+  60 km until 2027-01-01, where the ring ship was a hundred pixels wide and vanished).
+- **The ship's petals, leaves and still rings are on the map** (2027-01-01). They have
+  passes of their own and are made ready for one eye a frame (`engine/big_leaves.rs`), so
+  the world layer has them made ready for the map's, none of them over a level shown, and
+  draws the shadows anew for that eye too, or the ship would wear the shade of the moment
+  the page was opened. The page opens as far off as they reach (`camera::opens_at_m`).
 - **Overlays as data** (`maps/overlays.rs`, `data/maps/layers.ron`,
   `reference_orbits.ron`, `lagrange_pairs.ron`). Five layers (orbits, names,
   belts, reference orbits, Lagrange points), each with the bands it shows in; the

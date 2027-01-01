@@ -16,6 +16,7 @@ use crate::engine::state::EngineState;
 use crate::engine::big_leaves_fill::{fill, Stand};
 use crate::engine::ship_outside_fill;
 use crate::renderer::big_leaves::OUTSIDE_LEVELS;
+use crate::renderer::camera::Camera;
 use crate::renderer::ship_shade::ShipShadeAsk;
 
 #[derive(Default)]
@@ -106,9 +107,32 @@ pub(crate) fn all_of_it(ship: &ShipEdges, parts: &LeavesAndArmor, ring_x: f64, c
     ((all.0 + all.1) / 2.0, ((all.1 - all.0) / 2.0).hypot(all.2))
 }
 
+/// How the crowns stand now: as a rig pins them, a leaf's own flight has them, or every day.
+fn crowns(state: &EngineState, parts: &LeavesAndArmor) -> Vec<Stands> {
+    let flower = &parts.flower;
+    let every_day = (1.0, flower.every_day.as_str());
+    let (open, to) = match &state.big_leaves.pin {
+        Pin::Open(open) => (*open, flower.every_day.as_str()),
+        Pin::At(to) => (1.0, to.as_str()),
+        _ => state.flying.as_ref().and_then(|f| f.leaves_at()).unwrap_or(every_day),
+    };
+    // A name that is none of the file's positions leaves them as they are every day.
+    let to = flower.position(to).or_else(|| flower.position(&flower.every_day)).unwrap_or(0.0);
+    flower.opened(open, to)
+}
+
+/// How far from `middle`, a place on the ship's axis in the plan's metres, its petals and leaves stand out, metres. None before
+/// there is a ship.
+pub(crate) fn stands_out_m(state: &EngineState, middle: f64) -> Option<f64> {
+    let (parts, ship) = (state.big_leaves.parts.as_ref()?, state.zone_view.edges()?);
+    let (at, half_m) = all_of_it(&ship, parts, ring_x(&ship, parts)?, &crowns(state, parts));
+    Some((at - middle).abs() + half_m)
+}
+
 /// The leaves and the rest of the ship's outside for this frame's picture. Called once a frame, before its shadows are drawn; `shut_in`:
-/// in a closed room nothing of the outside is.
-pub(crate) fn before_shadows(state: &mut EngineState, shut_in: bool) {
+/// in a closed room nothing of the outside is. `other`: for the picture of another eye than the player's (the Maps page's), and how
+/// many metres half a pixel of it is for each metre of distance.
+pub(crate) fn before_shadows(state: &mut EngineState, shut_in: bool, other: Option<(&Camera, f64)>) {
     if state.big_leaves.parts.is_none() {
         let (parts, wrong) = LeavesAndArmor::load(&state.data_dir);
         wrong.iter().for_each(|w| log::error!("the ship's leaves and armor: {w}"));
@@ -119,26 +143,17 @@ pub(crate) fn before_shadows(state: &mut EngineState, shut_in: bool) {
     // The plan in render space: of what stands still, and of each drum.
     let to_render: Vec<_> = (0..ship.as_ref().map_or(0, |s| s.drums.len()) + 1).filter_map(|n| crate::engine::zone_view::plan_to_render(state, n.checked_sub(1))).collect();
     let stands = ship.as_ref().and_then(|s| ring_x(s, &parts)).zip(to_render.first().copied());
-    let flower = &parts.flower;
-    let every_day = (1.0, flower.every_day.as_str());
-    let (open, to) = match &state.big_leaves.pin {
-        Pin::Open(open) => (*open, flower.every_day.as_str()),
-        Pin::At(to) => (1.0, to.as_str()),
-        _ => state.flying.as_ref().and_then(|f| f.leaves_at()).unwrap_or(every_day),
-    };
-    // A name that is none of the file's positions leaves them as they are every day.
-    let to = flower.position(to).or_else(|| flower.position(&flower.every_day)).unwrap_or(0.0);
-    let crowns = flower.opened(open, to);
+    let crowns = crowns(state, &parts);
     let hidden = shut_in || state.big_leaves.pin == Pin::Off;
     let lit = crate::engine::frame_lock::sun_occlusion_factor(state);
     let layers = state.big_leaves.detail.unwrap_or_else(|| outside_level(&state.gui_state.prefs.settings.outside_detail));
     let clock_s = if state.gui_state.prefs.settings.reduce_motion { 0.0 } else { crate::engine::eye_plate::ring_seconds(state) };
-    // How many metres half a pixel is for each metre of distance.
-    let half_pixel = 0.5 / crate::engine::zone_view::px_per_rad(state).max(1.0);
+    let half_pixel = other.map_or_else(|| 0.5 / crate::engine::zone_view::px_per_rad(state).max(1.0), |o| o.1);
+    let camera = other.map_or(&state.camera, |o| o.0);
     if let Some(gpu) = state.gpu.as_mut() {
         match stands {
             Some((ring_x, to_render)) if !hidden => {
-                fill(&mut gpu.renderer.big_leaves, &state.camera, half_pixel, &Stand { parts: &parts, ring_x, to_render, crowns: &crowns, lit, clock_s, layers })
+                fill(&mut gpu.renderer.big_leaves, camera, half_pixel, &Stand { parts: &parts, ring_x, to_render, crowns: &crowns, lit, clock_s, layers })
             }
             _ => gpu.renderer.big_leaves.none(),
         }
@@ -150,7 +165,7 @@ pub(crate) fn before_shadows(state: &mut EngineState, shut_in: bool) {
             (Some(ship), how) if !shut_in && how != Outside::Off => {
                 let shut = if let Outside::Shut(shut) = how { shut } else { 0.0 };
                 let stand = ship_outside_fill::Stand { parts: &parts, ship, to_render: &to_render, leaves: &crowns, shut, lit, star, clock_s, steady: state.gui_state.prefs.settings.reduce_motion, layers, name: &state.station_def.name };
-                ship_outside_fill::fill(&mut gpu.renderer.ship_outside, &mut state.big_leaves.made, &state.camera, half_pixel, &stand);
+                ship_outside_fill::fill(&mut gpu.renderer.ship_outside, &mut state.big_leaves.made, camera, half_pixel, &stand);
                 // The star's view over all of it, for the shade it throws on itself.
                 if let Some(still) = to_render.first().filter(|_| lit > 0.0) {
                     let (middle, half_m) = all_of_it(ship, &parts, ring_x(ship, &parts).unwrap_or(0.0), if hidden { &[] } else { &crowns });

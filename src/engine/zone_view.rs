@@ -143,12 +143,14 @@ pub(crate) fn plan_to_render(state: &EngineState, part: Option<usize>) -> Option
     Some(Stands::of(&state.home_frame(), world, part).render)
 }
 
-/// The middle of the world ship's axis in render space, and how long or how wide its whole hull is, whichever is more, metres: what
-/// the Maps page stands back from, and by (engine/map_feed.rs). None while there is no ship.
-pub(crate) fn world_hull(state: &EngineState) -> Option<(DVec3, f64)> {
+/// The middle of the world ship's axis in render space, how long or how wide its whole hull is, whichever is more, and how far its
+/// petals and leaves stand out from that middle, metres: what the Maps page stands back from, and by (engine/map_feed.rs). None while
+/// there is no ship.
+pub(crate) fn world_hull(state: &EngineState) -> Option<(DVec3, f64, f64)> {
     let world = state.zone_view.loaded.as_ref()?.result.as_ref().ok()?;
     let ship = world.ships.first()?;
-    Some((Stands::of(&state.home_frame(), world, None).render.point(ship.middle), ship.half_m.max(ship.radius_m) * 2.0))
+    let out_m = crate::engine::big_leaves::stands_out_m(state, ship.middle.x).unwrap_or(0.0);
+    Some((Stands::of(&state.home_frame(), world, None).render.point(ship.middle), ship.half_m.max(ship.radius_m) * 2.0, out_m))
 }
 
 /// The scene pass's far plane is the Render distance setting (frame_tail.rs; 500 m unless changed,

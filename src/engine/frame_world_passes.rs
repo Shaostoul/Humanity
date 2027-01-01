@@ -589,7 +589,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // for the picture (passes 2.02 and 2.03).
                 let rooms = crate::engine::closed_rooms::around_the_eye(state);
                 // None of it behind the Characters screen's figure: the bright leaves made the eye shut down, and the person was dark.
-                crate::engine::big_leaves::before_shadows(state, rooms.is_some() || f.showroom);
+                crate::engine::big_leaves::before_shadows(state, rooms.is_some() || f.showroom, None);
                 // Pass 0.9: THE SHADOW ATLAS (2026-11-10, renderer/local_shadows.rs): the room
                 // lights' shadows and the near sun view, drawn from the scene's casters (the home's
                 // list rides the station) and the celestial build pieces, BEFORE the celestial pass,

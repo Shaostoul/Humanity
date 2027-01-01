@@ -13729,3 +13729,10 @@ ship that was grabbed on its way, by scrolling say, did the same, and a flight a
 **Fix:** let go of near the ship, the camera stays by the ship (`MapAnchor::Beside`); in your rooms and on the plan, on the same floor. A flight leaves from where
 the ship is now (`flight.rs`). "Stop following" still lets the ship go on without the camera. Tests: `a_pan_or_a_grabbed_flight_stays_by_the_ship`,
 `a_flight_leaves_from_the_ship_as_it_moves`.
+
+## BUG-NEW-3: on Maps the ship had no petals, leaves or still rings, and 60 km off it was gone (FIXED 2027-01-01)
+
+**Seen:** the opening view showed a bare drum. The ship's outside has passes of its own, made ready for the player's eye alone, and the map left them out.
+
+**Fix:** the map has them made ready for its own eye, with the shadows (`big_leaves::before_shadows`, `map_view.rs`), and opens as far off as they reach. The ship
+is drawn until it is some five pixels wide. Test: `the_page_opens_on_the_leaves_too`. NOT YET SEEN IN THE GAME: it needs a boot before it lands.

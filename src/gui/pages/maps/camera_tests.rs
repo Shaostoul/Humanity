@@ -202,7 +202,7 @@ fn the_flight_path_starts_and_ends_in_the_right_places() {
 fn the_page_opens_on_the_lit_side_of_the_whole_ship() {
     for hour in 0..24 {
         let mut me = feed_at(f64::from(hour) * 3600.0, DVec3::ZERO);
-        me.hull = Some(MapHull { middle_m: me.ship_centre_m(), rot: me.ship_rot, span_m: 6_000.0 });
+        me.hull = Some(MapHull { middle_m: me.ship_centre_m(), rot: me.ship_rot, span_m: 6_000.0, out_m: 0.0 });
         let mut cam = MapCamera::default();
         cam.open_on_me(Some(&me));
         let scene = MapScene::new(Some(&me), me.sky_seconds, true);
@@ -261,11 +261,25 @@ fn the_ship_frame_at_ship_scale_the_stars_beyond() {
 fn on_a_ring(t: f64, round: f64) -> MapSelf {
     let mut me = feed_at(t, DVec3::ZERO);
     let (middle_m, rot) = (me.ship_pos_m, me.ship_rot);
-    me.hull = Some(MapHull { middle_m, rot, span_m: 6_000.0 });
+    me.hull = Some(MapHull { middle_m, rot, span_m: 6_000.0, out_m: 17_000.0 });
     me.ship_rot = (rot * DQuat::from_rotation_x(round)).normalize();
     me.ship_pos_m = middle_m + me.ship_rot * DVec3::new(0.0, -2_300.0, 0.0);
     me.you_world_m = me.ship_to_world(me.you_ship_m);
     me
+}
+
+/// THE PAGE OPENS ON ALL OF THE SHIP, its leaves with it, near enough for the level picker; and the ship is drawn for as long as
+/// it is some pixels wide (2027-01-01: it opened inside the leaves, which were not drawn, and 60 km off the ship was gone).
+#[test]
+fn the_page_opens_on_the_leaves_too() {
+    let me = on_a_ring(3600.0, 1.0);
+    let mut cam = MapCamera::default();
+    cam.open_on_me(Some(&me));
+    let out = me.hull.expect("the hull").out_m;
+    assert!(cam.distance() * (FOV_Y_RAD * 0.5).sin() > out, "opened {:.0} m off, leaves {out:.0} m long run out of the picture", cam.distance());
+    assert!(cam.distance() < me.drawn_within_m(), "the ship is not drawn in the opening view");
+    let px = 900.0 * out * 2.0 / (2.0 * me.drawn_within_m() * (FOV_Y_RAD * 0.5).tan());
+    assert!((2.0..8.0).contains(&px), "the ship goes while it is {px:.1} px wide");
 }
 
 /// How the camera stands to a place, in axes: where its eye is from there, its look and its up.
