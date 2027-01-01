@@ -3296,8 +3296,8 @@ mod tests {
     fn gpu_record_sizes() {
         assert_eq!(HEADER_BYTES, 112);
         assert_eq!(ROOM_BYTES, 160);
-        // 224 since 2026-12-23: what is outside a window, above and below, and what stands in the rooms.
-        assert_eq!(std::mem::size_of::<GiParamsGpu>(), 224);
+        // 240 since 2027-01-01: what is outside a window, above and below, what stands in the rooms, and the halls' light under the deck.
+        assert_eq!(std::mem::size_of::<GiParamsGpu>(), 240);
     }
 
     // ── FLOORS BETWEEN STOREYS (ship homes increment 7, lane L) ──
