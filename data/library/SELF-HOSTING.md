@@ -69,7 +69,8 @@ free: it counts half a megabyte for each, and leaves 1 GB (on a small computer a
 else. To fix a number of your own,
 open **Server Settings > Security**, **For experts**, **How many can be connected**. Some of the places are kept for people the
 server knows. In `data/server-config.json`, `cores_held_back` leaves that many processor cores to the other programs on the
-computer (0 as shipped; 1 or 2 is right for a computer you also work on). What a crowd costs depends most on
+computer (0 as shipped; 1 or 2 is right for a computer you also work on), and `waiting_messages` and `waiting_mb` are
+the most that waits for one person whose connection is slow for a moment. What a crowd costs depends most on
 `others_every_s` in `data/ship/shared_world.ron`, how often each person is sent the people farther off; the file explains
 its numbers. The server reads both files when it starts. How it was measured: `docs/design/flood-defense.md`, sections 16 and
 21 to 24. To measure your own
@@ -215,6 +216,11 @@ certificate. Start it, find your machine's local address (something like
 needs the default `BIND_ADDRESS` (every interface); a node started with
 `127.0.0.1` answers this computer only.
 
+For a household, a class or friends who want to play together, decide two things in **Server Settings >
+ADMIN**: who may enter the shared world (a new server lets in verified people only), and whether homes are
+open (a new server gives out none yet). Both are under
+[When a crowd comes](#when-a-crowd-comes-the-line-the-months-traffic-the-homes). The chat works without either.
+
 ### Reaching the wider internet (the honest version)
 
 Letting people OUTSIDE your network connect is harder, and it is not HumanityOS
@@ -349,6 +355,10 @@ successor, from Server Settings. Grant further admins and moderators in-app or
 with `/mod <name>`. Setting `ADMIN_KEYS` in the environment (comma-separated
 Dilithium3 public keys) still makes those keys admins at startup, useful for
 scripted deployments; it never makes an owner.
+
+**A new server starts careful.** Only verified people enter its shared world, and nobody can pick a home on its
+ship yet. Both are switches of yours: see **Who may come in** and **Homes on the ship** under
+[When a crowd comes](#when-a-crowd-comes-the-line-the-months-traffic-the-homes).
 
 ## Backups and restore
 
@@ -544,8 +554,14 @@ the code, 2026-12-26.)
 ## When a crowd comes (the line, the month's traffic, the homes)
 
 Four topics of **Server Settings**, in the desktop app and on the website, are for the day when many people come at
-once. You do not have to set anything: each works with the numbers it comes with. The chat and the website never
-have a line.
+once. You do not have to set any number: each works with those it comes with. Two switches are for you to decide, who may
+come in and whether homes are open. The chat and the website never have a line.
+
+**Who may come in.** **Only verified people may enter**, the first switch of the topic **Waiting line**, is on for a
+new server: the shared world is open to the people you marked as verified, and to moderators, admins and you. Everybody
+else plays in their own world, and is told to write to you in the chat. To verify somebody, press **Verify** in the
+menu on their name in the chat, or type `/verify <name>`. Whoever loses the badge leaves the shared world within ten
+seconds. On a server for your family or friends, turn the switch off: then everybody with an account there may come in.
 
 **The line for the shared world** (the topic **Waiting line**). The server finds by itself how many people the shared world has room for: it lets more in
 as long as everybody sees the others move on time. When it is full, whoever comes next stands in a
@@ -569,11 +585,27 @@ month begins, what your host's own page says is used so far, and whether it coun
 would not last, the shared world takes fewer people at once; at 95% it takes nobody new, and the chat and the website
 keep the rest. Staff are told at 50, 75, 90 and 95%. With 0 (as shipped) it only counts.
 
-**Homes.** **Days a home is kept** is 30. Nobody loses a home while any is free. Once every home is taken and
-somebody asks for one, the home of the person away longest goes to them, if that person has not signed in here
-for more than 30 days. What they had built is packed and kept, and is put up again on their next home. 0 keeps every
-home for good. **Homes are open** and **Show the map of homes** are off on a new server. Joining gives nobody a home: people
-come in as guests and pick one themselves, on that map, once you turn on the first (which turns on the map too).
+**Homes on the ship.** Joining gives nobody a home. People come in as guests, in the first town's square, and pick one
+themselves: on the map laid in the ground there, or on the Home page with **Live here**. Until homes are open, they are told so.
+
+- **Homes are open** is off on a new server. Turning it on also turns on **Show the map of homes**, which shows, in the app and
+  on the website, which homes are free and which are taken, never who lives where. The first time homes are open, the
+  number of every home is written down, and from then on none changes.
+- **Homes may still be reset** is on. It tells people, wherever they pick a home, that homes may be reset later. It resets
+  nothing by itself. Turn it off once homes are there to stay.
+- **Homes held for somebody** keeps a home for one person. They can take it at any time, before homes are open too, and to
+  everybody else it reads as taken.
+- **Home numbers kept aside** go to nobody until you hold one for somebody, so you can give them as gifts and prizes. The list
+  comes filled in. 1 is the home nearest to the first town hall.
+- **Who may visit a home** is not yours to set: each person chooses it for their own (nobody, as every home starts, friends, or
+  everybody). For an open home your server keeps a copy for visitors (`game_home_copies`): the house and what stands and grows in
+  it, with no name. You could read the copy of a home open to everybody; one open to friends, or to somebody with a permit, is
+  sealed to them, and you cannot. It is deleted when the home is shut or given up, and with the account.
+- **Days a home is kept** is 30. Nobody loses a home while any is free. Once every home is taken and somebody asks for one,
+  the home of the person away longest goes to them, if that person has not signed in here for more than 30 days. What
+  they had built is packed and kept, and is put up again on their next home. 0 keeps every home for good.
+- **Let every home go**, under **Every action**, frees the homes given out so far, so that everybody starts even on the day you
+  open them. Only a person who lives in a home you hold for them keeps it. What was built is kept. The server refuses it while homes are open.
 
 **New accounts**, under **Security**, For experts. When many people sign up from one address in the same hour (a class, a
 village behind one phone mast), the first 5 get in as usual and each further one's device does a short calculation
@@ -587,7 +619,7 @@ how many times somebody missed some in the last hour. If it stays near zero, the
 All of these but the new accounts are files too: `data/server/world_line.ron`, `data/server/traffic.ron` and
 `data/server/homes.ron`, each number explained beside it. The server reads a change within ten seconds, with no
 restart. A number changed in Server Settings wins over the file. How it works: `docs/design/flood-defense.md`, sections 15
-to 24. (Checked against the code, 2026-12-26; the line, the number connected and the homes again on 2026-12-29.)
+to 24. (Checked against the code, 2026-12-26; the line and the number connected again on 2026-12-29, who may come in and the homes on 2026-12-31.)
 
 ## Your server's books (what it costs, and what comes in)
 
@@ -1417,7 +1449,7 @@ Once connected with your admin key, you have access to:
 
 | Command | Description |
 |---------|-------------|
-| `/verify <name>` | Grant verified status to a user |
+| `/verify <name>` | Give somebody the verified badge (on a new server only verified people enter the shared world) |
 | `/mod <name>` | Promote user to moderator |
 | `/kick <name>` | Disconnect a user |
 | `/ban <name>` | Ban a user, until an admin types `/unban <name>` (admins only) |

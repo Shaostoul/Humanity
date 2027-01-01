@@ -135,7 +135,7 @@ Eso es todo. Ya estás dentro, y es tuyo.
 
 ---
 
-<!-- made_from db72db Finding your way around -->
+<!-- made_from 2a9580 Finding your way around -->
 ## Cómo orientarte
 
 Todo en HumanityOS está en uno de cuatro grupos:
@@ -215,7 +215,7 @@ menús. (En la app de escritorio, Ctrl con + o - hace lo mismo en cualquier pág
 Básico. Las páginas para quienes construyen HumanityOS, como Desarrollo y Pruebas, salen de los menús.
 Errores se queda, para que siempre puedas reportar un problema.
 
-<!-- made_from 6a8a3d Your character and your home in the game -->
+<!-- made_from 4e702e Your character and your home in the game -->
 ## Tu personaje y tu casa en el juego
 
 El juego en sí funciona en la app de escritorio, en una computadora. Hay dos cosas que puedes elegir antes
@@ -242,8 +242,12 @@ mapa en **Buscar una casa**, por su calle y su número o en la lista. Luego pres
 que hay en tu casa se muda contigo.
 
 - En un mundo propio puedes hacerlo de inmediato. En un servidor, primero su titular abre las casas. Hasta
-  entonces nadie puede elegir una ahí, a menos que el titular le reserve una, y recorres la nave como
-  visita. Después puedes mudarte una vez por minuto.
+  entonces nadie puede elegir una ahí, a menos que el titular le reserve una. Entrar no te da una casa:
+  llegas de visita, junto al mapa de la plaza del primer pueblo, y la eliges tú, ahí (mira una casa libre y
+  mantén presionada la tecla que se muestra) o en Tu casa. Después puedes mudarte una vez por minuto.
+- Mientras la nave todavía se esté construyendo, las casas de un servidor pueden reiniciarse más adelante, y
+  la página lo dice encima de **Vivir aquí**. Entonces eliges una nueva; lo que construiste ahí y lo que
+  llevas se guardan para ti.
 - Cuando todas las casas de un servidor están ocupadas, la página te ofrece una cama en el dormitorio
   común, si la nave tiene una libre, o un lugar en la lista para la próxima nave.
 - El mismo mapa está en el sitio web, en [su página Tu casa](https://united-humanity.us/your-home). Para
@@ -335,8 +339,8 @@ luz, el **Aspecto del color** (Cálido, Frío, Suave, Vivo o Foto antigua) y la 
 pantalla que tenga HDR activado en la configuración de pantalla de Windows; la línea de debajo dice por qué,
 cuando no está en uso. **Profundidad de campo** y **Desenfoque de movimiento** están desactivados hasta que
 los actives; el desenfoque de movimiento puede marear a algunas personas. En **Luz y cielo**, **El techo de
-la nave de día** pone el vidrio que está sobre las calles de la nave transparente, como un cielo azul pálido
-o como vidrio opalino.
+la nave de día** deja elegir cómo se ve el vidrio que está sobre las calles de la nave: transparente, un cielo azul
+pálido o vidrio lechoso.
 
 <!-- made_from dadabb If HumanityOS will not open after an update (computers) -->
 ## Si HumanityOS no se abre después de una actualización (computadoras)

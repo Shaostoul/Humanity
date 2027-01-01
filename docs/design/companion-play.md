@@ -6,8 +6,8 @@ and the one judge, with the controls on the walk-up card and the page: "Rung 2, 
 dashboard built 2026-12-18** (the page as widgets across the whole width, rungs D1 to D12: "The
 dashboard", with the Ship status page folded in; D13, the record saved and sent, planned); rungs 3
 to 14 planned. The file keeps
-the plan's working name, "the companion"; the page people see is **Your home**, under Play (question
-1 of section 12, answered "Sure."). This is the whole plan, decided once so the first rung is a rung of the real
+the plan's working name, "the companion"; the page people see was named **Your home**, under Play (question
+1 of section 12, answered "Sure."), and is **Home**, under Game, since 2026-12-30. This is the whole plan, decided once so the first rung is a rung of the real
 thing (CLAUDE.md, "Plan the whole feature, build it in rungs").
 
 ## Where this comes from

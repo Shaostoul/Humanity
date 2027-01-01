@@ -119,6 +119,16 @@ the engine writes every frame:
   frame sum.
 - **`vram.*` / `ram.*`**: byte inventories, exact, sampled once a second
   while somebody is looking.
+- **`counts`** (2026-12-25): how many of something the last frame did, beside what it cost: the
+  things the scene pass sent and how many there were (`src/renderer/in_view.rs`), and the passes
+  and submits handed in (`src/renderer/hand_in.rs`). A count is not averaged and has no row in a pie.
+
+**Is it the sharing, or the leaving out?** The game gets a picture ready on up to five processor
+cores and sends the card only what can be in view. Two switches on the Performance page undo that
+for this run: "Use one core only" (`HUMANITY_ONE_CORE=1` for a rig) and "Draw what is out of view
+too"; a line under them says how many things were sent. `just same-picture` draws one moment with
+each way in one frame at a dozen places and holds the pictures against each other byte for byte
+(about 16 minutes). How it works: [concurrency-roadmap.md](../design/concurrency-roadmap.md).
 
 The registry that turns ids into pie slices is
 `data/performance/budget_systems.ron`; an id that is not a row's source

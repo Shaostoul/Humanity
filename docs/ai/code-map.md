@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2985 Rust files (1,272,673 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,358 lines) under `web/`.
+2985 Rust files (1,272,674 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,358 lines) under `web/`.
 
 ## Folders
 
@@ -1625,7 +1625,7 @@
 
 ## src/gui/pages/avatar/
 
-- `gear.rs` (192): WHAT YOU ARE ARMED AND ARMORED WITH, at the foot of Avatar's Equipment (2026-12-31, docs/design/top-menu-and-game-pages.md section 13; the operator, 2026-12-29: "I guess armory is part of avatar"):... Main items: draw, went_on.
+- `gear.rs` (193): WHAT YOU ARE ARMED AND ARMORED WITH, at the foot of Avatar's Equipment (2026-12-31, docs/design/top-menu-and-game-pages.md section 13; the operator, 2026-12-29: "I guess armory is part of avatar"):... Main items: draw, went_on.
 - `layout.rs` (374): Avatar's columns: which sections stand in which column, left to right and top to bottom, read from `data/gui/avatar.ron` (docs/design/top-menu-and-game-pages.md section 9, 2026-12-19; Inventory's o... Main items: Layout, Column, parse, to_text, layout, load, save, name (+4 more).
 - `skills.rs` (455): The skill sheet: the Avatar page's Skills section (skills rung 1, 2026-11-14, docs/design/skills.md sections 3 and 4), and your abilities under it. Main items: PracticeFacts, section, why_lines, rule_lines, draw.
 - tests: `gear_tests.rs`

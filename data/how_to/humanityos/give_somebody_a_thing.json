@@ -172,7 +172,7 @@
       "note": "What is a thing stays in its world, and only the look goes along to a server."
     }
   ],
-  "review": { "status": "sourced", "hash": "5e69dde51935263127b097d7c7476f77e63c685119c7489cf363243b4bf18e5b", "checked": "2026-12-31", "by": "written from the code (AI)", "person": null },
+  "review": { "status": "sourced", "hash": "adf275b5f2a8da6e22bd82722d297eb0ed475106a38cb4ff2436286a1a861c35", "checked": "2026-12-31", "by": "written from the code (AI)", "person": null },
   "written_by": "ai",
-  "updated": "2026-12-26"
+  "updated": "2026-12-31"
 }

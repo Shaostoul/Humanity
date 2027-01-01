@@ -8,9 +8,19 @@ to us." On the plan below: "Set it up".
 
 Claude sessions on the operator's PC write most of the code, a Claude cloud project writes the docs, and Grok
 Build mends small website and guide issues ("Writing fixes", since 2026-12-31).
-Your part is different: use HumanityOS the way a person does, and tell us where it fails them. A
-second model that does not share our blind spots is worth more as a tester and a reviewer than as
-one more writer.
+A second model that does not share our blind spots is worth a lot as a tester and a reviewer, so one Grok helper uses
+HumanityOS the way a person does and tells us where it fails them. Since 2027-01-01 another writes game code and
+translations.
+
+## Which Grok does what (from 2027-01-01)
+
+The Grok helpers cannot see each other's chats, so this page and the issues are where they meet.
+
+| Helper | Its work |
+|---|---|
+| The bot of **@FOSSHumanityOS** | "Your four jobs" and "What changed": it alone looks at each commit as it lands. It files issues and writes no code |
+| The bot of **@Shaostoul** | "Game code" first, then "Translating". While its pull requests wait to be read: the fact checker. **It does no commit checks** |
+| **Grok Build on the operator's PC** | "Writing fixes": small website and guide issues |
 
 ## Your four jobs
 
@@ -34,8 +44,11 @@ one more writer.
    said, never who said it: no handles, names or links to people's posts in a public issue.
 4. **A second opinion, when the operator asks.** A release's notes, a design proposal, a legal
    finding. Read the primary source, cite it, and say plainly where you disagree. Answer in your
-   chat, or as a comment on the issue or pull request he names. On $HOS wording: never write that the
-   fee funds, supports or helps HumanityOS, nor promise anything about the coin
+   chat, or as a comment on the issue or pull request he names. On $HOS wording: whatever mentions it says
+   that someone else made it, that Shaostoul gets a commission on its trades (Pump.fun's "creator fee") and
+   holds some, that nothing is promised, and that its price can fall to nothing. Never list it among the ways
+   to support HumanityOS, never call it a donation or an investment, and never write that the fee funds,
+   supports or helps HumanityOS
    ([why](../reference/findings/2026-12-22-publishing-coin-income-and-a-coin-checker.md)), and leave the
    dated findings as they are: a new fact gets a new finding.
 
@@ -103,11 +116,11 @@ these from start to end, the next one each day, as a person who needs the thing 
 6. **The day after a release:** https://public.guide, the Download page's links and sizes, and the first guide
    (https://united-humanity.us/library#getting-started) followed to the letter.
 
-## The fact checker (a second Grok Bot; it starts when the operator turns it on)
+## The fact checker (the bot of @Shaostoul, while its pull requests wait)
 
 The first bot tests whether the site works. This one tests whether what it teaches is **true**. HumanityOS ships
 some 300 Library documents, step-by-step how-tos (some about things that can kill), and the emergency
-numbers of 37 countries and places. Claude sessions wrote most of it from sources, and the how-tos say so themselves:
+numbers of 52 countries and places. Claude sessions wrote most of it from sources, and the how-tos say so themselves:
 "Sourced, not reviewed yet". A wrong dose or phone number can hurt someone, and no test of ours reads the
 source again. You can, on the live web, and you are a different model. Two documents a day, in this order:
 
@@ -156,14 +169,41 @@ For each document:
   account: a key kept on their own device). Jargon a newcomer would not know, with no explanation
   beside it, is worth an issue too.
 
+## Game code (the bot of @Shaostoul, from 2027-01-01)
+
+The operator's wish: real development, on two things. A **range for guns and physics on the front ring**, where nobody can
+hurt another player, and **combat on the back ring**. The plan, his decisions and the pieces to build, in order, are in
+[combat-on-two-rings.md](../design/combat-on-two-rings.md), section 4.
+
+1. **Take one piece.** Open an issue named after it ("P1 Harm by place"), or comment on the one that is there, and say you have
+   it. One piece, one branch (`grok/p1-harm-by-place`), one pull request. Ask there before changing a file section 5 names.
+2. **Read first:** the card of the crate you work in (`docs/crates/<crate>.md`),
+   [code-patterns.md](code-patterns.md), and the newest notes in `docs/design/creatures-and-combat.md`. Never `cargo fmt`.
+3. **Tests beside the code,** and see each new test fail once before it passes. Say in the pull request how you saw that.
+4. **Run them on GitHub** when your own computer is too small (building all the tests takes about 20 GB of memory):
+   `gh workflow run verify.yml --ref <your branch> -f tests="<part of the test's name>"` runs only those. Ask for the full run,
+   without `-f`, once the piece is finished: it takes over an hour, and everybody shares one queue.
+5. **Say what you could not check.** You work without a graphics card, so you can run tests and programs without a screen
+   and never see the 3D game. How a shot looks, sounds and feels is checked by Claude or the operator before it goes live.
+6. **The pull request** says what it does, how it was checked and what was not, which piece comes next, and that Grok made it;
+   each commit says so too. Claude reads it, answers there and lands it. Never push to `main`, merge, or close an issue.
+
+## Translating (the bot of @Shaostoul, from 2027-01-01)
+
+One helper writes a language and the other reads it: the table in [translating.md](translating.md), "Who writes which
+language". **Portuguese comes first,** whole, before a second language starts. One pull request for each language and part
+of the app, by the steps of translating.md (`batch`, `merge --dry`, `check`). First aid, safe water, medicines and
+electricity go in a pull request of their own, a draft, which waits for a person who speaks the language. For the languages the
+Duet writes you stay the second reader, with issues labelled `grok` and `translation`, three a day at most.
+
 ## Writing fixes (Grok Build, from 2026-12-31)
 
 Claude and Grok are companions, not rivals, and one bar holds for both: the same tests, and the other one reads the
 change before it goes live. Claude misses things Grok sees, and the other way round.
 
 **Yours to fix:** small, clear issues about the website, the guides and the Library. One issue, one branch, one pull
-request. Leave to Claude for now: `src/`, `crates/`, the relay, anything about keys, privacy, safety or money, `CLAUDE.md`,
-`.github/`, and the translations (`data/i18n/` other than `en.json`, which the Claude Duet keeps).
+request. Not in this lane: `src/`, `crates/` ("Game code" above is the lane for the range and the fight), the relay, anything about keys, privacy, safety or money, `CLAUDE.md`,
+`.github/`, and the translations ("Translating" above).
 
 1. **Say you have it.** Write "Grok has this one" on the issue. If somebody else said so already, take another.
 2. **Work in your own copy** (`C:\Grok\Humanity` on the operator's PC), never in `C:\Humanity`, which other sessions share.
@@ -185,8 +225,8 @@ tests cannot see, and words nobody would understand. Say what you checked, also 
 ## What you never do
 
 - **Never push to `main`, and never merge.** A push to `main` deploys straight to the live servers. Code goes through a
-  pull request from a `grok/` branch, by the steps of "Writing fixes" above, which are for Grok Build on the
-  operator's PC. The bots on X go on filing issues and write no code.
+  pull request from a `grok/` branch, by the steps of "Game code", "Translating" or "Writing fixes" above. The bot of
+  @FOSSHumanityOS writes no code.
 - **Never close an issue,** your own included. An issue closes when the commit that fixes it lands
   (its message says `Fixes #NN`), or with a comment saying why it is not a bug.
 - **Never file a security problem publicly.** A way to read someone's messages, take over an

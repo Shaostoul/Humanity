@@ -155,7 +155,7 @@ column with the gap right of it.
 | Watch | `Watch` | `watch` | the video takes the width |
 | Websites | `Websites` | `websites` | a grid of cards: a wider window shows more of them |
 | Widgets | none | `widgets` | samples side by side |
-| Your home | `YourHome` | `your-home` | widgets placed across the page |
+| Home | `YourHome` | `your-home` | widgets placed across the page |
 
 ## Native pages (44 `GuiPage` variants, `src/gui/pages/`, plus the `None` in-game/no-menu state)
 

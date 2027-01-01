@@ -652,9 +652,10 @@ security of underage users.
 **Evidence** (`docs/FEATURES.md`, the Safety entry; `docs/design/blocking-and-safe-mode.md`,
 section 6):
 
-- **Who can reach me**: for messages, calls and trades, each person picks Nobody, People I choose,
-  Friends, Friends and people in my groups, or Anyone; enforced by the server for everyone, admins
-  included. The defaults are messages and trades from friends and calls from people I choose
+- **Who can reach me**: for messages, voice messages, calls and gifts in the game, each person picks Nobody,
+  People I choose, Friends, Friends and people in my groups, or Anyone, and for who sees their name in the game Nobody,
+  Friends or Anyone; enforced by the server for everyone, admins
+  included. The defaults are friends for all of these but calls, which come from people I choose
   (`src/net/reach.rs`, `ReachSettings::default`). A stranger can send a contact request that shows
   only their name.
 - **Block**: hides everything from that person and takes back what they were allowed; they are not

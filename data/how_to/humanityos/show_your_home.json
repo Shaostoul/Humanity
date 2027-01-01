@@ -194,7 +194,7 @@
       "note": "home_copy_allowed: no copy of a home is posted or sent while it is on, with or without the PIN."
     }
   ],
-  "review": { "status": "sourced", "hash": "116f8dc53ff8816b4969dc7b721abcf79542b5b07289a42965ac26fca1b40eab", "checked": "2026-12-31", "by": "written from the code (AI)", "person": null },
+  "review": { "status": "sourced", "hash": "3eb3e129aaaaa47b9fc62bf1bc4292f20dff087ba235b1434c6b04e4c1159e2f", "checked": "2026-12-31", "by": "written from the code (AI)", "person": null },
   "written_by": "ai",
-  "updated": "2026-12-26"
+  "updated": "2026-12-31"
 }

@@ -7,7 +7,7 @@
 // Chat, the website and playing in your own world are never in this line: it is only for the world everybody shares.
 (
     // WHO MAY ENTER THE SHARED WORLD. true: verified people only, and moderators, admins and the owner; you give somebody the badge
-    // in Server Settings > Members ("Mark verified"). false: everybody with an account here, for a server you host for friends. Whoever
+    // in Server Settings > Members (the button "Verify"). false: everybody with an account here, for a server you host for friends. Whoever
     // loses the badge while inside leaves within ten seconds. The chat and the website are open as before either way.
     verified_only: true,
 

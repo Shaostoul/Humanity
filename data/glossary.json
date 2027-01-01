@@ -2853,7 +2853,7 @@
     "verified_member": {
       "term": "Verified (chat)",
       "category": "platform",
-      "definition": "A member an admin of this server has marked as someone they know, by pressing Verify on the person's card. Verified members can share pictures and files, post more than one link in a line, and read channels kept for verified people. There is no form or test: ask an admin of the server. Each server decides for itself, so being verified on one server says nothing on another."
+      "definition": "A member an admin of this server has marked as someone they know, by pressing Verify on the person's card. Verified members can share pictures and files, post more than one link in a line, and read channels kept for verified people. On a new server only they, and its moderators, admins and owner, may enter the shared world, until the owner opens it to everybody. There is no form or test: ask an admin of the server. Each server decides for itself, so being verified on one server says nothing on another."
     },
     "makehuman": {
       "term": "MakeHuman",
@@ -4768,6 +4768,17 @@
       "term": "EVA (extravehicular activity)",
       "category": "slang",
       "definition": "Work outside a spacecraft in a space suit; a spacewalk."
+    },
+    "aurora": {
+      "term": "Aurora",
+      "category": "space",
+      "definition": "Curtains of colored light in the night sky, mostly near the poles of a planet: fast particles from its star strike the thin air high up, and the air glows. In air like the Earth's, oxygen gives green and red, nitrogen blue and violet. In the game the auroras are made livelier than real ones.",
+      "link": "https://en.wikipedia.org/wiki/Aurora"
+    },
+    "spout": {
+      "term": "Spout",
+      "category": "building",
+      "definition": "An opening that water shoots or pours out of, like the nozzle of a fountain. In your home in the game you place one under Pools and spouts in the build editor: the way you pull is the way the water goes, and the length of the pull is how strong it is."
     }
   }
 }

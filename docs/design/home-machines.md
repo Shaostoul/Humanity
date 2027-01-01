@@ -190,7 +190,7 @@ reactor and its ledger: [ship-life-support.md](ship-life-support.md), section 8.
 
 What a person may set on a machine (what it makes and keeps, on or off, a thermostat's setpoint)
 goes through one judge, `humanity_systems::home_actions::act`, from the walk-up card, the Mining
-panel or the Your home page: [companion-play.md](companion-play.md).
+panel or the Home page: [companion-play.md](companion-play.md).
 
 ### 2.7 The figures the pages show
 

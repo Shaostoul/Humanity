@@ -150,7 +150,7 @@ or not at all.
 - **`scripts/publish-release.js` publishes it** once every file a complete release carries is on it: the
   Build Desktop App run's `publish` job (after `build`, `relay` and `bundle-data`, waiting up to 90
   minutes for the phone app's four files from Build Android App), or Build Android App's last step when
-  that run finishes last. The mirror job and the #announcements post wait for `publish`.
+  that run finishes last. The mirror job and the post in #announcements and in our Telegram group wait for `publish`.
 - **A file added to a workflow goes in the script's EXPECTED list too**, or
   `scripts/tests/publish-release.test.js`, which keeps it equal to the workflows' upload lists, fails.
 - Until it is published, `gh release list` shows the new release as a Draft, and Latest is still the

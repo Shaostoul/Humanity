@@ -40,7 +40,9 @@ Planner holds Tasks, Calendar and Notes (in a narrow window, and on a phone, the
 bar). Beside System, from the right: the yellow WIP badge, how large everything is ("100%"), the language
 in short ("EN"), and the bell, which is yellow while a notice waits, with a number above it for notices from
 people and one below it for the game's. System's column ends with More, which opens
-the list of its pages, ending with Help and How buttons show. Which part and group each page sits
+the list of its pages, ending with Help and How buttons show, and a question mark, which shows the name of every button
+on the screen at once (so does the ? key). Beside Game a button with a door goes straight into the world; on the website
+it is **Download**. Which part and group each page sits
 in, which page each corner opens, the order of the icons and how tall they stand (`icon_height`)
 come from the same file too, under `realms` (below). The size, the language and the bell do not: they are
 always there. The sizes the size button offers are in the file, under `sizes`.
