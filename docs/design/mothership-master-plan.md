@@ -1543,8 +1543,8 @@ by the still ring at the stern ring's end. A ship that serves as the spine while
 
 | Left open by it | Proposed, not decided |
 |---|---|
-| what shows where the daylight comes from (the game's light needs no holder) | a tube of woven glass film, as wide as the spine was, lit from inside from the disc: 510 t, drawn back into the disc ahead of a ship that comes in |
-| the observatory, which the operator wanted on the mast's tip for weddings and pictures (1.21) | a glass dome in the middle of the disc's inner face: the whole open middle before you, both rings turning round it, the stars at its far end |
+| what shows where the daylight comes from (the game's light needs no holder) | a ship that is our Sun: a tube of woven glass film as wide as the spine was, lit from the disc, that flies out at the bow when a big guest comes in; or the tube alone, 510 t, drawn back into the disc |
+| the observatory, which the operator wanted on the mast's tip for weddings and pictures (1.21) | on that ship's front end; or a glass dome in the middle of the disc's inner face, the whole open middle before you and the stars at its far end |
 | the jump field's far pole | a ring in the bow's still ring: the field needs two ends, not a pole on the axis (the jump is made up, so this is a rule and not a sum) |
 | sunlight sent in near a star, by the mirror (1.19, 3.22.9) | from the big leaves as power, and out again as the daylight above |
 
