@@ -643,49 +643,77 @@ pub(crate) fn open_plots_changed(state: &mut EngineState) {
     let Some(ship) = state.gui_state.build.ship_structure.as_ref() else {
         return;
     };
-    let walls = humanity_ship::wall_collision::ship_wall_segments(ship);
-    let placements = humanity_ship::door_panels::ship_panel_placements(ship);
+    let round = HomesRound::of(ship);
     let auto = || auto_room_lights(Some(ship), state.gui_state.world.room_bounds.iter().map(|r| ((r.min + r.max) * 0.5, r.max - r.min)));
     state.room_lights = home_lights(Some(ship), auto, state.gui_state.world_dev.gi_enabled);
-    let inside = ship.shown.as_ref().map_or(0, |s| s.panels(ship).len());
-    set_walls(state, walls);
+    set_walls(state, round.walls);
     crate::engine::room_gi::other_home_entered(state);
+    put_doors(state, round.doors, round.theirs);
+}
+
+/// What the homes round you stop a walk with, and the ship's doors with theirs at the end. Gardens are for everybody to walk through,
+/// so every home that stands has walls, and doors that are shut to whoever does not live there.
+pub(crate) struct HomesRound {
+    walls: Vec<humanity_ship::wall_collision::WallSegment>,
+    doors: Vec<humanity_ship::door_panels::PanelPlacement>,
+    /// How many of `doors`, the last ones, are those homes'.
+    theirs: usize,
+}
+
+impl HomesRound {
+    pub(crate) fn of(ship: &humanity_ship::ship_structure::ShipStructure) -> Self {
+        HomesRound {
+            walls: humanity_ship::wall_collision::ship_wall_segments(ship),
+            doors: humanity_ship::door_panels::ship_panel_placements(ship),
+            theirs: humanity_ship::door_panels::panels_of_homes_round(ship).len(),
+        }
+    }
+
+    /// Others stand round you now (engine/surroundings.rs): only what the walk meets is new, and no number of the ship's.
+    pub(crate) fn put(self, state: &mut EngineState) {
+        state.wall_colliders = self.walls;
+        state.walls_near = Default::default();
+        put_doors(state, self.doors, self.theirs);
+        // The light in a home you walk about in comes through its doors by their places in the list.
+        let inside = state.gui_state.build.ship_structure.as_ref().is_some_and(|ship| crate::engine::neighbour_rooms::entered(ship).is_some());
+        if inside {
+            crate::engine::room_gi::other_home_entered(state);
+        }
+    }
+}
+
+/// The ship's doors are these now, the last `theirs` of them of the homes round you. Every door that stands where one stood is as open
+/// as it was, and locked as it was; a new one is shut, with its locks as they were set.
+fn put_doors(state: &mut EngineState, placements: Vec<humanity_ship::door_panels::PanelPlacement>, theirs: usize) {
     let locks: Vec<Vec<humanity_ship::lock_types::LockState>> = placements.iter().map(|p| p.locks.iter().map(|l| l.state).collect()).collect();
-    let Some(kept) = swap_door_placements(&mut state.door_panels, placements, inside) else {
+    let Some(was) = swap_door_placements(&mut state.door_panels, placements, theirs) else {
         // Other doors than there were means the structure changed under us: the full rebuild.
         rebuild_door_panels(state);
         return;
     };
-    // The doors inside a home shown (engine/shown_home.rs) come and go at the end of the list: shut, and their locks as they were set.
-    let doors = state.door_panels.len();
-    state.door_manual_open.truncate(kept);
-    state.door_manual_open.resize(doors, false);
-    state.door_locks.truncate(kept);
-    state.door_locks.extend(locks.into_iter().skip(kept));
-    state.door_swing.truncate(kept);
-    state.door_swing.resize(doors, Default::default());
+    state.door_manual_open = was.iter().map(|i| i.and_then(|i| state.door_manual_open.get(i).copied()).unwrap_or(false)).collect();
+    state.door_swing = was.iter().map(|i| i.and_then(|i| state.door_swing.get(i).copied()).unwrap_or_default()).collect();
+    state.door_locks = was.iter().zip(locks).map(|(i, new)| i.and_then(|i| state.door_locks.get(i).cloned()).filter(|l| l.len() == new.len()).unwrap_or(new)).collect();
     note_landing_doors(state);
 }
 
-/// Put `placements` in place of the doors' placements, each door that stands where it stood keeping its open fraction, and how many
-/// of them do. The last `inside` of the placements are the doors inside a home shown, which may be others or none; when any
-/// before those is another door, None, and nothing changes. `open_plots_changed`.
+/// Put `placements` in place of the doors' placements, each door that stands where one stood keeping its open fraction, and say which
+/// of the doors there were each of them is. The last `theirs` of the placements are the doors of the homes round you, which may be
+/// others or none; when any before those is another door, None, and nothing changes.
 fn swap_door_placements(
     doors: &mut Vec<(humanity_ship::door_panels::PanelPlacement, f32)>,
     placements: Vec<humanity_ship::door_panels::PanelPlacement>,
-    inside: usize,
-) -> Option<usize> {
-    let kept = doors.iter().zip(&placements).take_while(|(d, p)| d.0.center == p.center).count();
-    if kept < placements.len() - inside {
+    theirs: usize,
+) -> Option<Vec<Option<usize>>> {
+    let fixed = placements.len() - theirs;
+    if doors.len() < fixed || doors.iter().zip(&placements[..fixed]).any(|(d, p)| d.0.center != p.center) {
         return None;
     }
-    doors.truncate(kept);
-    let mut placements = placements.into_iter();
-    for (d, p) in doors.iter_mut().zip(placements.by_ref()) {
-        d.0 = p;
-    }
-    doors.extend(placements.map(|p| (p, 0.0)));
-    Some(kept)
+    let at = |p: &humanity_ship::door_panels::PanelPlacement| p.center.to_array().map(f32::to_bits);
+    let there: std::collections::HashMap<[u32; 3], usize> = doors.iter().enumerate().skip(fixed).map(|(i, d)| (at(&d.0), i)).collect();
+    let was: Vec<Option<usize>> = (0..fixed).map(Some).chain(placements[fixed..].iter().map(|p| there.get(&at(p)).copied())).collect();
+    *doors = placements.into_iter().zip(&was).map(|(p, i)| (p, i.map_or(0.0, |i| doors[i].1))).collect();
+    Some(was)
 }
 
 /// Build a machine's primitive mesh from its shape + size. Shared by load_world (initial spawn)
@@ -3706,6 +3734,9 @@ pub(crate) fn placed_room_lights(lights: &[humanity_ship::home_structure::Placed
     .collect()
 }
 
+/// How near a door is drawn of its boxes, metres.
+const LEAF_NEAR_M: f32 = 20.0;
+
 /// Per-frame: emit the door/window panels (v0.537), each where its easing left it this frame. A
 /// door eases open as an actor approaches (v0.795: the nearest of local player / remote players /
 /// creatures) by its data-driven style via systems::door_anim, in engine/doors.rs `tick`, the
@@ -3885,6 +3916,38 @@ pub(crate) fn render_door_panels(
                     material: if piece.glass { pane_mat } else { slab_mat },
                 };
                 if piece.glass { &mut *transparent } else { &mut *opaque }.push(obj);
+            }
+            continue;
+        }
+        // WHAT ITS LEAF IS MADE OF (`door_anim::leaf_of`): its boxes near the camera, one slab in its colour from farther off.
+        if let Some(leaf) = humanity_systems::door_anim::leaf_of(&p.style).filter(|_| !p.is_window) {
+            let material = match state.door_leaf_mats.get(&p.style) {
+                Some(m) => *m,
+                None => {
+                    let (r, g, b) = leaf.color;
+                    // theme-exempt: world-object material, not a themed UI surface.
+                    let m = gpu!(state).renderer.add_material_full([r, g, b, 1.0], leaf.metallic, leaf.roughness, if leaf.metallic > 0.1 { 1.0 } else { 0.0 }, 0.0);
+                    state.door_leaf_mats.insert(p.style.clone(), m);
+                    m
+                }
+            };
+            if (p.center - state.camera.position).length_squared() > LEAF_NEAR_M * LEAF_NEAR_M {
+                opaque.push(RenderObject { fade: 0.0, position: pos, rotation: rot, scale, mesh, material });
+                continue;
+            }
+            // A shutter's slats go up as they are; any other leaf moves whole.
+            let rolls = leaf.slat_m > 0.0;
+            let from = if rolls { p.center } else { pos };
+            for piece in humanity_systems::door_leaf::pieces(p.size, leaf) {
+                let Some(piece) = (if rolls { humanity_systems::door_leaf::rolled_up(piece, open * p.size.y, p.size.y) } else { Some(piece) }) else { continue };
+                opaque.push(RenderObject {
+                    fade: 0.0,
+                    position: from + rot * piece.foot,
+                    rotation: rot,
+                    scale: piece.size,
+                    mesh,
+                    material: if piece.metal { slab_mat } else { material },
+                });
             }
             continue;
         }

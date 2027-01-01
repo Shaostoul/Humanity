@@ -16,7 +16,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawn, spawnSync } = require("child_process");
 const SD = require("../lib/stack-dump.js");
@@ -25,7 +24,7 @@ const SUITE = path.join(__dirname, "fixtures", "lib-tests", "tiny_suite.rs");
 const supported = process.platform === "win32" && process.arch === "x64";
 
 test("a hung test program's dump names the stuck test's thread and where it is stuck", { skip: !supported && "x86-64 Windows only" }, async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hum_stackdump_"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_stackdump_"));
   let child = null;
   try {
     const exe = path.join(dir, "tiny_suite.exe");
@@ -63,7 +62,7 @@ test("a hung test program's dump names the stuck test's thread and where it is s
 });
 
 test("a process that cannot be opened gives a file that says so, not a crash", { skip: !supported && "x86-64 Windows only" }, () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hum_stackdump_none_"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_stackdump_none_"));
   try {
     // Process ids are multiples of 4 on Windows: 3 is never one.
     const d = SD.dumpStacks(3, path.join(dir, "x.stacks.txt"));

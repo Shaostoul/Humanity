@@ -43,7 +43,9 @@ async function open(where, width, height, { kept = {}, phone = false } = {}) {
   const goTo = async (at) => {
     await cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${at}` });
     await run(async () => {
-      for (let i = 0; i < 80 && !document.querySelector('.hos-band-size, .hos-size'); i++) await new Promise((r) => setTimeout(r, 100));
+      // The whole page, its own script too: the button is there before the Theme page's slider knows its number, and a slider nobody
+      // has set stands in the middle, at 150 (seen on GitHub 2026-12-29; red here with that script two seconds late).
+      for (let i = 0; i < 300 && (document.readyState !== 'complete' || !document.querySelector('.hos-band-size, .hos-size')); i++) await new Promise((r) => setTimeout(r, 100));
       await document.fonts.ready;
       await new Promise((r) => setTimeout(r, 300));
       window.P = {

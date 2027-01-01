@@ -11,23 +11,24 @@
 
   const KEPT = 'humanity_world_line';
 
-  /** What the server says of a place: { kind: 'line' | 'turn' | 'in' | 'full' | 'closed' | 'verified', ... }, or null for words this page
+  /** What the server says of a place: { kind: 'line' | 'turn' | 'in' | 'full' | 'closed' | 'verified' | 'let_in', ... }, or null for words this page
    *  does not know. */
   function read(v) {
     if (!v) return null;
     if (v.in === true) return { kind: 'in' };
     if (v.full === true) return { kind: 'full' };
     if (v.closed === true) return { kind: 'closed', until: String(v.until || '') };
-    if (v.verified_only === true) return { kind: 'verified', owner: String(v.owner || '') };
+    if (v.verified_only === true) return { kind: 'verified', owner: String(v.owner || ''), asked: v.asked === true, days: Number(v.days) || 0 };
+    if (v.let_in === true) return { kind: 'let_in' };
     if (v.turn === true) return { kind: 'turn', seconds: Number(v.seconds) || 0, again: Math.min(Number(v.seconds) || 0, 10) + 1 };
     if (!Number.isInteger(v.place) || !Number.isInteger(v.of)) return null;
     const m = Array.isArray(v.minutes) && v.minutes.length === 2 ? v.minutes : null;
     return { kind: 'line', place: v.place, of: v.of, minutes: m, address: v.why === 'address', friend: typeof v.friend === 'boolean' ? v.friend : null, again: Math.min(Math.max(Number(v.again_s) || 10, 2), 600) };
   }
 
-  /** Whom to write to, on a server whose shared world is for verified people only. */
-  function verifiedWords(i18n, owner) {
-    return owner ? i18n.t('line.verified_only', { owner: owner }) : i18n.t('line.verified_only_nameless');
+  /** Who sees what somebody writes who asks to be let in, and for how long. */
+  function whoSeesWords(i18n, owner, days) {
+    return owner ? i18n.t('line.ask_who', { owner: owner, days: days }) : i18n.t('line.ask_who_nameless', { days: days });
   }
 
   /** "You are number 1,356 of 4,210 in line". */
@@ -53,7 +54,7 @@
   /** The card, in `box`. */
   function start(box) {
     const i18n = window.i18n, t = function (k, v) { return i18n.t(k, v); };
-    let ticket = '', now = null, until = 0, timer = 0, said = '';
+    let ticket = '', now = null, until = 0, timer = 0, said = '', found = '';
 
     function el(tag, cls, words) {
       const n = document.createElement(tag);
@@ -85,14 +86,45 @@
         const s = Math.max(Math.round((until - Date.now()) / 1000), 0);
         parts.push(el('strong', '', t('line.turn_title')), el('p', '', t('line.turn_left', { time: Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') })), el('p', '', t('line.web_turn')), button('line.leave', leave));
       } else if (kind === 'verified') {
-        parts.push(el('p', '', verifiedWords(i18n, now.owner)), button('line.open_chat', function () { location.href = '/chat'; }), button('line.try_again', stand));
+        parts.push(el('p', '', t('line.verified_only')));
+        if (now.asked) parts.push(el('p', '', t('line.asked'))); else parts.push.apply(parts, askForm());
+        if (said) parts.push(el('p', '', said));
+        parts.push(button('line.try_again', stand));
       } else {
-        parts.push(el('p', '', t(kind === 'in' ? 'line.web_in' : 'line.web_intro')));
+        parts.push(el('p', '', t(kind === 'let_in' ? 'line.let_in' : kind === 'in' ? 'line.web_in' : 'line.web_intro')));
         if (said) parts.push(el('p', '', said));
         if (kind !== 'in') parts.push(button('line.stand', stand));
       }
       box.replaceChildren.apply(box, parts);
       box.setAttribute('aria-live', kind === 'turn' ? 'assertive' : 'polite');
+    }
+    /** "Where did you find us?", who will see it, and the button that sends it. What is written outlives a card drawn anew. */
+    function askForm() {
+      const field = el('input', 'hos-text');
+      field.type = 'text';
+      field.maxLength = 200;
+      field.value = found;
+      field.placeholder = t('line.ask_found_example');
+      field.setAttribute('aria-label', t('line.ask_found'));
+      i18n.hint(field, 'line.ask_found_hint');
+      const send = button('line.ask', letMeIn);
+      send.disabled = !found.trim();
+      field.addEventListener('input', function () { found = field.value; send.disabled = !found.trim(); });
+      field.addEventListener('keydown', function (e) { if (e.key === 'Enter' && found.trim()) letMeIn(); });
+      return [el('p', '', t('line.ask_found')), field, el('p', '', whoSeesWords(i18n, now.owner, now.days)), send];
+    }
+    /** Ask to be let in, signed with the words themselves (src/relay/world_asks.rs). */
+    async function letMeIn() {
+      const words = found.trim();
+      said = '';
+      const auth = window.getPqSignedAuth ? await window.getPqSignedAuth('world_line_ask_in\n' + words) : null;
+      if (!auth) { said = t('line.web_no_account'); draw(); return; }
+      try {
+        const r = await fetch('/api/world-line/ask-in', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ found: words }, auth)) });
+        if (r.ok) { hear(await r.json()); return; }
+        said = t(r.status === 409 ? 'line.ask_name_first' : r.status === 429 || r.status === 503 ? 'line.ask_full' : 'line.web_no_answer');
+      } catch (e) { said = t('line.web_no_answer'); }
+      draw();
     }
     function hear(v) {
       const was = now && now.kind;
@@ -102,7 +134,7 @@
         keep('');
         said = !now ? '' : now.kind === 'full' ? t('line.out_full') : t('line.out_closed', { date: dateWords(i18n, now.until) });
         now = null;
-      } else if (now.kind === 'verified') {
+      } else if (now.kind === 'verified' || now.kind === 'let_in') {
         keep('');
       } else if (now.kind === 'turn') {
         until = Date.now() + now.seconds * 1000;
@@ -165,5 +197,5 @@
     setInterval(function () { if (now && now.kind === 'turn') draw(); }, 1000);
   }
 
-  window.HosWorldLine = { read: read, placeWords: placeWords, timeWords: timeWords, verifiedWords: verifiedWords, dateWords: dateWords, start: start };
+  window.HosWorldLine = { read: read, placeWords: placeWords, timeWords: timeWords, whoSeesWords: whoSeesWords, dateWords: dateWords, start: start };
 })();

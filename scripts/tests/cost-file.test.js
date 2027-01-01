@@ -4,12 +4,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { freshCostFile, keepCosts } = require("../lib/cost-file.js");
 
 function rig(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cost-file-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "cost-file-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const said = [];
   const file = path.join(dir, "frame_costs.json");

@@ -15,7 +15,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 
 const RID = require("../lib/rig-identity.js");
@@ -31,7 +30,7 @@ function bodyOf(src, head) {
 }
 
 function sandbox() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rig-identity-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "rig-identity-"));
   fs.mkdirSync(path.join(dir, "debug"));
   return dir;
 }

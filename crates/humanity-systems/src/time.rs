@@ -695,6 +695,13 @@ pub fn scaled_dt(dt: f32, data: &DataStore) -> f32 {
         .unwrap_or(dt)
 }
 
+/// How long `game_s` of the world's clock take to go by for the person who waits for them, at the speed the world goes now. A stopped
+/// world's are said as they are.
+pub fn real_wait_s(game_s: f64, data: &DataStore) -> f64 {
+    let speed = data.get::<std::sync::Mutex<GameTime>>("game_time").and_then(|m| m.lock().ok().map(|g| f64::from(g.time_scale)));
+    game_s / speed.filter(|s| *s > 0.0).unwrap_or(1.0)
+}
+
 impl System for TimeSystem {
     fn name(&self) -> &str {
         "TimeSystem"
@@ -1341,6 +1348,17 @@ mod one_clock_tests {
         assert!((at(18.0, 36, Some(-120.0)) - 4.0).abs() < 0.01, "a day of 36 hours, on a dial of 24");
         assert_eq!(at(9.5, 24, None), 9.5, "no home hangs anywhere");
         assert_eq!(ship_hour(&DataStore::new()), 12.0, "no clock runs");
+    }
+
+    #[test]
+    fn a_wait_is_said_in_real_time() {
+        let data = DataStore::new();
+        assert_eq!(real_wait_s(7200.0, &data), 7200.0);
+        let mut data = data;
+        data.insert("game_time", std::sync::Mutex::new(GameTime { time_scale: 72.0, ..Default::default() }));
+        assert_eq!(real_wait_s(7200.0, &data), 100.0);
+        data.get::<std::sync::Mutex<GameTime>>("game_time").unwrap().lock().unwrap().time_scale = 0.0;
+        assert_eq!(real_wait_s(7200.0, &data), 7200.0, "a stopped world");
     }
 
     /// The local hour spreads the day's hours round the planet: 15 degrees

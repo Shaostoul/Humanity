@@ -58,6 +58,7 @@ const NOT_KEYS = new Map([
   ['flood.allowance', 'admin action id'],
   ['line.status', 'admin action id'],
   ['line.set', 'admin action id'],
+  ['line.ask_away', 'admin action id'],
   ['orgs.event', 'admin action id'],
   ['orgs.announce', 'admin action id'],
   ['orgs.answer', 'admin action id'],

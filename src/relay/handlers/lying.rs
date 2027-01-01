@@ -214,15 +214,14 @@ async fn pick_up(state: &Arc<RelayState>, key: &str, raw: &Value) -> Result<(), 
     Ok(())
 }
 
-/// Does `at` lie in a home that is shut to `key` (home_doors.rs)? What lies there is for whoever may come in, and nobody
-/// reaches it over the fence or through the wall.
+/// Does `at` lie in a home that is shut to `key` (home_doors.rs), in its house or in its garden? What lies there is for whoever may come
+/// in, and not for whoever walks through the garden.
 async fn is_shut_to(state: &RelayState, key: &str, eye: Option<Vec3>, at: [f32; 3]) -> bool {
     let world = state.game_world.read().await;
     let Some((player, _)) = world.entities.iter().find(|(_, e)| e.entity_type == "player" && e.owner.as_deref() == Some(key)) else { return true };
     // As high as the eyes of somebody who stands there: the floor itself is the edge of the home's box.
     let at = Vec3::from_array(at) + Vec3::Y * humanity_core::ecs::components::EYE_HEIGHT_M as f32;
-    let inside = eye.is_some_and(|eye| world.ground().at_home_of(eye, at));
-    world.shut_home(*player, at, inside, super::move_check::relay_now_s()).is_some()
+    world.not_theirs_to_take(*player, eye, at, super::move_check::relay_now_s())
 }
 
 /// `key` is one of the two between whom something is held out, and it goes back to the one who does.

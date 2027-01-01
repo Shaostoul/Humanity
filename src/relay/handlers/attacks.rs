@@ -50,13 +50,14 @@ use humanity_systems::harm::{self, Harm};
 use humanity_systems::hit_feel::{self, Hit};
 use humanity_systems::combat::places::{self, harm_by_place, Hurt, Places, Spot};
 use humanity_systems::people_blows::{self, People, Rules, Stands};
-use humanity_systems::{combat, livestock::CreatureRegistry};
+use humanity_systems::{combat, livestock::CreatureRegistry, time::EARTH_DAY_S};
 use humanity_ship::at_home::Homes;
 use humanity_ship::floor::Floor;
 use humanity_ship::home_cells::RingMap;
 use humanity_ship::crowd_nav::CrowdParams;
 use humanity_ship::machines::MachineHome;
 use humanity_ship::ship_structure::ShipStructure;
+use humanity_ship::station;
 use humanity_ship::wall_collision::EYE_HEIGHT_M;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -220,7 +221,10 @@ impl ShipAttacks {
             CrowdParams::default()
         });
         let machines = MachineHome::load_ship(data_dir);
-        let ground = ShipGround::of(ship, machines.as_ref(), places.values().map(|p| p.y), walk);
+        // The home hangs where the games have it (engine/world_load.rs), so the shops shut here when they shut there.
+        let home = station::home(&station::load_all(data_dir));
+        let lon = station::orbit::hang_longitude_deg(&home.orbit, EARTH_DAY_S).unwrap_or(0.0);
+        let ground = ShipGround::of(ship, machines.as_ref(), places.values().map(|p| p.y), walk, lon);
         let (walls, furniture, doors) = ground.counts();
         tracing::info!("Attacks: the ship has {walls} walls, {furniture} pieces of furniture and {doors} doors in their way");
         let systems: Vec<Box<dyn System>> = vec![Box::new(AttackSystem::default()), Box::new(AISystem::new()), Box::new(combat::CombatSystem::new())];
@@ -704,7 +708,10 @@ pub async fn run(state: Arc<RelayState>) {
     loop {
         every.tick().await;
         let away = state.link_dead.read().await.clone();
-        let here = everybody(&*state.game_world.read().await, &away, &mut keys);
+        let (here, world_s) = {
+            let world = state.game_world.read().await;
+            (everybody(&world, &away, &mut keys), world.game_time)
+        };
         let mut attacks = state.attacks.lock().await;
         let Some(ship) = attacks.as_mut() else { return };
         // Read with nobody on too: an owner who asks for a drill then is told that nobody is there, not that attacks are off.
@@ -717,6 +724,7 @@ pub async fn run(state: Arc<RelayState>) {
             continue;
         }
         save_in_s -= STEP_S;
+        ship.ship.keep_time(world_s);
         let words = ship.step(&here, STEP_S);
         if save_in_s <= 0.0 {
             save_in_s = SAVED_EVERY_S;

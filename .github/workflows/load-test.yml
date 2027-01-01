@@ -60,6 +60,10 @@ on:
         description: 'With front: everybody opens the website first, as whoever follows a link does'
         default: false
         type: boolean
+      one_address:
+        description: 'Everybody comes from the same address, as at a school or behind a phone company'
+        default: false
+        type: boolean
       standing:
         description: 'The share of those in the square who stand still, 0 to 1'
         default: '0'
@@ -166,7 +170,7 @@ jobs:
 
       - name: Bring in the crowd
         env:
-          FRONT: ${{ inputs.front && '--front' || '' }} ${{ inputs.front && inputs.pages && '--pages' || '' }}
+          FRONT: ${{ inputs.front && '--front' || '' }} ${{ inputs.front && inputs.pages && '--pages' || '' }} ${{ inputs.one_address && '--one-address' || '' }}
           STANDING: ${{ inputs.standing || '0' }}
           STEPS: ${{ inputs.steps || '25,50,100,200,400,600' }}
           RATE: ${{ inputs.rate || '10' }}

@@ -71,6 +71,9 @@ pub struct PanelPlacement {
     /// shut (that hole is cut for the eye only). `door_actor_distance` picks who counts. False for
     /// an OPEN plot's corridor doors (ship homes 5b): this player holds a permit to walk in.
     pub others_only: bool,
+    /// A door from the garden INTO A HOUSE, and which way the house is (indoors.rs): gardens are for everybody, so somebody else
+    /// before it opens it only from inside or as they go through (`comes_through`). None for every other door.
+    pub into: Option<Vec3>,
     /// A GREENHOUSE'S DOOR (home-grid.md 13.1): glass in a metal frame over a kick board as high as
     /// the low wall beside it. None: a plain leaf.
     pub glazed: Option<Glazed>,
@@ -93,7 +96,17 @@ pub struct LeafPiece {
     pub glass: bool,
 }
 
+/// How near the middle of a house's shut door somebody stands who goes through it, metres, or a little less: whoever is stopped by it
+/// stands a body's radius and half its leaf away.
+const GOES_THROUGH_M: f32 = crate::wall_collision::PLAYER_RADIUS;
+
 impl PanelPlacement {
+    /// Whether somebody else with their feet at `feet` opens this door, as near as they are: one into a house (`into`) opens to
+    /// whoever is in it or in the doorway, and stays shut before whoever stands outside. Who is let in where is told to nobody.
+    pub fn comes_through(&self, feet: Vec3) -> bool {
+        self.into.is_none_or(|into| (feet - self.center).dot(into) > -GOES_THROUGH_M)
+    }
+
     /// What a glazed leaf is made of: a stile down each side, a rail across the top, the kick board, a
     /// handle on the side it is pulled open from, and the pane. None for a plain leaf, drawn whole.
     pub fn pieces(&self) -> Option<[LeafPiece; 6]> {
@@ -122,7 +135,12 @@ impl PanelPlacement {
 pub fn ship_panel_placements(ship: &crate::ship_structure::ShipStructure) -> Vec<PanelPlacement> {
     let mut out = Vec::new();
     for zone in &ship.zones {
-        out.extend(panels_at(&zone.body, zone.origin_vec()));
+        let o = zone.origin_vec();
+        let mut panels = panels_at(&zone.body, o);
+        if zone.id == crate::ship_structure::HOME_ZONE_ID {
+            mark_ways_in(&mut panels, &crate::indoors::Indoors::of(&zone.body), o);
+        }
+        out.extend(panels);
     }
     // Corridor mouths get their own sliding door pair (v0.795). These are built in WORLD space
     // already (corridor geometry is world-resolved), so no zone-origin offset applies.
@@ -130,9 +148,35 @@ pub fn ship_panel_placements(ship: &crate::ship_structure::ShipStructure) -> Vec
     // The neighbours' corridor mouths last (ship homes increment 2 review, finding 8), so no
     // index above moves when a plot changes hands.
     out.extend(neighbour_panel_placements(ship));
-    // And after those the doors inside the one home that is shown as its owner built it: they come and go as you walk.
-    out.extend(ship.shown.iter().flat_map(|s| s.panels(ship)));
+    // And after those the doors of the homes that stand, which come and go as you walk.
+    out.extend(panels_of_homes_round(ship));
     out
+}
+
+/// The doors of the neighbours' homes that stand as themselves, which come and go as you walk: those into each house, shut to this
+/// player unless the home is open to them, and the garden gates, open to everybody; then every door and window of the one home that
+/// is shown as its owner built it.
+pub fn panels_of_homes_round(ship: &crate::ship_structure::ShipStructure) -> Vec<PanelPlacement> {
+    let open = ship.plots_open_to_me();
+    let mut out = crate::neighbours::neighbour_view(ship).house_doors(&open);
+    if let Some(s) = &ship.shown {
+        let mut panels = s.panels(ship);
+        if let Some(plot) = ship.plots.iter().find(|p| p.id == s.plot) {
+            mark_ways_in(&mut panels, &s.indoors, plot.origin.into());
+        }
+        out.extend(panels);
+    }
+    out
+}
+
+/// Say of `panels`, those of a home whose corner is at `o`, which lead into its house (`PanelPlacement::into`).
+fn mark_ways_in(panels: &mut [PanelPlacement], indoors: &crate::indoors::Indoors, o: Vec3) {
+    for p in panels.iter_mut().filter(|p| !p.is_window) {
+        p.into = match indoors.way(p, o) {
+            crate::indoors::Way::In(way) => Some(way),
+            _ => None,
+        };
+    }
 }
 
 /// `panel_placements` of a body that stands at `o`.
@@ -161,12 +205,12 @@ pub(crate) fn panels_at(body: &HomeStructure, o: Vec3) -> Vec<PanelPlacement> {
 /// An OPEN plot's doors (ship homes increment 5b, `ShipStructure::open`: a plot this game holds a
 /// working household permit for) open for this player too, as their own corridor's do: its way in
 /// is a walking gap then (`wall_collision::ship_wall_segments`). So do a park's, which is everyone's
-/// (`ShipStructure::plots_walked_onto`). The list is the same length and
+/// (`ShipStructure::plots_open_to_me`). The list is the same length and
 /// order whatever is open, so opening a plot moves no door's index or open fraction.
 pub fn neighbour_panel_placements(ship: &crate::ship_structure::ShipStructure) -> Vec<PanelPlacement> {
     let view = crate::neighbours::neighbour_view(ship);
     let mouths = view.mouths_by_plot(ship);
-    let open = ship.plots_walked_onto();
+    let open = ship.plots_open_to_me();
     mouths.iter().flat_map(|(plot, m)| mouth_pair(m, !open.contains(*plot))).collect()
 }
 
@@ -218,7 +262,7 @@ pub fn door_actor_distance(p: &PanelPlacement, camera: Option<Vec3>, others: &[V
             f32::MAX
         }
     };
-    let nearest_other = others.iter().map(across).fold(f32::MAX, f32::min);
+    let nearest_other = others.iter().filter(|a| p.comes_through(**a)).map(across).fold(f32::MAX, f32::min);
     if p.others_only {
         return nearest_other;
     }
@@ -294,6 +338,7 @@ fn mouth_pair(m: &crate::ship_structure::CorridorMouth, others_only: bool) -> Ve
                 control_panel_pos: Vec3::new(center.x, m.floor_y + 1.2, center.z),
                 locks: Vec::new(),
                 others_only,
+                into: None,
                 glazed: None,
             });
         }
@@ -366,8 +411,12 @@ pub fn panel_placements(home: &HomeStructure) -> Vec<PanelPlacement> {
                 })
                 .collect();
             // A greenhouse's sliding door hangs from a rail in front of its opening, and laps over it.
-            let glazed = greenhouse.filter(|_| !is_window).map(|b| Glazed { kick_m: b.low_wall.1, glass: b.glass });
-            let (off, lap) = if glazed.is_some() && op.style == "slide" { (crate::greenhouse::DOOR_OFF_M, crate::greenhouse::DOOR_LAP_M) } else { (0.0, 0.0) };
+            // One in the house's wall is of the same glass (the doors plan, 2026-12-29: "Greenhouses: sliding glass, keeps the
+            // damp in") and slides into that wall.
+            let m = a + dir * (op.at + op.width * 0.5);
+            let into = || if op.style == "slide" { home.greenhouse_beside(m, wall.base).and_then(|id| builds.of(id)) } else { None };
+            let glazed = greenhouse.or_else(into).filter(|_| !is_window).map(|b| Glazed { kick_m: b.low_wall.1, glass: b.glass });
+            let (off, lap) = if greenhouse.is_some() && glazed.is_some() && op.style == "slide" { (crate::greenhouse::DOOR_OFF_M, crate::greenhouse::DOOR_LAP_M) } else { (0.0, 0.0) };
             out.push(PanelPlacement {
                 center: Vec3::new(c_xz.x, cy + inset * 0.5, c_xz.y) + rotation * Vec3::new(0.0, 0.0, off),
                 rotation,
@@ -382,6 +431,7 @@ pub fn panel_placements(home: &HomeStructure) -> Vec<PanelPlacement> {
                 control_panel_pos,
                 locks,
                 others_only: false,
+                into: None,
                 glazed,
             });
         }
@@ -448,7 +498,7 @@ mod tests {
             height: 3.0,
             shell_material: 1,
             roof_material: 4, open_roof: false, finishes: Default::default(),
-            walls: vec![InteriorWall { part: Default::default(), finish: Default::default(),
+            walls: vec![InteriorWall { divides: false, part: Default::default(), finish: Default::default(),
                 a: (0.0, 0.0),
                 b: (10.0, 0.0), // along +X
                 base: 0.0,
@@ -669,13 +719,14 @@ mod tests {
     /// 2026-12-22 and has no doors (`ship_structure::OpenGround`); the list keeps its length, order and every door's place, so the
     /// engine swaps it in without moving an open fraction. Seen red 2026-10-12 with the flag left
     /// `true` for every neighbour (`mouth_pair(m, true || ..)` in `neighbour_panel_placements`):
-    /// "with p1 open, 0 door halves flipped, want p1's two pairs" failed.
+    /// "with p1 open, 0 door halves flipped, want p1's two pairs" failed. Since 2026-12-31 the doors into its house are in the list as
+    /// well, as its garden is everybody's: they open for this player with it, and no other house's do.
     #[test]
     fn an_open_plots_corridor_doors_open_for_this_player() {
         use crate::ship_structure::OpenPlots;
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let shipped = ShipStructure::load_and_assemble_shipped(&data, Some("r0-30-0")).expect("the shipped ship assembles");
-        assert!(ship_panel_placements(&shipped).iter().all(|p| !p.others_only), "a neighbour's front walk has a gate standing on open ground");
+        assert!(ship_panel_placements(&shipped).iter().all(|p| !p.others_only || p.into.is_some()), "a neighbour's front walk has a gate standing on open ground");
         let closed = shipped.with_walled_streets();
         let mut open = closed.clone();
         open.open = OpenPlots { plots: ["r0-32-0".to_string()].into_iter().collect(), lit: None };
@@ -690,8 +741,11 @@ mod tests {
             })
             .map(|(_, a)| a)
             .collect();
-        assert_eq!(flipped.len(), 4, "with r0-32-0 open, {} door halves flipped, want r0-32-0's two pairs", flipped.len());
         let p1 = closed.plots.iter().find(|p| p.id == "r0-32-0").expect("the ship has r0-32-0");
+        let (ways_in, flipped): (Vec<_>, Vec<_>) = flipped.into_iter().partition(|p| p.into.is_some());
+        let (lo, hi) = p1.aabb();
+        assert!(!ways_in.is_empty() && ways_in.iter().all(|p| p.center.x > lo.x && p.center.x < hi.x && p.center.z > lo.z && p.center.z < hi.z), "the doors into r0-32-0's house: {ways_in:?}");
+        assert_eq!(flipped.len(), 4, "with r0-32-0 open, {} door halves flipped, want r0-32-0's two pairs", flipped.len());
         for d in &flipped {
             let at_p1 = (d.center.z - p1.door.lat).abs() < 1.0 && d.center.x <= p1.origin.0 + 0.01 && d.center.x >= p1.origin.0 - 1.5;
             assert!(at_p1 && !d.others_only, "a door that flipped is not r0-32-0's, or shut to this player: {:?}", d.center);
@@ -701,7 +755,7 @@ mod tests {
         }
         // Every other neighbour's doors are still the others' only.
         let others_only = after.iter().filter(|p| p.others_only).count();
-        assert_eq!(others_only, before.iter().filter(|p| p.others_only).count() - 4);
+        assert_eq!(others_only, before.iter().filter(|p| p.others_only).count() - 4 - ways_in.len());
         assert!(others_only > 0, "the other neighbours' doors opened too");
     }
 }

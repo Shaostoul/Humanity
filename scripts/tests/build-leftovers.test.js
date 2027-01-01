@@ -28,7 +28,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -58,7 +57,7 @@ const KEPT = ["HumanityOS", "HumanityOS.source", "HumanityOS.started", "Humanity
 
 // A checkout whose target/ is laid out as united-humanity.us's was on 2026-11-06.
 function makeServer() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum-leftovers-"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum-leftovers-"));
   worlds.push(root);
   const w = { root, repo: path.join(root, "opt", "Humanity"), bin: path.join(root, "stubs"), log: path.join(root, "stub.log") };
   w.target = path.join(w.repo, "target");

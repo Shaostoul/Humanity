@@ -17,7 +17,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const PLAT = require("../lib/platform.js");
 const { spawnSync } = require("node:child_process");
@@ -26,7 +25,7 @@ const REPO = path.resolve(__dirname, "..", "..");
 const BL = require("../lib/boot-ledger.js");
 const GL = require("../lib/game-launch.js");
 
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "hos-boot-ledger-test-"));
+const tmpRoot = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-boot-ledger-test-"));
 process.on("exit", () => fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 process.env.HUMANITY_RIG_LOCK = path.join(tmpRoot, "rig-boot.lock");
 const NODE = process.execPath;

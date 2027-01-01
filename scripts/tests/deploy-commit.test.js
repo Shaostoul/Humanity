@@ -14,7 +14,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -26,7 +25,7 @@ function bashPath() {
 }
 
 test("a deploy leaves the server's files at the commit its program came from", () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum-deploy-commit-"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum-deploy-commit-"));
   try {
     const run = (cmd, args, cwd, env) => {
       const r = spawnSync(cmd, args, { cwd, encoding: "utf8", env: { ...process.env, ...env } });

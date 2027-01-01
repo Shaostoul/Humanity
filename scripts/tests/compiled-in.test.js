@@ -29,14 +29,13 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 
 const REPO = path.resolve(__dirname, "..", "..");
 const CI = () => require("../lib/compiled-in.js");
 const FP = () => require("../lib/src-fingerprint.js");
 
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "hos-compiled-in-test-"));
+const tmpRoot = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-compiled-in-test-"));
 process.on("exit", () => fs.rmSync(tmpRoot, { recursive: true, force: true }));
 let n = 0;
 function writeTree(map) {

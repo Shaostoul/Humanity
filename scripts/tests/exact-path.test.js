@@ -11,7 +11,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { existsExact } = require('../lib/exact-path');
@@ -19,7 +18,7 @@ const { existsExact } = require('../lib/exact-path');
 const SCRIPTS = path.join(__dirname, '..');
 
 function tree(files) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'exact-path-'));
+  const root = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'exact-path-'));
   for (const [rel, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
     fs.writeFileSync(path.join(root, rel), text);

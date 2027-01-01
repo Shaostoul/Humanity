@@ -20,13 +20,12 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const DXC = require("../lib/dxc-dlls.js");
 
 // A made-up layout: the repo root, target/release inside it (where the rigs'
 // default exe lives), and a rig sandbox folder.
-const REPO = path.resolve(os.tmpdir(), "dxc-test-repo");
+const REPO = path.resolve(require("../lib/scratch.js").dir(), "dxc-test-repo");
 const RELEASE = path.join(REPO, "target", "release");
 const EXE = path.join(RELEASE, "HumanityOS.exe");
 const RIG = path.join(REPO, ".probe-rig", "screens");
@@ -140,7 +139,7 @@ test("an exe in the repo root searches that one folder once", () => {
 //   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
 //   false !== true
 test("on a real disk, the repo root's pair is copied into the rig", () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "dxc-dlls-"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "dxc-dlls-"));
   try {
     const release = path.join(root, "target", "release");
     const rig = path.join(root, ".probe-rig", "screens");
@@ -185,7 +184,7 @@ test("on a real disk, the repo root's pair is copied into the rig", () => {
 //       TypeError: DXC.compilerFor is not a function
 //   ✖ a rig whose game boots on FXC ends its output with the FXC banner ...
 //       AssertionError: the rig's last lines name FXC   (the old spawnGame said nothing at all)
-const MAIN = path.resolve(os.tmpdir(), "dxc-test-main");
+const MAIN = path.resolve(require("../lib/scratch.js").dir(), "dxc-test-main");
 const WT = path.join(MAIN, ".claude", "worktrees", "agent-x");
 const WT_EXE = path.join(WT, "target", "release", "HumanityOS.exe");
 
@@ -206,7 +205,7 @@ test("a worktree with no pair of its own finds the main checkout's (the 2026-10-
 
 /** A real worktree layout on disk, the way `git worktree add` leaves it. */
 function worktreeLayout() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "dxc-worktree-"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "dxc-worktree-"));
   const main = path.join(root, "main");
   const wt = path.join(main, ".claude", "worktrees", "agent-x");
   const gitdir = path.join(main, ".git", "worktrees", "agent-x");
@@ -298,7 +297,7 @@ test("compilerFor applies the game's own test: both dlls beside the exe, or FXC"
 // process standing in for a rig, which prints its verdict and exits when the game does.
 function rigOnNode({ withPair }) {
   const { spawnSync } = require("child_process");
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dxc-fxc-rig-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "dxc-fxc-rig-"));
   const exe = path.join(dir, "HumanityOS.exe");
   try {
     fs.linkSync(process.execPath, exe);
@@ -357,6 +356,7 @@ const RIGS = {
   "photograph-home.js": "EXE",
   "boot-timing.js": "EXE_SRC",
   "make-clips.js": "EXE",
+  "films.js": "EXE",
   "verify-falls.js": "EXE",
   "verify-storeys.js": "EXE",
   "verify-tray.js": "EXE",

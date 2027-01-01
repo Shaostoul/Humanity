@@ -63,7 +63,6 @@
 
 const crypto = require('crypto');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
@@ -339,7 +338,7 @@ function hashBlob(git, text) {
 
 /** A tree: `base` with each path in `changes` (path -> {mode, sha}) replaced. */
 function writeTree(git, base, changes) {
-  const idx = path.join(os.tmpdir(), `hum_bugnum_index_${process.pid}_${Date.now()}_${Math.random().toString(16).slice(2)}`);
+  const idx = path.join(require('./lib/scratch.js').dir(), `hum_bugnum_index_${process.pid}_${Date.now()}_${Math.random().toString(16).slice(2)}`);
   try {
     git(['read-tree', base], { env: { GIT_INDEX_FILE: idx } });
     const info = [...changes].map(([p, e]) => `${e.mode} ${e.sha}\t${p}\0`).join('');
@@ -580,7 +579,7 @@ function number(o, log) {
     const message = replacePlaceholders(renumber(c.message, renum, null), map);
     const parents = c.parents.map((p) => rewritten.get(p) || p);
     if (newTree === c.tree && message === c.message && parents.every((p, i) => p === c.parents[i])) continue;
-    const mf = path.join(os.tmpdir(), `hum_bugnum_msg_${process.pid}_${Date.now()}_${Math.random().toString(16).slice(2)}`);
+    const mf = path.join(require('./lib/scratch.js').dir(), `hum_bugnum_msg_${process.pid}_${Date.now()}_${Math.random().toString(16).slice(2)}`);
     fs.writeFileSync(mf, Buffer.from(message, 'latin1'));
     try {
       const args = ['commit-tree', newTree, ...parents.flatMap((p) => ['-p', p]), '-F', mf];

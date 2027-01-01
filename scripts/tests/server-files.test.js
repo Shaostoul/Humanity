@@ -19,7 +19,6 @@ const test = require("node:test");
 const assert = require("node:assert");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -51,7 +50,7 @@ const entries = parseManifest(read(MANIFEST)).files;
 // and systemctl (logged only).
 const worlds = [];
 function makeServer() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum-srvfiles-"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum-srvfiles-"));
   worlds.push(root);
   const w = { root, sys: path.join(root, "sys"), bin: path.join(root, "stubs"), log: path.join(root, "stub.log") };
   fs.mkdirSync(w.sys);

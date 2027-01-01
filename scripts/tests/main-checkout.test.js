@@ -4,13 +4,12 @@
 const assert = require('assert');
 const { spawnSync } = require('child_process');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const hook = path.join(__dirname, '..', 'hooks', 'main-checkout.js');
 const { review, startWords, launched, sharedCheckout } = require(hook);
 const { shell } = require('../hooks/tool-guard.js');
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'main-checkout-'));
+const tmp = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'main-checkout-'));
 process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
 const write = (name, text) => {
   const f = path.join(tmp, name);

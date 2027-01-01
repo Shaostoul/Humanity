@@ -32,6 +32,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
         humanity_core::cosmos::body_world_position_3d_au(b, sim_t);
     let rel_earth_m =
         (helio_au - earth_helio_au) * humanity_core::cosmos::M_PER_AU;
+    // On a flight that names the day of the year, as far south or north as it stands then (flights::sun).
+    let rel_earth_m = if is_sun { crate::engine::flights::sun(state, rel_earth_m) } else { rel_earth_m };
     if is_sun { sky.sun_rel_earth_m = rel_earth_m; }
     // v0.1052: the Moon is the night KEY LIGHT. With the
     // terrain terminator gate landing in the same
@@ -1205,7 +1207,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
             let inst = &mut state.grass_instances;
             inst.clear();
             // Where feet are and were (engine/tread.rs), in the same frame the grass below is placed in.
-            let now_s = humanity_systems::time::elapsed_now(&state.data_store);
+            let now_s = state.start_time.elapsed().as_secs_f64(); // the clock of marks.rs, `clock_s`
             let eye = ((render_off + rot_d * cam_local).as_vec3(), (rot_d * cam_dir).as_vec3());
             let feet = state.marks.underfoot(&b.id, now_s, eye, |p| (render_off + rot_d * p).as_vec3(), |d| (rot_d * d).as_vec3());
             for t in &state.near_grass {

@@ -5,12 +5,14 @@
 //! The server never answers a knock, so this clock is the only thing that says "Nobody answers", after the same half
 //! minute whether the person is away, busy, or pressed "Not now".
 
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use egui::RichText;
 use humanity_core::i18n::{t, tf, tn};
 use humanity_core::input::bindings::{pretty_key_name, GameAction};
 use humanity_core::person::Person;
+use humanity_ship::indoors::Indoors;
 use humanity_ship::starts::{ANSWER_KNOCK_S, KNOCK_AGAIN_S};
 
 use super::theme::Theme;
@@ -66,6 +68,10 @@ pub struct HomeDoor {
     pub visited: std::collections::BTreeSet<String>,
     /// When who is in my home was last looked for.
     pub home_looked: Option<Instant>,
+    /// Where my house stands on my plot (humanity_ship::indoors), and of which build of the ship (`BuildUi::ship_rev`) that is so.
+    pub house: Option<(u64, Arc<Indoors>)>,
+    /// The same, as the server was told.
+    pub house_told: Option<(String, Arc<Indoors>)>,
 }
 
 impl HomeDoor {

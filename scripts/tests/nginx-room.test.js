@@ -3,7 +3,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { execFileSync, spawnSync } = require("child_process");
 
@@ -34,7 +33,7 @@ test("nginx takes as many as the relay has room for", (t) => {
   } catch {
     return t.skip("no bash here");
   }
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nginx-room-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "nginx-room-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const file = path.join(dir, "nginx.conf").replace(/\\/g, "/");
   fs.writeFileSync(file, DEBIAN);

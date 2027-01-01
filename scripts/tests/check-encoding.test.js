@@ -20,7 +20,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
@@ -58,7 +57,7 @@ const CLEAN = [
 ].join('\n');
 
 function repo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-encoding-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'check-encoding-'));
   const g = (...args) => {
     const r = spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
     if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
