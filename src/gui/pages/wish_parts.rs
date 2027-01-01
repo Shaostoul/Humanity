@@ -137,7 +137,9 @@ pub fn opened(ctx: &egui::Context) -> Option<String> {
 
 pub fn set_opened(ctx: &egui::Context, parts: Option<&str>) {
     ctx.data_mut(|d| match parts {
-        Some(p) => d.insert_temp(open_id(), p.to_string()),
+        Some(p) => {
+            d.insert_temp(open_id(), p.to_string());
+        }
         None => {
             d.remove::<String>(open_id());
         }
