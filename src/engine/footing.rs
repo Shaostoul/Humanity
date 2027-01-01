@@ -1554,26 +1554,31 @@ mod storey_tests {
     }
 
     /// THE PUBLIC WAY BETWEEN THE DECKS IS WALKED AND RIDDEN (2026-12-22, home-grid.md section 12.3).
-    /// From the central station's hall, through the stair's door, up its six flights, on every landing
-    /// at its height, out of the glass head onto the square 18 m up, and all the way back down, with
-    /// no drop on the way (`frames` fails on one); and each of the two lifts stops at the station's
-    /// floor and the square's, and nowhere between.
+    /// From the foot of the central station, through the stair's door, up its six flights, on every landing
+    /// at its height, into the hung hall halfway and back, out of the glass head onto the square 18 m up, and all the way back
+    /// down, with no drop on the way (`frames` fails on one); and each of the two lifts stops at the lowest floor,
+    /// the hall and the square, and nowhere between.
     #[test]
     fn the_public_stair_is_walked_from_the_station_to_the_square_and_back() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles on r0-32-0");
-        let o = Vec3::from(ship.zones.iter().find(|z| z.id == "town-station").expect("the central station").origin);
+        let o = Vec3::from(ship.zones.iter().find(|z| z.id == "town-foot").expect("the central station's foot").origin);
         let square = ship.zones.iter().find(|z| z.id == "town-centre").expect("the town centre").origin.1;
-        assert!((square - o.y - 18.0).abs() < 1e-3, "the station's floor is {} m under the square", square - o.y);
-        let stops: Vec<Vec<f32>> = lifts(&ship).into_iter().filter(|l| l.key.0 == "town-station").map(|l| l.stops).collect();
-        assert_eq!(stops, vec![vec![0.0, 18.0]; 2], "two lifts, each with the station's stop and the square's");
+        assert!((square - o.y - 18.0).abs() < 1e-3, "the lowest floor is {} m under the square", square - o.y);
+        let stops: Vec<Vec<f32>> = lifts(&ship).into_iter().filter(|l| l.key.0 == "town-foot").map(|l| l.stops).collect();
+        assert_eq!(stops, vec![vec![0.0, 9.0, 18.0]; 2], "two lifts, each with a stop on the lowest floor, in the hall and on the square");
 
         // The way up, station metres: (x, z, the feet's height there). The flights climb the side at
         // x 6.19 and come back down the ship's round at x 7.71, a landing at each end.
         let mut way = vec![(4.0, 14.1, 0.0), (6.19, 14.1, 0.0)];
         for k in 0..3 {
             let y = k as f32 * 6.0;
-            way.extend([(6.19, 20.5, y + 3.0), (7.71, 20.5, y + 3.0), (7.71, 14.1, y + 6.0)]);
+            way.push((6.19, 20.5, y + 3.0));
+            if k == 1 {
+                // Out into the hall where the trams stop, and back.
+                way.extend([(3.5, 20.5, 9.0), (3.5, 10.0, 9.0), (3.5, 20.5, 9.0), (6.19, 20.5, 9.0)]);
+            }
+            way.extend([(7.71, 20.5, y + 3.0), (7.71, 14.1, y + 6.0)]);
             if k < 2 {
                 way.push((6.19, 14.1, y + 6.0));
             }

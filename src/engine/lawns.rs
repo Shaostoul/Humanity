@@ -528,8 +528,8 @@ pub(crate) fn place(eye: Vec3, stands: Stands, in_view: &dyn Fn(Vec3, f32) -> bo
     });
 }
 
-/// The turn and the step to render space of what stands at `z` in ship metres (`stones::Stands`).
-type Stands<'a> = &'a dyn Fn(f32) -> (Quat, Vec3);
+/// The turn and the step to render space of what stands at a place in ship metres (`stones::Stands`).
+type Stands<'a> = &'a dyn Fn(Vec3) -> (Quat, Vec3);
 
 impl Lay {
     /// Every mesh that what grows here is drawn with.
@@ -724,7 +724,7 @@ impl Grown {
 impl Grown {
     /// The petals of `tree`: on each ground that something grows on, over the tips of what is mown there, and in the air.
     fn petals(&self, lay: &Lay, tree: &Blossom, from: Vec3, stands: Stands, in_view: &dyn Fn(Vec3, f32) -> bool, out: &mut BTreeMap<Part, Vec<CopyInstance>>) {
-        let (turn, off) = stands(tree.foot.z);
+        let (turn, off) = stands(tree.foot);
         let middle = turn * (tree.foot + Vec3::Y * tree.tall * 0.4) + off;
         if (middle - from).length() > petals::TO_M + tree.reach || !in_view(middle, tree.reach + tree.tall * 0.4) {
             return;
@@ -801,7 +801,7 @@ struct Walk<'a> {
 impl<'a> Walk<'a> {
     /// Over the ground `area`; None when all of it is farther off than `farthest` metres.
     fn on(area: &'a Area, tall_m: f32, from: Vec3, stands: Stands<'a>, in_view: &'a dyn Fn(Vec3, f32) -> bool, farthest: f32) -> Option<Self> {
-        let (turn, off) = stands((area.lo.z + area.hi.z) * 0.5);
+        let (turn, off) = stands((area.lo + area.hi) * 0.5);
         let eye = turn.inverse() * (from - off);
         let nearest = Vec3::new(eye.x.clamp(area.lo.x, area.hi.x), eye.y, eye.z.clamp(area.lo.z, area.hi.z));
         ((nearest - eye).length() <= farthest + 1.0).then_some(Walk { area, tall_m, from, eye, stands, in_view })
@@ -825,7 +825,7 @@ impl<'a> Walk<'a> {
         for iz in between(self.eye.z - area.lo.z, reach.1 + 1.0, deep, nz) {
             let z = area.lo.z + deep * (iz as f32 + 0.5);
             // The eye as if the plate here went on flat to it.
-            let (turn, off) = (self.stands)(z);
+            let (turn, off) = (self.stands)(Vec3::new((area.lo.x + area.hi.x) * 0.5, area.lo.y, z));
             let eye = turn.inverse() * (self.from - off);
             let gone = reach.1 * reach.1 - (z - eye.z) * (z - eye.z);
             // Under the floor nothing of it is seen.

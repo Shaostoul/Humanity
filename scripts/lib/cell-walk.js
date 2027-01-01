@@ -269,6 +269,12 @@ function routeLegs(P) {
     { id: "taken_home", steps: [guide("home:r0-32-0", 90)] },
     { id: "guided_down_to_the_pod", place: P.front, floor: 0, yaw: 0, steps: [guide("thing:pod_workbench", 90)] },
     { id: "guided_back_up", steps: [guide("home:r0-32-0", 90)] },
+    // THE LINE (docs/design/ship-network.md, rung 1): from the front door down the home's lift, out at the pod's roller door and along the
+    // lowest floor to the cargo hall; from there up through the tram's stop into the town; and home.
+    { id: "guided_to_the_cargo_hall", place: P.front, floor: 0, yaw: 0, steps: [guide("hall:cargo", 300)] },
+    { id: "guided_up_into_the_town", steps: [guide("zone:town-centre", 300)] },
+    { id: "guided_down_to_the_cargo_hall", steps: [guide("hall:cargo", 300)] },
+    { id: "guided_home_along_the_line", steps: [guide("home:r0-32-0", 300)] },
   ];
 }
 

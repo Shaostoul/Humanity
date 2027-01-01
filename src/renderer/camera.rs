@@ -178,8 +178,9 @@ pub struct CameraUniforms {
     /// THE LIGHT IN THE SHADE on a ring's open deck (ship generator rung 3f, 2026-12-22;
     /// renderer/ring_shade.rs `RingShade::rows`): row 0 = from overhead, w = the deck's radius from
     /// the axis (0 while there is none); row 1 = from the ground, w = the panes' part of row 0, packed; row 2 = the ring's two ends along
-    /// the axis from `ring_light`'s point. The camera fills zeros; `Renderer::lit_uniform` stamps it.
-    pub ring_shade: [[f32; 4]; 3],
+    /// the axis from `ring_light`'s point; row 3 = the even light of the halls under the deck, w = how far from the axis they begin. The
+    /// camera fills zeros; `Renderer::lit_uniform` stamps it.
+    pub ring_shade: [[f32; 4]; 4],
     /// THE STREETS' LAMPS on a ring (ship generator rung 3g, 2026-12-23; `StreetLamps::rows` and
     /// engine/zone_view.rs `lamp_rows`): row 0 = colour times strength, w = the reach (0 by day and off
     /// the ring); row 1 = straight down at the camera, w = the lamps' height; rows 2 to 5 = the lines of
@@ -442,6 +443,9 @@ pub struct Camera {
     /// `effective_position` and every way of looking stay as they are, so nothing that aims, reaches or
     /// walks ever hears of it.
     pub hit_shift: Vec3,
+    /// How much farther round the ship's ring the picture is drawn from than `position` says, metres: under the homes, near a joint of the
+    /// floor (`humanity_ship::floor::Floor::over_a_joint`, engine/eye_plate.rs). As `hit_shift`, nothing that aims or walks hears of it.
+    pub joint_shift: f32,
     /// How the picture still leans from the last change of the floor's slope under the eye (2026-12-23,
     /// engine/eye_plate.rs): the ring's floor is flat plates, and stepping onto the next one turns the view by
     /// a degree over half a second, not in one frame. The look goes with it (`forward`), so what you aim at is
@@ -520,6 +524,7 @@ impl Camera {
             view_drop: 0.0,
             view_offset: Vec3::ZERO,
             hit_shift: Vec3::ZERO,
+            joint_shift: 0.0,
             tilt: Quat::IDENTITY,
             off_axis: None,
             photo: None,
@@ -726,12 +731,13 @@ impl Camera {
         }
     }
 
-    /// Where the picture is drawn from: the eye, and the shift of a hit while one is felt. Everything
+    /// Where the picture is drawn from: the eye, the shift of a hit while one is felt, and a joint of the lowest floor's. Everything
     /// under src/renderer/ that draws asks this, so every pass agrees with [`Camera::view_matrix`]. The build
     /// camera, a mirror's and a change of view in progress have none.
     pub fn drawn_from(&self) -> Vec3 {
         let shifts = self.off_axis.is_none() && self.transition.is_none() && self.mode != CameraMode::Orbit;
-        self.effective_position() + if shifts { self.hit_shift } else { Vec3::ZERO }
+        let round = if self.off_axis.is_none() && self.transition.is_none() { Vec3::Z * self.joint_shift } else { Vec3::ZERO };
+        self.effective_position() + round + if shifts { self.hit_shift } else { Vec3::ZERO }
     }
 
     /// Compute the effective look-at target based on current mode.
@@ -880,7 +886,7 @@ impl Camera {
             taa_hash: [0.0; 4],
             ring_light: [[0.0; 4]; 2],
             lamp_reach: [[0.0; 4]; 2],
-            ring_shade: [[0.0; 4]; 3],
+            ring_shade: [[0.0; 4]; 4],
             street_lamps: [[0.0; 4]; 8],
             ship_lines: [[0.0; 4]; 5],
             exposure: exposure_row(self.exposure, self.sunlit),
@@ -2171,12 +2177,12 @@ mod uniform_layout_tests {
         assert_eq!(std::mem::offset_of!(CameraUniforms, ocean_event), 672);
         // + the TAA tail (2026-11-13): the previous view-projection (64), the jitter row (16) and
         // the hashed-alpha row (16, rung 1b); + the sunline's two rows (32, 2026-12-19); + the
-        // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22); + the streets' lamps
+        // lamps' reach (32, 2026-12-22); + the ring's shade (64, 2026-12-22, its last row 2026-12-31); + the streets' lamps
         // (128, 2026-12-23, their last two rows 2026-12-24); + the roof's far bars (64, 2026-12-23) and how far each ring has turned (16, 2026-12-26); + the exposure (16, 2026-12-22); + the wet ground
         // and the snow (48, 2026-12-22); + the raised surfaces (48, 2026-12-23); + the sea (32, 2026-12-23) and its waves
         // (128, 2026-12-23); + whose light a place has (32, 2026-12-23); + leaves
         // and grass (32, 2026-12-25).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 128 + 80 + 16 + 48 + 48 + 32 + 128 + 32 + 32);
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 64 + 128 + 80 + 16 + 48 + 48 + 32 + 128 + 32 + 32);
     }
 }
 

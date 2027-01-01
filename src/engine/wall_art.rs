@@ -325,7 +325,7 @@ impl WallArt {
                 self.near = Some(Near { view, ship_rev: seen.ship_rev, weeks: this, hung });
             }
             for h in self.near.iter().flat_map(|n| &n.hung) {
-                let (turn, step) = seen.home.standing_at(h.at.z);
+                let (turn, step) = seen.home.standing_at(h.at);
                 put(&mut self.groups, &self.sizes, h, (turn * h.at + step, turn), seen);
             }
         }

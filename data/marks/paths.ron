@@ -63,7 +63,7 @@
     shines: ( quiet: 0.3, reach_m: 420.0, differs: 0.7 ),
     // THE SIDEWALKS, by the kind of street: Main (a town's own Main Street, 11.5 m across), Avenue (the others that run along
     // the ring, 7.5 m across) and Round (they run round it, 6 m across). What each is laid in, from edge to edge, is
-    // data/ship/streets.ron: move a sidewalk or a road there and its rows here go with it. middle_m is how far across the
+    // data/ways/kinds.ron: move a sidewalk or a road there and its rows here go with it. middle_m is how far across the
     // street, from its start, the middle of a bed of stones is, and wide_m its width. A pattern is each town's own unless one
     // stands here. Up to 8 beds.
     sidewalks: [
@@ -186,7 +186,7 @@
     // THE GRASS beside the streets, real blades near you. Its tips glow after dark as the row `glow` of
     // data/plants_visual.ron says; past the last blades the ground itself shines as much.
     //   strips     where: the kind of street, and from and to across it, metres from its start. An avenue's stop where the
-    //              planted strips stand open (`openings_m` in data/ship/streets.ron)
+    //              planted strips stand open (`openings_m` in data/ways/kinds.ron)
     //   per_m2     how many tufts stand on a square metre when Settings asks for all of them
     //   height_m   the shortest and the tallest (most are short)
     grass: Some((
