@@ -13540,3 +13540,18 @@ and lines are left out while the screen is open. Tests: `the_side_you_look_at_is
   earlier, and whoever walked through them there was never found.
 - **Fix**: each mend is looked at from the moment it changes anything.
 - **Guard**: that test, over twenty minutes of a busy evening and twelve of the night.
+
+## BUG-901: In a flight round the ship the ghost lost its smoke after the first second (fixed 2027-01-01)
+
+**Symptom**: the trial stills of film 5 showed the bare ghost from second 1 to 9 and its whole cloud only where the camera stood still.
+**Cause**: a flight moves the camera last in the frame (src/engine/flights.rs `run`), after the smoke got its place (`ghost_smoke.rs follow`).
+The ghost is drawn from wherever the camera is, its smoke stood one picture's way behind, at 5 km a second some 80 m.
+**Fix**: `goes_with_the_camera` gives the smoke its place again when the flight has moved the camera.
+**Test**: none of its own, it takes a running game; seen in film 5.
+
+## BUG-902: The ghost of a flight hung head down when the camera stood still (fixed 2027-01-01)
+
+**Symptom**: at the end of film 5's first trial the ghost hung head down beside the ship, in the second it lay, in the third it stood.
+**Cause**: who hangs still was stood by the home ring's floor, which turns; a flight's picture has an up of its own.
+**Fix**: `Told::stands` (src/engine/ghost.rs) says where its head is: the picture's up in a flight, the floor's aboard.
+**Test**: `hanging_still_it_stands_upright_in_any_picture` in ghost_tests.rs.

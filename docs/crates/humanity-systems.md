@@ -42,6 +42,7 @@ just test-lib --crate humanity-systems
 | `construction` | 13 | engine 13 |
 | `inventory::Inventory` | 12 | engine 12 |
 | `persistence::saves_dir` | 12 | engine 7, gui 4, relay 1 |
+| `time::GameTime` | 12 | engine 12 |
 | `construction::BlueprintRegistry` | 11 | engine 10, relay 1 |
 | `inventory::TransferOp` | 10 | engine 5, gui 5 |
 | `inventory::containers::Container` | 10 | engine 10 |

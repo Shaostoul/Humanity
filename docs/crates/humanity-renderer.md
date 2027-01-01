@@ -34,7 +34,7 @@ just test-lib --crate humanity-engine renderer:: assets:: --skip gui::crossing_t
 | `renderer::mesh::Mesh` | 52 | engine 52 |
 | `renderer::Renderer` | 47 | engine 45, base 1, gui 1 |
 | `renderer::RenderObject` | 39 | engine 39 |
-| `renderer::camera::CameraMode` | 33 | engine 33 |
+| `renderer::camera::CameraMode` | 34 | engine 34 |
 | `renderer::line::push_polyline` | 33 | engine 33 |
 | `renderer::light::mark` | 24 | engine 24 |
 | `renderer::light::RoomLight` | 19 | engine 19 |

@@ -5,12 +5,13 @@
 //! It hangs on the ghost's eyes, in the scene's own metres, and is told the ghost's own way and pace, never how fast it truly goes.
 //! When the ghost has gone no more comes off, and what hangs in the air lives its life: the wave of waking finds it there.
 
-use crate::engine::ghost::IN_ITS_HEAD_M;
+use crate::engine::ghost::{Seen, IN_ITS_HEAD_M};
 use crate::engine::ghost_skin::SkinPoint;
 use crate::engine::state::EngineState;
 use crate::renderer::effect_player::Place;
 use crate::renderer::smoke::{from_own_eyes, Flight, Skin};
 use crate::renderer::smoke_form::Shape;
+use glam::Vec3;
 
 /// Less of the ghost than this gives off none.
 const THERE: f32 = 0.05;
@@ -31,6 +32,22 @@ pub(crate) fn all_smoke(state: &EngineState) -> bool {
     effect(state).is_some_and(|e| state.effects.player.shape_of(&e) != Shape::Trail)
 }
 
+/// Where it hangs, the camera being `at`.
+fn place(at: Vec3, seen: &Seen) -> Place {
+    let flies = Flight { way: seen.way, pace: seen.pace, up: seen.up, feet: seen.feet };
+    Place { flies: Some(flies), ..Place::render(at + seen.eyes_from_camera, seen.up) }
+}
+
+/// A flight moves the camera on after [`follow`] (engine/flights.rs `run`), and the ghost with it: at kilometres a second its smoke
+/// would hang one picture's way behind, 80 m and more, and only be seen where the camera stands still.
+pub(crate) fn goes_with_the_camera(state: &mut EngineState) {
+    let at = state.camera.position;
+    if let (Some(seen), Some((_, id))) = (state.ghost.seen, state.effects.of_ghost.as_ref()) {
+        let id = *id;
+        state.effects.player.move_to(id, place(at, &seen));
+    }
+}
+
 /// After the ghost stands in this frame.
 pub(crate) fn follow(state: &mut EngineState) {
     let effect = effect(state);
@@ -43,8 +60,7 @@ pub(crate) fn follow(state: &mut EngineState) {
         fx.player.end(*id);
     }
     let (Some(seen), Some(effect)) = (seen, effect) else { return };
-    let flies = Flight { way: seen.way, pace: seen.pace, up: seen.up, feet: seen.feet };
-    let place = Place { flies: Some(flies), ..Place::render(state.camera.position + seen.eyes_from_camera, seen.up) };
+    let place = place(state.camera.position, &seen);
     let Some(id) = was.filter(|_| same).map(|w| w.1).or_else(|| fx.player.play(&effect, place)) else { return };
     fx.player.move_to(id, place);
     let mut skin = skin(points, seen.eyes_from_camera.length() < IN_ITS_HEAD_M);
@@ -59,7 +75,6 @@ pub(crate) fn follow(state: &mut EngineState) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use glam::Vec3;
 
     /// From outside all of its skin smokes, as much as it is there; from its own eyes the wisps come off what is seen of its arms and
     /// the thick smoke off the rest, but none right at the eyes.

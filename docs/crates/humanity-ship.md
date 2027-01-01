@@ -48,8 +48,8 @@ just test-lib --crate humanity-ship
 | `ship_structure` | 25 | engine 20, gui 2, relay 2, systems 1 |
 | `door_panels::PanelPlacement` | 17 | engine 16, systems 1 |
 | `machines::PlacedMachine` | 17 | engine 17 |
+| `ship_structure::Plot` | 17 | engine 13, gui 4 |
 | `lock_types::LockState` | 16 | engine 9, gui 7 |
-| `ship_structure::Plot` | 16 | engine 12, gui 4 |
 | `zone_finder::Zones` | 15 | engine 7, gui 5, systems 3 |
 | `machines::ConduitEnd` | 13 | gui 9, engine 4 |
 | `starts` | 13 | relay 7, engine 4, gui 2 |
