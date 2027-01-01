@@ -1166,8 +1166,9 @@ fn draw_corners(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, which:
     for (i, r) in menu.realms.iter().enumerate().filter(|(_, r)| which(r.corner)) {
         let p = &placed.placed[i];
         let button = rb::is_chat(&menu, r).then(|| chat_box::shown(state));
+        let box_top = button.as_ref().and_then(|_| chat_box::rect(ctx, theme, state)).map(|b| b.top());
         let word = button.as_ref().map_or(lit == Some(i), |b| b.open).then(|| lit_word(ctx, theme, state.acting.attack_pulse_active, shades(theme, r).deep));
-        let (pressed, stop) = corner(ctx, theme, &menu, r, p.own, word, button.as_ref());
+        let (pressed, stop) = corner(ctx, theme, &menu, r, p.own, word, button.as_ref(), box_top);
         match column(ctx, theme, r, p, &placed, here.as_deref(), state.acting.attack_pulse_active) {
             Some(rb::Pressed::Page(b)) => page = Some(b),
             Some(rb::Pressed::More) => chosen = Some(r.id.clone()),
@@ -1261,8 +1262,9 @@ fn column(ctx: &egui::Context, theme: &Theme, r: &NavRealm, p: &Placed, all: &La
 /// its hint and its screen-reader name. Whether it was clicked, and its keyboard stop. `lit`: the lit
 /// word's colour ([`lit_word`]) when this corner's realm is the one you are in, or its chat is open. `chat`:
 /// what the chat button says and shows, where this corner is it (13.38): its icon, its words, its hint and
-/// the dot of a conversation unread.
-fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: Rect, lit: Option<Color32>, chat: Option<&Shown>) -> (bool, egui::Response) {
+/// the dot of a conversation unread; `box_top`, where the chat box it opened starts.
+#[allow(clippy::too_many_arguments)]
+fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: Rect, lit: Option<Color32>, chat: Option<&Shown>, box_top: Option<f32>) -> (bool, egui::Response) {
     let word = corner_word(menu, r);
     let face = Face {
         id: &r.id,
@@ -1275,6 +1277,7 @@ fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: R
         name: chat.map_or(word, |c| c.label.as_str()),
         // What it opens: its own page (13.22), or its table of contents.
         hint: chat.map_or_else(|| rb::hint(menu, r), |c| c.hint),
+        hint_above: box_top,
     };
     button(ctx, theme, &face, cell, lit, None)
 }
@@ -1288,7 +1291,10 @@ fn button(ctx: &egui::Context, theme: &Theme, b: &Face, cell: Rect, lit: Option<
     let s = side(ctx, theme, style);
     // The hint opens beside a slanted corner, whose triangle reaches past the bar.
     let clear = if style == LabelStyle::Diagonal { cell.width() + SLOPE_GAP } else { 0.0 };
-    let (at, pivot) = hint_spot(ctx, theme, cell.translate(Vec2::new(inward(b.corner).x * clear, 0.0)));
+    let (mut at, pivot) = hint_spot(ctx, theme, cell.translate(Vec2::new(inward(b.corner).x * clear, 0.0)));
+    if let Some(top) = b.hint_above {
+        at.y = at.y.min(top - SLOPE_GAP);
+    }
     let area = layers::area(ctx, Id::unique(("nav_corner", b.id)), Layer::Primary)
         .fixed_pos(cell.min)
         // The Area's own response senses hover only (an Area's default, a click, would be a nameless
@@ -1332,6 +1338,9 @@ struct Face<'a> {
     dot: bool,
     name: &'a str,
     hint: &'a str,
+    /// The hint stands above this height: the chat box's top while it is open, or the hint of the corner just
+    /// pressed lay over the line the person is about to write in (BUG-NEW-13).
+    hint_above: Option<f32>,
 }
 
 /// A CORNER OF A PAGE THAT HAS FOUR OF ITS OWN (13.41: "Edit look"'s Face, Body, Hair and Clothes, showroom/edit.rs), where
@@ -1360,7 +1369,7 @@ pub fn page_corner(ctx: &egui::Context, theme: &Theme, c: &PageCorner) -> bool {
     let (at, reach) = page_corner_at(ctx, theme, c);
     let section = section(ctx.content_rect(), c.corner, at.height(), reach - at.height());
     let start = c.open.map_or(section[3], |x| Pos2::new(x, section[3].y));
-    let face = Face { id: c.id, corner: c.corner, style: LabelStyle::Level, shades: c.shades, word: c.word, icon: c.icon, dot: false, name: c.word, hint: c.hint };
+    let face = Face { id: c.id, corner: c.corner, style: LabelStyle::Level, shades: c.shades, word: c.word, icon: c.icon, dot: false, name: c.word, hint: c.hint, hint_above: None };
     let lit = c.open.map(|_| lit_word(ctx, theme, false, c.shades.deep));
     button(ctx, theme, &face, at, lit, Some((section, start))).0
 }

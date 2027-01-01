@@ -2115,3 +2115,33 @@ fn the_world_getting_ready_shows_in_plays_corner() {
         assert_eq!(pass(size, 1, true, vec![button(false)]).0, Some(true), "{size:?}: Stay on the pages");
     }
 }
+
+/// THE CHAT CORNER'S HINT NEVER LIES OVER ITS OPEN BOX (BUG-NEW-13, 2027-01-01): a press on the corner opens
+/// the box and leaves the pointer on the corner, and its hint stood across the line to write in. Shut, the
+/// hint stands by the corner as every corner's does.
+#[test]
+fn the_chat_corners_hint_keeps_off_its_open_box() {
+    crate::config::keep_saves_off_disk();
+    let (ctx, mut theme, _p) = app();
+    let mut state = on(GuiPage::Settings);
+    settle(&ctx, &mut theme, &mut state);
+    ctx.global_style_mut(|st| {
+        st.interaction.tooltip_delay = 0.0;
+        st.interaction.show_tooltips_only_when_still = false;
+    });
+    let at = Pos2::new(TV.x - 60.0, TV.y - 10.0);
+    for open in [false, true] {
+        state.chat.chat_box.open = open;
+        for _ in 0..4 {
+            frame(&ctx, &mut theme, &mut state, vec![egui::Event::PointerMoved(at)]);
+        }
+        let hints = crate::gui::widgets::hint::audit::up(&ctx);
+        assert!(!hints.is_empty(), "box open {open}: the corner shows its hint");
+        let boxed = chat_box::rect(&ctx, &theme, &state);
+        assert_eq!(boxed.is_some(), open, "the box is {open}");
+        for h in &hints {
+            assert!(boxed.is_none_or(|b| !b.intersects(*h)), "the hint {h:?} lies over the box {boxed:?}");
+            assert!(open || h.bottom() > TV.y * 0.9, "with the box shut it stands by its corner: {h:?}");
+        }
+    }
+}

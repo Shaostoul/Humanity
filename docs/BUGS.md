@@ -13566,3 +13566,9 @@ light years away.
 **Why:** the words take the room between the panels less the two corners' width, with no least but one corner's width.
 
 **Fix:** they are written only where there are 200 points for them, and wait until the panel is shut (src/gui/pages/showroom/edit.rs, `say_how_to_turn`). The words speak of a mouse because only a computer shows the figure: the phone's app opens no 3D world. Test: `the_words_on_turning_have_room_or_wait` (edit_tests.rs).
+
+## BUG-NEW-13: the Chat corner's own hint lay over the line to write in (FIXED 2027-01-01)
+
+**Seen** in a picture of the running game (Server Settings, 2560 x 1387): a press on the Chat corner opens its box and leaves the pointer on the corner, so the corner's hint came up across the box's bottom, over the message line and Send.
+
+**Fix:** while the box is open the corner's hint stands above it (src/gui/pages/menu/corners.rs, `hint_above`). Test: `the_chat_corners_hint_keeps_off_its_open_box` (corners_tests.rs).
