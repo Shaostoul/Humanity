@@ -306,13 +306,16 @@ pub enum PassphraseMode {
 }
 
 /// Which page/overlay is currently active.
-/// Server metadata fetched from a relay's GET /api/server-info, shown in the
-/// launcher's server-detail pane (v0.478). A subset of the relay's
+/// Server metadata fetched from a relay's GET /api/server-info, shown on the
+/// Game page's cards (v0.478). A subset of the relay's
 /// ServerInfoResponse; serde ignores fields we don't render.
 #[cfg(feature = "native")]
 #[derive(Debug, Clone, Default, serde::Deserialize)]
 pub struct ServerInfo {
-    #[serde(skip)] pub fetched_at: Option<std::time::Instant>, // when it arrived (showroom::server_info_kept)
+    #[serde(skip)] pub fetched_at: Option<std::time::Instant>, // when it arrived (pages/game/servers.rs `kept`)
+    /// It did not answer the last time it was asked: what stands here is from before, or nothing.
+    #[serde(skip)]
+    pub silent: bool,
     #[serde(default)]
     pub name: String,
     #[serde(default)]
@@ -354,9 +357,6 @@ pub enum LauncherWhere {
     /// An Open Net server world: you bring your own character, the server
     /// trusts what you bring. Playing one is SHARED.
     Server,
-    /// A Closed Net server world: the server holds the character so progress
-    /// cannot be forged. Arrives with multiplayer; no rows yet.
-    ClosedNet,
 }
 
 /// One local save as the picker sees it: the WHO (character) and the WHERE
@@ -485,11 +485,13 @@ pub enum GuiPage {
     /// JavaScript (docs/design/readable-web.md). Opt-in off = cards open
     /// the OS browser.
     Websites,
-    /// Avatar, you in the game, the page the Play button opens (2026-12-20; it was Play's one page
-    /// from 2026-12-19, the game's hub from 2026-11-11): the world you will enter, the characters to
-    /// choose from and Enter the world, then the columns of You, Quests and the fleet, and Skills
-    /// (the home's things are Your home's since 2026-12-20). It never goes into the world by
-    /// itself. pages/avatar.rs.
+    /// The Game page (2026-12-31, top-menu-and-game-pages.md section 12): every place a person can play in, the world they
+    /// were in last large with Continue, and what waits for them there. pages/game.rs.
+    Game,
+    /// Avatar, you in the game (2026-12-20; it was Play's one page from 2026-12-19, the game's hub from
+    /// 2026-11-11): the characters to choose from, then the columns of You, Quests and the fleet, and Skills
+    /// (the home's things are Your home's since 2026-12-20; the worlds and the way in are the Game page's since
+    /// 2026-12-31). pages/avatar.rs.
     Avatar,
     /// Colony (2026-12-20, top-menu-and-game-pages.md section 10): the place your home stands in,
     /// the mothership today: its power and your home's tie to it, the way to the Map, and spaces for
@@ -734,8 +736,6 @@ impl GuiState {
                 Some(id) => format!("server:{id}"),
                 None => String::new(),
             },
-            // Closed Net holds its own characters; nothing local to replay.
-            LauncherWhere::ClosedNet => String::new(),
         };
     }
 

@@ -65,9 +65,9 @@ pub(crate) use right_panel::end_of_list; // the members of Server Settings end w
 /// add-server, edit-channel, create/join group, the Commons explainer, the
 /// slash-command help, and the voice call. See `chat/modals.rs`.
 mod modals;
-pub(crate) use modals::{card_name, create_p2p_group, draw_call_bar, draw_incoming_call_modal, draw_user_modal, hang_up_call, open_profile};
+pub(crate) use modals::{card_name, draw_add_server_modal, create_p2p_group, draw_call_bar, draw_incoming_call_modal, draw_user_modal, hang_up_call, open_profile};
 use modals::{
-    draw_add_server_modal, draw_commons_info_modal, draw_create_group_modal,
+    draw_commons_info_modal, draw_create_group_modal,
     draw_edit_channel_modal, draw_help_modal, draw_join_group_modal, draw_pins_modal,
 };
 /// Finding words in messages (C12): on this device (`local_search`), a room on its server, the dialog.

@@ -101,6 +101,8 @@ pub struct PlayerArea {
     /// first-person". lib.rs only opens the showroom when this is set, then
     /// clears it -- so Esc to FPS never surfaces the picker.
     pub launcher_open_select: bool,
+    /// The picker opens on somebody new: the Game page's "Make it" on the world not made yet.
+    pub launcher_new_character: bool,
 }
 
 impl Default for PlayerArea {
@@ -134,6 +136,7 @@ impl Default for PlayerArea {
             launcher_last_world: String::new(),
             launcher_pending_load: None,
             launcher_open_select: false,
+            launcher_new_character: false,
         }
     }
 }

@@ -946,7 +946,7 @@ pub fn enter_pairing_gui(gui: &mut GuiState, pairing: &str) -> Result<(), String
                 return Err(humanity_core::i18n::t("where_you_live.needs_identity").to_string());
             }
             gui.player.launcher_where_kind = crate::gui::LauncherWhere::Server;
-            gui.player.launcher_selected_server = Some(crate::gui::pages::showroom::CONNECTED_SERVER_ID.to_string());
+            gui.player.launcher_selected_server = Some(crate::gui::pages::game::servers::CONNECTED_SERVER_ID.to_string());
             gui.world_people.copresence_solo = false;
         }
         other => return Err(format!("'{other}' is not a pairing: home or server")),

@@ -106,6 +106,8 @@ pub mod coin_check;
 #[cfg(test)]
 mod coin_check_tests;
 pub mod crafting;
+/// The Game page (2026-12-31): the places you can play in, and the way into each.
+pub mod game;
 /// The Workshop (2026-12-24): your home's benches and the colony's laboratory, one place to make things.
 pub mod workshop;
 /// The cooking card on the Workshop page: heat, time and doneness (cooking rung 1, 2026-11-21).

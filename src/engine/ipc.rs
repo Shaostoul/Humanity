@@ -7440,7 +7440,7 @@ mod home_session_ipc_tests {
         let mut gs = GuiState::default();
         gs.profile.profile_public_key = me.clone();
         gs.servers.server_url = server.clone();
-        gs.player.launcher_last_world = format!("server:{}", crate::gui::pages::showroom::CONNECTED_SERVER_ID);
+        gs.player.launcher_last_world = format!("server:{}", crate::gui::pages::game::servers::CONNECTED_SERVER_ID);
         gs.player.save_slot = slot.clone();
         gs.build.ship_structure = Some(ship);
         gs.world.vitals.satiation = 70.0;

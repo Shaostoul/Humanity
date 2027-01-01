@@ -303,8 +303,8 @@ impl GuiState {
 
     /// Into the 3D world. Never a step: the history stays on the page you left.
     ///
-    /// On a phone there is no 3D world yet (Android rung A1): the Play hub opens instead, where
-    /// the world's section says why (`humanity_core::platform::device::Capability::World3d`).
+    /// On a phone there is no 3D world yet (Android rung A1): the Game page opens instead, where
+    /// the world's card says why (`humanity_core::platform::device::Capability::World3d`).
     pub fn enter_world(&mut self) {
         use humanity_core::platform::device::{has, Capability};
         self.enter_world_if(has(Capability::World3d));
@@ -315,8 +315,8 @@ impl GuiState {
     pub(crate) fn enter_world_if(&mut self, world: bool) {
         if !world {
             self.player.launcher_open_select = false;
-            if self.shell.active_page != GuiPage::Avatar {
-                self.go(GuiPage::Avatar, How::Beside);
+            if self.shell.active_page != GuiPage::Game {
+                self.go(GuiPage::Game, How::Beside);
             }
             return;
         }

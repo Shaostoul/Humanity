@@ -135,7 +135,7 @@ fn switching_servers_swaps_saves_before_the_join() {
     let mut data = data_store();
     let mut gui = GuiState::default();
     gui.profile.profile_public_key = "AB".repeat(32);
-    gui.player.launcher_last_world = format!("server:{}", crate::gui::pages::showroom::CONNECTED_SERVER_ID);
+    gui.player.launcher_last_world = format!("server:{}", crate::gui::pages::game::servers::CONNECTED_SERVER_ID);
     gui.chat.connected_server_url = "https://a.example/".into();
     let mut world = hecs::World::new();
     crate::save_load::spawn_fresh_player(&mut world, &data_dir, "homestead");

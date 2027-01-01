@@ -1,0 +1,28 @@
+// THE GAME PAGE: the world you were in last, large, and the other places to play as cards (src/gui/pages/game.rs;
+// docs/design/top-menu-and-game-pages.md section 12). Change a number or a picture and save: the running app shows it at
+// once. Pictures are files in data/gui/pictures (jpg, png or webp), best 1280 by 720 or larger.
+(
+    pictures: (
+        // A world of your own on this computer.
+        own: "world_own.jpg",
+        // The world you make when you press "Make it".
+        new: "world_new.jpg",
+        // The server you are connected to, and every other server in your list.
+        here: "world_shared.jpg",
+        server: "world_server.jpg",
+        // A server by its address, without https://, when it has a picture of its own here.
+        servers: {
+            "united-humanity.us": "world_shared.jpg",
+        },
+    ),
+    // The large picture: its part of the card's width where the words stand beside it, and how tall it may be, points.
+    large_share: 0.58,
+    large_high: (190.0, 460.0),
+    // Under this much width the words stand under the picture instead of beside it, points.
+    beside_from: 720.0,
+    // The least width of one of the other places' cards, and its picture's shape (width over height).
+    card_least: 250.0,
+    card_shape: 2.1,
+    // How many lines of "Waiting for you" there are at most.
+    waiting_most: 3,
+)

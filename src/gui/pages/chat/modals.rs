@@ -496,7 +496,7 @@ fn send_mod_action(state: &GuiState, action: &str, target_key: &str, target_name
 
 // `pub(super)` only because its caller (`draw`, the page frame) stayed in
 // `chat.rs`.
-pub(super) fn draw_add_server_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+pub(crate) fn draw_add_server_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut open = state.chat.show_add_server_modal;
     widgets::dialog(ctx, theme, "add_server_dialog", t("chat.modals.add_server_title"), &mut open, |ui| {
         ui.set_min_width(380.0);
