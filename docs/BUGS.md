@@ -13443,16 +13443,20 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
 
-## BUG-NEW: dark teeth stood on a collar, each one triangle of the skin (FIXED 2027-01-01, found 2027-01-01)
+## BUG-NEW: dark islands with hard edges on people's chest and neck (FIXED 2027-01-01, found 2027-01-01)
 
-**Symptom:** on a neck in the morning light of Town 1's square, a few hard dark triangles stood on the edge of the collar, on the side the light came
-over it (People and clothes; `images/people/2027-01-01_shadow-triangles-at-a-collar.png`).
+**Symptom:** aboard, from close by, skin between a neckline and the throat lay in hard-edged dark islands of 1 to 2 cm, with skin far too light for its place
+between them (People and clothes; `images/people/2027-01-01_shadow-triangles-at-a-collar.png` and `2027-01-01 dark patches on the skin at
+a neckline, its own shade on and off.png`: gone with the showcase's `skin_light` 0, where the whole chest lies in the head's shade).
 
-**Cause:** not the shadow picture, whose points are 1.6 cm apart there. Each corner of the head's, neck's and chest's skin is told how much of
-the world it sees (`crates/humanity-animation/src/skin_light.rs`). The skin is drawn on for up to 4 cm under a collar, and a corner there sees nothing
-but cloth, so the whole triangle that comes out from under it was darkened toward that corner, with a hard edge where the
-numbers between the two corners pass the cone's. Worked through in a model of one collar; whether it is all of what the picture shows is
-still to be seen in the game with the showcase's `skin_light`.
+**Cause:** two, both in the shade a head's skin is told (`crates/humanity-animation/src/skin_light.rs`).
 
-**Fix:** a corner with cloth less than a centimetre over it is told what the corners beside it in the open see (`beside_the_cloth`), as the covered points
-of a light map are; nobody sees the corner itself. Test: `skin_is_lit_up_to_the_cloth_over_it`.
+1. It ends on the chest, 29 to 38 cm from the middle of the head, and the shadow picture takes over. The share of it also moved the place the picture
+   was asked about, 30 cm times the share toward the light. From some share on that place was past the jaw: there the chest got up to 0.7
+   of the light in full shade, and a hair further on none. Within a triangle the share dips, so that edge ran round single corners.
+2. The skin is drawn on for up to 4 cm under a collar. A corner there sees nothing but cloth, and darkened the whole triangle that comes out
+   from under it. (Found in a model of one collar; not what the second picture shows.)
+
+**Fix:** where the told shade ends, both answers are worked out in full and mixed, for the ship's light and for lamps
+(`assets/shaders/pbr/80-fragment-shared.wgsl`, `face_part`); and a corner with cloth less than a centimetre over it is told what the corners beside it
+in the open see (`beside_the_cloth`). Tests: `a_chest_below_a_jaw_is_shaded_evenly_where_the_told_shade_ends`, `skin_is_lit_up_to_the_cloth_over_it`.
