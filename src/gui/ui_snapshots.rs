@@ -7506,6 +7506,7 @@ fn snapshot_game_in_world() {
 fn snapshot_world_files() {
     use crate::gui::bottom_strip::world_files;
     render_page_png("world_files", 1707, 960, |ctx, theme, state| {
+        state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
         state.updates.updater.world.note = Some(crate::updater::desktop::LeftOut { version: "0.0.0".into(), files: 936, bytes: 607 * 1024 * 1024 });
         wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Calculator);
         let (line, done) = world_files::play_line(&state.updates.updater.world).expect("something is missing");

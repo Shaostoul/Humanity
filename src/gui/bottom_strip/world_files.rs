@@ -71,8 +71,8 @@ fn done(world: &World) -> f32 {
     1.0 - (left.bytes as f32 / note.bytes.max(left.bytes).max(1) as f32).clamp(0.0, 1.0)
 }
 
-/// The row: how it stands, its buttons, and a bar while it comes. `closes`: with Close, on the line at the
-/// bottom; Settings always shows it.
+/// The row: how it stands, and its buttons. `closes`: with Close, on the line at the bottom; Settings always
+/// shows it, with a bar while it comes.
 pub fn row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, closes: bool) {
     let world = &mut state.updates.updater.world;
     let Some(said) = words(world) else { return };
@@ -113,7 +113,8 @@ pub fn row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, closes: bool)
             ui.label(RichText::new(why).size(theme.font_size_small).color(theme.text_muted()));
         }
     }
-    if waiting && step == Step::Arriving {
+    // The line at the bottom stays one quiet row on every page; its words say how much is left.
+    if waiting && !closes && step == Step::Arriving {
         widgets::progress_bar(ui, theme, done(world), None);
     }
     if world.choice != before {
