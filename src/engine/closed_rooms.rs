@@ -10,7 +10,8 @@
 //! NOR IS IT MADE READY (`nobody_sees_over`, 2027-01-01): the people on the deck are not posed, its lawns and dry-stone walls not laid
 //! out, the clouds not drawn and the Sun's shadows neither, for no daylight falls down there (00-bindings-vertex.wgsl
 //! `sun_shadow_offset`). That was 3.5 to 7 ms of the graphics card's and 5 to 9 of the processor's, by the place. While a camera's screen or the
-//! Maps page shows the ship, all of it is made ready as before.
+//! Maps page shows the ship, all of it is made ready as before; a screen that stands over the deck itself is not drawn from down there
+//! (screens.rs `before_you`), or the square's would keep all of that going for somebody 18 m under it.
 //!
 //! NOT KEPT between frames, so there is nothing to go stale. `{"closed_rooms":"0"}` (engine/ipc.rs) draws
 //! everything, the twin a picture is held against.

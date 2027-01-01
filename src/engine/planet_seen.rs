@@ -6,16 +6,20 @@
 //! while the eye is in the halls under that deck (`closed_rooms::around_the_eye`). Where none of these
 //! is certain the answer is "it shows": the picture stays the same to the dot either way.
 //!
-//! Camera screens and the Maps page draw the same lists from elsewhere, so while one of them shows the world nothing is left out.
+//! Camera screens and the Maps page draw the same lists from elsewhere, so while one of them shows the world everything is made ready, and
+//! only your own picture goes without (`in_your_picture`).
 //!
 //! NOT KEPT between frames, so there is nothing to go stale. `{"behind_deck":"1"}` (engine/ipc.rs) works everything out as before, the
 //! twin a picture is held against.
+
+use std::borrow::Cow;
 
 use glam::{DMat4, DVec3};
 use humanity_terrain::celestial_projection::celestial_projection_f64;
 use humanity_terrain::planet_chunks::FrustumPlanes;
 
 use crate::engine::state::EngineState;
+use crate::renderer::RenderObject;
 
 /// How much wider than itself a ball is taken, for the part of a dot by which a picture is shifted as its edges are smoothed.
 const WIDER: f64 = 1.01;
@@ -26,9 +30,9 @@ pub(crate) fn out_of_the_picture(view_proj: &DMat4, middle: DVec3, radius_m: f64
     !FrustumPlanes::from_view_proj(view_proj).sphere_visible(middle, radius_m * WIDER)
 }
 
-/// Whether nothing of a ball of `radius_m` at `middle` (render space) can show in this frame's picture, a camera screen's or the map's.
+/// Whether nothing of a ball of `radius_m` at `middle` (render space) can show in your own picture of this frame.
 pub(crate) fn nothing_shows(state: &EngineState, middle: DVec3, radius_m: f64) -> bool {
-    if state.zone_view.behind_deck || crate::engine::home_meshes::seen_from_elsewhere(state) {
+    if state.zone_view.behind_deck {
         return false;
     }
     let proj = celestial_projection_f64(f64::from(state.camera.fov_degrees.max(1.0)), f64::from(state.camera.aspect.max(0.01)));
@@ -37,9 +41,30 @@ pub(crate) fn nothing_shows(state: &EngineState, middle: DVec3, radius_m: f64) -
         || crate::engine::closed_rooms::around_the_eye(state).is_some()
 }
 
+/// What of `shells` belongs in your own picture: all but those of the materials in `unseen`, a hidden planet's clouds and air, which
+/// were made ready for a camera's screen or the map alone.
+pub(crate) fn in_your_picture<'a>(shells: &'a [RenderObject], unseen: &[usize]) -> Cow<'a, [RenderObject]> {
+    if unseen.is_empty() {
+        return Cow::Borrowed(shells);
+    }
+    Cow::Owned(shells.iter().filter(|o| !unseen.contains(&o.material)).cloned().collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use glam::{Quat, Vec3};
+
+    /// A HIDDEN PLANET'S CLOUDS AND AIR ARE READY FOR THE MAP, and your own picture goes without them, whatever they are sorted between.
+    #[test]
+    fn planet_seen_from_the_map_alone_is_not_in_your_picture() {
+        let shell = |material| RenderObject { position: Vec3::ZERO, rotation: Quat::IDENTITY, scale: Vec3::ONE, mesh: 0, material, fade: 0.0 };
+        let shells: Vec<RenderObject> = [4, 9, 4, 7].into_iter().map(shell).collect();
+        let left = |unseen: &[usize]| in_your_picture(&shells, unseen).iter().map(|o| o.material).collect::<Vec<_>>();
+        assert_eq!(left(&[]), [4, 9, 4, 7]);
+        assert_eq!(left(&[4]), [9, 7]);
+        assert_eq!(left(&[4, 9, 7]), [0; 0]);
+    }
 
     /// A PLANET IS LEFT OUT ONLY WHILE NO DOT OF THE PICTURE SHOWS IT: the eye turned right round, past Earth as it stands from the
     /// ship, past one filling half the sky, and standing on one. Held against the ways through a grid of the picture's own dots.

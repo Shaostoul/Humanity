@@ -359,6 +359,8 @@ the game shows 25 to 38 pictures a second. What it is spent on that nobody down 
 
 - the Sun's shadows, 2.0 to 3.4 ms, and the clouds, 1.5 ms in every place;
 - on the processor, the lawns over the deck, 5 to 6 ms, and by the town and your home the people up there, about 3 ms (and 2 ms of the graphics card);
+- by the town, the screen on the square, 4.4 ms of the processor's time, and while it is drawn the lawns and the people up there are worked out too
+  (since 2027-01-01 a screen over the deck is not drawn from under it, `before_you` in `src/engine/screens.rs`; not measured yet);
 - the lamps' shadows, 4.4 to 7.8 ms, are seen, and are the largest thing to make cheaper.
 
 **To be measured again:** a hung command of ours kept about one and a half processor cores busy all through that run (found 2027-01-01, 11:32). The

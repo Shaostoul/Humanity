@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3061 Rust files (1,295,521 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,627 lines) under `web/`.
+3061 Rust files (1,295,592 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,627 lines) under `web/`.
 
 ## Folders
 
@@ -1043,7 +1043,7 @@
 - `choice.rs` (166): The choice for each friend syncs as its own note (section 10n of docs/design/blocking-and-safe-mode.md, 2026-10-10): the desktop app's half that touches the app state and the socket. Main items: make, flush, screens_dm, screens_dm_parked, apply_in.
 - `clear_pipes.rs` (558): CLEAR PIPES (docs/design/clear-pipes-and-tanks.md): what is seen going through the home's pipes. Main items: Pipes, lay, frame, place.
 - `clear_vessels.rs` (234): CLEAR TANKS AND PIPES, the engine's half (docs/design/clear-pipes-and-tanks.md): how high the liquid stands in each clear tank of the home this frame and how it sways. Main items: State, clear_models, before_scene, clear_kinds, frame.
-- `closed_rooms.rs` (107): UNDER THE DECK ONLY WHAT IS UNDER IT IS DRAWN (2026-12-23 for the tram's stations and tunnel, 2026-12-31 for the whole lowest floor; docs/design/home-grid.md section 12.6, docs/design/ship-network.... Main items: ClosedRooms, around_the_eye, nobody_sees_over, take_hidden.
+- `closed_rooms.rs` (108): UNDER THE DECK ONLY WHAT IS UNDER IT IS DRAWN (2026-12-23 for the tram's stations and tunnel, 2026-12-31 for the whole lowest floor; docs/design/home-grid.md section 12.6, docs/design/ship-network.... Main items: ClosedRooms, around_the_eye, nobody_sees_over, take_hidden.
 - `cloud_panel.rs` (157): THE CLOUD YOU ARE, WITH SLIDERS (2026-12-28; the operator: "Can we add like a config in-game to see how the cloud looks with variable slider properties? Main items: toggle, open, wear, deal, crowd, frame.
 - `color.rs` (37): HSV-to-RGB conversion for the build editor's rainbow colours: the selected connection's flow markers (`hsv_to_rgb`) and the grabbed gizmo's colour cycle (`hsv_rgb`). Main items: hsv_to_rgb, hsv_rgb.
 - `connection_only.rs` (228): The connection without a window (2026-12-04, BUG-462: after the phone restarted, nothing arrived until HumanityOS was opened once, even with Stay connected on). Main items: Ended, Start, Runner, reconnects_alone, RUNNER.
@@ -1111,7 +1111,7 @@
 - `frame_shells.rs` (925): A planet's SHELLS: the cloud deck and the atmosphere dome, built once per frame for any body large enough on screen to be worth them, and pushed into the transparent celestial list in the order the... Main items: ShellState, ShellView, push_planet_shells.
 - `frame_sim_requests.rs` (351): The GUI's requests carried into the systems' channels (the headless sim runner's increment 3, 2026-11-15; docs/design/headless-sim-runner.md). Main items: carry.
 - `frame_sim.rs` (221): One step of the world from the simulation's parts (the headless sim runner, increments 2 and 3, 2026-11-15; docs/design/headless-sim-runner.md). Main items: FrameClock, BodyPlace, SimParts, real_step_for, bridges_slice, systems_slice.
-- `frame_sky_body.rs` (1816): One body of the solar system (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs (the loop over the bodies in the solar system block, now `frame_sky`) as it was: th... Main items: run.
+- `frame_sky_body.rs` (1820): One body of the solar system (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs (the loop over the bodies in the solar system block, now `frame_sky`) as it was: th... Main items: run.
 - `frame_sky_light.rs` (391): The sun's light and shadows (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs (the solar system block, now `frame_sky`) as it was: the sun's direction into the hu... Main items: sky_up_beside_the_eye, run.
 - `frame_sky_orbits.rs` (137): Orbit lines (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs (the solar system block, now `frame_sky`) as it was: each body's orbit drawn as a line in the theme'... Main items: run.
 - `frame_sky.rs` (177): The real solar system around the home (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the sky's clock and the values every body shares, each body of... Main items: SkyBodies, run.
@@ -1120,10 +1120,10 @@
 - `frame_tail.rs` (270): The frame's tail (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: screenshots, the play journal's marks, the movie and the live broadcast copied from... Main items: run.
 - `frame_ui_paint.rs` (145): Painting the GUI (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the platform output handled, the shapes tessellated, the textures updated and the GU... Main items: run.
 - `frame_ui_run.rs` (624): Running the GUI (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the debug log drained into the GUI, the Garden data built for the Avatar page, the fo... Main items: run.
-- `frame_vars.rs` (95): The values one frame's stages hand to each other (the file-size split, step 1, 2026-11-14, docs/design/crate-split.md "The file-size split"). Main items: FrameVars.
+- `frame_vars.rs` (98): The values one frame's stages hand to each other (the file-size split, step 1, 2026-11-14, docs/design/crate-split.md "The file-size split"). Main items: FrameVars.
 - `frame_walk_aboard.rs` (157): Walking aboard (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the elevators' tick, then the player's first-person movement aboard the ship and the h... Main items: run.
 - `frame_water.rs` (723): The planet's WATER SHELLS: the two quadtree layers that make a sea, built and pushed once per frame for whatever body the camera is standing on (extracted verbatim from lib.rs, v0.1320). Main items: WaterShellState, WaterView, push_water_shells, backstop_build_lift_m, backstop_shader_drop_m, patch_rebuild_due, BACKSTOP_CLEARANCE_M, WATER_REUSE_OFF_PERIOD.
-- `frame_world_passes.rs` (762): The world's render passes (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: on a frame no page covers, the swap-chain image is acquired and the star... Main items: run.
+- `frame_world_passes.rs` (763): The world's render passes (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: on a frame no page covers, the swap-chain image is acquired and the star... Main items: run.
 - `frame_ws_poll_offers.rs` (157): Child of frame_ws_poll.rs (#[path]): who this device answers a direct-connection offer from, and which voice-room offers it takes. Main items: dc_offer_reason.
 - `frame_ws_poll.rs` (1541): The relay WebSocket ROUTER: every frame the active server sends, acted on (`on_frame`, one `match` arm per `type`). Main items: Deferred, on_frame, clip.
 - `friend_code.rs` (179): Friend codes on the desktop app: making one, and what the server answers (the 2026-10-10 batch review of docs/design/blocking-and-safe-mode.md 10h). Main items: request_code, note_sent, code_line, on_frame, system_line, server_line.
@@ -1233,7 +1233,7 @@
 - `pictures.rs` (235): PICTURES A PERSON TAKES (2026-12-24, docs/design/camera-blur.md section 5): the screenshot key, photo mode's button and the Testing page's all name their file here, so every picture has the date, t... Main items: Pictures, stamp, in_a_file_name, new_picture, new_film, asked, before_interface, finished.
 - `pipe_markers.rs` (190): The pipes' marker bands in the 3D home (2026-10-04). Main items: PipeMarkerState, BandBatch, wanted_mode, rebuild_if_mode_changed.
 - `planet_build.rs` (1442): Building where you stand, on the ship or on a planet (2026-09-27, the real fix for BUG-102). Main items: BodyFrame, PlayerView, Ground, GroundSources, CannotBuild, Ghost, PlayerFrame, note_body (+20 more).
-- `planet_seen.rs` (75): Whether anything of a planet can be seen (2027-01-01; docs/design/clouds.md, section on the renderer; BUG-NEW-11). Main items: out_of_the_picture, nothing_shows.
+- `planet_seen.rs` (100): Whether anything of a planet can be seen (2027-01-01; docs/design/clouds.md, section on the renderer; BUG-NEW-11). Main items: out_of_the_picture, nothing_shows, in_your_picture.
 - `plant_layout.rs` (609): Where a grow machine's plants stand (2026-09-26). Main items: PlotRect, PlotPlants, plot_rects, plot_plants, plot_draw_cap, bake_copy, shelf_rack_geometry, push_box (+2 more).
 - `plant_pass.rs` (1044): The garden's plant geometry, built off the main thread (2026-09-27). Main items: GroupLayout, CropDraw, GroupJob, BuiltGroup, WorkerMsg, Job, spawn, stage_model_name (+5 more).
 - `play_journal_frame.rs` (112): The play journal's frame half (docs/design/play-journal.md): what only the running game can give it. Main items: take_mark, note_frame.
@@ -1260,7 +1260,7 @@
 - `room_gi.rs` (1579): Room GI glue (rung 1, 2026-09-27, docs/design/room-gi.md). Main items: ShipRooms, Hall, rooms_changed, other_home_entered, stand_in, hall_boxes, room_openings, occluder_slabs (+7 more).
 - `same_picture.rs` (316): IS IT THE SAME PICTURE? Main items: poll.
 - `save_slot.rs` (1081): Which save is live, and the home it builds (ship homes increment 6, docs/design/ship-homes-increment-6-plan.md sections 3.6 and 3.7). Main items: Look, Boot, TakenUp, AfterChoice, wanted, boot_slot, boot, slot_ready (+33 more).
-- `screens.rs` (1653): In-world screens (rungs 1 and 2 of the screens ladder, docs/design/in-world-screens.md): the engine side of a native egui page shown on a flat display placed in the 3D world. Main items: QuadGeom, ScreenQuad, ScreenIpc, IpcStage, Screens, Aimed, quad_from_placement, ray_hit_uv (+27 more).
+- `screens.rs` (1690): In-world screens (rungs 1 and 2 of the screens ladder, docs/design/in-world-screens.md): the engine side of a native egui page shown on a flat display placed in the 3D world. Main items: QuadGeom, ScreenQuad, ScreenIpc, IpcStage, Screens, Aimed, quad_from_placement, ray_hit_uv (+27 more).
 - `sea.rs` (65): THE SEA'S WAVES in the running game (2026-12-23; docs/design/sea-waves.md): which wind the sea near the eye stands under, the frame's order to the graphics card, and the same water's height for wha... Main items: run, rows, height_at.
 - `server_rules.rs` (151): A server's gameplay rules into the game (2026-11-21; docs/design/server-rules.md). Main items: on_welcome, on_game_message, forget.
 - `sfx.rs` (167): The game's one-shot sounds, played on the volume slider each belongs to (BUG-265, 2026-11-07). Main items: play_one, play_queued, play_from, play_made, play_click, wanted_volumes, sync_volumes, NOTICE_BUS.

@@ -632,7 +632,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 let inside_air = gpu!(state).renderer.water_depth_write;
                 gpu!(state).renderer.arm_clear_water(&state.camera, inside_air);
                 let (cloud_ground, ground_at) = (cloud_ground_params(state), ground_anchor(state));
-                gpu!(state).renderer.render_celestial_onto(&state.camera, &f.celestial_objects, if shut { &[] } else { &f.celestial_transparent }, sun_dir_f, state.anim_clock_pin.unwrap_or_else(|| state.start_time.elapsed().as_secs_f32()), cloud_ground, ground_at, &view);
+                let shells = crate::engine::planet_seen::in_your_picture(if shut { &[] } else { &f.celestial_transparent }, &f.unseen_shells);
+                gpu!(state).renderer.render_celestial_onto(&state.camera, &f.celestial_objects, &shells, sun_dir_f, state.anim_clock_pin.unwrap_or_else(|| state.start_time.elapsed().as_secs_f32()), cloud_ground, ground_at, &view);
                 // Pass 1.55: how much of the Sun's disc this view can
                 // see, from the celestial depth, before the orbit lines
                 // write theirs (renderer/sun_glare.rs, step 1).

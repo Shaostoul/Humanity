@@ -1746,9 +1746,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
     // transparent list blends over them.
     // Nor does a body of which nothing can show (engine/planet_seen.rs): Earth's clouds alone were 4.6 ms of a
     // frame in the ship's street, where no way out shows them (2026-12-22). The deepest shell is a
-    // twentieth of the radius.
+    // twentieth of the radius. A camera's screen and the map may show what your own picture does not.
     let hidden = crate::engine::planet_seen::nothing_shows(state, render_off, visual_scale as f64 * 1.05);
-    if px >= 8.0 && !hidden {
+    let before = f.celestial_transparent.len();
+    if px >= 8.0 && (!hidden || crate::engine::home_meshes::seen_from_elsewhere(state)) {
         if let Some(d) = def {
             // The cloud deck, the atmosphere dome and
             // the view-dependent order between them
@@ -1794,6 +1795,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
                 &mut f.celestial_transparent,
             );
         }
+    }
+    if hidden {
+        f.unseen_shells.extend(f.celestial_transparent[before..].iter().map(|o| o.material));
     }
 
     // One-shot debug line so Earth's LOD params are
