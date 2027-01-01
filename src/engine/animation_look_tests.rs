@@ -2520,7 +2520,7 @@ fn another_makers_figure_is_that_makers_body() {
 }
 
 /// THE BARE FORM IS SMOOTH (2027-01-01): no figure has a raised point at the foremost place of its chest, as made or with its chest or whole
-/// body shaped. Read by rays at the surface 6 and 15 mm from there: the middle stands at most 0.9 mm out of the wider curve. MakeHuman's own
+/// body shaped. Read by rays at the surface 6 and 15 mm from there: the middle stands at most 0.5 mm out of the wider curve. MakeHuman's own
 /// did by 2.1 mm up and down and 4.4 across (read outside the game), and a 3 mm one put there is seen. And it is plain between the legs, as a
 /// shop's mannequin is: across the front, 3 to 8 cm over the lowest place, no more than 1.5 mm off an even curve (3.8 mm until 2027-01-01).
 #[test]
@@ -2573,7 +2573,7 @@ fn the_bare_form_is_smooth() {
             let shaped = look.sliders_for(choice).filter(|s| ["chest", "bodyshape"].contains(&s.group.as_str())).map(|s| [as_made.clone(), [(s.id.clone(), 1.0)].into()].into_iter().flatten().collect::<std::collections::BTreeMap<_, _>>());
             for detail in std::iter::once(as_made.clone()).chain(shaped) {
                 let read = over(&chest(&detail));
-                if read.is_nan() || read > 0.9 {
+                if read.is_nan() || read > 0.5 {
                     wrong.push(format!("{choice} {detail:?}: {read:.1} mm"));
                 }
             }
