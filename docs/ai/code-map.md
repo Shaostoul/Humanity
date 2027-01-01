@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3056 Rust files (1,291,938 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,567 lines) under `web/`.
+3056 Rust files (1,291,947 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,567 lines) under `web/`.
 
 ## Folders
 
@@ -492,7 +492,7 @@
 - `clear_vessels.rs` (212): CLEAR TANKS AND PIPES (docs/design/clear-pipes-and-tanks.md): which tanks and pipes you can look into, how their insides are shaped, what their liquids take of the light and what goes along in the... Main items: Liquid, Tank, Shows, ClearPipe, ClearVessels, FILE.
 - `conduits.rs` (382): Procedural CONDUIT ROUTING (v0.535): the realistic routed pipes/cords the operator asked for -- "the straight lines that pass through everything for the pipes is wrong. Main items: ConduitKind, ConduitFitting, FittingKind, ConduitRoute, route_conduit, route_under_floor, add_slab_passthroughs, UNDER_FLOOR_M.
 - `door_panels.rs` (762): Door/window PANEL PLACEMENT (v0.537): the static, world-space geometry of the panel that fills each opening cut into a wall. Main items: ResolvedLock, PanelPlacement, Glazed, LeafPiece, ship_panel_placements, panels_of_homes_round, panels_at, neighbour_panel_placements (+8 more).
-- `door_points.rs` (519): DOOR POINTS (increment 2 of docs/design/ship-homes-and-logistics.md, "Meet in the Commons"): the ship's places and every corridor's door points, computed by the Rust corridor geometry, so a rig tha... Main items: RoutePlace, RouteDoor, StoreyWalls, DoorPoints, door_points, STEP_IN_M.
+- `door_points.rs` (528): DOOR POINTS (increment 2 of docs/design/ship-homes-and-logistics.md, "Meet in the Commons"): the ship's places and every corridor's door points, computed by the Rust corridor geometry, so a rig tha... Main items: RoutePlace, RouteDoor, StoreyWalls, DoorPoints, door_points, STEP_IN_M.
 - `drums.rs` (554): `data/ship/drums.ron`: the generated ship the world shows, where it stands in the ship's frame, and the patch tree's settings for drawing its shell (docs/design/ship-geometry.md section 9, rung 1;... Main items: PatchSettings, FarPlots, DrawnMember, Lineup, RoleMaterial, Drums, DRUMS_FILE, PATCH_IDLE_FRAMES.
 - `fibonacci.rs` (2029): Room layout generator. Main items: LayoutStyle, WallKind, WallSet, OpeningKind, Opening, RoomConfig, HomesteadLayout, TrimProfiles (+16 more).
 - `finds.rs` (551): FIND ABOARD (Maps increment 4, rungs 1 and 2, 2026-12-20; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"). Main items: FindKind, Find, Thing, Hangar, FindInputs, ship_things, things_of, hangars (+11 more).

@@ -29,10 +29,9 @@
 
 use crate::home_structure::STOREY_EPS;
 use crate::ship_structure::{CorridorAxis, CorridorGeom, HomeDesign, ShipStructure, HOME_ZONE_ID, SPAWN_EYE_HEIGHT_M};
-use crate::wall_collision::{wall_segments, WallSegment, EYE_HEIGHT_M, PLAYER_RADIUS};
-use crate::zone_finder::ZoneIndex;
+use crate::wall_collision::{WallSegment, EYE_HEIGHT_M, PLAYER_RADIUS};
+use crate::zone_finder::{Near, ZoneIndex};
 use glam::Vec3;
-use humanity_core::round_the_ring::counted_near;
 use serde::Serialize;
 
 /// How far inside a place, from a door's mouth, its step stands, metres: past the mouth's door
@@ -125,7 +124,7 @@ fn room_to_walk(m: Vec3, across: Vec3, out: Vec3, half: f32, walls: &[WallSegmen
     // The parts of the stretch where a wall is in the way.
     let shut: Vec<(f32, f32)> = walls.iter().filter(|w| w.stops_body(m.y + EYE_HEIGHT_M)).filter_map(|w| {
         let [a, b] = [w.a, w.b].map(|p| Vec3::new(p.0 - m.x, 0.0, p.1 - m.z)).map(|p| (p.dot(across), p.dot(out)));
-        let (reach, over) = (STEP_IN_M + w.half_thickness, b.1 - a.1);
+        let (reach, over) = (STEP_IN_M + PLAYER_RADIUS + w.half_thickness, b.1 - a.1);
         let (t0, t1) = if over.abs() < 1e-4 {
             if a.1.abs() > reach { return None }
             (0.0, 1.0)
@@ -171,6 +170,8 @@ pub fn door_points(ship: &ShipStructure) -> DoorPoints {
     // whose two mouths are the middle of the joined stretch, or the nearest place to it with room between the walls, and whose
     // steps are a metre into each.
     // The home's join to the green is its own yard's back line, not a shared place's door.
+    let walls = crate::wall_collision::everyones_walls(ship);
+    let wall_near = Near::of(walls.iter().map(|w| [w.a.0, w.a.1, w.b.0, w.b.1]));
     for (zi, z) in ship.zones.iter().enumerate().filter(|(_, z)| z.id != HOME_ZONE_ID) {
         for (zj, cut) in ship.open_span_joins_by(&finder, zi) {
             if zj <= zi || ship.zones[zj].id == HOME_ZONE_ID {
@@ -188,10 +189,18 @@ pub fn door_points(ship: &ShipStructure) -> DoorPoints {
             let eye = Vec3::Y * SPAWN_EYE_HEIGHT_M;
             let across = if axis == CorridorAxis::X { Vec3::Z } else { Vec3::X };
             let (lo, hi) = (m - across * cut.width * 0.5, m + across * cut.width * 0.5 + Vec3::Y * cut.height);
-            let other = &ship.zones[zj];
-            let beside = counted_near(other.origin_vec(), z.origin_vec(), ship.round_m());
-            let walls: Vec<WallSegment> = [(&z.body, z.origin_vec()), (&other.body, beside)].into_iter().flat_map(|(body, at)| wall_segments(body).into_iter().map(move |w| w.moved(at))).collect();
-            let m = room_to_walk(m, across, out, cut.width * 0.5, &walls);
+            // The walls as they are walked against, the open stretches cut out of them; and on the line half way round the ring those
+            // whose numbers start again there too.
+            let (least, most) = (lo.min(hi) - Vec3::splat(STEP_IN_M + 1.0), lo.max(hi) + Vec3::splat(STEP_IN_M + 1.0));
+            let round = ship.round_m().unwrap_or(0.0);
+            let turns: &[f32] = if round > 0.0 { &[0.0, 1.0, -1.0] } else { &[0.0] };
+            let here: Vec<WallSegment> = turns
+                .iter()
+                .map(|t| t * round)
+                .flat_map(|by| wall_near.around([least.x, least.z - by, most.x, most.z - by]).into_iter().map(move |i| (i, by)))
+                .map(|(i, by)| walls[i].moved(Vec3::Z * by))
+                .collect();
+            let m = room_to_walk(m, across, out, cut.width * 0.5, &here);
             doors.push(RouteDoor {
                 from: format!("zone:{}", z.id),
                 to: format!("zone:{}", ship.zones[zj].id),
@@ -249,7 +258,6 @@ pub fn door_points(ship: &ShipStructure) -> DoorPoints {
     }
     floors.sort_by(f32::total_cmp);
     floors.dedup_by(|later, kept| (*later - *kept).abs() < STOREY_EPS);
-    let walls = crate::wall_collision::everyones_walls(ship);
     let storeys = floors
         .into_iter()
         .map(|floor| StoreyWalls {
@@ -317,7 +325,8 @@ mod tests {
     /// WHERE TWO PLACES LIE OPEN TO EACH OTHER THERE IS ROOM TO WALK THROUGH where the way goes: no wall nearer than a body from a step before to
     /// a step past it, all over the ship. The town's side of Main Street is crossed beside the town hall, not along its wall.
     ///
-    /// Seen red 2027-01-01 by the walk in route_tests.rs that only ever heads for the next turn: "your door from the town's stop: still at
+    /// Seen red 2027-01-01, "4 places without room" (two of the town's open sides, one of the South Commons'), and by the walk in
+    /// route_tests.rs that only ever heads for the next turn: "your door from the town's stop: still at
     /// Vec3(108.3001, 0.0, 0.85771203) after 20 m, heading for Some(Vec3(108.0, 0.0, 0.85771513))".
     #[test]
     fn door_points_between_open_places_have_room_to_walk() {
