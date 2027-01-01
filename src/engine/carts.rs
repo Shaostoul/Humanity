@@ -19,6 +19,7 @@ use humanity_ship::ways::carts::{CartAt, Carts, Moving, Rolls, Round};
 use humanity_ship::ways::halls::{self, Halls};
 use humanity_ship::ways::lowest::Lowest;
 
+use crate::engine::cargo_hall::{self, CargoHall, Piece};
 use crate::engine::state::EngineState;
 use crate::engine::ways_look::{self, SEEN_FROM_M};
 use crate::renderer::light::RoomLight;
@@ -46,6 +47,8 @@ pub(crate) struct CartsAboard {
     /// What each thing is drawn with, for the files it was made from.
     drawn: BTreeMap<String, Vec<(usize, usize)>>,
     drawn_of: Option<(Arc<Moving>, Arc<Halls>)>,
+    /// The cargo hall, where one of them stands between two rounds.
+    hall: CargoHall,
 }
 
 /// One of them, as this screen has it.
@@ -165,9 +168,10 @@ impl CartsAboard {
         let carts = &moving.carts;
         let same = humanity_core::reuse::enabled() && self.of.as_ref().is_some_and(|(m, l)| Arc::ptr_eq(m, moving) && Arc::ptr_eq(l, low));
         let want = Round::near(carts, low, eye, REACH_M);
+        let dock = Some(moving.cargo.dock_at(low));
         self.near.retain_mut(|n| {
             if !same {
-                match Round::of(carts, low, n.round.which, None) {
+                match Round::of(carts, low, n.round.which, dock) {
                     Some(round) => n.round = round,
                     None => return false,
                 }
@@ -179,7 +183,7 @@ impl CartsAboard {
         }
         for which in want {
             if self.near.iter().all(|n| n.round.which != which) {
-                self.near.extend(Round::of(carts, low, which, None).map(|r| Near::new(carts, r, now)));
+                self.near.extend(Round::of(carts, low, which, dock).map(|r| Near::new(carts, r, now)));
             }
         }
         for n in &mut self.near {
@@ -238,6 +242,7 @@ pub(crate) fn walls(state: &EngineState, p: Vec3) -> Vec<WallSegment> {
     for (_, _, (lo, hi), _) in moving.carts.shelves_near(low, p, f64::from(WALLS_M)) {
         out.extend(halls::solid(lo, hi, false));
     }
+    out.extend(cargo_hall::walls(&moving.cargo, low, p));
     out
 }
 
@@ -282,21 +287,32 @@ pub(crate) fn push(state: &mut EngineState, out: &mut Vec<RenderObject>) {
         for (_, slot) in std::mem::take(&mut carts.drawn).into_values().flatten() {
             ways.give_back(&mut gpu.renderer, slot);
         }
+        carts.hall.let_go(ways, &mut gpu.renderer);
         for thing in &moving.things.things {
             carts.drawn.insert(thing.id.clone(), ways.make(&mut gpu.renderer, thing.shapes(&halls), &halls).meshes);
         }
-        carts.drawn_of = Some((moving.clone(), halls));
+        carts.drawn_of = Some((moving.clone(), halls.clone()));
     }
-    let mut one = |id: &str, position: Vec3, yaw: f32| {
-        for &(of, mesh) in carts.drawn.get(id).into_iter().flatten() {
+    let now = state.trams.now_s();
+    let hall = carts.hall.pieces(ways, &mut gpu.renderer, (&moving, &halls, &low), now, eye);
+    let docked = carts.hall.round(&moving, &low).map(|r| r.which);
+    let drawn = &carts.drawn;
+    let mut draw = |meshes: &[(usize, usize)], position: Vec3, yaw: f32| {
+        for &(of, mesh) in meshes {
             let Some(material) = ways.material(of) else { continue };
             out.push(RenderObject { fade: 0.0, position, rotation: Quat::from_rotation_y(yaw), scale: Vec3::ONE, mesh, material });
         }
     };
+    for piece in &hall {
+        match piece {
+            Piece::Thing(id, at) => draw(drawn.get(*id).map_or(&[], Vec::as_slice), *at, 0.0),
+            Piece::Own(meshes, at) => draw(meshes, *at, 0.0),
+        }
+    }
+    let mut one = |id: &str, position: Vec3, yaw: f32| draw(drawn.get(id).map_or(&[], Vec::as_slice), position, yaw);
     let c = &moving.carts;
     // A place on the cart, counted through all its trolleys.
     let holds: Vec<(usize, Vec3)> = c.train.iter().enumerate().flat_map(|(k, r)| r.holds.iter().map(move |h| (k, Vec3::from(*h)))).collect();
-    let on_one = c.train.iter().map(|r| r.holds.len()).find(|n| *n > 0).unwrap_or(1);
     let shelf = |row: usize, lo: Vec3, hi: Vec3| Part { at: Vec3::new((lo.x + hi.x) * 0.5, lo.y, (lo.z + hi.z) * 0.5), yaw: if row % 2 == 1 { std::f32::consts::PI } else { 0.0 }, was: Default::default() };
     let shelves: Vec<(usize, i64, Part)> = c.shelves_near(&low, eye, f64::from(SHELVES_M)).into_iter().map(|(row, n, (lo, hi), _)| (row, low.floor.nearest(n), shelf(row, lo, hi))).collect();
     for (_, _, s) in &shelves {
@@ -311,10 +327,13 @@ pub(crate) fn push(state: &mut EngineState, out: &mut Vec<RenderObject>) {
                 }
             }
         }
-        for seen in n.round.crates(n.now_s, on_one) {
+        // (A cart that waited for somebody stands at the dock later, and its crates with it.)
+        let mut handed = if docked == Some(n.round.which) { moving.cargo.handed(c, &n.round, now) } else { Vec::new() };
+        handed.iter_mut().for_each(|h| h.at_s -= n.late_s);
+        for seen in n.round.crates(n.now_s, &handed) {
             let stop = &n.round.stops[seen.stop];
             let home = shelves.iter().find(|s| (s.0, s.1) == (stop.row, stop.plate)).map(|s| &s.2);
-            let (k, hold) = holds[seen.hold % holds.len()];
+            let Some(&(k, hold)) = holds.get(seen.hold) else { continue };
             let cart = (n.parts[k].out(hold), n.parts[k].yaw);
             // Across from its place on the cart, whichever way round the shelf stands to it.
             let across = home.map(|s| {

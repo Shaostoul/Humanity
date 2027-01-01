@@ -12,6 +12,7 @@ use std::path::Path;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
+use super::cargo::Cargo;
 use super::halls::Halls;
 use super::lowest::{Lowest, Under};
 use super::things::Things;
@@ -91,22 +92,25 @@ pub struct Carts {
     pub crates_a_week: u32,
 }
 
-/// What moves and stands on the lowest floor: its shapes and the carts.
+/// What moves and stands on the lowest floor: its shapes, the carts and the cargo hall.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Moving {
     pub things: Things,
     pub carts: Carts,
+    pub cargo: Cargo,
 }
 
 impl Moving {
-    /// Both files, and that each names only what the other and the halls have.
+    /// The three files, and that each names only what the others and the halls have.
     pub fn load(data_dir: &Path, halls: &Halls) -> Result<Moving, String> {
         let (things, carts) = (Things::load(data_dir)?, Carts::load(data_dir)?);
         things.check(halls)?;
-        for id in carts.train.iter().map(|r| r.is.as_str()).chain(["shelf", "crate"]) {
+        let with = carts.train.iter().flat_map(|r| r.with.iter().map(|w| w.0.as_str()));
+        for id in carts.train.iter().map(|r| r.is.as_str()).chain(with).chain(["shelf", "crate"]) {
             things.of(id).ok_or_else(|| format!("data/{} has no '{id}', which the carts need", super::things::THINGS_FILE))?;
         }
-        Ok(Moving { things, carts })
+        let cargo = Cargo::load(data_dir, halls, &things)?;
+        Ok(Moving { things, carts, cargo })
     }
 }
 
@@ -136,6 +140,11 @@ impl Carts {
             return Err("every size must be over 0, a round a minute to a day, at most 20 crates a week, and `after` at least 1".into());
         }
         Ok(())
+    }
+
+    /// How many crates have a place on one trolley.
+    pub fn on_one(&self) -> usize {
+        self.train.iter().map(|r| r.holds.len()).find(|n| *n > 0).unwrap_or(1)
     }
 
     /// A home gets a crate once in so many rounds.
@@ -213,6 +222,14 @@ pub struct Seen {
     pub on_shelf: usize,
 }
 
+/// When a crate on a cart changes hands at a cargo hall's dock: its place on the cart, whether it is for a home, and the moment.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Handed {
+    pub hold: usize,
+    pub comes: bool,
+    pub at_s: f64,
+}
+
 /// One round, as a cart drives it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Round {
@@ -225,6 +242,11 @@ pub struct Round {
     every_s: f64,
     /// A crate comes to each home once in so many rounds.
     turns: i64,
+    /// How many trolleys have room for crates, and how many places each.
+    trolleys: usize,
+    holds: usize,
+    /// Crates besides those: the round they go on, their stop, and whether they come to that home. For your own, which nobody else sees.
+    pub own: Vec<(i64, usize, bool)>,
 }
 
 /// A cart at a moment.
@@ -353,7 +375,7 @@ impl Round {
             }
         }
         stops.sort_by(|a, b| a.at_m.total_cmp(&b.at_m));
-        let mut round = Round { which, points: way.0, long_m, stops, y: low.y, running: carts.running.clone(), every_s: carts.every_s, turns: carts.turns() };
+        let mut round = Round { which, points: way.0, long_m, stops, y: low.y, running: carts.running.clone(), every_s: carts.every_s, turns: carts.turns(), trolleys: carts.train.iter().filter(|r| !r.holds.is_empty()).count(), holds: carts.on_one(), own: Vec::new() };
         let mut t = 0.0;
         let comes: Vec<f64> = round.legs().filter(|l| l.2.is_some()).map(|(a, b, _)| {
             let comes = t + round.running.hop_s(b - a);
@@ -411,33 +433,74 @@ impl Round {
         if (comes..comes + self.running.stand_s).contains(&t) { 0.0 } else { (comes - t).rem_euclid(self.every_s) }
     }
 
-    /// THE CRATES between the ship's stores and its homes, as anybody sees them: those on the cart and those on the shelves of its stops. Each
-    /// home gets one every `turns` rounds and sends it back half that time later. It stands on the shelf for two hours after it came
-    /// and before it goes, and inside the house between. Counted from the clock alone, so everybody sees the same ones; nobody sees whose
-    /// they are but by the shelf they stand on.
-    pub fn crates(&self, now_s: f64, holds: usize) -> Vec<Seen> {
-        let holds = holds.max(1);
-        let (round, t) = (now_s.div_euclid(self.every_s) as i64, now_s.rem_euclid(self.every_s));
-        let stays = (SHELF_S / self.every_s).ceil() as i64;
-        let goes = self.turns / 2;
-        let mut out: Vec<Seen> = Vec::new();
+    /// What the cart carries on its round number `n`: the stop, whether the crate comes to that home or goes from it, and its place on the
+    /// cart. What comes stands on the upper boards and what goes on the lower ones, on the cart as on the shelf.
+    fn carries(&self, n: i64) -> Vec<(usize, bool, usize)> {
+        let half = (self.holds / 2).max(1);
+        let mut out: Vec<(usize, bool, usize)> = Vec::new();
         for (k, s) in self.stops.iter().enumerate() {
-            let phase = (round + own_phase(s.row, s.plate, self.turns)).rem_euclid(self.turns);
-            // Slid across while the cart stands there.
-            let slid = (((t - s.comes_s - HAND_S.0) / HAND_S.1).clamp(0.0, 1.0)) as f32;
-            let slid = slid * slid * (3.0 - 2.0 * slid);
-            let over = match phase {
-                0 => slid,
-                p if p == goes => 1.0 - slid,
-                p if p <= stays || (goes - stays..goes).contains(&p) => 1.0,
-                _ => continue,
-            };
-            let on_shelf = own_phase(s.row, s.plate, 7919) as usize % holds;
-            // Another in its place on the first trolley: then this one is on the next.
-            let before = out.iter().filter(|o| o.over < 1.0 && o.on_shelf == on_shelf).count();
-            out.push(Seen { stop: k, over, hold: on_shelf + before * holds, on_shelf });
+            for comes in [true, false] {
+                let p = self.phase(n, s);
+                if p != (if comes { 0 } else { self.turns / 2 }) && !self.own.contains(&(n, k, comes)) {
+                    continue;
+                }
+                let first = own_phase(s.row, s.plate, 7919) as usize % half;
+                // Another in its place on the first trolley: then the next one that is free there, and then on the next trolley.
+                let places = (0..self.trolleys).flat_map(|t| (0..half).map(move |i| t * self.holds + (first + i) % half + if comes { half } else { 0 }));
+                out.extend(places.into_iter().find(|h| out.iter().all(|o| o.2 != *h)).map(|h| (k, comes, h)));
+            }
         }
         out
+    }
+
+    fn phase(&self, n: i64, s: &Stop) -> i64 {
+        (n + own_phase(s.row, s.plate, self.turns)).rem_euclid(self.turns)
+    }
+
+    /// THE CRATES between the ship's stores and its homes, as anybody sees them: those on the cart and those on the shelves of its stops. Each
+    /// home gets one every `turns` rounds and sends one back half that time later. It stands on the shelf for two hours after it came
+    /// and before it goes, and inside the house between. Counted from the clock alone, so everybody sees the same ones; nobody sees whose
+    /// they are but by the shelf they stand on. `handed` says when the crates change hands at the cargo hall's dock, if it stands there
+    /// between two rounds.
+    pub fn crates(&self, now_s: f64, handed: &[Handed]) -> Vec<Seen> {
+        let (n, t) = (now_s.div_euclid(self.every_s) as i64, now_s.rem_euclid(self.every_s));
+        let when = |hold: usize, comes: bool| handed.iter().find(|h| (h.hold, h.comes) == (hold, comes)).map(|h| h.at_s);
+        let on_shelf = |hold: usize| hold % self.holds;
+        let mut out = Vec::new();
+        for (stop, comes, hold) in self.carries(n) {
+            // Slid across while the cart stands there.
+            let slid = (((t - self.stops[stop].comes_s - HAND_S.0) / HAND_S.1).clamp(0.0, 1.0)) as f32;
+            let slid = slid * slid * (3.0 - 2.0 * slid);
+            if comes || when(hold, false).is_none_or(|at| now_s < at) {
+                out.push(Seen { stop, over: if comes { slid } else { 1.0 - slid }, hold, on_shelf: on_shelf(hold) });
+            }
+        }
+        // What goes along on the next round, as soon as it stands on the cart.
+        let next = self.carries(n + 1).into_iter().filter(|(_, comes, hold)| *comes && when(*hold, true).is_some_and(|at| now_s >= at));
+        out.extend(next.map(|(stop, _, hold)| Seen { stop, over: 0.0, hold, on_shelf: on_shelf(hold) }));
+        // What waits on the shelves: what came on a round before this, and what goes on one after it.
+        let stays = (SHELF_S / self.every_s).ceil() as i64;
+        for (stop, s) in self.stops.iter().enumerate() {
+            let p = self.phase(n, s);
+            let waits = if (1..=stays).contains(&p) {
+                Some((n - p, true))
+            } else if (1..=stays).contains(&(self.turns / 2 - p)) {
+                Some((n + self.turns / 2 - p, false))
+            } else {
+                None
+            };
+            let Some((n, comes)) = waits else { continue };
+            let held = self.carries(n).into_iter().find(|c| (c.0, c.1) == (stop, comes)).map(|c| c.2);
+            out.extend(held.map(|hold| Seen { stop, over: 1.0, hold, on_shelf: on_shelf(hold) }));
+        }
+        out
+    }
+
+    /// What changes hands at the dock after round `n`: the places on the cart whose crates it gives there; those it takes along on the next;
+    /// and from when until when it stands there.
+    pub fn at_dock(&self, n: i64) -> (Vec<usize>, Vec<usize>, (f64, f64)) {
+        let of = |n: i64, comes: bool| self.carries(n).into_iter().filter(|c| c.1 == comes).map(|c| c.2).collect();
+        (of(n, false), of(n + 1, true), (n as f64 * self.every_s + self.busy_s(), (n + 1) as f64 * self.every_s))
     }
 
     /// Where a wheel `along_m` metres along the round is, ship metres, and which way it points there, radians about y from +z toward

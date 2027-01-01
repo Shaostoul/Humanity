@@ -22,7 +22,8 @@
 //                 with room for crates in front of it, and slides a crate across
 //   waits         somebody in its way: it stops so far before them, metres; how hard it brakes; and how many times faster it
 //                 goes on afterwards until it is on time again
-//   crates_a_week how many crates a home sends in a week, and how many come: the fleet study's figure
+//   crates_a_week how many crates a home sends in a week, and how many come: one a day, as many as the crane of one cargo hall
+//                 lifts for its 868 homes. (The fleet study counts on one a week at the least.)
 #![enable(implicit_some)]
 (
     every_s: 1800.0,
@@ -39,5 +40,5 @@
     shelf: (long_m: 1.5, deep_m: 0.65, high_m: 1.75, from_corner_m: 0.5, holds: [(0.0, 0.35, -0.44), (0.0, 0.35, 0.0), (0.0, 0.35, 0.44), (0.0, 0.96, -0.44), (0.0, 0.96, 0.0), (0.0, 0.96, 0.44)]),
     beside_m: 0.25,
     waits: (before_m: 0.7, brake_m_s2: 2.5, after: 1.25),
-    crates_a_week: 1,
+    crates_a_week: 7,
 )

@@ -57,7 +57,9 @@ fn carts_keep_clear_all_the_way_round() {
     assert!(!feet.is_empty(), "the ship has tram stops");
     // Home 1's round, its neighbour over the lane, and one at each end of the ring.
     let last = low.strips.len() / 2 - 1;
-    let at = Some((130.0, 200.0));
+    let cargo = crate::ways::cargo::Cargo::load(&data_dir(), &halls, &crate::ways::things::Things::load(&data_dir()).expect("things.ron")).expect("cargo.ron");
+    let (at, corner) = (Some(cargo.dock_at(&low)), cargo.corner(&low));
+    let hall: Vec<(Vec3, Vec3)> = cargo.stores.iter().flat_map(|s| s.solids()).chain(cargo.stops.iter().map(|(a, b)| (Vec3::from(*a), Vec3::from(*b)))).map(|(a, b)| (corner + a, corner + b)).collect();
     for (which, dock) in [((8usize, 0i64), None), ((8, 0), at), ((8, 1), at), ((0, 0), None), ((last, 3), None)] {
         let r = Round::of(&carts, &low, which, dock).expect("a round");
         let steps = (r.long_m / 0.25) as i32;
@@ -68,7 +70,7 @@ fn carts_keep_clear_all_the_way_round() {
                 let (p, yaw) = r.place(s - f64::from(back));
                 let (on, across) = (Vec3::new(yaw.sin(), 0.0, yaw.cos()), Vec3::new(yaw.cos(), 0.0, -yaw.sin()));
                 let corners = [(1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)].map(|(a, b)| p + on * (a * long * 0.5) + across * (b * wide * 0.5));
-                let boxes = feet.iter().copied().chain(carts.shelves_near(&low, p, 12.0).into_iter().map(|q| q.2)).chain(low.pods_near(p, 60.0).into_iter().flat_map(|(row, _, c)| {
+                let boxes = feet.iter().copied().chain(hall.iter().copied()).chain(carts.shelves_near(&low, p, 12.0).into_iter().map(|q| q.2)).chain(low.pods_near(p, 60.0).into_iter().flat_map(|(row, _, c)| {
                     let turned = row % 2 == 1;
                     let (along, round) = low.cell_m();
                     [low.pod.room, low.pod.refuge].map(|b| if turned { low.pod.turned((along as f32, round as f32), b) } else { b }).map(|(a, b)| (c + a, c + b))
@@ -156,7 +158,8 @@ fn carts_run_by_the_clock() {
 #[test]
 fn carts_never_meet_one_another() {
     let (low, carts) = shipped();
-    let dock = Some((130.0, 200.0));
+    let halls = Halls::load(&data_dir()).expect("halls.ron");
+    let dock = Some(Moving::load(&data_dir(), &halls).unwrap_or_else(|e| panic!("{e}")).cargo.dock_at(&low));
     let all: Vec<Round> = [(8usize, 0i64), (8, 1), (8, -1), (7, 0), (9, 0)].into_iter().filter_map(|w| Round::of(&carts, &low, w, dock)).collect();
     assert_eq!(all.len(), 5);
     for t in 0..(carts.every_s as i32) {

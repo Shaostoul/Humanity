@@ -93,13 +93,25 @@ impl Block {
 }
 
 impl Thing {
+    /// Every block of it, as the box it fills.
+    pub fn bounds(&self) -> Vec<(Vec3, Vec3)> {
+        self.blocks.iter().flat_map(Block::boxes).collect()
+    }
+
     /// Its meshes, by what they are made of.
     pub fn shapes(&self, halls: &Halls) -> Shapes {
         let mut out = Shapes::new();
+        self.stand(halls, Vec3::ZERO, &mut out);
+        out
+    }
+
+    /// It standing at `at`, put among what `out` has.
+    pub fn stand(&self, halls: &Halls, at: Vec3, out: &mut Shapes) {
         for b in &self.blocks {
             let (slot, colour) = halls.goes_in(&b.of);
             let (v, ix) = out.entry(slot).or_default();
             for (lo, hi) in b.boxes() {
+                let (lo, hi) = (lo + at, hi + at);
                 match b.form {
                     Form::Box => block(v, ix, colour, lo, hi),
                     Form::RoundX => round(v, ix, colour, lo, hi, 0),
@@ -108,8 +120,14 @@ impl Thing {
                 }
             }
         }
-        out
     }
+}
+
+/// A box made of `of`, put among what `out` has.
+pub fn a_box(halls: &Halls, of: &str, lo: Vec3, hi: Vec3, out: &mut Shapes) {
+    let (slot, colour) = halls.goes_in(of);
+    let (v, ix) = out.entry(slot).or_default();
+    block(v, ix, colour, lo, hi);
 }
 
 /// A flat face, its corners counter-clockwise from before it.
