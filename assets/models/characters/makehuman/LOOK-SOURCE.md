@@ -415,7 +415,7 @@ Art sizes: 24 at 2048, 6 at 1024, 16 at 512. No colour map reaches 4096, so no 4
 `node scripts/gen-makehuman-look.js --check` compares the files with these when the sources are not
 on the machine.
 
-- `assets/models/characters/makehuman/makehuman_details.bin` `46c2c69b13558f0ecf6cb0b614ae065c5a6be339653e1703cc62f355ffa85073`
+- `assets/models/characters/makehuman/makehuman_details.bin` `cd27a2c07cc1e34ad96e649d1d4ad46997f07199f47b2eeb1d5aaca002e1d363`
 - `data/characters/details.ron` `5d48528582584dc64cc3da06d6f01c25d5d3f5d886fbe8c518710e6273bf688b`
 - `assets/models/characters/makehuman/garments/fedora01/fedora01.bin` `d2ecb554e91c76af6b6d8079a3a826c54843c535082c686f4998707cf5c409d8`
 - `assets/models/characters/makehuman/garments/fedora01/fedora_diffuse.png` `5bd5e7dbf74f630327f8b3d45cd3e475e85088a8f9cf7f9719872a9fc0b0ae7f`

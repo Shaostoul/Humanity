@@ -64,8 +64,8 @@ and affiliates) and they are under the Apache License 2.0 (MHR-LICENSE.txt).
 Every point then goes where the figure "mhr" puts it: one movement a point, HumanityOS's own lists, made by
 fitting MakeHuman's points to a better figure's surface (`scripts/body/README.md`, with that figure's source and licence).
 
-- `scripts/body/moves/mhr-female.bin` `b57f92bc981793c5a7d0614b728510d7315197f8af648d83836e3c89d3d212eb`
-- `scripts/body/moves/mhr-male.bin` `8dfccbf85e9d7e6c5f8b8d048bf18a20de13ca7dd625203a6c8d149add9a42f7`
+- `scripts/body/moves/mhr-female.bin` `0ce73f2815653b2a6d46a73223f2151cb537b72ebf6de8659435ab4ec0590b46`
+- `scripts/body/moves/mhr-male.bin` `8a0170a7055315a7c25fd3852fad4327e7c5b0c4dd14b9d009b02c90e1744549`
 
 Hands, feet, wrists, ankles and arms then take a little of these shapes of MakeHuman's (CC0 as well), as much as
 `scripts/body/limbs.json` says, so they have the sizes measured people have:
@@ -95,10 +95,10 @@ Hands, feet, wrists, ankles and arms then take a little of these shapes of MakeH
 `node scripts/gen-makehuman-body.js --check` compares the files with these when the sources are
 not on the machine.
 
-- `makehuman_female.gltf` `6360afdfbbb10db82a0ad8441b0ac974b2fccfb2e27b8c1c110f857ece0bb7cc`
-- `makehuman_female.bin` `2f5e8517547537b24cf2d81d431d01bfa21fab52aa7085ce29c04e29c68d47de`
-- `makehuman_female.base.bin` `61e3827cf14075cee8214ef70fd017fd34f472b842af82362fd4a03c9490e017`
-- `makehuman_male.gltf` `f500b1125e90fdfe63cea83a2d108088517068e850074b84c19d395e59039ec6`
-- `makehuman_male.bin` `0ce1fa179a9e43cf1c16a04e25ac7e1c31e95c4f35d3454347b4b5a5af007c44`
-- `makehuman_male.base.bin` `00dbf0c0f668c10db0f28afb7ab2511b5aad3bd227911b70e6b812fccfe1d535`
+- `makehuman_female.gltf` `b0026a8a0783374a1f19f5c554b1c16efe9f4d40c3522806e57f0caf240fa15b`
+- `makehuman_female.bin` `8997283882973872e40b3a5707aa007158f49a812798ba361cee6f66fcfa8a0e`
+- `makehuman_female.base.bin` `2a480052485c1c2e3ffa9ca315fb3b6d2f74231dfcc658688688a76930a1b304`
+- `makehuman_male.gltf` `5a3921dceff2b3517e90168ad26a3779aeeb687b8750e771958d4082a2e7663f`
+- `makehuman_male.bin` `bb5d2a5703638905ec7d32b53bf2905407a230a2be3323a00f317416bff62537`
+- `makehuman_male.base.bin` `dff49d1ef663245c2ae845f76b45f2f3e581381b9c3c4a0b5a208217a5c645cd`
 - `makehuman_base.bin` `e54ed678e7d4cc27132aeafe18b9837d05a2820c0f166dca3bb32bf4dd9bd887`

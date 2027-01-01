@@ -18,6 +18,6 @@ its source, peak signal-to-noise ratio in dB (about 40 and over is hard to tell 
 
 `node scripts/gen-suit.js --check` compares the files with these when the sources are not on the machine.
 
-- `assets/models/characters/suit/skinsuit.bin` `e31b78c2465b01b63a16625a9c247837251d424147eea79f6c32d354e5657f02`
+- `assets/models/characters/suit/skinsuit.bin` `84a2cf5fc1b4ce02c88a94e1c303cf2221538b1d8e4ea62536043f46f4a8ed2a`
 - `assets/models/characters/suit/skinsuit.dds` `465f57da13fe798a3d0b25020ccf6bd5178917f32ed5eada1f8e66a686ba025e`
 - `data/characters/suit.ron` `67614ac4f78087bddbae706be33d8e49a6fd53721996e794c06a0c33a885d76d`

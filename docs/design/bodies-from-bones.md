@@ -82,6 +82,13 @@ at the same height, her feet were 11 % too short, her ankles 15 % and both wrist
 within 6 %. Girths of flesh stay below the survey's, because our people are slim and soldiers tensed their arms for the tape. Only the
 figure people have takes them; the two others of Edit look are their makers' own. `node scripts/body/measure.js` reads it again.
 
+**Bones and muscles under the skin** (2027-01-01; seen in drawings of the clay form, not in the game yet). MHR's figure comes from a few numbers:
+right as a whole, and smooth as a tube wherever a bone or a muscle should show. Blender's was sculpted by hand and has them. What is narrower than
+5 cm across there and missing on ours goes onto ours, 2 to 3 mm of it in most places and never more than 5: shoulder blades, the furrow of the
+spine, ribs, belly, navel, kneecaps, shins, calves, the neck's tendons (`scripts/body/relief.js`). Chest, lap and seat are left out. Our own points
+carry it, so clothes, sliders and bones go on fitting. NOT there yet: collarbones, which are 12 to 15 mm wide, too narrow for points 18 mm
+apart, and faint on the sculpted figure too. They want a fine relief on the finer skin ("A finer body" below).
+
 **To swap the body:**
 1. A new source: a reader for it in `scripts/body/sources.js` and a row in `fit.js`; then `node scripts/body/fit.js <name>`. Its licence
    first: a dated finding (`docs/reference/findings/`), for a slider's far end as much as for the body itself, and its words in `SHAPE`
