@@ -773,8 +773,8 @@ fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, mat
                 }
             }
         });
-        // What leads the rings: nothing (the bow open) or a locomotive (master plan 3.19.3). A locomotive chosen here starts at 800 m across, parked aboard; its file's line takes any
-        // other size.
+        // What leads the rings: nothing (the bow open) or a locomotive (master plan 3.19.3), which starts at 800 m across,
+        // parked aboard; its file's line takes any other size.
         ui.horizontal(|ui| {
             ui.label(t("ship_gen.lineup.head"));
             let is_loco = matches!(edit.order.head, Head::Locomotive { .. });

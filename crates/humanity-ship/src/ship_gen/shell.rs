@@ -2644,7 +2644,7 @@ mod tests {
         let (plan, shell) = members_of("steel_ship", Cutaway::Whole);
         let mut thinnest: f64 = 1.0;
         // A share of a surface, 0 to 1, is right to the last bits of an f64: a surface of three roots
-        // (the spine) is cut in thirds, which no f64 holds exactly.
+        // is cut in thirds, which no f64 holds exactly.
         const HAIR: f64 = 1e-12;
         for root in 0..shell.roots.len() as u32 {
             let role = plan.parts[shell.surfaces[shell.roots[root as usize].0 as usize].part].role;
