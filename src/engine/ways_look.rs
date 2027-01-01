@@ -39,6 +39,8 @@ const ALONG: i64 = 6;
 /// Lamps this near give light of their own, and fade in over the last of it, metres.
 const LAMPS_M: f32 = 26.0;
 const LAMPS_FADE_M: f32 = 8.0;
+/// A thing painted in plain colours: its picture is a row of them and its corners say which (pbr/90-fragment-main.wgsl).
+const MATERIAL_TYPE_PAINTED: f32 = 33.0;
 /// How far under the middle of a lamp its light begins: just under its glass, metres.
 const UNDER_LAMP_M: f32 = 0.03;
 /// Over how many metres outside a closed room's door the lamps of the hall take over from its even light.
@@ -261,7 +263,7 @@ impl WaysLook {
                 Made::Paint(..) if first_paint != Some(n) => self.materials[first_paint.unwrap_or(0)],
                 Made::Paint(..) => {
                     let (w, h, rgba) = halls.picture();
-                    r.add_textured_material([1.0; 4], 0.0, 0.5, crate::renderer::materials::MATERIAL_TYPE_PAINTED, 0.0, &rgba, w, h)
+                    r.add_textured_material([1.0; 4], 0.0, 0.5, MATERIAL_TYPE_PAINTED, 0.0, &rgba, w, h)
                 }
                 Made::Glow(red, green, blue, times) => {
                     let c = [*red, *green, *blue].map(srgb_to_linear);

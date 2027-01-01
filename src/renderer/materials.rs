@@ -80,8 +80,6 @@ pub const MATERIAL_TYPE_CHARACTER: f32 = 25.0;
 /// mean luminance (the hair colour is laid over the strands' light and dark by it).
 /// Under Temporal anti-aliasing the core pass draws the fringe by hashed alpha (renderer/hashed_alpha.rs).
 pub const MATERIAL_TYPE_HAIR: f32 = 26.0;
-/// A thing painted in plain colours: its picture is a row of them and its corners say which (engine/ways_look.rs).
-pub const MATERIAL_TYPE_PAINTED: f32 = 33.0;
 pub const MATERIAL_TYPE_SNOW: f32 = 32.0; // the surface of deep snow (engine/snow.rs)
 
 /// The alpha the opaque hair pass keeps at or over (Scheuermann's core; the fringe pass blends the
