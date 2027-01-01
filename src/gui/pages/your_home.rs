@@ -3,7 +3,7 @@
 //!
 //! WHY. The operator, 2026-11-24: "We also need to think of how players could do some gameplay
 //! stuff in a non-3D game wise. Like tending to crops, equipment, or something else." His answer
-//! to the plan's first question, 2026-11-28: "Sure.": the page is "Your home", under Play, because
+//! to the plan's first question, 2026-11-28: "Sure.": the page is "Home" ("Your home" until 2026-12-30), under Game, because
 //! it is the game (two-realities.md: the app's pages are real life, the game is reached through
 //! Play). Today a home's parts are spread over Inventory (Garden, Mining), the Homes page (Animals,
 //! the loops), the walk-up cards and the HUD; this is the one place they all show.

@@ -359,7 +359,7 @@
         body.appendChild(el('h3', 'fleet-headline', T('where_you_live.no_home_here')));
         if (shown.held_for_you) body.appendChild(el('p', '', T('home_map.held_for_you', { held: addressOf(shown.held_for_you) })));
         else if (!shown.open) body.appendChild(el('p', '', T('where_you_live.refused_not_open')));
-        // Said before one is picked, as on the Your home page's map.
+        // Said before one is picked, as on the Home page's map.
         if (shown.may_reset && (shown.open || shown.held_for_you)) body.appendChild(el('p', '', T('home_map.may_reset')));
         if (shown.starts.length) {
           shown.starts.forEach(function (s) { body.appendChild(startRow(s)); });

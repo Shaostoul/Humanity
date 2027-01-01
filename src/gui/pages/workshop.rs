@@ -15,7 +15,7 @@
 //! room for all three picks the bench from a list over the recipes; one with no room for two shows one at a
 //! time (widgets/one_pane.rs).
 //!
-//! WHAT A MACHINE KEEPS IN STOCK is set on Your home, with the rest of the home's loops; a button leads there.
+//! WHAT A MACHINE KEEPS IN STOCK is set on the Home page, with the rest of the home's loops; a button leads there.
 //!
 //! COST: one pass over the recipes to count each bench's, and the recipes' list draws only the rows in view. The
 //! machines' file is read again only when saved.

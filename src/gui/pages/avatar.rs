@@ -30,7 +30,7 @@
 //!
 //! OPENING AT A SECTION. What opened one of the folded pages opens Avatar at its section instead
 //! (`GuiState::go_avatar_at`): I at Status, the HUD's quest line and the Mission page's Get oriented
-//! at Quests. (A stored chest and an asteroid on the map open Your home at its Your things since
+//! at Quests. (A stored chest and an asteroid on the map open the Home page at its Your things since
 //! 2026-12-20: `GuiState::go_your_home_at`.) With the columns one at a time, that section's column
 //! is the one shown; side by side, its column scrolls to it.
 //!

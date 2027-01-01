@@ -17,13 +17,13 @@
     {
       "id": "enter",
       "kind": "do",
-      "text": "Open Avatar (under Play in the menu), choose the character whose home you want to show, and press Enter the world.",
+      "text": "Press Game in the menu to open Avatar, choose the character whose home you want to show, and press Enter the world.",
       "cites": ["avatar", "card"]
     },
     {
       "id": "open_home",
       "kind": "do",
-      "text": "Open Your home (under Play in the menu) and find Show your home, under the map.",
+      "text": "Open Home (one of the Game pages in the menu) and find Show your home, under the map.",
       "cites": ["menu", "card"]
     },
     {
@@ -51,7 +51,7 @@
     {
       "id": "put",
       "kind": "do",
-      "text": "Stand where your home looks its best, open Your home again, and press Put it in #showcase.",
+      "text": "Stand where your home looks its best, open Home again, and press Put it in #showcase.",
       "why": ["What you see from there becomes the picture on the card. The screens in the home go dark for it, so none of your pages is in the picture."],
       "cites": ["card", "walk"]
     },
@@ -89,9 +89,9 @@
     },
     {
       "id": "cannot_press",
-      "sign": "The buttons under Show your home cannot be pressed, and the card says Press Play first.",
+      "sign": "The buttons under Show your home cannot be pressed, and the card says Go into the world first.",
       "why": "You walk through a copy inside the game's world, and you are not in it yet.",
-      "fix": "Open Avatar and press Enter the world. Then open Your home again.",
+      "fix": "Open Avatar and press Enter the world. Then open Home again.",
       "cites": ["card", "avatar"]
     },
     {
@@ -122,7 +122,7 @@
     {
       "key": "card",
       "in_project": "src/gui/home_look.rs",
-      "title": "The card Show your home on the Your home page",
+      "title": "The card Show your home on the Home page",
       "dated": "undated",
       "read": "2026-12-26",
       "quote": "Walk through a copy of your home the way a visitor would see it: the house, the machines and what grows.",
@@ -164,10 +164,10 @@
     {
       "key": "menu",
       "in_project": "data/gui/navigation.json",
-      "title": "The menu: Play's pages",
+      "title": "The menu: Game's pages",
       "dated": "undated",
       "read": "2026-12-26",
-      "note": "Your home is an item of Play (page id your_home); the map and Show your home come first on it (data/gui/your_home.ron)."
+      "note": "Home is one of Game's pages (page id your_home); the map and Show your home come first on it (data/gui/your_home.ron)."
     },
     {
       "key": "room",
@@ -194,7 +194,7 @@
       "note": "home_copy_allowed: no copy of a home is posted or sent while it is on, with or without the PIN."
     }
   ],
-  "review": { "status": "sourced", "hash": "a9ea4dc23d9d107982ba7602642555c5d0c7f35ac9e365f273b101a33a17b8e5", "checked": "2026-12-26", "by": "written from the code (AI)", "person": null },
+  "review": { "status": "sourced", "hash": "0722d078cf2474385bd8fbde251af986a93634f97e55935a86e911097a81c01a", "checked": "2026-12-31", "by": "written from the code (AI)", "person": null },
   "written_by": "ai",
   "updated": "2026-12-26"
 }

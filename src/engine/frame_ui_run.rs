@@ -17,7 +17,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     }
 
     humanity_core::frame_costs::span("cpu.span.ui_run");
-    // The Garden data, built only on a frame that draws the Your home page, whose Your things holds
+    // The Garden data, built only on a frame that draws the Home page, whose Your things holds
     // the Garden section (engine/garden_mirror.rs); an in-world screen showing it asked already.
     if state.gui_state.shell.active_page == GuiPage::YourHome {
         crate::engine::garden_mirror::build_for_this_frame(state);

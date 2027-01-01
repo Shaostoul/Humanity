@@ -593,10 +593,13 @@ Single hairs (Off, Some, Full; Full as it ships).
 - 2026-12-29, for the Claude Duet: three unclear Spanish lines a second reader found, none dangerous: treating burns, the sign of infection drops "more than" the normal clear fluid ([issue 229](https://github.com/Shaostoul/Humanity/issues/229)); identifying wild plants, "lo que cuesta creer" ([issue 231](https://github.com/Shaostoul/Humanity/issues/231)); the update line about files left out ([issue 228](https://github.com/Shaostoul/Humanity/issues/228)).
 - 2026-12-30, for the Claude Duet: the privacy page was rewritten (`docs/outreach/privacy_policy.md`: four columns, what, why, who can see it, how long; calls, votes, groups, shared pages, backups and other companies are new). `data/i18n/es/library/privacy_policy.md` and `data/i18n/zh/library/privacy_policy.md` still hold the page of 26 December: translate them first, it is a legal page. The most important line: a private message stays 30 days on the server even after it is delivered.
 
+- 2026-12-31, the old names are gone from the app's words and the guides: the corner is Game (was Play) and its page Home (was Your home).
+  For the Claude Duet: 23 changed words (`git log -1 -p -- data/i18n/en.json`), among them `page_titles.your_home`,
+  `graphics.world_prep_*`, `settings.boot_page_hint`, and the how-to guide `show_your_home`.
 - 2026-12-31, Edit look has four corners, Face, Body, Hair and Clothes, and Undo (docs/design/play-characters.md, "Edit look in four corners"):
   guides that say "the Appearance tab", "the Wardrobe tab" or "Done at the top" are out of date. For the Claude Duet: new words
-  `characters.corner_*`, `characters.undo`, `characters.undo_hint`, `characters.corners_unread`; changed `characters.detail`,
-  `characters.detail_reset_all` and its hint; gone `characters.appearance`, `characters.wardrobe` and their tab hints.
+  `characters.corner_*`, `characters.undo`, `characters.undo_hint`, `characters.corners_unread`, `characters.detail_hint`; changed `characters.detail`,
+  `characters.detail_reset_all` and its hint; gone `characters.detail_note`, `characters.appearance`, `characters.wardrobe` and their tab hints.
 - 2026-12-31, the corners' pages are larger on a large screen and evenly spread, and Life's and Game's round pictures stand whole
   (docs/design/navigation-redesign.md 13.40). No new words; pictures of the menu in the guides show the older, smaller columns.
 - 2026-12-31, the bottom right corner is the chat button and System's list opens with the title screen (docs/design/navigation-redesign.md 13.38,

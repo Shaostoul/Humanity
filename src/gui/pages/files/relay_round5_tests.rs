@@ -390,7 +390,7 @@ fn a_home_one_player_posts_is_walked_through_by_another() {
     sync_server(&mut visitor);
     assert!(walk(&mut visitor, &item).is_err(), "a visitor does not");
 
-    // Taking it back: "Homes you posted" on the Your home page opens the list on Ann's own homes, and Ben has none there.
+    // Taking it back: "Homes you posted" on the Home page opens the list on Ann's own homes, and Ben has none there.
     for (app, theirs) in [(&mut ann, vec!["The blue house"]), (&mut ben, vec![])] {
         crate::gui::pages::files::open_mine(app, "home");
         assert!(app.shell.active_page == crate::gui::GuiPage::Files && app.tools.files.place == crate::gui::pages::files::Place::Shared);

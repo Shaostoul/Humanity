@@ -3536,7 +3536,7 @@ mod tests {
         // They can pick one: how, and nothing of a server with none free.
         let pick = guest_arrival(&serde_json::json!({ "home_free": { "homestead": 3 } }), &starts);
         assert_eq!(pick, i18n::t("shared_world.guest_arrival_pick"));
-        assert!(pick.contains("pick a home") && pick.contains("Your home") && pick.contains("cannot build"), "{pick}");
+        assert!(pick.contains("pick a home") && pick.contains("open Home") && pick.contains("cannot build"), "{pick}");
     }
 
     /// WHOEVER COMES BACK AFTER A LONG TIME IS TOLD WHAT BECAME OF THEIR HOME, ONCE (2026-12-24): with a new home from

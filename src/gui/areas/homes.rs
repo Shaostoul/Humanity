@@ -9,7 +9,7 @@ use crate::gui::*;
 
 pub struct HomesArea {
     pub home_answer: Option<humanity_ship::starts::HomeAnswer>,
-    /// The map of the ship's homes on Your home (pages/home_map.rs): empty until the ship has said
+    /// The map of the ship's homes on the Home page (pages/home_map.rs): empty until the ship has said
     /// where its homes are.
     pub home_map: crate::gui::pages::home_map::HomeMap,
     /// Garden selection in the inventory left tree: "crop:<entity_bits>" or

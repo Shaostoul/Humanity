@@ -61,7 +61,7 @@ fn painted(gs: &mut GuiState, page: Page) -> Vec<String> {
 /// Seen red 2026-11-27 (on the Ship status page) with the page leaving out the ship's metered
 /// totals: "the page does not show /power/ship_drawn_wh as \"4.6 kWh\"". Moved to Your home on
 /// 2026-12-18, when Ship status folded into it. Seen red again 2026-12-21, when Colony took the
-/// colony's meter and this test still looked for it on Your home: "the page does not show
+/// colony's meter and this test still looked for it on the Home page: "the page does not show
 /// /power/ship_fed as \"Connected\"".
 #[test]
 fn your_home_and_colony_show_the_numbers_game_home_state_reports() {

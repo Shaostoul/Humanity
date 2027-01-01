@@ -282,7 +282,7 @@ fn nothing_in_a_column_runs_into_the_next() {
 ///
 /// The fault it holds: with a column's least width raised to 420, the page showed one column at a
 /// time below 1680 points, so a 1280 wall showed only You (seen by the four corners lane on main,
-/// 2026-12-19, through the screens rig's Home header, which is on Your home since 2026-12-20).
+/// 2026-12-19, through the screens rig's Home header, which is on the Home page since 2026-12-20).
 #[test]
 fn a_window_shows_as_many_columns_as_fit() {
     assert_eq!(across(2560.0, 420.0, 3), 3, "his TV: all three");

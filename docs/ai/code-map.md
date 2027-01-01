@@ -85,7 +85,7 @@
 - `src/gui/pages/construction/` (7 files): Construction editor (v0.455+).
 - `src/gui/pages/dev_agents/` (4 files): Dev > Claude: what Claude is doing (operator, 2026-10-22, the integrations between HumanityOS and Claude Code).
 - `src/gui/pages/files/` (52 files): The Files page (called the Media page until 2026-10-19; increment 2 of docs/design/files-showcase.md, 2026-10-11): the pictures, videos,...
-- `src/gui/pages/home_map/` (5 files): WHERE YOU LIVE, the map (2026-12-23; docs/design/ship-homes-and-logistics.md section 10): the ring's homes on Your home, where a person p...
+- `src/gui/pages/home_map/` (5 files): WHERE YOU LIVE, the map (2026-12-23; docs/design/ship-homes-and-logistics.md section 10): the ring's homes on the Home page, where a pers...
 - `src/gui/pages/how_to/` (6 files): The How-to page (docs/design/how-to.md, increment 1, 2026-10-23): step-by-step procedures for real life and for this app, from data/how_t...
 - `src/gui/pages/library/` (7 files): Library: the in-app home for everything you READ.
 - `src/gui/pages/maps/` (38 files): The Maps page: one page, four views (Planet, Solar System, Galaxy, Night Sky), drawn by `draw` from `GuiState.tools.maps` (`gui/state_typ...
@@ -805,7 +805,7 @@
 ## crates/humanity-systems/src/home_view/
 
 - `history.rs` (155): THE HOME'S READINGS OVER TIME (Your home's graphs, 2026-12-18; docs/design/companion-play.md, "The dashboard", rung D12): what the home made, used, drew from the ship and gave back, its water and i... Main items: Sample, History, STEP_S, KEEP_S.
-- `mod.rs` (1045): THE HOME'S VIEW (companion play rung 1, 2026-11-28; docs/design/companion-play.md sections 4.2 and 11): the whole home in one small summary, built from what the systems already publish, for the You... Main items: Rules, HomeIdent, HomeView, GrowArea, PestSeen, Water, TankFold, MakerFold (+20 more).
+- `mod.rs` (1045): THE HOME'S VIEW (companion play rung 1, 2026-11-28; docs/design/companion-play.md sections 4.2 and 11): the whole home in one small summary, built from what the systems already publish, for the Hom... Main items: Rules, HomeIdent, HomeView, GrowArea, PestSeen, Water, TankFold, MakerFold (+20 more).
 - `tiles.rs` (151): THE GROW AREAS' TILES (Your home's dashboard, rung D1, 2026-12-18; docs/design/companion-play.md, "The dashboard"): every planted place of every grow area of the home, one cell each, for the page's... Main items: AreaTiles, Cell, build.
 - tests: `tests.rs`
 
@@ -1083,7 +1083,7 @@
 - `fungus_mesh.rs` (1466): How a mushroom crop is drawn (2026-09-27). Main items: Growth, Drawn, build_plot, unit_footprint.
 - `furniture_detail.rs` (22): FURNITURE DETAIL, the engine's half (2026-11-09; docs/design/simready-props.md, sections 9 and 10). Main items: before_scene.
 - `garden_levels.rs` (156): Settings > Gameplay's garden and ship levels into their systems (2026-11-12). Main items: GardenLevels.
-- `garden_mirror.rs` (680): The Garden data the Your home page shows (in its Your things since 2026-12-20; on the Avatar page before that): every crop with its card (N-P-K, light, pH, pollination, picking, the air, weeds, the... Main items: Rows, build_for_this_frame, build_for_wall_screen, pick, build, SLICES.
+- `garden_mirror.rs` (680): The Garden data the Home page shows (in its Your things since 2026-12-20; on the Avatar page before that): every crop with its card (N-P-K, light, pH, pollination, picking, the air, weeds, the outl... Main items: Rows, build_for_this_frame, build_for_wall_screen, pick, build, SLICES.
 - `geom.rs` (290): Pure geometry for the build editor's gizmos: snapping a dragged corner or object, the light rotation rings' size and pick tolerance, the light range wireframe, and ray tests against a ring and a box. Main items: snap_node_position, snap_to_alignment, light_ring_radius, light_ring_pick_tolerance, range_sphere_edges, ray_ring_closest, ray_aabb_hit, LIGHT_RING_ANGULAR_RADIUS.
 - `ghost_skin.rs` (131): THE GHOST'S SKIN AS POINTS THINGS COME OFF (2026-12-26, docs/design/bodies-from-bones.md; the operator: "Let's have all the skin surface be the emitters"). Main items: SkinPoint, Spots, gives_off, POINTS.
 - `ghost_smoke.rs` (76): THE SMOKE OF A GHOST (2026-12-26, docs/design/visual-effects.md, section 3b; the operator: "Let's have all the skin surface be the emitters"): what `you` in data/effects_when.ron has for "ghost" is... Main items: all_smoke, follow.
@@ -1107,7 +1107,7 @@
 - `home_reuse.rs` (144): THE HOME'S REUSES AND THE REUSE SWITCH (2026-11-13; CLAUDE.md, the reuse rule; `humanity_core::reuse`). Main items: StockKey, home_rebuild_due, garden_full_rebuild_due, stock_layout_kept, model_material_kept, frame, HOME_REUSE_OFF_REBUILD_S, GARDEN_REUSE_OFF_REBUILD_S.
 - `home_sign.rs` (302): THE SIGN AT THE GATE OF AN OPEN HOUSE (docs/design/who-may-come-in.md, section 7): a folding board on the strip before a home that everybody may come into, with an open door and "Open house" on bot... Main items: SignLook, HomeSigns, reload, frame, push_render_objects, near_you, FILE.
 - `home_spawn.rs` (1071): The home's machines as ECS entities: each machine's power and water roles and islands, the feed taps tying the home's power to the ship's bus, and the home's sealed air space. Main items: spawn_home_power_entities, respawn_home_power_entities, spawn_home_power_entities_for, spawn_shared_machines, mark_the_bead_pipe, own_home_air_m3, spawn_home_feed_taps, home_metabolic_kcal (+2 more).
-- `home_view.rs` (106): THE HOME'S VIEW, BUILT FOR THE PAGES (companion play rung 1, 2026-11-28; docs/design/companion-play.md section 11): `GuiState.homes.home_view`, which the Your home page draws and the Play hub's You... Main items: Kept, read_this_frame, due, rebuild, build_for_this_frame, REBUILD_S.
+- `home_view.rs` (106): THE HOME'S VIEW, BUILT FOR THE PAGES (companion play rung 1, 2026-11-28; docs/design/companion-play.md section 11): `GuiState.homes.home_view`, which the Home page draws and the Play hub's Your hom... Main items: Kept, read_this_frame, due, rebuild, build_for_this_frame, REBUILD_S.
 - `home_water.rs` (467): THE WATER OF A HOME (2026-12-24, docs/design/water-effects.md, section 5): the pools and spouts its file holds (`humanity_ship::home_water`), as fountains the renderer can show (renderer/moving_wat... Main items: HomeWaters, things, put_at, frame, fountains.
 - `hot_reload_gates.rs` (316): What a changed data file rebuilds in the running game (the engine's half of hot reload). Main items: poll_and_apply.
 - `house_signs.rs` (101): THE HOUSE NUMBERS BY THE GATES, DRAWN (2026-12-25, docs/design/ship-homes-and-logistics.md question 19, 9): the board beside each front walk near you, with the home's number and address on it. Main items: Drawn.
@@ -1366,9 +1366,9 @@
 - `graphics_presets.rs` (386): THE GRAPHICS PRESETS (data/gui/graphics_presets.json), and the one that stays chosen: EVERYTHING AT ITS BEST (2026-12-23; docs/design/graphics-settings.md, "Everything at its best"). Main items: GraphicsPreset, Level, Passed, Kept, listed, levels_of, own_memory, over (+7 more).
 - `headless.rs` (176): A context with no painter, for the tests that draw headless (2026-12-07, the egui 0.36 step). Main items: Yardstick, context, no_painter.
 - `history.rs` (562): HISTORY: Back and Forward on the desktop, the way a web browser has them (navigation rung 4, 2026-11-04; docs/design/navigation.md section 10). Main items: How, At, Place, History, close_popup, ask_back, frame, MAX_STEPS.
-- `home_acts.rs` (486): THE HOME'S ACTIONS ON THE GUI SIDE (companion play rung 2, 2026-11-29; docs/design/companion-play.md sections 3, 4.3 and 4.6): what the walk-up card, the Mining panel and the Your home page set, qu... Main items: Surface, Pending, CardControls, HomeActs, act_words, refusal_words, draw_refusal, keep_step (+10 more).
+- `home_acts.rs` (486): THE HOME'S ACTIONS ON THE GUI SIDE (companion play rung 2, 2026-11-29; docs/design/companion-play.md sections 3, 4.3 and 4.6): what the walk-up card, the Mining panel and the Home page set, queued... Main items: Surface, Pending, CardControls, HomeActs, act_words, refusal_words, draw_refusal, keep_step (+10 more).
 - `home_door.rs` (240): A knock at a home, as the two people see it (docs/design/who-may-come-in.md, section 3): what the crosshair says at a gate, what whoever knocked reads, and the card "Bo is at your door". Main items: AtDoor, HomeDoor, draw_card, WAIT.
-- `home_look.rs` (341): Looking round a copy of a home, as the person sees it (the home showcase, docs/design/home-showcase.md): the card on the Your home page that opens one or posts it, Walk through on a home somebody p... Main items: Ask, HomeLook, Coming, Post, Looking, Back, draw_card, draw_closed (+9 more).
+- `home_look.rs` (341): Looking round a copy of a home, as the person sees it (the home showcase, docs/design/home-showcase.md): the card on the Home page that opens one or posts it, Walk through on a home somebody posted... Main items: Ask, HomeLook, Coming, Post, Looking, Back, draw_card, draw_closed (+9 more).
 - `kept_json.rs` (253): A data file a page reads, read again whenever the file's modified time changes (written 2026-12-17 for the Humanity row's pages: the Roadmap, Rules and Humanity pages read their words and lists fro... Main items: KeptJson, KeptRon, KeptJsonAt, DirRead, KeptJsonDir.
 - `laws.rs` (530): Location-aware rules ("Laws") loader (v0.496). Main items: Folder, Jurisdiction, Rule, Verified, Laws, RuleFolder, Nest, install.
 - `layers.rs` (524): THE LAYERS: what is drawn over what, one order for the whole app (navigation rung 3, 2026-11-04; docs/design/navigation.md section 6). Main items: Layer, Close, Shade, area, window, painter, urgent_top, shade (+8 more).
@@ -1518,7 +1518,7 @@
 - `governance.rs` (1047): Governance page: LIVE proposals + weighted tallies + Dilithium-signed voting and proposal creation (v0.660). Main items: ProposalView, TallyView, ProposalKind, Feed, draw.
 - `herd.rs` (197): Home > Animals (2026-10-12, first-hour audit S6): every farm animal the home keeps, how it is (fed, watered, hungry, sick) and what it needs a day, in plain words. Main items: draw_card, draw_rows, draw_rows_under_counts, VIEW_ID.
 - `home_loops.rs` (454): The Home page's loops as cards (operator, 2026-10-30: "the Closed-loop self-sufficiency areas are brutal walls of text. Main items: Gauge, GaugeKind, gauge_for, draw_home_loops, draw_outline, draw_cannot_close, OUTLINE_VIEW_ID.
-- `home_map.rs` (839): WHERE YOU LIVE, the map (2026-12-23; docs/design/ship-homes-and-logistics.md section 10): the ring's homes on Your home, where a person picks which one is theirs. Main items: Ask, HomeMap, address_words, draw.
+- `home_map.rs` (839): WHERE YOU LIVE, the map (2026-12-23; docs/design/ship-homes-and-logistics.md section 10): the ring's homes on the Home page, where a person picks which one is theirs. Main items: Ask, HomeMap, address_words, draw.
 - `home_outside.rs` (473): HOW YOUR HOUSE LOOKS: the house itself, and the roof, the walls, the fence, the paint and the flowers a person picks for their own home (2026-12-22, docs/design/home-grid.md section 13.6, rungs 5 a... Main items: draw_card, shared_room.
 - `home_whose.rs` (90): WHOSE MACHINES THE FIGURES COUNT (2026-11-21, the operator's "Yes" to "Should a household's figures count only its own machines? Main items: Whose, whose, draw.
 - `homes.rs` (1152): Home: your offline homestead (v0.379). Main items: CannotCloseEntry, CannotCloseData, OutlineRequirement, OutlineLoop, HomeOutline, LoopFigures, load_cannot_close, load_home_outline (+4 more).
@@ -2912,8 +2912,8 @@
 - `widgets-notices.js` (9): The Widget Playground's pop-up notices (/widgets): one of each kind, and nothing else happens.
 - `widgets-states.js` (23): The Widget Playground's "Button states, an earlier idea" (/widgets): a button whose border alone says Main items: now, become.
 - `workshop-app.js` (337): THE WEBSITE'S WORKSHOP: an example of the desktop app's Workshop page (2026-12-24, docs/design/ Main items: byId, t, el, timeWords, kindName, skillName, withCount, facts (+16 more).
-- `your-home-app.js` (56): THE WEBSITE'S YOUR HOME PAGE: an example of the desktop app's Your home page (2026-12-20, the second Main items: sectionsOf, heading.
-- `your-home-map.js` (703): WHERE YOU LIVE, on the website's Your home page (2026-12-23): the map of the ship's homes Main items: el, button, build, sign, placePart, noKeyPart, chosenCard, field (+28 more).
+- `your-home-app.js` (56): THE WEBSITE'S HOME PAGE: an example of the desktop app's Home page (2026-12-20, the second Main items: sectionsOf, heading.
+- `your-home-map.js` (703): WHERE YOU LIVE, on the website's Home page (2026-12-23): the map of the ship's homes Main items: el, button, build, sign, placePart, noKeyPart, chosenCard, field (+28 more).
 
 ## web/shared/
 

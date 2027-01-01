@@ -1,7 +1,7 @@
-// WHERE YOU LIVE, on the website's Your home page (2026-12-23): the map of the ship's homes
+// WHERE YOU LIVE, on the website's Home page (2026-12-23): the map of the ship's homes
 // (/shared/home-map.js) with everything round it that a person needs to pick one without the map: a street
 // and a house number, the free homes on a street as a list, the home picked with its walk to the town
-// square, and "Live here". The app's twin is src/gui/pages/home_map.rs on its Your home page.
+// square, and "Live here". The app's twin is src/gui/pages/home_map.rs on its Home page.
 //
 // It works without the game: this page signs in with the key Chat keeps in this browser
 // (/shared/relay-session.js), as the Market does. Without a key the map still shows where the homes are, from

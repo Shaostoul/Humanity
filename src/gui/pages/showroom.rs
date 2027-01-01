@@ -1270,7 +1270,7 @@ fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, of: impl
     // One group by itself stands open, its own name over it.
     let alone = blocks.len() == 1;
     if !alone {
-        rows::section(ui, theme, t("characters.detail")).hint("characters.detail_note");
+        rows::section(ui, theme, t("characters.detail")).hint("characters.detail_hint");
     }
     for block in &blocks {
         let hint_key = format!("characters.detail_group_{}_hint", block.group);

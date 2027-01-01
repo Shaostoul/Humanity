@@ -1,6 +1,6 @@
 // YOUR HOME'S DASHBOARD (docs/design/companion-play.md, "The dashboard", rung D2, 2026-12-18).
 //
-// What the Your home page (under Play) shows and in what order. Edit it in any text editor and save:
+// What the Home page (above the Game corner) shows and in what order. Edit it in any text editor and save:
 // the running app reads it again on the next frame. A copy it cannot read is refused, the log says
 // why, and the page keeps what it had. The page's Arrange control
 // (top right of the page) shows, hides and moves the widgets and writes this file the same way.

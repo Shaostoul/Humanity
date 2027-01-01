@@ -281,7 +281,7 @@ homes around you are drawn again when you save either one:
   and `tints` are the eighteen paints, each red, green and blue from 0 to 255. `flowers` are what grows in the boxes under
   the windows and the tubs beside the doors: the colours, how wide a flower is and how many a metre of box has. `houses` holds the name and
   the line you read about each house on the Home page.
-- `data/homes/example.ron` says what grows in the example home you can walk through from the Your home page: which bed or
+- `data/homes/example.ron` says what grows in the example home you can walk through from the Home page: which bed or
   tower, which plants, and how far along each is.
 - `data/homes/stones.ron` says what a wall's stones are like: how round their edges are, how many breaks and
   how deep the dents, how many different ones there are, and their colours. Set every `deep_mm` to 0 for smooth
@@ -448,7 +448,7 @@ A server's ship is the server's. When you play in a shared world:
   `data/homes/`, so a text edit does not follow you onto a server.
 - **Other players see the default.** Everyone else on the server sees your plot as the default design of
   its kind, with the pieces you have built on it there, and you see theirs the same way. To let others walk
-  through your home as you made it, post a copy of it: on the Your home page, **Show your home** (the How-to
+  through your home as you made it, post a copy of it: on the Home page, **Show your home** (the How-to
   page has the steps, "Show your home to others").
 - **For a server's operator:** the server reads its own `data/ship/` files when it starts, and
   builds its rooms from the ship they make. A changed ship there refuses every player whose ship is not

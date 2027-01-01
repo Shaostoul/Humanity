@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title data-i18n="page_titles.your_home">Your home, HumanityOS</title>
+  <title data-i18n="page_titles.your_home">Home, HumanityOS</title>
   <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
   <meta name="description" data-i18n-content="page_meta.your_home" content="A new character's home in the game, shown as an example: its rooms and machines, what it stores, its garden, mining and vehicles (the game runs in the desktop app).">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HumanityOS">
-  <meta property="og:title" data-i18n-content="page_titles.your_home" content="Your home, HumanityOS">
+  <meta property="og:title" data-i18n-content="page_titles.your_home" content="Home, HumanityOS">
   <meta property="og:description" data-i18n-content="page_meta.your_home" content="A new character's home in the game, shown as an example: its rooms and machines, what it stores, its garden, mining and vehicles (the game runs in the desktop app).">
   <meta property="og:url" content="https://united-humanity.us/your-home">
   <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
@@ -21,8 +21,8 @@
   <link rel="stylesheet" href="/shared/game-example.css?v=4">
   <!-- .view-toggle, the joined buttons the map's three stops use. -->
   <link rel="stylesheet" href="/shared/list-views.css">
-  <link rel="stylesheet" href="/shared/home-map.css?v=2026122501">
-  <!-- THE WEBSITE'S YOUR HOME PAGE: an example of the desktop app's Your home page (2026-12-20,
+  <link rel="stylesheet" href="/shared/home-map.css?v=2026123101">
+  <!-- THE WEBSITE'S HOME PAGE: an example of the desktop app's Home page (2026-12-20,
        docs/design/top-menu-and-game-pages.md section 10, the second of Play's pages). No game runs in
        a browser, so it shows what a new character of the default start finds: the home as the start
        gives it, where the desktop's status band stands, and Your things (the home's storage, garden,
@@ -42,8 +42,8 @@
 <script src="/shared/settings.js"></script>
 <script src="/shared/eli5.js"></script>
 <div class="eli5-block">
-  <div class="eli5-simple" data-i18n="your_home.eli5_simple">An example of the game's Your home page, filled in from the game's own files. The game itself runs in the desktop app.</div>
-  <div class="eli5-expert" data-i18n="your_home.eli5_expert">A read-only mirror of the desktop's Your home page: the widgets of data/gui/your_home.ron that need no running world, filled from data/game_example.json, which scripts/gen-game-example.js writes from the default start's household, its storage, the asteroid belt and its vehicles. Nothing is saved.</div>
+  <div class="eli5-simple" data-i18n="your_home.eli5_simple">An example of the game's Home page, filled in from the game's own files. The game itself runs in the desktop app.</div>
+  <div class="eli5-expert" data-i18n="your_home.eli5_expert">A read-only mirror of the desktop's Home page: the widgets of data/gui/your_home.ron that need no running world, filled from data/game_example.json, which scripts/gen-game-example.js writes from the default start's household, its storage, the asteroid belt and its vehicles. Nothing is saved.</div>
 </div>
 
 <main id="game-page">
@@ -57,7 +57,7 @@
 
   <!-- The banner: what this example is, the download, and the Stuff page for what you really own. -->
   <section id="game-banner" class="game-tint tint-green">
-    <div class="game-tint-title"><span data-i18n="your_home.example_title">An example of Your home</span> <span class="game-badge" data-i18n="game_example.badge">Example</span></div>
+    <div class="game-tint-title"><span data-i18n="your_home.example_title">An example of the Home page</span> <span class="game-badge" data-i18n="game_example.badge">Example</span></div>
     <p id="game-lead"></p>
     <div class="game-banner-row">
       <a class="game-get" href="/download" data-i18n="game_example.download" data-i18n-tip="game_example.download_hint" data-tip-desc="Opens the download page for the free desktop app, where the game runs.">Get the desktop app</a>
@@ -72,7 +72,7 @@
 <script src="/shared/laws-logic.js"></script>
 <script src="/shared/place.js"></script>
 <script src="/shared/game-example.js?v=9"></script>
-<script src="/pages/your-home-app.js?v=1"></script>
+<script src="/pages/your-home-app.js?v=2"></script>
 <!-- The map's signed-in socket, as the chat has it: pq.js signs with the key Chat keeps in this browser
      (pq-relay-auth.js reads it), key-store.js opens a locked one, and puzzle.js answers a busy server. -->
 <script src="/chat/pq.js?v=2026122506"></script>
@@ -81,7 +81,7 @@
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/puzzle.js?v=2"></script>
 <script src="/shared/relay-session.js?v=2026122401"></script>
-<script src="/shared/home-map.js?v=2026122802"></script>
-<script src="/pages/your-home-map.js?v=2026122901"></script>
+<script src="/shared/home-map.js?v=2026123101"></script>
+<script src="/pages/your-home-map.js?v=2026123101"></script>
 </body>
 </html>

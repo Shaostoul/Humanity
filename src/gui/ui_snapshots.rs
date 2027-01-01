@@ -772,7 +772,7 @@ fn spike_synthetic_click_registers() {
 /// REAL interaction test on app code: clicking the "Home" container header in the
 /// nested-container inventory toggles its open state. This is exactly the "shows !=
 /// works" check the operator otherwise has to do by hand in `just launch` -- now a
-/// headless lib test. No GPU: pure egui layout + hit-testing. On the Your home page, whose
+/// headless lib test. No GPU: pure egui layout + hit-testing. On the Home page, whose
 /// Your things holds the home's storage since 2026-12-20 (on Avatar before that).
 #[test]
 fn your_home_container_header_click_toggles_open() {
@@ -5829,7 +5829,7 @@ fn snapshot_inventory_transfer() {
     });
 }
 
-/// The Garden section's groups themselves (2026-10-31; on Your home's Your things since 2026-12-20): the snapshots above end before the
+/// The Garden section's groups themselves (2026-10-31; on the Home page's Your things since 2026-12-20): the snapshots above end before the
 /// first group. A normal window scrolled into the middle of a big garden (the demo's towers plus
 /// 800 crops in 40 machine groups), so groups and rows of tiles lie above and below the view and
 /// are SKIPPED (gui/widgets/offscreen.rs) on the captured frame, the harness's third. The picture
@@ -6654,7 +6654,7 @@ fn snapshot_home_outside() {
     });
 }
 
-/// Show your home (gui/home_look.rs), on the Your home page: before a copy is opened, and while one is looked around.
+/// Show your home (gui/home_look.rs), on the Home page: before a copy is opened, and while one is looked around.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_home_show() {

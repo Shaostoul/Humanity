@@ -16,7 +16,7 @@ a file safely.
 ## What is the top menu?
 
 The app sorts its pages into ten sections, called categories in the file: Life, Stuff, Chat,
-Humanity, Apps, Library, Play, Dev, Cheats and Settings. Each category is a page of its own, and
+Humanity, Apps, Library, Game, Dev, Cheats and Settings. Each category is a page of its own, and
 most hold other pages (their items): Apps holds Notes, Calendar, Calculator, Music and Websites, for
 example. Cheats holds none: its page is the whole category.
 
@@ -31,8 +31,8 @@ them; a phone keeps the one-row bar, with each realm's colour and a Menu that op
 buttons, one for each realm): Life, System, Game and
 Chat, each in a corner of the window in its own colour, with the clock, Back and Forward beside
 Life (no Menu button and no path there: the lit corner already says where you are). The corner itself
-opens the part's own page: Life opens your Profile, System Settings, Play Avatar and Society
-Humanity. The part's pages stand as icons in a column along the side of the window, down from a top
+opens the part's own page: Life opens your Profile, System Settings and Game Avatar; Chat opens the
+chat in a box over the page you are on. The part's pages stand as icons in a column along the side of the window, down from a top
 corner and up from a bottom one. Resting the pointer on an icon shows its name and what it is for
 (**Theme**, **Menu and corners**, **How the buttons show** can keep the names in view). Pages that belong
 together share one icon, and slanted tabs in the top bar, right of Back and Forward, go between them:
