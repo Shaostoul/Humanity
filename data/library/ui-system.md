@@ -499,7 +499,9 @@ website's `/widgets`.
 3. With Reduce motion on, or Movement off on the Theme page, everything is at once where it is going. In the app ask
    `lively::moves`, or use `lively::toward` and `lively::eased`, which do.
 
-Every color is a theme token, every word and hint a key.
+Every color is a theme token, every word and hint a key. Each says its name, its kind and its value to a screen reader,
+shows where the keyboard is, and is worked with the arrow keys, Home and End. The mouse's wheel changes none of them: a
+page scrolled over them stays as it was.
 
 ### Which one for what
 
@@ -524,6 +526,9 @@ as their settings are and as they would be with `change` (settings by their name
   page is drawn; a save meanwhile keeps their own.
 - **Cost.** Nothing before and after. While it draws, each frame costs what a frame of the game costs there; what one
   preview took is in the log (`[SettingPreview]`).
+- **Frames a second.** Under the two pictures it says about how many frames a second each way would give here: a frame's
+  work on the processor or on the graphics card, whichever is longer, measured while the two were drawn. Where the card
+  has no timers it says nothing. `Shown::frame_ms` is the number, for a page that wants it in other words.
 - **Where the two look the same** from where the person stands, it says so. Where no world is loaded, the pictures
   `data/gui/pictures/settings/<setting>/<choice>.webp` stand in, and it says so too.
 - How many frames, which settings need more, and which are shown dot for dot, twice as large (smooth edges):

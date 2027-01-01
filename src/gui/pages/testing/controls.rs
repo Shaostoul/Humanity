@@ -157,9 +157,9 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     heading(ui, theme, t("lively.cards"), t("lively.cards_about"));
     let cards = [
-        Card { picture: picture("places/garden"), name: t("lively.place_garden"), note: t("lively.place_garden_note"), tag: "" },
-        Card { picture: picture("places/street"), name: t("lively.place_street"), note: t("lively.place_street_note"), tag: "" },
-        Card { picture: picture("places/square"), name: t("lively.place_square"), note: t("lively.place_square_note"), tag: "" },
+        Card { picture: picture("places/garden"), name: t("lively.place_garden"), note: t("lively.place_garden_note"), tag: "", cost: "" },
+        Card { picture: picture("places/street"), name: t("lively.place_street"), note: t("lively.place_street_note"), tag: "", cost: "" },
+        Card { picture: picture("places/square"), name: t("lively.place_square"), note: t("lively.place_square_note"), tag: "", cost: "" },
     ];
     with_hint(ui, "lively.cards_hint", |ui| picture_cards::show(ui, theme, "testing_places", 180.0, 320.0, &cards, &mut set.place));
 
@@ -167,16 +167,16 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let (light, dark) = (theme.accent(), theme.bg_primary());
     let (off, some, most) = (|p: &Painter, r: Rect| edge(p, r, 1, light, dark), |p: &Painter, r: Rect| edge(p, r, 2, light, dark), |p: &Painter, r: Rect| edge(p, r, 8, light, dark));
     let cards = [
-        Card { picture: Picture::Painted(&off), name: t("lively.edge_off"), note: t("lively.edge_off_note"), tag: "1" },
-        Card { picture: Picture::Painted(&some), name: t("lively.edge_some"), note: t("lively.edge_some_note"), tag: "4" },
-        Card { picture: Picture::Painted(&most), name: t("lively.edge_most"), note: t("lively.edge_most_note"), tag: "64" },
+        Card { picture: Picture::Painted(&off), name: t("lively.edge_off"), note: t("lively.edge_off_note"), tag: "1", cost: t("lively.cost_least") },
+        Card { picture: Picture::Painted(&some), name: t("lively.edge_some"), note: t("lively.edge_some_note"), tag: "4", cost: t("lively.cost_some") },
+        Card { picture: Picture::Painted(&most), name: t("lively.edge_most"), note: t("lively.edge_most_note"), tag: "64", cost: t("lively.cost_most") },
     ];
     with_hint(ui, "lively.cards_hint", |ui| picture_cards::show(ui, theme, "testing_edges", 180.0, 320.0, &cards, &mut set.edge));
 
     heading(ui, theme, t("lively.slider"), t("lively.slider_about"));
     let marks = [50.0, 75.0, 100.0, 150.0, 200.0].map(|at| (at, percent(at)));
     let marks: Vec<Mark> = marks.iter().map(|(at, name)| Mark { at: *at, name }).collect();
-    let look = Look { range: 50.0..=200.0, step: 1.0, marks: &marks, best: Some(100.0), say: &percent, width: ui.available_width().min(460.0) };
+    let look = Look { range: 50.0..=200.0, step: 1.0, marks: &marks, best: Some(100.0), say: &percent, width: ui.available_width().min(460.0), name: t("lively.slider") };
     with_hint(ui, "lively.slider_hint", |ui| marked_slider::show(ui, theme, "testing_scale", &mut set.scale, &look));
 
 

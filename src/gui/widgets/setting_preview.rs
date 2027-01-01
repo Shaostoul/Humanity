@@ -9,7 +9,7 @@
 //! ```
 
 use egui::{RichText, Ui, Vec2};
-use humanity_core::i18n::t;
+use humanity_core::i18n::{t, tf};
 use serde_json::{Map, Value};
 
 use super::before_after::{self, Side};
@@ -88,6 +88,9 @@ pub struct Shown {
     pub size: Vec2,
     /// From here nobody can tell them apart.
     pub same: bool,
+    /// What a frame took each way, in milliseconds, as it is and as it would be: the processor's part or the graphics
+    /// card's, whichever is longer. None where the card does not say.
+    pub frame_ms: Option<[f32; 2]>,
 }
 
 /// Between the page and the engine (`SettingsState::preview`).
@@ -165,6 +168,15 @@ pub fn show(ui: &mut Ui, theme: &Theme, state: &mut GuiState, width: f32, ask: &
         _ => t("lively.preview_drawing"),
     };
     ui.label(RichText::new(said).size(theme.font_size_small).color(theme.text_secondary()));
+    if let Some([now, other]) = drawn.filter(|_| ready).and_then(|s| s.frame_ms) {
+        let said = tf("lively.preview_speed", &[("now", &frames_a_second(now)), ("other", &frames_a_second(other))]);
+        ui.label(RichText::new(said).size(theme.font_size_small).color(theme.text_secondary()));
+    }
+}
+
+/// How many frames of this length a second holds, as one would say it.
+pub fn frames_a_second(ms: f32) -> u32 {
+    (1000.0 / ms.max(1.0)).round() as u32
 }
 
 #[cfg(test)]

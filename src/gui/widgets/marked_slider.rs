@@ -27,6 +27,8 @@ pub struct Look<'a> {
     /// A value in words: "75 %", "1.2 km".
     pub say: &'a dyn Fn(f32) -> String,
     pub width: f32,
+    /// What it is of, for a screen reader; the page writes it beside the slider.
+    pub name: &'a str,
 }
 
 /// How near a mark the knob is taken to it, in points.
@@ -97,7 +99,7 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, value: &mu
     if *value != before {
         resp.mark_changed();
     }
-    let said = super::hint::pending_name(ui).unwrap_or_default();
+    let said = format!("{}: {}", look.name, (look.say)(*value));
     resp.widget_info(|| egui::WidgetInfo::slider(ui.is_enabled(), f64::from(*value), &said));
     if !ui.is_rect_visible(rect) {
         return resp;
@@ -181,7 +183,7 @@ mod tests {
     const MARKS: [Mark<'static>; 4] = [Mark { at: 50.0, name: "50" }, Mark { at: 75.0, name: "75" }, Mark { at: 100.0, name: "100" }, Mark { at: 200.0, name: "200" }];
 
     fn look() -> Look<'static> {
-        Look { range: 50.0..=200.0, step: 5.0, marks: &MARKS, best: Some(100.0), say: &|v| format!("{v}"), width: 300.0 }
+        Look { range: 50.0..=200.0, step: 5.0, marks: &MARKS, best: Some(100.0), say: &|v| format!("{v}"), width: 300.0, name: "" }
     }
 
     /// Near a mark the knob is on it; elsewhere it goes by steps; it never leaves the rail.

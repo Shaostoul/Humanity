@@ -1,6 +1,7 @@
 //! A DIAL (2027-01-01, docs/design/ui-system.md, "Lively controls"): a round rail with a knob to take round it and
 //! the value large in the middle. Three quarters of a turn for an amount (how loud, how wide one sees), a whole one
-//! for what comes round again (the time of day, a direction). Arrow keys step it.
+//! for what comes round again (the time of day, a direction). Arrow keys step it, Home and End go
+//! to its ends; the mouse's wheel never turns it, so a page scrolled over it changes nothing.
 
 use egui::{Align2, Color32, CornerRadius, FontId, Id, Pos2, Rect, Response, Sense, Shape, Stroke, Ui, Vec2};
 use std::f32::consts::{FRAC_PI_2, TAU};
@@ -76,16 +77,23 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, value: &mu
     }
     if resp.has_focus() {
         ui.memory_mut(|m| m.set_focus_lock_filter(id, egui::EventFilter { horizontal_arrows: true, vertical_arrows: true, ..Default::default() }));
-        use egui::Key::{ArrowDown, ArrowLeft, ArrowRight, ArrowUp};
+        use egui::Key::{ArrowDown, ArrowLeft, ArrowRight, ArrowUp, End, Home};
         let by = ui.input(|i| (i.num_presses(ArrowRight) + i.num_presses(ArrowUp)) as f32 - (i.num_presses(ArrowLeft) + i.num_presses(ArrowDown)) as f32);
         if by != 0.0 {
             *value = tidy(*value + by * step);
+        }
+        // A whole turn has no end of its own: there End is the last step before the beginning.
+        for (key, to) in [(Home, min), (End, if look.round { max - step } else { max })] {
+            if ui.input(|i| i.key_pressed(key)) {
+                *value = tidy(to);
+            }
         }
     }
     if *value != before {
         resp.mark_changed();
     }
-    resp.widget_info(|| egui::WidgetInfo::slider(ui.is_enabled(), f64::from(*value), look.name));
+    let said = format!("{}: {}", look.name, (look.say)(*value));
+    resp.widget_info(|| egui::WidgetInfo::slider(ui.is_enabled(), f64::from(*value), &said));
     if !ui.is_rect_visible(rect) {
         return resp;
     }

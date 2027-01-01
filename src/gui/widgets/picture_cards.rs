@@ -16,6 +16,8 @@ pub struct Card<'a> {
     pub note: &'a str,
     /// What it costs or how far it goes, in a small pill on the picture: "1.2 ms". Empty: none.
     pub tag: &'a str,
+    /// What it costs, in a few words, on the last line. Empty: none.
+    pub cost: &'a str,
 }
 
 /// How tall a picture is for its width.
@@ -41,23 +43,27 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, least: f32
     let lay = |text: &str, size: f32, ink: Color32| ui.painter().layout(text.to_string(), FontId::proportional(size), ink, (width - 2.0 * pad).max(0.0));
     let laid: Vec<_> = cards
         .iter()
-        .map(|c| (lay(c.name, theme.font_size_body, Color32::PLACEHOLDER), (!c.note.is_empty()).then(|| lay(c.note, theme.font_size_small, theme.text_secondary()))))
+        .map(|c| {
+            let small = |text: &str, ink| (!text.is_empty()).then(|| lay(text, theme.font_size_small, ink));
+            (lay(c.name, theme.font_size_body, Color32::PLACEHOLDER), small(c.note, theme.text_secondary()), small(c.cost, theme.text_primary()))
+        })
         .collect();
-    let words = laid.iter().map(|(name, note)| name.size().y + note.as_ref().map_or(0.0, |g| theme.spacing_xs + g.size().y)).fold(0.0, f32::max);
+    let line = |g: &Option<std::sync::Arc<egui::Galley>>| g.as_ref().map_or(0.0, |g| theme.spacing_xs + g.size().y);
+    let words = laid.iter().map(|(name, note, cost)| name.size().y + line(note) + line(cost)).fold(0.0, f32::max);
     let tall = (high + 2.0 * pad + words).ceil();
     let round = CornerRadius::same(theme.border_radius_lg as u8);
     let ctx = ui.ctx().clone();
     let mut changed = false;
-    for (row, line) in cards.chunks(n).enumerate() {
-        let (_, place) = ui.allocate_space(Vec2::new(line.len() as f32 * (width + gap) - gap, tall));
-        for (i, card) in line.iter().enumerate() {
+    for (row, side_by_side) in cards.chunks(n).enumerate() {
+        let (_, place) = ui.allocate_space(Vec2::new(side_by_side.len() as f32 * (width + gap) - gap, tall));
+        for (i, card) in side_by_side.iter().enumerate() {
             let at = row * n + i;
             let id = base.with(at);
             let rect = Rect::from_min_size(place.min + Vec2::new(i as f32 * (width + gap), 0.0), Vec2::new(width, tall));
             let resp = ui.interact(rect, id, Sense::click());
             let resp = super::hint::apply_pending(ui, resp);
             let on = *chosen == at;
-            let said = [card.name, card.note, card.tag].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ");
+            let said = [card.name, card.note, card.cost, card.tag].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ");
             resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::RadioButton, true, on, &said));
             if resp.clicked() && !on {
                 *chosen = at;
@@ -74,10 +80,14 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, least: f32
                 lively::light(painter, rect, p, width * 0.55, theme.text_strong(), 0.16 * under);
             }
             let name_at = Pos2::new(rect.left() + pad, picture.bottom() + pad);
-            let (name, note) = &laid[at];
+            let (name, note, cost) = &laid[at];
             painter.galley(name_at, name.clone(), theme.text_primary().lerp_to_gamma(theme.accent(), chose));
             if let Some(note) = note {
                 painter.galley(name_at + Vec2::new(0.0, name.size().y + theme.spacing_xs), note.clone(), theme.text_secondary());
+            }
+            // On the card's last line, so the costs of cards side by side stand side by side.
+            if let Some(cost) = cost {
+                painter.galley(Pos2::new(name_at.x, rect.bottom() - pad - cost.size().y), cost.clone(), theme.text_primary());
             }
             if !card.tag.is_empty() {
                 let g = painter.layout_no_wrap(card.tag.to_string(), FontId::proportional(theme.font_size_small), theme.text_strong());

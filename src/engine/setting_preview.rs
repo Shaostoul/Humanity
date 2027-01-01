@@ -62,6 +62,17 @@ impl Tuning {
 struct Kept {
     texture: wgpu::Texture,
     id: egui::TextureId,
+    /// What a frame took once it had settled, where the graphics card says.
+    frame_ms: Option<f32>,
+}
+
+/// What a frame takes now: the processor's part or the graphics card's, whichever is longer, as the Performance page
+/// has them (a mean that follows within some fifteen frames). Waiting for the screen is not in it.
+fn frame_ms() -> Option<f32> {
+    let now = humanity_core::frame_costs::snapshot();
+    let card: f64 = now.gpu.iter().map(|e| e.value).sum();
+    let cpu = now.cpu.iter().find(|e| e.id == "cpu.frame_total").map_or(0.0, |e| e.value);
+    (now.gpu_timing == humanity_core::frame_costs::GpuTiming::Timestamps && card > 0.0).then_some(card.max(cpu) as f32)
 }
 
 /// Both ways being drawn.
@@ -191,11 +202,12 @@ fn finish_one(state: &mut EngineState, kept: Kept) {
         (Ok(a), Ok(b)) => share_that_differs(&a, &b, s.tuning.same_step),
         _ => 1.0,
     };
+    let frame_ms = first.frame_ms.zip(kept.frame_ms).map(|(a, b)| [a, b]);
     log::info!(
-        "[SettingPreview] {}: both ways in {took:.2} s, {} frames, {:.1} ms each; {:.2} % of the picture differs",
+        "[SettingPreview] {}: both ways in {took:.2} s, {} frames, {:.1} ms each; a frame's work now and then, ms: {frame_ms:.1?}; {:.2} % of the picture differs",
         s.want.names(), s.all_frames, 1000.0 * took / s.all_frames.max(1) as f32, 100.0 * differs
     );
-    let shown = Shown { want: s.want, pictures: [first.id, kept.id], size: egui::vec2(w as f32, h as f32), same: differs < s.tuning.same_share };
+    let shown = Shown { want: s.want, pictures: [first.id, kept.id], size: egui::vec2(w as f32, h as f32), same: differs < s.tuning.same_share, frame_ms };
     state.gui_state.prefs.settings.preview.shown = Some(shown);
     state.setting_preview.shown_at = Some(Instant::now());
     let old = state.setting_preview.shown.replace([first, kept]);
@@ -262,7 +274,7 @@ fn keep(state: &mut EngineState, image: &wgpu::SurfaceTexture, across: u32, clos
     r.queue.hand_in(encoder);
     let filter = if close.is_some() { wgpu::FilterMode::Nearest } else { wgpu::FilterMode::Linear };
     let id = gpu.egui_renderer.register_native_texture(&gpu.renderer.device, &kept.create_view(&Default::default()), filter);
-    Kept { texture: kept, id }
+    Kept { texture: kept, id, frame_ms: frame_ms() }
 }
 
 #[cfg(test)]

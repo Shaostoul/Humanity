@@ -42,6 +42,11 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, size: Vec2
         ui.memory_mut(|m| m.set_focus_lock_filter(id, egui::EventFilter { horizontal_arrows: true, ..Default::default() }));
         let by = ui.input(|i| i.num_presses(egui::Key::ArrowRight) as f32 - i.num_presses(egui::Key::ArrowLeft) as f32);
         *at = (*at + by * KEY_STEP).clamp(0.0, 1.0);
+        for (key, to) in [(egui::Key::Home, 0.0), (egui::Key::End, 1.0)] {
+            if ui.input(|i| i.key_pressed(key)) {
+                *at = to;
+            }
+        }
     }
     let said = format!("{} | {}", left.name, right.name);
     resp.widget_info(|| egui::WidgetInfo::slider(true, f64::from(*at), &said));
