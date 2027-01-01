@@ -11,6 +11,9 @@ top of that file. Widths, lifts, ramps, trams, fire walls and roads were read on
 - **A tram on the floor would shut each crossing about 29% of the time** at a car every three minutes each way, with the 20 s warning a real
   crossing must give. There would be 592 such crossings a ring.
 - **From a turning ring to a still one** takes 151 s at 1 m/s2 and 11.4 km of the 14.6 km round; the car goes from 543 km/h to nothing.
+  In a ring of any size it is 78% of one turn; only the time changes.
+- **The bow ring is reached through the stern ring,** since the still rings do not touch each other: about ten minutes of moving for a person, and
+  286 pallets a day for the homes there, both ways together.
 - **In a hall one sees about 480 m.** It curves up with the ring, and its own ceiling hides the rest.
 - **The network written out** is 52,847 places and 57,359 ways, 4.2 MB a ring. As a rule worked out where it is asked, nothing.
 

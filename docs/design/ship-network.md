@@ -203,7 +203,8 @@ One crate out and one back a week for each home is the fleet study's figure, and
 there is much to carry or little. Carts nobody can see are not worked out at all, so 576 cost no more than one.
 
 **The big traffic is elsewhere.** Building the next ring takes 2,259 boxes of 25 tonnes a day, one every 38 seconds, and as many empty
-ones back. They move on the still side, from the yard to where the ring is laid, never under the homes. That is the hall for a
+ones back. They move on the still side, from the yard to where the ring is laid, never under the homes. That holds because
+a new ring is laid beside the disc ([mothership-master-plan.md](mothership-master-plan.md) 3.22.5), and not for one laid farther forward. That is the hall for a
 stream: always something gliding past, and every box is a real part of the ring.
 
 Freight under the homes is no invention of ours. Switzerland planned it between its cities: tunnels 6 m across, small cars with two
@@ -253,10 +254,15 @@ getting out at any of the eight towns and walking home under any street. **Check
   way of this plan uses it: it holds with a spine, without one, and with a smaller ship parked there.
 - **The rim car.** The still ring between the two turning rings has a track round its inside. A car holds on to the turning ring, lets go,
   and brakes along the still one for two and a half minutes while your weight fades from all to nothing. Then it speeds up again the
-  other way to meet the other ring. Five minutes from ring to ring.
+  other way to meet the other ring. Five minutes from ring to ring. The braking always takes 78% of one turn round the ring, whatever its
+  size; only the time differs (151 s here, 75 s in a ring a quarter the size). So the time is worked out from the radius and stands in no file.
 - **To the disc:** the third still ring is clamped to the disc, so from there you float or ride a cart.
+- **The bow ring is reached through the stern ring,** whatever is decided about the spine, because the still rings do not touch each other:
+  disc, third still ring, stern ring from end to end, middle still ring, bow ring. For a person that is about ten minutes of moving. For
+  freight it is the bow ring's 286 pallets a day, both ways together, one every five minutes. Two lanes, one each way, and one tram line along
+  the stern ring are laid for this through traffic, with a tram on that line that stops only at the two ends.
 - **The hall of boxes behind the docks,** for the next ring's parts, with the disc's rails as rows of the same files. Freight for the homes goes the
-  same way as people: disc, still ring, rim. Nothing of it runs along the spine.
+  same way as people. Nothing of it runs along the spine.
 - **You see it** by going from your home to the disc's docks without one loading screen.
 
 ### Rung 4: your own car
@@ -305,8 +311,10 @@ Budgets, to be measured at each rung; a rung that goes over is mended before the
 - **The halls stay whole.** A tunnel on the floor would have made 16 pieces of each, with a way out to space for every piece. Hung, a
   hall keeps the four to ten locks it was planned with.
 - **The open middle** stays open for ships to fly through. Everything that links the rings is at the rim.
-- **Rings inside rings,** the other mothership in the study: each ring there has the same still ring beside it, so the same rim car and the
-  same files serve it.
+- **Rings inside rings,** the other mothership in the study: each size there is a pair of rings with a still ring between them, so the same rim
+  car and the same files serve it within one size. From one size to the next it is 581 m along still arms, where nothing has weight. That is
+  a kind of way of its own, to be added when that ship is built.
+- **A smaller ship parked in ours** needs no way in this plan: its people cross by craft, or by a bridge put out for the stay.
 - **The town's lower level** ([home-grid.md](home-grid.md) 11.8) keeps its plan, but for the tram round the ring, which goes over it and
   not through it. The cargo hall takes the half next to it that nobody has planned yet.
 
@@ -340,7 +348,9 @@ With the rung that replaces it, in the same commit, no old name kept:
   deeper than 1 m, the room under it shrinks, and the largest mining truck no longer fits.
 - **Eight still towers as a second way off a ring** ([mothership-master-plan.md](mothership-master-plan.md) 1.29): not in this plan, because they stand in the
   middle. Ship design and films draws the middle with a smaller ship in it first.
-- **How the rim car takes hold and lets go** in the 30 cm the magnets leave: rung 3, with Ship design and films.
+- **How the rim car takes hold and lets go** in the 30 cm the magnets leave: rung 3, with Ship design and films. The still ring is 70 m wide in a
+  gap of 80, so there are 5 m on each side, and once a day, while the ship turns, the rings lean up to 2.7 m at the rim. What takes hold
+  follows that, or the cars wait until the turn is over. The track has room inside the still ring, which takes none from a parked ship.
 - **Two lanes of 2.85 m** are tight for two box trucks side by side. At 25 km/h it should do. Seen in rung 1b.
 - **A figure still missing:** England's own cycling guide, for the cycle band's width. The copy could not be read.
 

@@ -45,6 +45,14 @@ const rim = 150.9, r = 2322.4;
 for (const a of [1.0, 1.2]) say(`  at ${a} m/s2: ${f(rim / a)} s and ${f(rim * rim / 2 / a / 1000, 1)} km of ${f(2 * Math.PI * r / 1000, 1)} round, ${f(rim * 3.6)} km/h; weight ${f(rim * rim / r / 9.81, 2)} g to none`);
 say(`  there and on to the other ring at 1.0: ${f(2 * rim / 60, 1)} min`);
 
+say('  the same car at 1 m/s2 in rings of other sizes (weight 1 g at each floor): the part of a turn is always the same');
+for (const blocks of [64, 48, 32, 16]) { const rr = r * blocks / 64, v = Math.sqrt(9.81 * rr); say(`    ${blocks} blocks: ${f(v)} s, ${f(100 * v * v / 2 / (2 * Math.PI * rr))}% of a turn`); }
+
+say('THROUGH THE STERN RING to the bow one (the still rings do not touch each other)');
+say(`  freight: ${f(crates_day / crates_pallet)} pallets a day, both ways together, one every ${f(86400 * crates_pallet / crates_day / 60, 1)} min`);
+const along_s = RING.along_m / TRAM.speed + TRAM.speed / 1.2;
+say(`  a person, moving: disc to stern ring ${f(rim / 60, 1)} min, along it ${f(along_s / 60, 1)} without a stop, on to the bow ring ${f(2 * rim / 60, 1)}: ${f((3 * rim + along_s) / 60, 1)} min`);
+
 say('THE NEXT RING, on the still side only');
 say(`  ${f(NEXT_RING.boxes_a_day)} boxes of 25 t a day each way, one every ${f(86400 / NEXT_RING.boxes_a_day, 1)} s, or every ${f(86400 / NEXT_RING.boxes_a_day / 2, 1)} s counting both`);
 
