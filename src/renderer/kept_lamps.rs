@@ -62,10 +62,29 @@ pub fn slots_in(atlas: u32) -> u32 {
     (atlas / (3 * FACE)) * (atlas / (2 * FACE))
 }
 
-/// Where a slot's first face lies in an atlas this wide, texels.
+/// How many of them stay clear of the layer's last corner, a quarter of it either way, where the Sun's wide view may lie
+/// (renderer/wide_kept.rs): the first so many.
+pub fn slots_beside_the_wide_view(atlas: u32) -> u32 {
+    let (w, h) = (3 * FACE, 2 * FACE);
+    let free = atlas - atlas / 4;
+    free / h * (atlas / w) + (atlas / h - free / h) * (free / w)
+}
+
+/// Where a slot's first face lies in an atlas this wide, texels: the rows over that corner, then what is beside it, then the corner.
 fn corner(slot: usize, atlas: u32) -> (u32, u32) {
-    let across = (atlas / (3 * FACE)).max(1);
-    (slot as u32 % across * 3 * FACE, slot as u32 / across * 2 * FACE)
+    let (w, h) = (3 * FACE, 2 * FACE);
+    let (slot, across, free) = (slot as u32, (atlas / w).max(1), atlas - atlas / 4);
+    let (over, beside) = (free / h, free / w);
+    if slot < over * across {
+        return (slot % across * w, slot / across * h);
+    }
+    let k = slot - over * across;
+    let down = atlas / h - over;
+    if k < down * beside {
+        return (k % beside * w, (over + k / beside) * h);
+    }
+    let (k, left) = (k - down * beside, (across - beside).max(1));
+    ((beside + k % left) * w, (over + k / left) * h)
 }
 
 /// Where a lamp's map is taken from: a strip's middle, None for one too long.

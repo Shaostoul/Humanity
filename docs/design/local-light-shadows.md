@@ -97,7 +97,7 @@ the project's floor is an RX 580 (256 GB/s, about a third of the 4070's raster r
 | Face size | 512 for the top two, 256 for the next two, 128 for the rest | 256, 128 |
 | Near sun tile | 2048 over 32 m (1.6 cm texels) | 1024 over 24 m (2.3 cm texels) |
 | Atlas | 4096 square, 64 MB | 2048 square, 16 MB |
-| Its second layer (rung 2): a small map for each near lamp | 160 lamps, 64 MB | 40 lamps, 16 MB |
+| Its second layer (rung 2): a small map for each near lamp, and since 2027-01-01 the Sun's wide view | 152 lamps, 64 MB | 40 lamps, 16 MB |
 | GPU: the faces | under 1 ms at the homestead (depth only, a few hundred draws) | about 1 ms |
 | GPU: the near sun tile | under 0.3 ms | under 0.5 ms |
 | GPU: sampling in the scene pass | 16 comparisons a shadowed light a pixel: under 0.6 ms at 2560 x 1440 | 4 comparisons: about 0.5 ms at 1080p |
@@ -206,7 +206,7 @@ Off.
    swaying classes and the middle tier's shadow pool: section 10), and the main scene pass going
    GPU-driven (not built).
 2. **A small map kept for every near lamp** (built 2026-12-23, section 10): the walls, doors and furniture round
-   each of the 160 nearest lamps (40 on Simplified) in the atlas's second layer, drawn again in turn, so no
+   each of the 152 nearest lamps (40 on Simplified) in the atlas's second layer, drawn again in turn, so no
    lamp shines through a wall. The rung was first written as cached depth under the few budgeted lamps, to raise
    their number to 16 or 32; since the graphics card draws the casters itself (rung 1c), a face costs so little
    that all lamps can have one, and what was missing was any shadow at all from the ninth lamp on.
@@ -871,7 +871,8 @@ stopped it (`slab_blocks_light`).
 **What is built** (`src/renderer/kept_lamps.rs`, `kept_light_visibility` in `00-bindings-vertex.wgsl`).
 
 - The atlas has a second layer of the same size. A lamp has a slot in it: six faces of 128 texels, three by two. A
-  4096 layer has room for 160 lamps, a 2048 one for 40.
+  4096 layer has room for 160 lamps, a 2048 one for 40. (Since 2027-01-01 152 on Full: the Sun's wide view has the
+  layer's last corner, `src/renderer/wide_kept.rs`.)
 - The lamps are the nearest, by how far the eye stands outside each one's light, none past 200 m. A lamp keeps its
   slot until another is 2 m nearer. It is known by its place in the home to the centimetre, so a home that
   moves in the frame's space (off the ship that space moves with you) keeps its maps; one that turns does not.

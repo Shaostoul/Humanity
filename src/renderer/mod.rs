@@ -45,6 +45,7 @@ pub mod key_lights;
 /// The Sun as a body (2026-10-21): its true-size disc, limb darkening, colour,
 /// brightness, corona and the aperture glare round it. Pure math and tests.
 pub mod sun_disc;
+pub mod wide_kept;
 /// The Sun's glare on the GPU: the share of the disc each view can see (depth
 /// taps) and the numbers the present pass adds the glare with.
 pub mod sun_glare;

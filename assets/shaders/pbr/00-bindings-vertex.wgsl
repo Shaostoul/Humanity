@@ -791,10 +791,12 @@ fn sun_shadow(world_pos: vec3<f32>, n_dot_l: f32) -> f32 {
 fn shadow_atlas_view(v: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
     g_shadow_tint = vec3<f32>(1.0);
     let base = u32(shadow_table[0].y + 0.5) + v * SHADOW_VIEW_ROWS;
-    let rect = shadow_table[base + 4u];
+    var rect = shadow_table[base + 4u];
     if (rect.z <= 0.0) {
         return 1.0;
     }
+    let layer = shadow_layer(rect);
+    rect.x = rect.x - f32(layer);
     let info = shadow_table[base + 5u];
     // The view's matrix is read column by column where it is used, never held
     // as a mat4 (2026-11-11): 16 more live registers in the lighting tail cost
@@ -840,15 +842,15 @@ fn shadow_atlas_view(v: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
             let r = sqrt((f32(k) + 0.5) / 16.0) * rect.w;
             let a = f32(k) * 2.3999632;
             let o = vec2<f32>(cos(a), sin(a)) * r;
-            lit = lit + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + o, lo, hi), 0, ndc.z);
+            lit = lit + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + o, lo, hi), layer, ndc.z);
         }
         lit = lit / 16.0;
     } else {
         let h = rect.w * 0.5;
-        lit = textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(-h, -h), lo, hi), 0, ndc.z)
-            + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(h, -h), lo, hi), 0, ndc.z)
-            + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(-h, h), lo, hi), 0, ndc.z)
-            + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(h, h), lo, hi), 0, ndc.z);
+        lit = textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(-h, -h), lo, hi), layer, ndc.z)
+            + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(h, -h), lo, hi), layer, ndc.z)
+            + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(-h, h), lo, hi), layer, ndc.z)
+            + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(h, h), lo, hi), layer, ndc.z);
         lit = lit * 0.25;
     }
     // What the sheets nearer the light let through, where the point is lit at

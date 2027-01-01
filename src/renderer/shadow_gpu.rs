@@ -475,7 +475,7 @@ pub struct ArenaBook {
 }
 
 /// How many frames a mesh may cast nothing before a full arena lets go of it. More than a round of the lamps' kept maps, which asks
-/// for what stands round a lamp once in as many frames as there are maps (data/gui/shadow_levels.json `kept_lights`, 160).
+/// for what stands round a lamp once in as many frames as there are maps (data/gui/shadow_levels.json `kept_lights`, 152).
 pub const IDLE_FRAMES: u32 = 300;
 /// Past this many bytes in both halves it first lets go of all that this frame has not asked for, before it grows any more. What the
 /// town square and all round it cast fits in it.

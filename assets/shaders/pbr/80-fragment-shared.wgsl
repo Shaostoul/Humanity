@@ -804,7 +804,9 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>, every: u32) -
     if (v == 0u) {
         return unmeasured;
     }
-    let rect = shadow_table[v + 4u];
+    var rect = shadow_table[v + 4u];
+    let layer = shadow_layer(rect);
+    rect.x = rect.x - f32(layer);
     let at = shadow_table[v].xyz * p.x + shadow_table[v + 1u].xyz * p.y + shadow_table[v + 2u].xyz * p.z + shadow_table[v + 3u].xyz;
     let past = smoothstep(0.87, 0.97, max(abs(at.x), abs(at.y)));
     if (rect.z <= 0.0 || past >= 1.0) {
@@ -853,7 +855,7 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>, every: u32) -
             let q = o + up * lift;
             let c = at + shadow_table[v].xyz * q.x + shadow_table[v + 1u].xyz * q.y + shadow_table[v + 2u].xyz * q.z;
             let uv = rect.xy + vec2<f32>(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5) * rect.z;
-            open = open + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv, lo, hi), 0, c.z);
+            open = open + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv, lo, hi), layer, c.z);
             spots = spots + 1.0;
         }
         seen[side] = open / max(spots, 1.0);

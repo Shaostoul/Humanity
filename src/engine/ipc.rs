@@ -2370,6 +2370,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.local_shadows.least.off = t == "0";
         log::info!("Showcase: lamp_least -> {t}");
     }
+    // {"wide_every":"1"}: the Sun's wide view over a ring's deck is drawn for every picture, as before 2027-01-01
+    // (renderer/wide_kept.rs, the red twin); "auto" draws it for one in four.
+    if let Some(t) = grab("wide_every") {
+        gpu!(state).renderer.local_shadows.wide.off = t == "1";
+        log::info!("Showcase: wide_every -> {t}");
+    }
     // {"ring_env":"0"}: the shade on a ring's deck has the old fixed floor and the sunline's shadows end
     // 16 m away, as before 2026-12-22 (renderer/ring_shade.rs, the red twin); "flat" gives the light one
     // figure for how open the deck is and draws no wide view, as Simplified does; "1" or "auto" is whole.
