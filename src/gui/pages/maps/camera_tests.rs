@@ -280,6 +280,8 @@ fn apart(a: [DVec3; 3], b: [DVec3; 3]) -> f64 {
 /// THE SHIP HANGS STILL ON THE MAP WHILE ITS RINGS TURN: seen from outside, the camera stands by the hull, its middle in the
 /// middle, wherever the ring has carried your home; in your rooms it goes round with them, and they lie still
 /// (2027-01-01: the home stood still instead, and the Sun and the whole ship went round it every 97 seconds).
+///
+/// Seen red 2027-01-01 with `axes` giving the home's for the ship: "0.7 radians round, the camera has gone 5884.0 m round the hull".
 #[test]
 fn the_ship_hangs_still_while_its_rings_turn() {
     let first = on_a_ring(3600.0, 0.0);
@@ -303,6 +305,8 @@ fn the_ship_hangs_still_while_its_rings_turn() {
 
 /// Out of your rooms the view goes over to the hull's axes, and back, smoothly and within two seconds; a level shown cut open
 /// stays the one that lies still, from however far.
+///
+/// Seen red 2027-01-01 with no time taken over it: "the view jumped 109 degrees in a sixtieth of a second".
 #[test]
 fn zoomed_out_of_your_rooms_the_ring_turns_in_the_view() {
     let me = on_a_ring(3600.0, 2.0);
@@ -331,6 +335,8 @@ fn zoomed_out_of_your_rooms_the_ring_turns_in_the_view() {
 /// A PAN NEAR THE SHIP STAYS BY THE SHIP, and in your rooms, or on the plan, on the same floor as the ring carries it round;
 /// so does a flight that is grabbed (2027-01-01: both were left on a point by Earth, and the ship was gone from the
 /// view, and the plan with it, in the next frame). Neither follows you any more.
+///
+/// Seen red 2027-01-01 with every one left by Earth: "two hours after the pan the ship is 21865632 m from where it was in the view".
 #[test]
 fn a_pan_or_a_grabbed_flight_stays_by_the_ship() {
     let (me0, me2) = (on_a_ring(0.0, 0.4), on_a_ring(7200.0, 2.9));
@@ -369,6 +375,8 @@ fn a_pan_or_a_grabbed_flight_stays_by_the_ship() {
 
 /// A FLIGHT TAKES OFF FROM WHERE THE SHIP IS NOW: one frame in, with the ship ten seconds on in its orbit, it is still in the
 /// middle (2027-01-01: the flight began at a point of space 30 km behind it).
+///
+/// Seen red 2027-01-01 with that point: "a moment after take-off the ship is 1087 px from the middle".
 #[test]
 fn a_flight_leaves_from_the_ship_as_it_moves() {
     let (me0, me1) = (on_a_ring(0.0, 0.4), on_a_ring(10.0, 1.0));
