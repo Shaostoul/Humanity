@@ -213,7 +213,7 @@ mod tests {
         (state.gui_state.shell.pending_notices, state.gui_state.chat.held_world_notices) = Default::default();
         assert!(crate::engine::home_plot::apply_welcome_home(state, &welcome), "the welcome is taken");
         assert!(state.gui_state.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away()), "and the home stays away");
-        // What it says waits for the world: the server's card says it here, and a notice would lie over the columns (BUG-892).
+        // What it says waits for the world: the server's card says it here, and a notice would lie over the columns (BUG-NEW-25).
         let gui = &state.gui_state;
         assert!(gui.shell.pending_notices.is_empty() && !gui.chat.held_world_notices.is_empty(), "{:?} said, {:?} held", gui.shell.pending_notices, gui.chat.held_world_notices);
         on_camera(state, "a guest, whose home is put away");

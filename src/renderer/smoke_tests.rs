@@ -270,7 +270,7 @@ fn body(q: vec3<f32>) -> f32 {
 /// wave set out, seconds.
 struct Shot {
     name: &'static str,
-    /// 0 black space, 1 a planet, 2 a room, 3 the side of a ship.
+    /// 0 black space, 1 a planet, 2 a room, 3 the side of a ship; below 0 black space for eyes that have opened wide.
     place: f32,
     eye: Vec3,
     at: Vec3,
@@ -337,6 +337,29 @@ fn picture(gpu: &Gpu, pass: &mut SmokePass, look: &SmokeLook, shot: &Shot) {
     paint(gpu, pass, look, &now, shot.place, shot.eye, shot.at, SIZE, &format!("star_smoke_{}", shot.name));
 }
 
+/// The Sun for eyes that have opened wide for the dark round them: 25 times what it is by day (on the fifth film a fifth was still too much).
+const WIDE_OPEN: f32 = 100.0;
+
+/// THE SUN DOES NOT BURN THE SMOKE OUT: for eyes open wide in black space it is a little brighter than by day and no more, in the same
+/// colors; by day and in a dim room nothing is held back.
+#[test]
+fn the_smoke_does_not_burn_out_for_wide_open_eyes() {
+    let look = SmokeLook::default();
+    let at = |place: f32| seen_from(place, Vec3::new(0.6, 0.2, 4.0), Vec3::ZERO, SIZE);
+    let held = |s: Seen| s.held(Vec3::ZERO, look.most_light);
+    for place in [0.0, 1.0, 2.0, 3.0] {
+        assert_eq!(held(at(place)), at(place), "place {place} is as it was");
+    }
+    let (day, wide) = (at(0.0), held(at(-1.0)));
+    let times = wide.key / day.key;
+    assert!((1.0..1.3).contains(&times.x), "the Sun on it is {} times as bright as by day", times.x);
+    assert!((times - Vec3::splat(times.x)).length() < 1e-4, "in the same color: {times}");
+    // And it never gets darker when there is more light,
+    // nor burns out for the widest eyes: these go to 30,000 times a sunny day.
+    let keys: Vec<f32> = (0..18).map(|k| held(Seen { key: Vec3::splat(2f32.powi(k)), ..day }).key.x).collect();
+    assert!(keys.windows(2).all(|w| w[1] >= w[0]) && keys[17] < 1.3 * look.most_light, "{keys:?}");
+}
+
 /// What the smoke is told of an eye there, with the light of so numbered a place (`Shot::place`).
 fn seen_from(place: f32, eye: Vec3, at: Vec3, size: (u32, u32)) -> Seen {
     let near = 0.05;
@@ -355,7 +378,7 @@ fn seen_from(place: f32, eye: Vec3, at: Vec3, size: (u32, u32)) -> Seen {
         near_m: near,
         size,
         key_way: [Vec3::new(0.35, 0.75, -0.55), Vec3::new(-0.45, 0.85, 0.15), Vec3::Y, Vec3::new(0.3, 0.75, 0.6)][place as usize].normalize(),
-        key: if room { Vec3::ZERO } else { Vec3::new(1.0, 0.96, 0.9) * 4.0 },
+        key: if room { Vec3::ZERO } else { Vec3::new(1.0, 0.96, 0.9) * if place < 0.0 { WIDE_OPEN } else { 4.0 } },
         lamp_at: Vec3::new(-1.7, 0.95, -1.5),
         lamp: if room { Vec3::new(1.0, 0.72, 0.46) * 5.0 } else { Vec3::ZERO },
         around: if room { Vec3::new(0.30, 0.25, 0.22) * 0.8 } else if place > 0.5 { Vec3::new(0.10, 0.16, 0.30) * 1.5 } else { Vec3::splat(0.004) },
@@ -669,5 +692,11 @@ fn snapshot_star_smoke() {
     ];
     for shot in &shots {
         picture(&gpu, &mut pass, &look, shot);
+    }
+    // Black space for eyes that have opened wide, and the same with nothing held back, as it was until 2027-01-01.
+    let unheld = SmokeLook { most_light: 1000.0, ..look.clone() };
+    let (flies, stands) = ((side, Vec3::new(-2.0, -0.1, 0.0), FLIES), (Vec3::new(0.6, 0.2, 4.0), Vec3::new(0.0, -0.4, 0.0), STANDS));
+    for (name, look, (eye, at, went)) in [("side_wide_eyes", &look, flies), ("side_wide_eyes_unheld", &unheld, flies), ("stands_wide_eyes", &look, stands), ("stands_wide_eyes_unheld", &unheld, stands)] {
+        picture(&gpu, &mut pass, look, &Shot { name, place: -1.0, eye, at, went, wave_s: None });
     }
 }

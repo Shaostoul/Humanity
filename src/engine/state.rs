@@ -1306,6 +1306,8 @@ pub(crate) struct EngineState {
     pub(crate) live_publisher: Option<crate::net::live::LivePublisher>,
     /// A recording in progress (`engine::movie`, the clip maker, 2026-09-30).
     pub(crate) movie: Option<crate::engine::movie::Recorder>,
+    /// A camera flight round the ship under way (engine/flights.rs); the body stays where it stands.
+    pub(crate) flying: Option<crate::engine::flights::Flying>,
     /// Somebody out of their body, while they are (engine/astral.rs).
     pub(crate) astral: Option<crate::engine::astral::Out>,
     /// Photo mode, while it is open (engine/photo_mode.rs).

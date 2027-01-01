@@ -1200,8 +1200,8 @@ verify-household *ARGS:
     node scripts/verify-copresence.js --household "$@"
 
 # Proves in the REAL game that a home lets a visitor in exactly as long as its person says so
-# (docs/design/who-may-come-in.md). BOOTS ONE game and a throwaway relay with one scripted neighbour: her gate
-# is shut, she opens her home to everybody and the game walks into her house, she shuts it and the game is on the
+# (docs/design/who-may-come-in.md). BOOTS ONE game and a throwaway relay with one scripted neighbour: her garden
+# is open and her house shut, she opens her home to everybody and the game walks into her house, she shuts it and the game is on the
 # street a minute later. About 6 minutes. Exit 1 = refused (a game is already running, or the exe is older than
 # the source); exit 2 = a check failed. Evidence, with a picture of the sign at her gate and one of the room, in
 # .probe-rig/copresence/runs/<stamp>-open-house/.
@@ -1283,7 +1283,7 @@ verify-newcomers *ARGS:
 # and Unmute from it; world entry; the game's close button ends the game saved and the base service
 # stays; the tray's Play starts the game again; the game ended outright twice (a crash, by its own
 # process id): the base service stays and offers Start again and the crash log, then also the
-# simplest settings and Report this crash (the Bugs window), and Start with the simplest settings
+# simplest settings and Report this crash (the window that says why), and Start with the simplest settings
 # starts it with --simplest; the tray's Quit ends both, saved. Launch 2, running in
 # the background off: `taskkill` without /F closes the game by itself, saved, and the base service
 # ends with it. Judged by scripts/lib/tray-judge.js (scripts/tests/tray-judge.test.js breaks each

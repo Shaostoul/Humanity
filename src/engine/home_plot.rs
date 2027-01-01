@@ -966,7 +966,7 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
     if let Some(plot) = memory.clone().filter(|_| !changes_start) {
         crate::engine::save_slot::set_ship_place(state, plot);
     }
-    // Said in the world: over the Characters screen they lay on its columns, whose card of this server says both already (BUG-892).
+    // Said in the world: over the Characters screen they lay on its columns, whose card of this server says both already (BUG-NEW-25).
     for sentence in home_went(welcome, &plan, told.is_some()).into_iter().chain(told) {
         state.gui_state.world_notice(sentence);
     }

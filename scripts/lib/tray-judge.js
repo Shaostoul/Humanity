@@ -18,7 +18,7 @@
 //                      unexpectedly, and the menu offered Start again and the crash log, not yet more
 //   crash_twice_more   after a second crash in a row, the menu also offered the simplest settings and
 //                      Report this crash
-//   report_opens_bugs  Report this crash opened the Bugs window
+//   report_opens_why   Report this crash brought up the window that says why, where feedback is sent from
 //   simplest_start     Start with the simplest settings started the game with --simplest, which laid
 //                      the lowest graphics over that run (game.log says so) and drew its first frame
 //   says_why           each of three bad ends opened the window that says why, with the reason that is
@@ -124,7 +124,7 @@ function judgeTray(run) {
     `the game ended ${c4.exited}, a window opened ${has(c4.base_log, OPENED)}`
   );
   const report = run.report || {};
-  check("report_opens_bugs", report.opened === true, `the Bugs window opened ${report.opened}`);
+  check("report_opens_why", report.opened === true, `the window that says why opened ${report.opened}`);
   const simplest = run.simplest || {};
   check(
     "simplest_start",

@@ -350,7 +350,7 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
-## BUG-NEW-8: The tests' leftovers in the temp folder made the PC take minutes to let its person in (fixed 2026-12-31)
+## BUG-899: The tests' leftovers in the temp folder made the PC take minutes to let its person in (fixed 2026-12-31)
 
 **Seen:** the operator's PC took 274 seconds to load their profile after a start. `%LOCALAPPDATA%\Temp` held 1.25 million files of ours; with 217,000
 left it took 53 seconds.
@@ -363,7 +363,7 @@ BUG-159 mended the Rust databases alone, and nothing looked at what a run left.
 however it ends; a killed run's goes with the next. The runners of the tests look at the system's temp folder before and after, and on GitHub
 anything new there fails them. Tests: `scripts/tests/scratch.test.js`. How to use it: docs/ai/builds.md, "Nothing stays in the temp folder".
 
-## BUG-NEW-7: A graphics card that stopped answering took the game down before it could save (fixed 2026-12-31)
+## BUG-898: A graphics card that stopped answering took the game down before it could save (fixed 2026-12-31)
 
 **Symptom** (operator, 2026-12-30, 19:30): the game was gone in the middle of playing, with nothing said and the last five minutes not saved.
 **Cause**: the frame loop has a way out for a lost card: it saves and closes (src/renderer/surface.rs `gpu_lost`, src/lib.rs). That evening's log has the card's loss
@@ -374,7 +374,7 @@ saves, closes and ends with code 103, and the crash window says why (docs/design
 **Test**: `crash_tests.rs` reads the log of that evening as the graphics card's end. The way out itself is looked at in the game with
 `{"stop_badly":"card"}`.
 
-## BUG-NEW-6: public.guide said that no release carried the phone app (fixed 2026-12-31; GitHub issue 232)
+## BUG-897: public.guide said that no release carried the phone app (fixed 2026-12-31; GitHub issue 232)
 
 **Seen:** on https://public.guide/download the Android card said "Phone app · not published yet" and hid its download, while the newest release
 carried it. That server holds no release files, so it had no `/releases/manifest.json`, and the page took "no list" for "no phone app".
@@ -384,7 +384,7 @@ release, as on every other card. And a server that follows releases now keeps th
 asks GitHub for every hour anyway, so its cards show sizes and versions too. Visitors' browsers still never ask GitHub for it (BUG-281). Tests:
 `scripts/tests/download-web.test.js` and `relay-follow.test.js`.
 
-## BUG-NEW-5: Everybody who ever joined counted as new this week (fixed 2026-12-31)
+## BUG-896: Everybody who ever joined counted as new this week (fixed 2026-12-31)
 
 **Seen:** `/api/civilization` of united-humanity.us: 109 members, 109 of them new this week; the Civilization page said "+109 this week".
 
@@ -394,7 +394,7 @@ after every such number.
 **Fix:** it is compared with text, as it is written. The page's other counts compare numbers with numbers. Test:
 `new_this_week_is_who_joined_this_week`.
 
-## BUG-NEW-4: Whoever waited in line when the shared world was locked waited for nothing (fixed 2026-12-31)
+## BUG-895: Whoever waited in line when the shared world was locked waited for nothing (fixed 2026-12-31)
 
 **Seen:** in the code. When an owner turned on "Only verified people may enter" while people stood in line, whoever had no badge kept their place, waited until
 it was their turn, and was refused only then.
@@ -402,7 +402,7 @@ it was their turn, and was refused only then.
 **Fix:** the line remembers who had the badge when they asked last. Whoever had none hears of the lock the next time their app asks for their place (every
 5 to 60 seconds), leaves the line, and can ask to be let in. Test: `whoever_waits_without_the_badge_hears_of_the_lock`.
 
-## BUG-NEW-3: The shared world's day could not be set back (fixed 2026-12-31)
+## BUG-894: The shared world's day could not be set back (fixed 2026-12-31)
 
 **Seen:** the operator runs the shared world at 72 times real time while it is tried out, which is 72 days a day. The day is kept, and back at 1x the
 world stays hundreds of days ahead: opening day would not have been day 1.
@@ -412,7 +412,7 @@ The hour stays. Everything the server keeps a time for moves by as much as the c
 the ship's air are as far off as they were; each game moves its own crops and machines when it hears the clock, as on joining. Tests:
 `what_was_to_come_is_as_far_off_as_before`, `an_owner_sets_the_day_and_every_game_hears_it`.
 
-## BUG-NEW-2: Messages gone in a blink in the shared world, and no swing at home after one there (fixed 2026-12-31)
+## BUG-893: Messages gone in a blink in the shared world, and no swing at home after one there (fixed 2026-12-31)
 
 **Seen:** in the code, going through everything that reads the world's clock. "Nothing in reach", what a swing did, what you collected and what an ability
 did were to stay for 3 or 4 seconds of the world's clock: in the shared world, which goes 72 times as fast, that is a twentieth of a second. The 0.8
@@ -425,7 +425,7 @@ ready in" says how long you will wait, not how long the world will. Test: `tests
 with its reason, so a new one is thought about; `a_wait_is_said_in_real_time`, `a_teacher_s_line_stays_as_long_in_a_fast_world`. Design: docs/design/game-clock.md
 section 5.
 
-## BUG-NEW: A connection that died quietly still looked connected, on both sides (fixed 2026-12-31)
+## BUG-892: A connection that died quietly still looked connected, on both sides (fixed 2026-12-31)
 
 **Seen:** the operator's app lost united-humanity.us three times in four days and was back within a second each time, because the line said so (os error 10054,
 something between cut it; the server had not closed it). Looking at what happens when the line does not say so: nobody asked. The server kept whoever had
@@ -13552,7 +13552,7 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
 
-## BUG-NEW-9: Two of the town's people stood in one spot at the top of the station's stair (fixed 2026-12-31)
+## BUG-900: Two of the town's people stood in one spot at the top of the station's stair (fixed 2026-12-31)
 
 - **Seen**: `nobody_stands_in_a_wall_or_in_another_person` went red on GitHub with the doors plan's doors in the town ("1126 (errand 4) and 5382
   (errand 4) stand 0.13 m apart"). The doors only moved the walks a little; the hole was there before.
@@ -13561,7 +13561,33 @@ and lines are left out while the screen is open. Tests: `the_side_you_look_at_is
   earlier, and whoever walked through them there was never found.
 - **Fix**: each mend is looked at from the moment it changes anything.
 - **Guard**: that test, over twenty minutes of a busy evening and twelve of the night.
-## BUG-892: the Characters screen showed the ship's hull in place of your character (FIXED 2026-12-31, found 2026-12-30)
+
+## BUG-901: In a flight round the ship the ghost lost its smoke after the first second (fixed 2027-01-01)
+
+**Symptom**: the trial stills of film 5 showed the bare ghost from second 1 to 9 and its whole cloud only where the camera stood still.
+**Cause**: a flight moves the camera last in the frame (src/engine/flights.rs `run`), after the smoke got its place (`ghost_smoke.rs follow`).
+The ghost is drawn from wherever the camera is, its smoke stood one picture's way behind, at 5 km a second some 80 m.
+**Fix**: `goes_with_the_camera` gives the smoke its place again when the flight has moved the camera.
+**Test**: none of its own, it takes a running game; seen in film 5.
+
+## BUG-902: The ghost of a flight hung head down when the camera stood still (fixed 2027-01-01)
+
+**Symptom**: at the end of film 5's first trial the ghost hung head down beside the ship, in the second it lay, in the third it stood.
+**Cause**: who hangs still was stood by the home ring's floor, which turns; a flight's picture has an up of its own.
+**Fix**: `Told::stands` (src/engine/ghost.rs) says where its head is: the picture's up in a flight, the floor's aboard.
+**Test**: `hanging_still_it_stands_upright_in_any_picture` in ghost_tests.rs.
+
+## BUG-903: star smoke glowed pink in black space and hid the ghost in it (FIXED 2027-01-01, found 2027-01-01)
+
+**Symptom**: on the fifth film's way through space the cloud behind the ghost was a glaring pink with no stars in it. Beside the ship, in full
+sunlight, the same cloud was dark violet, as it should be.
+**Root cause**: the light on the smoke follows the eye's exposure, as it must, and in black space the eyes open wide for the dark round
+them. The Sun on the cloud's thin edges was then many times what it is by day, and everything far beyond white turns pale.
+**Fix**: `most_light` in the smoke's file (4: a sunny day). Beyond it the light is held back, all lights alike: however much
+there is, at most a quarter brighter (`Seen::held`, `src/renderer/smoke.rs`). By day and in rooms nothing changed. Test: `the_smoke_does_not_burn_out_for_wide_open_eyes`;
+pictures: `star_smoke`, the four with `wide_eyes` in their names, two of them as it was.
+
+## BUG-NEW-25: the Characters screen showed the ship's hull in place of your character (FIXED 2026-12-31, found 2026-12-30)
 
 **Seen:** by the operator, on their own server as a guest: "The character selector isn't pointing at my character". The middle of the screen was the
 ship's hull. "The ship was rebuilt" stood on the server's card and again as a notice over it, "Choose where you live" stood big over a Choose that did
@@ -13575,7 +13601,7 @@ camera, and while it is open nothing else is drawn with it. What a welcome says 
 offers kinds of home only to somebody who can have one, and the count says "listed members". Tests: `the_figure_stands_where_the_camera_looks`,
 `where_you_live_in_words`, chat-home.test.js.
 
-## BUG-893: on the Maps page, planets answered the mouse through the ship's plan, and its names ran into one another (FIXED 2026-12-31, found 2026-12-28)
+## BUG-NEW-26: on the Maps page, planets answered the mouse through the ship's plan, and its names ran into one another (FIXED 2026-12-31, found 2026-12-28)
 
 **Seen:** on the website, Maps > Your ship (GitHub issues 208 and 209): "Jupiter - 5.203 AU" over the Council chamber, and "The square" written across
 "The town centre". The names did the same in the app.
@@ -13586,7 +13612,7 @@ its rooms' names apart, but the name of the place chosen in Find was written aft
 **Fix:** a planet answers only while the mouse is on its own map. The chosen place's pin and name get their room first, and the plan leaves out a name
 that would touch them (`ship-find.js` `boxes`; in the app `route_line.rs` `reserve_find`). Tests: maps-look-web.test.js, level-picker-web.test.js.
 
-## BUG-894: a visitor put back outside a shut home never saw why (FIXED 2026-12-31, found 2026-12-30)
+## BUG-NEW-27: a visitor put back outside a shut home never saw why (FIXED 2026-12-31, found 2026-12-30)
 
 **Seen:** the operator, a guest on their own server, was put back 57 times at a home's edge, and the reason stood in a small notice nobody reads
 while walking.

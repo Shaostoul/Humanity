@@ -102,6 +102,7 @@ pub mod server_rules;
 /// When the 3D world is prepared (Settings > Graphics, 2026-11-20); the engine's half is engine/world_prep.rs.
 pub mod world_prep_choice;
 #[cfg(feature = "native")] pub mod floor_map; // what a person at the town square's floor map reads (engine/floor_map.rs)
+#[cfg(feature = "native")] pub mod flights; // the Dev page's card of the ship's camera flights (engine/flights.rs)
 #[cfg(feature = "native")] pub mod effects_row; // the effects row's panel and Dev page card (engine/effects_row.rs)
 #[cfg(feature = "native")] pub mod flood_hall; // the flood hall's panel (engine/flood_hall.rs)
 pub mod layers;
