@@ -13711,7 +13711,7 @@ first save (`quit::made_here`). A save that keeps only the character carries no 
 and by the ship's night that piece was black before a black Earth. On a phone the first of the buttons at the top ran off the left edge.
 
 **Fix:** before you go in it opens on the whole Solar System. Aboard it stands back by the hull's own size (`world_ship_span_m`, not one floor's box) on the
-side the Sun lights, and comes down as far as the Sun is below (`opening_view`). The buttons take a second line, and what stands under them stands lower by
+side the Sun lights, looking past the hull at Earth wherever it stands from the ship, and comes round when that would show the dark side (`opening_look`). The buttons take a second line, and what stands under them stands lower by
 as much. Still so: the map turns with the ring your home is on, so the Sun goes round the ship in under two minutes, and the ship's outermost petals and leaves
 are not on the map. The sky events at the right ran off a phone's left edge and through the level picker's buttons: they take a second line, keep to the
 lowest part of a narrow map, and leave out what comes last (`corner_text.rs`). Test: `the_sky_events_keep_to_their_corner`; and
