@@ -70,7 +70,7 @@ pub fn pieces(size: Vec3, leaf: &Leaf) -> Vec<Piece> {
         out.extend([LEDGES.0, LEDGES.1].map(|up| piece(0.0, up * h, d * 0.25, (w, LEDGE_M, d * 0.5), false)));
         let from = Vec2::new(LEDGE_M - w * 0.5, LEDGES.0 * h + LEDGE_M * 0.5);
         let way = Vec2::new(w * 0.5 - LEDGE_M, LEDGES.1 * h + LEDGE_M * 0.5) - from;
-        out.push(Piece { tilt: -way.x.atan2(way.y), ..piece(from.x, from.y, d * 0.21, (LEDGE_M, way.length(), d * 0.42), false) });
+        out.push(Piece { tilt: -crate::det_math::atan2(way.x, way.y), ..piece(from.x, from.y, d * 0.21, (LEDGE_M, way.length(), d * 0.42), false) });
     } else if leaf.fields.is_empty() || w < 3.0 * STILE_M {
         out.push(piece(0.0, 0.0, 0.0, (w, h, d), false));
     } else {
