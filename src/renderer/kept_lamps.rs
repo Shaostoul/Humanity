@@ -47,7 +47,7 @@ const LOOKS: usize = 4;
 /// that rough.
 const SAME_M: f64 = 0.02;
 /// A point of every thing's own, off its middle and off its axes, so that it is elsewhere when the thing has turned.
-const ODD: Vec3 = Vec3::new(0.31, 0.23, 0.17);
+pub const ODD: Vec3 = Vec3::new(0.31, 0.23, 0.17);
 
 /// A place to the centimetre.
 type Key = (i32, i32, i32);
