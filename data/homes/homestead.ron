@@ -62,7 +62,7 @@
 //         3 m (z 29.5 to 32.5) and of the plot's middle (27.5), so the home across the street, turned
 //         half round, parks past it and not beside it. Until the underside's lanes can be walked the hangar berth
 //         under the home cannot be reached (its pod's roller door is locked, home-grid.md section 15,
-//         rung 2) and the open grass is fenced, the hens' forage, so the street's kerb is the one
+//         rung 2) and a car is not driven over the gardens, so the street's kerb is the one
 //         place a car can be driven away from. What stands on it goes with the home when it moves.
 //   body  the whole plot, 34 x 55 m, 5 m tall, under its greenhouses' ridges. It has no roof of its own (`open_roof`, 2026-12-19): the
 //         ring's band roof of glass vaults is the only one over the plot, so the grass, the garden
@@ -82,14 +82,13 @@
 // greenhouse's glass on its low wall. The perimeter shell
 // stands nowhere (`open_shell` round the whole edge): every wall is an interior wall with its own
 // material, the house of wood, the greenhouses of glass, the lift's shaft of concrete. The garden is
-// open to the streets, its line a mowing strip set in the ground (the operator, 2026-11-13: "I kinda
-// prefer the open green area and then players that want a wall/fence can add one?"); the grass has a
-// wooden fence 0.9 m tall, and the hens' run one 2 m tall with a walk-in gate (a fox does not climb
+// open to the streets and to the homes beside and behind it, its line a mowing strip set in the ground (the operator,
+// 2026-11-13: "I kinda prefer the open green area and then players that want a wall/fence can add one?", and 2026-12-31:
+// "I can't hop fences. At this point they mostly just seem like a waste on a ship where everyone is united in peaceful
+// harmony."): everybody walks through, and the house alone is the household's (crates/humanity-ship/src/indoors.rs). The
+// hens' run has a fence 2 m tall with a walk-in gate (a fox does not climb
 // it and a hen does not fly over it, and at 2 m it makes the run a room of its own:
-// ROOM_DIVIDER_MIN_M in crates/humanity-ship/src/home_structure.rs). The garden's
-// fence to the grass is 2 m too, with a gate: the hens forage the grass, and a hen scratches up a
-// seedbed, so the beds are fenced from them as high as the run (and the garden and the grass are
-// two rooms, each its own zone).
+// ROOM_DIVIDER_MIN_M in crates/humanity-ship/src/home_structure.rs). The garden and the grass run into each other.
 (
     kind: "homestead",
     door: (0.0, 31.0),
@@ -105,20 +104,19 @@
         open_shell: [
             // The street side: the garden open to the street, its line a mowing strip of concrete
             // 0.2 m wide set 3 cm proud of the ground (home-grid.md question 14; an owner who wants
-            // a fence builds one, data/blueprints/basic.ron's `low_fence`), 2 m left clear where the
-            // front walk comes in (the plot's door, the corridor's 2 m mouth), and the grass's fence,
-            // which holds the hens.
+            // a fence has one put there on the page Home), 2 m left clear where the
+            // front walk comes in (the plot's door, the corridor's 2 m mouth).
             (a: (0.0, 0.0), b: (0.0, 30.0), height: 0.03, material: 2),
             (a: (0.0, 30.0), b: (0.0, 32.0), height: 0.0, material: 2),
             (a: (0.0, 32.0), b: (0.0, 34.0), height: 0.03, material: 2),
-            (a: (0.0, 34.0), b: (0.0, 55.0), height: 0.9, material: 3, thickness: Some(0.06), part: Fence),
-            // The far side round the floor (the next plot's): the grass's fence, then the tropical and
+            (a: (0.0, 34.0), b: (0.0, 55.0), height: 0.03, material: 2),
+            // The far side round the floor (the next plot's): the grass's line, then the tropical and
             // the warm glass, which have walls of their own.
-            (a: (0.0, 55.0), b: (13.0, 55.0), height: 0.9, material: 3, thickness: Some(0.06), part: Fence),
+            (a: (0.0, 55.0), b: (13.0, 55.0), height: 0.03, material: 2),
             (a: (13.0, 55.0), b: (34.0, 55.0), height: 0.0, material: 3),
-            // The back, toward the plot behind: the house and the warm glass, then the garden's fence.
+            // The back, toward the plot behind: the house and the warm glass, then the garden's line.
             (a: (34.0, 34.0), b: (34.0, 55.0), height: 0.0, material: 3),
-            (a: (34.0, 0.0), b: (34.0, 34.0), height: 0.9, material: 3, thickness: Some(0.06), part: Fence),
+            (a: (34.0, 0.0), b: (34.0, 34.0), height: 0.03, material: 2),
             // The near side round the floor (Main Street for the plot beside it, else the next plot):
             // the garden's line, the same strip.
             (a: (0.0, 0.0), b: (34.0, 0.0), height: 0.03, material: 2),
@@ -383,7 +381,7 @@
                 thickness: Some(0.1),
                 layers: [],
             ),
-            // ---- THE COOP AND THE GRASS (wooden fences) ----
+            // ---- THE COOP (wooden fences) ----
             // The run's fence to the grass, 2 m, its walk-in gate in the middle.
             (
                 a: (13.0, 34.0),
@@ -404,20 +402,6 @@
                 height: 2.0,
                 material: 3,
                 openings: [],
-                thickness: Some(0.06),
-                layers: [],
-                part: Fence,
-            ),
-            // The garden's fence to the grass, 2 m, its gate in the middle: the hens on the grass stay
-            // off the beds.
-            (
-                a: (0.0, 34.0),
-                b: (13.0, 34.0),
-                height: 2.0,
-                material: 3,
-                openings: [
-                    (kind: Door, at: 6.0, width: 1.0, sill: 0.0, height: 1.9, style: "swing", open_dist: 1.2, locked: false, auto_open: true, control_panel: false, locks: []),
-                ],
                 thickness: Some(0.06),
                 layers: [],
                 part: Fence,

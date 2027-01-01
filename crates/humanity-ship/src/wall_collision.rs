@@ -671,10 +671,18 @@ pub(crate) fn corridor_side_walls(g: &crate::ship_structure::CorridorGeom, sight
 /// Without it, those of the plots this player walks onto (`neighbours::walked_onto`) and no other neighbour's.
 fn ship_segments_impl(ship: &crate::ship_structure::ShipStructure, sight: bool, neighbours: bool) -> Vec<WallSegment> {
     let mut segs = Vec::new();
-    let (runs, index) = (ship.corridor_runs(), crate::zone_finder::ZoneIndex::of(ship));
+    let (mut runs, index) = (ship.corridor_runs(), crate::zone_finder::ZoneIndex::of(ship));
     let at = index.on(ship);
     // Which neighbours this path walls: all that stand, or those walked onto.
-    let near = if neighbours { crate::neighbours::neighbour_view(ship) } else { std::sync::Arc::new(crate::neighbours::walked_onto(&at)) };
+    let near = if neighbours {
+        crate::neighbours::neighbour_view(ship)
+    } else {
+        let mut near = crate::neighbours::walked_onto(&at);
+        // The way along the gardens goes on from home to home.
+        let theirs = near.neighbours.iter_mut().filter_map(|n| n.tube.as_mut());
+        crate::garden_edge::join_verges(&mut runs.iter_mut().chain(theirs).collect::<Vec<_>>(), ship.round_m());
+        std::sync::Arc::new(near)
+    };
     let lines = if neighbours { Default::default() } else { near.garden_lines(&at) };
     for (zi, zone) in ship.zones.iter().enumerate() {
         // A home put away stops nobody (ship homes increment 2, `ShipStructure::put_home_away`):

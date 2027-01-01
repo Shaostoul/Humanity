@@ -45,6 +45,23 @@ fn a_click_on_a_name_finishes_the_house_and_marks_it_changed() {
     assert!(picks(&state).is_empty() && state.build.construction_structure_dirty, "all of it taken back");
 }
 
+/// WHOEVER WANTS A FENCE PUTS ONE UP (the operator, 2026-12-31): the garden is open until they click, the fence is saved with the
+/// home, and both the other button and "Put it all back" take it away.
+#[test]
+fn a_fence_goes_up_round_the_garden_and_comes_down_again() {
+    let kit = Kit::new(page);
+    let mut state = at_home();
+    let fenced = |state: &GuiState| own_home(state).expect("a house").is_fenced();
+    assert!(!fenced(&state) && kit.drawn(&mut state, "Round your garden: Open"));
+    for back in ["home_outside.garden_open", "home_outside.reset"] {
+        kit.click(&mut state, t("home_outside.garden_fence"));
+        assert!(fenced(&state) && std::mem::take(&mut state.build.construction_structure_dirty), "the fence stands and the home is saved");
+        assert!(kit.drawn(&mut state, "Round your garden: With a fence"));
+        kit.click(&mut state, t(back));
+        assert!(!fenced(&state) && std::mem::take(&mut state.build.construction_structure_dirty), "{back} takes it away");
+    }
+}
+
 /// ANOTHER HOUSE IS LOOKED AT BEFORE IT IS MOVED INTO: a click on its name draws it and says what it is and
 /// changes nothing; the button asks the game for the move (engine/moving_house.rs). A person who changed
 /// their house's walls is told beforehand that those stay behind, and one who did not is not. The home a

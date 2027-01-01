@@ -136,9 +136,9 @@ fn a_fence_on_an_open_line_is_not_walked_through() {
 /// anywhere along it, along the street from Main Street, and, where the garden's end is on Main Street (the
 /// homes past it; those before it have their back fence there) or on another avenue, from there onto the garden and round
 /// the verge's corner between the two, and from a shared place whose far side the garden's end lies along (with more columns
-/// of homes open), wherever no building of the place's stands on that line; the ground and the ship's air are under and round it all the way. It is
-/// still stopped at the fence of the hens' grass, at the back fence, and at a neighbour's line. The
-/// front walk is a path on that ground, with no gate and no walls standing alone on the green.
+/// of homes open), wherever no building of the place's stands on that line; the ground and the ship's air are under and round it all the way.
+/// The grass is as open as the garden, and so is the line to the home behind (2026-12-31, no fences between homes), where no house
+/// stands on it. The front walk is a path on that ground, with no gate and no walls standing alone on the green.
 #[test]
 fn the_garden_is_walked_onto_from_its_streets() {
     use crate::ship_space::AirAt;
@@ -208,18 +208,17 @@ fn the_garden_is_walked_onto_from_its_streets() {
                 open((x, -3.0), (x, 3.0));
             }
         } else {
-            assert!(stopped((10.0, -3.0), (10.0, 3.0)), "{plot}: a body walks in from the next column of the ring");
-            assert!(stopped((10.0, 58.0), (10.0, 52.0)), "{plot}: a body walks in over the back fence from Main Street");
             open((-3.5, 50.0), (-3.5, 59.0));
         }
         open((-0.5, 28.0), (-0.5, 33.5));
-        for (a, b, what) in [
-            ((-3.5, 36.3), (3.0, 36.3), "the hens' grass, over its fence on the street"),
-            ((-3.5, 53.0), (3.0, 53.0), "the hens' grass, over its fence on the street"),
-            ((-0.5, 33.0), (-0.5, 36.0), "the verge beside the hens' grass"),
-            ((32.0, 10.0), (36.0, 10.0), "the plot behind"),
-        ] {
-            assert!(stopped(a, b), "{plot}: a body walks onto {what}");
+        open((-3.5, 36.3), (3.0, 36.3));
+        open((-3.5, 53.0), (3.0, 53.0));
+        open((-0.5, 33.0), (-0.5, 36.0));
+        open((6.0, 32.5), (6.0, 36.0));
+        let back = at((40.0, 10.0));
+        let in_it = |p: &&crate::ship_structure::Plot| back.x > p.origin.0 && back.x < p.origin.0 + p.size.0 && back.z > p.origin.2 && back.z < p.origin.2 + p.size.2;
+        if s.plots.iter().find(in_it).is_none_or(|p| p.kind == "homestead") {
+            assert!(stopped((32.0, 10.0), (36.0, 10.0)), "{plot}: a body walks into the house behind");
         }
         let door = s.corridors.iter().find(|c| s.is_plot_door(c)).expect("the front walk");
         let g = s.corridor_geometry(door).expect("the front walk resolves");
@@ -232,7 +231,7 @@ fn the_garden_is_walked_onto_from_its_streets() {
 /// one too, and Main Street's edge stopped a body in front of an open lawn. With no permit held, a
 /// body walks onto it from the way it is open on, Main Street or its own street on either side of it, anywhere along
 /// that side, over floor and through the ship's
-/// air, and is stopped at its low wall on the other sides. (Since 2026-12-31 the gardens of the homes that stand are walked into as well.) With twelve columns open there are more of them
+/// air, and is stopped at its low wall on the other sides but for a home's garden beside it. With twelve columns open there are more of them
 /// than stand as themselves round one spot, and it is so of every one (found by a review, 2026-12-24: only those that stood
 /// were open and had walls).
 #[test]
@@ -273,6 +272,13 @@ fn parks_are_open(s: &ShipStructure) -> std::collections::BTreeMap<&'static str,
         let open = if p.door.zone == crate::ring_plots::SPINE_ID || crate::ring_plots::avenue_number(&p.door.zone).is_some() { "far" } else if p.half_turn() { "aft" } else { "fore" };
         *sides.entry(open).or_insert(0) += 1;
         for (side, long, at) in all {
+            // A home's garden beside it runs on into it (open_gardens.rs), where that home stands.
+            let (x, z) = at(long / 2.0, 2.0);
+            let (x, z) = (o.x + x, o.z + z);
+            let garden = s.standing_plots().iter().any(|h| h.kind == "homestead" && x > h.origin.0 && x < h.origin.0 + h.size.0 && z > h.origin.2 && z < h.origin.2 + h.size.2);
+            if side != open && garden {
+                continue;
+            }
             if side != open {
                 assert!(stopped(o, at(long / 2.0, -2.0), at(long / 2.0, 2.0)), "{}: its low wall on the {side} side is walked through", p.id);
                 continue;
@@ -287,8 +293,6 @@ fn parks_are_open(s: &ShipStructure) -> std::collections::BTreeMap<&'static str,
             }
         }
     }
-    let p3 = s.plots.iter().find(|p| p.id == "r0-38-0").expect("r0-38-0");
-    assert!(stopped(Vec3::from(p3.origin), (-3.5, 20.0), (3.0, 20.0)), "r0-38-0 is walked onto with no permit");
     sides
 }
 

@@ -147,6 +147,7 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut move_into: Option<&'static str> = None;
     let mut picked: Option<(&'static str, Option<String>)> = None;
     let mut undo = false;
+    let (fenced, mut fence) = (body.is_fenced(), None);
     let look_only = crate::config::authors_data_files(state);
     let two_homes = state.prefs.settings.play_mode.allows(crate::config::Capability::DefaultHomeAuthoring);
     let mut stand: Option<bool> = None;
@@ -185,12 +186,13 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 }
                 ui.add_space(theme.spacing_sm);
             }
+            fence = draw_fence(ui, theme, fenced);
             for (choice, line, hint) in CHOICES {
                 if let Some(p) = draw_choice(ui, theme, &finishing, &picks, choice, line, hint) {
                     picked = Some((choice, p));
                 }
             }
-            if !picks.is_empty() && widgets::touch::small_button(ui, t("home_outside.reset")).hint("home_outside.reset_hint").clicked() {
+            if (fenced || !picks.is_empty()) && widgets::touch::small_button(ui, t("home_outside.reset")).hint("home_outside.reset_hint").clicked() {
                 undo = true;
             }
             if let Some(shared) = &shared {
@@ -211,7 +213,10 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         with_kept(|k| k.looking = None);
         state.homes.move_into = Some(id.to_string());
     }
-    if picked.is_none() && !undo {
+    if undo {
+        fence = Some(false);
+    }
+    if picked.is_none() && fence.is_none() {
         return;
     }
     let Some(ship) = state.build.ship_structure.as_mut() else { return };
@@ -219,6 +224,9 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let Some(zone) = ship.zones.get_mut(home) else { return };
     if undo {
         zone.body.finishes.retain(|choice, _| choice == DESIGN_CHOICE);
+    }
+    if let Some(fenced) = fence {
+        zone.body.put_fence(fenced);
     }
     if let Some((choice, pick)) = picked {
         match pick {
@@ -312,6 +320,24 @@ fn draw_houses(ui: &mut egui::Ui, theme: &Theme, finishing: &Finishing, kind: &s
     if let Some(h) = on {
         widgets::body_hint(ui, theme, &h.about);
     }
+    ui.add_space(theme.spacing_sm);
+    clicked
+}
+
+/// What is round the garden: nothing, as on every plot, or a fence. Some with the one clicked this frame.
+fn draw_fence(ui: &mut egui::Ui, theme: &Theme, fenced: bool) -> Option<bool> {
+    let name = if fenced { t("home_outside.garden_fence") } else { t("home_outside.garden_open") };
+    ui.label(RichText::new(tf("home_outside.garden", &[("name", &name)])).size(theme.font_size_body).color(theme.text_primary()));
+    let mut clicked = None;
+    ui.horizontal_wrapped(|ui| {
+        for (to, name, hint) in
+            [(false, "home_outside.garden_open", "home_outside.garden_open_hint"), (true, "home_outside.garden_fence", "home_outside.garden_fence_hint")]
+        {
+            if ui.add(egui::Button::selectable(fenced == to, t(name))).hint(hint).clicked() && fenced != to {
+                clicked = Some(to);
+            }
+        }
+    });
     ui.add_space(theme.spacing_sm);
     clicked
 }

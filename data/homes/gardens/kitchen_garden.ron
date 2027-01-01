@@ -21,14 +21,16 @@
 //   dense citrus row stands 1.5 to 2.1 m apart (UF/IFAS HS1308); 4 m leaves room to walk round
 //   each tree and pick it from every side. The bananas stand together, as a banana mat is
 //   planted, so they shelter each other's big leaves.
-// - Raspberries along the street, a row 18 m long on posts and wires of its own, so nothing has to
-//   stand on the plot's line to hold it. A plant every 1.5 m makes one hedge of them: the drawn bush
-//   is 1.7 m across.
+// - Raspberries along the street, three short rows on posts and wires of their own. A plant every 1.5 m makes one
+//   hedge of a row: the drawn bush is 1.7 m across. Between two rows are 3 m from bush to bush, over a metre to walk
+//   through: no home keeps a fence, and nobody has to go round (the operator, 2026-12-31).
 // - The kitchen beds: grow beds 2 x 1 m (data/machines/catalog.ron `grow_bed`), reachable from
 //   both sides, with 0.6 to 0.8 m paths between them: wide enough to kneel in and push a barrow.
 //   Each column of beds holds one crop, as a gardener rotates a crop round the beds year by year.
 // - The grass is mown between the beds, along the walk and up to the house, and left to grow tall and flower along
-//   the edges: under the first trees, along the street round the raspberries, and at the fence behind.
+//   the edges: under the first trees, along the street round the raspberries, and before the house behind.
+// - Where the garden meets the one behind, low flowers grow along the line, no higher than a shin, and a mown way goes
+//   through the middle of them. The home behind is the same garden turned half round, so its flowers and its way meet these.
 // - The rest is open ground for now: the next plans (home-grid.md 13.1: meadow and pond, lawn and
 //   beds, market garden, wild) fill it differently.
 (
@@ -40,10 +42,13 @@
     // `ground`, from one corner to the opposite one; the floor goes round it.
     floor: Some("mown_lawn"),
     ground: [
-        // The far side, under the first trees; the street side; the fence behind.
+        // The far side, under the first trees; the street side; before the glass of the house behind.
         (look: "meadow", from: (0.0, 0.0), to: (34.0, 4.6)),
         (look: "meadow", from: (0.0, 4.6), to: (2.4, 28.4)),
-        (look: "meadow", from: (32.4, 4.6), to: (34.0, 28.4)),
+        (look: "meadow", from: (32.4, 4.6), to: (34.0, 21.0)),
+        // The line to the garden behind: flowers, and between them the way through.
+        (look: "street_strip", from: (33.1, 21.0), to: (34.0, 26.7)),
+        (look: "street_strip", from: (33.1, 28.3), to: (34.0, 34.0)),
     ],
     beds: [
         // The main block: eight columns, five rows, a crop a column.
@@ -75,8 +80,10 @@
     // Cane fruit on posts and wires: the two end posts, and how far apart the plants stand. A row may
     // also set posts_every, post_height, wire_height and arm (the crosspiece), metres.
     rows: [
-        // Raspberries along the street.
-        (plant: "raspberry", from: (1.2, 9.5), to: (1.2, 27.5), every: 1.5, growth: Some(0.9)),
+        // Raspberries along the street, with two ways through.
+        (plant: "raspberry", from: (1.2, 9.5), to: (1.2, 12.5), every: 1.5, growth: Some(0.9)),
+        (plant: "raspberry", from: (1.2, 15.5), to: (1.2, 20.0), every: 1.5, growth: Some(0.9)),
+        (plant: "raspberry", from: (1.2, 23.0), to: (1.2, 27.5), every: 1.5, growth: Some(0.9)),
     ],
     // Along the walk from the gate to the door, on both sides: lavender, with a rose at every third place.
     borders: [
