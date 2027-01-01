@@ -291,12 +291,8 @@ them up.
    "Fund the work" buttons open it. Still the operator's calls: (a) whether the
    PayPal, Cash App and GitHub Sponsors links he added on 2026-07-13 stay listed
    as "more ways to give directly" now that he named Patreon as the direct link;
-   (b) the server's funding goal, "$100,000, Full-time development for 1 year"
-   in `data/server-config.json`, which both clients show under the direct-gifts
-   heading: it dates from v0.25.0 (2026-03-21) and nothing in the repo shows he
-   set or confirmed it (keep, change, or `goal_usd: 0` to hide it; there is no
-   in-app editor yet, see "Boot-default config editor" in
-   `data/admin/ops_registry.json` planned); (c) answered 2026-12-22: Sponsor-a-Can
+   (b) answered 2027-01-01: the goal of $100,000 a year is gone, for monthly
+   steps and a wishlist he changes in the app (`docs/design/funding.md`); (c) answered 2026-12-22: Sponsor-a-Can
    is out of the page and the guides for now (`docs/design/funding.md`). Known
    gap, not Donate's own: the desktop updater swaps only the exe, so an
    auto-updated install keeps its old `data/` (old FAQ, no route cards) and

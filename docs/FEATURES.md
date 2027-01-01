@@ -2224,15 +2224,31 @@ page does not contact.
 ### Donation Page
 Says what giving is for first, then the four ways to give money side by side and one size (Patreon, GitHub Sponsors,
 PayPal, Cash App), with one line under them that each is a tip to the maintainer, not tax-deductible; then giving
-without money (try it, report a problem, translate, code, pictures, guides) with "Give something you made"; then the
-server's funding goal (no "raised so far": nothing tracks it) and any addresses it lists, endorsed charities, the
+without money (try it, report a problem, translate, code, pictures, guides) with "Give something you made"; then what it
+costs each month, a wishlist and a server near you (below), any addresses the server lists, endorsed charities, the
 questions, and the licences last (rewritten 2027-01-01; the order and why: `docs/design/funding.md`). The nonprofit
 Sponsor-a-Can's card was taken out for now on 2026-12-22. Entries with
 no link or address are not shown. Native and web read the same four data files.
 - Web: `web/pages/donate.html`, `web/pages/donate-app.js`
 - Native: `src/gui/pages/donate.rs`
-- Data: `data/donate/methods.json`, `page.json` (its pictures, giving without money), `charities.json`, `faq.json`; `data/server-config.json` (funding goal + addresses array)
+- Data: `data/donate/methods.json`, `page.json` (its pictures, giving without money), `charities.json`, `faq.json`; `data/server-config.json` (addresses array)
 - Tests: `tests/page_parity_lint.rs` (both sides read all four files: it matches the read calls, the native loader, the startup line and the web fetch, not just a mention of the path), `src/gui/pages/donate.rs` tests (the order on the page, the tax line said once, the four ways one size and in line, every way without money going to a place there is, no link listed twice, never the viewer's own wallet, no card for a way with no link and no FAQ heading over an empty FAQ)
+
+### What giving goes to: monthly steps, a wishlist, a server near you (2027-01-01)
+On the Donate page of both apps, in place of one goal of $100,000 a year (`docs/design/funding.md`). **What it costs each
+month**: the bills, then the bills and one person full time; each step's amount is the sum of its lines on the day it is
+read, so a price known to change in April changes by itself, and every step opens to show its costs, whose figures they are
+and how old. What comes in is shown only where the server's books say it: no empty bar. **Wishlist**: needs and wants, with
+a price only where one was read, and a thank-you for what came. **A server near you**: what a server costs in nine parts of
+the world and how many people it holds (measured), or the strongest one there with what we think it could hold (said to be
+an estimate). The server's owner changes the steps and the wishes in the app (Server settings, Goal and wishlist) or with
+the `giving.*` actions on the website.
+- Native: `src/gui/pages/giving.rs`, `src/gui/giving.rs`, `src/gui/donate_data.rs`, `src/gui/pages/server_settings/giving.rs`
+- Web: `web/pages/donate-giving.js`, `web/shared/giving.js`
+- Server: `src/relay/giving.rs` (`GET /api/giving`), `src/relay/admin/giving.rs`, `src/relay/storage/giving.rs`
+- Shared sums and checks: `crates/humanity-protocol/src/giving.rs`, both sides held to `scripts/tests/fixtures/giving-v1.json`
+- Data: `data/donate/steps.json`, `data/donate/wishlist.json`, `data/donate/servers.json`
+- Tests: `scripts/tests/giving-web.test.js`, `src/gui/pages/giving_tests.rs`, `src/gui/pages/server_settings/giving_tests.rs`
 
 ### Wallet Guide
 Step-by-step beginner guide for all wallet operations (receive, send, buy, sell, tokens, backup, glossary).
@@ -5317,15 +5333,14 @@ the project" on the Bugs page). Design: `docs/design/contributions.md`; legal fi
 
 ### Donate Page
 Donation page. As of v0.659 native fetches the CONNECTED server's real funding info
-(GET /api/server-info `funding.addresses` + `goal_usd`/`goal_label`) on connect --
+(GET /api/server-info `funding.addresses`) on connect --
 previously only the web client did this and native's list stayed empty unless a
 self-hosting operator hand-typed addresses into Settings. Server-fetched funding
 lives in `donate_addresses_server` (never persisted, so it can't clobber the
 operator's local Settings list), is cleared/discarded whenever the connected server
 changes (money-routing data: server A's addresses must never display as server B's
--- `GuiState::apply_server_funding` + tests), and the old hardcoded fake
-"$350 / $1000" progress bar is replaced by a card showing the server's REAL goal
-only when one exists. Preference order on the page: server list > local Settings
+-- `GuiState::apply_server_funding` + tests). The card with one goal went on 2027-01-01, for monthly steps and a
+wishlist ("What giving goes to", above). Preference order on the page: server list > local Settings
 list (the two single-address Settings fields for Solana and Bitcoin that stood
 beside it were removed on 2026-12-15; the list takes any network). Since 2026-10-04 the page
 leads with the ways to give (see "Donation Page"

@@ -445,3 +445,7 @@ Single hairs (Off, Some, Full; Full as it ships).
   comes first: Spanish and Chinese show the English until theirs is made again. It no longer says that Shaostoul doesn't control the price, and it says that the
   commission reaches him in SOL and works a bit like an affiliate link. The Chinese note for the coin's book in `docs/design/money-page.md` follows it.
   Guides that call the page's first part "the maintainer on Patreon" can say that the four ways stand side by side.
+- 2027-01-01, for the Claude Duet and Grok: the Donate page has monthly steps, a wishlist and "A server near you" in place of one goal (docs/design/funding.md,
+  "What giving goes to"). New to translate: `donate_goal` (52 lines) and `giving_admin` (80 lines) in `data/i18n/en.json`, `server_settings.topics.giving`, and the
+  texts of `data/donate/steps.json` and `data/donate/wishlist.json`. **Never translate `cite` in steps.json**: it is the line MIT asks for, word for word. Guides
+  that speak of a goal of $100,000 a year, or of a "funding goal", can say "what it costs each month" instead.

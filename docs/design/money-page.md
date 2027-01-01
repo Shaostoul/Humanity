@@ -38,7 +38,7 @@ From the top, a visitor sees:
    bar for each company or way of giving (next section), then what is held.
 3. **A coin's book**, last of all. Its notice first, then the coin checker's facts about it, then what its
    owner gets from it, buys, sells, pays to have posted about it, and holds. Its own part, with its own
-   totals: never between the ways to give and the goal, and with nothing from the roadmap in it (finding).
+   totals: never between the ways to give and what giving goes to (the monthly steps and the wishlist, [funding.md](funding.md)), and with nothing from the roadmap in it (finding).
 4. **Whose words these are**: the owner typed and signed them, on this day, with this key; the app checked the
    signature, and HumanityOS has not checked the figures.
 

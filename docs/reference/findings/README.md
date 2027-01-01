@@ -1204,3 +1204,7 @@ what we will say about it.
   Meta's copyright line travel with the body, and nothing says that Meta takes part. Made from scans of real people;
   what Meta says about consent for the bodies was not found. Blender's human base meshes are CC0, its rig is not. Has
   the exact words for the credits. Not legal advice.
+- [`2027-01-01-mit-living-wage-figures.md`](2027-01-01-mit-living-wage-figures.md),
+  may the Donate page quote what MIT's Living Wage Calculator says one adult needs in Washington State? Yes: ten places or
+  fewer may be used from the website when its own citation line stands beside them; more needs a licence. We use one, the
+  whole state. Not legal advice.

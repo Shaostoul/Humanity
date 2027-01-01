@@ -330,3 +330,5 @@ Each line is written the way a player would hear it; the release notes and
 - None in the wardrobe really takes a piece off, down to the space suit.
 - The middle of the ship is open from ring to ring.
 - The Donate page says what giving is for, puts the ways to give side by side, and shows six ways to help without money.
+- The Donate page says what HumanityOS costs each month, in steps whose every figure you can open and check, and has a wishlist.
+- The Donate page shows what a server costs in nine parts of the world, and how many people it holds.
