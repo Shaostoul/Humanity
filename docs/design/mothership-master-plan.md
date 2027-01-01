@@ -1796,7 +1796,7 @@ The distances are the sea's rule with no air in between: the square root of the 
 | When | What falls on the hull | Is a lamp needed? |
 |---|---|---|
 | The leaves are open and the star shines on them, at any hour | 2,100 lux at the disc to 5,300 at the bow, amber, through the film (an overcast day). The Earth adds its own around twenty | No. If the ship looks black then, the fault is in the leaves' light or in how the picture is exposed, and is mended there |
-| The ship is in the Earth's shadow: at most 72 minutes a day, on 94 days a year | nothing but her own lamps | **Yes** |
+| The ship is in the Earth's shadow: at most 72 minutes a day, on 94 days a year, about three weeks before and after each equinox (from the end of February to mid April, from the end of August to mid October), round the ship's midnight | nothing but her own lamps | **Yes** |
 | The leaves are put away while the star shines: at a jump, and the first 12 seconds of the flight `flower` | nothing, for the disc's shade lies on all of her | **Yes** |
 
 *The lamps.* All of them hang on still rings and shine toward the bow, low along the steel:
