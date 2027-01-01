@@ -39,6 +39,12 @@ of date; right already: `docs/design/bodies-from-bones.md`.
 What a person sees: under Body in Edit look a row "Figure" with three buttons, MakeHuman's, MHR (now) and Blender's. A press shows their own figure with
 that body, N goes back and forth between the last two, and "Keep this body" makes it theirs. Only for bodies that look like an adult's. Out of date:
 `docs/FEATURES.md`, the lines on Edit look. Right already: `docs/design/bodies-from-bones.md`, `docs/user/creating/key-bindings.md`.
+### 2027-01-01, people shift their weight, Edit look is lit like the place behind it, and no clothes in the colour of skin (branch claude/other-leg)
+What a person sees: everybody who stands, their own figure too, moves their weight to the other leg every 25 to 70 seconds and keeps their
+feet where they are. In Edit look the lamps follow how bright the backdrop is, so the figure is well lit before all of them. People who did
+not choose their clothes never wear a shirt, trousers or a skirt close to the colour of their own skin. Out of date: `docs/FEATURES.md`, the
+lines on ways of standing (one leg for good), on Edit look's lamps and on the colours of clothes. Right already:
+`docs/design/character-animation.md`, `docs/design/bodies-from-bones.md`, `docs/user/creating/characters.md`.
 
 ### 2027-01-01, the ship hangs still on the Maps page (branch claude/still-map)
 - On Maps the whole ship stands still in the view and its rings turn. Before, your home stood still and the ship and the Sun went round it every 97 seconds.

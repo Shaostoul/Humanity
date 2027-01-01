@@ -1223,10 +1223,15 @@ pub(crate) fn parse_path(spec: &str) -> Option<CrowdFigure> {
     (points.len() >= 2 && speed > 0.0).then_some(CrowdFigure { motion: CrowdMotion::Path { points, speed }, phase: 0.0, born: 0.0, look: None, crouch: false, act: None })
 }
 
+/// The colour of somebody's skin: their own, or their kind's.
+fn skin_of(lib: &CharacterLibrary, p: &Person) -> [f32; 3] {
+    p.skin.or(lib.wearer(p.wearer).map(|w| w.skin)).unwrap_or([0.7, 0.55, 0.45])
+}
+
 /// One region's colour for a person.
 pub(crate) fn region_colour(lib: &CharacterLibrary, tint: &Tint, p: &Person) -> [f32; 3] {
     let wearer = lib.wearer(p.wearer);
-    let skin = p.skin.or(wearer.map(|w| w.skin)).unwrap_or([0.7, 0.55, 0.45]);
+    let skin = skin_of(lib, p);
     let hair = p.hair.or(wearer.map(|w| w.hair)).unwrap_or([0.2, 0.15, 0.1]);
     match tint {
         Tint::Skin => skin,
@@ -1761,8 +1766,8 @@ fn person_mesh(
     mesh
 }
 
-/// What somebody's garment is dyed, its top or its legs (`data/characters/dyes.ron`): the same for them every time. Players wear what
-/// they chose as it was made.
+/// What somebody's garment is dyed, its top or its legs (`data/characters/dyes.ron`): the same for them every time, and never
+/// near the colour of their skin. Players wear what they chose as it was made.
 fn dye_of(lib: &CharacterLibrary, def: &humanity_animation::look::GarmentDef, p: &Person, legs: bool) -> Option<humanity_animation::dyes::Dye> {
     // A helmet belongs to the space suit: its shell takes the colour chosen for that (`finish_look`), and is as made with none.
     if def.tags.iter().any(|t| t == "suit") {
@@ -1777,7 +1782,7 @@ fn dye_of(lib: &CharacterLibrary, def: &humanity_animation::look::GarmentDef, p:
         let place = [0x80 | r >> 1, g, (b & 0xfe) | u8::from(legs)];
         return Some(humanity_animation::dyes::Dye { cloth, trim: None, own: None, stripes: false, whole: legs, place });
     }
-    lib.look.as_ref().filter(|_| p.wearer != "player")?.dyes.dealt(outfit, legs, figure_seed(p.key))
+    lib.look.as_ref().filter(|_| p.wearer != "player")?.dyes.dealt(outfit, legs, figure_seed(p.key), skin_of(lib, p))
 }
 
 /// A garment's material in that dye, over the picture `template` holds. Kept with the garments' materials, so it lets its
@@ -2291,15 +2296,16 @@ const GUARD_UP_S: f32 = 0.25;
 /// HOW `p` STANDS NOW (humanity_animation::standing, data/characters/standing.ron): the clip, and how long they take to
 /// change to it. Whoever fights is on guard: a kind of person who always does, and anybody whose last blow, given or
 /// taken, was `struck_s` seconds ago, for a while. The crew and the people of a town each stand in a way of their own;
-/// you, another player and whoever holds something, at ease. It is worked out anew every frame.
+/// you, another player and whoever holds something, at ease; everybody's weight goes over to the other leg now and then. It is worked out
+/// anew every frame.
 fn stands(lib: &CharacterLibrary, clips: &humanity_animation::ClipSet, p: &Person, people: &[Person], clock: f32, struck_s: Option<f32>) -> Option<(usize, f32)> {
-    use humanity_animation::standing::{GUARD, STAND};
+    use humanity_animation::standing::GUARD;
     let ways = lib.standing.as_ref()?;
     if lib.wearer(p.wearer).is_some_and(|w| w.on_guard) || struck_s.is_some_and(|s| s < ways.guard_s) {
         return Some((clips.index(GUARD)?, GUARD_UP_S));
     }
     let own = matches!(p.key, FigureKey::Crew(_) | FigureKey::Crowd(_) | FigureKey::Town(_)) && p.held.iter().all(Option::is_none);
-    let clip = if own { ways.clip_for(clips, figure_seed(p.key), clock, p.look.is_some(), &|| face_to_face(p, people, ways.company_m)) } else { clips.index(STAND) };
+    let clip = if own { ways.clip_for(clips, figure_seed(p.key), clock, p.look.is_some(), &|| face_to_face(p, people, ways.company_m)) } else { ways.at_ease(clips, figure_seed(p.key), clock) };
     Some((clip?, ways.change_s))
 }
 
