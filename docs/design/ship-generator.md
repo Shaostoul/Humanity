@@ -989,6 +989,13 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      front wall by day or by night. Everything outside the rings stands in the disc's shade, which the ship's own
      shade draws ([sun-cascades.md](sun-cascades.md) section 6). The disc's own back has the whole Sun on it. The bow
      at the Sun (one of F11's four ways to point) sends no sunlight in.
+     - **Earth lights the rest** (2026-12-25, `src/renderer/planet_light.rs`): the sunlight it sends back falls on whatever
+       of the ship's outside faces it, about 580 lux on the bow at the ship's noon, when Earth's whole day side is
+       before it, a third of that at six and at eighteen, and none at its midnight; as blue as was
+       measured, and soft, since Earth is 17 degrees wide from there. The gold of the leaves mirrors it where it stands.
+       Earth's shadow takes the Sun from the disc's back round the ship's midnight (BUG-883), near an equinox and never
+       in June or December.
+     - **Not yet:** shadows of Earth's light on the hull itself, and the Moon's light.
    - **Acceptance:** `far-side-up` shows every plot round the ring, about 7 x 11 pixels each, a
      green garden with a pale strip of house and greenhouses, thin streets, neighbouring plots
      differing in tone, faint gutter lines; crisp, never black, no moiré, no visible tiling; window

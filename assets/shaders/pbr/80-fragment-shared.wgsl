@@ -489,10 +489,27 @@ fn key_light(p: vec3<f32>) -> vec4<f32> {
 }
 // Ask it all once for this fragment, or this place in the air, before anything about the key light is asked.
 var<private> g_key: vec4<f32>;
+// Whether it is the rings' own light that falls here.
+var<private> g_rings: bool = false;
 fn stand_at(p: vec3<f32>) {
     g_key = key_light(p);
     g_key_dir = key_light_dir(p);
-    g_unviewed = (ring_up(p).w > 0.5) != (camera.ring_light[1].w > 0.5);
+    g_rings = ring_up(p).w > 0.5;
+    g_unviewed = g_rings != (camera.ring_light[1].w > 0.5);
+}
+
+// THE LIGHT OF THE PLANET beside the ship (2026-12-25, renderer/planet_light.rs) on a face turned to `n` outside the
+// rings, in the unit sky_ambient returns (irradiance over pi). Earth is 17 degrees wide from there, so it goes down behind
+// a face's own horizon by degrees. Where the ship itself hides more of it (a pier on the hull, the mast) nothing asks:
+// such a light throws no edge one would miss. The shaders of the hull and the leaves take it too.
+fn planet_shines_on(n: vec3<f32>) -> vec3<f32> {
+    let it = camera.planet_light[0];
+    if (it.w <= 0.0) {
+        return vec3<f32>(0.0);
+    }
+    let c = dot(n, it.xyz);
+    let over = clamp(c + it.w, 0.0, 2.0 * it.w);
+    return camera.planet_light[1].rgb * max(select(over * over / (4.0 * it.w), c, c > it.w), 0.0);
 }
 
 // ── THE LIGHT IN THE SHADE ON A RING'S DECK (ship generator rung 3f, 2026-12-22) ──
@@ -1399,6 +1416,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                 behind_it = behind_it + ring_env(in.world_position, -g_leaf_n, g_open_back)
                     + ring_along(in.world_position, -g_leaf_n, bsun_open) * g_open_back.x;
             }
+        }
+        if (open_air && !g_rings) {
+            room_rgb = room_rgb + planet_shines_on(normal);
         }
         if (open_air && camera.street_lamps[0].w > 0.0) {
             room_rgb = room_rgb + street_back(in.world_position, normal, deck.yzw);
