@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::ws::Message;
-use humanity_core::move_row::{MoveRow, Reader};
+use humanity_core::move_row::{crowded_out, MoveRow, Reader};
 use humanity_ship::moves::Pace;
 use serde_json::{json, Value};
 
@@ -594,8 +594,39 @@ fn a_late_beat_of_the_stretch_they_came_from_takes_nothing_back() {
     assert_eq!(bobs.heard(), [look(2)]);
 }
 
+/// What the app of somebody in a crowd makes of what it is sent, as src/net/sync.rs does.
+struct App {
+    eyes: Eyes,
+    knows: BTreeSet<u64>,
+    draws: BTreeSet<u64>,
+}
+
+impl App {
+    /// One beat: who came whole, who went with a word, who was crowded out, and who came back with no more than a row.
+    fn beat(&mut self, world: &GameWorld) -> [BTreeSet<u64>; 4] {
+        self.eyes.heard();
+        beat(world);
+        let (words, moves) = self.eyes.all();
+        let (came, went) = came_and_went(&words);
+        assert_eq!(words.len(), came.len() + went.len(), "{words:?}");
+        let me = world.walkers[&self.eyes.id].now().at;
+        let out: BTreeSet<u64> = moves.iter().flat_map(|m| crowded_out(m)).collect();
+        let rows: BTreeSet<u64> = moves.iter().flat_map(|m| Reader::default().read(m, me)).map(|(r, _)| r.player_id).collect();
+        self.knows.extend(&came);
+        self.draws.extend(&came);
+        self.draws.retain(|id| !went.contains(id) && !out.contains(id));
+        let back: BTreeSet<u64> = rows.difference(&self.draws).copied().collect();
+        assert!(back.is_subset(&self.knows), "a row of somebody they were told nothing of: {back:?}");
+        self.draws.extend(&back);
+        let sees: BTreeSet<u64> = world.walkers[&self.eyes.id].sees().into_iter().collect();
+        assert_eq!(self.draws, sees, "draws whom the server takes them to see");
+        [came, went, out, back]
+    }
+}
+
 /// IN A CROWD EVERYBODY SEES THE NEAREST, however many stand there: with four at the most in view, eight stand in a row. Whoever comes to
-/// be one of the nearest four comes into view, and whoever was goes only when five are nearer, so nobody at the edge flickers.
+/// be one of the nearest four comes into view, and whoever was goes only when five are nearer, so nobody at the edge flickers. Who
+/// somebody is they are told once: whoever was crowded out comes back with their next row, unless something about them is new.
 #[test]
 fn in_a_crowd_everybody_sees_the_nearest() {
     let mut world = paced(&[(8, 100.0, 0.0)], 0.2);
@@ -604,25 +635,71 @@ fn in_a_crowd_everybody_sees_the_nearest() {
     let place = |n: usize| [60.0 + n as f32 * 5.0, 1.7, 60.0];
     let others: Vec<u64> = (1..=8).map(|n| world.spawn_player(&format!("b{n}"), place(n))).collect();
     let _theirs: Vec<Eyes> = others.iter().map(|id| Eyes::of(&world, *id)).collect();
+    others.iter().enumerate().for_each(|(n, id)| walks(&world, *id, place(n + 1), 0.5));
     let ann = world.spawn_player("aa", place(0));
-    let mut ann = Eyes::of(&world, ann);
+    let eyes = Eyes::of(&world, ann);
+    let listed: BTreeSet<u64> = others.iter().copied().collect();
+    let mut ann = App { eyes, knows: listed.clone(), draws: listed };
     let nth = |ids: BTreeSet<u64>| ids.iter().filter_map(|id| others.iter().position(|o| o == id)).map(|n| n + 1).collect::<Vec<_>>();
-    let sees = |world: &GameWorld| nth(world.walkers[&ann.id].sees().into_iter().collect());
-    (0..3).for_each(|_| beat(&world));
+    let none = || -> [Vec<usize>; 4] { Default::default() };
     // (Her welcome listed them all; the beats after it leave the nearest.)
-    assert_eq!(sees(&world), [1, 2, 3, 4, 5], "the nearest four, and one more she saw already");
-    ann.heard();
+    assert_eq!(ann.beat(&world).map(nth), [vec![], vec![], vec![6, 7, 8], vec![]], "the nearest four, and one more she saw already");
     // The eighth walks up to her.
     walks(&world, others[7], place(0), 1.0);
-    let (came, went) = came_and_went(&ann.told(&world));
-    assert_eq!((nth(came), nth(went)), (vec![8], vec![5]), "one is nearer, and the last has five before them");
+    assert_eq!(ann.beat(&world).map(nth), [vec![], vec![], vec![5], vec![8]], "one is nearer, and the last has five before them");
     // The sixth comes to just behind the fourth, and then past the third.
     walks(&world, others[5], [81.0, 1.7, 60.0], 2.0);
-    let (came, went) = came_and_went(&ann.told(&world));
-    assert_eq!((nth(came), nth(went)), (vec![], vec![]), "four are nearer");
+    assert_eq!(ann.beat(&world).map(nth), none(), "four are nearer");
     walks(&world, others[5], [74.0, 1.7, 60.0], 3.0);
-    let (came, went) = came_and_went(&ann.told(&world));
-    assert_eq!((nth(came), nth(went)), (vec![6], vec![4]), "now three are");
+    assert_eq!(ann.beat(&world).map(nth), [vec![], vec![], vec![4], vec![6]], "now three are");
+    // The fourth changes their look. Nobody says so of somebody she does not see, and she is told all of them when they are back.
+    world.crowd.tell(others[3], &json!({ "type": "game_player_look", "player_id": others[3] }));
+    assert_eq!(ann.beat(&world).map(nth), none());
+    walks(&world, others[3], place(0), 4.0);
+    assert_eq!(ann.beat(&world).map(nth), [vec![4], vec![], vec![3], vec![]], "whole");
+    // The same of who may be known by another name now, and of everybody when her connection missed something.
+    world.walkers[&ann.eyes.id].meets_again(&[others[2]]);
+    walks(&world, others[2], place(0), 5.0);
+    assert_eq!(ann.beat(&world).map(nth), [vec![3], vec![], vec![6], vec![]], "whole");
+    world.walkers[&ann.eyes.id].draws(ann.draws.clone().into_iter(), Duration::ZERO);
+    walks(&world, others[4], place(0), 6.0);
+    assert_eq!(ann.beat(&world).map(nth), [vec![5], vec![], vec![2], vec![]], "whole");
+    // Who leaves the world while she keeps them in mind is not spoken of.
+    world.despawn_player("b2");
+    assert_eq!(ann.beat(&world).map(nth), none());
+}
+
+/// A CROWD THAT MILLS ABOUT COSTS STEPS, NOT INTRODUCTIONS: a hundred and fifty people walk to and fro over thirty metres and each sees the nearest eight. Who
+/// comes among them changes all the time, and each is told who somebody is once.
+///
+/// In the load test of 2027-01-01, before this, 3,200 people in one square were sent 1.2 Gbit/s of who everybody is beside 43 Mbit/s of steps, and
+/// saw each other four to eight seconds late.
+#[test]
+fn a_crowd_that_mills_about_costs_steps_and_not_introductions() {
+    let mut world = paced(&[(8, 100.0, 0.0)], 0.2);
+    world.rules.delivery.most_in_view = 8;
+    some_beats(&world);
+    // Each on a round of their own, so that they pass each other.
+    let place = |n: usize, t: usize| {
+        let turn = (t as f32 * 0.07 + n as f32) * if n % 2 == 0 { 1.0 } else { -1.0 };
+        let wide = 2.0 + (n % 13) as f32;
+        [60.0 + wide * turn.cos(), 1.7, 60.0 + wide * turn.sin()]
+    };
+    let ids: Vec<u64> = (0..150).map(|n| world.spawn_player(&format!("p{n}"), place(n, 0))).collect();
+    let _theirs: Vec<Eyes> = ids[1..].iter().map(|id| Eyes::of(&world, *id)).collect();
+    ids.iter().enumerate().for_each(|(n, id)| walks(&world, *id, place(n, 0), 0.0));
+    let listed: BTreeSet<u64> = world.movers_to_welcome(ids[0]).into_iter().collect();
+    let mut one = App { eyes: Eyes::of(&world, ids[0]), knows: listed.clone(), draws: listed.clone() };
+    let (mut told, mut back) = (listed.len(), 0);
+    for t in 1..400 {
+        ids.iter().enumerate().for_each(|(n, id)| walks(&world, *id, place(n, t), t as f64 / 20.0));
+        let [came, went, _, again] = one.beat(&world);
+        assert!(went.is_empty());
+        told += came.len();
+        back += again.len();
+    }
+    println!("told of {told}, and {back} came back");
+    assert!((20..150).contains(&told) && back > told, "told of {told}, and {back} came back");
 }
 
 /// WHAT A CROWD COSTS EACH PERSON STOPS GROWING: three times the people in one place, all walking, and each is sent as much.
@@ -647,10 +724,10 @@ fn three_times_the_crowd_costs_each_person_the_same() {
     assert!(many * 4 < some * 5 && some > 1_000, "{some} bytes with 300 people, {many} with 900");
 }
 
-/// A WELCOME STAYS SHORT HOWEVER MANY ARE THERE: it lists the nearest, and the first beat brings everybody else in view, each
+/// A WELCOME STAYS SHORT HOWEVER MANY ARE THERE: it lists the nearest, and the beats after it bring everybody else in view, each
 /// once. Seen red 2026-12-26 with all of them in it: 500 where 64 were expected.
 #[test]
-fn a_welcome_lists_the_nearest_and_the_next_beat_the_others() {
+fn a_welcome_lists_the_nearest_and_the_next_beats_the_others() {
     let mut world = GameWorld::new();
     let ids: Vec<u64> = (0..500).map(|n| world.spawn_player(&format!("p{n}"), [60.0 + n as f32 / 5.0, 1.7, 60.0])).collect();
     ids.iter().for_each(|id| world.shown_now(*id));
@@ -661,8 +738,11 @@ fn a_welcome_lists_the_nearest_and_the_next_beat_the_others() {
     assert_eq!(listed, ids[..64].iter().copied().collect(), "the nearest");
     assert_eq!(world.snapshot_for(ann, &world.movers_to_welcome(ann)).iter().filter(|e| e.entity_type == "player").count(), 65, "and herself");
     let mut anns = Eyes::of(&world, ann);
-    let (came, gone) = came_and_went(&anns.told(&world));
-    assert_eq!((came, gone), (ids[64..].iter().copied().collect(), BTreeSet::new()));
+    // So many a beat (`meets_a_beat`), the nearest first.
+    for next in ids[64..].chunks(64) {
+        let (came, gone) = came_and_went(&anns.told(&world));
+        assert_eq!((came, gone), (next.iter().copied().collect(), BTreeSet::new()));
+    }
     assert!(came_and_went(&anns.told(&world)).0.is_empty(), "once");
 }
 

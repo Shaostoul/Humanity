@@ -87,6 +87,8 @@ The operator, 2027-01-01, asked about these two. Both stand in the United States
 
 - **In one crowd everybody sees everybody**, so the work grows with the square of the people: four times the cores carry twice the crowd.
 - **The line.** 1,000 people in one square need 256 Mbit/s, 1,800 need 741. So 1,400 fit on a line of 1 Gbit/s, and not many more in one place.
+  *Since later the same day* each person is sent the nearest thousand, the near ones often (flood-defense.md section 27): 3,180 in one square took 216 Mbit/s, 340 at their
+  most, on two cores. A line of 1 Gbit/s then carries some 4,700 in one place. The prices for each person above and below still go by the older measure.
 
 **What a machine of 16 or 64 cores does today:** it runs one world, and about 1,400 people in one place is what we can promise of it. Spread over a whole ring, 3,200 were measured on 2 cores (section 4).
 

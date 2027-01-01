@@ -55,6 +55,8 @@ pub struct DeliveryRules {
     pub out_of_view_m: f32,
     /// The most other players somebody has in view, the nearest (src/relay/crowd/beat.rs).
     pub most_in_view: usize,
+    /// The most players somebody is told of anew in one beat, the nearest first.
+    pub meets_a_beat: usize,
     /// Seconds between two messages of movement to one person (src/relay/crowd/beat.rs).
     pub batch_every_s: f32,
     /// How long the stretches are that the ship is cut into along its length, each with a beat of its own, metres.
@@ -165,6 +167,9 @@ impl SharedWorldRules {
         }
         if d.most_in_view == 0 {
             return Err("most_in_view must be 1 or more".into());
+        }
+        if d.meets_a_beat == 0 {
+            return Err("meets_a_beat must be 1 or more".into());
         }
         // What a row can say (humanity_core::move_row): a place comes round every kilometre.
         let most = humanity_core::move_row::MOST_AWAY_M;

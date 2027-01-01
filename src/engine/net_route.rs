@@ -418,10 +418,8 @@ pub(crate) fn moves_from(reader: &mut humanity_core::move_row::Reader, message: 
     if !joined {
         return Vec::new();
     }
-    reader
-        .read(message, me)
-        .into_iter()
-        .map(|(r, next_in_s)| crate::net::protocol::NetMessage::PositionUpdate {
+    let out = humanity_core::move_row::crowded_out(message).into_iter().map(|id| crate::net::protocol::NetMessage::CrowdedOut { player_id: id as u32 });
+    out.chain(reader.read(message, me).into_iter().map(|(r, next_in_s)| crate::net::protocol::NetMessage::PositionUpdate {
             player_id: r.player_id as u32,
             position: r.position,
             rotation: r.rotation,
@@ -430,7 +428,7 @@ pub(crate) fn moves_from(reader: &mut humanity_core::move_row::Reader, message: 
             stance: r.stance,
             doing: r.doing,
             next_in_s,
-        })
+        }))
         .collect()
 }
 

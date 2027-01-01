@@ -5,7 +5,8 @@
 //! - who came into their view, whole (`game_player_joined` when they have just joined the world, else `game_in_view`), and
 //!   who left it (`game_player_left`, `game_out_of_view`): within `in_view_m`, and out again past `out_of_view_m`, the gap
 //!   keeping somebody at the edge from flickering. In a crowd the nearest `most_in_view` players, and out again when a quarter more than that
-//!   are nearer;
+//!   are nearer. Whoever a crowd takes out of view is a number in the beat's bytes, and comes back with their next row: the app
+//!   keeps in mind who they are (`View::met`). At most `meets_a_beat` are told of anew, the nearest first;
 //! - the news about whom they see ([`super::Crowd::tell`]);
 //! - the rows that are due (humanity_core::move_row): the few nearest whenever they move, the next ones several times a second,
 //!   everybody else in view the less often the more are nearer (`paces`, `others_every_s`). Each row says how soon the next may be expected, and the
@@ -94,6 +95,7 @@ pub struct Scratch {
     moving: Vec<(f32, u32, u32)>,
     away: Vec<f32>,
     rows: Vec<(f32, Vec<u8>)>,
+    met: Vec<u32>,
 }
 
 /// How far each pace reaches for somebody with players at these distances (squared, in any order): the first that
@@ -216,7 +218,7 @@ impl Beat {
 
     fn looks_at_one(&self, crowd: &Crowd, w: &Walker, s: &mut Scratch) {
         let mut view = w.view();
-        let View { line, seen, kept, looked, heard, trip, .. } = &mut *view;
+        let View { line, seen, met, kept, looked, heard, trip, .. } = &mut *view;
         let Some(to) = line.as_ref().filter(|to| !to.is_closed()) else {
             *line = None;
             return;
@@ -224,6 +226,12 @@ impl Beat {
         let sees = |seen: &[Seen], id: u64| seen.binary_search_by_key(&id, |s| s.id).is_ok();
         let had_heard = std::mem::replace(heard, self.news.last().map_or(*heard, |n| n.nth.max(*heard)));
         let new = || self.news.iter().filter(move |n| n.nth > had_heard);
+        // What is new of somebody they only keep in mind, they are told when they meet again.
+        for n in new() {
+            if let Ok(i) = met.binary_search_by_key(&n.about, |id| u64::from(*id)) {
+                met.remove(i);
+            }
+        }
         let no_room = to.capacity() == 0;
         // The beat of the stretch they have walked into was quicker than this one of the stretch they came from, and what this
         // one knows is older than what they were told.
@@ -257,28 +265,47 @@ impl Beat {
             s.away.extend(players.map(|(_, (away, _))| *away));
         }
         let of_players = sees_to(view, rules.most_in_view, &mut s.away);
+        let strangers_to = self.strangers_to(w.id, (&seen[..], &met[..]), of_players.0, &s.far, &mut s.away);
         let mut frames = std::mem::take(kept);
         s.seen.clear();
         s.moving.clear();
         s.away.clear();
+        s.met.clear();
+        s.rows.resize_with(self.paces.len() + 1, Default::default);
+        s.rows.iter_mut().for_each(|(_, rows)| rows.clear());
+        let crowded_out = self.paces.len();
         let mut had = seen.iter().peekable();
+        let mut knew = met.iter().map(|id| u64::from(*id)).peekable();
         for (i, id) in near.ids.iter().enumerate() {
             while let Some(gone) = had.next_if(|h| h.id < *id) {
                 frames.push(goes(crowd, gone));
             }
             let before = had.next_if(|h| h.id == *id);
+            while knew.next_if(|k| k < id).is_some() {}
+            let knows = knew.next_if_eq(id).is_some();
             if i == me {
                 continue;
             }
             let away = s.far[i];
             let (in_view, out_of_view) = if near.players[i] { of_players } else { view };
             let one = match before {
+                // (Who never moved has no row to come back with.)
+                Some(one) if away > out_of_view && away <= view.1 && near.moves[i].0 > 0 => {
+                    move_row::put_varint(&mut s.rows[crowded_out].1, one.id);
+                    s.met.push(one.id as u32);
+                    continue;
+                }
                 Some(one) if away > out_of_view => {
                     frames.push(frame(&serde_json::json!({ "type": "game_out_of_view", "entity_id": one.id })));
                     continue;
                 }
                 Some(one) => *one,
-                None if away <= in_view => {
+                None if knows && away <= in_view => Seen::new(*id, true),
+                None if knows && away <= view.1 => {
+                    s.met.push(*id as u32);
+                    continue;
+                }
+                None if away <= in_view.min(strangers_to) => {
                     frames.push(self.comes(crowd, w, i, last));
                     Seen::new(*id, near.players[i])
                 }
@@ -294,11 +321,8 @@ impl Beat {
         frames.extend(new().filter(|n| sees(&s.seen, n.about)).map(|n| n.frame.clone()));
 
         let reaches = reaches(&rules.paces, &mut s.away);
-        s.rows.resize_with(self.paces.len(), Default::default);
-        for (rows, (every_s, _)) in s.rows.iter_mut().zip(&self.paces) {
-            rows.0 = *every_s;
-            rows.1.clear();
-        }
+        let every = self.paces.iter().map(|(every_s, _)| *every_s).chain([move_row::CROWDED_OUT_S]);
+        s.rows.iter_mut().zip(every).for_each(|(rows, every_s)| rows.0 = every_s);
         for &(away, i, at) in &s.moving {
             let (which, from, to) = near.moves[i as usize];
             let sent = &mut s.seen[at as usize];
@@ -312,12 +336,32 @@ impl Beat {
         }
         frames.extend(move_row::message(self.ground.round_m, &s.rows).map(|bytes| Message::Binary(bytes.into())));
         std::mem::swap(seen, &mut s.seen);
+        met.clone_from(&s.met);
         if !frames.is_empty() {
             // Behind all of it, so that its answer says when they had it.
             frames.extend(trip.asks(self.nth, PING_EVERY, Instant::now()).map(|words| Message::Ping(words.to_vec().into())));
             // There is room: nobody else puts anything into it.
             let _ = to.try_send(Told { frames, made: crowd.times.now() });
         }
+    }
+
+    /// How far (squared) the nearest `meets_a_beat` of those reach whom viewer `me` has in view from now on and was told nothing of: the others
+    /// come with the next beats. In a square with thousands everybody they meet at once would be half a megabyte to each.
+    fn strangers_to(&self, me: u64, (seen, met): (&[Seen], &[u32]), in_view: f32, far: &[f32], away: &mut Vec<f32>) -> f32 {
+        let (near, most) = (&self.near, self.ground.rules.delivery.meets_a_beat);
+        if near.ids.len() <= seen.len() + met.len() + most {
+            return f32::INFINITY;
+        }
+        away.clear();
+        let (mut seen, mut met) = (seen.iter().map(|s| s.id).peekable(), met.iter().map(|id| u64::from(*id)).peekable());
+        for ((id, far), _) in near.ids.iter().zip(far).zip(&near.players).filter(|(_, player)| **player) {
+            while seen.next_if(|s| s < id).is_some() {}
+            while met.next_if(|m| m < id).is_some() {}
+            if *far <= in_view && *id != me && seen.peek() != Some(id) && met.peek() != Some(id) {
+                away.push(*far);
+            }
+        }
+        if away.len() > most { *away.select_nth_unstable_by(most - 1, f32::total_cmp).1 } else { f32::INFINITY }
     }
 
     /// What `viewer` is sent when `i` came into their view, who was looked at `last` in that beat: whether they joined since, or are met.

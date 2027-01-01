@@ -1012,6 +1012,8 @@ pub struct NetSyncSystem {
     /// never lazy-spawned, until something brings it back (its join, `game_in_view`, which
     /// arrives as PlayerJoined or NpcProfile, or a welcome). Ship homes increment 4 review, P4.
     gone: std::collections::HashSet<u64>,
+    /// Who the players are that a crowd took out of our view (`CrowdedOut`), for when they are back in it.
+    crowded_out: std::collections::HashMap<u32, (Person, Option<humanity_core::player_look::PlayerLook>, Option<humanity_protocol::did::WhoIs>)>,
     /// Reads the movement of the people around us (engine/net_route.rs `moves_from`).
     pub(crate) moves: humanity_core::move_row::Reader,
     /// Our own newest update as it went out, but its time, and when (`worth_saying`).
@@ -1033,6 +1035,7 @@ impl NetSyncSystem {
             local_player_id: None,
             pending_messages: Vec::new(),
             gone: std::collections::HashSet::new(),
+            crowded_out: Default::default(),
             moves: Default::default(),
             said: None,
             woke: Vec::new(),
@@ -1129,6 +1132,7 @@ impl System for NetSyncSystem {
                     self.local_player_id = Some(player_id);
                     // A welcome and the beat after it bring everyone in view afresh.
                     self.gone.clear();
+                    self.crowded_out.clear();
                     log::info!("Connected as player {}", player_id);
                     // The relay broadcasts our own join + position back to us; if a remote-player
                     // entity was spawned for our own id before the Welcome arrived (a race), drop it.
@@ -1231,6 +1235,14 @@ impl System for NetSyncSystem {
                     log::info!("Player {player_id} is in view");
                 }
 
+                NetMessage::CrowdedOut { player_id } => {
+                    let theirs = world.query_mut::<(hecs::Entity, &mut RemotePlayer)>().into_iter().find(|(_, r)| r.player_id == player_id);
+                    if let Some((e, r)) = theirs {
+                        self.crowded_out.insert(player_id, (std::mem::take(&mut r.person), r.look.take(), r.is.take()));
+                        let _ = world.despawn(e);
+                    }
+                }
+
                 NetMessage::PlayerLeft { player_id } => {
                     // Find and despawn the remote player entity; an update of theirs still on its
                     // way draws no figure (`gone`).
@@ -1300,7 +1312,9 @@ impl System for NetSyncSystem {
                     // Lazy-spawn: a player already in the world when we joined never sent us a
                     // PlayerJoined (it fired before we connected), so their first position update
                     // is where we first learn of them. Spawn them so co-presence is join-order
-                    // independent.
+                    // independent. Or a crowd had taken them out of our view, and we know who they are.
+                    let (person, look, is) = self.crowded_out.remove(&player_id).unwrap_or_default();
+                    let called = Name(person.called().to_string());
                     let rot = clean_rotation(rot).unwrap_or(Quat::IDENTITY);
                     let mut buffer = SnapshotBuffer::new(pos, rot, vel, now, timestamp);
                     buffer.expect_next(next_in_s);
@@ -1308,9 +1322,9 @@ impl System for NetSyncSystem {
                         Transform { position: pos, rotation: rot, scale: Vec3::ONE },
                         RemotePlayer {
                             player_id,
-                            person: Person::default(),
-                            look: None,
-                            is: None,
+                            person,
+                            look,
+                            is,
                             last_position: pos,
                             target_position: pos,
                             last_rotation: rot,
@@ -1323,7 +1337,7 @@ impl System for NetSyncSystem {
                         },
                         buffer,
                         OtherPerson(player_id.into()),
-                        Name(Person::default().called().to_string()),
+                        called,
                     ));
                 }
 
@@ -2588,6 +2602,25 @@ pub(crate) mod tests {
         sys.queue_messages(vec![NetMessage::PositionUpdate { player_id: 6, position: [0.0, 1.7, 0.0], rotation: [0.0, 0.0, 0.0, 1.0], velocity: [0.0, 0.0, 0.0], timestamp: 1.0, stance: Default::default(), doing: Default::default(), next_in_s: 0.0 }]);
         sys.tick(&mut world, 0.016, &data);
         assert!(players(&mut world).iter().any(|(id, _)| *id == 6), "a player never seen before appears from its first update");
+    }
+
+    /// WHOM A CROWD TOOK OUT OF VIEW COMES BACK AS WHO THEY ARE, with nothing but a row: the server says it once (src/relay/crowd/beat.rs).
+    #[test]
+    fn somebody_crowded_out_is_back_with_their_next_row_as_who_they_are() {
+        let data = humanity_core::hot_reload::data_store::DataStore::new();
+        let (mut sys, mut world) = (NetSyncSystem::new(), hecs::World::new());
+        let row = |x: f32| NetMessage::PositionUpdate { player_id: 5, position: [x, 1.7, 10.0], rotation: [0.0, 0.0, 0.0, 1.0], velocity: [0.0; 3], timestamp: f64::from(x), stance: Default::default(), doing: Default::default(), next_in_s: 0.0 };
+        let look = Some(humanity_core::player_look::PlayerLook::default());
+        let mut hears = |said: Vec<NetMessage>| {
+            sys.queue_messages(said);
+            sys.tick(&mut world, 0.016, &data);
+            world.query_mut::<(&RemotePlayer, &Name)>().into_iter().map(|(r, n)| (r.player_id, n.0.clone(), r.look.is_some())).collect::<Vec<_>>()
+        };
+        let drawn = vec![(5, "Ada".to_string(), true)];
+        assert_eq!(hears(vec![NetMessage::PlayerJoined { player_id: 5, person: ada(), is: None, position: [10.0, 1.7, 10.0], look, woke: false }, row(10.0)]), drawn);
+        assert_eq!(hears(vec![NetMessage::CrowdedOut { player_id: 5 }, NetMessage::CrowdedOut { player_id: 6 }]), vec![], "not drawn, nor anybody never seen");
+        assert_eq!(hears(vec![row(20.0)]), drawn);
+        assert_eq!(hears(vec![NetMessage::CrowdedOut { player_id: 5 }, NetMessage::Welcome { player_id: 1, world_snapshot: Vec::new() }, row(21.0)])[0].2, false, "a new welcome starts afresh");
     }
 
     // ── Crew figures face the way they walk (BUG-166) ──

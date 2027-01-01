@@ -39,6 +39,11 @@ pub enum NetMessage {
     PlayerLeft {
         player_id: u32,
     },
+    /// So many others are nearer that the server sends us nothing more of this player for now: not drawn until their next row, and
+    /// kept in mind, since who they are is not said again then.
+    CrowdedOut {
+        player_id: u32,
+    },
     /// A player's look changed (2026-11-09, character animation's "the look": `game_player_look`,
     /// sent by the relay to the players who see them, at most once every ten seconds).
     PlayerLook {

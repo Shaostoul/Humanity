@@ -1603,9 +1603,33 @@ there 5,580 rows a second each, and that again for each of the 3,200. Now (`data
 | further | not at all, and they are not drawn |
 
 So with more than a thousand in one place nobody is sent more, however many come: some 930 rows a second. With up to 120 people near, nothing is different. Whoever is at the edge
-goes only when a quarter more than the thousand are nearer, so nobody flickers in and out; the crew are not counted and stay. The app
-draws somebody as much later as their next step may take (section 21), so those far off in a crowd are drawn up to 2.4 s late, moving as smoothly
-as anybody, and catch up a quarter faster than they walk as they come near (`src/net/sync.rs`).
+goes only when a quarter more than the thousand are nearer, so nobody flickers in and out; the crew are not counted and stay.
+
+**Who somebody is, is said once.** In a square where everybody walks about, some 90 others a second come among each person's nearest thousand, and as many go: in
+the densest crowd the thousand reach about 20 m, and the quarter more only 2 m further, which is two steps. With a word for each (500 bytes for who they are and how they look, 90 for their going) that was
+1.4 Gbit/s for 3,200 people, 33 times their steps. So whoever the crowd takes out of view goes as a number in the message of steps (three bytes), the app
+keeps in mind who they are, and they are back with their next step (14 bytes). The server keeps in mind whom each app knows (`View::met`, four bytes each) and
+says it whole again when it changed meanwhile, when they really left the view, and when that app's connection missed something. At most 64 new people a beat
+are told of, the nearest first (`meets_a_beat`), so coming into a full square is half a second of messages and not half a megabyte at once.
+
+The app
+draws somebody as much later as their next step may take (section 21), so those far off in a crowd are drawn up to 2.4 s late. Whoever walks on moves as smoothly as anybody;
+whoever turns round at a run is up to 2.5 m from where they went if they are past the 120th nearest, and up to 10 m past the 400th, for a moment (`src/net/sync_pace_tests.rs`).
+They catch up a quarter faster than they walk as they come near (`src/net/sync.rs`).
+
+**Measured 2027-01-01** (GitHub's 4-core machine, two of them for the server; 3,200 people who arrive at their homes round the ring and then all walk to one square; runs
+53198072897 and 53212069943):
+
+| | Before | Now |
+|---|---|---|
+| All 3,180 in the one square: age of a position, half / 1 of 20 / 1 of 100 | 356 / 643 / 767 ms | 245 / 464 / 576 ms |
+| at its worst on the way there | not kept | 399 / 698 / 821 ms, with 2,762 there |
+| the line, all of them there | 1,006 Mbit/s | 216 Mbit/s (340 at its most, while they come) |
+| memory | 2,497 MB | 1,786 MB |
+| cores | 1.9 of 2 | 2.0 of 2 |
+| Everybody at home: age of a position | 69 / 217 / 339 ms | 56 / 137 / 217 ms |
+
+So a crowd is held up by the processor and no longer by the line. In the chat alone, 3,200 people and two lines a second from the room for everybody: 79 ms for a line, 24 Mbit/s.
 
 **A room as fast as one can read** (`src/relay/handlers/room_pace.rs`). Every chat line goes to everybody who is connected. With 32,010 aboard and one
 in a hundred writing, that is 25 lines a second and 2.1 Gbit/s, more than all their steps, for a room nobody could follow. Now a room has a share of the line to the
