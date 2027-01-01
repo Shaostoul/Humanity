@@ -50,6 +50,20 @@ pub struct FloorMapFile {
     pub reach_m: f64,
     pub hold_s: f32,
     pub suns: Suns,
+    pub pillar: Pillar,
+}
+
+/// The pillar over your own home (the game's engine/home_pillar.rs).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pillar {
+    /// A file of data/effects/, without ".ron".
+    pub effect: String,
+    /// Seen from within this far of a town square's map, metres; gone within this far of the home's plot.
+    pub square_m: f32,
+    pub home_m: f32,
+    /// How long it takes to come and to go, seconds.
+    pub fade_s: f32,
 }
 
 /// Each "#RRGGBB".
@@ -103,6 +117,8 @@ impl FloorMapFile {
             (s.every_s < 30, "suns.every_s must be 30 or more, or a sun follows its person about"),
             (s.low_m > s.high_m, "suns.low_m is over suns.high_m"),
             (!(0.0..=0.5).contains(&s.apart_m), "suns.apart_m must be from 0 to 0.5"),
+            (self.pillar.square_m.is_nan() || self.pillar.home_m.is_nan(), "pillar.square_m and pillar.home_m must be numbers"),
+            (!(0.5..=60.0).contains(&self.pillar.fade_s), "pillar.fade_s must be from 0.5 to 60: it never flashes"),
         ] {
             if bad {
                 return Err(why.into());

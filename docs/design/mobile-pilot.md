@@ -559,8 +559,8 @@ v0.1589.0.
 
 ### O1. A village vote is not one person, one vote (large)
 
-- **Exists.** Signed proposals and votes in both apps (`src/gui/pages/governance.rs`,
-  `web/pages/governance.html`, `src/relay/api_v2_governance.rs`), nine proposal types as data
+- **Exists.** Signed proposals and votes in both apps (`src/gui/pages/votes.rs`,
+  `web/pages/votes.html`, `src/relay/api_v2_governance.rs`), nine proposal types as data
   (`data/governance/proposal_types.ron`), quorum and pass threshold per type, scheduled re-votes
   ([scheduled-revotes.md](scheduled-revotes.md)). Governance has no phone layout faults.
 - **Missing.** "Vote weight is the voter's trust score at vote time, capped at 0.95"

@@ -48,7 +48,7 @@ pub struct EquipmentDef {
 }
 
 /// All equipment stats keyed by item id. DataStore: `"equipment_registry"`.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct EquipmentRegistry {
     pub defs: HashMap<String, EquipmentDef>,
 }

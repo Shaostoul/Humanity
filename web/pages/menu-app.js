@@ -179,6 +179,12 @@
       sec.classList.add('menu-realm');
       sec.style.setProperty('--realm', 'var(' + r.colour + ')');
       if (one) sec.appendChild(el('p', 'menu-note', t('realm.view_note', { realm: nav.word(r) })));
+      // What it opens with: the front page, in System's (13.39).
+      if (r.first) {
+        var first = el('ul', 'menu-rows');
+        r.first.forEach(function (i) { first.appendChild(row(i)); });
+        sec.appendChild(first);
+      }
       r.groups.map(function (g) { return { g: g, words: nav.word(g) }; }).sort(byWords).forEach(function (x) {
         sec.appendChild(el('h3', 'menu-group', x.words));
         var list = el('ul', 'menu-rows');

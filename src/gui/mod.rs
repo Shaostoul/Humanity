@@ -108,6 +108,7 @@ pub mod world_prep_choice;
 pub mod layers;
 pub mod kept_json; // a data file a page reads, read again when it changes (the Humanity row's pages)
 #[cfg(feature = "native")] pub mod home_door; // a knock at a home, as the two people see it (engine/home_door.rs)
+#[cfg(feature = "native")] pub mod home_shut; // "This home is shut", in big words (relay/handlers/move_check.rs stands you outside)
 pub mod home_look; // looking round a copy of a home (engine/home_look.rs)
 pub mod world_line; // waiting for a place in a server's shared world (engine/world_line.rs)
 pub mod wake_view; // the death screen's list of where to wake (game-setting-and-intro.md 5.6)
@@ -306,13 +307,16 @@ pub enum PassphraseMode {
 }
 
 /// Which page/overlay is currently active.
-/// Server metadata fetched from a relay's GET /api/server-info, shown in the
-/// launcher's server-detail pane (v0.478). A subset of the relay's
+/// Server metadata fetched from a relay's GET /api/server-info, shown on the
+/// Game page's cards (v0.478). A subset of the relay's
 /// ServerInfoResponse; serde ignores fields we don't render.
 #[cfg(feature = "native")]
 #[derive(Debug, Clone, Default, serde::Deserialize)]
 pub struct ServerInfo {
-    #[serde(skip)] pub fetched_at: Option<std::time::Instant>, // when it arrived (showroom::server_info_kept)
+    #[serde(skip)] pub fetched_at: Option<std::time::Instant>, // when it arrived (pages/game/servers.rs `kept`)
+    /// It did not answer the last time it was asked: what stands here is from before, or nothing.
+    #[serde(skip)]
+    pub silent: bool,
     #[serde(default)]
     pub name: String,
     #[serde(default)]
@@ -354,9 +358,6 @@ pub enum LauncherWhere {
     /// An Open Net server world: you bring your own character, the server
     /// trusts what you bring. Playing one is SHARED.
     Server,
-    /// A Closed Net server world: the server holds the character so progress
-    /// cannot be forged. Arrives with multiplayer; no rows yet.
-    ClosedNet,
 }
 
 /// One local save as the picker sees it: the WHO (character) and the WHERE
@@ -428,17 +429,15 @@ pub enum GuiPage {
     /// Server / group administration settings page. Opened from the cog
     /// menu on the server or group row in the chat sidebar.
     ServerSettings,
-    // v0.479: GuiPage::GameAdmin removed. Game-world bans folded into a
-    // subsection of Server Settings > ADMIN (game_admin::draw_section), so the
-    // nav has one fewer button. The two ban systems stay structurally separate
-    // (disjoint tables + a distinct subsection with the free-speech disclaimer).
+    // v0.479: GuiPage::GameAdmin removed: who is banned from the shared world is a topic of Server settings
+    // (pages/server_settings/kept_out.rs `draw_game`). The two ban systems stay apart (disjoint tables, a switch each).
     /// People (2026-12-19, docs/design/navigation.md section 8, "Who"): the counts on this server,
     /// who looks after it, its member directory, Look someone up (the old Identity page's DID
     /// look-up, moved in) and who builds HumanityOS. Mirrors the web `/people` page.
     People,
-    /// Local + civilization-scope governance: proposals, votes, tally.
-    /// Mirrors the web `/governance` page.
-    Governance,
+    /// This server's and everybody's proposals, the votes on them and how they stand (Governance until 2026-12-31).
+    /// The website's is /votes.
+    Votes,
     /// Location-aware rules + rights, nested Humanity -> locality (v0.496).
     Laws,
     /// The Devlog (2026-12-17, docs/design/navigation.md section 8): every release of HumanityOS,
@@ -485,11 +484,13 @@ pub enum GuiPage {
     /// JavaScript (docs/design/readable-web.md). Opt-in off = cards open
     /// the OS browser.
     Websites,
-    /// Avatar, you in the game, the page the Play button opens (2026-12-20; it was Play's one page
-    /// from 2026-12-19, the game's hub from 2026-11-11): the world you will enter, the characters to
-    /// choose from and Enter the world, then the columns of You, Quests and the fleet, and Skills
-    /// (the home's things are Your home's since 2026-12-20). It never goes into the world by
-    /// itself. pages/avatar.rs.
+    /// The Game page (2026-12-31, top-menu-and-game-pages.md section 12): every place a person can play in, the world they
+    /// were in last large with Continue, and what waits for them there. pages/game.rs.
+    Game,
+    /// Avatar, you in the game (2026-12-20; it was Play's one page from 2026-12-19, the game's hub from
+    /// 2026-11-11): the characters to choose from, then the columns of You, Quests and the fleet, and Skills
+    /// (the home's things are Your home's since 2026-12-20; the worlds and the way in are the Game page's since
+    /// 2026-12-31). pages/avatar.rs.
     Avatar,
     /// Colony (2026-12-20, top-menu-and-game-pages.md section 10): the place your home stands in,
     /// the mothership today: its power and your home's tie to it, the way to the Map, and spaces for
@@ -664,12 +665,6 @@ pub struct GuiState {
 
 
 
-    // ── Game admin: game-world bans, STRUCTURALLY SEPARATE from chat bans
-    //    (v0.474). Free speech is a right (chat is never affected); playing on
-    //    the shared MMO world is a privilege. These read the relay's
-    //    `game_banned_keys` table, never `banned_keys`. See pages/game_admin.rs
-    //    + docs/design/characters-and-servers.md.
-
     // ── The Play picker (docs/design/play-characters.md). The screen composes
     //    ONE pairing: a WHO (character) entering a WHERE (a local home world or
     //    a server world). Play repeats the last pairing, Characters always
@@ -712,8 +707,8 @@ pub struct GuiState {
 
     // ── Chat panel resize/lock state ──
 
-    // ── Identity / Governance page state (v0.115.0), and Settings' Recovery lookups ──
-    // ── Governance live data (v0.660) ──
+    // ── Identity / Votes page state (v0.115.0), and Settings' Recovery lookups ──
+    // ── Votes live data (v0.660) ──
     // ── Laws page (v0.496) ──
 
     // v0.197.0: AI Usage page form state removed (page deleted).
@@ -734,8 +729,6 @@ impl GuiState {
                 Some(id) => format!("server:{id}"),
                 None => String::new(),
             },
-            // Closed Net holds its own characters; nothing local to replay.
-            LauncherWhere::ClosedNet => String::new(),
         };
     }
 
@@ -808,13 +801,13 @@ impl GuiState {
                 // connect-to-all pass.
                 self.chat.connections.clear();
                 self.profile.own_profile = Default::default(); // the old identity's copies never go under the new key
-                // Governance vote tracking is PER IDENTITY (adversarial review
+                // Vote tracking is PER IDENTITY (adversarial review
                 // 2026-07-01): a different seed is a different voter DID, so the
                 // previous identity's session votes must not label rows or
                 // suppress vote buttons for this one.
-                self.governance.governance_my_votes.clear();
-                self.governance.governance_vote_rx = None;
-                self.governance.governance_vote_status.clear();
+                self.governance.my_votes.clear();
+                self.governance.vote_rx = None;
+                self.governance.vote_status.clear();
                 let kp = humanity_core::text::prefix(&self.profile.profile_public_key, 16);
                 log::info!("PQ identity applied (Dilithium {kp}…); reconnecting to send its key card");
             }

@@ -977,8 +977,8 @@
     },
     {
       "id": "governance", "family": "community", "name": "Voting and governance", "skills": ["civics", "mediation"], "status": "live",
-      "evidence": ["src/gui/pages/governance.rs"],
-      "features_heading": "Native Governance page: live feed + signed voting + proposal form (v0.660)",
+      "evidence": ["src/gui/pages/votes.rs"],
+      "features_heading": "Native Votes page: live feed + signed voting + proposal form (v0.660)",
       "design_doc": "docs/design/laws.md", "levels_setting": null, "tier": "T4",
       "real_life_twin": "It is the real thing: signed proposals and votes, and the Laws page",
       "real_life_twin_path": "data/library/the_law_where_you_live.md",

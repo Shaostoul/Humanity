@@ -56,10 +56,10 @@ test('a chat command is filled from the inputs, and a confirm word is exact', ()
 });
 
 test('a form becomes the inputs the relay takes', () => {
-  const reorder = find('channels.reorder');
-  assert.deepStrictEqual(A.adminInputsFromForm(reorder, { name: ' global ', position: '3' }), { ok: true, inputs: { name: 'global', position: 3 } }, 'a number is sent as a number');
-  assert.strictEqual(A.adminInputsFromForm(reorder, { name: 'global', position: 'three' }).ok, false);
-  assert.strictEqual(A.adminInputsFromForm(reorder, { position: '3' }).ok, false, 'a required box refused when empty');
+  const length = find('channels.length');
+  assert.deepStrictEqual(A.adminInputsFromForm(length, { channel: ' global ', max_chars: '3' }), { ok: true, inputs: { channel: 'global', max_chars: 3 } }, 'a number is sent as a number');
+  assert.strictEqual(A.adminInputsFromForm(length, { channel: 'global', max_chars: 'three' }).ok, false);
+  assert.strictEqual(A.adminInputsFromForm(length, { max_chars: '3' }).ok, false, 'a required box refused when empty');
   const chan = find('federation.channel');
   assert.deepStrictEqual(A.adminInputsFromForm(chan, { channel: 'global', federated: false }).inputs, { channel: 'global', federated: false }, 'an unticked box is false');
 });
@@ -72,13 +72,13 @@ test('a masked secret and a peer\'s state read as words', () => {
   // The link's automatic hold-back reads as that, never as the admin's pause (the desktop's words).
   assert.strictEqual(
     A.adminPeerLink({ link: { flow: { state: 'paused', pauses: 2, missed: 3, set_aside: 0 }, cursor: { log: 'x', seq: 154 } } }),
-    'Link: held back automatically for sending too fast; held back 2 times; 3 messages missed; read their log to message 154.'
+    'Link: held back by itself, because it sent too much at once; held back 2 times; 3 messages missed; read up to message 154.'
   );
   assert.strictEqual(A.adminPeerLink({ link: null }), null, 'no link state, no line');
   assert.strictEqual(A.adminPeerState({ paused: false, linked: true, linked_secs: 7200 }), 'linked for 2 h');
   assert.strictEqual(
     A.adminPeerState({ paused: false, linked: false, status: 'unreachable', trust_tier: 0 }),
-    'not linked, unreachable (trust below 2: not federating)'
+    'not linked, unreachable: choose Trusted to share channels'
   );
   // last_seen is the time of the last status change unless a link is up: "since", not "last heard".
   assert.strictEqual(

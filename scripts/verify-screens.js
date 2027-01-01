@@ -4,7 +4,7 @@
 // screens den (its east end, data/homes/shipped/homestead.ron room-common), and
 // PROVES with nobody at the keyboard that the wall screens are interactive:
 //
-//   inventory   wall_screen_1 shows the Your home page (since 2026-12-20,
+//   inventory   wall_screen_1 shows the Home page (since 2026-12-20,
 //               when the home's storage left Avatar for Your home's Your
 //               things, under its dashboard: top-menu-and-game-pages.md
 //               section 10), so scroll down until the "Home" header is

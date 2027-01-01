@@ -47,7 +47,7 @@ pub const NEW_ACCOUNT_WINDOW_SECS: u64 = 600;
 
 /// Whether registrations should stay open by default even when staff are offline.
 /// Controlled by env REGISTRATION_DEFAULT_OPEN (default: true).
-fn registration_default_open() -> bool {
+pub(crate) fn registration_default_open() -> bool {
     std::env::var("REGISTRATION_DEFAULT_OPEN")
         .ok()
         .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
@@ -1049,8 +1049,6 @@ pub enum RelayMessage {
         voice_channels_enabled: Option<bool>,
         #[serde(default)]
         video_streaming_enabled: Option<bool>,
-        #[serde(default)]
-        allowed_file_extensions: Option<String>,
         /// Legacy single per-user upload FIFO retention (v0.237). New
         /// clients send the per-role variants below.
         #[serde(default)]
@@ -3314,7 +3312,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // L-4: Persist lockdown state.
                             let _ = state.db.set_state("lockdown", "false");
                             let sys = RelayMessage::System {
-                                message: "🔓 Auto-unlock: moderator online.".to_string(),
+                                message: "🔓 New people can join again: somebody who runs this server is here.".to_string(),
                             };
                             let _ = state.broadcast_tx.send(sys);
                         }
@@ -3698,7 +3696,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 continue;
                             }
                             // Where you live on the ship, choosing a home while you hold none, and moving it (home_plots.rs).
-                            Some(kind @ ("game_home_request" | "game_choose_home" | "game_move_home" | "game_take_bunk" | "game_transport_list" | "game_home_guests")) => { super::handlers::home_plots::handle_home(&state_clone, &my_key_for_recv, kind, &raw).await; continue; }
+                            Some(kind @ ("game_home_request" | "game_choose_home" | "game_move_home" | "game_take_bunk" | "game_transport_list" | "game_home_guests" | "game_own_home" | "game_give_home_back")) => { super::handlers::home_plots::handle_home(&state_clone, &my_key_for_recv, kind, &raw).await; continue; }
                             // Which of my friends' homes may I come into? (home_guests.rs)
                             Some("game_friends_homes") => { super::handlers::home_guests::friends_homes(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             // Where the house stands on my plot (home_houses.rs).
@@ -3912,36 +3910,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                                 }
                                             }
                                         }
-                                        "/channel-reorder" => {
-                                            // Usage: /channel-reorder <name> <position>
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            if !is_admin_role(&role) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Only admins can reorder channels.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                let parts: Vec<&str> = trimmed.split_whitespace().collect();
-                                                if parts.len() < 3 {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /channel-reorder <name> <position>\nLower numbers appear first (e.g., 0, 1, 2, 10, 20).".to_string() };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else {
-                                                    let ch_name = parts[1];
-                                                    if let Ok(pos) = parts[2].parse::<i32>() {
-                                                        if state_clone.db.set_channel_position(ch_name, pos).unwrap_or(false) {
-                                                            // Broadcast updated list.
-                                                            broadcast_channel_list(&state_clone);
-                                                            let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Channel #{} moved to position {}.", ch_name, pos) };
-                                                            let _ = state_clone.broadcast_tx.send(private);
-                                                        } else {
-                                                            let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Channel '{}' not found.", ch_name) };
-                                                            let _ = state_clone.broadcast_tx.send(private);
-                                                        }
-                                                    } else {
-                                                        let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Position must be a number.".to_string() };
-                                                        let _ = state_clone.broadcast_tx.send(private);
-                                                    }
-                                                }
-                                            }
-                                        }
                                         // The owner claim (2026-11-20, handlers/owner.rs): the code from the server's
                                         // own log makes its bearer the owner. Anyone may try; the misses are limited.
                                         "/claim" => {
@@ -3950,25 +3918,10 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                             let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: reply };
                                             let _ = state_clone.broadcast_tx.send(private);
                                         }
-                                        "/invite" => {
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            if !is_staff_role(&role) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Only admins and mods can generate invite codes.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                match state_clone.db.create_invite_code(&my_key_for_recv) {
-                                                    Ok(code) => {
-                                                        let private = RelayMessage::Private {
-                                                            to: my_key_for_recv.clone(),
-                                                            message: format!("🎫 Invite code: {}  — Share this with someone to let them register during lockdown. Valid for 24 hours, one-time use.", code),
-                                                        };
-                                                        let _ = state_clone.broadcast_tx.send(private);
-                                                    }
-                                                    Err(e) => {
-                                                        tracing::error!("Failed to create invite code: {e}");
-                                                    }
-                                                }
-                                            }
+                                        // Who may join (admin/registration.rs, which Server Settings > Security runs too).
+                                        "/invite" | "/lockdown" => {
+                                            let message = crate::relay::admin::registration::command(&state_clone, &my_key_for_recv, &cmd).await;
+                                            let _ = state_clone.broadcast_tx.send(RelayMessage::Private { to: my_key_for_recv.clone(), message });
                                         }
                                         "/revoke" => {
                                             // Revoke a device from your own name: only one you hold, by plain prefix (handlers/profile_gate.rs).
@@ -3985,77 +3938,14 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                         "/name-unhold" => {
                                             crate::relay::handlers::role_commands::name_command(&state_clone, &my_key_for_recv, "/name-unhold", trimmed.split_whitespace().nth(1).unwrap_or("")).await
                                         }
-                                        "/lockdown" => {
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            if !is_admin_role(&role) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Only admins can toggle lockdown.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                let mut locked = state_clone.lockdown.write().await;
-                                                *locked = !*locked;
-                                                // Manual lockdown: clear auto_lockdown flag.
-                                                *state_clone.auto_lockdown.write().await = false;
-                                                // L-4: Persist lockdown state.
-                                                let _ = state_clone.db.set_state("lockdown", if *locked { "true" } else { "false" });
-                                                let msg = if *locked {
-                                                    "🔒 Registration locked"
-                                                } else {
-                                                    "🔓 Registration opened"
-                                                };
-                                                let sys = RelayMessage::System { message: msg.to_string() };
-                                                state_clone.broadcast_and_store(sys).await;
-                                            }
-                                        }
                                         // Each refused whole for the owner's name or any key bound to it (handlers/role_commands.rs).
                                         "/verify" | "/unverify" | "/donor" => {
                                             crate::relay::handlers::role_commands::name_command(&state_clone, &my_key_for_recv, cmd.as_str(), trimmed.split_whitespace().nth(1).unwrap_or("")).await
                                         }
-                                        "/wipe" => {
-                                            // Wipes messages in the CURRENT channel only.
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            if !is_admin_role(&role) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Only admins can wipe messages.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                let wipe_ch = if channel.is_empty() { humanity_protocol::chat_access::MAIN_CHANNEL.to_string() } else { channel.clone() };
-                                                match state_clone.db.wipe_channel_messages_in(&wipe_ch, crate::relay::storage::files::Folders::live()) {
-                                                    Ok(count) => {
-                                                        let sys = RelayMessage::System {
-                                                            message: format!("💥 #{} history cleared by admin ({} messages).", wipe_ch, count),
-                                                        };
-                                                        let _ = state_clone.broadcast_tx.send(sys);
-                                                        info!("Admin wiped {} messages from #{}", count, wipe_ch);
-                                                    }
-                                                    Err(e) => {
-                                                        tracing::error!("Wipe failed: {e}");
-                                                        let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Wipe failed: {e}") };
-                                                        let _ = state_clone.broadcast_tx.send(private);
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        "/wipe-all" => {
-                                            // Nuclear option: wipes ALL channels.
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            if !is_admin_role(&role) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Only admins can wipe messages.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                match state_clone.db.wipe_messages_in(crate::relay::storage::files::Folders::live()) {
-                                                    Ok(count) => {
-                                                        let sys = RelayMessage::System {
-                                                            message: format!("💥 All chat history cleared by admin ({} messages).", count),
-                                                        };
-                                                        let _ = state_clone.broadcast_tx.send(sys);
-                                                        info!("Admin wiped ALL {} messages", count);
-                                                    }
-                                                    Err(e) => {
-                                                        tracing::error!("Wipe-all failed: {e}");
-                                                        let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Wipe failed: {e}") };
-                                                        let _ = state_clone.broadcast_tx.send(private);
-                                                    }
-                                                }
-                                            }
+                                        // The channel it is typed in, or every one (admin/maintenance.rs, which Server Settings > Clean up runs too).
+                                        "/wipe" | "/wipe-all" => {
+                                            let message = crate::relay::admin::maintenance::command(&state_clone, &my_key_for_recv, &cmd, &channel).await;
+                                            let _ = state_clone.broadcast_tx.send(RelayMessage::Private { to: my_key_for_recv.clone(), message });
                                         }
                                         "/users" => {
                                             {
@@ -5663,7 +5553,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                         // L-4: Persist lockdown state.
                         let _ = state_for_lockdown.db.set_state("lockdown", "true");
                         let sys = RelayMessage::System {
-                            message: "🔒 Auto-lockdown: no moderators online (30s grace period expired).".to_string(),
+                            message: "🔒 New people can't join for now: nobody who runs this server is here.".to_string(),
                         };
                         let _ = state_for_lockdown.broadcast_tx.send(sys);
                     }

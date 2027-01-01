@@ -63,7 +63,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect:
     let ctx = ui.ctx().clone();
     let list = Id::unique(LIST_ID);
     let was_open = egui::Popup::is_id_open(&ctx, list);
-    let resp = word_button::draw(ui, theme, BUTTON_ID, rect, at, i18n::short(), &name(), "nav.language_hint", was_open, Some("translate"));
+    let resp = word_button::draw(ui, theme, BUTTON_ID, rect, at, i18n::short(), &name(), "nav.language_hint", was_open, "translate");
     let close = egui::PopupCloseBehavior::CloseOnClick;
     let chosen = state.prefs.settings.language.clone();
     // Under the bar, not under the button's own row: a list must not cover the rows beside it.

@@ -60,6 +60,20 @@ impl Look {
             .unwrap_or_default()
     }
 
+    /// The character as chosen on the Characters screen: what its name box, its faces and its clothes say now.
+    pub fn chosen(gui: &crate::gui::GuiState) -> Look {
+        let name = gui.player.character_name.trim();
+        let name = if name.is_empty() { humanity_core::i18n::t("characters.default_name") } else { name };
+        Look { name: name.to_string(), appearance: gui.player.appearance.clone(), outfit: gui.player.outfit.clone() }
+    }
+
+    /// Who goes into a home made now. A first home is made at the picker's Enter, a moment before the person chosen there is
+    /// put on the world (frame_save_editor.rs), so they are taken from the screen: the save was made of the plain "Player", and
+    /// every newcomer lost the name, face and clothes they had just chosen (2027-01-01).
+    pub fn going_in(gui: &crate::gui::GuiState, world: &hecs::World) -> Look {
+        if gui.build.showroom_confirm { Look::chosen(gui) } else { Look::of_world(world) }
+    }
+
     /// The look a save carries.
     pub fn of_save(save: &WorldSave) -> Look {
         Look { name: save.character_name.clone(), appearance: save.appearance.clone(), outfit: save.outfit.clone() }
@@ -486,7 +500,7 @@ pub(crate) fn follow(state: &mut EngineState) {
         return;
     }
     // The live save first (a slot taken up again for its choice has no file to write yet).
-    let look = if swap { write_active(state) } else { Look::of_world(&state.game_world.world) };
+    let look = if swap { write_active(state) } else { Look::going_in(&state.gui_state, &state.game_world.world) };
     // No choice: the server's own word, when it says this identity already holds a home there.
     let chosen = chosen.or_else(|| known_home(&state.gui_state, &want).filter(|_| unmade(&want)));
     let result = match &chosen {
@@ -779,11 +793,16 @@ pub(crate) fn on_game_message(state: &mut EngineState, v: &serde_json::Value) ->
     // A first home (`chose`) is built by the welcome that gives its plot, as one chosen in Characters is.
     let moved_to = answer.plot.as_ref().filter(|_| answer.moved && !answer.chose).map(|p| p.id.clone());
     crate::engine::home_address::hear(&mut state.gui_state, &answer);
+    let gave_back = answer.gave_back;
     if let Some((slot, choice)) = take_answer(&mut state.gui_state, answer) {
         took_home(state, &slot, choice);
     }
     if let Some((plot, slot)) = moved_to.zip(crate::gui::pages::where_you_live::server_slot(&state.gui_state)) {
         crate::engine::home_address::on_server(state, &slot, &plot);
+    }
+    if gave_back {
+        // In the shared world: out and in again, and the welcome puts the home away as a guest's is.
+        crate::engine::home_plot::respawn_through_relay(state);
     }
     true
 }
@@ -800,7 +819,7 @@ pub fn take_answer(gui: &mut GuiState, mut answer: HomeAnswer) -> Option<(SaveSl
     let same_server = ANSWER_FROM.with(|a| std::mem::replace(&mut *a.borrow_mut(), from.clone()) == from);
     if answer.refused.is_some() && answer.plot.is_none() && answer.starts.is_empty() {
         if let Some(before) = gui.homes.home_answer.take().filter(|_| same_server) {
-            answer = HomeAnswer { refused: answer.refused, message: answer.message, wait_s: answer.wait_s, chose: false, moved: false, ..before };
+            answer = HomeAnswer { refused: answer.refused, message: answer.message, wait_s: answer.wait_s, chose: false, moved: false, gave_back: false, ..before };
         }
     }
     let taken = match (answer.chose, answer.plot.as_ref(), crate::gui::pages::where_you_live::server_slot(gui)) {
@@ -941,7 +960,7 @@ pub fn enter_pairing_gui(gui: &mut GuiState, pairing: &str) -> Result<(), String
                 return Err(humanity_core::i18n::t("where_you_live.needs_identity").to_string());
             }
             gui.player.launcher_where_kind = crate::gui::LauncherWhere::Server;
-            gui.player.launcher_selected_server = Some(crate::gui::pages::showroom::CONNECTED_SERVER_ID.to_string());
+            gui.player.launcher_selected_server = Some(crate::gui::pages::game::servers::CONNECTED_SERVER_ID.to_string());
             gui.world_people.copresence_solo = false;
         }
         other => return Err(format!("'{other}' is not a pairing: home or server")),

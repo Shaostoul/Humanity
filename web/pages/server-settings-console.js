@@ -1,7 +1,7 @@
 /**
  * The Server settings page's console on the server's action registry (2026-10-22;
  * docs/design/in-app-ops.md). Four panels, the web mirror of the desktop
- * app's Server Settings > ADMIN (src/gui/pages/server_settings/):
+ * app's Server Settings (src/gui/pages/server_settings/):
  *
  *  - Alert channels: where this server's warnings go (alerts.*). The first
  *    panel that writes. An address or token is typed once and never shown

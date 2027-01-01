@@ -381,7 +381,7 @@ pub(crate) enum Act {
     CancelInstall,
     /// One of HumanityOS's own tools: go to its page.
     OpenPage(GuiPage),
-    /// The game's Play: into the world, as Enter the world does.
+    /// The game's Play: into the world, as Continue on the Game page does.
     EnterWorld,
     /// Launch, for another app Windows lists.
     StartApp(String),

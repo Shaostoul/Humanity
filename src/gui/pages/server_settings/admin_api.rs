@@ -60,6 +60,11 @@ pub(crate) fn run_action(state: &mut GuiState, action: &str, inputs: Value, conf
         return;
     };
     track_server(state, &base);
+    #[cfg(test)]
+    if let Some(asked) = &mut state.servers.admin_console.asked {
+        asked.push((action.to_string(), inputs, confirm));
+        return;
+    }
     let key = state.profile.profile_public_key.clone();
     let keys = state.identity.identity_keys.clone();
     let tx = state.servers.admin_console.tx.clone();
@@ -149,6 +154,7 @@ pub(crate) fn drain(state: &mut GuiState, ctx: &egui::Context) {
                 };
                 if let Ok(v) = &result {
                     let data = &v["data"];
+                    c.answers.insert(action.clone(), data.clone());
                     if action.starts_with("alerts.") && data.get("channels").is_some() {
                         c.alerts = Some(data.clone());
                         if action != "alerts.list" {

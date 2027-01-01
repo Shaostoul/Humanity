@@ -108,8 +108,8 @@ fn the_rules_show_and_every_link_does_what_it_says() {
     assert_eq!(state.shell.active_page, GuiPage::Library, "the Accord link opens the Library");
     assert_eq!(crate::gui::pages::library::shown_doc(&state).as_deref(), Some("communication-and-association"));
 
-    kit.click(&mut state, t("rules.change_governance"));
-    assert_eq!(state.shell.active_page, GuiPage::Governance, "governance opens Governance");
+    kit.click(&mut state, t("rules.change_votes"));
+    assert_eq!(state.shell.active_page, GuiPage::Votes, "the word opens Votes");
 
     assert_eq!(kit.click_opens(&mut state, t("rules.appeal_issues")), vec!["https://github.com/Shaostoul/Humanity/issues".to_string()], "the issues link opens the browser");
 

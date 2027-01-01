@@ -117,6 +117,11 @@ var GameExample = (function () {
         i18n.hint(tile(tiles, s.label, t('inventory.slot_empty'), 'empty'), 'inventory.slot_empty_hint');
       });
       b.appendChild(tiles);
+      // What a new character has of avatar/gear.rs: no armor and no weapon yet, and no saved set.
+      var sets = el('div', 'game-sub', t('avatar.gear.sets'));
+      i18n.hint(sets, 'avatar.gear.sets_hint');
+      b.appendChild(sets);
+      b.appendChild(el('p', 'game-note', t('avatar.gear.sets_none')));
     }],
     pack: ['inventory.backpack', 'green', function (b, data) {
       var tiles = el('div', 'game-tiles');

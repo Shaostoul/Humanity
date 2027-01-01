@@ -151,7 +151,7 @@ GPL-2.0-only code still may not. Each route keeps its reasons until it is weighe
 |---|---|---|---|---|---|
 | OneNote, Loop | Notebooks; shared live lists and tables | **Partial.** Notes on each app, kept only on that device (FEATURES "Notes/Journal", "Notes Page"; `src/gui/pages/notes.rs`, `web/pages/notes-app.js`) | Joplin, Logseq, AppFlowy, Trilium (licence traps for some, see part 1) | native: sync as sealed notes to yourself, shared notebooks for groups through editing together (section 4.3) | Today |
 | Whiteboard | A shared drawing board | **None** | Excalidraw (MIT), draw.io (Apache-2.0); tldraw is NOT open source (production use needs a paid key) | native canvas, Excalidraw file format as the bridge | Today |
-| Forms | Surveys, quizzes, polls, sign-up sheets | **None** for forms. Signed voting is live (FEATURES "Native Governance page: live feed + signed voting + proposal form"; `src/gui/pages/governance.rs`) | LimeSurvey, Formbricks (open core) | native, beside the voting (section 7) | Today |
+| Forms | Surveys, quizzes, polls, sign-up sheets | **None** for forms. Signed voting is live (FEATURES "Native Votes page: live feed + signed voting + proposal form"; `src/gui/pages/votes.rs`) | LimeSurvey, Formbricks (open core) | native, beside the voting (section 7) | Today |
 
 ### 2.9 Tasks, projects and organisations
 

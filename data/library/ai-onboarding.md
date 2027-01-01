@@ -307,6 +307,12 @@ the next mothership (`false` takes you off it again); a home ends either:
 {"type": "game_take_bunk"}
 {"type": "game_transport_list", "join": true}
 ```
+The owner of a server whose homes are not open yet is told of one they can have (`own_home` in the answer); the first of these takes it and
+keeps it for them, and the second gives the home they have back (from anybody else, both only answer):
+```json
+{"type": "game_own_home"}
+{"type": "game_give_home_back"}
+```
 All of them are answered to you alone with `game_home`:
 ```json
 {
@@ -404,6 +410,8 @@ The `game_fleet_ledger` reply carries `used_value`, `contributed_value`, `balanc
 | `game_move_home` | Move the home you hold to another plot (`plot`), once a minute (answered with `game_home`) |
 | `game_star` | Which star you are over the town square's floor map (`star`, a number of your choice), or `null` not to be shown |
 | `game_map_suns_request` | Every sun over that map (answered with `game_map_suns`): stars and spots over the streets, never whose they are |
+| `game_own_home` | A server's owner takes the home they are offered while homes are not open (answered with `game_home`) |
+| `game_give_home_back` | A server's owner gives the home they have here back (answered with `game_home`) |
 | `game_take_bunk` | Take a bunk in the barracks when you have no home (answered with `game_home`) |
 | `game_transport_list` | Join (`join: true`) or leave the emergency transport list, for people with no home (answered with `game_home`) |
 

@@ -123,7 +123,7 @@ fn every_pages_path_starts_at_home_and_ends_at_the_page() {
     use crumbs::Role::*;
     assert_eq!(roles(GuiPage::Notes, ""), vec![(Home, "humanity".into()), (Parent, "apps".into()), (Current, "notes".into())]);
     assert_eq!(roles(GuiPage::Apps, ""), vec![(Home, "humanity".into()), (Current, "apps".into())]);
-    assert_eq!(roles(GuiPage::Governance, ""), vec![(Home, "humanity".into()), (Current, "governance".into())], "under Home's own category, Home is the parent");
+    assert_eq!(roles(GuiPage::Votes, ""), vec![(Home, "humanity".into()), (Current, "votes".into())], "under Home's own category, Home is the parent");
     assert_eq!(roles(GuiPage::Dev, "performance"), vec![(Home, "humanity".into()), (Parent, "dev".into()), (Current, "performance".into())], "a Dev part is a page of the Dev row");
     assert_eq!(roles(GuiPage::RelayControl, ""), vec![(Home, "humanity".into()), (Current, "relay_control".into())]);
 }

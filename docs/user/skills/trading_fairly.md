@@ -406,7 +406,7 @@ give. So trading is practised for real, not in the game:
 - **The Market page, under Life**, is where people offer real things and
   real work to each other. It moves no money and takes no share: you agree
   with the other person, and everything in this guide applies.
-- **The Colony page, under Game**, shows what real goods cost on Earth, by
+- **The Colony page, one of Game's**, shows what real goods cost on Earth, by
   weight and by the year, with where each number came from. That is a good
   place to practise section 2's checks on a price before you need them.
 - **How well a thing is made** still counts in the game. Tools, clothing and

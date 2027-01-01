@@ -1016,7 +1016,7 @@ pub async fn run_relay() {
     // The default channels (2026-11-02, docs/design/chat-channels.md section 4): the rows of
     // data/server/default_channels.json, built into the program (relay/default_channels.rs). The
     // ones this server is missing are made: #global, which every server has, at every start; the
-    // guaranteed local-only room, #local, at every start while Server Settings > Federation keeps
+    // guaranteed local-only room, #local, at every start while Server Settings > Linked servers keeps
     // the guarantee on and no local-only channel is left (recreating it IS the guarantee, v0.1132;
     // with it off nothing is made and an existing #local is an ordinary channel); #announcements and
     // #feedback the first time a server starts with them in the set, so one an admin deleted stays

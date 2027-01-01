@@ -4,8 +4,8 @@
 (`src/relay/handlers/federation_phase3_tests.rs`), the federation row's `link` object with its
 `flow`, `sending` and `bans` (`src/relay/handlers/federation_log.rs` `peer_view`), the shared-room
 ban message quoted in step 6, and the `/ban` and `/unban` commands are as this page says.
-**Again 2026-12-19:** step 1's Federated box and the one Save at the end of the channels table's
-titles (`src/gui/pages/server_settings.rs` `draw_channels_admin`), and the website's own box for
+**Again 2026-12-25:** step 1's switch in the app's Server Settings > Channels, "Shared with linked servers"
+(`src/gui/pages/server_settings/channels.rs`), and the website's own box for
 each channel in its federation panel (`web/pages/server-settings-console.js`, `fed-channels`).
 **Again 2026-12-21:** the earlier posts in step 2 (`src/relay/handlers/federation_history.rs`).
 **Again 2026-12-22:** what a server's row says on the Server settings page (`adminPeerState` and
@@ -42,16 +42,16 @@ nothing here lands in a room people read. Allow about 20 minutes.
 Do each step in a room both servers share; the first step makes one.
 
 1. **A test room on both.** On each server, Server Settings > Channels in the desktop app: add a
-   channel with the same id on both, for example `fed-test`, tick Federated in its row, then press
-   **Save** at the end of the table's column titles (one Save for every row you changed; a line
-   under the titles says what it saved). The id must match exactly; the name shown can differ.
+   channel with the same name on both, for example `fed-test`, open it, switch on "Shared with linked
+   servers", then press **Save** beside its name (the line under the page says what it saved). The name it
+   is made with must match exactly; you can give it another one afterwards.
    (On the website's Server settings page, the federation panel's "Channels that travel to peers"
    has a box for each channel, which takes effect as soon as you tick it.)
 2. **A message.** Post in #fed-test on A. It appears in #fed-test on B within a few seconds.
    Post on B: it appears on A.
    **Earlier posts come too** (both servers on a release from 2026-12-20 or later): each time the link comes
    up, a server asks the other for the posts of each shared room it does not hold, up to 50 a second.
-   To see it, post in the room on A before you tick Federated in step 1, then restart B
+   To see it, post in the room on A before you switch the sharing on in step 1, then restart B
    (`sudo systemctl restart humanity-relay`): a minute or two later that post is in the room on B,
    under A's name, and B's journal says `Federation: copied N of <the start of A's key>'s earlier
    posts in #fed-test`.

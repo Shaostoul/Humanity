@@ -14,8 +14,8 @@
 # WHAT IT DOES (every 2 min from the .timer):
 #   - GET /health. HTTP 200 = healthy.
 #   - Healthy + we were previously DOWN  -> a recovery notice to the
-#     server's admins: their alert channels (Server Settings > ADMIN >
-#     Alert channels, sent by scripts/humanity-alert.js) and the journal.
+#     server's admins: their alert channels (Server Settings >
+#     Health, Warnings, sent by scripts/humanity-alert.js) and the journal.
 #     NEVER a chat channel (BUG-252, 2026-11-06): it used to post into
 #     #announcements, and when public.guide restarted every 30 minutes for
 #     two days the public channel every visitor reads first filled with

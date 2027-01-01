@@ -141,7 +141,7 @@ a different answer, and `credits.ron` recorded the licence as the placeholder
 **CC BY-SA is share-alike, not merely attribution, and that has two
 consequences this project has to state rather than assume.**
 
-1. `data/stars.csv` and `data/stars.bin` are adapted material. They are tracked
+1. `data/stars.csv`, `data/stars.bin`, `data/stars-map.bin` and `data/stars-named.json` are adapted material. They are tracked
    in git and copied into every release archive by the wholesale `cp -r data/`
    in `.github/workflows/build-desktop.yml`. Distributing them means offering
    them under CC BY-SA 4.0, which is hereby done. If you redistribute a release

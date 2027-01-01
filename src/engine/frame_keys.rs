@@ -402,11 +402,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                     return;
                 }
                 let was_picker = state.gui_state.build.showroom_mode == 0;
-                state.gui_state.build.showroom_active = false;
-                state.gui_state.build.showroom_confirm = false;
-                state.controller.showroom_lock = false;
-                state.camera.switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
-                state.put_eye(state.showroom_return_pos);
+                crate::engine::showroom_stage::close(state);
                 if was_picker {
                     state.gui_state.leave_world();
                 }

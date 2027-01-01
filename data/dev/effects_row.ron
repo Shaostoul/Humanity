@@ -96,6 +96,7 @@
         "hallow":         (size: 0.35),
         "hologram":       (size: 0.8),
         "home_moved":     (size: 0.8),
+        "home_pillar":    (size: 0.02),
         "lightning":      (size: 0.4),
         "mind_wave":      (size: 0.45),
         "portal":         (size: 0.5),

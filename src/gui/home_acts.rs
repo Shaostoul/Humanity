@@ -1,10 +1,10 @@
 //! THE HOME'S ACTIONS ON THE GUI SIDE (companion play rung 2, 2026-11-29;
 //! docs/design/companion-play.md sections 3, 4.3 and 4.6): what the walk-up card, the Mining panel and
-//! the Your home page set, queued for the one judge (`humanity_systems::home_actions::act`, run by
+//! the Home page set, queued for the one judge (`humanity_systems::home_actions::act`, run by
 //! engine/home_acts.rs once a step), the answers it gave each of them, and the controls they share.
 //!
 //! ONE SET OF CONTROLS (section 3: "The walk-up card and the in-world pages get every control the panel
-//! has, from the same contract"). The card standing at a machine and the Your home page draw the SAME
+//! has, from the same contract"). The card standing at a machine and the Home page draw the SAME
 //! functions here ([`recipe_control`], [`keep_control`], [`power_control`], [`setpoint_control`]) and
 //! send the same `Act`; only the machines they name differ (the card its one machine, the page a fold of
 //! them). A control only the page had would be a second, cheaper path, which the plan forbids.
@@ -31,7 +31,7 @@ use crate::gui::GuiState;
 pub enum Surface {
     /// The walk-up card, standing at the machine in the world.
     Card,
-    /// The Your home page.
+    /// The Home page.
     Page,
     /// The Inventory's Mining panel.
     Mining,

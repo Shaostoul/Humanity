@@ -58,9 +58,8 @@ pub const STARS_FRAME_FULL_M: f64 = 2_000_000.0;
 pub const WORLD_LAYER_MAX_M: f64 = 60_000.0;
 /// The opening view: this many ship lengths from the ship's centre.
 pub const OPEN_SHIP_LENGTHS: f64 = 1.5;
-/// The opening view's yaw and pitch in the ship's frame: looking down past
-/// the hull at Earth (a pitch below about -60 degrees keeps Earth's disc,
-/// straight below the ship, inside the 60 degree view).
+/// The opening view's yaw from the Sun's side, and its pitch in the ship's frame: looking down past the hull at
+/// Earth (a pitch below about -60 degrees keeps Earth's disc, straight below the ship, inside the 60 degree view).
 pub const OPEN_YAW_RAD: f64 = 20.0 * std::f64::consts::PI / 180.0;
 pub const OPEN_PITCH_RAD: f64 = -68.0 * std::f64::consts::PI / 180.0;
 /// The far edge of near space (the design's table, section 4): Earth and the
@@ -152,6 +151,15 @@ impl Default for MapCamera {
             fly: None,
         }
     }
+}
+
+/// The opening view aboard, yaw and pitch in the ship's frame: a little to one side of where the Sun stands, looking
+/// down past the hull at Earth while the Sun is over the ship. By the ship's night the hull and Earth are both black from
+/// above, so the camera comes down as far as the Sun is below, and the lit side is what you see (2027-01-01).
+fn opening_view(me: &MapSelf) -> (f64, f64) {
+    let sun = (me.ship_rot.inverse() * (me.sun_pos_m - me.ship_centre_m())).normalize_or_zero();
+    let round = if sun.x.hypot(sun.z) > 1e-6 { (-sun.x).atan2(sun.z) } else { 0.0 };
+    (round + OPEN_YAW_RAD, OPEN_PITCH_RAD - sun.y.clamp(-1.0, 0.0).asin())
 }
 
 /// Where everything is for one draw now lives in `scene.rs`.
@@ -264,17 +272,20 @@ impl MapCamera {
     // ── What the person does ──
 
     /// Open on you, following, framing the whole hull with Earth behind it
-    /// (decision 2): what opening the page from the game does. With no feed,
-    /// the overview.
+    /// (decision 2), from the side the Sun lights (`opening_view`): what opening
+    /// the page from the game does. With no feed, or before you have gone into the
+    /// world, the overview: nobody stands anywhere yet, and the page opened on a
+    /// grey nothing 50 m across (2027-01-01).
     pub fn open_on_me(&mut self, me: Option<&MapSelf>) {
-        match me {
+        match me.filter(|m| m.world_loaded) {
             Some(me) => {
                 let d = if me.aboard { me.ship_length_m() * OPEN_SHIP_LENGTHS } else { 50.0 };
+                let (yaw, pitch) = if me.aboard { opening_view(me) } else { (OPEN_YAW_RAD, OPEN_PITCH_RAD) };
                 *self = Self {
                     anchor: MapAnchor::Me,
                     log_distance: d.clamp(MIN_DISTANCE_M, MAX_DISTANCE_M).ln(),
-                    yaw: OPEN_YAW_RAD,
-                    pitch: OPEN_PITCH_RAD,
+                    yaw,
+                    pitch,
                     frame: MapFrame::Auto,
                     fly: None,
                 };
@@ -286,7 +297,7 @@ impl MapCamera {
     /// "Back to me" and the Home key: fly back to you, following, at the
     /// opening framing.
     pub fn back_to_me(&mut self, scene: &MapScene) {
-        let Some(me) = scene.me else {
+        let Some(me) = scene.me.filter(|m| m.world_loaded) else {
             *self = Self::default();
             return;
         };

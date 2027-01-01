@@ -9,7 +9,7 @@ use crate::gui::*;
 
 pub struct HomesArea {
     pub home_answer: Option<humanity_ship::starts::HomeAnswer>,
-    /// The map of the ship's homes on Your home (pages/home_map.rs): empty until the ship has said
+    /// The map of the ship's homes on the Home page (pages/home_map.rs): empty until the ship has said
     /// where its homes are.
     pub home_map: crate::gui::pages::home_map::HomeMap,
     /// Garden selection in the inventory left tree: "crop:<entity_bits>" or
@@ -176,6 +176,8 @@ pub struct HomesArea {
     pub household: crate::net::household::Household,
     /// Who is at my door, and the gate I stand at (gui/home_door.rs). Never saved.
     pub door: crate::gui::home_door::HomeDoor,
+    /// The server stood me outside a home that is shut to me: why, and when it last did (gui/home_shut.rs). Never saved.
+    pub shut: Option<(crate::gui::home_shut::Shut, std::time::Instant)>,
     /// Where the dead player may wake and which they chose (gui/wake_view.rs, engine/wake.rs).
     pub wake: crate::gui::wake_view::WakeView,
     /// The rooms you closed or opened to visitors, by id (`WorldSave.closed_to_visitors`; `home_look::closed` for all of them).
@@ -259,6 +261,7 @@ impl Default for HomesArea {
             fleet: Default::default(),
             household: Default::default(),
             door: Default::default(),
+            shut: None,
             wake: Default::default(),
             closed_to_visitors: Default::default(),
             private_kinds: Default::default(),

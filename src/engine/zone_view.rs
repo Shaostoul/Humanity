@@ -866,6 +866,13 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
 }
 
 impl ZoneViewState {
+    /// How long or how wide the world ship's whole hull is, whichever is more, metres: what the Maps page stands back
+    /// from it by (engine/map_feed.rs). None while there is no ship.
+    pub(crate) fn world_ship_span_m(&self) -> Option<f64> {
+        let ship = self.loaded.as_ref()?.result.as_ref().ok()?.ships.first()?;
+        Some(ship.half_m.max(ship.radius_m) * 2.0)
+    }
+
     /// Each of the world ship's rings' floor radius, and how far from the eye the homes on them stand
     /// (engine/plot_copies.rs).
     pub(crate) fn world_rings(&self) -> Option<(Vec<f64>, Reach)> {

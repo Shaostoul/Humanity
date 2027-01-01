@@ -1,7 +1,7 @@
 //! The registry's flood defense actions (2026-11-27, docs/design/flood-defense.md, section 7):
 //! `flood.status` (the settings and what the server sees now), `flood.connections` (the most connections, fixed by the
 //! owner or found by the server), `flood.attack` (the switch), `flood.limits` (the shared numbers) and `flood.allowance` (one tier's allowance). Both apps'
-//! Flood defense panels run these, and an AI can list and run them. A number left out of a save
+//! panels run these, and an AI can list and run them. A number left out of a save
 //! keeps the value in force; every save goes through `FloodSettings::in_range`.
 
 use std::sync::Arc;
@@ -90,7 +90,7 @@ pub async fn limits(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> 
     if let Some(n) = num(&inputs, "new_accounts_most_per_hour") { s.new_accounts_most_per_hour = n; }
     let s = s.in_range();
     let said = format!(
-        "Flood defense: {}% kept for known members, {} sockets opening per address, {} sign-ins a minute per address, {}known after {} days, attack at {} newcomer sign-ins a minute, puzzle {} to {} bits, {} new accounts an hour per address and {} with the puzzle.",
+        "Protection against attacks: {}% kept for known members, {} sockets opening per address, {} sign-ins a minute per address, {}known after {} days, attack at {} newcomer sign-ins a minute, puzzle {} to {} bits, {} new accounts an hour per address and {} with the puzzle.",
         s.reserved_percent, s.opening_at_most(), s.sign_ins_per_minute_per_address, if s.crowd_at_one_address { "room for many people behind one address, " } else { "" }, s.known_after_days, s.attack_sign_ins_per_minute, s.puzzle_bits, s.puzzle_max_bits, s.new_accounts_per_hour, s.new_accounts_most_per_hour
     );
     save(&state, &s, said)

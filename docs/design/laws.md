@@ -105,6 +105,6 @@ checked. A search or a category lays out what it found and leaves the empty fold
   AI-maintained (with sources), since laws change.
 - Location auto-detect, only ever as a suggestion the person accepts (the saved place is built).
 - Cross-links: a base rule links to the Accord article; a real rule links to the
-  official source; rules link to relevant [governance](../../src/gui/pages/governance.rs)
+  official source; rules link to relevant [governance](../../src/gui/pages/votes.rs)
   proposals.
 - "What changed" tracking, since real laws change over the years.

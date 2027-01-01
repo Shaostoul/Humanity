@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="page_titles.game">Game, HumanityOS</title>
+  <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
+  <meta name="description" data-i18n-content="page_meta.game" content="The worlds you can play in: this server's shared world, with how many people are in it and its rules, a world of your own, and friends' servers.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HumanityOS">
+  <meta property="og:title" data-i18n-content="page_titles.game" content="Game, HumanityOS">
+  <meta property="og:description" data-i18n-content="page_meta.game" content="The worlds you can play in: this server's shared world, with how many people are in it and its rules, a world of your own, and friends' servers.">
+  <meta property="og:url" content="https://united-humanity.us/game">
+  <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" data-i18n-content="page_meta.image_alt" content="HumanityOS: software to unite humanity in peaceful harmony.">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /page-meta -->
+  <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/game-example.css?v=4">
+  <!-- THE WEBSITE'S GAME PAGE (2026-12-31, docs/design/top-menu-and-game-pages.md section 12), the desktop's src/gui/pages/game.rs:
+       this server's shared world large, with how many people are in it and its rules as the server says them
+       (/api/server-info, pages/game-app.js), and the other places a person can play in. No game runs in a browser, so
+       the large button is the download. -->
+  <style>
+    .gp-large { display: grid; grid-template-columns: minmax(0, 58fr) minmax(0, 42fr); gap: var(--space-md); background: var(--bg-card); border: var(--line); border-radius: var(--radius); padding: var(--space-md); margin-bottom: var(--space-md); }
+    .gp-large img { width: 100%; height: 42vh; min-height: 190px; max-height: 460px; object-fit: cover; border-radius: var(--radius); display: block; }
+    .gp-large h2 { margin: 0 0 var(--space-xs); font-size: var(--text-3xl); color: var(--text); overflow-wrap: anywhere; }
+    .gp-large p { margin: 0 0 var(--space-sm); color: var(--text-secondary); line-height: 1.45; }
+    #gp-people { color: var(--text); font-size: var(--text-lg); }
+    .gp-h { margin: var(--space-md) 0 var(--space-sm); font-size: var(--text-2xl); color: var(--text); }
+    .gp-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: var(--space-md); }
+    .gp-place { background: var(--bg-card); border: var(--line); border-radius: var(--radius); padding: var(--space-md); }
+    .gp-place img { width: 100%; aspect-ratio: 2.1; object-fit: cover; border-radius: var(--radius); display: block; margin-bottom: var(--space-xs); }
+    .gp-place h3 { margin: 0 0 2px; font-size: var(--text-base); color: var(--text); }
+    .gp-place p { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); line-height: 1.45; }
+    @media (max-width: 720px) { .gp-large { grid-template-columns: minmax(0, 1fr); } .gp-large img { height: 30vh; } }
+  </style>
+<script src="/shared/safe-markup.js"></script>
+</head>
+<body>
+<script src="/shared/events.js?v=1"></script>
+<script src="/shared/icons.js"></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
+<script src="/shared/shell.js" data-active="play"></script>
+<script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
+<script src="/shared/settings.js"></script>
+<script src="/shared/eli5.js"></script>
+<div class="eli5-block">
+  <div class="eli5-simple" data-i18n="game.eli5_simple">The worlds you can play in. The game itself runs in the free desktop app.</div>
+  <div class="eli5-expert" data-i18n="game.eli5_expert">This server's shared world with its player count and rules from /api/server-info, asked again every half minute, then single player and other servers, which are entered in the desktop app.</div>
+</div>
+
+<main id="game-page">
+  <div class="game-title"><h1 data-i18n="nav.game">Game</h1></div>
+
+  <section class="gp-large">
+    <img src="/data/gui/pictures/world_shared.jpg" alt="">
+    <div>
+      <h2 id="gp-name"></h2>
+      <p id="gp-people" aria-live="polite" data-i18n="game.asking">Asking how it is there...</p>
+      <p id="gp-about"></p>
+      <div id="gp-rules"></div>
+      <a class="game-get" href="/download" data-i18n="game_example.download" data-i18n-tip="game_example.download_hint" data-tip-desc="Opens the download page for the free desktop app, where the game runs.">Get the desktop app</a>
+    </div>
+  </section>
+
+  <!-- The line for the shared world (/shared/world-line.js), where the app's Game page has it. -->
+  <section class="game-tint tint-magenta" id="world-line-card">
+    <div class="game-tint-title" data-i18n="line.web_title">The shared world</div>
+    <div id="world-line"></div>
+  </section>
+
+  <h2 class="gp-h" data-i18n="game.others">Other places</h2>
+  <div class="gp-places">
+    <section class="gp-place">
+      <img src="/data/gui/pictures/world_own.jpg" alt="">
+      <h3 data-i18n="game.new_world">A world of your own</h3>
+      <p data-i18n="game.web_own">A home in the fleet, saved on your own computer. You need no server and no internet for it.</p>
+    </section>
+    <section class="gp-place">
+      <img src="/data/gui/pictures/world_server.jpg" alt="">
+      <h3 data-i18n="game.friend">A friend's server</h3>
+      <p data-i18n="game.web_friend">Anybody can run a server. In the app you add one by its address, and its world is one more place to play.</p>
+    </section>
+  </div>
+</main>
+
+<!-- Taking a place in line is signed with the account's key (pq.js, key-store.js, pq-relay-auth.js). -->
+<script src="/chat/pq.js?v=2026122506"></script>
+<script src="/shared/key-store.js?v=9"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122410"></script>
+<script src="/shared/world-line.js?v=2027010110"></script>
+<script src="/pages/game-app.js?v=2026123101"></script>
+</body>
+</html>

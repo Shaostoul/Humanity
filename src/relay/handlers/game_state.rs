@@ -1274,7 +1274,7 @@ impl GameWorld {
     /// people go through the in-game sign-up process to claim their first home"): whoever has none, or
     /// names no ship, is a guest, at a free spot by the map in the first town's square
     /// (`humanity_ship::arrivals`; the operator, 2026-12-27: "Let's have people spawn randomly at the town
-    /// square at the map of the ring. Town 1."), and picks one there, on Your home or under Where you live
+    /// square at the map of the ring. Town 1."), and picks one there, on the Home page or under Where you live
     /// (home_plots.rs `answer_home`, `move_house`). A guest's welcome says which kinds are free
     /// (`add_to_welcome`). A join naming ANOTHER ship never gets here (refused at the
     /// join). A storage error makes them a guest too (logged): a join is never refused over a

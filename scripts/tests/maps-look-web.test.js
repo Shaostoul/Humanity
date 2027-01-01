@@ -172,6 +172,29 @@ test("the ship's plan leaves nothing of the map's words and controls, and closin
     const plan = { words: EN.controls_ship, lit: ['ship'], foot: false, zoom: false, columns: false, plan: true };
     const galaxy = { words: EN.controls_galaxy, lit: ['galaxy'], foot: true, zoom: true, columns: false, plan: false };
     assert.deepEqual(seen, { fromSystem: plan, galaxy, fromGalaxy: plan, closed: galaxy });
+    // The planets answer the mouse on their own map and never through the plan over it (GitHub issue 208). Seen red 2026-12-31 without the
+    // check of what the mouse is on: "over the plan: Jupiter - 5.203 AU".
+    const hover = await PW.run(browser.cdp, sessionId, async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const press = async (view) => { document.querySelector('[data-map-view="' + view + '"]').click(); await wait(900); };
+      const tip = document.getElementById('hover-tooltip');
+      const sweep = () => {
+        const r = document.getElementById('map-wrap').getBoundingClientRect(), said = new Set();
+        for (let y = r.top + 4; y < r.bottom; y += 8) for (let x = r.left + 4; x < r.right; x += 8) {
+          const on = document.elementFromPoint(x, y);
+          if (!on) continue;
+          on.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: x, clientY: y }));
+          if (tip.style.display === 'block') said.add(tip.textContent);
+        }
+        return [...said];
+      };
+      await press('system');
+      const open = sweep();
+      await press('ship');
+      return { open, plan: sweep() };
+    });
+    assert.ok(hover.open.some((w) => /AU$/.test(w)), 'a planet says what it is: ' + hover.open);
+    assert.deepEqual(hover.plan, [], 'over the plan: ' + hover.plan);
   } finally {
     await browser.close();
     server.close();

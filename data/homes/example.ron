@@ -1,4 +1,4 @@
-// HumanityOS EXAMPLE HOME: what grows in the home that "Walk through the example home" shows on the Your home page
+// HumanityOS EXAMPLE HOME: what grows in the home that "Walk through the example home" shows on the Home page
 // (docs/design/home-showcase.md). Its house and machines are those a new person starts with (data/homes/homestead.ron and
 // data/machines/home_cell.ron); here every bed and every tower is planted. Read each time the example is opened, so an edit
 // shows the next time you walk in.

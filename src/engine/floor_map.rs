@@ -62,6 +62,11 @@ impl FloorMapView {
     pub(crate) fn squares(&self) -> &[Vec3] {
         self.at.as_ref().map_or(&[], |(_, squares)| squares)
     }
+
+    /// When the pillar over your own home stands (engine/home_pillar.rs); None until the file is read.
+    pub(crate) fn pillar(&self) -> Option<&humanity_ship::floor_map::Pillar> {
+        self.file.as_ref()?.as_ref().ok().map(|f| &f.pillar)
+    }
 }
 
 /// THE HOLD: which plot the key is held down for, and how long. Looking away from the plot, letting go, or a page

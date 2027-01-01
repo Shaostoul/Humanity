@@ -591,7 +591,7 @@ and knowing where free help is.
 HumanityOS has a page for exactly this question: the Laws page, in the
 Humanity row of the menu and as a card on the Humanity page. With the four
 corners (the website starts with them), press the Rules icon in the column
-above Society, bottom right, then the Laws tab (checked against the code on 2026-12-26: Laws is its own page, no
+above Chat, bottom right, then the Laws tab (checked against the code on 2026-12-26: Laws is its own page, no
 longer a section of the Humanity page). It shows real laws as folders
 inside folders, and opens on Earth: what no country may do, what almost
 every country has signed, and what the world has declared. Inside Earth
@@ -624,7 +624,7 @@ bodies with one job, such as the fire district, still set rules there
 The game itself has no laws. Its data holds sixteen law templates, a
 curfew and a building code among them, and civic roles such as a
 sheriff and a judge, meant for settlements one day (`data/governance.ron`),
-but no code in the game reads that file yet. The Governance page, where
+but no code in the game reads that file yet. The Votes page, where
 a group on a server writes down its own rules, is described in [Making
 an Agreement That Holds](/library#making-an-agreement-that-holds). And the
 Apps page's Legal category, in its Help part, includes a Legal Aid entry

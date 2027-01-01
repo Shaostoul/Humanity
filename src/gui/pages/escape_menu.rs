@@ -113,8 +113,7 @@ const ONE_ROW_ID: &str = "nav_one_row_bar";
 /// own header with Back, docs/design/navigation-redesign.md section 4), so there only the button is
 /// drawn, at the same corner of the Menu's header. With the four corners (pages/menu/corners.rs, 13.8
 /// rung 1) the bar runs between the top two on every page, the Menu page included (the bar's Back is
-/// the Menu's), the bottom bar holds the other two and the button stands on its band at the end of
-/// Society's corner ([`chat_button_rect`], 13.12).
+/// the Menu's), the bottom bar holds the other two and the button is the bottom right corner (13.38).
 pub fn draw_nav_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let one = menu_bar(state);
     ctx.data_mut(|d| d.insert_temp(Id::unique(ONE_ROW_ID), one));
@@ -264,12 +263,9 @@ pub fn corner_rect(ctx: &egui::Context, theme: &Theme, slot: usize) -> Rect {
 /// The gap between the two corner buttons (help, and the chat button left of it).
 pub const CORNER_GAP: f32 = 6.0;
 
-/// Where the chat button stands: on its band at the end of Society's corner in the bottom bar while
-/// the four corners show (pages/menu/corners.rs), else its slot at the window's top-right corner.
+/// Where the chat button stands with the two rows or the one-row bar: its slot at the window's top-right
+/// corner (with the four corners it is the bottom right one: pages/menu/corners.rs).
 pub fn chat_button_rect(ctx: &egui::Context, theme: &Theme, state: &GuiState) -> Rect {
-    if crate::gui::pages::menu::corners::on(state) {
-        return crate::gui::pages::menu::corners::chat_rect(ctx, theme);
-    }
     corner_rect(ctx, theme, chat_slot(!help_button_shown(state)))
 }
 
@@ -576,9 +572,9 @@ fn category_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect:
     let b = &cat.button;
     let id = Id::unique(("nav_primary", cat.id.as_str()));
     let words = t_dyn(&b.label);
-    // Play's senses a drag too, so a press held past a click's length still reads as a press on
-    // it when let go (`drag_stopped` below): hands used to rung 2's hold land on the hub.
-    let drag = if b.page == GuiPage::Avatar { Sense::DRAG } else { Sense::empty() };
+    // Game's senses a drag too, so a press held past a click's length still reads as a press on
+    // it when let go (`drag_stopped` below): hands used to rung 2's hold land on the Game page.
+    let drag = if b.page == GuiPage::Game { Sense::DRAG } else { Sense::empty() };
     let resp = named(ui.interact(rect, id, Sense::click() | drag), true, Some(look == Look::Active), words);
     let col = colour(theme, cat);
     let look = if look == Look::Idle && resp.hovered() { Look::Hovered } else { look };
@@ -621,9 +617,10 @@ fn category_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect:
     // Its hint under both rows, never over the secondary row the pointer goes to next.
     let resp = if mode.show_label() { resp } else { resp.called(words) };
     let resp = resp.hint_dyn_below(rows_height(ui.ctx(), theme), &b.hint);
-    // egui counts a press up to `max_click_duration` (0.8 s) as a click; a longer press on Play is
-    // still a press on Play, so it opens the hub too rather than doing nothing.
-    let long_press = b.page == GuiPage::Avatar && resp.drag_stopped();
+    // egui counts a press up to `max_click_duration` (0.8 s) as a click; a longer press on Game is
+    // still a press on Game, so it opens its page too rather than doing nothing (red 2026-12-31, when it
+    // still asked for the Avatar page, which the button opened until that day).
+    let long_press = b.page == GuiPage::Game && resp.drag_stopped();
     if resp.clicked() || long_press {
         open(state, b);
         clicked = true;

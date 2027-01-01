@@ -700,6 +700,9 @@ mass, warmth, one protection figure and what is missing. The **Exact** view show
 
 ### 9.10 Saved loadouts as files
 
+(Since 2026-12-31 Avatar's Equipment keeps saved sets, one thing a slot, in config.json: [top-menu-and-game-pages.md](top-menu-and-game-pages.md)
+section 13. The designer's files take their place.)
+
 A loadout is a plan; the worn state is the thing itself. Files are RON (the house format for nested
 data, comments allowed), in `<data folder>/loadouts/` (`humanity_core::storage::data_dir()`), with
 presets in `data/loadouts/` (shipped, moddable, opened read-only with Save a copy). The app reloads

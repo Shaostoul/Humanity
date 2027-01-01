@@ -65,6 +65,8 @@ pub struct ActingArea {
     /// ECS Outfit (slot validated against equipment.csv).
     pub pending_equip: Option<String>,
     pub pending_unequip: Option<String>,
+    /// A saved set to put on (pages/avatar/gear.rs), by the same bridge.
+    pub pending_wear_set: Option<humanity_systems::saved_sets::SavedSet>,
     /// Last equip action's receipt or refusal, shown in the Equipment section.
     pub equip_status: String,
     /// Pending backpack <-> container transfers (item_id, qty, is_add). The inventory
@@ -206,6 +208,7 @@ impl Default for ActingArea {
             pending_yard_gift: None,
             pending_equip: None,
             pending_unequip: None,
+            pending_wear_set: None,
             equip_status: String::new(),
             pending_inventory_transfers: Vec::new(),
             pending_take_origins: Vec::new(),

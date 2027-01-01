@@ -103,6 +103,10 @@ rm -f "$DST/pages/donate-figures.js" "$DST/chat/chat-funding-admin.js"
 # The front page with the search became /start (start.html, pages/start-app.js), 2026-12-28.
 rm -f "$DST/pages/index-app.js"
 
+# Governance, the page, is called Votes since 2026-12-31 (votes.html, pages/votes-app.js); nginx sends
+# /governance there until the DPG review ends (scripts/nginx/humanity.conf).
+rm -f "$DST/governance.html" "$DST/pages/governance-app.js"
+
 # Standalone pages: HTML flattened to the root (the site's URLs are
 # /profile.html style), their JS under pages/.
 mkdir -p "$DST/pages"

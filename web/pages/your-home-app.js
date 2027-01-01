@@ -1,4 +1,4 @@
-// THE WEBSITE'S YOUR HOME PAGE: an example of the desktop app's Your home page (2026-12-20, the second
+// THE WEBSITE'S HOME PAGE: an example of the desktop app's Home page (2026-12-20, the second
 // of Play's pages, docs/design/top-menu-and-game-pages.md section 10). The operator that day: "Home is
 // where you wake and keep your things."
 //

@@ -274,6 +274,8 @@ pub struct WorldArea {
     /// Whether the person has stood in a world this session (gui/world_entry.rs): until then the
     /// world loaded at startup is held still and says nothing.
     pub world_entered: bool,
+    /// How far along the 3D world is while somebody waits to go into it; None at every other time.
+    pub getting_ready: Option<crate::gui::world_prep_choice::GettingReady>,
     /// Whether the world ran this frame (gui/world_entry.rs `note_world_frame`): it runs once the
     /// person has entered it, except while the character picker is open.
     pub world_running: bool,
@@ -517,6 +519,7 @@ impl Default for WorldArea {
             home_frame: humanity_ship::home_frame::HomeFrame::at(glam::Vec3::ZERO),
             compass_north_yaw: Some(0.0),
             world_entered: false,
+            getting_ready: None,
             world_running: false,
             home_asked_since: None,
             stations_here: std::collections::HashSet::new(),

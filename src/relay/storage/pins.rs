@@ -345,6 +345,28 @@ impl Storage {
             Ok(by_name(rows).pop())
         })
     }
+
+    /// Everybody who has powers here, the owner first, then admins, then moderators, each by name: a person's
+    /// devices as one entry, as in [`Self::members_with_keys`]. A key with powers that nobody goes by the name of
+    /// any more is in it too, with an empty name: it can still do everything its role may.
+    pub fn with_powers(&self) -> Result<Vec<(String, Vec<String>, String)>, rusqlite::Error> {
+        let rows: Vec<(String, String, String)> = self.with_read_conn(|conn| {
+            let sql = format!(
+                "SELECT COALESCE((SELECT rn.name FROM registered_names rn WHERE rn.public_key = ur.public_key AND {} ORDER BY rn.registered_at ASC LIMIT 1), '') AS name,
+                        ur.public_key, ur.role
+                 FROM user_roles ur WHERE ur.role IN ('owner', 'admin', 'mod', 'moderator') ORDER BY name COLLATE NOCASE, ur.public_key",
+                super::names::CURRENT_ONLY
+            );
+            let mut stmt = conn.prepare(&sql)?;
+            let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+            rows.collect()
+        })?;
+        let (nameless, named): (Vec<_>, Vec<_>) = rows.into_iter().partition(|(name, ..)| name.trim().is_empty());
+        let mut out = by_name(named.into_iter());
+        out.extend(nameless.into_iter().map(|(_, key, role)| (String::new(), vec![key], role)));
+        out.sort_by_key(|(name, _, role)| (["owner", "admin", "mod", "moderator"].iter().position(|r| r == role).map(|at| at.min(2)), name.is_empty()));
+        Ok(out)
+    }
 }
 
 /// Each registered key with its name and its role.

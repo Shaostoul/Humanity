@@ -1,7 +1,7 @@
 // THE MAP OF THE SHIP'S HOMES (2026-12-23): a ring of the ship laid flat, every plot on it free or taken,
 // from the whole ring down to one home. The operator: "Let's make every plot assignable." and, of the map
 // on the town square's floor, "we could still add an interface to the website (maybe the new floor map
-// without players suns?)". The website's twin of src/gui/pages/home_map.rs (the app's Your home page):
+// without players suns?)". The website's twin of src/gui/pages/home_map.rs (the app's Home page):
 // the same sums, held to one set of answers by scripts/tests/fixtures/home-map.json, and the same drawing.
 //
 // This file is the map alone: where every plot stands, its address, what is free, how it is drawn and

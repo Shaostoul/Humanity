@@ -269,9 +269,9 @@ pub struct Realms {
     /// How a corner's word is set (question 1 of 13.9).
     #[serde(default)]
     pub label_style: LabelStyle,
-    /// How tall each page's icon stands in its corner's column, in points, where the window has the
-    /// room (13.25): on a lower window less, down to [`ICON_LEAST`], then More for the rest
-    /// (pages/menu/realm_buttons.rs `columns`).
+    /// How tall each page's icon with its name stands at most in its corner's column, in points (13.40): 44 in a window
+    /// about 1,300 wide, this much on a large screen, its icon and name as much larger; the icons alone at most 44 (13.25). On
+    /// a lower window less, down to [`ICON_LEAST`], then More for the rest (pages/menu/realm_buttons.rs `named`, `columns`).
     #[serde(default = "icon_height")]
     pub icon_height: f32,
     /// The widest a corner's column stands with each page's name under its icon (13.36), in points: as wide as its longest
@@ -288,7 +288,7 @@ pub struct Realms {
 
 /// [`Realms::icon_height`] where the file says nothing: a finger's.
 fn icon_height() -> f32 {
-    44.0
+    60.0
 }
 
 /// [`Realms::names_width`] where the file says nothing.
@@ -360,6 +360,14 @@ pub struct Realm {
     /// The corner's hint, saying so; `hint` is its table of contents' (a phone's Menu, the slanted
     /// words' corners).
     pub corner_hint: String,
+    /// Its corner is the chat button instead (13.38; realm_buttons.rs `is_chat`).
+    #[serde(default)]
+    pub chat_corner: bool,
+    /// What its table of contents opens with: ids of `outside` entries, each shown where it exists (the title
+    /// screen in the app, the front page on the website; 13.39), and its own `page` where the corner is that
+    /// page's one button (the Game page, 2026-12-31).
+    #[serde(default)]
+    pub first: Vec<String>,
     pub groups: Vec<Group>,
 }
 
@@ -574,10 +582,22 @@ pub struct NavRealm {
     pub page: String,
     /// The corner's hint's key in data/i18n/en.json.
     pub corner_hint: String,
+    /// Its corner is the chat button instead (13.38; realm_buttons.rs `is_chat`).
+    pub chat_corner: bool,
+    /// What its table of contents opens with, before its groups, never in its column (13.39).
+    pub first: Vec<NavButton>,
     /// Its groups in the file's order, each with the pages the desktop has (a group with none is
     /// left out); drawn A to Z in the language shown in its table of contents (pages/menu/corners.rs
     /// `sorted`), and in the file's order as buttons after its corner (realm_buttons.rs `pages`).
     pub groups: Vec<NavGroup>,
+}
+
+impl NavRealm {
+    /// Its own page where no group holds it: the corner is its one button, and its table of contents opens with it
+    /// (the Game page, 2026-12-31). None where its page is a button in its column too (Life's Profile).
+    pub fn corner_page(&self) -> Option<&NavButton> {
+        self.first.iter().find(|b| b.id == self.page)
+    }
 }
 
 /// One group of a realm as the desktop draws it.
@@ -642,7 +662,9 @@ impl Menu {
                 r.groups.iter().flat_map(|g| g.items.iter()).find(|b| b.opens(page, part)).map(|b| (ri, b))
             })
         };
-        find(section).or_else(|| find(None))
+        // The realm's own page where its corner is its one button (the file's `first`): the Game page.
+        let corner = || self.whole().realms.iter().enumerate().find_map(|(ri, r)| r.corner_page().filter(|b| b.opens(page, None)).map(|b| (ri, b)));
+        find(section).or_else(|| find(None)).or_else(corner)
     }
 
     /// The realm with this id.
@@ -710,13 +732,17 @@ pub fn parse(text: &str) -> Result<Menu, String> {
     check_realms(&file)?;
     developer::check(&file)?;
     let desktop = desktop_rows(&file)?;
-    let realms = desktop_realms(&file)?;
+    let mut realms = desktop_realms(&file)?;
     let mut outside = Vec::new();
     for o in &file.outside {
         let (Some(page), Some(label), Some(hint)) = (o.page.as_deref(), o.label.as_deref(), o.hint.as_deref()) else { continue };
         let Some(page) = crate::gui::dispatch::page_from_id(page) else { continue };
         let icon = o.icon.clone().unwrap_or_default();
         outside.push(NavButton { id: o.id.clone(), label: label.to_string(), hint: hint.to_string(), icon, page, section: o.section.clone(), parts: Vec::new() });
+    }
+    let rows: Vec<&NavButton> = desktop.iter().flat_map(|c| std::iter::once(&c.button).chain(&c.items)).collect();
+    for (r, written) in realms.iter_mut().zip(&file.realms.list) {
+        r.first = written.first.iter().filter_map(|id| outside.iter().chain(rows.iter().copied()).find(|b| &b.id == id).cloned()).collect();
     }
     Ok(Menu { file, desktop, outside, realms, whole: None })
 }
@@ -759,11 +785,25 @@ fn check_realms(file: &File) -> Result<(), String> {
             }
         }
         // The page its corner opens is one of its own, and one the desktop has.
-        if !realm.groups.iter().any(|g| g.items.iter().any(|i| i.id() == realm.page)) {
-            return Err(format!("{who}: its page `{}` is in none of its groups", realm.page));
+        if !realm.first.contains(&realm.page) && !realm.groups.iter().any(|g| g.items.iter().any(|i| i.id() == realm.page)) {
+            return Err(format!("{who}: its page `{}` is in none of its groups, and not in `first`", realm.page));
         }
         if !places.iter().any(|p| p.id == realm.page && p.page.is_some()) {
             return Err(format!("{who}: its page `{}` is no desktop page", realm.page));
+        }
+        for id in &realm.first {
+            let Some(p) = places.iter().find(|p| p.id == id && p.label.is_some() && p.hint.is_some() && (p.page.is_some() || p.web.is_some())) else {
+                return Err(format!("{who}: `first` names `{id}`, which is no entry of this file with words and a page"));
+            };
+            // A page of the rows stands here only as the page its corner opens: the corner is its button.
+            if p.kind != Kind::Outside {
+                if id != &realm.page {
+                    return Err(format!("{who}: `first` names `{id}`, a page of the rows its corner does not open (it goes in a group)"));
+                }
+                if let Some(place) = placed.insert(p.id, format!("{}/first", realm.id)) {
+                    return Err(format!("{who}: `{id}` is in {place} already (a page sits in one place)"));
+                }
+            }
         }
         if realm_shades_of(&realm.colour).is_none() {
             return Err(format!("{who}: `{}` is not a theme token a realm may name", realm.colour));
@@ -873,6 +913,8 @@ fn desktop_realms(file: &File) -> Result<Vec<NavRealm>, String> {
             corner: realm.corner,
             page: realm.page.clone(),
             corner_hint: realm.corner_hint.clone(),
+            chat_corner: realm.chat_corner,
+            first: Vec::new(),
             groups,
         });
     }

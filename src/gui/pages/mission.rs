@@ -120,7 +120,7 @@ fn body(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, press: &mut Option<P
                 *press = Some(Press::Go(GuiPage::Donate));
             }
             if widgets::Button::secondary(t("mission.shape_rules")).hint("humanity.shape_rules_hint").show(ui, theme) {
-                *press = Some(Press::Go(GuiPage::Governance));
+                *press = Some(Press::Go(GuiPage::Votes));
             }
         });
     });
@@ -266,7 +266,7 @@ fn body(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, press: &mut Option<P
                 *press = Some(Press::Go(GuiPage::Donate));
             }
             if widgets::Button::secondary(t("mission.shape_rules")).hint("humanity.shape_rules_hint").show(ui, theme) {
-                *press = Some(Press::Go(GuiPage::Governance));
+                *press = Some(Press::Go(GuiPage::Votes));
             }
         });
     });

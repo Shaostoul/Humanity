@@ -16,7 +16,9 @@
 //!   - a bunk in the barracks or a place on the emergency transport list, for somebody no home is free for
 //!     (`wait_aboard`, `game_take_bunk` and `game_transport_list`, answered the same way);
 //!   - who may come into that home (`let_guests_in`, `game_home_guests`, answered the same way; what follows from
-//!     it for everybody else is home_guests.rs).
+//!     it for everybody else is home_guests.rs);
+//!   - the server owner's own home while homes are not open, and giving it back (owner_home.rs; `game_own_home`,
+//!     `game_give_home_back`, answered the same way).
 //!
 //! Its own file because msg_handlers.rs is held to a line budget (tests/file_size_ratchet.rs).
 
@@ -26,7 +28,7 @@ use crate::relay::handlers::msg_handlers::{
     send_game_private,
 };
 use crate::relay::handlers::home_guests::doors_changed;
-use crate::relay::handlers::homes_away;
+use crate::relay::handlers::{homes_away, owner_home};
 use crate::relay::handlers::shared_build::{came_down_note, on_the_plot_of, pieces_moved, take_down_plot};
 use crate::relay::owner_rules::OwnerRules;
 use crate::relay::relay::RelayState;
@@ -34,7 +36,7 @@ use crate::relay::storage::{now_millis, wait_left_ms, PlotMove, Storage, StoredP
 use humanity_core::build_permission::HomeGuests;
 use humanity_ship::build_frames::plot_frame_id;
 use humanity_ship::home_cells::{plain_address, PlotKey};
-use humanity_ship::starts::{refusal_words, HeldHome, HomeAnswer, HomeCounts, HomeRefusal, Room, Start, StartOffer, CHOOSE_HOME, HOME_GUESTS, MOVE_HOME, TAKE_BUNK, TRANSPORT_LIST};
+use humanity_ship::starts::{refusal_words, HeldHome, HomeAnswer, HomeCounts, HomeRefusal, Room, Start, StartOffer, CHOOSE_HOME, GIVE_HOME_BACK, HOME_GUESTS, MOVE_HOME, OWN_HOME, TAKE_BUNK, TRANSPORT_LIST};
 use std::sync::Arc;
 
 /// True when this join was refused before anything is spawned, sent privately as
@@ -216,7 +218,7 @@ pub async fn handle_game_admin(state: &Arc<RelayState>, my_key: &str, kind: &str
 }
 
 /// Admin gives back a plot on the ship (increment 1b): the in-app control for the plot table
-/// (Server Settings > ADMIN > Homes on the ship, src/gui/pages/game_admin.rs; GUI-first,
+/// (Server Settings > Homes, src/gui/pages/game_admin.rs; GUI-first,
 /// CLAUDE.md). `target` is either a home's address ("1 Street 17"; its id "r0-32-0" does too) or the public key of
 /// the player who holds one, as for a game ban. An address is what an admin can still name
 /// when the holder's key is gone from every list (the third review: an erased account, whose
@@ -333,6 +335,9 @@ pub(crate) enum HomeAsk<'a> {
     Wait(WaitFor),
     /// `game_home_guests` with its `who` (None: none, or no such word).
     Guests(Option<HomeGuests>),
+    /// `game_own_home`, and `game_give_home_back` (owner_home.rs).
+    Own,
+    GiveBack,
 }
 
 /// `handle_home`'s answer, None when another message went instead (an erased or banned asker's
@@ -348,6 +353,10 @@ pub(crate) async fn home_answer(state: &Arc<RelayState>, my_key: &str, kind: &st
         HomeAsk::Move(raw.get("plot").and_then(|v| v.as_str()))
     } else if kind == HOME_GUESTS {
         HomeAsk::Guests(raw.get("who").and_then(|v| v.as_str()).and_then(HomeGuests::read))
+    } else if kind == OWN_HOME {
+        HomeAsk::Own
+    } else if kind == GIVE_HOME_BACK {
+        HomeAsk::GiveBack
     } else if kind == TRANSPORT_LIST {
         HomeAsk::Wait(if raw.get("join").and_then(|v| v.as_bool()) == Some(true) { WaitFor::List } else { WaitFor::Nothing })
     } else if kind == TAKE_BUNK {
@@ -370,7 +379,7 @@ pub(crate) async fn home_answer(state: &Arc<RelayState>, my_key: &str, kind: &st
             let world = state.game_world.read().await;
             with_map(&world, &state.db, my_key, ring, answer_home(&world, &state.db, my_key, ask))
         }
-        HomeAsk::Choose(_) | HomeAsk::Move(_) | HomeAsk::Wait(_) | HomeAsk::Guests(_) => {
+        HomeAsk::Choose(_) | HomeAsk::Move(_) | HomeAsk::Wait(_) | HomeAsk::Guests(_) | HomeAsk::Own | HomeAsk::GiveBack => {
             let mut world = state.game_world.write().await;
             // An erase records before it takes this lock (sign_ups.rs), as for the join.
             if !my_key.starts_with("bot_") && state.db.erased_account_remembered(my_key) {
@@ -400,6 +409,17 @@ pub(crate) async fn home_answer(state: &Arc<RelayState>, my_key: &str, kind: &st
                 HomeAsk::Move(to) => move_house(state, &mut world, my_key, to),
                 HomeAsk::Wait(want) => wait_aboard(&world, &state.db, my_key, want),
                 HomeAsk::Guests(who) => let_guests_in(&world, &state.db, my_key, who),
+                HomeAsk::Own | HomeAsk::GiveBack => {
+                    let take = ask == HomeAsk::Own;
+                    let did = if take { owner_home::take(state, &mut world, my_key) } else { owner_home::give_back(state, &mut world, my_key) };
+                    match did {
+                        Ok(did) => HomeAnswer { chose: did && take, gave_back: did && !take, ..answer_home(&world, &state.db, my_key, HomeAsk::Where) },
+                        Err(e) => {
+                            tracing::warn!("Game: the owner's own home could not be kept or given back: {e}");
+                            refused_alone(HomeRefusal::Again, world.starts.default_start())
+                        }
+                    }
+                }
                 _ => answer_home(&world, &state.db, my_key, ask),
             };
             if answer.chose {
@@ -756,14 +776,17 @@ pub(crate) fn answer_home(world: &GameWorld, db: &Storage, my_key: &str, ask: Ho
     };
     let answer = |plot: Option<HeldHome>, starts: Vec<StartOffer>, refused: Option<HomeRefusal>, message: String| HomeAnswer {
         held_for_you: homes_away::held_for(world, db, &rules, my_key),
+        owner: db.is_owner(my_key),
+        own_home: owner_home::offered(world, db, &rules, my_key).and_then(|id| home_on(&id)),
         guests: plot.as_ref().and_then(|_| guests()),
+        // A home held for its holder, or kept aside, never goes to somebody else (homes_away.rs `away`), so its holder is told of no days.
+        away_days: if plot.as_ref().is_some_and(|p| homes_away::kept_back(world, &rules).contains_key(&p.id)) { 0 } else { rules.away_days },
         plot,
         starts,
         wait_s,
         room: room(),
         refused,
         message,
-        away_days: rules.away_days,
         went: homes_away::went(db, sp, my_key),
         open: Some(rules.open),
         may_reset: rules.may_reset,

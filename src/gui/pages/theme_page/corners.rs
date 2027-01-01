@@ -47,7 +47,7 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState) -
     // The top menu's categories, each named with its own words (data/gui/navigation.json names these tokens).
     changed |= look.colors(ui, t("theme_page.corners.nav_cat_heading"), t("theme_page.corners.nav_cat_note"), vec![
         (t("nav.humanity"), &mut theme.nav_cat_humanity),
-        (t("nav.play"), &mut theme.nav_cat_play),
+        (t("nav.game"), &mut theme.nav_cat_play),
         (t("nav.chat"), &mut theme.nav_cat_chat),
         (t("nav.own_life"), &mut theme.nav_cat_own_life),
         (t("nav.stuff"), &mut theme.nav_cat_stuff),

@@ -1,0 +1,17 @@
+{
+  "_comment": [
+    "THE FLEET'S WAY, drawn on the Maps page's Galaxy view in the app and on the website (docs/design/home-needle.md, rung 2).",
+    "Change a number, save, and the open map shows it.",
+    "way: the stars it goes to, in order, by their name in the star catalog (data/stars-map.bin); also: the name more people know.",
+    "jump_ly: how far one jump goes, in light years. Between two jumps the fleet stops, to gather material and charge the drive.",
+    "stop_days: how long a stop lasts, in real days.",
+    "jumps_made: where the fleet is, counted in jumps from the first star. 0 is home, at Earth."
+  ],
+  "way": [
+    { "star": "Sol" },
+    { "star": "Rigil Kentaurus", "also": "Alpha Centauri A" }
+  ],
+  "jump_ly": 1.0,
+  "stop_days": 7,
+  "jumps_made": 0
+}
