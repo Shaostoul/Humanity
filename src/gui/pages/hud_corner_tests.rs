@@ -142,8 +142,15 @@ fn the_worlds_words_keep_off_each_other_in_a_small_window() {
         Vec2::new(2560.0, 1440.0),
     ] {
         let mut gs = in_the_great_room(7);
-        gs.world.vitals.hydration = 12.0;
-        gs.world.vitals.hydration_max = 100.0;
+        gs.world.vitals = crate::gui::GuiVitals {
+            satiation: 90.0,
+            satiation_max: 100.0,
+            hydration: 12.0,
+            hydration_max: 100.0,
+            energy: 90.0,
+            energy_max: 100.0,
+            ..Default::default()
+        };
         gs.world.power_generation = made;
         gs.world.power_consumption = used;
         gs.world.power_balance = made - used;

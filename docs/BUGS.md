@@ -13533,11 +13533,11 @@ light years away.
 
 ## BUG-NEW-8: the first-run window "Choose your privacy" was cut off in a small window (FIXED 2027-01-01)
 
-**Seen** by the Play pages session in the running game, a 412 x 915 window: the three cards ran on past the window's right edge. A phone is as wide, so its first window did too.
+**Seen** by the Play pages session in the running game, a 412 x 915 window: the three cards were cut off at the window's right edge. A phone is as wide, so its first window did it too.
 
-**Why:** a card's name and its short line stood in one `ui.horizontal` row, which egui never breaks; the long line widened the card, and the card widened the window's body.
+**Why:** each card asked for the whole width less its padding, and its border came on top, so it was two to four points wider than its room. A large window grew with it; a small screen's window cannot, and cut the right border off.
 
-**Fix:** the row wraps (src/gui/pages/privacy.rs, `tier_card`). Test: `the_first_run_windows_cards_are_not_cut_off_in_a_small_window` (gui/pages/privacy_click_tests.rs), at 360, 412 and 640 points.
+**Fix:** the card takes the room inside its border, and its first line wraps where a longer one would push it out again (src/gui/pages/privacy.rs, `tier_card`). Test: `the_first_run_windows_cards_are_not_cut_off_in_a_small_window` (gui/pages/privacy_click_tests.rs), at 360, 412 and 640 points.
 
 ## BUG-NEW-9: Chat in a small window showed only its two side lists (FIXED 2027-01-01)
 

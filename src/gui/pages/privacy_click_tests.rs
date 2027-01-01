@@ -162,14 +162,16 @@ fn a_click_on_use_this_privacy_level_closes_the_first_run_window_over_the_world(
     w.assert_answered(&after, "nothing over the window");
 }
 
-/// THE FIRST-RUN WINDOW FITS A PHONE AND A SMALL WINDOW (BUG-NEW-8): every word of its three cards ends
-/// inside the part of the window that shows. Each card's name and its short line stood in a row that
-/// never breaks, so at 412 points the row ran on past the edge and took the cards with it.
+/// THE FIRST-RUN WINDOW FITS A PHONE AND A SMALL WINDOW (BUG-NEW-8): every word of its three cards, and
+/// each card's own border, ends inside the part of the window that shows. A card was drawn its border's
+/// width wider than its room, so a small screen's window cut its right edge off.
 #[test]
 fn the_first_run_windows_cards_are_not_cut_off_in_a_small_window() {
-    fn walk(shape: &egui::Shape, f: &mut impl FnMut(&str, egui::Rect)) {
+    /// Each text (its words and place) and each bordered box (no words, its outer edge).
+    fn walk(shape: &egui::Shape, f: &mut impl FnMut(Option<&str>, egui::Rect)) {
         match shape {
-            egui::Shape::Text(t) => f(t.galley.text(), t.galley.rect.translate(t.pos.to_vec2())),
+            egui::Shape::Text(t) => f(Some(t.galley.text()), t.galley.rect.translate(t.pos.to_vec2())),
+            egui::Shape::Rect(r) if r.stroke.width > 0.0 => f(None, r.visual_bounding_rect()),
             egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, f)),
             _ => {}
         }
@@ -184,18 +186,28 @@ fn the_first_run_windows_cards_are_not_cut_off_in_a_small_window() {
         for tier in &tiers {
             for key in [&tier.name, &tier.tagline, &tier.description] {
                 let words = humanity_core::i18n::t_dyn(key);
-                let mut seen = false;
+                let (mut at, mut edge) = (None, size.x);
                 for cs in &out.shapes {
                     walk(&cs.shape, &mut |text, rect| {
-                        // (The HUD under the window may hold a word like these: only what stands in the window.)
-                        if text == words {
-                            seen = true;
-                            let edge = cs.clip_rect.right().min(size.x);
-                            assert!(rect.right() <= edge + 0.5, "{size:?}: {words:?} ends at {:.0}, the window shows up to {edge:.0}", rect.right());
+                        if text == Some(words) {
+                            at = Some(rect);
+                            edge = cs.clip_rect.right().min(size.x);
                         }
                     });
                 }
-                assert!(seen, "{size:?}: {words:?} is drawn");
+                let at = at.unwrap_or_else(|| panic!("{size:?}: {words:?} is drawn"));
+                assert!(at.right() <= edge + 0.5, "{size:?}: {words:?} ends at {:.1}, the window shows up to {edge:.1}", at.right());
+                // The card: the smallest bordered box round the words.
+                let mut card: Option<egui::Rect> = None;
+                for cs in &out.shapes {
+                    walk(&cs.shape, &mut |text, rect| {
+                        if text.is_none() && rect.contains_rect(at) && card.is_none_or(|c| rect.area() < c.area()) {
+                            card = Some(rect);
+                        }
+                    });
+                }
+                let card = card.unwrap_or_else(|| panic!("{size:?}: {words:?} stands in a card"));
+                assert!(card.right() <= edge + 0.5, "{size:?}: the card of {words:?} ends at {:.1}, the window shows up to {edge:.1}", card.right());
             }
         }
     }

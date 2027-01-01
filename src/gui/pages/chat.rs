@@ -393,7 +393,8 @@ pub(crate) fn windows(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
 /// `phone::columns` instead.
 fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // The side lists are never so wide that the conversation is squeezed out (BUG-NEW-9): two lists
-    // dragged wide on a large window still leave it its room in a small one.
+    // dragged wide on a large window still leave it its room in a small one. (The first size too:
+    // egui widens a panel's range to hold the first size it is given.)
     let most = ((ctx.content_rect().width() - phone::CONVERSATION_LEAST) / 2.0).clamp(MIN_PANEL_WIDTH, MAX_PANEL_WIDTH);
 
     // ── LEFT PANEL ──
@@ -403,7 +404,7 @@ fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let left_panel = if state.chat.chat_left_panel_locked {
         left_panel.exact_size(state.chat.chat_left_panel_width.min(most)).resizable(false)
     } else {
-        left_panel.default_size(state.chat.chat_left_panel_width).resizable(true)
+        left_panel.default_size(state.chat.chat_left_panel_width.min(most)).resizable(true)
     };
     // Panel lock buttons MOVED to center panel header in v0.188.0.
     // The sidebar panels just render their content; the lock toggle is a
@@ -424,7 +425,7 @@ fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let right_panel = if state.chat.chat_right_panel_locked {
         right_panel.exact_size(state.chat.chat_right_panel_width.min(most)).resizable(false)
     } else {
-        right_panel.default_size(state.chat.chat_right_panel_width).resizable(true)
+        right_panel.default_size(state.chat.chat_right_panel_width.min(most)).resizable(true)
     };
     let right_response = ctx.root_ui(|root| right_panel.show(root, |ui| {
         draw_right_panel(ui, theme, state);

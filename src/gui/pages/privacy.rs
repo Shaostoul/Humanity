@@ -166,7 +166,6 @@ pub fn apply_tier(state: &mut GuiState, tier_id: &str) {
 
 /// One selectable tier card. Returns true when clicked. Its words are keys (the levels' file).
 fn tier_card(ui: &mut egui::Ui, theme: &Theme, tier: &PrivacyTier, selected: bool) -> bool {
-    let width = ui.available_width();
     let resp = Frame::NONE
         .fill(if selected { theme.bg_panel() } else { theme.bg_card() })
         .stroke(if selected {
@@ -177,9 +176,11 @@ fn tier_card(ui: &mut egui::Ui, theme: &Theme, tier: &PrivacyTier, selected: boo
         .corner_radius(CornerRadius::same(theme.border_radius as u8))
         .inner_margin(theme.card_padding)
         .show(ui, |ui| {
-            ui.set_min_width(width - theme.card_padding as f32 * 2.0);
-            // Wrapped: in a plain row egui never breaks the line, so on a phone the line ran past the
-            // first-run window's edge and every card with it (BUG-NEW-8).
+            // The room inside the card, its border counted: the room outside less the padding alone
+            // made each card its border's width too wide, its right edge cut off by the first-run
+            // window on a small screen (BUG-NEW-8).
+            ui.set_min_width(ui.available_width());
+            // Wrapped: in a plain row egui never breaks the line, and a longer one would do the same.
             ui.horizontal_wrapped(|ui| {
                 ui.label(
                     RichText::new(humanity_core::i18n::t_dyn(&tier.name))
