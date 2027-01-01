@@ -180,30 +180,42 @@ impl Town {
 
     /// The blocks that hold everybody of the first `groups` groups from `t` to a block later.
     pub fn around(&mut self, groups: usize, t: f64) -> Vec<(i64, Arc<Block>)> {
+        self.around_while(groups, t, &|| true).unwrap_or_default()
+    }
+
+    /// `around`, given up as soon as `go_on` says no. What was worked out by then is kept for the next asking.
+    pub fn around_while(&mut self, groups: usize, t: f64, go_on: &dyn Fn() -> bool) -> Option<Vec<(i64, Arc<Block>)>> {
         let n = block_of(t);
-        (0..groups.min(self.groups.len())).flat_map(|g| [(g, n - 1), (g, n), (g, n + 1)]).map(|(g, n)| (n, self.block(g, n))).collect()
+        (0..groups.min(self.groups.len())).flat_map(|g| [(g, n - 1), (g, n), (g, n + 1)]).map(|(g, n)| Some((n, self.block_while(g, n, go_on)?))).collect()
     }
 
     /// The visits of group `g` that begin in block `n`. The even blocks need only the groups before
     /// theirs, the odd ones their two neighbours as well, so whichever is asked for first comes out the same.
     pub fn block(&mut self, g: usize, n: i64) -> Arc<Block> {
+        self.block_while(g, n, &|| true).unwrap_or_default()
+    }
+
+    /// `block`, given up as soon as `go_on` says no: it is asked before every visit.
+    pub fn block_while(&mut self, g: usize, n: i64, go_on: &dyn Fn() -> bool) -> Option<Arc<Block>> {
         if let Some(made) = self.made_cache.get(&(g, n)) {
-            return made.clone();
+            return Some(made.clone());
         }
         let mut book = Book::new(self.day.apart_m);
         for lower in 0..g {
             for m in n - 1..=n + 1 {
-                book.enter_block(&self.block(lower, m), (m - n) as f32 * LONG);
+                let near = self.block_while(lower, m, go_on)?;
+                book.enter_block(&near, (m - n) as f32 * LONG);
             }
         }
         if n.rem_euclid(2) == 1 {
             for m in [n - 1, n + 1] {
-                book.enter_block(&self.block(g, m), (m - n) as f32 * LONG);
+                let near = self.block_while(g, m, go_on)?;
+                book.enter_block(&near, (m - n) as f32 * LONG);
             }
         }
-        let made = Arc::new(self.plan(g, n, book));
+        let made = Arc::new(self.plan(g, n, book, go_on)?);
         self.made_cache.insert((g, n), made.clone());
-        made
+        Some(made)
     }
 
     /// Let go of the blocks long over at `t`.
@@ -310,11 +322,14 @@ impl Town {
         all.into_iter().map(|p| p.2).collect()
     }
 
-    fn plan(&self, g: usize, n: i64, book: Book) -> Block {
+    fn plan(&self, g: usize, n: i64, book: Book, go_on: &dyn Fn() -> bool) -> Option<Block> {
         let mut out = Block::default();
         let mut people = self.who_can_come(g, n);
         let mut planner = Planner { town: self, book };
         for ask in self.asks(g, n) {
+            if !go_on() {
+                return None;
+            }
             let party: Vec<Person> = match ask.round {
                 Some(k) => {
                     let hour = self.rhythm.hour(n as f64 * BLOCK_S + f64::from(ask.start));
@@ -337,7 +352,7 @@ impl Town {
                 }
             }
         }
-        out
+        Some(out)
     }
 }
 

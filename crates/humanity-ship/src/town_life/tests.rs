@@ -311,6 +311,21 @@ fn only_here(here: &[WallSegment], there: &[WallSegment]) -> Vec<String> {
     here.iter().filter(|s| !there.iter().any(|o| same(s, o))).map(say).collect()
 }
 
+/// A plan told to stop does so before the next visit, and what is asked afterwards is what it would have been.
+#[test]
+fn a_plan_told_to_stop_works_out_nobody_more() {
+    let (w, t) = (world(), at_hour(12.25));
+    let mut town = town_on(&w.ground, 1.0);
+    let asked = std::cell::Cell::new(0);
+    let a_few = || {
+        asked.set(asked.get() + 1);
+        asked.get() <= 25
+    };
+    assert!(town.around_while(1, t, &a_few).is_none());
+    assert_eq!(asked.get(), 26, "asked before each visit, and not once after the no");
+    assert_eq!(town.around(1, t), town_on(&w.ground, 1.0).around(1, t), "nobody is half worked out");
+}
+
 /// THE ONE RULE EVERYTHING RESTS ON: a computer whose player has another home, whose ship stands somewhere
 /// else, and which looked at other moments first, has the same people at the same places, to the bit.
 #[test]
