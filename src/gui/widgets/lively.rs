@@ -147,7 +147,7 @@ pub fn shipped(cache: &mut super::image_cache::ImageCache, path: &str) -> Pictur
     let key = format!("data:{path}");
     let file = humanity_core::storage::data_dir().join(path);
     cache.request_bytes(&key, move || std::fs::read(&file).map_err(|e| format!("{}: {e}", file.display())));
-    cache.get_texture(&key).map_or(Picture::Waiting, |t| Picture::Texture(t.id(), t.size_vec2()))
+    cache.get_texture(&key).map_or(Picture::Waiting, |t| Picture::Texture(t.id(), t.resolution_vec2()))
 }
 
 #[cfg(test)]

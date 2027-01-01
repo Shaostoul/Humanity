@@ -123,10 +123,11 @@ mod tests {
         let mut rect = Rect::NOTHING;
         let mut frame = |events: Vec<egui::Event>, at: &mut f32| {
             let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(600.0, 400.0))), events, ..Default::default() };
-            let _ = ctx.run_ui(input, |ui| {
+            let mut out = ctx.run_ui(input, |ui| {
                 let side = |name| Side { picture: Picture::Waiting, name };
                 rect = show(ui, Theme::as_shipped(), "test", Vec2::new(400.0, 200.0), &side("Now"), &side("Then"), at).rect;
             });
+            out.textures_delta.clear();
             rect
         };
         let rect = frame(vec![], &mut at);

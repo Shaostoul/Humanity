@@ -234,22 +234,26 @@ mod tests {
 
     /// Every lively control on Testing > Controls, at rest and with the pointer on one.
     #[test]
+    #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_testing_controls() {
         render_page_png("testing_controls", 1280, 3100, frame);
     }
 
     #[test]
+    #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_testing_controls_phone() {
         render_page_png("testing_controls_phone", 412, 4200, frame);
     }
 
     #[test]
+    #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_testing_controls_pointer_card() {
-        render_page_png_pointer("testing_controls_pointer_card", 1280, 1500, egui::pos2(640.0, 950.0), frame);
+        render_page_png_pointer("testing_controls_pointer_card", 1280, 1500, egui::pos2(640.0, 1060.0), frame);
     }
 
     #[test]
+    #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_testing_controls_pointer_slider() {
-        render_page_png_pointer("testing_controls_pointer_slider", 1280, 1500, egui::pos2(520.0, 1290.0), frame);
+        render_page_png_pointer("testing_controls_pointer_slider", 1280, 2000, egui::pos2(520.0, 1600.0), frame);
     }
 }

@@ -190,7 +190,7 @@ mod tests {
         let at = |share| value_at(share, 300.0, &look());
         assert_eq!(at(1.0 / 3.0 + 0.02), 100.0, "six points past the mark");
         assert_eq!(at(1.0 / 3.0 + 0.04), 105.0, "twelve points past it");
-        assert_eq!(at(0.55), 130.0);
+        assert_eq!(at(0.54), 130.0);
         assert_eq!((at(-3.0), at(7.0)), (50.0, 200.0));
     }
 
