@@ -2261,11 +2261,13 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         prev_world = water_prev;
     }
     out.motion_prev = (camera.prev_view_proj * prev_world).xyw;
-    // A sea patch's points carry where they are on it in the normal slot (`sea_cell_m`);
+    // A sea patch's points carry where they are on it in the normal slot (`sea_cell_m`), and how much of what lies
+    // round them is sea (`sea_painted`), which goes on where another thing's own place does;
     // their geometric normal is the radial, which the water FS re-derives
     // from position anyway - this keeps the interpolated value sane.
     if (is_sea) {
         out.world_normal = normalize(world_pos.xyz - material.base_color.xyz);
+        out.own = vec3<f32>(vertex.normal.y, 0.0, 0.0);
     } else if (is_lawn() || (material.params.z >= 19.5 && material.params.z < 20.5)) {
         // A PLANT. Its corners carry where on their leaf they lie in the place of where they are on the mesh (81-leaves.wgsl).
         let corner = leaf_corner_of(vertex.normal);
