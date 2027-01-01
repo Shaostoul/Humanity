@@ -1686,6 +1686,11 @@ fn the_door_goes_straight_into_the_world() {
     assert!(band_rect(&band).contains(at.center()), "the door takes clicks on its band: {at:?}, band {band:?}");
     let painted = shapes(&out).into_iter().any(|s| matches!(s, Shape::Path(p) if p.closed && p.points == band.to_vec() && p.fill == theme.realm_play().middle));
     assert!(painted, "the band is Play's colour");
+    // It says what it does: Start for who has not played yet, Continue for who has.
+    let says = |out: &[Shape], w: &str| out.iter().any(|s| matches!(s, Shape::Text(t) if t.galley.text() == w && band_rect(&band).contains(t.visual_bounding_rect().center())));
+    assert!(says(&shapes(&out), "Start") && !says(&shapes(&out), "Continue"), "nobody has played yet");
+    state.player.launcher_last_world = "local:home".to_string();
+    assert!(says(&shapes(&settle(&ctx, &mut theme, &mut state)), "Continue"), "somebody who has played goes on");
     let ink = theme.realm_ink_on(theme.realm_play().middle);
     let door = shapes(&out).into_iter().any(|s| matches!(s, Shape::Mesh(m) if m.vertices.len() == 4 && m.vertices.iter().all(|v| v.color == ink && band_rect(&band).contains(v.pos))));
     assert!(door, "the door is drawn on its band in the band's ink");

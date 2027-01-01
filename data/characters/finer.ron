@@ -1,0 +1,16 @@
+// A finer body (operator, 2026-12-30: "I think we need to increase the polygon count, especially around the breasts",
+// "Would we just do a subsurface modifier like Blender?"). Yes: after every slider, each triangle of bare skin in the regions
+// below is split in four and smoothed, like Blender's Subdivision Surface at the end of the stack. The body as MakeHuman made it
+// has its points 1 to 2 cm apart on the chest, further where a slider stretches it, and showed them as hard corners.
+// Change a number, save, and the next look built has it.
+(
+    // How often. 0: the body as made. The first time splits every triangle, the next ones only sides that are still long.
+    passes: 2,
+    // The longest side left as it is after the first time, millimetres.
+    longest_mm: 10.0,
+    // Where: what no clothes cover. The head, the hands and the feet have enough points already.
+    regions: ["torso", "hips", "upper_arms", "forearms", "thighs", "shins"],
+    // The most points it adds to one person; past that the longest sides go first. Everybody's mesh has room for the most
+    // anyone can wear, and who wears nothing there has this much of it free.
+    most_points: 18000,
+)

@@ -610,6 +610,35 @@ pub fn paint_icon_band(p: &Painter, theme: &Theme, band: &[Pos2; 4], fill: Color
     }
 }
 
+/// How wide a word is beside a band's icon, with the space between them (the door's; at most this long in any language), or
+/// nothing in a narrow window, where the bar has no room for it.
+pub fn word_room(ctx: &egui::Context, theme: &Theme, words: &str) -> f32 {
+    if ctx.content_rect().width() < WORDS_FROM { 0.0 } else { word(ctx, theme, words, WORD_MOST).size().x + theme.spacing_sm }
+}
+const WORDS_FROM: f32 = 900.0;
+const WORD_MOST: f32 = 180.0;
+
+/// [`paint_icon_band`] with a word before its icon, both in the middle.
+#[allow(clippy::too_many_arguments)]
+pub fn paint_named_band(ui: &egui::Ui, theme: &Theme, band: &[Pos2; 4], fill: Color32, ink: Color32, (name, words): (&str, &str), strong: bool, focused: bool) {
+    let (p, room) = (ui.painter(), word_room(ui.ctx(), theme, words));
+    if room <= 0.0 {
+        return paint_icon_band(p, theme, band, fill, ink, name, strong, focused);
+    }
+    p.add(band_shape(theme, band, fill, strong));
+    if focused {
+        p.add(Shape::closed_line(band.to_vec(), theme.focus_stroke_on(fill)));
+    }
+    let rect = band_rect(band);
+    let side = theme.nav_icon_size.min(rect.height());
+    let left = rect.center().x - 0.5 * (room + side);
+    let g = word(ui.ctx(), theme, words, WORD_MOST);
+    p.galley(Pos2::new(left, rect.center().y - 0.5 * g.size().y), g, ink);
+    if let Some(icon) = crate::gui::widgets::icons::named(name) {
+        icon.paint(p, Rect::from_center_size(Pos2::new(left + room + 0.5 * side, rect.center().y), Vec2::splat(side)), ink);
+    }
+}
+
 /// The chat button's band (13.12, the operator: "the bell could be in a slanted sliver like the WIP
 /// badge"; the bell became the chat button on 2026-12-18, 13.17): along the outside of the
 /// bottom-right corner's slanted end, wide enough for the button's square to stand inside its slant.

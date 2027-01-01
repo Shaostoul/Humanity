@@ -945,7 +945,7 @@ impl CharacterLibrary {
     /// person). `model_of` gives a cosmetic's garment (its `model` in cosmetics.csv): `None` for a
     /// cosmetic nothing knows (which reads as the default), `Some(None)` for one without a model
     /// (it wears no garment: it tints the body's painted region instead, and no default is put over
-    /// it). The space suit first, under everything, on everybody; then the outfit's slots in order, then hair,
+    /// it). The space suit first, under everything, on everybody who did not take it off; then the outfit's slots in order, then hair,
     /// brows and lashes.
     pub fn dress_for(&self, body: usize, wearer: &str, seed: u64, choice: &DressChoice, model_of: &dyn Fn(&str) -> Option<Option<String>>) -> Vec<usize> {
         let Some(look) = self.look.as_ref() else { return Vec::new() };
@@ -959,7 +959,11 @@ impl CharacterLibrary {
             let k = ((stable_unit(seed, what) * list.len() as f32) as usize).min(list.len() - 1);
             Some(list[k].clone())
         };
-        let mut out = vec![look.suit.1];
+        // THE SUIT COMES OFF TOO (operator, 2026-12-29: "Can we disable clothes just so we can find out if the deformation
+        // effect is still there"): with nothing over it the body's own regions are colored as a shirt and trousers, so its
+        // shape is seen with no cloth on it, and with clothes over it the arms and the legs are skin.
+        let off = choice.outfit.get(humanity_core::cosmetics::UNDERSUIT).is_some_and(|id| id == WEAR_NONE);
+        let mut out = if off { Vec::new() } else { vec![look.suit.1] };
         let mut push = |id: Option<String>| {
             if let Some(i) = id.as_deref().and_then(|id| look.garment(id)) {
                 if !out.contains(&i) {
@@ -995,6 +999,11 @@ impl CharacterLibrary {
         one(&choice.hair, &def.hair, "hair", K::Hair);
         one(&choice.brows, &def.brows, "brows", K::Brows);
         one(&choice.lashes, &def.lashes, "lashes", K::Lashes);
+        // Never barer than in a swimsuit: clothes that leave the hips open go over the suit all the same.
+        let open = |&g: &usize| look.garments[g].def.kind == K::Clothes && !look.garments[g].def.covers.iter().any(|r| r == "hips");
+        if off && out.iter().any(open) {
+            out.insert(0, look.suit.1);
+        }
         out
     }
 

@@ -338,6 +338,11 @@ test('the question mark shows every name at once, none over another', { skip }, 
       const names = () => document.querySelectorAll('.hos-every-name > *').length;
       const mark = await until(() => document.querySelector('.hos-corner-names'));
       await wait(600);
+      // The names are placed beside the columns as they stand: first the letters are in and the columns have stopped growing (on
+      // a busy computer a font came between the press and the look, and a column 4 px wider lay on its lines, 2026-12-31).
+      await document.fonts.ready;
+      const wide = () => [...document.querySelectorAll('.hos-col .hos-corner-page, .hos-band')].map((e) => e.offsetWidth).join();
+      for (let was = '', same = 0; same < 5; ) { const now = wide(); same = now === was ? same + 1 : 0; was = now; await wait(100); }
       const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
       const key = (code, shiftKey) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: code === 'Slash' ? '?' : code, code, shiftKey, bubbles: true, cancelable: true }));
       const before = names();
