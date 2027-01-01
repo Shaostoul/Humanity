@@ -1570,6 +1570,29 @@ fn a_leg_pushes_the_skirt_it_would_come_through() {
                         parts.flat_map(|((_, p), at)| p.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| at[t[k] as usize])).collect::<Vec<_>>()).collect()
                     };
                     DUMP.store(arm == 0 && (clip == "stand" || clip == "sit_idle"), std::sync::atomic::Ordering::Relaxed);
+                    if arm == 1 && clip == "stand" {
+                        // What each holds on to, where the suit stands out of the skirt the most at the back, and how the two lay as made.
+                        type Held = (Vec3, Vec3, [u16; 4], [u16; 4]);
+                        let held = |g: usize| -> Vec<Held> {
+                            let parts = m.parts.iter().zip(&m.model.primitives).zip(drawn).filter(|((p, _), _)| matches!(p, Part::Garment(x) | Part::Legs(x) if *x == g));
+                            parts.flat_map(|((_, p), at)| p.vertices.iter().zip(at).map(|(v, at)| (*at, Vec3::from(v.position), v.joints, v.weights)).collect::<Vec<_>>()).collect()
+                        };
+                        let (o, u) = (held(worn[1]), held(worn[0]));
+                        let name = |h: &Held| h.2.iter().zip(h.3).filter(|(_, w)| *w > 3000).map(|(j, w)| format!("{}{}:{}", pb.model.joints[*j as usize].name, if *j as usize >= rig.first { "*" } else { "" }, w / 656)).collect::<Vec<_>>().join(" ");
+                        let out = Vec3::new(0.0, 0.3, -0.95).normalize();
+                        let mut all: Vec<(f32, Held, Held)> = u.iter().filter(|h| h.0.z < 0.0 && (0.86..1.01).contains(&h.0.y)).map(|h| {
+                            let near = o.iter().min_by(|a, b| a.0.distance(h.0).total_cmp(&b.0.distance(h.0))).unwrap();
+                            ((h.0 - near.0).dot(out), *h, *near)
+                        }).collect();
+                        all.sort_by(|a, b| b.0.total_cmp(&a.0));
+                        for (d, h, n) in all.iter().step_by(25).take(10) {
+                            eprintln!("HOLD {:.1} mm now, {:.1} as made | suit {:.3?} was {:.3?} [{}] | skirt {:.3?} was {:.3?} [{}]", d * 1000.0, (h.1 - n.1).dot(out) * 1000.0, h.0, h.1, name(h), n.0, n.1, name(n));
+                        }
+                        for (i, j) in pb.model.joints.iter().enumerate().take(rig.first).filter(|(_, j)| ["hips", "spine", "chest", "UpperLeg"].iter().any(|n| j.name.contains(n))) {
+                            let (_, turn, at) = skins[i].to_scale_rotation_translation();
+                            eprintln!("JOINT {} turned {:?} moved {at:.3?}", j.name, turn.to_euler(glam::EulerRot::XYZ));
+                        }
+                    }
                     let (o, u) = (of(worn[1]), of(worn[0]));
                     if DUMP.load(std::sync::atomic::Ordering::Relaxed) {
                         for (what, t) in [("over", &o), ("under", &u)] {
