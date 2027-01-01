@@ -14,8 +14,8 @@ package; do not edit it by hand. Each package's licence files are reproduced as 
 carries them (line endings and trailing spaces aside). A text many packages share is printed once
 and named by its number.
 
-Fingerprint: 0cedeef21bb6e7e7827697a2639d142d0960a56468c9cd3f2116d974bde91c5b
-Body checksum: 9db4684b2e1dcbf5c4ba3a41e0fa7e0ac24964af53f5050d1b496319973ba39a
+Fingerprint: e659b79c410d793aef85cfbeff8ff626e7a4a76103dc8803e2771468356e6200
+Body checksum: 202d0158ac291539a246a13c5fa0aa46e40ee0dba8884d3e9ec3a2d81ed7aee9
 ================================================================================
 PART 1. RUST PACKAGES BUILT INTO THE PROGRAMS (721)
 ================================================================================
@@ -4266,7 +4266,7 @@ yoke-derive 0.8.4
     Built into: every program (7)
     Texts: 195 LICENSE
 
-zbus 5.19.2
+zbus 5.19.3
     Licence: MIT
     Repository: https://github.com/z-galaxy/zbus/
     Built into: linux-x64
@@ -4278,7 +4278,7 @@ zbus-secret-service-keyring-store 1.0.1
     Built into: linux-x64
     Texts: 28 LICENSE-APACHE; 29 LICENSE-MIT
 
-zbus_macros 5.19.2
+zbus_macros 5.19.3
     Licence: MIT
     Repository: https://github.com/z-galaxy/zbus/
     Built into: linux-x64
@@ -27967,7 +27967,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------- 420
-Text 420: LICENSE, from zbus 5.19.2 (and 4 more packages; Parts 1 and 2 name them)
+Text 420: LICENSE, from zbus 5.19.3 (and 4 more packages; Parts 1 and 2 name them)
 
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 
