@@ -308,6 +308,7 @@ fn where_you_stand_joins_the_ways() {
 /// turn is over or under it, comes from your front door to every machine of your household in the
 /// house and the pod, to the Commons, and back to your door from the pod.
 ///
+/// Seen red 2027-01-01 on the headless walk, with the yard before the pod's roller door counted as the pod: led back in and out again for ever.
 /// Seen red 2026-12-22 with `next_turn` going on to the corner past the reach, and no door joined: "22 of
 /// 80 not reached: composter_1: still at Vec3(31.14008, 0.0, 34.40365) after 595 m, heading for ...".
 #[cfg(feature = "native")]
@@ -377,6 +378,11 @@ fn heading_only_for_the_next_turn_gets_you_there() {
     goals.push(("the Commons".to_string(), "zone:commons".to_string(), door, commons.origin_vec() + Vec3::new(5.0, 0.0, 5.0)));
     let bench = things.iter().find(|t| t.id == "pod_workbench").expect("the pod's workbench").at;
     goals.push(("your door from the pod".to_string(), "plot:r0-32-0".to_string(), bench, door));
+    // Along the lowest floor to the cargo hall, out at your pod's roller door, and home again.
+    let low = ship.lowest.as_ref().expect("a lowest floor");
+    let hall = crate::ways::cargo::entrance(&data, low).expect("the cargo hall");
+    goals.push(("the cargo hall".to_string(), crate::ways::walk::PLACE.to_string(), door, hall));
+    goals.push(("your door from the cargo hall".to_string(), "plot:r0-32-0".to_string(), hall, door));
     assert!(goals.len() > 20, "{} places to go", goals.len());
     let lost: Vec<String> = goals.iter().filter_map(|(what, place, from, at)| follow(*from, place, *at).err().map(|e| format!("{what}: {e}"))).collect();
     assert!(lost.is_empty(), "{} of {} not reached:\n{}", lost.len(), goals.len(), lost.join("\n"));
@@ -440,25 +446,6 @@ fn a_person_going_along_a_way_heads_for_its_next_turn_and_hears_of_its_next_ride
     let leg = |by| Leg { by, place: 0, floor: 0, up: false, length_m: 1.0, time_s: 1.0 };
     let legs = [leg(By::Across), leg(By::Lift), leg(By::Across)];
     assert_eq!((next_leg(&legs), next_leg(&legs[1..]), next_leg(&legs[2..]), next_leg(&[])), (Some(1), Some(0), None, None));
-}
-
-/// WHO WENT THROUGH A DOOR AT ITS SIDE IS NOT SENT BACK TO ITS MIDDLE: the way goes on from where they stand, and the ring lies ahead of them. From farther off, or where the
-/// point is before them, the way is left as it was.
-///
-/// Seen red 2027-01-01 on the headless walk, outside the home pod's roller door: the ring 16 cm before the body, which never went on.
-#[test]
-fn a_way_never_starts_with_a_step_back() {
-    let p = |x: f32, z: f32| Vec3::new(x, -18.0, z);
-    let mut line = vec![p(32.72, 47.06), p(32.5, 47.2), p(35.2, 47.2), p(35.2, 49.3)];
-    never_back(&mut line);
-    assert!(line[1].distance(p(32.72, 47.2)) < 1e-3, "{line:?}");
-    let ring = next_turn(&line, 0.6).expect("a ring");
-    assert!(ring.distance(line[0]) > 0.4, "the ring is at the nose: {ring:?}");
-    for start in [p(32.3, 47.0), p(34.0, 47.2)] {
-        let mut kept = vec![start, p(32.5, 47.2), p(35.2, 47.2)];
-        never_back(&mut kept);
-        assert_eq!(kept[1], p(32.5, 47.2), "from {start:?}");
-    }
 }
 
 /// BETWEEN TWO FLOORS A PERSON GOES ON ALONG THE WAY THEY HAD: riding a lift down, the way starts at

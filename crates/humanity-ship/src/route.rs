@@ -94,6 +94,8 @@ pub struct WayPlace {
     pub min: Vec3,
     pub max: Vec3,
     pub floors: Vec<WayFloor>,
+    /// Parts of its box that lie outside it, [x, z, x, z]: the yard before your own pod's roller door.
+    pub outside: Vec<[f32; 4]>,
 }
 
 impl WayPlace {
@@ -101,6 +103,7 @@ impl WayPlace {
     /// floor up to its top.
     pub fn holds(&self, p: Vec3) -> bool {
         p.x >= self.min.x - 1e-3 && p.x <= self.max.x + 1e-3 && p.z >= self.min.z - 1e-3 && p.z <= self.max.z + 1e-3 && p.y >= self.min.y - 0.5 && p.y <= self.max.y
+            && !self.outside.iter().any(|o| p.x >= o[0] && p.z >= o[1] && p.x <= o[2] && p.z <= o[3])
     }
 
     /// The floor a body whose feet are at `y` stands on: the highest no more than a step over them.
@@ -403,7 +406,7 @@ impl Ways {
                 floors.push(WayFloor { y, open: false });
                 grounds.push(decks_of(min, max, y));
             }
-            places.push(WayPlace { id: p.id.clone(), min, max, floors });
+            places.push(WayPlace { id: p.id.clone(), min, max, floors, outside: Vec::new() });
             ground.push(grounds);
         }
         let meshes = places.iter().map(|p| p.floors.iter().map(|_| None).collect()).collect();
@@ -506,7 +509,7 @@ impl Ways {
         let half = low.floor.round_m() as f32 * 0.5;
         let i = self.places.len();
         // (As high as a person: what hangs under the deck over it is a place of its own.)
-        self.places.push(WayPlace { id: crate::ways::walk::PLACE.to_string(), min: Vec3::new(first[0] as f32, y, -half), max: Vec3::new(last[1] as f32, y + 3.0, half), floors: vec![WayFloor { y, open: true }] });
+        self.places.push(WayPlace { id: crate::ways::walk::PLACE.to_string(), min: Vec3::new(first[0] as f32, y, -half), max: Vec3::new(last[1] as f32, y + 3.0, half), floors: vec![WayFloor { y, open: true }], outside: Vec::new() });
         self.by_id.insert(crate::ways::walk::PLACE.to_string(), i);
         self.of_place.push(Vec::new());
         self.meshes.push(vec![None]);
@@ -522,11 +525,21 @@ impl Ways {
         if let Some((row, plate)) = own {
             let (door, (along, round)) = (low.pod.door, low.cell_m());
             let corner = Vec3::new(low.row_x(row) as f32, y, low.floor.plate(plate).z[0] as f32);
+            let turned = |b: (Vec3, Vec3)| if row % 2 == 1 { low.pod.turned((along as f32, round as f32), b) } else { b };
             let at = |z: f32| {
                 let p = Vec3::new((door.0 + door.1) * 0.5, 0.0, z);
-                corner + if row % 2 == 1 { low.pod.turned((along as f32, round as f32), (p, p)).0 } else { p }
+                corner + turned((p, p)).0
             };
             doors.push((at(low.pod.door_z - 1.2), at(low.pod.door_z + 1.2)));
+            // The pod's box goes on past its roller door, as far as the refuge: who stands beside that is out in the yard already, from as near the
+            // wall as a body comes.
+            if let Some(room) = self.place_at(at(low.pod.door_z - 1.2) + Vec3::Y * 0.1).filter(|r| *r != i) {
+                let (r, past) = (low.pod.refuge, low.pod.door_z + crate::wall_collision::PLAYER_RADIUS);
+                self.places[room].outside = [(low.pod.room.0.x, r.0.x), (r.1.x, low.pod.room.1.x)]
+                    .map(|(x0, x1)| turned((Vec3::new(x0, 0.0, past), Vec3::new(x1, 0.0, r.1.z + 0.01))))
+                    .map(|(lo, hi)| [corner.x + lo.x, corner.z + lo.z, corner.x + hi.x, corner.z + hi.z])
+                    .to_vec();
+            }
         }
         for (inside, outside) in doors {
             let Some(room) = self.place_at(inside + Vec3::Y * 0.1).filter(|r| *r != i) else { continue };
@@ -793,7 +806,6 @@ impl Ways {
                 _ => legs.push(Leg { by, place, floor, up: by != By::Across && at.y > was, length_m: edge.length_m, time_s: edge.time_s }),
             }
         }
-        never_back(&mut line);
         line.dedup_by(|q, p| q.distance(*p) < 1e-4);
         Some(Route { length_m, time_s: time[end], line, legs })
     }
@@ -838,16 +850,6 @@ pub fn go_on(line: &mut Vec<Vec3>, feet: Vec3) -> bool {
             true
         }
         _ => false,
-    }
-}
-
-/// Whoever stands just past the first point of their way goes on from where they are, not back to it first: a doorway's own point, say, when they
-/// went through it at its side. Less than a step back counts.
-fn never_back(line: &mut [Vec3]) {
-    let [feet, first, next, ..] = line else { return };
-    let (back, on) = (*first - *feet, *next - *first);
-    if back.y.abs() < 0.05 && back.length() < 2.0 * IN_A_DOOR_M && back.dot(on) < 0.0 {
-        *first += on * (-back.dot(on) / on.length_squared()).min(1.0);
     }
 }
 
