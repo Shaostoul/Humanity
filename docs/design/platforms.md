@@ -426,9 +426,11 @@ and the media player's ffmpeg among them).
 signed with that key goes on a release; a build without it is named `-test-signed` and stays a workflow
 artifact, because a later APK could never install over it.
 
-The website's Download page shows the APK and the walk-through only when this server's newest release
-carries one. The page learns of a release's files only from the mirror's `/releases/manifest.json`,
-never GitHub's API (BUG-281), and the mirror takes the APK as an optional file (`PHONE_RE` in
+The website's Download page shows the APK and the walk-through unless this server's list says that the
+newest release came without one. The page learns of a release's files only from the server's own `/releases/manifest.json`,
+never GitHub's API (BUG-281). united-humanity.us writes it from the files it holds; a server that follows releases writes it
+from GitHub's answer every hour (`scripts/relay-follow-releases.sh`, issue 232); with no list the buttons go to GitHub's
+newest release. The mirror takes the APK as an optional file (`PHONE_RE` in
 `scripts/vps/humanity-mirror-release`), so a release without one mirrors as before. **No native mirror of
 that page, by choice:** the desktop app is itself the download, and the phone app is installed from the
 phone's own browser. A "send it to my phone" card in the desktop app (a QR code to the download page) is

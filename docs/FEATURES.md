@@ -1336,7 +1336,8 @@ push (united-humanity.us) and by the release follower after each update and ever
 that follows releases). `just brief`'s SCRIPTS row compares each server's installed copies with
 the repo's over a read-only ssh call. The deploy and the disk guard also clear the build leftovers
 in target/, keeping the relay's program and the deploy's markers.
-- Servers: `scripts/server-files.txt`, `scripts/install-server-files.sh`, `scripts/check-server-files.js` (`just server-files`), `scripts/relay-follow-releases.sh`, `scripts/clear-build-cache.sh`, `.github/workflows/deploy.yml`
+- Servers: `scripts/server-files.txt`, `scripts/install-server-files.sh`, `scripts/check-server-files.js` (`just server-files`; also what
+  each server sets outside the relay, `scripts/server-settings.sh` `apply` and `check`, test `scripts/tests/server-settings.test.js`), `scripts/relay-follow-releases.sh`, `scripts/clear-build-cache.sh`, `.github/workflows/deploy.yml`
 
 ### Saved Servers: add / switch / forget (native, v0.712–v0.714)
 Add Server accepts a bare host (assumes https, v0.714); clicking one of a saved server's
@@ -3255,9 +3256,9 @@ steps). In testing on the operator's phone (2026-12-01: BUG-444 was found holdin
   frame's share against its 2 ms budget, page frames while the world is prepared, idle frames, start
   times. `scripts/boot-timing.js` reports the pages ready and the world ready after Play apart
   (`scripts/lib/startup-times.js`, `scripts/tests/startup-times.test.js`).
-- Download page (website): the Android card shows the APK and the install walk-through only when the
-  newest release in `/releases/manifest.json` carries `HumanityOS-android-arm64.apk`, else "not
-  published yet" (`web/pages/download.html`, `download-app.js`, words `download.android_*`; test
+- Download page (website): the Android card shows the APK and the install walk-through unless the
+  newest release in `/releases/manifest.json` came without `HumanityOS-android-arm64.apk`. A server that
+  follows releases keeps that list from GitHub's answer (`scripts/relay-follow-releases.sh`) (`web/pages/download.html`, `download-app.js`, words `download.android_*`; test
   `scripts/tests/download-web.test.js`). The VPS mirror takes the APK as optional (`PHONE_RE`).
 - Checks: `scripts/tests/build-android.test.js` (manifest, entry point, gated crates, mirror,
   signed-only release, the phone's file list).

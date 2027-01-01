@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-31, a new server gets the project servers' settings; the Download page on other servers (branch claude/server-batch)
+- `scripts/provision-vps.sh` now also sets the network, the ssh door and nginx as the two project servers have them (`scripts/server-settings.sh`;
+  docs/design/flood-defense.md, section 24). For docs/admin/SELF-HOSTING.md: what the setup does with ssh (three tries for each connection, so
+  whoever has more than three keys names the right one), and `sudo bash scripts/server-settings.sh apply` for a server set up before.
+- The Download page of a server without a release list offers the phone app from GitHub's newest release, and a server that follows releases
+  keeps the list by itself. For any guide that says the phone app shows "not published yet".
+
 ### 2026-12-31, ask to be let in (branch claude/ask-in)
 - Whoever is not verified no longer has to write in a channel to get into the shared world: on the Avatar page, in the app and on the website, they say
   where they found the server and press "Ask to be let in". The owner and admins read it in Server Settings > The line for the shared world and press "Mark

@@ -200,8 +200,17 @@ function makeWorld() {
   return w;
 }
 
-function setLatest(w, tag) {
-  fs.writeFileSync(path.join(w.gh, "latest.json"), JSON.stringify({ tag_name: tag, prerelease: false }, null, 2));
+function findPython() {
+  const names = process.env.HOS_PYTHON ? [process.env.HOS_PYTHON] : WINDOWS ? ["python", "python3"] : ["python3", "python"];
+  for (const name of names) {
+    const r = spawnSync(name, ["-c", "import sys; print(sys.executable)"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    if (r.status === 0) return r.stdout.trim();
+  }
+  throw new Error("this test needs Python 3 (python3 or python on PATH, or HOS_PYTHON)");
+}
+
+function setLatest(w, tag, assets = []) {
+  fs.writeFileSync(path.join(w.gh, "latest.json"), JSON.stringify({ tag_name: tag, prerelease: false, assets }, null, 2));
 }
 
 // One run of the follower, from its installed copy, as the unit runs it.
@@ -609,6 +618,40 @@ test("an older release marked Latest is not installed", () => {
     "0.10.0",
     "sort -V orders versions, which newer() relies on",
   );
+  cleanup(w);
+});
+
+// Issue 232 (2026-12-31): public.guide had no list of the release's files, so its Download page said that no release carried the phone
+// app. Seen red with the follower of before: no list was written.
+test("the node keeps the list of the newest release's files for its Download page, and leaves a mirror's own list alone", () => {
+  const w = makeWorld();
+  git(w.repo, "checkout", "-q", "v0.2.0");
+  fs.writeFileSync(w.relay, "relay-v0.2.0");
+  const file = (name, size, state) => ({ name, size, state, browser_download_url: `https://github.test/v0.2.0/${name}`, uploader: { login: "someone" } });
+  setLatest(w, "v0.2.0", [file("HumanityOS-android-arm64.apk", 177859516, "uploaded"), file("HumanityOS-windows-x64.zip", 5, "starter")]);
+  const web = path.join(w.root, "web-root"), list = path.join(web, "releases", "manifest.json");
+  fs.mkdirSync(web);
+  const env = { WEB_ROOT: px(web), PYTHON: px(findPython()) };
+  let r = follow(w, env);
+  assert.strictEqual(r.status, 0, r.out);
+  const said = JSON.parse(read(list));
+  assert.deepStrictEqual(
+    said.releases,
+    [{ tag: "v0.2.0", assets: [{ name: "HumanityOS-android-arm64.apk", size: 177859516, url: "https://github.test/v0.2.0/HumanityOS-android-arm64.apk" }] }],
+    "the files that are there, and nothing else GitHub said",
+  );
+  // A release whose files are still on their way leaves the list as it was, and the node goes on.
+  setLatest(w, "v0.2.0", []);
+  r = follow(w, env);
+  assert.strictEqual(r.status, 0, r.out);
+  assert.match(r.out, /could not write the release's list/);
+  assert.strictEqual(JSON.parse(read(list)).releases[0].tag, "v0.2.0");
+  // A server that holds releases' files writes its list from them.
+  fs.mkdirSync(path.join(web, "releases", "v0.1.0"));
+  fs.writeFileSync(list, "its own");
+  setLatest(w, "v0.2.0", [file("HumanityOS-android-arm64.apk", 1, "uploaded")]);
+  assert.strictEqual(follow(w, env).status, 0);
+  assert.strictEqual(read(list), "its own");
   cleanup(w);
 });
 

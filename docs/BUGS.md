@@ -350,6 +350,16 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-NEW-6: public.guide said that no release carried the phone app (fixed 2026-12-31; GitHub issue 232)
+
+**Seen:** on https://public.guide/download the Android card said "Phone app · not published yet" and hid its download, while the newest release
+carried it. That server holds no release files, so it had no `/releases/manifest.json`, and the page took "no list" for "no phone app".
+
+**Fix:** only a list that lacks the phone app says so, in words that are true of that release; without a list the button goes to GitHub's newest
+release, as on every other card. And a server that follows releases now keeps the list (names, sizes and addresses, no files), from the answer it
+asks GitHub for every hour anyway, so its cards show sizes and versions too. Visitors' browsers still never ask GitHub for it (BUG-281). Tests:
+`scripts/tests/download-web.test.js` and `relay-follow.test.js`.
+
 ## BUG-NEW-5: Everybody who ever joined counted as new this week (fixed 2026-12-31)
 
 **Seen:** `/api/civilization` of united-humanity.us: 109 members, 109 of them new this week; the Civilization page said "+109 this week".
