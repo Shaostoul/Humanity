@@ -39,6 +39,7 @@ place aboard, what stands in it and what it lacks).
 | The tiny trains on the sidewalks | Yes, as light | `data/marks/living.ron` | `src/engine/living_lines.rs` |
 | Benches, taps, bins and notice boards along the streets | Yes, 2027-01-01 | `data/ship/street_things.ron` | `crates/humanity-ship/src/street_things.rs`, `src/engine/set_out.rs` |
 | One hall filled as it is used: the town's workshop, hall 19 under the town hall | Yes, 2027-01-01 | `data/ways/sets.ron`, `things.ron` | `crates/humanity-ship/src/ways/sets.rs`, `src/engine/hall_sets.rs`, `set_out.rs` |
+| Goods up into the town: a lift from hall 20 to the mall's yard | Yes, 2027-01-01 | `data/ways/goods.ron`, `things.ron`, `sets.ron` | `crates/humanity-ship/src/ways/goods.rs`, `src/engine/goods.rs` |
 | Street lamps and trees | Yes | `data/ship/street_lamps.ron`, garden plans | `crates/humanity-ship/src/street_lamps.rs`, `street_trees.rs` |
 | The tram: one line, one car, three stops, in a closed tunnel on the lowest floor | Yes | `trams` in `data/ship/shared_places.ron`, `data/ship/tram_stop.ron` | `crates/humanity-ship/src/tram.rs` (the timetable), `src/engine/trams.rs`, `tram_look.rs` |
 | The other 15 tram lines and the line round the ring | Only as bars in the Construction page's model | `trams`, `underside_ways` in `data/ship/gen_rules.ron` | `crates/humanity-ship/src/ship_gen/parts.rs` |
@@ -339,6 +340,22 @@ the rest when it is right. Checked against the code 2027-01-01; not yet looked a
 - **What it costs.** Nothing where no set is within 140 m, and nothing above the deck. Near it about a dozen draws for the blocks and up to about 200 for the 96
   machines; none of it is sent to anybody or saved. To be measured in the first game that holds it. If the machines are dear there, the ones behind the walls go first.
 - **Next from the same file:** the berths in use (six or so sets, dealt by lot among the homes) and the other halls under the towns.
+
+### Furnishing: goods up into the town
+
+Nothing came to the town before: the carts serve the homes alone. Checked against the code 2027-01-01; not yet looked at in the game.
+
+- **The goods lift** comes up in the mall's service yard, by the shops' stores, 11 m before the ground that the barracks' stair needs
+  ([home-grid.md](home-grid.md) section 11.8), and goes down into hall 20, into the half that is no home's berth. In the hall its shaft is open above a person's
+  height, so one sees the pallet go up.
+- **A low mover** comes out of the store in the hall with a pallet on its back, rides up, sets the pallet on one of five stands by the street, and takes down one that
+  has been unpacked since. A pallet comes every 4 minutes and stands there 16, half unpacked after five and empty after eleven.
+- **By the clock alone** (`crates/humanity-ship/src/ways/goods.rs`), as the trams and the carts: everybody sees the same pallet, and nothing of it is sent or saved.
+  The mover waits for whoever stands in its way, on that person's own screen (`src/engine/goods.rs`).
+- **It carries goods alone.** Its doors open only where its platform is, and nobody can step in: people have the two lifts on the square. So no floor needs a hole.
+- **What it costs.** Nothing farther than 90 m away. In the yard about 50 draws and in the hall about 20, no lamps of its own. To be measured in the first game that holds it.
+- **The yard's guard gun and the attack there** keep their lines: 1.9 m stay free between the lift and the stands.
+- **Next:** the goods on the mall's shelves go up and down with what comes (Homes and gardens), and the other seven towns, one line each in `data/ways/goods.ron`.
 
 ### Rung 3: from ring to ring, to the disc, and out
 

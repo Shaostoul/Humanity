@@ -1,0 +1,50 @@
+// HumanityOS GOODS UP INTO THE TOWN (2027-01-01; docs/design/ship-network.md section 4). A low mover takes a pallet out of the store in the
+// hall, rides up with it in the goods lift, sets it on a stand in the mall's service yard, and takes down one that has been unpacked since.
+// It goes by the ship's clock, so everybody sees the same pallet. Read by crates/humanity-ship/src/ways/goods.rs; the running game reads it
+// again when you save it.
+//
+// Places are (across, along) in metres from the corner of the hall's cell, as in data/ways/sets.ron: across from the hall's fore wall, along
+// from the plate's first edge. The yard lies straight over the hall, so the same numbers hold up there. The mall's own numbers
+// (data/ship/shared_places.ron) are 43.5 more across.
+(
+    // So often a pallet comes up and another goes down, seconds. The game says so if the way takes longer.
+    every_s: 240.0,
+    // Where there is one: the hall by the number on its walls, and the plate of the floor. Town 1's first; the other towns when it is right.
+    stand: [(hall: 20, plate: 1)],
+
+    // The middle of the lift, between the shops' stores and the market's first goods door. (The ground from 29.6 to 42.9 along is kept for
+    // the barracks' stair, docs/design/home-grid.md.) Its door hangs so high, and so far along from the middle.
+    shaft_at: (19.85, 18.6),
+    door_at: (1.95, 0.87),
+    lift: (speed_m_s: 0.8, doors_s: 2.5),
+
+    // Where the mover waits behind the store's curtain (`goods_store`, in the set `town_goods` of sets.ron).
+    store_at: (19.85, 29.0),
+
+    // The stands by the street, each free in its turn for the pallet that comes, and how high a pallet is on one.
+    stands_at: [(23.4, 20.5), (23.4, 21.8), (23.4, 24.8), (23.4, 26.2), (23.4, 27.6)],
+    stand_m: 0.34,
+
+    // plate_m: how high its plate is, down and up. half_m: half its length and width with a pallet on it.
+    mover: (speed_m_s: 0.9, plate_m: (0.30, 0.38), sets_s: 2.5, half_m: (0.60, 0.42)),
+
+    // What comes up, drawn by lot: as it comes, and then as it is unpacked. What goes down is `empty`.
+    brings: [
+        ["pallet_cartons", "pallet_cartons_half"],
+        ["pallet_crates", "pallet_crates_half"],
+        ["pallet_sacks", "pallet_sacks_half"],
+        ["pallet_cartons", "pallet_cartons_half"],
+    ],
+    empty: "pallet_empty",
+
+    // Things of data/ways/things.ron.
+    parts: (
+        head: "goods_head",
+        foot: "goods_foot",
+        door: "goods_door",
+        platform: "goods_platform",
+        mover: "mover",
+        plate: "mover_plate",
+        stand: "pallet_stand",
+    ),
+)

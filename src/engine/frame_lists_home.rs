@@ -464,6 +464,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         crate::engine::ways_look::push(state, &mut f.all_objects);
         crate::engine::carts::push(state, &mut f.all_objects);
         crate::engine::hall_sets::push(state, &mut f.all_objects);
+        crate::engine::goods::push(state, &mut f.all_objects);
     }
     f.showroom = showroom;
     f.hide_machines = hide_machines;

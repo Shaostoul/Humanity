@@ -244,6 +244,7 @@ changed since it last read them. With nothing changed, it reads nothing.
 | `garden/plant_icons.json` | the picture each plant's tile shows on the Home page | |
 | `ship/gen_rules.ron`, `ship/drums.ron`, `ship/looks.ron` and the orders in `ship/orders/` | the generated ship's shape and look, drawn again about a second after you save (where the plots and homes stand waits for the next time the world is built) | [ship-and-home.md](ship-and-home.md) |
 | `ship/street_things.ron` | the benches along the ship's streets, and the taps, bins and notice boards: which one stands where | [ship-and-home.md](ship-and-home.md) |
+| `ways/goods.ron` | the goods lift that brings pallets up into the town | [ship-and-home.md](ship-and-home.md) |
 | `ways/sets.ron` and `ways/things.ron` | what fills the halls under the homes, such as the town's workshop: machines, furniture, pallet shelves, a loader, and where each stands | [ship-and-home.md](ship-and-home.md) |
 | `ship/street_lamps.ron`, `ship/lamps.ron` and `ship/sunline.ron` | the lamps along the ship's streets, the lamps that make its day between two stars, and its day itself | [ship-and-home.md](ship-and-home.md) |
 | `sheets/ship.ron` | the rows of the ship's spec sheet, which opens from the Colony page. The game works out every number itself: a row says only which one it is | |

@@ -152,6 +152,7 @@ pub(crate) fn refresh_furniture(state: &mut EngineState) {
         let mut furniture = std::mem::take(&mut state.animation.walk.furniture);
         furniture.truncate(from);
         furniture.extend(crate::engine::set_out::footprints(state));
+        furniture.extend(crate::engine::goods::footprints(state));
         let walk = &mut state.animation.walk;
         (walk.furniture, walk.furniture_street) = (furniture, (from, Some(street)));
     }

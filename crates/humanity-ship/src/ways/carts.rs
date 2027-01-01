@@ -15,6 +15,7 @@ use humanity_core::audio::electric_drive::Sound;
 use serde::{Deserialize, Serialize};
 
 use super::cargo::Cargo;
+use super::goods::Goods;
 use super::halls::signs::Signs;
 use super::halls::Halls;
 use super::lowest::{Lowest, Under};
@@ -106,6 +107,8 @@ pub struct Moving {
     pub cargo: Cargo,
     /// What fills the halls.
     pub sets: Sets,
+    /// The goods lift up into the town.
+    pub goods: Goods,
     pub signs: Signs,
     /// How each kind sounds, by its name.
     pub sounds: BTreeMap<String, Sound>,
@@ -122,12 +125,13 @@ impl Moving {
         }
         let cargo = Cargo::load(data_dir, halls, &things)?;
         let sets = Sets::load(data_dir, &things)?;
+        let goods = Goods::load(data_dir, &things)?;
         let signs = Signs::load(data_dir, halls)?;
         let sounds: BTreeMap<String, Sound> = ron::from_str(&std::fs::read_to_string(data_dir.join(SOUNDS_FILE)).map_err(|e| format!("data/{SOUNDS_FILE}: {e}"))?).map_err(|e| format!("data/{SOUNDS_FILE}: {e}"))?;
         for (id, s) in &sounds {
             s.check().map_err(|e| format!("data/{SOUNDS_FILE}: {id}: {e}"))?;
         }
-        Ok(Moving { things, carts, cargo, sets, signs, sounds })
+        Ok(Moving { things, carts, cargo, sets, goods, signs, sounds })
     }
 }
 

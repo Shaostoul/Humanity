@@ -9,6 +9,7 @@
 pub mod cargo;
 pub mod carts;
 pub mod check;
+pub mod goods;
 pub mod halls;
 pub mod kinds;
 pub mod lay;

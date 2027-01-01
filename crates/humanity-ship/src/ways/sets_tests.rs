@@ -76,7 +76,8 @@ fn hall_sets_stand_clear_of_one_another() {
 /// IT STANDS WHERE NOBODY'S HOME HAS ITS BERTH, and is found from its own floor alone.
 #[test]
 fn hall_sets_stand_under_no_home() {
-    let (_, sets) = shipped();
+    let (things, sets) = shipped();
+    let home = MachineHome::load_ship(&data_dir()).expect("the ship's machines read");
     let ship = crate::ring_plots::world_ship(&data_dir()).expect("the world ship reads");
     let low = ship.lowest.clone().expect("its lowest floor");
     assert!(!sets.stand.is_empty(), "nothing stands anywhere");
@@ -84,7 +85,11 @@ fn hall_sets_stand_under_no_home() {
         let col = low.floor.cell_col(s.plate).expect("a cell, no avenue");
         // Hall n lies between the rows 2n - 3 and 2n - 2 of cells, counted from 0.
         let beside = [2 * s.hall - 3, 2 * s.hall - 2];
-        assert!(!beside.iter().any(|row| low.is_home(*row, col)), "{s:?} stands on the berth of a home");
+        // The fore cell's craft stands this side of the middle, and the aft cell's beyond it (data/ways/halls.ron).
+        let all = filled(sets.of(&s.set).expect("its set"), &things, &home);
+        for (row, on) in [(beside[0], all.iter().find(|f| f.1.x < 23.0)), (beside[1], all.iter().find(|f| f.2.x > 24.5))] {
+            assert!(on.is_none() || !low.is_home(row, col), "{s:?}: its {} stands on the berth of a home", on.map_or("", |f| &f.0));
+        }
         let hall = low.halls[s.hall - 1];
         let mid = Vec3::new((hall[0] + hall[1]) as f32 * 0.5, low.y as f32, low.floor.plate(s.plate).middle() as f32);
         assert_eq!(sets.near(&low, mid, 10.0).count(), 1);

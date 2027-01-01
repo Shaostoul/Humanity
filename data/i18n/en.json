@@ -25478,6 +25478,11 @@
     "download": "Download the {{level}} textures ({{size}})",
     "download_hint": "Download these garment textures from the project's releases on GitHub. The download is checked against the checksum published with it (a short code worked out from the file) before anything is installed, and if it stops it carries on from where it stopped next time."
   },
+  "goods": {
+    "lift": "Goods lift",
+    "lift_about": "It brings the town what the ship makes, and takes down what is empty. It carries goods alone. For people there are the lifts on the square.",
+    "next": "The next pallet comes up in {{time}}"
+  },
   "graphics": {
     "night_sight": "Colours fade in the dark",
     "night_sight_hint": "By starlight your eyes see hardly any colour: red things turn nearly black and everything looks a little blue. On: the picture does the same wherever it is that dark, and a lit window keeps its colours. Off: every colour stays, however dark the place is.",

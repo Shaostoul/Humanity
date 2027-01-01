@@ -11,6 +11,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // The trams go on, and a rider with the car they are in, before anything reads where they stand.
     crate::engine::trams::tick(state);
     crate::engine::carts::tick(state);
+    crate::engine::goods::tick(state);
     // ELEVATOR tick (v0.590; ship homes increment 7, engine/footing.rs
     // `elevator_tick`): each car runs toward the stop it is heading for; its stops
     // are the storey floors its shaft spans. A rider sends it up a stop with Space
@@ -127,6 +128,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             gates.extend(crate::engine::ways_look::walls(state, prev_cam_pos));
             gates.extend(crate::engine::carts::walls(state, prev_cam_pos));
             gates.extend(crate::engine::hall_sets::walls(state, prev_cam_pos));
+            gates.extend(crate::engine::goods::walls(state, prev_cam_pos));
             gates
         };
         let footing = crate::engine::footing::Footing {
