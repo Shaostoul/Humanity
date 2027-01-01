@@ -13442,3 +13442,18 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 **Fix:** `src/engine/showroom_stage.rs` and `data/showroom/stage.ron`: five lamps that go round with the camera, so the side you look at is the lit one,
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
+
+## BUG-NEW: In a flight round the ship the ghost lost its smoke after the first second (fixed 2027-01-01)
+
+**Symptom**: the trial stills of film 5 showed the bare ghost from second 1 to 9 and its whole cloud only where the camera stood still.
+**Cause**: a flight moves the camera last in the frame (src/engine/flights.rs `run`), after the smoke got its place (`ghost_smoke.rs follow`).
+The ghost is drawn from wherever the camera is, its smoke stood one picture's way behind, at 5 km a second some 80 m.
+**Fix**: `goes_with_the_camera` gives the smoke its place again when the flight has moved the camera.
+**Test**: none of its own, it takes a running game; seen in film 5.
+
+## BUG-NEW-2: The ghost of a flight hung head down when the camera stood still (fixed 2027-01-01)
+
+**Symptom**: at the end of film 5's first trial the ghost hung head down beside the ship, in the second it lay, in the third it stood.
+**Cause**: who hangs still was stood by the home ring's floor, which turns; a flight's picture has an up of its own.
+**Fix**: `Told::stands` (src/engine/ghost.rs) says where its head is: the picture's up in a flight, the floor's aboard.
+**Test**: `hanging_still_it_stands_upright_in_any_picture` in ghost_tests.rs.

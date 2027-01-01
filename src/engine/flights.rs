@@ -172,6 +172,8 @@ pub(crate) fn run(state: &mut EngineState) {
     if let Some((held, _)) = state.probe_hold.as_mut() {
         *held = c.position;
     }
+    // The ghost is drawn from wherever the camera is; its smoke has a place of its own, given before the camera went on.
+    crate::engine::ghost_smoke::goes_with_the_camera(state);
     let stands = state.home_frame().to_render(body);
     for (tr, _) in state.game_world.world.query_mut::<(&mut humanity_core::ecs::components::Transform, &humanity_core::ecs::components::Controllable)>() {
         tr.position = stands;
@@ -287,6 +289,7 @@ pub(crate) fn tell_ghost(state: &mut EngineState) {
         from_camera: right * from.x + up * from.y + ahead * from.z,
         ahead,
         up,
+        stands: up,
         way: (right * step.x + up * step.y - ahead * step.z).normalize_or(ahead),
         pace: pace as f32,
         marks: ghost.marks.iter().map(|(s, name)| (name.clone(), *s as f32)).collect(),

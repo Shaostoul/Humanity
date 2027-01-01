@@ -440,6 +440,7 @@ pub(crate) fn run(state: &mut EngineState) {
         from_camera: ahead * state.ghost.back_m,
         ahead,
         up: seen_up,
+        stands: Vec3::Y,
         way: out.v.normalize_or(ahead),
         pace: (out.v.length() / (out.tuning.speed_mps * out.tuning.fast)).min(1.0),
         marks,
