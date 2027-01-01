@@ -20,6 +20,10 @@ fn a_place_round_the_ring_is_where_the_picture_has_it() {
     let drawn = me.ship_rot.inverse() * (me.place_to_world(far) - me.ship_pos_m);
     let frame = humanity_ship::home_frame::HomeFrame { on: me.floor, ..humanity_ship::home_frame::HomeFrame::at(glam::Vec3::ZERO) };
     assert!((drawn - frame.to_render(far.as_vec3()).as_dvec3()).length() < 0.05 && drawn.y > 150.0, "{drawn}");
+    // And the other way, which a pan needs.
+    for at in [near, far, DVec3::new(-40.0, 2.0, -2_500.0)] {
+        assert!((me.world_to_place(me.place_to_world(at)) - at).length() < 1e-4, "{at} comes back as {}", me.world_to_place(me.place_to_world(at)));
+    }
 }
 
 fn shipped() -> (ShipStructure, Vec<RoomBounds>) {

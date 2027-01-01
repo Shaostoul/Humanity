@@ -132,6 +132,7 @@ pub(crate) fn report_json(maps: &crate::gui::MapsState, want: Option<WorldLayerW
         MapAnchor::Me => "me".to_string(),
         MapAnchor::You => "you".to_string(),
         MapAnchor::Aboard(p) => format!("aboard:{:.0},{:.0},{:.0}", p.x, p.y, p.z),
+        MapAnchor::Beside(p) => format!("beside:{:.0},{:.0},{:.0}", p.x, p.y, p.z),
         MapAnchor::Body(id) => format!("body:{id}"),
         MapAnchor::Point { body, .. } => format!("point:{body}"),
     };
