@@ -28,6 +28,7 @@ somebody buys, and what changes if we take the payment ourselves or name the HOS
 | Saying "this earns Shaostoul a commission" | Must be said, next to each link, before the click (Finding 3) |
 | A shop terminal that looks like part of the game, in front of children | Advised against by the FTC's staff (Finding 4) |
 | A marked kiosk that shows no goods and only opens the Shops page | **Not forbidden by any rule read,** and much safer, best hidden until a person turns it on (Finding 7) |
+| One shopping place with a door, later with a headset | **Possible, for adults,** with goods, pictures and 3D models only as each shop or maker allows (Finding 8) |
 | Taking the money or coins ourselves and paying the shop | **Advised against.** Money-transmitter licence, sales tax on everything sold, refunds (Finding 5) |
 | Naming the HOS coin as a way to pay there | **No.** It is the promise our earlier findings warn about (Finding 6) |
 
@@ -191,7 +192,8 @@ hidden, put the label on the kiosk as well, and make the sign look different fro
 | Google's store | Allowed, if shops are not the app's main purpose | If the app is offered to children: Google's family rules cover it |
 | Steam | **Unclear** | Ask Valve first, or leave the kiosk out of a Steam copy |
 
-The three stores matter only if the app is ever offered there.
+The three stores matter only if the app is ever offered there. Later the same day the idea became one shopping place instead
+of kiosks: Finding 8.
 
 ### United States
 
@@ -266,6 +268,119 @@ voted 3 to 0 to approve it.
    of large changes, and turns away what is aimed at children (Finding 2).
 8. **Build the page first.** The kiosk is a door to it and can come later.
 
+## Finding 8: one shopping place instead of kiosks
+
+**The idea:** a place of its own aboard the ship, first on a normal screen and later with a headset. People walk in, pick
+goods up at their true size, see the real price and the real shop, and buy on the shop's own page. Nothing of it is built.
+
+**Short answers**
+
+| Question | Answer |
+| --- | --- |
+| Better than kiosks? | **Better for everybody outside it, stricter inside.** One door keeps shops and game apart. But the inside is advertising one plays with, so children should not be in it |
+| Does the door count as switching shops on? | **Yes, with a question that is answered,** not by walking through alone |
+| May we show goods, pictures and prices? | Only what each shop hands out for that, as fresh as it demands. eBay's goods need a room of their own |
+| May we build 3D models of goods? | **Ask the maker or the shop first.** No rule read here plainly allows it |
+| Is the idea itself free to use? | By copyright, yes. The name, look and characters of the film and the book are not. Patents were not searched |
+| Is "Are you an adult?" enough? | No law read here demands a check for ordinary goods. But that wording invites a lie, and the answer can bring duties |
+
+### One place or many kiosks?
+
+- **Apart is what everybody asks for.** The FTC's staff want "a clear separation" (Finding 4). A single place with a door
+  gives that better than signs all over the ship.
+- **Inside, the strict rules are closer.** The US Children's Advertising Review Unit, a body of the advertising trade, warned
+  on 23 August 2022: "In metaverse spaces, the risk of blurring advertising and content is intensified." It names virtual
+  reality too, and can pass cases to the FTC
+  (<https://bbbprograms.org/media/newsroom/press/caru-compliance-warning-metaverse>). In the UK, advertising is "highly
+  immersive" when it "features prolonged or in-depth interactivity, principally, game play", and then needs the stronger
+  label of Finding 7 if it is aimed at under-12s. Turning goods in the hand is close to that.
+- **EU:** the rules of Finding 7 stay the same: plainly advertising, for whom, no urging of children.
+- **Somebody already does it, with an age limit.** Roblox lets games sell real goods, paid for at the seller's checkout, which
+  opens in a window over the game: only to people in the US, 13 and over, 18 and over in Texas
+  (<https://create.roblox.com/docs/production/monetization/commerce-products>, no date shown, and its [news of May
+  2025](https://about.roblox.com/newsroom/2025/05/roblox-launches-shopify-integration-amp-licensing-program)). That is a
+  company's rule, not a law. It shows that the idea is possible, and that a large company limits it.
+
+**The door (a judgement):** a plain front that says "Real shops, real money. Advertising. Shaostoul earns a commission." No
+goods in the window. At the door the question below, then "Show me the shops: yes or no". The answer stays on the person's
+own device and can be changed in Settings. Shops that were never switched on show nothing but the front, and nothing else
+aboard points to it.
+
+### What shops let us show
+
+- **eBay**, API License Agreement (<https://developer.ebay.com/join/api-license-agreement>, no date shown). eBay's data may
+  be shown to help people search and browse its listings, under these limits:
+  - A listing may be at most **six hours** older than on eBay, anything else 24 hours. If it is older, say by how much.
+  - It must be "visually isolated from third-party listings". So eBay gets its own room, and no shelf mixes its goods with
+    others.
+  - What eBay takes down, we must delete. Its content may not be altered, so a listing's photo may not become a 3D model.
+  - eBay must approve this use first, and advises to get that before building much
+    (<https://developer.ebay.com/api-docs/buy/static/buy-requirements.html>).
+- **Awin** gives its members lists of goods with names, prices and picture addresses, and a shop may refresh them several
+  times a day (<https://www.awin.com/us/publishers/tools>, <https://help.awin.com/developers/docs/en/managing-your-feed>). What a
+  member may do with pictures and logos is in its contract, a PDF file that was not downloaded. Each shop can add rules.
+- **For all of them (a judgement):** show the hour each price was read, hide a price that is too old, and say "the shop's
+  page has the price that counts". Use a shop's name to say whose goods they are, and its logo only if it gave us one.
+- **Used goods fit shelves badly.** Each is one single thing, gone when sold. New goods, seeds and spare parts suit a shelf.
+
+### 3D models of real goods
+
+- **United States, copyright:** a maker cannot stop "pictures or photographs" of goods on sale when they are used in
+  advertising for them (17 U.S.C. 113(c), <https://www.law.cornell.edu/uscode/text/17/113>). The law does not say "3D
+  models". It also gives nobody the right to take the shop's own photo.
+- **United States, names and shapes:** the law on names stops what misleads people about an "affiliation, connection, or
+  association" with the maker. So say whose goods they are, and that the maker has nothing to do with us (15 U.S.C. 1125(a),
+  <https://www.law.cornell.edu/uscode/text/15/1125>).
+- **EU, design rights:** under the new rules, which began on 1 May 2025, a protected "product" counts "regardless of whether
+  it is embodied in a physical object or materialises in a non-physical form". So a model in a game can touch a maker's
+  design right. Allowed are "acts carried out for the purpose of identifying or referring to a product as that of the design
+  right holder", if fair (Regulation (EU) 2024/2822, Articles 3, 19 and 20,
+  <https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=OJ:L_202402822>). A true model that leads to the maker's own
+  goods may well be that. One search found no court ruling on it.
+- **The simple way to begin (a judgement):** a plain box of the true size, with the shop's own picture on it where the shop
+  allows it. That shows how big a thing is, which is what a flat page cannot do. Real models come next, from makers who give
+  us theirs in writing. Never offer a model as a file to print: that is a use the EU rule names.
+
+### Names, and what else to watch
+
+- **The idea is free.** Copyright does not cover "any idea, procedure, process, system, method of operation, concept" (17
+  U.S.C. 102(b), <https://www.law.cornell.edu/uscode/text/17/102>). A shopping centre in virtual reality is an idea.
+- **The names are not.** *Ready Player One* is in use for just this kind of product: its author's company and Warner Bros.
+  Discovery announced a virtual world of it ([TechCrunch, 11 March
+  2024](https://techcrunch.com/2024/03/11/ready-player-one-creator-debuts-open-a-metaverse-battle-royale-experience-readyverse/)).
+  So no name, character, vehicle or building from it, and no "like in the film" in our texts or posts, which could suggest a
+  connection. The place needs a name of its own.
+- **Patents are the thing to watch.** One company sued many shops over a "virtual showroom" patent, US 8,078,498, for showing
+  goods on a website ([one
+  account](https://www.patsnap.com/resources/blog/litigation/andra-group-v-lululemon-virtual-showroom-patent-dispute-ends-in-settlement-patsnap-eureka/)).
+  Google Patents lists it as expired (<https://patents.google.com/patent/US8078498B2/en>). Others surely exist for trying on
+  clothes and for shopping with a headset. They were not searched. Do that before the headset version, and leave trying on
+  clothes for later.
+
+### Asking for an age
+
+- **No law read here demands an age check to show ordinary goods.** In the US, "The Rule does not require operators to ask
+  the age of visitors." A general service that asks anyway, "in a neutral fashion", may rely on the answer "even if that age
+  information is not accurate" (FTC, COPPA questions and answers,
+  <https://www.ftc.gov/business-guidance/resources/complying-coppa-frequently-asked-questions>).
+- **"Are you an adult?" is not neutral,** because it shows which answer opens the door. The FTC's staff give the better form:
+  "a system that allows a user freely to enter the month and year of birth", and no hint that something is closed to
+  children. They also advise against letting a person go back and try another age.
+- **The answer can bring duties.** Once an operator knows that somebody is under 13, it must ask the parents or delete what
+  it holds about the child. That would touch the whole app, chat included, not just the shops. The details are in [our
+  finding on children's rules](2026-10-10-childrens-online-safety-rules.md).
+- **The European Commission** recommends real age checks for gambling, pornography, and wherever national law sets a minimum
+  age (<https://digital-strategy.ec.europa.eu/en/library/commission-publishes-guidelines-protection-minors>). So goods with a
+  minimum age, such as alcohol, stay out.
+- **California's law on age signals** started today. Our [finding of October](2026-10-10-california-ab-1043-age-signals.md)
+  read it as probably not covering the app while it is offered only from our own site and GitHub. A shopping place does not
+  change that.
+
+**The form to build (a judgement):** ask for month and year of birth, work out "adult: yes or no" on the person's own device,
+keep only that word there, and send and store nothing else. Then no server of ours learns a child's age. Whether the app's
+own knowledge would still count as the operator's is not answered by any source read: a question for a lawyer before this
+ships.
+
 ## What is still unknown, and what would settle it
 
 - **Whether eBay would approve our program.** An application with a description of the app, and a test copy. Free, by the
@@ -275,7 +390,11 @@ voted 3 to 0 to approve it.
 - **Whether a commission counts as an "advertising service" in Washington.** A question to the Department of Revenue.
 - **Each country's own rules for advertising labels.** For the EU and the UK only the main rules were read (Finding 7).
 - **Whether Valve counts commission links as paid advertising.** One written question to Valve, if Steam is ever wanted.
-- **How the app would know that somebody is a child.** Nothing asks today. Shops that start hidden need no answer.
+- **How the app would know that somebody is a child.** Nothing asks today. Shops that start hidden need no answer. If a door
+  asks (Finding 8), whether an answer that never leaves the device counts as our knowledge is a question for a lawyer.
+- **Patents on shopping with a headset, and US design patents on the goods shown.** A search by a patent lawyer, before the
+  headset version.
+- **Whether makers would give us 3D models.** A letter to two or three of them, by the operator.
 - **Shops that fit the project better**: seeds, tools, spare parts, second-hand books. Only the ones above were read. iFixit
   sells parts and has worked with affiliates, but no current terms were found.
 
@@ -293,6 +412,7 @@ voted 3 to 0 to approve it.
 - The UK's principles for online and app-based games (2014),
   <https://www.gov.uk/government/publications/principles-for-online-and-app-based-games>: PDF files, not downloaded. Of the
   FTC staff paper, only the press release was read.
+- Awin's contract with its members: a PDF file, not downloaded. It holds the rules for shops' pictures and logos.
 - iFixit's affiliate page, <https://www.ifixit.com/Affiliates>: not found (404).
 
 ## What it means for this project
@@ -315,6 +435,8 @@ voted 3 to 0 to approve it.
   play there. A marked kiosk may stay as a door to the Shops page, in the form of Finding 7: hidden until turned on, no goods.
 - **Change "nothing to buy" on the front page on the same day,** because it would no longer be the whole truth. "No ads" too:
   a paid link is advertising.
+- **The shopping place comes after the page** and shows the same shops, labels and prices. Ask each shop about it in the same
+  application. Its first version: one room, one shop, plain boxes of the true size, on a normal screen.
 - **Start with one shop,** eBay first, once it has said yes in writing.
   [71 shops, one by one](2027-01-01-shops-we-could-link-to.md) lists the others, by what people need.
 - **Never take the payment, in any coin.**

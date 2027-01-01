@@ -1215,7 +1215,8 @@ what we will say about it.
   its pages in our reader. eBay allows programs it approved in writing; other shops
   looked at. The FTC's words for the label and where it stands. Why we should never take the payment ourselves, and why
   the HOS coin must not be named as a way to pay. In what form a kiosk aboard the ship may stay: a marked door to the
-  Shops page, no goods, hidden until turned on; US, EU, UK, Apple, Google and Steam. Not legal advice.
+  Shops page, no goods, hidden until turned on; US, EU, UK, Apple, Google and Steam. One shopping place instead, later with a headset:
+  the door, asking for an age, what eBay and Awin let us show, 3D models of real goods, and names. Not legal advice.
 - [2027-01-01: which real shops could we link to for a commission?](2027-01-01-shops-we-could-link-to.md): 71 shops by what
   people need (seeds, water, power, repair, tools, clothes, books, health, used goods, electronics), each with what its own
   page says about links in a program, and 15 networks. No plain yes: every yes needs the shop's approval first. eBay and the
