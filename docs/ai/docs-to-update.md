@@ -90,6 +90,9 @@ glossary's and the Library's books on governance as a subject.
 - Done in the same change: PAGES.md, FEATURES.md, OVERVIEW.md, the design documents, the skill guides and the help topic.
 - For the Claude Duet: the group `governance` in every language file is `votes` now, its words kept; to translate again: `nav.votes`,
   `votes.title`, `votes.page_title`, `humanity.nav_votes_hint`, `humanity.shape_rules_hint`, `front_door.dest_decide_hint`, `rules.change_votes`, `rules.change_votes_hint`.
+- Said in plain words since (branch claude/menus-together), to translate again: `votes.subtitle`, `explainer`, `scope_all`, `tab_local`, `tab_civilization`,
+  `scope_local`, `scope_civilization`, `filter_open`, `filter_all`, `verdict_passing`, `verdict_not_passing`, `verdict_below_quorum`, `tally_summary`,
+  `quorum`, `kind_scope`. A guide that quotes "All scopes", "Civilization" or "quorum met" from the page wants the new words.
 
 ### 2026-12-31, Server Settings in topics and plain words is joined with what main gained since 12-25 (branch claude/server-settings-2)
 

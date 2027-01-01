@@ -93,18 +93,18 @@
 
   <main id="page-app" class="hos-page dense column">
     <h1 class="hos-section-header" data-i18n="votes.title">Votes</h1>
-    <p class="gov-sub" data-i18n="votes.subtitle">Civic participation: propose, deliberate, vote.</p>
-    <p class="gov-small gov-explainer"><span data-i18n="votes.explainer">Local-scope proposals run on this <span data-term="server">server</span>. Civilization-scope proposals (Accord <span data-term="amendment">amendments</span>, <span data-term="federation">federation</span> floor policy) federate to all servers and need federation-wide <span data-term="quorum">quorum</span> to pass. <span data-term="vote_weight">Vote weight</span> equals your <span data-term="trust_score">trust score</span> at vote time, capped at 0.95, so no single high-trust voter can dominate. AI agents are excluded from tallies per the Accord: votes require sentient consent.</span> <a href="/library#humanity-accord" data-i18n="humanity.card_accord" data-i18n-tip="votes.web_accord_link_hint" data-tip-desc="Opens the Humanity Accord, the agreement that sets these voting rules.">Humanity Accord</a></p>
+    <p class="gov-sub" data-i18n="votes.subtitle">Suggest something, and vote on what others suggest.</p>
+    <p class="gov-small gov-explainer"><span data-i18n="votes.explainer">Some proposals are for this <span data-term="server">server</span> only. Others are for everybody, such as a change to the Accord: those go to every linked server. A proposal needs enough people to vote on it (its <span data-term="quorum">quorum</span>). The more people trust you (<span data-term="trust_score">trust score</span>), the more <span data-term="vote_weight">your vote counts</span>, up to the same limit for everybody. Votes by AI are not counted.</span> <a href="/library#humanity-accord" data-i18n="humanity.card_accord" data-i18n-tip="votes.web_accord_link_hint" data-tip-desc="Opens the Humanity Accord, the agreement that sets these voting rules.">Humanity Accord</a></p>
 
     <div class="gov-bar">
       <div class="hos-tabs" id="gov-scopes" role="tablist">
-        <button type="button" role="tab" class="hos-button ghost" aria-selected="true" data-scope="" data-i18n="votes.scope_all" data-i18n-tip="votes.web_scope_all_hint" data-tip-desc="Shows every proposal, whoever votes on it.">All scopes</button>
-        <button type="button" role="tab" class="hos-button ghost" aria-selected="false" data-scope="local" data-i18n="votes.tab_local" data-i18n-tip="votes.web_scope_local_hint" data-tip-desc="Shows only the proposals for this server, voted on by its own members.">Local</button>
-        <button type="button" role="tab" class="hos-button ghost" aria-selected="false" data-scope="civilization" data-i18n="votes.tab_civilization" data-i18n-tip="votes.web_scope_civilization_hint" data-tip-desc="Shows only the proposals that every server votes on together.">Civilization</button>
+        <button type="button" role="tab" class="hos-button ghost" aria-selected="true" data-scope="" data-i18n="votes.scope_all" data-i18n-tip="votes.web_scope_all_hint" data-tip-desc="Shows every proposal, whoever votes on it.">All proposals</button>
+        <button type="button" role="tab" class="hos-button ghost" aria-selected="false" data-scope="local" data-i18n="votes.tab_local" data-i18n-tip="votes.web_scope_local_hint" data-tip-desc="Shows only the proposals for this server, voted on by its own members.">This server</button>
+        <button type="button" role="tab" class="hos-button ghost" aria-selected="false" data-scope="civilization" data-i18n="votes.tab_civilization" data-i18n-tip="votes.web_scope_civilization_hint" data-tip-desc="Shows only the proposals that every server votes on together.">Every server</button>
       </div>
       <div class="hos-tabs" id="gov-filters" role="tablist">
-        <button type="button" role="tab" class="hos-button ghost" aria-selected="true" data-filter="open" data-i18n="votes.filter_open" data-i18n-tip="votes.web_filter_open_hint" data-tip-desc="Shows only the proposals you can still vote on.">Open</button>
-        <button type="button" role="tab" class="hos-button ghost" aria-selected="false" data-filter="all" data-i18n="votes.filter_all" data-i18n-tip="votes.web_filter_all_hint" data-tip-desc="Shows every proposal, closed ones too.">All</button>
+        <button type="button" role="tab" class="hos-button ghost" aria-selected="true" data-filter="open" data-i18n="votes.filter_open" data-i18n-tip="votes.web_filter_open_hint" data-tip-desc="Shows only the proposals you can still vote on.">Open now</button>
+        <button type="button" role="tab" class="hos-button ghost" aria-selected="false" data-filter="all" data-i18n="votes.filter_all" data-i18n-tip="votes.web_filter_all_hint" data-tip-desc="Shows every proposal, closed ones too.">Closed too</button>
       </div>
       <div class="gov-bar-end">
         <button class="hos-button primary" id="toggle-propose" type="button" data-i18n="votes.new_proposal" data-i18n-tip="votes.toggle_form_hint" data-tip-desc="Opens or closes the form for writing a new proposal. Closing it keeps what you typed.">New proposal</button>

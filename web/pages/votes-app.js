@@ -173,7 +173,7 @@
       const meta = el('span', 'gov-meta', metaWords(windowLabel, p.tally));
       meta.dataset.tipDesc = i18n.t('votes.closes_at', { time: fmtTime(Number(p.row.closes_at)) });
       head.append(el('span', 'gov-chip' + (isOpen ? ' open' : ''), i18n.t(isOpen ? 'votes.chip_open' : 'votes.chip_closed')),
-        el('span', 'gov-small', p.row.scope), el('span', 'gov-name', p.title), meta);
+        el('span', 'gov-small', scopeWords(p.row.scope)), el('span', 'gov-name', p.title), meta);
       const inside = el('div', 'gov-in');
       if (p.body) inside.appendChild(el('div', 'gov-body', p.body));
       inside.appendChild(el('div', 'gov-by', i18n.t('votes.type_proposer', { type: typeWords(p.row.proposal_type), proposer: p.row.proposer_did })));

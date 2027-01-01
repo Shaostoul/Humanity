@@ -102,7 +102,7 @@ fn kinds_from(text: &str) -> Vec<ProposalKind> {
     serde_json::from_str::<Served>(text).map(|s| s.types).unwrap_or_default()
 }
 
-/// The words for a scope.
+/// The words for a scope: whose vote it is.
 fn scope_label(id: &str) -> &'static str {
     match id {
         "local" => t("votes.scope_local"),
@@ -698,7 +698,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             };
                             ui.label(RichText::new(chip).strong().color(chip_col).size(theme.font_size_small));
                             ui.add_space(theme.spacing_sm);
-                            ui.label(RichText::new(&p.scope).color(theme.text_muted()).size(theme.font_size_small));
+                            ui.label(RichText::new(scope_label(&p.scope)).color(theme.text_muted()).size(theme.font_size_small));
                             ui.add_space(theme.spacing_sm);
                             ui.add(
                                 egui::Label::new(RichText::new(&p.title).strong().color(theme.text_primary()))

@@ -91,16 +91,16 @@ test("a row says what the app's row says, and the tabs choose without asking aga
     return { first, all, civilization, again: window.asked.length - asked, shut, open: row.offsetHeight, body: row.querySelector('.gov-body').textContent,
       by: row.querySelector('.gov-by').textContent, bars: [...row.querySelectorAll('.gov-meter')].map((m) => [m.textContent, m.querySelector('i').style.width]), said: [...row.querySelectorAll('.gov-tally-wrap .gov-small')].map((e) => e.textContent) };
   });
-  const quiet = ['OPEN', 'local', 'Quiet hours', 'closes in 4d · 5 votes · quorum met · passing'], cap = ['CLOSED', 'civilization', 'A larger cap', 'closed · 1 vote · below quorum'];
+  const quiet = ['OPEN', 'This server', 'Quiet hours', 'closes in 4d · 5 votes · enough votes · passing'], cap = ['CLOSED', 'Every server', 'A larger cap', 'closed · 1 vote · too few votes'];
   assert.deepEqual(d.first, [quiet], 'the open ones first');
-  assert.deepEqual(d.all, [quiet, cap], 'All shows the closed one too');
-  assert.deepEqual(d.civilization, [cap], 'Civilization');
+  assert.deepEqual(d.all, [quiet, cap], 'Closed too shows the closed one as well');
+  assert.deepEqual(d.civilization, [cap], 'Every server');
   assert.equal(d.again, 0, 'no new question to the server');
   assert.ok(d.shut < 40 && d.open > d.shut + 60, 'it opens: ' + d.shut + ', ' + d.open);
   assert.equal(d.body, 'From ten at night.');
   assert.equal(d.by, 'Type: Local rule   Proposer: did:hum:abc');
   assert.deepEqual(d.bars, [['1.90', '76%'], ['0.60', '24%'], ['0.00', '0%']], 'the three weights');
-  assert.deepEqual(d.said, ['5 votes, 2.50 total weight (weight = trust score, capped 0.95)', 'Quorum: 3 of 30 members must vote (5 have)']);
+  assert.deepEqual(d.said, ['5 votes, worth 2.50 together', '3 of 30 members must vote (5 have)']);
 });
 
 test('no key: words where the vote buttons go; a key: one vote, said on its row', { skip }, async () => {
