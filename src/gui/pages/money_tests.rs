@@ -14,6 +14,19 @@ pub(crate) fn sample() -> Books {
     serde_json::from_value(v["books"].clone()).unwrap()
 }
 
+/// A made-up year of money coming in (docs/design/money-page.md, "Month by month"), for the charts.
+pub(crate) fn sample_year() -> Books {
+    let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("scripts/tests/fixtures/income-by-month-v1.json");
+    let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    serde_json::from_value(v["books"].clone()).unwrap()
+}
+
+/// That year, published by the server this state is talking to.
+pub(crate) fn show_sample_year(state: &mut GuiState) {
+    let server = state.servers.server_url.clone();
+    state.governance.books.show_for_test(&server, sample_year(), AT);
+}
+
 /// The day the sample was made for.
 fn day() -> i64 {
     parse_date("2026-12-22").unwrap()
@@ -469,4 +482,43 @@ fn the_largest_books_arrive_in_pieces() {
         let out = w.money(&b, &mut view, press(more.center()));
         assert_eq!(widgets::tint_section::texts_at(&out, "A spare disk").len(), 2 * PAYMENTS_AT_A_TIME);
     }
+}
+
+/// WHAT CAME IN, MONTH BY MONTH: a chart in each book that had more than one month of it, each line named at its
+/// end, the figures in a table once it is asked for, and the coin's chart under its own notice in its own
+/// currency, on a computer and on a phone.
+#[test]
+fn what_came_in_is_drawn_month_by_month_and_written_in_a_table() {
+    let b = sample_year();
+    for width in [1000.0, 412.0] {
+        let (mut w, mut view) = (Window::new(width), View::default());
+        let out = w.money(&b, &mut view, Vec::new());
+        let at = |out: &egui::FullOutput, words: &str| found(out, words).unwrap_or_else(|| panic!("nothing says {words} at {width}"));
+        let coin = tf("books.chart_coin", &[("kinds", &t("books.kind_commission")), ("currency", &"SOL")]);
+        assert!(at(&out, t("books.chart_dollars")).top() < at(&out, "Nothing is promised about the coin.").top());
+        assert!(at(&out, "Nothing is promised about the coin.").bottom() < at(&out, &coin).top(), "the notice stands above the coin's first figure");
+        let one_month = tf("books.chart_coin", &[("kinds", &t("books.kind_commission")), ("currency", &"USD")]);
+        assert!(found(&out, &one_month).is_none(), "one month is no chart");
+        for words in ["Example pledges", "Example shop", "Example videos", "Example launchpad", t("books.chart_gap"), "$50", "2 SOL", "Dec 2026, so far"] {
+            let r = at(&out, words);
+            assert!(r.left() >= 0.0 && r.right() <= width, "{words} is at {r:?} in a window {width} wide");
+        }
+
+        assert!(found(&out, t("books.chart_together")).is_none(), "no table until it is asked for");
+        let out = w.money(&b, &mut view, press(at(&out, t("books.chart_numbers")).center()));
+        for words in [t("books.chart_together"), "December 2026, so far", "$106.45"] {
+            at(&out, words);
+        }
+        at(&out, t("books.chart_hide"));
+    }
+}
+
+/// A month pointed at says every line's figure, and says so when nobody wrote anything down.
+#[test]
+fn a_month_pointed_at_says_every_line() {
+    let b = sample_year();
+    let c = &humanity_protocol::server_books::income_by_month(&b, "town", day())[0];
+    let want = ["December 2026, so far", "Example pledges: $46", "Example tips: $12", &format!("Example videos: {}", t("books.chart_nothing")), "Example shop: $21.50"].join("\n");
+    assert_eq!(months::told(c, 11), want);
+    assert_eq!(months::month_so_far(c, 9, true), "Oct 2026");
 }

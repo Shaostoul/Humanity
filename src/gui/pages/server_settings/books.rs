@@ -704,6 +704,7 @@ fn form(ui: &mut egui::Ui, theme: &Theme, b: &Books, published: &Books, ed: &mut
                 note_languages(ui, theme, k);
                 widgets::with_hint(ui, "books_admin.counts_hint", |ui| widgets::toggle(ui, theme, t("books_admin.counts_label"), &mut k.counts_for_server));
                 ui.add_space(theme.spacing_xs);
+                field(ui, theme, "books_admin.complete_since", &mut k.complete_since, 10, "books_admin.day_example", "books_admin.complete_since_hint");
                 // The server's own book is never a coin's, so there is nothing to ask.
                 if !k.counts_for_server || !k.coin.is_empty() {
                     field(ui, theme, "books_admin.coin", &mut k.coin, 10, "books_admin.coin_example", "books_admin.coin_hint");
@@ -715,7 +716,6 @@ fn form(ui: &mut egui::Ui, theme: &Theme, b: &Books, published: &Books, ed: &mut
                     watch(ui, theme, texts.into_iter().chain(k.note_in.values().map(String::as_str)));
                     ui.add_space(theme.spacing_xs);
                     field(ui, theme, "books_admin.covers", &mut k.covers, rules::COVERS_MAX, "books_admin.covers_example", "books_admin.covers_hint");
-                    field(ui, theme, "books_admin.complete_since", &mut k.complete_since, 10, "books_admin.day_example", "books_admin.complete_since_hint");
                 }
             }
             Form::Item(i) => {

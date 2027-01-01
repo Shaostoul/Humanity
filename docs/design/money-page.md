@@ -1,6 +1,6 @@
 # The Money page: one address where people see what comes in, what goes out, and what the coin is
 
-**Status (checked against the code 2026-12-23):** step 2, the books, is built: the shape and its rules
+**Status (checked against the code 2026-12-23; the chart of income by month added 2027-01-01):** step 2, the books, is built: the shape and its rules
 (`crates/humanity-protocol/src/server_books.rs`, `server_books_edit.rs`), the server
 (`src/relay/storage/server_books.rs`, `src/relay/server_books.rs`), the app (`src/gui/server_books.rs`,
 `src/gui/pages/money.rs`, `src/gui/pages/server_settings/books.rs`), the website
@@ -35,9 +35,10 @@ From the top, a visitor sees:
 
 1. **Now.** What comes in and what goes out in an ordinary month, and one sentence comparing them.
 2. **Each book**, those that count for the server first: its note, its **costs**, then its **income**, one
-   bar for each company or way of giving (next section), then what is held.
-3. **A coin's book**, last of all. Its notice first, then the coin checker's facts about it, then what its
-   owner gets from it, buys, sells, pays to have posted about it, and holds. Its own part, with its own
+   bar for each company or way of giving (next section), then what is held. Above the bars of its income stands
+   what came in month by month ("Month by month", below).
+3. **A coin's book**, last of all. Its notice first, then the coin checker's facts about it, then its own chart
+   month by month, then what its owner gets from it, buys, sells, pays to have posted about it, and holds. Its own part, with its own
    totals: never between the ways to give and what giving goes to (the monthly steps and the wishlist, [funding.md](funding.md)), and with nothing from the roadmap in it (finding).
 4. **Whose words these are**: the owner typed and signed them, on this day, with this key; the app checked the
    signature, and HumanityOS has not checked the figures.
@@ -67,6 +68,44 @@ nothing: one for each way money came in, one for what was bought, one for what w
 promotions** (closed: what they came to and how many; opened: each one), and one for each other payment.
 They are added up in the currency they were paid in, never turned into dollars.
 
+### Month by month: a line for each way money comes in
+
+> The operator, 2027-01-01: "I have to record Pumpfun as income. It has to be taxed. I guess I should list it
+> as a source of income inside HumanityOS. We could have like a line chart or whatever that should the monthly
+> income?"
+
+In each book, above the bars of its income, a line chart: a month to a step, a line for each name money came in
+under, in dollars. A button under it, "Show the numbers", opens the same figures as a table, the newest month
+first, with what each month came to together beside its name (there, a phone shows it before the table is moved
+sideways). Pointing at a month, or touching it, says every line's figure.
+
+- **Nothing is guessed: 0 or a gap.** A month with no payment is `0` only when the owner says everything is listed
+  since before it (`complete_since`, which every book may have since 2027-01-01, not only a coin's) and the month
+  was over when the books were written. Otherwise nobody knows, the line stops there, the table shows a dash, and
+  one sentence under the chart says what that means. A day inside a month counts from the next month on.
+- **The month the books were written in** says "so far".
+- **Told apart by more than color.** Each line has a mark of its own shape (a circle, a square, a triangle, a
+  diamond, and so on) and its name at its right end. Names that would stand on each other move apart, and a thin
+  line leads to them.
+- **A line keeps its color** when another way of giving is added: they stand in the order they first paid, and
+  take the theme's eight chart colors in turn. The sets for color-blind eyes on the Theme page change them, now
+  on the website too (`--chart-1` to `--chart-8`). With more than eight names, the seven that came to most keep a
+  line and the rest share the last one.
+- **The coin keeps its own chart**, under its own notice, in the currency it came in, one for each currency, under
+  the word for what it is ("Commission each month, in SOL"). None of it is added to anything of another book, nothing
+  is turned into dollars, and no share of a cost is "covered" by it (the finding of 2026-12-22, "What the page must
+  do", 1 and 3). What it was sold for is a trade, not income, and is not in it.
+- A book with a single month of income has no chart: its bars say it.
+
+The sums are `income_by_month` (`server_books.rs`, `server-books.js`), held to examples worked out by hand
+(`scripts/tests/fixtures/income-by-month-v1.json`). The drawing is `widgets::named_lines` in the app, placed by
+`src/gui/pages/money_months.rs`, and `web/shared/named-lines.js` on the website, placed by `money-view.js`.
+
+**Next: a private record for the tax return**, seen only by its owner on their own device: each payment with its day
+and hour, amount, currency, worth in dollars at that moment, fee and where it came from, saved as CSV. What a coin paid
+can be read from the public chain by the wallet's address. Where the dollar price of that hour comes from, and
+whether we may read it, waits for its own dated finding.
+
 ## The data
 
 A server's **books**, entered by its owner. Nothing in code names a company, a way of giving or a coin. All of
@@ -83,8 +122,9 @@ as floating point.
 - **A coin's book** is a book with a `coin` (its short name). The rules are held by the server and the reader,
   not only by the editor: it can never count for the server, it must have a note, and it must say in
   `covers` which wallets its figures count (the finding asks this of every figure, so it is written once, for the
-  whole book). `complete_since` is the owner's word that every line since that day is there. It holds no
-  regular items: what a coin brings in is never "expected".
+  whole book). It holds no regular items: what a coin brings in is never "expected".
+- **`complete_since`**, in any book: the owner's word that every line since that day is there, said on the page. It is
+  what makes a month with nothing a 0 on the chart.
 - **Regular item**: `{ id, book, name, paid_to_or_by, in_or_out, kind, amount, currency, usd_about, every:
   month | year, next_due, link, ended, replaced_by }`.
 - **Entry** (one line of history): `{ id, book, date, name, paid_to_or_by, in_or_out, kind, amount, currency,
@@ -276,4 +316,5 @@ app's copy in `src/gui/server_books_tests.rs` and its pages in `src/gui/pages/mo
 `server_settings/books_tests.rs`; the website's in `scripts/tests/money-web.test.js` and
 `books-desk-web.test.js`, in a real browser. Each rule was switched off once in a throwaway copy, and
 a test turned red (2026-12-23). Pictures of the app's two pages: the `snapshot_money` test of
-`ui_snapshots.rs`; of the website's, `money-page-harness.js`.
+`ui_snapshots.rs`; of the website's, `money-page-harness.js`. What came in month by month:
+`server_books_month_tests.rs`, `money-by-month.test.js` and the `snapshot_money_months` pictures.

@@ -453,12 +453,12 @@ export class Editor {
       this.note(t('books_admin.book_note'), k.note, 'books_admin.book_note_hint', (v) => { k.note = v; }),
       ...this.noteLanguages(k),
       this.tick(k, 'counts_for_server', 'books_admin.counts_label', 'books_admin.counts_hint'),
+      this.field(k, 'complete_since', 'books_admin.complete_since', 10, 'books_admin.day_example', 'books_admin.complete_since_hint'),
       this.field(k, 'coin', 'books_admin.coin', 10, 'books_admin.coin_example', 'books_admin.coin_hint', coinAsked),
       this.liveLine('srv-small', () => (isCoin() ? t('books_admin.coin_rules') : '')),
       this.liveLine('srv-small', () => (isCoin() ? t('books_admin.coin_words') : '')),
       this.watch(() => (isCoin() ? [k.title, k.note, k.covers, ...Object.values(k.note_in)] : [])),
       this.field(k, 'covers', 'books_admin.covers', COVERS_MAX, 'books_admin.covers_example', 'books_admin.covers_hint', isCoin),
-      this.field(k, 'complete_since', 'books_admin.complete_since', 10, 'books_admin.day_example', 'books_admin.complete_since_hint', isCoin),
     ];
   }
 

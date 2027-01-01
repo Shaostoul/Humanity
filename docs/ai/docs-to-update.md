@@ -450,3 +450,6 @@ Single hairs (Off, Some, Full; Full as it ships).
   texts of `data/donate/steps.json` and `data/donate/wishlist.json`. **Never translate `cite` in steps.json**: it is the line MIT asks for, word for word. Guides
   that speak of a goal of $100,000 a year, or of a "funding goal", can say "what it costs each month" instead.
 - 2027-01-01, the lowest floor is a place you can walk, ride and drive through (docs/FEATURES.md, "The lowest floor, one line complete"; docs/design/ship-network.md): your pod has a roller door into a yard, a hall road and a lane lead to the cargo hall and to the foot of the town's tram stop, and the tram hangs 9 m under the deck with a view into the halls. `docs/user/getting-started.md` says "ride the tram" and nothing about the floor under the homes; `docs/outreach/since-last-update.md` names the pod and the first tram only.
+- 2027-01-01, for the Claude Duet and Grok: the Money part shows what came in month by month (docs/design/money-page.md, "Month by month"). New to translate: the twelve
+  `books.chart_*` lines in `data/i18n/en.json`; `books_admin.complete_since_hint` says more than it did, since every book asks for that day now. Guides that say only a coin's
+  book can say "everything is listed since" can say every book.
