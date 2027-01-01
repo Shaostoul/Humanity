@@ -494,6 +494,24 @@ and give a new store its folder from one of those resolvers, never from `APPDATA
 lib tests once saved over the operator's real config.json and emptied his desktop identity.
 `config/stand_in_tests.rs` pins each resolver.
 
+### Nothing stays in the temp folder (BUG-NEW-8, 2026-12-31)
+
+Windows reads the temp folder when it loads a profile. On 2026-12-31 it held 1.25 million files of ours, and the operator's PC took
+274 seconds to let them in; with most of them gone, 53.
+
+- **A run writes into one folder of its own**, `C:\HumanityScratch\run-<pid>-<time>` (`~/.cache/humanity-scratch` off Windows, or
+  where HUMANITY_SCRATCH says), deleted when it ends, also when it fails; one that was killed is deleted by the next run.
+  `scripts/lib/scratch.js` makes it and sets `TMP`, `TEMP` and `TMPDIR` to it, so node, Rust's `std::env::temp_dir()`, cargo, a
+  browser and the game a rig starts (`spawnGame`) all write there without knowing of it.
+- **In a script: `require("./lib/scratch.js").dir()`, never `os.tmpdir()`.** What is kept between runs (a cache) goes into `root()`, beside
+  the runs' folders. `scripts/tests/scratch.test.js` refuses a script that asks for the system's own.
+- **A command of your own that runs tests**: `node scripts/lib/scratch.js cargo test ...`. `just test-lib`, `just rig-tests`, `just lints` and
+  `just verify-relay` do it themselves.
+- **The check:** each of those looks at the system's temp folder before and after. On GitHub, where nobody else works, anything new there
+  fails the run and is named. On a person's computer it is only said, since older checkouts and other programs write there at the same time.
+- **A session's own copies of the repository, pictures and logs** go into a folder with a name of its own beside the runs', and are
+  deleted by whoever made them. Never into the temp folder or a scratchpad inside it.
+
 ### Lib tests reach this machine only (BUG-526, 2026-12-15)
 
 A lib test opens no connection to any host but 127.0.0.1, ::1 and localhost. Any other is refused at
@@ -691,7 +709,7 @@ or send a file to, a person on the desktop app.
 - **What it does not cover:** the real relay process (its chat socket, sign-in and reach rules), the
   sealed DMs, voice rooms, the Direct call modes, Firefox and Safari, a real network.
 - **The machine rules it keeps.** Every listener is on 127.0.0.1; the browser is headless and hidden,
-  with a fake microphone and camera, no sound out and a fresh profile in the temp folder
+  with a fake microphone and camera, no sound out and a fresh profile in the run's scratch folder
   (`hum_browser_webrtc_*`), deleted after; every process of it is gone at the end.
 - **Red on purpose.** `HOS_BROWSER_WEBRTC_BREAK=fingerprint`, `forwarder`, `hash` or `silence` each
   breaks one thing, and each must fail. The red runs are recorded at the end of the test file.

@@ -899,7 +899,7 @@ async function runStep(n, opts, exe, crowd, say) {
 function profileOf(pid, seconds) {
   const { execFile } = require("node:child_process");
   const run = (args) => new Promise((done) => execFile("sudo", ["-n", "perf", ...args], { maxBuffer: 500e6 }, (e, out) => done(e && !out ? `no profile: ${e.message}` : out)));
-  const file = path.join(os.tmpdir(), `load-test-${pid}.perf`);
+  const file = path.join(require("./lib/scratch.js").dir(), `load-test-${pid}.perf`);
   // With who called whom, which needs a relay built with frame pointers (.github/workflows/load-test.yml does so for a profile).
   return run(["record", "-F", "299", "--call-graph", "fp", "-p", String(pid), "-o", file, "--", "sleep", String(seconds)])
     .then(() => run(["script", "-i", file, "--no-inline", "-F", "ip,sym,dso"]))

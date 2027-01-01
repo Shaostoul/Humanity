@@ -449,7 +449,8 @@ build-slot-check:
 
 # Delete what test runs left in the temp folder (BUG-159, 2026-10-05): the `hum_*`
 # files and folders nothing has touched for a day. The tests delete their own now
-# (crates/humanity-core/src/test_temp.rs); this sweeps the old pile and whatever a killed run leaves.
+# (crates/humanity-core/src/test_temp.rs), and no run writes there any more (scripts/lib/scratch.js);
+# this sweeps what older checkouts leave.
 # Refuses while cargo, rustc or a test binary runs. Prints the count and the space.
 # --dry-run only reports; --dir <folder> sweeps another folder; --days <n> the age.
 clean-test-temp *args:
@@ -810,7 +811,7 @@ verify-relay-compiles:
 # member's (since the crate split's rung 1, 2026-11-01, the core's and the protocol's are
 # programs of their own: --workspace runs them too; 3,201 tests on 2026-11-01).
 verify-relay:
-    cargo test --workspace --features relay --no-default-features --lib
+    node scripts/lib/scratch.js cargo test --workspace --features relay --no-default-features --lib
 
 # The calls' and the device-to-device files' WebRTC against a REAL browser (2026-11-07, after the
 # str0m 0.20 -> 0.25 move put a different DTLS stack, dimpl 0.9, under both, and every other test

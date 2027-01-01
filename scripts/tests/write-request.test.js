@@ -33,7 +33,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { Worker } = require("node:worker_threads");
 
@@ -60,7 +59,7 @@ parentPort.postMessage({ whole, torn, lens });
 `;
 
 function tempDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "write-request-"));
+  return fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "write-request-"));
 }
 
 /** Write `n` requests with `write(target, body)` against the racing reader; what it saw. */

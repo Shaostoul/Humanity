@@ -42,7 +42,6 @@ const test = require("node:test");
 const assert = require("node:assert");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { execFileSync, spawnSync } = require("node:child_process");
 
@@ -106,7 +105,7 @@ const CONFIG_V1 = [
 // The scratch world: a release history, a node checked out at v0.1.0 and running v0.1.0's
 // relay, a fake GitHub whose "Latest" is v0.2.0, and the follower installed outside the repo.
 function makeWorld() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum-follow-"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum-follow-"));
   worlds.push({ root });
   const w = {
     root,

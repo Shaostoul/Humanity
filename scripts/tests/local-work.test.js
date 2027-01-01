@@ -15,7 +15,6 @@
 const { test, after } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
@@ -26,7 +25,7 @@ const temps = [];
 after(() => { for (const d of temps) fs.rmSync(d, { recursive: true, force: true }); });
 
 function setup() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hum_localwork_test_'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hum_localwork_test_'));
   temps.push(dir);
   const hooks = path.join(dir, '.nohooks');
   fs.mkdirSync(hooks);

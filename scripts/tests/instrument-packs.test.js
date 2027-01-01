@@ -32,7 +32,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
@@ -146,7 +145,7 @@ async function build(work, recipeObj, packsOut) {
 }
 
 test('the pipeline turns a fixture library into a core set and a checked pack', async () => {
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-instr-test-'));
+  const work = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-instr-test-'));
   try {
     const archive = makeLibrary(work);
     const r = recipes(archive);
@@ -242,7 +241,7 @@ function peakOf(file) {
  * scale is refused".
  */
 test('a MIDI number, exact keys and mixed microphones', async () => {
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-instr-test2-'));
+  const work = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-instr-test2-'));
   try {
     const entries = [{ path: 'Kit/LICENSE', data: Buffer.from(LICENCE) }];
     // Two pan notes, one mislabelled the way jSteelDrum's are: MIDI 069 named "A5".
@@ -345,7 +344,7 @@ function cycle(seed) {
  * "the release sample is not a note: 3 zones".
  */
 test('an SFZ: release regions left out, random takes numbered as round robins', async () => {
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-instr-test3-'));
+  const work = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-instr-test3-'));
   try {
     const sfz = [
       '<group> lokey=58 hikey=62 pitch_keycenter=60',
@@ -389,7 +388,7 @@ test('an SFZ: release regions left out, random takes numbered as round robins', 
  * "a core wave set lands in data/music/waves".
  */
 test('a wave set: single cycles kept byte for byte, in the core set and in a pack', async () => {
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-instr-test4-'));
+  const work = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-instr-test4-'));
   try {
     const entries = [];
     for (let i = 1; i <= 4; i++) entries.push({ path: `Lib/W/Saw/saw_000${i}.wav`, data: cycle(i) });

@@ -14,7 +14,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 
@@ -24,7 +23,7 @@ const REPO = path.join(__dirname, "..", "..");
 // A small workspace: two member crates, one excluded crate, a root `src/`, and a stray crate folder
 // on disk that the workspace does not list (the shape a stale worktree leaves behind).
 function workspace(schemaText) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "schema-paths-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "schema-paths-"));
   const put = (rel, text) => {
     fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
     fs.writeFileSync(path.join(dir, rel), text);

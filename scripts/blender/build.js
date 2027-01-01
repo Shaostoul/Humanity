@@ -68,7 +68,7 @@ function runBlender(exe, name, args, scratch) {
 }
 
 async function build(exe, name, preview) {
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), `hos-model-${name}-`));
+  const scratch = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), `hos-model-${name}-`));
   console.log(`${name}:`);
   await runBlender(exe, name, { out: scratch, threads: THREADS, preview }, scratch);
   const facts = JSON.parse(fs.readFileSync(path.join(scratch, `${name}.json`), 'utf8'));

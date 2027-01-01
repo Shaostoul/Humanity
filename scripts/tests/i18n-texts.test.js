@@ -58,7 +58,7 @@ test('a document is translated a section at a time, and one that lost a link is 
   assert.strictEqual(tool.mergeAnswers(lang, at, answers).merged, 2);
   assert.strictEqual(tool.mergeAnswers(lang, at.slice(0, 1), new Map([[1, '# 水\n\n煮开。']])).refused.length, 1, 'its link is gone');
   // What the tool writes is what the page lays over the English, and what the tool reads back.
-  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'hos-i18n-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-i18n-'));
   const en = new Map(at.map((r) => [r.key, r.en]));
   tool.textsSave('zh', lang, en, ['library/w.md'], dir);
   const written = fs.readFileSync(path.join(dir, 'zh', 'library', 'w.md'), 'utf8');
@@ -73,7 +73,7 @@ test('saving leaves alone each file whose words did not change', () => {
   const key = (file, s) => file + '#name/' + s;
   const en = new Map([[key('items.csv', 'Bread'), 'Bread'], [key('recipes.csv', 'Rope'), 'Rope']]);
   const lang = { meta: { code: 'zh' }, words: new Map([[key('items.csv', 'Bread'), '面包'], [key('recipes.csv', 'Rope'), '绳']]), made: new Map(), keepsMade: true };
-  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'hos-i18n-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-i18n-'));
   const files = ['items.csv', 'recipes.csv'];
   const at = (file) => path.join(dir, 'zh', file + '.json');
   tool.textsSave('zh', lang, en, files, dir);
@@ -313,7 +313,7 @@ test('one English name in the tables is translated once', () => {
   assert.deepStrictEqual(tool.sameEnglish(missing, en, lang), { left: [key('items.csv', 'name', 'Rope')], filled: [key('recipes.csv', 'name', 'Bread')] });
   assert.strictEqual(lang.words.get(key('recipes.csv', 'name', 'Bread')), '面包');
   // Written, a table keeps no fingerprints: the key is the English, and reads back as current.
-  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'hos-i18n-'));
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-i18n-'));
   tool.textsSave('zh', lang, en, ['items.csv', 'recipes.csv'], dir);
   assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'zh', 'items.csv.json'), 'utf8')), { words: { 'name/Bread': '面包' } });
   assert.deepStrictEqual([...tool.textsLoad('zh', ['items.csv', 'recipes.csv'], dir).made], [...lang.made]);

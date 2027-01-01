@@ -21,7 +21,7 @@
  */
 import { execSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import scratch from './lib/scratch.js';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -37,7 +37,7 @@ const KAT_MASTER = new Uint8Array(32).fill(7);
 const KAT_DIL_SEED = 'f0dfc6e8cc3eebd2e0f0265d2aae0f339090f2d4f92726884e385a48e81e0cc4';
 const KAT_PK_BLAKE3 = '3f4ff5c7e6505ca7b0dd6cb32c53839f8cff19772e291d4f18b082d1f7dc0126';
 
-const work = mkdtempSync(join(tmpdir(), 'noblevendor-'));
+const work = mkdtempSync(join(scratch.dir(), 'noblevendor-'));
 try {
   console.log(`[pq-vendor] workspace ${work}`);
   writeFileSync(join(work, 'package.json'), JSON.stringify({ private: true, type: 'module' }));

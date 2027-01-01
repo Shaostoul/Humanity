@@ -8,7 +8,7 @@
 // and behind the whole surface shader. It does not replace the test: the terrain's own variant and the kept lamps are checked only there.
 "use strict";
 const fs = require("node:fs");
-const os = require("node:os");
+const scratch = require("./lib/scratch.js");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -108,7 +108,7 @@ function build() {
 /** What naga says of each: [{ name, pieces }] to [null or { at, what }]. */
 function look(shaders) {
   if (!shaders.length) return [];
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "check-shaders-"));
+  const dir = fs.mkdtempSync(path.join(scratch.dir(), "check-shaders-"));
   try {
     const texts = shaders.map((s) => joined(s.pieces));
     const files = texts.map((t, i) => { const f = path.join(dir, i + ".wgsl"); fs.writeFileSync(f, t.text); return f; });

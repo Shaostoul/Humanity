@@ -350,6 +350,19 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-NEW-8: The tests' leftovers in the temp folder made the PC take minutes to let its person in (fixed 2026-12-31)
+
+**Seen:** the operator's PC took 274 seconds to load their profile after a start. `%LOCALAPPDATA%\Temp` held 1.25 million files of ours; with 217,000
+left it took 53 seconds.
+
+**Cause:** 117 scripts and about 120 places in the Rust tests each made files or folders in the system's temp folder and deleted them at their
+own end. A test that failed, a run that was stopped and the browsers and games that runs start (Edge's `HeadlessEdge*` folders, for one) left theirs.
+BUG-159 mended the Rust databases alone, and nothing looked at what a run left.
+
+**Fix:** `scripts/lib/scratch.js`: a run has one folder outside Temp, which is the temp folder of everything it starts, and deletes it when it ends,
+however it ends; a killed run's goes with the next. The runners of the tests look at the system's temp folder before and after, and on GitHub
+anything new there fails them. Tests: `scripts/tests/scratch.test.js`. How to use it: docs/ai/builds.md, "Nothing stays in the temp folder".
+
 ## BUG-NEW-7: A graphics card that stopped answering took the game down before it could save (fixed 2026-12-31)
 
 **Symptom** (operator, 2026-12-30, 19:30): the game was gone in the middle of playing, with nothing said and the last five minutes not saved.

@@ -21,7 +21,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawn, spawnSync } = require("child_process");
 
@@ -136,7 +135,7 @@ test("this file writes fingerprints the way cargo does (a real pair), so the see
 });
 
 test("copies the dependency builds our crates' recent builds used, with their timestamps, and nothing else", () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum_seed_"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_seed_"));
   try {
     const w = warmTarget(root, rustcRelease());
     const to = path.join(root, "fresh");
@@ -167,7 +166,7 @@ test("copies the dependency builds our crates' recent builds used, with their ti
 });
 
 test("a source cargo 1.100 never built in (the old layout only) is refused, saying why", () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum_seed_"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_seed_"));
   try {
     const t = path.join(root, "old");
     for (const rel of ["debug/deps/libwgpu-0123456789abcdef.rlib", "debug/.fingerprint/wgpu-0123456789abcdef/lib-wgpu", "debug/build/libsqlite3-sys-1111111111111111/out/sqlite3.o"]) {
@@ -185,7 +184,7 @@ test("a source cargo 1.100 never built in (the old layout only) is refused, sayi
 });
 
 test("a folder another toolchain built is refused", () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum_seed_"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_seed_"));
   try {
     const { t } = warmTarget(root, "1.0.0");
     const r = seed(t, path.join(root, "fresh"));
@@ -198,7 +197,7 @@ test("a folder another toolchain built is refused", () => {
 });
 
 test("a source cargo is building in is refused (Windows: its lock is a byte-range lock a reader sees)", { skip: !windows && "cargo's lock is advisory off Windows" }, async () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum_seed_"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_seed_"));
   let ps = null;
   try {
     const { t, d } = warmTarget(root, rustcRelease());
@@ -231,7 +230,7 @@ function holdLock(file) {
 }
 
 test("with no --from, the source is the repository's target folder that most recently built our crates, passing over one cargo is building in", async () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum_seed_pick_"));
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_seed_pick_"));
   let ps = null;
   try {
     const repo = path.join(root, "repo");

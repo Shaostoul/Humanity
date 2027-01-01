@@ -12,7 +12,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const OJ = require("../lib/open-house-judge.js");
@@ -107,7 +106,7 @@ test("the judge's numbers and words are the server's", () => {
 });
 
 test("--dry-verdict judges a saved --open-house run from its folder", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hum_open-house-judge-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_open-house-judge-"));
   try {
     const judge = (m) => {
       fs.writeFileSync(path.join(dir, "relay.log"), LOG);

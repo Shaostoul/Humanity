@@ -20,13 +20,12 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
 const I = require('../intake-contribution.js');
 
 function tmp(tag) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `hos-intake-${tag}-`));
+  return fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), `hos-intake-${tag}-`));
 }
 
 /** A zip of `entries` [{name, data, mode?, method?}], central directory and all, built by hand. */

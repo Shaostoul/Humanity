@@ -13,7 +13,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const M = require("../sccache-measure.js");
@@ -35,7 +34,7 @@ function metadata(dir, extra = []) {
 const NO_REGISTRY = /offline|not been downloaded|no matching package|failed to (load|download)|unable to update/i;
 
 test("the shadow workspace has every member, its manifest and its targets (no registry needed)", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hos-sccache-shadow-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-sccache-shadow-"));
   try {
     M.makeShadow(ROOT, dir);
     // The targets `cargo test --lib` compiles: each library and build script (integration tests,
@@ -53,7 +52,7 @@ test("the shadow workspace has every member, its manifest and its targets (no re
 });
 
 test("the shadow workspace resolves to the real workspace's packages, features and dependencies", (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hos-sccache-shadow-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-sccache-shadow-"));
   try {
     const members = M.makeShadow(ROOT, dir);
     assert.ok(members.length >= 2, `members read from the root Cargo.toml: ${members}`);
@@ -93,7 +92,7 @@ test("targetPaths and workspaceMembers read what a manifest names", () => {
 });
 
 test("the timings reader, summary and longest-units table", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hos-sccache-timings-"));
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-sccache-timings-"));
   try {
     const write = (t, units) => {
       fs.mkdirSync(path.join(dir, t, "cargo-timings"), { recursive: true });

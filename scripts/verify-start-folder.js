@@ -24,7 +24,6 @@
 "use strict";
 
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const PLAT = require("./lib/platform.js");
@@ -44,7 +43,7 @@ const opt = (name, def) => (args.includes(name) && args[args.indexOf(name) + 1] 
 const EXE = path.resolve(opt("--exe", PLAT.builtExe(REPO)));
 const WAIT_MIN = Number(opt("--wait-min", String(MG.WAIT_MIN_DEFAULT)));
 const DRY = opt("--dry-verdict", null);
-const RIG = path.join(process.env.LOCALAPPDATA || os.tmpdir(), "HumanityOS-start-folder-rig");
+const RIG = path.join(process.env.LOCALAPPDATA || require("./lib/scratch.js").root(), "HumanityOS-start-folder-rig");
 /** The two sandboxes: the exe, the folder its data, settings and logs are in, and the folder a start begins in. */
 const PORTABLE = { exe: path.join(RIG, "portable", PLAT.EXE_NAME), app: path.join(RIG, "portable"), from: path.join(RIG, "started-here"), env: {} };
 const [ROAMING, UNDER] = PLAT.IS_WINDOWS ? ["APPDATA", []] : ["HOME", [".local", "share"]];

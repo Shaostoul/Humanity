@@ -9,14 +9,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 
 const SCRIPT = path.join(__dirname, '..', 'check-doc-paths.js');
 
 function checkout(doc) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'doc-paths-'));
+  const root = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'doc-paths-'));
   execFileSync('git', ['init', '-q'], { cwd: root });
   for (const d of ['docs/user', 'docs/history', 'docs/crates', 'src/gui', 'crates/humanity-x/src', 'scripts']) {
     fs.mkdirSync(path.join(root, d), { recursive: true });

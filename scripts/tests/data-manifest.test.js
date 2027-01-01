@@ -14,7 +14,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 const { execFileSync } = require("child_process");
@@ -22,7 +21,7 @@ const { execFileSync } = require("child_process");
 const ROOT = path.resolve(__dirname, "..", "..");
 
 test("the data manifest marks the world's and the program's files and carries no addresses", () => {
-  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "hos-data-manifest-")), "dm.json");
+  const out = path.join(fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-data-manifest-")), "dm.json");
   execFileSync(process.execPath, [path.join(ROOT, "scripts", "gen-data-manifest.js"), "v0.0.0-test", `--out=${out}`], { cwd: ROOT, stdio: "pipe" });
   const m = JSON.parse(fs.readFileSync(out, "utf8"));
   const byPath = new Map(m.files.map((f) => [f.path, f]));

@@ -165,8 +165,8 @@ jobs:
       # the specification's words).
       - name: Post-quantum conformance, the Rust side (NIST vectors, cross-implementation; humanity-protocol, humanity-dm)
         run: |
-          cargo test -p humanity-protocol --lib pq_crypto::
-          cargo test -p humanity-dm --lib
+          node scripts/lib/scratch.js cargo test -p humanity-protocol --lib pq_crypto::
+          node scripts/lib/scratch.js cargo test -p humanity-dm --lib
 
   # The native app compiled for Linux on every push (2026-11-10, see the scope note at the top):
   # a Windows-only name used without a cfg fails here at merge time instead of in the release's
@@ -239,7 +239,7 @@ jobs:
       # so it sits here, beside the build it can share dependencies with, not among the lib tests.
       - name: Two linked servers (cargo test --test federation_two_relays)
         timeout-minutes: 15
-        run: cargo test --features native --test federation_two_relays
+        run: node scripts/lib/scratch.js cargo test --features native --test federation_two_relays
 
   # The desktop app's own lib tests on Linux (2026-12-12): every workspace member's, with the
   # `native` features, exactly as `just test-lib` runs them (scripts/lib-tests.js: one build of

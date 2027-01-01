@@ -8,7 +8,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
+const scratch = require("../lib/scratch.js");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -37,7 +37,7 @@ const GOOD = {
 
 function server(t, has) {
   const s = { ...GOOD, ...has };
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hos-settings-"));
+  const dir = fs.mkdtempSync(path.join(scratch.dir(), "hos-settings-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const cmd = (name, body) => fs.writeFileSync(path.join(dir, name), `#!/usr/bin/env bash\n${body}\n`, { mode: 0o755 });
   const sysctls = Object.entries(s).filter(([k]) => k.startsWith("net.")).map(([k, v]) => `"${k}") echo "${v}";;`).join(" ");

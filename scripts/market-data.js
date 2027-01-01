@@ -21,7 +21,6 @@
 'use strict';
 
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const read = require('./lib/market-read.js');
@@ -200,7 +199,7 @@ function main(argv) {
   }
   const only = arg('--only') ? arg('--only').split(',') : null;
   for (const id of only || []) if (!recipes.goods.some((g) => g.id === id)) throw new Error(`no good "${id}" in scripts/market-recipes.json`);
-  const folder = arg('--folder') ? path.resolve(arg('--folder')) : fs.mkdtempSync(path.join(os.tmpdir(), 'humanity-market-'));
+  const folder = arg('--folder') ? path.resolve(arg('--folder')) : fs.mkdtempSync(path.join(require('./lib/scratch.js').dir(), 'humanity-market-'));
   fs.mkdirSync(folder, { recursive: true });
   const today = new Date().toISOString().slice(0, 10);
 

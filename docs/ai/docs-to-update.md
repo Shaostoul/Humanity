@@ -27,6 +27,11 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-31, tests and rigs write outside the temp folder (branch claude/crash-window)
+- Every test, rig and lint run from `scripts/` writes into one folder of its own, `C:\HumanityScratch\run-...` (Linux and Mac: `~/.cache/humanity-scratch`;
+  `HUMANITY_SCRATCH` names another), and deletes it at the end, also after a failure. On GitHub a run that leaves a file in the system's temp folder
+  fails. For the contributor guides wherever they say how to run tests or where their files go: docs/ai/builds.md has the whole of it.
+
 ### 2026-12-31, the game says why it stopped (branch claude/crash-window)
 - When the game stops unexpectedly a window opens: why in a sentence, what to do, when it was last saved, and Start again, Send feedback, Copy and
   Close. Send feedback shows the whole text first, holds no names, addresses or keys, and goes to the Bugs page. Without a connection it is kept and offered

@@ -36,7 +36,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -144,11 +143,11 @@ function installFrontDoor(env, times = 1) {
   assert.ok(start > 0, "provision-vps.sh installs the front door");
   const end = sh.indexOf("\nnginx -t\n", start);
   assert.ok(end > start, "before its nginx -t");
-  const etc = fs.mkdtempSync(path.join(os.tmpdir(), "hos-front-door-"));
+  const etc = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-front-door-"));
   scratch.push(etc);
   fs.writeFileSync(path.join(etc, "nginx.conf"), "user www-data;\nevents {\n\tworker_connections 768;\n}\nhttp {\n    include /etc/nginx/sites-enabled/*;\n}\n");
   // The repo the script installs from: this copy of the nginx files.
-  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "hos-front-door-repo-"));
+  const repo = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-front-door-repo-"));
   scratch.push(repo);
   fs.mkdirSync(path.join(repo, "scripts", "nginx"), { recursive: true });
   for (const f of ["humanity-stream.conf", "room.sh"]) fs.copyFileSync(path.join(NGINX, f), path.join(repo, "scripts", "nginx", f));
