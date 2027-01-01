@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2937 Rust files (1,266,828 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,405 lines) under `web/`.
+2937 Rust files (1,266,834 lines) under `src/` and `crates/*/src/`; 265 JavaScript files (153,405 lines) under `web/`.
 
 ## Folders
 
@@ -543,7 +543,7 @@
 - `ship_looks.rs` (443): `data/ship/looks.ron`: how each material of the generated ships is drawn in the MATERIALS LOOK (goal 2 of the operator's order of work, 2026-12-18: "Our second goal is to get them to render with pr... Main items: Pattern, Look, ShipLooks, line_share, LOOKS_FILE, MATERIAL_TYPE, MAX_SIZE_M.
 - `ship_model.rs` (475): THE WHOLE SHIP AS ONE SMALL MODEL (docs/design/spec-sheets.md, rung 1): a generated ship's plan made into a `.glb` file in memory, for the picture on its spec sheet. Main items: SmallModel, FloorLooks, load_glb, glb.
 - `ship_space.rs` (630): Where a point is in the ship (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"): aboard or not, and whose air it breathes. Main items: Aabb, Boxes, AirSpaces, Refuge, AirAt, tube_box, in_box, aboard_at (+5 more).
-- `ship_structure.rs` (4688): ShipStructure: MANY enclosed zones on one ship (increment A of docs/design/ship-superstructure.md, v0.754). Main items: ShipCorridor, CorridorAxis, CorridorGeom, OpenGround, CorridorMouth, ShipZone, PlotDoor, Plot (+31 more).
+- `ship_structure.rs` (4689): ShipStructure: MANY enclosed zones on one ship (increment A of docs/design/ship-superstructure.md, v0.754). Main items: ShipCorridor, CorridorAxis, CorridorGeom, OpenGround, CorridorMouth, ShipZone, PlotDoor, Plot (+31 more).
 - `shown_home.rs` (244): SOMEBODY'S OWN HOME ON THEIR PLOT (docs/design/who-may-come-in.md, rung 3): the house they built and the furniture in it, as a visitor sees them, in place of the plain home of its kind. Main items: House, ShownHome, Shown.
 - `sight.rs` (903): WHAT THE EYE CAN SEE ABOARD, IN THREE DIMENSIONS (ship homes increment 7 review). Main items: SlabBox, PieceTop, PieceSolid, SightBlockers, ReachBlockers, Foot, solid_pieces, ship_solid_pieces (+8 more).
 - `standing.rs` (904): WHERE A PERSON CAN STAND on a storey of a home (ship homes increment 7, the review of the homestead's upper floor, 2026-10-21). Main items: NoStanding, KeepOut, top_at, stands_at, solid_keep_outs, standing_on, standing_on_clear_of, nearest_standing (+2 more).
@@ -620,7 +620,7 @@
 - `ground.rs` (409): WHERE THEY CAN WALK AND STAND: a town centre's ground as it is built, in metres from its own corner (docs/design/crowd-simulation.md, "One town's day"). Main items: Site, Way, Spot, Parts, Ground, sites, flat.
 - `mod.rs` (313): A TOWN'S PEOPLE THROUGH THE DAY (2026-12-23, docs/design/crowd-simulation.md, "One town's day"): who is on a town square at a moment, where each stands or walks and which way they face, worked out... Main items: Told, TownDay, Level, Shift, WayIn, Place, Find, Errand (+8 more).
 - `people.rs` (89): WHO THEY ARE: one town's people, each from their number and the town's seed alone (docs/design/crowd-simulation.md, "One town's day"). Main items: Person, Folk, within, residents, on_a_round, number, person, is_free.
-- `plan.rs` (919): WHERE EVERYBODY IS AT A MOMENT (docs/design/crowd-simulation.md, "One town's day"; the reasons are in mod.rs): each half hour's visits to a town square, worked out whole, one after another, each ro... Main items: Rhythm, Visit, Here, Block, Town, people_at, block_of, BLOCK_S (+1 more).
+- `plan.rs` (924): WHERE EVERYBODY IS AT A MOMENT (docs/design/crowd-simulation.md, "One town's day"; the reasons are in mod.rs): each half hour's visits to a town square, worked out whole, one after another, each ro... Main items: Rhythm, Visit, Here, Block, Town, people_at, block_of, BLOCK_S (+1 more).
 - `written.rs` (153): ROUNDS WRITTEN OUT POINT BY POINT (2026-12-25, docs/design/crowd-simulation.md, "One town's day"): people where the walking map of the square does not reach, first on the town hall's planted roof. Main items: Elsewhere, Round, Leg, At, people_on.
 - tests: `tests.rs`, `written_tests.rs`
 

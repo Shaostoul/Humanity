@@ -4671,9 +4671,10 @@ mod storey_fields_tests {
             // 7eab6266b044637d and dae1ec2a6e661815). Then the second of them moved out of the middle of the brick
             // walk (2026-12-27; they were 760b331c039eabaf and d53be522f0c00a8d). Then its last fences came down, strips in
             // the ground on the plot's line and between garden and grass (no fences between homes, 2026-12-31; they were
-            // dcc8a520ffd2946a and eb1c1f110b4bdbc4).
-            "0afef8b06e6b4cd1",
-            "7ebe6de28b862c1d",
+            // dcc8a520ffd2946a and eb1c1f110b4bdbc4). Then its side door onto the greenhouse became a sliding one (the doors plan,
+            // 2026-12-31; they were 0afef8b06e6b4cd1 and 7ebe6de28b862c1d).
+            "df65c352e4b5ee48",
+            "2d51f7a18d5e88cc",
         ];
         let moved: Vec<String> = now
             .iter()
