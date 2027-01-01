@@ -952,6 +952,9 @@ pub struct AppConfig {
     /// How finely the ship's big petals are drawn (2026-12-26, engine/big_leaves.rs): a level's id.
     #[serde(default = "default_outside_detail")]
     pub outside_detail: String,
+    /// What the whole ship is painted in (2027-01-01, engine/ship_paint.rs): a file of data/ship/paint/, empty for the bare metal.
+    #[serde(default)]
+    pub ship_paint: String,
     /// The sea near the eye (2026-12-23, Settings > Graphics > Light and sky, renderer/clear_water.rs): a level id
     /// of data/water/clear_water.ron.
     #[serde(default = "default_clear_water")]
@@ -2055,6 +2058,7 @@ impl AppConfig {
             surface_relief: state.prefs.settings.surface_relief.clone(),
             leaf_light: state.prefs.settings.leaf_light.clone(),
             outside_detail: state.prefs.settings.outside_detail.clone(),
+            ship_paint: state.prefs.settings.ship_paint.clone(),
             clear_water: state.prefs.settings.clear_water.clone(),
             screens_light: state.prefs.settings.screens_light,
             hdr_display: state.prefs.settings.hdr_display,
@@ -2485,6 +2489,7 @@ impl AppConfig {
         state.prefs.settings.leaf_light = self.leaf_light.clone();
         let listed = crate::renderer::big_leaves::OUTSIDE_LEVELS.contains(&self.outside_detail.as_str());
         state.prefs.settings.outside_detail = kept_level("outside_detail", &self.outside_detail, listed, default_outside_detail);
+        state.prefs.settings.ship_paint = self.ship_paint.clone();
         state.prefs.settings.clear_water = self.clear_water.clone();
         let nits = crate::renderer::scene_target::hdr_display::limits();
         state.prefs.settings.screens_light = self.screens_light;

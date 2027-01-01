@@ -56,7 +56,8 @@ the form is enough for ten looks, and an eleventh needs no code. A file is 1 to 
   integers too; only what is left over is a fraction.
 - **In the code:** the file's form and its checks are `crates/humanity-ship/src/leaves_and_armor/paint.rs`, its numbers for the graphics card
   `src/engine/ship_paint.rs`, the painter `assets/shaders/ship_paint.wgsl`, which stands in front of the petals' shader and the hull's. Four
-  kinds are there as of 2027-01-01, those of the lagoon: wash, cells, light net, points. A rig's `{"ship_paint":"lagoon"}` puts it on.
+  kinds are there as of 2027-01-01, those of the lagoon: wash, cells, light net, points. Settings > Graphics > "The ship's paint" lists the bare
+  metal and every file of the folder; a rig's `{"ship_paint":"lagoon"}` puts one on, and `"auto"` gives it back to the Settings.
 - **On the drums and the armor** the paint covers the plates only. Under it lies the bare steel as it is, so each weld and joint is seen through
   the paint, and windows, pipes, lamps and warning stripes stay bare.
 - **It wears:** the 39 petals, the 39 petals of armor and the drums. Still rings, posts, the disc's back, hinges and lamps stay bare.

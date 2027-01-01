@@ -20,8 +20,12 @@ pub const MOST_COLORS: usize = 6;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ShipPaint {
-    /// What people call it, as it is shown.
-    pub name: String,
+    /// What people call it, and one line about it, as the Settings show them. A paint that comes with the game leaves both out: its words
+    /// are `graphics.ship_paint_choice.<file>` and `graphics.ship_paint_says.<file>` of data/i18n/en.json, in every language.
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub says: Option<String>,
     pub ground: Ground,
     pub layers: Vec<Layer>,
 }

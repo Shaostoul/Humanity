@@ -4,9 +4,8 @@
 //
 // A look is this file and nothing else: change a number, save it, and the ship in the game is painted anew. Copy the file under another
 // name for a look of your own. What every field does: crates/humanity-ship/src/leaves_and_armor/paint.rs. Lengths are in metres, colors as
-// on a screen ("#rrggbb"). The layers lie on each other in this order, the first at the bottom.
+// on a screen ("#rrggbb"). In a paint of your own write also name: "...", and says: "..." above `ground`, as the Settings show them. The layers lie on each other in this order, the first at the bottom.
 (
-    name: "Lagoon",
     ground: (color: "#0d5f86", rough: 0.55, clear: 1.0),
     layers: [
         // THE WATER, by its depth: sand, shallows, the open sea.

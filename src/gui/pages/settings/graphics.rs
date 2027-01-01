@@ -714,6 +714,37 @@ fn draw_outside_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, h
     graphics_hint(ui, theme, hint, "outside_detail");
 }
 
+/// What the whole ship is painted in (2027-01-01, docs/design/ship-looks.md): her bare metal, then every file of data/ship/paint/, read as
+/// they stand while this is on the screen, so one that somebody makes in Notepad is here at once.
+fn draw_ship_paint(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::gui::widgets::Hint;
+    use humanity_ship::leaves_and_armor::ShipPaint;
+    ui.label(RichText::new(t("graphics.ship_paint")).color(theme.text_secondary()).strong());
+    let data = humanity_core::storage::data_dir();
+    crate::gui::widgets::fitted_grid("ship_paints", 2, ui).show(ui, |ui| {
+        for id in std::iter::once(String::new()).chain(ShipPaint::all(&data)) {
+            let word = if id.is_empty() { "bare" } else { id.as_str() };
+            let (own_name, own_says, wrong) = match (!id.is_empty()).then(|| ShipPaint::named(&data, &id)) {
+                Some(Ok(p)) => (p.name, p.says, None),
+                Some(Err(e)) => (Some(id.clone()), None, Some(e)),
+                None => (None, None, None),
+            };
+            let name = own_name.unwrap_or_else(|| t_dyn(&format!("graphics.ship_paint_choice.{word}")).to_string());
+            let sel = state.prefs.settings.ship_paint == id;
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.ship_paint_choice_hint").clicked() && !sel {
+                state.prefs.settings.ship_paint = id.clone();
+                state.prefs.settings_dirty = true;
+            }
+            match wrong {
+                Some(e) => warn(ui, theme, e),
+                None => muted(ui, theme, own_says.unwrap_or_else(|| t_dyn(&format!("graphics.ship_paint_says.{word}")).to_string())),
+            }
+            ui.end_row();
+        }
+    });
+    graphics_hint(ui, theme, hint, "ship_paint");
+}
+
 /// Water surface (2026-12-23, renderer/clear_water.rs, docs/design/water-rendering.md section 2.7): whether the sea
 /// near the eye bends and mirrors what is there.
 fn draw_clear_water(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
@@ -1280,6 +1311,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         draw_surface_relief(ui, theme, state, hint);
         draw_leaf_light(ui, theme, state, hint);
         draw_outside_detail(ui, theme, state, hint);
+        draw_ship_paint(ui, theme, state, hint);
         draw_clear_water(ui, theme, state, hint);
         // Real waves (2026-12-23, engine/sea.rs): live; what is drawn and what holds a swimmer change together.
         if widgets::toggle(ui, theme, t("graphics.real_waves"), &mut state.prefs.settings.real_waves) {

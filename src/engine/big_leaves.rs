@@ -27,8 +27,8 @@ pub(crate) struct State {
     pub outside: Outside,
     /// How finely all of the outside is drawn, a level of `OUTSIDE_LEVELS`; None as Settings has it.
     pub detail: Option<u8>,
-    /// The paint the ship wears, a file of data/ship/paint/; empty for none.
-    pub wears: String,
+    /// The rigs' own paint for the ship (the `ship_paint` showcase), a file of data/ship/paint/, empty for none; None is the player's.
+    pub paint_pin: Option<String>,
     /// That file as read; None until it is asked for, and again when one was saved.
     paint: Option<(String, Option<ShipPaint>)>,
     /// What the pieces of the ship's outside were made for the last time.
@@ -89,11 +89,12 @@ impl State {
         (self.parts, self.made, self.paint) = (None, None, None);
     }
 
-    /// The paint of the name in `wears`, read once.
-    fn paint(&mut self, data_dir: &std::path::Path) -> Option<&ShipPaint> {
-        if self.paint.as_ref().is_none_or(|(name, _)| *name != self.wears) {
-            let read = (!self.wears.is_empty()).then(|| ShipPaint::named(data_dir, &self.wears).map_err(|e| log::error!("the ship's paint: {e}")).ok()).flatten();
-            self.paint = Some((self.wears.clone(), read));
+    /// The paint the ship wears, read once: the rig's, or else `chosen`, the player's; empty for the bare metal.
+    fn paint(&mut self, data_dir: &std::path::Path, chosen: &str) -> Option<&ShipPaint> {
+        let wears = self.paint_pin.as_deref().unwrap_or(chosen);
+        if self.paint.as_ref().is_none_or(|(name, _)| name != wears) {
+            let read = (!wears.is_empty()).then(|| ShipPaint::named(data_dir, wears).map_err(|e| log::error!("the ship's paint: {e}")).ok()).flatten();
+            self.paint = Some((wears.to_string(), read));
         }
         self.paint.as_ref().and_then(|(_, p)| p.as_ref())
     }
@@ -146,7 +147,7 @@ pub(crate) fn before_shadows(state: &mut EngineState, shut_in: bool) {
     let lit = crate::engine::frame_lock::sun_occlusion_factor(state);
     let layers = state.big_leaves.detail.unwrap_or_else(|| outside_level(&state.gui_state.prefs.settings.outside_detail));
     let clock_s = if state.gui_state.prefs.settings.reduce_motion { 0.0 } else { crate::engine::eye_plate::ring_seconds(state) };
-    let paint = state.big_leaves.paint(&state.data_dir).map(|p| crate::engine::ship_paint::told(p, layers, clock_s));
+    let paint = state.big_leaves.paint(&state.data_dir, &state.gui_state.prefs.settings.ship_paint).map(|p| crate::engine::ship_paint::told(p, layers, clock_s));
     // How many metres half a pixel is for each metre of distance.
     let half_pixel = 0.5 / crate::engine::zone_view::px_per_rad(state).max(1.0);
     if let Some(gpu) = state.gpu.as_mut() {

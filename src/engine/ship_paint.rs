@@ -100,6 +100,17 @@ pub(crate) fn from_afar(p: &Paint, along: f64, out_m: f64) -> [f32; 3] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A paint that comes with the game is named and told in the Settings by its file's name; one without words would show a key there.
+    #[test]
+    fn every_paint_that_ships_has_its_words() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        for id in std::iter::once("bare".to_string()).chain(humanity_ship::leaves_and_armor::ShipPaint::all(&data)) {
+            for key in [format!("graphics.ship_paint_choice.{id}"), format!("graphics.ship_paint_says.{id}")] {
+                assert!(humanity_core::i18n::t_in("en", &key).is_some(), "data/i18n/en.json has no `{key}`");
+            }
+        }
+    }
     use std::path::Path;
 
     #[test]
