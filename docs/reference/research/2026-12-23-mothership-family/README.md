@@ -6,7 +6,7 @@ The operator, 2026-12-23, with a still from somebody else's film (three thin hoo
 as a feeling only: "is this how the central static structure should look compared to the rings? I'm guessing the static disc we want
 kinda the size it is but, I'm trying to figure out how our designs could change for variation sake on other motherships."
 
-`node ships.js` sizes four ships and what stands on our disc; `nested.js`, `link.js`, `sail.js` (how large a sail that moves the ship would be), `flower.js`, `vanguard.js`, `lotus.js`, `facing.js` (which way the ship points), `outside-lamps.js`, `asteroid.js`, `spiral.js` (the roads and the even nest) and `traffic.js` (what a day's cargo is) size the rest. Each checks that its parts fit and prints every figure below.
+`node ships.js` sizes four ships and what stands on our disc; `nested.js`, `link.js`, `sail.js` (how large a sail that moves the ship would be), `flower.js`, `vanguard.js`, `lotus.js`, `facing.js` (which way the ship points), `outside-lamps.js`, `asteroid.js`, `spiral.js` (the roads and the even nest), `middle.js` (what fits into our open middle) and `traffic.js` (what a day's cargo is) size the rest. Each checks that its parts fit and prints every figure below.
 `node sheets.js <folder>` draws nine sheets, flat and to scale (it wants `family.png` and `grip.png` in the folder, both 2000 wide). `node view.js <ours|growing|port|factory|family|nested|nestedcut|back|pier|hub|harbour|leaving|disc|link|hoop|grip|sail>
 2000 out.png [moment]` makes the pictures, `node ground.js <nested|innermost|mars|moon> 1600 out.png` the views from a street, and `node clip.js <flower|wheels|leaf|loose|pane|hall|arrival> <folder>` seven short films (the flower that opens at sunrise, and the same pictures backward, as it shuts; the great wheels between the rings, from a balcony, `wheel-hall.js`; one leaf's glass folding into its containers, drawn by `leaf-foot.js`; the leaves let go in a surprise attack; a drone changes a torn pane, `pane-change.js`; the cargo hall under a town with everything moving at the speed of life, `cargo-halls.js`; the arrival at the ship, `arrive.js`). `bow-street.js` is the film of the bow shutting, seen from Main Street: its first lines say how to run it. `node leaf-foot.js 2560 24 out.png 2 0.4` draws the foot of a leaf as a still, `node road-sheets.js <folder>` the two sheets of the roads. Five independent checks found
 many faults, all mended here (the list is near the end). All of it is a proposal: the generator has one size of ring to an order today, and no still body but the disc.
@@ -186,6 +186,28 @@ Two of each, turning opposite ways across the ship's waist: 8 rings, 64,004 home
 - **Worse:** the next ring hides 99 degrees of the outer floor's sky, where it was 79. The tightest room between two rings is 495 m, where it was 785 and 495. The ring overhead weighs 200 million t, where it was 101, and holds 2.4 times the energy of motion. The ship weighs 2.6% more for the same homes.
 - **The same in both:** nearly half the homes cannot drop a craft out of their floor, lamps make the day, and 30 GW of heat has to cross joints between turning and still parts. Real sunlight as a ring-shaped beam reaches an inner ring only if it comes in from both ends, and the disc stands before one of them.
 - **It stays a sister ship.** Ours keeps its size and its open sky.
+
+## The open middle, and a colony ship inside ours
+
+Worked out 2026-12-31, not decided. The operator, 2026-12-29, about the spokes: "They're between the two rings going to the center. No ships could fly through that with the nested colony
+spaceships". `node middle.js` has the sums, and `node middle.js <folder>` draws them to scale.
+
+Our middle is open out to 2,256 m from the axis, and 5,420 m long. The ships of the even nest, each flying by itself, fit in like this:
+
+| Ship that comes in | Across | Long | Room all round |
+|---|---|---|---|
+| 48 blocks | 3.5 km | 4.1 km | 495 m |
+| 32 blocks | 2.4 km | 2.8 km | 1,075 m |
+| 16 blocks | 1.2 km | 1.4 km | 1,656 m |
+
+- **With the spine there is no way in for them.** Small craft have a lane 1.4 km wide beside its light, but another colony ship would meet the spine's end and the mast.
+- **The rings do not need the spine.** Its steel was there for one thing, the ship's turn once a day, and the still ring takes that at the rim with 2.7 times to spare (above, "The joint, part by part").
+  The still ring then has no towers either.
+- **The daylight needs another holder.** It is a strip along the spine today. Proposed: a tube of woven glass film as wide as the spine, lit from inside from the disc: about 510 t, where the spine's steel is 18 million.
+  It draws back into the disc ahead of a ship that comes in, so the homes ahead of that ship keep their day; beside it they live by lamps. *Judgement:* 100 g a square metre, and 1 part in 100 of the light stays in it as heat.
+- **Right through the ship** goes only without the disc, which closes the stern. It lets go and moves off first, since it can fly alone. At 5 m a second a 48-block ship is through in 32 minutes.
+- **What it costs: the still way along the ship.** Without a spine the three still rings are not joined. People and goods for the bow ring ride through the stern ring.
+- **Not worked out:** what holds the mast, its mirror and the two ends of the jump field; how steady a ship keeps itself beside a ring that passes at 147 m a second, 495 m away; who has the right of way.
 
 ## Spiral roads
 
