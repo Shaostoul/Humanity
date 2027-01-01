@@ -51,7 +51,7 @@ pub fn panel_motion(style: &str, open: f32, width: f32, height: f32) -> PanelMot
         // Slides along the wall into a wall pocket.
         "slide" => PanelMotion { offset: (t * width, 0.0, 0.0), hidden: done, ..PanelMotion::CLOSED },
         // Hinged swing, up to a quarter turn.
-        "swing" => PanelMotion { hinge: t * (PI * 0.5), ..PanelMotion::CLOSED },
+        "swing" | "gate" => PanelMotion { hinge: t * (PI * 0.5), ..PanelMotion::CLOSED },
         // Rolls up into the box over the opening: its foot rises, its head stays.
         "shutter" | "roll" => PanelMotion { offset: (0.0, t * height, 0.0), scale: (1.0, 1.0 - t, 1.0), hidden: done, ..PanelMotion::CLOSED },
         // Spins about the hinge a half turn (a revolving panel).

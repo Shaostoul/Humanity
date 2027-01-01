@@ -4637,7 +4637,7 @@
     "chat_empty": "अभी कोई मैसेज नहीं - नमस्ते कहें (Enter से चैट खुलती है)।",
     "chat_offline": "{{channel}} - ऑफ़लाइन",
     "chat_sign_in": "चैट में आने के लिए साइन इन करें (सेटिंग > अकाउंट > चाबी अनलॉक करें)।",
-    "clock": "दिन {{day}} {{time}} {{season}}",
+    "clock": "{{date}} {{time}} {{season}}",
     "compass": {
       "e": "पू",
       "n": "उ",
@@ -10883,7 +10883,7 @@
       "chat_empty": "1e2abe",
       "chat_offline": "bb285e",
       "chat_sign_in": "ceffd0",
-      "clock": "30387f",
+      "clock": "3e302c",
       "compass": {
         "e": "0bf040",
         "n": "0c011a",

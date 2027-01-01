@@ -4643,8 +4643,14 @@ of it at the floors). Since 2026-12-25 the roof, clear as shipped, can be a pale
 is a noon's warm white, shade is soft and lit, and the streets and squares are paved in slabs that differ in tone, with bands
 of a darker stone in the town square. Outside the rings (flying round the ship, the other sizes
 in the lineup) the Sun lights as before, and the construction editor's own sun still wins.
+Since 2026-12-25 **the ship holds the great disc at its stern at the Sun**, always: the hull, the mast and the rings
+ride in its shade, the disc's back is in full sun, and Earth goes round the ship once a day and lights it from
+outside: brightest at the ship's noon, not at all at its midnight (src/renderer/planet_light.rs). F11's card
+chooses between that, the bow at the Sun, the floor at the planet and a heading fixed among the stars
+(`attitude` in data/stations/home.ron). Aboard, the compass names the bow and the stern.
 - Data: data/ship/sunline.ron, crates/humanity-ship/src/sunline.rs
 - Native: src/engine/zone_view.rs (`RingSpace`, `ring_light`), src/engine/frame_sky_light.rs; the camera's `ring_light` rows (src/renderer/camera.rs) and `key_light_dir` and `ring_along` in assets/shaders/pbr/80-fragment-shared.wgsl
+- The ship's heading: crates/humanity-ship/src/station/orbit.rs (`AttitudeMode`, `PointsAt`, `attitude_round_earth`), `Compass` in station/mod.rs
 - Vantage: `far-side-up` (tests/visual/vantages.json)
 - Design: docs/design/ship-generator.md section 9, rung 3
 
@@ -7417,7 +7423,7 @@ Raycast from camera, find nearest interactable entity.
 - Native: `crates/humanity-systems/src/interaction.rs`
 
 ### Day/Night Cycle
-One game clock (2026-09-27, `docs/design/game-clock.md`, formerly decision-briefs.md Brief 6): an hour is 3,600 game seconds, a day is the Settings "Hours in a day" (default 24, 12 to 48), a year the "Days in a year" (default 365), and the "Time speed" (default 1 = real time, presets Realistic 1x, a day an hour 24x, Simplified 72x, Garden testing 720x, up to 1,000x) is the only speed-up: crops, tanks, batteries, the body's daily needs, the weather, the sun, the planet's spin and the seasons all follow it. The sun is up the middle half of any day (`GameTime::solar_hour`). Holds over the speed: the F11 freeze, sleep (7,200x, a night in 4 real seconds) and the probe rig. Offline time counts at the time speed.
+One game clock (2026-09-27, `docs/design/game-clock.md`, formerly decision-briefs.md Brief 6): an hour is 3,600 game seconds, a day is the Settings "Hours in a day" (default 24, 12 to 48), a year the "Days in a year" (default 365), and the "Time speed" (default 1 = real time, presets Realistic 1x, a day an hour 24x, Simplified 72x, Garden testing 720x, up to 1,000x) is the only speed-up: crops, tanks, batteries, the body's daily needs, the weather, the sun, the planet's spin and the seasons all follow it. The sun is up the middle half of any day (`GameTime::solar_hour`). Holds over the speed: the F11 freeze, sleep (7,200x, a night in 4 real seconds) and the probe rig. Offline time counts at the time speed. **One calendar per world (2026-12-24):** a world begins on a real date (today, or the one written beside the other choices when a home is made; `starts_on` in the save) and its sky, its seasons, its weather and its field crops all follow that one date; the clock line on the screen shows it ("December 24 15:52 Winter"), a field crop out of its season says the date it grows again, and an admin sets a server's shared world's date in Shared world clock. **Earth leans by its real 23.4 degrees (2026-12-24)**, and the ship's orbit with its equator: the noon Sun over Silverdale stands 19 degrees up at Christmas and 66 in June, days are short and long with it, the Moon and the planets stand at their real heights, and a solar panel built on the ground and the Sun's warmth outside go by it (`cosmos::earth_equator`, `solar::sun_over_ground`). Aboard the ship the day is twelve hours all year.
 - Native: `crates/humanity-systems/src/time.rs`, `src/gui/pages/settings_time.rs` (Settings > Gameplay > Time)
 
 ### Weather System
