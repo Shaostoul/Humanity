@@ -27,6 +27,11 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-31, the needle that points home on the Maps page (branch claude/home-needle)
+- While Earth is out of the picture in the Solar System or Galaxy view, a small needle at the map's edge points to it, with the distance and how long
+  light takes. A press goes there. App and website.
+- Docs: `docs/user/` on the Maps page, `docs/user/every-page.md`.
+
 ### 2026-12-31, weapons, armor and saved sets on Avatar (branch claude/avatar-gear)
 - Avatar's Equipment now also says what your clothes and armor keep off you, lists the weapons in your backpack (Hold takes one in your hand) and your
   ammunition, and keeps **saved sets**: put on what belongs together, type a name, Save; "Put on" changes into it with one press, out of the backpack.

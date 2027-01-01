@@ -485,6 +485,7 @@ function render(ts) {
   }
 
   updateView();
+  updateNeedle();
 
   // Continue animating for system/globe views (ambient motion; skipped under reduced motion)
   if (!REDUCED_MOTION &&
@@ -594,13 +595,16 @@ function renderGalaxy(ctx, alpha) {
 // ============================================================================
 // STELLAR NEIGHBORHOOD RENDERER
 // ============================================================================
+/** How many pixels a parsec is among the stars, at zoom z. */
+function stellarScale(z) { return 20 * Math.pow(1.5, z - ZOOM_STELLAR_MIN); }
+
 function renderStellar(ctx, alpha) {
   ctx.save();
   ctx.globalAlpha = alpha;
 
   const cx = W / 2 + state.panX;
   const cy = H / 2 + state.panY;
-  const scale = 20 * Math.pow(1.5, state.zoomLevel - ZOOM_STELLAR_MIN);
+  const scale = stellarScale(state.zoomLevel);
   const magCutoff = 6 + (state.zoomLevel - ZOOM_STELLAR_MIN) * 2;
 
   // Grid
@@ -1256,6 +1260,36 @@ function updateView() {
       : [place];
   const html = lines.map((l) => '<span>' + l + '</span>').join('');
   if (html !== shownFooter) { shownFooter = html; mapFooter.innerHTML = html; }
+}
+
+/** The needle home (shared/home-needle.js): to Earth in the solar system, to Sol among the stars. Close to a planet, over the whole
+ *  galaxy and on the ship's plan there is none. */
+function updateNeedle() {
+  const needle = document.getElementById('maps-needle'), z = state.zoomLevel;
+  const earth = PLANETS.find((p) => p.name === 'Earth');
+  let at = null, ly = null;
+  if (!shipOpen() && z >= ZOOM_SYSTEM_MIN && z < ZOOM_GLOBE_MIN && state.focusStar && earth._sx !== undefined) at = [earth._sx, earth._sy];
+  else if (!shipOpen() && z >= ZOOM_STELLAR_MIN && z < ZOOM_SYSTEM_MIN) {
+    at = [W / 2 + state.panX, H / 2 + state.panY];
+    ly = Math.hypot(state.panX, state.panY) / stellarScale(z) * HosHomeNeedle.LY_PER_PC;
+  }
+  const out = at && (at[0] < 0 || at[0] > W || at[1] < 0 || at[1] > H);
+  if (needle.hidden === !!out) needle.hidden = !out;
+  if (!out) return;
+  const say = HosHomeNeedle.words(nameOf(earth), ly, mapT), words = needle.querySelector('span');
+  if (words.textContent !== say) words.textContent = say;
+  // Under the switches, over the line at the foot, and beside the zoom.
+  const spot = HosHomeNeedle.place(W, H, at[0], at[1], { left: 12, right: 64, top: 60, bottom: 64 }, [needle.offsetWidth / 2, needle.offsetHeight / 2]);
+  needle.style.left = spot.left.toFixed(1) + 'px';
+  needle.style.top = spot.top.toFixed(1) + 'px';
+  needle.querySelector('svg').style.transform = 'rotate(' + spot.angle.toFixed(3) + 'rad)';
+}
+
+/** A press on it goes there: Earth fills the map, or Sol stands in the middle again. */
+function needleHome() {
+  if (state.zoomLevel >= ZOOM_SYSTEM_MIN) { focusBody({ id: 'earth' }); return; }
+  state.panX = 0; state.panY = 0;
+  requestRender();
 }
 
 /** Go to a view: the app's Planet, Solar System and Galaxy tabs (mod.rs view_tab), each a place on

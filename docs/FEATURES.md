@@ -4255,6 +4255,10 @@ refetches the directory. Enum dropdowns read the same
 against a throwaway `--headless` relay).
 - Native: `src/gui/pages/market_publish.rs`; identity: `src/net/identity.rs::pq_object_keypair`
 
+### Maps: the needle that points home (2026-12-31)
+While Earth is out of the Solar System's or the Galaxy's picture, a small needle at the edge points to it, with how far it is and how long light takes; a press goes there. In the app and on the website.
+- Native: `src/gui/pages/maps/home_needle.rs`; web: `web/shared/home-needle.js`; plan: `docs/design/home-needle.md`
+
 ### Maps Galaxy View on the Real Catalog (v0.1145)
 The Maps page's Galaxy view draws data/stars-map.bin: the full HYG catalog
 (109,400 stars) as true galactic-cartesian positions in light-years,

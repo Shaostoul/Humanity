@@ -12,7 +12,7 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets::label_placer::{self, LabelPlacer};
 use crate::gui::GuiState;
 
-use super::{allocate_canvas, bodies, catalog_text, spectral_color, MapFooter};
+use super::{allocate_canvas, bodies, catalog_text, home_needle, spectral_color, MapFooter};
 
 // ─────────────────────── Data layer (lazy-loaded caches) ────────────────────
 
@@ -156,6 +156,22 @@ fn nearby_stars() -> &'static [NearbyStar] {
 
 pub(super) fn draw_galactic_view(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let (rect, response, center, zoom) = allocate_canvas(ui, state);
+    // The needle home, while Sol is out of the picture (home_needle.rs): laid out first so that no name stands under it.
+    let ly_a_point = 50.0 / ((rect.width().min(rect.height()) as f64 / 2.0 - 30.0) * zoom as f64);
+    let off = center - rect.center();
+    let needle = (!rect.contains(center)).then(|| {
+        let room = rect.shrink(10.0).with_max_y(rect.bottom() - 48.0); // the footer's line
+        let far_m = off.length() as f64 * ly_a_point * home_needle::M_PER_LY;
+        home_needle::Needle::lay_out(ui.painter(), theme, room, off.normalized(), Some(far_m), &[])
+    });
+    draw_stars(ui, theme, (rect, response, center, zoom), needle.as_ref().map(|n| n.block));
+    if needle.is_some_and(|n| n.show(ui, theme)) {
+        state.tools.maps.pan = Vec2::ZERO;
+    }
+}
+
+/// The stars, the rings round Sol and the names, none of them in `keep_off`.
+fn draw_stars(ui: &mut egui::Ui, theme: &Theme, (rect, response, center, zoom): (Rect, egui::Response, Pos2, f32), keep_off: Option<Rect>) {
     let paint = ui.painter_at(rect);
     paint.rect_filled(rect, CornerRadius::ZERO, Color32::from_rgb(5, 5, 12));  // theme-exempt: deep-space backdrop
 
@@ -171,6 +187,7 @@ pub(super) fn draw_galactic_view(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     // footer reserved, then stars brightest-first, then the ring labels, so
     // no two names print over each other.
     let mut labels = LabelPlacer::new(rect.shrink(2.0), label_placer::LABEL_GAP);
+    keep_off.into_iter().for_each(|r| labels.reserve(r));
 
     // Distance rings on a 1-2-5 ladder: whichever rings land visibly inside
     // the current view, up to the whole catalog span. Their labels are

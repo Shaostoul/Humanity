@@ -24038,6 +24038,15 @@ window.HOS_I18N_EN = {
     "loading_orbits": "Loading the real orbits...",
     "million_km": "{{n}} million km",
     "moon_of": "Moon of {{name}}",
+    "needle": {
+      "hint": "Points home to Earth, which is out of the picture. Press it to go there. Nothing, and no message, can be there sooner than light.",
+      "light_ages": "light takes {{n}} years",
+      "light_days": "light takes {{n}} days",
+      "light_hours": "light takes {{n}} hours",
+      "light_minutes": "light takes {{n}} min",
+      "light_seconds": "light takes {{n}} s",
+      "light_years": "{{n}} light years"
+    },
     "night": {
       "coordinates": "RA {{ra}}h  ·  Dec {{dec}}°",
       "footer": "Equirectangular celestial sphere · {{stars}} bright stars · {{constellations}} constellations",

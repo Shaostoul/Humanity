@@ -31,6 +31,7 @@ use crate::gui::GuiState;
 
 use super::bodies;
 use super::camera::{MapProjector, MapScene, FOV_Y_RAD};
+use super::home_needle;
 use super::labels::{self, LabelOffer};
 use super::orbits;
 use super::overlays::{self, Band};
@@ -409,6 +410,20 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
         }
     }
 
+    // ── The needle home, while Earth is out of the picture (`home_needle.rs`); not near the ship, which turns. ──
+    let needle = if you_layer::near_the_ship(&state.tools.maps) { None } else { find_body("earth") }.and_then(|earth| {
+        let (at, radius) = (scene.body_m("earth")?, scene.radius_m(earth));
+        let way = home_needle::way_to(&proj, at, radius)?;
+        // Under the switches and the credit at the top, and clear of the readouts and the Find panel.
+        let room = Rect::from_min_max(rect.min + Vec2::new(10.0, 104.0), rect.max - Vec2::splat(10.0));
+        let taken: Vec<Rect> = hud.rects().into_iter().chain(floating_card::drawn_rect(ui.ctx(), super::search::CARD)).collect();
+        let far_m = (!state.tools.maps.diagram).then(|| ((at - proj.pose.look_at).length() - radius).max(0.0));
+        Some(home_needle::Needle::lay_out(&paint, theme, room, way, far_m, &taken))
+    });
+    if let Some(n) = &needle {
+        placer.reserve(n.block);
+    }
+
     // ── 6. The names, through the placer, most important first. ──
     let mut label_rects: Vec<(String, Rect)> = Vec::new();
     if overlays::showing(state, "names", band) {
@@ -496,6 +511,9 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
 
     // ── The readouts, the Diagram banner, the credit, the switches. ──
     hud.paint(&paint);
+    if needle.is_some_and(|n| n.show(ui, theme)) {
+        state.tools.maps.focus_request = Some("earth".into());
+    }
     if state.tools.maps.diagram {
         labels::paint_with_halo(&paint, theme, rect.center_top() + Vec2::new(-150.0, 70.0), t("maps.diagram.banner").to_string(), 13.0, theme.warning());
     }

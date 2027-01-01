@@ -82,6 +82,11 @@ button.maps-body, button.maps-body-fold { cursor: pointer; }
 #maps-credit { flex-basis: 100%; margin: 0; text-align: right; font-size: var(--text-xs); color: var(--text-muted); }
 @media (pointer: coarse) { .maps-layer { min-height: var(--touch-target); min-width: var(--touch-target); } }
 
+/* The needle home, at the edge while Earth is out of the picture (home-needle.js; the app's home_needle.rs). */
+#maps-needle { position: absolute; transform: translate(-50%, -50%); z-index: calc(var(--z-page) + 10); white-space: nowrap; }
+#maps-needle:not([hidden]) { display: flex; align-items: center; gap: var(--space-sm); }
+#maps-needle svg { width: 18px; height: 12px; fill: var(--info); }
+
 #map-controls { position: absolute; bottom: var(--space-sm); right: var(--space-sm); display: flex; flex-direction: column; gap: var(--space-xs); z-index: calc(var(--z-page) + 10); }
 
 /* What the view shows and whose data it is, over the map on a backing (mod.rs MapFooter). */
@@ -153,6 +158,7 @@ button.maps-body, button.maps-body-fold { cursor: pointer; }
 <script src="/shared/eli5.js"></script>
 <script src="/shared/label-placer.js"></script>
 <script src="/shared/sol-orbits.js"></script>
+<script src="/shared/home-needle.js"></script>
 <script src="/shared/level-picker.js"></script>
 <script src="/shared/ship-plan.js"></script>
 <script src="/shared/ship-find.js"></script>
@@ -188,6 +194,7 @@ button.maps-body, button.maps-body-fold { cursor: pointer; }
       <canvas id="map-canvas"></canvas>
       <div id="hover-tooltip"></div>
       <p id="map-footer"></p>
+      <button type="button" id="maps-needle" class="hos-button secondary" hidden data-on-click="needleHome()" data-i18n-tip="maps.needle.hint" data-tip-desc="Points home to Earth, which is out of the picture. Press it to go there. Nothing, and no message, can be there sooner than light."><svg viewBox="0 0 18 12" aria-hidden="true"><path d="M18 6L0 0v12z"/></svg><span></span></button>
       <div id="maps-layers">
       <button type="button" class="maps-layer" aria-pressed="true" data-map-layer="orbits" data-on-click="switchLayer('orbits')" data-i18n-tip="maps.layer.orbits_hint" data-tip-desc="Each body's path round what it orbits, bright where the body is and fading behind it, so you can see which way everything moves." data-i18n="maps.layer.orbits">Orbits</button>
       <button type="button" class="maps-layer" aria-pressed="true" data-map-layer="names" data-on-click="switchLayer('names')" data-i18n-tip="maps.layer.names_hint" data-tip-desc="Names beside the bodies, placed so no two overlap: the Sun, then the planets by size, then the dwarf planets." data-i18n="maps.layer.names">Names</button>

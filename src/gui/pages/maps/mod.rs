@@ -47,6 +47,7 @@ mod controls;
 mod diagram;
 pub mod directions;
 mod galaxy_view;
+mod home_needle;
 mod labels;
 pub mod lineup_view;
 mod follow_row;
