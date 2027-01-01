@@ -1198,3 +1198,9 @@ what we will say about it.
   which side of a ship is red and which is green, how wide each light shines and how bright it must be. Red left, green
   right, white behind, at sea (33 CFR 83.21, 83.22, 84.14) and on airplanes (14 CFR 25.1385, 25.1401) alike. Not found:
   a maker's page saying what cargo spacecraft show. Not legal advice.
+- [`2027-01-01-mhr-body-licence.md`](2027-01-01-mhr-body-licence.md),
+  may the game's people have a body whose shape was made from MHR, Meta's body model? Yes, with conditions: the shapes
+  themselves are under Apache 2.0 (the licence lies in the archive), so the licence text, a word on what we changed and
+  Meta's copyright line travel with the body, and nothing says that Meta takes part. Made from scans of real people;
+  what Meta says about consent for the bodies was not found. Blender's human base meshes are CC0, its rig is not. Has
+  the exact words for the credits. Not legal advice.
