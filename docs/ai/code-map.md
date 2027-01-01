@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2984 Rust files (1,272,523 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,357 lines) under `web/`.
+2985 Rust files (1,272,548 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,357 lines) under `web/`.
 
 ## Folders
 
@@ -89,7 +89,7 @@
 - `src/gui/pages/home_map/` (5 files): WHERE YOU LIVE, the map (2026-12-23; docs/design/ship-homes-and-logistics.md section 10): the ring's homes on the Home page, where a pers...
 - `src/gui/pages/how_to/` (6 files): The How-to page (docs/design/how-to.md, increment 1, 2026-10-23): step-by-step procedures for real life and for this app, from data/how_t...
 - `src/gui/pages/library/` (7 files): Library: the in-app home for everything you READ.
-- `src/gui/pages/maps/` (42 files): The Maps page: one page, four views (Planet, Solar System, Galaxy, Night Sky), drawn by `draw` from `GuiState.tools.maps` (`gui/state_typ...
+- `src/gui/pages/maps/` (43 files): The Maps page: one page, four views (Planet, Solar System, Galaxy, Night Sky), drawn by `draw` from `GuiState.tools.maps` (`gui/state_typ...
 - `src/gui/pages/maps/planet_view/` (3 files): The Maps page's Planet view: a named place on the real Earth, its OpenStreetMap roads, buildings and water drawn GPS-map style from the i...
 - `src/gui/pages/menu/` (22 files): THE MENU PAGE (docs/design/navigation-redesign.md section 4, rung 2, 2026-11-30): every page of the app in one list, from the operator's...
 - `src/gui/pages/music/` (21 files): THE MUSIC PAGE (docs/design/music-page.md; the operator, 2026-11-13: "a dedicated music page to try infinite seeds and variations and gen...
@@ -1512,7 +1512,7 @@
 - `devlog.rs` (229): The Devlog (built on the desktop 2026-12-17; docs/design/navigation.md section 8, "Devlog, on the desktop"): every release of HumanityOS, newest first, one update card each, a page at a time from t... Main items: DevlogState, FollowLink, FollowFile, new_visit, follow_links, card_sizes, ask, pump_list (+2 more).
 - `diagnostics.rs` (194): Diagnostics dev-HUD overlays (v0.482). Main items: draw, ID.
 - `donate.rs` (728): The Donate page: the hero, then the ways to give (data/donate/routes.json: the maintainer on Patreon, not tax-deductible), then more direct links with the server's funding goal, the server's Money... Main items: draw.
-- `escape_menu.rs` (932): The top menu: TWO ROWS since navigation rung 2 (2026-11-03; docs/design/navigation.md, sections 3, 4.1, 7 and 14). Main items: draw_nav_bar, menu_bar, help_button_shown, end_preview, corner_y, rows_height, primary_height, secondary_height (+23 more).
+- `escape_menu.rs` (933): The top menu: TWO ROWS since navigation rung 2 (2026-11-03; docs/design/navigation.md, sections 3, 4.1, 7 and 14). Main items: draw_nav_bar, menu_bar, help_button_shown, end_preview, corner_y, rows_height, primary_height, secondary_height (+23 more).
 - `files.rs` (1240): The Files page (called the Media page until 2026-10-19; increment 2 of docs/design/files-showcase.md, 2026-10-11): the pictures, videos, 3D models, sounds and files people on this server chose to s... Main items: Job, FilesAdmin, Place, FilesState, sync_sound, server_here, base_of, host_here (+41 more).
 - `fleet_ledger.rs` (847): THE FLEET LEDGER in the game (2026-10-04): Avatar > The fleet, and Server Settings > Rules of the game > Fleet supply. Main items: FleetStore, FleetKindLine, FleetLine, FleetBalance, FleetLedger, FleetGive, FleetTotals, FleetView (+27 more).
 - `game_admin.rs` (135): Server settings, Homes: an admin gives a home on the ship back. Main items: draw_plot_release, format_ban_date.
@@ -1799,11 +1799,12 @@
 - `diagram.rs` (115): The Maps page's DIAGRAM mode (Maps increment 2, decision 5 of docs/design/maps-zoom-to-anything.md, accepted 2026-10-20): the simplified mode of the dual-mode rule, the textbook orrery. Main items: radial_au, helio_au, display_radius_m, near_offset.
 - `directions.rs` (169): DIRECTIONS ABOARD (Maps increment 4; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"): the way to a find over the ship's ways (`humanity_ship::route`) and the words a p... Main items: distance_words, walk_words, leg_words, directions, way_from, refresh_ways, ARRIVED.
 - `follow_row.rs` (50): The Solar System map's top row: Back to me or Stop following, and Open where I left it (Maps increment 1; out of `controls.rs` 2026-12-25).
-- `galaxy_view.rs` (420): The Maps page's Galaxy view: the real HYG catalog (`data/stars-map.bin`) drawn top-down around Sol at light-year scale, with the list of named stars as the fallback when the catalog file is missing.
-- `home_needle.rs` (119): THE NEEDLE THAT POINTS HOME (docs/design/home-needle.md, rung 1, 2026-12-31): whenever Earth is out of the Solar System's or the Galaxy's picture, a small needle in Earth's own color at the edge po...
+- `galaxy_view.rs` (371): The Maps page's Galaxy view: the real HYG catalog (`data/stars-map.bin`) drawn top-down around Sol at light-year scale, with the list of named stars as the fallback when the catalog file is missing.
+- `home_needle.rs` (144): THE NEEDLE THAT POINTS HOME (docs/design/home-needle.md, rung 1, 2026-12-31): whenever Earth is out of the Solar System's or the Galaxy's picture, a small needle in clear blue at the edge points to...
 - `labels.rs` (155): Names on the Solar System view (Maps increment 2, docs/design/maps-zoom-to-anything.md 5.5): every body's name goes through the map label placer (`widgets/label_placer.rs`, already used by the Gala... Main items: LabelOffer, priority, offered, place_and_paint, paint_with_halo.
 - `lineup_view.rs` (880): The Maps page's COMPARE SHIPS view: every order in data/ship/orders/ side by side, cut in half along its spin axis and painted flat in its parts' zone colours (docs/design/ship-generator.md, sectio... Main items: LineupState, tab, draw_lineup_view.
-- `mod.rs` (347): The Maps page: one page, four views (Planet, Solar System, Galaxy, Night Sky), drawn by `draw` from `GuiState.tools.maps` (`gui/state_types/maps.rs`). Main items: MapView, draw.
+- `mod.rs` (348): The Maps page: one page, four views (Planet, Solar System, Galaxy, Night Sky), drawn by `draw` from `GuiState.tools.maps` (`gui/state_types/maps.rs`). Main items: MapView, draw.
+- `named_stars.rs` (60): Every star with a name, from `data/stars-named.json` (`scripts/build-stars-named.js` takes them from the catalog; the website's Galaxy view draws the same file).
 - `night_figures.rs` (161): What the Maps page's Night Sky draws from the star catalog, and where it stands on the map: the stars bright enough to see, and the constellations' lines (2026-12-25).
 - `night_sky.rs` (248): The Maps page's Night Sky view: the celestial sphere from Earth on an RA/Dec grid, the stars you can see with your own eyes and the constellation figures (their myths, seasons and key stars on hover).
 - `numbers.rs` (43): How the Maps page writes its numbers and names: distances in km, thousands with commas, a body's name with its first letter capitalised.
@@ -1818,7 +1819,7 @@
 - `ship_view.rs` (402): The Maps page's SHIP VIEW (Maps increment 3, "into the ship, deck by deck", docs/design/maps-zoom-to-anything.md 5.7). Main items: picker_shown, shown_level, plan_shown, pick_level, set_plan, back_to_me, rooms_on_level, tiles_wanted (+3 more).
 - `sky_events.rs` (465): Sky events for the Maps page: the conjunctions and solar eclipses in the sky from Earth right now, the forward scan for the next ones (cached in `GuiState.tools.maps`, never run every frame), and t... Main items: UpcomingSkyEvent.
 - `stations.rs` (110): The body list's Stations rows (Maps increment 1): every station in `data/stations/*.ron`, by its own name, with its altitude computed from its orbit the way the engine places it. Main items: StationRow, parent_constants, station_row, station_rows, row_detail.
-- `system_view.rs` (806): The Maps page's Solar System view: the Sun's family in 3D through the map's camera (`camera.rs`: an anchor, an f64 offset, 10 m to 1e14 m), over the WORLD layer the engine renders for it (`you_laye...
+- `system_view.rs` (790): The Maps page's Solar System view: the Sun's family in 3D through the map's camera (`camera.rs`: an anchor, an f64 offset, 10 m to 1e14 m), over the WORLD layer the engine renders for it (`you_laye...
 - `tile_grid.rs` (126): The plan tiles' GRID (Maps increment 3, docs/design/maps-zoom-to-anything.md 5.7): a tile is a square of a level's floor in SHIP metres, keyed by (level ordinal, zoom, x, y); zoom 0 is 512 m on a s... Main items: TileKey, zoom_for, keys_covering, rects_touch, TILE_PX, TILE_BASE_M, MAX_ZOOM.
 - `time_bar.rs` (245): The Maps page's clock: the date shown, Now, the day and month skips, play and pause, the speed presets, and the days-from-today scrubber. Main items: set_clock_for_snapshot, current_real_time_seconds_since_j2000.
 - `voyage.rs` (175): THE FLEET'S WAY on the Galaxy view (docs/design/home-needle.md, rung 2, 2026-12-31): the line from Sol to the next star, the stops between the jumps, and where the fleet is on it.
