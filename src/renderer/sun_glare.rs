@@ -34,6 +34,10 @@ use humanity_core::frame_costs;
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3};
 
+/// How far past the picture's corner a Sun still throws light into the lens, radians (15 degrees): a hood stands round the lens, as a brow
+/// stands over an eye. Without one a Sun well out of the picture laid a grey haze over a night sky (2027-01-01).
+const HOOD: f32 = 0.262;
+
 /// The 1x1 target the visible share is written into.
 pub(super) const SUN_VIS_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::R16Float;
 
@@ -304,9 +308,11 @@ pub fn glare_for_view(
     let e = super::sun_disc::irradiance_at(sun.dist_m);
     // The angle from the view axis to the nearest screen corner.
     let half_diag = ((cx * cx + cy * cy).sqrt() / f).atan();
-    // All of it for a Sun in the picture, less and less from further round, and nothing from beside the
-    // lens or behind it: the opening it comes in by is seen edge on there.
-    let let_in = (-s.z / half_diag.cos().max(1.0e-3)).clamp(0.0, 1.0);
+    // All of it for a Sun in the picture, less and less until the lens's hood stands before it, and nothing from beside the
+    // lens or behind it however wide the picture: the opening it comes in by is seen edge on there.
+    let off_axis = (-s.z).clamp(-1.0, 1.0).acos();
+    let behind_hood = ((off_axis - half_diag) / HOOD).clamp(0.0, 1.0);
+    let let_in = (-s.z / half_diag.cos().max(1.0e-3)).clamp(0.0, 1.0) * (1.0 - behind_hood * behind_hood * (3.0 - 2.0 * behind_hood));
     let mut amp = [0.0f32; 3];
     for c in 0..3 {
         amp[c] = (e[c] as f64 * sun.air[c] as f64 * sun.cloud as f64 * super::sun_disc::glare_coeff(c, aperture_m)) as f32 * exposure * let_in;
@@ -319,7 +325,6 @@ pub fn glare_for_view(
     // of a display level after the tone curve.
     let reach = (amp_max / 1.0e-4).cbrt().min(std::f32::consts::PI);
     // A Sun further off than the corner plus the reach throws no glare on the screen.
-    let off_axis = (-s.z).clamp(-1.0, 1.0).acos();
     if off_axis > half_diag + reach {
         return None;
     }
@@ -479,7 +484,9 @@ mod tests {
             let a = deg.to_radians();
             glare_for_view(&frame(Vec3::new(a.sin(), 0.0, -a.cos())), view, fov, 2560, 1440, 0.03, 1.0e6).map_or(0.0, |(p, _)| p.amp[1])
         };
-        assert!((amp(48.0) / p.amp[1] / 1.0e6 - 1.0).abs() < 1.0e-3 && amp(60.0) < amp(48.0) && amp(80.0) < 0.5 * amp(48.0), "{} {} {}", amp(48.0), amp(60.0), amp(80.0));
+        assert!((amp(48.0) / p.amp[1] / 1.0e6 - 1.0).abs() < 1.0e-3 && amp(56.0) < 0.9 * amp(48.0) && amp(60.0) < 0.5 * amp(48.0), "{} {} {}", amp(48.0), amp(56.0), amp(60.0));
+        // A Sun the lens's hood stands before lays no haze over a night sky, however far the eye is open (2027-01-01).
+        assert!(amp(63.0) > 0.0 && amp(66.0) == 0.0 && amp(80.0) == 0.0, "{} {} {}", amp(63.0), amp(66.0), amp(80.0));
         // Up and to the right: x right, y up in view space, y down in pixels.
         let (_, d) = glare_for_view(&frame(Vec3::new(0.2, 0.1, -1.0).normalize()), view, fov, 2560, 1440, 0.03, 1.0).unwrap();
         assert!(d.centre_px[0] > 1280.0 && d.centre_px[1] < 720.0, "{d:?}");

@@ -13564,6 +13564,14 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
 
+## BUG-NEW-25: a Sun far out of the picture laid a grey haze over the night sky (FIXED 2027-01-01, found 2027-01-01)
+
+**Seen:** in a film still from behind the ship, 42 km off in the dark, the lower half of the sky was a grey-brown haze, the stars in it were weak and the petals had a purple
+tinge. **Cause:** the Sun's glare in the lens. The Sun stood far below the picture, and its light came in by the angle alone, still more than a third of it from 70 degrees off;
+at the exposure of a night sky that is a haze. The same still with the glare off (showcase `sun_glare` "0") was clean. **Fix:** the lens has a hood: past the picture's
+corner the glare fades, and from 15 degrees past it there is none (`glare_for_view`, src/renderer/sun_glare.rs). A Sun in the picture or just out of it does as before.
+Test: `the_glare_is_placed_where_the_sun_is`. Not seen in the game yet.
+
 ## BUG-NEW-24: by night aboard, smoke on a street was black under its lamps (FIXED 2027-01-01, found 2027-01-01)
 
 **Seen:** the smoke round a ghost was nearly black at night on both rings, and only its stars showed. **Cause, by reading:** smoke, steam and dust are told the light of
