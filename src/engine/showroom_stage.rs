@@ -168,13 +168,16 @@ mod tests {
         };
         on_camera(state, "in your own home");
 
-        let hash = state.gui_state.build.ship_structure.as_ref().expect("the world ship").ship_hash();
+        // Put away before the welcome, which would draw the ship again and needs a graphics card for it.
+        let ship = state.gui_state.build.ship_structure.as_ref().expect("the world ship");
+        let (hash, away) = (ship.ship_hash(), ship.put_home_away().expect("the home can be put away"));
+        state.gui_state.build.ship_structure = Some(away);
         (state.game_joined, state.gui_state.world_people.copresence_solo) = (true, false);
         let welcome = serde_json::json!({ "type": "game_welcome", "player_id": 1, "ship": { "hash": hash }, "home_plot": null });
         state.gui_state.note_world_frame(true);
         (state.gui_state.shell.pending_notices, state.gui_state.chat.held_world_notices) = Default::default();
         assert!(crate::engine::home_plot::apply_welcome_home(state, &welcome), "the welcome is taken");
-        assert!(state.gui_state.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away()), "and puts the home away");
+        assert!(state.gui_state.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away()), "and the home stays away");
         // What it says waits for the world: the server's card says it here, and a notice would lie over the columns (BUG-892).
         let gui = &state.gui_state;
         assert!(gui.shell.pending_notices.is_empty() && !gui.chat.held_world_notices.is_empty(), "{:?} said, {:?} held", gui.shell.pending_notices, gui.chat.held_world_notices);

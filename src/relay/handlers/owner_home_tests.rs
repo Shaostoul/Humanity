@@ -22,6 +22,7 @@ fn relay(tag: &str) -> (Arc<RelayState>, Arc<ManualClock>) {
     assert!(state.perception_clock.set(clock.clone()).is_ok(), "a new relay has no test clock yet");
     assert!(state.db.claim_owner(OWNER, 0).expect("a new server takes its owner"));
     state.db.set_role(AN_ADMIN, "admin").unwrap();
+    state.db.set_state(Rules::KEY, "{}").unwrap(); // the rules as they ship: a test's database opens homes
     assert!(!Rules::load(&state.db).open, "homes ship closed");
     (state, clock)
 }
@@ -38,11 +39,13 @@ async fn the_owner_takes_a_home_while_homes_stay_closed_for_everybody_else() {
     let (state, clock) = relay("take");
     let (ship, homes) = {
         let w = state.game_world.read().await;
-        (w.ship_plots.ship_id.clone(), w.plot_ids_of_kind("homestead").into_iter().map(str::to_string).collect::<Vec<_>>())
+        let (all, back) = (w.plot_ids_of_kind("homestead"), kept_back(&w, &Rules::load(&state.db)));
+        assert!(back.contains_key(all[0]), "home 1 is kept aside as it ships");
+        (w.ship_plots.ship_id.clone(), all.into_iter().filter(|id| !back.contains_key(*id)).map(str::to_string).collect::<Vec<_>>())
     };
-    // The first is kept aside as it ships; the second is held for somebody, the third lived in.
-    state.db.claim_plot(&ship, &plot_owner_id("bb01"), &[&homes[2]], &[&homes[2]]).unwrap();
-    keep(&state.db, vec![HeldFor { home: homes[1].clone(), person: SOMEBODY.into() }]).unwrap();
+    // Of those not kept aside the first is held for somebody, and the second lived in.
+    state.db.claim_plot(&ship, &plot_owner_id("bb01"), &[&homes[1]], &[&homes[1]]).unwrap();
+    keep(&state.db, vec![HeldFor { home: homes[0].clone(), person: SOMEBODY.into() }]).unwrap();
 
     for key in [SOMEBODY, AN_ADMIN] {
         let before = ask(&state, &clock, key, HOME_REQUEST).await;
@@ -52,7 +55,7 @@ async fn the_owner_takes_a_home_while_homes_stay_closed_for_everybody_else() {
     }
     let before = ask(&state, &clock, OWNER, HOME_REQUEST).await;
     let told = before.own_home.expect("the owner is told which home it would be");
-    assert_eq!((before.owner, before.plot, before.open, told.id.as_str()), (true, None, Some(false), homes[3].as_str()));
+    assert_eq!((before.owner, before.plot, before.open, told.id.as_str()), (true, None, Some(false), homes[2].as_str()));
     // Closed for the owner too but for the button.
     assert_eq!(ask(&state, &clock, OWNER, CHOOSE_HOME).await.refused, Some(HomeRefusal::NotOpen));
 
