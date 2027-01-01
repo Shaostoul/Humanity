@@ -210,14 +210,18 @@ mod tests {
     fn things_are_made_of_what_the_halls_have_and_face_outward() {
         let (halls, things) = shipped();
         things.check(&halls).unwrap();
+        // What a machine of the cargo hall lifts hangs under its own height; as low as it ever comes, that is over the floor too.
+        let cargo = crate::ways::cargo::Cargo::load(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), &halls, &things).expect("cargo.ron");
+        let over = |id: &str| cargo.stores.iter().filter(|s| [&s.machine.carriage, &s.machine.forks].into_iter().any(|m| m == id)).map(|s| s.lowest_m()).fold(f32::MAX, f32::min);
         for t in &things.things {
+            let up = Some(over(&t.id)).filter(|m| *m < f32::MAX).unwrap_or(0.0);
             for (v, ix) in t.shapes(&halls).values() {
                 assert!(ix.len() < 9000, "'{}' has {} triangles", t.id, ix.len() / 3);
                 for k in ix.chunks(3) {
                     let [a, b, c] = [k[0], k[1], k[2]].map(|i| Vec3::from(v[i as usize].position));
                     let n = Vec3::from(v[k[0] as usize].normal) + Vec3::from(v[k[1] as usize].normal) + Vec3::from(v[k[2] as usize].normal);
                     assert!((b - a).cross(c - a).dot(n) > 0.0, "a face of '{}' looks into it at {a:?}", t.id);
-                    assert!(a.y >= 0.0, "'{}' goes into the floor at {a:?}", t.id);
+                    assert!(a.y + up >= 0.0, "'{}' goes into the floor at {a:?}", t.id);
                 }
             }
         }

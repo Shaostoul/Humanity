@@ -32,7 +32,7 @@ fn shipped() -> Shipped {
 }
 
 fn list(s: &Shipped) -> Vec<Find> {
-    finds(&FindInputs { ship: &s.ship, rooms: &s.rooms, things: &s.things, hangars: &s.hangars })
+    finds(&FindInputs { ship: &s.ship, rooms: &s.rooms, things: &s.things, hangars: &s.hangars, cargo_hall: s.ship.lowest.as_ref().and_then(|l| crate::ways::cargo::entrance(&data(), l)) })
 }
 
 fn find<'a>(l: &'a [Find], id: &str) -> &'a Find {
@@ -233,7 +233,7 @@ fn your_own_things_are_found_where_they_stand() {
     let theirs: Vec<&str> = l.iter().filter(|f| f.kind == FindKind::Lift && f.id.starts_with("lift:pod-") && !f.id.starts_with("lift:pod-r0-32-0/")).map(|f| f.id.as_str()).collect();
     assert!(theirs.is_empty(), "a neighbour's lift is theirs: {theirs:?}");
     let away = s.ship.put_home_away().expect("your home put away");
-    let guest = finds(&FindInputs { ship: &away, rooms: &[], things: &s.things, hangars: &[] });
+    let guest = finds(&FindInputs { ship: &away, rooms: &[], things: &s.things, hangars: &[], cargo_hall: None });
     let theirs: Vec<&str> = guest.iter().filter(|f| matches!(f.kind, FindKind::Thing | FindKind::Store) && !f.goal.as_ref().is_some_and(|g| g.0.starts_with("zone:"))).map(|f| f.name.as_str()).collect();
     assert!(theirs.is_empty(), "a guest's own things are not aboard: {theirs:?}");
     assert!(guest.iter().any(|f| f.kind == FindKind::Thing), "the ship's still are");

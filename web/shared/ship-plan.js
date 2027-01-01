@@ -114,6 +114,24 @@
     const sz = (z) => view.h / 2 + (z - view.cz) * view.scale;
     ctx.fillStyle = colours.space;
     ctx.fillRect(0, 0, view.w, view.h);
+    // The lowest floor's halls, yards and roads, and its fire walls between their doors (the app's lowest_floor.rs).
+    const low = plan.lowest && plan.lowest.level === ordinal ? plan.lowest : null;
+    if (low) {
+      for (const [what, x0, z0, x1, z1] of low.grounds) {
+        ctx.globalAlpha = what === 'yard' ? 0.5 : what === 'road' ? 0.25 : 1;
+        ctx.fillStyle = what === 'road' ? colours.edge : colours.fill;
+        ctx.fillRect(sx(x0), sz(z0), (x1 - x0) * view.scale, (z1 - z0) * view.scale);
+      }
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = colours.edge;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      if (view.scale > 1.6) for (const [x, z0, z1] of low.walls) {
+        ctx.moveTo(sx(x), sz(z0));
+        ctx.lineTo(sx(x), sz(z1));
+      }
+      ctx.stroke();
+    }
     // Rooms first, under the walls.
     const rooms = ordinal === null ? [] : roomsOn(plan, ordinal);
     for (const r of rooms) {

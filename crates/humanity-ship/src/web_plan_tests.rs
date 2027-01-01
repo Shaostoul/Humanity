@@ -64,6 +64,25 @@ fn web_ship_plan() -> serde_json::Value {
             }))
         })
         .collect();
+    // The lowest floor of the block on either side of Main Street, which is where these homes are: what lies on it, and its fire walls.
+    let low = ship.lowest.as_ref().expect("a lowest floor");
+    let plates = -low.floor.per()..low.floor.per();
+    let d2 = |v: f64| (v * 100.0).round() / 100.0;
+    let along = [low.halls[0][0], low.halls[low.halls.len() - 1][1]];
+    let grounds: Vec<serde_json::Value> = plates
+        .clone()
+        .flat_map(|n| low.grounds(n, along).into_iter().map(move |(what, x)| (n, what, x)))
+        .map(|(n, what, x)| {
+            let z = low.floor.plate(n).z;
+            serde_json::json!([what.id(), d2(x[0]), d2(z[0]), d2(x[1]), d2(z[1])])
+        })
+        .collect();
+    let mut fire_walls: Vec<[f64; 3]> = Vec::new();
+    for (strip, side) in (0..low.strips.len()).flat_map(|s| [(s, crate::ways::lowest::Side::Fore), (s, crate::ways::lowest::Side::Aft)]) {
+        let pieces = plates.clone().flat_map(|n| low.wall_pieces(strip, side, n));
+        fire_walls.extend(pieces.map(|z| [d2(low.wall_x(strip, side)), d2(z[0]), d2(z[1])]));
+    }
+    let lowest = serde_json::json!({ "level": levels[levels::level_at(&levels, low.y as f32 + 0.1).expect("its level")].ordinal, "grounds": grounds, "walls": fire_walls });
     serde_json::json!({
         "_generated": "By the app (crates/humanity-ship/src/web_plan_tests.rs, `the_web_ship_plan_is_current`) from the ship generated from data/ship/, data/homes/ and data/rooms.ron. Do not edit by hand: run HUMANITY_WRITE_SHIP_PLAN=1 node scripts/lib-tests.js the_web_ship_plan to write it and ship_find.json again after a change to the ship (it alone, in about two minutes: --crate humanity-ship).",
         "ship": ship.id,
@@ -75,6 +94,7 @@ fn web_ship_plan() -> serde_json::Value {
         "bodies": bodies,
         "designs": designs,
         "rooms": room_list,
+        "lowest": lowest,
     })
 }
 

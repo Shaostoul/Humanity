@@ -14,7 +14,9 @@ pub mod kinds;
 pub mod lay;
 pub mod lowest;
 pub mod meets;
+pub mod plan;
 pub mod things;
+pub mod walk;
 
 use std::path::Path;
 

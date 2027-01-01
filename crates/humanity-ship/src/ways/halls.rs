@@ -20,6 +20,8 @@ use super::{Band, Kind, Traffic, Way};
 use crate::floor::Pose;
 use crate::wall_collision::{SegmentKind, WallSegment};
 
+pub mod signs;
+
 pub const HALLS_FILE: &str = "ways/halls.ron";
 
 /// The colours of the painted things, each a square of this many pixels in their one picture.

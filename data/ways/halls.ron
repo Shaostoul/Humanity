@@ -167,9 +167,9 @@
 
         // ---- THE LANES ALONG THE SHIP ----
         // Posts that keep the cars off the cart track, where they come out of a wall.
-        (of: "yellow", on: [HallLane], x: (Fore(0.6), Fore(0.78)), y: (0.0, 1.0), z: At(3.95, 4.13), again: (3, 1.5), stops: true),
-        (of: "yellow", on: [StripLane], x: (Fore(0.8), Fore(0.98)), y: (0.0, 1.0), z: At(3.95, 4.13), again: (3, 1.45), stops: true),
-        (of: "yellow", on: [StripLane], x: (Fore(15.12), Fore(15.3)), y: (0.0, 1.0), z: At(3.95, 4.13), again: (3, 1.45), stops: true),
+        (of: "yellow", on: [HallLane], x: (Fore(0.6), Fore(0.78)), y: (0.0, 1.0), z: At(3.78, 3.96), again: (3, 1.5), stops: true),
+        (of: "yellow", on: [StripLane], x: (Fore(0.8), Fore(0.98)), y: (0.0, 1.0), z: At(3.78, 3.96), again: (3, 1.45), stops: true),
+        (of: "yellow", on: [StripLane], x: (Fore(15.12), Fore(15.3)), y: (0.0, 1.0), z: At(3.78, 3.96), again: (3, 1.45), stops: true),
         // Between them the carts come out of the strip and go over the lane, and so do you.
         (of: "white", on: [StripLane], x: (Fore(4.2), Fore(14.8)), y: (-0.01, -0.003), z: Every(0.25, 0.6, 0.3), as: Mark),
     ],

@@ -1,0 +1,36 @@
+// HumanityOS THE SIGNS OF THE LOWEST FLOOR (2027-01-01; docs/design/ship-network.md section 4, step 1f). Every hall has its number
+// painted on both its walls, 1 at the glass end and one more with every hall, and before every avenue a board hangs over the road that
+// says with pictures, not words, which way the cargo hall and the nearest tram are. Which way that is the ship works out itself. Read
+// by crates/humanity-ship/src/ways/halls/signs.rs. Save this file and the signs follow a few seconds later.
+//
+//   numbers   ink: a paint of halls.ron; tall_m, up_m: how tall, and their foot over the floor; every_m: the middle of the first and
+//             from one to the next along a home's cell (the wall's posts stand every 11 m from 10.82)
+//   boards    face and ink: paints; up_m: its foot over the floor; picture_m: how big a picture is; edge_m: round it; before_m: how far
+//             before the avenue it hangs; aft_m: its middle, from the hall's aft wall; rod: what it hangs from, and how high that is
+//   pictures  each drawn with a round brush `stroke` wide in a square from (0, 0), lower left, to (1, 1). `arrow` points up, and is
+//             turned for the other ways. Line: from point to point. Round: a middle, so far to the side and up, from one share
+//             of a turn to another, as the letters of data/ship/house_sign.ron, which the numbers are written with
+(
+    numbers: (ink: "white", tall_m: 1.7, up_m: 3.4, every_m: (16.3, 22.0)),
+    boards: (face: "blue", ink: "white", up_m: 4.6, picture_m: 0.72, edge_m: 0.14, before_m: 7.5, aft_m: 3.65, rod: ("zinc", 12.1)),
+    stroke: 0.1,
+    pictures: {
+        "cargo": [
+            Line([(0.14, 0.66), (0.14, 0.08), (0.86, 0.08), (0.86, 0.66)]),
+            Line([(0.06, 0.66), (0.06, 0.88), (0.94, 0.88), (0.94, 0.66), (0.06, 0.66)]),
+            Line([(0.36, 0.46), (0.64, 0.46)]),
+        ],
+        "tram": [
+            Line([(0.18, 0.26), (0.18, 0.76), (0.30, 0.92), (0.70, 0.92), (0.82, 0.76), (0.82, 0.26), (0.18, 0.26)]),
+            Line([(0.18, 0.56), (0.82, 0.56)]),
+            Line([(0.34, 0.41), (0.36, 0.41)]),
+            Line([(0.64, 0.41), (0.66, 0.41)]),
+            Line([(0.34, 0.24), (0.22, 0.06)]),
+            Line([(0.66, 0.24), (0.78, 0.06)]),
+        ],
+        "arrow": [
+            Line([(0.5, 0.08), (0.5, 0.90)]),
+            Line([(0.16, 0.56), (0.5, 0.90), (0.84, 0.56)]),
+        ],
+    },
+)

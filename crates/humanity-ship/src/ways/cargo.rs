@@ -18,7 +18,7 @@ use std::path::Path;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
-use super::carts::{Carts, Handed, Round};
+use super::carts::{Carts, Handed, Moving, Round};
 use super::halls::Halls;
 use super::lowest::Lowest;
 use super::things::Things;
@@ -87,6 +87,8 @@ pub struct Store {
 pub struct Cargo {
     /// The plate of the floor it stands on, counted from the town's own cross path.
     pub plate: i64,
+    /// Where people come in and see it all (x, z): where directions to it end.
+    pub enter: (f32, f32),
     /// Where a cart stands to be unloaded, the middle of its tug (x, z), and the store whose machine does it.
     pub dock: (f32, f32),
     pub dock_store: String,
@@ -95,6 +97,12 @@ pub struct Cargo {
     /// What is in the way of a body besides the racks, as boxes: from, and to.
     pub stops: Vec<(Place, Place)>,
     pub stores: Vec<Store>,
+}
+
+/// Where people come into the cargo hall of the ship whose lowest floor is `low`, ship metres.
+pub fn entrance(data_dir: &Path, low: &Lowest) -> Option<Vec3> {
+    let c: Cargo = ron::from_str(&std::fs::read_to_string(data_dir.join(CARGO_FILE)).ok()?).ok()?;
+    Some(c.corner(low) + Vec3::new(c.enter.0, 0.0, c.enter.1))
 }
 
 /// Where a store's machine is, and what it has done of this beat's work.
@@ -231,11 +239,66 @@ impl Cargo {
     }
 }
 
+/// Where a home's crate is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Whereabouts {
+    Shelf,
+    Cart,
+    /// Waiting for the cart in the cargo hall, or put away there.
+    Hall,
+}
+
+impl Moving {
+    /// Where the crate is that goes to or from `stop` of `round` on its round `n`, ship metres; none once it has left the cargo hall.
+    pub fn crate_at(&self, low: &Lowest, round: &Round, (n, stop, comes): (i64, usize, bool), now_s: f64) -> Option<(Vec3, Whereabouts)> {
+        let hold = round.held(n, stop, comes)?;
+        let (every, s) = (self.carts.every_s, &round.stops[stop]);
+        let over = n as f64 * every + s.comes_s + self.carts.running.stand_s * 0.3;
+        let corner = self.cargo.corner(low);
+        let shelf = || {
+            let near = self.carts.shelves_near(low, round.place(s.at_m).0, 12.0);
+            near.into_iter().find(|(row, plate, ..)| (*row, low.floor.nearest(*plate)) == (s.row, s.plate)).map(|(_, _, (lo, hi), _)| ((lo + hi) * 0.5, Whereabouts::Shelf))
+        };
+        // When it changes hands at the dock: before the round that brings it, after the one that fetches it.
+        let at = n as f64 * every + if comes { -1.0 } else { every - 1.0 };
+        let handed = self.cargo.handed(&self.carts, round, at).into_iter().find(|h| (h.hold, h.comes) == (hold, comes)).map(|h| h.at_s);
+        let cart = || (round.place(round.at(now_s).along_m).0, Whereabouts::Cart);
+        let hall = corner + Vec3::new(self.cargo.dock.0, 0.0, self.cargo.dock.1);
+        if comes {
+            return if now_s >= over { shelf() } else if handed.is_none_or(|h| now_s >= h) { Some(cart()) } else { Some((hall, Whereabouts::Hall)) };
+        }
+        if now_s < over {
+            return shelf();
+        }
+        let Some(taken) = handed else { return Some(cart()) };
+        if now_s < taken {
+            return Some(cart());
+        }
+        // The number the crane gave it is the beat it took it on; it stands in its place until that many beats have gone by.
+        let store = self.cargo.at_dock()?;
+        let (places, beat) = (store.places(), (taken / store.every_s).floor() as i64);
+        let w = store.work(&places, now_s, |k| self.cargo.asks(store, &self.carts, Some(round), k));
+        if w.load == Some(beat) {
+            return Some((corner + Vec3::new(store.aisle_x + w.reach, w.y, w.z), Whereabouts::Hall));
+        }
+        store.stand(places.len(), &w).into_iter().find(|(_, k)| *k == beat).map(|(p, _)| (corner + places[p], Whereabouts::Hall))
+    }
+}
+
 impl Store {
     /// Every place in its racks.
     pub fn places(&self) -> Vec<Vec3> {
         let (c, l) = (self.columns, self.levels);
         (0..l.2).flat_map(|v| (0..c.2).flat_map(move |h| self.racks.iter().map(move |x| Vec3::new(*x, l.0 + l.1 * v as f32, c.0 + c.1 * h as f32)))).collect()
+    }
+
+    /// The lowest its forks ever come.
+    pub fn lowest_m(&self) -> f32 {
+        let hands = match &self.hands {
+            Hands::Belts { takes, gives, .. } => vec![takes.1, gives.1],
+            Hands::Stands(s) => s.iter().map(|p| p.1).collect(),
+        };
+        hands.into_iter().chain([self.levels.0]).fold(f32::MAX, f32::min)
     }
 
     /// How many things stand in its racks.

@@ -13,6 +13,7 @@ use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
 use super::cargo::Cargo;
+use super::halls::signs::Signs;
 use super::halls::Halls;
 use super::lowest::{Lowest, Under};
 use super::things::Things;
@@ -98,6 +99,7 @@ pub struct Moving {
     pub things: Things,
     pub carts: Carts,
     pub cargo: Cargo,
+    pub signs: Signs,
 }
 
 impl Moving {
@@ -110,7 +112,8 @@ impl Moving {
             things.of(id).ok_or_else(|| format!("data/{} has no '{id}', which the carts need", super::things::THINGS_FILE))?;
         }
         let cargo = Cargo::load(data_dir, halls, &things)?;
-        Ok(Moving { things, carts, cargo })
+        let signs = Signs::load(data_dir, halls)?;
+        Ok(Moving { things, carts, cargo, signs })
     }
 }
 

@@ -232,6 +232,8 @@ pub struct FindInputs<'a> {
     pub rooms: &'a [RoomBounds],
     pub things: &'a [Thing],
     pub hangars: &'a [Hangar],
+    /// Where you come into the cargo hall (`ways::cargo::entrance`).
+    pub cargo_hall: Option<Vec3>,
 }
 
 /// Whether a room is NAMED: the data gives it a name, and it is a room rather than a corridor tube
@@ -296,6 +298,7 @@ pub fn place_words<'a>(ship: impl Into<Zones<'a>>, place: &str) -> String {
         Some(("zone", id)) if pod_plot(id).is_some_and(own) => humanity_core::i18n::t("maps.find.your_pod").to_string(),
         Some(("plot", id)) => ship.plots.iter().find(|p| p.id == id).map(|p| plot_words(zones, p)).unwrap_or_default(),
         Some(("zone", id)) => zones.index_of(id).map(|i| &ship.zones[i]).map(|z| zone_words(&z.id, &z.label)).unwrap_or_default(),
+        Some(("lowest", _)) => humanity_core::i18n::t("maps.find.lowest_floor").to_string(),
         _ => String::new(),
     }
 }
@@ -362,6 +365,12 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
         let stop = ship.trams.iter().any(|l| l.calls_at.iter().any(|s| crate::tram::platform_id(s) == z.id));
         let also = if stop { format!("{} {}", kind.word(), t("maps.find.tram_stop")) } else { kind.word() };
         out.push(Find { id: place.clone(), kind, also, place: String::new(), name, at: centre, goal: Some((place, centre)), whole_place: true });
+    }
+
+    // The cargo hall, on the lowest floor.
+    if let Some(at) = i.cargo_hall {
+        let name = t("carts.hall");
+        out.push(Find { id: "hall:cargo".to_string(), kind: FindKind::Place, also: format!("{} {}", FindKind::Place.word(), t("maps.find.cargo_also")), place: String::new(), name, at, goal: Some((crate::ways::walk::PLACE.to_string(), at)), whole_place: false });
     }
 
     // Every home by its address: its number and the street its door opens on. A walk to a

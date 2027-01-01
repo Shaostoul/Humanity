@@ -49,6 +49,7 @@ pub mod directions;
 mod galaxy_view;
 mod labels;
 pub mod lineup_view;
+mod lowest_floor;
 mod follow_row;
 mod night_figures;
 mod night_sky;

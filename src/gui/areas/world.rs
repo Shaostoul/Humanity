@@ -204,6 +204,9 @@ pub struct WorldArea {
     pub room_bounds: Vec<humanity_ship::room_types::RoomBounds>,
     /// What the room card says in a tram, on its platform, on a cart and in the cargo hall, in the room's place (engine/trams.rs and carts.rs `card`).
     pub ride_card: Option<humanity_ship::room_types::RoomBounds>,
+    /// The crates of your own on their way between your home and the ship's stores (engine/parcels.rs): where each is, ship metres, and
+    /// the key of its word.
+    pub your_crates: Vec<(Vec3, &'static str)>,
     /// The tram you are in, None on foot (engine/trams.rs `tick`).
     pub in_tram: Option<crate::gui::InTram>,
     /// Crew NPC nameplates (v0.667): name + live chore label floating over each
@@ -498,6 +501,7 @@ impl Default for WorldArea {
             sight_blockers: Default::default(),
             room_bounds: Vec::new(),
             ride_card: None,
+            your_crates: Vec::new(),
             in_tram: None,
             crew_labels: Vec::new(),
             target_markers: Vec::new(),

@@ -6,6 +6,7 @@
 // Every place is metres from the hall's corner: x across from its fore wall, y over the floor, z round the ring from the edge of the
 // floor's plate `plate` (the avenue's lane begins at z 55). Keep z 50 to 55 free: people and carts cross there.
 //
+//   enter         where people come in and see it all (x, z): where "Guide me" leads
 //   dock          where a cart stands to be unloaded, the middle of its tug (x, z), its back to the lane; `dock_store` has the machine
 //   stands        what only stands there, one thing of data/ways/things.ron told from the same corner
 //   stops         what is in your way besides the racks, each a box from (x, y, z) to (x, y, z)
@@ -22,6 +23,7 @@
 //                 a while and is taken back in, each used in its turn
 (
     plate: 4,
+    enter: (2.0, 48.6),
     dock: (12.5, 35.0),
     dock_store: "crates",
     stands: "cargo_hall",

@@ -3,6 +3,7 @@
 //! moment is `humanity_ship::ways::carts`.
 
 use humanity_ship::home_cells::PlotKey;
+use humanity_ship::ways::cargo::Whereabouts;
 use humanity_ship::ways::carts::Round;
 use humanity_systems::parcels::{self, Delivery};
 
@@ -64,7 +65,25 @@ pub(crate) fn tick(state: &mut EngineState) {
         }
         humanity_systems::notices::reply(&state.data_store, humanity_core::i18n::tf("ship_stores.came", &[("what", &what.join(", "))]));
     }
+    state.gui_state.world.your_crates = where_they_are(state, now);
     state.gui_state.acting.stores_cart_s = if state.gui_state.acting.stores_open { by_cart(state).map(|at| at - now) } else { None };
+}
+
+/// Where your own crates are, for the map, while it is open.
+fn where_they_are(state: &mut EngineState, now: f64) -> Vec<(glam::Vec3, &'static str)> {
+    if state.gui_state.active_page != crate::gui::GuiPage::Maps || yours(state).is_none() {
+        return Vec::new();
+    }
+    let own = own_crates(state);
+    let (Some(low), Some(moving), Some(y)) = (ways_look::lowest(state), state.zone_view.moving(), state.carts.yours.as_ref()) else { return Vec::new() };
+    let mut round = y.round.clone();
+    round.own.clone_from(&own);
+    let words = |w: Whereabouts| match w {
+        Whereabouts::Shelf => "carts.crate_shelf",
+        Whereabouts::Cart => "carts.crate_cart",
+        Whereabouts::Hall => "carts.crate_hall",
+    };
+    own.into_iter().filter_map(|c| moving.crate_at(low, &round, c, now)).map(|(at, w)| (at, words(w))).collect()
 }
 
 /// The home's own crates as its round counts them: the round each goes on, its stop, and whether it comes.

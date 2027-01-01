@@ -75,7 +75,7 @@ fn refresh_list(state: &mut GuiState) {
         log::warn!("Find aboard: no hangars ({e})");
         Vec::new()
     });
-    find.list = finds::finds(&FindInputs { ship, rooms: &state.world.room_bounds, things: &now.things, hangars: &hangars });
+    find.list = finds::finds(&FindInputs { ship, rooms: &state.world.room_bounds, things: &now.things, hangars: &hangars, cargo_hall: ship.lowest.as_ref().and_then(|l| humanity_ship::ways::cargo::entrance(&humanity_core::storage::data_dir(), l)) });
     find.list_of = Some(now);
 }
 

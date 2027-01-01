@@ -18,6 +18,8 @@ use humanity_core::run_materials::srgb_to_linear;
 use humanity_ship::home_cells::PlotKey;
 use humanity_ship::ship_looks::ShipLooks;
 use humanity_ship::wall_collision::WallSegment;
+use humanity_ship::ways::carts::Moving;
+use humanity_ship::ways::halls::signs::{Says, Signs};
 use humanity_ship::ways::halls::{self, Halls, Key, Made, Space};
 use humanity_ship::ways::lowest::{Lowest, Under};
 
@@ -49,6 +51,9 @@ pub(crate) struct WaysLook {
     /// A material for each row of `made_of`; the painted things share the first one's.
     materials: Vec<usize>,
     pieces: BTreeMap<Key, Piece>,
+    /// The signs of the halls in sight, by the hall and what its boards say, and what they were made from.
+    signs: BTreeMap<(usize, Says), Piece>,
+    signs_of: Option<Arc<Moving>>,
     /// The mesh slots let go.
     free: Vec<usize>,
     frame: u64,
@@ -165,12 +170,15 @@ pub(crate) fn push(state: &mut EngineState, out: &mut Vec<RenderObject>) {
     let Some(low) = lowest(state).filter(|l| l.under_the_deck(eye, SEEN_FROM_M)).cloned() else { return };
     let real = real_pods(state, &low);
     let Some((halls, looks)) = state.zone_view.halls() else { return };
+    let moving = state.zone_view.moving();
+    let leads = moving.as_ref().map(|m| Signs::leads(&low, m.cargo.corner(&low) + Vec3::new(m.cargo.enter.0, 0.0, m.cargo.enter.1)));
     let Some(gpu) = state.gpu.as_mut() else { return };
     let (r, ways) = (&mut gpu.renderer, &mut state.ways);
     ways.frame += 1;
     ways.made_for(r, &halls, &low, looks);
-    if !humanity_core::reuse::enabled() {
+    if !humanity_core::reuse::enabled() || ways.signs_of.as_ref().map(Arc::as_ptr) != moving.as_ref().map(Arc::as_ptr) {
         ways.let_go(r, |_| true);
+        ways.signs_of.clone_from(&moving);
     }
     let mut may_make = if humanity_core::reuse::enabled() { 1 } else { usize::MAX };
     for (space, block) in in_sight(&low, eye) {
@@ -187,11 +195,24 @@ pub(crate) fn push(state: &mut EngineState, out: &mut Vec<RenderObject>) {
         piece.seen = ways.frame;
         let position = halls::origin(&low, space, block).as_vec3();
         out.extend(piece.meshes.iter().map(|&(of, mesh)| RenderObject { fade: 0.0, position, rotation: Quat::IDENTITY, scale: Vec3::ONE, mesh, material: ways.materials[of] }));
+        let (Space::Hall(hall), Some(m), Some(leads)) = (space, &moving, &leads) else { continue };
+        let key = (hall, Signs::says(&low, leads, hall, block));
+        if !ways.signs.contains_key(&key) {
+            if may_make == 0 {
+                continue;
+            }
+            may_make -= 1;
+            let piece = ways.make(r, m.signs.shapes(&halls, &low, hall, block, &key.1), &halls);
+            ways.signs.insert(key.clone(), piece);
+        }
+        let Some(piece) = ways.signs.get_mut(&key) else { continue };
+        piece.seen = ways.frame;
+        out.extend(piece.meshes.iter().map(|&(of, mesh)| RenderObject { fade: 0.0, position, rotation: Quat::IDENTITY, scale: Vec3::ONE, mesh, material: ways.materials[of] }));
     }
     // What has not been in sight for ten seconds goes.
     let old = ways.frame.saturating_sub(600);
     ways.let_go(r, |p| p.seen < old);
-    humanity_core::frame_costs::set_vram("vram.halls", ways.pieces.values().map(|p| p.bytes).sum());
+    humanity_core::frame_costs::set_vram("vram.halls", ways.pieces.values().chain(ways.signs.values()).map(|p| p.bytes).sum());
 }
 
 impl WaysLook {
@@ -265,7 +286,7 @@ impl WaysLook {
 
     fn let_go(&mut self, r: &mut Renderer, which: impl Fn(&Piece) -> bool) {
         let free = &mut self.free;
-        self.pieces.retain(|_, p| {
+        let mut stays = |p: &mut Piece| {
             let goes = which(p);
             if goes {
                 for (_, slot) in &p.meshes {
@@ -274,7 +295,9 @@ impl WaysLook {
                 }
             }
             !goes
-        });
+        };
+        self.pieces.retain(|_, p| stays(p));
+        self.signs.retain(|_, p| stays(p));
     }
 }
 

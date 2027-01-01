@@ -1,0 +1,44 @@
+//! Walks over the lowest floor: that they go through no wall, and not far round.
+
+use glam::Vec2;
+
+use super::*;
+use crate::ring_plots::world_ship;
+use crate::ways::halls::Halls;
+
+/// Between places all over the ship: a walk touches no fire wall, pod, post or kerb, and is no more than a block longer than straight along and across.
+#[test]
+fn ways_a_walk_goes_through_no_wall() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let ship = world_ship(&data).unwrap_or_else(|e| panic!("{e}"));
+    let low = ship.lowest.clone().expect("a lowest floor");
+    let halls = Halls::load(&data).expect("halls.ron");
+    let y = low.y as f32;
+    let spot = |hall: usize, z: f64| Vec3::new((low.halls[hall][1] - BESIDE_ROAD_M) as f32, y, z as f32);
+    let yard = |strip: usize, z: f64| Vec3::new(((low.strips[strip][0] + low.strips[strip][1]) * 0.5 - BESIDE_MIDDLE_M) as f32, y, z as f32);
+    let (m, last) = (low.middle_hall, low.halls.len() - 1);
+    let places = [spot(m, 20.0), spot(m, 214.0), yard(m - 1, 30.0), yard(m - 2, 28.0), yard(m - 2, -130.0), spot(m + 3, 120.0), spot(0, 30.0), spot(last, -200.0), yard(0, 400.0)];
+    for (i, a) in places.iter().enumerate() {
+        for b in &places[i + 1..] {
+            let way = low.walk(*a, *b).unwrap_or_else(|| panic!("no way from {a:?} to {b:?}"));
+            let length: f32 = way.windows(2).map(|w| w[0].distance(w[1])).sum();
+            let least = (a.x - b.x).abs() + (a.z - b.z).abs();
+            assert!(length < least + 2.0 * 62.0 + 30.0, "{length} m from {a:?} to {b:?}, {least} along and across: {way:?}");
+            for w in way.windows(2) {
+                let steps = (w[0].distance(w[1]) / 0.4).ceil().max(1.0);
+                for k in 0..=steps as i32 {
+                    let p = w[0].lerp(w[1], k as f32 / steps);
+                    let solid = low.walls_near(p, 2.0).into_iter().chain(halls.walls_near(&low, p + Vec3::Y, 2.0, |_, _| false)).filter(|s| s.y0 < y + 1.5 && s.y1 > y + 0.3);
+                    for s in solid {
+                        let (a, b, q) = (Vec2::new(s.a.0, s.a.1), Vec2::new(s.b.0, s.b.1), Vec2::new(p.x, p.z));
+                        let on = a + (b - a) * ((q - a).dot(b - a) / (b - a).length_squared().max(1e-6)).clamp(0.0, 1.0);
+                        assert!(q.distance(on) > s.half_thickness + 0.2, "at {p:?} the way runs into a wall {:?} to {:?}", s.a, s.b);
+                    }
+                }
+            }
+        }
+    }
+    // From one yard into the next is a few steps, not round by a lane.
+    let next = low.walk(yard(m - 2, 40.0), spot(m - 1, 50.0)).expect("a way");
+    assert!(next.windows(2).map(|w| w[0].distance(w[1])).sum::<f32>() < 60.0, "{next:?}");
+}
