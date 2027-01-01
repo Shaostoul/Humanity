@@ -644,6 +644,11 @@ impl Garment {
         matches!(self.def.kind, GarmentKind::Shoes | GarmentKind::Gloves)
     }
 
+    /// Is it sewn cloth over the body, and not flat cards, hair, a shoe or a hat?
+    fn is_cloth(&self) -> bool {
+        !self.def.two_sided && matches!(self.def.kind, GarmentKind::Clothes | GarmentKind::Suit)
+    }
+
     /// Its triangles over the bound vertices.
     fn cloth(&self) -> Vec<[u32; 3]> {
         self.data.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| self.data.drawn[t[k] as usize].0)).collect()
@@ -1310,6 +1315,16 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     // Each garment placed on the shaped base mesh (used again for its primitive below).
     let shaped_arr: Vec<[f32; 3]> = shaped.iter().map(|p| p.to_array()).collect();
     let mut placed: Vec<Vec<[f32; 3]>> = inputs.garments.iter().map(|&g| look.garments.get(g).map_or_else(Vec::new, |gar| gar.data.place(&shaped_arr))).collect();
+    // CLOTH STRETCHED BY A LARGE BODY is evened out, as real cloth spans what is under it (`finer::even`).
+    let finer = look.finer.of(inputs.finer);
+    if finer.cloth.evened > 0 && !inputs.detail.is_empty() {
+        for (pts, gar) in placed.iter_mut().zip(inputs.garments).filter_map(|(p, &g)| Some((p, look.garments.get(g).filter(|g| g.is_cloth())?))) {
+            let sewn: Vec<Vec3> = gar.data.place(&base.positions).iter().map(|&p| Vec3::from(p)).collect();
+            let mut points: Vec<Vec3> = pts.iter().map(|&p| Vec3::from(p)).collect();
+            crate::finer::even(&mut points, &sewn, &gar.cloth(), finer.cloth.evened);
+            *pts = points.iter().map(|p| p.to_array()).collect();
+        }
+    }
     // THE SPACE SUIT'S FIT (`layers::Net`, before anything is laid over it): from skin-tight to standing across
     // the body's hollows. Other clothes press it onto the body: it stays tight in the regions they cover.
     if let Some(gi) = inputs.garments.iter().position(|&g| g == look.suit.1) {
@@ -1526,7 +1541,10 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         regions_of.push(region);
         g0 += prim.vertices.len();
     }
-    let places = crate::finer::finer(&mut pieces, nb + blends.len(), &look.finer.of(inputs.finer));
+    let as_made: usize = pieces.iter().map(|p| p.verts.len()).sum();
+    let places = crate::finer::finer(&mut pieces, nb + blends.len(), &finer);
+    // What the skin left of the room is the clothes'.
+    let mut cloth_finer = crate::finer::ClothDef { most_points: finer.cloth.most_points.min(inputs.finer.room.saturating_add(as_made).saturating_sub(pieces.iter().map(|p| p.verts.len()).sum())), ..finer.cloth };
     // The welded normal: each drawn face's area-weighted normal onto its corners' places.
     let mut normal_acc = vec![Vec3::ZERO; places];
     for piece in &pieces {
@@ -1704,33 +1722,32 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         let sewn = Sewn::new(gar, &placed[gi], hang.as_ref(), &legs);
         let vertex = |k: usize, flip: bool| sewn.vertex(k, flip);
         let gone = |k: u32| left_out[gi].get(gar.data.drawn[k as usize].0 as usize) == Some(&true);
-        if gar.data.legs_from < gar.data.indices.len() {
-            for (part, range) in [(Part::Garment(g), 0..gar.data.legs_from), (Part::Legs(g), gar.data.legs_from..gar.data.indices.len())] {
+        let n = gar.data.drawn.len();
+        let mut verts: Vec<SkinnedVertex> = (0..n).map(|k| vertex(k, false)).collect();
+        // Cloth is made finer where its sides are long, and a suit or an outfit whose legs have a colour of their own is two parts.
+        // (Hair and trims are flat cards, seen from both sides. Cloth that swings is kept as its swing stores it.)
+        if gar.is_cloth() {
+            let weld: Vec<u32> = gar.data.drawn.iter().map(|d| d.0).collect();
+            let swings = |k: u32| hang.is_some() && matches!(gar.both_legs.get(weld[k as usize] as usize), Some(Some(_)));
+            let (top, legs) = gar.data.indices.split_at(gar.data.legs_from);
+            let mut pieces = [top, legs].map(|of| crate::finer::Piece {
+                verts: verts.clone(),
+                weld: weld.clone(),
+                tris: of.chunks_exact(3).map(|t| crate::finer::Tri { at: [t[0], t[1], t[2]], fine: !t.iter().any(|&k| swings(k)), drawn: !t.iter().any(|&k| gone(k)) }).collect(),
+            });
+            let added = crate::finer::finer_cloth(&mut pieces, placed[gi].len(), &cloth_finer);
+            cloth_finer.most_points = cloth_finer.most_points.saturating_sub(added);
+            for (part, piece) in [Part::Garment(g), Part::Legs(g)].into_iter().zip(pieces) {
                 // Only the vertices its triangles left use: under clothes most of the suit is not drawn.
-                let mut at = vec![u32::MAX; gar.data.drawn.len()];
-                let (mut verts, mut indices) = (Vec::new(), Vec::new());
-                for tri in gar.data.indices[range].chunks_exact(3) {
-                    if tri.iter().any(|&k| gone(k)) {
-                        continue;
-                    }
-                    for &k in tri {
-                        let slot = &mut at[k as usize];
-                        if *slot == u32::MAX {
-                            *slot = verts.len() as u32;
-                            verts.push(vertex(k as usize, false));
-                        }
-                        indices.push(*slot);
-                    }
-                }
-                if !indices.is_empty() {
-                    model.primitives.push(SkinnedPrimitiveData { material: gar.def.id.clone(), vertices: verts, indices, morphs: Vec::new() });
+                let of: Vec<u32> = piece.tris.iter().filter(|t| t.drawn).flat_map(|t| t.at).collect();
+                if !of.is_empty() {
+                    let (vertices, indices) = only_used(&piece.verts, &of);
+                    model.primitives.push(SkinnedPrimitiveData { material: gar.def.id.clone(), vertices, indices, morphs: Vec::new() });
                     parts.push(part);
                 }
             }
             continue;
         }
-        let n = gar.data.drawn.len();
-        let mut verts: Vec<SkinnedVertex> = (0..n).map(|k| vertex(k, false)).collect();
         let mut indices: Vec<u32> = gar.data.indices.chunks_exact(3).filter(|t| !t.iter().any(|&k| gone(k))).flatten().copied().collect();
         if gar.def.two_sided {
             // The back of every card: its own vertices with the normal turned round, wound the other way.

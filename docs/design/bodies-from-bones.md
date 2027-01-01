@@ -446,6 +446,13 @@ The operator: "I think we need to increase the polygon count, especially around 
   "Smoothness of bare skin", 0 to 3 times the file's points (`FinerDef::of`: the longest side shrinks as much, and it goes over the body
   as often as that takes). `CharacterLibrary::finer_room` caps it at what a person's place has left beside what they wear: until then a
   mesh past its place was not drawn, and the coarse shared body stood in for it. No more memory at any value. Showcase `skin_smoothness`.
+- **The clothes too** (written 2026-12-31, not seen in the game yet; the operator: "it seems like the clothing is kind of blocky/low poly
+  around the breasts", "There's a weird deformation"). Cloth a large body stretches by more than 5 % is evened out first, as real cloth
+  spans what is under it (`finer::even`: in and out again, so it keeps its room; hems stay), then every side longer than 12 mm is split
+  on the same smooth surface as the skin (`finer::finer_cloth`). Cloth that swings, flat cards, shoes and hats stay as sewn. Outside the
+  game, over the front of the chest, 95 of 100 neighbouring triangles turn less than 11 to 15 degrees, as sewn 25 to 36, and no more skin
+  comes through than before on any of the twelve outfits. Its numbers are `cloth: (evened: 12, longest_mm: 12.0, most_points: 9000)` in
+  `data/characters/finer.ron`; a file without that line has these. The smoothness slider moves them as it moves the skin's.
 
 ## Faces toward a photograph (written 2026-12-28; not seen in the game yet)
 

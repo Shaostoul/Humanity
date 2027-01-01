@@ -32,6 +32,27 @@ pub struct FinerDef {
     pub regions: Vec<String>,
     /// The most points it adds to one person in all: past that the longest sides go first and the rest stay.
     pub most_points: usize,
+    /// And the cloth over it (`even`, `finer_cloth`).
+    #[serde(default)]
+    pub cloth: ClothDef,
+}
+
+/// How cloth is made finer: a file without it has these numbers.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct ClothDef {
+    /// How often cloth that a large body stretches is evened out; 0 leaves it as sewn.
+    pub evened: u32,
+    /// Sides longer than this are split, millimetres: a button's are shorter and stay, a shirt's over a large chest are not.
+    pub longest_mm: f32,
+    /// The most points it adds to one person's clothes in all.
+    pub most_points: usize,
+}
+
+impl Default for ClothDef {
+    fn default() -> Self {
+        Self { evened: 12, longest_mm: 12.0, most_points: 9000 }
+    }
 }
 
 /// What one person gets of it: how smooth Settings wants bare skin, and the room their mesh has left.
@@ -60,6 +81,11 @@ impl FinerDef {
             longest_mm: if times == 0.0 { self.longest_mm } else { (self.longest_mm / times).clamp(1.0, 1000.0) },
             regions: self.regions.clone(),
             most_points: ((self.most_points as f32 * times) as usize).min(asked.room),
+            cloth: ClothDef {
+                evened: if times == 0.0 { 0 } else { self.cloth.evened },
+                longest_mm: if times == 0.0 { self.cloth.longest_mm } else { (self.cloth.longest_mm / times).clamp(1.0, 1000.0) },
+                most_points: ((self.cloth.most_points as f32 * times) as usize).min(asked.room),
+            },
         }
     }
 
@@ -71,6 +97,12 @@ impl FinerDef {
         }
         if !(1.0..=1000.0).contains(&def.longest_mm) {
             return Err(format!("data/characters/finer.ron: longest_mm is {}, from 1 to 1000", def.longest_mm));
+        }
+        if def.cloth.evened > 100 {
+            return Err(format!("data/characters/finer.ron: the cloth's evened is {}, at most 100", def.cloth.evened));
+        }
+        if !(1.0..=1000.0).contains(&def.cloth.longest_mm) {
+            return Err(format!("data/characters/finer.ron: the cloth's longest_mm is {}, from 1 to 1000", def.cloth.longest_mm));
         }
         if let Some(r) = def.regions.iter().find(|r| !known.contains(r)) {
             return Err(format!("data/characters/finer.ron: there is no region {r:?}; there are {}", known.join(", ")));
@@ -141,6 +173,11 @@ fn both_bones(a: &SkinnedVertex, b: &SkinnedVertex) -> ([u16; 4], [u16; 4]) {
 /// Old points keep their places in each part's list, new ones follow them; a new point's normal is a mean, to be worked out again.
 /// How many places there are afterwards.
 pub fn finer(pieces: &mut [Piece], welds: usize, def: &FinerDef) -> usize {
+    finer_from(pieces, welds, 0.0, def)
+}
+
+/// The same, where the first time too leaves the sides no longer than `first` (metres).
+fn finer_from(pieces: &mut [Piece], welds: usize, first: f32, def: &FinerDef) -> usize {
     let mut places: Vec<Vec3> = vec![Vec3::ZERO; welds];
     for p in pieces.iter() {
         for (v, &w) in p.verts.iter().zip(&p.weld) {
@@ -149,7 +186,7 @@ pub fn finer(pieces: &mut [Piece], welds: usize, def: &FinerDef) -> usize {
     }
     let before: usize = pieces.iter().map(|p| p.verts.len()).sum();
     for pass in 0..def.passes {
-        let longest = if pass == 0 { 0.0 } else { def.longest_mm * 0.001 };
+        let longest = if pass == 0 { first } else { def.longest_mm * 0.001 };
         let mut sides: HashMap<(u32, u32), Side> = HashMap::new();
         for p in pieces.iter() {
             for t in &p.tris {
@@ -228,18 +265,7 @@ pub fn finer(pieces: &mut [Piece], welds: usize, def: &FinerDef) -> usize {
                     }))
                 };
                 let mut put = |at: [u32; 3]| tris.push(Tri { at, ..t });
-                match (middle(a, b), middle(b, c), middle(c, a)) {
-                    (None, None, None) => put([a, b, c]),
-                    (Some(ab), Some(bc), Some(ca)) => [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]].into_iter().for_each(put),
-                    // One side: two triangles.
-                    (Some(m), None, None) => [[a, m, c], [m, b, c]].into_iter().for_each(put),
-                    (None, Some(m), None) => [[b, m, a], [m, c, a]].into_iter().for_each(put),
-                    (None, None, Some(m)) => [[c, m, b], [m, a, b]].into_iter().for_each(put),
-                    // Two sides: the corner between them, and the rest in two.
-                    (Some(ab), Some(bc), None) => [[ab, b, bc], [a, ab, bc], [a, bc, c]].into_iter().for_each(put),
-                    (None, Some(bc), Some(ca)) => [[bc, c, ca], [b, bc, ca], [b, ca, a]].into_iter().for_each(put),
-                    (Some(ab), None, Some(ca)) => [[ca, a, ab], [c, ca, ab], [c, ab, b]].into_iter().for_each(put),
-                }
+                divide([a, b, c], [middle(a, b), middle(b, c), middle(c, a)], &mut put);
             }
             p.tris = tris;
             for (v, &w) in p.verts.iter_mut().zip(&p.weld) {
@@ -250,12 +276,112 @@ pub fn finer(pieces: &mut [Piece], welds: usize, def: &FinerDef) -> usize {
     places.len()
 }
 
+/// A triangle with new points in the middle of some of its sides (the first to the second corner, the second to the third, the
+/// third to the first), cut into the triangles it makes, wound as it was.
+fn divide([a, b, c]: [u32; 3], middles: [Option<u32>; 3], put: &mut impl FnMut([u32; 3])) {
+    match middles {
+        [None, None, None] => put([a, b, c]),
+        [Some(ab), Some(bc), Some(ca)] => [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]].into_iter().for_each(put),
+        // One side: two triangles.
+        [Some(m), None, None] => [[a, m, c], [m, b, c]].into_iter().for_each(put),
+        [None, Some(m), None] => [[b, m, a], [m, c, a]].into_iter().for_each(put),
+        [None, None, Some(m)] => [[c, m, b], [m, a, b]].into_iter().for_each(put),
+        // Two sides: the corner between them, and the rest in two.
+        [Some(ab), Some(bc), None] => [[ab, b, bc], [a, ab, bc], [a, bc, c]].into_iter().for_each(put),
+        [None, Some(bc), Some(ca)] => [[bc, c, ca], [b, bc, ca], [b, ca, a]].into_iter().for_each(put),
+        [Some(ab), None, Some(ca)] => [[ca, a, ab], [c, ca, ab], [c, ab, b]].into_iter().for_each(put),
+    }
+}
+
+/// CLOTH EVENED OUT where a large body stretches it (2026-12-31; the operator, of a T-shirt over a large chest: "it seems like the
+/// clothing is kind of blocky/low poly", "There's a weird deformation"). A garment's points are some 2 cm apart, each follows the
+/// few points of the body it was sewn to, and a slider that moves those unevenly put flat facets, dents and a point into the
+/// shirt. Real cloth spans them. Every point whose sides are longer than sewn goes towards the middle of its neighbours and out
+/// again (Taubin's two steps, "A Signal Processing Approach to Fair Surface Design", 1995), so the small unevenness goes and the cloth
+/// keeps its room. `sewn`: its points on the body as made. A hem, and cloth as long as sewn, stay as they are.
+pub fn even(points: &mut [Vec3], sewn: &[Vec3], tris: &[[u32; 3]], steps: u32) {
+    let n = points.len();
+    let mut sides: HashMap<(u32, u32), u32> = HashMap::new();
+    for t in tris {
+        for k in 0..3 {
+            *sides.entry(key(t[k], t[(k + 1) % 3])).or_default() += 1;
+        }
+    }
+    let mut near: Vec<Vec<u32>> = vec![Vec::new(); n];
+    let mut hem = vec![false; n];
+    for (&(a, b), &faces) in &sides {
+        near[a as usize].push(b);
+        near[b as usize].push(a);
+        hem[a as usize] |= faces == 1;
+        hem[b as usize] |= faces == 1;
+    }
+    // (In one order whatever the map's, so one look is built the same every time.)
+    near.iter_mut().for_each(|l| l.sort_unstable());
+    let free = |v: usize| !hem[v] && !near[v].is_empty();
+    let mut share: Vec<f32> = (0..n)
+        .map(|v| {
+            let long = |at: &[Vec3]| near[v].iter().map(|&j| at[v].distance(at[j as usize])).sum::<f32>();
+            if free(v) { ((long(points) / long(sewn).max(1e-6) - 1.0 - STRETCHED) / STRETCHED_WHOLE).clamp(0.0, 1.0) } else { 0.0 }
+        })
+        .collect();
+    if share.iter().all(|&s| s == 0.0) {
+        return;
+    }
+    // Less and less of it a few points further round, so it does not end in a line.
+    for _ in 0..3 {
+        share = (0..n).map(|v| if free(v) { share[v].max(0.5 * share[v] + 0.5 * near[v].iter().map(|&j| share[j as usize]).sum::<f32>() / near[v].len() as f32) } else { 0.0 }).collect();
+    }
+    for step in 0..steps * 2 {
+        let by = if step % 2 == 0 { 0.5 } else { -0.53 };
+        let was = points.to_vec();
+        for (v, p) in points.iter_mut().enumerate().filter(|(v, _)| share[*v] > 0.0) {
+            let middle = near[v].iter().map(|&j| was[j as usize]).sum::<Vec3>() / near[v].len() as f32;
+            *p += (middle - was[v]) * (by * share[v]);
+        }
+    }
+}
+
+/// Cloth this much longer than sewn begins to be evened (`even`), and is altogether at so much more.
+const STRETCHED: f32 = 0.05;
+const STRETCHED_WHOLE: f32 = 0.25;
+
+/// A garment's cloth made finer as the skin is, where its sides are long. `pieces`: its parts, over the same points, whose
+/// normals are worked out again where it was made finer. Gives how many points it added.
+pub fn finer_cloth(pieces: &mut [Piece], points: usize, def: &ClothDef) -> usize {
+    let count = |p: &[Piece]| p.iter().map(|p| p.verts.len()).sum::<usize>();
+    let before = count(pieces);
+    let long = def.longest_mm * 0.001;
+    let places = finer_from(pieces, points, long, &FinerDef { passes: MOST_PASSES, longest_mm: def.longest_mm, regions: Vec::new(), most_points: def.most_points, cloth: def.clone() });
+    // (A face that is not to be finer swings, and is kept as its swing stores it: no normal can be told from that.)
+    let mut out = vec![Vec3::ZERO; places];
+    let mut kept = vec![false; places];
+    for p in pieces.iter() {
+        for t in &p.tris {
+            let w = t.at.map(|k| p.weld[k as usize] as usize);
+            if t.fine {
+                let [a, b, c] = t.at.map(|k| Vec3::from(p.verts[k as usize].position));
+                w.iter().for_each(|&w| out[w] += (b - a).cross(c - a));
+            } else {
+                w.iter().for_each(|&w| kept[w] = true);
+            }
+        }
+    }
+    for p in pieces.iter_mut() {
+        for (v, &w) in p.verts.iter_mut().zip(&p.weld) {
+            if let Some(n) = out[w as usize].try_normalize().filter(|_| !kept[w as usize]) {
+                v.normal = n.to_array();
+            }
+        }
+    }
+    count(pieces) - before
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn def(passes: u32) -> FinerDef {
-        FinerDef { passes, longest_mm: 1.0, regions: Vec::new(), most_points: 1_000_000 }
+        FinerDef { passes, longest_mm: 1.0, regions: Vec::new(), most_points: 1_000_000, cloth: ClothDef::default() }
     }
 
     fn point(p: Vec3, joint: u16) -> SkinnedVertex {
@@ -370,7 +496,7 @@ mod tests {
 
     #[test]
     fn a_person_gets_what_settings_ask_for_and_no_more_than_their_room() {
-        let file = FinerDef { passes: 2, longest_mm: 10.0, regions: Vec::new(), most_points: 18_000 };
+        let file = FinerDef { passes: 2, longest_mm: 10.0, regions: Vec::new(), most_points: 18_000, cloth: ClothDef::default() };
         let of = |times: f32, room: usize| file.of(Asked { times, room });
         assert_eq!(file.of(Asked::default()), file, "1 is what the file says");
         assert_eq!(of(0.0, 9_999_999).passes, 0, "0 is the body as made");
@@ -382,5 +508,94 @@ mod tests {
         assert_eq!(of(f32::NAN, 9_999_999), file);
         let off = FinerDef { passes: 0, ..file.clone() };
         assert_eq!(off.of(Asked { times: 3.0, room: 9 }).passes, 0, "a file that turns it off stays off");
+    }
+
+    /// A ball of cloth, as coarse as a garment over a large chest: `n` points round and half as many from top to bottom.
+    fn ball(n: u32, r: f32) -> (Vec<SkinnedVertex>, Vec<u32>, Vec<([u32; 3], bool)>) {
+        let rows = n / 2;
+        let (mut verts, mut weld, mut tris) = (Vec::new(), Vec::new(), Vec::new());
+        for i in 0..=rows {
+            for k in 0..=n {
+                let (a, b) = (std::f32::consts::PI * i as f32 / rows as f32, std::f32::consts::TAU * (k % n) as f32 / n as f32);
+                let out = Vec3::new(a.sin() * b.cos(), a.cos(), a.sin() * b.sin());
+                verts.push(SkinnedVertex { normal: out.to_array(), ..point(out * r, 0) });
+                weld.push(if i == 0 { 0 } else if i == rows { 1 } else { 2 + i * n + k % n });
+            }
+        }
+        let at = |i: u32, k: u32| i * (n + 1) + k;
+        for i in 0..rows {
+            for k in 0..n {
+                tris.push(([at(i, k), at(i, k + 1), at(i + 1, k)], false));
+                tris.push(([at(i, k + 1), at(i + 1, k + 1), at(i + 1, k)], true));
+            }
+        }
+        tris.retain(|(t, _)| (0..3).all(|k| weld[t[k] as usize] != weld[t[(k + 1) % 3] as usize]));
+        (verts, weld, tris)
+    }
+
+    fn pieces(n: u32, r: f32, fine: bool) -> Vec<Piece> {
+        let (verts, weld, tris) = ball(n, r);
+        [false, true].map(|tag| Piece { verts: verts.clone(), weld: weld.clone(), tris: tris.iter().filter(|t| t.1 == tag).map(|t| Tri { at: t.0, fine, drawn: true }).collect() }).into()
+    }
+
+    /// The angles between neighbouring faces, in degrees, smallest first.
+    fn angles(pieces: &[Piece]) -> Vec<f32> {
+        let mut faces: HashMap<(u32, u32), Vec<Vec3>> = HashMap::new();
+        for p in pieces {
+            for t in &p.tris {
+                let [a, b, c] = t.at.map(|k| Vec3::from(p.verts[k as usize].position));
+                for k in 0..3 {
+                    faces.entry(key(p.weld[t.at[k] as usize], p.weld[t.at[(k + 1) % 3] as usize])).or_default().push((b - a).cross(c - a).normalize_or_zero());
+                }
+            }
+        }
+        assert!(faces.values().all(|f| f.len() == 2), "a side without its two faces is a gap");
+        let mut all: Vec<f32> = faces.values().map(|f| f[0].dot(f[1]).clamp(-1.0, 1.0).acos().to_degrees()).collect();
+        all.sort_unstable_by(f32::total_cmp);
+        all
+    }
+
+    #[test]
+    fn cloth_over_something_round_loses_its_flat_faces() {
+        let mut shirt = pieces(12, 0.08, true);
+        let points = 200;
+        let most = |p: &[Piece]| angles(p).last().copied().unwrap_or(0.0);
+        let first = most(&shirt);
+        let added = finer_cloth(&mut shirt, points, &ClothDef { longest_mm: 8.0, most_points: 100_000, ..ClothDef::default() });
+        let then = most(&shirt);
+        assert!(added > 500, "{added} points");
+        assert!(first > 20.0 && then < first / 2.0, "{first} degrees between faces, then {then}");
+        // Its normals are the new surface's: outwards, as everywhere on a ball.
+        assert!(shirt.iter().flat_map(|p| &p.verts).all(|v| Vec3::from(v.normal).dot(Vec3::from(v.position).normalize()) > 0.97));
+        assert!(shirt.iter().all(|p| !p.tris.is_empty()), "each part keeps its own faces");
+    }
+
+    #[test]
+    fn cloth_that_swings_stays_as_it_is_stored_and_short_sides_stay_whole() {
+        let (mut swings, mut short) = (pieces(12, 0.08, false), pieces(12, 0.02, true));
+        let was = swings[0].verts.clone();
+        assert_eq!(finer_cloth(&mut swings, 200, &ClothDef::default()), 0);
+        assert!(swings[0].verts.iter().zip(&was).all(|(a, b)| a.position == b.position && a.normal == b.normal));
+        assert_eq!(finer_cloth(&mut short, 200, &ClothDef::default()), 0, "a button is as it was made");
+    }
+
+    #[test]
+    fn stretched_cloth_is_evened_and_cloth_as_sewn_is_not() {
+        // A sheet of 21 by 21 points, 2 cm apart. Its middle is pulled to half as long again, every other point of it 6 mm out.
+        const N: u32 = 21;
+        let sheet = |far: f32, rough: f32| -> Vec<Vec3> {
+            let on = |k: u32| (k as f32 - 10.0) * 0.02;
+            (0..N * N).map(|i| { let (x, z) = (i % N, i / N); let inner = x.abs_diff(10) < 7 && z.abs_diff(10) < 7; Vec3::new(on(x) * far, if inner && (x + z) % 2 == 0 { rough } else { 0.0 }, on(z) * far) }).collect()
+        };
+        let tris: Vec<[u32; 3]> = (0..(N - 1) * (N - 1)).flat_map(|i| { let a = i / (N - 1) * N + i % (N - 1); [[a, a + N, a + 1], [a + 1, a + N, a + N + 1]] }).collect();
+        let rough = |p: &[Vec3]| { let l: Vec<f32> = (0..N * N).filter(|i| (i % N).abs_diff(10) < 4 && (i / N).abs_diff(10) < 4).map(|i| p[i as usize].y).collect(); l.iter().fold(0.0, |a: f32, b| a.max(*b)) - l.iter().fold(1.0, |a: f32, b| a.min(*b)) };
+        let sewn = sheet(1.0, 0.0);
+        let (mut pulled, mut calm) = (sheet(1.5, 0.006), sheet(1.0, 0.0005));
+        let (edge, was) = (pulled[0], calm.clone());
+        even(&mut pulled, &sewn, &tris, 12);
+        assert!(rough(&pulled) < 0.001, "{} m rough, of 6 mm", rough(&pulled));
+        assert_eq!(pulled[0], edge, "a hem stays");
+        even(&mut calm, &sewn, &tris, 12);
+        assert_eq!(calm, was, "nothing is stretched there");
     }
 }

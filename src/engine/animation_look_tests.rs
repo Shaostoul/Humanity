@@ -32,7 +32,9 @@ fn garments(lib: &CharacterLibrary, ids: &[&str]) -> Vec<usize> {
 
 /// Without the finer body (`humanity_animation::finer`): for a test that finds each point by its number in MakeHuman's body.
 fn with_the_points_as_made(mut lib: CharacterLibrary) -> CharacterLibrary {
-    lib.look.as_mut().expect("the look reads").finer.passes = 0;
+    let finer = &mut lib.look.as_mut().expect("the look reads").finer;
+    finer.passes = 0;
+    finer.cloth = humanity_animation::finer::ClothDef { evened: 0, most_points: 0, ..finer.cloth };
     lib
 }
 
@@ -45,26 +47,8 @@ fn a_bare_body_is_finer_and_opens_nowhere() {
     let lib = read_library(&repo_data()).unwrap();
     let bi = body_index(&lib, "female");
     let detail: std::collections::BTreeMap<String, f32> = [("breast_size".to_string(), 1.0)].into();
-    // How sharply neighbours turn over the front of the chest (95 of 100 less), and the sides one triangle has alone.
-    let turns = |lib: &CharacterLibrary, m: &PersonMesh| -> (f32, usize) {
-        let place = |p: Vec3| (p * 2.0e5).round().as_ivec3().to_array();
-        let mut on: std::collections::HashMap<([i32; 3], [i32; 3]), Vec<Vec3>> = std::collections::HashMap::new();
-        for (part, p) in m.parts.iter().zip(&m.model.primitives) {
-            let skin = matches!(*part, Part::Region(r) if lib.bodies[bi].def.regions[r].finish != "eye" && !["brows", "hair"].contains(&lib.bodies[bi].def.regions[r].material.as_str()));
-            for t in p.indices.chunks_exact(3).filter(|_| skin) {
-                let c = [t[0], t[1], t[2]].map(|i| Vec3::from(p.vertices[i as usize].position));
-                let n = (c[1] - c[0]).cross(c[2] - c[0]).normalize_or_zero();
-                for k in 0..3 {
-                    let (a, b) = (place(c[k]), place(c[(k + 1) % 3]));
-                    on.entry((a.min(b), a.max(b))).or_default().push(n);
-                }
-            }
-        }
-        let chest = |k: &([i32; 3], [i32; 3])| (204_000..264_000).contains(&k.0[1]) && k.0[0].abs() < 34_000 && k.0[2] > 0;
-        let mut turn: Vec<f32> = on.iter().filter(|(k, n)| chest(k) && n.len() == 2).map(|(_, n)| n[0].dot(n[1]).clamp(-1.0, 1.0).acos().to_degrees()).collect();
-        turn.sort_by(f32::total_cmp);
-        (turn[turn.len() * 95 / 100], on.values().filter(|n| n.len() == 1).count())
-    };
+    let skin = |lib: &CharacterLibrary, part: Part| matches!(part, Part::Region(r) if lib.bodies[bi].def.regions[r].finish != "eye" && !["brows", "hair"].contains(&lib.bodies[bi].def.regions[r].material.as_str()));
+    let turns = |lib: &CharacterLibrary, m: &PersonMesh| chest_turns(m, |part| skin(lib, part));
     let fine = build(&lib, bi, &detail, &[], true, true);
     let room = lib.largest_own_mesh().expect("the look reads");
     let size = fine.model.primitives.iter().fold((0, 0), |s, p| (s.0 + p.vertices.len(), s.1 + p.indices.len()));
@@ -74,6 +58,50 @@ fn a_bare_body_is_finer_and_opens_nowhere() {
     let made = turns(&lib, &build(&lib, bi, &detail, &[], true, true));
     assert!(finer.0 < made.0 * 0.5, "neighbours turn {:.1} degrees, as made {:.1}", finer.0, made.0);
     assert_eq!(finer.1, made.1, "no side opened");
+}
+
+/// How sharply neighbouring triangles turn over the front of a woman's chest (degrees; 95 of 100 turn less), and the sides one
+/// triangle has alone, over the parts `of` picks.
+fn chest_turns(m: &PersonMesh, of: impl Fn(Part) -> bool) -> (f32, usize) {
+    let place = |p: Vec3| (p * 2.0e5).round().as_ivec3().to_array();
+    let mut on: std::collections::HashMap<([i32; 3], [i32; 3]), Vec<Vec3>> = std::collections::HashMap::new();
+    for (_, p) in m.parts.iter().zip(&m.model.primitives).filter(|(part, _)| of(**part)) {
+        for t in p.indices.chunks_exact(3) {
+            let c = [t[0], t[1], t[2]].map(|i| Vec3::from(p.vertices[i as usize].position));
+            let n = (c[1] - c[0]).cross(c[2] - c[0]).normalize_or_zero();
+            for k in 0..3 {
+                let (a, b) = (place(c[k]), place(c[(k + 1) % 3]));
+                on.entry((a.min(b), a.max(b))).or_default().push(n);
+            }
+        }
+    }
+    let chest = |k: &([i32; 3], [i32; 3])| (204_000..264_000).contains(&k.0[1]) && k.0[0].abs() < 34_000 && k.0[2] > 0;
+    let mut turn: Vec<f32> = on.iter().filter(|(k, n)| chest(k) && n.len() == 2).map(|(_, n)| n[0].dot(n[1]).clamp(-1.0, 1.0).acos().to_degrees()).collect();
+    turn.sort_by(f32::total_cmp);
+    (turn[turn.len() * 95 / 100], on.values().filter(|n| n.len() == 1).count())
+}
+
+/// CLOTHES ARE SMOOTH OVER A LARGE CHEST (operator, 2026-12-28: "it seems like the clothing is kind of blocky/low poly around the
+/// breasts"; 2026-12-29: "There's a weird deformation"): at both ends of the size slider neighbouring triangles of every woman's
+/// outfit turn at most 6 tenths as sharply as with the points as sewn.
+/// Measured 2026-12-31 outside the game: 11 to 15 degrees, and 25 to 36 as sewn.
+#[test]
+fn clothes_over_a_large_chest_are_smooth() {
+    let lib = read_library(&repo_data()).unwrap();
+    let bi = body_index(&lib, "female");
+    let garments = &lib.look.as_ref().unwrap().garments;
+    let outfits: Vec<usize> = (0..garments.len()).filter(|&g| garments[g].def.id.starts_with("female_") && garments[g].def.kind == humanity_animation::look::GarmentKind::Clothes).collect();
+    assert!(outfits.len() >= 4, "{} outfits", outfits.len());
+    let ids: Vec<String> = outfits.iter().map(|&g| garments[g].def.id.clone()).collect();
+    let as_sewn = with_the_points_as_made(read_library(&repo_data()).unwrap());
+    for (&g, id) in outfits.iter().zip(&ids) {
+        for size in [-1.0, 1.0] {
+            let detail: std::collections::BTreeMap<String, f32> = [("breast_size".to_string(), size)].into();
+            let turn = |lib: &CharacterLibrary| chest_turns(&build(lib, bi, &detail, &[g], true, true), |part| matches!(part, Part::Garment(k) | Part::Legs(k) if k == g)).0;
+            let (now, sewn) = (turn(&lib), turn(&as_sewn));
+            assert!(now < sewn * 0.6, "{id}, size {size}: neighbours turn {now:.1} degrees, as sewn {sewn:.1}");
+        }
+    }
 }
 
 fn build(lib: &CharacterLibrary, bi: usize, detail: &std::collections::BTreeMap<String, f32>, worn: &[usize], covers: bool, soles: bool) -> PersonMesh {
