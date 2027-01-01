@@ -8,45 +8,35 @@
 //! How:
 //! * The camera. The page's `MapCamera` gives a pose in the world frame, f64
 //!   (`camera.rs`). `render_camera` turns it into the renderer's `Camera` in
-//!   the RENDER frame: relative to the ship frame's origin and, while riding,
-//!   turned into the hull's own axes (`station::to_hull`), the frame the draw
-//!   lists are in. The test `a_point_on_the_hull_lands_where_the_symbols_say`
-//!   holds the two projections to half a pixel.
-//! * The draw lists. Inside the page branch of the frame (`lib.rs`, one call
-//!   line) the lists are still in the HOME frame: lib.rs adds `station_off`
-//!   only in the live branch. Riding, the station is the frame's origin and
-//!   `station_off` is zero, so home frame and render frame agree; that is why
-//!   the whole world is drawn only aboard (`maps/world_layer.rs`).
+//!   the RENDER frame, the one the draw lists are in: relative to the ship
+//!   frame's origin and, while riding, in its axes (`station::to_hull`).
+//!   `a_point_on_the_hull_lands_where_the_symbols_say` holds the two together.
+//! * The draw lists are still in the HOME frame here (`station_off` is added only in the live
+//!   branch). Riding, it is zero and the two frames agree; that is why the whole world is drawn
+//!   only aboard (`maps/world_layer.rs`).
 //! * The render. `engine::ipc::render_view_onto_kept` with
 //!   `ViewPasses::Everything` (the hi-res screenshot's passes: sky, planet and
 //!   clouds, celestial lines, god rays, scene, near shade, transparent, overlay),
 //!   into a display-format texture registered with the window's egui
-//!   renderer. Its view buffers are kept while the page is open (the same
-//!   size again next render) and released when it closes. Maps increment 2:
+//!   renderer. Its view buffers are kept while the page is open. Maps increment 2:
 //!   the whole world reaches out to the edge of near space (2 million km, the
 //!   ship's own lists only within 60 km), and wherever it cannot be drawn but
 //!   the world is loaded (the solar-system band, the Diagram, away from the
 //!   ship, off Live) the layer is the STAR SKY alone, `ViewPasses::SkyOnly`,
 //!   exact from any distance because the star pass reads only the direction.
-//! * When. Only when something changed: the camera moved (in the render
-//!   frame: following a ship that hangs over one place, it does not), the
-//!   canvas resized, the ship was hidden or shown, or a second passed (the
-//!   clock, the clouds, an edit to the ship). While the camera moves it
-//!   renders at HALF resolution (a quarter of the pixels) and refines to full
-//!   250 ms after it stops (Google Earth's progressive refinement).
+//! * When. Only when something changed: the camera moved, the canvas resized,
+//!   the ship was hidden or shown, or a second passed (the clock, the clouds, an
+//!   edit to the ship). While the camera moves it renders at HALF resolution and
+//!   refines to full 250 ms after it stops. Under a camera at rest the ship's rings
+//!   turn (the render frame is the home's, so to it the camera goes round): 30
+//!   whole pictures a second (2027-01-01).
 //! * Cost. While a page is open the live 3D frame is not drawn at all, so this
 //!   spends what the game would have spent at the same place, never more.
-//!   Its passes are keyed as the live frame's (`gpu.scene`, `gpu.celestial`,
-//!   ...) so the two compare directly, plus `cpu.map_view` for the whole
-//!   render; `Renderer::mark_view_frame` makes a page frame that drew it count
-//!   on the Performance page and in `debug/frame_costs.json`.
+//!   Its passes are keyed as the live frame's, plus `cpu.map_view` for the whole render;
+//!   `Renderer::mark_view_frame` makes a page frame that drew it count on the Performance page.
 //!
-//! Cloud history (the design's risk 1): the cloud passes keep a temporal map
-//! indexed by direction from the camera. At ship scale the map's camera is a
-//! kilometre or two from the player's and the clouds are 36,000 km off, so
-//! the history fits both. Increment 2 takes the whole world out to near space;
-//! the rig's `maps-closed-after` vantage is the check that leaving the map
-//! does not smear the player's clouds.
+//! Cloud history (the design's risk 1): a temporal map by direction from the camera. The clouds are
+//! 36,000 km off, so it fits the map's camera and the player's; the rig's `maps-closed-after` checks it.
 
 use std::time::{Duration, Instant};
 
@@ -54,7 +44,7 @@ use glam::{DVec3, Vec3};
 
 use crate::engine::ipc::{render_view_onto_kept, ViewPasses};
 use crate::engine::state::{EngineState, SceneDrawLists};
-use crate::gui::pages::maps::camera::{MapPose, MapScene};
+use crate::gui::pages::maps::camera::{MapCamera, MapPose, MapScene};
 use crate::gui::pages::maps::you_layer::{world_layer_want, WorldLayerWant};
 use crate::gui::MapSelf;
 use crate::gui::GuiPage;
@@ -67,6 +57,8 @@ const REFINE_AFTER: Duration = Duration::from_millis(250);
 /// The longest the layer goes unrendered at rest (the clock, the clouds,
 /// an edit to the ship all show within this).
 const REST_REFRESH: Duration = Duration::from_millis(1000);
+/// The longest while nobody touches the camera and the ship's rings turn under it: 30 pictures a second.
+const TURNING_REFRESH: Duration = Duration::from_millis(33);
 
 /// One texture the world is rendered into.
 pub(crate) struct Target {
@@ -85,6 +77,8 @@ pub(crate) struct MapViewGpu {
     /// reuse: site: the Maps world layer's last view, rendered again every frame with the switch
     /// off (`world_layer_due`).
     last_key: Option<ViewKey>,
+    // reuse: no picture, only whether somebody moved the page's camera since the last look, by hand or a flight.
+    last_camera: Option<MapCamera>,
     last_render: Option<Instant>,
     last_move: Option<Instant>,
     last_half: bool,
@@ -110,9 +104,7 @@ struct ViewKey {
 }
 
 impl ViewKey {
-    fn pose_part(&self) -> ([u32; 3], [u32; 3], [u32; 3]) {
-        (self.eye, self.fwd, self.up)
-    }
+    fn pose_part(&self) -> [[u32; 3]; 3] { [self.eye, self.fwd, self.up] }
 }
 
 fn bits(v: Vec3) -> [u32; 3] {
@@ -195,7 +187,14 @@ fn render_if_due(state: &mut EngineState, lists: &SceneDrawLists, sky_only: bool
 
     let now = Instant::now();
     let mv = &mut state.map_view;
-    let moved = mv.last_key.map_or(true, |k| k.pose_part() != key.pose_part());
+    let turned = mv.last_key.map_or(true, |k| k.pose_part() != key.pose_part());
+    // Under a camera that nobody moves the rings turn at full size; a point left behind in space is flown past.
+    let calm = mv.last_camera.as_ref() == Some(&maps.camera) && (sky_only || maps.camera.goes_along());
+    let moved = turned && !calm;
+    if !calm {
+        mv.last_camera = Some(maps.camera.clone());
+    }
+    let rest = if turned { TURNING_REFRESH } else { REST_REFRESH };
     if moved && mv.last_key.is_some() {
         mv.last_move = Some(now);
     }
@@ -203,7 +202,7 @@ fn render_if_due(state: &mut EngineState, lists: &SceneDrawLists, sky_only: bool
     let changed = moved
         || mv.last_key.map_or(true, |k| (k.size, k.draw_ship, k.sky_only, k.level, k.edits) != (key.size, key.draw_ship, key.sky_only, key.level, key.edits))
         || (mv.last_half && !half)
-        || mv.last_render.map_or(true, |t| now.duration_since(t) >= REST_REFRESH);
+        || mv.last_render.map_or(true, |t| now.duration_since(t) >= rest);
     if !world_layer_due(humanity_core::reuse::enabled(), changed) {
         return;
     }
