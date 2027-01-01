@@ -68,7 +68,9 @@ calves, and his chest, arms and legs show their muscles. It lies 12 mm (her) and
 look good"). Edit look, Body, "Show the bare form": the figure as a sculptor's study, in one matt clay colour (`clay` in
 `data/characters/characters.ron`) under the page's lamps, with nothing on and no hair, standing, walking or sitting. The bodies are smooth,
 with no private part in any of them: MakeHuman's own had a small point at the tip of her chest, 2 to 4 mm out of the curve round it, and is made
-even there, as its chest and whole-body sliders are (`scripts/lib/even-tip.js`). Only an adult is shown so; on anybody else the switch changes nothing. It is never saved, is no part of the
+even there, as its chest and whole-body sliders are (`scripts/lib/even-tip.js`). Between the legs all of them are plain as a shop's mannequin is:
+the makers' folds and mounds there, 4 to 14 mm, are laid anew as a thin sheet held by the body round it (`scripts/lib/plain-front.js`, for every
+body and every shape at its end). `the_bare_form_is_smooth` reads both. Only an adult is shown so; on anybody else the switch changes nothing. It is never saved, is no part of the
 look and nobody else sees it. Code: `Study` in `src/gui/pages/showroom/figures.rs`, `clay` in `DressChoice`.
 
 **To swap the body:**
