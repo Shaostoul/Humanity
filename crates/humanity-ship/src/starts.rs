@@ -477,7 +477,8 @@ pub struct HomeAnswer {
     /// They just gave theirs back.
     #[serde(default, skip_serializing_if = "is_false")]
     pub gave_back: bool,
-    /// How many days this server keeps a home for somebody who does not sign in, once its ship is full. 0: for good.
+    /// How many days this server keeps a home for somebody who does not sign in, once its ship is full. 0: for good, as is
+    /// the home held for its holder.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub away_days: u32,
     /// Their home here went to somebody else while they were away longer than that, and they have not been told yet

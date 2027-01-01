@@ -274,6 +274,15 @@
     }
   }
 
+  /** Where `draw` puts the chosen place's dot and its name, [x0, y0, x1, y1] each: the plan writes no room's name there. Until 2026-12-31 "The
+   *  square" and "The town centre" ran into one another (GitHub issue 209). */
+  function boxes(ctx, view, find) {
+    if (!find) return [];
+    const x = view.w / 2 + (find.at[0] - view.cx) * view.scale, y = view.h / 2 + (find.at[2] - view.cz) * view.scale;
+    ctx.font = '12px sans-serif';
+    return [[x - 12, y - 12, x + 12, y + 12], [x + 13, y - 9, x + 15 + ctx.measureText(find.name).width, y + 9]];
+  }
+
   /** Fetch what the app wrote (/data/maps/ship_find.json). */
   function load() {
     return fetch('/data/maps/ship_find.json')
@@ -281,7 +290,7 @@
       .then((data) => (root.i18n && root.i18n.texts ? root.i18n.texts('maps/ship_find.json', data) : data));
   }
 
-  const api = { search, quickest, directions, distanceWords, walkWords, legsWords, kindWords, starts, startNames, runs, draw, load, ARRIVED_M, BY };
+  const api = { search, quickest, directions, distanceWords, walkWords, legsWords, kindWords, starts, startNames, runs, draw, boxes, load, ARRIVED_M, BY };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   } else {

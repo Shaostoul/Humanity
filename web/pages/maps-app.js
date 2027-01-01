@@ -1524,8 +1524,10 @@ window.addEventListener('mousemove', e => {
     requestRender();
   }
 
-  // Hover tooltip
+  // Hover tooltip: only with the mouse on the map itself, never on what lies over it. The ship's plan covers it whole, and planets
+  // answered from under its rooms ("Jupiter - 5.203 AU" over the Council chamber, GitHub issue 208).
   if (!dragging && !rightDragging) {
+    if (e.target !== canvas) { tooltip.style.display = 'none'; return; }
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
@@ -1841,7 +1843,7 @@ function drawShipPlan() {
     halo: cssVar('--map-label-halo', 'rgba(0,0,0,0.8)'),
     accent: cssVar('--accent', '#ed8c24'),
   };
-  HosShipPlan.draw(shipCtx, shipPlan.plan, view, shipPlan.ordinal, colours);
+  HosShipPlan.draw(shipCtx, shipPlan.plan, view, shipPlan.ordinal, colours, HosShipFind.boxes(shipCtx, view, shipFind.chosen));
   HosShipFind.draw(shipCtx, view, shipFind.way, shipFind.chosen, colours, shipPlan.ordinal);
   const rows = HosLevelPicker.pickerRows(shipPlan.plan.levels, null, shipPlan.ordinal);
   HosLevelPicker.renderPicker(document.getElementById('ship-plan-picker'), shipPlan.plan.name || shipPlan.plan.ship, rows, (o) => {

@@ -13456,3 +13456,14 @@ while the camera stayed. The figure's place also went through the ring's turning
 camera, and while it is open nothing else is drawn with it. What a welcome says waits until you are back in the world (`world_notice`). The server's card
 offers kinds of home only to somebody who can have one, and the count says "listed members". Tests: `the_figure_stands_where_the_camera_looks`,
 `where_you_live_in_words`, chat-home.test.js.
+
+## BUG-893: on the Maps page, planets answered the mouse through the ship's plan, and its names ran into one another (FIXED 2026-12-31, found 2026-12-28)
+
+**Seen:** on the website, Maps > Your ship (GitHub issues 208 and 209): "Jupiter - 5.203 AU" over the Council chamber, and "The square" written across
+"The town centre". The names did the same in the app.
+
+**Cause:** `web/pages/maps-app.js` looked for a planet under the mouse wherever the mouse was, also on the plan that covers the map. The plan kept
+its rooms' names apart, but the name of the place chosen in Find was written afterwards without asking.
+
+**Fix:** a planet answers only while the mouse is on its own map. The chosen place's pin and name get their room first, and the plan leaves out a name
+that would touch them (`ship-find.js` `boxes`; in the app `route_line.rs` `reserve_find`). Tests: maps-look-web.test.js, level-picker-web.test.js.

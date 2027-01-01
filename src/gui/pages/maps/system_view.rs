@@ -392,6 +392,7 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     //    first through the placer, the mining asteroids; at ship scale with
     //    no world layer, why the ship is not drawn for real. ──
     let asteroid_markers = you_layer::draw_you(&paint, theme, &proj, &scene, state, world, &mut placer);
+    super::route_line::reserve_find(&paint, theme, &proj, &state.tools.maps, &mut placer);
     super::ship_view::draw_inside(&paint, theme, &proj, state, &mut placer, world); // the level shown (Maps increment 3)
     super::route_line::draw_route(&paint, theme, &proj, &state.tools.maps); // Directions aboard (Maps increment 4)
     if world != WorldDrawn::Everything && you_layer::near_the_ship(&state.tools.maps) {

@@ -58,7 +58,9 @@ async fn the_owner_takes_a_home_while_homes_stay_closed_for_everybody_else() {
 
     let got = ask(&state, &clock, OWNER, OWN_HOME).await;
     assert_eq!((got.chose, got.refused, got.plot.as_ref(), got.own_home), (true, None, Some(&told), None));
+    assert_eq!(got.away_days, 0, "kept for them however long they stay away");
     let rules = Rules::load(&state.db);
+    assert!(rules.away_days > 0, "a home that is not held may go");
     assert!(!rules.open && rules.held.iter().any(|h| h.owner() == plot_owner_id(OWNER) && h.home == told.id), "held for them: {:?}", rules.held);
     assert_eq!(rules.held.len(), 2, "and what was held for somebody else still is");
     // Again: they have one.

@@ -477,7 +477,7 @@ pub(crate) fn operator_answers() -> [HomeAnswer; 4] {
     let went = Some(humanity_ship::starts::HomeWent { days: 0, kept: 3 });
     let closed = HomeAnswer { open: Some(false), went, ..operator_answer(&starts) };
     let offered = HomeAnswer { owner: true, own_home: Some(home.clone()), ..closed.clone() };
-    let has = HomeAnswer { owner: true, plot: Some(home), chose: true, ..closed.clone() };
+    let has = HomeAnswer { owner: true, plot: Some(home), chose: true, away_days: 0, ..closed.clone() };
     [operator_answer(&starts), closed, offered, has]
 }
 
