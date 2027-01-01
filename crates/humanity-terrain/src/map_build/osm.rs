@@ -593,7 +593,7 @@ mod tests {
 
     /// A road carries the tags the file asks for, in the file's order, and no others; of a tag with a
     /// list, only the listed values (a driveway would say something of one house). SEEN RED
-    /// 2026-12-27 without them: RED_FACTS.
+    /// 2026-12-27 without them: the driveway came back with its service too, [("lanes", "2"), ("surface", "asphalt"), ("service", "driveway")].
     #[test]
     fn a_road_carries_the_facts_asked_for() {
         let tags = tags_of(&[("highway", "service"), ("surface", " asphalt "), ("source", "a survey"), ("lanes", "2"), ("sidewalk", ""), ("service", "driveway")]);
@@ -610,7 +610,7 @@ mod tests {
     }
 
     /// The shipped levels.ron finds a stop sign, a tree, a row of trees and a parking lot, and nothing in
-    /// a fence or a bench. SEEN RED 2026-12-27 with only the tag's key compared: RED_THINGS.
+    /// a fence or a bench. SEEN RED 2026-12-27 with only the tag's key compared: a stop sign came back as a street_lamp.
     #[test]
     fn the_things_beside_a_street_are_found() {
         let levels = MapLevels::load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("levels.ron");

@@ -340,7 +340,7 @@ fn the_land_below_a_lake_keeps_its_own_height() {
 
 /// A strait 120 m wide is as deep as the soundings of its own tile say; without them the ground takes the
 /// coarse sea floor's word, which knows no strait. SEEN RED 2026-12-27 with every sounding blended in
-/// over 460 m: RED_STRAIT.
+/// over 460 m: its middle, 12 m deep by its soundings, stood at -2.1 m.
 #[test]
 fn a_narrow_strait_is_as_deep_as_its_soundings() {
     use crate::map_pack::{encode_lattice, encode_water, ChunkKind, PackWriter, WaterRing};

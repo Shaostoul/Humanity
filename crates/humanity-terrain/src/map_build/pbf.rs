@@ -410,7 +410,7 @@ mod tests {
         // granularity 200 and lat_offset 5_000_000 nanodegrees: e7 = (5_000_000 + 200 v) / 100.
         bytes_field(&mut dense, 8, &packed_sint_delta(&[238_197_500, 238_197_550, 238_200_000]));
         bytes_field(&mut dense, 9, &packed_sint_delta(&[-613_475_000, -613_470_000, -613_480_000]));
-        // What the nodes say: nothing, natural=coastline, nothing (SEEN_RED).
+        // What the nodes say: nothing, natural=coastline, nothing (seen red 2026-12-27 counting one node too few: the coastline came back on node 101).
         let mut words = Vec::new();
         for w in [0, 1, 2, 0, 0] {
             put_varint(&mut words, w);

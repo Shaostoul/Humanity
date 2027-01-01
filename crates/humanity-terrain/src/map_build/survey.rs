@@ -94,7 +94,7 @@ mod tests {
 
     /// The Narrows lie in the square NOAA names after its north-west corner; the survey is whole inside,
     /// gone outside, and gives way without a step beside a missing square only. SEEN RED 2026-12-27
-    /// with every neighbour taken as there: RED_SURVEY.
+    /// with every neighbour taken as there: "at the west edge nothing is left of it: 1".
     #[test]
     fn a_square_fades_out_only_where_the_next_is_missing() {
         assert_eq!(square_of("ncei19_n47x75_w122x75_2023v1.tif"), Some(square_at(47.58, -122.64)));
@@ -110,7 +110,7 @@ mod tests {
     }
 
     /// Half the cell is a bank 10 m high, half a channel 9 m deep: the floor is the channel's. SEEN RED
-    /// 2026-12-27 as the mean of all: RED_FLOOR.
+    /// 2026-12-27 as the mean of all: 0.5 where -9 was sounded.
     #[test]
     fn a_channel_keeps_its_depth_between_its_banks() {
         assert_eq!(floor_of([10.0, -9.0, 10.0, -9.0].into_iter()), Some(-9.0));
