@@ -102,7 +102,7 @@ rate say how long after the click a purchase still counts.
 | [Jackery UK](https://ui.awin.com/merchant-profile/30413) | Portable power stations and solar panels | UK (the US shop has its own programme, 5%) | With approval (Awin) | 6%. 30 days |
 | [LiTime](https://ui.awin.com/merchant-profile/71451) | Lithium batteries for solar | Not stated | With approval (Awin) | 5% to 6%. 30 days |
 | [Renogy](https://www.renogy.com/pages/affiliate-program) | Solar panels, charge controllers, batteries | Several country shops | Ask | 6% on average |
-| **[SanTan Solar](https://www.santansolar.com/affiliate-program/)** | New and used solar panels, batteries | Not stated | Ask | Not stated |
+| **[SanTan Solar](https://www.santansolar.com/affiliate-program/)** | New and used solar panels, batteries | Not stated | Ask | 5% on all sales. 30 days |
 
 ### Repair
 
@@ -158,7 +158,7 @@ rate say how long after the click a purchase still counts.
 | [asgoodasnew](https://ui.awin.com/merchant-profile/14829) | Refurbished electronics | Germany | With approval (Awin) | 1.5% to 1.75% |
 | **[Back Market](https://ui.awin.com/merchant-profile/18275)** | Refurbished phones, computers and household machines | 18 countries; programmes read for US, UK, Ireland and France | With approval (Awin) | 3% to 7% in France; not stated elsewhere. 30 days |
 | [Best Buy](https://www.bestbuy.com/site/best-buy-affiliate-program/affiliate-terms-and-conditions/pcmcat748302046001.c?id=pcmcat748302046001) | New electronics and household machines | Not stated | With approval (Impact) | Not stated |
-| **[eBay](https://partnernetwork.ebay.com/legal)** | Almost anything, much of it second-hand | Many; the list is kept by eBay and was not read | With approval | Rate card not read |
+| **[eBay](https://partnernetwork.ebay.com/legal)** | Almost anything, much of it second-hand | Many; the list is kept by eBay and was not read | With approval | 1.5% (computers) to 4% (clothing), 3% for books and home goods, with a highest sum per sale. 24 hours |
 | **[PCLiquidations](https://ui.awin.com/merchant-profile/125400)** | Refurbished computers for homes and schools | Ships worldwide, it says | With approval (Awin) | On refurbished goods only; rate not stated. 30 days |
 | **[reBuy](https://ui.awin.com/merchant-profile/14000)** | Used phones, electronics, books and films | Germany and Austria; a second programme for the Netherlands | With approval (Awin) | Up to 14%. 30 days |
 | [SparkFun](https://www.sparkfun.com/affiliate-conditions) | Electronics parts and kits for learning | Not stated | Ask | 10%, on its own products only |
@@ -215,6 +215,42 @@ A person can open these pages in an ordinary browser. Nothing is claimed about t
 | [The Home Depot](https://www.homedepot.com/c/SF_MS_The_Home_Depot_Affiliate_Program) | Building and tools | The page refuses automated reading (403) |
 | ThriftBooks | Books and learning, Used goods | No programme page of its own was found, only directories that disagree |
 
+## What a purchase of 50 dollars would bring
+
+Ten shops that fit best, A to Z, at the rates on their own pages. **None of these pages puts a date on its rate; all were
+read on 1 January 2027.** The sums are ours: the rate times 50 dollars of goods, without tax and postage, if nothing is sent
+back. Each shop must say yes first, and may then offer another rate.
+
+| Shop | Rate on its page | From 50 dollars |
+| --- | --- | --- |
+| [AppliancePartsPros](https://www.appliancepartspros.com/aff/) | 7% to 9% | 3.50 to 4.50 |
+| [Back Market](https://ui.awin.com/merchant-profile/18275) | US rate not stated. In France 3% to 7% | Not read for the US. At the French rate 1.50 to 3.50 |
+| [Botanical Interests](https://ui.awin.com/merchant-profile/88147) | 15%, for garden bloggers and writers | 7.50 |
+| [e-FirstAidSupplies](https://ui.awin.com/merchant-profile/109942) | 8% | 4.00 |
+| [eBay](https://partnernetwork.ebay.com/our-program/rate-card) | Computers 1.5%, phones and cameras 2%, books and home and garden 3%, clothing 4% | 0.75, 1.00, 1.50, 2.00 |
+| [SanTan Solar](https://www.santansolar.com/affiliate-program/) | 5% | 2.50 |
+| [Sewing Parts Online](https://ui.awin.com/merchant-profile/40752) | 10% | 5.00 |
+| [ThredUp](https://ui.awin.com/merchant-profile/114434) | 15% for a new customer, 1% for a returning one | 7.50, then 0.50 |
+| [True Leaf Market](https://ui.awin.com/merchant-profile/124042/commission-groups) | 10% to 20% for people who write or film, 2% to 5% for coupon and deal sites | 5.00 to 10.00, or 1.00 to 2.50 |
+| [World of Books, US](https://ui.awin.com/merchant-profile/116707) | 4% new customer, 2% returning. For people who write: 8% and 4% | 2.00 and 1.00, or 4.00 and 2.00 |
+
+Not read, though they would fit: Bookshop.org, iFixit and LifeStraw.
+
+**What it takes to earn 1,000 dollars in a month,** before income tax, if every purchase is 50 dollars:
+
+| If the average rate is | Purchases in the month | Goods sold |
+| --- | --- | --- |
+| 2% (mostly phones and computers through eBay) | 1,000 | 50,000 dollars |
+| 5% (a mix) | 400 | 20,000 dollars |
+| 10% (mostly seeds and sewing parts) | 200 | 10,000 dollars |
+
+Most people who click do not buy. AppliancePartsPros says that 6 of 100 visitors do; at that rate, 400 purchases need about
+6,700 visits to the shop in the month. That is one shop's own advertising figure, so expect less.
+
+**Judgement:** this can grow into real money only when many people use the app, and then mostly from things people buy again
+or buy big. It is one source among several, not one to lean on alone, because shops lower their rates and close
+their programmes. What suits the project best is not what pays best: used computers through eBay pay 1.5%.
+
 ## What we would have to do or keep quiet about
 
 - **Label each link**, beside it, before the click. Details in the [other finding](2027-01-01-shop-commissions-in-the-app.md).
@@ -234,7 +270,8 @@ A person can open these pages in an ordinary browser. Nothing is claimed about t
 - **Which shops send goods where.** Many pages do not say. "Not stated" in the tables means exactly that.
 - **Whether the shops are good.** Only their programme pages were read. Before a shop goes on a page, somebody should check its
   returns, its guarantee and what buyers say.
-- **Labels outside the US.** EU and UK rules for advertising labels were not researched.
+- **Labels outside the US.** The main EU and UK rules are in the
+  [other finding](2027-01-01-shop-commissions-in-the-app.md), Finding 7. Each country's own rules were not read.
 - **Africa, Latin America and South Asia are thin.** Jumia, Takealot and Mercado Libre could not be read, and no seed, water or
   tool shop there was found with a programme of its own.
 

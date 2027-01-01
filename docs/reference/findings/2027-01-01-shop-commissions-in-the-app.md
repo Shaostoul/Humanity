@@ -27,6 +27,7 @@ somebody buys, and what changes if we take the payment ourselves or name the HOS
 | Links to shops with no commission at all | Yes, and nothing has to be disclosed |
 | Saying "this earns Shaostoul a commission" | Must be said, next to each link, before the click (Finding 3) |
 | A shop terminal that looks like part of the game, in front of children | Advised against by the FTC's staff (Finding 4) |
+| A marked kiosk that shows no goods and only opens the Shops page | **Not forbidden by any rule read,** and much safer, best hidden until a person turns it on (Finding 7) |
 | Taking the money or coins ourselves and paying the shop | **Advised against.** Money-transmitter licence, sales tax on everything sold, refunds (Finding 5) |
 | Naming the HOS coin as a way to pay there | **No.** It is the promise our earlier findings warn about (Finding 6) |
 
@@ -171,6 +172,100 @@ coin is also a taxable event for the buyer in the US (17 December finding, Findi
 **What is fine:** where a shop itself takes coins at its own till, saying so as a fact about that shop, for whichever coins
 it takes, in the same words for all of them. No shop was found or looked for that takes HOS.
 
+## Finding 7: in what form may a kiosk aboard the ship stay?
+
+**The form asked about:** a kiosk marked "Real shops, real money". It shows no goods. It only opens the Shops page, or the
+shop's own page in the person's own browser. The label stands beside each link. No quest, character or reward ever points
+to it. One switch hides all shops, and it is off for anybody who says they are a child.
+
+**Answer: no rule read here forbids this form, and it is far from what the FTC's staff warn about. It is not certified safe
+either.** What remains is a sign for shops inside a game that children play. Three changes close most of that gap: start
+hidden, put the label on the kiosk as well, and make the sign look different from the ship.
+
+| Where | The form as asked | What to add |
+| --- | --- | --- |
+| United States, FTC staff | Mostly what they ask for: apart from the game, a sign, a label, a switch | Not shown to children at all, since staff say labels may not work on them |
+| European Union | Allowed if it is plainly advertising and says for whom | Never "buy now" or "ask your parents" |
+| United Kingdom | The same, and stricter for children under 12 | A label before the click that stands out from the ship's own style |
+| Apple's store | Allowed for real goods, outside the Kids Category | In the Kids Category: only behind a parental gate |
+| Google's store | Allowed, if shops are not the app's main purpose | If the app is offered to children: Google's family rules cover it |
+| Steam | **Unclear** | Ask Valve first, or leave the kiosk out of a Steam copy |
+
+The three stores matter only if the app is ever offered there.
+
+### United States
+
+**Source:** the FTC press release of 14 September 2023 named in Finding 4. Staff advice, not a rule, though the Commission
+voted 3 to 0 to approve it.
+
+- What staff ask for is close to this kiosk: "clear separation", with "formatting techniques and visual and verbal cues to
+  signal to kids that they are about to see an ad", a notice at the moment the product appears, and "parental controls that
+  allow parents to limit or block their children from seeing such content."
+- What they warn about is left out of it: goods mixed into the play, or praised by "an avatar they have befriended in a game."
+- **But a label alone is not enough:** "Marketers, however, should not rely on disclosures alone." And: "none of these
+  practices alone is necessarily sufficient, and companies that engage in blurred advertising can be held liable under the
+  FTC Act if their conduct is deceptive or unfair to children."
+
+### European Union
+
+- **Directive 2005/29/EC on unfair commercial practices** (text as amended to 28 May 2022,
+  <https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02005L0029-20220528>). Article 7(2): it misleads when a
+  trader "fails to identify the commercial intent of the commercial practice if not already apparent from the context". Annex
+  I, the list of what is always unfair, includes "a direct exhortation to children to buy advertised products or persuade
+  their parents or other adults to buy advertised products for them."
+- **Directive 2000/31/EC on electronic commerce**, Article 6
+  (<https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32000L0031>): "the commercial communication shall be clearly
+  identifiable as such", and so shall the person "on whose behalf the commercial communication is made".
+- **Coming, not law yet:** the Digital Fairness Act, proposed on 11 November 2026, COM(2026) 1100
+  (<https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:52026PC1100>). It keeps the ban on urging children to buy
+  (Annex I, number 49), counts everybody under 18 as a child, and would apply 12 months after it enters into force.
+  Parliament and the Council can still change it.
+
+### United Kingdom
+
+- **The advertising code (CAP Code)**, sections 2 and 5
+  (<https://www.asa.org.uk/type/non_broadcast/code_section/02.html>, <https://www.asa.org.uk/type/non_broadcast/code_section/05.html>,
+  no date shown). Rule 2.1: "Marketing communications must be obviously identifiable as such." Rule 5.4.2: no "direct appeal
+  to children to buy an advertised product or persuade their parents or other adults to buy an advertised product for them".
+  The code says that this ban, and the one on hiding a commercial purpose (rule 2.3), reflect Schedule 20 of the Digital
+  Markets, Competition and Consumers Act 2024.
+- **The Advertising Standards Authority's advice on children under 12**
+  (<https://www.asa.org.uk/advice-online/recognising-ads-children.html>, no date shown) names "marketing communications
+  appearing in virtual online worlds and other games" among the kinds that need a stronger label when they are aimed at
+  under-12s. That label must be "within or directly next to the marketing communication", "of significant size and colour to
+  stand out", and "readily apparent before (if possible) or immediately at the point of engagement."
+- **A label in the matching colours was not enough.** The Authority ruled so against Capri Sun on 15 June 2022: the word
+  "ADVERTISEMENT" was there, but it blended in. So the kiosk's sign should not be in the ship's own style.
+
+### The app stores, if the app ever goes there
+
+- **Apple**, App Review Guidelines, last updated 16 October 2026
+  (<https://developer.apple.com/app-store/review/guidelines/>). Real goods must be paid for outside Apple's own payment (3.1.3(e)),
+  which a link to the shop does. Kids Category apps (1.3) may have no "links out of the app", unless "behind a parental gate".
+- **Google Play** (no dates shown). Real goods are outside Google's own payment
+  (<https://support.google.com/googleplay/android-developer/answer/9858738>). Not allowed: an app "whose primary purpose is to
+  drive affiliate traffic" (<https://support.google.com/googleplay/android-developer/answer/9899034>). If children are among
+  the people the app is offered to, the family rules cover "any other commercial content", which must be clearly
+  distinguishable from the app (<https://support.google.com/googleplay/android-developer/answer/9893335>).
+- **Steam**, Advertising on Steam (<https://partner.steamgames.com/doc/marketing/advertising>, no date shown). Games there may
+  not use "paid advertising as a business model" or reward players for looking at it. Real brands are fine when "not
+  disruptive" and fitting. Whether a kiosk with commission links counts as paid advertising is not said.
+
+### What this means for the kiosk (a judgement, not law)
+
+1. **Start hidden.** Shops and kiosk appear only after a person turns them on, on a screen that says what they are and that
+   they earn us money. No place was found where the app asks anybody's age, so "off for anybody who says they are a child" has
+   nothing to go by today. Starting hidden needs no age, and it is the safest default. It will also earn less.
+2. **Hidden means gone.** With the switch off, there is no kiosk in the corridor, not a dark one.
+3. **The label is on the kiosk too:** "Advertising. Real shops, real money. Shaostoul earns a commission." In colours that do
+   not match the ship.
+4. **No goods, no brand pictures, no voice, no light show,** nothing that calls a child over, and never the words "buy now".
+5. **It opens the Shops page, never a shop directly,** so that everybody passes the labels first.
+6. **Never beside a quest, a pet, a reward or the arrival place.** No points for a visit.
+7. **Describe the kiosk, with a picture, in the application to each shop.** eBay approves one described program, wants to hear
+   of large changes, and turns away what is aimed at children (Finding 2).
+8. **Build the page first.** The kiosk is a door to it and can come later.
+
 ## What is still unknown, and what would settle it
 
 - **Whether eBay would approve our program.** An application with a description of the app, and a test copy. Free, by the
@@ -178,7 +273,9 @@ it takes, in the same words for all of them. No shop was found or looked for tha
 - **Whether Amazon would accept the website**, with a game that has combat, a page of prices, and an app that leads to it. One
   written question to Amazon's Associates service.
 - **Whether a commission counts as an "advertising service" in Washington.** A question to the Department of Revenue.
-- **The EU and UK rules for advertising labels**, before links are shown there. They were not researched this time.
+- **Each country's own rules for advertising labels.** For the EU and the UK only the main rules were read (Finding 7).
+- **Whether Valve counts commission links as paid advertising.** One written question to Valve, if Steam is ever wanted.
+- **How the app would know that somebody is a child.** Nothing asks today. Shops that start hidden need no answer.
 - **Shops that fit the project better**: seeds, tools, spare parts, second-hand books. Only the ones above were read. iFixit
   sells parts and has worked with affiliates, but no current terms were found.
 
@@ -190,6 +287,12 @@ it takes, in the same words for all of them. No shop was found or looked for tha
 - Bookshop.org's affiliate terms, <https://bookshop.org/info/affiliate-terms>: refused (403). It supports local bookshops, so
   it is worth a look by a person.
 - Etsy's affiliate terms, <https://www.etsy.com/legal/affiliates>: refused (403).
+- The UK's Digital Markets, Competition and Consumers Act 2024, Schedule 20,
+  <https://www.legislation.gov.uk/ukpga/2024/13/schedule/20>: did not answer (503, tried three times). What it bans is taken from
+  the advertising code's own notes.
+- The UK's principles for online and app-based games (2014),
+  <https://www.gov.uk/government/publications/principles-for-online-and-app-based-games>: PDF files, not downloaded. Of the
+  FTC staff paper, only the press release was read.
 - iFixit's affiliate page, <https://www.ifixit.com/Affiliates>: not found (404).
 
 ## What it means for this project
@@ -209,7 +312,7 @@ it takes, in the same words for all of them. No shop was found or looked for tha
   label next to it: "Paid link: Shaostoul earns a commission if you buy." The same list shows shops that pay nothing, in an
   order that does not depend on pay.
 - **Keep it out of the game's world.** The operator's rule is that nothing in the game is sold for real money, and children
-  play there. A terminal aboard could say that the shops page exists on the real-life side; it should show no goods.
+  play there. A marked kiosk may stay as a door to the Shops page, in the form of Finding 7: hidden until turned on, no goods.
 - **Change "nothing to buy" on the front page on the same day,** because it would no longer be the whole truth. "No ads" too:
   a paid link is advertising.
 - **Start with one shop,** eBay first, once it has said yes in writing.
