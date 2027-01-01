@@ -593,6 +593,8 @@ Single hairs (Off, Some, Full; Full as it ships).
 - 2026-12-29, for the Claude Duet: three unclear Spanish lines a second reader found, none dangerous: treating burns, the sign of infection drops "more than" the normal clear fluid ([issue 229](https://github.com/Shaostoul/Humanity/issues/229)); identifying wild plants, "lo que cuesta creer" ([issue 231](https://github.com/Shaostoul/Humanity/issues/231)); the update line about files left out ([issue 228](https://github.com/Shaostoul/Humanity/issues/228)).
 - 2026-12-30, for the Claude Duet: the privacy page was rewritten (`docs/outreach/privacy_policy.md`: four columns, what, why, who can see it, how long; calls, votes, groups, shared pages, backups and other companies are new). `data/i18n/es/library/privacy_policy.md` and `data/i18n/zh/library/privacy_policy.md` still hold the page of 26 December: translate them first, it is a legal page. The most important line: a private message stays 30 days on the server even after it is delivered.
 
+- 2026-12-31, the corners' pages are larger on a large screen and evenly spread, and Life's and Game's round pictures stand whole
+  (docs/design/navigation-redesign.md 13.40). No new words; pictures of the menu in the guides show the older, smaller columns.
 - 2026-12-31, the bottom right corner is the chat button and System's list opens with the title screen (docs/design/navigation-redesign.md 13.38,
   13.39): texts that say "the chat button beside Society" mean the corner Chat now. For the Claude Duet: new words `nav.front_page`,
   `nav.front_page_hint`; changed `nav.title_screen_hint`, `nav.top_bar_corners_hint`, `nav.top_bar_corners_phone_hint`, `realm.bottom_bar_name`, `realm.society_corner_hint`.

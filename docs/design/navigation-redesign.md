@@ -2035,7 +2035,7 @@ What a corner opens, which pages it holds and in what order, the folds and their
    to the icon and the description stands to its left (his to change). What stands in a bar opens the
    same line past the bar's edge, between the columns, over neither. A press puts it away; the keyboard
    landing on an icon opens it too; with hints off it is the name alone.
-4. **How tall an icon stands**: `realms.icon_height` in the file (44 points as shipped), where the
+4. **How tall an icon stands**: 44 points (with the names under them more on a large screen since 13.40), where the
    window has room for both of a side's columns; less on a lower window, both sides alike, down to 28
    (a finger's 44 on a touch screen, on the website); below that each column has its share by its count
    of icons and its last place is **More**, which opens the realm's table of contents. On his TV and at
@@ -2451,7 +2451,7 @@ for the game instead of the controller." In both apps:
    192 pixels or more, under about 40 KB. The app shows a new file at once; for the website run `node scripts/gen-icons.js`
    when a name or an ending is new. The site publishes the folder (`scripts/sync-web-root.sh`).
 
-Code: `src/gui/widgets/icons/pictures.rs` (`is_picture`, `round_picture`), `src/gui/pages/menu/corners.rs` (`ROUND_SHARE`),
+Code: `src/gui/widgets/icons/pictures.rs` (`is_picture`, `round_picture`), `src/gui/pages/menu/corners.rs` (`ROUND_SHARE`; `ROUND_ROOM` since 13.40),
 `scripts/gen-icons.js` (`picture`), `web/shared/shell.js` (`navIcon`, `.hos-i-picture`). Tests:
 `a_picture_is_shown_round_in_its_own_colours`, `scripts/tests/web-root-retired.test.js`. Checked against the code 2026-12-28.
 
@@ -2536,3 +2536,23 @@ It takes no icon in the column. In data/gui/navigation.json a realm's `first` na
 each shown where it exists. Code: `src/gui/navigation.rs` (`Realm::first`), `src/gui/pages/menu/mod.rs`
 (`realm_chapters`), `scripts/gen-navigation.js`, `web/pages/menu-app.js`. Test: `corners_tests.rs`
 (`systems_list_opens_with_the_title_screen`).
+
+### 13.40 The pages larger and evenly spread, and the round pictures whole (operator, 2026-12-29 and 31)
+
+The operator, looking at the Game corner on the TV: "The game menu still needs work." The names were small for a screen 4
+feet away, the pages crowded against the corner's bar under a tall empty slant, and the corner's picture was cut off at the
+window's edge. In both apps, in all four columns:
+
+1. **Larger on a large screen.** With the names shown a button stands 44 tall in a window about 1,300 points wide and grows
+   with it (3 in 100 of the width) up to `realms.icon_height`, 60 as shipped, which the operator's TV gives; its icon, its name
+   and the widest a column may be grow as much. At 1920 by 1080 the height allows 53. A smaller window looks as before, and
+   so do the icons alone.
+2. **Evenly spread.** The first page stands a seventh of a button off its corner's bar, as clear as the names are of the next
+   icon, and a column's slanted end is 24 long instead of 48, so nothing is left empty above the last page. Buttons less than
+   40 tall keep to the bar.
+3. **Life's and Game's round pictures stand whole**, 4 points off the window's edges and the bar's inner side, in place of the
+   corner's bright triangle. System and Chat keep the triangle with their icon.
+
+Code: `src/gui/pages/menu/realm_buttons.rs` (`named`, `named_most`, `larger`), `src/gui/pages/menu/corners.rs` (`work_out`,
+`is_round`, `ROUND_ROOM`), `web/shared/shell.js` (`navNamed`, `navLayoutCorners`, `--hos-air`). Tests, with the same numbers on
+both sides: `corners_tests.rs`, `scripts/tests/corners-web.test.js`, `scripts/tests/corners-layout-web.test.js`.

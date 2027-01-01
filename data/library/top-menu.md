@@ -136,10 +136,11 @@ Each of the four parts looks like this (shortened):
 - `label_style`, at the top of `realms`: `level` (the picture in the corner and the word beside
   it) or `diagonal` (the word at 45 degrees on a bigger triangle, whose size is **Corner triangle**
   on the **Theme** page, **Menu and corners**). Save, and the corners change at once.
-- `icon_height`, at the top of `realms` (44 as it comes): how tall each page's icon stands in its
-  corner's column, where the window is tall enough for them all. On a lower window they stand closer
+- `icon_height`, at the top of `realms` (60 as it comes): how tall each page's icon with its name stands at most in its
+  corner's column. A large screen shows them that tall, a smaller one 44 (the icons alone are always 44), where the window is
+  tall enough for them all. On a lower window they stand closer
   together, down to 28, and where even that is too tall the last icon is **More**, which opens the list
-  of all the part's pages. Any number from 28 to 96: try `56` for bigger targets, `32` to keep them
+  of all the part's pages. Any number from 28 to 96: try `72` for bigger targets, `32` to keep them
   close to their corners. With `label_style` set to `diagonal` there are no columns of icons, so a
   corner opens the list of its pages instead. Save, and the corners change at once.
 - `names_width`, beside it (84 as it comes): the widest a corner's column may be with each page's name under its icon. A

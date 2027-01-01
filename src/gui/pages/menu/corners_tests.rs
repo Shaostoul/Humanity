@@ -227,7 +227,7 @@ fn a_file_that_loses_or_doubles_a_page_or_a_corner_is_refused() {
     assert!(parse(&words).err().expect("words in place of a key are refused").contains("Opens your Profile"));
     // 13.25: an icon in a corner's column is a size a person can press, and no wall of it.
     for bad in ["12", "400"] {
-        let tall = text.replacen(r#""icon_height": 44"#, &format!(r#""icon_height": {bad}"#), 1);
+        let tall = text.replacen(r#""icon_height": 60"#, &format!(r#""icon_height": {bad}"#), 1);
         assert_ne!(tall, text, "the test's edit applies");
         assert!(parse(&tall).err().unwrap_or_else(|| panic!("an icon {bad} tall is refused")).contains("icon_height"));
     }
@@ -432,12 +432,11 @@ fn a_slanted_corner_opens_its_table_of_contents_or_its_one_page() {
 /// left: (28.0, [7, 3]), right: (28.0, [6, 2]).
 #[test]
 fn a_sides_two_columns_share_the_windows_height_then_end_in_more() {
-    use super::super::realm_buttons::{columns, Holds, Slot, ROW_LEAST};
-    let tall = navigation::menu().file.realms.icon_height;
+    use super::super::realm_buttons::{columns, Holds, Slot, ROW_LEAST, ROW_USUAL as tall};
     let of = |pages: usize, chapters: bool| Holds { pages, chapters };
     let (life, play, system, society) = (of(9, false), of(4, false), of(6, true), of(9, false));
     assert_eq!(ROW_LEAST, 28.0);
-    assert_eq!(columns(life, play, 13.0 * tall, tall), (tall, [9, 4]), "room for every icon at the file's height");
+    assert_eq!(columns(life, play, 13.0 * tall, tall), (tall, [9, 4]), "room for every icon at its usual height");
     assert_eq!(columns(life, play, 5000.0, tall), (tall, [9, 4]), "never taller");
     assert_eq!(columns(life, play, 13.0 * 30.0 + 5.0, tall), (30.0, [9, 4]), "a lower window: every icon, less tall");
     assert_eq!(columns(system, society, 17.0 * 28.0, tall), (28.0, [6, 9]), "as low as they go, every one still");
@@ -454,15 +453,20 @@ fn a_sides_two_columns_share_the_windows_height_then_end_in_more() {
 /// window the buttons stand less tall, then the ends get shorter, then the names go.
 #[test]
 fn the_names_ask_for_lower_buttons_then_shorter_ends() {
-    use super::super::realm_buttons::{named, named_least, Side};
+    use super::super::realm_buttons::{named, named_least, named_most, Named, Side};
     let tall = navigation::menu().file.realms.icon_height;
+    assert_eq!([1280.0, 1920.0, 2560.0].map(|w| named_most(w, tall)), [44.0, 57.0, tall], "larger in a wider window, up to the file's height");
     assert_eq!(named_least(&Theme::as_shipped()), 29.0, "as low as a button with its name is, in the shipped sizes");
-    let at = |high: f32, least: f32| named(&[13, 17].map(|buttons| Side { buttons, columns: 2.0, room: high - 2.0 * 48.0 - 8.0 }), 48.0, least, tall);
-    assert_eq!((at(1440.0, 29.0), at(1080.0, 29.0)), (Some((tall, 48.0)), Some((tall, 48.0))), "room: as tall as the file says");
-    assert_eq!(at(730.0, 29.0), Some((31.0, 48.0)), "a laptop: less tall, the ends whole");
-    assert_eq!(at(650.0, 29.0), Some((29.0, 26.0)), "a smaller one: as low as a name can be read, the ends shorter");
-    assert_eq!(at(621.0, 29.0), Some((29.0, 12.0)), "the lowest window with the names");
-    assert_eq!(at(620.0, 29.0), None, "one point lower: the icons alone");
+    let at = |high: f32, most: f32, least: f32| named(&[13, 17].map(|buttons| Side { buttons, columns: 2.0, room: high - 2.0 * 48.0 - 8.0 }), 24.0, least, most);
+    let is = |row: f32, slant: f32, air: f32| Some(Named { row, slant, air });
+    assert_eq!(at(1440.0, tall, 29.0), is(tall, 24.0, 8.0), "room: as tall as the file says, the first as clear of its corner");
+    assert_eq!(at(1080.0, 57.0, 29.0), is(53.0, 24.0, 7.0), "a screen of 1920 by 1080: as tall as its height allows");
+    assert_eq!(at(884.0, 44.0, 29.0), is(42.0, 24.0, 6.0), "lower");
+    assert_eq!(at(730.0, 44.0, 29.0), is(34.0, 24.0, 0.0), "a laptop: less tall, the ends whole");
+    assert_eq!(at(650.0, 44.0, 29.0), is(29.0, 24.0, 0.0), "a smaller one: as low as a name can be read");
+    assert_eq!(at(621.0, 44.0, 29.0), is(29.0, 12.0, 0.0), "the lowest window with the names, the ends shorter");
+    assert_eq!(at(620.0, 44.0, 29.0), None, "one point lower: the icons alone");
+    assert_eq!(at(900.0, 44.0, 44.0), is(44.0, 24.0, 0.0), "a theme of large letters: never less tall than they ask");
 }
 
 /// EACH NAME STANDS UNDER ITS ICON, WHOLE, OR NONE DOES (13.36, 2026-12-28, the operator: "Like profile button icon with
@@ -494,7 +498,8 @@ fn each_name_stands_under_its_icon_whole() {
             let (l, seen) = (layout(&ctx, &theme, &menu), texts(&out));
             println!("{lang} {w}x{h}: {:?}, sides {} and {}, ends {}", l.show, l.left, l.right, l.slant);
             assert_eq!(l.show, rb::Show::Under, "{lang} {w}x{h}");
-            assert!(l.left.max(l.right) <= menu.file.realms.names_width, "{lang} {w}x{h}: as wide as the file says at most");
+            let row = l.placed[0].spots[0].1.height();
+            assert!(l.left.max(l.right) <= menu.file.realms.names_width * rb::larger(row), "{lang} {w}x{h}: as wide as the file says at most, in buttons of the usual height");
             for (r, p) in menu.realms.iter().zip(&l.placed) {
                 for (slot, at) in &p.spots {
                     let name = match slot {
@@ -562,7 +567,8 @@ fn every_page_is_an_icon_in_a_column_from_its_corner() {
             println!("  {}: {:?}", r.id, p.spots.iter().map(|(s, _)| s).collect::<Vec<_>>());
             // From the corner on, one after another along the window's side.
             let away = |a: Rect| if r.corner.top() { a.top() } else { h - a.bottom() };
-            let mut at = bar;
+            // With the names under tall icons the first stands a little off its corner's bar (13.40).
+            let mut at = bar + if want == rb::Show::Under && h >= 1080.0 { (p.spots[0].1.height() / 7.0).floor() } else { 0.0 };
             for (slot, spot) in &p.spots {
                 let id = match slot {
                     rb::Slot::Page(i) => rb::button_id(&pages[*i].id),
@@ -584,7 +590,8 @@ fn every_page_is_an_icon_in_a_column_from_its_corner() {
             assert!(h < 720.0 && want != rb::Show::Under || shown.len() == pages.len(), "{w}x{h}: {}: every page has its icon", r.id);
         }
         assert!(row >= rb::ROW_LEAST, "{w}x{h}: tall enough to press: {row}");
-        assert!(h < 1080.0 || row == menu.file.realms.icon_height, "{w}x{h}: as tall as the file says: {row}");
+        let most = if want == rb::Show::Under { rb::named_most(w, menu.file.realms.icon_height) } else { rb::ROW_USUAL };
+        assert!(h < 1080.0 || row == most || (w, row) == (1920.0, 53.0), "{w}x{h}: as tall as the file and the window's width say, or its height: {row}");
         // The two of a side clear of each other and of the bars; the page between the sides.
         for (top, bottom) in [("life", "play"), ("system", "society")] {
             let (a, b) = (placed_column(&menu, &l, top), placed_column(&menu, &l, bottom));
@@ -1013,16 +1020,20 @@ fn each_corner_is_painted_in_its_shades() {
         .collect();
     let fill = |points: &[Pos2]| filled.iter().find(|(p, _)| p == points).map(|(_, c)| *c);
     let bands = [(Corner::TopRight, theme.warning()), (Corner::TopLeft, theme.realm_life().middle), (Corner::BottomLeft, theme.realm_play().middle)];
-    for ((r, section), at) in sections(&ctx, &theme, &menu).into_iter().zip(&layout(&ctx, &theme, &menu).placed) {
+    let all = layout(&ctx, &theme, &menu);
+    for ((r, section), at) in sections(&ctx, &theme, &menu).into_iter().zip(&all.placed) {
         let s = shades(&theme, r);
         let tri = triangle(screen, r.corner, side(&ctx, &theme, LabelStyle::Level));
-        assert_eq!(fill(&tri), Some(s.bright), "{}'s triangle is its bright shade", r.id);
+        // Life's and Play's round pictures stand whole in the corner instead (13.40).
+        let round = is_round(corner_icon(&menu, r), LabelStyle::Level);
+        assert_eq!(round, matches!(r.id.as_str(), "life" | "play"), "{}: a round picture", r.id);
+        assert_eq!(fill(&tri), (!round).then_some(s.bright), "{}'s triangle is its bright shade", r.id);
         assert_eq!(fill(&section), Some(s.deep), "{}'s word stands on its deep shade", r.id);
-        let column = column_shape(r.corner, at.column.expect("every corner has its column on the TV"), row_height(&ctx, &theme));
+        let column = column_shape(r.corner, at.column.expect("every corner has its column on the TV"), all.slant);
         assert_eq!(fill(&column), Some(s.column()), "{}'s icons stand a step darker than its word", r.id);
         // The question mark's part, the column's slanted end with it, a step darker again (13.33).
         if let Some((_, q)) = at.spots.iter().find(|(s, _)| *s == super::super::realm_buttons::Slot::Names) {
-            let end = column_shape(r.corner, at.column.expect("its column").with_min_y(q.top()), row_height(&ctx, &theme));
+            let end = column_shape(r.corner, at.column.expect("its column").with_min_y(q.top()), all.slant);
             assert_eq!(fill(&end), Some(s.end()), "the question mark stands on a darker part of {}'s column", r.id);
         }
         // The band shares the section's slanted end.

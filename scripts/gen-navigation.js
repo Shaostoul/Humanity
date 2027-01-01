@@ -365,8 +365,8 @@ function webRealms(nav, en, entry, need) {
       }).filter((o) => o.web).map(entry),
     };
   });
-  // 13.25: how tall each icon stands in a corner's column where the window has the room.
-  const tall = r0.icon_height === undefined ? 44 : r0.icon_height;
+  // 13.25, 13.40: how tall each icon with its name stands at most in a corner's column.
+  const tall = r0.icon_height === undefined ? 60 : r0.icon_height;
   if (!(tall >= 28 && tall <= 96)) throw new Error('realms: icon_height `' + r0.icon_height + '` is not a height from 28 to 96');
   // 13.36: the widest a column stands with each page's name under its icon.
   const names = r0.names_width === undefined ? 84 : r0.names_width;

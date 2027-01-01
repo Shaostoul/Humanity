@@ -408,13 +408,16 @@ test('the corners\' buttons have their names under their icons unless chosen oth
  */
 test('on a lower window the named buttons stand less tall, then the slanted ends get shorter, then the names go', () => {
   const tall = NAV.realms.icon_height, { named } = cornersOn().ctx.hosNav;
-  const at = (high, least = 29) => JSON.parse(JSON.stringify(named([13, 17].map((n) => ({ buttons: n, columns: 2, room: high - 2 * 48 - 8 })), 48, least)));
-  assert.deepStrictEqual([at(1440), at(1080)], [{ slant: 48, row: tall }, { slant: 48, row: tall }], 'room: as tall as the file says');
-  assert.deepStrictEqual(at(730), { slant: 48, row: 31 }, 'a laptop: less tall, the ends whole');
-  assert.deepStrictEqual(at(650), { slant: 26, row: 29 }, 'a smaller one: as low as a name can be read, the ends shorter');
-  assert.deepStrictEqual(at(621), { slant: 12, row: 29 }, 'the lowest window with the names');
+  const at = (high, most = 44, least = 29) => JSON.parse(JSON.stringify(named([13, 17].map((n) => ({ buttons: n, columns: 2, room: high - 2 * 48 - 8 })), 24, least, most)));
+  assert.deepStrictEqual(at(1440, tall), { slant: 24, row: tall, air: 8 }, 'room: as tall as the file says, the first as clear of its corner');
+  assert.deepStrictEqual(at(1080, 57), { slant: 24, row: 53, air: 7 }, 'a screen of 1920 by 1080: as tall as its height allows');
+  assert.deepStrictEqual(at(884), { slant: 24, row: 42, air: 6 }, 'lower');
+  assert.deepStrictEqual(at(730), { slant: 24, row: 34, air: 0 }, 'a laptop: less tall, the ends whole');
+  assert.deepStrictEqual(at(650), { slant: 24, row: 29, air: 0 }, 'a smaller one: as low as a name can be read');
+  assert.deepStrictEqual(at(621), { slant: 12, row: 29, air: 0 }, 'the lowest window with the names, the ends shorter');
   assert.strictEqual(at(620), null, 'one point lower: the icons alone');
-  assert.strictEqual(at(730, 44), null, 'a finger\'s buttons do not fit there');
+  assert.deepStrictEqual(at(900, 44, 44), { slant: 24, row: 44, air: 0 }, 'a finger\'s buttons, never less tall than a finger');
+  assert.strictEqual(at(730, 44, 44), null, 'nor do they fit there');
 });
 
 /**
@@ -422,13 +425,13 @@ test('on a lower window the named buttons stand less tall, then the slanted ends
  * holds these same numbers): a side's two columns share the window's height by their count of buttons.
  */
 test('a side\'s two columns share the window\'s height, then end in More', () => {
-  const tall = NAV.realms.icon_height;
+  const tall = 44;
   const { columns } = cornersOn().ctx.hosNav;
   const side = (top, bottom, room, least = 28) => JSON.parse(JSON.stringify(columns(top, bottom, room, least)));
   // Life's nine and Play's four; System's six with More and the question mark after them, and Society's nine.
   const life = { pages: 9, chapters: false }, play = { pages: 4, chapters: false };
   const system = { pages: 6, chapters: true }, society = { pages: 9, chapters: false };
-  assert.deepStrictEqual(side(life, play, 13 * tall), { row: tall, shown: [9, 4] }, 'room for every icon at the file\'s height');
+  assert.deepStrictEqual(side(life, play, 13 * tall), { row: tall, shown: [9, 4] }, 'room for every icon at its usual height (realm_buttons.rs ROW_USUAL)');
   assert.deepStrictEqual(side(life, play, 5000), { row: tall, shown: [9, 4] }, 'never taller');
   assert.deepStrictEqual(side(life, play, 13 * 30 + 5), { row: 30, shown: [9, 4] }, 'a lower window: every icon, less tall');
   assert.deepStrictEqual(side(system, society, 17 * 28), { row: 28, shown: [6, 9] }, 'as low as they go, every one still');

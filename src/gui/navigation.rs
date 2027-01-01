@@ -269,9 +269,9 @@ pub struct Realms {
     /// How a corner's word is set (question 1 of 13.9).
     #[serde(default)]
     pub label_style: LabelStyle,
-    /// How tall each page's icon stands in its corner's column, in points, where the window has the
-    /// room (13.25): on a lower window less, down to [`ICON_LEAST`], then More for the rest
-    /// (pages/menu/realm_buttons.rs `columns`).
+    /// How tall each page's icon with its name stands at most in its corner's column, in points (13.40): 44 in a window
+    /// about 1,300 wide, this much on a large screen, its icon and name as much larger; the icons alone at most 44 (13.25). On
+    /// a lower window less, down to [`ICON_LEAST`], then More for the rest (pages/menu/realm_buttons.rs `named`, `columns`).
     #[serde(default = "icon_height")]
     pub icon_height: f32,
     /// The widest a corner's column stands with each page's name under its icon (13.36), in points: as wide as its longest
@@ -288,7 +288,7 @@ pub struct Realms {
 
 /// [`Realms::icon_height`] where the file says nothing: a finger's.
 fn icon_height() -> f32 {
-    44.0
+    60.0
 }
 
 /// [`Realms::names_width`] where the file says nothing.

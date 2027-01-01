@@ -1282,8 +1282,13 @@
     .hos-corner[data-corner="bottom_left"] > .hos-corner-tri .hos-i { left: 7%; bottom: 7%; }
     .hos-corner[data-corner="bottom_right"] > .hos-corner-tri { right: 0; bottom: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
     .hos-corner[data-corner="bottom_right"] > .hos-corner-tri .hos-i { right: 7%; bottom: 7%; }
-    /* A picture is round, so it goes in the corner itself, as large as the triangle holds (corners.rs ROUND_SHARE). */
-    .hos-corner[data-corner] > .hos-corner-tri .hos-i-picture { width: 58.6%; height: 58.6%; margin: -7%; }
+    /* A round picture stands whole in the corner, as tall as the bar leaves it, in place of the triangle (13.40, corners.rs ROUND_ROOM). */
+    .hos-corner[data-corner] > .hos-corner-tri:has(.hos-i-picture) { background: none; clip-path: none; }
+    .hos-corner[data-corner] > .hos-corner-tri .hos-i-picture { inset: 4px; width: auto; height: auto; }
+    .hos-corner[data-corner$="left"]:has(.hos-i-picture) { padding-left: calc(var(--hos-cb-h) + 4px); }
+    .hos-corner[data-corner$="right"]:has(.hos-i-picture) { padding-right: calc(var(--hos-cb-h) + 4px); }
+    .hos-corner:focus-visible .hos-corner-tri:has(.hos-i-picture) { box-shadow: none; }
+    .hos-corner:focus-visible .hos-i-picture { border-radius: 50%; box-shadow: 0 0 0 2px var(--realm-on-under); }
     .hos-corner-tri .hos-i-picture svg { display: block; width: 100%; height: 100%; }
     /* EVERY REALM'S PAGES IN A COLUMN FROM ITS CORNER (realm_buttons.rs column; 13.25, 2026-12-22, the
        operator: "Icons go vertical from their corner icon with its label. Icons can be by themselves"):
@@ -1300,8 +1305,8 @@
     .hos-col::before { content: ''; position: absolute; inset: 0; z-index: calc(var(--z-page) - 1); background: var(--realm-column); }
     .hos-col[data-corner$="left"] { --hos-side: var(--hos-side-l); left: 0; }
     .hos-col[data-corner$="right"] { --hos-side: var(--hos-side-r); right: 0; }
-    .hos-col[data-corner^="top"] { top: calc(var(--hos-cb-h) - var(--hos-cb-e)); padding: var(--hos-cb-e) 0 var(--hos-col-s); }
-    .hos-col[data-corner^="bottom"] { bottom: calc(var(--hos-cb-h) - var(--hos-cb-e)); padding: var(--hos-col-s) 0 var(--hos-cb-e); flex-direction: column-reverse; }
+    .hos-col[data-corner^="top"] { top: calc(var(--hos-cb-h) - var(--hos-cb-e)); padding: calc(var(--hos-cb-e) + var(--hos-air, 0px)) 0 var(--hos-col-s); }
+    .hos-col[data-corner^="bottom"] { bottom: calc(var(--hos-cb-h) - var(--hos-cb-e)); padding: var(--hos-col-s) 0 calc(var(--hos-cb-e) + var(--hos-air, 0px)); flex-direction: column-reverse; }
     .hos-col[data-corner="top_left"] { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--hos-col-s)), calc(100% - var(--hos-col-s)) 100%, 0 100%); }
     .hos-col[data-corner="top_left"]::before { clip-path: polygon(0 0, calc(100% - var(--hos-cb-e)) 0, calc(100% - var(--hos-cb-e)) calc(100% - var(--hos-col-s) - var(--hos-cb-e) * 0.4142), calc(100% - var(--hos-col-s) - var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e)), 0 calc(100% - var(--hos-cb-e))); }
     .hos-col[data-corner="top_right"] { clip-path: polygon(0 0, 100% 0, 100% 100%, var(--hos-col-s) 100%, 0 calc(100% - var(--hos-col-s))); }
@@ -1865,7 +1870,7 @@
   var NAV_NOTICE_GROUPS = [{ id: "people", colour: "--realm-life", count: "notifications.count_people" }, { id: "game", colour: "--realm-play", count: "notifications.count_game" }];
   // The four corners (docs/design/navigation-redesign.md 13.8, rung 8): each realm, its corner, colour and groups.
   var NAV_REALM_STYLE = "level";
-  var NAV_REALM_ICON_HEIGHT = 44; // how tall a page's icon stands in its corner's column, where there is room (13.25)
+  var NAV_REALM_ICON_HEIGHT = 60; // how tall a page's icon stands in its corner's column, where there is room (13.25)
   var NAV_REALM_NAMES_WIDTH = 84; // the widest a corner's column stands with each name under its icon (13.36)
   var NAV_REALM_NAMES_FROM = 1000; // the narrowest window whose columns have the names
   var NAV_REALMS = [
@@ -2570,26 +2575,32 @@
   }
   // HOW TALL AN ICON STANDS AND HOW MANY FIT (realm_buttons.rs `columns`): one side's two columns, the
   // top corner's and the bottom one's, each `{ pages, chapters }` or null, share `room` (the
-  // window between the bars, less both slants and the gap between them). Every button as tall as the
-  // file says (NAV_REALM_ICON_HEIGHT) where they fit, less as the window asks, down to NAV_COL.least (a
+  // window between the bars, less both slants and the gap between them). Every button as tall as usual
+  // (NAV_COL.usual) where they fit, less as the window asks, down to NAV_COL.least (a
   // finger's on a touch screen); where even that is too tall, each column has its share by its count of buttons and its
   // last place is More (System's, which holds the chapters, ends in More and the question mark). Returns the height and how many pages each shows.
-  var NAV_COL = { least: 28, touch: 44, gap: 8, word: 40 };
+  // With each name under its icon a button grows past `usual`, to the file's height, in a window wide enough for it (`share`
+  // of its width, 13.40), its icon and its name with it.
+  var NAV_COL = { least: 28, touch: 44, gap: 8, word: 40, usual: 44, share: 0.03 };
   // ROOM FOR EACH NAME UNDER ITS ICON (13.36; realm_buttons.rs `named`): `sides` are `{ buttons, columns, room }`, the room
   // with the slanted ends in it. On a lower window the buttons stand less tall, down to `least`, then the ends (`slant`)
-  // shorter, down to NAV_UNDER.slant. Null where not even that leaves room for every button.
-  var NAV_UNDER = { font: 12, low: 11, line: 1.1, icon: 20, iconLeast: 15, free: 2, frame: 7, pad: 5, slant: 12 };
-  function navNamed(sides, slant, least) {
+  // shorter, down to NAV_UNDER.slant. Null where not even that leaves room for every button. From NAV_COL.word up the first
+  // button stands clear of its corner's bar by a seventh of its height (`air`, 13.40), as clear as the names are of the next icon.
+  var NAV_UNDER = { font: 12, low: 11, line: 1.1, icon: 20, iconLeast: 15, free: 2, frame: 7, pad: 5, slant: 12, end: 24, air: 1 / 7 };
+  function navNamed(sides, slant, least, most) {
     var held = sides.filter(function (s) { return s.buttons > 0; });
     var end = held.reduce(function (e, s) { return Math.min(e, Math.floor((s.room - s.buttons * least) / s.columns)); }, slant);
     if (end < Math.min(NAV_UNDER.slant, slant)) return null;
-    return { slant: end, row: held.reduce(function (r, s) { return Math.min(r, Math.floor((s.room - s.columns * end) / s.buttons)); }, NAV_REALM_ICON_HEIGHT) };
+    var row = function (air, most) { return held.reduce(function (r, s) { return Math.min(r, Math.floor((s.room - s.columns * end) / (s.buttons + s.columns * air))); }, most); };
+    var clear = row(NAV_UNDER.air, most);
+    if (clear >= Math.max(NAV_COL.word, least)) return { slant: end, row: clear, air: Math.floor(clear * NAV_UNDER.air) };
+    return { slant: end, row: row(0, Math.min(most, Math.max(NAV_COL.word - 1, least))), air: 0 };
   }
   function navColumns(top, bottom, room, least) {
     var both = [top, bottom];
     var count = function (c) { return c ? c.pages + (c.chapters ? 2 : 0) : 0; };
     var all = count(top) + count(bottom);
-    var row = all ? Math.min(NAV_REALM_ICON_HEIGHT, Math.floor(room / all)) : NAV_REALM_ICON_HEIGHT;
+    var usual = Math.min(NAV_COL.usual, NAV_REALM_ICON_HEIGHT), row = all ? Math.min(usual, Math.floor(room / all)) : usual;
     if (row >= least) return { row: row, shown: both.map(function (c) { return c ? c.pages : 0; }) };
     var fit = Math.max(0, Math.floor(room / least));
     // The top corner's share, rounded; both keep at least More, and one with room to spare leaves it.
@@ -2649,19 +2660,24 @@
     var names = navDisplay() === 'both' && (touch || window.innerWidth >= NAV_REALM_NAMES_FROM);
     var u = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16, W = NAV_UNDER;
     var low = Math.max(least, Math.ceil(W.iconLeast + W.low * W.line * u) + 1);
-    var named = names && navNamed(sides, tall, low);
+    var most = Math.min(NAV_REALM_ICON_HEIGHT, Math.max(NAV_COL.usual, Math.floor(window.innerWidth * NAV_COL.share)));
+    var named = names && navNamed(sides, Math.min(tall, W.end), low, most), air = 0;
     if (named) {
       row = named.row;
       slant = named.slant;
+      air = named.air;
       sides.forEach(function (s) { s.fit = { row: row, shown: s.cols.map(function (c) { return c ? c.links.length : 0; }) }; });
     }
     var under = !!named || names && row >= low;
-    var font = (row >= NAV_COL.word ? W.font : W.low) * u, line = Math.round(font * W.line);
+    // How much larger than usual a button's icon and name are: as much as it is taller, at the reader's text size.
+    var big = under ? Math.max(1, row / (NAV_COL.usual * u)) : 1;
+    var font = (row >= NAV_COL.word ? W.font : W.low) * u * big, line = Math.round(font * W.line);
     root.setProperty('--hos-row-h', row + 'px');
     root.setProperty('--hos-slant', slant + 'px');
+    root.setProperty('--hos-air', air + 'px');
     root.setProperty('--hos-under-f', font + 'px');
     root.setProperty('--hos-under-l', line + 'px');
-    root.setProperty('--hos-under-i', Math.min(W.icon, row - line - W.free) + 'px');
+    root.setProperty('--hos-under-i', Math.min(Math.round(W.icon * big), row - line - W.free) + 'px');
     var two = row - 2 * line - W.free; // the icon's height over a name on two rows
     sides.forEach(function (s) {
       var wide = 0;
@@ -2674,7 +2690,7 @@
         c.el.classList.toggle('hos-tight', row - line < W.icon + W.frame);
         c.el.classList.toggle('hos-icons', !under && c.show !== 'text');
         wide = Math.max(wide, tall);
-        if (under) wide = Math.max(wide, Math.min(NAV_REALM_NAMES_WIDTH * u, navUnderWidth(c.el)));
+        if (under) wide = Math.max(wide, Math.min(NAV_REALM_NAMES_WIDTH * u * big, navUnderWidth(c.el)));
         if (c.show !== 'text') return;
         // The names alone: as wide as the longest.
         c.el.style.width = 'max-content';

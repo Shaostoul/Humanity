@@ -127,8 +127,9 @@ const SLOPE_GAP: f32 = 4.0;
 /// How many strips a slanted corner's triangle is cut into; all but the tip's take its clicks
 /// ([`steps`], diagonal).
 const STEPS: usize = 6;
-/// The largest circle a corner's triangle holds, of its side (2 less the root of 2): a round picture's width there.
-const ROUND_SHARE: f32 = 2.0 - std::f32::consts::SQRT_2;
+/// Round a corner's round picture, which stands whole in the corner in place of its triangle (13.40): from it to the
+/// window's two edges, to the bar's inner side and to the word.
+const ROUND_ROOM: f32 = 4.0;
 /// Inside a band, beside what stands on it.
 const BAND_PAD: f32 = 4.0;
 /// The vignette's paint-only layer, by egui id.
@@ -204,22 +205,29 @@ pub fn triangle(screen: Rect, c: Corner, side: f32) -> [Pos2; 3] {
 }
 
 /// Where a corner's word starts from the corner (level): beside the slope at the bar's middle, clear
-/// of it by [`WORD_GAP`] at the word's top and bottom.
-fn word_offset(side: f32, word_h: f32) -> f32 {
-    side * 0.5 + word_h * 0.5 + WORD_GAP
+/// of it by [`WORD_GAP`] at the word's top and bottom; or beside its round picture ([`ROUND_ROOM`]).
+fn word_offset(side: f32, word: WordSize) -> f32 {
+    if word.round { side + ROUND_ROOM } else { side * 0.5 + word.h * 0.5 + WORD_GAP }
 }
 
-/// What a corner's layout needs to know of its word: its width and height in the words' font.
+/// Whether the icon `name` is a round picture, which stands whole in a corner (`style`: with the words level).
+fn is_round(name: &str, style: LabelStyle) -> bool {
+    style == LabelStyle::Level && crate::gui::widgets::icons::named(name).is_some_and(|i| i.is_picture())
+}
+
+/// What a corner's layout needs to know of its word: its width and height in the words' font, and whether a round picture
+/// stands before it ([`is_round`]).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WordSize {
     pub w: f32,
     pub h: f32,
+    pub round: bool,
 }
 
 /// The word's size, measured with the context's fonts (egui keeps the layout between frames).
-fn word_size(ctx: &egui::Context, theme: &Theme, words: &str) -> WordSize {
+fn word_size(ctx: &egui::Context, theme: &Theme, words: &str, round: bool) -> WordSize {
     let g = ctx.fonts_mut(|f| f.layout_no_wrap(words.to_string(), font(theme), Color32::PLACEHOLDER));
-    WordSize { w: g.size().x, h: g.size().y }
+    WordSize { w: g.size().x, h: g.size().y, round }
 }
 
 /// The rect a corner takes in the window, a pure function of the window, the corner, the style, the
@@ -229,7 +237,7 @@ pub fn cell(screen: Rect, c: Corner, style: LabelStyle, side: f32, word: WordSiz
     let p = corner_point(screen, c);
     let d = inward(c);
     let size = match style {
-        LabelStyle::Level => Vec2::new(word_offset(side, word.h) + word.w + PAD, side),
+        LabelStyle::Level => Vec2::new(word_offset(side, word) + word.w + PAD, side),
         LabelStyle::Diagonal => Vec2::splat(side),
     };
     Rect::from_two_pos(p, p + Vec2::new(d.x * size.x, d.y * size.y))
@@ -310,8 +318,9 @@ fn work_out(ctx: &egui::Context, theme: &Theme, menu: &Menu, screen: Rect, h: f3
     let start = side(ctx, theme, menu.file.realms.label_style);
     let held: Vec<rb::Holds> = menu.realms.iter().map(|r| rb::holds(menu, r)).collect();
     let most = menu.file.realms.icon_height;
+    let usual = most.min(rb::ROW_USUAL);
     let chosen = rb::display(ctx);
-    let mut row = most;
+    let mut row = usual;
     let mut slots: Vec<Vec<rb::Slot>> = vec![Vec::new(); menu.realms.len()];
     let mut sides = Vec::new();
     for (top, bottom) in [(Corner::TopLeft, Corner::BottomLeft), (Corner::TopRight, Corner::BottomRight)] {
@@ -321,7 +330,7 @@ fn work_out(ctx: &egui::Context, theme: &Theme, menu: &Menu, screen: Rect, h: f3
         let gap = if columns > 1.0 { COLUMN_GAP } else { 0.0 };
         let room = screen.height() - 2.0 * start - gap;
         sides.push(rb::Side { buttons: two[0].count() + two[1].count(), columns, room });
-        let (tall, shown) = rb::columns(two[0], two[1], room - columns * h, most);
+        let (tall, shown) = rb::columns(two[0], two[1], room - columns * h, usual);
         row = row.min(tall);
         for (i, shown) in ends.into_iter().zip(shown) {
             if let Some(i) = i {
@@ -329,17 +338,18 @@ fn work_out(ctx: &egui::Context, theme: &Theme, menu: &Menu, screen: Rect, h: f3
             }
         }
     }
-    let mut slant = h;
+    let (mut slant, mut air) = (h, 0.0);
     let mut show = match chosen {
         crate::gui::NavDisplayMode::TextOnly => rb::Show::Words,
         _ => rb::Show::Icons,
     };
-    let widest = menu.file.realms.names_width.max(h);
     let both = chosen == crate::gui::NavDisplayMode::Both && screen.width() >= menu.file.realms.names_from;
-    if let Some((tall, end)) = both.then(|| rb::named(&sides, h, rb::named_least(theme), most)).flatten() {
-        (row, slant, show) = (tall, end, rb::Show::Under);
+    let under = || rb::named(&sides, h.min(rb::SLANT_NAMED), rb::named_least(theme), rb::named_most(screen.width(), most));
+    if let Some(n) = both.then(under).flatten() {
+        (row, slant, air, show) = (n.row, n.slant, n.air, rb::Show::Under);
         slots = held.iter().map(|c| c.slots(c.pages)).collect();
     }
+    let widest = (menu.file.realms.names_width * rb::larger(row)).max(h);
     // One side bar's width: the icons' own, or what the names ask.
     let width = |left: bool, show: rb::Show| {
         let mine = menu.realms.iter().zip(&slots).filter(|(r, s)| r.corner.left() == left && !s.is_empty());
@@ -368,8 +378,8 @@ fn work_out(ctx: &egui::Context, theme: &Theme, menu: &Menu, screen: Rect, h: f3
                 }
             };
             let at = |from: f32, to: f32| Rect::from_x_y_ranges(xs.clone(), ys(from, to));
-            let column = (!slots.is_empty()).then(|| at(0.0, slots.len() as f32 * row + slant));
-            let spots = slots.into_iter().enumerate().map(|(k, s)| (s, at(k as f32 * row, (k + 1) as f32 * row))).collect();
+            let column = (!slots.is_empty()).then(|| at(0.0, air + slots.len() as f32 * row + slant));
+            let spots = slots.into_iter().enumerate().map(|(k, s)| (s, at(air + k as f32 * row, air + (k + 1) as f32 * row))).collect();
             Placed { own: own_cell(ctx, theme, menu, r), spots, column }
         })
         .collect();
@@ -379,12 +389,17 @@ fn work_out(ctx: &egui::Context, theme: &Theme, menu: &Menu, screen: Rect, h: f3
 /// One realm's corner alone ([`cell`], its word measured): its click area with the words level.
 fn own_cell(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm) -> Rect {
     let style = menu.file.realms.label_style;
-    cell(ctx.content_rect(), r.corner, style, side(ctx, theme, style), word_size(ctx, theme, corner_word(menu, r)))
+    cell(ctx.content_rect(), r.corner, style, side(ctx, theme, style), word_size(ctx, theme, corner_word(menu, r), is_round(corner_icon(menu, r), style)))
 }
 
 /// The word on `r`'s corner: its realm's, or the chat's where the corner is the chat button.
 fn corner_word(menu: &Menu, r: &NavRealm) -> &'static str {
     if rb::is_chat(menu, r) { t("chat_box.button") } else { t_dyn(&r.label) }
+}
+
+/// The icon on `r`'s corner, by name: its realm's, or the chat's where the corner is the chat button.
+fn corner_icon<'a>(menu: &Menu, r: &'a NavRealm) -> &'a str {
+    if rb::is_chat(menu, r) { "chat" } else { &r.icon }
 }
 
 /// A column's shape in `rect` (13.25): the window's side, the end at the corner's bar, its inner side,
@@ -1244,7 +1259,7 @@ fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: R
     let style = menu.file.realms.label_style;
     let screen = ctx.content_rect();
     let s = side(ctx, theme, style);
-    let face = Face { word: corner_word(menu, r), icon: if chat.is_some() { "chat" } else { &r.icon }, dot: chat.is_some_and(|c| c.chats > 0) };
+    let face = Face { word: corner_word(menu, r), icon: corner_icon(menu, r), dot: chat.is_some_and(|c| c.chats > 0) };
     let name = chat.map_or(face.word, |c| c.label.as_str());
     // The corner's hint says what it opens: its own page (13.22), or its table of contents. It opens
     // beside a slanted corner, whose triangle reaches past the bar.
@@ -1311,7 +1326,7 @@ fn paint(p: &egui::Painter, theme: &Theme, r: &NavRealm, face: &Face, screen: Re
                 None => theme.realm_quiet_on(shades.deep),
             };
             let g = p.layout_no_wrap(words.to_string(), font(theme), colour);
-            let x_off = word_offset(s, g.size().y);
+            let x_off = word_offset(s, WordSize { w: g.size().x, h: g.size().y, round: is_round(face.icon, style) });
             let cy = corner.y + d.y * s * 0.5;
             let x = if r.corner.left() { corner.x + x_off } else { corner.x - x_off - g.size().x };
             let at = Pos2::new(x, cy - g.size().y * 0.5);
@@ -1350,30 +1365,37 @@ fn paint(p: &egui::Painter, theme: &Theme, r: &NavRealm, face: &Face, screen: Re
 /// Paint a corner's triangle, the brightest of its realm's shades, and its icon in the very corner, well
 /// inside the slope; the keyboard ring round it while `focused`, the hover outline while only `hover`
 /// (under the pointer). `here`: its realm is the one you are in. Its three points: the corner, then the ends
-/// of its two sides.
+/// of its two sides. A round picture stands whole in the corner in its place ([`ROUND_ROOM`]).
 #[allow(clippy::too_many_arguments)]
 fn paint_triangle(p: &egui::Painter, theme: &Theme, r: &NavRealm, icon: &str, screen: Rect, style: LabelStyle, s: f32, here: bool, hover: bool, focused: bool) -> [Pos2; 3] {
     let fill = shades(theme, r).bright;
     let tri = triangle(screen, r.corner, s);
+    let d = inward(r.corner);
+    if is_round(icon, style) {
+        let at = Rect::from_two_pos(tri[0] + d * ROUND_ROOM, tri[0] + d * (s - ROUND_ROOM));
+        let shades = shades(theme, r);
+        if let Some(icon) = crate::gui::widgets::icons::named(icon) {
+            icon.paint_as(p, at, theme.realm_ink_on(shades.deep), here);
+        }
+        if focused {
+            p.circle_stroke(at.center(), at.width() * 0.5 + 1.0, theme.focus_stroke_on(shades.under()));
+        }
+        return tri;
+    }
     p.add(Shape::convex_polygon(tri.to_vec(), fill, Stroke::NONE));
     if focused {
         p.add(Shape::closed_line(tri.to_vec(), theme.focus_stroke_on(fill)));
     } else if hover {
         p.add(Shape::closed_line(tri.to_vec(), theme.hover_stroke_on(fill)));
     }
-    let d = inward(r.corner);
     let side = match style {
         LabelStyle::Level => theme.nav_icon_size.min(s * 0.4),
         LabelStyle::Diagonal => (theme.nav_icon_size * 1.2).min(s * 0.25),
     };
     let off = s * 0.07;
     let near = tri[0] + Vec2::new(d.x * off, d.y * off);
-    let named = crate::gui::widgets::icons::named(icon);
-    // A picture is round, so it goes in the corner itself, as large as the triangle holds.
-    let round = style == LabelStyle::Level && named.as_ref().is_some_and(|i| i.is_picture());
-    let (near, side) = if round { (tri[0], s * ROUND_SHARE) } else { (near, side) };
     let ir = Rect::from_two_pos(near, near + Vec2::new(d.x * side, d.y * side));
-    if let Some(icon) = named {
+    if let Some(icon) = crate::gui::widgets::icons::named(icon) {
         icon.paint_as(p, ir, theme.realm_ink_on(fill), here);
     }
     tri

@@ -37,7 +37,7 @@ const assert = require('node:assert');
 const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const PW = require(path.join(ROOT, 'scripts', 'phone-web.js'));
-const ICON = require(path.join(ROOT, 'data', 'gui', 'navigation.json')).realms.icon_height;
+const ICON = 44; // a button's usual height (realm_buttons.rs ROW_USUAL), which a window 1280 wide has (13.40)
 const Browser = require(path.join(ROOT, 'scripts', 'browser-webrtc.js')).findBrowser();
 const skip = Browser ? false : 'no browser found here';
 
@@ -115,7 +115,7 @@ test("a computer's window keeps the corners, its icons less tall in a low one, t
   const [full, low, least] = await bars(false, [[1280, 1000], [1280, 720], [1280, 480]]);
   const all = Object.fromEntries(Object.entries(full.cols).map(([k, c]) => [k, c.pages]));
   assert.deepEqual(Object.values(all).map((n) => n >= 2), [true, true, true, true], 'every corner has its column');
-  assert.deepEqual([...new Set(Object.values(full.cols).flatMap((c) => c.icons))], [ICON], 'room: as tall as the file says');
+  assert.deepEqual([...new Set(Object.values(full.cols).flatMap((c) => c.icons))], [ICON], 'room: its usual height');
   assert.deepEqual(Object.fromEntries(Object.entries(low.cols).map(([k, c]) => [k, c.pages])), all, 'lower: every page still');
   const [row] = low.cols.top_left.icons;
   assert.ok(row >= 28 && row < ICON && Object.values(low.cols).every((c) => c.icons.every((h) => h === row)), 'less tall, all alike: ' + row);
@@ -147,6 +147,8 @@ async function lines(mode, show) {
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/settings` }, sessionId);
   const spots = await PW.run(browser.cdp, sessionId, async () => {
     for (let i = 0; i < 80 && !document.querySelector('.hos-corners-bottom .hos-corner'); i++) await new Promise((r) => setTimeout(r, 100));
+    // Its letters in place first: a column is as wide as its longest name asks.
+    await document.fonts.ready;
     await new Promise((r) => setTimeout(r, 600));
     return [...document.querySelectorAll('.hos-col .hos-corner-page, .hos-corner, .hos-band, .hos-bar-btn')].filter((e) => e.offsetWidth).map((e) => {
       const r = e.getBoundingClientRect(), c = e.closest('.hos-col');
@@ -203,7 +205,7 @@ test('with the hints off an icon still says its name', { skip }, async () => {
 // LIFE'S AND PLAY'S CORNERS ARE PICTURES (2026-12-28, navigation-redesign.md 13.35): the sunflower ship and the helmet's
 // seal. Each is really fetched, stands in the very corner and is as large as the triangle holds. Seen red the same day on
 // the web as it was (a house), and with Play's the helmet in lines.
-test("Life's and Play's corners are round pictures as large as their triangles hold", { skip }, async () => {
+test("Life's and Play's corners are round pictures, whole, a little off the window's edges", { skip }, async () => {
   if (!server) server = await PW.serve();
   if (!browser) browser = await PW.openBrowser();
   const { targetId } = await page();
@@ -219,15 +221,16 @@ test("Life's and Play's corners are round pictures as large as their triangles h
       if (!pic) return null;
       const at = pic.getBoundingClientRect(), side = tri(corner).getBoundingClientRect(), name = pic.getAttribute('href');
       const file = await fetch(name).then((r) => r.ok && r.blob()).then((b) => createImageBitmap(b));
-      return { name: name.split('/').pop(), left: at.left, off: corner === 'top_left' ? at.top : Math.round(side.bottom - at.bottom), share: at.width / side.width, square: file.width === file.height && file.width >= 192 };
+      return { name: name.split('/').pop(), left: at.left, off: corner === 'top_left' ? at.top : Math.round(side.bottom - at.bottom), rest: [side.width - at.width, side.height - at.height], cut: getComputedStyle(tri(corner)).clipPath, word: tri(corner).parentNode.querySelector('.hos-corner-word').getBoundingClientRect().left - at.right, square: file.width === file.height && file.width >= 192 };
     };
     return [await look('top_left'), await look('bottom_left')];
   });
   for (const [k, name] of ['sunflower-ship.webp', 'helmet-seal.webp'].entries()) {
     const p = seen[k];
     assert.ok(p, name + ': its corner has a picture: ' + JSON.stringify(seen));
-    assert.deepEqual([p.name, p.left, p.off, p.square], [name, 0, 0, true], 'in the corner itself: ' + JSON.stringify(p));
-    assert.ok(p.share > 0.57 && p.share <= 2 - Math.SQRT2 + 0.001, name + ': as large as the triangle holds: ' + p.share);
+    assert.deepEqual([p.name, p.left, p.off, p.square], [name, 4, 4, true], 'clear of the window\'s two edges: ' + JSON.stringify(p));
+    assert.deepEqual([p.rest, p.cut], [[8, 8], 'none'], name + ': the bar\'s height less that room on both sides, nothing of it cut off: ' + JSON.stringify(p));
+    assert.ok(p.word >= 6, name + ': clear of its word: ' + p.word);
   }
 });
 
@@ -285,7 +288,8 @@ test('each name stands under its icon, whole, at the sizes people have, or none 
     }
     // One of several words, too long for the column, stands on two rows where the button is tall enough; else on one.
     const two = under.filter((b) => b.word.rows !== 1).map((b) => [b.word.text, b.word.rows, Math.round(b.word.size)]);
-    assert.deepEqual(two, p.who === 'es 1920 1080 16' || p.who === 'es 2560 1440 16' || p.who === 'es 1280 1290 16' ? [['Planos de casa', 2, 12]] : [], p.who + ': on two rows');
+    const size = { 'es 1280 1290 16': 12, 'es 1920 1080 16': 14, 'es 2560 1440 16': 16 }[p.who]; // larger on a larger screen (13.40)
+    assert.deepEqual(two, size ? [['Planos de casa', 2, size]] : [], p.who + ': on two rows');
     for (const [corner, c] of p.sides) assert.ok(/left$/.test(corner) ? c.right <= p.main[0] + 0.5 : c.x >= p.main[1] - 0.5, p.who + ': the page starts where the column ends: ' + JSON.stringify([corner, c, p.main]));
     assert.ok(p.more <= 0, p.who + ': nothing runs past the side: ' + p.more);
   }
@@ -372,8 +376,8 @@ test('the question mark shows every name at once, none over another', { skip }, 
       // Its name on it already: the line says what the button does (13.36).
       assert.ok(l && l.says && i.says.startsWith(l.says) && l.at[3] <= i.at[3] + 1, p.who + ': ' + i.name + ' has its line in its own row: ' + JSON.stringify([i.at, l]));
     }
-    for (const n of ['Back', 'Forward', 'Language', 'Notices', 'Chat']) assert.ok(p.seen.some((s) => !s.line && (s.name === n || s.name.startsWith(n + ': '))), p.who + ': ' + n + ' is named');
-    assert.ok(!p.seen.some((s) => !s.line && s.name === 'Download'), p.who + ': Download shows its own word');
+    for (const n of ['Back', 'Forward', 'Language', 'Notices']) assert.ok(p.seen.some((s) => !s.line && (s.name === n || s.name.startsWith(n + ': '))), p.who + ': ' + n + ' is named');
+    assert.ok(!p.seen.some((s) => !s.line && (s.name === 'Download' || s.name === 'Chat')), p.who + ': Download and the corner Chat show their own words');
     p.seen.forEach((a, k) => {
       assert.ok(a.at[0] >= 0 && a.at[1] >= 0 && a.at[2] <= p.wide + 0.5 && a.at[3] <= p.high, p.who + ': ' + a.name + ' is in the window');
       const hit = p.seen.slice(k + 1).concat(p.icons, p.bars).find((b) => over(a.at, b.at));

@@ -3673,7 +3673,7 @@ window's side from a top corner and up it from a bottom one, the first nearest t
 one row tall: Life, the clock, Back and Forward, then (13.28) the page's tabs, the bell and the language button, the WIP badge and System along the top; Game, the door
 and Chat along the bottom. Resting on an icon, or landing on it with the keyboard, opens one
 line in its own row: its name in bold, then what it does (leftwards on the right side, the name still
-next to the icon). Each icon stands 44 points tall where the window has room (`realms.icon_height`),
+next to the icon). Each icon stands 44 points tall where the window has room, with its name up to 60 on a large screen (`realms.icon_height`),
 less on a lower window, down to 28, then each column's last place is More, the realm's table of
 contents. With names chosen under "How buttons show" the columns are as wide as their longest name.
 Phones keep the one-row bar and the Menu page, a phone held sideways too.
