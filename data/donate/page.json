@@ -1,0 +1,17 @@
+{
+  "_comment": "What the Donate page draws of its own (2027-01-01), read by web/pages/donate-app.js and src/gui/pages/donate.rs. needs: what a life needs, as pictures under the page's first words. without_money: giving without money, right after the ways to give it, together and just as visible; a tile is a row. name, line and hint are keys in data/i18n/en.json; app_hint is the desktop app's own hint where the app opens another place than the website. icon is a file in data/gui/icons and a name in web/shared/icons.js. href is where the website goes. app is where the desktop app goes: a page's id (testing), library/<a document's slug>, an https link, or give_made (the steps of Give something you made, on the same page).",
+  "needs": [
+    {"icon": "leaf", "name": "donate.skill_food"},
+    {"icon": "droplet", "name": "donate.skill_water"},
+    {"icon": "bolt", "name": "donate.skill_power"},
+    {"icon": "wrench", "name": "donate.skill_repairs"}
+  ],
+  "without_money": [
+    {"id": "try", "icon": "rocket", "name": "donate.try", "line": "donate.try_line", "hint": "donate.try_hint", "app_hint": "donate.try_app_hint", "href": "/bugs", "app": "testing"},
+    {"id": "report", "icon": "bug", "name": "hi_page.bug", "line": "hi_page.bug_text", "hint": "nav.bugs_hint", "href": "/bugs", "app": "bugs"},
+    {"id": "translate", "icon": "translate", "name": "hi_page.translate", "line": "hi_page.translate_text", "hint": "hi_page.translate_hint", "href": "/library#translations", "app": "library/translations"},
+    {"id": "code", "icon": "dev", "name": "donate.code", "line": "donate.code_line", "hint": "hi_page.github_hint", "href": "https://github.com/Shaostoul/Humanity", "app": "https://github.com/Shaostoul/Humanity"},
+    {"id": "pictures", "icon": "image", "name": "donate.pictures", "line": "donate.pictures_line", "hint": "donate.made_hint", "href": "#give-made-section", "app": "give_made"},
+    {"id": "guides", "icon": "book", "name": "donate.guides", "line": "donate.guides_line", "hint": "donate.made_hint", "href": "#give-made-section", "app": "give_made"}
+  ]
+}

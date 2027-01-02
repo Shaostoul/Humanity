@@ -137,10 +137,9 @@ pub struct Planned {
     pub never_had: Wanted,
 }
 
-/// In a desktop's updates folder: the files an update left out because the install never had them and
-/// together they come to more than data/updater/large_download.json's limit, and the person has not said
-/// yes ([`LeftOut`]; the operator, 2026-11-29: a bare program's first update would otherwise fetch about
-/// 557 MB by itself). Settings and the update line offer them from it.
+/// In a desktop's updates folder: the files this install does not have yet, a small first download's
+/// (scripts/lib/release-files.js `--copy-first` writes it), or those an update left out because
+/// they come to more than data/updater/large_download.json's limit. super::world_files brings them.
 pub const LEFT_OUT_NAME: &str = "data-left-out.json";
 
 /// The files an update left out (the release they are of, how many, their bytes).
@@ -177,11 +176,10 @@ pub struct Job {
     pub updates: PathBuf,
     /// Where the files are fetched one by one (data_sync.rs `SOURCE`; a test's server).
     pub sources: Vec<String>,
-    /// The files the install never had: fetched with the others when the person said yes
-    /// (`fetch_never_had`) or when they come to no more than `ask_above` bytes
-    /// (data/updater/large_download.json); otherwise left out, and offered ([`LEFT_OUT_NAME`]).
-    pub fetch_never_had: bool,
-    pub ask_above: u64,
+    /// The files the install never had come with the others up to this many bytes together
+    /// (data/updater/large_download.json); more are noted ([`LEFT_OUT_NAME`]) and come by themselves
+    /// (super::world_files).
+    pub never_had_up_to: u64,
 }
 
 /// What a sync came to.
@@ -201,7 +199,7 @@ fn skipped(why: impl Into<String>) -> Synced {
 }
 
 /// The data manifest `name` names in a signed release manifest (already checked): its SHA-256.
-fn listed_sha(manifest: &humanity_protocol::release_signature::ReleaseManifest, name: &str) -> Option<String> {
+pub(super) fn listed_sha(manifest: &humanity_protocol::release_signature::ReleaseManifest, name: &str) -> Option<String> {
     manifest.artifacts.iter().find(|a| a.name == name).map(|a| a.sha256.to_ascii_lowercase())
 }
 
@@ -220,12 +218,15 @@ enum Base {
 /// a differing file is replaced silently, left alone, or replaced with a copy kept); every byte an
 /// update installs is still checked against the TARGET release's signed manifest. A host that lied in
 /// it could at most leave a file stale or keep a needless copy, which it could do by not answering.
-/// WHY NOT A COPY INSIDE THE DOWNLOAD: the program alone (the in-app update's download, and a bare-exe
-/// install) can carry no such list (it is a megabyte, of files hashed across a gigabyte), while the
-/// release host serves every published release's, the same file the release's signed manifest names
-/// when it has one.
+/// A COPY INSIDE THE DOWNLOAD comes first (2027-01-01): a package carries its release's list beside the
+/// program (scripts/lib/release-files.js `--copy-first`), and the files that arrive later are checked
+/// against it (super::world_files). The program alone carries none: then the release host is asked, which
+/// serves every published release's, the same file the release's signed manifest names when it has one.
 fn base_manifest(job: &Job, version: &str) -> Result<DataManifest, Base> {
     let version = version.trim_start_matches('v');
+    if let Some(m) = data_sync::list_beside(&job.updates, version) {
+        return Ok(m);
+    }
     let url = format!("{}/v{version}/data-manifest-v{version}.json", job.releases.trim_end_matches('/'));
     let response = match fetch::agent().get(&url).header("User-Agent", "HumanityOS-Updater").call() {
         Ok(r) => r,
@@ -330,13 +331,12 @@ pub fn sync(job: &Job, signed: &humanity_protocol::release_signature::ReleaseMan
     };
     let held = held_files(job);
     let Planned { mut wanted, keep, never_had } = plan(&manifest, &held, &job.root);
-    // The files the install never had: asked about first when they come to more than the limit (the
-    // operator, 2026-11-29), never holding anything else back; the program and the other files come
-    // as always.
-    let left_out = !never_had.files.is_empty() && !job.fetch_never_had && never_had.bytes > job.ask_above;
+    // The files the install never had, when they come to more than the limit: noted, never holding
+    // anything else back; the program and the other files come as always.
+    let left_out = !never_had.files.is_empty() && never_had.bytes > job.never_had_up_to;
     if left_out {
         let left = LeftOut { version: version.to_string(), files: never_had.files.len(), bytes: never_had.bytes };
-        log::info!("Updater: {} would bring {} files ({} bytes) this install never had; they wait for the person's yes", job.tag, left.files, left.bytes);
+        log::info!("Updater: {} would bring {} files ({} bytes) this install never had; they come by themselves beside the updates", job.tag, left.files, left.bytes);
         if let Err(e) = std::fs::create_dir_all(&job.updates).and_then(|()| std::fs::write(job.updates.join(LEFT_OUT_NAME), serde_json::to_vec(&left).unwrap_or_default())) {
             log::warn!("Updater: what {} leaves out could not be noted ({e})", job.tag);
         }
@@ -493,7 +493,7 @@ fn read_archive(url: &str, size: u64, files: &[DataFile], staging: &Path, progre
 }
 
 /// Copy `reader` into `path`, answering the SHA-256 of what was written.
-fn write_hashed(reader: &mut impl Read, path: &Path) -> std::io::Result<String> {
+pub(super) fn write_hashed(reader: &mut impl Read, path: &Path) -> std::io::Result<String> {
     use sha2::Digest;
     use std::io::Write;
     let mut file = std::fs::File::create(path)?;

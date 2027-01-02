@@ -416,6 +416,7 @@ think of. Just gotta make it tech illiterate friendly is the main thing." That i
 | Upkeep | Backups | admins | Backups; Continuous backup as the second copy, its numbers and other servers' backups for experts |
 | Upkeep | Traffic | admins | Traffic this month |
 | Upkeep | Books | the owner | The server's books |
+| Upkeep | Goal and wishlist | the owner | What the Donate page says giving goes to: the monthly steps with their costs, and the wishlist (2027-01-01, `giving.rs`; [funding.md](funding.md)). On the website: the `giving.*` actions under Every admin action |
 | For experts | Hidden and kept | admins | Held copies and their log |
 | For experts | Linked servers | admins | Federation; linking by a key |
 | For experts | Clean up | admins | Server maintenance |

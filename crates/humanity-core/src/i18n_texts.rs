@@ -152,6 +152,22 @@ fn under_title(text: &str, note: &str) -> String {
     }
 }
 
+/// The translated texts of the JSON data file `file`, each by its English (2027-01-01): for rows that a
+/// server sends in English and that may be the file's own (the Donate page's steps and wishes), so a row
+/// its owner never touched is still read in the person's language.
+pub fn pairs(file: &str, english: &[u8]) -> HashMap<String, String> {
+    let mut out = HashMap::new();
+    let Some(over) = read(file).and_then(|text| serde_json::from_str::<Overlay>(&text).ok()) else { return out };
+    let Ok(mut value) = serde_json::from_slice::<serde_json::Value>(english) else { return out };
+    walk(&mut String::new(), &mut value, &mut |at, text| {
+        let Some(words) = over.words.get(at) else { return };
+        if over.made_from.get(at).is_none_or(|made| *made == fingerprint(text)) {
+            out.insert(text.clone(), words.clone());
+        }
+    });
+    out
+}
+
 fn lay_json(over: &Overlay, english: &mut serde_json::Value) {
     walk(&mut String::new(), english, &mut |at, text| {
         let Some(words) = over.words.get(at) else { return };

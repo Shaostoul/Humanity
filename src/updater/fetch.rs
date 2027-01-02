@@ -29,6 +29,11 @@
 //! the part is started over too; 416 (nothing past the end) means the part already holds the whole
 //! file, which is then judged by its hash as it is.
 //!
+//! A STRETCH OF A FILE ([`slice_to_part`], 2027-01-01): the game's world comes out of the release's whole
+//! package a stretch at a time (super::world_files), so both ends are named (`bytes=<start>-<last>`, which
+//! GitHub's host answers, measured that day on v0.1601.0's zip). The part holds the stretch alone, and goes
+//! on where it stopped like any other. A host that sends the whole file instead is not read.
+//!
 //! COMPRESSION: a fresh fetch asks for gzip and ureq unpacks it (GitHub's raw file host sends
 //! text files gzipped), so the part holds the file's own bytes either way; a ranged request asks for
 //! the file's own bytes (`Accept-Encoding: identity`, crate::net::http's `from_byte`: ureq 3 asks
@@ -170,9 +175,20 @@ pub const READ_TIMEOUT: Duration = Duration::from_secs(60);
 /// (2026-11-29, the critic: an agent per file was a fresh TLS connection per file, and a release can
 /// change thousands of files; super::data_sync::stage hands one in for all of a sync's files).
 pub fn to_part_with(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, progress: &mut dyn FnMut(f32) -> bool) -> Result<Fetched, String> {
+    try_again(agent, url, part, expected_size, None, progress)
+}
+
+/// [`to_part_with`] for the `len` bytes of the file at `url` from its byte `start` on (the module docs):
+/// the part, its SHA-256 and its size are the stretch's.
+pub fn slice_to_part(agent: &ureq::Agent, url: &str, part: &Path, start: u64, len: u64, progress: &mut dyn FnMut(f32) -> bool) -> Result<Fetched, String> {
+    try_again(agent, url, part, len, Some(start), progress)
+}
+
+/// [`attempt`] until the bytes are here, a few times over when the connection drops.
+fn try_again(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, stretch: Option<u64>, progress: &mut dyn FnMut(f32) -> bool) -> Result<Fetched, String> {
     let mut pauses = RETRY_PAUSES.iter();
     loop {
-        match attempt(agent, url, part, expected_size, progress) {
+        match attempt(agent, url, part, expected_size, stretch, progress) {
             Attempt::Whole(f) => return Ok(f),
             Attempt::Over(e) => return Err(e),
             Attempt::Again(e) => match pauses.next() {
@@ -215,8 +231,9 @@ pub fn to_part_from(urls: &[String], part: &Path, expected_size: u64, progress: 
     Err(last)
 }
 
-/// One attempt of [`to_part`].
-fn attempt(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, progress: &mut dyn FnMut(f32) -> bool) -> Attempt {
+/// One attempt of [`to_part`], or of [`slice_to_part`] when `stretch` names where in the file the
+/// `expected_size` bytes begin.
+fn attempt(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, stretch: Option<u64>, progress: &mut dyn FnMut(f32) -> bool) -> Attempt {
     let have = std::fs::metadata(part).map_or(0, |m| m.len());
     // A part already as long as the file (the app ended after the last byte, before the rename): it
     // is judged by its hash as it is, with nothing more asked of the server.
@@ -224,13 +241,15 @@ fn attempt(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, prog
         return finished(part, true);
     }
     let mut request = agent.get(url).header("User-Agent", "HumanityOS-Updater");
-    if have > 0 {
+    if let Some(from) = stretch {
+        request = request.bytes(from + have, (from + expected_size).saturating_sub(1));
+    } else if have > 0 {
         request = request.from_byte(have);
     }
     let response = match request.call() {
         Ok(r) => r,
         // Nothing past the end: the part holds the whole file (or more, which its hash then refuses).
-        Err(ureq::Error::StatusCode(416)) if have > 0 => {
+        Err(ureq::Error::StatusCode(416)) if have > 0 && stretch.is_none() => {
             return finished(part, true);
         }
         Err(ureq::Error::StatusCode(code)) => {
@@ -239,11 +258,16 @@ fn attempt(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, prog
         }
         Err(e) => return Attempt::Again(humanity_core::i18n::tf("app_update.why.download_error", &[("error", &e)])),
     };
+    // Only a stretch was asked for and the whole file answers: hundreds of megabytes, not read.
+    if stretch.is_some() && response.status() != 206 {
+        return Attempt::Over(humanity_core::i18n::tf("app_update.why.no_stretches", &[("url", &url)]));
+    }
     let length = crate::net::http::header(&response, "Content-Length").and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
     let continued = have > 0 && response.status() == 206;
-    let (start, total) = if continued {
+    let (start, total) = if continued || stretch.is_some() {
         match crate::net::http::header(&response, "Content-Range").and_then(content_range) {
-            Some((start, total)) if start == have => (have, if total > 0 { total } else { have + length }),
+            Some((start, _)) if stretch.is_some_and(|from| from + have == start) => (have, expected_size),
+            Some((start, total)) if stretch.is_none() && start == have => (have, if total > 0 { total } else { have + length }),
             // Another start than the one asked for: not appended to the part. It is started over.
             other => {
                 log::warn!("Updater: {url} answered a range {other:?} that does not continue the {have} bytes held; starting the file again");

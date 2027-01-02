@@ -173,3 +173,19 @@ fn a_server_on_this_computer_or_a_private_network_is_refused() {
         assert!(choices::parse_mirrors(&file(url)).is_ok(), "{url} was refused");
     }
 }
+
+/// THE GAME'S WORLD COMES FROM GITHUB, and from our own server only in an emergency (2027-01-01: 607 MB a
+/// person would use up the server's month of traffic after about 5,000 people): after a few tries in a row
+/// that brought nothing, and GitHub is still asked first then.
+#[test]
+fn the_games_world_comes_from_github_and_from_our_server_only_in_an_emergency() {
+    let github = "https://github.com/Shaostoul/Humanity/releases/download/v0.1602.0/HumanityOS-linux-x64-whole.zip";
+    let after = choices::large_download().own_server_after_tries;
+    assert!(after >= 3, "our server is asked after {after} tries");
+    for tries in 0..after {
+        assert_eq!(world_urls("v0.1602.0", "HumanityOS-linux-x64-whole.zip", github, tries), vec![github.to_string()], "after {tries} tries");
+    }
+    let urls = world_urls("v0.1602.0", "HumanityOS-linux-x64-whole.zip", github, after);
+    assert_eq!(urls[0], github);
+    assert_eq!(urls[1], "https://united-humanity.us/releases/v0.1602.0/HumanityOS-linux-x64-whole.zip");
+}

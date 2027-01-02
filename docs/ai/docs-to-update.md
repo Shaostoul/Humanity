@@ -63,17 +63,13 @@ changed Colony topic in data/help/topics.json. Look through the user guides for 
 - It goes by itself once the server's owner lets everybody in (Server Settings, Waiting line, "Only verified people may enter").
 - Docs: `docs/user/` on getting started and on the Game page, `docs/user/every-page.md`, the help topics of Download and Game, `docs/admin/` on the waiting line.
 ### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
-
 What a person sees: the great disc at the ship's stern faces the Sun always, the rings ride in its shade, and Earth goes round the ship once a
 day in place of lying under the floor. Earth lights the hull from outside, brightest at the ship's noon. Aboard, the compass names BOW and STERN. F11's
 card chooses which way the ship points: the disc at the Sun, the bow at the Sun, the floor at the planet, or the same way always.
-
 - Done in the same change: world-frames-and-coordinates.md, ship-generator.md, FEATURES.md.
 - Out of date: any guide or picture that has Earth under the ship's floor, sunlight that crosses the deck once a day, or N, E, S and W aboard;
   the F11 card's new words in the other languages.
-
 ### 2027-01-01, every world has one calendar (docs/design/game-clock.md, "One calendar per world")
-
 A new home begins on today's date, or on the one written beside the other choices on Characters > A new home. The sky, the season, the
 weather and the outdoor crops follow that date; the clock line on the screen shows it instead of "Day 12"; a field crop out of its season
 says on its card when it grows again; the days the game is closed count on it; an admin can set a server's date (Shared world clock, app
@@ -83,12 +79,10 @@ guides (a winter start: plant under a roof first; the season's row on a crop's c
 day: the noon Sun stands low in December and high in June, days are short and long with it, and a solar panel on the ground gives less in
 winter. A guide that calls the days equally long on a planet's ground, or a panel's yield the same all year, is out of date; aboard the
 ship the day is twelve hours all year, as it was.
-
 ### 2027-01-01, small windows (branch claude/small-windows)
 - Chat in a narrow window on a computer (under 720 points) shows one column at a time, as on a phone: the messages first, the rooms behind the arrow, the
   people behind the person sign. "Choose your privacy" is no longer cut off. In the world the needs and the quest stand under the clock and the power.
 - Docs: `docs/user/` on Chat, where it describes three columns.
-
 ### 2027-01-01, people shift their weight, Edit look is lit like the place behind it, and no clothes in the colour of skin (branch claude/other-leg)
 What a person sees: everybody who stands, their own figure too, moves their weight to the other leg every 25 to 70 seconds and keeps their
 feet where they are. In Edit look the lamps follow how bright the backdrop is, so the figure is well lit before all of them. People who did
@@ -517,4 +511,14 @@ Single hairs (Off, Some, Full; Full as it ships).
 - 2027-01-01, camera flights round the ship (branch claude/film-5; docs/FEATURES.md, "Camera flights round the ship"): the Dev page has a card "Films of the ship" that plays a flight or films it into the pictures folder, and each flight is a text file in `data/cinema/`. The modders' guides in `docs/user/creating/` do not name that folder yet, nor the guide to the Dev page.
 - 2027-01-01, for the Claude Duet: Server Settings in Spanish tells the owner to press a button under another name than the button has, calls the page itself by a second name in two hints, and says somebody "left" the chat who was put out of it ([issue 271](https://github.com/Shaostoul/Humanity/issues/271), with the words to use).
 - 2027-01-01, the Governance page is called Votes and lives at https://united-humanity.us/votes: `docs/outreach/dpg-application.md` still links the old address, and so do lines of `data/i18n/de.json`, `fr.json`, `ja.json` and `ru.json` (for the Duet). Dated findings stay as they are.
+- 2027-01-01, for the Claude Duet and Grok: the Donate page was rewritten, in the app and on the website (docs/design/funding.md, its top): 27 new or changed
+  lines under `donate` in `data/i18n/en.json`, the four short lines in `data/donate/methods.json`, and two answers in `data/donate/faq.json`. The coin's answer
+  comes first: Spanish and Chinese show the English until theirs is made again. It no longer says that Shaostoul doesn't control the price, and it says that the
+  commission reaches him in SOL and works a bit like an affiliate link. The Chinese note for the coin's book in `docs/design/money-page.md` follows it.
+  Guides that call the page's first part "the maintainer on Patreon" can say that the four ways stand side by side.
+- 2027-01-01, for the Claude Duet and Grok: the Donate page has monthly steps, a wishlist and "A server near you" in place of one goal (docs/design/funding.md,
+  "What giving goes to"). New to translate: `donate_goal` (52 lines) and `giving_admin` (80 lines) in `data/i18n/en.json`, `server_settings.topics.giving`, and the
+  texts of `data/donate/steps.json` and `data/donate/wishlist.json`. **Never translate `cite` in steps.json**: it is the line MIT asks for, word for word. Guides
+  that speak of a goal of $100,000 a year, or of a "funding goal", can say "what it costs each month" instead.
 - 2027-01-01, the lowest floor is a place you can walk, ride and drive through (docs/FEATURES.md, "The lowest floor, one line complete"; docs/design/ship-network.md): your pod has a roller door into a yard, a hall road and a lane lead to the cargo hall and to the foot of the town's tram stop, and the tram hangs 9 m under the deck with a view into the halls. `docs/user/getting-started.md` says "ride the tram" and nothing about the floor under the homes; `docs/outreach/since-last-update.md` names the pod and the first tram only.
+- 2027-01-01, the first download is small now, from the next release on (docs/design/downloadable-packs.md section 7): about 146 MB on Windows (154 on a Mac, 164 on Linux) with the program, the pages and the tools, and the game's world, about 530 MB, comes by itself once the app runs, on a quiet line with Pause. Play waits for it and says how long. Everything in one file stays a second choice on the Download page. **Only once a release after v0.1601.0 is out** (until then the download is the whole game, about 750 MB): texts that still say the download holds the whole game, or name its size, are to be changed (`docs/user/`, the guides, the welcome pages). New lines to translate: `world_files.*`, `download.world_after`, `download.whole`, `download.whole_hint` and `download.from_github`; eight lines `app_update.left_out_*` are gone.
