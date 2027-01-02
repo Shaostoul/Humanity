@@ -116,6 +116,8 @@ built, with the server's two lookups and no screen to choose trusted people or s
   (`account_id`, the server's own `did_for_pubkey`), your own when the field is empty.
 - Web: `web/pages/recovery.html`, linked from the website's Settings > Security.
 - Storage: `src/relay/storage/recovery.rs`
+- Coming back with the 24 words alone, and a first name asked about before an account is made (2027-01-01, docs/design/first-hour-2027-01.md): the restore box takes the words and no name, since the server says it; an account a server has no name for is asked for one. The welcome step and the app's first run say under the box that a name is taken (`GET /api/names/<name>`), before anything is kept.  Web: `web/shared/names.js` `ask`, `web/pages/start-app.js`, `web/shared/key-store.js` `isNew`; app: `src/gui/pages/own_name/first_run.rs`; tests: `scripts/tests/newcomer-way-back-web.test.js`.
+- One window before the first word on the website (2027-01-01, docs/design/first-hour-2027-01.md point 4): the welcome step asks for a name, in the browser's language, and the chat is there. A line over the message box (`web/chat/chat-save-words.js`) says that the account is kept in this browser only, with Show my 24 words and Later; after Later it is a small button that stays until the words or a backup file are saved (`HosKey.backups`). The guide of six steps opens from Help. Test: `scripts/tests/newcomer-way-back-web.test.js` 4 and 5.
 - Recovery through trusted people (built 2026-10-21, docs/design/recovery-through-trusted-people.md): choose 2 to 10 friends and how many must help; pieces of the recovery phrase sealed to each, posted as `recovery_share_v1` (the server never learns who they are); a new device asks with a one-time key and a 16-character code read aloud; trusted people check it is really them and send their piece sealed to that key; the account is restored from the rebuilt phrase. Desktop: Settings > Account (`src/gui/pages/settings/recovery.rs`, `recovery_net.rs`); website: /recovery (`web/pages/recovery-app.js`, `web/shared/recovery.js`). API in `src/relay/api_v2_recovery.rs`: `GET /api/v2/recovery/setup/{account}`, `POST .../withdraw`, `POST .../ask`, `GET .../ask/{code}`, `GET .../asks`, `POST .../answer`, `POST .../close`, `POST .../not-me`
 - Key cards (built 2026-10-22, docs/design/key-cards.md): each person's Kyber768 key signed by their own Dilithium3 identity, sent with every sign-in (`identify.key_card`), kept one per person (`key_cards`), served with `key_card_request`/`key_cards` and `GET /api/key-card/{key}`, passed between linked servers as `key_card_gossip`. Every seal to a person on both apps uses only a key from a card the app checked and pinned; a newer card with another key is a change shown in the conversation with "Accept the new key", and nothing is sealed to them until it is accepted. Card: `crates/humanity-protocol/src/key_card.rs`, `web/shared/key-card.js`; relay: `src/relay/handlers/key_cards.rs`, `src/relay/storage/key_cards.rs`; desktop: `src/engine/key_cards.rs`, `src/net/key_pins.rs`, `src/gui/pages/chat/key_change.rs`; website: `web/chat/chat-key-cards.js` (pins in `chat-dm-store.js`)
 
@@ -1200,8 +1202,9 @@ layout choice.
 - Native: `src/lib.rs` (dm_new/dm_batch/chat WS handlers), `src/engine/dm.rs` (store glue), `src/gui/pages/chat.rs` (row painters), `src/gui/pages/escape_menu.rs` (nav dot)
 
 ### Privacy Tiers + Presence Privacy (both clients, 2026-08-23)
-Every user chooses how visible to be, once, at first connect; the DEFAULT is
-maximum privacy (Private, Balanced, Open; a fourth, "Spotlight", promised to show a
+Every user chooses how visible to be; the DEFAULT is maximum privacy, in place before anybody
+chooses. The app asks once, at first connect; the website asks nothing before the first word
+(2027-01-01, docs/design/first-hour-2027-01.md point 4), Settings > Privacy does. The levels (Private, Balanced, Open; a fourth, "Spotlight", promised to show a
 live stream to viewers and was taken out until that is built, BUG-238). Tiers are data (`data/gui/privacy_tiers.json`, their words keys in en.json), presets over two
 real switches: server-enforced presence hiding (never online, no last_seen
 WRITTEN, no join/leave/typing signals; new members join hidden until they
@@ -1211,12 +1214,11 @@ BUG-237: the level cards, both switches, and its own signed-in connection that t
 the presence choice at once; the chat tells each server it connects to). Settings > Privacy says (since
 2026-11-03, BUG-235) what each switch hides and what none of them hides: the
 name, key and role in a server's people list, the profile on that server, and
-channel posts, in the same words in both apps (`privacy.*` keys). Web additionally nudges an
-unwrapped seed into the passphrase-protection flow after the chooser. (Its old "relay my calls"
+channel posts, in the same words in both apps (`privacy.*` keys). (The website's old "relay my calls"
 switch is gone: calls go through the server by default, chosen under Settings > Safety > Calls and
 voice rooms, docs/user/privacy.md.)
 - Native: `src/gui/pages/privacy.rs` (modal + Settings section), relay `privacy_update`
-- Web: `web/shared/privacy-tiers.js` (the levels, what each sets, how a choice is kept), `web/chat/chat-privacy.js` (the first-connect chooser, the presence choice told on every connect), `web/pages/settings-privacy.js` (Settings > Privacy); tests `scripts/tests/privacy-web.test.js`
+- Web: `web/shared/privacy-tiers.js` (the levels, what each sets, how a choice is kept), `web/chat/chat-privacy.js` (the presence choice told on every connect), `web/pages/settings-privacy.js` (Settings > Privacy); tests `scripts/tests/privacy-web.test.js`
 - Server: `src/relay/storage/members.rs` (hide_presence), roster masking in `handlers/broadcast.rs`
 - Who sees a field kept for friends, in one key both apps show (BUG-239, 2026-11-03): `privacy.kept_for_friends` (the holder of a friendship pass from you, on that server: every mutual follow, and each person you send a contact request), in both apps' Settings > Privacy and under the website's Profile locks; `profile.network_seen_by` on both Network Profiles; glossary entry "friendship pass"
 
@@ -1437,11 +1439,11 @@ Post-quantum cryptographic keypair (Dilithium3 / ML-DSA-65, FIPS 204) IS your id
 - Server: `src/relay/relay.rs` (signature verification), `crates/humanity-protocol/src/pq_crypto.rs`
 
 ### A passphrase on the website's key (web, 2026-12-22, BUG-621)
-Chat's account menu, Protect Key, sets a passphrase. From then on the browser keeps the key only
+Chat's account menu, Lock my account, sets a passphrase. From then on the browser keeps the key only
 sealed with it: the sealed copy is written, read back and opened before the readable one goes. The
 first page that needs the key asks for the passphrase, once a visit; the site's other tabs get the key
 from the open one, and Not now leaves the page as a visitor's. It locks again when the last tab closes,
-after the time chosen in Settings, Security (Auto-Lock Timer), and with Lock now in the Protect Key
+after the time chosen in Settings, Security (Auto-Lock Timer), and with Lock now in the Lock my account
 window; never during a call. Nobody can open it without the passphrase: the recovery phrase brings the
 account back. An account with no passphrase is still kept readable, and Settings says so. The desktop
 app's own: "The base service holds the identity, and locks it", below.
@@ -1502,11 +1504,11 @@ Fibonacci backoff per public key to prevent spam.
 - Movement for a crowd (2026-12-23, docs/design/flood-defense.md sections 14, 16 and 21). The server works out what each person is sent on every processor core it has, and one person's step never waits for another's. The shared world's movement goes to each player as one message of bytes a beat, some 14 bytes for each mover: the 8 nearest whenever they move, the next about seven times a second and the rest twice, nothing about somebody who stands still, and the game draws whoever comes less often later and on a curve, so nobody is seen to stop and start (`src/relay/crowd/`, `crates/humanity-core/src/move_row.rs`, `src/net/sync.rs`, the numbers in `data/ship/shared_world.ron`). What goes to many players at once is one entry in the relay's queue (`game_interest.rs` `send_all`)
 - Each person's whole key goes over a connection once (2026-12-26, docs/design/flood-defense.md section 23): the server gives it a number the first time and sends the number after that, in every kind of message, to the desktop app and the website's chat. A chat line is about 200 letters and no longer 4,100, and movement no longer waits behind the chat. `crates/humanity-protocol/src/keys_once.rs`, `web/shared/keys-once.js`.
 - The shared world for verified people only (2026-12-28, docs/design/flood-defense.md section 15). On as shipped: whoever has no verified badge plays in their own world; one switch in Server Settings opens it to everybody.
-- Ask to be let in (2026-12-31, the same section). Whoever is not verified says on the Game page, in the app or on the website, where they found the server; the admins read name and answer in Server Settings (Waiting line) with "Mark verified" and "Take off the list" beside each, and whoever is let in hears it at once. `src/relay/world_asks.rs`, `src/relay/storage/asks_in.rs`, `src/gui/world_line.rs`, `web/shared/world-line.js`.
+- Ask to be let in (2026-12-31, the same section). Whoever is not verified says on the Game page, in the app or on the website, where they found the server; the admins read name and answer in Server Settings (Waiting line) with "Mark verified" and "Take off the list" beside each, and whoever is let in hears it at once. Since 2027-01-01 the front page, the Download page and the Game page (app and website) say before the download what anybody can do right away and that the shared world opens with a small group first, with the way to ask; that goes by itself once the owner opens the world to everybody. `src/relay/world_asks.rs`, `src/relay/storage/asks_in.rs`, `src/gui/world_line.rs`, `web/shared/world-line.js`, `web/shared/small-group.js`.
 
 - A connection that died quietly is noticed (2026-12-31, docs/design/flood-defense.md section 25). The app and the server each ask a line that went quiet whether anybody is still there, and close it when nothing comes back: the app dials again at once, and whoever shut their laptop leaves the list of who is here. `src/relay/still_there.rs`, `src/net/ws_client.rs`.
 - The shared world for verified people only (2026-12-28, docs/design/flood-defense.md section 15). On as shipped: whoever has no verified badge is told whom to write to and plays in their own world; one switch in Server Settings opens it to everybody.
-- The line for the shared world (2026-12-23, docs/design/flood-defense.md sections 15 and 22). The world takes as many people as the server finds it carries: it lets more in while people see each other move on time, and holds the rest while they do not. An owner may set the most there may ever be (Server Settings, Line for the shared world; `data/server/world_line.ron`). The chat has no line. Whoever comes after them stands in a line with a place number and an estimated wait, and goes on using everything else; a turn is held for them, a dropped connection keeps its place, one address has a bounded share of the world and of the line, and a restart keeps the line. `src/relay/world_line.rs`, `src/relay/world_line_api.rs`; the app `src/engine/world_line.rs`, the website `web/shared/world-line.js` Where the owner allows it (a share of the places, 0 as shipped), somebody in the world brings a friend ahead from the friend's card (2026-12-24).
+- The line for the shared world (2026-12-23, docs/design/flood-defense.md sections 15 and 22). Who stands in it on the website keeps the place for an hour while the app downloads, and holds no seat meanwhile. The world takes as many people as the server finds it carries: it lets more in while people see each other move on time, and holds the rest while they do not. An owner may set the most there may ever be (Server Settings, Line for the shared world; `data/server/world_line.ron`). The chat has no line. Whoever comes after them stands in a line with a place number and an estimated wait, and goes on using everything else; a turn is held for them, a dropped connection keeps its place, one address has a bounded share of the world and of the line, and a restart keeps the line. `src/relay/world_line.rs`, `src/relay/world_line_api.rs`; the app `src/engine/world_line.rs`, the website `web/shared/world-line.js` Where the owner allows it (a share of the places, 0 as shipped), somebody in the world brings a friend ahead from the friend's card (2026-12-24).
 - Homes open or not (2026-12-24, docs/design/ship-homes-and-logistics.md question 20). A server gives nobody a home, whether they join, choose one or move house, until its owner opens them (Server Settings, Homes on the ship; `open` in `data/server/homes.ron`, off on a new server); whoever has one keeps it, whoever one is held for may take it, and everybody else who joins is a guest who can take a bunk. Joining gives nobody a home once they are open either (2026-12-28): a guest picks their own, on the map in the first town's square (hold the key for three seconds), on Home ("Live here") or under Where you live, and opening homes turns the map on too. A second switch, "Homes may still be reset" (`may_reset`, on as shipped), says so wherever somebody picks one, and resets nothing. `map` beside it shows or hides the map of which homes are free. Before homes are open, "Let every home go" (All actions; `homes.start_over`) frees those given out so far. While they are closed a newcomer arrives at a random free spot of their own on or round the map in the first town's square (`data/ship/newcomers.ron`), hears nothing of a home they do not have, and is given first steps that need none ("Around the Ship", `guest_opening` in `data/homes/starts.ron`; 2026-12-27, `just verify-newcomers`). `src/relay/handlers/homes_away.rs` (`Rules`)
 - Homes of people who stay away (2026-12-24, docs/design/ship-homes-and-logistics.md question 19). When every home on the ship is taken and somebody asks for one, the home whose holder has been away longest goes to them, once that is more than 30 days (Server Settings, Homes on the ship; `data/server/homes.ron`; 0 keeps every home for good). What stood on it is packed and put back when its holder has a home again, and they are told in one sentence. `src/relay/handlers/homes_away.rs`, `src/relay/storage/homes_away.rs`, `src/relay/admin/homes.rs`
 - Home numbers, homes held for somebody, and prizes (2026-12-24, the same document, question 19, 9 to 11). Each ring counts its own homes from 1, the nearest to its first town hall, 16,005 of them, open or not; a home keeps its number while more of the ship opens, and for good from the day homes are open. The map of homes, in the app and on the website, shows the number and finds a home by it, with the nearest free number beside one that is not to be had; in the world it stands on a board by each front walk (`data/ship/house_sign.ron`). A server's owner can hold any home for one person (Homes held for somebody; `held`; the action `homes.hold`), who may take it at any time, and keep numbers aside as gifts and prizes (Home numbers kept aside; `aside`; `homes.aside`). Home 1488 of each ring is the hens' (`never`).
@@ -2222,15 +2224,33 @@ page does not contact.
 - Web: `web/shared/wallet.js`
 
 ### Donation Page
-Leads with the ways to give (`data/donate/routes.json`): today the maintainer on
-Patreon (who receives it personally, not tax-deductible), the card saying so in one
-sentence with a badge. The nonprofit Sponsor-a-Can's card was taken out for now on 2026-12-22. Then more direct links, the server's funding goal (no "raised so far": nothing
-tracks it) and any addresses it lists, endorsed charities, and the FAQ. Entries with
+Says what giving is for first, then the four ways to give money side by side and one size (Patreon, GitHub Sponsors,
+PayPal, Cash App), with one line under them that each is a tip to the maintainer, not tax-deductible; then giving
+without money (try it, report a problem, translate, code, pictures, guides) with "Give something you made"; then what it
+costs each month, a wishlist and a server near you (below), any addresses the server lists, endorsed charities, the
+questions, and the licences last (rewritten 2027-01-01; the order and why: `docs/design/funding.md`). The nonprofit
+Sponsor-a-Can's card was taken out for now on 2026-12-22. Entries with
 no link or address are not shown. Native and web read the same four data files.
 - Web: `web/pages/donate.html`, `web/pages/donate-app.js`
 - Native: `src/gui/pages/donate.rs`
-- Data: `data/donate/routes.json`, `methods.json`, `charities.json`, `faq.json`; `data/server-config.json` (funding goal + addresses array)
-- Tests: `tests/page_parity_lint.rs` (both sides read all four files: it matches the read calls, the native loader, the startup line and the web fetch, not just a mention of the path), `src/gui/pages/donate.rs` tests (each route's sentence agrees with its tax flag, no route listed twice, never the viewer's own wallet, and, drawn headlessly, no card for a route with no link and no FAQ heading over an empty FAQ)
+- Data: `data/donate/methods.json`, `page.json` (its pictures, giving without money), `charities.json`, `faq.json`; `data/server-config.json` (addresses array)
+- Tests: `tests/page_parity_lint.rs` (both sides read all four files: it matches the read calls, the native loader, the startup line and the web fetch, not just a mention of the path), `src/gui/pages/donate.rs` tests (the order on the page, the tax line said once, the four ways one size and in line, every way without money going to a place there is, no link listed twice, never the viewer's own wallet, no card for a way with no link and no FAQ heading over an empty FAQ)
+
+### What giving goes to: monthly steps, a wishlist, a server near you (2027-01-01)
+On the Donate page of both apps, in place of one goal of $100,000 a year (`docs/design/funding.md`). **What it costs each
+month**: the bills, then the bills and one person full time; each step's amount is the sum of its lines on the day it is
+read, so a price known to change in April changes by itself, and every step opens to show its costs, whose figures they are
+and how old. What comes in is shown only where the server's books say it: no empty bar. **Wishlist**: needs and wants, with
+a price only where one was read, and a thank-you for what came. **A server near you**: what a server costs in nine parts of
+the world and how many people it holds (measured), or the strongest one there with what we think it could hold (said to be
+an estimate). The server's owner changes the steps and the wishes in the app (Server settings, Goal and wishlist) or with
+the `giving.*` actions on the website.
+- Native: `src/gui/pages/giving.rs`, `src/gui/giving.rs`, `src/gui/donate_data.rs`, `src/gui/pages/server_settings/giving.rs`
+- Web: `web/pages/donate-giving.js`, `web/shared/giving.js`
+- Server: `src/relay/giving.rs` (`GET /api/giving`), `src/relay/admin/giving.rs`, `src/relay/storage/giving.rs`
+- Shared sums and checks: `crates/humanity-protocol/src/giving.rs`, both sides held to `scripts/tests/fixtures/giving-v1.json`
+- Data: `data/donate/steps.json`, `data/donate/wishlist.json`, `data/donate/servers.json`
+- Tests: `scripts/tests/giving-web.test.js`, `src/gui/pages/giving_tests.rs`, `src/gui/pages/server_settings/giving_tests.rs`
 
 ### Wallet Guide
 Step-by-step beginner guide for all wallet operations (receive, send, buy, sell, tokens, backup, glossary).
@@ -3138,7 +3158,7 @@ steps). In testing on the operator's phone (2026-12-01: BUG-444 was found holdin
   key exists (`just android-signing-key`, `scripts/android-signing-key.sh`); else a test-signed
   workflow artifact. Tool comparison: `docs/reference/research/2026-11-14-android-build-tools/`.
 - Entry: `src/android.rs` (`android_main`; HOME and TMPDIR in the app's private folder; the APK's page
-  files, `scripts/lib/release-files.js --phone-list`, copied once per version; stdout and stderr to
+  files, `scripts/lib/release-files.js --first-list`, copied once per version; stdout and stderr to
   logcat).
 - Lifecycle: `src/engine/app_lifecycle.rs` (surface dropped on `suspended`, rebuilt on `resumed`;
   `Renderer::drop_surface` / `recreate_surface` in `src/renderer/surface.rs`).
@@ -3430,6 +3450,22 @@ window, and with a copy of the person's files, saves and messages made first.
 - Design: `docs/design/updater.md`, "Going back to the version before". The person's guide:
   `docs/user/getting-started.md`, "If HumanityOS will not open after an update". Checks: `trial_tests.rs`,
   `way_back_tests.rs`, `desktop_tests.rs`.
+
+### A small first download, and the game's world after it by itself (2027-01-01)
+From the release after v0.1601.0 on, the download is about 146 MB on Windows, 154 on a Mac with an Apple
+chip and 164 on Linux: the program, every page and tool, the words and their letters. The Download page and
+the Linux installer say the size the newest release really has. From the first start the app brings the
+game's world (about 530 MB, 874 files) by itself while the rest is used. A quiet line at the bottom and Settings > Updates say how much is left and about how
+long, with Pause and Go on; on a connection that is paid by the amount it asks first; on a full disk it
+says how much is missing; after a dropped connection it goes on where it stopped. Play pressed early says
+what is still to come and for how long, and opens the world by itself once the last file is here.
+"Everything in one file" (about 750 MB) stays as the second choice, for a stick or a computer without a
+good line, and whoever has it loads nothing more. Detail: docs/design/downloadable-packs.md section 7.
+- Native: src/updater/world_files.rs (what is missing, read packed out of the release's whole package by ranges, each file checked against the list that came with the program), src/gui/bottom_strip/world_files.rs (the line), src/engine/world_prep.rs (Play waits), src/updater.rs `step_world`
+- Release: scripts/lib/release-files.js (WORLD, `--copy-first`), .github/workflows/build-desktop.yml (two packages a computer), scripts/publish-release.js, scripts/vps/humanity-mirror-release
+- Web: web/pages/download-app.js (the small one is the button, everything in one file below it)
+- Kept choice: config.json `update_world_files` (`by_itself`, `paused`, `any_line`); how much still comes with an update: data/updater/large_download.json
+- Tests: src/updater/world_files_tests.rs, scripts/tests/release-files.test.js, scripts/tests/download-web.test.js, scripts/tests/mirror-release.test.js
 
 ### On Windows a small program starts first, and an update fetches a quarter of the size (2026-12-23)
 `HumanityOS.exe` is a small program with all the rest of HumanityOS packed behind it, in one file under the same
@@ -4338,8 +4374,8 @@ dropped connection, "Continue on mobile data" after a pause, a failure line and 
 views work without them. Settings > Data > Map packs downloads or removes them ahead of time with
 their size. Each pack must match data/maps/packs.json (size and SHA-256; a data file the APK's
 signature and every vouched update carry), checked when it arrives and whenever the Planet view
-reads it; the signed release manifest lists them too. The desktop's download keeps them (its 3D
-world uses them). The website's Maps page uses OpenStreetMap tiles, so nothing to mirror. Detail:
+reads it; the signed release manifest lists them too. On a computer they come with the
+game's world (its 3D ground uses them). The website's Maps page uses OpenStreetMap tiles, so nothing to mirror. Detail:
 docs/design/platforms.md S8.
 - Native: src/map_packs/ (catalog.rs, fetch.rs, ui.rs: the frame step), src/gui/pages/maps/planet_view/ (places.rs: the worker that reads and checks the packs; pack_offer.rs), src/gui/pages/settings/map_packs.rs
 - Release: scripts/gen-map-pack-catalog.js (data/maps/packs.json), scripts/lib/release-files.js OPTIONAL, scripts/make-release-manifest.js, scripts/publish-release.js, .github/workflows/build-desktop.yml (bundle-data uploads the packs)
@@ -5321,18 +5357,17 @@ the project" on the Bugs page). Design: `docs/design/contributions.md`; legal fi
 
 ### Donate Page
 Donation page. As of v0.659 native fetches the CONNECTED server's real funding info
-(GET /api/server-info `funding.addresses` + `goal_usd`/`goal_label`) on connect --
+(GET /api/server-info `funding.addresses`) on connect --
 previously only the web client did this and native's list stayed empty unless a
 self-hosting operator hand-typed addresses into Settings. Server-fetched funding
 lives in `donate_addresses_server` (never persisted, so it can't clobber the
 operator's local Settings list), is cleared/discarded whenever the connected server
 changes (money-routing data: server A's addresses must never display as server B's
--- `GuiState::apply_server_funding` + tests), and the old hardcoded fake
-"$350 / $1000" progress bar is replaced by a card showing the server's REAL goal
-only when one exists. Preference order on the page: server list > local Settings
+-- `GuiState::apply_server_funding` + tests). The card with one goal went on 2027-01-01, for monthly steps and a
+wishlist ("What giving goes to", above). Preference order on the page: server list > local Settings
 list (the two single-address Settings fields for Solana and Bitcoin that stood
 beside it were removed on 2026-12-15; the list takes any network). Since 2026-10-04 the page
-leads with the giving routes (`data/donate/routes.json`, see "Donation Page"
+leads with the ways to give (see "Donation Page"
 above), and the old fallback that offered an address derived from the VIEWER'S
 OWN key as the place to send money is gone.
 - Native: `src/gui/pages/donate.rs` (`build_tip_sources`), `src/gui/mod.rs` (`ServerInfo.funding`, `DonateAddress::from_funding_json`, `GuiState::apply_server_funding`), `src/lib.rs` (connect-time fetch in the `peer_list` handler + per-frame drain)

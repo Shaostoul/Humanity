@@ -555,27 +555,35 @@ the site/ subdirectory; they are served under /site/. Updates never touch
 this directory.
 SITE
 fi
+# THE NAMES ON THE CERTIFICATE, one for all: the domain, its chat name, the TURN name, any HUMANITY_CERT_EXTRA, and the domain with
+# www in front, which people type and humanity.conf sends on to the domain (2027-01-01). Each name must point to THIS box or certbot
+# fails the whole order (a www that never existed cost this script's second run), so www is asked for when it points where the chat name does.
+addresses() { getent ahosts "$1" 2>/dev/null | awk '{ print $1 }' | sort -u; }
+www_is_here() { [ -n "$(addresses "www.$DOMAIN")" ] && [ "$(addresses "www.$DOMAIN")" = "$(addresses "$CHAT_DOMAIN")" ]; }
+cert_wanted() {
+  { printf '%s\n' "$DOMAIN" "$CHAT_DOMAIN" $CERT_EXTRA_DOMAINS $TURN_TLS_DOMAIN
+    if www_is_here; then echo "www.$DOMAIN"; fi; } | awk 'NF && !seen[$0]++'
+}
+cert_has() { openssl x509 -in "/etc/letsencrypt/live/$DOMAIN/cert.pem" -noout -ext subjectAltName 2>/dev/null | grep -o 'DNS:[^, ]*' | cut -d: -f2 || true; }
 if [ ! -d "/etc/letsencrypt/live/$DOMAIN" ]; then
   systemctl stop nginx || true
-  # One cert covering apex + chat subdomain + any HUMANITY_CERT_EXTRA. Each name
-  # must resolve to THIS box or certbot fails the whole order (a www that never
-  # existed cost this script's second run - so www is opt-in, not assumed).
-  cert_args=(-d "$DOMAIN" -d "$CHAT_DOMAIN")
-  for extra in $CERT_EXTRA_DOMAINS $TURN_TLS_DOMAIN; do cert_args+=(-d "$extra"); done
+  cert_args=()
+  for name in $(cert_wanted); do cert_args+=(-d "$name"); done
   certbot certonly --standalone -n --agree-tos -m "$CERT_MAIL" "${cert_args[@]}" || {
-      echo "!! certbot failed (DNS for $DOMAIN / $CHAT_DOMAIN not pointing here yet?) - nginx left stopped; re-run when ready"; exit 1; }
+      echo "!! certbot failed (does each of these point here in DNS: $(cert_wanted | tr '\n' ' ')?) - nginx left stopped; re-run when ready"; exit 1; }
 fi
-# A node that gains a TURN name later: the certificate it already has does not name it, so the
-# same order is made again with the name added (--expand keeps the certificate's folder).
-cert_names() { openssl x509 -in "/etc/letsencrypt/live/$DOMAIN/cert.pem" -noout -ext subjectAltName 2>/dev/null || true; }
-if [ -n "$TURN_TLS_DOMAIN" ] && ! grep -q "DNS:$TURN_TLS_DOMAIN\b" <<<"$(cert_names)"; then
+# A node that gains a name later (TURN, www): the certificate it already has does not name it, so the same order is made again with the
+# name added and every name it has kept (--expand keeps the certificate's folder).
+missing="$(cert_wanted | grep -vxF -f <(cert_has) | tr '\n' ' ' || true)"
+if [ -n "$missing" ]; then
   systemctl stop nginx || true
-  cert_args=(-d "$DOMAIN" -d "$CHAT_DOMAIN")
-  for extra in $CERT_EXTRA_DOMAINS $TURN_TLS_DOMAIN; do cert_args+=(-d "$extra"); done
+  cert_args=()
+  for name in $({ cert_wanted; cert_has; } | awk '!seen[$0]++'); do cert_args+=(-d "$name"); done
   certbot certonly --standalone --expand --cert-name "$DOMAIN" -n --agree-tos -m "$CERT_MAIL" "${cert_args[@]}" || {
       systemctl start nginx || true
-      echo "!! certbot could not add $TURN_TLS_DOMAIN to the certificate (DNS for it not pointing here yet?)"; exit 1; }
+      echo "!! certbot could not add ${missing% } to the certificate (DNS for it not pointing here yet?)"; exit 1; }
 fi
+www_is_here || echo "note: www.$DOMAIN does not point to this server, so whoever types it gets no page. Add the DNS record and run this again."
 # The site config includes two certbot companion files that only the
 # certbot-NGINX plugin creates; standalone certonly does not (third landmine
 # this script's first live run found). Both are public, stable content:

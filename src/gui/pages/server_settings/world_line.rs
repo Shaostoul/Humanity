@@ -17,11 +17,12 @@ use crate::gui::GuiState;
 pub(crate) const PEOPLE: [Number; 1] = [Number { field: "people", label: "line_admin.people", hint: "line_admin.people_hint", unit: "numbers.people", zero: "numbers.no_limit" }];
 
 /// What only an expert touches.
-pub(crate) const MORE: [Number; 6] = [
+pub(crate) const MORE: [Number; 7] = [
     Number { field: "address_share_percent", label: "line_admin.address_share_percent", hint: "line_admin.address_share_percent_hint", unit: "numbers.percent_places", zero: "" },
     Number { field: "friends_share_percent", label: "line_admin.friends_share_percent", hint: "line_admin.friends_share_percent_hint", unit: "numbers.percent_places", zero: "numbers.none" },
     Number { field: "turn_seconds", label: "line_admin.turn_seconds", hint: "line_admin.turn_seconds_hint", unit: "numbers.seconds", zero: "" },
     Number { field: "kept_minutes", label: "line_admin.kept_minutes", hint: "line_admin.kept_minutes_hint", unit: "numbers.minutes", zero: "" },
+    Number { field: "app_minutes", label: "line_admin.app_minutes", hint: "line_admin.app_minutes_hint", unit: "numbers.minutes", zero: "" },
     Number { field: "idle_minutes_in_line", label: "line_admin.idle_minutes_in_line", hint: "line_admin.idle_minutes_in_line_hint", unit: "numbers.minutes", zero: "numbers.never" },
     Number { field: "idle_minutes_always", label: "line_admin.idle_minutes_always", hint: "line_admin.idle_minutes_always_hint", unit: "numbers.minutes", zero: "numbers.never" },
 ];
@@ -50,6 +51,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if let Some(view) = view(ui, theme, state) {
         let n = |name: &str| view[name].as_u64().unwrap_or(0);
         ui.add(egui::Label::new(RichText::new(tf("line_admin.now", &[("inside", &n("in_world")), ("waiting", &n("waiting"))])).size(theme.font_size_body).color(theme.text_primary())).wrap());
+        if n("getting_app") > 0 {
+            widgets::body_hint(ui, theme, &tf("line_admin.getting_app", &[("people", &n("getting_app"))]));
+        }
         if view["full"] == true {
             widgets::body_hint(ui, theme, t("line_admin.room_full"));
         } else if let Some(people) = view["room_now"].as_u64() {

@@ -79,11 +79,12 @@ function resolve(urlPath) {
 
 // Extensionless fallback mirroring nginx `try_files $uri $uri.html`: on prod the
 // flattened pages make /library resolve to library.html, so locally an
-// extensionless miss retries web/pages/<name>.html before 404ing.
+// extensionless miss retries web/pages/<name>.html, then web/<name>.html (/chat/read), before 404ing.
 function fallback(urlPath) {
   const p = decodeURIComponent(urlPath.split('?')[0]);
   if (path.extname(p) || p.includes('..')) return null;
-  return path.join(ROOT, 'web', 'pages', p.slice(1) + '.html');
+  const beside = path.join(ROOT, 'web', p.slice(1) + '.html');
+  return fs.existsSync(beside) ? beside : path.join(ROOT, 'web', 'pages', p.slice(1) + '.html');
 }
 
 // Optional same-origin proxy to a locally running relay, so a page that TALKS
@@ -91,6 +92,9 @@ function fallback(urlPath) {
 //
 //   node scripts/preview-server.js 8099 --api http://127.0.0.1:8787
 //   HUMANITY_PREVIEW_API=http://127.0.0.1:8787 node scripts/preview-server.js
+//
+// To SIGN IN through it the relay must know this address as one of its own names: start the relay
+// with PUBLIC_HOSTS=127.0.0.1:8099,localhost:8099 (src/relay/audience.rs).
 //
 // Without this, /api and /ws 404 and every relay-backed page can only be
 // verified as far as its empty state, which is how a broken admin call ships:
@@ -118,12 +122,13 @@ function goesToRelay(url) {
 }
 
 function proxyToRelay(req, res) {
-  // X-Real-IP is set from the connection, as nginx's `proxy_set_header X-Real-IP $remote_addr`
-  // does, and whatever the browser sent in it is dropped: the relay's Media counts tell people
-  // apart by it (src/relay/files_counts.rs).
-  const headers = { ...req.headers, host: API_TARGET.host };
+  // No X-Real-IP: only this computer can reach this server, so the relay sees 127.0.0.1 either way,
+  // and with a forwarding header it refuses every request signed for 127.0.0.1 or localhost
+  // (client_addr.rs `direct_peer`: those names are good only from this computer itself).
+  // The Host stays the one the browser asked for, as nginx passes it on: a sign-in is signed for
+  // the address the person opened, and the relay refuses it when the two differ (audience.rs).
+  const headers = { ...req.headers };
   delete headers['x-real-ip'];
-  if (req.socket.remoteAddress) headers['x-real-ip'] = req.socket.remoteAddress;
   const opts = {
     hostname: API_TARGET.hostname,
     port: API_TARGET.port || (API_TARGET.protocol === 'https:' ? 443 : 80),
@@ -180,14 +185,14 @@ const server = http.createServer((req, res) => {
 });
 
 // The chat's WebSocket (/ws) too, when a relay is named (2026-10-12): the upgrade request is
-// passed through as raw bytes with the relay's own Host and Origin (its browser-origin allowlist
-// does not list this dev port), then the two sockets are joined. Two browser tabs on two origins
+// passed through as raw bytes with the relay's own Origin (its browser-origin allowlist does not
+// list this dev port) and the Host the browser asked for, as nginx passes it on, then the two sockets are joined. Two browser tabs on two origins
 // (http://127.0.0.1:PORT and http://localhost:PORT keep separate storage, so two identities) can
 // then talk through one local relay, the way a real two-person test needs.
 server.on('upgrade', (req, socket, head) => {
   if (!API_TARGET || !req.url.startsWith('/ws')) { socket.destroy(); return; }
   const up = require('net').connect(Number(API_TARGET.port || 80), API_TARGET.hostname, () => {
-    const headers = { ...req.headers, host: API_TARGET.host, origin: API_TARGET.origin };
+    const headers = { ...req.headers, origin: API_TARGET.origin };
     const CRLF = String.fromCharCode(13, 10);
     const lines = Object.entries(headers).map(([k, v]) => `${k}: ${v}`).join(CRLF);
     up.write(`${req.method} ${req.url} HTTP/1.1${CRLF}${lines}${CRLF}${CRLF}`);

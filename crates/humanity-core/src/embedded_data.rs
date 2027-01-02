@@ -81,6 +81,9 @@ pub const UPDATER_MIRRORS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_
 /// src/updater/choices.rs).
 #[cfg(feature = "native")]
 pub const UPDATER_LARGE_DOWNLOAD_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/updater/large_download.json"));
+/// What giving goes to, as the Donate page and the server ship it (src/relay/storage/giving.rs).
+pub const DONATE_STEPS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/donate/steps.json"));
+pub const DONATE_WISHLIST_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/donate/wishlist.json"));
 /// 20,000 real minor-planet orbits from the Minor Planet Center's MPCORB
 /// (scripts/build-belts.js; its terms: docs/reference/findings/2026-10-21-mpc-orbit-data.md).
 #[cfg(feature = "native")]
@@ -516,6 +519,8 @@ pub const COMBAT_SHOTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT
 pub const COMBAT_TARGETS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/combat/targets.ron"));
 /// A round at the range: lanes, distances, shots (combat-on-two-rings.md R3, 2027-01-01).
 pub const COMBAT_RANGE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/combat/range.ron"));
+/// Who holds a street and a town (combat-on-two-rings.md B2, 2027-01-01).
+pub const COMBAT_HOLD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/combat/hold.ron"));
 /// What a person can do about one without fighting (rung 3a, 2026-12-22).
 pub const ATTACK_JOBS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/jobs.ron"));
 /// The ship's guard guns (rung 4a, 2026-12-23).
@@ -683,6 +688,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "combat/shots.ron" => Some(COMBAT_SHOTS_RON),
         "combat/targets.ron" => Some(COMBAT_TARGETS_RON),
         "combat/range.ron" => Some(COMBAT_RANGE_RON),
+        "combat/hold.ron" => Some(COMBAT_HOLD_RON),
         "entities/wild_spawns.ron" => Some(WILD_SPAWNS_RON),
         "weather/events.ron" => Some(WEATHER_EVENTS_RON),
         "weather/seasons.ron" => Some(WEATHER_SEASONS_RON),
@@ -707,6 +713,8 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "updater/mirrors.json" => Some(UPDATER_MIRRORS_JSON),
         #[cfg(feature = "native")]
         "updater/large_download.json" => Some(UPDATER_LARGE_DOWNLOAD_JSON),
+        "donate/steps.json" => Some(DONATE_STEPS_JSON),
+        "donate/wishlist.json" => Some(DONATE_WISHLIST_JSON),
         #[cfg(feature = "native")]
         "maps/layers.ron" => Some(MAPS_LAYERS_RON),
         #[cfg(feature = "native")]
@@ -1650,6 +1658,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "combat/shots.ron",
     "combat/targets.ron",
     "combat/range.ron",
+    "combat/hold.ron",
     "entities/wild_spawns.ron",
     "weather/events.ron",
     "weather/seasons.ron",

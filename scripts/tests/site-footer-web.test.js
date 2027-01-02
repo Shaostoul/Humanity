@@ -101,7 +101,7 @@ test('5. on a phone the folded footer\'s tab stands in the warning strip, over n
       throw new Error('the footer was never built');
     };
     await go();
-    if (beside) await run(() => { localStorage.setItem('humanity_name', 'Tester'); localStorage.setItem('humanity_onboarding_done', '1'); }); // past the chat's welcome step
+    if (beside) await run(() => { localStorage.setItem('humanity_name', 'Tester'); }); // past the chat's welcome step
     if (beside && !mute) await go();
     if (mute) { await run(() => localStorage.setItem('hos_wip_mute', JSON.stringify({ version: String(window.__HOS_WEB_VERSION), until: Date.now() + 86400000 }))); await go(); }
     if (beside) for (let i = 0; i < 100 && !(await run((s) => !!document.querySelector(s), beside)); i++) await new Promise((r) => setTimeout(r, 100));

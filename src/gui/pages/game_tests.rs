@@ -446,6 +446,47 @@ fn a_server_card_says_whether_it_is_peaceful() {
     assert!(!read(serde_json::json!({})).iter().any(|x| x.starts_with("Rules:")));
 }
 
+/// BEFORE THEY TRY TO GO IN a person reads what they can do right away and that the shared world opens with a small group first, with the way
+/// to ask beside it, which opens the question on this page. Whoever is in the group reads none of it, and nobody does where the world is
+/// open to everybody. From outside the world "Try again" asks the server and "Join the shared world" goes in.
+#[test]
+fn the_small_group_is_said_before_going_in_with_the_way_to_ask() {
+    use crate::gui::world_line::{Ask, Wait, Why};
+    let (ctx, theme) = ctx_and_theme();
+    let (mut gs, _rx) = server_state();
+    gs.shell.active_page = GuiPage::Game;
+    let id = gs.servers.server_info_cache.keys().next().unwrap().clone();
+    let words = format!("{} {}", t("line.right_away"), t("line.small_group"));
+    let says = |gs: &mut GuiState| texts(&page(&ctx, &theme, gs, Vec::new())).contains(&words);
+    assert!(!says(&mut gs), "a world that is open to everybody");
+    gs.servers.server_info_cache.get_mut(&id).unwrap().world_verified_only = true;
+    assert!(says(&mut gs), "a world for a small group");
+    let me = |role: &str| crate::gui::ChatUser { name: "Wanderer".into(), public_key: "ab".repeat(32), role: role.into(), status: "online".into() };
+    for (role, told) in [("", true), ("member", true), ("verified", false), ("mod", false), ("owner", false)] {
+        gs.chat.chat_users = vec![me(role)];
+        assert_eq!(says(&mut gs), told, "{role:?}");
+    }
+
+    gs.chat.chat_users = vec![me("member")];
+    click(&ctx, &theme, &mut gs, t("line.how_to_ask"), 0);
+    assert_eq!(gs.world_people.line.asked, Some(Ask::HowToAsk));
+    gs.world_people.line.not_sent = Some("line.web_no_answer");
+    assert!(texts(&page(&ctx, &theme, &mut gs, Vec::new())).iter().any(|x| x == t("line.web_no_answer")), "no answer is said");
+
+    // The server answered: the question stands where the words stood.
+    gs.world_people.line = crate::gui::world_line::Line { wait: Some(Wait::VerifiedOnly { owner: "Olive".into(), asked: false, days: 30 }), ..Default::default() };
+    let card = texts(&page(&ctx, &theme, &mut gs, Vec::new()));
+    assert!(card.iter().any(|x| x == t("line.ask_found")) && !card.contains(&words), "{card:?}");
+    assert!(!card.iter().any(|x| x == t("line.own_world")), "they are in no world yet: {card:?}");
+    click(&ctx, &theme, &mut gs, t("line.try_again"), 0);
+    assert_eq!(gs.world_people.line.asked, Some(Ask::HowToAsk), "asked from here: they are in no world");
+
+    gs.world_people.line = crate::gui::world_line::Line { wait: Some(Wait::Out(Why::LetIn)), ..Default::default() };
+    gs.world_people.copresence_solo = true;
+    click(&ctx, &theme, &mut gs, t("line.join"), 0);
+    assert_eq!((gs.shell.active_page, gs.world_people.copresence_solo, gs.world_people.line.wait.clone()), (GuiPage::None, false, None), "into the shared world");
+}
+
 /// HOW LONG A SERVER'S ANSWER IS KEPT (2026-12-23): its card asks again after half a minute, so nobody reads "Peaceful" there
 /// long after its owner has changed it; after `servers::KEPT_REUSE_OFF_S` with the reuse switch off.
 ///
