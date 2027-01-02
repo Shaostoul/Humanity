@@ -531,6 +531,8 @@ pub const ATTACHMENTS_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"
 pub const MOUNT_KINDS_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/mount_kinds.csv"));
 pub const ENCHANTMENTS_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/enchantments.csv"));
 pub const LIVESTOCK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/livestock.ron"));
+/// The animals' models, bones and ways of walking (2027-01-01, humanity_animation::animals).
+pub const LIVESTOCK_BODIES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/livestock/bodies.ron"));
 /// What each kept animal eats and drinks (2026-10-12, systems::animal_care).
 pub const LIVESTOCK_CARE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/livestock/care.ron"));
 /// Which farm animals can share ground (2026-12-22, systems::animal_sharing).
@@ -710,6 +712,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/gene_vault.ron" => Some(SHIP_GENE_VAULT_RON),
         "creatures.csv" => Some(CREATURES_CSV),
         "entities/livestock.ron" => Some(LIVESTOCK_RON),
+        "livestock/bodies.ron" => Some(LIVESTOCK_BODIES_RON),
         "livestock/care.ron" => Some(LIVESTOCK_CARE_RON),
         "livestock/sharing.ron" => Some(LIVESTOCK_SHARING_RON),
         "ship/animal_sections.ron" => Some(SHIP_ANIMAL_SECTIONS_RON),
@@ -1732,6 +1735,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "mount_kinds.csv",
     "enchantments.csv",
     "entities/livestock.ron",
+    "livestock/bodies.ron",
     "livestock/care.ron",
     "livestock/sharing.ron",
     "ship/animal_sections.ron",

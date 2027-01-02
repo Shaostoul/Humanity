@@ -331,6 +331,7 @@ pub mod wake;
 pub(crate) mod home_door;
 pub(crate) mod room_doors;
 /// The names over the doors of the town centre, the mall and the Commons.
+pub(crate) mod animals;
 pub(crate) mod door_signs;
 pub(crate) mod home_sign;
 /// The real rooms of the open home near you: its copy fetched, its furniture made ready and drawn.
