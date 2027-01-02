@@ -67,7 +67,7 @@ pub fn strands(hair: &Hair, look: &Single, primitive: usize, from: usize) -> Str
     let (wide, n) = hair.strips.iter().filter(|s| !s.coat && s.pieces > 0).fold((0.0, 0usize), |(w, n), s| (w + width(s), n + 1));
     let wide_m = wide / n.max(1) as f32;
     for (seed, s) in hair.strips.iter().filter(|s| !s.coat && s.pieces > 0).enumerate() {
-        let full = look.full.get(s.column as usize).copied().unwrap_or(1.0).clamp(0.0, 1.0);
+        let full = look.full.get(s.column as usize).copied().unwrap_or(1.0).clamp(0.0, 1.0) * s.full;
         let full = if s.springs == 0 { full * (width(s) / wide_m.max(1.0e-6)).min(1.0) } else { full };
         let kind = (full * 255.0).round() as u32 | if s.blunt { BLUNT } else { 0 } | s.springs.min(15) << SPRINGS_AT;
         let mut run = |a: u32, b: u32| {
@@ -109,7 +109,7 @@ mod tests {
     /// drawn twice costs its hairs twice.
     #[test]
     fn runs_cover_every_strip_once() {
-        let strip = |first, pieces, coat| HairStrip { first, pieces, column: 5, coat, springs: 0, blunt: false, stands: 0.0 };
+        let strip = |first, pieces, coat| HairStrip { full: 1.0, first, pieces, column: 5, coat, springs: 0, blunt: false, stands: 0.0 };
         let hair = Hair {
             points: (0..80).map(|i| HairPoint { at: Vec3::new((i % 2) as f32 * 0.02, 0.0, i as f32 * 0.01), out: Vec3::Y, uv: [0.0; 2] }).collect(),
             triangles: Vec::new(),
@@ -142,7 +142,7 @@ mod tests {
             let hair = Hair {
                 points: (0..2 * (pieces + 1)).map(|i| HairPoint { at: Vec3::new((i % 2) as f32 * 0.026, 0.0, down(i / 2) * tall * 0.001), out: Vec3::Y, uv: [0.0, down(i / 2)] }).collect(),
                 triangles: Vec::new(),
-                strips: vec![HairStrip { first: 0, pieces, column: look.springs.from, coat: false, springs: 5, blunt: true, stands: 1.0 }],
+                strips: vec![HairStrip { full: 1.0, first: 0, pieces, column: look.springs.from, coat: false, springs: 5, blunt: true, stands: 1.0 }],
                 lines: Vec::new(),
             };
             let s = strands(&hair, &look, 0, 0);

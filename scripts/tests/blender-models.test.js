@@ -19,6 +19,7 @@ const { names, scriptHash, readManifest, OUT } = require('../blender/build.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const manifest = readManifest();
+const SURFACES = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'blender', 'surfaces.json'), 'utf8')).surfaces;
 
 /** A .glb's JSON and its pictures' sizes (PNG, or JPEG by its frame header). */
 function readGlb(file) {
@@ -58,13 +59,18 @@ test('each model is one mesh with one set of pictures, inside its budgets', () =
     const big = Math.max(...manifest.models[n].row_size_m);
     const most = big < 0.4 ? 3000 : big <= 1.2 ? 10000 : 25000;
     assert.ok(triangles <= most, `${n} has ${triangles} triangles, over the ${most} of its size (docs/design/simready-props.md, section 9)`);
-    // One solid surface with its pictures; each further one is clear glass, which needs none.
+    // One solid surface with its pictures; each further one is clear glass, which needs none, or a plain face that stands
+    // `apart` (surfaces.json) for a picture of somebody else's: a notice board's cork.
     const [solid, ...clear] = json.meshes[0].primitives.map((p) => json.materials[p.material]);
     const pbr = solid.pbrMetallicRoughness;
     assert.ok(pbr.baseColorTexture && pbr.metallicRoughnessTexture, `${n}: a colour and a metal and gloss picture`);
     assert.strictEqual(solid.alphaMode || 'OPAQUE', 'OPAQUE', `${n}: its first surface is solid`);
     for (const m of clear) {
       const g = m.pbrMetallicRoughness;
+      if (SURFACES[m.name] && SURFACES[m.name].apart) {
+        assert.ok((m.alphaMode || 'OPAQUE') === 'OPAQUE' && !g.baseColorTexture, `${n}: ${m.name} stands apart, so it is solid and has no picture of its own`);
+        continue;
+      }
       assert.ok(m.alphaMode === 'BLEND' && g.baseColorFactor[3] < 1 && !g.baseColorTexture, `${n}: ${m.name} is neither the one solid surface nor clear glass`);
     }
     for (const s of sizes) assert.ok(Math.max(...s) <= 1024, `${n}: a ${s.join(' x ')} picture`);

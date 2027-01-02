@@ -67,6 +67,7 @@ const STAGES: &[(&str, Kind, &str)] = &[
     ("frame_ecs", Step, "the systems' slice"),
     ("frame_settles", Step, "the game rules after the tick: collect, melee, loot, build, the stores, equip, respawn"),
     ("doors", Step, "the doors' easing"),
+    ("setting_preview", View, "a setting tried out behind a page: the other choice lent to the drawing, and the person's own put back"),
     ("frame_particles", View, "ambient particles"),
     ("frame_copresence", Input, "the shared world: the network's players, our position sent"),
     ("frame_save_editor", Input, "the showroom and the construction editor, tools that edit the world"),

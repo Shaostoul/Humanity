@@ -90,7 +90,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
 
     humanity_core::frame_costs::span("cpu.span.screens");
     // Decide whether to render 3D scene or just a cleared surface
-    let page_active = state.gui_state.shell.active_page != GuiPage::None;
+    // (behind a page that shows what a setting would bring, the world is drawn for it: setting_preview.rs).
+    let page_active = state.gui_state.shell.active_page != GuiPage::None && !crate::engine::setting_preview::shoots(state);
 
     // In-world screens (rungs 1 and 2). ORDER MATTERS, twice over:
     // (1) this runs OUTSIDE the main egui closure below, because

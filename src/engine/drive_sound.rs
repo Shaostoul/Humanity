@@ -59,6 +59,7 @@ pub(crate) fn frame(state: &mut EngineState) {
     };
     let mut runs = crate::engine::carts::runs(state);
     runs.extend(crate::engine::trams::runs(state));
+    runs.extend(crate::engine::goods::runs(state));
     for (id, sound) in &moving.sounds {
         let (loud, side, rate) = heard(sound, runs.iter().filter(|r| r.0 == *id), eye, right);
         let v = state.drive_sound.voices.entry(id.clone()).or_default();

@@ -404,6 +404,8 @@ pub struct SettingsState {
     pub cloud_quality: String,
     /// Everything at its best (2026-12-23, gui/graphics_presets.rs): the graphics choice that stays chosen.
     pub best: crate::gui::graphics_presets::Kept,
+    /// What a page shows of a setting before it is chosen (gui/widgets/setting_preview.rs). Never saved.
+    pub preview: crate::gui::widgets::setting_preview::Previews,
     /// Download new packs as they come (2026-12-23, src/gui/new_packs.rs): off until the person turns it on.
     pub new_packs: crate::gui::new_packs::Choice,
     // Audio
@@ -685,6 +687,7 @@ impl Default for SettingsState {
             far_tree_sheet: false,
             cloud_quality: "high".to_string(),
             best: Default::default(),
+            preview: Default::default(),
             new_packs: Default::default(),
             lights_tiled: false,
             bounced_light_detail: crate::renderer::bounced_light_detail::DEFAULT_DETAIL.to_string(),

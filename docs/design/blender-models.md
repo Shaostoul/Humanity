@@ -190,3 +190,5 @@ its own, the year's rings running along its longest side, a little paler or dark
 `glow` on a surface makes it give off light and `clear` makes it glass you see through. The
 washing machine's window stays solid all the same, its drum painted on it (`Model.rings` in
 `hos_model.py`): smoked glass a person looks down at shows next to nothing of what is behind.
+`apart` gives a surface a material of its own in the .glb, plain and solid, for a picture somebody else puts there
+(2027-01-01): a notice board's cork is two faces made with `Model.face`, each with a whole picture's room on it, upright.
