@@ -36,7 +36,8 @@ pub struct CopyInstance {
 
 /// The instances of whatever is no copy: each says only which of the things' numbers bound at once are its own (`row_told`,
 /// 00-bindings-vertex.wgsl). The first is all nought, which is what a draw with a binding to itself has.
-#[cfg(any(feature = "native", feature = "wasm", test))]
+// (Nobody draws in the relay.)
+#[cfg_attr(not(any(feature = "native", feature = "wasm")), allow(dead_code))]
 pub(super) fn rows() -> [CopyInstance; pipeline::OBJECT_ROWS as usize] {
     std::array::from_fn(|row| CopyInstance { tint: [0.0, 0.0, 0.0, 0.0 - row as f32], ..Default::default() })
 }
