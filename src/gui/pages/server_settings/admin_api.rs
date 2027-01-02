@@ -176,7 +176,7 @@ pub(crate) fn drain(state: &mut GuiState, ctx: &egui::Context) {
                     if action.starts_with("traffic.") && data.get("rules").is_some() {
                         c.traffic = Some(data.clone());
                     }
-                    if action == "servers.list" {
+                    if action == "system.servers" {
                         c.servers = Some(super::all_servers::in_our_words(data));
                     }
                     if action.starts_with("homes.") && data.get("rules").is_some() {

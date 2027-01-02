@@ -2,7 +2,7 @@
 //! with any of them in sentences under it. The list is data/admin/servers.json on the server, which the deploy and `just
 //! servers` read too (docs/ai/release.md, "Our servers: one list").
 //!
-//! WHO SAYS WHAT. The server asked (`servers.list`, src/relay/admin/servers.rs) looks at the others from outside: whether
+//! WHO SAYS WHAT. The server asked (`system.servers`, src/relay/admin/servers.rs) looks at the others from outside: whether
 //! they answer, how many people are in, their certificate and their names. The rest of a row (version, disk, memory, the
 //! last backup) each server tells only its own admins, so the app asks each one itself, signed by whoever looks. Who is
 //! no admin there sees a dash. The website's page (web/pages/server-settings-console.js) has the same table; a browser
@@ -44,7 +44,7 @@ struct Line {
     told: bool,
 }
 
-/// A row of `servers.list`, with what that server told the app itself.
+/// A row of `system.servers`, with what that server told the app itself.
 fn line(row: &Value, told: Option<&RelayAdminStats>) -> Line {
     let system = &row["system"];
     let whole = |v: &Value| v.as_u64().and_then(|n| u32::try_from(n).ok());
@@ -189,7 +189,7 @@ fn look(state: &mut GuiState) {
     console.servers_status = (true, t("all_servers.loading").to_string());
     console.servers_told.clear();
     console.servers_asked.clear();
-    run_action(state, "servers.list", json!({}), None);
+    run_action(state, "system.servers", json!({}), None);
 }
 
 fn sentence(ui: &mut Ui, theme: &Theme, words: &str, ink: Color32) {
@@ -258,7 +258,7 @@ mod tests {
         let told = RelayAdminStats { disk_used_pct: Some(95), memory_used_pct: Some(97), ..Default::default() };
         let bad = line(&other(json!({ "certificate_days": 3, "astray": ["www.example.net"] })), Some(&told));
         let said = wrong(&bad).join(" ");
-        for part in ["www.example.net", "3 days", "95%", "97%", "no backup"] {
+        for part in ["www.example.net", "3 more days", "95%", "97%", "no backup"] {
             assert!(said.contains(part), "{part} is missing: {said}");
         }
         assert_eq!(cells(&bad).iter().filter(|(_, bad)| *bad).count(), 5);

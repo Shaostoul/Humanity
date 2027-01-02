@@ -409,7 +409,7 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("line.let_in", |s, c, i| boxed(world_line::let_in(s, c, i))),
     ("line.ask_away", |s, c, i| boxed(world_line::ask_away(s, c, i))),
     ("log.recent", |s, c, i| boxed(log_recent(s, c, i))),
-    ("servers.list", |s, c, i| boxed(servers::list(s, c, i))),
+    ("system.servers", |s, c, i| boxed(servers::list(s, c, i))),
     ("traffic.status", |s, c, i| boxed(traffic::status(s, c, i))),
     ("visitors.mute", |s, c, i| boxed(visitors::mute(s, c, i))),
     ("visitors.send_out", |s, c, i| boxed(visitors::send_out(s, c, i))),

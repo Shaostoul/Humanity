@@ -387,7 +387,7 @@
     return window.HosKeepTime.words(m < 60 ? m : m < 2880 ? Math.floor(m / 60) * 60 : Math.floor(m / 1440) * 1440);
   }
 
-  /** One server of `servers.list`, as far as it was told; null is "nobody told", and never a zero. */
+  /** One server of `system.servers`, as far as it was told; null is "nobody told", and never a zero. */
   function serverLine(row) {
     const s = row.system || {}, memory = s.memory, days = row.certificate_days;
     const number = function (n) { return typeof n === 'number' ? n : null; };
@@ -431,7 +431,7 @@
   }
 
   function loadServers() {
-    run('servers.list', {}, 'all-servers-status', async function (r) {
+    run('system.servers', {}, 'all-servers-status', async function (r) {
       // What a server is for is words of the list, which is translated.
       const data = await i18n.texts('admin/servers.json', r.data || {});
       renderServers(data.servers || []);

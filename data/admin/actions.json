@@ -553,7 +553,7 @@
       "run": "here"
     },
     {
-      "id": "servers.list",
+      "id": "system.servers",
       "label": "All our servers",
       "description": "Every server the same people run (data/admin/servers.json), one line each: whether it answers, how many people are in, how long its certificate lasts, whether its names lead to it, and of this server its version, disk, memory and last backup.",
       "category": "system",

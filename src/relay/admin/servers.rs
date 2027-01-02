@@ -1,4 +1,4 @@
-//! `servers.list`: every server the same people run, in one table (operator, 2027-01-01: "we'll likely need more domains
+//! `system.servers`: every server the same people run, in one table (operator, 2027-01-01: "we'll likely need more domains
 //! and more VPS ... and more everything else"). The servers are the entries of data/admin/servers.json, which the
 //! deploy, `just servers` and the setup of a new one read too (docs/ai/release.md, "Our servers: one list").
 //!
@@ -63,7 +63,7 @@ fn ours(text: &str, here: &[String]) -> Result<Vec<Server>, String> {
     Ok(if list.servers.iter().any(|s| here.contains(&s.name)) { list.servers } else { Vec::new() })
 }
 
-/// `servers.list`
+/// `system.servers`
 pub async fn list(state: Arc<RelayState>, _caller: Caller, _inputs: Inputs) -> Result<Ran, Refusal> {
     let file = humanity_core::storage::data_dir().join("admin/servers.json");
     let here = crate::relay::audience::of(&state).names().to_vec();

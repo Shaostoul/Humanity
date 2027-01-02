@@ -61,7 +61,7 @@ pub struct AdminConsoleState {
     /// `traffic.*`'s view (src/relay/traffic.rs `status`).
     pub traffic: Option<serde_json::Value>,
     pub traffic_status: (bool, String),
-    /// `servers.list`'s rows (src/relay/admin/servers.rs), and what each of the others told this app itself: None, it
+    /// `system.servers`'s rows (src/relay/admin/servers.rs), and what each of the others told this app itself: None, it
     /// tells us nothing (server_settings/all_servers.rs).
     pub servers: Option<serde_json::Value>,
     pub servers_status: (bool, String),
