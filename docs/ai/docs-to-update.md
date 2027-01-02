@@ -46,8 +46,9 @@ tried before it is chosen: the world you stand in, as it is and as it would be. 
 ### 2027-01-01, Notes, Stuff, Organisations, Profile, the Library and Laws (branch claude/five-pages)
 
 - Website: Notes, Stuff and Organisations show two large choices to somebody who is not signed in, "I am new here" and "I have an account",
-  and Chat then has a bar that leads back. App: a locked page has its own Unlock button.
-- Organisations opens on "Start one" and "I was invited". Profile opens on **You**: a card of yourself as everyone or your friends see it.
+  and Chat then has a bar that leads back. App: a locked page has its own Unlock button, and with no account on that computer a
+  button "Make or restore an account" that opens Settings there.
+- Organisations opens on "Start an organisation" and "I was invited". Profile opens on **You**: a card of yourself as everyone or your friends see it.
   The parts Identity and Network Profile are gone (both are You); Market and Organisations are no longer in Profile's list.
 - The Library opens on pictures of its shelves, over the page it always opened on; its filters are behind one button, Filter, which names the one
   that is on. Laws asks "Where do you live?" first; its warning is one line with the whole text one press under it, and its kinds and

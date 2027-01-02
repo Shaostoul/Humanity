@@ -21567,6 +21567,8 @@
     "new_hint": "Opens Chat, where you choose a name. Your account is made on this device, its 24 words are shown to you, and a button leads back here.",
     "new_note": "Choose a name and start. No sign-up, no email.",
     "not_opened": "Your account is here, but what this page keeps could not be opened.",
+    "set_up": "Make or restore an account",
+    "set_up_hint": "Opens Settings at your account. There you make one on this computer, or bring yours back with its 24 words. No sign-up, no email.",
     "stay": "Stay in Chat",
     "stay_hint": "Puts this bar away."
   },
