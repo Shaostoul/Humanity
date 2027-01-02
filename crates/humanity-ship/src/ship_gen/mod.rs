@@ -444,7 +444,10 @@ pub enum RowAt {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StackRules {
+    /// From the grass to the clear height of the underside, its girders counted in.
     pub deck_m: f64,
+    /// How much of that, at its foot, is girders with the underside's air between them: the deck's plate is this much higher.
+    pub girders_m: f64,
     pub underside_m: f64,
     pub floor_zone_m: f64,
     /// Each hangar's length along the axis, under a pair of facing homes (master plan 1.12).
@@ -676,6 +679,9 @@ impl GenRules {
         let rules: GenRules = ron::from_str(text).map_err(|e| e.to_string())?;
         if rules.material(&rules.structure.roof_steel).is_none() {
             return Err(format!("structure.roof_steel \"{}\" is not one of hull_materials", rules.structure.roof_steel));
+        }
+        if !(0.0..rules.stack.deck_m).contains(&rules.stack.girders_m) {
+            return Err(format!("stack.girders_m: {} m of girders in a deck of {} m", rules.stack.girders_m, rules.stack.deck_m));
         }
         let spine = &rules.spine;
         if rules.material(&spine.material).is_none() {

@@ -48,6 +48,29 @@ fn halls_the_boards_lead_to_the_cargo_hall_and_to_a_tram() {
     }
 }
 
+/// WHAT FITS IS SAID WHERE A LANE BEGINS: over the door it goes in by, in the hall it leaves and not where it comes out.
+#[test]
+fn halls_a_lane_s_door_says_how_high_and_how_heavy() {
+    let (low, halls, signs, _) = aboard();
+    let none: Says = [Vec::new(), Vec::new()];
+    // (Every paint is in one mesh, and tells its colour by where it looks in the picture of them.)
+    let (slot, red) = halls.goes_in(&signs.limits.ring);
+    let over = |hall: usize, block: i64| {
+        let shapes = signs.shapes(&halls, &low, hall, block, &none, &Vec::new());
+        shapes.get(&slot).map_or(0, |(v, _)| v.iter().filter(|v| Some(v.uv) == red).count())
+    };
+    let (mut with, last) = ([0, 0], low.halls.len() - 1);
+    for block in 0..low.floor.plates() / low.floor.per() {
+        for n in crate::ways::halls::plates(&low, block) {
+            let Under::Lane { aft } = low.under(n) else { continue };
+            with[usize::from(aft)] += 1;
+            let (enters, ends) = if aft { (0, last) } else { (last, 0) };
+            assert!(over(enters, block) > 0 && over(ends, block) == 0, "block {block}: a lane that runs {} says nothing where it begins", if aft { "aft" } else { "fore" });
+        }
+    }
+    assert!(with.iter().all(|n| *n > 10), "{with:?} lanes looked at");
+}
+
 /// A number on a wall is read from left to right by who looks at it, and a board's face is toward who comes.
 #[test]
 fn halls_a_sign_is_read_from_its_front() {

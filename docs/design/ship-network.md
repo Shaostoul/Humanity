@@ -37,8 +37,11 @@ place aboard, what stands in it and what it lacks).
 | Streets and avenues: sidewalk, planted strip, curb, road | Yes | `data/ship/streets.ron` (removed); widths in `data/ship/gen_rules.ron` (`path_min_m`) and `data/ship/shared_places.ron` (`path_m`) | `crates/humanity-ship/src/streets.rs`, `paved_ways.rs` (near) and `plot_floor.rs` (far) |
 | Road lines, glowing stones, chalk, the colored lines to places | Yes | `data/marks/paths.ron` | `src/engine/path_stones.rs`, `way_lines.rs`, `street_art.rs` |
 | The tiny trains on the sidewalks | Yes, as light | `data/marks/living.ron` | `src/engine/living_lines.rs` |
+| Benches, taps, bins and notice boards along the streets | Yes, 2027-01-01 | `data/ship/street_things.ron` | `crates/humanity-ship/src/street_things.rs`, `src/engine/set_out.rs` |
+| One hall filled as it is used: the town's workshop, hall 19 under the town hall | Yes, 2027-01-01 | `data/ways/sets.ron`, `things.ron` | `crates/humanity-ship/src/ways/sets.rs`, `src/engine/hall_sets.rs`, `set_out.rs` |
+| Goods up into the town: a lift from hall 20 to the mall's yard | Yes, 2027-01-01 | `data/ways/goods.ron`, `things.ron`, `sets.ron` | `crates/humanity-ship/src/ways/goods.rs`, `src/engine/goods.rs` |
 | Street lamps and trees | Yes | `data/ship/street_lamps.ron`, garden plans | `crates/humanity-ship/src/street_lamps.rs`, `street_trees.rs` |
-| The tram: one line, one car, three stops, in a closed tunnel on the lowest floor | Yes | `trams` in `data/ship/shared_places.ron`, `data/ship/tram_stop.ron` | `crates/humanity-ship/src/tram.rs` (the timetable), `src/engine/trams.rs`, `tram_look.rs` |
+| The tram: one line, one car, three stops, hung free from a beam under the deck (section 2.6) | Yes | `data/ways/kinds.ron`, `data/ship/tram_stop.ron` | `crates/humanity-ship/src/tram.rs` (the timetable), `src/engine/trams.rs`, `tram_look.rs` |
 | The other 15 tram lines and the line round the ring | Only as bars in the Construction page's model | `trams`, `underside_ways` in `data/ship/gen_rules.ron` | `crates/humanity-ship/src/ship_gen/parts.rs` |
 | Each home's lift, the town's two lifts and stair | Yes | `data/blueprints/structure_types.ron` | `crates/humanity-ship/src/lifts.rs` |
 | The room at the lift's foot (the pod), 18 m down | Yes; its roller door is locked | `data/ship/home_pod.ron` | `crates/humanity-ship/src/ring_plots.rs` |
@@ -63,17 +66,17 @@ carry something, and nothing checks that two ways fit where they cross.
  -1.2     ┐ the deck, 5 m: soil, then 3.5 m of steel trusses
  -5       ┘ with every main pipe, duct and cable inside
  -5..-9   the trams, hung under the deck. Their floor is at -9
- -10      the lowest thing a tram line has under it: 8 m clear to the floor
+ -9.2     the lowest thing of a tram: 8.8 m clear to the floor, and no posts
  -18      the lowest floor: halls with craft, roads, lanes, yards, pods
 ```
 
-A tram car is about 3.3 m tall, its way 4 m, and the beam that carries it 1 m (judgement, to be sized in rung 1). That leaves 8 m:
+A tram hangs free, with nothing under it (section 2.6), so 8.8 m are clear below. The signs say 8.5, for a little sway and a bump in the floor:
 
-| What goes under a tram line | Height | Fits under 8 m? |
+| What goes under a tram line | Height | Fits under 8.5 m? |
 |---|---|---|
 | A cart, a car, a box truck | 2 to 3.5 m | yes |
 | An F-22 on its wheels | 5.1 m | yes |
-| The largest mining truck, body down | 7.8 m | just |
+| The largest mining truck, body down | 7.8 m | yes |
 | A walking machine as the plan allows at most | 9 m | no |
 | A C-130 | 11.84 m | no |
 
@@ -165,8 +168,8 @@ file with Notepad, and the ship follows.
 | **Street and lift or stair** | The lift stands in a plot or a hall beside the street, never in it. Its door has 1.5 m of free floor before it |
 | **Street and tram, road and street** | Never. They are on different levels, and only lifts, stairs and ramps go from one to the other |
 | **Road and lane** | Level, with a stop line and corners for a box truck (12.74 m). What needs longest to stop goes first: craft, walking machines, trucks, cars, carts |
-| **Road and tram** | The road goes under, with 8 m of room |
-| **Tram and tram** | Level, by the clock: each line has its own seconds in which the crossing is its own. The generator works all of them out and refuses a timetable where two overlap |
+| **Road and tram** | The road goes under, with 8.5 m of room |
+| **Tram and tram** | Level, by the clock: each line has its own seconds in which the crossing is its own. The generator works all of them out and refuses a timetable where two overlap. What the crossing looks like in a hanging beam: section 2.6 |
 | **Tram and lift** | The platform is one of the lift's stops |
 | **Lift or ramp and a floor** | It takes its hole in every floor it goes through, from one shape, so the floor and the lift can never disagree (`lifts::floor_openings` today) |
 | **Pipe and anything that moves** | Never in the same space. Mains stay in the deck and come down only in a home's trunk or a shaft. A lift's shaft holds no lines but its own (the lift code) |
@@ -190,6 +193,96 @@ file with Notepad, and the ship follows.
 | `crates/humanity-systems/src/parcels.rs`, `src/engine/parcels.rs` | What you ordered from the ship's stores and what you gave back, on its way by cart, kept in your save |
 
 The server has the same crate. It knows where a tram is, as today, and where a road allows a car its speed.
+
+### 2.6 The hanging tram
+
+The operator, 2027-01-01, of the tram's picture: "could we have the tram actually hang without the exposed rain underneath? Could it be like a
+maglev or something on the ceiling that can transition around to the bottom? That way it'd be easier to see everything around?" and "We should
+definitely have a way of increasing the torque pushing the car however we do that."
+
+Checked against the code 2027-01-01; not yet looked at in the game.
+
+- **One hollow beam** under the deck, 1.3 m wide and 1.05 m high, with a slot of 26 cm in its underside. It hangs on every beam of the halls' ceiling,
+  5.5 m apart. The car hangs from two sleds that run inside it, as the hanging railways in Chiba and Dortmund do. No bridge, no posts.
+- **Permanent magnets carry it.** Like poles in the sleds and along the beam push each other apart, with no power at all. A test line in Xingguo,
+  China, runs so since 2022, 800 m long ([China Daily](https://www.chinadaily.com.cn/a/202208/10/WS62f30986a310fd2b29e71556.html)). Fixed magnets
+  alone hold nothing steady in every direction (Earnshaw), so small wheels at the sides keep the sled in the middle. If the power fails, the
+  car still hangs; a brake in the beam brings it to rest, and its battery takes it to the next stop at walking pace. The sign at the stop says it in one line.
+- **A long motor in the beam** pushes and brakes. Its numbers are in `data/ways/kinds.ron`, and the timetable follows from them (`Motor::push` in
+  `crates/humanity-ship/src/tram.rs`): a weaker motor or a heavier car makes a longer ride. The timetable is a full car's, so it holds for every car.
+
+| | People | Goods (planned) |
+|---|---|---|
+| Empty and load | 14 + 10 t: 80 people, or 20 in power armor of up to 500 kg | 10 + 30 t: one sea box |
+| Hardest start, for who stands | 1.2 m/s2 | no limit but the load's own |
+| Push for that on the level | 29 kN of the motor's 35 | 35 kN give 0.88; with the boost, 1.2 |
+| Uphill 10 in 100 | 23 kN more: 0.48, or 1.2 with the boost | 39 kN more: needs stronger coils there |
+| Up to 20 m/s on the level | 25 s, 250 m | 34 s without the boost |
+
+The weights, the motor and the magnets are sized by judgement: about 3 m2 of magnet under a full goods car, carrying some 140 kN a square metre.
+
+- **More push, three ways:** the boost (1.8 times, for 20 s at most, then the coils are hot); stronger coils in the stretches that need them, as rows with a
+  place along the line (planned, with the first slope); and a longer row of magnets on a car or two cars coupled (goods).
+- **What a start takes.** 24 t at 20 m/s hold 4.8 MJ, 1.3 kWh, and the start asks for 380 kW at its peak. Braking puts about four fifths of it into
+  a flywheel at the stop, and the next start takes it out again, so the ship's net sees some 50 kW a car and no jolt when several start at once.
+  That is a load like any other: it joins the ship's power with the wired ship (planned).
+- **The car:** glass from the knee up and at both ends, and a strip of glass along both edges of its floor. Benches of three seats on arms, with room to stand at the
+  glass between them. Doors 1.6 m wide and 2.2 m high. It sways by about 2 cm at full speed, for the eye alone; not with "Reduce motion".
+- **Platforms stay as they were,** and their heights. Nobody can step off one: their glass doors open only where a car stands.
+- **Pipes and ducts** that run round the ring step up over the beam and down again (`steps_over` in `data/ways/halls.ron`), for the beam hangs where they ran.
+- **Where two lines cross** (rung 2): the slots cross, so the beam there is four corners, each hung by itself. A sled is 3.6 m long and bridges the 26 cm gap.
+  By the clock, as section 2.4 has it. **A switch:** a straight piece of beam and a bent one hang side by side on a slide. It moves 1.6 m in 8 s, and nothing goes until it is locked.
+- **Down to a floor:** the beam may come down a slope and the car hangs level all the way, so a line can go from the ceiling to any platform without a change of track.
+- **What it costs.** Fewer draws than the bridge had: ten pieces for a whole line, and the hangers and lamps of each hall near you. To be measured in the first game that holds it.
+
+**The run along the outside of the hull** (a rung of its own, when the inside works). The operator: "Now that'll be a beautiful trip. Also something I bet players would
+love to see happening while looking from another spacecraft or something. We really want to make the ship look lived in and a place people really want to live."
+
+- **It can be done:** the ring's outer face is a bare cylinder with no still shell round it: the hull 20 m below the town's floor, its skin of plates 2.5 m off that, 2,344.9 m from the axis.
+  Down is away from the axis there too. The same car hangs under the same beam. What stands proud of the skin are amber lamps, in pairs 4 m off it and 2 m past each end.
+- **Out and in.** In the last hall at the bow the car stops in a short piece of beam with a lock round it. That piece goes down through the floor like a
+  lift, about 2 minutes. It can't go round the rim: a still ring 70 m wide stands between the two turning ones, 5 m from each, and the hull passes it at 150 m/s. So the lock
+  stands well inside the end wall, clear of the plate that runs in the still ring's slot (8 to 14 m below the town's floor), and the line outside ends before the last 20 m
+  of skin, which wear the warning stripes. At the stern it comes in the same way. The lock fits closely round the car, and its air is pumped back.
+- **Along the hull** 2.6 km at 20 m/s, 2 minutes 40. With both locks about 7 minutes, and back by the line inside. It runs under the town avenue, where no home's craft leaves.
+- **Under the glass** the whole sky goes by every 96 s, the ring's own turn, and near a planet the planet. Who gets dizzy turns the floor's glass milky, for themselves.
+- **From a craft** it is a row of warm windows gliding along a lit beam: at 1 km the car is some 20 pixels long, at 5 km a few. Beyond that it is a few of the
+  hull's own lamps with a place that moves by the same clock, and a pair of amber ones at each end, which out there already mean "this moves". (The hull's numbers are from Ship design, who made it
+  and wants to be asked before this rung.)
+- **What else would say from outside that people live here,** cheapest first: windows that go on and off with the hour, in the ring's two end walls; the lamps round a berth's hatch that come on before it opens,
+  and a home's craft dropping out or coming in by the clock; a small lift with its lamp climbing an end wall; two people in suits with a work lamp at a panel, and their crawler; a
+  glass room under the hull halfway along the line, where one gets off and looks. Each is a row in a file and a few draws; none needs a simulation.
+
+### 2.7 How heavy, how big, and where
+
+The operator, 2027-01-01: "We could transport a giant mech that weighs 100 tons. We also want to do people and maybe small human sized power armor. Then there's various cargo."
+
+| Class | Where | Load | With what carries it | Largest thing | Speed |
+|---|---|---|---|---|---|
+| **People** | hanging tram | 10 t | 24 t | 1.5 x 2.2 m, through its doors | 72 km/h |
+| **Goods** | the same beam, a goods car | 30 t | 40 t | one sea box, 2.44 x 2.59 x 6.06 m | 72 km/h |
+| **Heavy** | the lowest floor, on a flat carrier with 24 driven wheels (planned) | 150 t | 185 t | 6 m wide, 7.3 m high on its deck of 1.2 m | 5 km/h loaded |
+| **Walking by itself** | the lowest floor | 100 t | | 6 m wide, 8.5 m high | 5 km/h |
+| **On the grass** | streets | 5 t | | a cart, a car, an ambulance | 25 km/h |
+
+- **So the tram's beam is made for 40 t** and never for a mech. Shipyards move their blocks on such carriers, slowly, and they steer every wheel.
+- **Height.** The halls are 12 m clear under their pipes, and nothing crosses a hall but the trams: 8.5 m. So 8.5 m is the height of every heavy way, and the one
+  number a builder of mechs has to know. What is taller kneels or lies.
+- **Along the ring there is no door at all,** and the hall road is 7.3 m wide: everything heavy fits today. **Across the strips** it doesn't: a lane is 7.46 m wide, but its doors
+  in the fire walls are 4.5 m high. One lane in eight, one beside each town, becomes a **heavy lane**: doors 8.5 m high, its lamps up at the ceiling.
+  The other lanes stay low: what goes through them is a cart or a truck.
+- **No heavy lift is needed between hall, cargo hall and yard:** they are one floor. What goes off the ship goes through the lock under a town centre, which is 12 m high and 18.6 m long
+  ([home-grid.md](home-grid.md) section 11.8), set down there by the same carrier. That lock's arm is the one thing to size for 200 t.
+- **The floor.** A foot of 2 x 3 m with 100 t on it presses with 164 kN/m2 standing and about 300 walking. The carrier spreads its 185 t to 45. So hall roads and heavy lanes are
+  built for 300 and marked by a stripe of their own; berths and the rest for 50, where a heavy mech stands on its carrier or on plates. It isn't let onto the grass: the deck there carries 5 t
+  on wheels beside the soil (these floors are judgement; the deck's own sums have to take them). In the game such an edge stops a mech as a kerb stops a wheel, and says why.
+- **Who waits for whom.** The 2,259 boxes a day never come under the homes (section 3.1). In a hall a carrier takes the road's two lanes, 7.3 m, and the
+  carts' track beside them waits: the clock gives each carrier its stretch, from crossing to crossing, before it sets off. From one crossing to the next, 228 m, takes 165 s at 5 km/h, and a cart loses no more than that.
+  Two carriers never meet, for the second is given its stretch when the first has left it.
+- **One small file,** `data/ways/loads.ron` (since 2027-01-01): each class with its load, height, width and speed and the kinds of way it may use. Nobody can allow there what doesn't go through: a class
+  higher or wider than its way is refused by name (`crates/humanity-ship/src/ways/loads.rs`). White signs with a red ring say how high and how heavy: over every door into a lane (4.4 m, 40 t), and on
+  the lowest row of the boards over the hall roads (8.5 m, 185 t). Those boards hung 4.6 m over the road, and hang at 8.7 m now. Vehicles, lifts and "Guide me" read the file when there
+  are vehicles that don't fit everywhere (planned).
 
 ## 3. What moves, and how much
 
@@ -266,7 +359,7 @@ of the line, where the towns' stairs are, and nobody could get on from a second 
   takes the crates off the cart and puts the next ones on it. The lifter does a pallet every 160 seconds. Which thing is where follows from the clock alone.
 - **Your own crates.** With Deliveries on "By cart" ([ship-stores.md](ship-stores.md)), what you take at home comes with the next cart that can still load it, and what you
   give back stands on your shelf until the cart takes it. The map shows your crate wherever it is.
-- **The tram** hangs 9 m down. Its stop's foot is a room of its own on the lowest floor with a door to the hall.
+- **The tram** hangs 9 m down, free, with nothing under it since 2027-01-01 (section 2.6). Its stop's foot is a room of its own on the lowest floor with a door to the hall.
 - **Directions.** The lowest floor is one place in `route.rs`. A walk over it is worked out (`ways/walk.rs`): the doors nearest to where you are or to where you
   go, the strips down their middle with a step
   aside of every pod, the halls beside their road, or along the fore wall between two places there. A stop's own door leads into the stop, never into the
@@ -297,6 +390,62 @@ getting out at any of the eight towns and walking home under any street. **Check
 
 **And signs of use** (the Orchestrator, 2027-01-01, on seeing the first pictures: the walls and floors are very clean): tyre marks at the docks and
 where carts turn, a worn edge on the kerbs, a broom in a corner. Rows of data like the halls' other parts, near the eye only.
+
+### Furnishing: the things along the streets
+
+Asked for by the operator on 2027-01-01 ("We need to finish fully furnishing everything with rooms, logistics, machines, piping, etc."); the whole list of what
+is still bare is [ship-inside.md](ship-inside.md). Checked against the code 2027-01-01; not yet looked at in the game.
+
+- **One file, no list.** `data/ship/street_things.ron` has a row for each thing: which machine of `data/machines/catalog.ron` it is, on which kind of
+  street, how far across, which way it faces, and where along. The rule (`crates/humanity-ship/src/street_things.rs`) gives those near a place, on every ring, as
+  the lamps' does. Nothing of it is sent or saved.
+- **Benches first.** On the towns' avenues four between two streets, on both sides under the trees, each in a bay 2 m long where the planted strip is paved
+  (`openings_m` in `data/ways/kinds.ron`). More than half of a strip stays planted. On the streets between homes a bench stands beside a lamp about every 55 m, in
+  the grass, first on one side and then on the other.
+- **Bins at the corners, taps by the gates, notice boards beside the town halls' doors,** in the benches' oak and dark iron (models of our own by Homes and gardens,
+  2027-01-01). Nobody can drink from a tap or read a paper on a board yet. A row whose machine an app does not have stands nowhere, and the game's log says so.
+- **Bicycles belong on the squares:** their stand is 1.8 m deep and a planted strip 0.85 m.
+- **You sit down with the use key,** you cannot walk through them, and others see you sit there (`src/engine/set_out.rs`, by the same rules as the furniture of
+  an open home).
+- **What it costs.** Those within 90 m are drawn, about forty in a town's street, each kind with one set of shapes and materials. To be measured with the lamps'
+  shadows before more is added.
+- **Where nothing may stand** is checked by the tests: front walks, gates, berths, lamps, the mouths of streets, the hedges, and the line where the floor bends.
+
+### Furnishing: one hall filled as it is used
+
+"The hall itself is a fine building with nothing in it" (the session that leads the ship's work, 2027-01-01, of the tram's picture): one hall is filled first, and
+the rest when it is right. Checked against the code 2027-01-01; not yet looked at in the game.
+
+- **The town's workshop,** the cell of hall 19 under the town hall and its square. The lower door of the town's tram stop opens into it, every tram out of town
+  looks into it, and no home has its berth there. It is what a town mends, makes and keeps for everybody. On one side a cart's tug stands on a lift table under a
+  crane, with benches, tools, a vise, shelves and a cup beside it; behind the wall are four runs of pallet shelves, a good three quarters full. On the other side are
+  lockers, a notice board, a tap, bicycles, a kitchen counter, tables with chairs and two couches; behind them the machines that make things, and what they made: benches for the streets and stalls
+  for the market. A loader stands at its charging post, and the free ways are painted on the floor.
+- **One file, two kinds of rows.** `data/ways/sets.ron` has each set as rows told from its cell's corner, and a list of where each set stands. A `Machine` is a row of
+  `data/machines/catalog.ron`: it goes with what stands near you, as the benches on the streets do, so its seats are for sitting. A `Thing` is a few blocks of
+  `data/ways/things.ron`, and all of a set's things become one shape for each material, so two hundred pallets cost about a dozen draws. A `Lot` fills places by
+  lot, the same on every computer.
+- **The ways stay free,** and a test says what stands in one: the walk along the fore wall, the road, 5.5 m across the hall from the tram stop's door, the same at the
+  other end, and 4.8 m through the middle for the loader. Another says what stands in something else, or hangs in the air.
+- **What it costs.** Nothing where no set is within 140 m, and nothing above the deck. Near it about a dozen draws for the blocks and up to about 200 for the 96
+  machines; none of it is sent to anybody or saved. To be measured in the first game that holds it. If the machines are dear there, the ones behind the walls go first.
+- **Next from the same file:** the berths in use (six or so sets, dealt by lot among the homes) and the other halls under the towns.
+
+### Furnishing: goods up into the town
+
+Nothing came to the town before: the carts serve the homes alone. Checked against the code 2027-01-01; not yet looked at in the game.
+
+- **The goods lift** (while the ship is attacked its mover stays below; attackers go round its house and the pallets' stands, in a game and on a server) comes up in the mall's service yard, by the shops' stores, 11 m before the ground that the barracks' stair needs
+  ([home-grid.md](home-grid.md) section 11.8), and goes down into hall 20, into the half that is no home's berth. In the hall its shaft is open above a person's
+  height, so one sees the pallet go up.
+- **A low mover** comes out of the store in the hall with a pallet on its back, rides up, sets the pallet on one of five stands by the street, and takes down one that
+  has been unpacked since. A pallet comes every 4 minutes and stands there 16, half unpacked after five and empty after eleven.
+- **By the clock alone** (`crates/humanity-ship/src/ways/goods.rs`), as the trams and the carts: everybody sees the same pallet, and nothing of it is sent or saved.
+  The mover waits for whoever stands in its way, on that person's own screen (`src/engine/goods.rs`).
+- **It carries goods alone.** Its doors open only where its platform is, and nobody can step in: people have the two lifts on the square. So no floor needs a hole.
+- **What it costs.** Nothing farther than 90 m away. In the yard about 50 draws and in the hall about 20, no lamps of its own. To be measured in the first game that holds it.
+- **The yard's guard gun and the attack there** keep their lines: 2.1 m stay free between the lift and the stands.
+- **Next:** the goods on the mall's shelves go up and down with what comes (Homes and gardens), and the other seven towns, one line each in `data/ways/goods.ron`.
 
 ### Rung 3: from ring to ring, to the disc, and out
 
@@ -342,31 +491,31 @@ Budgets, to be measured at each rung; a rung that goes over is mended before the
 | Memory for the network | none, it is worked out | none |
 | Sent over the network | nothing for what moves; one short message when you send something | the same |
 
-**Measured 2027-01-01** on an RTX 4070 at 2560 x 1387 with everything at its best, the milliseconds of the graphics card for a whole frame, before the
-line and with it (the new bodies and menus of that day are in the second number too):
+**Measured 2027-01-01, 13:35 to 14:14**, on an RTX 4070 and an i7-8700K at 2560 x 1387, in a game that had run for two minutes or more:
+what one picture usually takes, in milliseconds, the whole frame.
 
-| Place | Before | With the line |
+| Place | Everything at its best | The simplest setting |
 |---|---|---|
-| Town square at noon | 49.8 | 47.7 |
-| Home 1's street | 28.2 | 32.4 |
-| The station's hall | 26.5 | 33.1 |
-| The tram's platform | 29.5 | 35.2 |
-| Riding the tram | 19.0 | 28.4 |
-| The halls, strips, lane and cargo hall | not there | 19 to 30 |
+| The homes' street over the line | 42.8 | 22.2 |
+| The hall at the town's stop | 39.2 | 21.6 |
+| Riding the tram | 46.8 | 22.8 |
+| The hall road under the town | 43.5 | 25.7 |
+| The cargo hall | 37.3 | 23.3 |
 
-So under the deck a frame costs **6 to 9 ms more than the 0.8 allowed**, and the halls' shapes take 13 to 31 MB instead of 4. Down there
-the game shows 25 to 38 pictures a second. What it is spent on that nobody down there can see:
+That is 21 to 27 pictures a second at its best and about 39 to 46 at its simplest. **The processor sets the pace in every one of these places**, above and
+below the deck alike, so the line is not what slows the game; but what is spent down there on things nobody sees is still waste:
 
-- the Sun's shadows, 2.0 to 3.4 ms, and the clouds, 1.5 ms in every place;
-- on the processor, the lawns over the deck, 5 to 6 ms, and by the town and your home the people up there, about 3 ms (and 2 ms of the graphics card);
-- by the town, the screen on the square, 4.4 ms of the processor's time, and while it is drawn the lawns and the people up there are worked out too
-  (since 2027-01-01 a screen over the deck is not drawn from under it, `before_you` in `src/engine/screens.rs`; not measured yet);
-- the lamps' shadows, 4.4 to 7.8 ms, are seen, and are the largest thing to make cheaper.
+- on the processor, at its best: the lawns over the deck, 5.9 to 8.4 ms; handing the frame to the graphics card, 3.4 to 6.4; the people, 3.5 near the
+  town; on the hall road screens 2.6 and pictures of rooms 2.5; what floats in the air, 1.4 to 1.8. (Some of it may be waiting for the card
+  and not work: it is booked to whoever asks next.)
+- on the graphics card, at its best: the scene, 8 to 15 ms (20 on the street); the lamps' shadows, 3.0 to 3.7 below the deck. **That is more
+  than the 0.8 allowed**, and it is the largest thing to make cheaper. The halls' shapes take 13 to 31 MB instead of 4.
+- since these were taken, 2027-01-01: a screen over the deck is not drawn from under it (`before_you` in `src/engine/screens.rs`), nor are the lawns
+  that nobody below can see. Not measured yet.
 
-**To be measured again:** a hung command of ours kept about one and a half processor cores busy all through that run (found 2027-01-01, 11:32). The
-processor's milliseconds and the pictures a second are too bad by an unknown amount; the graphics card's may be out too.
-
-The simplest setting is **not measured**: the run of that day was still at its best (`graphics_best` in the settings is laid over all others).
+**How to measure it again:** let the game run for two minutes before the first place counts. For its first ninety seconds it is still loading on up to
+ten of the computer's twelve threads, and the first three places of one run came out at 75 to 83 ms that way. And look for hung commands
+first: the numbers that stood here in the morning were taken beside one that held one and a half cores.
 
 - **Nothing below is drawn from above, and nothing above from below.** The closed-room rule the tram's halls use today
   (`src/engine/closed_rooms.rs`) took 12 of 20 ms off a frame there. The open halls are far longer, and need a limit of their own. A hall
@@ -422,6 +571,8 @@ With the rung that replaces it, in the same commit, no old name kept:
 4. Every home reaches a stop, a hall and a town. The check walks it from every home.
 5. Nothing that links the rings stands in the open middle.
 6. Every crate stands for something in the books, and nobody else can read whose it is.
+7. Every floor ends at something that stops a walker. At the two ends of a ring that is the plan's own glass front and steel wall
+   (`Lowest::ends_near`, on the lowest floor and up on the grass).
 
 ## 9. Not settled, and not for the operator
 

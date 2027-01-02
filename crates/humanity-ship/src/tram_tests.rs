@@ -4,7 +4,7 @@ fn main_street(cars: u32) -> TramLine {
     // The first line's three stops: the glass front, the town, the hub end.
     let running = Running { speed_m_s: 20.0, push_m_s2: 1.2, stand_s: 25.0, doors_s: 2.0, shut_s: 1.0 };
     running.validate().unwrap();
-    let car = Car { length_m: 18.0, width_m: 2.65, height_m: 2.3, doors_at_m: vec![-4.5, 4.5], door_width_m: 1.6, side_m: 0.08 };
+    let car = Car { length_m: 18.0, width_m: 2.65, height_m: 2.4, doors_at_m: vec![-4.5, 4.5], door_width_m: 1.6, side_m: 0.08 };
     TramLine { id: "main-street".into(), calls_at: vec!["front".into(), "town".into(), "hub".into()], cars, running, car }
 }
 
@@ -33,6 +33,50 @@ fn the_car_moves_as_a_car_does() {
         t += dt;
     }
     assert!((1.1..=1.2 + 1e-3).contains(&hardest), "the hardest push is {hardest:.3} m/s2, the rule 1.2");
+}
+
+/// THE RIDE COMES FROM THE MOTOR AND THE WEIGHT: a full car of people starts as hard as comfort allows, with reserve; goods start more gently,
+/// less so with the boost; and a motor made weaker makes the ride longer, the boost never on for longer than its coils stand.
+#[test]
+fn a_tram_starts_as_hard_as_its_motor_and_weight_allow() {
+    let motor = Motor { thrust_kn: 35.0, power_kw: 800.0, boost: 1.8, boost_s: 20.0 };
+    motor.validate().unwrap();
+    let plain = Motor { boost: 1.0, boost_s: 0.0, ..motor };
+    assert_eq!(motor.push(24.0, 20.0, 1.2), 1.2);
+    assert_eq!(plain.push(24.0, 20.0, 1.2), 1.2, "people need no boost on the level");
+    // A goods car of 40 t: 35 kN give 0.875, and the boost brings it to as much as people stand.
+    assert!((plain.push(40.0, 20.0, 1.2) - 0.875).abs() < 1e-9);
+    assert!((motor.push(40.0, 20.0, 1.2) - 1.2).abs() < 1e-9);
+    // Heavier and heavier, never harder; and the boost never for longer than it lasts.
+    let mut before = f64::MAX;
+    for t in 10..200 {
+        let (a, without) = (motor.push(f64::from(t), 20.0, 1.2), plain.push(f64::from(t), 20.0, 1.2));
+        assert!(a <= before + 1e-9 && a >= without && a > 0.0, "{t} t: {a} after {before}");
+        assert!(motor.boosted_s(a, without, 20.0) <= motor.boost_s + 1e-9, "{t} t");
+        before = a;
+    }
+    // Power counts at speed: half of it, and the full car of people takes longer.
+    let weak = Motor { power_kw: 200.0, ..plain };
+    let running = main_street(1).running;
+    let (now, then) = (running.clone().moved_by(&motor, 24.0), running.moved_by(&weak, 24.0));
+    assert!(then.push_m_s2 < 0.7 && then.hop_s(1258.0) > now.hop_s(1258.0) + 10.0, "{} s and {} s", now.hop_s(1258.0), then.hop_s(1258.0));
+    assert!(Motor { thrust_kn: 0.0, ..motor }.validate().is_err() && Motor { boost: 0.5, ..motor }.validate().is_err());
+}
+
+/// ROOM AT THE GLASS: a car's benches stand clear of its doors and of one another, with room to stand between them.
+#[test]
+fn a_tram_s_benches_leave_room_at_the_glass() {
+    let car = main_street(1).car;
+    let benches = car.benches();
+    assert_eq!(benches.len(), 10, "{benches:?}");
+    for (i, b) in benches.iter().enumerate() {
+        assert!((b.hi.x - b.lo.x - BENCH_LONG_M).abs() < 1e-4 && b.lo.x > -9.0 && b.hi.x < 9.0, "{b:?}");
+        let near = b.hi.y > 0.0;
+        assert!(!near || car.doors_at_m.iter().all(|d| b.hi.x < d - 0.8 || b.lo.x > d + 0.8), "{b:?} stands in a doorway");
+        for o in benches.iter().skip(i + 1).filter(|o| (o.hi.y > 0.0) == near) {
+            assert!(o.lo.x - b.hi.x >= AT_THE_GLASS_M - 1e-3 || b.lo.x - o.hi.x >= AT_THE_GLASS_M - 1e-3, "{b:?} and {o:?}");
+        }
+    }
 }
 
 /// It calls at every stop each way, stands its time with the doors open, and the clock's size does not
