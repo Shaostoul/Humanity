@@ -111,6 +111,7 @@ pub mod clear_water;
 pub mod clear_vessels;
 pub mod big_leaves;
 pub mod ship_outside;
+pub mod own_shaders;
 pub mod moving_water;
 mod scene_copy;
 pub mod surface_relief;
@@ -1316,7 +1317,7 @@ impl Renderer {
         // assembled source with the OBJECT-SOURCE block swapped for the
         // storage-array version (see shader_loader::batched_variant_of).
         let t_unit = std::time::Instant::now();
-        let batch_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        let batch_shader = own_shaders::make(&device, wgpu::ShaderModuleDescriptor {
             label: Some("pbr_simple (terrain-batch variant)"),
             source: wgpu::ShaderSource::Wgsl(
                 shader_loader::boot_pbr_batch_source().into(),
@@ -2184,18 +2185,11 @@ impl Renderer {
             return;
         }
         let t0 = std::time::Instant::now();
-        let module = self
-            .device
-            .create_shader_module(wgpu::ShaderModuleDescriptor {
-                label: Some("pbr megashader (hot-reload)"),
-                source: wgpu::ShaderSource::Wgsl(source.as_str().into()),
-            });
-        let batch_module = self
-            .device
-            .create_shader_module(wgpu::ShaderModuleDescriptor {
-                label: Some("pbr megashader (terrain-batch, hot-reload)"),
-                source: wgpu::ShaderSource::Wgsl(batch_source.into()),
-            });
+        let made = |label, text: std::borrow::Cow<'_, str>| {
+            own_shaders::make(&self.device, wgpu::ShaderModuleDescriptor { label: Some(label), source: wgpu::ShaderSource::Wgsl(text) })
+        };
+        let module = made("pbr megashader (hot-reload)", source.as_str().into());
+        let batch_module = made("pbr megashader (terrain-batch, hot-reload)", batch_source.into());
         // The SCENE format, not the display's (`self.config.format` until
         // 2026-09-27): a hot reload must rebuild the PSOs for the target they
         // draw into, or the first reload kills the frame.

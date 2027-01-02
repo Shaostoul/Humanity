@@ -583,7 +583,7 @@ impl ShaderLoader {
     /// Works on all platforms.
     pub fn load_embedded_pbr(&self, device: &wgpu::Device) -> wgpu::ShaderModule {
         let src = boot_pbr_source();
-        device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        super::own_shaders::make(device, wgpu::ShaderModuleDescriptor {
             label: Some("pbr_simple (boot)"),
             source: wgpu::ShaderSource::Wgsl(src.into()),
         })
