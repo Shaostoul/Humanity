@@ -100,7 +100,7 @@ pub fn day_words(date: &str) -> String {
 }
 
 /// A month of the history: "March 2027", from "2027-03".
-fn month_words(month: &str) -> String {
+pub(crate) fn month_words(month: &str) -> String {
     match parse_date(&format!("{month}-01")).map(civil_from_days) {
         Some((y, m, _)) => tf("calendar.month_year", &[("month", &t_dyn(&format!("calendar.month_{m}"))), ("year", &y)]),
         None => month.to_string(),

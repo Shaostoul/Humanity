@@ -111,6 +111,9 @@ pub mod release_signature;
 /// Holding back a bad release (2026-11-28): a statement signed with the release keys that no app
 /// installs the release it names (docs/ai/release.md, "When a bad release ships").
 pub mod release_hold;
+/// What giving goes to (2027-01-01, docs/design/funding.md): the Donate page's monthly steps and its
+/// wishlist: the shape, its limits and the sums. web/shared/giving.js is its twin.
+pub mod giving;
 /// A server's books (2026-12-22, docs/design/money-page.md): what a server costs, what comes in and every
 /// payment its owner wrote down: the shape, the one encoding, the rule that a published line stays, and
 /// the page's arithmetic. web/shared/server-books.js is its twin.

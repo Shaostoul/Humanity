@@ -265,6 +265,8 @@ fn tick(state: &mut EngineState, now: Instant) {
     // The updater's news, as the frame takes it (frame_hud_voice.rs), and on a phone left by the
     // person an update that finished downloading meanwhile installs by itself when they chose that
     // (src/updater.rs `install_if_away`, 2026-11-28).
+    let needed = crate::gui::bottom_strip::world_files::line_is_needed(&state.gui_state, state.world_loaded);
+    state.gui_state.updates.updater.world.give_way(needed);
     if state.gui_state.updates.updater.poll() {
         state.gui_state.updates.update_toast_visible = true;
     }

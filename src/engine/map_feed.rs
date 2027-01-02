@@ -6,7 +6,7 @@
 //! Home" at Earth's centre. Now, once a frame, right after the station block
 //! in lib.rs has placed the ship, `publish` copies what that block and the
 //! frame before it already computed into `GuiState.tools.maps.me` (`MapSelf`): the
-//! ship's pose, its velocity, Earth's spin, the Sun, whether you are aboard
+//! ship's pose, its velocity, the Sun, whether you are aboard
 //! and where, and the clocks.
 //!
 //! ONE SOURCE. The feed copies; it never calls `orbit::propagate` itself.
@@ -54,7 +54,6 @@ pub(crate) struct FeedInputs<'a> {
     /// The hull's middle (render frame) and its span, and the attitude the ring's turn came on top of.
     pub hull: Option<(DVec3, f64)>,
     pub hull_rot: DQuat,
-    pub spin: f64,
     pub sun: DVec3,
     pub riding: bool,
     /// In the hull (`aboard_station`): riding is wider since 2026-12-18, the ship's own frame
@@ -95,7 +94,6 @@ pub(crate) fn build(i: &FeedInputs) -> MapSelf {
         floor: i.floor,
         ship_box_m: i.aboard_bounds.map(|(lo, hi)| (lo.as_dvec3(), hi.as_dvec3())),
         hull: i.hull.map(|(middle, span_m)| MapHull { middle_m: i.ship_world_pos + to_world * middle, rot: i.hull_rot, span_m }),
-        earth_spin_rad: i.spin,
         sun_pos_m: i.sun,
         aboard: i.aboard,
         you_ship_m: i.station_rot.inverse() * (you_world - i.station_pos),
@@ -147,7 +145,6 @@ pub(crate) fn publish(state: &mut EngineState, vel: DVec3, hull_rot: DQuat) {
         aboard_bounds: state.aboard_bounds,
         hull: crate::engine::zone_view::world_hull(state),
         hull_rot,
-        spin: state.current_spin,
         sun: state.sun_world_pos,
         riding: state.station_ride,
         aboard: state.aboard_station,

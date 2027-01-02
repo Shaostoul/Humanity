@@ -2487,6 +2487,9 @@ What they built and still runs is documented beside its code:
   and so does every rail where somebody could fall. Whoever wants a fence has one put up on the page Home
   (`src/gui/pages/home_outside.rs`); it is part of their own home, so those they let in see it and a stranger, who is
   shown the plain house of that plot, does not. The berries stand in short rows with a way through between them.
+  A cell with nothing built on it yet (the rows kept free, and where a stair, a ramp or an air shaft will come up) is an open meadow
+  since 2027-01-01 (`bare_design` in `data/ship/gen_rules.ron`, `data/homes/shipped/meadow.ron`), so nobody is stopped by a line they cannot
+  see; the stream takes its row over when it is built.
 - **His performance note, the same day** (no quote; the room program gave it in its own words):
   an open view shows every neighbour's garden, so gardens past the near range draw through the
   instanced, levelled vegetation path, never one draw per plant. **Still holds**, built 2026-11-14

@@ -803,6 +803,16 @@ row also goes when they are banned, with their account (and is in its export), a
 `data/server/world_line.ron`: `asks_kept` on the list and taken in a day, `asks_an_address_a_day` from one address (counted in memory, under a
 secret drawn anew each day). Only an account with a name on the server may ask, since the badge goes to a name.
 
+**Said before the download (2027-01-01).** A newcomer read only after 750 MB and "Take a place in line" that the shared world is for
+verified people. Now the front page, the Download page and the Game page say it over their way to the download, and the app's Game page before
+anybody tries to go in, in the same two sentences (`line.right_away`, `line.small_group`) with one way to ask (`line.how_to_ask`): what anybody can do
+right away, and that the shared world opens with a small group first. No date and no promise. `/api/server-info` tells anybody
+`world_verified_only`, so the second sentence goes by itself where the owner opens the world to everybody, and where there is no shared world
+(`web/shared/small-group.js`; the words stand in the pages, so they are there without a script and without an answer). In the app
+(`draw_small_group`, `src/gui/world_line.rs`) they are gone for whoever is in the group, and the way to ask opens the question on the page, without
+a world loaded: the app asks `POST /api/world-line` and shows the answer (`Ask::HowToAsk`). The website's card on the Game page starts with how to ask
+on such a server, not with the line.
+
 The operator, 2026-12-23: "Can we add a join queue where people can sit and wait for their spot in line to
 join? So they could see like I'm spot 1,356 in line and it might take X minutes to join." Section 14 says
 why there has to be one: every server carries only so many people in one crowd. Files:

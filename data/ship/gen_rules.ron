@@ -59,6 +59,10 @@
         (id: "ramp", zone: "ways", weight: 1),
         (id: "shaft", zone: "life_support", weight: 1),
     ],
+    // What lies on a cell among the homes with nothing built on it yet, a row kept free (below) or a shared cell
+    // that names no design: a shipped design of its own, so people walk on over it. Without it they
+    // are stopped at its edge by nothing they can see.
+    bare_design: Some("meadow"),
 
     // THE ROWS WITHOUT HOMES (master plan 1.30, 2026-12-24): each a row of cells right round every ring, 34 m along it, that
     // something which runs round the ring will lie on. Until it does the row is meadow, with no herds and no fence.

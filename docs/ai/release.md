@@ -321,7 +321,8 @@ could withhold a hold from an app that never saw it.
 ## What a download carries beside the program (one list, 2026-11-10)
 
 **One list, `scripts/lib/release-files.js`,** makes the platform bundles
-(`HumanityOS-<platform>.zip`/`.tar.gz`), the data archive (`HumanityOS-data-<tag>.tar.gz`) and the
+(`HumanityOS-<platform>-whole.zip`, and `HumanityOS-<platform>.zip`/`.tar.gz`, the small first download
+without the game's world, since 2027-01-01: docs/design/downloadable-packs.md section 7), the data archive (`HumanityOS-data-<tag>.tar.gz`) and the
 per-file data manifest (`data-manifest-<tag>.json`). It takes `data/`, `assets/icons`, `shaders`,
 `models`, `textures` and `audio`, and `LICENSE`, `LICENSING.md`, `LICENSES.md`, `CREDITS.md` and
 `THIRD-PARTY-NOTICES.txt`, less its left-out rules, each with its reason in that file: today the audio

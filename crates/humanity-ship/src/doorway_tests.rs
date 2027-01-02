@@ -216,7 +216,7 @@ fn doorways(body: &HomeStructure, cuts: &[ShellCut]) -> Vec<Doorway> {
                 half_thickness: w.resolved_thickness() * 0.5,
                 foot: w.base + o.sill,
                 top: w.base + o.sill + o.height,
-                swings: matches!(o.style.as_str(), "swing" | "room" | "pressure"),
+                swings: matches!(o.style.as_str(), "swing" | "room" | "gate" | "pressure"),
                 sides: [1.0, -1.0].into_iter().filter(|&s| !shaft(s)).collect(),
             });
         }

@@ -74,6 +74,10 @@ pub mod whats_new;
 #[cfg(feature = "native")]
 pub mod desktop;
 
+/// The game's world, arriving by itself after a small first download (2027-01-01).
+#[cfg(feature = "native")]
+pub mod world_files;
+
 /// The trial run of a new version before it goes in (2026-12-23).
 #[cfg(all(feature = "native", not(target_os = "android")))]
 #[path = "updater/trial.rs"]
@@ -278,21 +282,8 @@ enum UpdateMsg {
     /// (desktop.rs `Synced::Skipped`).
     FilesSkipped(String, String),
     /// A desktop's update left out the files its install never had, more than the limit together
-    /// (desktop.rs `LeftOut`): offered on the line and in Settings.
+    /// (desktop.rs `LeftOut`): they come by themselves (world_files.rs).
     LeftOut(desktop::LeftOut),
-    /// The download of the files left out: how far, and how it ended ([`Updater::download_left_out`]).
-    LeftOutProgress(f32),
-    LeftOutDone(Result<(), String>),
-}
-
-/// Where the download of the files an update left out stands ([`Updater::download_left_out`]).
-#[cfg(feature = "native")]
-#[derive(Debug, Clone, PartialEq)]
-pub enum LeftOutStep {
-    Idle,
-    Downloading(f32),
-    Done,
-    Failed(String),
 }
 
 /// Wakes the frame when a background thread has news (2026-11-27): a phone draws only on change
@@ -594,18 +585,11 @@ pub struct Updater {
     /// to another drive), though not a developer's build (2026-11-29, the critic's fourth look: Settings
     /// called it one): its program updates, its files are left as they are, and Settings says so.
     pub files_left_alone: bool,
-    /// The person's answer about the files an update leaves out because the install never had them and
-    /// they come to more than data/updater/large_download.json's limit (config.json `update_world_files`,
-    /// the operator, 2026-11-29): "ask" (not yet), "yes" (every update fetches them, like any other
-    /// file), or "not_now:<version>" (said for that release's set: Settings still offers it, and the line
-    /// asks again only for a newer release).
-    pub world_files: String,
-    /// What the last update left out (desktop.rs `LeftOut`), offered on the line and in Settings.
-    pub left_out: Option<desktop::LeftOut>,
-    /// The download of the files left out, when the person chose it.
-    pub left_out_step: LeftOutStep,
-    /// Close on the line after that download ended (or its offer, until a newer one).
-    left_out_closed: bool,
+    /// The game's world while it is not all here: a small first download's, or the files an update left
+    /// out because the install never had them and they come to more than data/updater/large_download.json's
+    /// limit. It comes by itself, and Play waits for it (world_files.rs). Its choice is config.json's
+    /// `update_world_files`.
+    pub world: world_files::World,
     /// This start rolled back a held version (desktop.rs `roll_back`): the boot restarts into the
     /// version before it at once ([`Self::leave_held_at_start`]), so a held version never runs on.
     restart_at_start: bool,
@@ -705,10 +689,7 @@ impl Updater {
             files_skipped: None,
             in_place: InPlace::default(),
             files_left_alone: false,
-            world_files: "ask".into(),
-            left_out: None,
-            left_out_step: LeftOutStep::Idle,
-            left_out_closed: false,
+            world: world_files::World::default(),
             restart_at_start: false,
             files_unfinished: None,
             android: phone::ANDROID,
@@ -1552,12 +1533,12 @@ impl Updater {
     /// What syncing a release's files on this desktop needs (desktop.rs `sync`), or None: a phone, or a
     /// data folder that is not the game's own (a source tree's: [`desktop_updates_folder`]).
     fn desktop_job(&self, version: &str) -> Option<desktop::Job> {
-        self.available_releases.iter().any(|r| r.tag_name == version).then(|| self.files_job(version, self.world_files == "yes")).flatten()
+        self.available_releases.iter().any(|r| r.tag_name == version).then(|| self.files_job(version)).flatten()
     }
 
     /// [`Self::desktop_job`] for `version`, also when the release list does not show it (its files at
-    /// their addresses on the release host): for the download of the files an update left out.
-    fn files_job(&self, version: &str, fetch_never_had: bool) -> Option<desktop::Job> {
+    /// their addresses on the release host): for the game's world of the version running.
+    fn files_job(&self, version: &str) -> Option<desktop::Job> {
         if self.target != UpdateTarget::Desktop {
             return None;
         }
@@ -1583,89 +1564,46 @@ impl Updater {
             updates,
             sources: vec![data_sync::SOURCE.to_string()],
             running,
-            fetch_never_had,
-            ask_above: choices::large_download().ask_above_bytes,
+            // While the game's world arrives by itself, no update brings a part of it too.
+            never_had_up_to: if self.world.waiting() { 0 } else { choices::large_download().with_an_update_bytes },
         })
     }
 
-    /// The files an update left out, when the line offers them: an offer the person has not answered, or
-    /// answered Not now for an older release's set (asked again only when a newer release comes), or the
-    /// download of them under way or just ended, until Close. Never while they said yes.
-    pub fn left_out_on_line(&self) -> bool {
-        if self.target != UpdateTarget::Desktop || self.left_out_closed {
-            return false;
-        }
-        match (&self.left_out_step, &self.left_out) {
-            (LeftOutStep::Downloading(_) | LeftOutStep::Done | LeftOutStep::Failed(_), _) => true,
-            (LeftOutStep::Idle, Some(lo)) => match self.world_files.as_str() {
-                "yes" => false,
-                answer => answer.strip_prefix("not_now:").map_or(true, |said_for| is_newer(&lo.version, said_for)),
-            },
-            _ => false,
-        }
-    }
-
-    /// Not now on the files an update left out: the program keeps updating by itself, those files stay
-    /// out, Settings offers them again, and the line asks again only for a newer release's set. Kept with
-    /// the settings.
-    pub fn not_now_left_out(&mut self) {
-        if let Some(lo) = &self.left_out {
-            self.world_files = format!("not_now:{}", lo.version);
+    /// The game's world, once a frame: followed while it arrives, and its thread started when it is time
+    /// (at the first start of a small first download, and again after it broke off). A developer's build,
+    /// and a build a script started, begins it only at a press.
+    fn step_world(&mut self) {
+        let now = std::time::Instant::now();
+        if self.world.follow(now) {
+            log::info!("Updater: the game's world is here");
             self.unsaved = true;
         }
-    }
-
-    /// Close on the line after the download of the files left out ended.
-    pub fn close_left_out(&mut self) {
-        self.left_out_closed = true;
-        if self.left_out_step == LeftOutStep::Done {
-            self.left_out_step = LeftOutStep::Idle;
+        if self.target != UpdateTarget::Desktop || (self.dev_build && !self.world.asked) || !self.world.due(now) {
+            return;
+        }
+        if let Some(job) = self.world_job() {
+            let waker = self.waker.clone();
+            self.world.start(job, move || waker.wake());
         }
     }
 
-    /// Download on the files an update left out (the line or Settings): the person's yes, kept with the
-    /// settings (every update fetches them from now on, like any other file), and the files of the
-    /// release that left them out fetched now on a thread, each checked against that release's signed
-    /// record, staged for its program so the next start moves them in ([`left_out_download`]).
-    pub fn download_left_out(&mut self) {
-        let Some(lo) = self.left_out.clone() else { return };
-        if matches!(self.left_out_step, LeftOutStep::Downloading(_)) {
-            return;
-        }
-        self.world_files = "yes".into();
-        self.unsaved = true;
-        self.left_out_closed = false;
-        let target = self.left_out_target(&lo);
-        let Some(job) = self.files_job(&target, true) else {
-            self.left_out_step = LeftOutStep::Failed(humanity_core::i18n::t("app_update.why.folder_not_ours").into());
-            return;
-        };
-        let tag = job.tag.clone();
-        let release = self.available_releases.iter().find(|r| r.tag_name == tag);
-        let on_host = |name: &str| format!("{}/{tag}/{name}", job.releases);
-        let manifest_url = release.and_then(|r| find_asset_url(&r.assets, MANIFEST_NAME)).unwrap_or_else(|| on_host(MANIFEST_NAME));
-        let sig_url = release.and_then(|r| find_asset_url(&r.assets, MANIFEST_SIG_NAME)).unwrap_or_else(|| on_host(MANIFEST_SIG_NAME));
-        let keys = humanity_protocol::release_signature::embedded_pubkeys();
-        self.left_out_step = LeftOutStep::Downloading(0.0);
-        let reply = self.reply();
-        std::thread::spawn(move || {
-            let done = left_out_download(&job, &manifest_url, &sig_url, &keys, &reply);
-            reply.send(UpdateMsg::LeftOutDone(done));
-        });
-    }
-
-    /// Whose files the download of the files left out `lo` goes into: the release that left them out, or
-    /// the version that runs next when it is newer (the one downloading or waiting to start, else this
-    /// one), never an older one (2026-11-30, the critic's eighth look: during an update's download it took
-    /// the running version, whose staging then discarded the update's own files;
-    /// desktop_tests.rs `the_files_left_out_go_to_the_release_that_left_them_out`).
-    fn left_out_target(&self, lo: &desktop::LeftOut) -> String {
-        let next = match &self.state {
-            UpdateState::Ready { version } | UpdateState::Downloading { version, .. } if self.target == UpdateTarget::Desktop => version.clone(),
-            _ => self.current_version.clone(),
-        };
-        let (lo_v, next_v) = (lo.version.trim_start_matches('v'), next.trim_start_matches('v'));
-        if is_newer(lo_v, next_v) { lo_v.to_string() } else { next_v.to_string() }
+    /// What bringing the game's world needs: this version's release and its whole package.
+    fn world_job(&self) -> Option<world_files::Job> {
+        let files = self.files_job(&self.current_version)?;
+        let (tag, whole) = (files.tag.clone(), world_files::WHOLE);
+        let on_host = |name: &str| format!("{}/{tag}/{name}", files.releases);
+        let (manifest, sig, list) = (on_host(MANIFEST_NAME), on_host(MANIFEST_SIG_NAME), files.data_manifest_url.clone().unwrap_or_default());
+        let rules = choices::large_download();
+        Some(world_files::Job {
+            packages: world_urls(&tag, whole, &on_host(whole), self.world.tries()),
+            signed_list: Box::new(move || signed_list(&tag, &manifest, &sig, &list, &humanity_protocol::release_signature::embedded_pubkeys())),
+            metered: crate::gui::new_packs::metered,
+            free: |folder| crate::ai::hardware::disk_free_mb(folder).map(|mb| mb * 1024 * 1024),
+            keep_free: (rules.keep_free_gb * 1e9) as u64,
+            busy_share: rules.while_busy_share,
+            busy_start: rules.while_busy_start_kb_s * 1000.0,
+            files,
+        })
     }
 
     /// The version now running is held back (a desktop): the version before it, kept since the swap
@@ -1753,9 +1691,9 @@ impl Updater {
         // start knows an update made it (its exe swapped and started), so it says "Updated to" there too.
         self.whats_new = self.updates_folder().and_then(|dir| whats_new::take(&dir, &self.current_version));
         self.files_kept = self.updates_folder().and_then(|dir| data_sync::take_kept(&dir));
-        // What the last update left out (desktop.rs `LeftOut`): still offered after a restart.
+        // What is not here yet of the game's world (desktop.rs `LeftOut`): it goes on coming.
         if self.target == UpdateTarget::Desktop {
-            self.left_out = self.updates_folder().and_then(|dir| desktop::left_out_of(&dir));
+            self.world.note = self.updates_folder().and_then(|dir| desktop::left_out_of(&dir));
         }
         // A version held back by a hold this app read before (config.json `update_holds`) never runs on:
         // the version before it goes back in its place (desktop.rs `roll_back`), and its files were not
@@ -2132,6 +2070,8 @@ impl Updater {
             self.refresh_holds();
         }
 
+        self.step_world();
+
         // Collect messages from background thread first, then process
         let mut messages = Vec::new();
         while let Ok(msg) = self.rx.try_recv() {
@@ -2165,28 +2105,7 @@ impl Updater {
                     }
                 }
                 UpdateMsg::FilesSkipped(ver, why) => self.files_skipped = Some((ver, why)),
-                UpdateMsg::LeftOut(lo) => {
-                    // A newer offer is shown again, whatever was closed before.
-                    if self.left_out.as_ref().map_or(true, |old| old.version != lo.version) {
-                        self.left_out_closed = false;
-                    }
-                    self.left_out = Some(lo);
-                }
-                UpdateMsg::LeftOutProgress(p) => {
-                    if matches!(self.left_out_step, LeftOutStep::Downloading(_)) {
-                        self.left_out_step = LeftOutStep::Downloading(p);
-                    }
-                }
-                UpdateMsg::LeftOutDone(done) => match done {
-                    Ok(()) => {
-                        self.left_out_step = LeftOutStep::Done;
-                        self.left_out = None;
-                    }
-                    Err(e) => {
-                        log::warn!("Updater: the files left out could not be downloaded ({e})");
-                        self.left_out_step = LeftOutStep::Failed(e);
-                    }
-                },
+                UpdateMsg::LeftOut(lo) => self.world.note = Some(lo),
                 UpdateMsg::Applied(ver) => {
                     // A desktop whose files could not come: the line says they stayed as they were.
                     // A desktop whose data folder is not its own to change: its files are left as they are.
@@ -2605,6 +2524,19 @@ fn phone_download(d: PhoneDownload, reply: &Reply) {
 #[cfg(feature = "native")]
 fn download_urls(tag: &str, name: &str, first: &str) -> Vec<String> {
     std::iter::once(first.to_string()).chain(choices::mirrors().iter().map(|m| m.url_of(tag, name))).collect()
+}
+
+/// Where the game's world may come from ([`world_files`]) after `tries` in a row that brought nothing: GitHub.
+/// The project's own servers are for emergencies: 607 MB a person would use up a month of one's traffic after
+/// about 5,000 people, so they are asked only once GitHub has brought nothing a few times in a row (about
+/// twenty minutes), and then send no more than scripts/nginx/humanity.conf lets them.
+#[cfg(feature = "native")]
+fn world_urls(tag: &str, name: &str, first: &str, tries: usize) -> Vec<String> {
+    let mut urls = download_urls(tag, name, first);
+    if tries < choices::large_download().own_server_after_tries {
+        urls.truncate(1);
+    }
+    urls
 }
 
 /// Whether `url` answers at all (any HTTP answer, a refusal included; not a connection that fails):
@@ -3134,11 +3066,11 @@ fn swap_gate(gate: HoldGate, version: &str, reply: &Reply, part: &std::path::Pat
     }
 }
 
-/// The download of the files an update left out ([`Updater::download_left_out`]), on its own thread:
-/// the release's signed record read and checked (both signatures, its version that release), then its
-/// files synced with the ones the install never had (desktop.rs `sync`), staged for its program.
+/// The list of release `tag`'s files as its signed record names it (world_files.rs, for a version whose own
+/// list did not come beside the program): the record read and checked (both signatures, its version this
+/// release), then the list, whose SHA-256 is the record's.
 #[cfg(feature = "native")]
-fn left_out_download(job: &desktop::Job, manifest_url: &str, sig_url: &str, keys: &humanity_protocol::release_signature::SigningPubkeys, reply: &Reply) -> Result<(), String> {
+fn signed_list(tag: &str, manifest_url: &str, sig_url: &str, list_url: &str, keys: &humanity_protocol::release_signature::SigningPubkeys) -> Result<Vec<u8>, String> {
     use humanity_protocol::release_signature as rs;
     if !keys.is_provisioned() {
         return Err(humanity_core::i18n::t("app_update.why.no_keys_files").into());
@@ -3148,22 +3080,14 @@ fn left_out_download(job: &desktop::Job, manifest_url: &str, sig_url: &str, keys
     let sig: rs::ManifestSignature = serde_json::from_slice(&sig_bytes).map_err(|e| humanity_core::i18n::tf("app_update.why.signature_malformed", &[("error", &e)]))?;
     rs::verify_manifest_bytes_with(&manifest, &sig, keys).map_err(|e| humanity_core::i18n::tf("app_update.why.record_invalid", &[("error", &e)]))?;
     let listed: rs::ReleaseManifest = serde_json::from_slice(&manifest).map_err(|e| humanity_core::i18n::tf("app_update.why.manifest_malformed", &[("error", &e)]))?;
-    if listed.version.trim_start_matches('v') != job.tag.trim_start_matches('v') {
-        return Err(humanity_core::i18n::tf("app_update.why.record_other", &[("listed", &listed.version), ("version", &job.tag)]));
+    if listed.version.trim_start_matches('v') != tag.trim_start_matches('v') {
+        return Err(humanity_core::i18n::tf("app_update.why.record_other", &[("listed", &listed.version), ("version", &tag)]));
     }
-    let mut shown = -1i32;
-    let mut progress = |p: f32| {
-        let pct = (p.clamp(0.0, 1.0) * 100.0) as i32;
-        if pct != shown {
-            shown = pct;
-            reply.send(UpdateMsg::LeftOutProgress(p));
-        }
-        true
-    };
-    match desktop::sync(job, &listed, &mut progress) {
-        desktop::Synced::Staged { .. } => Ok(()),
-        desktop::Synced::Skipped { why, .. } => Err(why),
-    }
+    let name = data_sync::data_manifest_name(tag);
+    let sha = desktop::listed_sha(&listed, &name).ok_or_else(|| format!("{tag}'s record names no list of its files"))?;
+    let bytes = data_sync::get_capped(list_url)?;
+    data_sync::parse_manifest(&bytes, &sha, tag)?;
+    Ok(bytes)
 }
 
 /// How often a desktop's download by itself asks, at the most, whether the charger is still in

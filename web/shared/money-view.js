@@ -46,7 +46,7 @@ export function dayWords(date) {
 }
 
 /** A month of the history: "March 2027", from "2027-03". */
-function monthWords(month) {
+export function monthWords(month) {
   const day = parseDate(month + '-01');
   if (day === null) return month;
   const d = new Date(day * 86400000);
