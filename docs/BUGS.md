@@ -14092,3 +14092,12 @@ file against that list, so a difference would show at once.
 **Cause:** the page wrote every post as plain words. The line was escaped, then written as text.
 
 **Fix:** a file shows by its name; a picture is a button that puts it there, as the chat loads none before it is pressed. "I already have an account" leads to the box for the 24 words. Test: `scripts/tests/chat-read-files-web.test.js`.
+
+## BUG-NEW: A search result for the Donate page said nothing of giving time, or of what the money is for (fixed 2027-01-01)
+
+**Seen:** by Grok on the live page (issue 282). The page opens with "with money, with your time, or with something you made", and shows the monthly costs
+and a wishlist; the description that search engines and shared links show still named money and things made only.
+
+**Cause:** the page's first line was rewritten with the costs and the wishlist, and `page_meta.donate` is a line of its own that nobody thought of.
+
+**Fix:** `page_meta.donate` says all three ways, the costs and the wishlist; `web/pages/donate.html` carries it in both tags.

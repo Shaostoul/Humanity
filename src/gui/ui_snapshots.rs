@@ -8336,7 +8336,7 @@ fn snapshot_check_a_coin() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_check_a_coin_phone() {
-    check_a_coin("check_a_coin_phone", (PHONE_UPRIGHT.0, 12000), true, "pump-fee-to-github.json");
+    check_a_coin("check_a_coin_phone", (PHONE_UPRIGHT.0, 8000), true, "pump-fee-to-github.json");
 }
 /// The Avatar page opened at its Quests section (the Quests page folded into Play, 2026-12-19), in a
 /// window with room for three columns: You, Your home and the quests side by side, Crafting under
