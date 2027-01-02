@@ -184,7 +184,7 @@ struct GarmentsFile {
 /// them, the second cuts of `cuts.ron`, in the library's order. `text`: a file of data/characters, read.
 pub fn read_garment_defs(text: &dyn Fn(&str) -> Result<String, String>, cuts: &crate::cuts::Cuts) -> Result<Vec<GarmentDef>, String> {
     let mut all = crate::parse_ron::<GarmentsFile>(&text("garments.ron")?, "data/characters/garments.ron")?.garments;
-    for own in ["helmets.ron", "gloves_boots.ron", "hats.ron", "packs.ron", "coats.ron", "knits.ron", "skirts.ron", "swimwear.ron"] {
+    for own in ["helmets.ron", "gloves_boots.ron", "hats.ron", "packs.ron", "coats.ron", "knits.ron", "skirts.ron", "dresses.ron", "swimwear.ron"] {
         all.extend(crate::parse_ron::<GarmentsFile>(&text(own)?, &format!("data/characters/{own}"))?.garments);
     }
     for c in &cuts.as_made {
@@ -418,45 +418,62 @@ const BOTH_LEGS_M: (f32, f32) = (0.015, 0.06);
 const SIDES_M: f32 = 0.03;
 const SIDES_TALL: f32 = 2.5;
 
+/// How much of cloth's lowest end is looked at for a fold round both legs, and how far apart its front and its back are in the middle there, at least,
+/// metres: a swimsuit ends in a band that goes through between the legs.
+const FOLD_M: f32 = 0.03;
+const FOLD_OPEN_M: f32 = 0.1;
+
 /// `Garment::both_legs`: a piece of cloth goes round both legs when its lowest free edge does, and ends there (a pair
-/// of shorts ends in an edge round each leg, tights end in feet).
+/// of shorts ends in an edge round each leg, tights end in feet). A lined skirt ends in a fold, and its free edge is the lining's, up inside (a dress
+/// whose skirt each leg took its own half of, 2027-01-01): so cloth whose lowest `FOLD_M` is one band across both legs, by its `edges`, goes round
+/// them too.
 ///
 /// The middle goes with the cloth at both its sides, too (`skin`: each point's bones). The front of a skirt lies nearest
 /// the hips there, and took four fifths of its bones from them: whoever put their weight on one leg pulled a step into
 /// it, and whoever sat had their thighs 12 cm through it. As worked out on 2026-12-25 on female_elegantsuit01: the
 /// sharpest crease standing puts in it went from 94 degrees to 37, the thighs through it on a seat from 12.1 cm to 1.3.
-fn round_both_legs(at: &[[f32; 3]], skin: &[([u8; 4], [u16; 4])], pieces: &[u32], free: &[(u32, u32)]) -> Vec<Option<BothLegs>> {
-    // The free edges joined into rings: each vertex's lowest-numbered neighbour, until nothing changes.
-    let mut ring: std::collections::BTreeMap<u32, u32> = free.iter().flat_map(|&(a, b)| [(a, a), (b, b)]).collect();
-    loop {
-        let mut still = true;
-        for &(a, b) in free {
-            let low = ring[&a].min(ring[&b]);
-            for v in [a, b] {
-                if ring[&v] != low {
-                    ring.insert(v, low);
-                    still = false;
+fn round_both_legs(at: &[[f32; 3]], skin: &[([u8; 4], [u16; 4])], pieces: &[u32], free: &[(u32, u32)], edges: &[(u32, u32)]) -> Vec<Option<BothLegs>> {
+    // Edges joined into rings, each vertex's lowest-numbered neighbour until nothing changes: every ring's piece, its lowest point and both sides.
+    let rings = |free: &[(u32, u32)]| -> Vec<(u32, [f32; 3])> {
+        let mut ring: std::collections::BTreeMap<u32, u32> = free.iter().flat_map(|&(a, b)| [(a, a), (b, b)]).collect();
+        loop {
+            let mut still = true;
+            for &(a, b) in free {
+                let low = ring[&a].min(ring[&b]);
+                for v in [a, b] {
+                    if ring[&v] != low {
+                        ring.insert(v, low);
+                        still = false;
+                    }
                 }
             }
+            if still {
+                break;
+            }
         }
-        if still {
-            break;
+        let mut rings: std::collections::BTreeMap<u32, (u32, [f32; 3])> = std::collections::BTreeMap::new();
+        for (&v, &r) in &ring {
+            let p = at[v as usize];
+            let (_, e) = rings.entry(r).or_insert((pieces[v as usize], [f32::INFINITY, f32::INFINITY, f32::NEG_INFINITY]));
+            *e = [e[0].min(p[1]), e[1].min(p[0]), e[2].max(p[0])];
         }
-    }
-    // Each ring's piece, and its lowest point and both sides.
-    let mut rings: std::collections::BTreeMap<u32, (u32, [f32; 3])> = std::collections::BTreeMap::new();
-    for (&v, &r) in &ring {
-        let p = at[v as usize];
-        let (_, e) = rings.entry(r).or_insert((pieces[v as usize], [f32::INFINITY, f32::INFINITY, f32::NEG_INFINITY]));
-        *e = [e[0].min(p[1]), e[1].min(p[0]), e[2].max(p[0])];
-    }
+        rings.into_values().collect()
+    };
     let mut lowest: std::collections::BTreeMap<u32, f32> = std::collections::BTreeMap::new();
     for (p, &piece) in at.iter().zip(pieces) {
         let low = lowest.entry(piece).or_insert(f32::INFINITY);
         *low = low.min(p[1]);
     }
-    let round: std::collections::BTreeSet<u32> =
-        rings.values().filter(|(piece, [low, left, right])| *left < -BOTH_LEGS_M.1 && *right > BOTH_LEGS_M.1 && *low < lowest[piece] + 0.02).map(|(piece, _)| *piece).collect();
+    let fold: Vec<(u32, u32)> = edges.iter().copied().filter(|&(a, b)| [a, b].iter().all(|&v| at[v as usize][1] < lowest[&pieces[v as usize]] + FOLD_M)).collect();
+    let ends = |free: &[(u32, u32)]| -> Vec<u32> {
+        rings(free).into_iter().filter(|(piece, [low, left, right])| *left < -BOTH_LEGS_M.1 && *right > BOTH_LEGS_M.1 && *low < lowest[piece] + 0.02).map(|r| r.0).collect()
+    };
+    let open = |piece: &u32| {
+        let mut z: Vec<f32> = fold.iter().flat_map(|&(a, b)| [a, b]).filter(|&v| pieces[v as usize] == *piece && at[v as usize][0].abs() < BOTH_LEGS_M.1).map(|v| at[v as usize][2]).collect();
+        z.sort_by(f32::total_cmp);
+        z.windows(2).any(|w| w[1] - w[0] > FOLD_OPEN_M)
+    };
+    let round: std::collections::BTreeSet<u32> = ends(free).into_iter().chain(ends(&fold).into_iter().filter(open)).collect();
     if round.is_empty() {
         return Vec::new();
     }
@@ -648,6 +665,7 @@ impl Garment {
                 }
             }
         }
+        let all: Vec<(u32, u32)> = edges.keys().copied().collect();
         let mut free: Vec<(u32, u32)> = edges.into_iter().filter(|&(_, n)| n == 1).map(|(e, _)| e).collect();
         free.sort_unstable();
         let mut hems: Vec<u32> = free.iter().flat_map(|&(a, b)| [a, b]).collect();
@@ -656,7 +674,7 @@ impl Garment {
         if outfit {
             legs_last(&mut data, &pieces);
         }
-        let both_legs = round_both_legs(&data.reference, &data.skin, &pieces, &free);
+        let both_legs = round_both_legs(&data.reference, &data.skin, &pieces, &free, &all);
         Ok(Garment { def, grown: None, data, covers, hems, pieces, both_legs, half_of: None })
     }
 
@@ -1716,6 +1734,13 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         }
         let mut held: Vec<bool> = gar.data.bindings.iter().map(|b| look.shared.regions.get(b.verts[0] as usize).is_some_and(|&r| pressed[r as usize])).collect();
         gar.hems.iter().for_each(|&h| held[h as usize] = true);
+        // (A skirt covers no part of the body whole, but its band presses too, and so does the cloth down to the widest of the hips: the suit
+        // stood across the small of the back, up to 2 cm off it and 11 mm out of a pleated skirt's band, measured 2027-01-01.)
+        let skirts = inputs.garments.iter().zip(&placed).filter(|(&g, _)| look.garments.get(g).is_some_and(|g| g.def.tags.iter().any(|t| t == "skirt")));
+        let band = skirts.flat_map(|(_, points)| points).map(|p| p[1]).fold(f32::MIN, f32::max);
+        for (h, p) in held.iter_mut().zip(&placed[gi]) {
+            *h |= (band - 0.22..band + 0.015).contains(&p[1]) && p[0].abs() < 0.25;
+        }
         let along = limb_ways(&skeleton, humanoid);
         let limb: Vec<Vec3> = gar
             .data
@@ -2399,7 +2424,14 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             let out = outward(&skin_at, &skin_tris);
             let under = crate::hair::Under::new((0..skin_at.len()).filter(|&v| out[v] != Vec3::ZERO).map(|v| (skin_at[v], out[v].normalize_or_zero())).collect());
             let first = model.joints.len();
-            cloth_rig = crate::cloth_moves::ClothRig::new(&mut model, &look.cloth, first, &worn, |p| under.below(p));
+            // What of it goes round both legs, a skirt, a coat's or a shirt's hem; and the two thighs and shins under it.
+            let goes_round = |gar: &Garment, legs: bool| {
+                let (top, low) = gar.data.indices.split_at(gar.data.legs_from);
+                (if legs { low } else { top }).iter().any(|&k| matches!(gar.both_legs.get(gar.data.drawn[k as usize].0 as usize), Some(Some(_))))
+            };
+            let round: Vec<usize> = worn.iter().copied().filter(|&k| matches!(parts[k], Part::Garment(g) | Part::Legs(g) if look.garments.get(g).is_some_and(|gar| goes_round(gar, matches!(parts[k], Part::Legs(_)))))).collect();
+            let both = crate::cloth_moves::Legs { parts: if round.is_empty() { Vec::new() } else { leg_parts(&skeleton, humanoid) }, round, hips: skeleton.joint_by_role(humanoid, "hips").unwrap_or(0), pairs: legs.clone() };
+            cloth_rig = crate::cloth_moves::ClothRig::new(&mut model, &look.cloth, first, &worn, |p| under.below(p), &both);
             if let Some(rig) = &cloth_rig {
                 model.joints.extend(rig.at_rest().enumerate().map(|(k, at)| SkinJointData {
                     name: format!("cloth.{k}"),
@@ -2829,6 +2861,25 @@ fn over_a_skirt(look: &LookLibrary, garments: &[usize], placed: &mut [Vec<[f32; 
     placed[si] = skirt;
 }
 
+/// The two thighs and the two shins: each part's joint, all the joints that carry it, and its two ends as made.
+fn leg_parts(skeleton: &Skeleton, humanoid: &HumanoidDef) -> Vec<(usize, Vec<usize>, [Vec3; 2])> {
+    let mut parts = Vec::new();
+    for side in ["left", "right"] {
+        let joint = |r: &str| skeleton.joint_by_role(humanoid, &format!("{side}{r}"));
+        let Some([hip, knee, ankle]) = joint("UpperLeg").and_then(|h| Some([h, joint("LowerLeg")?, joint("Foot")?])) else { continue };
+        for (from, to) in [(hip, knee), (knee, ankle)] {
+            // The joints from the one to the other.
+            let (mut of, mut at) = (vec![from], skeleton.parents.get(to).copied().flatten());
+            while let Some(j) = at.filter(|&j| j != from) {
+                of.push(j);
+                at = skeleton.parents.get(j).copied().flatten();
+            }
+            parts.push((from, of, [skeleton.rest_position(from), skeleton.rest_position(to)]));
+        }
+    }
+    parts
+}
+
 /// Which joints are an arm's, from the upper arm on.
 fn arm_joints(skeleton: &Skeleton, humanoid: &HumanoidDef) -> Vec<bool> {
     let upper = ["leftUpperArm", "rightUpperArm"].map(|r| skeleton.joint_by_role(humanoid, r));
@@ -3053,7 +3104,13 @@ mod tests {
         ring(0.0, 1.0, 0.15, 16);
         ring(0.1, 0.1, 0.05, 16);
         ring(-0.1, 0.1, 0.05, 16);
-        let both = round_both_legs(&at, &skin, &pieces, &free);
+        // And a lined skirt: its hem a fold, its free edges the waist and the lining's inside it.
+        ring(0.0, 0.95, 0.12, 40);
+        ring(0.0, 0.7, 0.14, 40);
+        ring(0.0, 0.5, 0.2, 40);
+        let fold = free.split_off(free.len() - 8);
+        let both = round_both_legs(&at, &skin, &pieces, &free, &[&free[..], &fold[..]].concat());
+        assert!(both[40..].iter().all(Option::is_some) && round_both_legs(&at, &skin, &pieces, &free, &[])[40..].iter().all(Option::is_none), "a lined skirt: {:?}", &both[40..]);
         let on = |k: usize| both[k].as_ref().unwrap().both;
         assert!((on(8) - 1.0).abs() < 1e-6 && on(10) < 1e-6, "the hem's middle and side: {:?}", &both[8..16]);
         // The hem's middle goes with the cloth at its sides, so with both legs and no longer with the hips; the collar's
@@ -3063,7 +3120,7 @@ mod tests {
         let of = |j: u16| joints.iter().zip(weights).filter(|x| *x.0 == j).map(|x| x.1 as f32 / 65535.0).sum::<f32>();
         assert!(of(0) < 0.01 && (of(1) - 0.5).abs() < 0.01 && (of(2) - 0.5).abs() < 0.01, "the hem's middle: {joints:?} {weights:?}");
         assert_eq!(bones(8, &[(3, 4)]), ([0, 0, 0, 0], [65535, 0, 0, 0]), "sides that are not on the legs change nothing");
-        assert!(both[16..].iter().all(Option::is_none), "the trousers: {:?}", &both[16..]);
+        assert!(both[16..40].iter().all(Option::is_none), "the trousers: {:?}", &both[16..40]);
     }
 
     /// Seen red 2026-12-25 without the tries of `LAY_BACK`: "face [0, 1, 17] turned over".
